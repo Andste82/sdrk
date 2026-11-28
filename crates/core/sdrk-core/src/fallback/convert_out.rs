@@ -316,15 +316,19 @@ fn u8_scaled(x: f32) -> f32 {
     if y > -129.0 { y } else { -129.0 }
 }
 
-/// [`u8_direct`] in the form of [`ByteForm::Select`] with SSE4.1 (`pminsd`, `pmaxsd`): the
-/// minimum with the bound, and `+ 128` clamped to `[0, 255]`, which the compiler narrows with
-/// unsigned saturation.
+/// [`u8_direct`] in the form of [`ByteForm::Select`] with SSE4.1 (`pminsd`, `pmaxsd`), without
+/// a NaN test (D3211): `max(y, -129)` gives -129 for a NaN (the compare is false), and `r` is
+/// bounded to `[-128, -1]` where `y < -2^-47` and to `[0, 127]` elsewhere, which turns the
+/// -129 of a NaN into 0 (the value 128) and caps the large ones (above `2^22` the bits grow
+/// with `y` and stay positive); `+ 128` is the byte.
 #[inline]
 fn u8_bound(x: f32) -> u8 {
-    let y = u8_scaled(x);
+    let y = x * 128.0;
+    let neg = y < -TINY;
+    let y = if y > -129.0 { y } else { -129.0 };
     let r = ((y - U8_C) + ROUND_MAGIC_F32).to_bits() as i32 - ROUND_MAGIC_F32.to_bits() as i32;
-    let bound = if y < -TINY { -1 } else { 127 };
-    (r.min(bound) + 128).clamp(0, 255) as u8
+    let (lo, hi) = if neg { (-128, -1) } else { (0, 127) };
+    (r.max(lo).min(hi) + 128) as u8
 }
 
 /// [`u8_direct`] in the form of [`ByteForm::Select`] without SSE4.1: the zero where

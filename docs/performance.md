@@ -696,7 +696,7 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `halfband_ref_shifted` | 9.54 | 17.92 | 0.53 | 11.35 | 21.03 | 0.54 | 148.5 / 142.9 | info | own (information): sdrk fallback |
 | `halfband_ref_shifted_cq15` | 19.59 | 42.48 | 0.46 | 20.37 | 50.32 | 0.40 | exact / exact | info | own (information): sdrk fallback |
 | `iq_offset_block` | 2.27 | 2.27 | 1.00 | 2.89 | 2.89 | 1.00 | exact / exact | info | own (information): sdrk fallback |
-| `morse_decode_block` | 16.81 | 16.81 | 1.00 | 20.51 | 20.51 | 1.00 | exact / exact | info | own (information): sdrk fallback |
+| `morse_decode_block` | 17.29 | 17.29 | 1.00 | 20.67 | 20.67 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `morse_encode_block` | 6.60 | 6.60 | 1.00 | 7.58 | 7.58 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `noise_blank` | 15.92 | 15.92 | 1.00 | 11.94 | 11.94 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `noise_blank_cq15` | 9.59 | 9.59 | 1.00 | 10.59 | 10.59 | 1.00 | exact / exact | info | own (information): sdrk fallback |
@@ -1009,7 +1009,7 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `halfband_ref_shifted` | 9.52 | 18.49 | 0.51 | 11.31 | 21.34 | 0.53 | 148.5 / 142.9 | info | own (information): sdrk fallback |
 | `halfband_ref_shifted_cq15` | 16.01 | 26.85 | 0.60 | 17.14 | 25.98 | 0.66 | exact / exact | info | own (information): sdrk fallback |
 | `iq_offset_block` | 3.55 | 3.55 | 1.00 | 3.56 | 3.56 | 1.00 | exact / exact | info | own (information): sdrk fallback |
-| `morse_decode_block` | 16.62 | 16.62 | 1.00 | 20.29 | 20.29 | 1.00 | exact / exact | info | own (information): sdrk fallback |
+| `morse_decode_block` | 17.13 | 17.13 | 1.00 | 20.56 | 20.56 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `morse_encode_block` | 6.60 | 6.60 | 1.00 | 7.58 | 7.58 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `noise_blank` | 15.92 | 15.92 | 1.00 | 11.93 | 11.93 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `noise_blank_cq15` | 9.59 | 9.59 | 1.00 | 10.59 | 10.59 | 1.00 | exact / exact | info | own (information): sdrk fallback |
@@ -1323,7 +1323,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `halfband_ref_shifted` | 5.80 | 63.70 | 0.09 | 5.42 | 16.31 | 0.33 | 150.0 / 142.9 | info | own (information): sdrk fallback |
 | `halfband_ref_shifted_cq15` | 9.34 | 15.65 | 0.60 | 10.19 | 16.35 | 0.62 | exact / exact | info | own (information): sdrk fallback |
 | `iq_offset_block` | 2.89 | 2.89 | 1.00 | 2.95 | 2.95 | 1.00 | exact / exact | info | own (information): sdrk fallback |
-| `morse_decode_block` | 12.77 | 12.77 | 1.00 | 16.08 | 16.08 | 1.00 | exact / exact | info | own (information): sdrk fallback |
+| `morse_decode_block` | 12.78 | 12.78 | 1.00 | 16.08 | 16.08 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `morse_encode_block` | 4.44 | 4.44 | 1.00 | 4.49 | 4.49 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `noise_blank` | 11.58 | 11.58 | 1.00 | 11.37 | 11.37 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `noise_blank_cq15` | 8.48 | 8.48 | 1.00 | 9.30 | 9.30 | 1.00 | exact / exact | info | own (information): sdrk fallback |
@@ -1532,7 +1532,7 @@ Judged like every level against the reference library: the comparison is the one
 | `halfband_decimate_real` | 2.00 | 65.32 | 0.03 | 1.34 | 32.31 | 0.04 | 142.8 / 143.8 | 1.10 / 0.99 | release | liquid-dsp 1.8.3 resamp2_rrrf_decim_execute (dotprod_rrrf) with its AVX dot product (-O3 -ffp-contract=off, avx2) |
 | `halfband_decimate_real_q15` | 2.98 | 11.33 | 0.26 | 3.84 | 10.11 | 0.38 | exact / exact | 1.01 / 1.01 | info | own (information): sdrk fallback |
 | `iq_offset_block` | 2.02 | 2.89 | 0.70 | 2.28 | 2.95 | 0.77 | exact / exact | 0.70 / 0.77 | info | own (information): sdrk fallback |
-| `morse_decode_block` | 13.35 | 12.77 | 1.05 | 16.29 | 16.08 | 1.01 | exact / exact | 1.05 / 1.01 | info | own (information): sdrk fallback |
+| `morse_decode_block` | 13.51 | 12.78 | 1.06 | 17.26 | 16.08 | 1.07 | exact / exact | 1.06 / 1.07 | info | own (information): sdrk fallback |
 | `morse_encode_block` | 5.27 | 4.44 | 1.19 | 5.43 | 4.49 | 1.21 | exact / exact | 1.19 / 1.21 | info | own (information): sdrk fallback |
 | `noise_blank` | 8.09 | 11.58 | 0.70 | 12.46 | 11.37 | 1.10 | exact / exact | 0.70 / 1.10 | info | own (information): sdrk fallback |
 | `noise_blank_cq15` | 8.51 | 8.48 | 1.00 | 9.31 | 9.30 | 1.00 | exact / exact | 1.00 / 1.00 | info | own (information): sdrk fallback |
@@ -1837,7 +1837,7 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `halfband_ref_shifted` | 4.95 | 63.16 | 0.08 | 5.89 | 15.45 | 0.38 | 150.0 / 142.9 | info | own (information): sdrk fallback |
 | `halfband_ref_shifted_cq15` | 9.93 | 14.74 | 0.67 | 11.61 | 16.34 | 0.71 | exact / exact | info | own (information): sdrk fallback |
 | `iq_offset_block` | 2.89 | 2.89 | 1.00 | 2.95 | 2.95 | 1.00 | exact / exact | info | own (information): sdrk fallback |
-| `morse_decode_block` | 12.75 | 12.75 | 1.00 | 17.03 | 17.03 | 1.00 | exact / exact | info | own (information): sdrk fallback |
+| `morse_decode_block` | 13.17 | 13.17 | 1.00 | 16.32 | 16.32 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `morse_encode_block` | 4.20 | 4.20 | 1.00 | 4.64 | 4.64 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `noise_blank` | 11.45 | 11.45 | 1.00 | 11.33 | 11.33 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `noise_blank_cq15` | 8.41 | 8.41 | 1.00 | 9.25 | 9.25 | 1.00 | exact / exact | info | own (information): sdrk fallback |
@@ -2151,7 +2151,7 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `halfband_ref_shifted` | 18.85 | 41.31 | 0.46 | 19.09 | 33.38 | 0.57 | 150.0 / 142.9 | info | own (information): sdrk fallback |
 | `halfband_ref_shifted_cq15` | 23.42 | 36.10 | 0.65 | 21.76 | 32.32 | 0.67 | exact / exact | info | own (information): sdrk fallback |
 | `iq_offset_block` | 7.95 | 7.95 | 1.00 | 7.44 | 7.44 | 1.00 | exact / exact | info | own (information): sdrk fallback |
-| `morse_decode_block` | 22.03 | 22.03 | 1.00 | 28.42 | 28.42 | 1.00 | exact / exact | info | own (information): sdrk fallback |
+| `morse_decode_block` | 21.81 | 21.81 | 1.00 | 27.17 | 27.17 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `morse_encode_block` | 8.35 | 8.35 | 1.00 | 9.45 | 9.45 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `noise_blank` | 14.61 | 14.61 | 1.00 | 8.80 | 8.80 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `noise_blank_cq15` | 9.51 | 9.51 | 1.00 | 10.53 | 10.53 | 1.00 | exact / exact | info | own (information): sdrk fallback |

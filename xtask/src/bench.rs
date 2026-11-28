@@ -3781,8 +3781,8 @@ mod tests {
                 "{fallback}"
             );
         }
-        // `symbol_sync_fallback` against GNU Radio's `symbol_sync_cc`, information on every
-        // level (the reference does different work, D2539).
+        // `symbol_sync_fallback` against GNU Radio's `symbol_sync_cc`, judged on every level
+        // since D3203 (the same loop, scalar on both sides; its interpolator does more work).
         assert_eq!(kernel("symbol_sync_fallback").family.measured(), "fallback");
         // `qam_soft_bits` (I44-1, D1412): the SIMD paths against our own fallback (no library
         // computes the same soft bits, D1201), misaligned as the other kernels.

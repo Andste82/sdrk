@@ -2,7 +2,7 @@
 
 > Plan: [M13.1](M13.1-cycles-only.md) (cycles per sample, the like-with-like statuses of D2764 to D2779) · Previous round: [O2](O2-cycle-optimisation.md) (with O2b and O2c) · Open items it works on: IO2-28, IO2-29, IO1-7 ([open-items.md](../open-items.md)), issue #203 (the kernel gap inventory) · Next: [BACKLOG](BACKLOG.md)
 
-> **Status: ready for review (2026-11-28)**: items 1 to 3 done but for `fir_cq15_fallback` (1.14) and `fft_4096_fallback` (1.11) at `simd128` (IO2-29); item 4 judged, not made faster (IO3-1); IO1-7, IO2-28 (a) and I44-10 closed. Branch `opt-round-3a-2` (rebased on `main` 747797d6), decisions D3100 to D3108, open items IO3-1 and IO3-2**
+> **Status: ready for review (2026-11-28)**: items 1 to 3 done but for `fir_cq15_fallback` (1.14) and `fft_4096_fallback` (1.11) at `simd128` (IO2-29); item 4 judged, not made faster, parked with the embedded targets (IO3-1, D3109); IO1-7, IO2-28 (a) and I44-10 closed. Branch `opt-round-3a-2` (rebased on `main` 747797d6), decisions D3100 to D3109, open items IO3-1 and IO3-2**
 
 ## Goal
 
@@ -83,7 +83,7 @@ No level is within the 1.20 of an accuracy trade. Above 1.50 the gate admits a `
 
 ## Open items
 
-- IO3-1: `fft_cq15_1024_fallback` above the library at every level, above 1.50 at `sse2`, `sse4.2` and `neon` (the maintainer's decision, or a faster scalar form later).
+- IO3-1: `fft_cq15_1024_fallback` above the library at every level, above 1.50 at `sse2`, `sse4.2` and `neon`. Decided by the maintainer on 2026-11-28 (D3109): the form stays, the speed work for the embedded targets is in `docs/milestones/BACKLOG.md`; the row stays as the open item the gate of D2779 requires above 1.50.
 - IO3-2: a unit test of the `C32` FFT fallback fails at `x86-64-v3` on `main` as well (not a change of O3a).
 - IO2-29 stays open for `fir_cq15_fallback` (1.14) and `fft_4096_fallback` (1.11) at `simd128`.
 - Closed: I44-10 (`fir_interpolate_short_fallback` at `neon` and `simd128` `release`).

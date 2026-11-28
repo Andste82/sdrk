@@ -4748,28 +4748,22 @@
   },
   "symbol_sync_fallback": {
     "sse2": {
-      "status": "info",
-      "waiver": "`symbol_sync_fallback` (`C32`, Gardner at 4.1 samples per symbol) counts our fallback against GNU Radio's `symbol_sync_cc` (TED_GARDNER, IR_MMSE_8TAP, one output per symbol, no tags); the reference does different work (an 8-tap MMSE interpolator with a 129-row table against our 4-point cubic Lagrange polynomial, and the exact gains of `clock_tracking_loop` against our theta form), so the comparison is reported as information"
+      "status": "release"
     },
     "sse4.2": {
-      "status": "info",
-      "waiver": "`symbol_sync_fallback` (`C32`, Gardner at 4.1 samples per symbol) counts our fallback against GNU Radio's `symbol_sync_cc` (TED_GARDNER, IR_MMSE_8TAP, one output per symbol, no tags); the reference does different work (an 8-tap MMSE interpolator with a 129-row table against our 4-point cubic Lagrange polynomial, and the exact gains of `clock_tracking_loop` against our theta form), so the comparison is reported as information"
+      "status": "release"
     },
     "avx2": {
-      "status": "info",
-      "waiver": "`symbol_sync_fallback` (`C32`, Gardner at 4.1 samples per symbol) counts our fallback against GNU Radio's `symbol_sync_cc` (TED_GARDNER, IR_MMSE_8TAP, one output per symbol, no tags); the reference does different work (an 8-tap MMSE interpolator with a 129-row table against our 4-point cubic Lagrange polynomial, and the exact gains of `clock_tracking_loop` against our theta form), so the comparison is reported as information"
+      "status": "release"
     },
     "avx512": {
-      "status": "info",
-      "waiver": "`symbol_sync_fallback` (`C32`, Gardner at 4.1 samples per symbol) counts our fallback against GNU Radio's `symbol_sync_cc` (TED_GARDNER, IR_MMSE_8TAP, one output per symbol, no tags); the reference does different work (an 8-tap MMSE interpolator with a 129-row table against our 4-point cubic Lagrange polynomial, and the exact gains of `clock_tracking_loop` against our theta form), so the comparison is reported as information"
+      "status": "release"
     },
     "neon": {
-      "status": "info",
-      "waiver": "`symbol_sync_fallback` (`C32`, Gardner at 4.1 samples per symbol) counts our fallback against GNU Radio's `symbol_sync_cc` (TED_GARDNER, IR_MMSE_8TAP, one output per symbol, no tags); the reference does different work (an 8-tap MMSE interpolator with a 129-row table against our 4-point cubic Lagrange polynomial, and the exact gains of `clock_tracking_loop` against our theta form), so the comparison is reported as information"
+      "status": "release"
     },
     "simd128": {
-      "status": "info",
-      "waiver": "`symbol_sync_fallback` (`C32`, Gardner at 4.1 samples per symbol) counts our fallback against GNU Radio's `symbol_sync_cc` (TED_GARDNER, IR_MMSE_8TAP, one output per symbol, no tags); the reference does different work (an 8-tap MMSE interpolator with a 129-row table against our 4-point cubic Lagrange polynomial, and the exact gains of `clock_tracking_loop` against our theta form), so the comparison is reported as information"
+      "status": "release"
     }
   },
   "costas": {

@@ -323,7 +323,7 @@ impl Kernel for SymbolSyncK<C32> {
         match which {
             Impl::Fallback => "sdrk fallback",
             Impl::GnuRadio => {
-                "GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; reference does different work: an 8-tap MMSE interpolator against our 4-point Lagrange polynomial)"
+                "GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial)"
             }
             _ => "sdrk",
         }

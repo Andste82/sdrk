@@ -23,41 +23,24 @@
 //!
 //! # Generic code (the levels without such a path, and the sizes below it)
 //!
-//! The radix-2 stages of the fallback, bit for bit, the block-floating-point exponent included:
-//! `a` and `c` are loaded as two vectors of interleaved samples each, split into real and
+//! Fixed scaling: the radix-2 stages of the fallback, bit for bit: `a` and `c` are loaded as two vectors of interleaved samples each, split into real and
 //! imaginary lanes, widened to `i32`, multiplied and summed exactly, rounded
 //! (`(P + 2^14) >> 15`), added, shifted with rounding and narrowed with saturation. The twiddles
 //! of a vector of butterflies are built once per position and reused for every block, the stages
-//! with fewer butterflies per block than lanes regroup two blocks with lane permutations, and
-//! block floating point takes the largest component of a stage output from the outputs
-//! themselves. The products and sums fit `i32` because the twiddles are those of `FftPlan::new`
+//! with fewer butterflies per block than lanes regroup two blocks with lane permutations. The
+//! products and sums fit `i32` because the twiddles are those of `FftPlan::new`
 //! (or the static tables, which hold the same values): `|wr| + |wi| <= 46341`, so
-//! `|wr cr - wi ci| <= 46341 * 32768 < 2^31`.
+//! `|wr cr - wi ci| <= 46341 * 32768 < 2^31`. Block floating point without a level-specific
+//! path is the fallback itself (its radix-4 stages, D3200).
 
 use fearless_simd::{Bytes, Simd as SimdToken, prelude::*};
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, FftScale, Scaling};
 use sdrk_core::num::{round_shift, sat16};
-use sdrk_core::{CQ15, Q15, Result};
+use sdrk_core::{CQ15, Fallback, Q15, Result};
 
 use crate::Simd;
 use crate::level::dispatch;
 use crate::util::check_len;
-
-/// Largest component magnitude above which a stage needs a shift of 1 (block floating point).
-const BFP_SHIFT1_ABOVE: i32 = 13_572;
-/// Largest component magnitude above which a stage needs a shift of 2.
-const BFP_SHIFT2_ABOVE: i32 = 27_145;
-
-/// The block-floating-point shift of a stage whose input has the largest component magnitude
-/// `m`.
-#[inline(always)]
-fn bfp_shift(m: i32) -> u32 {
-    if m > BFP_SHIFT2_ABOVE {
-        2
-    } else {
-        u32::from(m > BFP_SHIFT1_ABOVE)
-    }
-}
 
 /// Two `i16` vectors: the interleaved samples of `L` butterfly inputs or outputs.
 type Pair<S> = (<S as SimdToken>::i16s, <S as SimdToken>::i16s);
@@ -331,27 +314,6 @@ fn ungroup<S: SimdToken>(
     }
 }
 
-/// Largest component magnitude of the data.
-#[inline(always)]
-fn max_component<S: SimdToken>(simd: S, data: &[i16]) -> i32 {
-    let l = S::i16s::LEN;
-    let mut hi = S::i16s::splat(simd, i16::MIN);
-    let mut lo = S::i16s::splat(simd, i16::MAX);
-    let mut chunks = data.chunks_exact(l);
-    for c in &mut chunks {
-        let v = S::i16s::from_slice(simd, c);
-        hi = hi.max(v);
-        lo = lo.min(v);
-    }
-    let mut top = i32::from(hi.reduce_max());
-    let mut bottom = i32::from(lo.reduce_min());
-    for &v in chunks.remainder() {
-        top = top.max(i32::from(v));
-        bottom = bottom.min(i32::from(v));
-    }
-    top.max(-bottom)
-}
-
 // ---------------------------------------------------------------------------------------------
 // Bit reversal
 
@@ -473,8 +435,9 @@ fn bit_reverse_cq15<S: SimdToken>(simd: S, data: &mut [i16], log2n: u32) -> bool
 // Driver
 
 /// The transform of `data` at the level of `simd`: the level-specific path where the level has
-/// one and `n` is large enough, else the bit reversal and the generic radix-2 stages. Returns
-/// the exponent.
+/// one and `n` is large enough, else (fixed scaling) the bit reversal and the generic radix-2
+/// stages. Returns the exponent, or `None` for block floating point without a level-specific
+/// path, which the fallback computes (the generic code is the fallback bit for bit).
 #[inline(always)]
 fn fft_q15_stages<S: SimdToken>(
     simd: S,
@@ -485,44 +448,31 @@ fn fft_q15_stages<S: SimdToken>(
     stride: usize,
     inverse: bool,
     block_float: bool,
-) -> i32 {
+) -> Option<i32> {
     let l = S::i16s::LEN;
     let tw_i16: &[i16] = bytemuck::cast_slice(tw);
     if let Some(exponent) = level_transform(simd, data, tw_i16, log2n, stride, inverse, block_float)
     {
-        return exponent;
+        return Some(exponent);
+    }
+    if block_float {
+        return None;
     }
     if !bit_reverse_cq15::<S>(simd, bytemuck::cast_slice_mut(&mut *data), log2n) {
         bit_reverse(data, log2n);
     }
-    // Largest component magnitude of the stage input (block floating point only).
-    let mut top = if block_float {
-        max_component(simd, bytemuck::cast_slice(&*data))
-    } else {
-        0
-    };
-    let mut exponent = 0i32;
     for s in 1..=log2n {
-        let shift = if block_float { bfp_shift(top) } else { 1 };
         let half = 1usize << (s - 1);
         let step = (n >> s) * stride;
         let regrouped = half >= l || half < 4 || (half == 4 && l == 8);
         if n >= 2 * l && regrouped {
             let d = bytemuck::cast_slice_mut(&mut *data);
-            top = match shift {
-                0 => stage::<S, 0>(simd, d, tw_i16, half, step, inverse),
-                1 => stage::<S, 1>(simd, d, tw_i16, half, step, inverse),
-                _ => stage::<S, 2>(simd, d, tw_i16, half, step, inverse),
-            };
+            stage::<S, 1>(simd, d, tw_i16, half, step, inverse);
         } else {
-            stage_scalar(data, tw, half, step, inverse, shift);
-            if block_float {
-                top = max_component(simd, bytemuck::cast_slice(&*data));
-            }
+            stage_scalar(data, tw, half, step, inverse, 1);
         }
-        exponent += shift as i32;
     }
-    exponent
+    Some(log2n as i32)
 }
 
 /// The transform with the level-specific path of the level of `simd`, if the level has one and
@@ -630,7 +580,10 @@ impl Fft<CQ15> for Simd {
         let block_float = scaling == Scaling::BlockFloat;
         let (tw, stride, log2n) = (plan.twiddles(), plan.twiddle_stride(), plan.log2_len());
         let exponent = dispatch!(simd => fft_q15_stages(simd, data, tw, n, log2n, stride, inverse, block_float));
-        Ok(FftScale { exponent })
+        match exponent {
+            Some(exponent) => Ok(FftScale { exponent }),
+            None => Fallback.fft(plan, data, dir, scaling),
+        }
     }
 }
 

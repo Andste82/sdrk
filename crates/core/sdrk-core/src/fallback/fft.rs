@@ -948,13 +948,7 @@ fn norm_sq_q15(x: CQ15) -> u32 {
 /// plan at most `2^15 + 1`. Then [`butterfly_q15_fast`] gives the values of
 /// [`butterfly_q15`] with shift 1.
 fn fixed_cannot_saturate(data: &[CQ15], tw: &[CQ15], n: usize, stride: usize) -> bool {
-    let data_max = data.iter().fold(0u32, |m, x| m.max(norm_sq_q15(*x)));
-    let tw_max = tw
-        .iter()
-        .step_by(stride)
-        .take(n / 2)
-        .fold(0u32, |m, w| m.max(norm_sq_q15(*w)));
-    data_max <= FIXED_FAST_MAX_SQ && tw_max <= TW_MAX_SQ
+    max_norm_sq(data) <= FIXED_FAST_MAX_SQ && twiddles_bounded(tw, n, stride)
 }
 
 /// A `CQ15` sample in `i32` components, between the butterflies of a pass.
@@ -1169,6 +1163,297 @@ fn bfp_shift(data: &[CQ15]) -> u32 {
     bfp_shift_of(i32::from(hi).max(-i32::from(lo)))
 }
 
+// ---------------------------------------------------------------------------------------------
+// CQ15 block floating point in radix-4 stages (D3200)
+
+/// The guard bits of the radix-4 stages of block floating point: the twiddle products are kept
+/// at the scale `2^-(15 + BFP_GUARD)` of full scale (truncated by `15 - BFP_GUARD` bits), so
+/// that the four terms of an output sum exactly in `i32` and the output rounds once.
+///
+/// The bound: with `|w| <= 2^15 + 1` and every input below `M <= 2^15 sqrt 2` in modulus, a
+/// product part is below `(2^15 + 1) M < 1.52 * 10^9 < 2^31` before its shift, and an output
+/// sum below `4 M (1 + 2^-15) 2^12 + 2^14 < 7.6 * 10^8`.
+const BFP_GUARD: u32 = 12;
+
+/// Whether every twiddle of the plan (at its stride) has `|w|^2 <= TW_MAX_SQ`, the bound of
+/// [`BFP_GUARD`] and of [`FIXED_FAST_MAX_SQ`]; the twiddles of `new` meet it.
+fn twiddles_bounded(tw: &[CQ15], n: usize, stride: usize) -> bool {
+    tw.iter()
+        .step_by(stride)
+        .take(n / 2)
+        .fold(0u32, |m, w| m.max(norm_sq_q15(*w)))
+        <= TW_MAX_SQ
+}
+
+/// The largest `|x|^2` of `data`.
+fn max_norm_sq(data: &[CQ15]) -> u32 {
+    data.iter().fold(0u32, |m, x| m.max(norm_sq_q15(*x)))
+}
+
+/// The block-floating-point shift of a radix-`radix` stage (4 or 2) whose input has the largest
+/// squared magnitude `norm`: the smallest `s` (at most `max`) for which no output can leave the
+/// range of `Q15`. An output is below `radix M (1 + 2^-15) / 2^s + 0.501` in modulus (`M^2 =
+/// norm`, the twiddle bound, the truncated products and the rounding), which is at most 32767
+/// when `radix^2 norm (1 + 2^-13) <= (32766 * 2^s)^2`. So no output saturates, for any input
+/// (a corner of magnitude `sqrt 2` included: `s = max` always fits).
+fn bfp_shift_radix(norm: u32, radix: u64, max: u32) -> u32 {
+    let need = radix * radix * u64::from(norm);
+    let need = need + (need >> 13);
+    let mut s = 0;
+    while s < max && need > (32_766u64 << s).pow(2) {
+        s += 1;
+    }
+    s
+}
+
+/// The twiddle product `w x` at the scale of [`BFP_GUARD`] (`w` conjugated already for the
+/// inverse): each part exact in `i32`, then shifted down by `15 - BFP_GUARD` bits (a floor).
+#[inline(always)]
+fn product_guard(x: Wide, w: Wide) -> Wide {
+    (
+        (w.0 * x.0 - w.1 * x.1) >> (15 - BFP_GUARD),
+        (w.0 * x.1 + w.1 * x.0) >> (15 - BFP_GUARD),
+    )
+}
+
+/// The input `x0` of a butterfly at the scale of [`BFP_GUARD`] with the rounding constant of
+/// the output shift `SH` (it enters every output once with a plus sign).
+#[inline(always)]
+fn base_guard<const SH: u32>(x: CQ15) -> Wide {
+    let (r, i) = widen(x);
+    (
+        (r << BFP_GUARD) + (1 << (SH - 1)),
+        (i << BFP_GUARD) + (1 << (SH - 1)),
+    )
+}
+
+/// An input without a twiddle at the scale of [`BFP_GUARD`].
+#[inline(always)]
+fn plain_guard(x: CQ15) -> Wide {
+    let (r, i) = widen(x);
+    (r << BFP_GUARD, i << BFP_GUARD)
+}
+
+/// The radix-4 butterfly of decimation in time on `x0` (from [`base_guard`]) and the products
+/// `b2 = w^2k x1`, `b1 = w^k x2`, `b3 = w^3k x3` (the inputs are in bit-reversed order):
+/// `p = x0 + b2`, `q = x0 - b2`, `r = b1 + b3`, `d = b1 - b3`, outputs `p + r`, `q -+ j d`,
+/// `p - r`, `q +- j d` (upper signs forward), each shifted down by `SH` bits. These are two
+/// radix-2 stages (`w^2k` in the first, `w^k` and `-+j w^k` in the second) in exact arithmetic.
+#[inline(always)]
+fn radix4_guard<const INV: bool, const SH: u32>(
+    x0: Wide,
+    b2: Wide,
+    b1: Wide,
+    b3: Wide,
+) -> [CQ15; 4] {
+    let (pr, pi) = (x0.0 + b2.0, x0.1 + b2.1);
+    let (qr, qi) = (x0.0 - b2.0, x0.1 - b2.1);
+    let (rr, ri) = (b1.0 + b3.0, b1.1 + b3.1);
+    let (dr, di) = (b1.0 - b3.0, b1.1 - b3.1);
+    // `q - j d = (qr + di, qi - dr)`, `q + j d = (qr - di, qi + dr)`.
+    let (minus, plus) = ((qr + di, qi - dr), (qr - di, qi + dr));
+    let (y1, y3) = if INV { (plus, minus) } else { (minus, plus) };
+    let out = |v: Wide| narrow((v.0 >> SH, v.1 >> SH));
+    [
+        out((pr + rr, pi + ri)),
+        out(y1),
+        out((pr - rr, pi - ri)),
+        out(y3),
+    ]
+}
+
+/// The twiddles `w^k`, `w^2k` and `w^3k` of the position `k` of a radix-4 stage with the step
+/// `step` (conjugated for the inverse). `w^3k` beyond the table (an index from `half_table`,
+/// the `N / 2` entries of the plan at its stride) is `-w^(3k - N/2)`.
+#[inline(always)]
+fn twiddles4<const INV: bool>(
+    tw: &[CQ15],
+    k: usize,
+    step: usize,
+    half_table: usize,
+) -> Option<[Wide; 3]> {
+    let w1 = twiddle_fast::<INV>(*tw.get(k * step)?);
+    let w2 = twiddle_fast::<INV>(*tw.get(2 * k * step)?);
+    let i3 = 3 * k * step;
+    let w3 = if i3 < half_table {
+        twiddle_fast::<INV>(*tw.get(i3)?)
+    } else {
+        let w = twiddle_fast::<INV>(*tw.get(i3 - half_table)?);
+        (-w.0, -w.1)
+    };
+    Some([w1, w2, w3])
+}
+
+/// The largest `|y|^2` of the four outputs of a group, as a tree (the running maximum of a stage
+/// then waits for one comparison per group, not four).
+#[inline(always)]
+fn max_norm4(y: &[CQ15; 4]) -> u32 {
+    let [a, b, c, d] = y.map(norm_sq_q15);
+    a.max(b).max(c.max(d))
+}
+
+/// One group of a radix-4 stage: the four samples, their twiddles, the outputs in place;
+/// returns the largest `|y|^2` of the outputs if `TRACK` (else 0).
+#[inline(always)]
+fn group4<const INV: bool, const SH: u32, const TRACK: bool>(
+    x: [&mut CQ15; 4],
+    w: &[Wide; 3],
+) -> u32 {
+    let [x0, x1, x2, x3] = x;
+    let [w1, w2, w3] = *w;
+    let b2 = product_guard(widen(*x1), w2);
+    let b1 = product_guard(widen(*x2), w1);
+    let b3 = product_guard(widen(*x3), w3);
+    let y = radix4_guard::<INV, SH>(base_guard::<SH>(*x0), b2, b1, b3);
+    (*x0, *x1, *x2, *x3) = (y[0], y[1], y[2], y[3]);
+    if TRACK { max_norm4(&y) } else { 0 }
+}
+
+/// One radix-4 stage of block floating point with the quarter `h` (blocks of `4 h` samples)
+/// and the output shift `SH - BFP_GUARD`; returns the largest `|y|^2` of the output if `TRACK`.
+/// The first stage (`h = 1`) has no twiddles; with more blocks than positions the twiddles of
+/// a position stay in registers while it runs through every block.
+fn stage4_bfp<const INV: bool, const SH: u32, const TRACK: bool>(
+    data: &mut [CQ15],
+    tw: &[CQ15],
+    h: usize,
+    step: usize,
+    half_table: usize,
+) -> Result<u32> {
+    let mut norm = 0u32;
+    if h == 1 {
+        for quad in data.chunks_exact_mut(4) {
+            if let [x0, x1, x2, x3] = quad {
+                let y = radix4_guard::<INV, SH>(
+                    base_guard::<SH>(*x0),
+                    plain_guard(*x1),
+                    plain_guard(*x2),
+                    plain_guard(*x3),
+                );
+                (*x0, *x1, *x2, *x3) = (y[0], y[1], y[2], y[3]);
+                if TRACK {
+                    norm = norm.max(max_norm4(&y));
+                }
+            }
+        }
+        return Ok(norm);
+    }
+    if data.len() / (4 * h) > h {
+        for k in 0..h {
+            let w = twiddles4::<INV>(tw, k, step, half_table).ok_or_else(tw_error)?;
+            for block in data.chunks_exact_mut(4 * h) {
+                let (lo, hi) = block.split_at_mut(2 * h);
+                let (q0, q1) = lo.split_at_mut(h);
+                let (q2, q3) = hi.split_at_mut(h);
+                if let (Some(x0), Some(x1), Some(x2), Some(x3)) =
+                    (q0.get_mut(k), q1.get_mut(k), q2.get_mut(k), q3.get_mut(k))
+                {
+                    norm = norm.max(group4::<INV, SH, TRACK>([x0, x1, x2, x3], &w));
+                }
+            }
+        }
+        return Ok(norm);
+    }
+    for block in data.chunks_exact_mut(4 * h) {
+        let (lo, hi) = block.split_at_mut(2 * h);
+        let (q0, q1) = lo.split_at_mut(h);
+        let (q2, q3) = hi.split_at_mut(h);
+        let groups = q0
+            .iter_mut()
+            .zip(q1.iter_mut())
+            .zip(q2.iter_mut().zip(q3.iter_mut()));
+        for (k, ((x0, x1), (x2, x3))) in groups.enumerate() {
+            let w = twiddles4::<INV>(tw, k, step, half_table).ok_or_else(tw_error)?;
+            norm = norm.max(group4::<INV, SH, TRACK>([x0, x1, x2, x3], &w));
+        }
+    }
+    Ok(norm)
+}
+
+/// [`stage4_bfp`] with the shift `shift` (0 to 3) and tracking chosen at run time.
+fn stage4_bfp_by<const INV: bool>(
+    data: &mut [CQ15],
+    tw: &[CQ15],
+    h: usize,
+    step: usize,
+    half_table: usize,
+    shift: u32,
+    track: bool,
+) -> Result<u32> {
+    const G: u32 = BFP_GUARD;
+    match (shift, track) {
+        (0, true) => stage4_bfp::<INV, G, true>(data, tw, h, step, half_table),
+        (1, true) => stage4_bfp::<INV, { G + 1 }, true>(data, tw, h, step, half_table),
+        (2, true) => stage4_bfp::<INV, { G + 2 }, true>(data, tw, h, step, half_table),
+        (3, true) => stage4_bfp::<INV, { G + 3 }, true>(data, tw, h, step, half_table),
+        (0, false) => stage4_bfp::<INV, G, false>(data, tw, h, step, half_table),
+        (1, false) => stage4_bfp::<INV, { G + 1 }, false>(data, tw, h, step, half_table),
+        (2, false) => stage4_bfp::<INV, { G + 2 }, false>(data, tw, h, step, half_table),
+        (3, false) => stage4_bfp::<INV, { G + 3 }, false>(data, tw, h, step, half_table),
+        _ => Err(Error::Internal("block-floating-point shift")),
+    }
+}
+
+/// The last stage of an odd `log2 N` (radix 2, `h = N / 2`) of block floating point with the
+/// output shift `shift` (0 to 2): `(a 2^G + w c / 2^(15 - G) +- ...) >> (G + shift)`, rounded
+/// once, with the arithmetic of [`radix4_guard`].
+fn stage2_bfp<const INV: bool>(
+    data: &mut [CQ15],
+    tw: &[CQ15],
+    step: usize,
+    shift: u32,
+) -> Result<()> {
+    let h = data.len() / 2;
+    check_twiddles(tw, h, step)?;
+    let sh = BFP_GUARD + shift;
+    let round = 1i32 << (sh - 1);
+    let (lo, hi) = data.split_at_mut(h);
+    for ((a, c), w) in lo
+        .iter_mut()
+        .zip(hi.iter_mut())
+        .zip(tw.iter().step_by(step))
+    {
+        let t = product_guard(widen(*c), twiddle_fast::<INV>(*w));
+        let b = plain_guard(*a);
+        let (br, bi) = (b.0 + round, b.1 + round);
+        *a = narrow(((br + t.0) >> sh, (bi + t.1) >> sh));
+        *c = narrow(((br - t.0) >> sh, (bi - t.1) >> sh));
+    }
+    Ok(())
+}
+
+/// The stages of block floating point for a plan whose twiddles are within [`TW_MAX_SQ`]:
+/// radix-4 stages (the first without twiddles) and, for an odd `log2 N`, one radix-2 stage at
+/// the end. The shift of a stage comes from the largest `|x|^2` of its input (see
+/// [`bfp_shift_radix`]), which the previous stage tracks; no output saturates. Returns the
+/// exponent.
+fn stages_q15_bfp<const INV: bool>(
+    data: &mut [CQ15],
+    tw: &[CQ15],
+    n: usize,
+    stride: usize,
+) -> Result<i32> {
+    let half_table = (n / 2) * stride;
+    check_twiddles(tw, n / 2, stride)?;
+    let mut norm = max_norm_sq(data);
+    let mut exponent = 0i32;
+    let mut h = 1usize;
+    while 4 * h <= n {
+        let shift = bfp_shift_radix(norm, 4, 3);
+        let track = 4 * h < n;
+        let step = n / (4 * h) * stride;
+        norm = stage4_bfp_by::<INV>(data, tw, h, step, half_table, shift, track)?;
+        exponent += shift as i32;
+        h *= 4;
+    }
+    if h < n {
+        let shift = bfp_shift_radix(norm, 2, 2);
+        stage2_bfp::<INV>(data, tw, stride, shift)?;
+        exponent += shift as i32;
+    }
+    Ok(exponent)
+}
+
 /// The stages of the `CQ15` transform after the bit reversal; returns the exponent and the
 /// number of clamped components (if `COUNT`).
 fn stages_q15<const INV: bool, const COUNT: bool>(
@@ -1181,7 +1466,12 @@ fn stages_q15<const INV: bool, const COUNT: bool>(
 ) -> Result<(i32, usize)> {
     let mut clamped = 0usize;
     if scaling == Scaling::BlockFloat {
-        // The shift of a stage comes from the largest magnitude of the data before it.
+        if twiddles_bounded(tw, n, stride) {
+            // No output saturates, so there is no clamp to count.
+            return Ok((stages_q15_bfp::<INV>(data, tw, n, stride)?, 0));
+        }
+        // Other twiddle tables: radix-2 stages in `i64`, the shift of a stage from the largest
+        // magnitude of the data before it.
         let mut exponent = 0i32;
         for s in 1..=log2n {
             let shift = bfp_shift(data);
@@ -1438,6 +1728,156 @@ mod tests {
         (exponent, clamped)
     }
 
+    /// Block floating point as specified (D3200), written out in `i64` from the formulas: the
+    /// bit reversal, radix-4 stages of decimation in time (inputs `x_q = data[b + k + q h]`,
+    /// twiddles `w^k`, `w^2k`, `w^3k` with `w = tw[step]`, `w^m = -tw[m - N/2]` past the
+    /// table, none in the first stage), every product truncated to the scale `2^-27`, every
+    /// output rounded once by the stage shift, the shift the smallest one that keeps the bound
+    /// of the largest `|x|^2` of the stage input; one radix-2 stage last for an odd `log2 N`.
+    /// Returns the exponent.
+    #[allow(
+        clippy::too_many_lines,
+        reason = "the formulas of the specification in one place"
+    )]
+    fn fft_cq15_bfp_formula<Tw: AsRef<[CQ15]>>(
+        plan: &FftPlan<CQ15, Tw>,
+        data: &mut [CQ15],
+        dir: Direction,
+    ) -> i32 {
+        let tw = plan.twiddles.as_ref();
+        let (n, stride) = (plan.n, plan.tw_stride);
+        let inverse = dir == Direction::Inverse;
+        let half_table = n / 2 * stride;
+        let twiddle = |i: usize| -> (i64, i64) {
+            let (w, sign) = if i < half_table {
+                (tw[i], 1)
+            } else {
+                (tw[i - half_table], -1)
+            };
+            let wi = if inverse {
+                -i64::from(w.im.0)
+            } else {
+                i64::from(w.im.0)
+            };
+            (sign * i64::from(w.re.0), sign * wi)
+        };
+        let product = |x: CQ15, w: (i64, i64)| -> (i64, i64) {
+            let (xr, xi) = (i64::from(x.re.0), i64::from(x.im.0));
+            (
+                (w.0 * xr - w.1 * xi).div_euclid(8),
+                (w.0 * xi + w.1 * xr).div_euclid(8),
+            )
+        };
+        let shift_for = |data: &[CQ15], radix: u64, max: u32| -> u32 {
+            let norm = data
+                .iter()
+                .map(|x| {
+                    let (r, i) = (i64::from(x.re.0), i64::from(x.im.0));
+                    (r * r + i * i) as u64
+                })
+                .max()
+                .unwrap_or(0);
+            // `radix |x| (1 + 2^-15) / 2^s + 0.501 <= 32767`, squared, as in the code.
+            (0..=max)
+                .find(|&s| {
+                    let need = radix * radix * norm;
+                    need + need / 8192 <= (32_766u64 << s).pow(2)
+                })
+                .unwrap_or(max)
+        };
+        let finish = |v: i64, sh: u32| -> Q15 {
+            let r = (v + (1 << (sh - 1))).div_euclid(1 << sh);
+            Q15(i16::try_from(r).unwrap())
+        };
+        bit_reverse_by_bits(data, plan.log2n);
+        let mut exponent = 0;
+        let mut h = 1;
+        while 4 * h <= n {
+            let s = shift_for(data, 4, 3);
+            let sh = 12 + s;
+            let step = n / (4 * h) * stride;
+            for b in (0..n).step_by(4 * h) {
+                for k in 0..h {
+                    let x: [CQ15; 4] = core::array::from_fn(|q| data[b + k + q * h]);
+                    let x0 = (i64::from(x[0].re.0) * 4096, i64::from(x[0].im.0) * 4096);
+                    // The first stage has no twiddles (`w^0 = 1` exactly, not `tw[0]`).
+                    let exact = |x: CQ15| (i64::from(x.re.0) * 4096, i64::from(x.im.0) * 4096);
+                    let [b2, b1, b3] = if h == 1 {
+                        [exact(x[1]), exact(x[2]), exact(x[3])]
+                    } else {
+                        [
+                            product(x[1], twiddle(2 * k * step)),
+                            product(x[2], twiddle(k * step)),
+                            product(x[3], twiddle(3 * k * step)),
+                        ]
+                    };
+                    let j = if inverse { -1 } else { 1 };
+                    let (dr, di) = (b1.0 - b3.0, b1.1 - b3.1);
+                    let y = [
+                        (x0.0 + b2.0 + b1.0 + b3.0, x0.1 + b2.1 + b1.1 + b3.1),
+                        (x0.0 - b2.0 + j * di, x0.1 - b2.1 - j * dr),
+                        (x0.0 + b2.0 - b1.0 - b3.0, x0.1 + b2.1 - b1.1 - b3.1),
+                        (x0.0 - b2.0 - j * di, x0.1 - b2.1 + j * dr),
+                    ];
+                    for (q, v) in y.iter().enumerate() {
+                        data[b + k + q * h] = CQ15 {
+                            re: finish(v.0, sh),
+                            im: finish(v.1, sh),
+                        };
+                    }
+                }
+            }
+            exponent += s as i32;
+            h *= 4;
+        }
+        if h < n {
+            let s = shift_for(data, 2, 2);
+            for k in 0..h {
+                let (a, c) = (data[k], data[k + h]);
+                let t = product(c, twiddle(k * stride));
+                let a = (i64::from(a.re.0) * 4096, i64::from(a.im.0) * 4096);
+                data[k] = CQ15 {
+                    re: finish(a.0 + t.0, 12 + s),
+                    im: finish(a.1 + t.1, 12 + s),
+                };
+                data[k + h] = CQ15 {
+                    re: finish(a.0 - t.0, 12 + s),
+                    im: finish(a.1 - t.1, 12 + s),
+                };
+            }
+            exponent += s as i32;
+        }
+        exponent
+    }
+
+    #[test]
+    fn bfp_with_twiddles_beyond_the_bound_runs_the_radix2_stages() {
+        // A table with a twiddle beyond `2^15 + 1` in modulus (trusted by `from_twiddles`)
+        // takes the radix-2 stages in `i64` of the specification of block floating point
+        // before D3200.
+        let mut s = 29u64;
+        for n in sizes() {
+            let mut table = plan(n).twiddles;
+            table[n / 4 + 1] = CQ15 {
+                re: Q15(-32768),
+                im: Q15(-32768),
+            };
+            let p = FftPlan::<CQ15, _>::from_twiddles(n, table).unwrap();
+            for dir in [Direction::Forward, Direction::Inverse] {
+                for x in [cq15_values(&mut s, n), cq15_noise(&mut s, n, 23_000)] {
+                    let mut want = x.clone();
+                    let (e, c) = fft_cq15_stage_by_stage(&p, &mut want, dir, Scaling::BlockFloat);
+                    let mut got = x.clone();
+                    let (scale, clamped) =
+                        fft_cq15_counted::<true, _>(&p, &mut got, dir, Scaling::BlockFloat)
+                            .unwrap();
+                    assert_eq!(got, want, "n={n} {dir:?}");
+                    assert_eq!((scale.exponent, clamped), (e, c), "n={n} {dir:?}");
+                }
+            }
+        }
+    }
+
     /// The `C32` transform stage by stage, as it was specified (see [`fft_cq15_stage_by_stage`]).
     fn fft_c32_stage_by_stage<Tw: AsRef<[C32]>>(
         plan: &FftPlan<C32, Tw>,
@@ -1566,7 +2006,11 @@ mod tests {
                             cq15_noise(&mut s, n, 40),
                         ] {
                             let mut want = x.clone();
-                            let (e, c) = fft_cq15_stage_by_stage(&p, &mut want, dir, scaling);
+                            let (e, c) = if scaling == Scaling::BlockFloat {
+                                (fft_cq15_bfp_formula(&p, &mut want, dir), 0)
+                            } else {
+                                fft_cq15_stage_by_stage(&p, &mut want, dir, scaling)
+                            };
                             let mut got = x.clone();
                             let (scale, clamped) =
                                 fft_cq15_counted::<true, _>(&p, &mut got, dir, scaling).unwrap();

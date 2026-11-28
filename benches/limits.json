@@ -195,7 +195,7 @@
   "convert_out_cu8": {
     "sse2": {
       "status": "dev",
-      "slower_because": "more work: the `CU8` contract, which VOLK's `volk_32f_s32f_x2_convert_8u` does not keep: a NaN gives 128, the zero of the format (VOLK: 255), and every byte is that of the `f64` formula `rint(x 128 + 127.5)`, clamped (VOLK clamps and rounds in `f32` and gives another byte for 243,270,367 of the non-NaN `f32` inputs: the negative magnitudes from `2^-54` to below `2^-25` and the inputs near the multiples of `1 / 128`, D2955); a select and a correction more per vector, the same SNR on the workload (47.27 dB); the maintainer keeps the contract (D3013); ours / VOLK's `a_sse2` 1.252 / 1.225 on `skylake` / `znver2` (CI run 46050916654), open item IO2-19"
+      "slower_because": "more work: the `CU8` contract, which VOLK's `volk_32f_s32f_x2_convert_8u` does not keep: a NaN gives 128, the zero of the format (VOLK: 255), and every byte is that of the `f64` formula `rint(x 128 + 127.5)`, clamped (VOLK clamps and rounds in `f32` and gives another byte for 243,270,367 of the non-NaN `f32` inputs: the negative magnitudes from `2^-54` to below `2^-25` and the inputs near the multiples of `1 / 128`, D2955); a select and a correction more per vector, the same SNR on the workload (47.27 dB); the maintainer keeps the contract (D3013); ours / VOLK's `a_sse2` 1.252 / 1.225 on `skylake` / `znver2` (CI run 46050916654); tried in O3b (D3210, not taken): no NaN clearing of the floats, the NaN turned into 128 by byte steps after the packs, which was faster on `znver2` and slower on `skylake` (1.300 / 1.126, CI run 46201542924), open item IO2-19"
     },
     "sse4.2": {
       "status": "release",
@@ -271,7 +271,7 @@
   "convert_out_real_ru8": {
     "sse2": {
       "status": "dev",
-      "slower_because": "more work: the `CU8` contract, which VOLK's `volk_32f_s32f_x2_convert_8u` does not keep: a NaN gives 128, the zero of the format (VOLK: 255), and every byte is that of the `f64` formula `rint(x 128 + 127.5)`, clamped (VOLK clamps and rounds in `f32` and gives another byte for 243,270,367 of the non-NaN `f32` inputs: the negative magnitudes from `2^-54` to below `2^-25` and the inputs near the multiples of `1 / 128`, D2955); a select and a correction more per vector, the same SNR on the workload (47.27 dB); the maintainer keeps the contract (D3013); ours / VOLK's `a_sse2` 1.260 / 1.233 on `skylake` / `znver2` (CI run 46050916654), open item IO2-19"
+      "slower_because": "more work: the `CU8` contract, which VOLK's `volk_32f_s32f_x2_convert_8u` does not keep: a NaN gives 128, the zero of the format (VOLK: 255), and every byte is that of the `f64` formula `rint(x 128 + 127.5)`, clamped (VOLK clamps and rounds in `f32` and gives another byte for 243,270,367 of the non-NaN `f32` inputs: the negative magnitudes from `2^-54` to below `2^-25` and the inputs near the multiples of `1 / 128`, D2955); a select and a correction more per vector, the same SNR on the workload (47.27 dB); the maintainer keeps the contract (D3013); ours / VOLK's `a_sse2` 1.260 / 1.233 on `skylake` / `znver2` (CI run 46050916654); tried in O3b (D3210, not taken): no NaN clearing of the floats, the NaN turned into 128 by byte steps after the packs, which was faster on `znver2` and slower on `skylake` (1.305 / 1.131, CI run 46201542924), open item IO2-19"
     },
     "sse4.2": {
       "status": "release",
@@ -1308,7 +1308,7 @@
     },
     "neon": {
       "status": "dev",
-      "slower_because": "more accurate: block floating point (a range check per stage and the shift chosen by it), 63.54 dB against 44.79 dB of Ne10's `ne10_fft_c2c_1d_int16_neon` (18.75 dB more); 11.77 / 10.10 against 8.91 / 10.01 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 45456013770, 1.320 / 1.009), above the 1.20 of the accuracy trade of D2760, so `dev`; judged against Ne10 since D2781; open items I13.1-12 and IO2-27"
+      "slower_because": "more accurate: block floating point (a range check per stage and the shift chosen by it), 63.54 dB against 44.79 dB of Ne10's `ne10_fft_c2c_1d_int16_neon` (18.75 dB more); 11.77 / 10.10 against 8.91 / 10.01 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 45456013770, 1.320 / 1.009), above the 1.20 of the accuracy trade of D2760, so `dev`; judged against Ne10 since D2781. Tried in O3b (D3201): a range bound without multiplications (`a + b / 2` of the part magnitudes) gave 11.85 / 10.09 and 62.88 dB (CI run 46199213472), the tracking maximum as a tree 11.80 / 10.18 (local `llvm-mca`); `cortex-a72` is bound by the latency of the stages (fixed scaling, without tracking, is 10.17 there), not by the tracking; open items I13.1-12 and IO2-27"
     },
     "simd128": {
       "status": "info",
@@ -1372,7 +1372,7 @@
     },
     "neon": {
       "status": "dev",
-      "slower_because": "more work: the range check and the saturation of the full-scale contract, which Ne10's `ne10_fft_c2c_1d_int16_neon` does not do (it neither checks the range nor saturates), 59.88 dB against 56.90 dB of Ne10 (2.98 dB, below the 3 dB of an accuracy trade); 10.93 / 9.01 against 8.91 / 10.01 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 45456013770, 1.227 / 0.900), above 1.20, so `dev`; judged against Ne10 since D2781; open items I13.1-12 and IO2-27"
+      "slower_because": "more work: the range check and the saturation of the full-scale contract, which Ne10's `ne10_fft_c2c_1d_int16_neon` does not do (it neither checks the range nor saturates), 59.88 dB against 56.90 dB of Ne10 (2.98 dB, below the 3 dB of an accuracy trade); 10.93 / 9.01 against 8.91 / 10.01 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 45456013770, 1.227 / 0.900), above 1.20, so `dev`; judged against Ne10 since D2781; the range bound without multiplications of O3b gave 11.21 / 9.42 (CI run 46199213472, D3201, not taken); open items I13.1-12 and IO2-27"
     },
     "simd128": {
       "status": "info",
@@ -1947,7 +1947,7 @@
     },
     "simd128": {
       "status": "dev",
-      "waiver": "not faster yet, no reason in the work or the accuracy: 897.86 against 785.69 instructions per sample of CMSIS-DSP's `arm_fir_q15` at this level (1.14, was 1.19 before the head groups of D3104; CI run 46157162937); the simulated cycles of the shared code at `avx2` are below CMSIS-DSP's (D37); open item IO2-29"
+      "waiver": "not faster yet, no reason in the work or the accuracy: 897.86 against 785.69 instructions per sample of CMSIS-DSP's `arm_fir_q15` at this level (1.14, was 1.19 before the head groups of D3104; CI run 46157162937); the simulated cycles of the shared code at `avx2` are below CMSIS-DSP's (D37). Tried in O3b (D3221, not taken): sums in `i32` lanes where they are exact (`sum |h| max |x| < 2^31`), which the benchmark's taps (`sum |h|` about 4 in full scale) and full-scale input do not meet, so the check alone cost 934.36 and 1047.24 instructions (local `count_wasm32`); the compiler forms the `i64` sums of the contract (exact for any taps) in `i64x2` lanes with two extensions per product, as CMSIS-DSP's `q63_t` sums; open item IO2-29"
     }
   },
   "fir_decimate_fallback": {
@@ -2532,33 +2532,27 @@
     },
     "simd128": {
       "status": "dev",
-      "waiver": "not faster yet, no reason in the work or the accuracy: 244.93 against 221.28 instructions per sample of CMSIS-DSP's `arm_cfft_f32` (1.11), the same accuracy (137.36 / 137.71 dB); not analysed yet; open item IO2-29"
+      "slower_because": "more work: the radix-2 order of operations of the contract (`docs/kernels.md`, the fallback bit for bit): every butterfly multiplies its twiddle in full, the trivial ones (`1`, `-j`) of the first stages included, where CMSIS-DSP's `arm_cfft_f32` takes radix-8 butterflies, which multiply only by the nontrivial twiddles and by `1 / sqrt 2`; the same accuracy (137.36 / 137.71 dB); 244.93 against 221.28 instructions per sample (1.11, CI run 46157162937); the same code is 1.05 of CMSIS-DSP at 1024 points. Tried in O3b (D3220, not taken): the twiddles of the last triple from iterators instead of a running index, 247.84 (local `count_wasm32`); stage pairs instead of triples, 332.95; open item IO2-29"
     }
   },
   "fft_cq15_1024_fallback": {
     "sse2": {
-      "status": "dev",
-      "waiver": "judged against CMSIS-DSP since D3107 and above the dev limit of 1.50: more accurate (block floating point (the largest magnitude searched after every stage and the shift chosen by it) and every butterfly rounded as the contract prescribes, 68.03 dB against 41.76 dB of `arm_cfft_q15` (26.27 dB more), which scales by 1/N with truncating shifts and searches nothing; 83.13 / 91.71 against 44.75 / 56.34 cycles per sample of CMSIS-DSP on `skylake` / `znver2` (1.858 / 1.628), above the 1.20 of an accuracy trade (D2760)); the maintainer's decision of 2026-11-28 (D3109): the form and its accuracy stay, the SIMD path (63.5 dB) is already far above every opponent and the contract is a tolerance, so a faster fallback may trade accuracy down to that level; that speed work is parked with the embedded targets (docs/milestones/BACKLOG.md), where the scalar fallback matters; until they return the entry is `dev` above 1.50, which the gate of D2779 keeps only as awaiting the maintainer's decision on the embedded targets; open item IO3-1"
+      "status": "release"
     },
     "sse4.2": {
-      "status": "dev",
-      "waiver": "judged against CMSIS-DSP since D3107 and above the dev limit of 1.50: more accurate (block floating point (the largest magnitude searched after every stage and the shift chosen by it) and every butterfly rounded as the contract prescribes, 68.03 dB against 41.76 dB of `arm_cfft_q15` (26.27 dB more), which scales by 1/N with truncating shifts and searches nothing; 76.35 / 77.17 against 44.80 / 56.34 cycles per sample of CMSIS-DSP on `skylake` / `znver2` (1.704 / 1.370), above the 1.20 of an accuracy trade (D2760)); the maintainer's decision of 2026-11-28 (D3109): the form and its accuracy stay, the SIMD path (63.5 dB) is already far above every opponent and the contract is a tolerance, so a faster fallback may trade accuracy down to that level; that speed work is parked with the embedded targets (docs/milestones/BACKLOG.md), where the scalar fallback matters; until they return the entry is `dev` above 1.50, which the gate of D2779 keeps only as awaiting the maintainer's decision on the embedded targets; open item IO3-1"
+      "status": "release"
     },
     "avx2": {
-      "status": "dev",
-      "slower_because": "more accurate: block floating point (the largest magnitude searched after every stage and the shift chosen by it) and every butterfly rounded as the contract prescribes, 68.03 dB against 41.76 dB of `arm_cfft_q15` (26.27 dB more), which scales by 1/N with truncating shifts and searches nothing; 46.25 / 51.39 against 37.69 / 38.63 cycles per sample of CMSIS-DSP on `znver3` / `alderlake` (1.227 / 1.330), above the 1.20 of an accuracy trade (D2760), so `dev` (judged against CMSIS-DSP since D3107); open item IO3-1"
+      "status": "release"
     },
     "avx512": {
-      "status": "dev",
-      "slower_because": "more accurate: block floating point (the largest magnitude searched after every stage and the shift chosen by it) and every butterfly rounded as the contract prescribes, 68.03 dB against 41.76 dB of `arm_cfft_q15` (26.27 dB more), which scales by 1/N with truncating shifts and searches nothing; 42.83 / 50.08 against 37.40 / 39.49 cycles per sample of CMSIS-DSP on `znver4` / `sapphirerapids` (1.145 / 1.268), above the 1.20 of an accuracy trade (D2760), so `dev` (judged against CMSIS-DSP since D3107); open item IO3-1"
+      "status": "release"
     },
     "neon": {
-      "status": "dev",
-      "waiver": "judged against CMSIS-DSP since D3107 and above the dev limit of 1.50: more accurate (block floating point (the largest magnitude searched after every stage and the shift chosen by it) and every butterfly rounded as the contract prescribes, 68.03 dB against 41.76 dB of `arm_cfft_q15` (26.27 dB more), which scales by 1/N with truncating shifts and searches nothing; 120.91 / 100.37 against 64.42 / 52.33 cycles per sample of CMSIS-DSP on `cortex-a72` / `cortex-a76` (1.877 / 1.918), above the 1.20 of an accuracy trade (D2760)); the maintainer's decision of 2026-11-28 (D3109): the form and its accuracy stay, the SIMD path (63.5 dB) is already far above every opponent and the contract is a tolerance, so a faster fallback may trade accuracy down to that level; that speed work is parked with the embedded targets (docs/milestones/BACKLOG.md), where the scalar fallback matters; until they return the entry is `dev` above 1.50, which the gate of D2779 keeps only as awaiting the maintainer's decision on the embedded targets; open item IO3-1"
+      "status": "release"
     },
     "simd128": {
-      "status": "dev",
-      "slower_because": "more accurate: block floating point (the largest magnitude searched after every stage and the shift chosen by it) and every butterfly rounded as the contract prescribes, 68.03 dB against 41.76 dB of `arm_cfft_q15` (26.27 dB more), which scales by 1/N with truncating shifts and searches nothing; 537.22 against 378.19 instructions per sample (1.42), above the 1.20 of an accuracy trade (D2760), so `dev` (judged against CMSIS-DSP since D3107); open item IO3-1"
+      "status": "release"
     }
   },
   "fft_cq15_1024_default_fallback": {
@@ -2807,15 +2801,14 @@
       "status": "release"
     },
     "sse4.2": {
-      "status": "dev",
-      "slower_because": "more work: the `CU8` contract, which VOLK's `volk_32f_s32f_x2_convert_8u` does not keep: a NaN gives 128, the zero of the format (VOLK: 255), and every byte is that of the `f64` formula `rint(x 128 + 127.5)`, clamped (VOLK clamps and rounds in `f32` and gives another byte for 243,270,367 of the non-NaN `f32` inputs: the negative magnitudes from `2^-54` to below `2^-25` and the inputs near the multiples of `1 / 128`, D2955); a select and a correction more per vector, the same SNR on the workload (47.27 dB); the maintainer keeps the contract (D3013); ours / VOLK's `generic` protokernel 1.157 / 1.246 on `skylake` / `znver2` (CI run 45717818987), open item IO2-17"
+      "status": "release"
     },
     "avx2": {
       "status": "release"
     },
     "avx512": {
       "status": "dev",
-      "slower_because": "more work: the `CU8` contract, which VOLK's `volk_32f_s32f_x2_convert_8u` does not keep: a NaN gives 128, the zero of the format (VOLK: 255), and every byte is that of the `f64` formula `rint(x 128 + 127.5)`, clamped (VOLK clamps and rounds in `f32` and gives another byte for 243,270,367 of the non-NaN `f32` inputs: the negative magnitudes from `2^-54` to below `2^-25` and the inputs near the multiples of `1 / 128`, D2955); a select and a correction more per vector, the same SNR on the workload (47.27 dB); the maintainer keeps the contract (D3013); ours / VOLK's `generic` protokernel 1.376 / 0.964 on `znver4` / `sapphirerapids` (CI run 45717818987), open item IO2-17"
+      "slower_because": "more work: the `CU8` contract, which VOLK's `volk_32f_s32f_x2_convert_8u` does not keep: a NaN gives 128, the zero of the format (VOLK: 255), and every byte is that of the `f64` formula `rint(x 128 + 127.5)`, clamped (VOLK clamps and rounds in `f32` and gives another byte for 243,270,367 of the non-NaN `f32` inputs: the negative magnitudes from `2^-54` to below `2^-25` and the inputs near the multiples of `1 / 128`, D2955); a select and a correction more per vector, the same SNR on the workload (47.27 dB); the maintainer keeps the contract (D3013); ours / VOLK's `generic` protokernel 1.271 / 0.871 on `znver4` / `sapphirerapids` (CI run 46201542924; 1.376 / 0.964 before the bound of D3211, which drops the NaN test), open item IO2-17"
     },
     "neon": {
       "status": "release"
@@ -2829,15 +2822,14 @@
       "status": "release"
     },
     "sse4.2": {
-      "status": "dev",
-      "slower_because": "more work: the `CU8` contract, which VOLK's `volk_32f_s32f_x2_convert_8u` does not keep: a NaN gives 128, the zero of the format (VOLK: 255), and every byte is that of the `f64` formula `rint(x 128 + 127.5)`, clamped (VOLK clamps and rounds in `f32` and gives another byte for 243,270,367 of the non-NaN `f32` inputs: the negative magnitudes from `2^-54` to below `2^-25` and the inputs near the multiples of `1 / 128`, D2955); a select and a correction more per vector, the same SNR on the workload (47.27 dB); the maintainer keeps the contract (D3013); ours / VOLK's `generic` protokernel 1.160 / 1.249 on `skylake` / `znver2` (CI run 45717818987), open item IO2-17"
+      "status": "release"
     },
     "avx2": {
       "status": "release"
     },
     "avx512": {
       "status": "dev",
-      "slower_because": "more work: the `CU8` contract, which VOLK's `volk_32f_s32f_x2_convert_8u` does not keep: a NaN gives 128, the zero of the format (VOLK: 255), and every byte is that of the `f64` formula `rint(x 128 + 127.5)`, clamped (VOLK clamps and rounds in `f32` and gives another byte for 243,270,367 of the non-NaN `f32` inputs: the negative magnitudes from `2^-54` to below `2^-25` and the inputs near the multiples of `1 / 128`, D2955); a select and a correction more per vector, the same SNR on the workload (47.27 dB); the maintainer keeps the contract (D3013); ours / VOLK's `generic` protokernel 1.380 / 0.969 on `znver4` / `sapphirerapids` (CI run 45717818987), open item IO2-17"
+      "slower_because": "more work: the `CU8` contract, which VOLK's `volk_32f_s32f_x2_convert_8u` does not keep: a NaN gives 128, the zero of the format (VOLK: 255), and every byte is that of the `f64` formula `rint(x 128 + 127.5)`, clamped (VOLK clamps and rounds in `f32` and gives another byte for 243,270,367 of the non-NaN `f32` inputs: the negative magnitudes from `2^-54` to below `2^-25` and the inputs near the multiples of `1 / 128`, D2955); a select and a correction more per vector, the same SNR on the workload (47.27 dB); the maintainer keeps the contract (D3013); ours / VOLK's `generic` protokernel 1.276 / 0.877 on `znver4` / `sapphirerapids` (CI run 46201542924; 1.380 / 0.969 before the bound of D3211, which drops the NaN test), open item IO2-17"
     },
     "neon": {
       "status": "release"

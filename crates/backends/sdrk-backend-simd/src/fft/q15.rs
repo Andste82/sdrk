@@ -2160,11 +2160,12 @@ mod wasm {
 #[allow(unsafe_code)]
 mod neon {
     use core::arch::aarch64::{
-        int16x8_t, int16x8x2_t, vdupq_n_s16, vhaddq_s16, vhsubq_s16, vld1q_s16, vld2q_s16,
-        vld4q_s16, vmaxq_s16, vmaxvq_s16, vnegq_s16, vqaddq_s16, vqdmulhq_s16, vqrdmulhq_s16,
-        vqsubq_s16, vreinterpretq_s16_s32, vreinterpretq_s16_s64, vreinterpretq_s32_s16,
-        vreinterpretq_s64_s16, vrhaddq_s16, vrshlq_s16, vst2q_s16, vtrn1q_s16, vtrn1q_s32,
-        vtrn1q_s64, vtrn2q_s16, vtrn2q_s32, vtrn2q_s64, vzip1q_s64, vzip2q_s64,
+        int16x8_t, int16x8x2_t, uint16x8_t, vabsq_s16, vdupq_n_s16, vdupq_n_u16, vhsubq_s16,
+        vld1q_s16, vld2q_s16, vld4q_s16, vmaxq_s16, vmaxq_u16, vmaxvq_u16, vminq_u16, vnegq_s16,
+        vqaddq_s16, vqrdmulhq_s16, vqsubq_s16, vreinterpretq_s16_s32, vreinterpretq_s16_s64,
+        vreinterpretq_s32_s16, vreinterpretq_s64_s16, vreinterpretq_u16_s16, vrhaddq_s16,
+        vrshlq_s16, vsraq_n_u16, vst2q_s16, vtrn1q_s16, vtrn1q_s32, vtrn1q_s64, vtrn2q_s16,
+        vtrn2q_s32, vtrn2q_s64, vzip1q_s64, vzip2q_s64,
     };
 
     use super::{HALVING, PLAIN, SCALED, fixed_fits, owed_stage, plan};
@@ -2301,11 +2302,19 @@ mod neon {
         int16x8x2_t(vrshlq_s16(v.0, minus_shift), vrshlq_s16(v.1, minus_shift))
     }
 
-    /// An upper bound of `(re^2 + im^2) >> 16` per sample, minus 2.
+    /// A bound of the magnitude of every sample without a multiplication (D3201): `a + b / 2`
+    /// of the part magnitudes `a >= b` (`|x| <= a + b / 2`, at most 11.8 % above `|x|`; the
+    /// halving floors, so `|x| <= norm + 1/2`). `abs` of -32768 is 32768 as `u16`, and the sum
+    /// stays below `2^16`. On Cortex-A72 these are single-cycle operations of both vector
+    /// pipes, where the squares (`sqdmulh`) took two cycles of one pipe each.
     #[target_feature(enable = "neon")]
     #[inline]
-    fn norm(re: int16x8_t, im: int16x8_t) -> int16x8_t {
-        vhaddq_s16(vqdmulhq_s16(re, re), vqdmulhq_s16(im, im))
+    fn norm(re: int16x8_t, im: int16x8_t) -> uint16x8_t {
+        let (a, b) = (
+            vreinterpretq_u16_s16(vabsq_s16(re)),
+            vreinterpretq_u16_s16(vabsq_s16(im)),
+        );
+        vsraq_n_u16::<1>(vmaxq_u16(a, b), vminq_u16(a, b))
     }
 
     /// The radix-4 butterflies of 8 groups on real and imaginary lanes; `x0` and the products
@@ -2347,7 +2356,7 @@ mod neon {
         w: &[int16x8x2_t; 3],
         inverse: bool,
         minus_shift: int16x8_t,
-        norm_max: &mut int16x8_t,
+        norm_max: &mut uint16x8_t,
     ) -> [int16x8x2_t; 4] {
         let [x0, x1, x2, x3] = x;
         let x0 = if KIND == SCALED {
@@ -2364,7 +2373,7 @@ mod neon {
         };
         if TRACK {
             for v in y {
-                *norm_max = vmaxq_s16(*norm_max, norm(v.0, v.1));
+                *norm_max = vmaxq_u16(*norm_max, norm(v.0, v.1));
             }
         }
         y
@@ -2422,7 +2431,7 @@ mod neon {
         step: usize,
         inverse: bool,
         minus_shift: int16x8_t,
-        norm_max: &mut int16x8_t,
+        norm_max: &mut uint16x8_t,
     ) {
         let mut k0 = 0;
         while k0 < h {
@@ -2453,7 +2462,7 @@ mod neon {
         step: usize,
         inverse: bool,
         minus_shift: int16x8_t,
-        norm_max: &mut int16x8_t,
+        norm_max: &mut uint16x8_t,
     ) {
         let w = stage_twiddles::<KIND>(tw, 0, step, 4, inverse, minus_shift);
         for chunk in data.chunks_exact_mut(64) {
@@ -2495,7 +2504,7 @@ mod neon {
         tw: &[i16],
         inverse: bool,
         minus_shift: int16x8_t,
-        norm_max: &mut int16x8_t,
+        norm_max: &mut uint16x8_t,
     ) {
         let quarter = data.len() / 4;
         let (lo, hi) = data.split_at_mut(2 * quarter);
@@ -2537,7 +2546,7 @@ mod neon {
         w: &[int16x8x2_t; 3],
         inverse: bool,
         minus_shift: int16x8_t,
-        norm_max: &mut int16x8_t,
+        norm_max: &mut uint16x8_t,
     ) {
         let [s0, s1, s2, s3] = s;
         let x = [load2(s0), load2(s1), load2(s2), load2(s3)];
@@ -2559,9 +2568,9 @@ mod neon {
         step: usize,
         inverse: bool,
         shift: u32,
-    ) -> i16 {
+    ) -> u16 {
         let minus_shift = vdupq_n_s16(-(shift as i16));
-        let mut norm_max = vdupq_n_s16(0);
+        let mut norm_max = vdupq_n_u16(0);
         if 8 * h == data.len() && step == 1 {
             single_block::<KIND, TRACK>(data, tw, inverse, minus_shift, &mut norm_max);
         } else if h >= L {
@@ -2569,7 +2578,7 @@ mod neon {
         } else {
             quarters::<KIND, TRACK>(data, tw, step, inverse, minus_shift, &mut norm_max);
         }
-        vmaxvq_s16(norm_max)
+        vmaxvq_u16(norm_max)
     }
 
     /// The `trn1`/`trn2` pair of `a` and `b` at the element width `W` bits.
@@ -2630,9 +2639,9 @@ mod neon {
         log2n: u32,
         inverse: bool,
         shift: u32,
-    ) -> i16 {
+    ) -> u16 {
         let minus_shift = vdupq_n_s16(-(shift as i16));
-        let mut norm_max = vdupq_n_s16(0);
+        let mut norm_max = vdupq_n_u16(0);
         let mid = log2n - 6;
         // The 8 rows of `N / 8` samples, all of one length. The splits cannot fail: `data` holds
         // the `2^log2n` samples (checked by the caller).
@@ -2664,7 +2673,7 @@ mod neon {
                 tile_store(&mut rows, m, y);
             }
         }
-        vmaxvq_s16(norm_max)
+        vmaxvq_u16(norm_max)
     }
 
     /// The tile `m` of [`first_pass`] (`None` past the end of the rows, which the caller never
@@ -2701,7 +2710,7 @@ mod neon {
         x: [int16x8x2_t; 8],
         inverse: bool,
         minus_shift: int16x8_t,
-        norm_max: &mut int16x8_t,
+        norm_max: &mut uint16x8_t,
     ) -> [int16x8x2_t; 8] {
         let [r0, r1, r2, r3, r4, r5, r6, r7] = x;
         let [y0, y4, y2, y6] = first_butterflies::<KIND>([r0, r4, r2, r6], inverse, minus_shift);
@@ -2709,7 +2718,7 @@ mod neon {
         let y = [y0, y1, y2, y3, y4, y5, y6, y7];
         if TRACK {
             for v in y {
-                *norm_max = vmaxq_s16(*norm_max, norm(v.0, v.1));
+                *norm_max = vmaxq_u16(*norm_max, norm(v.0, v.1));
             }
         }
         transpose_tile(y)
@@ -2817,25 +2826,25 @@ mod neon {
     }
 
     /// The upper bound of the largest squared magnitude of the samples from a norm of [`norm`].
-    fn norm_bound(n: i16) -> u64 {
-        (u64::try_from(n).unwrap_or(0) + 2) << 16
+    fn norm_bound(n: u16) -> u64 {
+        (u64::from(n) + 1).pow(2)
     }
 
     /// The norm (see [`norm`]) of the largest sample of `data`.
     #[target_feature(enable = "neon")]
     #[inline]
-    fn input_norm(data: &[i16]) -> i16 {
+    fn input_norm(data: &[i16]) -> u16 {
         // 32 samples per iteration (`n >= 64`).
-        let mut m = vdupq_n_s16(0);
+        let mut m = vdupq_n_u16(0);
         for chunk in data.chunks_exact(64) {
             for part in chunk.chunks_exact(16) {
                 if let Some(src) = part.first_chunk::<16>() {
                     let v = load2(src);
-                    m = vmaxq_s16(m, norm(v.0, v.1));
+                    m = vmaxq_u16(m, norm(v.0, v.1));
                 }
             }
         }
-        vmaxvq_s16(m)
+        vmaxvq_u16(m)
     }
 
     fearless_simd::kernel!(

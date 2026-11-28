@@ -1471,8 +1471,18 @@ mod tests {
         }
     }
 
+    /// The bits of every part, a NaN by class: its sign and payload are not part of the
+    /// contract (D296), and the compiler may form a NaN with either sign (at `x86-64-v3` the
+    /// stage-by-stage form and the grouped one give NaNs of opposite signs, IO3-2).
     fn bits(x: &[C32]) -> std::vec::Vec<(u32, u32)> {
-        x.iter().map(|v| (v.re.to_bits(), v.im.to_bits())).collect()
+        let part = |p: f32| {
+            if p.is_nan() {
+                f32::NAN.to_bits()
+            } else {
+                p.to_bits()
+            }
+        };
+        x.iter().map(|v| (part(v.re), part(v.im))).collect()
     }
 
     /// The forward `C32` transform with the stages grouped in pairs and in triples (both on

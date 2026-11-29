@@ -622,11 +622,11 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `fft_4096_fallback` | 17.55 | 30.53 | 0.57 | 19.96 | 32.90 | 0.61 | 137.4 / 137.7 | release | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `fft_64` | 4.58 | 5.86 | 0.78 | 4.03 | 5.51 | 0.73 | 142.1 / 140.2 | release | FFTW (fftwf_plan_dft_1d, FFTW_ESTIMATE, forward, out of place) |
 | `fft_64_fallback` | 15.00 | 15.15 | 0.99 | 16.98 | 17.76 | 0.96 | 141.0 / 140.0 | release | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
-| `fft_cq15_1024` | 8.83 | 52.83 | 0.17 | 9.73 | 63.00 | 0.15 | 65.3 / 43.7 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
-| `fft_cq15_1024_default` | 7.38 | 52.83 | 0.14 | 7.76 | 63.00 | 0.12 | 47.9 / 43.5 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024` | 9.30 | 52.83 | 0.18 | 10.15 | 63.00 | 0.16 | 67.2 / 43.7 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024_default` | 7.36 | 52.83 | 0.14 | 7.67 | 63.00 | 0.12 | 47.9 / 43.5 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default_fallback` | 52.29 | 44.75 | 1.17 | 55.31 | 56.34 | 0.98 | 46.1 / 41.6 (accuracy trade) | release | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `fft_cq15_1024_fallback` | 46.26 | 44.75 | 1.03 | 49.35 | 56.34 | 0.88 | 72.5 / 41.8 | release | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
-| `fft_cq15_1024_full_scale` | 7.71 | 52.83 | 0.15 | 7.96 | 63.00 | 0.13 | 60.0 / 55.1 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024_full_scale` | 7.68 | 52.83 | 0.15 | 8.01 | 63.00 | 0.13 | 60.0 / 55.1 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `rfft_1024` | 4.71 | 5.63 | 0.84 | 4.40 | 4.58 | 0.96 | 138.6 / 138.5 | release | FFTW (fftwf_plan_dft_r2c_1d, FFTW_ESTIMATE, forward, out of place) |
 | `rfft_1024_fallback` | 10.02 | 14.25 | 0.70 | 10.82 | 15.04 | 0.72 | 137.9 / 138.3 | release | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `am_mod` | 1.09 | 1.09 | 1.00 | 1.16 | 1.16 | 1.00 | 150.8 / 150.8 | info | own (information): sdrk fallback |
@@ -683,7 +683,7 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `gauss_noise_f32_ziggurat` | 7.81 | 14.35 | 0.54 | 6.91 | 15.45 | 0.45 | exact / exact | info | rand_distr 0.5.1 StandardNormal as f32 times sigma over rand 0.9.5 SmallRng (Ziggurat in f64 with rejection: a variable number of draws per value, no random access, no bit-exact sequence across platforms; reference does different work) |
 | `gauss_noise_q15` | 9.58 | 14.71 | 0.65 | 10.30 | 17.35 | 0.59 | exact / exact | info | own (information): sdrk fallback |
 | `gauss_noise_q15_fallback` | 14.71 | 14.71 | 1.00 | 17.35 | 17.35 | 1.00 | exact / exact | info | own (information): sdrk fallback |
-| `halfband_decimate` | 6.82 | 59.03 | 0.12 | 7.84 | 50.49 | 0.16 | 142.6 / 143.2 | release | liquid-dsp 1.8.3 resamp2_crcf_decim_execute (dotprod_crcf) with its SSE dot product (-O3 -ffp-contract=off, sse2) |
+| `halfband_decimate` | 6.83 | 59.03 | 0.12 | 7.85 | 50.49 | 0.16 | 142.6 / 143.2 | release | liquid-dsp 1.8.3 resamp2_crcf_decim_execute (dotprod_crcf) with its SSE dot product (-O3 -ffp-contract=off, sse2) |
 | `halfband_decimate_cq15` | 16.67 | 39.56 | 0.42 | 16.20 | 46.15 | 0.35 | exact / exact | info | own (information): sdrk fallback |
 | `halfband_decimate_cq15_fallback` | 39.56 | 41.57 | 0.95 | 46.15 | 50.10 | 0.92 | exact / 82.5 | release | CMSIS-DSP 1.18.0 arm_fir_q15 (24 taps) on the even samples, arm_scale_q15 (centre tap) on the odd samples and arm_add_q15 (a composition: CMSIS-DSP has no halfband decimator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `halfband_decimate_fallback` | 15.16 | 82.14 | 0.18 | 17.48 | 69.57 | 0.25 | 142.1 / 142.1 | release | liquid-dsp 1.8.3 resamp2_crcf_decim_execute (dotprod_crcf) with its portable dot product (-O3 -ffp-contract=off, sse2) |
@@ -935,11 +935,11 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `fft_4096_fallback` | 16.37 | 30.53 | 0.54 | 19.46 | 32.90 | 0.59 | 137.4 / 137.7 | release | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `fft_64` | 4.58 | 8.57 | 0.53 | 4.03 | 8.08 | 0.50 | 142.1 / 142.1 | release | rustfft (FftPlanner, forward, in place) |
 | `fft_64_fallback` | 13.91 | 15.17 | 0.92 | 16.53 | 17.78 | 0.93 | 141.0 / 140.0 | release | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
-| `fft_cq15_1024` | 6.35 | 52.83 | 0.12 | 7.29 | 63.00 | 0.12 | 63.5 / 43.7 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
-| `fft_cq15_1024_default` | 5.31 | 52.83 | 0.10 | 5.95 | 63.00 | 0.09 | 46.7 / 43.5 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024` | 7.60 | 52.83 | 0.14 | 8.48 | 63.00 | 0.13 | 65.5 / 43.7 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024_default` | 5.42 | 52.83 | 0.10 | 6.30 | 63.00 | 0.10 | 46.7 / 43.5 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default_fallback` | 44.77 | 44.80 | 1.00 | 47.07 | 56.34 | 0.84 | 46.1 / 41.6 | release | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `fft_cq15_1024_fallback` | 45.05 | 44.80 | 1.01 | 47.89 | 56.34 | 0.85 | 72.5 / 41.8 | release | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
-| `fft_cq15_1024_full_scale` | 5.83 | 52.83 | 0.11 | 6.28 | 63.00 | 0.10 | 58.9 / 55.1 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024_full_scale` | 5.73 | 52.83 | 0.11 | 6.27 | 63.00 | 0.10 | 58.9 / 55.1 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `rfft_1024` | 4.71 | 5.69 | 0.83 | 4.40 | 4.55 | 0.97 | 138.6 / 138.5 | release | FFTW (fftwf_plan_dft_r2c_1d, FFTW_ESTIMATE, forward, out of place) |
 | `rfft_1024_fallback` | 9.42 | 13.39 | 0.70 | 10.28 | 14.58 | 0.70 | 137.9 / 138.3 | release | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `am_mod` | 1.09 | 1.09 | 1.00 | 1.16 | 1.16 | 1.00 | 150.8 / 150.8 | info | own (information): sdrk fallback |
@@ -1028,7 +1028,7 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `qam_demod_block` | 108.35 | 485.33 | 0.22 | 97.91 | 406.59 | 0.24 | exact / 0.0 | info | GNU Radio fir_filter_ccf + symbol_sync_cc + linear_equalizer + constellation_receiver_cb (the sum of the blocks of the receiver chain, generic compiler flags and VOLK generic dot products; no acquisition, no blind equalizer stage and no lock watches) |
 | `qam_demod_qam256_block` | 108.52 | 108.52 | 1.00 | 98.98 | 98.98 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `qam_demod_search_block` | 114.49 | 114.49 | 1.00 | 103.14 | 103.14 | 1.00 | exact / exact | info | own (information): sdrk fallback |
-| `qam_frame_decode_block` | 126.37 | 126.38 | 1.00 | 115.07 | 115.09 | 1.00 | exact / exact | info | own (information): sdrk fallback |
+| `qam_frame_decode_block` | 126.38 | 126.38 | 1.00 | 115.09 | 115.09 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `qam_frame_encode_block` | 9.74 | 9.74 | 1.00 | 11.45 | 11.45 | 1.00 | 143.9 / 143.9 | info | own (information): sdrk fallback |
 | `qam_mod_block` | 8.71 | 216.68 | 0.04 | 10.47 | 215.56 | 0.05 | 143.7 / 142.9 | info | GNU Radio constellation_modulator as the sum of its blocks: pack_k_bits_bb + chunks_to_symbols_bc + pfb_arb_resampler_ccf (32 filters of 88 taps and their derivative filters), VOLK's dispatched dot product of the level |
 | `qam_mod_block_liquid` | 8.71 | 78.45 | 0.11 | 10.47 | 66.51 | 0.16 | 143.7 / 138.2 | info | liquid-dsp 1.8.3 modemcf_modulate (arbitrary-constellation modem) + firinterp_crcf (the root-raised cosine of the block), the SIMD dot products of the level (the portable loop at simd128) |
@@ -1132,7 +1132,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `fir` | 9.63 | 58.05 | 0.17 | 8.85 | 72.63 | 0.12 | 142.1 / 142.4 | release | volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf calls it |
 | `fir_cq15` | 15.70 | 35.93 | 0.44 | 22.60 | 54.55 | 0.41 | exact / exact | info | own (information): sdrk fallback |
 | `fir_cq15_fallback` | 35.93 | 144.83 | 0.25 | 54.55 | 154.65 | 0.35 | exact / 83.1 | release | CMSIS-DSP 1.18.0 arm_fir_q15, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
-| `fir_decimate` | 2.42 | 9.29 | 0.26 | 2.08 | 12.60 | 0.17 | 142.0 / 141.1 | release | volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf (filterNdec) calls it |
+| `fir_decimate` | 2.42 | 9.29 | 0.26 | 2.08 | 12.60 | 0.17 | 142.0 / 141.2 | release | volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf (filterNdec) calls it |
 | `fir_decimate_cq15` | 2.42 | 5.56 | 0.44 | 3.17 | 6.64 | 0.48 | exact / exact | info | own (information): sdrk fallback |
 | `fir_decimate_cq15_fallback` | 5.56 | 42.02 | 0.13 | 6.64 | 17.52 | 0.38 | exact / 82.2 | release | CMSIS-DSP 1.18.0 arm_fir_decimate_q15 (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fir_decimate_fallback` | 11.63 | 71.28 | 0.16 | 11.54 | 32.88 | 0.35 | 133.3 / 134.3 | release | CMSIS-DSP 1.18.0 arm_fir_decimate_f32 (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
@@ -1249,11 +1249,11 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `fft_4096_fallback` | 12.80 | 23.30 | 0.55 | 13.83 | 22.33 | 0.62 | 137.4 / 137.7 | release | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fft_64` | 1.72 | 2.04 | 0.84 | 1.85 | 1.89 | 0.98 | 140.7 / 141.4 | release | rustfft (FftPlanner, forward, in place) |
 | `fft_64_fallback` | 10.81 | 12.51 | 0.86 | 12.07 | 12.47 | 0.97 | 141.0 / 140.0 | release | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
-| `fft_cq15_1024` | 2.46 | 46.26 | 0.05 | 2.79 | 48.58 | 0.06 | 63.5 / 43.7 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
-| `fft_cq15_1024_default` | 2.32 | 46.26 | 0.05 | 2.35 | 48.58 | 0.05 | 46.7 / 43.5 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024` | 2.80 | 46.26 | 0.06 | 3.05 | 48.58 | 0.06 | 65.5 / 43.7 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024_default` | 2.27 | 46.26 | 0.05 | 2.32 | 48.58 | 0.05 | 46.7 / 43.5 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default_fallback` | 28.25 | 37.69 | 0.75 | 31.22 | 38.63 | 0.81 | 46.1 / 41.6 | release | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fft_cq15_1024_fallback` | 32.44 | 37.69 | 0.86 | 35.11 | 38.63 | 0.91 | 72.5 / 41.8 | release | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
-| `fft_cq15_1024_full_scale` | 2.41 | 46.26 | 0.05 | 2.46 | 48.58 | 0.05 | 58.9 / 55.1 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024_full_scale` | 2.40 | 46.26 | 0.05 | 2.45 | 48.58 | 0.05 | 58.9 / 55.1 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `rfft_1024` | 2.11 | 2.71 | 0.78 | 2.08 | 2.82 | 0.74 | 138.7 / 138.1 | release | realfft on rustfft (RealFftPlanner, forward, out of place) |
 | `rfft_1024_fallback` | 6.65 | 9.77 | 0.68 | 7.43 | 9.84 | 0.75 | 137.9 / 138.3 | release | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `am_mod` | 0.65 | 0.65 | 1.00 | 0.47 | 0.47 | 1.00 | 150.8 / 150.8 | info | own (information): sdrk fallback |
@@ -1287,15 +1287,15 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `crc16_x25` | 7.05 | 10.39 | 0.68 | 8.05 | 9.40 | 0.86 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc24_adsb` | 11.04 | 13.17 | 0.84 | 12.04 | 16.19 | 0.74 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc32` | 7.05 | 10.39 | 0.68 | 8.05 | 9.40 | 0.86 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
-| `equalize` | 111.94 | 1074.99 | 0.10 | 152.23 | 289.89 | 0.53 | exact / 130.3 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
+| `equalize` | 111.94 | 1074.99 | 0.10 | 152.23 | 289.89 | 0.53 | exact / 130.0 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
 | `equalize_fallback` | 111.94 | 931.44 | 0.12 | 152.23 | 220.19 | 0.69 | exact / 129.8 | release | GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `equalize_qam1024` | 142.06 | 142.06 | 1.00 | 174.29 | 174.29 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `equalize_qam1024_fallback` | 142.06 | 943.08 | 0.15 | 174.29 | 277.17 | 0.63 | exact / 131.2 | release | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 1024-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
-| `equalize_qam16` | 119.94 | 1088.28 | 0.11 | 164.27 | 294.40 | 0.56 | exact / 130.0 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 16-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
+| `equalize_qam16` | 119.94 | 1090.20 | 0.11 | 164.27 | 291.63 | 0.56 | exact / 129.6 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 16-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
 | `equalize_qam16_fallback` | 119.94 | 943.86 | 0.13 | 164.27 | 277.23 | 0.59 | exact / 129.9 | release | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 16-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `equalize_qam256` | 142.06 | 142.06 | 1.00 | 174.29 | 174.29 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `equalize_qam256_fallback` | 142.06 | 943.86 | 0.15 | 174.29 | 277.23 | 0.63 | exact / 133.9 | release | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 256-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
-| `equalize_qam64` | 123.94 | 1088.28 | 0.11 | 170.30 | 294.40 | 0.58 | exact / 130.8 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
+| `equalize_qam64` | 123.94 | 1090.20 | 0.11 | 170.30 | 291.63 | 0.58 | exact / 130.7 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
 | `equalize_qam64_fallback` | 123.94 | 943.86 | 0.13 | 170.30 | 277.23 | 0.61 | exact / 130.8 | release | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `frame_decode` | 5.57 | 5.57 | 1.00 | 6.18 | 6.18 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `frame_decode_block` | 6.91 | 6.91 | 1.00 | 5.80 | 5.80 | 1.00 | exact / exact | info | own (information): sdrk fallback |
@@ -1332,11 +1332,11 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `preemph_limit_q15` | 27.62 | 27.62 | 1.00 | 18.69 | 18.69 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `preemph_limit_stereo` | 16.71 | 16.71 | 1.00 | 22.32 | 22.32 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `psk_demod_block` | 37.91 | 1161.39 | 0.03 | 38.80 | 415.11 | 0.09 | exact / exact | info | GNU Radio fir_filter_ccf + symbol_sync_cc + costas_loop_cc + constellation_decoder_cb (the sum of the blocks of the receiver chain, generic compiler flags; no acquisition and no lock watches) |
-| `psk_mod_block` | 4.37 | 180.44 | 0.02 | 4.27 | 249.90 | 0.02 | 144.8 / 143.7 | info | GNU Radio constellation_modulator as the sum of its blocks: pack_k_bits_bb + chunks_to_symbols_bc + pfb_arb_resampler_ccf (32 filters of 88 taps and their derivative filters), VOLK's dispatched dot product of the level |
+| `psk_mod_block` | 4.37 | 180.44 | 0.02 | 4.27 | 249.90 | 0.02 | 144.8 / 144.0 | info | GNU Radio constellation_modulator as the sum of its blocks: pack_k_bits_bb + chunks_to_symbols_bc + pfb_arb_resampler_ccf (32 filters of 88 taps and their derivative filters), VOLK's dispatched dot product of the level |
 | `psk_mod_block_liquid` | 4.37 | 57.11 | 0.08 | 4.27 | 57.04 | 0.07 | 144.8 / 143.6 | info | liquid-dsp 1.8.3 modemcf_modulate (arbitrary-constellation modem) + firinterp_crcf (the root-raised cosine of the block), the SIMD dot products of the level (the portable loop at simd128) |
-| `pulse_match_block` | 12.32 | 878.31 | 0.01 | 11.29 | 149.29 | 0.08 | 142.2 / 145.6 | info | GNU Radio fir_filter_ccf (fir_filter_ccf_impl.cc of gr-filter) with VOLK's dispatched dot product of the level (volk_32fc_32f_dot_prod_32fc_a, the aligned tap copies of fir_filter) |
+| `pulse_match_block` | 12.32 | 878.31 | 0.01 | 11.29 | 149.29 | 0.08 | 142.2 / 145.7 | info | GNU Radio fir_filter_ccf (fir_filter_ccf_impl.cc of gr-filter) with VOLK's dispatched dot product of the level (volk_32fc_32f_dot_prod_32fc_a, the aligned tap copies of fir_filter) |
 | `pulse_match_block_liquid` | 12.32 | 109.99 | 0.11 | 11.29 | 94.89 | 0.12 | 142.2 / 143.9 | info | liquid-dsp 1.8.3 firfilt_crcf (firfilt.proto.c), the SIMD dot product of the level (the portable loop at simd128) |
-| `pulse_shape_block` | 3.57 | 64.78 | 0.06 | 3.54 | 69.12 | 0.05 | 143.9 / 142.6 | info | GNU Radio interp_fir_filter_ccf (interp_fir_filter_impl.cc of gr-filter) with VOLK's dispatched dot product of the level (volk_32fc_32f_dot_prod_32fc_a, the aligned tap copies of fir_filter) |
+| `pulse_shape_block` | 3.57 | 64.78 | 0.06 | 3.54 | 69.12 | 0.05 | 143.9 / 143.2 | info | GNU Radio interp_fir_filter_ccf (interp_fir_filter_impl.cc of gr-filter) with VOLK's dispatched dot product of the level (volk_32fc_32f_dot_prod_32fc_a, the aligned tap copies of fir_filter) |
 | `pulse_shape_block_liquid` | 3.57 | 55.18 | 0.06 | 3.54 | 55.16 | 0.06 | 143.9 / 142.2 | info | liquid-dsp 1.8.3 firinterp_crcf (firinterp.proto.c, firpfb.proto.c), the SIMD dot products of the level (the portable loop at simd128) |
 | `qam_acquire_block` | 26.92 | 26.92 | 1.00 | 32.63 | 32.63 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `qam_demod_block` | 62.75 | 1192.78 | 0.05 | 70.69 | 455.70 | 0.16 | exact / 0.0 | info | GNU Radio fir_filter_ccf + symbol_sync_cc + linear_equalizer + constellation_receiver_cb (the sum of the blocks of the receiver chain, generic compiler flags and VOLK generic dot products; no acquisition, no blind equalizer stage and no lock watches) |
@@ -1344,9 +1344,9 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `qam_demod_search_block` | 65.65 | 65.65 | 1.00 | 74.37 | 74.37 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `qam_frame_decode_block` | 74.73 | 74.73 | 1.00 | 81.49 | 81.49 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `qam_frame_encode_block` | 5.26 | 5.26 | 1.00 | 5.48 | 5.48 | 1.00 | 144.1 / 144.1 | info | own (information): sdrk fallback |
-| `qam_mod_block` | 4.39 | 180.83 | 0.02 | 4.57 | 250.43 | 0.02 | 143.9 / 142.1 | info | GNU Radio constellation_modulator as the sum of its blocks: pack_k_bits_bb + chunks_to_symbols_bc + pfb_arb_resampler_ccf (32 filters of 88 taps and their derivative filters), VOLK's dispatched dot product of the level |
+| `qam_mod_block` | 4.39 | 180.83 | 0.02 | 4.57 | 250.43 | 0.02 | 143.9 / 142.4 | info | GNU Radio constellation_modulator as the sum of its blocks: pack_k_bits_bb + chunks_to_symbols_bc + pfb_arb_resampler_ccf (32 filters of 88 taps and their derivative filters), VOLK's dispatched dot product of the level |
 | `qam_mod_block_liquid` | 4.39 | 57.62 | 0.08 | 4.57 | 57.80 | 0.08 | 143.9 / 138.1 | info | liquid-dsp 1.8.3 modemcf_modulate (arbitrary-constellation modem) + firinterp_crcf (the root-raised cosine of the block), the SIMD dot products of the level (the portable loop at simd128) |
-| `qam_mod_qam256_block` | 4.96 | 181.61 | 0.03 | 4.74 | 251.49 | 0.02 | 144.3 / 142.7 | info | GNU Radio constellation_modulator as the sum of its blocks: pack_k_bits_bb + chunks_to_symbols_bc + pfb_arb_resampler_ccf (32 filters of 88 taps and their derivative filters), VOLK's dispatched dot product of the level |
+| `qam_mod_qam256_block` | 4.96 | 181.61 | 0.03 | 4.74 | 251.49 | 0.02 | 144.3 / 142.6 | info | GNU Radio constellation_modulator as the sum of its blocks: pack_k_bits_bb + chunks_to_symbols_bc + pfb_arb_resampler_ccf (32 filters of 88 taps and their derivative filters), VOLK's dispatched dot product of the level |
 | `qam_mod_qam256_block_liquid` | 4.96 | 58.64 | 0.08 | 4.74 | 59.33 | 0.08 | 144.3 / 128.3 | info | liquid-dsp 1.8.3 modemcf_modulate (arbitrary-constellation modem) + firinterp_crcf (the root-raised cosine of the block), the SIMD dot products of the level (the portable loop at simd128) |
 | `qam_soft_bits_qam1024` | 5.53 | 5.53 | 1.00 | 4.31 | 4.31 | 1.00 | 146.0 / 146.0 | info | own (information): sdrk fallback |
 | `qam_soft_bits_qam16` | 0.52 | 1246.72 | 0.00 | 1.02 | 1327.29 | 0.00 | 149.2 / 141.0 | info | GNU Radio constellation_soft_decoder_cf with calc_soft_dec (constellation.cc of gr-digital; the exact log-likelihood ratio over all points, npwr 1, not max-log; no vector allocation per symbol, so faster than GNU Radio's object code) |
@@ -1361,7 +1361,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `rds_demod_block` | 16.60 | 16.60 | 1.00 | 14.43 | 14.43 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `rds_shape` | 50.41 | 50.41 | 1.00 | 78.60 | 78.60 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `real_to_complex` | 2.49 | 91.87 | 0.03 | 2.27 | 35.24 | 0.06 | 150.3 / 145.5 | release | liquid-dsp 1.8.3 firhilbf_decim_execute_block (dotprod_rrrf) with its AVX dot product (-O3 -ffp-contract=off, avx2) |
-| `real_to_complex_cq15` | 3.60 | 7.27 | 0.50 | 4.87 | 8.83 | 0.55 | exact / 81.5 | info | libairspy 1.0.10 iqconverter_int16 (truncating >> 15, 32-bit accumulator, the odd samples halved), conversion without remove_dc (-O3 -ffp-contract=off, avx2) |
+| `real_to_complex_cq15` | 3.61 | 7.27 | 0.50 | 4.87 | 8.83 | 0.55 | exact / 81.5 | info | libairspy 1.0.10 iqconverter_int16 (truncating >> 15, 32-bit accumulator, the odd samples halved), conversion without remove_dc (-O3 -ffp-contract=off, avx2) |
 | `real_to_complex_cq15_fallback` | 14.90 | 7.27 | 2.05 | 14.49 | 8.83 | 1.64 | exact / 81.5 | info | libairspy 1.0.10 iqconverter_int16 (truncating >> 15, 32-bit accumulator, the odd samples halved), conversion without remove_dc (-O3 -ffp-contract=off, avx2) |
 | `real_to_complex_fallback` | 12.67 | 106.72 | 0.12 | 12.75 | 53.64 | 0.24 | 143.5 / 143.2 | release | liquid-dsp 1.8.3 firhilbf_decim_execute_block (dotprod_rrrf) with its portable dot product (-O3 -ffp-contract=off, avx2) |
 | `snr_estimate_block` | 2.70 | 50.03 | 0.05 | 2.78 | 57.26 | 0.05 | 50.1 / 0.4 | info | GNU Radio mpsk_snr_est_cc(SNR_EST_M2M4, 4096, 0.001): the moments \|x\|^2 and \|x\|^4 averaged in double, six cabsf per symbol (reference does different work: no decisions, a PSK kurtosis; generic compiler flags) |
@@ -1427,7 +1427,7 @@ Judged like every level against the reference library: the comparison is the one
 | `scramble_cq15_b8` | 1.21 | 3.15 | 0.39 | 1.13 | 3.31 | 0.34 | 92.2 / 72.1 | 1.01 / 1.01 | info | CMSIS-DSP 1.18.0 phasor lookup into a buffer of 256 + arm_cmplx_mult_cmplx_q15 (3.13 output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fir` | 9.64 | 58.05 | 0.17 | 8.85 | 72.63 | 0.12 | 142.1 / 142.4 | 1.00 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf calls it |
 | `fir_cq15` | 16.63 | 35.93 | 0.46 | 23.43 | 54.55 | 0.43 | exact / exact | 1.06 / 1.04 | info | own (information): sdrk fallback |
-| `fir_decimate` | 2.43 | 9.29 | 0.26 | 2.09 | 12.60 | 0.17 | 141.9 / 141.1 | 1.00 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf (filterNdec) calls it |
+| `fir_decimate` | 2.43 | 9.29 | 0.26 | 2.09 | 12.60 | 0.17 | 141.9 / 141.2 | 1.00 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf (filterNdec) calls it |
 | `fir_decimate_cq15` | 2.58 | 5.56 | 0.46 | 3.32 | 6.64 | 0.50 | exact / exact | 1.06 / 1.05 | info | own (information): sdrk fallback |
 | `fir_interpolate` | 12.44 | 66.84 | 0.19 | 11.41 | 76.70 | 0.15 | 141.8 / 142.5 | 1.00 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's interp_fir_filter_ccf calls it |
 | `fir_interpolate_cq15` | 16.85 | 43.71 | 0.39 | 23.66 | 59.67 | 0.40 | exact / exact | 1.06 / 1.04 | info | own (information): sdrk fallback |
@@ -1464,7 +1464,7 @@ Judged like every level against the reference library: the comparison is the one
 | `biquad_cq15` | 8.06 | 21.19 | 0.38 | 10.32 | 21.26 | 0.49 | 71.6 / 71.6 | 0.88 / 0.98 | info | own (information): sdrk fallback |
 | `biquad_real` | 9.12 | 10.30 | 0.89 | 10.06 | 9.56 | 1.05 | 136.7 / 136.7 | 1.00 / 1.00 | release | KFR 7.2.0 kfr::iir, iir_state<float, 2> (avx2, -ffp-contract=off) |
 | `biquad_real_q15` | 14.39 | 11.11 | 1.29 | 15.84 | 12.14 | 1.30 | 71.5 / 71.5 | 1.76 / 1.55 | info | own (information): sdrk fallback |
-| `dot` | 0.27 | 0.27 | 0.99 | 0.27 | 0.52 | 0.51 | 137.2 / 134.6 | 1.02 / 1.01 | release | volk_32fc_32f_dot_prod_32fc |
+| `dot` | 0.27 | 0.27 | 0.99 | 0.27 | 0.52 | 0.51 | 138.7 / 134.6 | 1.02 / 1.01 | release | volk_32fc_32f_dot_prod_32fc |
 | `dot_complex` | 0.46 | 0.78 | 0.59 | 0.58 | 0.78 | 0.74 | 127.8 / 127.0 | 1.00 / 1.00 | release | VOLK 3.3.0 volk_32fc_x2_dot_prod_32fc_u_avx without FMA (benches/refs/volk-nofma.c, -O3 -ffp-contract=off) |
 | `dot_cq15` | 0.31 | 1.04 | 0.30 | 0.40 | 0.77 | 0.52 | 82.2 / 82.2 | 1.02 / 1.00 | info | own (information): sdrk fallback |
 | `dot_real` | 0.14 | 0.52 | 0.27 | 0.11 | 0.77 | 0.14 | 135.0 / 126.4 | 1.02 / 1.02 | release | volk_32f_x2_dot_prod_32f |
@@ -1488,9 +1488,9 @@ Judged like every level against the reference library: the comparison is the one
 | `fft_1024` | 2.36 | 2.70 | 0.87 | 2.25 | 3.38 | 0.67 | 139.1 / 139.1 | 1.00 / 1.00 | release | rustfft (FftPlanner, forward, in place) |
 | `fft_4096` | 2.63 | 3.37 | 0.78 | 2.51 | 3.83 | 0.65 | 138.2 / 137.9 | 1.00 / 1.00 | release | rustfft (FftPlanner, forward, in place) |
 | `fft_64` | 2.00 | 2.04 | 0.98 | 2.00 | 1.89 | 1.06 | 140.7 / 141.4 | 1.16 / 1.08 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_cq15_1024` | 2.48 | 46.26 | 0.05 | 2.78 | 48.58 | 0.06 | 63.5 / 43.7 | 1.01 / 1.00 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
-| `fft_cq15_1024_default` | 2.29 | 46.26 | 0.05 | 2.36 | 48.58 | 0.05 | 46.7 / 43.5 | 0.99 / 1.01 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
-| `fft_cq15_1024_full_scale` | 2.41 | 46.26 | 0.05 | 2.45 | 48.58 | 0.05 | 58.9 / 55.1 | 1.00 / 1.00 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024` | 2.80 | 46.26 | 0.06 | 3.05 | 48.58 | 0.06 | 65.5 / 43.7 | 1.00 / 1.00 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024_default` | 2.31 | 46.26 | 0.05 | 2.33 | 48.58 | 0.05 | 46.7 / 43.5 | 1.02 / 1.00 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024_full_scale` | 2.38 | 46.26 | 0.05 | 2.46 | 48.58 | 0.05 | 58.9 / 55.1 | 0.99 / 1.00 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `rfft_1024` | 2.17 | 2.71 | 0.80 | 2.11 | 2.82 | 0.75 | 138.3 / 138.1 | 1.03 / 1.01 | release | realfft on rustfft (RealFftPlanner, forward, out of place) |
 | `am_mod` | 0.65 | 0.65 | 1.01 | 0.47 | 0.47 | 1.00 | 150.8 / 150.8 | 1.01 / 1.01 | info | own (information): sdrk fallback |
 | `am_mod_cq15` | 0.20 | 0.43 | 0.48 | 0.21 | 0.56 | 0.37 | 92.7 / 92.7 | 1.02 / 1.02 | info | own (information): sdrk fallback |
@@ -1515,11 +1515,11 @@ Judged like every level against the reference library: the comparison is the one
 | `crc16_x25` | 7.06 | 10.39 | 0.68 | 8.05 | 9.40 | 0.86 | exact / exact | 1.00 / 1.00 | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc24_adsb` | 11.05 | 13.17 | 0.84 | 12.04 | 16.19 | 0.74 | exact / exact | 1.00 / 1.00 | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc32` | 7.06 | 10.39 | 0.68 | 8.05 | 9.40 | 0.86 | exact / exact | 1.00 / 1.00 | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
-| `equalize` | 105.10 | 1074.99 | 0.10 | 100.09 | 289.89 | 0.35 | exact / 130.3 | 0.94 / 0.66 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
+| `equalize` | 105.10 | 1074.99 | 0.10 | 100.09 | 289.89 | 0.35 | exact / 130.0 | 0.94 / 0.66 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
 | `equalize_qam1024` | 134.21 | 142.06 | 0.94 | 116.33 | 174.29 | 0.67 | exact / exact | 0.94 / 0.67 | info | own (information): sdrk fallback |
-| `equalize_qam16` | 129.16 | 1088.28 | 0.12 | 111.96 | 294.40 | 0.38 | exact / 130.0 | 1.08 / 0.68 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 16-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
+| `equalize_qam16` | 129.16 | 1090.20 | 0.12 | 111.96 | 291.63 | 0.38 | exact / 129.6 | 1.08 / 0.68 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 16-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
 | `equalize_qam256` | 134.21 | 142.06 | 0.94 | 116.33 | 174.29 | 0.67 | exact / exact | 0.94 / 0.67 | info | own (information): sdrk fallback |
-| `equalize_qam64` | 129.16 | 1088.28 | 0.12 | 112.47 | 294.40 | 0.38 | exact / 130.8 | 1.04 / 0.66 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
+| `equalize_qam64` | 129.16 | 1090.20 | 0.12 | 112.47 | 291.63 | 0.39 | exact / 130.7 | 1.04 / 0.66 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
 | `frame_decode` | 6.92 | 5.57 | 1.24 | 6.22 | 6.18 | 1.01 | exact / exact | 1.24 / 1.01 | info | own (information): sdrk fallback |
 | `frame_decode_block` | 6.90 | 6.91 | 1.00 | 5.79 | 5.80 | 1.00 | exact / exact | 1.00 / 1.00 | info | own (information): sdrk fallback |
 | `frame_decode_four_block` | 23.40 | 23.40 | 1.00 | 21.19 | 20.76 | 1.02 | exact / exact | 1.00 / 1.02 | info | own (information): sdrk fallback |
@@ -1541,11 +1541,11 @@ Judged like every level against the reference library: the comparison is the one
 | `preemph_limit_q15` | 28.42 | 27.62 | 1.03 | 18.69 | 18.69 | 1.00 | exact / exact | 1.03 / 1.00 | info | own (information): sdrk fallback |
 | `preemph_limit_stereo` | 19.59 | 16.71 | 1.17 | 22.55 | 22.32 | 1.01 | exact / exact | 1.17 / 1.01 | info | own (information): sdrk fallback |
 | `psk_demod_block` | 37.68 | 1161.39 | 0.03 | 38.73 | 415.11 | 0.09 | exact / exact | 0.99 / 1.00 | info | GNU Radio fir_filter_ccf + symbol_sync_cc + costas_loop_cc + constellation_decoder_cb (the sum of the blocks of the receiver chain, generic compiler flags; no acquisition and no lock watches) |
-| `psk_mod_block` | 4.40 | 180.44 | 0.02 | 4.23 | 249.90 | 0.02 | 144.8 / 143.7 | 1.01 / 0.99 | info | GNU Radio constellation_modulator as the sum of its blocks: pack_k_bits_bb + chunks_to_symbols_bc + pfb_arb_resampler_ccf (32 filters of 88 taps and their derivative filters), VOLK's dispatched dot product of the level |
+| `psk_mod_block` | 4.40 | 180.44 | 0.02 | 4.23 | 249.90 | 0.02 | 144.8 / 144.0 | 1.01 / 0.99 | info | GNU Radio constellation_modulator as the sum of its blocks: pack_k_bits_bb + chunks_to_symbols_bc + pfb_arb_resampler_ccf (32 filters of 88 taps and their derivative filters), VOLK's dispatched dot product of the level |
 | `psk_mod_block_liquid` | 4.40 | 57.11 | 0.08 | 4.23 | 57.04 | 0.07 | 144.8 / 143.6 | 1.01 / 0.99 | info | liquid-dsp 1.8.3 modemcf_modulate (arbitrary-constellation modem) + firinterp_crcf (the root-raised cosine of the block), the SIMD dot products of the level (the portable loop at simd128) |
-| `pulse_match_block` | 12.40 | 878.31 | 0.01 | 11.32 | 149.29 | 0.08 | 142.2 / 145.6 | 1.01 / 1.00 | info | GNU Radio fir_filter_ccf (fir_filter_ccf_impl.cc of gr-filter) with VOLK's dispatched dot product of the level (volk_32fc_32f_dot_prod_32fc_a, the aligned tap copies of fir_filter) |
+| `pulse_match_block` | 12.40 | 878.31 | 0.01 | 11.32 | 149.29 | 0.08 | 142.2 / 145.7 | 1.01 / 1.00 | info | GNU Radio fir_filter_ccf (fir_filter_ccf_impl.cc of gr-filter) with VOLK's dispatched dot product of the level (volk_32fc_32f_dot_prod_32fc_a, the aligned tap copies of fir_filter) |
 | `pulse_match_block_liquid` | 12.40 | 109.99 | 0.11 | 11.32 | 94.89 | 0.12 | 142.2 / 143.9 | 1.01 / 1.00 | info | liquid-dsp 1.8.3 firfilt_crcf (firfilt.proto.c), the SIMD dot product of the level (the portable loop at simd128) |
-| `pulse_shape_block` | 3.59 | 64.78 | 0.06 | 3.51 | 69.12 | 0.05 | 143.9 / 142.6 | 1.01 / 0.99 | info | GNU Radio interp_fir_filter_ccf (interp_fir_filter_impl.cc of gr-filter) with VOLK's dispatched dot product of the level (volk_32fc_32f_dot_prod_32fc_a, the aligned tap copies of fir_filter) |
+| `pulse_shape_block` | 3.59 | 64.78 | 0.06 | 3.51 | 69.12 | 0.05 | 143.9 / 143.2 | 1.01 / 0.99 | info | GNU Radio interp_fir_filter_ccf (interp_fir_filter_impl.cc of gr-filter) with VOLK's dispatched dot product of the level (volk_32fc_32f_dot_prod_32fc_a, the aligned tap copies of fir_filter) |
 | `pulse_shape_block_liquid` | 3.59 | 55.18 | 0.07 | 3.51 | 55.16 | 0.06 | 143.9 / 142.2 | 1.01 / 0.99 | info | liquid-dsp 1.8.3 firinterp_crcf (firinterp.proto.c, firpfb.proto.c), the SIMD dot products of the level (the portable loop at simd128) |
 | `qam_acquire_block` | 26.55 | 26.92 | 0.99 | 33.04 | 32.63 | 1.01 | exact / exact | 0.99 / 1.01 | info | own (information): sdrk fallback |
 | `qam_demod_block` | 64.42 | 1192.78 | 0.05 | 65.10 | 455.70 | 0.14 | exact / 0.0 | 1.03 / 0.92 | info | GNU Radio fir_filter_ccf + symbol_sync_cc + linear_equalizer + constellation_receiver_cb (the sum of the blocks of the receiver chain, generic compiler flags and VOLK generic dot products; no acquisition, no blind equalizer stage and no lock watches) |
@@ -1553,9 +1553,9 @@ Judged like every level against the reference library: the comparison is the one
 | `qam_demod_search_block` | 68.30 | 65.65 | 1.04 | 69.82 | 74.37 | 0.94 | exact / exact | 1.04 / 0.94 | info | own (information): sdrk fallback |
 | `qam_frame_decode_block` | 76.51 | 74.73 | 1.02 | 76.11 | 81.49 | 0.93 | exact / exact | 1.02 / 0.93 | info | own (information): sdrk fallback |
 | `qam_frame_encode_block` | 5.17 | 5.26 | 0.98 | 5.28 | 5.48 | 0.96 | 144.1 / 144.1 | 0.98 / 0.96 | info | own (information): sdrk fallback |
-| `qam_mod_block` | 4.31 | 180.83 | 0.02 | 4.39 | 250.43 | 0.02 | 143.9 / 142.1 | 0.98 / 0.96 | info | GNU Radio constellation_modulator as the sum of its blocks: pack_k_bits_bb + chunks_to_symbols_bc + pfb_arb_resampler_ccf (32 filters of 88 taps and their derivative filters), VOLK's dispatched dot product of the level |
+| `qam_mod_block` | 4.31 | 180.83 | 0.02 | 4.39 | 250.43 | 0.02 | 143.9 / 142.4 | 0.98 / 0.96 | info | GNU Radio constellation_modulator as the sum of its blocks: pack_k_bits_bb + chunks_to_symbols_bc + pfb_arb_resampler_ccf (32 filters of 88 taps and their derivative filters), VOLK's dispatched dot product of the level |
 | `qam_mod_block_liquid` | 4.31 | 57.62 | 0.07 | 4.39 | 57.80 | 0.08 | 143.9 / 138.1 | 0.98 / 0.96 | info | liquid-dsp 1.8.3 modemcf_modulate (arbitrary-constellation modem) + firinterp_crcf (the root-raised cosine of the block), the SIMD dot products of the level (the portable loop at simd128) |
-| `qam_mod_qam256_block` | 4.89 | 181.61 | 0.03 | 5.12 | 251.49 | 0.02 | 144.3 / 142.7 | 0.99 / 1.08 | info | GNU Radio constellation_modulator as the sum of its blocks: pack_k_bits_bb + chunks_to_symbols_bc + pfb_arb_resampler_ccf (32 filters of 88 taps and their derivative filters), VOLK's dispatched dot product of the level |
+| `qam_mod_qam256_block` | 4.89 | 181.61 | 0.03 | 5.12 | 251.49 | 0.02 | 144.3 / 142.6 | 0.99 / 1.08 | info | GNU Radio constellation_modulator as the sum of its blocks: pack_k_bits_bb + chunks_to_symbols_bc + pfb_arb_resampler_ccf (32 filters of 88 taps and their derivative filters), VOLK's dispatched dot product of the level |
 | `qam_mod_qam256_block_liquid` | 4.89 | 58.64 | 0.08 | 5.12 | 59.33 | 0.09 | 144.3 / 128.3 | 0.99 / 1.08 | info | liquid-dsp 1.8.3 modemcf_modulate (arbitrary-constellation modem) + firinterp_crcf (the root-raised cosine of the block), the SIMD dot products of the level (the portable loop at simd128) |
 | `qam_soft_bits_qam1024` | 4.67 | 5.53 | 0.84 | 4.89 | 4.31 | 1.13 | 146.0 / 146.0 | 0.84 / 1.13 | info | own (information): sdrk fallback |
 | `qam_soft_bits_qam16` | 0.52 | 1246.72 | 0.00 | 1.02 | 1327.29 | 0.00 | 149.2 / 141.0 | 1.00 / 1.00 | info | GNU Radio constellation_soft_decoder_cf with calc_soft_dec (constellation.cc of gr-digital; the exact log-likelihood ratio over all points, npwr 1, not max-log; no vector allocation per symbol, so faster than GNU Radio's object code) |
@@ -1763,11 +1763,11 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `fft_4096_fallback` | 12.44 | 20.57 | 0.61 | 13.30 | 21.21 | 0.63 | 137.4 / 137.7 | release | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `fft_64` | 1.64 | 1.82 | 0.90 | 1.66 | 1.82 | 0.91 | 140.7 / 141.4 | release | rustfft (FftPlanner, forward, in place) |
 | `fft_64_fallback` | 10.42 | 11.76 | 0.89 | 11.47 | 11.39 | 1.01 | 141.0 / 140.0 | release | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
-| `fft_cq15_1024` | 2.32 | 45.37 | 0.05 | 2.66 | 48.58 | 0.05 | 63.5 / 43.7 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
-| `fft_cq15_1024_default` | 2.09 | 45.37 | 0.05 | 2.35 | 48.58 | 0.05 | 46.7 / 43.5 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024` | 2.55 | 45.37 | 0.06 | 2.70 | 48.58 | 0.06 | 65.5 / 43.7 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024_default` | 2.06 | 45.37 | 0.05 | 2.33 | 48.58 | 0.05 | 46.7 / 43.5 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default_fallback` | 29.45 | 37.40 | 0.79 | 31.30 | 39.49 | 0.79 | 46.1 / 41.6 | release | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `fft_cq15_1024_fallback` | 30.16 | 37.40 | 0.81 | 32.87 | 39.49 | 0.83 | 72.5 / 41.8 | release | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
-| `fft_cq15_1024_full_scale` | 2.15 | 45.37 | 0.05 | 2.40 | 48.58 | 0.05 | 58.9 / 55.1 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024_full_scale` | 2.13 | 45.37 | 0.05 | 2.41 | 48.58 | 0.05 | 58.9 / 55.1 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `rfft_1024` | 1.93 | 2.57 | 0.75 | 1.61 | 2.83 | 0.57 | 138.3 / 138.1 | release | realfft on rustfft (RealFftPlanner, forward, out of place) |
 | `rfft_1024_fallback` | 5.81 | 8.63 | 0.67 | 6.18 | 9.37 | 0.66 | 137.9 / 138.3 | release | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `am_mod` | 0.38 | 0.38 | 1.00 | 0.30 | 0.30 | 1.00 | 150.8 / 150.8 | info | own (information): sdrk fallback |
@@ -2077,11 +2077,11 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `fft_4096_fallback` | 37.84 | 39.40 | 0.96 | 38.05 | 43.25 | 0.88 | 137.4 / 137.7 | release | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `fft_64` | 10.62 | 13.02 | 0.82 | 8.89 | 10.68 | 0.83 | 141.7 / 142.3 | release | rustfft (FftPlanner, forward, in place) |
 | `fft_64_fallback` | 22.43 | 22.44 | 1.00 | 20.36 | 24.31 | 0.84 | 141.0 / 140.0 | release | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
-| `fft_cq15_1024` | 11.78 | 8.91 | 1.32 | 10.13 | 10.01 | 1.01 | 63.5 / 44.8 | dev | Ne10 ne10_fft_c2c_1d_int16_neon (1/N scaling, out of place) |
-| `fft_cq15_1024_default` | 10.17 | 8.91 | 1.14 | 8.48 | 10.01 | 0.85 | 48.0 / 44.6 (accuracy trade) | release | Ne10 ne10_fft_c2c_1d_int16_neon (1/N scaling, out of place) |
+| `fft_cq15_1024` | 11.35 | 8.91 | 1.27 | 10.12 | 10.01 | 1.01 | 65.5 / 44.8 | dev | Ne10 ne10_fft_c2c_1d_int16_neon (1/N scaling, out of place) |
+| `fft_cq15_1024_default` | 10.18 | 8.91 | 1.14 | 8.46 | 10.01 | 0.85 | 48.0 / 44.6 (accuracy trade) | release | Ne10 ne10_fft_c2c_1d_int16_neon (1/N scaling, out of place) |
 | `fft_cq15_1024_default_fallback` | 50.87 | 64.42 | 0.79 | 51.01 | 52.33 | 0.97 | 46.1 / 41.6 | release | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `fft_cq15_1024_fallback` | 53.46 | 64.42 | 0.83 | 52.80 | 52.33 | 1.01 | 72.5 / 41.8 | release | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
-| `fft_cq15_1024_full_scale` | 10.93 | 8.91 | 1.23 | 9.01 | 10.01 | 0.90 | 59.9 / 56.9 | dev | Ne10 ne10_fft_c2c_1d_int16_neon (1/N scaling, out of place) |
+| `fft_cq15_1024_full_scale` | 10.96 | 8.91 | 1.23 | 9.06 | 10.01 | 0.90 | 59.9 / 56.9 | dev | Ne10 ne10_fft_c2c_1d_int16_neon (1/N scaling, out of place) |
 | `rfft_1024` | 8.81 | 10.88 | 0.81 | 5.73 | 10.04 | 0.57 | 138.5 / 138.4 | release | realfft on rustfft (RealFftPlanner, forward, out of place) |
 | `rfft_1024_fallback` | 18.49 | 18.65 | 0.99 | 16.67 | 18.61 | 0.90 | 137.9 / 138.3 | release | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `am_mod` | 2.53 | 2.91 | 0.87 | 1.40 | 1.52 | 0.92 | 150.8 / 150.8 | info | own (information): sdrk fallback |
@@ -2397,11 +2397,11 @@ Instructions per sample (wasmtime fuel, differential) of our kernel divided by t
 | `fft_4096_fallback` | 244.93 | 221.28 | 1.11 | 137.4 / 137.7 | dev | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `fft_64` | 36.39 | 63.23 | 0.58 | 142.5 / 141.6 | release | rustfft (FftPlanner, forward, in place) |
 | `fft_64_fallback` | 121.59 | 117.59 | 1.03 | 141.0 / 140.0 | release | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
-| `fft_cq15_1024` | 48.93 | 460.87 | 0.11 | 63.5 / 43.7 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
-| `fft_cq15_1024_default` | 43.59 | 460.87 | 0.09 | 46.7 / 43.5 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024` | 53.07 | 460.87 | 0.12 | 65.5 / 43.7 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024_default` | 43.45 | 460.87 | 0.09 | 46.7 / 43.5 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default_fallback` | 405.94 | 378.19 | 1.07 | 46.1 / 41.6 | release | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `fft_cq15_1024_fallback` | 391.21 | 378.19 | 1.03 | 72.5 / 41.8 | release | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
-| `fft_cq15_1024_full_scale` | 46.17 | 460.87 | 0.10 | 58.9 / 55.1 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
+| `fft_cq15_1024_full_scale` | 46.14 | 460.87 | 0.10 | 58.9 / 55.1 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `rfft_1024` | 41.91 | 59.40 | 0.71 | 137.8 / 138.5 | release | realfft on rustfft (RealFftPlanner, forward, out of place) |
 | `rfft_1024_fallback` | 105.24 | 98.59 | 1.07 | 137.9 / 138.3 | release | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `am_mod` | 7.92 | 10.54 | 0.75 | 150.8 / 150.8 | info | own (information): sdrk fallback |
@@ -2741,7 +2741,7 @@ The open items of the measurement are in [open-items.md](open-items.md); the one
 
 - **I13.1-1:** the profiles of `cargo measure` are not bit-reproducible from run to run; with the address space fixed in CI (D2710) the spread is below 1.7e-05 relative, not zero (D2747).
 - **IO1-8, IO2-17, IO2-19, IO2-27 to IO2-29:** what the rounds O1 to O3b left of the entries over their cap in cycles after the re-judgement of D2746 (I13.1-7, I13.1-8 and I24-3 of that time, removed by D3150); each entry above 1.10 states its reason or its waiver in `benches/limits.json` (D3021), and the texts of O3b record what the last round tried ([O3b](milestones/O3b-cycle-optimisation.md)). After O3b: `convert_out_cu8_fallback` and `convert_out_real_ru8_fallback` at `avx512` (IO2-17), `convert_out_cu8` and `convert_out_real_ru8` at `sse2` (IO2-19), `fft_cq15_1024` and `fft_cq15_1024_full_scale` at `neon` (IO2-27), `fir_cq15_fallback` and `fft_4096_fallback` at `simd128` (IO2-29).
-- **I13.1-12:** `fft_cq15_1024` and `fft_cq15_1024_full_scale` at `neon` above 1.10 of Ne10 on cortex-a72 (1.274 since D3250 in O3c, was 1.320; and 1.227), `dev` since D2783.
+- **I13.1-12:** `fft_cq15_1024` and `fft_cq15_1024_full_scale` at `neon` above 1.10 of Ne10 on cortex-a72 (1.274 since D3250 in O3c, was 1.320; and 1.230), `dev` since D2783.
 - **I44-15** (parked in [BACKLOG.md](milestones/BACKLOG.md#parked-open-items) until a measurement on a Raspberry Pi 5): the `cortex-a76` misprediction penalty is provisional; `avx512` is not branch-simulated and is treated as `neon` (D1616).
 - **Issue #20** (fair references, groups A to D), **#134** (`Q15` fallbacks above CMSIS-DSP's cycles), **#169** (new references).
 - **Planned:** the `avx512` build and KFR at `x86-64-v4` instead of `sapphirerapids`; SNR regression guards ([kernels.md](kernels.md#accuracy-policy)); the instruction counts of ESP32-P4 and RISC-V when M16 and M17 come.

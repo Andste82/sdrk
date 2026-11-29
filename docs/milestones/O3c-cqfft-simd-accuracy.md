@@ -2,7 +2,7 @@
 
 > Plan: [M13.1](M13.1-cycles-only.md) (cycles per sample, the like-with-like statuses of D2764 to D2779) · Previous round: [O3b](O3b-cycle-optimisation.md) · Open items it works on: IO3-3, IO2-27 ([open-items.md](../open-items.md)), issue #203 (the kernel gap inventory)
 
-> **Status: ready for review (2026-11-29)**: IO3-3 closed (D3250, D3251); `fft_cq15_1024` at `neon` faster and more accurate (1.274 / 1.010 of Ne10, was 1.322 / 1.012; 65.47 dB, was 63.54 dB); x86 information entries 5 % to 20 % slower for 1.9 dB; decisions D3250 to D3253, no new open item
+> **Status: ready for review (2026-11-29)**: IO3-3 closed (D3250, D3251); `fft_cq15_1024` at `neon` faster and more accurate (1.274 / 1.010 of Ne10, was 1.322 / 1.012; 65.47 dB, was 63.54 dB); x86 information entries 1.5 % to 20 % slower for 1.9 dB, `simd128` 8.5 % more instructions; decisions D3250 to D3253, no new open item
 
 ## Goal
 
@@ -35,17 +35,18 @@ The largest gap of `backend_vs_fallback_fft` (block floating point, inputs outsi
 
 SNR on the input of the measurement binary (`fft_cq15_1024`): 65.47 dB at every level but `sse2` (67.19 dB), against 63.54 dB (65.30 dB) before; the fallback 72.45 dB. The contract tests (58 dB tone, 55 dB noise) and every golden and accuracy guard are unchanged and pass at every level.
 
-### Cycles (CI run 46280777749)
+### Cycles (the full CI run 46291682479, every entry and level, `count_wasm32`, `count_m4_qemu`)
 
 | Entry | Level | Before (cycles per sample, ref. / counter) | After (cycles per sample, ref. / counter) | Ratio after | Status |
 | --- | --- | --- | --- | --- | --- |
 | `fft_cq15_1024` | `neon` | 11.78 / 10.13 | 11.35 / 10.12 | 1.274 / 1.010 of Ne10 (was 1.322 / 1.012) | `dev` (unchanged) |
-| `fft_cq15_1024` | `sse2` | 8.83 / 9.73 | 9.28 / 9.80 | 0.176 / 0.156 of KissFFT | `info` |
-| `fft_cq15_1024` | `sse4.2` | 6.35 / 7.29 | 7.65 / 8.51 | 0.145 / 0.135 of KissFFT | `info` |
-| `fft_cq15_1024` | `avx2` | 2.46 / 2.79 | 2.85 / 3.10 | 0.062 / 0.064 of KissFFT | `info` |
-| `fft_cq15_1024` | `avx512` | 2.32 / 2.66 | 2.68 / 2.85 | 0.059 / 0.059 of KissFFT | `info` |
+| `fft_cq15_1024` | `sse2` | 8.83 / 9.73 | 9.30 / 10.15 | 0.176 / 0.161 of KissFFT | `info` |
+| `fft_cq15_1024` | `sse4.2` | 6.35 / 7.29 | 7.60 / 8.48 | 0.144 / 0.135 of KissFFT | `info` |
+| `fft_cq15_1024` | `avx2` | 2.46 / 2.79 | 2.80 / 3.05 | 0.061 / 0.063 of KissFFT | `info` |
+| `fft_cq15_1024` | `avx512` | 2.32 / 2.66 | 2.55 / 2.70 | 0.056 / 0.056 of KissFFT | `info` |
+| `fft_cq15_1024` (instructions per sample) | `simd128` | 48.93 | 53.07 | 0.12 of KissFFT | `info` |
 
-Fixed scaling (`fft_cq15_1024_default`, `fft_cq15_1024_full_scale`) runs separate code since D3252. The fallbacks are unchanged. Every SIMD entry stays far below its fallback (D321).
+Fixed scaling (`fft_cq15_1024_default`, `fft_cq15_1024_full_scale`) runs separate code since D3252 and keeps its cycles (`sse2` 7.36 / 7.67, `neon` 10.18 / 8.46, `avx2` 2.27 / 2.32), but for `sse4.2` (5.42 / 6.30 against 5.31 / 5.95, information). The fallbacks and the Cortex-M4 counts are unchanged. Every SIMD entry stays far below its fallback (D321).
 
 ### Tried and not taken (D3253)
 

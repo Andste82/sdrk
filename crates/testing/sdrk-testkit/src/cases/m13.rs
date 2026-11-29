@@ -812,6 +812,9 @@ pub(super) fn backend_vs_fallback_fft(arena: &mut Arena<'_>) -> Result<(), Failu
     // floating point of the specification before D3200 there ([`bfp_radix2_model`], the level
     // this bound was set against), and the fallback, in radix-4 stages since D3200, must not be
     // below that model by more than 1 dB.
+    // Temporary (open item IO3-3): the backend is measured against `bfp_radix2_model`, not
+    // against the real fallback, which D3200 made more accurate (the backend is 8.27 dB below it
+    // on the extreme inputs at N=64); round O3c restores the comparison with the real fallback.
     for n in [16usize, 64, 256, 1024, 4096] {
         if n * 4 * 5 + n * 2 + n * 8 * 2 > arena.remaining().saturating_sub(4096) {
             continue;

@@ -3,19 +3,21 @@
 //! # Level-specific paths (x86, wasm, AArch64): radix 4 in `i16` lanes
 //!
 //! After the bit reversal, radix-4 stages (decimation in time; the first one has no twiddles)
-//! and, for an odd number of factors 2, one radix-2 stage at the end. Every twiddle product
-//! rounds each part (`(c w + 2^14) >> 15`, `pmulhrsw`, `sqrdmulh`, `i16x8.q15mulr_sat_s`; plain
-//! SSE2 sums the two products of a part with `pmaddwd` and rounds once) and the twiddle `w^3k`
-//! is the rounded product of `w^k` and `w^2k`. The scaling (see [`HALVING`]):
+//! and, for an odd number of factors 2, one radix-2 stage at the end; the twiddle `w^3k` is the
+//! rounded product of `w^k` and `w^2k`. The scaling (see [`HALVING`] and [`EXACT`]):
 //!
 //! - fixed scaling divides every stage by its radix, `N` in all, as the fallback: every level of
 //!   adds halves, except on x86 and wasm from 64 to [`SCALED_FIXED_MAX`] samples, where the
 //!   stages but the last one scale `x0` and the twiddles by `2^-2` instead; an input beyond full
 //!   scale (magnitude up to `sqrt 2`) scales the first stage by `2^-3` and gives the extra
-//!   halving back in a later stage (see [`fixed_fits`]);
-//! - block floating point shifts a radix-4 (radix-2) stage by the smallest `s` with
-//!   `4 M / 2^s <= 32770` (`2 M`), `M` the largest complex magnitude of its input, which the
-//!   previous stage tracks (`re^2 + im^2`); the shift scales `x0` and the twiddles.
+//!   halving back in a later stage (see [`fixed_fits`]). Every twiddle product rounds each part
+//!   (`(c w + 2^14) >> 15`, `pmulhrsw`, `sqrdmulh`, `i16x8.q15mulr_sat_s`; plain SSE2 sums the
+//!   two products of a part with `pmaddwd` and rounds once);
+//! - block floating point computes as the fallback (D3200, D3250): the twiddle products exact in
+//!   `i32` (`pmaddwd`, `i32x4.dot_i16x8_s`, `smull`/`smlal`), the four terms of an output summed
+//!   in `i32`, one rounding per output, and the shift of a stage from the largest `re^2 + im^2`
+//!   of its input, which the previous stage tracks, by the rule of the fallback ([`bfp_shift`]),
+//!   so that no output saturates for any input; `w^2k` comes from the table.
 //!
 //! The result is within the contract of `docs/kernels.md` (tolerance), not bit-identical with the
 //! fallback, and its exponent may differ from the fallback's (the output times `2^exponent` is
@@ -579,7 +581,14 @@ impl Fft<CQ15> for Simd {
         let inverse = dir == Direction::Inverse;
         let block_float = scaling == Scaling::BlockFloat;
         let (tw, stride, log2n) = (plan.twiddles(), plan.twiddle_stride(), plan.log2_len());
-        let exponent = dispatch!(simd => fft_q15_stages(simd, data, tw, n, log2n, stride, inverse, block_float));
+        // One dispatch per scaling, so that each kernel holds the stages of one scaling only
+        // (with both in one function the compiler moved stage functions of fixed scaling out
+        // of line, 2 % to 4 % more cycles).
+        let exponent = if block_float {
+            dispatch!(simd => fft_q15_stages(simd, data, tw, n, log2n, stride, inverse, true))
+        } else {
+            dispatch!(simd => fft_q15_stages(simd, data, tw, n, log2n, stride, inverse, false))
+        };
         match exponent {
             Some(exponent) => Ok(FftScale { exponent }),
             None => Fallback.fft(plan, data, dir, scaling),
@@ -590,11 +599,11 @@ impl Fft<CQ15> for Simd {
 // ---------------------------------------------------------------------------------------------
 // Level-specific stages: radix-4 in `i16` lanes
 
-/// The largest stage output magnitude the block-floating-point shift of a level-specific stage
-/// allows: a radix-`r` stage shifts by the smallest `s` with `r M / 2^s <= 32770`, `M` the largest
-/// complex magnitude of its input. The bound sits just above full scale, so that a full-scale
-/// tone keeps its precision (its magnitude rounds up to 32768); a twiddle product of such an
-/// input saturates by at most 3.
+/// The largest sample magnitude that fixed scaling takes with the plain plan (see
+/// [`fixed_fits`]), and the bound of the shift of an over-range stage ([`owed_stage`]): a
+/// radix-`r` stage with the shift `s` stays in range while `r M / 2^s <= 32770`, `M` the largest
+/// complex magnitude of its input (just above full scale; a twiddle product of such an input
+/// saturates by at most 3).
 #[cfg(any(
     target_arch = "x86_64",
     target_arch = "aarch64",
@@ -604,9 +613,10 @@ const STAGE_LIMIT: u64 = 32_770;
 
 /// The scaling of a level-specific stage. Fixed scaling halves both levels of adds of a radix-4
 /// butterfly (the one of a radix-2 one): `(a + b + 1) >> 1` for sums, `(a - b) >> 1` for
-/// differences. Block floating point with a shift `s > 0` scales instead: `x0` by `2^-s` with
-/// rounding and the twiddles of the other inputs to `w 2^-s` (rounded), so that every output is
-/// a saturating sum of rounded products; with `s = 0` it adds without scaling.
+/// differences. The stages of the over-range plan (and [`PLAIN`]: adds without scaling) scale
+/// instead: `x0` by `2^-s` with rounding and the twiddles of the other inputs to `w 2^-s`
+/// (rounded), so that every output is a saturating sum of rounded products. Block floating
+/// point is [`EXACT`].
 ///
 /// The halving adds round once per level and keep fixed scaling within 1 dB of the fallback,
 /// whose output shrinks by `N`; the scaled twiddles take half the instructions of the adds on
@@ -638,6 +648,95 @@ const SCALED: u8 = 1;
     all(target_arch = "wasm32", target_feature = "simd128")
 ))]
 const PLAIN: u8 = 2;
+/// Block floating point (D3250): the method of the fallback (D3200). The twiddle products are
+/// exact in `i32`, the four terms of an output sum in `i32` and the output rounds once; the shift
+/// comes from [`bfp_shift`], so no output saturates. On x86 and wasm the products are shifted down
+/// by `s + 1` bits and `x0` scaled by `2^(14 - s)`, so that an output is the sum shifted down by 14
+/// with rounding; on NEON both levels of adds halve (`shadd`, `shsub` in `i32`) and the output is
+/// the sum shifted down by `13 + s` with rounding (`sqrshrn`), the shift in the kind
+/// (`EXACT + s`).
+#[cfg(any(
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
+const EXACT: u8 = 3;
+
+/// The block-floating-point shift of a radix-`radix` stage (4 or 2) whose input has the largest
+/// squared magnitude at most `norm`: the rule of the fallback (D3200), the smallest `s` (at most 3,
+/// at most 2 for radix 2) with `radix^2 norm (1 + 2^-13) <= (32766 * 2^s)^2`, so that no output
+/// leaves the range of `Q15` (an output is below `radix M (1 + 2^-14) / 2^s + 0.51` in modulus,
+/// the twiddles derived by a rounded product included; a corner of magnitude `sqrt 2` fits with
+/// the largest shift).
+#[cfg(any(
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
+#[inline(always)]
+fn bfp_shift(norm: u64, radix: u64) -> u32 {
+    let max = if radix == 4 { 3 } else { 2 };
+    let need = radix * radix * norm;
+    let need = need + (need >> 13);
+    let mut s = 0;
+    while s < max && need > (32_766u64 << s).pow(2) {
+        s += 1;
+    }
+    s
+}
+
+/// The twiddle-free first stage of block floating point with the shift 1 on x86 and wasm: the
+/// result of [`EXACT`] in `i16` lanes. The shift bounds the inputs below 16384 in magnitude, so
+/// the first level of adds is exact, and the second one is `(a + b + 1) >> 1`, a difference as
+/// the sum with the negated operand (which fits), the rounding of the fallback.
+#[cfg(any(
+    target_arch = "x86_64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
+const HALF_EXACT: u8 = 20;
+
+/// Whether `kind` is one of the exact kinds (`EXACT + s` on NEON, where the shift is part of the
+/// kind; `EXACT` elsewhere).
+#[cfg(any(
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
+const fn is_exact(kind: u8) -> bool {
+    kind >= EXACT && kind <= EXACT + 3
+}
+
+/// Whether a stage of `kind` takes `w^2k` from the table: the stages of block floating point
+/// (the rounded square of `w^k` costs a tone up to 8 dB at the large sizes).
+#[cfg(any(
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
+const fn table_w2(kind: u8) -> bool {
+    is_exact(kind) || kind == PLAIN || kind >= 20
+}
+
+/// The kind and the shift of a stage of block floating point whose input has the largest
+/// squared magnitude at most `norm` (D3250): the shift by the rule of the fallback
+/// ([`bfp_shift`]) for every stage; [`EXACT`] for the first and the last stage (`exact`), the
+/// stages between them in the `i16` form: [`PLAIN`] without a shift, else [`SCALED`].
+#[cfg(any(
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
+#[inline(always)]
+fn bfp_plan(norm: u64, radix: u64, exact: bool) -> (u8, u32) {
+    let s = bfp_shift(norm, radix);
+    if exact {
+        (EXACT, s)
+    } else if s == 0 {
+        (PLAIN, s)
+    } else {
+        (SCALED, s)
+    }
+}
 
 /// The largest size at which fixed scaling on x86 and wasm uses the scaled twiddles in the
 /// stages before the last one (from 64 samples on; see [`HALVING`]).
@@ -648,8 +747,9 @@ const PLAIN: u8 = 2;
 const SCALED_FIXED_MAX: usize = 8192;
 
 /// The scaling and the shift of a radix-`radix` stage (4 or 2) whose input has the largest
-/// squared magnitude `norm` (block floating point), or of fixed scaling (`None`: 1 per factor of
-/// 2, with the scaling `fixed`).
+/// squared magnitude `norm` with the bound [`STAGE_LIMIT`] (the over-range plan of fixed
+/// scaling, see [`owed_stage`]), or of fixed scaling (`None`: 1 per factor of 2, with the
+/// scaling `fixed`).
 #[cfg(any(
     target_arch = "x86_64",
     target_arch = "aarch64",
@@ -792,7 +892,10 @@ mod radix4 {
 
     use fearless_simd::{Simd as SimdToken, prelude::*};
 
-    use super::{HALVING, PLAIN, SCALED, fixed_fits, owed_stage, plan};
+    use super::{
+        EXACT, HALF_EXACT, HALVING, PLAIN, SCALED, bfp_plan, bfp_shift, fixed_fits, owed_stage,
+        plan, table_w2,
+    };
 
     /// The operations of the radix-4 stages that `fearless_simd` does not offer. A "block" is a
     /// 128-bit part of a vector (4 samples); the operations work within each block.
@@ -804,6 +907,19 @@ mod radix4 {
         fn twiddle(self, w: Self::i16s, inverse: bool, s: Self::Swap) -> Self::Twiddle;
         /// The product of every sample of `c` with its twiddle, each part rounded and saturated.
         fn cmul(self, c: Self::i16s, w: Self::Twiddle, s: Self::Swap) -> Self::i16s;
+        /// The twiddles `w` (as for [`Radix4::twiddle`]) as the coefficient pairs of
+        /// [`Radix4::madd`] for the real and the imaginary part of `c w`: `(wr, -wi)` and
+        /// `(wi, wr)` per sample (forward), `(wr, wi)` and `(-wi, wr)` (inverse).
+        fn twiddle_exact(self, w: Self::i16s, inverse: bool, s: Self::Swap) -> Self::Twiddle;
+        /// The exact products `c w` of [`EXACT`] shifted down by `shift` bits (a floor): the
+        /// real parts and the imaginary parts of the samples of `c` in `i32` lanes.
+        fn product(self, c: Self::i16s, w: Self::Twiddle, shift: u32) -> [Self::i32s; 2];
+        /// `a0 b0 + a1 b1` of every pair of `i16` lanes, exact in `i32` (`pmaddwd`).
+        fn madd(self, a: Self::i16s, b: Self::i16s) -> Self::i32s;
+        /// The outputs `a` and `b` of [`EXACT`] (real and imaginary parts in `i32` lanes), each
+        /// part shifted down by 14 bits (the rounding constant is in the sums) and narrowed with
+        /// saturation, as interleaved samples.
+        fn narrow2(self, a: [Self::i32s; 2], b: [Self::i32s; 2]) -> (Self::i16s, Self::i16s);
         /// [`Radix4::cmul`] of two vectors, which some levels finish together.
         #[inline(always)]
         fn cmul2(
@@ -845,6 +961,25 @@ mod radix4 {
         fn unquarters(self, x: [Self::i16s; 4]) -> [Self::i16s; 4];
     }
 
+    /// [`Radix4::twiddle_exact`] from [`Radix4::swap`]: `(wr, -wi)` and `(wi, wr)` per sample
+    /// (forward), `(wr, wi)` and `(-wi, wr)` (inverse); no part of `w` is -32768.
+    #[inline(always)]
+    pub(super) fn madd_pairs<T: Radix4>(
+        t: T,
+        w: T::i16s,
+        inverse: bool,
+        s: T::Swap,
+    ) -> (T::i16s, T::i16s) {
+        let alternate =
+            |re: i16, im: i16| T::i16s::from_fn(t, |i| if i % 2 == 0 { re } else { im });
+        let swapped = t.swap(w, s);
+        if inverse {
+            (w, swapped * alternate(-1, 1))
+        } else {
+            (w * alternate(1, -1), swapped)
+        }
+    }
+
     /// The constants of a stage, kept in registers: LLVM would otherwise reload the splats from
     /// memory in every iteration of the loops.
     struct Consts<T: Radix4> {
@@ -864,6 +999,13 @@ mod radix4 {
         floor: T::i16s,
         /// The shift of the stage.
         shift: u32,
+        /// The direction.
+        inverse: bool,
+        /// [`EXACT`]: the [`Radix4::madd`] pairs `(2^(14 - shift), 0)` and `(0, 2^(14 - shift))`
+        /// that scale the real and the imaginary part of an input without twiddle.
+        unit: (T::i16s, T::i16s),
+        /// [`EXACT`]: the rounding constant of the output, `2^13`.
+        half: T::i32s,
     }
 
     impl<T: Radix4> Consts<T> {
@@ -885,6 +1027,12 @@ mod radix4 {
                 minus_re: black_box(if inverse { minus_im } else { minus_re }),
                 floor: black_box(T::i16s::splat(t, -i16::MAX)),
                 shift,
+                inverse,
+                unit: black_box({
+                    let f = 1i16 << (14 - shift.min(14));
+                    (alternate(f, 0), alternate(0, f))
+                }),
+                half: black_box(T::i32s::splat(t, 1 << 13)),
             }
         }
     }
@@ -901,6 +1049,22 @@ mod radix4 {
         b3: T::i16s,
         k: &Consts<T>,
     ) -> [T::i16s; 4] {
+        if KIND == HALF_EXACT {
+            // `(a + b + 1) >> 1` of the second level, a difference as the sum with the negated
+            // operand; the shift 1 bounds every operand below 2^15 in magnitude.
+            let half = |a: T::i16s, b: T::i16s| t.avg_u(a ^ k.bias, b ^ k.bias) ^ k.bias;
+            let zero = T::i16s::splat(t, 0);
+            let (p, q) = (x0 + b2, x0 - b2);
+            let (r, d) = (b1 + b3, b1 - b3);
+            // q -+ j d is q plus `swap(d)` with the imaginary (real) lanes negated.
+            let e = t.swap(d, k.swap);
+            return [
+                half(p, r),
+                half(q, (e ^ k.minus_im) - k.minus_im),
+                half(p, zero - r),
+                half(q, (e ^ k.minus_re) - k.minus_re),
+            ];
+        }
         if KIND == HALVING {
             // Offset lanes throughout: y1 = q -+ j d and y3 = q +- j d halve with the complement
             // of the part that is subtracted.
@@ -929,6 +1093,37 @@ mod radix4 {
         ]
     }
 
+    /// The radix-4 butterflies of [`EXACT`] on the real and imaginary parts in `i32` lanes: `x0`
+    /// (scaled, with the rounding constant) and the products `b2`, `b1`, `b3`, as in
+    /// [`butterfly`]; the outputs are sums, exact.
+    #[inline(always)]
+    fn butterfly_exact<T: Radix4>(
+        x0: [T::i32s; 2],
+        b2: [T::i32s; 2],
+        b1: [T::i32s; 2],
+        b3: [T::i32s; 2],
+        inverse: bool,
+    ) -> [[T::i32s; 2]; 4] {
+        let p = [x0[0] + b2[0], x0[1] + b2[1]];
+        let q = [x0[0] - b2[0], x0[1] - b2[1]];
+        let r = [b1[0] + b3[0], b1[1] + b3[1]];
+        let d = [b1[0] - b3[0], b1[1] - b3[1]];
+        // q - j d = (qr + di, qi - dr), q + j d = (qr - di, qi + dr).
+        let minus = [q[0] + d[1], q[1] - d[0]];
+        let plus = [q[0] - d[1], q[1] + d[0]];
+        let (y1, y3) = if inverse {
+            (plus, minus)
+        } else {
+            (minus, plus)
+        };
+        [
+            [p[0] + r[0], p[1] + r[1]],
+            y1,
+            [p[0] - r[0], p[1] - r[1]],
+            y3,
+        ]
+    }
+
     /// The twiddles of the butterflies of a stage from `w^k` (`w1`) and `w^2k` (`w2`; `None`:
     /// the rounded square of `w1`, cheaper than a gather), no part below -32767: for `x1`
     /// (`w^2k`), `x2` (`w^k`) and `x3` (`w^3k`, the rounded product of the other two), scaled by
@@ -948,6 +1143,13 @@ mod radix4 {
         let w3 = t
             .cmul(w1, t.twiddle(w2, false, k.swap), k.swap)
             .max(k.floor);
+        if KIND == EXACT {
+            return [
+                t.twiddle_exact(w2, inverse, k.swap),
+                t.twiddle_exact(w1, inverse, k.swap),
+                t.twiddle_exact(w3, inverse, k.swap),
+            ];
+        }
         let (w1, w2, w3) = if KIND == SCALED {
             (
                 t.scale(w1, k.shift),
@@ -975,6 +1177,31 @@ mod radix4 {
         norm: &mut T::u32s,
     ) -> [T::i16s; 4] {
         let [x0, x1, x2, x3] = x;
+        if KIND == EXACT {
+            let widen = |v: T::i16s| [t.madd(v, k.unit.0), t.madd(v, k.unit.1)];
+            let [r0, i0] = widen(x0);
+            let base = [r0 + k.half, i0 + k.half];
+            let (b2, b1, b3) = if let Some(&[w2, w1, w3]) = w {
+                let sh = k.shift + 1;
+                (
+                    t.product(x1, w2, sh),
+                    t.product(x2, w1, sh),
+                    t.product(x3, w3, sh),
+                )
+            } else {
+                (widen(x1), widen(x2), widen(x3))
+            };
+            let [y0, y1, y2, y3] = butterfly_exact::<T>(base, b2, b1, b3, k.inverse);
+            let (y0, y1) = t.narrow2(y0, y1);
+            let (y2, y3) = t.narrow2(y2, y3);
+            let y = [y0, y1, y2, y3];
+            if TRACK {
+                for v in y {
+                    *norm = t.max_norm(*norm, v);
+                }
+            }
+            return y;
+        }
         let x0 = if KIND == SCALED {
             t.scale(x0, k.shift)
         } else {
@@ -1095,6 +1322,11 @@ mod radix4 {
 
     /// One radix-4 stage with the quarter `h` (blocks of `4 h` samples); returns the largest
     /// squared magnitude of the output if `TRACK`.
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "the lint counts the vectors of the inlined exact butterflies (`EXACT`, `i32` \
+                  lanes) before optimization; the loops keep them in registers"
+    )]
     #[cfg_attr(not(debug_assertions), inline(always))]
     fn stage<T: Radix4, const KIND: u8, const TRACK: bool>(
         t: T,
@@ -1139,14 +1371,18 @@ mod radix4 {
                 4 => {
                     for (k0, c1) in positions.zip(tw.chunks_exact(4 * len)) {
                         let w1 = super::twiddle_chunk::<T, 4>(t, c1);
-                        let w = twiddles::<T, KIND>(t, w1, None, inverse, &k);
+                        // EXACT takes `w^2k` from the table (the rounded square costs a tone
+                        // up to 8 dB at the large sizes); one gather serves every block.
+                        let w2 = table_w2(KIND).then(|| super::twiddle_vector(t, tw, k0, 8));
+                        let w = twiddles::<T, KIND>(t, w1, w2, inverse, &k);
                         blocks::<T, KIND, TRACK>(t, data, h, k0, &w, &k, &mut norm);
                     }
                 }
                 _ => {
                     for k0 in positions {
                         let w1 = super::twiddle_vector(t, tw, k0, step);
-                        let w = twiddles::<T, KIND>(t, w1, None, inverse, &k);
+                        let w2 = table_w2(KIND).then(|| super::twiddle_vector(t, tw, k0, 2 * step));
+                        let w = twiddles::<T, KIND>(t, w1, w2, inverse, &k);
                         blocks::<T, KIND, TRACK>(t, data, h, k0, &w, &k, &mut norm);
                     }
                 }
@@ -1155,10 +1391,15 @@ mod radix4 {
             // `h` 4 with vectors of more than one block: four vectors at a time, regrouped so
             // that vector `q` holds the inputs `x_q` (whole blocks) of the groups; the twiddle of
             // a sample is that of its position in a block.
-            let w1 = T::i16s::from_fn(t, |i| {
-                tw.get(2 * (i / 2 % h) * step + i % 2).copied().unwrap_or(0)
-            });
-            let w = twiddles::<T, KIND>(t, w1, None, inverse, &k);
+            let at = |m: usize| {
+                T::i16s::from_fn(t, |i| {
+                    tw.get(2 * m * (i / 2 % h) * step + i % 2)
+                        .copied()
+                        .unwrap_or(0)
+                })
+            };
+            let w2 = table_w2(KIND).then(|| at(2));
+            let w = twiddles::<T, KIND>(t, at(1), w2, inverse, &k);
             for chunk in data.chunks_exact_mut(4 * len) {
                 let (lo, hi) = chunk.split_at_mut(2 * len);
                 let (s0, s1) = lo.split_at_mut(len);
@@ -1330,6 +1571,19 @@ mod radix4 {
             .enumerate()
         {
             let w = super::twiddle_vector(t, tw, i * (len / 2), step).max(k.floor);
+            if KIND == EXACT {
+                let av = T::i16s::from_slice(t, a);
+                let base = [t.madd(av, k.unit.0) + k.half, t.madd(av, k.unit.1) + k.half];
+                let w = t.twiddle_exact(w, inverse, k.swap);
+                let b = t.product(T::i16s::from_slice(t, c), w, shift + 1);
+                let (x, y) = t.narrow2(
+                    [base[0] + b[0], base[1] + b[1]],
+                    [base[0] - b[0], base[1] - b[1]],
+                );
+                x.store_slice(a);
+                y.store_slice(c);
+                continue;
+            }
             let w = t.twiddle(
                 if KIND == SCALED { t.scale(w, shift) } else { w },
                 inverse,
@@ -1388,27 +1642,66 @@ mod radix4 {
             return None;
         }
         let input = max_norm(t, data);
-        if !block_float && !fixed_fits(input) {
-            Some(stages::<T, true>(
-                t, data, tw, log2n, stride, inverse, false, input,
-            ))
+        if block_float {
+            Some(stages_bfp::<T>(t, data, tw, log2n, stride, inverse, input))
+        } else if !fixed_fits(input) {
+            Some(stages::<T, true>(t, data, tw, log2n, stride, inverse))
         } else {
-            Some(stages::<T, false>(
-                t,
-                data,
-                tw,
-                log2n,
-                stride,
-                inverse,
-                block_float,
-                input,
-            ))
+            Some(stages::<T, false>(t, data, tw, log2n, stride, inverse))
         }
     }
 
-    /// The stages of [`transform`] for an input whose largest squared magnitude is `input`;
-    /// returns the exponent. `OWED`: the over-range plan of fixed scaling, which owes a halving
-    /// after the first stage (see `fixed_fits`). `#[inline(always)]` only without debug
+    /// The stages of block floating point for an input whose largest squared magnitude is
+    /// `input`; returns the exponent. Every stage but the last one tracks the largest squared
+    /// magnitude of its output, from which the next one takes its shift ([`bfp_shift`]); the
+    /// first and the last stage are exact, the others in `i16` lanes (see [`bfp_plan`]).
+    #[cfg_attr(not(debug_assertions), inline(always))]
+    fn stages_bfp<T: Radix4>(
+        t: T,
+        data: &mut [i16],
+        tw: &[i16],
+        log2n: u32,
+        stride: usize,
+        inverse: bool,
+        input: u64,
+    ) -> i32 {
+        let n = 1usize << log2n;
+        // The first stage is exact: plain adds for the shift 0 (they cannot overflow there),
+        // `HALF_EXACT` for the shift 1, the `i32` form above (the same result in every case).
+        let shift = bfp_shift(input, 4);
+        let mut norm = match shift {
+            0 => first_pass::<T, PLAIN, true>(t, data, log2n, inverse, 0),
+            1 => first_pass::<T, HALF_EXACT, true>(t, data, log2n, inverse, 1),
+            _ => first_pass::<T, EXACT, true>(t, data, log2n, inverse, shift),
+        };
+        let mut exponent = shift as i32;
+        let mut h = 4;
+        while 4 * h <= n {
+            let last = 4 * h == n;
+            let (kind, shift) = bfp_plan(norm, 4, last);
+            let step = n / (4 * h) * stride;
+            let d = &mut *data;
+            let m = match (kind, last) {
+                (EXACT, _) => stage::<T, EXACT, false>(t, d, tw, h, step, inverse, shift),
+                (PLAIN, _) => stage::<T, PLAIN, true>(t, d, tw, h, step, inverse, shift),
+                _ => stage::<T, SCALED, true>(t, d, tw, h, step, inverse, shift),
+            };
+            if !last {
+                norm = m;
+            }
+            exponent += shift as i32;
+            h *= 4;
+        }
+        if h < n {
+            let shift = bfp_shift(norm, 2);
+            last_radix2::<T, EXACT>(t, data, tw, h, stride, inverse, shift);
+            exponent += shift as i32;
+        }
+        exponent
+    }
+
+    /// The stages of fixed scaling of [`transform`]; returns the exponent. `OWED`: the over-range plan, which owes a halving after
+    /// the first stage (see `fixed_fits`). `#[inline(always)]` only without debug
     /// assertions: unoptimised, the two instances inlined into one frame would need more than
     /// the 2 MiB stack of a thread (each keeps a slot for every inlined value).
     #[cfg_attr(not(debug_assertions), inline(always))]
@@ -1419,12 +1712,9 @@ mod radix4 {
         log2n: u32,
         stride: usize,
         inverse: bool,
-        block_float: bool,
-        input: u64,
     ) -> i32 {
         let n = 1usize << log2n;
         let mut owed = OWED;
-        let mut norm = block_float.then_some(input);
         let fixed = if (64..=super::SCALED_FIXED_MAX).contains(&n) {
             SCALED
         } else {
@@ -1433,22 +1723,16 @@ mod radix4 {
         let (kind, shift) = if owed {
             (SCALED, 3)
         } else {
-            plan(norm, 4, fixed)
+            plan(None, 4, fixed)
         };
-        let track = block_float || owed;
-        let m = match (kind, track) {
+        let m = match (kind, owed) {
             (HALVING, _) => first_pass::<T, HALVING, false>(t, data, log2n, inverse, shift),
-            (SCALED, false) => first_pass::<T, SCALED, false>(t, data, log2n, inverse, shift),
-            (SCALED, true) => first_pass::<T, SCALED, true>(t, data, log2n, inverse, shift),
-            (_, false) => first_pass::<T, PLAIN, false>(t, data, log2n, inverse, shift),
-            (_, true) => first_pass::<T, PLAIN, true>(t, data, log2n, inverse, shift),
+            (_, false) => first_pass::<T, SCALED, false>(t, data, log2n, inverse, shift),
+            (_, true) => first_pass::<T, SCALED, true>(t, data, log2n, inverse, shift),
         };
-        // The largest squared magnitude of the stage input: block floating point, or the
-        // over-range plan while it owes the halving.
+        // The largest squared magnitude of the stage input while the over-range plan owes the
+        // halving.
         let mut bound = m;
-        if block_float {
-            norm = Some(m);
-        }
         let mut exponent = shift as i32;
         let mut h = 4;
         // The last stage of fixed scaling halves (see `HALVING`).
@@ -1459,40 +1743,30 @@ mod radix4 {
                 owed = still;
                 (SCALED, shift)
             } else {
-                plan(norm, 4, if last { HALVING } else { fixed })
+                plan(None, 4, if last { HALVING } else { fixed })
             };
             let step = n / (4 * h) * stride;
-            let track = (block_float || owed) && !last;
+            let track = owed && !last;
             let d = &mut *data;
             let m = match (kind, track) {
                 (HALVING, _) => stage::<T, HALVING, false>(t, d, tw, h, step, inverse, shift),
-                (SCALED, false) => stage::<T, SCALED, false>(t, d, tw, h, step, inverse, shift),
-                (SCALED, true) => stage::<T, SCALED, true>(t, d, tw, h, step, inverse, shift),
-                (_, false) => stage::<T, PLAIN, false>(t, d, tw, h, step, inverse, shift),
-                (_, true) => stage::<T, PLAIN, true>(t, d, tw, h, step, inverse, shift),
+                (_, false) => stage::<T, SCALED, false>(t, d, tw, h, step, inverse, shift),
+                (_, true) => stage::<T, SCALED, true>(t, d, tw, h, step, inverse, shift),
             };
             if track {
                 bound = m;
-                if block_float {
-                    norm = Some(m);
-                }
             }
             exponent += shift as i32;
             h *= 4;
         }
         if h < n {
             // A halving still owed is given back here: the stage adds without scaling.
-            let (kind, shift) = if owed {
-                (PLAIN, 0)
+            if owed {
+                last_radix2::<T, PLAIN>(t, data, tw, h, stride, inverse, 0);
             } else {
-                plan(norm, 2, HALVING)
-            };
-            match kind {
-                HALVING => last_radix2::<T, HALVING>(t, data, tw, h, stride, inverse, shift),
-                SCALED => last_radix2::<T, SCALED>(t, data, tw, h, stride, inverse, shift),
-                _ => last_radix2::<T, PLAIN>(t, data, tw, h, stride, inverse, shift),
+                last_radix2::<T, HALVING>(t, data, tw, h, stride, inverse, 1);
+                exponent += 1;
             }
-            exponent += shift as i32;
         }
         exponent
     }
@@ -1528,19 +1802,55 @@ mod x86 {
         _mm_shufflelo_epi16, _mm_sra_epi16, _mm_srai_epi32, _mm_srli_epi32, _mm_unpackhi_epi16,
         _mm_unpackhi_epi32, _mm_unpackhi_epi64, _mm_unpacklo_epi16, _mm_unpacklo_epi32,
         _mm_unpacklo_epi64, _mm256_avg_epu16, _mm256_madd_epi16, _mm256_max_epu32,
-        _mm256_mulhrs_epi16, _mm256_permute2x128_si256, _mm256_set1_epi16, _mm256_setr_epi8,
-        _mm256_shuffle_epi8, _mm256_unpackhi_epi32, _mm256_unpackhi_epi64, _mm256_unpacklo_epi32,
-        _mm256_unpacklo_epi64, _mm512_avg_epu16, _mm512_broadcast_i32x4, _mm512_madd_epi16,
-        _mm512_max_epu32, _mm512_mulhrs_epi16, _mm512_rol_epi32, _mm512_set1_epi16,
-        _mm512_shuffle_epi8, _mm512_shuffle_i64x2, _mm512_unpackhi_epi32, _mm512_unpackhi_epi64,
-        _mm512_unpacklo_epi32, _mm512_unpacklo_epi64,
+        _mm256_mulhrs_epi16, _mm256_packs_epi32, _mm256_permute2x128_si256, _mm256_set1_epi16,
+        _mm256_setr_epi8, _mm256_shuffle_epi8, _mm256_unpackhi_epi16, _mm256_unpackhi_epi32,
+        _mm256_unpackhi_epi64, _mm256_unpacklo_epi16, _mm256_unpacklo_epi32, _mm256_unpacklo_epi64,
+        _mm512_avg_epu16, _mm512_broadcast_i32x4, _mm512_madd_epi16, _mm512_max_epu32,
+        _mm512_mulhrs_epi16, _mm512_packs_epi32, _mm512_rol_epi32, _mm512_set1_epi16,
+        _mm512_shuffle_epi8, _mm512_shuffle_i64x2, _mm512_unpackhi_epi16, _mm512_unpackhi_epi32,
+        _mm512_unpackhi_epi64, _mm512_unpacklo_epi16, _mm512_unpacklo_epi32, _mm512_unpacklo_epi64,
     };
     use fearless_simd::prelude::*;
     use fearless_simd::{
-        Avx2, Avx512, SimdFrom, Sse2, Sse4_2, i16x8, i16x16, i16x32, u32x4, u32x8, u32x16,
+        Avx2, Avx512, SimdFrom, Sse2, Sse4_2, i16x8, i16x16, i16x32, i32x4, i32x8, i32x16, u32x4,
+        u32x8, u32x16,
     };
 
-    use super::radix4::Radix4;
+    use super::radix4::{Radix4, madd_pairs};
+
+    /// The [`Radix4`] methods of [`super::EXACT`] of one level: `madd` and `narrow2` with the
+    /// `pmaddwd`, `packssdw` and `punpck*wd` of the vector width (`narrow2` packs within each
+    /// block, so the samples keep their order), `twiddle_exact` and `product` from them.
+    macro_rules! exact_methods {
+        ($level:ident, $i16:ident, $i32:ident, $madd:ident, $packs:ident, $lo:ident, $hi:ident) => {
+            #[inline(always)]
+            fn twiddle_exact(
+                self,
+                w: $i16<$level>,
+                inverse: bool,
+                s: Self::Swap,
+            ) -> ($i16<$level>, $i16<$level>) {
+                madd_pairs(self, w, inverse, s)
+            }
+            #[inline(always)]
+            fn product(
+                self,
+                c: $i16<$level>,
+                w: ($i16<$level>, $i16<$level>),
+                shift: u32,
+            ) -> [$i32<$level>; 2] {
+                [self.madd(c, w.0) >> shift, self.madd(c, w.1) >> shift]
+            }
+            method!($level, fn madd(t, a: $i16<$level>, b: $i16<$level>) -> $i32<$level> {
+                $i32::simd_from(t, $madd(a.into(), b.into()))
+            });
+            method!($level, fn narrow2(t, a: [$i32<$level>; 2], b: [$i32<$level>; 2]) -> ($i16<$level>, $i16<$level>) {
+                let re = $packs((a[0] >> 14u32).into(), (b[0] >> 14u32).into());
+                let im = $packs((a[1] >> 14u32).into(), (b[1] >> 14u32).into());
+                ($i16::simd_from(t, $lo(re, im)), $i16::simd_from(t, $hi(re, im)))
+            });
+        };
+    }
 
     /// `pshufb` patterns within a block: both lanes of every sample exchanged, the real part in
     /// both lanes, the imaginary part in both lanes.
@@ -1612,6 +1922,15 @@ mod x86 {
                 (w * alternate(1, -1), swapped)
             }
         }
+        exact_methods!(
+            Sse2,
+            i16x8,
+            i32x4,
+            _mm_madd_epi16,
+            _mm_packs_epi32,
+            _mm_unpacklo_epi16,
+            _mm_unpackhi_epi16
+        );
         type Swap = ();
         #[inline(always)]
         fn swap_pattern(self) {}
@@ -1697,6 +2016,15 @@ mod x86 {
                 i16x8::simd_from(t, _mm_shuffle_epi8(w, s.2.into())) * sign,
             )
         });
+        exact_methods!(
+            Sse4_2,
+            i16x8,
+            i32x4,
+            _mm_madd_epi16,
+            _mm_packs_epi32,
+            _mm_unpacklo_epi16,
+            _mm_unpackhi_epi16
+        );
         /// The patterns of [`swap_pattern`], [`re_pattern`] and [`im_pattern`].
         type Swap = Patterns128;
         method!(Sse4_2, fn swap_pattern(t) -> Patterns128 {
@@ -1838,6 +2166,15 @@ mod x86 {
                 i16x16::simd_from(t, _mm256_shuffle_epi8(w, s.2.into())) * sign,
             )
         });
+        exact_methods!(
+            Avx2,
+            i16x16,
+            i32x8,
+            _mm256_madd_epi16,
+            _mm256_packs_epi32,
+            _mm256_unpacklo_epi16,
+            _mm256_unpackhi_epi16
+        );
         /// The patterns of [`swap_pattern`], [`re_pattern`] and [`im_pattern`] in every block.
         type Swap = Patterns256;
         method!(Avx2, fn swap_pattern(t) -> Patterns256 {
@@ -1974,6 +2311,15 @@ mod x86 {
                 i16x32::simd_from(t, _mm512_shuffle_epi8(w, pattern512(im_pattern()))) * sign,
             )
         });
+        exact_methods!(
+            Avx512,
+            i16x32,
+            i32x16,
+            _mm512_madd_epi16,
+            _mm512_packs_epi32,
+            _mm512_unpacklo_epi16,
+            _mm512_unpackhi_epi16
+        );
         type Swap = ();
         #[inline(always)]
         fn swap_pattern(self) {}
@@ -2055,13 +2401,13 @@ mod x86 {
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 mod wasm {
     use core::arch::wasm32::{
-        i16x8_q15mulr_sat, i16x8_shuffle, i16x8_splat, i32x4_dot_i16x8, i32x4_shuffle,
-        i64x2_shuffle, u16x8_avgr, u32x4_max,
+        i16x8_narrow_i32x4, i16x8_q15mulr_sat, i16x8_shuffle, i16x8_splat, i32x4_dot_i16x8,
+        i32x4_shuffle, i64x2_shuffle, u16x8_avgr, u32x4_max,
     };
     use fearless_simd::prelude::*;
-    use fearless_simd::{SimdFrom, WasmSimd128, i16x8, u32x4};
+    use fearless_simd::{SimdFrom, WasmSimd128, i16x8, i32x4, u32x4};
 
-    use super::radix4::Radix4;
+    use super::radix4::{Radix4, madd_pairs};
 
     fearless_simd::kernel!(
         /// The 4 x 4 transposition of four vectors.
@@ -2096,6 +2442,35 @@ mod wasm {
             (
                 i16x8::simd_from(t, i16x8_shuffle::<0, 0, 2, 2, 4, 4, 6, 6>(w, w)),
                 i16x8::simd_from(t, i16x8_shuffle::<1, 1, 3, 3, 5, 5, 7, 7>(w, w)) * sign,
+            )
+        });
+        #[inline(always)]
+        fn twiddle_exact(
+            self,
+            w: i16x8<WasmSimd128>,
+            inverse: bool,
+            s: (),
+        ) -> (i16x8<WasmSimd128>, i16x8<WasmSimd128>) {
+            madd_pairs(self, w, inverse, s)
+        }
+        #[inline(always)]
+        fn product(
+            self,
+            c: i16x8<WasmSimd128>,
+            w: (i16x8<WasmSimd128>, i16x8<WasmSimd128>),
+            shift: u32,
+        ) -> [i32x4<WasmSimd128>; 2] {
+            [self.madd(c, w.0) >> shift, self.madd(c, w.1) >> shift]
+        }
+        method!(WasmSimd128, fn madd(t, a: i16x8<WasmSimd128>, b: i16x8<WasmSimd128>) -> i32x4<WasmSimd128> {
+            i32x4::simd_from(t, i32x4_dot_i16x8(a.into(), b.into()))
+        });
+        method!(WasmSimd128, fn narrow2(t, a: [i32x4<WasmSimd128>; 2], b: [i32x4<WasmSimd128>; 2]) -> (i16x8<WasmSimd128>, i16x8<WasmSimd128>) {
+            let re = i16x8_narrow_i32x4((a[0] >> 14u32).into(), (b[0] >> 14u32).into());
+            let im = i16x8_narrow_i32x4((a[1] >> 14u32).into(), (b[1] >> 14u32).into());
+            (
+                i16x8::simd_from(t, i16x8_shuffle::<0, 8, 1, 9, 2, 10, 3, 11>(re, im)),
+                i16x8::simd_from(t, i16x8_shuffle::<4, 12, 5, 13, 6, 14, 7, 15>(re, im)),
             )
         });
         type Swap = ();
@@ -2160,14 +2535,216 @@ mod wasm {
 #[allow(unsafe_code)]
 mod neon {
     use core::arch::aarch64::{
-        int16x8_t, int16x8x2_t, vdupq_n_s16, vhaddq_s16, vhsubq_s16, vld1q_s16, vld2q_s16,
-        vld4q_s16, vmaxq_s16, vmaxvq_s16, vnegq_s16, vqaddq_s16, vqdmulhq_s16, vqrdmulhq_s16,
-        vqsubq_s16, vreinterpretq_s16_s32, vreinterpretq_s16_s64, vreinterpretq_s32_s16,
-        vreinterpretq_s64_s16, vrhaddq_s16, vrshlq_s16, vst2q_s16, vtrn1q_s16, vtrn1q_s32,
-        vtrn1q_s64, vtrn2q_s16, vtrn2q_s32, vtrn2q_s64, vzip1q_s64, vzip2q_s64,
+        int16x8_t, int16x8x2_t, int32x4_t, vaddq_s16, vaddq_s32, vdupq_n_s16, vget_low_s16,
+        vhaddq_s16, vhaddq_s32, vhsubq_s16, vhsubq_s32, vld1q_s16, vld2q_s16, vld4q_s16, vmaxq_s16,
+        vmaxvq_s16, vmlal_high_s16, vmlal_s16, vmlsl_high_s16, vmlsl_s16, vmull_high_s16,
+        vmull_s16, vnegq_s16, vqaddq_s16, vqdmlal_high_s16, vqdmlal_s16, vqdmlsl_high_s16,
+        vqdmlsl_s16, vqdmulhq_s16, vqdmull_high_s16, vqdmull_s16, vqrdmulhq_s16,
+        vqrshrn_high_n_s32, vqrshrn_n_s32, vqsubq_s16, vraddhn_high_s32, vraddhn_s32,
+        vreinterpretq_s16_s32, vreinterpretq_s16_s64, vreinterpretq_s32_s16, vreinterpretq_s64_s16,
+        vrhaddq_s16, vrshlq_s16, vrsubhn_high_s32, vrsubhn_s32, vshll_high_n_s16, vshll_n_s16,
+        vst2q_s16, vsubq_s16, vsubq_s32, vtrn1q_s16, vtrn1q_s32, vtrn1q_s64, vtrn2q_s16,
+        vtrn2q_s32, vtrn2q_s64, vuzp1q_s16, vuzp1q_s32, vuzp2q_s16, vzip1q_s64, vzip2q_s64,
     };
 
-    use super::{HALVING, PLAIN, SCALED, fixed_fits, owed_stage, plan};
+    use super::{
+        EXACT, HALVING, PLAIN, SCALED, bfp_plan, bfp_shift, fixed_fits, is_exact, owed_stage, plan,
+        table_w2,
+    };
+
+    /// The real and the imaginary parts of 8 samples in `i32` lanes (real parts of lanes 0-3
+    /// and 4-7, then the imaginary parts), at the scale `2^15` of an input ([`EXACT`]).
+    type Wide = [int32x4_t; 4];
+
+    /// The samples `x` at the scale of [`Wide`] (`sshll #15`).
+    #[target_feature(enable = "neon")]
+    #[inline]
+    fn widen(x: int16x8x2_t) -> Wide {
+        widen_by::<15>(x)
+    }
+
+    /// The samples `x` shifted up by `N` bits (`sshll`).
+    #[target_feature(enable = "neon")]
+    #[inline]
+    fn widen_by<const N: i32>(x: int16x8x2_t) -> Wide {
+        [
+            vshll_n_s16::<N>(vget_low_s16(x.0)),
+            vshll_high_n_s16::<N>(x.0),
+            vshll_n_s16::<N>(vget_low_s16(x.1)),
+            vshll_high_n_s16::<N>(x.1),
+        ]
+    }
+
+    /// Twice the products `c w` of 8 samples, exact (`sqdmull`, `sqdmlsl`, `sqdmlal`): the shift
+    /// 0 of [`fused`] bounds the inputs below `2^13 sqrt 2`, so no product saturates.
+    #[target_feature(enable = "neon")]
+    #[inline]
+    fn product_doubled(c: int16x8x2_t, w: int16x8x2_t) -> Wide {
+        let (cr, ci, wr, wi) = (c.0, c.1, w.0, w.1);
+        let lo = |v: int16x8_t| vget_low_s16(v);
+        [
+            vqdmlsl_s16(vqdmull_s16(lo(cr), lo(wr)), lo(ci), lo(wi)),
+            vqdmlsl_high_s16(vqdmull_high_s16(cr, wr), ci, wi),
+            vqdmlal_s16(vqdmull_s16(lo(ci), lo(wr)), lo(cr), lo(wi)),
+            vqdmlal_high_s16(vqdmull_high_s16(ci, wr), cr, wi),
+        ]
+    }
+
+    /// `a + b` (`SUM`) or `a - b` of every vector of two [`Wide`]s, or half of it (`HALF`).
+    #[target_feature(enable = "neon")]
+    #[inline]
+    fn level(a: Wide, b: Wide, sum: bool, half: bool) -> Wide {
+        let f = |x: int32x4_t, y: int32x4_t| match (sum, half) {
+            (true, true) => vhaddq_s32(x, y),
+            (false, true) => vhsubq_s32(x, y),
+            (true, false) => vaddq_s32(x, y),
+            (false, false) => vsubq_s32(x, y),
+        };
+        [f(a[0], b[0]), f(a[1], b[1]), f(a[2], b[2]), f(a[3], b[3])]
+    }
+
+    /// The real parts `re` and imaginary parts `im` of two [`Wide`] operands added (`SUM`) or
+    /// subtracted, rounded and narrowed to their upper half (`raddhn`, `rsubhn`): `(a +- b +
+    /// 2^15) >> 16`.
+    #[target_feature(enable = "neon")]
+    #[inline]
+    fn add_high(a: [int32x4_t; 2], b: [int32x4_t; 2], sum: bool) -> int16x8_t {
+        if sum {
+            vraddhn_high_s32(vraddhn_s32(a[0], b[0]), a[1], b[1])
+        } else {
+            vrsubhn_high_s32(vrsubhn_s32(a[0], b[0]), a[1], b[1])
+        }
+    }
+
+    /// The radix-4 butterflies of [`EXACT`] with the shift `s` below 3 on 8 groups, the second
+    /// level of adds fused with the rounding and the narrowing (`raddhn`, `rsubhn`, which divide
+    /// by `2^16`): `x0` and the products at the scale `2^16` (`s = 0`, see [`product_doubled`])
+    /// or `2^15`, the first level of adds halving for `s = 2`. The outputs fit `i16` (the shift
+    /// rule), so the sums inside `raddhn` fit `i32`.
+    #[target_feature(enable = "neon")]
+    #[inline]
+    fn fused(
+        x0: Wide,
+        b2: Wide,
+        b1: Wide,
+        b3: Wide,
+        half: bool,
+        inverse: bool,
+    ) -> [int16x8x2_t; 4] {
+        let (p, q) = (level(x0, b2, true, half), level(x0, b2, false, half));
+        let (r, d) = (level(b1, b3, true, half), level(b1, b3, false, half));
+        let (re, im) = (|v: Wide| [v[0], v[1]], |v: Wide| [v[2], v[3]]);
+        // q - j d = (q_re + d_im, q_im - d_re), q + j d = (q_re - d_im, q_im + d_re).
+        let minus_j = int16x8x2_t(add_high(re(q), im(d), true), add_high(im(q), re(d), false));
+        let plus_j = int16x8x2_t(add_high(re(q), im(d), false), add_high(im(q), re(d), true));
+        let (y1, y3) = if inverse {
+            (plus_j, minus_j)
+        } else {
+            (minus_j, plus_j)
+        };
+        [
+            int16x8x2_t(add_high(re(p), re(r), true), add_high(im(p), im(r), true)),
+            y1,
+            int16x8x2_t(add_high(re(p), re(r), false), add_high(im(p), im(r), false)),
+            y3,
+        ]
+    }
+
+    /// The radix-4 butterflies of [`EXACT`] with the shift `s` on 8 groups: `x` the four inputs
+    /// in their order, `w` the twiddles of `x1`, `x2`, `x3` (`w^2k`, `w^k`, `w^3k`; `None` for the
+    /// first stage). The shifts 0 to 2 take [`fused`], the shift 3 [`butterfly_exact`].
+    #[target_feature(enable = "neon")]
+    #[inline]
+    fn exact_group(
+        x: [int16x8x2_t; 4],
+        w: Option<&[int16x8x2_t; 3]>,
+        s: u8,
+        inverse: bool,
+    ) -> [int16x8x2_t; 4] {
+        let [x0, x1, x2, x3] = x;
+        if s == 0 {
+            let (b2, b1, b3) = match w {
+                Some(&[w2, w1, w3]) => (
+                    product_doubled(x1, w2),
+                    product_doubled(x2, w1),
+                    product_doubled(x3, w3),
+                ),
+                None => (widen_by::<16>(x1), widen_by::<16>(x2), widen_by::<16>(x3)),
+            };
+            return fused(widen_by::<16>(x0), b2, b1, b3, false, inverse);
+        }
+        let (b2, b1, b3) = match w {
+            Some(&[w2, w1, w3]) => (product(x1, w2), product(x2, w1), product(x3, w3)),
+            None => (widen(x1), widen(x2), widen(x3)),
+        };
+        if s < 3 {
+            return fused(widen(x0), b2, b1, b3, s == 2, inverse);
+        }
+        butterfly_exact(widen(x0), b2, b1, b3, inverse).map(|v| narrow_by::<16>(v))
+    }
+
+    /// The products `c w` of 8 samples, exact (`smull`, `smlsl`, `smlal`); below `2^31` in
+    /// modulus for twiddles with `|w| <= 2^15 + 1`.
+    #[target_feature(enable = "neon")]
+    #[inline]
+    fn product(c: int16x8x2_t, w: int16x8x2_t) -> Wide {
+        let (cr, ci, wr, wi) = (c.0, c.1, w.0, w.1);
+        let lo = |v: int16x8_t| vget_low_s16(v);
+        [
+            vmlsl_s16(vmull_s16(lo(cr), lo(wr)), lo(ci), lo(wi)),
+            vmlsl_high_s16(vmull_high_s16(cr, wr), ci, wi),
+            vmlal_s16(vmull_s16(lo(ci), lo(wr)), lo(cr), lo(wi)),
+            vmlal_high_s16(vmull_high_s16(ci, wr), cr, wi),
+        ]
+    }
+
+    /// `(a + b) >> 1` (`HALF_SUM`) or `(a - b) >> 1` of every vector of two [`Wide`]s.
+    #[target_feature(enable = "neon")]
+    #[inline]
+    fn halve<const HALF_SUM: bool>(a: Wide, b: Wide) -> Wide {
+        let f = |x: int32x4_t, y: int32x4_t| {
+            if HALF_SUM {
+                vhaddq_s32(x, y)
+            } else {
+                vhsubq_s32(x, y)
+            }
+        };
+        [f(a[0], b[0]), f(a[1], b[1]), f(a[2], b[2]), f(a[3], b[3])]
+    }
+
+    /// The radix-4 butterflies of [`EXACT`] on 8 groups: `x0` (see [`widen`]) and the products
+    /// `b2`, `b1`, `b3`; both levels of adds halve (`shadd`, `shsub`, a floor at a scale far
+    /// below the output), so the outputs are a quarter of the sums.
+    #[target_feature(enable = "neon")]
+    #[inline]
+    fn butterfly_exact(x0: Wide, b2: Wide, b1: Wide, b3: Wide, inverse: bool) -> [Wide; 4] {
+        let (p, q) = (halve::<true>(x0, b2), halve::<false>(x0, b2));
+        let (r, d) = (halve::<true>(b1, b3), halve::<false>(b1, b3));
+        // q - j d = (q_re + d_im, q_im - d_re), q + j d = (q_re - d_im, q_im + d_re); a `Wide`
+        // with the parts exchanged is `[im, re]`.
+        let swapped = [d[2], d[3], d[0], d[1]];
+        let sum = halve::<true>(q, swapped);
+        let dif = halve::<false>(q, swapped);
+        let minus_j = [sum[0], sum[1], dif[2], dif[3]];
+        let plus_j = [dif[0], dif[1], sum[2], sum[3]];
+        let (y1, y3) = if inverse {
+            (plus_j, minus_j)
+        } else {
+            (minus_j, plus_j)
+        };
+        [halve::<true>(p, r), y1, halve::<false>(p, r), y3]
+    }
+
+    /// The outputs `y` of [`EXACT`] shifted down by `N` bits with rounding and narrowed with
+    /// saturation (`sqrshrn`, `sqrshrn2`).
+    #[target_feature(enable = "neon")]
+    #[inline]
+    fn narrow_by<const N: i32>(y: Wide) -> int16x8x2_t {
+        int16x8x2_t(
+            vqrshrn_high_n_s32::<N>(vqrshrn_n_s32::<N>(y[0]), y[1]),
+            vqrshrn_high_n_s32::<N>(vqrshrn_n_s32::<N>(y[2]), y[3]),
+        )
+    }
 
     /// The samples of one pair of `ld2` vectors.
     const L: usize = 8;
@@ -2241,6 +2818,28 @@ mod neon {
             };
             int16x8x2_t(load1(&part(0)), load1(&part(1)))
         }
+    }
+
+    /// The even samples (0, 2, ..., 14) of the 16 interleaved samples `src` as real and
+    /// imaginary lanes: four `ld1`, two 32-bit and two 16-bit unzips. [`EXACT`] takes it for the
+    /// twiddles of step 2, where `vld4q_s16` with two of its four results used becomes four
+    /// two-register `tbl` with their patterns reloaded in every iteration.
+    #[target_feature(enable = "neon")]
+    #[inline]
+    fn even_samples(src: &[i16; 32]) -> int16x8x2_t {
+        let part = |i: usize| {
+            src.get(8 * i..8 * i + 8)
+                .and_then(|s| s.first_chunk::<8>())
+                .map_or(vdupq_n_s16(0), |s| load1(s))
+        };
+        let even = |a: int16x8_t, b: int16x8_t| {
+            vreinterpretq_s16_s32(vuzp1q_s32(
+                vreinterpretq_s32_s16(a),
+                vreinterpretq_s32_s16(b),
+            ))
+        };
+        let (lo, hi) = (even(part(0), part(1)), even(part(2), part(3)));
+        int16x8x2_t(vuzp1q_s16(lo, hi), vuzp2q_s16(lo, hi))
     }
 
     /// `w` with no part below -32767.
@@ -2350,12 +2949,21 @@ mod neon {
         norm_max: &mut int16x8_t,
     ) -> [int16x8x2_t; 4] {
         let [x0, x1, x2, x3] = x;
+        let [w2, w1, w3] = *w;
+        if is_exact(KIND) {
+            let y = exact_group([x0, x1, x2, x3], Some(w), KIND - EXACT, inverse);
+            if TRACK {
+                for v in y {
+                    *norm_max = vmaxq_s16(*norm_max, norm(v.0, v.1));
+                }
+            }
+            return y;
+        }
         let x0 = if KIND == SCALED {
             scale(x0, minus_shift)
         } else {
             x0
         };
-        let [w2, w1, w3] = *w;
         let (b2, b1, b3) = (cmul(x1, w2), cmul(x2, w1), cmul(x3, w3));
         let y = if KIND == HALVING {
             butterfly::<true>(x0, b2, b1, b3, inverse)
@@ -2384,7 +2992,18 @@ mod neon {
         minus_shift: int16x8_t,
     ) -> [int16x8x2_t; 3] {
         let w1 = twiddles(tw, k0, step, period);
-        let w2 = (step == 1 && period == L).then(|| twiddles(tw, k0, 2, L));
+        // EXACT takes `w^2k` from the table at every step (the rounded square costs a tone up
+        // to 8 dB at the large sizes); the twiddles of a position serve every block.
+        let w2 = if table_w2(KIND)
+            && step == 1
+            && period == L
+            && let Some(src) = tw.get(4 * k0..).and_then(<[i16]>::first_chunk::<32>)
+        {
+            Some(even_samples(src))
+        } else {
+            (table_w2(KIND) || (step == 1 && period == L))
+                .then(|| twiddles(tw, k0, 2 * step, period))
+        };
         twiddle_set::<KIND>(w1, w2, inverse, minus_shift)
     }
 
@@ -2517,14 +3136,14 @@ mod neon {
             ) else {
                 continue;
             };
-            // SAFETY: `c2` is the 32 values that `vld4q_s16` reads.
-            let w2 = unsafe { vld4q_s16(c2.as_ptr()) };
-            let w = twiddle_set::<KIND>(
-                load2(c1),
-                Some(int16x8x2_t(w2.0, w2.1)),
-                inverse,
-                minus_shift,
-            );
+            let w2 = if table_w2(KIND) {
+                even_samples(c2)
+            } else {
+                // SAFETY: `c2` is the 32 values that `vld4q_s16` reads.
+                let w2 = unsafe { vld4q_s16(c2.as_ptr()) };
+                int16x8x2_t(w2.0, w2.1)
+            };
+            let w = twiddle_set::<KIND>(load2(c1), Some(w2), inverse, minus_shift);
             group_in_place::<KIND, TRACK>([s0, s1, s2, s3], &w, inverse, minus_shift, norm_max);
         }
     }
@@ -2747,6 +3366,16 @@ mod neon {
         minus_shift: int16x8_t,
     ) -> [int16x8x2_t; 4] {
         let [x0, x1, x2, x3] = x;
+        if KIND == EXACT {
+            // The shift 0 bounds the inputs below 8192 in magnitude: the plain adds are exact.
+            return butterfly::<false>(x0, x1, x2, x3, inverse);
+        }
+        if KIND == EXACT + 1 {
+            return first_exact_half(x, inverse);
+        }
+        if is_exact(KIND) {
+            return exact_group([x0, x1, x2, x3], None, KIND - EXACT, inverse);
+        }
         if KIND == HALVING {
             return butterfly::<true>(x0, x1, x2, x3, inverse);
         }
@@ -2755,6 +3384,39 @@ mod neon {
             return butterfly::<false>(s(x0), s(x1), s(x2), s(x3), inverse);
         }
         butterfly::<false>(x0, x1, x2, x3, inverse)
+    }
+
+    /// The twiddle-free radix-4 butterflies of [`EXACT`] with the shift 1 in `i16` lanes: the
+    /// shift bounds the inputs below 16384 in magnitude, so the first level of adds is exact,
+    /// and the second one is `(a + b + 1) >> 1` (`srhadd`; a difference as the sum with the
+    /// negated operand, which fits), the rounding of the fallback.
+    #[target_feature(enable = "neon")]
+    #[inline]
+    fn first_exact_half(x: [int16x8x2_t; 4], inverse: bool) -> [int16x8x2_t; 4] {
+        let [x0, x1, x2, x3] = x;
+        let add =
+            |a: int16x8x2_t, b: int16x8x2_t| int16x8x2_t(vaddq_s16(a.0, b.0), vaddq_s16(a.1, b.1));
+        let sub =
+            |a: int16x8x2_t, b: int16x8x2_t| int16x8x2_t(vsubq_s16(a.0, b.0), vsubq_s16(a.1, b.1));
+        let (p, q, r, d) = (add(x0, x1), sub(x0, x1), add(x2, x3), sub(x2, x3));
+        let (nr, nd) = (
+            int16x8x2_t(vnegq_s16(r.0), vnegq_s16(r.1)),
+            int16x8x2_t(vnegq_s16(d.0), vnegq_s16(d.1)),
+        );
+        // q - j d = (q_re + d_im, q_im - d_re), q + j d = (q_re - d_im, q_im + d_re).
+        let minus_j = int16x8x2_t(vrhaddq_s16(q.0, d.1), vrhaddq_s16(q.1, nd.0));
+        let plus_j = int16x8x2_t(vrhaddq_s16(q.0, nd.1), vrhaddq_s16(q.1, d.0));
+        let (y1, y3) = if inverse {
+            (plus_j, minus_j)
+        } else {
+            (minus_j, plus_j)
+        };
+        [
+            int16x8x2_t(vrhaddq_s16(p.0, r.0), vrhaddq_s16(p.1, r.1)),
+            y1,
+            int16x8x2_t(vrhaddq_s16(p.0, nr.0), vrhaddq_s16(p.1, nr.1)),
+            y3,
+        ]
     }
 
     /// The last stage of an odd number of radix-2 factors: radix 2 with `h = n / 2`.
@@ -2779,6 +3441,34 @@ mod neon {
                 continue;
             };
             let w = clamp(twiddles(tw, i * L, step, L));
+            if is_exact(KIND) {
+                // `(a 2^15 +- c w) / 2^(15 + s)`, rounded once: the add fused with the rounding
+                // and the narrowing (`raddhn`, a division by `2^16`) for the shifts 0 (both
+                // terms doubled) and 1, halving and `sqrshrn #16` for the shift 2.
+                let (av, cv, w) = (load2(a), load2(c), direction(w, inverse));
+                let (av, b) = match KIND - EXACT {
+                    0 => (widen_by::<16>(av), product_doubled(cv, w)),
+                    _ => (widen(av), product(cv, w)),
+                };
+                let (x, y) = if KIND - EXACT < 2 {
+                    let (re, im) = (|v: Wide| [v[0], v[1]], |v: Wide| [v[2], v[3]]);
+                    (
+                        int16x8x2_t(add_high(re(av), re(b), true), add_high(im(av), im(b), true)),
+                        int16x8x2_t(
+                            add_high(re(av), re(b), false),
+                            add_high(im(av), im(b), false),
+                        ),
+                    )
+                } else {
+                    (
+                        narrow_by::<16>(halve::<true>(av, b)),
+                        narrow_by::<16>(halve::<false>(av, b)),
+                    )
+                };
+                store2(a, x);
+                store2(c, y);
+                continue;
+            }
             let w = direction(
                 if KIND == SCALED {
                     scale(w, minus_shift)
@@ -2838,6 +3528,69 @@ mod neon {
         vmaxvq_s16(m)
     }
 
+    /// The stages of block floating point for an input whose largest squared magnitude is at
+    /// most `input`; returns the exponent. Every stage but the last one tracks the largest norm of
+    /// its output (see [`norm`]), from which the next one takes its shift ([`bfp_shift`]); the
+    /// first and the last stage are exact (the shift is part of the kind, `EXACT + s`), the
+    /// others in `i16` lanes (see [`bfp_plan`]).
+    #[target_feature(enable = "neon")]
+    #[inline]
+    fn stages_bfp(
+        data: &mut [i16],
+        tw: &[i16],
+        log2n: u32,
+        stride: usize,
+        inverse: bool,
+        input: u64,
+    ) -> i32 {
+        let n = 1usize << log2n;
+        let mut norm = input;
+        let mut exponent = 0i32;
+        let mut h = 1;
+        while 4 * h <= n {
+            let last = 4 * h == n;
+            let (kind, shift) = bfp_plan(norm, 4, h == 1 || last);
+            let step = n / (4 * h) * stride;
+            let d = &mut *data;
+            macro_rules! run {
+                ($kind:expr, $track:literal) => {
+                    if h == 1 {
+                        first_pass::<{ $kind }, $track>(d, log2n, inverse, shift)
+                    } else {
+                        stage::<{ $kind }, $track>(d, tw, h, step, inverse, shift)
+                    }
+                };
+            }
+            // The stages between the first and the last one track; the first one does too,
+            // the last one does not.
+            let m = match (kind, shift, last) {
+                (PLAIN, _, _) => run!(PLAIN, true),
+                (SCALED, _, _) => run!(SCALED, true),
+                (_, 0, false) => run!(EXACT, true),
+                (_, 1, false) => run!(EXACT + 1, true),
+                (_, 2, false) => run!(EXACT + 2, true),
+                (_, _, false) => run!(EXACT + 3, true),
+                (_, 0, true) => run!(EXACT, false),
+                (_, 1, true) => run!(EXACT + 1, false),
+                (_, 2, true) => run!(EXACT + 2, false),
+                (_, _, true) => run!(EXACT + 3, false),
+            };
+            norm = norm_bound(m);
+            exponent += shift as i32;
+            h *= 4;
+        }
+        if h < n {
+            let shift = bfp_shift(norm, 2);
+            match shift {
+                0 => last_radix2::<EXACT>(data, tw, h, stride, inverse, 0),
+                1 => last_radix2::<{ EXACT + 1 }>(data, tw, h, stride, inverse, 1),
+                _ => last_radix2::<{ EXACT + 2 }>(data, tw, h, stride, inverse, 2),
+            }
+            exponent += shift as i32;
+        }
+        exponent
+    }
+
     fearless_simd::kernel!(
         /// The transform of the samples in natural order, at least 64 (the tiles of the first
         /// pass); returns the exponent. Fixed scaling of an input beyond
@@ -2858,15 +3611,17 @@ mod neon {
         ) -> i32 {
             let n = 1usize << log2n;
             let input = norm_bound(input_norm(data));
+            if block_float {
+                return stages_bfp(data, tw, log2n, stride, inverse, input);
+            }
             // Fixed scaling over range owes a halving after the first stage (see
             // `fixed_fits`).
-            let mut owed = !block_float && !fixed_fits(input);
-            let mut norm = block_float.then_some(input);
+            let mut owed = !fixed_fits(input);
             // Fixed scaling halves the adds (`srhadd`, `shsub` cost what the saturating adds
             // cost).
             let fixed = HALVING;
-            // The largest squared magnitude of the stage input: block floating point, or the
-            // over-range plan while it owes the halving.
+            // The largest squared magnitude of the stage input while the over-range plan owes
+            // the halving.
             let mut bound = input;
             let mut exponent = 0i32;
             let mut h = 1;
@@ -2879,10 +3634,10 @@ mod neon {
                     owed = still;
                     (SCALED, shift)
                 } else {
-                    plan(norm, 4, fixed)
+                    plan(None, 4, fixed)
                 };
                 let step = n / (4 * h) * stride;
-                let track = (block_float || owed) && !last;
+                let track = owed && !last;
                 let d = &mut *data;
                 macro_rules! run {
                     ($kind:ident, $track:literal) => {
@@ -2895,33 +3650,23 @@ mod neon {
                 }
                 let m = match (kind, track) {
                     (HALVING, _) => run!(HALVING, false),
-                    (SCALED, false) => run!(SCALED, false),
-                    (SCALED, true) => run!(SCALED, true),
-                    (_, false) => run!(PLAIN, false),
-                    (_, true) => run!(PLAIN, true),
+                    (_, false) => run!(SCALED, false),
+                    (_, true) => run!(SCALED, true),
                 };
                 if track {
                     bound = norm_bound(m);
-                    if block_float {
-                        norm = Some(bound);
-                    }
                 }
                 exponent += shift as i32;
                 h *= 4;
             }
             if h < n {
                 // A halving still owed is given back here: the stage adds without scaling.
-                let (kind, shift) = if owed {
-                    (PLAIN, 0)
+                if owed {
+                    last_radix2::<PLAIN>(data, tw, h, stride, inverse, 0);
                 } else {
-                    plan(norm, 2, fixed)
-                };
-                match kind {
-                    HALVING => last_radix2::<HALVING>(data, tw, h, stride, inverse, shift),
-                    SCALED => last_radix2::<SCALED>(data, tw, h, stride, inverse, shift),
-                    _ => last_radix2::<PLAIN>(data, tw, h, stride, inverse, shift),
+                    last_radix2::<HALVING>(data, tw, h, stride, inverse, 1);
+                    exponent += 1;
                 }
-                exponent += shift as i32;
             }
             exponent
         }

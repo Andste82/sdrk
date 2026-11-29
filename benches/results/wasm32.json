@@ -3314,7 +3314,7 @@
           "compared_with": "rustfft (FftPlanner, forward, in place)",
           "comparison_kind": "library",
           "goal": true,
-          "other_instr_per_sample": 105.58,
+          "other_instr_per_sample": 105.57,
           "ours_instr_per_sample": 67.64,
           "ratio": 0.64,
           "snr_db": {
@@ -3371,7 +3371,7 @@
           "comparison_kind": "library",
           "goal": true,
           "other_instr_per_sample": 460.87,
-          "ours_instr_per_sample": 48.91,
+          "ours_instr_per_sample": 48.93,
           "ratio": 0.11,
           "snr_db": {
             "other": 43.67,
@@ -3385,7 +3385,7 @@
           "comparison_kind": "library",
           "goal": true,
           "other_instr_per_sample": 460.87,
-          "ours_instr_per_sample": 43.58,
+          "ours_instr_per_sample": 43.59,
           "ratio": 0.09,
           "snr_db": {
             "other": 43.51,
@@ -3430,19 +3430,19 @@
               "label": "information: kissfft",
               "other_instr_per_sample": 460.87,
               "other_snr_db": 43.67,
-              "ours_instr_per_sample": 537.22,
-              "ratio": 1.17
+              "ours_instr_per_sample": 391.21,
+              "ratio": 0.85
             }
           ],
           "other_instr_per_sample": 378.19,
-          "ours_instr_per_sample": 537.22,
-          "ratio": 1.42,
+          "ours_instr_per_sample": 391.21,
+          "ratio": 1.03,
           "snr_db": {
             "other": 41.76,
-            "ours": 68.03
+            "ours": 72.45
           },
-          "status": "dev",
-          "verdict": "warn"
+          "status": "release",
+          "verdict": "pass"
         },
         "fft_cq15_1024_full_scale": {
           "compared_with": "KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place)",
@@ -7964,12 +7964,12 @@
           "verdict": "info"
         },
         "symbol_sync_fallback": {
-          "compared_with": "GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; reference does different work: an 8-tap MMSE interpolator against our 4-point Lagrange polynomial)",
+          "compared_with": "GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial)",
           "comparison_kind": "library",
           "goal": true,
           "informational": [
             {
-              "compared_with": "GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; reference does different work: an 8-tap MMSE interpolator against our 4-point Lagrange polynomial)",
+              "compared_with": "GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial)",
               "comparison_kind": "library",
               "label": "misaligned by one sample",
               "other_instr_per_sample": 156.98,

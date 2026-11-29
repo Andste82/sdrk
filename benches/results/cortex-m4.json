@@ -87,7 +87,7 @@
     },
     "fft_cq15_1024": {
       "implementation": "fallback",
-      "instructions_per_sample": 465.92
+      "instructions_per_sample": 211.31
     },
     "fir": {
       "implementation": "fallback",

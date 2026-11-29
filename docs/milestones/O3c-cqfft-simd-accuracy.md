@@ -22,7 +22,7 @@ As in [O3b](O3b-cycle-optimisation.md#rules): speed is cycles per sample (`llvm-
 
 ### The method (D3250)
 
-Every stage takes its shift from the tracked largest `re^2 + im^2` by the rule of the fallback (D3200). The first and the last stage are computed as the fallback does (the twiddle products exact in `i32`, one rounding per output, no saturation); the stages between them keep the `i16` form with the twiddle products rounded per part, with `w^2k` from the table. The form of a stage follows from its place (and, for the exact first stage, from its shift: plain adds for 0 and the rounding halving add for 1 give the exact result in `i16` lanes); nothing depends on the class of the input.
+Every stage takes its shift from the tracked largest `re^2 + im^2` (an upper bound of it at `sse2` and `neon`) by the rule of the fallback (D3200). The first and the last stage take the form of the fallback: the twiddle products in `i32` without rounding, the sums in `i32`, rounded once to the output, no saturation. They differ from it in `w^3k` (the rounded product of `w^k` and `w^2k`, not the table) and in a floor of the products far below the output LSB before that rounding. The stages between them keep the `i16` form with the twiddle products rounded per part (saturating at the edge of the range), with `w^2k` from the table. The margin to the 8 dB bound was measured on the case's fixed inputs only (its seed, the forward direction). The form of a stage follows from its place (and, for the exact first stage, from its shift: plain adds for 0 and the rounding halving add for 1 give the exact result in `i16` lanes); nothing depends on the class of the input.
 
 ### Accuracy
 

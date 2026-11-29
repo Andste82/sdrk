@@ -15,11 +15,14 @@
 //!   two products of a part with `pmaddwd` and rounds once);
 //! - block floating point (D3250) shifts every stage by the rule of the fallback ([`bfp_shift`],
 //!   D3200) from the largest `re^2 + im^2` of its input, which the previous stage tracks, and
-//!   computes the first and the last stage as the fallback does ([`EXACT`]): the twiddle
-//!   products exact in `i32` (`pmaddwd`, `i32x4.dot_i16x8_s`, `smull`/`smlal`), the four terms
-//!   of an output summed in `i32`, one rounding per output, no saturation. The stages between
+//!   computes the first and the last stage in the form of the fallback ([`EXACT`]): the
+//!   twiddle products in `i32` without rounding (`pmaddwd`, `i32x4.dot_i16x8_s`,
+//!   `smull`/`smlal`), the four terms of an output summed in `i32` and rounded once to the
+//!   output, no saturation; unlike the fallback, `w^3k` is the rounded product of `w^k` and
+//!   `w^2k`, and the products are floored far below the LSB of the output before that rounding.
+//!   The largest `re^2 + im^2` is an upper bound at SSE2 and on NEON. The stages between
 //!   them take the `i16` form of the over-range plan (`x0` and the twiddles scaled by `2^-s`,
-//!   every product part rounded; [`PLAIN`] for `s = 0`). `w^2k` comes from the table. The form
+//!   every product part rounded, saturating at the edge of the range; [`PLAIN`] for `s = 0`). `w^2k` comes from the table. The form
 //!   of a stage follows from its place and its shift, never from the input otherwise
 //!   ([`bfp_plan`]).
 //!
@@ -652,9 +655,11 @@ const SCALED: u8 = 1;
     all(target_arch = "wasm32", target_feature = "simd128")
 ))]
 const PLAIN: u8 = 2;
-/// The first and the last stage of block floating point (D3250): the method of the fallback
-/// (D3200). The twiddle products are exact in `i32`, the four terms of an output sum in `i32` and
-/// the output rounds once; the shift comes from [`bfp_shift`], so no output saturates. On x86 and wasm the products are shifted down
+/// The first and the last stage of block floating point (D3250), in the form of the fallback
+/// (D3200): the twiddle products in `i32` without rounding, the four terms of an output summed
+/// in `i32` and rounded once to the output; the shift comes from [`bfp_shift`], so no output
+/// saturates. Unlike the fallback, `w^3k` is the rounded product of `w^k` and `w^2k`, and the
+/// products are floored far below the LSB of the output before the rounding. On x86 and wasm the products are shifted down
 /// by `s + 1` bits and `x0` scaled by `2^(14 - s)`, so that an output is the sum shifted down by 14
 /// with rounding; on NEON both levels of adds halve (`shadd`, `shsub` in `i32`) and the output is
 /// the sum shifted down by `13 + s` with rounding (`sqrshrn`), the shift in the kind

@@ -2,7 +2,7 @@
 
 > Plan: [M13.1](M13.1-cycles-only.md) (cycles per sample, the like-with-like statuses of D2764 to D2779) · Previous round: [O3a](O3a-cycle-optimisation.md) · Open items it works on: IO3-1, IO3-2, IO2-17, IO2-19, IO2-27, IO2-29 ([open-items.md](../open-items.md)), issue #203 (the kernel gap inventory) · Next: [BACKLOG](BACKLOG.md)
 
-> **Status: in progress (2026-11-28)**: branch `opt-round-3b` from `main` b6580f2b, decisions from D3200, open items from IO3-3
+> **Status: ready for review (2026-11-29)**: items 0 and 1 done (IO3-2, IO3-1 closed), item 3 done at `sse4.2` (IO2-17 open for `avx512`, IO2-19 tried), item 4 done (D3203), items 2 and 5 tried and measured without a gain (IO2-27, IO2-29 open with final texts), item 6 analysed (information). Branch `opt-round-3b` from `main` b6580f2b, decisions D3200 to D3221, no new open item
 
 ## Goal
 
@@ -22,7 +22,7 @@ As in [O2](O2-cycle-optimisation.md#rules) and [O3a](O3a-cycle-optimisation.md#r
 
 ## Results
 
-Measured in CI: runs 46199213472 (on de38eafb, `measure_only`: the `fft_cq15_1024` entries at every level), 46201542924 (on 363e9708, `measure_only`: `convert_out_cu8`, `convert_out_real_ru8` and their fallbacks at `sse2`, `sse4.2`, `avx2`, `avx512` and `neon`) and the final full run 46203975403 (FINAL_RUN_NOTE). Locally only short checks with `/opt/llvm-mca-23.1.1-sdrk` (the `neon` reproduction of `fft_cq15_1024`, 11.78 / 10.13 against 11.77 / 10.10 committed) and `count_wasm32` (it reproduced 897.86 and 244.93). Ratios are reference model / counter model; models `sse2`, `sse4.2` `skylake` / `znver2`, `avx2` `znver3` / `alderlake`, `avx512` `znver4` / `sapphirerapids`, `neon` `cortex-a72` / `cortex-a76`.
+Measured in CI: runs 46199213472 (on de38eafb, `measure_only`: the `fft_cq15_1024` entries at every level), 46201542924 (on 363e9708, `measure_only`: `convert_out_cu8`, `convert_out_real_ru8` and their fallbacks at `sse2`, `sse4.2`, `avx2`, `avx512` and `neon`) and the final full run 46203975403 (on 0fcd2078, the code of the pull request: every entry and level, 1836 records, within 1 % of the targeted runs on every model, 0 failed in `cargo xtask check cycles`; `count_wasm32` and `count_m4_qemu`, whose files are committed). Locally only short checks with `/opt/llvm-mca-23.1.1-sdrk` (the `neon` reproduction of `fft_cq15_1024`, 11.78 / 10.13 against 11.77 / 10.10 committed) and `count_wasm32` (it reproduced 897.86 and 244.93). Ratios are reference model / counter model; models `sse2`, `sse4.2` `skylake` / `znver2`, `avx2` `znver3` / `alderlake`, `avx512` `znver4` / `sapphirerapids`, `neon` `cortex-a72` / `cortex-a76`.
 
 ### Item 0: IO3-2 (D3202)
 
@@ -86,4 +86,19 @@ The fallback with SSE4.1 bounds the rounded value without a NaN test (D3211); th
 - `bit_scramble_block`, `bit_descramble_block` and their in-place forms: no kernel and no dispatch is involved. The blocks are plain Rust loops of `sdrk-blocks` (an element-wise loop of compare, two `xor` per bit), which the fixed `avx2` build vectorizes with 256-bit AVX2 and the run-time-detection build (compiled for the baseline, SSE2) with 128-bit SSE2; the ratio is that of the vector widths and of the in-place copies. `sdrk-blocks` has no level dispatch; multiversioning these loops is not a cheap change, so nothing is changed.
 - `fft_64`: the transforms of 16 to 256 points already have one dispatch function per size (`dispatch_fn!`, the cheaper dispatch of D2711); what remains is the compare, the call and the stack frame of the callee per transform, and the inlining of the sized transform into the caller that only the fixed build has (5.8 against 6.5 instructions per sample at 64 points, `fft/c32.rs`). On 64 points that is the 1.16 / 1.08; no cheap reduction is left.
 
+## Cortex-M4
+
+`fft_cq15_1024` (the block-floating-point fallback) 465.92 to 211.31 instructions per sample (`count_m4_qemu` of the final run); every other kernel unchanged.
+
+## Tests
+
+- `c32_grouped_stages_equal_the_stage_by_stage_transform_bit_for_bit`: NaN parts by class (D3202, the contract of D296).
+- The `CQ15` FFT fallback: `cq15_paired_stages_equal_the_stage_by_stage_transform_bit_for_bit` takes the specification of D3200 for block floating point (`fft_cq15_bfp_formula`, written out in `i64`, every size 16 to 4096, both directions, plans over larger tables), and `bfp_with_twiddles_beyond_the_bound_runs_the_radix2_stages` keeps the radix-2 stages of the plans outside the twiddle bound.
+- `backend_vs_fallback_fft` (`sdrk-testkit`): the backend's block floating point on inputs outside the contract was allowed 8 dB below the fallback; the fallback is now more accurate there (76.72 against 68.45 dB of the SSE2 backend at 64 points) while the backend is unchanged, so the 8 dB stay against the radix-2 block floating point of the specification before D3200 (modelled in the case, the level the bound was set against), and the fallback must not be more than 1 dB below that model (a new guard).
+- The `CU8` forms: `direct_for_every_f32` (every `f32`, every form on the host) for D3211; `convert_out_exhaustive_every_f32` at `sse2` and `sse4.2` for D3210 (reverted).
+
 ## Open items
+
+- No new open item.
+- Closed: IO3-1 (D3200), IO3-2 (D3202).
+- Updated, open: IO2-17 (`avx512` only), IO2-19 (`sse2`), IO2-27 (`neon`), IO2-29 (`fir_cq15_fallback` and `fft_4096_fallback` at `simd128`). Each entry carries a final text in `benches/limits.json` with what O3b tried; no further attempt is planned in a round. What is left for the maintainer: accept them as they are (the `slower_because` texts), or a contract change (`CU8`: IO2-17, IO2-19; the bit-exact radix-2 order of the `C32` fallback: `fft_4096_fallback`).

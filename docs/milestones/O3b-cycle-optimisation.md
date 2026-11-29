@@ -2,7 +2,7 @@
 
 > Plan: [M13.1](M13.1-cycles-only.md) (cycles per sample, the like-with-like statuses of D2764 to D2779) · Previous round: [O3a](O3a-cycle-optimisation.md) · Open items it works on: IO3-1, IO3-2, IO2-17, IO2-19, IO2-27, IO2-29 ([open-items.md](../open-items.md)), issue #203 (the kernel gap inventory) · Next: [BACKLOG](BACKLOG.md)
 
-> **Status: ready for review (2026-11-29)**: items 0 and 1 done (IO3-2, IO3-1 closed), item 3 done at `sse4.2` (IO2-17 open for `avx512`, IO2-19 tried), item 4 done (D3203), items 2 and 5 tried and measured without a gain (IO2-27, IO2-29 open with final texts), item 6 analysed (information). Branch `opt-round-3b` from `main` b6580f2b, decisions D3200 to D3221, no new open item
+> **Status: ready for review (2026-11-29)**: items 0 and 1 done (IO3-2, IO3-1 closed), item 3 done at `sse4.2` (IO2-17 open for `avx512`, IO2-19 tried), item 4 done (D3203), items 2 and 5 tried and measured without a gain (IO2-27, IO2-29 open with final texts), item 6 analysed (information). Branch `opt-round-3b` from `main` b6580f2b, decisions D3200 to D3222, no new open item
 
 ## Goal
 
@@ -79,7 +79,7 @@ The fallback with SSE4.1 bounds the rounded value without a NaN test (D3211); th
 | `fir_cq15_fallback` | before | 897.86 (785.69), 1.14 | |
 | | exact `i32` sums where `sum \|h\| max \|x\| < 2^31` | 934.36, 1047.24 with the window bound | no |
 
-`fft_4096_fallback` now carries a `slower_because` of the kind `more work` (the radix-2 order of the contract multiplies every twiddle in full; CMSIS-DSP's radix-8 butterflies multiply only the nontrivial ones; the same accuracy), `fir_cq15_fallback` its waiver with the attempt. Both stay `dev` with IO2-29.
+`fft_4096_fallback` now carries a `slower_because` of the kind `more work` (the radix-2 order of the contract multiplies every twiddle in full; CMSIS-DSP's radix-8 butterflies multiply only the nontrivial ones; the same accuracy), `fir_cq15_fallback` a `slower_because` of the kind `more accurate` (D3222: bit-exact against 83.12 dB of CMSIS-DSP; the accuracy trade of D2760 would hold, but the `simd128` judgement has none), with the attempt. Both stay `dev` with IO2-29. The same check over every judged entry and level (above 1.10, only a waiver, at least 3 dB more accurate or bit-exact) found no other.
 
 ### Item 6: `avx2-runtime` against our `avx2` build (information)
 

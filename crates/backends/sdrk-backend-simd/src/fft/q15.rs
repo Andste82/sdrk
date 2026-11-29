@@ -13,11 +13,15 @@
 //!   halving back in a later stage (see [`fixed_fits`]). Every twiddle product rounds each part
 //!   (`(c w + 2^14) >> 15`, `pmulhrsw`, `sqrdmulh`, `i16x8.q15mulr_sat_s`; plain SSE2 sums the
 //!   two products of a part with `pmaddwd` and rounds once);
-//! - block floating point computes as the fallback (D3200, D3250): the twiddle products exact in
-//!   `i32` (`pmaddwd`, `i32x4.dot_i16x8_s`, `smull`/`smlal`), the four terms of an output summed
-//!   in `i32`, one rounding per output, and the shift of a stage from the largest `re^2 + im^2`
-//!   of its input, which the previous stage tracks, by the rule of the fallback ([`bfp_shift`]),
-//!   so that no output saturates for any input; `w^2k` comes from the table.
+//! - block floating point (D3250) shifts every stage by the rule of the fallback ([`bfp_shift`],
+//!   D3200) from the largest `re^2 + im^2` of its input, which the previous stage tracks, and
+//!   computes the first and the last stage as the fallback does ([`EXACT`]): the twiddle
+//!   products exact in `i32` (`pmaddwd`, `i32x4.dot_i16x8_s`, `smull`/`smlal`), the four terms
+//!   of an output summed in `i32`, one rounding per output, no saturation. The stages between
+//!   them take the `i16` form of the over-range plan (`x0` and the twiddles scaled by `2^-s`,
+//!   every product part rounded; [`PLAIN`] for `s = 0`). `w^2k` comes from the table. The form
+//!   of a stage follows from its place and its shift, never from the input otherwise
+//!   ([`bfp_plan`]).
 //!
 //! The result is within the contract of `docs/kernels.md` (tolerance), not bit-identical with the
 //! fallback, and its exponent may differ from the fallback's (the output times `2^exponent` is
@@ -648,9 +652,9 @@ const SCALED: u8 = 1;
     all(target_arch = "wasm32", target_feature = "simd128")
 ))]
 const PLAIN: u8 = 2;
-/// Block floating point (D3250): the method of the fallback (D3200). The twiddle products are
-/// exact in `i32`, the four terms of an output sum in `i32` and the output rounds once; the shift
-/// comes from [`bfp_shift`], so no output saturates. On x86 and wasm the products are shifted down
+/// The first and the last stage of block floating point (D3250): the method of the fallback
+/// (D3200). The twiddle products are exact in `i32`, the four terms of an output sum in `i32` and
+/// the output rounds once; the shift comes from [`bfp_shift`], so no output saturates. On x86 and wasm the products are shifted down
 /// by `s + 1` bits and `x0` scaled by `2^(14 - s)`, so that an output is the sum shifted down by 14
 /// with rounding; on NEON both levels of adds halve (`shadd`, `shsub` in `i32`) and the output is
 /// the sum shifted down by `13 + s` with rounding (`sqrshrn`), the shift in the kind
@@ -1010,7 +1014,7 @@ mod radix4 {
 
     impl<T: Radix4> Consts<T> {
         #[inline(always)]
-        fn new(t: T, inverse: bool, shift: u32) -> Self {
+        fn new<const KIND: u8>(t: T, inverse: bool, shift: u32) -> Self {
             let alternate =
                 |re: i16, im: i16| T::i16s::from_fn(t, |i| if i % 2 == 0 { re } else { im });
             let (minus_im, minus_re) = (alternate(0, -1), alternate(-1, 0));
@@ -1028,11 +1032,20 @@ mod radix4 {
                 floor: black_box(T::i16s::splat(t, -i16::MAX)),
                 shift,
                 inverse,
-                unit: black_box({
-                    let f = 1i16 << (14 - shift.min(14));
-                    (alternate(f, 0), alternate(0, f))
-                }),
-                half: black_box(T::i32s::splat(t, 1 << 13)),
+                // Only `EXACT` keeps these in registers (in the other kinds they are unused).
+                unit: if KIND == EXACT {
+                    black_box({
+                        let f = 1i16 << (14 - shift.min(14));
+                        (alternate(f, 0), alternate(0, f))
+                    })
+                } else {
+                    (T::i16s::splat(t, 0), T::i16s::splat(t, 0))
+                },
+                half: if KIND == EXACT {
+                    black_box(T::i32s::splat(t, 1 << 13))
+                } else {
+                    T::i32s::splat(t, 0)
+                },
             }
         }
     }
@@ -1339,7 +1352,7 @@ mod radix4 {
     ) -> u64 {
         let len = T::i16s::LEN;
         let samples = len / 2;
-        let k = Consts::<T>::new(t, inverse, shift);
+        let k = Consts::<T>::new::<KIND>(t, inverse, shift);
         let mut norm = T::u32s::splat(t, 0);
         if 8 * h == data.len() && step == 1 {
             single_block::<T, KIND, TRACK, 1>(t, data, tw, inverse, &k, &mut norm);
@@ -1452,7 +1465,7 @@ mod radix4 {
     ) -> u64 {
         let v = T::i16s::LEN / 2;
         let mid = log2n - 2 * v.trailing_zeros();
-        let k = Consts::<T>::new(t, inverse, shift);
+        let k = Consts::<T>::new::<KIND>(t, inverse, shift);
         let mut norm = T::u32s::splat(t, 0);
         // The `V` rows of `N / V` samples; all have the same length, so that one bounds check
         // serves a whole tile. The splits cannot fail: `data` holds the `2^log2n` samples
@@ -1563,7 +1576,7 @@ mod radix4 {
         shift: u32,
     ) {
         let len = T::i16s::LEN;
-        let k = Consts::<T>::new(t, inverse, shift);
+        let k = Consts::<T>::new::<KIND>(t, inverse, shift);
         let (lo, hi) = data.split_at_mut(2 * h);
         for (i, (a, c)) in lo
             .chunks_exact_mut(len)
@@ -1645,9 +1658,13 @@ mod radix4 {
         if block_float {
             Some(stages_bfp::<T>(t, data, tw, log2n, stride, inverse, input))
         } else if !fixed_fits(input) {
-            Some(stages::<T, true>(t, data, tw, log2n, stride, inverse))
+            Some(stages::<T, true>(
+                t, data, tw, log2n, stride, inverse, false, input,
+            ))
         } else {
-            Some(stages::<T, false>(t, data, tw, log2n, stride, inverse))
+            Some(stages::<T, false>(
+                t, data, tw, log2n, stride, inverse, false, input,
+            ))
         }
     }
 
@@ -1700,8 +1717,13 @@ mod radix4 {
         exponent
     }
 
-    /// The stages of fixed scaling of [`transform`]; returns the exponent. `OWED`: the over-range plan, which owes a halving after
-    /// the first stage (see `fixed_fits`). `#[inline(always)]` only without debug
+    /// The stages of fixed scaling of [`transform`] (`block_float` is always `false` since
+    /// D3250, which runs block floating point in [`stages_bfp`]) for an input whose largest
+    /// squared magnitude is `input`; returns the exponent. The body keeps the arms of block
+    /// floating point of before D3250: without them the compiler lays out the stages of fixed
+    /// scaling differently, 4 % more cycles at `sse2` (`fft_cq15_1024_default`, local
+    /// `llvm-mca`). `OWED`: the over-range plan of fixed scaling, which owes a halving
+    /// after the first stage (see `fixed_fits`). `#[inline(always)]` only without debug
     /// assertions: unoptimised, the two instances inlined into one frame would need more than
     /// the 2 MiB stack of a thread (each keeps a slot for every inlined value).
     #[cfg_attr(not(debug_assertions), inline(always))]
@@ -1712,9 +1734,12 @@ mod radix4 {
         log2n: u32,
         stride: usize,
         inverse: bool,
+        block_float: bool,
+        input: u64,
     ) -> i32 {
         let n = 1usize << log2n;
         let mut owed = OWED;
+        let mut norm = block_float.then_some(input);
         let fixed = if (64..=super::SCALED_FIXED_MAX).contains(&n) {
             SCALED
         } else {
@@ -1723,16 +1748,22 @@ mod radix4 {
         let (kind, shift) = if owed {
             (SCALED, 3)
         } else {
-            plan(None, 4, fixed)
+            plan(norm, 4, fixed)
         };
-        let m = match (kind, owed) {
+        let track = block_float || owed;
+        let m = match (kind, track) {
             (HALVING, _) => first_pass::<T, HALVING, false>(t, data, log2n, inverse, shift),
-            (_, false) => first_pass::<T, SCALED, false>(t, data, log2n, inverse, shift),
-            (_, true) => first_pass::<T, SCALED, true>(t, data, log2n, inverse, shift),
+            (SCALED, false) => first_pass::<T, SCALED, false>(t, data, log2n, inverse, shift),
+            (SCALED, true) => first_pass::<T, SCALED, true>(t, data, log2n, inverse, shift),
+            (_, false) => first_pass::<T, PLAIN, false>(t, data, log2n, inverse, shift),
+            (_, true) => first_pass::<T, PLAIN, true>(t, data, log2n, inverse, shift),
         };
-        // The largest squared magnitude of the stage input while the over-range plan owes the
-        // halving.
+        // The largest squared magnitude of the stage input: block floating point, or the
+        // over-range plan while it owes the halving.
         let mut bound = m;
+        if block_float {
+            norm = Some(m);
+        }
         let mut exponent = shift as i32;
         let mut h = 4;
         // The last stage of fixed scaling halves (see `HALVING`).
@@ -1743,30 +1774,40 @@ mod radix4 {
                 owed = still;
                 (SCALED, shift)
             } else {
-                plan(None, 4, if last { HALVING } else { fixed })
+                plan(norm, 4, if last { HALVING } else { fixed })
             };
             let step = n / (4 * h) * stride;
-            let track = owed && !last;
+            let track = (block_float || owed) && !last;
             let d = &mut *data;
             let m = match (kind, track) {
                 (HALVING, _) => stage::<T, HALVING, false>(t, d, tw, h, step, inverse, shift),
-                (_, false) => stage::<T, SCALED, false>(t, d, tw, h, step, inverse, shift),
-                (_, true) => stage::<T, SCALED, true>(t, d, tw, h, step, inverse, shift),
+                (SCALED, false) => stage::<T, SCALED, false>(t, d, tw, h, step, inverse, shift),
+                (SCALED, true) => stage::<T, SCALED, true>(t, d, tw, h, step, inverse, shift),
+                (_, false) => stage::<T, PLAIN, false>(t, d, tw, h, step, inverse, shift),
+                (_, true) => stage::<T, PLAIN, true>(t, d, tw, h, step, inverse, shift),
             };
             if track {
                 bound = m;
+                if block_float {
+                    norm = Some(m);
+                }
             }
             exponent += shift as i32;
             h *= 4;
         }
         if h < n {
             // A halving still owed is given back here: the stage adds without scaling.
-            if owed {
-                last_radix2::<T, PLAIN>(t, data, tw, h, stride, inverse, 0);
+            let (kind, shift) = if owed {
+                (PLAIN, 0)
             } else {
-                last_radix2::<T, HALVING>(t, data, tw, h, stride, inverse, 1);
-                exponent += 1;
+                plan(norm, 2, HALVING)
+            };
+            match kind {
+                HALVING => last_radix2::<T, HALVING>(t, data, tw, h, stride, inverse, shift),
+                SCALED => last_radix2::<T, SCALED>(t, data, tw, h, stride, inverse, shift),
+                _ => last_radix2::<T, PLAIN>(t, data, tw, h, stride, inverse, shift),
             }
+            exponent += shift as i32;
         }
         exponent
     }
@@ -2621,6 +2662,11 @@ mod neon {
     /// by `2^16`): `x0` and the products at the scale `2^16` (`s = 0`, see [`product_doubled`])
     /// or `2^15`, the first level of adds halving for `s = 2`. The outputs fit `i16` (the shift
     /// rule), so the sums inside `raddhn` fit `i32`.
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "the lint counts the `i32` vectors of the exact butterflies before optimization; \
+                  the loops keep them in registers"
+    )]
     #[target_feature(enable = "neon")]
     #[inline]
     fn fused(
@@ -3420,6 +3466,11 @@ mod neon {
     }
 
     /// The last stage of an odd number of radix-2 factors: radix 2 with `h = n / 2`.
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "the lint counts the `i32` vectors of the exact butterflies before optimization; \
+                  the loops keep them in registers"
+    )]
     #[target_feature(enable = "neon")]
     #[inline]
     fn last_radix2<const KIND: u8>(

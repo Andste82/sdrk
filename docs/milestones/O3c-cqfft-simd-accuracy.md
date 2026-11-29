@@ -46,7 +46,7 @@ SNR on the input of the measurement binary (`fft_cq15_1024`): 65.47 dB at every 
 | `fft_cq15_1024` | `avx512` | 2.32 / 2.66 | 2.55 / 2.70 | 0.056 / 0.056 of KissFFT | `info` |
 | `fft_cq15_1024` (instructions per sample) | `simd128` | 48.93 | 53.07 | 0.12 of KissFFT | `info` |
 
-Fixed scaling (`fft_cq15_1024_default`, `fft_cq15_1024_full_scale`) runs separate code since D3252 and keeps its cycles (`sse2` 7.36 / 7.67, `neon` 10.18 / 8.46, `avx2` 2.27 / 2.32), but for `sse4.2` (5.42 / 6.30 against 5.31 / 5.95, information). The fallbacks and the Cortex-M4 counts are unchanged. Every SIMD entry stays far below its fallback (D321).
+Fixed scaling (`fft_cq15_1024_default`, `fft_cq15_1024_full_scale`) runs separate code since D3252 and keeps its cycles at `neon` (10.18 / 8.46) and `avx2` (2.29 / 2.32); `sse2` takes 7.68 / 7.84 against 7.38 / 7.76 (the body of fixed scaling without the block-floating-point arms, accepted by the maintainer, CI run 46306804480) and `sse4.2` 5.42 / 6.30 against 5.31 / 5.95 (information). The fallbacks and the Cortex-M4 counts are unchanged. Every SIMD entry stays far below its fallback (D321).
 
 ### Tried and not taken (D3253)
 

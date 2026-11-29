@@ -4349,11 +4349,11 @@
             },
             "cpu": "sapphirerapids",
             "ours": {
-              "coverage": 0.9911304019626345,
-              "cycles_per_sample": 2.328311095633583,
-              "efficiency": 0.9468296979266678
+              "coverage": 0.9907302307983352,
+              "cycles_per_sample": 2.3260048878472883,
+              "efficiency": 0.9468693717554826
             },
-            "ratio": 0.0479268815906189
+            "ratio": 0.04787940969233847
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -4364,11 +4364,11 @@
             },
             "cpu": "znver4",
             "ours": {
-              "coverage": 0.9911304019626345,
-              "cycles_per_sample": 2.0592128768188753,
-              "efficiency": 0.6248770144950939
+              "coverage": 0.9907302307983352,
+              "cycles_per_sample": 2.05678195850663,
+              "efficiency": 0.6236397717122836
             },
-            "ratio": 0.04538537590426794
+            "ratio": 0.045331798082064216
           },
           "samples": 65536,
           "snr_db": {
@@ -4463,11 +4463,11 @@
             },
             "cpu": "sapphirerapids",
             "ours": {
-              "coverage": 0.9916637105356509,
-              "cycles_per_sample": 2.406565734830531,
-              "efficiency": 0.940786404668178
+              "coverage": 0.9915239272470422,
+              "cycles_per_sample": 2.421299477717331,
+              "efficiency": 0.9364239676699635
             },
-            "ratio": 0.049537706206685996
+            "ratio": 0.04984099143005952
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -4478,11 +4478,11 @@
             },
             "cpu": "znver4",
             "ours": {
-              "coverage": 0.9916637105356509,
-              "cycles_per_sample": 2.131807004805435,
-              "efficiency": 0.6230908790646593
+              "coverage": 0.9915239272470422,
+              "cycles_per_sample": 2.1631851683809415,
+              "efficiency": 0.6183166093835102
             },
-            "ratio": 0.046985361910669717
+            "ratio": 0.047676941574477945
           },
           "samples": 65536,
           "snr_db": {

@@ -7985,8 +7985,8 @@
             "other": 61.37,
             "ours": 999.0
           },
-          "status": "info",
-          "verdict": "info"
+          "status": "release",
+          "verdict": "pass"
         },
         "symbol_sync_real": {
           "compared_with": "sdrk fallback",

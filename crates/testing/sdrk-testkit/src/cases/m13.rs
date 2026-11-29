@@ -808,20 +808,13 @@ pub(super) fn backend_vs_fallback_fft(arena: &mut Arena<'_>) -> Result<(), Failu
     // Fixed scaling must stay within 1 dB of the fallback and give its exponent. The inputs
     // here (near full scale with corner values, or a few LSB) are outside the block floating
     // point contract, which `fft_cq15_bfp_vs_reference_1024` checks: the backend, which picks
-    // one shift per stage from the largest norm, may be up to 8 dB below the radix-2 block
-    // floating point of the specification before D3200 there ([`bfp_radix2_model`], the level
-    // this bound was set against), and the fallback, in radix-4 stages since D3200, must not be
-    // below that model by more than 1 dB.
-    // Temporary (open item IO3-3): the backend is measured against `bfp_radix2_model`, not
-    // against the real fallback, which D3200 made more accurate (the backend is 8.27 dB below it
-    // on the extreme inputs at N=64); round O3c restores the comparison with the real fallback.
+    // one shift per stage from the largest norm, may be up to 8 dB below the fallback there.
     for n in [16usize, 64, 256, 1024, 4096] {
-        if n * 4 * 5 + n * 2 + n * 8 * 2 > arena.remaining().saturating_sub(4096) {
+        if n * 4 * 4 + n * 2 + n * 8 * 2 > arena.remaining().saturating_sub(4096) {
             continue;
         }
         let mut c = arena.carver();
         let (x, fb, fac) = (c.take::<CQ15>(n)?, c.take::<CQ15>(n)?, c.take::<CQ15>(n)?);
-        let old = c.take::<CQ15>(n)?;
         let (xc, rc) = (c.take::<C32>(n)?, c.take::<C32>(n)?);
         let plan = FftPlan::<CQ15, _>::new(n, c.take::<CQ15>(n / 2)?)?;
         for weak in [false, true] {
@@ -857,12 +850,9 @@ pub(super) fn backend_vs_fallback_fft(arena: &mut Arena<'_>) -> Result<(), Failu
                         "cq15 fixed scaling differs from the fallback",
                     )
                 } else {
-                    old.copy_from_slice(x);
-                    let e = bfp_radix2_model(old, plan.twiddles());
-                    let model = snr_c64(rc, old, exact.exponent, e);
                     (
-                        got >= model - 8.0 && want >= model - 1.0,
-                        "cq15 block floating point far below the radix-2 model",
+                        got >= want - 8.0,
+                        "cq15 block floating point far below the fallback",
                     )
                 };
                 ensure(ok, || {
@@ -875,56 +865,6 @@ pub(super) fn backend_vs_fallback_fft(arena: &mut Arena<'_>) -> Result<(), Failu
         }
     }
     Ok(())
-}
-
-/// The forward `CQ15` transform with block floating point as the fallback computed it before
-/// D3200, in place; returns the exponent: the bit reversal, then `log2 N` radix-2 stages, the
-/// shift of a stage 2 if the largest component magnitude of its input is above 27145, 1 above
-/// 13572, else 0; the product `w c` rounded `round_shift(.., 15)` per part, `a +- t` shifted with
-/// rounding and saturated.
-fn bfp_radix2_model(data: &mut [CQ15], tw: &[CQ15]) -> i32 {
-    use sdrk_core::num::{round_shift, sat16};
-    let n = data.len();
-    let log2n = n.trailing_zeros();
-    for i in 0..n {
-        let j = i.reverse_bits() >> (usize::BITS - log2n);
-        if i < j {
-            data.swap(i, j);
-        }
-    }
-    let mut exponent = 0;
-    for s in 1..=log2n {
-        let m = data
-            .iter()
-            .map(|x| i32::from(x.re.0).abs().max(i32::from(x.im.0).abs()))
-            .max()
-            .unwrap_or(0);
-        let shift = if m > 27_145 { 2 } else { u32::from(m > 13_572) };
-        let half = 1usize << (s - 1);
-        let step = n >> s;
-        for block in data.chunks_exact_mut(2 * half) {
-            let (lo, hi) = block.split_at_mut(half);
-            for (k, (a, c)) in lo.iter_mut().zip(hi.iter_mut()).enumerate() {
-                let w = tw.get(k * step).copied().unwrap_or_default();
-                let (wr, wi) = (i64::from(w.re.0), i64::from(w.im.0));
-                let (cr, ci) = (i64::from(c.re.0), i64::from(c.im.0));
-                let tr = round_shift(wr * cr - wi * ci, 15);
-                let ti = round_shift(wr * ci + wi * cr, 15);
-                let (ar, ai) = (i64::from(a.re.0), i64::from(a.im.0));
-                let out = |v: i64| Q15(sat16(round_shift(v, shift)));
-                *a = CQ15 {
-                    re: out(ar + tr),
-                    im: out(ai + ti),
-                };
-                *c = CQ15 {
-                    re: out(ar - tr),
-                    im: out(ai - ti),
-                };
-            }
-        }
-        exponent += shift as i32;
-    }
-    exponent
 }
 
 // ---------------------------------------------------------------------------------- biquad

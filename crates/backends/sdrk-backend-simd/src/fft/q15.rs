@@ -692,12 +692,13 @@ fn bfp_shift(norm: u64, radix: u64) -> u32 {
 /// The twiddle-free first stage of block floating point with the shift 1 on x86 and wasm: the
 /// result of [`EXACT`] in `i16` lanes. The shift bounds the inputs below 16384 in magnitude, so
 /// the first level of adds is exact, and the second one is `(a + b + 1) >> 1`, a difference as
-/// the sum with the negated operand (which fits), the rounding of the fallback.
+/// the sum with the negated operand (which fits), the rounding of the fallback. Its value lies
+/// past the kinds `EXACT + s` of NEON ([`is_exact`]); it never has twiddles.
 #[cfg(any(
     target_arch = "x86_64",
     all(target_arch = "wasm32", target_feature = "simd128")
 ))]
-const HALF_EXACT: u8 = 20;
+const HALF_EXACT: u8 = EXACT + 4;
 
 /// Whether `kind` is one of the exact kinds (`EXACT + s` on NEON, where the shift is part of the
 /// kind; `EXACT` elsewhere).
@@ -718,7 +719,7 @@ const fn is_exact(kind: u8) -> bool {
     all(target_arch = "wasm32", target_feature = "simd128")
 ))]
 const fn table_w2(kind: u8) -> bool {
-    is_exact(kind) || kind == PLAIN || kind >= 20
+    is_exact(kind) || kind == PLAIN
 }
 
 /// The kind and the shift of a stage of block floating point whose input has the largest
@@ -1658,13 +1659,9 @@ mod radix4 {
         if block_float {
             Some(stages_bfp::<T>(t, data, tw, log2n, stride, inverse, input))
         } else if !fixed_fits(input) {
-            Some(stages::<T, true>(
-                t, data, tw, log2n, stride, inverse, false, input,
-            ))
+            Some(stages::<T, true>(t, data, tw, log2n, stride, inverse))
         } else {
-            Some(stages::<T, false>(
-                t, data, tw, log2n, stride, inverse, false, input,
-            ))
+            Some(stages::<T, false>(t, data, tw, log2n, stride, inverse))
         }
     }
 
@@ -1698,9 +1695,9 @@ mod radix4 {
             let (kind, shift) = bfp_plan(norm, 4, last);
             let step = n / (4 * h) * stride;
             let d = &mut *data;
-            let m = match (kind, last) {
-                (EXACT, _) => stage::<T, EXACT, false>(t, d, tw, h, step, inverse, shift),
-                (PLAIN, _) => stage::<T, PLAIN, true>(t, d, tw, h, step, inverse, shift),
+            let m = match kind {
+                EXACT => stage::<T, EXACT, false>(t, d, tw, h, step, inverse, shift),
+                PLAIN => stage::<T, PLAIN, true>(t, d, tw, h, step, inverse, shift),
                 _ => stage::<T, SCALED, true>(t, d, tw, h, step, inverse, shift),
             };
             if !last {
@@ -1717,15 +1714,11 @@ mod radix4 {
         exponent
     }
 
-    /// The stages of fixed scaling of [`transform`] (`block_float` is always `false` since
-    /// D3250, which runs block floating point in [`stages_bfp`]) for an input whose largest
-    /// squared magnitude is `input`; returns the exponent. The body keeps the arms of block
-    /// floating point of before D3250: without them the compiler lays out the stages of fixed
-    /// scaling differently, 4 % more cycles at `sse2` (`fft_cq15_1024_default`, local
-    /// `llvm-mca`). `OWED`: the over-range plan of fixed scaling, which owes a halving
-    /// after the first stage (see `fixed_fits`). `#[inline(always)]` only without debug
-    /// assertions: unoptimised, the two instances inlined into one frame would need more than
-    /// the 2 MiB stack of a thread (each keeps a slot for every inlined value).
+    /// The stages of fixed scaling of [`transform`]; returns the exponent. `OWED`: the
+    /// over-range plan, which owes a halving after the first stage (see `fixed_fits`).
+    /// `#[inline(always)]` only without debug assertions: unoptimised, the two instances inlined
+    /// into one frame would need more than the 2 MiB stack of a thread (each keeps a slot for
+    /// every inlined value).
     #[cfg_attr(not(debug_assertions), inline(always))]
     fn stages<T: Radix4, const OWED: bool>(
         t: T,
@@ -1734,12 +1727,9 @@ mod radix4 {
         log2n: u32,
         stride: usize,
         inverse: bool,
-        block_float: bool,
-        input: u64,
     ) -> i32 {
         let n = 1usize << log2n;
         let mut owed = OWED;
-        let mut norm = block_float.then_some(input);
         let fixed = if (64..=super::SCALED_FIXED_MAX).contains(&n) {
             SCALED
         } else {
@@ -1748,22 +1738,16 @@ mod radix4 {
         let (kind, shift) = if owed {
             (SCALED, 3)
         } else {
-            plan(norm, 4, fixed)
+            plan(None, 4, fixed)
         };
-        let track = block_float || owed;
-        let m = match (kind, track) {
+        let m = match (kind, owed) {
             (HALVING, _) => first_pass::<T, HALVING, false>(t, data, log2n, inverse, shift),
-            (SCALED, false) => first_pass::<T, SCALED, false>(t, data, log2n, inverse, shift),
-            (SCALED, true) => first_pass::<T, SCALED, true>(t, data, log2n, inverse, shift),
-            (_, false) => first_pass::<T, PLAIN, false>(t, data, log2n, inverse, shift),
-            (_, true) => first_pass::<T, PLAIN, true>(t, data, log2n, inverse, shift),
+            (_, false) => first_pass::<T, SCALED, false>(t, data, log2n, inverse, shift),
+            (_, true) => first_pass::<T, SCALED, true>(t, data, log2n, inverse, shift),
         };
-        // The largest squared magnitude of the stage input: block floating point, or the
-        // over-range plan while it owes the halving.
+        // The largest squared magnitude of the stage input while the over-range plan owes the
+        // halving.
         let mut bound = m;
-        if block_float {
-            norm = Some(m);
-        }
         let mut exponent = shift as i32;
         let mut h = 4;
         // The last stage of fixed scaling halves (see `HALVING`).
@@ -1774,40 +1758,30 @@ mod radix4 {
                 owed = still;
                 (SCALED, shift)
             } else {
-                plan(norm, 4, if last { HALVING } else { fixed })
+                plan(None, 4, if last { HALVING } else { fixed })
             };
             let step = n / (4 * h) * stride;
-            let track = (block_float || owed) && !last;
+            let track = owed && !last;
             let d = &mut *data;
             let m = match (kind, track) {
                 (HALVING, _) => stage::<T, HALVING, false>(t, d, tw, h, step, inverse, shift),
-                (SCALED, false) => stage::<T, SCALED, false>(t, d, tw, h, step, inverse, shift),
-                (SCALED, true) => stage::<T, SCALED, true>(t, d, tw, h, step, inverse, shift),
-                (_, false) => stage::<T, PLAIN, false>(t, d, tw, h, step, inverse, shift),
-                (_, true) => stage::<T, PLAIN, true>(t, d, tw, h, step, inverse, shift),
+                (_, false) => stage::<T, SCALED, false>(t, d, tw, h, step, inverse, shift),
+                (_, true) => stage::<T, SCALED, true>(t, d, tw, h, step, inverse, shift),
             };
             if track {
                 bound = m;
-                if block_float {
-                    norm = Some(m);
-                }
             }
             exponent += shift as i32;
             h *= 4;
         }
         if h < n {
             // A halving still owed is given back here: the stage adds without scaling.
-            let (kind, shift) = if owed {
-                (PLAIN, 0)
+            if owed {
+                last_radix2::<T, PLAIN>(t, data, tw, h, stride, inverse, 0);
             } else {
-                plan(norm, 2, HALVING)
-            };
-            match kind {
-                HALVING => last_radix2::<T, HALVING>(t, data, tw, h, stride, inverse, shift),
-                SCALED => last_radix2::<T, SCALED>(t, data, tw, h, stride, inverse, shift),
-                _ => last_radix2::<T, PLAIN>(t, data, tw, h, stride, inverse, shift),
+                last_radix2::<T, HALVING>(t, data, tw, h, stride, inverse, 1);
+                exponent += 1;
             }
-            exponent += shift as i32;
         }
         exponent
     }

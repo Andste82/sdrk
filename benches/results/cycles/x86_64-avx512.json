@@ -6059,11 +6059,11 @@
             },
             "cpu": "sapphirerapids",
             "ours": {
-              "coverage": 0.990549702959702,
-              "cycles_per_sample": 4.5115338484383525,
+              "coverage": 0.9907270950840307,
+              "cycles_per_sample": 4.510726047200932,
               "efficiency": 0.44563099824640057
             },
-            "ratio": 0.36381990103823497
+            "ratio": 0.3637547581896761
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -6074,11 +6074,11 @@
             },
             "cpu": "znver4",
             "ours": {
-              "coverage": 0.990549702959702,
-              "cycles_per_sample": 3.8209166397394445,
+              "coverage": 0.9907270950840307,
+              "cycles_per_sample": 3.8202324952126934,
               "efficiency": 0.5318196837137555
             },
-            "ratio": 0.3270792691538334
+            "ratio": 0.3270207048058238
           },
           "samples": 65536,
           "snr_db": {
@@ -8988,11 +8988,11 @@
             },
             "cpu": "sapphirerapids",
             "ours": {
-              "coverage": 0.9902424605503978,
-              "cycles_per_sample": 5.03864787534281,
+              "coverage": 0.9901092417823197,
+              "cycles_per_sample": 5.039325823224121,
               "efficiency": 0.5156305265904114
             },
-            "ratio": 0.19391409173861604
+            "ratio": 0.1939401827953644
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -9003,11 +9003,11 @@
             },
             "cpu": "znver4",
             "ours": {
-              "coverage": 0.9902424605503978,
-              "cycles_per_sample": 4.298710631084079,
+              "coverage": 0.9901092417823197,
+              "cycles_per_sample": 4.2992890207308285,
               "efficiency": 0.6156234669629654
             },
-            "ratio": 0.01945802902989848
+            "ratio": 0.019460647099245987
           },
           "samples": 65536,
           "snr_db": {
@@ -11220,7 +11220,7 @@
           }
         },
         "symbol_sync_fallback": {
-          "compared_with": "GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; reference does different work: an 8-tap MMSE interpolator against our 4-point Lagrange polynomial)",
+          "compared_with": "GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial)",
           "comparison_kind": "library",
           "counter_model": {
             "comparison": {

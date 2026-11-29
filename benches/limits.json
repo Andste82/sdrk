@@ -1947,7 +1947,7 @@
     },
     "simd128": {
       "status": "dev",
-      "waiver": "not faster yet, no reason in the work or the accuracy: 897.86 against 785.69 instructions per sample of CMSIS-DSP's `arm_fir_q15` at this level (1.14, was 1.19 before the head groups of D3104; CI run 46157162937); the simulated cycles of the shared code at `avx2` are below CMSIS-DSP's (D37). Tried in O3b (D3221, not taken): sums in `i32` lanes where they are exact (`sum |h| max |x| < 2^31`), which the benchmark's taps (`sum |h|` about 4 in full scale) and full-scale input do not meet, so the check alone cost 934.36 and 1047.24 instructions (local `count_wasm32`); the compiler forms the `i64` sums of the contract (exact for any taps) in `i64x2` lanes with two extensions per product, as CMSIS-DSP's `q63_t` sums; open item IO2-29"
+      "slower_because": "more accurate: bit-exact against the f64 reference (the contract's exact `i64` sums of every `Q15` product and one round-half-up of each output), against 83.12 dB of CMSIS-DSP's `arm_fir_q15`, which truncates its `q63_t` sum; 897.86 against 785.69 instructions per sample (1.14, CI run 46204999969). An accuracy trade (D2760) is not open at `simd128`: `cargo xtask count` keeps a `release` entry above 1.10 only within the limit, without a trade, so the entry is `dev`. Tried in O3b (D3221, not taken): `i32` sums where they are exact (`sum |h| max |x| < 2^31`), which the benchmark's taps and full-scale input do not meet (934.36 and 1047.24 instructions, local `count_wasm32`); open item IO2-29"
     }
   },
   "fir_decimate_fallback": {

@@ -3371,11 +3371,11 @@
           "comparison_kind": "library",
           "goal": true,
           "other_instr_per_sample": 460.87,
-          "ours_instr_per_sample": 48.93,
-          "ratio": 0.11,
+          "ours_instr_per_sample": 53.07,
+          "ratio": 0.12,
           "snr_db": {
             "other": 43.67,
-            "ours": 63.54
+            "ours": 65.47
           },
           "status": "info",
           "verdict": "info"
@@ -3385,7 +3385,7 @@
           "comparison_kind": "library",
           "goal": true,
           "other_instr_per_sample": 460.87,
-          "ours_instr_per_sample": 43.59,
+          "ours_instr_per_sample": 43.45,
           "ratio": 0.09,
           "snr_db": {
             "other": 43.51,
@@ -3449,7 +3449,7 @@
           "comparison_kind": "library",
           "goal": true,
           "other_instr_per_sample": 460.87,
-          "ours_instr_per_sample": 46.17,
+          "ours_instr_per_sample": 46.14,
           "ratio": 0.1,
           "snr_db": {
             "other": 55.08,

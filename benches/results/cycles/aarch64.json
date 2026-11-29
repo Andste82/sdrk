@@ -4387,11 +4387,11 @@
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9932458789025818,
-              "cycles_per_sample": 51.01416522461073,
-              "efficiency": 0.9666597797311319
+              "coverage": 0.993260228848821,
+              "cycles_per_sample": 51.01353144159231,
+              "efficiency": 0.9666578235252679
             },
-            "ratio": 0.9748578551207989
+            "ratio": 0.9748457438111024
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -4402,11 +4402,11 @@
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9932458789025818,
-              "cycles_per_sample": 50.8652689360468,
-              "efficiency": 0.9616261879946436
+              "coverage": 0.993260228848821,
+              "cycles_per_sample": 50.86820628013659,
+              "efficiency": 0.9615567675387373
             },
-            "ratio": 0.7895844542370595
+            "ratio": 0.7896300507959405
           },
           "samples": 65536,
           "snr_db": {
@@ -4425,11 +4425,11 @@
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9953339946965211,
-              "cycles_per_sample": 100.36726928892284,
-              "efficiency": 0.9614773834459487
+              "coverage": 0.9914733723534938,
+              "cycles_per_sample": 52.795972378960634,
+              "efficiency": 0.9587012449139117
             },
-            "ratio": 1.9179735752321636
+            "ratio": 1.008907392010809
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -4440,16 +4440,16 @@
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9953339946965211,
-              "cycles_per_sample": 120.91403906315874,
-              "efficiency": 0.7801384716189983
+              "coverage": 0.9914733723534938,
+              "cycles_per_sample": 53.45976707479069,
+              "efficiency": 0.9305249481216662
             },
-            "ratio": 1.8769554853493449
+            "ratio": 0.8298589959774136
           },
           "samples": 65536,
           "snr_db": {
             "comparison": 41.76,
-            "ours": 68.03
+            "ours": 72.45
           }
         },
         "fft_cq15_1024_full_scale": {

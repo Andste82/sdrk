@@ -788,87 +788,14 @@ jobs:
           retention-days: 7
 
   # ---------------------------------------------------------------------------------------
-  # Instruction counts, only where no core model exists: wasm32 (simd128, judged by
-  # benches/limits.json) and the Cortex-M4 (report only). The cycles per sample of the other
-  # levels are measured by measure.yml, called by nightly.yml as `measure_nightly` (D2709).
+  # Instruction counts, only where no core model exists: the Cortex-M4 (report only). The
+  # cycles per sample of every SIMD level, simd128 included since O4 (D3306), are measured by
+  # measure.yml, called by nightly.yml as `measure_nightly` (D2709).
   # The count jobs run in a pinned container with an apt snapshot, so that the compilers of the
   # C references (benches/refs/build.sh), the libc and the counters are the same in every run;
-  # benches/results/wasm32.json and cortex-m4.json record the compiler versions. Nightly and
+  # benches/results/cortex-m4.json records the compiler versions. Nightly and
   # manual runs only (D175); a pull request that needs them runs
   # `gh workflow run nightly.yml --ref <branch>`.
-  count_wasm32:
-    # Instructions per sample at simd128 (wasmtime fuel), judged by benches/limits.json.
-    # It builds its own wasmtime and target and takes nothing from test_wasm32, so it does not
-    # wait for those tests.
-    name: count_wasm32
-    needs: check
-    if: ${{ inputs.scope == 'full' }}
-    runs-on: ubuntu-24.04
-    container:
-      image: ubuntu:26.04@sha256:c098726dd9b9733f3e885f8de0ef375206a311b0a317eadc40d347b1115fb944
-    timeout-minutes: 120
-    steps:
-      - name: Packages of the pinned snapshot (clang for wasm32, wasi-libc, VOLK build tools)
-        run: |
-          # A mirror that answers 502/503 makes `apt-get update` warn and exit 0, and the install
-          # then finds no packages (nightly of 2026-10-27, issue 38): apt retries every download,
-          # `--error-on=any` turns a failed index into an error and the loop retries the update.
-          echo 'Acquire::Retries "5";' > /etc/apt/apt.conf.d/80-retries
-          apt_update() {
-            for i in 1 2 3 4 5; do
-              apt-get update --error-on=any "$@" && return 0
-              sleep $((i * 60))
-            done
-            return 1
-          }
-          apt_update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates
-          apt_update --snapshot "$COUNT_IMAGE_SNAPSHOT"
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --snapshot "$COUNT_IMAGE_SNAPSHOT" \
-            git ca-certificates curl xz-utils zstd build-essential cmake ninja-build pkg-config \
-            python3 python3-mako clang llvm wasi-libc
-      - uses: actions/checkout@v4
-      - name: Install toolchain from rust-toolchain.toml
-        shell: bash
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
-          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
-          "$HOME/.cargo/bin/rustup" toolchain install
-      - uses: Swatinem/rust-cache@v2
-        with:
-          # The dependencies only: the workspace crates are rebuilt (D2784).
-          cache-targets: "true"
-          cache-workspace-crates: "false"
-          shared-key: count-wasm32
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: Cache the C references
-        uses: actions/cache@v4
-        with:
-          path: benches/target/refs
-          key: refs-wasm32-${{ hashFiles('benches/refs/**') }}-c098726dd9b9-${{ env.COUNT_IMAGE_SNAPSHOT }}
-      - name: wasmtime
-        shell: bash
-        run: |
-          name="wasmtime-$WASMTIME_VERSION-x86_64-linux"
-          curl -fsSL "https://github.com/bytecodealliance/wasmtime/releases/download/$WASMTIME_VERSION/$name.tar.xz" -o ~/wasmtime.tar.xz
-          echo "$WASMTIME_SHA256  $HOME/wasmtime.tar.xz" | sha256sum -c -
-          tar -xJf ~/wasmtime.tar.xz -C "$HOME"
-          echo "$HOME/$name" >> "$GITHUB_PATH"
-      - name: Count
-        run: cargo xtask count --platform wasm32
-      # The counts depend on the toolchain of the day, so they cannot be compared byte for byte
-      # against the committed file. Show the drift and keep the fresh results instead of failing
-      # the run; the limits are judged by `cargo xtask count` itself.
-      - name: Results drift against the committed file (informational)
-        run: git diff -- benches/results/wasm32.json
-      - name: Keep the fresh results
-        uses: actions/upload-artifact@v4
-        with:
-          name: count-results-wasm32
-          path: benches/results/wasm32.json
-          retention-days: 30
-
   count_m4_qemu:
     # Instructions per sample of the fallback on a Cortex-M4F, the biquad kernels next to
     # CMSIS-DSP built for the M4F; report only, no limits. In the pinned container with the apt

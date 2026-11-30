@@ -132,16 +132,12 @@ class GenerateTest(unittest.TestCase):
         self.assertIn("| `agc` | 13.00 | 36.00 | 0.36 | 13.00 | 36.00 | 0.36 | 119.8 / 118.9 | release | GNU Radio agc_cc |",
                       avx2_part)
 
-    def test_the_cycle_records_of_simd128_are_left_out_until_o4_step_8(self):
-        # D3301: the cycle records of simd128 are measured but not yet published or judged.
-        with tempfile.TemporaryDirectory() as tmp:
-            for name, d in {"x86_64-avx512": results({"k": record(1.0, 2.0)}),
-                            "wasm32": results({"k": record(9.0, 1.0)}, "simd128", "wasm32")}.items():
-                with open(os.path.join(tmp, f"{name}.json"), "w") as fh:
-                    json.dump(d, fh)
-            docs = ct.load(tmp)
-        self.assertEqual(sorted(docs), ["x86_64-avx512"])
-        self.assertNotIn("simd128", ct.block(docs, limits_for(docs)))
+    def test_simd128_is_a_level_of_the_tables_after_neon(self):
+        # D3306: simd128 in cycles like every level, its table after the native levels.
+        docs = {"x86_64-avx512": results({"k": record(1.0, 2.0)}),
+                "wasm32": results({"k": record(9.0, 1.0)}, "simd128", "wasm32")}
+        text = ct.block(docs, limits_for(docs))
+        self.assertLess(text.index("`avx512`"), text.index("#### Simulated cycles at `simd128` (`wasm32`)"))
 
     def test_main_writes_the_block_and_check_finds_a_hand_edit(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -247,44 +243,6 @@ class PageTest(unittest.TestCase):
             ct.page_rows(self.docs(), lim)
 
 
-class Simd128Test(unittest.TestCase):
-    @staticmethod
-    def k(ours, other, status="release", verdict="pass", what="VOLK | generic", kind="library"):
-        return {"ours_instr_per_sample": ours, "other_instr_per_sample": other, "ratio": ours / other,
-                "status": status, "verdict": verdict, "compared_with": what, "comparison_kind": kind,
-                "snr_db": {"ours": 150.98, "other": 999.0}}
-
-    def test_rows_status_and_verdict(self):
-        k = self.k
-        counts = {"levels": {"simd128": {"kernels": {
-            "mag_sq": k(1.0, 2.0), "convert_cs8": k(3.0, 4.0, "info", "info"),
-            "mul": k(5.0, 4.0, "release", "waived"),
-            "rotate_cq15": k(1.0, 1.0, "info", "info", "sdrk fallback", "own_fallback")}}}}
-        lim = {"mag_sq": {"simd128": {"status": "release"}}, "convert_cs8": {"simd128": {"status": "info"}},
-               "mul": {"simd128": {"status": "release"}}, "rotate_cq15": {"simd128": {"status": "info"}}}
-        text = ct.simd128_block(counts, lim)
-        lines = text.split("\n")
-        self.assertEqual([l.split("`")[1] for l in lines if ct.ROW.match(l)],
-                         ["convert_cs8", "rotate_cq15", "mag_sq", "mul"])
-        self.assertIn("| `convert_cs8` | 3.00 | 4.00 | 0.75 | 151.0 / exact | info | VOLK \\| generic |", text)
-        self.assertIn("| `mag_sq` | 1.00 | 2.00 | 0.50 | 151.0 / exact | release | VOLK \\| generic |", text)
-        self.assertIn("| 1.25 | 151.0 / exact | release waived |", text)
-        self.assertIn("| info | own (information): sdrk fallback |", text)
-        self.assertEqual(ct.stale_statuses(counts, lim), [])
-
-    def test_the_status_comes_from_the_limits_and_a_stale_record_is_found(self):
-        counts = {"levels": {"simd128": {"kernels": {"channelize": self.k(1.0, 2.0, "release")}}}}
-        lim = {"channelize": {"simd128": {"status": "info"}}}
-        self.assertIn("| info | VOLK", ct.simd128_block(counts, lim))
-        self.assertEqual(ct.stale_statuses(counts, lim), [("channelize", "release", "info")])
-        # A status against our own code fails, and so does an entry without a limit.
-        own = {"levels": {"simd128": {"kernels": {"r": self.k(1.0, 2.0, kind="own_fallback")}}}}
-        with self.assertRaises(ct.TableError):
-            ct.simd128_block(own, {"r": {"simd128": {"status": "release"}}})
-        with self.assertRaises(ct.TableError):
-            ct.simd128_block(counts, {})
-
-
 class CommittedBlockTest(unittest.TestCase):
     """The block of docs/performance.md is what the committed results give, byte for byte."""
 
@@ -295,17 +253,6 @@ class CommittedBlockTest(unittest.TestCase):
         with open(ct.LIMITS) as fh:
             limits = json.load(fh)
         self.assertEqual(ct.differences(block, ct.block(ct.load(ct.RESULTS), limits)), [])
-
-    def test_the_committed_simd128_table_is_generated(self):
-        with open(ct.DOC) as fh:
-            doc = fh.read()
-        block = doc[doc.index(ct.SIMD_BEGIN) + len(ct.SIMD_BEGIN):doc.index(ct.SIMD_END)].strip("\n")
-        with open(ct.LIMITS) as fh:
-            limits = json.load(fh)
-        with open(os.path.join(os.path.dirname(ct.RESULTS), "wasm32.json")) as fh:
-            counts = json.load(fh)
-        self.assertEqual(block, ct.simd128_block(counts, limits))
-        self.assertEqual(ct.stale_statuses(counts, limits), [])
 
 
 if __name__ == "__main__":

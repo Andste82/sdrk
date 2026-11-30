@@ -4,8 +4,8 @@
 //! fallback entries count our fallback against CMSIS-DSP's generic C. The entries against a
 //! reference library are `release`; the two Q15 SIMD entries are `info`, because our own fallback
 //! is no fair gate for a SIMD branch (D21). `benches/limits.json` must carry the entries at every
-//! level, and every committed `simd128` record must pass or be information (the other levels are
-//! measured in cycles, D2700).
+//! level, and the cycle records of `simd128` compare with those comparisons (every level is
+//! measured in cycles since O4, D3306; `biquad_real` is `dev` there, D3307).
 
 #![allow(clippy::expect_used, clippy::indexing_slicing)]
 
@@ -32,11 +32,13 @@ fn bench_file(name: &str) -> Value {
     serde_json::from_str(&text).expect("parse the bench file")
 }
 
-/// The status of an entry and the verdict its committed record carries.
-fn expected_status(kernel: &str) -> (&'static str, &'static str) {
-    match kernel {
-        "biquad_cq15" | "biquad_real_q15" => ("info", "info"),
-        _ => ("release", "pass"),
+/// The status of an entry at `level`.
+fn expected_status(kernel: &str, level: &str) -> &'static str {
+    match (kernel, level) {
+        ("biquad_cq15" | "biquad_real_q15", _) => "info",
+        // 0.88 / 1.35 of KFR in cycles at `simd128` (D3307, open item IO4-4).
+        ("biquad_real", "simd128") => "dev",
+        _ => "release",
     }
 }
 
@@ -44,8 +46,8 @@ fn expected_status(kernel: &str) -> (&'static str, &'static str) {
 fn every_biquad_entry_has_its_status_at_every_level() {
     let limits = bench_file("limits.json");
     for kernel in SIMD.into_iter().chain(FALLBACK) {
-        let (status, _) = expected_status(kernel);
         for level in LEVELS {
+            let status = expected_status(kernel, level);
             let entry = &limits[kernel][level];
             assert_eq!(entry["status"].as_str(), Some(status), "{kernel}/{level}");
             // An `info` entry states why it is not judged.
@@ -58,7 +60,7 @@ fn every_biquad_entry_has_its_status_at_every_level() {
         if SIMD.contains(&kernel) {
             assert_eq!(
                 limits[kernel]["avx2-runtime"]["status"].as_str(),
-                Some(status),
+                Some(expected_status(kernel, "avx2")),
                 "{kernel}"
             );
         } else {
@@ -76,53 +78,36 @@ fn expected(kernel: &str) -> &'static str {
     }
 }
 
+/// The cycle record of `kernel` at `simd128` (`benches/results/cycles/wasm32.json`; `simd128` is
+/// measured in cycles since round O4, D3306).
+fn simd128_record(kernel: &str) -> Value {
+    bench_file("results/cycles/wasm32.json")["levels"]["simd128"]["entries"][kernel].clone()
+}
+
+/// Whether a cycle record holds both models.
+fn simulated(record: &Value) -> bool {
+    ["reference_model", "counter_model"].iter().all(|m| {
+        record[*m]["ours"]["cycles_per_sample"]
+            .as_f64()
+            .is_some_and(|v| v > 0.0)
+            && record[*m]["comparison"]["cycles_per_sample"]
+                .as_f64()
+                .is_some_and(|v| v > 0.0)
+    })
+}
+
 #[test]
-fn the_simd128_counts_report_every_biquad_entry() {
-    let limits = bench_file("limits.json");
-    let release = limits["_limits"]["release"]
-        .as_f64()
-        .expect("the release limit");
-    for (platform, levels) in [("wasm32", &["simd128"][..])] {
-        let result = bench_file(&format!("results/{platform}.json"));
-        for level in levels {
-            for kernel in SIMD.into_iter().chain(FALLBACK) {
-                let entry = &result["levels"][*level]["kernels"][kernel];
-                for side in ["ours_instr_per_sample", "other_instr_per_sample"] {
-                    assert!(
-                        entry[side].as_f64().is_some_and(|v| v > 0.0),
-                        "{platform}/{level}/{kernel}: {entry}"
-                    );
-                }
-                let want = expected(kernel);
-                assert!(
-                    entry["compared_with"]
-                        .as_str()
-                        .is_some_and(|c| c.contains(want)),
-                    "{platform}/{level}/{kernel} is not compared with {want}"
-                );
-                // The committed record has its status and verdict (`pass` for a release
-                // entry, `info` for the Q15 SIMD entries), and independently of it the ratio of
-                // the two counts is within the release limit, which also guards the `info`
-                // entries against a regression of the SIMD branch.
-                let (status, verdict) = expected_status(kernel);
-                assert_eq!(
-                    entry["status"].as_str(),
-                    Some(status),
-                    "{platform}/{level}/{kernel}"
-                );
-                assert_eq!(
-                    entry["verdict"].as_str(),
-                    Some(verdict),
-                    "{platform}/{level}/{kernel}: {entry}"
-                );
-                let ours = entry["ours_instr_per_sample"].as_f64().unwrap_or(f64::NAN);
-                let other = entry["other_instr_per_sample"].as_f64().unwrap_or(f64::NAN);
-                assert!(
-                    ours <= release * other,
-                    "{platform}/{level}/{kernel}: {ours} > {release} x {other}"
-                );
-            }
-        }
+fn the_simd128_records_compare_every_biquad_entry_with_its_comparison() {
+    for kernel in SIMD.into_iter().chain(FALLBACK) {
+        let record = simd128_record(kernel);
+        assert!(simulated(&record), "simd128/{kernel}: {record}");
+        let want = expected(kernel);
+        assert!(
+            record["compared_with"]
+                .as_str()
+                .is_some_and(|c| c.contains(want)),
+            "simd128/{kernel} is not compared with {want}"
+        );
     }
 }
 

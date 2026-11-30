@@ -34,7 +34,7 @@ def level(entries):
 
 
 def fixture():
-    """Results, counts and limits of a small repository."""
+    """The cycle results of x86-64 and wasm32 and the limits of a small repository."""
     avx2 = {
         "mag": record(1.0, 2.0, "volk_32fc_magnitude_32f"),        # green
         "mag_fallback": record(2.1, 2.0),                          # yellow
@@ -56,10 +56,8 @@ def fixture():
             "mod_block_liquid": record(3.0, 6.0, "liquid-dsp 1.8.3 mod")}
     cycles = {"platform": "x86_64", "method": {"run_id": "123"}, "tools": {"llvm-mca": "LLVM 23.1.1 test"},
               "levels": {"sse2": level(sse2), "avx2": level(avx2), "avx2-runtime": level(runtime)}}
-    wasm = {"platform": "wasm32", "levels": {"simd128": {"counter": "wasmtime fuel", "kernels": {
-        "mag": {"compared_with": "VOLK 3.3.0 generic", "comparison_kind": "library", "ours_instr_per_sample": 3.0,
-                "other_instr_per_sample": 2.5, "ratio": 1.2, "snr_db": {"ours": 999.0, "other": 999.0},
-                "status": "dev", "verdict": "waived"}}}}}
+    wasm = {"platform": "wasm32", "tools": {"llvm-mca": "LLVM 23.1.1 test", "wasmtime": "wasmtime 50.0.1 (test)"},
+            "levels": {"simd128": level({"mag": record(3.0, 2.5, "VOLK 3.3.0 generic", snr=(999.0, 999.0))})}}
     limits = {"_limits": {"release": 1.1, "dev": 1.5}}
     for lvl, ents in (("sse2", sse2), ("avx2", avx2), ("avx2-runtime", runtime)):
         for n, v in ents.items():
@@ -100,13 +98,14 @@ pub const VOLK_FUNCTIONS: [&str; 1] = [
 
 
 def write_repo(root, cycles, wasm, limits):
+    """`wasm` is the cycle results document of wasm32 (`simd128`)."""
     os.makedirs(os.path.join(root, "benches", "results", "cycles"), exist_ok=True)
     os.makedirs(os.path.join(root, "xtask", "src"), exist_ok=True)
     with open(os.path.join(root, "xtask", "src", "bench.rs"), "w") as fh:
         fh.write(BENCH_RS)
     with open(os.path.join(root, "benches", "results", "cycles", "x86_64.json"), "w") as fh:
         json.dump(cycles, fh)
-    with open(os.path.join(root, "benches", "results", "wasm32.json"), "w") as fh:
+    with open(os.path.join(root, "benches", "results", "cycles", "wasm32.json"), "w") as fh:
         json.dump(wasm, fh)
     with open(os.path.join(root, "benches", "limits.json"), "w") as fh:
         json.dump(limits, fh)
@@ -136,7 +135,7 @@ class PageTest(unittest.TestCase):
 
     def rows(self):
         return {(r["level"], r["name"]): r for r in cp.rows_of(
-            {"x86_64": self.cycles}, self.wasm, self.limits, cp.volk_tables(self.repo))[0]}
+            {"x86_64": self.cycles, "wasm32": self.wasm}, self.limits, cp.volk_tables(self.repo))[0]}
 
     def tr(self, level, entry):
         m = re.search(rf'<tr class="[^"]*" data-level="{re.escape(level)}"[^>]*data-entry="{re.escape(entry)}"[^>]*>.*?</tr>',
@@ -156,8 +155,8 @@ class PageTest(unittest.TestCase):
         self.assertNotRegex(self.html, r"<link|<script src|src=|@import|url\(")
         header = self.html.split("<header>")[1].split("</header>")[0]
         self.assertNotIn("unknown", header)
-        self.assertIn("CI runs 123 · llvm-mca: LLVM 23.1.1 test · simd128: wasmtime fuel", header)
-        self.assertIn("<code>sse2 / avx2 / avx2-runtime</code>: Zen 3 / Alder Lake", header)
+        self.assertIn("CI runs 123 · llvm-mca: LLVM 23.1.1 test · simd128: wasmtime 50.0.1 (test) (Cranelift)", header)
+        self.assertIn("<code>sse2 / avx2 / avx2-runtime / simd128</code>: Zen 3 / Alder Lake", header)
 
     def test_columns_of_a_row(self):
         c = self.cells("avx2", "mag_fallback")
@@ -176,12 +175,12 @@ class PageTest(unittest.TestCase):
         self.assertIn('<td class="n c-delta r" data-v="-Infinity"', row)
         self.assertIn('title="entry mag_fallback at avx2: Zen 3 / Alder Lake"', row)
         simd = self.cells("simd128", "mag")
-        self.assertEqual(simd[2], "3.00")
-        self.assertIn('<span class="st vd">waived</span>', simd[1])
-        self.assertEqual(simd[4], '<span class="v t-r">1.20</span>')
+        self.assertEqual(simd[2], "3.00 / 3.00")
+        self.assertEqual(simd[1], '<span class="st">dev</span>')
+        self.assertEqual(simd[4], '<span class="v t-r">1.200</span> / <span class="v t-r">1.200</span>')
         self.assertIn('<td class="n c-delta" data-v="0.0" title="both bit-exact', self.tr("simd128", "mag"))
         self.assertEqual(simd[5], "0")
-        self.assertIn("instructions per sample, no CPU model", self.tr("simd128", "mag"))
+        self.assertIn('title="entry mag at simd128: Zen 3 / Alder Lake"', self.tr("simd128", "mag"))
 
     def test_the_opponent_names_the_volk_protokernel_of_the_level(self):
         self.assertIn(">VOLK volk_32fc_magnitude_32f (a_avx2)</td>", self.tr("avx2", "mag"))
@@ -297,7 +296,7 @@ class PageTest(unittest.TestCase):
         self.assertIn("page avx2 mag_sq: ratio colour", out)
 
     def test_a_cell_has_the_colour_of_its_worse_number(self):
-        r = cp.rows_of({"x86_64": self.cycles}, self.wasm, self.limits)[0]
+        r = cp.rows_of({"x86_64": self.cycles, "wasm32": self.wasm}, self.limits)[0]
         self.assertEqual(cp.band_of(["g", "r"]), "r")
         self.assertEqual(cp.band_of(["lb", "y"]), "lb")
         self.assertEqual(cp.band_of(["g", "y"]), "y")

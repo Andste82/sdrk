@@ -1,8 +1,8 @@
 //! M25: `preemph_limit` is not accelerated (both recursions run per sample). Both variants
 //! (`f32` and `Q15`) are counted through the facade, which is the fallback, against our own
 //! fallback as information at every level, including `avx2-runtime`; no library has a peak
-//! limiter of this kind. The committed `simd128` counts must agree with `benches/limits.json` (the
-//! other levels are measured in cycles, D2700).
+//! limiter of this kind. The committed cycle records of `simd128` compare with the fallback (every
+//! level is measured in cycles since O4, D3306).
 
 #![allow(clippy::expect_used, clippy::indexing_slicing)]
 
@@ -49,31 +49,34 @@ fn the_limits_file_lists_preemph_limit_as_information_at_every_level() {
     }
 }
 
+/// The cycle record of `kernel` at `simd128` (`benches/results/cycles/wasm32.json`; `simd128` is
+/// measured in cycles since round O4, D3306).
+fn simd128_record(kernel: &str) -> Value {
+    bench_file("results/cycles/wasm32.json")["levels"]["simd128"]["entries"][kernel].clone()
+}
+
+/// Whether a cycle record holds both models.
+fn simulated(record: &Value) -> bool {
+    ["reference_model", "counter_model"].iter().all(|m| {
+        record[*m]["ours"]["cycles_per_sample"]
+            .as_f64()
+            .is_some_and(|v| v > 0.0)
+            && record[*m]["comparison"]["cycles_per_sample"]
+                .as_f64()
+                .is_some_and(|v| v > 0.0)
+    })
+}
+
 #[test]
-fn the_simd128_counts_report_preemph_limit_against_the_fallback() {
-    let expected = [("wasm32", &["simd128"][..])];
-    for (platform, levels) in expected {
-        let result = bench_file(&format!("results/{platform}.json"));
-        for level in levels {
-            for kernel in KERNELS {
-                let entry = &result["levels"][*level]["kernels"][kernel];
-                assert_eq!(
-                    entry["status"].as_str(),
-                    Some("info"),
-                    "{platform}/{level}/{kernel}: {entry}"
-                );
-                for side in ["ours_instr_per_sample", "other_instr_per_sample"] {
-                    assert!(
-                        entry[side].as_f64().is_some_and(|v| v > 0.0),
-                        "{platform}/{level}/{kernel}: {entry}"
-                    );
-                }
-                assert_eq!(
-                    entry["compared_with"].as_str(),
-                    Some("sdrk fallback"),
-                    "{platform}/{level}/{kernel}"
-                );
-            }
-        }
+fn the_simd128_records_compare_preemph_limit_with_the_fallback() {
+    for kernel in KERNELS {
+        let record = simd128_record(kernel);
+        assert!(simulated(&record), "simd128/{kernel}: {record}");
+        assert_eq!(
+            record["compared_with"].as_str(),
+            Some("sdrk fallback"),
+            "simd128/{kernel}"
+        );
+        assert_eq!(record["comparison_kind"].as_str(), Some("own_fallback"));
     }
 }

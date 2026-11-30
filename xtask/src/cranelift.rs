@@ -1,4 +1,7 @@
-//! Simulated cycles per sample of `simd128` (round O4, issue #219, proof of concept).
+//! Simulated cycles per sample of `simd128` (round O4, issue #219, D3300 to D3306): the
+//! translation and the profile behind `cargo measure --platform wasm32 --level simd128`
+//! ([`crate::bench`]), and `cargo xtask wasm-cycles`, which measures entries directly (with
+//! `--repeat` twice, bit-equal required).
 //!
 //! The wasm32 measurement binary (`benches/kernels`, `+simd128`; the opponents linked into it as
 //! today, `clang --target=wasm32 -O3 -msimd128`) is compiled ahead of time by Cranelift

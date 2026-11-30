@@ -3,15 +3,16 @@ benches/cycles_page.py and benches/cycle_tables.py.
 
 Usage: python3 -I benches/verify_cycles_page.py [--repo DIR] [--doc] PAGE.html
 
-Reads `benches/results/cycles/*.json`, `benches/results/wasm32.json`, `benches/limits.json` and the
+Reads `benches/results/cycles/*.json`, `benches/limits.json` and the
 VOLK dispatch tables of `xtask/src/bench.rs` of DIR (default: the checkout of this script) and the
 table of PAGE.html, and compares:
 
 - one block per kernel, sorted by name, its header row the kernel name; in a block the levels in
   the fixed order, each SIMD row before its fallback row (`↳ fallback`); a second opponent of an
   entry in the block of that entry;
-- one row per simulated record of every level and per record of `simd128`, and no other row;
-- per row: the status (limits.json), the trade mark, the `simd128` verdict, the level label and its
+- one row per simulated record of every level (`simd128` in cycles since round O4, D3306), and no
+  other row;
+- per row: the status (limits.json), the trade mark, the level label and its
   tooltip (the entry and the CPUs), ours and the opponent on both models (at `avx2-runtime` the
   opponent of the `avx2` record), the ratio and its colour, the ratio's tooltip (the SIMD entry
   against its own fallback, at `avx2-runtime` against our own `avx2` build), the SNR difference,
@@ -23,7 +24,7 @@ table of PAGE.html, and compares:
 - the notes list exactly the entries without numbers at a level that the plan measures;
 - the header names the tools of the results files and no placeholder.
 
-`--doc` also checks the cycle tables and the `simd128` table of docs/performance.md.
+`--doc` also checks the cycle tables of docs/performance.md.
 Prints every difference and the total; exits 1 on any difference.
 """
 import html.parser
@@ -119,35 +120,26 @@ def load(repo):
             with open(os.path.join(d, f)) as fh:
                 doc = json.load(fh)
             for level, lv in doc["levels"].items():
-                # The cycle records of simd128 are not on the page yet (D3301): it shows the
-                # instructions of wasm32.json until step 8 of O4.
-                if level != "simd128":
-                    cyc[level] = lv
+                cyc[level] = lv
             if doc.get("tools", {}).get("llvm-mca"):
                 tools.add(doc["tools"]["llvm-mca"])
-    wp = os.path.join(repo, "benches", "results", "wasm32.json")
-    wasm = {}
-    if os.path.exists(wp):
-        with open(wp) as fh:
-            wasm = json.load(fh)["levels"]["simd128"]["kernels"]
-    return limits, cyc, wasm, sorted(tools)
+    return limits, cyc, sorted(tools)
 
 
-def ours_figures(cyc, wasm):
+def ours_figures(cyc):
     """{level: {entry: our figures}} for the second-opponent rule."""
     out = {}
     for level, lv in cyc.items():
         out[level] = {n: (v["reference_model"]["ours"]["cycles_per_sample"], v["counter_model"]["ours"]["cycles_per_sample"])
                       for n, v in lv["entries"].items() if "reference_model" in v}
-    out["simd128"] = {n: (k["ours_instr_per_sample"],) for n, k in wasm.items()}
     return out
 
 
-def second_map(cyc, wasm):
+def second_map(cyc):
     """{entry: base}: `<base>_<suffix>` (suffix not `fallback`) whose ours equals the base's on every
     level where both are measured."""
-    figs = ours_figures(cyc, wasm)
-    names = set(n for lv in cyc.values() for n in lv["entries"]) | set(wasm)
+    figs = ours_figures(cyc)
+    names = set(n for lv in cyc.values() for n in lv["entries"])
     out = {}
     for name in sorted(names):
         if name.endswith("_fallback"):
@@ -206,10 +198,10 @@ def protokernels(cw, level, volk):
     return out
 
 
-def expected(limits, cyc, wasm, ck, volk=({}, [])):
+def expected(limits, cyc, ck, volk=({}, [])):
     """{(level, entry): the expected cells}, and the real gaps {(level, entry)}: the entries
     without numbers at a level that the plan measures (not `not measured at the level`)."""
-    second = second_map(cyc, wasm)
+    second = second_map(cyc)
     rows, notes = {}, set()
     cpu = {lvl: (lv["reference_model"], lv["counter_model"]) for lvl, lv in cyc.items()}
 
@@ -220,7 +212,7 @@ def expected(limits, cyc, wasm, ck, volk=({}, [])):
             return {}
         return e
 
-    def base(level, name, e, kind, cw, ours, opp, ratio, snr, unit, verdict="", own_build=None):
+    def base(level, name, e, kind, cw, ours, opp, ratio, snr, own_build=None):
         status = e.get("status")
         trade = "accuracy trade" if "accuracy_trade" in e else ("contract trade" if "contract_trade" in e else "")
         own = kind != "library" or own_name(cw)
@@ -232,7 +224,6 @@ def expected(limits, cyc, wasm, ck, volk=({}, [])):
         simd = name[: -len("_fallback")] if fb else name
         kernel = second.get(simd, simd)
         so, sc = (snr or {}).get("ours"), (snr or {}).get("comparison", (snr or {}).get("other"))
-        fmt = (lambda x: f"{x:.2f}") if unit == "instructions" else (lambda x: f"{x:.3f}")
         sb = e.get("slower_because") if isinstance(e.get("slower_because"), str) and e["slower_because"].strip() else ""
         kind, sep, rest = sb.partition(": ")
         sb_reason = ([f"{kind}: {rest}"] if sep and kind in ("more work", "more accurate", "more robust")
@@ -241,11 +232,11 @@ def expected(limits, cyc, wasm, ck, volk=({}, [])):
         classes = [colour(x, jl, reason) for x in ratio]
         rank = ["", "g", "y", "lb", "r"]
         rows[(level, name)] = {
-            "status": status, "trade": trade, "verdict": verdict, "kernel": kernel, "fallback": fb,
+            "status": status, "trade": trade, "kernel": kernel, "fallback": fb,
             "level": f"{kernel} ↳ fallback ({level})" if fb else f"{kernel} {level}",
             "ours_v": ours, "ours": " / ".join(f2(x) for x in ours), "opp": " / ".join(f2(x) for x in opp),
             "snr_title": delta(so, sc)[1], "delta": delta(so, sc)[0],
-            "ratio": [fmt(x) for x in ratio], "ratio_classes": classes,
+            "ratio": [f"{x:.3f}" for x in ratio], "ratio_classes": classes,
             "snr_class": snr_colour(so, sc, jl), "band": max(classes, key=rank.index),
             "judged": "1" if jl else "0", "own": own, "compared_with": cw,
             "protokernels": protokernels(cw, level, volk),
@@ -277,19 +268,12 @@ def expected(limits, cyc, wasm, ck, volk=({}, [])):
                 s, ls = v.get("snr_db"), a.get("snr_db")
                 snr = {"ours": s["ours"], "comparison": ls.get("comparison", ls.get("other"))} if s and ls else None
                 base(level, name, entry_of(name, level), a.get("comparison_kind"), a.get("compared_with", ""),
-                     ours, opp, (ours[0] / opp[0], ours[1] / opp[1]), snr, "cycles",
+                     ours, opp, (ours[0] / opp[0], ours[1] / opp[1]), snr,
                      own_build=(r["ratio"], c["ratio"]))
             else:
                 opp = (r["comparison"]["cycles_per_sample"], c["comparison"]["cycles_per_sample"])
                 base(level, name, entry_of(name, level), v.get("comparison_kind"), v.get("compared_with", ""),
-                     ours, opp, (r["ratio"], c["ratio"]), v.get("snr_db"), "cycles")
-    for name, k in wasm.items():
-        e = entry_of(name, "simd128")
-        if k.get("status") != e.get("status"):
-            ck.diff(f"wasm32.json simd128 {name}", "status of the record", k.get("status"), e.get("status"))
-        base("simd128", name, e, k.get("comparison_kind"), k["compared_with"], (k["ours_instr_per_sample"],),
-             (k["other_instr_per_sample"],), (k["ratio"],), k.get("snr_db"), "instructions",
-             verdict={"waived": "waived", "fail": "fail"}.get(k["verdict"], ""))
+                     ours, opp, (r["ratio"], c["ratio"]), v.get("snr_db"))
     # Our SIMD entry against our own fallback of the level (information) and "brings little".
     for (level, name), e in rows.items():
         e.setdefault("little", "0")
@@ -375,8 +359,8 @@ class Page(html.parser.HTMLParser):
             self.cell["divs"][-1]["text"] += data
 
 
-def check_page(page_path, limits, cyc, wasm, ck, volk=({}, []), tools=()):
-    exp, notes = expected(limits, cyc, wasm, ck, volk)
+def check_page(page_path, limits, cyc, ck, volk=({}, []), tools=()):
+    exp, notes = expected(limits, cyc, ck, volk)
     p = Page()
     with open(page_path, encoding="utf-8") as fh:
         p.feed(fh.read())
@@ -417,9 +401,9 @@ def check_page(page_path, limits, cyc, wasm, ck, volk=({}, []), tools=()):
         ck.same(where, "child row", "child" in row["cls"],
                 e["fallback"] and (key[0], key[1][: -len("_fallback")]) in exp)
         ck.same(where, "status", [s["text"] for s in st["spans"]],
-                [e["status"]] + [x for x in (e["trade"], e["verdict"]) if x])
+                [e["status"]] + [x for x in (e["trade"],) if x])
         ck.same(where, "level", re.sub(r"\s+", " ", lvl["text"]).strip(), e["level"])
-        cpus = "instructions per sample, no CPU model" if e["cpus"] is None else \
+        cpus = "no CPU model" if e["cpus"] is None else \
             " / ".join(CPU_NAMES.get(x, x) for x in e["cpus"])
         ck.same(where, "level tooltip", lvl["title"], f"entry {key[1]} at {key[0]}: {cpus}")
         ck.same(where, "cycles ours", ours["text"].strip(), e["ours"])
@@ -468,17 +452,15 @@ def snr_cell(snr, trade):
     return cell + f" ({trade})" if trade else cell
 
 
-def check_doc(repo, limits, cyc, wasm, ck):
-    """The cycle tables and the simd128 table of docs/performance.md."""
-    exp, _ = expected(limits, cyc, wasm, Checker())
+def check_doc(repo, limits, cyc, ck):
+    """The cycle tables of docs/performance.md."""
+    exp, _ = expected(limits, cyc, Checker())
     with open(os.path.join(repo, "docs", "performance.md")) as fh:
         text = fh.read()
     blk = text[text.index("<!-- cycle-tables:begin -->"):text.index("<!-- cycle-tables:end -->")]
     sections = re.split(r"^#### Simulated cycles at `([^`]+)` \(`[^`]+`\)$", blk, flags=re.M)
     tables = {sections[i]: sections[i + 1] for i in range(1, len(sections), 2)}
-    sb = text[text.index("<!-- simd128-instructions:begin -->"):text.index("<!-- simd128-instructions:end -->")]
-    tables["simd128"] = sb
-    for level in sorted(set(cyc) | ({"simd128"} if wasm else set())):
+    for level in sorted(cyc):
         if level not in tables:
             ck.diff("performance.md", "level table", None, level)
             continue
@@ -497,26 +479,21 @@ def check_doc(repo, limits, cyc, wasm, ck):
             ck.checked["doc_rows"] += 1
             cw = e["compared_with"].replace("|", "\\|")
             cmp_cell = f"own (information): {cw}" if e["own"] else cw
-            if level == "simd128":
-                k = wasm[name]
-                want = [f2(k["ours_instr_per_sample"]), f2(k["other_instr_per_sample"]), f2(k["ratio"]),
-                        snr_cell(k.get("snr_db"), ""), " ".join(x for x in (e["status"], e["verdict"]) if x), cmp_cell]
+            o, c = e["ours"].split(" / "), e["opp"].split(" / ")
+            lv = cyc[level]["entries"][name]
+            if level == "avx2-runtime":
+                a = cyc["avx2"]["entries"][name]
+                rr = (lv["reference_model"]["ours"]["cycles_per_sample"] / a["reference_model"]["comparison"]["cycles_per_sample"],
+                      lv["counter_model"]["ours"]["cycles_per_sample"] / a["counter_model"]["comparison"]["cycles_per_sample"])
+                s, ls = lv.get("snr_db"), a.get("snr_db")
+                snr = {"ours": s["ours"], "comparison": ls.get("comparison", ls.get("other"))} if s and ls else None
             else:
-                o, c = e["ours"].split(" / "), e["opp"].split(" / ")
-                lv = cyc[level]["entries"][name]
-                if level == "avx2-runtime":
-                    a = cyc["avx2"]["entries"][name]
-                    rr = (lv["reference_model"]["ours"]["cycles_per_sample"] / a["reference_model"]["comparison"]["cycles_per_sample"],
-                          lv["counter_model"]["ours"]["cycles_per_sample"] / a["counter_model"]["comparison"]["cycles_per_sample"])
-                    s, ls = lv.get("snr_db"), a.get("snr_db")
-                    snr = {"ours": s["ours"], "comparison": ls.get("comparison", ls.get("other"))} if s and ls else None
-                else:
-                    rr = (lv["reference_model"]["ratio"], lv["counter_model"]["ratio"])
-                    snr = lv.get("snr_db")
-                want = [o[0], c[0], f2(rr[0]), o[1], c[1], f2(rr[1]), snr_cell(snr, e["trade"])]
-                if level == "avx2-runtime":
-                    want.append(f"{f2(lv['reference_model']['ratio'])} / {f2(lv['counter_model']['ratio'])}")
-                want += [e["status"], cmp_cell]
+                rr = (lv["reference_model"]["ratio"], lv["counter_model"]["ratio"])
+                snr = lv.get("snr_db")
+            want = [o[0], c[0], f2(rr[0]), o[1], c[1], f2(rr[1]), snr_cell(snr, e["trade"])]
+            if level == "avx2-runtime":
+                want.append(f"{f2(lv['reference_model']['ratio'])} / {f2(lv['counter_model']['ratio'])}")
+            want += [e["status"], cmp_cell]
             if len(cells) != len(want):
                 ck.diff(f"performance.md {level} {name}", "cells", len(cells), len(want))
                 continue
@@ -541,10 +518,10 @@ def main(argv=None):
     if page is None:
         sys.exit("usage: verify_cycles_page.py [--repo DIR] [--doc] PAGE.html")
     ck = Checker()
-    limits, cyc, wasm, tools = load(repo)
-    check_page(page, limits, cyc, wasm, ck, volk_of(repo), tools)
+    limits, cyc, tools = load(repo)
+    check_page(page, limits, cyc, ck, volk_of(repo), tools)
     if doc:
-        check_doc(repo, limits, cyc, wasm, ck)
+        check_doc(repo, limits, cyc, ck)
     for d in ck.diffs:
         print(d)
     print(f"checked: {ck.checked}")

@@ -67,7 +67,7 @@ sdrk/
 ├── benches/        comparative benchmarks
 ├── tests/golden/   golden samples + generator script
 ├── examples/       fm-receiver, fm-transmitter (CLI)
-├── xtask/          layer, heap, global-state, names and docs checks; bare-metal check; cycle measurement (`measure`, `check cycles`); instruction counting for `simd128` and Cortex-M4 (`count`); WASM package and tests; schema generation; emulator matrix (planned)
+├── xtask/          layer, heap, global-state, names and docs checks; bare-metal check; cycle measurement (`measure`, `check cycles`); instruction counting for the Cortex-M4 (`count`); WASM package and tests; schema generation; emulator matrix (planned)
 └── docs/           architecture, kernels, backends, device, pipeline, timing, performance
 ```
 
@@ -136,7 +136,7 @@ Phases 0 to 3 are the core: after them the library is usable, tested and produce
 - **Tests:** block-size invariance for whole pipelines; pipeline = hand-wired chain; JSON round-trip; schema validation of all example flows; FM over loopback (SINAD); burst timing over loopback (±1 sample); two stations without crosstalk; exact event propagation; long runs without drift; fuzzing of parser and build
 - **Architecture probe:** a two-thread runner as a test; multi-threaded = single-threaded, bit-identical
 - **Paper check:** GPU group and network split describable in `architecture.md`
-- **Benchmark:** latency in samples (from buffer sizes and group delays) and throughput as cycles per sample (instructions per sample at `simd128` and on Cortex-M), reported together
+- **Benchmark:** latency in samples (from buffer sizes and group delays) and throughput as cycles per sample (instructions per sample on Cortex-M), reported together
 
 **Done when:** synthetic recordings are demodulated via a JSON flow, and all loopback tests pass. No real recordings are needed: correctness rests on golden samples from established implementations.
 
@@ -147,7 +147,7 @@ Phases 0 to 3 are the core: after them the library is usable, tested and produce
 - `sdrk-backend-simd`: `convert`, `rotate`, `fir`/`fir_decimate`/`fir_interpolate`, `mag_sq`, `quad_demod`, `fm_mod`
 - SIMD FFT (radix-4, vectorized butterflies, modelled on rustfft)
 - Comparative benchmarks against VOLK and rustfft (dev-dependencies only)
-- Cycle measurement in CI (`cargo measure`, the nightly job `measure_nightly`: Valgrind callgrind, Intel SDE and QEMU profiles simulated by `llvm-mca`; M13.1) and instruction counting for `simd128` (wasmtime) and Cortex-M4 (QEMU) (`cargo xtask count`)
+- Cycle measurement in CI (`cargo measure`, the nightly job `measure_nightly`: Valgrind callgrind, Intel SDE and QEMU profiles simulated by `llvm-mca`; M13.1; `simd128` through the Cranelift of wasmtime since O4) and instruction counting for the Cortex-M4 (QEMU) (`cargo xtask count`)
 - CI matrix: x86 native, AVX-512 via Intel SDE, AArch64 via QEMU, WASM under wasmtime (with/without SIMD128, with WASM's default stack limit to catch oversized stack buffers)
 
 **Done when:** the suite passes everywhere and the speed target (at most 1.10× the reference in simulated cycles per sample on both core models, decision D14 restated by M13.1; [performance.md](performance.md)) is met. Then release 0.1.
@@ -270,9 +270,9 @@ Q15 results are bit-exact for simple kernels and bound to a minimum SNR for filt
 | Cortex-M4/M33/M55 | QEMU system mode with the instruction-count plugin | CMSIS-DSP |
 | ESP32-P4/S3 | S3: QEMU instruction-count plugin in the Espressif QEMU fork (plugin-enabled build; plugin support and PIE emulation unverified, otherwise static counting as for the P4); P4: static instruction count of the inner loops from the disassembly, as esp-emulator only samples | ESP-DSP |
 | RISC-V V | QEMU with the instruction-count plugin | own scalar fallback (no established library) |
-| WASM | wasmtime fuel metering | rustfft (`wasm_simd`) for the `C32` FFT and `rfft`, KissFFT for the `CQ15` FFT, VOLK compiled for wasm32 for `mag_sq` and the conversions (its other kernels as information, decision D12); our fallback for the kernels without an established library |
+| WASM | the module compiled ahead of time by the pinned Cranelift of wasmtime to x86-64-v3 code, callgrind on `wasmtime run`, simulated cycles by `cargo measure` on the models of `avx2` (O4) | rustfft (`wasm_simd`) for the `C32` FFT and `rfft`, KissFFT for the `CQ15` FFT, VOLK compiled for wasm32 for `mag_sq` and the conversions (its other kernels as information, decision D12); our fallback for the kernels without an established library |
 
-| Cycles per sample vs. reference library (both core models of the level; instructions per sample at `simd128`) | Meaning |
+| Cycles per sample vs. reference library (both core models of the level) | Meaning |
 | --- | --- |
 | ≤ 1.00× | goal: equal or better (marked in the results) |
 | ≤ 1.10× | release limit; CI fails above it for a `release` entry (decision D14) |

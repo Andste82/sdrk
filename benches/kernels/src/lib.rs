@@ -1,8 +1,8 @@
 //! The measured kernels: for every entry of the benchmark table, the buffers, the call of our
 //! kernel, the calls of the comparisons and the accuracy against the f64 reference.
 //!
-//! The binary `count` drives them; `cargo xtask count` runs the binary under the instruction
-//! counters and decides which comparison gates which level.
+//! The binary `count` drives them; `cargo measure` runs the binary under the profiler of each
+//! level and decides which comparison gates which level.
 
 use std::hint::black_box;
 use std::sync::Arc;

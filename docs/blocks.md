@@ -729,7 +729,7 @@ The kinds that later milestones add have their names reserved here, so that ever
 | `adsb_parse` | frames of `adsb_decode` to aircraft messages (identification, position with the CPR pairing, velocity) as JSON text packets | M39.1 extension (delivered, D1432) |
 | `sensor_encode`, `pulse_key` | sensor readings as JSON text packets to pulse trains; pulse trains to the on-off keying envelope or the FSK soft bits of a transmitter (M46 extension: the encoder side of the sensors; the 433 MHz OOK devices and the 868 MHz FSK devices `lacrosse_tx29` and `lacrosse_tx35`, D1146) | M46 (blocks and kinds delivered; the transmitter flow is in sdrk-hardware) |
 | `correlate` | sliding correlation with a PRBS code or a caller reference (kernel `xcorr_fft`) | M50 (delivered) |
-| `sync_detect` | sync-word detector: `correlate` with a peak search and a threshold | backlog |
+| `sync_detect` | known-pattern detector (domains `samples`, `soft_bits`, `phase_steps`, `crc`, `sync_word`) with a peak search, a threshold and a flywheel | M63 (domains `crc`, `sync_word`); the other domains backlog |
 | `noise` | deterministic Gaussian noise source (kernel `gauss_noise`) | M48 (delivered) |
 | `scramble` | phase scrambling / descrambling with a PRBS key (kernel `scramble`) | M49 (delivered) |
 | `spread`, `despread` | direct-sequence spreading and integrate-and-dump (kernels `spread`, `despread`) | M51, M52 |
@@ -737,12 +737,31 @@ The kinds that later milestones add have their names reserved here, so that ever
 | `code_acquire` | DSSS acquisition: `code_search` with a threshold from a false-alarm probability and the hand-off to `code_track` | later |
 | `dsss_mod`, `dsss_demod` | DSSS modulator and demodulator (composite blocks) | later |
 | `pilot_equalize` | OFDM pilot-based channel equalizer on a lane stream (kernel `pilot_equalize`) | M55 |
-| `fft`, `ifft` | FFT / IFFT on a lane step (OFDM, kernel `fft`) | later (lanes) |
-| `to_lanes`, `from_lanes` | serial ↔ parallel with a guard interval (OFDM) | later (lanes) |
-| `subcarrier_map`, `subcarrier_demap` | subcarrier assignment of data, pilots and nulls (OFDM) | later (lanes) |
+| `fft`, `ifft` | FFT / IFFT on a lane step (OFDM, kernel `fft`) | M58 |
+| `to_lanes`, `from_lanes` | serial ↔ parallel with a guard interval and a frame pattern (OFDM) | M58 |
+| `subcarrier_map`, `subcarrier_demap` | subcarrier assignment of data, pilots and nulls, with a permutation (OFDM) | M58 |
 | `ofdm_mod`, `ofdm_demod` | OFDM modulator and demodulator (composite blocks) | later |
 | `fwht` | fast Walsh–Hadamard transform of frames of a stream (kernel `fwht`) | M56 |
 | `freq_spread`, `freq_despread` | MC-CDMA frequency spreading on lanes (kernel `fwht`, with the `1/√N` scaling) | later |
+| `differential_demod`, `differential_mod` | differential detection `x[n]·conj(x[n−D])` on a stream or across lane steps, and its transmit inverse (kernel `mul_conj_lag`) | M58 |
+| `moving_sum` | sliding sum or mean over a window (kernel `moving_sum`) | M58 |
+| `ofdm_sync` | OFDM timing, frequency and sample clock synchronisation (composite) | M59 |
+| `dab_mod` | DAB transmitter for tests (composite; OFDM part in M59) | M59 |
+| `puncture`, `depuncture` | puncturing by an index rule or a pattern profile; erasures on receive | M57 (index rule, crate-internal), M60 (kinds, patterns) |
+| `bit_interleave`, `bit_deinterleave` | block permutation or delay-line interleaving of soft bits or bytes | M57 (multiplicative, crate-internal), M60 (kinds, delay lines) |
+| `field_demux` | cut fields of a frame into packets or a stream, offsets at runtime | M60 |
+| `viterbi` | soft-decision Viterbi decoder of a convolutional code | M57 (kernel), M60 (kind) |
+| `additive_scramble`, `additive_descramble` | additive (LFSR) scrambling of bits or soft bits | M57 (crate-internal), M60 (kinds) |
+| `bitfield_parse` | table-driven parser of bit fields to JSON text packets | M61 |
+| `frame_clock` | frame and slot counters locked to frame events, with a flywheel | M61 |
+| `dab_demod`, `dab_fic_decode` | DAB samples to soft bits; the FIC to FIG JSON (composites) | M61 |
+| `dab_decode` | one DAB subchannel from soft bits to bytes (composite) | M62 |
+| `mpeg_audio_parse` | MPEG audio frames from a byte stream, PAD split off | M62 |
+| `audio_decode` | audio frames to a stereo stream (codec `mp2`; `aac` through a registered codec) | M62, M63 |
+| `pad_decode` | DAB programme-associated data to JSON (dynamic label) | M62 |
+| `rs_decode`, `rs_encode` | Reed-Solomon over GF(2^m) | M63 |
+| `packet_split` | one packet into several by lengths or addresses in its header | M63 |
+| `dab_plus_decode` | DAB+ superframe to access units (composite) | M63 |
 
 ## The blocks
 

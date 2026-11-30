@@ -54,9 +54,9 @@ env:
   CI_QEMU_VERSION: 10.2.1
   CI_QEMU_SHA256: a3717477d8e2c84d630bfffbc20f6cd3293eb45aa1e6dac6d0cc27689991c9e1
   # simd128 (round O4, D3300): the wasm of the level is compiled ahead of time by the Cranelift
-  # of this wasmtime release (xtask/src/cranelift.rs checks the version and the ISA flags); its
-  # libcalls are counted, so the binary itself is pinned, not only the version. The tests of
-  # tree.yml keep their own wasmtime.
+  # of this wasmtime release (xtask/src/cranelift.rs checks the whole version line and the
+  # engine section of every .cwasm); its libcalls are counted, so the binary itself is pinned,
+  # the same release binary as tree.yml and the development container (D3308).
   WASMTIME_VERSION: v50.0.1
   WASMTIME_SHA256: 685466455dd42a14774a86c36c8f2e45cbb9bd6d92a850139315df60a75498a5
   LLVM_MCA_VERSION: 23.1.1

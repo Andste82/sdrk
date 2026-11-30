@@ -36,6 +36,22 @@ use crate::mca::Counts;
 /// The pinned wasmtime (and with it Cranelift) version.
 pub const WASMTIME_VERSION: &str = "50.0.1";
 
+/// The whole line that the pinned release binary prints for `wasmtime --version` (its commit and
+/// date): another build of the same version has other libcalls and does not pass (D3300).
+pub const WASMTIME_VERSION_LINE: &str = "wasmtime 50.0.1 (c307ec81d 2026-10-29)";
+
+/// The shared Cranelift settings of the pinned translation that the engine section of a
+/// `.cwasm` must hold (`-O opt-level=2` is Cranelift's `speed`).
+pub const SHARED_SETTINGS: [(&str, &str); 2] = [
+    ("opt_level", "speed"),
+    ("regalloc_algorithm", "backtracking"),
+];
+
+/// The serialized tunables of wasmtime 50.0.1 that follow the ISA flags in the engine section,
+/// with `-C inlining=n` (the byte at offset 32 is 4; `-C inlining=y` writes 0 there) and the
+/// defaults of every other tunable. A change of any of them changes the translation.
+pub const TUNABLES: &str = "01028080808010808080108080808008000001000001000101010100000001010432d00f0100000080808080108080801080808080080001000100fffbafe8c001";
+
 /// The target triple of the translation (never the host's).
 pub const TARGET: &str = "x86_64-unknown-linux-gnu";
 
@@ -107,25 +123,161 @@ pub fn compile_args() -> Vec<String> {
     .collect()
 }
 
-/// The version that `wasmtime --version` prints (`wasmtime 50.0.1 (...)`).
-#[must_use]
-pub fn version_of(output: &str) -> Option<&str> {
-    output.split_whitespace().nth(1)
+/// A Cranelift setting of the engine section: an enumeration, a number or a flag.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Setting {
+    /// An enumeration setting (`opt_level` = `speed`).
+    Enum(String),
+    /// A numeric setting.
+    Num(u8),
+    /// A boolean setting.
+    Bool(bool),
 }
 
-/// The value of the boolean Cranelift setting `name` in the engine section of a `.cwasm`
-/// (`<len><name> 0x02 <0|1>`).
+/// The engine section (`.wasmtime.engine`) of a `.cwasm`: the target, the shared and the ISA
+/// settings of Cranelift by name, and the serialized tunables that follow them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Engine {
+    /// The compiler version field (`50`).
+    pub version: String,
+    /// The target triple.
+    pub target: String,
+    /// The shared settings.
+    pub shared: BTreeMap<String, Setting>,
+    /// The ISA settings.
+    pub isa: BTreeMap<String, Setting>,
+    /// The bytes after the ISA settings.
+    pub tunables: Vec<u8>,
+}
+
+/// Parses the engine section of wasmtime 50 (postcard: a tag byte, the version and the target
+/// as strings, then the shared and the ISA settings, each a count and `<name> <kind> <value>`
+/// with the kinds 0 enumeration (a string), 1 number (a byte) and 2 flag (a byte), then the
+/// tunables). `None` if the bytes do not have that form.
 #[must_use]
-pub fn engine_flag(cwasm: &[u8], name: &str) -> Option<bool> {
-    let mut key = vec![u8::try_from(name.len()).ok()?];
-    key.extend_from_slice(name.as_bytes());
-    key.push(2);
-    let at = cwasm.windows(key.len()).position(|w| w == key.as_slice())?;
-    match cwasm.get(at + key.len())? {
-        0 => Some(false),
-        1 => Some(true),
-        _ => None,
+pub fn parse_engine(bytes: &[u8]) -> Option<Engine> {
+    struct Reader<'a> {
+        bytes: &'a [u8],
+        at: usize,
     }
+    impl Reader<'_> {
+        fn byte(&mut self) -> Option<u8> {
+            let b = *self.bytes.get(self.at)?;
+            self.at += 1;
+            Some(b)
+        }
+        fn varint(&mut self) -> Option<usize> {
+            let mut v = 0usize;
+            for shift in (0..35).step_by(7) {
+                let b = self.byte()?;
+                v |= usize::from(b & 0x7f) << shift;
+                if b < 0x80 {
+                    return Some(v);
+                }
+            }
+            None
+        }
+        fn string(&mut self) -> Option<String> {
+            let n = self.varint()?;
+            let s = self.bytes.get(self.at..self.at.checked_add(n)?)?;
+            self.at += n;
+            String::from_utf8(s.to_vec()).ok()
+        }
+        fn settings(&mut self) -> Option<BTreeMap<String, Setting>> {
+            let n = self.varint()?;
+            let mut out = BTreeMap::new();
+            for _ in 0..n {
+                let name = self.string()?;
+                let value = match self.byte()? {
+                    0 => Setting::Enum(self.string()?),
+                    1 => Setting::Num(self.byte()?),
+                    2 => Setting::Bool(match self.byte()? {
+                        0 => false,
+                        1 => true,
+                        _ => return None,
+                    }),
+                    _ => return None,
+                };
+                out.insert(name, value);
+            }
+            Some(out)
+        }
+    }
+    let mut r = Reader { bytes, at: 0 };
+    r.byte()?;
+    let version = r.string()?;
+    let target = r.string()?;
+    let shared = r.settings()?;
+    let isa = r.settings()?;
+    Some(Engine {
+        version,
+        target,
+        shared,
+        isa,
+        tunables: bytes.get(r.at..)?.to_vec(),
+    })
+}
+
+/// The bytes of the section `.wasmtime.engine` of `cwasm` (`objcopy`).
+///
+/// # Errors
+/// `objcopy` cannot run or the file has no such section.
+#[allow(
+    clippy::large_stack_frames,
+    reason = "std::process::Command is large; xtask is a host tool"
+)]
+pub fn engine_section(cwasm: &Path) -> anyhow::Result<Vec<u8>> {
+    let out = cwasm.with_extension("engine");
+    let status = Command::new("objcopy")
+        .args(["-O", "binary", "--only-section=.wasmtime.engine"])
+        .arg(cwasm)
+        .arg(&out)
+        .status()
+        .context("cannot run objcopy")?;
+    if !status.success() {
+        bail!("objcopy cannot read {}", cwasm.display());
+    }
+    let bytes = std::fs::read(&out)?;
+    let _ = std::fs::remove_file(&out);
+    if bytes.is_empty() {
+        bail!("{} has no section .wasmtime.engine", cwasm.display());
+    }
+    Ok(bytes)
+}
+
+/// Every difference of an engine section from the pinned translation: the target, the shared
+/// settings of [`SHARED_SETTINGS`], every flag of [`ISA_FLAGS`] and the tunables ([`TUNABLES`],
+/// which hold `-C inlining=n`).
+#[must_use]
+pub fn engine_differences(e: &Engine) -> Vec<String> {
+    let mut out = Vec::new();
+    if e.target != TARGET {
+        out.push(format!("the target is {}, {TARGET} is pinned", e.target));
+    }
+    for (name, want) in SHARED_SETTINGS {
+        let got = e.shared.get(name);
+        if got != Some(&Setting::Enum(want.to_string())) {
+            out.push(format!("the setting {name} is {got:?}, {want} is pinned"));
+        }
+    }
+    for (name, on) in ISA_FLAGS {
+        let got = e.isa.get(name);
+        if got != Some(&Setting::Bool(on)) {
+            out.push(format!(
+                "the Cranelift flag {name} is {got:?}, {on} is pinned"
+            ));
+        }
+    }
+    let hex = e.tunables.iter().fold(String::new(), |mut h, b| {
+        let _ = write!(h, "{b:02x}");
+        h
+    });
+    if hex != TUNABLES {
+        out.push(format!(
+            "the tunables are {hex}, the pinned translation (inlining off) has {TUNABLES}"
+        ));
+    }
+    out
 }
 
 /// Compiles `wasm` to `cwasm` with the pinned translation and checks the ISA flags and the
@@ -143,9 +295,9 @@ pub fn compile(wasm: &Path, cwasm: &Path) -> anyhow::Result<()> {
         .output()
         .context("cannot run wasmtime")?;
     let text = String::from_utf8_lossy(&out.stdout);
-    if version_of(&text) != Some(WASMTIME_VERSION) {
+    if text.trim() != WASMTIME_VERSION_LINE {
         bail!(
-            "wasmtime {WASMTIME_VERSION} is pinned, found `{}`",
+            "the release binary `{WASMTIME_VERSION_LINE}` is pinned, found `{}`",
             text.trim()
         );
     }
@@ -164,18 +316,11 @@ pub fn compile(wasm: &Path, cwasm: &Path) -> anyhow::Result<()> {
     if !status.success() {
         bail!("wasmtime compile failed for {}", wasm.display());
     }
-    let bytes = std::fs::read(cwasm)?;
-    if !bytes.windows(TARGET.len()).any(|w| w == TARGET.as_bytes()) {
-        bail!("{} is not compiled for {TARGET}", cwasm.display());
-    }
-    for (name, on) in ISA_FLAGS {
-        if engine_flag(&bytes, name) != Some(on) {
-            bail!(
-                "{}: the Cranelift flag {name} is {:?}, {on} is pinned",
-                cwasm.display(),
-                engine_flag(&bytes, name)
-            );
-        }
+    let engine = parse_engine(&engine_section(cwasm)?)
+        .ok_or_else(|| anyhow!("{}: the engine section cannot be read", cwasm.display()))?;
+    let differences = engine_differences(&engine);
+    if !differences.is_empty() {
+        bail!("{}: {}", cwasm.display(), differences.join("; "));
     }
     Ok(())
 }
@@ -466,11 +611,55 @@ mod tests {
         assert_eq!(r.jumps.get(&("m.cwasm".into(), 0x20, 0x10)), Some(&4));
     }
 
+    /// `<len><bytes>` of a short string.
+    fn string(out: &mut Vec<u8>, s: &str) {
+        out.push(u8::try_from(s.len()).unwrap());
+        out.extend_from_slice(s.as_bytes());
+    }
+
     #[test]
-    fn engine_flags_are_read() {
-        let bytes = b"\x08has_avx2\x02\x01\x0bhas_avx512f\x02\x00";
-        assert_eq!(engine_flag(bytes, "has_avx2"), Some(true));
-        assert_eq!(engine_flag(bytes, "has_avx512f"), Some(false));
-        assert_eq!(engine_flag(bytes, "has_fma"), None);
+    fn the_engine_section_is_read_by_name_and_checked() {
+        // A section of the pinned translation: tag, version, target, three shared settings,
+        // the ISA flags, the tunables.
+        let mut b = vec![0u8];
+        string(&mut b, "50");
+        string(&mut b, TARGET);
+        b.push(3);
+        for (name, value) in [
+            ("regalloc_algorithm", "backtracking"),
+            ("opt_level", "speed"),
+        ] {
+            string(&mut b, name);
+            b.push(0);
+            string(&mut b, value);
+        }
+        string(&mut b, "probestack_size_log2");
+        b.extend_from_slice(&[1, 12]);
+        b.push(u8::try_from(ISA_FLAGS.len()).unwrap());
+        for (name, on) in ISA_FLAGS {
+            string(&mut b, name);
+            b.extend_from_slice(&[2, u8::from(on)]);
+        }
+        for k in (0..TUNABLES.len()).step_by(2) {
+            b.push(u8::from_str_radix(&TUNABLES[k..k + 2], 16).unwrap());
+        }
+        let e = parse_engine(&b).unwrap();
+        assert_eq!((e.version.as_str(), e.target.as_str()), ("50", TARGET));
+        assert_eq!(
+            e.shared.get("probestack_size_log2"),
+            Some(&Setting::Num(12))
+        );
+        assert_eq!(engine_differences(&e), Vec::<String>::new());
+        // Another opt level, an AVX-512 flag and inlining (the tunable byte 32) are found.
+        let mut other = e.clone();
+        other
+            .shared
+            .insert("opt_level".into(), Setting::Enum("none".into()));
+        other.isa.insert("has_avx512f".into(), Setting::Bool(true));
+        if let Some(t) = other.tunables.get_mut(32) {
+            *t = 0;
+        }
+        assert_eq!(engine_differences(&other).len(), 3);
+        assert!(parse_engine(&b[..20]).is_none());
     }
 }

@@ -106,14 +106,23 @@ def comparison_cell(name, kind):
     return name if kind == LIBRARY else f"{OWN}: {name}"
 
 
+# The level whose cycle records (`wasm32.json` of the results directory, round O4) are not
+# published yet: until steps 6 and 8 of O4 `simd128` is shown and judged in wasm instructions
+# (`benches/results/wasm32.json`, D3301), as `cargo xtask check cycles` leaves it out.
+IN_INSTRUCTIONS = "simd128"
+
+
 def load(results_dir):
-    """The results documents of the directory, by platform."""
+    """The results documents of the directory, by platform, without the cycle records of
+    IN_INSTRUCTIONS (D3301); a document left without a level is left out."""
     docs = {}
     for f in sorted(os.listdir(results_dir)):
         if f.endswith(".json"):
             with open(os.path.join(results_dir, f)) as fh:
                 d = json.load(fh)
-            docs[d["platform"]] = d
+            d.get("levels", {}).pop(IN_INSTRUCTIONS, None)
+            if d.get("levels"):
+                docs[d["platform"]] = d
     return docs
 
 

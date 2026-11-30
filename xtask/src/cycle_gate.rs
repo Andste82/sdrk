@@ -60,7 +60,9 @@
 //! never fails: every SIMD entry and level above 0.80 of its own fallback on a model, and every
 //! kernel entry and level without a foreign reference ([`crate::gap_report`]).
 //!
-//! The instruction judgement of `simd128` stays in `cargo xtask count`.
+//! The instruction judgement of `simd128` stays in `cargo xtask count` until step 6 of round O4
+//! (D3301): the cycle records of `simd128` (`benches/results/cycles/wasm32.json`) are measured,
+//! compared for drift and published, but not yet judged here ([`judged_in_cycles`]).
 #![allow(clippy::print_stdout, clippy::print_stderr)]
 
 use std::collections::BTreeMap;
@@ -87,6 +89,18 @@ const FALLBACK: &str = "_fallback";
 const RUNTIME_LEVEL: &str = "avx2-runtime";
 /// The level whose record holds the library's cycles and SNR for [`RUNTIME_LEVEL`].
 const RUNTIME_LIBRARY_LEVEL: &str = "avx2";
+/// The level whose cycle records are not judged yet: `simd128` is judged in wasm instructions by
+/// `cargo xtask count` until step 6 of round O4, after the maintainer has seen its cycles
+/// (D3301).
+const JUDGED_IN_INSTRUCTIONS: &str = "simd128";
+
+/// Whether `check cycles` judges the records of `level`: it has core models and is not
+/// [`JUDGED_IN_INSTRUCTIONS`].
+#[must_use]
+pub fn judged_in_cycles(level: &str) -> bool {
+    crate::mca::models(level).is_some() && level != JUDGED_IN_INSTRUCTIONS
+}
+
 /// The note of an entry that the level does not measure.
 const NOT_MEASURED: &str = "not simulated: not measured at";
 
@@ -208,7 +222,8 @@ fn model(r: &Value, key: &str) -> Option<Model> {
     })
 }
 
-/// Adds the records of one results document (`file` names it in the messages) to `into`.
+/// Adds the records of one results document (`file` names it in the messages) to `into`; the
+/// records of [`JUDGED_IN_INSTRUCTIONS`] are left out (D3301).
 ///
 /// # Errors
 /// Invalid JSON, a document without `levels`, a level that is already in `into` (two files
@@ -225,6 +240,9 @@ pub fn add_results(file: &Path, text: &str, into: &mut Results) -> anyhow::Resul
         .and_then(Value::as_object)
         .ok_or_else(|| anyhow!("{} has no `levels`", file.display()))?;
     for (level, l) in levels {
+        if level == JUDGED_IN_INSTRUCTIONS {
+            continue;
+        }
         if into.contains_key(level) {
             bail!("the level {level} is in two results files");
         }
@@ -320,6 +338,63 @@ pub fn load(dir: &Path) -> anyhow::Result<Results> {
         add_results(f, &text, &mut out)?;
     }
     Ok(out)
+}
+
+/// Fails on results without a simulated record (every partition failed would pass every
+/// gate); a measurement of `simd128` alone has records, which are not judged yet (D3301).
+fn require_records(dir: &Path, results: &Results) -> anyhow::Result<()> {
+    if results
+        .values()
+        .flat_map(|rows| rows.values())
+        .any(Option::is_some)
+    {
+        return Ok(());
+    }
+    let unjudged = unjudged_records(dir)?;
+    if unjudged == 0 {
+        bail!(
+            "{} holds no simulated record: nothing to judge",
+            dir.display()
+        );
+    }
+    println!(
+        "check cycles: {} holds only the {unjudged} records of `{JUDGED_IN_INSTRUCTIONS}`, which are not judged in cycles yet (D3301)",
+        dir.display()
+    );
+    Ok(())
+}
+
+/// The number of simulated records of [`JUDGED_IN_INSTRUCTIONS`] in the results files of `dir`,
+/// which [`load`] leaves out (D3301).
+///
+/// # Errors
+/// The directory or a file cannot be read or parsed.
+#[allow(
+    clippy::large_stack_frames,
+    reason = "the Windows file system calls are large; xtask is a host tool"
+)]
+pub fn unjudged_records(dir: &Path) -> anyhow::Result<usize> {
+    let mut n = 0;
+    for e in std::fs::read_dir(dir).with_context(|| format!("cannot read {}", dir.display()))? {
+        let p = e?.path();
+        if p.extension().is_none_or(|x| x != "json") {
+            continue;
+        }
+        let text =
+            std::fs::read_to_string(&p).with_context(|| format!("cannot read {}", p.display()))?;
+        let doc: Value =
+            serde_json::from_str(&text).with_context(|| format!("cannot parse {}", p.display()))?;
+        n += doc
+            .pointer(&format!("/levels/{JUDGED_IN_INSTRUCTIONS}/entries"))
+            .and_then(Value::as_object)
+            .map_or(0, |entries| {
+                entries
+                    .values()
+                    .filter(|r| r.get("reference_model").is_some())
+                    .count()
+            });
+    }
+    Ok(n)
 }
 
 /// Cycles per sample in hundredths, as the tables publish them.
@@ -1143,7 +1218,7 @@ pub fn judge_release(
         }
     }
     for (entry, level, limit) in limits.iter() {
-        if limit.status == Status::Info || crate::mca::models(level).is_none() {
+        if limit.status == Status::Info || !judged_in_cycles(level) {
             continue;
         }
         // A level with a core model that the results lack as a whole (a lost results file or
@@ -1605,17 +1680,7 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
         .clone()
         .unwrap_or_else(|| crate::cycle_results::dir(root));
     let results = load(&dir)?;
-    // Empty results (every partition failed) would pass every gate.
-    if results
-        .values()
-        .flat_map(|rows| rows.values())
-        .all(Option::is_none)
-    {
-        bail!(
-            "{} holds no simulated record: nothing to judge",
-            dir.display()
-        );
-    }
+    require_records(&dir, &results)?;
     let limits_json = read("benches/limits.json")?;
     let open_items = read("docs/open-items.md")?;
     let fallbacks = judge_fallbacks(&results, &limits_json, &open_items, o.partial)?;
@@ -1761,6 +1826,28 @@ mod tests {
 
     fn gate(r: &Results, limits: &str) -> Gate {
         judge_release(r, None, &Limits::parse(limits).unwrap(), OPEN, false)
+    }
+
+    #[test]
+    fn the_cycle_records_of_simd128_are_not_judged_yet() {
+        // D3301: until step 6 of O4 `simd128` is judged in instructions by `cargo xtask count`.
+        let doc = r#"{"levels": {"simd128": {"entries": {
+            "k": {"compared_with": "kfr", "reference_model": {"cpu": "znver3", "ours": {"cycles_per_sample": 9.0}, "comparison": {"cycles_per_sample": 1.0}, "ratio": 9.0},
+                  "counter_model": {"cpu": "alderlake", "ours": {"cycles_per_sample": 9.0}, "comparison": {"cycles_per_sample": 1.0}, "ratio": 9.0}}}}}}"#;
+        let mut r = Results::new();
+        add_results(Path::new("wasm32.json"), doc, &mut r).unwrap();
+        assert!(r.is_empty());
+        assert!(!judged_in_cycles("simd128"));
+        assert!(judged_in_cycles("avx2"));
+        let g = gate(
+            &r,
+            &limits_with(r#""k": {"simd128": {"status": "release"}}"#),
+        );
+        assert!(g.findings.is_empty(), "{:?}", g.findings);
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("wasm32.json"), doc).unwrap();
+        assert_eq!(unjudged_records(dir.path()).unwrap(), 1);
+        assert!(load(dir.path()).unwrap().is_empty());
     }
 
     #[test]

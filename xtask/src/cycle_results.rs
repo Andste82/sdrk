@@ -373,7 +373,7 @@ pub fn require_corrected_llvm_mca() -> anyhow::Result<()> {
 /// The tools of the records of `platform`: the `llvm-mca` build (it must have the corrections of
 /// D942), the Rust compiler of the work tree, the compilers of the C references (from their
 /// manifest, `benches/target/refs/<platform>/refs.json`) and the profilers of the levels of the
-/// platform (Intel SDE, Valgrind, QEMU).
+/// platform (Intel SDE, Valgrind, QEMU, wasmtime).
 ///
 /// # Errors
 /// `llvm-mca` cannot run or lacks the corrections of D942.
@@ -419,6 +419,22 @@ pub fn tools(root: &Path, platform: &str) -> anyhow::Result<Value> {
             t.insert(
                 "sde".into(),
                 json!(version_line(&sde, &["-version"], "Version", root).unwrap_or_else(missing)),
+            );
+        }
+        "wasm32" => {
+            t.insert(
+                "valgrind".into(),
+                json!(
+                    version_line(valgrind, &["--version"], "valgrind", root)
+                        .unwrap_or_else(missing)
+                ),
+            );
+            t.insert(
+                "wasmtime".into(),
+                json!(
+                    version_line(Path::new("wasmtime"), &["--version"], "wasmtime", root)
+                        .unwrap_or_else(missing)
+                ),
             );
         }
         "aarch64" => {

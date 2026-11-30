@@ -88,7 +88,8 @@ Up to M25.1 the milestones are strictly sequential: each depends on all previous
 | M55 | [M55-pilot-equalize.md](M55-pilot-equalize.md) | 10 | Kernel `pilot_equalize` (`C32`): OFDM pilot-based LS channel estimate, frequency interpolation, time smoothing, one-tap equalization by reciprocals, common-phase correction against the previous smoothed estimate, a defined zero threshold; SIMD on every level; `CQ15` a backlog item (revised 2026-11-17) |
 | M56 | [M56-fwht.md](M56-fwht.md) | 10 | Kernel `fwht` (`C32`/`CQ15`): fast Walsh–Hadamard transform (Sylvester ordering), the spreading transform of MC-CDMA; `CQ15` per-stage rounding shift as the M07 FFT (scalings `Unscaled`/`Fixed`/`BlockFloat`, §C.2), reference in butterfly order; SIMD on every level; last of the DSSS/OFDM kernel series (revised 2026-11-17) |
 | M57 | [M57-tetra-bsch.md](M57-tetra-bsch.md) | 10 | Planned (2026-11-28). TETRA downlink synchronization: the generic kernel `viterbi` (K 3 to 9, 2 to 4 outputs, `i16` modulo metrics, SIMD) with `convolutional_encode`, the bit helpers `Lfsr`, `MultiplicativeInterleaver`, `IndexPuncture` and `crc_bits` in `sdrk-proto`, `sdrk_proto::tetra`, the composite `tetra_bsch_decode` (frequency correction field search on phase steps, BSCH decoding), `tetra_parse` (SYNC PDU as JSON), flow `tetra_bsch_receiver` |
-| M58 | [M58-ofdm-lanes.md](M58-ofdm-lanes.md) | 10 | Planned (2026-11-30). OFDM core on lanes, first of the DAB series (M58 to M63): `to_lanes`/`from_lanes` with a frame pattern, `fft`/`ifft` on lanes, kernels `mul_conj_lag` (`differential_demod`/`differential_mod`, stream and lanes) and `moving_sum`, `subcarrier_demap`/`subcarrier_map` with a permutation, `bit_order` of `symbol_demap`, `conjugate_b` of `mul`, lane step tags, `Lanes` as a chain item; DAB mode I as the first preset |
+| M58 | [M58-ofdm-lanes.md](M58-ofdm-lanes.md) | 10 | Planned (2026-11-30). OFDM demodulator on lanes, first of the DAB series (M58 to M63): `to_lanes` with a frame pattern, `fft` on lanes, kernels `differential_detect` (`differential_demod`, stream and lanes) and `moving_sum`, `subcarrier_demap` with a permutation, `bit_order` of `symbol_demap`, composite `ofdm_demod`, `conjugate_b` of `mul`, lane step tags, `Lanes` as a chain item; DAB mode I as the first preset |
+| M58.1 | [M58.1-ofdm-mod.md](M58.1-ofdm-mod.md) | 10 | Planned (2026-11-30). OFDM modulator on lanes, the mirror of M58: `from_lanes` (guard, frame pattern, symbol edge window), `ifft`, kernel `differential_encode` (`differential_mod`), `subcarrier_map` with pilots and reference symbols, `bit_order` of `symbol_map`, composite `ofdm_mod`; DAB mode I preset (null symbol, phase reference symbol); loop tests against M58 |
 | M59 | [M59-ofdm-sync.md](M59-ofdm-sync.md) | 10 | Planned (2026-11-30). Composite `ofdm_sync` (null symbol or guard correlation, fractional and integer frequency offset, fine timing from the impulse response, sample clock tracking through `resample`, `LockWatch`); OFDM channel of the testkit; `dab_mod` (OFDM part) as the test transmitter |
 | M60 | [M60-channel-coding-2.md](M60-channel-coding-2.md) | 10 | Planned (2026-11-30). Channel coding, part 2: pattern puncturing (`puncture`/`depuncture`, profiles per block or stream, runtime), the delay-line form of `bit_interleave`/`bit_deinterleave`, `field_demux` with runtime fields, packet tags; DAB presets (PI_1 to PI_24, FIC, EEP, UEP, time interleaving, energy dispersal) and DVB presets |
 | M61 | [M61-dab-fic.md](M61-dab-fic.md) | 10 | Planned (2026-11-30). DAB FIC and ensemble: generic `bitfield_parse` (table-driven, JSON) with the FIG tables, `frame_clock`, composites `dab_fic_decode` and `dab_demod`, controller `DabService`, flow `dab_ensemble` |
@@ -152,8 +153,9 @@ From M26 on, the dependencies (the *Depends on* line of each file; dependencies 
 | M55 `pilot_equalize` | M07, M45 | everything after M45 |
 | M56 `fwht` | M29 | everything after M29 |
 | M57 TETRA BSCH, `viterbi` | M13, M37, M38, M39.1, M40.1, M44.1.1 | everything after M44.1.1 |
-| M58 OFDM core on lanes | M07, M30, M44.1, M45 | M51–M57 |
-| M59 OFDM synchronisation | M28, M44.1, M48, M50, M58 | M51–M57, M60 |
+| M58 OFDM demodulator on lanes | M07, M30, M44.1, M45 | M51–M57 |
+| M58.1 OFDM modulator on lanes | M44.1, M58 | M51–M57, M60 |
+| M59 OFDM synchronisation | M28, M44.1, M48, M50, M58, M58.1 | M51–M57, M60 |
 | M60 Channel coding, part 2 | M37, M57 | M51–M56, M58, M59 |
 | M61 DAB FIC and ensemble | M39.1, M58, M59, M60 | M51–M56 |
 | M62 DAB audio (MP2) | M22, M61 | M51–M56 |
@@ -248,13 +250,13 @@ Every golden case has a fixed seed; ranges keep cases independent so that adding
 | 890–899 | M44.3 (the equalizer switch) |
 | 900–909 | M44.4 (SNR estimate, restart, dense blind start) |
 | 910–929 | M57 (TETRA BSCH, `viterbi`) |
-| 930–939 | M58 (OFDM core on lanes) |
+| 930–939 | M58 (OFDM demodulator on lanes) |
 | 940–949 | M59 (OFDM synchronisation) |
 | 950–959 | M60 (channel coding, part 2) |
 | 960–969 | M61 (DAB FIC and ensemble) |
 | 970–979 | M62 (DAB audio, MP2) |
 | 980–989 | M63 (DAB+) |
-| 990–999 | free, for backlog milestones |
+| 990–999 | M58.1 (OFDM modulator on lanes) |
 | 1000+ | benchmark inputs (M13, M16) — not golden vectors |
 
 ## Files in this directory

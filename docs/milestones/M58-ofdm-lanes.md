@@ -1,12 +1,12 @@
-# M58 — OFDM core on lanes: `to_lanes`, `fft`, `differential_demod`, `subcarrier_demap`
+# M58 — OFDM demodulator on lanes: `to_lanes`, `fft`, `differential_demod`, `subcarrier_demap`, `ofdm_demod`
 
-> Plan: [PLAN.md › Phase 10](../PLAN.md#phase-10--digital-modes) · Depends on: [M07](M07-fft.md), [M30](M30-two-port-blocks.md), [M44.1](M44.1-qam-building-blocks.md) (`symbol_demap`), [M45](M45-channelizer.md) (lane ports) · Next: [M59](M59-ofdm-sync.md)
+> Plan: [PLAN.md › Phase 10](../PLAN.md#phase-10--digital-modes) · Depends on: [M07](M07-fft.md), [M30](M30-two-port-blocks.md), [M44.1](M44.1-qam-building-blocks.md) (`symbol_demap`), [M45](M45-channelizer.md) (lane ports) · Next: [M58.1](M58.1-ofdm-mod.md) (the transmit side)
 
-> **Status: planned** (written 2026-11-30 from the DAB gap analysis of the project, `analysen/dab-gap-analyse.md` §9 and §10). First milestone of the DAB series (M58 to M63). Every block here is generic (OFDM on lanes); DAB transmission mode I is the first **preset**, DVB-T and the OFDM experiments of the LPD series are the next users. The numeric formulas of the kernels are fixed here; the DAB constants (frequency interleaving, QPSK bit order) are taken from ETSI EN 300 401 when the Python model is written and checked by the golden cases. The decisions to confirm before the work starts are in §9.
+> **Status: planned** (written 2026-11-30 from the DAB gap analysis of the project, `analysen/dab-gap-analyse.md` §9 and §10). First milestone of the DAB series (M58 to M63). It holds the **receive** side; the transmit side, with the mirror names `from_lanes`, `ifft`, `differential_mod`, `subcarrier_map`, `symbol_map` and the composite `ofdm_mod`, is [M58.1](M58.1-ofdm-mod.md). Every block here is generic (OFDM on lanes); DAB transmission mode I is the first **preset**, DVB-T and the OFDM experiments of the LPD series are the next users. The numeric formulas of the kernels are fixed here; the DAB constants (frequency interleaving, QPSK bit order) are taken from ETSI EN 300 401 when the Python model is written and checked by the golden cases. The decisions to confirm before the work starts are in §9.
 
 ## Goal
 
-The lane blocks that turn a synchronised complex stream into soft bits of an OFDM signal and back, without the synchronisation itself (M59): serial to parallel with a guard interval and a **frame pattern** (`to_lanes`, `from_lanes`), the FFT of one lane step (`fft`, `ifft`), **differential detection** between steps or samples (`differential_demod`, `differential_mod`), a sliding sum (`moving_sum`), the selection and **permutation** of subcarriers (`subcarrier_demap`, `subcarrier_map`), and the planar bit order of `symbol_demap`. With these, a DAB mode I signal with known timing and frequency decodes to the soft bits of every OFDM symbol, bit for bit as the Python model.
+The lane blocks that turn a synchronised complex stream into soft bits of an OFDM signal, without the synchronisation itself (M59) and without the transmit side (M58.1): serial to parallel with a guard interval and a **frame pattern** (`to_lanes`), the FFT of one lane step (`fft`), **differential detection** between steps or samples (`differential_demod`), a sliding sum (`moving_sum`), the selection and **permutation** of subcarriers (`subcarrier_demap`), the planar bit order of `symbol_demap`, and the composite `ofdm_demod` that chains them. With these, a DAB mode I signal with known timing and frequency (frames of the Python model) decodes to the soft bits of every OFDM symbol, bit for bit as the model.
 
 ## Why
 
@@ -144,28 +144,28 @@ Additional rules:
 ## Scope
 
 **In:**
-- the kernels `mul_conj_lag` (`C32`) and `moving_sum` (`f32`, `C32`) in `sdrk_core::kernels::ofdm`, Fallback, Reference, facade delegation, SIMD paths on every level (shared conventions §D), contract rows;
+- the kernels `differential_detect` (`C32`) and `moving_sum` (`f32`, `C32`) in `sdrk_core::kernels::ofdm`, Fallback, Reference, facade delegation, SIMD paths on every level (shared conventions §D), contract rows;
 - the parameter `conjugate_b` of `mul` (all types of `mul`);
-- the kinds `to_lanes`, `from_lanes`, `fft`, `ifft`, `differential_demod`, `differential_mod`, `moving_sum`, `subcarrier_demap`, `subcarrier_map` with their blocks;
-- the parameter `bit_order` of `symbol_demap` (and of `symbol_map`, so that the pair stays symmetric);
+- the kinds `to_lanes`, `fft`, `differential_demod`, `moving_sum`, `subcarrier_demap` with their blocks, and the composite `ofdm_demod` (§8);
+- the parameter `bit_order` of `symbol_demap` (the same parameter of `symbol_map` is M58.1);
 - **lane step metadata** (§2) and `Lanes<T>` as a `ChainItem`;
-- the preset `dab_mode1` of `to_lanes`, `from_lanes`, `subcarrier_demap`, `subcarrier_map` and `symbol_demap` (`bit_order`) in `sdrk_proto::dab`;
+- the preset `dab_mode1` of `to_lanes`, `subcarrier_demap` and `symbol_demap` (`bit_order`) in `sdrk_proto::dab`, shared with M58.1;
 - golden cases, tests, `cargo measure` entries, `docs/blocks.md`, `docs/pipeline.md`, `docs/timing.md`, `docs/kernels.md`, schema, WASM kind list, CHANGELOG, decisions log.
 
-**Out:** synchronisation (null symbol, frequency and timing, clock tracking: M59); channel coding (M60); `pilot_equalize` (M55, not needed by DAB); `CQ15` variants of the new kernels (backlog with the other digital `CQ15` variants, D529); the composite `ofdm_demod` (needs a pilot layout; with DVB-T); FBMC.
+**Out:** the transmit side (`from_lanes`, `ifft`, `differential_mod` with the kernel `differential_encode`, `subcarrier_map`, `bit_order` of `symbol_map`, `ofdm_mod`: M58.1); the pilot-based equalisation inside `ofdm_demod` (`equalize: pilots`, after M55); synchronisation (null symbol, frequency and timing, clock tracking: M59); channel coding (M60); `pilot_equalize` (M55, not needed by DAB); `CQ15` variants of the new kernels (backlog with the other digital `CQ15` variants, D529); FBMC.
 
 ## Specification
 
 General rules of M19 and M29 apply. New kernels follow the shared conventions §D (SIMD rule, reduction order) of [CONVENTIONS-M49-M56.md](CONVENTIONS-M49-M56.md).
 
-### 1. Kernel `mul_conj_lag` and kind `differential_demod`
+### 1. Kernel `differential_detect` and kind `differential_demod`
 
 `y[n] = x[n] · conj(x[n − D])`, the product of the `mul` fallback (both products before the sum, no FMA, R6.5), for a lag `D ≥ 1`. The kernel keeps the last `D` inputs as state (block-size invariant, R6.2). On a stream the lag is in samples; on lanes it is in **steps** and applies per lane (`D` steps of `W` lanes kept).
 
 - **Normalisation** (`normalize`): `none` (the product), `unit` (`y / |y|`, a zero product stays 0; one `sqrt_f32` and one division) or `power` (`y / (|x[n−D]|^2)`, the zero threshold of M55 §2.1). Soft bits of DQPSK use `none` (the amplitude is the reliability); `unit` is for displays and phase statistics.
 - **Phase offset** (`phase_offset_deg`, build): a fixed rotation of the output by a constant factor (π/4-DQPSK puts the decision points on the axes with −45°). Exact for multiples of 90° (shared conventions §A), otherwise one complex product with a factor rounded once.
 - **Frame reset** (`reset_on_frame`, lanes only): at a step with the frame-start mark (§2) the output is not written for that step (the step is the reference only) and the stored step is replaced. DAB: the phase reference symbol is step 0 of every frame.
-- `differential_demod`: `C32` or `Lanes<C32>` in, the same type out, ratio 1 (minus one step per frame with `reset_on_frame`, timing `Variable` then). `differential_mod`: the transmit inverse `y[n] = y[n − D] · x[n]` (a feedback, primitive), with `start` = `ones` or a reference given per frame (`reference` = preset name). The DAB preset gives the phase reference symbol as the reference (§6).
+- `differential_demod`: `C32` or `Lanes<C32>` in, the same type out, ratio 1 (minus one step per frame with `reset_on_frame`, timing `Variable` then). The transmit inverse `differential_mod` is M58.1.
 - The same kernel is the **guard-interval correlation** of every OFDM synchroniser (`D` = FFT size, followed by `moving_sum` over the guard length) and the delay-and-multiply detector of the LPD analysis; M59 uses it so.
 
 ### 2. Lane step metadata and `Lanes` as a chain item
@@ -174,7 +174,7 @@ General rules of M19 and M29 apply. New kernels follow the shared conventions §
 - `Lanes<T>` becomes a `ChainItem`, so that a `Chain` (M27) can carry lane blocks (today they are wired by hand, see `channel_select`). Frames and packets stay non-chain items.
 - The pipeline shows the tag in `readStream` of a lane output only through a second accessor (`readLaneTags`), so that existing lane outputs do not change.
 
-### 3. Kinds `to_lanes` and `from_lanes`
+### 3. Kind `to_lanes`
 
 `to_lanes`: `C32` stream → `Lanes<C32>` of width `fft_size`.
 
@@ -188,12 +188,12 @@ General rules of M19 and M29 apply. New kernels follow the shared conventions §
 | `start` | packets port `b` (optional) | a packet with a sample index (from M59) sets the start of the next frame; without it the frame starts at sample 0 |
 
 - Output: one lane step per kept symbol, with the step tag (§2). Timing `Variable` when `frame` drops segments, else ratio `1 / (guard_len + fft_size)`.
-- `from_lanes`: the inverse (transmit and tests): writes the guard (`cp`: the last `guard_len` samples of the symbol in front; `zp`: zeros) and the dropped segments of the pattern as zeros. `window_len` (I64, build, 0) is reserved for a raised-cosine edge window and stays 0 in this milestone.
+- The transmit inverse `from_lanes` is M58.1.
 - Preset `dab_mode1`: `fft_size` 2048, `guard` `cp`, `guard_len` 504, `frame` = `[{2656, drop}, 76 × {2552, keep}]` (196 608 samples = 96 ms at 2.048 MS/s). Values from EN 300 401 (transmission mode I), checked in the golden generator.
 
-### 4. Kinds `fft` and `ifft` on lanes
+### 4. Kind `fft` on lanes
 
-`Lanes<C32>` (width `N`) → `Lanes<C32>` (width `N`), one transform per step through the `fft` kernel of M07 (`C32`).
+`Lanes<C32>` (width `N`) → `Lanes<C32>` (width `N`), one transform per step through the `fft` kernel of M07 (`C32`). The kind `ifft` (same parameters) is M58.1.
 
 - `shift` (Bool, build, false): `fftshift` (DC in the middle, lane `k` = carrier `k − N/2`), so that the negative carriers come first.
 - `scale` (enum, build, `none`; `none`, `unitary`, `inverse`): `none` as the kernel, `unitary` 1/√N, `inverse` 1/N (rounded once to f32).
@@ -207,7 +207,7 @@ General rules of M19 and M29 apply. New kernels follow the shared conventions §
 - `output` (enum, build, `sum`; `sum`, `mean`), `length` L (I64, build, required; 1 … 65536), `decimation` (I64, build, 1; output every `decimation` samples).
 - Users: the null symbol detector (power over the null length), the guard correlation sum (M59), `energy_detect` of the LPD analysis, burst detection.
 
-### 6. Kinds `subcarrier_demap` and `subcarrier_map`
+### 6. Kind `subcarrier_demap`
 
 `subcarrier_demap`: `Lanes<C32>` (width `N`) → `C32` stream (the selected carriers of every step, in output order) or `Lanes<C32>` (width `K`, `output: lanes`).
 
@@ -219,48 +219,55 @@ General rules of M19 and M29 apply. New kernels follow the shared conventions §
 | `output` | `stream` (default) or `lanes` |
 
 - The permutation is computed once at construction into an index table (`K` `u16`), so the per-step work is a gather. No kernel: a gather has no arithmetic (the SIMD gather of M55 §6 may be used, it gives the same bits).
-- `subcarrier_map`: the inverse for the transmitter (unused lanes 0).
+- The transmit inverse `subcarrier_map` (with pilots and reference symbols) is M58.1.
 - Preset `dab_mode1`: `K` = 1536, the frequency interleaving of EN 300 401 (the sequence Π(i) = (13 Π(i−1) + 511) mod 2048, Π(0) = 0, keeping 256 ≤ Π ≤ 1792 without 1024, carrier k = Π − 1024, as `lcg { 13, 511, 2048, 256, 1792, 1024 }`), output order = the order of the interleaved data. To be checked against the standard in the golden generator.
 - Step tags: in `stream` output the tag of a step is attached to its first carrier as a packet on an optional second output `tags` (so that `M60` can find frame starts in a soft-bit stream); in `lanes` output it passes.
 
-### 7. `bit_order` of `symbol_demap` and `symbol_map`
+### 7. `bit_order` of `symbol_demap`
 
 `bit_order` (enum, build, `interleaved`; `interleaved`, `planar`) and `planar_block` (I64, build, 0): with `planar`, a block of `B` symbols gives first the `B` bits of the real parts (first bit of every symbol), then the `B` bits of the imaginary parts (QPSK), instead of two bits per symbol in turn. Defined for `bpsk` (no change) and `qpsk` only in this milestone; other constellations reject `planar` (`invalid_value`). DAB: `planar_block` 1536 (EN 300 401 QPSK symbol mapping: bit n and bit n + K of the symbol). The default keeps every existing flow unchanged.
 
-### 8. Cost, SIMD plan and reference rows
+### 8. Composite `ofdm_demod`
 
-- `mul_conj_lag`: lane-parallel over samples or lanes; SIMD on every level, the product order of `mul`. Reference row: VOLK `volk_32fc_x2_multiply_conjugate_32fc` (same work).
+`C32` (synchronised) → `f32` soft bits, with the step tags on a packets output `tags`. Plan: `to_lanes` → `fft` → equalisation → `subcarrier_demap` → `symbol_demap`.
+
+- `equalize` (enum, build, `differential`): `differential` = `differential_demod` on lanes (lag 1, `reset_on_frame`); `none` (coherent constellations with an external correction, tests); `pilots` is reserved for the milestone after M55 (`pilot_equalize`).
+- Parameters: those of the four blocks a user sets, or `preset` (`dab_mode1`). The mirror of `ofdm_mod` of M58.1: the same preset gives the same layout on both sides.
+- Synchronisation sits in front (`ofdm_sync`, M59), as `ddc` sits in front of `psk_demod`.
+
+### 9. Cost, SIMD plan and reference rows
+
+- `differential_detect`: lane-parallel over samples or lanes; SIMD on every level, the product order of `mul`. Reference row: VOLK `volk_32fc_x2_multiply_conjugate_32fc` (same work).
 - `moving_sum`: SIMD on the recomputation tree and the update; reference row: none fair (VOLK has no sliding sum); information row: a C loop.
-- `cargo measure` entries `mul_conj_lag_2048`, `moving_sum_504`, each with `_fallback`; block entries for `to_lanes`, `fft` (lanes), `subcarrier_demap` with the DAB preset. Cycles per sample as in M13.1; `cargo xtask count --platform wasm32` for `simd128`.
+- `cargo measure` entries `differential_detect_2048`, `moving_sum_504`, each with `_fallback`; block entries for `to_lanes`, `fft` (lanes), `subcarrier_demap` with the DAB preset. Cycles per sample as in M13.1; `cargo xtask count --platform wasm32` for `simd128`.
 
-### 9. Decisions to confirm before the work starts
+### 10. Decisions to confirm before the work starts
 
 1. **Step tag** as a `u32` beside the lane values (§2) instead of a packet stream: it changes the lane buffer of M45 (a new field, existing producers write 0).
 2. **`moving_sum` schedule** (§5): block recomputation every `L` samples, or an exact integer accumulator (`i64` of the f32 bits is not exact) or Kahan summation; the recommendation is the block recomputation.
 3. **Sources:** EN 300 401 only; open DAB implementations (welle.io, dablin, gr-dab, OnAir; GPL) are not read, at most compared as black boxes (rule of the DAB/DVB roadmap).
-4. **`symbol_map` symmetry:** `bit_order` on both (recommendation) or only on `symbol_demap`.
 
 ## Tests
 
 Seeds 930 … 939.
 
-1. **Golden cases** (`tests/golden/sdrk_golden/cases/ofdm.py`, seeds 930 to 933): `mul_conj_lag` (stream, lag 1 and 2048; lanes, lag 1 with frame reset), `moving_sum` (`f32` and `C32`, L 504 and 2656, 10^5 samples, the drift bound of the schedule), `subcarrier_demap/dab_mode1` (the index table), `symbol_demap` `planar`; through the facade, `Fallback` and `Reference`, `==`, in 20 block orders.
+1. **Golden cases** (`tests/golden/sdrk_golden/cases/ofdm.py`, seeds 930 to 933): `differential_detect` (stream, lag 1 and 2048; lanes, lag 1 with frame reset), `moving_sum` (`f32` and `C32`, L 504 and 2656, 10^5 samples, the drift bound of the schedule), `subcarrier_demap/dab_mode1` (the index table), `ofdm_demod/dab_mode1` (model frames to soft bits), `symbol_demap` `planar`; through the facade, `Fallback` and `Reference`, `==`, in 20 block orders.
 2. **SIMD** (`sdrk-backend-simd/tests/ofdm.rs`, seed 934): every level equals the fallback bit for bit, including NaN, ±∞ and subnormal inputs.
-3. **Round trip without channel** (seed 935): random bits → `symbol_map` (`qpsk`, `planar`) → `subcarrier_map` (`dab_mode1`) → `differential_mod` (reference per frame) → `ifft` → `from_lanes` (`dab_mode1`) → `to_lanes` → `fft` → `differential_demod` → `subcarrier_demap` → `symbol_demap`: the hard decisions equal the bits for 10 frames; the step tags count 0 … 75 per frame with the frame-start bit on step 0.
-4. **DQPSK in noise** (seed 936): the chain of test 3 with AWGN at Es/N0 4 to 12 dB: the bit error rate within 1.1 times the theory of differentially detected QPSK; `window_offset` of −guard/2 changes nothing without a channel.
+3. **Receive chain on model frames** (seed 935): the Python model writes 10 DAB mode I frames from random bits (time-domain samples, stored as a golden case); `to_lanes` → `fft` → `differential_demod` → `subcarrier_demap` → `symbol_demap`: the hard decisions equal the bits; the step tags count 0 … 75 per frame with the frame-start bit on step 0. (The loop with the sdrk transmitter is a test of M58.1.)
+4. **DQPSK in noise** (seed 936): the frames of test 3 with AWGN of the testkit at Es/N0 4 to 12 dB: the bit error rate within 1.1 times the theory of differentially detected QPSK; `window_offset` of −guard/2 changes nothing without a channel.
 5. **Chunk invariance** (seed 937): tests 3 and 4 in 20 chunk plans equal the whole run (R6.2).
-6. **Kinds** (`sdrk-pipeline/tests/ofdm_kinds.rs`, seeds 938, 939): every kind validates, rejects wrong widths (`type_mismatch`), lists its parameters; `Lanes` in a `Chain`; `readLaneTags`; schema and descriptions in sync; the existing flows are unchanged by `bit_order` and `conjugate_b` defaults.
+6. **Kinds** (`sdrk-pipeline/tests/ofdm_kinds.rs`, seeds 938, 939): every kind validates, rejects wrong widths (`type_mismatch`), lists its parameters; `Lanes` in a `Chain`; `readLaneTags`; schema and descriptions in sync; the existing flows are unchanged by the `bit_order` and `conjugate_b` defaults.
 
 ## Acceptance
 
-R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-core --all-features`; `cargo test -p sdrk-backend-simd --all-features`; `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo test -p sdrk-proto --all-features`; `cargo xtask schema --check`; `cargo xtask check` (names, cycles); `cargo measure` for the entries of §8.
+R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-core --all-features`; `cargo test -p sdrk-backend-simd --all-features`; `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo test -p sdrk-proto --all-features`; `cargo xtask schema --check`; `cargo xtask check` (names, cycles); `cargo measure` for the entries of §9.
 
 ## Deliverables checklist
 
-- [ ] Kernels `mul_conj_lag` and `moving_sum` (Fallback, Reference, facade, SIMD on every level, `docs/kernels.md` contract rows, `docs/backends.md`)
+- [ ] Kernels `differential_detect` and `moving_sum` (Fallback, Reference, facade, SIMD on every level, `docs/kernels.md` contract rows, `docs/backends.md`)
 - [ ] `mul` parameter `conjugate_b`
 - [ ] Lane step tags, `readLaneTags`, `Lanes` as `ChainItem` (`docs/blocks.md`, `docs/pipeline.md`)
-- [ ] Kinds `to_lanes`, `from_lanes`, `fft`, `ifft`, `differential_demod`, `differential_mod`, `moving_sum`, `subcarrier_demap`, `subcarrier_map`; `bit_order` of `symbol_demap`/`symbol_map`
+- [ ] Kinds `to_lanes`, `fft`, `differential_demod`, `moving_sum`, `subcarrier_demap`; composite `ofdm_demod`; `bit_order` of `symbol_demap`
 - [ ] `sdrk_proto::dab` with the mode I constants and presets (each with its clause of EN 300 401)
 - [ ] Golden cases (seeds 930 to 933), Python model `ofdm.py`, tests 1 to 6
 - [ ] `cargo measure` entries with `_fallback` entries, `docs/performance.md`

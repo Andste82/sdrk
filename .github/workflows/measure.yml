@@ -353,7 +353,10 @@ jobs:
           }
           apt_update
           DEBIAN_FRONTEND=noninteractive apt-get install -y ca-certificates zstd
-          echo "key=apt-$MEASURE_IMAGE_TAG-$MEASURE_IMAGE_SNAPSHOT-$(echo "$PACKAGES" | sha256sum | cut -c1-16)" | tee -a "$GITHUB_OUTPUT"
+          key() { echo "apt-$MEASURE_IMAGE_TAG-$MEASURE_IMAGE_SNAPSHOT-$(echo "$1" | sha256sum | cut -c1-16)"; }
+          echo "key=$(key "$PACKAGES")" | tee -a "$GITHUB_OUTPUT"
+          echo "key_x86=$(key "$X86_PACKAGES")" | tee -a "$GITHUB_OUTPUT"
+          echo "key_aarch64=$(key "$AARCH64_PACKAGES")" | tee -a "$GITHUB_OUTPUT"
       - name: Restore the packages of the pinned snapshot
         # The indexes and the .deb files of the snapshot, which never change for a pinned
         # snapshot: a hit installs without snapshot.ubuntu.com (D2784). Saved on main only.
@@ -364,10 +367,32 @@ jobs:
             /var/cache/apt/archives/*.deb
             /var/lib/apt/lists
           key: ${{ steps.apt.outputs.key }}
+      # wasm32 without a cache of its own (a branch before its first run on main): the packages
+      # of x86-64 (Valgrind) and of aarch64 (clang, llvm) from their caches, the same indexes of
+      # the same snapshot; only the rest (wasi-libc) is downloaded. snapshot.ubuntu.com can take
+      # 20 s per package (run 46368453363: more than an hour for the list of wasm32).
+      - name: Restore the packages of x86-64 (wasm32)
+        if: matrix.platform == 'wasm32' && steps.apt-cache.outputs.cache-hit != 'true'
+        id: apt-x86
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /var/cache/apt/archives/*.deb
+            /var/lib/apt/lists
+          key: ${{ steps.apt.outputs.key_x86 }}
+      - name: Restore the packages of aarch64 (wasm32)
+        if: matrix.platform == 'wasm32' && steps.apt-cache.outputs.cache-hit != 'true'
+        id: apt-aarch64
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            /var/cache/apt/archives/*.deb
+            /var/lib/apt/lists
+          key: ${{ steps.apt.outputs.key_aarch64 }}
       - name: Packages of the pinned snapshot
         env:
           PACKAGES: ${{ matrix.platform == 'aarch64' && env.AARCH64_PACKAGES || matrix.platform == 'wasm32' && env.WASM32_PACKAGES || env.X86_PACKAGES }}
-          CACHED: ${{ steps.apt-cache.outputs.cache-hit }}
+          CACHED: ${{ (steps.apt-cache.outputs.cache-hit == 'true' || steps.apt-x86.outputs.cache-hit == 'true' || steps.apt-aarch64.outputs.cache-hit == 'true') && 'true' || 'false' }}
         run: |
           apt_update() {
             for i in 1 2 3 4 5; do

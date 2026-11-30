@@ -49,8 +49,10 @@ env:
   SDE_URL: https://downloadmirror.intel.com/859732/sde-external-9.58.0-2025-06-16-lin.tar.xz
   SDE_SHA256: f849acecad4c9b108259c643b2688fd65c35723cd23368abe5dd64b917cc18c0
   SDE_DIR: sde-external-9.58.0-2025-06-16-lin
-  WASMTIME_VERSION: v49.0.3
-  WASMTIME_SHA256: 4001225413f208345b980525f31c4080e1873808b38d0ddc7918497340667fbb
+  # The same release binary as the measurement of simd128 (measure.yml) and the development
+  # container (D3300, D3308).
+  WASMTIME_VERSION: v50.0.1
+  WASMTIME_SHA256: 685466455dd42a14774a86c36c8f2e45cbb9bd6d92a850139315df60a75498a5
   # Not QEMU_VERSION: qemu-user and qemu-system read QEMU_<OPTION> variables as options
   # (QEMU_VERSION is -version). The QEMU of count_m4_qemu; measure.yml pins the same.
   CI_QEMU_VERSION: 10.2.1

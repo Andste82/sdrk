@@ -79,6 +79,20 @@ The RISC-V Vector backend is milestone [M17](M17-rvv-backend.md), the Arm DSP-ex
 - **Optional:** GStreamer-style shorthand for flows (`rf ! ddc frequency_hz=600e3 ! fm_demod ! out`) compiled to the JSON model; compiling a JSON flow into heap-free Rust code for MCUs.
 - **Release work:** check that `sdrk` is free on crates.io and npm, crates.io publishing in the order given in CONTRIBUTING.md, npm package name.
 
+## Paused embedded CI
+
+The embedded targets (Cortex-M4, Cortex-M55, RISC-V 32, ESP32-P4, ESP32-S3) are on hold (the maintainer, 2026-11-30). Their emulator jobs in CI are paused by one switch (D3350); everything else stays in the repository and works locally.
+
+- **Paused:** `build_m4_qemu`, `test_m4_qemu_selfcheck`, `build_m55_qemu`, `build_rv32_qemu`, `test_emu`, `count_m4_qemu` (`tree.yml`, input `embedded`, default `false`). The ESP32 jobs were paused before (D201).
+- **Still running:** clippy for `thumbv7em-none-eabihf` (the heap-free crates) and `cargo xtask bare-metal`, so that the `no_std` code keeps building.
+- **Not refreshed while paused:** `benches/results/cortex-m4.json` (the last counts stay committed).
+- **To resume:**
+  1. set the default of the input `embedded` in `.github/workflows/tree.yml` to `true` (or run `gh workflow run nightly.yml -f embedded=true` once to check first);
+  2. run the nightly once and refresh `benches/results/cortex-m4.json` from the `count_m4_qemu` artifact (the counting path was rewritten in O4, D3306, and has not run in CI yet);
+  3. give `count_m4_qemu` a package cache like the measurement jobs, so that it no longer depends on snapshot.ubuntu.com (its 503 errors of 2026-11-30 led to this pause);
+  4. take up the Cortex-M4 gate of the parked items below (fail when a count rises more than 1 %);
+  5. update `docs/testing.md` (the job tree and "The suite on microcontrollers").
+
 ## Parked open items
 
 Moved here from [`docs/open-items.md`](../open-items.md) on 2026-11-28 by the maintainer's review (D3150): each waits for an input that is not in sight, not for a decision. The ids stay, so the references in the milestones and the decisions log still lead here.

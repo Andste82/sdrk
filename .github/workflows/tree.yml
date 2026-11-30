@@ -39,6 +39,15 @@ on:
         description: xtask or the emulator targets changed.
         type: boolean
         default: true
+      embedded:
+        description: >-
+          Run the emulator jobs of the embedded targets (Cortex-M4, Cortex-M55, RISC-V 32:
+          build_m4_qemu, test_m4_qemu_selfcheck, build_emu, test_emu, count_m4_qemu). Paused by
+          default while the embedded targets are on hold (D3350); the cheap no_std checks
+          (clippy for thumbv7em, `cargo xtask bare-metal`) always run. To resume: set the default
+          to true (docs/milestones/BACKLOG.md, "Paused embedded CI").
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -684,7 +693,7 @@ jobs:
   build_m4_qemu:
     name: build_m4_qemu
     needs: check
-    if: ${{ !inputs.docs_only }}
+    if: ${{ inputs.embedded && !inputs.docs_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -707,7 +716,7 @@ jobs:
   test_m4_qemu_selfcheck:
     name: test_m4_qemu_selfcheck
     needs: build_m4_qemu
-    if: ${{ inputs.run_selfcheck && !inputs.skip_pr_nodes }}
+    if: ${{ inputs.embedded && inputs.run_selfcheck && !inputs.skip_pr_nodes }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -726,13 +735,15 @@ jobs:
           echo "xtask emu exited with $code"
           test "$code" -eq 1
 
+  # The embedded emulator jobs below (build_m4_qemu, test_m4_qemu_selfcheck, build_emu, test_emu,
+  # count_m4_qemu) run only with the input `embedded` (default false, D3350).
   # The ESP32 targets (`esp32p4`, `esp32s3`) are paused in CI (D201): they stay part of the
   # concept and of the repository (`cargo xtask emu --target esp32p4|esp32s3` works locally),
   # but their builds and emulator runs come back with the ESP32 work later.
   build_emu:
     name: build_${{ matrix.name }}
     needs: check
-    if: ${{ !inputs.docs_only }}
+    if: ${{ inputs.embedded && !inputs.docs_only }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -755,7 +766,7 @@ jobs:
     # paused (D201, see `build_emu`).
     name: test_${{ matrix.name }}
     needs: [build_m4_qemu, build_emu]
-    if: ${{ inputs.scope == 'full' }}
+    if: ${{ inputs.embedded && inputs.scope == 'full' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     strategy:
@@ -805,7 +816,7 @@ jobs:
     # reference, benches/refs/build.sh cortex-m4) is the one of the committed results.
     name: count_m4_qemu
     needs: build_m4_qemu
-    if: ${{ inputs.scope == 'full' }}
+    if: ${{ inputs.embedded && inputs.scope == 'full' }}
     runs-on: ubuntu-24.04
     container:
       image: ubuntu:26.04@sha256:c098726dd9b9733f3e885f8de0ef375206a311b0a317eadc40d347b1115fb944

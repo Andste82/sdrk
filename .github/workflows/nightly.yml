@@ -42,6 +42,10 @@ on:
         description: "Cycle measurement: every partition twice, identical results required (I13.1-1)."
         type: boolean
         default: false
+      embedded:
+        description: "Run the paused emulator jobs of the embedded targets (D3350)."
+        type: boolean
+        default: false
 
 concurrency:
   group: nightly-${{ github.ref }}
@@ -103,6 +107,7 @@ jobs:
     with:
       scope: full
       skip_pr_nodes: ${{ needs.delta.outputs.skip_pr_nodes == 'true' }}
+      embedded: ${{ inputs.embedded || false }}
 
   measure_nightly:
     # The scheduled runs have no inputs: every entry on every level, unless main is unchanged

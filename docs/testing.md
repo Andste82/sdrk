@@ -180,11 +180,11 @@ check                              gate: fmt · deny · clippy (x86-64, wasm32-w
 ├── test_wasm32                    WASI under wasmtime, one job each: scalar, simd128, relaxed SIMD, the static tables
 ├── test_wasm_web                  the package in Node, Chrome and Firefox, JavaScript tests on the tarball
 ├── build_wasm_pkg                 the package on arm64_linux and x64_win
-├── build_m4_qemu                  the suite on the Cortex-M4F, quick profile
+├── build_m4_qemu                  the suite on the Cortex-M4F, quick profile (paused: input `embedded`, D3350)
 │   └── test_m4_qemu_selfcheck     a failing case must fail the run (pr: when xtask/ or targets/ changed)    [pr]
-├── build_m55_qemu, build_rv32_qemu (emulator image; the ESP32 targets are paused in CI, D201)
-├── test_emu                       m4 full; m55, rv32 quick and full                                          [full]
-├── count_m4_qemu                  instruction counts where no core model exists (Cortex-M4)                 [full]
+├── build_m55_qemu, build_rv32_qemu (emulator image; paused: input `embedded`, D3350; the ESP32 targets are paused in CI, D201)
+├── test_emu                       m4 full; m55, rv32 quick and full (paused: input `embedded`, D3350)          [full]
+├── count_m4_qemu                  instruction counts where no core model exists (Cortex-M4; paused: input `embedded`, D3350) [full]
 └── sweep_x64_linux (sse2 | sse4.2 | avx2), sweep_x64_linux_sde_avx512 (4 parts), sweep_arm64_linux (native),
     sweep_wasm32, sweep_fallback_int: convert_out for every f32, mag CQ15 for every raw pair                  [full]
 ```
@@ -226,3 +226,5 @@ node --test "bindings/wasm/js-tests/*.test.mjs"
 ## The suite on microcontrollers
 
 The `no_std` suite of the testkit (`all_cases()`, `run_suite`, the line protocol) runs bare-metal in five emulators: a Cortex-M4F (every commit), a Cortex-M55, RISC-V `rv32imac` (nightly), the ESP32-P4 and the ESP32-S3 (paused in CI, D201; local runs only), with the quick and the full profile. `cargo xtask emu` builds, runs and judges them; the CI jobs are `build_m4_qemu` (every pull request), `build_*_qemu` (build only, every pull request) and `test_emu` (nightly). See [embedded.md](embedded.md).
+
+**Paused in CI (D3350, 2026-11-30):** while the embedded targets are on hold, the emulator jobs (`build_m4_qemu`, `test_m4_qemu_selfcheck`, `build_m55_qemu`, `build_rv32_qemu`, `test_emu`, `count_m4_qemu`) run only with the input `embedded` of `tree.yml` (default `false`; a manual nightly with `-f embedded=true` runs them). The `no_std` checks without an emulator always run: clippy for `thumbv7em-none-eabihf` and `cargo xtask bare-metal`. Locally `cargo xtask emu --target …` and `cargo xtask count --platform cortex-m4` work as before. How to resume: `docs/milestones/BACKLOG.md`, "Paused embedded CI".

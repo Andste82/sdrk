@@ -1,4 +1,4 @@
-//! The measurement binary of `cargo xtask count`.
+//! The measurement binary of `cargo measure` (`xtask/src/bench.rs` drives it at every level).
 //!
 //! ```text
 //! count list

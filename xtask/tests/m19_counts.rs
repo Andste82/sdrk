@@ -1,8 +1,9 @@
 //! M19: `squelch` is not accelerated. The `C32` variant is gated against the `pwr_squelch_cc`
 //! loop of GNU Radio (`release` at every level, `avx2-runtime` included, which is judged against
 //! the library as every level, D2764); `squelch_cq15` has no counterpart and is
-//! counted as information at every level. The committed `simd128` counts must agree with
-//! `benches/limits.json` (the other levels are measured in cycles, D2700).
+//! counted as information at every level. The committed cycle records of `simd128` compare with
+//! what `benches/limits.json` judges them against (every level is measured in cycles since O4,
+//! D3306).
 
 #![allow(clippy::expect_used, clippy::indexing_slicing)]
 
@@ -41,25 +42,41 @@ fn expected_status(kernel: &str) -> &'static str {
     }
 }
 
+/// The cycle record of `kernel` at `simd128` (`benches/results/cycles/wasm32.json`; `simd128` is
+/// measured in cycles since round O4, D3306).
+fn simd128_record(kernel: &str) -> Value {
+    bench_file("results/cycles/wasm32.json")["levels"]["simd128"]["entries"][kernel].clone()
+}
+
+/// Whether a cycle record holds both models.
+fn simulated(record: &Value) -> bool {
+    ["reference_model", "counter_model"].iter().all(|m| {
+        record[*m]["ours"]["cycles_per_sample"]
+            .as_f64()
+            .is_some_and(|v| v > 0.0)
+            && record[*m]["comparison"]["cycles_per_sample"]
+                .as_f64()
+                .is_some_and(|v| v > 0.0)
+    })
+}
+
 #[test]
-fn the_simd128_counts_report_squelch_with_the_status_of_the_limits() {
-    let expected = [("wasm32", &["simd128"][..])];
-    for (platform, levels) in expected {
-        let result = bench_file(&format!("results/{platform}.json"));
-        for level in levels {
-            for kernel in KERNELS {
-                let entry = &result["levels"][*level]["kernels"][kernel];
-                let status = entry["status"].as_str();
-                // Result files written before GNU Radio's loop became the reference of the
-                // `C32` entry compare with our fallback as information.
-                let before_reference = status == Some("info")
-                    && entry["compared_with"].as_str() == Some("sdrk fallback");
-                assert!(
-                    status == Some(expected_status(kernel)) || before_reference,
-                    "{platform}/{level}/{kernel}: {status:?}"
-                );
-            }
-        }
+fn the_simd128_records_compare_squelch_with_gnu_radio_and_the_q15_variant_with_the_fallback() {
+    for kernel in KERNELS {
+        let record = simd128_record(kernel);
+        assert!(simulated(&record), "simd128/{kernel}: {record}");
+        let (kind, name) = if kernel == "squelch" {
+            ("library", "GNU Radio pwr_squelch_cc")
+        } else {
+            ("own_fallback", "sdrk fallback")
+        };
+        assert_eq!(record["comparison_kind"].as_str(), Some(kind), "{kernel}");
+        assert!(
+            record["compared_with"]
+                .as_str()
+                .is_some_and(|c| c.starts_with(name)),
+            "simd128/{kernel}: {record}"
+        );
     }
 }
 

@@ -225,6 +225,7 @@ All notable changes to this project are documented here. The format is based on 
 
 ### Changed
 
+- O4 (D3300 to D3307, issue #219): `simd128` is measured and judged in simulated cycles per sample like every level: the wasm of the measurement binary compiled ahead of time by the pinned Cranelift of wasmtime 50.0.1 to x86-64-v3 code, callgrind on `wasmtime run`, `llvm-mca` on `znver3` / `alderlake`; records in `benches/results/cycles/wasm32.json`; the whole-loop mode simulates up to 64 paths per loop body (D3305), and every record of every level is measured again with it; new statuses at `simd128` (IO4-4 to IO4-7).
 - I24-2 (D3160): `stereo_pll` switches stereo on at a lock level of 0.6 kd instead of 0.4 kd, a margin over the level that noise without a carrier reaches (at most 0.475 kd measured); a locked pilot still reports stereo within 50 ms. The golden cases of `stereo_pll` are regenerated.
 - I48-2 (D3162): the CI job `count_m4_qemu` shows the drift of the fresh Cortex-M4 counts against the committed `benches/results/cortex-m4.json` (a warning, the job stays green); the committed file equals the artifact of the nightly run 46142192582.
 - I44.1-6 (D3161): `MorseDecodeBlock` keeps its word in progress in the storage (256 bytes, `storage_bytes` was 0) and is within the 512 bytes of a primitive block; the size test has no exception any more.
@@ -326,6 +327,7 @@ All notable changes to this project are documented here. The format is based on 
 
 ### Removed
 
+- O4 (D3306): the instruction count of `simd128` (wasmtime fuel): `cargo xtask count --platform wasm32`, `cargo xtask check counts`, the job `count_wasm32` and `benches/results/wasm32.json`; `cargo xtask count` counts only the Cortex-M4.
 - M13.1 (§1, D2700, D2703): the instruction counts of the out-of-order levels: `cargo xtask count --platform x86_64`, `x86_64-avx512` and `aarch64` (rejected, use `cargo measure`), `benches/results/x86_64.json`, `x86_64-avx512.json` and `aarch64.json`, the count part of `cargo measure` with `--no-count`, the cheapest-VOLK search of `neon`, and `cargo xtask count --pipeline` with `benches/pipeline` and `benches/results/pipeline.json`. `count` keeps `wasm32` (judged) and `cortex-m4` (report only).
 - M13.1 (§4, D2709): the nightly jobs `count_x64` and the `count_nightly` rows of `x86_64-avx512` and `aarch64` (the `wasm32` count is the job `count_wasm32`); the input `run_count` of `tree.yml` is `run_bench`.
 - M44.4 (D2536): `EqConstellation::cma_r2`: no square grid starts with CMA any more, and the PSK constellations take the radius 1 (`Qam::cma_r2` stays).

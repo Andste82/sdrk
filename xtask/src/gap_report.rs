@@ -5,9 +5,8 @@
 //! **SIMD with little gain (B of issue #203).** Every SIMD entry and level that needs more than
 //! [`SIMD_SHARE`] of the cycles per sample of its own `<k>_fallback` on the reference model **or**
 //! on the counter-model of the level, in the two decimals of the tables, with the share on both
-//! models; a level that runs the fallback (comparison `sdrk fallback`) is marked. At `simd128`,
-//! which has no cycles, the same share in instructions per sample of `benches/results/wasm32.json`
-//! (marked). D321 fails only a SIMD path that is slower than its fallback; this report names the
+//! models; a level that runs the fallback (comparison `sdrk fallback`) is marked. `simd128` is
+//! in cycles like every level since round O4 (D3306). D321 fails only a SIMD path that is slower than its fallback; this report names the
 //! paths that are faster by less than a fifth.
 //!
 //! **No foreign reference (A of issue #203).** Every kernel entry and level whose comparison is
@@ -19,13 +18,10 @@
 
 use std::collections::BTreeMap;
 
-use anyhow::{Context, anyhow};
-use serde_json::Value;
-
 use crate::bench::{ComparisonKind, PLANS};
 use crate::cycle_gate::{Pair, Results};
 
-/// The share of its fallback's cycles (or, at `simd128`, instructions) per sample above which a
+/// The share of its fallback's cycles per sample above which a
 /// SIMD entry is reported (O2 group 5, the target of the round).
 pub const SIMD_SHARE: f64 = 0.80;
 
@@ -64,58 +60,6 @@ pub fn accepted(entry: &str, level: &str) -> bool {
 
 /// The level that is left out of the inventory without a foreign reference (D2764).
 const RUNTIME_LEVEL: &str = "avx2-runtime";
-/// The suffix of the fallback entry of a kernel.
-const FALLBACK: &str = "_fallback";
-
-/// One counted entry of `benches/results/wasm32.json`.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Counted {
-    /// Instructions per sample of ours (`None`: the entry was not counted).
-    pub ours: Option<f64>,
-    /// What the comparison is (`None`: the record does not say).
-    pub kind: Option<ComparisonKind>,
-}
-
-/// The counted entries by level, then entry.
-pub type Counts = BTreeMap<String, BTreeMap<String, Counted>>;
-
-/// The counted entries of a count results document (`benches/results/wasm32.json`).
-///
-/// # Errors
-/// Invalid JSON, a document without `levels`, or an unknown `comparison_kind`.
-pub fn counts(text: &str) -> anyhow::Result<Counts> {
-    let doc: Value = serde_json::from_str(text).context("benches/results/wasm32.json")?;
-    let levels = doc
-        .get("levels")
-        .and_then(Value::as_object)
-        .ok_or_else(|| anyhow!("benches/results/wasm32.json has no `levels`"))?;
-    let mut out = Counts::new();
-    for (level, l) in levels {
-        let mut rows = BTreeMap::new();
-        for (entry, r) in l
-            .get("kernels")
-            .and_then(Value::as_object)
-            .into_iter()
-            .flatten()
-        {
-            let kind = match r.get("comparison_kind") {
-                None => None,
-                Some(k) => Some(k.as_str().and_then(ComparisonKind::parse).ok_or_else(|| {
-                    anyhow!("benches/results/wasm32.json: `{entry}` at `{level}` has an unknown `comparison_kind` {k}")
-                })?),
-            };
-            rows.insert(
-                entry.clone(),
-                Counted {
-                    ours: r.get("ours_instr_per_sample").and_then(Value::as_f64),
-                    kind,
-                },
-            );
-        }
-        out.insert(level.clone(), rows);
-    }
-    Ok(out)
-}
 
 /// The position of `level` in the order of the plans (unknown levels last).
 fn level_order(level: &str) -> usize {
@@ -152,10 +96,10 @@ pub struct Share {
     pub entry: String,
     /// The level.
     pub level: String,
-    /// The share of the fallback on the reference model (at `simd128`: in instructions).
+    /// The share of the fallback on the reference model.
     pub reference: f64,
-    /// The share on the counter-model (`None` at `simd128`, which has one count).
-    pub counter: Option<f64>,
+    /// The share on the counter-model.
+    pub counter: f64,
     /// The level runs the fallback (comparison `sdrk fallback`, both ratios 1.00).
     pub delegated: bool,
 }
@@ -164,10 +108,10 @@ impl Share {
     /// `level share` for the report lines.
     #[must_use]
     pub fn describe(&self) -> String {
-        let mut s = match self.counter {
-            Some(c) => format!("`{}` {:.2} / {:.2}", self.level, self.reference, c),
-            None => format!("`{}` {:.2} (instructions)", self.level, self.reference),
-        };
+        let mut s = format!(
+            "`{}` {:.2} / {:.2}",
+            self.level, self.reference, self.counter
+        );
         // An accepted explicit form at exactly 1.00 looks like a delegation in the records (the
         // comparison is our fallback either way); the list decides.
         if accepted(&self.entry, &self.level) {
@@ -181,11 +125,11 @@ impl Share {
     }
 }
 
-/// Every SIMD entry and level of `pairs` (cycles) and of `counts` (instructions, the levels
-/// without cycles) that needs more than [`SIMD_SHARE`] of its fallback on a model, for the
-/// entries that `kernel` accepts; by level order within an entry, entries in name order.
+/// Every SIMD entry and level of `pairs` that needs more than [`SIMD_SHARE`] of its fallback on
+/// a model, for the entries that `kernel` accepts; by level order within an entry, entries in
+/// name order.
 #[must_use]
-pub fn simd_shares(pairs: &[Pair], counts: &Counts, kernel: &dyn Fn(&str) -> bool) -> Vec<Share> {
+pub fn simd_shares(pairs: &[Pair], kernel: &dyn Fn(&str) -> bool) -> Vec<Share> {
     let above = |x: Option<f64>| x.is_some_and(|x| x > SIMD_SHARE);
     let mut out = Vec::new();
     for p in pairs.iter().filter(|p| kernel(&p.entry)) {
@@ -196,33 +140,9 @@ pub fn simd_shares(pairs: &[Pair], counts: &Counts, kernel: &dyn Fn(&str) -> boo
                 entry: p.entry.clone(),
                 level: p.level.clone(),
                 reference: r.unwrap_or(f64::NAN),
-                counter: Some(c.unwrap_or(f64::NAN)),
+                counter: c.unwrap_or(f64::NAN),
                 delegated: p.delegated(),
             });
-        }
-    }
-    for (level, rows) in counts {
-        for (entry, simd) in rows {
-            if entry.ends_with(FALLBACK) || !kernel(entry) {
-                continue;
-            }
-            let Some(fallback) = rows.get(&format!("{entry}{FALLBACK}")) else {
-                continue;
-            };
-            let (Some(s), Some(f)) = (simd.ours, fallback.ours) else {
-                continue;
-            };
-            let r = share(s, f);
-            if above(r) {
-                out.push(Share {
-                    entry: entry.clone(),
-                    level: level.clone(),
-                    reference: r.unwrap_or(f64::NAN),
-                    counter: None,
-                    delegated: simd.kind == Some(ComparisonKind::OwnFallback)
-                        && hundredths(s) == hundredths(f),
-                });
-            }
         }
     }
     out.sort_by(|a, b| {
@@ -236,7 +156,6 @@ pub fn simd_shares(pairs: &[Pair], counts: &Counts, kernel: &dyn Fn(&str) -> boo
 #[must_use]
 pub fn without_library(
     results: &Results,
-    counts: &Counts,
     kernel: &dyn Fn(&str) -> bool,
 ) -> BTreeMap<String, Vec<String>> {
     let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
@@ -251,13 +170,6 @@ pub fn without_library(
         for (entry, r) in rows {
             if let Some(r) = r {
                 add(entry, level, r.comparison_kind);
-            }
-        }
-    }
-    for (level, rows) in counts {
-        for (entry, c) in rows {
-            if c.ours.is_some() {
-                add(entry, level, c.kind);
             }
         }
     }
@@ -284,7 +196,7 @@ pub fn print(shares: &[Share], unreferenced: &BTreeMap<String, Vec<String>>) {
         .filter(|s| s.delegated && !accepted(&s.entry, &s.level))
         .count();
     println!(
-        "check cycles (report, no failure): {} SIMD entries at {} levels need more than {SIMD_SHARE:.2} of the cycles per sample of their own fallback on a model ({delegated} of the levels run the fallback, {explicit} are marked `{ACCEPTED}` (D3019); at `simd128` instructions per sample); share of the fallback, reference / counter model (O2 group 5, issue #203 B)",
+        "check cycles (report, no failure): {} SIMD entries at {} levels need more than {SIMD_SHARE:.2} of the cycles per sample of their own fallback on a model ({delegated} of the levels run the fallback, {explicit} are marked `{ACCEPTED}` (D3019)); share of the fallback, reference / counter model (O2 group 5, issue #203 B)",
         entries(shares),
         shares.len(),
     );
@@ -393,12 +305,12 @@ mod tests {
                 ("e", lib((9.0, 9.0))),
             ],
         );
-        let s = simd_shares(&pairs(&r), &Counts::new(), &any);
+        let s = simd_shares(&pairs(&r), &any);
         assert_eq!(
             s.iter().map(|s| s.entry.as_str()).collect::<Vec<_>>(),
             ["b", "d"]
         );
-        assert_eq!((s[0].reference, s[0].counter), (0.5, Some(0.9)));
+        assert_eq!((s[0].reference, s[0].counter), (0.5, 0.9));
         assert!(!s[0].delegated);
         assert!(s[1].delegated);
         assert_eq!(s[0].describe(), "`avx2` 0.50 / 0.90");
@@ -421,7 +333,7 @@ mod tests {
                 ("add_fallback", lib((1.00, 1.00))),
             ],
         );
-        let s = simd_shares(&pairs(&r), &Counts::new(), &any);
+        let s = simd_shares(&pairs(&r), &any);
         let d: Vec<String> = s.iter().map(Share::describe).collect();
         assert_eq!(
             d,
@@ -456,37 +368,9 @@ mod tests {
                 ("b_fallback", lib((1.0, 1.0))),
             ],
         );
-        let s = simd_shares(&pairs(&r), &Counts::new(), &any);
+        let s = simd_shares(&pairs(&r), &any);
         assert_eq!(s.len(), 1);
         assert_eq!((s[0].entry.as_str(), s[0].reference), ("b", 0.81));
-    }
-
-    const WASM: &str = r#"{"levels": {"simd128": {"kernels": {
-        "a": {"comparison_kind": "library", "ours_instr_per_sample": 9.0},
-        "a_fallback": {"comparison_kind": "library", "ours_instr_per_sample": 10.0},
-        "b": {"comparison_kind": "own_fallback", "ours_instr_per_sample": 5.0},
-        "b_fallback": {"comparison_kind": "library", "ours_instr_per_sample": 10.0},
-        "q": {"comparison_kind": "own_fallback", "ours_instr_per_sample": 4.0},
-        "q_fallback": {"comparison_kind": "own_fallback", "ours_instr_per_sample": 4.0},
-        "x": {"comparison_kind": "own_fallback", "note": "not counted"}
-    }}}}"#;
-
-    #[test]
-    fn simd128_is_reported_in_instructions() {
-        let c = counts(WASM).unwrap();
-        let s = simd_shares(&[], &c, &any);
-        assert_eq!(
-            s.iter()
-                .map(|s| (s.entry.as_str(), s.reference, s.delegated))
-                .collect::<Vec<_>>(),
-            [("a", 0.9, false), ("q", 1.0, true)]
-        );
-        assert_eq!(s[0].describe(), "`simd128` 0.90 (instructions)");
-        assert!(
-            counts(r#"{"levels": {"simd128": {"kernels": {"a": {"comparison_kind": "mine"}}}}}"#)
-                .is_err()
-        );
-        assert!(counts("{}").is_err());
     }
 
     #[test]
@@ -515,9 +399,12 @@ mod tests {
                 )),
             )],
         ));
-        let c = counts(WASM).unwrap();
+        r.extend(results(
+            "simd128",
+            vec![("q", own((4.0, 4.0))), ("q_fallback", own((4.0, 4.0)))],
+        ));
         let kernel = |e: &str| !e.ends_with("_block");
-        let u = without_library(&r, &c, &kernel);
+        let u = without_library(&r, &kernel);
         let got: Vec<(&str, Vec<&str>)> = u
             .iter()
             .map(|(k, v)| (k.as_str(), v.iter().map(String::as_str).collect()))
@@ -525,7 +412,6 @@ mod tests {
         assert_eq!(
             got,
             [
-                ("b", vec!["simd128"]),
                 ("k", vec!["sse2", "avx2", "neon"]),
                 ("q", vec!["simd128"]),
                 ("q_fallback", vec!["simd128"]),
@@ -539,17 +425,16 @@ mod tests {
             .parent()
             .unwrap();
         let results = crate::cycle_gate::load(&crate::cycle_results::dir(root)).unwrap();
-        let c = counts(&std::fs::read_to_string(root.join("benches/results/wasm32.json")).unwrap())
-            .unwrap();
         let kernel = |e: &str| crate::bench::is_kernel_entry(e);
-        let u = without_library(&results, &c, &kernel);
+        let u = without_library(&results, &kernel);
         assert!(!u.is_empty());
         assert!(u.keys().all(|k| crate::bench::is_kernel_entry(k)), "{u:?}");
         assert!(!u.contains_key("halfband_ref_fir_decimate"));
-        let s = simd_shares(&pairs(&results), &c, &kernel);
+        let s = simd_shares(&pairs(&results), &kernel);
         assert!(
             s.iter()
-                .all(|s| s.reference > SIMD_SHARE || s.counter.is_some_and(|c| c > SIMD_SHARE))
+                .all(|s| s.reference > SIMD_SHARE || s.counter > SIMD_SHARE)
         );
+        assert!(s.iter().any(|s| s.level == "simd128"));
     }
 }

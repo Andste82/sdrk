@@ -161,6 +161,10 @@ Sizes of the modules with `wasm-opt -O3` (measured before 0.1.0): `sdrk_simd.was
 
 A `Pipeline` is not shared between threads; it lives in the WebAssembly memory of the instance that created it. Use **one pipeline per Worker**: create the Worker, `init()` and build the pipeline inside it, and send data as transferable `ArrayBuffer`s (`postMessage(buffer, [buffer])`), which moves them without a copy. Results come back the same way. Where the page is cross-origin isolated (response headers `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp`, so that `crossOriginIsolated` is true) you can use `SharedArrayBuffer` ring buffers between a producer (for example a WebUSB reader on the main thread) and the Worker that owns the pipeline; the Worker copies from the ring into `push`. The WebAssembly memory of the pipeline itself is never shared, and the package does not use threads.
 
+## Performance
+
+The speed of the `simd` build is measured and judged in simulated cycles per sample like every SIMD level (round O4, [performance.md](performance.md#simd128-in-cycles-o4)): the measurement binary of `benches/kernels` at `simd128` is compiled ahead of time by the pinned Cranelift of wasmtime 50.0.1 to x86-64-v3 code and simulated by `llvm-mca` on the models of `avx2` (`znver3`, `alderlake`), against KFR's wasm32 build or VOLK's `generic` C compiled with `clang --target=wasm32 -O3 -msimd128`. Browsers are not measured; the working assumption is that fewer Cranelift cycles also mean better performance in V8 and other engines.
+
 ## Tests
 
 | Test | What | How to run |

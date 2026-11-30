@@ -3,9 +3,9 @@
 //! every platform (`agc_cq15` and `dc_block_real` `Q15` are not accelerated); `dc_block_real`
 //! `f32`, the block scan of the SIMD backend, is judged against KFR's one-section `iir` (D2902).
 //! `benches/limits.json`
-//! must carry the entries at every level, the committed `simd128` counts must agree with it (the
-//! other levels are measured in cycles, D2700), and the Cortex-M4 report (no limits) counts all
-//! four kernels of the fallback.
+//! must carry the entries at every level, the cycle records of `simd128` must compare with what
+//! it judges them against (every level is measured in cycles since O4, D3306), and the Cortex-M4
+//! report (no limits) counts all four kernels of the fallback.
 
 #![allow(clippy::expect_used, clippy::indexing_slicing)]
 
@@ -15,9 +15,6 @@ use std::path::PathBuf;
 use serde_json::Value;
 
 const INFO_KERNELS: [&str; 2] = ["agc_cq15", "dc_block_real_q15"];
-
-/// The platforms with instruction counts and their levels.
-const PLATFORMS: [(&str, &[&str]); 1] = [("wasm32", &["simd128"])];
 
 const LEVELS: [&str; 7] = [
     "sse2",
@@ -38,88 +35,89 @@ fn bench_file(name: &str) -> Value {
     serde_json::from_str(&text).expect("parse the bench file")
 }
 
+/// The cycle record of `kernel` at `simd128` (`benches/results/cycles/wasm32.json`; `simd128` is
+/// measured in cycles since round O4, D3306).
+fn simd128_record(kernel: &str) -> Value {
+    bench_file("results/cycles/wasm32.json")["levels"]["simd128"]["entries"][kernel].clone()
+}
+
+/// Whether a cycle record holds both models.
+fn simulated(record: &Value) -> bool {
+    ["reference_model", "counter_model"].iter().all(|m| {
+        record[*m]["ours"]["cycles_per_sample"]
+            .as_f64()
+            .is_some_and(|v| v > 0.0)
+            && record[*m]["comparison"]["cycles_per_sample"]
+                .as_f64()
+                .is_some_and(|v| v > 0.0)
+    })
+}
+
 #[test]
-fn every_platform_reports_the_unaccelerated_kernels_as_information() {
-    for (platform, levels) in PLATFORMS {
-        let result = bench_file(&format!("results/{platform}.json"));
-        for level in levels {
-            for kernel in INFO_KERNELS {
-                let status = &result["levels"][*level]["kernels"][kernel]["status"];
-                assert_eq!(
-                    status.as_str(),
-                    Some("info"),
-                    "{platform}/{level}/{kernel}: {status}"
-                );
-            }
-        }
+fn the_unaccelerated_kernels_compare_with_the_fallback_at_simd128() {
+    let limits = bench_file("limits.json");
+    for kernel in INFO_KERNELS {
+        let record = simd128_record(kernel);
+        assert!(simulated(&record), "simd128/{kernel}: {record}");
+        assert_eq!(record["comparison_kind"].as_str(), Some("own_fallback"));
+        assert_eq!(limits[kernel]["simd128"]["status"].as_str(), Some("info"));
     }
 }
 
 #[test]
 fn dc_block_real_is_judged_against_kfr_at_every_level() {
-    // D2902: KFR's `iir` with one section, a library comparison at every level.
+    // D2902: KFR's `iir` with one section, a library comparison at every level; `release` but at
+    // `simd128`, `dev` in cycles since O4 (1.12 of KFR on `alderlake`, D3307, open item IO4-4).
     let limits = bench_file("limits.json");
     for level in LEVELS {
+        let want = if level == "simd128" { "dev" } else { "release" };
         assert_eq!(
             limits["dc_block_real"][level]["status"].as_str(),
-            Some("release"),
+            Some(want),
             "dc_block_real/{level}"
         );
     }
-    for (platform, levels) in PLATFORMS {
-        let result = bench_file(&format!("results/{platform}.json"));
-        for level in levels {
-            let entry = &result["levels"][*level]["kernels"]["dc_block_real"];
-            assert!(
-                entry
-                    .to_string()
-                    .contains("KFR 7.2.0 kfr::iir, iir_state<float, 1>"),
-                "{platform}/{level}/dc_block_real is not compared with KFR"
-            );
-        }
+    let record = simd128_record("dc_block_real");
+    assert!(simulated(&record), "{record}");
+    assert!(
+        record["compared_with"]
+            .as_str()
+            .is_some_and(|c| c.contains("KFR 7.2.0 kfr::iir, iir_state<float, 1>")),
+        "simd128/dc_block_real is not compared with KFR"
+    );
+}
+
+#[test]
+fn simd128_compares_mag_with_kfr_and_mag_q15_with_volk() {
+    // `mag` is judged against KFR's `cabs` at `simd128` (D2850); `mag_q15` stays information
+    // against VOLK's generic build (D2768).
+    let limits = bench_file("limits.json");
+    for (kernel, library, want) in [
+        ("mag", "KFR 7.2.0 cabs(x)", "release"),
+        ("mag_q15", "volk_16ic_magnitude_16i", "info"),
+    ] {
+        let record = simd128_record(kernel);
+        assert!(simulated(&record), "simd128/{kernel}: {record}");
+        assert!(
+            record["compared_with"]
+                .as_str()
+                .is_some_and(|c| c.starts_with(library)),
+            "simd128/{kernel} is not compared with {library}"
+        );
+        assert_eq!(limits[kernel]["simd128"]["status"].as_str(), Some(want));
     }
 }
 
 #[test]
-fn every_platform_counts_mag_against_volk() {
-    for (platform, levels) in PLATFORMS {
-        let result = bench_file(&format!("results/{platform}.json"));
-        for level in levels {
-            // `mag` is judged against KFR's `cabs` at `simd128`, VOLK's generic build is
-            // information (D2850); `mag_q15` stays information against VOLK (D2768).
-            for (kernel, volk, want) in [
-                ("mag", "volk_32fc_magnitude_32f", "release"),
-                ("mag_q15", "volk_16ic_magnitude_16i", "info"),
-            ] {
-                let entry = &result["levels"][*level]["kernels"][kernel];
-                let status = entry["status"].as_str();
-                assert_eq!(status, Some(want), "{platform}/{level}/{kernel}: {entry}");
-                assert!(
-                    entry.to_string().contains(volk),
-                    "{platform}/{level}/{kernel} is not compared with {volk}"
-                );
-            }
-        }
-    }
-}
-
-#[test]
-fn every_platform_counts_agc_against_gnu_radio() {
-    for (platform, levels) in PLATFORMS {
-        let result = bench_file(&format!("results/{platform}.json"));
-        for level in levels {
-            let entry = &result["levels"][*level]["kernels"]["agc"];
-            assert_eq!(
-                entry["status"].as_str(),
-                Some("info"),
-                "{platform}/{level}: {entry}"
-            );
-            assert!(
-                entry.to_string().contains("GNU Radio agc_cc"),
-                "{platform}/{level}/agc is not compared with agc_cc"
-            );
-        }
-    }
+fn simd128_compares_agc_with_gnu_radio() {
+    let record = simd128_record("agc");
+    assert!(simulated(&record), "{record}");
+    assert!(
+        record["compared_with"]
+            .as_str()
+            .is_some_and(|c| c.starts_with("GNU Radio agc_cc")),
+        "simd128/agc is not compared with agc_cc"
+    );
 }
 
 #[test]

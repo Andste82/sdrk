@@ -429,7 +429,8 @@ pub struct KernelSpec {
     pub family: Family,
     /// Samples per call.
     pub samples: u64,
-    /// Also measured with the [`crate::count::SMALL_N`] block sizes (informational).
+    /// Measured with the block sizes 64 and 100 by the removed instruction count of `simd128`
+    /// (information; not measured since round O4, D3306).
     pub small_n: bool,
     /// Also measured with misaligned buffers (informational).
     pub misaligned: bool,
@@ -2626,15 +2627,6 @@ impl Variant {
             o.push("--misaligned".to_string());
         }
         o
-    }
-
-    /// The label of an informational variant.
-    pub(crate) fn label(&self) -> String {
-        match (self.misaligned, self.explicit_n) {
-            (true, _) => "misaligned by one sample".to_string(),
-            (false, true) => format!("n = {}", self.samples),
-            (false, false) => String::new(),
-        }
     }
 }
 

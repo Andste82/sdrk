@@ -184,7 +184,7 @@ check                              gate: fmt · deny · clippy (x86-64, wasm32-w
 │   └── test_m4_qemu_selfcheck     a failing case must fail the run (pr: when xtask/ or targets/ changed)    [pr]
 ├── build_m55_qemu, build_rv32_qemu (emulator image; the ESP32 targets are paused in CI, D201)
 ├── test_emu                       m4 full; m55, rv32 quick and full                                          [full]
-├── count_wasm32, count_m4_qemu    instruction counts where no core model exists (simd128, Cortex-M4)        [full]
+├── count_m4_qemu                  instruction counts where no core model exists (Cortex-M4)                 [full]
 └── sweep_x64_linux (sse2 | sse4.2 | avx2), sweep_x64_linux_sde_avx512 (4 parts), sweep_arm64_linux (native),
     sweep_wasm32, sweep_fallback_int: convert_out for every f32, mag CQ15 for every raw pair                  [full]
 ```

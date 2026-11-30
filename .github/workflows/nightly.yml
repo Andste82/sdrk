@@ -1,6 +1,6 @@
 # The nightly run: the whole CI tree (tree.yml) with scope `full`, that is every pull-request
 # job plus the long jobs (sweeps, emulators with the full profile, the instruction counts of
-# wasm32 and the Cortex-M4, fuzzing, the long run), and the cycle measurement of every entry
+# the Cortex-M4, fuzzing, the long run), and the cycle measurement of every entry
 # (measure.yml, `measure_nightly`, D2709). By hand on a branch, `measure_only` runs the cycle
 # measurement alone, of the entries `kernels` at the levels `levels` (`gh workflow run
 # nightly.yml --ref <branch> -f measure_only=true -f kernels="fir agc" -f levels="avx2 neon"`).

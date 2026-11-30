@@ -60,9 +60,9 @@
 //! never fails: every SIMD entry and level above 0.80 of its own fallback on a model, and every
 //! kernel entry and level without a foreign reference ([`crate::gap_report`]).
 //!
-//! The instruction judgement of `simd128` stays in `cargo xtask count` until step 6 of round O4
-//! (D3301): the cycle records of `simd128` (`benches/results/cycles/wasm32.json`) are measured,
-//! compared for drift and published, but not yet judged here ([`judged_in_cycles`]).
+//! `simd128` is judged here like every level since round O4 (D3306): its records are
+//! `benches/results/cycles/wasm32.json`, the wasm compiled ahead of time by Cranelift and
+//! simulated on the models of `avx2`.
 #![allow(clippy::print_stdout, clippy::print_stderr)]
 
 use std::collections::BTreeMap;
@@ -89,18 +89,6 @@ const FALLBACK: &str = "_fallback";
 const RUNTIME_LEVEL: &str = "avx2-runtime";
 /// The level whose record holds the library's cycles and SNR for [`RUNTIME_LEVEL`].
 const RUNTIME_LIBRARY_LEVEL: &str = "avx2";
-/// The level whose cycle records are not judged yet: `simd128` is judged in wasm instructions by
-/// `cargo xtask count` until step 6 of round O4, after the maintainer has seen its cycles
-/// (D3301).
-const JUDGED_IN_INSTRUCTIONS: &str = "simd128";
-
-/// Whether `check cycles` judges the records of `level`: it has core models and is not
-/// [`JUDGED_IN_INSTRUCTIONS`].
-#[must_use]
-pub fn judged_in_cycles(level: &str) -> bool {
-    crate::mca::models(level).is_some() && level != JUDGED_IN_INSTRUCTIONS
-}
-
 /// The note of an entry that the level does not measure.
 const NOT_MEASURED: &str = "not simulated: not measured at";
 
@@ -222,8 +210,7 @@ fn model(r: &Value, key: &str) -> Option<Model> {
     })
 }
 
-/// Adds the records of one results document (`file` names it in the messages) to `into`; the
-/// records of [`JUDGED_IN_INSTRUCTIONS`] are left out (D3301).
+/// Adds the records of one results document (`file` names it in the messages) to `into`.
 ///
 /// # Errors
 /// Invalid JSON, a document without `levels`, a level that is already in `into` (two files
@@ -240,9 +227,6 @@ pub fn add_results(file: &Path, text: &str, into: &mut Results) -> anyhow::Resul
         .and_then(Value::as_object)
         .ok_or_else(|| anyhow!("{} has no `levels`", file.display()))?;
     for (level, l) in levels {
-        if level == JUDGED_IN_INSTRUCTIONS {
-            continue;
-        }
         if into.contains_key(level) {
             bail!("the level {level} is in two results files");
         }
@@ -338,63 +322,6 @@ pub fn load(dir: &Path) -> anyhow::Result<Results> {
         add_results(f, &text, &mut out)?;
     }
     Ok(out)
-}
-
-/// Fails on results without a simulated record (every partition failed would pass every
-/// gate); a measurement of `simd128` alone has records, which are not judged yet (D3301).
-fn require_records(dir: &Path, results: &Results) -> anyhow::Result<()> {
-    if results
-        .values()
-        .flat_map(|rows| rows.values())
-        .any(Option::is_some)
-    {
-        return Ok(());
-    }
-    let unjudged = unjudged_records(dir)?;
-    if unjudged == 0 {
-        bail!(
-            "{} holds no simulated record: nothing to judge",
-            dir.display()
-        );
-    }
-    println!(
-        "check cycles: {} holds only the {unjudged} records of `{JUDGED_IN_INSTRUCTIONS}`, which are not judged in cycles yet (D3301)",
-        dir.display()
-    );
-    Ok(())
-}
-
-/// The number of simulated records of [`JUDGED_IN_INSTRUCTIONS`] in the results files of `dir`,
-/// which [`load`] leaves out (D3301).
-///
-/// # Errors
-/// The directory or a file cannot be read or parsed.
-#[allow(
-    clippy::large_stack_frames,
-    reason = "the Windows file system calls are large; xtask is a host tool"
-)]
-pub fn unjudged_records(dir: &Path) -> anyhow::Result<usize> {
-    let mut n = 0;
-    for e in std::fs::read_dir(dir).with_context(|| format!("cannot read {}", dir.display()))? {
-        let p = e?.path();
-        if p.extension().is_none_or(|x| x != "json") {
-            continue;
-        }
-        let text =
-            std::fs::read_to_string(&p).with_context(|| format!("cannot read {}", p.display()))?;
-        let doc: Value =
-            serde_json::from_str(&text).with_context(|| format!("cannot parse {}", p.display()))?;
-        n += doc
-            .pointer(&format!("/levels/{JUDGED_IN_INSTRUCTIONS}/entries"))
-            .and_then(Value::as_object)
-            .map_or(0, |entries| {
-                entries
-                    .values()
-                    .filter(|r| r.get("reference_model").is_some())
-                    .count()
-            });
-    }
-    Ok(n)
 }
 
 /// Cycles per sample in hundredths, as the tables publish them.
@@ -1218,7 +1145,7 @@ pub fn judge_release(
         }
     }
     for (entry, level, limit) in limits.iter() {
-        if limit.status == Status::Info || !judged_in_cycles(level) {
+        if limit.status == Status::Info || crate::mca::models(level).is_none() {
             continue;
         }
         // A level with a core model that the results lack as a whole (a lost results file or
@@ -1490,78 +1417,6 @@ pub fn check_volk_protokernels(results: &Results, limits: &Limits) -> Vec<Findin
     out
 }
 
-/// The reasons of the `simd128` entries (D3021): every `release` or `dev` record of the count
-/// results (`benches/results/wasm32.json`, instructions per sample) whose ratio to its library
-/// is above `_limits.release` needs a `slower_because`, a trade or a waiver in
-/// `benches/limits.json`, and a `slower_because` there has the form of
-/// [`valid_slower_because`]. The count judges the limits themselves (`cargo xtask count`).
-///
-/// # Errors
-/// Invalid JSON of the count results.
-pub fn check_counted_reasons(counts_json: &str, limits: &Limits) -> anyhow::Result<Vec<Finding>> {
-    let doc: serde_json::Value = serde_json::from_str(counts_json)?;
-    let mut out = Vec::new();
-    let levels = doc
-        .get("levels")
-        .and_then(serde_json::Value::as_object)
-        .into_iter()
-        .flatten();
-    for (level, l) in levels {
-        let rows = l
-            .get("kernels")
-            .and_then(serde_json::Value::as_object)
-            .into_iter()
-            .flatten();
-        for (entry, r) in rows {
-            let Some(limit) = limits.get(entry, level) else {
-                continue;
-            };
-            let mut fail = |message: String| {
-                out.push(Finding {
-                    path: PathBuf::from("benches/limits.json"),
-                    line: 0,
-                    message: format!("`{entry}` at `{level}`: {message}"),
-                });
-            };
-            if let Err(why) = check_slower_because(limit) {
-                fail(why);
-                continue;
-            }
-            let ratio = r.get("ratio").and_then(serde_json::Value::as_f64);
-            if matches!(limit.status, Status::Release | Status::Dev)
-                && r.get("comparison_kind").and_then(serde_json::Value::as_str) == Some("library")
-                && ratio.is_some_and(|x| x > limits.caps.release)
-                && !stated(limit)
-            {
-                fail(format!(
-                    "{} is `{}` at {:.2}x the instructions per sample of its library, above {:.2}x, without a reason (`slower_because`, `accuracy_trade`, `contract_trade`) or a `waiver` that says why and names the open item (D3021)",
-                    entry,
-                    status_name(limit.status),
-                    ratio.unwrap_or_default(),
-                    limits.caps.release
-                ));
-            }
-        }
-    }
-    Ok(out)
-}
-
-/// [`check_counted_reasons`] of the count results at `path` (none if the file is absent), with
-/// its line of the report.
-fn counted_reasons(path: &Path, limits: &Limits) -> anyhow::Result<Vec<Finding>> {
-    let findings = if path.exists() {
-        check_counted_reasons(&std::fs::read_to_string(path)?, limits)?
-    } else {
-        Vec::new()
-    };
-    println!(
-        "check cycles: every release and dev entry above {:.2}x of its library at `simd128` states a reason or a waiver: {} findings (D3021)",
-        limits.caps.release,
-        findings.len()
-    );
-    Ok(findings)
-}
-
 /// The comparison kinds of the records of `results` against the measurement plan (D2767): every
 /// record of a level of [`PLANS`] must carry the `comparison_kind` of its judged comparison
 /// ([`comparisons`]), and a record of a level with a baseline the `judged_against` kind of the
@@ -1680,7 +1535,17 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
         .clone()
         .unwrap_or_else(|| crate::cycle_results::dir(root));
     let results = load(&dir)?;
-    require_records(&dir, &results)?;
+    // Empty results (every partition failed) would pass every gate.
+    if results
+        .values()
+        .flat_map(|rows| rows.values())
+        .all(Option::is_none)
+    {
+        bail!(
+            "{} holds no simulated record: nothing to judge",
+            dir.display()
+        );
+    }
     let limits_json = read("benches/limits.json")?;
     let open_items = read("docs/open-items.md")?;
     let fallbacks = judge_fallbacks(&results, &limits_json, &open_items, o.partial)?;
@@ -1743,23 +1608,15 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
         println!("  warn: {w}");
     }
     // The report of O2 group 5 (D2978, issue #203): never a finding.
-    let counts_path = root.join("benches/results/wasm32.json");
-    let counts = if counts_path.exists() {
-        crate::gap_report::counts(&read("benches/results/wasm32.json")?)?
-    } else {
-        crate::gap_report::Counts::new()
-    };
-    let reason_findings = counted_reasons(&counts_path, &limits)?;
     let kernel = |e: &str| crate::bench::is_kernel_entry(e);
     crate::gap_report::print(
-        &crate::gap_report::simd_shares(&pairs(&results), &counts, &kernel),
-        &crate::gap_report::without_library(&results, &counts, &kernel),
+        &crate::gap_report::simd_shares(&pairs(&results), &kernel),
+        &crate::gap_report::without_library(&results, &kernel),
     );
     let mut findings = fallbacks.findings;
     findings.extend(plan_findings);
     findings.extend(kind_findings);
     findings.extend(level_findings);
-    findings.extend(reason_findings);
     findings.extend(gate.findings);
     Ok(findings)
 }
@@ -1829,25 +1686,26 @@ mod tests {
     }
 
     #[test]
-    fn the_cycle_records_of_simd128_are_not_judged_yet() {
-        // D3301: until step 6 of O4 `simd128` is judged in instructions by `cargo xtask count`.
+    fn simd128_is_judged_in_cycles_like_every_level() {
+        // D3306: the records of `simd128` are judged with the gates of every level.
         let doc = r#"{"levels": {"simd128": {"entries": {
-            "k": {"compared_with": "kfr", "reference_model": {"cpu": "znver3", "ours": {"cycles_per_sample": 9.0}, "comparison": {"cycles_per_sample": 1.0}, "ratio": 9.0},
-                  "counter_model": {"cpu": "alderlake", "ours": {"cycles_per_sample": 9.0}, "comparison": {"cycles_per_sample": 1.0}, "ratio": 9.0}}}}}}"#;
+            "k": {"compared_with": "kfr", "comparison_kind": "library", "snr_db": {"ours": 100.0, "comparison": 100.0},
+                  "reference_model": {"cpu": "znver3", "ours": {"cycles_per_sample": 1.3}, "comparison": {"cycles_per_sample": 1.0}, "ratio": 1.3},
+                  "counter_model": {"cpu": "alderlake", "ours": {"cycles_per_sample": 1.0}, "comparison": {"cycles_per_sample": 1.0}, "ratio": 1.0}}}}}}"#;
         let mut r = Results::new();
         add_results(Path::new("wasm32.json"), doc, &mut r).unwrap();
-        assert!(r.is_empty());
-        assert!(!judged_in_cycles("simd128"));
-        assert!(judged_in_cycles("avx2"));
+        assert_eq!(r["simd128"].len(), 1);
         let g = gate(
             &r,
             &limits_with(r#""k": {"simd128": {"status": "release"}}"#),
         );
-        assert!(g.findings.is_empty(), "{:?}", g.findings);
-        let dir = tempfile::tempdir().unwrap();
-        std::fs::write(dir.path().join("wasm32.json"), doc).unwrap();
-        assert_eq!(unjudged_records(dir.path()).unwrap(), 1);
-        assert!(load(dir.path()).unwrap().is_empty());
+        assert_eq!(g.findings.len(), 1, "{:?}", g.findings);
+        // A level of the limits without records is missing, as at every level.
+        let g = gate(
+            &Results::new(),
+            &limits_with(r#""k": {"simd128": {"status": "release"}}"#),
+        );
+        assert_eq!(g.findings.len(), 1, "{:?}", g.findings);
     }
 
     #[test]
@@ -2232,7 +2090,7 @@ mod tests {
                 .len(),
             0
         );
-        let l = limits_with(r#""k": {"simd128": {"status": "release"}}"#);
+        let l = limits_with(r#""k": {"m4": {"status": "release"}}"#);
         assert_eq!(gate(&results(&[], "sse2"), &l).findings.len(), 0);
     }
 
@@ -2470,34 +2328,6 @@ mod tests {
         let fine = gate(&rec(1.0, 1.0), &l(r#", "slower_because": "more work: x""#));
         assert_eq!(fine.findings, Vec::new());
         assert!(fine.warnings.iter().any(|w| w.contains("no longer needed")));
-    }
-
-    #[test]
-    fn a_counted_entry_above_the_release_limit_states_a_reason_or_a_waiver() {
-        // D3021 at `simd128`, from the count results.
-        let counts = r#"{"levels": {"simd128": {"kernels": {
-            "a": {"comparison_kind": "library", "ratio": 1.31},
-            "b": {"comparison_kind": "library", "ratio": 1.31},
-            "c": {"comparison_kind": "library", "ratio": 1.05},
-            "d": {"comparison_kind": "own_fallback", "ratio": 1.4}
-        }}}}"#;
-        let limits = Limits::parse(
-            r#"{"_limits": {"release": 1.10, "dev": 1.50, "warn": 1.10, "goal": 1.00},
-            "a": {"simd128": {"status": "dev"}},
-            "b": {"simd128": {"status": "dev", "slower_because": "more accurate: 57.02 dB against 23.44 dB"}},
-            "c": {"simd128": {"status": "dev"}},
-            "d": {"simd128": {"status": "info"}}}"#,
-        )
-        .unwrap();
-        let f = check_counted_reasons(counts, &limits).unwrap();
-        assert_eq!(f.len(), 1, "{f:?}");
-        assert!(f[0].message.starts_with("`a` at `simd128`"));
-        let bad = Limits::parse(
-            r#"{"_limits": {"release": 1.10, "dev": 1.50, "warn": 1.10, "goal": 1.00},
-            "c": {"simd128": {"status": "dev", "slower_because": "faster soon"}}}"#,
-        )
-        .unwrap();
-        assert_eq!(check_counted_reasons(counts, &bad).unwrap().len(), 1);
     }
 
     #[test]

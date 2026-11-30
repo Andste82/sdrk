@@ -3,7 +3,7 @@
 Usage: python3 -I benches/cycles_page.py [--repo DIR] OUT.html
 
 Reads the committed results of the repository DIR (default: the checkout of this script):
-`benches/results/cycles/<platform>.json`, `benches/results/wasm32.json`, `benches/limits.json`, and
+`benches/results/cycles/<platform>.json`, `benches/limits.json`, and
 the VOLK dispatch tables of `xtask/src/bench.rs` (which protokernel VOLK runs at a level), and
 writes one HTML file with inline CSS and JavaScript and no external resource. Nothing is uploaded
 and nothing is fetched. The header names the commit (from git, when DIR is a checkout) and the
@@ -17,10 +17,11 @@ An entry `<entry>_<suffix>` that is the code of `<entry>` measured against a sec
 
 Columns: Level | Status | Cycles ours | Cycles opponent (same CPUs) | Ratio | SNR delta | Opponent |
 Justification. A cell `a / b` holds the reference model and the counter-model of the level (the
-legend maps the levels to their CPUs); `simd128` has instructions per sample and one ratio.
+legend maps the levels to their CPUs); `simd128` is in cycles like every level since round O4
+(D3306): the wasm compiled ahead of time by Cranelift, on the models of `avx2`.
 
 - Status: the entry of `benches/limits.json` (`release`, `dev`, `info`), marked `accuracy trade`
-  (D2760) or `contract trade` (D3000); at `simd128` also the verdict `waived` or `fail`.
+  (D2760) or `contract trade` (D3000).
 - Ratio: ours / opponent per model; its tooltip gives the SIMD entry against its own fallback of
   the level (information; `avx2-runtime`: against our own `avx2` build).
 - SNR delta: ours minus the opponent in dB; the tooltip gives both SNR values.
@@ -52,8 +53,7 @@ sys.path.insert(0, HERE)
 import cycle_tables as ct  # noqa: E402
 
 FALLBACK = "_fallback"
-SIMD128 = "simd128"
-LEVEL_ORDER = [lvl for _, lvl in ct.LEVELS] + [SIMD128]
+LEVEL_ORDER = [lvl for _, lvl in ct.LEVELS]
 # The texts of benches/limits.json that justify or explain a row, in the order shown.
 REASONS = [("accuracy_trade", "accuracy trade"), ("contract_trade", "contract trade"),
            ("waiver", "waiver"), ("accuracy_waiver", "accuracy waiver"), ("cycle_waiver", "cycle waiver")]
@@ -80,14 +80,11 @@ def family(kernel):
     return max(m, key=len) if m else kernel.split("_")[0]
 
 
-def ours_of(level_entries, name, simd128=False):
-    """Our figures of an entry on one level: (reference, counter) cycles, (instructions,) at
-    simd128, None without numbers."""
+def ours_of(level_entries, name):
+    """Our figures of an entry on one level: (reference, counter) cycles, None without numbers."""
     v = level_entries.get(name)
     if not v:
         return None
-    if simd128:
-        return (v["ours_instr_per_sample"],)
     if "reference_model" not in v:
         return None
     return (v["reference_model"]["ours"]["cycles_per_sample"], v["counter_model"]["ours"]["cycles_per_sample"])
@@ -96,9 +93,9 @@ def ours_of(level_entries, name, simd128=False):
 def second_opponents(levels):
     """{entry: base} for the entries `<base>_<suffix>` that are the code of `base` measured against
     a second opponent: the suffix is not `fallback`, and ours is the same as the base's on every
-    level where both have numbers (at least one). `levels` is [(entries, simd128?)]."""
+    level where both have numbers (at least one). `levels` is [entries]."""
     names = set()
-    for ents, _ in levels:
+    for ents in levels:
         names |= set(ents)
     out = {}
     for name in sorted(names):
@@ -110,8 +107,8 @@ def second_opponents(levels):
             if base not in names:
                 continue
             common, same = 0, True
-            for ents, simd in levels:
-                a, b = ours_of(ents, name, simd), ours_of(ents, base, simd)
+            for ents in levels:
+                a, b = ours_of(ents, name), ours_of(ents, base)
                 if a is None or b is None:
                     continue
                 common += 1
@@ -332,34 +329,21 @@ def short_opponent(compared_with, level, volk, functions):
     return s
 
 
-def rows_of(docs, counts, limits, volk=({}, [])):
+def rows_of(docs, limits, volk=({}, [])):
     """The rows of the page in the block order and the notes of the real gaps."""
     levels = []
     for d in docs.values():
         for level, lv in d.get("levels", {}).items():
-            levels.append((lv.get("entries", {}), False))
-    wasm = counts["levels"][SIMD128]["kernels"] if counts else {}
-    if wasm:
-        levels.append((wasm, True))
+            levels.append(lv.get("entries", {}))
     second = second_opponents(levels)
     trades = ct.trades_of(limits)
     page, notes = ct.page_rows(docs, limits)
     rows = []
     for r in page:
         rows.append(dict(level=r["level"], name=r["name"], status=r["status"], kind=r["kind"],
-                         judged=r["judged"], unit="cycles", ours=r["ours"], opp=r["comparison"],
+                         judged=r["judged"], ours=r["ours"], opp=r["comparison"],
                          ratio=r["ratio"], compared_with=r["compared_with"], snr=r["snr"],
-                         own_build=r["own_build"], verdict=""))
-    for name, k in wasm.items():
-        status = ct.status_of(limits, name, SIMD128)
-        kind = ct.judged_kind(status, ct.kind_of(k, name, SIMD128), name, SIMD128)
-        snr = k.get("snr_db") or {}
-        rows.append(dict(level=SIMD128, name=name, status=status, kind=kind, judged=status in ct.JUDGED,
-                         unit="instructions", ours=(k["ours_instr_per_sample"],),
-                         opp=(k["other_instr_per_sample"],), ratio=(k["ratio"],),
-                         compared_with=k["compared_with"],
-                         snr=(snr.get("ours"), snr.get("comparison", snr.get("other"))),
-                         own_build=None, verdict={"waived": "waived", "fail": "fail"}.get(k["verdict"], "")))
+                         own_build=r["own_build"]))
     by_key = {(r["level"], r["name"]): r for r in rows}
     for r in rows:
         r["kernel"], r["fallback"] = kernel_of(r["name"], second)
@@ -401,7 +385,7 @@ def git(repo, *args):
     return out.stdout.strip() if out.returncode == 0 else None
 
 
-def run_ids(docs, counts):
+def run_ids(docs):
     """The CI run ids that the method of the results files records (keys with `run` in the name)."""
     found = []
 
@@ -412,13 +396,13 @@ def run_ids(docs, counts):
                     found.append(str(v))
                 elif isinstance(v, dict):
                     walk(v)
-    for d in list(docs.values()) + ([counts] if counts else []):
+    for d in docs.values():
         walk(d.get("method", {}))
         walk(d.get("metadata", {}))
     return found
 
 
-def header_of(repo, docs, counts):
+def header_of(repo, docs):
     """The parts of the header line: the commit and what the results files record."""
     parts = []
     commit = git(repo, "rev-parse", "--short=10", "HEAD")
@@ -427,7 +411,7 @@ def header_of(repo, docs, counts):
         dirty = git(repo, "status", "--porcelain", "--", "benches/results", "benches/limits.json")
         parts.append(f"Commit <code>{esc(commit)}</code>" + (f" of {esc(date)}" if date else "")
                      + (" with local changes to the results" if dirty else ""))
-    runs = run_ids(docs, counts)
+    runs = run_ids(docs)
     if runs:
         parts.append("CI runs " + ", ".join(esc(r) for r in runs))
     mca = sorted({d.get("tools", {}).get("llvm-mca", "") for d in docs.values()} - {""})
@@ -436,8 +420,9 @@ def header_of(repo, docs, counts):
     rustc = sorted({d.get("tools", {}).get("rustc", "") for d in docs.values()} - {""})
     if rustc:
         parts.append(esc("; ".join(rustc)))
-    if counts and counts.get("levels", {}).get(SIMD128, {}).get("counter"):
-        parts.append(f"simd128: {esc(counts['levels'][SIMD128]['counter'])}")
+    wasmtime = sorted({d.get("tools", {}).get("wasmtime", "") for d in docs.values()} - {""})
+    if wasmtime:
+        parts.append("simd128: " + esc("; ".join(wasmtime)) + " (Cranelift)")
     return " · ".join(parts)
 
 
@@ -449,8 +434,8 @@ def pair(values):
     return " / ".join(f"{x:.2f}" for x in values)
 
 
-def ratio_text(x, unit):
-    return f"{x:.2f}" if unit == "instructions" else f"{x:.3f}"
+def ratio_text(x):
+    return f"{x:.3f}"
 
 
 def clip(text):
@@ -463,18 +448,16 @@ def clip(text):
 
 def cpus(level, models):
     m = models.get(level)
-    return " / ".join(CPU_NAMES.get(x, x) for x in m) if m else "instructions per sample, no CPU model"
+    return " / ".join(CPU_NAMES.get(x, x) for x in m) if m else "no CPU model"
 
 
 def row_html(r, models):
     marks = [f'<span class="st">{esc(r["status"])}</span>']
     if r["trade"]:
         marks.append(f'<span class="st tr">{esc(r["trade"])}</span>')
-    if r["verdict"]:
-        marks.append(f'<span class="st vd">{esc(r["verdict"])}</span>')
     label = (f'↳ fallback<span class="lv"> ({esc(r["level"])})</span>' if r["fallback"] else esc(r["level"]))
     level_title = f'entry {r["name"]} at {r["level"]}: {cpus(r["level"], models)}'
-    ratios = " / ".join(f'<span class="v{" t-" + c if c else ""}">{ratio_text(x, r["unit"])}</span>'
+    ratios = " / ".join(f'<span class="v{" t-" + c if c else ""}">{ratio_text(x)}</span>'
                         for x, c in zip(r["ratio"], r["classes"]))
     info = ""
     if r["vs_fallback"]:
@@ -531,20 +514,14 @@ def legend_cpus(models):
             seen.setdefault(cpus(level, models), []).append(level)
     for text, lvls in seen.items():
         parts.append(f'<span><code>{" / ".join(esc(x) for x in lvls)}</code>: {esc(text)}</span>')
-    parts.append("<span><code>simd128</code>: instructions per sample, no CPU model</span>")
     return "".join(parts)
 
 
 def page(repo):
     docs = ct.load(os.path.join(repo, "benches", "results", "cycles"))
-    wasm_path = os.path.join(repo, "benches", "results", "wasm32.json")
-    counts = None
-    if os.path.exists(wasm_path):
-        with open(wasm_path) as fh:
-            counts = json.load(fh)
     with open(os.path.join(repo, "benches", "limits.json")) as fh:
         limits = json.load(fh)
-    rows, notes, planned = rows_of(docs, counts, limits, volk_tables(repo))
+    rows, notes, planned = rows_of(docs, limits, volk_tables(repo))
     models = models_of(docs)
     levels = [lvl for lvl in LEVEL_ORDER if any(r["level"] == lvl for r in rows)]
     levels += sorted({r["level"] for r in rows} - set(levels))
@@ -555,7 +532,7 @@ def page(repo):
                      "cpus": {k: [CPU_NAMES.get(x, x) for x in v] for k, v in models.items()}},
                     separators=(",", ":")).replace("</", "<\\/")
     out = TEMPLATE
-    for key, value in {"@@HEADER@@": header_of(repo, docs, counts), "@@LEGEND@@": legend_cpus(models),
+    for key, value in {"@@HEADER@@": header_of(repo, docs), "@@LEGEND@@": legend_cpus(models),
                        "@@ROWS@@": body_html(rows, models), "@@NOTES@@": note_html,
                        "@@PLANNED@@": str(planned), "@@DATA@@": js}.items():
         out = out.replace(key, value)
@@ -719,7 +696,7 @@ function keep(r){const d=r.dataset;
     (!S.q||d.kernel.includes(S.q)||d.entry.includes(S.q))}
 function render(){
   const c=S.level&&D.cpus[S.level];
-  document.querySelectorAll(".cpus").forEach(x=>x.textContent=c?c.join(" / "):(S.level==="simd128"?"instructions per sample":"a / b: the CPUs of the level"));
+  document.querySelectorAll(".cpus").forEach(x=>x.textContent=c?c.join(" / "):"a / b: the CPUs of the level");
   table.tHead.querySelectorAll("th").forEach(th=>{th.querySelector(".arrow")?.remove();
     if(S.sort===+th.dataset.c)th.insertAdjacentHTML("beforeend",`<span class="arrow"> ${S.dir>0?"▲":"▼"}</span>`)});
   const shown=data.filter(keep),vis=new Set(shown),kern=new Set(shown.map(r=>r.dataset.kernel));

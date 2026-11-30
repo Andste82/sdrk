@@ -1,8 +1,6 @@
-"""Writes the tables of simulated cycles per level and the table of `simd128` instructions into
-docs/performance.md.
+"""Writes the tables of simulated cycles per level into docs/performance.md.
 
-Usage: python3 -I benches/cycle_tables.py [--check] [--doc FILE] [--results DIR] [--counts FILE]
-       [--limits FILE]
+Usage: python3 -I benches/cycle_tables.py [--check] [--doc FILE] [--results DIR] [--limits FILE]
 
 Reads the committed cycle results `benches/results/cycles/<platform>.json` (written by
 `cargo measure <kernel> --merge` and `cargo measure --all`, D2704) and writes one table per level
@@ -31,12 +29,8 @@ numbers is a change of the results files (`cargo measure ... --merge`), then thi
 naming the rows that differ. `--doc FILE` and `--results DIR` take other files (tests, scratch
 copies).
 
-The second block, between `<!-- simd128-instructions:begin -->` and `<!-- simd128-instructions:end -->`,
-is the one level without a core model (M13.1): instructions per sample of ours and of the
-comparison at `simd128` with the accuracy of both sides, from `benches/results/wasm32.json` (`--counts FILE`, by default next to the
-cycle results directory). It is written only when that file exists. Its status column is the entry
-of `benches/limits.json`; `--check` also fails when a record's `status` differs from it (run
-`cargo xtask count --platform wasm32 --rejudge`).
+`simd128` is a level like the others since round O4 (D3306): the wasm compiled ahead of time by
+Cranelift and simulated on the models of `avx2` (`benches/results/cycles/wasm32.json`).
 
 `page_rows` gives the rows of the standalone page of the cycles with the same rules (status from
 `benches/limits.json`, own comparisons marked and never judged, no row dropped silently).
@@ -53,11 +47,9 @@ LIMITS = os.path.join(ROOT, "benches", "limits.json")
 EXACT = 999.0
 BEGIN = "<!-- cycle-tables:begin -->"
 END = "<!-- cycle-tables:end -->"
-SIMD_BEGIN = "<!-- simd128-instructions:begin -->"
-SIMD_END = "<!-- simd128-instructions:end -->"
 # Levels in the order of the tables, with their platform.
 LEVELS = [("x86_64", "sse2"), ("x86_64", "sse4.2"), ("x86_64", "avx2"), ("x86_64", "avx2-runtime"),
-          ("x86_64-avx512", "avx512"), ("aarch64", "neon")]
+          ("x86_64-avx512", "avx512"), ("aarch64", "neon"), ("wasm32", "simd128")]
 # The kernel prefixes in the order of the results tables; entries of a prefix are sorted.
 PREFIXES = ["convert", "rotate", "scramble", "fir", "resample", "mag", "quad_demod", "fm_mod", "squelch",
             "window", "power_db", "agc", "dc_block", "deemphasis", "biquad", "dot", "scale",
@@ -106,23 +98,14 @@ def comparison_cell(name, kind):
     return name if kind == LIBRARY else f"{OWN}: {name}"
 
 
-# The level whose cycle records (`wasm32.json` of the results directory, round O4) are not
-# published yet: until steps 6 and 8 of O4 `simd128` is shown and judged in wasm instructions
-# (`benches/results/wasm32.json`, D3301), as `cargo xtask check cycles` leaves it out.
-IN_INSTRUCTIONS = "simd128"
-
-
 def load(results_dir):
-    """The results documents of the directory, by platform, without the cycle records of
-    IN_INSTRUCTIONS (D3301); a document left without a level is left out."""
+    """The results documents of the directory, by platform."""
     docs = {}
     for f in sorted(os.listdir(results_dir)):
         if f.endswith(".json"):
             with open(os.path.join(results_dir, f)) as fh:
                 d = json.load(fh)
-            d.get("levels", {}).pop(IN_INSTRUCTIONS, None)
-            if d.get("levels"):
-                docs[d["platform"]] = d
+            docs[d["platform"]] = d
     return docs
 
 
@@ -264,34 +247,6 @@ def block(docs, limits):
     return "\n".join(text).rstrip("\n")
 
 
-def simd128_block(counts, limits):
-    """The table of `simd128` instructions per sample from the results document of wasm32, with the
-    status of `limits` (benches/limits.json) and the verdict of the record."""
-    kernels = counts["levels"]["simd128"]["kernels"]
-    out = ["| Entry | ours (instructions/sample) | comparison (instructions/sample) | ratio (ours/comparison) "
-           "| SNR (dB, ours / comparison) | status | comparison |", "| --- | ---: | ---: | ---: | ---: | --- | --- |"]
-    for name in sorted(kernels, key=order):
-        k = kernels[name]
-        status = status_of(limits, name, "simd128")
-        kind = judged_kind(status, kind_of(k, name, "simd128"), name, "simd128")
-        verdict = {"waived": "waived", "fail": "fail"}.get(k["verdict"], "")
-        mark = " ".join(x for x in (status, verdict) if x)
-        out.append(f"| `{name}` | {fmt(k['ours_instr_per_sample'])} | {fmt(k['other_instr_per_sample'])} "
-                   f"| {fmt(k['ratio'])} | {accuracy(k.get('snr_db'))} | {mark} | {comparison_cell(k['compared_with'], kind)} |")
-    return "\n".join(out)
-
-
-def stale_statuses(counts, limits):
-    """The records of the counts whose `status` differs from benches/limits.json: [(name, record, limits)]."""
-    kernels = counts["levels"]["simd128"]["kernels"]
-    out = []
-    for name in sorted(kernels):
-        entry = limits.get(name, {}).get("simd128", {})
-        if kernels[name].get("status") != entry.get("status"):
-            out.append((name, kernels[name].get("status"), entry.get("status")))
-    return out
-
-
 def page_rows(docs, limits):
     """The rows of the standalone page of the cycles, and the notes of the rows that have no
     numbers (nothing is dropped silently). A row: level, entry, status, comparison kind, `judged`
@@ -364,7 +319,7 @@ def differences(old, new):
 
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
-    doc_path, results_dir, check, counts_path, limits_path = DOC, RESULTS, False, None, LIMITS
+    doc_path, results_dir, check, limits_path = DOC, RESULTS, False, LIMITS
     while args:
         a = args.pop(0)
         if a == "--check":
@@ -373,54 +328,33 @@ def main(argv=None):
             doc_path = args.pop(0)
         elif a == "--results" and args:
             results_dir = args.pop(0)
-        elif a == "--counts" and args:
-            counts_path = args.pop(0)
         elif a == "--limits" and args:
             limits_path = args.pop(0)
         else:
             sys.exit(f"unknown argument {a!r}; usage: cycle_tables.py [--check] [--doc FILE] "
-                     f"[--results DIR] [--counts FILE] [--limits FILE]")
-    if counts_path is None:
-        counts_path = os.path.join(os.path.dirname(os.path.abspath(results_dir)), "wasm32.json")
+                     f"[--results DIR] [--limits FILE]")
     with open(limits_path) as fh:
         limits = json.load(fh)
-    stale = []
     try:
-        blocks = [(BEGIN, END, block(load(results_dir), limits))]
-        if os.path.exists(counts_path):
-            with open(counts_path) as fh:
-                counts = json.load(fh)
-            blocks.append((SIMD_BEGIN, SIMD_END, simd128_block(counts, limits)))
-            stale = stale_statuses(counts, limits)
+        text = block(load(results_dir), limits)
     except TableError as e:
         sys.exit(f"cycle tables: {e}")
-    if check and stale:
-        for name, rec, lim in stale:
-            print(f"simd128 {name}: status {rec!r} in {counts_path}, {lim!r} in {limits_path}", file=sys.stderr)
-        sys.exit(f"cycle tables: {len(stale)} records of {counts_path} have another status than {limits_path}; "
-                 f"run cargo xtask count --platform wasm32 --rejudge")
     with open(doc_path) as fh:
         doc = fh.read()
-    bad = 0
-    for begin, end, text in blocks:
-        a, b = doc.index(begin) + len(begin), doc.index(end)
-        old = doc[a:b].strip("\n")
-        if check:
-            if old != text:
-                diff = differences(old, text)
-                for level, key, x, y in diff[:20]:
-                    print(f"{level} {key}:\n  in the document: {x}\n  from the results: {y}", file=sys.stderr)
-                bad += len(diff)
-            continue
-        doc = doc[:a] + "\n\n" + text + "\n\n" + doc[b:]
-        rows = sum(1 for t in text.split("\n") if ROW.match(t))
-        print(f"tables: {rows} rows between {begin} and {end} of {doc_path}", file=sys.stderr)
+    a, b = doc.index(BEGIN) + len(BEGIN), doc.index(END)
+    old = doc[a:b].strip("\n")
     if check:
-        if bad:
-            sys.exit(f"cycle tables: {bad} lines of {doc_path} differ from {results_dir} and {counts_path}; "
+        if old != text:
+            diff = differences(old, text)
+            for level, key, x, y in diff[:20]:
+                print(f"{level} {key}:\n  in the document: {x}\n  from the results: {y}", file=sys.stderr)
+            sys.exit(f"cycle tables: {len(diff)} lines of {doc_path} differ from {results_dir}; "
                      f"run python3 -I benches/cycle_tables.py")
-        print(f"cycle tables: {doc_path} matches {results_dir} and {counts_path}", file=sys.stderr)
+        print(f"cycle tables: {doc_path} matches {results_dir}", file=sys.stderr)
         return
+    doc = doc[:a] + "\n\n" + text + "\n\n" + doc[b:]
+    rows = sum(1 for t in text.split("\n") if ROW.match(t))
+    print(f"tables: {rows} rows between {BEGIN} and {END} of {doc_path}", file=sys.stderr)
     with open(doc_path, "w") as fh:
         fh.write(doc)
 

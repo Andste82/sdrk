@@ -2,7 +2,7 @@
 
 > Plan: [PLAN.md › Phase 10](../PLAN.md#phase-10--digital-modes) · Depends on: [M13](M13-simd-backend.md), [M37](M37-packet-ports.md), [M38](M38-symbol-sync.md), [M39.1](M39.1-afsk-ook-adsb.md) (JSON text packets as in `adsb_parse`), [M40.1](M40.1-psk-variants.md) (the pi/4-DQPSK mapping), [M44.1.1](M44.1.1-parameter-names.md) (`pulse_match`) · Next: [BACKLOG](BACKLOG.md) (TETRA: AACH, SYSINFO and the upper MAC)
 
-> **Status: planned** (written 2026-11-28 after the analysis of a TETRA recording: [signal-analysis-notes.md](../signal-analysis-notes.md), [tetra-decoder-gaps.md](../tetra-decoder-gaps.md)). First milestone of TETRA and first user of the *Generic building blocks for framed digital modes* of the backlog: it builds the generic kernel `viterbi` (with `conv_encode`) and the generic bit helpers that the broadcast synchronization channel needs, each defined by its algorithm and parameters, with TETRA as the first preset. The decisions to confirm before the work starts are listed in §12.
+> **Status: planned** (written 2026-11-28 after the analysis of a TETRA recording: [signal-analysis-notes.md](../signal-analysis-notes.md), [tetra-decoder-gaps.md](../tetra-decoder-gaps.md)). First milestone of TETRA and first user of the *Generic building blocks for framed digital modes* of the backlog: it builds the generic kernel `viterbi` (with `convolutional_encode`) and the generic bit helpers that the broadcast synchronization channel needs, each defined by its algorithm and parameters, with TETRA as the first preset. The decisions to confirm before the work starts are listed in §12.
 
 ## Goal
 
@@ -147,7 +147,7 @@ Additional rules:
 
 **In:**
 - the kernel `viterbi` in `sdrk_core::kernels::conv` (§2): soft-decision decoding of a zero-tail block of a convolutional code with K = 3 to 9 and n = 2 to 4 outputs per input bit, `i8` soft input with erasures, `i16` path metrics in modulo arithmetic, a fixed tie rule, packed decisions in caller storage; the soft quantizer `viterbi_quantize` (`f32` to `i8`); Fallback, Reference, facade delegation, contract row and section in `docs/kernels.md`, the SIMD path on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`; §10);
-- the encoder `conv_encode` in the same module (Fallback and facade; SIMD in the backlog, §11);
+- the encoder `convolutional_encode` in the same module (Fallback and facade; SIMD in the backlog, §11);
 - generic bit helpers in `sdrk-proto` (§3): `sdrk_proto::lfsr` (Fibonacci LFSR up to degree 32, the additive scrambler of bits and the sign flip of soft bits), `sdrk_proto::fec` (the multiplicative block interleaver, the index puncturing rule), `sdrk_proto::crc::crc_bits` (a CRC of width 1 to 32 over any number of bits, with the existing byte CRCs as presets that keep their tables);
 - `sdrk_proto::tetra` (§1, §4): the facts of EN 300 392-2 needed here as constants with their clause, the BSCH chain as bit functions, the SYNC PDU and D-MLE-SYNC parser with JSON;
 - the composite block `TetraBschDecodeBlock` and the kind `tetra_bsch_decode` (§5), the block `TetraParseBlock` and the kind `tetra_parse` (§6), with `docs/blocks.md`, `docs/pipeline.md`, `docs/timing.md`, the schema and the WASM kind list;
@@ -182,13 +182,13 @@ All bit sequences are bits of the modulation B(m) (clause 5.4), 0 or 1, the firs
 
 The field tables are data (`&'static [Field]` with offset, length, name), so the next milestone adds burst types without code.
 
-### 2. Kernel `viterbi` and encoder `conv_encode` (`sdrk_core::kernels::conv`)
+### 2. Kernel `viterbi` and encoder `convolutional_encode` (`sdrk_core::kernels::conv`)
 
 **Code.** `ConvCode::new(k: u32, generators: &[u16], inverted: u8) -> Result<ConvCode>`: constraint length `k` 3 to 9, 2 to 4 generators, each with bit `j` the coefficient of `D^j` (bit 0 is the current input bit), every generator with bit 0 and bit `k - 1` set (`InvalidParameter` otherwise), `inverted` a bit mask of the outputs that are sent inverted (CCSDS; 0 for TETRA). Presets as associated constants with their source: `ConvCode::TETRA` (K = 5, generators `0b10011`, `0b11101`, `0b10111`, `0b11011` for G1 to G4 of §1), and, as checked parameter sets for the tests and for the DAB/DVB roadmap, `K7_R2` (generators 171 and 133 octal) and `K7_R4` (133, 171, 145, 133 octal); the values of the last two are checked against their standards when those milestones are written.
 
 **State and output convention.** The encoder register holds the last `k` input bits, bit 0 the current one. The state is the `k - 1` previous bits: after input `u` in state `s` the next state is `((s << 1) | u) & (2^(k-1) - 1)`. Output `i` of a step is the parity of `generator_i & ((s << 1) | u)`, XOR bit `i` of `inverted`; the outputs of a step are sent in the order of the generators (TETRA: V(4(k-1) + i), i = 1 to 4, clause 8.2.3.1.1). The encoder starts in state 0.
 
-**Encoder.** `conv_encode(code, bits: &[u8], out: &mut [u8])`: one byte per bit (0 or 1) in and out, `out.len() == n · bits.len()`, the caller appends the tail bits (k - 1 zeros for zero tail).
+**Encoder.** `convolutional_encode(code, bits: &[u8], out: &mut [u8])` (not `conv_encode`: `conv` is no established abbreviation in the sense of rule 6 of the names in `docs/blocks.md` and reads like `convert`; maintainer decision of 2026-11-30, so that a later kind of the encoder can take the kernel name by rule 8): one byte per bit (0 or 1) in and out, `out.len() == n · bits.len()`, the caller appends the tail bits (k - 1 zeros for zero tail).
 
 **Soft input.** The decoder takes one `i8` per received code bit: positive means the bit is 1 with that confidence (the soft-bit convention of M38), negative means 0, **0 is an erasure** (no information). The value -128 is not used (inputs are clamped to -127 by the quantizer). `viterbi_quantize(x: &[f32], scale: f32, out: &mut [i8])` maps `round_half_even(x · scale)` clamped to -127..=127; NaN gives 0.
 
@@ -235,7 +235,7 @@ Errors: `BufferTooSmall` for short `decisions` or `out`, `InvalidParameter` for 
 
 ### 4. The BSCH chain (`sdrk_proto::tetra` bit functions, the decoder in `sdrk-blocks`)
 
-Transmit side (`sdrk_proto::tetra::bsch_encode(pdu: &[u8; 60]) -> [u8; 120]`, used by the testkit): CRC (76 bits), 4 zero tail bits (80 type-2 bits), `conv_encode` with `ConvCode::TETRA` (320 mother bits), `IndexPuncture` rate 2/3 (120 type-3 bits), `MultiplicativeInterleaver { 120, 11 }`, additive scrambling with e(1..30) = 0 (p(-31) = p(-30) = 1, p(-29..0) = 0). Since `sdrk-proto` cannot call the kernel (R2), `bsch_encode` takes the encoder as a function argument; the testkit passes the facade's `conv_encode`.
+Transmit side (`sdrk_proto::tetra::bsch_encode(pdu: &[u8; 60]) -> [u8; 120]`, used by the testkit): CRC (76 bits), 4 zero tail bits (80 type-2 bits), `convolutional_encode` with `ConvCode::TETRA` (320 mother bits), `IndexPuncture` rate 2/3 (120 type-3 bits), `MultiplicativeInterleaver { 120, 11 }`, additive scrambling with e(1..30) = 0 (p(-31) = p(-30) = 1, p(-29..0) = 0). Since `sdrk-proto` cannot call the kernel (R2), `bsch_encode` takes the encoder as a function argument; the testkit passes the facade's `convolutional_encode`.
 
 Receive side (`sdrk_blocks::tetra::BschDecoder`, crate-internal): 120 soft values of sb(1..120) -> `additive_descramble_soft` -> `deinterleave` -> `depuncture` (320 values, 200 erasures) -> `viterbi_quantize` with `soft_scale` -> `viterbi_zero_tail` (80 steps) -> drop the tail -> `crc_bits` over the 76 bits -> on a match the 60 bits. The number of corrected bits is counted by re-encoding the decoded 80 bits and comparing with the hard decisions of the received 120 (an erasure is not counted).
 
@@ -294,7 +294,7 @@ Tolerance: `exact` (integers) for every case. The Rust golden tests also run eac
 
 - **Integer kernel.** `viterbi` uses `i8` inputs and `i16` metrics only: no floating point, bit-exact on every level and target, usable without an FPU. Only `viterbi_quantize` takes `f32`; a `Q15` quantizer is one shift (backlog with the `Q15` digital blocks).
 - **Memory.** Decisions take `2^(k-1)` bits per step from caller storage: 160 bytes for the BSCH (K = 5, 80 steps), 576 bytes for a full slot of 288 steps; K = 7 takes 8 bytes per step. No heap; the composite takes them from its storage plan.
-- **SIMD where the algorithm allows.** The add-compare-select and the quantizer are lane-parallel and get paths on every level here. The traceback is a serial dependence. `conv_encode` is serial per bit (word-parallel over packed bits is possible); it is a transmit and test function here and gets its SIMD path in the backlog with the first high-rate transmitter (DVB, DAB).
+- **SIMD where the algorithm allows.** The add-compare-select and the quantizer are lane-parallel and get paths on every level here. The traceback is a serial dependence. `convolutional_encode` is serial per bit (word-parallel over packed bits is possible); it is a transmit and test function here and gets its SIMD path in the backlog with the first high-rate transmitter (DVB, DAB).
 - **Burst-level helpers.** Descrambling, deinterleaving, depuncturing and the CRC handle at most 432 values per 14.2 ms slot, far below the cost of stage 1. They are protocol functions in `sdrk-proto` without SIMD; the generic SIMD kernel `additive_scramble` of the backlog comes with the first high-rate user (DVB energy dispersal). Decision to confirm: §12 item 3.
 - **No per-symbol transcendental.** The template search of §5 uses products and sums only (the score without a square root); one `atan2` per accepted candidate.
 - **Targets.** The kernel is `no_std`; the embedded runs wait with the other embedded targets. The composite is `C32`/`f32` like the blocks it is made of (D529).
@@ -329,7 +329,7 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-co
 ## Deliverables checklist
 
 - [ ] Kernel `viterbi` with `ConvCode` (presets `TETRA`, `K7_R2`, `K7_R4`), `viterbi_quantize`, trait, Fallback (modulo metrics, the tie rule), Reference (`i64`), facade delegation, `backend_for`
-- [ ] `conv_encode` (Fallback, facade)
+- [ ] `convolutional_encode` (Fallback, facade)
 - [ ] SIMD paths of `viterbi` and `viterbi_quantize` on every level (§10); `backend_for` reports the level
 - [ ] Contract row and section in `docs/kernels.md` (state and output convention, the soft-bit and erasure convention, modulo metrics with the spread bound, the tie rule, packed decisions, bit-exactness)
 - [ ] `sdrk_proto::lfsr`, `sdrk_proto::fec` (`MultiplicativeInterleaver`, `IndexPuncture`), `sdrk_proto::crc::crc_bits` with `CrcSpec` and the presets
@@ -340,7 +340,7 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-co
 - [ ] Golden cases (seeds 910 to 915, 917) and the Python models `conv.py`, `tetra.py`
 - [ ] Tests 1 to 9 (seeds 910 to 926); test 10 run by hand with its numbers in the decisions log
 - [ ] Cycle entries (`cargo measure`; `cargo xtask count --platform wasm32` for `simd128`) with their `_fallback` entries, `docs/performance.md`; the reference rows against VOLK `volk_8u_x4_conv_k7_r2_8u` and GNU Radio `cc_decoder` (`benches/refs/gr-cc-decoder.c`)
-- [ ] `docs/milestones/BACKLOG.md`: the generic building blocks entry names M57 for `viterbi`, `conv_encode`, `IndexPuncture`, `MultiplicativeInterleaver`, `Lfsr` and `crc_bits`; the next TETRA milestone (AACH, SYSINFO, colour code, upper MAC) as a backlog item
+- [ ] `docs/milestones/BACKLOG.md`: the generic building blocks entry names M57 for `viterbi`, `convolutional_encode`, `IndexPuncture`, `MultiplicativeInterleaver`, `Lfsr` and `crc_bits`; the next TETRA milestone (AACH, SYSINFO, colour code, upper MAC) as a backlog item
 - [ ] `docs/milestones/README.md`: milestone row, dependency row, seed range 910–929
 - [ ] CHANGELOG, decisions log (the reading of formulas 8.14 to 8.18, the start metrics, `min_score`, the packet layout, the numbers of tests 6, 7 and 10)
 

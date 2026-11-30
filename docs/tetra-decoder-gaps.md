@@ -150,7 +150,7 @@ only then the TETRA blocks and composites that use them.
 ## 7. Generalized in the backlog (2026-11-28)
 
 The items of section 2 that are not specific to TETRA are now one entry of `BACKLOG.md`:
-*Generic building blocks for framed digital modes* (`viterbi` with `conv_encode`, `puncture`,
+*Generic building blocks for framed digital modes* (`viterbi` with `convolutional_encode`, `puncture`,
 `rs_decode`, `block_code`, `crc`, `interleave`, `lfsr` with `additive_scramble`, `sync_detect`,
 `frame_clock`, `field_demux` and `bitfield_parse`), each defined by algorithm and parameters with
 TETRA, DAB, DVB and others as presets. The DAB/DVB roadmap refers to them; the analysis blocks entry

@@ -74,8 +74,12 @@ pub const CLUSTER_GAP: u64 = 4096;
 pub const REGION_GAP: u64 = 256;
 /// The paths of one loop body are enumerated until they cover this share of its iterations.
 pub const PATH_COVERAGE: f64 = 0.99;
-/// At most this many paths are simulated per loop body.
-pub const MAX_PATHS: usize = 8;
+/// At most this many paths are simulated per loop body. 8 before D3305 (round O4): a loop with a
+/// few independent data-dependent branches has more frequent paths than that (liquid-dsp's
+/// `nco_crcf` loop at `simd128`: eight paths of about 6 % each, 50.3 % of its iterations), and the
+/// `agc` fallback at `simd128` reached less than [`MIN_LOOP_COVERAGE`] and was simulated as
+/// separate blocks.
+pub const MAX_PATHS: usize = 64;
 /// Paths less frequent than this share of the iterations of their loop are not simulated.
 pub const MIN_PATH_SHARE: f64 = 0.005;
 /// A loop body whose simulated paths cover less than this share of its iterations is simulated

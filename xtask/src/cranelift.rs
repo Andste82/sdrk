@@ -61,6 +61,21 @@ pub const ISA_FLAGS: [(&str, bool); 20] = [
     ("has_apx", false),
 ];
 
+/// The pinned translation in words, for the records (`block_counts` of the level header: a
+/// record of another translation is not merged into the results of this one).
+#[must_use]
+pub fn translation() -> String {
+    let off: Vec<&str> = ISA_FLAGS
+        .iter()
+        .filter(|(_, on)| !on)
+        .map(|(name, _)| *name)
+        .collect();
+    format!(
+        "--target {TARGET}, opt-level 2, regalloc backtracking, no inlining, the ISA flags of x86-64-v3 on and {} off",
+        off.join(" ")
+    )
+}
+
 /// The arguments of `wasmtime compile` (before the module).
 #[must_use]
 pub fn compile_args() -> Vec<String> {
@@ -334,23 +349,12 @@ pub fn run(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
     if entries.is_empty() {
         bail!("{USAGE}");
     }
-    // `simd128` is simulated on the models of `avx2`, the level its translation targets.
-    let model_level = if level == "simd128" {
-        "avx2"
-    } else {
-        level.as_str()
-    };
-    let models =
-        crate::mca::models(model_level).ok_or_else(|| anyhow!("no models of {model_level}"))?;
-    let profiler = if level == "simd128" {
-        crate::bench::Profiler::Callgrind
-    } else {
-        let plan = crate::bench::PLANS
-            .iter()
-            .find(|p| p.platform == platform && p.level == level)
-            .ok_or_else(|| anyhow!("no level {platform} {level}"))?;
-        crate::bench::Profiler::of(plan).ok_or_else(|| anyhow!("no profiler"))?
-    };
+    let models = crate::mca::models(&level).ok_or_else(|| anyhow!("no models of {level}"))?;
+    let plan = crate::bench::PLANS
+        .iter()
+        .find(|p| p.platform == platform && p.level == level)
+        .ok_or_else(|| anyhow!("no level {platform} {level}"))?;
+    let profiler = crate::bench::Profiler::of(plan).ok_or_else(|| anyhow!("no profiler"))?;
     let rounds = if repeat { 2 } else { 1 };
     let mut results: Vec<Vec<(String, String)>> = Vec::new();
     let mut table = String::new();

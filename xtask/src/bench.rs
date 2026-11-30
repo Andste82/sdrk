@@ -20,7 +20,7 @@
 //! | `avx2` | the host | Valgrind `callgrind` |
 //! | `avx512` | Intel SDE (`-spr`) | SDE `-dcfg` |
 //! | `neon` | QEMU user mode | the plugin `xtask/plugins/bbcount.c` |
-//! | `simd128` | wasmtime | none (no core model; instructions from fuel, [`crate::count`]) |
+//! | `simd128` | wasmtime, the module compiled ahead of time by Cranelift to x86-64-v3 code ([`crate::cranelift`], round O4) | Valgrind `callgrind` on `wasmtime run`, counted inside the calls into the module (the instruction counts from fuel of [`crate::count`] stay until step 6 of O4) |
 //!
 //! Under SDE only the region between two SSC markers of the binary is profiled. The C references
 //! are built by `benches/refs/build.sh` (pinned tarballs) into `benches/target/refs/<platform>`.
@@ -1051,14 +1051,14 @@ pub enum Profiler {
 }
 
 impl Profiler {
-    /// The profiler of the runner of `plan`, `None` for wasmtime (no core model, D68).
+    /// The profiler of the runner of `plan`: callgrind on the host and on wasmtime (the
+    /// `.cwasm` that Cranelift compiled ahead of time, [`crate::cranelift`], round O4).
     #[must_use]
     pub fn of(plan: &LevelPlan) -> Option<Profiler> {
         match plan.runner {
-            Runner::Host => Some(Profiler::Callgrind),
+            Runner::Host | Runner::Wasmtime => Some(Profiler::Callgrind),
             Runner::Sde(_) => Some(Profiler::Sde),
             Runner::Qemu => Some(Profiler::Qemu),
-            Runner::Wasmtime => None,
         }
     }
 
@@ -1084,6 +1084,11 @@ impl Profiler {
     #[must_use]
     pub fn describe(self, plan: &LevelPlan) -> String {
         match (self, plan.runner) {
+            (Profiler::Callgrind, Runner::Wasmtime) => format!(
+                "valgrind callgrind on wasmtime run of the module compiled ahead of time by Cranelift (wasmtime {}, {}), execution counts per instruction and taken jumps inside the calls into the module",
+                crate::cranelift::WASMTIME_VERSION,
+                crate::cranelift::translation()
+            ),
             (Profiler::Callgrind, _) => {
                 "valgrind callgrind, execution counts per instruction and taken jumps".to_string()
             }

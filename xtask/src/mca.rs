@@ -128,8 +128,10 @@ pub struct Models {
     pub counter: &'static str,
 }
 
-/// The core models per level (D33). `avx2-runtime` uses the models of `avx2`.
-pub const MODELS: [Models; 6] = [
+/// The core models per level (D33). `avx2-runtime` uses the models of `avx2`, and so does
+/// `simd128`: its wasm is compiled ahead of time by Cranelift to the x86-64-v3 code of `avx2`
+/// ([`crate::cranelift`], round O4).
+pub const MODELS: [Models; 7] = [
     Models {
         level: "sse2",
         triple: "x86_64",
@@ -166,9 +168,15 @@ pub const MODELS: [Models; 6] = [
         reference: "cortex-a72",
         counter: "cortex-a76",
     },
+    Models {
+        level: "simd128",
+        triple: "x86_64",
+        reference: "znver3",
+        counter: "alderlake",
+    },
 ];
 
-/// The models of `level`, if it has any (`simd128` cannot be simulated).
+/// The models of `level`, if it has any.
 #[must_use]
 pub fn models(level: &str) -> Option<&'static Models> {
     MODELS.iter().find(|m| m.level == level)
@@ -2030,7 +2038,11 @@ jcnd=6/7 0x10 0
         assert_eq!(bottleneck(0.9), "throughput");
         assert_eq!(bottleneck(0.3), "latency");
         assert_eq!(models("avx2").map(|m| m.reference), Some("znver3"));
-        assert!(models("simd128").is_none());
+        assert_eq!(
+            models("simd128").map(|m| (m.triple, m.reference, m.counter)),
+            Some(("x86_64", "znver3", "alderlake"))
+        );
+        assert!(models("m4").is_none());
         assert_eq!(CycleMode::parse("per-block"), Some(CycleMode::PerBlock));
         assert_eq!(CycleMode::default().name(), "whole-loop");
     }

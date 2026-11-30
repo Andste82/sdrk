@@ -119,7 +119,10 @@ def load(repo):
             with open(os.path.join(d, f)) as fh:
                 doc = json.load(fh)
             for level, lv in doc["levels"].items():
-                cyc[level] = lv
+                # The cycle records of simd128 are not on the page yet (D3301): it shows the
+                # instructions of wasm32.json until step 8 of O4.
+                if level != "simd128":
+                    cyc[level] = lv
             if doc.get("tools", {}).get("llvm-mca"):
                 tools.add(doc["tools"]["llvm-mca"])
     wp = os.path.join(repo, "benches", "results", "wasm32.json")

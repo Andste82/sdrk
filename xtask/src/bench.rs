@@ -2053,6 +2053,9 @@ pub(crate) struct Session {
     tools: PathBuf,
     /// The source of the block-count plugin of QEMU (`xtask/plugins/bbcount.c`).
     bbcount_source: PathBuf,
+    /// The measurement binary compiled ahead of time by Cranelift (`simd128`, compiled on the
+    /// first callgrind profile, [`crate::cranelift`]).
+    cwasm: std::sync::OnceLock<PathBuf>,
 }
 
 /// The arguments of `count run` with `k` calls, written with as many digits as `calls`: both
@@ -2375,6 +2378,9 @@ impl Session {
         which: &str,
         variant: &Variant,
     ) -> anyhow::Result<crate::mca::Counts> {
+        if self.plan.runner == Runner::Wasmtime {
+            return self.cranelift_profile(kernel, which, variant);
+        }
         let calls = K * (N / variant.samples).max(1);
         let mut runs = Vec::new();
         for k in [0, calls] {
@@ -2415,6 +2421,112 @@ impl Session {
         let [empty, full] = <[crate::mca::Counts; 2]>::try_from(runs)
             .map_err(|_| anyhow!("two callgrind runs expected"))?;
         Ok(crate::mca::difference(&full, &empty))
+    }
+
+    /// [`Session::callgrind_profile`] of the `simd128` binary: callgrind on `wasmtime run` of the
+    /// `.cwasm` that Cranelift compiled ahead of time, the counts of the code of the module
+    /// rebased onto the `.cwasm` ([`crate::cranelift`]).
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "std::process::Command is large; xtask is a host tool"
+    )]
+    fn cranelift_profile(
+        &self,
+        kernel: &str,
+        which: &str,
+        variant: &Variant,
+    ) -> anyhow::Result<crate::mca::Counts> {
+        let cwasm = if let Some(p) = self.cwasm.get() {
+            p.clone()
+        } else {
+            let p = self.binary.with_extension("cwasm");
+            crate::cranelift::compile(&self.binary, &p)?;
+            self.cwasm.get_or_init(|| p).clone()
+        };
+        let symbols = crate::cranelift::symbols(&cwasm)?;
+        let size = crate::cranelift::text_size(&cwasm)?;
+        let object = cwasm.display().to_string();
+        let n_calls = K * (N / variant.samples).max(1);
+        let mut runs = Vec::new();
+        for k in [0, n_calls] {
+            let file = self
+                .scratch
+                .join(format!("mca-{kernel}-{which}-{k}.callgrind"));
+            let run = Run {
+                args: run_args(kernel, which, k, n_calls, variant),
+                volk_config: &self.volk_config,
+            };
+            let child = self
+                .command("valgrind", &run)
+                .args([
+                    "-q",
+                    "--tool=callgrind",
+                    "--dump-instr=yes",
+                    "--collect-jumps=yes",
+                    "--compress-pos=no",
+                    "--compress-strings=no",
+                ])
+                .arg(format!("--callgrind-out-file={}", file.display()))
+                .arg(format!("--toggle-collect={}", crate::cranelift::COLLECT_IN))
+                .args(
+                    crate::cranelift::NOT_COLLECTED
+                        .iter()
+                        .map(|f| format!("--toggle-collect={f}")),
+                )
+                .args([
+                    "wasmtime",
+                    "run",
+                    "--allow-precompiled",
+                    "--profile=perfmap",
+                ])
+                .arg(&cwasm)
+                .args(&run.args)
+                .stdout(Stdio::null())
+                .stderr(Stdio::piped())
+                .spawn()
+                .context("cannot run valgrind")?;
+            // valgrind and setarch exec the measured process: it keeps the pid of the child.
+            let pid = child.id();
+            let out = child.wait_with_output()?;
+            let map_file = PathBuf::from(format!("/tmp/perf-{pid}.map"));
+            let map = std::fs::read_to_string(&map_file)
+                .with_context(|| format!("no perf map {}", map_file.display()));
+            let _ = std::fs::remove_file(&map_file);
+            if !out.status.success() {
+                bail!(
+                    "callgrind failed for {:?}: {}",
+                    run.args,
+                    String::from_utf8_lossy(&out.stderr)
+                );
+            }
+            let base =
+                crate::cranelift::load_address(&crate::cranelift::parse_perf_map(&map?), &symbols)?;
+            let text = std::fs::read_to_string(&file)
+                .with_context(|| format!("cannot read {}", file.display()))?;
+            runs.push(crate::cranelift::rebase(
+                crate::mca::parse_callgrind(&text),
+                base,
+                size,
+                &object,
+            ));
+        }
+        let [empty, full] = <[crate::mca::Counts; 2]>::try_from(runs)
+            .map_err(|_| anyhow!("two callgrind runs expected"))?;
+        let d = crate::mca::difference(&full, &empty);
+        if std::env::var_os("SDRK_CRANELIFT_DEBUG").is_some() {
+            let mut per: std::collections::BTreeMap<&str, (u64, usize)> =
+                std::collections::BTreeMap::new();
+            for ((ob, _), n) in &d.instructions {
+                let e = per.entry(ob.as_str()).or_default();
+                e.0 += n;
+                e.1 += 1;
+            }
+            eprintln!(
+                "cranelift {kernel} {which}: {per:?} deducted {} plt {}",
+                d.deducted, d.plt
+            );
+        }
+        Ok(d)
     }
 
     /// The branch counts of the counted calls of `which` on `kernel` from Valgrind's
@@ -2775,6 +2887,7 @@ pub(crate) fn session(root: &Path, plan: &LevelPlan, refs: &Path) -> anyhow::Res
         qemu: (plan.runner == Runner::Qemu).then(qemu_tools),
         tools: root.join("target").join("tools"),
         bbcount_source: root.join("xtask").join("plugins").join("bbcount.c"),
+        cwasm: std::sync::OnceLock::new(),
     };
     Ok(session)
 }
@@ -2932,7 +3045,7 @@ pub fn profiles(
         .find(|p| p.platform == platform && p.level == level)
         .ok_or_else(|| anyhow!("the platform `{platform}` has no level `{level}`"))?;
     match (profiler, plan.runner) {
-        (Profiler::Callgrind, Runner::Host)
+        (Profiler::Callgrind, Runner::Host | Runner::Wasmtime)
         | (Profiler::Sde, Runner::Sde(_) | Runner::Host)
         | (Profiler::Qemu, Runner::Qemu) => {}
         _ => bail!(

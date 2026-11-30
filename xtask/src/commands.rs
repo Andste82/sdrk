@@ -44,6 +44,7 @@ pub fn run(root: &Path, args: &[String]) -> anyhow::Result<bool> {
         ["emu", rest @ ..] => crate::emu::run(root, rest),
         ["count", rest @ ..] => crate::count::run(root, rest),
         ["measure", rest @ ..] => crate::measure::run(root, rest),
+        ["wasm-cycles", rest @ ..] => crate::cranelift::run(root, rest),
         ["results", rest @ ..] => crate::cycle_results::run(rest),
         ["sde-cpuid", level, path] => crate::bench::write_cpuid(level, Path::new(path)),
         ["wasm-pkg", rest @ ..] => crate::wasm::wasm_pkg(root, rest),

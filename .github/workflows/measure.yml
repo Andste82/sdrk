@@ -9,6 +9,8 @@
 #                 by the patch, the LLVM version, the build recipe, the image and the snapshot
 #   reproduction  the check `costas` at `neon` 86.13 / 54.10 (D942, D2761) before anything else
 #   plan          the partitions: one job per level, the whole set split into `shards`
+#                 (`simd128` on the platform `wasm32`: the wasm compiled ahead of time by the
+#                 pinned Cranelift, callgrind on `wasmtime run`, the models of `avx2`, D3302)
 #   measure       `cargo measure ... --merge --results` per partition (optionally twice, to
 #                 show that the profiles are deterministic, I13.1-1)
 #   results       fails first if a partition failed; merges the partitions, uploads them as the
@@ -26,7 +28,7 @@ on:
         type: string
         default: all
       levels:
-        description: "`all`, or levels separated by spaces (sse2 sse4.2 avx2 avx2-runtime avx512 neon)."
+        description: "`all`, or levels separated by spaces (sse2 sse4.2 avx2 avx2-runtime avx512 neon simd128)."
         type: string
         default: all
       shards:
@@ -51,6 +53,12 @@ env:
   # Not QEMU_VERSION: qemu-user reads QEMU_<OPTION> variables as options.
   CI_QEMU_VERSION: 10.2.1
   CI_QEMU_SHA256: a3717477d8e2c84d630bfffbc20f6cd3293eb45aa1e6dac6d0cc27689991c9e1
+  # simd128 (round O4, D3300): the wasm of the level is compiled ahead of time by the Cranelift
+  # of this wasmtime release (xtask/src/cranelift.rs checks the version and the ISA flags); its
+  # libcalls are counted, so the binary itself is pinned, not only the version. The tests of
+  # tree.yml keep their own wasmtime.
+  WASMTIME_VERSION: v50.0.1
+  WASMTIME_SHA256: 685466455dd42a14774a86c36c8f2e45cbb9bd6d92a850139315df60a75498a5
   LLVM_MCA_VERSION: 23.1.1
   LLVM_MCA_SHA256: ebe9be46fe8756d58c5b198ffad0fa2a766257add81a4dc52179bfacc7888ee6
   # The version of the build recipe (the step "Build llvm-mca" below: the cmake flags, the
@@ -74,6 +82,11 @@ env:
   X86_PACKAGES: >-
     git ca-certificates curl xz-utils zstd build-essential cmake ninja-build pkg-config
     python3 python3-mako valgrind
+  # wasm32: the packages of x86-64 (Valgrind) and those of the count job of wasm32 in tree.yml
+  # (clang and llvm-ar for the C references, wasi-libc).
+  WASM32_PACKAGES: >-
+    git ca-certificates curl xz-utils zstd build-essential cmake ninja-build pkg-config
+    python3 python3-mako valgrind clang llvm wasi-libc
   AARCH64_PACKAGES: >-
     git ca-certificates curl xz-utils zstd build-essential cmake ninja-build pkg-config
     python3 python3-mako python3-venv clang llvm
@@ -284,7 +297,8 @@ jobs:
         run: |
           import json, os
           platforms = {"sse2": "x86_64", "sse4.2": "x86_64", "avx2": "x86_64",
-                       "avx2-runtime": "x86_64", "avx512": "x86_64-avx512", "neon": "aarch64"}
+                       "avx2-runtime": "x86_64", "avx512": "x86_64-avx512", "neon": "aarch64",
+                       "simd128": "wasm32"}
           kernels, levels = os.environ["KERNELS"].split(), os.environ["LEVELS"].split()
           if levels == ["all"]:
               levels = list(platforms)
@@ -318,7 +332,7 @@ jobs:
       - name: Packages of the image's mirror (CA certificates, zstd for the caches)
         id: apt
         env:
-          PACKAGES: ${{ matrix.platform == 'aarch64' && env.AARCH64_PACKAGES || env.X86_PACKAGES }}
+          PACKAGES: ${{ matrix.platform == 'aarch64' && env.AARCH64_PACKAGES || matrix.platform == 'wasm32' && env.WASM32_PACKAGES || env.X86_PACKAGES }}
         run: |
           # A mirror that answers 502/503 makes `apt-get update` warn and exit 0 (issue 38):
           # apt retries every download, `--error-on=any` turns a failed index into an error and
@@ -352,7 +366,7 @@ jobs:
           key: ${{ steps.apt.outputs.key }}
       - name: Packages of the pinned snapshot
         env:
-          PACKAGES: ${{ matrix.platform == 'aarch64' && env.AARCH64_PACKAGES || env.X86_PACKAGES }}
+          PACKAGES: ${{ matrix.platform == 'aarch64' && env.AARCH64_PACKAGES || matrix.platform == 'wasm32' && env.WASM32_PACKAGES || env.X86_PACKAGES }}
           CACHED: ${{ steps.apt-cache.outputs.cache-hit }}
         run: |
           apt_update() {

@@ -2,7 +2,7 @@
 
 > Plan: [M13.1](M13.1-cycles-only.md) (cycles per sample, the like-with-like statuses of D2764 to D2779) · Previous round: [O3c](O3c-cqfft-simd-accuracy.md) · Issue: #219 · Proof of concept: branch `o4-poc` (step 1 below)
 
-> **Status: specified (2026-11-30)**, waiting for the maintainer's go. Decision numbers D3300 to D3349, open items IO4-1 to IO4-n. No seeds.
+> **Status: steps 2 to 5 in progress (2026-11-30)**, branch `opt-round-4`. The maintainer's order of 2026-11-30 ("merge #220 und O4 starten - miss aber zuerst nur die kernels, keine langwierigen optimierungen starten, nur die zahlen erfassen"): steps 2 to 5 and the measurement of step 7 only; no optimisation, no change of statuses or gates. `check cycles`, the cycle tables and the overview page leave the `simd128` cycle records out until steps 6 and 8 (D3301); the fuel gate, `count_wasm32` and `benches/results/wasm32.json` stay until then. Decision numbers D3300 to D3349, open items IO4-1 to IO4-n. No seeds.
 
 ## Goal
 

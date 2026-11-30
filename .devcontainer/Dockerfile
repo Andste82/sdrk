@@ -86,10 +86,22 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
 # commands of docs/testing.md use it); cargo-fuzz runs the nightly fuzz job.
 ARG WASM_BINDGEN_VERSION=0.2.129
 ARG NEXTEST_VERSION=0.9.148
-RUN cargo install --locked cargo-deny wasmtime-cli cbindgen iai-callgrind-runner cargo-fuzz \
+RUN cargo install --locked cargo-deny cbindgen iai-callgrind-runner cargo-fuzz \
     && cargo install --locked wasm-bindgen-cli --version $WASM_BINDGEN_VERSION \
     && cargo install --locked cargo-nextest --version $NEXTEST_VERSION \
     && rm -rf /usr/local/cargo/registry /usr/local/cargo/git
+
+# wasmtime, pinned to the release binary and checksum of .github/workflows/measure.yml (D3300):
+# its Cranelift translates the wasm of `simd128` for the simulated cycles (xtask/src/cranelift.rs
+# checks the version), and the libcalls of this binary are counted, so the binary is the pin.
+ARG WASMTIME_VERSION=v50.0.1
+ARG WASMTIME_SHA256=685466455dd42a14774a86c36c8f2e45cbb9bd6d92a850139315df60a75498a5
+RUN curl -sfL -o /tmp/wasmtime.tar.xz \
+       https://github.com/bytecodealliance/wasmtime/releases/download/$WASMTIME_VERSION/wasmtime-$WASMTIME_VERSION-x86_64-linux.tar.xz \
+    && echo "$WASMTIME_SHA256  /tmp/wasmtime.tar.xz" | sha256sum -c - \
+    && tar -xJf /tmp/wasmtime.tar.xz -C /opt \
+    && ln -s /opt/wasmtime-$WASMTIME_VERSION-x86_64-linux/wasmtime /usr/local/bin/wasmtime \
+    && rm /tmp/wasmtime.tar.xz
 
 # Instruction counting (cargo xtask count, docs/performance.md), pinned to the
 # versions and checksums of .github/workflows/tree.yml:

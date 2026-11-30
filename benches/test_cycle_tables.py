@@ -132,6 +132,17 @@ class GenerateTest(unittest.TestCase):
         self.assertIn("| `agc` | 13.00 | 36.00 | 0.36 | 13.00 | 36.00 | 0.36 | 119.8 / 118.9 | release | GNU Radio agc_cc |",
                       avx2_part)
 
+    def test_the_cycle_records_of_simd128_are_left_out_until_o4_step_8(self):
+        # D3301: the cycle records of simd128 are measured but not yet published or judged.
+        with tempfile.TemporaryDirectory() as tmp:
+            for name, d in {"x86_64-avx512": results({"k": record(1.0, 2.0)}),
+                            "wasm32": results({"k": record(9.0, 1.0)}, "simd128", "wasm32")}.items():
+                with open(os.path.join(tmp, f"{name}.json"), "w") as fh:
+                    json.dump(d, fh)
+            docs = ct.load(tmp)
+        self.assertEqual(sorted(docs), ["x86_64-avx512"])
+        self.assertNotIn("simd128", ct.block(docs, limits_for(docs)))
+
     def test_main_writes_the_block_and_check_finds_a_hand_edit(self):
         with tempfile.TemporaryDirectory() as tmp:
             res = os.path.join(tmp, "cycles")

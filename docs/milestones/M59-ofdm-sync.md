@@ -1,12 +1,12 @@
 # M59 — OFDM synchronisation: `ofdm_sync`
 
-> Plan: [PLAN.md › Phase 10](../PLAN.md#phase-10--digital-modes) · Depends on: [M28](M28-clock-drift.md), [M44.1](M44.1-qam-building-blocks.md) (`LockWatch`, composite with a controller), [M48](M48-gauss-noise.md), [M50](M50-xcorr-fft.md) (`correlate`), [M58](M58-ofdm-lanes.md) · Next: [M61](M61-dab-fic.md)
+> Plan: [PLAN.md › Phase 10](../PLAN.md#phase-10--digital-modes) · Depends on: [M28](M28-clock-drift.md), [M44.1](M44.1-qam-building-blocks.md) (`LockWatch`, composite with a controller), [M48](M48-gauss-noise.md), [M50](M50-xcorr-fft.md) (`correlate`), [M58](M58-ofdm-lanes.md), [M58.1](M58.1-ofdm-mod.md) (`ofdm_mod` as the test source) · Next: [M61](M61-dab-fic.md)
 
-> **Status: planned** (written 2026-11-30 from the DAB gap analysis, §9 and §10). Second milestone of the DAB series. A generic OFDM synchroniser with a state machine; DAB mode I is the first preset (null symbol and phase reference symbol), DVB-T (guard correlation and continual pilots) the planned second. Decisions in §7.
+> **Status: planned** (written 2026-11-30 from the DAB gap analysis, §9 and §10). Second milestone of the DAB series. A generic OFDM synchroniser with a state machine; DAB mode I is the first preset (null symbol and phase reference symbol), DVB-T (guard correlation and continual pilots) the planned second. Decisions in §6.
 
 ## Goal
 
-A composite `ofdm_sync` that takes the complex stream of a receiver at the nominal sample rate and delivers it corrected in frequency and sample clock, together with the start of every frame, so that `to_lanes` (M58) cuts the symbols at the right place: coarse frame timing, the fractional and the integer frequency offset, fine timing from the channel impulse response, sample clock tracking, and lock supervision. A test transmitter `dab_mod` (OFDM part) and an OFDM channel in the testkit prove it.
+A composite `ofdm_sync` that takes the complex stream of a receiver at the nominal sample rate and delivers it corrected in frequency and sample clock, together with the start of every frame, so that `to_lanes` (M58) cuts the symbols at the right place: coarse frame timing, the fractional and the integer frequency offset, fine timing from the channel impulse response, sample clock tracking, and lock supervision. `ofdm_mod` of M58.1 as the transmitter and an OFDM channel in the testkit prove it.
 
 ## Why
 
@@ -14,7 +14,7 @@ OFDM falls apart with a frequency offset of a few per cent of the carrier spacin
 
 ## Order
 
-After M58. Independent of M57 and M60; M60 can run in parallel.
+After M58 and M58.1. Independent of M57 and M60; M60 can run in parallel.
 
 ## Ground rules (identical in every milestone — read them completely before you start)
 
@@ -143,7 +143,7 @@ Additional rules:
 
 ## Scope
 
-**In:** the composite `ofdm_sync` (`C32` → `C32` plus a packets output `frames`), its controller (state machine with `LockWatch`), the building blocks it needs that are not yet kinds (§2), the DAB preset (null symbol, phase reference symbol from EN 300 401 as a table in `sdrk_proto::dab`), the steering of `resample` from inside a composite (§4), the OFDM channel of the testkit (§5), the test transmitter `dab_mod` (OFDM part: bits → `symbol_map` → `subcarrier_map` → `differential_mod` → `ifft` → `from_lanes`), golden cases, tests, `docs/blocks.md`, `docs/pipeline.md`, `docs/timing.md`, schema, WASM kind list, CHANGELOG, decisions log.
+**In:** the composite `ofdm_sync` (`C32` → `C32` plus a packets output `frames`), its controller (state machine with `LockWatch`), the building blocks it needs that are not yet kinds (§2), the DAB preset (null symbol, phase reference symbol from EN 300 401 as a table in `sdrk_proto::dab`), the steering of `resample` from inside a composite (§4), the OFDM channel of the testkit (§5), golden cases, tests, `docs/blocks.md`, `docs/pipeline.md`, `docs/timing.md`, schema, WASM kind list, CHANGELOG, decisions log.
 
 **Out:** the DVB-T preset (continual pilots, TPS; with the DVB-T milestone); channel coding (M60 on); transmitter identification (TII) in the null symbol (backlog); single-frequency-network echo handling beyond the guard (the guard length is the limit); `CQ15`.
 
@@ -181,13 +181,9 @@ M28 gives a variable `resample` with a runtime ratio. This milestone checks that
 
 ### 5. Testkit
 
-`sdrk_testkit::ofdm::Channel`: multipath with up to 8 taps (delays up to the guard length, a DAB single-frequency-network profile), carrier offset (Hz, with a slow drift), sample clock offset (ppm), AWGN by Es/N0; deterministic by seed. `sdrk_testkit::dab::FrameSource`: random bits through the `dab_mod` OFDM part, with frame counter.
+`sdrk_testkit::ofdm::Channel`: multipath with up to 8 taps (delays up to the guard length, a DAB single-frequency-network profile), carrier offset (Hz, with a slow drift), sample clock offset (ppm), AWGN by Es/N0; deterministic by seed. `sdrk_testkit::dab::FrameSource`: random bits through `ofdm_mod` (`dab_mode1`, M58.1), with frame counter.
 
-### 6. Composite `dab_mod` (OFDM part)
-
-Soft bits (`f32`, 3072 per symbol, 75 symbols per frame) → `symbol_map` (`qpsk`, `planar`) → `subcarrier_map` (`dab_mode1`) → `differential_mod` (reference = phase reference symbol at step 0 of every frame) → `ifft` (`shift`, `inverse`) → `from_lanes` (`dab_mode1`, null symbol as zeros). For tests and golden vectors only; transmitting DAB needs a licence (the description says so).
-
-### 7. Decisions to confirm before the work starts
+### 6. Decisions to confirm before the work starts
 
 1. **Reference correlation in the frequency domain** (step 3) rather than `correlate` (M50) in the time domain: cheaper for 2048 carriers and robust to the timing offset; `correlate` stays as a cross-check in the tests.
 2. **Loop structure:** one controller per frame (96 ms in DAB) instead of per symbol; enough for 50 ppm drift (about 10 samples per frame). Per-symbol phase tracking is not needed in DAB (differential), but would be for DVB-T (common phase error of M55).
@@ -213,8 +209,8 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-bl
 
 - [ ] Composite `OfdmSyncBlock` and kind `ofdm_sync` with its controller (states of §2), the `frames` output (§3)
 - [ ] `resample` steering from a composite (§4), documented in `docs/timing.md`
-- [ ] `sdrk_proto::dab`: phase reference symbol table, null symbol length (with clauses)
-- [ ] `sdrk_testkit::ofdm::Channel`, `sdrk_testkit::dab::FrameSource`; composite `dab_mod` (OFDM part)
+- [ ] `sdrk_proto::dab`: phase reference symbol table and null symbol length used by the sync (the table itself comes with M58.1)
+- [ ] `sdrk_testkit::ofdm::Channel`, `sdrk_testkit::dab::FrameSource`
 - [ ] Golden cases (seeds 940, 941), tests 1 to 6; test 7 run by hand
 - [ ] `cargo measure` entry, `docs/performance.md`
 - [ ] `docs/blocks.md`, `docs/pipeline.md`, schema, WASM kind list; README row; CHANGELOG; decisions log (thresholds, loop gains, numbers of tests 3 and 7)

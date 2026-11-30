@@ -737,16 +737,16 @@ The kinds that later milestones add have their names reserved here, so that ever
 | `code_acquire` | DSSS acquisition: `code_search` with a threshold from a false-alarm probability and the hand-off to `code_track` | later |
 | `dsss_mod`, `dsss_demod` | DSSS modulator and demodulator (composite blocks) | later |
 | `pilot_equalize` | OFDM pilot-based channel equalizer on a lane stream (kernel `pilot_equalize`) | M55 |
-| `fft`, `ifft` | FFT / IFFT on a lane step (OFDM, kernel `fft`) | M58 |
-| `to_lanes`, `from_lanes` | serial ↔ parallel with a guard interval and a frame pattern (OFDM) | M58 |
-| `subcarrier_map`, `subcarrier_demap` | subcarrier assignment of data, pilots and nulls, with a permutation (OFDM) | M58 |
-| `ofdm_mod`, `ofdm_demod` | OFDM modulator and demodulator (composite blocks) | later |
+| `fft`, `ifft` | FFT / IFFT on a lane step (OFDM, kernel `fft`) | M58 (`fft`), M58.1 (`ifft`) |
+| `to_lanes`, `from_lanes` | serial ↔ parallel with a guard interval and a frame pattern (OFDM) | M58 (`to_lanes`), M58.1 (`from_lanes`) |
+| `subcarrier_map`, `subcarrier_demap` | subcarrier assignment of data, pilots and nulls, with a permutation (OFDM) | M58 (`subcarrier_demap`), M58.1 (`subcarrier_map`) |
+| `ofdm_mod`, `ofdm_demod` | OFDM modulator and demodulator (composite blocks) | M58 (`ofdm_demod`), M58.1 (`ofdm_mod`) |
 | `fwht` | fast Walsh–Hadamard transform of frames of a stream (kernel `fwht`) | M56 |
 | `freq_spread`, `freq_despread` | MC-CDMA frequency spreading on lanes (kernel `fwht`, with the `1/√N` scaling) | later |
-| `differential_demod`, `differential_mod` | differential detection `x[n]·conj(x[n−D])` on a stream or across lane steps, and its transmit inverse (kernel `mul_conj_lag`) | M58 |
+| `differential_demod`, `differential_mod` | differential detection `x[n]·conj(x[n−D])` on a stream or across lane steps, and its transmit inverse `y[n] = y[n−D]·x[n]` (kernels `differential_detect`, `differential_encode`) | M58 (`differential_demod`), M58.1 (`differential_mod`) |
 | `moving_sum` | sliding sum or mean over a window (kernel `moving_sum`) | M58 |
 | `ofdm_sync` | OFDM timing, frequency and sample clock synchronisation (composite) | M59 |
-| `dab_mod` | DAB transmitter for tests (composite; OFDM part in M59) | M59 |
+| `dab_mod` | full DAB transmitter with FIC and MSC encoding (composite; the OFDM part is `ofdm_mod` with the preset `dab_mode1`) | later |
 | `puncture`, `depuncture` | puncturing by an index rule or a pattern profile; erasures on receive | M57 (index rule, crate-internal), M60 (kinds, patterns) |
 | `bit_interleave`, `bit_deinterleave` | block permutation or delay-line interleaving of soft bits or bytes | M57 (multiplicative, crate-internal), M60 (kinds, delay lines) |
 | `field_demux` | cut fields of a frame into packets or a stream, offsets at runtime | M60 |

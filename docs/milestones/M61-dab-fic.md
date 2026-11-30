@@ -176,7 +176,7 @@ Additional rules:
 
 ### 4. Composite `dab_demod`
 
-`ofdm_sync` (DAB preset) → `to_lanes` (`dab_mode1`) → `fft` (`shift`) → `differential_demod` (lanes, `reset_on_frame`) → `subcarrier_demap` (`dab_mode1`) → `symbol_demap` (`qpsk`, `planar`) → soft bits of every symbol with frame tags. Outputs: `bits` (soft bits, f32), `frames` (packets of `ofdm_sync`), `fic` (the JSON packets of §3 when `fic: true`, default). Parameters: those of `ofdm_sync` that a user sets (thresholds, loop gains), the rest fixed by the preset.
+`ofdm_sync` (DAB preset, M59) → `ofdm_demod` (`dab_mode1`, M58: `to_lanes` → `fft` → `differential_demod` → `subcarrier_demap` → `symbol_demap`) → soft bits of every symbol with frame tags. Outputs: `bits` (soft bits, f32), `frames` (packets of `ofdm_sync`), `fic` (the JSON packets of §3 when `fic: true`, default). Parameters: those of `ofdm_sync` that a user sets (thresholds, loop gains), the rest fixed by the preset.
 
 ### 5. Controller `dab_service`
 

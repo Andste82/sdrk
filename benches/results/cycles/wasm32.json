@@ -2829,11 +2829,11 @@
             },
             "cpu": "alderlake",
             "ours": {
-              "coverage": 0.998438416478134,
-              "cycles_per_sample": 14.557733116149903,
-              "efficiency": 0.18231854145166837
+              "coverage": 0.996835921530854,
+              "cycles_per_sample": 10.804909015523977,
+              "efficiency": 0.5565217391304348
             },
-            "ratio": 1.5046394709243556
+            "ratio": 1.116759900376813
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -2844,16 +2844,16 @@
             },
             "cpu": "znver3",
             "ours": {
-              "coverage": 0.998438416478134,
-              "cycles_per_sample": 9.036611423492433,
-              "efficiency": 0.2937101690218897
+              "coverage": 0.996835921530854,
+              "cycles_per_sample": 4.4334577398190556,
+              "efficiency": 0.8476970895733258
             },
-            "ratio": 0.8944223557656695
+            "ratio": 0.4388131269568273
           },
           "samples": 65536,
           "snr_db": {
             "comparison": 119.95,
-            "ours": 120.76
+            "ours": 151.93
           }
         },
         "dc_block_cq15": {

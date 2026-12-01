@@ -165,6 +165,8 @@ A `Pipeline` is not shared between threads; it lives in the WebAssembly memory o
 
 The speed of the `simd` build is measured and judged in simulated cycles per sample like every SIMD level (round O4, [performance.md](performance.md#simd128-in-cycles-o4)): the measurement binary of `benches/kernels` at `simd128` is compiled ahead of time by the pinned Cranelift of wasmtime 50.0.1 to x86-64-v3 code and simulated by `llvm-mca` on the models of `avx2` (`znver3`, `alderlake`), against KFR's wasm32 build or VOLK's `generic` C compiled with `clang --target=wasm32 -O3 -msimd128`. Browsers are not measured; the working assumption is that fewer Cranelift cycles also mean better performance in V8 and other engines.
 
+Only the floating-point kernels are judged at `simd128`: the `f32` and `C32` variants and the conversions of an `f32` chain (`convert_cs8`, `convert_cu8`, `convert_cs16`, `convert_real_rs16`, `convert_out_*`). The fixed-point variants (`Q15`, `CQ15`, and the conversions that produce or consume them, such as `convert_cq15_cs8`) run in the `simd` build and are measured and shown, but they are information there, not judged and not optimised for wasm (the maintainer's decision D3352): in wasm and the browser floating point is the normal case, while `Q15` serves the microcontrollers, whose scalar fallbacks prefer Arm. Their wasm branches stay.
+
 ## Tests
 
 | Test | What | How to run |

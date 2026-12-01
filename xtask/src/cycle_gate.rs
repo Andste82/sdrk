@@ -63,6 +63,19 @@
 //! `simd128` is judged here like every level since round O4 (D3306): its records are
 //! `benches/results/cycles/wasm32.json`, the wasm compiled ahead of time by Cranelift and
 //! simulated on the models of `avx2`.
+//!
+//! **Fixed point at `simd128` is information (D3352, the maintainer's decision of 2026-12-01).**
+//! One rule for every entry, from the number format of its kernel spec
+//! ([`crate::bench::KernelSpec::arithmetic`]), not from a list of names: at
+//! [`FLOAT_ONLY_LEVEL`] an entry whose samples are fixed point (`Q15` or `CQ15`, and the
+//! conversions that produce or consume them) is measured and shown, but not judged and not
+//! optimised. Its entry in `benches/limits.json` must be `info` there, without a
+//! `cycle_waiver` or an `accuracy_waiver` ([`check_fixed_point_information`]); D321 leaves its
+//! pair out ([`judge_fallbacks`]), and so does the report of the gaps. In wasm floating point is
+//! the normal case; the `Q15` code serves the microcontrollers, and its scalar fallbacks are the
+//! microcontroller code, which prefers Arm. The `f32` and `C32` entries and the conversions of
+//! an `f32` chain (`convert_cs8`, `convert_cu8`, `convert_cs16`, `convert_real_rs16`,
+//! `convert_out_*`) are judged at `simd128` as before, and every other level is unchanged.
 #![allow(clippy::print_stdout, clippy::print_stderr)]
 
 use std::collections::BTreeMap;
@@ -72,7 +85,7 @@ use anyhow::{Context, anyhow, bail};
 use serde_json::Value;
 
 use crate::bench::{
-    ComparisonKind, KERNELS, KernelSpec, LevelPlan, PLANS, Reference, SimdLevel,
+    Arithmetic, ComparisonKind, KERNELS, KernelSpec, LevelPlan, PLANS, Reference, SimdLevel,
     VOLK_BELOW_LEVEL_JUDGED, comparisons, measured_level, reference_level, volk_functions_of,
     volk_protokernel, volk_protokernel_level,
 };
@@ -108,6 +121,53 @@ pub const TRADE_SCARCE_DB: f64 = 100.0;
 /// library does less, the measured gain of the extra work (with its figures) and the attempts to
 /// make it cheaper.
 pub const CONTRACT_TRADE_PARTS: [&str; 3] = ["less work:", "gain:", "attempts:"];
+
+/// The level at which the fixed-point entries are information, not judged (D3352, the
+/// maintainer's decision): in wasm floating point is the normal case.
+pub const FLOAT_ONLY_LEVEL: &str = "simd128";
+/// The decision that makes the fixed-point entries information at [`FLOAT_ONLY_LEVEL`].
+pub const FIXED_POINT_DECISION: &str = "D3352";
+
+/// Whether `entry` at `level` is information by the rule of [`FIXED_POINT_DECISION`]: a
+/// fixed-point entry ([`Arithmetic::Fixed`] by its kernel spec) at [`FLOAT_ONLY_LEVEL`]. It is
+/// measured and shown, but has no status against its comparison and no D321 against its
+/// fallback.
+#[must_use]
+pub fn fixed_point_information(entry: &str, level: &str) -> bool {
+    level == FLOAT_ONLY_LEVEL && crate::bench::arithmetic_of(entry) == Some(Arithmetic::Fixed)
+}
+
+/// The static check of the rule of [`FIXED_POINT_DECISION`] on `benches/limits.json`: every
+/// fixed-point entry at [`FLOAT_ONLY_LEVEL`] is `info` and carries no `accuracy_waiver` (its
+/// accuracy is not judged either). Its `cycle_waiver` is a finding of [`judge_fallbacks`].
+#[must_use]
+pub fn check_fixed_point_information(limits: &Limits) -> Vec<Finding> {
+    let path = PathBuf::from("benches/limits.json");
+    let mut out = Vec::new();
+    for (entry, level, limit) in limits.iter() {
+        if !fixed_point_information(entry, level) {
+            continue;
+        }
+        let mut wrong = Vec::new();
+        if limit.status != Status::Info {
+            wrong.push(format!("is `{}`", status_name(limit.status)));
+        }
+        if limit.accuracy_waiver.is_some() {
+            wrong.push("has an `accuracy_waiver`".to_string());
+        }
+        if !wrong.is_empty() {
+            out.push(Finding {
+                path: path.clone(),
+                line: 0,
+                message: format!(
+                    "`{entry}` at `{level}` {}: a fixed-point (`Q15`/`CQ15`) entry at `{FLOAT_ONLY_LEVEL}` is information, not judged ({FIXED_POINT_DECISION}); make it `info` with the reason as its `waiver`",
+                    wrong.join(" and ")
+                ),
+            });
+        }
+    }
+    out
+}
 
 /// The SNR the measurement binary reports for an exact result.
 pub const EXACT_DB: f64 = 999.0;
@@ -484,8 +544,22 @@ pub fn judge_fallbacks(
     let mut out = Outcome::default();
     let limits = PathBuf::from("benches/limits.json");
     for pair in pairs(results) {
-        out.judged += 1;
         let waiver = waivers.remove(&(pair.entry.clone(), pair.level.clone()));
+        // A fixed-point pair at `simd128` is information (D3352): no D321, and no waiver.
+        if fixed_point_information(&pair.entry, &pair.level) {
+            if waiver.is_some() {
+                out.findings.push(Finding {
+                    path: limits.clone(),
+                    line: 0,
+                    message: format!(
+                        "`{}` at `{}` has a `cycle_waiver`, but a fixed-point entry at `{FLOAT_ONLY_LEVEL}` is information and D321 does not judge it ({FIXED_POINT_DECISION}); remove the waiver",
+                        pair.entry, pair.level
+                    ),
+                });
+            }
+            continue;
+        }
+        out.judged += 1;
         match (pair.holds(), waiver) {
             (true, None) => {}
             (true, Some(_)) => out.findings.push(Finding {
@@ -1555,6 +1629,11 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
     let kind_findings = check_record_kinds(&results);
     let mut level_findings = check_reference_levels(&limits);
     level_findings.extend(check_volk_protokernels(&results, &limits));
+    let fixed_findings = check_fixed_point_information(&limits);
+    println!(
+        "check cycles: every fixed-point entry at `{FLOAT_ONLY_LEVEL}` is information ({FIXED_POINT_DECISION}): {} findings",
+        fixed_findings.len()
+    );
     println!(
         "check cycles: the judged comparison of every release and dev entry is a foreign library: {} findings; the comparison kinds of the records follow the plan: {} findings (D2767); no release or dev entry is judged against a build of a lower SIMD level or a generic VOLK protokernel: {} findings (G7, D2782, D2785)",
         plan_findings.len(),
@@ -1607,16 +1686,22 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
     for w in &gate.warnings {
         println!("  warn: {w}");
     }
-    // The report of O2 group 5 (D2978, issue #203): never a finding.
+    // The report of O2 group 5 (D2978, issue #203): never a finding. It leaves out the
+    // entries that are information by D3352 (no optimisation target).
     let kernel = |e: &str| crate::bench::is_kernel_entry(e);
+    let mut reported = results.clone();
+    for (level, rows) in &mut reported {
+        rows.retain(|entry, _| !fixed_point_information(entry, level));
+    }
     crate::gap_report::print(
-        &crate::gap_report::simd_shares(&pairs(&results), &kernel),
-        &crate::gap_report::without_library(&results, &kernel),
+        &crate::gap_report::simd_shares(&pairs(&reported), &kernel),
+        &crate::gap_report::without_library(&reported, &kernel),
     );
     let mut findings = fallbacks.findings;
     findings.extend(plan_findings);
     findings.extend(kind_findings);
     findings.extend(level_findings);
+    findings.extend(fixed_findings);
     findings.extend(gate.findings);
     Ok(findings)
 }
@@ -1683,6 +1768,105 @@ mod tests {
 
     fn gate(r: &Results, limits: &str) -> Gate {
         judge_release(r, None, &Limits::parse(limits).unwrap(), OPEN, false)
+    }
+
+    #[test]
+    fn a_fixed_point_entry_is_information_at_simd128_only() {
+        // D3352: the rule follows the number format of the kernel spec, at `simd128` only.
+        for (entry, level, info) in [
+            ("mag_q15", "simd128", true),
+            ("mag_q15_fallback", "simd128", true),
+            ("convert_cq15_cs8", "simd128", true),
+            ("fft_cq15_1024_fallback", "simd128", true),
+            ("mag_q15", "avx2", false),
+            ("mag_q15", "neon", false),
+            ("convert_cq15_cs8", "sse2", false),
+            ("mag", "simd128", false),
+            ("convert_cs8", "simd128", false),
+            ("convert_out_cu8", "simd128", false),
+            ("no_such_entry", "simd128", false),
+        ] {
+            assert_eq!(
+                fixed_point_information(entry, level),
+                info,
+                "{entry} at {level}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_fixed_point_entry_must_be_info_at_simd128_and_is_judged_elsewhere() {
+        let findings =
+            |l: &str| check_fixed_point_information(&Limits::parse(&limits_with(l)).unwrap());
+        // Q15 at simd128: `release`, `dev` and an `accuracy_waiver` are findings.
+        assert_eq!(
+            findings(r#""mag_q15": {"simd128": {"status": "release"}}"#).len(),
+            1
+        );
+        assert_eq!(
+            findings(
+                r#""mag_q15_fallback": {"simd128": {"status": "dev", "waiver": "open item I30-9"}}"#
+            )
+            .len(),
+            1
+        );
+        assert_eq!(
+            findings(r#""mag_q15": {"simd128": {"status": "info", "waiver": "D3352", "accuracy_waiver": "x"}}"#).len(),
+            1
+        );
+        // Q15 at avx2 and f32 at simd128 keep their status, and the release gate judges them.
+        for ok in [
+            r#""mag_q15": {"simd128": {"status": "info", "waiver": "D3352"}}"#,
+            r#""mag_q15": {"avx2": {"status": "release"}}"#,
+            r#""mag": {"simd128": {"status": "release"}}"#,
+        ] {
+            let f = findings(ok);
+            assert!(f.is_empty(), "{ok}: {f:?}");
+        }
+        let slow = |entry: &str, level: &str| results(&[(entry, 1.3, 1.0, 1.0, 1.0, "lib")], level);
+        let g = gate(
+            &slow("mag_q15", "avx2"),
+            &limits_with(r#""mag_q15": {"avx2": {"status": "release"}}"#),
+        );
+        assert_eq!(g.findings.len(), 1, "{:?}", g.findings);
+        let g = gate(
+            &slow("mag", "simd128"),
+            &limits_with(r#""mag": {"simd128": {"status": "release"}}"#),
+        );
+        assert_eq!(g.findings.len(), 1, "{:?}", g.findings);
+        let g = gate(
+            &slow("mag_q15", "simd128"),
+            &limits_with(r#""mag_q15": {"simd128": {"status": "info", "waiver": "D3352"}}"#),
+        );
+        assert!(g.findings.is_empty(), "{:?}", g.findings);
+        assert_eq!(g.judged, 0);
+    }
+
+    #[test]
+    fn d321_leaves_out_a_fixed_point_pair_at_simd128_only() {
+        // The SIMD path slower than its fallback on both models.
+        let slow = |k: &str, level: &str| {
+            results(
+                &[
+                    (k, 2.0, 1.0, 2.0, 1.0, "lib"),
+                    (&format!("{k}{FALLBACK}"), 1.0, 1.0, 1.0, 1.0, "lib"),
+                ],
+                level,
+            )
+        };
+        let o = judge_fallbacks(&slow("mag_q15", "simd128"), "{}", OPEN, false).unwrap();
+        assert!(o.findings.is_empty(), "{:?}", o.findings);
+        assert_eq!(o.judged, 0);
+        let o = judge_fallbacks(&slow("mag_q15", "avx2"), "{}", OPEN, false).unwrap();
+        assert_eq!((o.judged, o.findings.len()), (1, 1), "{:?}", o.findings);
+        let o = judge_fallbacks(&slow("mag", "simd128"), "{}", OPEN, false).unwrap();
+        assert_eq!((o.judged, o.findings.len()), (1, 1), "{:?}", o.findings);
+        // A `cycle_waiver` on a pair that D321 does not judge is a finding.
+        let waived =
+            r#"{"mag_q15": {"simd128": {"status": "info", "cycle_waiver": "open item I30-9"}}}"#;
+        let o = judge_fallbacks(&slow("mag_q15", "simd128"), waived, OPEN, false).unwrap();
+        assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
+        assert!(o.findings[0].message.contains(FIXED_POINT_DECISION));
     }
 
     #[test]

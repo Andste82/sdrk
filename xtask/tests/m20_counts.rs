@@ -53,6 +53,11 @@ fn simulated(record: &Value) -> bool {
     })
 }
 
+/// Whether `kernel` at `level` is a fixed-point entry at `simd128`, which is information by
+/// D3352 and whose waiver names that decision.
+fn fixed_point_at_simd128(kernel: &str, level: &str) -> bool {
+    level == "simd128" && kernel.split('_').any(|w| w == "q15" || w == "cq15")
+}
 #[test]
 fn the_unaccelerated_kernels_compare_with_the_fallback_at_simd128() {
     let limits = bench_file("limits.json");
@@ -149,9 +154,13 @@ fn the_limits_file_lists_the_kernels_without_a_reference_as_information_at_every
             let status = &limits[kernel][level]["status"];
             assert_eq!(status.as_str(), Some("info"), "{kernel}/{level}: {status}");
             assert!(
-                limits[kernel][level]["waiver"]
-                    .as_str()
-                    .is_some_and(|w| w.contains("not accelerated") || w.contains("block scan")),
+                limits[kernel][level]["waiver"].as_str().is_some_and(|w| {
+                    if fixed_point_at_simd128(kernel, level) {
+                        w.contains("D3352")
+                    } else {
+                        w.contains("not accelerated") || w.contains("block scan")
+                    }
+                }),
                 "{kernel}/{level} has no waiver text"
             );
         }

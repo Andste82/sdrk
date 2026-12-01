@@ -423,11 +423,6 @@ impl DcBlock<C32> for Simd {
     ) -> Result<()> {
         check_len(input.len(), output.len())?;
         let (r, xp, yp) = (f64::from(state.r()), state.x_prev(), state.y_prev());
-        // On wasm32 the scan of two interleaved components takes more instructions than the
-        // fallback (36.56 against 26.53 per sample at `simd128`), the measure of that target.
-        if cfg!(target_family = "wasm") {
-            return Fallback.dc_block(state, input, output);
-        }
         if usable(r, &[xp.re, xp.im, yp.re, yp.im]) {
             let x: &[f32] = bytemuck::cast_slice(input);
             let o: &mut [f32] = bytemuck::cast_slice_mut(output);
@@ -568,10 +563,6 @@ mod tests {
 
     #[test]
     fn dc_block_c32_is_the_f64_recursion_for_every_length_and_split() {
-        // wasm32 runs the fallback for `C32` (see `DcBlock<C32> for Simd`).
-        if cfg!(target_family = "wasm") {
-            return;
-        }
         for n in [0, 1, 2, 3, 7, 8, 15, 16, 17, 31, 33, 255, 256, 257, 700] {
             let flat = noise(2 * n, 7 + n as u32, 0.2);
             let x: Vec<C32> = flat.chunks_exact(2).map(|p| C32::new(p[0], p[1])).collect();

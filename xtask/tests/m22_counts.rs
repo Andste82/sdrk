@@ -35,7 +35,10 @@ fn bench_file(name: &str) -> Value {
 /// The status of an entry at `level`.
 fn expected_status(kernel: &str, level: &str) -> &'static str {
     match (kernel, level) {
-        ("biquad_cq15" | "biquad_real_q15", _) => "info",
+        // The fixed-point SIMD entries have no library; every fixed-point entry is information
+        // at `simd128` (D3352).
+        ("biquad_cq15" | "biquad_real_q15", _)
+        | ("biquad_cq15_fallback" | "biquad_real_q15_fallback", "simd128") => "info",
         // 0.88 / 1.35 of KFR in cycles at `simd128` (D3307, open item IO4-4).
         ("biquad_real", "simd128") => "dev",
         _ => "release",
@@ -53,6 +56,14 @@ fn every_biquad_entry_has_its_status_at_every_level() {
             // An `info` entry states why it is not judged.
             if status == "info" {
                 assert!(entry["waiver"].is_string(), "{kernel}/{level}");
+            }
+            if level == "simd128" && kernel.contains("q15") {
+                assert!(
+                    entry["waiver"]
+                        .as_str()
+                        .is_some_and(|w| w.contains("D3352")),
+                    "{kernel}/{level}"
+                );
             }
         }
         // avx2-runtime is judged against the library of `avx2` as every level (D2764): the SIMD

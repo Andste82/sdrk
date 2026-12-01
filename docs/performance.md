@@ -2326,7 +2326,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `agc` | 10.08 | 7.53 | 1.34 | 21.90 | 6.28 | 3.49 | 119.8 / 118.9 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
 | `agc_cq15` | 94.51 | 94.51 | 1.00 | 129.60 | 129.60 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `agc_fallback` | 16.43 | 7.53 | 2.18 | 19.17 | 6.28 | 3.05 | 119.8 / 118.9 | dev | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
-| `dc_block` | 9.04 | 10.10 | 0.89 | 14.56 | 9.68 | 1.50 | 120.8 / 120.0 | dev | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, sse41, -ffp-contract=off) |
+| `dc_block` | 4.43 | 10.10 | 0.44 | 10.80 | 9.68 | 1.12 | 151.9 / 120.0 | dev | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, sse41, -ffp-contract=off) |
 | `dc_block_cq15` | 17.09 | 17.09 | 1.00 | 23.15 | 23.15 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `dc_block_fallback` | 9.04 | 117.92 | 0.08 | 14.56 | 99.93 | 0.15 | 120.8 / 85.3 | release | liquid-dsp 1.8.3 iirfilt_crcf_create_dc_blocker (direct form II, portable dot product, -O3) |
 | `dc_block_real` | 3.49 | 5.05 | 0.69 | 5.42 | 4.84 | 1.12 | 152.1 / 122.0 | dev | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] (benches/refs/kfr-biquad.cpp, sse41, -ffp-contract=off) |

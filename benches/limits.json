@@ -1702,7 +1702,7 @@
     },
     "simd128": {
       "status": "dev",
-      "waiver": "9.04 / 14.56 against 10.10 / 9.68 cycles per sample of KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im on `znver3` / `alderlake` (0.89 / 1.50, CI run 46405405370); 0.39 in the wasm instructions that judged the entry before O4; the recursion is bound by latency; on `alderlake` the floating-point latency is longer (0.89 on `znver3`); above the dev limit of 1.50, awaiting the maintainer's decision (D2779); not optimised in round O4 (measurement only, the maintainer's order of 2026-11-30); open item IO4-5"
+      "waiver": "4.43 / 10.80 against 10.10 / 9.68 cycles per sample of KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im on `znver3` / `alderlake` (0.44 / 1.12, CI run 46596766787; the f64 block scan at `simd128` since D3351, before it the fallback with 0.89 / 1.50); the carried value of the scan is a chain of an `f64` multiply and an add from block to block (no fused multiply-add in wasm), whose latency is longer on `alderlake` (0.44 on `znver3`); open item IO4-4"
     },
     "avx2-runtime": {
       "status": "release"

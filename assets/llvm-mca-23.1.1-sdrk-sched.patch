@@ -19,6 +19,19 @@ only additions beyond numbers: one store resource in the Znver2 model (as Znver3
 Znver4 have) and one FP divider resource in the Alder Lake P and Sapphire Rapids
 models (as the Skylake model has).
 
+Since decision D3353 (2026-12-02): the zero idioms of the Alder Lake P and Sapphire
+Rapids models, as the Skylake and Ice Lake models have them (IsZeroIdiomFunction and
+ZeroIdiomPredicate variants of zero latency without a port): XOR, SUB, XORPS, XORPD,
+PXOR, PSUB* and PCMPGT* of a register with itself in the SSE and VEX forms, for
+sapphirerapids also the EVEX forms of XORPS, XORPD, PXORD, PXORQ and PSUB*. Beyond
+the Skylake and Ice Lake models: the ones idioms PCMPEQ* of a register with itself
+break the dependency (IsDepBreakingFunction) and keep their uop. Sources: the Intel
+64 and IA-32 Architectures Optimization Reference Manual ("Clearing Registers and
+Dependency Breaking Idioms") and the same-register measurements of uops.info (ADL-P,
+EMR) in the file above. LLVM's main branch has no such change (checked 2026-12-02).
+The idiom forms that the models had in an instregex group (XOR32rr, XOR64rr, PSUB*rr,
+PCMPGTQ*rr) leave the group; with two different registers they keep its write.
+
 --- a/llvm/lib/Target/X86/X86ScheduleZnver2.td
 +++ b/llvm/lib/Target/X86/X86ScheduleZnver2.td
 @@ -79,6 +79,16 @@
@@ -681,7 +694,43 @@ models (as the Skylake model has).
  defm : ADLPWriteResPair<WriteLZCNT, [ADLPPort01], 3, [1]>;
  def : WriteRes<WriteLoad, [ADLPPort02_03_10]> {
    let Latency = 5;
-@@ -1799,7 +1801,7 @@
+@@ -618,7 +620,9 @@
+                                                "^(AND|TEST)(8|32)ri$",
+                                                "^(AND|TEST)64ri32$",
+                                                "^(AND|TEST)8i8$",
+-                                               "^(X?)OR(8|16|32|64)r(r|i8)$",
++                                               "^(X?)OR(8|16|32|64)ri8$",
++                                               "^(X?)OR(8|16)rr$",
++                                               "^OR(32|64)rr$", // SDRk: XOR32rr, XOR64rr are zero idioms (end of file)
+                                                "^(X?)OR(8|16|32|64)rr_REV$",
+                                                "^(X?)OR(32|64)i32$",
+                                                "^(X?)OR(8|32)ri$",
+@@ -1552,9 +1556,10 @@
+ def : InstRW<[ADLPWriteResGroup150], (instrs MOVSB)>;
+ 
+ def ADLPWriteResGroup151 : SchedWriteRes<[ADLPPort00_01_05]>;
++// SDRk: PSUB*rr are zero idioms (end of file).
+ def : InstRW<[ADLPWriteResGroup151], (instregex "^(V?)MOVS(D|S)rr((_REV)?)$",
+-                                                "^(V?)P(ADD|SUB)(B|D|Q|W)rr$",
+-                                                "^VP(ADD|SUB)(B|D|Q|W)Yrr$")>;
++                                                "^(V?)PADD(B|D|Q|W)rr$",
++                                                "^VPADD(B|D|Q|W)Yrr$")>;
+ def : InstRW<[ADLPWriteResGroup151], (instrs VPBLENDDrri)>;
+ 
+ def ADLPWriteResGroup152 : SchedWriteRes<[ADLPPort00_01_05_06_11, ADLPPort02_03_10, ADLPPort04_09, ADLPPort07_08]> {
+@@ -1679,10 +1684,9 @@
+ def ADLPWriteResGroup170 : SchedWriteRes<[ADLPPort05]> {
+   let Latency = 3;
+ }
++// SDRk: PCMPGTQrr, VPCMPGTQrr, VPCMPGTQYrr are zero idioms (end of file).
+ def : InstRW<[ADLPWriteResGroup170], (instregex "^(V?)PACK(S|U)S(DW|WB)rr$",
+-                                                "^(V?)PCMPGTQrr$",
+                                                 "^VPACK(S|U)S(DW|WB)Yrr$")>;
+-def : InstRW<[ADLPWriteResGroup170], (instrs VPCMPGTQYrr)>;
+ 
+ def ADLPWriteResGroup171 : SchedWriteRes<[ADLPPort00_01_05, ADLPPort02_03_10]> {
+   let Latency = 8;
+@@ -1799,7 +1803,7 @@
  def ADLPWriteResGroup188 : SchedWriteRes<[ADLPPort02_03_10, ADLPPort04_09, ADLPPort07_08]> {
    let NumMicroOps = 3;
  }
@@ -690,11 +739,10 @@ models (as the Skylake model has).
  
  def ADLPWriteResGroup189 : SchedWriteRes<[ADLPPort02_03_07, ADLPPort04]>;
  def : InstRW<[ADLPWriteResGroup189], (instregex "^PUSHA(16|32)$",
-@@ -2470,4 +2472,223 @@
+@@ -2470,4 +2474,346 @@
  }
  def : InstRW<[ADLPWriteResGroup288], (instrs XSETBV)>;
  
--}
 +//===----------------------------------------------------------------------===//
 +// SDRk: corrections of single instruction forms from uops.info measurements
 +// (uops.info instructions.xml of 2026-03-29, SHA-256 e5e702ca...7ab3), the
@@ -914,7 +962,130 @@ models (as the Skylake model has).
 +]>;
 +def : InstRW<[SdrkADLPWriteLEA], (instrs LEA32r, LEA64r, LEA64_32r)>;
 +
++//===----------------------------------------------------------------------===//
++// SDRk: zero idioms, as the Skylake model (X86SchedSkylakeClient.td) has them, and the
++// dependency-breaking ones idioms.
++// Golden Cove (Alder Lake P) recognises them at register renaming (Intel 64 and IA-32
++// Architectures Optimization Reference Manual, "Clearing Registers and
++// Dependency Breaking Idioms"). uops.info ADL-P (instructions.xml of 2026-03-29)
++// measures every zero idiom below with the same register with uops_same_reg 0
++// (no port) and cycles_same_reg 0, for example VXORPS (XMM, XMM, XMM),
++// VPXOR (YMM, YMM, YMM), XOR_31 (R32, R32), SUB_29 (R64, R64),
++// VPSUBD (YMM, YMM, YMM) and VPCMPGTQ (YMM, YMM, YMM); the model before
++// gave them one uop on a port, latency 1 (3 for PCMPGTQ) and a dependency on
++// the old value of the register. The ones idioms PCMPEQB/W/D/Q with the same
++// register break the dependency but still execute (uops.info: PCMPEQD (XMM, XMM)
++// cycles_same_reg 0, one uop on p01).
++//===----------------------------------------------------------------------===//
++def SdrkADLPWriteZeroLatency : SchedWriteRes<[]> {
++  let Latency = 0;
 +}
++
++def SdrkADLPWriteZeroIdiomXOR : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkADLPWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [ADLPWriteResGroup11]>
++]>;
++def : InstRW<[SdrkADLPWriteZeroIdiomXOR], (instrs XOR32rr, XOR64rr)>;
++
++def SdrkADLPWriteZeroIdiomSUB : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkADLPWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [WriteALU]>
++]>;
++def : InstRW<[SdrkADLPWriteZeroIdiomSUB], (instrs SUB32rr, SUB64rr)>;
++
++def SdrkADLPWriteFZeroIdiom : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkADLPWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [WriteFLogic]>
++]>;
++def : InstRW<[SdrkADLPWriteFZeroIdiom], (instrs XORPSrr, VXORPSrr, XORPDrr, VXORPDrr)>;
++
++def SdrkADLPWriteFZeroIdiomY : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkADLPWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [WriteFLogicY]>
++]>;
++def : InstRW<[SdrkADLPWriteFZeroIdiomY], (instrs VXORPSYrr, VXORPDYrr)>;
++
++def SdrkADLPWriteVZeroIdiomLogicX : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkADLPWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [WriteVecLogicX]>
++]>;
++def : InstRW<[SdrkADLPWriteVZeroIdiomLogicX], (instrs PXORrr, VPXORrr)>;
++
++def SdrkADLPWriteVZeroIdiomLogicY : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkADLPWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [WriteVecLogicY]>
++]>;
++def : InstRW<[SdrkADLPWriteVZeroIdiomLogicY], (instrs VPXORYrr)>;
++
++def SdrkADLPWriteVZeroIdiomALUX : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkADLPWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [WriteVecALUX]>
++]>;
++def : InstRW<[SdrkADLPWriteVZeroIdiomALUX], (instrs PCMPGTBrr, VPCMPGTBrr, PCMPGTDrr, VPCMPGTDrr,
++                                                  PCMPGTWrr, VPCMPGTWrr)>;
++
++def SdrkADLPWriteVZeroIdiomALUY : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkADLPWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [WriteVecALUY]>
++]>;
++def : InstRW<[SdrkADLPWriteVZeroIdiomALUY], (instrs VPCMPGTBYrr, VPCMPGTDYrr, VPCMPGTWYrr)>;
++
++def SdrkADLPWriteVZeroIdiomPSUB : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkADLPWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [ADLPWriteResGroup151]>
++]>;
++def : InstRW<[SdrkADLPWriteVZeroIdiomPSUB], (instrs PSUBBrr, VPSUBBrr, PSUBDrr, VPSUBDrr,
++                                                  PSUBQrr, VPSUBQrr, PSUBWrr, VPSUBWrr,
++                                                  VPSUBBYrr, VPSUBDYrr, VPSUBQYrr, VPSUBWYrr)>;
++
++def SdrkADLPWriteVZeroIdiomPCMPGTQ : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkADLPWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [ADLPWriteResGroup170]>
++]>;
++def : InstRW<[SdrkADLPWriteVZeroIdiomPCMPGTQ], (instrs PCMPGTQrr, VPCMPGTQrr, VPCMPGTQYrr)>;
++
++def : IsZeroIdiomFunction<[
++  // GPR zero idioms.
++  DepBreakingClass<[ SUB32rr, SUB64rr, XOR32rr, XOR64rr ], ZeroIdiomPredicate>,
++
++  // SSE zero idioms.
++  DepBreakingClass<[
++    // fp variants.
++    XORPSrr, XORPDrr,
++
++    // int variants.
++    PXORrr,
++    PSUBBrr, PSUBWrr, PSUBDrr, PSUBQrr,
++    PCMPGTBrr, PCMPGTDrr, PCMPGTQrr, PCMPGTWrr
++  ], ZeroIdiomPredicate>,
++
++  // AVX zero idioms.
++  DepBreakingClass<[
++    // xmm fp variants.
++    VXORPSrr, VXORPDrr,
++
++    // xmm int variants.
++    VPXORrr,
++    VPSUBBrr, VPSUBWrr, VPSUBDrr, VPSUBQrr,
++    VPCMPGTBrr, VPCMPGTWrr, VPCMPGTDrr, VPCMPGTQrr,
++
++    // ymm variants.
++    VXORPSYrr, VXORPDYrr, VPXORYrr,
++    VPSUBBYrr, VPSUBWYrr, VPSUBDYrr, VPSUBQYrr,
++    VPCMPGTBYrr, VPCMPGTWYrr, VPCMPGTDYrr, VPCMPGTQYrr
++  ], ZeroIdiomPredicate>,
++]>;
++
++def : IsDepBreakingFunction<[
++  // Ones idioms: no dependency on the register's old value, one uop as before.
++  DepBreakingClass<[
++    PCMPEQBrr, PCMPEQWrr, PCMPEQDrr, PCMPEQQrr,
++    VPCMPEQBrr, VPCMPEQWrr, VPCMPEQDrr, VPCMPEQQrr,
++    VPCMPEQBYrr, VPCMPEQWYrr, VPCMPEQDYrr, VPCMPEQQYrr
++  ], ZeroIdiomPredicate>
++]>;
++
+ }
 --- a/llvm/lib/Target/X86/X86SchedSapphireRapids.td
 +++ b/llvm/lib/Target/X86/X86SchedSapphireRapids.td
 @@ -360,7 +360,9 @@
@@ -928,7 +1099,66 @@ models (as the Skylake model has).
  defm : SPRWriteResPair<WriteLZCNT, [SPRPort01], 3, [1]>;
  def : WriteRes<WriteLoad, [SPRPort02_03_10]> {
    let Latency = 5;
-@@ -2130,7 +2132,7 @@
+@@ -663,7 +665,6 @@
+ def : InstRW<[SPRWriteResGroup12], (instregex "^ADD_F(P?)rST0$",
+                                               "^KMOV(B|D|W)kr$",
+                                               "^(V?)PACK(S|U)S(DW|WB)rr$",
+-                                              "^(V?)PCMPGTQrr$",
+                                               "^SUB(R?)_F(P?)rST0$",
+                                               "^SUB(R?)_FST0r$",
+                                               "^VALIGN(D|Q)Z256rri((k|kz)?)$",
+@@ -691,8 +692,8 @@
+                                               "^VPOPCNT(D|Q)Z(128|256)rrk(z?)$",
+                                               "^VPTEST(N?)M(B|D|Q|W)Z(128|256)rr(k?)$",
+                                               "^VPTEST(N?)M(B|D|Q|W)Zrr(k?)$")>;
++// SDRk: PCMPGTQrr, VPCMPGTQrr, VPCMPGTQYrr are zero idioms (end of file).
+ def : InstRW<[SPRWriteResGroup12], (instrs ADD_FST0r,
+-                                           VPCMPGTQYrr,
+                                            VPERMDYrr)>;
+ 
+ def SPRWriteResGroup13 : SchedWriteRes<[SPRPort00_01_05_06_11]> {
+@@ -704,7 +705,9 @@
+                                               "^(AND|TEST)(8|32)ri$",
+                                               "^(AND|TEST)64ri32$",
+                                               "^(AND|TEST)8i8$",
+-                                              "^(X?)OR(8|16|32|64)r(r|i8)$",
++                                              "^(X?)OR(8|16|32|64)ri8$",
++                                              "^(X?)OR(8|16)rr$",
++                                              "^OR(32|64)rr$", // SDRk: XOR32rr, XOR64rr are zero idioms (end of file)
+                                               "^(X?)OR(8|16|32|64)rr_REV$",
+                                               "^(X?)OR(32|64)i32$",
+                                               "^(X?)OR(8|32)ri$",
+@@ -1062,8 +1065,9 @@
+                                                                "^VPEXPAND(D|Q)Z((256)?)rmk(z?)$")>;
+ 
+ def SPRWriteResGroup61 : SchedWriteRes<[SPRPort00_05]>;
++// SDRk: VPSUB*Zrr are zero idioms (end of file).
+ def : InstRW<[SPRWriteResGroup61], (instregex "^MMX_P(ADD|SUB)(B|D|Q|W)rr$",
+-                                              "^VP(ADD|SUB)(B|D|Q|W)Zrr$",
++                                              "^VPADD(B|D|Q|W)Zrr$",
+                                               "^VP(ADD|SUB)(D|Q)Zrrk(z?)$",
+                                               "^VPTERNLOG(D|Q)Zrri((k|kz)?)$")>;
+ def : InstRW<[SPRWriteResGroup61], (instrs FINCSTP,
+@@ -1863,14 +1867,15 @@
+ def : InstRW<[SPRWriteResGroup159], (instrs MOVSB)>;
+ 
+ def SPRWriteResGroup160 : SchedWriteRes<[SPRPort00_01_05]>;
++// SDRk: PSUB*rr are zero idioms (end of file).
+ def : InstRW<[SPRWriteResGroup160], (instregex "^(V?)MOVS(D|S)rr((_REV)?)$",
+-                                               "^(V?)P(ADD|SUB)(B|D|Q|W)rr$",
++                                               "^(V?)PADD(B|D|Q|W)rr$",
+                                                "^VMOV(A|U)P(D|S)Z(128|256)rrk(z?)((_REV)?)$",
+                                                "^VMOVDQ(A|U)(32|64)Z128rrk(z?)((_REV)?)$",
+                                                "^VMOVS(D|H|S)Zrr((_REV)?)$",
+                                                "^VMOVS(D|S)Zrrk(z?)((_REV)?)$",
+-                                               "^VP(ADD|SUB)(B|D|Q|W)Yrr$",
+-                                               "^VP(ADD|SUB)(B|D|Q|W)Z(128|256)rr$",
++                                               "^VPADD(B|D|Q|W)Yrr$",
++                                               "^VPADD(B|D|Q|W)Z(128|256)rr$",
+                                                "^VP(ADD|SUB)(D|Q)Z(128|256)rrk(z?)$",
+                                                "^VPMOVM2(D|Q)Z128rk$",
+                                                "^VPTERNLOG(D|Q)Z(128|256)rri((k|kz)?)$")>;
+@@ -2130,7 +2135,7 @@
  def SPRWriteResGroup193 : SchedWriteRes<[SPRPort02_03_10, SPRPort04_09, SPRPort07_08]> {
    let NumMicroOps = 3;
  }
@@ -937,7 +1167,7 @@ models (as the Skylake model has).
  
  def SPRWriteResGroup194 : SchedWriteRes<[SPRPort00_06, SPRPort01, SPRPort04_09, SPRPort07_08]> {
    let Latency = 4;
-@@ -3661,7 +3663,7 @@
+@@ -3661,7 +3666,7 @@
    let Latency = 17;
    let NumMicroOps = 3;
  }
@@ -946,7 +1176,7 @@ models (as the Skylake model has).
  
  def SPRWriteResGroup380 : SchedWriteRes<[SPRPort00, SPRPort02_03_10]> {
    let Latency = 21;
-@@ -4013,7 +4015,7 @@
+@@ -4013,7 +4018,7 @@
    let Latency = 12;
    let NumMicroOps = 5;
  }
@@ -955,7 +1185,7 @@ models (as the Skylake model has).
  
  def SPRWriteResGroup420 : SchedWriteRes<[SPRPort04_09, SPRPort07_08]> {
    let Latency = 477;
-@@ -5040,7 +5042,7 @@
+@@ -5040,7 +5045,7 @@
    let Latency = 19;
    let NumMicroOps = 3;
  }
@@ -964,11 +1194,10 @@ models (as the Skylake model has).
  
  def SPRWriteResGroup554 : SchedWriteRes<[SPRPort00_01_05, SPRPort00_01_05_06_11, SPRPort00_06, SPRPort01, SPRPort01_05_11]> {
    let ReleaseAtCycles = [1, 2, 3, 3, 1];
-@@ -5204,4 +5206,511 @@
+@@ -5204,4 +5209,664 @@
  }
  def : InstRW<[SPRWriteResGroup576], (instrs XTEST)>;
  
--}
 +//===----------------------------------------------------------------------===//
 +// SDRk: corrections of single instruction forms from uops.info measurements
 +// (uops.info instructions.xml of 2026-03-29, SHA-256 e5e702ca...7ab3), the
@@ -1476,7 +1705,160 @@ models (as the Skylake model has).
 +]>;
 +def : InstRW<[SdrkSPRWriteLEA], (instrs LEA32r, LEA64r, LEA64_32r)>;
 +
++//===----------------------------------------------------------------------===//
++// SDRk: zero idioms, as the Ice Lake model (X86SchedIceLake.td) has them, and the
++// dependency-breaking ones idioms.
++// Golden Cove (Sapphire Rapids) recognises them at register renaming (Intel 64 and IA-32
++// Architectures Optimization Reference Manual, "Clearing Registers and
++// Dependency Breaking Idioms"). uops.info EMR (instructions.xml of 2026-03-29)
++// measures every zero idiom below with the same register with uops_same_reg 0
++// (no port) and cycles_same_reg 0, for example VXORPS (XMM, XMM, XMM),
++// VPXOR (YMM, YMM, YMM), XOR_31 (R32, R32), SUB_29 (R64, R64),
++// VPSUBD (YMM, YMM, YMM) and VPCMPGTQ (YMM, YMM, YMM),
++// VXORPS (ZMM, ZMM, ZMM), VPXORD (ZMM, ZMM, ZMM) and VPSUBD (ZMM, ZMM, ZMM); the model before
++// gave them one uop on a port, latency 1 (3 for PCMPGTQ) and a dependency on
++// the old value of the register. The ones idioms PCMPEQB/W/D/Q with the same
++// register break the dependency but still execute (uops.info: PCMPEQD (XMM, XMM)
++// cycles_same_reg 0, one uop on p01).
++//===----------------------------------------------------------------------===//
++def SdrkSPRWriteZeroLatency : SchedWriteRes<[]> {
++  let Latency = 0;
 +}
++
++def SdrkSPRWriteZeroIdiomXOR : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkSPRWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [SPRWriteResGroup13]>
++]>;
++def : InstRW<[SdrkSPRWriteZeroIdiomXOR], (instrs XOR32rr, XOR64rr)>;
++
++def SdrkSPRWriteZeroIdiomSUB : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkSPRWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [WriteALU]>
++]>;
++def : InstRW<[SdrkSPRWriteZeroIdiomSUB], (instrs SUB32rr, SUB64rr)>;
++
++def SdrkSPRWriteFZeroIdiom : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkSPRWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [WriteFLogic]>
++]>;
++def : InstRW<[SdrkSPRWriteFZeroIdiom], (instrs XORPSrr, VXORPSrr, XORPDrr, VXORPDrr,
++                                              VXORPSZ128rr, VXORPDZ128rr)>;
++
++def SdrkSPRWriteFZeroIdiomY : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkSPRWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [WriteFLogicY]>
++]>;
++def : InstRW<[SdrkSPRWriteFZeroIdiomY], (instrs VXORPSYrr, VXORPDYrr, VXORPSZ256rr, VXORPDZ256rr)>;
++
++def SdrkSPRWriteFZeroIdiomZ : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkSPRWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [WriteFLogicZ]>
++]>;
++def : InstRW<[SdrkSPRWriteFZeroIdiomZ], (instrs VXORPSZrr, VXORPDZrr)>;
++
++def SdrkSPRWriteVZeroIdiomLogicX : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkSPRWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [WriteVecLogicX]>
++]>;
++def : InstRW<[SdrkSPRWriteVZeroIdiomLogicX], (instrs PXORrr, VPXORrr, VPXORDZ128rr, VPXORQZ128rr)>;
++
++def SdrkSPRWriteVZeroIdiomLogicY : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkSPRWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [WriteVecLogicY]>
++]>;
++def : InstRW<[SdrkSPRWriteVZeroIdiomLogicY], (instrs VPXORYrr, VPXORDZ256rr, VPXORQZ256rr)>;
++
++def SdrkSPRWriteVZeroIdiomLogicZ : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkSPRWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [WriteVecLogicZ]>
++]>;
++def : InstRW<[SdrkSPRWriteVZeroIdiomLogicZ], (instrs VPXORDZrr, VPXORQZrr)>;
++
++def SdrkSPRWriteVZeroIdiomALUX : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkSPRWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [WriteVecALUX]>
++]>;
++def : InstRW<[SdrkSPRWriteVZeroIdiomALUX], (instrs PCMPGTBrr, VPCMPGTBrr, PCMPGTDrr, VPCMPGTDrr,
++                                                  PCMPGTWrr, VPCMPGTWrr)>;
++
++def SdrkSPRWriteVZeroIdiomALUY : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkSPRWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [WriteVecALUY]>
++]>;
++def : InstRW<[SdrkSPRWriteVZeroIdiomALUY], (instrs VPCMPGTBYrr, VPCMPGTDYrr, VPCMPGTWYrr)>;
++
++def SdrkSPRWriteVZeroIdiomPSUB : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkSPRWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [SPRWriteResGroup160]>
++]>;
++def : InstRW<[SdrkSPRWriteVZeroIdiomPSUB], (instrs PSUBBrr, VPSUBBrr, PSUBDrr, VPSUBDrr,
++                                                  PSUBQrr, VPSUBQrr, PSUBWrr, VPSUBWrr,
++                                                  VPSUBBYrr, VPSUBDYrr, VPSUBQYrr, VPSUBWYrr,
++                                                  VPSUBBZ128rr, VPSUBDZ128rr, VPSUBQZ128rr, VPSUBWZ128rr,
++                                                  VPSUBBZ256rr, VPSUBDZ256rr, VPSUBQZ256rr, VPSUBWZ256rr)>;
++
++def SdrkSPRWriteVZeroIdiomPSUBZ : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkSPRWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [SPRWriteResGroup61]>
++]>;
++def : InstRW<[SdrkSPRWriteVZeroIdiomPSUBZ], (instrs VPSUBBZrr, VPSUBDZrr, VPSUBQZrr, VPSUBWZrr)>;
++
++def SdrkSPRWriteVZeroIdiomPCMPGTQ : SchedWriteVariant<[
++    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkSPRWriteZeroLatency]>,
++    SchedVar<NoSchedPred,                          [SPRWriteResGroup12]>
++]>;
++def : InstRW<[SdrkSPRWriteVZeroIdiomPCMPGTQ], (instrs PCMPGTQrr, VPCMPGTQrr, VPCMPGTQYrr)>;
++
++def : IsZeroIdiomFunction<[
++  // GPR zero idioms.
++  DepBreakingClass<[ SUB32rr, SUB64rr, XOR32rr, XOR64rr ], ZeroIdiomPredicate>,
++
++  // SSE zero idioms.
++  DepBreakingClass<[
++    // fp variants.
++    XORPSrr, XORPDrr,
++
++    // int variants.
++    PXORrr,
++    PSUBBrr, PSUBWrr, PSUBDrr, PSUBQrr,
++    PCMPGTBrr, PCMPGTDrr, PCMPGTQrr, PCMPGTWrr
++  ], ZeroIdiomPredicate>,
++
++  // AVX zero idioms.
++  DepBreakingClass<[
++    // xmm fp variants.
++    VXORPSrr, VXORPDrr,
++
++    // xmm int variants.
++    VPXORrr,
++    VPSUBBrr, VPSUBWrr, VPSUBDrr, VPSUBQrr,
++    VPCMPGTBrr, VPCMPGTWrr, VPCMPGTDrr, VPCMPGTQrr,
++
++    // ymm variants.
++    VXORPSYrr, VXORPDYrr, VPXORYrr,
++    VPSUBBYrr, VPSUBWYrr, VPSUBDYrr, VPSUBQYrr,
++    VPCMPGTBYrr, VPCMPGTWYrr, VPCMPGTDYrr, VPCMPGTQYrr,
++
++    // zmm variants.
++    VXORPSZrr, VXORPDZrr, VPXORDZrr, VPXORQZrr,
++    VXORPSZ128rr, VXORPDZ128rr, VPXORDZ128rr, VPXORQZ128rr,
++    VXORPSZ256rr, VXORPDZ256rr, VPXORDZ256rr, VPXORQZ256rr,
++    VPSUBBZrr, VPSUBWZrr, VPSUBDZrr, VPSUBQZrr,
++    VPSUBBZ128rr, VPSUBWZ128rr, VPSUBDZ128rr, VPSUBQZ128rr,
++    VPSUBBZ256rr, VPSUBWZ256rr, VPSUBDZ256rr, VPSUBQZ256rr
++  ], ZeroIdiomPredicate>,
++]>;
++
++def : IsDepBreakingFunction<[
++  // Ones idioms: no dependency on the register's old value, one uop as before.
++  DepBreakingClass<[
++    PCMPEQBrr, PCMPEQWrr, PCMPEQDrr, PCMPEQQrr,
++    VPCMPEQBrr, VPCMPEQWrr, VPCMPEQDrr, VPCMPEQQrr,
++    VPCMPEQBYrr, VPCMPEQWYrr, VPCMPEQDYrr, VPCMPEQQYrr
++  ], ZeroIdiomPredicate>
++]>;
++
+ }
 --- a/llvm/lib/Target/AArch64/AArch64SchedA57WriteRes.td
 +++ b/llvm/lib/Target/AArch64/AArch64SchedA57WriteRes.td
 @@ -29,7 +29,8 @@

@@ -151,8 +151,9 @@ RUN curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/b
 #   only; the Ubuntu llvm package has another version and must not be used for
 #   the published ratios. The checksum is the one of the release attestation.
 #   SDRk's corrections of the scheduling models (assets/llvm-mca-23.1.1-sdrk-sched.patch,
-#   D942: numbers from uops.info and the Arm optimization guides) are applied after a
-#   first build: the unpatched tool stays next to the patched one for comparisons
+#   D942: numbers from uops.info and the Arm optimization guides; D3353: the zero idioms
+#   and the ones idioms of the alderlake and sapphirerapids models, as the skylake
+#   model has the zero idioms) are applied after a first build: the unpatched tool stays next to the patched one for comparisons
 #   (SDRK_LLVM_MCA_UPSTREAM); the patched one is the default (SDRK_LLVM_MCA).
 ARG LLVM_MCA_VERSION=23.1.1
 ARG LLVM_MCA_SHA256=ebe9be46fe8756d58c5b198ffad0fa2a766257add81a4dc52179bfacc7888ee6

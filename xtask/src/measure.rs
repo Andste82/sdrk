@@ -35,7 +35,7 @@
 //! `benches/results/cycles/<platform>.json` and keeps every other record of the file; `--all`
 //! without `--level` writes the files of the measured platforms anew. Both measure the branches
 //! too (`--branches`), only in the judged mode `whole-loop` and with the counts of the profiler
-//! of each level, and refuse an `llvm-mca` without the corrections of D942
+//! of each level, and refuse an `llvm-mca` without the corrections of D942 and D3353
 //! ([`crate::cycle_results`]). `benches/cycle_tables.py` writes the cycle tables of
 //! `docs/performance.md` from these files.
 #![allow(clippy::print_stdout, clippy::print_stderr)]

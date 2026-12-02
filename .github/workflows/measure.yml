@@ -7,7 +7,9 @@
 #
 #   llvm_mca      builds llvm-mca 23.1.1 with assets/llvm-mca-23.1.1-sdrk-sched.patch, cached
 #                 by the patch, the LLVM version, the build recipe, the image and the snapshot
-#   reproduction  the check `costas` at `neon` 86.13 / 54.10 (D942, D2761) before anything else
+#   reproduction  the checks of the corrections (the probes of D942 and D3353 in
+#                 `cargo xtask results repro`) and `costas` at `neon` 86.13 / 54.10 (D942, D2761)
+#                 before anything else
 #   plan          the partitions: one job per level, the whole set split into `shards`
 #                 (`simd128` on the platform `wasm32`: the wasm compiled ahead of time by the
 #                 pinned Cranelift, callgrind on `wasmtime run`, the models of `avx2`, D3302)
@@ -174,7 +176,7 @@ jobs:
         with:
           path: ~/llvm-mca
           key: ${{ steps.key.outputs.key }}
-      - name: Build llvm-mca with the corrections of the scheduling models (D942)
+      - name: Build llvm-mca with the corrections of the scheduling models (D942, D3353)
         # As .devcontainer/Dockerfile, the patched build only.
         if: steps.cache.outputs.cache-hit != 'true'
         shell: bash
@@ -198,8 +200,10 @@ jobs:
         run: ~/llvm-mca/bin/llvm-mca --version
 
   reproduction:
-    # The corrected llvm-mca must give the committed `costas` at `neon` (86.13 / 54.10 on
-    # cortex-a72 / cortex-a76 since the detector limit of D2554, D2761) before any result counts.
+    # The corrected llvm-mca must pass the probes of its corrections (the stores of `znver2`,
+    # D942; the zero idiom of `alderlake` and `sapphirerapids`, 0.5 cycles per iteration, D3353)
+    # and give the committed `costas` at `neon` (86.13 / 54.10 on cortex-a72 / cortex-a76 since
+    # the detector limit of D2554, D2761) before any result counts.
     name: reproduction
     needs: llvm_mca
     runs-on: ubuntu-24.04
@@ -275,7 +279,7 @@ jobs:
           llvm-mca-key: ${{ needs.llvm_mca.outputs.key }}
       - name: Measure costas at neon
         run: cargo measure costas --merge --no-golden --platform aarch64 --level neon --results target/repro
-      - name: Reproduction check (D942)
+      - name: Reproduction check (the probes of D942 and D3353, costas at neon)
         run: cargo xtask results repro target/repro
 
   plan:

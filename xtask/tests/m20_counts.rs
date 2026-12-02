@@ -71,14 +71,14 @@ fn the_unaccelerated_kernels_compare_with_the_fallback_at_simd128() {
 
 #[test]
 fn dc_block_real_is_judged_against_kfr_at_every_level() {
-    // D2902: KFR's `iir` with one section, a library comparison at every level; `release` but at
-    // `simd128`, `dev` in cycles since O4 (1.12 of KFR on `alderlake`, D3307, open item IO4-4).
+    // D2902: KFR's `iir` with one section, a library comparison at every level, `release` at
+    // every level; at `simd128` `dev` in cycles from O4 (1.12 of KFR on `alderlake`, D3307) until
+    // the zero idioms of the `alderlake` model (0.69 / 0.99, D3353).
     let limits = bench_file("limits.json");
     for level in LEVELS {
-        let want = if level == "simd128" { "dev" } else { "release" };
         assert_eq!(
             limits["dc_block_real"][level]["status"].as_str(),
-            Some(want),
+            Some("release"),
             "dc_block_real/{level}"
         );
     }

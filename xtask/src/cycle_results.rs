@@ -15,8 +15,8 @@
 //! the levels with a branch simulation (D1611) the branches and mispredictions per sample of
 //! both sides and the cost `cycles + mispredictions × penalty` on both models (D1612). An entry
 //! that was not simulated keeps its note. The file names the tools that made the records (the
-//! `llvm-mca` build, checked for the corrections of D942, the profiler of each level, Valgrind,
-//! the Rust compiler); a merge with other tools is refused, because the records of one file
+//! `llvm-mca` build, checked for the corrections of D942 and D3353, the profiler of each level,
+//! Valgrind, the Rust compiler); a merge with other tools is refused, because the records of one file
 //! must be comparable.
 //!
 //! `benches/cycle_tables.py` writes the cycle tables of `docs/performance.md` from these files.
@@ -319,22 +319,66 @@ fn version_line(program: &Path, args: &[&str], needle: &str, root: &Path) -> Opt
         .map(|l| l.split_whitespace().collect::<Vec<_>>().join(" "))
 }
 
-/// Four independent stores per iteration: one per cycle on `znver2` with the corrections of
-/// D942 (about 400 cycles for 100 iterations), three per cycle without them (about 140).
+/// One check of the corrections of the scheduling models in `assets/llvm-mca-23.1.1-sdrk-sched.patch`:
+/// a loop of `ITERATIONS` iterations whose simulated cycles per iteration tell the corrected
+/// build from the release.
+struct Probe {
+    /// The decision of the correction.
+    decision: &'static str,
+    /// The core model.
+    cpu: &'static str,
+    /// The loop body, AT&T syntax.
+    asm: &'static str,
+    /// The least and the most cycles per iteration of the corrected build.
+    range: (f64, f64),
+    /// What the corrected build and the release give.
+    expect: &'static str,
+}
+
+/// The iterations of every probe.
+const ITERATIONS: u32 = 1000;
+
+/// Four independent stores per iteration (D942).
 const STORE_PROBE: &str =
     "movq %rax, (%rdi)\nmovq %rax, 8(%rdi)\nmovq %rax, 16(%rdi)\nmovq %rax, 24(%rdi)\n";
 
-/// Whether the `llvm-mca` in use has the corrections of D942, from the stores of `znver2`.
-///
-/// # Errors
-/// `llvm-mca` cannot run or prints no total.
-pub fn llvm_mca_corrected() -> anyhow::Result<bool> {
+/// An add on `xmm0` and a zero idiom of `xmm0` (D3353): the zero idiom breaks the chain of the
+/// add, so the loop is bound by its two uops, not by the latency of the add.
+const ZERO_IDIOM_PROBE: &str = "vaddpd %xmm0, %xmm0, %xmm0\nvxorps %xmm0, %xmm0, %xmm0\n";
+
+/// The checks of the corrected `llvm-mca`.
+const PROBES: [Probe; 3] = [
+    Probe {
+        decision: "D942",
+        cpu: "znver2",
+        asm: STORE_PROBE,
+        range: (3.0, f64::INFINITY),
+        expect: "one store per cycle, 4.0 cycles per iteration (the release: three per cycle, 1.4)",
+    },
+    Probe {
+        decision: "D3353",
+        cpu: "alderlake",
+        asm: ZERO_IDIOM_PROBE,
+        range: (0.0, 0.55),
+        expect: "the zero idiom breaks the chain, 0.5 cycles per iteration (the release: 4.0, the latency of the add)",
+    },
+    Probe {
+        decision: "D3353",
+        cpu: "sapphirerapids",
+        asm: ZERO_IDIOM_PROBE,
+        range: (0.0, 0.55),
+        expect: "the zero idiom breaks the chain, 0.5 cycles per iteration (the release: 4.0, the latency of the add)",
+    },
+];
+
+/// The simulated cycles per iteration of `asm` on `cpu`.
+fn probe_cycles(cpu: &str, asm: &str) -> anyhow::Result<f64> {
     let mca = crate::mca::llvm_mca();
     let mut child = Command::new(&mca)
         .args([
             "-mtriple=x86_64-unknown-linux-gnu",
-            "-mcpu=znver2",
-            "-iterations=100",
+            &format!("-mcpu={cpu}"),
+            &format!("-iterations={ITERATIONS}"),
         ])
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
@@ -343,40 +387,79 @@ pub fn llvm_mca_corrected() -> anyhow::Result<bool> {
         .with_context(|| format!("cannot run {} (set SDRK_LLVM_MCA)", mca.display()))?;
     if let Some(mut stdin) = child.stdin.take() {
         use std::io::Write as _;
-        stdin.write_all(STORE_PROBE.as_bytes())?;
+        stdin.write_all(asm.as_bytes())?;
     }
     let out = child.wait_with_output()?;
     let text = String::from_utf8_lossy(&out.stdout);
-    let total: u64 = text
+    let total: u32 = text
         .lines()
         .find_map(|l| l.strip_prefix("Total Cycles:"))
         .and_then(|v| v.trim().parse().ok())
-        .ok_or_else(|| anyhow!("{} printed no total for the store probe", mca.display()))?;
-    Ok(total >= 300)
+        .ok_or_else(|| anyhow!("{} printed no total for the probe on {cpu}", mca.display()))?;
+    Ok(f64::from(total) / f64::from(ITERATIONS))
 }
 
-/// Fails unless the `llvm-mca` in use has the corrections of D942: the committed results are
-/// made with the corrected build only.
+/// The checks of the corrections that the `llvm-mca` in use fails: decision, core model,
+/// cycles per iteration and what the corrected build gives. Empty for the corrected build. With
+/// `print` every check is printed.
 ///
 /// # Errors
-/// `llvm-mca` cannot run or lacks the corrections.
+/// `llvm-mca` cannot run or prints no total.
+pub fn llvm_mca_missing_corrections(print: bool) -> anyhow::Result<Vec<String>> {
+    let mut missing = Vec::new();
+    for p in &PROBES {
+        let got = probe_cycles(p.cpu, p.asm)?;
+        let pass = (p.range.0..=p.range.1).contains(&got);
+        if print {
+            println!(
+                "llvm-mca correction {} on `{}`: {got:.3} cycles per iteration ({})",
+                p.decision,
+                p.cpu,
+                if pass { "ok" } else { "MISSING" }
+            );
+        }
+        if !pass {
+            missing.push(format!(
+                "{} on `{}`: {got:.3} cycles per iteration, the corrected build gives {}",
+                p.decision, p.cpu, p.expect
+            ));
+        }
+    }
+    Ok(missing)
+}
+
+/// Fails unless the `llvm-mca` in use has the corrections of D942 and D3353: the committed
+/// results are made with the corrected build only.
+///
+/// # Errors
+/// `llvm-mca` cannot run or lacks a correction.
 pub fn require_corrected_llvm_mca() -> anyhow::Result<()> {
-    if !llvm_mca_corrected()? {
+    require_corrected_llvm_mca_printed(false)
+}
+
+/// [`require_corrected_llvm_mca`], printing every check with `print`.
+///
+/// # Errors
+/// `llvm-mca` cannot run or lacks a correction.
+pub fn require_corrected_llvm_mca_printed(print: bool) -> anyhow::Result<()> {
+    let missing = llvm_mca_missing_corrections(print)?;
+    if !missing.is_empty() {
         bail!(
-            "{} lacks the corrections of the scheduling models (D942, assets/llvm-mca-23.1.1-sdrk-sched.patch); the committed results are made with the corrected build (SDRK_LLVM_MCA)",
-            crate::mca::llvm_mca().display()
+            "{} lacks corrections of the scheduling models (assets/llvm-mca-23.1.1-sdrk-sched.patch); the committed results are made with the corrected build (SDRK_LLVM_MCA): {}",
+            crate::mca::llvm_mca().display(),
+            missing.join("; ")
         );
     }
     Ok(())
 }
 
 /// The tools of the records of `platform`: the `llvm-mca` build (it must have the corrections of
-/// D942), the Rust compiler of the work tree, the compilers of the C references (from their
+/// D942 and D3353), the Rust compiler of the work tree, the compilers of the C references (from their
 /// manifest, `benches/target/refs/<platform>/refs.json`) and the profilers of the levels of the
 /// platform (Intel SDE, Valgrind, QEMU, wasmtime).
 ///
 /// # Errors
-/// `llvm-mca` cannot run or lacks the corrections of D942.
+/// `llvm-mca` cannot run or lacks the corrections of D942 and D3353.
 #[allow(
     clippy::large_stack_frames,
     reason = "std::process::Command and the plan table are large; xtask is a host tool"
@@ -389,7 +472,7 @@ pub fn tools(root: &Path, platform: &str) -> anyhow::Result<Value> {
     t.insert(
         "llvm-mca".into(),
         json!(format!(
-            "{}, with the corrections of D942",
+            "{}, with the corrections of D942 and D3353",
             version_line(&mca, &["--version"], "LLVM version", root).unwrap_or_else(missing)
         )),
     );
@@ -822,6 +905,7 @@ pub fn run(args: &[&str]) -> anyhow::Result<bool> {
             Ok(d.drift.is_empty())
         }
         ["repro", dir] => {
+            require_corrected_llvm_mca_printed(true)?;
             check_reproduction(Path::new(dir))?;
             Ok(true)
         }

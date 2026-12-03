@@ -346,8 +346,13 @@ const STORE_PROBE: &str =
 /// add, so the loop is bound by its two uops, not by the latency of the add.
 const ZERO_IDIOM_PROBE: &str = "vaddpd %xmm0, %xmm0, %xmm0\nvxorps %xmm0, %xmm0, %xmm0\n";
 
+/// An add on `xmm0` and a ones idiom of `xmm0` (D3353): the ones idiom does not wait for the add,
+/// so the loop is bound by the two uops on the two vector ports of `skylake`, not by the latency
+/// of the add.
+const ONES_IDIOM_PROBE: &str = "vaddpd %xmm0, %xmm0, %xmm0\nvpcmpeqd %xmm0, %xmm0, %xmm0\n";
+
 /// The checks of the corrected `llvm-mca`.
-const PROBES: [Probe; 3] = [
+const PROBES: [Probe; 4] = [
     Probe {
         decision: "D942",
         cpu: "znver2",
@@ -368,6 +373,13 @@ const PROBES: [Probe; 3] = [
         asm: ZERO_IDIOM_PROBE,
         range: (0.0, 0.55),
         expect: "the zero idiom breaks the chain, 0.5 cycles per iteration (the release: 4.0, the latency of the add)",
+    },
+    Probe {
+        decision: "D3353",
+        cpu: "skylake",
+        asm: ONES_IDIOM_PROBE,
+        range: (0.0, 1.1),
+        expect: "the ones idiom breaks the chain, 1.0 cycles per iteration (the release: 5.0, the latencies of the add and the compare)",
     },
 ];
 

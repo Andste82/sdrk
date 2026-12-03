@@ -201,7 +201,8 @@ jobs:
 
   reproduction:
     # The corrected llvm-mca must pass the probes of its corrections (the stores of `znver2`,
-    # D942; the zero idiom of `alderlake` and `sapphirerapids`, 0.5 cycles per iteration, D3353)
+    # D942; the zero idiom of `alderlake` and `sapphirerapids`, 0.5 cycles per iteration, and the
+    # ones idiom of `skylake`, 1.0 cycles per iteration, D3353)
     # and give the committed `costas` at `neon` (86.13 / 54.10 on cortex-a72 / cortex-a76 since
     # the detector limit of D2554, D2761) before any result counts.
     name: reproduction

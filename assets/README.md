@@ -25,15 +25,17 @@ What it changes, and only in the models SDRk simulates (`skylake`, `znver2`, `zn
   Ice Lake models have them: `xor`, `sub`, `xorps`, `xorpd`, `pxor`, `psub*` and `pcmpgt*` of a
   register with itself take no port, have latency 0 and do not wait for the register's old
   value (on `sapphirerapids` also the EVEX forms of `vxorps`, `vxorpd`, `vpxord`, `vpxorq` and
-  `vpsub*`); the ones idioms `pcmpeq*` of a register with itself do not wait for it either.
-  The release models give them a port, latency 1 (3 for `pcmpgtq`) and the dependency; LLVM's
-  main branch has no such change (checked 2026-12-02).
+  `vpsub*`). In these two models and in the Skylake model also the zero idioms `subps` and
+  `subpd` (Intel Optimization Reference Manual 248966-049, 3.5.1.7) and the ones idioms
+  `pcmpeq*` of a register with itself, which do not wait for it but keep their uop (Agner Fog's
+  microarchitecture guide, chapters 11 to 13). The release models give them a port, their
+  latency and the dependency; LLVM's main branch has no such change (checked 2026-12-02).
 
 Sources, named in an `SDRk:` comment at every change:
 
 | Models | Source |
 | --- | --- |
-| x86 | uops.info `instructions.xml` of 2026-03-29, SHA-256 `e5e702caaf04c4fc1f75192a9bbe4d8554b3e174f7933a14d124cc33ca677ab3` (for `sapphirerapids` the values of EMR); for the idioms also the Intel 64 and IA-32 Architectures Optimization Reference Manual, "Clearing Registers and Dependency Breaking Idioms" |
+| x86 | uops.info `instructions.xml` of 2026-03-29, SHA-256 `e5e702caaf04c4fc1f75192a9bbe4d8554b3e174f7933a14d124cc33ca677ab3` (for `sapphirerapids` the values of EMR); for the idioms also the Intel 64 and IA-32 Architectures Optimization Reference Manual (248966-049), 3.5.1.7 "Clearing Registers and Dependency Breaking Idioms", and Agner Fog's microarchitecture guide, chapters 11 to 13 (the ones idioms) |
 | `cortex-a72` (LLVM's A57 model) | Arm Cortex-A72 Software Optimization Guide, ARM UAN 0016A |
 | `cortex-a76` (LLVM's Neoverse N1 model) | Arm Neoverse N1 Software Optimization Guide, PJDOC-466751330-9707, issue 4.0 |
 

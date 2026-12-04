@@ -558,13 +558,13 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `agc` | 26.60 | 42.10 | 0.63 | 20.38 | 38.11 | 0.53 | 119.8 / 118.9 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
 | `agc_cq15` | 85.25 | 85.25 | 1.00 | 82.80 | 82.80 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `agc_fallback` | 23.17 | 42.10 | 0.55 | 18.42 | 38.11 | 0.48 | 119.8 / 118.9 | release | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
-| `dc_block` | 5.63 | 22.59 | 0.25 | 4.79 | 20.09 | 0.24 | 151.9 / 120.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, sse2, -ffp-contract=off) |
+| `dc_block` | 5.71 | 22.59 | 0.25 | 4.79 | 20.09 | 0.24 | 151.9 / 120.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, sse2, -ffp-contract=off) |
 | `dc_block_cq15` | 8.06 | 8.06 | 1.00 | 10.05 | 10.05 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `dc_block_fallback` | 10.05 | 56.29 | 0.18 | 7.07 | 51.26 | 0.14 | 120.8 / 85.3 | release | liquid-dsp 1.8.3 iirfilt_crcf_create_dc_blocker (direct form II, portable dot product, -O3) |
-| `dc_block_real` | 4.57 | 11.29 | 0.40 | 3.69 | 10.05 | 0.37 | 152.1 / 122.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] (benches/refs/kfr-biquad.cpp, sse2, -ffp-contract=off) |
+| `dc_block_real` | 4.61 | 11.29 | 0.41 | 3.69 | 10.05 | 0.37 | 152.1 / 122.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] (benches/refs/kfr-biquad.cpp, sse2, -ffp-contract=off) |
 | `dc_block_real_fallback` | 10.03 | 46.19 | 0.22 | 7.04 | 43.86 | 0.16 | 124.9 / 84.1 | release | liquid-dsp 1.8.3 iirfilt_rrrf_create_dc_blocker (direct form II, portable dot product, -O3) |
 | `dc_block_real_q15` | 6.06 | 6.06 | 1.00 | 7.55 | 7.55 | 1.00 | exact / exact | info | own (information): sdrk fallback |
-| `deemphasis` | 4.24 | 11.29 | 0.38 | 3.64 | 10.05 | 0.36 | 152.1 / 145.3 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [alpha, 0, 0; alpha - 1, 0] (benches/refs/kfr-biquad.cpp, sse2, -ffp-contract=off) |
+| `deemphasis` | 4.28 | 11.29 | 0.38 | 3.64 | 10.05 | 0.36 | 152.1 / 145.3 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [alpha, 0, 0; alpha - 1, 0] (benches/refs/kfr-biquad.cpp, sse2, -ffp-contract=off) |
 | `deemphasis_fallback` | 12.09 | 13.15 | 0.92 | 9.76 | 17.11 | 0.57 | 145.4 / 152.0 | release | GNU Radio fm_deemph: iir_filter_ffd with the bilinear taps of fm_emph.py (double taps and accumulator, generic compiler flags) |
 | `deemphasis_q15` | 7.03 | 7.03 | 1.00 | 8.53 | 8.53 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `biquad` | 12.69 | 28.36 | 0.45 | 9.42 | 27.58 | 0.34 | 136.1 / 136.1 | release | KFR 7.2.0 kfr::iir, iir_state<float, 2> (sse2, -ffp-contract=off), two calls on planar re and im (deinterleaving not counted) |
@@ -874,10 +874,10 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `dc_block` | 5.04 | 21.34 | 0.24 | 4.28 | 20.00 | 0.21 | 151.9 / 120.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, sse42, -ffp-contract=off) |
 | `dc_block_cq15` | 8.06 | 8.06 | 1.00 | 10.05 | 10.05 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `dc_block_fallback` | 10.03 | 56.29 | 0.18 | 7.04 | 51.26 | 0.14 | 120.8 / 85.3 | release | liquid-dsp 1.8.3 iirfilt_crcf_create_dc_blocker (direct form II, portable dot product, -O3) |
-| `dc_block_real` | 3.93 | 10.67 | 0.37 | 3.65 | 10.00 | 0.36 | 152.1 / 122.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] (benches/refs/kfr-biquad.cpp, sse42, -ffp-contract=off) |
+| `dc_block_real` | 4.09 | 10.67 | 0.38 | 3.65 | 10.00 | 0.36 | 152.1 / 122.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] (benches/refs/kfr-biquad.cpp, sse42, -ffp-contract=off) |
 | `dc_block_real_fallback` | 10.03 | 46.19 | 0.22 | 7.04 | 43.86 | 0.16 | 124.9 / 84.1 | release | liquid-dsp 1.8.3 iirfilt_rrrf_create_dc_blocker (direct form II, portable dot product, -O3) |
 | `dc_block_real_q15` | 6.06 | 6.06 | 1.00 | 7.55 | 7.55 | 1.00 | exact / exact | info | own (information): sdrk fallback |
-| `deemphasis` | 3.77 | 10.67 | 0.35 | 3.44 | 10.00 | 0.34 | 152.1 / 145.3 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [alpha, 0, 0; alpha - 1, 0] (benches/refs/kfr-biquad.cpp, sse42, -ffp-contract=off) |
+| `deemphasis` | 3.80 | 10.67 | 0.36 | 3.44 | 10.00 | 0.34 | 152.1 / 145.3 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [alpha, 0, 0; alpha - 1, 0] (benches/refs/kfr-biquad.cpp, sse42, -ffp-contract=off) |
 | `deemphasis_fallback` | 12.09 | 13.15 | 0.92 | 9.76 | 17.11 | 0.57 | 145.4 / 152.0 | release | GNU Radio fm_deemph: iir_filter_ffd with the bilinear taps of fm_emph.py (double taps and accumulator, generic compiler flags) |
 | `deemphasis_q15` | 7.03 | 7.03 | 1.00 | 8.53 | 8.53 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `biquad` | 12.68 | 27.87 | 0.46 | 9.42 | 28.09 | 0.34 | 136.1 / 136.1 | release | KFR 7.2.0 kfr::iir, iir_state<float, 2> (sse42, -ffp-contract=off), two calls on planar re and im (deinterleaving not counted) |
@@ -1130,7 +1130,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `scramble_cq15_b2_fallback` | 1.05 | 3.15 | 0.33 | 1.10 | 3.31 | 0.33 | 318.2 / 75.9 | release | CMSIS-DSP 1.18.0 phasor lookup into a buffer of 256 + arm_cmplx_mult_cmplx_q15 (3.13 output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `scramble_cq15_b8` | 1.21 | 3.15 | 0.38 | 1.13 | 3.31 | 0.34 | 92.2 / 72.1 | info | CMSIS-DSP 1.18.0 phasor lookup into a buffer of 256 + arm_cmplx_mult_cmplx_q15 (3.13 output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `scramble_cq15_b8_fallback` | 3.69 | 3.15 | 1.17 | 3.25 | 3.31 | 0.98 | 92.2 / 72.1 | info | CMSIS-DSP 1.18.0 phasor lookup into a buffer of 256 + arm_cmplx_mult_cmplx_q15 (3.13 output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
-| `fir` | 9.63 | 58.05 | 0.17 | 8.85 | 71.38 | 0.12 | 142.1 / 142.3 | release | volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf calls it |
+| `fir` | 9.63 | 58.05 | 0.17 | 8.85 | 71.38 | 0.12 | 142.1 / 142.4 | release | volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf calls it |
 | `fir_cq15` | 15.70 | 35.93 | 0.44 | 21.53 | 54.50 | 0.39 | exact / exact | info | own (information): sdrk fallback |
 | `fir_cq15_fallback` | 35.93 | 144.83 | 0.25 | 54.50 | 154.65 | 0.35 | exact / 83.1 | release | CMSIS-DSP 1.18.0 arm_fir_q15, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fir_decimate` | 2.42 | 9.29 | 0.26 | 2.08 | 12.06 | 0.17 | 142.0 / 141.1 | release | volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf (filterNdec) calls it |
@@ -1138,7 +1138,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `fir_decimate_cq15_fallback` | 5.56 | 42.02 | 0.13 | 6.64 | 17.52 | 0.38 | exact / 82.2 | release | CMSIS-DSP 1.18.0 arm_fir_decimate_q15 (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fir_decimate_fallback` | 11.63 | 71.28 | 0.16 | 11.54 | 32.88 | 0.35 | 133.3 / 134.3 | release | CMSIS-DSP 1.18.0 arm_fir_decimate_f32 (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fir_fallback` | 28.65 | 51.44 | 0.56 | 27.45 | 80.42 | 0.34 | 136.3 / 136.4 | release | CMSIS-DSP 1.18.0 arm_fir_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
-| `fir_interpolate` | 12.43 | 66.84 | 0.19 | 11.40 | 75.45 | 0.15 | 141.8 / 142.4 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's interp_fir_filter_ccf calls it |
+| `fir_interpolate` | 12.43 | 66.84 | 0.19 | 11.40 | 75.45 | 0.15 | 141.8 / 142.5 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's interp_fir_filter_ccf calls it |
 | `fir_interpolate_cq15` | 15.92 | 43.71 | 0.36 | 21.75 | 59.63 | 0.36 | exact / exact | info | own (information): sdrk fallback |
 | `fir_interpolate_cq15_fallback` | 43.71 | 136.94 | 0.32 | 59.63 | 136.97 | 0.44 | exact / 80.1 | release | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 2, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fir_interpolate_fallback` | 35.41 | 101.68 | 0.35 | 32.51 | 101.03 | 0.32 | 136.3 / 136.5 | release | CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
@@ -1146,7 +1146,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `fir_interpolate_real_fallback` | 19.96 | 50.84 | 0.39 | 18.15 | 50.51 | 0.36 | 136.5 / 136.4 | release | CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fir_interpolate_real_q15` | 15.81 | 42.12 | 0.38 | 15.77 | 38.06 | 0.41 | exact / exact | info | own (information): sdrk fallback |
 | `fir_interpolate_real_q15_fallback` | 42.12 | 68.47 | 0.62 | 38.06 | 68.49 | 0.56 | exact / 80.3 | release | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 2, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
-| `fir_interpolate_short` | 3.31 | 64.34 | 0.05 | 3.12 | 57.69 | 0.05 | 145.1 / 143.0 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's interp_fir_filter_ccf calls it |
+| `fir_interpolate_short` | 3.31 | 64.34 | 0.05 | 3.12 | 57.69 | 0.05 | 145.1 / 143.3 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's interp_fir_filter_ccf calls it |
 | `fir_interpolate_short_fallback` | 10.02 | 18.52 | 0.54 | 9.80 | 17.80 | 0.55 | 143.1 / 143.0 | release | CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 8 (80 taps), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `resample` | 14.92 | 68.15 | 0.22 | 14.17 | 76.48 | 0.19 | 142.2 / 142.1 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's rational_resampler_ccf calls it |
 | `resample_cq15` | 16.37 | 117.47 | 0.14 | 22.16 | 113.00 | 0.20 | exact / exact | info | own (information): sdrk fallback |
@@ -1185,13 +1185,13 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `agc` | 19.50 | 36.12 | 0.54 | 25.40 | 39.15 | 0.65 | 119.8 / 118.9 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
 | `agc_cq15` | 78.32 | 78.32 | 1.00 | 85.53 | 85.53 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `agc_fallback` | 17.50 | 36.12 | 0.48 | 20.04 | 39.15 | 0.51 | 119.8 / 118.9 | release | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
-| `dc_block` | 2.95 | 15.57 | 0.19 | 2.71 | 14.34 | 0.19 | 151.9 / 120.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, avx2, -ffp-contract=off) |
+| `dc_block` | 2.95 | 15.57 | 0.19 | 2.76 | 14.34 | 0.19 | 151.9 / 120.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, avx2, -ffp-contract=off) |
 | `dc_block_cq15` | 6.30 | 6.30 | 1.00 | 6.13 | 6.13 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `dc_block_fallback` | 7.03 | 46.65 | 0.15 | 9.04 | 37.68 | 0.24 | 120.8 / 85.3 | release | liquid-dsp 1.8.3 iirfilt_crcf_create_dc_blocker (direct form II, portable dot product, -O3) |
 | `dc_block_real` | 2.12 | 7.79 | 0.27 | 1.88 | 7.17 | 0.26 | 152.1 / 122.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] (benches/refs/kfr-biquad.cpp, avx2, -ffp-contract=off) |
 | `dc_block_real_fallback` | 7.03 | 36.03 | 0.20 | 9.04 | 28.90 | 0.31 | 124.9 / 84.1 | release | liquid-dsp 1.8.3 iirfilt_rrrf_create_dc_blocker (direct form II, portable dot product, -O3) |
 | `dc_block_real_q15` | 5.62 | 5.62 | 1.00 | 5.56 | 5.56 | 1.00 | exact / exact | info | own (information): sdrk fallback |
-| `deemphasis` | 2.09 | 7.79 | 0.27 | 1.81 | 7.17 | 0.25 | 152.1 / 145.3 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [alpha, 0, 0; alpha - 1, 0] (benches/refs/kfr-biquad.cpp, avx2, -ffp-contract=off) |
+| `deemphasis` | 2.09 | 7.79 | 0.27 | 1.84 | 7.17 | 0.26 | 152.1 / 145.3 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [alpha, 0, 0; alpha - 1, 0] (benches/refs/kfr-biquad.cpp, avx2, -ffp-contract=off) |
 | `deemphasis_fallback` | 9.55 | 10.80 | 0.88 | 11.58 | 11.70 | 0.99 | 145.4 / 152.0 | release | GNU Radio fm_deemph: iir_filter_ffd with the bilinear taps of fm_emph.py (double taps and accumulator, generic compiler flags) |
 | `deemphasis_q15` | 5.53 | 5.53 | 1.00 | 5.54 | 5.54 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `biquad` | 9.37 | 20.59 | 0.46 | 10.57 | 19.11 | 0.55 | 136.1 / 136.1 | release | KFR 7.2.0 kfr::iir, iir_state<float, 2> (avx2, -ffp-contract=off), two calls on planar re and im (deinterleaving not counted) |
@@ -1418,7 +1418,7 @@ Judged like every level against the reference library: the comparison is the one
 | `convert_out_real_rs8` | 0.23 | 0.25 | 0.89 | 0.29 | 0.26 | 1.09 | 47.2 / 47.2 | 1.01 / 1.01 | release | volk_32f_s32f_convert_8i |
 | `convert_out_real_ru8` | 0.27 | 0.28 | 0.99 | 0.34 | 0.30 | 1.11 | 47.2 / 47.2 (contract trade) | 1.00 / 0.99 | release | volk_32f_s32f_x2_convert_8u |
 | `convert_real_rs16` | 0.14 | 0.17 | 0.86 | 0.14 | 0.19 | 0.74 | exact / exact | 1.02 / 1.01 | release | volk_16i_s32f_convert_32f |
-| `rotate` | 0.67 | 3.20 | 0.21 | 0.57 | 2.98 | 0.19 | 144.3 / 115.0 | 1.01 / 1.01 | release | volk_32fc_s32fc_x2_rotator2_32fc |
+| `rotate` | 0.67 | 3.20 | 0.21 | 0.57 | 2.98 | 0.19 | 144.0 / 115.0 | 1.01 / 1.01 | release | volk_32fc_s32fc_x2_rotator2_32fc |
 | `rotate_cq15` | 1.18 | 4.49 | 0.26 | 1.24 | 5.45 | 0.23 | 91.2 / 91.2 | 1.00 / 0.99 | info | own (information): sdrk fallback |
 | `scramble_block` | 3.06 | 2.85 | 1.07 | 4.56 | 3.88 | 1.18 | exact / exact | 1.07 / 1.18 | info | own (information): sdrk fallback |
 | `scramble_c32_b1` | 0.41 | 1.32 | 0.31 | 0.31 | 1.41 | 0.22 | 320.2 / 320.2 | 1.02 / 1.05 | release | +-1.0 sequence from the index bits into a buffer of 256 + volk_32fc_32f_multiply_32fc (VOLK 3.3.0 dispatcher; the form of srsRAN srsran_scrambling_c) |
@@ -1426,15 +1426,15 @@ Judged like every level against the reference library: the comparison is the one
 | `scramble_c32_b8` | 1.32 | 2.38 | 0.55 | 1.18 | 2.40 | 0.49 | 147.7 / 147.7 | 1.01 / 1.01 | release | phasor lookup into a buffer of 256 + VOLK 3.3.0 volk_32fc_x2_multiply_32fc_u_avx without FMA (benches/refs/volk-nofma.c, -O3 -ffp-contract=off) |
 | `scramble_cq15_b2` | 0.42 | 3.15 | 0.13 | 0.66 | 3.31 | 0.20 | 318.2 / 75.9 | 1.00 / 1.00 | info | CMSIS-DSP 1.18.0 phasor lookup into a buffer of 256 + arm_cmplx_mult_cmplx_q15 (3.13 output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `scramble_cq15_b8` | 1.21 | 3.15 | 0.39 | 1.13 | 3.31 | 0.34 | 92.2 / 72.1 | 1.01 / 1.01 | info | CMSIS-DSP 1.18.0 phasor lookup into a buffer of 256 + arm_cmplx_mult_cmplx_q15 (3.13 output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
-| `fir` | 9.64 | 58.05 | 0.17 | 8.85 | 71.38 | 0.12 | 142.1 / 142.3 | 1.00 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf calls it |
+| `fir` | 9.64 | 58.05 | 0.17 | 8.85 | 71.38 | 0.12 | 142.1 / 142.4 | 1.00 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf calls it |
 | `fir_cq15` | 16.63 | 35.93 | 0.46 | 22.50 | 54.50 | 0.41 | exact / exact | 1.06 / 1.05 | info | own (information): sdrk fallback |
 | `fir_decimate` | 2.43 | 9.29 | 0.26 | 2.09 | 12.06 | 0.17 | 141.9 / 141.1 | 1.00 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf (filterNdec) calls it |
 | `fir_decimate_cq15` | 2.58 | 5.56 | 0.46 | 3.22 | 6.64 | 0.49 | exact / exact | 1.06 / 1.05 | info | own (information): sdrk fallback |
-| `fir_interpolate` | 12.45 | 66.84 | 0.19 | 11.41 | 75.45 | 0.15 | 141.8 / 142.4 | 1.00 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's interp_fir_filter_ccf calls it |
+| `fir_interpolate` | 12.45 | 66.84 | 0.19 | 11.41 | 75.45 | 0.15 | 141.8 / 142.5 | 1.00 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's interp_fir_filter_ccf calls it |
 | `fir_interpolate_cq15` | 16.85 | 43.71 | 0.39 | 22.72 | 59.63 | 0.38 | exact / exact | 1.06 / 1.04 | info | own (information): sdrk fallback |
 | `fir_interpolate_real` | 7.15 | 83.60 | 0.09 | 6.79 | 92.32 | 0.07 | 141.8 / 140.7 | 0.98 / 1.00 | release | volk_32f_x2_dot_prod_32f_a per output as GNU Radio's interp_fir_filter_fff calls it |
 | `fir_interpolate_real_q15` | 15.84 | 42.12 | 0.38 | 15.65 | 38.06 | 0.41 | exact / exact | 1.00 / 0.99 | info | own (information): sdrk fallback |
-| `fir_interpolate_short` | 3.34 | 64.34 | 0.05 | 3.12 | 57.69 | 0.05 | 145.1 / 143.0 | 1.01 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's interp_fir_filter_ccf calls it |
+| `fir_interpolate_short` | 3.34 | 64.34 | 0.05 | 3.12 | 57.69 | 0.05 | 145.1 / 143.3 | 1.01 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's interp_fir_filter_ccf calls it |
 | `resample` | 15.03 | 68.15 | 0.22 | 14.10 | 76.48 | 0.18 | 142.3 / 142.1 | 1.01 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's rational_resampler_ccf calls it |
 | `resample_cq15` | 17.37 | 117.47 | 0.15 | 23.19 | 113.00 | 0.21 | exact / exact | 1.06 / 1.05 | info | own (information): sdrk fallback |
 | `resample_real` | 9.74 | 84.38 | 0.12 | 9.17 | 93.44 | 0.10 | 142.3 / 140.6 | 0.99 / 1.00 | release | volk_32f_x2_dot_prod_32f_a per output as GNU Radio's rational_resampler_fff calls it |
@@ -1455,11 +1455,11 @@ Judged like every level against the reference library: the comparison is the one
 | `power_db_q15` | 2.03 | 3.07 | 0.66 | 1.90 | 2.46 | 0.77 | 149.9 / 149.9 | 1.08 / 1.00 | info | own (information): sdrk fallback |
 | `agc` | 16.86 | 36.12 | 0.47 | 23.65 | 39.15 | 0.60 | 119.8 / 118.9 | 0.86 / 0.93 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
 | `agc_cq15` | 80.43 | 78.32 | 1.03 | 87.69 | 85.53 | 1.03 | exact / exact | 1.03 / 1.03 | info | own (information): sdrk fallback |
-| `dc_block` | 2.80 | 15.57 | 0.18 | 2.75 | 14.34 | 0.19 | 151.9 / 120.0 | 0.95 / 1.01 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, avx2, -ffp-contract=off) |
+| `dc_block` | 2.80 | 15.57 | 0.18 | 2.77 | 14.34 | 0.19 | 151.9 / 120.0 | 0.95 / 1.01 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, avx2, -ffp-contract=off) |
 | `dc_block_cq15` | 8.03 | 6.30 | 1.28 | 8.06 | 6.13 | 1.31 | exact / exact | 1.28 / 1.31 | info | own (information): sdrk fallback |
-| `dc_block_real` | 2.09 | 7.79 | 0.27 | 1.89 | 7.17 | 0.26 | 152.1 / 122.0 | 0.99 / 1.01 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] (benches/refs/kfr-biquad.cpp, avx2, -ffp-contract=off) |
+| `dc_block_real` | 2.09 | 7.79 | 0.27 | 1.91 | 7.17 | 0.27 | 152.1 / 122.0 | 0.99 / 1.01 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] (benches/refs/kfr-biquad.cpp, avx2, -ffp-contract=off) |
 | `dc_block_real_q15` | 5.10 | 5.62 | 0.91 | 6.11 | 5.56 | 1.10 | exact / exact | 0.91 / 1.10 | info | own (information): sdrk fallback |
-| `deemphasis` | 2.05 | 7.79 | 0.26 | 1.81 | 7.17 | 0.25 | 152.1 / 145.3 | 0.98 / 1.00 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [alpha, 0, 0; alpha - 1, 0] (benches/refs/kfr-biquad.cpp, avx2, -ffp-contract=off) |
+| `deemphasis` | 2.05 | 7.79 | 0.26 | 1.83 | 7.17 | 0.26 | 152.1 / 145.3 | 0.98 / 1.00 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [alpha, 0, 0; alpha - 1, 0] (benches/refs/kfr-biquad.cpp, avx2, -ffp-contract=off) |
 | `deemphasis_q15` | 7.03 | 5.53 | 1.27 | 7.06 | 5.54 | 1.27 | exact / exact | 1.27 / 1.27 | info | own (information): sdrk fallback |
 | `biquad` | 9.37 | 20.59 | 0.46 | 10.57 | 19.11 | 0.55 | 136.1 / 136.1 | 1.00 / 1.00 | release | KFR 7.2.0 kfr::iir, iir_state<float, 2> (avx2, -ffp-contract=off), two calls on planar re and im (deinterleaving not counted) |
 | `biquad_cq15` | 8.06 | 21.19 | 0.38 | 10.32 | 21.26 | 0.49 | 71.6 / 71.6 | 0.88 / 0.98 | info | own (information): sdrk fallback |
@@ -1502,7 +1502,7 @@ Judged like every level against the reference library: the comparison is the one
 | `bit_scramble_block` | 1.12 | 4.41 | 0.25 | 1.09 | 5.18 | 0.21 | exact / exact | 1.45 / 1.34 | release | GNU Radio scrambler_bb(0x21, 0, 22): gr::digital::lfsr, one __builtin_parityl per unpacked bit (generic compiler flags) |
 | `bit_scramble_in_place_block` | 1.35 | 4.41 | 0.31 | 1.31 | 5.18 | 0.25 | exact / exact | 1.33 / 1.32 | release | GNU Radio scrambler_bb(0x21, 0, 22): gr::digital::lfsr, one __builtin_parityl per unpacked bit (generic compiler flags) |
 | `channel_bank_channelize` | 20.71 | 20.88 | 0.99 | 25.61 | 25.55 | 1.00 | 139.1 / 139.1 | 0.99 / 1.00 | info | own (information): sdrk fallback |
-| `channel_bank_ddc` | 72.80 | 73.00 | 1.00 | 66.39 | 65.39 | 1.02 | 140.5 / 140.5 | 1.00 / 1.02 | info | own (information): sdrk fallback |
+| `channel_bank_ddc` | 72.80 | 73.00 | 1.00 | 66.39 | 65.39 | 1.02 | 140.3 / 140.5 | 1.00 / 1.02 | info | own (information): sdrk fallback |
 | `channel_select_block` | 0.77 | 0.76 | 1.00 | 0.59 | 0.52 | 1.15 | exact / exact | 1.00 / 1.15 | info | own (information): sdrk fallback |
 | `channelize` | 11.96 | 117.28 | 0.10 | 12.63 | 96.23 | 0.13 | 141.2 / 141.8 | 1.01 / 0.99 | release | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), the SIMD dot products of the level, FFTW 3.3.10 |
 | `channelize_block` | 11.96 | 12.08 | 0.99 | 12.86 | 12.81 | 1.00 | 141.2 / 141.2 | 0.99 / 1.00 | info | own (information): sdrk fallback |
@@ -1699,13 +1699,13 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `agc` | 18.16 | 36.12 | 0.50 | 23.63 | 39.15 | 0.60 | 119.8 / 118.9 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
 | `agc_cq15` | 82.44 | 82.44 | 1.00 | 87.71 | 87.71 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `agc_fallback` | 18.13 | 36.12 | 0.50 | 20.04 | 39.15 | 0.51 | 119.8 / 118.9 | release | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
-| `dc_block` | 2.65 | 20.68 | 0.13 | 3.21 | 14.96 | 0.21 | 151.9 / 120.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, avx512, -ffp-contract=off) |
+| `dc_block` | 2.65 | 20.68 | 0.13 | 3.19 | 14.96 | 0.21 | 151.9 / 120.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, avx512, -ffp-contract=off) |
 | `dc_block_cq15` | 8.27 | 8.27 | 1.00 | 8.03 | 8.03 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `dc_block_fallback` | 9.03 | 43.11 | 0.21 | 11.04 | 37.68 | 0.29 | 120.8 / 85.3 | release | liquid-dsp 1.8.3 iirfilt_crcf_create_dc_blocker (direct form II, portable dot product, -O3) |
-| `dc_block_real` | 2.26 | 10.34 | 0.22 | 2.32 | 7.48 | 0.31 | 152.1 / 122.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] (benches/refs/kfr-biquad.cpp, avx512, -ffp-contract=off) |
+| `dc_block_real` | 2.26 | 10.34 | 0.22 | 2.36 | 7.48 | 0.32 | 152.1 / 122.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] (benches/refs/kfr-biquad.cpp, avx512, -ffp-contract=off) |
 | `dc_block_real_fallback` | 7.03 | 33.06 | 0.21 | 8.04 | 28.90 | 0.28 | 124.9 / 84.1 | release | liquid-dsp 1.8.3 iirfilt_rrrf_create_dc_blocker (direct form II, portable dot product, -O3) |
 | `dc_block_real_q15` | 5.36 | 5.36 | 1.00 | 5.46 | 5.46 | 1.00 | exact / exact | info | own (information): sdrk fallback |
-| `deemphasis` | 2.24 | 10.34 | 0.22 | 2.27 | 7.48 | 0.30 | 152.1 / 145.3 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [alpha, 0, 0; alpha - 1, 0] (benches/refs/kfr-biquad.cpp, avx512, -ffp-contract=off) |
+| `deemphasis` | 2.24 | 10.34 | 0.22 | 2.13 | 7.48 | 0.28 | 152.1 / 145.3 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [alpha, 0, 0; alpha - 1, 0] (benches/refs/kfr-biquad.cpp, avx512, -ffp-contract=off) |
 | `deemphasis_fallback` | 10.21 | 10.80 | 0.95 | 11.11 | 11.70 | 0.95 | 145.4 / 152.0 | release | GNU Radio fm_deemph: iir_filter_ffd with the bilinear taps of fm_emph.py (double taps and accumulator, generic compiler flags) |
 | `deemphasis_q15` | 5.76 | 5.76 | 1.00 | 5.53 | 5.53 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `biquad` | 9.44 | 24.92 | 0.38 | 10.57 | 28.90 | 0.37 | 136.1 / 136.1 | release | KFR 7.2.0 kfr::iir, iir_state<float, 2> (avx512, -ffp-contract=off), two calls on planar re and im (deinterleaving not counted) |
@@ -2327,13 +2327,13 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `agc` | 10.08 | 7.53 | 1.34 | 21.90 | 6.28 | 3.49 | 119.8 / 118.9 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
 | `agc_cq15` | 94.51 | 94.51 | 1.00 | 125.20 | 125.20 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `agc_fallback` | 16.43 | 7.53 | 2.18 | 19.14 | 6.28 | 3.05 | 119.8 / 118.9 | dev | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
-| `dc_block` | 4.43 | 10.10 | 0.44 | 6.99 | 9.68 | 0.72 | 151.9 / 120.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, sse41, -ffp-contract=off) |
+| `dc_block` | 4.43 | 10.10 | 0.44 | 7.26 | 9.68 | 0.75 | 151.9 / 120.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, sse41, -ffp-contract=off) |
 | `dc_block_cq15` | 17.09 | 17.09 | 1.00 | 23.15 | 23.15 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `dc_block_fallback` | 9.04 | 117.92 | 0.08 | 13.06 | 99.76 | 0.13 | 120.8 / 85.3 | release | liquid-dsp 1.8.3 iirfilt_crcf_create_dc_blocker (direct form II, portable dot product, -O3) |
-| `dc_block_real` | 3.49 | 5.05 | 0.69 | 4.88 | 4.84 | 1.01 | 152.1 / 122.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] (benches/refs/kfr-biquad.cpp, sse41, -ffp-contract=off) |
+| `dc_block_real` | 3.49 | 5.05 | 0.69 | 4.79 | 4.84 | 0.99 | 152.1 / 122.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] (benches/refs/kfr-biquad.cpp, sse41, -ffp-contract=off) |
 | `dc_block_real_fallback` | 6.04 | 123.13 | 0.05 | 7.06 | 110.47 | 0.06 | 124.9 / 84.1 | release | liquid-dsp 1.8.3 iirfilt_rrrf_create_dc_blocker (direct form II, portable dot product, -O3) |
 | `dc_block_real_q15` | 10.04 | 10.04 | 1.00 | 10.09 | 10.09 | 1.00 | exact / exact | info | own (information): sdrk fallback |
-| `deemphasis` | 3.40 | 5.05 | 0.67 | 4.43 | 4.84 | 0.92 | 152.1 / 145.3 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [alpha, 0, 0; alpha - 1, 0] (benches/refs/kfr-biquad.cpp, sse41, -ffp-contract=off) |
+| `deemphasis` | 3.40 | 5.05 | 0.67 | 4.47 | 4.84 | 0.92 | 152.1 / 145.3 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [alpha, 0, 0; alpha - 1, 0] (benches/refs/kfr-biquad.cpp, sse41, -ffp-contract=off) |
 | `deemphasis_fallback` | 9.06 | 16.63 | 0.54 | 10.07 | 16.19 | 0.62 | 145.4 / 152.0 | release | GNU Radio fm_deemph: iir_filter_ffd with the bilinear taps of fm_emph.py (double taps and accumulator, generic compiler flags) |
 | `deemphasis_q15` | 11.07 | 11.07 | 1.00 | 11.12 | 11.12 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `biquad` | 9.87 | 32.68 | 0.30 | 15.55 | 24.99 | 0.62 | 136.1 / 136.1 | release | KFR 7.2.0 kfr::iir, iir_state<float, 2> (sse41, -ffp-contract=off), two calls on planar re and im (deinterleaving not counted) |
@@ -2440,7 +2440,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `equalize_qam256_fallback` | 155.38 | 229.81 | 0.68 | 131.35 | 222.81 | 0.59 | exact / 133.9 | release | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 256-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `equalize_qam64` | 131.26 | 131.26 | 1.00 | 135.48 | 135.48 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `equalize_qam64_fallback` | 131.26 | 229.81 | 0.57 | 135.48 | 222.81 | 0.61 | exact / 130.8 | release | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
-| `frame_decode` | 8.89 | 8.89 | 1.00 | 9.84 | 9.84 | 1.00 | exact / exact | info | own (information): sdrk fallback |
+| `frame_decode` | 8.89 | 8.90 | 1.00 | 9.84 | 9.85 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `frame_decode_block` | 10.91 | 10.91 | 1.00 | 11.93 | 11.93 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `frame_decode_four_block` | 41.93 | 41.93 | 1.00 | 35.65 | 35.65 | 1.00 | exact / exact | info | own (information): sdrk fallback |
 | `frame_encode_block` | 1.73 | 1.73 | 1.00 | 2.04 | 2.04 | 1.00 | exact / exact | info | own (information): sdrk fallback |

@@ -153,7 +153,7 @@ RUN curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/b
 #   SDRk's corrections of the scheduling models (assets/llvm-mca-23.1.1-sdrk-sched.patch,
 #   D942: numbers from uops.info and the Arm optimization guides; D3353: the zero
 #   idioms of the alderlake and sapphirerapids models, as the skylake model has them,
-#   and in all three the subps/subpd zero idioms and the pcmpeq ones idioms) are
+#   and in all three the pcmpeq ones idioms) are
 #   applied after a first build: the unpatched tool stays next to the patched one for comparisons
 #   (SDRK_LLVM_MCA_UPSTREAM); the patched one is the default (SDRK_LLVM_MCA).
 ARG LLVM_MCA_VERSION=23.1.1

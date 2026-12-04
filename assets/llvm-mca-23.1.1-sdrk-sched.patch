@@ -19,23 +19,23 @@ only additions beyond numbers: one store resource in the Znver2 model (as Znver3
 Znver4 have) and one FP divider resource in the Alder Lake P and Sapphire Rapids
 models (as the Skylake model has).
 
-Since decision D3353 (2026-12-02, extended by the maintainer's decision of
-2026-12-03): the zero idioms of the Alder Lake P and Sapphire Rapids models, as the
-Skylake and Ice Lake models have them (IsZeroIdiomFunction and ZeroIdiomPredicate
-variants of zero latency without a port): XOR, SUB, XORPS, XORPD, PXOR, PSUB*,
-PCMPGT*, SUBPS and SUBPD of a register with itself in the SSE and VEX forms, for
-sapphirerapids also the unmasked EVEX forms of XORPS, XORPD, PXORD, PXORQ, PSUB*,
-SUBPS and SUBPD. The Skylake model gets the SUBPS / SUBPD zero idioms it lacks. All
-three models get the ones idioms: PCMPEQ* of a register with itself breaks the
-dependency (IsDepBreakingFunction) and keeps its uop. Sources: the Intel 64 and IA-32
-Architectures Optimization Reference Manual (248966-049), 3.5.1.7 "Clearing Registers
-and Dependency Breaking Idioms" (the zero idioms), Agner Fog's microarchitecture
-guide, chapters 11 to 13 (the ones idioms of Skylake, Ice Lake / Tiger Lake and the
-Alder Lake P-core), and the same-register measurements of uops.info (ADL-P, EMR) in
-the file above. LLVM's main branch has no such change (checked 2026-12-02). The idiom
-forms that the models had in an instregex group (XOR32rr, XOR64rr, PSUB*rr,
-PCMPGTQ*rr, the SUBPS forms and the ZMM SUBPS / SUBPD of Sapphire Rapids) leave the
-group; with two different registers they keep its write.
+Since decision D3353 (2026-12-02, extended on 2026-12-03 and 2026-12-04 by the
+maintainer's decisions): the zero idioms of the Alder Lake P and Sapphire Rapids
+models, as the Skylake and Ice Lake models have them (IsZeroIdiomFunction and
+ZeroIdiomPredicate variants of zero latency without a port): XOR, SUB, XORPS, XORPD,
+PXOR, PSUB* and PCMPGT* of a register with itself in the SSE and VEX forms, for
+sapphirerapids also the EVEX forms of XORPS, XORPD, PXORD, PXORQ and PSUB*. All three
+Intel models (Skylake too) get the ones idioms: PCMPEQ* of a register with itself
+breaks the dependency (IsDepBreakingFunction) and keeps its uop. Sources: the Intel 64
+and IA-32 Architectures Optimization Reference Manual ("Clearing Registers and
+Dependency Breaking Idioms"), the same-register measurements of uops.info (ADL-P,
+EMR) in the file above (the zero idioms) and Agner Fog's microarchitecture guide,
+chapters 11 to 13 (the ones idioms). SUBPS / SUBPD of a register with itself are no
+zero idioms here: uops.info measures no same-register difference on ADL-P, EMR and
+SKL, and x - x is NaN for a NaN or an infinity. LLVM's main branch has no such change
+(checked 2026-12-02). The idiom forms that the models had in an instregex group
+(XOR32rr, XOR64rr, PSUB*rr, PCMPGTQ*rr) leave the group; with two different
+registers they keep its write.
 
 --- a/llvm/lib/Target/X86/X86ScheduleZnver2.td
 +++ b/llvm/lib/Target/X86/X86ScheduleZnver2.td
@@ -744,7 +744,7 @@ group; with two different registers they keep its write.
  
  def ADLPWriteResGroup189 : SchedWriteRes<[ADLPPort02_03_07, ADLPPort04]>;
  def : InstRW<[ADLPWriteResGroup189], (instregex "^PUSHA(16|32)$",
-@@ -2470,4 +2474,380 @@
+@@ -2470,4 +2474,352 @@
  }
  def : InstRW<[ADLPWriteResGroup288], (instrs XSETBV)>;
  
@@ -1049,40 +1049,6 @@ group; with two different registers they keep its write.
 +]>;
 +def : InstRW<[SdrkADLPWriteVZeroIdiomPCMPGTQ], (instrs PCMPGTQrr, VPCMPGTQrr, VPCMPGTQYrr)>;
 +
-+// SDRk (D3353, the maintainer's decision of 2026-12-03): sources of the idioms
-+// below. Zero idioms: Intel 64 and IA-32 Architectures Optimization Reference
-+// Manual (248966-049), 3.5.1.7 "Clearing Registers and Dependency Breaking
-+// Idioms": XOR, SUB, XORPS/PD, PXOR, SUBPS/PD, PSUBB/W/D/Q, the AVX forms on XMM
-+// and YMM and the unmasked AVX-512 ZMM forms. Ones idioms: Agner Fog, The
-+// microarchitecture of Intel, AMD and VIA CPUs, chapters 11 (Skylake), 12 (Ice
-+// Lake, Tiger Lake: "All variants of the PCMPEQxx instruction can set a register
-+// to all ones without waiting for the previous value of the register. It does,
-+// however, use an execution unit.") and 13 (Alder Lake P-core: timings "mostly the
-+// same as for Ice Lake and Tiger Lake"): they break the dependency and keep their uop.
-+def SdrkADLPWriteFSubZeroIdiomPS : SchedWriteVariant<[
-+    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkADLPWriteZeroLatency]>,
-+    SchedVar<NoSchedPred,                          [WriteFAddX]>
-+]>;
-+def : InstRW<[SdrkADLPWriteFSubZeroIdiomPS], (instrs SUBPSrr, VSUBPSrr)>;
-+
-+def SdrkADLPWriteFSubZeroIdiomPD : SchedWriteVariant<[
-+    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkADLPWriteZeroLatency]>,
-+    SchedVar<NoSchedPred,                          [WriteFAdd64X]>
-+]>;
-+def : InstRW<[SdrkADLPWriteFSubZeroIdiomPD], (instrs SUBPDrr, VSUBPDrr)>;
-+
-+def SdrkADLPWriteFSubZeroIdiomPSY : SchedWriteVariant<[
-+    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkADLPWriteZeroLatency]>,
-+    SchedVar<NoSchedPred,                          [WriteFAddY]>
-+]>;
-+def : InstRW<[SdrkADLPWriteFSubZeroIdiomPSY], (instrs VSUBPSYrr)>;
-+
-+def SdrkADLPWriteFSubZeroIdiomPDY : SchedWriteVariant<[
-+    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkADLPWriteZeroLatency]>,
-+    SchedVar<NoSchedPred,                          [WriteFAdd64Y]>
-+]>;
-+def : InstRW<[SdrkADLPWriteFSubZeroIdiomPDY], (instrs VSUBPDYrr)>;
-+
 +def : IsZeroIdiomFunction<[
 +  // GPR zero idioms.
 +  DepBreakingClass<[ SUB32rr, SUB64rr, XOR32rr, XOR64rr ], ZeroIdiomPredicate>,
@@ -1090,7 +1056,7 @@ group; with two different registers they keep its write.
 +  // SSE zero idioms.
 +  DepBreakingClass<[
 +    // fp variants.
-+    XORPSrr, XORPDrr, SUBPSrr, SUBPDrr,
++    XORPSrr, XORPDrr,
 +
 +    // int variants.
 +    PXORrr,
@@ -1101,7 +1067,7 @@ group; with two different registers they keep its write.
 +  // AVX zero idioms.
 +  DepBreakingClass<[
 +    // xmm fp variants.
-+    VXORPSrr, VXORPDrr, VSUBPSrr, VSUBPDrr,
++    VXORPSrr, VXORPDrr,
 +
 +    // xmm int variants.
 +    VPXORrr,
@@ -1109,12 +1075,18 @@ group; with two different registers they keep its write.
 +    VPCMPGTBrr, VPCMPGTWrr, VPCMPGTDrr, VPCMPGTQrr,
 +
 +    // ymm variants.
-+    VXORPSYrr, VXORPDYrr, VPXORYrr, VSUBPSYrr, VSUBPDYrr,
++    VXORPSYrr, VXORPDYrr, VPXORYrr,
 +    VPSUBBYrr, VPSUBWYrr, VPSUBDYrr, VPSUBQYrr,
 +    VPCMPGTBYrr, VPCMPGTWYrr, VPCMPGTDYrr, VPCMPGTQYrr
 +  ], ZeroIdiomPredicate>,
 +]>;
 +
++// SDRk (D3353): the ones idioms. Agner Fog, The microarchitecture of Intel, AMD
++// and VIA CPUs, chapters 11 (Skylake), 12 (Ice Lake, Tiger Lake: "All variants of
++// the PCMPEQxx instruction can set a register to all ones without waiting for the
++// previous value of the register. It does, however, use an execution unit.") and 13
++// (Alder Lake P-core: timings "mostly the same as for Ice Lake and Tiger Lake"):
++// PCMPEQ* of a register with itself breaks the dependency and keeps its uop.
 +def : IsDepBreakingFunction<[
 +  // Ones idioms: no dependency on the register's old value, one uop as before.
 +  DepBreakingClass<[
@@ -1138,23 +1110,7 @@ group; with two different registers they keep its write.
  defm : SPRWriteResPair<WriteLZCNT, [SPRPort01], 3, [1]>;
  def : WriteRes<WriteLoad, [SPRPort02_03_10]> {
    let Latency = 5;
-@@ -610,10 +612,12 @@
- def SPRWriteResGroup9 : SchedWriteRes<[SPRPort01_05]> {
-   let Latency = 3;
- }
--def : InstRW<[SPRWriteResGroup9], (instregex "^(V?)(ADD|SUB)PSrr$",
-+// SDRk: SUBPSrr, VSUBPSrr, VSUBPSYrr, VSUBPSZ128rr, VSUBPSZ256rr are zero idioms (end of file).
-+def : InstRW<[SPRWriteResGroup9], (instregex "^(V?)ADDPSrr$",
-                                              "^(V?)ADDSUBPSrr$",
--                                             "^V(ADD|SUB)PSYrr$",
--                                             "^V(ADD|SUB)PSZ(128|256)rr(k?)$",
-+                                             "^VADDPSYrr$",
-+                                             "^VADDPSZ(128|256)rr(k?)$",
-+                                             "^VSUBPSZ(128|256)rrk$",
-                                              "^VPMOV(S|Z)XBWZ128rrk(z?)$",
-                                              "^VPSHUFBZ(128|256)rrk(z?)$",
-                                              "^VPSHUF(H|L)WZ(128|256)rik(z?)$",
-@@ -663,7 +667,6 @@
+@@ -663,7 +665,6 @@
  def : InstRW<[SPRWriteResGroup12], (instregex "^ADD_F(P?)rST0$",
                                                "^KMOV(B|D|W)kr$",
                                                "^(V?)PACK(S|U)S(DW|WB)rr$",
@@ -1162,7 +1118,7 @@ group; with two different registers they keep its write.
                                                "^SUB(R?)_F(P?)rST0$",
                                                "^SUB(R?)_FST0r$",
                                                "^VALIGN(D|Q)Z256rri((k|kz)?)$",
-@@ -691,8 +694,8 @@
+@@ -691,8 +692,8 @@
                                                "^VPOPCNT(D|Q)Z(128|256)rrk(z?)$",
                                                "^VPTEST(N?)M(B|D|Q|W)Z(128|256)rr(k?)$",
                                                "^VPTEST(N?)M(B|D|Q|W)Zrr(k?)$")>;
@@ -1172,7 +1128,7 @@ group; with two different registers they keep its write.
                                             VPERMDYrr)>;
  
  def SPRWriteResGroup13 : SchedWriteRes<[SPRPort00_01_05_06_11]> {
-@@ -704,7 +707,9 @@
+@@ -704,7 +705,9 @@
                                                "^(AND|TEST)(8|32)ri$",
                                                "^(AND|TEST)64ri32$",
                                                "^(AND|TEST)8i8$",
@@ -1183,7 +1139,7 @@ group; with two different registers they keep its write.
                                                "^(X?)OR(8|16|32|64)rr_REV$",
                                                "^(X?)OR(32|64)i32$",
                                                "^(X?)OR(8|32)ri$",
-@@ -1062,8 +1067,9 @@
+@@ -1062,8 +1065,9 @@
                                                                 "^VPEXPAND(D|Q)Z((256)?)rmk(z?)$")>;
  
  def SPRWriteResGroup61 : SchedWriteRes<[SPRPort00_05]>;
@@ -1194,7 +1150,7 @@ group; with two different registers they keep its write.
                                                "^VP(ADD|SUB)(D|Q)Zrrk(z?)$",
                                                "^VPTERNLOG(D|Q)Zrri((k|kz)?)$")>;
  def : InstRW<[SPRWriteResGroup61], (instrs FINCSTP,
-@@ -1863,14 +1869,15 @@
+@@ -1863,14 +1867,15 @@
  def : InstRW<[SPRWriteResGroup159], (instrs MOVSB)>;
  
  def SPRWriteResGroup160 : SchedWriteRes<[SPRPort00_01_05]>;
@@ -1213,7 +1169,7 @@ group; with two different registers they keep its write.
                                                 "^VP(ADD|SUB)(D|Q)Z(128|256)rrk(z?)$",
                                                 "^VPMOVM2(D|Q)Z128rk$",
                                                 "^VPTERNLOG(D|Q)Z(128|256)rri((k|kz)?)$")>;
-@@ -2130,7 +2137,7 @@
+@@ -2130,7 +2135,7 @@
  def SPRWriteResGroup193 : SchedWriteRes<[SPRPort02_03_10, SPRPort04_09, SPRPort07_08]> {
    let NumMicroOps = 3;
  }
@@ -1222,18 +1178,7 @@ group; with two different registers they keep its write.
  
  def SPRWriteResGroup194 : SchedWriteRes<[SPRPort00_06, SPRPort01, SPRPort04_09, SPRPort07_08]> {
    let Latency = 4;
-@@ -2535,7 +2542,9 @@
- def SPRWriteResGroup250 : SchedWriteRes<[SPRPort00_05]> {
-   let Latency = 3;
- }
--def : InstRW<[SPRWriteResGroup250], (instregex "^V(ADD|SUB)P(D|S)Zrr(b?)$",
-+// SDRk: VSUBPSZrr, VSUBPDZrr are zero idioms (end of file).
-+def : InstRW<[SPRWriteResGroup250], (instregex "^VADDP(D|S)Zrr(b?)$",
-+                                               "^VSUBP(D|S)Zrrb$",
-                                                "^VMOVDQU(8|16)Zrrk(z?)((_REV)?)$",
-                                                "^VP(ADD|SUB)(B|W)Zrrk(z?)$",
-                                                "^VPBLENDM(B|W)Zrrk(z?)$",
-@@ -3661,7 +3670,7 @@
+@@ -3661,7 +3666,7 @@
    let Latency = 17;
    let NumMicroOps = 3;
  }
@@ -1242,7 +1187,7 @@ group; with two different registers they keep its write.
  
  def SPRWriteResGroup380 : SchedWriteRes<[SPRPort00, SPRPort02_03_10]> {
    let Latency = 21;
-@@ -4013,7 +4022,7 @@
+@@ -4013,7 +4018,7 @@
    let Latency = 12;
    let NumMicroOps = 5;
  }
@@ -1251,7 +1196,7 @@ group; with two different registers they keep its write.
  
  def SPRWriteResGroup420 : SchedWriteRes<[SPRPort04_09, SPRPort07_08]> {
    let Latency = 477;
-@@ -5040,7 +5049,7 @@
+@@ -5040,7 +5045,7 @@
    let Latency = 19;
    let NumMicroOps = 3;
  }
@@ -1260,7 +1205,7 @@ group; with two different registers they keep its write.
  
  def SPRWriteResGroup554 : SchedWriteRes<[SPRPort00_01_05, SPRPort00_01_05_06_11, SPRPort00_06, SPRPort01, SPRPort01_05_11]> {
    let ReleaseAtCycles = [1, 2, 3, 3, 1];
-@@ -5204,4 +5213,699 @@
+@@ -5204,4 +5209,670 @@
  }
  def : InstRW<[SPRWriteResGroup576], (instrs XTEST)>;
  
@@ -1875,40 +1820,6 @@ group; with two different registers they keep its write.
 +]>;
 +def : InstRW<[SdrkSPRWriteVZeroIdiomPCMPGTQ], (instrs PCMPGTQrr, VPCMPGTQrr, VPCMPGTQYrr)>;
 +
-+// SDRk (D3353, the maintainer's decision of 2026-12-03): sources of the idioms
-+// below. Zero idioms: Intel 64 and IA-32 Architectures Optimization Reference
-+// Manual (248966-049), 3.5.1.7 "Clearing Registers and Dependency Breaking
-+// Idioms": XOR, SUB, XORPS/PD, PXOR, SUBPS/PD, PSUBB/W/D/Q, the AVX forms on XMM
-+// and YMM and the unmasked AVX-512 ZMM forms. Ones idioms: Agner Fog, The
-+// microarchitecture of Intel, AMD and VIA CPUs, chapters 11 (Skylake), 12 (Ice
-+// Lake, Tiger Lake: "All variants of the PCMPEQxx instruction can set a register
-+// to all ones without waiting for the previous value of the register. It does,
-+// however, use an execution unit.") and 13 (Alder Lake P-core: timings "mostly the
-+// same as for Ice Lake and Tiger Lake"): they break the dependency and keep their uop.
-+def SdrkSPRWriteFSubZeroIdiomPS : SchedWriteVariant<[
-+    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkSPRWriteZeroLatency]>,
-+    SchedVar<NoSchedPred,                          [SPRWriteResGroup9]>
-+]>;
-+def : InstRW<[SdrkSPRWriteFSubZeroIdiomPS], (instrs SUBPSrr, VSUBPSrr, VSUBPSYrr, VSUBPSZ128rr, VSUBPSZ256rr)>;
-+
-+def SdrkSPRWriteFSubZeroIdiomPD : SchedWriteVariant<[
-+    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkSPRWriteZeroLatency]>,
-+    SchedVar<NoSchedPred,                          [WriteFAdd64X]>
-+]>;
-+def : InstRW<[SdrkSPRWriteFSubZeroIdiomPD], (instrs SUBPDrr, VSUBPDrr, VSUBPDZ128rr)>;
-+
-+def SdrkSPRWriteFSubZeroIdiomPDY : SchedWriteVariant<[
-+    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkSPRWriteZeroLatency]>,
-+    SchedVar<NoSchedPred,                          [WriteFAdd64Y]>
-+]>;
-+def : InstRW<[SdrkSPRWriteFSubZeroIdiomPDY], (instrs VSUBPDYrr, VSUBPDZ256rr)>;
-+
-+def SdrkSPRWriteFSubZeroIdiomZ : SchedWriteVariant<[
-+    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SdrkSPRWriteZeroLatency]>,
-+    SchedVar<NoSchedPred,                          [SPRWriteResGroup250]>
-+]>;
-+def : InstRW<[SdrkSPRWriteFSubZeroIdiomZ], (instrs VSUBPSZrr, VSUBPDZrr)>;
-+
 +def : IsZeroIdiomFunction<[
 +  // GPR zero idioms.
 +  DepBreakingClass<[ SUB32rr, SUB64rr, XOR32rr, XOR64rr ], ZeroIdiomPredicate>,
@@ -1916,7 +1827,7 @@ group; with two different registers they keep its write.
 +  // SSE zero idioms.
 +  DepBreakingClass<[
 +    // fp variants.
-+    XORPSrr, XORPDrr, SUBPSrr, SUBPDrr,
++    XORPSrr, XORPDrr,
 +
 +    // int variants.
 +    PXORrr,
@@ -1927,7 +1838,7 @@ group; with two different registers they keep its write.
 +  // AVX zero idioms.
 +  DepBreakingClass<[
 +    // xmm fp variants.
-+    VXORPSrr, VXORPDrr, VSUBPSrr, VSUBPDrr,
++    VXORPSrr, VXORPDrr,
 +
 +    // xmm int variants.
 +    VPXORrr,
@@ -1935,13 +1846,12 @@ group; with two different registers they keep its write.
 +    VPCMPGTBrr, VPCMPGTWrr, VPCMPGTDrr, VPCMPGTQrr,
 +
 +    // ymm variants.
-+    VXORPSYrr, VXORPDYrr, VPXORYrr, VSUBPSYrr, VSUBPDYrr,
++    VXORPSYrr, VXORPDYrr, VPXORYrr,
 +    VPSUBBYrr, VPSUBWYrr, VPSUBDYrr, VPSUBQYrr,
 +    VPCMPGTBYrr, VPCMPGTWYrr, VPCMPGTDYrr, VPCMPGTQYrr,
 +
 +    // zmm variants.
 +    VXORPSZrr, VXORPDZrr, VPXORDZrr, VPXORQZrr,
-+    VSUBPSZrr, VSUBPDZrr, VSUBPSZ128rr, VSUBPDZ128rr, VSUBPSZ256rr, VSUBPDZ256rr,
 +    VXORPSZ128rr, VXORPDZ128rr, VPXORDZ128rr, VPXORQZ128rr,
 +    VXORPSZ256rr, VXORPDZ256rr, VPXORDZ256rr, VPXORQZ256rr,
 +    VPSUBBZrr, VPSUBWZrr, VPSUBDZrr, VPSUBQZrr,
@@ -1950,6 +1860,12 @@ group; with two different registers they keep its write.
 +  ], ZeroIdiomPredicate>,
 +]>;
 +
++// SDRk (D3353): the ones idioms. Agner Fog, The microarchitecture of Intel, AMD
++// and VIA CPUs, chapters 11 (Skylake), 12 (Ice Lake, Tiger Lake: "All variants of
++// the PCMPEQxx instruction can set a register to all ones without waiting for the
++// previous value of the register. It does, however, use an execution unit.") and 13
++// (Alder Lake P-core: timings "mostly the same as for Ice Lake and Tiger Lake"):
++// PCMPEQ* of a register with itself breaks the dependency and keeps its uop.
 +def : IsDepBreakingFunction<[
 +  // Ones idioms: no dependency on the register's old value, one uop as before.
 +  DepBreakingClass<[
@@ -1962,77 +1878,16 @@ group; with two different registers they keep its write.
  }
 --- a/llvm/lib/Target/X86/X86SchedSkylakeClient.td
 +++ b/llvm/lib/Target/X86/X86SchedSkylakeClient.td
-@@ -1722,6 +1722,43 @@
- def : InstRW<[SKLSETA_SETBErr], (instrs SETCCr)>;
- def : InstRW<[SKLSETA_SETBErm], (instrs SETCCm)>;
- 
-+//===----------------------------------------------------------------------===//
-+// SDRk: the zero idioms SUBPS/SUBPD and the ones idioms PCMPEQ* that the
-+// Skylake model lacks (D3353, the maintainer's decision of 2026-12-03): sources of the idioms
-+// below. Zero idioms: Intel 64 and IA-32 Architectures Optimization Reference
-+// Manual (248966-049), 3.5.1.7 "Clearing Registers and Dependency Breaking
-+// Idioms": XOR, SUB, XORPS/PD, PXOR, SUBPS/PD, PSUBB/W/D/Q, the AVX forms on XMM
-+// and YMM and the unmasked AVX-512 ZMM forms. Ones idioms: Agner Fog, The
-+// microarchitecture of Intel, AMD and VIA CPUs, chapters 11 (Skylake), 12 (Ice
-+// Lake, Tiger Lake: "All variants of the PCMPEQxx instruction can set a register
-+// to all ones without waiting for the previous value of the register. It does,
-+// however, use an execution unit.") and 13 (Alder Lake P-core: timings "mostly the
-+// same as for Ice Lake and Tiger Lake"): they break the dependency and keep their uop.
-+//===----------------------------------------------------------------------===//
-+def SdrkSKLWriteFSubZeroIdiomPS : SchedWriteVariant<[
-+    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SKLWriteZeroLatency]>,
-+    SchedVar<NoSchedPred,                          [WriteFAddX]>
-+]>;
-+def : InstRW<[SdrkSKLWriteFSubZeroIdiomPS], (instrs SUBPSrr, VSUBPSrr)>;
-+
-+def SdrkSKLWriteFSubZeroIdiomPD : SchedWriteVariant<[
-+    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SKLWriteZeroLatency]>,
-+    SchedVar<NoSchedPred,                          [WriteFAdd64X]>
-+]>;
-+def : InstRW<[SdrkSKLWriteFSubZeroIdiomPD], (instrs SUBPDrr, VSUBPDrr)>;
-+
-+def SdrkSKLWriteFSubZeroIdiomPSY : SchedWriteVariant<[
-+    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SKLWriteZeroLatency]>,
-+    SchedVar<NoSchedPred,                          [WriteFAddY]>
-+]>;
-+def : InstRW<[SdrkSKLWriteFSubZeroIdiomPSY], (instrs VSUBPSYrr)>;
-+
-+def SdrkSKLWriteFSubZeroIdiomPDY : SchedWriteVariant<[
-+    SchedVar<MCSchedPredicate<ZeroIdiomPredicate>, [SKLWriteZeroLatency]>,
-+    SchedVar<NoSchedPred,                          [WriteFAdd64Y]>
-+]>;
-+def : InstRW<[SdrkSKLWriteFSubZeroIdiomPDY], (instrs VSUBPDYrr)>;
-+
- ///////////////////////////////////////////////////////////////////////////////
- // Dependency breaking instructions.
- ///////////////////////////////////////////////////////////////////////////////
-@@ -1734,6 +1771,7 @@
-   DepBreakingClass<[
-     // fp variants.
-     XORPSrr, XORPDrr,
-+    SUBPSrr, SUBPDrr, // SDRk (D3353)
- 
-     // int variants.
-     PXORrr,
-@@ -1745,6 +1783,7 @@
-   DepBreakingClass<[
-     // xmm fp variants.
-     VXORPSrr, VXORPDrr,
-+    VSUBPSrr, VSUBPDrr, // SDRk (D3353)
- 
-     // xmm int variants.
-     VPXORrr,
-@@ -1753,9 +1792,20 @@
- 
-     // ymm variants.
-     VXORPSYrr, VXORPDYrr, VPXORYrr,
-+    VSUBPSYrr, VSUBPDYrr, // SDRk (D3353)
-     VPSUBBYrr, VPSUBWYrr, VPSUBDYrr, VPSUBQYrr,
-     VPCMPGTBYrr, VPCMPGTWYrr, VPCMPGTDYrr, VPCMPGTQYrr
+@@ -1758,4 +1758,19 @@
    ], ZeroIdiomPredicate>,
  ]>;
  
-+// SDRk (D3353): the ones idioms, see the sources above.
++// SDRk (D3353): the ones idioms. Agner Fog, The microarchitecture of Intel, AMD
++// and VIA CPUs, chapters 11 (Skylake), 12 (Ice Lake, Tiger Lake: "All variants of
++// the PCMPEQxx instruction can set a register to all ones without waiting for the
++// previous value of the register. It does, however, use an execution unit.") and 13
++// (Alder Lake P-core: timings "mostly the same as for Ice Lake and Tiger Lake"):
++// PCMPEQ* of a register with itself breaks the dependency and keeps its uop.
 +def : IsDepBreakingFunction<[
 +  // Ones idioms: no dependency on the register's old value, one uop as before.
 +  DepBreakingClass<[

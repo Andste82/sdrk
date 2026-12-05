@@ -1,11 +1,12 @@
 //! `agc` `C32`.
 //!
 //! The gain is a recursion over the samples, so only what does not depend on it is vectorized:
-//! the magnitudes `|x|` before the recursion and the products `y = g x` after it, per block of
-//! [`BLOCK`] samples. The recursion is the one of `sdrk_core` ([`AgcState::<C32>::gains`]),
-//! which takes the output level as `g |x|`; the square root is correctly rounded on every
-//! level and the sums have no fused multiply-add, so the values are those of the fallback bit
-//! for bit.
+//! the magnitudes `|x|` of a vector of samples before the recursion and the products `y = g x`
+//! after it, in one loop with the recursion over the same samples (O5, D3361), so that the vector
+//! work of a vector runs in the shadow of the recursion's chain of dependent operations. The
+//! recursion is the one of `sdrk_core` ([`AgcState::<C32>::gains_with`]), which takes the output
+//! level as `g |x|`; the square root is correctly rounded on every level and the sums have no
+//! fused multiply-add, so the values are those of the fallback bit for bit.
 //!
 //! AArch64 runs the fallback (decision D335): its plain loop simulated faster than the blocks
 //! on both core models of `neon`. `CQ15` stays with the fallback in the facade.
@@ -17,12 +18,6 @@ use sdrk_core::{C32, Fallback, Result};
 use crate::Simd;
 use crate::level::dispatch;
 use crate::util::check_len;
-
-/// Samples per block: the magnitudes and the gains of a block are two buffers of `f32` on the
-/// stack (2 KiB). The fixed cost of a block (the calls, the set-up of the three loops) is
-/// about 60 instructions, a quarter of an instruction per sample (128 samples measured 0.23
-/// more per sample than 256 at NEON).
-const BLOCK: usize = 256;
 
 /// `sqrt(re*re + im*im)` of one vector of `2 l` interleaved floats into `l` magnitudes, the
 /// operations of the fallback (see `mag`); returns the sums of the squares.
@@ -49,49 +44,10 @@ fn scale_vector<S: SimdToken>(simd: S, g: &[f32], i: &[f32], o: &mut [f32]) {
     (S::f32s::from_slice(simd, b) * g.zip_high(g)).store_slice(ob);
 }
 
-/// The number of samples of a block of `n` that the vector loops take: whole steps of two
-/// vectors. The rest (fewer than two vectors, only in the last block) is scalar.
-#[inline(always)]
-fn whole<S: SimdToken>(n: usize) -> usize {
-    n - n % (2 * S::f32s::LEN)
-}
-
-/// The magnitudes of the samples `x` (interleaved) into `mag`; returns whether every one is
-/// above zero (the sum of the squares is zero or NaN where it is not), so that the recursion
-/// can leave out the test of the hold: one compare and one `and` per vector.
-#[inline(always)]
-fn magnitudes<S: SimdToken>(simd: S, x: &[f32], mag: &mut [f32]) -> bool {
-    let l = S::f32s::LEN;
-    // Two vectors per iteration share the counter and the branch of the loop; the buffers are
-    // cut once to the whole steps, and the chunk iterators are zipped by value, which runs on
-    // one counter.
-    let whole = whole::<S>(mag.len());
-    let (xv, xr) = x.split_at(2 * whole);
-    let (mv, mr) = mag.split_at_mut(whole);
-    let zero = S::f32s::splat(simd, 0.0);
-    let mut positive = zero.simd_eq(zero);
-    for (i, m) in xv.chunks_exact(4 * l).zip(mv.chunks_exact_mut(2 * l)) {
-        let (i0, i1) = i.split_at(2 * l);
-        let (m0, m1) = m.split_at_mut(l);
-        let s0 = mag_vector(simd, i0, m0);
-        let s1 = mag_vector(simd, i1, m1);
-        positive = positive & s0.simd_gt(zero) & s1.simd_gt(zero);
-    }
-    let mut positive = positive.all_true();
-    for (m, x) in mr.iter_mut().zip(xr.chunks_exact(2)) {
-        if let [re, im] = *x {
-            let sum = re * re + im * im;
-            positive &= sum > 0.0;
-            *m = tail_sqrt(sum);
-        }
-    }
-    positive
-}
-
-/// The root of the scalar tail of [`magnitudes`], the same bits as `sdrk_core::num::sqrt_f32`.
+/// The root of the scalar rest of [`agc_f32`], the same bits as `sdrk_core::num::sqrt_f32`.
 /// Outside wasm32 it is `libm::sqrtf` (inline assembly on x86-64 and AArch64), which the
 /// compiler does not vectorize: with the vectorizable `f32::sqrt` of `sqrt_f32` (feature `std`
-/// of `sdrk-core`) it turns the tail of fewer than two vectors into a vector loop of its own,
+/// of `sdrk-core`) it turns the rest of fewer than a vector into a vector loop of its own,
 /// whose registers cost spills in the recursion inlined into the same function (`avx2`,
 /// `znver3` / `alderlake`, whole-loop: 14.22 / 16.24 instead of 13.18 / 14.47 cycles per
 /// sample). On wasm32 `libm` is software, and `sqrt_f32` was vectorizable there before.
@@ -107,36 +63,15 @@ fn tail_sqrt(x: f32) -> f32 {
     }
 }
 
-/// `out = gains * x` per sample (`x` and `out` interleaved), in the loop form of
-/// [`magnitudes`].
-#[inline(always)]
-fn products<S: SimdToken>(simd: S, gains: &[f32], x: &[f32], out: &mut [f32]) {
-    let l = S::f32s::LEN;
-    let whole = whole::<S>(gains.len());
-    let (xv, xr) = x.split_at(2 * whole);
-    let (ov, or) = out.split_at_mut(2 * whole);
-    let (gv, gr) = gains.split_at(whole);
-    for ((i, o), g) in xv
-        .chunks_exact(4 * l)
-        .zip(ov.chunks_exact_mut(4 * l))
-        .zip(gv.chunks_exact(2 * l))
-    {
-        let (i0, i1) = i.split_at(2 * l);
-        let (o0, o1) = o.split_at_mut(2 * l);
-        let (g0, g1) = g.split_at(l);
-        scale_vector(simd, g0, i0, o0);
-        scale_vector(simd, g1, i1, o1);
-    }
-    for ((o, x), &g) in or.chunks_exact_mut(2).zip(xr.chunks_exact(2)).zip(gr) {
-        if let ([o0, o1], &[re, im]) = (o, x) {
-            *o0 = g * re;
-            *o1 = g * im;
-        }
-    }
-}
-
-/// The recursion with the minimum and maximum as a compare and a select (shorter than
-/// `f32::min` and `f32::max`, whose NaN rule the operands do not need).
+/// The recursion with the minimum and the maximum as a compare and a select (shorter than
+/// `f32::min` and `f32::max`, whose NaN rule the operands do not need), written as the
+/// fallback writes its limit of the divisor (`if level > hi { hi } else { level }`): the
+/// minimum `if a > b { b } else { a }` and the maximum `if a < b { b } else { a }`. On wasm32
+/// Cranelift turns only the form `if a < b { a } else { b }` into `minss` (and its mirror into
+/// `maxss`), four cycles on the Intel models, which sat on the chain of the gain at the end of
+/// every step (the clamp to `g_max` that all three updates end with); every other form of a
+/// select of two floats is a compare and a branch over a move, as in the fallback's code, and
+/// the clamps rarely bind. On x86-64 LLVM emits `minss` / `maxss` for both forms.
 #[inline(always)]
 fn gains_level(
     state: &mut AgcState<C32>,
@@ -148,11 +83,19 @@ fn gains_level(
         mag,
         gains,
         positive,
-        |a, b| if a < b { a } else { b },
-        |a, b| if a > b { a } else { b },
+        |a, b| if a > b { b } else { a },
+        |a, b| if a < b { b } else { a },
     )
 }
 
+/// The most lanes of an `f32` vector of a level (AVX-512).
+const MAX_LANES: usize = 16;
+
+/// One loop over the vectors of the input: per iteration the magnitudes of one vector of
+/// samples, the recursion over them and the products, so that the vector work of a sample
+/// runs in the shadow of the recursion of the samples before it (the recursion is one chain of
+/// dependent operations per sample; in separate passes the vector work added to it). The rest
+/// of fewer than a vector of samples is scalar.
 #[inline(always)]
 fn agc_f32<S: SimdToken>(
     simd: S,
@@ -160,15 +103,41 @@ fn agc_f32<S: SimdToken>(
     input: &[f32],
     out: &mut [f32],
 ) -> Result<()> {
-    let mut mag = [0.0_f32; BLOCK];
-    let mut gains = [0.0_f32; BLOCK];
-    for (x, o) in input.chunks(2 * BLOCK).zip(out.chunks_mut(2 * BLOCK)) {
-        let n = x.len() / 2;
-        let (mag, _) = mag.split_at_mut(n);
-        let (gains, _) = gains.split_at_mut(n);
-        let positive = magnitudes(simd, x, mag);
-        gains_level(state, mag, gains, positive)?;
-        products(simd, gains, x, o);
+    let l = S::f32s::LEN;
+    let mut mag = [0.0_f32; MAX_LANES];
+    let mut gains = [0.0_f32; MAX_LANES];
+    let (mag, _) = mag.split_at_mut(l.min(MAX_LANES));
+    let (gains, _) = gains.split_at_mut(l.min(MAX_LANES));
+    let whole = input.len() - input.len() % (2 * l);
+    let (xv, xr) = input.split_at(whole);
+    let (ov, or) = out.split_at_mut(whole);
+    let zero = S::f32s::splat(simd, 0.0);
+    for (i, o) in xv.chunks_exact(2 * l).zip(ov.chunks_exact_mut(2 * l)) {
+        let sum = mag_vector(simd, i, mag);
+        gains_level(state, mag, gains, sum.simd_gt(zero).all_true())?;
+        scale_vector(simd, gains, i, o);
+    }
+    let n = xr.len() / 2;
+    let (mag, _) = mag.split_at_mut(n.min(l));
+    let (gains, _) = gains.split_at_mut(n.min(l));
+    let mut positive = true;
+    for (m, x) in mag.iter_mut().zip(xr.chunks_exact(2)) {
+        if let [re, im] = *x {
+            let sum = re * re + im * im;
+            positive &= sum > 0.0;
+            *m = tail_sqrt(sum);
+        }
+    }
+    gains_level(state, mag, gains, positive)?;
+    for ((o, x), &g) in or
+        .chunks_exact_mut(2)
+        .zip(xr.chunks_exact(2))
+        .zip(gains.iter())
+    {
+        if let ([o0, o1], &[re, im]) = (o, x) {
+            *o0 = g * re;
+            *o1 = g * im;
+        }
     }
     Ok(())
 }

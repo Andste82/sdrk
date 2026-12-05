@@ -10,8 +10,9 @@
 //!   `st2` of the values with a zero vector for the pairs, two vectors per iteration.
 //! - SIMD128 (O2, D2970): the instructions of the compiled fallback (`f32x4.eq`, `f32x4.pmax` /
 //!   `pmin`, `v128.and`, the products and the sum, two shuffles with zero), in blocks of four
-//!   vectors written out in a function of its own, so that the addresses fold into the offsets
-//!   of the loads and stores (the compiled loop adds every address).
+//!   vectors in the loop of `crate::util::groups2`, so that the addresses fold into the offsets
+//!   of the loads and stores (the compiled loop adds every address; O5 replaced the function of
+//!   its own per block, whose call cost more in Cranelift's code than the folding saved).
 //! - x86: the loop of the fallback compiled at the level of the dispatch, which LLVM
 //!   vectorizes as it does the fallback at the level of the build (`maxps`, `minps`,
 //!   `cmpordps`, `andps`, the products and the sum, then `unpcklps` / `unpckhps` with zero or,
@@ -373,24 +374,16 @@ mod wasm {
         f32x4::simd_from(t, i32x4_shuffle::<2, 6, 3, 7>(re, zero)).store_slice(o1);
     }
 
-    /// Four units written out in a function of its own: in a loop LLVM computes every address
-    /// with an `i32.add`, here the addresses are constant offsets from the parameters and fold
-    /// into the `offset` immediates of the loads and stores (as the blocks of `convert`).
-    #[inline(never)]
-    fn block(t: WasmSimd128, dv: v128, cv: v128, i: &[[f32; 4]; 4], o: &mut [[f32; 8]; 4]) {
-        unit(t, dv, cv, &i[0], &mut o[0]);
-        unit(t, dv, cv, &i[1], &mut o[1]);
-        unit(t, dv, cv, &i[2], &mut o[2]);
-        unit(t, dv, cv, &i[3], &mut o[3]);
-    }
-
     fearless_simd::kernel!(
-        /// `C32` on whole blocks of sixteen samples ([`block`]), then whole vectors: `f32x4.eq`
-        /// of `x` with itself (the mask of the fallback), `f32x4.pmax` / `f32x4.pmin` with -1 and
-        /// 1 (the clamp on every value that is not NaN; the mask takes NaN to `+0`),
-        /// `v128.and`, `depth x'`, `1 + t`, `carrier u`, and two `i32x4.shuffle` with zero for
-        /// the pairs `(re, 0)`. The operations of the fallback in its order, so the same bits.
-        /// Returns the number of samples done.
+        /// `C32` on whole blocks of sixteen samples in the loop of [`crate::util::groups2`],
+        /// whose offsets fold into the `offset` immediates of the loads and stores (before O5 a
+        /// function of its own per block did that, at the cost of a call per block in
+        /// Cranelift's code), then whole vectors: `f32x4.eq` of `x` with itself (the mask of
+        /// the fallback), `f32x4.pmax` / `f32x4.pmin` with -1 and 1 (the clamp on every value
+        /// that is not NaN; the mask takes NaN to `+0`), `v128.and`, `depth x'`, `1 + t`,
+        /// `carrier u`, and two `i32x4.shuffle` with zero for the pairs `(re, 0)`. The
+        /// operations of the fallback in its order, so the same bits. Returns the number of
+        /// samples done.
         pub(super) fn am_c32(
             t: WasmSimd128,
             carrier: f32,
@@ -399,20 +392,24 @@ mod wasm {
             out: &mut [[f32; 2]],
         ) -> usize {
             let (dv, cv) = (f32x4_splat(depth), f32x4_splat(carrier));
-            let (ib, _) = input.as_chunks::<4>();
-            let (ob, _) = out.as_flattened_mut().as_chunks_mut::<8>();
-            let n = ib.len().min(ob.len());
-            let (ib, _) = ib.split_at(n);
-            let (ob, _) = ob.split_at_mut(n);
-            let (ib, ir) = ib.as_chunks::<4>();
-            let (ob, or) = ob.as_chunks_mut::<4>();
-            for (i, o) in ib.iter().zip(ob) {
-                block(t, dv, cv, i, o);
-            }
+            let out = out.as_flattened_mut();
+            let g = crate::util::groups2::<_, _, 16, 32>(input, out, |i, o| {
+                let (i, _) = i.as_chunks::<4>();
+                let (o, _) = o.as_chunks_mut::<8>();
+                for (i, o) in i.iter().zip(o) {
+                    unit(t, dv, cv, i, o);
+                }
+            });
+            let (_, ir) = input.split_at((16 * g).min(input.len()));
+            let (_, or) = out.split_at_mut((32 * g).min(out.len()));
+            let (ir, _) = ir.as_chunks::<4>();
+            let (or, _) = or.as_chunks_mut::<8>();
+            let mut n = 16 * g;
             for (i, o) in ir.iter().zip(or) {
                 unit(t, dv, cv, i, o);
+                n += 4;
             }
-            4 * n
+            n
         }
     );
 

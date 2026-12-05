@@ -1530,7 +1530,7 @@
     },
     "neon": {
       "status": "info",
-      "waiver": "GNU Radio's `agc_cc` loop is scalar C compiled with the generic flags of GNU Radio's build, while ours is the loop of our fallback compiled at the level (D335: the recursion bounds the SIMD blocks as well, and the plain loop hides the magnitude and the product of a sample behind it): no like-with-like comparison of the level (D32), so the comparison is information and the entry is judged by its efficiency, as `fm_mod` against GNU Radio's scalar loop (D58) (the maintainer's measurement order of 2026-11-24, D2769)"
+      "waiver": "GNU Radio's `agc_cc` loop is scalar C compiled with the generic flags of GNU Radio's build, while ours runs the SIMD path of the level (D3362; the switch of D335 to the fallback is removed): no like-with-like comparison of the level (D32), so the comparison is information and the entry is judged by its efficiency, as `fm_mod` against GNU Radio's scalar loop (D58) (the maintainer's measurement order of 2026-11-24, D2769)"
     },
     "simd128": {
       "status": "info",

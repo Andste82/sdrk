@@ -1,8 +1,8 @@
 # O5 — the `simd128` kernels in Cranelift's code, and native `agc`
 
-> Plan: [O4](O4-simd128-cycles.md) (`simd128` in cycles per sample) · Issue: #228 · Open items: IO4-4, IO4-6, IO4-7 (updated), IO5-1
+> Plan: [O4](O4-simd128-cycles.md) (`simd128` in cycles per sample) · Issue: #228 · Open items: IO4-4, IO4-6, IO4-7 (updated), IO5-1 (closed), IO5-2, IO5-3
 
-> **Status: implemented and measured (2026-12-05); the independent review and the maintainer's merge pending**, branch `opt-round-5`, pull request #231. The maintainer's order of 2026-12-05 ("dann mach jetzt o5 -- workflow wie üblich mit review"); D3354 to D3359.
+> **Status: implemented and measured (2026-12-05); the maintainer's review and merge pending**, branch `opt-round-5`, pull request #231. The maintainer's order of 2026-12-05 ("dann mach jetzt o5 -- workflow wie üblich mit review") and his rule of the same day ("das ist verboten! wir brauchen einen echten fix"): D3354 to D3357, D3360, D3361; D3358 and D3359 (a level switched to the fallback) are withdrawn and reverted.
 
 ## Goal
 
@@ -16,6 +16,7 @@ The maintainer's line for the round (2026-12-01): the `simd128` variants of our 
 
 - Speed is cycles per sample (`llvm-mca` 23.1.1 with the corrections of D942 and D3353) on both models of the level; `simd128` is the module compiled ahead of time by wasmtime 50.0.1 / Cranelift on `znver3` / `alderlake` ([O4](O4-simd128-cycles.md)). Status only against a foreign library; our own code is information.
 - The scalar fallback (`sdrk-core`) is not changed; its red entries at `simd128` (`agc_fallback`, the FFT fallbacks, `scale_fallback`, `quad_demod_fallback`) are outside the round.
+- No level, instruction set or target is switched to the scalar fallback to make a SIMD entry pass D321 or its gate (the maintainer, 2026-12-05: "das ist verboten! wir brauchen einen echten fix"); the SIMD path runs and is made faster, or keeps an honest waiver naming an open item. D3358 and D3359 did switch and are reverted by commits of their own.
 - No special-case switch, no re-pointed reference, nothing loosened; the numeric contracts stay (every change here is bit-exact with the fallback, or within the tolerance of its contract and no less accurate than before).
 - A change is kept only where it wins on both models without making another entry or level worse; the `.wasm` and Cranelift's code of every changed loop are checked.
 - Measurements in CI; locally only short checks (a scratch module of the backend compiled with the flags of the measurement, its loops through `llvm-mca`).
@@ -29,11 +30,13 @@ The loops of O4 were written for the wasm instruction counts. In cycles, Craneli
 3. **Conversions.** `i32x4.trunc_sat_f32x4_s` is seven instructions (the NaN mask and the fix of the overflow); LLVM turns two narrowings into 32-bit clamps and byte shuffles (D3356).
 4. **Selects.** `v128.bitselect` is `vpblendvb`, slow on `alderlake`; LLVM makes one of a mask followed by an addition (D3356, D3357).
 5. **Calls.** Cranelift keeps a vector that lives across a call (`memory.copy`, `memory.fill`) in memory: a loop-carried sum is stored after every update and reloaded at the back edge (D3355).
-6. **Recursions.** A chain of dependent operations per sample bounds every form; the lanes of a wavefront do not shorten it and add shuffles to it (D3358, D3359).
+6. **Shuffles of shuffles.** Every lane pattern is one `i8x16.shuffle` to LLVM, so it folds a broadcast into a shuffle and merges two shuffles into one, often into a pattern without an x86 instruction of its own (two `vpshufb` with a mask in memory and a `vpor`); a swizzle whose indices LLVM cannot see (`black_box` once per call) stays one `vpshufb` from a register (D3360).
+7. **Selects of floats.** Cranelift turns only `if a < b { a } else { b }` into `minss` (four cycles on the Intel models); every other select of two floats is a compare and a branch over a move. On x86-64 LLVM makes a `minss` / `maxss` of every such select. A limit that binds rarely is cheaper as a branch on a recursion, as in the fallback's code (D3361).
+8. **Recursions.** The vector work around a recursion belongs in the same loop as the recursion, in the shadow of its chain; passes before and after it add to it (D3361).
 
 ## Results
 
-Cycles per sample, `znver3` / `alderlake` (`simd128`) or the reference / counter-model of the level; "before" from main fb8b99b0 (CI run 47286698153), "after" from the full CI measurement 47535616688 on 4d5a0fe5, every entry at every level.
+Cycles per sample, `znver3` / `alderlake` (`simd128`) or the reference / counter-model of the level; "before" from main fb8b99b0 (CI run 47286698153), "after" from the full CI measurement 47559491433 on 0613b61a (the code of the pull request; the commits after it are records and docs), every entry at every level.
 
 | Entry | Level | SIMD before | SIMD after | Fallback | SIMD / fallback before | after | Library, ratio after | Decision |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -48,13 +51,14 @@ Cycles per sample, `znver3` / `alderlake` (`simd128`) or the reference / counter
 | `convert_out_cu8` | `simd128` | 3.38 / 3.84 | 2.19 / 2.52 | 3.59 / 3.56 | 0.94 / 1.08 | 0.61 / 0.71 | `info` | D3356 |
 | `convert_out_real_ru8` | `simd128` | 1.70 / 1.93 | 1.11 / 1.27 | 1.81 / 1.79 | 0.94 / 1.08 | 0.61 / 0.71 | `info` | D3356 |
 | `power_db` | `simd128` | 6.34 / 4.45 | 5.65 / 3.85 | 6.58 / 4.39 | 0.96 / 1.01 | 0.86 / 0.88 | 0.46 / 0.30 | D3357 |
-| `biquad_real` | `simd128` | 14.40 / 16.66 | 10.69 / 11.89 | 10.69 / 11.89 | 1.35 / 1.40 | 1.00 / 1.00 | 0.65 / 0.95 (KFR `iir`) | D3358 |
-| `agc` | `simd128` | 10.08 / 21.90 | 10.08 / 21.90 | 16.43 / 19.14 | 0.61 / 1.14 | 0.61 / 1.14 | `info` | IO5-1 |
-| `agc` | `sse2`, `sse4.2` | 26.60 / 20.38 | 23.16 / 18.42 | 23.17 / 18.42 | 1.15 / 1.11 | 1.00 / 1.00 | `info` | D3359 |
-| `agc` | `avx2` | 19.50 / 25.40 | 17.50 / 20.04 | 17.50 / 20.04 | 1.11 / 1.27 | 1.00 / 1.00 | `info` | D3359 |
-| `agc` | `avx512` | 18.16 / 23.63 | 18.13 / 20.04 | 18.13 / 20.04 | 1.00 / 1.18 | 1.00 / 1.00 | `info` | D3359 |
+| `biquad_real` | `simd128` | 14.40 / 16.66 | 9.58 / 10.80 | 10.68 / 11.89 | 1.35 / 1.40 | 0.90 / 0.91 | 0.59 / 0.86 (KFR `iir`) | D3360 |
+| `agc` | `simd128` | 10.08 / 21.90 | 10.41 / 18.40 | 16.43 / 19.14 | 0.61 / 1.14 | 0.63 / 0.96 | `info` | D3361 |
+| `agc` | `sse2` | 26.60 / 20.38 | 20.15 / 17.14 | 23.17 / 18.42 | 1.15 / 1.11 | 0.87 / 0.93 | `info` | D3361 |
+| `agc` | `sse4.2` | 26.69 / 20.44 | 20.16 / 17.10 | 23.17 / 18.42 | 1.15 / 1.11 | 0.87 / 0.93 | `info` | D3361 |
+| `agc` | `avx2` | 19.50 / 25.40 | 15.19 / 16.51 | 17.50 / 20.04 | 1.11 / 1.27 | 0.87 / 0.82 | `info` | D3361 |
+| `agc` | `avx512` | 18.16 / 23.63 | 15.49 / 17.01 | 18.13 / 20.04 | 1.00 / 1.18 | 0.85 / 0.85 | `info` | D3361 |
 
-Also faster, not in the list: `add_real` and `mul_real` (`simd128`, the loop of D3354), `scramble_c32_b2` on `znver3`, `mul_real_q15` and `power_db_q15` (information), `agc` at `avx2-runtime` (16.86 / 23.65 to 13.26 / 20.23), `dot_complex` at `sse2` and `sse4.2` (about 3 % less, the padded block of D3355). Against main 27 records moved by more than 1 %: all of them ours faster, or (the two `equalize_qam16` / `equalize_qam64` rows at `avx2`, +1.04 % on `alderlake`) the comparison; no entry of ours got slower. `check cycles` passes; the page and the tables: `verify_cycles_page.py --doc` 0 differences.
+Also faster, not in the list: `add_real` and `mul_real` (`simd128`, the loop of D3354), `scramble_c32_b2` on `znver3`, `mul_real_q15` and `power_db_q15` (information), `agc` at `avx2-runtime` (16.86 / 23.65 to 15.43 / 16.46), `dot_complex` at `sse2` and `sse4.2` (about 3 % less, the padded block of D3355). Against the records of the first full measurement of the round (47535616688 on 4d5a0fe5) only the seven records of `agc` and `biquad_real` moved by more than 1 % (the code of D3360 and D3361 and the reverts of D3358 and D3359); against main every record of ours that moved by more than 1 % got faster but `agc` at `simd128` on `znver3` (+3.3 %, 10.08 to 10.41, still 0.63 of its fallback; IO5-3); the comparison of `equalize_qam16` / `equalize_qam64` at `avx2` moved by +1.0 % on `alderlake`. `biquad_real` at the x86 levels is the code of main again (the sixteen steps written out only on wasm32). Every `cycle_waiver` of the entries of issue #228 is removed; `check cycles` passes; the page and the tables: `verify_cycles_page.py --doc` 0 differences.
 
 ## Steps
 
@@ -65,13 +69,16 @@ Also faster, not in the list: `add_real` and `mul_real` (`simd128`, the loop of 
 | 3 | `dot_complex` (D3355) | the padded block before the sums, the loop of D3354 |
 | 4 | `convert_out` `I8` / `U8` (D3356) | clamp, mask and `1.5 * 2^23`; the exhaustive sweep over every `f32` passes under wasmtime |
 | 5 | `power_db` (D3357) | the passes, `pmax` and the masked infinity |
-| 6 | `biquad_real` (D3358) | `simd128` runs the fallback |
-| 7 | `agc` (D3359, IO5-1) | x86-64 runs the fallback; `simd128` keeps the blocks |
-| 8 | Final full CI measurement on the PR head, records, limits, docs, issue #228 | CI run 47535616688 on 4d5a0fe5, records merged, tables regenerated |
-| 9 | An independent review (no special-case switches, no re-pointed references), the pull request | pull request #231; review pending |
+| 6 | `biquad_real` (D3358, withdrawn) | `simd128` ran the fallback; reverted (the maintainer's rule of 2026-12-05) |
+| 7 | `agc` (D3359, withdrawn) | x86-64 ran the fallback; reverted |
+| 8 | `biquad_real` (D3360) | the input of a step from a swizzle and an `or`, the sixteen steps written out on wasm32 |
+| 9 | `agc` (D3361) | one loop of magnitudes, recursion and products; the limits as branches; IO5-1 closed |
+| 10 | Final full CI measurement on the PR head, records, limits, docs, issue #228 | CI run 47559491433 on 0613b61a, records merged, tables regenerated |
+| 11 | Review (no special-case switches, no switch to the fallback, no re-pointed references), the pull request | pull request #231; the maintainer's review pending |
 
 ## Not done
 
-- `agc` at `simd128` on `alderlake` (IO5-1): the recursion of `AgcState::<C32>::gains_with` in `sdrk-core` alone takes 83 cycles per four samples there, the whole fused loop of the fallback 77; a loop that applies the gain inside the recursion needs a new function of `sdrk-core` for the backend (its fields are private to the crate), which this round does not add.
+- `agc` on AArch64 runs the fallback (D335, before O5), a switch of the kind the maintainer forbade on 2026-12-05; outside the scope of issue #228, open item IO5-2.
+- `agc` at `simd128` on `znver3`: 3.3 % slower than on main (10.08 to 10.41) for 16 % less on `alderlake`, where it is now below its fallback; no form that wins on both models was found (IO5-3).
 - The real-tap `dot` with four accumulators: 0.59 / 0.59 instead of 0.77 / 0.73 cycles per sample at `simd128`, but 130.2 instead of 132.79 dB; not taken (an accuracy trade, the maintainer's).
 - The red fallback entries at `simd128` (outside the round, the rule above).

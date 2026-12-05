@@ -27,14 +27,6 @@ use crate::util::check_len;
 /// Vector accumulators of the `f32` and `C32` sums.
 const ACC: usize = 8;
 
-/// Vector accumulators of the `C32` sum on wasm32 (SIMD128): with [`ACC`] LLVM loads the twelve
-/// vectors of an iteration before the first product, and the eight sums and the twelve loads do
-/// not fit into the sixteen `xmm` registers of Cranelift's code, which then moves five sums
-/// through the stack in every iteration (D321: slower than the fallback on `znver3`). Four
-/// sums of two complex values each are eight independent chains per component, still far
-/// shorter than the one chain of the fallback.
-const ACC_WASM: usize = 4;
-
 /// Whether the level has fused multiply-add for the float sums (decision D5: AVX2, AVX-512
 /// and NEON).
 #[inline(always)]
@@ -170,7 +162,7 @@ fn dot_c32_v<
     let blocks = taps.len() / step;
     let (tb, tr) = taps.split_at(blocks * step);
     let (xb, xr) = x.split_at(2 * blocks * step);
-    let mut block = |ts: &[f32], xs: &[f32]| {
+    for (ts, xs) in tb.chunks_exact(step).zip(xb.chunks_exact(2 * step)) {
         for (pair, (tv, xv)) in acc
             .chunks_exact_mut(2)
             .zip(ts.chunks_exact(l).zip(xs.chunks_exact(2 * l)))
@@ -181,25 +173,6 @@ fn dot_c32_v<
                 *a0 = madd::<S, V, FMA>(V::from_slice(simd, x0), t.zip_low(t), *a0);
                 *a1 = madd::<S, V, FMA>(V::from_slice(simd, x1), t.zip_high(t), *a1);
             }
-        }
-    };
-    if cfg!(target_arch = "wasm32") && step == 8 {
-        // SIMD128 ([`ACC_WASM`]): the loop form of `crate::util::groups3` (a counter of its own,
-        // a pointer per stream), whose offsets fold into the loads.
-        let (tc, _) = tb.as_chunks::<8>();
-        let (xc, _) = xb.as_chunks::<16>();
-        let (mut it, mut ix) = (tc.iter(), xc.iter());
-        let mut left = it.len().min(ix.len());
-        while left != 0 {
-            left -= 1;
-            let (Some(ts), Some(xs)) = (it.next(), ix.next()) else {
-                break;
-            };
-            block(ts, xs);
-        }
-    } else {
-        for (ts, xs) in tb.chunks_exact(step).zip(xb.chunks_exact(2 * step)) {
-            block(ts, xs);
         }
     }
     // The remaining whole vectors of taps in two more accumulators (see `dot_f32_v`), then the
@@ -244,9 +217,6 @@ fn dot_c32<S: SimdToken>(simd: S, x: &[f32], taps: &[f32], out: &mut (f32, f32))
         (16, _) => dot_c32_v::<S, f32x16<S>, true, ACC>(simd, x, taps),
         (8, _) => dot_c32_v::<S, f32x8<S>, true, ACC>(simd, x, taps),
         (_, true) => dot_c32_v::<S, f32x4<S>, true, ACC>(simd, x, taps),
-        _ if cfg!(target_arch = "wasm32") => {
-            dot_c32_v::<S, f32x4<S>, false, ACC_WASM>(simd, x, taps)
-        }
         _ => dot_c32_v::<S, f32x4<S>, false, ACC>(simd, x, taps),
     };
 }

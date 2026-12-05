@@ -69,14 +69,16 @@ fn block_generic<S: SimdToken>(
     x: &[f32; BLOCK],
     w: &[f32; BLOCK],
 ) {
-    let xq: [[f32; 4]; 4] = bytemuck::cast(*x);
-    let wq: [[f32; 4]; 4] = bytemuck::cast(*w);
-    let [x0, x1, x2, x3] = xq.map(|v| f32x4::from_slice(simd, &v));
-    let [w0, w1, w2, w3] = wq.map(|v| f32x4::from_slice(simd, &v));
-    for (pair, (xa, xb, wa, wb)) in acc
-        .chunks_exact_mut(2)
-        .zip([(x0, x1, w0, w1), (x2, x3, w2, w3)])
-    {
+    let (xq, _) = x.as_chunks::<8>();
+    let (wq, _) = w.as_chunks::<8>();
+    // Each half loads its four vectors where it uses them: with the eight loads of the block
+    // first, the four sums and the loads do not fit the registers of Cranelift's code
+    // (SIMD128), which then moves the sums through the stack in every iteration.
+    for (pair, (xh, wh)) in acc.chunks_exact_mut(2).zip(xq.iter().zip(wq)) {
+        let (xl, xh) = xh.split_at(4);
+        let (wl, wh) = wh.split_at(4);
+        let (xa, xb) = (f32x4::from_slice(simd, xl), f32x4::from_slice(simd, xh));
+        let (wa, wb) = (f32x4::from_slice(simd, wl), f32x4::from_slice(simd, wh));
         let (xr, xi) = simd.deinterleave_f32x4(xa, xb);
         let (wr, wi) = simd.deinterleave_f32x4(wa, wb);
         if let [re, im] = pair {
@@ -90,14 +92,33 @@ fn block_generic<S: SimdToken>(
 #[inline(always)]
 fn dot_complex_generic<S: SimdToken>(simd: S, x: &[f32], w: &[f32]) -> (Partials, Partials) {
     let zero = f32x4::splat(simd, 0.0);
-    let mut acc = [zero; 4];
     let (xb, xr) = x.as_chunks::<BLOCK>();
     let (wb, wr) = w.as_chunks::<BLOCK>();
-    for (xs, ws) in xb.iter().zip(wb) {
-        block_generic(simd, &mut acc, xs, ws);
+    // The zero-padded last block is built before the sums are: its copies can be calls
+    // (`memory.copy`, `memory.fill` on wasm32), and Cranelift keeps a vector that lives across a
+    // call in memory, which on SIMD128 moved the four sums through the stack in every iteration
+    // of the loop (O5). The sums still take the blocks in order.
+    let tail = (!xr.is_empty()).then(|| (padded(xr), padded(wr)));
+    let mut acc = [zero; 4];
+    if cfg!(target_arch = "wasm32") {
+        // SIMD128 (O5): the loop form of `crate::util::groups3` (a counter of its own, a
+        // pointer per stream), whose offsets fold into the loads.
+        let (mut ix, mut iw) = (xb.iter(), wb.iter());
+        let mut left = ix.len().min(iw.len());
+        while left != 0 {
+            left -= 1;
+            let (Some(xs), Some(ws)) = (ix.next(), iw.next()) else {
+                break;
+            };
+            block_generic(simd, &mut acc, xs, ws);
+        }
+    } else {
+        for (xs, ws) in xb.iter().zip(wb) {
+            block_generic(simd, &mut acc, xs, ws);
+        }
     }
-    if !xr.is_empty() {
-        block_generic(simd, &mut acc, &padded(xr), &padded(wr));
+    if let Some((xp, wp)) = &tail {
+        block_generic(simd, &mut acc, xp, wp);
     }
     let lanes = acc.map(|v| {
         let mut a = [0.0f32; 4];

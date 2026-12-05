@@ -71,9 +71,8 @@ fn block_generic<S: SimdToken>(
 ) {
     let (xq, _) = x.as_chunks::<8>();
     let (wq, _) = w.as_chunks::<8>();
-    // Each half loads its four vectors where it uses them: with the eight loads of the block
-    // first, the four sums and the loads do not fit the registers of Cranelift's code
-    // (SIMD128), which then moves the sums through the stack in every iteration.
+    // Each half of the block (the partial sums 0 to 3, then 4 to 7) loads its own four
+    // vectors.
     for (pair, (xh, wh)) in acc.chunks_exact_mut(2).zip(xq.iter().zip(wq)) {
         let (xl, xh) = xh.split_at(4);
         let (wl, wh) = wh.split_at(4);

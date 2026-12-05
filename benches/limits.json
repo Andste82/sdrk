@@ -1514,19 +1514,19 @@
   "agc": {
     "sse2": {
       "status": "info",
-      "waiver": "GNU Radio's `agc_cc` loop is scalar C compiled with the generic flags of GNU Radio's build, while ours is the loop of our fallback compiled at the level (D3359: the recursion bounds the SIMD blocks as well, and the plain loop hides the magnitude and the product of a sample behind it): no like-with-like comparison of the level (D32), so the comparison is information and the entry is judged by its efficiency, as `fm_mod` against GNU Radio's scalar loop (D58) (the maintainer's measurement order of 2026-11-24, D2769)"
+      "waiver": "GNU Radio's `agc_cc` loop is scalar C compiled with the generic flags of GNU Radio's build, while ours runs the SIMD path of the level: no like-with-like comparison of the level (D32), so the comparison is information and the entry is judged by its efficiency, as `fm_mod` against GNU Radio's scalar loop (D58) (the maintainer's measurement order of 2026-11-24, D2769)"
     },
     "sse4.2": {
       "status": "info",
-      "waiver": "GNU Radio's `agc_cc` loop is scalar C compiled with the generic flags of GNU Radio's build, while ours is the loop of our fallback compiled at the level (D3359: the recursion bounds the SIMD blocks as well, and the plain loop hides the magnitude and the product of a sample behind it): no like-with-like comparison of the level (D32), so the comparison is information and the entry is judged by its efficiency, as `fm_mod` against GNU Radio's scalar loop (D58) (the maintainer's measurement order of 2026-11-24, D2769)"
+      "waiver": "GNU Radio's `agc_cc` loop is scalar C compiled with the generic flags of GNU Radio's build, while ours runs the SIMD path of the level: no like-with-like comparison of the level (D32), so the comparison is information and the entry is judged by its efficiency, as `fm_mod` against GNU Radio's scalar loop (D58) (the maintainer's measurement order of 2026-11-24, D2769)"
     },
     "avx2": {
       "status": "info",
-      "waiver": "GNU Radio's `agc_cc` loop is scalar C compiled with the generic flags of GNU Radio's build, while ours is the loop of our fallback compiled at the level (D3359: the recursion bounds the SIMD blocks as well, and the plain loop hides the magnitude and the product of a sample behind it): no like-with-like comparison of the level (D32), so the comparison is information and the entry is judged by its efficiency, as `fm_mod` against GNU Radio's scalar loop (D58) (the maintainer's measurement order of 2026-11-24, D2769)"
+      "waiver": "GNU Radio's `agc_cc` loop is scalar C compiled with the generic flags of GNU Radio's build, while ours runs the SIMD path of the level: no like-with-like comparison of the level (D32), so the comparison is information and the entry is judged by its efficiency, as `fm_mod` against GNU Radio's scalar loop (D58) (the maintainer's measurement order of 2026-11-24, D2769)"
     },
     "avx512": {
       "status": "info",
-      "waiver": "GNU Radio's `agc_cc` loop is scalar C compiled with the generic flags of GNU Radio's build, while ours is the loop of our fallback compiled at the level (D3359: the recursion bounds the SIMD blocks as well, and the plain loop hides the magnitude and the product of a sample behind it): no like-with-like comparison of the level (D32), so the comparison is information and the entry is judged by its efficiency, as `fm_mod` against GNU Radio's scalar loop (D58) (the maintainer's measurement order of 2026-11-24, D2769)"
+      "waiver": "GNU Radio's `agc_cc` loop is scalar C compiled with the generic flags of GNU Radio's build, while ours runs the SIMD path of the level: no like-with-like comparison of the level (D32), so the comparison is information and the entry is judged by its efficiency, as `fm_mod` against GNU Radio's scalar loop (D58) (the maintainer's measurement order of 2026-11-24, D2769)"
     },
     "neon": {
       "status": "info",
@@ -1534,12 +1534,11 @@
     },
     "simd128": {
       "status": "info",
-      "waiver": "GNU Radio's `agc_cc` loop is portable C with the generic flags of GNU Radio's build, compiled with `-msimd128`: no SIMD reference of the level (D32), so the comparison is information and the entry is judged by its efficiency, as `channelize` and `xcorr_fft` at this level (the maintainer's decision D2623; the maintainer's measurement order of 2026-11-24, D2768)",
-      "cycle_waiver": "the SIMD path needs more cycles than its own fallback at `simd128` on `alderlake` only: 10.08 / 21.90 against 16.43 / 19.14 cycles per sample on `znver3` / `alderlake` (CI run 47531848834); cause: the gain is a recursion, one chain of dependent operations per sample; the blocks compute the magnitudes and the products in two vector passes around the recursion of `sdrk-core` (`AgcState::<C32>::gains_with`), whose loop alone takes 83 cycles per four samples on `alderlake` against 77 for the whole loop of the fallback, which computes the magnitude and the product of a sample in the shadow of the chain (on `znver3` 32 against 66, so the blocks are faster there); not optimised in round O5: a loop that applies the gain inside the recursion needs a new function of `sdrk-core` for the backend (the fields of the state are private to the crate); open item IO5-1"
+      "waiver": "GNU Radio's `agc_cc` loop is portable C with the generic flags of GNU Radio's build, compiled with `-msimd128`: no SIMD reference of the level (D32), so the comparison is information and the entry is judged by its efficiency, as `channelize` and `xcorr_fft` at this level (the maintainer's decision D2623; the maintainer's measurement order of 2026-11-24, D2768)"
     },
     "avx2-runtime": {
       "status": "info",
-      "waiver": "GNU Radio's `agc_cc` loop is scalar C compiled with the generic flags of GNU Radio's build, while ours is the loop of our fallback compiled at the level (D3359: the recursion bounds the SIMD blocks as well, and the plain loop hides the magnitude and the product of a sample behind it): no like-with-like comparison of the level (D32), so the comparison is information and the entry is judged by its efficiency, as `fm_mod` against GNU Radio's scalar loop (D58) (the maintainer's measurement order of 2026-11-24, D2769)"
+      "waiver": "GNU Radio's `agc_cc` loop is scalar C compiled with the generic flags of GNU Radio's build, while ours runs the SIMD path of the level: no like-with-like comparison of the level (D32), so the comparison is information and the entry is judged by its efficiency, as `fm_mod` against GNU Radio's scalar loop (D58) (the maintainer's measurement order of 2026-11-24, D2769)"
     }
   },
   "agc_cq15": {

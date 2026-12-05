@@ -7,8 +7,10 @@
 //! level and the sums have no fused multiply-add, so the values are those of the fallback bit
 //! for bit.
 //!
-//! AArch64 runs the fallback (decision D335): its plain loop simulated faster than the blocks
-//! on both core models of `neon`. `CQ15` stays with the fallback in the facade.
+//! AArch64 (decision D335) and x86-64 (O5) run the fallback: its plain loop simulated faster
+//! than the blocks on both core models of every level of these targets, because the
+//! recursion bounds both forms and the fallback hides the magnitude and the product of a sample
+//! behind it. The blocks run on wasm32 (SIMD128). `CQ15` stays with the fallback in the facade.
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
 use sdrk_core::kernels::agc::{Agc, AgcState};
@@ -177,8 +179,16 @@ impl Agc<C32> for Simd {
     fn agc(&self, state: &mut AgcState<C32>, input: &[C32], output: &mut [C32]) -> Result<()> {
         // On AArch64 the plain loop of the fallback is faster (`neon`, simulated cycles per
         // sample on `cortex-a72` / `cortex-a76`: 39.90 / 21.76 against 47.07 / 22.46 for the
-        // blocks with `fminnm`/`fmaxnm`), and its bits are the same.
-        if cfg!(target_arch = "aarch64") {
+        // blocks with `fminnm`/`fmaxnm`), and its bits are the same. On x86-64 as well (O5):
+        // the recursion is one chain of dependent operations per sample, which bounds both
+        // forms, and the fallback computes the magnitude and the product of a sample in the
+        // shadow of that chain, while the blocks add the two vector passes to it (whole-loop
+        // mode with up to 64 paths, D3305; CI run 47286698153, blocks against the fallback on
+        // the reference / counter-model: `sse2` 26.60 / 20.38 against 23.17 / 18.42, `avx2`
+        // 19.50 / 25.40 against 17.50 / 20.04, `avx512` 18.16 / 23.63 against 18.13 / 20.04).
+        // SIMD128 keeps the blocks: there the scalar loop of the fallback costs more than the
+        // chain on `znver3` (10.08 against 16.43).
+        if cfg!(any(target_arch = "aarch64", target_arch = "x86_64")) {
             return Fallback.agc(state, input, output);
         }
         check_len(input.len(), output.len())?;

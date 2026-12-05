@@ -77,7 +77,11 @@ fn tail_sqrt(x: f32) -> f32 {
 /// On wasm32 Cranelift turns only the form `if a < b { a } else { b }` into `minss` (and its
 /// mirror into `maxss`), every other select of two floats into a compare and a branch over a
 /// move; on x86-64 LLVM makes a `minss` / `maxss` of every such select unless one side cannot be
-/// executed speculatively ([`kept`]).
+/// executed speculatively ([`kept`]). On AArch64 LLVM, with the plain value, turns the whole
+/// step into selects (`fcsel`): every sample then computes all three updates, both divisions
+/// included, and the attack's division sits on the chain of the gain (`neon`, simulated cycles
+/// per sample on `cortex-a72` / `cortex-a76`: 46.86 / 31.57 against 24.63 / 16.45 of the
+/// fallback); with [`kept`] the step keeps its branches (D3362).
 #[inline(always)]
 fn gains_level(
     state: &mut AgcState<C32>,
@@ -94,9 +98,10 @@ fn gains_level(
     )
 }
 
-/// `v`, unchanged, as a value the compiler cannot look into: on x86-64 an empty `asm!` block in
-/// an `xmm` register (no instruction), which LLVM does not execute speculatively, so the side of a
-/// branch that returns it stays a branch; elsewhere the value itself.
+/// `v`, unchanged, as a value the compiler cannot look into: on x86-64 and AArch64 an empty
+/// `asm!` block in a floating-point register (no instruction), which LLVM does not execute
+/// speculatively, so the side of a branch that returns it stays a branch; on wasm32 (no inline
+/// assembly) the value itself.
 #[inline(always)]
 fn kept(v: f32) -> f32 {
     #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]

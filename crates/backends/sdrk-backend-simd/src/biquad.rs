@@ -24,6 +24,9 @@
 //!   is only the product with `a1`, the difference and the sum with `b0 x` (the recursion
 //!   itself), the shuffle is off it. The flush after a block of sixteen steps is behind a
 //!   branch on whether any state is below the limit, so its compare is off the chain as well.
+//!   SIMD128 runs the fallback for `f32` instead (O5): its pair loop is bound by the same chain,
+//!   and in Cranelift's code the wavefront adds a two-input shuffle and moves of the state
+//!   through general registers to it (see `BiquadReal<f32> for Simd`).
 //! - **`C32`:** one `f32x4` per state, `[re, im]` of the first and of the second section: the
 //!   five products and four sums of the fallback per step, on four lanes.
 //! - **`f32` flush:** both kinds flush on the schedule of [`FLUSH_PERIOD`]: section `k` after
@@ -58,7 +61,7 @@ use sdrk_core::kernels::biquad::{
     Biquad, BiquadReal, BiquadRealState, BiquadSample, BiquadState, FLUSH_PERIOD,
 };
 use sdrk_core::num::{flush_denormal, round_shift, sat16};
-use sdrk_core::{C32, CQ15, Q15, Result};
+use sdrk_core::{C32, CQ15, Fallback, Q15, Result};
 
 use crate::Simd;
 use crate::level::dispatch_fn;
@@ -775,6 +778,16 @@ impl BiquadReal<f32> for Simd {
         C: AsRef<[[<f32 as BiquadSample>::Coef; 5]]>,
         H: AsRef<[f32]> + AsMut<[f32]>,
     {
+        // On wasm32 the fallback runs (O5): its pair loop, each sample through both sections of
+        // a pair, is bound by the latency of the recursion of one section, which the lanes of
+        // the wavefront cannot shorten; in Cranelift's code the wavefront adds a shuffle of
+        // a lane pattern with unused lanes (`vpshufb` twice and `vpor`) and the moves of the
+        // state through general registers between two iterations to that chain (`simd128`,
+        // `znver3` / `alderlake`: 14.40 / 16.66 against 10.68 / 11.89 cycles per sample, O4).
+        // The values are the same bits.
+        if cfg!(target_family = "wasm") {
+            return Fallback.biquad_real(s, input, output);
+        }
         check_len(input.len(), output.len())?;
         let (coefs, hist, phase) = s.parts_phase_mut();
         run_f32(coefs, hist, phase, input, output);

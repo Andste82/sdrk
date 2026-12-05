@@ -63,15 +63,21 @@ fn tail_sqrt(x: f32) -> f32 {
     }
 }
 
-/// The recursion with the minimum and the maximum as a compare and a select (shorter than
-/// `f32::min` and `f32::max`, whose NaN rule the operands do not need), written as the
-/// fallback writes its limit of the divisor (`if level > hi { hi } else { level }`): the
-/// minimum `if a > b { b } else { a }` and the maximum `if a < b { b } else { a }`. On wasm32
-/// Cranelift turns only the form `if a < b { a } else { b }` into `minss` (and its mirror into
-/// `maxss`), four cycles on the Intel models, which sat on the chain of the gain at the end of
-/// every step (the clamp to `g_max` that all three updates end with); every other form of a
-/// select of two floats is a compare and a branch over a move, as in the fallback's code, and
-/// the clamps rarely bind. On x86-64 LLVM emits `minss` / `maxss` for both forms.
+/// The recursion with the minimum and the maximum of the caller (the operands are never NaN and
+/// never two zeros, so `f32::min` and `f32::max` with their NaN rule are not needed) as a compare
+/// and a branch over a move, the form of the fallback's code (D3361): `if a > b { b } else { a }`
+/// and `if a < b { b } else { a }`, the side that returns the limit `b` through [`kept`]. The
+/// limits of the gain bind rarely, and a `minss` / `maxss` of them sat on the chain of the gain
+/// at the end of every step (the clamp to `g_max` that all three updates end with; four cycles
+/// on the Intel models). The minimum also limits the divisor of the attack to `hi`, as a branch
+/// there as well (the fallback's `if level > hi { hi } else { level }` is a branch in
+/// Cranelift's code and a `minss` on x86-64); `sse2`, cachegrind: 0.25 mispredictions per sample
+/// against 0.30 of the fallback.
+///
+/// On wasm32 Cranelift turns only the form `if a < b { a } else { b }` into `minss` (and its
+/// mirror into `maxss`), every other select of two floats into a compare and a branch over a
+/// move; on x86-64 LLVM makes a `minss` / `maxss` of every such select unless one side cannot be
+/// executed speculatively ([`kept`]).
 #[inline(always)]
 fn gains_level(
     state: &mut AgcState<C32>,
@@ -83,9 +89,45 @@ fn gains_level(
         mag,
         gains,
         positive,
-        |a, b| if a > b { b } else { a },
-        |a, b| if a < b { b } else { a },
+        |a, b| if a > b { kept(b) } else { a },
+        |a, b| if a < b { kept(b) } else { a },
     )
+}
+
+/// `v`, unchanged, as a value the compiler cannot look into: on x86-64 an empty `asm!` block in
+/// an `xmm` register (no instruction), which LLVM does not execute speculatively, so the side of a
+/// branch that returns it stays a branch; elsewhere the value itself.
+#[inline(always)]
+fn kept(v: f32) -> f32 {
+    #[cfg(target_arch = "x86_64")]
+    {
+        kept_x86::keep(v)
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+        v
+    }
+}
+
+#[cfg(target_arch = "x86_64")]
+#[allow(unsafe_code)]
+mod kept_x86 {
+    use core::arch::asm;
+
+    /// `v` through an empty `asm!` block in an `xmm` register (SSE2, so every x86-64 level).
+    #[inline(always)]
+    pub(super) fn keep(v: f32) -> f32 {
+        let mut r = v;
+        // SAFETY: an empty block: no instruction, no memory, stack or flags.
+        unsafe {
+            asm!(
+                "/* {r} */",
+                r = inout(xmm_reg) r,
+                options(nomem, nostack, preserves_flags)
+            );
+        };
+        r
+    }
 }
 
 /// The most lanes of an `f32` vector of a level (AVX-512).

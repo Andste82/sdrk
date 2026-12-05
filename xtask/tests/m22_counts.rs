@@ -5,7 +5,8 @@
 //! reference library are `release`; the two Q15 SIMD entries are `info`, because our own fallback
 //! is no fair gate for a SIMD branch (D21). `benches/limits.json` must carry the entries at every
 //! level, and the cycle records of `simd128` compare with those comparisons (every level is
-//! measured in cycles since O4, D3306; `biquad_real` is `dev` there, D3307).
+//! measured in cycles since O4, D3306; `biquad_real` was `dev` there, D3307, and is `release`
+//! since its SIMD128 pair, D3360).
 
 #![allow(clippy::expect_used, clippy::indexing_slicing)]
 
@@ -39,8 +40,6 @@ fn expected_status(kernel: &str, level: &str) -> &'static str {
         // at `simd128` (D3352).
         ("biquad_cq15" | "biquad_real_q15", _)
         | ("biquad_cq15_fallback" | "biquad_real_q15_fallback", "simd128") => "info",
-        // 0.88 / 1.35 of KFR in cycles at `simd128` (D3307, open item IO4-4).
-        ("biquad_real", "simd128") => "dev",
         _ => "release",
     }
 }

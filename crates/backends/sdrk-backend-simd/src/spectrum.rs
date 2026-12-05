@@ -707,9 +707,16 @@ fn log10_reduce<S: SimdToken>(simd: S, p: S::f32s, inf: bool) -> (S::f32s, S::f3
     // `p > FLOOR ? p : FLOOR`: NaN takes the floor too. On x86 that is `maxps(p, FLOOR)`, which
     // returns its second operand where either is NaN (the scalar level uses `f32::max`, which
     // returns the operand that is not NaN); elsewhere the maximum may return NaN.
+    // On wasm32 that is `f32x4.pmax(FLOOR, p)` (`FLOOR < p ? p : FLOOR`, one `maxps` in
+    // Cranelift's code instead of the compare and `vpblendvb` of the select).
     #[cfg(target_arch = "x86_64")]
     let x = p.max(floor);
-    #[cfg(not(target_arch = "x86_64"))]
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    let x = wasm_max_floor(simd, p, floor);
+    #[cfg(not(any(
+        target_arch = "x86_64",
+        all(target_arch = "wasm32", target_feature = "simd128")
+    )))]
     let x = p.simd_gt(floor).select(p, floor);
     // Reduce `x` to `2^k m` with `m` in `[sqrt(2)/2, sqrt(2))`. `log10f` forms
     // `ix = bits(x) + (0x3f800000 - 0x3f3504f3)`, `k = (ix >> 23) - 0x7f` and
@@ -725,11 +732,45 @@ fn log10_reduce<S: SimdToken>(simd: S, p: S::f32s, inf: bool) -> (S::f32s, S::f3
     let dk: S::f32s = k.to_float();
     let dk = if inf {
         let inf = S::f32s::splat(simd, f32::INFINITY);
-        x.simd_eq(inf).select(inf, dk)
+        if cfg!(target_arch = "wasm32") {
+            // `dk + (x == inf ? inf : 0)`: `+inf` where `x` is, `dk + 0 = dk` elsewhere (`dk`
+            // is an integer, never `-0`); a `v128.and` and an addition instead of the
+            // `vpblendvb` of the select in Cranelift's code.
+            let m: S::f32s = (x.simd_eq(inf).to_vector().bitcast::<S::u32s>()
+                & inf.bitcast::<S::u32s>())
+            .bitcast();
+            dk + m
+        } else {
+            x.simd_eq(inf).select(inf, dk)
+        }
     } else {
         dk
     };
     (s, f, dk)
+}
+
+/// `FLOOR < p ? p : FLOOR` of every lane on wasm32: `f32x4.pmax(floor, p)` (NaN takes the
+/// floor, as in the select of the other levels).
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+#[inline(always)]
+fn wasm_max_floor<S: SimdToken>(simd: S, p: S::f32s, floor: S::f32s) -> S::f32s {
+    let (pa, fa) = (p.as_slice(), floor.as_slice());
+    if let (Ok(pa), Ok(fa)) = (<&[f32; 4]>::try_from(pa), <&[f32; 4]>::try_from(fa)) {
+        // The lanes into `v128` and back: LLVM folds the moves, one `f32x4.pmax` remains.
+        let (pv, fv) = (
+            core::arch::wasm32::f32x4(pa[0], pa[1], pa[2], pa[3]),
+            core::arch::wasm32::f32x4(fa[0], fa[1], fa[2], fa[3]),
+        );
+        let r = core::arch::wasm32::f32x4_pmax(fv, pv);
+        let a: [f32; 4] = [
+            core::arch::wasm32::f32x4_extract_lane::<0>(r),
+            core::arch::wasm32::f32x4_extract_lane::<1>(r),
+            core::arch::wasm32::f32x4_extract_lane::<2>(r),
+            core::arch::wasm32::f32x4_extract_lane::<3>(r),
+        ];
+        return S::f32s::from_slice(simd, &a);
+    }
+    p.simd_gt(floor).select(p, floor)
 }
 
 /// The middle steps of `log10f` from [`log10_reduce`]: the polynomial and the split of
@@ -774,8 +815,7 @@ fn log10_finish<S: SimdToken>((s, f, dk): (S::f32s, S::f32s, S::f32s), offset: S
 /// cycles per sample on the two core models of each level; see `docs/backends.md`).
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Plan {
-    /// Every vector in one pass (wasm32, where no core model judges the cycles; the
-    /// instructions are those of the code before the plans).
+    /// Every vector in one pass (the targets without a plan of their own).
     OnePass,
     /// A software pipeline of two stages in registers: each iteration reduces vector `j + 1`
     /// first, then splits and sums vector `j` (`f32` at SSE4.2, both types at AVX-512 and on
@@ -784,7 +824,9 @@ enum Plan {
     /// more instruction per vector (register moves), above the release limit against VOLK.
     TwoStage,
     /// Blocks of [`PASS_VECS`] vectors in three passes (`f32` at SSE2 and AVX2, `Q15` at SSE2,
-    /// SSE4.2 and AVX2).
+    /// SSE4.2 and AVX2, `f32` at SIMD128 since O5: 22.5 / 16.8 against 25.1 / 17.4 cycles per
+    /// vector of [`Plan::OnePass`] and 23.8 / 17.0 of [`Plan::TwoStage`] in Cranelift's code on
+    /// `znver3` / `alderlake`).
     Passes,
 }
 
@@ -801,6 +843,8 @@ fn plan<S: SimdToken>(simd: S, q15: bool) -> Plan {
         if passes { Plan::Passes } else { Plan::TwoStage }
     } else if cfg!(target_arch = "aarch64") {
         Plan::TwoStage
+    } else if cfg!(target_arch = "wasm32") && !q15 {
+        Plan::Passes
     } else {
         Plan::OnePass
     }

@@ -108,12 +108,35 @@ fn whole_zip<E: Copy>(
     let k = n / l * l;
     {
         let ((ag, ar), (bg, br), (og, or)) = (a.split_at(g), b.split_at(g), out.split_at_mut(g));
-        for ((a, b), o) in ag
-            .chunks_exact(step)
-            .zip(bg.chunks_exact(step))
-            .zip(og.chunks_exact_mut(step))
-        {
-            group(a, b, o);
+        // On wasm32 the groups run in the loop of `groups3`, whose offsets fold into the loads
+        // and stores (the vectors of the token are 4, 8 or 16 lanes there).
+        let wasm = if cfg!(target_arch = "wasm32") {
+            match step {
+                32 => {
+                    crate::util::groups3::<_, _, _, 32, 32, 32>(ag, bg, og, |a, b, o| {
+                        group(a, b, o);
+                    });
+                    true
+                }
+                64 => {
+                    crate::util::groups3::<_, _, _, 64, 64, 64>(ag, bg, og, |a, b, o| {
+                        group(a, b, o);
+                    });
+                    true
+                }
+                _ => false,
+            }
+        } else {
+            false
+        };
+        if !wasm {
+            for ((a, b), o) in ag
+                .chunks_exact(step)
+                .zip(bg.chunks_exact(step))
+                .zip(og.chunks_exact_mut(step))
+            {
+                group(a, b, o);
+            }
         }
         let ((ar, _), (br, _), (or, _)) = (
             ar.split_at(k - g),
@@ -660,8 +683,28 @@ fn mul_c32<S: SimdToken>(simd: S, a: &[f32], b: &[f32], out: &mut [f32]) {
         let k = mul_split_blocks!(t, crate::mix::neon::Ld2, 8, a, b, out);
         return mul_rest::<_, _, true>(t, crate::mix::neon::Ld2, k, a, b, out);
     }
+    // SIMD128: four steps of two vectors per iteration in the loop of `groups3`, whose offsets
+    // fold into the loads and stores, then the rest by `mul_split`.
+    let done = if cfg!(target_arch = "wasm32") && S::f32s::LEN == 4 {
+        crate::util::groups3::<_, _, _, 32, 32, 32>(a, b, out, |x, y, z| {
+            for ((x, y), z) in x
+                .chunks_exact(8)
+                .zip(y.chunks_exact(8))
+                .zip(z.chunks_exact_mut(8))
+            {
+                let (ar, ai) = Portable.load(simd, x);
+                let (br, bi) = Portable.load(simd, y);
+                let (re, im) = cmul::<S, false>(simd, ar, ai, br, bi);
+                Portable.store(simd, re, im, z);
+            }
+        }) * 32
+    } else {
+        0
+    };
     let _ = level;
-    mul_split::<_, _, false>(simd, Portable, a, b, out);
+    if let (Some(a), Some(b), Some(out)) = (a.get(done..), b.get(done..), out.get_mut(done..)) {
+        mul_split::<_, _, false>(simd, Portable, a, b, out);
+    }
 }
 
 /// [`mul_split`] of the floats from `k` on.

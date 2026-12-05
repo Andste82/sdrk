@@ -327,6 +327,12 @@ struct PairF32<S: SimdToken> {
     s2: f32x4<S>,
     /// The outputs of the last step: A in the lane 0, B in the lane 1.
     y: f32x4<S>,
+    /// SIMD128: the indices of a swizzle that writes zero to the lane 0 and the lane 0 to the
+    /// others ([`PairF32::input`]), through `black_box` once per pass of a pair, so that LLVM
+    /// does not turn the swizzle into a shuffle (it does with constant indices) and merge it with
+    /// the insertion of `x` into one two-input shuffle.
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    lane0: core::arch::wasm32::v128,
 }
 
 /// A pair of `f32` sections: [`PairF32`], or the `float32x2_t` pair of NEON.
@@ -355,6 +361,10 @@ impl<S: SimdToken> PairReal for PairF32<S> {
             s1: f32x4::simd_from(simd, [at(0), at(4), 0.0, 0.0]),
             s2: f32x4::simd_from(simd, [at(1), at(5), 0.0, 0.0]),
             y: f32x4::splat(simd, 0.0),
+            #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+            lane0: core::hint::black_box(core::arch::wasm32::u8x16(
+                0x80, 0x80, 0x80, 0x80, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3,
+            )),
         }
     }
 
@@ -388,9 +398,39 @@ impl<S: SimdToken> PairF32<S> {
     }
 
     /// `[x, y A, ..]`: the input of A and the last output of A as the input of B.
+    ///
+    /// SIMD128 (O5, D3360): `[x, y A, y A, y A]` as `[x, 0, 0, 0] | swizzle(y, lane0)`, two
+    /// instructions in Cranelift's code (`vpshufb` with the indices in a register and `vpor`,
+    /// one cycle each), where the shuffle of `zip_low` was two `vpshufb` with a mask in memory
+    /// and a `vpor` on the chain from one output to the next (LLVM folds the splat of `x` into the
+    /// shuffle, `[x, y A, x, y B]` becomes the lane pattern `[0, 4, 0, 5]`, which has no
+    /// instruction of its own; and every shuffle of shuffles is merged into one). The indices
+    /// are not constants to the compiler ([`PairF32::lane0`]), so the swizzle stays a swizzle.
+    /// The lanes 2 and 3 are never read (their coefficients are zero).
     #[inline(always)]
     fn input(&self, x: f32) -> f32x4<S> {
-        f32x4::splat(self.simd, x).zip_low(self.y)
+        #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+        {
+            use core::arch::wasm32 as w;
+            let [a, b, c, d] = *self.y;
+            let v = w::v128_or(
+                w::f32x4(x, 0.0, 0.0, 0.0),
+                w::i8x16_swizzle(w::f32x4(a, b, c, d), self.lane0),
+            );
+            f32x4::simd_from(
+                self.simd,
+                [
+                    w::f32x4_extract_lane::<0>(v),
+                    w::f32x4_extract_lane::<1>(v),
+                    w::f32x4_extract_lane::<2>(v),
+                    w::f32x4_extract_lane::<3>(v),
+                ],
+            )
+        }
+        #[cfg(not(all(target_arch = "wasm32", target_feature = "simd128")))]
+        {
+            f32x4::splat(self.simd, x).zip_low(self.y)
+        }
     }
 
     #[inline(always)]
@@ -434,15 +474,30 @@ impl<S: SimdToken> Pair for PairF32<S> {
 
     #[inline(always)]
     fn block(&mut self, x: &[f32; BLOCK], o: &mut [f32; BLOCK]) {
-        let (xs, _) = x.as_chunks::<4>();
-        let (os, _) = o.as_chunks_mut::<4>();
-        for (x, o) in xs.iter().zip(os) {
-            let [a, b, c, d] = *x;
-            let [oa, ob, oc, od] = o;
-            *oa = self.step(a);
-            *ob = self.step(b);
-            *oc = self.step(c);
-            *od = self.step(d);
+        // SIMD128: the sixteen steps written out (O5, D3360): in a loop of four steps LLVM's
+        // wasm code carried the lanes A and B of the output from one iteration to the next in
+        // general registers and rebuilt the vector at the top (`vpextrd`, `vmovd`,
+        // `vpbroadcastd`, `vpinsrd` on the chain, once per four steps). The other levels keep
+        // the loop of four steps (written out, `sse2` was 3 % slower on `skylake`).
+        #[cfg(target_arch = "wasm32")]
+        {
+            macro_rules! steps {
+                ($($i:literal)*) => {$( o[$i] = self.step(x[$i]); )*};
+            }
+            steps!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let (xs, _) = x.as_chunks::<4>();
+            let (os, _) = o.as_chunks_mut::<4>();
+            for (x, o) in xs.iter().zip(os) {
+                let [a, b, c, d] = *x;
+                let [oa, ob, oc, od] = o;
+                *oa = self.step(a);
+                *ob = self.step(b);
+                *oc = self.step(c);
+                *od = self.step(d);
+            }
         }
         self.flush();
         self.y = opaque(self.simd, self.y);

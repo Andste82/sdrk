@@ -35,6 +35,65 @@ pub(crate) fn blocks<T, U>(
     n
 }
 
+/// Runs `body` on the whole groups of `A` elements of `a`, `B` of `b` and `C` of `out`,
+/// as many as the shortest of the three holds; returns their number.
+///
+/// The loop form of wasm32 (the other targets keep their zipped loops, whose index the x86 and
+/// AArch64 addressing modes add for free): the form that Cranelift (the engine of `simd128`, round O4) turns
+/// into the fewest instructions. A wasm load or store adds a constant `offset` to an `i32`
+/// address, and Cranelift folds that offset into the address of the x86 instruction, but not an
+/// `i32.add` (the 32-bit sum wraps, the 64-bit address does not). LLVM puts the offset of a
+/// vector within a group into the `offset` field only where the address is a pointer that the
+/// loop advances on its own: a zip of the chunk iterators runs on one index that every access
+/// adds to its base (one `lea` per vector in Cranelift's code: `add`, 24 per eight vectors of
+/// three streams, 14.07 instead of 12.01 cycles per eight vectors on `znver3`), and the stream
+/// whose end ends the loop is rewritten the same way. Here a counter of its own ends the loop
+/// and each stream advances its own pointer (`next` of its iterator), so every offset folds.
+#[inline(always)]
+pub(crate) fn groups3<T, U, V, const A: usize, const B: usize, const C: usize>(
+    a: &[T],
+    b: &[U],
+    out: &mut [V],
+    mut body: impl FnMut(&[T; A], &[U; B], &mut [V; C]),
+) -> usize {
+    let (ac, _) = a.as_chunks::<A>();
+    let (bc, _) = b.as_chunks::<B>();
+    let (oc, _) = out.as_chunks_mut::<C>();
+    let (mut ia, mut ib, mut io) = (ac.iter(), bc.iter(), oc.iter_mut());
+    let n = ia.len().min(ib.len()).min(io.len());
+    let mut left = n;
+    while left != 0 {
+        left -= 1;
+        let (Some(x), Some(y), Some(z)) = (ia.next(), ib.next(), io.next()) else {
+            break;
+        };
+        body(x, y, z);
+    }
+    n
+}
+
+/// [`groups3`] with one input stream.
+#[inline(always)]
+pub(crate) fn groups2<T, V, const A: usize, const C: usize>(
+    a: &[T],
+    out: &mut [V],
+    mut body: impl FnMut(&[T; A], &mut [V; C]),
+) -> usize {
+    let (ac, _) = a.as_chunks::<A>();
+    let (oc, _) = out.as_chunks_mut::<C>();
+    let (mut ia, mut io) = (ac.iter(), oc.iter_mut());
+    let n = ia.len().min(io.len());
+    let mut left = n;
+    while left != 0 {
+        left -= 1;
+        let (Some(x), Some(z)) = (ia.next(), io.next()) else {
+            break;
+        };
+        body(x, z);
+    }
+    n
+}
+
 /// The error for a violated internal invariant.
 #[cold]
 pub(crate) fn internal(what: &'static str) -> Error {

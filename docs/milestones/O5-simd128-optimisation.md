@@ -1,8 +1,8 @@
 # O5 — the `simd128` kernels in Cranelift's code, and native `agc`
 
-> Plan: [O4](O4-simd128-cycles.md) (`simd128` in cycles per sample) · Issue: #228 · Open items: IO4-4, IO4-6, IO4-7 (updated), IO5-1 (closed), IO5-2, IO5-3
+> Plan: [O4](O4-simd128-cycles.md) (`simd128` in cycles per sample) · Issue: #228 · Open items: IO4-4, IO4-6, IO4-7 (updated), IO5-1 (closed), IO5-2 (closed), IO5-3 (closed)
 
-> **Status: implemented and measured (2026-12-05); the maintainer's review and merge pending**, branch `opt-round-5`, pull request #231. The maintainer's order of 2026-12-05 ("dann mach jetzt o5 -- workflow wie üblich mit review") and his rule of the same day ("das ist verboten! wir brauchen einen echten fix"): D3354 to D3357, D3360, D3361; D3358 and D3359 (a level switched to the fallback) are withdrawn and reverted.
+> **Status: merged (2026-12-05, pull request #231); follow-up of the maintainer's order of 2026-12-05 ("1 ja, 2 ja, 3 ja, 4 ja") on branch `agc-neon-simd`: the switch of `agc` to the fallback on AArch64 removed and the SIMD loop fixed for `neon` (D3362, IO5-2 closed), the trade of IO5-3 accepted (D3363, IO5-3 closed); its review and merge pending**. The round itself: branch `opt-round-5`. The maintainer's order of 2026-12-05 ("dann mach jetzt o5 -- workflow wie üblich mit review") and his rule of the same day ("das ist verboten! wir brauchen einen echten fix"): D3354 to D3357, D3360, D3361; D3358 and D3359 (a level switched to the fallback) are withdrawn and reverted.
 
 ## Goal
 
@@ -78,7 +78,7 @@ Also faster, not in the list: `add_real` and `mul_real` (`simd128`, the loop of 
 
 ## Not done
 
-- `agc` on AArch64 runs the fallback (D335, before O5), a switch of the kind the maintainer forbade on 2026-12-05; outside the scope of issue #228, open item IO5-2.
-- `agc` at `simd128` on `znver3`: 3.3 % slower than on main (10.08 to 10.41) for 16 % less on `alderlake`, where it is now below its fallback; no form that wins on both models was found (IO5-3).
+- `agc` on AArch64 ran the fallback (D335, before O5), a switch of the kind the maintainer forbade on 2026-12-05; outside the scope of issue #228, open item IO5-2. Done in the follow-up (D3362): the switch removed, the limits as branches on AArch64 as on x86-64; `neon` 21.99 / 13.11 against 24.63 / 16.45 cycles per sample of the fallback (CI run 47574703931); IO5-2 closed.
+- `agc` at `simd128` on `znver3`: 3.3 % slower than on main (10.08 to 10.41) for 16 % less on `alderlake`, where it is now below its fallback; no form that wins on both models was found (IO5-3). Accepted by the maintainer on 2026-12-05 (D3363); IO5-3 closed.
 - The real-tap `dot` with four accumulators: 0.59 / 0.59 instead of 0.77 / 0.73 cycles per sample at `simd128`, but 130.2 instead of 132.79 dB; not taken (an accuracy trade, the maintainer's).
 - The red fallback entries at `simd128` (outside the round, the rule above).

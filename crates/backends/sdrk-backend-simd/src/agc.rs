@@ -8,12 +8,12 @@
 //! level as `g |x|`; the square root is correctly rounded on every level and the sums have no
 //! fused multiply-add, so the values are those of the fallback bit for bit.
 //!
-//! AArch64 runs the fallback (decision D335): its plain loop simulated faster than the blocks
-//! on both core models of `neon`. `CQ15` stays with the fallback in the facade.
+//! Every level runs this loop, AArch64 (`neon`) included (D3362; the switch of D335 to the
+//! fallback there is removed). `CQ15` stays with the fallback in the facade.
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
 use sdrk_core::kernels::agc::{Agc, AgcState};
-use sdrk_core::{C32, Fallback, Result};
+use sdrk_core::{C32, Result};
 
 use crate::Simd;
 use crate::level::dispatch;
@@ -186,12 +186,6 @@ fn agc_f32<S: SimdToken>(
 
 impl Agc<C32> for Simd {
     fn agc(&self, state: &mut AgcState<C32>, input: &[C32], output: &mut [C32]) -> Result<()> {
-        // On AArch64 the plain loop of the fallback is faster (`neon`, simulated cycles per
-        // sample on `cortex-a72` / `cortex-a76`: 39.90 / 21.76 against 47.07 / 22.46 for the
-        // blocks with `fminnm`/`fmaxnm`), and its bits are the same.
-        if cfg!(target_arch = "aarch64") {
-            return Fallback.agc(state, input, output);
-        }
         check_len(input.len(), output.len())?;
         let x: &[f32] = bytemuck::cast_slice(input);
         let y: &mut [f32] = bytemuck::cast_slice_mut(output);

@@ -99,30 +99,41 @@ fn gains_level(
 /// branch that returns it stays a branch; elsewhere the value itself.
 #[inline(always)]
 fn kept(v: f32) -> f32 {
-    #[cfg(target_arch = "x86_64")]
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     {
-        kept_x86::keep(v)
+        kept_asm::keep(v)
     }
-    #[cfg(not(target_arch = "x86_64"))]
+    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
     {
         v
     }
 }
 
-#[cfg(target_arch = "x86_64")]
+#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 #[allow(unsafe_code)]
-mod kept_x86 {
+mod kept_asm {
     use core::arch::asm;
 
-    /// `v` through an empty `asm!` block in an `xmm` register (SSE2, so every x86-64 level).
+    /// `v` through an empty `asm!` block in a floating-point register: an `xmm` register on
+    /// x86-64 (SSE2, so every x86-64 level), a `v` register on AArch64.
     #[inline(always)]
     pub(super) fn keep(v: f32) -> f32 {
         let mut r = v;
         // SAFETY: an empty block: no instruction, no memory, stack or flags.
+        #[cfg(target_arch = "x86_64")]
         unsafe {
             asm!(
                 "/* {r} */",
                 r = inout(xmm_reg) r,
+                options(nomem, nostack, preserves_flags)
+            );
+        };
+        // SAFETY: as above.
+        #[cfg(target_arch = "aarch64")]
+        unsafe {
+            asm!(
+                "/* {r:s} */",
+                r = inout(vreg) r,
                 options(nomem, nostack, preserves_flags)
             );
         };

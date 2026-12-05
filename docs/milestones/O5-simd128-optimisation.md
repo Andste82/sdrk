@@ -2,7 +2,7 @@
 
 > Plan: [O4](O4-simd128-cycles.md) (`simd128` in cycles per sample) · Issue: #228 · Open items: IO4-4, IO4-6, IO4-7 (updated), IO5-1
 
-> **Status: implemented, final CI measurement and review pending (2026-12-05)**, branch `opt-round-5`. The maintainer's order of 2026-12-05 ("dann mach jetzt o5 -- workflow wie üblich mit review"); D3354 to D3359.
+> **Status: implemented and measured (2026-12-05); the independent review and the maintainer's merge pending**, branch `opt-round-5`, pull request #231. The maintainer's order of 2026-12-05 ("dann mach jetzt o5 -- workflow wie üblich mit review"); D3354 to D3359.
 
 ## Goal
 
@@ -33,16 +33,16 @@ The loops of O4 were written for the wasm instruction counts. In cycles, Craneli
 
 ## Results
 
-Cycles per sample, `znver3` / `alderlake` (`simd128`) or the models of the level; CI run 47531848834 for `simd128` (the final full measurement replaces it).
+Cycles per sample, `znver3` / `alderlake` (`simd128`) or the reference / counter-model of the level; "before" from main fb8b99b0 (CI run 47286698153), "after" from the full CI measurement 47535616688 on 4d5a0fe5, every entry at every level.
 
 | Entry | Level | SIMD before | SIMD after | Fallback | SIMD / fallback before | after | Library, ratio after | Decision |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `add` | `simd128` | 0.89 / 0.72 | 0.76 / 0.64 | 0.77 / 0.85 | 1.15 / 0.85 | 0.99 / 0.75 | 0.49 / 0.46 | D3354 |
+| `add` | `simd128` | 0.89 / 0.72 | 0.76 / 0.64 | 0.77 / 0.85 | 1.15 / 0.85 | 0.99 / 0.76 | 0.49 / 0.46 | D3354 |
 | `mul` | `simd128` | 1.28 / 1.38 | 0.93 / 1.10 | 1.15 / 1.29 | 1.11 / 1.07 | 0.81 / 0.85 | 0.36 / 0.45 | D3354 |
 | `stereo_matrix` | `simd128` | 0.86 / 0.96 | 0.64 / 0.89 | 0.82 / 1.04 | 1.05 / 0.92 | 0.78 / 0.86 | 0.02 / 0.05 | D3354 |
-| `am_mod` | `simd128` | 1.28 / 1.14 | 0.78 / 0.86 | 1.04 / 1.31 | 1.23 / 0.87 | 0.75 / 0.66 | `info` | D3354 |
-| `scramble_c32_b1` | `simd128` | 1.05 / 1.08 | 0.80 / 0.80 | 1.03 / 1.17 | 1.02 / 0.93 | 0.78 / 0.68 | `info` | D3354 |
-| `dot_complex` | `simd128` | 1.34 / 1.28 | pending | 1.01 / 1.28 | 1.33 / 1.00 | pending | pending | D3355 |
+| `am_mod` | `simd128` | 1.28 / 1.14 | 0.78 / 0.86 | 1.04 / 1.31 | 1.23 / 0.87 | 0.75 / 0.65 | `info` | D3354 |
+| `scramble_c32_b1` | `simd128` | 1.05 / 1.08 | 0.80 / 0.80 | 1.03 / 1.17 | 1.02 / 0.93 | 0.78 / 0.69 | `info` | D3354 |
+| `dot_complex` | `simd128` | 1.34 / 1.28 | 0.97 / 1.13 | 1.01 / 1.28 | 1.33 / 1.00 | 0.96 / 0.88 | 0.34 / 0.36 | D3355 |
 | `convert_out_cs8` | `simd128` | 2.07 / 2.59 | 1.21 / 1.40 | 1.75 / 2.14 | 1.18 / 1.21 | 0.69 / 0.65 | `info` | D3356 |
 | `convert_out_real_rs8` | `simd128` | 1.04 / 1.30 | 0.62 / 0.71 | 0.89 / 1.08 | 1.17 / 1.20 | 0.70 / 0.66 | `info` | D3356 |
 | `convert_out_cu8` | `simd128` | 3.38 / 3.84 | 2.19 / 2.52 | 3.59 / 3.56 | 0.94 / 1.08 | 0.61 / 0.71 | `info` | D3356 |
@@ -50,9 +50,11 @@ Cycles per sample, `znver3` / `alderlake` (`simd128`) or the models of the level
 | `power_db` | `simd128` | 6.34 / 4.45 | 5.65 / 3.85 | 6.58 / 4.39 | 0.96 / 1.01 | 0.86 / 0.88 | 0.46 / 0.30 | D3357 |
 | `biquad_real` | `simd128` | 14.40 / 16.66 | 10.69 / 11.89 | 10.69 / 11.89 | 1.35 / 1.40 | 1.00 / 1.00 | 0.65 / 0.95 (KFR `iir`) | D3358 |
 | `agc` | `simd128` | 10.08 / 21.90 | 10.08 / 21.90 | 16.43 / 19.14 | 0.61 / 1.14 | 0.61 / 1.14 | `info` | IO5-1 |
-| `agc` | `sse2` ... `avx512` | see D3359 | pending | | | | `info` | D3359 |
+| `agc` | `sse2`, `sse4.2` | 26.60 / 20.38 | 23.16 / 18.42 | 23.17 / 18.42 | 1.15 / 1.11 | 1.00 / 1.00 | `info` | D3359 |
+| `agc` | `avx2` | 19.50 / 25.40 | 17.50 / 20.04 | 17.50 / 20.04 | 1.11 / 1.27 | 1.00 / 1.00 | `info` | D3359 |
+| `agc` | `avx512` | 18.16 / 23.63 | 18.13 / 20.04 | 18.13 / 20.04 | 1.00 / 1.18 | 1.00 / 1.00 | `info` | D3359 |
 
-Also faster, not in the list: `add_real` and `mul_real` (`simd128`, the loop of D3354), `power_db_q15` (information, the selects of D3357). No measured entry got slower.
+Also faster, not in the list: `add_real` and `mul_real` (`simd128`, the loop of D3354), `scramble_c32_b2` on `znver3`, `mul_real_q15` and `power_db_q15` (information), `agc` at `avx2-runtime` (16.86 / 23.65 to 13.26 / 20.23), `dot_complex` at `sse2` and `sse4.2` (about 3 % less, the padded block of D3355). Against main 27 records moved by more than 1 %: all of them ours faster, or (the two `equalize_qam16` / `equalize_qam64` rows at `avx2`, +1.04 % on `alderlake`) the comparison; no entry of ours got slower. `check cycles` passes; the page and the tables: `verify_cycles_page.py --doc` 0 differences.
 
 ## Steps
 
@@ -65,8 +67,8 @@ Also faster, not in the list: `add_real` and `mul_real` (`simd128`, the loop of 
 | 5 | `power_db` (D3357) | the passes, `pmax` and the masked infinity |
 | 6 | `biquad_real` (D3358) | `simd128` runs the fallback |
 | 7 | `agc` (D3359, IO5-1) | x86-64 runs the fallback; `simd128` keeps the blocks |
-| 8 | Final full CI measurement on the PR head, records, limits, docs, issue #228 | pending |
-| 9 | An independent review (no special-case switches, no re-pointed references), the pull request | pending |
+| 8 | Final full CI measurement on the PR head, records, limits, docs, issue #228 | CI run 47535616688 on 4d5a0fe5, records merged, tables regenerated |
+| 9 | An independent review (no special-case switches, no re-pointed references), the pull request | pull request #231; review pending |
 
 ## Not done
 

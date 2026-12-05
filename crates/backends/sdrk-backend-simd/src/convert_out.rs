@@ -722,18 +722,6 @@ mod arm {
                     vreinterpretq_u8_u16(hi),
                 ))
             };
-            // Four blocks of 16 floats written out (a loop over them stays a loop).
-            #[inline(always)]
-            fn four(i: &[f32; 64], o: &mut [u8; 64], unit: impl Fn(&[f32], &mut [u8])) {
-                let (i, _) = i.as_chunks::<16>();
-                let (o, _) = o.as_chunks_mut::<16>();
-                if let ([i0, i1, i2, i3], [o0, o1, o2, o3]) = (i, o) {
-                    unit(i0, o0);
-                    unit(i1, o1);
-                    unit(i2, o2);
-                    unit(i3, o3);
-                }
-            }
             match kind {
                 Kind::I16 => run(input, out, 8, 16, 8, |i, o| {
                     let (a, b) = i.split_at(4);

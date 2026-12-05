@@ -474,14 +474,31 @@ impl<S: SimdToken> Pair for PairF32<S> {
 
     #[inline(always)]
     fn block(&mut self, x: &[f32; BLOCK], o: &mut [f32; BLOCK]) {
-        // The sixteen steps written out (O5, D3360): in a loop of four steps LLVM's wasm code
-        // carried the lanes A and B of the output from one iteration to the next in general
-        // registers and rebuilt the vector at the top (`vpextrd`, `vmovd`, `vpbroadcastd`,
-        // `vpinsrd` on the chain, once per four steps).
-        macro_rules! steps {
-            ($($i:literal)*) => {$( o[$i] = self.step(x[$i]); )*};
+        // SIMD128: the sixteen steps written out (O5, D3360): in a loop of four steps LLVM's
+        // wasm code carried the lanes A and B of the output from one iteration to the next in
+        // general registers and rebuilt the vector at the top (`vpextrd`, `vmovd`,
+        // `vpbroadcastd`, `vpinsrd` on the chain, once per four steps). The other levels keep
+        // the loop of four steps (written out, `sse2` was 3 % slower on `skylake`).
+        #[cfg(target_arch = "wasm32")]
+        {
+            macro_rules! steps {
+                ($($i:literal)*) => {$( o[$i] = self.step(x[$i]); )*};
+            }
+            steps!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15);
         }
-        steps!(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15);
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let (xs, _) = x.as_chunks::<4>();
+            let (os, _) = o.as_chunks_mut::<4>();
+            for (x, o) in xs.iter().zip(os) {
+                let [a, b, c, d] = *x;
+                let [oa, ob, oc, od] = o;
+                *oa = self.step(a);
+                *ob = self.step(b);
+                *oc = self.step(c);
+                *od = self.step(d);
+            }
+        }
         self.flush();
         self.y = opaque(self.simd, self.y);
         self.s1 = opaque(self.simd, self.s1);

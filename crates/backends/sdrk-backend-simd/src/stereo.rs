@@ -71,10 +71,7 @@ fn matrix_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], done: &mut 
         return;
     }
     let l = S::f32s::LEN;
-    let n = input.len().min(out.len()) / (2 * l) * (2 * l);
-    let (ib, _) = input.split_at(n);
-    let (ob, _) = out.split_at_mut(n);
-    for (i, o) in ib.chunks_exact(2 * l).zip(ob.chunks_exact_mut(2 * l)) {
+    let step = |i: &[f32], o: &mut [f32]| {
         let (a, b) = i.split_at(l);
         let a = S::f32s::from_slice(simd, a);
         let b = S::f32s::from_slice(simd, b);
@@ -85,8 +82,27 @@ fn matrix_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], done: &mut 
         let (oa, ob) = o.split_at_mut(l);
         lv.zip_low(rv).store_slice(oa);
         lv.zip_high(rv).store_slice(ob);
+    };
+    // SIMD128: four steps per iteration in the loop of `groups2`, whose offsets fold into the
+    // loads and stores (`crate::util::groups3`).
+    let g = if cfg!(target_arch = "wasm32") && l == 4 {
+        crate::util::groups2::<_, _, 32, 32>(input, out, |i, o| {
+            for (i, o) in i.chunks_exact(8).zip(o.chunks_exact_mut(8)) {
+                step(i, o);
+            }
+        }) * 32
+    } else {
+        0
+    };
+    let (_, input) = input.split_at(g.min(input.len()));
+    let (_, out) = out.split_at_mut(g.min(out.len()));
+    let n = input.len().min(out.len()) / (2 * l) * (2 * l);
+    let (ib, _) = input.split_at(n);
+    let (ob, _) = out.split_at_mut(n);
+    for (i, o) in ib.chunks_exact(2 * l).zip(ob.chunks_exact_mut(2 * l)) {
+        step(i, o);
     }
-    *done = n;
+    *done = g + n;
 }
 
 dispatch_fn!(fn run_f32(input: &[f32], out: &mut [f32], done: &mut usize) => matrix_f32);

@@ -2213,20 +2213,20 @@ mod wasm {
 
     /// `b = 1`: sixteen interleaved `C32` samples per step (two per register) with the sign
     /// bit of both components flipped where `p & 1`: one `i8x16.swizzle` per register puts the
-    /// byte of each sample into the low byte of its two lanes (index 255 gives 0), `i32x4.shl
-    /// 31` keeps bit 0 of it. Returns the number of samples done.
+    /// byte of each sample into every byte of its two lanes, `i32x4.shl 31` keeps bit 0 of it.
+    /// The steps run in the loop of [`crate::util::groups3`], whose offsets fold into the loads
+    /// and stores. Returns the number of samples done.
+    ///
+    /// O5: the index repeats the byte of the sample instead of 255 (a zero byte) in the upper
+    /// bytes of a lane, which the shift discards: with 255 LLVM turns the swizzle into a shuffle
+    /// with a zero vector, two `vpshufb` and a `vpor` in Cranelift's code, one `vpshufb` here.
     #[inline(always)]
     fn chip_c32(t: WasmSimd128, x: &[f32], p: &[u8], y: &mut [f32]) -> usize {
-        const Z: u8 = 0xFF;
         let idx: [v128; 8] = core::array::from_fn(|j| {
             let (a, b) = (2 * j as u8, 2 * j as u8 + 1);
-            u8x16(a, Z, Z, Z, a, Z, Z, Z, b, Z, Z, Z, b, Z, Z, Z)
+            u8x16(a, a, a, a, a, a, a, a, b, b, b, b, b, b, b, b)
         });
-        let (xs, _) = x.as_chunks::<32>();
-        let (ps, _) = p.as_chunks::<16>();
-        let (ys, _) = y.as_chunks_mut::<32>();
-        let mut n = 0;
-        for ((xv, pv), yv) in xs.iter().zip(ps).zip(ys) {
+        16 * crate::util::groups3::<_, _, _, 32, 16, 32>(x, p, y, |xv, pv, yv| {
             let b: v128 = U8x16::from_slice(t, pv).into();
             let x4: &[[f32; 4]; 8] = bytemuck::cast_ref(xv);
             let y4: &mut [[f32; 4]; 8] = bytemuck::cast_mut(yv);
@@ -2235,9 +2235,7 @@ mod wasm {
                 let v: v128 = F32x4::from_slice(t, xr).into();
                 F32x4::simd_from(t, v128_xor(v, m)).store_array(yr);
             }
-            n += 16;
-        }
-        n
+        })
     }
 
     fearless_simd::kernel!(

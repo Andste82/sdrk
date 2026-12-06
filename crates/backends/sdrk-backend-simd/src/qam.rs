@@ -3,26 +3,33 @@
 //! may have another sign, D296).
 //!
 //! **The instances of M44.2** (D1504): every order has a path per level, written once over the
-//! bits per axis `B` (a literal of the macros below, or a `const` parameter of
-//! [`recursion`]) and chosen per order and level by simulated cycles, against the scalar of
-//! the same order and, for 16-QAM and 64-QAM, against the hand-written paths of M44 below:
+//! bits per axis `B` (a literal of the macros below) or by hand, and chosen per order and level
+//! by simulated cycles, against the scalar of the same order and, for 16-QAM and 64-QAM,
+//! against the hand-written paths of M44 below:
 //!
 //! - 4-QAM (QPSK, `B` = 1) on x86 and wasm32 and 256-QAM at SSE2: the output layout of
 //!   [`spread`] and [`ladder`] (the recursion `y = (y | m) + k` per output lane on `v` copied
 //!   into the output order by a constant shuffle);
 //! - 256-QAM at SSE4.2: the component layout with a transpose of the first four streams
 //!   (`component!`);
-//! - 256-QAM at AVX2 and AVX-512, 1024-QAM at SSE4.2, AVX2 and AVX-512: [`recursion`], the plain
-//!   loop of the recursion that the compiler vectorizes with the features of the level (its
-//!   interleaved stores of four or five streams were faster than every hand-written layout
-//!   there; in the build with run-time detection the features are more than the scalar has);
-//! - 4-QAM, 256-QAM and 1024-QAM on NEON, 1024-QAM at SSE2, 256-QAM and 1024-QAM on wasm32 (round
-//!   O5b, D3365 to D3367; until then these ran the scalar, D1538): the component layout with
+//! - 4-QAM, 256-QAM and 1024-QAM on NEON, 1024-QAM at SSE2 and SSE4.2, 256-QAM and 1024-QAM on
+//!   wasm32 (round O5b, D3365 to D3367, and at SSE4.2 the closing round of O5, D3371; until
+//!   then these ran the scalar, D1538, or the compiler's loop of the recursion, D1504): the
+//!   component layout with
 //!   an interleave that the compiler's loop of the scalar does not find: `ld1` / `st1` of four
 //!   registers (4-QAM on NEON), `st4` with `fabs` instead of `fabd` (256-QAM on NEON), a
 //!   transpose of the first four streams stored as pairs and the fifth lane by lane (1024-QAM
 //!   on NEON) or the fifth stored whole before the transposed vectors that overwrite its other
 //!   lanes (1024-QAM at SSE2 and on wasm32), the transpose alone (256-QAM on wasm32);
+//! - 256-QAM and 1024-QAM at AVX2 and AVX-512 (the closing round of O5, D3371; until then the
+//!   plain loop of the recursion, which the compiler vectorized with the features the scalar
+//!   has at these levels and which tied with it, D1504): at AVX2 the component layout with
+//!   the first four streams transposed per 128-bit lane by `vshufps` alone, whose stages the
+//!   compiler is kept from merging, and the components paired by `vperm2f128` (256-QAM) or the
+//!   form of SSE2 on eight components (1024-QAM); at AVX-512 the streams packed in pairs into
+//!   16-lane vectors and put into the output order by `vpermt2ps`, two blocks of eight
+//!   components per step (256-QAM) or the fifth soft bit by a masked step and masked `vpermps`
+//!   (1024-QAM);
 //! - 64-QAM on NEON: the component layout and `st3` of the generic macro, the code of M44;
 //! - 16-QAM on every level and 64-QAM on x86 and wasm32: the hand-written paths of M44, which
 //!   simulated faster than the instances of `B` = 2 and 3 on at least one model (D1503).
@@ -190,50 +197,6 @@ const fn ladder<const W: usize, const B: usize>() -> [[[[f32; W]; 2]; 4]; B] {
     c
 }
 
-/// The recursion of M44.2 §2 over the components `x` (`t_0 = x c`, `t_i = 2^(B - i) -
-/// |t_(i - 1)|`, each times `s`), `B` soft bits per component in output order, as a plain loop
-/// that the compiler vectorizes with the target features of the level path it is inlined into
-/// (the interleaved stores of `B` streams by the shuffles of that level): the form of the
-/// instances where no hand-written layout is faster (M44.2 §2, D1504). Returns the number of
-/// components done (all of them).
-#[inline(always)]
-#[allow(dead_code, reason = "not every target has a path in this form")]
-fn recursion<const B: usize>(x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
-    #[inline(always)]
-    fn run<const B: usize>(x: &[f32], out: &mut [f32], s: f32, c: f32) {
-        let (out, _) = out.as_chunks_mut::<B>();
-        for (o, &x) in out.iter_mut().zip(x) {
-            if let [first, rest @ ..] = o.as_mut_slice() {
-                let mut t = x * c;
-                *first = s * t;
-                for (i, o) in rest.iter_mut().enumerate() {
-                    t = (1u32 << (B - 1 - i)) as f32 - t.abs();
-                    *o = s * t;
-                }
-            }
-        }
-    }
-    if s == 1.0 {
-        run::<B>(x, out, 1.0, c);
-    } else {
-        run::<B>(x, out, s, c);
-    }
-    x.len().min(out.len() / B)
-}
-
-/// Defines the level path `$name` of `$b` bits per axis in the form of [`recursion`].
-#[allow(unused_macros, reason = "not every target has a path in this form")]
-macro_rules! autovec {
-    ($name:ident, $token:ident, $b:literal) => {
-        fearless_simd::kernel!(
-            pub(crate) fn $name(t: $token, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
-                let _ = t;
-                super::recursion::<$b>(x, out, s, c)
-            }
-        );
-    };
-}
-
 /// The level path of the square QAM with `b` bits per axis for the current level, if there is
 /// one: returns the number of leading components done.
 #[inline(always)]
@@ -253,8 +216,8 @@ fn level_path<S: SimdToken>(
                 1 => x86::g1_avx512(t, x, out, s, c),
                 2 => x86::qam16_avx512(t, x, out, s, c),
                 3 => x86::qam64_avx512(t, x, out, s, c),
-                4 => x86::a4_avx512(t, x, out, s, c),
-                _ => x86::a5_avx512(t, x, out, s, c),
+                4 => x86::qam256_avx512(t, x, out, s, c),
+                _ => x86::qam1024_avx512(t, x, out, s, c),
             };
         }
         if let Some(t) = level.as_avx2() {
@@ -262,8 +225,8 @@ fn level_path<S: SimdToken>(
                 1 => x86::g1_avx2(t, x, out, s, c),
                 2 => x86::qam16_avx2(t, x, out, s, c),
                 3 => x86::qam64_avx2(t, x, out, s, c),
-                4 => x86::a4_avx2(t, x, out, s, c),
-                _ => x86::a5_avx2(t, x, out, s, c),
+                4 => x86::qam256_avx2(t, x, out, s, c),
+                _ => x86::qam1024_avx2(t, x, out, s, c),
             };
         }
         if let Some(t) = level.as_sse4_2() {
@@ -272,7 +235,7 @@ fn level_path<S: SimdToken>(
                 2 => x86::qam16_sse4_2(t, x, out, s, c),
                 3 => x86::qam64_sse4_2(t, x, out, s, c),
                 4 => x86::c4_sse4_2(t, x, out, s, c),
-                _ => x86::a5_sse4_2(t, x, out, s, c),
+                _ => x86::qam1024_sse4_2(t, x, out, s, c),
             };
         }
         if let Some(t) = crate::level::sse2_only(level) {
@@ -370,16 +333,20 @@ mod x86 {
         reason = "the lint counts the slices of the unrolled bodies before optimization; the loops \
                   keep them in registers"
     )]
+    #![allow(unsafe_code, reason = "the empty `asm!` blocks of `opaque!`")]
     use core::arch::x86_64::{
-        __m128, __m256, __m512, __m512i, _mm_add_ps, _mm_and_ps, _mm_castps_si128,
+        __m128, __m256, __m512, __m512i, __mmask16, _mm_add_ps, _mm_and_ps, _mm_castps_si128,
         _mm_castsi128_ps, _mm_movehl_ps, _mm_movelh_ps, _mm_mul_ps, _mm_or_ps, _mm_set1_epi32,
         _mm_set1_ps, _mm_shuffle_epi32, _mm_shuffle_ps, _mm_sub_ps, _mm_unpackhi_ps,
         _mm_unpacklo_ps, _mm256_add_ps, _mm256_and_ps, _mm256_castps256_ps128, _mm256_castsi256_ps,
-        _mm256_insertf128_ps, _mm256_mul_ps, _mm256_or_ps, _mm256_permute2f128_ps,
-        _mm256_permutevar8x32_ps, _mm256_set1_epi32, _mm256_set1_ps, _mm256_setr_epi32,
-        _mm256_setr_ps, _mm256_sub_ps, _mm256_unpackhi_ps, _mm256_unpacklo_ps, _mm512_add_ps,
-        _mm512_and_ps, _mm512_castsi512_ps, _mm512_mul_ps, _mm512_or_ps, _mm512_permutex2var_ps,
-        _mm512_set1_epi32, _mm512_set1_ps, _mm512_setr_epi32, _mm512_sub_ps,
+        _mm256_extractf128_ps, _mm256_insertf128_ps, _mm256_mul_ps, _mm256_or_ps,
+        _mm256_permute2f128_ps, _mm256_permutevar8x32_ps, _mm256_set1_epi32, _mm256_set1_ps,
+        _mm256_setr_epi32, _mm256_setr_ps, _mm256_shuffle_ps, _mm256_sub_ps, _mm256_unpackhi_ps,
+        _mm256_unpacklo_ps, _mm512_add_ps, _mm512_and_ps, _mm512_castps256_ps512,
+        _mm512_castps512_ps256, _mm512_castsi512_ps, _mm512_insertf32x8,
+        _mm512_mask_permutexvar_ps, _mm512_mask_sub_ps, _mm512_mul_ps, _mm512_or_ps,
+        _mm512_permutex2var_ps, _mm512_set1_epi32, _mm512_set1_ps, _mm512_setr_epi32,
+        _mm512_sub_ps,
     };
     use fearless_simd::prelude::*;
     use fearless_simd::{f32x4, f32x8, f32x16, i32x16};
@@ -791,49 +758,147 @@ mod x86 {
         _mm_castsi128_ps(_mm_set1_epi32(0x7fff_ffff))
     );
 
-    fearless_simd::kernel!(
-        /// 1024-QAM at SSE2: the recursion per component lane (`t_0 = x c`, `t_i = 2^(5 - i) -
-        /// |t_(i - 1)|`, the absolute value as a mask of the sign bit), the first four soft
-        /// bits of the four components transposed (`unpcklps`, `unpckhps`, `movlhps`,
-        /// `movhlps`: eight shuffles) and stored at `o[5 j]`, and the fifth stream stored whole
-        /// at `o[4]`, `o[8]`, `o[12]` and `o[16]`, before the transposed vectors that overwrite
-        /// its other lanes: lane `j` of the fifth stream lands on `o[5 j + 4]` without a
-        /// shuffle. The scalar's loop builds the output by shuffles alone (16 per four
-        /// components, all on port 5 of `skylake`).
-        pub(crate) fn qam1024_sse2(t: Sse2, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
-            let (sv, cv) = (_mm_set1_ps(s), _mm_set1_ps(c));
-            let abs = _mm_castsi128_ps(_mm_set1_epi32(0x7fff_ffff));
-            let knees = [
-                _mm_set1_ps(16.0),
-                _mm_set1_ps(8.0),
-                _mm_set1_ps(4.0),
-                _mm_set1_ps(2.0),
-            ];
-            let put = |o: &mut [f32; 20], at: usize, v: __m128| {
-                if let Some(d) = o.get_mut(at..at + 4) {
-                    f32x4::simd_from(t, v).store_slice(d);
+    /// The 1024-QAM path of SSE2 and SSE4.2 (the same code; at SSE4.2 since the closing round
+    /// of O5, D3371, before that the compiler's loop of [`super::recursion`]): the recursion per
+    /// component lane (`t_0 = x c`, `t_i = 2^(5 - i) - |t_(i - 1)|`, the absolute value as a
+    /// mask of the sign bit), the first four soft bits of the four components transposed
+    /// (`unpcklps`, `unpckhps`, `movlhps`, `movhlps`: eight shuffles) and stored at `o[5 j]`, and
+    /// the fifth stream stored whole at `o[4]`, `o[8]`, `o[12]` and `o[16]`, before the
+    /// transposed vectors that overwrite its other lanes: lane `j` of the fifth stream lands on
+    /// `o[5 j + 4]` without a shuffle. The scalar's loop builds the output by shuffles alone (16
+    /// per four components, all on port 5 of `skylake`).
+    macro_rules! qam1024_sse {
+        ($name:ident, $token:ident) => {
+            fearless_simd::kernel!(
+                pub(crate) fn $name(
+                    t: $token,
+                    x: &[f32],
+                    out: &mut [f32],
+                    s: f32,
+                    c: f32,
+                ) -> usize {
+                    let (sv, cv) = (_mm_set1_ps(s), _mm_set1_ps(c));
+                    let abs = _mm_castsi128_ps(_mm_set1_epi32(0x7fff_ffff));
+                    let knees = [
+                        _mm_set1_ps(16.0),
+                        _mm_set1_ps(8.0),
+                        _mm_set1_ps(4.0),
+                        _mm_set1_ps(2.0),
+                    ];
+                    let put = |o: &mut [f32; 20], at: usize, v: __m128| {
+                        if let Some(d) = o.get_mut(at..at + 4) {
+                            f32x4::simd_from(t, v).store_slice(d);
+                        }
+                    };
+                    macro_rules! run {
+                        ($unit:tt) => {
+                            steps!(x, out, 4, 20, 4, |i, o| {
+                                let xv: __m128 = f32x4::from_slice(t, i).into();
+                                let mut v = _mm_mul_ps(xv, cv);
+                                let mut r = [v; 5];
+                                for (r, &k) in r.iter_mut().skip(1).zip(&knees) {
+                                    v = _mm_sub_ps(k, _mm_and_ps(v, abs));
+                                    *r = v;
+                                }
+                                let [r0, r1, r2, r3, r4] =
+                                    r.map(|v| scaled!($unit, _mm_mul_ps, sv, v));
+                                let (l01, h01) = (_mm_unpacklo_ps(r0, r1), _mm_unpackhi_ps(r0, r1));
+                                let (l23, h23) = (_mm_unpacklo_ps(r2, r3), _mm_unpackhi_ps(r2, r3));
+                                for at in [4, 8, 12, 16] {
+                                    put(o, at, r4);
+                                }
+                                put(o, 0, _mm_movelh_ps(l01, l23));
+                                put(o, 5, _mm_movehl_ps(l23, l01));
+                                put(o, 10, _mm_movelh_ps(h01, h23));
+                                put(o, 15, _mm_movehl_ps(h23, h01));
+                            })
+                        };
+                    }
+                    if s == 1.0 { run!(true) } else { run!(false) }
                 }
-            };
+            );
+        };
+    }
+    qam1024_sse!(qam1024_sse2, Sse2);
+    qam1024_sse!(qam1024_sse4_2, Sse4_2);
+
+    /// `$v`, unchanged, as a value the compiler cannot look into: an empty `asm!` block in a
+    /// register of the class `$class` (`ymm_reg`, `zmm_reg`), no instruction. LLVM merges a
+    /// chain of constant shuffles into one shuffle of the original vectors, which it then builds
+    /// from the shuffles it rates cheapest; for the transposes below that undid the choice of
+    /// instructions (on `alderlake` `vunpcklps` and `vpermpd` run on port 5 alone, `vshufps` on
+    /// ports 1 and 5) and doubled the lane crossings (round O5, D3371). Expands inside the
+    /// `#[target_feature]` function of a path, whose features the register class needs.
+    macro_rules! opaque {
+        ($v:expr, $class:ident) => {{
+            let mut r = $v;
+            // SAFETY: an empty block: no instruction, no memory, stack or flags.
+            unsafe {
+                core::arch::asm!(
+                    "/* {r} */",
+                    r = inout($class) r,
+                    options(pure, nomem, nostack, preserves_flags)
+                );
+            }
+            r
+        }};
+    }
+
+    /// The transpose of four 8-lane vectors per 128-bit lane: `vshufps` alone (`0x44` and `0xee`
+    /// pair the halves, `0x88` and `0xdd` the lanes), each stage kept apart by [`opaque!`].
+    /// Lane `l` of 128-bit lane `h` of result `k` is lane `k` of 128-bit lane `h` of input `l`.
+    macro_rules! transpose8 {
+        ($a:expr, $b:expr, $c:expr, $d:expr) => {{
+            let s0 = opaque!(_mm256_shuffle_ps::<0x44>($a, $b), ymm_reg);
+            let s1 = opaque!(_mm256_shuffle_ps::<0xee>($a, $b), ymm_reg);
+            let s2 = opaque!(_mm256_shuffle_ps::<0x44>($c, $d), ymm_reg);
+            let s3 = opaque!(_mm256_shuffle_ps::<0xee>($c, $d), ymm_reg);
+            [
+                opaque!(_mm256_shuffle_ps::<0x88>(s0, s2), ymm_reg),
+                opaque!(_mm256_shuffle_ps::<0xdd>(s0, s2), ymm_reg),
+                opaque!(_mm256_shuffle_ps::<0x88>(s1, s3), ymm_reg),
+                opaque!(_mm256_shuffle_ps::<0xdd>(s1, s3), ymm_reg),
+            ]
+        }};
+    }
+
+    fearless_simd::kernel!(
+        /// 256-QAM at AVX2 (round O5, D3371; before it the compiler's loop of
+        /// [`super::recursion`], which tied with the scalar): eight components per step, the
+        /// recursion per component lane, the four streams transposed per 128-bit lane by
+        /// [`transpose8!`] (eight `vshufps`), which leaves components `j` and `j + 4` in result
+        /// `j`; `vinsertf128` and `vperm2f128` put components `2 m` and `2 m + 1` together for
+        /// four 8-lane stores. The compiler's loop took 16 shuffles and 4 blends per step.
+        pub(crate) fn qam256_avx2(t: Avx2, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
+            let (sv, cv) = (_mm256_set1_ps(s), _mm256_set1_ps(c));
+            let abs = _mm256_castsi256_ps(_mm256_set1_epi32(0x7fff_ffff));
+            let knees = [
+                _mm256_set1_ps(8.0),
+                _mm256_set1_ps(4.0),
+                _mm256_set1_ps(2.0),
+            ];
             macro_rules! run {
                 ($unit:tt) => {
-                    steps!(x, out, 4, 20, 4, |i, o| {
-                        let xv: __m128 = f32x4::from_slice(t, i).into();
-                        let mut v = _mm_mul_ps(xv, cv);
-                        let mut r = [v; 5];
+                    steps!(x, out, 8, 32, 4, |i, o| {
+                        let xv: __m256 = f32x8::from_slice(t, i).into();
+                        let mut v = _mm256_mul_ps(xv, cv);
+                        let mut r = [v; 4];
                         for (r, &k) in r.iter_mut().skip(1).zip(&knees) {
-                            v = _mm_sub_ps(k, _mm_and_ps(v, abs));
+                            v = _mm256_sub_ps(k, _mm256_and_ps(v, abs));
                             *r = v;
                         }
-                        let [r0, r1, r2, r3, r4] = r.map(|v| scaled!($unit, _mm_mul_ps, sv, v));
-                        let (l01, h01) = (_mm_unpacklo_ps(r0, r1), _mm_unpackhi_ps(r0, r1));
-                        let (l23, h23) = (_mm_unpacklo_ps(r2, r3), _mm_unpackhi_ps(r2, r3));
-                        for at in [4, 8, 12, 16] {
-                            put(o, at, r4);
+                        let [r0, r1, r2, r3] = r.map(|v| scaled!($unit, _mm256_mul_ps, sv, v));
+                        let [t0, t1, t2, t3] = transpose8!(r0, r1, r2, r3);
+                        let (os, _) = o.as_chunks_mut::<8>();
+                        let w = [
+                            _mm256_permute2f128_ps::<0x20>(t0, t1),
+                            _mm256_permute2f128_ps::<0x20>(t2, t3),
+                            _mm256_permute2f128_ps::<0x31>(t0, t1),
+                            _mm256_permute2f128_ps::<0x31>(t2, t3),
+                        ];
+                        for (o, w) in os.iter_mut().zip(w) {
+                            f32x8::simd_from(t, w).store_slice(o);
                         }
-                        put(o, 0, _mm_movelh_ps(l01, l23));
-                        put(o, 5, _mm_movehl_ps(l23, l01));
-                        put(o, 10, _mm_movelh_ps(h01, h23));
-                        put(o, 15, _mm_movehl_ps(h23, h01));
                     })
                 };
             }
@@ -841,11 +906,242 @@ mod x86 {
         }
     );
 
-    autovec!(a5_sse4_2, Sse4_2, 5);
-    autovec!(a4_avx2, Avx2, 4);
-    autovec!(a5_avx2, Avx2, 5);
-    autovec!(a4_avx512, Avx512, 4);
-    autovec!(a5_avx512, Avx512, 5);
+    fearless_simd::kernel!(
+        /// 1024-QAM at AVX2 (round O5, D3371; before it the compiler's loop of
+        /// [`super::recursion`]): the SSE2 path of [`qam1024_sse!`] on eight components per
+        /// step. The first four streams are transposed per 128-bit lane by [`transpose8!`]
+        /// (result `j` holds the four soft bits of component `j` in its lower and of component
+        /// `j + 4` in its upper 128 bits), stored as 4-lane vectors at `o[5 j]` and
+        /// `o[5 (j + 4)]` (the upper halves by `vextractf128` to memory); the fifth stream is
+        /// stored first, its lower half at `o[4]`, `o[8]`, `o[12]`, `o[16]` and its upper half
+        /// at `o[24]`, `o[28]`, `o[32]`, `o[36]`, so that lane `j` lands on `o[5 j + 4]` and
+        /// the transposed vectors overwrite the rest. Sixteen 4-lane stores and nine shuffles per
+        /// step; the compiler's loop built five 8-lane vectors from 26 shuffles and blends.
+        pub(crate) fn qam1024_avx2(t: Avx2, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
+            let (sv, cv) = (_mm256_set1_ps(s), _mm256_set1_ps(c));
+            let abs = _mm256_castsi256_ps(_mm256_set1_epi32(0x7fff_ffff));
+            let knees = [
+                _mm256_set1_ps(16.0),
+                _mm256_set1_ps(8.0),
+                _mm256_set1_ps(4.0),
+                _mm256_set1_ps(2.0),
+            ];
+            let put = |o: &mut [f32; 40], at: usize, v: __m128| {
+                if let Some(d) = o.get_mut(at..at + 4) {
+                    f32x4::simd_from(t, v).store_slice(d);
+                }
+            };
+            macro_rules! run {
+                ($unit:tt) => {
+                    steps!(x, out, 8, 40, 4, |i, o| {
+                        let xv: __m256 = f32x8::from_slice(t, i).into();
+                        let mut v = _mm256_mul_ps(xv, cv);
+                        let mut r = [v; 5];
+                        for (r, &k) in r.iter_mut().skip(1).zip(&knees) {
+                            v = _mm256_sub_ps(k, _mm256_and_ps(v, abs));
+                            *r = v;
+                        }
+                        let [r0, r1, r2, r3, r4] = r.map(|v| scaled!($unit, _mm256_mul_ps, sv, v));
+                        let r4 = opaque!(r4, ymm_reg);
+                        let (f0, f1) = (_mm256_castps256_ps128(r4), _mm256_extractf128_ps::<1>(r4));
+                        for at in [4, 8, 12, 16] {
+                            put(o, at, f0);
+                        }
+                        for at in [24, 28, 32, 36] {
+                            put(o, at, f1);
+                        }
+                        for (j, w) in transpose8!(r0, r1, r2, r3).into_iter().enumerate() {
+                            put(o, 5 * j, _mm256_castps256_ps128(w));
+                            put(o, 5 * j + 20, _mm256_extractf128_ps::<1>(w));
+                        }
+                    })
+                };
+            }
+            if s == 1.0 { run!(true) } else { run!(false) }
+        }
+    );
+
+    /// The `vpermt2ps` indices of 256-QAM at AVX-512 for the output vector `q` (0 or 1) of
+    /// eight components: the sources are `[t_0 | t_1]` (0 to 15) and `[t_2 | t_3]` (16 to 31),
+    /// each half the eight components of one stream; lane `l` takes soft bit `l % 4` of
+    /// component `4 q + l / 4`.
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "const evaluation only: an index out of range fails the build, never at run time"
+    )]
+    const fn interleave256(q: usize) -> [i32; 16] {
+        let mut idx = [0i32; 16];
+        let mut l = 0;
+        while l < 16 {
+            idx[l] = (8 * (l % 4) + 4 * q + l / 4) as i32;
+            l += 1;
+        }
+        idx
+    }
+
+    /// The indices of [`interleave256`] for the two output vectors.
+    static INTERLEAVE256: [[i32; 16]; 2] = [interleave256(0), interleave256(1)];
+
+    fearless_simd::kernel!(
+        /// 256-QAM at AVX-512 (round O5, D3371; before it the compiler's loop of
+        /// [`super::recursion`], which tied with the scalar): the form the compiler finds for
+        /// the scalar, `v` and `t_1` in 8-lane vectors packed into `[v | t_1]` by
+        /// `vinsertf64x4`, `[t_2 | t_3]` by two steps of the recursion on the packed vector
+        /// (knees 8 and 4 in the lower, 4 and 2 in the upper half), two `vpermt2ps` into the
+        /// output order; but two blocks of eight components per step, written as independent
+        /// chains, which `sapphirerapids` and `znver4` overlap (one block per iteration waits
+        /// on the latency of its chain).
+        pub(crate) fn qam256_avx512(
+            t: Avx512,
+            x: &[f32],
+            out: &mut [f32],
+            s: f32,
+            c: f32,
+        ) -> usize {
+            let (sv, cv) = (_mm512_set1_ps(s), _mm256_set1_ps(c));
+            let abs8 = _mm256_castsi256_ps(_mm256_set1_epi32(0x7fff_ffff));
+            let abs = _mm512_castsi512_ps(_mm512_set1_epi32(0x7fff_ffff));
+            let eight = _mm256_set1_ps(8.0);
+            let k2 = _mm512_insertf32x8::<1>(_mm512_set1_ps(8.0), _mm256_set1_ps(4.0));
+            let k3 = _mm512_insertf32x8::<1>(_mm512_set1_ps(4.0), _mm256_set1_ps(2.0));
+            let ld = |r: &[i32; 16]| -> __m512i { i32x16::from_slice(t, r).into() };
+            let [i0, i1] = &INTERLEAVE256;
+            let idx = [ld(i0), ld(i1)];
+            macro_rules! run {
+                ($unit:tt) => {
+                    steps!(x, out, 16, 64, 2, |i, o| {
+                        let (ih, _) = i.as_chunks::<8>();
+                        let (oh, _) = o.as_chunks_mut::<32>();
+                        let mut a = [_mm512_set1_ps(0.0); 2];
+                        for (a, i) in a.iter_mut().zip(ih) {
+                            let xv: __m256 = f32x8::from_slice(t, i).into();
+                            let v = _mm256_mul_ps(xv, cv);
+                            let t1 = _mm256_sub_ps(eight, _mm256_and_ps(v, abs8));
+                            *a = _mm512_insertf32x8::<1>(_mm512_castps256_ps512(v), t1);
+                        }
+                        let b = a.map(|a| {
+                            let u = _mm512_sub_ps(k2, _mm512_and_ps(a, abs));
+                            _mm512_sub_ps(k3, _mm512_and_ps(u, abs))
+                        });
+                        for ((o, a), b) in oh.iter_mut().zip(a).zip(b) {
+                            let (os, _) = o.as_chunks_mut::<16>();
+                            for (o, &ix) in os.iter_mut().zip(&idx) {
+                                let w = _mm512_permutex2var_ps(a, ix, b);
+                                f32x16::simd_from(t, scaled!($unit, _mm512_mul_ps, sv, w))
+                                    .store_slice(o);
+                            }
+                        }
+                    })
+                };
+            }
+            if s == 1.0 { run!(true) } else { run!(false) }
+        }
+    );
+
+    /// The `vpermt2ps` indices of 1024-QAM at AVX-512 for the output vector `q` (0 to 2) of
+    /// eight components (40 soft bits, the last vector half used) and the mask of its lanes of
+    /// the fifth soft bit: the sources are `[t_0 | t_1]` (0 to 15) and `[t_2 | t_3]` (16 to
+    /// 31); lane `l` takes soft bit `j % 5` of component `j / 5`, `j = 16 q + l`, the fifth
+    /// (`t_4`) from `t_3` (24 to 31) for [`QAM1024_AVX512`] to replace. The third entry is
+    /// the index of `t_4` (an 8-lane vector) per lane, for `vpermps`.
+    #[allow(
+        clippy::indexing_slicing,
+        reason = "const evaluation only: an index out of range fails the build, never at run time"
+    )]
+    const fn interleave1024(q: usize) -> ([i32; 16], u16, [i32; 16]) {
+        let (mut idx, mut mask, mut fifth) = ([0i32; 16], 0u16, [0i32; 16]);
+        let mut l = 0;
+        while l < 16 {
+            let j = 16 * q + l;
+            let (comp, bit) = ((j / 5) % 8, j % 5);
+            idx[l] = (8 * if bit < 4 { bit } else { 3 } + comp) as i32;
+            if bit == 4 {
+                mask |= 1 << l;
+            }
+            fifth[l] = comp as i32;
+            l += 1;
+        }
+        (idx, mask, fifth)
+    }
+
+    /// The indices, masks and `t_4` indices of [`interleave1024`] for the three output vectors.
+    static QAM1024_AVX512: [([i32; 16], u16, [i32; 16]); 3] =
+        [interleave1024(0), interleave1024(1), interleave1024(2)];
+
+    fearless_simd::kernel!(
+        /// 1024-QAM at AVX-512 (round O5, D3371; before it the compiler's loop of
+        /// [`super::recursion`], which tied with the scalar): eight components per step, the
+        /// five streams in 8-lane vectors, `[t_0 | t_1]` and `[t_2 | t_3]` packed by
+        /// `vinsertf64x4`, one `vpermt2ps` per output vector (two 16-lane, one 8-lane) into the
+        /// output order with `t_3` in the lanes of the fifth soft bit; in the first vector a
+        /// masked step of the recursion (`2 - |t_3|`, on those lanes only) turns them into
+        /// `t_4`, in the other two a masked `vpermps` of `t_4` replaces them. The compiler's
+        /// loop took a second `vpermt2ps` per vector for `t_4`; the masked step moves one of
+        /// them from the shuffle port of `sapphirerapids` to its two vector ports.
+        pub(crate) fn qam1024_avx512(
+            t: Avx512,
+            x: &[f32],
+            out: &mut [f32],
+            s: f32,
+            c: f32,
+        ) -> usize {
+            let (sv, cv) = (_mm512_set1_ps(s), _mm256_set1_ps(c));
+            let abs8 = _mm256_castsi256_ps(_mm256_set1_epi32(0x7fff_ffff));
+            let abs = _mm512_castsi512_ps(_mm512_set1_epi32(0x7fff_ffff));
+            let knees = [
+                _mm256_set1_ps(16.0),
+                _mm256_set1_ps(8.0),
+                _mm256_set1_ps(4.0),
+                _mm256_set1_ps(2.0),
+            ];
+            let two = _mm512_set1_ps(2.0);
+            let ld = |r: &[i32; 16]| -> __m512i { i32x16::from_slice(t, r).into() };
+            let [(i0, m0, _), (i1, m1, f1), (i2, m2, f2)] = &QAM1024_AVX512;
+            let (i0, i1, i2, f1, f2) = (ld(i0), ld(i1), ld(i2), ld(f1), ld(f2));
+            let (m0, m1, m2): (__mmask16, __mmask16, __mmask16) = (*m0, *m1, *m2);
+            macro_rules! run {
+                ($unit:tt) => {
+                    steps!(x, out, 8, 40, 4, |i, o| {
+                        let xv: __m256 = f32x8::from_slice(t, i).into();
+                        let mut v = _mm256_mul_ps(xv, cv);
+                        let mut r = [v; 5];
+                        for (r, &k) in r.iter_mut().skip(1).zip(&knees) {
+                            v = _mm256_sub_ps(k, _mm256_and_ps(v, abs8));
+                            *r = v;
+                        }
+                        let [r0, r1, r2, r3, r4] = r;
+                        let a = _mm512_insertf32x8::<1>(_mm512_castps256_ps512(r0), r1);
+                        let b = _mm512_insertf32x8::<1>(_mm512_castps256_ps512(r2), r3);
+                        let r4 = _mm512_castps256_ps512(r4);
+                        let w0 = _mm512_permutex2var_ps(a, i0, b);
+                        let w0 = _mm512_mask_sub_ps(w0, m0, two, _mm512_and_ps(w0, abs));
+                        let w1 = _mm512_mask_permutexvar_ps(
+                            _mm512_permutex2var_ps(a, i1, b),
+                            m1,
+                            f1,
+                            r4,
+                        );
+                        let w2 = _mm512_mask_permutexvar_ps(
+                            _mm512_permutex2var_ps(a, i2, b),
+                            m2,
+                            f2,
+                            r4,
+                        );
+                        let w = [w0, w1, w2].map(|w| scaled!($unit, _mm512_mul_ps, sv, w));
+                        let (o01, o2) = o.split_at_mut(32);
+                        let (os, _) = o01.as_chunks_mut::<16>();
+                        for (o, w) in os.iter_mut().zip(w) {
+                            f32x16::simd_from(t, w).store_slice(o);
+                        }
+                        let [_, _, w2] = w;
+                        f32x8::simd_from(t, _mm512_castps512_ps256(w2)).store_slice(o2);
+                    })
+                };
+            }
+            if s == 1.0 { run!(true) } else { run!(false) }
+        }
+    );
+
     generic!(
         g1_sse2,
         Sse2,

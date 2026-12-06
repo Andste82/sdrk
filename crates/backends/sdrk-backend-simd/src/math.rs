@@ -401,10 +401,10 @@ mod zip_neon {
     );
 }
 
-dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline)] fn run_add_i16(a: &[i16], b: &[i16], out: &mut [i16]) => add_i16);
+dispatch_fn!(#[inline] fn run_add_i16(a: &[i16], b: &[i16], out: &mut [i16]) => add_i16);
 // `add_real` `Q15` has a dispatched function of its own: with one caller each, LLVM inlines
 // both into their entries (D332).
-dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline)] fn run_add_real_i16(a: &[i16], b: &[i16], out: &mut [i16]) => add_i16);
+dispatch_fn!(#[inline] fn run_add_real_i16(a: &[i16], b: &[i16], out: &mut [i16]) => add_i16);
 
 // C32 product
 
@@ -2259,7 +2259,10 @@ impl Add<C32> for Simd {
 }
 
 impl Add<CQ15> for Simd {
-    #[cfg_attr(not(target_arch = "wasm32"), inline)]
+    // `#[inline]` on wasm32 too (D3368): in cycles the call of the dispatched function costs
+    // more than the instructions of the inlined dispatch (the reason above was the count of
+    // instructions, the measure of `simd128` before O4).
+    #[inline]
     fn add(&self, a: &[CQ15], b: &[CQ15], out: &mut [CQ15]) -> Result<()> {
         check3(a.len(), b.len(), out.len())?;
         run_add_i16(
@@ -2281,7 +2284,8 @@ impl AddReal<f32> for Simd {
 }
 
 impl AddReal<Q15> for Simd {
-    #[cfg_attr(not(target_arch = "wasm32"), inline)]
+    // `#[inline]` on wasm32 too, as `add` `CQ15` (D3368).
+    #[inline]
     fn add_real(&self, a: &[Q15], b: &[Q15], out: &mut [Q15]) -> Result<()> {
         check3(a.len(), b.len(), out.len())?;
         run_add_real_i16(

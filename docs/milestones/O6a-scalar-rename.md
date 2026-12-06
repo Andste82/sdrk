@@ -2,7 +2,7 @@
 
 > Plan: the maintainer's line on the scalar path (2026-12-01) · Previous round: [O5](O5-simd128-optimisation.md) · Next: O6b, the restructuring of the project (to be specified)
 
-> **Status: implemented (2026-12-06)**, the maintainer's go of 2026-12-06 ("#234 mergen und O6a starten, workflow mit review"); steps 1 to 5 done on the branch `o6a-scalar-rename`, the independent review (step 6) and the merge open. Decision D3370 (D3371 to D3399 free). No seeds.
+> **Status: implemented (2026-12-06)**, the maintainer's go of 2026-12-06 ("#234 mergen und O6a starten, workflow mit review"); steps 1 to 5 done in PR #235 (branch `o6a-scalar-rename`), the independent review (step 6) and the merge open. Decision D3370 (D3371 to D3399 free). No seeds.
 
 ## Goal
 

@@ -1,13 +1,13 @@
 //! `channelize` `C32` (M45): the polyphase channelizer.
 //!
-//! The driver is the one of the fallback (`sdrk_core::kernels::channelize::channelize_with`,
+//! The driver is the one of the scalar (`sdrk_core::kernels::channelize::channelize_with`,
 //! the history and the hop boundaries), compiled at the dispatched level; per hop the branch
 //! sums are formed with the vectors of the level and the `M`-point transform is the `C32` FFT of
 //! this backend at the same level (`fft::forward_at`, no second dispatch per hop; the radix-2
 //! transform of `channel_fft` for 4 and 8 channels, which the FFT kernel does not cover). The
 //! class is *tolerance* (`docs/kernels.md`): the branch sums use fused multiply-adds where the
 //! level has them, and the FFT is within its own contract, so the output agrees with the
-//! fallback within the 100 dB of the contract, not bit for bit.
+//! scalar within the 100 dB of the contract, not bit for bit.
 //!
 //! **Branch sums.** Column `c` of the window is multiplied by the real tap `g[p M + c]` of every
 //! row `p` and summed over the rows: a real tap times an interleaved complex sample, so a vector
@@ -22,7 +22,7 @@
 //!
 //! The columns are summed in blocks (sixteen columns at AVX2 and AVX-512, eight in the generic
 //! code, four and two for 8 and 4 channels) whose partial sums stay in registers over all rows,
-//! as in the fallback; each block of eight columns is stored at its place after the parity shift
+//! as in the scalar; each block of eight columns is stored at its place after the parity shift
 //! (column `c` to `(c + s) mod M`), which never splits it because `M / 2` is a multiple of eight
 //! from 16 channels on.
 //!

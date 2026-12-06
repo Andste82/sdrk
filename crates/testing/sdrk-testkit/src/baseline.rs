@@ -13,8 +13,8 @@
 //!   a failing bit-identity test can name the first value that differs.
 //!
 //! The outputs of tolerance kernels depend on the SIMD level (`docs/kernels.md`), so every case
-//! has one line per level the test suite runs at (`fallback`, `avx2`, `avx512`, `neon`). The
-//! level is the caller's: the facade's backend for the kernels of the block, or `fallback`.
+//! has one line per level the test suite runs at (`scalar`, `avx2`, `avx512`, `neon`). The
+//! level is the caller's: the facade's backend for the kernels of the block, or `scalar`.
 //! The outputs of bit-exact kernels are the same on every level, so their tables can have one
 //! line per case at the level `all`, against which every level is checked (the kernels of
 //! M44.2 in `tests/baseline/m44_2/`).
@@ -148,19 +148,19 @@ impl fmt::Display for BaselineError {
 
 impl core::error::Error for BaselineError {}
 
-/// The level of a baseline line for the kernels of this build: `fallback` when the facade runs
-/// the `C32` `fir_interpolate` on the fallback (`--cfg sdrk_fallback_only`, or a target without
+/// The level of a baseline line for the kernels of this build: `scalar` when the facade runs
+/// the `C32` `fir_interpolate` on the scalar (`--cfg sdrk_scalar_only`, or a target without
 /// the SIMD backend), otherwise `simd_level`, the name of the level of the SIMD backend
 /// (`sdrk_backend_simd::level_name()`, which the caller passes because only the facade and test
 /// code may depend on a backend).
 ///
 /// ```
 /// let level = sdrk_testkit::baseline::level("avx2");
-/// assert!(level == "avx2" || level == "fallback");
+/// assert!(level == "avx2" || level == "scalar");
 /// ```
 pub fn level(simd_level: &'static str) -> &'static str {
-    if sdrk::backend_for("fir_interpolate", sdrk::SampleType::C32) == "fallback" {
-        "fallback"
+    if sdrk::backend_for("fir_interpolate", sdrk::SampleType::C32) == "scalar" {
+        "scalar"
     } else {
         simd_level
     }

@@ -1,6 +1,6 @@
 //! Suite cases of M22: the kernels `biquad` and `biquad_real` and their extreme inputs.
 //!
-//! Every kernel case compares `Fallback` (and the facade) with `Reference`, runs the facade in
+//! Every kernel case compares `Scalar` (and the facade) with `Reference`, runs the facade in
 //! 20 chunk plans and checks one property of the design; no files are read, so the cases run
 //! on microcontrollers too.
 
@@ -26,7 +26,7 @@ use sdrk_core::kernels::decim::ResampleReal;
 use sdrk_core::kernels::demod::QuadDemod;
 use sdrk_core::kernels::fused::{Ddc, FmDemod};
 use sdrk_core::kernels::squelch::Squelch;
-use sdrk_core::{C32, CQ15, ComplexSample, Fallback, Q15, Rate, RealSample, Reference, Sample};
+use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, RealSample, Reference, Sample, Scalar};
 
 use super::ensure;
 use super::m05::{random_c32, random_cq15};
@@ -92,7 +92,7 @@ fn power_db(x: &[f32]) -> f64 {
 // complex
 // ---------------------------------------------------------------------------------------
 
-/// Fallback against Reference, the facade against the fallback and 20 chunk plans of the
+/// Scalar against Reference, the facade against the scalar and 20 chunk plans of the
 /// facade for the complex kernel on sample type `T`.
 fn complex_case<T>(
     arena: &mut Arena<'_>,
@@ -105,7 +105,7 @@ fn complex_case<T>(
 where
     T: ComplexSample + BiquadSample,
     Sdrk: Biquad<T>,
-    Fallback: Biquad<T>,
+    Scalar: Biquad<T>,
     Reference: Biquad<T>,
 {
     let mut c = arena.carver();
@@ -120,7 +120,7 @@ where
     let mut a = BiquadState::<T, _, _>::new(coefs, h1)?;
     let mut b = BiquadState::<T, _, _>::new(coefs, h2)?;
     let mut d = BiquadState::<T, _, _>::new(coefs, h3)?;
-    Biquad::<T>::biquad(&Fallback, &mut a, x, fb)?;
+    Biquad::<T>::biquad(&Scalar, &mut a, x, fb)?;
     Biquad::<T>::biquad(&Reference, &mut b, x, rf)?;
     Biquad::<T>::biquad(&Sdrk, &mut d, x, fac)?;
     compare(case, rf, fb)?;
@@ -234,7 +234,7 @@ fn real_case<T>(
 where
     T: RealSample + BiquadSample,
     Sdrk: BiquadReal<T>,
-    Fallback: BiquadReal<T>,
+    Scalar: BiquadReal<T>,
     Reference: BiquadReal<T>,
 {
     let mut c = arena.carver();
@@ -245,7 +245,7 @@ where
     let mut a = BiquadRealState::<T, _, _>::new(coefs, h1)?;
     let mut b = BiquadRealState::<T, _, _>::new(coefs, h2)?;
     let mut d = BiquadRealState::<T, _, _>::new(coefs, h3)?;
-    BiquadReal::<T>::biquad_real(&Fallback, &mut a, x, fb)?;
+    BiquadReal::<T>::biquad_real(&Scalar, &mut a, x, fb)?;
     BiquadReal::<T>::biquad_real(&Reference, &mut b, x, rf)?;
     BiquadReal::<T>::biquad_real(&Sdrk, &mut d, x, fac)?;
     compare(case, rf, fb)?;
@@ -390,7 +390,7 @@ pub(super) fn extremes_m22(arena: &mut Arena<'_>) -> Result<(), Failure> {
         let mut a = BiquadState::<C32, _, _>::new(f32_coefs, &mut *h1)?;
         let mut b = BiquadState::<C32, _, _>::new(f32_coefs, &mut *h2)?;
         let mut d = BiquadState::<C32, _, _>::new(f32_coefs, &mut *h3)?;
-        Biquad::<C32>::biquad(&Fallback, &mut a, x, fb)?;
+        Biquad::<C32>::biquad(&Scalar, &mut a, x, fb)?;
         Biquad::<C32>::biquad(&Reference, &mut b, x, rf)?;
         Biquad::<C32>::biquad(&Sdrk, &mut d, x, fac)?;
         ensure(
@@ -433,7 +433,7 @@ pub(super) fn extremes_m22(arena: &mut Arena<'_>) -> Result<(), Failure> {
         let coefs1 = [first];
         let mut s1 = BiquadRealState::<f32, _, _>::new(coefs1, [0.0f32; 4])?;
         let mut s2 = BiquadRealState::<f32, _, _>::new(coefs1, [0.0f32; 4])?;
-        BiquadReal::<f32>::biquad_real(&Fallback, &mut s1, r_in, r_fb)?;
+        BiquadReal::<f32>::biquad_real(&Scalar, &mut s1, r_in, r_fb)?;
         BiquadReal::<f32>::biquad_real(&Sdrk, &mut s2, r_in, r_fac)?;
         ensure(
             r_fb.iter().zip(r_fac.iter()).all(|(p, r)| same_f32(*p, *r)),
@@ -476,7 +476,7 @@ pub(super) fn extremes_m22(arena: &mut Arena<'_>) -> Result<(), Failure> {
         let mut a = BiquadState::<CQ15, _, _>::new(q_coefs, [CQ15::default(); 4 * SECTIONS])?;
         let mut b = BiquadState::<CQ15, _, _>::new(q_coefs, [CQ15::default(); 4 * SECTIONS])?;
         let mut d = BiquadState::<CQ15, _, _>::new(q_coefs, [CQ15::default(); 4 * SECTIONS])?;
-        Biquad::<CQ15>::biquad(&Fallback, &mut a, q, q_fb)?;
+        Biquad::<CQ15>::biquad(&Scalar, &mut a, q, q_fb)?;
         Biquad::<CQ15>::biquad(&Reference, &mut b, q, q_rf)?;
         Biquad::<CQ15>::biquad(&Sdrk, &mut d, q, q_fac)?;
         ensure(
@@ -504,7 +504,7 @@ pub(super) fn extremes_m22(arena: &mut Arena<'_>) -> Result<(), Failure> {
             let mut s1 = BiquadRealState::<Q15, _, _>::new([coef], [Q15(0); 4])?;
             let mut s2 = BiquadRealState::<Q15, _, _>::new([coef], [Q15(0); 4])?;
             let mut s3 = BiquadRealState::<Q15, _, _>::new([coef], [Q15(0); 4])?;
-            BiquadReal::<Q15>::biquad_real(&Fallback, &mut s1, rq_in, rq_fb)?;
+            BiquadReal::<Q15>::biquad_real(&Scalar, &mut s1, rq_in, rq_fb)?;
             BiquadReal::<Q15>::biquad_real(&Reference, &mut s2, rq_in, rq_rf)?;
             BiquadReal::<Q15>::biquad_real(&Sdrk, &mut s3, rq_in, rq_fac)?;
             ensure(

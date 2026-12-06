@@ -8,7 +8,7 @@
 > 1. **Error corrected: the `CQ15` inverse clipped.** The old inverse saturated every stage and divided by `N` only at the end, so it clipped as soon as the chips exceeded about `32767/N`. The review measured this in NumPy at `N = 64`: amplitude 511 was exact, amplitude 4095 had errors up to 3643 LSB, and one spread symbol of 4000 came back as 512. The direction flag `inverse: bool` is replaced by a scaling argument with the per-stage rounding shift of the M07 `CQ15` FFT (shared conventions §C.2): `Unscaled` (the forward), `Fixed` (the inverse `H/N`) and `BlockFloat`. The exponent is returned as `FftScale` (§1, §2, §3).
 > 2. **Error corrected: class and reference contradicted each other.** An `f64` matrix product cannot equal `f32` butterflies bit for bit, and with saturation the `CQ15` matrix model cannot either. `Reference` now runs the butterfly model, as `squelch`, `stereo_pll` and `costas` do (D111). The matrix product is the tolerance guard (§3, §4, tests 1 and 2).
 > 3. **Error corrected: the round trip.** Without saturation the `CQ15` round trip is lossless. The old text claimed it loses the low `log2(N)` bits (§1, §2, decisions log).
-> 4. **Improvement: SIMD in scope** (maintainer rule 2026-11-17, shared conventions §D). Both types and every scaling get paths on every level, bit-identical to the fallback. The contract states that any lane schedule, stage fusion or cache blocking gives the same bits (§2, §5, test 6).
+> 4. **Improvement: SIMD in scope** (maintainer rule 2026-11-17, shared conventions §D). Both types and every scaling get paths on every level, bit-identical to the scalar. The contract states that any lane schedule, stage fusion or cache blocking gives the same bits (§2, §5, test 6).
 > 5. **Improvement: reference row.** FFHT (FALCONN, MIT licence) is the fair reference for `C32` on x86. The old text said that no library has the transform (§5).
 > 6. **Smaller fixes.**
 >    - The MC-CDMA note on `1/√N` is corrected: it keeps the RMS of the chips, not the peak (§1).
@@ -45,7 +45,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -87,7 +87,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -120,7 +120,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -131,12 +131,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -152,7 +152,7 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
@@ -162,8 +162,8 @@ Additional rules:
 ## Scope
 
 **In:**
-- the kernel `fwht` (`C32`, `CQ15`) in `sdrk_core::kernels::fwht` with `Fwht<T>`, the enum `Scaling`, Fallback, Reference (the butterfly model, D111 rule), facade delegation, contract, `docs/kernels.md` (with the full text of shared conventions §C.2);
-- SIMD paths in `sdrk-backend-simd` on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`) for both types and every scaling, bit-identical to the fallback (maintainer rule 2026-11-17, §5), and `docs/backends.md`;
+- the kernel `fwht` (`C32`, `CQ15`) in `sdrk_core::kernels::fwht` with `Fwht<T>`, the enum `Scaling`, Scalar, Reference (the butterfly model, D111 rule), facade delegation, contract, `docs/kernels.md` (with the full text of shared conventions §C.2);
+- SIMD paths in `sdrk-backend-simd` on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`) for both types and every scaling, bit-identical to the scalar (maintainer rule 2026-11-17, §5), and `docs/backends.md`;
 - golden cases; unit, extreme and SIMD tests; suite cases;
 - `cargo measure` entries with the reference rows of §5, including FFHT in `benches/refs`;
 - CHANGELOG, decisions log;
@@ -242,7 +242,7 @@ pub trait Fwht<T> {
 
 - `FftScale` is the type of `kernels::fft` (M07), so a caller treats both transforms alike. `kernels::fwht::Scaling` is its own enum because the `Default` of `kernels::fft::Scaling` hides the direction.
 - A length that is not a power of two or outside the range is `InvalidParameter`. `BlockFloat` with `C32` is `Unsupported`. In both cases nothing is changed. The kernel is stateless (no state type).
-- **Order of operations (bit-exact).** The butterflies of §1 define the operands of every output: in stage `len`, output `i + j` is `a + b` and output `i + j + len` is `a − b`, both computed from that stage's inputs at `i + j` and `i + j + len`. Each output of a stage is one addition or subtraction of two fixed operands: in `C32` one IEEE `f32` operation without FMA, in `CQ15` the formula of §1. Every schedule that computes the same butterflies from the same operands therefore gives the same bits (shared conventions §D.2). The fallback and the SIMD paths may use any such schedule:
+- **Order of operations (bit-exact).** The butterflies of §1 define the operands of every output: in stage `len`, output `i + j` is `a + b` and output `i + j + len` is `a − b`, both computed from that stage's inputs at `i + j` and `i + j + len`. Each output of a stage is one addition or subtraction of two fixed operands: in `C32` one IEEE `f32` operation without FMA, in `CQ15` the formula of §1. Every schedule that computes the same butterflies from the same operands therefore gives the same bits (shared conventions §D.2). The scalar and the SIMD paths may use any such schedule:
   - any order of the blocks and of `j`;
   - lane-parallel stages;
   - fused stages (radix 4 or 8 in registers);
@@ -257,10 +257,10 @@ pub trait Fwht<T> {
 
 | Kernel | Trait | Sample types | Class | Contract |
 | --- | --- | --- | --- | --- |
-| `fwht` | `kernels::fwht::Fwht` | `C32` | bit-exact | `float32` model of §1: the Sylvester butterflies, each output one `f32` addition or subtraction of the fixed operands of §2, no FMA; `Fixed` multiplies by `1.0/N`; `BlockFloat` `Unsupported`; fallback, reference and SIMD equal bit for bit (NaN by class, D296); golden cases from the model plus an `f64` matrix guard (D111) |
-| `fwht` | `kernels::fwht::Fwht` | `CQ15` | bit-exact | integer model of §1 (shared conventions §C.2): `sat16(round_shift(a ± b, s))` in `i32` per stage, `s` from `Unscaled`/`Fixed`/`BlockFloat`, exponent as `FftScale`; `Fixed` error at most `log2(N)/2` LSB against `H·x/N`, lossless after an unsaturated `Unscaled`; fallback, reference and SIMD equal bit for bit; golden cases from the model plus an integer matrix guard |
+| `fwht` | `kernels::fwht::Fwht` | `C32` | bit-exact | `float32` model of §1: the Sylvester butterflies, each output one `f32` addition or subtraction of the fixed operands of §2, no FMA; `Fixed` multiplies by `1.0/N`; `BlockFloat` `Unsupported`; scalar, reference and SIMD equal bit for bit (NaN by class, D296); golden cases from the model plus an `f64` matrix guard (D111) |
+| `fwht` | `kernels::fwht::Fwht` | `CQ15` | bit-exact | integer model of §1 (shared conventions §C.2): `sat16(round_shift(a ± b, s))` in `i32` per stage, `s` from `Unscaled`/`Fixed`/`BlockFloat`, exponent as `FftScale`; `Fixed` error at most `log2(N)/2` LSB against `H·x/N`, lossless after an unsaturated `Unscaled`; scalar, reference and SIMD equal bit for bit; golden cases from the model plus an integer matrix guard |
 
-**Reference (D111 rule).** `Reference` is the butterfly model of §1 in the fixed order of §1: in `f32` for `C32`, and as the integer stage model in `i64` for `CQ15`. It is written independently of the fallback: a plain triple loop with no fusion, no blocking and no shared helper. This follows the exception already used for `squelch`, `stereo_pll`, `costas` and `equalize` (D111).
+**Reference (D111 rule).** `Reference` is the butterfly model of §1 in the fixed order of §1: in `f32` for `C32`, and as the integer stage model in `i64` for `CQ15`. It is written independently of the scalar: a plain triple loop with no fusion, no blocking and no shared helper. This follows the exception already used for `squelch`, `stereo_pll`, `costas` and `equalize` (D111).
 
 **Guard.** The mathematical definition `H_N · x`, independent of the butterfly algorithm, is a tolerance guard. It is the O(N²) matrix product with the entries `(−1)^popcount(r & c)`:
 - in `f64` for `C32`, with an SNR floor `snr_db_guard` per case;
@@ -268,9 +268,9 @@ pub trait Fwht<T> {
 
 Together with the SciPy and SymPy vectors, the guard still validates the ordering, the normalisation and the fast transform.
 
-`backend_for("fwht", ..)` reports the SIMD level on every level that has a path (§5). A level reports `fallback` only after the D321 procedure of §5.
+`backend_for("fwht", ..)` reports the SIMD level on every level that has a path (§5). A level reports `scalar` only after the D321 procedure of §5.
 
-**SIMD.** SIMD follows the shared conventions §D (maintainer rule 2026-11-17): every lane-parallel part of the kernel gets a path on every level in this milestone, bit-identical to the fallback through the fixed element-wise formula or reduction order of the contract; D321 is a quality gate (a slower path is improved, not removed; delegation to the fallback only after several measured failed attempts, with an open item); cycles per sample with `cargo measure` against the fallback and the fair reference (D32), unfair rows marked. For `fwht` every stage is lane-parallel, for every scaling, so no part stays scalar.
+**SIMD.** SIMD follows the shared conventions §D (maintainer rule 2026-11-17): every lane-parallel part of the kernel gets a path on every level in this milestone, bit-identical to the scalar through the fixed element-wise formula or reduction order of the contract; D321 is a quality gate (a slower path is improved, not removed; delegation to the scalar only after several measured failed attempts, with an open item); cycles per sample with `cargo measure` against the scalar and the fair reference (D32), unfair rows marked. For `fwht` every stage is lane-parallel, for every scaling, so no part stays scalar.
 
 ### 4. Golden vectors
 
@@ -298,7 +298,7 @@ New file `tests/golden/sdrk_golden/cases/fwht.py`:
 
 ### 5. Cost, SIMD plan and reference rows
 
-**Entries.** `cargo measure` entries, per element, every level, each with its `<k>_fallback` row, plus `fwht_block` (§6):
+**Entries.** `cargo measure` entries, per element, every level, each with its `<k>_scalar` row, plus `fwht_block` (§6):
 - `fwht_c32_1024`;
 - `fwht_c32_65536` (new: the cache-blocked path; 512 KiB of data);
 - `fwht_cq15_256` (`Unscaled`);
@@ -327,8 +327,8 @@ Numbers go into `docs/performance.md`.
   - `psraw` of a wrapping 16-bit sum is not allowed.
 - **`CQ15` `BlockFloat`:** the shift of the next stage needs only the test `m ≥ 16384`, that is, some component `≥ 16384` or `≤ −16384`. Per lane this is an OR of two compares, reduced once per stage. The test for the first stage is one pass over the input; the tests for the later stages are folded into the pass of the previous stage. Stages are not fused or blocked (§2).
 - **Cache blocking** for `N` above the block size `B` (per level, chosen by measurement; to be confirmed).
-- **D321 quality gate.** Every path must be at least as fast as its fallback in simulated cycles per element, on the reference model and the counter model of its level. A slower path is improved, not removed. Only after several measured failed attempts, each recorded with its numbers in `docs/decisions-log.md`, may that level dispatch to the fallback (`backend_for` reports `fallback` there), with an open item in `docs/open-items.md`.
-- The fallback is written so that it vectorises (plain loops over the stage halves), so that the D321 floor is a fair one.
+- **D321 quality gate.** Every path must be at least as fast as its scalar in simulated cycles per element, on the reference model and the counter model of its level. A slower path is improved, not removed. Only after several measured failed attempts, each recorded with its numbers in `docs/decisions-log.md`, may that level dispatch to the scalar (`backend_for` reports `scalar` there), with an open item in `docs/open-items.md`.
+- The scalar is written so that it vectorises (plain loops over the stage halves), so that the D321 floor is a fair one.
 - Instruction estimates per element and stage (to be confirmed): `C32` about 1 vector operation per 2 or 4 elements plus loads and stores; `CQ15` `Unscaled` about the same per 4 to 16 elements; `Fixed` about 2 to 4 operations more per vector pair on x86 and `simd128`, and none more on NEON for the sum.
 
 **Measurement (D32, D33, D68).** The entries above and the block entry of §6 are measured in cycles with `cargo measure` on every level with a core model (reference and counter model). Cycles are the speed measure and the only one on the out-of-order levels (M13.1, D2700); instruction counts (`cargo xtask count --platform wasm32 --merge`) stand only where no core model exists (`simd128`, Cortex-M). A library reference enters only where it does the same work (D32); otherwise the rows are information. The D321 gate applies to every SIMD path.
@@ -340,7 +340,7 @@ Numbers go into `docs/performance.md`.
   - Levels: the SSE build of FFHT at `sse2` and `sse4.2`, the AVX build at `avx2` and `avx512`. At `avx512` the row is marked "reference at a lower level" (to be confirmed: the instruction sets the FFHT builds need).
   - FFHT computes the same pairwise butterflies, so its output is expected to equal ours bit for bit per component. The harness compares the outputs once and logs the result.
   - The fair rows are the SIMD entries `fwht_c32_1024` and `fwht_c32_65536`.
-- **No library row elsewhere:** `C32` at `neon` and `simd128`, every `CQ15` entry and every fallback. liquid-dsp, GNU Radio, VOLK and CMSIS-DSP have no Walsh–Hadamard transform. These entries are judged by their efficiency (D33) and against their own fallback (the D321 floor). The `fft` of the same length is information.
+- **No library row elsewhere:** `C32` at `neon` and `simd128`, every `CQ15` entry and every scalar. liquid-dsp, GNU Radio, VOLK and CMSIS-DSP have no Walsh–Hadamard transform. These entries are judged by their efficiency (D33) and against their own scalar (the D321 floor). The `fft` of the same length is information.
 
 ### 6. Block and kind `fwht`
 
@@ -360,12 +360,12 @@ Numbers go into `docs/performance.md`.
 
 Seeds 760 … 769.
 
-1. **Golden cases** of §4 through the facade, `Fallback` and `Reference` (`sdrk-testkit/tests/golden_m56.rs`): bit-exact against the model, the exponent equal to the stored one, and the guard of each case. For `C32` the SNR against an `f64` matrix product of the stored input must be at least `snr_db_guard` and below it plus 3 dB, so the guard cannot become vacuous (as D115). For `CQ15` the error against the exact integer matrix product divided by `2^E` must be at most `max_abs_err_guard`.
+1. **Golden cases** of §4 through the facade, `Scalar` and `Reference` (`sdrk-testkit/tests/golden_m56.rs`): bit-exact against the model, the exponent equal to the stored one, and the guard of each case. For `C32` the SNR against an `f64` matrix product of the stored input must be at least `snr_db_guard` and below it plus 3 dB, so the guard cannot become vacuous (as D115). For `CQ15` the error against the exact integer matrix product divided by `2^E` must be at most `max_abs_err_guard`.
 2. **Unit tests** (`sdrk-core/tests/kernels_m56.rs`):
    - errors: non-power-of-two and out-of-range lengths are `InvalidParameter`, and `BlockFloat` with `C32` is `Unsupported`; in each case the data is unchanged;
    - `N = 2` is one butterfly `[a+b, a−b]` (`Fixed` in `CQ15`: `[(a+b+1)>>1, (a−b+1)>>1]` saturated, so `(32767, −32768)` gives `(0, 32767)`);
    - `X[0]` is the sum of the input;
-   - `Fallback` equals `Reference` bit for bit for `N` = 2…1024, every scaling and both types, including saturating `CQ15` inputs;
+   - `Scalar` equals `Reference` bit for bit for `N` = 2…1024, every scaling and both types, including saturating `CQ15` inputs;
    - the matrix guard for `N` = 2…1024: the `C32` SNR; `CQ15` `Unscaled` exact without saturation, `Fixed` within `log2(N)/2` LSB, `BlockFloat` within the bound of §1;
    - the exponents: 0, `log2 N` and the sum of the shifts;
    - orthogonality: the forward of a unit vector `e_k` is the `k`-th Walsh function (±1);
@@ -383,11 +383,11 @@ Seeds 760 … 769.
    - the description rules of M09, no storage, the struct at most 512 bytes, validation errors at `params.size` and `params.scaling`;
    - a pipeline flow equals the block;
    - `cargo xtask schema --check` and the WASM kind list include `fwht`.
-6. **SIMD** (`sdrk-backend-simd/tests/fwht.rs`, seed 769; pattern of M48 test 9). Every level that has a path equals `Fallback` bit for bit (NaN by class, D296), for both types and every scaling:
+6. **SIMD** (`sdrk-backend-simd/tests/fwht.rs`, seed 769; pattern of M48 test 9). Every level that has a path equals `Scalar` bit for bit (NaN by class, D296), for both types and every scaling:
    - every power of two from 2 to 65536, so that every small-stage shuffle, every fused group and the cache-blocking seam (`N` below, at and above `B`) are covered;
-   - the lengths 0 to 67 and 4095: the valid ones as above, the invalid ones give the same error as the fallback with the data unchanged;
+   - the lengths 0 to 67 and 4095: the valid ones as above, the invalid ones give the same error as the scalar with the data unchanged;
    - special values: `CQ15` full scale, −32768 everywhere, the pairs `(32767, −32768)`, and the `BlockFloat` thresholds ±16383, ±16384; `C32` ±0, ±∞, NaN and subnormals;
-   - the returned exponent equals the fallback's;
+   - the returned exponent equals the scalar's;
    - the golden cases of §4 through each level.
 
 ## Acceptance
@@ -396,15 +396,15 @@ R1.2 commands (`cargo xtask check` includes `cargo xtask check cycles`, D321); `
 
 ## Deliverables checklist
 
-- [ ] Kernel `fwht` (`C32`, `CQ15`): trait, `Scaling`, `FftScale` result, Fallback, Reference (butterfly model, D111 rule), facade delegation, `backend_for`
+- [ ] Kernel `fwht` (`C32`, `CQ15`): trait, `Scaling`, `FftScale` result, Scalar, Reference (butterfly model, D111 rule), facade delegation, `backend_for`
 - [ ] Contract rows and section in `docs/kernels.md`: Sylvester ordering, the scalings and exponents, the full text of shared conventions §C.2, the schedule freedom of §2, the bounds of §1, the matrix guard and the SciPy/SymPy cross-check
 - [ ] SIMD paths of §5 on every level, both types, every scaling (each passing D321); `docs/backends.md`
 - [ ] Golden cases (seeds 760–764, 767, 768) and the Python model with the matrix guard
 - [ ] Tests 1–3, 5 and 6 (seeds 760–769); suite cases
-- [ ] Count and cycle entries of §5 (`cargo measure`, `cargo xtask count --platform wasm32`) with their fallback rows and the FFHT rows (pinned in `benches/refs`, licence noted); `docs/performance.md`
+- [ ] Count and cycle entries of §5 (`cargo measure`, `cargo xtask count --platform wasm32`) with their scalar rows and the FFHT rows (pinned in `benches/refs`, licence noted); `docs/performance.md`
 - [ ] Block `FwhtBlock<T>` and kind `fwht` (§6): `docs/blocks.md` (entry and a new reserved-name row), `docs/pipeline.md`, `docs/timing.md`, schema, WASM kind list; count entry `fwht_block`
 - [ ] `BACKLOG.md`: the `fwht` paths for the embedded backends of M16 to M18 (§Scope) and the orthonormal mode as an option for `freq_spread` (both entered with the 2026-11-17 revision) still match the Scope text
-- [ ] CHANGELOG; decisions log: the ordering choice; the scalings (`Scaling` instead of `inverse: bool`, §C.2 taken over from M07, one bit per stage for `BlockFloat`); the Reference by the D111 rule with the matrix guard; the lossless `CQ15` round trip and the `Fixed` bound; the block's `scaling` parameter without `BlockFloat`; the FFHT row and its marking; the cache block size per level; the SIMD levels that stay on the fallback, with their numbers
+- [ ] CHANGELOG; decisions log: the ordering choice; the scalings (`Scaling` instead of `inverse: bool`, §C.2 taken over from M07, one bit per stage for `BlockFloat`); the Reference by the D111 rule with the matrix guard; the lossless `CQ15` round trip and the `Fixed` bound; the block's `scaling` parameter without `BlockFloat`; the FFHT row and its marking; the cache block size per level; the SIMD levels that stay on the scalar, with their numbers
 
 ## Status
 

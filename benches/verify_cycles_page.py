@@ -8,16 +8,16 @@ VOLK dispatch tables of `xtask/src/bench.rs` of DIR (default: the checkout of th
 table of PAGE.html, and compares:
 
 - one block per kernel, sorted by name, its header row the kernel name; in a block the levels in
-  the fixed order, each SIMD row before its fallback row (`↳ fallback`); a second opponent of an
+  the fixed order, each SIMD row before its scalar row (`↳ scalar`); a second opponent of an
   entry in the block of that entry;
 - one row per simulated record of every level (`simd128` in cycles since round O4, D3306), and no
   other row;
 - per row: the status (limits.json), the trade mark, the level label and its
   tooltip (the entry and the CPUs), ours and the opponent on both models (at `avx2-runtime` the
   opponent of the `avx2` record), the ratio and its colour, the ratio's tooltip (the SIMD entry
-  against its own fallback, at `avx2-runtime` against our own `avx2` build), the SNR difference,
+  against its own scalar, at `avx2-runtime` against our own `avx2` build), the SNR difference,
   its tooltip (both SNR values) and colour, the band, `data-judged` and `data-little` (a SIMD entry
-  above 0.80 of its fallback on a model), the opponent (the full `compared_with` as the tooltip, the
+  above 0.80 of its scalar on a model), the opponent (the full `compared_with` as the tooltip, the
   library named, the VOLK protokernel of the level, the `own (information)` mark) and the
   justification texts;
 - no judged row (`release`, `dev`) compares with our own code;
@@ -136,13 +136,13 @@ def ours_figures(cyc):
 
 
 def second_map(cyc):
-    """{entry: base}: `<base>_<suffix>` (suffix not `fallback`) whose ours equals the base's on every
+    """{entry: base}: `<base>_<suffix>` (suffix not `scalar`) whose ours equals the base's on every
     level where both are measured."""
     figs = ours_figures(cyc)
     names = set(n for lv in cyc.values() for n in lv["entries"])
     out = {}
     for name in sorted(names):
-        if name.endswith("_fallback"):
+        if name.endswith("_scalar"):
             continue
         parts = name.split("_")
         for i in range(len(parts) - 1, 0, -1):
@@ -220,8 +220,8 @@ def expected(limits, cyc, ck, volk=({}, [])):
         if judged and own:
             ck.diff(f"results {level} {name}", "judged against our own code", kind, "library")
         jl = judged and not own
-        fb = name.endswith("_fallback")
-        simd = name[: -len("_fallback")] if fb else name
+        fb = name.endswith("_scalar")
+        simd = name[: -len("_scalar")] if fb else name
         kernel = second.get(simd, simd)
         so, sc = (snr or {}).get("ours"), (snr or {}).get("comparison", (snr or {}).get("other"))
         sb = e.get("slower_because") if isinstance(e.get("slower_because"), str) and e["slower_because"].strip() else ""
@@ -232,8 +232,8 @@ def expected(limits, cyc, ck, volk=({}, [])):
         classes = [colour(x, jl, reason) for x in ratio]
         rank = ["", "g", "y", "lb", "r"]
         rows[(level, name)] = {
-            "status": status, "trade": trade, "kernel": kernel, "fallback": fb,
-            "level": f"{kernel} ↳ fallback ({level})" if fb else f"{kernel} {level}",
+            "status": status, "trade": trade, "kernel": kernel, "scalar": fb,
+            "level": f"{kernel} ↳ scalar ({level})" if fb else f"{kernel} {level}",
             "ours_v": ours, "ours": " / ".join(f2(x) for x in ours), "opp": " / ".join(f2(x) for x in opp),
             "snr_title": delta(so, sc)[1], "delta": delta(so, sc)[0],
             "ratio": [f"{x:.3f}" for x in ratio], "ratio_classes": classes,
@@ -243,7 +243,7 @@ def expected(limits, cyc, ck, volk=({}, [])):
             "own_build": None if own_build is None else
             "ours / own avx2 build " + " / ".join(f"{x:.2f}" for x in own_build) + " (information)",
             "reasons": sb_reason + [f"{label}: {e[key]}" for key, label in REASONS if isinstance(e.get(key), str) and e[key]],
-            "variant": "fallback" if fb else "simd", "cpus": cpu.get(level),
+            "variant": "scalar" if fb else "simd", "cpus": cpu.get(level),
         }
 
     for level, lv in cyc.items():
@@ -274,14 +274,14 @@ def expected(limits, cyc, ck, volk=({}, [])):
                 opp = (r["comparison"]["cycles_per_sample"], c["comparison"]["cycles_per_sample"])
                 base(level, name, entry_of(name, level), v.get("comparison_kind"), v.get("compared_with", ""),
                      ours, opp, (r["ratio"], c["ratio"]), v.get("snr_db"))
-    # Our SIMD entry against our own fallback of the level (information) and "brings little".
+    # Our SIMD entry against our own scalar of the level (information) and "brings little".
     for (level, name), e in rows.items():
         e.setdefault("little", "0")
-        f = rows.get((level, name + "_fallback"))
+        f = rows.get((level, name + "_scalar"))
         e["ratio_title"] = e["own_build"]
-        if not e["fallback"] and f is not None:
+        if not e["scalar"] and f is not None:
             q = [a / b for a, b in zip(e["ours_v"], f["ours_v"])]
-            e["ratio_title"] = "SIMD / own fallback " + " / ".join(f"{x:.2f}" for x in q) + " (information)"
+            e["ratio_title"] = "SIMD / own scalar " + " / ".join(f"{x:.2f}" for x in q) + " (information)"
             if any(round(x, 2) > 0.80 for x in q):
                 e["little"] = f["little"] = "1"
     return rows, notes
@@ -388,7 +388,7 @@ def check_page(page_path, limits, cyc, ck, volk=({}, []), tools=()):
             continue
         ck.checked["rows"] += 1
         ck.same(where, "block", block, e["kernel"])
-        order.append((e["kernel"], LEVEL_RANK.get(key[0], 99), e["fallback"]))
+        order.append((e["kernel"], LEVEL_RANK.get(key[0], 99), e["scalar"]))
         cells = row["cells"]
         if len(cells) != 8:
             ck.diff(where, "cells", len(cells), 8)
@@ -399,7 +399,7 @@ def check_page(page_path, limits, cyc, ck, volk=({}, []), tools=()):
                            ("data-variant", e["variant"]), ("data-little", e["little"])):
             ck.same(where, attr, a.get(attr), want)
         ck.same(where, "child row", "child" in row["cls"],
-                e["fallback"] and (key[0], key[1][: -len("_fallback")]) in exp)
+                e["scalar"] and (key[0], key[1][: -len("_scalar")]) in exp)
         ck.same(where, "status", [s["text"] for s in st["spans"]],
                 [e["status"]] + [x for x in (e["trade"],) if x])
         ck.same(where, "level", re.sub(r"\s+", " ", lvl["text"]).strip(), e["level"])
@@ -435,7 +435,7 @@ def check_page(page_path, limits, cyc, ck, volk=({}, []), tools=()):
     if blocks != sorted(blocks) or len(blocks) != len(set(blocks)):
         ck.diff("page", "blocks", "unsorted or repeated", "one block per kernel, sorted by name")
     if order != sorted(order):
-        ck.diff("page", "row order", "not by kernel, level, SIMD before fallback", "the block order")
+        ck.diff("page", "row order", "not by kernel, level, SIMD before scalar", "the block order")
     shown = set()
     for n in p.notes:
         m = re.match(r"^(\S+) (\S+): ", n)

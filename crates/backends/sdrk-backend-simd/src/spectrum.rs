@@ -1,6 +1,6 @@
 //! `mag_sq`, `mag`, `window` and `power_db`.
 //!
-//! All variants are bit-exact with the fallback. The loops split the buffers once into whole
+//! All variants are bit-exact with the scalar. The loops split the buffers once into whole
 //! blocks of [`UNROLL`] vectors, whole vectors and the scalar tail, and iterate over the chunks
 //! of each part by value: a `Zip` of two owned chunk iterators runs on one counter, while a zip
 //! of `&mut` iterators tests both ends in every iteration.
@@ -15,7 +15,7 @@
 //!   (`sqdmull`/`sqdmlal`, `sqrshrn`) on NEON.
 //!
 //! `mag` is the same loop with a vector square root. `C32` runs the generic code on every level
-//! (`sqrt` is correctly rounded, like `libm::sqrtf` of the fallback). `CQ15` rounds the integer
+//! (`sqrt` is correctly rounded, like `libm::sqrtf` of the scalar). `CQ15` rounds the integer
 //! square root of the sum of squares: a single-precision estimate within one of the result and a
 //! correction step in each direction (`root_q15` for the idea and the bound); every level but
 //! the generic one has a path of its own that takes the products from `pmaddwd`, `smlal` or
@@ -28,7 +28,7 @@
 //! SSE2, `sqrdmulh` on NEON and `i16x8.q15mulr_sat_s` on wasm32 (loop form [`window_steps!`]).
 //!
 //! `power_db` is `libm::log10f` step by step on whole vectors, so it is bit-exact with the
-//! fallback as well; the generic code on every level, with a loop form per level (see `Plan`):
+//! scalar as well; the generic code on every level, with a loop form per level (see `Plan`):
 //! blocks in three passes or a software pipeline of two stages.
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
@@ -222,7 +222,7 @@ fn mag_sq_vector<S: SimdToken>(simd: S, i: &[f32], o: &mut [f32]) {
     (sa.unzip_low(sb) + sa.unzip_high(sb)).store_slice(o);
 }
 
-/// `re*re + im*im` of `input` (interleaved floats) into `out`, bit-exact with the fallback.
+/// `re*re + im*im` of `input` (interleaved floats) into `out`, bit-exact with the scalar.
 #[inline(always)]
 fn mag_sq_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32]) {
     let done = mag_sq_f32_level(simd, input, out);
@@ -289,7 +289,7 @@ fn mag_sq_q15_vector<S: SimdToken>(simd: S, i: &[i16], o: &mut [i16]) {
     packed.bitcast::<S::i16s>().store_slice(o);
 }
 
-/// `sat16((re*re + im*im + 2^14) >> 15)` for Q15 samples, bit-exact with the fallback.
+/// `sat16((re*re + im*im + 2^14) >> 15)` for Q15 samples, bit-exact with the scalar.
 #[inline(always)]
 fn mag_sq_q15<S: SimdToken>(simd: S, input: &[i16], out: &mut [i16]) {
     let done = mag_sq_q15_level(simd, input, out);
@@ -359,7 +359,7 @@ impl MagSq<CQ15> for Simd {
 }
 
 /// `sqrt(re*re + im*im)` of one vector of `2 l` interleaved floats into `l` outputs. The square
-/// root of IEEE 754 is correctly rounded on every level, like `libm::sqrtf` of the fallback, so
+/// root of IEEE 754 is correctly rounded on every level, like `libm::sqrtf` of the scalar, so
 /// the result is bit-exact; the sum is the one of [`mag_sq_vector`] (no fused multiply-add).
 #[inline(always)]
 fn mag_vector<S: SimdToken>(simd: S, i: &[f32], o: &mut [f32]) {
@@ -372,7 +372,7 @@ fn mag_vector<S: SimdToken>(simd: S, i: &[f32], o: &mut [f32]) {
 }
 
 /// `sqrt(re*re + im*im)` of `input` (interleaved floats) into `out`, bit-exact with the
-/// fallback.
+/// scalar.
 #[inline(always)]
 fn mag_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32]) {
     let (input, out) = vectors!(input, out, S::f32s::LEN, |i, o| {
@@ -396,7 +396,7 @@ impl Mag<C32> for Simd {
 
 /// The rounded integer square root of the sum of squares of one vector of Q15 samples, at most
 /// 32767: the smallest `y` with `y (y + 1) >= re*re + im*im`, which is `r + 1` exactly where
-/// `s - r*r > r` for the floor root `r` (the rule of the fallback), because `y (y + 1) >= s`
+/// `s - r*r > r` for the floor root `r` (the rule of the scalar), because `y (y + 1) >= s`
 /// holds from `r + 1` on exactly when `s > r (r + 1)`.
 ///
 /// The sum is limited to `2^30` first (the root of anything above it saturates anyway), which
@@ -433,7 +433,7 @@ fn mag_q15_vector<S: SimdToken>(simd: S, i: &[i16], o: &mut [i16]) {
     packed.store_slice(o);
 }
 
-/// The rounded root of the sum of squares for Q15 samples, bit-exact with the fallback.
+/// The rounded root of the sum of squares for Q15 samples, bit-exact with the scalar.
 #[inline(always)]
 fn mag_q15<S: SimdToken>(simd: S, input: &[i16], out: &mut [i16]) {
     let done = mag_q15_level(simd, input, out);
@@ -577,7 +577,7 @@ fn q15_mul_vector<S: SimdToken>(simd: S, x: S::i16s, w: S::i16s) -> S::i16s {
 }
 
 /// `q15_mul` per component of `input` (interleaved Q15 values) with one weight per sample,
-/// bit-exact with the fallback.
+/// bit-exact with the scalar.
 #[inline(always)]
 fn window_q15<S: SimdToken>(simd: S, input: &[i16], out: &mut [i16], w: &[i16]) {
     let done = window_q15_level(simd, input, out, w);
@@ -664,10 +664,10 @@ impl Window<CQ15> for Simd {
     }
 }
 
-/// Smallest linear power that `power_db` evaluates (the `FLOOR` of the fallback).
+/// Smallest linear power that `power_db` evaluates (the `FLOOR` of the scalar).
 const FLOOR: f32 = 1e-20;
 
-/// The scalar `power_db` of the fallback: `10 log10f(max(p, 1e-20)) + offset_db`.
+/// The scalar `power_db` of the scalar: `10 log10f(max(p, 1e-20)) + offset_db`.
 #[inline(always)]
 fn to_db(p: f32, offset_db: f32) -> f32 {
     let p = if p > FLOOR { p } else { FLOOR };
@@ -676,7 +676,7 @@ fn to_db(p: f32, offset_db: f32) -> f32 {
 
 /// `10 log10(max(p, 1e-20)) + offset` is the steps of `libm::log10f` (FreeBSD `e_log10f.c`) in
 /// the same order and without fused multiply-add, so the vectors are bit-exact with the
-/// fallback. After the floor every lane is a normal positive number or `+inf`, so of the special
+/// scalar. After the floor every lane is a normal positive number or `+inf`, so of the special
 /// cases of `log10f` only `+inf` remains (`log10f(1) = 0` is also what the general steps give).
 ///
 /// The steps form one dependency chain of about 90 cycles (the division in its middle), longer
@@ -700,7 +700,7 @@ struct PassBuf([f32; PASS_BUF]);
 /// `2^k (1 + f)` and the quotient `s = f / (2 + f)`. Returns `(s, f, dk)` with `dk = k` as
 /// `f32`; with `inf`, `dk` is `+inf` where `x` is, which makes the sum of [`log10_sum_db`]
 /// `+inf` there (`f`, `s`, `lo` and `hi` are 0 in those lanes, so every other term is 0), as
-/// `log10f(+inf)`; `10 y + offset` is then what the fallback computes from `+inf`.
+/// `log10f(+inf)`; `10 y + offset` is then what the scalar computes from `+inf`.
 #[inline(always)]
 fn log10_reduce<S: SimdToken>(simd: S, p: S::f32s, inf: bool) -> (S::f32s, S::f32s, S::f32s) {
     let floor = S::f32s::splat(simd, FLOOR);
@@ -1237,7 +1237,7 @@ mod x86 {
         //! 0xDD the imaginary ones, within each 128-bit half), added, and the halves put in order
         //! with one `vpermpd`. The generic code adds the squares with `vhaddps`, whose two shuffle
         //! micro-ops and the `vpermpd` all run on port 5 of the `alderlake` model (0.38 against 0.32
-        //! cycles per sample of the fallback there); `vshufps` also runs on port 1. LLVM folds the
+        //! cycles per sample of the scalar there); `vshufps` also runs on port 1. LLVM folds the
         //! sum of two such shuffles back into `vhaddps` (also with `vmovshdup` in place of the
         //! second one), so the shuffle of the imaginary parts is an `asm!` block. The same
         //! `re * re + im * im`, so the same bits (D337).
@@ -1428,7 +1428,7 @@ mod x86 {
 #[cfg(target_arch = "aarch64")]
 mod neon {
     //! `C32`: the squares of a register of interleaved samples are added in adjacent pairs
-    //! with `faddp` (`re*re + im*im`, the operations of the fallback, no fused multiply-add),
+    //! with `faddp` (`re*re + im*im`, the operations of the scalar, no fused multiply-add),
     //! and the results of two registers are stored as one pair (`stp`).
     //!
     //! `CQ15`: `ld4` loads 16 samples split into the real and the imaginary parts of the even

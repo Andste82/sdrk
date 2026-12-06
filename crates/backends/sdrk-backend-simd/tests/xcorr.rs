@@ -5,10 +5,10 @@
 //!   and other NaN-producing products may differ in NaN sign and payload), on every length from
 //!   0 to 67 and 4096, at every start offset within a vector, on random values and on the special
 //!   values (`±0`, `±∞`, NaN, `f32::MAX`, subnormals).
-//! - The kernel against `Reference` and `Fallback`: at least 100 dB (the contract floor) for the
+//! - The kernel against `Reference` and `Scalar`: at least 100 dB (the contract floor) for the
 //!   `L`, `N` of the golden cases and at `N` 16 and 65536 (at `N` 65536 with `L` 32768 against
-//!   the fallback only: the f64 reference of a whole block is `N L` complex products); the
-//!   history after every call equal to the fallback's bit for bit (a copy of input samples).
+//!   the scalar only: the f64 reference of a whole block is `N L` complex products); the
+//!   history after every call equal to the scalar's bit for bit (a copy of input samples).
 //! - Chunk invariance in 20 chunk plans (seed 705, an output room of 0 to 3 blocks per call):
 //!   the output and the history after every call equal to the whole run bit for bit.
 //! - The extremes: silence gives exact zeros; NaN or infinity in one sample spoils at most the
@@ -37,7 +37,7 @@ use sdrk_backend_simd::Simd;
 use sdrk_backend_simd::xcorr::spectral_product;
 use sdrk_core::kernels::fft::FftPlan;
 use sdrk_core::kernels::xcorr::{XcorrFft, XcorrFftState, spectral_product_one};
-use sdrk_core::{C32, Error, Fallback, Reference};
+use sdrk_core::{C32, Error, Reference, Scalar};
 
 /// The seed of the signals, taps and special values of these tests.
 const SEED: u64 = 708;
@@ -186,7 +186,7 @@ fn run_whole<K: XcorrFft<C32>>(k: &K, st: &mut State, input: &[C32]) -> Vec<C32>
 }
 
 #[test]
-fn the_kernel_reaches_the_floor_against_the_reference_and_the_fallback() {
+fn the_kernel_reaches_the_floor_against_the_reference_and_the_scalar() {
     let mut rng = Rng::new(SEED + 1);
     // (L, N, blocks): the golden sizes, the smallest N, the largest N.
     for (l, n, blocks) in [
@@ -202,45 +202,45 @@ fn the_kernel_reaches_the_floor_against_the_reference_and_the_fallback() {
         let taps = c32_noise(&mut rng, l, 1.0 / (l as f32).sqrt());
         let input = c32_noise(&mut rng, blocks * (n - l + 1) + 7, 0.9);
         let mut simd_state = state(&taps, n);
-        let mut fallback_state = state(&taps, n);
+        let mut scalar_state = state(&taps, n);
         let simd = run_whole(&Simd, &mut simd_state, &input);
-        let fallback = run_whole(&Fallback, &mut fallback_state, &input);
+        let scalar = run_whole(&Scalar, &mut scalar_state, &input);
         let reference = run_whole(&Reference, &mut state(&taps, n), &input);
         let vs_reference = snr_db(&reference, &simd);
-        let vs_fallback = snr_db(&fallback, &simd);
+        let vs_scalar = snr_db(&scalar, &simd);
         assert!(
             vs_reference >= FLOOR_DB,
             "L {l} N {n}: {vs_reference:.1} dB against the reference"
         );
         assert!(
-            vs_fallback >= FLOOR_DB,
-            "L {l} N {n}: {vs_fallback:.1} dB against the fallback"
+            vs_scalar >= FLOOR_DB,
+            "L {l} N {n}: {vs_scalar:.1} dB against the scalar"
         );
         assert_eq!(
             bits(simd_state.history()),
-            bits(fallback_state.history()),
+            bits(scalar_state.history()),
             "L {l} N {n}"
         );
     }
 }
 
 #[test]
-fn the_largest_size_agrees_with_the_fallback() {
+fn the_largest_size_agrees_with_the_scalar() {
     let mut rng = Rng::new(SEED + 2);
     let (l, n) = (32_768usize, 65_536usize);
     let taps = c32_noise(&mut rng, l, 1.0 / (l as f32).sqrt());
     let input = c32_noise(&mut rng, 2 * (n - l + 1), 0.9);
     let mut simd_state = state(&taps, n);
-    let mut fallback_state = state(&taps, n);
+    let mut scalar_state = state(&taps, n);
     let simd = run_whole(&Simd, &mut simd_state, &input);
-    let fallback = run_whole(&Fallback, &mut fallback_state, &input);
-    let db = snr_db(&fallback, &simd);
-    assert!(db >= FLOOR_DB, "{db:.1} dB against the fallback");
-    assert_eq!(bits(simd_state.history()), bits(fallback_state.history()));
+    let scalar = run_whole(&Scalar, &mut scalar_state, &input);
+    let db = snr_db(&scalar, &simd);
+    assert!(db >= FLOOR_DB, "{db:.1} dB against the scalar");
+    assert_eq!(bits(simd_state.history()), bits(scalar_state.history()));
 }
 
 /// The input in the chunks of plan `k` with an output room of 0 to 3 blocks per call, through
-/// `Simd` and `Fallback` side by side: the outputs and, after every call, the histories of both
+/// `Simd` and `Scalar` side by side: the outputs and, after every call, the histories of both
 /// (equal bit for bit) and of `Simd` (returned for the comparison with the whole run).
 fn run_chunked(taps: &[C32], n: usize, input: &[C32], k: u64) -> (Vec<C32>, Vec<Vec<C32>>) {
     let mut s = state(taps, n);
@@ -258,7 +258,7 @@ fn run_chunked(taps: &[C32], n: usize, input: &[C32], k: u64) -> (Vec<C32>, Vec<
         let room = plan.below(4) * b + plan.below(b);
         let (mut ys, mut yf) = (z(room), z(room));
         let ps = Simd.xcorr_fft(&mut s, &pending, &mut ys).unwrap();
-        let pf = Fallback.xcorr_fft(&mut f, &pending, &mut yf).unwrap();
+        let pf = Scalar.xcorr_fft(&mut f, &pending, &mut yf).unwrap();
         assert_eq!(ps, pf, "plan {k}");
         assert_eq!(
             ps.consumed,

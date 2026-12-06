@@ -1,8 +1,8 @@
 //! Suite cases of M25: the kernel `preemph_limit` (pre-emphasis and peak limiter), its extreme
 //! inputs and the block.
 //!
-//! The kernel is bit-exact in both types and not accelerated (the facade is the fallback). The
-//! kernel cases compare `Fallback` with `Reference` (output and final state) and run the facade
+//! The kernel is bit-exact in both types and not accelerated (the facade is the scalar). The
+//! kernel cases compare `Scalar` with `Reference` (output and final state) and run the facade
 //! in 20 chunk plans; no files are read, so the cases run on microcontrollers too. The loop
 //! tests of the milestone need the pipeline (`std`) and live in `tests/system`.
 
@@ -19,7 +19,7 @@ use sdrk_blocks::{
     ARENA_ALIGN, ArenaStorage, Block, BlockReal, ParamValue, PreemphLimitBlock, PreemphLimitConfig,
 };
 use sdrk_core::kernels::preemph_limit::{PreemphLimit, PreemphLimitState};
-use sdrk_core::{Fallback, Q15, Rate, RealSample, Reference, SampleType};
+use sdrk_core::{Q15, Rate, RealSample, Reference, SampleType, Scalar};
 
 use super::ensure;
 use crate::arena::Arena;
@@ -124,7 +124,7 @@ where
     Ok(())
 }
 
-/// Fallback and Reference agree bit for bit (output and state), the limiter attacked, held and
+/// Scalar and Reference agree bit for bit (output and state), the limiter attacked, held and
 /// released (gain below 1 in the middle, 1.0 at the end), no output exceeds the limit and the
 /// facade output does not depend on the block size (20 plans).
 fn preemph_limit_for<T: RealSample>(
@@ -133,7 +133,7 @@ fn preemph_limit_for<T: RealSample>(
 ) -> Result<(), Failure>
 where
     Sdrk: PreemphLimit<T>,
-    Fallback: PreemphLimit<T>,
+    Scalar: PreemphLimit<T>,
     Reference: PreemphLimit<T>,
 {
     let mut c = arena.carver();
@@ -142,10 +142,10 @@ where
     let rf = c.take::<T>(N)?;
     fill(input);
     let (mut a, mut b) = (state::<T>()?, state::<T>()?);
-    PreemphLimit::<T>::preemph_limit(&Fallback, &mut a, input, fb)?;
+    PreemphLimit::<T>::preemph_limit(&Scalar, &mut a, input, fb)?;
     PreemphLimit::<T>::preemph_limit(&Reference, &mut b, input, rf)?;
     ensure(bit_exact(fb, rf).is_none(), || {
-        Failure::new(case, "reference differs from the fallback")
+        Failure::new(case, "reference differs from the scalar")
     })?;
     ensure(a == b, || Failure::new(case, "final state differs"))?;
     let top = bound::<T>(LIMIT);
@@ -159,7 +159,7 @@ where
     let mut mid = state::<T>()?;
     let (head, _) = split(input, 900)?;
     let (scratch, _) = split_mut(rf, 900)?;
-    PreemphLimit::<T>::preemph_limit(&Fallback, &mut mid, head, scratch)?;
+    PreemphLimit::<T>::preemph_limit(&Scalar, &mut mid, head, scratch)?;
     ensure(mid.gain() < 0.9 && a.gain() == 1.0, || {
         Failure::new(case, "the limiter did not attack and release").detail(format_args!(
             "gain {} and {}",
@@ -175,11 +175,11 @@ where
             Failure::new(case, "output depends on the block size")
         })?;
     }
-    // The facade is the fallback.
+    // The facade is the scalar.
     let mut st = state::<T>()?;
     PreemphLimit::<T>::preemph_limit(&Sdrk, &mut st, input, rf)?;
     ensure(bit_exact(fb, rf).is_none(), || {
-        Failure::new(case, "facade differs from the fallback")
+        Failure::new(case, "facade differs from the scalar")
     })
 }
 
@@ -255,7 +255,7 @@ pub(super) fn extremes_m25(arena: &mut Arena<'_>) -> Result<(), Failure> {
             };
         }
         let (mut a, mut b) = (state::<f32>()?, state::<f32>()?);
-        PreemphLimit::<f32>::preemph_limit(&Fallback, &mut a, x, o1)?;
+        PreemphLimit::<f32>::preemph_limit(&Scalar, &mut a, x, o1)?;
         PreemphLimit::<f32>::preemph_limit(&Reference, &mut b, x, o2)?;
         ensure(same_bits(o1, o2) && a == b, || {
             fail("implementations differ on non-finite or full-scale input")
@@ -281,7 +281,7 @@ pub(super) fn extremes_m25(arena: &mut Arena<'_>) -> Result<(), Failure> {
             };
         }
         let (mut a, mut b) = (state::<f32>()?, state::<f32>()?);
-        PreemphLimit::<f32>::preemph_limit(&Fallback, &mut a, x, o1)?;
+        PreemphLimit::<f32>::preemph_limit(&Scalar, &mut a, x, o1)?;
         PreemphLimit::<f32>::preemph_limit(&Reference, &mut b, x, o2)?;
         ensure(same_bits(o1, o2) && a == b, || {
             fail("implementations differ on huge finite input")
@@ -310,7 +310,7 @@ pub(super) fn extremes_m25(arena: &mut Arena<'_>) -> Result<(), Failure> {
             let rt = rate(FS)?;
             let mk = || PreemphLimitState::<Q15>::new(coefs, limit, HOLD_S, RELEASE_S, rt);
             let (mut a, mut b) = (mk()?, mk()?);
-            PreemphLimit::<Q15>::preemph_limit(&Fallback, &mut a, input, q1)?;
+            PreemphLimit::<Q15>::preemph_limit(&Scalar, &mut a, input, q1)?;
             PreemphLimit::<Q15>::preemph_limit(&Reference, &mut b, input, q2)?;
             ensure(bit_exact(q1, q2).is_none() && a == b, || {
                 fail("Q15 corners differ between implementations")
@@ -339,7 +339,7 @@ pub(super) fn extremes_m25(arena: &mut Arena<'_>) -> Result<(), Failure> {
         let rt = rate(240_000)?;
         let mk = || PreemphLimitState::<Q15>::new(coefs, limit, HOLD_S, RELEASE_S, rt);
         let (mut a, mut b) = (mk()?, mk()?);
-        PreemphLimit::<Q15>::preemph_limit(&Fallback, &mut a, sx, s1)?;
+        PreemphLimit::<Q15>::preemph_limit(&Scalar, &mut a, sx, s1)?;
         PreemphLimit::<Q15>::preemph_limit(&Reference, &mut b, sx, s2)?;
         ensure(bit_exact(s1, s2).is_none() && a == b, || {
             fail("the square wave at 1000 us differs between implementations")

@@ -1,7 +1,7 @@
 //! Tests of the M50 kernel `xcorr_fft` of `sdrk-core` (tests 2, 4 and 5 of M50): the construction
 //! rules of `new`, `from_spectrum` and `xcorr_spectrum`, timing, `block_size`, the consumption rule
 //! (whole blocks only, limited by input and output), an impulse and a single tap (the kernel is a
-//! plain convolution, no shift), the fallback against the f64 direct convolution written here and
+//! plain convolution, no shift), the scalar against the f64 direct convolution written here and
 //! against `Reference` at several `L` and `N`, `reset`, `from_spectrum` equal to `new` bit for bit,
 //! block-size invariance in 20 chunk plans (seed 705, an output room of 0 to 3 blocks per call; the
 //! output and the history after every call equal to the whole run bit for bit), the extremes
@@ -25,7 +25,7 @@ use sdrk_core::kernels::xcorr::{
     MAX_FFT_SIZE, MIN_FFT_SIZE, XcorrFft, XcorrFftState, spectral_product, spectral_product_one,
     xcorr_spectrum,
 };
-use sdrk_core::{C32, Delay, Error, Fallback, Progress, Ratio, Timing};
+use sdrk_core::{C32, Delay, Error, Progress, Ratio, Scalar, Timing};
 use sdrk_device::{ErrorKind, SdrkError};
 
 /// The seed of the chunk plans (M50 test 4); plan `k` uses `SEED_PLANS * 100 + k`.
@@ -261,7 +261,7 @@ fn accessors_timing_and_block_size() {
         // The history after a call is the last L - 1 input samples.
         let b = st.block_size();
         let x = noise(&mut rng, 2 * b, 1.0);
-        run_whole(&Fallback, &mut st, &x);
+        run_whole(&Scalar, &mut st, &x);
         assert_eq!(bits(st.history()), bits(&x[2 * b - (l - 1)..]));
         st.reset();
         assert!(
@@ -273,7 +273,7 @@ fn accessors_timing_and_block_size() {
 }
 
 #[test]
-fn the_spectrum_is_the_fallback_fft_and_from_spectrum_equals_new() {
+fn the_spectrum_is_the_scalar_fft_and_from_spectrum_equals_new() {
     let mut rng = Rng::new(SEED + 1);
     for &(l, n) in &CONFIGS {
         let taps = noise(&mut rng, l, 1.0);
@@ -281,19 +281,19 @@ fn the_spectrum_is_the_fallback_fft_and_from_spectrum_equals_new() {
         let mut h = z(n);
         xcorr_spectrum(&taps, &mut h, &plan(n)).unwrap();
         assert_eq!(bits(&h), bits(st.spectrum()), "L {l}, N {n}");
-        // The same spectrum by hand: the taps padded, the fallback forward FFT.
+        // The same spectrum by hand: the taps padded, the scalar forward FFT.
         let mut manual = z(n);
         manual[..l].copy_from_slice(&taps);
-        Fallback
+        Scalar
             .fft(&plan(n), &mut manual, Direction::Forward, Scaling::Default)
             .unwrap();
         assert_eq!(bits(&manual), bits(&h));
         let mut fs = XcorrFftState::from_spectrum(&h[..], l, z(l - 1), z(n), plan(n)).unwrap();
         let b = st.block_size();
         let x = noise(&mut rng, 3 * b, 1.0);
-        let a = run_whole(&Fallback, &mut st, &x);
+        let a = run_whole(&Scalar, &mut st, &x);
         let mut out = z(x.len());
-        Fallback.xcorr_fft(&mut fs, &x, &mut out).unwrap();
+        Scalar.xcorr_fft(&mut fs, &x, &mut out).unwrap();
         assert_eq!(bits(&a), bits(&out), "L {l}, N {n}");
         assert_eq!(bits(st.history()), bits(fs.history()));
     }
@@ -337,7 +337,7 @@ fn an_impulse_reproduces_the_taps_without_a_shift() {
             st.reset();
             let mut x = z(len);
             x[m] = C32::new(1.0, 0.0);
-            let out = run_whole(&Fallback, &mut st, &x);
+            let out = run_whole(&Scalar, &mut st, &x);
             let mut want = vec![(0.0f64, 0.0f64); len];
             for (k, t) in taps.iter().enumerate() {
                 if m + k < len {
@@ -361,7 +361,7 @@ fn a_single_tap_is_a_scaled_delay() {
             let mut st = state(&taps, n);
             let len = 2 * st.block_size();
             let x = noise(&mut rng, len, 1.0);
-            let out = run_whole(&Fallback, &mut st, &x);
+            let out = run_whole(&Scalar, &mut st, &x);
             let want: Vec<(f64, f64)> = (0..len)
                 .map(|i| {
                     if i < d {
@@ -381,13 +381,13 @@ fn a_single_tap_is_a_scaled_delay() {
 }
 
 #[test]
-fn the_fallback_is_the_direct_convolution() {
+fn the_scalar_is_the_direct_convolution() {
     let mut rng = Rng::new(SEED + 5);
     for &(l, n) in &CONFIGS {
         let taps = noise(&mut rng, l, 1.0);
         let mut st = state(&taps, n);
         let x = noise(&mut rng, 3 * st.block_size(), 1.0);
-        let out = run_whole(&Fallback, &mut st, &x);
+        let out = run_whole(&Scalar, &mut st, &x);
         let snr = snr_db(&direct(&taps, &x), &out);
         assert!(snr >= FLOOR_DB, "L {l}, N {n}: {snr:.1} dB");
     }
@@ -395,7 +395,7 @@ fn the_fallback_is_the_direct_convolution() {
 
 #[cfg(feature = "reference")]
 #[test]
-fn the_fallback_agrees_with_the_reference() {
+fn the_scalar_agrees_with_the_reference() {
     use sdrk_core::Reference;
     let mut rng = Rng::new(SEED + 6);
     for &(l, n) in &CONFIGS {
@@ -403,7 +403,7 @@ fn the_fallback_agrees_with_the_reference() {
         let x = noise(&mut rng, 3 * (n - l + 1), 1.0);
         let mut a = state(&taps, n);
         let mut r = state(&taps, n);
-        let f = run_whole(&Fallback, &mut a, &x);
+        let f = run_whole(&Scalar, &mut a, &x);
         let refr = run_whole(&Reference, &mut r, &x);
         let snr = snr_db(&as_f64(&refr), &f);
         assert!(snr >= FLOOR_DB, "L {l}, N {n}: {snr:.1} dB");
@@ -429,11 +429,11 @@ fn reset_gives_the_output_of_a_fresh_state() {
     let mut st = state(&taps, 512);
     let b = st.block_size();
     let x = noise(&mut rng, 3 * b, 1.0);
-    let first = run_whole(&Fallback, &mut st, &x);
+    let first = run_whole(&Scalar, &mut st, &x);
     let y = noise(&mut rng, 2 * b, 1.0);
-    run_whole(&Fallback, &mut st, &y);
+    run_whole(&Scalar, &mut st, &y);
     st.reset();
-    let again = run_whole(&Fallback, &mut st, &x);
+    let again = run_whole(&Scalar, &mut st, &x);
     assert_eq!(bits(&first), bits(&again));
 }
 
@@ -459,7 +459,7 @@ fn only_whole_blocks_are_consumed() {
         (b - 1, b - 1),
     ] {
         let before = bits(st.history());
-        let p = Fallback.xcorr_fft(&mut st, &x[..i], &mut out[..o]).unwrap();
+        let p = Scalar.xcorr_fft(&mut st, &x[..i], &mut out[..o]).unwrap();
         assert_eq!(p, Progress::default(), "input {i}, output {o}");
         assert_eq!(bits(st.history()), before);
     }
@@ -472,7 +472,7 @@ fn only_whole_blocks_are_consumed() {
         (5 * b + 7, 5 * b, 5),
     ] {
         st.reset();
-        let p = Fallback.xcorr_fft(&mut st, &x[..i], &mut out[..o]).unwrap();
+        let p = Scalar.xcorr_fft(&mut st, &x[..i], &mut out[..o]).unwrap();
         assert_eq!(
             p,
             Progress {
@@ -534,10 +534,10 @@ fn twenty_chunk_plans_give_the_bits_of_the_whole_run() {
         let taps = noise(&mut rng, l, 1.0);
         let mut st = state(&taps, n);
         let x = noise(&mut rng, 6 * st.block_size(), 1.0);
-        let whole = run_whole(&Fallback, &mut st, &x);
+        let whole = run_whole(&Scalar, &mut st, &x);
         for plan in 0..20 {
             st.reset();
-            chunked(&Fallback, &mut st, &x, &whole, SEED_PLANS * 100 + plan);
+            chunked(&Scalar, &mut st, &x, &whole, SEED_PLANS * 100 + plan);
         }
     }
 }
@@ -553,7 +553,7 @@ fn silence_gives_exact_zeros_and_a_full_scale_impulse_the_taps() {
         let taps = noise(&mut rng, l, 1.0);
         let mut st = state(&taps, n);
         let len = 3 * st.block_size();
-        let out = run_whole(&Fallback, &mut st, &z(len));
+        let out = run_whole(&Scalar, &mut st, &z(len));
         assert!(
             out.iter().all(|v| v.re == 0.0 && v.im == 0.0),
             "L {l}, N {n}"
@@ -565,7 +565,7 @@ fn silence_gives_exact_zeros_and_a_full_scale_impulse_the_taps() {
         let m = len / 2;
         x[m] = s;
         st.reset();
-        let out = run_whole(&Fallback, &mut st, &x);
+        let out = run_whole(&Scalar, &mut st, &x);
         let snr = snr_db(&direct(&taps, &x), &out);
         assert!(snr >= FLOOR_DB, "L {l}, N {n}: {snr:.1} dB");
     }
@@ -580,7 +580,7 @@ fn a_special_value_spoils_at_most_the_two_blocks_whose_windows_hold_it() {
         let b = st.block_size();
         let len = 5 * b;
         let x = noise(&mut rng, len, 1.0);
-        let clean = run_whole(&Fallback, &mut st, &x);
+        let clean = run_whole(&Scalar, &mut st, &x);
         // In the middle of block 2, and among the last L - 1 samples of block 2.
         let positions = [2 * b + b / 2, 3 * b - 1, 3 * b - (l - 1).max(1)];
         for at in positions {
@@ -593,7 +593,7 @@ fn a_special_value_spoils_at_most_the_two_blocks_whose_windows_hold_it() {
                         C32::new(v, 0.5)
                     };
                     st.reset();
-                    let out = run_whole(&Fallback, &mut st, &y);
+                    let out = run_whole(&Scalar, &mut st, &y);
                     let first = at / b;
                     // The next block holds the sample in its history when it is among the last
                     // L - 1 samples of its block.
@@ -638,7 +638,7 @@ fn the_largest_fft_with_the_longest_taps() {
     let b = st.block_size();
     assert_eq!(b, l + 1);
     let x = noise(&mut rng, 2 * b, 1.0);
-    let out = run_whole(&Fallback, &mut st, &x);
+    let out = run_whole(&Scalar, &mut st, &x);
     let want: Vec<(f64, f64)> = (0..x.len())
         .map(|i| {
             let (mut re, mut im) = (0.0f64, 0.0f64);
@@ -658,7 +658,7 @@ fn the_largest_fft_with_the_longest_taps() {
     assert!(snr >= FLOOR_DB, "N 65536, L 32768: {snr:.1} dB");
     assert_eq!(bits(st.history()), bits(&x[2 * b - (l - 1)..]));
     st.reset();
-    let silent = run_whole(&Fallback, &mut st, &z(b));
+    let silent = run_whole(&Scalar, &mut st, &z(b));
     assert!(silent.iter().all(|v| v.re == 0.0 && v.im == 0.0));
 }
 

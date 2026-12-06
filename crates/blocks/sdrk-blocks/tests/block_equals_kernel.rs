@@ -651,7 +651,7 @@ fn convert_out_real_equals_the_kernel() {
 /// scale is the documented phase step `k = deviation_hz / fs * 2^32` per unit of amplitude;
 /// the phase is carried across buffers. A runtime change of `deviation_hz` keeps the phase:
 /// the kernel continues with a new state at the same phase. `fm_mod` is bit-exact with the
-/// fallback on every backend, so every cut plan is compared bit for bit.
+/// scalar on every backend, so every cut plan is compared bit for bit.
 fn fm_mod_equals_kernel<T: BlockSample>(deviation_hz: f64, fs: u64, next_hz: f64)
 where
     Sdrk: FmMod<T>,
@@ -728,7 +728,7 @@ fn fm_mod_equals_the_kernel() {
 /// `AmModBlock` equals `am_mod` with `carrier` and `depth` of the configuration converted once
 /// to `f32`; a runtime change of `depth` applies from the next call on. The input holds a tone
 /// with noise, full scale in both directions, values beyond full scale and (`f32`) NaN and
-/// infinities. `am_mod` is bit-exact with the fallback on every backend, so every cut plan is
+/// infinities. `am_mod` is bit-exact with the scalar on every backend, so every cut plan is
 /// compared bit for bit.
 fn am_mod_equals_kernel<T: BlockSample>(carrier: f64, depth: f64, next_depth: f64)
 where
@@ -824,7 +824,7 @@ fn impulsive<T: BlockSample>(n: usize) -> Vec<T> {
 /// (`D = floor(lookahead_s fs + 0.5)` samples of history; threshold, time constant and hold as
 /// given), in one piece and over the 20 cut plans; a runtime change of `threshold_db` at sample
 /// `CHANGE_AT` equals the kernel with `set_threshold_db` at the same sample. The kernel stays
-/// with the fallback on every backend, so every comparison is bit for bit.
+/// with the scalar on every backend, so every comparison is bit for bit.
 fn noise_blank_equals_kernel<T: BlockSample>(cfg: &NoiseBlankConfig, fs: u64, next_db: f64)
 where
     Sdrk: NoiseBlank<T>,
@@ -923,7 +923,7 @@ fn noise_blank_equals_the_kernel() {
 /// `AutoNotchRealBlock` equals `auto_notch` with `taps` zero weights, a history of
 /// `taps + delay` samples and `mu` as `f32`, in one piece and over the 20 cut plans; a runtime
 /// change of `mu` at sample `CHANGE_AT` equals the kernel with `set_mu` at the same sample.
-/// The kernel stays with the fallback, so every comparison is bit for bit.
+/// The kernel stays with the scalar, so every comparison is bit for bit.
 fn auto_notch_equals_kernel(cfg: &AutoNotchConfig, next_mu: f64) {
     let fs = 8_000;
     // Two tones and noise; a NaN and an infinity in the middle.
@@ -1034,7 +1034,7 @@ fn stereo_audio(n: usize, fs: f64) -> Vec<C32> {
 /// `PreemphLimitBlock<C32>` equals `preemph_limit_stereo` with the coefficients of
 /// `preemphasis_coefs` (`[1, 0, 0]` without pre-emphasis), in one piece and over the 20 cut
 /// plans; a runtime change of `limit` at `CHANGE_AT` equals `set_limit` at the same sample.
-/// The kernel stays with the fallback on every backend, so the comparison is bit for bit.
+/// The kernel stays with the scalar on every backend, so the comparison is bit for bit.
 fn preemph_limit_stereo_equals_kernel(cfg: &PreemphLimitConfig, fs: u64, next_limit: f64) {
     let input = stereo_audio(4000, fs as f64);
     let what = format!("preemph_limit stereo {cfg:?} at {fs} Hz");

@@ -8,7 +8,7 @@
 //! | Variant | `RUSTFLAGS` | Cargo features |
 //! | --- | --- | --- |
 //! | `simd` | `-C target-feature=+simd128` | none |
-//! | `scalar` | `--cfg sdrk_fallback_only` | none |
+//! | `scalar` | `--cfg sdrk_scalar_only` | none |
 //! | `relaxed` (only with `--relaxed`) | `-C target-feature=+simd128,+relaxed-simd` | `relaxed-simd` |
 #![allow(clippy::print_stdout, clippy::print_stderr)]
 
@@ -38,10 +38,10 @@ pub struct Variant {
     pub features: &'static [&'static str],
 }
 
-/// The scalar build: the portable fallback only, no SIMD instructions.
+/// The scalar build: the portable scalar only, no SIMD instructions.
 pub const SCALAR: Variant = Variant {
     name: "scalar",
-    rustflags: "--cfg sdrk_fallback_only",
+    rustflags: "--cfg sdrk_scalar_only",
     features: &[],
 };
 

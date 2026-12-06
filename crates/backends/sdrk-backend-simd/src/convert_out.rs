@@ -3,7 +3,7 @@
 //!
 //! The same formats as in `convert` run vectorised (`U8`, `I8` and little-endian `I16`; for the
 //! real kernels `RS16` and the real 8-bit formats, through the same code with one value per
-//! sample); the rest goes to the fallback. Bit-exact with the fallback: `x * full_scale +
+//! sample); the rest goes to the scalar. Bit-exact with the scalar: `x * full_scale +
 //! offset` rounded to the nearest integer with ties to even, saturation and NaN as amplitude 0.
 //!
 //! - `I16` and `I8` have a power-of-two scale and no offset, so `v = x * scale` is exact in
@@ -45,7 +45,7 @@
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
 use sdrk_core::kernels::convert::{ConvertOut, ConvertOutReal};
-use sdrk_core::{C32, CQ15, Fallback, Q15, Result};
+use sdrk_core::{C32, CQ15, Q15, Result, Scalar};
 use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
 
 use crate::Simd;
@@ -82,7 +82,7 @@ fn real_kind(format: &SampleFormat) -> Option<Kind> {
     }
 }
 
-/// Number of output bytes for the fast path, else `None` (the fallback reports the error).
+/// Number of output bytes for the fast path, else `None` (the scalar reports the error).
 fn fast_bytes(kind: Kind, components: usize, output_len: usize) -> Option<usize> {
     let bytes = components.checked_mul(kind.width())?;
     (output_len >= bytes).then_some(bytes)
@@ -780,13 +780,13 @@ mod wasm {
         /// `I16`: `f32x4.nearest` rounds to even, `i32x4.trunc_sat_f32x4_s` saturates and gives
         /// 0 for NaN, the narrowing saturates.
         ///
-        /// `I8` and `U8` (O5) in the form of the compiled fallback: the value `v` (`I8`:
+        /// `I8` and `U8` (O5) in the form of the compiled scalar: the value `v` (`I8`:
         /// `x * 128`; `U8`: the `d` of the generic code, whose rounding to even is the result
         /// before the offset) clamped to `[-128, 127]` with `f32x4.pmin` and `f32x4.pmax`
         /// (which keep NaN), rounded to even by the addition of [`MAGIC`], NaN cleared by the
         /// mask of `v == v`, and the low byte of every lane taken ([`low_bytes`]). The
         /// rounding of the clamped value is the saturation of the rounded value (the bounds
-        /// are integers), so the bytes are those of the fallback. Cranelift translates
+        /// are integers), so the bytes are those of the scalar. Cranelift translates
         /// `i32x4.trunc_sat_f32x4_s` into seven instructions (the NaN mask and the fix of the
         /// overflow) and LLVM the two narrowings into clamps of the 32-bit lanes and byte
         /// shuffles; here a value costs the clamp, the mask and one addition.
@@ -932,13 +932,13 @@ impl ConvertOut<C32> for Simd {
         output: &mut [u8],
     ) -> Result<usize> {
         let Some(kind) = fast_kind(format) else {
-            return Fallback.convert_out(format, input, output);
+            return Scalar.convert_out(format, input, output);
         };
         let Some(bytes) = fast_bytes(kind, input.len().saturating_mul(2), output.len()) else {
-            return Fallback.convert_out(format, input, output);
+            return Scalar.convert_out(format, input, output);
         };
         let Some(out) = output.get_mut(..bytes) else {
-            return Fallback.convert_out(format, input, output);
+            return Scalar.convert_out(format, input, output);
         };
         let input: &[f32] = bytemuck::cast_slice(input);
         dispatch!(simd => f32_out(simd, kind, input, out));
@@ -954,13 +954,13 @@ impl ConvertOut<CQ15> for Simd {
         output: &mut [u8],
     ) -> Result<usize> {
         let Some(kind) = fast_kind(format) else {
-            return Fallback.convert_out(format, input, output);
+            return Scalar.convert_out(format, input, output);
         };
         let Some(bytes) = fast_bytes(kind, input.len().saturating_mul(2), output.len()) else {
-            return Fallback.convert_out(format, input, output);
+            return Scalar.convert_out(format, input, output);
         };
         let Some(out) = output.get_mut(..bytes) else {
-            return Fallback.convert_out(format, input, output);
+            return Scalar.convert_out(format, input, output);
         };
         let bytes_in: &[u8] = bytemuck::cast_slice(input);
         let input: &[i16] = bytemuck::cast_slice(input);
@@ -982,13 +982,13 @@ impl ConvertOutReal<f32> for Simd {
         output: &mut [u8],
     ) -> Result<usize> {
         let Some(kind) = real_kind(format) else {
-            return Fallback.convert_out_real(format, input, output);
+            return Scalar.convert_out_real(format, input, output);
         };
         let Some(bytes) = fast_bytes(kind, input.len(), output.len()) else {
-            return Fallback.convert_out_real(format, input, output);
+            return Scalar.convert_out_real(format, input, output);
         };
         let Some(out) = output.get_mut(..bytes) else {
-            return Fallback.convert_out_real(format, input, output);
+            return Scalar.convert_out_real(format, input, output);
         };
         dispatch!(simd => f32_out(simd, kind, input, out));
         Ok(bytes)
@@ -1003,13 +1003,13 @@ impl ConvertOutReal<Q15> for Simd {
         output: &mut [u8],
     ) -> Result<usize> {
         let Some(kind) = real_kind(format) else {
-            return Fallback.convert_out_real(format, input, output);
+            return Scalar.convert_out_real(format, input, output);
         };
         let Some(bytes) = fast_bytes(kind, input.len(), output.len()) else {
-            return Fallback.convert_out_real(format, input, output);
+            return Scalar.convert_out_real(format, input, output);
         };
         let Some(out) = output.get_mut(..bytes) else {
-            return Fallback.convert_out_real(format, input, output);
+            return Scalar.convert_out_real(format, input, output);
         };
         let bytes_in: &[u8] = bytemuck::cast_slice(input);
         let input: &[i16] = bytemuck::cast_slice(input);

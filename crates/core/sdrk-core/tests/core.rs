@@ -365,7 +365,7 @@ fn public_types_are_send_sync() {
     assert_ss::<RatioKind>();
     assert_ss::<Progress>();
     assert_ss::<Acc64>();
-    assert_ss::<sdrk_core::Fallback>();
+    assert_ss::<sdrk_core::Scalar>();
     #[cfg(feature = "reference")]
     assert_ss::<sdrk_core::Reference>();
 }
@@ -374,7 +374,7 @@ fn public_types_are_send_sync() {
 
 mod scale {
     use super::*;
-    use sdrk_core::Fallback;
+    use sdrk_core::Scalar;
     use sdrk_core::kernels::basic::Scale;
 
     fn snr_db(reference: &[C32], out: &[C32]) -> f64 {
@@ -393,16 +393,16 @@ mod scale {
     }
 
     #[test]
-    fn fallback_c32_values() -> Result<()> {
+    fn scalar_c32_values() -> Result<()> {
         let input = [C32::new(1.0, -2.0), C32::new(0.0, 4.0)];
         let mut out = [C32::default(); 2];
-        Fallback.scale(&input, &mut out, -0.5)?;
+        Scalar.scale(&input, &mut out, -0.5)?;
         assert_eq!(out, [C32::new(-0.5, 1.0), C32::new(-0.0, -2.0)]);
         Ok(())
     }
 
     #[test]
-    fn fallback_cq15_values() -> Result<()> {
+    fn scalar_cq15_values() -> Result<()> {
         let input = [
             CQ15 {
                 re: Q15(16384),
@@ -414,7 +414,7 @@ mod scale {
             },
         ];
         let mut out = [CQ15::default(); 2];
-        Fallback.scale(&input, &mut out, Q15(16384))?;
+        Scalar.scale(&input, &mut out, Q15(16384))?;
         assert_eq!(
             out[0],
             CQ15 {
@@ -423,7 +423,7 @@ mod scale {
             }
         );
         // -1 * -1 saturates to the maximum.
-        Fallback.scale(&input, &mut out, Q15::MIN)?;
+        Scalar.scale(&input, &mut out, Q15::MIN)?;
         assert_eq!(
             out[1],
             CQ15 {
@@ -438,27 +438,27 @@ mod scale {
     fn f32_edge_values() -> Result<()> {
         let input = [C32::new(f32::NAN, f32::INFINITY), C32::new(f32::MAX, 0.0)];
         let mut out = [C32::default(); 2];
-        Fallback.scale(&input, &mut out, 2.0)?;
+        Scalar.scale(&input, &mut out, 2.0)?;
         assert!(out[0].re.is_nan());
         assert_eq!(out[0].im, f32::INFINITY);
         assert_eq!(out[1].re, f32::INFINITY);
         let zeros = [C32::default(); 3];
         let mut o3 = [C32::new(1.0, 1.0); 3];
-        Fallback.scale(&zeros, &mut o3, 123.0)?;
+        Scalar.scale(&zeros, &mut o3, 123.0)?;
         assert_eq!(o3, zeros);
         Ok(())
     }
 
     #[test]
     fn empty_input_is_ok() -> Result<()> {
-        Fallback.scale(&[] as &[C32], &mut [], 1.0)?;
+        Scalar.scale(&[] as &[C32], &mut [], 1.0)?;
         Ok(())
     }
 
     #[test]
     fn length_mismatch() {
         let mut out = [C32::default(); 3];
-        let e = Fallback.scale(&[C32::default(); 2], &mut out, 1.0);
+        let e = Scalar.scale(&[C32::default(); 2], &mut out, 1.0);
         assert_eq!(
             e,
             Err(Error::LengthMismatch {
@@ -467,7 +467,7 @@ mod scale {
             })
         );
         let mut outq = [CQ15::default(); 1];
-        let e = Fallback.scale(&[CQ15::default(); 2], &mut outq, Q15(1));
+        let e = Scalar.scale(&[CQ15::default(); 2], &mut outq, Q15(1));
         assert_eq!(
             e,
             Err(Error::LengthMismatch {
@@ -491,7 +491,7 @@ mod scale {
             let gain = 0.37f32;
             let mut a = vec![C32::default(); 4096];
             let mut b = vec![C32::default(); 4096];
-            Fallback.scale(&input, &mut a, gain)?;
+            Scalar.scale(&input, &mut a, gain)?;
             Reference.scale(&input, &mut b, gain)?;
             assert!(snr_db(&b, &a) >= 140.0);
             Ok(())
@@ -504,7 +504,7 @@ mod scale {
             for gain in [Q15(12345), Q15::MIN, Q15::MAX, Q15(0), Q15(-1)] {
                 let mut a = vec![CQ15::default(); 4096];
                 let mut b = vec![CQ15::default(); 4096];
-                Fallback.scale(&input, &mut a, gain)?;
+                Scalar.scale(&input, &mut a, gain)?;
                 Reference.scale(&input, &mut b, gain)?;
                 assert_eq!(a, b);
             }

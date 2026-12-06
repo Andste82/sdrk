@@ -74,7 +74,7 @@ fn check_channels(channels: usize) -> Result<()> {
 ///
 /// ```
 /// use sdrk_core::kernels::channelize::{Channelize, ChannelizeState};
-/// use sdrk_core::{C32, Fallback};
+/// use sdrk_core::{C32, Scalar};
 /// // 4 channels with 4 taps per branch: a prototype of 16 taps (here a plain average).
 /// let mut state =
 ///     ChannelizeState::<C32, _, _, _>::new([1.0f32 / 16.0; 16], 4, [C32::default(); 32], [C32::default(); 2])?;
@@ -86,7 +86,7 @@ fn check_channels(channels: usize) -> Result<()> {
 ///     })
 ///     .collect();
 /// let mut output = vec![C32::default(); 4 * 32];
-/// let p = Fallback.channelize(&mut state, &input, &mut output)?;
+/// let p = Scalar.channelize(&mut state, &input, &mut output)?;
 /// assert_eq!((p.consumed, p.produced), (64, 128)); // 32 steps of 4 channels
 /// let last = &output[124..128];
 /// assert!(last[0].norm_sqr() < 1e-12 && last[2].norm_sqr() < 1e-12 && last[3].norm_sqr() < 1e-12);
@@ -575,7 +575,7 @@ pub fn branch_sums(taps: &[f32], window: &[C32], swap: bool, group: &mut [C32]) 
 
 /// The forward unnormalised FFT of one output group: the `fft` kernel of `fft` for 16 points and
 /// more, an in-place radix-2 decimation-in-time transform over the plan's twiddles for 4 and 8
-/// points (the order of the fallback FFT: the bit-reversal permutation, then the stages with the
+/// points (the order of the scalar FFT: the bit-reversal permutation, then the stages with the
 /// butterfly `a + w b`, `a - w b`, the product in f32 without FMA).
 ///
 /// # Errors

@@ -17,7 +17,7 @@ Name: **SDRk**, pronounced *shark* (Software-Defined Radio Kernels). SDRk is use
 
 **Scope rule:** the repo contains only reusable SDR building blocks and what is needed to verify them. Applications, UIs, demos, services and device drivers live in their own repos.
 
-1. **Kernels, not a SIMD abstraction:** a reference, a fallback and optional protokernels per backend.
+1. **Kernels, not a SIMD abstraction:** a reference, a scalar and optional protokernels per backend.
 2. **Four internal sample types:** `C32`, `CQ15`, `f32`, `Q15`; conversion only at the edges.
 3. **Everything up to and including `blocks` is `no_std` and heap-free.** States are generic over their storage; heap only in `pipeline`, `io`, `bindings`.
 4. **Traits per sample type;** the facade composes per kernel which backend runs it.
@@ -43,7 +43,7 @@ sdrk-pipeline | sdrk-io    JSON/YAML, schema, build, runner, events | SigMF, WAV
 sdrk-blocks                filter design, DDC/DUC, mod/demod, spectrum, descriptions
 sdrk (facade)              picks the fastest available backend per kernel and platform
 sdrk-backend-*             simd | arm-dsp | helium | rvv | esp-pie   (optional)
-sdrk-core                  sample types, states, kernel traits, reference, fallback
+sdrk-core                  sample types, states, kernel traits, reference, scalar
 sdrk-device                driver interface, SampleFormat, time types (stable, 1.0 early)
 sdrk-testkit               beside every layer: generators, VirtualDevice, loopback, suite
 ```
@@ -91,9 +91,9 @@ Phases 0 to 3 are the core: after them the library is usable, tested and produce
 
 - **`sdrk-device`:** `SampleFormat`; RX and TX streams; per-block metadata (sample index, gap, overflow/underrun, burst start/end, start time); time types (u64 sample index, rate as fraction, time anchor as integer ns + source)
 - **`sdrk-core`:** sample types, states with `reset()`, kernel traits per category and sample type, history buffer for sliding windows, helper macro for per-sample kernels
-- **Facade:** per-kernel composition, initially fallback only
+- **Facade:** per-kernel composition, initially scalar only
 - **Q15 conventions** (rounding, saturation, scaling), aligned with CMSIS-DSP
-- **Kernels:** f64 reference and fallback for `convert`, `rotate`, `fir`
+- **Kernels:** f64 reference and scalar for `convert`, `rotate`, `fir`
 - **Rules:** everything `Send` (compile-time check); no panics
 - **Testkit:** PRNG, `tone`, `noise`, `VirtualDevice` (RX/TX, anchors, retune events), `Compare`, block-size invariance, `suite()`
 - **Tests:** math tests, exhaustive `convert`, proptest, extreme inputs (silence, full scale, NaN)
@@ -106,7 +106,7 @@ Phases 0 to 3 are the core: after them the library is usable, tested and produce
 - **Receive:** `convert` extended to all input formats incl. packed 10/12-bit and MSB/LSB alignment, `fir_decimate`, `resample`, `quad_demod`, `deemphasis`, `window`, `mag_sq`, `power_db`
 - **Front-end correction:** `dc_block` (needed for almost every RTL-SDR recording)
 - **Transmit:** `convert_out` (rounding, saturation, packing), `fir_interpolate`, `fm_mod`
-- **Own FFT:** reference (naive DFT), radix-2 fallback in f32 and Q15 (fixed and block-floating-point scaling), complex/real/inverse, static twiddles; spectrum blocks account for the block exponent (+6.02 dB per shift)
+- **Own FFT:** reference (naive DFT), radix-2 scalar in f32 and Q15 (fixed and block-floating-point scaling), complex/real/inverse, static twiddles; spectrum blocks account for the block exponent (+6.02 dB per shift)
 - **Fused kernels** with default implementation: `ddc`, `duc`, `fm_demod`. A fused variant is kept only if its simulated cycles per sample beat the chained single kernels (lesson from GNU Radio 4); otherwise the default chaining stays.
 - Every kernel declares its rate ratio (fraction, constant/variable) and group delay
 - **Golden samples** from SciPy and GNU Radio; numeric contracts in `kernels.md`
@@ -249,7 +249,7 @@ Phases 0 to 3 are the core: after them the library is usable, tested and produce
 
 Correctness rests on a chain of trust; performance is measured against established libraries at equal accuracy.
 
-**Chain of trust:** math properties and golden samples (SciPy, GNU Radio, CMSIS-DSP conventions) validate the f64 reference; the reference validates the fallback and every backend; end-to-end measurements and loopback check plausibility.
+**Chain of trust:** math properties and golden samples (SciPy, GNU Radio, CMSIS-DSP conventions) validate the f64 reference; the reference validates the scalar and every backend; end-to-end measurements and loopback check plausibility.
 
 | Where | What runs |
 | --- | --- |
@@ -269,8 +269,8 @@ Q15 results are bit-exact for simple kernels and bound to a minimum SNR for filt
 | AArch64 | QEMU user mode with the block-count plugin, simulated cycles by `cargo measure` | VOLK |
 | Cortex-M4/M33/M55 | QEMU system mode with the instruction-count plugin | CMSIS-DSP |
 | ESP32-P4/S3 | S3: QEMU instruction-count plugin in the Espressif QEMU fork (plugin-enabled build; plugin support and PIE emulation unverified, otherwise static counting as for the P4); P4: static instruction count of the inner loops from the disassembly, as esp-emulator only samples | ESP-DSP |
-| RISC-V V | QEMU with the instruction-count plugin | own scalar fallback (no established library) |
-| WASM | the module compiled ahead of time by the pinned Cranelift of wasmtime to x86-64-v3 code, callgrind on `wasmtime run`, simulated cycles by `cargo measure` on the models of `avx2` (O4) | rustfft (`wasm_simd`) for the `C32` FFT and `rfft`, KissFFT for the `CQ15` FFT, VOLK compiled for wasm32 for `mag_sq` and the conversions (its other kernels as information, decision D12); our fallback for the kernels without an established library |
+| RISC-V V | QEMU with the instruction-count plugin | own scalar (no established library) |
+| WASM | the module compiled ahead of time by the pinned Cranelift of wasmtime to x86-64-v3 code, callgrind on `wasmtime run`, simulated cycles by `cargo measure` on the models of `avx2` (O4) | rustfft (`wasm_simd`) for the `C32` FFT and `rfft`, KissFFT for the `CQ15` FFT, VOLK compiled for wasm32 for `mag_sq` and the conversions (its other kernels as information, decision D12); our scalar for the kernels without an established library |
 
 | Cycles per sample vs. reference library (both core models of the level) | Meaning |
 | --- | --- |
@@ -284,7 +284,7 @@ Comparisons hold accuracy at least equal (within 1 dB or better), shown by the e
 
 **Measurement policy (D32 to D34, issue #20; details in [performance.md](performance.md#measurement-policy) and [kernels.md](kernels.md#accuracy-policy)):**
 
-- **Fair comparison.** Every SIMD branch is compared with an established library at the same level, with the same algorithm class and the same work; the fallback with established scalar code. SIMD against our own fallback is at most `info`, never a gate. Without any fair reference, the efficiency of the branch is judged instead.
+- **Fair comparison.** Every SIMD branch is compared with an established library at the same level, with the same algorithm class and the same work; the scalar with established scalar code. SIMD against our own scalar is at most `info`, never a gate. Without any fair reference, the efficiency of the branch is judged instead.
 - **Speed, not only work.** Instructions measure work. The branch of each instruction-set level on out-of-order cores is judged by cycles per sample simulated with `llvm-mca` (one reference core model and one counter-model per level, ratios only, no real hardware, no calibration), together with its efficiency (port bound / cycles); since M13.1 these cycles are the only speed measure there, with the release gate of 1.10 on both models. Instructions stay the gate on in-order cores and WASM only.
 - **Accuracy against the optimum.** The f64 golden is the mathematical optimum and the first target, for float and Q15 kernels. An established library is a yardstick only where the optimum cannot be reached by principle or data type. Regression guards close to the measured SNR complement the loose contract floors.
 
@@ -348,17 +348,17 @@ A server with an SDR, a web UI and MCP access: mark a signal in the waterfall, t
 | Topic | Decision |
 | --- | --- |
 | Name | **SDRk** in text, code comments and documentation, pronounced shark (Software-Defined Radio Kernels); lowercase `sdrk` everywhere else in code |
-| Support tiers | Tier 1 (every commit, a failure blocks the merge): x86-64, AArch64, wasm32, Cortex-M4. Tier 2 (nightly): RISC-V, Cortex-M55; ESP32-P4/S3 paused in CI (D201). Tier 3 (builds, not tested): every other Rust target via the fallback |
+| Support tiers | Tier 1 (every commit, a failure blocks the merge): x86-64, AArch64, wasm32, Cortex-M4. Tier 2 (nightly): RISC-V, Cortex-M55; ESP32-P4/S3 paused in CI (D201). Tier 3 (builds, not tested): every other Rust target via the scalar |
 | Q15 format | Q1.15 in `i16`, range −1 to 1 − 2⁻¹⁵ |
 | Q15 rounding | round half up: add ½ LSB, then arithmetic shift |
 | Q15 overflow | always saturate, never wrap (−1 × −1 saturates to the maximum) |
 | Q15 multiply | (a · b + 2¹⁴) >> 15, saturated |
-| Q15 accumulation | reference and fallback in `i64`; fast variants may use `i32` with documented headroom; round and saturate once at the end |
+| Q15 accumulation | reference and scalar in `i64`; fast variants may use `i32` with documented headroom; round and saturate once at the end |
 | Q15 FFT scaling | two modes from the start: fixed (halve after every stage in both directions, output scaled by 1/N, cannot overflow for inputs with |x| ≤ 1; matches CMSIS-DSP; forward then inverse returns x/N) and block floating point (halve only when overflow threatens, one shared exponent per block, returned with the result; use it when precision matters, e.g. round trips); one exponent rule for every type and direction: unnormalized sum = output · 2^exponent (C32 forward 0; C32 inverse and Q15 fixed log2 N; BFP = sum of the per-stage shifts); FFT only, not streaming filters |
 | f32 → Q15 | round and saturate; NaN → 0, ±∞ → ±maximum |
 | f32 denormals | feedback states (IIR, deemphasis, AGC, PLL) are flushed to zero below 1e-30; no reliance on CPU flush-to-zero modes, so results stay identical across backends |
 | Byte order | little-endian targets only (all current targets are); zero-copy reinterpretation relies on it; big-endian is not supported |
-| Bit-exactness | reference and fallback always; accelerated variants bit-exact for simple kernels, minimum SNR otherwise; WASM relaxed SIMD is opt-in and only bound to the numeric contract's tolerance |
+| Bit-exactness | reference and scalar always; accelerated variants bit-exact for simple kernels, minimum SNR otherwise; WASM relaxed SIMD is opt-in and only bound to the numeric contract's tolerance |
 | Fused kernels | kept only if their simulated cycles per sample beat the chained single kernels |
 | Performance target | simulated cycles per sample vs. the established library on both core models of each level: goal ≤ 1.00×, release limit ≤ 1.10×, dev ≤ 1.50× (decision D14, restated in cycles by M13.1/D2708; D33); instruction counts only for `simd128` and in-order cores |
 | Counting on ESP32 | S3: QEMU instruction-count plugin (plugin-enabled build of the Espressif fork); P4: static count of the inner loops from the disassembly; exact counting in esp-emulator would be a welcome upstream contribution |

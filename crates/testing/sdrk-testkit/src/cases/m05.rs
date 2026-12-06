@@ -1,6 +1,6 @@
 //! Suite cases of the first kernels: `convert`, `rotate` and `fir`.
 //!
-//! Every case compares `Fallback` (and the facade) with `Reference`; no files
+//! Every case compares `Scalar` (and the facade) with `Reference`; no files
 //! are read, so the cases run on microcontrollers too.
 
 use num_complex::Complex64;
@@ -9,9 +9,7 @@ use sdrk_core::kernels::convert::{Convert, ConvertReal};
 use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::num::q15_from_f64;
-use sdrk_core::{
-    C32, CQ15, ComplexSample, Fallback, Progress, Q15, Rate, Reference, Sample, Timing,
-};
+use sdrk_core::{C32, CQ15, ComplexSample, Progress, Q15, Rate, Reference, Sample, Scalar, Timing};
 use sdrk_device::{Layout, SampleFormat, formats};
 
 use crate::arena::Arena;
@@ -62,22 +60,22 @@ fn check_real_format(
 ) -> Result<(), Failure> {
     const N: usize = 128;
     let (mut fa, mut fb, mut fc) = ([0f32; N], [0f32; N], [0f32; N]);
-    let n = ConvertReal::<f32>::convert_real(&Fallback, format, raw, &mut fa)?;
+    let n = ConvertReal::<f32>::convert_real(&Scalar, format, raw, &mut fa)?;
     ensure(n == N, || fail("real sample count"))?;
     ConvertReal::<f32>::convert_real(&Reference, format, raw, &mut fb)?;
     ConvertReal::<f32>::convert_real(&Sdrk, format, raw, &mut fc)?;
     ensure(bit_exact(&fa, &fb).is_none(), || {
-        fail("real f32: fallback differs from reference")
+        fail("real f32: scalar differs from reference")
     })?;
     ensure(bit_exact(&fa, &fc).is_none(), || {
         fail("real f32: facade differs")
     })?;
     let (mut qa, mut qb, mut qc) = ([Q15(0); N], [Q15(0); N], [Q15(0); N]);
-    ConvertReal::<Q15>::convert_real(&Fallback, format, raw, &mut qa)?;
+    ConvertReal::<Q15>::convert_real(&Scalar, format, raw, &mut qa)?;
     ConvertReal::<Q15>::convert_real(&Reference, format, raw, &mut qb)?;
     ConvertReal::<Q15>::convert_real(&Sdrk, format, raw, &mut qc)?;
     ensure(bit_exact(&qa, &qb).is_none(), || {
-        fail("real q15: fallback differs from reference")
+        fail("real q15: scalar differs from reference")
     })?;
     ensure(bit_exact(&qa, &qc).is_none(), || {
         fail("real q15: facade differs")
@@ -122,22 +120,22 @@ pub(super) fn convert_all_formats_vs_encoder(arena: &mut Arena<'_>) -> Result<()
             continue;
         }
         ensure(
-            Convert::<C32>::convert(&Fallback, format, raw, c32_fb)? == N,
+            Convert::<C32>::convert(&Scalar, format, raw, c32_fb)? == N,
             || fail("sample count"),
         )?;
         Convert::<C32>::convert(&Reference, format, raw, c32_rf)?;
         Convert::<C32>::convert(&Sdrk, format, raw, c32_fac)?;
         ensure(bit_exact(c32_fb, c32_rf).is_none(), || {
-            fail("c32: fallback differs from reference")
+            fail("c32: scalar differs from reference")
         })?;
         ensure(bit_exact(c32_fb, c32_fac).is_none(), || {
             fail("c32: facade differs")
         })?;
-        Convert::<CQ15>::convert(&Fallback, format, raw, q_fb)?;
+        Convert::<CQ15>::convert(&Scalar, format, raw, q_fb)?;
         Convert::<CQ15>::convert(&Reference, format, raw, q_rf)?;
         Convert::<CQ15>::convert(&Sdrk, format, raw, q_fac)?;
         ensure(bit_exact(q_fb, q_rf).is_none(), || {
-            fail("cq15: fallback differs from reference")
+            fail("cq15: scalar differs from reference")
         })?;
         ensure(bit_exact(q_fb, q_fac).is_none(), || {
             fail("cq15: facade differs")
@@ -180,7 +178,7 @@ pub(super) fn rotate_c32_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failu
         for n in [&mut a, &mut b, &mut d] {
             n.set_phase(phase);
         }
-        Rotate::<C32>::rotate(&Fallback, &mut a, input, fb)?;
+        Rotate::<C32>::rotate(&Scalar, &mut a, input, fb)?;
         Rotate::<C32>::rotate(&Reference, &mut b, input, rf)?;
         Rotate::<C32>::rotate(&Sdrk, &mut d, input, fac)?;
         for (w, r) in want.iter_mut().zip(rf.iter()) {
@@ -235,7 +233,7 @@ pub(super) fn rotate_cq15_vs_reference(arena: &mut Arena<'_>) -> Result<(), Fail
         for n in [&mut a, &mut b, &mut d] {
             n.set_phase(phase);
         }
-        Rotate::<CQ15>::rotate(&Fallback, &mut a, input, fb)?;
+        Rotate::<CQ15>::rotate(&Scalar, &mut a, input, fb)?;
         Rotate::<CQ15>::rotate(&Reference, &mut b, input, rf)?;
         Rotate::<CQ15>::rotate(&Sdrk, &mut d, input, fac)?;
         for (w, r) in want.iter_mut().zip(rf.iter()) {
@@ -348,7 +346,7 @@ pub(super) fn fir_c32_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failure>
     let taps = lowpass::<TAPS>(0.2).map(|t| t as f32);
     let new_state = || FirState::<C32, _, _>::new(taps, [C32::ZERO; TAPS - 1]);
     let (mut a, mut b, mut d) = (new_state()?, new_state()?, new_state()?);
-    Fir::<C32>::fir(&Fallback, &mut a, input, fb)?;
+    Fir::<C32>::fir(&Scalar, &mut a, input, fb)?;
     Fir::<C32>::fir(&Reference, &mut b, input, rf)?;
     Fir::<C32>::fir(&Sdrk, &mut d, input, fac)?;
     for (w, r) in want.iter_mut().zip(rf.iter()) {
@@ -395,7 +393,7 @@ pub(super) fn fir_cq15_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failure
         }
         let new_state = || FirState::<CQ15, _, _>::new(taps, [CQ15::ZERO; TAPS - 1]);
         let (mut a, mut b, mut d) = (new_state()?, new_state()?, new_state()?);
-        Fir::<CQ15>::fir(&Fallback, &mut a, input, fb)?;
+        Fir::<CQ15>::fir(&Scalar, &mut a, input, fb)?;
         Fir::<CQ15>::fir(&Reference, &mut b, input, rf)?;
         Fir::<CQ15>::fir(&Sdrk, &mut d, input, fac)?;
         ensure(bit_exact(fb, rf).is_none(), || {
@@ -568,12 +566,12 @@ pub(super) fn extremes_convert_rotate_fir(arena: &mut Arena<'_>) -> Result<(), F
         let raw = bytes
             .get(..format.bytes_for_samples(N)?)
             .unwrap_or_default();
-        Convert::<C32>::convert(&Fallback, format, raw, c32_out)?;
+        Convert::<C32>::convert(&Scalar, format, raw, c32_out)?;
         Convert::<C32>::convert(&Reference, format, raw, again)?;
         ensure(bit_exact(c32_out, again).is_none(), || {
             Failure::new(CASE, "random bytes: c32 differs from the reference")
         })?;
-        Convert::<CQ15>::convert(&Fallback, format, raw, cq_out)?;
+        Convert::<CQ15>::convert(&Scalar, format, raw, cq_out)?;
         Convert::<CQ15>::convert(&Reference, format, raw, again_q)?;
         ensure(bit_exact(cq_out, again_q).is_none(), || {
             Failure::new(CASE, "random bytes: cq15 differs from the reference")

@@ -3,7 +3,7 @@
 //!
 //! The kernel name selects every entry whose name is the name or starts with the name and `_`:
 //! `biquad_real` selects the count entries `biquad_real`, `biquad_real_q15`,
-//! `biquad_real_fallback` and `biquad_real_q15_fallback` of the benchmark table
+//! `biquad_real_scalar` and `biquad_real_q15_scalar` of the benchmark table
 //! ([`crate::bench::KERNELS`]) and the golden cases of
 //! `tests/golden/vectors/biquad_real`; `biquad` also selects those of `biquad_real`.
 //!
@@ -621,7 +621,7 @@ fn cycles_of_level(
             }
         }
     }
-    table.push_str(&fallback_verdicts(&value));
+    table.push_str(&scalar_verdicts(&value));
     Ok((table, Value::Object(value), ok))
 }
 
@@ -636,23 +636,23 @@ fn ours_cycles(entry: &Value, model: &str) -> Option<f64> {
 }
 
 /// The verdict of the gate of D321 (`cargo xtask check cycles`) for every simulated entry
-/// `<k>` whose `<k>_fallback` was simulated too: SIMD / fallback on both models, rounded to the
+/// `<k>` whose `<k>_scalar` was simulated too: SIMD / scalar on both models, rounded to the
 /// two decimals of the published tables as the gate compares them.
-fn fallback_verdicts(entries: &serde_json::Map<String, Value>) -> String {
+fn scalar_verdicts(entries: &serde_json::Map<String, Value>) -> String {
     let mut text = String::new();
     for (kernel, simd) in entries {
-        let Some(fallback) = entries.get(&format!("{kernel}_fallback")) else {
+        let Some(scalar) = entries.get(&format!("{kernel}_scalar")) else {
             continue;
         };
         let models = ["reference_model", "counter_model"].map(|m| {
             ours_cycles(simd, m)
-                .zip(ours_cycles(fallback, m))
+                .zip(ours_cycles(scalar, m))
                 .map(|(s, f)| ((s * 100.0).round(), (f * 100.0).round()))
         });
         let [Some(r), Some(c)] = models else {
             continue;
         };
-        let delegated = simd.get("compared_with").and_then(Value::as_str) == Some("sdrk fallback")
+        let delegated = simd.get("compared_with").and_then(Value::as_str) == Some("sdrk scalar")
             && ["reference_model", "counter_model"].iter().all(|m| {
                 simd.get(*m)
                     .and_then(|v| v.get("ratio"))
@@ -662,7 +662,7 @@ fn fallback_verdicts(entries: &serde_json::Map<String, Value>) -> String {
         let ok = delegated || (r.0 <= r.1 && c.0 <= c.1);
         let _ = writeln!(
             text,
-            "SIMD vs fallback {kernel}: reference {:.2} / {:.2} ({:.2}), counter {:.2} / {:.2} ({:.2}): {}",
+            "SIMD vs scalar {kernel}: reference {:.2} / {:.2} ({:.2}), counter {:.2} / {:.2} ({:.2}): {}",
             r.0 / 100.0,
             r.1 / 100.0,
             r.0 / r.1,
@@ -672,7 +672,7 @@ fn fallback_verdicts(entries: &serde_json::Map<String, Value>) -> String {
             if ok {
                 "ok"
             } else {
-                "SLOWER than the fallback (gate D321)"
+                "SLOWER than the scalar (gate D321)"
             }
         );
     }
@@ -1112,7 +1112,7 @@ mod tests {
     #[test]
     fn a_name_selects_itself_and_its_suffixed_entries() {
         assert!(selects("biquad_real", "biquad_real"));
-        assert!(selects("biquad_real", "biquad_real_q15_fallback"));
+        assert!(selects("biquad_real", "biquad_real_q15_scalar"));
         assert!(selects("biquad", "biquad_real"));
         assert!(!selects("biquad_real", "biquad"));
         assert!(!selects("fir", "fir2"));
@@ -1121,8 +1121,8 @@ mod tests {
             [
                 "biquad_real",
                 "biquad_real_q15",
-                "biquad_real_fallback",
-                "biquad_real_q15_fallback"
+                "biquad_real_scalar",
+                "biquad_real_q15_scalar"
             ]
         );
         assert_eq!(
@@ -1130,8 +1130,8 @@ mod tests {
             [
                 "fir_decimate",
                 "fir_decimate_cq15",
-                "fir_decimate_fallback",
-                "fir_decimate_cq15_fallback"
+                "fir_decimate_scalar",
+                "fir_decimate_cq15_scalar"
             ]
         );
         assert_eq!(count_entries("nothing"), Vec::<String>::new());
@@ -1239,28 +1239,28 @@ mod tests {
     }
 
     #[test]
-    fn the_fallback_verdict_compares_the_published_two_decimals_on_both_models() {
+    fn the_scalar_verdict_compares_the_published_two_decimals_on_both_models() {
         let mut m = serde_json::Map::new();
         m.insert("k".into(), simulated("volk", (0.1966, 0.2), (0.132, 0.18)));
         m.insert(
-            "k_fallback".into(),
+            "k_scalar".into(),
             simulated("cmsis", (0.1943, 0.2), (0.1368, 0.18)),
         );
-        let text = fallback_verdicts(&m);
+        let text = scalar_verdicts(&m);
         assert!(
-            text.contains("SIMD vs fallback k: reference 0.20 / 0.19"),
+            text.contains("SIMD vs scalar k: reference 0.20 / 0.19"),
             "{text}"
         );
         assert!(text.contains("SLOWER"), "{text}");
         m.insert("k".into(), simulated("volk", (0.1949, 0.2), (0.132, 0.18)));
-        assert!(fallback_verdicts(&m).ends_with(": ok\n"));
-        // Delegated to the fallback: passes whatever the rounding of the two runs.
+        assert!(scalar_verdicts(&m).ends_with(": ok\n"));
+        // Delegated to the scalar: passes whatever the rounding of the two runs.
         m.insert(
             "k".into(),
-            simulated("sdrk fallback", (0.1960, 0.1961), (0.14, 0.1401)),
+            simulated("sdrk scalar", (0.1960, 0.1961), (0.14, 0.1401)),
         );
-        assert!(fallback_verdicts(&m).ends_with(": ok\n"));
-        m.remove("k_fallback");
-        assert_eq!(fallback_verdicts(&m), "");
+        assert!(scalar_verdicts(&m).ends_with(": ok\n"));
+        m.remove("k_scalar");
+        assert_eq!(scalar_verdicts(&m), "");
     }
 }

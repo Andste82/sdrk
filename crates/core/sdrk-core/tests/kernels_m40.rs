@@ -2,7 +2,7 @@
 //! rules, the loop constants, timing, the length check, lock and frequency tracking on clean
 //! BPSK, QPSK and 8PSK, the lock detector on and off (for 8PSK too, D659), block-size
 //! invariance (pieces of 1 to N symbols), `reset`, silence, full scale and beyond, non-finite
-//! input and the thread-safety of the public types. The comparison of `Fallback` with
+//! input and the thread-safety of the public types. The comparison of `Scalar` with
 //! `Reference` runs only with the feature `reference`.
 
 #![allow(
@@ -17,7 +17,7 @@
 )]
 
 use sdrk_core::kernels::costas::{Costas, CostasConstellation, CostasGains, CostasState};
-use sdrk_core::{C32, Delay, Error, Fallback, Ratio, RatioKind, Timing};
+use sdrk_core::{C32, Delay, Error, Ratio, RatioKind, Scalar, Timing};
 use sdrk_device::{ErrorKind, SdrkError};
 
 #[allow(
@@ -95,7 +95,7 @@ fn psk(order: u32) -> CostasConstellation {
 
 fn run(st: &mut CostasState, x: &[C32]) -> Vec<C32> {
     let mut y = vec![C32::default(); x.len()];
-    Fallback.costas(st, x, &mut y).unwrap();
+    Scalar.costas(st, x, &mut y).unwrap();
     y
 }
 
@@ -180,7 +180,7 @@ fn unequal_lengths_change_nothing() {
     let mut st = CostasState::new(CostasConstellation::Qpsk, 0.02, DAMP, 0.05).unwrap();
     let before = st;
     let mut y = [C32::default(); 3];
-    let e = Fallback
+    let e = Scalar
         .costas(&mut st, &[C32::new(0.6, 0.8); 4], &mut y)
         .unwrap_err();
     assert!(matches!(
@@ -337,7 +337,7 @@ fn psk8_locks_on_8psk_and_unlocks_on_noise() {
     let mut levels = Vec::new();
     let mut y = [C32::default(); 1];
     for x in &noise {
-        Fallback
+        Scalar
             .costas(&mut st, core::slice::from_ref(x), &mut y)
             .unwrap();
         assert!(!st.locked(), "locked on noise, level {}", st.lock_level());
@@ -408,7 +408,7 @@ fn the_lock_detector_turns_off_on_noise() {
     let mut st = CostasState::new(CostasConstellation::Bpsk, 0.02, DAMP, 0.05).unwrap();
     let mut y = [C32::default(); 1];
     for x in &noise {
-        Fallback
+        Scalar
             .costas(&mut st, core::slice::from_ref(x), &mut y)
             .unwrap();
         assert!(!st.locked());
@@ -425,14 +425,14 @@ fn output_does_not_depend_on_the_block_size() {
             let mut st = CostasState::new(psk(order), 0.03, DAMP, 0.05).unwrap();
             let mut y = vec![C32::default(); x.len()];
             for (xi, yi) in x.chunks(size).zip(y.chunks_mut(size)) {
-                Fallback.costas(&mut st, xi, yi).unwrap();
+                Scalar.costas(&mut st, xi, yi).unwrap();
             }
             assert_eq!(bits(&y), bits(&want), "order {order}, size {size}");
             assert_eq!(st, whole);
         }
         // Empty calls change nothing.
         let mut st = whole;
-        Fallback.costas(&mut st, &[], &mut []).unwrap();
+        Scalar.costas(&mut st, &[], &mut []).unwrap();
         assert_eq!(st, whole);
     }
 }
@@ -539,7 +539,7 @@ mod against_the_reference {
     ];
 
     #[test]
-    fn fallback_equals_reference() {
+    fn scalar_equals_reference() {
         for order in [2, 4, 8] {
             for (k, offset) in [0.0, 0.01, -0.03].into_iter().enumerate() {
                 let mut x = symbols(90 + k as u64, 3000, order, 1.0, offset, 0.3);
@@ -551,7 +551,7 @@ mod against_the_reference {
                 let mut b = a;
                 let mut ya = vec![C32::default(); x.len()];
                 let mut yb = vec![C32::default(); x.len()];
-                Fallback.costas(&mut a, &x, &mut ya).unwrap();
+                Scalar.costas(&mut a, &x, &mut ya).unwrap();
                 Reference.costas(&mut b, &x, &mut yb).unwrap();
                 let same = ya.iter().zip(&yb).all(|(p, q)| {
                     (p.re.to_bits() == q.re.to_bits() || (p.re.is_nan() && q.re.is_nan()))
@@ -569,7 +569,7 @@ mod against_the_reference {
             let mut b = a;
             let mut ya = vec![C32::default(); x.len()];
             let mut yb = vec![C32::default(); x.len()];
-            Fallback.costas(&mut a, &x, &mut ya).unwrap();
+            Scalar.costas(&mut a, &x, &mut ya).unwrap();
             Reference.costas(&mut b, &x, &mut yb).unwrap();
             assert_eq!(a, b, "order {order}");
         }
@@ -603,7 +603,7 @@ fn outlier_step<B: Costas>(backend: &B) {
 
 #[test]
 fn an_outlier_moves_the_psk_loops_by_the_limit_of_the_detector() {
-    outlier_step(&Fallback);
+    outlier_step(&Scalar);
     #[cfg(feature = "reference")]
     outlier_step(&sdrk_core::Reference);
 }

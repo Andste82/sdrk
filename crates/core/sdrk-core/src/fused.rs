@@ -1,7 +1,7 @@
 //! Chaining functions of the fused kernels.
 //!
 //! Each function builds a fused kernel from the single kernels of any implementation `k`
-//! (`Fallback`, `Reference`, the facade or a backend). The traits live in
+//! (`Scalar`, `Reference`, the facade or a backend). The traits live in
 //! [`kernels::fused`](crate::kernels::fused).
 
 use crate::error::{Error, Result};
@@ -29,13 +29,13 @@ fn split_mut<T>(slice: &mut [T], n: usize) -> Result<&mut [T]> {
 /// limited. Returns `Progress { consumed: n_in, produced }`.
 ///
 /// ```
-/// use sdrk_core::{fused::ddc_chained, kernels::{decim::FirDecimState, mix::Nco}, Fallback, C32};
+/// use sdrk_core::{fused::ddc_chained, kernels::{decim::FirDecimState, mix::Nco}, Scalar, C32};
 /// let mut nco = Nco::from_increment(0);
 /// let mut fir = FirDecimState::<C32, _, _>::new([1.0f32], [], 3)?;
 /// let input = [C32::new(1.0, 0.0); 9];
 /// let (mut output, mut scratch) = ([C32::default(); 2], [C32::default(); 9]);
 /// // Two outputs fit: the call stops after 6 of the 9 input samples.
-/// let p = ddc_chained(&Fallback, &mut nco, &mut fir, &input, &mut output, &mut scratch)?;
+/// let p = ddc_chained(&Scalar, &mut nco, &mut fir, &input, &mut output, &mut scratch)?;
 /// assert_eq!((p.consumed, p.produced), (6, 2));
 /// assert_eq!(nco.phase(), 0);
 /// # Ok::<(), sdrk_core::Error>(())
@@ -76,13 +76,13 @@ where
 /// `Progress { consumed, produced }` of the interpolator.
 ///
 /// ```
-/// use sdrk_core::{fused::duc_chained, kernels::{interp::FirInterpState, mix::Nco}, Fallback, C32};
+/// use sdrk_core::{fused::duc_chained, kernels::{interp::FirInterpState, mix::Nco}, Scalar, C32};
 /// let mut nco = Nco::from_increment(0);
 /// let mut fir = FirInterpState::<C32, _, _>::new([1.0f32; 4], [C32::default(); 1], 4)?;
 /// let input = [C32::new(1.0, 0.0); 5];
 /// let (mut output, mut scratch) = ([C32::default(); 10], [C32::default(); 20]);
 /// // The output holds 10 samples, which is 2 whole input samples.
-/// let p = duc_chained(&Fallback, &mut fir, &mut nco, &input, &mut output, &mut scratch)?;
+/// let p = duc_chained(&Scalar, &mut fir, &mut nco, &input, &mut output, &mut scratch)?;
 /// assert_eq!((p.consumed, p.produced), (2, 8));
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -116,12 +116,12 @@ where
 /// depend on the scratch size. A scratch of length 0 with a non-empty input is `BufferTooSmall`.
 ///
 /// ```
-/// use sdrk_core::{fused::fm_demod_chained, kernels::demod::{DeemphasisState, QuadDemodState}, Fallback, Rate, C32};
+/// use sdrk_core::{fused::fm_demod_chained, kernels::demod::{DeemphasisState, QuadDemodState}, Scalar, Rate, C32};
 /// let mut quad = QuadDemodState::<C32>::new();
 /// let mut deemph = DeemphasisState::<f32>::new(50e-6, Rate::hz(240_000)?)?;
 /// let input = [C32::new(1.0, 0.0); 4];
 /// let (mut audio, mut scratch) = ([1.0f32; 4], [0.0f32; 2]);
-/// fm_demod_chained(&Fallback, &mut quad, &mut deemph, &input, &mut audio, &mut scratch, 1.0)?;
+/// fm_demod_chained(&Scalar, &mut quad, &mut deemph, &input, &mut audio, &mut scratch, 1.0)?;
 /// assert_eq!(audio, [0.0; 4]); // a constant carrier has no deviation
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```

@@ -29,14 +29,14 @@
 //!   and SIMD128, `smull` and `sadalp` into 64-bit lanes on NEON. The taps are prepared once per
 //!   call (reversed, duplicated for the real and the imaginary lane); the polyphase kernels
 //!   prepare those of all branches at once, and a filter that does not fit, and every `CQ15`
-//!   filter with more than [`PREP_TAPS`] taps, runs on the fallback. The portable level (no SIMD
+//!   filter with more than [`PREP_TAPS`] taps, runs on the scalar. The portable level (no SIMD
 //!   level) computes one output at a time in the chunk form, a window that reaches into the
 //!   history assembled chunk by chunk with the same chunk boundaries. No kernel and level runs
-//!   the fallback in place of its branch (the switch of D65 is removed, D3007; its last row,
+//!   the scalar in place of its branch (the switch of D65 is removed, D3007; its last row,
 //!   `fir_decimate` on AArch64, by D3016).
 //!
 //! `C32` and `f32` results are within the contract of `docs/kernels.md` (110 dB) but not
-//! bit-identical with the fallback, because the sums are formed in a different order (and fused on
+//! bit-identical with the scalar, because the sums are formed in a different order (and fused on
 //! the levels with FMA). `CQ15` and `Q15` results are exact integer sums and therefore
 //! bit-identical.
 
@@ -50,7 +50,7 @@ use sdrk_core::kernels::interp::{
     short_branches,
 };
 use sdrk_core::num::Acc64;
-use sdrk_core::{C32, CQ15, Fallback, Progress, Q15, Result};
+use sdrk_core::{C32, CQ15, Progress, Q15, Result, Scalar};
 
 use crate::Simd;
 use crate::level::dispatch;
@@ -963,7 +963,7 @@ fn drive_strided<F: Form, const C: usize>(
 struct Quad([f32; 4]);
 
 /// Whether the level has fused multiply-add for the `C32` and `f32` filters (decision D5: AVX2, AVX-512
-/// and NEON; never on the levels without it, and never in the fallback).
+/// and NEON; never on the levels without it, and never in the scalar).
 #[inline(always)]
 fn has_fma<S: SimdToken>(simd: S) -> bool {
     let level = simd.level();
@@ -1667,7 +1667,7 @@ const FULL_TAPS: usize = 512;
 /// its taps; for `L <= 65535` that is below `2^31`. The arithmetic wraps modulo `2^32` (the one
 /// pair sum that does not fit, `2 (-2^15)^2 = 2^31`, wraps to `-2^31`, the same residue), so a
 /// lane holds its exact sum, and `sum of the four lanes` in `i64` is the exact sum of the window,
-/// the bits of the split form and of the fallback. Taps above the bound take the split form.
+/// the bits of the split form and of the scalar. Taps above the bound take the split form.
 #[cfg(any(
     target_arch = "x86_64",
     all(target_arch = "wasm32", target_feature = "simd128")
@@ -1939,7 +1939,7 @@ mod prog {
     //! or `lo` is at most `2^23` in magnitude, and a window of at most `2 CAPACITY` lanes of taps
     //! adds at most 96 such pairs into each lane of the four 32-bit lanes the sums are folded to,
     //! without overflow (`96 * 2^23 < 2^30`). The output is `256 sum hi + sum lo` in `i64`, the
-    //! exact sum, so the bits of the fallback. The vector is the widest of the level: 8 lanes at
+    //! exact sum, so the bits of the scalar. The vector is the widest of the level: 8 lanes at
     //! SSE2, SSE4.2 and SIMD128, 16 at AVX2, 32 at AVX-512, where `vpdpwssd` (AVX-512 VNNI, part
     //! of the level) multiplies and adds in one instruction, without saturation, the same sums.
     //!
@@ -2773,7 +2773,7 @@ pub(crate) fn commit<T: Copy>(
     Ok(Progress { consumed, produced })
 }
 
-/// The decimation bookkeeping of the fallback in closed form: outputs at the input indices
+/// The decimation bookkeeping of the scalar in closed form: outputs at the input indices
 /// `countdown, countdown + factor, ...`. Returns `(consumed, produced, new_countdown)` for an
 /// input of `len` samples and room for `room` outputs.
 fn decimation_plan(
@@ -3077,7 +3077,7 @@ impl Fir<CQ15> for Simd {
         Hist: AsRef<[CQ15]> + AsMut<[CQ15]>,
     {
         if state.taps().len() > PREP_TAPS {
-            return Fallback.fir(state, input, output);
+            return Scalar.fir(state, input, output);
         }
         check_len(input.len(), output.len())?;
         let (taps, hist) = state.parts_mut();
@@ -3106,7 +3106,7 @@ macro_rules! decimate_impl {
                 Hist: AsRef<[$t]> + AsMut<[$t]>,
             {
                 if state.taps().len() > $limit {
-                    return Fallback.fir_decimate(state, input, output);
+                    return Scalar.fir_decimate(state, input, output);
                 }
                 let p = state.parts_mut();
                 let (consumed, produced, countdown) =
@@ -3202,10 +3202,10 @@ macro_rules! resample_q15_impl {
                     simd, t, h, x, y, up, down, &mut *p.q
                 ))?
             };
-            // A filter whose branches do not fit the prepared storage runs on the fallback;
+            // A filter whose branches do not fit the prepared storage runs on the scalar;
             // nothing of the state has been touched then.
             let Some((consumed, produced)) = ran else {
-                return Fallback.$method(state, input, output);
+                return Scalar.$method(state, input, output);
             };
             commit(p.hist, input, consumed, produced, "resampler window")
         }
@@ -3833,7 +3833,7 @@ interpolate_q15_impl!(
 mod tests {
     //! The progressions of the module `x86` at the level detected at run time (in a build for
     //! a lower level, such as the run-time build that detects AVX2, D3007) give the outputs of
-    //! the fallback bit for bit (the kernel tests in `tests/` check the outputs against the
+    //! the scalar bit for bit (the kernel tests in `tests/` check the outputs against the
     //! definition at every level).
 
     extern crate std;
@@ -3845,7 +3845,7 @@ mod tests {
     use sdrk_core::kernels::interp::{
         FirInterpRealState, FirInterpState, FirInterpolate, FirInterpolateReal,
     };
-    use sdrk_core::{CQ15, Fallback, Q15};
+    use sdrk_core::{CQ15, Q15, Scalar};
 
     use crate::Simd;
 
@@ -3865,7 +3865,7 @@ mod tests {
     }
 
     #[test]
-    fn the_detected_level_gives_the_bits_of_the_fallback() {
+    fn the_detected_level_gives_the_bits_of_the_scalar() {
         let fb = Simd;
         let mut s = 7;
         for (n, l) in [(1usize, 2usize), (31, 2), (64, 4), (127, 3), (300, 8)] {
@@ -3887,18 +3887,18 @@ mod tests {
             for len in [0usize, 1, 9, 100, 333] {
                 let x = cq15(&noise(&mut s, 2 * len));
                 let (mut ya, mut yb) = (vec![CQ15::default(); len], vec![CQ15::default(); len]);
-                Fallback.fir(&mut a, &x, &mut ya).unwrap();
+                Scalar.fir(&mut a, &x, &mut ya).unwrap();
                 fb.fir(&mut b, &x, &mut yb).unwrap();
                 assert_eq!(ya, yb, "fir {n} taps, {len} samples");
                 let room = len * l - len % 2;
                 let (mut ya, mut yb) = (vec![CQ15::default(); room], vec![CQ15::default(); room]);
-                let pa = Fallback.fir_interpolate(&mut ia, &x, &mut ya).unwrap();
+                let pa = Scalar.fir_interpolate(&mut ia, &x, &mut ya).unwrap();
                 let pb = fb.fir_interpolate(&mut ib, &x, &mut yb).unwrap();
                 assert_eq!((pa.consumed, pa.produced), (pb.consumed, pb.produced));
                 assert_eq!(ya, yb, "fir_interpolate {n} taps, L {l}, {len} samples");
                 let x = noise(&mut s, len);
                 let (mut ya, mut yb) = (vec![Q15(0); room], vec![Q15(0); room]);
-                let pa = Fallback.fir_interpolate_real(&mut ra, &x, &mut ya).unwrap();
+                let pa = Scalar.fir_interpolate_real(&mut ra, &x, &mut ya).unwrap();
                 let pb = fb.fir_interpolate_real(&mut rb, &x, &mut yb).unwrap();
                 assert_eq!((pa.consumed, pa.produced), (pb.consumed, pb.produced));
                 assert_eq!(

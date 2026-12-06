@@ -89,12 +89,12 @@ def kernel_case(rng, channels, taps_per_branch, n, guard):
 
 @case(kernel="channelize", name="m16_l8_c32_4096", seed=660)
 def m16_l8(rng):
-    # Regression guard: the fallback reaches 140.8 dB (the optimum, the expected values rounded to
+    # Regression guard: the scalar reaches 140.8 dB (the optimum, the expected values rounded to
     # cf32, is about 150 dB).
     return kernel_case(rng, 16, 8, 4096, 139.8)
 
 
 @case(kernel="channelize", name="m64_l8_c32_4096", seed=661)
 def m64_l8(rng):
-    # Regression guard: the fallback reaches 139.3 dB.
+    # Regression guard: the scalar reaches 139.3 dB.
     return kernel_case(rng, 64, 8, 4096, 138.3)

@@ -1,11 +1,11 @@
-//! `halfband_decimate`, `halfband_decimate_real` and `real_to_complex` against the fallback.
+//! `halfband_decimate`, `halfband_decimate_real` and `real_to_complex` against the scalar.
 //!
 //! `Q15` and `CQ15` are compared bit for bit (outputs, progress, phase and history); `f32` and
-//! `C32` by SNR against the fallback (the sums are formed in a different order, with the
+//! `C32` by SNR against the scalar (the sums are formed in a different order, with the
 //! symmetric pre-add) and, for the block-size invariance, bit for bit between runs of the
 //! backend itself. The filters cover the vector remainders (`N` from 3 to the longest one of
 //! the backend and beyond), every input length and output room, chunked calls, the saturation
-//! corners of `Q15` and the filters that run on the fallback (asymmetric taps, a sum of the
+//! corners of `Q15` and the filters that run on the scalar (asymmetric taps, a sum of the
 //! absolute taps above the exact range, more than the longest length).
 #![allow(
     clippy::indexing_slicing,
@@ -25,10 +25,10 @@ use sdrk_core::kernels::halfband::{
     HalfbandDecimate, HalfbandDecimateReal, HalfbandRealState, HalfbandState, RealToComplex,
     RealToComplexState,
 };
-use sdrk_core::{C32, CQ15, Fallback, Progress, Q15};
+use sdrk_core::{C32, CQ15, Progress, Q15, Scalar};
 
 /// Filter lengths: the shortest, the vector remainders, the typical ones, around the longest
-/// length of the backend (1023) and beyond it (the fallback).
+/// length of the backend (1023) and beyond it (the scalar).
 const LENS: [usize; 14] = [
     3, 7, 11, 15, 23, 31, 47, 63, 127, 255, 515, 1023, 1027, 1203,
 ];
@@ -148,7 +148,7 @@ macro_rules! kernel_tests {
                 new(taps.to_vec(), vec![<$t>::default(); n - 1])
             }
 
-            /// Compares the backend with the fallback on the same input in chunks.
+            /// Compares the backend with the scalar on the same input in chunks.
             fn compare(taps: &[$tap], x: &[$t], sizes: &[usize], which: usize, at: &str) {
                 let (mut a, mut b) = (state(taps), state(taps));
                 let mut pos = 0;
@@ -159,7 +159,7 @@ macro_rules! kernel_tests {
                     let room = room(len, (which + call) % 3);
                     let (mut want, mut got) =
                         (vec![<$t>::default(); room], vec![<$t>::default(); room]);
-                    let pw: Progress = Fallback.$call(&mut a, chunk, &mut want).unwrap();
+                    let pw: Progress = Scalar.$call(&mut a, chunk, &mut want).unwrap();
                     let pg: Progress = Simd.$call(&mut b, chunk, &mut got).unwrap();
                     let at = format!("{at} call {call} len {len} room {room}");
                     assert_eq!(pw, pg, "{at}");
@@ -185,7 +185,7 @@ macro_rules! kernel_tests {
             }
 
             #[test]
-            fn matches_the_fallback_for_every_filter_length() {
+            fn matches_the_scalar_for_every_filter_length() {
                 let mut rng = Rng::new(701);
                 for &n in &LENS {
                     let taps: Vec<$tap> = ($taps)(&mut rng, n);
@@ -243,7 +243,7 @@ macro_rules! kernel_tests {
             }
 
             #[test]
-            fn saturation_corners_match_the_fallback() {
+            fn saturation_corners_match_the_scalar() {
                 let mut rng = Rng::new(704);
                 for n in [3usize, 7, 23, 47, 131] {
                     let taps: Vec<$tap> = ($taps)(&mut rng, n);
@@ -297,11 +297,11 @@ kernel_tests!(
 
 /// `Q15` filters at the edge of the exact range of the backend and over it.
 #[test]
-fn q15_extreme_taps_match_the_fallback() {
+fn q15_extreme_taps_match_the_scalar() {
     let mut rng = Rng::new(705);
     for n in [3usize, 7, 23, 47] {
         let m = (n - 1) / 2;
-        // Sum of the absolute taps 65535 (the bound of the exact `i32` sums), 65536 (fallback),
+        // Sum of the absolute taps 65535 (the bound of the exact `i32` sums), 65536 (scalar),
         // and the full-scale tap values.
         for (centre, other) in [
             (32767i16, -32768i16),
@@ -316,7 +316,7 @@ fn q15_extreme_taps_match_the_fallback() {
             let mk = || HalfbandRealState::new(taps.clone(), vec![Q15(0); n - 1]).unwrap();
             let (mut a, mut b) = (mk(), mk());
             let (mut want, mut got) = (vec![Q15(0); 305], vec![Q15(0); 305]);
-            let pw = Fallback
+            let pw = Scalar
                 .halfband_decimate_real(&mut a, &x, &mut want)
                 .unwrap();
             let pg = Simd.halfband_decimate_real(&mut b, &x, &mut got).unwrap();
@@ -327,7 +327,7 @@ fn q15_extreme_taps_match_the_fallback() {
             let x = vec![Q15(-32768); 400];
             let (mut a, mut b) = (mk(), mk());
             let (mut want, mut got) = (vec![Q15(0); 205], vec![Q15(0); 205]);
-            Fallback
+            Scalar
                 .halfband_decimate_real(&mut a, &x, &mut want)
                 .unwrap();
             Simd.halfband_decimate_real(&mut b, &x, &mut got).unwrap();
@@ -336,9 +336,9 @@ fn q15_extreme_taps_match_the_fallback() {
     }
 }
 
-/// Asymmetric `f32` taps run on the fallback: the same bits.
+/// Asymmetric `f32` taps run on the scalar: the same bits.
 #[test]
-fn asymmetric_f32_taps_run_on_the_fallback() {
+fn asymmetric_f32_taps_run_on_the_scalar() {
     let mut rng = Rng::new(706);
     for n in [7usize, 23, 47] {
         let mut taps = taps_f32(&mut rng, n);
@@ -347,7 +347,7 @@ fn asymmetric_f32_taps_run_on_the_fallback() {
         let mk = || HalfbandRealState::new(taps.clone(), vec![0.0f32; n - 1]).unwrap();
         let (mut a, mut b) = (mk(), mk());
         let (mut want, mut got) = (vec![0f32; 260], vec![0f32; 260]);
-        Fallback
+        Scalar
             .halfband_decimate_real(&mut a, &x, &mut want)
             .unwrap();
         Simd.halfband_decimate_real(&mut b, &x, &mut got).unwrap();
@@ -370,7 +370,7 @@ fn a_non_finite_sample_stays_inside_its_windows() {
                 let mk = || HalfbandRealState::new(taps.clone(), vec![0.0f32; n - 1]).unwrap();
                 let (mut a, mut b) = (mk(), mk());
                 let (mut want, mut got) = (vec![0f32; len / 2 + 2], vec![0f32; len / 2 + 2]);
-                let pw = Fallback
+                let pw = Scalar
                     .halfband_decimate_real(&mut a, &x, &mut want)
                     .unwrap();
                 let pg = Simd.halfband_decimate_real(&mut b, &x, &mut got).unwrap();
@@ -412,7 +412,7 @@ macro_rules! r2c_tests {
                     let room = room(len, (which + call) % 3);
                     let (mut want, mut got) =
                         (vec![<$t>::default(); room], vec![<$t>::default(); room]);
-                    let pw = Fallback.real_to_complex(&mut a, chunk, &mut want).unwrap();
+                    let pw = Scalar.real_to_complex(&mut a, chunk, &mut want).unwrap();
                     let pg = Simd.real_to_complex(&mut b, chunk, &mut got).unwrap();
                     let at = format!("{at} call {call} len {len} room {room}");
                     assert_eq!(pw, pg, "{at}");
@@ -437,7 +437,7 @@ macro_rules! r2c_tests {
             }
 
             #[test]
-            fn matches_the_fallback_for_every_filter_length() {
+            fn matches_the_scalar_for_every_filter_length() {
                 let mut rng = Rng::new(711);
                 for &n in &LENS {
                     let taps: Vec<$tap> = ($taps)(&mut rng, n);
@@ -466,7 +466,7 @@ macro_rules! r2c_tests {
             }
 
             #[test]
-            fn extremes_match_the_fallback() {
+            fn extremes_match_the_scalar() {
                 let mut rng = Rng::new(713);
                 for n in [3usize, 7, 23, 47, 131] {
                     let taps: Vec<$tap> = ($taps)(&mut rng, n);
@@ -542,7 +542,7 @@ r2c_tests!(
 
 /// The saturating negation of the shift: the sample `-32768` at every phase.
 #[test]
-fn r2c_cq15_saturates_the_negation_like_the_fallback() {
+fn r2c_cq15_saturates_the_negation_like_the_scalar() {
     let mut rng = Rng::new(715);
     for n in [3usize, 7, 23, 47] {
         let taps = taps_q15(&mut rng, n);
@@ -556,7 +556,7 @@ fn r2c_cq15_saturates_the_negation_like_the_fallback() {
                     .unwrap();
                     // Advance the phase (and the history) with a few samples.
                     let mut sink = vec![CQ15::default(); 4];
-                    Fallback
+                    Scalar
                         .real_to_complex(&mut s, &vec![Q15(fill); phase], &mut sink)
                         .unwrap();
                     s
@@ -564,7 +564,7 @@ fn r2c_cq15_saturates_the_negation_like_the_fallback() {
                 let (mut a, mut b) = (mk(), mk());
                 let x = vec![Q15(fill); 300];
                 let (mut want, mut got) = (vec![CQ15::default(); 160], vec![CQ15::default(); 160]);
-                let pw = Fallback.real_to_complex(&mut a, &x, &mut want).unwrap();
+                let pw = Scalar.real_to_complex(&mut a, &x, &mut want).unwrap();
                 let pg = Simd.real_to_complex(&mut b, &x, &mut got).unwrap();
                 assert_eq!(pw, pg);
                 assert_eq!(want, got, "n={n} fill={fill} phase={phase}");

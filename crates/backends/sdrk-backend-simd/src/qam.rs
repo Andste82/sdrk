@@ -1,10 +1,10 @@
 //! `qam_soft_bits` `C32` (M44 §2, I44-1, M44.2 §2): the piecewise-linear max-log soft bits of
-//! every square QAM (4 to 1024 points), bit-exact with the fallback on every level (a NaN soft bit
+//! every square QAM (4 to 1024 points), bit-exact with the scalar on every level (a NaN soft bit
 //! may have another sign, D296).
 //!
 //! **The instances of M44.2** (D1504): every order has a path per level, written once over the
 //! bits per axis `B` (a literal of the macros below, or a `const` parameter of
-//! [`recursion`]) and chosen per order and level by simulated cycles, against the fallback of
+//! [`recursion`]) and chosen per order and level by simulated cycles, against the scalar of
 //! the same order and, for 16-QAM and 64-QAM, against the hand-written paths of M44 below:
 //!
 //! - 4-QAM (QPSK, `B` = 1) on x86 and wasm32 and 256-QAM at SSE2: the output layout of
@@ -15,10 +15,10 @@
 //! - 256-QAM at AVX2 and AVX-512, 1024-QAM at SSE4.2, AVX2 and AVX-512: [`recursion`], the plain
 //!   loop of the recursion that the compiler vectorizes with the features of the level (its
 //!   interleaved stores of four or five streams were faster than every hand-written layout
-//!   there; in the build with run-time detection the features are more than the fallback has);
+//!   there; in the build with run-time detection the features are more than the scalar has);
 //! - 4-QAM, 256-QAM and 1024-QAM on NEON, 1024-QAM at SSE2, 256-QAM and 1024-QAM on wasm32 (round
-//!   O5b, D3365 to D3367; until then these ran the fallback, D1538): the component layout with
-//!   an interleave that the compiler's loop of the fallback does not find: `ld1` / `st1` of four
+//!   O5b, D3365 to D3367; until then these ran the scalar, D1538): the component layout with
+//!   an interleave that the compiler's loop of the scalar does not find: `ld1` / `st1` of four
 //!   registers (4-QAM on NEON), `st4` with `fabs` instead of `fabd` (256-QAM on NEON), a
 //!   transpose of the first four streams stored as pairs and the fifth lane by lane (1024-QAM
 //!   on NEON) or the fifth stored whole before the transposed vectors that overwrite its other
@@ -29,7 +29,7 @@
 //!
 //! **The hand-written paths of M44** (D1414):
 //!
-//! The fallback forms, per component `x` (in memory order) with `v = x √E` and `a = |v|`, the soft
+//! The scalar forms, per component `x` (in memory order) with `v = x √E` and `a = |v|`, the soft
 //! bits `s v`, `s (2 - a)` (16-QAM) or `s v`, `s (4 - a)`, `s (2 - |a - 4|)` (64-QAM), each
 //! operation one rounded `f32` operation without FMA. The paths of the levels compute the same
 //! operations on whole vectors and differ only in how the two or three soft bits of a component
@@ -48,19 +48,19 @@
 //!   4 for the others, 2 for the second of 16-QAM: `4 - a`, `2 - a`), and for 64-QAM
 //!   `z = y | m2` (the sign bit for the third: `-|4 - a|`), `r = z + k2` (`-0.0`, `-0.0`, 2:
 //!   `2 - |4 - a|`), then `r s`. `4 + (-a)` is `4 - a` and `|4 - a|` is `|a - 4|` exactly in
-//!   IEEE arithmetic, so every soft bit has the bits of the fallback. Three shuffles per three
+//!   IEEE arithmetic, so every soft bit has the bits of the scalar. Three shuffles per three
 //!   output vectors instead of eight for the interleave of three streams, and the products with
 //!   the scale on whole output vectors.
 //!
 //! Every path has a loop for the scale 1, which leaves out the products with the scale (`1 v` is
-//! `v` exactly for every value but NaN), as the fallback has: the soft bits of `qam_demod` and of
+//! `v` exactly for every value but NaN), as the scalar has: the soft bits of `qam_demod` and of
 //! the default `symbol_demap`. The loops run blocks of four steps, then single steps (on NEON and
 //! wasm32 blocks of two steps only); the paths take whole vectors of components (a multiple of two,
-//! whole symbols) and the fallback does the rest.
+//! whole symbols) and the scalar does the rest.
 
 use fearless_simd::Simd as SimdToken;
 use sdrk_core::kernels::constellation::{Qam, QamSoftBits, check_soft_bits_len};
-use sdrk_core::{C32, Fallback, Result};
+use sdrk_core::{C32, Result, Scalar};
 
 use crate::Simd;
 use crate::level::dispatch_fn;
@@ -93,8 +93,8 @@ macro_rules! steps {
 }
 
 /// The loop of [`steps!`] without the single steps: `$body` over the whole blocks of `$u`
-/// steps only, the rest (fewer than `$u` steps) left to the fallback. On NEON and wasm32, whose
-/// fallback is compiled for the same target and vectorized the same way, the second loop would
+/// steps only, the rest (fewer than `$u` steps) left to the scalar. On NEON and wasm32, whose
+/// scalar is compiled for the same target and vectorized the same way, the second loop would
 /// only add set-up work to every call (D1414). Evaluates to the number of components done.
 #[cfg(any(
     target_arch = "aarch64",
@@ -354,7 +354,7 @@ impl QamSoftBits<C32> for Simd {
         let n = done / 2;
         let bits = qam.bits_per_symbol();
         match (input.get(n..), output.get_mut(n * bits..)) {
-            (Some(i), Some(o)) if !i.is_empty() => Fallback.qam_soft_bits(qam, i, o, scale),
+            (Some(i), Some(o)) if !i.is_empty() => Scalar.qam_soft_bits(qam, i, o, scale),
             _ => Ok(()),
         }
     }
@@ -798,7 +798,7 @@ mod x86 {
         /// `movhlps`: eight shuffles) and stored at `o[5 j]`, and the fifth stream stored whole
         /// at `o[4]`, `o[8]`, `o[12]` and `o[16]`, before the transposed vectors that overwrite
         /// its other lanes: lane `j` of the fifth stream lands on `o[5 j + 4]` without a
-        /// shuffle. The fallback's loop builds the output by shuffles alone (16 per four
+        /// shuffle. The scalar's loop builds the output by shuffles alone (16 per four
         /// components, all on port 5 of `skylake`).
         pub(crate) fn qam1024_sse2(t: Sse2, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
             let (sv, cv) = (_mm_set1_ps(s), _mm_set1_ps(c));
@@ -1032,7 +1032,7 @@ mod neon {
     /// `k - a` (a soft bit) and its absolute value (the next step), the folded form is an `fsub`
     /// and an `fabd` per step instead of an `fsub` and an `fabs`. A step's output passes through
     /// here before its absolute value is taken, so that it stays `fsub` and `fabs` (the same
-    /// operations as the fallback, the same bits).
+    /// operations as the scalar, the same bits).
     #[inline(always)]
     fn kept(v: float32x4_t) -> float32x4_t {
         let mut r = v;
@@ -1057,7 +1057,7 @@ mod neon {
     fearless_simd::kernel!(
         /// 4-QAM: the soft bits are `s x c`, one product per component (none for the scale 1
         /// but the one with `c`); 16 components per step, loaded and stored by one `ld1` and
-        /// one `st1` of four registers each (the compiler's loop of the fallback takes two
+        /// one `st1` of four registers each (the compiler's loop of the scalar takes two
         /// pairs of registers per step and a product by an element of a register).
         pub(crate) fn qpsk(t: Neon, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
             let _ = t;
@@ -1113,7 +1113,7 @@ mod neon {
         /// 1024-QAM: the recursion per component lane (see [`kept`]); the first four soft bits of
         /// the four components transposed by `trn1` / `trn2` of 32-bit lanes and stored as
         /// pairs (`o[5 j ..]`, two lanes of one stream pair each), the fifth stored lane by
-        /// lane (the fallback's loop builds the output vectors by element insertions, two
+        /// lane (the scalar's loop builds the output vectors by element insertions, two
         /// micro-ops each on `cortex-a72`).
         pub(crate) fn qam1024(t: Neon, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
             let (sv, cv) = (vdupq_n_f32(s), vdupq_n_f32(c));
@@ -1332,7 +1332,7 @@ mod wasm {
     fearless_simd::kernel!(
         /// 256-QAM: the recursion per component lane ([`ladder!`]) and the transposed soft bits
         /// ([`transpose`]), eight components per step in the loop form of [`groups2`] (the
-        /// offsets of the stores fold into their addresses). The fallback's loop is LLVM's
+        /// offsets of the stores fold into their addresses). The scalar's loop is LLVM's
         /// interleave of four streams: byte shuffles, two `vpshufb` and a `vpor` each.
         pub(crate) fn qam256(t: WasmSimd128, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
             let (sv, cv) = (f32x4_splat(s), f32x4_splat(c));

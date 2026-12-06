@@ -1,4 +1,4 @@
-//! `dot_complex` and `equalize` (M43) against the fallback, bit for bit at the level of the
+//! `dot_complex` and `equalize` (M43) against the scalar, bit for bit at the level of the
 //! running build: `dot_complex` at every length up to 200 (every tail of the blocks of eight
 //! samples) and at every start offset within a vector, with mixed magnitudes and with special
 //! values (signed zeros, infinities, NaN, denormals, huge values); `equalize` with every
@@ -17,7 +17,7 @@ use common::{Rng, c32_noise};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::dot::DotComplex;
 use sdrk_core::kernels::equalize::{EqConstellation, EqParams, Equalize, EqualizeState};
-use sdrk_core::{C32, Error, Fallback};
+use sdrk_core::{C32, Error, Scalar};
 
 /// Start offsets in samples: the kernels must not depend on the alignment of the buffers.
 const OFFSETS: [usize; 4] = [0, 1, 2, 3];
@@ -71,7 +71,7 @@ fn dot_complex_is_bit_exact_at_every_length_and_offset() {
             let (xs, ws) = (&x[off..off + n], &w[3 - off..3 - off + n]);
             assert_eq!(
                 bits(Simd.dot_complex(xs, ws).unwrap()),
-                bits(Fallback.dot_complex(xs, ws).unwrap()),
+                bits(Scalar.dot_complex(xs, ws).unwrap()),
                 "n {n} offset {off}"
             );
         }
@@ -91,17 +91,17 @@ fn dot_complex_is_bit_exact_with_special_values() {
                 .collect();
             assert_eq!(
                 bits(Simd.dot_complex(&x, &w).unwrap()),
-                bits(Fallback.dot_complex(&x, &w).unwrap()),
+                bits(Scalar.dot_complex(&x, &w).unwrap()),
                 "n {n}"
             );
         }
     }
-    // Signed zeros: the sum of `-0` products is `+0`, as in the fallback.
+    // Signed zeros: the sum of `-0` products is `+0`, as in the scalar.
     let z = [C32::new(-0.0, -0.0); 3];
     let one = [C32::new(1.0, 0.0); 3];
     assert_eq!(
         bits(Simd.dot_complex(&z, &one).unwrap()),
-        bits(Fallback.dot_complex(&z, &one).unwrap())
+        bits(Scalar.dot_complex(&z, &one).unwrap())
     );
     assert_eq!(Simd.dot_complex(&[], &[]).unwrap().re.to_bits(), 0);
 }
@@ -134,7 +134,7 @@ fn stream(rng: &mut Rng, n: usize, gain: f32) -> Vec<C32> {
 }
 
 #[test]
-fn equalize_is_bit_exact_with_the_fallback() {
+fn equalize_is_bit_exact_with_the_scalar() {
     let mut rng = Rng::new(596);
     let constellations = [
         EqConstellation::Bpsk,
@@ -174,7 +174,7 @@ fn equalize_is_bit_exact_with_the_fallback() {
             let mut b = a.clone();
             let mut out_a = vec![C32::default(); input.len()];
             let mut out_b = vec![C32::default(); input.len()];
-            Fallback.equalize(&mut a, &input, &mut out_a).unwrap();
+            Scalar.equalize(&mut a, &input, &mut out_a).unwrap();
             // The SIMD run in chunks of 1 to 97 symbols.
             let mut at = 0;
             while at < input.len() {
@@ -231,7 +231,7 @@ fn equalize_is_bit_exact_with_special_inputs() {
         let mut b = a.clone();
         let mut out_a = vec![C32::default(); input.len()];
         let mut out_b = vec![C32::default(); input.len()];
-        Fallback.equalize(&mut a, &input, &mut out_a).unwrap();
+        Scalar.equalize(&mut a, &input, &mut out_a).unwrap();
         Simd.equalize(&mut b, &input, &mut out_b).unwrap();
         let oa: Vec<_> = out_a.iter().map(|&v| bits(v)).collect();
         let ob: Vec<_> = out_b.iter().map(|&v| bits(v)).collect();

@@ -2,13 +2,13 @@
 //! committed cycle results `benches/results/cycles/<platform>.json` (D2704), so CI enforces them
 //! without running `llvm-mca`.
 //!
-//! **SIMD against its own fallback (D321).** A check, never a status: a violation is a
+//! **SIMD against its own scalar (D321).** A check, never a status: a violation is a
 //! finding of its own and no entry of `benches/limits.json` is derived from it (D2764).
 //! For every level and every entry `<k>` whose
-//! results also have `<k>_fallback`, the cycles per sample of ours, rounded to the two decimals
-//! of the published tables, must satisfy `cycles(<k>) <= cycles(<k>_fallback)` on the reference
-//! model **and** on the counter-model of the level. A level delegated to the fallback
-//! (comparison `sdrk fallback`, both ratios `1.00`) passes. A violation passes only with a
+//! results also have `<k>_scalar`, the cycles per sample of ours, rounded to the two decimals
+//! of the published tables, must satisfy `cycles(<k>) <= cycles(<k>_scalar)` on the reference
+//! model **and** on the counter-model of the level. A level delegated to the scalar
+//! (comparison `sdrk scalar`, both ratios `1.00`) passes. A violation passes only with a
 //! `cycle_waiver` on the SIMD entry and level in `benches/limits.json` that names an open item
 //! of `docs/open-items.md`; a `cycle_waiver` where the rule holds, or on an entry and level
 //! without such a pair, is a finding as well, so that no waiver outlives its gap.
@@ -21,7 +21,7 @@
 //! of the run-time-detection build and, as information, those of our fixed `avx2` build; the
 //! library's cycles and SNR come from the `avx2` record of the entry (the same workload on the
 //! same core models), from the committed results when judged results lack it. An entry whose
-//! `avx2` comparison is our own fallback (no library) must be `info` there, as at `avx2`.
+//! `avx2` comparison is our own scalar (no library) must be `info` there, as at `avx2`.
 //! An exceedance passes only with a `waiver` whose open items exist (a waiver that names none
 //! states the reason in its text, as `release-check` accepts); a waiver of an entry within its
 //! limit, a `dev` entry within `_limits.warn` (ready for `release`) and a ratio above
@@ -57,7 +57,7 @@
 //! always stated.
 //!
 //! **The report of the gaps (O2 group 5, D2978, issue #203).** After the gates, a report that
-//! never fails: every SIMD entry and level above 0.80 of its own fallback on a model, and every
+//! never fails: every SIMD entry and level above 0.80 of its own scalar on a model, and every
 //! kernel entry and level without a foreign reference ([`crate::gap_report`]).
 //!
 //! `simd128` is judged here like every level since round O4 (D3306): its records are
@@ -71,8 +71,8 @@
 //! conversions that produce or consume them) is measured and shown, but not judged and not
 //! optimised. Its entry in `benches/limits.json` must be `info` there, without a
 //! `cycle_waiver` or an `accuracy_waiver` ([`check_fixed_point_information`]); D321 leaves its
-//! pair out ([`judge_fallbacks`]), and so does the report of the gaps. In wasm floating point is
-//! the normal case; the `Q15` code serves the microcontrollers, and its scalar fallbacks are the
+//! pair out ([`judge_scalars`]), and so does the report of the gaps. In wasm floating point is
+//! the normal case; the `Q15` code serves the microcontrollers, and its scalars are the
 //! microcontroller code, which prefers Arm. The `f32` and `C32` entries and the conversions of
 //! an `f32` chain (`convert_cs8`, `convert_cu8`, `convert_cs16`, `convert_real_rs16`,
 //! `convert_out_*`) are judged at `simd128` as before, and every other level is unchanged.
@@ -92,10 +92,10 @@ use crate::bench::{
 use crate::count::{Caps, Limits, Status};
 use crate::scan::Finding;
 
-/// The comparison of a SIMD entry that runs our fallback on its level.
-const OWN_FALLBACK: &str = "sdrk fallback";
-/// The suffix of the fallback entry of a kernel.
-const FALLBACK: &str = "_fallback";
+/// The comparison of a SIMD entry that runs our scalar on its level.
+const OWN_SCALAR: &str = "sdrk scalar";
+/// The suffix of the scalar entry of a kernel.
+const SCALAR: &str = "_scalar";
 /// The level with run-time detection: its record compares with our own build of
 /// [`RUNTIME_LIBRARY_LEVEL`] (information), and the gate judges it against the library of that
 /// level's record (D2702, D2764).
@@ -131,7 +131,7 @@ pub const FIXED_POINT_DECISION: &str = "D3352";
 /// Whether `entry` at `level` is information by the rule of [`FIXED_POINT_DECISION`]: a
 /// fixed-point entry ([`Arithmetic::Fixed`] by its kernel spec) at [`FLOAT_ONLY_LEVEL`]. It is
 /// measured and shown, but has no status against its comparison and no D321 against its
-/// fallback.
+/// scalar.
 #[must_use]
 pub fn fixed_point_information(entry: &str, level: &str) -> bool {
     level == FLOAT_ONLY_LEVEL && crate::bench::arithmetic_of(entry) == Some(Arithmetic::Fixed)
@@ -139,7 +139,7 @@ pub fn fixed_point_information(entry: &str, level: &str) -> bool {
 
 /// The static check of the rule of [`FIXED_POINT_DECISION`] on `benches/limits.json`: every
 /// fixed-point entry at [`FLOAT_ONLY_LEVEL`] is `info` and carries no `accuracy_waiver` (its
-/// accuracy is not judged either). Its `cycle_waiver` is a finding of [`judge_fallbacks`].
+/// accuracy is not judged either). Its `cycle_waiver` is a finding of [`judge_scalars`].
 #[must_use]
 pub fn check_fixed_point_information(limits: &Limits) -> Vec<Finding> {
     let path = PathBuf::from("benches/limits.json");
@@ -394,7 +394,7 @@ fn hundredths(x: f64) -> i64 {
     h
 }
 
-/// One SIMD entry and level compared with its fallback (D321).
+/// One SIMD entry and level compared with its scalar (D321).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pair {
     /// The SIMD entry.
@@ -403,26 +403,26 @@ pub struct Pair {
     pub level: String,
     /// The SIMD record.
     pub simd: Record,
-    /// The record of `<entry>_fallback`.
-    pub fallback: Record,
+    /// The record of `<entry>_scalar`.
+    pub scalar: Record,
 }
 
 impl Pair {
-    /// Whether the level runs our fallback (comparison `sdrk fallback`, both ratios 1.00).
+    /// Whether the level runs our scalar (comparison `sdrk scalar`, both ratios 1.00).
     #[must_use]
     pub fn delegated(&self) -> bool {
-        self.simd.compared_with == OWN_FALLBACK
+        self.simd.compared_with == OWN_SCALAR
             && hundredths(self.simd.reference.ratio) == 100
             && hundredths(self.simd.counter.ratio) == 100
     }
 
-    /// Whether the SIMD entry is at most as slow as its fallback on both models, in the two
+    /// Whether the SIMD entry is at most as slow as its scalar on both models, in the two
     /// decimals of the tables.
     #[must_use]
     pub fn holds(&self) -> bool {
         self.delegated()
-            || (hundredths(self.simd.reference.ours) <= hundredths(self.fallback.reference.ours)
-                && hundredths(self.simd.counter.ours) <= hundredths(self.fallback.counter.ours))
+            || (hundredths(self.simd.reference.ours) <= hundredths(self.scalar.reference.ours)
+                && hundredths(self.simd.counter.ours) <= hundredths(self.scalar.counter.ours))
     }
 
     /// The cycles of both sides, for the messages.
@@ -437,9 +437,9 @@ impl Pair {
                 format!("{:.2}", a as f64 / b as f64)
             }
         };
-        let (s, f) = (&self.simd, &self.fallback);
+        let (s, f) = (&self.simd, &self.scalar);
         format!(
-            "reference model {} / {} ({}), counter-model {} / {} ({}) cycles per sample, SIMD / fallback",
+            "reference model {} / {} ({}), counter-model {} / {} ({}) cycles per sample, SIMD / scalar",
             c(s.reference.ours),
             c(f.reference.ours),
             ratio(s.reference.ours, f.reference.ours),
@@ -450,23 +450,22 @@ impl Pair {
     }
 }
 
-/// Every simulated SIMD entry with a simulated fallback record on the same level.
+/// Every simulated SIMD entry with a simulated scalar record on the same level.
 #[must_use]
 pub fn pairs(results: &Results) -> Vec<Pair> {
     let mut out = Vec::new();
     for (level, rows) in results {
         for (entry, simd) in rows {
-            if entry.ends_with(FALLBACK) {
+            if entry.ends_with(SCALAR) {
                 continue;
             }
-            if let (Some(simd), Some(Some(fallback))) =
-                (simd, rows.get(&format!("{entry}{FALLBACK}")))
+            if let (Some(simd), Some(Some(scalar))) = (simd, rows.get(&format!("{entry}{SCALAR}")))
             {
                 out.push(Pair {
                     entry: entry.clone(),
                     level: level.clone(),
                     simd: simd.clone(),
-                    fallback: fallback.clone(),
+                    scalar: scalar.clone(),
                 });
             }
         }
@@ -525,7 +524,7 @@ pub struct Outcome {
     pub judged: usize,
 }
 
-/// Judges every SIMD and fallback pair of `results` (D321), with the waivers of `limits_json`
+/// Judges every SIMD and scalar pair of `results` (D321), with the waivers of `limits_json`
 /// and the open items of `open_items`.
 ///
 /// # Errors
@@ -534,7 +533,7 @@ pub struct Outcome {
     clippy::large_stack_frames,
     reason = "the findings and waived pairs are built in place; xtask is a host tool"
 )]
-pub fn judge_fallbacks(
+pub fn judge_scalars(
     results: &Results,
     limits_json: &str,
     open_items: &str,
@@ -566,7 +565,7 @@ pub fn judge_fallbacks(
                 path: limits.clone(),
                 line: 0,
                 message: format!(
-                    "`{}` at `{}` has a `cycle_waiver` but is not slower than its fallback ({}); remove the waiver",
+                    "`{}` at `{}` has a `cycle_waiver` but is not slower than its scalar ({}); remove the waiver",
                     pair.entry,
                     pair.level,
                     pair.describe()
@@ -576,7 +575,7 @@ pub fn judge_fallbacks(
                 path: pair.simd.file.clone(),
                 line: 0,
                 message: format!(
-                    "`{}` at `{}` is slower than `{}{FALLBACK}` in simulated cycles: {}; make the SIMD path at least as fast, or add a `cycle_waiver` naming an open item to benches/limits.json (D321)",
+                    "`{}` at `{}` is slower than `{}{SCALAR}` in simulated cycles: {}; make the SIMD path at least as fast, or add a `cycle_waiver` naming an open item to benches/limits.json (D321)",
                     pair.entry,
                     pair.level,
                     pair.entry,
@@ -615,7 +614,7 @@ pub fn judge_fallbacks(
             path: limits.clone(),
             line: 0,
             message: format!(
-                "`{entry}` at `{level}` has a `cycle_waiver`, but the cycle results have no simulated `{entry}` / `{entry}{FALLBACK}` pair at that level; remove the waiver"
+                "`{entry}` at `{level}` has a `cycle_waiver`, but the cycle results have no simulated `{entry}` / `{entry}{SCALAR}` pair at that level; remove the waiver"
             ),
         });
     }
@@ -1266,7 +1265,7 @@ pub fn judge_release(
 /// The static check of the measurement plan against `benches/limits.json`, independent of any
 /// results (D2767): for every level of [`PLANS`] and every entry of [`KERNELS`] measured there,
 /// a `release` or `dev` entry whose judged comparison ([`comparisons`]) is our own code (our
-/// fallback, our build of another level, our kernel) is a finding. A level with a baseline
+/// scalar, our build of another level, our kernel) is a finding. A level with a baseline
 /// (`avx2-runtime`) is judged against the library of the baseline level's record (D2764): there
 /// the baseline level's judged comparison must be a library and the entry must be judged at
 /// the baseline level as well (an entry that is `info` at `avx2` is `info` at `avx2-runtime`,
@@ -1622,7 +1621,7 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
     }
     let limits_json = read("benches/limits.json")?;
     let open_items = read("docs/open-items.md")?;
-    let fallbacks = judge_fallbacks(&results, &limits_json, &open_items, o.partial)?;
+    let scalars = judge_scalars(&results, &limits_json, &open_items, o.partial)?;
     let limits = Limits::parse(&limits_json)?;
     // No status decided by our own code, from the plan alone and from the records (D2767).
     let plan_findings = check_comparisons(&limits);
@@ -1654,12 +1653,12 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
         o.partial,
     );
     println!(
-        "check cycles ({}): {} SIMD entries and levels against their fallback, {} waived (D321)",
+        "check cycles ({}): {} SIMD entries and levels against their scalar, {} waived (D321)",
         dir.display(),
-        fallbacks.judged,
-        fallbacks.waived.len()
+        scalars.judged,
+        scalars.waived.len()
     );
-    for (pair, text) in &fallbacks.waived {
+    for (pair, text) in &scalars.waived {
         println!(
             "  waived: `{}` at `{}`: {} ({text})",
             pair.entry,
@@ -1697,7 +1696,7 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
         &crate::gap_report::simd_shares(&pairs(&reported), &kernel),
         &crate::gap_report::without_library(&reported, &kernel),
     );
-    let mut findings = fallbacks.findings;
+    let mut findings = scalars.findings;
     findings.extend(plan_findings);
     findings.extend(kind_findings);
     findings.extend(level_findings);
@@ -1727,7 +1726,7 @@ mod tests {
                     })
                 };
                 let kind = match *comp {
-                    OWN_FALLBACK => "own_fallback",
+                    OWN_SCALAR => "own_scalar",
                     "ours at avx2" => "own_build",
                     _ => "library",
                 };
@@ -1775,9 +1774,9 @@ mod tests {
         // D3352: the rule follows the number format of the kernel spec, at `simd128` only.
         for (entry, level, info) in [
             ("mag_q15", "simd128", true),
-            ("mag_q15_fallback", "simd128", true),
+            ("mag_q15_scalar", "simd128", true),
             ("convert_cq15_cs8", "simd128", true),
-            ("fft_cq15_1024_fallback", "simd128", true),
+            ("fft_cq15_1024_scalar", "simd128", true),
             ("mag_q15", "avx2", false),
             ("mag_q15", "neon", false),
             ("convert_cq15_cs8", "sse2", false),
@@ -1805,7 +1804,7 @@ mod tests {
         );
         assert_eq!(
             findings(
-                r#""mag_q15_fallback": {"simd128": {"status": "dev", "waiver": "open item I30-9"}}"#
+                r#""mag_q15_scalar": {"simd128": {"status": "dev", "waiver": "open item I30-9"}}"#
             )
             .len(),
             1
@@ -1844,27 +1843,27 @@ mod tests {
 
     #[test]
     fn d321_leaves_out_a_fixed_point_pair_at_simd128_only() {
-        // The SIMD path slower than its fallback on both models.
+        // The SIMD path slower than its scalar on both models.
         let slow = |k: &str, level: &str| {
             results(
                 &[
                     (k, 2.0, 1.0, 2.0, 1.0, "lib"),
-                    (&format!("{k}{FALLBACK}"), 1.0, 1.0, 1.0, 1.0, "lib"),
+                    (&format!("{k}{SCALAR}"), 1.0, 1.0, 1.0, 1.0, "lib"),
                 ],
                 level,
             )
         };
-        let o = judge_fallbacks(&slow("mag_q15", "simd128"), "{}", OPEN, false).unwrap();
+        let o = judge_scalars(&slow("mag_q15", "simd128"), "{}", OPEN, false).unwrap();
         assert!(o.findings.is_empty(), "{:?}", o.findings);
         assert_eq!(o.judged, 0);
-        let o = judge_fallbacks(&slow("mag_q15", "avx2"), "{}", OPEN, false).unwrap();
+        let o = judge_scalars(&slow("mag_q15", "avx2"), "{}", OPEN, false).unwrap();
         assert_eq!((o.judged, o.findings.len()), (1, 1), "{:?}", o.findings);
-        let o = judge_fallbacks(&slow("mag", "simd128"), "{}", OPEN, false).unwrap();
+        let o = judge_scalars(&slow("mag", "simd128"), "{}", OPEN, false).unwrap();
         assert_eq!((o.judged, o.findings.len()), (1, 1), "{:?}", o.findings);
         // A `cycle_waiver` on a pair that D321 does not judge is a finding.
         let waived =
             r#"{"mag_q15": {"simd128": {"status": "info", "cycle_waiver": "open item I30-9"}}}"#;
-        let o = judge_fallbacks(&slow("mag_q15", "simd128"), waived, OPEN, false).unwrap();
+        let o = judge_scalars(&slow("mag_q15", "simd128"), waived, OPEN, false).unwrap();
         assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
         assert!(o.findings[0].message.contains(FIXED_POINT_DECISION));
     }
@@ -1915,10 +1914,10 @@ mod tests {
     }
 
     #[test]
-    fn slower_than_the_fallback_on_either_model_is_a_violation_and_equal_passes() {
-        let fb = ("k_fallback", 0.51, 0.70, 0.58, 0.91, "CMSIS-DSP");
+    fn slower_than_the_scalar_on_either_model_is_a_violation_and_equal_passes() {
+        let fb = ("k_scalar", 0.51, 0.70, 0.58, 0.91, "CMSIS-DSP");
         let judge = |simd: (&str, f64, f64, f64, f64, &str)| {
-            judge_fallbacks(&results(&[simd, fb], "sse2"), "{}", OPEN, false).unwrap()
+            judge_scalars(&results(&[simd, fb], "sse2"), "{}", OPEN, false).unwrap()
         };
         let o = judge(("k", 0.50, 0.70, 0.57, 0.79, "volk"));
         assert_eq!((o.judged, o.findings.len()), (1, 0));
@@ -1930,8 +1929,8 @@ mod tests {
         assert!(o.findings[0].message.contains("0.52 / 0.51 (1.02)"));
         let o = judge(("k", 0.50, 0.70, 0.59, 0.79, "volk"));
         assert_eq!(o.findings.len(), 1);
-        // No fallback record: nothing to judge.
-        let o = judge_fallbacks(
+        // No scalar record: nothing to judge.
+        let o = judge_scalars(
             &results(&[("k", 9.0, 0.7, 9.0, 0.79, "volk")], "sse2"),
             "{}",
             OPEN,
@@ -1942,24 +1941,18 @@ mod tests {
     }
 
     #[test]
-    fn a_level_delegated_to_the_fallback_passes() {
-        let fb = ("k_fallback", 0.97, 1.21, 1.02, 1.39, "CMSIS-DSP");
-        let o = judge_fallbacks(
-            &results(
-                &[("k", 0.98, 0.98, 1.03, 1.03, "sdrk fallback"), fb],
-                "sse2",
-            ),
+    fn a_level_delegated_to_the_scalar_passes() {
+        let fb = ("k_scalar", 0.97, 1.21, 1.02, 1.39, "CMSIS-DSP");
+        let o = judge_scalars(
+            &results(&[("k", 0.98, 0.98, 1.03, 1.03, "sdrk scalar"), fb], "sse2"),
             "{}",
             OPEN,
             false,
         )
         .unwrap();
         assert_eq!(o.findings.len(), 0);
-        let o = judge_fallbacks(
-            &results(
-                &[("k", 0.98, 0.97, 1.03, 1.02, "sdrk fallback"), fb],
-                "sse2",
-            ),
+        let o = judge_scalars(
+            &results(&[("k", 0.98, 0.97, 1.03, 1.02, "sdrk scalar"), fb], "sse2"),
             "{}",
             OPEN,
             false,
@@ -1970,25 +1963,25 @@ mod tests {
 
     #[test]
     fn a_cycle_waiver_must_name_an_existing_open_item_and_must_not_be_stale() {
-        let fb = ("k_fallback", 0.51, 0.70, 0.58, 0.91, "CMSIS-DSP");
+        let fb = ("k_scalar", 0.51, 0.70, 0.58, 0.91, "CMSIS-DSP");
         let slow = results(&[("k", 0.52, 0.70, 0.56, 0.79, "volk"), fb], "sse2");
         let w = |t: &str| {
             format!(r#"{{"k": {{"sse2": {{"status": "release", "cycle_waiver": "{t}"}}}}}}"#)
         };
-        let o = judge_fallbacks(&slow, &w("store-bound, open item I30-9"), OPEN, false).unwrap();
+        let o = judge_scalars(&slow, &w("store-bound, open item I30-9"), OPEN, false).unwrap();
         assert_eq!((o.findings.len(), o.waived.len()), (0, 1));
-        let o = judge_fallbacks(&slow, &w("store-bound, open item I30-8"), OPEN, false).unwrap();
+        let o = judge_scalars(&slow, &w("store-bound, open item I30-8"), OPEN, false).unwrap();
         assert!(o.findings[0].message.contains("I30-8"));
-        let o = judge_fallbacks(&slow, &w("store-bound"), OPEN, false).unwrap();
+        let o = judge_scalars(&slow, &w("store-bound"), OPEN, false).unwrap();
         assert_eq!(o.findings.len(), 1);
         let fast = results(&[("k", 0.50, 0.70, 0.56, 0.79, "volk"), fb], "sse2");
-        let o = judge_fallbacks(&fast, &w("open item I30-9"), OPEN, false).unwrap();
+        let o = judge_scalars(&fast, &w("open item I30-9"), OPEN, false).unwrap();
         assert!(o.findings[0].message.contains("remove the waiver"));
         let none = results(&[("j", 0.50, 0.70, 0.56, 0.79, "volk")], "sse2");
-        let o = judge_fallbacks(&none, &w("open item I30-9"), OPEN, false).unwrap();
+        let o = judge_scalars(&none, &w("open item I30-9"), OPEN, false).unwrap();
         assert_eq!(o.findings.len(), 1);
         // A selection judges only the pairs it has.
-        let o = judge_fallbacks(&none, &w("open item I30-9"), OPEN, true).unwrap();
+        let o = judge_scalars(&none, &w("open item I30-9"), OPEN, true).unwrap();
         assert_eq!(o.findings.len(), 0);
         assert!(cycle_waivers(r#"{"k": {"sse2": {"cycle_waiver": 1}}}"#).is_err());
     }
@@ -2183,7 +2176,7 @@ mod tests {
                 r#""k": {{"avx2": {{"status": "info"}}, "avx2-runtime": {{"status": "{status}"}}}}"#
             ))
         };
-        let r = run_time((1.0, 1.0), OWN_FALLBACK);
+        let r = run_time((1.0, 1.0), OWN_SCALAR);
         for status in ["release", "dev"] {
             let g = gate(&r, &rt(status));
             assert_eq!(g.findings.len(), 1, "{status}");
@@ -2593,7 +2586,7 @@ mod tests {
             assert!(g.findings[0].message.contains("not several"));
         }
         // Against our own code there is no trade: the status itself fails (D32).
-        let own = gate(&rec(1.15, 1.0, "sdrk fallback"), &l("release", FULL, ""));
+        let own = gate(&rec(1.15, 1.0, "sdrk scalar"), &l("release", FULL, ""));
         assert_eq!((own.findings.len(), own.traded.len()), (1, 0));
         // The accuracy is judged on its own: a trade does not cover an SNR below the library.
         let low = with_snr(
@@ -2611,21 +2604,21 @@ mod tests {
     }
 
     #[test]
-    fn release_and_dev_against_our_own_fallback_fail_at_every_level() {
+    fn release_and_dev_against_our_own_scalar_fail_at_every_level() {
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon"] {
             for status in ["release", "dev"] {
                 let l = limits_with(&format!(r#""k": {{"{level}": {{"status": "{status}"}}}}"#));
-                // Ours at 1.00 of our own fallback (a delegated level) would pass any cap.
-                let r = results(&[("k", 1.0, 1.0, 1.0, 1.0, OWN_FALLBACK)], level);
+                // Ours at 1.00 of our own scalar (a delegated level) would pass any cap.
+                let r = results(&[("k", 1.0, 1.0, 1.0, 1.0, OWN_SCALAR)], level);
                 let g = gate(&r, &l);
                 assert_eq!(g.findings.len(), 1, "{level} {status}");
                 let m = &g.findings[0].message;
                 assert!(
-                    m.contains("judged against our own code") && m.contains("own_fallback"),
+                    m.contains("judged against our own code") && m.contains("own_scalar"),
                     "{m}"
                 );
                 assert_eq!(g.goal, 0, "no goal against our own code");
-                // `info` against our own fallback is information.
+                // `info` against our own scalar is information.
                 let info = limits_with(&format!(r#""k": {{"{level}": {{"status": "info"}}}}"#));
                 assert_eq!(gate(&r, &info).findings.len(), 0);
             }
@@ -2749,14 +2742,14 @@ mod tests {
             check_comparisons(&Limits::parse(&real).unwrap()),
             Vec::new()
         );
-        // An entry whose judged comparison is our own fallback, release at sse2 and dev at simd128.
-        let own = plan_entry("sse2", |_, r| r.kind() == ComparisonKind::OwnFallback);
-        let own_wasm = plan_entry("simd128", |_, r| r.kind() == ComparisonKind::OwnFallback);
+        // An entry whose judged comparison is our own scalar, release at sse2 and dev at simd128.
+        let own = plan_entry("sse2", |_, r| r.kind() == ComparisonKind::OwnScalar);
+        let own_wasm = plan_entry("simd128", |_, r| r.kind() == ComparisonKind::OwnScalar);
         let lib = plan_entry("avx2", |s, r| {
             r.kind() == ComparisonKind::Library && s.family.measured_at(&PLANS[3])
         });
         let own_avx2 = plan_entry("avx2", |s, r| {
-            r.kind() == ComparisonKind::OwnFallback && s.family.measured_at(&PLANS[3])
+            r.kind() == ComparisonKind::OwnScalar && s.family.measured_at(&PLANS[3])
         });
         let mut doc = serde_json::Map::new();
         for (entry, level, status) in [
@@ -2781,7 +2774,7 @@ mod tests {
             messages[..]
                 .iter()
                 .any(|m| m.contains(&format!("`{own}` at `sse2` is `release`"))
-                    && m.contains("own_fallback"))
+                    && m.contains("own_scalar"))
         );
         assert!(
             messages
@@ -2847,8 +2840,8 @@ mod tests {
             ("biquad", "simd128", "release"),
             ("squelch", "avx2", "release"),
             ("crc32", "simd128", "release"),
-            ("fft_cq15_1024_default_fallback", "avx512", "release"),
-            ("channelize_fallback", "simd128", "release"),
+            ("fft_cq15_1024_default_scalar", "avx512", "release"),
+            ("channelize_scalar", "simd128", "release"),
             ("real_to_complex_airspy", "sse2", "release"),
         ]);
         let f = check_reference_levels(&Limits::parse(&text).unwrap());
@@ -2918,7 +2911,7 @@ mod tests {
         assert!(
             failed
                 .iter()
-                .all(|(e, l)| l != "sse2" && l != "neon" && !e.ends_with("_fallback")),
+                .all(|(e, l)| l != "sse2" && l != "neon" && !e.ends_with("_scalar")),
             "{failed:?}"
         );
     }
@@ -3180,13 +3173,13 @@ mod tests {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let committed = load(&crate::cycle_results::dir(root)).unwrap();
         assert_eq!(check_record_kinds(&committed), Vec::new());
-        // A record that claims a library where the plan compares with our own fallback.
-        let own = plan_entry("sse2", |_, r| r.kind() == ComparisonKind::OwnFallback);
+        // A record that claims a library where the plan compares with our own scalar.
+        let own = plan_entry("sse2", |_, r| r.kind() == ComparisonKind::OwnScalar);
         let r = results(&[(own, 1.0, 1.0, 1.0, 1.0, "a library")], "sse2");
         let f = check_record_kinds(&r);
         assert_eq!(f.len(), 1);
         assert!(
-            f[0].message.contains("`library`") && f[0].message.contains("own_fallback"),
+            f[0].message.contains("`library`") && f[0].message.contains("own_scalar"),
             "{}",
             f[0].message
         );

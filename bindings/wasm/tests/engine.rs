@@ -240,35 +240,31 @@ fn validate_schema_and_backends() {
     assert!(backends.iter().all(|(_, b)| *b != "none"), "{backends:?}");
     let backend = |kernel: &str| backends.iter().find(|(k, _)| *k == kernel).unwrap().1;
     assert_eq!(backend("ddc"), "chained");
-    assert_eq!(backend("squelch"), "fallback");
-    assert_eq!(backend("noise_blank"), "fallback");
+    assert_eq!(backend("squelch"), "scalar");
+    assert_eq!(backend("noise_blank"), "scalar");
     // M48: the kernel of the kind `noise`, and the kind itself in the schema.
     // The level is pinned by the facade test; here the kernel only has to be listed with a
     // real implementation.
-    assert!(matches!(backend("gauss_noise"), "simd" | "fallback"));
+    assert!(matches!(backend("gauss_noise"), "simd" | "scalar"));
     assert!(Engine::schema().contains("\"const\": \"noise\""));
     // M49: the kernel of the kind `scramble`, and the kind itself in the schema.
-    assert!(matches!(backend("scramble"), "simd" | "fallback"));
+    assert!(matches!(backend("scramble"), "simd" | "scalar"));
     assert!(Engine::schema().contains("\"const\": \"scramble\""));
     // M50: the kernel of the kind `correlate`, and the kind itself in the schema.
-    assert!(matches!(backend("xcorr_fft"), "simd" | "fallback"));
+    assert!(matches!(backend("xcorr_fft"), "simd" | "scalar"));
     assert!(Engine::schema().contains("\"const\": \"correlate\""));
-    assert_eq!(backend("auto_notch"), "fallback");
-    assert_eq!(backend("stereo_pll"), "fallback");
-    assert_eq!(backend("preemph_limit"), "fallback");
-    assert_eq!(backend("preemph_limit_stereo"), "fallback");
-    assert_eq!(backend("stereo_encode"), "fallback");
-    assert_eq!(backend("symbol_sync"), "fallback");
-    assert_eq!(backend("costas"), "fallback");
+    assert_eq!(backend("auto_notch"), "scalar");
+    assert_eq!(backend("stereo_pll"), "scalar");
+    assert_eq!(backend("preemph_limit"), "scalar");
+    assert_eq!(backend("preemph_limit_stereo"), "scalar");
+    assert_eq!(backend("stereo_encode"), "scalar");
+    assert_eq!(backend("symbol_sync"), "scalar");
+    assert_eq!(backend("costas"), "scalar");
     assert_eq!(
         backend("rotate"),
-        if sdrk::SIMD_BACKEND {
-            "simd"
-        } else {
-            "fallback"
-        }
+        if sdrk::SIMD_BACKEND { "simd" } else { "scalar" }
     );
-    #[cfg(sdrk_fallback_only)]
+    #[cfg(sdrk_scalar_only)]
     assert!(backends.iter().all(|(_, b)| *b != "simd"));
 }
 

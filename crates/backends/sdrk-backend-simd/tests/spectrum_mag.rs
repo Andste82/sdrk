@@ -1,4 +1,4 @@
-//! `mag` of `C32` and `CQ15` against the fallback: bit-exact at every length from 0 to 4096, at
+//! `mag` of `C32` and `CQ15` against the scalar: bit-exact at every length from 0 to 4096, at
 //! every start offset within a vector, for the extreme values, and for the sums of squares
 //! around every perfect square and every rounding boundary `r (r + 1)` of the integer square
 //! root. The exhaustive sweep over all 2^32 raw `CQ15` pairs is ignored (run with
@@ -17,7 +17,7 @@ use common::{Rng, c32_noise, cq15_noise};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::spectrum::Mag;
 use sdrk_core::num::isqrt_u64;
-use sdrk_core::{C32, CQ15, Fallback, Q15};
+use sdrk_core::{C32, CQ15, Q15, Scalar};
 
 /// The longest length; every length up to it is tested.
 const MAX_LEN: usize = 4096;
@@ -34,14 +34,14 @@ fn same_f32(want: &[f32], got: &[f32]) -> bool {
 
 fn check_c32(x: &[C32], what: &str) {
     let (mut want, mut got) = (vec![0f32; x.len()], vec![0f32; x.len()]);
-    Fallback.mag(x, &mut want).unwrap();
+    Scalar.mag(x, &mut want).unwrap();
     Simd.mag(x, &mut got).unwrap();
     assert!(same_f32(&want, &got), "{what}: {want:?} {got:?}");
 }
 
 fn check_cq15(x: &[CQ15], what: &str) {
     let (mut want, mut got) = (vec![Q15(0); x.len()], vec![Q15(0); x.len()]);
-    Fallback.mag(x, &mut want).unwrap();
+    Scalar.mag(x, &mut want).unwrap();
     Simd.mag(x, &mut got).unwrap();
     assert_eq!(want, got, "{what}");
 }
@@ -139,7 +139,7 @@ fn cq15_is_bit_exact_for_every_real_part() {
 
 #[test]
 fn cq15_equals_the_rule_for_every_real_part_and_a_strided_imaginary_part() {
-    // The rule itself, not only the fallback: 65536 real parts against 257 imaginary parts.
+    // The rule itself, not only the scalar: 65536 real parts against 257 imaginary parts.
     let mut got = vec![Q15(0); 65536];
     for im in (i16::MIN..=i16::MAX).step_by(255) {
         let x: Vec<CQ15> = (i16::MIN..=i16::MAX).map(|re| cq15(re, im)).collect();
@@ -230,10 +230,10 @@ fn mag_cq15_exhaustive_every_raw_pair() {
             let b = start + k as u32;
             *c = cq15(b as u16 as i16, (b >> 16) as u16 as i16);
         }
-        Fallback.mag(&input, &mut want).unwrap();
+        Scalar.mag(&input, &mut want).unwrap();
         Simd.mag(&input, &mut got).unwrap();
         if let Some(k) = want.iter().zip(&got).position(|(w, g)| w != g) {
-            panic!("{:?}: fallback {:?}, simd {:?}", input[k], want[k], got[k]);
+            panic!("{:?}: scalar {:?}, simd {:?}", input[k], want[k], got[k]);
         }
         // The rule itself on a stride, so that an error common to both would show.
         for (c, g) in input.iter().zip(&got).step_by(251) {

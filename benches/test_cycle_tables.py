@@ -21,7 +21,7 @@ def model(cpu, ours, other):
 
 def record(ours, other, comparison="a library", snr=(120.04, 999.0), kind=None):
     if kind is None:
-        kind = {"sdrk fallback": "own_fallback", "ours at avx2": "own_build"}.get(comparison, "library")
+        kind = {"sdrk scalar": "own_scalar", "ours at avx2": "own_build"}.get(comparison, "library")
     return {"compared_with": comparison, "comparison_kind": kind, "samples": 4096, "cycle_mode": "whole-loop",
             "snr_db": {"ours": snr[0], "comparison": snr[1]},
             "reference_model": model("znver4", ours, other),
@@ -80,15 +80,15 @@ class GenerateTest(unittest.TestCase):
         self.assertIn("- Not measured at this level: `airspy`.", text)
 
     def test_an_accuracy_trade_is_marked_and_a_record_without_snr_shows_a_dash(self):
-        entries = {"mul_real_q15_fallback": record(1.3, 1.0, snr=(91.62, 85.59)), "mag_sq": record(1.0, 1.0)}
+        entries = {"mul_real_q15_scalar": record(1.3, 1.0, snr=(91.62, 85.59)), "mag_sq": record(1.0, 1.0)}
         del entries["mag_sq"]["snr_db"]
         docs = {"x86_64-avx512": results(entries)}
-        text = ct.block(docs, limits_for(docs, over={("mul_real_q15_fallback", "avx512"): {
+        text = ct.block(docs, limits_for(docs, over={("mul_real_q15_scalar", "avx512"): {
             "status": "release", "accuracy_trade": "91.6 dB against 85.6 dB"}}))
         self.assertIn("| 91.6 / 85.6 (accuracy trade) | release | a library |", text)
         self.assertIn("| 1.00 | - | release | a library |", text)
         self.assertNotIn("(accuracy trade)", ct.block(docs, limits_for(docs)))
-        text = ct.block(docs, limits_for(docs, over={("mul_real_q15_fallback", "avx512"): {
+        text = ct.block(docs, limits_for(docs, over={("mul_real_q15_scalar", "avx512"): {
             "status": "release", "contract_trade": "less work: x; gain: 1; attempts: y"}}))
         self.assertIn("| 91.6 / 85.6 (contract trade) | release | a library |", text)
 
@@ -104,7 +104,7 @@ class GenerateTest(unittest.TestCase):
 
     def test_the_run_time_level_compares_with_the_library_of_the_avx2_record(self):
         avx2 = results({"agc": record(13.0, 36.0, "GNU Radio agc_cc", (119.85, 118.88)),
-                        "dot_cq15": record(0.3, 1.0, "sdrk fallback")}, "avx2", "x86_64")
+                        "dot_cq15": record(0.3, 1.0, "sdrk scalar")}, "avx2", "x86_64")
         rt = results({"agc": record(16.0, 13.0, "ours at avx2", (119.85, 119.85)),
                       "dot_cq15": record(0.31, 0.3, "ours at avx2"),
                       "lost": record(1.0, 1.0, "ours at avx2")}, "avx2", "x86_64")
@@ -122,7 +122,7 @@ class GenerateTest(unittest.TestCase):
         # The row shows the comparison of the avx2 record, never `ours at avx2`.
         self.assertNotIn("ours at avx2", part)
         self.assertIn("| `dot_cq15` | 0.31 | 1.00 | 0.31 | 0.31 | 1.00 | 0.31 | 120.0 / exact | 1.03 / 1.03 "
-                      "| info | own (information): sdrk fallback |", part)
+                      "| info | own (information): sdrk scalar |", part)
         self.assertIn("| SNR (dB, ours / comparison) | ours / avx2 build (znver4 / sapphirerapids, information) "
                       "| status | comparison |", part)
         self.assertIn("(D2764)", part)
@@ -178,9 +178,9 @@ class OwnCodeTest(unittest.TestCase):
     """No status is decided by our own code (D2764, D2767)."""
 
     def test_an_own_comparison_is_marked_and_never_release_or_dev(self):
-        docs = {"x86_64-avx512": results({"rotate_cq15": record(1.0, 1.0, "sdrk fallback")})}
+        docs = {"x86_64-avx512": results({"rotate_cq15": record(1.0, 1.0, "sdrk scalar")})}
         text = ct.block(docs, {"rotate_cq15": {"avx512": {"status": "info"}}})
-        self.assertIn("| info | own (information): sdrk fallback |", text)
+        self.assertIn("| info | own (information): sdrk scalar |", text)
         for status in ("release", "dev"):
             with self.assertRaises(ct.TableError) as e:
                 ct.block(docs, {"rotate_cq15": {"avx512": {"status": status}}})
@@ -193,7 +193,7 @@ class OwnCodeTest(unittest.TestCase):
             ct.block({"x86_64-avx512": results({"mag": r})}, {"mag": {"avx512": {"status": "info"}}})
 
     def test_the_run_time_level_takes_the_status_and_the_kind_of_its_judged_comparison(self):
-        avx2 = results({"k": record(1.0, 1.0, "sdrk fallback")}, "avx2", "x86_64")
+        avx2 = results({"k": record(1.0, 1.0, "sdrk scalar")}, "avx2", "x86_64")
         avx2["levels"]["avx2-runtime"] = results({"k": record(1.0, 1.0, "ours at avx2")})["levels"]["avx512"]
         docs = {"x86_64": avx2}
         with self.assertRaises(ct.TableError):
@@ -204,8 +204,8 @@ class PageTest(unittest.TestCase):
     """The rows of the standalone page of the cycles."""
 
     def docs(self):
-        avx2 = results({"agc": record(13.0, 36.0, "GNU Radio agc_cc"), "agc_fallback": record(20.0, 30.0),
-                        "dot_cq15": record(0.3, 1.0, "sdrk fallback"),
+        avx2 = results({"agc": record(13.0, 36.0, "GNU Radio agc_cc"), "agc_scalar": record(20.0, 30.0),
+                        "dot_cq15": record(0.3, 1.0, "sdrk scalar"),
                         "gone": {"note": "not simulated: the run failed"}}, "avx2", "x86_64")
         avx2["levels"]["avx2-runtime"] = results({"agc": record(16.0, 13.0, "ours at avx2"),
                                                   "lost": record(1.0, 1.0, "ours at avx2")})["levels"]["avx512"]
@@ -213,16 +213,16 @@ class PageTest(unittest.TestCase):
 
     def limits(self):
         return {"agc": {"avx2": {"status": "release"}, "avx2-runtime": {"status": "dev"}},
-                "agc_fallback": {"avx2": {"status": "release"}},
+                "agc_scalar": {"avx2": {"status": "release"}},
                 "dot_cq15": {"avx2": {"status": "info"}}, "lost": {"avx2-runtime": {"status": "info"}}}
 
     def test_rows_take_the_status_of_the_limits_and_mark_own_comparisons(self):
         rows, notes = ct.page_rows(self.docs(), self.limits())
         by = {(r["level"], r["name"]): r for r in rows}
-        self.assertEqual(by[("avx2", "dot_cq15")]["kind"], "own_fallback")
+        self.assertEqual(by[("avx2", "dot_cq15")]["kind"], "own_scalar")
         self.assertFalse(by[("avx2", "dot_cq15")]["judged"])
         self.assertTrue(by[("avx2", "agc")]["judged"])
-        self.assertEqual(by[("avx2", "agc")]["fallback"], (20.0, 20.0))
+        self.assertEqual(by[("avx2", "agc")]["scalar"], (20.0, 20.0))
         rt = by[("avx2-runtime", "agc")]
         self.assertEqual((rt["status"], rt["compared_with"], rt["kind"]), ("dev", "GNU Radio agc_cc", "library"))
         self.assertAlmostEqual(rt["ratio"][0], 16.0 / 36.0)
@@ -234,7 +234,7 @@ class PageTest(unittest.TestCase):
 
     def test_a_row_without_a_limit_or_judged_against_our_own_code_fails(self):
         lim = self.limits()
-        del lim["agc_fallback"]
+        del lim["agc_scalar"]
         with self.assertRaises(ct.TableError):
             ct.page_rows(self.docs(), lim)
         lim = self.limits()

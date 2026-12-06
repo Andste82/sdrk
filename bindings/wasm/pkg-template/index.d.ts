@@ -340,7 +340,7 @@ export function version(): string;
 export function schema(): string;
 /** Validates a description; never throws on an invalid one. */
 export function validate(flowJson: string): Report;
-/** The backend of every kernel in this build ("simd", "fallback", "chained"). */
+/** The backend of every kernel in this build ("simd", "scalar", "chained"). */
 export function backends(): Record<string, string>;
 
 /**

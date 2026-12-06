@@ -37,21 +37,21 @@ def fixture():
     """The cycle results of x86-64 and wasm32 and the limits of a small repository."""
     avx2 = {
         "mag": record(1.0, 2.0, "volk_32fc_magnitude_32f"),        # green
-        "mag_fallback": record(2.1, 2.0),                          # yellow
+        "mag_scalar": record(2.1, 2.0),                          # yellow
         "mag_sq": record(1.15, 1.0, snr=(60.0, 50.0)),             # trade: light blue
-        "mag_sq_fallback": record(1.15, 1.0),                      # no trade: red
+        "mag_sq_scalar": record(1.15, 1.0),                      # no trade: red
         "scale": record(1.25, 1.0, snr=(60.0, 50.0)),              # trade above 1.20: still light blue
         "rotate": record(1.3, 1.0),                                # slower_because: light blue
         "add": record(1.2, 1.0),                                   # no text: red
-        "scale_fallback": record(1.3, 1.0),                        # info: no colour
-        "dot": record(1.0, 1.0, "sdrk fallback", kind="own_fallback"),
+        "scale_scalar": record(1.3, 1.0),                        # info: no colour
+        "dot": record(1.0, 1.0, "sdrk scalar", kind="own_scalar"),
         "mod_block": record(4.0, 8.0, "GNU Radio mod"),
         "mod_block_liquid": record(4.0, 5.0, "liquid-dsp 1.8.3 mod"),
         "mul": {"note": "not simulated: the run failed"},
     }
     runtime = {"mag": {**record(1.1, 1.0), "comparison_kind": "own_build", "compared_with": "ours at avx2"},
                "mod_block": {**record(4.0, 4.0), "comparison_kind": "own_build", "compared_with": "ours at avx2"},
-               "mag_fallback": {"note": "not simulated: not measured at the level avx2-runtime"}}
+               "mag_scalar": {"note": "not simulated: not measured at the level avx2-runtime"}}
     sse2 = {"mag": record(1.0, 1.0), "mod_block": record(3.0, 1.0, "GNU Radio mod"),
             "mod_block_liquid": record(3.0, 6.0, "liquid-dsp 1.8.3 mod")}
     cycles = {"platform": "x86_64", "method": {"run_id": "123"}, "tools": {"llvm-mca": "LLVM 23.1.1 test"},
@@ -64,9 +64,9 @@ def fixture():
             own = v.get("comparison_kind", "library") != "library"
             limits.setdefault(n, {})[lvl] = {"status": "info" if own else "release"}
     limits["mag_sq"]["avx2"] = {"status": "release", "accuracy_trade": "SNR 60 dB against 50 dB; at 1.15 of its cycles"}
-    limits["mag_sq_fallback"]["avx2"] = {"status": "dev", "waiver": "1.15 of the library; open item I1-1"}
+    limits["mag_sq_scalar"]["avx2"] = {"status": "dev", "waiver": "1.15 of the library; open item I1-1"}
     limits["scale"]["avx2"] = {"status": "dev", "contract_trade": "less work: x; gain: 1; attempts: y"}
-    limits["scale_fallback"]["avx2"] = {"status": "info", "waiver": "reference does different work " + "w " * 150}
+    limits["scale_scalar"]["avx2"] = {"status": "info", "waiver": "reference does different work " + "w " * 150}
     limits["mag"]["avx2-runtime"] = {"status": "info"}
     limits["rotate"]["avx2"] = {"status": "dev", "slower_because": "more robust: a NaN rule that the library lacks",
                                 "waiver": "open item I1-3"}
@@ -159,21 +159,21 @@ class PageTest(unittest.TestCase):
         self.assertIn("<code>sse2 / avx2 / avx2-runtime / simd128</code>: Zen 3 / Alder Lake", header)
 
     def test_columns_of_a_row(self):
-        c = self.cells("avx2", "mag_fallback")
+        c = self.cells("avx2", "mag_scalar")
         self.assertEqual(len(c), 8)
-        self.assertEqual(c[0], '<span class="kn">mag </span>↳ fallback<span class="lv"> (avx2)</span>')
+        self.assertEqual(c[0], '<span class="kn">mag </span>↳ scalar<span class="lv"> (avx2)</span>')
         self.assertEqual(c[1], '<span class="st">release</span>')
         self.assertEqual(c[2], "2.10 / 2.10")
         self.assertEqual(c[3], "2.00 / 2.00")
         self.assertEqual(c[4], '<span class="v t-y">1.050</span> / <span class="v t-y">1.050</span>')
         self.assertEqual(c[5], "−∞")
         self.assertEqual(c[6], "lib 1.0 kernel")
-        row = self.tr("avx2", "mag_fallback")
+        row = self.tr("avx2", "mag_scalar")
         self.assertIn('title="SNR ours 120.0 dB / opponent ∞ (bit-exact: output identical to the f64 reference, '
                       'no error)"', row)
         self.assertIn('<td class="n c-ratio y"', row)
         self.assertIn('<td class="n c-delta r" data-v="-Infinity"', row)
-        self.assertIn('title="entry mag_fallback at avx2: Zen 3 / Alder Lake"', row)
+        self.assertIn('title="entry mag_scalar at avx2: Zen 3 / Alder Lake"', row)
         simd = self.cells("simd128", "mag")
         self.assertEqual(simd[2], "3.00 / 3.00")
         self.assertEqual(simd[1], '<span class="st">dev</span>')
@@ -202,27 +202,27 @@ class PageTest(unittest.TestCase):
         self.assertEqual(heads, ["add", "dot", "mag", "mag_sq", "mod_block", "rotate", "scale"])
         mag = body.split('<tr class="kh" data-kernel="mag">')[1].split('<tr class="kh"')[0]
         order = re.findall(r'data-level="([^"]+)" data-variant="(\w+)"', mag)
-        self.assertEqual(order, [("sse2", "simd"), ("avx2", "simd"), ("avx2", "fallback"),
+        self.assertEqual(order, [("sse2", "simd"), ("avx2", "simd"), ("avx2", "scalar"),
                                  ("avx2-runtime", "simd"), ("simd128", "simd")])
-        self.assertIn('<tr class="row child fb"', self.tr("avx2", "mag_fallback"))
+        self.assertIn('<tr class="row child fb"', self.tr("avx2", "mag_scalar"))
 
-    def test_simd_against_its_fallback_is_information(self):
+    def test_simd_against_its_scalar_is_information(self):
         r = self.rows()
-        self.assertEqual(r[("avx2", "mag")]["vs_fallback"], (1.0 / 2.1, 1.0 / 2.1))
-        self.assertIn('title="SIMD / own fallback 0.48 / 0.48 (information)"', self.tr("avx2", "mag"))
+        self.assertEqual(r[("avx2", "mag")]["vs_scalar"], (1.0 / 2.1, 1.0 / 2.1))
+        self.assertIn('title="SIMD / own scalar 0.48 / 0.48 (information)"', self.tr("avx2", "mag"))
         self.assertIn('data-little="0"', self.tr("avx2", "mag"))
-        self.assertIn('data-little="1"', self.tr("avx2", "mag_sq"))  # 1.15 / 1.15 of its fallback
-        self.assertIn('data-little="1"', self.tr("avx2", "mag_sq_fallback"))
+        self.assertIn('data-little="1"', self.tr("avx2", "mag_sq"))  # 1.15 / 1.15 of its scalar
+        self.assertIn('data-little="1"', self.tr("avx2", "mag_sq_scalar"))
         self.assertIn('title="ours / own avx2 build 1.10 / 1.10 (information)"', self.tr("avx2-runtime", "mag"))
 
     def test_light_blue_only_under_a_trade_up_to_1_20(self):
         r = self.rows()
         self.assertEqual(r[("avx2", "mag_sq")]["classes"], ["lb", "lb"])
-        self.assertEqual(r[("avx2", "mag_sq_fallback")]["classes"], ["r", "r"])  # a waiver is no reason
+        self.assertEqual(r[("avx2", "mag_sq_scalar")]["classes"], ["r", "r"])  # a waiver is no reason
         self.assertEqual(r[("avx2", "scale")]["classes"], ["lb", "lb"])  # the caps decide the status only
         self.assertEqual(r[("avx2", "rotate")]["classes"], ["lb", "lb"])  # slower_because
         self.assertEqual(r[("avx2", "add")]["classes"], ["r", "r"])  # no reason
-        self.assertEqual(r[("avx2", "scale_fallback")]["classes"], ["", ""])  # info
+        self.assertEqual(r[("avx2", "scale_scalar")]["classes"], ["", ""])  # info
         self.assertEqual(r[("avx2", "dot")]["classes"], ["", ""])  # own code
         self.assertEqual(r[("avx2", "mag")]["classes"], ["g", "g"])
         self.assertEqual(cp.ratio_class(1.10, True, False), "y")
@@ -257,9 +257,9 @@ class PageTest(unittest.TestCase):
 
     def test_own_code_and_justification(self):
         row = self.tr("avx2", "dot")
-        self.assertIn('<span class="st own">own (information)</span> sdrk fallback', row)
+        self.assertIn('<span class="st own">own (information)</span> sdrk scalar', row)
         self.assertIn('data-judged="0"', row)
-        why = self.tr("avx2", "scale_fallback")
+        why = self.tr("avx2", "scale_scalar")
         self.assertIn("<b>waiver:</b>", why)
         self.assertIn('<span class="m">…</span><span class="t">', why)
         runtime = self.tr("avx2-runtime", "mod_block")
@@ -269,7 +269,7 @@ class PageTest(unittest.TestCase):
     def test_the_notes_list_only_the_real_gaps(self):
         notes = self.html.split('<ul id="notes"')[1].split("</ul>")[0]
         self.assertIn("<code>avx2</code> <code>mul</code>: not simulated: the run failed", notes)
-        self.assertNotIn("mag_fallback", notes)
+        self.assertNotIn("mag_scalar", notes)
         self.assertIn("1 entries that the plan does not measure", self.html)
 
     def broken(self, old, new, count=1):
@@ -281,7 +281,7 @@ class PageTest(unittest.TestCase):
     def test_the_checker_finds_a_changed_number(self):
         code, out = self.broken(">2.10 / 2.10<", ">2.01 / 2.10<")
         self.assertEqual(code, 1)
-        self.assertIn("page avx2 mag_fallback: cycles ours", out)
+        self.assertIn("page avx2 mag_scalar: cycles ours", out)
 
     def test_the_checker_finds_a_changed_status(self):
         old = self.tr("avx2", "mag")
@@ -307,15 +307,15 @@ class PageTest(unittest.TestCase):
                       self.html)
 
     def test_the_checker_finds_a_wrong_cell_colour(self):
-        old = self.tr("avx2", "mag_sq_fallback")
+        old = self.tr("avx2", "mag_sq_scalar")
         code, out = self.broken(old, old.replace('<td class="n c-ratio r"', '<td class="n c-ratio y"'))
         self.assertEqual(code, 1)
-        self.assertIn("page avx2 mag_sq_fallback: ratio cell colour", out)
+        self.assertIn("page avx2 mag_sq_scalar: ratio cell colour", out)
 
     def test_the_checker_finds_a_changed_justification(self):
         code, out = self.broken("open item I1-1", "accepted")
         self.assertEqual(code, 1)
-        self.assertIn("page avx2 mag_sq_fallback: justification", out)
+        self.assertIn("page avx2 mag_sq_scalar: justification", out)
 
     def test_the_checker_finds_a_changed_snr_tooltip(self):
         code, out = self.broken("SNR ours 60.0 dB / opponent 50.0 dB", "SNR ours 61.0 dB / opponent 50.0 dB")
@@ -340,9 +340,9 @@ class PageTest(unittest.TestCase):
     def test_the_checker_finds_a_listed_planned_entry(self):
         code, out = self.broken('<ul id="notes" class="explain">\n',
                                 '<ul id="notes" class="explain">\n'
-                                '<li><code>avx2-runtime</code> <code>mag_fallback</code>: x</li>\n')
+                                '<li><code>avx2-runtime</code> <code>mag_scalar</code>: x</li>\n')
         self.assertEqual(code, 1)
-        self.assertIn("notes avx2-runtime mag_fallback: listed", out)
+        self.assertIn("notes avx2-runtime mag_scalar: listed", out)
 
     def test_the_checker_finds_a_judged_row_with_own_code(self):
         limits = json.loads(json.dumps(self.limits))

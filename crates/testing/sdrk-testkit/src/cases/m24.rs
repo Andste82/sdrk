@@ -1,6 +1,6 @@
 //! Suite cases of M24: the kernels `stereo_pll` and `stereo_matrix` and their extreme inputs.
 //!
-//! Every kernel case compares `Fallback` with `Reference`, the facade with `Fallback` and runs
+//! Every kernel case compares `Scalar` with `Reference`, the facade with `Scalar` and runs
 //! the facade in 20 chunk plans; no files are read, so the cases run on microcontrollers too.
 //! Both kernels are bit-exact in both types (R6.2: the output does not depend on the block
 //! size).
@@ -21,7 +21,7 @@ use sdrk_core::kernels::demod::QuadDemod;
 use sdrk_core::kernels::fused::Ddc;
 use sdrk_core::kernels::stereo::{StereoMatrix, StereoPll, StereoPllState};
 use sdrk_core::{
-    C32, CQ15, ComplexSample, Error, Fallback, Q15, Rate, RealSample, Reference, SampleType,
+    C32, CQ15, ComplexSample, Error, Q15, Rate, RealSample, Reference, SampleType, Scalar,
 };
 
 use super::ensure;
@@ -43,7 +43,7 @@ const FS: u64 = 80_000;
 /// `on = 0.6 kd` (D3160).
 const N: usize = 4600;
 /// Output samples per call when the reference and the chunk plans are compared with the
-/// fallback piece by piece (the plans cut at most 500 samples), so that the case needs no second
+/// scalar piece by piece (the plans cut at most 500 samples), so that the case needs no second
 /// output buffer of `N` samples and fits the 80 KiB arena of the quick tier.
 const PIECE: usize = 512;
 /// Length of the matrix signals.
@@ -140,12 +140,12 @@ fn pll_pieces<T: RealSample, K: StereoPll<T>>(
     Ok(same)
 }
 
-/// Fallback and Reference agree bit for bit (output and state), the loop locked and switched
+/// Scalar and Reference agree bit for bit (output and state), the loop locked and switched
 /// to stereo, and the facade output does not depend on the block size (20 plans).
 fn stereo_pll_for<T: RealSample>(arena: &mut Arena<'_>, case: &'static str) -> Result<(), Failure>
 where
     Sdrk: StereoPll<T>,
-    Fallback: StereoPll<T>,
+    Scalar: StereoPll<T>,
     Reference: StereoPll<T>,
 {
     let mut c = arena.carver();
@@ -155,7 +155,7 @@ where
     let piece = c.take::<T::Complex>(PIECE)?;
     fill(mpx, pilot);
     let (mut a, mut b) = (state::<T>()?, state::<T>()?);
-    StereoPll::<T>::stereo_pll(&Fallback, &mut a, mpx, pilot, fb)?;
+    StereoPll::<T>::stereo_pll(&Scalar, &mut a, mpx, pilot, fb)?;
     let same = pll_pieces(
         &Reference,
         &mut b,
@@ -166,7 +166,7 @@ where
         core::iter::repeat(PIECE),
     )?;
     ensure(same, || {
-        Failure::new(case, "reference differs from the fallback")
+        Failure::new(case, "reference differs from the scalar")
     })?;
     ensure(a == b, || Failure::new(case, "final state differs"))?;
     // The loop must have locked: stereo at the end, difference zero before the lock and
@@ -225,7 +225,7 @@ fn stereo_matrix_for<T: ComplexSample>(
 ) -> Result<(), Failure>
 where
     Sdrk: StereoMatrix<T>,
-    Fallback: StereoMatrix<T>,
+    Scalar: StereoMatrix<T>,
     Reference: StereoMatrix<T>,
 {
     let mut c = arena.carver();
@@ -235,20 +235,20 @@ where
     for s in input.iter_mut() {
         *s = fill(&mut rng);
     }
-    StereoMatrix::<T>::stereo_matrix(&Fallback, input, fb)?;
+    StereoMatrix::<T>::stereo_matrix(&Scalar, input, fb)?;
     StereoMatrix::<T>::stereo_matrix(&Reference, input, rf)?;
     ensure(bit_exact(fb, rf).is_none(), || {
-        Failure::new(case, "reference differs from the fallback")
+        Failure::new(case, "reference differs from the scalar")
     })?;
     StereoMatrix::<T>::stereo_matrix(&Sdrk, input, rf)?;
     ensure(bit_exact(fb, rf).is_none(), || {
-        Failure::new(case, "facade differs from the fallback")
+        Failure::new(case, "facade differs from the scalar")
     })?;
     // Unequal lengths are an error and change nothing.
     let short = rf.get_mut(..NM - 1).unwrap_or_default();
     ensure(
         matches!(
-            StereoMatrix::<T>::stereo_matrix(&Fallback, input, short),
+            StereoMatrix::<T>::stereo_matrix(&Scalar, input, short),
             Err(Error::LengthMismatch { .. })
         ),
         || Failure::new(case, "unequal lengths were accepted"),
@@ -321,7 +321,7 @@ pub(super) fn extremes_m24(arena: &mut Arena<'_>) -> Result<(), Failure> {
         || fail("silence did not give a mono zero output"),
     )?;
 
-    // Non-finite and extreme values in both inputs: Fallback and Reference agree bit for bit
+    // Non-finite and extreme values in both inputs: Scalar and Reference agree bit for bit
     // (NaN with NaN) and the phase, the decision and the level agree.
     for (offset, other) in [(0usize, 3usize), (2, 5), (4, 1)] {
         for (i, (xv, pv)) in x.iter_mut().zip(p.iter_mut()).enumerate() {
@@ -329,7 +329,7 @@ pub(super) fn extremes_m24(arena: &mut Arena<'_>) -> Result<(), Failure> {
             *pv = SPECIALS.get((i / 3 + other) % 7).copied().unwrap_or(0.0);
         }
         let (mut a, mut b) = (state::<f32>()?, state::<f32>()?);
-        StereoPll::<f32>::stereo_pll(&Fallback, &mut a, x, p, o1)?;
+        StereoPll::<f32>::stereo_pll(&Scalar, &mut a, x, p, o1)?;
         StereoPll::<f32>::stereo_pll(&Reference, &mut b, x, p, o2)?;
         ensure(
             o1.iter().zip(o2.iter()).all(|(u, v)| same_c32(*u, *v))
@@ -365,7 +365,7 @@ pub(super) fn extremes_m24(arena: &mut Arena<'_>) -> Result<(), Failure> {
         *pv = if i % 3 == 0 { 1.0 } else { -1.0 };
     }
     let (mut a, mut b) = (state::<f32>()?, state::<f32>()?);
-    StereoPll::<f32>::stereo_pll(&Fallback, &mut a, x, p, o1)?;
+    StereoPll::<f32>::stereo_pll(&Scalar, &mut a, x, p, o1)?;
     StereoPll::<f32>::stereo_pll(&Reference, &mut b, x, p, o2)?;
     ensure(bit_exact(o1, o2).is_none() && a == b, || {
         fail("full scale differs between implementations")
@@ -385,7 +385,7 @@ pub(super) fn extremes_m24(arena: &mut Arena<'_>) -> Result<(), Failure> {
     }
     for (xs, ps) in [(&*qx, &*qp), (&*qp, &*qx)] {
         let (mut a, mut b) = (state::<Q15>()?, state::<Q15>()?);
-        StereoPll::<Q15>::stereo_pll(&Fallback, &mut a, xs, ps, q1)?;
+        StereoPll::<Q15>::stereo_pll(&Scalar, &mut a, xs, ps, q1)?;
         StereoPll::<Q15>::stereo_pll(&Reference, &mut b, xs, ps, q2)?;
         ensure(bit_exact(q1, q2).is_none() && a == b, || {
             fail("Q15 loop corners differ between implementations")
@@ -400,7 +400,7 @@ pub(super) fn extremes_m24(arena: &mut Arena<'_>) -> Result<(), Failure> {
             im: Q15(CORNERS.get(k % 7).copied().unwrap_or(0)),
         };
     }
-    StereoMatrix::<CQ15>::stereo_matrix(&Fallback, mi, m1)?;
+    StereoMatrix::<CQ15>::stereo_matrix(&Scalar, mi, m1)?;
     StereoMatrix::<CQ15>::stereo_matrix(&Reference, mi, m2)?;
     ensure(bit_exact(m1, m2).is_none(), || {
         fail("Q15 matrix corners differ between implementations")
@@ -420,7 +420,7 @@ pub(super) fn extremes_m24(arena: &mut Arena<'_>) -> Result<(), Failure> {
             SPECIALS.get((i / 7 + 2) % 7).copied().unwrap_or(0.0),
         );
     }
-    StereoMatrix::<C32>::stereo_matrix(&Fallback, ci, c1)?;
+    StereoMatrix::<C32>::stereo_matrix(&Scalar, ci, c1)?;
     StereoMatrix::<C32>::stereo_matrix(&Reference, ci, c2o)?;
     ensure(
         c1.iter().zip(c2o.iter()).all(|(u, v)| same_c32(*u, *v)),

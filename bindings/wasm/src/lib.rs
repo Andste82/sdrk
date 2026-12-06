@@ -391,11 +391,11 @@ pub fn validate(flow_json: &str) -> Result<JsValue, JsValue> {
     json_to_js(&Engine::validate(flow_json).to_json())
 }
 
-/// The backend of every kernel in this build, for example `{ rotate: "simd" }` (`"fallback"`
+/// The backend of every kernel in this build, for example `{ rotate: "simd" }` (`"scalar"`
 /// in the scalar build).
 ///
 /// ```js
-/// console.log(backends().rotate); // "simd" or "fallback"
+/// console.log(backends().rotate); // "simd" or "scalar"
 /// ```
 #[wasm_bindgen]
 #[must_use]

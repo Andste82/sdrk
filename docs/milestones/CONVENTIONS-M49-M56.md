@@ -100,8 +100,8 @@ All of them are in `sdrk_core::num`. The vector helpers go into `sdrk-backend-si
 
 - `len` is 1 to `u32::MAX`. `words.len()` must equal `ceil(len / 32)` (`LengthMismatch`).
 - The code is periodic with the period `len`. Short and long indexing are those of M51 §1.
-- The state keeps `code_pos = chip_index mod len` as a `u32` and advances it with compare-and-subtract at the period end. A `u64` modulo runs only in `new` and `seek`, never per chip (also not in `Fallback`).
-- The word and bit cursor are `code_pos >> 5` and `code_pos & 31`. When `len` is not a multiple of 32, the period seam is not word-aligned. Fallback and SIMD paths process runs that end at the period seam and at symbol boundaries, and a run crossing the seam continues at chip 0 of word 0.
+- The state keeps `code_pos = chip_index mod len` as a `u32` and advances it with compare-and-subtract at the period end. A `u64` modulo runs only in `new` and `seek`, never per chip (also not in `Scalar`).
+- The word and bit cursor are `code_pos >> 5` and `code_pos & 31`. When `len` is not a multiple of 32, the period seam is not word-aligned. Scalar and SIMD paths process runs that end at the period seam and at symbol boundaries, and a run crossing the seam continues at chip 0 of word 0.
 
 ### B.4 Types (introduced by M51 in `sdrk_core::kernels::code`)
 
@@ -153,7 +153,7 @@ impl<T> Code<'_, T> { pub fn len(&self) -> u32; }
 
 ### C.2 Transforms: per-stage shift (introduced by M56; the M07 FFT rule)
 
-- A butterfly output is `sat16(round_shift(a ± b, s))`, computed in `i32`, with `s ∈ {0, 1}` per stage. This is the rule of the M07 `CQ15` FFT (`kernels.md`, "Fallback order of operations" (4)), without twiddles.
+- A butterfly output is `sat16(round_shift(a ± b, s))`, computed in `i32`, with `s ∈ {0, 1}` per stage. This is the rule of the M07 `CQ15` FFT (`kernels.md`, "Scalar order of operations" (4)), without twiddles.
 - **Schedules:**
   - *none*: `s = 0` in every stage, so the result is the unnormalised transform. It saturates when the growth exceeds the range (documented).
   - *fixed*: `s = 1` in every stage, so the result is the transform divided by `N`.
@@ -185,22 +185,22 @@ The same pieces exist for a `CQ15` `code_search` (`rotate` `CQ15`, the block-flo
 
 ### D.1 The rule
 
-1. **SIMD wherever it is algorithmically feasible.** A well-made SIMD path is always at least as good as the scalar fallback. Every kernel of M49 to M56 whose algorithm allows lane-parallel work gets SIMD paths **in its own milestone** (in scope, not "allowed later").
+1. **SIMD wherever it is algorithmically feasible.** A well-made SIMD path is always at least as good as the scalar. Every kernel of M49 to M56 whose algorithm allows lane-parallel work gets SIMD paths **in its own milestone** (in scope, not "allowed later").
    - The paths are in `sdrk-backend-simd` on every level: `sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`.
-   - Each path is **bit-identical to the fallback**, and `backend_for` reports the SIMD level.
-2. **Contracts give SIMD the fallback bits.** Each contract fixes an element-wise formula or a fixed reduction order (§D.2), so that bit identity follows from the arithmetic and does not depend on luck.
+   - Each path is **bit-identical to the scalar**, and `backend_for` reports the SIMD level.
+2. **Contracts give SIMD the scalar bits.** Each contract fixes an element-wise formula or a fixed reduction order (§D.2), so that bit identity follows from the arithmetic and does not depend on luck.
 3. **Not feasible means a stated reason.** Where SIMD is genuinely not algorithmically feasible, the spec states the concrete reason (for example, a strictly serial recursion with no lane-parallel part). The lane-parallel parts of the same kernel still get SIMD. "Not accelerated" without a reason is not allowed.
 4. **D321 is a quality gate, not a reason to drop a path.**
-   - A SIMD path slower than its fallback in simulated cycles per sample, on the reference model or the counter model, is improved, not removed.
-   - Only after several measured failed attempts (each recorded with its numbers in `docs/decisions-log.md`) may that level dispatch to the fallback (`backend_for` reports `fallback` there), with an open item in `docs/open-items.md`.
+   - A SIMD path slower than its scalar in simulated cycles per sample, on the reference model or the counter model, is improved, not removed.
+   - Only after several measured failed attempts (each recorded with its numbers in `docs/decisions-log.md`) may that level dispatch to the scalar (`backend_for` reports `scalar` there), with an open item in `docs/open-items.md`.
    - A delegated level passes `cargo xtask check cycles`, and a `cycle_waiver` names the open item where one is needed.
 5. **Measurement:**
    - `cargo measure` gives the simulated cycles per sample (per output sample, chip or element, as the entry defines) on every level with a core model, on the reference and the counter model.
-   - Each SIMD entry `<k>` is compared with its own `<k>_fallback` (the D321 floor) and with the **fair reference** of D32 at the same level (same work and algorithm class). A library row that does different or less work is marked so ("reference does different work", "reference does less work"), as in M48 §5, and is information, not a gap.
+   - Each SIMD entry `<k>` is compared with its own `<k>_scalar` (the D321 floor) and with the **fair reference** of D32 at the same level (same work and algorithm class). A library row that does different or less work is marked so ("reference does different work", "reference does less work"), as in M48 §5, and is information, not a gap.
    - Cycles are the only speed measure on the out-of-order levels (M13.1, D2700): no instruction counts are taken there. `cargo xtask count --platform wasm32 --merge` gives the instructions at `simd128` and `cargo xtask count --platform cortex-m4` the Cortex-M report; instruction counts stand only where no core model exists.
    - Numbers go into `docs/performance.md`. Estimates in the specs are marked "(to be confirmed)".
 6. **Tests** (`sdrk-backend-simd/tests/<kernel>.rs`; pattern of M48 test 9):
-   - every level with a path equals `Fallback` bit for bit, on lengths 0 to 67 and 4096 and on the special values of the kernel;
+   - every level with a path equals `Scalar` bit for bit, on lengths 0 to 67 and 4096 and on the special values of the kernel;
    - the seams of the kernel: the period seam of a code (§B.3), word boundaries, symbol and call boundaries, the vector tail;
    - the state after each call;
    - the golden cases through each level.
@@ -209,7 +209,7 @@ The same pieces exist for a `CQ15` `code_search` (`rotate` `CQ15`, the block-flo
 
 - **Element-wise:** one fixed formula per element (operand order, rounding points), **no FMA** (R6.5).
   - A bit-exact kernel must not call a backend entry that is tolerance at some level. Examples: the `mul` `C32` SIMD entry with FMA at `avx2`, `avx512` and `neon` (D326), the `dot` (real) SIMD sums, the `C32` `fft`.
-  - It writes the product of its contract itself; the fallback product of `mul` is two multiplications and one subtraction or addition per part.
+  - It writes the product of its contract itself; the scalar product of `mul` is two multiplications and one subtraction or addition per part.
 - **`f32` reductions:** the `dot_complex` order of M43 (D801).
   - Eight partial sums per component, each starting at `+0.0`; term `i` goes to partial sum `i mod 8`.
   - The fixed tree: `s[k] = acc[k] + acc[k+4]`, `t[k] = s[k] + s[k+2]`, result `t[0] + t[1]`.
@@ -219,12 +219,12 @@ The same pieces exist for a `CQ15` `code_search` (`rotate` `CQ15`, the block-flo
 - **Transforms with fixed operands per output** (`fwht`): every output of a stage is one addition or subtraction of two fixed operands. Every lane schedule, stage fusion and cache blocking therefore gives the same bits, and the spec says so.
 - **No running increments across elements** unless each lane can recompute the same value exactly. Example: interpolation weights in M55 are computed per carrier from `p0`, the reciprocal step and `k − p0`, not accumulated.
 - **Table lookups by index** (gathers or in-register permutes) equal scalar loads. The remainders call the public scalar helpers of `sdrk-core`, as `normal_q17` in M48.
-- **State after a call** equals the fallback's state (positions, accumulators, code cursor).
+- **State after a call** equals the scalar's state (positions, accumulators, code cursor).
 
 ### D.3 Tolerance-class compositions (M50, M53)
 
-- `xcorr_fft` and `code_search` are tolerance kernels built from backend kernels (`fft`, the spectral product, `mag_sq`). Their SIMD path is the fallback's driver compiled at the level with the backend kernels of that level, as `channelize` (D918).
-- Where a composed backend kernel is itself tolerance at that level (`fft` `C32`; `mul` `C32` with FMA, D326), bit identity with the fallback is replaced by:
+- `xcorr_fft` and `code_search` are tolerance kernels built from backend kernels (`fft`, the spectral product, `mag_sq`). Their SIMD path is the scalar's driver compiled at the level with the backend kernels of that level, as `channelize` (D918).
+- Where a composed backend kernel is itself tolerance at that level (`fft` `C32`; `mul` `C32` with FMA, D326), bit identity with the scalar is replaced by:
   - bit identity per backend and level, including chunk invariance (`==`; decision 7 for M50);
   - the SNR floor of the contract against the reference.
 - Every part outside the composed kernels keeps §D.2: the history copy, the Doppler bin shift (an index rotation, no arithmetic), the accumulation of the grid and the peak search.
@@ -235,7 +235,7 @@ The same pieces exist for a `CQ15` `code_search` (`rotate` `CQ15`, the block-flo
 | Milestone | Lane-parallel part (SIMD in scope, every level) | Scalar part and the reason | Fair reference rows (D32; from the review) |
 | --- | --- | --- | --- |
 | M49 `scramble` | everything: sign/swap of §A for `b ≤ 2`; for `b ≥ 3` the residual phasor by an in-register table permute (small `b`) or a gather, then the `rotate` product without FMA and the quadrant map | none | phasor lookup + `volk_32fc_x2_multiply_32fc` (`C32`), + `arm_cmplx_mult_cmplx_q15` (`CQ15`); GNU Radio `dvbs2_physical_cc` for `b = 2` as information |
-| M50 `xcorr_fft` | the composition of §D.3; spectral product, history copy | none in the kernel; the tap spectrum is built once in `new` | liquid `fftfilt_cccf` in two builds (its own FFT against the fallback, FFTW against the SIMD levels); GNU Radio `fft_filter_ccc` does the same work and is noted, not a separate row |
+| M50 `xcorr_fft` | the composition of §D.3; spectral product, history copy | none in the kernel; the tap spectrum is built once in `new` | liquid `fftfilt_cccf` in two builds (its own FFT against the scalar, FFTW against the SIMD levels); GNU Radio `fft_filter_ccc` does the same work and is noted, not a separate row |
 | M51 `spread` | symbol broadcast over a run of chips; binary chips by the lane-mask negation of §A; complex chips by the product without FMA | none (the PRBS generation in the block is a serial LFSR; `fill_words` runs once at construction) | VOLK `volk_32fc_x2_multiply_32fc` (reference does less work), CMSIS-DSP `arm_cmplx_mult_cmplx_q15` (different work: 3.13 output), `arm_negate_q15` (less work) |
 | M52 `despread` | chip terms (sign by §A or product) into the eight partial sums (`C32`) or exact integer lanes (`CQ15`) | the dump once per symbol (the tree and the shift of §C.1) | `volk_32fc_x2_conjugate_dot_prod_32fc`, CMSIS-DSP `arm_cmplx_dot_prod_f32`/`_q15`, liquid `dotprod_cccf` |
 | M53 `code_search` | the composition of §D.3 (one forward FFT per dwell, the Doppler bins by bin shift, product, inverse FFT, `mag_sq` accumulate) | combining the `D` row results and the two statistics: `O(D)` work once per row or call, no lane-parallel part worth a vector; the code spectrum is built once in `new` | GNSS-SDR `pcps_acquisition` as information (reference does different work: `2·D` FFTs per dwell against `1 + D`) |
@@ -243,4 +243,4 @@ The same pieces exist for a `CQ15` `code_search` (`rotate` `CQ15`, the block-flo
 | M55 `pilot_equalize` | per-carrier interpolation, smoothing, reciprocal, equalization and CPE factor; the CPE sum in the §D.2 order over the pilot list | the per-symbol CPE normalization (one `sqrtf`, one reciprocal per symbol) and the per-segment setup of the interpolation | a VOLK composition (`volk_32fc_x2_divide_32fc` and others) and a CMSIS-DSP composition for Cortex-M (to be confirmed in the implementation, marked where they do less work); GNU Radio OFDM equalizers as information |
 | M56 `fwht` | every stage (any schedule, §D.2); `CQ15` with the rounding shift of §C.2 | none | FFHT (FALCONN, MIT licence) for `C32` on x86, layout difference marked |
 
-**Canonical sentence:** "SIMD follows the shared conventions §D (maintainer rule 2026-11-17): every lane-parallel part of the kernel gets a path on every level in this milestone, bit-identical to the fallback through the fixed element-wise formula or reduction order of the contract; D321 is a quality gate (a slower path is improved, not removed; delegation to the fallback only after several measured failed attempts, with an open item); cycles per sample with `cargo measure` against the fallback and the fair reference (D32), unfair rows marked."
+**Canonical sentence:** "SIMD follows the shared conventions §D (maintainer rule 2026-11-17): every lane-parallel part of the kernel gets a path on every level in this milestone, bit-identical to the scalar through the fixed element-wise formula or reduction order of the contract; D321 is a quality gate (a slower path is improved, not removed; delegation to the scalar only after several measured failed attempts, with an open item); cycles per sample with `cargo measure` against the scalar and the fair reference (D32), unfair rows marked."

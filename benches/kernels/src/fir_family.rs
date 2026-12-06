@@ -2,11 +2,11 @@
 //! entries of the FIR family.
 //!
 //! - `fir_cq15`, `fir_decimate_cq15`, `fir_interpolate_cq15`, `resample_cq15`: our kernel
-//!   through the facade against our fallback. No SIMD library has a `CQ15` FIR with real `Q15`
+//!   through the facade against our scalar. No SIMD library has a `CQ15` FIR with real `Q15`
 //!   taps on our levels (VOLK's 16-bit dot product takes complex taps and saturates in 16 bits),
 //!   so they are information and the branch is judged by its efficiency (D32).
-//! - `<kernel>_fallback` of `fir`, `fir_decimate`, `fir_interpolate`, `resample` (C32 and CQ15),
-//!   `fir_interpolate_real` and `resample_real` (f32 and Q15): our fallback against CMSIS-DSP
+//! - `<kernel>_scalar` of `fir`, `fir_decimate`, `fir_interpolate`, `resample` (C32 and CQ15),
+//!   `fir_interpolate_real` and `resample_real` (f32 and Q15): our scalar against CMSIS-DSP
 //!   1.18.0 generic C (`arm_fir_*`, D16), compiled for the level.
 //!
 //! The work of CMSIS-DSP, per output sample:
@@ -26,7 +26,7 @@
 //!   skips the others) is not part of it. The comparison is per output sample, information
 //!   next to liquid-dsp.
 //!
-//! `resample_fallback` and `resample_real_fallback` are judged against liquid-dsp 1.8.3's
+//! `resample_scalar` and `resample_real_scalar` are judged against liquid-dsp 1.8.3's
 //! rational-rate resamplers `rresamp_crcf` / `rresamp_rrrf` with the portable dot product
 //! (D2904): `rresamp_*_create(3, 2, 32, h)` with the same 192 taps, `Q = 2` inputs to `P = 3`
 //! outputs per block, a filter bank of three 64-tap branches over liquid's window buffer, from
@@ -41,7 +41,7 @@ use cref_sys::cmsis_dsp::{
 use sdrk::kernels::decim::{FirDecimState, ResampleRealState, ResampleState};
 use sdrk::kernels::filter::FirState;
 use sdrk::kernels::interp::{FirInterpRealState, FirInterpState};
-use sdrk::{C32, CQ15, Fallback, Q15, Sdrk};
+use sdrk::{C32, CQ15, Q15, Scalar, Sdrk};
 use sdrk_core::Reference;
 use sdrk_core::kernels::decim::{Resample, ResampleReal};
 
@@ -202,7 +202,7 @@ impl CmsisRaw for i16 {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Backend {
     Ours,
-    Fallback,
+    Scalar,
 }
 
 /// A sample type of the FIR family: `C32`, `CQ15` (complex), `f32`, `Q15` (real).
@@ -291,20 +291,20 @@ macro_rules! complex_sample {
             fn run(state: &mut CxState<$t>, backend: Backend, input: &[$t], out: &mut [$t]) {
                 match (state, backend) {
                     (CxState::Fir(s), Backend::Ours) => fir(&Sdrk, s, input, out),
-                    (CxState::Fir(s), Backend::Fallback) => fir(&Fallback, s, input, out),
+                    (CxState::Fir(s), Backend::Scalar) => fir(&Scalar, s, input, out),
                     (CxState::Decimate(s), Backend::Ours) => fir_decimate(&Sdrk, s, input, out),
-                    (CxState::Decimate(s), Backend::Fallback) => {
-                        fir_decimate(&Fallback, s, input, out);
+                    (CxState::Decimate(s), Backend::Scalar) => {
+                        fir_decimate(&Scalar, s, input, out);
                     }
                     (CxState::Interpolate(s), Backend::Ours) => {
                         fir_interpolate(&Sdrk, s, input, out);
                     }
-                    (CxState::Interpolate(s), Backend::Fallback) => {
-                        fir_interpolate(&Fallback, s, input, out);
+                    (CxState::Interpolate(s), Backend::Scalar) => {
+                        fir_interpolate(&Scalar, s, input, out);
                     }
                     (CxState::Resample(s), Backend::Ours) => resample(&Sdrk, s, input, out),
-                    (CxState::Resample(s), Backend::Fallback) => {
-                        resample(&Fallback, s, input, out);
+                    (CxState::Resample(s), Backend::Scalar) => {
+                        resample(&Scalar, s, input, out);
                     }
                 }
             }
@@ -413,14 +413,14 @@ macro_rules! real_sample {
                     (RealState::Interpolate(s), Backend::Ours) => {
                         fir_interpolate_real(&Sdrk, s, input, out);
                     }
-                    (RealState::Interpolate(s), Backend::Fallback) => {
-                        fir_interpolate_real(&Fallback, s, input, out);
+                    (RealState::Interpolate(s), Backend::Scalar) => {
+                        fir_interpolate_real(&Scalar, s, input, out);
                     }
                     (RealState::Resample(s), Backend::Ours) => {
                         resample_real(&Sdrk, s, input, out);
                     }
-                    (RealState::Resample(s), Backend::Fallback) => {
-                        resample_real(&Fallback, s, input, out);
+                    (RealState::Resample(s), Backend::Scalar) => {
+                        resample_real(&Scalar, s, input, out);
                     }
                 }
             }
@@ -461,10 +461,10 @@ real_sample!(Q15, i16, |h: &Q15| h.0, |x: Q15| x.0, Q15);
 /// Which side of the family an entry measures.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Entry {
-    /// Our kernel through the facade against our fallback (`info`).
+    /// Our kernel through the facade against our scalar (`info`).
     Simd,
-    /// Our fallback against CMSIS-DSP.
-    Fallback,
+    /// Our scalar against CMSIS-DSP.
+    Scalar,
 }
 
 /// A FIR family measurement (see the module documentation).
@@ -525,7 +525,7 @@ impl<T: FamSample> FirFamK<T> {
     }
 
     fn with_liquid_input(mut self, lead: usize) -> Self {
-        if self.mode == Mode::Resample && self.entry == Entry::Fallback {
+        if self.mode == Mode::Resample && self.entry == Entry::Scalar {
             self.liquid_in = self.buf[lead..].to_vec();
         }
         self
@@ -552,7 +552,7 @@ impl<T: LiquidResample> Kernel for FirFamK<T> {
         for _ in 0..k {
             match which {
                 Impl::Ours => T::run(&mut self.state, Backend::Ours, input, &mut self.out),
-                Impl::Fallback => T::run(&mut self.state, Backend::Fallback, input, &mut self.out),
+                Impl::Scalar => T::run(&mut self.state, Backend::Scalar, input, &mut self.out),
                 Impl::Cmsis => {
                     let filters = cmsis.as_mut().expect("cmsis");
                     for ((f, i), o) in filters
@@ -606,9 +606,9 @@ impl<T: LiquidResample> Kernel for FirFamK<T> {
 
     fn supports(&self, which: Impl) -> bool {
         match (self.entry, which) {
-            (_, Impl::Fallback) | (Entry::Simd, Impl::Ours) => true,
-            (Entry::Fallback, Impl::Cmsis) => self.cmsis_filters().is_some(),
-            (Entry::Fallback, Impl::Liquid) => {
+            (_, Impl::Scalar) | (Entry::Simd, Impl::Ours) => true,
+            (Entry::Scalar, Impl::Cmsis) => self.cmsis_filters().is_some(),
+            (Entry::Scalar, Impl::Liquid) => {
                 let (up, down) = self.mode.ratio();
                 self.mode == Mode::Resample && T::rresamp(&self.taps, up, down).is_some()
             }
@@ -625,7 +625,7 @@ impl<T: LiquidResample> Kernel for FirFamK<T> {
                 "liquid-dsp 1.8.3 rresamp_rrrf_create(3, 2, 32, h) and rresamp_rrrf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs)"
             }
             Impl::Cmsis => describe_cmsis(self.mode.cmsis_name(is_q15::<T>())),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -693,18 +693,18 @@ mod tests {
             "fir_decimate_cq15",
             "fir_interpolate_cq15",
             "resample_cq15",
-            "fir_fallback",
-            "fir_cq15_fallback",
-            "fir_decimate_fallback",
-            "fir_decimate_cq15_fallback",
-            "fir_interpolate_fallback",
-            "fir_interpolate_cq15_fallback",
-            "resample_fallback",
-            "resample_cq15_fallback",
-            "fir_interpolate_real_fallback",
-            "fir_interpolate_real_q15_fallback",
-            "resample_real_fallback",
-            "resample_real_q15_fallback",
+            "fir_scalar",
+            "fir_cq15_scalar",
+            "fir_decimate_scalar",
+            "fir_decimate_cq15_scalar",
+            "fir_interpolate_scalar",
+            "fir_interpolate_cq15_scalar",
+            "resample_scalar",
+            "resample_cq15_scalar",
+            "fir_interpolate_real_scalar",
+            "fir_interpolate_real_q15_scalar",
+            "resample_real_scalar",
+            "resample_real_q15_scalar",
         ] {
             for misaligned in [false, true] {
                 let mut kernel = prepare(name, Layout { n: 512, misaligned }).expect(name);

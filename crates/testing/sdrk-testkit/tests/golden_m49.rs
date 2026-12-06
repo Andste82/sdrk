@@ -1,4 +1,4 @@
-//! Golden tests of the M49 kernel `scramble` (test 1) through the facade `Sdrk`, `Fallback` and
+//! Golden tests of the M49 kernel `scramble` (test 1) through the facade `Sdrk`, `Scalar` and
 //! `Reference`.
 //!
 //! Every case of `tests/golden/vectors/scramble` is run in one call and in 20 chunk plans
@@ -11,7 +11,7 @@
 
 use sdrk::Sdrk;
 use sdrk_core::kernels::scramble::Scramble;
-use sdrk_core::{C32, CQ15, ComplexSample, Fallback, Reference};
+use sdrk_core::{C32, CQ15, ComplexSample, Reference, Scalar};
 use sdrk_testkit::ChunkPlan;
 use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 
@@ -81,16 +81,16 @@ fn run<T: ComplexSample, K: Scramble<T>>(k: &K, case: &GoldenCase, input: &[T]) 
 fn all<T: ComplexSample>(case: &GoldenCase, input: &[T])
 where
     Sdrk: Scramble<T>,
-    Fallback: Scramble<T>,
+    Scalar: Scramble<T>,
     Reference: Scramble<T>,
 {
     run(&Sdrk, case, input);
-    run(&Fallback, case, input);
+    run(&Scalar, case, input);
     run(&Reference, case, input);
 }
 
 #[test]
-fn every_scramble_case_matches_through_the_facade_fallback_and_reference() {
+fn every_scramble_case_matches_through_the_facade_scalar_and_reference() {
     let mut listed = golden::list("scramble").unwrap();
     listed.sort();
     let mut want: Vec<String> = CASES.iter().map(|s| (*s).to_owned()).collect();

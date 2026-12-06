@@ -1,7 +1,7 @@
 //! Reference implementation of `squelch`.
 //!
 //! The gate decision is discrete, so an f64 model could switch one sample earlier or
-//! later than the fallback. The specification therefore fixes the arithmetic (f32 for
+//! later than the scalar. The specification therefore fixes the arithmetic (f32 for
 //! `C32`, exact `i64` with a Q61 average for `CQ15`) and this reference follows it step by step, written
 //! as separate small functions.
 

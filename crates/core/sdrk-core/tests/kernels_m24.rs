@@ -15,7 +15,7 @@
 
 use sdrk_core::kernels::stereo::{StereoMatrix, StereoPll, StereoPllState};
 use sdrk_core::{
-    C32, CQ15, ComplexSample, Delay, Error, Fallback, Q15, Rate, Ratio, RealSample, Sample, Timing,
+    C32, CQ15, ComplexSample, Delay, Error, Q15, Rate, Ratio, RealSample, Sample, Scalar, Timing,
 };
 use sdrk_device::{ErrorKind, SdrkError};
 
@@ -162,7 +162,7 @@ fn conv<T: RealSample>(v: f64) -> T {
 /// degrees, wrapped to +-180, for every sample.
 fn phase_errors<T: RealSample>(hz: f64, count: usize) -> Vec<f64>
 where
-    Fallback: StereoPll<T>,
+    Scalar: StereoPll<T>,
 {
     let mut st = new_state::<T>();
     let amp = level_of::<T>();
@@ -178,14 +178,14 @@ where
             d -= 1.0;
         }
         errors.push(d * 360.0);
-        Fallback.stereo_pll(&mut st, &[p], &[p], &mut out).unwrap();
+        Scalar.stereo_pll(&mut st, &[p], &[p], &mut out).unwrap();
     }
     errors
 }
 
 fn check_settles<T: RealSample>(hz: f64)
 where
-    Fallback: StereoPll<T>,
+    Scalar: StereoPll<T>,
 {
     let tenth = FS as usize / 10;
     let errors = phase_errors::<T>(hz, 3 * tenth);
@@ -214,7 +214,7 @@ fn an_offset_pilot_settles_too() {
     let mut out = vec![C32::ZERO; 1];
     for n in 0..100_000 {
         let p = pilot_at(19_002.0, 0.1, n) as f32;
-        Fallback.stereo_pll(&mut st, &[p], &[p], &mut out).unwrap();
+        Scalar.stereo_pll(&mut st, &[p], &[p], &mut out).unwrap();
     }
     let want = 2.0 / FS as f64;
     assert!(
@@ -228,7 +228,7 @@ fn an_offset_pilot_settles_too() {
 
 fn no_pilot_stays_mono<T: RealSample>()
 where
-    Fallback: StereoPll<T>,
+    Scalar: StereoPll<T>,
 {
     let mut st = new_state::<T>();
     let mut noise = Noise(7);
@@ -240,7 +240,7 @@ where
         .chunks(997)
         .zip(pilot.chunks(997).zip(out.chunks_mut(997)))
     {
-        Fallback.stereo_pll(&mut st, m, p, o).unwrap();
+        Scalar.stereo_pll(&mut st, m, p, o).unwrap();
         assert!(!st.is_stereo());
         assert!(st.integrator().abs() <= st.integrator_limit());
     }
@@ -255,7 +255,7 @@ fn without_a_pilot_the_integrator_is_limited_and_the_output_is_mono() {
 
 fn the_lock_detector_switches_off_after_the_pilot_vanishes<T: RealSample>()
 where
-    Fallback: StereoPll<T>,
+    Scalar: StereoPll<T>,
 {
     let amp = level_of::<T>();
     let mut st = new_state::<T>();
@@ -269,7 +269,7 @@ where
         } else {
             0.0
         });
-        Fallback.stereo_pll(&mut st, &[p], &[p], &mut out).unwrap();
+        Scalar.stereo_pll(&mut st, &[p], &[p], &mut out).unwrap();
         if st.is_stereo() && on_at.is_none() {
             on_at = Some(n);
         }
@@ -293,7 +293,7 @@ fn the_lock_decision_has_hysteresis_in_both_directions() {
 
 fn enable_disable<T: RealSample>()
 where
-    Fallback: StereoPll<T>,
+    Scalar: StereoPll<T>,
 {
     let amp = level_of::<T>();
     let mut a = new_state::<T>();
@@ -307,8 +307,8 @@ where
         // is not accidentally zero.
         let x = conv::<T>(0.5 * pilot_at(38_000.0, 1.0, n) + 0.3);
         let p = conv::<T>(pilot_at(19_000.0, amp, n));
-        Fallback.stereo_pll(a, &[x], &[p], &mut oa).unwrap();
-        Fallback.stereo_pll(b, &[x], &[p], &mut ob).unwrap();
+        Scalar.stereo_pll(a, &[x], &[p], &mut oa).unwrap();
+        Scalar.stereo_pll(b, &[x], &[p], &mut ob).unwrap();
         (oa[0], ob[0])
     };
     while pos < lock {
@@ -356,7 +356,7 @@ fn unequal_lengths_are_rejected_and_change_nothing() {
     let before = st;
     let mut out = [C32::new(7.0, 7.0); 4];
     for (m, p, o) in [(4, 3, 4), (3, 4, 4), (4, 4, 3)] {
-        let e = Fallback
+        let e = Scalar
             .stereo_pll(&mut st, &vec![0.1; m], &vec![0.1; p], &mut out[..o])
             .unwrap_err();
         assert!(matches!(e, Error::LengthMismatch { .. }));
@@ -371,7 +371,7 @@ fn unequal_lengths_are_rejected_and_change_nothing() {
         }
     }
     let mut o = [C32::new(7.0, 7.0); 2];
-    let e = Fallback.stereo_matrix(&[C32::ZERO; 3], &mut o).unwrap_err();
+    let e = Scalar.stereo_matrix(&[C32::ZERO; 3], &mut o).unwrap_err();
     assert_eq!(
         e,
         Error::LengthMismatch {
@@ -381,7 +381,7 @@ fn unequal_lengths_are_rejected_and_change_nothing() {
     );
     assert_eq!(o[0], C32::new(7.0, 7.0));
     let mut o = [CQ15::ZERO; 2];
-    assert!(Fallback.stereo_matrix(&[CQ15::ZERO; 3], &mut o).is_err());
+    assert!(Scalar.stereo_matrix(&[CQ15::ZERO; 3], &mut o).is_err());
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -398,7 +398,7 @@ fn the_c32_matrix_is_the_exact_sum_and_difference() {
         C32::new(0.0, -0.0),
     ];
     let mut out = [C32::ZERO; 5];
-    Fallback.stereo_matrix(&input, &mut out).unwrap();
+    Scalar.stereo_matrix(&input, &mut out).unwrap();
     assert_eq!(out[0], C32::new(0.75, 0.25));
     assert_eq!(out[1], C32::new(-0.5, -1.5));
     assert!(out[2].re.is_nan() && out[2].im.is_nan());
@@ -427,7 +427,7 @@ fn the_cq15_matrix_saturates_once_at_the_corners() {
         q(30000, -16384),
     ];
     let mut out = [CQ15::ZERO; 9];
-    Fallback.stereo_matrix(&input, &mut out).unwrap();
+    Scalar.stereo_matrix(&input, &mut out).unwrap();
     let want = [
         (0, 0),
         (1200, 800),
@@ -445,7 +445,7 @@ fn the_cq15_matrix_saturates_once_at_the_corners() {
     // s + 2 d is exact before the single saturation: -32768 + 2 * 32767 = 32766 is not
     // saturated, unlike a chain that saturates d + d first (CMSIS: 32767 - 32768 = -1).
     let mut o = [CQ15::ZERO];
-    Fallback.stereo_matrix(&[q(-32768, 32767)], &mut o).unwrap();
+    Scalar.stereo_matrix(&[q(-32768, 32767)], &mut o).unwrap();
     assert_eq!(o[0].re.0, 32766);
 }
 
@@ -455,7 +455,7 @@ fn the_cq15_matrix_saturates_once_at_the_corners() {
 /// the `f64` value.
 fn saturates_at_the_limit<T: RealSample>(fs: u64)
 where
-    Fallback: StereoPll<T>,
+    Scalar: StereoPll<T>,
 {
     let rate = Rate::hz(fs).unwrap();
     let mut st = StereoPllState::<T>::new(19_000.0, 20.0, level_of::<T>(), rate).unwrap();
@@ -464,7 +464,7 @@ where
         .map(|k| conv(0.5 * (2.0 * core::f64::consts::PI * 19_080.0 * k as f64 / fs as f64).sin()))
         .collect();
     let mut out = vec![<T::Complex as Sample>::ZERO; n];
-    Fallback.stereo_pll(&mut st, &mpx, &mpx, &mut out).unwrap();
+    Scalar.stereo_pll(&mut st, &mpx, &mpx, &mut out).unwrap();
     assert!(
         st.integrator().abs() <= st.integrator_limit(),
         "fs {fs}: {} against {}",

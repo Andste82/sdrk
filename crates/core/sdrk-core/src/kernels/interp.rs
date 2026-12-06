@@ -41,12 +41,12 @@ macro_rules! interp_state_api {
 /// [`Resample`](crate::kernels::decim::Resample) kernel with `up = L` and `down = 1`.
 ///
 /// ```
-/// use sdrk_core::{kernels::interp::{FirInterpolate, FirInterpState}, Fallback, C32};
+/// use sdrk_core::{kernels::interp::{FirInterpolate, FirInterpState}, Scalar, C32};
 /// // Zero-order hold by 3: three taps of 1.
 /// let mut state = FirInterpState::<C32, _, _>::new([1.0f32; 3], [C32::default(); 1], 3)?;
 /// let input = [C32::new(1.0, 0.0), C32::new(2.0, 0.0)];
 /// let mut output = [C32::default(); 6];
-/// let p = Fallback.fir_interpolate(&mut state, &input, &mut output)?;
+/// let p = Scalar.fir_interpolate(&mut state, &input, &mut output)?;
 /// assert_eq!((p.consumed, p.produced), (2, 6));
 /// assert_eq!(output.map(|s| s.re), [1.0, 1.0, 1.0, 2.0, 2.0, 2.0]);
 /// assert_eq!(state.factor(), 3);
@@ -135,10 +135,10 @@ pub trait FirInterpolate<T: ComplexSample> {
 /// The definition is the one of [`FirInterpState`].
 ///
 /// ```
-/// use sdrk_core::{kernels::interp::{FirInterpolateReal, FirInterpRealState}, Fallback};
+/// use sdrk_core::{kernels::interp::{FirInterpolateReal, FirInterpRealState}, Scalar};
 /// let mut state = FirInterpRealState::<f32, _, _>::new([1.0f32, 1.0], [0.0f32; 1], 2)?;
 /// let mut output = [0.0f32; 4];
-/// let p = Fallback.fir_interpolate_real(&mut state, &[3.0, 4.0], &mut output)?;
+/// let p = Scalar.fir_interpolate_real(&mut state, &[3.0, 4.0], &mut output)?;
 /// assert_eq!((p.consumed, p.produced), (2, 4));
 /// assert_eq!(output, [3.0, 3.0, 4.0, 4.0]);
 /// # Ok::<(), sdrk_core::Error>(())

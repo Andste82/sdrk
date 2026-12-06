@@ -16,7 +16,7 @@
 //! acquisition and no lock watches): `fir_filter_ccf` with the taps of our matched filter (the
 //! root-raised cosine of `psk_demod`), `symbol_sync_cc` (Gardner, MMSE 8-tap, `sync_bw` as the
 //! loop bandwidth, damping 0.7071, `max_deviation` 0.005 symbols), `costas_loop_cc` (order 4,
-//! the loop bandwidth of `carrier_bw` as for `costas_fallback`) and `constellation_decoder_cb`
+//! the loop bandwidth of `carrier_bw` as for `costas_scalar`) and `constellation_decoder_cb`
 //! with `constellation_qpsk` (`benches/refs/gr-symbol-sync.c`, `gr-costas.c`, `gr-psk-chain.c`).
 //! The glue moves the samples between the blocks as GNU Radio's buffers do: the history of the
 //! filter and the samples the timing loop leaves unconsumed are carried to the next call.
@@ -87,7 +87,7 @@ pub(crate) fn matched_taps() -> Vec<f32> {
 }
 
 /// The loop bandwidth of GNU Radio's `control_loop` that gives the gains of our carrier loop
-/// (as `costas_fallback`).
+/// (as `costas_scalar`).
 fn gr_carrier_bw() -> f32 {
     let damping = f64::from(DAMPING);
     #[allow(
@@ -292,7 +292,7 @@ impl Kernel for PskDemodBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     self.produced = psk_demod_call(&mut self.block, &self.input, &mut self.out);
                 }
                 Impl::GnuRadio => {
@@ -330,7 +330,7 @@ impl Kernel for PskDemodBlockK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours | Impl::Fallback => true,
+            Impl::Ours | Impl::Scalar => true,
             Impl::GnuRadio => self.chain.is_some(),
             _ => false,
         }
@@ -338,7 +338,7 @@ impl Kernel for PskDemodBlockK {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::GnuRadio => {
                 "GNU Radio fir_filter_ccf + symbol_sync_cc + costas_loop_cc + constellation_decoder_cb (the sum of the blocks of the receiver chain, generic compiler flags; no acquisition and no lock watches)"
             }

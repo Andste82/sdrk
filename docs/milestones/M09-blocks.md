@@ -4,7 +4,7 @@
 
 ## Status
 
-Fully completed: filter design checked against SciPy golden vectors, the storage abstraction (`Vec` and byte arena), the block interface with mandatory machine-readable descriptions, all listed blocks (`Convert`, `ConvertOut`, `Scale`, `DcBlock`, `Fir`, `Ddc`, `Duc`, `FmDemod`, `FmMod`, `Resampler`, `Spectrum`), the dot kernels with reference and fallback implementations, golden and end-to-end tests, `docs/blocks.md`, and the bare-metal build. All R1.2 commands pass on Linux x86_64.
+Fully completed: filter design checked against SciPy golden vectors, the storage abstraction (`Vec` and byte arena), the block interface with mandatory machine-readable descriptions, all listed blocks (`Convert`, `ConvertOut`, `Scale`, `DcBlock`, `Fir`, `Ddc`, `Duc`, `FmDemod`, `FmMod`, `Resampler`, `Spectrum`), the dot kernels with reference and scalar implementations, golden and end-to-end tests, `docs/blocks.md`, and the bare-metal build. All R1.2 commands pass on Linux x86_64.
 
 Open: CI confirmation on Windows x86_64 and Linux arm64 (and the first green CI run of `golden-check`, `bare-metal`, `test`) cannot be done locally; tracked in `docs/open-items.md`. Decisions taken are in `docs/decisions-log.md`.
 
@@ -30,7 +30,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -70,7 +70,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -103,7 +103,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -114,12 +114,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -135,7 +135,7 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
@@ -152,7 +152,7 @@ Additional rules:
 
 `crates/blocks/sdrk-blocks`, `#![no_std]`, dependencies `sdrk` (facade), `sdrk-core`, `sdrk-device`, `libm`, `bytemuck`, `heapless`. Register the layer in `xtask` (path prefix `crates/blocks`, heap-free), so `check heap` and `bare-metal` cover it automatically. Own `Error` per R5 with variants `Core(sdrk_core::Error)`, `InvalidParameter { name: &'static str, reason: &'static str }` (kind `InvalidArgument`), `OutOfRange { name: &'static str, min: f64, max: f64, got: f64 }` (kind `OutOfRange`), `Storage { needed: usize, available: usize }` (kind `CapacityExceeded`), `UnknownParameter` (unit variant — runtime names are borrowed `&str` and cannot be stored; kind `InvalidArgument`), `ReadOnlyParameter` (kind `InvalidState`), `WrongParamType` (kind `InvalidArgument`).
 
-All blocks use the facade `sdrk::Sdrk` for every kernel call (never `Fallback` directly), so backends speed up blocks automatically.
+All blocks use the facade `sdrk::Sdrk` for every kernel call (never `Scalar` directly), so backends speed up blocks automatically.
 
 ### 2. Storage abstraction (`storage.rs`)
 
@@ -313,7 +313,7 @@ Rules (tested): every text non-empty and without trailing whitespace; `summary` 
 - **Rational mode** (`ppm == 0` at construction and never changed — if `ppm` is a runtime parameter the block always uses the tuned mode; therefore add build parameter `tunable` (Bool, default false): false → rational, `set_param("ppm")` returns `ReadOnlyParameter`).
   Taps designed at `L·rate_in`, multiplied by `L`; uses `resample` / `resample_real`. Ratio kind `Constant`.
 - **Tuned mode** (`tunable = true`): polyphase bank with `P = 128` phases. Design one prototype low-pass of `P·K` taps (`K` = taps per phase from `kaiserord` at the input rate, rounded up) at `P·rate_in` with gain `P`; phase `p` uses taps `h[p + i·P]`, `i = 0…K−1`. Position accumulator `pos: u64` in 32.32 fixed point (input samples). Step `= round(2^32 · rate_in / rate_out / (1 + ppm·1e-6))`, recomputed on `set_param("ppm")` (applies from the next output). For each output: `n = pos >> 32` (needs input samples up to `n`), `frac = pos & 0xFFFF_FFFF`, `p = frac >> 25` (top 7 bits), `mu = (frac >> 9) & 0xFFFF` (next 16 bits as Q16), `y = dot(x[n−K+1 ..= n] reversed, bank[p]) · (1 − mu) + dot(…, bank[p+1]) · mu` where `bank[P]` = bank[0] applied one sample later (`x[n−K+2 ..= n+1]`, so the output waits for sample `n+1`). Then `pos += step`. Keep `pos` relative to the oldest input sample still held in the history (subtract `consumed << 32` whenever whole input samples are released), so it never overflows however long the stream runs. C32 interpolation in f32 (`mu` as `f32 = mu / 65536`); CQ15: `round_shift(a·(65536 − mu) + b·mu, 16)` in i64, saturate. Ratio kind `Variable`; `timing().ratio` returns the nominal L/M.
-- New kernel in `sdrk-core` (follow the M02 kernel pattern completely: Fallback, Reference, facade, golden, suite): `pub trait Dot<T: ComplexSample> { fn dot(&self, x: &[T], taps: &[T::Real]) -> Result<T>; }` and `pub trait DotReal<T: RealSample> { fn dot_real(&self, x: &[T], taps: &[T]) -> Result<T>; }` (the real variant is needed by `ResamplerRealBlock`), both `= Σ x[i]·taps[i]` with `x.len() == taps.len()` (else `LengthMismatch`), accumulation rules as `fir` (f32 ascending without FMA; Q15/CQ15 `Acc64`, one `round_shift(…, 15)` and saturation at the end). C32/f32 tolerance ≥ 120 dB; CQ15/Q15 bit-exact.
+- New kernel in `sdrk-core` (follow the M02 kernel pattern completely: Scalar, Reference, facade, golden, suite): `pub trait Dot<T: ComplexSample> { fn dot(&self, x: &[T], taps: &[T::Real]) -> Result<T>; }` and `pub trait DotReal<T: RealSample> { fn dot_real(&self, x: &[T], taps: &[T]) -> Result<T>; }` (the real variant is needed by `ResamplerRealBlock`), both `= Σ x[i]·taps[i]` with `x.len() == taps.len()` (else `LengthMismatch`), accumulation rules as `fir` (f32 ascending without FMA; Q15/CQ15 `Acc64`, one `round_shift(…, 15)` and saturation at the end). C32/f32 tolerance ≥ 120 dB; CQ15/Q15 bit-exact.
 
 ### 8. Spectrum
 

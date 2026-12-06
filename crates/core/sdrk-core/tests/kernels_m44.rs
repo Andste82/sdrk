@@ -6,7 +6,7 @@
 //! invariance, `reset`, silence, full scale and beyond, non-finite input, and the convergence of
 //! the equalizer on 16-QAM and 64-QAM through a channel; the kernel `qam_soft_bits` (I44-1,
 //! D1412, D1413): the signs of every point, the `f32` form bit for bit, the extremes and the
-//! length check. The comparison of `Fallback` with `Reference` runs only with the feature
+//! length check. The comparison of `Scalar` with `Reference` runs only with the feature
 //! `reference`. Seeds 600 to 607 of M44 (this file: 605 for the loops, 604 for the channels;
 //! the soft-bit signals take the streams 120 and up of 605).
 
@@ -23,7 +23,7 @@
 use sdrk_core::kernels::constellation::{Qam, QamSoftBits};
 use sdrk_core::kernels::costas::{Costas, CostasConstellation, CostasState};
 use sdrk_core::kernels::equalize::{EqConstellation, EqMode, EqParams, Equalize, EqualizeState};
-use sdrk_core::{C32, Fallback};
+use sdrk_core::{C32, Scalar};
 
 #[allow(
     clippy::approx_constant,
@@ -95,7 +95,7 @@ fn qam_symbols(
 
 fn run(st: &mut CostasState, x: &[C32]) -> Vec<C32> {
     let mut y = vec![C32::default(); x.len()];
-    Fallback.costas(st, x, &mut y).unwrap();
+    Scalar.costas(st, x, &mut y).unwrap();
     y
 }
 
@@ -215,7 +215,7 @@ fn levels_on(c: CostasConstellation, x: &[C32]) -> (Vec<f32>, usize) {
     let mut on = 0usize;
     let mut y = [C32::default(); 1];
     for v in x {
-        Fallback
+        Scalar
             .costas(&mut st, core::slice::from_ref(v), &mut y)
             .unwrap();
         on += usize::from(st.locked());
@@ -332,7 +332,7 @@ fn output_does_not_depend_on_the_block_size() {
             let mut st = CostasState::new(c, 0.03, DAMP, 0.05).unwrap();
             let mut y = vec![C32::default(); x.len()];
             for (xi, yi) in x.chunks(size).zip(y.chunks_mut(size)) {
-                Fallback.costas(&mut st, xi, yi).unwrap();
+                Scalar.costas(&mut st, xi, yi).unwrap();
             }
             assert_eq!(bits(&y), bits(&want), "{q:?}, size {size}");
             assert_eq!(st, whole);
@@ -472,7 +472,7 @@ fn the_equalizer_converges_on_qam_through_a_channel() {
         let mut st =
             EqualizeState::new(vec![C32::default(); 11], vec![C32::default(); 11], p).unwrap();
         let mut y = vec![C32::default(); n];
-        Fallback.equalize(&mut st, &x, &mut y).unwrap();
+        Scalar.equalize(&mut st, &x, &mut y).unwrap();
         assert_eq!(st.mode(), EqMode::Decision);
         assert!(st.mse() < 0.01, "{q:?}: mse {}", st.mse());
         let delay = 5;
@@ -487,7 +487,7 @@ fn the_equalizer_converges_on_qam_through_a_channel() {
                 EqualizeState::new(vec![C32::default(); 11], vec![C32::default(); 11], p).unwrap();
             let mut y2 = vec![C32::default(); n];
             for (a, b) in x.chunks(size).zip(y2.chunks_mut(size)) {
-                Fallback.equalize(&mut st2, a, b).unwrap();
+                Scalar.equalize(&mut st2, a, b).unwrap();
             }
             assert_eq!(bits(&y2), bits(&y), "{q:?} size {size}");
         }
@@ -536,7 +536,7 @@ fn qam_soft_bits_give_the_bits_of_every_point() {
     for (q, _) in QAMS {
         let k = q.bits_per_symbol();
         let points = q.point_table();
-        let out = soft_bits(&Fallback, q, points, 1.0);
+        let out = soft_bits(&Scalar, q, points, 1.0);
         for (s, b) in out.chunks_exact(k).enumerate() {
             for (i, &v) in b.iter().enumerate() {
                 let bit = (s >> (k - 1 - i)) & 1 == 1;
@@ -558,7 +558,7 @@ fn qam_soft_bits_are_the_f32_form() {
         let (x, _) = qam_symbols(120 + stream as u64, 3001, q, 0.2, 0.0, 0.3);
         for s in [1.0, 0.25, 5.3, 1e-9, 1e9] {
             assert_eq!(
-                f32_bits(&soft_bits(&Fallback, q, &x, s)),
+                f32_bits(&soft_bits(&Scalar, q, &x, s)),
                 f32_bits(&soft_bits_f32(q, &x, s)),
                 "{q:?} scale {s}"
             );
@@ -575,7 +575,7 @@ fn qam_soft_bits_handle_the_extremes_and_check_the_length() {
             C32::new(f32::NAN, f32::INFINITY),
             C32::new(f32::NEG_INFINITY, f32::MAX),
         ];
-        let out = soft_bits(&Fallback, q, &x, 1.0);
+        let out = soft_bits(&Scalar, q, &x, 1.0);
         assert_eq!(f32_bits(&out), f32_bits(&soft_bits_f32(q, &x, 1.0)));
         // Zero: the first soft bit keeps the sign of the zero, the others are finite.
         assert_eq!(out[0].to_bits(), 0.0f32.to_bits());
@@ -587,7 +587,7 @@ fn qam_soft_bits_handle_the_extremes_and_check_the_length() {
         assert_eq!(out[2 * k], f32::NEG_INFINITY);
         for got in [0, 3 * k - 1, 3 * k + 1] {
             assert_eq!(
-                Fallback.qam_soft_bits(q, &x, &mut vec![0.0; got], 1.0),
+                Scalar.qam_soft_bits(q, &x, &mut vec![0.0; got], 1.0),
                 Err(sdrk_core::Error::LengthMismatch {
                     expected: 3 * k,
                     got
@@ -620,10 +620,10 @@ mod against_the_reference {
         })
     }
 
-    /// The reference is the `f64` definition rounded once; the fallback is within the contract
+    /// The reference is the `f64` definition rounded once; the scalar is within the contract
     /// floor of 140 dB and close to that optimum (D1413).
     #[test]
-    fn qam_soft_bits_fallback_against_the_reference() {
+    fn qam_soft_bits_scalar_against_the_reference() {
         for (stream, (q, _)) in QAMS.into_iter().enumerate() {
             let (x, _) = qam_symbols(122 + stream as u64, 4096, q, 0.2, 0.0, 0.3);
             for s in [1.0f32, 0.25, 5.3, 0.7] {
@@ -646,7 +646,7 @@ mod against_the_reference {
                 for (r, w) in r.iter().zip(&want) {
                     assert_eq!(r.to_bits(), (*w as f32).to_bits());
                 }
-                let f = soft_bits(&Fallback, q, &x, s);
+                let f = soft_bits(&Scalar, q, &x, s);
                 let snr = |got: &[f32]| {
                     let (mut num, mut den) = (0.0, 0.0);
                     for (g, w) in got.iter().zip(&want) {
@@ -667,7 +667,7 @@ mod against_the_reference {
                 .collect();
             let (r, f) = (
                 soft_bits(&Reference, q, &specials, 1.0),
-                soft_bits(&Fallback, q, &specials, 1.0),
+                soft_bits(&Scalar, q, &specials, 1.0),
             );
             for (a, b) in r.iter().zip(&f) {
                 assert!(
@@ -679,7 +679,7 @@ mod against_the_reference {
     }
 
     #[test]
-    fn costas_fallback_equals_reference() {
+    fn costas_scalar_equals_reference() {
         for (q, c) in QAMS {
             for (k, offset) in [0.0, 0.002, -0.01].into_iter().enumerate() {
                 let (mut x, _) = qam_symbols(95 + k as u64, 3000, q, 1.0, offset, 0.1);
@@ -691,7 +691,7 @@ mod against_the_reference {
                 let mut b = a;
                 let mut ya = vec![C32::default(); x.len()];
                 let mut yb = vec![C32::default(); x.len()];
-                Fallback.costas(&mut a, &x, &mut ya).unwrap();
+                Scalar.costas(&mut a, &x, &mut ya).unwrap();
                 Reference.costas(&mut b, &x, &mut yb).unwrap();
                 assert!(same(&ya, &yb), "{q:?}, offset {offset}");
                 assert_eq!(a, b);
@@ -711,7 +711,7 @@ mod against_the_reference {
             let mut b = a;
             let mut ya = vec![C32::default(); x.len()];
             let mut yb = vec![C32::default(); x.len()];
-            Fallback.costas(&mut a, &x, &mut ya).unwrap();
+            Scalar.costas(&mut a, &x, &mut ya).unwrap();
             Reference.costas(&mut b, &x, &mut yb).unwrap();
             assert!(same(&ya, &yb), "{q:?} specials");
             assert_eq!(a, b, "{q:?}");
@@ -719,7 +719,7 @@ mod against_the_reference {
     }
 
     #[test]
-    fn equalize_fallback_equals_reference() {
+    fn equalize_scalar_equals_reference() {
         for (q, e) in [
             (Qam::Qam16, EqConstellation::Qam16),
             (Qam::Qam64, EqConstellation::Qam64),
@@ -743,7 +743,7 @@ mod against_the_reference {
                 let (mut a, mut b) = (mk(), mk());
                 let mut ya = vec![C32::default(); x.len()];
                 let mut yb = vec![C32::default(); x.len()];
-                Fallback.equalize(&mut a, &x, &mut ya).unwrap();
+                Scalar.equalize(&mut a, &x, &mut ya).unwrap();
                 Reference.equalize(&mut b, &x, &mut yb).unwrap();
                 assert!(same(&ya, &yb), "{q:?} feedback {feedback}");
                 assert!(same(a.weights(), b.weights()));

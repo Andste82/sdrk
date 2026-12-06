@@ -12,8 +12,8 @@
 >
 >    The GLRT is normalised by the code energy `E_c` (`L` for a binary code); it replaces `2·K·S_max/P_in`, whose scaling did not match the normalised M07 inverse (§1). The golden case `doppler_511_2x` already used `K = 2048`, which contradicted the old block rule. All cases now follow one rule (§4).
 > 2. **Doppler by bin shift.** A Doppler of `m·fs/K` is an exact circular shift of `FFT_K{x}` by `m` bins. A dwell therefore needs one forward FFT (after one wipe-off by `f_center`, only when it is not 0). Each bin then needs only the product with a shifted index, one inverse FFT and the grid update: `1 + D` FFTs per dwell instead of `2·D`. The Doppler step is `step_bins · fs/K`, an integer multiple of `fs/K` (§1, §2, §6). The wipe-off phase is no longer referenced to the absolute dwell start: a constant phase per bin and dwell cancels in `|R|²` (§1).
-> 3. **SIMD in scope** (shared conventions §D and §D.3, maintainer rule 2026-11-17). `sdrk-backend-simd` gets a path on every level: the fallback's driver compiled at the level, with the backend `fft` and `rotate` of that level, as for `channelize` (D918). The spectral product, the grid update, the row maxima and sums and `P_in` follow fixed formulas and orders, so they give the fallback bits on every level. `backend_for` reports the SIMD level. The old sentence "`backend_for` reports `fallback` (the backend FFT is used inside)" was impossible under R2 (the `Fallback` in `sdrk-core` cannot call a backend) and is removed (§3, §5, test 7).
-> 4. **Code format** (shared conventions §B, introduced in M51). The constructor takes a `Code<'_, C32>` and builds the code spectrum once with the `Fallback` FFT. The block generates its PRBS with `Prbs::fill_words`. The Depends line is now M07 and M51. M50 is removed from it: this kernel computes its own circular correlation and does not call `xcorr_fft` (Order, §2, §6).
+> 3. **SIMD in scope** (shared conventions §D and §D.3, maintainer rule 2026-11-17). `sdrk-backend-simd` gets a path on every level: the scalar's driver compiled at the level, with the backend `fft` and `rotate` of that level, as for `channelize` (D918). The spectral product, the grid update, the row maxima and sums and `P_in` follow fixed formulas and orders, so they give the scalar bits on every level. `backend_for` reports the SIMD level. The old sentence "`backend_for` reports `fallback` (the backend FFT is used inside)" was impossible under R2 (the `Scalar` in `sdrk-core` cannot call a backend) and is removed (§3, §5, test 7).
+> 4. **Code format** (shared conventions §B, introduced in M51). The constructor takes a `Code<'_, C32>` and builds the code spectrum once with the `Scalar` FFT. The block generates its PRBS with `Prbs::fill_words`. The Depends line is now M07 and M51. M50 is removed from it: this kernel computes its own circular correlation and does not call `xcorr_fft` (Order, §2, §6).
 > 5. **Smaller grid and a grid-less single dwell.** The grid holds `D·L` cells (the valid lags only) instead of `D·K`. Without grid storage, a call is a self-contained single-dwell search that keeps only the running maximum and the sums (§2). The block uses this mode for `dwells = 1`.
 > 6. **Corrections and precisions:**
 >    - The block's Doppler bin count is `D = 2·ceil(doppler_max_hz / f_step) + 1`: odd, centred, with the outermost bins at or beyond ±`doppler_max_hz`. The old `ceil(2·doppler_max/doppler_step)` left one edge a whole step away from the nearest bin when the count was even (§1, §6).
@@ -55,7 +55,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -97,7 +97,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -130,7 +130,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -141,12 +141,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -162,7 +162,7 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
@@ -172,7 +172,7 @@ Additional rules:
 ## Scope
 
 **In:**
-- The kernel `code_search` (`C32`) in `sdrk_core::kernels::acquire`, with `CodeSearchState`, Fallback, Reference, the SIMD paths in `sdrk-backend-simd` on every level (shared conventions §D, §D.3), facade delegation, the contract and `docs/kernels.md`.
+- The kernel `code_search` (`C32`) in `sdrk_core::kernels::acquire`, with `CodeSearchState`, Scalar, Reference, the SIMD paths in `sdrk-backend-simd` on every level (shared conventions §D, §D.3), facade delegation, the contract and `docs/kernels.md`.
 - Golden cases; unit, statistic, SIMD and extreme tests; suite cases.
 - `cargo measure` and, for `simd128`, `cargo xtask count --platform wasm32`; CHANGELOG and decisions log.
 - The block `CodeSearchBlock` and the pipeline kind `code_search` (§6), with `docs/blocks.md`, `docs/pipeline.md`, `docs/timing.md`, the schema and the WASM kind list.
@@ -198,7 +198,7 @@ General rules of M19 apply. The kernel works one dwell at a time and accumulates
 - **Code samples:** `c[n]` for `n = 0 … L − 1` is chip `floor(n / samples_per_chip)` of the code, so `L = code length · samples_per_chip`. A `Code::Bits` chip `b` has the value `1 − 2b` (shared conventions §B.1); a `Code::Complex` chip has its complex value.
 - **`K`:** the smallest power of two ≥ `max(2·L, 16)`, at most 65536 (so `L ≤ 32768`).
 - **Code energy:** `E_c = Σ |c[n]|²`. It is exactly `L` for `Code::Bits`. For `Code::Complex` it is `samples_per_chip · Σ |chip|²`, summed in f64 in chip order once in `new`.
-- **Code spectrum:** `C[k] = conj(FFT_K{ c padded with K − L zeros }[k])`. It is computed once in `new` with the `Fallback` forward `fft`, so the stored spectrum has the same bits on every backend.
+- **Code spectrum:** `C[k] = conj(FFT_K{ c padded with K − L zeros }[k])`. It is computed once in `new` with the `Scalar` forward `fft`, so the stored spectrum has the same bits on every backend.
 
 **Doppler bins.** There are `D` bins. Bin `d` has the shift `m_d = (d − floor((D−1)/2)) · s` bins (`s = step_bins ≥ 1`) and the frequency `f_d = f_center + m_d · fs / K`. Bin `floor((D−1)/2)` is `f_center`, and the step is `f_step = s · fs / K`.
 
@@ -211,7 +211,7 @@ General rules of M19 apply. The kernel works one dwell at a time and accumulates
 3. **Bin shift and product.** For each bin `d`: `Y_d[k] = X[(k + m_d) mod K] · C[k]`.
    - `X[(k + m) mod K]` is exactly the spectrum of `x_c[n] · e^(−j 2π m n / K)`, by the shift theorem over the `K`-sample window. This replaces a time-domain wipe-off and a forward FFT per bin.
    - The index is two contiguous runs of `X`, so no per-element modulo is needed.
-   - The product uses the fixed formula `re = ar·br − ai·bi`, `im = ar·bi + ai·br`: the four products first, no FMA (the `mul` fallback formula).
+   - The product uses the fixed formula `re = ar·br − ai·bi`, `im = ar·bi + ai·br`: the four products first, no FMA (the `mul` scalar formula).
 4. `R_d = IFFT_K{ Y_d }`, the normalised inverse of M07 (factor `1/K`). In exact arithmetic,
    `R_d[τ] = Σ_{n=0}^{L−1} conj(c[n]) · x_c[n + τ] · e^(−j 2π m_d (n + τ) / K)` for `τ = 0 … L − 1`.
    - Since `n + τ ≤ 2L − 2 < K`, no lag wraps. Every lag is a true correlation with one full code period.
@@ -293,13 +293,13 @@ pub trait CodeSearch {
 
 | Kernel | Trait | Sample types | Class | Contract |
 | --- | --- | --- | --- | --- |
-| `code_search` | `kernels::acquire::CodeSearch` | `C32` | tolerance | SNR ≥ 90 dB on the accumulated grid vs. the f64 model of §1 (per bin the error of one forward FFT, a spectral product and one inverse FFT, plus the wipe-off when `f_center ≠ 0`; the `fft` tolerance dominates); the peak index and the Doppler bin exactly, both statistics within the grid SNR, on golden cases whose true peak exceeds every other cell by ≥ 1 dB; `C` is the `Fallback` FFT of the code on every backend; the spectral product, the grid update, the peak search, the sums and `P_in` follow the fixed formulas and orders of §1 on every level, so fallback and SIMD levels differ only through the `fft` and `rotate` of their level (shared conventions §D.3): fallback, facade and every SIMD level each reach the floor against `Reference` and agree with each other within it; per backend and level the result is deterministic, `P_in` and the dwell count equal the fallback bit for bit, and the block's packets are chunk-invariant bit for bit (`==`) |
+| `code_search` | `kernels::acquire::CodeSearch` | `C32` | tolerance | SNR ≥ 90 dB on the accumulated grid vs. the f64 model of §1 (per bin the error of one forward FFT, a spectral product and one inverse FFT, plus the wipe-off when `f_center ≠ 0`; the `fft` tolerance dominates); the peak index and the Doppler bin exactly, both statistics within the grid SNR, on golden cases whose true peak exceeds every other cell by ≥ 1 dB; `C` is the `Scalar` FFT of the code on every backend; the spectral product, the grid update, the peak search, the sums and `P_in` follow the fixed formulas and orders of §1 on every level, so scalar and SIMD levels differ only through the `fft` and `rotate` of their level (shared conventions §D.3): scalar, facade and every SIMD level each reach the floor against `Reference` and agree with each other within it; per backend and level the result is deterministic, `P_in` and the dwell count equal the scalar bit for bit, and the block's packets are chunk-invariant bit for bit (`==`) |
 
 **Reference.** `Reference` computes the definition of step 4 directly in f64.
 - **Method:** for each bin, the sum over `n` with the phasor `e^(−j 2π (f_center/fs + m_d/K) j)` at the input index `j = n + τ`, from `libm::cos`/`libm::sin` in f64. This is `O(D·L²)` at the golden sizes; larger `K` uses the f64 FFT path that the reference exposes. The reference therefore checks the bin shift against an explicit time-domain wipe-off.
 - **Statistics:** computed from the f64 grid with the formulas of §1.
 - **Index stability:** the index of the maximum could in principle flip between two near-equal cells under rounding. The golden cases are therefore built so that the true peak exceeds every other cell by ≥ 1 dB (the generator checks this and stores the margin). With the step `fs/K`, the adjacent Doppler bin of a signal on a bin centre sits only about 3.9 dB below the peak, so a larger margin cannot be required of every cell. The tests assert the indices exactly and the statistics within tolerance.
-- **Backend report:** `backend_for("code_search", C32)` reports the SIMD level where a path exists (every level, §5) and `fallback` in a fallback-only build.
+- **Backend report:** `backend_for("code_search", C32)` reports the SIMD level where a path exists (every level, §5) and `scalar` in a scalar-only build.
 
 ### 4. Golden vectors
 
@@ -325,26 +325,26 @@ New file `tests/golden/sdrk_golden/cases/acquire.py`.
 - `code_search_2048_21bins_wipe`: the same with `f_center ≠ 0`;
 - the block entry `code_search_block` of §6.
 
-Each SIMD entry is compared with its `_fallback` entry (D321) on every level. Record the numbers in `docs/performance.md`, and note that acquisition runs once per lock, not per sample, so throughput is secondary.
+Each SIMD entry is compared with its `_scalar` entry (D321) on every level. Record the numbers in `docs/performance.md`, and note that acquisition runs once per lock, not per sample, so throughput is secondary.
 
 **Estimated cost (to be confirmed by `cargo measure`).**
 - **FFT count:** a dwell runs `1 + D` FFTs of size `K`: 22 FFTs of 2048 points for `D = 21`. The old (incorrect) single block ran 42 FFTs of 1024 points.
 - **Comparison with the old method:** in the `5·N·log2 N` model, the new dwell is about 1.15× the work of the old one, for a dwell twice as long. The double block without the bin shift would run 42 FFTs of 2048 points, about 2.2× the old work (the review's figure).
 - **Per input sample:** about `(D + 1) · 2.5 · log2 K + D · (4 + 2·L/K)` multiply-accumulates, ≈ 710 at `K = 2048`, `D = 21` (the pipeline cost unit, §6).
 
-**SIMD plan (`sdrk-backend-simd`, shared conventions §D.3).** SIMD follows the shared conventions §D (maintainer rule 2026-11-17): every lane-parallel part of the kernel gets a path on every level in this milestone, bit-identical to the fallback through the fixed element-wise formula or reduction order of the contract; D321 is a quality gate (a slower path is improved, not removed; delegation to the fallback only after several measured failed attempts, with an open item); cycles per sample with `cargo measure` against the fallback and the fair reference (D32), unfair rows marked. For this tolerance composition, bit identity with the fallback holds for the fixed-formula parts; the composed `fft` is tolerance at some levels, so the whole kernel is bit-identical per backend and level and within the SNR floor against the reference (§3, shared conventions §D.3). The paths are on every level: `sse2`, `sse4.2`, `avx2`, `avx512`, `neon` and `simd128`.
-- **Driver:** the fallback driver (`code_search_with`) compiled at the dispatched level, calling the backend `C32` `fft` (forward and inverse) and the backend `rotate` at that level, as `channelize` does (D918).
+**SIMD plan (`sdrk-backend-simd`, shared conventions §D.3).** SIMD follows the shared conventions §D (maintainer rule 2026-11-17): every lane-parallel part of the kernel gets a path on every level in this milestone, bit-identical to the scalar through the fixed element-wise formula or reduction order of the contract; D321 is a quality gate (a slower path is improved, not removed; delegation to the scalar only after several measured failed attempts, with an open item); cycles per sample with `cargo measure` against the scalar and the fair reference (D32), unfair rows marked. For this tolerance composition, bit identity with the scalar holds for the fixed-formula parts; the composed `fft` is tolerance at some levels, so the whole kernel is bit-identical per backend and level and within the SNR floor against the reference (§3, shared conventions §D.3). The paths are on every level: `sse2`, `sse4.2`, `avx2`, `avx512`, `neon` and `simd128`.
+- **Driver:** the scalar driver (`code_search_with`) compiled at the dispatched level, calling the backend `C32` `fft` (forward and inverse) and the backend `rotate` at that level, as `channelize` does (D918).
 - **Shifted spectral product:** the two runs of `X` times `C`, with the fixed formula of step 3 (no FMA on any level).
 - **Grid update and row reductions:** one pass over `R_d[0 … L − 1]` computes `re·re + im·im` (no FMA) and the grid update. In the same pass it finds the row maximum, with the index carried per lane and the lanes reduced by value and then lower index (the tie rule of §1), and it forms the row sum in f64 lanes in the eight-partial order (`cvtps2pd`, `vcvt_f64_f32`, `f64x2.promote_low_f32x4`).
 - **`P_in`:** the same f64 eight-partial sum over the raw dwell.
-- **Scalar parts, with the reason:** combining the `D` row results and computing the two statistics run once per row or once per call. That is `O(D)` work with no lane-parallel part worth a vector. The code spectrum in `new` is the `Fallback` FFT, run once.
-- **Fallback:** written so that the compiler can vectorise the element-wise loops.
-- **D321:** the gate applies to every level as a quality gate. A path slower than its fallback on either core model is improved, not removed. Only after several measured failed attempts (each recorded in `docs/decisions-log.md`) may a level dispatch to the fallback, with an open item.
+- **Scalar parts, with the reason:** combining the `D` row results and computing the two statistics run once per row or once per call. That is `O(D)` work with no lane-parallel part worth a vector. The code spectrum in `new` is the `Scalar` FFT, run once.
+- **Scalar:** written so that the compiler can vectorise the element-wise loops.
+- **D321:** the gate applies to every level as a quality gate. A path slower than its scalar on either core model is improved, not removed. Only after several measured failed attempts (each recorded in `docs/decisions-log.md`) may a level dispatch to the scalar, with an open item.
 
 **Reference rows (D32).** No library row is transcribed.
 - GNSS-SDR's `pcps_acquisition` is the same method family but does different work: a time-domain wipe-off and a forward FFT for every Doppler bin, `2·D` FFTs per dwell against our `1 + D`. If an informational row is added, it is marked **reference does different work**.
 - Its pieces already have rows of their own: the wipe-off as `rotate` against GNU Radio's rotator, the FFT of M07, and the spectral product as `mul`.
-- The speed baseline is the fallback (D321) and the rows of the composed kernels.
+- The speed baseline is the scalar (D321) and the rows of the composed kernels.
 
 **Measurement (D32, D33, D68).** The entries above and the block entry of §6 are measured in cycles with `cargo measure` on every level with a core model (reference and counter model). Cycles are the speed measure and the only one on the out-of-order levels (M13.1, D2700); instruction counts (`cargo xtask count --platform wasm32 --merge`) stand only where no core model exists (`simd128`, Cortex-M). A library reference enters only where it does the same work (D32); otherwise the rows are information. The D321 gate applies to every SIMD path.
 
@@ -372,11 +372,11 @@ Each SIMD entry is compared with its `_fallback` entry (D321) on every level. Re
 
 Seeds 730 … 739.
 
-1. Golden cases of §4 through the facade, `Fallback`, `Reference` and every SIMD level of the build (`sdrk-testkit/tests/golden_m53.rs`): grid within 90 dB, exact indices, statistics within tolerance.
+1. Golden cases of §4 through the facade, `Scalar`, `Reference` and every SIMD level of the build (`sdrk-testkit/tests/golden_m53.rs`): grid within 90 dB, exact indices, statistics within tolerance.
 2. Unit tests (`sdrk-core/tests/kernels_m53.rs`):
    - **Construction:** the `new` rules (`samples_per_chip` 0, `L > 32768`, `D = 0`, `step_bins = 0`, `(D − 1)·step_bins ≥ K`, bad `fs`, non-finite `f_center`, a `Code::Complex` with a non-finite chip or zero energy, wrong storage lengths, an FFT plan of another size). `K` is the smallest power of two ≥ `max(2L, 16)` for `L` = 1, 7, 8, 1022, 1023 and 32768.
    - **Peak position:** a clean code at `τ = 0` and 0 Hz peaks at (centre bin, 0) with the value `a² · E_c²` for amplitude `a`. A delay of the input by `s` samples moves `τ*` to `s mod L` with the same peak value, for every `s` in `0 … L − 1` at `L = 127` and for `s` = `L/4`, `L/2`, `3L/4` and `L − 1` at `L = 1023` (the lags where the old single block failed). A Doppler of one step moves `d*` by one.
-   - **Bin shift and wipe-off:** the bin shift equals the explicit time-domain wipe-off within 90 dB, for `m_d` of both signs and across the wrap of `X`. With `f_center = 0` no product runs: the spectrum `X` equals the `Fallback` `fft` of the raw dwell bit for bit. With `f_center ≠ 0` the wipe-off runs.
+   - **Bin shift and wipe-off:** the bin shift equals the explicit time-domain wipe-off within 90 dB, for `m_d` of both signs and across the wrap of `X`. With `f_center = 0` no product runs: the spectrum `X` equals the `Scalar` `fft` of the raw dwell bit for bit. With `f_center ≠ 0` the wipe-off runs.
    - **Dwells and modes:** `reset` clears the grid, the dwell count and `P_in`. Two dwells accumulate: the grid doubles for a static signal and `P_in` is averaged. The grid-less mode equals the grid mode bit for bit for one dwell (every result field) and restarts at every call.
    - **Edge rules:** `LengthMismatch` on a wrong dwell length. The tie rule: two equal cells give the lower `d`, then the lower `τ`. A `Code::Complex` of `(±1, 0)` chips gives the binary result within the tolerance for finite input.
 3. Statistic behaviour (`sdrk-testkit/tests/code_search_m53.rs`, seed 733; noise from the testkit channel model `Awgn`, used only statistically):
@@ -396,9 +396,9 @@ Seeds 730 … 739.
    - **Block rules:** the description rules of M09, exact storage, a struct of at most 512 bytes, and validation errors at their parameter (`samples_per_chip`, `doppler_max_hz`, `doppler_step_hz`).
    - **Pipeline:** a pipeline flow with a packets output equals the block. `cargo xtask schema --check` and the WASM kind list include `code_search`.
 7. **SIMD** (`sdrk-backend-simd/tests/code_search.rs`, seed 737; shared conventions §D.1, item 6):
-   - **Helpers:** on every level of the build, the element-wise helpers and reductions equal the fallback helpers bit for bit. These are the shifted spectral product (`m_d` negative, 0 and positive, and at the wrap), the grid update with the row maximum and row sum, and the `P_in` sum. They are checked on lengths 0 to 67 and 4096 and on special values (NaN, ±∞, −0, subnormals, equal maxima in different lanes for the tie rule); NaN lanes are compared by class (D296), every other lane by `to_bits()`.
-   - **Whole kernel:** against `Fallback` and `Reference` within the 90 dB floor with exact indices, on the golden cases and on random cases (`L` from 1 to 1023, `D` from 1 to 41, `step_bins` 1 to 3, `f_center` 0 and not 0).
-   - **Determinism:** two runs give `==` results, and the block's packets give `==` results in 20 chunk plans. `P_in` and the dwell count equal the fallback bit for bit after every call.
+   - **Helpers:** on every level of the build, the element-wise helpers and reductions equal the scalar helpers bit for bit. These are the shifted spectral product (`m_d` negative, 0 and positive, and at the wrap), the grid update with the row maximum and row sum, and the `P_in` sum. They are checked on lengths 0 to 67 and 4096 and on special values (NaN, ±∞, −0, subnormals, equal maxima in different lanes for the tie rule); NaN lanes are compared by class (D296), every other lane by `to_bits()`.
+   - **Whole kernel:** against `Scalar` and `Reference` within the 90 dB floor with exact indices, on the golden cases and on random cases (`L` from 1 to 1023, `D` from 1 to 41, `step_bins` 1 to 3, `f_center` 0 and not 0).
+   - **Determinism:** two runs give `==` results, and the block's packets give `==` results in 20 chunk plans. `P_in` and the dwell count equal the scalar bit for bit after every call.
    - **Backend report:** `backend_for` reports the level.
 
 ## Acceptance
@@ -408,17 +408,17 @@ Seeds 730 … 739.
 - `cargo test -p sdrk-core --all-features`, `cargo test -p sdrk --all-features`, `cargo test -p sdrk-backend-simd --all-features`, `cargo test -p sdrk-testkit --features std`, `cargo test -p sdrk-blocks --all-features` and `cargo test -p sdrk-pipeline --all-features`.
 - `cargo xtask schema --check`.
 - `cargo xtask count --platform wasm32`: the `simd128` instructions of the entries of §5 and `code_search_block`.
-- `cargo measure`: the same entries and their `_fallback` entries, on every level with a core model.
+- `cargo measure`: the same entries and their `_scalar` entries, on every level with a core model.
 - `cargo xtask check cycles`.
 
 ## Deliverables checklist
 
-- [ ] Kernel `code_search` (`C32`): `CodeSearchState` (grid and grid-less mode), `CodeSearchResult`, trait, Fallback (double block, bin shift), Reference (explicit wipe-off), facade delegation, `backend_for`
+- [ ] Kernel `code_search` (`C32`): `CodeSearchState` (grid and grid-less mode), `CodeSearchResult`, trait, Scalar (double block, bin shift), Reference (explicit wipe-off), facade delegation, `backend_for`
 - [ ] SIMD paths in `sdrk-backend-simd` on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`): the driver with the backend `fft` and `rotate` of the level, the fixed-formula product, grid update and reductions (shared conventions §D.3)
 - [ ] Contract row and section in `docs/kernels.md` (the double block and the valid lags, the bin shift, both statistics and their normalisation, the guard window, the tie and NaN rules, the summation orders, the Doppler grid, the GNSS-SDR cross-check)
 - [ ] Golden cases (seeds 730–732, 736) and the Python model
 - [ ] Tests 1–7 (seeds 730–737); suite cases
-- [ ] Count and cycle entries (`cargo measure`, `cargo xtask count --platform wasm32`, against the fallback entries), `docs/performance.md`
+- [ ] Count and cycle entries (`cargo measure`, `cargo xtask count --platform wasm32`, against the scalar entries), `docs/performance.md`
 - [ ] Block `CodeSearchBlock`, `CodeSearchReport` and kind `code_search` (§6): `docs/blocks.md` (entry and reserved-name row), `docs/pipeline.md`, `docs/timing.md`, schema, WASM kind list; count entry `code_search_block`
 - [ ] CHANGELOG, decisions log (the double block and the GLRT normalisation by `E_c`, the bin shift and the step rule, the dropped absolute wipe-off phase, the conjugation, the two statistics and the guard window, the zero-division guard, the GNSS-SDR citation and the bin placement, the SIMD measurements)
 

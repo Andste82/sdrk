@@ -6,9 +6,9 @@
 //! The accelerated kernels (`convert`, `convert_out`, `rotate`, `fir`, `fir_decimate`,
 //! `fir_interpolate`, `resample`, `mag_sq`, `quad_demod`, `fm_mod`, `fft`) run on the SIMD
 //! backend (`sdrk-backend-simd`, feature `simd`, default) on x86-64, AArch64 and wasm32 with
-//! `simd128`, everything else on `Fallback`. The feature `std` selects the SIMD level at run
+//! `simd128`, everything else on `Scalar`. The feature `std` selects the SIMD level at run
 //! time; without it the level is fixed by the target features of the build. Building with
-//! `RUSTFLAGS="--cfg sdrk_fallback_only"` forces the fallback everywhere (see
+//! `RUSTFLAGS="--cfg sdrk_scalar_only"` forces the scalar everywhere (see
 //! [`SIMD_BACKEND`]).
 //!
 //! ```
@@ -33,8 +33,8 @@ mod delegate;
 mod delegations;
 
 pub use sdrk_core::{
-    C32, CQ15, ComplexSample, Delay, Error, Fallback, Progress, Q15, Rate, Ratio, RatioKind,
-    RealSample, Result, Sample, SampleIndex, SampleType, Timing, fused, kernels, num,
+    C32, CQ15, ComplexSample, Delay, Error, Progress, Q15, Rate, Ratio, RatioKind, RealSample,
+    Result, Sample, SampleIndex, SampleType, Scalar, Timing, fused, kernels, num,
 };
 
 /// The facade: implements every kernel trait for every supported sample type by
@@ -44,17 +44,17 @@ pub struct Sdrk;
 
 /// Human-readable name of a kernel implementation, reported by [`backend_for`].
 pub trait BackendName {
-    /// Name of the implementation, e.g. `"fallback"`.
+    /// Name of the implementation, e.g. `"scalar"`.
     const NAME: &'static str;
 }
 
-impl BackendName for Fallback {
-    const NAME: &'static str = "fallback";
+impl BackendName for Scalar {
+    const NAME: &'static str = "scalar";
 }
 
 #[cfg(all(
     feature = "simd",
-    not(sdrk_fallback_only),
+    not(sdrk_scalar_only),
     any(
         target_arch = "x86_64",
         target_arch = "aarch64",
@@ -77,17 +77,17 @@ impl BackendName for Chained {
 pub use delegations::backend_for;
 
 /// Whether the accelerated kernels run on the SIMD backend in this build: the feature `simd`
-/// is on, the build does not set `--cfg sdrk_fallback_only`, and the target has SIMD
+/// is on, the build does not set `--cfg sdrk_scalar_only`, and the target has SIMD
 /// instructions (x86-64, AArch64, wasm32 with `simd128`).
 ///
 /// ```
 /// // `backend_for` reports the backend the constant announces.
 /// let name = sdrk::backend_for("rotate", sdrk::SampleType::C32);
-/// assert_eq!(name, if sdrk::SIMD_BACKEND { "simd" } else { "fallback" });
+/// assert_eq!(name, if sdrk::SIMD_BACKEND { "simd" } else { "scalar" });
 /// ```
 pub const SIMD_BACKEND: bool = cfg!(all(
     feature = "simd",
-    not(sdrk_fallback_only),
+    not(sdrk_scalar_only),
     any(
         target_arch = "x86_64",
         target_arch = "aarch64",

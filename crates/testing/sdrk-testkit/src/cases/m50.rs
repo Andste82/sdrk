@@ -1,6 +1,6 @@
 //! Suite cases of M50: the kernel `xcorr_fft` and its extreme inputs (test 6 of the milestone).
 //!
-//! `xcorr_fft_c32` compares `Fallback` and the facade with `Reference` (the f64 direct
+//! `xcorr_fft_c32` compares `Scalar` and the facade with `Reference` (the f64 direct
 //! convolution, SNR at least 100 dB, the contract) for `L`/`N` of 1/16, 8/16, 65/256 and
 //! 127/512 with complex Gaussian taps and input (seed 705), and runs both in 20 chunk plans
 //! (seed 705, chunks of 1 to 300 samples received per call, the samples a call does not consume
@@ -21,7 +21,7 @@
 use sdrk::Sdrk;
 use sdrk_core::kernels::fft::FftPlan;
 use sdrk_core::kernels::xcorr::{XcorrFft, XcorrFftState};
-use sdrk_core::{C32, Error, Fallback, Reference};
+use sdrk_core::{C32, Error, Reference, Scalar};
 
 use super::ensure;
 use crate::arena::{Arena, Carver};
@@ -146,7 +146,7 @@ fn chunked<K: XcorrFft<C32>>(
     Ok(pos)
 }
 
-/// `Fallback` and the facade against `Reference` within the contract (100 dB), and both in 20
+/// `Scalar` and the facade against `Reference` within the contract (100 dB), and both in 20
 /// chunk plans bit for bit against their run in one call.
 pub(super) fn xcorr_fft_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
     const CASE: &str = "xcorr_fft_c32";
@@ -167,10 +167,10 @@ pub(super) fn xcorr_fft_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
         let mut st = state(&mut c, taps, n)?;
         whole(&Reference, &mut st, input, r)?;
         st.reset();
-        whole(&Fallback, &mut st, input, f)?;
+        whole(&Scalar, &mut st, input, f)?;
         st.reset();
         whole(&Sdrk, &mut st, input, s)?;
-        for (who, out) in [("fallback", &*f), ("facade", &*s)] {
+        for (who, out) in [("scalar", &*f), ("facade", &*s)] {
             let snr = snr_db(r, out);
             ensure(snr >= FLOOR_DB, || {
                 Failure::new(CASE, "below 100 dB against the reference")
@@ -179,13 +179,13 @@ pub(super) fn xcorr_fft_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
         }
         for plan in 0..PLANS {
             let seed = SEED * 1000 + 100 * j as u64 + plan;
-            for (who, want) in [("fallback", &*f), ("facade", &*s)] {
+            for (who, want) in [("scalar", &*f), ("facade", &*s)] {
                 st.reset();
                 k.fill(C32::default());
                 let mut room = Pcg32::new(seed, 2);
                 let plan = ChunkPlan::new(seed, MAX_CHUNK);
-                let got = if who == "fallback" {
-                    chunked(&Fallback, &mut st, input, k, plan, &mut room)?
+                let got = if who == "scalar" {
+                    chunked(&Scalar, &mut st, input, k, plan, &mut room)?
                 } else {
                     chunked(&Sdrk, &mut st, input, k, plan, &mut room)?
                 };
@@ -220,7 +220,7 @@ pub(super) fn extremes_m50(arena: &mut Arena<'_>) -> Result<(), Failure> {
         let mut st = state(&mut c, taps, n)?;
         // Silence gives exact zeros.
         input.fill(C32::default());
-        whole(&Fallback, &mut st, input, out)?;
+        whole(&Scalar, &mut st, input, out)?;
         ensure(out.iter().all(|v| v.re == 0.0 && v.im == 0.0), || {
             Failure::new(CASE, "silence gives a non-zero output").detail(format_args!("L {l}"))
         })?;
@@ -231,7 +231,7 @@ pub(super) fn extremes_m50(arena: &mut Arena<'_>) -> Result<(), Failure> {
             *x = imp;
         }
         st.reset();
-        whole(&Fallback, &mut st, input, out)?;
+        whole(&Scalar, &mut st, input, out)?;
         clean.fill(C32::default());
         for (w, t) in get_mut(clean, b, b + l)?.iter_mut().zip(taps.iter()) {
             *w = C32::new(t.re * imp.re - t.im * imp.im, t.re * imp.im + t.im * imp.re);
@@ -245,7 +245,7 @@ pub(super) fn extremes_m50(arena: &mut Arena<'_>) -> Result<(), Failure> {
         // L - 1 samples (then the history carries it into block 2).
         normals(&mut rng, input, core::f64::consts::FRAC_1_SQRT_2);
         st.reset();
-        whole(&Fallback, &mut st, input, clean)?;
+        whole(&Scalar, &mut st, input, clean)?;
         for at in [b + b / 2, 2 * b - 1] {
             for v in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
                 let keep = *get(input, at, at + 1)?
@@ -255,7 +255,7 @@ pub(super) fn extremes_m50(arena: &mut Arena<'_>) -> Result<(), Failure> {
                     *x = C32::new(v, 0.5);
                 }
                 st.reset();
-                whole(&Fallback, &mut st, input, out)?;
+                whole(&Scalar, &mut st, input, out)?;
                 let first = at / b;
                 let last = if at % b + l > b { first + 1 } else { first };
                 for (blk, (o, k)) in out.chunks_exact(b).zip(clean.chunks_exact(b)).enumerate() {

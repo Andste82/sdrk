@@ -1,6 +1,6 @@
-//! `resample_real` and `fir_interpolate_real` against the fallback.
+//! `resample_real` and `fir_interpolate_real` against the scalar.
 //!
-//! `Q15` is compared bit for bit; `f32` by SNR against the fallback (the sums are formed in a
+//! `Q15` is compared bit for bit; `f32` by SNR against the scalar (the sums are formed in a
 //! different order) and, for the block-size invariance and the non-finite samples, bit for bit
 //! between runs of the backend itself.
 #![allow(
@@ -17,7 +17,7 @@ use common::{LENGTHS, Rng, chunks, db, taps_f32};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::decim::{ResampleReal, ResampleRealState};
 use sdrk_core::kernels::interp::{FirInterpRealState, FirInterpolateReal};
-use sdrk_core::{Fallback, Progress, Q15};
+use sdrk_core::{Progress, Q15, Scalar};
 
 /// The ratios: interpolators (`M = 1`, the transposed form), decimators and rational ratios
 /// (the chunk form), and one with more phases than taps.
@@ -91,7 +91,7 @@ fn room(len: usize, up: usize, down: usize, which: usize) -> usize {
 }
 
 #[test]
-fn resample_real_f32_matches_the_fallback() {
+fn resample_real_f32_matches_the_scalar() {
     let mut rng = Rng::new(61);
     for &(up, down) in &RATIOS {
         for &n in &TAP_COUNTS {
@@ -102,7 +102,7 @@ fn resample_real_f32_matches_the_fallback() {
                 let (mut a, mut b) = (state(&taps, up, down), state(&taps, up, down));
                 let out_len = room(len, up, down, which);
                 let (mut want, mut got) = (vec![0f32; out_len], vec![0f32; out_len]);
-                let pw = Fallback.resample_real(&mut a, &x, &mut want).unwrap();
+                let pw = Scalar.resample_real(&mut a, &x, &mut want).unwrap();
                 let pg = Simd.resample_real(&mut b, &x, &mut got).unwrap();
                 let at = format!("L={up} M={down} taps={n} room={out_len}");
                 assert_eq!(pw, pg, "{at}");
@@ -130,7 +130,7 @@ fn resample_real_f32_covers_every_input_length() {
                 let (mut a, mut b) = (state(&taps, up, down), state(&taps, up, down));
                 let out_len = len * up / down + 4;
                 let (mut want, mut got) = (vec![0f32; out_len], vec![0f32; out_len]);
-                let pw = Fallback.resample_real(&mut a, &x, &mut want).unwrap();
+                let pw = Scalar.resample_real(&mut a, &x, &mut want).unwrap();
                 let pg = Simd.resample_real(&mut b, &x, &mut got).unwrap();
                 assert_eq!(pw, pg, "L={up} M={down} taps={n} len={len}");
                 if pw.produced > 0 {
@@ -194,10 +194,10 @@ fn a_non_finite_sample_stays_inside_its_real_windows() {
                     let clean = run_chunks(&Simd, &mut state(&taps, up, down), &x, &all);
                     x[at] = bad;
                     let got = run_chunks(&Simd, &mut state(&taps, up, down), &x, &all);
-                    let want = run_chunks(&Fallback, &mut state(&taps, up, down), &x, &all);
+                    let want = run_chunks(&Scalar, &mut state(&taps, up, down), &x, &all);
                     assert_eq!(got.len(), want.len());
                     for (j, ((y, w), c)) in got.iter().zip(&want).zip(&clean).enumerate() {
-                        // The fallback reads exactly the window, so it shows which outputs hold
+                        // The scalar reads exactly the window, so it shows which outputs hold
                         // the non-finite sample.
                         let inside = !w.is_finite();
                         let place = format!("L={up} M={down} taps={n} at={at} j={j}");
@@ -216,7 +216,7 @@ fn a_non_finite_sample_stays_inside_its_real_windows() {
 fn resample_real_q15_is_bit_exact() {
     let mut rng = Rng::new(65);
     for &(up, down) in &RATIOS {
-        // 1100 taps at L = 1 do not fit the prepared storage and run on the fallback.
+        // 1100 taps at L = 1 do not fit the prepared storage and run on the scalar.
         for &n in &TAP_COUNTS {
             for extreme in [false, true] {
                 for which in 0..3 {
@@ -226,7 +226,7 @@ fn resample_real_q15_is_bit_exact() {
                     let (mut a, mut b) = (state(&taps, up, down), state(&taps, up, down));
                     let out_len = room(len, up, down, which);
                     let (mut want, mut got) = (vec![Q15(0); out_len], vec![Q15(0); out_len]);
-                    let pw = Fallback.resample_real(&mut a, &x, &mut want).unwrap();
+                    let pw = Scalar.resample_real(&mut a, &x, &mut want).unwrap();
                     let pg = Simd.resample_real(&mut b, &x, &mut got).unwrap();
                     let at = format!("L={up} M={down} taps={n} room={out_len} {extreme}");
                     assert_eq!(pw, pg, "{at}");
@@ -247,7 +247,7 @@ fn resample_real_q15_is_bit_exact_for_every_input_length_and_split() {
             for len in LENGTHS {
                 let taps = taps_q15(&mut rng, n, false);
                 let x = q15_noise(&mut rng, len, false);
-                let want = run_chunks(&Fallback, &mut state(&taps, up, down), &x, &[len]);
+                let want = run_chunks(&Scalar, &mut state(&taps, up, down), &x, &[len]);
                 let got = run_chunks(&Simd, &mut state(&taps, up, down), &x, &[len]);
                 assert_eq!(want, got, "L={up} M={down} taps={n} len={len}");
                 let sizes = chunks(&mut rng, len);
@@ -259,7 +259,7 @@ fn resample_real_q15_is_bit_exact_for_every_input_length_and_split() {
 }
 
 #[test]
-fn fir_interpolate_real_matches_the_fallback() {
+fn fir_interpolate_real_matches_the_scalar() {
     let mut rng = Rng::new(67);
     for up in [1usize, 2, 4, 5, 10] {
         for n in [1usize, 4, 9, 40, 241, 600] {
@@ -271,9 +271,7 @@ fn fir_interpolate_real_matches_the_fallback() {
                 FirInterpRealState::<f32, _, _>::new(taps.clone(), vec![0.0; hist], up).unwrap();
             let mut b = a.clone();
             let (mut want, mut got) = (vec![0f32; len * up], vec![0f32; len * up]);
-            let pw = Fallback
-                .fir_interpolate_real(&mut a, &x, &mut want)
-                .unwrap();
+            let pw = Scalar.fir_interpolate_real(&mut a, &x, &mut want).unwrap();
             let pg = Simd.fir_interpolate_real(&mut b, &x, &mut got).unwrap();
             assert_eq!(pw, pg, "L={up} taps={n}");
             let s = snr(&want, &got);
@@ -285,9 +283,7 @@ fn fir_interpolate_real_matches_the_fallback() {
                 FirInterpRealState::<Q15, _, _>::new(taps.clone(), vec![Q15(0); hist], up).unwrap();
             let mut b = a.clone();
             let (mut want, mut got) = (vec![Q15(0); len * up], vec![Q15(0); len * up]);
-            let pw = Fallback
-                .fir_interpolate_real(&mut a, &x, &mut want)
-                .unwrap();
+            let pw = Scalar.fir_interpolate_real(&mut a, &x, &mut want).unwrap();
             let pg = Simd.fir_interpolate_real(&mut b, &x, &mut got).unwrap();
             assert_eq!(pw, pg, "L={up} taps={n}");
             assert_eq!(want, got, "L={up} taps={n}");
@@ -334,7 +330,7 @@ fn resample_real_q15_is_bit_exact_in_blocks_at_full_scale() {
                 let len = (1 + rng.below(400)).min(x.len() - at);
                 let room = 1 + rng.below(up * len / down + 8);
                 let (mut want, mut got) = (vec![Q15(0); room], vec![Q15(0); room]);
-                let pw = Fallback
+                let pw = Scalar
                     .resample_real(&mut a, &x[at..at + len], &mut want)
                     .unwrap();
                 let pg = Simd
@@ -354,7 +350,7 @@ fn resample_real_q15_is_bit_exact_in_blocks_at_full_scale() {
                     let len = (1 + rng.below(400)).min(x.len() - at);
                     let room = 1 + rng.below(up * len + 8);
                     let (mut want, mut got) = (vec![Q15(0); room], vec![Q15(0); room]);
-                    let pw = Fallback
+                    let pw = Scalar
                         .fir_interpolate_real(&mut a, &x[at..at + len], &mut want)
                         .unwrap();
                     let pg = Simd

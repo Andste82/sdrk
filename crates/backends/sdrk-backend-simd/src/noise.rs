@@ -1,4 +1,4 @@
-//! `gauss_noise` (M48 §5), bit-exact with the fallback (the contract of the kernel is bit-exact,
+//! `gauss_noise` (M48 §5), bit-exact with the scalar (the contract of the kernel is bit-exact,
 //! `docs/kernels.md`).
 //!
 //! Every lane runs the integer formula of the contract, so the bits follow from the arithmetic:
@@ -27,8 +27,8 @@
 //!    else as `((zq + 2^20) · ms + k1) >> sh - k2` with unsigned products (see [`Q15Shift`]);
 //!    the saturating pack to 16 bits is the clamp of the contract.
 //!
-//! A complex buffer is the real kernel on its `2n` values in draw order, as in the fallback.
-//! `sigma` counting as 0 fills `+0.0` (or 0) and jumps the generator, as the fallback does.
+//! A complex buffer is the real kernel on its `2n` values in draw order, as in the scalar.
+//! `sigma` counting as 0 fills `+0.0` (or 0) and jumps the generator, as the scalar does.
 // The helpers of the level paths are unused on a target without one (wasm32 without
 // `simd128`, where the scalar loop of `fill_f32` and `fill_q15` runs).
 #![cfg_attr(

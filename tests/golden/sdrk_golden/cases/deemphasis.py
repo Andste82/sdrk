@@ -22,7 +22,7 @@ def tau50us_f32(rng):
     return dict(
         params={"tau_s": TAU, "rate_hz": FS, "alpha": a},
         arrays={"input": Array("f32", x), "expected": Array("f64", expected)},
-        # The regression guard (accuracy policy step 3): the golden SNR of the f32 fallback
+        # The regression guard (accuracy policy step 3): the golden SNR of the f32 scalar
         # minus 1 dB.
         tolerance={
             "class": "tolerance",

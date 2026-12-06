@@ -1,7 +1,7 @@
-//! `am_mod` against the fallback, bit for bit: every length from 0 to 300 at four start offsets,
+//! `am_mod` against the scalar, bit for bit: every length from 0 to 300 at four start offsets,
 //! the shared tail lengths, every `Q15` input value, the `f32` corners (beyond the clamp, the
 //! infinities, NaN, zeros of both signs, denormals), the gains at the corners and random ones,
-//! and invalid calls (the same errors as the fallback).
+//! and invalid calls (the same errors as the scalar).
 #![allow(clippy::indexing_slicing, clippy::unwrap_used)]
 
 mod common;
@@ -9,7 +9,7 @@ mod common;
 use common::{LENGTHS, Rng};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::modulate::AmMod;
-use sdrk_core::{C32, CQ15, Fallback, Q15};
+use sdrk_core::{C32, CQ15, Q15, Scalar};
 
 const OFFSETS: [usize; 4] = [0, 1, 2, 3];
 
@@ -54,7 +54,7 @@ fn bits(x: &[C32]) -> Vec<(u32, u32)> {
 fn check_c32(carrier: f32, depth: f32, x: &[f32], what: &str) {
     let mut want = vec![C32::new(9.0, 9.0); x.len()];
     let mut got = vec![C32::new(7.0, 7.0); x.len()];
-    Fallback.am_mod(carrier, depth, x, &mut want).unwrap();
+    Scalar.am_mod(carrier, depth, x, &mut want).unwrap();
     Simd.am_mod(carrier, depth, x, &mut got).unwrap();
     assert_eq!(
         bits(&want),
@@ -72,7 +72,7 @@ fn check_cq15(carrier: f32, depth: f32, x: &[Q15], what: &str) {
         };
         x.len()
     ];
-    Fallback.am_mod(carrier, depth, x, &mut want).unwrap();
+    Scalar.am_mod(carrier, depth, x, &mut want).unwrap();
     Simd.am_mod(carrier, depth, x, &mut got).unwrap();
     assert_eq!(want, got, "{what} carrier {carrier} depth {depth}");
 }
@@ -164,7 +164,7 @@ fn cq15_is_bit_exact_at_every_length_and_offset() {
 }
 
 #[test]
-fn invalid_calls_give_the_errors_of_the_fallback() {
+fn invalid_calls_give_the_errors_of_the_scalar() {
     let bad = [-1.0e-6, 1.000_000_1, f32::NAN, f32::INFINITY, -2.0];
     let x = [0.25f32; 4];
     let q = [Q15(100); 4];
@@ -174,14 +174,14 @@ fn invalid_calls_give_the_errors_of_the_fallback() {
             let mut b = [C32::default(); 4];
             assert_eq!(
                 Simd.am_mod(c, m, &x, &mut a),
-                Fallback.am_mod(c, m, &x, &mut b)
+                Scalar.am_mod(c, m, &x, &mut b)
             );
             assert!(Simd.am_mod(c, m, &x, &mut a).is_err());
             let mut a = [CQ15::default(); 4];
             let mut b = [CQ15::default(); 4];
             assert_eq!(
                 Simd.am_mod(c, m, &q, &mut a),
-                Fallback.am_mod(c, m, &q, &mut b)
+                Scalar.am_mod(c, m, &q, &mut b)
             );
         }
     }
@@ -189,14 +189,14 @@ fn invalid_calls_give_the_errors_of_the_fallback() {
     let mut b = [C32::default(); 3];
     assert_eq!(
         Simd.am_mod(0.5, 0.5, &x, &mut a),
-        Fallback.am_mod(0.5, 0.5, &x, &mut b)
+        Scalar.am_mod(0.5, 0.5, &x, &mut b)
     );
     assert!(Simd.am_mod(0.5, 0.5, &x, &mut a).is_err());
     let mut a = [CQ15::default(); 5];
     let mut b = [CQ15::default(); 5];
     assert_eq!(
         Simd.am_mod(0.5, 0.5, &q, &mut a),
-        Fallback.am_mod(0.5, 0.5, &q, &mut b)
+        Scalar.am_mod(0.5, 0.5, &q, &mut b)
     );
     assert!(Simd.am_mod(0.5, 0.5, &q, &mut a).is_err());
 }

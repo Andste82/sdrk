@@ -3,7 +3,7 @@
 //! generic implementation over the bits per axis): their signs at every point, derived from the
 //! mapping, their magnitudes on the grid, the `f32` recursion of M44.2 §2 bit for bit (for 16-QAM
 //! and 64-QAM also the written-out form of M44), the extremes and the length check; with the
-//! feature `reference` the `Reference` against the `f64` definition and the fallback against
+//! feature `reference` the `Reference` against the `f64` definition and the scalar against
 //! that optimum. The points, the decision at every boundary, `R2` and the rotation map of every
 //! symbol are tested in the unit tests of `kernels::constellation`; the bit identity of 16-QAM
 //! and 64-QAM with M44 in the baselines of `sdrk-testkit` (`qam_kernels_baseline_m44_2`). Seed
@@ -20,7 +20,7 @@
 )]
 
 use sdrk_core::kernels::constellation::{Qam, QamSoftBits};
-use sdrk_core::{C32, Fallback};
+use sdrk_core::{C32, Scalar};
 
 const SEED: u64 = 820;
 const SCALES: [f32; 5] = [1.0, 0.25, 5.3, 1e-9, 1e9];
@@ -111,7 +111,7 @@ fn the_soft_bits_of_every_point_follow_the_mapping() {
         let k = q.bits_per_symbol();
         let b = q.bits_per_axis();
         let m = q.levels_per_axis() as u32;
-        let out = soft_bits(&Fallback, q, q.point_table(), 1.0);
+        let out = soft_bits(&Scalar, q, q.point_table(), 1.0);
         for (s, bits) in out.chunks_exact(k).enumerate() {
             // The level indices of both axes, found by searching the Gray codes.
             let level = |g: u32| (0..m).find(|&i| (i ^ (i >> 1)) == g).unwrap();
@@ -139,7 +139,7 @@ fn the_soft_bits_are_the_f32_recursion() {
     for (stream, q) in Qam::ALL.into_iter().enumerate() {
         let x = noisy_points(q, stream as u64, 3001, 0.7);
         for s in SCALES {
-            let got = f32_bits(&soft_bits(&Fallback, q, &x, s));
+            let got = f32_bits(&soft_bits(&Scalar, q, &x, s));
             assert_eq!(got, f32_bits(&soft_bits_f32(q, &x, s)), "{q:?} scale {s}");
             if matches!(q, Qam::Qam16 | Qam::Qam64) {
                 assert_eq!(got, f32_bits(&soft_bits_m44(q, &x, s)), "{q:?} scale {s}");
@@ -158,7 +158,7 @@ fn the_soft_bits_handle_the_extremes_and_check_the_length() {
             C32::new(f32::NAN, f32::INFINITY),
             C32::new(f32::NEG_INFINITY, f32::MAX),
         ];
-        let out = soft_bits(&Fallback, q, &x, 1.0);
+        let out = soft_bits(&Scalar, q, &x, 1.0);
         assert_eq!(f32_bits(&out), f32_bits(&soft_bits_f32(q, &x, 1.0)));
         // Zero: the first soft bit keeps the sign of the zero, the others are finite.
         assert_eq!(out[0].to_bits(), 0.0f32.to_bits());
@@ -175,14 +175,14 @@ fn the_soft_bits_handle_the_extremes_and_check_the_length() {
         assert_eq!(out[2 * k], f32::NEG_INFINITY);
         for got in [0, 3 * k - 1, 3 * k + 1] {
             assert_eq!(
-                Fallback.qam_soft_bits(q, &x, &mut vec![0.0; got], 1.0),
+                Scalar.qam_soft_bits(q, &x, &mut vec![0.0; got], 1.0),
                 Err(sdrk_core::Error::LengthMismatch {
                     expected: 3 * k,
                     got
                 })
             );
         }
-        assert_eq!(Fallback.qam_soft_bits(q, &[], &mut [], 1.0), Ok(()));
+        assert_eq!(Scalar.qam_soft_bits(q, &[], &mut [], 1.0), Ok(()));
     }
 }
 
@@ -216,11 +216,11 @@ mod against_the_reference {
         10.0 * libm::log10(num / den)
     }
 
-    /// The reference is the `f64` definition rounded once; the fallback stays above the contract
+    /// The reference is the `f64` definition rounded once; the scalar stays above the contract
     /// floor of 140 dB (D1413) and within 9 dB of that optimum (measured 1.5 to 8.5 dB, the
     /// largest for 256-QAM: the steps of the recursion subtract from the rounded `v`).
     #[test]
-    fn the_fallback_against_the_reference() {
+    fn the_scalar_against_the_reference() {
         for (stream, q) in Qam::ALL.into_iter().enumerate() {
             let x = noisy_points(q, 10 + stream as u64, 4096, 0.7);
             for s in [1.0f32, 0.25, 5.3, 0.7] {
@@ -230,7 +230,7 @@ mod against_the_reference {
                     assert_eq!(r.to_bits(), (*w as f32).to_bits(), "{q:?}");
                 }
                 let (fs, opt) = (
-                    snr_db(&soft_bits(&Fallback, q, &x, s), &want),
+                    snr_db(&soft_bits(&Scalar, q, &x, s), &want),
                     snr_db(&r, &want),
                 );
                 assert!(

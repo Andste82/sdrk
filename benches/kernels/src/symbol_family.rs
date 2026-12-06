@@ -3,12 +3,12 @@
 //!
 //! | entry | measured | gate | information |
 //! | --- | --- | --- | --- |
-//! | `symbol_sync` | facade (= the fallback) | none (`info`) | our fallback |
-//! | `symbol_sync_real` | facade (= the fallback) | none (`info`) | our fallback |
+//! | `symbol_sync` | facade (= the scalar) | none (`info`) | our scalar |
+//! | `symbol_sync_real` | facade (= the scalar) | none (`info`) | our scalar |
 //!
-//! The kernel stays with the fallback on every SIMD backend (M38, "Not accelerated": every
+//! The kernel stays with the scalar on every SIMD backend (M38, "Not accelerated": every
 //! strobe position depends on the timing error of the strobe before it), so the facade entry is
-//! counted against our own fallback as information at every level, as `noise_blank` and
+//! counted against our own scalar as information at every level, as `noise_blank` and
 //! `preemph_limit_stereo`. No library runs the same loop: GNU Radio's `symbol_sync_cc`/`_ff`
 //! interpolate with an 8-tap MMSE filter bank or a polyphase filter bank, liquid-dsp's
 //! `symsync` with a polyphase matched filter bank and its derivative, while `symbol_sync`
@@ -26,7 +26,7 @@ use std::hint::black_box;
 
 use cref_sys::{GR_MMSE_STEPS, GrSymbolSyncCc};
 use sdrk::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
-use sdrk::{C32, Fallback, Sample, Sdrk};
+use sdrk::{C32, Sample, Scalar, Sdrk};
 use sdrk_core::Reference;
 
 use super::{Aligned, Impl, Kernel, Layout, Pcg32, c32_pairs, c32_pairs_ref, c32s, f32s, snr_db};
@@ -73,14 +73,14 @@ pub(crate) struct SymbolSyncK<T: Sample> {
     input: Aligned<T>,
     out: Aligned<T>,
     produced: usize,
-    /// The entry `symbol_sync_fallback` (`C32`): our fallback against GNU Radio's
+    /// The entry `symbol_sync_scalar` (`C32`): our scalar against GNU Radio's
     /// `symbol_sync_cc`.
-    fallback_entry: bool,
+    scalar_entry: bool,
 }
 
 impl SymbolSyncK<C32> {
     /// The `C32` workload: raised-cosine BPSK at 4.1 samples per symbol.
-    pub(crate) fn c32(rng: &mut Pcg32, layout: Layout, fallback_entry: bool) -> Self {
+    pub(crate) fn c32(rng: &mut Pcg32, layout: Layout, scalar_entry: bool) -> Self {
         let n = layout.n;
         let skew = layout.skew(core::mem::size_of::<C32>());
         let symbols = (n as f64 / SPS_C32).ceil() as usize + 2 * SPAN as usize + 1;
@@ -103,7 +103,7 @@ impl SymbolSyncK<C32> {
             input,
             out: Aligned::skewed(n, skew),
             produced: 0,
-            fallback_entry,
+            scalar_entry,
         }
     }
 }
@@ -131,7 +131,7 @@ impl SymbolSyncK<f32> {
             input,
             out: Aligned::skewed(n, skew),
             produced: 0,
-            fallback_entry: false,
+            scalar_entry: false,
         }
     }
 }
@@ -149,7 +149,7 @@ fn symbol_sync<T: Sample, B: SymbolSync<T>>(
 impl<T: Sample> SymbolSyncK<T>
 where
     Sdrk: SymbolSync<T>,
-    Fallback: SymbolSync<T>,
+    Scalar: SymbolSync<T>,
     Reference: SymbolSync<T>,
 {
     fn state(&self) -> SymbolSyncState<T> {
@@ -169,7 +169,7 @@ where
         for _ in 0..k {
             self.produced = match which {
                 Impl::Ours => symbol_sync(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => symbol_sync(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => symbol_sync(&Scalar, &mut state, &self.input, &mut self.out),
                 other => unreachable!("symbol_sync has no {other:?}"),
             };
             black_box(&self.out);
@@ -312,16 +312,16 @@ impl Kernel for SymbolSyncK<C32> {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours => !self.fallback_entry,
-            Impl::Fallback => true,
-            Impl::GnuRadio => self.fallback_entry && gr_symbol_sync().is_some(),
+            Impl::Ours => !self.scalar_entry,
+            Impl::Scalar => true,
+            Impl::GnuRadio => self.scalar_entry && gr_symbol_sync().is_some(),
             _ => false,
         }
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::GnuRadio => {
                 "GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial)"
             }
@@ -345,12 +345,12 @@ impl Kernel for SymbolSyncK<f32> {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }

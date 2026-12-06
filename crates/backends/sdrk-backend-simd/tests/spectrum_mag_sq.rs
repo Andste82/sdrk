@@ -1,4 +1,4 @@
-//! `mag_sq` of `C32` and `CQ15` against the fallback: bit-exact at every length from 0 to 4096,
+//! `mag_sq` of `C32` and `CQ15` against the scalar: bit-exact at every length from 0 to 4096,
 //! at every start offset within a vector, and for the extreme values. The tests hold in every
 //! build, the relaxed-SIMD build of wasm32 included: `mag_sq` uses no multiply-add.
 #![allow(clippy::indexing_slicing, clippy::unwrap_used)]
@@ -8,7 +8,7 @@ mod common;
 use common::{Rng, c32_noise, cq15_noise};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::spectrum::MagSq;
-use sdrk_core::{C32, CQ15, Fallback, Q15};
+use sdrk_core::{C32, CQ15, Q15, Scalar};
 
 /// The longest length; every length up to it is tested.
 const MAX_LEN: usize = 4096;
@@ -25,14 +25,14 @@ fn same_f32(want: &[f32], got: &[f32]) -> bool {
 
 fn check_c32(x: &[C32], what: &str) {
     let (mut want, mut got) = (vec![0f32; x.len()], vec![0f32; x.len()]);
-    Fallback.mag_sq(x, &mut want).unwrap();
+    Scalar.mag_sq(x, &mut want).unwrap();
     Simd.mag_sq(x, &mut got).unwrap();
     assert!(same_f32(&want, &got), "{what}: {want:?} {got:?}");
 }
 
 fn check_cq15(x: &[CQ15], what: &str) {
     let (mut want, mut got) = (vec![Q15(0); x.len()], vec![Q15(0); x.len()]);
-    Fallback.mag_sq(x, &mut want).unwrap();
+    Scalar.mag_sq(x, &mut want).unwrap();
     Simd.mag_sq(x, &mut got).unwrap();
     assert_eq!(want, got, "{what}");
 }

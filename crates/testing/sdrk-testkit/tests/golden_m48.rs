@@ -1,4 +1,4 @@
-//! Golden tests of the M48 kernel `gauss_noise` (test 1) through the facade `Sdrk`, `Fallback`
+//! Golden tests of the M48 kernel `gauss_noise` (test 1) through the facade `Sdrk`, `Scalar`
 //! and `Reference`.
 //!
 //! - Every sample case is run in one call and in 20 chunk plans (seed 687); each run must equal
@@ -26,7 +26,7 @@
 use num_complex::Complex64;
 use sdrk::Sdrk;
 use sdrk_core::kernels::noise::{GaussNoise, GaussNoiseState, gauss_icdf_table};
-use sdrk_core::{C32, CQ15, Fallback, Q15, Reference, Sample};
+use sdrk_core::{C32, CQ15, Q15, Reference, Sample, Scalar};
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 
@@ -103,23 +103,23 @@ fn run<T: Sample, K: GaussNoise<T>>(k: &K, case: &GoldenCase) -> Vec<T> {
     whole
 }
 
-/// The output of the facade, `Fallback` and `Reference` (equal bit for bit); returns one.
+/// The output of the facade, `Scalar` and `Reference` (equal bit for bit); returns one.
 fn run_all<T: Sample>(case: &GoldenCase) -> Vec<T>
 where
     Sdrk: GaussNoise<T>,
-    Fallback: GaussNoise<T>,
+    Scalar: GaussNoise<T>,
     Reference: GaussNoise<T>,
 {
     let s = run::<T, _>(&Sdrk, case);
-    let f = run::<T, _>(&Fallback, case);
+    let f = run::<T, _>(&Scalar, case);
     let r = run::<T, _>(&Reference, case);
     assert_eq!(
         bit_exact(&f, &r),
         None,
-        "{}: fallback vs reference",
+        "{}: scalar vs reference",
         case.case
     );
-    assert_eq!(bit_exact(&s, &f), None, "{}: facade vs fallback", case.case);
+    assert_eq!(bit_exact(&s, &f), None, "{}: facade vs scalar", case.case);
     f
 }
 

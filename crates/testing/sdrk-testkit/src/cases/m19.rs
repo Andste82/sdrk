@@ -10,7 +10,7 @@ use sdrk_core::kernels::demod::QuadDemod;
 use sdrk_core::kernels::fused::{Ddc, FmDemod};
 use sdrk_core::kernels::squelch::{Squelch, SquelchState};
 use sdrk_core::kernels::{convert::Convert, decim::ResampleReal};
-use sdrk_core::{C32, CQ15, ComplexSample, Fallback, Q15, Rate, RealSample, Reference, SampleType};
+use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, RealSample, Reference, SampleType, Scalar};
 
 use super::ensure;
 use super::m05::{random_c32, random_cq15};
@@ -83,7 +83,7 @@ fn fill_cq15(input: &mut [CQ15], seed: u64) {
     }
 }
 
-/// Fallback, Reference and facade agree bit for bit (output and state), the gate opened and
+/// Scalar, Reference and facade agree bit for bit (output and state), the gate opened and
 /// closed during the signal, and the output does not depend on the block size (20 plans).
 fn squelch_for<T>(
     arena: &mut Arena<'_>,
@@ -93,7 +93,7 @@ fn squelch_for<T>(
 where
     T: ComplexSample,
     Sdrk: Squelch<T>,
-    Fallback: Squelch<T>,
+    Scalar: Squelch<T>,
     Reference: Squelch<T>,
 {
     let mut c = arena.carver();
@@ -101,14 +101,14 @@ where
     let (fb, rf, fac) = (c.take::<T>(N)?, c.take::<T>(N)?, c.take::<T>(N)?);
     fill(input, 4100);
     let (mut a, mut b, mut d) = (state::<T>()?, state::<T>()?, state::<T>()?);
-    Squelch::<T>::squelch(&Fallback, &mut a, input, fb)?;
+    Squelch::<T>::squelch(&Scalar, &mut a, input, fb)?;
     Squelch::<T>::squelch(&Reference, &mut b, input, rf)?;
     Squelch::<T>::squelch(&Sdrk, &mut d, input, fac)?;
     ensure(bit_exact(fb, rf).is_none(), || {
-        Failure::new(case, "reference differs from the fallback")
+        Failure::new(case, "reference differs from the scalar")
     })?;
     ensure(bit_exact(fb, fac).is_none(), || {
-        Failure::new(case, "facade differs from the fallback")
+        Failure::new(case, "facade differs from the scalar")
     })?;
     ensure(
         a.average_power() == b.average_power()
@@ -247,7 +247,7 @@ pub(super) fn extremes_m19(arena: &mut Arena<'_>) -> Result<(), Failure> {
     // The same stream in one call gives the same result as the facade and the reference.
     let (mut a, mut b, mut d) = (state::<C32>()?, state::<C32>()?, state::<C32>()?);
     let (o1, o2) = (c.take::<C32>(M)?, c.take::<C32>(M)?);
-    Squelch::<C32>::squelch(&Fallback, &mut a, x, out)?;
+    Squelch::<C32>::squelch(&Scalar, &mut a, x, out)?;
     Squelch::<C32>::squelch(&Reference, &mut b, x, o1)?;
     Squelch::<C32>::squelch(&Sdrk, &mut d, x, o2)?;
     let all_same = out.iter().zip(o1.iter()).zip(o2.iter()).all(|((p, r), s)| {
@@ -279,7 +279,7 @@ pub(super) fn extremes_m19(arena: &mut Arena<'_>) -> Result<(), Failure> {
         qout.get_mut(..k).unwrap_or_default(),
         qref.get_mut(..k).unwrap_or_default(),
     );
-    Squelch::<CQ15>::squelch(&Fallback, &mut a, q, fb)?;
+    Squelch::<CQ15>::squelch(&Scalar, &mut a, q, fb)?;
     Squelch::<CQ15>::squelch(&Reference, &mut b, q, rf)?;
     let fac = c.take::<CQ15>(k)?;
     Squelch::<CQ15>::squelch(&Sdrk, &mut d, q, fac)?;

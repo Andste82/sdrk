@@ -7,7 +7,7 @@
  * `firfilt_crcf`, `wdelaycf`), so `_create` accepts `LIQUID_AMPMODEM_DSB` only; the `_type`
  * test and the `_suppressed_carrier` select of `_modulate` stay as liquid runs them.
  *
- * The scalar reference of SDRk's `am_mod` `C32` fallback (D440): liquid's DSB modulator has the
+ * The scalar reference of SDRk's `am_mod` `C32` scalar (D440): liquid's DSB modulator has the
  * carrier amplitude 1 and neither clamps its input nor scales by a carrier, SDRk's kernel
  * computes `carrier * (1 + depth * clamp(x, -1, 1))`; liquid does the same per-sample work
  * without the clamp and the carrier product.

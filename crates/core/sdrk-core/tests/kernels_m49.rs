@@ -5,7 +5,7 @@
 //! round trips (unchanged by M49.1), the direct table lookup against the `rotate` interpolation
 //! (through the public `Rotate` kernel) for every index, one `rotate` step at the full phase for
 //! every index at `bits` 3 to 8, the `inverse` index and the measured round-trip bounds at `bits`
-//! 3 to 8, `Fallback` against `Reference` with special inputs, the per-sample helpers,
+//! 3 to 8, `Scalar` against `Reference` with special inputs, the per-sample helpers,
 //! block-size invariance (seed 695) and the extremes.
 
 #![cfg(feature = "reference")]
@@ -29,7 +29,7 @@ use sdrk_core::kernels::scramble::{
 };
 use sdrk_core::num::{c32_chip, c32_quadrant, cq15_chip, cq15_quadrant, q15_neg_sat};
 use sdrk_core::tables::{COS_F32, COS_Q15};
-use sdrk_core::{C32, CQ15, Error, Fallback, Q15, Reference};
+use sdrk_core::{C32, CQ15, Error, Q15, Reference, Scalar};
 
 /// Seed of the random inputs of the unit tests (M49 seeds 690 to 699).
 const SEED: u64 = 690;
@@ -162,7 +162,7 @@ fn rotate_c32(x: C32, phase: u32) -> C32 {
     let mut nco = Nco::from_increment(0);
     nco.set_phase(phase);
     let mut y = [C32::default()];
-    Fallback.rotate(&mut nco, &[x], &mut y).unwrap();
+    Scalar.rotate(&mut nco, &[x], &mut y).unwrap();
     y[0]
 }
 
@@ -170,7 +170,7 @@ fn rotate_cq15(x: CQ15, phase: u32) -> CQ15 {
     let mut nco = Nco::from_increment(0);
     nco.set_phase(phase);
     let mut y = [CQ15::default()];
-    Fallback.rotate(&mut nco, &[x], &mut y).unwrap();
+    Scalar.rotate(&mut nco, &[x], &mut y).unwrap();
     y[0]
 }
 
@@ -216,13 +216,13 @@ fn bits_0_and_9_are_invalid_and_nothing_is_written() {
         let mut y = [C32::new(5.0, 5.0); 4];
         let mut yq = [cq(5, 5); 4];
         for r in [
-            Fallback.scramble(&x, &[1; 4], bits, false, &mut y),
+            Scalar.scramble(&x, &[1; 4], bits, false, &mut y),
             Reference.scramble(&x, &[1; 4], bits, true, &mut y),
         ] {
             assert!(matches!(r, Err(Error::InvalidParameter(_))), "bits {bits}");
         }
         for r in [
-            Fallback.scramble(&xq, &[1; 4], bits, false, &mut yq),
+            Scalar.scramble(&xq, &[1; 4], bits, false, &mut yq),
             Reference.scramble(&xq, &[1; 4], bits, true, &mut yq),
         ] {
             assert!(matches!(r, Err(Error::InvalidParameter(_))), "bits {bits}");
@@ -239,7 +239,7 @@ fn bits_0_and_9_are_invalid_and_nothing_is_written() {
         ));
         // The parameter is checked before the lengths.
         assert!(matches!(
-            Fallback.scramble(&x, &[1; 3], bits, false, &mut y),
+            Scalar.scramble(&x, &[1; 3], bits, false, &mut y),
             Err(Error::InvalidParameter(_))
         ));
     }
@@ -255,13 +255,13 @@ fn length_mismatches_are_errors_and_nothing_is_written() {
         let mut yq = vec![cq(5, 5); ny];
         for bits in [1, 2, 3, 8] {
             for r in [
-                Fallback.scramble(&x, &p, bits, false, &mut y),
+                Scalar.scramble(&x, &p, bits, false, &mut y),
                 Reference.scramble(&x, &p, bits, false, &mut y),
             ] {
                 assert!(matches!(r, Err(Error::LengthMismatch { .. })));
             }
             for r in [
-                Fallback.scramble(&xq, &p, bits, true, &mut yq),
+                Scalar.scramble(&xq, &p, bits, true, &mut yq),
                 Reference.scramble(&xq, &p, bits, true, &mut yq),
             ] {
                 assert!(matches!(r, Err(Error::LengthMismatch { .. })));
@@ -285,26 +285,26 @@ fn every_index_is_taken_modulo_2_pow_bits() {
             .collect();
         for inverse in [false, true] {
             assert_eq!(
-                run_c32(&Fallback, &x, &all, bits, inverse)
+                run_c32(&Scalar, &x, &all, bits, inverse)
                     .iter()
                     .map(|v| bits_of(*v))
                     .collect::<Vec<_>>(),
-                run_c32(&Fallback, &x, &masked, bits, inverse)
+                run_c32(&Scalar, &x, &masked, bits, inverse)
                     .iter()
                     .map(|v| bits_of(*v))
                     .collect::<Vec<_>>()
             );
             assert_eq!(
-                run_cq15(&Fallback, &xq, &all, bits, inverse),
-                run_cq15(&Fallback, &xq, &masked, bits, inverse)
+                run_cq15(&Scalar, &xq, &all, bits, inverse),
+                run_cq15(&Scalar, &xq, &masked, bits, inverse)
             );
         }
     }
     // The example of the spec: p = 255 at bits 2 equals p = 3.
     let x1 = [C32::new(0.25, -0.5)];
     assert_eq!(
-        run_c32(&Fallback, &x1, &[255], 2, false),
-        run_c32(&Fallback, &x1, &[3], 2, false)
+        run_c32(&Scalar, &x1, &[255], 2, false),
+        run_c32(&Scalar, &x1, &[3], 2, false)
     );
 }
 
@@ -485,8 +485,8 @@ fn index_0_is_the_identity_at_bits_1_and_2_and_the_table_phasor_of_angle_0_above
         for inverse in [false, true] {
             // p = 0 and p = 2^bits (masked to 0, except at bits 8 where 256 is not a byte).
             for p in [0u8, (1u16 << bits) as u8] {
-                let y = run_c32(&Fallback, &x, &vec![p; x.len()], bits, inverse);
-                let yq = run_cq15(&Fallback, &xq, &vec![p; xq.len()], bits, inverse);
+                let y = run_c32(&Scalar, &x, &vec![p; x.len()], bits, inverse);
+                let yq = run_cq15(&Scalar, &xq, &vec![p; xq.len()], bits, inverse);
                 let r = run_c32(&Reference, &x, &vec![p; x.len()], bits, inverse);
                 let rq = run_cq15(&Reference, &xq, &vec![p; xq.len()], bits, inverse);
                 if bits <= 2 {
@@ -532,7 +532,7 @@ fn index_0_is_the_identity_at_bits_1_and_2_and_the_table_phasor_of_angle_0_above
     }
     // A full-scale component changes by one LSB at bits >= 3.
     assert_eq!(
-        run_cq15(&Fallback, &[cq(-32768, 32767)], &[0], 3, false),
+        run_cq15(&Scalar, &[cq(-32768, 32767)], &[0], 3, false),
         [cq(-32767, 32766)]
     );
 }
@@ -544,10 +544,10 @@ fn bits_1_and_2_are_the_exact_sign_and_quadrant_maps() {
     let xq: Vec<CQ15> = (0..4000).map(|_| rng.cq15()).collect();
     let p: Vec<u8> = (0..4000).map(|_| rng.byte()).collect();
     for inverse in [false, true] {
-        let y1 = run_c32(&Fallback, &x, &p, 1, inverse);
-        let y1q = run_cq15(&Fallback, &xq, &p, 1, inverse);
-        let y2 = run_c32(&Fallback, &x, &p, 2, inverse);
-        let y2q = run_cq15(&Fallback, &xq, &p, 2, inverse);
+        let y1 = run_c32(&Scalar, &x, &p, 1, inverse);
+        let y1q = run_cq15(&Scalar, &xq, &p, 1, inverse);
+        let y2 = run_c32(&Scalar, &x, &p, 2, inverse);
+        let y2q = run_cq15(&Scalar, &xq, &p, 2, inverse);
         for i in 0..x.len() {
             // bits 1: the conjugate of ±1 is itself.
             let neg = p[i] & 1 == 1;
@@ -583,8 +583,8 @@ fn the_round_trip_at_bits_1_and_2_is_exact_except_minus_one() {
                     .flat_map(|v| [cq(v, w), cq(w, v)])
                     .collect();
                 let p = vec![k; x.len()];
-                let y = run_cq15(&Fallback, &x, &p, bits, false);
-                let back = run_cq15(&Fallback, &y, &p, bits, true);
+                let y = run_cq15(&Scalar, &x, &p, bits, false);
+                let back = run_cq15(&Scalar, &y, &p, bits, true);
                 for (a, b) in x.iter().zip(&back) {
                     let want_re = if re_neg && a.re.0 == i16::MIN {
                         -32767
@@ -602,8 +602,8 @@ fn the_round_trip_at_bits_1_and_2_is_exact_except_minus_one() {
         }
     }
     // bits 1, k = 1 changes -32768 in both components.
-    let y = run_cq15(&Fallback, &[cq(-32768, -32768)], &[1], 1, false);
-    assert_eq!(run_cq15(&Fallback, &y, &[1], 1, true), [cq(-32767, -32767)]);
+    let y = run_cq15(&Scalar, &[cq(-32768, -32768)], &[1], 1, false);
+    assert_eq!(run_cq15(&Scalar, &y, &[1], 1, true), [cq(-32767, -32767)]);
     // C32: exact by bits for every special value and random values.
     let mut x: Vec<C32> = Vec::new();
     for re in specials() {
@@ -615,8 +615,8 @@ fn the_round_trip_at_bits_1_and_2_is_exact_except_minus_one() {
     x.extend((0..1000).map(|_| rng.c32()));
     let p: Vec<u8> = (0..x.len()).map(|_| rng.byte()).collect();
     for bits in [1, 2] {
-        let y = run_c32(&Fallback, &x, &p, bits, false);
-        let back = run_c32(&Fallback, &y, &p, bits, true);
+        let y = run_c32(&Scalar, &x, &p, bits, false);
+        let back = run_c32(&Scalar, &y, &p, bits, true);
         for (a, b) in x.iter().zip(&back) {
             assert_eq!(bits_of(*a), bits_of(*b));
         }
@@ -690,7 +690,7 @@ fn every_index_at_bits_3_to_8_is_one_rotate_step_at_the_full_phase() {
         let n = 1usize << bits;
         let p: Vec<u8> = (0..n).map(|k| k as u8).collect();
         for &x in &xs {
-            let y = run_c32(&Fallback, &vec![x; n], &p, bits, false);
+            let y = run_c32(&Scalar, &vec![x; n], &p, bits, false);
             for k in 0..n as u32 {
                 let want = rotate_c32(x, k << (32 - bits));
                 assert_eq_nan_by_class(y[k as usize], want, bits, k as usize);
@@ -700,7 +700,7 @@ fn every_index_at_bits_3_to_8_is_one_rotate_step_at_the_full_phase() {
             }
         }
         for &x in &xqs {
-            let y = run_cq15(&Fallback, &vec![x; n], &p, bits, false);
+            let y = run_cq15(&Scalar, &vec![x; n], &p, bits, false);
             for k in 0..n as u32 {
                 let want = rotate_cq15(x, k << (32 - bits));
                 assert_eq!(y[k as usize], want, "bits {bits}, k {k}, x {x:?}");
@@ -723,15 +723,15 @@ fn the_inverse_index_is_minus_k_mod_2_pow_bits() {
             .iter()
             .map(|&v| (0u8.wrapping_sub(v)) & ((1u16 << bits) - 1) as u8)
             .collect();
-        for (a, b) in run_c32(&Fallback, &x, &p, bits, true)
+        for (a, b) in run_c32(&Scalar, &x, &p, bits, true)
             .iter()
-            .zip(&run_c32(&Fallback, &x, &neg, bits, false))
+            .zip(&run_c32(&Scalar, &x, &neg, bits, false))
         {
             assert_eq!(bits_of(*a), bits_of(*b));
         }
         assert_eq!(
-            run_cq15(&Fallback, &xq, &p, bits, true),
-            run_cq15(&Fallback, &xq, &neg, bits, false)
+            run_cq15(&Scalar, &xq, &p, bits, true),
+            run_cq15(&Scalar, &xq, &neg, bits, false)
         );
     }
 }
@@ -771,8 +771,8 @@ fn the_round_trip_at_bits_3_to_8_stays_within_the_measured_bound_and_120_db() {
         let mut backs = Vec::with_capacity(xq.len());
         for k in 0..(1u32 << bits) {
             let p = vec![k as u8; xq.len()];
-            let y = run_cq15(&Fallback, &xq, &p, bits, false);
-            let back = run_cq15(&Fallback, &y, &p, bits, true);
+            let y = run_cq15(&Scalar, &xq, &p, bits, false);
+            let back = run_cq15(&Scalar, &y, &p, bits, true);
             for (a, b) in xq.iter().zip(&back) {
                 let e = (i32::from(a.re.0) - i32::from(b.re.0))
                     .abs()
@@ -794,8 +794,8 @@ fn the_round_trip_at_bits_3_to_8_stays_within_the_measured_bound_and_120_db() {
 
         let x: Vec<C32> = (0..N).map(|_| rng.c32()).collect();
         let p: Vec<u8> = (0..N).map(|_| rng.byte()).collect();
-        let y = run_c32(&Fallback, &x, &p, bits, false);
-        let back = run_c32(&Fallback, &y, &p, bits, true);
+        let y = run_c32(&Scalar, &x, &p, bits, false);
+        let back = run_c32(&Scalar, &y, &p, bits, true);
         let snr = snr_db(&x, &back);
         eprintln!("scramble C32 round trip, bits {bits}: SNR {snr:.1} dB");
         assert!(snr >= 120.0, "bits {bits}: {snr} dB");
@@ -804,7 +804,7 @@ fn the_round_trip_at_bits_3_to_8_stays_within_the_measured_bound_and_120_db() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Fallback against Reference, the per-sample helpers.
+// Scalar against Reference, the per-sample helpers.
 
 /// `a` equals `b` by `to_bits()` per component, except that a NaN is compared by class (D296).
 #[inline(never)]
@@ -818,14 +818,14 @@ fn assert_eq_nan_by_class(a: C32, b: C32, bits: u32, i: usize) {
     }
 }
 
-/// `Fallback` against `Reference`: bit for bit at `bits ≤ 2` (a `C32` NaN by class), within the
+/// `Scalar` against `Reference`: bit for bit at `bits ≤ 2` (a `C32` NaN by class), within the
 /// contract SNR at `bits ≥ 3` (finite values), where a NaN of the product stays a NaN.
-fn fallback_vs_reference(x: &[C32], xq: &[CQ15], p: &[u8]) {
+fn scalar_vs_reference(x: &[C32], xq: &[CQ15], p: &[u8]) {
     for bits in 1..=8u32 {
         for inverse in [false, true] {
-            let f = run_c32(&Fallback, x, p, bits, inverse);
+            let f = run_c32(&Scalar, x, p, bits, inverse);
             let r = run_c32(&Reference, x, p, bits, inverse);
-            let fq = run_cq15(&Fallback, xq, p, bits, inverse);
+            let fq = run_cq15(&Scalar, xq, p, bits, inverse);
             let rq = run_cq15(&Reference, xq, p, bits, inverse);
             let (mut wf, mut wr, mut wfq, mut wrq) = (vec![], vec![], vec![], vec![]);
             for i in 0..x.len() {
@@ -870,16 +870,16 @@ fn fallback_vs_reference(x: &[C32], xq: &[CQ15], p: &[u8]) {
 }
 
 #[test]
-fn fallback_matches_the_reference_on_random_and_special_inputs() {
+fn scalar_matches_the_reference_on_random_and_special_inputs() {
     let mut rng = Rng::new(SEED + 9);
     let n = 4096;
     let p: Vec<u8> = (0..n).map(|_| rng.byte()).collect();
     // Random input.
     let x: Vec<C32> = (0..n).map(|_| rng.c32()).collect();
     let xq: Vec<CQ15> = (0..n).map(|_| rng.cq15()).collect();
-    fallback_vs_reference(&x, &xq, &p);
+    scalar_vs_reference(&x, &xq, &p);
     // Silence.
-    fallback_vs_reference(&vec![C32::new(0.0, 0.0); n], &vec![cq(0, 0); n], &p);
+    scalar_vs_reference(&vec![C32::new(0.0, 0.0); n], &vec![cq(0, 0); n], &p);
     // Full scale.
     let x: Vec<C32> = (0..n)
         .map(|i| {
@@ -896,7 +896,7 @@ fn fallback_matches_the_reference_on_random_and_special_inputs() {
         cq(32767, 32767),
     ];
     let xq: Vec<CQ15> = (0..n).map(|i| corners[i % 4]).collect();
-    fallback_vs_reference(&x, &xq, &p);
+    scalar_vs_reference(&x, &xq, &p);
     // NaN and infinities (C32), mixed with ordinary values.
     let sp: Vec<f32> = specials().collect();
     let x: Vec<C32> = (0..n)
@@ -909,7 +909,7 @@ fn fallback_matches_the_reference_on_random_and_special_inputs() {
         })
         .collect();
     let xq: Vec<CQ15> = (0..n).map(|_| rng.cq15()).collect();
-    fallback_vs_reference(&x, &xq, &p);
+    scalar_vs_reference(&x, &xq, &p);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -924,8 +924,8 @@ fn the_output_does_not_depend_on_the_split_into_calls() {
     let p: Vec<u8> = (0..n).map(|_| rng.byte()).collect();
     for bits in [1u32, 2, 3, 5, 8] {
         for inverse in [false, true] {
-            let whole = run_c32(&Fallback, &x, &p, bits, inverse);
-            let wholeq = run_cq15(&Fallback, &xq, &p, bits, inverse);
+            let whole = run_c32(&Scalar, &x, &p, bits, inverse);
+            let wholeq = run_cq15(&Scalar, &xq, &p, bits, inverse);
             for plan in 0..20u64 {
                 let mut prng = Rng::new(PLAN_SEED * 100 + plan);
                 let mut y = vec![C32::default(); n];
@@ -934,10 +934,10 @@ fn the_output_does_not_depend_on_the_split_into_calls() {
                 while pos < n {
                     let len = (1 + prng.below(300) as usize).min(n - pos);
                     let e = pos + len;
-                    Fallback
+                    Scalar
                         .scramble(&x[pos..e], &p[pos..e], bits, inverse, &mut y[pos..e])
                         .unwrap();
-                    Fallback
+                    Scalar
                         .scramble(&xq[pos..e], &p[pos..e], bits, inverse, &mut yq[pos..e])
                         .unwrap();
                     pos = e;
@@ -960,7 +960,7 @@ fn the_output_does_not_depend_on_the_split_into_calls() {
 #[test]
 fn an_empty_input_is_accepted() {
     for bits in 1..=8 {
-        Fallback
+        Scalar
             .scramble(&[] as &[C32], &[], bits, false, &mut [])
             .unwrap();
         Reference
@@ -976,10 +976,10 @@ fn every_index_at_bits_8_in_both_directions() {
     for _ in 0..16 {
         let x: Vec<C32> = (0..256).map(|_| rng.c32()).collect();
         let xq: Vec<CQ15> = (0..256).map(|_| rng.cq15_disk()).collect();
-        fallback_vs_reference(&x, &xq, &p);
+        scalar_vs_reference(&x, &xq, &p);
         for inverse in [false, true] {
-            let y = run_c32(&Fallback, &x, &p, 8, inverse);
-            let yq = run_cq15(&Fallback, &xq, &p, 8, inverse);
+            let y = run_c32(&Scalar, &x, &p, 8, inverse);
+            let yq = run_cq15(&Scalar, &xq, &p, 8, inverse);
             for k in 0..256usize {
                 // Magnitude kept: |y| = |x| up to the table error.
                 let (a, b) = (x[k].norm_sqr().sqrt(), y[k].norm_sqr().sqrt());
@@ -1003,7 +1003,7 @@ fn full_scale_cq15_saturates_like_rotate_and_negates_saturating() {
         for k in 0..(1u32 << bits) {
             let (q, _) = split_index(k, bits);
             for &x in &corners {
-                let y = run_cq15(&Fallback, &[x], &[k as u8], bits, false)[0];
+                let y = run_cq15(&Scalar, &[x], &[k as u8], bits, false)[0];
                 let want = if bits <= 2 {
                     cq15_quadrant(x, q)
                 } else {
@@ -1015,20 +1015,20 @@ fn full_scale_cq15_saturates_like_rotate_and_negates_saturating() {
     }
     // The saturating negation: -1 · (-1, -1) = (32767, 32767), j · (-1, -1) = (32767, -32768).
     assert_eq!(
-        run_cq15(&Fallback, &[cq(-32768, -32768)], &[2], 2, false),
+        run_cq15(&Scalar, &[cq(-32768, -32768)], &[2], 2, false),
         [cq(32767, 32767)]
     );
     assert_eq!(
-        run_cq15(&Fallback, &[cq(-32768, -32768)], &[1], 2, false),
+        run_cq15(&Scalar, &[cq(-32768, -32768)], &[1], 2, false),
         [cq(32767, -32768)]
     );
     // A product of a full-scale sample saturates: (1, 1) · e^{jπ/8} at bits 4.
-    let y = run_cq15(&Fallback, &[cq(32767, 32767)], &[1], 4, false)[0];
+    let y = run_cq15(&Scalar, &[cq(32767, 32767)], &[1], 4, false)[0];
     assert_eq!(y.im, Q15(32767));
     // At bits >= 3 the half turn is the product with (−32768, 0): −(−1) saturates to 32767,
     // as the saturating negation of bits 1 and 2.
     assert_eq!(
-        run_cq15(&Fallback, &[cq(-32768, 5)], &[4], 3, false),
+        run_cq15(&Scalar, &[cq(-32768, 5)], &[4], 3, false),
         [cq(32767, -5)]
     );
 }
@@ -1047,7 +1047,7 @@ fn infinities_stay_infinite_at_bits_1_and_2_and_follow_ieee_above() {
         for k in 0..(1u32 << bits) {
             let (q, _) = split_index(k, bits);
             let p = vec![k as u8; x.len()];
-            let y = run_c32(&Fallback, &x, &p, bits, false);
+            let y = run_c32(&Scalar, &x, &p, bits, false);
             for (a, b) in x.iter().zip(&y) {
                 if bits <= 2 {
                     let (wr, wi) = quadrant_table(a.re, a.im, q, f32_neg);
@@ -1078,6 +1078,6 @@ fn infinities_stay_infinite_at_bits_1_and_2_and_follow_ieee_above() {
 #[test]
 fn the_kernel_types_are_send_and_sync() {
     fn assert_send_sync<T: Send + Sync>() {}
-    assert_send_sync::<Fallback>();
+    assert_send_sync::<Scalar>();
     assert_send_sync::<Reference>();
 }

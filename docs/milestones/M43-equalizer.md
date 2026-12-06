@@ -27,7 +27,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -69,7 +69,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -102,7 +102,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -113,12 +113,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -134,14 +134,14 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
 
 ## Scope
 
-**In:** kernel `equalize` (C32) in `sdrk-core` with Fallback, Reference, facade delegation, contract; block `EqualizeBlock` and kind `equalize`; option `equalizer_taps` of `psk_demod`; `channel::Multipath` in the testkit; golden cases; tests; SIMD path for the filter part (`dot`); `docs/kernels.md`, `docs/blocks.md`, `docs/backends.md`, `docs/testing.md`, `CHANGELOG.md`.
+**In:** kernel `equalize` (C32) in `sdrk-core` with Scalar, Reference, facade delegation, contract; block `EqualizeBlock` and kind `equalize`; option `equalizer_taps` of `psk_demod`; `channel::Multipath` in the testkit; golden cases; tests; SIMD path for the filter part (`dot`); `docs/kernels.md`, `docs/blocks.md`, `docs/backends.md`, `docs/testing.md`, `CHANGELOG.md`.
 
 **Out:** fractionally spaced equalization (T/2; backlog), decision-feedback equalizers (backlog), RLS (backlog), Q15 (backlog).
 
@@ -174,9 +174,9 @@ One input sample per symbol. Per symbol, with the history `u` (newest first) and
 4. The switch from CMA to decision happens after `cma_symbols` symbols; it does not switch back (a `reset` returns to CMA).
 5. Output `y`. Non-finite input: output 0, weights unchanged.
 
-Timing ratio 1, delay `(N − 1)/2` symbols. The float32 model is exact (bit-exact class) with the f64 guard. The filter part (step 1) uses the `dot` kernel of the backend where it is accelerated; the update loop stays scalar unless the SIMD path is equal bit for bit (it must be: element-wise products and one sum order; if the backend's `dot` sums in another order, the kernel calls the fallback `dot`; record the decision).
+Timing ratio 1, delay `(N − 1)/2` symbols. The float32 model is exact (bit-exact class) with the f64 guard. The filter part (step 1) uses the `dot` kernel of the backend where it is accelerated; the update loop stays scalar unless the SIMD path is equal bit for bit (it must be: element-wise products and one sum order; if the backend's `dot` sums in another order, the kernel calls the scalar `dot`; record the decision).
 
-> **Amendment 2026-11-06 (maintainer decision of 2026-11-06, D800 to D803):** step 1 does not sum in ascending `i`. The filter part is the new reusable kernel `dot_complex` (`kernels::dot::DotComplex`, `C32`, bit-exact on every backend and level), and `y` is formed in its order: eight partial sums per component, element `i` to partial sum `i mod 8`, the product `(u.re w.re − u.im w.im, u.re w.im + u.im w.re)` without FMA, then the fixed tree `(s0 + s2) + (s1 + s3)` with `s_k = acc_k + acc_{k+4}` (see `docs/kernels.md`). The `dot` kernel is not used: it multiplies by real taps and its `C32` SIMD paths are a tolerance kernel. Because every backend's `dot_complex` gives the bits of the fallback, the SIMD backend uses its own for the filter part and the fallback call of the last sentence above is never needed.
+> **Amendment 2026-11-06 (maintainer decision of 2026-11-06, D800 to D803):** step 1 does not sum in ascending `i`. The filter part is the new reusable kernel `dot_complex` (`kernels::dot::DotComplex`, `C32`, bit-exact on every backend and level), and `y` is formed in its order: eight partial sums per component, element `i` to partial sum `i mod 8`, the product `(u.re w.re − u.im w.im, u.re w.im + u.im w.re)` without FMA, then the fixed tree `(s0 + s2) + (s1 + s3)` with `s_k = acc_k + acc_{k+4}` (see `docs/kernels.md`). The `dot` kernel is not used: it multiplies by real taps and its `C32` SIMD paths are a tolerance kernel. Because every backend's `dot_complex` gives the bits of the scalar, the SIMD backend uses its own for the filter part and the scalar call of the last sentence above is never needed.
 
 > **Amendment 2026-11-06 (maintainer decision of 2026-11-06 to adapt the solutions of other projects, D826 to D833):** the constructor is `EqualizeState::new(weights, history, params)` with `EqParams { constellation, feedback_taps, mu_cma, mu_dd, cma_symbols, phase_bw }`; the weights and the history hold `N + M` values (`N` forward taps, then `M` feedback taps, D830, D831). Per symbol (the exact order is the contract in `docs/kernels.md`): `y = Σ w[i] h[i]` over the joint vector `h` (the forward symbols, then the fed-back decisions) with one `dot_complex` call; a decision-directed phase tracker turns the output back, `z = y e^(-jθ)`, and the decision `d` is made on `z` (D829); CMA `e = clip(y (|y|² − R2))` with each component clipped to `[-1, 1]` (GNU Radio's `adaptive_algorithm_cma`, D827); decision mode `e = (z − d) e^(jθ)`; both updates are normalized, `w[i] = w[i] − (mu / (Σ|h|² + 1e-6)) e conj(h[i])` (liquid-dsp's `eqlms`, GNU Radio's `adaptive_algorithm_nlms`, D826), so `mu_cma` and `mu_dd` are normalized step sizes from 1e-5 to 1; the tracker is a second-order loop on `Im(z conj(d))` with the gains of `costas` for `phase_bw` (0 = off) and the damping 0.7071, its frequency limited to ±0.125 cycles per symbol, the rotation exactly the identity at phase 0 (D829, D833); the decisions `d e^(jθ)` are fed back in decision mode only (D830); the output is `z`; `mse` is the decision error power of `z` (D831).
 
@@ -206,7 +206,7 @@ Timing ratio 1, delay `(N − 1)/2` symbols. The float32 model is exact (bit-exa
 2. **QPSK through `severe`:** without equalizer the BER at Eb/N0 14 dB is above 1e-2; with `equalizer_taps` 15 it is within 2 dB of the AWGN theory after 3000 symbols of training (seed 592).
 3. **8PSK through `mild`:** `psk_mod` order 8 (M40.1) → `mild` → `psk_demod` order 8 with `equalizer_taps` 11: BER within 2 dB of the AWGN result of M40.1 at Eb/N0 16 dB (seed 593).
 4. Convergence: `mse` falls below −20 dB within 2000 symbols for `mild` at Eb/N0 20 dB (seed 594); the CMA phase is arbitrary but constant.
-5. SIMD: the filter part on every backend equals the fallback bit for bit; `cargo xtask count` entries.
+5. SIMD: the filter part on every backend equals the scalar bit for bit; `cargo xtask count` entries.
 6. Chunk invariance with 20 plans (seed 595).
 
 > **Amendment 2026-11-06 (D818, D819, D824):** "within 2 dB" in tests 2 and 3 means `BER <= theory(Eb/N0 - 2 dB)` over 10^6 counted bits without slips (D818). Test 4 runs inside `psk_demod` with `equalizer_taps` 11; the constant CMA phase means a spread of the window phases of at most 0.05 rad (D819). The part of test 2 without the equalizer needs at least 500 000 bits pushed after the training and a synchronized meter (D824). The criteria with the equalizer in tests 2, 3 and 4 are not met and wait for maintainer decisions (I43-1 to I43-3).
@@ -219,16 +219,16 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-te
 
 ## Deliverables checklist
 
-- [x] Kernel `equalize` with reference, fallback, delegation, contract (D803 to D809); the new reusable kernel `dot_complex` for its filter part (D800 to D802)
+- [x] Kernel `equalize` with reference, scalar, delegation, contract (D803 to D809); the new reusable kernel `dot_complex` for its filter part (D800 to D802)
 - [x] Block and kind `equalize`; `psk_demod` option `equalizer_taps` (D814 to D817)
 - [x] `channel::Multipath` with presets (D810)
 - [x] Tests (seeds 590–595, and 596/597 for `dot_complex`) (D811 to D813, D818, D819, D824, D832, D834 to D836); every criterion of tests 1 to 6 is met; the count entries of test 5 are counted (see Status)
-- [x] The adaptation of the solutions of other projects (maintainer decision of 2026-11-06): the order before `costas`, NLMS, the clipped CMA error, the phase tracker, the decision feedback and the GNU Radio reference of `equalize_fallback` (D825 to D839)
+- [x] The adaptation of the solutions of other projects (maintainer decision of 2026-11-06): the order before `costas`, NLMS, the clipped CMA error, the phase tracker, the decision feedback and the GNU Radio reference of `equalize_scalar` (D825 to D839)
 - [x] `docs/kernels.md`, `docs/blocks.md`, `docs/backends.md`, `docs/testing.md`, CHANGELOG, decisions log (D800 to D838); count entries counted and measured (D821 to D823, D838, D840 to D845; see Status)
 
 ## Status
 
-Done: the reusable bit-exact kernel `dot_complex` (`kernels::dot::DotComplex`, `C32`, not conjugated, eight partial sums per component; Reference, Fallback, facade delegation, the SIMD paths of `sdrk-backend-simd`, contract in `docs/kernels.md`, rows in `docs/backends.md`; D800 to D802); the kernel `equalize` (CMA then decision-directed, both normalized by the window power (NLMS), the CMA error clipped, a decision-directed phase tracker on the output, optional decision feedback; its filter part over forward and feedback taps on `dot_complex`, the `mse`, the mode switch and the rules for non-finite values and silence; D803 to D809, D826 to D831, D833, D839); `channel::Multipath` with the presets (D810); the golden cases `equalize/cma_qpsk_c32_16384` (590), `equalize/dd_8psk_c32_16384` (591), `dot_complex/c32_13` (596) and `dot_complex/c32_1021` (597) (D811, D812, D832); the suite cases `dot_complex_c32` and `equalize_c32` (D813, D832); the block and kind `equalize` with `feedback_taps` and `phase_bw` (D814, D828 to D830); the `psk_demod` options `equalizer_taps` and `equalizer_feedback_taps`, the equalizer between `symbol_sync` and `costas` (D815 to D817, D825, D830); tests 2 to 6, all run by default (D818, D819, D824, D834 to D836); the count entries `dot_complex`, `dot_complex_fallback`, `equalize` and `equalize_fallback` with their references, `equalize_fallback` against a C translation of GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` (D821 to D823, D838); `docs/kernels.md`, `docs/blocks.md`, `docs/backends.md`, `docs/testing.md`, `docs/pipeline.md`, `docs/performance.md`, the schema, CHANGELOG and the decisions log.
+Done: the reusable bit-exact kernel `dot_complex` (`kernels::dot::DotComplex`, `C32`, not conjugated, eight partial sums per component; Reference, Scalar, facade delegation, the SIMD paths of `sdrk-backend-simd`, contract in `docs/kernels.md`, rows in `docs/backends.md`; D800 to D802); the kernel `equalize` (CMA then decision-directed, both normalized by the window power (NLMS), the CMA error clipped, a decision-directed phase tracker on the output, optional decision feedback; its filter part over forward and feedback taps on `dot_complex`, the `mse`, the mode switch and the rules for non-finite values and silence; D803 to D809, D826 to D831, D833, D839); `channel::Multipath` with the presets (D810); the golden cases `equalize/cma_qpsk_c32_16384` (590), `equalize/dd_8psk_c32_16384` (591), `dot_complex/c32_13` (596) and `dot_complex/c32_1021` (597) (D811, D812, D832); the suite cases `dot_complex_c32` and `equalize_c32` (D813, D832); the block and kind `equalize` with `feedback_taps` and `phase_bw` (D814, D828 to D830); the `psk_demod` options `equalizer_taps` and `equalizer_feedback_taps`, the equalizer between `symbol_sync` and `costas` (D815 to D817, D825, D830); tests 2 to 6, all run by default (D818, D819, D824, D834 to D836); the count entries `dot_complex`, `dot_complex_scalar`, `equalize` and `equalize_scalar` with their references, `equalize_scalar` against a C translation of GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` (D821 to D823, D838); `docs/kernels.md`, `docs/blocks.md`, `docs/backends.md`, `docs/testing.md`, `docs/pipeline.md`, `docs/performance.md`, the schema, CHANGELOG and the decisions log.
 
 The adaptation of the solutions of other projects (maintainer decision of 2026-11-06), with the sources read:
 
@@ -240,7 +240,7 @@ The adaptation of the solutions of other projects (maintainer decision of 2026-1
 | Normalized defaults and a fixed CMA symbol count | liquid-dsp's range of `mu` (its blind example 0.08); GNU Radio and MATLAB switch after a fixed count | D828 |
 | Decision mode before the carrier loop: a phase tracker in the kernel, the decision on `z = y e^(-j theta)`, the error turned back by `e^(j theta)` | own decision (the references have no decision mode before a carrier loop) | D829, D833 |
 | Decision feedback: one joint vector, one NLMS error and update, hard decisions in decision mode only | GNU Radio `lib/decision_feedback_equalizer_impl.cc` (`d_filt_buf` of the decision history and the forward window); MATLAB `comm.DecisionFeedbackEqualizer` documentation | D830, D834 |
-| The scalar reference of `equalize_fallback` | GNU Radio `lib/linear_equalizer_impl.cc`, `adaptive_algorithm_nlms.h`, `constellation_qpsk`, `fir_filter_ccc` of gr-filter | D838 |
+| The scalar reference of `equalize_scalar` | GNU Radio `lib/linear_equalizer_impl.cc`, `adaptive_algorithm_nlms.h`, `constellation_qpsk`, `fir_filter_ccc` of gr-filter | D838 |
 
 Deviations from the specification, recorded in the decisions log:
 - §1 step 1: `y` is summed in the order of the new kernel `dot_complex`, not in ascending `i` (amendment above, maintainer decision of 2026-11-06; D800 to D803); the `dot` kernel is not used.
@@ -263,7 +263,7 @@ Measured (local runs in the test profile, Linux x86-64):
 | 3: 8PSK through `mild`, 16 dB, `equalizer_taps` 11 (593) | BER at most 8.7e-7 over 10^6 bits, no slips (D818) | 0 errors in 10^6 bits, no slips; mean `mse` -19.29 dB, equivalent Eb/N0 14.52 dB | passes |
 | 4: `mse` on `mild`, 20 dB, 11 taps (594) | below -20 dB within 2000 symbols | first below -20 dB after symbol 1029; smallest within 2000 -21.42 dB; final -21.46 dB | passes |
 | 4: CMA phase constant | spread of the centre-weight phase at most 0.05 rad (D835) | 0.0104 rad over 16 readings from symbol 250 to 1000 | passes |
-| 5: SIMD filter part | `dot_complex` and `equalize` of every backend bit for bit equal to the fallback | equal (suite case `dot_complex_c32`, `sdrk-backend-simd/tests/equalize.rs`, facade tests) | passes |
+| 5: SIMD filter part | `dot_complex` and `equalize` of every backend bit for bit equal to the scalar | equal (suite case `dot_complex_c32`, `sdrk-backend-simd/tests/equalize.rs`, facade tests) | passes |
 | 6: chunk invariance, 20 plans (595) | bit-exact whole and in 20 cut plans | `equalize` (with feedback and tracker) and `psk_demod` with the equalizer bit-exact | passes |
 
 Comparisons behind the decisions (an f64 model of the loop on the `symbol_sync` output of the test signals, D828, D829, D834):
@@ -279,20 +279,20 @@ Comparisons behind the decisions (an f64 model of the loop on the `symbol_sync` 
 | Without the tracker (decision mode as in liquid-dsp's example) | 0 | 5 errors | BER 0.12 | BER 2.9e-3 |
 | With the tracker, `phase_bw` 0.02 | 0 | 0 | 0 | 0 |
 
-Counts (2026-11-07, after the performance round of D840 to D845): the four entries were counted on all four platforms (`cargo xtask count --platform <p> --kernel dot_complex --kernel dot_complex_fallback --kernel equalize --kernel equalize_fallback --merge`; x86_64 per level `sse2`, `sse4.2`, `avx2`, `avx2-runtime`) and measured with `cargo measure dot_complex` and `cargo measure equalize` on every level with a core model; the rows are in `benches/results/*.json` and `docs/performance.md`. Every judged level is within the release limit and is `release` in `benches/limits.json`; `dot_complex` at `avx2-runtime` (1.00 of our fixed `avx2` build after the two-block loop of `dot_complex_avx2`; amended by D2764: that ratio is information, the level is judged against the library of the `avx2` record) needs no waiver. D321 holds at every level.
+Counts (2026-11-07, after the performance round of D840 to D845): the four entries were counted on all four platforms (`cargo xtask count --platform <p> --kernel dot_complex --kernel dot_complex_scalar --kernel equalize --kernel equalize_scalar --merge`; x86_64 per level `sse2`, `sse4.2`, `avx2`, `avx2-runtime`) and measured with `cargo measure dot_complex` and `cargo measure equalize` on every level with a core model; the rows are in `benches/results/*.json` and `docs/performance.md`. Every judged level is within the release limit and is `release` in `benches/limits.json`; `dot_complex` at `avx2-runtime` (1.00 of our fixed `avx2` build after the two-block loop of `dot_complex_avx2`; amended by D2764: that ratio is information, the level is judged against the library of the `avx2` record) needs no waiver. D321 holds at every level.
 
 Instructions per sample, ours / comparison:
 
 | Entry (comparison) | sse2 | sse4.2 | avx2 | avx2-runtime | avx512 | neon | simd128 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `dot_complex` (VOLK) | 5.29 / 8.53 info | 5.29 / 6.03 | 2.35 / 3.02 | 2.36 (1.00) | 2.35 / 3.02 | 3.53 / 4.03 | 13.20 / 40.55 info |
-| `dot_complex_fallback` (CMSIS-DSP) | 14.41 / 15.02 | 8.66 / 15.02 | 8.41 / 13.02 | - | 6.41 / 13.02 | 9.03 / 11.52 | 13.20 / 35.30 |
-| `equalize` (our fallback, info) | 502.98 / 502.98 | 496.45 / 496.45 | 533.11 / 533.11 | 502.21 | 492.09 / 492.09 | 437.31 / 437.31 | 1027.31 / 1027.31 |
-| `equalize_fallback` (GNU Radio `linear_equalizer`) | 502.98 / 722.54 | 496.45 / 722.54 | 533.11 / 729.03 | - | 492.09 / 729.03 | 437.31 / 493.03 | 1027.31 / 1900.06 |
+| `dot_complex_scalar` (CMSIS-DSP) | 14.41 / 15.02 | 8.66 / 15.02 | 8.41 / 13.02 | - | 6.41 / 13.02 | 9.03 / 11.52 | 13.20 / 35.30 |
+| `equalize` (our scalar, info) | 502.98 / 502.98 | 496.45 / 496.45 | 533.11 / 533.11 | 502.21 | 492.09 / 492.09 | 437.31 / 437.31 | 1027.31 / 1027.31 |
+| `equalize_scalar` (GNU Radio `linear_equalizer`) | 502.98 / 722.54 | 496.45 / 722.54 | 533.11 / 729.03 | - | 492.09 / 729.03 | 437.31 / 493.03 | 1027.31 / 1900.06 |
 
-Simulated cycles per symbol of `equalize` (whole-loop, reference / counter model; SIMD = fallback since D841):
+Simulated cycles per symbol of `equalize` (whole-loop, reference / counter model; SIMD = scalar since D841):
 
-| Level (models) | SIMD before D840 | Fallback before D840 | Now | GNU Radio | Now / GNU Radio |
+| Level (models) | SIMD before D840 | Scalar before D840 | Now | GNU Radio | Now / GNU Radio |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | sse2 (`skylake` / `znver2`) | 434.72 / 400.79 | 391.41 / 350.08 | 157.42 / 164.21 | 168.47 / 201.30 | 0.93 / 0.82 |
 | sse4.2 (`skylake` / `znver2`) | 398.8 / 351.6 | 344.9 / 304.3 | 146.43 / 157.81 | 168.47 / 201.30 | 0.87 / 0.78 |
@@ -300,7 +300,7 @@ Simulated cycles per symbol of `equalize` (whole-loop, reference / counter model
 | avx512 (`znver4` / `sapphirerapids`) | 238.7 / 244.0 | 207.3 / 243.6 | 107.27 / 121.97 | 929.60 / 220.19 | 0.12 / 0.55 |
 | neon (`cortex-a72` / `cortex-a76`) | 549.3 / 456.5 | 466.5 / 392.6 | 262.11 / 191.23 | 229.47 / 236.11 | 1.14 / 0.81 |
 
-`neon` on `cortex-a72` stays above GNU Radio: the phase tracker and the smoothed `mse` cost about 81 cycles per symbol there (D845). `dot_complex` simulates 0.46 / 0.58 cycles per sample at `avx2` (VOLK 0.78 / 0.78), 1.32 / 1.33 at `sse2`, 1.31 / 1.33 at `sse4.2`, 0.45 / 0.58 at `avx512` and 3.67 / 1.77 at `neon` (VOLK 3.55 / 2.03); 0.24 to 0.86 of its fallback.
+`neon` on `cortex-a72` stays above GNU Radio: the phase tracker and the smoothed `mse` cost about 81 cycles per symbol there (D845). `dot_complex` simulates 0.46 / 0.58 cycles per sample at `avx2` (VOLK 0.78 / 0.78), 1.32 / 1.33 at `sse2`, 1.31 / 1.33 at `sse4.2`, 0.45 / 0.58 at `avx512` and 3.67 / 1.77 at `neon` (VOLK 3.55 / 2.03); 0.24 to 0.86 of its scalar.
 
 Verified locally on Linux x86-64: the M43 test files of `sdrk-core` (`kernels_m43`), `sdrk-backend-simd` (`equalize`), `sdrk` (`facade`), `sdrk-blocks` (`equalize_blocks`, `psk_blocks`, `describe`), `sdrk-pipeline` (`equalize_kinds`, `psk_kinds`) and `sdrk-testkit` (`golden_m43`, `suite_m43`, `channel_multipath_m43`, `psk_ber_m43` with all its tests, the M40 and M40.1 BER tests), `cargo clippy` on the touched crates, `cargo xtask check`, `cargo xtask schema --check` and `python tests/golden/generate.py --check` (Python 3.12, the pinned NumPy and SciPy).
 

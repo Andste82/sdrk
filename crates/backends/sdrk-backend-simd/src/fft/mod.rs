@@ -9,21 +9,21 @@
 //! `fft-tables`) or from the plan. See `c32` for the details.
 //!
 //! The result is within the contract (110 dB) of the exact transform, not bit-identical with the
-//! fallback: the stages are fused, FMA is used where the level has it, and the order of the
+//! scalar: the stages are fused, FMA is used where the level has it, and the order of the
 //! operations differs.
 //!
 //! # `CQ15`
 //!
 //! Radix-4 stages in `i16` lanes per level (see `q15`), within the SNR contract of
-//! docs/kernels.md but not bit-identical with the fallback. Small sizes and levels without a
-//! path use the fallback's radix-2 arithmetic (the twiddle products and sums of one butterfly
+//! docs/kernels.md but not bit-identical with the scalar. Small sizes and levels without a
+//! path use the scalar's radix-2 arithmetic (the twiddle products and sums of one butterfly
 //! fit `i32` for twiddles made by `FftPlan::new`) and are bit-identical there.
 //!
 //! # `rfft`, `irfft`
 //!
 //! Around the `C32` FFT of `N / 2` points of this backend: `rfft` forms 4 bins and their 4
-//! mirrors per vector at SSE2, SSE4.2, NEON and SIMD128 (the fallback's loop, compiled at the
-//! level, at AVX2 and AVX-512), `irfft` is the fallback's code
+//! mirrors per vector at SSE2, SSE4.2, NEON and SIMD128 (the scalar's loop, compiled at the
+//! level, at AVX2 and AVX-512), `irfft` is the scalar's code
 //! (`sdrk_core::kernels::fft::irfft_with`) compiled at the dispatched level (see `real`).
 
 mod c32;

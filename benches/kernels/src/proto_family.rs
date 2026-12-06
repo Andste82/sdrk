@@ -12,7 +12,7 @@
 //! | `frame_decode_block` | `sdrk_blocks::FrameDecodeBlock` | none (`info`) | one input sample (one soft bit) |
 //!
 //! `sdrk-proto` has no backends and no SIMD (the CRCs are byte-serial table lookups over at
-//! most 256 bytes, the decoder a bit-serial state machine), so `ours` and `fallback` run the
+//! most 256 bytes, the decoder a bit-serial state machine), so `ours` and `scalar` run the
 //! same code. The CRCs are gated against GNU Radio's generic table-driven CRC of gr-digital
 //! (`cref_sys::GrCrc`, D527) with the same parameters and messages; the decoder and the two
 //! blocks have no reference (no C library has this framing) and are information only. The
@@ -157,7 +157,7 @@ impl Kernel for CrcK {
             .flatten();
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => crc_messages(self.which, &self.input, &mut self.out),
+                Impl::Ours | Impl::Scalar => crc_messages(self.which, &self.input, &mut self.out),
                 Impl::GnuRadio => {
                     gr_crc_messages(gr.as_mut().expect("gnuradio"), &self.input, &mut self.out)
                 }
@@ -179,7 +179,7 @@ impl Kernel for CrcK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours | Impl::Fallback => true,
+            Impl::Ours | Impl::Scalar => true,
             Impl::GnuRadio => self.which.gnuradio().is_some(),
             _ => false,
         }
@@ -187,7 +187,7 @@ impl Kernel for CrcK {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::GnuRadio => {
                 "GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags)"
             }
@@ -249,7 +249,7 @@ impl Kernel for FrameDecodeK {
         for _ in 0..k {
             self.got.clear();
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     decode_bits(
                         &mut self.decoder,
                         &self.bits,
@@ -276,12 +276,12 @@ impl Kernel for FrameDecodeK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -373,7 +373,7 @@ impl Kernel for FrameEncodeBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     if self.next >= self.packets.len() / 2 {
                         self.block.reset();
                         self.next = 0;
@@ -396,12 +396,12 @@ impl Kernel for FrameEncodeBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -452,7 +452,7 @@ impl Kernel for FrameDecodeBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     self.produced = decode_soft(&mut self.block, &self.soft, &mut self.got);
                 }
                 other => unreachable!("frame_decode_block has no {other:?}"),
@@ -474,12 +474,12 @@ impl Kernel for FrameDecodeBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -501,7 +501,7 @@ mod tests {
                 misaligned: false,
             };
             let mut kernel = CrcK::new(&mut rng, layout, which);
-            for imp in [Impl::Ours, Impl::Fallback, Impl::GnuRadio] {
+            for imp in [Impl::Ours, Impl::Scalar, Impl::GnuRadio] {
                 if kernel.supports(imp) {
                     assert_eq!(kernel.accuracy(imp), 999.0, "{which:?} {}", imp.name());
                 }

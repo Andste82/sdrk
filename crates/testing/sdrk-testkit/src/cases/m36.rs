@@ -1,8 +1,8 @@
 //! Suite cases of M36: the kernels `preemph_limit_stereo` and `stereo_encode` and their extreme
 //! inputs.
 //!
-//! Both kernels are bit-exact and not accelerated (the facade is the fallback). The kernel cases
-//! compare `Fallback` with `Reference` (output and final state) and the facade with `Fallback`,
+//! Both kernels are bit-exact and not accelerated (the facade is the scalar). The kernel cases
+//! compare `Scalar` with `Reference` (output and final state) and the facade with `Scalar`,
 //! and run the facade in 20 chunk plans; `preemph_limit_stereo_c32` also checks the linked gain
 //! (test 3 of the milestone) and the mono kernel of M25 on equal channels, and
 //! `stereo_encode_c32` the composition of the M30 blocks `nco` (harmonics 1 and 2),
@@ -27,7 +27,7 @@ use sdrk_core::kernels::preemph_limit::{
     PreemphLimit, PreemphLimitState, PreemphLimitStereo, PreemphLimitStereoState,
 };
 use sdrk_core::kernels::stereo::{StereoEncode, StereoEncodeState};
-use sdrk_core::{C32, Fallback, Reference};
+use sdrk_core::{C32, Reference, Scalar};
 
 use super::ensure;
 use crate::arena::Arena;
@@ -158,7 +158,7 @@ fn pre_emphasized(input: &[C32], out: &mut [C32]) -> Result<(), Failure> {
     Ok(())
 }
 
-/// Fallback and Reference agree bit for bit (output and state), the limiter attacked and
+/// Scalar and Reference agree bit for bit (output and state), the limiter attacked and
 /// released, no output exceeds the limit, the gain is linked (test 3), equal channels give the
 /// mono kernel of M25, and the facade output does not depend on the block size (20 plans).
 pub(super) fn preemph_limit_stereo_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
@@ -170,10 +170,10 @@ pub(super) fn preemph_limit_stereo_c32(arena: &mut Arena<'_>) -> Result<(), Fail
     let rf = c.take::<C32>(PL_N)?;
     pl_fill(input);
     let (mut a, mut b) = (pl_state(PL_LIMIT)?, pl_state(PL_LIMIT)?);
-    Fallback.preemph_limit_stereo(&mut a, input, fb)?;
+    Scalar.preemph_limit_stereo(&mut a, input, fb)?;
     Reference.preemph_limit_stereo(&mut b, input, rf)?;
     ensure(bit_exact(fb, rf).is_none(), || {
-        fail("reference differs from the fallback")
+        fail("reference differs from the scalar")
     })?;
     ensure(a == b, || fail("final state differs"))?;
     let top = f64::from(PL_LIMIT as f32);
@@ -218,7 +218,7 @@ pub(super) fn preemph_limit_stereo_c32(arena: &mut Arena<'_>) -> Result<(), Fail
     let mut st = pl_state(PL_LIMIT)?;
     Sdrk.preemph_limit_stereo(&mut st, input, rf)?;
     ensure(bit_exact(fb, rf).is_none(), || {
-        fail("facade differs from the fallback")
+        fail("facade differs from the scalar")
     })?;
 
     // Equal channels give the mono kernel of M25 in both channels, bit for bit.
@@ -319,7 +319,7 @@ fn nco_sine(
     )
 }
 
-/// Fallback and Reference agree bit for bit (output and phase), the facade equals the fallback
+/// Scalar and Reference agree bit for bit (output and phase), the facade equals the scalar
 /// in 20 chunk plans, the peak stays within `main + pilot`, and the output equals the
 /// composition of the M30 blocks within 1e-6 (test 4).
 pub(super) fn stereo_encode_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
@@ -331,10 +331,10 @@ pub(super) fn stereo_encode_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
     let rf = c.take::<f32>(ENC_N)?;
     enc_fill(input);
     let (mut a, mut b) = (enc_state(ENC_PILOT)?, enc_state(ENC_PILOT)?);
-    Fallback.stereo_encode(&mut a, input, fb)?;
+    Scalar.stereo_encode(&mut a, input, fb)?;
     Reference.stereo_encode(&mut b, input, rf)?;
     ensure(bit_exact(fb, rf).is_none() && a == b, || {
-        fail("reference differs from the fallback")
+        fail("reference differs from the scalar")
     })?;
     ensure(
         fb.iter().all(|y| y.abs() <= ENC_MAIN * 0.7 + ENC_PILOT),
@@ -351,7 +351,7 @@ pub(super) fn stereo_encode_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
     let mut st = enc_state(ENC_PILOT)?;
     Sdrk.stereo_encode(&mut st, input, rf)?;
     ensure(bit_exact(fb, rf).is_none(), || {
-        fail("facade differs from the fallback")
+        fail("facade differs from the scalar")
     })?;
 
     // Test 4: nco (harmonics 1 and 2) and imag_part give s1 and s2, mul and add the sum
@@ -464,7 +464,7 @@ pub(super) fn extremes_m36(arena: &mut Arena<'_>) -> Result<(), Failure> {
             };
         }
         let (mut a, mut b) = (pl_state(PL_LIMIT)?, pl_state(PL_LIMIT)?);
-        Fallback.preemph_limit_stereo(&mut a, x, o1)?;
+        Scalar.preemph_limit_stereo(&mut a, x, o1)?;
         Reference.preemph_limit_stereo(&mut b, x, o2)?;
         ensure(bit_exact(o1, o2).is_none() && a == b, || {
             fail("limiter: implementations differ at full scale")
@@ -475,7 +475,7 @@ pub(super) fn extremes_m36(arena: &mut Arena<'_>) -> Result<(), Failure> {
             || fail("limiter: full scale exceeds the limit"),
         )?;
         let (mut ea, mut eb) = (enc_state(ENC_PILOT)?, enc_state(ENC_PILOT)?);
-        Fallback.stereo_encode(&mut ea, x, y1)?;
+        Scalar.stereo_encode(&mut ea, x, y1)?;
         Reference.stereo_encode(&mut eb, x, y2)?;
         ensure(same_f32(y1, y2) && ea == eb, || {
             fail("encoder: implementations differ at full scale")
@@ -494,7 +494,7 @@ pub(super) fn extremes_m36(arena: &mut Arena<'_>) -> Result<(), Failure> {
             *v = C32::new(special(i / 3 + offset), special(i / 5 + offset + 3));
         }
         let (mut a, mut b) = (pl_state(PL_LIMIT)?, pl_state(PL_LIMIT)?);
-        Fallback.preemph_limit_stereo(&mut a, x, o1)?;
+        Scalar.preemph_limit_stereo(&mut a, x, o1)?;
         Reference.preemph_limit_stereo(&mut b, x, o2)?;
         ensure(bit_exact(o1, o2).is_none() && a == b, || {
             fail("limiter: implementations differ on non-finite input")
@@ -509,7 +509,7 @@ pub(super) fn extremes_m36(arena: &mut Arena<'_>) -> Result<(), Failure> {
             || fail("limiter: non-finite input gave a bad output"),
         )?;
         let (mut ea, mut eb) = (enc_state(ENC_PILOT)?, enc_state(ENC_PILOT)?);
-        Fallback.stereo_encode(&mut ea, x, y1)?;
+        Scalar.stereo_encode(&mut ea, x, y1)?;
         Reference.stereo_encode(&mut eb, x, y2)?;
         ensure(same_f32(y1, y2) && ea == eb, || {
             fail("encoder: implementations differ on non-finite input")

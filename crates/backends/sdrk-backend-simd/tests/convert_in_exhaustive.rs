@@ -1,5 +1,5 @@
 //! `convert` of `CS16`, `CS8` and `CU8` to `C32` and `CQ15`, and `convert_real` of the real
-//! formats with a vector path to `f32` and Q15, against the fallback, bit for bit: every input
+//! formats with a vector path to `f32` and Q15, against the scalar, bit for bit: every input
 //! value in every lane position, at every start alignment, with every number of values after
 //! the last whole block of the vector paths, no `-0.0` and nothing written beyond the converted
 //! samples. Runs at the level of the build (and, with run-time detection,
@@ -11,7 +11,7 @@ mod common;
 use common::{Rng, bits};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::convert::{Convert, ConvertReal};
-use sdrk_core::{C32, CQ15, Fallback, Q15};
+use sdrk_core::{C32, CQ15, Q15, Scalar};
 use sdrk_device::{Align, Container, Endian, Layout, SampleFormat, formats};
 
 /// Bytes before the converted input, so that its start takes every alignment that matters.
@@ -25,7 +25,7 @@ fn check(format: &SampleFormat, input: &[u8], what: &str) {
     let samples = format.samples_in_bytes(input.len());
     let mut want = vec![C32::new(SENTINEL, SENTINEL); samples + 3];
     let mut got = want.clone();
-    let rw = Fallback.convert(format, input, &mut want);
+    let rw = Scalar.convert(format, input, &mut want);
     let rg = Simd.convert(format, input, &mut got);
     assert_eq!(rw, rg, "{format:?} {what}");
     assert_eq!(rg, Ok(samples), "{format:?} {what}");
@@ -163,7 +163,7 @@ fn the_8_bit_formats_with_a_big_endian_tag_take_the_same_path() {
 }
 
 // `CQ15` output and the real formats (`convert_real` to `f32` and Q15): the same paths over
-// values in stream order, against the fallback bit for bit.
+// values in stream order, against the scalar bit for bit.
 
 /// A Q15 value the kernels never produce for these inputs (odd, and neither `x << 8` nor
 /// `(2u - 255) << 7`), written beyond the converted values.
@@ -175,7 +175,7 @@ fn check_cq15(format: &SampleFormat, input: &[u8], what: &str) {
     let s = Q15(Q15_SENTINEL);
     let mut want = vec![CQ15 { re: s, im: s }; samples + 3];
     let mut got = want.clone();
-    let rw = Fallback.convert(format, input, &mut want);
+    let rw = Scalar.convert(format, input, &mut want);
     let rg = Simd.convert(format, input, &mut got);
     assert_eq!(rw, rg, "{format:?} {what}");
     assert_eq!(rg, Ok(samples), "{format:?} {what}");
@@ -197,7 +197,7 @@ fn check_real(format: &SampleFormat, input: &[u8], what: &str) {
     let samples = format.samples_in_bytes(input.len());
     let mut want = vec![SENTINEL; samples + 3];
     let mut got = want.clone();
-    let rw = Fallback.convert_real(format, input, &mut want);
+    let rw = Scalar.convert_real(format, input, &mut want);
     let rg = Simd.convert_real(format, input, &mut got);
     assert_eq!(rw, rg, "{format:?} {what}");
     assert_eq!(rg, Ok(samples), "{format:?} {what}");
@@ -214,7 +214,7 @@ fn check_real(format: &SampleFormat, input: &[u8], what: &str) {
     );
     let mut want = vec![Q15(Q15_SENTINEL); samples + 3];
     let mut got = want.clone();
-    let rw = Fallback.convert_real(format, input, &mut want);
+    let rw = Scalar.convert_real(format, input, &mut want);
     let rg = Simd.convert_real(format, input, &mut got);
     assert_eq!(rw, rg, "{format:?} {what}");
     assert_eq!(want, got, "{format:?} {what}");
@@ -292,7 +292,7 @@ fn real_every_value_and_every_length_bit_exact() {
 }
 
 #[test]
-fn real_errors_and_other_formats_match_the_fallback() {
+fn real_errors_and_other_formats_match_the_scalar() {
     let mut rng = Rng::new(11);
     let input: Vec<u8> = (0..4 * 301).map(|_| rng.next_u32() as u8).collect();
     let formats_without_path = [
@@ -306,22 +306,22 @@ fn real_errors_and_other_formats_match_the_fallback() {
             for room in [0, 1, 150, 301, 602] {
                 let mut want = vec![SENTINEL; room];
                 let mut got = want.clone();
-                let rw = Fallback.convert_real(&format, input, &mut want);
+                let rw = Scalar.convert_real(&format, input, &mut want);
                 let rg = Simd.convert_real(&format, input, &mut got);
                 assert_eq!(rw, rg, "{format:?} {len} {room}");
                 assert_eq!(f32_bits(&want), f32_bits(&got), "{format:?} {len} {room}");
                 let mut want = vec![Q15(Q15_SENTINEL); room];
                 let mut got = want.clone();
-                let rw = Fallback.convert_real(&format, input, &mut want);
+                let rw = Scalar.convert_real(&format, input, &mut want);
                 let rg = Simd.convert_real(&format, input, &mut got);
                 assert_eq!(rw, rg, "{format:?} {len} {room}");
                 assert_eq!(want, got, "{format:?} {len} {room}");
             }
         }
     }
-    // A complex format is an error of `convert_real`, as in the fallback.
+    // A complex format is an error of `convert_real`, as in the scalar.
     let (mut a, mut b) = ([0.0f32; 4], [0.0f32; 4]);
-    let rw = Fallback.convert_real(&formats::CS16, &input[..8], &mut a);
+    let rw = Scalar.convert_real(&formats::CS16, &input[..8], &mut a);
     assert!(rw.is_err());
     assert_eq!(Simd.convert_real(&formats::CS16, &input[..8], &mut b), rw);
 }

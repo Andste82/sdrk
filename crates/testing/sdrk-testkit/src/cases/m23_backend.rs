@@ -1,11 +1,11 @@
 //! Suite cases of the SIMD backend for the M23 kernels, run through the facade:
-//! `backend_vs_fallback_halfband` and `backend_vs_fallback_real_to_complex`.
+//! `backend_vs_scalar_halfband` and `backend_vs_scalar_real_to_complex`.
 //!
 //! The same matrix as `m13`: the lengths 0 to 4096 that fit the arena, full-scale corners for
 //! the `Q15` kernels, and the block-size invariance (which includes the phase across calls of
 //! `real_to_complex`). The tolerance kernels are measured against the reference (110 dB), the
-//! bit-exact ones against the fallback. The cases use no files, so they also run on the
-//! emulators of the microcontroller targets, where the facade is the fallback.
+//! bit-exact ones against the scalar. The cases use no files, so they also run on the
+//! emulators of the microcontroller targets, where the facade is the scalar.
 
 #![allow(clippy::many_single_char_names, clippy::too_many_lines)]
 
@@ -16,7 +16,7 @@ use sdrk_core::kernels::halfband::{
     HalfbandDecimate, HalfbandDecimateReal, HalfbandRealState, HalfbandState, RealToComplex,
     RealToComplexState,
 };
-use sdrk_core::{C32, CQ15, Fallback, Q15, Reference};
+use sdrk_core::{C32, CQ15, Q15, Reference, Scalar};
 
 use super::ensure;
 use super::m05::{random_c32, random_cq15};
@@ -60,8 +60,8 @@ fn halfband_q15(out: &mut [Q15], scratch: &mut [f32]) {
     }
 }
 
-pub(super) fn backend_vs_fallback_halfband(arena: &mut Arena<'_>) -> Result<(), Failure> {
-    const CASE: &str = "backend_vs_fallback_halfband";
+pub(super) fn backend_vs_scalar_halfband(arena: &mut Arena<'_>) -> Result<(), Failure> {
+    const CASE: &str = "backend_vs_scalar_halfband";
     const N: usize = 1000;
     const TAPS: usize = 47;
     let mut rng = Pcg32::new(1330, 1);
@@ -127,7 +127,7 @@ pub(super) fn backend_vs_fallback_halfband(arena: &mut Arena<'_>) -> Result<(), 
             || fail(CASE, "f32 states differ", n),
         )?;
     }
-    // `CQ15` and `Q15` bit for bit against the fallback, with full-scale corners.
+    // `CQ15` and `Q15` bit for bit against the scalar, with full-scale corners.
     for n in lengths(arena.remaining(), 4 * 3 + 4 + 64) {
         let mut c = arena.carver();
         let input = c.take::<CQ15>(n)?;
@@ -147,7 +147,7 @@ pub(super) fn backend_vs_fallback_halfband(arena: &mut Arena<'_>) -> Result<(), 
         halfband_q15(taps, scratch);
         let mut a = HalfbandState::<CQ15, _, _>::new(&*taps, h1)?;
         let mut d = HalfbandState::<CQ15, _, _>::new(&*taps, h2)?;
-        let pb = HalfbandDecimate::<CQ15>::halfband_decimate(&Fallback, &mut a, input, fb)?;
+        let pb = HalfbandDecimate::<CQ15>::halfband_decimate(&Scalar, &mut a, input, fb)?;
         let pd = HalfbandDecimate::<CQ15>::halfband_decimate(&Sdrk, &mut d, input, fac)?;
         let k = pb.produced;
         ensure(pb == pd, || fail(CASE, "cq15 progress differs", n))?;
@@ -157,7 +157,7 @@ pub(super) fn backend_vs_fallback_halfband(arena: &mut Arena<'_>) -> Result<(), 
                 fac.get(..k).unwrap_or_default(),
             )
             .is_none(),
-            || fail(CASE, "cq15 differs from the fallback", n),
+            || fail(CASE, "cq15 differs from the scalar", n),
         )?;
         ensure(
             a.history() == d.history() && a.countdown() == d.countdown(),
@@ -180,7 +180,7 @@ pub(super) fn backend_vs_fallback_halfband(arena: &mut Arena<'_>) -> Result<(), 
         halfband_q15(taps, scratch);
         let mut a = HalfbandRealState::<Q15, _, _>::new(&*taps, h1)?;
         let mut d = HalfbandRealState::<Q15, _, _>::new(&*taps, h2)?;
-        let pb = HalfbandDecimateReal::<Q15>::halfband_decimate_real(&Fallback, &mut a, input, fb)?;
+        let pb = HalfbandDecimateReal::<Q15>::halfband_decimate_real(&Scalar, &mut a, input, fb)?;
         let pd = HalfbandDecimateReal::<Q15>::halfband_decimate_real(&Sdrk, &mut d, input, fac)?;
         let k = pb.produced;
         ensure(pb == pd, || fail(CASE, "q15 progress differs", n))?;
@@ -190,7 +190,7 @@ pub(super) fn backend_vs_fallback_halfband(arena: &mut Arena<'_>) -> Result<(), 
                 fac.get(..k).unwrap_or_default(),
             )
             .is_none(),
-            || fail(CASE, "q15 differs from the fallback", n),
+            || fail(CASE, "q15 differs from the scalar", n),
         )?;
         ensure(
             a.history() == d.history() && a.countdown() == d.countdown(),
@@ -241,8 +241,8 @@ pub(super) fn backend_vs_fallback_halfband(arena: &mut Arena<'_>) -> Result<(), 
     Ok(())
 }
 
-pub(super) fn backend_vs_fallback_real_to_complex(arena: &mut Arena<'_>) -> Result<(), Failure> {
-    const CASE: &str = "backend_vs_fallback_real_to_complex";
+pub(super) fn backend_vs_scalar_real_to_complex(arena: &mut Arena<'_>) -> Result<(), Failure> {
+    const CASE: &str = "backend_vs_scalar_real_to_complex";
     const N: usize = 1000;
     const TAPS: usize = 63;
     let mut rng = Pcg32::new(1333, 1);
@@ -295,7 +295,7 @@ pub(super) fn backend_vs_fallback_real_to_complex(arena: &mut Arena<'_>) -> Resu
         halfband_q15(taps, scratch);
         let mut a = RealToComplexState::<CQ15, _, _>::new(&*taps, h1)?;
         let mut d = RealToComplexState::<CQ15, _, _>::new(&*taps, h2)?;
-        let pb = RealToComplex::<CQ15>::real_to_complex(&Fallback, &mut a, input, fb)?;
+        let pb = RealToComplex::<CQ15>::real_to_complex(&Scalar, &mut a, input, fb)?;
         let pd = RealToComplex::<CQ15>::real_to_complex(&Sdrk, &mut d, input, fac)?;
         let k = pb.produced;
         ensure(pb == pd, || fail(CASE, "cq15 progress differs", n))?;
@@ -305,7 +305,7 @@ pub(super) fn backend_vs_fallback_real_to_complex(arena: &mut Arena<'_>) -> Resu
                 fac.get(..k).unwrap_or_default(),
             )
             .is_none(),
-            || fail(CASE, "cq15 differs from the fallback", n),
+            || fail(CASE, "cq15 differs from the scalar", n),
         )?;
         ensure(
             a.history() == d.history() && a.n_mod_4() == d.n_mod_4(),

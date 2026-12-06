@@ -19,7 +19,7 @@
 //! - [`sleef`]: SLEEF 3.9.0's vectorized `log10f`, `atan2f` and `sincosf` of the level
 //!   (BSL-1.0, D2903).
 //! - [`CmsisBiquad`]: the biquad cascades of CMSIS-DSP in generic C (Apache-2.0), the scalar
-//!   reference of the biquad fallbacks.
+//!   reference of the biquad scalars.
 //! - [`cmsis_dsp`]: the scalar references of the fallback round from CMSIS-DSP in generic C
 //!   (conversions, dot products, scaling and products, magnitudes, logarithm, sine, cosine and
 //!   arc tangent, FIR filters, decimators and interpolators, complex and real FFTs), one library
@@ -34,7 +34,7 @@
 //! - [`LiquidNcoPll`]: liquid-dsp's interpolated-table NCO (`nco_crcf`, `LIQUID_VCO_INTERP`) with the
 //!   pilot loop of `stereo_pll` around it (MIT).
 //! - [`LiquidAmpmodem`]: liquid-dsp's amplitude modulator (`ampmodem`, `LIQUID_AMPMODEM_DSB` with
-//!   the carrier, MIT), the scalar reference of the `C32` `am_mod` fallback.
+//!   the carrier, MIT), the scalar reference of the `C32` `am_mod` scalar.
 //! - [`LiquidRandn`]: liquid-dsp's Gaussian generators `randnf` and `crandnf` over libc `rand()`
 //!   (MIT), the information reference of `gauss_noise` (reference does different work).
 //! - [`GrFastnoiseSourceF`], [`GrFastnoiseSourceC`]: the work loop of GNU Radio's
@@ -59,7 +59,7 @@
 //!   protokernels, its float-to-integer conversions and the conjugate product and `atan2f` of
 //!   `quad_demod`, compiled with `-O3 -ffp-contract=off` for every level (LGPL-3.0-or-later).
 //! - [`LiquidRresampCrcf`], [`LiquidRresampRrrf`]: liquid-dsp's rational-rate resamplers with
-//!   the portable dot product (MIT), the scalar references of the resample fallbacks (D2904).
+//!   the portable dot product (MIT), the scalar references of the resample scalars (D2904).
 //!
 //! `benches/refs/build.sh` builds the static libraries; `build.rs` links the ones it finds. A
 //! constructor returns `None` when its library is not linked. All of them use the interleaved

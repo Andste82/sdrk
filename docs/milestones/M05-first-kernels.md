@@ -4,13 +4,13 @@
 
 ## Status
 
-**Fully completed:** `convert` (`Convert`, `ConvertReal`, zero-copy views), `rotate` (`Nco`, `Rotate`) and `fir` (`FirState`, `Fir`) with traits, `Fallback`, `Reference` and facade delegation for `C32` and `CQ15`; build-time cosine tables (`build.rs`); golden cases (`convert`, `rotate`, `fir`) with Rust golden tests; testkit suite cases; block-size-invariance, extreme-input and exhaustive/property tests; docs and changelog. All R1.2 commands, `python tests/golden/generate.py --check` and `cargo test -p sdrk-testkit --features std` pass.
+**Fully completed:** `convert` (`Convert`, `ConvertReal`, zero-copy views), `rotate` (`Nco`, `Rotate`) and `fir` (`FirState`, `Fir`) with traits, `Scalar`, `Reference` and facade delegation for `C32` and `CQ15`; build-time cosine tables (`build.rs`); golden cases (`convert`, `rotate`, `fir`) with Rust golden tests; testkit suite cases; block-size-invariance, extreme-input and exhaustive/property tests; docs and changelog. All R1.2 commands, `python tests/golden/generate.py --check` and `cargo test -p sdrk-testkit --features std` pass.
 
 **Partial / open:** nothing in the scope of this milestone. Spec deviations and judgement calls are recorded in [`decisions-log.md`](../decisions-log.md). The only open item is the CI confirmation of the golden-check job (M04 entry in [`open-items.md`](../open-items.md)); `convert_out` and decimating/interpolating FIR belong to M08 and M06/M08, SIMD to M13.
 
 ## Goal
 
-Implement the first three real kernels end to end (trait, `Fallback`, `Reference`, facade delegation, golden cases, suite cases, invariance and extreme-input tests): raw-format conversion into the internal types, the NCO mixer, and the complex FIR filter with real taps, in both `C32` and `CQ15`.
+Implement the first three real kernels end to end (trait, `Scalar`, `Reference`, facade delegation, golden cases, suite cases, invariance and extreme-input tests): raw-format conversion into the internal types, the NCO mixer, and the complex FIR filter with real taps, in both `C32` and `CQ15`.
 
 ## Why
 
@@ -30,7 +30,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -70,7 +70,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -103,7 +103,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -114,12 +114,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -135,7 +135,7 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
@@ -164,7 +164,7 @@ pub fn view_cq15(format: &SampleFormat, bytes: &[u8]) -> Option<&[CQ15]>; // zer
 pub fn view_c32(format: &SampleFormat, bytes: &[u8]) -> Option<&[C32]>;   // zero-copy for CF32, Little, no swap
 ```
 
-Rules (all exact; reference and fallback must agree bit for bit):
+Rules (all exact; reference and scalar must agree bit for bit):
 - Input length must contain whole samples (and whole packing groups): otherwise `InvalidParameter("partial sample")`. Output must hold `format.samples_in_bytes(input.len())` samples: otherwise `BufferTooSmall`. `Bits1` → `Unsupported`. Wrong layout for the trait (Real passed to `Convert`, or I/Q to `ConvertReal`) → `InvalidParameter`.
 - Effective integer value `e` per component as documented in `docs/device.md` (endian, alignment, sign extension, packing, swap, planar).
 - **To C32/f32:** `(e as f32 − offset) / full_scale` where `offset = 127.5` for U8 else 0, `full_scale` = `2^(bits−1)` or the explicit value (as f32). All these operations are exact in f32 for ≤ 24 effective bits; for `I32` with more than 24 bits compute in f64 and round to f32 (document). `F32` container: copy the value (byte-swapped if big-endian), NaN/∞ pass through unchanged.
@@ -203,7 +203,7 @@ pub trait Rotate<T: ComplexSample> {
 - `COS_Q15: [i16; 4097]` with R7 `from_float` of the same f64 value.
 Sine is cosine at `phase − 2^30` (wrapping).
 
-**Fallback algorithm** (normative; other implementations are judged against the reference):
+**Scalar algorithm** (normative; other implementations are judged against the reference):
 - `idx = (phase >> 20) as usize` (0…4095), C32: `f = (phase & 0xFFFFF) as f32 · (1.0 / 1048576.0)`, `c = a + (b − a) · f` with `a = COS_F32[idx]`, `b = COS_F32[idx+1]` (no FMA); same for sine. Output `(re·c − im·s, re·s + im·c)` in f32 without FMA.
 - CQ15: `f15 = ((phase >> 5) & 0x7FFF) as i64`, `c = sat16(a + round_shift((b − a) · f15, 15))` with i64 arithmetic; then `cq15_mul(x, CQ15{c, s})`.
 **Reference:** `θ = 2π · phase / 2^32` in f64, `libm::cos`, `libm::sin`, complex multiply in f64, then `from_c64_round`.
@@ -228,14 +228,14 @@ pub trait Fir<T: ComplexSample> {
 }
 ```
 - After the call the history holds the last N−1 samples of (old history ++ input).
-- **C32 fallback:** accumulate `re` and `im` separately in f32, `k` ascending from 0, accumulator starts at 0.0, no FMA.
-- **CQ15 fallback and reference:** `Acc64` per component: Σ `h[k]·x[n−k]` (Q30 in i64), then `sat16(round_shift(acc, 15))`. Bit-exact.
+- **C32 scalar:** accumulate `re` and `im` separately in f32, `k` ascending from 0, accumulator starts at 0.0, no FMA.
+- **CQ15 scalar and reference:** `Acc64` per component: Σ `h[k]·x[n−k]` (Q30 in i64), then `sat16(round_shift(acc, 15))`. Bit-exact.
 - **C32 reference:** f64 accumulation, cast to f32 at the end.
 Contract: C32 SNR ≥ 110 dB; CQ15 bit-exact.
 
 ### 4. Facade and suite
 
-Add `delegate!` entries for `Convert<C32>`, `Convert<CQ15>`, `ConvertReal<f32>`, `ConvertReal<Q15>`, `Rotate<C32>`, `Rotate<CQ15>`, `Fir<C32>`, `Fir<CQ15>` → `Fallback`. Register suite cases (quick unless noted): `convert_all_formats_vs_encoder`, `rotate_c32_vs_reference`, `rotate_cq15_vs_reference`, `rotate_block_invariance`, `fir_c32_vs_reference`, `fir_cq15_vs_reference`, `fir_block_invariance`, `fir_impulse_response`, `extremes_convert_rotate_fir` (full). Suite cases compare Fallback against `Reference` (no files on MCUs); golden files are used by host tests only.
+Add `delegate!` entries for `Convert<C32>`, `Convert<CQ15>`, `ConvertReal<f32>`, `ConvertReal<Q15>`, `Rotate<C32>`, `Rotate<CQ15>`, `Fir<C32>`, `Fir<CQ15>` → `Scalar`. Register suite cases (quick unless noted): `convert_all_formats_vs_encoder`, `rotate_c32_vs_reference`, `rotate_cq15_vs_reference`, `rotate_block_invariance`, `fir_c32_vs_reference`, `fir_cq15_vs_reference`, `fir_block_invariance`, `fir_impulse_response`, `extremes_convert_rotate_fir` (full). Suite cases compare Scalar against `Reference` (no files on MCUs); golden files are used by host tests only.
 
 ## Test vectors (add to `tests/golden/sdrk_golden/cases/`)
 
@@ -278,7 +278,7 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-te
 
 ## Deliverables checklist
 
-- [x] `convert`, `rotate`, `fir` traits, states, fallback, reference, facade delegation
+- [x] `convert`, `rotate`, `fir` traits, states, scalar, reference, facade delegation
 - [x] `build.rs` cosine tables
 - [x] Golden cases + Rust golden tests
 - [x] Suite cases, invariance, extremes

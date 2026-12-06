@@ -391,12 +391,12 @@ impl<T: RealSample> Timing for StereoPllState<T> {
 /// Pilot phase-locked loop and 38 kHz demodulation.
 ///
 /// ```
-/// use sdrk_core::{kernels::stereo::{StereoPll, StereoPllState}, Fallback, Rate, C32};
+/// use sdrk_core::{kernels::stereo::{StereoPll, StereoPllState}, Scalar, Rate, C32};
 /// let mut st = StereoPllState::<f32>::new(19_000.0, 20.0, 0.1, Rate::hz(480_000)?)?;
 /// let mpx = [0.5_f32; 64];
 /// let pilot = [0.0_f32; 64];
 /// let mut out = [C32::new(9.0, 9.0); 64];
-/// Fallback.stereo_pll(&mut st, &mpx, &pilot, &mut out)?;
+/// Scalar.stereo_pll(&mut st, &mpx, &pilot, &mut out)?;
 /// // no pilot: not stereo, the difference channel is zero
 /// assert_eq!(out[63], C32::new(0.5, 0.0));
 /// assert!(!st.is_stereo());
@@ -415,7 +415,7 @@ pub trait StereoPll<T: RealSample> {
     /// `level >= on`, off at `level < off`; `integ = clamp(flush(integ + ki e), +-imax)`;
     /// `f = kp e + integ`; `phase += step0 + floor(f 2^32 + 0.5)` (wrapping). `Q15` does the
     /// same in `i64` (Q30 detector, Q61 level, integrator in units of `2^-64` turn); see
-    /// `docs/kernels.md`. Both variants are bit-exact between `Fallback` and `Reference`.
+    /// `docs/kernels.md`. Both variants are bit-exact between `Scalar` and `Reference`.
     fn stereo_pll(
         &self,
         state: &mut StereoPllState<T>,
@@ -428,10 +428,10 @@ pub trait StereoPll<T: RealSample> {
 /// Sum and difference to left and right.
 ///
 /// ```
-/// use sdrk_core::{kernels::stereo::StereoMatrix, Fallback, C32};
+/// use sdrk_core::{kernels::stereo::StereoMatrix, Scalar, C32};
 /// let input = [C32::new(0.5, 0.125)];
 /// let mut output = [C32::new(0.0, 0.0)];
-/// Fallback.stereo_matrix(&input, &mut output)?;
+/// Scalar.stereo_matrix(&input, &mut output)?;
 /// assert_eq!(output[0], C32::new(0.75, 0.25));
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -586,12 +586,12 @@ impl Timing for StereoEncodeState {
 /// Stereo encoder: stereo audio (`re` left, `im` right) to the FM multiplex signal.
 ///
 /// ```
-/// use sdrk_core::{kernels::stereo::{StereoEncode, StereoEncodeState}, Fallback, Rate, C32};
+/// use sdrk_core::{kernels::stereo::{StereoEncode, StereoEncodeState}, Scalar, Rate, C32};
 /// let mut st = StereoEncodeState::new(19_000.0, 0.9, 0.0, Rate::hz(192_000)?)?;
 /// // Mono audio (L = R) without pilot is the sum signal alone.
 /// let input = [C32::new(0.5, 0.5); 8];
 /// let mut out = [0.0f32; 8];
-/// Fallback.stereo_encode(&mut st, &input, &mut out)?;
+/// Scalar.stereo_encode(&mut st, &input, &mut out)?;
 /// assert!(out.iter().all(|&y| y == 0.45));
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -732,17 +732,17 @@ impl Timing for StereoEncodeRdsState {
 ///
 /// ```
 /// use sdrk_core::kernels::stereo::{StereoEncode, StereoEncodeRds, StereoEncodeRdsState};
-/// use sdrk_core::{Fallback, Rate, C32};
+/// use sdrk_core::{Scalar, Rate, C32};
 /// let mut st = StereoEncodeRdsState::new(19_000.0, 0.87, 0.09, 0.0, Rate::hz(192_000)?)?;
 /// let input = [C32::new(0.5, -0.25); 64];
 /// let rds = [1.0f32; 64];
 /// let mut out = [0.0f32; 64];
-/// Fallback.stereo_encode_rds(&mut st, &input, &rds, &mut out)?;
+/// Scalar.stereo_encode_rds(&mut st, &input, &rds, &mut out)?;
 /// // With the RDS level 0 the output is that of `stereo_encode`.
 /// let mut plain = *st.encoder();
 /// plain.reset();
 /// let mut want = [0.0f32; 64];
-/// Fallback.stereo_encode(&mut plain, &input, &mut want)?;
+/// Scalar.stereo_encode(&mut plain, &input, &mut want)?;
 /// assert_eq!(out, want);
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```

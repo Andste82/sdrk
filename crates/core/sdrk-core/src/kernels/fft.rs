@@ -88,11 +88,11 @@ pub(crate) fn twiddle_f64(k: usize, n: usize) -> Complex64 {
 ///
 /// ```
 /// use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
-/// use sdrk_core::{Fallback, C32};
+/// use sdrk_core::{Scalar, C32};
 /// let plan = FftPlan::<C32, _>::new(16, [C32::default(); 8])?;
 /// let mut data = [C32::default(); 16];
 /// data[0] = C32::new(1.0, 0.0);
-/// Fallback.fft(&plan, &mut data, Direction::Forward, Scaling::Default)?;
+/// Scalar.fft(&plan, &mut data, Direction::Forward, Scaling::Default)?;
 /// assert!(data.iter().all(|x| (x.re - 1.0).abs() < 1e-6 && x.im.abs() < 1e-6));
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -281,11 +281,11 @@ impl FftPlan<CQ15, &'static [CQ15]> {
 ///
 /// ```
 /// use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
-/// use sdrk_core::{Fallback, CQ15, Q15};
+/// use sdrk_core::{Scalar, CQ15, Q15};
 /// let plan = FftPlan::<CQ15, _>::new(16, [CQ15::default(); 8])?;
 /// let mut data = [CQ15::default(); 16];
 /// data[1] = CQ15 { re: Q15(16384), im: Q15(0) };
-/// let scale = Fallback.fft(&plan, &mut data, Direction::Forward, Scaling::BlockFloat)?;
+/// let scale = Scalar.fft(&plan, &mut data, Direction::Forward, Scaling::BlockFloat)?;
 /// // The impulse (value 0.5 at n = 1) has a flat spectrum of magnitude 0.5; BlockFloat did
 /// // not have to shrink it much.
 /// assert!(scale.exponent <= 4);
@@ -389,12 +389,12 @@ impl<Tw: AsRef<[C32]>, Tw2: AsRef<[C32]>> RealFftPlan<Tw, Tw2> {
 ///
 /// ```
 /// use sdrk_core::kernels::fft::{RealFft, RealFftPlan};
-/// use sdrk_core::{Fallback, C32};
+/// use sdrk_core::{Scalar, C32};
 /// let plan = RealFftPlan::new(32, [C32::default(); 8], [C32::default(); 16])?;
 /// let x: Vec<f32> = (0..32).map(|n| (n % 2) as f32).collect(); // alternating 0, 1
 /// let mut bins = [C32::default(); 17];
 /// let mut scratch = [C32::default(); 16];
-/// Fallback.rfft(&plan, &x, &mut bins, &mut scratch)?;
+/// Scalar.rfft(&plan, &x, &mut bins, &mut scratch)?;
 /// assert!((bins[0].re - 16.0).abs() < 1e-4); // DC = sum
 /// assert!((bins[16].re + 16.0).abs() < 1e-4); // Nyquist = -sum of the odd samples
 /// # Ok::<(), sdrk_core::Error>(())
@@ -454,10 +454,10 @@ fn cmul(a: C32, b: C32) -> C32 {
     C32::new(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re)
 }
 
-/// [`RealFft::rfft`] with the inner `N / 2`-point transform of `fft`: the fallback passes itself,
+/// [`RealFft::rfft`] with the inner `N / 2`-point transform of `fft`: the scalar passes itself,
 /// and a backend can pass its own `C32` FFT (and compile this code at its level; the SIMD backend
 /// has a post-processing of its own for `rfft` and uses [`irfft_with`]). The packing and the
-/// post-processing are those of the fallback, so the result equals the fallback's when `fft`
+/// post-processing are those of the scalar, so the result equals the scalar's when `fft`
 /// does.
 ///
 /// # Errors

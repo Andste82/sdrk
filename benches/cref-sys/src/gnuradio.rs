@@ -3,7 +3,7 @@
 //! flags of [`crate::GrAgcCc`]):
 //!
 //! - [`GrRotator`]: the scalar `gr::blocks::rotator::rotate` (`gr-rotator.c`, cfg
-//!   `has_grrotator`), the reference of the `C32` `rotate` fallback;
+//!   `has_grrotator`), the reference of the `C32` `rotate` scalar;
 //! - [`GrFrequencyModulatorFc`]: `analog.frequency_modulator_fc` with `gr::fxpt`
 //!   (`gr-fm-mod.c`, cfg `has_grfmmod`), the reference of `fm_mod`;
 //! - [`GrQuadratureDemodCf`]: `analog.quadrature_demod_cf` with VOLK's generic
@@ -23,7 +23,7 @@
 //!   (`gr-costas.c`, cfg `has_grcostas`), the reference of `costas`;
 //! - [`GrSymbolSyncCc`]: `digital.symbol_sync_cc` with the Gardner detector and the MMSE 8-tap
 //!   interpolator (`gr-symbol-sync.c`, cfg `has_grsymsync`), the reference of the `symbol_sync`
-//!   fallback;
+//!   scalar;
 //! - [`GrFirFilterCcf`], [`gr_constellation_decoder_qpsk`]: `fir_filter_ccf` and the QPSK
 //!   `constellation_decoder_cb` (`gr-psk-chain.c`, cfg `has_grsymsync`), with
 //!   [`GrSymbolSyncCc`] and [`GrCostasLoopCc`] the chain that `psk_demod_block` is counted
@@ -34,7 +34,7 @@
 //!   `costas` and `equalize` (M44);
 //! - [`GrLinearEqualizer`]: `digital.linear_equalizer` with `adaptive_algorithm_nlms`, the QPSK
 //!   decision and VOLK's generic dot products (`gr-equalizer.c`, cfg `has_grequalizer`), the
-//!   reference of the `equalize` fallback.
+//!   reference of the `equalize` scalar.
 //!
 //! A constructor returns `None` when its library is not linked.
 

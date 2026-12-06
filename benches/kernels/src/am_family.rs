@@ -3,20 +3,20 @@
 //!
 //! | entry | measured | gate | information |
 //! | --- | --- | --- | --- |
-//! | `am_mod` | facade | our fallback (efficiency verdict) | |
-//! | `am_mod_cq15` | facade | our fallback (efficiency verdict) | the CMSIS-DSP composition |
-//! | `am_mod_fallback` | our fallback | the CMSIS-DSP composition (generic C) | liquid-dsp 1.8.3 `ampmodem_modulate_block` (DSB with the carrier, scalar C) |
-//! | `am_mod_cq15_fallback` | our fallback | the CMSIS-DSP composition (generic C) | |
+//! | `am_mod` | facade | our scalar (efficiency verdict) | |
+//! | `am_mod_cq15` | facade | our scalar (efficiency verdict) | the CMSIS-DSP composition |
+//! | `am_mod_scalar` | our scalar | the CMSIS-DSP composition (generic C) | liquid-dsp 1.8.3 `ampmodem_modulate_block` (DSB with the carrier, scalar C) |
+//! | `am_mod_cq15_scalar` | our scalar | the CMSIS-DSP composition (generic C) | |
 //!
 //! No SIMD library has an AM modulator (VOLK, KFR and CMSIS-DSP have none; liquid-dsp's
-//! `ampmodem` is scalar C), so the facade entries compare with our fallback. liquid's DSB
+//! `ampmodem` is scalar C), so the facade entries compare with our scalar. liquid's DSB
 //! modulator computes `x mod_index + 1` per sample as a complex value: the carrier amplitude is
 //! 1, and it neither clamps the input nor multiplies by a carrier, so it does the per-sample work
 //! of ours without the clamp and the carrier product. It runs with `mod_index` = `depth`; its
 //! accuracy is that of its output times `carrier` against the `f64` model. It is information
 //! (O2 group 1, the maintainer's rule: the judged comparison does the same work).
 //!
-//! The `C32` fallback is judged against the CMSIS-DSP composition of the same work in the order
+//! The `C32` scalar is judged against the CMSIS-DSP composition of the same work in the order
 //! of the contract: `arm_clip_f32` to `[-1, 1]` into a buffer, `arm_scale_f32` by `depth` and
 //! `arm_offset_f32` by 1 in place, and a plain loop that writes the pairs `(carrier u, 0)`
 //! (CMSIS-DSP has no real-to-complex copy; the carrier product is folded into that loop, one pass
@@ -38,7 +38,7 @@ use std::hint::black_box;
 use cref_sys::LiquidAmpmodem;
 use cref_sys::cmsis_dsp;
 use sdrk::kernels::modulate::AmMod;
-use sdrk::{C32, CQ15, ComplexSample, Fallback, Q15, Sdrk};
+use sdrk::{C32, CQ15, ComplexSample, Q15, Scalar, Sdrk};
 
 use super::{
     Aligned, BiquadEntry, Impl, Kernel, Layout, Pcg32, c32s, cq15s, describe_cmsis, snr_db,
@@ -71,7 +71,7 @@ fn am_mod_call<T: ComplexSample, B: AmMod<T>>(b: &B, input: &[T::Real], out: &mu
 
 fn am_supports(entry: BiquadEntry, which: Impl, reference: Impl, has: bool) -> bool {
     match (entry, which) {
-        (BiquadEntry::Simd, Impl::Ours) | (_, Impl::Fallback) => true,
+        (BiquadEntry::Simd, Impl::Ours) | (_, Impl::Scalar) => true,
         (_, w) if w == reference => has,
         _ => false,
     }
@@ -80,7 +80,7 @@ fn am_supports(entry: BiquadEntry, which: Impl, reference: Impl, has: bool) -> b
 // ---------------------------------------------------------------------------------------------
 // C32
 
-/// `am_mod` of `n` `f32` samples into `C32`; the fallback entry against the CMSIS-DSP
+/// `am_mod` of `n` `f32` samples into `C32`; the scalar entry against the CMSIS-DSP
 /// composition, liquid-dsp's `ampmodem` as information.
 pub(crate) struct AmModC32K {
     input: Aligned<f32>,
@@ -146,7 +146,7 @@ impl Kernel for AmModC32K {
         for _ in 0..k {
             match which {
                 Impl::Ours => am_mod_call(&Sdrk, &self.input, &mut self.out),
-                Impl::Fallback => am_mod_call(&Fallback, &self.input, &mut self.out),
+                Impl::Scalar => am_mod_call(&Scalar, &self.input, &mut self.out),
                 Impl::Liquid => liquid
                     .as_mut()
                     .expect("liquid ampmodem")
@@ -182,10 +182,10 @@ impl Kernel for AmModC32K {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        let fallback = self.entry == BiquadEntry::Fallback;
+        let scalar = self.entry == BiquadEntry::Scalar;
         match which {
-            Impl::Liquid => fallback && LiquidAmpmodem::new(DEPTH).is_some(),
-            Impl::Cmsis => fallback && cmsis_dsp::AVAILABLE,
+            Impl::Liquid => scalar && LiquidAmpmodem::new(DEPTH).is_some(),
+            Impl::Cmsis => scalar && cmsis_dsp::AVAILABLE,
             _ => am_supports(self.entry, which, Impl::Cmsis, false),
         }
     }
@@ -198,7 +198,7 @@ impl Kernel for AmModC32K {
             Impl::Cmsis => describe_cmsis(
                 "arm_clip_f32 to [-1, 1], arm_scale_f32 by depth and arm_offset_f32 by 1 in place, and a plain loop to (carrier u, 0) (a composition: CMSIS-DSP has no AM modulator; a NaN passes the clip)",
             ),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -208,7 +208,7 @@ impl Kernel for AmModC32K {
 // CQ15
 
 /// `am_mod` of `n` `Q15` samples into `CQ15`; CMSIS-DSP's composition as information on the
-/// facade entry and as the gate of the fallback entry.
+/// facade entry and as the gate of the scalar entry.
 pub(crate) struct AmModCq15K {
     input: Aligned<Q15>,
     /// The real part of CMSIS-DSP's composition.
@@ -276,7 +276,7 @@ impl Kernel for AmModCq15K {
         for _ in 0..k {
             match which {
                 Impl::Ours => am_mod_call(&Sdrk, &self.input, &mut self.out),
-                Impl::Fallback => am_mod_call(&Fallback, &self.input, &mut self.out),
+                Impl::Scalar => am_mod_call(&Scalar, &self.input, &mut self.out),
                 Impl::Cmsis => cmsis_am_mod_q15(
                     black_box(&self.input),
                     &mut self.tmp,
@@ -312,7 +312,7 @@ impl Kernel for AmModCq15K {
             Impl::Cmsis => describe_cmsis(
                 "arm_scale_q15 by round(c m 32768) (truncating), arm_offset_q15 by c in place and a plain loop to (re, 0) (a composition: CMSIS-DSP has no AM modulator)",
             ),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }

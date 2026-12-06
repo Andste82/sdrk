@@ -2,8 +2,8 @@
 //! and its extreme inputs.
 //!
 //! The kernel is bit-exact (the float32 model) and not accelerated (the facade is the
-//! fallback). The kernel case compares `Fallback` with `Reference` (output and final state) and
-//! the facade with `Fallback`, and runs the facade in 20 chunk plans (seed 559, chunks of 1 to
+//! scalar). The kernel case compares `Scalar` with `Reference` (output and final state) and
+//! the facade with `Scalar`, and runs the facade in 20 chunk plans (seed 559, chunks of 1 to
 //! 300 symbols; seed 564 for the 8PSK configurations of M40.1, 607 for the QAM configurations of
 //! M44); every run must give the outputs and the final state of the run in one call. The signals
 //! are BPSK, QPSK, 8PSK, 16-QAM and 64-QAM symbols from `Pcg32`, one sample per symbol, turned by a start phase and a carrier offset,
@@ -18,7 +18,7 @@
 use sdrk::Sdrk;
 use sdrk_core::kernels::constellation::Qam;
 use sdrk_core::kernels::costas::{Costas, CostasConstellation, CostasState};
-use sdrk_core::{C32, Fallback, Reference};
+use sdrk_core::{C32, Reference, Scalar};
 
 use super::ensure;
 use crate::arena::Arena;
@@ -124,8 +124,8 @@ fn psk(order: u32) -> CostasConstellation {
     }
 }
 
-/// One configuration: Fallback against Reference (outputs and final state), the facade against
-/// Fallback, the facade in 20 chunk plans. Returns the final state.
+/// One configuration: Scalar against Reference (outputs and final state), the facade against
+/// Scalar, the facade in 20 chunk plans. Returns the final state.
 fn compare_all(
     case: &'static str,
     x: &[C32],
@@ -137,16 +137,16 @@ fn compare_all(
     let fail = |msg: &'static str| Failure::new(case, msg);
     let new = || CostasState::new(psk(order), LOOP_BW, DAMPING, MAX_OFFSET);
     let mut fb = new()?;
-    Fallback.costas(&mut fb, x, out)?;
+    Scalar.costas(&mut fb, x, out)?;
     let mut rf = new()?;
     Reference.costas(&mut rf, x, other)?;
     ensure(same(out, other) && fb == rf, || {
-        fail("reference differs from the fallback").detail(format_args!("order {order}"))
+        fail("reference differs from the scalar").detail(format_args!("order {order}"))
     })?;
     let mut fc = new()?;
     Sdrk.costas(&mut fc, x, other)?;
     ensure(same(out, other) && fc == fb, || {
-        fail("facade differs from the fallback")
+        fail("facade differs from the scalar")
     })?;
     for k in 0..PLANS {
         let mut st = new()?;
@@ -222,7 +222,7 @@ fn special(i: usize) -> f32 {
     SPECIALS.get(i % SPECIALS.len()).copied().unwrap_or(0.0)
 }
 
-/// Runs Fallback and Reference on `x` and requires equal outputs (NaN equals NaN), equal final
+/// Runs Scalar and Reference on `x` and requires equal outputs (NaN equals NaN), equal final
 /// states, a frequency within its limit and a finite lock level in `[-1, 1]`.
 fn agree(
     case: &'static str,
@@ -233,7 +233,7 @@ fn agree(
     st: CostasState,
 ) -> Result<CostasState, Failure> {
     let (mut a, mut b) = (st, st);
-    Fallback.costas(&mut a, x, o1)?;
+    Scalar.costas(&mut a, x, o1)?;
     Reference.costas(&mut b, x, o2)?;
     ensure(same(o1, o2) && a == b, || {
         Failure::new(case, msg).detail(format_args!(

@@ -348,7 +348,7 @@ fn taps_from_reference(reference: &[C32], taps: &mut [C32]) {
 /// `samples_per_chip` times. [`with_reference`](Self::with_reference) takes any `C32` reference
 /// from the caller (Rust API only; the pipeline has no list parameters). The block builds the
 /// taps `h[k] = conj(r[L - 1 - k])` once, writes their spectrum with
-/// `xcorr_spectrum` (the `Fallback` FFT) and keeps no reference. A reference that starts at
+/// `xcorr_spectrum` (the `Scalar` FFT) and keeps no reference. A reference that starts at
 /// input index `m` peaks at output index `m + L - 1`.
 ///
 /// Each `process` calls the kernel through the facade `Sdrk` once: it runs the whole transform

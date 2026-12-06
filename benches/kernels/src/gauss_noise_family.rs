@@ -4,10 +4,10 @@
 //!
 //! | entry | measured | comparison | information |
 //! | --- | --- | --- | --- |
-//! | `gauss_noise_c32` | facade (the SIMD path of the level) | liquid-dsp 1.8.3 `crandnf` times `sigma` (`info`, reference does different work) | our fallback |
-//! | `gauss_noise_f32` | facade (the SIMD path of the level) | liquid-dsp 1.8.3 `randnf` times `sigma` (`info`, reference does different work) | our fallback |
-//! | `gauss_noise_q15` | facade (the SIMD path of the level) | our fallback (`info`; no library makes `Q15` noise) | |
-//! | `gauss_noise_q15_fallback` | our fallback | our fallback (`info`, ratio 1; the pair of `gauss_noise_q15` for the D321 cycle gate) | |
+//! | `gauss_noise_c32` | facade (the SIMD path of the level) | liquid-dsp 1.8.3 `crandnf` times `sigma` (`info`, reference does different work) | our scalar |
+//! | `gauss_noise_f32` | facade (the SIMD path of the level) | liquid-dsp 1.8.3 `randnf` times `sigma` (`info`, reference does different work) | our scalar |
+//! | `gauss_noise_q15` | facade (the SIMD path of the level) | our scalar (`info`; no library makes `Q15` noise) | |
+//! | `gauss_noise_q15_scalar` | our scalar | our scalar (`info`, ratio 1; the pair of `gauss_noise_q15` for the D321 cycle gate) | |
 //! | `noise_block` | `sdrk_blocks::NoiseBlock<C32>` | none (`info`) | |
 //! | `gauss_noise_c32_fastnoise` | facade | GNU Radio `fastnoise_source_c` (`info`, reference does less work) | |
 //! | `gauss_noise_f32_fastnoise` | facade | GNU Radio `fastnoise_source_f` (`info`, reference does less work) | |
@@ -34,7 +34,7 @@
 //! random access and no result that is the same across platforms and versions; different work
 //! (maintainer decision 2026-11-17, M48 §5).
 //!
-//! Accuracy: ours and the fallback against `sdrk_core::Reference` at the same position (999 when
+//! Accuracy: ours and the scalar against `sdrk_core::Reference` at the same position (999 when
 //! bit-exact). liquid's sequence is another one, so an SNR against ours means nothing: its
 //! accuracy, and that of GNU Radio and rand_distr, is a statistics marker, 999 when the mean and
 //! the variance of one call (per real component) match `sigma` (|mean| below 5 sigma / sqrt(values), variance within 10 % of
@@ -53,7 +53,7 @@ use rand::SeedableRng;
 use rand::rngs::SmallRng;
 use rand_distr::{Distribution, StandardNormal};
 use sdrk::kernels::noise::{GaussNoise, GaussNoiseState};
-use sdrk::{C32, Fallback, Q15, Rate, Sample, Sdrk};
+use sdrk::{C32, Q15, Rate, Sample, Scalar, Sdrk};
 use sdrk_blocks::{ArenaStorage, Block, NoiseBlock, NoiseConfig};
 use sdrk_core::Reference;
 
@@ -86,11 +86,11 @@ fn pairs_mut(x: &mut [C32]) -> &mut [[f32; 2]] {
     unsafe { core::slice::from_raw_parts_mut(x.as_mut_ptr().cast(), x.len()) }
 }
 
-/// The implementations of the `f32` and `C32` entries: ours, the fallback, liquid (when
+/// The implementations of the `f32` and `C32` entries: ours, the scalar, liquid (when
 /// linked), GNU Radio's `fastnoise_source` (when linked) and, for `f32`, rand_distr.
 fn supports_noise(which: Impl, gnuradio: bool, rand_distr: bool) -> bool {
     match which {
-        Impl::Ours | Impl::Fallback => true,
+        Impl::Ours | Impl::Scalar => true,
         Impl::Liquid => LiquidRandn::AVAILABLE,
         Impl::GnuRadio => gnuradio,
         Impl::RandDistr => rand_distr,
@@ -105,7 +105,7 @@ fn describe_noise(which: Impl, liquid: &'static str, gnuradio: &'static str) -> 
         Impl::RandDistr => {
             "rand_distr 0.5.1 StandardNormal as f32 times sigma over rand 0.9.5 SmallRng (Ziggurat in f64 with rejection: a variable number of draws per value, no random access, no bit-exact sequence across platforms; reference does different work)"
         }
-        Impl::Fallback => "sdrk fallback",
+        Impl::Scalar => "sdrk scalar",
         _ => "sdrk",
     }
 }
@@ -151,7 +151,7 @@ impl Kernel for GaussNoiseC32K {
         for _ in 0..k {
             match which {
                 Impl::Ours => noise_call(&Sdrk, &mut self.state, &mut self.out),
-                Impl::Fallback => noise_call(&Fallback, &mut self.state, &mut self.out),
+                Impl::Scalar => noise_call(&Scalar, &mut self.state, &mut self.out),
                 Impl::Liquid => {
                     LiquidRandn::crandnf_block(black_box(SIGMA), pairs_mut(&mut self.out));
                 }
@@ -225,7 +225,7 @@ impl Kernel for GaussNoiseF32K {
         for _ in 0..k {
             match which {
                 Impl::Ours => noise_call(&Sdrk, &mut self.state, &mut self.out),
-                Impl::Fallback => noise_call(&Fallback, &mut self.state, &mut self.out),
+                Impl::Scalar => noise_call(&Scalar, &mut self.state, &mut self.out),
                 Impl::Liquid => LiquidRandn::randnf_block(black_box(SIGMA), &mut self.out),
                 Impl::GnuRadio => {
                     let gr = self.gnuradio.as_mut().expect("fastnoise_source_f");
@@ -271,7 +271,7 @@ impl Kernel for GaussNoiseF32K {
 // ---------------------------------------------------------------------------------------------
 // Q15
 
-/// `gauss_noise` of `n` `Q15` samples per call; no library makes `Q15` noise, so our fallback is
+/// `gauss_noise` of `n` `Q15` samples per call; no library makes `Q15` noise, so our scalar is
 /// the comparison (information, as for `qam_soft_bits`).
 pub(crate) struct GaussNoiseQ15K {
     state: GaussNoiseState,
@@ -293,7 +293,7 @@ impl Kernel for GaussNoiseQ15K {
         for _ in 0..k {
             match which {
                 Impl::Ours => noise_call(&Sdrk, &mut self.state, &mut self.out),
-                Impl::Fallback => noise_call(&Fallback, &mut self.state, &mut self.out),
+                Impl::Scalar => noise_call(&Scalar, &mut self.state, &mut self.out),
                 other => unreachable!("gauss_noise_q15 has no {other:?}"),
             }
             black_box(&self.out);
@@ -316,7 +316,7 @@ impl Kernel for GaussNoiseQ15K {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
@@ -370,7 +370,7 @@ impl Kernel for NoiseBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     noise_block_call(&mut self.block, &self.clock, &mut self.out);
                 }
                 other => unreachable!("noise_block has no {other:?}"),
@@ -402,12 +402,12 @@ impl Kernel for NoiseBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }

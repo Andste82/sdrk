@@ -4,9 +4,9 @@
 //! | entry | measured | gate | information |
 //! | --- | --- | --- | --- |
 //! | `dot_complex` | facade | VOLK `volk_32fc_x2_dot_prod_32fc`; at `avx2`, `avx512` and `neon` its protokernel without FMA | VOLK's fused dispatch at those levels |
-//! | `dot_complex_fallback` | our fallback | CMSIS-DSP `arm_cmplx_dot_prod_f32` (generic C) | — |
-//! | `equalize` | facade | none (`info`) | our fallback |
-//! | `equalize_fallback` | our fallback | GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` | — |
+//! | `dot_complex_scalar` | our scalar | CMSIS-DSP `arm_cmplx_dot_prod_f32` (generic C) | — |
+//! | `equalize` | facade | none (`info`) | our scalar |
+//! | `equalize_scalar` | our scalar | GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` | — |
 //!
 //! `dot_complex` is the bit-exact complex dot product of D800 and D801 (eight partial sums per
 //! component, no fused multiply-add). VOLK's `volk_32fc_x2_dot_prod_32fc` does the same work
@@ -15,9 +15,9 @@
 //! `benches/refs/volk-nofma.c`), as for `mul` under D287, because the contract of ours forbids
 //! the fusion (D821). One call of `n` samples per run, as `dot`.
 //!
-//! `equalize` delegates to the fallback (D841). The facade entry is counted against our own
-//! fallback as information.
-//! `equalize_fallback` is counted against the loop of GNU Radio's `linear_equalizer` with
+//! `equalize` delegates to the scalar (D841). The facade entry is counted against our own
+//! scalar as information.
+//! `equalize_scalar` is counted against the loop of GNU Radio's `linear_equalizer` with
 //! `adaptive_algorithm_nlms` (`benches/refs/gr-equalizer.c`, D838): per symbol the same work in
 //! decision mode, an FIR of 11 complex taps (VOLK's generic `volk_32fc_x2_dot_prod_32fc`), the
 //! QPSK decision, the power of the window (VOLK's generic conjugate dot product) and the
@@ -39,7 +39,7 @@ use std::hint::black_box;
 use cref_sys::{GrLinearEqualizer, cmsis_dsp};
 use sdrk::kernels::dot::DotComplex;
 use sdrk::kernels::equalize::{EqParams, Equalize, EqualizeState};
-use sdrk::{C32, Fallback, Sdrk};
+use sdrk::{C32, Scalar, Sdrk};
 use sdrk_core::Reference;
 
 use super::{
@@ -59,7 +59,7 @@ fn dot_complex<B: DotComplex<C32>>(backend: &B, x: &[C32], w: &[C32]) -> C32 {
 ///
 /// `dot_complex`: VOLK's `volk_32fc_x2_dot_prod_32fc` through its dispatcher (which checks the
 /// alignment), and at `avx2`, `avx512` and `neon` its protokernel without FMA.
-/// `dot_complex_fallback`: our fallback against CMSIS-DSP's `arm_cmplx_dot_prod_f32` on the
+/// `dot_complex_scalar`: our scalar against CMSIS-DSP's `arm_cmplx_dot_prod_f32` on the
 /// same interleaved buffers.
 pub(crate) struct DotComplexK {
     x: Aligned<C32>,
@@ -90,7 +90,7 @@ impl DotComplexK {
         let (x, w) = (&self.x[start..start + len], &self.w[start..start + len]);
         match which {
             Impl::Ours => dot_complex(&Sdrk, x, w),
-            Impl::Fallback => dot_complex(&Fallback, x, w),
+            Impl::Scalar => dot_complex(&Scalar, x, w),
             // SAFETY: `x` and `w` hold `len` elements, `result` one.
             Impl::Volk => unsafe {
                 volk_sys::volk_32fc_x2_dot_prod_32fc(
@@ -162,11 +162,11 @@ impl Kernel for DotComplexK {
 
     fn supports(&self, which: Impl) -> bool {
         match (self.entry, which) {
-            (_, Impl::Fallback) | (BiquadEntry::Simd, Impl::Ours) => true,
+            (_, Impl::Scalar) | (BiquadEntry::Simd, Impl::Ours) => true,
             (BiquadEntry::Simd, Impl::Volk) => volk_sys::FULL,
             (BiquadEntry::Simd, Impl::VolkNoFma) => cref_sys::volk_nofma::AVAILABLE,
             (BiquadEntry::Simd, Impl::Kfr) => cref_sys::kfr_ops::AVAILABLE,
-            (BiquadEntry::Fallback, Impl::Cmsis) => cmsis_dsp::AVAILABLE,
+            (BiquadEntry::Scalar, Impl::Cmsis) => cmsis_dsp::AVAILABLE,
             _ => false,
         }
     }
@@ -187,7 +187,7 @@ impl Kernel for DotComplexK {
             },
             Impl::Kfr => describe_kfr_ops("dotproduct(a, b) on complex<float>"),
             Impl::Cmsis => describe_cmsis("arm_cmplx_dot_prod_f32"),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -236,7 +236,7 @@ fn gr_taps() -> [[f32; 2]; EQ_TAPS] {
 ///
 /// `volk` selects the build with VOLK's dispatcher (the reference of the SIMD entry `equalize`:
 /// the dot products of the level, issue #169), otherwise VOLK's generic dot products (the
-/// reference of `equalize_fallback`).
+/// reference of `equalize_scalar`).
 fn gr_equalizer(n: usize, volk: bool) -> Option<GrLinearEqualizer> {
     let mu = EqParams::default().mu_dd;
     if volk {
@@ -297,14 +297,14 @@ pub(crate) struct EqualizeK {
     out: Aligned<C32>,
     /// The state of the counted calls, carried across the runs.
     state: EqState,
-    /// GNU Radio's equalizer of the counted calls (the fallback entry), carried across the runs.
+    /// GNU Radio's equalizer of the counted calls (the scalar entry), carried across the runs.
     gr: Option<GrLinearEqualizer>,
-    /// The entry: `equalize_fallback`.
-    fallback_entry: bool,
+    /// The entry: `equalize_scalar`.
+    scalar_entry: bool,
 }
 
 impl EqualizeK {
-    pub(crate) fn new(rng: &mut Pcg32, layout: Layout, fallback_entry: bool) -> Self {
+    pub(crate) fn new(rng: &mut Pcg32, layout: Layout, scalar_entry: bool) -> Self {
         let n = layout.n;
         let skew = layout.skew(core::mem::size_of::<C32>());
         let r = core::f64::consts::FRAC_1_SQRT_2;
@@ -342,8 +342,8 @@ impl EqualizeK {
             input,
             out: Aligned::skewed(n, skew),
             state: eq_state(),
-            gr: gr_equalizer(n, !fallback_entry),
-            fallback_entry,
+            gr: gr_equalizer(n, !scalar_entry),
+            scalar_entry,
         }
     }
 }
@@ -353,8 +353,8 @@ impl Kernel for EqualizeK {
         for _ in 0..k {
             match which {
                 Impl::Ours => equalize(&Sdrk, &mut self.state, &self.input, &mut self.out),
-                Impl::Fallback => {
-                    equalize(&Fallback, &mut self.state, &self.input, &mut self.out);
+                Impl::Scalar => {
+                    equalize(&Scalar, &mut self.state, &self.input, &mut self.out);
                 }
                 Impl::GnuRadio => self
                     .gr
@@ -375,9 +375,9 @@ impl Kernel for EqualizeK {
         let mut state = eq_state();
         match which {
             Impl::Ours => equalize(&Sdrk, &mut state, &self.input, &mut got),
-            Impl::Fallback => equalize(&Fallback, &mut state, &self.input, &mut got),
+            Impl::Scalar => equalize(&Scalar, &mut state, &self.input, &mut got),
             Impl::GnuRadio => {
-                if let Some(mut gr) = gr_equalizer(self.input.len(), !self.fallback_entry) {
+                if let Some(mut gr) = gr_equalizer(self.input.len(), !self.scalar_entry) {
                     gr.work(c32_pairs_ref(&self.input), c32_pairs(&mut got));
                 }
                 return snr_db(&c32s(&gr_equalizer_model(&self.input)), &c32s(&got));
@@ -391,8 +391,8 @@ impl Kernel for EqualizeK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours => !self.fallback_entry,
-            Impl::Fallback => true,
+            Impl::Ours => !self.scalar_entry,
+            Impl::Scalar => true,
             Impl::GnuRadio => self.gr.is_some(),
             _ => false,
         }
@@ -400,8 +400,8 @@ impl Kernel for EqualizeK {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
-            Impl::GnuRadio if self.fallback_entry => {
+            Impl::Scalar => "sdrk scalar",
+            Impl::GnuRadio if self.scalar_entry => {
                 "GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK generic dot products, generic compiler flags)"
             }
             Impl::GnuRadio => {

@@ -2,13 +2,13 @@
 //! of the complex product (LGPL-3.0-or-later, `benches/refs/volk-generic.c`, cfg
 //! `has_volkgeneric`), compiled with `-O3 -ffp-contract=off` and the instruction set of the
 //! level (`libvolkgeneric-<level>.a`): the scalar references of the `interleave` and
-//! `deinterleave` fallbacks, and with a phasor lookup the reference of the `C32` `scramble`
-//! fallback ([`multiply_32fc`], M49), and with a `±1.0` sequence that of the `C32` `scramble`
-//! fallback at `bits = 1` ([`multiply_32fc_32f`], M49.1). VOLK has no 16-bit interleave; [`interleave_16ic`] is the
+//! `deinterleave` scalars, and with a phasor lookup the reference of the `C32` `scramble`
+//! scalar ([`multiply_32fc`], M49), and with a `±1.0` sequence that of the `C32` `scramble`
+//! scalar at `bits = 1` ([`multiply_32fc_32f`], M49.1). VOLK has no 16-bit interleave; [`interleave_16ic`] is the
 //! loop of `volk_32f_x2_interleave_32fc_generic` with 16-bit elements. The float-to-integer
 //! conversions ([`convert_16i`], [`convert_8i`], [`convert_8u`]) are the references of the
-//! `convert_out` fallbacks (D2905), the conjugate product and `atan2f` ([`multiply_conjugate`],
-//! [`atan2`]) that of the `quad_demod` fallback (D2906).
+//! `convert_out` scalars (D2905), the conjugate product and `atan2f` ([`multiply_conjugate`],
+//! [`atan2`]) that of the `quad_demod` scalar (D2906).
 
 #[cfg(has_volkgeneric)]
 mod ffi {

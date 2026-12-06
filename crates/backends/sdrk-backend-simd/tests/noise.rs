@@ -1,4 +1,4 @@
-//! `gauss_noise` (M48 test 9) against the fallback, bit for bit and state for state, at the level
+//! `gauss_noise` (M48 test 9) against the scalar, bit for bit and state for state, at the level
 //! of the running build: every length from 0 to 67 and 4096 at the start indices 0, 1 and
 //! `2^32 + 3` for all four sample types and every `sigma` of the unit tests (including the
 //! flushed, the zero and the `sh ≥ 45` scales and 16, where `Q15` saturates); draws placed by
@@ -18,7 +18,7 @@ use std::path::PathBuf;
 use common::{Rng, chunks};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::noise::{GaussNoise, GaussNoiseState, PCG32_MULT, normal_q17};
-use sdrk_core::{C32, CQ15, Error, Fallback, Q15, Sample, SampleType};
+use sdrk_core::{C32, CQ15, Error, Q15, Sample, SampleType, Scalar};
 
 /// The seed of the generators of this file (M48 range).
 const SEED: u64 = 680;
@@ -79,13 +79,13 @@ fn raw<T: Bits>(x: &[T]) -> Vec<(u32, u32)> {
 /// One call of each backend from the same state: the same samples and the same state after.
 fn same<T: Bits>(state: &GaussNoiseState, n: usize, what: &str)
 where
-    Fallback: GaussNoise<T>,
+    Scalar: GaussNoise<T>,
     Simd: GaussNoise<T>,
 {
     let (mut a, mut b) = (*state, *state);
     let mut want = vec![T::default(); n];
     let mut got = vec![T::default(); n];
-    Fallback.gauss_noise(&mut a, &mut want).unwrap();
+    Scalar.gauss_noise(&mut a, &mut want).unwrap();
     Simd.gauss_noise(&mut b, &mut got).unwrap();
     assert_eq!(raw(&want), raw(&got), "{what}");
     assert_eq!(a, b, "{what}: state");
@@ -93,7 +93,7 @@ where
 
 fn every_length<T: Bits>(stream: u64)
 where
-    Fallback: GaussNoise<T>,
+    Scalar: GaussNoise<T>,
     Simd: GaussNoise<T>,
 {
     for sigma in sigmas() {
@@ -112,22 +112,22 @@ where
 }
 
 #[test]
-fn f32_gives_the_bits_of_the_fallback_at_every_length() {
+fn f32_gives_the_bits_of_the_scalar_at_every_length() {
     every_length::<f32>(1);
 }
 
 #[test]
-fn q15_gives_the_bits_of_the_fallback_at_every_length() {
+fn q15_gives_the_bits_of_the_scalar_at_every_length() {
     every_length::<Q15>(2);
 }
 
 #[test]
-fn c32_gives_the_bits_of_the_fallback_at_every_length() {
+fn c32_gives_the_bits_of_the_scalar_at_every_length() {
     every_length::<C32>(3);
 }
 
 #[test]
-fn cq15_gives_the_bits_of_the_fallback_at_every_length() {
+fn cq15_gives_the_bits_of_the_scalar_at_every_length() {
     every_length::<CQ15>(4);
 }
 
@@ -201,7 +201,7 @@ fn draw_in_octave(rng: &mut Rng, l: u32, neg: bool) -> u32 {
 /// at the offset is the chosen one.
 fn every_octave<T: Bits>()
 where
-    Fallback: GaussNoise<T>,
+    Scalar: GaussNoise<T>,
     Simd: GaussNoise<T>,
 {
     let d = match T::TYPE {
@@ -245,7 +245,7 @@ where
 }
 
 #[test]
-fn draws_in_every_octave_with_both_signs_give_the_bits_of_the_fallback() {
+fn draws_in_every_octave_with_both_signs_give_the_bits_of_the_scalar() {
     every_octave::<f32>();
     every_octave::<Q15>();
     every_octave::<C32>();
@@ -255,11 +255,11 @@ fn draws_in_every_octave_with_both_signs_give_the_bits_of_the_fallback() {
 // ---------------------------------------------------------------------------------------------
 // Chunk plans, zeros and the state rules.
 
-/// The whole call of the fallback against the backend in the chunks of a plan, with a
+/// The whole call of the scalar against the backend in the chunks of a plan, with a
 /// `sigma` change in the middle.
 fn plans<T: Bits>()
 where
-    Fallback: GaussNoise<T>,
+    Scalar: GaussNoise<T>,
     Simd: GaussNoise<T>,
 {
     const N: usize = 3000;
@@ -270,9 +270,9 @@ where
         let mut a = GaussNoiseState::new(SEED + k, k, 0.25).unwrap();
         let mut b = a;
         let half = N / 2;
-        Fallback.gauss_noise(&mut a, &mut want[..half]).unwrap();
+        Scalar.gauss_noise(&mut a, &mut want[..half]).unwrap();
         a.set_sigma(2.0).unwrap();
-        Fallback.gauss_noise(&mut a, &mut want[half..]).unwrap();
+        Scalar.gauss_noise(&mut a, &mut want[half..]).unwrap();
         let mut at = 0;
         for len in chunks(&mut rng, N) {
             // The change of `sigma` at the same sample: a chunk that crosses it is split.
@@ -296,7 +296,7 @@ where
 }
 
 #[test]
-fn chunk_plans_give_the_bits_of_one_fallback_call() {
+fn chunk_plans_give_the_bits_of_one_scalar_call() {
     plans::<f32>();
     plans::<Q15>();
     plans::<C32>();
@@ -315,7 +315,7 @@ fn sigma_zero_gives_positive_zeros_and_keeps_the_position() {
                 .all(|c| c.re.to_bits() == 0 && c.im.to_bits() == 0)
         );
         let mut want = vec![C32::default(); 77];
-        Fallback.gauss_noise(&mut a, &mut want).unwrap();
+        Scalar.gauss_noise(&mut a, &mut want).unwrap();
         assert_eq!(a, b);
         a.set_sigma(1.0).unwrap();
         b.set_sigma(1.0).unwrap();
@@ -324,7 +324,7 @@ fn sigma_zero_gives_positive_zeros_and_keeps_the_position() {
 }
 
 #[test]
-fn the_state_rules_are_those_of_the_fallback() {
+fn the_state_rules_are_those_of_the_scalar() {
     let mut st = GaussNoiseState::new(SEED, 5, 0.5).unwrap();
     // Empty calls change nothing.
     let before = st;

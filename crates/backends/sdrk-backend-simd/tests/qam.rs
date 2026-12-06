@@ -1,4 +1,4 @@
-//! `qam_soft_bits` (M44 §2, I44-1, M44.2 §2) against the fallback, bit for bit at the level of the
+//! `qam_soft_bits` (M44 §2, I44-1, M44.2 §2) against the scalar, bit for bit at the level of the
 //! running build: every square order (4 to 1024), every symbol count up to 100 (every tail of the vector steps of
 //! every level), every start offset of the input and of the output within a vector, several
 //! scales, values around the soft-bit boundaries and special values (signed zeros, infinities,
@@ -10,7 +10,7 @@ mod common;
 use common::Rng;
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::constellation::{Qam, QamSoftBits};
-use sdrk_core::{C32, Error, Fallback};
+use sdrk_core::{C32, Error, Scalar};
 
 const ALL: [Qam; 5] = Qam::ALL;
 /// Start offsets in values: the kernel must not depend on the alignment of the buffers.
@@ -73,7 +73,7 @@ fn qam_soft_bits_is_bit_exact_at_every_length_and_offset() {
                 let mut fall = vec![7.0f32; n * b + 3];
                 let oo = OFFSETS[(n + 2 * i) % OFFSETS.len()].min(3);
                 soft(&Simd, qam, xs, &mut simd[oo..oo + n * b], s);
-                soft(&Fallback, qam, xs, &mut fall[oo..oo + n * b], s);
+                soft(&Scalar, qam, xs, &mut fall[oo..oo + n * b], s);
                 let (a, f): (Vec<u32>, Vec<u32>) = (
                     simd.iter().map(|&v| bits(v)).collect(),
                     fall.iter().map(|&v| bits(v)).collect(),

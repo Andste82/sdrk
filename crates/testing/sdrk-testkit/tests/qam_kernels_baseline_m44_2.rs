@@ -7,7 +7,7 @@
 //! - **`constants`:** the levels, `sqrt E`, `E`, the point tables and `R2` of `Qam` (also
 //!   rounded to `f32`, the radius `EqConstellation::cma_r2` gave until D2536), and the rotation
 //!   map of every symbol by 0 to 3 quarter turns.
-//! - **`qam_soft_bits`:** the soft bits through the facade `Sdrk` and through `Fallback` at the
+//! - **`qam_soft_bits`:** the soft bits through the facade `Sdrk` and through `Scalar` at the
 //!   scales 1, 0.5, -2, 7.25, 1e-30, 3e30 and 0, on the axis values of [`axis_values`] (a fine
 //!   sweep, every decision boundary and every kink of the soft bits with the 4 values on either
 //!   side, the special values, random values of seed 838), whole and as the first 1 to 33
@@ -17,7 +17,7 @@
 //!   `Qam::decide` and `EqConstellation::decide` on the same symbols.
 //! - **`costas`:** the loop with the constellations `qam16` and `qam64` on a locked signal
 //!   with a phase and frequency offset, on Gaussian and on uniform noise and on the axis values,
-//!   through the facade in pieces of 1000 symbols and through `Fallback` whole: the output and,
+//!   through the facade in pieces of 1000 symbols and through `Scalar` whole: the output and,
 //!   after every piece, the phase, the frequency, the lock level and the lock flag.
 //! - **`equalize`:** the equalizer with the constellations `qam16` and `qam64` through a
 //!   three-tap channel with noise (CMA then decision mode), with 5 feedback taps, from the
@@ -25,7 +25,7 @@
 //!   `mse` and the mode after every piece, and the final weights.
 //!
 //! The kernels are bit-exact on every SIMD level (`docs/kernels.md`: every implementation of
-//! `qam_soft_bits` gives the bits of the fallback, `costas` and `equalize` give the bits of
+//! `qam_soft_bits` gives the bits of the scalar, `costas` and `equalize` give the bits of
 //! the `Reference`), so every table has one line per case at the level `all`, and every level
 //! is checked against it. The sign and payload of a NaN are not part of the contracts, so every
 //! NaN is digested as `0x7fc0_0000`.
@@ -48,7 +48,7 @@ use sdrk::Sdrk;
 use sdrk_core::kernels::constellation::{Qam, QamSoftBits, rotate_symbol};
 use sdrk_core::kernels::costas::{Costas, CostasConstellation, CostasState};
 use sdrk_core::kernels::equalize::{EqConstellation, EqMode, EqParams, Equalize, EqualizeState};
-use sdrk_core::{C32, Fallback};
+use sdrk_core::{C32, Scalar};
 use sdrk_testkit::Pcg32;
 use sdrk_testkit::baseline::{self, Baseline, Digest};
 
@@ -226,12 +226,12 @@ fn qam_soft_bits_keeps_its_baseline() {
         {
             let case = format!("{}_scale{si}", name(q));
             let whole = soft_bits(&Sdrk, q, &x, scale);
-            let fb = soft_bits(&Fallback, q, &x, scale);
+            let fb = soft_bits(&Scalar, q, &x, scale);
             let mut d = Digest::new();
             digest_f32(&mut d, &whole);
             let mut e = Digest::new();
             digest_f32(&mut e, &fb);
-            assert_eq!(d, e, "{case}: the facade differs from the fallback");
+            assert_eq!(d, e, "{case}: the facade differs from the scalar");
             for n in 1..=33 {
                 digest_f32(&mut d, &soft_bits(&Sdrk, q, &x[..n], scale));
             }
@@ -371,8 +371,8 @@ fn costas_keeps_its_baseline() {
         for (input, x) in loop_inputs(q) {
             let case = format!("{}_{input}", name(q));
             let (out, state) = run_costas(&Sdrk, q, &x, PIECE);
-            let (whole, _) = run_costas(&Fallback, q, &x, x.len());
-            let (fb, fb_state) = run_costas(&Fallback, q, &x, PIECE);
+            let (whole, _) = run_costas(&Scalar, q, &x, x.len());
+            let (fb, fb_state) = run_costas(&Scalar, q, &x, PIECE);
             let mut d = Digest::new();
             digest_c32(&mut d, &out);
             let mut e = Digest::new();
@@ -464,8 +464,8 @@ fn equalize_keeps_its_baseline() {
             for (input, x) in &inputs {
                 let case = format!("{}_{cname}_{input}", name(q));
                 let (out, state) = run_equalize(&Sdrk, ntaps, p, x, PIECE);
-                let (whole, _) = run_equalize(&Fallback, ntaps, p, x, x.len());
-                let (fb, fb_state) = run_equalize(&Fallback, ntaps, p, x, PIECE);
+                let (whole, _) = run_equalize(&Scalar, ntaps, p, x, x.len());
+                let (fb, fb_state) = run_equalize(&Scalar, ntaps, p, x, PIECE);
                 let mut d = Digest::new();
                 digest_c32(&mut d, &out);
                 let mut e = Digest::new();

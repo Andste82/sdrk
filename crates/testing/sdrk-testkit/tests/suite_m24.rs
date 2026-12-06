@@ -18,7 +18,7 @@ const NAMES: [&str; 14] = [
     "e2e_fm_stereo_f32_2s",
     "e2e_fm_stereo_q15_2s",
     "e2e_fm_stereo_switch_f32",
-    "backend_vs_fallback_stereo_matrix",
+    "backend_vs_scalar_stereo_matrix",
 ];
 
 #[test]

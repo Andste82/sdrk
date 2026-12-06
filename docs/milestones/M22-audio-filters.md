@@ -28,7 +28,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -68,7 +68,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -101,7 +101,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -112,12 +112,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -133,7 +133,7 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
@@ -141,7 +141,7 @@ Additional rules:
 
 ## Scope
 
-**In:** kernels `biquad` and `biquad_real` in `sdrk-core` (states, `Fallback`, `Reference`, facade delegation) and `sdrk_core::num::q14_from_f64`; the design functions `biquad_coefs`, `butterworth_sos`, `to_q14` and `to_f32_sos` in `sdrk-blocks`; the block `biquad` with description; its pipeline kind and the regenerated schema; the CTCSS high-pass in `nfm_receiver` and an audio low-pass option in `am_receiver` and `ssb_receiver`; golden cases; suite cases; the end-to-end checks of §6; the SIMD decision and counts of §7; `docs/kernels.md`, `docs/timing.md`, `docs/blocks.md`, `docs/pipeline.md`.
+**In:** kernels `biquad` and `biquad_real` in `sdrk-core` (states, `Scalar`, `Reference`, facade delegation) and `sdrk_core::num::q14_from_f64`; the design functions `biquad_coefs`, `butterworth_sos`, `to_q14` and `to_f32_sos` in `sdrk-blocks`; the block `biquad` with description; its pipeline kind and the regenerated schema; the CTCSS high-pass in `nfm_receiver` and an audio low-pass option in `am_receiver` and `ssb_receiver`; golden cases; suite cases; the end-to-end checks of §6; the SIMD decision and counts of §7; `docs/kernels.md`, `docs/timing.md`, `docs/blocks.md`, `docs/pipeline.md`.
 
 **Out:** filter designs other than Butterworth and the four cookbook sections (Chebyshev, elliptic, shelving and peaking EQ), error-feedback (noise-shaped) Q15 biquads, lattice structures, CIC, FM stereo.
 
@@ -225,7 +225,7 @@ The construction pattern, descriptions, storage and parameter rules of M09 §4�
 
 ### 5. Testkit
 
-- Suite cases (Fallback vs Reference, invariance with 20 chunk plans): `biquad_c32`, `biquad_cq15`, `biquad_real_f32`, `biquad_real_q15`, `extremes_m22`; block case `block_biquad_response`.
+- Suite cases (Scalar vs Reference, invariance with 20 chunk plans): `biquad_c32`, `biquad_cq15`, `biquad_real_f32`, `biquad_real_q15`, `extremes_m22`; block case `block_biquad_response`.
 
 ### 6. End-to-end checks
 
@@ -236,21 +236,21 @@ The construction pattern, descriptions, storage and parameter rules of M09 §4�
 
 ### 7. SIMD backend and instruction counts
 
-The rules of M13 and of the SIMD optimization apply to every new kernel unchanged (decisions D1–D14; `docs/backends.md`, `docs/performance.md`, `docs/decisions-log.md`). A new kernel gets level paths in `sdrk-backend-simd` for every level the backend supports (x86-64 SSE2, SSE4.2 where it differs, AVX2, AVX-512, AArch64 NEON, wasm32 SIMD128; run-time detection with the feature `std`; a generic `fearless_simd` path as the fallback of every level-specific path, D1) whenever vectorization pays off. A kernel whose work is a per-sample recursion cannot be vectorized without changing its result; it stays with the fallback, is added to the "Not accelerated" list of `docs/backends.md` with the reason, and is counted as `info` against the fallback. For every accelerated kernel:
+The rules of M13 and of the SIMD optimization apply to every new kernel unchanged (decisions D1–D14; `docs/backends.md`, `docs/performance.md`, `docs/decisions-log.md`). A new kernel gets level paths in `sdrk-backend-simd` for every level the backend supports (x86-64 SSE2, SSE4.2 where it differs, AVX2, AVX-512, AArch64 NEON, wasm32 SIMD128; run-time detection with the feature `std`; a generic `fearless_simd` path as the fallback of every level-specific path, D1) whenever vectorization pays off. A kernel whose work is a per-sample recursion cannot be vectorized without changing its result; it stays with the scalar, is added to the "Not accelerated" list of `docs/backends.md` with the reason, and is counted as `info` against the scalar. For every accelerated kernel:
 
-1. **Contract:** the class of the fallback. Bit-exact kernels are bit-exact with `Fallback` on every level; tolerance kernels meet the SNR of their contract; FMA only where the contract allows it (D5).
-2. **Verification:** a `backend_vs_fallback_*` suite case and a property test against the fallback at every level (the CI jobs `test_x64_linux_fixed_arch`, `test_x64_linux_sde_*`, `test_arm64_linux*` and `test_wasm32` run them); a level-specific rounding or saturation path also gets an exhaustive or boundary sweep like `convert_out_sweep`, run by the nightly jobs `sweep_*`.
+1. **Contract:** the class of the scalar. Bit-exact kernels are bit-exact with `Scalar` on every level; tolerance kernels meet the SNR of their contract; FMA only where the contract allows it (D5).
+2. **Verification:** a `backend_vs_scalar_*` suite case and a property test against the scalar at every level (the CI jobs `test_x64_linux_fixed_arch`, `test_x64_linux_sde_*`, `test_arm64_linux*` and `test_wasm32` run them); a level-specific rounding or saturation path also gets an exhaustive or boundary sweep like `convert_out_sweep`, run by the nightly jobs `sweep_*`.
 3. **Counting:** the kernel in `benches/kernels` (`count run`, `count accuracy`), one entry per level in `benches/limits.json` against the fair reference named below, `cargo xtask count --platform x86_64`, `x86_64-avx512`, `aarch64` and `wasm32` pass, the files in `benches/results/` are committed and `docs/performance.md` gets the rows. Release limit 1.10×, goal ≤ 1.00× (D14); the accuracy rule applies. An entry that cannot meet its limit yet carries a waiver that names an open item.
-4. **Facade:** `backend_for` reports `simd` for the kernel; `RUSTFLAGS="--cfg sdrk_fallback_only"` still restores the fallback.
+4. **Facade:** `backend_for` reports `simd` for the kernel; `RUSTFLAGS="--cfg sdrk_scalar_only"` still restores the scalar.
 5. **Embedded backends:** M16–M18 accelerate the kernels listed in their own milestones. If one of them is implemented after this milestone, it decides there whether to include the new kernels.
 | Kernel | Accelerated | Reason | Count |
 | --- | --- | --- | --- |
-| `biquad_real` (f32, Q15) | no | every output depends on the previous output of the same section (a recursion); sections are in series | `info` against the fallback |
-| `biquad` (C32, CQ15) | conditional | `re` and `im` are two independent recursions with the same coefficients and can run in two lanes of one vector with the same operation order per lane (bit-exact with the fallback in f32 and Q15). Implement this path where it saves at least 25 % of the instructions against the fallback at that level; otherwise keep the fallback there and record the measured numbers | against the fallback at every level: `dev` where the two-lane path exists (goal: ≤ 0.75× of the fallback), `info` elsewhere |
+| `biquad_real` (f32, Q15) | no | every output depends on the previous output of the same section (a recursion); sections are in series | `info` against the scalar |
+| `biquad` (C32, CQ15) | conditional | `re` and `im` are two independent recursions with the same coefficients and can run in two lanes of one vector with the same operation order per lane (bit-exact with the scalar in f32 and Q15). Implement this path where it saves at least 25 % of the instructions against the scalar at that level; otherwise keep the scalar there and record the measured numbers | against the scalar at every level: `dev` where the two-lane path exists (goal: ≤ 0.75× of the scalar), `info` elsewhere |
 
-> **Amendment 2026-10-27 (maintainer direction, D15 to D18):** the table above is replaced for the biquads. `biquad` and `biquad_real` are accelerated for all four types at every level with a wavefront over the sections (two consecutive sections in the lanes of one vector, the second one sample behind the first; bit-exact with the fallback, D18), and the 25 % rule no longer applies. The SIMD entries are judged against KFR 7.2.0 (`f32`, `C32`; CMSIS-DSP 1.18.0 generic C at `simd128`) with status `release` (D15), and against our fallback (`Q15`, `CQ15`) with status `info`, because our own fallback is no fair gate for a SIMD branch (D21); four additional entries `<kernel>_fallback` judge the fallbacks against CMSIS-DSP 1.18.0 generic C, status `release` (D16). All of them are within the release limit at every level (`docs/performance.md`); `biquad_real_fallback` misses the goal at `sse2`, `sse4.2` and `avx2` (open item M22-9).
+> **Amendment 2026-10-27 (maintainer direction, D15 to D18):** the table above is replaced for the biquads. `biquad` and `biquad_real` are accelerated for all four types at every level with a wavefront over the sections (two consecutive sections in the lanes of one vector, the second one sample behind the first; bit-exact with the scalar, D18), and the 25 % rule no longer applies. The SIMD entries are judged against KFR 7.2.0 (`f32`, `C32`; CMSIS-DSP 1.18.0 generic C at `simd128`) with status `release` (D15), and against our scalar (`Q15`, `CQ15`) with status `info`, because our own scalar is no fair gate for a SIMD branch (D21); four additional entries `<kernel>_scalar` judge the scalars against CMSIS-DSP 1.18.0 generic C, status `release` (D16). All of them are within the release limit at every level (`docs/performance.md`); `biquad_real_scalar` misses the goal at `sse2`, `sse4.2` and `avx2` (open item M22-9).
 >
-> **Superseded in part 2026-10-28 (D26, D29):** KFR 7.2.0 gates `biquad` C32 and `biquad_real` f32 at `simd128` too, CMSIS-DSP's generic C is information there (D29, open item M22-8 closed); `biquad_real_fallback` meets the goal of 1.00 at every level (D26, open item M22-9 closed).
+> **Superseded in part 2026-10-28 (D26, D29):** KFR 7.2.0 gates `biquad` C32 and `biquad_real` f32 at `simd128` too, CMSIS-DSP's generic C is information there (D29, open item M22-8 closed); `biquad_real_scalar` meets the goal of 1.00 at every level (D26, open item M22-9 closed).
 
 ### 8. Documentation
 
@@ -282,8 +282,8 @@ All stateful Rust golden tests run whole and in random chunks (ChunkPlan seed = 
 6. Q15 limit cycle: after the input becomes silent, the output of the `butter4_lp` filter settles to a limit cycle or zero; record the largest amplitude in `docs/kernels.md` and assert it is at most 16 LSB.
    > **Note 2026-10-27 (implementer decision, D24):** met for `butter4_lp` (1 LSB). The Q15 cutoff guard of the block stays `fs / 500` as specified in §3; the growth of the limit cycle at lower cutoffs (1, 5 and 54 LSB at 0.1, 0.05 and 0.02 fs) is documented in `docs/kernels.md` and `docs/blocks.md`.
 7. Extremes (`extremes_m22`): no panic on silence, full scale, NaN and ±∞ (f32), and the Q15 corners.
-8. SIMD: where the two-lane path exists, `backend_vs_fallback_biquad` is bit-exact at every level; the counts pass their limits.
-   > **Amendment 2026-10-27 (maintainer direction, D15 to D18):** the two-lane path is replaced by the wavefront of D18 for all four types at every level, so `backend_vs_fallback_biquad` and `sdrk-backend-simd/tests/biquad.rs` are bit-exact at every level for all four types; the counts are judged against KFR 7.2.0 (`f32`, `C32`; CMSIS-DSP 1.18.0 at `simd128`) and our fallback (`Q15`, `CQ15`) (D15), and the fallbacks against CMSIS-DSP 1.18.0 (D16).
+8. SIMD: where the two-lane path exists, `backend_vs_scalar_biquad` is bit-exact at every level; the counts pass their limits.
+   > **Amendment 2026-10-27 (maintainer direction, D15 to D18):** the two-lane path is replaced by the wavefront of D18 for all four types at every level, so `backend_vs_scalar_biquad` and `sdrk-backend-simd/tests/biquad.rs` are bit-exact at every level for all four types; the counts are judged against KFR 7.2.0 (`f32`, `C32`; CMSIS-DSP 1.18.0 at `simd128`) and our scalar (`Q15`, `CQ15`) (D15), and the scalars against CMSIS-DSP 1.18.0 (D16).
    >
    > **Superseded in part 2026-10-28 (D29):** `f32` and `C32` are judged against KFR 7.2.0 at `simd128` too; CMSIS-DSP is information there.
 9. Block rules: description, exact arena, no block struct larger than 512 bytes.
@@ -295,7 +295,7 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-te
 
 ## Deliverables checklist
 
-- [x] Kernels `biquad`, `biquad_real` with states, fallback, reference, delegation; `q14_from_f64`
+- [x] Kernels `biquad`, `biquad_real` with states, scalar, reference, delegation; `q14_from_f64`
 - [x] Design functions `biquad_coefs`, `butterworth_sos`, `to_q14`, `to_f32_sos`
 - [x] Block `biquad`, pipeline kind, regenerated schema; updated flows with YAML twins
 - [x] SIMD decision for `biquad` (two-lane path where it pays off), counts and limits (amended: wavefront for all four types, D15 to D18)
@@ -306,12 +306,12 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-te
 
 Complete:
 
-- Kernels `biquad` and `biquad_real` with states, fallback, reference and delegation (the facade delegates both to the backend); `q14_from_f64`. The `f32`/`C32` operation order is the one of D20, the flush schedule the one of D17.
+- Kernels `biquad` and `biquad_real` with states, scalar, reference and delegation (the facade delegates both to the backend); `q14_from_f64`. The `f32`/`C32` operation order is the one of D20, the flush schedule the one of D17.
 - Design functions `biquad_coefs`, `butterworth_sos`, `to_q14`, `to_f32_sos`.
 - The `biquad` block, its pipeline kind and the regenerated schema; the updated flows `nfm_receiver`, `am_receiver` and `ssb_receiver` with their YAML twins. The SSB flow (delivered by M21) uses the audio low-pass (order 4, 2800 Hz) and E2E-SSB stays within its thresholds; E2E-AM keeps its thresholds.
-- SIMD (amended, D15 to D19): the wavefront of D18 for all four types at every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`, portable), bit-exact with the fallback. Counts: every `biquad*` entry of `benches/limits.json` is within the limit of 1.10 on all four platforms in full `cargo xtask count` runs (`benches/results/`, `docs/performance.md`); `f32`/`C32` against KFR 7.2.0 at every level (`simd128` since D29) and the fallbacks against CMSIS-DSP 1.18.0 are `release`, `Q15`/`CQ15` against our fallback are `info` (D21).
+- SIMD (amended, D15 to D19): the wavefront of D18 for all four types at every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`, portable), bit-exact with the scalar. Counts: every `biquad*` entry of `benches/limits.json` is within the limit of 1.10 on all four platforms in full `cargo xtask count` runs (`benches/results/`, `docs/performance.md`); `f32`/`C32` against KFR 7.2.0 at every level (`simd128` since D29) and the scalars against CMSIS-DSP 1.18.0 are `release`, `Q15`/`CQ15` against our scalar are `info` (D21).
 - Golden cases (seeds 424 to 429 and the design cases, regenerated with Python 3.12, `--check` passes), suite cases, invariance and extremes; the thresholds of the block tests and of E2E-NFM with CTCSS, for Q15 the separately stated ones (notch 34 dB, SINAD loss 1.1 dB, D23; the suite case `e2e_nfm_ctcss_q15` checks the SINAD loss); the silence check of §4 in `f32` (exactly zero) and Q15 (at most 321 LSB, D22). No specified check is `#[ignore]`d.
 - The Q15 cutoff guard `fs / 500` with the limit cycle of low cutoffs documented (D24); the node name `audio_filter` (D25).
-- Documentation and the decisions log (D15 to D30). Open items M22-1, M22-2, M22-3, M22-6, M22-8, M22-9 and M22-10 are closed (M22-8: KFR is built for wasm32 in its own Emscripten configuration and gates `simd128` too, 0.83 for `biquad_real` and 0.44 for `biquad` C32, D29; M22-9: `biquad_real_fallback` at 0.99, 0.98 and 0.95 of CMSIS-DSP at `sse2`, `sse4.2` and `avx2`, D26; M22-10: the biquads are in the Cortex-M4 report next to CMSIS-DSP built with the DSP extension, D27, with the `i32` form of the `Q15` cascade on 32-bit targets, D28, and both sides built for the Cortex-M4 since D30).
+- Documentation and the decisions log (D15 to D30). Open items M22-1, M22-2, M22-3, M22-6, M22-8, M22-9 and M22-10 are closed (M22-8: KFR is built for wasm32 in its own Emscripten configuration and gates `simd128` too, 0.83 for `biquad_real` and 0.44 for `biquad` C32, D29; M22-9: `biquad_real_scalar` at 0.99, 0.98 and 0.95 of CMSIS-DSP at `sse2`, `sse4.2` and `avx2`, D26; M22-10: the biquads are in the Cortex-M4 report next to CMSIS-DSP built with the DSP extension, D27, with the `i32` form of the `Q15` cascade on 32-bit targets, D28, and both sides built for the Cortex-M4 since D30).
 
-No open item is left. In the Cortex-M4 report, which has no limits, the fallback is above CMSIS-DSP for `biquad` C32 (1.12), `biquad` CQ15 (1.24) and `biquad_real` Q15 (1.14), and `biquad_real` f32 is at 0.97 (D30). This is expected without an SDRk SIMD or DSP-extension backend for the Cortex-M4 and is reported as information (D31; the like-with-like comparison belongs to the `arm-dsp` backend of M18).
+No open item is left. In the Cortex-M4 report, which has no limits, the scalar is above CMSIS-DSP for `biquad` C32 (1.12), `biquad` CQ15 (1.24) and `biquad_real` Q15 (1.14), and `biquad_real` f32 is at 0.97 (D30). This is expected without an SDRk SIMD or DSP-extension backend for the Cortex-M4 and is reported as information (D31; the like-with-like comparison belongs to the `arm-dsp` backend of M18).

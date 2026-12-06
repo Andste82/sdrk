@@ -48,13 +48,13 @@ const SINE_OFFSET: usize = 3072;
 ///   `k = 0`).
 ///
 /// ```
-/// use sdrk_core::{kernels::scramble::Scramble, Fallback, C32};
+/// use sdrk_core::{kernels::scramble::Scramble, Scalar, C32};
 /// let x = [C32::new(1.0, 2.0); 4];
 /// let mut y = [C32::default(); 4];
-/// Fallback.scramble(&x, &[0, 1, 2, 3], 2, false, &mut y)?;
+/// Scalar.scramble(&x, &[0, 1, 2, 3], 2, false, &mut y)?;
 /// assert_eq!(y, [C32::new(1.0, 2.0), C32::new(-2.0, 1.0), C32::new(-1.0, -2.0), C32::new(2.0, -1.0)]);
 /// let mut back = [C32::default(); 4];
-/// Fallback.scramble(&y, &[0, 1, 2, 3], 2, true, &mut back)?;
+/// Scalar.scramble(&y, &[0, 1, 2, 3], 2, true, &mut back)?;
 /// assert_eq!(back, x);
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -278,7 +278,7 @@ fn one_cq15(x: CQ15, k: u32, bits: u32) -> CQ15 {
 /// [`split_index`]); for `bits ≥ 3` the `rotate` product `(re c − im s, re s + im c)` in `f32`
 /// without FMA with `c = COS_F32[i]`, `s = COS_F32[(i + 3072) & 4095]`, `i = k << (12 − bits)`.
 /// `bits` outside 1 to 8 is `InvalidParameter`. For backend crates (vector tails) and tests;
-/// the fallback computes every sample with the same formula.
+/// the scalar computes every sample with the same formula.
 ///
 /// ```
 /// use sdrk_core::{kernels::scramble::scramble_one_c32, tables::COS_F32, C32};
@@ -302,7 +302,7 @@ pub fn scramble_one_c32(x: C32, k: u32, bits: u32) -> Result<C32> {
 /// masked to `bits` bits inside): for `bits ≤ 2` the exact quadrant map `cq15_quadrant(x, q)`
 /// (saturating negation); for `bits ≥ 3` `cq15_mul(x, (COS_Q15[i], COS_Q15[(i + 3072) & 4095]))`
 /// in `i32`, `i = k << (12 − bits)` (the `rotate` product). `bits` outside 1 to 8 is
-/// `InvalidParameter`. For backend crates (vector tails) and tests; the fallback computes every
+/// `InvalidParameter`. For backend crates (vector tails) and tests; the scalar computes every
 /// sample with the same formula.
 ///
 /// ```

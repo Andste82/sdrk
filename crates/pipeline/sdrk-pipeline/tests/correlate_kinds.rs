@@ -60,7 +60,7 @@ fn the_kind_is_registered_with_its_kernel() {
     assert_eq!(f.description().kind, "correlate");
     assert_eq!(registry.descriptions().count(), 85);
     let level = sdrk::backend_for("xcorr_fft", sdrk::SampleType::C32);
-    assert!(matches!(level, "simd" | "fallback"), "{level}");
+    assert!(matches!(level, "simd" | "scalar"), "{level}");
 }
 
 #[test]

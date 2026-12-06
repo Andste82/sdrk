@@ -1,6 +1,6 @@
 //! The interpolated-table NCO of liquid-dsp 1.8.3 (MIT): `nco_crcf` of type `LIQUID_VCO_INTERP`
 //! with the pilot loop of `stereo_pll` around it (`benches/refs/liquid-nco.c`, cfg
-//! `has_liquidnco`), the scalar reference of the `f32` `stereo_pll` fallback.
+//! `has_liquidnco`), the scalar reference of the `f32` `stereo_pll` scalar.
 //!
 //! liquid's table has 1024 entries (a value and a slope each), its phase is a 32-bit word, and
 //! `nco_crcf_adjust_frequency` / `nco_crcf_adjust_phase` reduce a phase in radians modulo two

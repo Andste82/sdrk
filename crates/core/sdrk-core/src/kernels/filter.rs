@@ -88,11 +88,11 @@ impl<T: ComplexSample, Taps: AsRef<[T::Real]>, Hist: AsRef<[T]> + AsMut<[T]>> Ti
 /// Complex FIR filter with real taps.
 ///
 /// ```
-/// use sdrk_core::{kernels::filter::{Fir, FirState}, Fallback, C32};
+/// use sdrk_core::{kernels::filter::{Fir, FirState}, Scalar, C32};
 /// let mut state = FirState::<C32, _, _>::new([0.5f32, 0.5], [C32::default(); 1])?;
 /// let input = [C32::new(2.0, 0.0), C32::new(4.0, 2.0)];
 /// let mut output = [C32::default(); 2];
-/// Fallback.fir(&mut state, &input, &mut output)?;
+/// Scalar.fir(&mut state, &input, &mut output)?;
 /// assert_eq!(output, [C32::new(1.0, 0.0), C32::new(3.0, 1.0)]);
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```

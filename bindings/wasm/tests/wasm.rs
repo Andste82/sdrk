@@ -1,7 +1,7 @@
 //! The JavaScript API, called from Rust under `wasm-bindgen-test` in Node, Chrome and Firefox.
 //!
 //! Build and run: `cargo xtask wasm-test` (see `docs/wasm.md`). The test build decides what the
-//! receive test checks: with `--cfg sdrk_fallback_only` (the scalar build) the audio must match
+//! receive test checks: with `--cfg sdrk_scalar_only` (the scalar build) the audio must match
 //! the committed fixture bit for bit, otherwise the SINAD must stay within 0.5 dB of it.
 #![cfg(target_arch = "wasm32")]
 #![allow(
@@ -219,17 +219,17 @@ fn building_an_invalid_flow_throws_an_sdrk_error_with_diagnostics() {
 fn backends_names_the_backend_of_every_kernel() {
     let b = backends();
     let rotate = string(&b, "rotate");
-    if cfg!(any(sdrk_fallback_only, not(target_feature = "simd128"))) {
-        assert_eq!(rotate, "fallback");
-        assert_eq!(string(&b, "fir"), "fallback");
+    if cfg!(any(sdrk_scalar_only, not(target_feature = "simd128"))) {
+        assert_eq!(rotate, "scalar");
+        assert_eq!(string(&b, "fir"), "scalar");
     } else {
         assert_eq!(rotate, "simd");
         assert_eq!(string(&b, "fir_decimate"), "simd");
     }
     assert_eq!(string(&b, "ddc"), "chained");
-    assert_eq!(string(&b, "squelch"), "fallback");
-    assert_eq!(string(&b, "stereo_pll"), "fallback");
-    assert_eq!(string(&b, "preemph_limit"), "fallback");
+    assert_eq!(string(&b, "squelch"), "scalar");
+    assert_eq!(string(&b, "stereo_pll"), "scalar");
+    assert_eq!(string(&b, "preemph_limit"), "scalar");
 }
 
 #[wasm_bindgen_test]
@@ -241,8 +241,8 @@ fn fm_receive_meets_sinad_and_the_reproducibility_rule() {
     let audio = receive(&mut pipeline, &cu8);
     let sinad = audio_sinad(&audio);
     assert!(sinad >= 40.0, "SINAD {sinad} dB");
-    if cfg!(sdrk_fallback_only) {
-        // Fallback everywhere: the result is identical on every platform.
+    if cfg!(sdrk_scalar_only) {
+        // Scalar everywhere: the result is identical on every platform.
         assert_eq!(audio.len(), fixture.audio_samples);
         assert_eq!(sha256_hex(&f32_bytes(&audio)), fixture.audio_sha256);
     } else {

@@ -695,19 +695,19 @@ impl Qam {
 /// soft bits. The output holds `bits_per_symbol` soft bits per input symbol, so its length must
 /// be `input.len() * qam.bits_per_symbol()`.
 ///
-/// Every implementation gives the bits of the fallback (the class is bit-exact against this
+/// Every implementation gives the bits of the scalar (the class is bit-exact against this
 /// `f32` form); the `Reference` evaluates the same definition in `f64` with the exact `√E`
 /// and rounds once, the achievable optimum (D1413).
 ///
 /// ```
 /// use sdrk_core::kernels::constellation::{Qam, QamSoftBits};
-/// use sdrk_core::{Fallback, C32};
+/// use sdrk_core::{Scalar, C32};
 /// let q = Qam::Qam16;
 /// let mut bits = [0.0f32; 4];
 /// // The point of symbol 0b1110: in-phase level +1 (bits 11), quadrature level +3 (bits 10).
-/// Fallback.qam_soft_bits(q, &[q.point(0b1110)], &mut bits, 1.0)?;
+/// Scalar.qam_soft_bits(q, &[q.point(0b1110)], &mut bits, 1.0)?;
 /// assert_eq!(bits.map(|b| b > 0.0), [true, true, true, false]);
-/// assert!(Fallback.qam_soft_bits(q, &[q.point(0)], &mut [0.0; 3], 1.0).is_err());
+/// assert!(Scalar.qam_soft_bits(q, &[q.point(0)], &mut [0.0; 3], 1.0).is_err());
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
 pub trait QamSoftBits<T: ComplexSample> {

@@ -1,26 +1,26 @@
-//! Vector twins of the cosine-table lookup of the `rotate` and `fm_mod` fallbacks.
+//! Vector twins of the cosine-table lookup of the `rotate` and `fm_mod` scalars.
 //!
 //! The results are bit-exact with `sdrk_core`'s scalar code: the same table entries, the same
 //! order of f32 operations (no fused multiply-add) and the same integer arithmetic.
 //!
 //! # Entry tables (feature `nco-tables`)
 //!
-//! The fallback interpolates `a + (b - a) * f` between `COS_F32[i]` and `COS_F32[i + 1]` for
+//! The scalar interpolates `a + (b - a) * f` between `COS_F32[i]` and `COS_F32[i + 1]` for
 //! the cosine (`i` = bits 20 to 31 of the phase) and between `COS_F32[j]` and `COS_F32[j + 1]`
 //! for the sine, with `j = (i - 1024) mod 4096`: the sine index is that of `phase - 2^30`, and
 //! the low 20 bits of `2^30` are zero. So both lookups depend on `i` alone, and
 //! [`COS_SIN_F32`] keeps one 16-byte entry `[cos a, sin a, cos b - cos a, sin b - sin a]` per
-//! index (64 KiB), built at compile time with the same f32 subtraction the fallback does at run
+//! index (64 KiB), built at compile time with the same f32 subtraction the scalar does at run
 //! time. One load per sample replaces four, the low half of an entry is already the interleaved
 //! output pair and the high half holds the matching differences, so `a + d * f` comes out in
 //! output order. The differences are stored times `2^-20` (exact: they are normal numbers far
 //! above the subnormal range), so that they multiply the integer fraction `p & 0xF_FFFF` itself:
-//! `(d * 2^-20) * F` is the same real number as the fallback's `d * (F * 2^-20)`, so it rounds
+//! `(d * 2^-20) * F` is the same real number as the scalar's `d * (F * 2^-20)`, so it rounds
 //! to the same f32. [`COS_SIN_Q15`] is the same layout in Q15 (8-byte entries, 32 KiB): the
-//! fallback's `a + round_shift((b - a) * f15, 15)` with `f15 < 2^15` is exactly the rounding
+//! scalar's `a + round_shift((b - a) * f15, 15)` with `f15 < 2^15` is exactly the rounding
 //! high multiplication of `pmulhrsw` (SSSE3), `sqrdmulh` (NEON) and `i16x8.q15mulr_sat_s`
 //! (SIMD128), whose saturation needs `-32768 * -32768` and cannot occur. The interpolated value
-//! lies between `a` and `b`, so the wrapping 16-bit addition is exact and the fallback's final
+//! lies between `a` and `b`, so the wrapping 16-bit addition is exact and the scalar's final
 //! saturation never acts.
 //!
 //! Without the feature (the default of the backend; the facade enables it on x86-64 and
@@ -28,13 +28,13 @@
 //!
 //! # The `C32` oscillator of `rotate` and `oscillate`
 //!
-//! The fallback of these two kernels does not interpolate linearly: it takes the second-order
+//! The scalar of these two kernels does not interpolate linearly: it takes the second-order
 //! Taylor step `cos(a + d) = C - d (S + C h)`, `sin(a + d) = S + d (C - S h)` from the table
 //! point `a` below the phase (`C = cos a`, `S = sin a`, `d = (p & 0xF_FFFF) * PHASE_UNIT_F32`,
 //! `h = d / 2`; `nco_f32` of `sdrk-core`). [`NCO_F32`] keeps `[C, S, S, -C]` per index (64 KiB,
 //! feature `nco-tables`): the low half of an entry is `V = (C, S)`, the high half
 //! `W = (S, -C)`, and `V - D (W + V H)` with `D = (d, d)` and `H = (h, h)` is the interleaved
-//! output pair. Its sine lane `S - d (-C + S h)` is the fallback's `S + d (C - S h)` bit for bit:
+//! output pair. Its sine lane `S - d (-C + S h)` is the scalar's `S + d (C - S h)` bit for bit:
 //! the negations are exact and the rounding to nearest is symmetric (a zero of `C - S h`
 //! may change its sign, but it is multiplied by `d` and added to `S`, which is not zero then).
 
@@ -198,7 +198,7 @@ fn fraction_units<S: SimdToken>(p: S::u32s) -> S::f32s {
 }
 
 /// The interleaved `(cos, sin)` of the phases `p` with linear interpolation, as `cos_sin_f32`
-/// of the fallback: the pairs of lanes `0..h/2` and of lanes `h/2..h`.
+/// of the scalar: the pairs of lanes `0..h/2` and of lanes `h/2..h`.
 #[inline(always)]
 pub(crate) fn cos_sin_f32<S: SimdToken>(simd: S, p: S::u32s) -> (S::f32s, S::f32s) {
     #[cfg(feature = "nco-tables")]
@@ -235,7 +235,7 @@ pub(crate) fn cos_sin_f32<S: SimdToken>(simd: S, p: S::u32s) -> (S::f32s, S::f32
 }
 
 /// The interleaved `(cos, sin)` of the phases `p` of the `C32` oscillator of `rotate` and
-/// `oscillate`, as `nco_f32` of the fallback (see the module documentation): the pairs of
+/// `oscillate`, as `nco_f32` of the scalar (see the module documentation): the pairs of
 /// lanes `0..h/2` and of lanes `h/2..h`.
 #[inline(always)]
 pub(crate) fn nco_f32<S: SimdToken>(simd: S, p: S::u32s) -> (S::f32s, S::f32s) {
@@ -280,7 +280,7 @@ fn interp_q15<S: SimdToken>(simd: S, idx: S::u32s, f15: S::i32s) -> S::i32s {
 }
 
 /// `(cos, sin)` of the phases `p` as Q15 values in `i32` lanes, as `cos_sin_q15` of the
-/// fallback.
+/// scalar.
 #[inline(always)]
 pub(crate) fn cos_sin_q15<S: SimdToken>(simd: S, p: S::u32s) -> (S::i32s, S::i32s) {
     #[cfg(feature = "nco-tables")]
@@ -471,7 +471,7 @@ pub(crate) mod x86 {
         _mm_mul_ps(fraction_x4(p), _mm_set1_ps(PHASE_UNIT_F32))
     }
 
-    /// Interleaved `(cos, sin)` of the `C32` oscillator (`nco_f32` of the fallback) of four
+    /// Interleaved `(cos, sin)` of the `C32` oscillator (`nco_f32` of the scalar) of four
     /// phases: samples 0 and 1, samples 2 and 3.
     #[target_feature(enable = "sse2")]
     #[inline]
@@ -756,7 +756,7 @@ pub(crate) mod neon {
         )
     }
 
-    /// Interleaved `(cos, sin)` of the `C32` oscillator (`nco_f32` of the fallback) of four
+    /// Interleaved `(cos, sin)` of the `C32` oscillator (`nco_f32` of the scalar) of four
     /// phases: samples 0 and 1, samples 2 and 3 (see the module documentation).
     #[target_feature(enable = "neon")]
     #[inline]
@@ -866,7 +866,7 @@ pub(crate) mod wasm {
         f32x4_sub(v, f32x4_mul(d, f32x4_add(w, f32x4_mul(v, h))))
     }
 
-    /// Interleaved `(cos, sin)` of the `C32` oscillator (`nco_f32` of the fallback) of four
+    /// Interleaved `(cos, sin)` of the `C32` oscillator (`nco_f32` of the scalar) of four
     /// phases: samples 0 and 1, samples 2 and 3.
     #[cfg(feature = "nco-tables")]
     #[inline(always)]
@@ -892,9 +892,9 @@ pub(crate) mod wasm {
     }
 
     /// [`nco_f32_x4`] from `COS_F32` itself, planar: `C` and `S` of the four samples in a
-    /// vector each (eight scalar reads at byte offsets computed in the vector), the fallback's
+    /// vector each (eight scalar reads at byte offsets computed in the vector), the scalar's
     /// `C - d (S + C h)` and `S + d (C - S h)` on the four lanes, then two shuffles into output
-    /// order. No negation is needed, so every lane is the fallback's expression itself.
+    /// order. No negation is needed, so every lane is the scalar's expression itself.
     #[cfg(not(feature = "nco-tables"))]
     #[inline(always)]
     pub(crate) fn nco_f32_x4(p: v128) -> (v128, v128) {
@@ -963,7 +963,7 @@ pub(crate) mod wasm {
     /// `(cos, sin)` as a `CQ15` pair per lane of four phases from `COS_Q15` itself: the pairs
     /// `[c[i], c[i + 1]]` of the cosine and the sine of every phase as one 32-bit value each,
     /// `a` and `b` apart by two shuffles (`a` in output order), then the interpolation of the
-    /// fallback with `i16x8.q15mulr_sat_s` (see the module documentation: `|b - a| <= 51` and
+    /// scalar with `i16x8.q15mulr_sat_s` (see the module documentation: `|b - a| <= 51` and
     /// `f15 < 2^15`, so the product never saturates and the 16-bit sums are exact).
     #[cfg(not(feature = "nco-tables"))]
     #[inline(always)]
@@ -1034,7 +1034,7 @@ mod tests {
     use crate::level::dispatch;
 
     #[test]
-    fn every_entry_holds_the_neighbours_of_the_fallback_lookup() {
+    fn every_entry_holds_the_neighbours_of_the_scalar_lookup() {
         for i in 0..4096 {
             let j = (i + 3072) % 4096;
             let [c, s, dc, ds] = COS_SIN_F32.0[i];

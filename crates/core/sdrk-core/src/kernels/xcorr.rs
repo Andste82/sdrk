@@ -26,7 +26,7 @@ use core::marker::PhantomData;
 
 use sdrk_device::Ratio;
 
-use crate::Fallback;
+use crate::Scalar;
 use crate::error::{Error, Result};
 use crate::kernels::fft::{Direction, Fft, FftPlan, Scaling, log2_of};
 use crate::timing::{Delay, Progress, Timing};
@@ -65,7 +65,7 @@ fn check_len(expected: usize, got: usize) -> Result<()> {
     }
 }
 
-/// Writes `H = FFT_N{taps padded to N}` into `spectrum` with the `Fallback` forward FFT of the
+/// Writes `H = FFT_N{taps padded to N}` into `spectrum` with the `Scalar` forward FFT of the
 /// plan, exactly as [`XcorrFftState::new`] does (for build scripts and offline tools that
 /// generate a table for [`XcorrFftState::from_spectrum`]).
 ///
@@ -98,7 +98,7 @@ pub fn xcorr_spectrum<Tw: AsRef<[C32]>>(
         .ok_or_else(internal)?;
     head.copy_from_slice(taps);
     tail.fill(C32::ZERO);
-    Fallback.fft(fft, spectrum, Direction::Forward, Scaling::Default)?;
+    Scalar.fft(fft, spectrum, Direction::Forward, Scaling::Default)?;
     Ok(())
 }
 
@@ -114,7 +114,7 @@ pub fn xcorr_spectrum<Tw: AsRef<[C32]>>(
 /// ```
 /// use sdrk_core::kernels::fft::FftPlan;
 /// use sdrk_core::kernels::xcorr::{XcorrFft, XcorrFftState};
-/// use sdrk_core::{C32, Fallback};
+/// use sdrk_core::{C32, Scalar};
 /// // A two-tap filter h = [1, 0.5] with a 16-point FFT: B = 15 outputs per block.
 /// let plan = FftPlan::<C32, _>::new(16, vec![C32::default(); 8])?;
 /// let taps = [C32::new(1.0, 0.0), C32::new(0.5, 0.0)];
@@ -123,7 +123,7 @@ pub fn xcorr_spectrum<Tw: AsRef<[C32]>>(
 /// let mut input = [C32::default(); 30];
 /// input[3] = C32::new(1.0, 0.0); // an impulse at index 3
 /// let mut output = [C32::default(); 30];
-/// let p = Fallback.xcorr_fft(&mut state, &input, &mut output)?;
+/// let p = Scalar.xcorr_fft(&mut state, &input, &mut output)?;
 /// assert_eq!((p.consumed, p.produced), (30, 30));
 /// // The impulse reproduces the taps at outputs 3 and 4 (within the FFT error).
 /// assert!((output[3].re - 1.0).abs() < 1e-6 && (output[4].re - 0.5).abs() < 1e-6);
@@ -170,7 +170,7 @@ where
 {
     /// Creates a state from the `L` filter `taps` (already reversed and conjugated for a
     /// correlation): `fft` is a plan of size `N` with `N >= 2 L`; `h_store` (`N` values) is
-    /// filled with `H = FFT_N{taps padded to N}` by the `Fallback` forward FFT (so `H` has the
+    /// filled with `H = FFT_N{taps padded to N}` by the `Scalar` forward FFT (so `H` has the
     /// same bits on every backend), the `history` (`L - 1` values) is zeroed and the `scratch`
     /// takes `N` values.
     ///
@@ -349,7 +349,7 @@ where
 ///
 /// `C32`: the class is *tolerance* (SNR >= 100 dB against the f64 direct convolution of
 /// `Reference`): one forward FFT, the spectral product of [`spectral_product`] (no FMA) and one
-/// inverse FFT per block, `H` from the `Fallback` FFT of the taps on every backend.
+/// inverse FFT per block, `H` from the `Scalar` FFT of the taps on every backend.
 pub trait XcorrFft<T: ComplexSample> {
     /// Convolves `input` with the taps of the state (see the trait documentation).
     ///
@@ -451,7 +451,7 @@ fn copy_samples<T: Copy>(dst: &mut [T], src: &[T]) {
 
 /// The spectral product of one bin, `w h`, with the fixed formula of the contract: the four
 /// products `wr hr`, `wi hi`, `wr hi`, `wi hr` first, then `re = wr hr - wi hi` and
-/// `im = wr hi + wi hr` (one subtraction, one addition, no FMA; the `mul` fallback model).
+/// `im = wr hi + wi hr` (one subtraction, one addition, no FMA; the `mul` scalar model).
 ///
 /// ```
 /// use sdrk_core::kernels::xcorr::spectral_product_one;
@@ -495,7 +495,7 @@ pub fn spectral_product(w: &mut [C32], h: &[C32]) -> Result<()> {
 
 /// One overlap-save block with the FFT `fft`: the window `[history | x]` into the scratch, the
 /// forward FFT, the spectral product with `spectrum`, the inverse FFT, and the last `B` values
-/// of the scratch into `y`. The block function of `Fallback` with `fft = Fallback`.
+/// of the scratch into `y`. The block function of `Scalar` with `fft = Scalar`.
 ///
 /// # Errors
 /// `Internal` if the lengths do not fit (the state checks them), and the errors of `fft`.

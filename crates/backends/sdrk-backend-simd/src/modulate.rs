@@ -1,9 +1,9 @@
 //! `fm_mod`: frequency modulation of a real baseband signal.
 //!
-//! The phase steps `floor(x * k + 0.5)` are computed exactly like the fallback (in `f64`,
+//! The phase steps `floor(x * k + 0.5)` are computed exactly like the scalar (in `f64`,
 //! wrapped into `u32`), the running phase is a wrapping prefix sum carried from vector to
 //! vector in a register, and the oscillator values come from the same table lookup as `rotate`
-//! (see `table.rs`). Bit-exact with the fallback.
+//! (see `table.rs`). Bit-exact with the scalar.
 //!
 //! # Exact steps
 //!
@@ -13,14 +13,14 @@
 //! per call, so that `|x * k| <= 2^50`; NaN fails the test. The test is one integer maximum of
 //! the absolute values (as bit patterns) per vector, folded into the computation of the block,
 //! and one comparison per block: a block that fails is computed anyway, then the phase goes
-//! back to the start of the block and the fallback, which handles every input, overwrites it;
-//! the vector path continues after the samples of the fallback. A `Q15` input has `|x| <= 1`,
+//! back to the start of the block and the scalar, which handles every input, overwrites it;
+//! the vector path continues after the samples of the scalar. A `Q15` input has `|x| <= 1`,
 //! so its test is one comparison of `k` per call.
 //!
 //! # Level-specific paths
 //!
 //! Every SIMD level has its own path (rules in `level.rs`), with the generic code below as
-//! the fallback: the floor is `roundpd` from SSE4.1 on, the add-and-correct of the magic
+//! the scalar: the floor is `roundpd` from SSE4.1 on, the add-and-correct of the magic
 //! number on plain SSE2, the rounding mode of the addition on AVX-512 and `fcvtms` on NEON;
 //! the prefix sum is an in-lane shift-and-add scan with one cross-lane step per 128-bit block
 //! instead of whole-vector shifts; the phase of the last lane is broadcast in the register
@@ -39,7 +39,7 @@
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
 use sdrk_core::kernels::modulate::{FmMod, FmModState};
-use sdrk_core::{C32, CQ15, Fallback, Q15, Result};
+use sdrk_core::{C32, CQ15, Q15, Result, Scalar};
 
 use crate::Simd;
 use crate::level::{dispatch, is_sse2_baseline};
@@ -54,7 +54,7 @@ const MAGIC: f64 = 6_755_399_441_055_744.0;
 const STEP_BOUND: f64 = 1_125_899_906_842_624.0;
 /// Vectors per block of the input test.
 const BLOCK: usize = 16;
-/// Samples that the fallback takes over after the vector path stopped at a block that failed
+/// Samples that the scalar takes over after the vector path stopped at a block that failed
 /// the input test or at the partial last vector: at least one block at the widest level.
 const SCALAR_RUN: usize = BLOCK * 16;
 
@@ -287,7 +287,7 @@ impl FmMod<C32> for Simd {
     fn fm_mod(&self, s: &mut FmModState, input: &[f32], output: &mut [C32]) -> Result<()> {
         check_len(input.len(), output.len())?;
         let Some(limit) = input_limit(s.scale()) else {
-            return Fallback.fm_mod(s, input, output);
+            return Scalar.fm_mod(s, input, output);
         };
         let mut at = 0;
         while at < input.len() {
@@ -301,7 +301,7 @@ impl FmMod<C32> for Simd {
             at += done;
             let end = input.len().min(at + SCALAR_RUN);
             match (input.get(at..end), output.get_mut(at..end)) {
-                (Some(x), Some(y)) => Fallback.fm_mod(s, x, y)?,
+                (Some(x), Some(y)) => Scalar.fm_mod(s, x, y)?,
                 _ => return Err(internal("fm_mod block")),
             }
             at = end;
@@ -317,14 +317,14 @@ impl FmMod<CQ15> for Simd {
         // `|x| <= 1`; the level paths scale the integer input by `k / 2^15`, which must be
         // exact for that to give the same products.
         if !(k.abs() <= STEP_BOUND && k * (1.0 / 32768.0) * 32768.0 == k) {
-            return Fallback.fm_mod(s, input, output);
+            return Scalar.fm_mod(s, input, output);
         }
         let x: &[i16] = bytemuck::cast_slice(input);
         let y: &mut [i16] = bytemuck::cast_slice_mut(output);
         let (done, p) = dispatch!(simd => fm_mod_q15(simd, k, *phase, x, y));
         *phase = p;
         match (input.get(done..), output.get_mut(done..)) {
-            (Some(x), Some(y)) => Fallback.fm_mod(s, x, y),
+            (Some(x), Some(y)) => Scalar.fm_mod(s, x, y),
             _ => Err(internal("fm_mod tail")),
         }
     }
@@ -386,7 +386,7 @@ mod x86 {
     }
 
     /// The input test of a block on SSE2: every high half below that of the limit, which is
-    /// stricter than `|x| <= limit` (a value just below the limit takes the fallback).
+    /// stricter than `|x| <= limit` (a value just below the limit takes the scalar).
     #[target_feature(enable = "sse2")]
     #[inline]
     fn in_range_sse2(m: __m128i, limit: i32) -> bool {
@@ -1057,7 +1057,7 @@ mod neon {
                         .into_iter()
                         .zip(yv.chunks_exact_mut(8))
                     {
-                        // `q / 2^15` exactly, as the fallback's input.
+                        // `q / 2^15` exactly, as the scalar's input.
                         let p = scan_x4(steps_x4(vcvtq_n_f32_s32::<15>(q), kk), carry);
                         carry = vdupq_laneq_u32::<3>(p);
                         let v = vreinterpretq_s16_u32(cos_sin_q15_x4(p));

@@ -5,7 +5,7 @@
 //! golden file and each other bit for bit. The exceptions are `deemphasis` `f32` and
 //! `dc_block` `C32`, tolerance kernels of the SIMD backend whose bits may depend on the split
 //! (maintainer decision of 2026-10-29): there every split must reach the regression guard of
-//! the case (`check_guarded`; the fallback-only builds of the facade check the fallback).
+//! the case (`check_guarded`; the scalar-only builds of the facade check the scalar).
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,

@@ -19,7 +19,7 @@ use sdrk_core::kernels::decim::{
 use sdrk_core::kernels::demod::{
     DcBlock, DcBlockState, Deemphasis, DeemphasisState, QuadDemod, QuadDemodState,
 };
-use sdrk_core::{C32, CQ15, Fallback, Progress, Q15, Rate, Reference, Sample};
+use sdrk_core::{C32, CQ15, Progress, Q15, Rate, Reference, Sample, Scalar};
 use sdrk_testkit::{ChunkPlan, Pcg32, bit_exact, check_block_invariance, check_block_tolerance};
 
 const N: usize = 2500;
@@ -303,12 +303,12 @@ proptest! {
         let mut out_a = Vec::new();
         let mut out_b = Vec::new();
         // Both sides run with a small output room and resubmit the rest.
-        for (state_is_fallback, out) in [(true, &mut out_a), (false, &mut out_b)] {
+        for (state_is_scalar, out) in [(true, &mut out_a), (false, &mut out_b)] {
             let mut pos = 0;
             let mut buf = vec![CQ15::ZERO; room];
             loop {
-                let p = if state_is_fallback {
-                    Fallback.resample(&mut a, &x[pos..], &mut buf).unwrap()
+                let p = if state_is_scalar {
+                    Scalar.resample(&mut a, &x[pos..], &mut buf).unwrap()
                 } else {
                     Reference.resample(&mut b, &x[pos..], &mut buf).unwrap()
                 };
@@ -341,7 +341,7 @@ proptest! {
         let mut a = FirDecimState::<CQ15, _, _>::new(taps, vec![CQ15::ZERO; taps_n - 1], factor).unwrap();
         let mut b = a.clone();
         let (mut ya, mut yb) = (vec![CQ15::ZERO; n], vec![CQ15::ZERO; n]);
-        let pa = Fallback.fir_decimate(&mut a, &x, &mut ya).unwrap();
+        let pa = Scalar.fir_decimate(&mut a, &x, &mut ya).unwrap();
         let pb = Reference.fir_decimate(&mut b, &x, &mut yb).unwrap();
         prop_assert_eq!(pa, pb);
         prop_assert_eq!(pa.produced, n.div_ceil(factor));

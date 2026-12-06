@@ -6,11 +6,11 @@
 //! | entry | measured | comparison | information |
 //! | --- | --- | --- | --- |
 //! | `scramble_c32_b1` | facade (the SIMD path of the level) | a `±1.0` `f32` sequence formed from the index bits into a buffer + VOLK `volk_32fc_32f_multiply_32fc` through VOLK's dispatcher (no FMA in it at any level; its `generic` protokernel at `simd128`, D12): the form of srsRAN's `srsran_scrambling_c` | |
-//! | `scramble_c32_b1_fallback` | our fallback | the same sequence + VOLK's `generic` protokernel (`volk-generic.c`) | |
+//! | `scramble_c32_b1_scalar` | our scalar | the same sequence + VOLK's `generic` protokernel (`volk-generic.c`) | |
 //! | `scramble_c32_b2`, `scramble_c32_b8` | facade (the SIMD path of the level) | the phasor looked up into a buffer + VOLK `volk_32fc_x2_multiply_32fc` without FMA (`volk-nofma.c`) at `avx2`, `avx512`, `neon`; VOLK's dispatcher elsewhere (no FMA there) | VOLK's dispatcher at the FMA levels |
-//! | `scramble_c32_b2_fallback`, `scramble_c32_b8_fallback` | our fallback | the same lookup + VOLK's `generic` protokernel (`volk-generic.c`) | |
-//! | `scramble_cq15_b2`, `scramble_cq15_b8` | facade | the same lookup + CMSIS-DSP `arm_cmplx_mult_cmplx_q15` (3.13 output) | our fallback |
-//! | `scramble_cq15_b2_fallback`, `scramble_cq15_b8_fallback` | our fallback | the same CMSIS-DSP composition | |
+//! | `scramble_c32_b2_scalar`, `scramble_c32_b8_scalar` | our scalar | the same lookup + VOLK's `generic` protokernel (`volk-generic.c`) | |
+//! | `scramble_cq15_b2`, `scramble_cq15_b8` | facade | the same lookup + CMSIS-DSP `arm_cmplx_mult_cmplx_q15` (3.13 output) | our scalar |
+//! | `scramble_cq15_b2_scalar`, `scramble_cq15_b8_scalar` | our scalar | the same CMSIS-DSP composition | |
 //! | `scramble_c32_b2_dvbs2` | facade | GNU Radio `dvbs2_physical_cc`'s per-symbol switch on `R_n` (`info`, reference does different work) | |
 //! | `scramble_block` | `sdrk_blocks::ScrambleBlock<C32>`, `bits = 8`, key `prbs15` | none (`info`) | |
 //!
@@ -36,7 +36,7 @@ use std::hint::black_box;
 use cref_sys::cmsis_dsp;
 use cref_sys::{gr_dvbs2, volk_generic, volk_nofma};
 use sdrk::kernels::scramble::Scramble;
-use sdrk::{C32, CQ15, ComplexSample, Fallback, Rate, Sdrk};
+use sdrk::{C32, CQ15, ComplexSample, Rate, Scalar, Sdrk};
 use sdrk_blocks::{ArenaStorage, Block, ScrambleBlock, ScrambleConfig};
 use sdrk_core::tables::{COS_F32, COS_Q15};
 use volk_sys::lv_32fc_t;
@@ -306,14 +306,8 @@ impl Kernel for ScrambleC32K {
                 Impl::Ours => {
                     scramble_call(&Sdrk, &self.input, &self.phase, self.bits, &mut self.out);
                 }
-                Impl::Fallback => {
-                    scramble_call(
-                        &Fallback,
-                        &self.input,
-                        &self.phase,
-                        self.bits,
-                        &mut self.out,
-                    );
+                Impl::Scalar => {
+                    scramble_call(&Scalar, &self.input, &self.phase, self.bits, &mut self.out);
                 }
                 Impl::Volk | Impl::VolkGeneric | Impl::Kfr if self.bits == 1 => volk_sign_scramble(
                     match which {
@@ -366,12 +360,12 @@ impl Kernel for ScrambleC32K {
 
     fn supports(&self, which: Impl) -> bool {
         match (self.entry, which) {
-            (BiquadEntry::Simd, Impl::Ours) | (_, Impl::Fallback) => true,
+            (BiquadEntry::Simd, Impl::Ours) | (_, Impl::Scalar) => true,
             (BiquadEntry::Simd, Impl::Volk) => volk_sys::FULL,
             (BiquadEntry::Simd, Impl::VolkNoFma) => self.bits != 1 && volk_nofma::AVAILABLE,
             (BiquadEntry::Simd, Impl::Kfr) => cref_sys::kfr_ops::AVAILABLE,
             (BiquadEntry::Simd, Impl::GnuRadio) => self.bits == 2 && gr_dvbs2::AVAILABLE,
-            (BiquadEntry::Fallback, Impl::VolkGeneric) => volk_generic::AVAILABLE,
+            (BiquadEntry::Scalar, Impl::VolkGeneric) => volk_generic::AVAILABLE,
             _ => false,
         }
     }
@@ -410,7 +404,7 @@ impl Kernel for ScrambleC32K {
             Impl::GnuRadio => {
                 "GNU Radio dvbs2_physical_cc PL scrambling, the per-symbol switch on R_n (benches/refs/gr-dvbs2-plscramble.c, main at ec1bf15; reference does different work; -O3)"
             }
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -465,14 +459,8 @@ impl Kernel for ScrambleCq15K {
                 Impl::Ours => {
                     scramble_call(&Sdrk, &self.input, &self.phase, self.bits, &mut self.out);
                 }
-                Impl::Fallback => {
-                    scramble_call(
-                        &Fallback,
-                        &self.input,
-                        &self.phase,
-                        self.bits,
-                        &mut self.out,
-                    );
+                Impl::Scalar => {
+                    scramble_call(&Scalar, &self.input, &self.phase, self.bits, &mut self.out);
                 }
                 Impl::Cmsis => cmsis_scramble(
                     &self.table,
@@ -500,7 +488,7 @@ impl Kernel for ScrambleCq15K {
 
     fn supports(&self, which: Impl) -> bool {
         match (self.entry, which) {
-            (BiquadEntry::Simd, Impl::Ours) | (_, Impl::Fallback) => true,
+            (BiquadEntry::Simd, Impl::Ours) | (_, Impl::Scalar) => true,
             (_, Impl::Cmsis) => cmsis_dsp::AVAILABLE,
             _ => false,
         }
@@ -511,7 +499,7 @@ impl Kernel for ScrambleCq15K {
             Impl::Cmsis => describe_cmsis(
                 "phasor lookup into a buffer of 256 + arm_cmplx_mult_cmplx_q15 (3.13 output)",
             ),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -576,7 +564,7 @@ impl Kernel for ScrambleBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     block_call(&mut self.block, &self.input, &mut self.out);
                 }
                 other => unreachable!("scramble_block has no {other:?}"),
@@ -615,12 +603,12 @@ impl Kernel for ScrambleBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }

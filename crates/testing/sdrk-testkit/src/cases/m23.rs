@@ -2,9 +2,9 @@
 //! `real_to_complex`, their extreme inputs, the blocks `halfband_decimate` and `real_to_iq`, and the
 //! end-to-end FM receive from a real 16-bit input.
 //!
-//! Every kernel case compares `Fallback` with `Reference`, the facade with `Fallback` and runs
+//! Every kernel case compares `Scalar` with `Reference`, the facade with `Scalar` and runs
 //! the facade in 20 chunk plans; no files are read, so the cases run on microcontrollers too.
-//! The `f32` kernels are tolerance kernels (110 dB against the reference and the fallback), the
+//! The `f32` kernels are tolerance kernels (110 dB against the reference and the scalar), the
 //! Q15 kernels are bit-exact. A chunked run of the facade must equal the whole run bit for bit
 //! for every type (R6.2).
 
@@ -32,7 +32,7 @@ use sdrk_core::kernels::halfband::{
     RealToComplexState,
 };
 use sdrk_core::{
-    C32, CQ15, ComplexSample, Fallback, Q15, Rate, RealSample, Reference, Sample, Timing,
+    C32, CQ15, ComplexSample, Q15, Rate, RealSample, Reference, Sample, Scalar, Timing,
 };
 
 use super::ensure;
@@ -58,7 +58,7 @@ const OUT: usize = N.div_ceil(2);
 const NO_HISTORY: [C32; 0] = [];
 /// Chunk plans per case.
 const PLANS: u64 = 20;
-/// The tolerance of the `f32` kernels against the reference and the fallback, in dB.
+/// The tolerance of the `f32` kernels against the reference and the scalar, in dB.
 const KERNEL_DB: f64 = 110.0;
 
 #[allow(clippy::needless_pass_by_value)]
@@ -116,7 +116,7 @@ fn q15_exact<T: Sample>(
 // halfband_decimate
 // ---------------------------------------------------------------------------------------
 
-/// Fallback against Reference, the facade against the fallback and 20 chunk plans of the facade
+/// Scalar against Reference, the facade against the scalar and 20 chunk plans of the facade
 /// for `halfband_decimate` on the sample type `T`. `tolerant` selects the `f32` rules.
 fn complex_case<T, const M: usize>(
     arena: &mut Arena<'_>,
@@ -129,7 +129,7 @@ fn complex_case<T, const M: usize>(
 where
     T: ComplexSample,
     Sdrk: HalfbandDecimate<T>,
-    Fallback: HalfbandDecimate<T>,
+    Scalar: HalfbandDecimate<T>,
     Reference: HalfbandDecimate<T>,
 {
     let mut c = arena.carver();
@@ -144,7 +144,7 @@ where
     let mut a = HalfbandState::<T, _, _>::new(taps, h1)?;
     let mut b = HalfbandState::<T, _, _>::new(taps, h2)?;
     let mut d = HalfbandState::<T, _, _>::new(taps, h3)?;
-    let pa = HalfbandDecimate::<T>::halfband_decimate(&Fallback, &mut a, x, fb)?;
+    let pa = HalfbandDecimate::<T>::halfband_decimate(&Scalar, &mut a, x, fb)?;
     let pb = HalfbandDecimate::<T>::halfband_decimate(&Reference, &mut b, x, rf)?;
     let pd = HalfbandDecimate::<T>::halfband_decimate(&Sdrk, &mut d, x, fac)?;
     ensure(
@@ -159,11 +159,11 @@ where
     )?;
     if tolerant {
         let (r, f, s) = (as_f32(rf), as_f32(fb), as_f32(fac));
-        snr_ok(case, "fallback below 110 dB", r, f, KERNEL_DB)?;
+        snr_ok(case, "scalar below 110 dB", r, f, KERNEL_DB)?;
         snr_ok(case, "facade below 110 dB", f, s, KERNEL_DB)?;
     } else {
-        q15_exact(case, "fallback differs from the reference", rf, fb)?;
-        q15_exact(case, "facade differs from the fallback", fb, fac)?;
+        q15_exact(case, "scalar differs from the reference", rf, fb)?;
+        q15_exact(case, "facade differs from the scalar", fb, fac)?;
         ensure(
             a.history() == b.history() && a.history() == d.history(),
             || Failure::new(case, "history differs"),
@@ -239,7 +239,7 @@ pub(super) fn halfband_cq15(arena: &mut Arena<'_>) -> Result<(), Failure> {
     let mut a = HalfbandState::<CQ15, _, _>::new(taps, c.take::<CQ15>(22)?)?;
     let mut b = FirDecimState::<CQ15, _, _>::new(taps, c.take::<CQ15>(22)?, 2)?;
     HalfbandDecimate::<CQ15>::halfband_decimate(&Sdrk, &mut a, x, hb)?;
-    FirDecimate::<CQ15>::fir_decimate(&Fallback, &mut b, x, fir)?;
+    FirDecimate::<CQ15>::fir_decimate(&Scalar, &mut b, x, fir)?;
     q15_exact(CASE, "differs from fir_decimate by 2", hb, fir)?;
     ensure(a.timing_matches(&b), || {
         Failure::new(CASE, "timing differs")
@@ -272,7 +272,7 @@ fn real_case<T, const M: usize>(
 where
     T: RealSample,
     Sdrk: HalfbandDecimateReal<T>,
-    Fallback: HalfbandDecimateReal<T>,
+    Scalar: HalfbandDecimateReal<T>,
     Reference: HalfbandDecimateReal<T>,
 {
     let mut c = arena.carver();
@@ -287,7 +287,7 @@ where
     let mut a = HalfbandRealState::<T, _, _>::new(taps, h1)?;
     let mut b = HalfbandRealState::<T, _, _>::new(taps, h2)?;
     let mut d = HalfbandRealState::<T, _, _>::new(taps, h3)?;
-    let pa = HalfbandDecimateReal::<T>::halfband_decimate_real(&Fallback, &mut a, x, fb)?;
+    let pa = HalfbandDecimateReal::<T>::halfband_decimate_real(&Scalar, &mut a, x, fb)?;
     let pb = HalfbandDecimateReal::<T>::halfband_decimate_real(&Reference, &mut b, x, rf)?;
     let pd = HalfbandDecimateReal::<T>::halfband_decimate_real(&Sdrk, &mut d, x, fac)?;
     ensure(
@@ -298,11 +298,11 @@ where
     )?;
     if tolerant {
         let (r, f, s) = (as_f32(rf), as_f32(fb), as_f32(fac));
-        snr_ok(case, "fallback below 110 dB", r, f, KERNEL_DB)?;
+        snr_ok(case, "scalar below 110 dB", r, f, KERNEL_DB)?;
         snr_ok(case, "facade below 110 dB", f, s, KERNEL_DB)?;
     } else {
-        q15_exact(case, "fallback differs from the reference", rf, fb)?;
-        q15_exact(case, "facade differs from the fallback", fb, fac)?;
+        q15_exact(case, "scalar differs from the reference", rf, fb)?;
+        q15_exact(case, "facade differs from the scalar", fb, fac)?;
         ensure(
             a.history() == b.history() && a.history() == d.history(),
             || Failure::new(case, "history differs"),
@@ -413,7 +413,7 @@ where
     T: ComplexSample,
     T::Real: Neg,
     Sdrk: RealToComplex<T> + HalfbandDecimate<T>,
-    Fallback: RealToComplex<T> + HalfbandDecimate<T>,
+    Scalar: RealToComplex<T> + HalfbandDecimate<T>,
     Reference: RealToComplex<T>,
 {
     let mut c = arena.carver();
@@ -428,7 +428,7 @@ where
     let mut a = RealToComplexState::<T, _, _>::new(taps, h1)?;
     let mut b = RealToComplexState::<T, _, _>::new(taps, h2)?;
     let mut d = RealToComplexState::<T, _, _>::new(taps, h3)?;
-    let pa = RealToComplex::<T>::real_to_complex(&Fallback, &mut a, x, fb)?;
+    let pa = RealToComplex::<T>::real_to_complex(&Scalar, &mut a, x, fb)?;
     let pb = RealToComplex::<T>::real_to_complex(&Reference, &mut b, x, rf)?;
     let pd = RealToComplex::<T>::real_to_complex(&Sdrk, &mut d, x, fac)?;
     ensure(
@@ -446,10 +446,10 @@ where
     let (u, chain) = (c.take::<T>(N)?, c.take::<T>(OUT)?);
     shift::<T>(x, u);
     let mut e = HalfbandState::<T, _, _>::new(taps, c.take::<T>(M - 1)?)?;
-    HalfbandDecimate::<T>::halfband_decimate(&Fallback, &mut e, u, chain)?;
+    HalfbandDecimate::<T>::halfband_decimate(&Scalar, &mut e, u, chain)?;
     if tolerant {
         let (r, f, s, k) = (as_f32(rf), as_f32(fb), as_f32(fac), as_f32(chain));
-        snr_ok(case, "fallback below 110 dB", r, f, KERNEL_DB)?;
+        snr_ok(case, "scalar below 110 dB", r, f, KERNEL_DB)?;
         snr_ok(case, "facade below 110 dB", f, s, KERNEL_DB)?;
         snr_ok(
             case,
@@ -459,8 +459,8 @@ where
             KERNEL_DB,
         )?;
     } else {
-        q15_exact(case, "fallback differs from the reference", rf, fb)?;
-        q15_exact(case, "facade differs from the fallback", fb, fac)?;
+        q15_exact(case, "scalar differs from the reference", rf, fb)?;
+        q15_exact(case, "facade differs from the scalar", fb, fac)?;
         q15_exact(case, "differs from shift and halfband_decimate", chain, fb)?;
         ensure(
             a.history() == b.history() && a.history() == d.history(),
@@ -541,7 +541,7 @@ pub(super) fn extremes_m23(arena: &mut Arena<'_>) -> Result<(), Failure> {
     let hq = taps_q15::<T>()?;
 
     // f32: silence gives silence, full scale and the special values give no panic and the same
-    // bits in the facade and the fallback where they are finite.
+    // bits in the facade and the scalar where they are finite.
     for kind in 0..3 {
         match kind {
             0 => extreme::silence(x),
@@ -559,7 +559,7 @@ pub(super) fn extremes_m23(arena: &mut Arena<'_>) -> Result<(), Failure> {
         let mut a = HalfbandState::<C32, _, _>::new(hf, [C32::default(); T - 1])?;
         let mut b = HalfbandState::<C32, _, _>::new(hf, [C32::default(); T - 1])?;
         let mut d = HalfbandState::<C32, _, _>::new(hf, [C32::default(); T - 1])?;
-        HalfbandDecimate::<C32>::halfband_decimate(&Fallback, &mut a, x, fb)?;
+        HalfbandDecimate::<C32>::halfband_decimate(&Scalar, &mut a, x, fb)?;
         HalfbandDecimate::<C32>::halfband_decimate(&Reference, &mut b, x, rf)?;
         HalfbandDecimate::<C32>::halfband_decimate(&Sdrk, &mut d, x, fac)?;
         match kind {
@@ -596,7 +596,7 @@ pub(super) fn extremes_m23(arena: &mut Arena<'_>) -> Result<(), Failure> {
         }
         let mut s1 = RealToComplexState::<C32, _, _>::new(hf, [C32::default(); T - 1])?;
         let mut s2 = RealToComplexState::<C32, _, _>::new(hf, [C32::default(); T - 1])?;
-        RealToComplex::<C32>::real_to_complex(&Fallback, &mut s1, rx, zc)?;
+        RealToComplex::<C32>::real_to_complex(&Scalar, &mut s1, rx, zc)?;
         RealToComplex::<C32>::real_to_complex(&Sdrk, &mut s2, rx, zr)?;
         if kind == 0 {
             ensure(
@@ -606,7 +606,7 @@ pub(super) fn extremes_m23(arena: &mut Arena<'_>) -> Result<(), Failure> {
         }
         let mut r1 = HalfbandRealState::<f32, _, _>::new(hf, [0.0f32; T - 1])?;
         let mut r2 = HalfbandRealState::<f32, _, _>::new(hf, [0.0f32; T - 1])?;
-        HalfbandDecimateReal::<f32>::halfband_decimate_real(&Fallback, &mut r1, rx, rfb)?;
+        HalfbandDecimateReal::<f32>::halfband_decimate_real(&Scalar, &mut r1, rx, rfb)?;
         HalfbandDecimateReal::<f32>::halfband_decimate_real(&Sdrk, &mut r2, rx, rfac)?;
         if kind == 1 {
             ensure(
@@ -628,7 +628,7 @@ pub(super) fn extremes_m23(arena: &mut Arena<'_>) -> Result<(), Failure> {
             r1.reset();
             let mut out = [1.0f32; 8];
             HalfbandDecimateReal::<f32>::halfband_decimate_real(
-                &Fallback,
+                &Scalar,
                 &mut r1,
                 &[0.0f32; 16],
                 &mut out,
@@ -638,12 +638,12 @@ pub(super) fn extremes_m23(arena: &mut Arena<'_>) -> Result<(), Failure> {
             })?;
             ensure(
                 fb.iter().zip(fac.iter()).all(|(p, q)| {
-                    // Where the fallback is finite, so is the facade.
+                    // Where the scalar is finite, so is the facade.
                     !(p.re.is_finite() && p.im.is_finite())
                         || (q.re.is_finite() && q.im.is_finite())
                         || same_f32(p.re, q.re)
                 }),
-                || fail("halfband_decimate: facade not finite where the fallback is"),
+                || fail("halfband_decimate: facade not finite where the scalar is"),
             )?;
         }
     }
@@ -682,7 +682,7 @@ pub(super) fn extremes_m23(arena: &mut Arena<'_>) -> Result<(), Failure> {
         let mut a = HalfbandState::<CQ15, _, _>::new(hq, [CQ15::default(); T - 1])?;
         let mut b = HalfbandState::<CQ15, _, _>::new(hq, [CQ15::default(); T - 1])?;
         let mut d = HalfbandState::<CQ15, _, _>::new(hq, [CQ15::default(); T - 1])?;
-        HalfbandDecimate::<CQ15>::halfband_decimate(&Fallback, &mut a, q, q_fb)?;
+        HalfbandDecimate::<CQ15>::halfband_decimate(&Scalar, &mut a, q, q_fb)?;
         HalfbandDecimate::<CQ15>::halfband_decimate(&Reference, &mut b, q, q_rf)?;
         HalfbandDecimate::<CQ15>::halfband_decimate(&Sdrk, &mut d, q, q_fac)?;
         ensure(
@@ -698,7 +698,7 @@ pub(super) fn extremes_m23(arena: &mut Arena<'_>) -> Result<(), Failure> {
         let mut r1 = HalfbandRealState::<Q15, _, _>::new(hq, [Q15(0); T - 1])?;
         let mut r2 = HalfbandRealState::<Q15, _, _>::new(hq, [Q15(0); T - 1])?;
         let mut r3 = HalfbandRealState::<Q15, _, _>::new(hq, [Q15(0); T - 1])?;
-        HalfbandDecimateReal::<Q15>::halfband_decimate_real(&Fallback, &mut r1, rq, rq_fb)?;
+        HalfbandDecimateReal::<Q15>::halfband_decimate_real(&Scalar, &mut r1, rq, rq_fb)?;
         HalfbandDecimateReal::<Q15>::halfband_decimate_real(&Reference, &mut r2, rq, rq_rf)?;
         HalfbandDecimateReal::<Q15>::halfband_decimate_real(&Sdrk, &mut r3, rq, rq_fac)?;
         ensure(
@@ -708,7 +708,7 @@ pub(super) fn extremes_m23(arena: &mut Arena<'_>) -> Result<(), Failure> {
         let mut t1 = RealToComplexState::<CQ15, _, _>::new(hq, [CQ15::default(); T - 1])?;
         let mut t2 = RealToComplexState::<CQ15, _, _>::new(hq, [CQ15::default(); T - 1])?;
         let mut t3 = RealToComplexState::<CQ15, _, _>::new(hq, [CQ15::default(); T - 1])?;
-        RealToComplex::<CQ15>::real_to_complex(&Fallback, &mut t1, rq, q_fb)?;
+        RealToComplex::<CQ15>::real_to_complex(&Scalar, &mut t1, rq, q_fb)?;
         RealToComplex::<CQ15>::real_to_complex(&Reference, &mut t2, rq, q_rf)?;
         RealToComplex::<CQ15>::real_to_complex(&Sdrk, &mut t3, rq, q_fac)?;
         ensure(

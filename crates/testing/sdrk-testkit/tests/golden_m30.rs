@@ -1,9 +1,9 @@
 //! Golden tests of the M30 kernels `add`, `add_real`, `mul`, `mul_real`, `oscillate` and
-//! `interleave`/`deinterleave` through the facade `Sdrk`, `Fallback` and `Reference`.
+//! `interleave`/`deinterleave` through the facade `Sdrk`, `Scalar` and `Reference`.
 //!
 //! Every case is run in one piece and in chunks of random size (the plan seed is the case seed);
 //! both runs must match the golden file. `mul_c32_4096` has an SNR floor (D326) and is also
-//! checked bit for bit for the fallback and the reference. The oscillator cases also check that
+//! checked bit for bit for the scalar and the reference. The oscillator cases also check that
 //! the NCO advanced by the number of samples and that the cosine tables of `sdrk-core` are the
 //! ones of the generator.
 #![cfg(feature = "std")]
@@ -20,7 +20,7 @@ use sdrk::Sdrk;
 use sdrk_core::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
 use sdrk_core::kernels::mix::{Nco, Oscillate};
 use sdrk_core::tables::{COS_F32, COS_Q15};
-use sdrk_core::{C32, CQ15, ComplexSample, Fallback, Q15, Rate, Reference, Sample};
+use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, Reference, Sample, Scalar};
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 use sha2::{Digest, Sha256};
@@ -154,7 +154,7 @@ fn mul_real_q15<K: MulReal<Q15>>(k: &K, case: &GoldenCase) {
 macro_rules! for_each_kernel {
     ($f:ident, $case:expr) => {
         $f(&Sdrk, $case);
-        $f(&Fallback, $case);
+        $f(&Scalar, $case);
         $f(&Reference, $case);
     };
 }
@@ -202,13 +202,13 @@ fn mul_golden() {
     let case = golden::load("mul", "mul_c32_4096").unwrap();
     for_each_kernel!(mul_c32, &case);
     // The case has an SNR floor for the SIMD backend, which fuses the product on AVX2, AVX-512
-    // and NEON (D326); the fallback and the reference give the float32 model bit for bit.
+    // and NEON (D326); the scalar and the reference give the float32 model bit for bit.
     let (a, b) = (
         raw_c32(case.array("a").unwrap()),
         raw_c32(case.array("b").unwrap()),
     );
     let want = raw_c32(case.array("expected").unwrap());
-    let impls: [&dyn Mul<C32>; 2] = [&Fallback, &Reference];
+    let impls: [&dyn Mul<C32>; 2] = [&Scalar, &Reference];
     for k in impls {
         let mut out = vec![C32::ZERO; a.len()];
         k.mul(&a, &b, &mut out).unwrap();

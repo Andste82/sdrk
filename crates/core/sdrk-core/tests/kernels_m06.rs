@@ -31,7 +31,7 @@ use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::kernels::spectrum::{MagSq, PowerDb, Window};
 use sdrk_core::timing::{Delay, RatioKind, Timing};
 use sdrk_core::window::{Symmetry, bessel_i0, blackman_harris, hann, kaiser, window_gain};
-use sdrk_core::{C32, CQ15, Error, Fallback, Progress, Q15, Rate, Ratio, Sample};
+use sdrk_core::{C32, CQ15, Error, Progress, Q15, Rate, Ratio, Sample, Scalar};
 use sdrk_device::SdrkError;
 
 fn lcg(state: &mut u64) -> u32 {
@@ -122,7 +122,7 @@ fn fir_decimate_takes_every_mth_output_starting_with_the_first() {
     let mut st = FirDecimState::<C32, _, _>::new([1.0f32, 1.0, 1.0], [C32::ZERO; 2], 4).unwrap();
     let x: Vec<C32> = (1..=12).map(|v| C32::new(v as f32, -(v as f32))).collect();
     let mut y = [C32::ZERO; 3];
-    let p = Fallback.fir_decimate(&mut st, &x, &mut y).unwrap();
+    let p = Scalar.fir_decimate(&mut st, &x, &mut y).unwrap();
     assert_eq!(
         p,
         Progress {
@@ -144,12 +144,12 @@ fn fir_decimate_reset_restarts_the_phase_and_the_history() {
     let mut st = FirDecimState::<C32, _, _>::new([1.0f32, 1.0], [C32::ZERO; 1], 3).unwrap();
     let x = random_c32(10, 1);
     let mut y = [C32::ZERO; 10];
-    let first = Fallback.fir_decimate(&mut st, &x, &mut y).unwrap();
+    let first = Scalar.fir_decimate(&mut st, &x, &mut y).unwrap();
     let a = y[..first.produced].to_vec();
     st.reset();
     assert_eq!(st.countdown(), 0);
     assert!(st.history().iter().all(|s| *s == C32::ZERO));
-    let again = Fallback.fir_decimate(&mut st, &x, &mut y).unwrap();
+    let again = Scalar.fir_decimate(&mut st, &x, &mut y).unwrap();
     assert_eq!(first, again);
     assert_eq!(a, y[..again.produced]);
 }
@@ -161,8 +161,8 @@ fn fir_decimate_with_factor_one_equals_fir() {
     let mut fir = FirState::<C32, _, _>::new(taps.clone(), vec![C32::ZERO; 20]).unwrap();
     let mut dec = FirDecimState::<C32, _, _>::new(taps, vec![C32::ZERO; 20], 1).unwrap();
     let (mut a, mut b) = (vec![C32::ZERO; 300], vec![C32::ZERO; 300]);
-    Fallback.fir(&mut fir, &x, &mut a).unwrap();
-    let p = Fallback.fir_decimate(&mut dec, &x, &mut b).unwrap();
+    Scalar.fir(&mut fir, &x, &mut a).unwrap();
+    let p = Scalar.fir_decimate(&mut dec, &x, &mut b).unwrap();
     assert_eq!((p.consumed, p.produced), (300, 300));
     assert_eq!(
         bytemuck::cast_slice::<C32, u32>(&a),
@@ -175,8 +175,8 @@ fn fir_decimate_with_factor_one_equals_fir() {
     let mut fir = FirState::<CQ15, _, _>::new(taps.clone(), vec![CQ15::ZERO; 20]).unwrap();
     let mut dec = FirDecimState::<CQ15, _, _>::new(taps, vec![CQ15::ZERO; 20], 1).unwrap();
     let (mut a, mut b) = (vec![CQ15::ZERO; 300], vec![CQ15::ZERO; 300]);
-    Fallback.fir(&mut fir, &x, &mut a).unwrap();
-    Fallback.fir_decimate(&mut dec, &x, &mut b).unwrap();
+    Scalar.fir(&mut fir, &x, &mut a).unwrap();
+    Scalar.fir_decimate(&mut dec, &x, &mut b).unwrap();
     assert_eq!(a, b);
 }
 
@@ -186,7 +186,7 @@ fn fir_decimate_with_a_single_tap_and_the_history_of_short_blocks() {
     let mut st = FirDecimState::<CQ15, _, _>::new([Q15(16384)], [], 2).unwrap();
     let x: Vec<CQ15> = (0..5).map(|v| q(1000 * (v + 1), 0)).collect();
     let mut y = [CQ15::ZERO; 5];
-    let p = Fallback.fir_decimate(&mut st, &x, &mut y).unwrap();
+    let p = Scalar.fir_decimate(&mut st, &x, &mut y).unwrap();
     assert_eq!((p.consumed, p.produced), (5, 3));
     assert_eq!(&y[..3], &[q(500, 0), q(1500, 0), q(2500, 0)]);
     // Blocks shorter than the filter still build up the history.
@@ -194,7 +194,7 @@ fn fir_decimate_with_a_single_tap_and_the_history_of_short_blocks() {
         FirDecimState::<C32, _, _>::new([1.0f32, 2.0, 3.0, 4.0], [C32::ZERO; 3], 1).unwrap();
     let mut y = [C32::ZERO; 1];
     for v in 1..=4 {
-        Fallback
+        Scalar
             .fir_decimate(&mut st, &[C32::new(v as f32, 0.0)], &mut y)
             .unwrap();
     }
@@ -210,22 +210,20 @@ fn fir_decimate_progress_stops_at_the_right_sample_and_resubmission_matches() {
     let x = random_c32(103, 7);
     let new = || FirDecimState::<C32, _, _>::new(taps.clone(), vec![C32::ZERO; 8], 4).unwrap();
     let mut whole = vec![C32::ZERO; 40];
-    let total = Fallback.fir_decimate(&mut new(), &x, &mut whole).unwrap();
+    let total = Scalar.fir_decimate(&mut new(), &x, &mut whole).unwrap();
     assert_eq!(total.consumed, 103);
     assert_eq!(total.produced, 26); // inputs 0, 4, ..., 100
     // Room for 5 outputs: the 6th producing sample (input 20) is not consumed.
     let mut st = new();
     let mut small = vec![C32::ZERO; 5];
-    let p = Fallback.fir_decimate(&mut st, &x, &mut small).unwrap();
+    let p = Scalar.fir_decimate(&mut st, &x, &mut small).unwrap();
     assert_eq!((p.consumed, p.produced), (20, 5));
     // Resubmit the unconsumed rest in small steps.
     let mut got = small.clone();
     let mut pos = p.consumed;
     while pos < x.len() {
         let mut room = vec![C32::ZERO; 3];
-        let p = Fallback
-            .fir_decimate(&mut st, &x[pos..], &mut room)
-            .unwrap();
+        let p = Scalar.fir_decimate(&mut st, &x[pos..], &mut room).unwrap();
         assert!(p.consumed + p.produced > 0);
         got.extend_from_slice(&room[..p.produced]);
         pos += p.consumed;
@@ -237,13 +235,13 @@ fn fir_decimate_progress_stops_at_the_right_sample_and_resubmission_matches() {
     );
     // No room at all: samples that need no output are consumed up to the first output.
     let mut st = new();
-    Fallback
+    Scalar
         .fir_decimate(&mut st, &x[..1], &mut whole[..1])
         .unwrap();
-    let p = Fallback.fir_decimate(&mut st, &x[1..], &mut []).unwrap();
+    let p = Scalar.fir_decimate(&mut st, &x[1..], &mut []).unwrap();
     assert_eq!((p.consumed, p.produced), (3, 0));
     // Length zero input is a no-op.
-    let p = Fallback.fir_decimate(&mut st, &[], &mut whole).unwrap();
+    let p = Scalar.fir_decimate(&mut st, &[], &mut whole).unwrap();
     assert_eq!(p, Progress::default());
 }
 
@@ -302,7 +300,7 @@ fn resample_output_count_follows_the_formula() {
             .unwrap();
             let x = random_c32(n, 8);
             let mut y = vec![C32::ZERO; n * up + 1];
-            let p = Fallback.resample(&mut st, &x, &mut y).unwrap();
+            let p = Scalar.resample(&mut st, &x, &mut y).unwrap();
             let k = (n * up - 1) / down + 1;
             assert_eq!((p.consumed, p.produced), (n, k), "L={up} M={down} n={n}");
         }
@@ -310,7 +308,7 @@ fn resample_output_count_follows_the_formula() {
     // The worked example of the specification: L = 3, M = 2, one input sample gives two outputs.
     let mut st = ResampleState::<C32, _, _>::new([1.0f32; 3], [C32::ZERO; 1], 3, 2).unwrap();
     let mut y = [C32::ZERO; 4];
-    let p = Fallback
+    let p = Scalar
         .resample(&mut st, &[C32::new(1.0, 0.0)], &mut y)
         .unwrap();
     assert_eq!((p.consumed, p.produced), (1, 2));
@@ -322,7 +320,7 @@ fn resample_zero_order_hold_and_decimation_by_value() {
     let mut st = ResampleState::<CQ15, _, _>::new([Q15(32767); 3], [CQ15::ZERO; 1], 3, 1).unwrap();
     let x = [q(1000, -1000), q(2000, -2000)];
     let mut y = [CQ15::ZERO; 8];
-    let p = Fallback.resample(&mut st, &x, &mut y).unwrap();
+    let p = Scalar.resample(&mut st, &x, &mut y).unwrap();
     assert_eq!((p.consumed, p.produced), (2, 6));
     let want = |v: i16| {
         // 32767 / 32768 * v rounded half up
@@ -344,7 +342,7 @@ fn resample_zero_order_hold_and_decimation_by_value() {
     let mut st = ResampleRealState::<f32, _, _>::new([1.0f32], [0.0f32; 1], 1, 3).unwrap();
     let x: Vec<f32> = (0..10).map(|v| v as f32).collect();
     let mut y = [0.0f32; 10];
-    let p = Fallback.resample_real(&mut st, &x, &mut y).unwrap();
+    let p = Scalar.resample_real(&mut st, &x, &mut y).unwrap();
     assert_eq!((p.consumed, p.produced), (10, 4));
     assert_eq!(&y[..4], &[0.0, 3.0, 6.0, 9.0]);
 }
@@ -356,8 +354,8 @@ fn resample_with_l_and_m_one_equals_fir() {
     let mut fir = FirState::<C32, _, _>::new(taps.clone(), vec![C32::ZERO; 16]).unwrap();
     let mut rs = ResampleState::<C32, _, _>::new(taps, vec![C32::ZERO; 17], 1, 1).unwrap();
     let (mut a, mut b) = (vec![C32::ZERO; 200], vec![C32::ZERO; 200]);
-    Fallback.fir(&mut fir, &x, &mut a).unwrap();
-    let p = Fallback.resample(&mut rs, &x, &mut b).unwrap();
+    Scalar.fir(&mut fir, &x, &mut a).unwrap();
+    let p = Scalar.resample(&mut rs, &x, &mut b).unwrap();
     assert_eq!((p.consumed, p.produced), (200, 200));
     assert_eq!(
         bytemuck::cast_slice::<C32, u32>(&a),
@@ -369,8 +367,8 @@ fn resample_with_l_and_m_one_equals_fir() {
     let mut fir = FirState::<CQ15, _, _>::new(taps.clone(), vec![CQ15::ZERO; 16]).unwrap();
     let mut rs = ResampleState::<CQ15, _, _>::new(taps, vec![CQ15::ZERO; 17], 1, 1).unwrap();
     let (mut a, mut b) = (vec![CQ15::ZERO; 200], vec![CQ15::ZERO; 200]);
-    Fallback.fir(&mut fir, &x, &mut a).unwrap();
-    Fallback.resample(&mut rs, &x, &mut b).unwrap();
+    Scalar.fir(&mut fir, &x, &mut a).unwrap();
+    Scalar.resample(&mut rs, &x, &mut b).unwrap();
     assert_eq!(a, b);
 
     // The real variant is the same filter on the real axis.
@@ -378,11 +376,11 @@ fn resample_with_l_and_m_one_equals_fir() {
     let taps = taps_f32(9, 14);
     let mut rs = ResampleRealState::<f32, _, _>::new(taps.clone(), vec![0.0f32; 9], 1, 1).unwrap();
     let mut y = vec![0.0f32; 100];
-    Fallback.resample_real(&mut rs, &x, &mut y).unwrap();
+    Scalar.resample_real(&mut rs, &x, &mut y).unwrap();
     let cx: Vec<C32> = x.iter().map(|&v| C32::new(v, 0.0)).collect();
     let mut fir = FirState::<C32, _, _>::new(taps, vec![C32::ZERO; 8]).unwrap();
     let mut cy = vec![C32::ZERO; 100];
-    Fallback.fir(&mut fir, &cx, &mut cy).unwrap();
+    Scalar.fir(&mut fir, &cx, &mut cy).unwrap();
     assert!(
         y.iter()
             .zip(&cy)
@@ -400,7 +398,7 @@ fn resample_progress_stops_at_the_right_sample_and_resubmission_matches() {
         };
         let x = random_c32(97, 16);
         let mut whole = vec![C32::ZERO; 97 * up + 4];
-        let total = Fallback.resample(&mut new(), &x, &mut whole).unwrap();
+        let total = Scalar.resample(&mut new(), &x, &mut whole).unwrap();
         assert_eq!(total.consumed, 97);
         whole.truncate(total.produced);
         // Tiny output buffers, resubmitting the unconsumed rest each time.
@@ -410,7 +408,7 @@ fn resample_progress_stops_at_the_right_sample_and_resubmission_matches() {
         let mut room = vec![C32::ZERO; 2];
         let mut calls = 0;
         loop {
-            let p = Fallback.resample(&mut st, &x[pos..], &mut room).unwrap();
+            let p = Scalar.resample(&mut st, &x[pos..], &mut room).unwrap();
             got.extend_from_slice(&room[..p.produced]);
             pos += p.consumed;
             calls += 1;
@@ -430,10 +428,10 @@ fn resample_progress_stops_at_the_right_sample_and_resubmission_matches() {
     let mut st = ResampleState::<C32, _, _>::new([1.0f32; 3], [C32::ZERO; 1], 3, 2).unwrap();
     let x = [C32::new(1.0, 0.0), C32::new(2.0, 0.0)];
     let mut one = [C32::ZERO; 1];
-    let p = Fallback.resample(&mut st, &x, &mut one).unwrap();
+    let p = Scalar.resample(&mut st, &x, &mut one).unwrap();
     assert_eq!((p.consumed, p.produced), (1, 1));
     assert!(st.phase() < 0, "one output is still pending");
-    let p = Fallback.resample(&mut st, &x[1..], &mut one).unwrap();
+    let p = Scalar.resample(&mut st, &x[1..], &mut one).unwrap();
     // The pending output is produced first; the next sample is consumed because nothing
     // is pending any more, and the output that follows from it waits for room.
     assert_eq!((p.consumed, p.produced), (1, 1));
@@ -446,12 +444,12 @@ fn resample_reset_restarts_everything() {
     let mut st = ResampleState::<CQ15, _, _>::new(taps, vec![CQ15::ZERO; 4], 3, 2).unwrap();
     let x = random_cq15(40, 18);
     let mut y = vec![CQ15::ZERO; 130];
-    let a = Fallback.resample(&mut st, &x, &mut y).unwrap();
+    let a = Scalar.resample(&mut st, &x, &mut y).unwrap();
     let first = y[..a.produced].to_vec();
     st.reset();
     assert_eq!(st.phase(), 0);
     assert!(st.history().iter().all(|s| *s == CQ15::ZERO));
-    let b = Fallback.resample(&mut st, &x, &mut y).unwrap();
+    let b = Scalar.resample(&mut st, &x, &mut y).unwrap();
     assert_eq!(a, b);
     assert_eq!(first, y[..b.produced]);
 }
@@ -470,7 +468,7 @@ fn quad_demod_of_a_pure_tone_is_constant() {
         let mut st = QuadDemodState::<C32>::new();
         let mut y = vec![0f32; 512];
         let gain = 2.5f32;
-        Fallback.quad_demod(&mut st, &x, &mut y, gain).unwrap();
+        Scalar.quad_demod(&mut st, &x, &mut y, gain).unwrap();
         let want = 2.0 * PI32 * f * gain;
         assert_eq!(y[0], 0.0, "the first output has an all-zero predecessor");
         for (n, v) in y.iter().enumerate().skip(1) {
@@ -478,7 +476,7 @@ fn quad_demod_of_a_pure_tone_is_constant() {
         }
         // Without gain the error is below 1e-6 as well.
         let mut st = QuadDemodState::<C32>::new();
-        Fallback.quad_demod(&mut st, &x, &mut y, 1.0).unwrap();
+        Scalar.quad_demod(&mut st, &x, &mut y, 1.0).unwrap();
         let want = 2.0 * PI32 * f;
         assert!(y.iter().skip(1).all(|v| (v - want).abs() < 1e-6), "f={f}");
     }
@@ -501,28 +499,24 @@ fn quad_demod_q15_tone_and_special_values() {
     let x = q15_unit(0.125);
     let mut st = QuadDemodState::<CQ15>::new();
     let mut y = vec![Q15(0); 256];
-    Fallback
-        .quad_demod(&mut st, &x, &mut y, Q15(32767))
-        .unwrap();
+    Scalar.quad_demod(&mut st, &x, &mut y, Q15(32767)).unwrap();
     assert_eq!(y[0], Q15(0));
     for v in &y[1..] {
         assert!((i32::from(v.0) - 8192).abs() <= 3, "{v:?}");
     }
     // Half gain halves the output (Q15 multiply of the phase value).
     let mut st = QuadDemodState::<CQ15>::new();
-    Fallback
-        .quad_demod(&mut st, &x, &mut y, Q15(16384))
-        .unwrap();
+    Scalar.quad_demod(&mut st, &x, &mut y, Q15(16384)).unwrap();
     assert!(y[1..].iter().all(|v| (i32::from(v.0) - 4096).abs() <= 3));
     // Zero samples: arg(0) = 0 in both types, also with an infinite gain.
     let mut st = QuadDemodState::<C32>::new();
     let mut yf = [1.0f32; 3];
-    Fallback
+    Scalar
         .quad_demod(&mut st, &[C32::ZERO; 3], &mut yf, f32::INFINITY)
         .unwrap_or_default();
     assert!(yf.iter().all(|v| v.is_nan() || *v == 0.0));
     let mut st = QuadDemodState::<C32>::new();
-    Fallback
+    Scalar
         .quad_demod(
             &mut st,
             &[C32::new(-0.0, 0.0), C32::new(-1.0, -0.0)],
@@ -533,13 +527,13 @@ fn quad_demod_q15_tone_and_special_values() {
     assert_eq!(yf[..2], [0.0, 0.0]); // 0 * conj(0) is zero whatever the sign of the zeros
     let mut st = QuadDemodState::<CQ15>::new();
     let mut yq = [Q15(7); 3];
-    Fallback
+    Scalar
         .quad_demod(&mut st, &[CQ15::ZERO; 3], &mut yq, Q15(32767))
         .unwrap();
     assert_eq!(yq, [Q15(0); 3]);
     // A half turn (phase pi) is +1.0 in units of pi, i.e. 32767 after rounding, times the gain.
     let mut st = QuadDemodState::<CQ15>::new();
-    Fallback
+    Scalar
         .quad_demod(
             &mut st,
             &[q(10000, 0), q(-10000, 0)],
@@ -555,13 +549,13 @@ fn quad_demod_state_carries_over_and_resets() {
     let x = random_c32(64, 19);
     let mut st = QuadDemodState::<C32>::new();
     let (mut a, mut b) = (vec![0f32; 64], vec![0f32; 64]);
-    Fallback.quad_demod(&mut st, &x, &mut a, 1.7).unwrap();
+    Scalar.quad_demod(&mut st, &x, &mut a, 1.7).unwrap();
     assert_eq!(st.prev(), x[63]);
     let mut st = QuadDemodState::<C32>::default();
-    Fallback
+    Scalar
         .quad_demod(&mut st, &x[..20], &mut b[..20], 1.7)
         .unwrap();
-    Fallback
+    Scalar
         .quad_demod(&mut st, &x[20..], &mut b[20..], 1.7)
         .unwrap();
     assert_eq!(a, b);
@@ -571,7 +565,7 @@ fn quad_demod_state_carries_over_and_resets() {
     assert_eq!(st.group_delay(), Delay::new(1, 2).unwrap());
     // Wrong output length.
     assert_eq!(
-        Fallback.quad_demod(&mut st, &x, &mut a[..3], 1.0),
+        Scalar.quad_demod(&mut st, &x, &mut a[..3], 1.0),
         Err(Error::LengthMismatch {
             expected: 64,
             got: 3
@@ -607,7 +601,7 @@ fn deemphasis_step_response_reaches_63_percent_after_tau_fs_samples() {
     let mut st = DeemphasisState::<f32>::new(0.1, rate).unwrap();
     let x = vec![1.0f32; 400];
     let mut y = vec![0.0f32; 400];
-    Fallback.deemphasis(&mut st, &x, &mut y).unwrap();
+    Scalar.deemphasis(&mut st, &x, &mut y).unwrap();
     let first = y.iter().position(|&v| v >= 0.632_120_6).unwrap();
     // `first` is the 0-based index; after `first + 1` samples the level is reached.
     assert!((first + 1).abs_diff(n) <= 1, "{first}");
@@ -618,7 +612,7 @@ fn deemphasis_step_response_reaches_63_percent_after_tau_fs_samples() {
     let mut st = DeemphasisState::<Q15>::new(0.1, rate).unwrap();
     let x = vec![Q15(20000); 400];
     let mut y = vec![Q15(0); 400];
-    Fallback.deemphasis(&mut st, &x, &mut y).unwrap();
+    Scalar.deemphasis(&mut st, &x, &mut y).unwrap();
     let level = 20000.0 * 0.632_120_6;
     let first = y.iter().position(|v| f64::from(v.0) >= level).unwrap();
     assert!((first + 1).abs_diff(n) <= 1, "{first}");
@@ -631,30 +625,26 @@ fn deemphasis_state_carries_over_flushes_and_resets() {
     let x = random_f32(300, 20);
     let (mut a, mut b) = (vec![0f32; 300], vec![0f32; 300]);
     let mut st = DeemphasisState::<f32>::new(50e-6, rate).unwrap();
-    Fallback.deemphasis(&mut st, &x, &mut a).unwrap();
+    Scalar.deemphasis(&mut st, &x, &mut a).unwrap();
     let mut st2 = DeemphasisState::<f32>::new(50e-6, rate).unwrap();
-    Fallback
-        .deemphasis(&mut st2, &x[..77], &mut b[..77])
-        .unwrap();
-    Fallback
-        .deemphasis(&mut st2, &x[77..], &mut b[77..])
-        .unwrap();
+    Scalar.deemphasis(&mut st2, &x[..77], &mut b[..77]).unwrap();
+    Scalar.deemphasis(&mut st2, &x[77..], &mut b[77..]).unwrap();
     assert_eq!(a, b);
     assert_eq!(st.last(), a[299]);
     // A decaying state is flushed to exactly zero instead of walking through the denormals.
     st.reset();
     assert_eq!(st.last(), 0.0);
     let mut y = [0f32; 1];
-    Fallback.deemphasis(&mut st, &[1.0], &mut y).unwrap();
+    Scalar.deemphasis(&mut st, &[1.0], &mut y).unwrap();
     let silence = vec![0f32; 20_000];
     let mut out = vec![1f32; 20_000];
-    Fallback.deemphasis(&mut st, &silence, &mut out).unwrap();
+    Scalar.deemphasis(&mut st, &silence, &mut out).unwrap();
     assert_eq!(*out.last().unwrap(), 0.0);
     assert!(out.iter().all(|v| *v == 0.0 || v.abs() >= 1e-30));
     // Q15: full scale in, saturation holds and the state is the last output.
     let mut st = DeemphasisState::<Q15>::new(1e-6, rate).unwrap(); // alpha close to 1
     let mut y = [Q15(0); 4];
-    Fallback
+    Scalar
         .deemphasis(&mut st, &[Q15::MAX, Q15::MIN, Q15::MAX, Q15::MIN], &mut y)
         .unwrap();
     // alpha rounds to 32767 / 32768, so the first output is 32767 * 32767 / 2^30 -> 32766.
@@ -663,7 +653,7 @@ fn deemphasis_state_carries_over_flushes_and_resets() {
     assert!(y[1].0 < 0 && y[2].0 > 0 && y[3].0 < 0);
     assert_eq!(st.last(), y[3]);
     assert_eq!(
-        Fallback.deemphasis(&mut st, &[Q15(1)], &mut y),
+        Scalar.deemphasis(&mut st, &[Q15(1)], &mut y),
         Err(Error::LengthMismatch {
             expected: 1,
             got: 4
@@ -697,7 +687,7 @@ fn dc_block_removes_a_constant() {
     let mut st = DcBlockState::<C32>::new(0.999).unwrap();
     let x = vec![C32::new(0.5, 0.25); 10_000];
     let mut y = vec![C32::ZERO; 10_000];
-    Fallback.dc_block(&mut st, &x, &mut y).unwrap();
+    Scalar.dc_block(&mut st, &x, &mut y).unwrap();
     assert_eq!(y[0], C32::new(0.5, 0.25));
     let last = y[9_999];
     assert!(last.re.hypot(last.im) < 1e-3, "{last}");
@@ -709,7 +699,7 @@ fn dc_block_removes_a_constant() {
     let mut st = DcBlockState::<CQ15>::new(r).unwrap();
     let x = vec![q(16384, 8192); 10_000];
     let mut y = vec![CQ15::ZERO; 10_000];
-    Fallback.dc_block(&mut st, &x, &mut y).unwrap();
+    Scalar.dc_block(&mut st, &x, &mut y).unwrap();
     let last = y[9_999];
     assert!(i32::from(last.re.0).abs() <= 496, "{last:?}");
     assert!(i32::from(last.im.0).abs() <= 496, "{last:?}");
@@ -724,24 +714,24 @@ fn dc_block_state_carries_over_and_resets() {
     let x = random_c32(200, 21);
     let (mut a, mut b) = (vec![C32::ZERO; 200], vec![C32::ZERO; 200]);
     let mut st = DcBlockState::<C32>::new(0.95).unwrap();
-    Fallback.dc_block(&mut st, &x, &mut a).unwrap();
+    Scalar.dc_block(&mut st, &x, &mut a).unwrap();
     assert_eq!(st.x_prev(), x[199]);
     let mut st = DcBlockState::<C32>::new(0.95).unwrap();
-    Fallback.dc_block(&mut st, &x[..33], &mut b[..33]).unwrap();
-    Fallback.dc_block(&mut st, &x[33..], &mut b[33..]).unwrap();
+    Scalar.dc_block(&mut st, &x[..33], &mut b[..33]).unwrap();
+    Scalar.dc_block(&mut st, &x[33..], &mut b[33..]).unwrap();
     assert_eq!(a, b);
     st.reset();
     assert_eq!(st.y_prev(), C32::ZERO);
     // Silence after a burst decays into an exact zero (denormal flush of the state).
     let mut st = DcBlockState::<C32>::new(0.5).unwrap();
-    Fallback
+    Scalar
         .dc_block(&mut st, &[C32::new(1.0, 1.0)], &mut a[..1])
         .unwrap();
     let silence = vec![C32::ZERO; 400];
     let mut out = vec![C32::new(1.0, 1.0); 400];
-    Fallback.dc_block(&mut st, &silence, &mut out).unwrap();
+    Scalar.dc_block(&mut st, &silence, &mut out).unwrap();
     assert_eq!(st.y_prev(), C32::ZERO);
-    assert!(Fallback.dc_block(&mut st, &silence, &mut out[..2]).is_err());
+    assert!(Scalar.dc_block(&mut st, &silence, &mut out[..2]).is_err());
 }
 
 // ------------------------------------------------------------------- windows
@@ -878,7 +868,7 @@ fn window_kernel_multiplies() {
     let mut w = vec![0f32; 64];
     hann(&mut w, Symmetry::Symmetric).unwrap();
     let mut y = vec![C32::ZERO; 64];
-    Fallback.window(&x, &mut y, &w).unwrap();
+    Scalar.window(&x, &mut y, &w).unwrap();
     for ((a, b), w) in y.iter().zip(&x).zip(&w) {
         assert_eq!(a.re.to_bits(), (b.re * w).to_bits());
         assert_eq!(a.im.to_bits(), (b.im * w).to_bits());
@@ -887,14 +877,14 @@ fn window_kernel_multiplies() {
     let mut wq = vec![Q15(0); 64];
     hann(&mut wq, Symmetry::Symmetric).unwrap();
     let mut y = vec![CQ15::ZERO; 64];
-    Fallback.window(&x, &mut y, &wq).unwrap();
+    Scalar.window(&x, &mut y, &wq).unwrap();
     for ((a, b), w) in y.iter().zip(&x).zip(&wq) {
         assert_eq!(a.re, sdrk_core::num::q15_mul(b.re, *w));
         assert_eq!(a.im, sdrk_core::num::q15_mul(b.im, *w));
     }
     // Full scale times the saturated peak and the -1 * -1 corner.
     let mut y = [CQ15::ZERO; 2];
-    Fallback
+    Scalar
         .window(
             &[q(-32768, 32767), q(-32768, -32768)],
             &mut y,
@@ -906,14 +896,14 @@ fn window_kernel_multiplies() {
     // Length checks cover the window too.
     let mut y = [C32::ZERO; 2];
     assert_eq!(
-        Fallback.window(&[C32::ZERO; 2], &mut y, &[1.0]),
+        Scalar.window(&[C32::ZERO; 2], &mut y, &[1.0]),
         Err(Error::LengthMismatch {
             expected: 2,
             got: 1
         })
     );
     assert!(
-        Fallback
+        Scalar
             .window(&[C32::ZERO; 2], &mut y[..1], &[1.0; 2])
             .is_err()
     );
@@ -924,7 +914,7 @@ fn window_kernel_multiplies() {
 #[test]
 fn mag_sq_values() {
     let mut y = [0f32; 3];
-    Fallback
+    Scalar
         .mag_sq(
             &[C32::new(3.0, 4.0), C32::new(-0.5, 0.5), C32::ZERO],
             &mut y,
@@ -932,7 +922,7 @@ fn mag_sq_values() {
         .unwrap();
     assert_eq!(y, [25.0, 0.5, 0.0]);
     let mut yq = [Q15(0); 5];
-    Fallback
+    Scalar
         .mag_sq(
             &[
                 q(16384, 0),
@@ -947,40 +937,40 @@ fn mag_sq_values() {
     // 0.5^2 = 0.25 -> 8192; 2 * 0.25 = 0.5 -> 16384; full scale saturates; 100^2 / 32768 = 0.305 -> 0.
     assert_eq!(yq, [Q15(8192), Q15(16384), Q15::MAX, Q15::MAX, Q15(0)]);
     let mut yq = [Q15(9)];
-    Fallback.mag_sq(&[q(181, 181)], &mut yq).unwrap();
+    Scalar.mag_sq(&[q(181, 181)], &mut yq).unwrap();
     assert_eq!(yq[0], Q15(2)); // 65522 / 32768 = 1.9995 rounds to 2
-    assert!(Fallback.mag_sq(&[C32::ZERO], &mut y).is_err());
+    assert!(Scalar.mag_sq(&[C32::ZERO], &mut y).is_err());
 }
 
 #[test]
 fn power_db_values_and_floor() {
     let mut y = [0f32; 8];
     let p = [1.0f32, 0.1, 0.01, 1e-20, 1e-30, 0.0, -1.0, f32::NAN];
-    Fallback.power_db(&p, &mut y, 0.0).unwrap();
+    Scalar.power_db(&p, &mut y, 0.0).unwrap();
     let want = [0.0, -10.0, -20.0, -200.0, -200.0, -200.0, -200.0, -200.0];
     for (a, b) in y.iter().zip(want) {
         assert!((a - b).abs() < 1e-4, "{a} vs {b}");
     }
     // The offset is added after the logarithm, also for the floor.
-    Fallback.power_db(&p, &mut y, 3.0).unwrap();
+    Scalar.power_db(&p, &mut y, 3.0).unwrap();
     assert!((y[0] - 3.0).abs() < 1e-6);
     assert!((y[7] + 197.0).abs() < 1e-4);
     // Infinity stays infinite, negative infinity is the floor.
     let mut y2 = [0f32; 2];
-    Fallback
+    Scalar
         .power_db(&[f32::INFINITY, f32::NEG_INFINITY], &mut y2, 0.0)
         .unwrap();
     assert_eq!(y2[0], f32::INFINITY);
     assert!((y2[1] + 200.0).abs() < 1e-4);
     // Q15: raw / 32768 is the linear power.
     let mut yq = [0f32; 4];
-    Fallback
+    Scalar
         .power_db(&[Q15(16384), Q15(32767), Q15(0), Q15(-5)], &mut yq, 0.0)
         .unwrap();
     assert!((yq[0] + 3.0103).abs() < 1e-3);
     assert!(yq[1].abs() < 1e-3);
     assert!((yq[2] + 200.0).abs() < 1e-4 && (yq[3] + 200.0).abs() < 1e-4);
-    assert!(Fallback.power_db(&[1.0f32], &mut yq, 0.0).is_err());
+    assert!(Scalar.power_db(&[1.0f32], &mut yq, 0.0).is_err());
 }
 
 #[test]
@@ -988,7 +978,7 @@ fn power_db_never_panics_on_any_f32_bit_pattern() {
     let mut s = 99u64;
     let p: Vec<f32> = (0..20_000).map(|_| f32::from_bits(lcg(&mut s))).collect();
     let mut y = vec![0f32; p.len()];
-    Fallback.power_db(&p, &mut y, 0.0).unwrap();
+    Scalar.power_db(&p, &mut y, 0.0).unwrap();
     for (&p, &d) in p.iter().zip(&y) {
         if p > 1e-20 && p.is_finite() {
             assert!(d.is_finite());
@@ -1058,7 +1048,7 @@ mod against_the_reference {
                 vec![CQ15::ZERO; 150 * up + 2],
                 vec![CQ15::ZERO; 150 * up + 2],
             );
-            let pa = Fallback.resample(&mut a, &x, &mut ya).unwrap();
+            let pa = Scalar.resample(&mut a, &x, &mut ya).unwrap();
             let pb = Reference.resample(&mut b, &x, &mut yb).unwrap();
             assert_eq!(pa, pb, "L={up} M={down}");
             assert_eq!(ya, yb, "L={up} M={down}");
@@ -1071,7 +1061,7 @@ mod against_the_reference {
             let mut a = FirDecimState::<CQ15, _, _>::new(taps, vec![CQ15::ZERO; 24], m).unwrap();
             let mut b = a.clone();
             let (mut ya, mut yb) = (vec![CQ15::ZERO; 200], vec![CQ15::ZERO; 200]);
-            let pa = Fallback.fir_decimate(&mut a, &x, &mut ya).unwrap();
+            let pa = Scalar.fir_decimate(&mut a, &x, &mut ya).unwrap();
             let pb = Reference.fir_decimate(&mut b, &x, &mut yb).unwrap();
             assert_eq!((pa, &ya), (pb, &yb));
             assert_eq!((a.history(), a.countdown()), (b.history(), b.countdown()));
@@ -1082,7 +1072,7 @@ mod against_the_reference {
         let mut a = ResampleRealState::<Q15, _, _>::new(taps, vec![Q15(0); 7], 3, 4).unwrap();
         let mut b = a.clone();
         let (mut ya, mut yb) = (vec![Q15(0); 130], vec![Q15(0); 130]);
-        let pa = Fallback.resample_real(&mut a, &x, &mut ya).unwrap();
+        let pa = Scalar.resample_real(&mut a, &x, &mut ya).unwrap();
         let pb = Reference.resample_real(&mut b, &x, &mut yb).unwrap();
         assert_eq!((pa, ya), (pb, yb));
     }
@@ -1094,13 +1084,13 @@ mod against_the_reference {
         let mut a = FirDecimState::<C32, _, _>::new(taps.clone(), vec![C32::ZERO; 62], 10).unwrap();
         let mut b = a.clone();
         let (mut ya, mut yb) = (vec![C32::ZERO; 200], vec![C32::ZERO; 200]);
-        Fallback.fir_decimate(&mut a, &x, &mut ya).unwrap();
+        Scalar.fir_decimate(&mut a, &x, &mut ya).unwrap();
         Reference.fir_decimate(&mut b, &x, &mut yb).unwrap();
         assert!(snr_db(&flat(&yb), &flat(&ya)) > 110.0);
         let mut a = ResampleState::<C32, _, _>::new(taps, vec![C32::ZERO; 21], 3, 2).unwrap();
         let mut b = a.clone();
         let (mut ya, mut yb) = (vec![C32::ZERO; 3001], vec![C32::ZERO; 3001]);
-        let pa = Fallback.resample(&mut a, &x, &mut ya).unwrap();
+        let pa = Scalar.resample(&mut a, &x, &mut ya).unwrap();
         let pb = Reference.resample(&mut b, &x, &mut yb).unwrap();
         assert_eq!(pa, pb);
         assert!(snr_db(&flat(&yb), &flat(&ya)) > 110.0);
@@ -1111,13 +1101,11 @@ mod against_the_reference {
         let x = random_cq15(500, 38);
         let (mut a, mut b) = (QuadDemodState::<CQ15>::new(), QuadDemodState::<CQ15>::new());
         let (mut ya, mut yb) = (vec![Q15(0); 500], vec![Q15(0); 500]);
-        Fallback
-            .quad_demod(&mut a, &x, &mut ya, Q15(20000))
-            .unwrap();
+        Scalar.quad_demod(&mut a, &x, &mut ya, Q15(20000)).unwrap();
         Reference
             .quad_demod(&mut b, &x, &mut yb, Q15(20000))
             .unwrap();
-        // Double rounding in the fallback: at most one LSB apart.
+        // Double rounding in the scalar: at most one LSB apart.
         assert!(
             ya.iter()
                 .zip(&yb)
@@ -1130,7 +1118,7 @@ mod against_the_reference {
         let mut a = DeemphasisState::<Q15>::new(50e-6, rate).unwrap();
         let mut b = a;
         let (mut ya, mut yb) = (vec![Q15(0); 1000], vec![Q15(0); 1000]);
-        Fallback.deemphasis(&mut a, &x, &mut ya).unwrap();
+        Scalar.deemphasis(&mut a, &x, &mut ya).unwrap();
         Reference.deemphasis(&mut b, &x, &mut yb).unwrap();
         assert_eq!((ya, a), (yb, b));
 
@@ -1138,7 +1126,7 @@ mod against_the_reference {
         let mut a = DcBlockState::<CQ15>::new(Q15(32735)).unwrap();
         let mut b = a;
         let (mut ya, mut yb) = (vec![CQ15::ZERO; 1000], vec![CQ15::ZERO; 1000]);
-        Fallback.dc_block(&mut a, &x, &mut ya).unwrap();
+        Scalar.dc_block(&mut a, &x, &mut ya).unwrap();
         Reference.dc_block(&mut b, &x, &mut yb).unwrap();
         assert_eq!((ya, a), (yb, b));
 
@@ -1146,7 +1134,7 @@ mod against_the_reference {
         let mut a = DcBlockState::<C32>::new(0.999).unwrap();
         let mut b = a;
         let (mut ya, mut yb) = (vec![C32::ZERO; 1000], vec![C32::ZERO; 1000]);
-        Fallback.dc_block(&mut a, &x, &mut ya).unwrap();
+        Scalar.dc_block(&mut a, &x, &mut ya).unwrap();
         Reference.dc_block(&mut b, &x, &mut yb).unwrap();
         assert!(snr_db(&flat(&yb), &flat(&ya)) > 100.0);
     }
@@ -1157,14 +1145,14 @@ mod against_the_reference {
         let mut w = vec![0f32; 500];
         kaiser(&mut w, 5.0, Symmetry::Periodic).unwrap();
         let (mut a, mut b) = (vec![C32::ZERO; 500], vec![C32::ZERO; 500]);
-        Fallback.window(&x, &mut a, &w).unwrap();
+        Scalar.window(&x, &mut a, &w).unwrap();
         Reference.window(&x, &mut b, &w).unwrap();
         assert_eq!(
             bytemuck::cast_slice::<C32, u32>(&a),
             bytemuck::cast_slice::<C32, u32>(&b)
         );
         let (mut ma, mut mb) = (vec![0f32; 500], vec![0f32; 500]);
-        Fallback.mag_sq(&x, &mut ma).unwrap();
+        Scalar.mag_sq(&x, &mut ma).unwrap();
         Reference.mag_sq(&x, &mut mb).unwrap();
         let (fa, fb): (Vec<f64>, Vec<f64>) = (
             ma.iter().map(|&v| f64::from(v)).collect(),
@@ -1173,16 +1161,16 @@ mod against_the_reference {
         assert!(snr_db(&fb, &fa) > 140.0);
         let xq = random_cq15(500, 43);
         let (mut qa, mut qb) = (vec![Q15(0); 500], vec![Q15(0); 500]);
-        Fallback.mag_sq(&xq, &mut qa).unwrap();
+        Scalar.mag_sq(&xq, &mut qa).unwrap();
         Reference.mag_sq(&xq, &mut qb).unwrap();
         assert_eq!(qa, qb);
         let p: Vec<f32> = ma.iter().map(|v| v * 1e-3).collect();
         let (mut da, mut db) = (vec![0f32; 500], vec![0f32; 500]);
-        Fallback.power_db(&p, &mut da, 1.5).unwrap();
+        Scalar.power_db(&p, &mut da, 1.5).unwrap();
         Reference.power_db(&p, &mut db, 1.5).unwrap();
         assert!(da.iter().zip(&db).all(|(a, b)| (a - b).abs() < 1e-4));
         let (mut da, mut db) = (vec![0f32; 500], vec![0f32; 500]);
-        Fallback.power_db(&qa, &mut da, 0.0).unwrap();
+        Scalar.power_db(&qa, &mut da, 0.0).unwrap();
         Reference.power_db(&qa, &mut db, 0.0).unwrap();
         assert!(da.iter().zip(&db).all(|(a, b)| (a - b).abs() < 1e-4));
     }

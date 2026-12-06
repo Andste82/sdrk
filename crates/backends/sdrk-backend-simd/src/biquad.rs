@@ -6,36 +6,36 @@
 //! the lanes of one vector when the second one is one sample behind the first: at step `t` the
 //! lanes of section `k0` filter the sample `t` and those of section `k0 + 1` the sample `t - 1`,
 //! whose input is the output of section `k0` from step `t - 1`. Every lane does exactly the
-//! operations of the fallback in the same order, so the result is the fallback's, bit for bit.
+//! operations of the scalar in the same order, so the result is the scalar's, bit for bit.
 //! A call runs one step more than it has samples: the first step (the fill) leaves the state of
 //! the second section unchanged, the last one (the drain) that of the first, with a lane mask,
-//! so that the state after the call is the fallback's and the next call starts from it (the
+//! so that the state after the call is the scalar's and the next call starts from it (the
 //! result does not depend on how the input is split into calls).
 //!
 //! The cascade runs pair by pair over the whole buffer (the first pair reads the input, the
 //! others filter the output in place); an odd last section runs alone (the two-lane path of
-//! `C32` and `CQ15`, the scalar code of the fallback for `f32` and `Q15`). Padding a missing
+//! `C32` and `CQ15`, the scalar code of the scalar for `f32` and `Q15`). Padding a missing
 //! section with a pass-through section would not do: `x + 0.0` turns `-0.0` into `+0.0`.
 //!
 //! - **`f32`:** the layout of KFR's `iir_state<float, 2>`: one vector per quantity (`s1`, `s2`,
 //!   `y`, each coefficient) with the two sections in two lanes, `float32x2_t` on NEON and the
 //!   lanes 0 and 1 of an `f32x4` elsewhere. A step is the five products and four sums of the
-//!   fallback and one shuffle for the input `[x, y A]`; the chain from one output to the next
+//!   scalar and one shuffle for the input `[x, y A]`; the chain from one output to the next
 //!   is only the product with `a1`, the difference and the sum with `b0 x` (the recursion
 //!   itself), the shuffle is off it. The flush after a block of sixteen steps is behind a
 //!   branch on whether any state is below the limit, so its compare is off the chain as well.
 //! - **`C32`:** one `f32x4` per state, `[re, im]` of the first and of the second section: the
-//!   five products and four sums of the fallback per step, on four lanes.
+//!   five products and four sums of the scalar per step, on four lanes.
 //! - **`f32` flush:** both kinds flush on the schedule of [`FLUSH_PERIOD`]: section `k` after
 //!   the sample `n` with `(n + k) % 16 == 15`. In a pair the section `k0 + 1` is at sample
 //!   `t - 1` when the section `k0` is at `t`, so both flush after the same step: the loop runs in
 //!   blocks of 16 steps between two flushes.
 //! - **`Q15`, `CQ15` on x86 from SSE4.1 and on NEON:** the pairs run the integer arithmetic of
-//!   the fallback itself in 64-bit integer lanes (the module `int`). Plain SSE2 runs the
-//!   integer code that LLVM generates for the fallback there, written out (the module
+//!   the scalar itself in 64-bit integer lanes (the module `int`). Plain SSE2 runs the
+//!   integer code that LLVM generates for the scalar there, written out (the module
 //!   `sse2_int`, D3015).
 //! - **`Q15`, `CQ15` elsewhere** (SIMD128, the portable level, and an odd last
-//!   `CQ15` section everywhere): the integer arithmetic of the fallback is exact in `f64`: the
+//!   `CQ15` section everywhere): the integer arithmetic of the scalar is exact in `f64`: the
 //!   products of two 16-bit values have at most 30 bits and five of them sum to less than 2^33, far
 //!   below the 53 bits of the mantissa. The coefficients are scaled by 2^-14 (exact), so that the
 //!   accumulator is `acc / 2^14`, and `round_shift(acc, 14) = floor(acc / 2^14 + 1/2)`. Where the
@@ -287,7 +287,7 @@ fn flushed<S: SimdToken>(s: f32x4<S>, limit: f32x4<S>) -> f32x4<S> {
 // ---------------------------------------------------------------------------------------------
 // f32
 
-/// Transposed direct form II of one `f32` component without the flush: the fallback's code.
+/// Transposed direct form II of one `f32` component without the flush: the scalar's code.
 #[inline(always)]
 fn df2t(c: &[f32; 5], s: &mut [f32; 2], x: f32) -> f32 {
     let [b0, b1, b2, a1, a2] = *c;
@@ -387,7 +387,7 @@ fn store_f32(h: &mut [f32], s: [f32; 4]) {
 }
 
 impl<S: SimdToken> PairF32<S> {
-    /// The outputs and the new state for the inputs `xv = [x A, x B, ..]`: the fallback's
+    /// The outputs and the new state for the inputs `xv = [x A, x B, ..]`: the scalar's
     /// `df2t` in every lane.
     #[inline(always)]
     fn next(&self, xv: f32x4<S>) -> (f32x4<S>, f32x4<S>, f32x4<S>) {
@@ -562,7 +562,7 @@ mod opaque_x86 {
     }
 }
 
-/// One `f32` section: the fallback's scalar code.
+/// One `f32` section: the scalar's scalar code.
 struct OneF32 {
     c: [f32; 5],
     s: [f32; 2],
@@ -715,7 +715,7 @@ mod f32_neon {
             ))) != 0
         }
         /// `y = b0 x + s1`, `s1 = (b1 x + s2) - a1 y`, `s2 = b2 x - a2 y` in both lanes: the
-        /// fallback's `df2t`; `c` is `[b0, b1, b2, a1, a2]`, `s` is `[s1, s2]`.
+        /// scalar's `df2t`; `c` is `[b0, b1, b2, a1, a2]`, `s` is `[s1, s2]`.
         fn df2t(Neon, c: &[float32x2_t; 5], s: [float32x2_t; 2], x: float32x2_t)
             -> (float32x2_t, [float32x2_t; 2])
         {
@@ -1457,7 +1457,7 @@ impl<S: SimdToken> Pair for PairQ15<S> {
     fn flush(&mut self) {}
 }
 
-/// One `Q15` section: the fallback's integer code.
+/// One `Q15` section: the scalar's integer code.
 struct OneQ15 {
     c: [i64; 5],
     /// `[x1, x2, y1, y2]`.
@@ -1885,9 +1885,9 @@ impl Biquad<CQ15> for Simd {
 // Q15 and CQ15 at plain SSE2
 
 /// `biquad_real` `Q15` and `biquad` `CQ15` at plain SSE2 (the maintainer's decision D3015 on
-/// IO2-21; it replaces the switch of D341 to the fallback): the code that LLVM generates for
-/// the fallback at this level, written out. That code is not vectorized: LLVM keeps the
-/// recursion of the fallback (`q15_wide` in `sdrk-core`) in general-purpose registers, five
+/// IO2-21; it replaces the switch of D341 to the scalar): the code that LLVM generates for
+/// the scalar at this level, written out. That code is not vectorized: LLVM keeps the
+/// recursion of the scalar (`q15_wide` in `sdrk-core`) in general-purpose registers, five
 /// `imul r64` per section and component and step (no `xmm` instruction in the hot loop), so
 /// this module is the same integer arithmetic: direct form I with the carried partial sums
 /// `s = b1 x1 + b2 x2 - a1 y1 - a2 y2 + 2^13` and `q = b2 x1 - a2 y1 + 2^13`, the step
@@ -2175,12 +2175,12 @@ mod sse2_int {
 // Q15 and CQ15 in integer lanes (x86 from SSE4.1 on, NEON)
 
 /// The `Q15` and `CQ15` pairs in 64-bit integer lanes, on x86 from SSE4.1 on and on NEON: the
-/// arithmetic of the fallback (`q15_wide`) itself instead of its image in `f64`.
+/// arithmetic of the scalar (`q15_wide`) itself instead of its image in `f64`.
 ///
 /// Every value that enters a product is an `i16` (an input, an output, a coefficient) or a
 /// negated feedback coefficient (at most 2^15), held in 32 bits; the product of two of them is
 /// formed in 64 bits (`pmuldq` on x86, `smlal` on NEON), exactly, and the sums of five products
-/// stay below 2^34 in magnitude. The transposed form of the fallback,
+/// stay below 2^34 in magnitude. The transposed form of the scalar,
 /// `y = sat16((b0 x + s) >> 14)`, `s = (b1 x + q) - a1 y`, `q = b2 x - a2 y + 2^13`, is therefore
 /// exact here as there, and so is the output, bit for bit. Only the shift and the saturation
 /// differ by level:
@@ -2200,8 +2200,8 @@ mod sse2_int {
 /// saturation and one shuffle that brings the last output of the first section into the input
 /// of the second (`punpcklqdq`, `zip1`): the chain from one output to the next is a product, a
 /// sum, the shift and the saturation, instead of the `f64` sums, `vroundpd` and the bounds.
-/// Simulated cycles per sample (`llvm-mca`, two sections, against the fallback): `Q15` 8.2 /
-/// 10.2 at AVX2 (Zen 3 / Alder Lake; fallback 11.1 / 12.1), `CQ15` 9.2 / 10.6 (21.2 / 21.3).
+/// Simulated cycles per sample (`llvm-mca`, two sections, against the scalar): `Q15` 8.2 /
+/// 10.2 at AVX2 (Zen 3 / Alder Lake; scalar 11.1 / 12.1), `CQ15` 9.2 / 10.6 (21.2 / 21.3).
 #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 mod int {
     use fearless_simd::Simd as SimdToken;
@@ -2629,7 +2629,7 @@ mod int {
     }
 
     /// The `Q15` cascade with the pairs in the lanes of `L` (an odd last section runs the
-    /// integer code of the fallback).
+    /// integer code of the scalar).
     #[inline(always)]
     pub(super) fn cascade_q15<L: Real>(
         t: L::Tok,
@@ -3341,7 +3341,7 @@ mod int {
 #[cfg(test)]
 #[cfg(target_arch = "x86_64")]
 mod tests {
-    //! The integer paths of every x86 level the host has, each against the fallback: the facade
+    //! The integer paths of every x86 level the host has, each against the scalar: the facade
     //! tests reach only the path of the host's own level (not `Two` of SSE4.2 on an AVX2 host).
 
     extern crate std;
@@ -3351,7 +3351,7 @@ mod tests {
 
     use core::arch::x86_64::{__m128i, __m256i};
     use sdrk_core::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadState};
-    use sdrk_core::{CQ15, Fallback, Q15};
+    use sdrk_core::{CQ15, Q15, Scalar};
 
     use super::int;
 
@@ -3411,7 +3411,7 @@ mod tests {
             at += len;
             let xq: Vec<Q15> = x.iter().map(|&v| Q15(v)).collect();
             let mut want = vec![Q15(0); len];
-            Fallback.biquad_real(&mut sw, &xq, &mut want).unwrap();
+            Scalar.biquad_real(&mut sw, &xq, &mut want).unwrap();
             let mut got = vec![0i16; len];
             int::cascade_q15::<L>(t, coefs, &mut hist, x, &mut got);
             let want: Vec<i16> = want.iter().map(|v| v.0).collect();
@@ -3441,7 +3441,7 @@ mod tests {
                 })
                 .collect();
             let mut want = vec![CQ15::default(); len];
-            Fallback.biquad(&mut sw, &xq, &mut want).unwrap();
+            Scalar.biquad(&mut sw, &xq, &mut want).unwrap();
             let mut got = vec![[0i16; 2]; len];
             int::cascade_cq15::<L>(t, coefs, &mut hist, &x, &mut got);
             let want: Vec<[i16; 2]> = want.iter().map(|v| [v.re.0, v.im.0]).collect();
@@ -3452,7 +3452,7 @@ mod tests {
     }
 
     #[test]
-    fn the_integer_lanes_of_every_x86_level_give_the_bits_of_the_fallback() {
+    fn the_integer_lanes_of_every_x86_level_give_the_bits_of_the_scalar() {
         let level = crate::level::current();
         let mut seed = 0x1357_9bdf;
         let total: usize = CALLS.iter().sum();
@@ -3470,7 +3470,7 @@ mod tests {
     }
 
     #[test]
-    fn the_sse2_integer_code_gives_the_bits_of_the_fallback() {
+    fn the_sse2_integer_code_gives_the_bits_of_the_scalar() {
         // D3015: the explicit path of plain SSE2, on every x86-64 host (it needs no feature),
         // over the calls of a run, the history included.
         let mut seed = 0x2468_ace1;
@@ -3501,8 +3501,8 @@ mod tests {
                     })
                     .collect();
                 let (mut wr, mut wc) = (vec![Q15(0); len], vec![CQ15::default(); len]);
-                Fallback.biquad_real(&mut sr, &xrq, &mut wr).unwrap();
-                Fallback.biquad(&mut sc, &xcq, &mut wc).unwrap();
+                Scalar.biquad_real(&mut sr, &xrq, &mut wr).unwrap();
+                Scalar.biquad(&mut sc, &xcq, &mut wc).unwrap();
                 let (mut gr, mut gc) = (vec![Q15(0); len], vec![CQ15::default(); len]);
                 super::sse2_int::cascade_q15(&coefs, &mut hr, &xrq, &mut gr).unwrap();
                 super::sse2_int::cascade_q15(&coefs, &mut hc, &xcq, &mut gc).unwrap();

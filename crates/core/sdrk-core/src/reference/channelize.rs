@@ -5,7 +5,7 @@
 //! an even output index and 0 for an odd one), channel `k` is
 //! `sum_q u[q] e^(-j 2 pi k q / M)` with `u[q] = sum_{i: n_i mod M = q} g[i] w[i]`, all in f64
 //! (the twiddle of `k q` reduced modulo `M` in integers first, `libm::cos` and `libm::sin`),
-//! rounded once to `C32`. The same input buffering as the fallback (`channelize_with`), so the
+//! rounded once to `C32`. The same input buffering as the scalar (`channelize_with`), so the
 //! hop boundaries are those of the definition.
 
 #![allow(clippy::many_single_char_names)]

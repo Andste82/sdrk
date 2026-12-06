@@ -1,7 +1,7 @@
 //! Suite cases of the receive kernels: `fir_decimate`, `resample`, `quad_demod`,
 //! `deemphasis`, `dc_block`, `window`, `mag_sq` and `power_db`.
 //!
-//! Every case compares `Fallback` (and the facade) with `Reference`; no files are
+//! Every case compares `Scalar` (and the facade) with `Reference`; no files are
 //! read, so the cases run on microcontrollers too.
 
 #![allow(clippy::many_single_char_names, clippy::too_many_lines)]
@@ -18,7 +18,7 @@ use sdrk_core::kernels::demod::{
 use sdrk_core::kernels::spectrum::{MagSq, PowerDb, Window};
 use sdrk_core::num::{q15_from_f64, q15_mul};
 use sdrk_core::window::{Symmetry, blackman_harris, hann, kaiser, window_gain};
-use sdrk_core::{C32, CQ15, Fallback, Progress, Q15, Rate, Reference, Sample, Timing};
+use sdrk_core::{C32, CQ15, Progress, Q15, Rate, Reference, Sample, Scalar, Timing};
 
 use super::ensure;
 use super::m05::{random_c32, random_cq15};
@@ -178,7 +178,7 @@ pub(super) fn fir_decimate_c32_vs_reference(arena: &mut Arena<'_>) -> Result<(),
         let mut a = FirDecimState::<C32, _, _>::new(&*taps, h1, m)?;
         let mut b = FirDecimState::<C32, _, _>::new(&*taps, h2, m)?;
         let mut d = FirDecimState::<C32, _, _>::new(&*taps, h3, m)?;
-        let pa = FirDecimate::<C32>::fir_decimate(&Fallback, &mut a, input, fb)?;
+        let pa = FirDecimate::<C32>::fir_decimate(&Scalar, &mut a, input, fb)?;
         let pb = FirDecimate::<C32>::fir_decimate(&Reference, &mut b, input, rf)?;
         let pd = FirDecimate::<C32>::fir_decimate(&Sdrk, &mut d, input, fac)?;
         ensure(pa == pb && pa == pd, || {
@@ -190,7 +190,7 @@ pub(super) fn fir_decimate_c32_vs_reference(arena: &mut Arena<'_>) -> Result<(),
         let n = pa.produced;
         min_snr(
             CASE,
-            "fallback below 110 dB",
+            "scalar below 110 dB",
             flat(rf.get(..n).unwrap_or_default()),
             flat(fb.get(..n).unwrap_or_default()),
             110.0,
@@ -240,7 +240,7 @@ pub(super) fn fir_decimate_cq15_vs_reference(arena: &mut Arena<'_>) -> Result<()
             let mut a = FirDecimState::<CQ15, _, _>::new(&*taps, h1, m)?;
             let mut b = FirDecimState::<CQ15, _, _>::new(&*taps, h2, m)?;
             let mut d = FirDecimState::<CQ15, _, _>::new(&*taps, h3, m)?;
-            let pa = FirDecimate::<CQ15>::fir_decimate(&Fallback, &mut a, input, fb)?;
+            let pa = FirDecimate::<CQ15>::fir_decimate(&Scalar, &mut a, input, fb)?;
             let pb = FirDecimate::<CQ15>::fir_decimate(&Reference, &mut b, input, rf)?;
             let pd = FirDecimate::<CQ15>::fir_decimate(&Sdrk, &mut d, input, fac)?;
             ensure(pa == pb && pa == pd && pa.produced == N.div_ceil(m), || {
@@ -345,7 +345,7 @@ pub(super) fn resample_c32_vs_reference(arena: &mut Arena<'_>) -> Result<(), Fai
         let mut a = ResampleState::<C32, _, _>::new(&*taps, h1, up, down)?;
         let mut b = ResampleState::<C32, _, _>::new(&*taps, h2, up, down)?;
         let mut d = ResampleState::<C32, _, _>::new(&*taps, h3, up, down)?;
-        let pa = Resample::<C32>::resample(&Fallback, &mut a, input, fb)?;
+        let pa = Resample::<C32>::resample(&Scalar, &mut a, input, fb)?;
         let pb = Resample::<C32>::resample(&Reference, &mut b, input, rf)?;
         let pd = Resample::<C32>::resample(&Sdrk, &mut d, input, fac)?;
         ensure(pa == pb && pa == pd, || {
@@ -358,7 +358,7 @@ pub(super) fn resample_c32_vs_reference(arena: &mut Arena<'_>) -> Result<(), Fai
         let n = pa.produced;
         min_snr(
             CASE,
-            "fallback below 110 dB",
+            "scalar below 110 dB",
             flat(rf.get(..n).unwrap_or_default()),
             flat(fb.get(..n).unwrap_or_default()),
             110.0,
@@ -420,7 +420,7 @@ pub(super) fn resample_cq15_vs_reference(arena: &mut Arena<'_>) -> Result<(), Fa
             let mut a = ResampleState::<CQ15, _, _>::new(&*taps, h1, up, down)?;
             let mut b = ResampleState::<CQ15, _, _>::new(&*taps, h2, up, down)?;
             let mut d = ResampleState::<CQ15, _, _>::new(&*taps, h3, up, down)?;
-            let pa = Resample::<CQ15>::resample(&Fallback, &mut a, input, fb)?;
+            let pa = Resample::<CQ15>::resample(&Scalar, &mut a, input, fb)?;
             let pb = Resample::<CQ15>::resample(&Reference, &mut b, input, rf)?;
             let pd = Resample::<CQ15>::resample(&Sdrk, &mut d, input, fac)?;
             ensure(
@@ -477,7 +477,7 @@ pub(super) fn resample_real_vs_reference(arena: &mut Arena<'_>) -> Result<(), Fa
         let mut a = ResampleRealState::<f32, _, _>::new(&*taps, h1, UP, DOWN)?;
         let mut b = ResampleRealState::<f32, _, _>::new(&*taps, h2, UP, DOWN)?;
         let mut d = ResampleRealState::<f32, _, _>::new(&*taps, h3, UP, DOWN)?;
-        let pa = ResampleReal::<f32>::resample_real(&Fallback, &mut a, input, fb)?;
+        let pa = ResampleReal::<f32>::resample_real(&Scalar, &mut a, input, fb)?;
         let pb = ResampleReal::<f32>::resample_real(&Reference, &mut b, input, rf)?;
         let pd = ResampleReal::<f32>::resample_real(&Sdrk, &mut d, input, fac)?;
         ensure(
@@ -521,7 +521,7 @@ pub(super) fn resample_real_vs_reference(arena: &mut Arena<'_>) -> Result<(), Fa
     let mut a = ResampleRealState::<Q15, _, _>::new(&*taps, h1, UP, DOWN)?;
     let mut b = ResampleRealState::<Q15, _, _>::new(&*taps, h2, UP, DOWN)?;
     let mut d = ResampleRealState::<Q15, _, _>::new(&*taps, h3, UP, DOWN)?;
-    let pa = ResampleReal::<Q15>::resample_real(&Fallback, &mut a, input, fb)?;
+    let pa = ResampleReal::<Q15>::resample_real(&Scalar, &mut a, input, fb)?;
     let pb = ResampleReal::<Q15>::resample_real(&Reference, &mut b, input, rf)?;
     let pd = ResampleReal::<Q15>::resample_real(&Sdrk, &mut d, input, fac)?;
     ensure(pa == pb && pa == pd, || {
@@ -693,10 +693,10 @@ pub(super) fn quad_demod_c32_vs_reference(arena: &mut Arena<'_>) -> Result<(), F
         QuadDemodState::<C32>::new(),
         QuadDemodState::<C32>::new(),
     );
-    QuadDemod::<C32>::quad_demod(&Fallback, &mut a, input, fb, gain)?;
+    QuadDemod::<C32>::quad_demod(&Scalar, &mut a, input, fb, gain)?;
     QuadDemod::<C32>::quad_demod(&Reference, &mut b, input, rf, gain)?;
     QuadDemod::<C32>::quad_demod(&Sdrk, &mut d, input, fac, gain)?;
-    min_snr(CASE, "fallback below 100 dB", rf, fb, 100.0)?;
+    min_snr(CASE, "scalar below 100 dB", rf, fb, 100.0)?;
     // The SIMD backend uses a polynomial arc tangent: it meets the contract of the kernel.
     min_snr(CASE, "facade below 100 dB", rf, fac, 100.0)?;
     ensure(a == b && a == d, || Failure::new(CASE, "states differ"))?;
@@ -740,10 +740,10 @@ pub(super) fn quad_demod_cq15_vs_reference(arena: &mut Arena<'_>) -> Result<(), 
             QuadDemodState::<CQ15>::new(),
             QuadDemodState::<CQ15>::new(),
         );
-        QuadDemod::<CQ15>::quad_demod(&Fallback, &mut a, input, fb, gain)?;
+        QuadDemod::<CQ15>::quad_demod(&Scalar, &mut a, input, fb, gain)?;
         QuadDemod::<CQ15>::quad_demod(&Reference, &mut b, input, rf, gain)?;
         QuadDemod::<CQ15>::quad_demod(&Sdrk, &mut d, input, fac, gain)?;
-        // The fallback rounds twice (phase, then gain), the reference once.
+        // The scalar rounds twice (phase, then gain), the reference once.
         let worst = fb
             .iter()
             .zip(rf.iter())
@@ -827,12 +827,12 @@ pub(super) fn deemphasis_f32_vs_reference(arena: &mut Arena<'_>) -> Result<(), F
     let rate = Rate::hz(48_000)?;
     let mut a = DeemphasisState::<f32>::new(50e-6, rate)?;
     let (mut b, mut d) = (a, a);
-    Deemphasis::<f32>::deemphasis(&Fallback, &mut a, input, fb)?;
+    Deemphasis::<f32>::deemphasis(&Scalar, &mut a, input, fb)?;
     Deemphasis::<f32>::deemphasis(&Reference, &mut b, input, rf)?;
     Deemphasis::<f32>::deemphasis(&Sdrk, &mut d, input, fac)?;
-    min_snr(CASE, "fallback below 100 dB", rf, fb, 100.0)?;
+    min_snr(CASE, "scalar below 100 dB", rf, fb, 100.0)?;
     // A tolerance kernel of the SIMD backend (maintainer decision of 2026-10-29): the facade
-    // against its guard instead of the bits of the fallback.
+    // against its guard instead of the bits of the scalar.
     min_snr(CASE, "facade below its guard", rf, fac, FACADE_GUARD_DB)?;
     ensure(a.alpha() == d.alpha(), || {
         Failure::new(CASE, "facade state differs")
@@ -857,7 +857,7 @@ pub(super) fn deemphasis_q15_vs_reference(arena: &mut Arena<'_>) -> Result<(), F
         }
         let mut a = DeemphasisState::<Q15>::new(tau, rate)?;
         let (mut b, mut d) = (a, a);
-        Deemphasis::<Q15>::deemphasis(&Fallback, &mut a, input, fb)?;
+        Deemphasis::<Q15>::deemphasis(&Scalar, &mut a, input, fb)?;
         Deemphasis::<Q15>::deemphasis(&Reference, &mut b, input, rf)?;
         Deemphasis::<Q15>::deemphasis(&Sdrk, &mut d, input, fac)?;
         ensure(bit_exact(fb, rf).is_none() && a == b, || {
@@ -927,12 +927,12 @@ pub(super) fn dc_block_c32_vs_reference(arena: &mut Arena<'_>) -> Result<(), Fai
     }
     let mut a = DcBlockState::<C32>::new(0.995)?;
     let (mut b, mut d) = (a, a);
-    DcBlock::<C32>::dc_block(&Fallback, &mut a, input, fb)?;
+    DcBlock::<C32>::dc_block(&Scalar, &mut a, input, fb)?;
     DcBlock::<C32>::dc_block(&Reference, &mut b, input, rf)?;
     DcBlock::<C32>::dc_block(&Sdrk, &mut d, input, fac)?;
-    min_snr(CASE, "fallback below 100 dB", flat(rf), flat(fb), 100.0)?;
+    min_snr(CASE, "scalar below 100 dB", flat(rf), flat(fb), 100.0)?;
     // A tolerance kernel of the SIMD backend (maintainer decision of 2026-10-29): the facade
-    // against its guard instead of the bits of the fallback.
+    // against its guard instead of the bits of the scalar.
     min_snr(
         CASE,
         "facade below its guard",
@@ -962,7 +962,7 @@ pub(super) fn dc_block_cq15_vs_reference(arena: &mut Arena<'_>) -> Result<(), Fa
         }
         let mut a = DcBlockState::<CQ15>::new(Q15(32735))?;
         let (mut b, mut d) = (a, a);
-        DcBlock::<CQ15>::dc_block(&Fallback, &mut a, input, fb)?;
+        DcBlock::<CQ15>::dc_block(&Scalar, &mut a, input, fb)?;
         DcBlock::<CQ15>::dc_block(&Reference, &mut b, input, rf)?;
         DcBlock::<CQ15>::dc_block(&Sdrk, &mut d, input, fac)?;
         ensure(bit_exact(fb, rf).is_none() && a == b, || {
@@ -1045,14 +1045,14 @@ pub(super) fn window_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failure> 
         for s in xq.iter_mut() {
             *s = random_cq15(&mut rng, 1.0);
         }
-        Window::<C32>::window(&Fallback, xf, fb, wf)?;
+        Window::<C32>::window(&Scalar, xf, fb, wf)?;
         Window::<C32>::window(&Reference, xf, rf, wf)?;
         Window::<C32>::window(&Sdrk, xf, fac, wf)?;
         ensure(
             bit_exact(fb, rf).is_none() && bit_exact(fb, fac).is_none(),
             || Failure::new(CASE, "c32 window is not bit-exact"),
         )?;
-        Window::<CQ15>::window(&Fallback, xq, qb, wq)?;
+        Window::<CQ15>::window(&Scalar, xq, qb, wq)?;
         Window::<CQ15>::window(&Reference, xq, qr, wq)?;
         Window::<CQ15>::window(&Sdrk, xq, qfac, wq)?;
         ensure(
@@ -1128,7 +1128,7 @@ pub(super) fn mag_sq_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failure> 
     for s in xf.iter_mut() {
         *s = random_c32(&mut rng, 1.0);
     }
-    MagSq::<C32>::mag_sq(&Fallback, xf, fb)?;
+    MagSq::<C32>::mag_sq(&Scalar, xf, fb)?;
     MagSq::<C32>::mag_sq(&Reference, xf, rf)?;
     MagSq::<C32>::mag_sq(&Sdrk, xf, fac)?;
     min_snr(CASE, "f32 below 140 dB", rf, fb, 140.0)?;
@@ -1143,7 +1143,7 @@ pub(super) fn mag_sq_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failure> 
                 *s = random_cq15(&mut rng, 1.0);
             }
         }
-        MagSq::<CQ15>::mag_sq(&Fallback, xq, qb)?;
+        MagSq::<CQ15>::mag_sq(&Scalar, xq, qb)?;
         MagSq::<CQ15>::mag_sq(&Reference, xq, qr)?;
         MagSq::<CQ15>::mag_sq(&Sdrk, xq, qfac)?;
         ensure(
@@ -1174,7 +1174,7 @@ pub(super) fn power_db_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failure
     {
         *slot = v;
     }
-    PowerDb::<f32>::power_db(&Fallback, p, fb, 1.5)?;
+    PowerDb::<f32>::power_db(&Scalar, p, fb, 1.5)?;
     PowerDb::<f32>::power_db(&Reference, p, rf, 1.5)?;
     PowerDb::<f32>::power_db(&Sdrk, p, fac, 1.5)?;
     let worst = fb
@@ -1197,7 +1197,7 @@ pub(super) fn power_db_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failure
     for s in pq.iter_mut() {
         *s = Q15((rng.next_u32() >> 16) as i16);
     }
-    PowerDb::<Q15>::power_db(&Fallback, pq, fb, 0.0)?;
+    PowerDb::<Q15>::power_db(&Scalar, pq, fb, 0.0)?;
     PowerDb::<Q15>::power_db(&Reference, pq, rf, 0.0)?;
     let worst = fb
         .iter()

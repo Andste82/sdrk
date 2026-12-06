@@ -61,14 +61,14 @@ fn simulated(record: &Value) -> bool {
 }
 
 #[test]
-fn the_simd128_records_compare_squelch_with_gnu_radio_and_the_q15_variant_with_the_fallback() {
+fn the_simd128_records_compare_squelch_with_gnu_radio_and_the_q15_variant_with_the_scalar() {
     for kernel in KERNELS {
         let record = simd128_record(kernel);
         assert!(simulated(&record), "simd128/{kernel}: {record}");
         let (kind, name) = if kernel == "squelch" {
             ("library", "GNU Radio pwr_squelch_cc")
         } else {
-            ("own_fallback", "sdrk fallback")
+            ("own_scalar", "sdrk scalar")
         };
         assert_eq!(record["comparison_kind"].as_str(), Some(kind), "{kernel}");
         assert!(

@@ -4,7 +4,7 @@
 //! Every kernel case is run in one piece and in chunks of random size from the case seed (with a
 //! small output buffer, so the `Progress` handling is exercised too). The Q15 cases must be
 //! bit-exact in both runs and equal to each other. The tolerance cases must reach the SNR and the
-//! regression guard of the case in both runs; the fallback additionally gives the same bits in
+//! regression guard of the case in both runs; the scalar additionally gives the same bits in
 //! both runs. The Q15 cases are also compared with the `f64` model (the SNR of the integer result
 //! against the unquantized arithmetic on the quantized values).
 #![cfg(feature = "std")]
@@ -27,7 +27,7 @@ use sdrk_core::kernels::halfband::{
     HalfbandDecimate, HalfbandDecimateReal, HalfbandRealState, HalfbandState, RealToComplex,
     RealToComplexState,
 };
-use sdrk_core::{C32, CQ15, Fallback, Progress, Q15, Sample};
+use sdrk_core::{C32, CQ15, Progress, Q15, Sample, Scalar};
 use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 
@@ -229,10 +229,10 @@ fn halfband_decimate_golden() {
                 let whole = run_whole(&mut new(), x, want.len() + 3, &mut step);
                 let chunked = run_chunked(&mut new(), x, plan, &mut step);
                 check_both(&case, want, &whole, &chunked, false);
-                // The fallback is block-size invariant to the bit.
+                // The scalar is block-size invariant to the bit.
                 let mut fb =
                     |s: &mut HalfbandState<C32, Vec<f32>, Vec<C32>>, i: &[C32], o: &mut [C32]| {
-                        Fallback.halfband_decimate(s, i, o).unwrap()
+                        Scalar.halfband_decimate(s, i, o).unwrap()
                     };
                 let whole = run_whole(&mut new(), x, want.len() + 3, &mut fb);
                 let chunked = run_chunked(&mut new(), x, plan, &mut fb);
@@ -319,7 +319,7 @@ fn halfband_decimate_real_golden() {
                 let mut fb = |s: &mut HalfbandRealState<f32, Vec<f32>, Vec<f32>>,
                               i: &[f32],
                               o: &mut [f32]| {
-                    Fallback.halfband_decimate_real(s, i, o).unwrap()
+                    Scalar.halfband_decimate_real(s, i, o).unwrap()
                 };
                 let whole = run_whole(&mut new(), x, want.len() + 3, &mut fb);
                 let chunked = run_chunked(&mut new(), x, plan, &mut fb);
@@ -378,7 +378,7 @@ fn real_to_complex_golden() {
                 let mut fb = |s: &mut RealToComplexState<C32, Vec<f32>, Vec<C32>>,
                               i: &[f32],
                               o: &mut [C32]| {
-                    Fallback.real_to_complex(s, i, o).unwrap()
+                    Scalar.real_to_complex(s, i, o).unwrap()
                 };
                 let whole = run_whole(&mut new(), x, want.len() + 3, &mut fb);
                 let chunked = run_chunked(&mut new(), x, plan, &mut fb);

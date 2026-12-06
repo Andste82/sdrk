@@ -665,15 +665,15 @@ pub fn scan_core_std(
 }
 
 /// The files and the modules of `sdrk-core` that may hold `unsafe` code, by the declaration line
-/// of the module: the x86 shuffle intrinsics of the `C32` stereo matrix fallback (decision
-/// D3005), and the declaration of the x86 module of the `Q15` fallbacks (D3017), whose file is
+/// of the module: the x86 shuffle intrinsics of the `C32` stereo matrix scalar (decision
+/// D3005), and the declaration of the x86 module of the `Q15` scalars (D3017), whose file is
 /// [`CORE_UNSAFE_FILES`].
 const CORE_UNSAFE_MODULES: [(&str, &str); 2] = [
-    ("fallback/stereo.rs", "mod matrix_x86 {"),
-    ("fallback.rs", "mod q15_x86;"),
+    ("scalar/stereo.rs", "mod matrix_x86 {"),
+    ("scalar.rs", "mod q15_x86;"),
 ];
 /// The files of `sdrk-core` that are such a module as a whole (D3017).
-const CORE_UNSAFE_FILES: [&str; 1] = ["fallback/q15_x86.rs"];
+const CORE_UNSAFE_FILES: [&str; 1] = ["scalar/q15_x86.rs"];
 
 /// The line numbers of the module declared by the line `module` (declaration to closing brace,
 /// or the declaration of an out-of-line module) and of the attributes right above it (up to the
@@ -708,8 +708,8 @@ fn core_unsafe_module_lines(lines: &[Line], module: &str) -> Vec<usize> {
 }
 
 /// Scans one file of a core-layer crate for `unsafe` (decisions D3005 and D3017: `sdrk-core` is
-/// `#![deny(unsafe_code)]`, and only the module `matrix_x86` of `fallback/stereo.rs` and the
-/// module `q15_x86` of `fallback/q15_x86.rs`, with its declaration, allow it).
+/// `#![deny(unsafe_code)]`, and only the module `matrix_x86` of `scalar/stereo.rs` and the
+/// module `q15_x86` of `scalar/q15_x86.rs`, with its declaration, allow it).
 /// `file` is the path relative to `src`; `exception` is set for `sdrk-core`. Every `unsafe`
 /// token (a block, a function, an `allow(unsafe_code)`) outside that module is a finding, test
 /// code included; the crate attributes `#![deny(unsafe_code)]` / `#![forbid(unsafe_code)]` of
@@ -748,8 +748,8 @@ pub fn scan_core_unsafe(file: &str, source: &str, exception: bool) -> Vec<(usize
             findings.push((
                 line.number,
                 "`unsafe` in the core layer outside the module `matrix_x86` of \
-                 `sdrk_core::fallback::stereo` (D3005) and the module \
-                 `sdrk_core::fallback::q15_x86` (D3017): more unsafe code in the core layer \
+                 `sdrk_core::scalar::stereo` (D3005) and the module \
+                 `sdrk_core::scalar::q15_x86` (D3017): more unsafe code in the core layer \
                  needs a maintainer decision"
                     .to_string(),
             ));
@@ -1069,10 +1069,7 @@ mod tests {
 
     #[test]
     fn core_unsafe_allows_only_the_stereo_matrix_module() {
-        assert_eq!(
-            scan_core_unsafe("fallback/stereo.rs", CORE_STEREO, true),
-            []
-        );
+        assert_eq!(scan_core_unsafe("scalar/stereo.rs", CORE_STEREO, true), []);
         assert_eq!(
             scan_core_unsafe(
                 "lib.rs",
@@ -1083,11 +1080,11 @@ mod tests {
         );
         // The same module in another file, or in another crate of the core layer.
         assert_eq!(
-            scan_core_unsafe("fallback/mix.rs", CORE_STEREO, true).len(),
+            scan_core_unsafe("scalar/mix.rs", CORE_STEREO, true).len(),
             3
         );
         assert_eq!(
-            scan_core_unsafe("fallback/stereo.rs", CORE_STEREO, false).len(),
+            scan_core_unsafe("scalar/stereo.rs", CORE_STEREO, false).len(),
             3
         );
     }
@@ -1096,23 +1093,23 @@ mod tests {
     fn core_unsafe_allows_the_q15_module_and_its_declaration() {
         // D3017: the file of the module as a whole, and its declaration with its attributes.
         let module = "//! The module.\nuse core::arch::x86_64::_mm_setzero_si128;\npub fn f() {\n    // SAFETY: sse2.\n    let _ = unsafe { _mm_setzero_si128() };\n}\n";
-        assert_eq!(scan_core_unsafe("fallback/q15_x86.rs", module, true), []);
+        assert_eq!(scan_core_unsafe("scalar/q15_x86.rs", module, true), []);
         assert_eq!(
-            scan_core_unsafe("fallback/q15_x86.rs", module, false).len(),
+            scan_core_unsafe("scalar/q15_x86.rs", module, false).len(),
             1
         );
         let decl = "mod math;\n/// The `Q15` intrinsics.\n#[cfg(target_arch = \"x86_64\")]\n#[allow(unsafe_code, reason = \"D3017\")]\nmod q15_x86;\nmod spectrum;\n";
-        assert_eq!(scan_core_unsafe("fallback.rs", decl, true), []);
-        // The same declaration elsewhere, or another module allowed in `fallback.rs`.
-        assert_eq!(scan_core_unsafe("fallback/math.rs", decl, true).len(), 1);
+        assert_eq!(scan_core_unsafe("scalar.rs", decl, true), []);
+        // The same declaration elsewhere, or another module allowed in `scalar.rs`.
+        assert_eq!(scan_core_unsafe("scalar/math.rs", decl, true).len(), 1);
         let other = decl.replace("mod q15_x86;", "mod other;");
-        assert_eq!(scan_core_unsafe("fallback.rs", &other, true).len(), 1);
+        assert_eq!(scan_core_unsafe("scalar.rs", &other, true).len(), 1);
     }
 
     #[test]
     fn core_unsafe_rejects_unsafe_outside_the_module() {
         let block = format!("{CORE_STEREO}fn h() {{\n    let _ = unsafe {{ 1 }};\n}}\n");
-        let found = scan_core_unsafe("fallback/stereo.rs", &block, true);
+        let found = scan_core_unsafe("scalar/stereo.rs", &block, true);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].0, 20);
         assert!(found[0].1.contains("D3005"));
@@ -1129,7 +1126,7 @@ mod tests {
         assert_eq!(core_std("num.rs", CORE_NUM), Vec::<usize>::new());
         assert_eq!(core_std("lib.rs", CORE_LIB), Vec::<usize>::new());
         // The same code anywhere else, or in another core crate, is a finding.
-        assert_ne!(core_std("fallback/mag.rs", CORE_NUM), Vec::<usize>::new());
+        assert_ne!(core_std("scalar/mag.rs", CORE_NUM), Vec::<usize>::new());
         assert_ne!(
             scan_core_std("num.rs", CORE_NUM, Exempt::No, false),
             Vec::new()

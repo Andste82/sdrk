@@ -230,26 +230,26 @@ jobs:
         with:
           artifact: nextest-x64-linux
 
-  test_x64_linux_fallback:
-    name: test_x64_linux_fallback
+  test_x64_linux_scalar:
+    name: test_x64_linux_scalar
     needs: build_x64_linux
     if: ${{ !inputs.skip_pr_nodes }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      # `sdrk_fallback_only` is a cfg flag, not a feature: `--all-features` would switch a
+      # `sdrk_scalar_only` is a cfg flag, not a feature: `--all-features` would switch a
       # feature on and silently disable the backend.
-      RUSTFLAGS: "--cfg sdrk_fallback_only"
+      RUSTFLAGS: "--cfg sdrk_scalar_only"
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/rust
         with:
-          cache-key: x64-linux-fallback
+          cache-key: x64-linux-scalar
       - uses: taiki-e/install-action@v2
         with:
           tool: nextest@${{ env.NEXTEST_VERSION }}
-      - name: Test with the fallback only
+      - name: Test with the scalar only
         run: cargo nextest run --workspace --all-features --no-fail-fast
 
   test_x64_linux_fixed_arch:
@@ -498,24 +498,24 @@ jobs:
           artifact: nextest-arm64-linux
           args: --partition count:${{ matrix.part }}/2
 
-  test_arm64_linux_fallback:
-    name: test_arm64_linux_fallback
+  test_arm64_linux_scalar:
+    name: test_arm64_linux_scalar
     needs: build_arm64_linux
     if: ${{ !inputs.skip_pr_nodes }}
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     env:
-      RUSTFLAGS: "--cfg sdrk_fallback_only"
+      RUSTFLAGS: "--cfg sdrk_scalar_only"
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/rust
         with:
-          cache-key: arm64-linux-fallback
+          cache-key: arm64-linux-scalar
       - uses: taiki-e/install-action@v2
         with:
           tool: nextest@${{ env.NEXTEST_VERSION }}
-      - name: Test with the fallback only
+      - name: Test with the scalar only
         run: cargo nextest run --workspace --all-features --no-fail-fast
 
   test_arm64_linux_fixed_arch:
@@ -810,7 +810,7 @@ jobs:
   # manual runs only (D175); a pull request that needs them runs
   # `gh workflow run nightly.yml --ref <branch>`.
   count_m4_qemu:
-    # Instructions per sample of the fallback on a Cortex-M4F, the biquad kernels next to
+    # Instructions per sample of the scalar on a Cortex-M4F, the biquad kernels next to
     # CMSIS-DSP built for the M4F; report only, no limits. In the pinned container with the apt
     # snapshot of the other count jobs, so that arm-none-eabi-gcc (the compiler of the CMSIS-DSP
     # reference, benches/refs/build.sh cortex-m4) is the one of the committed results.
@@ -903,10 +903,10 @@ jobs:
   # ---------------------------------------------------------------------------------------
   # Nightly only: exhaustive sweeps, fuzzing, the long run.
   sweep:
-    # The bit-exact test of `convert_out` against the fallback for all 2^32 `f32` bit patterns
+    # The bit-exact test of `convert_out` against the scalar for all 2^32 `f32` bit patterns
     # (the proof of the per-byte CU8 bound), the bit-exact test of `mag` `CQ15` against the
-    # fallback for all 2^32 raw pairs (the vector integer square root), at every level of the
-    # backend, and of the integer path of the fallback. Under SDE the work is split over several jobs (`SDRK_SWEEP_PART`);
+    # scalar for all 2^32 raw pairs (the vector integer square root), at every level of the
+    # backend, and of the integer path of the scalar. Under SDE the work is split over several jobs (`SDRK_SWEEP_PART`);
     # how long a part takes depends on whether the runner has AVX-512 itself.
     name: sweep_${{ matrix.name }}
     needs: [build_x64_linux, build_x64_linux_sde_avx512, build_arm64_linux, test_wasm32]
@@ -926,7 +926,7 @@ jobs:
           - { name: x64_linux_sde_avx512 (4/4), runner: ubuntu-24.04, setup: sde, part: 3/4, rustflags: "-C target-cpu=sapphirerapids" }
           - { name: arm64_linux, runner: ubuntu-24.04-arm, setup: native, rustflags: "" }
           - { name: wasm32, runner: ubuntu-24.04, setup: wasm, rustflags: "-C target-feature=+simd128" }
-          - { name: fallback_int, runner: ubuntu-24.04, setup: int, rustflags: "" }
+          - { name: scalar_int, runner: ubuntu-24.04, setup: int, rustflags: "" }
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/rust
@@ -963,7 +963,7 @@ jobs:
           cargo test --release -p sdrk-backend-simd --features fft-tables,nco-tables "${target[@]}" \
             --test convert_out_sweep -- --ignored
       - name: Every CQ15 pair through mag
-        # The rounded integer square root of `mag` on vectors against the fallback (and, on a
+        # The rounded integer square root of `mag` on vectors against the scalar (and, on a
         # stride, against the integer rule itself) for all 2^32 raw pairs of `re` and `im`.
         if: matrix.setup != 'int'
         shell: bash
@@ -985,7 +985,7 @@ jobs:
             --test spectrum_mag -- --ignored
       - name: Every CQ15 coefficient through biquad
         # The rounding and saturation of the f64 arithmetic of the two-lane path against the
-        # fallback: one section with b0 over all 65536 values, on all 65536 inputs.
+        # scalar: one section with b0 over all 65536 values, on all 65536 inputs.
         if: matrix.setup != 'int'
         shell: bash
         env:
@@ -1029,7 +1029,7 @@ jobs:
           esac
           cargo test --release -p sdrk-backend-simd --features fft-tables,nco-tables "${target[@]}" \
             --test stereo_matrix_sweep -- --ignored
-      - name: Every f32 through the integer path of the fallback's convert_out
+      - name: Every f32 through the integer path of the scalar's convert_out
         # The path is only compiled in on bare-metal Arm and RISC-V; its equality with the f64
         # formula does not depend on the target, so one native run covers it.
         if: matrix.setup == 'int'

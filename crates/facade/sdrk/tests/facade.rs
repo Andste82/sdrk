@@ -7,14 +7,10 @@
     clippy::too_many_lines
 )]
 use sdrk::kernels::basic::Scale;
-use sdrk::{C32, CQ15, Error, Fallback, Q15, Result, SampleType, Sdrk, backend_for};
+use sdrk::{C32, CQ15, Error, Q15, Result, SampleType, Scalar, Sdrk, backend_for};
 
 /// The name `backend_for` reports for the accelerated kernels.
-const ACCEL: &str = if sdrk::SIMD_BACKEND {
-    "simd"
-} else {
-    "fallback"
-};
+const ACCEL: &str = if sdrk::SIMD_BACKEND { "simd" } else { "scalar" };
 
 /// The two results agree to within `1e-5` of the largest magnitude (float kernels whose
 /// accelerated variant forms its sums in a different order).
@@ -38,7 +34,7 @@ fn lcg(state: &mut u64) -> u32 {
 }
 
 #[test]
-fn sdrk_matches_fallback() -> Result<()> {
+fn sdrk_matches_scalar() -> Result<()> {
     let mut s = 99u64;
     let c32: Vec<C32> = (0..1024)
         .map(|_| {
@@ -50,7 +46,7 @@ fn sdrk_matches_fallback() -> Result<()> {
         .collect();
     let (mut a, mut b) = (vec![C32::default(); 1024], vec![C32::default(); 1024]);
     Sdrk.scale(&c32, &mut a, 0.7)?;
-    Fallback.scale(&c32, &mut b, 0.7)?;
+    Scalar.scale(&c32, &mut b, 0.7)?;
     assert_eq!(a, b);
 
     let q: Vec<CQ15> = (0..1024)
@@ -61,7 +57,7 @@ fn sdrk_matches_fallback() -> Result<()> {
         .collect();
     let (mut a, mut b) = (vec![CQ15::default(); 1024], vec![CQ15::default(); 1024]);
     Sdrk.scale(&q, &mut a, Q15(-9999))?;
-    Fallback.scale(&q, &mut b, Q15(-9999))?;
+    Scalar.scale(&q, &mut b, Q15(-9999))?;
     assert_eq!(a, b);
     Ok(())
 }
@@ -114,7 +110,7 @@ fn backend_table_lists_the_m05_kernels() {
 }
 
 #[test]
-fn m05_kernels_agree_with_the_fallback() -> Result<()> {
+fn m05_kernels_agree_with_the_scalar() -> Result<()> {
     use sdrk::kernels::convert::{Convert, ConvertReal};
     use sdrk::kernels::filter::{Fir, FirState};
     use sdrk::kernels::mix::{Nco, Rotate};
@@ -124,19 +120,19 @@ fn m05_kernels_agree_with_the_fallback() -> Result<()> {
     let bytes: Vec<u8> = (0..256).map(|_| (lcg(&mut s) >> 24) as u8).collect();
     let (mut a, mut b) = (vec![C32::default(); 64], vec![C32::default(); 64]);
     assert_eq!(Sdrk.convert(&formats::CS16, &bytes, &mut a)?, 64);
-    Fallback.convert(&formats::CS16, &bytes, &mut b)?;
+    Scalar.convert(&formats::CS16, &bytes, &mut b)?;
     assert_eq!(a, b);
     let (mut a, mut b) = (vec![CQ15::default(); 64], vec![CQ15::default(); 64]);
     Sdrk.convert(&formats::CU8, &bytes[..128], &mut a)?;
-    Fallback.convert(&formats::CU8, &bytes[..128], &mut b)?;
+    Scalar.convert(&formats::CU8, &bytes[..128], &mut b)?;
     assert_eq!(a, b);
     let (mut a, mut b) = ([0f32; 64], [0f32; 64]);
     Sdrk.convert_real(&formats::RS16, &bytes[..128], &mut a)?;
-    Fallback.convert_real(&formats::RS16, &bytes[..128], &mut b)?;
+    Scalar.convert_real(&formats::RS16, &bytes[..128], &mut b)?;
     assert_eq!(a, b);
     let (mut a, mut b) = ([Q15(0); 64], [Q15(0); 64]);
     Sdrk.convert_real(&formats::RS16, &bytes[..128], &mut a)?;
-    Fallback.convert_real(&formats::RS16, &bytes[..128], &mut b)?;
+    Scalar.convert_real(&formats::RS16, &bytes[..128], &mut b)?;
     assert_eq!(a, b);
 
     let c32: Vec<C32> = (0..200)
@@ -145,7 +141,7 @@ fn m05_kernels_agree_with_the_fallback() -> Result<()> {
     let (mut a, mut b) = (vec![C32::default(); 200], vec![C32::default(); 200]);
     let (mut na, mut nb) = (Nco::from_increment(1234567), Nco::from_increment(1234567));
     Sdrk.rotate(&mut na, &c32, &mut a)?;
-    Fallback.rotate(&mut nb, &c32, &mut b)?;
+    Scalar.rotate(&mut nb, &c32, &mut b)?;
     assert_close(&flat(&b), &flat(&a));
     assert_eq!(na, nb);
 
@@ -158,7 +154,7 @@ fn m05_kernels_agree_with_the_fallback() -> Result<()> {
     let (mut a, mut b) = (vec![CQ15::default(); 200], vec![CQ15::default(); 200]);
     let (mut na, mut nb) = (Nco::from_increment(7654321), Nco::from_increment(7654321));
     Sdrk.rotate(&mut na, &cq, &mut a)?;
-    Fallback.rotate(&mut nb, &cq, &mut b)?;
+    Scalar.rotate(&mut nb, &cq, &mut b)?;
     assert_eq!((a, na), (b, nb));
 
     let taps = [0.1f32, 0.2, 0.4, 0.2, 0.1];
@@ -168,7 +164,7 @@ fn m05_kernels_agree_with_the_fallback() -> Result<()> {
     );
     let (mut a, mut b) = (vec![C32::default(); 200], vec![C32::default(); 200]);
     Sdrk.fir(&mut sa, &c32, &mut a)?;
-    Fallback.fir(&mut sb, &c32, &mut b)?;
+    Scalar.fir(&mut sb, &c32, &mut b)?;
     assert_close(&flat(&b), &flat(&a));
     assert_eq!(sa.history(), sb.history());
 
@@ -179,7 +175,7 @@ fn m05_kernels_agree_with_the_fallback() -> Result<()> {
     );
     let (mut a, mut b) = (vec![CQ15::default(); 200], vec![CQ15::default(); 200]);
     Sdrk.fir(&mut sa, &cq, &mut a)?;
-    Fallback.fir(&mut sb, &cq, &mut b)?;
+    Scalar.fir(&mut sb, &cq, &mut b)?;
     assert_eq!((a, sa.history()), (b, sb.history()));
     Ok(())
 }
@@ -222,7 +218,7 @@ fn backend_table_lists_the_m06_kernels() {
         ("dc_block_real", SampleType::Q15),
         ("agc", SampleType::CQ15),
     ] {
-        assert_eq!(backend_for(kernel, ty), "fallback", "{kernel} {ty:?}");
+        assert_eq!(backend_for(kernel, ty), "scalar", "{kernel} {ty:?}");
     }
     assert_eq!(backend_for("fir_decimate", SampleType::F32), "none");
     assert_eq!(backend_for("deemphasis", SampleType::C32), "none");
@@ -257,12 +253,12 @@ fn backend_table_lists_the_m23_kernels() {
 
 #[test]
 fn backend_table_lists_the_m24_kernels() {
-    // The pilot loop is a per-sample recursion and stays with the fallback.
+    // The pilot loop is a per-sample recursion and stays with the scalar.
     for (kernel, ty) in [
         ("stereo_pll", SampleType::F32),
         ("stereo_pll", SampleType::Q15),
     ] {
-        assert_eq!(backend_for(kernel, ty), "fallback", "{kernel} {ty:?}");
+        assert_eq!(backend_for(kernel, ty), "scalar", "{kernel} {ty:?}");
     }
     for (kernel, ty) in [
         ("stereo_matrix", SampleType::C32),
@@ -281,7 +277,7 @@ fn backend_table_lists_the_m25_kernels() {
         ("preemph_limit", SampleType::F32),
         ("preemph_limit", SampleType::Q15),
     ] {
-        assert_eq!(backend_for(kernel, ty), "fallback", "{kernel} {ty:?}");
+        assert_eq!(backend_for(kernel, ty), "scalar", "{kernel} {ty:?}");
     }
     assert_eq!(backend_for("preemph_limit", SampleType::C32), "none");
     assert_eq!(backend_for("preemph_limit", SampleType::CQ15), "none");
@@ -295,7 +291,7 @@ fn backend_table_lists_the_m33_kernels() {
         ("noise_blank", SampleType::CQ15),
         ("auto_notch", SampleType::F32),
     ] {
-        assert_eq!(backend_for(kernel, ty), "fallback", "{kernel} {ty:?}");
+        assert_eq!(backend_for(kernel, ty), "scalar", "{kernel} {ty:?}");
     }
     assert_eq!(backend_for("noise_blank", SampleType::F32), "none");
     assert_eq!(backend_for("auto_notch", SampleType::Q15), "none");
@@ -306,7 +302,7 @@ fn backend_table_lists_the_m33_kernels() {
 fn backend_table_lists_the_m38_kernels() {
     // The timing loop is a recursion over the strobes: not accelerated.
     for ty in [SampleType::C32, SampleType::F32] {
-        assert_eq!(backend_for("symbol_sync", ty), "fallback", "{ty:?}");
+        assert_eq!(backend_for("symbol_sync", ty), "scalar", "{ty:?}");
     }
     assert_eq!(backend_for("symbol_sync", SampleType::CQ15), "none");
     assert_eq!(backend_for("symbol_sync", SampleType::Q15), "none");
@@ -315,7 +311,7 @@ fn backend_table_lists_the_m38_kernels() {
 #[test]
 fn backend_table_lists_the_m48_kernels() {
     // The inverse-CDF noise has a lane-parallel path on every SIMD level, with the bits of the
-    // fallback.
+    // scalar.
     for ty in [
         SampleType::C32,
         SampleType::CQ15,
@@ -327,14 +323,14 @@ fn backend_table_lists_the_m48_kernels() {
 }
 
 #[test]
-fn m48_kernels_give_the_bits_of_the_fallback() -> Result<()> {
+fn m48_kernels_give_the_bits_of_the_scalar() -> Result<()> {
     use sdrk::kernels::noise::{GaussNoise, GaussNoiseState};
 
     let mut a = GaussNoiseState::new(680, 1, 0.5)?;
     let mut b = a;
     let (mut ya, mut yb) = (vec![C32::default(); 1000], vec![C32::default(); 1000]);
     Sdrk.gauss_noise(&mut a, &mut ya)?;
-    Fallback.gauss_noise(&mut b, &mut yb)?;
+    Scalar.gauss_noise(&mut b, &mut yb)?;
     assert_eq!(flat(&ya), flat(&yb));
     assert_eq!(a, b);
 
@@ -343,7 +339,7 @@ fn m48_kernels_give_the_bits_of_the_fallback() -> Result<()> {
     let mut b = a;
     let (mut qa, mut qb) = (vec![CQ15::default(); 1000], vec![CQ15::default(); 1000]);
     Sdrk.gauss_noise(&mut a, &mut qa)?;
-    Fallback.gauss_noise(&mut b, &mut qb)?;
+    Scalar.gauss_noise(&mut b, &mut qb)?;
     assert_eq!(qa, qb);
     assert_eq!(a, b);
 
@@ -351,7 +347,7 @@ fn m48_kernels_give_the_bits_of_the_fallback() -> Result<()> {
     let mut b = a;
     let (mut ra, mut rb) = (vec![0.0f32; 1000], vec![0.0f32; 1000]);
     Sdrk.gauss_noise(&mut a, &mut ra)?;
-    Fallback.gauss_noise(&mut b, &mut rb)?;
+    Scalar.gauss_noise(&mut b, &mut rb)?;
     assert_eq!(
         ra.iter().map(|x| x.to_bits()).collect::<Vec<_>>(),
         rb.iter().map(|x| x.to_bits()).collect::<Vec<_>>()
@@ -362,7 +358,7 @@ fn m48_kernels_give_the_bits_of_the_fallback() -> Result<()> {
     let mut b = a;
     let (mut sa, mut sb) = (vec![Q15(0); 1000], vec![Q15(0); 1000]);
     Sdrk.gauss_noise(&mut a, &mut sa)?;
-    Fallback.gauss_noise(&mut b, &mut sb)?;
+    Scalar.gauss_noise(&mut b, &mut sb)?;
     assert_eq!(sa, sb);
     assert_eq!(a, b);
     // A type change is refused through the facade as well.
@@ -384,7 +380,7 @@ fn backend_table_lists_the_m49_kernels() {
 }
 
 #[test]
-fn m49_kernels_give_the_bits_of_the_fallback() -> Result<()> {
+fn m49_kernels_give_the_bits_of_the_scalar() -> Result<()> {
     use sdrk::kernels::scramble::Scramble;
 
     let x: Vec<C32> = (0..1000)
@@ -401,11 +397,11 @@ fn m49_kernels_give_the_bits_of_the_fallback() -> Result<()> {
         for inverse in [false, true] {
             let (mut ya, mut yb) = (vec![C32::default(); 1000], vec![C32::default(); 1000]);
             Sdrk.scramble(&x, &p, bits, inverse, &mut ya)?;
-            Fallback.scramble(&x, &p, bits, inverse, &mut yb)?;
+            Scalar.scramble(&x, &p, bits, inverse, &mut yb)?;
             assert_eq!(flat(&ya), flat(&yb));
             let (mut qa, mut qb) = (vec![CQ15::default(); 1000], vec![CQ15::default(); 1000]);
             Sdrk.scramble(&xq, &p, bits, inverse, &mut qa)?;
-            Fallback.scramble(&xq, &p, bits, inverse, &mut qb)?;
+            Scalar.scramble(&xq, &p, bits, inverse, &mut qb)?;
             assert_eq!(qa, qb);
         }
     }
@@ -426,7 +422,7 @@ fn backend_table_lists_the_m50_kernels() {
 }
 
 #[test]
-fn m50_xcorr_fft_agrees_with_the_fallback() -> Result<()> {
+fn m50_xcorr_fft_agrees_with_the_scalar() -> Result<()> {
     use sdrk::kernels::fft::FftPlan;
     use sdrk::kernels::xcorr::{XcorrFft, XcorrFftState};
 
@@ -448,10 +444,10 @@ fn m50_xcorr_fft_agrees_with_the_fallback() -> Result<()> {
     let (mut a, mut b) = (state()?, state()?);
     let (mut ya, mut yb) = (vec![C32::default(); 1000], vec![C32::default(); 1000]);
     let pa = Sdrk.xcorr_fft(&mut a, &x, &mut ya)?;
-    let pb = Fallback.xcorr_fft(&mut b, &x, &mut yb)?;
+    let pb = Scalar.xcorr_fft(&mut b, &x, &mut yb)?;
     assert_eq!(pa, pb);
     assert_eq!(pa.consumed, 157 * 6);
-    // Tolerance: the FFT of the SIMD level differs from the fallback's (M50 §3); the history
+    // Tolerance: the FFT of the SIMD level differs from the scalar's (M50 §3); the history
     // is a copy of input samples on every backend.
     assert_close(&flat(&yb), &flat(&ya));
     assert_eq!(flat(a.history()), flat(b.history()));
@@ -461,14 +457,14 @@ fn m50_xcorr_fft_agrees_with_the_fallback() -> Result<()> {
 #[test]
 fn backend_table_lists_the_m40_kernels() {
     // The carrier loop is a recursion over the symbols: not accelerated (`C32` only).
-    assert_eq!(backend_for("costas", SampleType::C32), "fallback");
+    assert_eq!(backend_for("costas", SampleType::C32), "scalar");
     for ty in [SampleType::CQ15, SampleType::F32, SampleType::Q15] {
         assert_eq!(backend_for("costas", ty), "none", "{ty:?}");
     }
 }
 
 #[test]
-fn m40_kernels_give_the_bits_of_the_fallback() -> Result<()> {
+fn m40_kernels_give_the_bits_of_the_scalar() -> Result<()> {
     use sdrk::kernels::costas::{Costas, CostasConstellation, CostasState};
 
     let mut seed = 559u64;
@@ -494,7 +490,7 @@ fn m40_kernels_give_the_bits_of_the_fallback() -> Result<()> {
         let mut b = a;
         let (mut ya, mut yb) = (vec![C32::default(); 3000], vec![C32::default(); 3000]);
         Sdrk.costas(&mut a, &input, &mut ya)?;
-        Fallback.costas(&mut b, &input, &mut yb)?;
+        Scalar.costas(&mut b, &input, &mut yb)?;
         assert_eq!(flat(&ya), flat(&yb));
         assert_eq!(a, b);
     }
@@ -502,7 +498,7 @@ fn m40_kernels_give_the_bits_of_the_fallback() -> Result<()> {
 }
 
 #[test]
-fn m38_kernels_give_the_bits_of_the_fallback() -> Result<()> {
+fn m38_kernels_give_the_bits_of_the_scalar() -> Result<()> {
     use sdrk::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
 
     let mut seed = 38u64;
@@ -537,7 +533,7 @@ fn m38_kernels_give_the_bits_of_the_fallback() -> Result<()> {
         let mut b = a;
         let (mut ya, mut yb) = (vec![C32::default(); 800], vec![C32::default(); 800]);
         let pa = Sdrk.symbol_sync(&mut a, &c32, &mut ya)?;
-        let pb = Fallback.symbol_sync(&mut b, &c32, &mut yb)?;
+        let pb = Scalar.symbol_sync(&mut b, &c32, &mut yb)?;
         assert_eq!(pa, pb);
         assert_eq!(flat(&ya), flat(&yb));
         assert_eq!(a, b);
@@ -552,7 +548,7 @@ fn m38_kernels_give_the_bits_of_the_fallback() -> Result<()> {
         let mut b = a;
         let (mut ya, mut yb) = (vec![0.0f32; 800], vec![0.0f32; 800]);
         let pa = Sdrk.symbol_sync(&mut a, &real, &mut ya)?;
-        let pb = Fallback.symbol_sync(&mut b, &real, &mut yb)?;
+        let pb = Scalar.symbol_sync(&mut b, &real, &mut yb)?;
         assert_eq!(pa, pb);
         assert!(pa.produced > 700);
         assert_eq!(
@@ -564,7 +560,7 @@ fn m38_kernels_give_the_bits_of_the_fallback() -> Result<()> {
 }
 
 #[test]
-fn m33_kernels_give_the_bits_of_the_fallback() -> Result<()> {
+fn m33_kernels_give_the_bits_of_the_scalar() -> Result<()> {
     use sdrk::Rate;
     use sdrk::kernels::auto_notch::{AutoNotch, AutoNotchState};
     use sdrk::kernels::noise_blank::{NoiseBlank, NoiseBlankState};
@@ -584,7 +580,7 @@ fn m33_kernels_give_the_bits_of_the_fallback() -> Result<()> {
     let mut b = a.clone();
     let (mut ya, mut yb) = (vec![C32::default(); 3000], vec![C32::default(); 3000]);
     Sdrk.noise_blank(&mut a, &c32, &mut ya)?;
-    Fallback.noise_blank(&mut b, &c32, &mut yb)?;
+    Scalar.noise_blank(&mut b, &c32, &mut yb)?;
     assert_eq!(flat(&ya), flat(&yb));
     assert!(a.blanked() > 0);
     let mut a =
@@ -592,14 +588,14 @@ fn m33_kernels_give_the_bits_of_the_fallback() -> Result<()> {
     let mut b = a.clone();
     let (mut ya, mut yb) = (vec![CQ15::default(); 3000], vec![CQ15::default(); 3000]);
     Sdrk.noise_blank(&mut a, &cq15, &mut ya)?;
-    Fallback.noise_blank(&mut b, &cq15, &mut yb)?;
+    Scalar.noise_blank(&mut b, &cq15, &mut yb)?;
     assert_eq!(ya, yb);
     let audio: Vec<f32> = c32.iter().map(|x| x.re).collect();
     let mut a = AutoNotchState::new(vec![0.0f32; 32], vec![0.0f32; 40], 8, 0.01)?;
     let mut b = a.clone();
     let (mut ya, mut yb) = (vec![0.0f32; 3000], vec![0.0f32; 3000]);
     Sdrk.auto_notch(&mut a, &audio, &mut ya)?;
-    Fallback.auto_notch(&mut b, &audio, &mut yb)?;
+    Scalar.auto_notch(&mut b, &audio, &mut yb)?;
     assert_eq!(
         ya.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
         yb.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
@@ -608,7 +604,7 @@ fn m33_kernels_give_the_bits_of_the_fallback() -> Result<()> {
 }
 
 #[test]
-fn m06_kernels_agree_with_the_fallback() -> Result<()> {
+fn m06_kernels_agree_with_the_scalar() -> Result<()> {
     use sdrk::Rate;
     use sdrk::kernels::decim::{
         FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
@@ -643,7 +639,7 @@ fn m06_kernels_agree_with_the_fallback() -> Result<()> {
     let (mut a, mut b) = (vec![C32::default(); 200], vec![C32::default(); 200]);
     let (pa, pb) = (
         Sdrk.fir_decimate(&mut sa, &c32, &mut a)?,
-        Fallback.fir_decimate(&mut sb, &c32, &mut b)?,
+        Scalar.fir_decimate(&mut sb, &c32, &mut b)?,
     );
     assert_eq!(pa, pb);
     assert_close(&flat(&b[..pb.produced]), &flat(&a[..pa.produced]));
@@ -655,7 +651,7 @@ fn m06_kernels_agree_with_the_fallback() -> Result<()> {
     let (mut a, mut b) = (vec![CQ15::default(); 200], vec![CQ15::default(); 200]);
     let (pa, pb) = (
         Sdrk.fir_decimate(&mut sa, &cq, &mut a)?,
-        Fallback.fir_decimate(&mut sb, &cq, &mut b)?,
+        Scalar.fir_decimate(&mut sb, &cq, &mut b)?,
     );
     assert_eq!((pa, a), (pb, b));
 
@@ -666,7 +662,7 @@ fn m06_kernels_agree_with_the_fallback() -> Result<()> {
     let (mut a, mut b) = (vec![C32::default(); 400], vec![C32::default(); 400]);
     let (pa, pb) = (
         Sdrk.resample(&mut sa, &c32, &mut a)?,
-        Fallback.resample(&mut sb, &c32, &mut b)?,
+        Scalar.resample(&mut sb, &c32, &mut b)?,
     );
     assert_eq!(pa, pb);
     assert_close(&flat(&b[..pb.produced]), &flat(&a[..pa.produced]));
@@ -678,7 +674,7 @@ fn m06_kernels_agree_with_the_fallback() -> Result<()> {
     let (mut a, mut b) = (vec![CQ15::default(); 400], vec![CQ15::default(); 400]);
     let (pa, pb) = (
         Sdrk.resample(&mut sa, &cq, &mut a)?,
-        Fallback.resample(&mut sb, &cq, &mut b)?,
+        Scalar.resample(&mut sb, &cq, &mut b)?,
     );
     assert_eq!((pa, a), (pb, b));
     let xr: Vec<f32> = c32.iter().map(|v| v.re).collect();
@@ -689,7 +685,7 @@ fn m06_kernels_agree_with_the_fallback() -> Result<()> {
     let (mut a, mut b) = (vec![0f32; 200], vec![0f32; 200]);
     let (pa, pb) = (
         Sdrk.resample_real(&mut sa, &xr, &mut a)?,
-        Fallback.resample_real(&mut sb, &xr, &mut b)?,
+        Scalar.resample_real(&mut sb, &xr, &mut b)?,
     );
     assert_eq!(pa, pb);
     assert_close(&b[..pb.produced], &a[..pa.produced]);
@@ -702,20 +698,20 @@ fn m06_kernels_agree_with_the_fallback() -> Result<()> {
     let (mut a, mut b) = (vec![Q15(0); 200], vec![Q15(0); 200]);
     let (pa, pb) = (
         Sdrk.resample_real(&mut sa, &xq, &mut a)?,
-        Fallback.resample_real(&mut sb, &xq, &mut b)?,
+        Scalar.resample_real(&mut sb, &xq, &mut b)?,
     );
     assert_eq!((pa, a), (pb, b));
 
     let (mut sa, mut sb) = (QuadDemodState::<C32>::new(), QuadDemodState::<C32>::new());
     let (mut a, mut b) = (vec![0f32; 200], vec![0f32; 200]);
     Sdrk.quad_demod(&mut sa, &c32, &mut a, 0.7)?;
-    Fallback.quad_demod(&mut sb, &c32, &mut b, 0.7)?;
+    Scalar.quad_demod(&mut sb, &c32, &mut b, 0.7)?;
     assert_close(&b, &a);
     assert_eq!(sa, sb);
     let (mut sa, mut sb) = (QuadDemodState::<CQ15>::new(), QuadDemodState::<CQ15>::new());
     let (mut a, mut b) = (vec![Q15(0); 200], vec![Q15(0); 200]);
     Sdrk.quad_demod(&mut sa, &cq, &mut a, Q15(20000))?;
-    Fallback.quad_demod(&mut sb, &cq, &mut b, Q15(20000))?;
+    Scalar.quad_demod(&mut sb, &cq, &mut b, Q15(20000))?;
     for (w, g) in b.iter().zip(&a) {
         assert!((i32::from(w.0) - i32::from(g.0)).abs() <= 2);
     }
@@ -727,10 +723,10 @@ fn m06_kernels_agree_with_the_fallback() -> Result<()> {
         DeemphasisState::<f32>::new(50e-6, rate)?,
     );
     // `f32`/`C32` `deemphasis` and `dc_block` are tolerance kernels of the SIMD backend
-    // (maintainer decision of 2026-10-29): close to the fallback, not its bits.
+    // (maintainer decision of 2026-10-29): close to the scalar, not its bits.
     let (mut a, mut b) = (vec![0f32; 200], vec![0f32; 200]);
     Sdrk.deemphasis(&mut sa, &xr, &mut a)?;
-    Fallback.deemphasis(&mut sb, &xr, &mut b)?;
+    Scalar.deemphasis(&mut sb, &xr, &mut b)?;
     assert_close(&b, &a);
     assert_close(&[sb.last()], &[sa.last()]);
     let (mut sa, mut sb) = (
@@ -739,7 +735,7 @@ fn m06_kernels_agree_with_the_fallback() -> Result<()> {
     );
     let (mut a, mut b) = (vec![Q15(0); 200], vec![Q15(0); 200]);
     Sdrk.deemphasis(&mut sa, &xq, &mut a)?;
-    Fallback.deemphasis(&mut sb, &xq, &mut b)?;
+    Scalar.deemphasis(&mut sb, &xq, &mut b)?;
     assert_eq!((a, sa), (b, sb));
 
     let (mut sa, mut sb) = (
@@ -748,7 +744,7 @@ fn m06_kernels_agree_with_the_fallback() -> Result<()> {
     );
     let (mut a, mut b) = (vec![C32::default(); 200], vec![C32::default(); 200]);
     Sdrk.dc_block(&mut sa, &c32, &mut a)?;
-    Fallback.dc_block(&mut sb, &c32, &mut b)?;
+    Scalar.dc_block(&mut sb, &c32, &mut b)?;
     assert_close(&flat(&b), &flat(&a));
     assert_eq!(sa.x_prev(), sb.x_prev());
     assert_close(&flat(&[sb.y_prev()]), &flat(&[sa.y_prev()]));
@@ -758,33 +754,33 @@ fn m06_kernels_agree_with_the_fallback() -> Result<()> {
     );
     let (mut a, mut b) = (vec![CQ15::default(); 200], vec![CQ15::default(); 200]);
     Sdrk.dc_block(&mut sa, &cq, &mut a)?;
-    Fallback.dc_block(&mut sb, &cq, &mut b)?;
+    Scalar.dc_block(&mut sb, &cq, &mut b)?;
     assert_eq!((a, sa), (b, sb));
 
     let (mut a, mut b) = (vec![C32::default(); 200], vec![C32::default(); 200]);
     Sdrk.window(&c32, &mut a, &xr)?;
-    Fallback.window(&c32, &mut b, &xr)?;
+    Scalar.window(&c32, &mut b, &xr)?;
     assert_eq!(a, b);
     let (mut a, mut b) = (vec![CQ15::default(); 200], vec![CQ15::default(); 200]);
     Sdrk.window(&cq, &mut a, &xq)?;
-    Fallback.window(&cq, &mut b, &xq)?;
+    Scalar.window(&cq, &mut b, &xq)?;
     assert_eq!(a, b);
     let (mut a, mut b) = (vec![0f32; 200], vec![0f32; 200]);
     Sdrk.mag_sq(&c32, &mut a)?;
-    Fallback.mag_sq(&c32, &mut b)?;
+    Scalar.mag_sq(&c32, &mut b)?;
     // No multiply-add, so bit-exact also in the relaxed WASM build.
     assert_eq!(a, b);
     let (mut a, mut b) = (vec![Q15(0); 200], vec![Q15(0); 200]);
     Sdrk.mag_sq(&cq, &mut a)?;
-    Fallback.mag_sq(&cq, &mut b)?;
+    Scalar.mag_sq(&cq, &mut b)?;
     assert_eq!(a, b);
     let p: Vec<f32> = xr.iter().map(|v| v * v).collect();
     let (mut a, mut b) = (vec![0f32; 200], vec![0f32; 200]);
     Sdrk.power_db(&p, &mut a, 3.0)?;
-    Fallback.power_db(&p, &mut b, 3.0)?;
+    Scalar.power_db(&p, &mut b, 3.0)?;
     assert_eq!(a, b);
     Sdrk.power_db(&xq, &mut a, 3.0)?;
-    Fallback.power_db(&xq, &mut b, 3.0)?;
+    Scalar.power_db(&xq, &mut b, 3.0)?;
     assert_eq!(a, b);
     Ok(())
 }
@@ -805,14 +801,14 @@ fn m09_dot_kernels_delegate_to_the_accelerated_backend() -> Result<()> {
     // Exact sums: the accelerated `C32` sum (another order) gives the same bits.
     let x = [C32::new(1.0, 2.0), C32::new(3.0, -1.0)];
     let taps = [0.5f32, 2.0];
-    assert_eq!(Sdrk.dot(&x, &taps)?, Fallback.dot(&x, &taps)?);
+    assert_eq!(Sdrk.dot(&x, &taps)?, Scalar.dot(&x, &taps)?);
     let q = [Q15(16384), Q15(-8192)];
-    assert_eq!(Sdrk.dot_real(&q, &q)?, Fallback.dot_real(&q, &q)?);
+    assert_eq!(Sdrk.dot_real(&q, &q)?, Scalar.dot_real(&q, &q)?);
     let xq = [CQ15 {
         re: Q15(1000),
         im: Q15(-2000),
     }; 2];
-    assert_eq!(Sdrk.dot(&xq, &q)?, Fallback.dot(&xq, &q)?);
+    assert_eq!(Sdrk.dot(&xq, &q)?, Scalar.dot(&xq, &q)?);
     assert_eq!(Sdrk.dot_real(&[1.0f32, 2.0], &[3.0, 4.0])?, 11.0);
     assert!(Sdrk.dot(&x, &taps[..1]).is_err());
     Ok(())
@@ -835,13 +831,13 @@ fn m13_every_accelerated_kernel_reports_the_simd_backend() {
         "scale",
         "fft",
     ];
-    // `simd` unless the feature is off, the build forces the fallback (`--cfg
-    // sdrk_fallback_only`) or the target has no SIMD instructions.
+    // `simd` unless the feature is off, the build forces the scalar (`--cfg
+    // sdrk_scalar_only`) or the target has no SIMD instructions.
     let expected = ACCEL;
-    #[cfg(sdrk_fallback_only)]
-    assert_eq!(expected, "fallback");
+    #[cfg(sdrk_scalar_only)]
+    assert_eq!(expected, "scalar");
     #[cfg(all(
-        not(sdrk_fallback_only),
+        not(sdrk_scalar_only),
         feature = "simd",
         any(target_arch = "x86_64", target_arch = "aarch64")
     ))]
@@ -851,13 +847,13 @@ fn m13_every_accelerated_kernel_reports_the_simd_backend() {
             assert_eq!(backend_for(kernel, ty), expected, "{kernel} {ty:?}");
         }
     }
-    // Everything else stays with the fallback or the chained fused kernels.
+    // Everything else stays with the scalar or the chained fused kernels.
     for (kernel, ty) in [
         ("deemphasis", SampleType::Q15),
         ("dc_block", SampleType::CQ15),
         ("squelch", SampleType::C32),
     ] {
-        assert_eq!(backend_for(kernel, ty), "fallback", "{kernel} {ty:?}");
+        assert_eq!(backend_for(kernel, ty), "scalar", "{kernel} {ty:?}");
     }
     assert_eq!(backend_for("ddc", SampleType::C32), "chained");
     // The real FFTs run on the backend of the complex FFT.
@@ -868,7 +864,7 @@ fn m13_every_accelerated_kernel_reports_the_simd_backend() {
 }
 
 #[test]
-fn m20_kernels_agree_with_the_fallback() -> Result<()> {
+fn m20_kernels_agree_with_the_scalar() -> Result<()> {
     use sdrk::Rate;
     use sdrk::kernels::agc::{Agc, AgcState};
     use sdrk::kernels::demod::{DcBlockReal, DcBlockRealState};
@@ -892,11 +888,11 @@ fn m20_kernels_agree_with_the_fallback() -> Result<()> {
 
     let (mut a, mut b) = (vec![0.0f32; 300], vec![0.0f32; 300]);
     Sdrk.mag(&c32, &mut a)?;
-    Fallback.mag(&c32, &mut b)?;
+    Scalar.mag(&c32, &mut b)?;
     assert_eq!(a, b);
     let (mut a, mut b) = (vec![Q15(0); 300], vec![Q15(0); 300]);
     Sdrk.mag(&cq, &mut a)?;
-    Fallback.mag(&cq, &mut b)?;
+    Scalar.mag(&cq, &mut b)?;
     assert_eq!(a, b);
 
     let r = Rate::hz(48_000)?;
@@ -905,12 +901,12 @@ fn m20_kernels_agree_with_the_fallback() -> Result<()> {
     let (mut sa, mut sb) = (new32()?, new32()?);
     let (mut a, mut b) = (vec![C32::default(); 300], vec![C32::default(); 300]);
     Sdrk.agc(&mut sa, &c32, &mut a)?;
-    Fallback.agc(&mut sb, &c32, &mut b)?;
+    Scalar.agc(&mut sb, &c32, &mut b)?;
     assert_eq!((a, sa), (b, sb));
     let (mut sa, mut sb) = (newq()?, newq()?);
     let (mut a, mut b) = (vec![CQ15::default(); 300], vec![CQ15::default(); 300]);
     Sdrk.agc(&mut sa, &cq, &mut a)?;
-    Fallback.agc(&mut sb, &cq, &mut b)?;
+    Scalar.agc(&mut sb, &cq, &mut b)?;
     assert_eq!((a, sa), (b, sb));
 
     let re: Vec<f32> = c32.iter().map(|v| v.re).collect();
@@ -919,10 +915,10 @@ fn m20_kernels_agree_with_the_fallback() -> Result<()> {
         DcBlockRealState::<f32>::new(0.99)?,
         DcBlockRealState::<f32>::new(0.99)?,
     );
-    // A tolerance kernel of the SIMD backend for `f32`: close to the fallback.
+    // A tolerance kernel of the SIMD backend for `f32`: close to the scalar.
     let (mut a, mut b) = (vec![0.0f32; 300], vec![0.0f32; 300]);
     Sdrk.dc_block_real(&mut sa, &re, &mut a)?;
-    Fallback.dc_block_real(&mut sb, &re, &mut b)?;
+    Scalar.dc_block_real(&mut sb, &re, &mut b)?;
     assert_close(&b, &a);
     assert_eq!(sa.x_prev(), sb.x_prev());
     assert_close(&[sb.y_prev()], &[sa.y_prev()]);
@@ -932,13 +928,13 @@ fn m20_kernels_agree_with_the_fallback() -> Result<()> {
     );
     let (mut a, mut b) = (vec![Q15(0); 300], vec![Q15(0); 300]);
     Sdrk.dc_block_real(&mut sa, &rq, &mut a)?;
-    Fallback.dc_block_real(&mut sb, &rq, &mut b)?;
+    Scalar.dc_block_real(&mut sb, &rq, &mut b)?;
     assert_eq!((a, sa), (b, sb));
     Ok(())
 }
 
 #[test]
-fn m22_kernels_agree_with_the_fallback() -> Result<()> {
+fn m22_kernels_agree_with_the_scalar() -> Result<()> {
     use sdrk::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadState};
     let mut s = 0x2222_u32;
     let lcg = |s: &mut u32| {
@@ -960,7 +956,7 @@ fn m22_kernels_agree_with_the_fallback() -> Result<()> {
     );
     let (mut a, mut b) = (vec![C32::default(); 300], vec![C32::default(); 300]);
     Sdrk.biquad(&mut sa, &c32, &mut a)?;
-    Fallback.biquad(&mut sb, &c32, &mut b)?;
+    Scalar.biquad(&mut sb, &c32, &mut b)?;
     assert_eq!((a, sa.history()), (b, sb.history()));
 
     let re: Vec<f32> = c32.iter().map(|c| c.re).collect();
@@ -970,7 +966,7 @@ fn m22_kernels_agree_with_the_fallback() -> Result<()> {
     );
     let (mut a, mut b) = (vec![0.0f32; 300], vec![0.0f32; 300]);
     Sdrk.biquad_real(&mut sa, &re, &mut a)?;
-    Fallback.biquad_real(&mut sb, &re, &mut b)?;
+    Scalar.biquad_real(&mut sb, &re, &mut b)?;
     assert_eq!((a, sa.history()), (b, sb.history()));
 
     let qcoefs = [[3000i16, -5000, 3000, -20000, 8000]];
@@ -986,7 +982,7 @@ fn m22_kernels_agree_with_the_fallback() -> Result<()> {
     );
     let (mut a, mut b) = (vec![CQ15::default(); 300], vec![CQ15::default(); 300]);
     Sdrk.biquad(&mut sa, &cq, &mut a)?;
-    Fallback.biquad(&mut sb, &cq, &mut b)?;
+    Scalar.biquad(&mut sb, &cq, &mut b)?;
     assert_eq!((a, sa.history()), (b, sb.history()));
 
     let rq: Vec<Q15> = cq.iter().map(|c| c.re).collect();
@@ -996,7 +992,7 @@ fn m22_kernels_agree_with_the_fallback() -> Result<()> {
     );
     let (mut a, mut b) = (vec![Q15(0); 300], vec![Q15(0); 300]);
     Sdrk.biquad_real(&mut sa, &rq, &mut a)?;
-    Fallback.biquad_real(&mut sb, &rq, &mut b)?;
+    Scalar.biquad_real(&mut sb, &rq, &mut b)?;
     assert_eq!((a, sa.history()), (b, sb.history()));
     Ok(())
 }
@@ -1018,20 +1014,20 @@ fn backend_table_lists_the_m30_kernels() {
     }
     assert_eq!(backend_for("add", SampleType::F32), "none");
 
-    // The facade gives the results of the fallback (bit-exact kernels; the products of these
+    // The facade gives the results of the scalar (bit-exact kernels; the products of these
     // `C32` values are exact, so the fused `mul` of D326 gives the same bits).
     let a = [C32::new(1.0, 2.0), C32::new(-0.5, 0.25)];
     let b = [C32::new(0.5, -1.0), C32::new(2.0, 2.0)];
     let (mut x, mut y) = ([C32::default(); 2], [C32::default(); 2]);
     Sdrk.add(&a, &b, &mut x).unwrap();
-    Fallback.add(&a, &b, &mut y).unwrap();
+    Scalar.add(&a, &b, &mut y).unwrap();
     assert_eq!(x, y);
     Sdrk.mul(&a, &b, &mut x).unwrap();
-    Fallback.mul(&a, &b, &mut y).unwrap();
+    Scalar.mul(&a, &b, &mut y).unwrap();
     assert_eq!(x, y);
     let (mut n1, mut n2) = (Nco::from_increment(1 << 28), Nco::from_increment(1 << 28));
     Sdrk.oscillate(&mut n1, 2, &mut x).unwrap();
-    Fallback.oscillate(&mut n2, 2, &mut y).unwrap();
+    Scalar.oscillate(&mut n2, 2, &mut y).unwrap();
     assert_eq!((x, n1), (y, n2));
     let mut out = [CQ15::default(); 2];
     Sdrk.interleave(&[Q15(1), Q15(2)], None, &mut out).unwrap();
@@ -1041,7 +1037,7 @@ fn backend_table_lists_the_m30_kernels() {
 }
 
 #[test]
-fn backend_table_lists_am_mod_and_the_facade_gives_the_fallback_bits() {
+fn backend_table_lists_am_mod_and_the_facade_gives_the_scalar_bits() {
     use sdrk::kernels::modulate::AmMod;
     for ty in [SampleType::C32, SampleType::CQ15] {
         assert_eq!(backend_for("am_mod", ty), ACCEL, "am_mod {ty:?}");
@@ -1055,7 +1051,7 @@ fn backend_table_lists_am_mod_and_the_facade_gives_the_fallback_bits() {
         .collect();
     let (mut a, mut b) = (vec![C32::default(); x.len()], vec![C32::default(); x.len()]);
     Sdrk.am_mod(0.5, 0.8, &x, &mut a).unwrap();
-    Fallback.am_mod(0.5, 0.8, &x, &mut b).unwrap();
+    Scalar.am_mod(0.5, 0.8, &x, &mut b).unwrap();
     assert_eq!(flat(&a), flat(&b));
     let q: Vec<Q15> = (0..300).map(|_| Q15(lcg(&mut s) as i16)).collect();
     let (mut a, mut b) = (
@@ -1063,7 +1059,7 @@ fn backend_table_lists_am_mod_and_the_facade_gives_the_fallback_bits() {
         vec![CQ15::default(); q.len()],
     );
     Sdrk.am_mod(1.0, 1.0, &q, &mut a).unwrap();
-    Fallback.am_mod(1.0, 1.0, &q, &mut b).unwrap();
+    Scalar.am_mod(1.0, 1.0, &q, &mut b).unwrap();
     assert_eq!(a, b);
     assert!(matches!(
         Sdrk.am_mod(1.5, 0.5, &q, &mut a),
@@ -1078,16 +1074,16 @@ fn backend_table_lists_am_mod_and_the_facade_gives_the_fallback_bits() {
 #[test]
 fn backend_table_lists_the_m36_kernels() {
     // The stereo limiter is a per-sample recursion and the encoder a table lookup per sample:
-    // both stay with the fallback on every backend.
+    // both stay with the scalar on every backend.
     for kernel in ["preemph_limit_stereo", "stereo_encode"] {
-        assert_eq!(backend_for(kernel, SampleType::C32), "fallback", "{kernel}");
+        assert_eq!(backend_for(kernel, SampleType::C32), "scalar", "{kernel}");
         assert_eq!(backend_for(kernel, SampleType::F32), "none", "{kernel}");
         assert_eq!(backend_for(kernel, SampleType::CQ15), "none", "{kernel}");
     }
 }
 
 #[test]
-fn m36_kernels_give_the_bits_of_the_fallback() -> Result<()> {
+fn m36_kernels_give_the_bits_of_the_scalar() -> Result<()> {
     use sdrk::Rate;
     use sdrk::kernels::preemph_limit::{PreemphLimitStereo, PreemphLimitStereoState};
     use sdrk::kernels::stereo::{StereoEncode, StereoEncodeState};
@@ -1105,14 +1101,14 @@ fn m36_kernels_give_the_bits_of_the_fallback() -> Result<()> {
     let mut b = a;
     let (mut ya, mut yb) = (vec![C32::default(); 3000], vec![C32::default(); 3000]);
     Sdrk.preemph_limit_stereo(&mut a, &input, &mut ya)?;
-    Fallback.preemph_limit_stereo(&mut b, &input, &mut yb)?;
+    Scalar.preemph_limit_stereo(&mut b, &input, &mut yb)?;
     assert_eq!(flat(&ya), flat(&yb));
     assert_eq!(a, b);
     let mut a = StereoEncodeState::new(19_000.0, 0.9, 0.09, Rate::hz(192_000)?)?;
     let mut b = a;
     let (mut ya, mut yb) = (vec![0.0f32; 3000], vec![0.0f32; 3000]);
     Sdrk.stereo_encode(&mut a, &input, &mut ya)?;
-    Fallback.stereo_encode(&mut b, &input, &mut yb)?;
+    Scalar.stereo_encode(&mut b, &input, &mut yb)?;
     assert_eq!(
         ya.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
         yb.iter().map(|v| v.to_bits()).collect::<Vec<_>>()
@@ -1122,12 +1118,12 @@ fn m36_kernels_give_the_bits_of_the_fallback() -> Result<()> {
 }
 
 #[test]
-fn m43_kernels_give_the_bits_of_the_fallback() -> Result<()> {
+fn m43_kernels_give_the_bits_of_the_scalar() -> Result<()> {
     use sdrk::kernels::dot::DotComplex;
     use sdrk::kernels::equalize::{EqParams, Equalize, EqualizeState};
 
     assert_eq!(backend_for("dot_complex", SampleType::C32), ACCEL);
-    assert_eq!(backend_for("equalize", SampleType::C32), "fallback");
+    assert_eq!(backend_for("equalize", SampleType::C32), "scalar");
     assert_eq!(backend_for("dot_complex", SampleType::CQ15), "none");
     assert_eq!(backend_for("equalize", SampleType::CQ15), "none");
 
@@ -1136,7 +1132,7 @@ fn m43_kernels_give_the_bits_of_the_fallback() -> Result<()> {
     let input: Vec<C32> = (0..3000).map(|_| C32::new(draw(), draw())).collect();
     for n in [0usize, 1, 7, 8, 9, 11, 63, 100] {
         let (x, w) = (&input[..n], &input[1000..1000 + n]);
-        let (a, b) = (Sdrk.dot_complex(x, w)?, Fallback.dot_complex(x, w)?);
+        let (a, b) = (Sdrk.dot_complex(x, w)?, Scalar.dot_complex(x, w)?);
         assert_eq!(flat(&[a]), flat(&[b]), "{n}");
     }
     let mut a = EqualizeState::new(
@@ -1150,7 +1146,7 @@ fn m43_kernels_give_the_bits_of_the_fallback() -> Result<()> {
     let mut b = a.clone();
     let (mut ya, mut yb) = (vec![C32::default(); 3000], vec![C32::default(); 3000]);
     Sdrk.equalize(&mut a, &input, &mut ya)?;
-    Fallback.equalize(&mut b, &input, &mut yb)?;
+    Scalar.equalize(&mut b, &input, &mut yb)?;
     assert_eq!(flat(&ya), flat(&yb));
     assert_eq!(flat(a.weights()), flat(b.weights()));
     assert_eq!(flat(a.history()), flat(b.history()));
@@ -1160,18 +1156,15 @@ fn m43_kernels_give_the_bits_of_the_fallback() -> Result<()> {
 
 #[test]
 fn backend_table_lists_the_m42_kernels() {
-    // The RDS shaper and the encoder with RDS stay with the fallback on every backend.
-    assert_eq!(backend_for("rds_shape", SampleType::F32), "fallback");
+    // The RDS shaper and the encoder with RDS stay with the scalar on every backend.
+    assert_eq!(backend_for("rds_shape", SampleType::F32), "scalar");
     assert_eq!(backend_for("rds_shape", SampleType::C32), "none");
-    assert_eq!(
-        backend_for("stereo_encode_rds", SampleType::C32),
-        "fallback"
-    );
+    assert_eq!(backend_for("stereo_encode_rds", SampleType::C32), "scalar");
     assert_eq!(backend_for("stereo_encode_rds", SampleType::F32), "none");
 }
 
 #[test]
-fn m42_kernels_give_the_bits_of_the_fallback() -> Result<()> {
+fn m42_kernels_give_the_bits_of_the_scalar() -> Result<()> {
     use sdrk::Rate;
     use sdrk::kernels::rds::{RDS_TABLE_LEN, RdsShape, RdsShapeState, rds_pulse_table};
     use sdrk::kernels::stereo::{StereoEncodeRds, StereoEncodeRdsState};
@@ -1191,7 +1184,7 @@ fn m42_kernels_give_the_bits_of_the_fallback() -> Result<()> {
     let (mut ra, mut rb) = (vec![0.0f32; 3000], vec![0.0f32; 3000]);
     let (mut sa, mut sb) = (seed, seed);
     Sdrk.rds_shape(&mut a, &mut || (lcg(&mut sa) >> 31) as i8 * 2 - 1, &mut ra)?;
-    Fallback.rds_shape(&mut b, &mut || (lcg(&mut sb) >> 31) as i8 * 2 - 1, &mut rb)?;
+    Scalar.rds_shape(&mut b, &mut || (lcg(&mut sb) >> 31) as i8 * 2 - 1, &mut rb)?;
     let bits = |v: &[f32]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
     assert_eq!(bits(&ra), bits(&rb));
     assert_eq!(a, b);
@@ -1199,14 +1192,14 @@ fn m42_kernels_give_the_bits_of_the_fallback() -> Result<()> {
     let mut b = a;
     let (mut ya, mut yb) = (vec![0.0f32; 3000], vec![0.0f32; 3000]);
     Sdrk.stereo_encode_rds(&mut a, &input, &ra, &mut ya)?;
-    Fallback.stereo_encode_rds(&mut b, &input, &ra, &mut yb)?;
+    Scalar.stereo_encode_rds(&mut b, &input, &ra, &mut yb)?;
     assert_eq!(bits(&ya), bits(&yb));
     assert_eq!(a, b);
     Ok(())
 }
 
 #[test]
-fn m45_channelize_agrees_with_the_fallback() -> Result<()> {
+fn m45_channelize_agrees_with_the_scalar() -> Result<()> {
     use sdrk::kernels::channelize::{Channelize, ChannelizeState, history_len};
 
     assert_eq!(backend_for("channelize", SampleType::C32), ACCEL);
@@ -1235,7 +1228,7 @@ fn m45_channelize_agrees_with_the_fallback() -> Result<()> {
             vec![C32::default(); steps * m],
         );
         let pa = Sdrk.channelize(&mut a, &input, &mut ya)?;
-        let pb = Fallback.channelize(&mut b, &input, &mut yb)?;
+        let pb = Scalar.channelize(&mut b, &input, &mut yb)?;
         assert_eq!((pa.consumed, pa.produced), (pb.consumed, pb.produced));
         assert_eq!(pa.produced, steps * m);
         assert_close(&flat(&yb), &flat(&ya));
@@ -1244,7 +1237,7 @@ fn m45_channelize_agrees_with_the_fallback() -> Result<()> {
 }
 
 #[test]
-fn m44_qam_soft_bits_give_the_bits_of_the_fallback() -> Result<()> {
+fn m44_qam_soft_bits_give_the_bits_of_the_scalar() -> Result<()> {
     use sdrk::kernels::constellation::{Qam, QamSoftBits};
 
     assert_eq!(backend_for("qam_soft_bits", SampleType::C32), ACCEL);
@@ -1259,7 +1252,7 @@ fn m44_qam_soft_bits_give_the_bits_of_the_fallback() -> Result<()> {
             for scale in [1.0f32, 5.3] {
                 let (mut a, mut b) = (vec![0.0f32; n * k], vec![0.0f32; n * k]);
                 Sdrk.qam_soft_bits(qam, &input[..n], &mut a, scale)?;
-                Fallback.qam_soft_bits(qam, &input[..n], &mut b, scale)?;
+                Scalar.qam_soft_bits(qam, &input[..n], &mut b, scale)?;
                 let bits = |v: &[f32]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
                 assert_eq!(bits(&a), bits(&b), "{qam:?} {n} {scale}");
             }

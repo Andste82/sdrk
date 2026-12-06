@@ -3,10 +3,10 @@
 //! decides a status.
 //!
 //! **SIMD with little gain (B of issue #203).** Every SIMD entry and level that needs more than
-//! [`SIMD_SHARE`] of the cycles per sample of its own `<k>_fallback` on the reference model **or**
+//! [`SIMD_SHARE`] of the cycles per sample of its own `<k>_scalar` on the reference model **or**
 //! on the counter-model of the level, in the two decimals of the tables, with the share on both
-//! models; a level that runs the fallback (comparison `sdrk fallback`) is marked. `simd128` is
-//! in cycles like every level since round O4 (D3306). D321 fails only a SIMD path that is slower than its fallback; this report names the
+//! models; a level that runs the scalar (comparison `sdrk scalar`) is marked. `simd128` is
+//! in cycles like every level since round O4 (D3306). D321 fails only a SIMD path that is slower than its scalar; this report names the
 //! paths that are faster by less than a fifth.
 //!
 //! **No foreign reference (A of issue #203).** Every kernel entry and level whose comparison is
@@ -21,19 +21,19 @@ use std::collections::BTreeMap;
 use crate::bench::{ComparisonKind, PLANS};
 use crate::cycle_gate::{Pair, Results};
 
-/// The share of its fallback's cycles per sample above which a
+/// The share of its scalar's cycles per sample above which a
 /// SIMD entry is reported (O2 group 5, the target of the round).
 pub const SIMD_SHARE: f64 = 0.80;
 
-/// The explicit SIMD paths at about 1.00 of their fallback that the maintainer's rule D3019
+/// The explicit SIMD paths at about 1.00 of their scalar that the maintainer's rule D3019
 /// accepts (entry, level): the report names them, marked [`ACCEPTED`], because a path of its own
-/// keeps the speed independent of the compiler's auto-vectorisation of the fallback; such a
-/// path is preferred over a switch to the fallback and is never deleted as a duplicate. The
+/// keeps the speed independent of the compiler's auto-vectorisation of the scalar; such a
+/// path is preferred over a switch to the scalar and is never deleted as a duplicate. The
 /// AVX2 paths of `interleave`, `interleave_cq15` and `deinterleave` and the NEON paths of
 /// `stereo_matrix` and `stereo_matrix_cq15` (removed by D2971 and D2972, restored by D3020),
 /// `stereo_matrix` at `avx2` (D3011), the SSE2 paths of the two `Q15` biquads (D3015), `mag` at
 /// `avx512` and `neon` (IO2-11), `mul` at `sse2` (IO2-12) and `mul_real_q15` at `avx2` (the same
-/// `vpmulhrsw` form as its fallback since D3017).
+/// `vpmulhrsw` form as its scalar since D3017).
 pub const EXPLICIT_FORM: [(&str, &str); 12] = [
     ("biquad_cq15", "sse2"),
     ("biquad_real_q15", "sse2"),
@@ -89,18 +89,18 @@ fn share(a: f64, b: f64) -> Option<f64> {
     (b != 0).then(|| a as f64 / b as f64)
 }
 
-/// One SIMD entry and level above [`SIMD_SHARE`] of its fallback.
+/// One SIMD entry and level above [`SIMD_SHARE`] of its scalar.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Share {
     /// The SIMD entry.
     pub entry: String,
     /// The level.
     pub level: String,
-    /// The share of the fallback on the reference model.
+    /// The share of the scalar on the reference model.
     pub reference: f64,
     /// The share on the counter-model.
     pub counter: f64,
-    /// The level runs the fallback (comparison `sdrk fallback`, both ratios 1.00).
+    /// The level runs the scalar (comparison `sdrk scalar`, both ratios 1.00).
     pub delegated: bool,
 }
 
@@ -113,19 +113,19 @@ impl Share {
             self.level, self.reference, self.counter
         );
         // An accepted explicit form at exactly 1.00 looks like a delegation in the records (the
-        // comparison is our fallback either way); the list decides.
+        // comparison is our scalar either way); the list decides.
         if accepted(&self.entry, &self.level) {
             s.push_str(" (");
             s.push_str(ACCEPTED);
             s.push(')');
         } else if self.delegated {
-            s.push_str(" (runs the fallback)");
+            s.push_str(" (runs the scalar)");
         }
         s
     }
 }
 
-/// Every SIMD entry and level of `pairs` that needs more than [`SIMD_SHARE`] of its fallback on
+/// Every SIMD entry and level of `pairs` that needs more than [`SIMD_SHARE`] of its scalar on
 /// a model, for the entries that `kernel` accepts; by level order within an entry, entries in
 /// name order.
 #[must_use]
@@ -133,8 +133,8 @@ pub fn simd_shares(pairs: &[Pair], kernel: &dyn Fn(&str) -> bool) -> Vec<Share> 
     let above = |x: Option<f64>| x.is_some_and(|x| x > SIMD_SHARE);
     let mut out = Vec::new();
     for p in pairs.iter().filter(|p| kernel(&p.entry)) {
-        let r = share(p.simd.reference.ours, p.fallback.reference.ours);
-        let c = share(p.simd.counter.ours, p.fallback.counter.ours);
+        let r = share(p.simd.reference.ours, p.scalar.reference.ours);
+        let c = share(p.simd.counter.ours, p.scalar.counter.ours);
         if above(r) || above(c) {
             out.push(Share {
                 entry: p.entry.clone(),
@@ -196,7 +196,7 @@ pub fn print(shares: &[Share], unreferenced: &BTreeMap<String, Vec<String>>) {
         .filter(|s| s.delegated && !accepted(&s.entry, &s.level))
         .count();
     println!(
-        "check cycles (report, no failure): {} SIMD entries at {} levels need more than {SIMD_SHARE:.2} of the cycles per sample of their own fallback on a model ({delegated} of the levels run the fallback, {explicit} are marked `{ACCEPTED}` (D3019)); share of the fallback, reference / counter model (O2 group 5, issue #203 B)",
+        "check cycles (report, no failure): {} SIMD entries at {} levels need more than {SIMD_SHARE:.2} of the cycles per sample of their own scalar on a model ({delegated} of the levels run the scalar, {explicit} are marked `{ACCEPTED}` (D3019)); share of the scalar, reference / counter model (O2 group 5, issue #203 B)",
         entries(shares),
         shares.len(),
     );
@@ -263,12 +263,7 @@ mod tests {
 
     #[allow(clippy::unnecessary_wraps, reason = "a simulated row of `Results`")]
     fn own(ours: (f64, f64)) -> Option<Record> {
-        Some(record(
-            ours,
-            ComparisonKind::OwnFallback,
-            "sdrk fallback",
-            ours,
-        ))
+        Some(record(ours, ComparisonKind::OwnScalar, "sdrk scalar", ours))
     }
 
     fn results(level: &str, rows: Vec<(&str, Option<Record>)>) -> Results {
@@ -291,17 +286,17 @@ mod tests {
             vec![
                 // 0.80 / 0.80: at the share, not above it.
                 ("a", lib((0.80, 1.60))),
-                ("a_fallback", lib((1.00, 2.00))),
+                ("a_scalar", lib((1.00, 2.00))),
                 // Above on the counter-model only.
                 ("b", lib((0.50, 0.90))),
-                ("b_fallback", lib((1.00, 1.00))),
+                ("b_scalar", lib((1.00, 1.00))),
                 // Faster by more than a fifth on both.
                 ("c", lib((0.40, 0.40))),
-                ("c_fallback", lib((1.00, 1.00))),
-                // Runs the fallback.
+                ("c_scalar", lib((1.00, 1.00))),
+                // Runs the scalar.
                 ("d", own((1.00, 1.00))),
-                ("d_fallback", lib((1.00, 1.00))),
-                // No fallback entry.
+                ("d_scalar", lib((1.00, 1.00))),
+                // No scalar entry.
                 ("e", lib((9.0, 9.0))),
             ],
         );
@@ -314,23 +309,23 @@ mod tests {
         assert!(!s[0].delegated);
         assert!(s[1].delegated);
         assert_eq!(s[0].describe(), "`avx2` 0.50 / 0.90");
-        assert_eq!(s[1].describe(), "`avx2` 1.00 / 1.00 (runs the fallback)");
+        assert_eq!(s[1].describe(), "`avx2` 1.00 / 1.00 (runs the scalar)");
     }
 
     #[test]
     fn an_accepted_explicit_form_is_marked_and_a_delegation_is_not() {
-        // D3019: an explicit path at about 1.00 of its fallback is reported and marked, also
+        // D3019: an explicit path at about 1.00 of its scalar is reported and marked, also
         // when its record reads like a delegation (`deinterleave`); an entry that is not listed
-        // and runs the fallback is marked as such (`add`).
+        // and runs the scalar is marked as such (`add`).
         let r = results(
             "avx2",
             vec![
                 ("interleave", lib((1.00, 1.00))),
-                ("interleave_fallback", lib((1.00, 1.00))),
+                ("interleave_scalar", lib((1.00, 1.00))),
                 ("deinterleave", own((1.00, 1.00))),
-                ("deinterleave_fallback", lib((1.00, 1.00))),
+                ("deinterleave_scalar", lib((1.00, 1.00))),
                 ("add", own((1.00, 1.00))),
-                ("add_fallback", lib((1.00, 1.00))),
+                ("add_scalar", lib((1.00, 1.00))),
             ],
         );
         let s = simd_shares(&pairs(&r), &any);
@@ -338,7 +333,7 @@ mod tests {
         assert_eq!(
             d,
             [
-                "`avx2` 1.00 / 1.00 (runs the fallback)",
+                "`avx2` 1.00 / 1.00 (runs the scalar)",
                 "`avx2` 1.00 / 1.00 (accepted: explicit form, compiler-independent)",
                 "`avx2` 1.00 / 1.00 (accepted: explicit form, compiler-independent)",
             ]
@@ -363,9 +358,9 @@ mod tests {
             "neon",
             vec![
                 ("a", lib((0.804, 0.1))),
-                ("a_fallback", lib((1.0, 1.0))),
+                ("a_scalar", lib((1.0, 1.0))),
                 ("b", lib((0.806, 0.1))),
-                ("b_fallback", lib((1.0, 1.0))),
+                ("b_scalar", lib((1.0, 1.0))),
             ],
         );
         let s = simd_shares(&pairs(&r), &any);
@@ -379,7 +374,7 @@ mod tests {
             "sse2",
             vec![
                 ("k", own((1.0, 1.0))),
-                ("k_fallback", lib((1.0, 1.0))),
+                ("k_scalar", lib((1.0, 1.0))),
                 ("l", lib((1.0, 1.0))),
                 ("m_block", own((1.0, 1.0))),
                 ("failed", None),
@@ -401,7 +396,7 @@ mod tests {
         ));
         r.extend(results(
             "simd128",
-            vec![("q", own((4.0, 4.0))), ("q_fallback", own((4.0, 4.0)))],
+            vec![("q", own((4.0, 4.0))), ("q_scalar", own((4.0, 4.0)))],
         ));
         let kernel = |e: &str| !e.ends_with("_block");
         let u = without_library(&r, &kernel);
@@ -414,7 +409,7 @@ mod tests {
             [
                 ("k", vec!["sse2", "avx2", "neon"]),
                 ("q", vec!["simd128"]),
-                ("q_fallback", vec!["simd128"]),
+                ("q_scalar", vec!["simd128"]),
             ]
         );
     }

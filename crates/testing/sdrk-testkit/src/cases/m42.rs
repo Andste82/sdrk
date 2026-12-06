@@ -1,7 +1,7 @@
 //! Suite cases of M42: the kernels `rds_shape` and `stereo_encode_rds` and their extreme inputs.
 //!
-//! Both kernels are bit-exact and not accelerated (the facade is the fallback). The kernel cases
-//! compare `Fallback` with `Reference` (output and final state) and the facade with `Fallback`,
+//! Both kernels are bit-exact and not accelerated (the facade is the scalar). The kernel cases
+//! compare `Scalar` with `Reference` (output and final state) and the facade with `Scalar`,
 //! and run the facade in 20 chunk plans (seed 580 for the shaper, 581 for the encoder; chunks of
 //! 1 to 500 samples); every run must give the output and the final state of the run in one
 //! call. `rds_shape_f32` also checks the shaper against the exact pulse sum in f64 (the error of
@@ -23,7 +23,7 @@ use sdrk_core::kernels::rds::{RDS_TABLE_LEN, RdsShape, RdsShapeState, rds_pulse_
 use sdrk_core::kernels::stereo::{
     StereoEncode, StereoEncodeRds, StereoEncodeRdsState, StereoEncodeState,
 };
-use sdrk_core::{C32, Fallback, Reference};
+use sdrk_core::{C32, Reference, Scalar};
 
 use super::ensure;
 use crate::arena::Arena;
@@ -94,8 +94,8 @@ fn pulse_exact(x: f64) -> f64 {
     }
 }
 
-/// Fallback and Reference agree bit for bit (output, state, bits fetched) at 192 kHz and at
-/// 50 kHz (a non-integer number of samples per bit), the facade equals the fallback in 20 chunk
+/// Scalar and Reference agree bit for bit (output, state, bits fetched) at 192 kHz and at
+/// 50 kHz (a non-integer number of samples per bit), the facade equals the scalar in 20 chunk
 /// plans, and the output is the exact pulse sum within 2e-4 (D771).
 pub(super) fn rds_shape_f32(arena: &mut Arena<'_>) -> Result<(), Failure> {
     const CASE: &str = "rds_shape_f32";
@@ -119,11 +119,11 @@ pub(super) fn rds_shape_f32(arena: &mut Arena<'_>) -> Result<(), Failure> {
             RdsShapeState::new(table, rate(fs)?)?,
         );
         let (mut sa, mut sb) = (Bits { bits, next: 0 }, Bits { bits, next: 0 });
-        Fallback.rds_shape(&mut a, &mut || sa.take(), fb)?;
+        Scalar.rds_shape(&mut a, &mut || sa.take(), fb)?;
         Reference.rds_shape(&mut b, &mut || sb.take(), rf)?;
         ensure(
             bit_exact(fb, rf).is_none() && a == b && sa.next == sb.next,
-            || fail("reference differs from the fallback").detail(format_args!("{fs} Hz")),
+            || fail("reference differs from the scalar").detail(format_args!("{fs} Hz")),
         )?;
         // Bits 0 .. floor(x_last) + 2 were fetched.
         let x_last = ((N - 1) as f64 * 1187.5) / fs as f64;
@@ -199,7 +199,7 @@ fn enc_fill(x: &mut [C32], b: &mut [f32], rng: &mut Pcg32) {
     }
 }
 
-/// Fallback and Reference agree bit for bit (output and phase), the facade equals the fallback
+/// Scalar and Reference agree bit for bit (output and phase), the facade equals the scalar
 /// in 20 chunk plans, the RDS level 0 gives `stereo_encode` bit for bit, and the difference to
 /// `stereo_encode` is `rds b sin(3 phi)` within 1e-6.
 pub(super) fn stereo_encode_rds_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
@@ -214,10 +214,10 @@ pub(super) fn stereo_encode_rds_c32(arena: &mut Arena<'_>) -> Result<(), Failure
     enc_fill(input, rds, &mut rng);
     let (input, rds): (&[C32], &[f32]) = (input, rds);
     let (mut a, mut b) = (enc_state(ENC_RDS)?, enc_state(ENC_RDS)?);
-    Fallback.stereo_encode_rds(&mut a, input, rds, fb)?;
+    Scalar.stereo_encode_rds(&mut a, input, rds, fb)?;
     Reference.stereo_encode_rds(&mut b, input, rds, rf)?;
     ensure(bit_exact(fb, rf).is_none() && a == b, || {
-        fail("reference differs from the fallback")
+        fail("reference differs from the scalar")
     })?;
     ensure(
         fb.iter()
@@ -246,7 +246,7 @@ pub(super) fn stereo_encode_rds_c32(arena: &mut Arena<'_>) -> Result<(), Failure
     let mut st = enc_state(ENC_RDS)?;
     Sdrk.stereo_encode_rds(&mut st, input, rds, rf)?;
     ensure(bit_exact(fb, rf).is_none(), || {
-        fail("facade differs from the fallback")
+        fail("facade differs from the scalar")
     })?;
 
     // The RDS level 0 is `stereo_encode`; the difference at 0.04 is the RDS term.
@@ -325,7 +325,7 @@ pub(super) fn extremes_m42(arena: &mut Arena<'_>) -> Result<(), Failure> {
             kb += 1;
             if kb % 2 == 0 { i8::MIN } else { i8::MAX }
         };
-        Fallback.rds_shape(&mut a, &mut src_a, y1)?;
+        Scalar.rds_shape(&mut a, &mut src_a, y1)?;
         Reference.rds_shape(&mut b, &mut src_b, y2)?;
         ensure(same_f32(y1, y2) && a == b, || {
             fail("shaper: implementations differ at the extreme amplitudes")
@@ -392,7 +392,7 @@ pub(super) fn extremes_m42(arena: &mut Arena<'_>) -> Result<(), Failure> {
             *b = if pattern % 2 == 0 { s } else { 1.0 };
         }
         let (mut ea, mut eb) = (enc_state(ENC_RDS)?, enc_state(ENC_RDS)?);
-        Fallback.stereo_encode_rds(&mut ea, x, r, y1)?;
+        Scalar.stereo_encode_rds(&mut ea, x, r, y1)?;
         Reference.stereo_encode_rds(&mut eb, x, r, y2)?;
         ensure(same_f32(y1, y2) && ea == eb, || {
             fail("encoder: implementations differ at full scale")
@@ -412,7 +412,7 @@ pub(super) fn extremes_m42(arena: &mut Arena<'_>) -> Result<(), Failure> {
             *b = special(i / 7 + offset + 1);
         }
         let (mut ea, mut eb) = (enc_state(ENC_RDS)?, enc_state(ENC_RDS)?);
-        Fallback.stereo_encode_rds(&mut ea, x, r, y1)?;
+        Scalar.stereo_encode_rds(&mut ea, x, r, y1)?;
         Reference.stereo_encode_rds(&mut eb, x, r, y2)?;
         ensure(same_f32(y1, y2) && ea == eb, || {
             fail("encoder: implementations differ on non-finite input")

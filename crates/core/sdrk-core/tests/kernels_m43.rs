@@ -4,7 +4,7 @@
 //! channel, decision-directed convergence, the phase tracker, the decision feedback, the mode
 //! switch, `reset`, non-finite input, huge inputs, block-size invariance and the thread-safety of
 //! the public types). The
-//! comparison of `Fallback` with `Reference` runs only with the feature `reference`.
+//! comparison of `Scalar` with `Reference` runs only with the feature `reference`.
 
 #![allow(
     clippy::unwrap_used,
@@ -21,7 +21,7 @@ use sdrk_core::kernels::dot::{DOT_COMPLEX_PARTIALS, DotComplex};
 use sdrk_core::kernels::equalize::{
     EqBlind, EqConstellation, EqMode, EqParams, Equalize, EqualizeState,
 };
-use sdrk_core::{C32, Delay, Error, Fallback, Ratio, Timing};
+use sdrk_core::{C32, Delay, Error, Ratio, Scalar, Timing};
 use sdrk_device::{ErrorKind, SdrkError};
 
 /// The seed of the `dot_complex` tests (the M43 seeds of the new kernel, 596 and 597).
@@ -150,7 +150,7 @@ fn dot_complex_follows_the_contract_order() {
         };
         let x: Vec<C32> = (0..n).map(|_| draw()).collect();
         let w: Vec<C32> = (0..n).map(|_| draw()).collect();
-        let got = Fallback.dot_complex(&x, &w).unwrap();
+        let got = Scalar.dot_complex(&x, &w).unwrap();
         assert_eq!(bits(&[got]), bits(&[contract_dot(&x, &w)]), "n {n}");
     }
 }
@@ -173,7 +173,7 @@ fn dot_complex_is_accurate_against_the_f64_sum() {
             re += ar * br - ai * bi;
             im += ar * bi + ai * br;
         }
-        let got = Fallback.dot_complex(&x, &w).unwrap();
+        let got = Scalar.dot_complex(&x, &w).unwrap();
         let err = (f64::from(got.re) - re).hypot(f64::from(got.im) - im);
         // The bound of a float sum of n products of magnitude <= 2 in chains of n / 8.
         let bound = 2.0 * (n as f64 / 8.0 + 3.0) * f64::from(f32::EPSILON) * 2.0 * n as f64;
@@ -185,16 +185,16 @@ fn dot_complex_is_accurate_against_the_f64_sum() {
 fn dot_complex_extremes() {
     // Length 0 and 1, and the length check.
     assert_eq!(
-        bits(&[Fallback.dot_complex(&[], &[]).unwrap()]),
+        bits(&[Scalar.dot_complex(&[], &[]).unwrap()]),
         bits(&[C32::new(0.0, 0.0)])
     );
     let a = C32::new(0.5, -2.0);
     let b = C32::new(3.0, 0.25);
     assert_eq!(
-        Fallback.dot_complex(&[a], &[b]).unwrap(),
+        Scalar.dot_complex(&[a], &[b]).unwrap(),
         C32::new(2.0, -5.875)
     );
-    let e = Fallback.dot_complex(&[a, a], &[b]).unwrap_err();
+    let e = Scalar.dot_complex(&[a, a], &[b]).unwrap_err();
     assert_eq!(
         e,
         Error::LengthMismatch {
@@ -205,23 +205,23 @@ fn dot_complex_extremes() {
     assert_eq!(e.kind(), ErrorKind::LengthMismatch);
     // Silence: +0, also for -0 inputs (the partial sums start at +0).
     let z = vec![C32::new(-0.0, -0.0); 17];
-    let got = Fallback.dot_complex(&z, &z).unwrap();
+    let got = Scalar.dot_complex(&z, &z).unwrap();
     assert_eq!((got.re.to_bits(), got.im.to_bits()), (0, 0));
     // Full scale: 63 products of (1, 1)(1, -1) = 2 + 0j.
     let x = vec![C32::new(1.0, 1.0); 63];
     let w = vec![C32::new(1.0, -1.0); 63];
-    assert_eq!(Fallback.dot_complex(&x, &w).unwrap(), C32::new(126.0, 0.0));
+    assert_eq!(Scalar.dot_complex(&x, &w).unwrap(), C32::new(126.0, 0.0));
     // NaN and infinities propagate.
     let mut x = vec![C32::new(0.5, 0.5); 20];
     x[13] = C32::new(f32::NAN, 0.0);
-    let got = Fallback.dot_complex(&x, &w[..20]).unwrap();
+    let got = Scalar.dot_complex(&x, &w[..20]).unwrap();
     assert!(got.re.is_nan() && got.im.is_nan());
     x[13] = C32::new(f32::INFINITY, 0.0);
-    let got = Fallback.dot_complex(&x, &w[..20]).unwrap();
+    let got = Scalar.dot_complex(&x, &w[..20]).unwrap();
     assert_eq!((got.re, got.im), (f32::INFINITY, f32::NEG_INFINITY));
     // An overflow of the products gives infinity, not a wrapped value.
     let big = vec![C32::new(f32::MAX, 0.0); 2];
-    assert_eq!(Fallback.dot_complex(&big, &big).unwrap().re, f32::INFINITY);
+    assert_eq!(Scalar.dot_complex(&big, &big).unwrap().re, f32::INFINITY);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -336,7 +336,7 @@ fn timing_and_length_check() {
     let mut st = state(5, EqConstellation::Bpsk, 0.01, 5);
     let before = st.clone();
     let mut out = [C32::default(); 3];
-    let e = Fallback
+    let e = Scalar
         .equalize(&mut st, &[C32::new(1.0, 0.0); 4], &mut out)
         .unwrap_err();
     assert_eq!(
@@ -390,7 +390,7 @@ fn clean_qpsk_through_an_identity_channel_keeps_the_centre_tap() {
     // the output is the input delayed by (N - 1) / 2 = 5 symbols.
     let mut st = state(11, EqConstellation::Qpsk, 0.1, 0);
     let mut y = vec![C32::default(); x.len()];
-    Fallback.equalize(&mut st, &x, &mut y).unwrap();
+    Scalar.equalize(&mut st, &x, &mut y).unwrap();
     for (i, w) in st.weights().iter().enumerate() {
         let want = if i == 5 {
             C32::new(1.0, 0.0)
@@ -406,7 +406,7 @@ fn clean_qpsk_through_an_identity_channel_keeps_the_centre_tap() {
     assert!(st.mse() < 1e-10, "mse {}", st.mse());
     // CMA: |y|^2 is 1 within rounding, so the weights stay within rounding of the start.
     let mut st = state(11, EqConstellation::Qpsk, 0.1, u32::MAX);
-    Fallback.equalize(&mut st, &x, &mut y).unwrap();
+    Scalar.equalize(&mut st, &x, &mut y).unwrap();
     assert_eq!(st.mode(), EqMode::Cma);
     for (i, w) in st.weights().iter().enumerate() {
         let want = if i == 5 {
@@ -443,7 +443,7 @@ fn cma_converges_on_a_two_tap_channel() {
     let (_, isi0) = combined(&h, &[C32::new(1.0, 0.0)]);
     let mut st = state_with(11, 0, EqConstellation::Qpsk, 0.05, u32::MAX, 0.02);
     let mut y = vec![C32::default(); x.len()];
-    Fallback.equalize(&mut st, &x, &mut y).unwrap();
+    Scalar.equalize(&mut st, &x, &mut y).unwrap();
     assert_eq!(st.mode(), EqMode::Cma);
     let (main, isi) = combined(&h, st.weights());
     // The ISI of the channel (0.16 of the main tap's power) falls below -25 dB; the gain is 1
@@ -469,7 +469,7 @@ fn cma_then_decisions_remove_the_echo() {
     let x = channel(&qpsk(&mut rng, 8000), &h);
     let mut st = state_with(11, 0, EqConstellation::Qpsk, 0.02, 2000, 0.02);
     let mut y = vec![C32::default(); x.len()];
-    Fallback.equalize(&mut st, &x, &mut y).unwrap();
+    Scalar.equalize(&mut st, &x, &mut y).unwrap();
     assert_eq!(st.mode(), EqMode::Decision);
     let db = 10.0 * st.mse().log10();
     assert!(db < -30.0, "mse {db} dB");
@@ -496,7 +496,7 @@ fn the_tracker_removes_a_carrier_phase_and_a_frequency_offset() {
         .collect();
     let mut st = state_with(11, 0, EqConstellation::Qpsk, 0.05, 1000, 0.02);
     let mut y = vec![C32::default(); x.len()];
-    Fallback.equalize(&mut st, &x, &mut y).unwrap();
+    Scalar.equalize(&mut st, &x, &mut y).unwrap();
     assert!(st.mse() < 0.01, "mse {}", st.mse());
     assert!((st.frequency() - 0.002).abs() < 2e-4, "{}", st.frequency());
     // The tail decides like the transmitted symbols up to a fixed quarter turn.
@@ -522,7 +522,7 @@ fn the_tracker_removes_a_carrier_phase_and_a_frequency_offset() {
         .count();
     assert_eq!(errors, 0);
     let mut off = state(11, EqConstellation::Qpsk, 0.05, 1000);
-    Fallback.equalize(&mut off, &x, &mut y).unwrap();
+    Scalar.equalize(&mut off, &x, &mut y).unwrap();
     assert!(off.mse() > 0.1, "mse without the tracker {}", off.mse());
 }
 
@@ -543,8 +543,8 @@ fn decision_feedback_cancels_the_postcursors() {
     let mut dfe = state_with(5, 2, EqConstellation::Bpsk, 0.05, 0, 0.0);
     let mut lin = state_with(5, 0, EqConstellation::Bpsk, 0.05, 0, 0.0);
     let mut y = vec![C32::default(); x.len()];
-    Fallback.equalize(&mut dfe, &x, &mut y).unwrap();
-    Fallback.equalize(&mut lin, &x, &mut y).unwrap();
+    Scalar.equalize(&mut dfe, &x, &mut y).unwrap();
+    Scalar.equalize(&mut lin, &x, &mut y).unwrap();
     assert!(dfe.mse() < 1e-3, "dfe mse {}", dfe.mse());
     assert!(
         lin.mse() > 10.0 * dfe.mse(),
@@ -560,9 +560,7 @@ fn decision_feedback_cancels_the_postcursors() {
     );
     // In CMA mode nothing is fed back.
     let mut cma = state_with(5, 2, EqConstellation::Bpsk, 0.05, u32::MAX, 0.0);
-    Fallback
-        .equalize(&mut cma, &x[..500], &mut y[..500])
-        .unwrap();
+    Scalar.equalize(&mut cma, &x[..500], &mut y[..500]).unwrap();
     assert!(cma.history()[5..].iter().all(|d| *d == C32::default()));
     assert!(cma.weights()[5..].iter().all(|w| *w == C32::default()));
 }
@@ -583,18 +581,16 @@ fn the_mode_switches_once_after_cma_symbols() {
             },
             "{k}"
         );
-        Fallback
-            .equalize(&mut st, &x[k..=k], &mut y[k..=k])
-            .unwrap();
+        Scalar.equalize(&mut st, &x[k..=k], &mut y[k..=k]).unwrap();
     }
     // A non-finite symbol counts as a symbol.
     let mut st = state(5, EqConstellation::Qpsk, 0.01, 3);
     let nan = [C32::new(f32::NAN, 0.0); 3];
-    Fallback.equalize(&mut st, &nan, &mut y[..3]).unwrap();
+    Scalar.equalize(&mut st, &nan, &mut y[..3]).unwrap();
     assert_eq!(st.mode(), EqMode::Decision);
     // u32::MAX never switches; 0 starts in decision mode.
     let mut st = state(5, EqConstellation::Qpsk, 0.01, u32::MAX);
-    Fallback.equalize(&mut st, &x, &mut y).unwrap();
+    Scalar.equalize(&mut st, &x, &mut y).unwrap();
     assert_eq!(st.mode(), EqMode::Cma);
     assert_eq!(
         state(5, EqConstellation::Qpsk, 0.01, 0).mode(),
@@ -612,7 +608,7 @@ fn reset_returns_to_the_start() {
     let mut st = state_with(7, 2, EqConstellation::Psk8, 0.1, 100, 0.05);
     let fresh = st.clone();
     let mut y = vec![C32::default(); x.len()];
-    Fallback.equalize(&mut st, &x, &mut y).unwrap();
+    Scalar.equalize(&mut st, &x, &mut y).unwrap();
     assert_eq!(st.mode(), EqMode::Decision);
     st.set_mu_cma(0.02).unwrap();
     st.reset();
@@ -624,7 +620,7 @@ fn reset_returns_to_the_start() {
     assert_eq!(st.mu_cma(), 0.02);
     st.set_mu_cma(0.1).unwrap();
     let mut z = vec![C32::default(); x.len()];
-    Fallback.equalize(&mut st, &x, &mut z).unwrap();
+    Scalar.equalize(&mut st, &x, &mut z).unwrap();
     assert_eq!(bits(&y), bits(&z));
 }
 
@@ -637,7 +633,7 @@ fn non_finite_input_gives_zero_and_keeps_the_weights() {
     );
     let mut st = state_with(5, 1, EqConstellation::Qpsk, 0.1, 50, 0.02);
     let mut y = vec![C32::default(); 300];
-    Fallback.equalize(&mut st, &x, &mut y).unwrap();
+    Scalar.equalize(&mut st, &x, &mut y).unwrap();
     for bad in [
         C32::new(f32::NAN, 0.5),
         C32::new(0.5, f32::INFINITY),
@@ -646,7 +642,7 @@ fn non_finite_input_gives_zero_and_keeps_the_weights() {
         let (w, mse) = (st.weights().to_vec(), st.mse());
         let (phase, freq) = (st.phase(), st.frequency());
         let mut o = [C32::new(9.0, 9.0)];
-        Fallback.equalize(&mut st, &[bad], &mut o).unwrap();
+        Scalar.equalize(&mut st, &[bad], &mut o).unwrap();
         assert_eq!(o[0], C32::default());
         assert_eq!((st.weights(), st.mse()), (&w[..], mse));
         assert_eq!((st.phase(), st.frequency()), (phase, freq));
@@ -661,7 +657,7 @@ fn non_finite_input_gives_zero_and_keeps_the_weights() {
     }
     // Afterwards the output is finite again.
     let mut o = vec![C32::default(); 50];
-    Fallback.equalize(&mut st, &x[..50], &mut o).unwrap();
+    Scalar.equalize(&mut st, &x[..50], &mut o).unwrap();
     assert!(o.iter().all(|v| v.re.is_finite() && v.im.is_finite()));
 }
 
@@ -671,7 +667,7 @@ fn silence_full_scale_and_overflow() {
     let mut st = state(11, EqConstellation::Qpsk, 0.1, 100);
     let start = st.weights().to_vec();
     let mut y = vec![C32::new(1.0, 1.0); 200];
-    Fallback
+    Scalar
         .equalize(&mut st, &vec![C32::default(); 200], &mut y)
         .unwrap();
     assert!(y.iter().all(|v| *v == C32::default()));
@@ -688,14 +684,14 @@ fn silence_full_scale_and_overflow() {
         .collect();
     let mut st = state(11, EqConstellation::Qpsk, 0.1, 500);
     let mut y = vec![C32::default(); x.len()];
-    Fallback.equalize(&mut st, &x, &mut y).unwrap();
+    Scalar.equalize(&mut st, &x, &mut y).unwrap();
     assert!(y.iter().all(|v| v.re.is_finite() && v.im.is_finite()));
     // Huge finite inputs: the normalization by the window power keeps the step small, a
     // non-finite step leaves the weights; the state stays finite and the output too.
     for v in [1e10f32, 1e12, 1e15, 1e19, f32::MAX] {
         let mut st = state_with(5, 2, EqConstellation::Qpsk, 1.0, 0, 0.2);
         let mut y = vec![C32::default(); 20];
-        Fallback
+        Scalar
             .equalize(&mut st, &[C32::new(v, -v); 20], &mut y)
             .unwrap();
         assert!(
@@ -726,14 +722,14 @@ fn block_size_invariance() {
     ] {
         let mut whole = state_with(9, 2, c, 0.05, 700, 0.02);
         let mut y = vec![C32::default(); x.len()];
-        Fallback.equalize(&mut whole, &x, &mut y).unwrap();
+        Scalar.equalize(&mut whole, &x, &mut y).unwrap();
         for _plan in 0..20 {
             let mut st = state_with(9, 2, c, 0.05, 700, 0.02);
             let mut z = vec![C32::default(); x.len()];
             let mut at = 0;
             while at < x.len() {
                 let len = (1 + rng.below(400)).min(x.len() - at);
-                Fallback
+                Scalar
                     .equalize(&mut st, &x[at..at + len], &mut z[at..at + len])
                     .unwrap();
                 at += len;
@@ -790,7 +786,7 @@ mod against_the_reference {
     ];
 
     #[test]
-    fn dot_complex_fallback_equals_reference() {
+    fn dot_complex_scalar_equals_reference() {
         let mut rng = Rng::new(SEED_DOT + 2);
         for n in 0..=100 {
             for _ in 0..4 {
@@ -804,7 +800,7 @@ mod against_the_reference {
                 let x: Vec<C32> = (0..n).map(|_| C32::new(draw(), draw())).collect();
                 let w: Vec<C32> = (0..n).map(|_| C32::new(draw(), draw())).collect();
                 assert_eq!(
-                    bits(&[Fallback.dot_complex(&x, &w).unwrap()]),
+                    bits(&[Scalar.dot_complex(&x, &w).unwrap()]),
                     bits(&[Reference.dot_complex(&x, &w).unwrap()]),
                     "n {n}"
                 );
@@ -813,7 +809,7 @@ mod against_the_reference {
     }
 
     #[test]
-    fn equalize_fallback_equals_reference() {
+    fn equalize_scalar_equals_reference() {
         let mut rng = Rng::new(SEED_EQ + 7);
         for (k, c) in [
             EqConstellation::Bpsk,
@@ -841,7 +837,7 @@ mod against_the_reference {
                 let mut b = a.clone();
                 let mut ya = vec![C32::default(); x.len()];
                 let mut yb = vec![C32::default(); x.len()];
-                Fallback.equalize(&mut a, &x, &mut ya).unwrap();
+                Scalar.equalize(&mut a, &x, &mut ya).unwrap();
                 Reference.equalize(&mut b, &x, &mut yb).unwrap();
                 assert_eq!(bits(&ya), bits(&yb), "{c:?} taps {taps}");
                 assert_eq!(bits(a.weights()), bits(b.weights()));
@@ -855,7 +851,7 @@ mod against_the_reference {
         }
     }
 
-    /// The linear path of the fallback (no feedback taps; runs of 64 symbols on split and
+    /// The linear path of the scalar (no feedback taps; runs of 64 symbols on split and
     /// padded copies of the state, D840) at every forward length, in chunks that start and end
     /// inside and across the runs, with the switch from CMA to decisions inside a call and
     /// special values: bit for bit the reference.
@@ -901,7 +897,7 @@ mod against_the_reference {
                     break;
                 }
                 let end = (start + len).min(x.len());
-                Fallback
+                Scalar
                     .equalize(&mut a, &x[start..end], &mut ya[start..end])
                     .unwrap();
                 Reference

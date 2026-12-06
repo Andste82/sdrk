@@ -1,8 +1,8 @@
-//! `stereo_matrix` against the fallback: bit-exact at every length from 0 to 130, at several
+//! `stereo_matrix` against the scalar: bit-exact at every length from 0 to 130, at several
 //! start offsets, for random and extreme `CQ15` values and for every class of `C32` bit
 //! pattern (NaN, infinities, `-0`, denormals); a length mismatch changes nothing. When `s` and
 //! `d` are both NaN, which payload an addition of two NaNs returns depends on the operand order
-//! that the compiler chose, in the fallback as well, and no contract fixes it. There the test
+//! that the compiler chose, in the scalar as well, and no contract fixes it. There the test
 //! requires the sign and the payload (with the quiet bit set) of one of the two input NaNs, and
 //! a quiet NaN, in both implementations; every other case is compared bit for bit.
 #![allow(clippy::indexing_slicing, clippy::unwrap_used)]
@@ -12,7 +12,7 @@ mod common;
 use common::{Rng, c32_noise, cq, cq15_noise};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::stereo::StereoMatrix;
-use sdrk_core::{C32, CQ15, Error, Fallback};
+use sdrk_core::{C32, CQ15, Error, Scalar};
 
 const MAX_LEN: usize = 130;
 const OFFSETS: [usize; 5] = [0, 1, 2, 3, 7];
@@ -20,7 +20,7 @@ const OFFSETS: [usize; 5] = [0, 1, 2, 3, 7];
 fn check_cq15(x: &[CQ15], what: &str) {
     let mut want = vec![CQ15::default(); x.len()];
     let mut got = vec![CQ15::default(); x.len()];
-    Fallback.stereo_matrix(x, &mut want).unwrap();
+    Scalar.stereo_matrix(x, &mut want).unwrap();
     Simd.stereo_matrix(x, &mut got).unwrap();
     assert_eq!(want, got, "{what}");
 }
@@ -28,7 +28,7 @@ fn check_cq15(x: &[CQ15], what: &str) {
 fn check_c32(x: &[C32], what: &str) {
     let mut want = vec![C32::ZERO; x.len()];
     let mut got = vec![C32::ZERO; x.len()];
-    Fallback.stereo_matrix(x, &mut want).unwrap();
+    Scalar.stereo_matrix(x, &mut want).unwrap();
     Simd.stereo_matrix(x, &mut got).unwrap();
     for (k, ((w, g), i)) in want.iter().zip(&got).zip(x).enumerate() {
         let both_nan = i.re.is_nan() && i.im.is_nan();

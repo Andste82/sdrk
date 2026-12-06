@@ -1,23 +1,23 @@
 # Baseline of M44.1, table qam_loop (sdrk_testkit::baseline): <case> <level> <bytes> <FNV-1a 64>
 # Recorded again in M44.2 from the flows with the scrambler (the maintainer's decision on I44.2-7, D1540).
 # The soft bits recorded again in M44.3 from the receiver flow with the agc at reference_db -3 (the maintainer's decision on I44.3-3, D2423, D2426).
-tx_cs16 fallback 17232000 f72ccd81259e5624
+tx_cs16 scalar 17232000 f72ccd81259e5624
 tx_cs16 avx2 17232000 3947006dbaa7d791
 tx_cs16 avx512 17232000 3947006dbaa7d791
 tx_cs16 neon 17232000 3947006dbaa7d791
-soft_turn0 fallback 1723200 0dcc49623d379bca
+soft_turn0 scalar 1723200 0dcc49623d379bca
 soft_turn0 avx2 1723200 15036099a59208dd
 soft_turn0 avx512 1723200 1bd568e157547c15
 soft_turn0 neon 1723200 36b69419cef2b8f1
-soft_turn1 fallback 1723200 c446de175d8b6f37
+soft_turn1 scalar 1723200 c446de175d8b6f37
 soft_turn1 avx2 1723200 dce1b4b766b299b8
 soft_turn1 avx512 1723200 686c268b32218756
 soft_turn1 neon 1723200 91885e30616a52dd
-soft_turn2 fallback 1723200 51f128e944fc3d73
+soft_turn2 scalar 1723200 51f128e944fc3d73
 soft_turn2 avx2 1723200 7921c3e2d31dbe78
 soft_turn2 avx512 1723200 38137a9e013d1b2e
 soft_turn2 neon 1723200 ef517eda8eeb42c1
-soft_turn3 fallback 1723200 ca8ebba96df8aaa6
+soft_turn3 scalar 1723200 ca8ebba96df8aaa6
 soft_turn3 avx2 1723200 ecf02e908cfb0b99
 soft_turn3 avx512 1723200 a046629364baa2a5
 soft_turn3 neon 1723200 f4f35b92029a153d

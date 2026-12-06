@@ -1,6 +1,6 @@
 //! Suite cases of M45: the kernel `channelize` and its extreme inputs.
 //!
-//! `channelize_c32` compares `Fallback` and the facade with `Reference` (the f64 model, SNR at
+//! `channelize_c32` compares `Scalar` and the facade with `Reference` (the f64 model, SNR at
 //! least 100 dB, the contract) for 4, 8, 16 and 64 channels with random taps and noise (seed 662),
 //! and runs both in 20 chunk plans (seed 662, chunks of 1 to 300 samples, an output space of 0 to
 //! 4 steps per call); every chunked run must give the bits of the run in one call and the same
@@ -18,7 +18,7 @@
 
 use sdrk::Sdrk;
 use sdrk_core::kernels::channelize::{Channelize, ChannelizeState};
-use sdrk_core::{C32, Error, Fallback, Reference};
+use sdrk_core::{C32, Error, Reference, Scalar};
 
 use super::ensure;
 use crate::arena::{Arena, Carver};
@@ -153,7 +153,7 @@ fn chunked<K: Channelize<C32>>(
     Ok(written)
 }
 
-/// `Fallback` and the facade against `Reference` within the contract (100 dB), and both in 20
+/// `Scalar` and the facade against `Reference` within the contract (100 dB), and both in 20
 /// chunk plans bit for bit against their run in one call.
 pub(super) fn channelize_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
     const CASE: &str = "channelize_c32";
@@ -176,10 +176,10 @@ pub(super) fn channelize_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
             Failure::new(CASE, "reference: output count")
         })?;
         let mut st = state(&mut c, taps, m)?;
-        whole(&Fallback, &mut st, input, f)?;
+        whole(&Scalar, &mut st, input, f)?;
         let mut st = state(&mut c, taps, m)?;
         whole(&Sdrk, &mut st, input, s)?;
-        for (who, out) in [("fallback", &*f), ("facade", &*s)] {
+        for (who, out) in [("scalar", &*f), ("facade", &*s)] {
             let snr = snr_db(r, out);
             ensure(snr >= 100.0, || {
                 Failure::new(CASE, "below 100 dB against the reference")
@@ -189,13 +189,13 @@ pub(super) fn channelize_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
         let mut st = state(&mut c, taps, m)?;
         for plan in 0..PLANS {
             let seed = SEED * 1000 + 100 * j as u64 + plan;
-            for (who, want) in [("fallback", &*f), ("facade", &*s)] {
+            for (who, want) in [("scalar", &*f), ("facade", &*s)] {
                 st.reset();
                 k.fill(C32::default());
                 let mut room = Pcg32::new(seed, 2);
                 let plan = ChunkPlan::new(seed, MAX_CHUNK);
-                let got = if who == "fallback" {
-                    chunked(&Fallback, &mut st, input, k, plan, &mut room)?
+                let got = if who == "scalar" {
+                    chunked(&Scalar, &mut st, input, k, plan, &mut room)?
                 } else {
                     chunked(&Sdrk, &mut st, input, k, plan, &mut room)?
                 };
@@ -232,7 +232,7 @@ pub(super) fn extremes_m45(arena: &mut Arena<'_>) -> Result<(), Failure> {
         // Silence gives exact zeros.
         input.fill(C32::default());
         let mut st = state(&mut c, taps, m)?;
-        whole(&Fallback, &mut st, input, out)?;
+        whole(&Scalar, &mut st, input, out)?;
         ensure(out.iter().all(|v| v.re == 0.0 && v.im == 0.0), || {
             Failure::new(CASE, "silence gives a non-zero output").detail(format_args!("M {m}"))
         })?;
@@ -243,7 +243,7 @@ pub(super) fn extremes_m45(arena: &mut Arena<'_>) -> Result<(), Failure> {
             *v = C32::new(s, -s);
         }
         st.reset();
-        whole(&Fallback, &mut st, input, out)?;
+        whole(&Scalar, &mut st, input, out)?;
         let bound = gain * core::f32::consts::SQRT_2 * 1.0001;
         ensure(
             out.iter().all(|v| libm::sqrtf(v.norm_sqr()) <= bound),
@@ -252,7 +252,7 @@ pub(super) fn extremes_m45(arena: &mut Arena<'_>) -> Result<(), Failure> {
         // NaN, infinities and f32::MAX at one sample.
         normals(&mut rng, input);
         st.reset();
-        whole(&Fallback, &mut st, input, clean)?;
+        whole(&Scalar, &mut st, input, clean)?;
         let d = m / 2;
         let at = 2 * m * l + 3;
         let steps = values / m;
@@ -267,7 +267,7 @@ pub(super) fn extremes_m45(arena: &mut Arena<'_>) -> Result<(), Failure> {
                 *x = C32::new(v, 0.5);
             }
             st.reset();
-            whole(&Fallback, &mut st, input, out)?;
+            whole(&Scalar, &mut st, input, out)?;
             for (s, group) in out.chunks_exact(m).enumerate() {
                 let finite = group.iter().all(|x| x.re.is_finite() && x.im.is_finite());
                 ensure(finite || (first..last).contains(&s), || {
@@ -322,7 +322,7 @@ pub(super) fn extremes_m45(arena: &mut Arena<'_>) -> Result<(), Failure> {
     let mut st = state(&mut c, t, 16)?;
     let x = c.take::<C32>(64)?;
     let o = c.take::<C32>(24)?;
-    ensure(Fallback.channelize(&mut st, x, o).is_err(), || {
+    ensure(Scalar.channelize(&mut st, x, o).is_err(), || {
         Failure::new(CASE, "an output of 24 values accepted for 16 channels")
     })?;
     ensure(st.phase() == 0, || {

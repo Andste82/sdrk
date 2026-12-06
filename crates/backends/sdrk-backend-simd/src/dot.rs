@@ -12,8 +12,7 @@
 //! - `Q15` and `CQ15`: exact integer sums, bit-identical with the fallback. The level-specific
 //!   paths (`x86`, `neon`, `wasm` below) multiply with the instructions that multiply 16-bit
 //!   lanes and add adjacent products into 32-bit lanes (`pmaddwd`, `i32x4.dot_i16x8_s`) or
-//!   widen the products (`smull`); the levels without a path run the fallback, which the
-//!   compiler vectorizes.
+//!   widen the products (`smull`); every SIMD level has a path.
 
 use fearless_simd::{Simd as SimdToken, f32x4, f32x8, f32x16, prelude::*};
 use sdrk_core::kernels::dot::{Dot, DotReal};
@@ -280,9 +279,10 @@ fn dot_cq15_level<S: SimdToken>(simd: S, x: &[i16], taps: &[i16]) -> Option<Part
             return Some(x86::dot_cq15_sse2(t, x, taps));
         }
     }
-    // NEON runs the fallback: the compiler's code of it (`ld2`, `smlal` into 64-bit lanes) takes
-    // 0.90 cycles per sample on both core models, the path with `uzp1`/`uzp2`, `smull` and
-    // `sadalp` 0.95 (`cortex-a72`) and 1.04 (`cortex-a76`).
+    #[cfg(target_arch = "aarch64")]
+    if let Some(t) = level.as_neon() {
+        return Some(neon::dot_cq15(t, x, taps));
+    }
     #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
     if let Some(t) = level.as_wasm_simd128() {
         return Some(wasm::dot_cq15(t, x, taps));
@@ -693,13 +693,14 @@ mod x86 {
 
 #[cfg(target_arch = "aarch64")]
 mod neon {
-    //! `dot_real` `Q15`: `smull` multiplies four 16-bit lanes into exact 32-bit products, and
-    //! `sadalp` adds adjacent pairs of them to two 64-bit sums, so no product is ever rounded or
-    //! limited.
+    //! `dot_real` `Q15` and `dot` `CQ15`: `smull` multiplies four 16-bit lanes into exact 32-bit
+    //! products, and `sadalp` adds adjacent pairs of them to two 64-bit sums, so no product is
+    //! ever rounded or limited.
+    #![allow(unsafe_code)]
 
     use core::arch::aarch64::{
-        int16x8_t, int64x2_t, vaddq_s64, vdupq_n_s64, vget_low_s16, vgetq_lane_s64, vmull_high_s16,
-        vmull_s16, vpadalq_s32,
+        int16x8_t, int64x2_t, vaddq_s64, vdupq_n_s64, vget_low_s16, vgetq_lane_s64, vld2q_s16,
+        vmull_high_s16, vmull_s16, vpadalq_s32,
     };
     use fearless_simd::i16x8;
     use fearless_simd::prelude::*;
@@ -726,6 +727,35 @@ mod neon {
             vgetq_lane_s64::<0>(s) + vgetq_lane_s64::<1>(s)
         }};
     }
+
+    fearless_simd::kernel!(
+        /// `dot` `CQ15`: steps of eight samples, `ld2` splits the 16 values into the real and the
+        /// imaginary parts (one load; `uzp1` / `uzp2` of two loaded vectors are three micro-ops
+        /// each on `cortex-a72`), each multiplied by the eight taps as in [`dot_q15`] (two
+        /// `smull` and two `sadalp` per part). The multiplies (`smull`) and the pairwise sums
+        /// (`sadalp`) go to the two vector pipes of both cores in equal numbers.
+        pub(super) fn dot_cq15(t: Neon, x: &[i16], taps: &[i16]) -> Partial {
+            let whole = (x.len() / 2).min(taps.len()) / 8 * 8;
+            let (xw, tw) = (
+                x.get(..2 * whole).unwrap_or(&[]),
+                taps.get(..whole).unwrap_or(&[]),
+            );
+            let zero = vdupq_n_s64(0);
+            let (mut re, mut im) = ([zero; 2], [zero; 2]);
+            pairs!(xw, tw, 16, 8, |xv, tv| {
+                // SAFETY: `xv` holds the 16 values that `vld2q_s16` reads.
+                let v = unsafe { vld2q_s16(xv.as_ptr()) };
+                let h: int16x8_t = i16x8::from_slice(t, tv).into();
+                re = mac!(re, v.0, h);
+                im = mac!(im, v.1, h);
+            });
+            Partial {
+                done: whole,
+                re: total!(re),
+                im: total!(im),
+            }
+        }
+    );
 
     fearless_simd::kernel!(
         pub(super) fn dot_q15(t: Neon, x: &[i16], taps: &[i16]) -> Partial {

@@ -16,9 +16,13 @@
 //!   loop of the recursion that the compiler vectorizes with the features of the level (its
 //!   interleaved stores of four or five streams were faster than every hand-written layout
 //!   there; in the build with run-time detection the features are more than the fallback has);
-//! - no path, the fallback: 4-QAM, 256-QAM and 1024-QAM on NEON, 1024-QAM at SSE2, 256-QAM and
-//!   1024-QAM on wasm32, where the instance had the features of the fallback and tied with it
-//!   (the review of M44.2, D1538);
+//! - 4-QAM, 256-QAM and 1024-QAM on NEON, 1024-QAM at SSE2, 256-QAM and 1024-QAM on wasm32 (round
+//!   O5b, D3365 to D3367; until then these ran the fallback, D1538): the component layout with
+//!   an interleave that the compiler's loop of the fallback does not find: `ld1` / `st1` of four
+//!   registers (4-QAM on NEON), `st4` with `fabs` instead of `fabd` (256-QAM on NEON), a
+//!   transpose of the first four streams stored as pairs and the fifth lane by lane (1024-QAM
+//!   on NEON) or the fifth stored whole before the transposed vectors that overwrite its other
+//!   lanes (1024-QAM at SSE2 and on wasm32), the transpose alone (256-QAM on wasm32);
 //! - 64-QAM on NEON: the component layout and `st3` of the generic macro, the code of M44;
 //! - 16-QAM on every level and 64-QAM on x86 and wasm32: the hand-written paths of M44, which
 //!   simulated faster than the instances of `B` = 2 and 3 on at least one model (D1503).
@@ -277,20 +281,18 @@ fn level_path<S: SimdToken>(
                 2 => x86::qam16_sse2(t, x, out, s, c),
                 3 => x86::qam64_sse2(t, x, out, s, c),
                 4 => x86::g4_sse2(t, x, out, s, c),
-                // 1024-QAM: the fallback (the recursion with the features of the baseline is
-                // the fallback, D1504, D1538).
-                _ => 0,
+                _ => x86::qam1024_sse2(t, x, out, s, c),
             };
         }
     }
     #[cfg(target_arch = "aarch64")]
     if let Some(t) = level.as_neon() {
         return match b {
+            1 => neon::qpsk(t, x, out, s, c),
             2 => neon::qam16(t, x, out, s, c),
             3 => neon::g3(t, x, out, s, c),
-            // 4-QAM, 256-QAM and 1024-QAM: the fallback, which NEON compiles with the same
-            // features (the instances tied with it, D1504, D1538).
-            _ => 0,
+            4 => neon::qam256(t, x, out, s, c),
+            _ => neon::qam1024(t, x, out, s, c),
         };
     }
     #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
@@ -299,8 +301,8 @@ fn level_path<S: SimdToken>(
             1 => wasm::g1(t, x, out, s, c),
             2 => wasm::qam16(t, x, out, s, c),
             3 => wasm::qam64(t, x, out, s, c),
-            // 256-QAM and 1024-QAM: the fallback, compiled with simd128 too (D1504, D1538).
-            _ => 0,
+            4 => wasm::qam256(t, x, out, s, c),
+            _ => wasm::qam1024(t, x, out, s, c),
         };
     }
     let _ = (level, b, x, out, s, c);
@@ -370,14 +372,14 @@ mod x86 {
     )]
     use core::arch::x86_64::{
         __m128, __m256, __m512, __m512i, _mm_add_ps, _mm_and_ps, _mm_castps_si128,
-        _mm_castsi128_ps, _mm_mul_ps, _mm_or_ps, _mm_set1_epi32, _mm_set1_ps, _mm_shuffle_epi32,
-        _mm_shuffle_ps, _mm_sub_ps, _mm_unpackhi_ps, _mm_unpacklo_ps, _mm256_add_ps, _mm256_and_ps,
-        _mm256_castps256_ps128, _mm256_castsi256_ps, _mm256_insertf128_ps, _mm256_mul_ps,
-        _mm256_or_ps, _mm256_permute2f128_ps, _mm256_permutevar8x32_ps, _mm256_set1_epi32,
-        _mm256_set1_ps, _mm256_setr_epi32, _mm256_setr_ps, _mm256_sub_ps, _mm256_unpackhi_ps,
-        _mm256_unpacklo_ps, _mm512_add_ps, _mm512_and_ps, _mm512_castsi512_ps, _mm512_mul_ps,
-        _mm512_or_ps, _mm512_permutex2var_ps, _mm512_set1_epi32, _mm512_set1_ps, _mm512_setr_epi32,
-        _mm512_sub_ps,
+        _mm_castsi128_ps, _mm_movehl_ps, _mm_movelh_ps, _mm_mul_ps, _mm_or_ps, _mm_set1_epi32,
+        _mm_set1_ps, _mm_shuffle_epi32, _mm_shuffle_ps, _mm_sub_ps, _mm_unpackhi_ps,
+        _mm_unpacklo_ps, _mm256_add_ps, _mm256_and_ps, _mm256_castps256_ps128, _mm256_castsi256_ps,
+        _mm256_insertf128_ps, _mm256_mul_ps, _mm256_or_ps, _mm256_permute2f128_ps,
+        _mm256_permutevar8x32_ps, _mm256_set1_epi32, _mm256_set1_ps, _mm256_setr_epi32,
+        _mm256_setr_ps, _mm256_sub_ps, _mm256_unpackhi_ps, _mm256_unpacklo_ps, _mm512_add_ps,
+        _mm512_and_ps, _mm512_castsi512_ps, _mm512_mul_ps, _mm512_or_ps, _mm512_permutex2var_ps,
+        _mm512_set1_epi32, _mm512_set1_ps, _mm512_setr_epi32, _mm512_sub_ps,
     };
     use fearless_simd::prelude::*;
     use fearless_simd::{f32x4, f32x8, f32x16, i32x16};
@@ -789,6 +791,56 @@ mod x86 {
         _mm_castsi128_ps(_mm_set1_epi32(0x7fff_ffff))
     );
 
+    fearless_simd::kernel!(
+        /// 1024-QAM at SSE2: the recursion per component lane (`t_0 = x c`, `t_i = 2^(5 - i) -
+        /// |t_(i - 1)|`, the absolute value as a mask of the sign bit), the first four soft
+        /// bits of the four components transposed (`unpcklps`, `unpckhps`, `movlhps`,
+        /// `movhlps`: eight shuffles) and stored at `o[5 j]`, and the fifth stream stored whole
+        /// at `o[4]`, `o[8]`, `o[12]` and `o[16]`, before the transposed vectors that overwrite
+        /// its other lanes: lane `j` of the fifth stream lands on `o[5 j + 4]` without a
+        /// shuffle. The fallback's loop builds the output by shuffles alone (16 per four
+        /// components, all on port 5 of `skylake`).
+        pub(crate) fn qam1024_sse2(t: Sse2, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
+            let (sv, cv) = (_mm_set1_ps(s), _mm_set1_ps(c));
+            let abs = _mm_castsi128_ps(_mm_set1_epi32(0x7fff_ffff));
+            let knees = [
+                _mm_set1_ps(16.0),
+                _mm_set1_ps(8.0),
+                _mm_set1_ps(4.0),
+                _mm_set1_ps(2.0),
+            ];
+            let put = |o: &mut [f32; 20], at: usize, v: __m128| {
+                if let Some(d) = o.get_mut(at..at + 4) {
+                    f32x4::simd_from(t, v).store_slice(d);
+                }
+            };
+            macro_rules! run {
+                ($unit:tt) => {
+                    steps!(x, out, 4, 20, 4, |i, o| {
+                        let xv: __m128 = f32x4::from_slice(t, i).into();
+                        let mut v = _mm_mul_ps(xv, cv);
+                        let mut r = [v; 5];
+                        for (r, &k) in r.iter_mut().skip(1).zip(&knees) {
+                            v = _mm_sub_ps(k, _mm_and_ps(v, abs));
+                            *r = v;
+                        }
+                        let [r0, r1, r2, r3, r4] = r.map(|v| scaled!($unit, _mm_mul_ps, sv, v));
+                        let (l01, h01) = (_mm_unpacklo_ps(r0, r1), _mm_unpackhi_ps(r0, r1));
+                        let (l23, h23) = (_mm_unpacklo_ps(r2, r3), _mm_unpackhi_ps(r2, r3));
+                        for at in [4, 8, 12, 16] {
+                            put(o, at, r4);
+                        }
+                        put(o, 0, _mm_movelh_ps(l01, l23));
+                        put(o, 5, _mm_movehl_ps(l23, l01));
+                        put(o, 10, _mm_movelh_ps(h01, h23));
+                        put(o, 15, _mm_movehl_ps(h23, h01));
+                    })
+                };
+            }
+            if s == 1.0 { run!(true) } else { run!(false) }
+        }
+    );
+
     autovec!(a5_sse4_2, Sse4_2, 5);
     autovec!(a4_avx2, Avx2, 4);
     autovec!(a5_avx2, Avx2, 5);
@@ -863,8 +915,9 @@ mod x86 {
 
 #[cfg(target_arch = "aarch64")]
 mod neon {
-    //! The soft bits per component lane, interleaved by `st2` (16-QAM) and `st3` (64-QAM); a loop
-    //! for the scale 1 without the products, as on x86.
+    //! The soft bits per component lane, interleaved by `st2` (16-QAM), `st3` (64-QAM), `st4`
+    //! (256-QAM) and transposed pairs (1024-QAM); 4-QAM is a product per component. A loop for
+    //! the scale 1 without the products, as on x86.
     #![allow(
         clippy::large_stack_frames,
         reason = "the lint counts the slices of the unrolled bodies before optimization; the loops \
@@ -873,9 +926,11 @@ mod neon {
     #![allow(unsafe_code)]
 
     use core::arch::aarch64::{
-        float32x4_t, float32x4x2_t, float32x4x3_t, vabsq_f32, vdupq_n_f32, vmulq_f32, vst2q_f32,
-        vst3q_f32, vsubq_f32,
+        float32x2_t, float32x4_t, float32x4x2_t, float32x4x3_t, float32x4x4_t, vabsq_f32,
+        vdupq_n_f32, vget_high_f32, vget_low_f32, vld1q_f32_x4, vmulq_f32, vst1_f32, vst1q_f32_x4,
+        vst1q_lane_f32, vst2q_f32, vst3q_f32, vst4q_f32, vsubq_f32, vtrn1q_f32, vtrn2q_f32,
     };
+    use core::arch::asm;
     use fearless_simd::f32x4;
     use fearless_simd::prelude::*;
 
@@ -925,7 +980,7 @@ mod neon {
 
     /// Stores the `B` soft-bit vectors `r` of four components interleaved into `o` (`4 B`
     /// values): `st2` or `st3` (the generic instance runs for 64-QAM only; 4-QAM, 256-QAM and
-    /// 1024-QAM take the fallback on NEON, D1538).
+    /// 1024-QAM have paths of their own below).
     macro_rules! store {
         (2, $t:expr, $o:expr, $r:expr) => {{
             let [a, b] = $r;
@@ -970,20 +1025,173 @@ mod neon {
         };
     }
     generic!(g3, 3);
+
+    /// `v`, unchanged, as a value the compiler cannot look into (an empty `asm!` block in the
+    /// vector register, no instruction). LLVM folds `|k - a|` into `fabd`, which takes two
+    /// cycles of a vector pipe on `cortex-a72` (`fabs` one): where the recursion needs both
+    /// `k - a` (a soft bit) and its absolute value (the next step), the folded form is an `fsub`
+    /// and an `fabd` per step instead of an `fsub` and an `fabs`. A step's output passes through
+    /// here before its absolute value is taken, so that it stays `fsub` and `fabs` (the same
+    /// operations as the fallback, the same bits).
+    #[inline(always)]
+    fn kept(v: float32x4_t) -> float32x4_t {
+        let mut r = v;
+        // SAFETY: an empty block: no instruction, no memory, stack or flags.
+        unsafe {
+            asm!(
+                "/* {r:v} */",
+                r = inout(vreg) r,
+                options(pure, nomem, nostack, preserves_flags)
+            );
+        }
+        r
+    }
+
+    /// The recursion of `B` soft bits per component lane (`t_0 = x c`, `t_i = 2^(B - i) -
+    /// |t_(i - 1)|`, see [`kept`]), each times the scale `sv` unless `$unit`.
+    macro_rules! ladder {
+        ($unit:tt, $b:literal, $sv:expr, $cv:expr, $knees:expr, $xv:expr) => {{
+            let knees: &[float32x4_t; 4] = $knees;
+            let mut v = vmulq_f32($xv, $cv);
+            let mut r = [v; $b];
+            for (i, (r, &k)) in r.iter_mut().skip(1).zip(knees).enumerate() {
+                v = vsubq_f32(k, vabsq_f32(v));
+                if i + 2 < $b {
+                    v = kept(v);
+                }
+                *r = v;
+            }
+            r.map(|v| scaled!($unit, $sv, v))
+        }};
+    }
+
+    /// The knees `2^(B - i)` of the steps `i = 1 .. B - 1` of `$b` bits per axis (the first
+    /// `B - 1` are used).
+    macro_rules! knees {
+        ($b:literal) => {
+            core::array::from_fn::<float32x4_t, 4, _>(|i| {
+                vdupq_n_f32((1u32 << ($b as usize).saturating_sub(i + 1)) as f32)
+            })
+        };
+    }
+
+    fearless_simd::kernel!(
+        /// 4-QAM: the soft bits are `s x c`, one product per component (none for the scale 1
+        /// but the one with `c`); 16 components per step, loaded and stored by one `ld1` and
+        /// one `st1` of four registers each (the compiler's loop of the fallback takes two
+        /// pairs of registers per step and a product by an element of a register).
+        pub(crate) fn qpsk(t: Neon, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
+            let _ = t;
+            let (sv, cv) = (vdupq_n_f32(s), vdupq_n_f32(c));
+            macro_rules! run {
+                ($unit:tt) => {
+                    blocks!(x, out, 16, 16, 1, |i, o| {
+                        // SAFETY: `i` holds the 16 values that `vld1q_f32_x4` reads and `o`
+                        // the 16 that `vst1q_f32_x4` writes.
+                        let v = unsafe { vld1q_f32_x4(i.as_ptr()) };
+                        let r = float32x4x4_t(
+                            scaled!($unit, sv, vmulq_f32(v.0, cv)),
+                            scaled!($unit, sv, vmulq_f32(v.1, cv)),
+                            scaled!($unit, sv, vmulq_f32(v.2, cv)),
+                            scaled!($unit, sv, vmulq_f32(v.3, cv)),
+                        );
+                        // SAFETY: as above.
+                        unsafe { vst1q_f32_x4(o.as_mut_ptr(), r) };
+                    })
+                };
+            }
+            if s == 1.0 { run!(true) } else { run!(false) }
+        }
+    );
+
+    fearless_simd::kernel!(
+        /// 256-QAM: the recursion per component lane ([`ladder!`]) and `st4`, four steps of four
+        /// components per iteration (the loop overhead of `cortex-a76`, which dispatches three
+        /// micro-ops per cycle and splits `st4` into 13).
+        pub(crate) fn qam256(t: Neon, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
+            let (sv, cv, knees) = (vdupq_n_f32(s), vdupq_n_f32(c), knees!(4));
+            macro_rules! run {
+                ($unit:tt) => {
+                    blocks!(x, out, 4, 16, 4, |i, o| {
+                        let xv: float32x4_t = f32x4::from_slice(t, i).into();
+                        let [a, b, c, d] = ladder!($unit, 4, sv, cv, &knees, xv);
+                        // SAFETY: `vst4q_f32` writes 16 consecutive `f32`, and `o` holds
+                        // exactly 16 and is borrowed exclusively.
+                        unsafe { vst4q_f32(o.as_mut_ptr(), float32x4x4_t(a, b, c, d)) }
+                    })
+                };
+            }
+            if s == 1.0 { run!(true) } else { run!(false) }
+        }
+    );
+
+    fearless_simd::kernel!(
+        /// 1024-QAM: the recursion per component lane ([`ladder!`]); the first four soft bits of
+        /// the four components transposed by `trn1` / `trn2` of 32-bit lanes and stored as
+        /// pairs (`o[5 j ..]`, two lanes of one stream pair each), the fifth stored lane by
+        /// lane (the fallback's loop builds the output vectors by element insertions, two
+        /// micro-ops each on `cortex-a72`).
+        pub(crate) fn qam1024(t: Neon, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
+            let (sv, cv, knees) = (vdupq_n_f32(s), vdupq_n_f32(c), knees!(5));
+            macro_rules! run {
+                ($unit:tt) => {
+                    blocks!(x, out, 4, 20, 2, |i, o| {
+                        let xv: float32x4_t = f32x4::from_slice(t, i).into();
+                        let [r0, r1, r2, r3, r4] = ladder!($unit, 5, sv, cv, &knees, xv);
+                        // `[r0 r1]` and `[r2 r3]` of the components 0 and 2 (`trn1`), 1 and 3
+                        // (`trn2`).
+                        let (e0, o0) = (vtrn1q_f32(r0, r1), vtrn2q_f32(r0, r1));
+                        let (e1, o1) = (vtrn1q_f32(r2, r3), vtrn2q_f32(r2, r3));
+                        let (o, _) = o.as_chunks_mut::<5>();
+                        if let [p0, p1, p2, p3] = o {
+                            store5(p0, vget_low_f32(e0), vget_low_f32(e1), r4, 0);
+                            store5(p1, vget_low_f32(o0), vget_low_f32(o1), r4, 1);
+                            store5(p2, vget_high_f32(e0), vget_high_f32(e1), r4, 2);
+                            store5(p3, vget_high_f32(o0), vget_high_f32(o1), r4, 3);
+                        }
+                    })
+                };
+            }
+            if s == 1.0 { run!(true) } else { run!(false) }
+        }
+    );
+
+    /// Stores the five soft bits of one component: `lo` (the first two), `hi` (the next two)
+    /// and lane `lane` of `last`.
+    #[inline(always)]
+    fn store5(o: &mut [f32; 5], lo: float32x2_t, hi: float32x2_t, last: float32x4_t, lane: usize) {
+        let p = o.as_mut_ptr();
+        // SAFETY: the stores write `o[0..2]`, `o[2..4]` and `o[4]`, all within the five values
+        // of `o`, which is borrowed exclusively.
+        unsafe {
+            vst1_f32(p, lo);
+            vst1_f32(p.add(2), hi);
+            match lane {
+                0 => vst1q_lane_f32::<0>(p.add(4), last),
+                1 => vst1q_lane_f32::<1>(p.add(4), last),
+                2 => vst1q_lane_f32::<2>(p.add(4), last),
+                _ => vst1q_lane_f32::<3>(p.add(4), last),
+            }
+        }
+    }
 }
 
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 mod wasm {
-    //! The soft bits per component lane, interleaved by `i32x4.shuffle`; a loop for the scale 1
-    //! without the products, as on x86.
+    //! The soft bits per component lane, interleaved by `i32x4.shuffle` (256-QAM and 1024-QAM:
+    //! transposed); a loop for the scale 1 without the products, as on x86.
     #![allow(
         clippy::large_stack_frames,
         reason = "the lint counts the slices of the unrolled bodies before optimization; the loops \
                   keep them in registers"
     )]
     use core::arch::wasm32::{
-        f32x4_abs, f32x4_add, f32x4_mul, f32x4_splat, f32x4_sub, i32x4_shuffle, v128, v128_or,
+        f32x4_abs, f32x4_add, f32x4_mul, f32x4_splat, f32x4_sub, i32x4_shuffle, i64x2_shuffle,
+        u32x4_splat, v128, v128_and, v128_or,
     };
+    use core::hint::black_box;
+
+    use crate::util::groups2;
     use fearless_simd::f32x4;
     use fearless_simd::prelude::*;
 
@@ -1089,4 +1297,119 @@ mod wasm {
         };
     }
     generic!(g1, 1);
+
+    /// The recursion of `$b` soft bits per component lane (`t_0 = x c`, `t_i = 2^(B - i) -
+    /// |t_(i - 1)|`), each times the scale unless `$unit`. The absolute value is a `v128.and`
+    /// with `$abs`, a mask that LLVM cannot see (`black_box` once per call): `f32x4.abs`
+    /// becomes two instructions in Cranelift's code that rebuild the mask (`vpcmpeqd`,
+    /// `vpsrld`) before the `vandps`, every time.
+    macro_rules! ladder {
+        ($unit:tt, $b:literal, $sv:expr, $cv:expr, $abs:expr, $knees:expr, $xv:expr) => {{
+            let knees: &[v128; 4] = $knees;
+            let mut v = f32x4_mul($xv, $cv);
+            let mut r = [v; $b];
+            for (r, &k) in r.iter_mut().skip(1).zip(knees) {
+                v = f32x4_sub(k, v128_and(v, $abs));
+                *r = v;
+            }
+            r.map(|v| scaled!($unit, $sv, v))
+        }};
+    }
+
+    /// The transposed first four streams of four components: `[r0 r1 r2 r3]` of the components
+    /// 0, 1, 2 and 3 (`i32x4.shuffle` of the low and high halves, then of the 64-bit halves:
+    /// `vpunpckldq`, `vpunpckhdq`, `vpunpcklqdq`, `vpunpckhqdq` in Cranelift's code).
+    #[inline(always)]
+    fn transpose(r0: v128, r1: v128, r2: v128, r3: v128) -> [v128; 4] {
+        let (l01, h01) = (
+            i32x4_shuffle::<0, 4, 1, 5>(r0, r1),
+            i32x4_shuffle::<2, 6, 3, 7>(r0, r1),
+        );
+        let (l23, h23) = (
+            i32x4_shuffle::<0, 4, 1, 5>(r2, r3),
+            i32x4_shuffle::<2, 6, 3, 7>(r2, r3),
+        );
+        [
+            i64x2_shuffle::<0, 2>(l01, l23),
+            i64x2_shuffle::<1, 3>(l01, l23),
+            i64x2_shuffle::<0, 2>(h01, h23),
+            i64x2_shuffle::<1, 3>(h01, h23),
+        ]
+    }
+
+    fearless_simd::kernel!(
+        /// 256-QAM: the recursion per component lane ([`ladder!`]) and the transposed soft bits
+        /// ([`transpose`]), eight components per step in the loop form of [`groups2`] (the
+        /// offsets of the stores fold into their addresses). The fallback's loop is LLVM's
+        /// interleave of four streams: byte shuffles, two `vpshufb` and a `vpor` each.
+        pub(crate) fn qam256(t: WasmSimd128, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
+            let (sv, cv) = (f32x4_splat(s), f32x4_splat(c));
+            let abs = black_box(u32x4_splat(0x7fff_ffff));
+            let knees = [
+                f32x4_splat(8.0),
+                f32x4_splat(4.0),
+                f32x4_splat(2.0),
+                f32x4_splat(1.0),
+            ];
+            macro_rules! run {
+                ($unit:tt) => {
+                    groups2::<f32, f32, 8, 32>(x, out, |i, o| {
+                        let (ih, _) = i.as_chunks::<4>();
+                        let (oh, _) = o.as_chunks_mut::<16>();
+                        for (i, o) in ih.iter().zip(oh) {
+                            let xv: v128 = f32x4::from_slice(t, i).into();
+                            let [r0, r1, r2, r3] = ladder!($unit, 4, sv, cv, abs, &knees, xv);
+                            let (os, _) = o.as_chunks_mut::<4>();
+                            for (o, v) in os.iter_mut().zip(transpose(r0, r1, r2, r3)) {
+                                f32x4::simd_from(t, v).store_slice(o);
+                            }
+                        }
+                    })
+                };
+            }
+            8 * if s == 1.0 { run!(true) } else { run!(false) }
+        }
+    );
+
+    fearless_simd::kernel!(
+        /// 1024-QAM: as [`qam256`], the first four streams transposed and stored at `o[5 j]`;
+        /// the fifth stored whole at `o[4]`, `o[8]`, `o[12]` and `o[16]` before them, so that
+        /// the transposed vectors overwrite its other lanes and lane `j` lands on `o[5 j + 4]`
+        /// without a shuffle (LLVM may order the stores otherwise, keeping what each byte
+        /// holds at the end).
+        pub(crate) fn qam1024(t: WasmSimd128, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
+            let (sv, cv) = (f32x4_splat(s), f32x4_splat(c));
+            let abs = black_box(u32x4_splat(0x7fff_ffff));
+            let knees = [
+                f32x4_splat(16.0),
+                f32x4_splat(8.0),
+                f32x4_splat(4.0),
+                f32x4_splat(2.0),
+            ];
+            let put = |o: &mut [f32; 20], at: usize, v: v128| {
+                if let Some(d) = o.get_mut(at..at + 4) {
+                    f32x4::simd_from(t, v).store_slice(d);
+                }
+            };
+            macro_rules! run {
+                ($unit:tt) => {
+                    groups2::<f32, f32, 8, 40>(x, out, |i, o| {
+                        let (ih, _) = i.as_chunks::<4>();
+                        let (oh, _) = o.as_chunks_mut::<20>();
+                        for (i, o) in ih.iter().zip(oh) {
+                            let xv: v128 = f32x4::from_slice(t, i).into();
+                            let [r0, r1, r2, r3, r4] = ladder!($unit, 5, sv, cv, abs, &knees, xv);
+                            for at in [4, 8, 12, 16] {
+                                put(o, at, r4);
+                            }
+                            for (j, v) in transpose(r0, r1, r2, r3).into_iter().enumerate() {
+                                put(o, 5 * j, v);
+                            }
+                        }
+                    })
+                };
+            }
+            8 * if s == 1.0 { run!(true) } else { run!(false) }
+        }
+    );
 }

@@ -7,11 +7,11 @@ use crate::types::{ComplexSample, RealSample};
 /// Dot product of complex samples with real taps.
 ///
 /// ```
-/// use sdrk_core::{kernels::dot::Dot, Fallback, C32};
+/// use sdrk_core::{kernels::dot::Dot, Scalar, C32};
 /// let x = [C32::new(1.0, 2.0), C32::new(3.0, -1.0)];
-/// let y = Fallback.dot(&x, &[0.5, 2.0])?;
+/// let y = Scalar.dot(&x, &[0.5, 2.0])?;
 /// assert_eq!(y, C32::new(6.5, -1.0));
-/// assert!(Fallback.dot(&x, &[1.0]).is_err());
+/// assert!(Scalar.dot(&x, &[1.0]).is_err());
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
 pub trait Dot<T: ComplexSample> {
@@ -25,9 +25,9 @@ pub trait Dot<T: ComplexSample> {
 /// Dot product of real samples with real taps.
 ///
 /// ```
-/// use sdrk_core::{kernels::dot::DotReal, Fallback, Q15};
+/// use sdrk_core::{kernels::dot::DotReal, Scalar, Q15};
 /// let x = [Q15(16384), Q15(16384)];
-/// let y = Fallback.dot_real(&x, &[Q15(16384), Q15(-8192)])?;
+/// let y = Scalar.dot_real(&x, &[Q15(16384), Q15(-8192)])?;
 /// assert_eq!(y, Q15(4096)); // 0.5 * 0.5 + 0.5 * -0.25 = 0.125
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -52,12 +52,12 @@ pub const DOT_COMPLEX_PARTIALS: usize = 8;
 /// Dot product of complex samples with complex weights, `Σ x[i] · w[i]` (not conjugated).
 ///
 /// ```
-/// use sdrk_core::{kernels::dot::DotComplex, Fallback, C32};
+/// use sdrk_core::{kernels::dot::DotComplex, Scalar, C32};
 /// let x = [C32::new(1.0, 2.0), C32::new(3.0, -1.0)];
 /// let w = [C32::new(0.5, 0.0), C32::new(0.0, 1.0)];
 /// // (1 + 2j) 0.5 + (3 - j) j = 0.5 + j + 1 + 3j
-/// assert_eq!(Fallback.dot_complex(&x, &w)?, C32::new(1.5, 4.0));
-/// assert!(Fallback.dot_complex(&x, &w[..1]).is_err());
+/// assert_eq!(Scalar.dot_complex(&x, &w)?, C32::new(1.5, 4.0));
+/// assert!(Scalar.dot_complex(&x, &w[..1]).is_err());
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
 pub trait DotComplex<T: ComplexSample> {

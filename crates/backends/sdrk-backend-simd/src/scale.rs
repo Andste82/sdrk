@@ -1,4 +1,4 @@
-//! `scale` `CQ15`: `q15_mul(x, gain)` of every component, bit-exact with the fallback.
+//! `scale` `CQ15`: `q15_mul(x, gain)` of every component, bit-exact with the scalar.
 //!
 //! The rounding high multiplication of the levels is `q15_mul` itself: `pmulhrsw` (SSSE3, so
 //! SSE4.2, AVX2 and AVX-512) and `i16x8.q15mulr_sat_s` compute `(x * g + 2^14) >> 15`, and
@@ -10,12 +10,12 @@
 //! decision D3008), the same bits.
 //!
 //! `C32`: the multiplication of every float by the gain in generic code, bit-exact with the
-//! fallback; the backend has it so that the build with run-time detection runs it at the level
-//! of the CPU (the fallback is compiled for the baseline of the target there).
+//! scalar; the backend has it so that the build with run-time detection runs it at the level
+//! of the CPU (the scalar is compiled for the baseline of the target there).
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
 use sdrk_core::kernels::basic::Scale;
-use sdrk_core::{C32, CQ15, Fallback, Q15, Result};
+use sdrk_core::{C32, CQ15, Q15, Result, Scalar};
 
 use crate::Simd;
 use crate::level::dispatch_fn;
@@ -58,7 +58,7 @@ fn scale_q15<S: SimdToken>(simd: S, input: &[i16], out: &mut [i16], gain: i16, d
     *done = scale_q15_level(simd, input, out, gain);
 }
 
-/// `x * gain` of every float, bit-exact with the fallback (one multiplication per component,
+/// `x * gain` of every float, bit-exact with the scalar (one multiplication per component,
 /// in the order of the samples).
 #[inline(always)]
 fn scale_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], gain: f32) {
@@ -101,7 +101,7 @@ impl Scale<CQ15> for Simd {
         // The rest (and everything on a level without a path), whole samples.
         let s = done / 2;
         match (input.get(s..), output.get_mut(s..)) {
-            (Some(i), Some(o)) if !i.is_empty() => Fallback.scale(i, o, gain),
+            (Some(i), Some(o)) if !i.is_empty() => Scalar.scale(i, o, gain),
             _ => Ok(()),
         }
     }

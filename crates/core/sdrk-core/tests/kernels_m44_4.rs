@@ -5,7 +5,7 @@
 //! which the constant-modulus start, blind to the phase, cannot; the split of a call at the
 //! switch to the decision mode (the blind symbols in
 //! their own loop, the rest in the loop of the decision mode) keeps the bits for every cut, with
-//! and without feedback taps, across `reset`; and with the feature `reference` `Fallback` against
+//! and without feedback taps, across `reset`; and with the feature `reference` `Scalar` against
 //! `Reference` over the blind start (never switching, and with special values).
 
 #![allow(
@@ -21,7 +21,7 @@ use sdrk_core::kernels::constellation::Qam;
 use sdrk_core::kernels::equalize::{
     EqBlind, EqConstellation, EqMode, EqParams, Equalize, EqualizeState,
 };
-use sdrk_core::{C32, Fallback};
+use sdrk_core::{C32, Scalar};
 
 /// The seed of the signals of this file.
 const SEED: u64 = 907;
@@ -189,7 +189,7 @@ fn the_multi_modulus_start_turns_the_output_onto_the_axes() {
     let (x, syms) = channel_signal(&mut rng, n, Qam::Qam1024, 0.3, 32.0);
     let mut st = state(EqConstellation::Qam1024, 0, 0.01, 8000, 0.0);
     let mut y = vec![C32::default(); n];
-    Fallback.equalize(&mut st, &x, &mut y).unwrap();
+    Scalar.equalize(&mut st, &x, &mut y).unwrap();
     assert_eq!(st.mode(), EqMode::Decision);
     let tail = 10_000;
     let errors = errors_best_rotation(Qam::Qam1024, &y[n - tail..], &syms[n - tail - 5..n - 5]);
@@ -200,7 +200,7 @@ fn the_multi_modulus_start_turns_the_output_onto_the_axes() {
     let mut rng = Rng::new(2);
     let (x, syms) = channel_signal(&mut rng, n, Qam::Qam64, 0.3, 30.0);
     let mut st = state(EqConstellation::Qam64, 0, 0.01, 8000, 0.0);
-    Fallback.equalize(&mut st, &x, &mut y).unwrap();
+    Scalar.equalize(&mut st, &x, &mut y).unwrap();
     assert_eq!(st.mode(), EqMode::Decision);
     let errors = errors_best_rotation(Qam::Qam64, &y[n - tail..], &syms[n - tail - 5..n - 5]);
     assert_eq!(errors, 0, "64-QAM: {errors} errors, mse {}", st.mse());
@@ -216,7 +216,7 @@ fn the_split_at_the_switch_keeps_the_bits_for_every_cut() {
             let (x, _) = channel_signal(&mut rng, 6000, q, 0.4, 30.0);
             let mut whole = state(c, feedback, 0.01, 2500, 0.005);
             let mut want = vec![C32::default(); x.len()];
-            Fallback.equalize(&mut whole, &x, &mut want).unwrap();
+            Scalar.equalize(&mut whole, &x, &mut want).unwrap();
             assert_eq!(whole.mode(), EqMode::Decision);
             for plan in 0..20u64 {
                 let mut cut = Rng::new(100 + 20 * stream as u64 + plan);
@@ -230,7 +230,7 @@ fn the_split_at_the_switch_keeps_the_bits_for_every_cut() {
                         len = 2500 - at;
                     }
                     let end = (at + len).min(x.len());
-                    Fallback
+                    Scalar
                         .equalize(&mut st, &x[at..end], &mut got[at..end])
                         .unwrap();
                     at = end;
@@ -251,7 +251,7 @@ fn the_split_at_the_switch_keeps_the_bits_for_every_cut() {
             // `reset` starts the blind symbols again: the same output as a new state.
             whole.reset();
             let mut again = vec![C32::default(); x.len()];
-            Fallback.equalize(&mut whole, &x, &mut again).unwrap();
+            Scalar.equalize(&mut whole, &x, &mut again).unwrap();
             assert_eq!(
                 bits(&again),
                 bits(&want),
@@ -274,7 +274,7 @@ fn the_multi_modulus_start_stays_finite_on_extreme_input() {
             C32::new(f32::NAN, 0.5),
             C32::new(f32::INFINITY, f32::NEG_INFINITY),
         ] {
-            Fallback.equalize(&mut st, &[v; 64], &mut y).unwrap();
+            Scalar.equalize(&mut st, &[v; 64], &mut y).unwrap();
             assert_eq!(st.mode(), EqMode::Cma, "{c:?}");
             assert!(
                 y.iter().all(|z| z.re.is_finite() && z.im.is_finite()),
@@ -334,7 +334,7 @@ mod against_the_reference {
                 );
                 let mut ya = vec![C32::default(); x.len()];
                 let mut yb = vec![C32::default(); x.len()];
-                Fallback.equalize(&mut a, &x, &mut ya).unwrap();
+                Scalar.equalize(&mut a, &x, &mut ya).unwrap();
                 Reference.equalize(&mut b, &x, &mut yb).unwrap();
                 let tag = format!("{q:?} feedback {feedback} cma_symbols {cma_symbols}");
                 assert!(same(&ya, &yb), "{tag}");

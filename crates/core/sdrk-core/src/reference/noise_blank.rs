@@ -1,7 +1,7 @@
 //! Reference implementation of `noise_blank`.
 //!
 //! The impulse decision is discrete, so an f64 model could blank one sample earlier or later
-//! than the fallback. The specification therefore fixes the arithmetic (f32 for `C32`, exact
+//! than the scalar. The specification therefore fixes the arithmetic (f32 for `C32`, exact
 //! integers with a Q61 average for `CQ15`) and this reference follows it step by step, one
 //! sample at a time, with the delay line shifted by one sample per input.
 

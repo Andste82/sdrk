@@ -2,8 +2,8 @@
 //! `channelizer_prototype` (tests 1 and 2 of M45).
 //!
 //! `channelize`: every case (seeds 660 and 661: 16 and 64 channels, a tone per channel and noise,
-//! edges 0.5 / 1.0) runs through the facade `Sdrk`, `Fallback` and `Reference` in one piece and
-//! through the facade and `Fallback` in 20 chunk plans (seed 662, chunks of 1 to 700 samples);
+//! edges 0.5 / 1.0) runs through the facade `Sdrk`, `Scalar` and `Reference` in one piece and
+//! through the facade and `Scalar` in 20 chunk plans (seed 662, chunks of 1 to 700 samples);
 //! every run must reach the floor of the contract and the regression guard of the case against
 //! the exactly rounded f64 definition, and the chunked runs must give the bits of the whole run.
 //! The stored taps must be the Rust prototype rounded to `f32`. The responses: a tone swept across
@@ -33,7 +33,7 @@ use sdrk::Sdrk;
 use sdrk_blocks::Error as BlockError;
 use sdrk_blocks::design::{channelizer_prototype, channelizer_taps, channelizer_taps_per_branch};
 use sdrk_core::kernels::channelize::{Channelize, ChannelizeState, history_len};
-use sdrk_core::{C32, Fallback, Reference};
+use sdrk_core::{C32, Reference, Scalar};
 use sdrk_testkit::ChunkPlan;
 use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 
@@ -146,11 +146,11 @@ fn channelize_matches_the_golden_cases() {
             "{name}"
         );
         let whole_facade = run(&Sdrk, taps, m, input, None);
-        let whole_fallback = run(&Fallback, taps, m, input, None);
+        let whole_scalar = run(&Scalar, taps, m, input, None);
         let reference = run(&Reference, taps, m, input, None);
         for (who, out) in [
             ("facade", &whole_facade),
-            ("fallback", &whole_fallback),
+            ("scalar", &whole_scalar),
             ("reference", &reference),
         ] {
             let c = golden::assert_matches(&case, expected, out)
@@ -158,8 +158,8 @@ fn channelize_matches_the_golden_cases() {
             eprintln!("{name} {who}: {:.1} dB", c.snr_db);
         }
         for k in 0..PLANS {
-            let f = run(&Fallback, taps, m, input, Some(k));
-            assert_eq!(bits(&f), bits(&whole_fallback), "{name} fallback plan {k}");
+            let f = run(&Scalar, taps, m, input, Some(k));
+            assert_eq!(bits(&f), bits(&whole_scalar), "{name} scalar plan {k}");
             let s = run(&Sdrk, taps, m, input, Some(k));
             assert_eq!(bits(&s), bits(&whole_facade), "{name} facade plan {k}");
         }
@@ -215,7 +215,7 @@ fn the_search_grid_is_flat_and_rejects_two_spacings_away() {
         let f = -(m as f64) / 2.0 + m as f64 * f64::from(step) / 200.0;
         for (who, p) in [
             ("facade", channel_powers(&Sdrk, &taps, m, f)),
-            ("fallback", channel_powers(&Fallback, &taps, m, f)),
+            ("scalar", channel_powers(&Scalar, &taps, m, f)),
         ] {
             let (best, &top) = p
                 .iter()
@@ -254,7 +254,7 @@ fn the_pmr446_plan_is_flat_within_0p4_and_rejects_from_0p6() {
         let f = channel as f64 - 0.4 + 0.8 * f64::from(step) / 40.0;
         for p in [
             channel_powers(&Sdrk, &taps, m, f),
-            channel_powers(&Fallback, &taps, m, f),
+            channel_powers(&Scalar, &taps, m, f),
         ] {
             lo = lo.min(p[lane(channel, m)]);
             hi = hi.max(p[lane(channel, m)]);
@@ -269,7 +269,7 @@ fn the_pmr446_plan_is_flat_within_0p4_and_rejects_from_0p6() {
         for f in [channel as f64 + off, channel as f64 - off] {
             for p in [
                 channel_powers(&Sdrk, &taps, m, f),
-                channel_powers(&Fallback, &taps, m, f),
+                channel_powers(&Scalar, &taps, m, f),
             ] {
                 let v = p[lane(channel, m)];
                 worst = worst.max(v);

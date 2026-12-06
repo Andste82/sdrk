@@ -1,12 +1,12 @@
 //! Suite cases of M30: the kernels `add`, `add_real`, `mul`, `mul_real`, `oscillate`,
 //! `interleave` and `deinterleave` and their extreme inputs.
 //!
-//! Every kernel case compares `Fallback` with `Reference`, the facade with `Fallback` and runs
+//! Every kernel case compares `Scalar` with `Reference`, the facade with `Scalar` and runs
 //! the facade in 20 chunk plans; no files are read, so the cases run on microcontrollers too.
 //! All kernels are bit-exact in both types except the `C32` oscillator, which is judged by its
 //! SNR against the float64 `exp` (at least 120 dB, like `rotate`), and the facade's `C32`
 //! product, which the SIMD backend fuses on AVX2, AVX-512 and NEON (D326: at least 140 dB
-//! against the fallback, and the same bits whatever the block size). The block cases
+//! against the scalar, and the same bits whatever the block size). The block cases
 //! `block_nco_phase_lock` and `block_make_complex_roundtrip` run the blocks of the milestone.
 
 #![allow(
@@ -26,7 +26,7 @@ use sdrk_blocks::{
 use sdrk_core::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
 use sdrk_core::kernels::mix::{Nco, Oscillate, Rotate};
 use sdrk_core::{
-    C32, CQ15, ComplexSample, Error, Fallback, Q15, Reference, Result as CoreResult, Sample,
+    C32, CQ15, ComplexSample, Error, Q15, Reference, Result as CoreResult, Sample, Scalar,
 };
 
 use super::ensure;
@@ -43,15 +43,15 @@ const N: usize = 500;
 const PLANS: u64 = 20;
 
 type Binary<T> = fn(&[T], &[T], &mut [T]) -> CoreResult<()>;
-/// Whether the facade's output (second) is close enough to the fallback's (first).
+/// Whether the facade's output (second) is close enough to the scalar's (first).
 type Close<T> = fn(&[T], &[T]) -> bool;
 
 /// The three implementations of an element-wise kernel.
 struct Impls<T> {
-    fallback: Binary<T>,
+    scalar: Binary<T>,
     reference: Binary<T>,
     facade: Binary<T>,
-    /// How the facade's output (second) is compared with the fallback's (first); `None`: bit
+    /// How the facade's output (second) is compared with the scalar's (first); `None`: bit
     /// for bit.
     close: Option<Close<T>>,
 }
@@ -84,7 +84,7 @@ fn range_mut<'a, X>(
         .ok_or_else(|| Failure::new(case, "slice range"))
 }
 
-/// Fallback and Reference agree bit for bit, the facade equals the fallback (or is close to it,
+/// Scalar and Reference agree bit for bit, the facade equals the scalar (or is close to it,
 /// `Impls::close`), unequal lengths are `LengthMismatch` and change nothing, and the facade does
 /// not depend on the block size (20 plans).
 fn binary_case<T: Sample>(
@@ -102,10 +102,10 @@ fn binary_case<T: Sample>(
     for s in a.iter_mut().chain(b.iter_mut()) {
         *s = fill(&mut rng);
     }
-    (impls.fallback)(a, b, fb)?;
+    (impls.scalar)(a, b, fb)?;
     (impls.reference)(a, b, rf)?;
     ensure(bit_exact(fb, rf).is_none(), || {
-        Failure::new(case, "reference differs from the fallback")
+        Failure::new(case, "reference differs from the scalar")
     })?;
     rf.fill(T::ZERO);
     (impls.facade)(a, b, rf)?;
@@ -113,12 +113,12 @@ fn binary_case<T: Sample>(
         .close
         .map_or_else(|| bit_exact(fb, rf).is_none(), |close| close(fb, rf));
     ensure(close, || {
-        Failure::new(case, "facade differs from the fallback")
+        Failure::new(case, "facade differs from the scalar")
     })?;
     // From here on the facade is compared with its own output in one call.
     fb.copy_from_slice(rf);
     // Unequal lengths: an error, and the output stays as it was.
-    for f in [impls.fallback, impls.reference, impls.facade] {
+    for f in [impls.scalar, impls.reference, impls.facade] {
         let short_b = range(b, 0, N - 1, case)?;
         ensure(
             matches!(f(a, short_b, rf), Err(Error::LengthMismatch { .. })),
@@ -179,7 +179,7 @@ pub(super) fn add_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
         4630,
         |r| random_c32(r, 1.5),
         &Impls {
-            fallback: |a, b, o| Add::<C32>::add(&Fallback, a, b, o),
+            scalar: |a, b, o| Add::<C32>::add(&Scalar, a, b, o),
             reference: |a, b, o| Add::<C32>::add(&Reference, a, b, o),
             facade: |a, b, o| Add::<C32>::add(&Sdrk, a, b, o),
             close: None,
@@ -194,7 +194,7 @@ pub(super) fn add_cq15(arena: &mut Arena<'_>) -> Result<(), Failure> {
         4631,
         |r| random_cq15(r, 1.0),
         &Impls {
-            fallback: |a, b, o| Add::<CQ15>::add(&Fallback, a, b, o),
+            scalar: |a, b, o| Add::<CQ15>::add(&Scalar, a, b, o),
             reference: |a, b, o| Add::<CQ15>::add(&Reference, a, b, o),
             facade: |a, b, o| Add::<CQ15>::add(&Sdrk, a, b, o),
             close: None,
@@ -209,7 +209,7 @@ pub(super) fn mul_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
         4650,
         |r| random_c32(r, 1.5),
         &Impls {
-            fallback: |a, b, o| Mul::<C32>::mul(&Fallback, a, b, o),
+            scalar: |a, b, o| Mul::<C32>::mul(&Scalar, a, b, o),
             reference: |a, b, o| Mul::<C32>::mul(&Reference, a, b, o),
             facade: |a, b, o| Mul::<C32>::mul(&Sdrk, a, b, o),
             // The SIMD backend fuses the product on AVX2, AVX-512 and NEON (D326).
@@ -225,7 +225,7 @@ pub(super) fn mul_cq15(arena: &mut Arena<'_>) -> Result<(), Failure> {
         4651,
         |r| random_cq15(r, 1.0),
         &Impls {
-            fallback: |a, b, o| Mul::<CQ15>::mul(&Fallback, a, b, o),
+            scalar: |a, b, o| Mul::<CQ15>::mul(&Scalar, a, b, o),
             reference: |a, b, o| Mul::<CQ15>::mul(&Reference, a, b, o),
             facade: |a, b, o| Mul::<CQ15>::mul(&Sdrk, a, b, o),
             close: None,
@@ -240,7 +240,7 @@ pub(super) fn mul_real_q15(arena: &mut Arena<'_>) -> Result<(), Failure> {
         4661,
         random_q15,
         &Impls {
-            fallback: |a, b, o| MulReal::<Q15>::mul_real(&Fallback, a, b, o),
+            scalar: |a, b, o| MulReal::<Q15>::mul_real(&Scalar, a, b, o),
             reference: |a, b, o| MulReal::<Q15>::mul_real(&Reference, a, b, o),
             facade: |a, b, o| MulReal::<Q15>::mul_real(&Sdrk, a, b, o),
             close: None,
@@ -302,7 +302,7 @@ pub(super) fn oscillate_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
     ones.fill(C32::new(1.0, 0.0));
     for (inc, phase, k) in OSC_SETTINGS {
         let (mut a, mut b, mut d) = (nco_at(inc, phase), nco_at(inc, phase), nco_at(inc, phase));
-        Oscillate::<C32>::oscillate(&Fallback, &mut a, k, fb)?;
+        Oscillate::<C32>::oscillate(&Scalar, &mut a, k, fb)?;
         Oscillate::<C32>::oscillate(&Reference, &mut b, k, rf)?;
         Oscillate::<C32>::oscillate(&Sdrk, &mut d, k, fac)?;
         ensure(a == b && a == d, || {
@@ -311,7 +311,7 @@ pub(super) fn oscillate_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
         for (w, r) in want.iter_mut().zip(rf.iter()) {
             *w = r.to_c64();
         }
-        for (what, got) in [("fallback", &*fb), ("facade", &*fac)] {
+        for (what, got) in [("scalar", &*fb), ("facade", &*fac)] {
             let cmp = compare_complex(want, got.iter().map(|s| s.to_c64()), 0);
             ensure(cmp.snr_db >= 120.0, || {
                 Failure::new(CASE, "below 120 dB").detail(format_args!(
@@ -334,8 +334,8 @@ pub(super) fn oscillate_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
     }
     // Harmonic 1 equals the mixer applied to the constant (1, 0), bit for bit.
     let (mut a, mut b) = (nco_at(0x0123_4567, 99), nco_at(0x0123_4567, 99));
-    Oscillate::<C32>::oscillate(&Fallback, &mut a, 1, fb)?;
-    Rotate::<C32>::rotate(&Fallback, &mut b, ones, rf)?;
+    Oscillate::<C32>::oscillate(&Scalar, &mut a, 1, fb)?;
+    Rotate::<C32>::rotate(&Scalar, &mut b, ones, rf)?;
     ensure(bit_exact(fb, rf).is_none() && a == b, || {
         Failure::new(CASE, "harmonic 1 differs from rotate of (1, 0)")
     })?;
@@ -366,17 +366,17 @@ pub(super) fn oscillate_cq15(arena: &mut Arena<'_>) -> Result<(), Failure> {
     );
     for (inc, phase, k) in OSC_SETTINGS {
         let (mut a, mut b, mut d) = (nco_at(inc, phase), nco_at(inc, phase), nco_at(inc, phase));
-        Oscillate::<CQ15>::oscillate(&Fallback, &mut a, k, fb)?;
+        Oscillate::<CQ15>::oscillate(&Scalar, &mut a, k, fb)?;
         Oscillate::<CQ15>::oscillate(&Reference, &mut b, k, rf)?;
         Oscillate::<CQ15>::oscillate(&Sdrk, &mut d, k, fac)?;
         ensure(a == b && a == d, || {
             Failure::new(CASE, "phase advanced differently")
         })?;
         ensure(bit_exact(fb, rf).is_none(), || {
-            Failure::new(CASE, "reference differs from the fallback")
+            Failure::new(CASE, "reference differs from the scalar")
         })?;
         ensure(bit_exact(fb, fac).is_none(), || {
-            Failure::new(CASE, "facade differs from the fallback")
+            Failure::new(CASE, "facade differs from the scalar")
         })?;
         for plan_seed in 0..PLANS {
             let plan = ChunkPlan::new(4680 + plan_seed, 1 + (plan_seed as usize * 37) % 300);
@@ -511,7 +511,7 @@ pub(super) fn interleave_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
     interleave_case::<C32, _, _, _>(
         arena,
         "interleave_c32",
-        (&Fallback, &Reference, &Sdrk),
+        (&Scalar, &Reference, &Sdrk),
         random_f32,
     )
 }
@@ -520,7 +520,7 @@ pub(super) fn interleave_cq15(arena: &mut Arena<'_>) -> Result<(), Failure> {
     interleave_case::<CQ15, _, _, _>(
         arena,
         "interleave_cq15",
-        (&Fallback, &Reference, &Sdrk),
+        (&Scalar, &Reference, &Sdrk),
         random_q15,
     )
 }
@@ -575,7 +575,7 @@ pub(super) fn extremes_m30(arena: &mut Arena<'_>) -> Result<(), Failure> {
     let fail = |msg: &'static str| Failure::new(CASE, msg);
     let mut c = arena.carver();
 
-    // f32 and C32: every pair of specials. Fallback and Reference agree bit for bit (NaN with
+    // f32 and C32: every pair of specials. Scalar and Reference agree bit for bit (NaN with
     // NaN), the facade up to the payload of a NaN.
     let (xa, xb) = (c.take::<f32>(P)?, c.take::<f32>(P)?);
     let (f1, f2, f3) = (c.take::<f32>(P)?, c.take::<f32>(P)?, c.take::<f32>(P)?);
@@ -583,14 +583,14 @@ pub(super) fn extremes_m30(arena: &mut Arena<'_>) -> Result<(), Failure> {
         *a = special(k / 8);
         *b = special(k);
     }
-    AddReal::<f32>::add_real(&Fallback, xa, xb, f1)?;
+    AddReal::<f32>::add_real(&Scalar, xa, xb, f1)?;
     AddReal::<f32>::add_real(&Reference, xa, xb, f2)?;
     AddReal::<f32>::add_real(&Sdrk, xa, xb, f3)?;
     ensure(
         bit_exact(f1, f2).is_none() && same_f32_or_nan(f1, f3),
         || fail("add_real specials differ between implementations"),
     )?;
-    MulReal::<f32>::mul_real(&Fallback, xa, xb, f1)?;
+    MulReal::<f32>::mul_real(&Scalar, xa, xb, f1)?;
     MulReal::<f32>::mul_real(&Reference, xa, xb, f2)?;
     MulReal::<f32>::mul_real(&Sdrk, xa, xb, f3)?;
     ensure(
@@ -603,14 +603,14 @@ pub(super) fn extremes_m30(arena: &mut Arena<'_>) -> Result<(), Failure> {
         *a = C32::new(special(k), special(k / 8 + 3));
         *b = C32::new(special(k / 8), special(k + 5));
     }
-    Add::<C32>::add(&Fallback, ca, cb, g1)?;
+    Add::<C32>::add(&Scalar, ca, cb, g1)?;
     Add::<C32>::add(&Reference, ca, cb, g2)?;
     Add::<C32>::add(&Sdrk, ca, cb, g3)?;
     ensure(
         bit_exact(g1, g2).is_none() && same_c32_or_nan(g1, g3),
         || fail("add C32 specials differ between implementations"),
     )?;
-    Mul::<C32>::mul(&Fallback, ca, cb, g1)?;
+    Mul::<C32>::mul(&Scalar, ca, cb, g1)?;
     Mul::<C32>::mul(&Reference, ca, cb, g2)?;
     Mul::<C32>::mul(&Sdrk, ca, cb, g3)?;
     ensure(
@@ -642,7 +642,7 @@ pub(super) fn extremes_m30(arena: &mut Arena<'_>) -> Result<(), Failure> {
         *a = corner(k / 7);
         *b = corner(k);
     }
-    AddReal::<Q15>::add_real(&Fallback, qa, qb, q1)?;
+    AddReal::<Q15>::add_real(&Scalar, qa, qb, q1)?;
     AddReal::<Q15>::add_real(&Reference, qa, qb, q2)?;
     AddReal::<Q15>::add_real(&Sdrk, qa, qb, q3)?;
     ensure(
@@ -653,7 +653,7 @@ pub(super) fn extremes_m30(arena: &mut Arena<'_>) -> Result<(), Failure> {
         i32::from(s.0) == (i32::from(a.0) + i32::from(b.0)).clamp(-32768, 32767)
     });
     ensure(all_sat, || fail("add_real is not the saturated sum"))?;
-    MulReal::<Q15>::mul_real(&Fallback, qa, qb, q1)?;
+    MulReal::<Q15>::mul_real(&Scalar, qa, qb, q1)?;
     MulReal::<Q15>::mul_real(&Reference, qa, qb, q2)?;
     MulReal::<Q15>::mul_real(&Sdrk, qa, qb, q3)?;
     ensure(
@@ -682,11 +682,11 @@ pub(super) fn extremes_m30(arena: &mut Arena<'_>) -> Result<(), Failure> {
     }
     for (name, sum) in [("add", true), ("mul", false)] {
         if sum {
-            Add::<CQ15>::add(&Fallback, ia, ib, p1)?;
+            Add::<CQ15>::add(&Scalar, ia, ib, p1)?;
             Add::<CQ15>::add(&Reference, ia, ib, p2)?;
             Add::<CQ15>::add(&Sdrk, ia, ib, p3)?;
         } else {
-            Mul::<CQ15>::mul(&Fallback, ia, ib, p1)?;
+            Mul::<CQ15>::mul(&Scalar, ia, ib, p1)?;
             Mul::<CQ15>::mul(&Reference, ia, ib, p2)?;
             Mul::<CQ15>::mul(&Sdrk, ia, ib, p3)?;
         }
@@ -720,13 +720,13 @@ pub(super) fn extremes_m30(arena: &mut Arena<'_>) -> Result<(), Failure> {
         (0x8000_0001, 0xFFFF_FFFF),
     ] {
         let (mut a, mut b) = (nco_at(inc, phase), nco_at(inc, phase));
-        Oscillate::<CQ15>::oscillate(&Fallback, &mut a, 8, o1)?;
+        Oscillate::<CQ15>::oscillate(&Scalar, &mut a, 8, o1)?;
         Oscillate::<CQ15>::oscillate(&Reference, &mut b, 8, o2)?;
         ensure(bit_exact(o1, o2).is_none() && a == b, || {
             fail("CQ15 oscillator corners differ between implementations")
         })?;
         let (mut a, mut b) = (nco_at(inc, phase), nco_at(inc, phase));
-        Oscillate::<C32>::oscillate(&Fallback, &mut a, 8, e1)?;
+        Oscillate::<C32>::oscillate(&Scalar, &mut a, 8, e1)?;
         Oscillate::<C32>::oscillate(&Reference, &mut b, 8, e2)?;
         let bounded = e1.iter().all(|s| {
             s.re.is_finite() && s.im.is_finite() && s.re.abs() <= 1.0001 && s.im.abs() <= 1.0001

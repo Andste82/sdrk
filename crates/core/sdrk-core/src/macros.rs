@@ -4,7 +4,7 @@
 ///
 /// It validates `output.len() == input.len()` (else `Error::LengthMismatch`) and
 /// then applies `$f` to every input sample. Use it as the starting point for
-/// fallback kernels and for later SIMD "process one" helpers.
+/// scalar kernels and for later SIMD "process one" helpers.
 ///
 /// ```
 /// use sdrk_core::{map_kernel, Result};

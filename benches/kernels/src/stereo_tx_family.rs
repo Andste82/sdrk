@@ -3,13 +3,13 @@
 //!
 //! | entry | measured | gate | information |
 //! | --- | --- | --- | --- |
-//! | `preemph_limit_stereo` | facade (= the fallback) | none (`info`) | our fallback |
-//! | `stereo_encode` | facade (= the fallback) | none (`info`) | our fallback |
+//! | `preemph_limit_stereo` | facade (= the scalar) | none (`info`) | our scalar |
+//! | `stereo_encode` | facade (= the scalar) | none (`info`) | our scalar |
 //!
-//! Both kernels stay with the fallback on every SIMD backend (M36, "Not accelerated": the
+//! Both kernels stay with the scalar on every SIMD backend (M36, "Not accelerated": the
 //! limiter is a per-sample recursion, the encoder an oscillator whose two sines are table
 //! lookups with interpolation at a running phase), so the facade entry is counted against our
-//! own fallback as information at every level, as `preemph_limit` and `noise_blank`.
+//! own scalar as information at every level, as `preemph_limit` and `noise_blank`.
 //!
 //! The `preemph_limit_stereo` workload is that of `preemph_limit` with two channels: 48 kHz,
 //! pre-emphasis of 50 us, limit 0.5, hold 20 ms, release 200 ms, quiet noise of 0.05 on both
@@ -23,7 +23,7 @@ use std::hint::black_box;
 
 use sdrk::kernels::preemph_limit::{PreemphLimitStereo, PreemphLimitStereoState};
 use sdrk::kernels::stereo::{StereoEncode, StereoEncodeState};
-use sdrk::{C32, Fallback, Rate, Sdrk};
+use sdrk::{C32, Rate, Scalar, Sdrk};
 use sdrk_core::Reference;
 
 use super::{Aligned, Impl, Kernel, Layout, Pcg32, c32s, f32s, snr_db};
@@ -102,8 +102,8 @@ impl Kernel for PreemphStereoK {
         for _ in 0..k {
             match which {
                 Impl::Ours => preemph_limit_stereo(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => {
-                    preemph_limit_stereo(&Fallback, &mut state, &self.input, &mut self.out)
+                Impl::Scalar => {
+                    preemph_limit_stereo(&Scalar, &mut state, &self.input, &mut self.out)
                 }
                 other => unreachable!("preemph_limit_stereo has no {other:?}"),
             }
@@ -119,12 +119,12 @@ impl Kernel for PreemphStereoK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -180,7 +180,7 @@ impl Kernel for StereoEncodeK {
         for _ in 0..k {
             match which {
                 Impl::Ours => stereo_encode(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => stereo_encode(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => stereo_encode(&Scalar, &mut state, &self.input, &mut self.out),
                 other => unreachable!("stereo_encode has no {other:?}"),
             }
             black_box(&self.out);
@@ -195,12 +195,12 @@ impl Kernel for StereoEncodeK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }

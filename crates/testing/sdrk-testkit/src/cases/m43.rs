@@ -1,10 +1,10 @@
 //! Suite cases of M43: the kernels `dot_complex` and `equalize` and their extreme inputs.
 //!
 //! Both kernels are bit-exact (the float32 order of their contracts) and accelerated by the SIMD
-//! backend (the facade delegates to it). `dot_complex_c32` compares `Fallback` and the facade
+//! backend (the facade delegates to it). `dot_complex_c32` compares `Scalar` and the facade
 //! with `Reference` for every length from 0 to 80 and some long ones (seed 596) and checks the
-//! accuracy against the float64 sum. `equalize_c32` compares `Fallback` with `Reference` (output
-//! and final state) and the facade with `Fallback`, and runs the facade in 20 chunk plans (seed
+//! accuracy against the float64 sum. `equalize_c32` compares `Scalar` with `Reference` (output
+//! and final state) and the facade with `Scalar`, and runs the facade in 20 chunk plans (seed
 //! 595, chunks of 1 to 300 symbols, test 6 of M43); every run must give the outputs and the final
 //! state of the run in one call. The signals are BPSK, QPSK and 8PSK symbols from `Pcg32` (seed
 //! 595), one sample per symbol, through a short symbol-spaced channel, turned by a constant
@@ -20,7 +20,7 @@
 use sdrk::Sdrk;
 use sdrk_core::kernels::dot::DotComplex;
 use sdrk_core::kernels::equalize::{EqConstellation, EqMode, EqParams, Equalize, EqualizeState};
-use sdrk_core::{C32, Fallback, Reference};
+use sdrk_core::{C32, Reference, Scalar};
 
 use super::ensure;
 use crate::arena::Arena;
@@ -77,14 +77,14 @@ fn normals(rng: &mut Pcg32, x: &mut [C32]) {
     }
 }
 
-/// `Fallback` and the facade must give the bits of `Reference`.
+/// `Scalar` and the facade must give the bits of `Reference`.
 fn dot_agree(case: &'static str, msg: &'static str, x: &[C32], w: &[C32]) -> Result<C32, Failure> {
     let r = Reference.dot_complex(x, w)?;
-    let f = Fallback.dot_complex(x, w)?;
+    let f = Scalar.dot_complex(x, w)?;
     let s = Sdrk.dot_complex(x, w)?;
     ensure(same1(r, f) && same1(r, s), || {
         Failure::new(case, msg).detail(format_args!(
-            "length {}: reference {r}, fallback {f}, facade {s}",
+            "length {}: reference {r}, scalar {f}, facade {s}",
             x.len()
         ))
     })?;
@@ -244,8 +244,8 @@ fn psk_signal(x: &mut [C32], c: EqConstellation, amp: f64, phase: f64, sigma: f6
     }
 }
 
-/// `Fallback` against `Reference` (outputs and final state) and the facade against `Fallback`
-/// on `x`; returns the final state of `Fallback`.
+/// `Scalar` against `Reference` (outputs and final state) and the facade against `Scalar`
+/// on `x`; returns the final state of `Scalar`.
 fn eq_agree(
     case: &'static str,
     msg: &'static str,
@@ -256,7 +256,7 @@ fn eq_agree(
 ) -> Result<Snap, Failure> {
     let (mut w, mut h) = ([C32::default(); MAX_TAPS], [C32::default(); MAX_TAPS]);
     let mut st = cfg.state(&mut w, &mut h)?;
-    Fallback.equalize(&mut st, x, o1)?;
+    Scalar.equalize(&mut st, x, o1)?;
     let fb = Snap::of(&st);
     let (mut w, mut h) = ([C32::default(); MAX_TAPS], [C32::default(); MAX_TAPS]);
     let mut st = cfg.state(&mut w, &mut h)?;
@@ -426,7 +426,7 @@ fn dot_extremes(case: &'static str, x: &mut [C32], w: &mut [C32]) -> Result<(), 
         }
     }
     ensure(
-        Fallback.dot_complex(get(x, 0, 3)?, get(w, 0, 2)?).is_err(),
+        Scalar.dot_complex(get(x, 0, 3)?, get(w, 0, 2)?).is_err(),
         || fail("a length mismatch was accepted"),
     )?;
     Ok(())
@@ -587,7 +587,7 @@ fn equalize_extremes(
     }
     .state(&mut wb, &mut hb)?;
     let start = st.mode();
-    Fallback.equalize(&mut st, get(x, 0, 1)?, get_mut(o1, 0, 1)?)?;
+    Scalar.equalize(&mut st, get(x, 0, 1)?, get_mut(o1, 0, 1)?)?;
     ensure(
         end.mode == EqMode::Decision && start == EqMode::Cma && st.mode() == EqMode::Decision,
         || fail("the mode switch is wrong"),

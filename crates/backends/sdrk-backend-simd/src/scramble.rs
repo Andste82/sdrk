@@ -1,7 +1,7 @@
 //! `scramble` (M49 §5, revised by M49.1 §3): keyed phase scrambling, bit-identical to the
-//! fallback on every level.
+//! scalar on every level.
 //!
-//! Every lane runs the element formula of the fallback, so the bits follow from the arithmetic.
+//! Every lane runs the element formula of the scalar, so the bits follow from the arithmetic.
 //!
 //! **`b ≤ 2`: the exact quadrant map** (unchanged since M49).
 //!
@@ -22,7 +22,7 @@
 //! 1. *Index.* `k = (±p) & (2^b − 1)`.
 //! 2. *Phasor.* The `2^b` phasors of `b` phase bits sit at the offset `2^b` of static tables
 //!    built at compile time from `COS_F32`/`COS_Q15` of `sdrk-core` (`c = COS[k << (12 − b)]`,
-//!    `s = COS[((k << (12 − b)) + 3072) & 4095]`, the entries of the fallback; 512 entries per
+//!    `s = COS[((k << (12 − b)) + 3072) & 4095]`, the entries of the scalar; 512 entries per
 //!    table, entries 0 to 7 unused). The per-sample `(c, s)` come, by level and `b` (the forms
 //!    chosen by simulated cycles, M49.1 §3, `docs/performance.md`): from an in-register permute
 //!    of the `2^b` entries (`vpermd`/`vpermps` up to 8 entries, two and a blend up to 16 on AVX2;
@@ -30,14 +30,14 @@
 //!    NEON up to 16 `C32` and 64 `CQ15` entries), from gathers (AVX-512 above 64 entries; `C32`
 //!    then sixteen samples in the planar form), or from one load of the pair per sample (SSE2,
 //!    SSE4.2, AVX2 above 16 entries, NEON lane loads above the `tbl` tables, SIMD128). The AVX2
-//!    gather form was measured and is slower than the fallback on `alderlake`.
+//!    gather form was measured and is slower than the scalar on `alderlake`.
 //! 3. *Product.* `CQ15`: `pmaddwd` of the `(re, im)` pairs with `(c, !s)` and `(s, c)`
 //!    (`i32x4.dot_i16x8_s`), where `!s = −s − 1` cannot overflow (`s` is −32768 at the
 //!    three-quarter turn) and `xi` (an arithmetic shift of the pair by 16) is added back with the
 //!    rounding constant `2^14`, then an arithmetic shift by 15 and the saturating pack; on NEON
 //!    `smull`/`smlsl`/`smlal` on the planar form and `sqrshrn #15`: the `cq15_mul` of the
-//!    fallback, exact in `i32`. `C32`: `(re c − im s, re s + im c)` by two products and one sum
-//!    per component in the order of the fallback (planar on every level but AVX-512, which forms
+//!    scalar, exact in `i32`. `C32`: `(re c − im s, re s + im c)` by two products and one sum
+//!    per component in the order of the scalar (planar on every level but AVX-512, which forms
 //!    the components as `re c + im (−s)` and `im c + re s`, the same values for every non-NaN
 //!    result; NaN by class, D296), no fused multiply-add.
 //!
@@ -761,7 +761,7 @@ mod x86 {
             }
 
             /// Four `C32` samples, `b ≥ 3`, planar: the phasor by per-sample pair loads, the
-            /// product in the order of the fallback.
+            /// product in the order of the scalar.
             #[target_feature(enable = $feature)]
             #[inline]
             fn phasor_c32(x: [__m128; 2], p: &[u8; 4], plan: &Plan) -> [__m128; 2] {
@@ -945,7 +945,7 @@ mod x86 {
     /// The form of AVX2 at `b ≥ 3`, chosen by the simulated cycles (M49.1 §3,
     /// `docs/performance.md`): the gather form (`vpgatherdd`/`vgatherdps` from the static
     /// tables) simulated 0.80 / 3.93 (`C32`) and 0.66 / 4.81 (`CQ15`) cycles per sample at
-    /// `b = 8` (`znver3` / `alderlake`), slower than the fallback on `alderlake`; the
+    /// `b = 8` (`znver3` / `alderlake`), slower than the scalar on `alderlake`; the
     /// per-sample loads 1.84 / 1.73 and 1.78 / 1.67, since [`words8`] 1.31 / 1.17 and
     /// 1.21 / 1.13 (I13.1-3).
     #[inline(always)]
@@ -1625,7 +1625,7 @@ mod x86 {
 
     /// Sixteen `C32` samples `x0`, `x1` with the phase bytes `p` in the planar form: `re` and
     /// `im` by `vpermt2ps`, `c` and `s` gathered from the static tables ([`gather16`]), the
-    /// product in the order of the fallback, interleaved again by `vpermt2ps`.
+    /// product in the order of the scalar, interleaved again by `vpermt2ps`.
     #[target_feature(enable = "avx512f,avx512bw")]
     #[inline]
     fn c32_x16_gather(x0: __m512, x1: __m512, p: __m128i, c: &C32x16) -> [__m512; 2] {
@@ -2002,7 +2002,7 @@ mod neon {
     /// `MODE`: 0 the quadrant map (`b ≤ 2`), 1 the phasor by `tbl` from the register tables
     /// (up to 16 phasors, one 64-byte part per table), 2 one 64-bit load of the pair `(c, s)`
     /// per sample and `uzp1`/`uzp2` (more phasors: four `tbl`/`tbx` per table and 32 table
-    /// registers were slower than the fallback, M49 §5).
+    /// registers were slower than the scalar, M49 §5).
     #[target_feature(enable = "neon")]
     #[inline]
     fn c32_x8<const MODE: u8>(

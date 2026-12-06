@@ -2,7 +2,7 @@
 //! real value at a time, every draw taken (also when `sigma` counts as 0). The inverse CDF is
 //! written here again in `i64` arithmetic, and the outputs are computed from the exact `f64`
 //! value `v = zq · 2^-17 · sigma_e` (`as f32`, and `q15_from_f64`), so this checks the integer
-//! `Q15` path and the `f32` scale of the fallback independently.
+//! `Q15` path and the `f32` scale of the scalar independently.
 
 use crate::Reference;
 use crate::error::Result;

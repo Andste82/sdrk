@@ -1,6 +1,6 @@
-//! `scale` `CQ15` against the fallback: bit-exact at every length from 0 to 1100, at every start
+//! `scale` `CQ15` against the scalar: bit-exact at every length from 0 to 1100, at every start
 //! offset within a vector, for every gain of interest (the extremes, `-32768` with its own path
-//! on x86, and random ones) and for the extreme samples. `C32` runs the fallback.
+//! on x86, and random ones) and for the extreme samples. `C32` runs the scalar.
 #![allow(clippy::indexing_slicing, clippy::unwrap_used)]
 
 mod common;
@@ -8,7 +8,7 @@ mod common;
 use common::{Rng, cq15_noise};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::basic::Scale;
-use sdrk_core::{CQ15, Error, Fallback, Q15};
+use sdrk_core::{CQ15, Error, Q15, Scalar};
 
 const MAX_LEN: usize = 1100;
 const OFFSETS: [usize; 4] = [0, 1, 2, 3];
@@ -18,7 +18,7 @@ fn check(x: &[CQ15], gain: Q15, what: &str) {
         vec![CQ15::default(); x.len()],
         vec![CQ15::default(); x.len()],
     );
-    Fallback.scale(x, &mut want, gain).unwrap();
+    Scalar.scale(x, &mut want, gain).unwrap();
     Simd.scale(x, &mut got, gain).unwrap();
     assert_eq!(want, got, "{what} gain {}", gain.0);
 }
@@ -93,7 +93,7 @@ fn unequal_lengths_are_errors() {
     );
 }
 
-/// `C32`: one multiplication per component, the same bits as the fallback, specials included.
+/// `C32`: one multiplication per component, the same bits as the scalar, specials included.
 #[test]
 fn c32_is_bit_exact_at_every_length_and_offset() {
     use sdrk_core::C32;
@@ -113,7 +113,7 @@ fn c32_is_bit_exact_at_every_length_and_offset() {
         let g = gains[n % gains.len()];
         let x = &x[off..off + n];
         let (mut want, mut got) = (vec![C32::default(); n], vec![C32::default(); n]);
-        Fallback.scale(x, &mut want, g).unwrap();
+        Scalar.scale(x, &mut want, g).unwrap();
         Simd.scale(x, &mut got, g).unwrap();
         assert!(
             want.iter()

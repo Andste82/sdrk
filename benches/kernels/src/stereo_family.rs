@@ -1,15 +1,15 @@
 //! The stereo entries (milestone M24): `stereo_matrix` and `stereo_matrix_cq15` with their
-//! `_fallback` entries, and the `stereo_pll_fallback` and `stereo_pll_q15_fallback` entries
+//! `_scalar` entries, and the `stereo_pll_scalar` and `stereo_pll_q15_scalar` entries
 //! (`stereo_pll` has no SIMD branch and therefore no per-level entry).
 //!
 //! | entry | measured | gate | information |
 //! | --- | --- | --- | --- |
 //! | `stereo_matrix` | facade | VOLK 3.3.0 composition (five calls, below) | |
-//! | `stereo_matrix_cq15` | facade | our fallback (efficiency verdict) | CMSIS-DSP planar composition |
-//! | `stereo_matrix_fallback` | our fallback | CMSIS-DSP generic C on planar data | |
-//! | `stereo_matrix_cq15_fallback` | our fallback | CMSIS-DSP generic C on planar data | |
-//! | `stereo_pll_fallback` | our fallback | liquid-dsp 1.8.3 `nco_crcf` (`LIQUID_VCO_INTERP`) | |
-//! | `stereo_pll_q15_fallback` | our fallback | none (efficiency verdict) | CMSIS-DSP `arm_cos_q15` / `arm_sin_q15` loop |
+//! | `stereo_matrix_cq15` | facade | our scalar (efficiency verdict) | CMSIS-DSP planar composition |
+//! | `stereo_matrix_scalar` | our scalar | CMSIS-DSP generic C on planar data | |
+//! | `stereo_matrix_cq15_scalar` | our scalar | CMSIS-DSP generic C on planar data | |
+//! | `stereo_pll_scalar` | our scalar | liquid-dsp 1.8.3 `nco_crcf` (`LIQUID_VCO_INTERP`) | |
+//! | `stereo_pll_q15_scalar` | our scalar | none (efficiency verdict) | CMSIS-DSP `arm_cos_q15` / `arm_sin_q15` loop |
 //!
 //! The VOLK composition of `stereo_matrix` is what a VOLK user writes (VOLK has no kernel for the
 //! sum/difference matrix): `volk_32fc_deinterleave_32f_x2` into `s` and `d`,
@@ -35,7 +35,7 @@ use std::hint::black_box;
 use cref_sys::LiquidNcoPll;
 use cref_sys::cmsis_dsp::{self, add_f32, add_q15, sub_f32, sub_q15};
 use sdrk::kernels::stereo::{StereoMatrix, StereoPll, StereoPllState};
-use sdrk::{C32, CQ15, Fallback, Q15, Rate, Sdrk};
+use sdrk::{C32, CQ15, Q15, Rate, Scalar, Sdrk};
 use sdrk_core::RealSample;
 use volk_sys::lv_32fc_t;
 
@@ -150,7 +150,7 @@ impl Kernel for MatrixK {
         for _ in 0..k {
             match which {
                 Impl::Ours => matrix(&Sdrk, &self.input, &mut self.out),
-                Impl::Fallback => matrix(&Fallback, &self.input, &mut self.out),
+                Impl::Scalar => matrix(&Scalar, &self.input, &mut self.out),
                 Impl::Volk => self.volk_composition(),
                 Impl::Cmsis => self.cmsis_composition(),
                 // KFR's one expression of the level (D2900).
@@ -201,7 +201,7 @@ impl Kernel for MatrixK {
             Impl::Cmsis => describe_cmsis(
                 "arm_add_f32 (d + d), arm_add_f32 (s + d2), arm_sub_f32 (s - d2) on planar data",
             ),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -279,7 +279,7 @@ impl Kernel for MatrixCq15K {
         for _ in 0..k {
             match which {
                 Impl::Ours => matrix(&Sdrk, &self.input, &mut self.out),
-                Impl::Fallback => matrix(&Fallback, &self.input, &mut self.out),
+                Impl::Scalar => matrix(&Scalar, &self.input, &mut self.out),
                 Impl::Cmsis => self.cmsis_composition(),
                 // KFR's `satadd` / `satsub` on `int16_t` of the level (D2907).
                 Impl::Kfr => cref_sys::kfr_ops::stereo_matrix_i16(
@@ -314,7 +314,7 @@ impl Kernel for MatrixCq15K {
 
     fn supports(&self, which: Impl) -> bool {
         match (self.entry, which) {
-            (_, Impl::Fallback) | (BiquadEntry::Simd, Impl::Ours) => true,
+            (_, Impl::Scalar) | (BiquadEntry::Simd, Impl::Ours) => true,
             (_, Impl::Cmsis) => cmsis_dsp::AVAILABLE,
             (BiquadEntry::Simd, Impl::Kfr) => cref_sys::kfr_ops::AVAILABLE,
             _ => false,
@@ -329,7 +329,7 @@ impl Kernel for MatrixCq15K {
             Impl::Cmsis => describe_cmsis(
                 "arm_add_q15 (d + d, saturating), arm_add_q15 (s + d2), arm_sub_q15 (s - d2) on planar data",
             ),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -451,13 +451,13 @@ fn cmsis_stereo_pll_q15(
     *st = (phase, integ, level, stereo);
 }
 
-/// `stereo_pll` of `f32`: our fallback, and liquid-dsp's `nco_crcf`.
+/// `stereo_pll` of `f32`: our scalar, and liquid-dsp's `nco_crcf`.
 pub(crate) struct PllF32K {
     mpx: Aligned<f32>,
     pilot: Aligned<f32>,
     out: Aligned<C32>,
     ours: StereoPllState<f32>,
-    fallback: StereoPllState<f32>,
+    scalar: StereoPllState<f32>,
     liquid: Option<LiquidNcoPll>,
     /// `kp`, `ki` in radians per unit of the detector output, as liquid takes them.
     gains: (f32, f32),
@@ -483,7 +483,7 @@ impl PllF32K {
             pilot: Aligned::skewed(n, layout.skew(4)),
             out: Aligned::skewed(n, layout.skew(8)),
             ours: pll_state(0.1),
-            fallback: pll_state(0.1),
+            scalar: pll_state(0.1),
             liquid: LiquidNcoPll::new(PLL_PILOT_HZ, PLL_RATE_HZ as f64),
             gains: (0.0, 0.0),
             theta,
@@ -495,7 +495,7 @@ impl PllF32K {
             k.mpx[i] = mpx[i] as f32;
             k.pilot[i] = pilot[i] as f32;
         }
-        for which in [Impl::Ours, Impl::Fallback, Impl::Liquid] {
+        for which in [Impl::Ours, Impl::Scalar, Impl::Liquid] {
             if k.supports(which) {
                 k.run(which, WARM_CALLS);
             }
@@ -530,9 +530,9 @@ impl Kernel for PllF32K {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Fallback => pll(
-                    &Fallback,
-                    &mut self.fallback,
+                Impl::Scalar => pll(
+                    &Scalar,
+                    &mut self.scalar,
                     &self.mpx,
                     &self.pilot,
                     &mut self.out,
@@ -562,7 +562,7 @@ impl Kernel for PllF32K {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Fallback => true,
+            Impl::Scalar => true,
             Impl::Liquid => self.liquid.is_some(),
             _ => false,
         }
@@ -577,18 +577,18 @@ impl Kernel for PllF32K {
                 )
                 .into_boxed_str(),
             ),
-            _ => "sdrk fallback",
+            _ => "sdrk scalar",
         }
     }
 }
 
-/// `stereo_pll` of `Q15`: our fallback, and the CMSIS-DSP oscillator loop as information.
+/// `stereo_pll` of `Q15`: our scalar, and the CMSIS-DSP oscillator loop as information.
 pub(crate) struct PllQ15K {
     mpx: Aligned<Q15>,
     pilot: Aligned<Q15>,
     out: Aligned<CQ15>,
     ours: StereoPllState<Q15>,
-    fallback: StereoPllState<Q15>,
+    scalar: StereoPllState<Q15>,
     cmsis: (Q15Loop, (u32, i64, i64, bool)),
     theta: Vec<f64>,
 }
@@ -605,14 +605,14 @@ impl PllQ15K {
             out: Aligned::skewed(n, layout.skew(4)),
             cmsis: (Q15Loop::new(&ours), (0, 0, 0, false)),
             ours,
-            fallback: pll_state(0.0625),
+            scalar: pll_state(0.0625),
             theta,
         };
         for i in 0..n {
             k.mpx[i] = quant(mpx[i]);
             k.pilot[i] = quant(pilot[i]);
         }
-        for which in [Impl::Ours, Impl::Fallback, Impl::Cmsis] {
+        for which in [Impl::Ours, Impl::Scalar, Impl::Cmsis] {
             if k.supports(which) {
                 k.run(which, WARM_CALLS);
             }
@@ -625,9 +625,9 @@ impl Kernel for PllQ15K {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Fallback => pll(
-                    &Fallback,
-                    &mut self.fallback,
+                Impl::Scalar => pll(
+                    &Scalar,
+                    &mut self.scalar,
                     &self.mpx,
                     &self.pilot,
                     &mut self.out,
@@ -661,7 +661,7 @@ impl Kernel for PllQ15K {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Fallback => true,
+            Impl::Scalar => true,
             Impl::Cmsis => cmsis_dsp::AVAILABLE,
             _ => false,
         }
@@ -672,7 +672,7 @@ impl Kernel for PllQ15K {
             Impl::Cmsis => describe_cmsis(
                 "arm_cos_q15 and arm_sin_q15 (twice) per sample in the loop of the kernel (the oscillator only: CMSIS-DSP has no PLL)",
             ),
-            _ => "sdrk fallback",
+            _ => "sdrk scalar",
         }
     }
 }
@@ -687,7 +687,7 @@ mod tests {
     fn matrix_references_compute_the_matrix() {
         let mut rng = Pcg32::new(5);
         let mut k = MatrixK::new(&mut rng, Layout::default(), BiquadEntry::Simd);
-        for which in [Impl::Ours, Impl::Fallback, Impl::Volk, Impl::Cmsis] {
+        for which in [Impl::Ours, Impl::Scalar, Impl::Volk, Impl::Cmsis] {
             if which == Impl::Cmsis && !cmsis_dsp::AVAILABLE {
                 continue;
             }
@@ -703,8 +703,8 @@ mod tests {
     fn pll_locks_and_liquid_follows() {
         let mut rng = Pcg32::new(6);
         let mut k = PllF32K::new(&mut rng, Layout::default());
-        assert!(k.fallback.is_stereo(), "our loop is locked");
-        let ours = k.accuracy(Impl::Fallback);
+        assert!(k.scalar.is_stereo(), "our loop is locked");
+        let ours = k.accuracy(Impl::Scalar);
         assert!(ours > 40.0, "ours {ours} dB");
         if k.supports(Impl::Liquid) {
             let liquid = k.accuracy(Impl::Liquid);
@@ -714,8 +714,8 @@ mod tests {
             assert!(liquid > 3.0, "liquid {liquid} dB (ours {ours} dB)");
         }
         let mut q = PllQ15K::new(&mut Pcg32::new(7), Layout::default());
-        assert!(q.fallback.is_stereo(), "the Q15 loop is locked");
-        let ours = q.accuracy(Impl::Fallback);
+        assert!(q.scalar.is_stereo(), "the Q15 loop is locked");
+        let ours = q.accuracy(Impl::Scalar);
         assert!(ours > 40.0, "Q15 ours {ours} dB");
         if q.supports(Impl::Cmsis) {
             let cmsis = q.accuracy(Impl::Cmsis);

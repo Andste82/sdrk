@@ -1,6 +1,6 @@
 //! Tests of the M33 kernels of `sdrk-core`: `noise_blank` and `auto_notch`. Construction rules,
 //! timing, the per-sample rules (delay, blanking span, average, non-finite input, the notch on
-//! a pure tone), the agreement of `Fallback` and `Reference` and the thread-safety of the
+//! a pure tone), the agreement of `Scalar` and `Reference` and the thread-safety of the
 //! public types.
 
 #![allow(
@@ -15,9 +15,7 @@
 
 use sdrk_core::kernels::auto_notch::{AutoNotch, AutoNotchState};
 use sdrk_core::kernels::noise_blank::{NoiseBlank, NoiseBlankState};
-use sdrk_core::{
-    C32, CQ15, ComplexSample, Delay, Error, Fallback, Q15, Rate, Ratio, Sample, Timing,
-};
+use sdrk_core::{C32, CQ15, ComplexSample, Delay, Error, Q15, Rate, Ratio, Sample, Scalar, Timing};
 use sdrk_device::{ErrorKind, SdrkError};
 
 const FS: u64 = 48_000;
@@ -61,21 +59,21 @@ fn nb<T: ComplexSample>(threshold_db: f64, hold_s: f64, d: usize) -> NoiseBlankS
     NoiseBlankState::new(threshold_db, 0.01, hold_s, vec![T::ZERO; d], rate()).unwrap()
 }
 
-/// Runs the fallback over `input` in the given chunk lengths (cycled).
+/// Runs the scalar over `input` in the given chunk lengths (cycled).
 fn run_chunked<T: ComplexSample>(
     st: &mut NoiseBlankState<T, Vec<T>>,
     input: &[T],
     chunks: &[usize],
 ) -> Vec<T>
 where
-    Fallback: NoiseBlank<T>,
+    Scalar: NoiseBlank<T>,
 {
     let mut out = vec![T::ZERO; input.len()];
     let mut at = 0;
     let mut k = 0;
     while at < input.len() {
         let len = chunks[k % chunks.len()].min(input.len() - at);
-        Fallback
+        Scalar
             .noise_blank(st, &input[at..at + len], &mut out[at..at + len])
             .unwrap();
         at += len;
@@ -138,7 +136,7 @@ fn noise_blank_set_threshold_validates_and_keeps_the_state() {
     let mut st = nb::<CQ15>(15.0, 0.0, 2);
     let input = to_cq15(&clean_c32(100, 1));
     let mut out = vec![CQ15::ZERO; 100];
-    Fallback.noise_blank(&mut st, &input, &mut out).unwrap();
+    Scalar.noise_blank(&mut st, &input, &mut out).unwrap();
     let p = st.average_power();
     assert!(st.set_threshold_db(5.0).is_err());
     assert_eq!(st.threshold_db(), 15.0);
@@ -181,7 +179,7 @@ fn a_clean_signal_passes_delayed_by_d_bit_exact() {
 /// output samples starting at output `n`.
 fn check_span<T: ComplexSample>(input: &[T], at: usize, d: usize, hold_s: f64, h: usize)
 where
-    Fallback: NoiseBlank<T>,
+    Scalar: NoiseBlank<T>,
 {
     let mut st = nb::<T>(15.0, hold_s, d);
     assert_eq!(st.hold(), h as u64);
@@ -350,7 +348,7 @@ fn reset_returns_to_the_new_state() {
 fn noise_blank_rejects_unequal_lengths() {
     let mut st = nb::<C32>(15.0, 0.0, 2);
     let mut out = [C32::ZERO; 3];
-    let e = Fallback
+    let e = Scalar
         .noise_blank(&mut st, &[C32::ZERO; 4], &mut out)
         .unwrap_err();
     assert_eq!(
@@ -413,7 +411,7 @@ fn the_notch_removes_a_pure_tone() {
     let input = tone(16_384, 1000.0 / 8000.0, 0.5);
     let mut st = AutoNotchState::new([0.0f32; 32], [0.0f32; 40], 8, 0.01).unwrap();
     let mut out = vec![0.0f32; input.len()];
-    Fallback.auto_notch(&mut st, &input, &mut out).unwrap();
+    Scalar.auto_notch(&mut st, &input, &mut out).unwrap();
     let att = 10.0 * libm::log10(power(&input[8192..]) / power(&out[8192..]));
     assert!(att > 40.0, "attenuation {att} dB");
     // Before any adaptation the output is the input (zero weights).
@@ -426,7 +424,7 @@ fn the_notch_passes_white_noise_mostly() {
     let input: Vec<f32> = (0..16_384).map(|_| 0.3 * rng.next()).collect();
     let mut st = AutoNotchState::new([0.0f32; 32], [0.0f32; 40], 8, 0.01).unwrap();
     let mut out = vec![0.0f32; input.len()];
-    Fallback.auto_notch(&mut st, &input, &mut out).unwrap();
+    Scalar.auto_notch(&mut st, &input, &mut out).unwrap();
     let change = 10.0 * libm::log10(power(&out[8192..]) / power(&input[8192..]));
     assert!(change.abs() < 1.0, "level change {change} dB");
 }
@@ -436,19 +434,19 @@ fn non_finite_audio_gives_zero_and_keeps_the_weights() {
     let mut input = tone(4000, 0.1, 0.5);
     let mut st = AutoNotchState::new([0.0f32; 16], [0.0f32; 20], 4, 0.05).unwrap();
     let mut out = vec![0.0f32; 4000];
-    Fallback
+    Scalar
         .auto_notch(&mut st, &input[..2000], &mut out[..2000])
         .unwrap();
     let w: Vec<f32> = st.weights().to_vec();
     input[2000] = f32::NAN;
     input[2001] = f32::INFINITY;
     input[2002] = f32::NEG_INFINITY;
-    Fallback
+    Scalar
         .auto_notch(&mut st, &input[2000..2003], &mut out[2000..2003])
         .unwrap();
     assert_eq!(&out[2000..2003], &[0.0, 0.0, 0.0]);
     assert_eq!(st.weights(), &w[..]);
-    Fallback
+    Scalar
         .auto_notch(&mut st, &input[2003..], &mut out[2003..])
         .unwrap();
     assert!(out.iter().all(|v| v.is_finite()));
@@ -460,17 +458,17 @@ fn set_mu_and_reset() {
     let input = tone(1000, 0.1, 0.5);
     let mut st = AutoNotchState::new([0.0f32; 16], [0.0f32; 20], 4, 0.01).unwrap();
     let mut first = vec![0.0f32; 1000];
-    Fallback.auto_notch(&mut st, &input, &mut first).unwrap();
+    Scalar.auto_notch(&mut st, &input, &mut first).unwrap();
     assert!(st.set_mu(0.5).is_err());
     assert_eq!(st.mu(), 0.01);
     st.reset();
     assert!(st.weights().iter().all(|w| *w == 0.0));
     let mut again = vec![0.0f32; 1000];
-    Fallback.auto_notch(&mut st, &input, &mut again).unwrap();
+    Scalar.auto_notch(&mut st, &input, &mut again).unwrap();
     assert_eq!(first, again);
     st.set_mu(0.1).unwrap();
     assert_eq!(st.mu(), 0.1);
-    let e = Fallback
+    let e = Scalar
         .auto_notch(&mut st, &input, &mut again[..999])
         .unwrap_err();
     assert_eq!(
@@ -495,7 +493,7 @@ fn the_notch_is_independent_of_the_block_split() {
         let (mut at, mut k) = (0, 0);
         while at < input.len() {
             let len = chunks[k % chunks.len()].min(input.len() - at);
-            Fallback
+            Scalar
                 .auto_notch(&mut st, &input[at..at + len], &mut out[at..at + len])
                 .unwrap();
             at += len;
@@ -550,7 +548,7 @@ mod against_reference {
     }
 
     #[test]
-    fn noise_blank_fallback_equals_reference() {
+    fn noise_blank_scalar_equals_reference() {
         let x = hard_input(20_000, 12);
         let q: Vec<CQ15> = x
             .iter()
@@ -603,7 +601,7 @@ mod against_reference {
     }
 
     #[test]
-    fn auto_notch_fallback_equals_reference() {
+    fn auto_notch_scalar_equals_reference() {
         let mut rng = Lcg(13);
         let mut x: Vec<f32> = tone(12_000, 0.11, 0.5)
             .iter()
@@ -625,7 +623,7 @@ mod against_reference {
             let mut b = a.clone();
             let mut ya = vec![0.0f32; x.len()];
             let mut yb = vec![0.0f32; x.len()];
-            Fallback.auto_notch(&mut a, &x, &mut ya).unwrap();
+            Scalar.auto_notch(&mut a, &x, &mut ya).unwrap();
             for (i, o) in x.chunks(97).zip(yb.chunks_mut(97)) {
                 Reference.auto_notch(&mut b, i, o).unwrap();
             }

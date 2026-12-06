@@ -1,4 +1,4 @@
-//! The FFT against the fallback and against the exact transform.
+//! The FFT against the scalar and against the exact transform.
 #![allow(
     clippy::indexing_slicing,
     clippy::unwrap_used,
@@ -12,7 +12,7 @@ mod common;
 use common::{Rng, c32_noise, cq15_noise, cq15_plan, snr_db_exact as snr_db};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
-use sdrk_core::{C32, CQ15, Fallback, Q15};
+use sdrk_core::{C32, CQ15, Q15, Scalar};
 
 /// Exact DFT in f64 (direct sum, small sizes only).
 fn dft(x: &[C32], inverse: bool) -> Vec<(f64, f64)> {
@@ -51,7 +51,7 @@ fn fft_c32_matches_the_exact_transform() {
             let want = dft(&x, dir == Direction::Inverse);
             let mut got = x.clone();
             let scale = Simd.fft(&plan, &mut got, dir, Scaling::Default).unwrap();
-            let fb_scale = Fallback
+            let fb_scale = Scalar
                 .fft(&plan, &mut x.clone(), dir, Scaling::Default)
                 .unwrap();
             assert_eq!(scale, fb_scale);
@@ -62,7 +62,7 @@ fn fft_c32_matches_the_exact_transform() {
 }
 
 #[test]
-fn fft_c32_matches_the_fallback_for_large_sizes() {
+fn fft_c32_matches_the_scalar_for_large_sizes() {
     let mut rng = Rng::new(41);
     for log in [11, 12, 13, 16] {
         let n = 1usize << log;
@@ -70,9 +70,7 @@ fn fft_c32_matches_the_fallback_for_large_sizes() {
         for dir in [Direction::Forward, Direction::Inverse] {
             let x = c32_noise(&mut rng, n, 1.0);
             let mut want = x.clone();
-            Fallback
-                .fft(&plan, &mut want, dir, Scaling::Default)
-                .unwrap();
+            Scalar.fft(&plan, &mut want, dir, Scaling::Default).unwrap();
             let mut got = x.clone();
             Simd.fft(&plan, &mut got, dir, Scaling::Default).unwrap();
             let w: Vec<(f64, f64)> = want
@@ -117,16 +115,16 @@ fn fft_c32_special_inputs() {
 }
 
 #[test]
-fn fft_c32_errors_match_the_fallback() {
+fn fft_c32_errors_match_the_scalar() {
     let plan = plan_c32(64);
     let mut data = vec![C32::default(); 32];
     assert_eq!(
-        Fallback.fft(&plan, &mut data, Direction::Forward, Scaling::Default),
+        Scalar.fft(&plan, &mut data, Direction::Forward, Scaling::Default),
         Simd.fft(&plan, &mut data, Direction::Forward, Scaling::Default)
     );
     let mut data = vec![C32::default(); 64];
     assert_eq!(
-        Fallback.fft(&plan, &mut data, Direction::Forward, Scaling::BlockFloat),
+        Scalar.fft(&plan, &mut data, Direction::Forward, Scaling::BlockFloat),
         Simd.fft(&plan, &mut data, Direction::Forward, Scaling::BlockFloat)
     );
 }
@@ -163,13 +161,13 @@ fn scaled(x: &[CQ15], exponent: i32) -> Vec<(f64, f64)> {
         .collect()
 }
 
-/// Bit-exact with the fallback, exponent included, where the generic code runs (the levels without
+/// Bit-exact with the scalar, exponent included, where the generic code runs (the levels without
 /// a level-specific path, and the sizes below it: see `fft_q15_generic.rs`); elsewhere (radix 4
 /// with the twiddle products rounded per part, a tolerance kernel) the outputs times `2^exponent`
-/// stay within 40 dB of the fallback's, except for the weak signal, whose few LSB both round
+/// stay within 40 dB of the scalar's, except for the weak signal, whose few LSB both round
 /// differently (the accuracy of weak signals is in `fft_q15_accuracy.rs`).
 #[test]
-fn fft_cq15_matches_the_fallback_including_the_exponent() {
+fn fft_cq15_matches_the_scalar_including_the_exponent() {
     let generic_below = match sdrk_backend_simd::level_name() {
         "scalar" => usize::MAX,
         "avx2" | "neon" => 64,
@@ -216,7 +214,7 @@ fn fft_cq15_matches_the_fallback_including_the_exponent() {
                 ];
                 for (i, x) in inputs.into_iter().enumerate() {
                     let (mut want, mut got) = (x.clone(), x.clone());
-                    let sw = Fallback.fft(&plan, &mut want, dir, scaling).unwrap();
+                    let sw = Scalar.fft(&plan, &mut want, dir, scaling).unwrap();
                     let sg = Simd.fft(&plan, &mut got, dir, scaling).unwrap();
                     if generic {
                         assert_eq!(sw, sg, "n={n} {dir:?} {scaling:?}");
@@ -246,11 +244,11 @@ fn fft_cq15_matches_the_fallback_including_the_exponent() {
 }
 
 #[test]
-fn fft_cq15_errors_match_the_fallback() {
+fn fft_cq15_errors_match_the_scalar() {
     let plan = cq15_plan(64);
     let mut data = vec![CQ15::default(); 32];
     assert_eq!(
-        Fallback.fft(&plan, &mut data, Direction::Forward, Scaling::Default),
+        Scalar.fft(&plan, &mut data, Direction::Forward, Scaling::Default),
         Simd.fft(&plan, &mut data, Direction::Forward, Scaling::Default)
     );
 }

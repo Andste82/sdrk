@@ -499,7 +499,7 @@ fn the_recovery_is_chunk_invariant() {
     // signal): the gap case of I44-17 (64-QAM at Es/N0 30 dB with the equalizer after the gap of
     // loud noise of seed 848, which only the signal back after the gap, `Return`, brings back, at
     // every SIMD level; the 16-QAM receiver without the equalizer of seed 844 takes `Return` at
-    // `avx2` but not at the fallback, D1586), and 64-QAM with the equalizer put into the false
+    // `avx2` but not at the scalar, D1586), and 64-QAM with the equalizer put into the false
     // state of seed 845 at symbol `BEFORE` (the weight watch, `Shrink`); the cut plans of seed 851
     // (the input split at the injection)
     let gap = Some(BEFORE..BEFORE + GAP);

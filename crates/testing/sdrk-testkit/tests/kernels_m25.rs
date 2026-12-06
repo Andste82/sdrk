@@ -1,4 +1,4 @@
-//! Tests of the M25 kernel `preemph_limit` that need the testkit: `Fallback`, `Reference` and the
+//! Tests of the M25 kernel `preemph_limit` that need the testkit: `Scalar`, `Reference` and the
 //! facade `Sdrk` agree bit for bit for several parameter sets and signals (up to 20 times full
 //! scale), and the output does not depend on the block size over 20 chunk plans.
 #![allow(
@@ -13,7 +13,7 @@
 use sdrk::Sdrk;
 use sdrk_blocks::design::preemphasis_coefs;
 use sdrk_core::kernels::preemph_limit::{PreemphLimit, PreemphLimitState};
-use sdrk_core::{Fallback, Progress, Q15, Rate, RealSample, Reference};
+use sdrk_core::{Progress, Q15, Rate, RealSample, Reference, Scalar};
 use sdrk_testkit::{ChunkPlan, Pcg32, bit_exact, check_block_invariance};
 
 const N: usize = 6000;
@@ -50,7 +50,7 @@ fn run<T: RealSample, K: PreemphLimit<T>>(
 fn cases<T: RealSample>()
 where
     Sdrk: PreemphLimit<T>,
-    Fallback: PreemphLimit<T>,
+    Scalar: PreemphLimit<T>,
     Reference: PreemphLimit<T>,
 {
     let mut rng = Pcg32::new(2501, 1);
@@ -73,7 +73,7 @@ where
         let input = signal::<T>(&mut rng, scale);
         let (mut a, mut b, mut c) = (make(), make(), make());
         let (mut oa, mut ob, mut oc) = (vec![T::ZERO; N], vec![T::ZERO; N], vec![T::ZERO; N]);
-        Fallback.preemph_limit(&mut a, &input, &mut oa).unwrap();
+        Scalar.preemph_limit(&mut a, &input, &mut oa).unwrap();
         Reference.preemph_limit(&mut b, &input, &mut ob).unwrap();
         Sdrk.preemph_limit(&mut c, &input, &mut oc).unwrap();
         assert_eq!(bit_exact(&oa, &ob), None, "fs {fs} tau {tau_us}");

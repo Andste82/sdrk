@@ -3,13 +3,13 @@
 //!
 //! | entry | measured | gate | information |
 //! | --- | --- | --- | --- |
-//! | `rds_shape` | facade (= the fallback) | none (`info`) | our fallback |
-//! | `stereo_encode_rds` | facade (= the fallback) | none (`info`) | our fallback |
+//! | `rds_shape` | facade (= the scalar) | none (`info`) | our scalar |
+//! | `stereo_encode_rds` | facade (= the scalar) | none (`info`) | our scalar |
 //!
-//! Both kernels stay with the fallback on every SIMD backend (M42, "Not accelerated": the shaper
+//! Both kernels stay with the scalar on every SIMD backend (M42, "Not accelerated": the shaper
 //! reads four interpolated table values per sample at an f64 position and fetches a bit through
 //! a callback about every 162 samples, the encoder is `stereo_encode` plus a third table lookup),
-//! so the facade entry is counted against our own fallback as information at every level, as
+//! so the facade entry is counted against our own scalar as information at every level, as
 //! `stereo_encode`. Neither GNU Radio nor liquid-dsp has an RDS modulator in-tree, so there is no
 //! library reference.
 //!
@@ -23,7 +23,7 @@ use std::hint::black_box;
 
 use sdrk::kernels::rds::{RDS_TABLE_LEN, RdsShape, RdsShapeState, rds_pulse_table};
 use sdrk::kernels::stereo::{StereoEncodeRds, StereoEncodeRdsState};
-use sdrk::{C32, Fallback, Rate, Sdrk};
+use sdrk::{C32, Rate, Scalar, Sdrk};
 use sdrk_core::Reference;
 
 use super::{Aligned, Impl, Kernel, Layout, Pcg32, f32s, snr_db};
@@ -99,7 +99,7 @@ impl Kernel for RdsShapeK {
     fn run(&mut self, which: Impl, k: usize) {
         match which {
             Impl::Ours => shape_into(&Sdrk, &self.table, &self.bits, &mut self.out, k),
-            Impl::Fallback => shape_into(&Fallback, &self.table, &self.bits, &mut self.out, k),
+            Impl::Scalar => shape_into(&Scalar, &self.table, &self.bits, &mut self.out, k),
             other => unreachable!("rds_shape has no {other:?}"),
         }
     }
@@ -112,12 +112,12 @@ impl Kernel for RdsShapeK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -146,7 +146,7 @@ impl StereoEncodeRdsK {
         let skew = layout.skew(core::mem::size_of::<f32>());
         let mut rds = Aligned::<f32>::skewed(n, skew);
         let (table, bits) = (pulse_table(), random_bits(rng));
-        shape_into(&Fallback, &table, &bits, &mut rds, 1);
+        shape_into(&Scalar, &table, &bits, &mut rds, 1);
         StereoEncodeRdsK {
             input,
             rds,
@@ -179,8 +179,8 @@ impl Kernel for StereoEncodeRdsK {
                 Impl::Ours => {
                     stereo_encode_rds(&Sdrk, &mut state, &self.input, &self.rds, &mut self.out);
                 }
-                Impl::Fallback => {
-                    stereo_encode_rds(&Fallback, &mut state, &self.input, &self.rds, &mut self.out);
+                Impl::Scalar => {
+                    stereo_encode_rds(&Scalar, &mut state, &self.input, &self.rds, &mut self.out);
                 }
                 other => unreachable!("stereo_encode_rds has no {other:?}"),
             }
@@ -196,12 +196,12 @@ impl Kernel for StereoEncodeRdsK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }

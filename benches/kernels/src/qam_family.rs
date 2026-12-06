@@ -1,30 +1,30 @@
 //! The QAM entries of M44: `qam_soft_bits_qam16`, `qam_soft_bits_qam64`,
-//! `symbol_demap_qam16_block`, `symbol_demap_qam64_block`, `costas_qam16`, `costas_qam16_fallback`,
-//! `costas_qam64`, `costas_qam64_fallback`, `equalize_qam16`, `equalize_qam16_fallback`,
-//! `equalize_qam64`, `equalize_qam64_fallback`, `qam_mod_block`, `qam_demod_block` and
+//! `symbol_demap_qam16_block`, `symbol_demap_qam64_block`, `costas_qam16`, `costas_qam16_scalar`,
+//! `costas_qam64`, `costas_qam64_scalar`, `equalize_qam16`, `equalize_qam16_scalar`,
+//! `equalize_qam64`, `equalize_qam64_scalar`, `qam_mod_block`, `qam_demod_block` and
 //! `frame_decode_four_block`, the entries of M44.1 `psk_mod_block`, `symbol_map_block`,
 //! `iq_offset_block`, `qam_acquire_block`, `qam_frame_encode_block` and `qam_frame_decode_block`,
 //! the entries of M44.1.1 `pulse_shape_block` and `pulse_match_block`, and the entries of M44.2
 //! `qam_soft_bits_qpsk`, `qam_soft_bits_qam256`, `qam_soft_bits_qam1024`, `costas_qam256`,
 //! `costas_qam1024`, `equalize_qam256` and `equalize_qam1024` (D1507), and
-//! `symbol_demap_qam256_block`, `costas_qam256_fallback`, `equalize_qam256_fallback`,
-//! `qam_mod_qam256_block` and `qam_demod_qam256_block` (D1524), and `costas_qam1024_fallback` and
-//! `equalize_qam1024_fallback` (D1545).
+//! `symbol_demap_qam256_block`, `costas_qam256_scalar`, `equalize_qam256_scalar`,
+//! `qam_mod_qam256_block` and `qam_demod_qam256_block` (D1524), and `costas_qam1024_scalar` and
+//! `equalize_qam1024_scalar` (D1545).
 //!
 //! | entry | measured | gate | unit of a "sample" |
 //! | --- | --- | --- | --- |
-//! | `qam_soft_bits_qam16` | the kernel `qam_soft_bits` with `Qam16` through the facade | our fallback (`info`) | one input symbol (four soft bits) |
-//! | `qam_soft_bits_qam64` | the kernel `qam_soft_bits` with `Qam64` through the facade | our fallback (`info`) | one input symbol (six soft bits) |
+//! | `qam_soft_bits_qam16` | the kernel `qam_soft_bits` with `Qam16` through the facade | our scalar (`info`) | one input symbol (four soft bits) |
+//! | `qam_soft_bits_qam64` | the kernel `qam_soft_bits` with `Qam64` through the facade | our scalar (`info`) | one input symbol (six soft bits) |
 //! | `symbol_demap_qam16_block` | `sdrk_blocks::SymbolDemapBlock` with `qam16` | none (`info`) | one input symbol (four soft bits) |
 //! | `symbol_demap_qam64_block` | `sdrk_blocks::SymbolDemapBlock` with `qam64` | none (`info`) | one input symbol (six soft bits) |
-//! | `costas_qam16` | facade (= the fallback) | none (`info`) | one symbol |
-//! | `costas_qam16_fallback` | our fallback | GNU Radio's `constellation_receiver_cb` | one symbol |
-//! | `equalize_qam16` | facade (= the fallback's loop, D841) | none (`info`) | one symbol |
-//! | `equalize_qam16_fallback` | our fallback | GNU Radio's `linear_equalizer` on a `constellation_rect` | one symbol |
-//! | `costas_qam64` | facade (= the fallback), 64-QAM | none (`info`) | one symbol |
-//! | `costas_qam64_fallback` | our fallback, 64-QAM | GNU Radio's `constellation_receiver_cb` on the 64-QAM `constellation_rect` | one symbol |
-//! | `equalize_qam64` | facade (= the fallback's loop, D841), 64-QAM | none (`info`) | one symbol |
-//! | `equalize_qam64_fallback` | our fallback, 64-QAM | GNU Radio's `linear_equalizer` on the 64-QAM `constellation_rect` | one symbol |
+//! | `costas_qam16` | facade (= the scalar) | none (`info`) | one symbol |
+//! | `costas_qam16_scalar` | our scalar | GNU Radio's `constellation_receiver_cb` | one symbol |
+//! | `equalize_qam16` | facade (= the scalar's loop, D841) | none (`info`) | one symbol |
+//! | `equalize_qam16_scalar` | our scalar | GNU Radio's `linear_equalizer` on a `constellation_rect` | one symbol |
+//! | `costas_qam64` | facade (= the scalar), 64-QAM | none (`info`) | one symbol |
+//! | `costas_qam64_scalar` | our scalar, 64-QAM | GNU Radio's `constellation_receiver_cb` on the 64-QAM `constellation_rect` | one symbol |
+//! | `equalize_qam64` | facade (= the scalar's loop, D841), 64-QAM | none (`info`) | one symbol |
+//! | `equalize_qam64_scalar` | our scalar, 64-QAM | GNU Radio's `linear_equalizer` on the 64-QAM `constellation_rect` | one symbol |
 //! | `qam_mod_block` | `sdrk_blocks::QamModBlock`, 16-QAM | none (`info`) | one output sample |
 //! | `psk_mod_block` | `sdrk_blocks::PskModBlock`, QPSK | none (`info`) | one output sample |
 //! | `qam_demod_block` | `sdrk_blocks::QamDemodBlock`, 16-QAM | none (`info`) | one input sample |
@@ -36,31 +36,31 @@
 //! | `qam_frame_decode_block` | `sdrk_blocks::QamFrameDecodeBlock`, 16-QAM | none (`info`) | one input sample |
 //! | `pulse_shape_block` | `sdrk_blocks::PulseShapeBlock`, 8 samples per symbol, roll-off 0.35, span 10 | none (`info`) | one output sample |
 //! | `pulse_match_block` | `sdrk_blocks::PulseMatchBlock`, 25 kBd at 200 kHz, roll-off 0.35, span 10 | none (`info`) | one input sample |
-//! | `qam_soft_bits_qpsk`, `qam_soft_bits_qam256`, `qam_soft_bits_qam1024` | the kernel `qam_soft_bits` with `Qpsk`, `Qam256`, `Qam1024` through the facade | our fallback (`info`) | one input symbol (2, 8 or 10 soft bits) |
-//! | `costas_qam256`, `costas_qam1024` | facade (= the fallback), the noise and the start phase scaled by the level spacing | none (`info`) | one symbol |
-//! | `equalize_qam256`, `equalize_qam1024` | facade (= the fallback's loop), the noise scaled by the level spacing | none (`info`) | one symbol |
+//! | `qam_soft_bits_qpsk`, `qam_soft_bits_qam256`, `qam_soft_bits_qam1024` | the kernel `qam_soft_bits` with `Qpsk`, `Qam256`, `Qam1024` through the facade | our scalar (`info`) | one input symbol (2, 8 or 10 soft bits) |
+//! | `costas_qam256`, `costas_qam1024` | facade (= the scalar), the noise and the start phase scaled by the level spacing | none (`info`) | one symbol |
+//! | `equalize_qam256`, `equalize_qam1024` | facade (= the scalar's loop), the noise scaled by the level spacing | none (`info`) | one symbol |
 //! | `symbol_demap_qam256_block` | `sdrk_blocks::SymbolDemapBlock` with `qam256` | none (`info`) | one input symbol (eight soft bits) |
-//! | `costas_qam256_fallback` | our fallback, 256-QAM | GNU Radio's `constellation_receiver_cb` on the 256-QAM `constellation_rect` | one symbol |
-//! | `equalize_qam256_fallback` | our fallback, 256-QAM | GNU Radio's `linear_equalizer` on the 256-QAM `constellation_rect` | one symbol |
-//! | `costas_qam1024_fallback` | our fallback, 1024-QAM | GNU Radio's `constellation_receiver_cb` on the 1024-QAM `constellation_rect` | one symbol |
-//! | `equalize_qam1024_fallback` | our fallback, 1024-QAM | GNU Radio's `linear_equalizer` on the 1024-QAM `constellation_rect` | one symbol |
+//! | `costas_qam256_scalar` | our scalar, 256-QAM | GNU Radio's `constellation_receiver_cb` on the 256-QAM `constellation_rect` | one symbol |
+//! | `equalize_qam256_scalar` | our scalar, 256-QAM | GNU Radio's `linear_equalizer` on the 256-QAM `constellation_rect` | one symbol |
+//! | `costas_qam1024_scalar` | our scalar, 1024-QAM | GNU Radio's `constellation_receiver_cb` on the 1024-QAM `constellation_rect` | one symbol |
+//! | `equalize_qam1024_scalar` | our scalar, 1024-QAM | GNU Radio's `linear_equalizer` on the 1024-QAM `constellation_rect` | one symbol |
 //! | `qam_mod_qam256_block` | `sdrk_blocks::QamModBlock`, 256-QAM | none (`info`) | one output sample |
 //! | `qam_demod_qam256_block` | `sdrk_blocks::QamDemodBlock`, 256-QAM, the steady state | none (`info`) | one input sample |
 //!
 //! The kernel `qam_soft_bits` (I44-1, D1412) puts both components of every symbol on the
 //! integer grid (`v = x √E`) and forms the piecewise-linear max-log soft bits of M44 §2 (`v`,
 //! `2 - |v|`, and for 64-QAM `4 - |v|`, `2 - ||v| - 4|`); the SIMD backend has a hand-written
-//! path per level (D1414), the fallback is the component loop that the compiler vectorizes
+//! path per level (D1414), the scalar is the component loop that the compiler vectorizes
 //! where it can. No library computes the same soft bits: liquid-dsp's `modemcf_demodulate_soft`
 //! and GNU Radio's `calc_soft_dec` search the points for the exact max-log or log-sum value
-//! (D1201), so the kernel entries are our own code, judged against our fallback as information
+//! (D1201), so the kernel entries are our own code, judged against our scalar as information
 //! (`Family::Own`). The block `symbol_demap` calls the kernel through the facade; its entries
-//! (`Family::Own` as well, `ours` and `fallback` the same block code) measure the kernel with
+//! (`Family::Own` as well, `ours` and `scalar` the same block code) measure the kernel with
 //! the block around it.
 //!
 //! The blocks `qam_mod` and `qam_demod` (M44 §4) are chains of kernels that have their own
 //! entries with their library references (`fir_interpolate`, `fir`, `symbol_sync`,
-//! `equalize_qam16_fallback` and `costas_qam16_fallback` against GNU Radio, the slicer above); no
+//! `equalize_qam16_scalar` and `costas_qam16_scalar` against GNU Radio, the slicer above); no
 //! library has the same block (liquid-dsp's `modemcf` maps and slices but has no pulse shaping,
 //! timing, equalizer or carrier loop in the same object, GNU Radio's receiver is a flowgraph of
 //! blocks), so the block entries are our own code as information (D1216), as `channelize_block`
@@ -90,9 +90,9 @@
 //! Workload: 4096 symbols per call, random points of the constellation with uniform noise of
 //! ±0.05 per component, scale 1.
 //!
-//! The carrier loop `costas` with the constellation `qam16` (M44 §3) stays with the fallback on
+//! The carrier loop `costas` with the constellation `qam16` (M44 §3) stays with the scalar on
 //! every backend, as the PSK loop (the phase of every symbol depends on the detector output of
-//! the one before). Its fallback is counted against the loop of GNU Radio's
+//! the one before). Its scalar is counted against the loop of GNU Radio's
 //! `constellation_receiver_cb` with GNU Radio's 16-QAM `constellation_rect`
 //! (`benches/refs/gr-constellation.c`, D1210): the same decision-directed loop with the same
 //! detector `arg(y conj d)` (`cargf`) against the grid decision, `sincosf` instead of the table
@@ -104,10 +104,10 @@
 //! uniform noise of ±0.05 per component, with the block defaults (`loop_bw` 0.02, `damping`
 //! 0.7071, `max_offset` 0.05).
 //!
-//! The equalizer `equalize` with the constellation `qam16` runs the fallback's loop on every
-//! backend (D841). Its fallback is counted against GNU Radio's `linear_equalizer` with
+//! The equalizer `equalize` with the constellation `qam16` runs the scalar's loop on every
+//! backend (D841). Its scalar is counted against GNU Radio's `linear_equalizer` with
 //! `adaptive_algorithm_nlms` deciding on the same `constellation_rect` (gr-constellation.c, the
-//! loop of gr-equalizer.c of `equalize_fallback`, D838, D1210). The workload: the block default (11
+//! loop of gr-equalizer.c of `equalize_scalar`, D838, D1210). The workload: the block default (11
 //! taps, no feedback, `mu_cma` 0.05, `mu_dd` 0.02, `cma_symbols` 1000, `phase_bw` 0.02) with the
 //! constellation `qam16` on 16-QAM through the channel `1 + 0.2 e^(j0.6) z^-1 + 0.05 e^(-j2)
 //! z^-2` with a constant carrier phase of 0.2 rad and uniform noise of ±0.02 per component. The
@@ -116,14 +116,14 @@
 //! counted calls run in decision mode, the steady state, as GNU Radio's decision-directed loop
 //! with the same normalized step 0.02 from the centre-spike taps.
 //!
-//! The 64-QAM entries `costas_qam64`, `costas_qam64_fallback`, `equalize_qam64` and
-//! `equalize_qam64_fallback` (I44-11, D1601) are the same workloads with the constellation
+//! The 64-QAM entries `costas_qam64`, `costas_qam64_scalar`, `equalize_qam64` and
+//! `equalize_qam64_scalar` (I44-11, D1601) are the same workloads with the constellation
 //! `qam64` and 64-QAM points, against GNU Radio's `constellation_rect` with 8 by 8 sectors of the
 //! width `2 / sqrt(42)` (the same C translations); `costas` starts at the phase 0.05 rad instead
 //! of 0.3, at which the outer 64-QAM points are decided wrongly (D1425).
 //!
 //! The 256-QAM entries of M44.2 (D1524) are the same workloads with the constellation `qam256`:
-//! `costas_qam256_fallback` and `equalize_qam256_fallback` against GNU Radio's
+//! `costas_qam256_scalar` and `equalize_qam256_scalar` against GNU Radio's
 //! `constellation_rect` with 16 by 16 sectors of the width `2 / sqrt(170)`, the start phase
 //! (0.025 rad) and the noise (±0.012 for `costas`, ±0.005 for `equalize`) scaled by the level
 //! spacing as for `costas_qam256` and `equalize_qam256`. `symbol_demap_qam256_block` is the
@@ -137,7 +137,7 @@
 //! `qam_demod_block`.
 //!
 //! The 1024-QAM references (D1545) are the workloads of `costas_qam1024` and `equalize_qam1024`
-//! on our fallback: `costas_qam1024_fallback` and `equalize_qam1024_fallback` against GNU Radio's
+//! on our scalar: `costas_qam1024_scalar` and `equalize_qam1024_scalar` against GNU Radio's
 //! `constellation_rect` with 32 by 32 sectors of the width `2 / sqrt(682)` (the C translations
 //! take up to 1024 points and sectors, `SDRK_GR_MAX_POINTS`).
 
@@ -152,7 +152,7 @@ use cref_sys::{
 use super::psk_family::GrFront;
 use sdrk::kernels::costas::{Costas, CostasConstellation, CostasState};
 use sdrk::kernels::equalize::{EqConstellation, EqParams, Equalize, EqualizeState};
-use sdrk::{C32, Fallback, Rate, Sdrk};
+use sdrk::{C32, Rate, Scalar, Sdrk};
 use sdrk_blocks::{
     ArenaStorage, Block, FrameDecodeBlock, FrameDecodeConfig, FrameEncodeConfig, FrameRotations,
     IqOffsetBlock, IqOffsetConfig, IqPart, Packet, PacketFlags, PskModBlock, PskModConfig,
@@ -325,8 +325,8 @@ impl SoftRefs {
     }
 }
 
-/// The kernel `qam_soft_bits` over `n` symbols per call: `ours` through the facade, `fallback`
-/// the fallback.
+/// The kernel `qam_soft_bits` over `n` symbols per call: `ours` through the facade, `scalar`
+/// the scalar.
 pub(crate) struct QamSoftBitsK {
     qam: Qam,
     input: Aligned<C32>,
@@ -351,7 +351,7 @@ impl QamSoftBitsK {
     }
 }
 
-/// One call with the scale 1 hidden from the optimizer (`black_box`), so that the fallback,
+/// One call with the scale 1 hidden from the optimizer (`black_box`), so that the scalar,
 /// inlined here, keeps its products with the scale as every caller with a run-time scale does
 /// (the block `symbol_demap` and `qam_demod`).
 #[inline(never)]
@@ -364,8 +364,8 @@ impl Kernel for QamSoftBitsK {
         for _ in 0..k {
             match which {
                 Impl::Ours => soft_bits_call(&Sdrk, self.qam, &self.input, &mut self.out),
-                Impl::Fallback => {
-                    soft_bits_call(&Fallback, self.qam, &self.input, &mut self.out);
+                Impl::Scalar => {
+                    soft_bits_call(&Scalar, self.qam, &self.input, &mut self.out);
                 }
                 Impl::GnuRadio | Impl::Liquid => self.refs.run(which, &self.input, &mut self.out),
                 other => unreachable!("qam_soft_bits has no {other:?}"),
@@ -393,12 +393,12 @@ impl Kernel for QamSoftBitsK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback) || self.refs.supports(which)
+        matches!(which, Impl::Ours | Impl::Scalar) || self.refs.supports(which)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::GnuRadio | Impl::Liquid => self.refs.describe(which),
             _ => "sdrk",
         }
@@ -476,7 +476,7 @@ impl Kernel for SymbolDemapQamBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     symbol_demap_call(&mut self.block, &self.input, &mut self.out);
                 }
                 Impl::GnuRadio | Impl::Liquid => self.refs.run(which, &self.input, &mut self.out),
@@ -506,12 +506,12 @@ impl Kernel for SymbolDemapQamBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback) || self.refs.supports(which)
+        matches!(which, Impl::Ours | Impl::Scalar) || self.refs.supports(which)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::GnuRadio | Impl::Liquid => self.refs.describe(which),
             _ => "sdrk",
         }
@@ -686,13 +686,13 @@ pub(crate) struct CostasQamK {
     input: Aligned<C32>,
     out: Aligned<C32>,
     points: Vec<[f32; 2]>,
-    /// The entry: `costas_qam16_fallback`, `costas_qam64_fallback`, `costas_qam256_fallback` or
-    /// `costas_qam1024_fallback`.
-    fallback_entry: bool,
+    /// The entry: `costas_qam16_scalar`, `costas_qam64_scalar`, `costas_qam256_scalar` or
+    /// `costas_qam1024_scalar`.
+    scalar_entry: bool,
 }
 
 impl CostasQamK {
-    pub(crate) fn new(rng: &mut Pcg32, layout: Layout, qam: Qam, fallback_entry: bool) -> Self {
+    pub(crate) fn new(rng: &mut Pcg32, layout: Layout, qam: Qam, scalar_entry: bool) -> Self {
         let skew = layout.skew(core::mem::size_of::<C32>());
         let (phase0, noise) = match qam {
             Qam::Qam64 => (CR_PHASE0_QAM64, CR_NOISE),
@@ -705,7 +705,7 @@ impl CostasQamK {
             input: qam_input(rng, qam, layout, &[(0, 1.0, 0.0)], phase0, CR_OFFSET, noise),
             out: Aligned::skewed(layout.n, skew),
             points: qam_points(qam),
-            fallback_entry,
+            scalar_entry,
         }
     }
 }
@@ -726,7 +726,7 @@ impl Kernel for CostasQamK {
         for _ in 0..k {
             match which {
                 Impl::Ours => costas(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => costas(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => costas(&Scalar, &mut state, &self.input, &mut self.out),
                 Impl::GnuRadio => gr
                     .as_mut()
                     .expect("gnuradio")
@@ -753,16 +753,16 @@ impl Kernel for CostasQamK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours => !self.fallback_entry,
-            Impl::Fallback => true,
-            Impl::GnuRadio => self.fallback_entry && gr_receiver(self.qam, &self.points).is_some(),
+            Impl::Ours => !self.scalar_entry,
+            Impl::Scalar => true,
+            Impl::GnuRadio => self.scalar_entry && gr_receiver(self.qam, &self.points).is_some(),
             _ => false,
         }
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::GnuRadio => match self.qam {
                 Qam::Qam64 => {
                     "GNU Radio constellation_receiver_cb with constellation_rect 64-QAM (constellation_receiver_cb_impl.cc and constellation.cc of gr-digital, generic compiler flags)"
@@ -838,7 +838,7 @@ fn gr_taps() -> [[f32; 2]; EQ_TAPS] {
 ///
 /// `volk` selects the build with VOLK's dispatcher (the reference of the SIMD entries
 /// `equalize_qam16` and `equalize_qam64`: the dot products of the level, issue #169), otherwise
-/// VOLK's generic dot products (the reference of the fallback entries).
+/// VOLK's generic dot products (the reference of the scalar entries).
 fn gr_equalizer(
     qam: Qam,
     n: usize,
@@ -904,18 +904,18 @@ pub(crate) struct EqualizeQamK {
     points: Vec<[f32; 2]>,
     /// The state of the counted calls, carried across the runs.
     state: EqState,
-    /// GNU Radio's equalizer of the counted calls (the fallback entry), carried across the runs.
+    /// GNU Radio's equalizer of the counted calls (the scalar entry), carried across the runs.
     gr: Option<GrLinearEqualizerRect>,
-    /// The entry: `equalize_qam16_fallback`, `equalize_qam64_fallback`,
-    /// `equalize_qam256_fallback` or `equalize_qam1024_fallback`.
-    fallback_entry: bool,
+    /// The entry: `equalize_qam16_scalar`, `equalize_qam64_scalar`,
+    /// `equalize_qam256_scalar` or `equalize_qam1024_scalar`.
+    scalar_entry: bool,
 }
 
 impl EqualizeQamK {
-    pub(crate) fn new(rng: &mut Pcg32, layout: Layout, qam: Qam, fallback_entry: bool) -> Self {
+    pub(crate) fn new(rng: &mut Pcg32, layout: Layout, qam: Qam, scalar_entry: bool) -> Self {
         let skew = layout.skew(core::mem::size_of::<C32>());
         let points = qam_points(qam);
-        let gr = gr_equalizer(qam, layout.n, &points, !fallback_entry);
+        let gr = gr_equalizer(qam, layout.n, &points, !scalar_entry);
         EqualizeQamK {
             qam,
             input: qam_input(rng, qam, layout, &EQ_CHANNEL, EQ_PHASE, 0.0, eq_noise(qam)),
@@ -923,7 +923,7 @@ impl EqualizeQamK {
             points,
             state: eq_state(qam),
             gr,
-            fallback_entry,
+            scalar_entry,
         }
     }
 }
@@ -933,8 +933,8 @@ impl Kernel for EqualizeQamK {
         for _ in 0..k {
             match which {
                 Impl::Ours => equalize(&Sdrk, &mut self.state, &self.input, &mut self.out),
-                Impl::Fallback => {
-                    equalize(&Fallback, &mut self.state, &self.input, &mut self.out);
+                Impl::Scalar => {
+                    equalize(&Scalar, &mut self.state, &self.input, &mut self.out);
                 }
                 Impl::GnuRadio => self
                     .gr
@@ -955,14 +955,11 @@ impl Kernel for EqualizeQamK {
         let mut state = eq_state(self.qam);
         match which {
             Impl::Ours => equalize(&Sdrk, &mut state, &self.input, &mut got),
-            Impl::Fallback => equalize(&Fallback, &mut state, &self.input, &mut got),
+            Impl::Scalar => equalize(&Scalar, &mut state, &self.input, &mut got),
             Impl::GnuRadio => {
-                if let Some(mut gr) = gr_equalizer(
-                    self.qam,
-                    self.input.len(),
-                    &self.points,
-                    !self.fallback_entry,
-                ) {
+                if let Some(mut gr) =
+                    gr_equalizer(self.qam, self.input.len(), &self.points, !self.scalar_entry)
+                {
                     gr.work(c32_pairs_ref(&self.input), c32_pairs(&mut got));
                 }
                 let want = gr_equalizer_model(self.qam, &self.input);
@@ -977,8 +974,8 @@ impl Kernel for EqualizeQamK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours => !self.fallback_entry,
-            Impl::Fallback => true,
+            Impl::Ours => !self.scalar_entry,
+            Impl::Scalar => true,
             Impl::GnuRadio => self.gr.is_some(),
             _ => false,
         }
@@ -986,8 +983,8 @@ impl Kernel for EqualizeQamK {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
-            Impl::GnuRadio if !self.fallback_entry => match self.qam {
+            Impl::Scalar => "sdrk scalar",
+            Impl::GnuRadio if !self.scalar_entry => match self.qam {
                 Qam::Qam64 => {
                     "GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter)"
                 }
@@ -1318,7 +1315,7 @@ impl Kernel for QamModBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     qam_mod_call(&mut self.block, &self.bits, &mut self.out)
                 }
                 other => self.refs.run(other, &mut self.out),
@@ -1346,12 +1343,12 @@ impl Kernel for QamModBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback) || self.refs.supports(which)
+        matches!(which, Impl::Ours | Impl::Scalar) || self.refs.supports(which)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::GnuRadio | Impl::Liquid => self.refs.describe(which),
             _ => "sdrk",
         }
@@ -1447,7 +1444,7 @@ impl Kernel for PskModBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     psk_mod_call(&mut self.block, &self.bits, &mut self.out);
                 }
                 other => self.refs.run(other, &mut self.out),
@@ -1475,12 +1472,12 @@ impl Kernel for PskModBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback) || self.refs.supports(which)
+        matches!(which, Impl::Ours | Impl::Scalar) || self.refs.supports(which)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::GnuRadio | Impl::Liquid => self.refs.describe(which),
             _ => "sdrk",
         }
@@ -1707,7 +1704,7 @@ impl Kernel for QamDemodBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => self.call(),
+                Impl::Ours | Impl::Scalar => self.call(),
                 Impl::GnuRadio => {
                     let n = self.n;
                     let chain = self.chain.as_mut().expect("gnuradio");
@@ -1757,7 +1754,7 @@ impl Kernel for QamDemodBlockK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours | Impl::Fallback => true,
+            Impl::Ours | Impl::Scalar => true,
             Impl::GnuRadio => self.chain.is_some(),
             _ => false,
         }
@@ -1765,7 +1762,7 @@ impl Kernel for QamDemodBlockK {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::GnuRadio => {
                 "GNU Radio fir_filter_ccf + symbol_sync_cc + linear_equalizer + constellation_receiver_cb (the sum of the blocks of the receiver chain, generic compiler flags and VOLK generic dot products; no acquisition, no blind equalizer stage and no lock watches)"
             }
@@ -1824,7 +1821,7 @@ impl Kernel for QamDemodSearchK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     qam_demod_call(&mut self.block, &self.input, &mut self.out);
                 }
                 other => unreachable!("qam_demod_search_block has no {other:?}"),
@@ -1848,12 +1845,12 @@ impl Kernel for QamDemodSearchK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -1932,7 +1929,7 @@ impl Kernel for FrameDecodeFourBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     self.produced = decode_four(&mut self.block, &self.soft, &mut self.got);
                 }
                 other => unreachable!("frame_decode_four_block has no {other:?}"),
@@ -1960,12 +1957,12 @@ impl Kernel for FrameDecodeFourBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -2108,7 +2105,7 @@ impl Kernel for SymbolMapBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     symbol_map_call(&mut self.block, &self.bits, &mut self.out);
                 }
                 Impl::GnuRadio => self
@@ -2144,7 +2141,7 @@ impl Kernel for SymbolMapBlockK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours | Impl::Fallback => true,
+            Impl::Ours | Impl::Scalar => true,
             Impl::GnuRadio => self.gr.is_some(),
             Impl::Liquid => self.liquid.is_some(),
             _ => false,
@@ -2153,7 +2150,7 @@ impl Kernel for SymbolMapBlockK {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::GnuRadio => {
                 "GNU Radio pack_k_bits_bb + chunks_to_symbols_bc (pack_k_bits.cc of gr-blocks, chunks_to_symbols_impl.cc of gr-digital), the table of the points of the block, generic compiler flags"
             }
@@ -2210,7 +2207,7 @@ impl Kernel for IqOffsetBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     iq_offset_call(&mut self.block, &mut self.out);
                 }
                 other => unreachable!("iq_offset_block has no {other:?}"),
@@ -2238,12 +2235,12 @@ impl Kernel for IqOffsetBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -2298,7 +2295,7 @@ impl Kernel for QamAcquireBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     qam_acquire_call(&mut self.block, &mut self.out);
                 }
                 other => unreachable!("qam_acquire_block has no {other:?}"),
@@ -2327,12 +2324,12 @@ impl Kernel for QamAcquireBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -2413,7 +2410,7 @@ impl Kernel for QamFrameEncodeBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     if self.next >= self.packets.len() / 2 {
                         self.block.reset();
                         self.next = 0;
@@ -2450,12 +2447,12 @@ impl Kernel for QamFrameEncodeBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -2544,7 +2541,7 @@ impl Kernel for QamFrameDecodeBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     self.produced =
                         qam_frame_decode_call(&mut self.block, &self.input, &mut self.got);
                 }
@@ -2571,12 +2568,12 @@ impl Kernel for QamFrameDecodeBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -2675,7 +2672,7 @@ impl Kernel for PulseShapeBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     pulse_shape_call(&mut self.block, &self.symbols, &mut self.out);
                 }
                 Impl::GnuRadio => self
@@ -2725,7 +2722,7 @@ impl Kernel for PulseShapeBlockK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours | Impl::Fallback => true,
+            Impl::Ours | Impl::Scalar => true,
             Impl::GnuRadio => self.gr.is_some(),
             Impl::Liquid => self.liquid.is_some(),
             _ => false,
@@ -2734,7 +2731,7 @@ impl Kernel for PulseShapeBlockK {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::GnuRadio if self.gr.as_ref().is_some_and(|g| g.1) => {
                 "GNU Radio interp_fir_filter_ccf (interp_fir_filter_impl.cc of gr-filter) with VOLK's dispatched dot product of the level (volk_32fc_32f_dot_prod_32fc_a, the aligned tap copies of fir_filter)"
             }
@@ -2817,7 +2814,7 @@ impl Kernel for PulseMatchBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     pulse_match_call(&mut self.block, &self.input, &mut self.out);
                 }
                 Impl::GnuRadio => self
@@ -2881,7 +2878,7 @@ impl Kernel for PulseMatchBlockK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours | Impl::Fallback => true,
+            Impl::Ours | Impl::Scalar => true,
             Impl::GnuRadio => self.gr.is_some(),
             Impl::Liquid => self.liquid.is_some(),
             _ => false,
@@ -2890,7 +2887,7 @@ impl Kernel for PulseMatchBlockK {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::GnuRadio if self.gr.as_ref().is_some_and(|g| g.1) => {
                 "GNU Radio fir_filter_ccf (fir_filter_ccf_impl.cc of gr-filter) with VOLK's dispatched dot product of the level (volk_32fc_32f_dot_prod_32fc_a, the aligned tap copies of fir_filter)"
             }
@@ -2910,7 +2907,7 @@ mod tests {
     use super::super::{Impl, Layout, prepare};
 
     /// Every entry of the building blocks and composites of M44.1 and M44.1.1 runs its workload as
-    /// described: the accuracy check passes for ours and for the fallback.
+    /// described: the accuracy check passes for ours and for the scalar.
     #[test]
     fn the_m44_1_block_entries_pass_their_accuracy_check() {
         let layout = Layout {
@@ -2926,7 +2923,7 @@ mod tests {
             "pulse_shape_block",
             "pulse_match_block",
         ] {
-            for which in [Impl::Ours, Impl::Fallback] {
+            for which in [Impl::Ours, Impl::Scalar] {
                 let mut k = prepare(name, layout).expect(name);
                 // Two calls more, as in the steady state of the count.
                 k.run(which, 2);

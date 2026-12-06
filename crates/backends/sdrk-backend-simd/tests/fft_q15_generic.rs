@@ -1,5 +1,5 @@
 //! The generic `CQ15` FFT of the SIMD backend (the levels without a level-specific path, and the
-//! sizes below it on the levels with one) against the fallback, bit for bit and exponent
+//! sizes below it on the levels with one) against the scalar, bit for bit and exponent
 //! included: every size, both directions and scalings, and inputs that drive every
 //! block-floating-point shift, saturate the outputs and use the extreme twiddles. The
 //! level-specific paths are within the tolerance of the contract instead
@@ -15,7 +15,7 @@ mod common;
 use common::{Rng, cq, cq15_noise, cq15_plan as plan};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
-use sdrk_core::{CQ15, Fallback};
+use sdrk_core::{CQ15, Scalar};
 
 /// The sizes below this one run the generic code at the level of this build: the level-specific
 /// paths need a tile of `V x V` samples and four vectors (`V` samples per vector) on x86 and
@@ -90,7 +90,7 @@ fn check(plan: &FftPlan<CQ15, Vec<CQ15>>, x: &[CQ15], what: &str) {
     for dir in [Direction::Forward, Direction::Inverse] {
         for scaling in [Scaling::Default, Scaling::BlockFloat] {
             let (mut want, mut got) = (x.to_vec(), x.to_vec());
-            let sw = Fallback.fft(plan, &mut want, dir, scaling).unwrap();
+            let sw = Scalar.fft(plan, &mut want, dir, scaling).unwrap();
             let sg = Simd.fft(plan, &mut got, dir, scaling).unwrap();
             let n = x.len();
             assert_eq!(sw, sg, "{what} n={n} {dir:?} {scaling:?}");
@@ -140,7 +140,7 @@ fn fft_cq15_repeated_calls_stay_bit_exact() {
                 } else {
                     Direction::Forward
                 };
-                let sw = Fallback.fft(&p, &mut want, dir, scaling).unwrap();
+                let sw = Scalar.fft(&p, &mut want, dir, scaling).unwrap();
                 let sg = Simd.fft(&p, &mut got, dir, scaling).unwrap();
                 assert_eq!(sw, sg, "n={n} {scaling:?} call {call}");
                 assert_eq!(want, got, "n={n} {scaling:?} call {call}");

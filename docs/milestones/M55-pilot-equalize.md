@@ -10,14 +10,14 @@
 > 3. **Reciprocals instead of per-carrier divisions (§2.1, step 4).** The interpolation fraction uses `1/(p_b − p_a)` once per pilot segment; every complex division is `conj(d)·(1/mag_sq(d))`, one f32 division per carrier instead of two or three. The contract fixes these bits.
 > 4. **Feedback state cleaned (§2 step 4).** `Hs` passes `flush_denormal` after each update (R6.3), and a non-finite component becomes 0.
 > 5. **One defined zero threshold (§2.1, §3).** A divisor is degenerate when its `mag_sq` is not in `[1e-30, f32::MAX]` (NaN included); the same rule for pilot values, `Hs` and the CPE sum. A pilot with a non-finite input or a degenerate value is skipped and counted instead of reaching the state.
-> 6. **SIMD in scope (§4, §6).** Every lane-parallel part gets a SIMD path on every level in this milestone, bit-identical to the fallback; the contract fixes element-wise formulas and the order of the CPE sum. "Not accelerated" is removed. Fair reference rows are named.
+> 6. **SIMD in scope (§4, §6).** Every lane-parallel part gets a SIMD path on every level in this milestone, bit-identical to the scalar; the contract fixes element-wise formulas and the order of the CPE sum. "Not accelerated" is removed. Fair reference rows are named.
 > 7. Tests, golden cases (one new case, seed 756), acceptance and the deliverables checklist follow these changes. `CQ15` stays out of scope (the review agrees), with a concrete backlog note.
 > 8. **Test bounds corrected (test 2, §5).** The interpolation tolerance is absolute (a few ulp of the larger pilot estimate per component) instead of "1 ulp per component", which cancellation at a zero crossing breaks; the `cdiv` bound is stated for quotients in the normal range; the CPE assertion of `keyed_pilots_128_cpe` compares the factor with the phase relative to the first symbol, modulo 2π, on a channel smooth enough for the 0.01 rad bound.
 > 9. **Cross-milestone consistency (M49–M56 pass).** The contract row and test 7 compare an output that is NaN by class (D296), as every `C32` kernel of the series.
 
 ## Goal
 
-A kernel `pilot_equalize` that equalizes one OFDM symbol in the frequency domain from its pilot subcarriers: a least-squares channel estimate at the pilot positions (`H = Y / P`), linear interpolation across frequency to the data subcarriers, a one-pole smoothing across OFDM symbols, a one-tap equalization of every data subcarrier (`X̂ = Y / H`), and a common-phase-error (CPE) correction measured against the channel estimate of the previous symbols. It is the receive-side channel correction for the OFDM demodulator, following the forms of GNU Radio's `ofdm_chanest_vcvc` (LS estimate `H = Y/X` on a reference symbol) and `ofdm_equalizer_simpledfe` (per-carrier update with a forgetting factor α). Each complex division costs one f32 division (a reciprocal), and fallback, reference and the SIMD paths of every level give the same bits.
+A kernel `pilot_equalize` that equalizes one OFDM symbol in the frequency domain from its pilot subcarriers: a least-squares channel estimate at the pilot positions (`H = Y / P`), linear interpolation across frequency to the data subcarriers, a one-pole smoothing across OFDM symbols, a one-tap equalization of every data subcarrier (`X̂ = Y / H`), and a common-phase-error (CPE) correction measured against the channel estimate of the previous symbols. It is the receive-side channel correction for the OFDM demodulator, following the forms of GNU Radio's `ofdm_chanest_vcvc` (LS estimate `H = Y/X` on a reference symbol) and `ofdm_equalizer_simpledfe` (per-carrier update with a forgetting factor α). Each complex division costs one f32 division (a reciprocal), and scalar, reference and the SIMD paths of every level give the same bits.
 
 ## Why
 
@@ -41,7 +41,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -83,7 +83,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -116,7 +116,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -127,12 +127,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -148,7 +148,7 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
@@ -157,13 +157,13 @@ Additional rules:
 
 ## Scope
 
-**In:** kernel `pilot_equalize` (`C32`) in `sdrk_core::kernels::ofdm_eq` with `PilotEqualizeState`, Fallback, Reference, facade delegation, contract, `docs/kernels.md`; SIMD paths in `sdrk-backend-simd` on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`), bit-identical to the fallback (shared conventions §D, §6), with `docs/backends.md`; golden cases; unit, invariance, extreme and SIMD tests; suite cases; `cargo measure` entries with the reference rows of §6; CHANGELOG, decisions log, `docs/performance.md`; the block `PilotEqualizeBlock` and the pipeline kind `pilot_equalize` (§7) with `docs/blocks.md`, `docs/pipeline.md`, `docs/timing.md`, the schema and the WASM kind list.
+**In:** kernel `pilot_equalize` (`C32`) in `sdrk_core::kernels::ofdm_eq` with `PilotEqualizeState`, Scalar, Reference, facade delegation, contract, `docs/kernels.md`; SIMD paths in `sdrk-backend-simd` on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`), bit-identical to the scalar (shared conventions §D, §6), with `docs/backends.md`; golden cases; unit, invariance, extreme and SIMD tests; suite cases; `cargo measure` entries with the reference rows of §6; CHANGELOG, decisions log, `docs/performance.md`; the block `PilotEqualizeBlock` and the pipeline kind `pilot_equalize` (§7) with `docs/blocks.md`, `docs/pipeline.md`, `docs/timing.md`, the schema and the WASM kind list.
 
 **Out:** the composite `ofdm_demod` and the lane kinds `fft`, `to_lanes`, `subcarrier_demap` (later milestone; names reserved); the FFT and guard removal (`to_lanes`, `fft` on lanes — later milestone); decision-feedback updating from data decisions (the `simpledfe` data path; backlog, because it needs the constellation and couples to the slicer); superimposed-pilot estimation (backlog); `CQ15` (backlog, OFDM dynamic range: a per-carrier division in `Q15` needs a block exponent or a normalized reciprocal; until then a `CQ15` FFT output is converted with `convert`, and a later `CQ15` variant would carry a per-symbol block exponent). Carried in: the LS pilot estimate, frequency interpolation, time smoothing, one-tap equalization, common-phase correction against the previous estimate — the pieces a basic OFDM receiver needs.
 
 ## Specification
 
-General rules of M19 apply. The kernel processes one OFDM symbol per call step but keeps a channel estimate across symbols (the time smoothing is a one-pole feedback per subcarrier), so as for the other feedback kernels the arithmetic is fixed and `Reference` follows it step by step (bit-exact, float32-model rule, D111); an f64 run is a regression guard. The SIMD paths of every level give the fallback bits (§4).
+General rules of M19 apply. The kernel processes one OFDM symbol per call step but keeps a channel estimate across symbols (the time smoothing is a one-pole feedback per subcarrier), so as for the other feedback kernels the arithmetic is fixed and `Reference` follows it step by step (bit-exact, float32-model rule, D111); an f64 run is a regression guard. The SIMD paths of every level give the scalar bits (§4).
 
 ### 1. Layout
 
@@ -178,7 +178,7 @@ All arithmetic is f32 without FMA (R6.5); each product is rounded before the sum
 
 #### 2.1 Building blocks (fixed formulas)
 
-- `cmul(a, b) = (a.re·b.re − a.im·b.im, a.re·b.im + a.im·b.re)`, both products before the difference or sum (the product of `dot_complex` and of the `mul` fallback). The kernel writes it itself; it does not call the `mul` backend entry, which fuses products at some levels (D326; shared conventions §D.2).
+- `cmul(a, b) = (a.re·b.re − a.im·b.im, a.re·b.im + a.im·b.re)`, both products before the difference or sum (the product of `dot_complex` and of the `mul` scalar). The kernel writes it itself; it does not call the `mul` backend entry, which fuses products at some levels (D326; shared conventions §D.2).
 - `conj(a) = (a.re, −a.im)` (an IEEE sign flip, exact).
 - `mag_sq(d) = d.re·d.re + d.im·d.im` (the `mag_sq` rule).
 - `valid(m)`: `T ≤ m` and `m ≤ f32::MAX`. It is false for NaN, for `+∞` (overflow of `mag_sq` for `|d|` above about `1.8e19`) and for everything below `T` (`|d|` below `1e-15`). Two ordered comparisons, one lane mask in SIMD.
@@ -240,9 +240,9 @@ pub trait PilotEqualize {
 
 | Kernel | Trait | Sample types | Class | Contract |
 | --- | --- | --- | --- | --- |
-| `pilot_equalize` | `kernels::ofdm_eq::PilotEqualize` | `C32` | bit-exact | the float32 model of §2: pilot validity, CPE factor `conj(S)/\|S\|` from `S = Σ Y[p]·conj(Hs_prev[p]·P)` in the `dot_complex` order (D801, one `sqrt_f32` and one division per symbol, none when no previous estimate), division `cmul(y, q·(1/mag_sq(d)))` with the factor folded into `q`, interpolation with `1/(p_b − p_a)` per segment and `t` from `k − p_a`, one-pole smoothing with `β = 1 − α`, `clean` of `Hs` (`flush_denormal`, non-finite → 0), zero threshold `mag_sq ∉ [1e-30, f32::MAX]` → skip or output 0 and count; each operation f32 without FMA; `Reference` follows it step by step; fallback, reference and the SIMD paths of every level equal bit for bit (outputs, `Hs`, `degenerate`; NaN sign and payload of an output excepted, D296: NaN lanes by class); golden from the exact float32 model with an f64 guard |
+| `pilot_equalize` | `kernels::ofdm_eq::PilotEqualize` | `C32` | bit-exact | the float32 model of §2: pilot validity, CPE factor `conj(S)/\|S\|` from `S = Σ Y[p]·conj(Hs_prev[p]·P)` in the `dot_complex` order (D801, one `sqrt_f32` and one division per symbol, none when no previous estimate), division `cmul(y, q·(1/mag_sq(d)))` with the factor folded into `q`, interpolation with `1/(p_b − p_a)` per segment and `t` from `k − p_a`, one-pole smoothing with `β = 1 − α`, `clean` of `Hs` (`flush_denormal`, non-finite → 0), zero threshold `mag_sq ∉ [1e-30, f32::MAX]` → skip or output 0 and count; each operation f32 without FMA; `Reference` follows it step by step; scalar, reference and the SIMD paths of every level equal bit for bit (outputs, `Hs`, `degenerate`; NaN sign and payload of an output excepted, D296: NaN lanes by class); golden from the exact float32 model with an f64 guard |
 
-**Why SIMD gives the fallback bits.** Every per-carrier and per-pilot result is one fixed formula of its own inputs and of per-segment or per-symbol constants (`inv`, `Δ`, `α`, `β`, `c`), with no running increment across carriers; the only reduction over carriers (the CPE sum) has the fixed order of §2 step 2; `valid` and `clean` are compare masks and selects; `degenerate` is an integer count (order free); a gather of `C32` values is a load of their bits. Lane schedules, segment tails and data-list runs therefore cannot change the bits (shared conventions §D.2).
+**Why SIMD gives the scalar bits.** Every per-carrier and per-pilot result is one fixed formula of its own inputs and of per-segment or per-symbol constants (`inv`, `Δ`, `α`, `β`, `c`), with no running increment across carriers; the only reduction over carriers (the CPE sum) has the fixed order of §2 step 2; `valid` and `clean` are compare masks and selects; `degenerate` is an integer count (order free); a gather of `C32` values is a load of their bits. Lane schedules, segment tails and data-list runs therefore cannot change the bits (shared conventions §D.2).
 
 ### 5. Golden vectors
 
@@ -261,11 +261,11 @@ New file `tests/golden/sdrk_golden/cases/ofdm_eq.py`, the float32 model.
 
 ### 6. Cost, SIMD plan and reference rows
 
-`cargo measure` entries `pilot_equalize_256` (the facade, SIMD at each level) and `pilot_equalize_256_fallback` (the D321 floor), per input subcarrier, on the layout of the block with `N = 256`, a comb of 16 pilots, `cpe` on; and `pilot_equalize_block` (§7). Record in `docs/performance.md`.
+`cargo measure` entries `pilot_equalize_256` (the facade, SIMD at each level) and `pilot_equalize_256_scalar` (the D321 floor), per input subcarrier, on the layout of the block with `N = 256`, a comb of 16 pilots, `cpe` on; and `pilot_equalize_block` (§7). Record in `docs/performance.md`.
 
 **Division count.** Per data carrier one f32 division (the first draft: two or three, the interpolation fraction plus one or two in the complex division). On a Cortex-M4F `VDIV.F32` takes 14 cycles and does not pipeline, so the review estimated about 70 cycles per carrier for the old form and about 40 for this one (estimate, to be confirmed by `cargo measure`). On x86 and NEON, vector division throughput is several times lower than multiplication, so the reciprocal form also helps the SIMD paths.
 
-**SIMD plan (`sdrk-backend-simd`; shared conventions §D).** SIMD follows the shared conventions §D (maintainer rule 2026-11-17): every lane-parallel part of the kernel gets a path on every level in this milestone, bit-identical to the fallback through the fixed element-wise formula or reduction order of the contract; D321 is a quality gate (a slower path is improved, not removed; delegation to the fallback only after several measured failed attempts, with an open item); cycles per sample with `cargo measure` against the fallback and the fair reference (D32), unfair rows marked.
+**SIMD plan (`sdrk-backend-simd`; shared conventions §D).** SIMD follows the shared conventions §D (maintainer rule 2026-11-17): every lane-parallel part of the kernel gets a path on every level in this milestone, bit-identical to the scalar through the fixed element-wise formula or reduction order of the contract; D321 is a quality gate (a slower path is improved, not removed; delegation to the scalar only after several measured failed attempts, with an open item); cycles per sample with `cargo measure` against the scalar and the fair reference (D32), unfair rows marked.
 
 | Part | Lanes | Notes |
 | --- | --- | --- |
@@ -278,7 +278,7 @@ New file `tests/golden/sdrk_golden/cases/ofdm_eq.py`, the float32 model.
 - **Scalar part and the reason:** the per-symbol CPE factor (one `sqrt_f32` and one division on the single value `S`) and the walk over the pilot list to the segment boundaries (a few scalar setups per segment). Each is one value per symbol or per segment, so there is no lane-parallel work; the per-segment constants may also be computed in lanes, with the same bits.
 - **Tests:** test 7.
 
-**Measurement (D32, D33, D68).** The entries above and the block entry of §7 are measured in cycles with `cargo measure` on every level with a core model (reference and counter model) (simulated cycles per sample; cycles are the speed measure and the only one on the out-of-order levels (M13.1, D2700); instruction counts (`cargo xtask count --platform wasm32 --merge`) stand only where no core model exists (`simd128`, Cortex-M)). Each SIMD entry is compared with its `_fallback` entry (the D321 gate) and with the fair reference rows below.
+**Measurement (D32, D33, D68).** The entries above and the block entry of §7 are measured in cycles with `cargo measure` on every level with a core model (reference and counter model) (simulated cycles per sample; cycles are the speed measure and the only one on the out-of-order levels (M13.1, D2700); instruction counts (`cargo xtask count --platform wasm32 --merge`) stand only where no core model exists (`simd128`, Cortex-M)). Each SIMD entry is compared with its `_scalar` entry (the D321 gate) and with the fair reference rows below.
 
 **Reference rows (D32; to be confirmed in the implementation).** GNU Radio's `ofdm_equalizer_simpledfe` does other work (decision feedback on the data carriers, no interpolation between pilots, no CPE) and `ofdm_equalizer_static` holds the nearest pilot, so neither is a fair reference; both rows are information. Fair rows for the same work class, composed as for `stereo_matrix` (D150):
 - x86 levels and NEON: a VOLK composition per symbol — `volk_32fc_x2_divide_32fc` for the pilot estimates and the data carriers, `volk_32fc_x2_multiply_conjugate_32fc` and a sum for the CPE term, `volk_32fc_s32f_multiply_32fc` twice and `volk_32fc_x2_add_32fc` for the smoothing over `N`, and a plain C loop for the interpolation (VOLK has no kernel for it). The composition has no zero threshold and no `clean`; the row is marked "reference does less work" where that difference matters in the numbers.
@@ -301,7 +301,7 @@ New file `tests/golden/sdrk_golden/cases/ofdm_eq.py`, the float32 model.
 
 Seeds 750 … 759.
 
-1. Golden cases of §5 through facade, `Fallback`, `Reference` (`sdrk-testkit/tests/golden_m55.rs`), with the f64 guard; through every SIMD level in test 7.
+1. Golden cases of §5 through facade, `Scalar`, `Reference` (`sdrk-testkit/tests/golden_m55.rs`), with the f64 guard; through every SIMD level in test 7.
 2. Unit tests (`sdrk-core/tests/kernels_m55.rs`):
    - construction/range rules (bad `N`, α ≥ 1, α NaN, empty pilots, index ≥ N, non-increasing pilots, length mismatches, `seed_taps` with a wrong length);
    - a flat channel estimate equals the gain; the interpolation is exact on a linear channel with a power-of-two pilot spacing and dyadic values; for other spacings and values each component is within an absolute error of 8 ulp of `max(|Hp_a|, |Hp_b|)` (that component) of the exact value `Hp_a + (Hp_b − Hp_a)·(k − p_a)/(p_b − p_a)` (a relative bound per component does not hold: where a component crosses zero inside the segment, `Hp_a + Δ·t` cancels; a NumPy float32 check gave 25206 ulp of the result at spacing 26, `k − p_a = 14`, `Hp_a = 0.17005178`, `Hp_b = −0.1457473`, result `6.109e-06` against the exact `6.121e-06`; a float32 emulation of the formula on 300000 random segments, spacings 2 … 300, stayed below 3.5 ulp of the larger endpoint); single-pilot gives a constant `H`; time smoothing converges (a static channel reaches the true H within tolerance after several symbols);
@@ -314,7 +314,7 @@ Seeds 750 … 759.
 4. Extremes: all-zero symbol (outputs 0, `degenerate` = data len, `Hs` stays 0); full scale; NaN/∞ on a data carrier (that output non-finite, the other outputs and the state unchanged); NaN/∞ on a pilot carrier (the pilot skipped and counted, `Hs` finite); inputs near `f32::MAX` (an overflowing `Hs` component is stored as 0); the largest `N` (65536) with a sparse pilot set; `cpe` on with a zero CPE sum (factor inactive, `φ = 0`).
 5. Suite cases `pilot_equalize_c32` and `extremes_m55`.
 6. **Block and kind** (`sdrk-blocks/tests/pilot_equalize_blocks.rs`, `sdrk-pipeline/tests/pilot_equalize_kinds.rs`; seeds 754, 755): the block equals the kernel bit for bit over a sequence of symbols, in 20 cuts of the lane steps into calls; the layout from the parameters for `N` = 64 and 256; the description rules of M09, exact storage, struct at most 512 bytes, validation errors at their parameter; a pipeline flow `channelize` (as a lane source of width `N`) → `pilot_equalize` → `channel_select` equals the blocks wired by hand; `cargo xtask schema --check` and the WASM kind list include `pilot_equalize`.
-7. **SIMD** (`sdrk-backend-simd/tests/pilot_equalize.rs`; seeds 757, 758): every level equals `Fallback` bit for bit in the outputs, `Hs` and `degenerate` after each call (an output that is NaN is compared by class, D296; `Hs` is always finite through `clean`):
+7. **SIMD** (`sdrk-backend-simd/tests/pilot_equalize.rs`; seeds 757, 758): every level equals `Scalar` bit for bit in the outputs, `Hs` and `degenerate` after each call (an output that is NaN is compared by class, D296; `Hs` is always finite through `clean`):
    - data lists of lengths 0 … 67 and 4096 (contiguous runs, random orders, repeated indices) and `N` = 16, 64, 256, 4096, 65536;
    - pilot segment lengths 1 … 67 (vector tails inside a segment, the edge holds), pilot counts 1 … 20 (across the eight partial sums), invalid pilots at every position modulo 8;
    - special values: `±0`, subnormals, the threshold neighbours of `T`, NaN, `±∞`, `f32::MAX`; `cpe` on and off; `α` 0 and 0.5;
@@ -326,14 +326,14 @@ R1.2 commands (`cargo xtask check` includes `cargo xtask check cycles`, D321); `
 
 ## Deliverables checklist
 
-- [ ] Kernel `pilot_equalize` (`C32`): `PilotEqualizeState` (with `degenerate`, `β`), trait, Fallback, Reference, facade delegation, `backend_for` (the SIMD level)
-- [ ] SIMD paths of §6 on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`), bit-identical to the fallback, each passing D321 (or, after several measured failed attempts, delegated with an open item); `docs/backends.md`
+- [ ] Kernel `pilot_equalize` (`C32`): `PilotEqualizeState` (with `degenerate`, `β`), trait, Scalar, Reference, facade delegation, `backend_for` (the SIMD level)
+- [ ] SIMD paths of §6 on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`), bit-identical to the scalar, each passing D321 (or, after several measured failed attempts, delegated with an open item); `docs/backends.md`
 - [ ] Contract row and section in `docs/kernels.md` (pilot validity and the zero threshold, CPE against the previous estimate, the reciprocal forms, interpolation, smoothing with `clean`; the GNU Radio cross-check)
 - [ ] Golden cases (seeds 750–752, 756) and the float32 Python model with the f64 guard and the CPE assertion
 - [ ] Tests 1–7 (seeds 750–758); suite cases
-- [ ] Count and cycle entries (`cargo measure`, `cargo xtask count --platform wasm32`: `pilot_equalize_256`, `pilot_equalize_256_fallback`), the reference rows of §6 with their marking, `docs/performance.md`
+- [ ] Count and cycle entries (`cargo measure`, `cargo xtask count --platform wasm32`: `pilot_equalize_256`, `pilot_equalize_256_scalar`), the reference rows of §6 with their marking, `docs/performance.md`
 - [ ] Block `PilotEqualizeBlock` and kind `pilot_equalize` (§7): `docs/blocks.md` (entry; reserved-name row "delivered"), `docs/pipeline.md`, `docs/timing.md`, schema, WASM kind list; count entry `pilot_equalize_block`
-- [ ] CHANGELOG, decisions log (the α convention, edge-hold interpolation, CPE against the previous smoothed estimate and its factor without `arg`, the reciprocal forms, the zero threshold and the skipped pilots, `clean` of `Hs`, the reference rows, the SIMD levels that stay on the fallback with their numbers, if any)
+- [ ] CHANGELOG, decisions log (the α convention, edge-hold interpolation, CPE against the previous smoothed estimate and its factor without `arg`, the reciprocal forms, the zero threshold and the skipped pilots, `clean` of `Hs`, the reference rows, the SIMD levels that stay on the scalar with their numbers, if any)
 
 ## Status
 

@@ -26,7 +26,7 @@ use sdrk_core::kernels::halfband::{
     HalfbandDecimate, HalfbandDecimateReal, HalfbandRealState, HalfbandState, RealToComplex,
     RealToComplexState,
 };
-use sdrk_core::{C32, CQ15, Fallback, Q15, Reference, Sample};
+use sdrk_core::{C32, CQ15, Q15, Reference, Sample, Scalar};
 use sdrk_testkit::meters::estimate_frequency;
 use sdrk_testkit::{ChunkPlan, Pcg32, bit_exact, check_block_invariance};
 
@@ -258,7 +258,7 @@ fn halfband_decimate_equals_fir_decimate_with_the_expanded_taps() {
     for n in [11usize, 23, 63] {
         let (hf, hq) = design(n);
         let x = noise_c32(&mut rng, 4001);
-        // The fallback sums the even taps and then the centre tap (D94): the same as two dense
+        // The scalar sums the even taps and then the centre tap (D94): the same as two dense
         // filters, the even taps alone and the centre tap alone, added in `f32`.
         let m = (n - 1) / 2;
         let mut even = hf.clone();
@@ -273,9 +273,9 @@ fn halfband_decimate_equals_fir_decimate_with_the_expanded_taps() {
             vec![C32::ZERO; 2001],
             vec![C32::ZERO; 2001],
         );
-        let pa = Fallback.fir_decimate(&mut a, &x, &mut ya).unwrap();
-        Fallback.fir_decimate(&mut c, &x, &mut yc).unwrap();
-        let pb = Fallback.halfband_decimate(&mut b, &x, &mut yb).unwrap();
+        let pa = Scalar.fir_decimate(&mut a, &x, &mut ya).unwrap();
+        Scalar.fir_decimate(&mut c, &x, &mut yc).unwrap();
+        let pb = Scalar.halfband_decimate(&mut b, &x, &mut yb).unwrap();
         assert_eq!(pa, pb);
         for (a, c) in ya.iter_mut().zip(&yc) {
             *a = C32::new(a.re + c.re, a.im + c.im);

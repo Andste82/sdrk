@@ -1,6 +1,6 @@
-//! `fir`, `fir_decimate`, `resample` and `fir_interpolate` against the fallback.
+//! `fir`, `fir_decimate`, `resample` and `fir_interpolate` against the scalar.
 //!
-//! `CQ15` is compared bit for bit; `C32` by SNR against the fallback (the sums are formed in a
+//! `CQ15` is compared bit for bit; `C32` by SNR against the scalar (the sums are formed in a
 //! different order) and, for the block-size invariance, bit for bit between two runs of the
 //! backend itself.
 #![allow(
@@ -18,7 +18,7 @@ use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate, Resample, ResampleState};
 use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::kernels::interp::{FirInterpState, FirInterpolate};
-use sdrk_core::{C32, CQ15, Fallback, Q15};
+use sdrk_core::{C32, CQ15, Q15, Scalar};
 
 const TAP_COUNTS: [usize; 9] = [1, 2, 3, 8, 31, 64, 127, 256, 300];
 
@@ -35,7 +35,7 @@ fn taps_q15(rng: &mut Rng, n: usize, extreme: bool) -> Vec<Q15> {
 }
 
 #[test]
-fn fir_c32_matches_the_fallback_within_the_contract() {
+fn fir_c32_matches_the_scalar_within_the_contract() {
     let mut rng = Rng::new(20);
     for &n in &TAP_COUNTS {
         for len in [0usize, 1, 5, 63, 64, 65, 400, 1500] {
@@ -47,8 +47,8 @@ fn fir_c32_matches_the_fallback_within_the_contract() {
             let (mut want, mut got) = (vec![C32::default(); len], vec![C32::default(); len]);
             // Two calls so the history is non-trivial in the second.
             let half = len / 2;
-            Fallback.fir(&mut a, &x[..half], &mut want[..half]).unwrap();
-            Fallback.fir(&mut a, &x[half..], &mut want[half..]).unwrap();
+            Scalar.fir(&mut a, &x[..half], &mut want[..half]).unwrap();
+            Scalar.fir(&mut a, &x[half..], &mut want[half..]).unwrap();
             Simd.fir(&mut b, &x[..half], &mut got[..half]).unwrap();
             Simd.fir(&mut b, &x[half..], &mut got[half..]).unwrap();
             if len > 0 {
@@ -83,8 +83,8 @@ fn fir_cq15_is_bit_exact() {
                 let mut b = a.clone();
                 let (mut want, mut got) = (vec![CQ15::default(); len], vec![CQ15::default(); len]);
                 let half = len / 2;
-                Fallback.fir(&mut a, &x[..half], &mut want[..half]).unwrap();
-                Fallback.fir(&mut a, &x[half..], &mut want[half..]).unwrap();
+                Scalar.fir(&mut a, &x[..half], &mut want[..half]).unwrap();
+                Scalar.fir(&mut a, &x[half..], &mut want[half..]).unwrap();
                 Simd.fir(&mut b, &x[..half], &mut got[..half]).unwrap();
                 Simd.fir(&mut b, &x[half..], &mut got[half..]).unwrap();
                 assert_eq!(want, got, "taps={n} len={len} extreme={extreme}");
@@ -122,13 +122,13 @@ fn fir_length_mismatch_is_an_error() {
     let mut s = FirState::<C32, _, _>::new(vec![1.0f32; 3], vec![C32::default(); 2]).unwrap();
     let mut out = [C32::default(); 3];
     assert_eq!(
-        Fallback.fir(&mut s.clone(), &[C32::default(); 4], &mut out),
+        Scalar.fir(&mut s.clone(), &[C32::default(); 4], &mut out),
         Simd.fir(&mut s, &[C32::default(); 4], &mut out)
     );
 }
 
 #[test]
-fn fir_decimate_matches_the_fallback() {
+fn fir_decimate_matches_the_scalar() {
     let mut rng = Rng::new(23);
     for &n in &[1usize, 5, 64, 127, 300] {
         for factor in [1usize, 2, 3, 10, 33] {
@@ -146,7 +146,7 @@ fn fir_decimate_matches_the_fallback() {
                 let out_len = room.min(len);
                 let (mut want, mut got) =
                     (vec![C32::default(); out_len], vec![C32::default(); out_len]);
-                let pw = Fallback.fir_decimate(&mut a, &x, &mut want).unwrap();
+                let pw = Scalar.fir_decimate(&mut a, &x, &mut want).unwrap();
                 let pg = Simd.fir_decimate(&mut b, &x, &mut got).unwrap();
                 assert_eq!(pw, pg, "taps={n} m={factor} room={room}");
                 assert_eq!(a.countdown(), b.countdown());
@@ -159,7 +159,7 @@ fn fir_decimate_matches_the_fallback() {
                 // A second call continues where the first stopped.
                 let rest = &x[pw.consumed..];
                 let (mut want2, mut got2) = (vec![C32::default(); len], vec![C32::default(); len]);
-                let pw2 = Fallback.fir_decimate(&mut a, rest, &mut want2).unwrap();
+                let pw2 = Scalar.fir_decimate(&mut a, rest, &mut want2).unwrap();
                 let pg2 = Simd.fir_decimate(&mut b, rest, &mut got2).unwrap();
                 assert_eq!(pw2, pg2);
                 assert_eq!(a.countdown(), b.countdown());
@@ -190,7 +190,7 @@ fn fir_decimate_cq15_is_bit_exact() {
                     vec![CQ15::default(); out_len],
                     vec![CQ15::default(); out_len],
                 );
-                let pw = Fallback.fir_decimate(&mut a, &x, &mut want).unwrap();
+                let pw = Scalar.fir_decimate(&mut a, &x, &mut want).unwrap();
                 let pg = Simd.fir_decimate(&mut b, &x, &mut got).unwrap();
                 assert_eq!(pw, pg);
                 assert_eq!(want, got, "taps={n} m={factor} room={room}");
@@ -230,7 +230,7 @@ fn resampler_taps(rng: &mut Rng, n: usize) -> Vec<f32> {
 }
 
 #[test]
-fn resample_and_interpolate_match_the_fallback() {
+fn resample_and_interpolate_match_the_scalar() {
     let mut rng = Rng::new(26);
     for &(up, down) in &[
         (1usize, 1usize),
@@ -266,7 +266,7 @@ fn resample_and_interpolate_match_the_fallback() {
                 };
                 let (mut want, mut got) =
                     (vec![C32::default(); out_len], vec![C32::default(); out_len]);
-                let pw = Fallback.resample(&mut a, &x, &mut want).unwrap();
+                let pw = Scalar.resample(&mut a, &x, &mut want).unwrap();
                 let pg = Simd.resample(&mut b, &x, &mut got).unwrap();
                 assert_eq!(pw, pg, "L={up} M={down} taps={n} room={room}");
                 assert_eq!(a.phase(), b.phase());
@@ -294,7 +294,7 @@ fn resample_and_interpolate_match_the_fallback() {
             vec![C32::default(); 100 * up],
             vec![C32::default(); 100 * up],
         );
-        let pw = Fallback.fir_interpolate(&mut a, &x, &mut want).unwrap();
+        let pw = Scalar.fir_interpolate(&mut a, &x, &mut want).unwrap();
         let pg = Simd.fir_interpolate(&mut b, &x, &mut got).unwrap();
         assert_eq!(pw, pg);
         assert!(snr_db(&want, &got) > 120.0);
@@ -302,11 +302,11 @@ fn resample_and_interpolate_match_the_fallback() {
 }
 
 #[test]
-fn fir_interpolate_c32_short_branches_match_the_fallback_and_any_split() {
+fn fir_interpolate_c32_short_branches_match_the_scalar_and_any_split() {
     // The short-branch form (D1420: `L >= 4`, at most 16 taps per branch), with full and
     // partial last tap rows, factors that fill whole vectors and others, and the pulse shaper
     // of `qam_mod` (81 taps by 8); the filters whose rows do not fit run the polyphase form.
-    // Against the fallback within the contract; bit for bit between one call and calls of
+    // Against the scalar within the contract; bit for bit between one call and calls of
     // random lengths with random room (pending outputs, a sample with room for some of its
     // outputs).
     let mut rng = Rng::new(31);
@@ -337,7 +337,7 @@ fn fir_interpolate_c32_short_branches_match_the_fallback_and_any_split() {
             vec![C32::default(); len * up],
             vec![C32::default(); len * up],
         );
-        let pw = Fallback.fir_interpolate(&mut a, &x, &mut want).unwrap();
+        let pw = Scalar.fir_interpolate(&mut a, &x, &mut want).unwrap();
         let pg = Simd.fir_interpolate(&mut b, &x, &mut whole).unwrap();
         assert_eq!(pw, pg, "L={up} taps={n}");
         assert_eq!(a.history(), b.history());
@@ -382,7 +382,7 @@ fn resample_and_interpolate_cq15_are_bit_exact() {
             .unwrap();
             let mut b = a.clone();
             let (mut want, mut got) = (vec![CQ15::default(); 2000], vec![CQ15::default(); 2000]);
-            let pw = Fallback.resample(&mut a, &x, &mut want).unwrap();
+            let pw = Scalar.resample(&mut a, &x, &mut want).unwrap();
             let pg = Simd.resample(&mut b, &x, &mut got).unwrap();
             assert_eq!(pw, pg);
             assert_eq!(want, got, "L={up} M={down} taps={n}");
@@ -400,7 +400,7 @@ fn resample_and_interpolate_cq15_are_bit_exact() {
     .unwrap();
     let mut b = a.clone();
     let (mut want, mut got) = (vec![CQ15::default(); 240], vec![CQ15::default(); 240]);
-    Fallback.fir_interpolate(&mut a, &x, &mut want).unwrap();
+    Scalar.fir_interpolate(&mut a, &x, &mut want).unwrap();
     Simd.fir_interpolate(&mut b, &x, &mut got).unwrap();
     assert_eq!(want, got);
 }
@@ -433,7 +433,7 @@ fn fir_interpolate_cq15_is_bit_exact_in_blocks_and_with_little_room() {
                     let room = 1 + rng.below(up * len + 8);
                     let (mut want, mut got) =
                         (vec![CQ15::default(); room], vec![CQ15::default(); room]);
-                    let pw = Fallback.fir_interpolate(&mut a, input, &mut want).unwrap();
+                    let pw = Scalar.fir_interpolate(&mut a, input, &mut want).unwrap();
                     let pg = Simd.fir_interpolate(&mut b, input, &mut got).unwrap();
                     assert_eq!(pw, pg, "L={up} taps={n}");
                     assert_eq!(want, got, "L={up} taps={n} at={at}");
@@ -494,7 +494,7 @@ fn cq15_filters_are_bit_exact_in_blocks_at_full_scale() {
             while at < x.len() {
                 let len = (1 + rng.below(300)).min(x.len() - at);
                 let (mut want, mut got) = (vec![cq(0, 0); len], vec![cq(0, 0); len]);
-                Fallback.fir(&mut a, &x[at..at + len], &mut want).unwrap();
+                Scalar.fir(&mut a, &x[at..at + len], &mut want).unwrap();
                 Simd.fir(&mut b, &x[at..at + len], &mut got).unwrap();
                 assert_eq!(want, got, "fir kind={kind} taps={n} at={at}");
                 at += len;
@@ -509,7 +509,7 @@ fn cq15_filters_are_bit_exact_in_blocks_at_full_scale() {
                     let len = (1 + rng.below(300)).min(x.len() - at);
                     let room = 1 + rng.below(len / factor + 3);
                     let (mut want, mut got) = (vec![cq(0, 0); room], vec![cq(0, 0); room]);
-                    let pw = Fallback
+                    let pw = Scalar
                         .fir_decimate(&mut a, &x[at..at + len], &mut want)
                         .unwrap();
                     let pg = Simd
@@ -549,7 +549,7 @@ fn cq15_filters_are_bit_exact_in_blocks_at_full_scale() {
                 let len = (1 + rng.below(200)).min(x.len() - at);
                 let room = 1 + rng.below(up * len / down + 8);
                 let (mut want, mut got) = (vec![cq(0, 0); room], vec![cq(0, 0); room]);
-                let pw = Fallback
+                let pw = Scalar
                     .resample(&mut a, &x[at..at + len], &mut want)
                     .unwrap();
                 let pg = Simd.resample(&mut b, &x[at..at + len], &mut got).unwrap();
@@ -623,7 +623,7 @@ fn cq15_filters_are_bit_exact_at_the_bound_of_the_planar_form() {
                 while at < x.len() {
                     let len = (1 + rng.below(400)).min(x.len() - at);
                     let (mut want, mut got) = (vec![cq(0, 0); len], vec![cq(0, 0); len]);
-                    Fallback.fir(&mut a, &x[at..at + len], &mut want).unwrap();
+                    Scalar.fir(&mut a, &x[at..at + len], &mut want).unwrap();
                     Simd.fir(&mut b, &x[at..at + len], &mut got).unwrap();
                     assert_eq!(want, got, "fir bound={bound} taps={n} at={at}");
                     at += len;
@@ -641,7 +641,7 @@ fn cq15_filters_are_bit_exact_at_the_bound_of_the_planar_form() {
                         let len = (1 + rng.below(400)).min(x.len() - at);
                         let room = 1 + rng.below(len / factor + 3);
                         let (mut want, mut got) = (vec![cq(0, 0); room], vec![cq(0, 0); room]);
-                        let pw = Fallback
+                        let pw = Scalar
                             .fir_decimate(&mut a, &x[at..at + len], &mut want)
                             .unwrap();
                         let pg = Simd
@@ -682,7 +682,7 @@ fn cq15_filters_are_bit_exact_at_the_bound_of_the_planar_form() {
                     let len = (1 + rng.below(300)).min(x.len() - at);
                     let room = 1 + rng.below(up * len / down + 8);
                     let (mut want, mut got) = (vec![cq(0, 0); room], vec![cq(0, 0); room]);
-                    let pw = Fallback
+                    let pw = Scalar
                         .resample(&mut a, &x[at..at + len], &mut want)
                         .unwrap();
                     let pg = Simd.resample(&mut b, &x[at..at + len], &mut got).unwrap();
@@ -703,7 +703,7 @@ fn cq15_filters_are_bit_exact_at_the_bound_of_the_planar_form() {
                         let len = (1 + rng.below(300)).min(x.len() - at);
                         let room = 1 + rng.below(up * len + 8);
                         let (mut want, mut got) = (vec![cq(0, 0); room], vec![cq(0, 0); room]);
-                        let pw = Fallback
+                        let pw = Scalar
                             .fir_interpolate(&mut a, &x[at..at + len], &mut want)
                             .unwrap();
                         let pg = Simd

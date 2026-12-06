@@ -1,11 +1,11 @@
 //! Suite cases of M49: the kernel `scramble` and its extremes (test 5 of the milestone).
 //!
 //! `scramble_c32` and `scramble_cq15` run every `bits` 1 to 8 in both directions on 1024 random
-//! samples with random phase bytes: `Fallback` against `Reference` (bit for bit at `bits` 1 and
+//! samples with random phase bytes: `Scalar` against `Reference` (bit for bit at `bits` 1 and
 //! 2, within the contract SNR at `bits` 3 to 8: 120 dB `C32`, 80 dB `CQ15`), the facade against
-//! `Fallback` bit for bit, the round trip (exact at `bits` 1 and 2 except the saturating `CQ15`
+//! `Scalar` bit for bit, the round trip (exact at `bits` 1 and 2 except the saturating `CQ15`
 //! negation of −32768; within 120 dB or 2 LSB at `bits` 3 to 8), and 20 chunk plans (seed 695,
-//! chunks of 1 to 300 samples) of `Fallback` and the facade (alternating) that must give the
+//! chunks of 1 to 300 samples) of `Scalar` and the facade (alternating) that must give the
 //! bits of the run in one call. `extremes_m49` (test 4) checks an empty input, every index 0 to
 //! 255 at `bits` 8 in both directions, the `CQ15` corners (the saturating negation of the
 //! quadrant map and the saturation of the product of `bits ≥ 3`), NaN and the infinities in
@@ -23,7 +23,7 @@
 use sdrk::Sdrk;
 use sdrk_core::kernels::scramble::{Scramble, phase_index, split_index};
 use sdrk_core::num::{c32_quadrant, cq15_quadrant};
-use sdrk_core::{C32, CQ15, ComplexSample, Error, Fallback, Q15, Reference};
+use sdrk_core::{C32, CQ15, ComplexSample, Error, Q15, Reference, Scalar};
 
 use super::ensure;
 use crate::arena::Arena;
@@ -171,7 +171,7 @@ fn chunked<T: ComplexSample, K: Scramble<T>>(
 /// One type: every `bits` in both directions.
 fn one_type<T: Scrambled>(case: &'static str, arena: &mut Arena<'_>, j: u64) -> Result<(), Failure>
 where
-    Fallback: Scramble<T>,
+    Scalar: Scramble<T>,
     Reference: Scramble<T>,
     Sdrk: Scramble<T>,
 {
@@ -191,18 +191,18 @@ where
     }
     for bits in 1..=8u32 {
         for inverse in [false, true] {
-            Fallback.scramble(x, p, bits, inverse, f)?;
+            Scalar.scramble(x, p, bits, inverse, f)?;
             Reference.scramble(x, p, bits, inverse, r)?;
             Sdrk.scramble(x, p, bits, inverse, s)?;
             if let Some(i) = bit_exact(f, s) {
-                return Err(Failure::new(case, "the facade differs from the fallback")
+                return Err(Failure::new(case, "the facade differs from the scalar")
                     .detail(format_args!("bits {bits}, inverse {inverse}, sample {i}")));
             }
             let (mut sig, mut err) = (0.0f64, 0.0f64);
             for (i, (&a, &b)) in f.iter().zip(r.iter()).enumerate() {
                 if bits <= 2 {
                     ensure(T::same(a, b), || {
-                        Failure::new(case, "fallback differs from the reference at bits <= 2")
+                        Failure::new(case, "scalar differs from the reference at bits <= 2")
                             .detail(format_args!("bits {bits}, inverse {inverse}, sample {i}"))
                     })?;
                 } else {
@@ -214,13 +214,13 @@ where
             if err > 0.0 {
                 let snr = 10.0 * libm::log10(sig / err);
                 ensure(snr >= T::SNR_DB, || {
-                    Failure::new(case, "fallback misses the contract SNR")
+                    Failure::new(case, "scalar misses the contract SNR")
                         .detail(format_args!("bits {bits}, inverse {inverse}, {snr:.1} dB"))
                 })?;
             }
-            // The round trip: descramble the fallback output into `r`.
+            // The round trip: descramble the scalar output into `r`.
             if !inverse {
-                Fallback.scramble(f, p, bits, true, r)?;
+                Scalar.scramble(f, p, bits, true, r)?;
                 for (i, ((&a, &b), &v)) in x.iter().zip(r.iter()).zip(p.iter()).enumerate() {
                     let (q, _) = split_index(phase_index(v, bits, false), bits);
                     ensure(T::round_trip_ok(a, b, bits, q), || {
@@ -233,13 +233,13 @@ where
     }
     // 20 chunk plans at bits 2 and 8 against the run in one call.
     for (bits, inverse) in [(2, false), (8, true)] {
-        Fallback.scramble(x, p, bits, inverse, f)?;
+        Scalar.scramble(x, p, bits, inverse, f)?;
         for plan in 0..PLANS {
             let seed = SEED * 1000 + 100 * j + plan;
             s.fill(T::ZERO);
             let pl = ChunkPlan::new(seed, MAX_CHUNK);
             if plan % 2 == 0 {
-                chunked(case, &Fallback, x, p, bits, inverse, s, pl)?;
+                chunked(case, &Scalar, x, p, bits, inverse, s, pl)?;
             } else {
                 chunked(case, &Sdrk, x, p, bits, inverse, s, pl)?;
             }
@@ -267,11 +267,11 @@ pub(super) fn extremes_m49(arena: &mut Arena<'_>) -> Result<(), Failure> {
     const CASE: &str = "extremes_m49";
     // An empty input.
     for bits in 1..=8 {
-        Fallback.scramble(&[] as &[C32], &[], bits, false, &mut [])?;
+        Scalar.scramble(&[] as &[C32], &[], bits, false, &mut [])?;
         Sdrk.scramble(&[] as &[CQ15], &[], bits, true, &mut [])?;
     }
 
-    // Every index 0 to 255 at bits 8, both directions: the facade and the fallback agree, the
+    // Every index 0 to 255 at bits 8, both directions: the facade and the scalar agree, the
     // reference within the contract, and the magnitude is kept.
     arena.reset();
     let mut c = arena.carver();
@@ -293,13 +293,13 @@ pub(super) fn extremes_m49(arena: &mut Arena<'_>) -> Result<(), Failure> {
         *v = CQ15::random(&mut rng);
     }
     for inverse in [false, true] {
-        Fallback.scramble(x, p, 8, inverse, f)?;
+        Scalar.scramble(x, p, 8, inverse, f)?;
         Sdrk.scramble(x, p, 8, inverse, s)?;
-        Fallback.scramble(xq, p, 8, inverse, fq)?;
+        Scalar.scramble(xq, p, 8, inverse, fq)?;
         Sdrk.scramble(xq, p, 8, inverse, sq)?;
         ensure(
             bit_exact(f, s).is_none() && bit_exact(fq, sq).is_none(),
-            || Failure::new(CASE, "bits 8: the facade differs from the fallback"),
+            || Failure::new(CASE, "bits 8: the facade differs from the scalar"),
         )?;
         for (k, (a, b)) in x.iter().zip(f.iter()).enumerate() {
             let d = libm::fabs(f64::from(a.norm_sqr()) - f64::from(b.norm_sqr()));

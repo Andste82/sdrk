@@ -38,7 +38,7 @@ pub const AVAILABLE: bool = cfg!(not(no_volk));
 /// [`HAS_8I_CONVERT_16I`], [`AVAILABLE_REAL_DOT`]) and therefore stay off on wasm32.
 pub const NATIVE: bool = AVAILABLE && cfg!(not(target_arch = "wasm32"));
 
-/// Whether every function declared here links: with VOLK on every platform. Since the fallback
+/// Whether every function declared here links: with VOLK on every platform. Since the scalar
 /// round the wasm32 library of `benches/refs/volk-wasm.c` exports the generic protokernels of
 /// all declarations (VOLK's own dispatch on a machine without SIMD), so a comparison that
 /// should also run at `simd128` checks this constant instead of [`NATIVE`].

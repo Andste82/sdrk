@@ -46,7 +46,7 @@ pub struct Inputs {
 /// One `dev` or `release` entry of `benches/limits.json` with a waiver.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Waiver {
-    /// Kernel entry and level, as `fir_decimate_cq15_fallback neon`.
+    /// Kernel entry and level, as `fir_decimate_cq15_scalar neon`.
     pub entry: String,
     /// `dev` or `release`.
     pub status: String,
@@ -369,7 +369,7 @@ mod tests {
 
     const LIMITS: &str = r#"{
       "_limits": { "release": 1.1 },
-      "a_fallback": {
+      "a_scalar": {
         "neon": { "status": "dev", "waiver": "slow; open item I20-1 in docs/open-items.md" },
         "sse2": { "status": "release", "accuracy_waiver": "the reference computes in f64" },
         "avx2": { "status": "info", "waiver": "information, open item X9-9" },
@@ -388,7 +388,7 @@ mod tests {
             changelog: "# Changelog\n\n## [Unreleased]\n\n## [0.1.0] - 2026-11-02\n\n### Added\n\n- x\n".into(),
             release_notes: true,
             limits_json: LIMITS.into(),
-            open_items: "| Milestone | Item |\n| --- | --- |\n| #20 | I20-1: FIR fallbacks |\n".into(),
+            open_items: "| Milestone | Item |\n| --- | --- |\n| #20 | I20-1: FIR scalars |\n".into(),
             package_json: "{\n  \"name\": \"sdrk-wasm\",\n  \"version\": \"__VERSION__\"\n}\n".into(),
             files: vec![("README.md".into(), "The workspace version is 0.1.0.\n".into())],
         }
@@ -413,10 +413,10 @@ mod tests {
             rows,
             [
                 (
-                    "a_fallback neon".to_string(),
+                    "a_scalar neon".to_string(),
                     vec!["open item I20-1".to_string()]
                 ),
-                ("a_fallback sse2".to_string(), vec![]),
+                ("a_scalar sse2".to_string(), vec![]),
                 ("b avx2".to_string(), vec!["issue #71".to_string()]),
             ]
         );
@@ -480,7 +480,7 @@ mod tests {
         assert_eq!(
             problems(&i),
             [
-                "benches/limits.json: a_fallback neon names open item I20-1, which docs/open-items.md does not have"
+                "benches/limits.json: a_scalar neon names open item I20-1, which docs/open-items.md does not have"
             ]
         );
     }

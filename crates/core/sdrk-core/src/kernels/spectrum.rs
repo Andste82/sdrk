@@ -6,10 +6,10 @@ use crate::types::{ComplexSample, RealSample};
 /// Multiplies a complex signal by a real window.
 ///
 /// ```
-/// use sdrk_core::{kernels::spectrum::Window, Fallback, C32};
+/// use sdrk_core::{kernels::spectrum::Window, Scalar, C32};
 /// let input = [C32::new(2.0, 4.0), C32::new(1.0, 1.0)];
 /// let mut output = [C32::default(); 2];
-/// Fallback.window(&input, &mut output, &[0.5, 0.0])?;
+/// Scalar.window(&input, &mut output, &[0.5, 0.0])?;
 /// assert_eq!(output, [C32::new(1.0, 2.0), C32::new(0.0, 0.0)]);
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -22,9 +22,9 @@ pub trait Window<T: ComplexSample> {
 /// Squared magnitude of complex samples.
 ///
 /// ```
-/// use sdrk_core::{kernels::spectrum::MagSq, Fallback, C32};
+/// use sdrk_core::{kernels::spectrum::MagSq, Scalar, C32};
 /// let mut output = [0.0f32; 1];
-/// Fallback.mag_sq(&[C32::new(3.0, 4.0)], &mut output)?;
+/// Scalar.mag_sq(&[C32::new(3.0, 4.0)], &mut output)?;
 /// assert_eq!(output, [25.0]);
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -37,9 +37,9 @@ pub trait MagSq<T: ComplexSample> {
 /// Magnitude (envelope) of complex samples.
 ///
 /// ```
-/// use sdrk_core::{kernels::spectrum::Mag, Fallback, C32};
+/// use sdrk_core::{kernels::spectrum::Mag, Scalar, C32};
 /// let mut output = [0.0f32; 1];
-/// Fallback.mag(&[C32::new(3.0, 4.0)], &mut output)?;
+/// Scalar.mag(&[C32::new(3.0, 4.0)], &mut output)?;
 /// assert_eq!(output, [5.0]);
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -55,9 +55,9 @@ pub trait Mag<T: ComplexSample> {
 /// Linear power to decibels.
 ///
 /// ```
-/// use sdrk_core::{kernels::spectrum::PowerDb, Fallback};
+/// use sdrk_core::{kernels::spectrum::PowerDb, Scalar};
 /// let mut output = [0.0f32; 3];
-/// Fallback.power_db(&[1.0f32, 0.01, f32::NAN], &mut output, 0.0)?;
+/// Scalar.power_db(&[1.0f32, 0.01, f32::NAN], &mut output, 0.0)?;
 /// assert_eq!(output[0], 0.0);
 /// assert!((output[1] + 20.0).abs() < 1e-4);
 /// assert!((output[2] + 200.0).abs() < 1e-3); // NaN is treated as 1e-20

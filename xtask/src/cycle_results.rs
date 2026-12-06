@@ -7,8 +7,8 @@
 //! counter-model of the level, the cycles per sample of ours and of the comparison with the ratio,
 //! the efficiency and the coverage, in the judged cycle mode (`whole-loop`), and the SNR in dB of
 //! both sides against the f64 reference (`snr_db`, D34, D2749). The comparison is the library
-//! reference of D32; where there is none it is our own fallback (`sdrk fallback`), information
-//! only. `comparison_kind` says which (`library`, `own_fallback`, `own_build`, D2767): a record
+//! reference of D32; where there is none it is our own scalar (`sdrk scalar`), information
+//! only. `comparison_kind` says which (`library`, `own_scalar`, `own_build`, D2767): a record
 //! whose comparison is our own code never decides a status. The records of `avx2-runtime` compare
 //! with our own fixed `avx2` build (`own_build`, information) and name in `judged_against` the
 //! library of the `avx2` record that the gate judges them against (D2764). On

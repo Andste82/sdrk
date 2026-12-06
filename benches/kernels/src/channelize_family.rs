@@ -2,8 +2,8 @@
 //!
 //! | entry | measured | gate | information |
 //! | --- | --- | --- | --- |
-//! | `channelize` | facade | liquid-dsp `firpfbch2_crcf` with the SIMD dot product of the level and FFTW (liquid's own FFT on wasm32) | our fallback |
-//! | `channelize_fallback` | our fallback | liquid-dsp `firpfbch2_crcf` with the portable dot product and liquid's own FFT | — |
+//! | `channelize` | facade | liquid-dsp `firpfbch2_crcf` with the SIMD dot product of the level and FFTW (liquid's own FFT on wasm32) | our scalar |
+//! | `channelize_scalar` | our scalar | liquid-dsp `firpfbch2_crcf` with the portable dot product and liquid's own FFT | — |
 //! | `channelize_block` | the block `ChannelizeBlock` (the kernel through the facade) | none (`info`) | one input sample |
 //! | `channel_select_block` | the block `ChannelSelectBlock` (channel -1 of 16 lanes) | none (`info`) | one output sample (one time step) |
 //! | `channel_bank_channelize` | eight PMR446 channels from 200 kS/s: `ChannelizeBlock` (16 channels, 24 taps per branch, 0.4 / 0.6) and eight `ChannelSelectBlock` (channels -8 to -1) | none (`info`) | one input sample |
@@ -19,7 +19,7 @@
 //! The two block entries (D928) are information: `channelize_block` is the kernel entry
 //! `channelize` plus the block around it (the library comparison of the work is the kernel
 //! entry, on the same workload), `channel_select_block` is a strided copy that no library has
-//! as a block of its own; `ours` and `fallback` run the same block code.
+//! as a block of its own; `ours` and `scalar` run the same block code.
 //!
 //! The workload is the default of the block `channelize`, the search grid of M45.1: 16 channels
 //! with 8 taps per branch (a prototype of 128 taps from `design::channelizer_prototype` with the
@@ -44,7 +44,7 @@ use sdrk::kernels::channelize::{Channelize, ChannelizeState, history_len};
 use sdrk::kernels::decim::FirDecimState;
 use sdrk::kernels::fused::Ddc;
 use sdrk::kernels::mix::Nco;
-use sdrk::{C32, Fallback, Sdrk};
+use sdrk::{C32, Scalar, Sdrk};
 use sdrk_blocks::{
     ArenaStorage, Block, ChannelSelectBlock, ChannelSelectConfig, ChannelizeBlock,
     ChannelizeConfig, DdcBlock, DdcConfig, LanesMut, LanesRef,
@@ -148,18 +148,18 @@ pub(crate) struct ChannelizeK {
     state: State,
     /// liquid's analyzer of the counted calls, carried across the runs.
     liquid: Option<LiquidFirpfbch2>,
-    /// The entry: `channelize_fallback`.
-    fallback_entry: bool,
+    /// The entry: `channelize_scalar`.
+    scalar_entry: bool,
 }
 
 impl ChannelizeK {
-    pub(crate) fn new(rng: &mut Pcg32, layout: Layout, fallback_entry: bool) -> Self {
+    pub(crate) fn new(rng: &mut Pcg32, layout: Layout, scalar_entry: bool) -> Self {
         let skew = layout.skew(core::mem::size_of::<C32>());
         // Whole hops only, so that every call consumes all of its input.
         let n = layout.n / (CHANNELS / 2) * (CHANNELS / 2);
         let input = noise_c32(rng, n, 0.9, skew);
         let taps = prototype();
-        let build = if fallback_entry {
+        let build = if scalar_entry {
             Firpfbch2Build::Portable
         } else if cfg!(target_arch = "wasm32") {
             // No FFTW build on wasm32: liquid's own FFT, with the dot product of the level
@@ -174,7 +174,7 @@ impl ChannelizeK {
             liquid: LiquidFirpfbch2::new(&taps, CHANNELS, build),
             taps,
             input,
-            fallback_entry,
+            scalar_entry,
         }
     }
 }
@@ -184,8 +184,8 @@ impl Kernel for ChannelizeK {
         for _ in 0..k {
             match which {
                 Impl::Ours => channelize(&Sdrk, &mut self.state, &self.input, &mut self.out),
-                Impl::Fallback => {
-                    channelize(&Fallback, &mut self.state, &self.input, &mut self.out);
+                Impl::Scalar => {
+                    channelize(&Scalar, &mut self.state, &self.input, &mut self.out);
                 }
                 Impl::Liquid => self
                     .liquid
@@ -203,9 +203,9 @@ impl Kernel for ChannelizeK {
         let mut got = vec![C32::default(); 2 * self.input.len()];
         match which {
             Impl::Ours => channelize(&Sdrk, &mut state(&self.taps), &self.input, &mut got),
-            Impl::Fallback => channelize(&Fallback, &mut state(&self.taps), &self.input, &mut got),
+            Impl::Scalar => channelize(&Scalar, &mut state(&self.taps), &self.input, &mut got),
             Impl::Liquid => {
-                let build = if self.fallback_entry || cfg!(target_arch = "wasm32") {
+                let build = if self.scalar_entry || cfg!(target_arch = "wasm32") {
                     Firpfbch2Build::Portable
                 } else {
                     Firpfbch2Build::Fftw
@@ -225,8 +225,8 @@ impl Kernel for ChannelizeK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours => !self.fallback_entry,
-            Impl::Fallback => true,
+            Impl::Ours => !self.scalar_entry,
+            Impl::Scalar => true,
             Impl::Liquid => self.liquid.is_some(),
             _ => false,
         }
@@ -234,8 +234,8 @@ impl Kernel for ChannelizeK {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
-            Impl::Liquid if self.fallback_entry || cfg!(target_arch = "wasm32") => {
+            Impl::Scalar => "sdrk scalar",
+            Impl::Liquid if self.scalar_entry || cfg!(target_arch = "wasm32") => {
                 "liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), portable dot products, liquid's own FFT"
             }
             Impl::Liquid => {
@@ -293,7 +293,7 @@ impl Kernel for ChannelizeBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     channelize_block_call(&mut self.block, &self.input, &mut self.out);
                 }
                 other => unreachable!("channelize_block has no {other:?}"),
@@ -323,12 +323,12 @@ impl Kernel for ChannelizeBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -365,7 +365,7 @@ impl Kernel for ChannelSelectBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     channel_select_call(&mut self.block, &self.lanes, &mut self.out);
                 }
                 other => unreachable!("channel_select_block has no {other:?}"),
@@ -394,12 +394,12 @@ impl Kernel for ChannelSelectBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -480,7 +480,7 @@ impl Kernel for ChannelBankK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     channel_bank_call(self);
                 }
                 other => unreachable!("channel_bank_channelize has no {other:?}"),
@@ -522,12 +522,12 @@ impl Kernel for ChannelBankK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -592,7 +592,7 @@ impl Kernel for DdcBankK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     ddc_bank_call(self);
                 }
                 other => unreachable!("channel_bank_ddc has no {other:?}"),
@@ -638,12 +638,12 @@ impl Kernel for DdcBankK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }

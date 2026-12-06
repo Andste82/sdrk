@@ -13,12 +13,12 @@
 //! twiddles of up to 4096 points come from the split static table of the span `N` of the complex
 //! FFT, which holds the same values as the plan of `RealFftPlan::new` (the caveat of
 //! `docs/kernels.md` for tables of `RealFftPlan::from_twiddles`). The halving is exact and the
-//! products are not fused, so each bin is the fallback's formula of its inputs; the bins next to
-//! `N / 4` that do not fill a vector take the fallback's loop. AVX2 and AVX-512 run that loop for
+//! products are not fused, so each bin is the scalar's formula of its inputs; the bins next to
+//! `N / 4` that do not fill a vector take the scalar's loop. AVX2 and AVX-512 run that loop for
 //! every bin: the compiler vectorizes it with their wider vectors, which needs fewer instructions
 //! than the 4 lanes of the path.
 //!
-//! `irfft` is the fallback's `sdrk_core::kernels::fft::irfft_with`, compiled at the dispatched
+//! `irfft` is the scalar's `sdrk_core::kernels::fft::irfft_with`, compiled at the dispatched
 //! level, around the same complex FFT.
 
 use fearless_simd::Simd as SimdToken;
@@ -163,11 +163,11 @@ mod x86 {
     }
 }
 
-/// The bin `k` from `zk = Z[k]`, `zm = Z[N/2 - k]` and its twiddle `w` (the fallback's formula;
+/// The bin `k` from `zk = Z[k]`, `zm = Z[N/2 - k]` and its twiddle `w` (the scalar's formula;
 /// bins 0 and `N/2` use `Z[0]` twice).
 #[allow(
     clippy::manual_midpoint,
-    reason = "`(a + b) * 0.5` is the specified, exact halving of the fallback"
+    reason = "`(a + b) * 0.5` is the specified, exact halving of the scalar"
 )]
 #[inline(always)]
 fn bin(zk: C32, zm: C32, w: C32) -> C32 {
@@ -282,7 +282,7 @@ fn bins_with<P: Post>(p: P, zs: &[C32], w: &[C32], log2n: u32, middle: &mut [C32
 }
 
 /// [`bins_with`] with the path of the level of `simd`; 0 on a level without one. AVX2 and AVX-512
-/// have none: the fallback's loop over the bins (see [`rfft_level`]) vectorizes there with their
+/// have none: the scalar's loop over the bins (see [`rfft_level`]) vectorizes there with their
 /// wider vectors and needs fewer instructions than 4 lanes.
 #[inline(always)]
 fn level_bins<S: SimdToken>(
@@ -312,7 +312,7 @@ fn level_bins<S: SimdToken>(
 }
 
 /// Copies the real samples `input` to `dst` (the scratch as floats). On x86 in the loop of the
-/// fallback, which the compiler vectorizes: `copy_from_slice` would call `memcpy`, which takes
+/// scalar, which the compiler vectorizes: `copy_from_slice` would call `memcpy`, which takes
 /// `rep movsb` on CPUs with fast string moves, one instruction that SDE counts per byte (4 per
 /// sample). Elsewhere `memcpy` is a vector copy.
 #[inline(always)]
@@ -345,7 +345,7 @@ fn rfft_level<S: SimdToken, Tw: AsRef<[C32]>, Tw2: AsRef<[C32]>>(
 ) -> Result<FftScale> {
     let n = plan.len();
     let h = n / 2;
-    // The checks of the fallback, in its order.
+    // The checks of the scalar, in its order.
     check_len(n, input.len())?;
     check_len(h + 1, output.len())?;
     check_len(h, scratch.len())?;
@@ -370,7 +370,7 @@ fn rfft_level<S: SimdToken, Tw: AsRef<[C32]>, Tw2: AsRef<[C32]>>(
     let zs = z.get(1..h).ok_or_else(err)?;
     let ws = w.get(1..h).ok_or_else(err)?;
     let done = level_bins(simd, zs, w, n.trailing_zeros(), middle);
-    // The bins the vectors left (all of them without a level path) in the fallback's loop:
+    // The bins the vectors left (all of them without a level path) in the scalar's loop:
     // `Z[k]` forwards, `Z[N/2 - k]` backwards (`zs[h - 2 - i]` for `middle[i]`).
     let end = middle.len() - done;
     let (Some(xs), Some(zr), Some(wr)) = (

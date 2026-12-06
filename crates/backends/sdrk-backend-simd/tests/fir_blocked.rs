@@ -20,7 +20,7 @@ use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate, Resample, ResampleState};
 use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::kernels::interp::{FirInterpState, FirInterpolate};
-use sdrk_core::{C32, Fallback};
+use sdrk_core::{C32, Scalar};
 
 /// Tap counts with every remainder modulo 2, 4, 8 and 16 complex lanes, around the tap block of
 /// 128 and beyond it.
@@ -60,7 +60,7 @@ fn decimate_both(
         at += len;
     }
     let mut want = vec![C32::default(); x.len()];
-    let r = Fallback.fir_decimate(&mut c, x, &mut want).unwrap();
+    let r = Scalar.fir_decimate(&mut c, x, &mut want).unwrap();
     assert_eq!(r, p);
     assert_eq!(a.countdown(), c.countdown());
     assert_eq!(b.countdown(), c.countdown());
@@ -71,7 +71,7 @@ fn decimate_both(
 }
 
 #[test]
-fn fir_matches_the_fallback_and_is_block_size_invariant_for_every_tap_count() {
+fn fir_matches_the_scalar_and_is_block_size_invariant_for_every_tap_count() {
     let mut rng = Rng::new(40);
     for n in tap_counts() {
         let taps = taps_f32(&mut rng, n);
@@ -90,7 +90,7 @@ fn fir_matches_the_fallback_and_is_block_size_invariant_for_every_tap_count() {
             at += c;
         }
         let mut want = vec![C32::default(); len];
-        Fallback.fir(&mut f, &x, &mut want).unwrap();
+        Scalar.fir(&mut f, &x, &mut want).unwrap();
         assert_eq!(bits(&whole), bits(&parts), "taps={n}");
         let snr = snr_db(&want, &whole);
         assert!(snr > 125.0, "taps={n} snr={snr}");
@@ -100,7 +100,7 @@ fn fir_matches_the_fallback_and_is_block_size_invariant_for_every_tap_count() {
 }
 
 #[test]
-fn fir_decimate_matches_the_fallback_and_is_block_size_invariant_for_every_factor() {
+fn fir_decimate_matches_the_scalar_and_is_block_size_invariant_for_every_factor() {
     let mut rng = Rng::new(41);
     for n in tap_counts() {
         let taps = taps_f32(&mut rng, n);
@@ -244,10 +244,10 @@ fn a_non_finite_sample_next_to_a_polyphase_window_does_not_leak_into_it() {
                     let clean = resample_with(&Simd, &taps, up, down, &x);
                     x[at] = C32::new(bad, bad);
                     let got = resample_with(&Simd, &taps, up, down, &x);
-                    let want = resample_with(&Fallback, &taps, up, down, &x);
+                    let want = resample_with(&Scalar, &taps, up, down, &x);
                     assert_eq!(got.len(), want.len());
                     for (j, ((y, w), c)) in got.iter().zip(&want).zip(&clean).enumerate() {
-                        // The fallback reads exactly the window, so it shows which outputs hold
+                        // The scalar reads exactly the window, so it shows which outputs hold
                         // the non-finite sample.
                         let inside = !(w.re.is_finite() && w.im.is_finite());
                         let finite = y.re.is_finite() && y.im.is_finite();
@@ -286,7 +286,7 @@ fn fir_interpolate_keeps_a_non_finite_sample_inside_its_windows() {
             let mut x = c32_noise(&mut rng, len, 1.0);
             x[len / 2] = C32::new(f32::NAN, f32::NAN);
             let got = interpolate_with(&Simd, &taps, up, &x);
-            let want = interpolate_with(&Fallback, &taps, up, &x);
+            let want = interpolate_with(&Scalar, &taps, up, &x);
             assert_eq!(got.len(), want.len());
             for (j, (y, w)) in got.iter().zip(&want).enumerate() {
                 assert_eq!(y.re.is_finite(), w.re.is_finite(), "L={up} taps={n} j={j}");

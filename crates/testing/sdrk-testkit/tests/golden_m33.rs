@@ -1,5 +1,5 @@
 //! Golden tests of the M33 kernels `noise_blank` and `auto_notch` through the facade `Sdrk`,
-//! `Fallback` and `Reference`.
+//! `Scalar` and `Reference`.
 //!
 //! Every case is run in one piece and in chunks of random size (the plan seed is the case seed);
 //! both runs must match the golden file bit for bit. The `noise_blank` cases also check the
@@ -23,7 +23,7 @@ use num_complex::Complex64;
 use sdrk::Sdrk;
 use sdrk_core::kernels::auto_notch::{AutoNotch, AutoNotchState};
 use sdrk_core::kernels::noise_blank::{NoiseBlank, NoiseBlankState};
-use sdrk_core::{C32, CQ15, ComplexSample, Fallback, Rate, Reference};
+use sdrk_core::{C32, CQ15, ComplexSample, Rate, Reference, Scalar};
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 
@@ -174,9 +174,9 @@ fn noise_blank_c32_golden() {
         let case = golden::load("noise_blank", name).unwrap();
         let x = c32_input(&case);
         let facade = nb_check(&Sdrk, &case, &x);
-        let fallback = nb_check(&Fallback, &case, &x);
+        let scalar = nb_check(&Scalar, &case, &x);
         let reference = nb_check(&Reference, &case, &x);
-        assert_eq!(bit_exact(&facade, &fallback), None);
+        assert_eq!(bit_exact(&facade, &scalar), None);
         assert_eq!(bit_exact(&facade, &reference), None);
     }
 }
@@ -186,9 +186,9 @@ fn noise_blank_cq15_golden() {
     let case = golden::load("noise_blank", "nb_cq15_16384").unwrap();
     let x = cq15_input(&case);
     let facade = nb_check(&Sdrk, &case, &x);
-    let fallback = nb_check(&Fallback, &case, &x);
+    let scalar = nb_check(&Scalar, &case, &x);
     let reference = nb_check(&Reference, &case, &x);
-    assert_eq!(bit_exact(&facade, &fallback), None);
+    assert_eq!(bit_exact(&facade, &scalar), None);
     assert_eq!(bit_exact(&facade, &reference), None);
 }
 
@@ -366,9 +366,9 @@ fn auto_notch_golden() {
         let case = golden::load("auto_notch", &name).unwrap();
         let x = an_input(&case);
         let facade = an_check(&Sdrk, &case, &x);
-        let fallback = an_check(&Fallback, &case, &x);
+        let scalar = an_check(&Scalar, &case, &x);
         let reference = an_check(&Reference, &case, &x);
-        assert_eq!(bit_exact(&facade, &fallback), None);
+        assert_eq!(bit_exact(&facade, &scalar), None);
         assert_eq!(bit_exact(&facade, &reference), None);
     }
 }

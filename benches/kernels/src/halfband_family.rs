@@ -1,5 +1,5 @@
 //! The halfband entries (milestone M23): `halfband_decimate`, `halfband_decimate_real` and
-//! `real_to_complex`, each for the float and the Q15 type, with their `_fallback` entries, and the
+//! `real_to_complex`, each for the float and the Q15 type, with their `_scalar` entries, and the
 //! two comparison workloads of our own kernels.
 //!
 //! The workload is the one of the milestone: a halfband filter of 47 taps (SDRk's design,
@@ -15,9 +15,9 @@
 //! | `halfband_decimate_real` | facade | liquid-dsp `resamp2_rrrf` | |
 //! | `real_to_complex` | facade | liquid-dsp `firhilbf` | |
 //! | `real_to_complex_airspy` (`sse2` only) | facade | libairspy `iqconverter_float` (SSE2), the second gate of `real_to_complex` | |
-//! | `halfband_decimate_cq15`, `halfband_decimate_real_q15` | facade | our fallback | the CMSIS-DSP composition |
+//! | `halfband_decimate_cq15`, `halfband_decimate_real_q15` | facade | our scalar | the CMSIS-DSP composition |
 //! | `real_to_complex_cq15` | facade | libairspy `iqconverter_int16` (information until the maintainer decides) | |
-//! | `<kernel>_fallback` | our fallback | liquid-dsp with the portable dot product (`real_to_complex`: also libairspy's generic code as information); the Q15 types: the CMSIS-DSP composition (`real_to_complex_cq15`: libairspy `iqconverter_int16`) | |
+//! | `<kernel>_scalar` | our scalar | liquid-dsp with the portable dot product (`real_to_complex`: also libairspy's generic code as information); the Q15 types: the CMSIS-DSP composition (`real_to_complex_cq15`: libairspy `iqconverter_int16`) | |
 //!
 //! The CMSIS-DSP composition of the Q15 kernels (CMSIS-DSP has no halfband decimator): the
 //! polyphase split of the input into its even and odd samples, `arm_fir_q15` with the 24 compacted
@@ -40,7 +40,7 @@ use sdrk::kernels::halfband::{
     HalfbandDecimate, HalfbandDecimateReal, HalfbandRealState, HalfbandState, RealToComplex,
     RealToComplexState,
 };
-use sdrk::{C32, CQ15, ComplexSample, Fallback, Q15, Sdrk};
+use sdrk::{C32, CQ15, ComplexSample, Q15, Scalar, Sdrk};
 use sdrk_core::{RealSample, Reference};
 
 use super::{
@@ -56,7 +56,7 @@ const HB_M: usize = 12;
 const HB_ATTENUATION_DB: f64 = 70.0;
 
 /// A real sample type of the halfband entries: `f32` or Q15.
-pub(crate) trait Scalar: RealNoise + Copy + Default + 'static {
+pub(crate) trait HalfbandReal: RealNoise + Copy + Default + 'static {
     /// Whether this is the Q15 type.
     const Q15: bool;
     /// A tap from the `f64` design (Q15: rounded, saturated).
@@ -69,7 +69,7 @@ pub(crate) trait Scalar: RealNoise + Copy + Default + 'static {
     fn from_q15_lib(v: i16) -> Self;
 }
 
-impl Scalar for f32 {
+impl HalfbandReal for f32 {
     const Q15: bool = false;
     fn design(h: f64) -> Self {
         h as f32
@@ -85,7 +85,7 @@ impl Scalar for f32 {
     }
 }
 
-impl Scalar for Q15 {
+impl HalfbandReal for Q15 {
     const Q15: bool = true;
     fn design(h: f64) -> Self {
         Q15((h * 32768.0).round().clamp(-32768.0, 32767.0) as i16)
@@ -109,7 +109,7 @@ fn design_taps() -> Vec<f64> {
     h
 }
 
-fn taps_of<S: Scalar>() -> Vec<S> {
+fn taps_of<S: HalfbandReal>() -> Vec<S> {
     design_taps().into_iter().map(S::design).collect()
 }
 
@@ -232,7 +232,7 @@ impl CmsisHalfband {
 /// `C32` and `CQ15` for the halfband entries.
 pub(crate) trait HbCx: ComplexSample + SquelchSample + Copy + Default + 'static
 where
-    <Self as ComplexSample>::Real: Scalar,
+    <Self as ComplexSample>::Real: HalfbandReal,
 {
     /// liquid-dsp's `resamp2_crcf` decimator (`C32` only).
     fn liquid_decim(_taps: &[f32], _input: &[Self], _simd: bool) -> Option<Ext<Self>> {
@@ -357,8 +357,8 @@ impl HbCx for CQ15 {
 enum Side {
     /// Our kernel through the facade.
     Simd,
-    /// Our fallback.
-    Fallback,
+    /// Our scalar.
+    Scalar,
 }
 
 impl From<BiquadEntry> for Side {
@@ -366,7 +366,7 @@ impl From<BiquadEntry> for Side {
         if e == BiquadEntry::Simd {
             Side::Simd
         } else {
-            Side::Fallback
+            Side::Scalar
         }
     }
 }
@@ -386,7 +386,7 @@ fn halfband_decimate<T: ComplexSample, B: HalfbandDecimate<T>>(
 /// `halfband_decimate` for `C32` and `CQ15`.
 pub(crate) struct DecimateK<T: HbCx>
 where
-    <T as ComplexSample>::Real: Scalar,
+    <T as ComplexSample>::Real: HalfbandReal,
 {
     input: Aligned<T>,
     out: Aligned<T>,
@@ -398,7 +398,7 @@ where
 
 impl<T: HbCx> DecimateK<T>
 where
-    <T as ComplexSample>::Real: Scalar,
+    <T as ComplexSample>::Real: HalfbandReal,
 {
     pub(crate) fn new(rng: &mut Pcg32, layout: Layout, entry: BiquadEntry) -> Self {
         assert!(
@@ -440,9 +440,9 @@ where
 
 impl<T: HbCx> Kernel for DecimateK<T>
 where
-    <T as ComplexSample>::Real: Scalar,
+    <T as ComplexSample>::Real: HalfbandReal,
     Sdrk: HalfbandDecimate<T>,
-    Fallback: HalfbandDecimate<T>,
+    Scalar: HalfbandDecimate<T>,
     Reference: HalfbandDecimate<T>,
 {
     fn run(&mut self, which: Impl, k: usize) {
@@ -452,8 +452,8 @@ where
                 Impl::Ours => {
                     halfband_decimate(&Sdrk, &mut self.state, &self.input, &mut self.out);
                 }
-                Impl::Fallback => {
-                    halfband_decimate(&Fallback, &mut self.state, &self.input, &mut self.out);
+                Impl::Scalar => {
+                    halfband_decimate(&Scalar, &mut self.state, &self.input, &mut self.out);
                 }
                 _ => (ext.as_mut().expect("external implementation").run)(),
             }
@@ -480,7 +480,7 @@ where
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Fallback => true,
+            Impl::Scalar => true,
             Impl::Ours => self.side == Side::Simd,
             Impl::Liquid | Impl::Cmsis => self.external(which).is_some(),
             _ => false,
@@ -497,7 +497,7 @@ where
             Impl::Cmsis => describe_cmsis(
                 "arm_fir_q15 (24 taps) on the even samples, arm_scale_q15 (centre tap) on the odd samples and arm_add_q15 (a composition: CMSIS-DSP has no halfband decimator)",
             ),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -505,7 +505,7 @@ where
 
 fn values<T: ComplexSample>(x: &[T]) -> Vec<f64>
 where
-    <T as ComplexSample>::Real: Scalar,
+    <T as ComplexSample>::Real: HalfbandReal,
 {
     x.iter()
         .flat_map(|v| [v.re().value(), v.im().value()])
@@ -528,7 +528,7 @@ fn halfband_decimate_real<S: sdrk_core::RealSample, B: HalfbandDecimateReal<S>>(
 }
 
 /// `halfband_decimate_real` for `f32` and Q15.
-pub(crate) struct DecimateRealK<S: Scalar> {
+pub(crate) struct DecimateRealK<S: HalfbandReal> {
     input: Aligned<S>,
     out: Aligned<S>,
     taps: Vec<S>,
@@ -537,7 +537,7 @@ pub(crate) struct DecimateRealK<S: Scalar> {
     n: usize,
 }
 
-impl<S: Scalar> DecimateRealK<S> {
+impl<S: HalfbandReal> DecimateRealK<S> {
     pub(crate) fn new(rng: &mut Pcg32, layout: Layout, entry: BiquadEntry) -> Self {
         assert!(
             layout.n % 2 == 0,
@@ -597,10 +597,10 @@ impl<S: Scalar> DecimateRealK<S> {
     }
 }
 
-impl<S: Scalar> Kernel for DecimateRealK<S>
+impl<S: HalfbandReal> Kernel for DecimateRealK<S>
 where
     Sdrk: HalfbandDecimateReal<S>,
-    Fallback: HalfbandDecimateReal<S>,
+    Scalar: HalfbandDecimateReal<S>,
     Reference: HalfbandDecimateReal<S>,
 {
     fn run(&mut self, which: Impl, k: usize) {
@@ -610,8 +610,8 @@ where
                 Impl::Ours => {
                     halfband_decimate_real(&Sdrk, &mut self.state, &self.input, &mut self.out);
                 }
-                Impl::Fallback => {
-                    halfband_decimate_real(&Fallback, &mut self.state, &self.input, &mut self.out);
+                Impl::Scalar => {
+                    halfband_decimate_real(&Scalar, &mut self.state, &self.input, &mut self.out);
                 }
                 _ => (ext.as_mut().expect("external implementation").run)(),
             }
@@ -639,7 +639,7 @@ where
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Fallback => true,
+            Impl::Scalar => true,
             Impl::Ours => self.side == Side::Simd,
             Impl::Liquid | Impl::Cmsis => self.external(which).is_some(),
             _ => false,
@@ -656,7 +656,7 @@ where
             Impl::Cmsis => describe_cmsis(
                 "arm_fir_q15 (24 taps) on the even samples, arm_scale_q15 (centre tap) on the odd samples and arm_add_q15 (a composition: CMSIS-DSP has no halfband decimator)",
             ),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -680,7 +680,7 @@ fn real_to_complex<T: ComplexSample, B: RealToComplex<T>>(
 /// `real_to_complex` for `C32` and `CQ15`.
 pub(crate) struct RealToComplexK<T: HbCx>
 where
-    <T as ComplexSample>::Real: Scalar,
+    <T as ComplexSample>::Real: HalfbandReal,
 {
     input: Aligned<<T as ComplexSample>::Real>,
     out: Aligned<T>,
@@ -692,7 +692,7 @@ where
 
 impl<T: HbCx> RealToComplexK<T>
 where
-    <T as ComplexSample>::Real: Scalar,
+    <T as ComplexSample>::Real: HalfbandReal,
 {
     pub(crate) fn new(rng: &mut Pcg32, layout: Layout, entry: BiquadEntry) -> Self {
         assert!(
@@ -726,7 +726,7 @@ where
         match which {
             // liquid-dsp's firhilbf exists for `C32` only (`T::liquid_hilbert` is `None`).
             Impl::Liquid => T::liquid_hilbert(&self.taps, &self.input, self.side == Side::Simd),
-            // The SIMD entry compares with the SSE2 build, the fallback entry with the generic
+            // The SIMD entry compares with the SSE2 build, the scalar entry with the generic
             // code.
             Impl::Airspy => T::airspy(&self.taps, &self.input, self.side == Side::Simd),
             _ => None,
@@ -736,9 +736,9 @@ where
 
 impl<T: HbCx> Kernel for RealToComplexK<T>
 where
-    <T as ComplexSample>::Real: Scalar,
+    <T as ComplexSample>::Real: HalfbandReal,
     Sdrk: RealToComplex<T>,
-    Fallback: RealToComplex<T>,
+    Scalar: RealToComplex<T>,
     Reference: RealToComplex<T>,
 {
     fn run(&mut self, which: Impl, k: usize) {
@@ -746,8 +746,8 @@ where
         for _ in 0..k {
             match which {
                 Impl::Ours => real_to_complex(&Sdrk, &mut self.state, &self.input, &mut self.out),
-                Impl::Fallback => {
-                    real_to_complex(&Fallback, &mut self.state, &self.input, &mut self.out);
+                Impl::Scalar => {
+                    real_to_complex(&Scalar, &mut self.state, &self.input, &mut self.out);
                 }
                 _ => (ext.as_mut().expect("external implementation").run)(),
             }
@@ -774,7 +774,7 @@ where
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Fallback => true,
+            Impl::Scalar => true,
             Impl::Ours => self.side == Side::Simd,
             Impl::Liquid | Impl::Airspy => self.external(which).is_some(),
             _ => false,
@@ -788,7 +788,7 @@ where
                 true,
                 self.side == Side::Simd,
             ),
-            Impl::Airspy if <<T as ComplexSample>::Real as Scalar>::Q15 => describe_airspy(
+            Impl::Airspy if <<T as ComplexSample>::Real as HalfbandReal>::Q15 => describe_airspy(
                 "iqconverter_int16 (truncating >> 15, 32-bit accumulator, the odd samples halved)",
                 "",
             ),
@@ -800,7 +800,7 @@ where
                     " (generic code)"
                 },
             ),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -813,7 +813,7 @@ where
 /// `halfband_decimate` replaces.
 pub(crate) struct FirDecimateX2K<T: HbCx>
 where
-    <T as ComplexSample>::Real: Scalar,
+    <T as ComplexSample>::Real: HalfbandReal,
 {
     input: Aligned<T>,
     out: Aligned<T>,
@@ -834,7 +834,7 @@ fn fir_decimate<T: ComplexSample, B: FirDecimate<T>>(
 
 impl<T: HbCx> FirDecimateX2K<T>
 where
-    <T as ComplexSample>::Real: Scalar,
+    <T as ComplexSample>::Real: HalfbandReal,
 {
     pub(crate) fn new(rng: &mut Pcg32, layout: Layout) -> Self {
         assert!(
@@ -865,17 +865,17 @@ where
 
 impl<T: HbCx> Kernel for FirDecimateX2K<T>
 where
-    <T as ComplexSample>::Real: Scalar,
+    <T as ComplexSample>::Real: HalfbandReal,
     Sdrk: FirDecimate<T>,
-    Fallback: FirDecimate<T>,
+    Scalar: FirDecimate<T>,
     Reference: FirDecimate<T>,
 {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
                 Impl::Ours => fir_decimate(&Sdrk, &mut self.state, &self.input, &mut self.out),
-                Impl::Fallback => {
-                    fir_decimate(&Fallback, &mut self.state, &self.input, &mut self.out);
+                Impl::Scalar => {
+                    fir_decimate(&Scalar, &mut self.state, &self.input, &mut self.out);
                 }
                 other => unreachable!("fir_decimate by 2 has no {other:?}"),
             }
@@ -895,12 +895,12 @@ where
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
-        if which == Impl::Fallback {
-            "sdrk fallback"
+        if which == Impl::Scalar {
+            "sdrk scalar"
         } else {
             "sdrk"
         }
@@ -911,7 +911,7 @@ where
 /// `real_to_complex` replaces (`u[n] = x[n] (-j)^n`, the half of the components being zero).
 pub(crate) struct ShiftedK<T: HbCx>
 where
-    <T as ComplexSample>::Real: Scalar,
+    <T as ComplexSample>::Real: HalfbandReal,
 {
     input: Aligned<<T as ComplexSample>::Real>,
     shifted: Aligned<T>,
@@ -956,7 +956,7 @@ where
 
 impl<T: HbCx> ShiftedK<T>
 where
-    <T as ComplexSample>::Real: Scalar,
+    <T as ComplexSample>::Real: HalfbandReal,
 {
     pub(crate) fn new(rng: &mut Pcg32, layout: Layout) -> Self {
         assert!(
@@ -985,9 +985,9 @@ where
 
 impl<T: HbCx> Kernel for ShiftedK<T>
 where
-    <T as ComplexSample>::Real: Scalar + Negate,
+    <T as ComplexSample>::Real: HalfbandReal + Negate,
     Sdrk: HalfbandDecimate<T>,
-    Fallback: HalfbandDecimate<T>,
+    Scalar: HalfbandDecimate<T>,
     Reference: RealToComplex<T>,
 {
     fn run(&mut self, which: Impl, k: usize) {
@@ -997,8 +997,8 @@ where
                 Impl::Ours => {
                     halfband_decimate(&Sdrk, &mut self.state, &self.shifted, &mut self.out);
                 }
-                Impl::Fallback => {
-                    halfband_decimate(&Fallback, &mut self.state, &self.shifted, &mut self.out);
+                Impl::Scalar => {
+                    halfband_decimate(&Scalar, &mut self.state, &self.shifted, &mut self.out);
                 }
                 other => unreachable!("the shifted halfband has no {other:?}"),
             }
@@ -1018,12 +1018,12 @@ where
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
-        if which == Impl::Fallback {
-            "sdrk fallback"
+        if which == Impl::Scalar {
+            "sdrk scalar"
         } else {
             "sdrk"
         }
@@ -1044,13 +1044,13 @@ mod tests {
             ("halfband_decimate_real_q15", 60.0),
             ("real_to_complex", 100.0),
             ("real_to_complex_cq15", 60.0),
-            ("halfband_decimate_fallback", 100.0),
-            ("halfband_decimate_cq15_fallback", 60.0),
-            ("halfband_decimate_real_fallback", 100.0),
-            ("halfband_decimate_real_q15_fallback", 60.0),
+            ("halfband_decimate_scalar", 100.0),
+            ("halfband_decimate_cq15_scalar", 60.0),
+            ("halfband_decimate_real_scalar", 100.0),
+            ("halfband_decimate_real_q15_scalar", 60.0),
             ("real_to_complex_airspy", 100.0),
-            ("real_to_complex_fallback", 100.0),
-            ("real_to_complex_cq15_fallback", 60.0),
+            ("real_to_complex_scalar", 100.0),
+            ("real_to_complex_cq15_scalar", 60.0),
             ("halfband_ref_fir_decimate", 100.0),
             ("halfband_ref_fir_decimate_cq15", 60.0),
             ("halfband_ref_shifted", 100.0),

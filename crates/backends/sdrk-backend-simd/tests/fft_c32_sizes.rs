@@ -1,5 +1,5 @@
 //! The `C32` FFT at every size from 16 to 65 536, against an f64 transform: on noise the SIMD
-//! backend must stay within 1 dB of the accuracy of the fallback (and far inside the 110 dB
+//! backend must stay within 1 dB of the accuracy of the scalar (and far inside the 110 dB
 //! contract) for both directions and for plans over their own table, over a subsampled
 //! 4096-point table and over the static 4096-point table of `sdrk-core` (a table stride of
 //! `4096 / n`); inputs that hit special cases of the passes must stay above 125 dB.
@@ -15,7 +15,7 @@ mod common;
 use common::{Rng, c32_noise, db, powers_exact, snr_db_exact as snr_db};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
-use sdrk_core::{C32, Fallback};
+use sdrk_core::{C32, Scalar};
 
 /// The sizes of the plans: every power of two from 16 to 65 536.
 const SIZES: [usize; 13] = [
@@ -55,28 +55,28 @@ fn fft_f64(x: &[C32], inverse: bool) -> Vec<(f64, f64)> {
     a
 }
 
-/// The SNR of the SIMD backend and of the fallback over `inputs` with `plan` (the energies of all
+/// The SNR of the SIMD backend and of the scalar over `inputs` with `plan` (the energies of all
 /// inputs summed, so that short transforms are judged on as many samples as long ones).
 fn snrs<Tw: AsRef<[C32]>>(
     plan: &FftPlan<C32, Tw>,
     inputs: &[Vec<C32>],
     dir: Direction,
 ) -> (f64, f64) {
-    let (mut ours_e, mut fallback_e) = ((0.0, 0.0), (0.0, 0.0));
+    let (mut ours_e, mut scalar_e) = ((0.0, 0.0), (0.0, 0.0));
     for x in inputs {
         let want = fft_f64(x, dir == Direction::Inverse);
         let mut ours = x.clone();
         let scale = Simd.fft(plan, &mut ours, dir, Scaling::Default).unwrap();
-        let mut fallback = x.clone();
-        let fallback_scale = Fallback
-            .fft(plan, &mut fallback, dir, Scaling::Default)
+        let mut scalar = x.clone();
+        let scalar_scale = Scalar
+            .fft(plan, &mut scalar, dir, Scaling::Default)
             .unwrap();
-        assert_eq!(scale, fallback_scale);
-        let (o, f) = (powers_exact(&want, &ours), powers_exact(&want, &fallback));
+        assert_eq!(scale, scalar_scale);
+        let (o, f) = (powers_exact(&want, &ours), powers_exact(&want, &scalar));
         ours_e = (ours_e.0 + o.0, ours_e.1 + o.1);
-        fallback_e = (fallback_e.0 + f.0, fallback_e.1 + f.1);
+        scalar_e = (scalar_e.0 + f.0, scalar_e.1 + f.1);
     }
-    (db(ours_e.0, ours_e.1), db(fallback_e.0, fallback_e.1))
+    (db(ours_e.0, ours_e.1), db(scalar_e.0, scalar_e.1))
 }
 
 /// Random inputs of `n` points with `65536` samples in total.
@@ -86,16 +86,16 @@ fn noise_batches(rng: &mut Rng, n: usize, amp: f32) -> Vec<Vec<C32>> {
         .collect()
 }
 
-/// The backend is at most 1 dB less accurate than the fallback and above `floor`.
-fn check(n: usize, what: &str, (ours, fallback): (f64, f64), floor: f64) {
+/// The backend is at most 1 dB less accurate than the scalar and above `floor`.
+fn check(n: usize, what: &str, (ours, scalar): (f64, f64), floor: f64) {
     assert!(
-        ours >= fallback - 1.0 && ours >= floor,
-        "n={n} {what}: {ours:.2} dB, fallback {fallback:.2} dB"
+        ours >= scalar - 1.0 && ours >= floor,
+        "n={n} {what}: {ours:.2} dB, scalar {scalar:.2} dB"
     );
 }
 
 #[test]
-fn fft_c32_every_size_within_1_db_of_the_fallback() {
+fn fft_c32_every_size_within_1_db_of_the_scalar() {
     let mut rng = Rng::new(60);
     for n in SIZES {
         let plan = FftPlan::<C32, _>::new(n, vec![C32::default(); n / 2]).unwrap();

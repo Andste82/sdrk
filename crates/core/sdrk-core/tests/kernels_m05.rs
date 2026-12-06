@@ -18,7 +18,7 @@ use sdrk_core::kernels::convert::{Convert, ConvertReal};
 use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::timing::{Delay, RatioKind, Timing};
-use sdrk_core::{C32, CQ15, Error, Fallback, Q15, Rate, Sample};
+use sdrk_core::{C32, CQ15, Error, Q15, Rate, Sample, Scalar};
 use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat, SdrkError, formats};
 
 fn lcg(state: &mut u64) -> u32 {
@@ -36,13 +36,13 @@ fn unit(state: &mut u64) -> f32 {
 
 fn conv_c32(f: &SampleFormat, bytes: &[u8], n: usize) -> Vec<C32> {
     let mut out = vec![C32::ZERO; n];
-    assert_eq!(Fallback.convert(f, bytes, &mut out).unwrap(), n);
+    assert_eq!(Scalar.convert(f, bytes, &mut out).unwrap(), n);
     out
 }
 
 fn conv_cq15(f: &SampleFormat, bytes: &[u8], n: usize) -> Vec<CQ15> {
     let mut out = vec![CQ15::ZERO; n];
-    assert_eq!(Fallback.convert(f, bytes, &mut out).unwrap(), n);
+    assert_eq!(Scalar.convert(f, bytes, &mut out).unwrap(), n);
     out
 }
 
@@ -161,16 +161,12 @@ fn convert_real_formats() {
     let mut qv = [Q15(0); 2];
     let rs16 = [0x00, 0x40, 0x00, 0xC0];
     assert_eq!(
-        Fallback
-            .convert_real(&formats::RS16, &rs16, &mut f)
-            .unwrap(),
+        Scalar.convert_real(&formats::RS16, &rs16, &mut f).unwrap(),
         2
     );
     assert_eq!(f, [0.5, -0.5]);
     assert_eq!(
-        Fallback
-            .convert_real(&formats::RS16, &rs16, &mut qv)
-            .unwrap(),
+        Scalar.convert_real(&formats::RS16, &rs16, &mut qv).unwrap(),
         2
     );
     assert_eq!(qv, [Q15(16384), Q15(-16384)]);
@@ -179,16 +175,12 @@ fn convert_real_formats() {
         .flat_map(|v| v.to_le_bytes())
         .collect();
     assert_eq!(
-        Fallback
-            .convert_real(&formats::RF32, &rf32, &mut f)
-            .unwrap(),
+        Scalar.convert_real(&formats::RF32, &rf32, &mut f).unwrap(),
         2
     );
     assert_eq!(f, [1.5, -0.25]);
     assert_eq!(
-        Fallback
-            .convert_real(&formats::RF32, &rf32, &mut qv)
-            .unwrap(),
+        Scalar.convert_real(&formats::RF32, &rf32, &mut qv).unwrap(),
         2
     );
     assert_eq!(qv, [Q15(32767), Q15(-8192)]);
@@ -251,24 +243,24 @@ fn convert_32_bit_containers_use_f64_beyond_24_bits() {
 fn convert_error_cases() {
     let mut out = [C32::ZERO; 4];
     // Partial samples and partial packing groups.
-    let e = Fallback
+    let e = Scalar
         .convert(&formats::CS16, &[0; 5], &mut out)
         .unwrap_err();
     assert_eq!(e, Error::InvalidParameter("partial sample"));
     assert!(matches!(
-        Fallback.convert(&formats::PACKED12, &[0; 4], &mut out),
+        Scalar.convert(&formats::PACKED12, &[0; 4], &mut out),
         Err(Error::InvalidParameter("partial sample"))
     ));
     assert!(matches!(
-        Fallback.convert(&formats::PACKED10, &[0; 7], &mut out),
+        Scalar.convert(&formats::PACKED10, &[0; 7], &mut out),
         Err(Error::InvalidParameter("partial sample"))
     ));
     assert!(matches!(
-        Fallback.convert(&formats::CS16_PLANAR, &[0; 6], &mut out),
+        Scalar.convert(&formats::CS16_PLANAR, &[0; 6], &mut out),
         Err(Error::InvalidParameter("partial sample"))
     ));
     // Output too small.
-    let e = Fallback
+    let e = Scalar
         .convert(&formats::CS16, &[0; 12], &mut out[..2])
         .unwrap_err();
     assert_eq!(e, Error::BufferTooSmall { needed: 3, got: 2 });
@@ -283,26 +275,26 @@ fn convert_error_cases() {
     )
     .unwrap();
     assert!(matches!(
-        Fallback.convert(&bits1, &[0; 4], &mut out),
+        Scalar.convert(&bits1, &[0; 4], &mut out),
         Err(Error::Unsupported(_))
     ));
     // Wrong layout for the trait.
     assert!(matches!(
-        Fallback.convert(&formats::RS16, &[0; 4], &mut out),
+        Scalar.convert(&formats::RS16, &[0; 4], &mut out),
         Err(Error::InvalidParameter(_))
     ));
     let mut real = [0f32; 4];
     assert!(matches!(
-        Fallback.convert_real(&formats::CS16, &[0; 4], &mut real),
+        Scalar.convert_real(&formats::CS16, &[0; 4], &mut real),
         Err(Error::InvalidParameter(_))
     ));
     // Error classification.
     assert_eq!(e.kind(), sdrk_device::ErrorKind::BufferTooSmall);
     // Empty input is fine and a larger output only gets the decoded prefix.
-    assert_eq!(Fallback.convert(&formats::CS16, &[], &mut out).unwrap(), 0);
+    assert_eq!(Scalar.convert(&formats::CS16, &[], &mut out).unwrap(), 0);
     out = [C32::new(9.0, 9.0); 4];
     assert_eq!(
-        Fallback
+        Scalar
             .convert(&formats::CS16, &[0, 0, 0, 0], &mut out)
             .unwrap(),
         1
@@ -372,15 +364,15 @@ fn phase_is_continuous_across_calls_and_retunes() {
     let input = [C32::new(1.0, 0.0); 100];
     let mut one = [C32::ZERO; 100];
     let mut nco = Nco::new(123.0, rate).unwrap();
-    Fallback.rotate(&mut nco, &input, &mut one).unwrap();
+    Scalar.rotate(&mut nco, &input, &mut one).unwrap();
     assert_eq!(nco.phase(), nco.increment().wrapping_mul(100));
 
     // Two calls equal one call.
     let mut two = [C32::ZERO; 100];
     let mut nco2 = Nco::new(123.0, rate).unwrap();
     let (a, b) = two.split_at_mut(37);
-    Fallback.rotate(&mut nco2, &input[..37], a).unwrap();
-    Fallback.rotate(&mut nco2, &input[37..], b).unwrap();
+    Scalar.rotate(&mut nco2, &input[..37], a).unwrap();
+    Scalar.rotate(&mut nco2, &input[37..], b).unwrap();
     assert_eq!(one, two);
     assert_eq!(nco, nco2);
 
@@ -388,18 +380,16 @@ fn phase_is_continuous_across_calls_and_retunes() {
     // the retune sits at the phase reached so far.
     let mut nco3 = Nco::new(123.0, rate).unwrap();
     let mut out = [C32::ZERO; 50];
-    Fallback.rotate(&mut nco3, &input[..50], &mut out).unwrap();
+    Scalar.rotate(&mut nco3, &input[..50], &mut out).unwrap();
     let phase = nco3.phase();
     nco3.set_frequency(-77.0, rate).unwrap();
     assert_eq!(nco3.phase(), phase);
     let mut next = [C32::ZERO; 1];
-    Fallback.rotate(&mut nco3, &input[..1], &mut next).unwrap();
+    Scalar.rotate(&mut nco3, &input[..1], &mut next).unwrap();
     let mut expect = [C32::ZERO; 1];
     let mut probe = Nco::from_increment(0);
     probe.set_phase(phase);
-    Fallback
-        .rotate(&mut probe, &input[..1], &mut expect)
-        .unwrap();
+    Scalar.rotate(&mut probe, &input[..1], &mut expect).unwrap();
     assert_eq!(next, expect);
 }
 
@@ -409,7 +399,7 @@ fn rotate_by_known_angles() {
     let mut nco = Nco::from_increment(1 << 30);
     let input = [q(16384, 0); 4];
     let mut out = [CQ15::ZERO; 4];
-    Fallback.rotate(&mut nco, &input, &mut out).unwrap();
+    Scalar.rotate(&mut nco, &input, &mut out).unwrap();
     assert_eq!(out[0], q(16384, 0));
     assert_eq!(out[1], q(0, 16384));
     assert_eq!(out[2], q(-16384, 0));
@@ -420,7 +410,7 @@ fn rotate_by_known_angles() {
     let mut nco = Nco::from_increment(1 << 30);
     let input = [C32::new(1.0, 0.0); 4];
     let mut out = [C32::ZERO; 4];
-    Fallback.rotate(&mut nco, &input, &mut out).unwrap();
+    Scalar.rotate(&mut nco, &input, &mut out).unwrap();
     for (o, (re, im)) in out
         .iter()
         .zip([(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)])
@@ -440,7 +430,7 @@ fn rotate_with_zero_frequency_is_the_identity() {
         .collect();
     let mut out = vec![C32::ZERO; c32.len()];
     let mut nco = Nco::from_increment(0);
-    Fallback.rotate(&mut nco, &c32, &mut out).unwrap();
+    Scalar.rotate(&mut nco, &c32, &mut out).unwrap();
     assert_eq!(out, c32);
     assert_eq!(nco.phase(), 0);
 
@@ -455,14 +445,14 @@ fn rotate_with_zero_frequency_is_the_identity() {
         })
         .collect();
     let mut out = vec![CQ15::ZERO; small.len()];
-    Fallback
+    Scalar
         .rotate(&mut Nco::from_increment(0), &small, &mut out)
         .unwrap();
     assert_eq!(out, small);
     let full: Vec<CQ15> = (0..1000)
         .map(|_| q(lcg(&mut s) as i16, lcg(&mut s) as i16))
         .collect();
-    Fallback
+    Scalar
         .rotate(&mut Nco::from_increment(0), &full, &mut out)
         .unwrap();
     for (o, i) in out.iter().zip(&full) {
@@ -475,7 +465,7 @@ fn rotate_with_zero_frequency_is_the_identity() {
 fn rotate_argument_checks_and_empty_input() {
     let mut nco = Nco::from_increment(99);
     let mut out = [C32::ZERO; 2];
-    let e = Fallback
+    let e = Scalar
         .rotate(&mut nco, &[C32::ZERO; 3], &mut out)
         .unwrap_err();
     assert_eq!(
@@ -486,8 +476,8 @@ fn rotate_argument_checks_and_empty_input() {
         }
     );
     assert_eq!(nco.phase(), 0, "a failed call leaves the oscillator alone");
-    Rotate::<C32>::rotate(&Fallback, &mut nco, &[], &mut []).unwrap();
-    Rotate::<CQ15>::rotate(&Fallback, &mut nco, &[], &mut []).unwrap();
+    Rotate::<C32>::rotate(&Scalar, &mut nco, &[], &mut []).unwrap();
+    Rotate::<CQ15>::rotate(&Scalar, &mut nco, &[], &mut []).unwrap();
     assert_eq!(nco.phase(), 0);
 }
 
@@ -500,12 +490,12 @@ fn rotate_handles_extreme_inputs() {
         C32::new(f32::MAX, f32::MIN),
     ];
     let mut out = [C32::ZERO; 3];
-    Fallback
+    Scalar
         .rotate(&mut Nco::from_increment(12345), &nan, &mut out)
         .unwrap();
     assert!(out[0].re.is_nan() || out[0].im.is_nan());
     let mut out = [C32::new(1.0, 1.0); 3];
-    Fallback
+    Scalar
         .rotate(&mut Nco::from_increment(12345), &[C32::ZERO; 3], &mut out)
         .unwrap();
     assert_eq!(out, [C32::ZERO; 3]);
@@ -514,7 +504,7 @@ fn rotate_handles_extreme_inputs() {
     let mut out = [CQ15::ZERO; 3];
     let mut nco = Nco::from_increment(1 << 29);
     nco.set_phase(1 << 29);
-    Fallback.rotate(&mut nco, &full, &mut out).unwrap();
+    Scalar.rotate(&mut nco, &full, &mut out).unwrap();
     // 45 degrees: (-1 - j) * (0.7071 + 0.7071 j) = -1.414 j, so the imaginary part saturates.
     assert_eq!(out[0], q(0, -32768));
     // 90 degrees: (-1 - j) * j = 1 - j; sin(90 degrees) is 32767/32768 in the table.
@@ -571,7 +561,7 @@ fn fir_impulse_response_equals_the_taps() {
     let mut x = [C32::ZERO; 16];
     x[0] = C32::new(1.0, -2.0);
     let mut y = [C32::ZERO; 16];
-    Fallback.fir(&mut st, &x, &mut y).unwrap();
+    Scalar.fir(&mut st, &x, &mut y).unwrap();
     for (k, o) in y.iter().enumerate() {
         let t = h.get(k).copied().unwrap_or(0.0);
         assert_eq!(*o, C32::new(t, -2.0 * t), "tap {k}");
@@ -583,7 +573,7 @@ fn fir_impulse_response_equals_the_taps() {
     let mut x = [CQ15::ZERO; 16];
     x[0] = q(32767, 0);
     let mut y = [CQ15::ZERO; 16];
-    Fallback.fir(&mut st, &x, &mut y).unwrap();
+    Scalar.fir(&mut st, &x, &mut y).unwrap();
     for (k, o) in y.iter().enumerate() {
         let t = i32::from(hq.get(k).map_or(0, |v| v.0));
         assert!((i32::from(o.re.0) - t).abs() <= 1, "tap {k}: {o:?}");
@@ -598,7 +588,7 @@ fn fir_history_and_reset() {
     let mut st = FirState::<C32, _, _>::new([1.0f32, 1.0, 1.0, 1.0], [C32::ZERO; 3]).unwrap();
     let input: Vec<C32> = (1..=5).map(|i| C32::new(i as f32, 0.0)).collect();
     let mut out = [C32::ZERO; 5];
-    Fallback.fir(&mut st, &input, &mut out).unwrap();
+    Scalar.fir(&mut st, &input, &mut out).unwrap();
     assert_eq!(out.map(|c| c.re), [1.0, 3.0, 6.0, 10.0, 14.0]);
     assert_eq!(
         st.history().iter().map(|c| c.re).collect::<Vec<_>>(),
@@ -606,7 +596,7 @@ fn fir_history_and_reset() {
     );
     // A short block shifts the history.
     let mut one = [C32::ZERO; 1];
-    Fallback
+    Scalar
         .fir(&mut st, &[C32::new(6.0, 0.0)], &mut one)
         .unwrap();
     assert_eq!(one[0].re, 6.0 + 5.0 + 4.0 + 3.0);
@@ -615,14 +605,14 @@ fn fir_history_and_reset() {
         [4.0, 5.0, 6.0]
     );
     // Empty blocks change nothing.
-    Fallback.fir(&mut st, &[], &mut []).unwrap();
+    Scalar.fir(&mut st, &[], &mut []).unwrap();
     assert_eq!(
         st.history().iter().map(|c| c.re).collect::<Vec<_>>(),
         [4.0, 5.0, 6.0]
     );
     st.reset();
     assert_eq!(st.history(), &[C32::ZERO; 3]);
-    Fallback
+    Scalar
         .fir(&mut st, &[C32::new(1.0, 0.0)], &mut one)
         .unwrap();
     assert_eq!(one[0].re, 1.0);
@@ -632,9 +622,7 @@ fn fir_history_and_reset() {
 fn fir_rejects_mismatched_lengths() {
     let mut st = FirState::<CQ15, _, _>::new([Q15(100)], [] as [CQ15; 0]).unwrap();
     let mut out = [CQ15::ZERO; 1];
-    let e = Fallback
-        .fir(&mut st, &[CQ15::ZERO; 2], &mut out)
-        .unwrap_err();
+    let e = Scalar.fir(&mut st, &[CQ15::ZERO; 2], &mut out).unwrap_err();
     assert_eq!(
         e,
         Error::LengthMismatch {
@@ -654,20 +642,18 @@ fn fir_extremes() {
         C32::new(1.0, f32::NEG_INFINITY),
     ];
     let mut y = [C32::ZERO; 3];
-    Fallback.fir(&mut st, &x, &mut y).unwrap();
+    Scalar.fir(&mut st, &x, &mut y).unwrap();
     assert!(y[0].re.is_nan() && y[1].re.is_nan());
     // Q15: eight taps of 0.25 on DC at full scale saturate instead of wrapping.
     let mut st = FirState::<CQ15, _, _>::new([Q15(8192); 8], [CQ15::ZERO; 7]).unwrap();
     let x = [q(32767, -32768); 32];
     let mut y = [CQ15::ZERO; 32];
-    Fallback.fir(&mut st, &x, &mut y).unwrap();
+    Scalar.fir(&mut st, &x, &mut y).unwrap();
     assert_eq!(y[31], q(32767, -32768));
     assert_eq!(y[0], q(8192, -8192));
     // Silence in, silence out.
     let mut st = FirState::<CQ15, _, _>::new([Q15(-32768); 3], [CQ15::ZERO; 2]).unwrap();
-    Fallback
-        .fir(&mut st, &[CQ15::ZERO; 8], &mut y[..8])
-        .unwrap();
+    Scalar.fir(&mut st, &[CQ15::ZERO; 8], &mut y[..8]).unwrap();
     assert!(y[..8].iter().all(|s| *s == CQ15::ZERO));
 }
 
@@ -794,19 +780,19 @@ mod against_the_reference {
             let bytes = random_bytes(f.bytes_for_samples(n).unwrap(), i as u64 + 1);
             if f.layout() == Layout::Real {
                 let (mut a, mut b) = (vec![0f32; n], vec![0f32; n]);
-                Fallback.convert_real(f, &bytes, &mut a).unwrap();
+                Scalar.convert_real(f, &bytes, &mut a).unwrap();
                 Reference.convert_real(f, &bytes, &mut b).unwrap();
                 assert!(
                     a.iter().zip(&b).all(|(x, y)| x.to_bits() == y.to_bits()),
                     "format {i}"
                 );
                 let (mut a, mut b) = (vec![Q15(0); n], vec![Q15(0); n]);
-                Fallback.convert_real(f, &bytes, &mut a).unwrap();
+                Scalar.convert_real(f, &bytes, &mut a).unwrap();
                 Reference.convert_real(f, &bytes, &mut b).unwrap();
                 assert_eq!(a, b, "format {i}");
             } else {
                 let (mut a, mut b) = (vec![C32::ZERO; n], vec![C32::ZERO; n]);
-                Fallback.convert(f, &bytes, &mut a).unwrap();
+                Scalar.convert(f, &bytes, &mut a).unwrap();
                 Reference.convert(f, &bytes, &mut b).unwrap();
                 let bits = |v: &[C32]| {
                     v.iter()
@@ -815,7 +801,7 @@ mod against_the_reference {
                 };
                 assert_eq!(bits(&a), bits(&b), "format {i}");
                 let (mut a, mut b) = (vec![CQ15::ZERO; n], vec![CQ15::ZERO; n]);
-                Fallback.convert(f, &bytes, &mut a).unwrap();
+                Scalar.convert(f, &bytes, &mut a).unwrap();
                 Reference.convert(f, &bytes, &mut b).unwrap();
                 assert_eq!(a, b, "format {i}");
             }
@@ -830,7 +816,7 @@ mod against_the_reference {
         for (f, name) in [(formats::CU8, "cu8"), (formats::CS8, "cs8")] {
             let n = pairs.len() / 2;
             let (mut a, mut b) = (vec![CQ15::ZERO; n], vec![CQ15::ZERO; n]);
-            Fallback.convert(&f, &pairs, &mut a).unwrap();
+            Scalar.convert(&f, &pairs, &mut a).unwrap();
             Reference.convert(&f, &pairs, &mut b).unwrap();
             assert_eq!(a, b, "{name}");
             for (o, w) in a.iter().zip(pairs.chunks_exact(2)) {
@@ -848,7 +834,7 @@ mod against_the_reference {
                 );
             }
             let (mut fa, mut fb) = (vec![C32::ZERO; n], vec![C32::ZERO; n]);
-            Fallback.convert(&f, &pairs, &mut fa).unwrap();
+            Scalar.convert(&f, &pairs, &mut fa).unwrap();
             Reference.convert(&f, &pairs, &mut fb).unwrap();
             assert_eq!(fa, fb, "{name}");
         }
@@ -883,11 +869,11 @@ mod against_the_reference {
         for (i, f) in all16.iter().enumerate() {
             let n = words.len() / 4;
             let (mut a, mut b) = (vec![CQ15::ZERO; n], vec![CQ15::ZERO; n]);
-            Fallback.convert(f, &words, &mut a).unwrap();
+            Scalar.convert(f, &words, &mut a).unwrap();
             Reference.convert(f, &words, &mut b).unwrap();
             assert_eq!(a, b, "format {i}");
             let (mut fa, mut fb) = (vec![C32::ZERO; n], vec![C32::ZERO; n]);
-            Fallback.convert(f, &words, &mut fa).unwrap();
+            Scalar.convert(f, &words, &mut fa).unwrap();
             Reference.convert(f, &words, &mut fb).unwrap();
             assert_eq!(fa, fb, "format {i}");
         }
@@ -901,7 +887,7 @@ mod against_the_reference {
         }
         let n = p12.len() / 3;
         let (mut a, mut b) = (vec![CQ15::ZERO; n], vec![CQ15::ZERO; n]);
-        Fallback.convert(&formats::PACKED12, &p12, &mut a).unwrap();
+        Scalar.convert(&formats::PACKED12, &p12, &mut a).unwrap();
         Reference.convert(&formats::PACKED12, &p12, &mut b).unwrap();
         assert_eq!(a, b);
         let mut p10 = Vec::new();
@@ -913,7 +899,7 @@ mod against_the_reference {
         }
         let n = p10.len() / 5 * 2;
         let (mut a, mut b) = (vec![CQ15::ZERO; n], vec![CQ15::ZERO; n]);
-        Fallback.convert(&formats::PACKED10, &p10, &mut a).unwrap();
+        Scalar.convert(&formats::PACKED10, &p10, &mut a).unwrap();
         Reference.convert(&formats::PACKED10, &p10, &mut b).unwrap();
         assert_eq!(a, b);
     }
@@ -922,7 +908,7 @@ mod against_the_reference {
     fn convert_errors_agree() {
         let mut out = [C32::ZERO; 2];
         for bytes in [&[0u8; 5][..], &[0u8; 16][..], &[][..]] {
-            let a = Fallback.convert(&formats::CS16, bytes, &mut out);
+            let a = Scalar.convert(&formats::CS16, bytes, &mut out);
             let b = Reference.convert(&formats::CS16, bytes, &mut out);
             assert_eq!(a, b);
         }
@@ -939,7 +925,7 @@ mod against_the_reference {
             Nco::from_increment(0x1357_9BDF),
             Nco::from_increment(0x1357_9BDF),
         );
-        Fallback.rotate(&mut na, &x, &mut a).unwrap();
+        Scalar.rotate(&mut na, &x, &mut a).unwrap();
         Reference.rotate(&mut nb, &x, &mut b).unwrap();
         assert_eq!(na, nb);
         let err: f64 = a
@@ -953,7 +939,7 @@ mod against_the_reference {
         let taps: Vec<f32> = (0..33).map(|_| unit(&mut s) * 0.1).collect();
         let mk = || FirState::<C32, _, _>::new(taps.clone(), vec![C32::ZERO; 32]).unwrap();
         let (mut sa, mut sb) = (mk(), mk());
-        Fallback.fir(&mut sa, &x, &mut a).unwrap();
+        Scalar.fir(&mut sa, &x, &mut a).unwrap();
         Reference.fir(&mut sb, &x, &mut b).unwrap();
         assert_eq!(sa.history(), sb.history());
         let err: f64 = a
@@ -979,7 +965,7 @@ mod against_the_reference {
                 || FirState::<CQ15, _, _>::new(taps.clone(), vec![CQ15::ZERO; n_taps - 1]).unwrap();
             let (mut sa, mut sb) = (mk(), mk());
             let (mut a, mut b) = (vec![CQ15::ZERO; x.len()], vec![CQ15::ZERO; x.len()]);
-            Fallback.fir(&mut sa, &x, &mut a).unwrap();
+            Scalar.fir(&mut sa, &x, &mut a).unwrap();
             Reference.fir(&mut sb, &x, &mut b).unwrap();
             assert_eq!(a, b, "{n_taps} taps");
             assert_eq!(sa.history(), sb.history());
@@ -998,7 +984,7 @@ mod against_the_reference {
             })
             .collect();
         let (mut a, mut b) = (vec![CQ15::ZERO; x.len()], vec![CQ15::ZERO; x.len()]);
-        Fallback
+        Scalar
             .rotate(&mut Nco::from_increment(0x0F0F_0F0F), &x, &mut a)
             .unwrap();
         Reference

@@ -5,7 +5,7 @@
 //! `benches/limits.json`
 //! must carry the entries at every level, the cycle records of `simd128` must compare with what
 //! it judges them against (every level is measured in cycles since O4, D3306), and the Cortex-M4
-//! report (no limits) counts all four kernels of the fallback.
+//! report (no limits) counts all four kernels of the scalar.
 
 #![allow(clippy::expect_used, clippy::indexing_slicing)]
 
@@ -59,12 +59,12 @@ fn fixed_point_at_simd128(kernel: &str, level: &str) -> bool {
     level == "simd128" && kernel.split('_').any(|w| w == "q15" || w == "cq15")
 }
 #[test]
-fn the_unaccelerated_kernels_compare_with_the_fallback_at_simd128() {
+fn the_unaccelerated_kernels_compare_with_the_scalar_at_simd128() {
     let limits = bench_file("limits.json");
     for kernel in INFO_KERNELS {
         let record = simd128_record(kernel);
         assert!(simulated(&record), "simd128/{kernel}: {record}");
-        assert_eq!(record["comparison_kind"].as_str(), Some("own_fallback"));
+        assert_eq!(record["comparison_kind"].as_str(), Some("own_scalar"));
         assert_eq!(limits[kernel]["simd128"]["status"].as_str(), Some("info"));
     }
 }
@@ -129,7 +129,7 @@ fn simd128_compares_agc_with_gnu_radio() {
 fn the_limits_file_reports_agc_against_gnu_radio_as_information_at_every_level() {
     // GNU Radio's `agc_cc` is a scalar loop with the generic flags: no like-with-like gate of the
     // SIMD path (D2769) and no SIMD reference at `simd128` (D2768), so `agc` is `info` with the
-    // efficiency verdict at every level; its fallback is judged by `agc_fallback`.
+    // efficiency verdict at every level; its scalar is judged by `agc_scalar`.
     let limits = bench_file("limits.json");
     for level in LEVELS {
         assert_eq!(
@@ -194,13 +194,13 @@ fn the_limits_file_judges_mag_at_every_level() {
 }
 
 #[test]
-fn the_cortex_m4_report_counts_the_m20_kernels_of_the_fallback() {
+fn the_cortex_m4_report_counts_the_m20_kernels_of_the_scalar() {
     let result = bench_file("results/cortex-m4.json");
     for kernel in ["agc", "agc_cq15", "dc_block_real", "dc_block_real_q15"] {
         let entry = &result["kernels"][kernel];
         assert_eq!(
             entry["implementation"].as_str(),
-            Some("fallback"),
+            Some("scalar"),
             "cortex-m4/{kernel}: {entry}"
         );
         assert!(

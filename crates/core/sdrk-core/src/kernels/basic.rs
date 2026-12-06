@@ -6,13 +6,13 @@ use crate::types::ComplexSample;
 /// Multiplies a complex signal by a real gain.
 ///
 /// This is the template for every later kernel: a trait generic over the sample
-/// type, implemented by `Fallback`, `Reference` and the facade `Sdrk`.
+/// type, implemented by `Scalar`, `Reference` and the facade `Sdrk`.
 ///
 /// ```
-/// use sdrk_core::{kernels::basic::Scale, Fallback, C32};
+/// use sdrk_core::{kernels::basic::Scale, Scalar, C32};
 /// let input = [C32::new(1.0, -2.0)];
 /// let mut output = [C32::default()];
-/// Fallback.scale(&input, &mut output, 0.5)?;
+/// Scalar.scale(&input, &mut output, 0.5)?;
 /// assert_eq!(output[0], C32::new(0.5, -1.0));
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```

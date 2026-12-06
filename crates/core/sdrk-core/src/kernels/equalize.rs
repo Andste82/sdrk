@@ -13,7 +13,7 @@
 //! axis of `z` with the radius of one axis, turned back by `e^(j theta)`, in decision mode
 //! `e = (z - d) e^(j theta)`, the decision error turned back into the equalizer domain. The
 //! fed-back decisions are `d e^(j theta)` (decision mode only). The arithmetic is fixed (float32
-//! model, see [`Equalize`] and `docs/kernels.md`), so `Fallback`, `Reference` and the SIMD
+//! model, see [`Equalize`] and `docs/kernels.md`), so `Scalar`, `Reference` and the SIMD
 //! backend are bit-identical.
 
 #![allow(clippy::many_single_char_names)]
@@ -21,14 +21,14 @@
 use sdrk_device::Ratio;
 
 use crate::error::{Error, Result};
-use crate::fallback::costas::{integrate, not_finite, phase_step_f32};
-use crate::fallback::dot::dot_complex_tree;
-use crate::fallback::mix::interp_f32_pair;
 use crate::kernels::check_len;
 use crate::kernels::constellation::{Grid, Qam, select16, select64};
 use crate::kernels::costas::{derotate, loop_gains, octant_point};
 use crate::kernels::dot::{DOT_COMPLEX_PARTIALS, DotComplex};
 use crate::num::flush_denormal;
+use crate::scalar::costas::{integrate, not_finite, phase_step_f32};
+use crate::scalar::dot::dot_complex_tree;
+use crate::scalar::mix::interp_f32_pair;
 use crate::timing::{Delay, Timing};
 use crate::types::C32;
 
@@ -432,11 +432,11 @@ impl<W: AsRef<[C32]> + AsMut<[C32]>, H: AsRef<[C32]> + AsMut<[C32]>> EqualizeSta
     ///
     /// ```
     /// use sdrk_core::{kernels::equalize::{EqConstellation, EqMode, EqParams, Equalize,
-    ///     EqualizeState}, Fallback, C32};
+    ///     EqualizeState}, Scalar, C32};
     /// let p = EqParams { constellation: EqConstellation::Bpsk, cma_symbols: 4, ..EqParams::default() };
     /// let mut st = EqualizeState::new([C32::default(); 3], [C32::default(); 3], p)?;
     /// let mut out = [C32::default(); 8];
-    /// Fallback.equalize(&mut st, &[C32::new(0.5, 0.0); 8], &mut out)?;
+    /// Scalar.equalize(&mut st, &[C32::new(0.5, 0.0); 8], &mut out)?;
     /// assert_eq!(st.mode(), EqMode::Decision);
     /// st.reset();
     /// assert_eq!((st.mode(), st.mse(), st.weights()[1]), (EqMode::Cma, 1.0, C32::new(1.0, 0.0)));
@@ -788,15 +788,15 @@ fn step<K: Decide>(
 /// filter part in the order of [`DotComplex`], D840) and `dot` is not used; with feedback taps
 /// the filter part `y = Σ w[i] x[i]` over the joint vector of forward history and fed-back
 /// decisions is computed by `dot` (any implementation of [`DotComplex`] `C32`, all of them
-/// bit-identical). `Fallback`, the SIMD backend and the facade run it with `Fallback` (D841).
+/// bit-identical). `Scalar`, the SIMD backend and the facade run it with `Scalar` (D841).
 ///
 /// ```
-/// use sdrk_core::{kernels::equalize::{equalize_with, EqParams, EqualizeState}, Fallback, C32};
+/// use sdrk_core::{kernels::equalize::{equalize_with, EqParams, EqualizeState}, Scalar, C32};
 /// let p = EqParams { cma_symbols: 0, mu_dd: 1e-5, phase_bw: 0.0, ..EqParams::default() };
 /// let mut st = EqualizeState::new([C32::default(); 3], [C32::default(); 3], p)?;
 /// let mut out = [C32::default(); 3];
 /// let x = C32::new(0.5, 0.5);
-/// equalize_with(&Fallback, &mut st, &[x; 3], &mut out)?;
+/// equalize_with(&Scalar, &mut st, &[x; 3], &mut out)?;
 /// // The centre tap delays by one symbol.
 /// assert_eq!(out[0], C32::new(0.0, 0.0));
 /// assert!((out[1] - x).norm_sqr() < 1e-6);
@@ -1617,7 +1617,7 @@ fn step_mma<K: Decide>(
 /// Adaptive equalizer on one sample per symbol (`C32`).
 ///
 /// ```
-/// use sdrk_core::{kernels::equalize::{EqMode, EqParams, Equalize, EqualizeState}, Fallback, C32};
+/// use sdrk_core::{kernels::equalize::{EqMode, EqParams, Equalize, EqualizeState}, Scalar, C32};
 /// // QPSK through the channel 1 + 0.4 z^-1, turned by 0.5 rad: CMA, then decisions with the
 /// // phase tracker, remove the echo and the phase.
 /// let h = core::f32::consts::FRAC_1_SQRT_2;
@@ -1633,7 +1633,7 @@ fn step_mma<K: Decide>(
 ///     .collect();
 /// let mut st = EqualizeState::new([C32::default(); 11], [C32::default(); 11], EqParams::default())?;
 /// let mut out = vec![C32::default(); input.len()];
-/// Fallback.equalize(&mut st, &input, &mut out)?;
+/// Scalar.equalize(&mut st, &input, &mut out)?;
 /// assert_eq!(st.mode(), EqMode::Decision);
 /// assert!(st.mse() < 1e-3);
 /// # Ok::<(), sdrk_core::Error>(())

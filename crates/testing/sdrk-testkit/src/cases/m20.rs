@@ -1,7 +1,7 @@
 //! Suite cases of M20: the kernels `mag`, `dc_block_real` and `agc`, their extreme inputs, the
 //! `agc` block and the end-to-end AM receive.
 //!
-//! Every kernel case compares `Fallback` (and the facade) with `Reference`; no files are read,
+//! Every kernel case compares `Scalar` (and the facade) with `Reference`; no files are read,
 //! so the cases run on microcontrollers too.
 
 #![allow(
@@ -20,7 +20,7 @@ use sdrk_core::kernels::decim::ResampleReal;
 use sdrk_core::kernels::demod::{DcBlockReal, DcBlockRealState};
 use sdrk_core::kernels::fused::Ddc;
 use sdrk_core::kernels::spectrum::Mag;
-use sdrk_core::{C32, CQ15, ComplexSample, Fallback, Q15, Rate, RealSample, Reference, Sample};
+use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, RealSample, Reference, Sample, Scalar};
 
 use super::ensure;
 use super::m05::{random_c32, random_cq15};
@@ -73,7 +73,7 @@ pub(super) fn mag_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
     ]) {
         *s = v;
     }
-    Mag::<C32>::mag(&Fallback, x, fb)?;
+    Mag::<C32>::mag(&Scalar, x, fb)?;
     Mag::<C32>::mag(&Reference, x, rf)?;
     Mag::<C32>::mag(&Sdrk, x, fac)?;
     min_snr(CASE, "f32 below 130 dB", rf, fb, 130.0)?;
@@ -124,7 +124,7 @@ pub(super) fn mag_cq15(arena: &mut Arena<'_>) -> Result<(), Failure> {
                 }
             }
         }
-        Mag::<CQ15>::mag(&Fallback, x, fb)?;
+        Mag::<CQ15>::mag(&Scalar, x, fb)?;
         Mag::<CQ15>::mag(&Reference, x, rf)?;
         Mag::<CQ15>::mag(&Sdrk, x, fac)?;
         ensure(
@@ -171,10 +171,10 @@ pub(super) fn dc_block_real_f32(arena: &mut Arena<'_>) -> Result<(), Failure> {
     }
     let mut a = DcBlockRealState::<f32>::new(0.995)?;
     let (mut b, mut d) = (a, a);
-    DcBlockReal::<f32>::dc_block_real(&Fallback, &mut a, x, fb)?;
+    DcBlockReal::<f32>::dc_block_real(&Scalar, &mut a, x, fb)?;
     DcBlockReal::<f32>::dc_block_real(&Reference, &mut b, x, rf)?;
     DcBlockReal::<f32>::dc_block_real(&Sdrk, &mut d, x, fac)?;
-    min_snr(CASE, "fallback below 100 dB", rf, fb, 100.0)?;
+    min_snr(CASE, "scalar below 100 dB", rf, fb, 100.0)?;
     // The facade runs the f64 block scan of the SIMD backend where it has one (a tolerance
     // kernel, maintainer decision of 2026-10-29): its guard against the reference.
     min_snr(CASE, "facade below its guard", rf, fac, FACADE_GUARD_DB)?;
@@ -222,7 +222,7 @@ pub(super) fn dc_block_real_q15(arena: &mut Arena<'_>) -> Result<(), Failure> {
         }
         let mut a = DcBlockRealState::<Q15>::new(Q15(32735))?;
         let (mut b, mut d) = (a, a);
-        DcBlockReal::<Q15>::dc_block_real(&Fallback, &mut a, x, fb)?;
+        DcBlockReal::<Q15>::dc_block_real(&Scalar, &mut a, x, fb)?;
         DcBlockReal::<Q15>::dc_block_real(&Reference, &mut b, x, rf)?;
         DcBlockReal::<Q15>::dc_block_real(&Sdrk, &mut d, x, fac)?;
         ensure(bit_exact(fb, rf).is_none() && a == b, || {
@@ -306,7 +306,7 @@ fn agc_for<T>(
 where
     T: ComplexSample,
     Sdrk: Agc<T>,
-    Fallback: Agc<T>,
+    Scalar: Agc<T>,
     Reference: Agc<T>,
 {
     let mut c = arena.carver();
@@ -318,13 +318,13 @@ where
     );
     agc_signal(input, 2300);
     let (mut a, mut b, mut d) = (agc_state::<T>()?, agc_state::<T>()?, agc_state::<T>()?);
-    Agc::<T>::agc(&Fallback, &mut a, input, fb)?;
+    Agc::<T>::agc(&Scalar, &mut a, input, fb)?;
     Agc::<T>::agc(&Reference, &mut b, input, rf)?;
     Agc::<T>::agc(&Sdrk, &mut d, input, fac)?;
     vs_reference(case, fb, rf, &a, &b)?;
     ensure(
         bit_exact(fb, fac).is_none() && a.gain_db() == d.gain_db(),
-        || Failure::new(case, "facade differs from the fallback"),
+        || Failure::new(case, "facade differs from the scalar"),
     )?;
     // The gain follows the steps: up on the weak first stretch, down after the loud one, and
     // never outside its limits.
@@ -368,7 +368,7 @@ where
     Ok(())
 }
 
-/// `C32`: the fallback (f32 gain) follows the f64 gain of the reference within 80 dB.
+/// `C32`: the scalar (f32 gain) follows the f64 gain of the reference within 80 dB.
 fn c32_vs_reference(
     case: &'static str,
     fb: &[C32],
@@ -376,7 +376,7 @@ fn c32_vs_reference(
     _a: &AgcState<C32>,
     _b: &AgcState<C32>,
 ) -> Result<(), Failure> {
-    min_snr(case, "fallback below 80 dB", flat(rf), flat(fb), 80.0)
+    min_snr(case, "scalar below 80 dB", flat(rf), flat(fb), 80.0)
 }
 
 /// `CQ15`: bit-exact, including the final gain.
@@ -388,7 +388,7 @@ fn cq15_vs_reference(
     b: &AgcState<CQ15>,
 ) -> Result<(), Failure> {
     ensure(bit_exact(fb, rf).is_none(), || {
-        Failure::new(case, "reference differs from the fallback")
+        Failure::new(case, "reference differs from the scalar")
     })?;
     ensure(a.gain_db() == b.gain_db(), || {
         Failure::new(case, "final gain differs from the reference")
@@ -431,13 +431,13 @@ pub(super) fn extremes_m20(arena: &mut Arena<'_>) -> Result<(), Failure> {
             _ => extreme::f32_specials_complex(x),
         }
         // mag: no panic, the three implementations agree where defined.
-        Mag::<C32>::mag(&Fallback, x, m_fb)?;
+        Mag::<C32>::mag(&Scalar, x, m_fb)?;
         Mag::<C32>::mag(&Reference, x, m_rf)?;
         Mag::<C32>::mag(&Sdrk, x, m_fac)?;
         for ((a, b), d) in m_fb.iter().zip(m_rf.iter()).zip(m_fac.iter()) {
             ensure(same_f32(*a, *d), || fail("mag: facade differs"))?;
             // The reference computes in f64: it agrees on NaN and infinity, and a finite
-            // value of the fallback is within f32 rounding of it.
+            // value of the scalar is within f32 rounding of it.
             ensure(
                 a.is_nan() == b.is_nan()
                     && (a.is_nan()
@@ -448,13 +448,13 @@ pub(super) fn extremes_m20(arena: &mut Arena<'_>) -> Result<(), Failure> {
                 || fail("mag: reference differs"),
             )?;
         }
-        // agc: the gain stays inside its limits and the facade equals the fallback.
+        // agc: the gain stays inside its limits and the facade equals the scalar.
         let (mut a, mut b, mut d) = (
             agc_state::<C32>()?,
             agc_state::<C32>()?,
             agc_state::<C32>()?,
         );
-        Agc::<C32>::agc(&Fallback, &mut a, x, fb)?;
+        Agc::<C32>::agc(&Scalar, &mut a, x, fb)?;
         Agc::<C32>::agc(&Reference, &mut b, x, rf)?;
         Agc::<C32>::agc(&Sdrk, &mut d, x, fac)?;
         for st in [&a, &b, &d] {
@@ -471,7 +471,7 @@ pub(super) fn extremes_m20(arena: &mut Arena<'_>) -> Result<(), Failure> {
             || fail("agc: facade differs"),
         )?;
         // dc_block_real on the real parts: no panic, the facade (a tolerance kernel of the
-        // SIMD backend) agrees with the fallback on NaN and within 1e-4 elsewhere.
+        // SIMD backend) agrees with the scalar on NaN and within 1e-4 elsewhere.
         let real = c.take::<f32>(M)?;
         let (r_fb, r_fac) = (c.take::<f32>(M)?, c.take::<f32>(M)?);
         for (r, s) in real.iter_mut().zip(x.iter()) {
@@ -479,7 +479,7 @@ pub(super) fn extremes_m20(arena: &mut Arena<'_>) -> Result<(), Failure> {
         }
         let mut s1 = DcBlockRealState::<f32>::new(0.99)?;
         let mut s2 = s1;
-        DcBlockReal::<f32>::dc_block_real(&Fallback, &mut s1, real, r_fb)?;
+        DcBlockReal::<f32>::dc_block_real(&Scalar, &mut s1, real, r_fb)?;
         DcBlockReal::<f32>::dc_block_real(&Sdrk, &mut s2, real, r_fac)?;
         ensure(
             r_fb.iter().zip(r_fac.iter()).all(|(p, r)| {
@@ -536,7 +536,7 @@ pub(super) fn extremes_m20(arena: &mut Arena<'_>) -> Result<(), Failure> {
                 }
             }
         }
-        Mag::<CQ15>::mag(&Fallback, q, mq_fb)?;
+        Mag::<CQ15>::mag(&Scalar, q, mq_fb)?;
         Mag::<CQ15>::mag(&Reference, q, mq_rf)?;
         Mag::<CQ15>::mag(&Sdrk, q, mq_fac)?;
         ensure(
@@ -548,7 +548,7 @@ pub(super) fn extremes_m20(arena: &mut Arena<'_>) -> Result<(), Failure> {
             agc_state::<CQ15>()?,
             agc_state::<CQ15>()?,
         );
-        Agc::<CQ15>::agc(&Fallback, &mut a, q, q_fb)?;
+        Agc::<CQ15>::agc(&Scalar, &mut a, q, q_fb)?;
         Agc::<CQ15>::agc(&Reference, &mut b, q, q_rf)?;
         Agc::<CQ15>::agc(&Sdrk, &mut d, q, q_fac)?;
         ensure(
@@ -573,7 +573,7 @@ pub(super) fn extremes_m20(arena: &mut Arena<'_>) -> Result<(), Failure> {
         }
         let mut s1 = DcBlockRealState::<Q15>::new(Q15(32735))?;
         let (mut s2, mut s3) = (s1, s1);
-        DcBlockReal::<Q15>::dc_block_real(&Fallback, &mut s1, real, r_fb)?;
+        DcBlockReal::<Q15>::dc_block_real(&Scalar, &mut s1, real, r_fb)?;
         DcBlockReal::<Q15>::dc_block_real(&Reference, &mut s2, real, r_rf)?;
         DcBlockReal::<Q15>::dc_block_real(&Sdrk, &mut s3, real, r_fac)?;
         ensure(

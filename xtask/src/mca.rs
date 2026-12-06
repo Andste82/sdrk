@@ -77,7 +77,7 @@ pub const PATH_COVERAGE: f64 = 0.99;
 /// At most this many paths are simulated per loop body. 8 before D3305 (round O4): a loop with a
 /// few independent data-dependent branches has more frequent paths than that (liquid-dsp's
 /// `nco_crcf` loop at `simd128`: eight paths of about 6 % each, 50.3 % of its iterations), and the
-/// `agc` fallback at `simd128` reached less than [`MIN_LOOP_COVERAGE`] and was simulated as
+/// `agc` scalar at `simd128` reached less than [`MIN_LOOP_COVERAGE`] and was simulated as
 /// separate blocks.
 pub const MAX_PATHS: usize = 64;
 /// Paths less frequent than this share of the iterations of their loop are not simulated.
@@ -987,7 +987,7 @@ pub fn cet_markers_as_nop(text: &[String]) -> (Vec<String>, usize) {
 
 /// The models whose register-move elimination is not trusted in loop regions: the `znver3`
 /// and `znver4` models of `llvm-mca` 23.1.1 lose the dependency of later instructions on an
-/// eliminated `mov r32, r32` (the release path of the `agc` `CQ15` fallback: 24.7 instead of
+/// eliminated `mov r32, r32` (the release path of the `agc` `CQ15` scalar: 24.7 instead of
 /// 79.0 cycles on `znver3`), and an eliminated 64-bit move on a loop-carried chain can also
 /// lengthen it (the same path with only the 32-bit move rewritten: 89.0). See
 /// [`simulate_region`].
@@ -1558,7 +1558,7 @@ fn=h
     }
 
     /// A call through a PLT stub as callgrind writes it (the `sincosf@plt` call of
-    /// `costas_fallback`'s GNU Radio loop at `avx2`): the self cost of the call, the inclusive
+    /// `costas_scalar`'s GNU Radio loop at `avx2`): the self cost of the call, the inclusive
     /// cost, and a second line of the call with the jump of the stub.
     #[test]
     fn callgrind_plt_jumps_are_not_counted_on_the_call() {

@@ -13,7 +13,7 @@
 //! (16-QAM and 64-QAM, M44 §3, D1400: 0 on noise, near 1 at lock). The QAM detector is the
 //! exact phase `arg(y conj d)` of GNU Radio's `constellation_receiver_cb` against the grid
 //! decision `d` of [`crate::kernels::constellation`]. The arithmetic is fixed (float32 model,
-//! see [`Costas`] and `docs/kernels.md`), so `Fallback` and `Reference` are bit-identical.
+//! see [`Costas`] and `docs/kernels.md`), so `Scalar` and `Reference` are bit-identical.
 
 use core::f64::consts::TAU;
 
@@ -223,11 +223,11 @@ impl CostasState {
     /// detector at 0 and unlocked (the parameters are kept).
     ///
     /// ```
-    /// use sdrk_core::{kernels::costas::{Costas, CostasConstellation, CostasState}, Fallback, C32};
+    /// use sdrk_core::{kernels::costas::{Costas, CostasConstellation, CostasState}, Scalar, C32};
     /// let mut st = CostasState::new(CostasConstellation::Bpsk, 0.05, 0.7071, 0.05)?;
     /// let input = [C32::new(0.6, 0.8); 64];
     /// let mut out = [C32::default(); 64];
-    /// Fallback.costas(&mut st, &input, &mut out)?;
+    /// Scalar.costas(&mut st, &input, &mut out)?;
     /// assert_ne!(st.phase(), 0);
     /// st.reset();
     /// assert_eq!(st, CostasState::new(CostasConstellation::Bpsk, 0.05, 0.7071, 0.05)?);
@@ -393,7 +393,7 @@ pub(crate) fn octant_point(y: C32) -> (f32, f32) {
 }
 
 /// The detector and lock-metric codes of [`CostasConstellation`], the const parameter of the
-/// fallback's loop.
+/// scalar's loop.
 pub(crate) const BPSK: u8 = 0;
 /// See [`BPSK`].
 pub(crate) const QPSK: u8 = 1;
@@ -523,7 +523,7 @@ pub(crate) fn qam_lock_metric(q: Qam, y: C32) -> Option<f32> {
 /// Carrier recovery with a Costas loop, one sample per symbol.
 ///
 /// ```
-/// use sdrk_core::{kernels::costas::{Costas, CostasConstellation, CostasState}, Fallback, C32};
+/// use sdrk_core::{kernels::costas::{Costas, CostasConstellation, CostasState}, Scalar, C32};
 /// // QPSK symbols rotated by 30 degrees: the loop turns them back onto the diagonals.
 /// let (s, c) = (0.5f32, 0.75f32.sqrt());
 /// let input: Vec<C32> = (0..2000)
@@ -535,7 +535,7 @@ pub(crate) fn qam_lock_metric(q: Qam, y: C32) -> Option<f32> {
 ///     .collect();
 /// let mut st = CostasState::new(CostasConstellation::Qpsk, 0.02, 0.7071, 0.05)?;
 /// let mut out = vec![C32::default(); input.len()];
-/// Fallback.costas(&mut st, &input, &mut out)?;
+/// Scalar.costas(&mut st, &input, &mut out)?;
 /// assert!(st.locked());
 /// let y = out[1999];
 /// assert!((y.re.abs() - 0.7071).abs() < 1e-3 && (y.im.abs() - 0.7071).abs() < 1e-3);
@@ -549,7 +549,7 @@ pub(crate) fn qam_lock_metric(q: Qam, y: C32) -> Option<f32> {
 ///     .collect();
 /// let mut st = CostasState::new(CostasConstellation::Qam16, 0.02, 0.7071, 0.05)?;
 /// let mut out = vec![C32::default(); input.len()];
-/// Fallback.costas(&mut st, &input, &mut out)?;
+/// Scalar.costas(&mut st, &input, &mut out)?;
 /// assert!(st.locked());
 /// let (y, d) = (out[2999], Qam::Qam16.decide(out[2999]));
 /// assert!((y - d).norm_sqr() < 1e-6);

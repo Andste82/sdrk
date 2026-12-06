@@ -1,6 +1,6 @@
 /*
  * The rational-rate resamplers `rresamp_crcf` and `rresamp_rrrf` of liquid-dsp v1.8.3 (MIT), the
- * scalar references of `resample_fallback` and `resample_real_fallback` (D2904): `P / Q` with
+ * scalar references of `resample_scalar` and `resample_real_scalar` (D2904): `P / Q` with
  * the filter bank `firpfb` of `P` branches of `2 m` taps over liquid's window buffer, `Q` inputs
  * to `P` outputs per primitive block. For the 3 / 2 resampler of the measurement,
  * `rresamp_*_create(3, 2, 32, h)` takes SDRk's 192 taps (`2 P m`), so the branch dot products
@@ -15,7 +15,7 @@
  * What differs from liquid's own use:
  *
  *  - The dot products run liquid's portable loop (`LIQUID_RUNTIME_PORT`, the reference of a
- *    fallback entry: portable C, compiled for the level as our fallback is); liquid selects the
+ *    scalar entry: portable C, compiled for the level as our scalar is); liquid selects the
  *    method at run time from the CPU.
  *  - The filter bank of this file is named `sdrk_rr_firpfb_*` (declared with liquid's own
  *    `LIQUID_FIRPFB_DEFINE_API`): liquid-fir.c includes `firpfb.proto.c` for `firinterp_crcf`

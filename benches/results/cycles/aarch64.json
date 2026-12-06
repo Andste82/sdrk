@@ -82,7 +82,7 @@
             "ours": 999.0
           }
         },
-        "add_cq15_fallback": {
+        "add_cq15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_add_q15 on the 2 n values, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -120,44 +120,6 @@
             "ours": 999.0
           }
         },
-        "add_fallback": {
-          "compared_with": "CMSIS-DSP 1.18.0 arm_add_f32 on the 2 n floats, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9942135398832306,
-              "cycles_per_sample": 2.036785779680524,
-              "efficiency": 0.9876543209876544
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9902689634330614,
-              "cycles_per_sample": 1.5204202651977539,
-              "efficiency": 0.8551266085512661
-            },
-            "ratio": 0.7464802044308441
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9942135398832306,
-              "cycles_per_sample": 2.5422103990827285,
-              "efficiency": 0.7912957467853611
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9902689634330614,
-              "cycles_per_sample": 1.7728769302368164,
-              "efficiency": 0.8330366678533285
-            },
-            "ratio": 0.6973761616569972
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 150.98,
-            "ours": 150.98
-          }
-        },
         "add_real": {
           "compared_with": "volk_32f_x2_add_32f",
           "comparison_kind": "library",
@@ -189,44 +151,6 @@
               "efficiency": 0.8336436570332258
             },
             "ratio": 0.8012265722299825
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 150.97,
-            "ours": 150.97
-          }
-        },
-        "add_real_fallback": {
-          "compared_with": "CMSIS-DSP 1.18.0 arm_add_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9931795645613278,
-              "cycles_per_sample": 1.0260914077790582,
-              "efficiency": 0.9841394948259609
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9995415389812513,
-              "cycles_per_sample": 1.0119531989069968,
-              "efficiency": 0.7841064334091227
-            },
-            "ratio": 0.9862212968894623
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9931795645613278,
-              "cycles_per_sample": 1.278995523189137,
-              "efficiency": 0.7894815237644951
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9995415389812513,
-              "cycles_per_sample": 1.1371497568047244,
-              "efficiency": 0.7414034190861387
-            },
-            "ratio": 0.8890959633457322
           },
           "samples": 65536,
           "snr_db": {
@@ -272,7 +196,7 @@
             "ours": 999.0
           }
         },
-        "add_real_q15_fallback": {
+        "add_real_q15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_add_q15, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -308,6 +232,82 @@
           "snr_db": {
             "comparison": 999.0,
             "ours": 999.0
+          }
+        },
+        "add_real_scalar": {
+          "compared_with": "CMSIS-DSP 1.18.0 arm_add_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9931795645613278,
+              "cycles_per_sample": 1.0260914077790582,
+              "efficiency": 0.9841394948259609
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9995415389812513,
+              "cycles_per_sample": 1.0119531989069968,
+              "efficiency": 0.7841064334091227
+            },
+            "ratio": 0.9862212968894623
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9931795645613278,
+              "cycles_per_sample": 1.278995523189137,
+              "efficiency": 0.7894815237644951
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9995415389812513,
+              "cycles_per_sample": 1.1371497568047244,
+              "efficiency": 0.7414034190861387
+            },
+            "ratio": 0.8890959633457322
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 150.97,
+            "ours": 150.97
+          }
+        },
+        "add_scalar": {
+          "compared_with": "CMSIS-DSP 1.18.0 arm_add_f32 on the 2 n floats, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9942135398832306,
+              "cycles_per_sample": 2.036785779680524,
+              "efficiency": 0.9876543209876544
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9902689634330614,
+              "cycles_per_sample": 1.5204202651977539,
+              "efficiency": 0.8551266085512661
+            },
+            "ratio": 0.7464802044308441
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9942135398832306,
+              "cycles_per_sample": 2.5422103990827285,
+              "efficiency": 0.7912957467853611
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9902689634330614,
+              "cycles_per_sample": 1.7728769302368164,
+              "efficiency": 0.8330366678533285
+            },
+            "ratio": 0.6973761616569972
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 150.98,
+            "ours": 150.98
           }
         },
         "agc": {
@@ -349,8 +349,8 @@
           }
         },
         "agc_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9993032392387825,
@@ -386,7 +386,7 @@
             "ours": 999.0
           }
         },
-        "agc_fallback": {
+        "agc_scalar": {
           "compared_with": "GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags)",
           "comparison_kind": "library",
           "counter_model": {
@@ -425,8 +425,8 @@
           }
         },
         "am_mod": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9946748538620319,
@@ -463,8 +463,8 @@
           }
         },
         "am_mod_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9926244362962027,
@@ -500,7 +500,7 @@
             "ours": 92.65
           }
         },
-        "am_mod_cq15_fallback": {
+        "am_mod_cq15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_scale_q15 by round(c m 32768) (truncating), arm_offset_q15 by c in place and a plain loop to (re, 0) (a composition: CMSIS-DSP has no AM modulator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -538,7 +538,7 @@
             "ours": 92.65
           }
         },
-        "am_mod_fallback": {
+        "am_mod_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_clip_f32 to [-1, 1], arm_scale_f32 by depth and arm_offset_f32 by 1 in place, and a plain loop to (carrier u, 0) (a composition: CMSIS-DSP has no AM modulator; a NaN passes the clip), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -577,8 +577,8 @@
           }
         },
         "auto_notch": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9913178921969522,
@@ -615,8 +615,8 @@
           }
         },
         "band_pulse_detect_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9760431400962049,
@@ -691,8 +691,8 @@
           }
         },
         "biquad_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9984764899295117,
@@ -728,7 +728,7 @@
             "ours": 71.59
           }
         },
-        "biquad_cq15_fallback": {
+        "biquad_cq15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_biquad_cascade_df1_q15 (postShift 1, truncating), two calls on planar re and im (deinterleaving not counted), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -764,44 +764,6 @@
           "snr_db": {
             "comparison": 56.73,
             "ours": 71.59
-          }
-        },
-        "biquad_fallback": {
-          "compared_with": "CMSIS-DSP 1.18.0 arm_biquad_cascade_stereo_df2T_f32 (re and im as the two channels), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9991935895697883,
-              "cycles_per_sample": 18.90524538706584,
-              "efficiency": 0.9992059290629962
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9934395817522557,
-              "cycles_per_sample": 14.83447858714387,
-              "efficiency": 0.7037708280183025
-            },
-            "ratio": 0.7846752731013471
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9991935895697883,
-              "cycles_per_sample": 32.04083806600915,
-              "efficiency": 0.5622364516632828
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9934395817522557,
-              "cycles_per_sample": 25.498048123865544,
-              "efficiency": 0.37004540559483323
-            },
-            "ratio": 0.7957984142404629
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 134.9,
-            "ours": 136.06
           }
         },
         "biquad_real": {
@@ -842,7 +804,83 @@
             "ours": 136.72
           }
         },
-        "biquad_real_fallback": {
+        "biquad_real_q15": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.997764394347714,
+              "cycles_per_sample": 28.08910475510817,
+              "efficiency": 0.8559201141226819
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9943400567922532,
+              "cycles_per_sample": 12.897486344922452,
+              "efficiency": 0.3910118391520128
+            },
+            "ratio": 0.4591633110904671
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.997764394347714,
+              "cycles_per_sample": 15.10640869140625,
+              "efficiency": 0.6631299734748011
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9943400567922532,
+              "cycles_per_sample": 14.222889663762569,
+              "efficiency": 0.3546777875170095
+            },
+            "ratio": 0.9415136287060538
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 71.45,
+            "ours": 71.45
+          }
+        },
+        "biquad_real_q15_scalar": {
+          "compared_with": "CMSIS-DSP 1.18.0 arm_biquad_cascade_df1_q15 (postShift 1, truncating), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9993369877284785,
+              "cycles_per_sample": 62.08116057128906,
+              "efficiency": 0.2998065764023211
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.997764394347714,
+              "cycles_per_sample": 28.08910475510817,
+              "efficiency": 0.8559201141226819
+            },
+            "ratio": 0.4524577906827769
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9993369877284785,
+              "cycles_per_sample": 100.0963651184082,
+              "efficiency": 0.2059382185344397
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.997764394347714,
+              "cycles_per_sample": 15.10640869140625,
+              "efficiency": 0.6631299734748011
+            },
+            "ratio": 0.15091865397445994
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 56.63,
+            "ours": 71.45
+          }
+        },
+        "biquad_real_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_biquad_cascade_df2T_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -880,80 +918,42 @@
             "ours": 136.72
           }
         },
-        "biquad_real_q15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.997764394347714,
-              "cycles_per_sample": 28.08910475510817,
-              "efficiency": 0.8559201141226819
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9943400567922532,
-              "cycles_per_sample": 12.897486344922452,
-              "efficiency": 0.3910118391520128
-            },
-            "ratio": 0.4591633110904671
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.997764394347714,
-              "cycles_per_sample": 15.10640869140625,
-              "efficiency": 0.6631299734748011
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9943400567922532,
-              "cycles_per_sample": 14.222889663762569,
-              "efficiency": 0.3546777875170095
-            },
-            "ratio": 0.9415136287060538
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 71.45,
-            "ours": 71.45
-          }
-        },
-        "biquad_real_q15_fallback": {
-          "compared_with": "CMSIS-DSP 1.18.0 arm_biquad_cascade_df1_q15 (postShift 1, truncating), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
+        "biquad_scalar": {
+          "compared_with": "CMSIS-DSP 1.18.0 arm_biquad_cascade_stereo_df2T_f32 (re and im as the two channels), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9993369877284785,
-              "cycles_per_sample": 62.08116057128906,
-              "efficiency": 0.2998065764023211
+              "coverage": 0.9991935895697883,
+              "cycles_per_sample": 18.90524538706584,
+              "efficiency": 0.9992059290629962
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.997764394347714,
-              "cycles_per_sample": 28.08910475510817,
-              "efficiency": 0.8559201141226819
+              "coverage": 0.9934395817522557,
+              "cycles_per_sample": 14.83447858714387,
+              "efficiency": 0.7037708280183025
             },
-            "ratio": 0.4524577906827769
+            "ratio": 0.7846752731013471
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9993369877284785,
-              "cycles_per_sample": 100.0963651184082,
-              "efficiency": 0.2059382185344397
+              "coverage": 0.9991935895697883,
+              "cycles_per_sample": 32.04083806600915,
+              "efficiency": 0.5622364516632828
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.997764394347714,
-              "cycles_per_sample": 15.10640869140625,
-              "efficiency": 0.6631299734748011
+              "coverage": 0.9934395817522557,
+              "cycles_per_sample": 25.498048123865544,
+              "efficiency": 0.37004540559483323
             },
-            "ratio": 0.15091865397445994
+            "ratio": 0.7957984142404629
           },
           "samples": 65536,
           "snr_db": {
-            "comparison": 56.63,
-            "ours": 71.45
+            "comparison": 134.9,
+            "ours": 136.06
           }
         },
         "bit_descramble_block": {
@@ -1109,8 +1109,8 @@
           }
         },
         "channel_bank_channelize": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9968607457982763,
@@ -1147,8 +1147,8 @@
           }
         },
         "channel_bank_ddc": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9895727223799345,
@@ -1185,8 +1185,8 @@
           }
         },
         "channel_select_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9916661056883205,
@@ -1261,8 +1261,8 @@
           }
         },
         "channelize_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9966429560439023,
@@ -1298,7 +1298,7 @@
             "ours": 141.28
           }
         },
-        "channelize_fallback": {
+        "channelize_scalar": {
           "compared_with": "liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), portable dot products, liquid's own FFT",
           "comparison_kind": "library",
           "counter_model": {
@@ -1374,7 +1374,7 @@
             "ours": 999.0
           }
         },
-        "convert_cq15_cs8_fallback": {
+        "convert_cq15_cs8_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_q7_to_q15, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -1450,7 +1450,7 @@
             "ours": 999.0
           }
         },
-        "convert_cq15_cu8_fallback": {
+        "convert_cq15_cu8_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_q7_to_q15 on the bytes with the sign bit flipped (the CU8 conversion without its offset), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -1526,7 +1526,7 @@
             "ours": 999.0
           }
         },
-        "convert_cs16_fallback": {
+        "convert_cs16_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_q15_to_float, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -1602,7 +1602,7 @@
             "ours": 999.0
           }
         },
-        "convert_cs8_fallback": {
+        "convert_cs8_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_q7_to_float, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -1678,7 +1678,7 @@
             "ours": 999.0
           }
         },
-        "convert_cu8_fallback": {
+        "convert_cu8_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_q7_to_float on the bytes with the sign bit flipped (the CU8 conversion without its offset), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -1754,7 +1754,7 @@
             "ours": 95.45
           }
         },
-        "convert_out_cs16_fallback": {
+        "convert_out_cs16_scalar": {
           "compared_with": "VOLK 3.3.0 volk_32f_s32f_convert_16i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -1830,7 +1830,7 @@
             "ours": 47.31
           }
         },
-        "convert_out_cs8_fallback": {
+        "convert_out_cs8_scalar": {
           "compared_with": "VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -1906,7 +1906,7 @@
             "ours": 47.27
           }
         },
-        "convert_out_cu8_fallback": {
+        "convert_out_cu8_scalar": {
           "compared_with": "VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -1982,7 +1982,7 @@
             "ours": 95.51
           }
         },
-        "convert_out_real_rs16_fallback": {
+        "convert_out_real_rs16_scalar": {
           "compared_with": "VOLK 3.3.0 volk_32f_s32f_convert_16i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -2058,7 +2058,7 @@
             "ours": 47.24
           }
         },
-        "convert_out_real_rs8_fallback": {
+        "convert_out_real_rs8_scalar": {
           "compared_with": "VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -2134,7 +2134,7 @@
             "ours": 47.25
           }
         },
-        "convert_out_real_ru8_fallback": {
+        "convert_out_real_ru8_scalar": {
           "compared_with": "VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -2210,7 +2210,7 @@
             "ours": 999.0
           }
         },
-        "convert_real_rs16_fallback": {
+        "convert_real_rs16_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_q15_to_float, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -2249,8 +2249,8 @@
           }
         },
         "correlate_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9938679577380549,
@@ -2287,8 +2287,8 @@
           }
         },
         "costas": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9981381318265493,
@@ -2324,47 +2324,9 @@
             "ours": 999.0
           }
         },
-        "costas_fallback": {
-          "compared_with": "GNU Radio costas_loop_cc (costas_loop_cc_impl.cc of gr-digital, generic compiler flags)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.991907581031901,
-              "cycles_per_sample": 74.73259115339489,
-              "efficiency": 0.5954584301058361
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9981381318265493,
-              "cycles_per_sample": 54.104033923859305,
-              "efficiency": 0.6230932790977165
-            },
-            "ratio": 0.7239683930242196
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.991907581031901,
-              "cycles_per_sample": 82.05813488203532,
-              "efficiency": 0.4782734276818378
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9981381318265493,
-              "cycles_per_sample": 86.1303008383893,
-              "efficiency": 0.3867595818815331
-            },
-            "ratio": 1.049625377937337
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 129.27,
-            "ours": 999.0
-          }
-        },
         "costas_qam1024": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9930613759967001,
@@ -2400,7 +2362,7 @@
             "ours": 999.0
           }
         },
-        "costas_qam1024_fallback": {
+        "costas_qam1024_scalar": {
           "compared_with": "GNU Radio constellation_receiver_cb with constellation_rect 1024-QAM (constellation_receiver_cb_impl.cc and constellation.cc of gr-digital, generic compiler flags)",
           "comparison_kind": "library",
           "counter_model": {
@@ -2439,8 +2401,8 @@
           }
         },
         "costas_qam16": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9907740110490957,
@@ -2476,7 +2438,7 @@
             "ours": 999.0
           }
         },
-        "costas_qam16_fallback": {
+        "costas_qam16_scalar": {
           "compared_with": "GNU Radio constellation_receiver_cb with constellation_rect 16-QAM (constellation_receiver_cb_impl.cc and constellation.cc of gr-digital, generic compiler flags)",
           "comparison_kind": "library",
           "counter_model": {
@@ -2515,8 +2477,8 @@
           }
         },
         "costas_qam256": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9905021311469527,
@@ -2552,7 +2514,7 @@
             "ours": 999.0
           }
         },
-        "costas_qam256_fallback": {
+        "costas_qam256_scalar": {
           "compared_with": "GNU Radio constellation_receiver_cb with constellation_rect 256-QAM (constellation_receiver_cb_impl.cc and constellation.cc of gr-digital, generic compiler flags)",
           "comparison_kind": "library",
           "counter_model": {
@@ -2591,8 +2553,8 @@
           }
         },
         "costas_qam64": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9922939534071809,
@@ -2628,7 +2590,7 @@
             "ours": 999.0
           }
         },
-        "costas_qam64_fallback": {
+        "costas_qam64_scalar": {
           "compared_with": "GNU Radio constellation_receiver_cb with constellation_rect 64-QAM (constellation_receiver_cb_impl.cc and constellation.cc of gr-digital, generic compiler flags)",
           "comparison_kind": "library",
           "counter_model": {
@@ -2663,6 +2625,44 @@
           "samples": 65536,
           "snr_db": {
             "comparison": 127.95,
+            "ours": 999.0
+          }
+        },
+        "costas_scalar": {
+          "compared_with": "GNU Radio costas_loop_cc (costas_loop_cc_impl.cc of gr-digital, generic compiler flags)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.991907581031901,
+              "cycles_per_sample": 74.73259115339489,
+              "efficiency": 0.5954584301058361
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9981381318265493,
+              "cycles_per_sample": 54.104033923859305,
+              "efficiency": 0.6230932790977165
+            },
+            "ratio": 0.7239683930242196
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.991907581031901,
+              "cycles_per_sample": 82.05813488203532,
+              "efficiency": 0.4782734276818378
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9981381318265493,
+              "cycles_per_sample": 86.1303008383893,
+              "efficiency": 0.3867595818815331
+            },
+            "ratio": 1.049625377937337
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 129.27,
             "ours": 999.0
           }
         },
@@ -2857,8 +2857,8 @@
           }
         },
         "dc_block_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9994105622732007,
@@ -2892,44 +2892,6 @@
           "snr_db": {
             "comparison": 999.0,
             "ours": 999.0
-          }
-        },
-        "dc_block_fallback": {
-          "compared_with": "liquid-dsp 1.8.3 iirfilt_crcf_create_dc_blocker (direct form II, portable dot product, -O3)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.999449038717552,
-              "cycles_per_sample": 55.66656245462384,
-              "efficiency": 0.600258600169213
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9988015423388075,
-              "cycles_per_sample": 8.044641161831944,
-              "efficiency": 0.5849408836341008
-            },
-            "ratio": 0.14451478243136479
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.999449038717552,
-              "cycles_per_sample": 54.617448056256364,
-              "efficiency": 0.5293640170811004
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9988015423388075,
-              "cycles_per_sample": 15.038022433194248,
-              "efficiency": 0.31291611185086554
-            },
-            "ratio": 0.27533367025323074
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 85.3,
-            "ours": 120.76
           }
         },
         "dc_block_real": {
@@ -2970,7 +2932,45 @@
             "ours": 152.12
           }
         },
-        "dc_block_real_fallback": {
+        "dc_block_real_q15": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.999020583000827,
+              "cycles_per_sample": 10.064857692718505,
+              "efficiency": 0.4972650422675286
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9990243902439024,
+              "cycles_per_sample": 10.0648193359375,
+              "efficiency": 0.4972650422675286
+            },
+            "ratio": 0.9999961890389139
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.999020583000827,
+              "cycles_per_sample": 11.035808658599853,
+              "efficiency": 0.4535147392290249
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9990243902439024,
+              "cycles_per_sample": 11.0357666015625,
+              "efficiency": 0.4535147392290249
+            },
+            "ratio": 0.9999961890389137
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "dc_block_real_scalar": {
           "compared_with": "liquid-dsp 1.8.3 iirfilt_rrrf_create_dc_blocker (direct form II, portable dot product, -O3)",
           "comparison_kind": "library",
           "counter_model": {
@@ -3008,42 +3008,42 @@
             "ours": 124.94
           }
         },
-        "dc_block_real_q15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+        "dc_block_scalar": {
+          "compared_with": "liquid-dsp 1.8.3 iirfilt_crcf_create_dc_blocker (direct form II, portable dot product, -O3)",
+          "comparison_kind": "library",
           "counter_model": {
             "comparison": {
-              "coverage": 0.999020583000827,
-              "cycles_per_sample": 10.064857692718505,
-              "efficiency": 0.4972650422675286
+              "coverage": 0.999449038717552,
+              "cycles_per_sample": 55.66656245462384,
+              "efficiency": 0.600258600169213
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9990243902439024,
-              "cycles_per_sample": 10.0648193359375,
-              "efficiency": 0.4972650422675286
+              "coverage": 0.9988015423388075,
+              "cycles_per_sample": 8.044641161831944,
+              "efficiency": 0.5849408836341008
             },
-            "ratio": 0.9999961890389139
+            "ratio": 0.14451478243136479
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.999020583000827,
-              "cycles_per_sample": 11.035808658599853,
-              "efficiency": 0.4535147392290249
+              "coverage": 0.999449038717552,
+              "cycles_per_sample": 54.617448056256364,
+              "efficiency": 0.5293640170811004
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9990243902439024,
-              "cycles_per_sample": 11.0357666015625,
-              "efficiency": 0.4535147392290249
+              "coverage": 0.9988015423388075,
+              "cycles_per_sample": 15.038022433194248,
+              "efficiency": 0.31291611185086554
             },
-            "ratio": 0.9999961890389137
+            "ratio": 0.27533367025323074
           },
           "samples": 65536,
           "snr_db": {
-            "comparison": 999.0,
-            "ours": 999.0
+            "comparison": 85.3,
+            "ours": 120.76
           }
         },
         "deemphasis": {
@@ -3084,7 +3084,45 @@
             "ours": 152.1
           }
         },
-        "deemphasis_fallback": {
+        "deemphasis_q15": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9988015423388075,
+              "cycles_per_sample": 11.053246848366477,
+              "efficiency": 0.4257246376811595
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9988056938752324,
+              "cycles_per_sample": 11.053200905539772,
+              "efficiency": 0.4257246376811595
+            },
+            "ratio": 0.9999958434994408
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9988015423388075,
+              "cycles_per_sample": 12.054446744051846,
+              "efficiency": 0.39036544850498345
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9988056938752324,
+              "cycles_per_sample": 12.054396639737215,
+              "efficiency": 0.39036544850498345
+            },
+            "ratio": 0.9999958434994409
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "deemphasis_scalar": {
           "compared_with": "GNU Radio fm_deemph: iir_filter_ffd with the bilinear taps of fm_emph.py (double taps and accumulator, generic compiler flags)",
           "comparison_kind": "library",
           "counter_model": {
@@ -3120,44 +3158,6 @@
           "snr_db": {
             "comparison": 151.98,
             "ours": 145.36
-          }
-        },
-        "deemphasis_q15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9988015423388075,
-              "cycles_per_sample": 11.053246848366477,
-              "efficiency": 0.4257246376811595
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9988056938752324,
-              "cycles_per_sample": 11.053200905539772,
-              "efficiency": 0.4257246376811595
-            },
-            "ratio": 0.9999958434994408
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9988015423388075,
-              "cycles_per_sample": 12.054446744051846,
-              "efficiency": 0.39036544850498345
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9988056938752324,
-              "cycles_per_sample": 12.054396639737215,
-              "efficiency": 0.39036544850498345
-            },
-            "ratio": 0.9999958434994409
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 999.0,
-            "ours": 999.0
           }
         },
         "deinterleave": {
@@ -3236,7 +3236,7 @@
             "ours": 999.0
           }
         },
-        "deinterleave_cq15_fallback": {
+        "deinterleave_cq15_scalar": {
           "compared_with": "VOLK 3.3.0 volk_16ic_deinterleave_16i_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -3274,7 +3274,7 @@
             "ours": 999.0
           }
         },
-        "deinterleave_fallback": {
+        "deinterleave_scalar": {
           "compared_with": "VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -3388,7 +3388,7 @@
             "ours": 127.83
           }
         },
-        "dot_complex_fallback": {
+        "dot_complex_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_cmplx_dot_prod_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -3427,8 +3427,8 @@
           }
         },
         "dot_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9937183020742301,
@@ -3464,7 +3464,7 @@
             "ours": 82.2
           }
         },
-        "dot_cq15_fallback": {
+        "dot_cq15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_dot_prod_q15 twice, on the planar re and im, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -3500,44 +3500,6 @@
           "snr_db": {
             "comparison": 82.2,
             "ours": 82.2
-          }
-        },
-        "dot_fallback": {
-          "compared_with": "CMSIS-DSP 1.18.0 arm_dot_prod_f32 twice, on the planar re and im, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9953432076957407,
-              "cycles_per_sample": 4.051366371741662,
-              "efficiency": 0.6199628022318662
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9955006820370579,
-              "cycles_per_sample": 2.2702144165039058,
-              "efficiency": 0.9955752212389382
-            },
-            "ratio": 0.5603577184079632
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9953432076957407,
-              "cycles_per_sample": 8.082639171893781,
-              "efficiency": 0.3915475450590429
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9955006820370579,
-              "cycles_per_sample": 4.154316591262817,
-              "efficiency": 0.6437962823031586
-            },
-            "ratio": 0.5139802115265589
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 122.6,
-            "ours": 122.6
           }
         },
         "dot_real": {
@@ -3578,7 +3540,83 @@
             "ours": 129.1
           }
         },
-        "dot_real_fallback": {
+        "dot_real_q15": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9912418180141975,
+              "cycles_per_sample": 0.5170109864643642,
+              "efficiency": 0.9069471638250132
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9967787439206687,
+              "cycles_per_sample": 0.3959960637119986,
+              "efficiency": 0.8280063707071176
+            },
+            "ratio": 0.7659335566929839
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9912418180141975,
+              "cycles_per_sample": 0.5165196224621363,
+              "efficiency": 0.9073330996812319
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9967787439206687,
+              "cycles_per_sample": 0.3944027966250839,
+              "efficiency": 0.829115614151664
+            },
+            "ratio": 0.7635775669955225
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 88.76,
+            "ours": 88.76
+          }
+        },
+        "dot_real_q15_scalar": {
+          "compared_with": "CMSIS-DSP 1.18.0 arm_dot_prod_q15, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9939592550111966,
+              "cycles_per_sample": 0.6481548400551569,
+              "efficiency": 0.8422751965378267
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9912418180141975,
+              "cycles_per_sample": 0.5170109864643642,
+              "efficiency": 0.9069471638250132
+            },
+            "ratio": 0.7976658577761564
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9939592550111966,
+              "cycles_per_sample": 0.7740557562430798,
+              "efficiency": 0.7049610012121673
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9912418180141975,
+              "cycles_per_sample": 0.5165196224621363,
+              "efficiency": 0.9073330996812319
+            },
+            "ratio": 0.6672899442917284
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 88.76,
+            "ours": 88.76
+          }
+        },
+        "dot_real_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_dot_prod_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -3616,80 +3654,42 @@
             "ours": 123.11
           }
         },
-        "dot_real_q15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9912418180141975,
-              "cycles_per_sample": 0.5170109864643642,
-              "efficiency": 0.9069471638250132
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9967787439206687,
-              "cycles_per_sample": 0.3959960637119986,
-              "efficiency": 0.8280063707071176
-            },
-            "ratio": 0.7659335566929839
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9912418180141975,
-              "cycles_per_sample": 0.5165196224621363,
-              "efficiency": 0.9073330996812319
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9967787439206687,
-              "cycles_per_sample": 0.3944027966250839,
-              "efficiency": 0.829115614151664
-            },
-            "ratio": 0.7635775669955225
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 88.76,
-            "ours": 88.76
-          }
-        },
-        "dot_real_q15_fallback": {
-          "compared_with": "CMSIS-DSP 1.18.0 arm_dot_prod_q15, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
+        "dot_scalar": {
+          "compared_with": "CMSIS-DSP 1.18.0 arm_dot_prod_f32 twice, on the planar re and im, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9939592550111966,
-              "cycles_per_sample": 0.6481548400551569,
-              "efficiency": 0.8422751965378267
+              "coverage": 0.9953432076957407,
+              "cycles_per_sample": 4.051366371741662,
+              "efficiency": 0.6199628022318662
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9912418180141975,
-              "cycles_per_sample": 0.5170109864643642,
-              "efficiency": 0.9069471638250132
+              "coverage": 0.9955006820370579,
+              "cycles_per_sample": 2.2702144165039058,
+              "efficiency": 0.9955752212389382
             },
-            "ratio": 0.7976658577761564
+            "ratio": 0.5603577184079632
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9939592550111966,
-              "cycles_per_sample": 0.7740557562430798,
-              "efficiency": 0.7049610012121673
+              "coverage": 0.9953432076957407,
+              "cycles_per_sample": 8.082639171893781,
+              "efficiency": 0.3915475450590429
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9912418180141975,
-              "cycles_per_sample": 0.5165196224621363,
-              "efficiency": 0.9073330996812319
+              "coverage": 0.9955006820370579,
+              "cycles_per_sample": 4.154316591262817,
+              "efficiency": 0.6437962823031586
             },
-            "ratio": 0.6672899442917284
+            "ratio": 0.5139802115265589
           },
           "samples": 65536,
           "snr_db": {
-            "comparison": 88.76,
-            "ours": 88.76
+            "comparison": 122.6,
+            "ours": 122.6
           }
         },
         "equalize": {
@@ -3730,47 +3730,9 @@
             "ours": 999.0
           }
         },
-        "equalize_fallback": {
-          "compared_with": "GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK generic dot products, generic compiler flags)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9999382877327959,
-              "cycles_per_sample": 236.10957085692618,
-              "efficiency": 0.8788835002859019
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9931792675598835,
-              "cycles_per_sample": 183.9811361033899,
-              "efficiency": 0.9193140695439215
-            },
-            "ratio": 0.7792193066789138
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9999382877327959,
-              "cycles_per_sample": 228.84412248963517,
-              "efficiency": 0.9019796355372985
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9931792675598835,
-              "cycles_per_sample": 216.21120314218857,
-              "efficiency": 0.8506792664119212
-            },
-            "ratio": 0.9447968372094906
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 129.9,
-            "ours": 999.0
-          }
-        },
         "equalize_qam1024": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9931461354860842,
@@ -3806,7 +3768,7 @@
             "ours": 999.0
           }
         },
-        "equalize_qam1024_fallback": {
+        "equalize_qam1024_scalar": {
           "compared_with": "GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 1024-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags)",
           "comparison_kind": "library",
           "counter_model": {
@@ -3882,7 +3844,7 @@
             "ours": 999.0
           }
         },
-        "equalize_qam16_fallback": {
+        "equalize_qam16_scalar": {
           "compared_with": "GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 16-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags)",
           "comparison_kind": "library",
           "counter_model": {
@@ -3921,8 +3883,8 @@
           }
         },
         "equalize_qam256": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9931461354860842,
@@ -3958,7 +3920,7 @@
             "ours": 999.0
           }
         },
-        "equalize_qam256_fallback": {
+        "equalize_qam256_scalar": {
           "compared_with": "GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 256-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags)",
           "comparison_kind": "library",
           "counter_model": {
@@ -4034,7 +3996,7 @@
             "ours": 999.0
           }
         },
-        "equalize_qam64_fallback": {
+        "equalize_qam64_scalar": {
           "compared_with": "GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags)",
           "comparison_kind": "library",
           "counter_model": {
@@ -4069,6 +4031,44 @@
           "samples": 65536,
           "snr_db": {
             "comparison": 131.35,
+            "ours": 999.0
+          }
+        },
+        "equalize_scalar": {
+          "compared_with": "GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK generic dot products, generic compiler flags)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9999382877327959,
+              "cycles_per_sample": 236.10957085692618,
+              "efficiency": 0.8788835002859019
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9931792675598835,
+              "cycles_per_sample": 183.9811361033899,
+              "efficiency": 0.9193140695439215
+            },
+            "ratio": 0.7792193066789138
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9999382877327959,
+              "cycles_per_sample": 228.84412248963517,
+              "efficiency": 0.9019796355372985
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9931792675598835,
+              "cycles_per_sample": 216.21120314218857,
+              "efficiency": 0.8506792664119212
+            },
+            "ratio": 0.9447968372094906
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 129.9,
             "ours": 999.0
           }
         },
@@ -4110,7 +4110,7 @@
             "ours": 138.8
           }
         },
-        "fft_1024_fallback": {
+        "fft_1024_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -4186,7 +4186,7 @@
             "ours": 137.96
           }
         },
-        "fft_4096_fallback": {
+        "fft_4096_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -4262,7 +4262,7 @@
             "ours": 141.69
           }
         },
-        "fft_64_fallback": {
+        "fft_64_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -4376,7 +4376,7 @@
             "ours": 47.98
           }
         },
-        "fft_cq15_1024_default_fallback": {
+        "fft_cq15_1024_default_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -4412,44 +4412,6 @@
           "snr_db": {
             "comparison": 41.63,
             "ours": 46.15
-          }
-        },
-        "fft_cq15_1024_fallback": {
-          "compared_with": "CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9988544291933099,
-              "cycles_per_sample": 52.329849892104875,
-              "efficiency": 0.9740682657136803
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9914733723534938,
-              "cycles_per_sample": 52.795972378960634,
-              "efficiency": 0.9587012449139117
-            },
-            "ratio": 1.008907392010809
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9988544291933099,
-              "cycles_per_sample": 64.42030192349172,
-              "efficiency": 0.97259071901063
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9914733723534938,
-              "cycles_per_sample": 53.45976707479069,
-              "efficiency": 0.9305249481216662
-            },
-            "ratio": 0.8298589959774136
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 41.76,
-            "ours": 72.45
           }
         },
         "fft_cq15_1024_full_scale": {
@@ -4488,6 +4450,44 @@
           "snr_db": {
             "comparison": 56.9,
             "ours": 59.88
+          }
+        },
+        "fft_cq15_1024_scalar": {
+          "compared_with": "CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9988544291933099,
+              "cycles_per_sample": 52.329849892104875,
+              "efficiency": 0.9740682657136803
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9914733723534938,
+              "cycles_per_sample": 52.795972378960634,
+              "efficiency": 0.9587012449139117
+            },
+            "ratio": 1.008907392010809
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9988544291933099,
+              "cycles_per_sample": 64.42030192349172,
+              "efficiency": 0.97259071901063
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9914733723534938,
+              "cycles_per_sample": 53.45976707479069,
+              "efficiency": 0.9305249481216662
+            },
+            "ratio": 0.8298589959774136
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 41.76,
+            "ours": 72.45
           }
         },
         "fir": {
@@ -4529,8 +4529,8 @@
           }
         },
         "fir_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9991149816271298,
@@ -4566,7 +4566,7 @@
             "ours": 999.0
           }
         },
-        "fir_cq15_fallback": {
+        "fir_cq15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_fir_q15, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -4643,8 +4643,8 @@
           }
         },
         "fir_decimate_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9924673652467331,
@@ -4680,7 +4680,7 @@
             "ours": 999.0
           }
         },
-        "fir_decimate_cq15_fallback": {
+        "fir_decimate_cq15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_fir_decimate_q15 (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -4718,7 +4718,7 @@
             "ours": 999.0
           }
         },
-        "fir_decimate_fallback": {
+        "fir_decimate_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_fir_decimate_f32 (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -4754,44 +4754,6 @@
           "snr_db": {
             "comparison": 134.33,
             "ours": 133.29
-          }
-        },
-        "fir_fallback": {
-          "compared_with": "CMSIS-DSP 1.18.0 arm_fir_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9995655537328283,
-              "cycles_per_sample": 133.90317373399117,
-              "efficiency": 0.9974223915723411
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9937356752029112,
-              "cycles_per_sample": 80.67994640451458,
-              "efficiency": 0.8185997517866598
-            },
-            "ratio": 0.6025245269002468
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9995655537328283,
-              "cycles_per_sample": 132.42628210393548,
-              "efficiency": 0.9977808206242031
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9937356752029112,
-              "cycles_per_sample": 120.74454712315685,
-              "efficiency": 0.7175593816707834
-            },
-            "ratio": 0.9117868840294847
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 136.39,
-            "ours": 136.29
           }
         },
         "fir_interpolate": {
@@ -4833,8 +4795,8 @@
           }
         },
         "fir_interpolate_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.993673384667142,
@@ -4870,7 +4832,7 @@
             "ours": 999.0
           }
         },
-        "fir_interpolate_cq15_fallback": {
+        "fir_interpolate_cq15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 2, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -4906,44 +4868,6 @@
           "snr_db": {
             "comparison": 80.09,
             "ours": 999.0
-          }
-        },
-        "fir_interpolate_fallback": {
-          "compared_with": "CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9995639832596611,
-              "cycles_per_sample": 152.44396812206492,
-              "efficiency": 0.9236928024150546
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9933954687434041,
-              "cycles_per_sample": 95.77400726832307,
-              "efficiency": 0.7868956650284128
-            },
-            "ratio": 0.6282571127486981
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9995639832596611,
-              "cycles_per_sample": 135.30149371625313,
-              "efficiency": 0.9932158899754147
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9933954687434041,
-              "cycles_per_sample": 139.047012213299,
-              "efficiency": 0.72325283207969
-            },
-            "ratio": 1.0276827579221022
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 136.48,
-            "ours": 136.35
           }
         },
         "fir_interpolate_real": {
@@ -4984,7 +4908,83 @@
             "ours": 141.83
           }
         },
-        "fir_interpolate_real_fallback": {
+        "fir_interpolate_real_q15": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9908462833588141,
+              "cycles_per_sample": 73.97022750244142,
+              "efficiency": 0.9862794088804372
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9903424119194275,
+              "cycles_per_sample": 35.95063391357275,
+              "efficiency": 0.9109899851664603
+            },
+            "ratio": 0.4860149161010244
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9908462833588141,
+              "cycles_per_sample": 73.09345174560546,
+              "efficiency": 0.990688563070099
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9903424119194275,
+              "cycles_per_sample": 35.26950507052681,
+              "efficiency": 0.917086558123956
+            },
+            "ratio": 0.48252619390966567
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "fir_interpolate_real_q15_scalar": {
+          "compared_with": "CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 2, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9993881175790214,
+              "cycles_per_sample": 70.6519807050007,
+              "efficiency": 0.996689503779631
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9908395720424552,
+              "cycles_per_sample": 73.97072852966309,
+              "efficiency": 0.9862794088804372
+            },
+            "ratio": 1.0469731745882602
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9993881175790214,
+              "cycles_per_sample": 70.79957101291564,
+              "efficiency": 0.9967317374790214
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9908395720424552,
+              "cycles_per_sample": 73.09394683410645,
+              "efficiency": 0.990688563070099
+            },
+            "ratio": 1.0324066345087353
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 80.35,
+            "ours": 999.0
+          }
+        },
+        "fir_interpolate_real_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -5022,80 +5022,42 @@
             "ours": 136.52
           }
         },
-        "fir_interpolate_real_q15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9908462833588141,
-              "cycles_per_sample": 73.97022750244142,
-              "efficiency": 0.9862794088804372
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9903424119194275,
-              "cycles_per_sample": 35.95063391357275,
-              "efficiency": 0.9109899851664603
-            },
-            "ratio": 0.4860149161010244
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9908462833588141,
-              "cycles_per_sample": 73.09345174560546,
-              "efficiency": 0.990688563070099
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9903424119194275,
-              "cycles_per_sample": 35.26950507052681,
-              "efficiency": 0.917086558123956
-            },
-            "ratio": 0.48252619390966567
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 999.0,
-            "ours": 999.0
-          }
-        },
-        "fir_interpolate_real_q15_fallback": {
-          "compared_with": "CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 2, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
+        "fir_interpolate_scalar": {
+          "compared_with": "CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9993881175790214,
-              "cycles_per_sample": 70.6519807050007,
-              "efficiency": 0.996689503779631
+              "coverage": 0.9995639832596611,
+              "cycles_per_sample": 152.44396812206492,
+              "efficiency": 0.9236928024150546
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9908395720424552,
-              "cycles_per_sample": 73.97072852966309,
-              "efficiency": 0.9862794088804372
+              "coverage": 0.9933954687434041,
+              "cycles_per_sample": 95.77400726832307,
+              "efficiency": 0.7868956650284128
             },
-            "ratio": 1.0469731745882602
+            "ratio": 0.6282571127486981
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9993881175790214,
-              "cycles_per_sample": 70.79957101291564,
-              "efficiency": 0.9967317374790214
+              "coverage": 0.9995639832596611,
+              "cycles_per_sample": 135.30149371625313,
+              "efficiency": 0.9932158899754147
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9908395720424552,
-              "cycles_per_sample": 73.09394683410645,
-              "efficiency": 0.990688563070099
+              "coverage": 0.9933954687434041,
+              "cycles_per_sample": 139.047012213299,
+              "efficiency": 0.72325283207969
             },
-            "ratio": 1.0324066345087353
+            "ratio": 1.0276827579221022
           },
           "samples": 65536,
           "snr_db": {
-            "comparison": 80.35,
-            "ours": 999.0
+            "comparison": 136.48,
+            "ours": 136.35
           }
         },
         "fir_interpolate_short": {
@@ -5136,7 +5098,7 @@
             "ours": 145.1
           }
         },
-        "fir_interpolate_short_fallback": {
+        "fir_interpolate_short_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 8 (80 taps), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -5172,6 +5134,44 @@
           "snr_db": {
             "comparison": 143.04,
             "ours": 143.09
+          }
+        },
+        "fir_scalar": {
+          "compared_with": "CMSIS-DSP 1.18.0 arm_fir_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9995655537328283,
+              "cycles_per_sample": 133.90317373399117,
+              "efficiency": 0.9974223915723411
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9937356752029112,
+              "cycles_per_sample": 80.67994640451458,
+              "efficiency": 0.8185997517866598
+            },
+            "ratio": 0.6025245269002468
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9995655537328283,
+              "cycles_per_sample": 132.42628210393548,
+              "efficiency": 0.9977808206242031
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9937356752029112,
+              "cycles_per_sample": 120.74454712315685,
+              "efficiency": 0.7175593816707834
+            },
+            "ratio": 0.9117868840294847
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 136.39,
+            "ours": 136.29
           }
         },
         "fm_mod": {
@@ -5213,8 +5213,8 @@
           }
         },
         "fm_mod_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9972321037144165,
@@ -5250,7 +5250,7 @@
             "ours": 89.37
           }
         },
-        "fm_mod_cq15_fallback": {
+        "fm_mod_cq15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample of an integer phase accumulator, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -5288,7 +5288,7 @@
             "ours": 89.37
           }
         },
-        "fm_mod_fallback": {
+        "fm_mod_scalar": {
           "compared_with": "GNU Radio frequency_modulator_fc (f32 phase folded with fmodf, gr::fxpt sincos; gr-fm-mod.c, generic compiler flags)",
           "comparison_kind": "library",
           "counter_model": {
@@ -5327,8 +5327,8 @@
           }
         },
         "frame_decode": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9832310406707584,
@@ -5365,8 +5365,8 @@
           }
         },
         "frame_decode_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.982342795494994,
@@ -5403,8 +5403,8 @@
           }
         },
         "frame_decode_four_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9901459612292689,
@@ -5441,8 +5441,8 @@
           }
         },
         "frame_encode_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9773572907254697,
@@ -5516,44 +5516,6 @@
             "ours": 999.0
           }
         },
-        "gauss_noise_c32_fallback": {
-          "compared_with": "liquid-dsp 1.8.3 crandnf times sigma (libc rand(), f32 Box-Muller with sqrtf, logf and cexpf; no random access, no bit-exact sequence; reference does different work; -O3)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9925314144783807,
-              "cycles_per_sample": 289.12654551571444,
-              "efficiency": 0.5492442696184173
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9995469499540884,
-              "cycles_per_sample": 20.984507031874223,
-              "efficiency": 0.7771156138259833
-            },
-            "ratio": 0.07257897054884463
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9925314144783807,
-              "cycles_per_sample": 326.11682839864255,
-              "efficiency": 0.4587803985819923
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9995469499540884,
-              "cycles_per_sample": 27.53747585470026,
-              "efficiency": 0.6067211625794732
-            },
-            "ratio": 0.08444052393714155
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 999.0,
-            "ours": 999.0
-          }
-        },
         "gauss_noise_c32_fastnoise": {
           "compared_with": "GNU Radio fastnoise_source_c, amplitude sigma * sqrt(2) (benches/refs/gr-fastnoise.c, main at ec1bf15: one xoroshiro128+ draw and a copy from a pool of 8192 precomputed values per sample, no normal mapping, no random access; reference does less work; -O3)",
           "comparison_kind": "library",
@@ -5585,6 +5547,44 @@
               "efficiency": 0.8346556648682958
             },
             "ratio": 3.1311337538548027
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "gauss_noise_c32_scalar": {
+          "compared_with": "liquid-dsp 1.8.3 crandnf times sigma (libc rand(), f32 Box-Muller with sqrtf, logf and cexpf; no random access, no bit-exact sequence; reference does different work; -O3)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9925314144783807,
+              "cycles_per_sample": 289.12654551571444,
+              "efficiency": 0.5492442696184173
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9995469499540884,
+              "cycles_per_sample": 20.984507031874223,
+              "efficiency": 0.7771156138259833
+            },
+            "ratio": 0.07257897054884463
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9925314144783807,
+              "cycles_per_sample": 326.11682839864255,
+              "efficiency": 0.4587803985819923
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9995469499540884,
+              "cycles_per_sample": 27.53747585470026,
+              "efficiency": 0.6067211625794732
+            },
+            "ratio": 0.08444052393714155
           },
           "samples": 65536,
           "snr_db": {
@@ -5630,44 +5630,6 @@
             "ours": 999.0
           }
         },
-        "gauss_noise_f32_fallback": {
-          "compared_with": "liquid-dsp 1.8.3 randnf times sigma (libc rand(), f32 Box-Muller with sqrtf, logf and sinf; no random access, no bit-exact sequence; reference does different work; -O3)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9919921121101786,
-              "cycles_per_sample": 188.65321463206138,
-              "efficiency": 0.5684678523978058
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9991053875626004,
-              "cycles_per_sample": 10.496890648928558,
-              "efficiency": 0.7771156138259833
-            },
-            "ratio": 0.055641196835161826
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9919921121101786,
-              "cycles_per_sample": 211.3811692351618,
-              "efficiency": 0.4855929878779437
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9991053875626004,
-              "cycles_per_sample": 13.774823128093374,
-              "efficiency": 0.6067211625794732
-            },
-            "ratio": 0.0651658006147599
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 999.0,
-            "ours": 999.0
-          }
-        },
         "gauss_noise_f32_fastnoise": {
           "compared_with": "GNU Radio fastnoise_source_f, amplitude sigma (benches/refs/gr-fastnoise.c, main at ec1bf15: one xoroshiro128+ draw and a copy from a pool of 8192 precomputed values per sample, no normal mapping, no random access; reference does less work; -O3)",
           "comparison_kind": "library",
@@ -5699,6 +5661,44 @@
               "efficiency": 0.8346556648682958
             },
             "ratio": 1.5692641137922423
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "gauss_noise_f32_scalar": {
+          "compared_with": "liquid-dsp 1.8.3 randnf times sigma (libc rand(), f32 Box-Muller with sqrtf, logf and sinf; no random access, no bit-exact sequence; reference does different work; -O3)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9919921121101786,
+              "cycles_per_sample": 188.65321463206138,
+              "efficiency": 0.5684678523978058
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9991053875626004,
+              "cycles_per_sample": 10.496890648928558,
+              "efficiency": 0.7771156138259833
+            },
+            "ratio": 0.055641196835161826
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9919921121101786,
+              "cycles_per_sample": 211.3811692351618,
+              "efficiency": 0.4855929878779437
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9991053875626004,
+              "cycles_per_sample": 13.774823128093374,
+              "efficiency": 0.6067211625794732
+            },
+            "ratio": 0.0651658006147599
           },
           "samples": 65536,
           "snr_db": {
@@ -5745,8 +5745,8 @@
           }
         },
         "gauss_noise_q15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9992076899308012,
@@ -5782,9 +5782,9 @@
             "ours": 999.0
           }
         },
-        "gauss_noise_q15_fallback": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+        "gauss_noise_q15_scalar": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9992076899308012,
@@ -5859,8 +5859,8 @@
           }
         },
         "halfband_decimate_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9931508289810368,
@@ -5896,7 +5896,7 @@
             "ours": 999.0
           }
         },
-        "halfband_decimate_cq15_fallback": {
+        "halfband_decimate_cq15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_fir_q15 (24 taps) on the even samples, arm_scale_q15 (centre tap) on the odd samples and arm_add_q15 (a composition: CMSIS-DSP has no halfband decimator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -5932,44 +5932,6 @@
           "snr_db": {
             "comparison": 82.54,
             "ours": 999.0
-          }
-        },
-        "halfband_decimate_fallback": {
-          "compared_with": "liquid-dsp 1.8.3 resamp2_crcf_decim_execute (dotprod_crcf) with its portable dot product (-O3 -ffp-contract=off, neon)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9946509519591643,
-              "cycles_per_sample": 74.2370978025581,
-              "efficiency": 0.8301733477789816
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9915391512028268,
-              "cycles_per_sample": 26.81431694967001,
-              "efficiency": 0.8306996623345676
-            },
-            "ratio": 0.3611983461555259
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9946509519591643,
-              "cycles_per_sample": 93.28649393763352,
-              "efficiency": 0.5884413309982488
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9915391512028268,
-              "cycles_per_sample": 35.63047775674587,
-              "efficiency": 0.7374310022608344
-            },
-            "ratio": 0.3819467990786163
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 142.14,
-            "ours": 142.12
           }
         },
         "halfband_decimate_real": {
@@ -6010,47 +5972,9 @@
             "ours": 142.81
           }
         },
-        "halfband_decimate_real_fallback": {
-          "compared_with": "liquid-dsp 1.8.3 resamp2_rrrf_decim_execute (dotprod_rrrf) with its portable dot product (-O3 -ffp-contract=off, neon)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9920550153460098,
-              "cycles_per_sample": 58.404019034964136,
-              "efficiency": 0.6558508802209181
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9927909912321448,
-              "cycles_per_sample": 21.30085172804211,
-              "efficiency": 0.8341776888907515
-            },
-            "ratio": 0.36471551239119604
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9920550153460098,
-              "cycles_per_sample": 78.523870949667,
-              "efficiency": 0.508344030808729
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9927909912321448,
-              "cycles_per_sample": 25.663299185166085,
-              "efficiency": 0.7698428938889217
-            },
-            "ratio": 0.3268216260201436
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 141.96,
-            "ours": 142.54
-          }
-        },
         "halfband_decimate_real_q15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9917204383965801,
@@ -6086,7 +6010,7 @@
             "ours": 999.0
           }
         },
-        "halfband_decimate_real_q15_fallback": {
+        "halfband_decimate_real_q15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_fir_q15 (24 taps) on the even samples, arm_scale_q15 (centre tap) on the odd samples and arm_add_q15 (a composition: CMSIS-DSP has no halfband decimator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -6124,9 +6048,85 @@
             "ours": 999.0
           }
         },
+        "halfband_decimate_real_scalar": {
+          "compared_with": "liquid-dsp 1.8.3 resamp2_rrrf_decim_execute (dotprod_rrrf) with its portable dot product (-O3 -ffp-contract=off, neon)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9920550153460098,
+              "cycles_per_sample": 58.404019034964136,
+              "efficiency": 0.6558508802209181
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9927909912321448,
+              "cycles_per_sample": 21.30085172804211,
+              "efficiency": 0.8341776888907515
+            },
+            "ratio": 0.36471551239119604
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9920550153460098,
+              "cycles_per_sample": 78.523870949667,
+              "efficiency": 0.508344030808729
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9927909912321448,
+              "cycles_per_sample": 25.663299185166085,
+              "efficiency": 0.7698428938889217
+            },
+            "ratio": 0.3268216260201436
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 141.96,
+            "ours": 142.54
+          }
+        },
+        "halfband_decimate_scalar": {
+          "compared_with": "liquid-dsp 1.8.3 resamp2_crcf_decim_execute (dotprod_crcf) with its portable dot product (-O3 -ffp-contract=off, neon)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9946509519591643,
+              "cycles_per_sample": 74.2370978025581,
+              "efficiency": 0.8301733477789816
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9915391512028268,
+              "cycles_per_sample": 26.81431694967001,
+              "efficiency": 0.8306996623345676
+            },
+            "ratio": 0.3611983461555259
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9946509519591643,
+              "cycles_per_sample": 93.28649393763352,
+              "efficiency": 0.5884413309982488
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9915391512028268,
+              "cycles_per_sample": 35.63047775674587,
+              "efficiency": 0.7374310022608344
+            },
+            "ratio": 0.3819467990786163
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 142.14,
+            "ours": 142.12
+          }
+        },
         "halfband_ref_fir_decimate": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9917468037691831,
@@ -6163,8 +6163,8 @@
           }
         },
         "halfband_ref_fir_decimate_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9940728107484368,
@@ -6201,8 +6201,8 @@
           }
         },
         "halfband_ref_shifted": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9908114444969248,
@@ -6239,8 +6239,8 @@
           }
         },
         "halfband_ref_shifted_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.991633960135008,
@@ -6352,7 +6352,7 @@
             "ours": 999.0
           }
         },
-        "interleave_cq15_fallback": {
+        "interleave_cq15_scalar": {
           "compared_with": "VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic on int16 (VOLK has no 16-bit interleave), benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -6390,7 +6390,7 @@
             "ours": 999.0
           }
         },
-        "interleave_fallback": {
+        "interleave_scalar": {
           "compared_with": "VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -6429,8 +6429,8 @@
           }
         },
         "iq_offset_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9995353099534531,
@@ -6504,44 +6504,6 @@
             "ours": 150.54
           }
         },
-        "mag_fallback": {
-          "compared_with": "CMSIS-DSP 1.18.0 arm_cmplx_mag_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9957759747166256,
-              "cycles_per_sample": 2.042377052307129,
-              "efficiency": 0.860479409956976
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9947934850255772,
-              "cycles_per_sample": 1.7736093235015868,
-              "efficiency": 0.991852639036486
-            },
-            "ratio": 0.8684044513220837
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9957759747166256,
-              "cycles_per_sample": 8.821010169982909,
-              "efficiency": 0.9676960296001139
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9947934850255772,
-              "cycles_per_sample": 8.56019377708435,
-              "efficiency": 0.998165137614679
-            },
-            "ratio": 0.9704323668295846
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 150.54,
-            "ours": 150.54
-          }
-        },
         "mag_q15": {
           "compared_with": "volk_16ic_magnitude_16i",
           "comparison_kind": "library",
@@ -6580,7 +6542,7 @@
             "ours": 96.22
           }
         },
-        "mag_q15_fallback": {
+        "mag_q15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_cmplx_mag_q15 (Q2.14, arm_sqrt_q31), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -6616,6 +6578,44 @@
           "snr_db": {
             "comparison": 84.3,
             "ours": 96.22
+          }
+        },
+        "mag_scalar": {
+          "compared_with": "CMSIS-DSP 1.18.0 arm_cmplx_mag_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9957759747166256,
+              "cycles_per_sample": 2.042377052307129,
+              "efficiency": 0.860479409956976
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9947934850255772,
+              "cycles_per_sample": 1.7736093235015868,
+              "efficiency": 0.991852639036486
+            },
+            "ratio": 0.8684044513220837
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9957759747166256,
+              "cycles_per_sample": 8.821010169982909,
+              "efficiency": 0.9676960296001139
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9947934850255772,
+              "cycles_per_sample": 8.56019377708435,
+              "efficiency": 0.998165137614679
+            },
+            "ratio": 0.9704323668295846
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 150.54,
+            "ours": 150.54
           }
         },
         "mag_sq": {
@@ -6656,47 +6656,9 @@
             "ours": 149.02
           }
         },
-        "mag_sq_fallback": {
-          "compared_with": "CMSIS-DSP 1.18.0 arm_cmplx_mag_squared_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9943758850900263,
-              "cycles_per_sample": 1.5273399353027346,
-              "efficiency": 0.823045267489712
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.994054119645674,
-              "cycles_per_sample": 1.1399027252197265,
-              "efficiency": 0.9156094870380586
-            },
-            "ratio": 0.746332037074501
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9943758850900263,
-              "cycles_per_sample": 2.2840960184733077,
-              "efficiency": 0.8035222894881672
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.994054119645674,
-              "cycles_per_sample": 1.5196607208251953,
-              "efficiency": 0.8274720728175423
-            },
-            "ratio": 0.6653226083905782
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 149.02,
-            "ours": 149.02
-          }
-        },
         "mag_sq_q15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9938048946185076,
@@ -6732,7 +6694,7 @@
             "ours": 92.85
           }
         },
-        "mag_sq_q15_fallback": {
+        "mag_sq_q15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_cmplx_mag_squared_q15 (Q3.13, truncating), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -6770,9 +6732,47 @@
             "ours": 92.85
           }
         },
+        "mag_sq_scalar": {
+          "compared_with": "CMSIS-DSP 1.18.0 arm_cmplx_mag_squared_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9943758850900263,
+              "cycles_per_sample": 1.5273399353027346,
+              "efficiency": 0.823045267489712
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.994054119645674,
+              "cycles_per_sample": 1.1399027252197265,
+              "efficiency": 0.9156094870380586
+            },
+            "ratio": 0.746332037074501
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9943758850900263,
+              "cycles_per_sample": 2.2840960184733077,
+              "efficiency": 0.8035222894881672
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.994054119645674,
+              "cycles_per_sample": 1.5196607208251953,
+              "efficiency": 0.8274720728175423
+            },
+            "ratio": 0.6653226083905782
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 149.02,
+            "ours": 149.02
+          }
+        },
         "morse_decode_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9755274107998663,
@@ -6809,8 +6809,8 @@
           }
         },
         "morse_encode_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9905265221311796,
@@ -6885,8 +6885,8 @@
           }
         },
         "mul_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9953488824195532,
@@ -6922,7 +6922,7 @@
             "ours": 94.36
           }
         },
-        "mul_cq15_fallback": {
+        "mul_cq15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_cmplx_mult_cmplx_q15 (Q3.13, truncating, scaled by 4), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -6958,44 +6958,6 @@
           "snr_db": {
             "comparison": 19.61,
             "ours": 94.36
-          }
-        },
-        "mul_fallback": {
-          "compared_with": "CMSIS-DSP 1.18.0 arm_cmplx_mult_cmplx_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9963433496820592,
-              "cycles_per_sample": 3.0285744376804518,
-              "efficiency": 0.9113504556752278
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9947564220031572,
-              "cycles_per_sample": 2.030647860440341,
-              "efficiency": 0.9529702970297029
-            },
-            "ratio": 0.6704962688635744
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9963433496820592,
-              "cycles_per_sample": 3.5316640605097227,
-              "efficiency": 0.8738898756660747
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9947564220031572,
-              "cycles_per_sample": 3.291006650057706,
-              "efficiency": 0.7865597556319206
-            },
-            "ratio": 0.9318572190534785
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 148.5,
-            "ours": 148.5
           }
         },
         "mul_real": {
@@ -7036,47 +6998,9 @@
             "ours": 151.79
           }
         },
-        "mul_real_fallback": {
-          "compared_with": "CMSIS-DSP 1.18.0 arm_mult_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9931795645613278,
-              "cycles_per_sample": 1.0273499918705986,
-              "efficiency": 0.9829338469728964
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9995415389812513,
-              "cycles_per_sample": 1.0125784855765605,
-              "efficiency": 0.7836222326214172
-            },
-            "ratio": 0.9856217390266951
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9931795645613278,
-              "cycles_per_sample": 1.278995523189137,
-              "efficiency": 0.7894815237644951
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9995415389812513,
-              "cycles_per_sample": 1.1371497568047244,
-              "efficiency": 0.7414034190861387
-            },
-            "ratio": 0.8890959633457322
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 151.79,
-            "ours": 151.79
-          }
-        },
         "mul_real_q15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9905222527089244,
@@ -7112,7 +7036,7 @@
             "ours": 91.62
           }
         },
-        "mul_real_q15_fallback": {
+        "mul_real_q15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_mult_q15 (truncating), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -7150,9 +7074,85 @@
             "ours": 91.62
           }
         },
+        "mul_real_scalar": {
+          "compared_with": "CMSIS-DSP 1.18.0 arm_mult_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9931795645613278,
+              "cycles_per_sample": 1.0273499918705986,
+              "efficiency": 0.9829338469728964
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9995415389812513,
+              "cycles_per_sample": 1.0125784855765605,
+              "efficiency": 0.7836222326214172
+            },
+            "ratio": 0.9856217390266951
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9931795645613278,
+              "cycles_per_sample": 1.278995523189137,
+              "efficiency": 0.7894815237644951
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9995415389812513,
+              "cycles_per_sample": 1.1371497568047244,
+              "efficiency": 0.7414034190861387
+            },
+            "ratio": 0.8890959633457322
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 151.79,
+            "ours": 151.79
+          }
+        },
+        "mul_scalar": {
+          "compared_with": "CMSIS-DSP 1.18.0 arm_cmplx_mult_cmplx_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9963433496820592,
+              "cycles_per_sample": 3.0285744376804518,
+              "efficiency": 0.9113504556752278
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9947564220031572,
+              "cycles_per_sample": 2.030647860440341,
+              "efficiency": 0.9529702970297029
+            },
+            "ratio": 0.6704962688635744
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9963433496820592,
+              "cycles_per_sample": 3.5316640605097227,
+              "efficiency": 0.8738898756660747
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9947564220031572,
+              "cycles_per_sample": 3.291006650057706,
+              "efficiency": 0.7865597556319206
+            },
+            "ratio": 0.9318572190534785
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 148.5,
+            "ours": 148.5
+          }
+        },
         "noise_blank": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9889977624517088,
@@ -7189,8 +7189,8 @@
           }
         },
         "noise_blank_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.988007476427997,
@@ -7227,8 +7227,8 @@
           }
         },
         "noise_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9973482732805693,
@@ -7303,8 +7303,8 @@
           }
         },
         "oscillate_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9995709477942274,
@@ -7340,7 +7340,7 @@
             "ours": 97.85
           }
         },
-        "oscillate_cq15_fallback": {
+        "oscillate_cq15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample (512-entry table, linear interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -7378,7 +7378,7 @@
             "ours": 97.85
           }
         },
-        "oscillate_fallback": {
+        "oscillate_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_sin_cos_f32 of the angle in degrees per sample (512-entry sine table, cubic Hermite interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -7454,47 +7454,9 @@
             "ours": 151.93
           }
         },
-        "power_db_fallback": {
-          "compared_with": "CMSIS-DSP 1.18.0 arm_vlog_f32 + arm_scale_f32 (+ offset loop), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9996267814328049,
-              "cycles_per_sample": 39.49724110373288,
-              "efficiency": 0.5929842335211803
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9984054600298595,
-              "cycles_per_sample": 8.809046376546224,
-              "efficiency": 0.7816941444002274
-            },
-            "ratio": 0.22302940991272632
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9996267814328049,
-              "cycles_per_sample": 58.96763281543025,
-              "efficiency": 0.36898412732072994
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9984054600298595,
-              "cycles_per_sample": 18.369290568033854,
-              "efficiency": 0.6134133042529989
-            },
-            "ratio": 0.31151480381669827
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 143.15,
-            "ours": 151.93
-          }
-        },
         "power_db_q15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9979860083307197,
@@ -7530,7 +7492,7 @@
             "ours": 149.92
           }
         },
-        "power_db_q15_fallback": {
+        "power_db_q15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_q15_to_float + arm_vlog_f32 + arm_scale_f32 (+ offset loop), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -7568,9 +7530,47 @@
             "ours": 149.92
           }
         },
+        "power_db_scalar": {
+          "compared_with": "CMSIS-DSP 1.18.0 arm_vlog_f32 + arm_scale_f32 (+ offset loop), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9996267814328049,
+              "cycles_per_sample": 39.49724110373288,
+              "efficiency": 0.5929842335211803
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9984054600298595,
+              "cycles_per_sample": 8.809046376546224,
+              "efficiency": 0.7816941444002274
+            },
+            "ratio": 0.22302940991272632
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9996267814328049,
+              "cycles_per_sample": 58.96763281543025,
+              "efficiency": 0.36898412732072994
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9984054600298595,
+              "cycles_per_sample": 18.369290568033854,
+              "efficiency": 0.6134133042529989
+            },
+            "ratio": 0.31151480381669827
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 143.15,
+            "ours": 151.93
+          }
+        },
         "preemph_limit": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9905096499764501,
@@ -7607,8 +7607,8 @@
           }
         },
         "preemph_limit_q15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9915999890833355,
@@ -7645,8 +7645,8 @@
           }
         },
         "preemph_limit_stereo": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9924910156113635,
@@ -7949,8 +7949,8 @@
           }
         },
         "qam_acquire_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9918813163701607,
@@ -8025,8 +8025,8 @@
           }
         },
         "qam_demod_qam256_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9898989311284507,
@@ -8063,8 +8063,8 @@
           }
         },
         "qam_demod_search_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9884884846992937,
@@ -8101,8 +8101,8 @@
           }
         },
         "qam_frame_decode_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9888340877358998,
@@ -8139,8 +8139,8 @@
           }
         },
         "qam_frame_encode_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9892871011031594,
@@ -8329,8 +8329,8 @@
           }
         },
         "qam_soft_bits_qam1024": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9987042217618705,
@@ -8481,8 +8481,8 @@
           }
         },
         "qam_soft_bits_qam256": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9962989272693602,
@@ -8633,8 +8633,8 @@
           }
         },
         "qam_soft_bits_qpsk": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9907255534811299,
@@ -8709,8 +8709,8 @@
           }
         },
         "quad_demod_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9922075771557546,
@@ -8746,7 +8746,7 @@
             "ours": 81.23
           }
         },
-        "quad_demod_cq15_fallback": {
+        "quad_demod_cq15_scalar": {
           "compared_with": "CMSIS-DSP arm_cmplx_mult_cmplx_q15 + arm_atan2_q15 + arm_scale_q15 (generic C), conjugate in a plain loop",
           "comparison_kind": "library",
           "counter_model": {
@@ -8784,7 +8784,7 @@
             "ours": 81.23
           }
         },
-        "quad_demod_fallback": {
+        "quad_demod_scalar": {
           "compared_with": "VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic + volk_32fc_s32f_atan2_32f_generic (atan2f of libm), benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -8823,8 +8823,8 @@
           }
         },
         "rds_decode_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9645940014630577,
@@ -8861,8 +8861,8 @@
           }
         },
         "rds_demod_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9786072695653514,
@@ -8899,8 +8899,8 @@
           }
         },
         "rds_shape": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9922447264251165,
@@ -9015,7 +9015,7 @@
             "ours": 999.0
           }
         },
-        "real_to_complex_cq15_fallback": {
+        "real_to_complex_cq15_scalar": {
           "compared_with": "libairspy 1.0.10 iqconverter_int16 (truncating >> 15, 32-bit accumulator, the odd samples halved), conversion without remove_dc (-O3 -ffp-contract=off, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -9053,7 +9053,7 @@
             "ours": 999.0
           }
         },
-        "real_to_complex_fallback": {
+        "real_to_complex_scalar": {
           "compared_with": "liquid-dsp 1.8.3 firhilbf_decim_execute_block (dotprod_rrrf) with its portable dot product (-O3 -ffp-contract=off, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -9130,8 +9130,8 @@
           }
         },
         "resample_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9934224136673284,
@@ -9167,7 +9167,7 @@
             "ours": 999.0
           }
         },
-        "resample_cq15_fallback": {
+        "resample_cq15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -9203,44 +9203,6 @@
           "snr_db": {
             "comparison": 78.19,
             "ours": 999.0
-          }
-        },
-        "resample_fallback": {
-          "compared_with": "liquid-dsp 1.8.3 rresamp_crcf_create(3, 2, 32, h) and rresamp_crcf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9940374542425976,
-              "cycles_per_sample": 257.49448402020226,
-              "efficiency": 0.8966689017205576
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9906362323682053,
-              "cycles_per_sample": 142.46175118014816,
-              "efficiency": 0.9287221450283822
-            },
-            "ratio": 0.5532613707133666
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9940374542425976,
-              "cycles_per_sample": 382.86658757473856,
-              "efficiency": 0.5499855520432915
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9906362323682053,
-              "cycles_per_sample": 176.1991802492481,
-              "efficiency": 0.8041912733795709
-            },
-            "ratio": 0.4602103865092501
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 136.36,
-            "ours": 136.46
           }
         },
         "resample_real": {
@@ -9281,7 +9243,83 @@
             "ours": 142.28
           }
         },
-        "resample_real_fallback": {
+        "resample_real_q15": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9926321754120827,
+              "cycles_per_sample": 107.81661027660077,
+              "efficiency": 0.9528076296987593
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9899271162148584,
+              "cycles_per_sample": 34.89207215576775,
+              "efficiency": 0.918275157603529
+            },
+            "ratio": 0.32362427334946836
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9926321754120827,
+              "cycles_per_sample": 113.74322821814997,
+              "efficiency": 0.9385179597976021
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9899271162148584,
+              "cycles_per_sample": 34.377094347325205,
+              "efficiency": 0.923068281040931
+            },
+            "ratio": 0.3022342066939829
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "resample_real_q15_scalar": {
+          "compared_with": "CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9979349831363588,
+              "cycles_per_sample": 69.87070875239513,
+              "efficiency": 0.9969732608189511
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9926304976243917,
+              "cycles_per_sample": 107.81679251297375,
+              "efficiency": 0.9528076296987593
+            },
+            "ratio": 1.5430900077892489
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9979349831363588,
+              "cycles_per_sample": 70.14308884884076,
+              "efficiency": 0.9969077069457658
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9926304976243917,
+              "cycles_per_sample": 113.74342047195304,
+              "efficiency": 0.9385179597976021
+            },
+            "ratio": 1.6215912691993297
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 77.96,
+            "ours": 999.0
+          }
+        },
+        "resample_real_scalar": {
           "compared_with": "liquid-dsp 1.8.3 rresamp_rrrf_create(3, 2, 32, h) and rresamp_rrrf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs)",
           "comparison_kind": "library",
           "counter_model": {
@@ -9319,80 +9357,42 @@
             "ours": 136.5
           }
         },
-        "resample_real_q15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9926321754120827,
-              "cycles_per_sample": 107.81661027660077,
-              "efficiency": 0.9528076296987593
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9899271162148584,
-              "cycles_per_sample": 34.89207215576775,
-              "efficiency": 0.918275157603529
-            },
-            "ratio": 0.32362427334946836
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9926321754120827,
-              "cycles_per_sample": 113.74322821814997,
-              "efficiency": 0.9385179597976021
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9899271162148584,
-              "cycles_per_sample": 34.377094347325205,
-              "efficiency": 0.923068281040931
-            },
-            "ratio": 0.3022342066939829
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 999.0,
-            "ours": 999.0
-          }
-        },
-        "resample_real_q15_fallback": {
-          "compared_with": "CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
+        "resample_scalar": {
+          "compared_with": "liquid-dsp 1.8.3 rresamp_crcf_create(3, 2, 32, h) and rresamp_crcf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs)",
           "comparison_kind": "library",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9979349831363588,
-              "cycles_per_sample": 69.87070875239513,
-              "efficiency": 0.9969732608189511
+              "coverage": 0.9940374542425976,
+              "cycles_per_sample": 257.49448402020226,
+              "efficiency": 0.8966689017205576
             },
             "cpu": "cortex-a76",
             "ours": {
-              "coverage": 0.9926304976243917,
-              "cycles_per_sample": 107.81679251297375,
-              "efficiency": 0.9528076296987593
+              "coverage": 0.9906362323682053,
+              "cycles_per_sample": 142.46175118014816,
+              "efficiency": 0.9287221450283822
             },
-            "ratio": 1.5430900077892489
+            "ratio": 0.5532613707133666
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9979349831363588,
-              "cycles_per_sample": 70.14308884884076,
-              "efficiency": 0.9969077069457658
+              "coverage": 0.9940374542425976,
+              "cycles_per_sample": 382.86658757473856,
+              "efficiency": 0.5499855520432915
             },
             "cpu": "cortex-a72",
             "ours": {
-              "coverage": 0.9926304976243917,
-              "cycles_per_sample": 113.74342047195304,
-              "efficiency": 0.9385179597976021
+              "coverage": 0.9906362323682053,
+              "cycles_per_sample": 176.1991802492481,
+              "efficiency": 0.8041912733795709
             },
-            "ratio": 1.6215912691993297
+            "ratio": 0.4602103865092501
           },
           "samples": 65536,
           "snr_db": {
-            "comparison": 77.96,
-            "ours": 999.0
+            "comparison": 136.36,
+            "ours": 136.46
           }
         },
         "rfft_1024": {
@@ -9433,7 +9433,7 @@
             "ours": 138.52
           }
         },
-        "rfft_1024_fallback": {
+        "rfft_1024_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -9510,8 +9510,8 @@
           }
         },
         "rotate_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9997025421207985,
@@ -9547,7 +9547,7 @@
             "ours": 91.25
           }
         },
-        "rotate_cq15_fallback": {
+        "rotate_cq15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample, arm_cmplx_mult_cmplx_q15 and the shift to Q15 per 64 samples, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -9585,7 +9585,7 @@
             "ours": 91.25
           }
         },
-        "rotate_fallback": {
+        "rotate_scalar": {
           "compared_with": "GNU Radio gr::blocks::rotator::rotate (scalar, renormalised every 512 samples; gr-rotator.c, generic compiler flags)",
           "comparison_kind": "library",
           "counter_model": {
@@ -9662,8 +9662,8 @@
           }
         },
         "scale_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9959768336354392,
@@ -9699,7 +9699,7 @@
             "ours": 93.67
           }
         },
-        "scale_cq15_fallback": {
+        "scale_cq15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_scale_q15 (shift 0, truncating) on the 2 n values, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -9737,7 +9737,7 @@
             "ours": 93.67
           }
         },
-        "scale_fallback": {
+        "scale_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_scale_f32 on the 2 n floats, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -9776,8 +9776,8 @@
           }
         },
         "scramble_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9933835157768018,
@@ -9851,7 +9851,7 @@
             "ours": 320.18
           }
         },
-        "scramble_c32_b1_fallback": {
+        "scramble_c32_b1_scalar": {
           "compared_with": "+-1.0 sequence from the index bits into a buffer of 256 + VOLK 3.3.0 volk_32fc_32f_multiply_32fc_generic (benches/refs/volk-generic.c, -O3 -ffp-contract=off)",
           "comparison_kind": "library",
           "counter_model": {
@@ -9965,7 +9965,7 @@
             "ours": 318.66
           }
         },
-        "scramble_c32_b2_fallback": {
+        "scramble_c32_b2_scalar": {
           "compared_with": "phasor lookup into a buffer of 256 + VOLK 3.3.0 volk_32fc_x2_multiply_32fc_generic (benches/refs/volk-generic.c, -O3 -ffp-contract=off)",
           "comparison_kind": "library",
           "counter_model": {
@@ -10041,7 +10041,7 @@
             "ours": 147.72
           }
         },
-        "scramble_c32_b8_fallback": {
+        "scramble_c32_b8_scalar": {
           "compared_with": "phasor lookup into a buffer of 256 + VOLK 3.3.0 volk_32fc_x2_multiply_32fc_generic (benches/refs/volk-generic.c, -O3 -ffp-contract=off)",
           "comparison_kind": "library",
           "counter_model": {
@@ -10117,7 +10117,7 @@
             "ours": 318.18
           }
         },
-        "scramble_cq15_b2_fallback": {
+        "scramble_cq15_b2_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 phasor lookup into a buffer of 256 + arm_cmplx_mult_cmplx_q15 (3.13 output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -10193,7 +10193,7 @@
             "ours": 92.17
           }
         },
-        "scramble_cq15_b8_fallback": {
+        "scramble_cq15_b8_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 phasor lookup into a buffer of 256 + arm_cmplx_mult_cmplx_q15 (3.13 output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -10346,8 +10346,8 @@
           }
         },
         "squelch_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9988308015214821,
@@ -10384,8 +10384,8 @@
           }
         },
         "stereo_encode": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9991593409547841,
@@ -10422,8 +10422,8 @@
           }
         },
         "stereo_encode_rds": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9992362978698406,
@@ -10498,8 +10498,8 @@
           }
         },
         "stereo_matrix_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9944425054366794,
@@ -10535,7 +10535,7 @@
             "ours": 999.0
           }
         },
-        "stereo_matrix_cq15_fallback": {
+        "stereo_matrix_cq15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_add_q15 (d + d, saturating), arm_add_q15 (s + d2), arm_sub_q15 (s - d2) on planar data, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -10573,7 +10573,7 @@
             "ours": 999.0
           }
         },
-        "stereo_matrix_fallback": {
+        "stereo_matrix_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_add_f32 (d + d), arm_add_f32 (s + d2), arm_sub_f32 (s - d2) on planar data, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -10611,45 +10611,7 @@
             "ours": 151.28
           }
         },
-        "stereo_pll_fallback": {
-          "compared_with": "liquid-dsp 1.8.3 nco_crcf (LIQUID_VCO_INTERP): sincos at theta and 2 theta from the 1024-entry table, nco_crcf_adjust_frequency and nco_crcf_adjust_phase (double modulo in _constrain), nco_crcf_step; no lock detector, no integrator limit (-O3 -ffp-contract=off, neon)",
-          "comparison_kind": "library",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.9997163029538109,
-              "cycles_per_sample": 57.22637329538335,
-              "efficiency": 0.4302911833589029
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9995119570522206,
-              "cycles_per_sample": 52.433714904785155,
-              "efficiency": 0.5081511693081942
-            },
-            "ratio": 0.9162508802390797
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.9997163029538109,
-              "cycles_per_sample": 86.92677540927141,
-              "efficiency": 0.36823039542179253
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9995119570522206,
-              "cycles_per_sample": 78.50393829345704,
-              "efficiency": 0.3231510613724162
-            },
-            "ratio": 0.9031042267913689
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 23.44,
-            "ours": 57.02
-          }
-        },
-        "stereo_pll_q15_fallback": {
+        "stereo_pll_q15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_cos_q15 and arm_sin_q15 (twice) per sample in the loop of the kernel (the oscillator only: CMSIS-DSP has no PLL), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -10685,6 +10647,44 @@
           "snr_db": {
             "comparison": 53.72,
             "ours": 53.62
+          }
+        },
+        "stereo_pll_scalar": {
+          "compared_with": "liquid-dsp 1.8.3 nco_crcf (LIQUID_VCO_INTERP): sincos at theta and 2 theta from the 1024-entry table, nco_crcf_adjust_frequency and nco_crcf_adjust_phase (double modulo in _constrain), nco_crcf_step; no lock detector, no integrator limit (-O3 -ffp-contract=off, neon)",
+          "comparison_kind": "library",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9997163029538109,
+              "cycles_per_sample": 57.22637329538335,
+              "efficiency": 0.4302911833589029
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9995119570522206,
+              "cycles_per_sample": 52.433714904785155,
+              "efficiency": 0.5081511693081942
+            },
+            "ratio": 0.9162508802390797
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9997163029538109,
+              "cycles_per_sample": 86.92677540927141,
+              "efficiency": 0.36823039542179253
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9995119570522206,
+              "cycles_per_sample": 78.50393829345704,
+              "efficiency": 0.3231510613724162
+            },
+            "ratio": 0.9031042267913689
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 23.44,
+            "ours": 57.02
           }
         },
         "symbol_demap_qam16_block": {
@@ -10802,8 +10802,8 @@
           }
         },
         "symbol_demap_qam256_block": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9947330874428912,
@@ -11182,8 +11182,8 @@
           }
         },
         "symbol_sync": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9970855210759662,
@@ -11219,7 +11219,45 @@
             "ours": 999.0
           }
         },
-        "symbol_sync_fallback": {
+        "symbol_sync_real": {
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.994110189151339,
+              "cycles_per_sample": 10.158419370651243,
+              "efficiency": 0.6816640986132512
+            },
+            "cpu": "cortex-a76",
+            "ours": {
+              "coverage": 0.9941093921863734,
+              "cycles_per_sample": 10.158427514527972,
+              "efficiency": 0.6816640986132512
+            },
+            "ratio": 1.0000008016873916
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.994110189151339,
+              "cycles_per_sample": 17.29091326713562,
+              "efficiency": 0.38382155918456023
+            },
+            "cpu": "cortex-a72",
+            "ours": {
+              "coverage": 0.9941093921863734,
+              "cycles_per_sample": 17.290927129042775,
+              "efficiency": 0.38382155918456023
+            },
+            "ratio": 1.0000008016873916
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "symbol_sync_scalar": {
           "compared_with": "GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial)",
           "comparison_kind": "library",
           "counter_model": {
@@ -11254,44 +11292,6 @@
           "samples": 65536,
           "snr_db": {
             "comparison": 61.67,
-            "ours": 999.0
-          }
-        },
-        "symbol_sync_real": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
-          "counter_model": {
-            "comparison": {
-              "coverage": 0.994110189151339,
-              "cycles_per_sample": 10.158419370651243,
-              "efficiency": 0.6816640986132512
-            },
-            "cpu": "cortex-a76",
-            "ours": {
-              "coverage": 0.9941093921863734,
-              "cycles_per_sample": 10.158427514527972,
-              "efficiency": 0.6816640986132512
-            },
-            "ratio": 1.0000008016873916
-          },
-          "cycle_mode": "whole-loop",
-          "reference_model": {
-            "comparison": {
-              "coverage": 0.994110189151339,
-              "cycles_per_sample": 17.29091326713562,
-              "efficiency": 0.38382155918456023
-            },
-            "cpu": "cortex-a72",
-            "ours": {
-              "coverage": 0.9941093921863734,
-              "cycles_per_sample": 17.290927129042775,
-              "efficiency": 0.38382155918456023
-            },
-            "ratio": 1.0000008016873916
-          },
-          "samples": 65536,
-          "snr_db": {
-            "comparison": 999.0,
             "ours": 999.0
           }
         },
@@ -11334,8 +11334,8 @@
           }
         },
         "window_cq15": {
-          "compared_with": "sdrk fallback",
-          "comparison_kind": "own_fallback",
+          "compared_with": "sdrk scalar",
+          "comparison_kind": "own_scalar",
           "counter_model": {
             "comparison": {
               "coverage": 0.9950568253834129,
@@ -11371,7 +11371,7 @@
             "ours": 89.03
           }
         },
-        "window_cq15_fallback": {
+        "window_cq15_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_cmplx_mult_real_q15 (truncating), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -11409,7 +11409,7 @@
             "ours": 89.03
           }
         },
-        "window_fallback": {
+        "window_scalar": {
           "compared_with": "CMSIS-DSP 1.18.0 arm_cmplx_mult_real_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon)",
           "comparison_kind": "library",
           "counter_model": {
@@ -11485,7 +11485,7 @@
             "ours": 133.67
           }
         },
-        "xcorr_fft_n4096_fallback": {
+        "xcorr_fft_n4096_scalar": {
           "compared_with": "liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT",
           "comparison_kind": "library",
           "counter_model": {
@@ -11561,7 +11561,7 @@
             "ours": 134.81
           }
         },
-        "xcorr_fft_n512_fallback": {
+        "xcorr_fft_n512_scalar": {
           "compared_with": "liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT",
           "comparison_kind": "library",
           "counter_model": {

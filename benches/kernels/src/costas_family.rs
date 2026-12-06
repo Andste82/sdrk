@@ -1,13 +1,13 @@
-//! The carrier recovery entries (milestone M40): `costas` and `costas_fallback` (`C32`).
+//! The carrier recovery entries (milestone M40): `costas` and `costas_scalar` (`C32`).
 //!
 //! | entry | measured | gate | information |
 //! | --- | --- | --- | --- |
-//! | `costas` | facade (= the fallback) | none (`info`) | our fallback |
-//! | `costas_fallback` | our fallback | GNU Radio's `costas_loop_cc` | — |
+//! | `costas` | facade (= the scalar) | none (`info`) | our scalar |
+//! | `costas_scalar` | our scalar | GNU Radio's `costas_loop_cc` | — |
 //!
-//! The kernel stays with the fallback on every SIMD backend (M40, "Not accelerated": the phase
+//! The kernel stays with the scalar on every SIMD backend (M40, "Not accelerated": the phase
 //! of every symbol depends on the detector output of the symbol before it), so the facade entry
-//! is counted against our own fallback as information, as `symbol_sync`. The fallback entry is
+//! is counted against our own scalar as information, as `symbol_sync`. The scalar entry is
 //! counted against the loop of GNU Radio's `costas_loop_cc` (`benches/refs/gr-costas.c`, D607):
 //! the same second-order loop with the same detectors, with `sincosf` instead of the table
 //! lookup, a clip of the error to `+-1` and no lock detector.
@@ -23,7 +23,7 @@ use std::hint::black_box;
 
 use cref_sys::GrCostasLoopCc;
 use sdrk::kernels::costas::{Costas, CostasConstellation, CostasState};
-use sdrk::{C32, Fallback, Sdrk};
+use sdrk::{C32, Scalar, Sdrk};
 use sdrk_core::Reference;
 
 use super::{Aligned, Impl, Kernel, Layout, Pcg32, c32_pairs, c32_pairs_ref, c32s, snr_db};
@@ -89,12 +89,12 @@ fn gr_costas_model(input: &[C32]) -> Vec<C32> {
 pub(crate) struct CostasK {
     input: Aligned<C32>,
     out: Aligned<C32>,
-    /// The entry: `costas_fallback`.
-    fallback_entry: bool,
+    /// The entry: `costas_scalar`.
+    scalar_entry: bool,
 }
 
 impl CostasK {
-    pub(crate) fn new(rng: &mut Pcg32, layout: Layout, fallback_entry: bool) -> Self {
+    pub(crate) fn new(rng: &mut Pcg32, layout: Layout, scalar_entry: bool) -> Self {
         let n = layout.n;
         let skew = layout.skew(core::mem::size_of::<C32>());
         let r = core::f64::consts::FRAC_1_SQRT_2;
@@ -120,7 +120,7 @@ impl CostasK {
         CostasK {
             input,
             out: Aligned::skewed(n, skew),
-            fallback_entry,
+            scalar_entry,
         }
     }
 
@@ -141,7 +141,7 @@ impl Kernel for CostasK {
         for _ in 0..k {
             match which {
                 Impl::Ours => costas(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => costas(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => costas(&Scalar, &mut state, &self.input, &mut self.out),
                 Impl::GnuRadio => gr
                     .as_mut()
                     .expect("gnuradio")
@@ -166,16 +166,16 @@ impl Kernel for CostasK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours => !self.fallback_entry,
-            Impl::Fallback => true,
-            Impl::GnuRadio => self.fallback_entry && gr_costas().is_some(),
+            Impl::Ours => !self.scalar_entry,
+            Impl::Scalar => true,
+            Impl::GnuRadio => self.scalar_entry && gr_costas().is_some(),
             _ => false,
         }
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::GnuRadio => {
                 "GNU Radio costas_loop_cc (costas_loop_cc_impl.cc of gr-digital, generic compiler flags)"
             }

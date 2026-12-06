@@ -11,7 +11,7 @@ tools that the results files record.
 
 One block per kernel, sorted by name. A block has a header row with the kernel name and under it
 the levels in a fixed order (`sse2`, `sse4.2`, `avx2`, `avx2-runtime`, `avx512`, `neon`,
-`simd128`), each followed by an indented row `↳ fallback` for the `_fallback` entry of that level.
+`simd128`), each followed by an indented row `↳ scalar` for the `_scalar` entry of that level.
 An entry `<entry>_<suffix>` that is the code of `<entry>` measured against a second opponent (see
 `second_opponents`) is a further row of its level in the block of `<entry>`.
 
@@ -22,7 +22,7 @@ legend maps the levels to their CPUs); `simd128` is in cycles like every level s
 
 - Status: the entry of `benches/limits.json` (`release`, `dev`, `info`), marked `accuracy trade`
   (D2760) or `contract trade` (D3000).
-- Ratio: ours / opponent per model; its tooltip gives the SIMD entry against its own fallback of
+- Ratio: ours / opponent per model; its tooltip gives the SIMD entry against its own scalar of
   the level (information; `avx2-runtime`: against our own `avx2` build).
 - SNR delta: ours minus the opponent in dB; the tooltip gives both SNR values.
 - Opponent: the library and function of `compared_with`, with the VOLK protokernel that runs at the
@@ -52,7 +52,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cycle_tables as ct  # noqa: E402
 
-FALLBACK = "_fallback"
+SCALAR = "_scalar"
 LEVEL_ORDER = [lvl for _, lvl in ct.LEVELS]
 # The texts of benches/limits.json that justify or explain a row, in the order shown.
 REASONS = [("accuracy_trade", "accuracy trade"), ("contract_trade", "contract trade"),
@@ -92,14 +92,14 @@ def ours_of(level_entries, name):
 
 def second_opponents(levels):
     """{entry: base} for the entries `<base>_<suffix>` that are the code of `base` measured against
-    a second opponent: the suffix is not `fallback`, and ours is the same as the base's on every
+    a second opponent: the suffix is not `scalar`, and ours is the same as the base's on every
     level where both have numbers (at least one). `levels` is [entries]."""
     names = set()
     for ents in levels:
         names |= set(ents)
     out = {}
     for name in sorted(names):
-        if name.endswith(FALLBACK):
+        if name.endswith(SCALAR):
             continue
         parts = name.split("_")
         for i in range(len(parts) - 1, 0, -1):
@@ -120,10 +120,10 @@ def second_opponents(levels):
 
 
 def kernel_of(name, second):
-    """The kernel of an entry (the base of a second opponent, without `_fallback`) and whether it
-    is a fallback."""
-    fb = name.endswith(FALLBACK)
-    simd = name[: -len(FALLBACK)] if fb else name
+    """The kernel of an entry (the base of a second opponent, without `_scalar`) and whether it
+    is a scalar."""
+    fb = name.endswith(SCALAR)
+    simd = name[: -len(SCALAR)] if fb else name
     return second.get(simd, simd), fb
 
 
@@ -346,8 +346,8 @@ def rows_of(docs, limits, volk=({}, [])):
                          own_build=r["own_build"]))
     by_key = {(r["level"], r["name"]): r for r in rows}
     for r in rows:
-        r["kernel"], r["fallback"] = kernel_of(r["name"], second)
-        r["second"] = (r["name"][: -len(FALLBACK)] if r["fallback"] else r["name"]) in second
+        r["kernel"], r["scalar"] = kernel_of(r["name"], second)
+        r["second"] = (r["name"][: -len(SCALAR)] if r["scalar"] else r["name"]) in second
         r["family"] = family(r["kernel"])
         r["trade"] = trades.get((r["name"], r["level"]), "")
         r["own"] = is_own(r["kind"], r["compared_with"])
@@ -359,17 +359,17 @@ def rows_of(docs, limits, volk=({}, [])):
         r["snr_class"] = snr_class(r["snr"][0], r["snr"][1], judged)
         r["reasons"] = reasons_of(limits, r["name"], r["level"])
         r["opponent"] = short_opponent(r["compared_with"], r["level"], *volk)
-        r["vs_fallback"], r["little"] = None, False
+        r["vs_scalar"], r["little"] = None, False
     for r in rows:
-        fb = None if r["fallback"] else by_key.get((r["level"], r["name"] + FALLBACK))
+        fb = None if r["scalar"] else by_key.get((r["level"], r["name"] + SCALAR))
         if fb is not None:
-            r["vs_fallback"] = tuple(a / b for a, b in zip(r["ours"], fb["ours"]))
-            if any(round(x, 2) > LITTLE for x in r["vs_fallback"]):
+            r["vs_scalar"] = tuple(a / b for a, b in zip(r["ours"], fb["ours"]))
+            if any(round(x, 2) > LITTLE for x in r["vs_scalar"]):
                 r["little"] = fb["little"] = True
-        # The SIMD row of the same level that a fallback row hangs under in the block view.
-        r["child"] = r["fallback"] and (r["level"], r["name"][: -len(FALLBACK)]) in by_key
+        # The SIMD row of the same level that a scalar row hangs under in the block view.
+        r["child"] = r["scalar"] and (r["level"], r["name"][: -len(SCALAR)]) in by_key
     lv_index = {lvl: i for i, lvl in enumerate(LEVEL_ORDER)}
-    rows.sort(key=lambda r: (r["kernel"], lv_index.get(r["level"], 99), r["level"], r["fallback"],
+    rows.sort(key=lambda r: (r["kernel"], lv_index.get(r["level"], 99), r["level"], r["scalar"],
                              r["second"], r["name"]))
     real = [n for n in notes if not n[2].startswith(NOT_PLANNED)]
     planned = len(notes) - len(real)
@@ -455,25 +455,25 @@ def row_html(r, models):
     marks = [f'<span class="st">{esc(r["status"])}</span>']
     if r["trade"]:
         marks.append(f'<span class="st tr">{esc(r["trade"])}</span>')
-    label = (f'↳ fallback<span class="lv"> ({esc(r["level"])})</span>' if r["fallback"] else esc(r["level"]))
+    label = (f'↳ scalar<span class="lv"> ({esc(r["level"])})</span>' if r["scalar"] else esc(r["level"]))
     level_title = f'entry {r["name"]} at {r["level"]}: {cpus(r["level"], models)}'
     ratios = " / ".join(f'<span class="v{" t-" + c if c else ""}">{ratio_text(x)}</span>'
                         for x, c in zip(r["ratio"], r["classes"]))
     info = ""
-    if r["vs_fallback"]:
-        info = "SIMD / own fallback " + " / ".join(f"{x:.2f}" for x in r["vs_fallback"]) + " (information)"
+    if r["vs_scalar"]:
+        info = "SIMD / own scalar " + " / ".join(f"{x:.2f}" for x in r["vs_scalar"]) + " (information)"
     elif r["own_build"]:
         info = "ours / own avx2 build " + " / ".join(f"{x:.2f}" for x in r["own_build"]) + " (information)"
     info_attr = f' title="{esc(info)}"' if info else ""
     dtext, dval, snr_title = snr_delta(*r["snr"])
     opp = ('<span class="st own">own (information)</span> ' if r["own"] else "") + esc(r["opponent"])
     why = "".join(f'<div class="why"><b>{esc(label_)}:</b> {clip(text)}</div>' for label_, text in r["reasons"])
-    attrs = {"data-level": r["level"], "data-variant": "fallback" if r["fallback"] else "simd",
+    attrs = {"data-level": r["level"], "data-variant": "scalar" if r["scalar"] else "simd",
              "data-status": r["status"], "data-trade": r["trade"], "data-band": r["band"],
              "data-family": r["family"], "data-entry": r["name"], "data-kernel": r["kernel"],
              "data-judged": "1" if r["judged"] and not r["own"] else "0",
              "data-little": "1" if r["little"] else "0"}
-    cls = "row" + (" child" if r["child"] else "") + (" fb" if r["fallback"] else "")
+    cls = "row" + (" child" if r["child"] else "") + (" fb" if r["scalar"] else "")
     a = " ".join(f'{k}="{esc(v)}"' for k, v in attrs.items())
     cells = [
         f'<td class="l c-level" title="{esc(level_title)}"><span class="kn">{esc(r["kernel"])} </span>{label}</td>',
@@ -626,18 +626,18 @@ footer{color:var(--mut);font-size:12px}
 <header>
 <h1>SDRk kernel cycles</h1>
 <div class="meta">@@HEADER@@</div>
-<p class="explain">Simulated cycles per sample of our entry and of its opponent (llvm-mca whole-loop on the execution counts of the counted calls). A cell <code>a / b</code> holds the two CPU models of the level, reference model / counter-model; ours and the opponent run on the same models. The ratio is ours / opponent, the SNR Δ ours minus the opponent in dB against the f64 reference (both values in the tooltip; <code>+∞</code> when only ours is bit-exact, <code>−∞</code> when only the opponent is, <code>0</code> when both are). The status is the entry of <code>benches/limits.json</code>: <code>release</code> at most 1.10 times the opponent on both models, <code>dev</code> at most 1.50, <code>info</code> not judged (at <code>simd128</code> every fixed-point <code>Q15</code> / <code>CQ15</code> entry, D3352: only floating point is judged there); an <span class="st tr">accuracy trade</span> (at least 3 dB more accurate than a library below 100 dB, D2760) or a <span class="st tr">contract trade</span> (the library provably does less work, D3000) keeps <code>release</code> up to 1.20. A comparison with our own code is marked <span class="st own">own (information)</span> and decides no status (D2767). The tooltip of the ratio of a SIMD row gives it against our own fallback of the level (information). Click a justification for its full text.</p>
+<p class="explain">Simulated cycles per sample of our entry and of its opponent (llvm-mca whole-loop on the execution counts of the counted calls). A cell <code>a / b</code> holds the two CPU models of the level, reference model / counter-model; ours and the opponent run on the same models. The ratio is ours / opponent, the SNR Δ ours minus the opponent in dB against the f64 reference (both values in the tooltip; <code>+∞</code> when only ours is bit-exact, <code>−∞</code> when only the opponent is, <code>0</code> when both are). The status is the entry of <code>benches/limits.json</code>: <code>release</code> at most 1.10 times the opponent on both models, <code>dev</code> at most 1.50, <code>info</code> not judged (at <code>simd128</code> every fixed-point <code>Q15</code> / <code>CQ15</code> entry, D3352: only floating point is judged there); an <span class="st tr">accuracy trade</span> (at least 3 dB more accurate than a library below 100 dB, D2760) or a <span class="st tr">contract trade</span> (the library provably does less work, D3000) keeps <code>release</code> up to 1.20. A comparison with our own code is marked <span class="st own">own (information)</span> and decides no status (D2767). The tooltip of the ratio of a SIMD row gives it against our own scalar of the level (information). Click a justification for its full text.</p>
 <div class="legend"><span>CPUs:</span>@@LEGEND@@</div>
 <div class="legend"><span>Ratio, judged rows only (<code>release</code>, <code>dev</code> against a library):</span><span><i class="g"></i>&le; 1.00</span><span><i class="y"></i>&le; 1.10</span><span><i class="lb"></i>light blue = slower for a stated reason (more work, more accurate, more robust, or a trade; D3050)</span><span><i class="r"></i>red = slower without such a reason (a waiver: not yet optimised or the attempts failed)</span><span>SNR Δ: <i class="r"></i>more than 1 dB below, <i class="g"></i>at least 3 dB above</span><span>A coloured cell has the colour of its worse number (red &gt; light blue &gt; yellow &gt; green); each number keeps its own colour as its text colour.</span><span>∞ = bit-exact: the output is bit-identical to the f64 reference, so the SNR is infinite.</span></div>
 </header>
 <main>
 <div class="controls">
 <label>Level<select id="level"></select></label>
-<label>Variant<select id="variant"><option value="">all</option><option value="simd">SIMD entry</option><option value="fallback">fallback</option></select></label>
+<label>Variant<select id="variant"><option value="">all</option><option value="simd">SIMD entry</option><option value="scalar">scalar</option></select></label>
 <label>Status<select id="status"><option value="">all</option><option>release</option><option>dev</option><option>info</option><option value="t:accuracy trade">accuracy trade</option><option value="t:contract trade">contract trade</option></select></label>
 <label>Ratio (judged rows)<select id="band"><option value="">all</option><option value="g">&le; 1.00 on every model</option><option value="y">worst in (1.00, 1.10]</option><option value="lb">justifiably slower</option><option value="r">above 1.10, not justified</option></select></label>
 <label>Name<input id="q" type="search" placeholder="kernel or entry"></label>
-<label class="cb"><input id="little" type="checkbox">SIMD brings little (&gt; 0.80 of its fallback)</label>
+<label class="cb"><input id="little" type="checkbox">SIMD brings little (&gt; 0.80 of its scalar)</label>
 <button id="blocks" type="button">Block view</button>
 </div>
 <div class="chips" id="fams" aria-label="Family"></div>
@@ -657,7 +657,7 @@ footer{color:var(--mut);font-size:12px}
 @@ROWS@@
 </tbody></table></div>
 <h2>Entries without numbers</h2>
-<p class="explain">Entries with no result at a level where the measurement plan measures them. @@PLANNED@@ entries that the plan does not measure at a level (such as the fallbacks at <code>avx2-runtime</code>) are not listed.</p>
+<p class="explain">Entries with no result at a level where the measurement plan measures them. @@PLANNED@@ entries that the plan does not measure at a level (such as the scalars at <code>avx2-runtime</code>) are not listed.</p>
 <ul id="notes" class="explain">
 @@NOTES@@
 </ul>

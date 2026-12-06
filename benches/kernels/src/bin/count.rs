@@ -9,7 +9,7 @@
 //! count volk-impls <kernel>
 //! ```
 //!
-//! `<impl>` is `ours`, `fallback`, `volk`, `rustfft`, `fftw` (out of place), `fftw-in-place`,
+//! `<impl>` is `ours`, `scalar`, `volk`, `rustfft`, `fftw` (out of place), `fftw-in-place`,
 //! `kissfft`, `ne10`, `kfr`, `cmsis`, `liquid`, `airspy` or `restore`.
 //!
 //! `run` performs one warm-up call and then `k` calls on the same buffers between the SSC

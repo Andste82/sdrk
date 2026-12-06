@@ -2736,7 +2736,7 @@ impl Kind for NoiseKind {
     fn plan(cfg: &NoiseConfig, input: PortType, rate: Rate, p: Precision) -> BlockResult<Figures> {
         // Measured against `nco` (cost 6, the kernel `oscillate`): the `C32` noise of the block
         // takes 1.5 to 6.8 times the simulated cycles of `oscillate` `C32` per sample on the
-        // SIMD levels and both core models (median 4.1; the fallbacks 2.1 to 13, median 4.5,
+        // SIMD levels and both core models (median 4.1; the scalars 2.1 to 13, median 4.5,
         // M48 §6). So 4 times `nco`: 24 for a complex sample, 12 per real one (one draw each).
         let (rate_out, memory_bytes, cost) = if is_complex(input) {
             with_complex!(

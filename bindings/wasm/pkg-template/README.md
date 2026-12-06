@@ -41,7 +41,7 @@ of length 200. 64-bit values (`index`, `txTimeNs`, `unixNs`) are `bigint`.
 | File | Build | Used when |
 | --- | --- | --- |
 | `sdrk_simd.wasm` | WebAssembly SIMD128 | automatically, if the engine validates a v128 instruction |
-| `sdrk_scalar.wasm` | no SIMD, portable fallback only | automatically otherwise |
+| `sdrk_scalar.wasm` | no SIMD, portable scalar only | automatically otherwise |
 | `sdrk_relaxed.wasm` | SIMD128 and relaxed SIMD | only with `init({ variant: "relaxed" })` (if the package was built with `--relaxed`) |
 
 The scalar build gives the same bits on every platform. The SIMD builds meet the numeric contracts

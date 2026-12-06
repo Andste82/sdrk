@@ -30,24 +30,24 @@
 //!
 //! `f32` sums use the symmetry of the taps (`h[2 i] (s[a] + s[b])`, decision D71), FMA on the
 //! levels that have it (D5), and several chains per vector; the result is within the 110 dB
-//! contract, not bit-identical with the fallback. A filter with non-symmetric taps runs on the
-//! fallback. `Q15` sums are exact integers in `i32` (the bound on the sum of the absolute taps
-//! below makes overflow impossible, else the fallback runs) rounded as `Acc64::finish`:
-//! bit-identical with the fallback. A filter longer than [`MAX_N`] taps runs on the fallback.
+//! contract, not bit-identical with the scalar. A filter with non-symmetric taps runs on the
+//! scalar. `Q15` sums are exact integers in `i32` (the bound on the sum of the absolute taps
+//! below makes overflow impossible, else the scalar runs) rounded as `Acc64::finish`:
+//! bit-identical with the scalar. A filter longer than [`MAX_N`] taps runs on the scalar.
 
 use fearless_simd::{Simd as SimdToken, f32x4, f32x8, f32x16, prelude::*};
 use sdrk_core::kernels::halfband::{
     HalfbandDecimate, HalfbandDecimateReal, HalfbandRealState, HalfbandState, RealToComplex,
     RealToComplexState,
 };
-use sdrk_core::{C32, CQ15, Fallback, Progress, Q15, Result};
+use sdrk_core::{C32, CQ15, Progress, Q15, Result, Scalar};
 
 use crate::Simd;
 use crate::fir::update_history;
 use crate::level::dispatch;
 use crate::util::internal;
 
-/// The longest filter of this backend (`m <= 511`); longer ones run on the fallback.
+/// The longest filter of this backend (`m <= 511`); longer ones run on the scalar.
 const MAX_N: usize = 1023;
 const MAX_M: usize = (MAX_N - 1) / 2;
 /// The longest filter of the small class of scratch (`m <= 63`): its stack arrays are a quarter
@@ -80,7 +80,7 @@ trait Plane: Copy + Default {
     fn neg(self) -> Self;
     /// The zero sample.
     const ZERO: Self;
-    /// The prepared taps (in `buf`), or `None` if the filter runs on the fallback (also if `buf`
+    /// The prepared taps (in `buf`), or `None` if the filter runs on the scalar (also if `buf`
     /// is too short for it).
     fn prepare<'a>(taps: &[Self], buf: &'a mut [Self]) -> Option<Prep<'a, Self>>;
     /// `out[u]` for `u < nf` (more may be written, up to the next multiple of 16): the even
@@ -354,7 +354,7 @@ impl Plane for i16 {
     }
 }
 
-/// Where the outputs of a call are (the decimation by 2 of the fallback).
+/// Where the outputs of a call are (the decimation by 2 of the scalar).
 struct Plan {
     first: usize,
     produced: usize,
@@ -464,7 +464,7 @@ fn gather<P: Copy, X: Copy, Q: Copy, const W: usize, const CH: usize, const CX: 
 }
 
 /// `halfband_decimate` and `halfband_decimate_real` for `C` values per sample. `None` if the
-/// filter runs on the fallback (nothing has been touched then).
+/// filter runs on the scalar (nothing has been touched then).
 #[inline(always)]
 fn decimate<S: SimdToken, P: Plane, const C: usize>(
     simd: S,
@@ -692,7 +692,7 @@ macro_rules! halfband_impl {
                 };
                 match ran {
                     Some(progress) => Ok(progress),
-                    None => Fallback.$method(state, input, output),
+                    None => Scalar.$method(state, input, output),
                 }
             }
         }
@@ -761,7 +761,7 @@ macro_rules! real_to_complex_impl {
                 };
                 match ran {
                     Some(progress) => Ok(progress),
-                    None => Fallback.real_to_complex(state, input, output),
+                    None => Scalar.real_to_complex(state, input, output),
                 }
             }
         }

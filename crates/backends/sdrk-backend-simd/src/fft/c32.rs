@@ -2083,7 +2083,7 @@ pub(crate) fn forward_at<S: SimdToken, Tw: AsRef<[C32]>>(
 }
 
 /// The inverse transform of `data` at the level of `simd`, scaled by `1 / N` (the `C32` inverse
-/// of `Scaling::Default`, as [`Fft::fft`] and the fallback compute it), for a caller that is
+/// of `Scaling::Default`, as [`Fft::fft`] and the scalar compute it), for a caller that is
 /// already dispatched (`xcorr_fft`); the sizes as [`forward_at`].
 ///
 /// # Errors
@@ -2175,7 +2175,7 @@ mod tests {
     use std::vec::Vec;
 
     use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
-    use sdrk_core::{C32, Fallback};
+    use sdrk_core::{C32, Scalar};
 
     use super::{ROOTS_16, fft_c32_of};
     use crate::level::dispatch;
@@ -2433,7 +2433,7 @@ mod tests {
     }
 
     /// Both sources of twiddles (the static span tables with the feature `fft-tables`, the plan's
-    /// table always) at every size and table stride, against the fallback.
+    /// table always) at every size and table stride, against the scalar.
     #[test]
     fn the_plan_twiddles_and_the_span_tables_give_the_transform() {
         let big = FftPlan::<C32, _>::new(4096, std::vec![C32::default(); 2048]).unwrap();
@@ -2447,9 +2447,7 @@ mod tests {
                 .collect();
             for dir in [Direction::Forward, Direction::Inverse] {
                 let mut want = x.clone();
-                Fallback
-                    .fft(&own, &mut want, dir, Scaling::Default)
-                    .unwrap();
+                Scalar.fft(&own, &mut want, dir, Scaling::Default).unwrap();
                 let mut strides = std::vec![(own.twiddles().to_vec(), 1)];
                 if n <= 4096 {
                     let table = big.twiddles().iter().step_by(4096 / n).copied().collect();

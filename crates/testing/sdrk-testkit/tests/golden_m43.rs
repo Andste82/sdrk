@@ -1,6 +1,6 @@
 //! Golden tests of the M43 kernels `equalize` (test 1, the chunk invariance of test 6) and
 //! `dot_complex` (the reusable complex dot product of decisions D800 and D801) through the facade
-//! `Sdrk`, `Fallback` and `Reference`.
+//! `Sdrk`, `Scalar` and `Reference`.
 //!
 //! `equalize`: every case is run in one piece and in 20 chunk plans (seed 595, chunks of 1 to
 //! 700 symbols); every run must match the golden file bit for bit (the exact float32 model) and
@@ -34,7 +34,7 @@ use sdrk_core::kernels::dot::{DOT_COMPLEX_PARTIALS, DotComplex};
 use sdrk_core::kernels::equalize::{
     EqBlind, EqConstellation, EqMode, EqParams, Equalize, EqualizeState,
 };
-use sdrk_core::{C32, Fallback, Reference};
+use sdrk_core::{C32, Reference, Scalar};
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 
@@ -381,9 +381,9 @@ fn equalize_golden() {
         let case = golden::load("equalize", name).unwrap();
         let input = cf32(&case, "input");
         let facade = check_eq(&Sdrk, &case, input);
-        let fallback = check_eq(&Fallback, &case, input);
+        let scalar = check_eq(&Scalar, &case, input);
         let reference = check_eq(&Reference, &case, input);
-        assert_eq!(bit_exact(&facade, &fallback), None);
+        assert_eq!(bit_exact(&facade, &scalar), None);
         assert_eq!(bit_exact(&facade, &reference), None);
         check_eq_guard(&case, input, &facade);
     }
@@ -436,7 +436,7 @@ fn dot_complex_golden() {
         let facade = windows(&Sdrk, x, w, rows);
         for got in [
             &facade,
-            &windows(&Fallback, x, w, rows),
+            &windows(&Scalar, x, w, rows),
             &windows(&Reference, x, w, rows),
         ] {
             golden::assert_matches(&case, expected, got).unwrap();

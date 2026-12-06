@@ -1,4 +1,4 @@
-//! `biquad` of `C32` and `CQ15` and `biquad_real` of `f32` and `Q15` against the fallback:
+//! `biquad` of `C32` and `CQ15` and `biquad_real` of `f32` and `Q15` against the scalar:
 //! bit-exact output and history at every length from 0 to 300 (all tails of the blocks of
 //! sixteen steps and of the flush schedule), at every start offset within a vector, for one to
 //! five sections (pairs of sections in the wavefront and a single last section), for stable
@@ -25,7 +25,7 @@ mod common;
 use common::{Rng, c32_noise, cq, cq15_noise};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadState};
-use sdrk_core::{C32, CQ15, Fallback, Q15};
+use sdrk_core::{C32, CQ15, Q15, Scalar};
 
 const MAX_LEN: usize = 300;
 const OFFSETS: [usize; 4] = [0, 1, 2, 3];
@@ -96,7 +96,7 @@ fn check_c32(coefs: &[[f32; 5]], x: &[C32], what: &str) {
     let new = || BiquadState::<C32, _, _>::new(coefs.to_vec(), vec![C32::default(); 4 * n]);
     let (mut sw, mut sg) = (new().unwrap(), new().unwrap());
     let (mut want, mut got) = (vec![C32::default(); x.len()], vec![C32::default(); x.len()]);
-    Fallback.biquad(&mut sw, x, &mut want).unwrap();
+    Scalar.biquad(&mut sw, x, &mut want).unwrap();
     Simd.biquad(&mut sg, x, &mut got).unwrap();
     assert!(same_c32(&want, &got), "{what}: output differs");
     assert!(
@@ -113,7 +113,7 @@ fn check_cq15(coefs: &[[i16; 5]], x: &[CQ15], what: &str) {
         vec![CQ15::default(); x.len()],
         vec![CQ15::default(); x.len()],
     );
-    Fallback.biquad(&mut sw, x, &mut want).unwrap();
+    Scalar.biquad(&mut sw, x, &mut want).unwrap();
     Simd.biquad(&mut sg, x, &mut got).unwrap();
     assert_eq!(want, got, "{what}: output differs");
     assert_eq!(sw.history(), sg.history(), "{what}: history differs");
@@ -124,7 +124,7 @@ fn check_f32(coefs: &[[f32; 5]], x: &[f32], what: &str) {
     let new = || BiquadRealState::<f32, _, _>::new(coefs.to_vec(), vec![0.0f32; 4 * n]);
     let (mut sw, mut sg) = (new().unwrap(), new().unwrap());
     let (mut want, mut got) = (vec![0.0f32; x.len()], vec![0.0f32; x.len()]);
-    Fallback.biquad_real(&mut sw, x, &mut want).unwrap();
+    Scalar.biquad_real(&mut sw, x, &mut want).unwrap();
     Simd.biquad_real(&mut sg, x, &mut got).unwrap();
     assert!(same_f32(&want, &got), "{what}: output differs");
     assert!(
@@ -139,7 +139,7 @@ fn check_q15(coefs: &[[i16; 5]], x: &[Q15], what: &str) {
     let new = || BiquadRealState::<Q15, _, _>::new(coefs.to_vec(), vec![Q15(0); 4 * n]);
     let (mut sw, mut sg) = (new().unwrap(), new().unwrap());
     let (mut want, mut got) = (vec![Q15(0); x.len()], vec![Q15(0); x.len()]);
-    Fallback.biquad_real(&mut sw, x, &mut want).unwrap();
+    Scalar.biquad_real(&mut sw, x, &mut want).unwrap();
     Simd.biquad_real(&mut sg, x, &mut got).unwrap();
     assert_eq!(want, got, "{what}: output differs");
     assert_eq!(sw.history(), sg.history(), "{what}: history differs");
@@ -238,7 +238,7 @@ fn c32_is_bit_exact_in_random_chunks() {
         };
         let (mut sw, mut sg) = (new(), new());
         let (mut want, mut got) = (vec![C32::default(); x.len()], vec![C32::default(); x.len()]);
-        Fallback.biquad(&mut sw, &x, &mut want).unwrap();
+        Scalar.biquad(&mut sw, &x, &mut want).unwrap();
         let mut done = 0;
         while done < x.len() {
             let c = (1 + rng.below(70)).min(x.len() - done);
@@ -328,7 +328,7 @@ fn cq15_is_bit_exact_in_random_chunks() {
             vec![CQ15::default(); x.len()],
             vec![CQ15::default(); x.len()],
         );
-        Fallback.biquad(&mut sw, &x, &mut want).unwrap();
+        Scalar.biquad(&mut sw, &x, &mut want).unwrap();
         let mut done = 0;
         while done < x.len() {
             let c = (1 + rng.below(70)).min(x.len() - done);
@@ -512,7 +512,7 @@ fn f32_is_bit_exact_with_zeros_nan_infinity_and_subnormals() {
 /// `loud` one whose states are `1e30` times its input (normal also for a tiny input), and
 /// `stable` an ordinary low-pass: each order of them as the pair, alone and ahead of a third
 /// section, in one call and in calls of 1 to 40 samples (every phase of the flush schedule),
-/// against the fallback. The test fails if the branch looks at only one of the two sections.
+/// against the scalar. The test fails if the branch looks at only one of the two sections.
 #[test]
 fn f32_flushes_exactly_the_tiny_states_of_a_pair() {
     let tiny = [0.0, 1e-32, 1e-32, 0.0, 0.0];
@@ -539,7 +539,7 @@ fn f32_flushes_exactly_the_tiny_states_of_a_pair() {
             let mut len = 1;
             while done < x.len() {
                 let r = done..(done + len).min(x.len());
-                Fallback
+                Scalar
                     .biquad_real(&mut sw, &x[r.clone()], &mut want[r.clone()])
                     .unwrap();
                 Simd.biquad_real(&mut sg, &x[r.clone()], &mut got[r.clone()])
@@ -586,12 +586,12 @@ fn f32_and_c32_are_bit_exact_in_random_chunks_and_after_reset_and_retuning() {
         while done < xc.len() {
             let c = (1 + rng.below(70)).min(xc.len() - done);
             let r = done..done + c;
-            Fallback
+            Scalar
                 .biquad_real(&mut sw, &x[r.clone()], &mut want[r.clone()])
                 .unwrap();
             Simd.biquad_real(&mut sg, &x[r.clone()], &mut got[r.clone()])
                 .unwrap();
-            Fallback
+            Scalar
                 .biquad(&mut cw, &xc[r.clone()], &mut cwant[r.clone()])
                 .unwrap();
             Simd.biquad(&mut cg, &xc[r.clone()], &mut cgot[r]).unwrap();
@@ -701,7 +701,7 @@ fn q15_is_bit_exact_in_random_chunks() {
         };
         let (mut sw, mut sg) = (new(), new());
         let (mut want, mut got) = (vec![Q15(0); x.len()], vec![Q15(0); x.len()]);
-        Fallback.biquad_real(&mut sw, &x, &mut want).unwrap();
+        Scalar.biquad_real(&mut sw, &x, &mut want).unwrap();
         let mut done = 0;
         while done < x.len() {
             let c = (1 + rng.below(70)).min(x.len() - done);
@@ -946,7 +946,7 @@ fn model_c32<B: Biquad<C32>>(
     re.changed + im.changed
 }
 
-/// The fallback and the SIMD path against the independent model of the flush schedule, on
+/// The scalar and the SIMD path against the independent model of the flush schedule, on
 /// input that reaches the flush range (so that a flush on the wrong sample changes the
 /// output), in one call and in calls of 0, 1, 15, 16, 17 and random lengths with `reset` and
 /// `set_coefs` in the middle of the stream, for 1 to 5, 31 and 32 sections.
@@ -962,19 +962,13 @@ fn f32_and_c32_follow_an_independent_model_of_the_flush_schedule() {
         let lengths = call_lengths(&mut rng, x.len());
         let what = |side: &str, how: &str| format!("{side} {how}");
         for (how, lengths) in [("in one call", &[x.len()][..]), ("in chunks", &lengths[..])] {
-            let changed = model_f32(&Fallback, &what("f32 fallback", how), [&a, &b], &x, lengths);
+            let changed = model_f32(&Scalar, &what("f32 scalar", how), [&a, &b], &x, lengths);
             assert!(
                 changed >= 20,
                 "f32, {sections} sections {how}: only {changed} flushes changed a value"
             );
             model_f32(&Simd, &what("f32 simd", how), [&a, &b], &x, lengths);
-            let changed = model_c32(
-                &Fallback,
-                &what("c32 fallback", how),
-                [&a, &b],
-                &xc,
-                lengths,
-            );
+            let changed = model_c32(&Scalar, &what("c32 scalar", how), [&a, &b], &xc, lengths);
             assert!(
                 changed >= 40,
                 "c32, {sections} sections {how}: only {changed} flushes changed a value"

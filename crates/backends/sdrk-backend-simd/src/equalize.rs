@@ -1,14 +1,14 @@
 //! `dot_complex` `C32` and `equalize` (M43).
 //!
 //! `dot_complex` is bit-exact: the vector lanes are the eight partial sums of the contract
-//! (`docs/kernels.md`), each fed in the order of the fallback, and the final tree is the one of
+//! (`docs/kernels.md`), each fed in the order of the scalar, and the final tree is the one of
 //! the contract. A block of eight samples (sixteen floats of `x` and of `w`) is split into its
 //! real and imaginary parts, the products are formed per lane in the order of the contract
 //! (`x.re w.re - x.im w.im`, `x.re w.im + x.im w.re`, no fused multiply-add) and added to the
 //! lane of their partial sum. The samples after the last whole block are copied into a
 //! zero-padded block: a zero sample with a zero weight gives the product `+0`, and adding `+0`
 //! to a partial sum does not change it (a partial sum that starts at `+0` is never `-0` under
-//! round-to-nearest), so the bits are those of the fallback.
+//! round-to-nearest), so the bits are those of the scalar.
 //!
 //! - Generic code (SSE2, SSE4.2, NEON, SIMD128 and the scalar level): two 128-bit vectors per
 //!   component, partial sums 0 to 3 and 4 to 7; `deinterleave` of two vectors of interleaved
@@ -20,9 +20,9 @@
 //!   before the tree. AVX-512 has no wider form: sixteen samples per vector would need sixteen
 //!   partial sums, and the contract fixes eight.
 //!
-//! `equalize` is the loop of the fallback (D841): a dispatched `dot_complex` call per symbol on
+//! `equalize` is the loop of the scalar (D841): a dispatched `dot_complex` call per symbol on
 //! the short filters of the equalizer (11 taps by default) cost more than the filter part of the
-//! fallback's loop, which keeps the history and the weights split into their parts and padded to
+//! scalar's loop, which keeps the history and the weights split into their parts and padded to
 //! whole blocks, so the compiler vectorizes it on every level.
 
 use fearless_simd::{Simd as SimdToken, f32x4, prelude::*};
@@ -173,7 +173,7 @@ impl Equalize for Simd {
         W: AsRef<[C32]> + AsMut<[C32]>,
         H: AsRef<[C32]> + AsMut<[C32]>,
     {
-        <sdrk_core::Fallback as Equalize>::equalize(&sdrk_core::Fallback, s, input, output)
+        <sdrk_core::Scalar as Equalize>::equalize(&sdrk_core::Scalar, s, input, output)
     }
 }
 

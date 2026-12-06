@@ -64,7 +64,7 @@ def noise(rng, n, power):
 
 def result(x, h, n_fft, params, notes, guard):
     """The case dict (input ``cf32``, taps ``cf32``, expected ``cf64`` of the exact convolution, the
-    contract floor and the regression guard ``guard``, the fallback SNR minus 1 dB rounded down to
+    contract floor and the regression guard ``guard``, the scalar SNR minus 1 dB rounded down to
     0.1 dB) and the expected values."""
     x = np.asarray(x, dtype=np.complex64)
     h = np.asarray(h, dtype=np.complex64)
@@ -109,14 +109,14 @@ def code_case(rng, code, taps, n_fft, noise_power, guard):
 
 @case(kernel="xcorr_fft", name="code_127_n512", seed=700)
 def code_127_n512(rng):
-    # Chip SNR 0 dB. Regression guard: the fallback reaches 134.54 dB (the reference 145.35 dB).
+    # Chip SNR 0 dB. Regression guard: the scalar reaches 134.54 dB (the reference 145.35 dB).
     return code_case(rng, "prbs7", 127, 512, 1.0, 133.5)
 
 
 @case(kernel="xcorr_fft", name="code_1023_n4096", seed=701)
 def code_1023_n4096(rng):
     # Chip SNR -10 dB: the processing gain of 30.1 dB puts the peak power about 20 dB above the
-    # mean output noise power. Regression guard: the fallback reaches 132.56 dB (the reference
+    # mean output noise power. Regression guard: the scalar reaches 132.56 dB (the reference
     # 143.84 dB).
     return code_case(rng, "prbs10", 1023, 4096, 10.0, 131.5)
 
@@ -145,7 +145,7 @@ def rrc_65_n256(rng):
         "QPSK (+-0.5 per component) at 4 samples per symbol shaped by the unit-energy RRC (rolloff 0.35, "
         "span 16), cast to cf32; taps = the RRC in float32 as complex (the matched filter); expected = the "
         "exact convolution numpy.convolve(x, h)[:rows]; zero history",
-        # Regression guard: the fallback reaches 135.94 dB (the reference 147.00 dB).
+        # Regression guard: the scalar reaches 135.94 dB (the reference 147.00 dB).
         134.9,
     )
     return out
@@ -166,7 +166,7 @@ def rand_300_n1024(rng):
         {},
         "complex Gaussian input (power 1 per sample) and complex Gaussian taps (energy 1 in total); "
         "expected = the exact convolution numpy.convolve(x, h)[:rows]; zero history",
-        # Regression guard: the fallback reaches 133.29 dB (the reference 142.76 dB).
+        # Regression guard: the scalar reaches 133.29 dB (the reference 142.76 dB).
         132.2,
     )
     return out

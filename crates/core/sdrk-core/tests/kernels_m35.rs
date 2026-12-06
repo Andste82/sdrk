@@ -1,4 +1,4 @@
-//! Tests of the M35 kernel `am_mod` of `sdrk-core`: fallback against reference (bit for bit),
+//! Tests of the M35 kernel `am_mod` of `sdrk-core`: scalar against reference (bit for bit),
 //! the clamp and NaN rule, depth 0 and 1, the `CQ15` corners, length and parameter errors.
 
 #![cfg(feature = "reference")]
@@ -11,7 +11,7 @@
 )]
 
 use sdrk_core::kernels::modulate::AmMod;
-use sdrk_core::{C32, CQ15, Error, Fallback, Q15, Reference};
+use sdrk_core::{C32, CQ15, Error, Q15, Reference, Scalar};
 use sdrk_device::{ErrorKind, SdrkError};
 
 struct Rng(u64);
@@ -81,28 +81,28 @@ fn q15_input() -> Vec<Q15> {
 }
 
 #[test]
-fn c32_fallback_equals_reference_bit_for_bit() {
+fn c32_scalar_equals_reference_bit_for_bit() {
     let x = c32_input();
     for &c in &GAINS {
         for &m in &GAINS {
             let mut want = vec![C32::default(); x.len()];
             let mut got = vec![C32::new(7.0, 7.0); x.len()];
             Reference.am_mod(c, m, &x, &mut want).unwrap();
-            Fallback.am_mod(c, m, &x, &mut got).unwrap();
+            Scalar.am_mod(c, m, &x, &mut got).unwrap();
             assert_eq!(bits(&want), bits(&got), "carrier {c} depth {m}");
         }
     }
 }
 
 #[test]
-fn cq15_fallback_equals_reference_for_every_input() {
+fn cq15_scalar_equals_reference_for_every_input() {
     let x = q15_input();
     for &c in &GAINS {
         for &m in &GAINS {
             let mut want = vec![CQ15::default(); x.len()];
             let mut got = vec![CQ15::default(); x.len()];
             Reference.am_mod(c, m, &x, &mut want).unwrap();
-            Fallback.am_mod(c, m, &x, &mut got).unwrap();
+            Scalar.am_mod(c, m, &x, &mut got).unwrap();
             assert_eq!(want, got, "carrier {c} depth {m}");
         }
     }
@@ -112,7 +112,7 @@ fn cq15_fallback_equals_reference_for_every_input() {
 fn c32_clamps_and_maps_nan_to_zero() {
     let x = [2.0, -3.0, f32::INFINITY, f32::NEG_INFINITY, f32::NAN, 0.5];
     let mut out = [C32::default(); 6];
-    Fallback.am_mod(0.5, 0.8, &x, &mut out).unwrap();
+    Scalar.am_mod(0.5, 0.8, &x, &mut out).unwrap();
     let at = |v: f32| 0.5 * (1.0 + 0.8 * v);
     let want = [at(1.0), at(-1.0), at(1.0), at(-1.0), 0.5, at(0.5)];
     for (o, w) in out.iter().zip(want) {
@@ -125,12 +125,12 @@ fn c32_clamps_and_maps_nan_to_zero() {
 fn depth_zero_gives_the_constant_carrier() {
     let x = c32_input();
     let mut out = vec![C32::default(); x.len()];
-    Fallback.am_mod(0.5, 0.0, &x, &mut out).unwrap();
+    Scalar.am_mod(0.5, 0.0, &x, &mut out).unwrap();
     assert!(out.iter().all(|o| o.re == 0.5 && o.im.to_bits() == 0));
 
     let x = q15_input();
     let mut out = vec![CQ15::default(); x.len()];
-    Fallback.am_mod(0.5, 0.0, &x, &mut out).unwrap();
+    Scalar.am_mod(0.5, 0.0, &x, &mut out).unwrap();
     assert!(out.iter().all(|o| *o
         == CQ15 {
             re: Q15(16384),
@@ -142,12 +142,12 @@ fn depth_zero_gives_the_constant_carrier() {
 fn depth_one_with_a_full_scale_input_touches_zero() {
     let x = [-1.0, 1.0, 0.0];
     let mut out = [C32::default(); 3];
-    Fallback.am_mod(0.5, 1.0, &x, &mut out).unwrap();
+    Scalar.am_mod(0.5, 1.0, &x, &mut out).unwrap();
     assert_eq!(out.map(|o| o.re), [0.0, 1.0, 0.5]);
 
     // Q15: m_q = 32767 < 32768, so -32768 leaves u = 1 and the envelope one LSB above 0.
     let mut out = [CQ15::default(); 3];
-    Fallback
+    Scalar
         .am_mod(0.5, 1.0, &[Q15::MIN, Q15::MAX, Q15(0)], &mut out)
         .unwrap();
     assert_eq!(out.map(|o| o.re.0), [1, 32767, 16384]);
@@ -157,7 +157,7 @@ fn depth_one_with_a_full_scale_input_touches_zero() {
 fn cq15_corners_with_carrier_and_depth_one() {
     let x = [Q15::MIN, Q15(-32767), Q15(-1), Q15(0), Q15(1), Q15::MAX];
     let mut out = [CQ15::default(); 6];
-    Fallback.am_mod(1.0, 1.0, &x, &mut out).unwrap();
+    Scalar.am_mod(1.0, 1.0, &x, &mut out).unwrap();
     // c_q = m_q = 32767: u = 1, 2, 32767, 32768, 32769, 65534; the upper half saturates.
     assert_eq!(out.map(|o| o.re.0), [1, 2, 32766, 32767, 32767, 32767]);
     assert!(out.iter().all(|o| o.im.0 == 0));
@@ -169,7 +169,7 @@ fn cq15_corners_with_carrier_and_depth_one() {
 #[test]
 fn unequal_lengths_are_rejected_and_nothing_is_written() {
     let mut out = [C32::new(3.0, 3.0); 4];
-    let err = Fallback.am_mod(0.5, 0.5, &[0.0; 3], &mut out).unwrap_err();
+    let err = Scalar.am_mod(0.5, 0.5, &[0.0; 3], &mut out).unwrap_err();
     assert_eq!(
         err,
         Error::LengthMismatch {
@@ -183,9 +183,7 @@ fn unequal_lengths_are_rejected_and_nothing_is_written() {
     assert_eq!(err.kind(), ErrorKind::LengthMismatch);
 
     let mut out = [CQ15::default(); 2];
-    let err = Fallback
-        .am_mod(0.5, 0.5, &[Q15(0); 3], &mut out)
-        .unwrap_err();
+    let err = Scalar.am_mod(0.5, 0.5, &[Q15(0); 3], &mut out).unwrap_err();
     assert_eq!(err.kind(), ErrorKind::LengthMismatch);
     let err = Reference
         .am_mod(0.5, 0.5, &[Q15(0); 3], &mut out)
@@ -193,10 +191,8 @@ fn unequal_lengths_are_rejected_and_nothing_is_written() {
     assert_eq!(err.kind(), ErrorKind::LengthMismatch);
 
     // Empty calls are fine.
-    Fallback
-        .am_mod(0.5, 0.5, &[], &mut [] as &mut [C32])
-        .unwrap();
-    Fallback
+    Scalar.am_mod(0.5, 0.5, &[], &mut [] as &mut [C32]).unwrap();
+    Scalar
         .am_mod(0.5, 0.5, &[], &mut [] as &mut [CQ15])
         .unwrap();
 }
@@ -216,7 +212,7 @@ fn parameters_outside_zero_to_one_are_rejected_first() {
         for (c, m) in [(v, 0.5), (0.5, v)] {
             let mut out = [C32::new(3.0, 3.0); 2];
             // The parameters are checked before the lengths.
-            let err = Fallback.am_mod(c, m, &[0.0; 1], &mut out).unwrap_err();
+            let err = Scalar.am_mod(c, m, &[0.0; 1], &mut out).unwrap_err();
             assert!(matches!(err, Error::InvalidParameter(_)), "{c} {m}");
             assert_eq!(err.kind(), ErrorKind::InvalidArgument);
             assert!(out.iter().all(|o| *o == C32::new(3.0, 3.0)));
@@ -227,7 +223,7 @@ fn parameters_outside_zero_to_one_are_rejected_first() {
                 re: Q15(5),
                 im: Q15(5),
             }; 2];
-            let err = Fallback.am_mod(c, m, &[Q15(0); 2], &mut out).unwrap_err();
+            let err = Scalar.am_mod(c, m, &[Q15(0); 2], &mut out).unwrap_err();
             assert!(matches!(err, Error::InvalidParameter(_)));
             assert!(out.iter().all(|o| o.re.0 == 5 && o.im.0 == 5));
             let err = Reference.am_mod(c, m, &[Q15(0); 2], &mut out).unwrap_err();
@@ -237,6 +233,6 @@ fn parameters_outside_zero_to_one_are_rejected_first() {
     // The limits themselves (and -0) are valid.
     let mut out = [C32::default(); 1];
     for (c, m) in [(0.0, 0.0), (1.0, 1.0), (-0.0, -0.0)] {
-        Fallback.am_mod(c, m, &[0.5], &mut out).unwrap();
+        Scalar.am_mod(c, m, &[0.5], &mut out).unwrap();
     }
 }

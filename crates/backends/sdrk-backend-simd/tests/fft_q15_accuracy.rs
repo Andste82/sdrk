@@ -1,9 +1,9 @@
 //! The `CQ15` FFT of the SIMD backend against the exact transform: the contract of
 //! `docs/kernels.md` (block floating point: 58 dB for a full-scale tone, 55 dB for noise of
 //! sigma 0.3; fixed scaling: 55 dB and 40 dB; a tone at -60 dBFS stays 30 dB above the median of
-//! the other bins) at every size and in both directions. Where the fallback itself stays below a
+//! the other bins) at every size and in both directions. Where the scalar itself stays below a
 //! threshold (the large sizes: every stage adds rounding noise), the backend may be at most 1 dB
-//! below the fallback. Fixed scaling stays within 1 dB of the fallback at every size. The plans
+//! below the scalar. Fixed scaling stays within 1 dB of the scalar at every size. The plans
 //! of `from_static_4096`, which read the static table with the stride `4096 / n`, meet the same
 //! limits.
 #![allow(
@@ -19,7 +19,7 @@ mod common;
 use common::{Rng, cq15_plan as plan, db};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
-use sdrk_core::{CQ15, Fallback, Q15};
+use sdrk_core::{CQ15, Q15, Scalar};
 use std::f64::consts::PI;
 
 /// The sample `(re, im)` given in units of full scale, rounded and saturated.
@@ -78,8 +78,8 @@ fn transform<Tw: AsRef<[CQ15]>>(
         .collect()
 }
 
-/// Asserts that the backend reaches `threshold` dB (or, where the fallback does not, at most
-/// 1 dB less than the fallback) for the input `x`.
+/// Asserts that the backend reaches `threshold` dB (or, where the scalar does not, at most
+/// 1 dB less than the scalar) for the input `x`.
 fn check<Tw: AsRef<[CQ15]>>(
     p: &FftPlan<CQ15, Tw>,
     x: &[CQ15],
@@ -90,11 +90,11 @@ fn check<Tw: AsRef<[CQ15]>>(
 ) {
     let want = exact(x, dir == Direction::Inverse);
     let ours = snr_db(&want, &transform(&Simd, p, x, dir, scaling));
-    let fallback = snr_db(&want, &transform(&Fallback, p, x, dir, scaling));
+    let scalar = snr_db(&want, &transform(&Scalar, p, x, dir, scaling));
     let n = x.len();
     assert!(
-        ours >= threshold.min(fallback - 1.0),
-        "{what} n={n} {dir:?} {scaling:?}: {ours:.2} dB (fallback {fallback:.2} dB)"
+        ours >= threshold.min(scalar - 1.0),
+        "{what} n={n} {dir:?} {scaling:?}: {ours:.2} dB (scalar {scalar:.2} dB)"
     );
 }
 
@@ -175,9 +175,9 @@ fn fft_cq15_noise_reaches_the_contract() {
 }
 
 #[test]
-fn fft_cq15_fixed_scaling_stays_within_1_db_of_the_fallback() {
-    // Fixed scaling rounds the last stage like the fallback (halving adds), so its accuracy
-    // follows the fallback's at every size: noise of sigma 0.3, of a uniform +-8000 LSB, and
+fn fft_cq15_fixed_scaling_stays_within_1_db_of_the_scalar() {
+    // Fixed scaling rounds the last stage like the scalar (halving adds), so its accuracy
+    // follows the scalar's at every size: noise of sigma 0.3, of a uniform +-8000 LSB, and
     // of a uniform +-0.9 of full scale with a corner value in every ninth sample.
     let mut rng = Rng::new(1514);
     for n in sizes() {
@@ -208,7 +208,7 @@ fn fft_cq15_fixed_scaling_stays_within_1_db_of_the_fallback() {
             })
             .collect();
         // Near full scale the odd sizes (a final radix-2 stage) of the AVX2 path measure up to
-        // 1.5 dB below the fallback; the absolute contract is checked by the tests above.
+        // 1.5 dB below the scalar; the absolute contract is checked by the tests above.
         for (x, margin) in [
             (gaussian(&mut rng, n, 0.3), 1.0),
             (uniform, 1.0),
@@ -217,10 +217,10 @@ fn fft_cq15_fixed_scaling_stays_within_1_db_of_the_fallback() {
             for dir in DIRECTIONS {
                 let want = exact(&x, dir == Direction::Inverse);
                 let ours = snr_db(&want, &transform(&Simd, &p, &x, dir, Scaling::Default));
-                let fallback = snr_db(&want, &transform(&Fallback, &p, &x, dir, Scaling::Default));
+                let scalar = snr_db(&want, &transform(&Scalar, &p, &x, dir, Scaling::Default));
                 assert!(
-                    ours >= fallback - margin,
-                    "n={n} {dir:?}: {ours:.2} dB (fallback {fallback:.2} dB)"
+                    ours >= scalar - margin,
+                    "n={n} {dir:?}: {ours:.2} dB (scalar {scalar:.2} dB)"
                 );
             }
         }
@@ -240,13 +240,13 @@ fn fft_cq15_static_4096_plans_reach_the_contract() {
         for (what, x, threshold) in &inputs {
             for dir in DIRECTIONS {
                 check(&p, x, dir, Scaling::BlockFloat, *threshold, what);
-                // Fixed scaling: within 1 dB of the fallback (`transform` checks the exponent).
+                // Fixed scaling: within 1 dB of the scalar (`transform` checks the exponent).
                 let want = exact(x, dir == Direction::Inverse);
                 let ours = snr_db(&want, &transform(&Simd, &p, x, dir, Scaling::Default));
-                let fallback = snr_db(&want, &transform(&Fallback, &p, x, dir, Scaling::Default));
+                let scalar = snr_db(&want, &transform(&Scalar, &p, x, dir, Scaling::Default));
                 assert!(
-                    ours >= fallback - 1.0,
-                    "{what} n={n} {dir:?} fixed: {ours:.2} dB (fallback {fallback:.2} dB)"
+                    ours >= scalar - 1.0,
+                    "{what} n={n} {dir:?} fixed: {ours:.2} dB (scalar {scalar:.2} dB)"
                 );
             }
         }
@@ -318,18 +318,18 @@ fn fft_cq15_extreme_inputs_stay_close_to_the_exact_transform() {
             for dir in DIRECTIONS {
                 check(&p, x, dir, Scaling::BlockFloat, 55.0, &format!("input {i}"));
                 // Fixed scaling of samples beyond full scale (magnitude up to sqrt 2, the
-                // over-range plan): no saturated products, so within 1 dB of the fallback or at
+                // over-range plan): no saturated products, so within 1 dB of the scalar or at
                 // the contract (55 dB), or an error of at most one LSB of the output where the
                 // output itself is a few LSB (the impulse at large sizes, whose SNR depends on the
                 // order of the roundings).
                 let want = exact(x, dir == Direction::Inverse);
                 let got = transform(&Simd, &p, x, dir, Scaling::Default);
                 let ours = snr_db(&want, &got);
-                let fallback = snr_db(&want, &transform(&Fallback, &p, x, dir, Scaling::Default));
+                let scalar = snr_db(&want, &transform(&Scalar, &p, x, dir, Scaling::Default));
                 let rms = rms_error_lsb(&want, &got);
                 assert!(
-                    ours >= (fallback - 1.0).min(55.0) || rms <= 1.0,
-                    "input {i} n={n} {dir:?} fixed: {ours:.2} dB (fallback {fallback:.2} dB, \
+                    ours >= (scalar - 1.0).min(55.0) || rms <= 1.0,
+                    "input {i} n={n} {dir:?} fixed: {ours:.2} dB (scalar {scalar:.2} dB, \
                      error {rms:.2} LSB)"
                 );
             }
@@ -384,11 +384,11 @@ fn fft_cq15_round_trip_restores_the_input() {
 }
 
 #[test]
-fn fft_cq15_errors_and_the_fallback_agree_on_lengths() {
+fn fft_cq15_errors_and_the_scalar_agree_on_lengths() {
     let p = plan(64);
     let mut data = vec![CQ15::default(); 32];
     assert_eq!(
-        Fallback.fft(&p, &mut data, Direction::Forward, Scaling::BlockFloat),
+        Scalar.fft(&p, &mut data, Direction::Forward, Scaling::BlockFloat),
         Simd.fft(&p, &mut data, Direction::Forward, Scaling::BlockFloat)
     );
 }

@@ -5,7 +5,7 @@
 //! lies from the symbol centre, a proportional-integral loop filter corrects the strobe
 //! position `t` and the symbol period `omega`, and a cubic Lagrange interpolator computes the
 //! sample at the fractional position `t`. The arithmetic is fixed (float32 model, see
-//! [`SymbolSync`] and `docs/kernels.md`), so `Fallback` and `Reference` are bit-identical.
+//! [`SymbolSync`] and `docs/kernels.md`), so `Scalar` and `Reference` are bit-identical.
 
 use sdrk_device::Ratio;
 
@@ -218,11 +218,11 @@ impl<T: Sample> SymbolSyncState<T> {
     /// parameters are kept).
     ///
     /// ```
-    /// use sdrk_core::{kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted}, Fallback};
+    /// use sdrk_core::{kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted}, Scalar};
     /// let mut st = SymbolSyncState::<f32>::new(4.0, Ted::Gardner, 0.05, 0.7071, 0.05, 1.0)?;
     /// let input: Vec<f32> = (0..400).map(|n| if (n / 4) % 2 == 0 { 1.0 } else { -1.0 }).collect();
     /// let mut out = [0.0f32; 128];
-    /// Fallback.symbol_sync(&mut st, &input, &mut out)?;
+    /// Scalar.symbol_sync(&mut st, &input, &mut out)?;
     /// st.reset();
     /// assert_eq!(st, SymbolSyncState::<f32>::new(4.0, Ted::Gardner, 0.05, 0.7071, 0.05, 1.0)?);
     /// # Ok::<(), sdrk_core::Error>(())
@@ -250,11 +250,11 @@ impl<T: Sample> SymbolSyncState<T> {
     /// A test that adds the input consumed so far gets the absolute strobe position (D556).
     ///
     /// ```
-    /// use sdrk_core::{kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted}, Fallback};
+    /// use sdrk_core::{kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted}, Scalar};
     /// let mut st = SymbolSyncState::<f32>::new(4.0, Ted::Gardner, 0.01, 0.7071, 0.005, 1.0)?;
     /// assert_eq!(st.next_strobe(), 1.0); // input sample 1, the first full window
     /// let mut out = [0.0f32; 4];
-    /// let p = Fallback.symbol_sync(&mut st, &[0.0; 4], &mut out)?;
+    /// let p = Scalar.symbol_sync(&mut st, &[0.0; 4], &mut out)?;
     /// // The strobe at sample 1 is out (e = 0 on the first strobe), the next one is at 1 + sps.
     /// assert_eq!((p.consumed, p.produced), (4, 1));
     /// assert_eq!(p.consumed as f64 + st.next_strobe(), 5.0);
@@ -325,7 +325,7 @@ impl<T: Sample> Timing for SymbolSyncState<T> {
 }
 
 /// The per-sample arithmetic of the float32 model, implemented for `f32` and `C32` (used by
-/// `Fallback`; `Reference` writes the same formulas out on its own).
+/// `Scalar`; `Reference` writes the same formulas out on its own).
 pub(crate) trait SyncSample: Sample {
     /// Cubic Lagrange interpolation at `i + mu` from `x[i-1], x[i], x[i+1], x[i+2]`.
     fn interp(w: &[Self; 4], mu: f32) -> Self;
@@ -408,12 +408,12 @@ impl SyncSample for C32 {
 /// Symbol timing recovery.
 ///
 /// ```
-/// use sdrk_core::{kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted}, Fallback};
+/// use sdrk_core::{kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted}, Scalar};
 /// // Alternating symbols +1, -1 with 4 samples each (a square wave of period 8 samples).
 /// let input: Vec<f32> = (0..4000).map(|n| if (n / 4) % 2 == 0 { 1.0 } else { -1.0 }).collect();
 /// let mut st = SymbolSyncState::<f32>::new(4.0, Ted::Gardner, 0.01, 0.7071, 0.005, 1.0)?;
 /// let mut out = vec![0.0f32; 1100];
-/// let p = Fallback.symbol_sync(&mut st, &input, &mut out)?;
+/// let p = Scalar.symbol_sync(&mut st, &input, &mut out)?;
 /// // All input is taken (the last 3 samples stay in the state), about one output per 4.
 /// assert_eq!(p.consumed, 4000);
 /// assert!((995..=1005).contains(&p.produced));

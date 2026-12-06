@@ -11,12 +11,12 @@ use crate::types::{ComplexSample, RealSample};
 /// `new()` and `reset()` set it to zero, so the first output is `arg(0) = 0`.
 ///
 /// ```
-/// use sdrk_core::{kernels::demod::{QuadDemod, QuadDemodState}, Fallback, C32};
+/// use sdrk_core::{kernels::demod::{QuadDemod, QuadDemodState}, Scalar, C32};
 /// let mut state = QuadDemodState::<C32>::new();
 /// // A quarter turn per sample gives pi / 2 after the first sample.
 /// let input = [C32::new(1.0, 0.0), C32::new(0.0, 1.0), C32::new(-1.0, 0.0)];
 /// let mut output = [0.0f32; 3];
-/// Fallback.quad_demod(&mut state, &input, &mut output, 1.0)?;
+/// Scalar.quad_demod(&mut state, &input, &mut output, 1.0)?;
 /// assert_eq!(output[0], 0.0);
 /// assert!((output[1] - core::f32::consts::FRAC_PI_2).abs() < 1e-6);
 /// assert!((output[2] - core::f32::consts::FRAC_PI_2).abs() < 1e-6);
@@ -69,13 +69,13 @@ impl<T: ComplexSample> Timing for QuadDemodState<T> {
 /// Quadrature (FM) discriminator.
 ///
 /// ```
-/// use sdrk_core::{kernels::demod::{QuadDemod, QuadDemodState}, Fallback, CQ15, Q15};
+/// use sdrk_core::{kernels::demod::{QuadDemod, QuadDemodState}, Scalar, CQ15, Q15};
 /// let mut state = QuadDemodState::<CQ15>::new();
 /// // A quarter turn per sample is 0.5 in units of pi.
 /// let q = |re, im| CQ15 { re: Q15(re), im: Q15(im) };
 /// let input = [q(16384, 0), q(0, 16384), q(-16384, 0)];
 /// let mut output = [Q15(0); 3];
-/// Fallback.quad_demod(&mut state, &input, &mut output, Q15(32767))?;
+/// Scalar.quad_demod(&mut state, &input, &mut output, Q15(32767))?;
 /// assert_eq!(output[0], Q15(0));
 /// assert!((i32::from(output[1].0) - 16384).abs() <= 1);
 /// # Ok::<(), sdrk_core::Error>(())
@@ -171,10 +171,10 @@ impl<T: RealSample> Timing for DeemphasisState<T> {
 /// Single-pole low-pass for audio de-emphasis.
 ///
 /// ```
-/// use sdrk_core::{kernels::demod::{Deemphasis, DeemphasisState}, Fallback, Rate};
+/// use sdrk_core::{kernels::demod::{Deemphasis, DeemphasisState}, Scalar, Rate};
 /// let mut state = DeemphasisState::<f32>::new(1.0, Rate::hz(1)?)?;
 /// let mut output = [0.0f32; 2];
-/// Fallback.deemphasis(&mut state, &[1.0, 1.0], &mut output)?;
+/// Scalar.deemphasis(&mut state, &[1.0, 1.0], &mut output)?;
 /// assert!(output[0] > 0.6 && output[1] > output[0]);
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -268,11 +268,11 @@ impl<T: ComplexSample> Timing for DcBlockState<T> {
 /// DC blocker for complex signals.
 ///
 /// ```
-/// use sdrk_core::{kernels::demod::{DcBlock, DcBlockState}, Fallback, C32};
+/// use sdrk_core::{kernels::demod::{DcBlock, DcBlockState}, Scalar, C32};
 /// let mut state = DcBlockState::<C32>::new(0.5)?;
 /// let input = [C32::new(1.0, 0.0); 3];
 /// let mut output = [C32::default(); 3];
-/// Fallback.dc_block(&mut state, &input, &mut output)?;
+/// Scalar.dc_block(&mut state, &input, &mut output)?;
 /// assert_eq!(output.map(|s| s.re), [1.0, 0.5, 0.25]);
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -366,10 +366,10 @@ impl<T: RealSample> Timing for DcBlockRealState<T> {
 /// behaviour of `dc_block`.
 ///
 /// ```
-/// use sdrk_core::{kernels::demod::{DcBlockReal, DcBlockRealState}, Fallback};
+/// use sdrk_core::{kernels::demod::{DcBlockReal, DcBlockRealState}, Scalar};
 /// let mut state = DcBlockRealState::<f32>::new(0.5)?;
 /// let mut output = [0.0f32; 3];
-/// Fallback.dc_block_real(&mut state, &[1.0; 3], &mut output)?;
+/// Scalar.dc_block_real(&mut state, &[1.0; 3], &mut output)?;
 /// assert_eq!(output, [1.0, 0.5, 0.25]);
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```

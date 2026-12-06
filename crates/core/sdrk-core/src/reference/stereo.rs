@@ -1,7 +1,7 @@
 //! Reference implementation of `stereo_pll` and `stereo_matrix`.
 //!
 //! The loop is a discrete feedback system, so an f64 model would drift away from the
-//! fallback. The specification fixes the arithmetic (f32 for `f32`, exact `i64` for `Q15`)
+//! scalar. The specification fixes the arithmetic (f32 for `f32`, exact `i64` for `Q15`)
 //! and this reference follows it step by step, written as separate small functions. The
 //! interpolation of the cosine tables of `stereo_pll` is an independent copy of the linear
 //! rule; the sines of `stereo_encode` and `stereo_encode_rds` are an independent copy of the

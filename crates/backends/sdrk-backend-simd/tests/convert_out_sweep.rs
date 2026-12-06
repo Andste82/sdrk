@@ -1,4 +1,4 @@
-//! `convert_out` of `C32` and `CQ15` to `CU8`, `CS8` and `CS16` against the fallback, bit for
+//! `convert_out` of `C32` and `CQ15` to `CU8`, `CS8` and `CS16` against the scalar, bit for
 //! bit: float bit patterns of every class, every length and offset around the vector blocks,
 //! the ties, and (ignored, run with `--release -- --ignored`; nightly in CI) every `f32`.
 #![allow(
@@ -13,7 +13,7 @@ mod common;
 use common::Rng;
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::convert::ConvertOut;
-use sdrk_core::{C32, CQ15, Fallback, Q15};
+use sdrk_core::{C32, CQ15, Q15, Scalar};
 use sdrk_device::{SampleFormat, formats};
 
 const FAST: [SampleFormat; 3] = [formats::CU8, formats::CS8, formats::CS16];
@@ -21,7 +21,7 @@ const FAST: [SampleFormat; 3] = [formats::CU8, formats::CS8, formats::CS16];
 /// Both encodings of `input`, with a guard byte after the output that must stay untouched.
 fn encode<T>(format: &SampleFormat, input: &[T], skip_out: usize) -> (Vec<u8>, Vec<u8>)
 where
-    Fallback: ConvertOut<T>,
+    Scalar: ConvertOut<T>,
     Simd: ConvertOut<T>,
     T: sdrk_core::ComplexSample,
 {
@@ -29,7 +29,7 @@ where
     let mut want = vec![0x5Au8; skip_out + n + 1];
     let mut got = vec![0x5Au8; skip_out + n + 1];
     assert_eq!(
-        Fallback.convert_out(format, input, &mut want[skip_out..]),
+        Scalar.convert_out(format, input, &mut want[skip_out..]),
         Ok(n)
     );
     assert_eq!(Simd.convert_out(format, input, &mut got[skip_out..]), Ok(n));

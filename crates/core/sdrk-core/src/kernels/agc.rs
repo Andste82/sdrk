@@ -23,7 +23,7 @@ pub(crate) struct AgcParts<'a> {
     pub(crate) rr_f: f32,
     pub(crate) gmin_f: f32,
     pub(crate) gmax_f: f32,
-    /// The constants of the update forms of the fallback (see [`Derived`]).
+    /// The constants of the update forms of the scalar (see [`Derived`]).
     pub(crate) d: Derived,
     pub(crate) g_f: &'a mut f32,
     pub(crate) g_d: &'a mut f64,
@@ -37,8 +37,8 @@ pub(crate) struct AgcParts<'a> {
     pub(crate) g_q: &'a mut i64,
 }
 
-/// The constants of the `C32` update in the forms that the fallback evaluates (the same
-/// function as the specification, see `fallback/agc.rs`), each the f64 value computed from the
+/// The constants of the `C32` update in the forms that the scalar evaluates (the same
+/// function as the specification, see `scalar/agc.rs`), each the f64 value computed from the
 /// f64 values of the f32 constants, rounded once to f32.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Derived {
@@ -188,7 +188,7 @@ pub struct AgcState<T: ComplexSample> {
     c: Consts,
     initial_db: f64,
     g_f: f32,
-    /// The gain of the reference implementation (f64); the fallback leaves it alone.
+    /// The gain of the reference implementation (f64); the scalar leaves it alone.
     g_d: f64,
     g_q: i64,
     marker: PhantomData<T>,
@@ -336,11 +336,11 @@ impl<T: ComplexSample> Timing for AgcState<T> {
 /// Automatic gain control.
 ///
 /// ```
-/// use sdrk_core::{kernels::agc::{Agc, AgcState}, Fallback, Rate, C32};
+/// use sdrk_core::{kernels::agc::{Agc, AgcState}, Scalar, Rate, C32};
 /// let mut state = AgcState::<C32>::new(0.5, 0.001, 0.01, -20.0, 60.0, 0.0, Rate::hz(48_000)?)?;
 /// let input = [C32::new(0.01, 0.0); 4800];
 /// let mut output = [C32::default(); 4800];
-/// Fallback.agc(&mut state, &input, &mut output)?;
+/// Scalar.agc(&mut state, &input, &mut output)?;
 /// // A weak signal is amplified towards the reference amplitude.
 /// assert!(output[4799].re > 0.4);
 /// assert!(state.gain_db() > 30.0);
@@ -373,6 +373,6 @@ pub trait Agc<T: ComplexSample> {
     /// drives it to the minimum. `CQ15`: the gain is a
     /// Q.32 `i64`, `y = sat16(round_shift(x * g, 32))`, `m` is the rounded integer square
     /// root of `re^2 + im^2` (not saturated) and the new gain is computed in `i128` with
-    /// Q.48 rates and rounded half up; bit-exact between `Fallback` and `Reference`.
+    /// Q.48 rates and rounded half up; bit-exact between `Scalar` and `Reference`.
     fn agc(&self, s: &mut AgcState<T>, input: &[T], output: &mut [T]) -> Result<()>;
 }

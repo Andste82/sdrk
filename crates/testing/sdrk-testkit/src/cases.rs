@@ -8,7 +8,7 @@
 //! | `rng_known_answer` | quick | 0 |
 //! | `gen_tone_frequency` | quick | about 13 KiB |
 //! | `encode_decode_roundtrip_all_formats` | quick | about 20 KiB |
-//! | `scale_fallback_vs_reference` | quick | about 40 KiB |
+//! | `scale_scalar_vs_reference` | quick | about 40 KiB |
 //! | `scale_block_invariance` | full | about 100 KiB |
 //! | `convert_all_formats_vs_encoder` | quick | about 7 KiB |
 //! | `rotate_c32_vs_reference` | quick | about 48 KiB |
@@ -183,23 +183,23 @@
 //! | `extremes_m49` | full | about 9 KiB |
 //! | `xcorr_fft_c32` | quick | about 58 KiB |
 //! | `extremes_m50` | full | about 49 KiB |
-//! | `backend_vs_fallback_stereo_matrix` | quick | up to 62 KiB |
-//! | `backend_vs_fallback_convert` | quick | up to 60 KiB |
-//! | `backend_vs_fallback_convert_out` | quick | up to 60 KiB |
-//! | `backend_vs_fallback_rotate` | quick | up to 62 KiB |
-//! | `backend_vs_fallback_fir` | quick | up to 62 KiB |
-//! | `backend_vs_fallback_fir_decimate` | quick | up to 62 KiB |
-//! | `backend_vs_fallback_fir_interpolate` | quick | up to 62 KiB |
-//! | `backend_vs_fallback_mag_sq` | quick | up to 62 KiB |
-//! | `backend_vs_fallback_mag` | quick | up to 62 KiB |
-//! | `backend_vs_fallback_quad_demod` | quick | up to 62 KiB |
-//! | `backend_vs_fallback_fm_mod` | quick | up to 62 KiB |
-//! | `backend_vs_fallback_fft` | quick | up to 62 KiB |
-//! | `backend_vs_fallback_biquad` | quick | up to 62 KiB |
-//! | `backend_vs_fallback_halfband` | quick | up to 62 KiB |
-//! | `backend_vs_fallback_real_to_complex` | quick | up to 62 KiB |
+//! | `backend_vs_scalar_stereo_matrix` | quick | up to 62 KiB |
+//! | `backend_vs_scalar_convert` | quick | up to 60 KiB |
+//! | `backend_vs_scalar_convert_out` | quick | up to 60 KiB |
+//! | `backend_vs_scalar_rotate` | quick | up to 62 KiB |
+//! | `backend_vs_scalar_fir` | quick | up to 62 KiB |
+//! | `backend_vs_scalar_fir_decimate` | quick | up to 62 KiB |
+//! | `backend_vs_scalar_fir_interpolate` | quick | up to 62 KiB |
+//! | `backend_vs_scalar_mag_sq` | quick | up to 62 KiB |
+//! | `backend_vs_scalar_mag` | quick | up to 62 KiB |
+//! | `backend_vs_scalar_quad_demod` | quick | up to 62 KiB |
+//! | `backend_vs_scalar_fm_mod` | quick | up to 62 KiB |
+//! | `backend_vs_scalar_fft` | quick | up to 62 KiB |
+//! | `backend_vs_scalar_biquad` | quick | up to 62 KiB |
+//! | `backend_vs_scalar_halfband` | quick | up to 62 KiB |
+//! | `backend_vs_scalar_real_to_complex` | quick | up to 62 KiB |
 //!
-//! The `backend_vs_fallback_*` cases take the lengths of the matrix (0 to 4096 samples) that
+//! The `backend_vs_scalar_*` cases take the lengths of the matrix (0 to 4096 samples) that
 //! fit the arena they get, so the quick tier runs the shorter ones and the full tier all.
 
 // The stack-frame lint counts every `Result<_, Failure>` temporary of an
@@ -213,7 +213,7 @@ use core::f64::consts::PI;
 use num_complex::Complex64;
 use sdrk::Sdrk;
 use sdrk_core::kernels::basic::Scale;
-use sdrk_core::{C32, CQ15, ComplexSample, Fallback, Progress, Q15, Reference};
+use sdrk_core::{C32, CQ15, ComplexSample, Progress, Q15, Reference, Scalar};
 use sdrk_device::{FullScale, SampleFormat, formats};
 
 use crate::arena::Arena;
@@ -275,9 +275,9 @@ pub(crate) static CASES: [TestCase; 200] = [
         run: encode_decode_roundtrip_all_formats,
     },
     TestCase {
-        name: "scale_fallback_vs_reference",
+        name: "scale_scalar_vs_reference",
         tier: Tier::Quick,
-        run: scale_fallback_vs_reference,
+        run: scale_scalar_vs_reference,
     },
     TestCase {
         name: "scale_block_invariance",
@@ -640,79 +640,79 @@ pub(crate) static CASES: [TestCase; 200] = [
         run: m09::block_resample_ppm_count,
     },
     TestCase {
-        name: "backend_vs_fallback_convert",
+        name: "backend_vs_scalar_convert",
         tier: Tier::Quick,
-        run: m13::backend_vs_fallback_convert,
+        run: m13::backend_vs_scalar_convert,
     },
     TestCase {
-        name: "backend_vs_fallback_convert_out",
+        name: "backend_vs_scalar_convert_out",
         tier: Tier::Quick,
-        run: m13::backend_vs_fallback_convert_out,
+        run: m13::backend_vs_scalar_convert_out,
     },
     TestCase {
-        name: "backend_vs_fallback_rotate",
+        name: "backend_vs_scalar_rotate",
         tier: Tier::Quick,
-        run: m13::backend_vs_fallback_rotate,
+        run: m13::backend_vs_scalar_rotate,
     },
     TestCase {
-        name: "backend_vs_fallback_fir",
+        name: "backend_vs_scalar_fir",
         tier: Tier::Quick,
-        run: m13::backend_vs_fallback_fir,
+        run: m13::backend_vs_scalar_fir,
     },
     TestCase {
-        name: "backend_vs_fallback_fir_decimate",
+        name: "backend_vs_scalar_fir_decimate",
         tier: Tier::Quick,
-        run: m13::backend_vs_fallback_fir_decimate,
+        run: m13::backend_vs_scalar_fir_decimate,
     },
     TestCase {
-        name: "backend_vs_fallback_fir_interpolate",
+        name: "backend_vs_scalar_fir_interpolate",
         tier: Tier::Quick,
-        run: m13::backend_vs_fallback_fir_interpolate,
+        run: m13::backend_vs_scalar_fir_interpolate,
     },
     TestCase {
-        name: "backend_vs_fallback_mag_sq",
+        name: "backend_vs_scalar_mag_sq",
         tier: Tier::Quick,
-        run: m13::backend_vs_fallback_mag_sq,
+        run: m13::backend_vs_scalar_mag_sq,
     },
     TestCase {
-        name: "backend_vs_fallback_mag",
+        name: "backend_vs_scalar_mag",
         tier: Tier::Quick,
-        run: m13::backend_vs_fallback_mag,
+        run: m13::backend_vs_scalar_mag,
     },
     TestCase {
-        name: "backend_vs_fallback_quad_demod",
+        name: "backend_vs_scalar_quad_demod",
         tier: Tier::Quick,
-        run: m13::backend_vs_fallback_quad_demod,
+        run: m13::backend_vs_scalar_quad_demod,
     },
     TestCase {
-        name: "backend_vs_fallback_fm_mod",
+        name: "backend_vs_scalar_fm_mod",
         tier: Tier::Quick,
-        run: m13::backend_vs_fallback_fm_mod,
+        run: m13::backend_vs_scalar_fm_mod,
     },
     TestCase {
-        name: "backend_vs_fallback_fft",
+        name: "backend_vs_scalar_fft",
         tier: Tier::Quick,
-        run: m13::backend_vs_fallback_fft,
+        run: m13::backend_vs_scalar_fft,
     },
     TestCase {
-        name: "backend_vs_fallback_biquad",
+        name: "backend_vs_scalar_biquad",
         tier: Tier::Quick,
-        run: m13::backend_vs_fallback_biquad,
+        run: m13::backend_vs_scalar_biquad,
     },
     TestCase {
-        name: "backend_vs_fallback_halfband",
+        name: "backend_vs_scalar_halfband",
         tier: Tier::Quick,
-        run: m23_backend::backend_vs_fallback_halfband,
+        run: m23_backend::backend_vs_scalar_halfband,
     },
     TestCase {
-        name: "backend_vs_fallback_real_to_complex",
+        name: "backend_vs_scalar_real_to_complex",
         tier: Tier::Quick,
-        run: m23_backend::backend_vs_fallback_real_to_complex,
+        run: m23_backend::backend_vs_scalar_real_to_complex,
     },
     TestCase {
-        name: "backend_vs_fallback_stereo_matrix",
+        name: "backend_vs_scalar_stereo_matrix",
         tier: Tier::Quick,
-        run: m24_backend::backend_vs_fallback_stereo_matrix,
+        run: m24_backend::backend_vs_scalar_stereo_matrix,
     },
     TestCase {
         name: "squelch_c32",
@@ -1444,8 +1444,8 @@ fn random_cq15(rng: &mut Pcg32) -> CQ15 {
     }
 }
 
-fn scale_fallback_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failure> {
-    const CASE: &str = "scale_fallback_vs_reference";
+fn scale_scalar_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failure> {
+    const CASE: &str = "scale_scalar_vs_reference";
     const N: usize = 1024;
     let mut rng = Pcg32::new(7, 3);
     {
@@ -1468,10 +1468,10 @@ fn scale_fallback_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failure> {
                         };
                     }
                 }
-                Scale::<CQ15>::scale(&Fallback, input, fb, gain)?;
+                Scale::<CQ15>::scale(&Scalar, input, fb, gain)?;
                 Scale::<CQ15>::scale(&Reference, input, rf, gain)?;
                 Scale::<CQ15>::scale(&Sdrk, input, fac, gain)?;
-                for (name, got) in [("fallback", &*fb), ("facade", &*fac)] {
+                for (name, got) in [("scalar", &*fb), ("facade", &*fac)] {
                     if let Some(i) = bit_exact(rf, got) {
                         return Err(Failure::new(CASE, "not bit-exact to the reference")
                             .detail(format_args!("{name}, gain {}, index {i}", gain.0)));
@@ -1491,7 +1491,7 @@ fn scale_fallback_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failure> {
         *s = C32::new(re, im);
     }
     let gain = 0.37f32;
-    Scale::<C32>::scale(&Fallback, input, fb, gain)?;
+    Scale::<C32>::scale(&Scalar, input, fb, gain)?;
     Scale::<C32>::scale(&Reference, input, rf, gain)?;
     for (w, i) in want.iter_mut().zip(input.iter()) {
         *w = Complex64::new(
@@ -1499,7 +1499,7 @@ fn scale_fallback_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failure> {
             f64::from(i.im) * f64::from(gain),
         );
     }
-    for (name, got) in [("fallback", &*fb), ("reference", &*rf)] {
+    for (name, got) in [("scalar", &*fb), ("reference", &*rf)] {
         let cmp = compare_complex(want, got.iter().map(|s| s.to_c64()), 0);
         ensure(cmp.snr_db >= 140.0, || {
             Failure::new(CASE, "scale C32 below 140 dB")

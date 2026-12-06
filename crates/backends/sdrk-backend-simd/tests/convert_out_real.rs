@@ -1,4 +1,4 @@
-//! `convert_out_real` of `f32` and `Q15` against the fallback, bit for bit: the real formats
+//! `convert_out_real` of `f32` and `Q15` against the scalar, bit for bit: the real formats
 //! with a vector path (`RS16`, real `I8` and `U8`) and some without one, float bit patterns of
 //! every class, every length and offset around the vector blocks, and the identity with the
 //! complex encoding of the same values.
@@ -14,7 +14,7 @@ mod common;
 use common::Rng;
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::convert::{ConvertOut, ConvertOutReal};
-use sdrk_core::{C32, CQ15, Fallback, Q15};
+use sdrk_core::{C32, CQ15, Q15, Scalar};
 use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
 
 fn real(
@@ -36,7 +36,7 @@ fn fast() -> [SampleFormat; 3] {
     ]
 }
 
-/// Real formats that go to the fallback.
+/// Real formats that go to the scalar.
 fn slow() -> [SampleFormat; 4] {
     [
         real(Container::I16, 16, true, Align::Lsb, Endian::Big),
@@ -51,7 +51,7 @@ fn slow() -> [SampleFormat; 4] {
 /// Both encodings of `input`, with a guard byte after the output that must stay untouched.
 fn encode<T>(format: &SampleFormat, input: &[T], skip_out: usize) -> (Vec<u8>, Vec<u8>)
 where
-    Fallback: ConvertOutReal<T>,
+    Scalar: ConvertOutReal<T>,
     Simd: ConvertOutReal<T>,
     T: sdrk_core::RealSample,
 {
@@ -59,7 +59,7 @@ where
     let mut want = vec![0x5Au8; skip_out + n + 1];
     let mut got = vec![0x5Au8; skip_out + n + 1];
     assert_eq!(
-        Fallback.convert_out_real(format, input, &mut want[skip_out..]),
+        Scalar.convert_out_real(format, input, &mut want[skip_out..]),
         Ok(n)
     );
     assert_eq!(
@@ -269,7 +269,7 @@ fn convert_out_boundary_values_in_every_lane_of_the_vector_blocks() {
             assert!(want == got, "{real:?} offset {offset}");
             let m = complex.bytes_for_samples(c32.len()).unwrap();
             let (mut want, mut got) = (vec![0u8; m], vec![0u8; m]);
-            Fallback.convert_out(&complex, &c32, &mut want).unwrap();
+            Scalar.convert_out(&complex, &c32, &mut want).unwrap();
             Simd.convert_out(&complex, &c32, &mut got).unwrap();
             assert!(want == got, "{complex:?} offset {offset}");
         }

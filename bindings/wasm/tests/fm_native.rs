@@ -1,7 +1,7 @@
 //! The receive path of the bindings on the host: the same engine the JavaScript API calls.
 //!
-//! The test `fixture_matches_the_fallback_build` runs only in the CI job that builds with
-//! `RUSTFLAGS="--cfg sdrk_fallback_only"`; it pins the audio of the fallback to the committed
+//! The test `fixture_matches_the_scalar_build` runs only in the CI job that builds with
+//! `RUSTFLAGS="--cfg sdrk_scalar_only"`; it pins the audio of the scalar to the committed
 //! `tests/fixtures/fm_receiver.json`, which the scalar WASM build must reproduce bit for bit.
 //! `SDRK_UPDATE_FIXTURE=1` rewrites the fixture instead of comparing.
 #![allow(
@@ -65,7 +65,7 @@ fn fm_receive_meets_the_sinad_requirement() {
     assert!(audio.len() > (SIGNAL_SECONDS * 48_000.0) as usize - 100);
 }
 
-#[cfg(not(sdrk_fallback_only))]
+#[cfg(not(sdrk_scalar_only))]
 #[test]
 fn the_accelerated_backend_stays_within_half_a_db_of_the_fixture() {
     let audio = receive(&fm_rx_cu8());
@@ -77,9 +77,9 @@ fn the_accelerated_backend_stays_within_half_a_db_of_the_fixture() {
     );
 }
 
-#[cfg(sdrk_fallback_only)]
+#[cfg(sdrk_scalar_only)]
 #[test]
-fn fixture_matches_the_fallback_build() {
+fn fixture_matches_the_scalar_build() {
     use common::f32_bytes;
 
     let input = fm_rx_cu8();
@@ -87,7 +87,7 @@ fn fixture_matches_the_fallback_build() {
     let measured = audio_sinad(&audio);
     if std::env::var_os("SDRK_UPDATE_FIXTURE").is_some() {
         let text = format!(
-            "{{\n  \"description\": \"Audio of examples/flows/fm_receiver.json for the E2E-RX signal ({SIGNAL_SECONDS} s, CU8, 2.4 MS/s) on the fallback backend. Written by tests/fm_native.rs with SDRK_UPDATE_FIXTURE=1 and RUSTFLAGS=--cfg sdrk_fallback_only; the scalar WASM build must reproduce audio_sha256 bit for bit.\",\n  \"input_sha256\": \"{}\",\n  \"audio_samples\": {},\n  \"audio_sha256\": \"{}\",\n  \"sinad_db\": {measured:.3}\n}}\n",
+            "{{\n  \"description\": \"Audio of examples/flows/fm_receiver.json for the E2E-RX signal ({SIGNAL_SECONDS} s, CU8, 2.4 MS/s) on the scalar backend. Written by tests/fm_native.rs with SDRK_UPDATE_FIXTURE=1 and RUSTFLAGS=--cfg sdrk_scalar_only; the scalar WASM build must reproduce audio_sha256 bit for bit.\",\n  \"input_sha256\": \"{}\",\n  \"audio_samples\": {},\n  \"audio_sha256\": \"{}\",\n  \"sinad_db\": {measured:.3}\n}}\n",
             sha256_hex(&input),
             audio.len(),
             sha256_hex(&f32_bytes(&audio)),

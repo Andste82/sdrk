@@ -1,4 +1,4 @@
-//! SDRk on-target suite for QEMU `virt` (RISC-V rv32imac, scalar fallback), output and exit
+//! SDRk on-target suite for QEMU `virt` (RISC-V rv32imac, scalar), output and exit
 //! through semihosting.
 #![no_std]
 #![no_main]

@@ -31,7 +31,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -71,7 +71,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -104,7 +104,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -115,12 +115,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -136,14 +136,14 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
 
 ## Scope
 
-**In:** `targets/` crates, reporters, linker scripts, `xtask emu` (build, run, parse, timeout), quick/full profiles, CI jobs, `docs/embedded.md`, fallback-only instruction counts for Cortex-M4 (reported, no limit).
+**In:** `targets/` crates, reporters, linker scripts, `xtask emu` (build, run, parse, timeout), quick/full profiles, CI jobs, `docs/embedded.md`, scalar-only instruction counts for Cortex-M4 (reported, no limit).
 
 **Out:** embedded backends (M16, backlog), real boards (backlog).
 
@@ -164,13 +164,13 @@ Additional rules:
 | --- | --- | --- | --- | --- | --- |
 | `qemu-cortex-m4` | 1 (every commit, quick; full nightly) | `thumbv7em-none-eabihf` | `qemu-system-arm -machine mps2-an386 -cpu cortex-m4 -nographic -semihosting-config enable=on,target=native -kernel <elf>` | semihosting (`cortex-m-semihosting` `hprintln!`) | semihosting `debug::exit(EXIT_SUCCESS/FAILURE)` |
 | `qemu-cortex-m55` | 2 | `thumbv8m.main-none-eabihf` | `qemu-system-arm -machine mps3-an547 -nographic -semihosting-config enable=on,target=native -kernel <elf>` | semihosting | semihosting exit |
-| `qemu-riscv32` | 2 | `riscv32imac-unknown-none-elf` (scalar fallback) | `qemu-system-riscv32 -machine virt -nographic -bios none -semihosting-config enable=on,target=native -kernel <elf>` | semihosting (`riscv-semihosting`) | semihosting exit |
+| `qemu-riscv32` | 2 | `riscv32imac-unknown-none-elf` (scalar) | `qemu-system-riscv32 -machine virt -nographic -bios none -semihosting-config enable=on,target=native -kernel <elf>` | semihosting (`riscv-semihosting`) | semihosting exit |
 | `esp32p4` | 2 | `riscv32imafc-unknown-none-elf` | `esp-emu --chip esp32p4 --firmware <merged.bin> --exit-on "SDRK-SUITE END" --timeout <t>` | UART0 → stdout | `--exit-on`; the host parses the summary (esp-emu returns 0 on match regardless of failures) |
 | `esp32s3` | 2 | `xtensa-esp32s3-none-elf` (Espressif Rust toolchain via `espup`) | Espressif QEMU fork: `qemu-system-xtensa -machine esp32s3 -nographic -drive file=<flash.bin>,if=mtd,format=raw` | UART0 → stdout | host kills QEMU after `SDRK-SUITE END` or timeout |
 
 Notes:
 - **Memory maps:** take `memory.x` for mps2-an386/mps3-an547 from the QEMU machine documentation (verify addresses and sizes when implementing; document the source in `docs/embedded.md`). Use `cortex-m-rt` (and `riscv-rt` for RISC-V virt).
-- **ESP32 builds:** use `esp-hal` (pinned) with `esp-println` for UART and `espflash save-image --chip <chip> --merge` to create the flash image. If `esp-hal` does not support the ESP32-P4 at implementation time, fall back to an ESP-IDF C application (`targets/esp32p4/idf/`) that links the suite as a Rust `staticlib` built for `riscv32imafc-unknown-none-elf` and prints through a C callback (`extern "C" fn sdrk_suite_run(write: extern "C" fn(*const u8, usize)) -> u32`); build it with the official ESP-IDF Docker image (pinned tag) in CI. Record the chosen path in the decisions log. The same fallback applies to the S3 if needed.
+- **ESP32 builds:** use `esp-hal` (pinned) with `esp-println` for UART and `espflash save-image --chip <chip> --merge` to create the flash image. If `esp-hal` does not support the ESP32-P4 at implementation time, fall back to an ESP-IDF C application (`targets/esp32p4/idf/`) that links the suite as a Rust `staticlib` built for `riscv32imafc-unknown-none-elf` and prints through a C callback (`extern "C" fn sdrk_suite_run(write: extern "C" fn(*const u8, usize)) -> u32`); build it with the official ESP-IDF Docker image (pinned tag) in CI. Record the chosen path in the decisions log. The same scalar applies to the S3 if needed.
 - **Tools:** QEMU from the distribution packages (Ubuntu 24.04) for Arm/RISC-V; esp-emulator via its release tarball (pinned version, checksum verified by `xtask`, not via `curl | sh`); Espressif QEMU fork release binaries (pinned tag). `xtask emu --install` downloads into `target/tools/`.
 
 ### 3. `cargo xtask emu`
@@ -184,7 +184,7 @@ All `TestCase`s from the testkit run (they are `no_std`): kernels both direction
 
 ### 5. Instruction counts (report only)
 
-`cargo xtask count --platform cortex-m4` runs selected kernels (same differential method as M13: K = 0 and K = 16 runs) under `qemu-system-arm` with the instruction-count plugin (plugin build as in M13, `-plugin libinsn.so -d plugin`); writes `benches/results/cortex-m4.json` with instructions/sample of the fallback. No limits yet: CMSIS-DSP comparisons come with the `arm-dsp` backend (backlog).
+`cargo xtask count --platform cortex-m4` runs selected kernels (same differential method as M13: K = 0 and K = 16 runs) under `qemu-system-arm` with the instruction-count plugin (plugin build as in M13, `-plugin libinsn.so -d plugin`); writes `benches/results/cortex-m4.json` with instructions/sample of the scalar. No limits yet: CMSIS-DSP comparisons come with the `arm-dsp` backend (backlog).
 
 ### 6. CI
 

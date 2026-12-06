@@ -58,7 +58,7 @@ fn the_variants_differ_in_flags_and_features() {
     assert_eq!(variants(true), vec![SIMD, SCALAR, RELAXED]);
     assert!(SIMD.rustflags.contains("+simd128"));
     assert!(!SIMD.rustflags.contains("relaxed"));
-    assert_eq!(SCALAR.rustflags, "--cfg sdrk_fallback_only");
+    assert_eq!(SCALAR.rustflags, "--cfg sdrk_scalar_only");
     assert!(RELAXED.rustflags.contains("+relaxed-simd"));
     assert_eq!(RELAXED.features, &["relaxed-simd"]);
     assert_eq!(variant_named("scalar"), Some(SCALAR));

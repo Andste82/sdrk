@@ -28,7 +28,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -68,7 +68,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -101,7 +101,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -112,12 +112,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -133,14 +133,14 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
 
 ## Scope
 
-**In:** kernel `preemph_limit` in `sdrk-core` (state, `Fallback`, `Reference`, facade delegation); the design function `preemphasis_coefs` in `sdrk-blocks`; the block `preemph_limit` with description; its pipeline kind and the regenerated schema; the node `shape` in `fm_transmitter`; the flow `nfm_transmitter`; de-emphasis in `nfm_receiver`; golden cases; suite cases; the loop tests of §6; `docs/kernels.md`, `docs/timing.md`, `docs/backends.md`, `docs/performance.md`, `docs/blocks.md`, `docs/pipeline.md`, `examples/README.md`.
+**In:** kernel `preemph_limit` in `sdrk-core` (state, `Scalar`, `Reference`, facade delegation); the design function `preemphasis_coefs` in `sdrk-blocks`; the block `preemph_limit` with description; its pipeline kind and the regenerated schema; the node `shape` in `fm_transmitter`; the flow `nfm_transmitter`; de-emphasis in `nfm_receiver`; golden cases; suite cases; the loop tests of §6; `docs/kernels.md`, `docs/timing.md`, `docs/backends.md`, `docs/performance.md`, `docs/blocks.md`, `docs/pipeline.md`, `examples/README.md`.
 
 **Out:** loudness processing (compressor, multiband processing, AGC on the transmit side), look-ahead limiting, the FM stereo encoder `fm_stereo_mod` (pilot and 38 kHz subcarrier; planned after M25), RDS, CTCSS tone generation, drivers for transmitters and the live audio input (both in `sdrk-hardware`).
 
@@ -222,7 +222,7 @@ The construction pattern, descriptions, storage and parameter rules of M09 §4�
 
 ### 5. Testkit
 
-- Suite cases (Fallback vs Reference, invariance with 20 chunk plans): `preemph_limit_f32`, `preemph_limit_q15`, `extremes_m25`; block case `block_preemph_limit_peak` (random input up to 20 times full scale: no output sample exceeds `limit`).
+- Suite cases (Scalar vs Reference, invariance with 20 chunk plans): `preemph_limit_f32`, `preemph_limit_q15`, `extremes_m25`; block case `block_preemph_limit_peak` (random input up to 20 times full scale: no output sample exceeds `limit`).
 
 ### 6. Loop tests (transmitter flow → receiver flow)
 
@@ -234,17 +234,17 @@ All run the transmitter flow in pull mode, feed its `cs8` output (as bytes, with
 
 ### 7. SIMD backend and instruction counts
 
-The rules of M13 and of the SIMD optimization apply to every new kernel unchanged (decisions D1–D14; `docs/backends.md`, `docs/performance.md`, `docs/decisions-log.md`). A new kernel gets level paths in `sdrk-backend-simd` for every level the backend supports (x86-64 SSE2, SSE4.2 where it differs, AVX2, AVX-512, AArch64 NEON, wasm32 SIMD128; run-time detection with the feature `std`; a generic `fearless_simd` path as the fallback of every level-specific path, D1) whenever vectorization pays off. A kernel whose work is a per-sample recursion cannot be vectorized without changing its result; it stays with the fallback, is added to the "Not accelerated" list of `docs/backends.md` with the reason, and is counted as `info` against the fallback. For every accelerated kernel:
+The rules of M13 and of the SIMD optimization apply to every new kernel unchanged (decisions D1–D14; `docs/backends.md`, `docs/performance.md`, `docs/decisions-log.md`). A new kernel gets level paths in `sdrk-backend-simd` for every level the backend supports (x86-64 SSE2, SSE4.2 where it differs, AVX2, AVX-512, AArch64 NEON, wasm32 SIMD128; run-time detection with the feature `std`; a generic `fearless_simd` path as the fallback of every level-specific path, D1) whenever vectorization pays off. A kernel whose work is a per-sample recursion cannot be vectorized without changing its result; it stays with the scalar, is added to the "Not accelerated" list of `docs/backends.md` with the reason, and is counted as `info` against the scalar. For every accelerated kernel:
 
-1. **Contract:** the class of the fallback. Bit-exact kernels are bit-exact with `Fallback` on every level; tolerance kernels meet the SNR of their contract; FMA only where the contract allows it (D5).
-2. **Verification:** a `backend_vs_fallback_*` suite case and a property test against the fallback at every level (the CI jobs `test_x64_linux_fixed_arch`, `test_x64_linux_sde_*`, `test_arm64_linux*` and `test_wasm32` run them); a level-specific rounding or saturation path also gets an exhaustive or boundary sweep like `convert_out_sweep`, run by the nightly jobs `sweep_*`.
+1. **Contract:** the class of the scalar. Bit-exact kernels are bit-exact with `Scalar` on every level; tolerance kernels meet the SNR of their contract; FMA only where the contract allows it (D5).
+2. **Verification:** a `backend_vs_scalar_*` suite case and a property test against the scalar at every level (the CI jobs `test_x64_linux_fixed_arch`, `test_x64_linux_sde_*`, `test_arm64_linux*` and `test_wasm32` run them); a level-specific rounding or saturation path also gets an exhaustive or boundary sweep like `convert_out_sweep`, run by the nightly jobs `sweep_*`.
 3. **Counting:** the kernel in `benches/kernels` (`count run`, `count accuracy`), one entry per level in `benches/limits.json` against the fair reference named below, `cargo xtask count --platform x86_64`, `x86_64-avx512`, `aarch64` and `wasm32` pass, the files in `benches/results/` are committed and `docs/performance.md` gets the rows. Release limit 1.10×, goal ≤ 1.00× (D14); the accuracy rule applies. An entry that cannot meet its limit yet carries a waiver that names an open item.
-4. **Facade:** `backend_for` reports `simd` for the kernel; `RUSTFLAGS="--cfg sdrk_fallback_only"` still restores the fallback.
+4. **Facade:** `backend_for` reports `simd` for the kernel; `RUSTFLAGS="--cfg sdrk_scalar_only"` still restores the scalar.
 5. **Embedded backends:** M16–M18 accelerate the kernels listed in their own milestones. If one of them is implemented after this milestone, it decides there whether to include the new kernels.
 
 | Kernel | Accelerated | Reason | Count |
 | --- | --- | --- | --- |
-| `preemph_limit` (f32, Q15) | no | both the pre-emphasis (one pole) and the envelope are per-sample recursions, and the gain of a sample depends on the envelope | `info` against the fallback at every level; listed under "Not accelerated" in `docs/backends.md` |
+| `preemph_limit` (f32, Q15) | no | both the pre-emphasis (one pole) and the envelope are per-sample recursions, and the gain of a sample depends on the envelope | `info` against the scalar at every level; listed under "Not accelerated" in `docs/backends.md` |
 
 ### 8. Documentation
 
@@ -281,7 +281,7 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-te
 
 ## Deliverables checklist
 
-- [x] Kernel `preemph_limit` (f32, Q15) with state, fallback, reference, delegation; design function `preemphasis_coefs`
+- [x] Kernel `preemph_limit` (f32, Q15) with state, scalar, reference, delegation; design function `preemphasis_coefs`
 - [x] Block `preemph_limit`, pipeline kind, regenerated schema
 - [x] `fm_transmitter` with the `shape` node, new `nfm_transmitter`, `nfm_receiver` with de-emphasis (all with YAML twins)
 - [x] SIMD decision (not accelerated), `info` entries and results
@@ -292,9 +292,9 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-te
 
 Complete:
 
-- Kernel `preemph_limit` (`f32`, `Q15`): `PreemphLimitState<T>` (`new`, `set_limit`, `limit`, `hold_samples`, `gain`, `reset`, timing 1/1 with delay 0), the trait `PreemphLimit<T>`, `Fallback`, `Reference` and the facade delegation (`backend_for` reports `fallback`; not accelerated, section 7); the design function `sdrk_blocks::design::preemphasis_coefs` with the constants `PREEMPHASIS_MIN_RATE_HZ` and `PREEMPHASIS_MAX_TAU_S`. Decisions D177 to D184 (the `i128` release product, the huge-input behaviour, the `-32768` clamp, the clamp after a release, the extra rejection of a release that never completes, the golden construction, the fallback form, the measured design error).
+- Kernel `preemph_limit` (`f32`, `Q15`): `PreemphLimitState<T>` (`new`, `set_limit`, `limit`, `hold_samples`, `gain`, `reset`, timing 1/1 with delay 0), the trait `PreemphLimit<T>`, `Scalar`, `Reference` and the facade delegation (`backend_for` reports `scalar`; not accelerated, section 7); the design function `sdrk_blocks::design::preemphasis_coefs` with the constants `PREEMPHASIS_MIN_RATE_HZ` and `PREEMPHASIS_MAX_TAU_S`. Decisions D177 to D184 (the `i128` release product, the huge-input behaviour, the `-32768` clamp, the clamp after a release, the extra rejection of a release that never completes, the golden construction, the scalar form, the measured design error).
 - Golden cases `preemph_limit/*` (seeds 444 to 449, and `clamp_f32_4096` without a seed) and `design/preemphasis_*` (float32 model, integer model, plain `math` floats; byte-identical under the four CPU settings of the proof and in the full `generate.py --check`).
-- Tests 1 to 4 for the kernel and the design: `crates/core/sdrk-core/tests/kernels_m25.rs` (validation rows, hold and release at exact sample positions, `set_limit`, no output above the limit for input up to 20 times full scale, the `i128` corner with 1000 us at 240 kHz, NaN and infinities, `Fallback` against `Reference`), `crates/testing/sdrk-testkit/tests/kernels_m25.rs` (`Fallback`, `Reference` and `Sdrk` equal for 20 chunk plans each, both types), `crates/testing/sdrk-testkit/tests/golden_m25.rs` (every case whole and in random chunks through `Sdrk`, `Fallback` and `Reference`, retune before sample 4096), `crates/blocks/sdrk-blocks/tests/preemphasis_design.rs` (0.2 dB for 44.1, 48, 96 and 240 kHz with 50, 75 and 530 us: at most 0.17 dB measured; DC gain, Nyquist gain, rejections), the facade table test.
+- Tests 1 to 4 for the kernel and the design: `crates/core/sdrk-core/tests/kernels_m25.rs` (validation rows, hold and release at exact sample positions, `set_limit`, no output above the limit for input up to 20 times full scale, the `i128` corner with 1000 us at 240 kHz, NaN and infinities, `Scalar` against `Reference`), `crates/testing/sdrk-testkit/tests/kernels_m25.rs` (`Scalar`, `Reference` and `Sdrk` equal for 20 chunk plans each, both types), `crates/testing/sdrk-testkit/tests/golden_m25.rs` (every case whole and in random chunks through `Sdrk`, `Scalar` and `Reference`, retune before sample 4096), `crates/blocks/sdrk-blocks/tests/preemphasis_design.rs` (0.2 dB for 44.1, 48, 96 and 240 kHz with 50, 75 and 530 us: at most 0.17 dB measured; DC gain, Nyquist gain, rejections), the facade table test.
 - Documentation of this part: `docs/kernels.md`, `docs/timing.md`, `docs/backends.md`, `tests/golden/README.md`.
 - Block `preemph_limit` (`PreemphLimitBlock<T>`, `PreemphLimitConfig`; description with the position before `fm_mod` and the 1.41 against 1.0 measurement; `limit` is the runtime parameter, the rest is build time; a pre-emphasis below 40 kHz is `OutOfRange`; storage 0 bytes; `gain()`), the pipeline kind `preemph_limit` (cost 6, real input only), the regenerated schema, the WASM `backends()` entry, `docs/blocks.md` (generated table, twenty blocks, the block bullet, the design bullet). Tests: `crates/blocks/sdrk-blocks/tests/preemph_limit.rs` (test 5), the arena, size and `Send` lists of `construction.rs`, `describe.rs`, `crates/pipeline/sdrk-pipeline/tests/preemph.rs` (test 6), `no_alloc.rs` for `nfm_transmitter`.
 - Flows with YAML twins: `fm_transmitter` (node `shape`), `nfm_transmitter` (new), `nfm_receiver` (`deemphasis_us` 530); the `nfm_receiver` tests are amended with measured values (D187); the smoke test of `fm-transmitter` runs the `nfm_transmitter` flow into the `nfm_receiver` flow.
@@ -307,4 +307,4 @@ Complete:
 
 Open (see `docs/open-items.md`):
 
-- I25-3: host-dependent counts of the M24 reference `halfband_ref_fir_decimate_cq15` and the verdict of `stereo_pll_fallback` (listed in the open items under M24 because the cause is the reference or the count infrastructure, found while counting for M25; D198).
+- I25-3: host-dependent counts of the M24 reference `halfband_ref_fir_decimate_cq15` and the verdict of `stereo_pll_scalar` (listed in the open items under M24 because the cause is the reference or the count infrastructure, found while counting for M25; D198).

@@ -4,13 +4,13 @@
 
 ## Status
 
-Fully completed: all items of the deliverables checklist below (types, num, error, timing, `Scale`, fallback, reference, `map_kernel!`, facade `Sdrk`/`delegate!`/`backend_for`, tests 1-8, `docs/kernels.md`, CHANGELOG, decisions log). All R1.2 commands (fmt, clippy, workspace tests, `cargo xtask check`, `cargo xtask bare-metal`) and `cargo test -p sdrk-core --features reference` pass.
+Fully completed: all items of the deliverables checklist below (types, num, error, timing, `Scale`, scalar, reference, `map_kernel!`, facade `Sdrk`/`delegate!`/`backend_for`, tests 1-8, `docs/kernels.md`, CHANGELOG, decisions log). All R1.2 commands (fmt, clippy, workspace tests, `cargo xtask check`, `cargo xtask bare-metal`) and `cargo test -p sdrk-core --features reference` pass.
 
 Partial/open: nothing. No entries in `docs/open-items.md` for this milestone; judgement calls are recorded in `docs/decisions-log.md`.
 
 ## Goal
 
-Establish the types and patterns every kernel will use: the four sample types, Q15 arithmetic, the crate error type, timing declarations (rate ratio, group delay), the **one-trait-per-kernel** pattern with `Fallback`, `Reference` and the facade `Sdrk`, and one complete example kernel (`scale`) that later milestones copy as a template.
+Establish the types and patterns every kernel will use: the four sample types, Q15 arithmetic, the crate error type, timing declarations (rate ratio, group delay), the **one-trait-per-kernel** pattern with `Scalar`, `Reference` and the facade `Sdrk`, and one complete example kernel (`scale`) that later milestones copy as a template.
 
 ## Why
 
@@ -30,7 +30,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -70,7 +70,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -103,7 +103,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -114,12 +114,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -135,14 +135,14 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
 
 ## Scope
 
-**In:** `sdrk-core` modules `types`, `num` (Q15 arithmetic, denormal flush), `error`, `timing`, `kernels` (trait pattern + `Scale`), `fallback`, `reference` (feature), the facade crate `sdrk` with `Sdrk` and backend introspection, `docs/kernels.md` (structure + Scale contract).
+**In:** `sdrk-core` modules `types`, `num` (Q15 arithmetic, denormal flush), `error`, `timing`, `kernels` (trait pattern + `Scale`), `scalar`, `reference` (feature), the facade crate `sdrk` with `Sdrk` and backend introspection, `docs/kernels.md` (structure + Scale contract).
 
 **Out:** real DSP kernels (M05+), testkit (M03), golden infrastructure (M04).
 
@@ -266,13 +266,13 @@ For each kernel `foo` there is:
    - Same-rate kernels require `output.len() == input.len()` else `Error::LengthMismatch { expected: input.len(), got: output.len() }`.
    - Rate-changing kernels return `Result<Progress>`; they consume as much input as possible and produce at most `output.len()` samples; leftover input is *not* consumed (the caller resubmits it).
    - Kernels with state receive `state: &mut FooState<...>` as the first argument after `&self`.
-2. **`Fallback`** (`pub struct Fallback;` in `sdrk_core::fallback`) implements the trait for every supported sample type. It is the portable, optimised-scalar version.
+2. **`Scalar`** (`pub struct Scalar;` in `sdrk_core::scalar`) implements the trait for every supported sample type. It is the portable, optimised-scalar version.
 3. **`Reference`** (`pub struct Reference;`, `#[cfg(feature = "reference")]`) implements the trait as the executable specification: f64 computation for f32 kernels, the exact R7 integer model for Q15 kernels. It favours clarity over speed.
 4. **The facade** `sdrk::Sdrk` (`pub struct Sdrk;`, `Copy`, `Default`) implements the trait for every sample type by delegation. Delegation is written with the macro `sdrk::delegate!` (defined in the facade crate):
    ```rust
-   delegate!(Scale<C32>::scale(&self, input: &[C32], output: &mut [C32], gain: f32) -> Result<()> => Fallback);
+   delegate!(Scale<C32>::scale(&self, input: &[C32], output: &mut [C32], gain: f32) -> Result<()> => Scalar);
    ```
-   which expands to an `impl Scale<C32> for Sdrk` forwarding to `<Fallback as Scale<C32>>::scale(&Fallback, …)`. Later backends change only the `=> Backend` target, guarded by `#[cfg(...)]`.
+   which expands to an `impl Scale<C32> for Sdrk` forwarding to `<Scalar as Scale<C32>>::scale(&Scalar, …)`. Later backends change only the `=> Backend` target, guarded by `#[cfg(...)]`.
 5. **Backend introspection** in the facade: `pub fn backend_for(kernel: &'static str, ty: SampleType) -> &'static str` backed by a `const` table generated by the same `delegate!` invocations (the macro also emits a table entry; keep a single source of truth). Unknown → `"none"`.
 6. **Registration in `docs/kernels.md`** with its numeric contract (class bit-exact or tolerance + min SNR).
 
@@ -288,15 +288,15 @@ pub trait Scale<T: ComplexSample> {
 - C32: plain f32 multiply per component (no FMA).
 - CQ15: `q15_mul` per component (bit-exact).
 - Reference C32: compute in f64 and round to f32 (`as f32`). Note: for `scale` the f64 path and the f32 path can differ in the last bit; the contract is therefore *tolerance* for C32 (SNR ≥ 140 dB) and *bit-exact* for CQ15. Write this in `docs/kernels.md`.
-- Facade delegations for C32 and CQ15 to `Fallback`.
+- Facade delegations for C32 and CQ15 to `Scalar`.
 
 ### 8. Per-sample helper macro
 
-`sdrk_core::map_kernel!` generates a fallback body for same-rate, stateless, per-sample kernels: it validates lengths, then `for (o, &i) in output.iter_mut().zip(input) { *o = $expr(i) }`. Use it for `Scale`. Document it as the starting point for later SIMD "process one" helpers.
+`sdrk_core::map_kernel!` generates a scalar body for same-rate, stateless, per-sample kernels: it validates lengths, then `for (o, &i) in output.iter_mut().zip(input) { *o = $expr(i) }`. Use it for `Scale`. Document it as the starting point for later SIMD "process one" helpers.
 
 ### 9. `lib.rs`
 
-Re-export: `types::*`, `num` (as module), `error::{Error, Result}`, `timing::*`, `kernels`, `fallback::Fallback`, `#[cfg(feature="reference")] reference::Reference`.
+Re-export: `types::*`, `num` (as module), `error::{Error, Result}`, `timing::*`, `kernels`, `scalar::Scalar`, `#[cfg(feature="reference")] reference::Reference`.
 
 ## Test vectors
 
@@ -310,7 +310,7 @@ No golden files yet (they start in M04, which will add cross-checks of `num` aga
 4. `cq15_mul` identities: multiply by (32767, 0) changes values by at most 1 LSB; multiply by (0, 32767) rotates by 90° (re' = −im, im' = re within 1 LSB); bit-exact against the i64 formula for 100 000 random pairs.
 5. `Acc64`: sum of 1000 products of full-scale values does not overflow and `finish` saturates.
 6. `flush_denormal`: 1e-31 → 0, −1e-31 → 0, 1e-29 unchanged, NaN unchanged.
-7. `Scale`: Fallback vs Reference on 4096 random samples (fixed seed): CQ15 bit-exact; C32 SNR ≥ 140 dB (compute SNR in the test with f64 sums). Length mismatch → `LengthMismatch`. Facade `Sdrk` gives identical results to `Fallback`. `backend_for("scale", SampleType::C32) == "fallback"`.
+7. `Scale`: Scalar vs Reference on 4096 random samples (fixed seed): CQ15 bit-exact; C32 SNR ≥ 140 dB (compute SNR in the test with f64 sums). Length mismatch → `LengthMismatch`. Facade `Sdrk` gives identical results to `Scalar`. `backend_for("scale", SampleType::C32) == "scalar"`.
 8. `Delay`, `Progress`, `SampleType::of` sanity tests; `Send + Sync` assertions for all public types.
 
 ## Acceptance
@@ -319,7 +319,7 @@ R1.2 commands; `cargo test -p sdrk-core --features reference`; `cargo xtask bare
 
 ## Deliverables checklist
 
-- [x] `types`, `num`, `error`, `timing`, `kernels::basic::Scale`, `fallback`, `reference`, `map_kernel!`
+- [x] `types`, `num`, `error`, `timing`, `kernels::basic::Scale`, `scalar`, `reference`, `map_kernel!`
 - [x] Facade `Sdrk`, `delegate!`, `backend_for`
 - [x] Tests 1–8
 - [x] `docs/kernels.md`: kernel pattern, contract table with `scale`

@@ -6,7 +6,7 @@
 //! monotonicity, symmetry), the output formats against the exact `f64` value, chunk invariance
 //! (seed 687), the extremes (`sigma` 0, 1e-30, 9e-31, 16, the index `u64::MAX`), timing and the
 //! thread-safety of the public types. Seeds 680 to 689 belong to M48; these tests use the
-//! generator seed 680 and the chunk-plan seed 687. The comparison of `Fallback` with `Reference`
+//! generator seed 680 and the chunk-plan seed 687. The comparison of `Scalar` with `Reference`
 //! for every type runs only with the feature `reference`.
 
 #![allow(
@@ -26,7 +26,7 @@ use sdrk_core::kernels::noise::{
     pcg32_output,
 };
 use sdrk_core::num::q15_from_f64;
-use sdrk_core::{C32, CQ15, Delay, Error, Fallback, Q15, Ratio, SampleType, Timing};
+use sdrk_core::{C32, CQ15, Delay, Error, Q15, Ratio, SampleType, Scalar, Timing};
 use sdrk_device::{ErrorKind, SdrkError};
 
 /// The generator seed of these tests (M48 range 680 to 689).
@@ -211,7 +211,7 @@ fn the_scale_follows_sigma() {
 fn set_sigma_checks_recomputes_the_scale_and_keeps_the_position() {
     let mut s = state(0.5);
     let mut first = [0.0f32; 10];
-    Fallback.gauss_noise(&mut s, &mut first).unwrap();
+    Scalar.gauss_noise(&mut s, &mut first).unwrap();
     for bad in [-1.0f32, f32::NAN, f32::INFINITY, 16.5] {
         assert!(matches!(s.set_sigma(bad), Err(Error::InvalidParameter(_))));
         assert_eq!(s.sigma(), 0.5, "an error changes nothing");
@@ -222,7 +222,7 @@ fn set_sigma_checks_recomputes_the_scale_and_keeps_the_position() {
     assert_eq!(s.scale(), state(0.25).scale());
     assert_eq!(s.index(), 10);
     let mut next = [0.0f32; 6];
-    Fallback.gauss_noise(&mut s, &mut next).unwrap();
+    Scalar.gauss_noise(&mut s, &mut next).unwrap();
     // The same sequence position, the new level.
     let mut m = Model::at(SEED, STREAM, 10, 1);
     for (k, &x) in next.iter().enumerate() {
@@ -241,7 +241,7 @@ fn the_index_counts_the_samples_of_every_call() {
     let mut buf = [C32::default(); 100];
     for (k, n) in [1usize, 7, 0, 100, 33].into_iter().enumerate() {
         let before = s.index();
-        Fallback.gauss_noise(&mut s, &mut buf[..n]).unwrap();
+        Scalar.gauss_noise(&mut s, &mut buf[..n]).unwrap();
         assert_eq!(s.index(), before + n as u64, "call {k}");
     }
     assert_eq!(s.index(), 141);
@@ -442,11 +442,11 @@ fn the_output_formats_round_the_exact_value_once() {
     for (k, &sigma) in sigmas.iter().enumerate() {
         let seed = SEED + k as u64;
         let mut r = vec![0.0f32; N];
-        Fallback
+        Scalar
             .gauss_noise(&mut GaussNoiseState::new(seed, 5, sigma).unwrap(), &mut r)
             .unwrap();
         let mut q = vec![Q15(0); N];
-        Fallback
+        Scalar
             .gauss_noise(&mut GaussNoiseState::new(seed, 5, sigma).unwrap(), &mut q)
             .unwrap();
         let mut m = Model::new(seed, 5);
@@ -463,13 +463,13 @@ fn the_output_formats_round_the_exact_value_once() {
     }
     // sh ≥ 45: sigma 1e-12 gives all Q15 zeros, and nonzero f32 values.
     let mut q = vec![Q15(1); 4096];
-    Fallback.gauss_noise(&mut state(1e-12), &mut q).unwrap();
+    Scalar.gauss_noise(&mut state(1e-12), &mut q).unwrap();
     assert!(q.iter().all(|x| x.0 == 0));
     let mut cq = vec![CQ15::default(); 4096];
-    Fallback.gauss_noise(&mut state(1e-12), &mut cq).unwrap();
+    Scalar.gauss_noise(&mut state(1e-12), &mut cq).unwrap();
     assert!(cq.iter().all(|x| *x == CQ15::default()));
     let mut r = vec![0.0f32; 4096];
-    Fallback.gauss_noise(&mut state(1e-12), &mut r).unwrap();
+    Scalar.gauss_noise(&mut state(1e-12), &mut r).unwrap();
     assert!(r.iter().filter(|x| **x != 0.0).count() > 4000);
 }
 
@@ -478,13 +478,13 @@ fn values_match_the_model_for_every_type() {
     const N: usize = 512;
     let sigma = 0.7f32;
     let mut c = vec![C32::default(); N];
-    Fallback.gauss_noise(&mut state(sigma), &mut c).unwrap();
+    Scalar.gauss_noise(&mut state(sigma), &mut c).unwrap();
     let mut cq = vec![CQ15::default(); N];
-    Fallback.gauss_noise(&mut state(sigma), &mut cq).unwrap();
+    Scalar.gauss_noise(&mut state(sigma), &mut cq).unwrap();
     let mut r = vec![0.0f32; N];
-    Fallback.gauss_noise(&mut state(sigma), &mut r).unwrap();
+    Scalar.gauss_noise(&mut state(sigma), &mut r).unwrap();
     let mut q = vec![Q15(0); N];
-    Fallback.gauss_noise(&mut state(sigma), &mut q).unwrap();
+    Scalar.gauss_noise(&mut state(sigma), &mut q).unwrap();
     let mut mc = Model::new(SEED, STREAM);
     let mut mr = Model::new(SEED, STREAM);
     let mut clipped = 0;
@@ -524,7 +524,7 @@ fn values_match_the_model_for_every_type() {
 #[test]
 fn first_values_match_the_python_model() {
     let mut c = [C32::default(); 2];
-    Fallback
+    Scalar
         .gauss_noise(&mut GaussNoiseState::new(680, 1, 1.0).unwrap(), &mut c)
         .unwrap();
     assert_eq!(
@@ -535,17 +535,17 @@ fn first_values_match_the_python_model() {
         ]
     );
     let mut r = [0.0f32; 3];
-    Fallback
+    Scalar
         .gauss_noise(&mut GaussNoiseState::new(682, 1, 1.0).unwrap(), &mut r)
         .unwrap();
     assert_eq!(r, [0.726_402_3, -0.858_146_67, -0.703_849_8]);
     let mut q = [Q15(0); 4];
-    Fallback
+    Scalar
         .gauss_noise(&mut GaussNoiseState::new(684, 3, 0.6).unwrap(), &mut q)
         .unwrap();
     assert_eq!(q, [Q15(29_906), Q15(-11_261), Q15(15_151), Q15(-6_454)]);
     let mut cq = [CQ15::default(); 2];
-    Fallback
+    Scalar
         .gauss_noise(&mut GaussNoiseState::new(683, 2, 0.25).unwrap(), &mut cq)
         .unwrap();
     assert_eq!(
@@ -567,10 +567,10 @@ fn first_values_match_the_python_model() {
 fn the_streams_differ() {
     let mut a = [0.0f32; 16];
     let mut b = [0.0f32; 16];
-    Fallback
+    Scalar
         .gauss_noise(&mut GaussNoiseState::new(SEED, 1, 1.0).unwrap(), &mut a)
         .unwrap();
-    Fallback
+    Scalar
         .gauss_noise(&mut GaussNoiseState::new(SEED, 2, 1.0).unwrap(), &mut b)
         .unwrap();
     assert_ne!(bits_r(&a), bits_r(&b));
@@ -582,27 +582,27 @@ fn the_streams_differ() {
 fn seek_equals_generating_and_discarding() {
     const N: usize = 4100;
     let mut whole_c = vec![C32::default(); N];
-    Fallback.gauss_noise(&mut state(1.0), &mut whole_c).unwrap();
+    Scalar.gauss_noise(&mut state(1.0), &mut whole_c).unwrap();
     let mut whole_r = vec![0.0f32; N];
-    Fallback.gauss_noise(&mut state(1.0), &mut whole_r).unwrap();
+    Scalar.gauss_noise(&mut state(1.0), &mut whole_r).unwrap();
     for start in [0u64, 1, 4095] {
         let i = start as usize;
         let mut s = state(1.0);
-        Fallback
+        Scalar
             .gauss_noise(&mut s, &mut [C32::default(); 3])
             .unwrap();
         s.seek(start);
         assert_eq!(s.index(), start);
         assert_eq!(s.sample_type(), None);
         let mut c = [C32::default(); 5];
-        Fallback.gauss_noise(&mut s, &mut c).unwrap();
+        Scalar.gauss_noise(&mut s, &mut c).unwrap();
         assert_eq!(bits_c(&c), bits_c(&whole_c[i..i + 5]), "c32 seek {start}");
         assert_eq!(s.index(), start + 5);
 
         // seek clears the type: the same state may now produce real samples.
         s.seek(start);
         let mut r = [0.0f32; 5];
-        Fallback.gauss_noise(&mut s, &mut r).unwrap();
+        Scalar.gauss_noise(&mut s, &mut r).unwrap();
         assert_eq!(bits_r(&r), bits_r(&whole_r[i..i + 5]), "f32 seek {start}");
     }
     // 2^32 + 3: generating and discarding the last three samples after a jump to 2^32, and the
@@ -611,10 +611,10 @@ fn seek_equals_generating_and_discarding() {
     let mut s = state(1.0);
     s.seek(1 << 32);
     let mut four = [C32::default(); 4];
-    Fallback.gauss_noise(&mut s, &mut four).unwrap();
+    Scalar.gauss_noise(&mut s, &mut four).unwrap();
     s.seek(far);
     let mut one = [C32::default(); 1];
-    Fallback.gauss_noise(&mut s, &mut one).unwrap();
+    Scalar.gauss_noise(&mut s, &mut one).unwrap();
     assert_eq!(bits_c(&one), bits_c(&four[3..]));
     let mut m = Model::at(SEED, STREAM, far, 2);
     assert_eq!(
@@ -624,10 +624,10 @@ fn seek_equals_generating_and_discarding() {
     let mut s = state(1.0);
     s.seek(1 << 32);
     let mut four = [Q15(0); 4];
-    Fallback.gauss_noise(&mut s, &mut four).unwrap();
+    Scalar.gauss_noise(&mut s, &mut four).unwrap();
     s.seek(far);
     let mut q = [Q15(0); 1];
-    Fallback.gauss_noise(&mut s, &mut q).unwrap();
+    Scalar.gauss_noise(&mut s, &mut q).unwrap();
     assert_eq!(q[0], four[3]);
     assert_eq!(
         q[0],
@@ -639,13 +639,13 @@ fn seek_equals_generating_and_discarding() {
 fn reset_restarts_at_sample_zero() {
     let mut s = state(0.3);
     let mut a = [CQ15::default(); 64];
-    Fallback.gauss_noise(&mut s, &mut a).unwrap();
+    Scalar.gauss_noise(&mut s, &mut a).unwrap();
     s.reset();
     assert_eq!(s.index(), 0);
     assert_eq!(s.sample_type(), None);
     assert_eq!(s, state(0.3), "reset gives the new state");
     let mut b = [CQ15::default(); 64];
-    Fallback.gauss_noise(&mut s, &mut b).unwrap();
+    Scalar.gauss_noise(&mut s, &mut b).unwrap();
     assert_eq!(a, b);
     // sigma survives the reset.
     s.set_sigma(0.1).unwrap();
@@ -661,28 +661,28 @@ fn zero_and_flushed_sigma_give_positive_zeros_and_advance() {
     for z in [0.0f32, -0.0, 9e-31] {
         let mut s = state(z);
         let mut c = [C32::new(9.0, 9.0); 37];
-        Fallback.gauss_noise(&mut s, &mut c).unwrap();
+        Scalar.gauss_noise(&mut s, &mut c).unwrap();
         assert!(c.iter().all(|x| x.re.to_bits() == 0 && x.im.to_bits() == 0));
         assert_eq!(s.index(), 37);
         s.set_sigma(1.0).unwrap();
         let mut next = [C32::default(); 3];
-        Fallback.gauss_noise(&mut s, &mut next).unwrap();
+        Scalar.gauss_noise(&mut s, &mut next).unwrap();
         let mut whole = [C32::default(); 40];
-        Fallback.gauss_noise(&mut state(1.0), &mut whole).unwrap();
+        Scalar.gauss_noise(&mut state(1.0), &mut whole).unwrap();
         assert_eq!(bits_c(&next), bits_c(&whole[37..]), "aligned to the index");
 
         let mut s = state(z);
         let mut r = [1.0f32; 50];
-        Fallback.gauss_noise(&mut s, &mut r).unwrap();
+        Scalar.gauss_noise(&mut s, &mut r).unwrap();
         assert!(r.iter().all(|x| x.to_bits() == 0));
         let mut q = [Q15(5); 50];
-        Fallback.gauss_noise(&mut state(z), &mut q).unwrap();
+        Scalar.gauss_noise(&mut state(z), &mut q).unwrap();
         assert!(q.iter().all(|x| *x == Q15(0)));
         let mut cq = [CQ15 {
             re: Q15(5),
             im: Q15(5),
         }; 50];
-        Fallback.gauss_noise(&mut state(z), &mut cq).unwrap();
+        Scalar.gauss_noise(&mut state(z), &mut cq).unwrap();
         assert!(cq.iter().all(|x| *x == CQ15::default()));
     }
 }
@@ -692,22 +692,22 @@ fn an_empty_output_changes_nothing() {
     let mut s = state(1.0);
     s.seek(17);
     let before = s;
-    Fallback.gauss_noise(&mut s, &mut [] as &mut [C32]).unwrap();
+    Scalar.gauss_noise(&mut s, &mut [] as &mut [C32]).unwrap();
     assert_eq!(s, before);
     assert_eq!(s.sample_type(), None, "an empty call does not fix the type");
-    Fallback.gauss_noise(&mut s, &mut [] as &mut [f32]).unwrap();
+    Scalar.gauss_noise(&mut s, &mut [] as &mut [f32]).unwrap();
     assert_eq!(s, before);
 }
 
 #[test]
 fn a_type_change_is_invalid_state() {
     let mut s = state(1.0);
-    Fallback
+    Scalar
         .gauss_noise(&mut s, &mut [C32::default(); 4])
         .unwrap();
     assert_eq!(s.sample_type(), Some(SampleType::C32));
     let before = s;
-    let e = Fallback
+    let e = Scalar
         .gauss_noise(&mut s, &mut [CQ15::default(); 4])
         .unwrap_err();
     assert!(matches!(e, Error::InvalidState(_)));
@@ -719,15 +719,15 @@ fn a_type_change_is_invalid_state() {
     assert_eq!(s, before, "nothing changes on the error");
     let mut out = [7.0f32; 4];
     assert!(matches!(
-        Fallback.gauss_noise(&mut s, &mut out),
+        Scalar.gauss_noise(&mut s, &mut out),
         Err(Error::InvalidState(_))
     ));
     assert_eq!(out, [7.0; 4], "nothing is written");
     // Also an empty call of another type is refused.
-    assert!(Fallback.gauss_noise(&mut s, &mut [] as &mut [Q15]).is_err());
+    assert!(Scalar.gauss_noise(&mut s, &mut [] as &mut [Q15]).is_err());
     // reset clears the type.
     s.reset();
-    Fallback.gauss_noise(&mut s, &mut out).unwrap();
+    Scalar.gauss_noise(&mut s, &mut out).unwrap();
     assert_eq!(s.sample_type(), Some(SampleType::F32));
 }
 
@@ -757,35 +757,35 @@ fn the_output_does_not_depend_on_the_chunking() {
     const N: usize = 2000;
     let sigma = 0.4;
     let mut c = vec![C32::default(); N];
-    Fallback.gauss_noise(&mut state(sigma), &mut c).unwrap();
+    Scalar.gauss_noise(&mut state(sigma), &mut c).unwrap();
     chunked(
         &c,
         sigma,
-        |s, o| Fallback.gauss_noise(s, o).unwrap(),
+        |s, o| Scalar.gauss_noise(s, o).unwrap(),
         |a, b| bits_c(a) == bits_c(b),
     );
     let mut cq = vec![CQ15::default(); N];
-    Fallback.gauss_noise(&mut state(sigma), &mut cq).unwrap();
+    Scalar.gauss_noise(&mut state(sigma), &mut cq).unwrap();
     chunked(
         &cq,
         sigma,
-        |s, o| Fallback.gauss_noise(s, o).unwrap(),
+        |s, o| Scalar.gauss_noise(s, o).unwrap(),
         |a, b| a == b,
     );
     let mut r = vec![0.0f32; N];
-    Fallback.gauss_noise(&mut state(sigma), &mut r).unwrap();
+    Scalar.gauss_noise(&mut state(sigma), &mut r).unwrap();
     chunked(
         &r,
         sigma,
-        |s, o| Fallback.gauss_noise(s, o).unwrap(),
+        |s, o| Scalar.gauss_noise(s, o).unwrap(),
         |a, b| bits_r(a) == bits_r(b),
     );
     let mut q = vec![Q15(0); N];
-    Fallback.gauss_noise(&mut state(sigma), &mut q).unwrap();
+    Scalar.gauss_noise(&mut state(sigma), &mut q).unwrap();
     chunked(
         &q,
         sigma,
-        |s, o| Fallback.gauss_noise(s, o).unwrap(),
+        |s, o| Scalar.gauss_noise(s, o).unwrap(),
         |a, b| a == b,
     );
 }
@@ -795,7 +795,7 @@ fn the_output_does_not_depend_on_the_chunking() {
 #[test]
 fn sigma_1e30_is_not_flushed() {
     let mut r = [0.0f32; 64];
-    Fallback.gauss_noise(&mut state(1e-30), &mut r).unwrap();
+    Scalar.gauss_noise(&mut state(1e-30), &mut r).unwrap();
     let mut m = Model::new(SEED, STREAM);
     for x in r {
         let want = f32_of(m.next_u32(), 1e-30);
@@ -805,7 +805,7 @@ fn sigma_1e30_is_not_flushed() {
     // Every nonzero value is a normal f32 (no flush-to-zero mode can change a bit).
     assert!(r.iter().all(|x| *x == 0.0 || x.is_normal()));
     let mut q = [Q15(1); 64];
-    Fallback.gauss_noise(&mut state(1e-30), &mut q).unwrap();
+    Scalar.gauss_noise(&mut state(1e-30), &mut q).unwrap();
     assert!(q.iter().all(|x| x.0 == 0));
 }
 
@@ -813,7 +813,7 @@ fn sigma_1e30_is_not_flushed() {
 fn sigma_sixteen_saturates_q15_and_stays_finite_in_f32() {
     const N: usize = 4096;
     let mut q = vec![Q15(0); N];
-    Fallback.gauss_noise(&mut state(16.0), &mut q).unwrap();
+    Scalar.gauss_noise(&mut state(16.0), &mut q).unwrap();
     let at_limit = q
         .iter()
         .filter(|x| **x == Q15::MAX || **x == Q15::MIN)
@@ -821,17 +821,17 @@ fn sigma_sixteen_saturates_q15_and_stays_finite_in_f32() {
     // P(|z| < 1/16) is about 5 %.
     assert!(at_limit as f64 > 0.9 * N as f64, "{at_limit}");
     let mut cq = vec![CQ15::default(); N];
-    Fallback.gauss_noise(&mut state(16.0), &mut cq).unwrap();
+    Scalar.gauss_noise(&mut state(16.0), &mut cq).unwrap();
     let at_limit = cq
         .iter()
         .filter(|x| x.re == Q15::MAX || x.re == Q15::MIN)
         .count();
     assert!(at_limit as f64 > 0.9 * N as f64, "{at_limit}");
     let mut r = vec![0.0f32; N];
-    Fallback.gauss_noise(&mut state(16.0), &mut r).unwrap();
+    Scalar.gauss_noise(&mut state(16.0), &mut r).unwrap();
     assert!(r.iter().all(|x| x.is_finite() && x.abs() <= 16.0 * 6.338));
     let mut c = vec![C32::default(); N];
-    Fallback.gauss_noise(&mut state(16.0), &mut c).unwrap();
+    Scalar.gauss_noise(&mut state(16.0), &mut c).unwrap();
     assert!(c.iter().all(|x| x.re.is_finite() && x.im.is_finite()));
     assert!(c.iter().any(|x| x.re.abs() > 16.0));
     // The largest magnitude, 830729 · 2^-17 · 16, at r = 0 and r = 0x8000_0000.
@@ -854,23 +854,23 @@ fn the_largest_index_seeks_and_wraps() {
     let mut s = state(1.0);
     s.seek(u64::MAX);
     let mut r = [0.0f32; 2];
-    Fallback.gauss_noise(&mut s, &mut r).unwrap();
+    Scalar.gauss_noise(&mut s, &mut r).unwrap();
     assert_eq!(s.index(), 1, "the index wraps");
     let mut m = Model::at(SEED, STREAM, u64::MAX, 1);
     assert_eq!(r[0].to_bits(), f32_of(m.next_u32(), 1.0).to_bits());
     let mut whole = [0.0f32; 1];
-    Fallback.gauss_noise(&mut state(1.0), &mut whole).unwrap();
+    Scalar.gauss_noise(&mut state(1.0), &mut whole).unwrap();
     assert_eq!(r[1].to_bits(), whole[0].to_bits(), "draw 2^64 is draw 0");
 
     // Complex: sample u64::MAX equals sample u64::MAX - 2^63 (period 2^64 draws).
     let mut s = state(1.0);
     s.seek(u64::MAX);
     let mut a = [C32::default(); 2];
-    Fallback.gauss_noise(&mut s, &mut a).unwrap();
+    Scalar.gauss_noise(&mut s, &mut a).unwrap();
     let mut s = state(1.0);
     s.seek(u64::MAX - (1 << 63));
     let mut b = [C32::default(); 2];
-    Fallback.gauss_noise(&mut s, &mut b).unwrap();
+    Scalar.gauss_noise(&mut s, &mut b).unwrap();
     assert_eq!(bits_c(&a), bits_c(&b));
     let mut m = Model::at(SEED, STREAM, u64::MAX, 2);
     assert_eq!(
@@ -880,7 +880,7 @@ fn the_largest_index_seeks_and_wraps() {
     let mut cq = [CQ15::default(); 1];
     let mut s = state(0.5);
     s.seek(u64::MAX);
-    Fallback.gauss_noise(&mut s, &mut cq).unwrap();
+    Scalar.gauss_noise(&mut s, &mut cq).unwrap();
     let mut m = Model::at(SEED, STREAM, u64::MAX, 2);
     assert_eq!(cq[0].re, q15_of(m.next_u32(), 0.5));
     assert_eq!(cq[0].im, q15_of(m.next_u32(), 0.5));
@@ -910,11 +910,11 @@ mod against_the_reference {
     use super::*;
     use sdrk_core::{Reference, Sample};
 
-    /// Runs Fallback and Reference over the same calls (sizes, a seek, sigma changes) and
+    /// Runs Scalar and Reference over the same calls (sizes, a seek, sigma changes) and
     /// compares the outputs bit for bit and the states.
     fn compare<T: Sample + Default>(sigma: f32, bits: impl Fn(&T) -> u64)
     where
-        Fallback: GaussNoise<T>,
+        Scalar: GaussNoise<T>,
         Reference: GaussNoise<T>,
     {
         let mut a = state(sigma);
@@ -942,7 +942,7 @@ mod against_the_reference {
                 a.set_sigma(v).unwrap();
                 b.set_sigma(v).unwrap();
             }
-            Fallback.gauss_noise(&mut a, &mut x[..n]).unwrap();
+            Scalar.gauss_noise(&mut a, &mut x[..n]).unwrap();
             Reference.gauss_noise(&mut b, &mut y[..n]).unwrap();
             let bx: Vec<u64> = x[..n].iter().map(&bits).collect();
             let by: Vec<u64> = y[..n].iter().map(&bits).collect();
@@ -952,7 +952,7 @@ mod against_the_reference {
     }
 
     #[test]
-    fn fallback_equals_reference_for_every_type() {
+    fn scalar_equals_reference_for_every_type() {
         for sigma in [1.0f32, 0.25, 0.6, 2e-5, 16.0] {
             compare::<C32>(sigma, |c| {
                 u64::from(c.re.to_bits()) << 32 | u64::from(c.im.to_bits())

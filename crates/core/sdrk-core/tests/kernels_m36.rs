@@ -3,7 +3,7 @@
 //! with equal channels), the linked gain, non-finite input, the limit at 20 times full scale,
 //! the encoder against the composition of the M30 kernels `oscillate`, `mul_real` and
 //! `add_real` (bit for bit), the pilot switched off, block-size invariance and the
-//! thread-safety of the public types. The comparison of `Fallback` with `Reference` runs only
+//! thread-safety of the public types. The comparison of `Scalar` with `Reference` runs only
 //! with the feature `reference`.
 
 #![allow(
@@ -24,7 +24,7 @@ use sdrk_core::kernels::preemph_limit::{
     PreemphLimit, PreemphLimitState, PreemphLimitStereo, PreemphLimitStereoState,
 };
 use sdrk_core::kernels::stereo::{StereoEncode, StereoEncodeState};
-use sdrk_core::{C32, Delay, Error, Fallback, Rate, Ratio, Timing};
+use sdrk_core::{C32, Delay, Error, Rate, Ratio, Scalar, Timing};
 
 const PASS: [f64; 3] = [1.0, 0.0, 0.0];
 
@@ -157,7 +157,7 @@ fn stereo_limiter_timing_accessors_and_lengths() {
     assert_eq!(s.limit(), 0.25);
     let before = s;
     let mut out = [C32::new(0.0, 0.0); 3];
-    let e = Fallback
+    let e = Scalar
         .preemph_limit_stereo(&mut s, &[C32::new(1.0, 1.0); 2], &mut out)
         .unwrap_err();
     assert!(matches!(
@@ -168,7 +168,7 @@ fn stereo_limiter_timing_accessors_and_lengths() {
         }
     ));
     assert_eq!(s, before);
-    run_stereo(&Fallback, &mut s, &[C32::new(1.0, -0.5)]);
+    run_stereo(&Scalar, &mut s, &[C32::new(1.0, -0.5)]);
     assert_eq!(s.gain(), 0.25);
     s.reset();
     assert_eq!(s.gain(), 1.0);
@@ -210,16 +210,16 @@ fn equal_channels_give_the_mono_kernel() {
         let stereo_in: Vec<C32> = x.iter().map(|&v| C32::new(v, v)).collect();
         // Two calls with a limit change in between.
         let cut = 1234;
-        Fallback
+        Scalar
             .preemph_limit(&mut mono, &x[..cut], &mut y[..cut])
             .unwrap();
-        let mut out = run_stereo(&Fallback, &mut st, &stereo_in[..cut]);
+        let mut out = run_stereo(&Scalar, &mut st, &stereo_in[..cut]);
         mono.set_limit(limit * 0.5).unwrap();
         st.set_limit(limit * 0.5).unwrap();
-        Fallback
+        Scalar
             .preemph_limit(&mut mono, &x[cut..], &mut y[cut..])
             .unwrap();
-        out.extend(run_stereo(&Fallback, &mut st, &stereo_in[cut..]));
+        out.extend(run_stereo(&Scalar, &mut st, &stereo_in[cut..]));
         for (i, (o, m)) in out.iter().zip(&y).enumerate() {
             assert_eq!(o.re.to_bits(), m.to_bits(), "round {round} sample {i}");
             assert_eq!(o.im.to_bits(), m.to_bits(), "round {round} sample {i}");
@@ -236,7 +236,7 @@ fn the_gain_is_linked() {
     let (b0, b1, a1) = (c[0] as f32, c[1] as f32, c[2] as f32);
     let input = audio(6000, 7, 3.0);
     let mut s = stereo(c, 0.9, 0.02, 0.2);
-    let out = run_stereo(&Fallback, &mut s, &input);
+    let out = run_stereo(&Scalar, &mut s, &input);
     let (mut x1, mut v1) = (C32::new(0.0, 0.0), C32::new(0.0, 0.0));
     let mut limited = 0;
     for (x, o) in input.iter().zip(&out) {
@@ -269,15 +269,15 @@ fn non_finite_input_counts_as_zero_per_channel() {
         .collect();
     let zeroed: Vec<C32> = input.iter().map(|x| C32::new(0.0, x.im)).collect();
     assert_eq!(
-        bits(&run_stereo(&Fallback, &mut a, &input)),
-        bits(&run_stereo(&Fallback, &mut b, &zeroed))
+        bits(&run_stereo(&Scalar, &mut a, &input)),
+        bits(&run_stereo(&Scalar, &mut b, &zeroed))
     );
     assert_eq!(a, b);
     // Silence stays silence, full scale passes at limit 1.
     let mut s = stereo(PASS, 1.0, 0.02, 0.2);
-    let out = run_stereo(&Fallback, &mut s, &[C32::new(0.0, 0.0); 16]);
+    let out = run_stereo(&Scalar, &mut s, &[C32::new(0.0, 0.0); 16]);
     assert!(out.iter().all(|o| o.re == 0.0 && o.im == 0.0));
-    let out = run_stereo(&Fallback, &mut s, &[C32::new(1.0, -1.0); 4]);
+    let out = run_stereo(&Scalar, &mut s, &[C32::new(1.0, -1.0); 4]);
     assert!(out.iter().all(|o| *o == C32::new(1.0, -1.0)));
 }
 
@@ -291,7 +291,7 @@ fn the_output_never_exceeds_the_limit() {
             .map(|_| C32::new(20.0 * rng.next(), 20.0 * rng.next()))
             .collect();
         let t = limit as f32;
-        for o in run_stereo(&Fallback, &mut s, &input) {
+        for o in run_stereo(&Scalar, &mut s, &input) {
             assert!(o.re.abs() <= t && o.im.abs() <= t, "{o}");
         }
     }
@@ -302,12 +302,12 @@ fn the_stereo_limiter_is_block_size_invariant() {
     let input = audio(5000, 3, 2.0);
     let c = preemph(75e-6, 48_000.0);
     let mut whole = stereo(c, 0.8, 0.005, 0.05);
-    let expected = run_stereo(&Fallback, &mut whole, &input);
+    let expected = run_stereo(&Scalar, &mut whole, &input);
     for chunk in [1usize, 7, 64, 333, 4096] {
         let mut s = stereo(c, 0.8, 0.005, 0.05);
         let mut got = Vec::new();
         for part in input.chunks(chunk) {
-            got.extend(run_stereo(&Fallback, &mut s, part));
+            got.extend(run_stereo(&Scalar, &mut s, part));
         }
         assert_eq!(bits(&got), bits(&expected), "chunk {chunk}");
         assert_eq!(s, whole);
@@ -346,14 +346,14 @@ fn stereo_encoder_construction_rules() {
     let before = s;
     let mut out = [0.0f32; 2];
     assert!(matches!(
-        Fallback.stereo_encode(&mut s, &[C32::new(0.0, 0.0); 3], &mut out),
+        Scalar.stereo_encode(&mut s, &[C32::new(0.0, 0.0); 3], &mut out),
         Err(Error::LengthMismatch {
             expected: 3,
             got: 2
         })
     ));
     assert_eq!(s, before);
-    run_encode(&Fallback, &mut s, &[C32::new(0.0, 0.0); 5]);
+    run_encode(&Scalar, &mut s, &[C32::new(0.0, 0.0); 5]);
     assert_eq!(s.phase(), s.increment().wrapping_mul(5));
     s.reset();
     assert_eq!((s.phase(), s.pilot()), (0, 0.2));
@@ -378,14 +378,14 @@ fn the_encoder_equals_the_m30_composition() {
     let (main, pilot) = (0.9f32, 0.09f32);
     let mut s = StereoEncodeState::new(19_000.0, main, pilot, r).unwrap();
     s.set_phase(0x4000_0000);
-    let got = run_encode(&Fallback, &mut s, &input);
+    let got = run_encode(&Scalar, &mut s, &input);
 
     let mut nco = Nco::new(19_000.0, r).unwrap();
     nco.set_phase(0x4000_0000);
     let (mut h1, mut h2) = (vec![C32::new(0.0, 0.0); n], vec![C32::new(0.0, 0.0); n]);
     let mut nco2 = nco;
-    Fallback.oscillate(&mut nco, 1, &mut h1).unwrap();
-    Fallback.oscillate(&mut nco2, 2, &mut h2).unwrap();
+    Scalar.oscillate(&mut nco, 1, &mut h1).unwrap();
+    Scalar.oscillate(&mut nco2, 2, &mut h2).unwrap();
     let s1: Vec<f32> = h1.iter().map(|v| v.im).collect();
     let s2: Vec<f32> = h2.iter().map(|v| v.im).collect();
     let m: Vec<f32> = input.iter().map(|x| (x.re + x.im) * 0.5).collect();
@@ -396,12 +396,12 @@ fn the_encoder_equals_the_m30_composition() {
     let mut tone = vec![0.0f32; n];
     let mut partial = vec![0.0f32; n];
     let mut expected = vec![0.0f32; n];
-    Fallback.mul_real(&vec![main; n], &m, &mut main_m).unwrap();
-    Fallback.mul_real(&vec![main; n], &d, &mut main_d).unwrap();
-    Fallback.mul_real(&main_d, &s2, &mut diff).unwrap();
-    Fallback.mul_real(&vec![pilot; n], &s1, &mut tone).unwrap();
-    Fallback.add_real(&main_m, &diff, &mut partial).unwrap();
-    Fallback.add_real(&partial, &tone, &mut expected).unwrap();
+    Scalar.mul_real(&vec![main; n], &m, &mut main_m).unwrap();
+    Scalar.mul_real(&vec![main; n], &d, &mut main_d).unwrap();
+    Scalar.mul_real(&main_d, &s2, &mut diff).unwrap();
+    Scalar.mul_real(&vec![pilot; n], &s1, &mut tone).unwrap();
+    Scalar.add_real(&main_m, &diff, &mut partial).unwrap();
+    Scalar.add_real(&partial, &tone, &mut expected).unwrap();
     assert_eq!(bits_real(&got), bits_real(&expected));
     assert_eq!(s.phase(), nco.phase());
     // Within 1e-6 of the f64 formula with exact sines as well (the table interpolation).
@@ -425,8 +425,8 @@ fn pilot_zero_and_mono_input() {
     let mut with = StereoEncodeState::new(19_000.0, 0.9, 0.09, r).unwrap();
     let mut without = with;
     without.set_pilot(0.0).unwrap();
-    let a = run_encode(&Fallback, &mut with, &input);
-    let b = run_encode(&Fallback, &mut without, &input);
+    let a = run_encode(&Scalar, &mut with, &input);
+    let b = run_encode(&Scalar, &mut without, &input);
     // The difference is the pilot alone: 0.09 sin(phi).
     let mut any = false;
     for (i, (x, y)) in a.iter().zip(&b).enumerate() {
@@ -439,7 +439,7 @@ fn pilot_zero_and_mono_input() {
     // Mono input without pilot is `main m` alone, bit for bit.
     let mono: Vec<C32> = input.iter().map(|x| C32::new(x.re, x.re)).collect();
     let mut s = StereoEncodeState::new(19_000.0, 0.9, 0.0, r).unwrap();
-    let y = run_encode(&Fallback, &mut s, &mono);
+    let y = run_encode(&Scalar, &mut s, &mono);
     for (o, x) in y.iter().zip(&mono) {
         assert_eq!(o.to_bits(), (0.9 * ((x.re + x.im) * 0.5)).to_bits());
     }
@@ -449,7 +449,7 @@ fn pilot_zero_and_mono_input() {
         .collect();
     let mut s = StereoEncodeState::new(19_000.0, 0.9, 0.09, r).unwrap();
     assert!(
-        run_encode(&Fallback, &mut s, &full)
+        run_encode(&Scalar, &mut s, &full)
             .iter()
             .all(|y| y.abs() <= 0.99 + 1e-6)
     );
@@ -464,12 +464,12 @@ fn the_encoder_is_block_size_invariant_and_passes_non_finite_input() {
     let r = rate(240_000);
     let input = audio(4000, 5, 0.5);
     let mut whole = StereoEncodeState::new(19_000.0, 0.9, 0.09, r).unwrap();
-    let expected = run_encode(&Fallback, &mut whole, &input);
+    let expected = run_encode(&Scalar, &mut whole, &input);
     for chunk in [1usize, 5, 128, 999] {
         let mut s = StereoEncodeState::new(19_000.0, 0.9, 0.09, r).unwrap();
         let mut got = Vec::new();
         for part in input.chunks(chunk) {
-            got.extend(run_encode(&Fallback, &mut s, part));
+            got.extend(run_encode(&Scalar, &mut s, part));
         }
         assert_eq!(bits_real(&got), bits_real(&expected), "chunk {chunk}");
         assert_eq!(s, whole);
@@ -478,7 +478,7 @@ fn the_encoder_is_block_size_invariant_and_passes_non_finite_input() {
     let mut bad = input.clone();
     bad[10] = C32::new(f32::NAN, 0.0);
     let mut s = StereoEncodeState::new(19_000.0, 0.9, 0.09, r).unwrap();
-    let y = run_encode(&Fallback, &mut s, &bad);
+    let y = run_encode(&Scalar, &mut s, &bad);
     assert!(y[10].is_nan());
     for (i, (a, b)) in y.iter().zip(&expected).enumerate() {
         if i != 10 {
@@ -540,11 +540,11 @@ mod against_the_reference {
             let mut a = PreemphLimitStereoState::new(c, limit, hold, release, rate(fs)).unwrap();
             let mut b = a;
             let cut = n / 2;
-            let mut ra = run_stereo(&Fallback, &mut a, &input[..cut]);
+            let mut ra = run_stereo(&Scalar, &mut a, &input[..cut]);
             let mut rb = run_stereo(&Reference, &mut b, &input[..cut]);
             a.set_limit(limit * 0.5).unwrap();
             b.set_limit(limit * 0.5).unwrap();
-            ra.extend(run_stereo(&Fallback, &mut a, &input[cut..]));
+            ra.extend(run_stereo(&Scalar, &mut a, &input[cut..]));
             rb.extend(run_stereo(&Reference, &mut b, &input[cut..]));
             assert_eq!(bits(&ra), bits(&rb), "round {round}");
             assert_eq!(a, b, "round {round}: state");
@@ -572,7 +572,7 @@ mod against_the_reference {
                     }
                 })
                 .collect();
-            let ya = run_encode(&Fallback, &mut a, &input);
+            let ya = run_encode(&Scalar, &mut a, &input);
             let yb = run_encode(&Reference, &mut b, &input);
             assert_eq!(ya.len(), yb.len());
             for (x, y) in ya.iter().zip(&yb) {

@@ -6,19 +6,19 @@
 //! and, for an odd number of factors 2, one radix-2 stage at the end; the twiddle `w^3k` is the
 //! rounded product of `w^k` and `w^2k`. The scaling (see [`HALVING`] and [`EXACT`]):
 //!
-//! - fixed scaling divides every stage by its radix, `N` in all, as the fallback: every level of
+//! - fixed scaling divides every stage by its radix, `N` in all, as the scalar: every level of
 //!   adds halves, except on x86 and wasm from 64 to [`SCALED_FIXED_MAX`] samples, where the
 //!   stages but the last one scale `x0` and the twiddles by `2^-2` instead; an input beyond full
 //!   scale (magnitude up to `sqrt 2`) scales the first stage by `2^-3` and gives the extra
 //!   halving back in a later stage (see [`fixed_fits`]). Every twiddle product rounds each part
 //!   (`(c w + 2^14) >> 15`, `pmulhrsw`, `sqrdmulh`, `i16x8.q15mulr_sat_s`; plain SSE2 sums the
 //!   two products of a part with `pmaddwd` and rounds once);
-//! - block floating point (D3250) shifts every stage by the rule of the fallback ([`bfp_shift`],
+//! - block floating point (D3250) shifts every stage by the rule of the scalar ([`bfp_shift`],
 //!   D3200) from the largest `re^2 + im^2` of its input, which the previous stage tracks, and
-//!   computes the first and the last stage in the form of the fallback ([`EXACT`]): the
+//!   computes the first and the last stage in the form of the scalar ([`EXACT`]): the
 //!   twiddle products in `i32` without rounding (`pmaddwd`, `i32x4.dot_i16x8_s`,
 //!   `smull`/`smlal`), the four terms of an output summed in `i32` and rounded once to the
-//!   output, no saturation; unlike the fallback, `w^3k` is the rounded product of `w^k` and
+//!   output, no saturation; unlike the scalar, `w^3k` is the rounded product of `w^k` and
 //!   `w^2k`, and the products are floored far below the LSB of the output before that rounding.
 //!   The largest `re^2 + im^2` is an upper bound at SSE2 and on NEON. The stages between
 //!   them take the `i16` form of the over-range plan (`x0` and the twiddles scaled by `2^-s`,
@@ -27,12 +27,12 @@
 //!   ([`bfp_plan`]).
 //!
 //! The result is within the contract of `docs/kernels.md` (tolerance), not bit-identical with the
-//! fallback, and its exponent may differ from the fallback's (the output times `2^exponent` is
+//! scalar, and its exponent may differ from the scalar's (the output times `2^exponent` is
 //! what the contract compares). Different levels give different bits within the tolerance.
 //!
 //! # Generic code (the levels without such a path, and the sizes below it)
 //!
-//! Fixed scaling: the radix-2 stages of the fallback, bit for bit: `a` and `c` are loaded as two vectors of interleaved samples each, split into real and
+//! Fixed scaling: the radix-2 stages of the scalar, bit for bit: `a` and `c` are loaded as two vectors of interleaved samples each, split into real and
 //! imaginary lanes, widened to `i32`, multiplied and summed exactly, rounded
 //! (`(P + 2^14) >> 15`), added, shifted with rounding and narrowed with saturation. The twiddles
 //! of a vector of butterflies are built once per position and reused for every block, the stages
@@ -40,12 +40,12 @@
 //! products and sums fit `i32` because the twiddles are those of `FftPlan::new`
 //! (or the static tables, which hold the same values): `|wr| + |wi| <= 46341`, so
 //! `|wr cr - wi ci| <= 46341 * 32768 < 2^31`. Block floating point without a level-specific
-//! path is the fallback itself (its radix-4 stages, D3200).
+//! path is the scalar itself (its radix-4 stages, D3200).
 
 use fearless_simd::{Bytes, Simd as SimdToken, prelude::*};
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, FftScale, Scaling};
 use sdrk_core::num::{round_shift, sat16};
-use sdrk_core::{CQ15, Fallback, Q15, Result};
+use sdrk_core::{CQ15, Q15, Result, Scalar};
 
 use crate::Simd;
 use crate::level::dispatch;
@@ -60,7 +60,7 @@ fn store_q15(v: i64, shift: u32) -> Q15 {
     Q15(sat16(round_shift(v, shift)))
 }
 
-/// One radix-2 stage, scalar; the arithmetic of the fallback. Used for the sizes below two
+/// One radix-2 stage, scalar; the arithmetic of the scalar. Used for the sizes below two
 /// vectors of butterflies.
 fn stage_scalar(
     data: &mut [CQ15],
@@ -446,7 +446,7 @@ fn bit_reverse_cq15<S: SimdToken>(simd: S, data: &mut [i16], log2n: u32) -> bool
 /// The transform of `data` at the level of `simd`: the level-specific path where the level has
 /// one and `n` is large enough, else (fixed scaling) the bit reversal and the generic radix-2
 /// stages. Returns the exponent, or `None` for block floating point without a level-specific
-/// path, which the fallback computes (the generic code is the fallback bit for bit).
+/// path, which the scalar computes (the generic code is the scalar bit for bit).
 #[inline(always)]
 fn fft_q15_stages<S: SimdToken>(
     simd: S,
@@ -598,7 +598,7 @@ impl Fft<CQ15> for Simd {
         };
         match exponent {
             Some(exponent) => Ok(FftScale { exponent }),
-            None => Fallback.fft(plan, data, dir, scaling),
+            None => Scalar.fft(plan, data, dir, scaling),
         }
     }
 }
@@ -625,13 +625,13 @@ const STAGE_LIMIT: u64 = 32_770;
 /// (rounded), so that every output is a saturating sum of rounded products. Block floating
 /// point is [`EXACT`].
 ///
-/// The halving adds round once per level and keep fixed scaling within 1 dB of the fallback,
+/// The halving adds round once per level and keep fixed scaling within 1 dB of the scalar,
 /// whose output shrinks by `N`; the scaled twiddles take half the instructions of the adds on
 /// x86 and wasm (where a halving add is three instructions) and lose nothing that matters with
 /// block floating point, which keeps the data at full scale. With fixed scaling they round the
 /// four terms of an output each, which costs up to 3 dB when every stage does it. The error of
 /// the last stage dominates (the earlier ones shrink with the data), so x86 and wasm scale the
-/// twiddles in all stages but the last one, which halves: within 1 dB of the fallback from 64
+/// twiddles in all stages but the last one, which halves: within 1 dB of the scalar from 64
 /// up to [`SCALED_FIXED_MAX`] samples. Above that size, and on NEON (whose halving adds are
 /// single instructions, so that it also takes the sizes below 64), every stage halves. Below 64
 /// samples x86 and wasm take the generic code.
@@ -655,10 +655,10 @@ const SCALED: u8 = 1;
     all(target_arch = "wasm32", target_feature = "simd128")
 ))]
 const PLAIN: u8 = 2;
-/// The first and the last stage of block floating point (D3250), in the form of the fallback
+/// The first and the last stage of block floating point (D3250), in the form of the scalar
 /// (D3200): the twiddle products in `i32` without rounding, the four terms of an output summed
 /// in `i32` and rounded once to the output; the shift comes from [`bfp_shift`], so no output
-/// saturates. Unlike the fallback, `w^3k` is the rounded product of `w^k` and `w^2k`, and the
+/// saturates. Unlike the scalar, `w^3k` is the rounded product of `w^k` and `w^2k`, and the
 /// products are floored far below the LSB of the output before the rounding. On x86 and wasm the products are shifted down
 /// by `s + 1` bits and `x0` scaled by `2^(14 - s)`, so that an output is the sum shifted down by 14
 /// with rounding; on NEON both levels of adds halve (`shadd`, `shsub` in `i32`) and the output is
@@ -672,7 +672,7 @@ const PLAIN: u8 = 2;
 const EXACT: u8 = 3;
 
 /// The block-floating-point shift of a radix-`radix` stage (4 or 2) whose input has the largest
-/// squared magnitude at most `norm`: the rule of the fallback (D3200), the smallest `s` (at most 3,
+/// squared magnitude at most `norm`: the rule of the scalar (D3200), the smallest `s` (at most 3,
 /// at most 2 for radix 2) with `radix^2 norm (1 + 2^-13) <= (32766 * 2^s)^2`, so that no output
 /// leaves the range of `Q15` (an output is below `radix M (1 + 2^-14) / 2^s + 0.51` in modulus,
 /// the twiddles derived by a rounded product included; a corner of magnitude `sqrt 2` fits with
@@ -697,7 +697,7 @@ fn bfp_shift(norm: u64, radix: u64) -> u32 {
 /// The twiddle-free first stage of block floating point with the shift 1 on x86 and wasm: the
 /// result of [`EXACT`] in `i16` lanes. The shift bounds the inputs below 16384 in magnitude, so
 /// the first level of adds is exact, and the second one is `(a + b + 1) >> 1`, a difference as
-/// the sum with the negated operand (which fits), the rounding of the fallback. Its value lies
+/// the sum with the negated operand (which fits), the rounding of the scalar. Its value lies
 /// past the kinds `EXACT + s` of NEON ([`is_exact`]); it never has twiddles.
 #[cfg(any(
     target_arch = "x86_64",
@@ -728,7 +728,7 @@ const fn table_w2(kind: u8) -> bool {
 }
 
 /// The kind and the shift of a stage of block floating point whose input has the largest
-/// squared magnitude at most `norm` (D3250): the shift by the rule of the fallback
+/// squared magnitude at most `norm` (D3250): the shift by the rule of the scalar
 /// ([`bfp_shift`]) for every stage; [`EXACT`] for the first and the last stage (`exact`), the
 /// stages between them in the `i16` form: [`PLAIN`] without a shift, else [`SCALED`].
 #[cfg(any(
@@ -786,7 +786,7 @@ fn plan(norm: Option<u64>, radix: u64, fixed: u8) -> (u8, u32) {
 /// inputs by `2^-3`, one halving more, so that its outputs stay below `sqrt 2 / 2` of full scale
 /// and the twiddle products of the next stage fit. The halving is owed until a later stage gives
 /// it back (see [`owed_stage`]), so the overall scale stays `1 / N`; the last stage saturates
-/// where the fallback's output saturates.
+/// where the scalar's output saturates.
 #[cfg(any(
     target_arch = "x86_64",
     target_arch = "aarch64",
@@ -1654,8 +1654,8 @@ mod radix4 {
         let n = 1usize << log2n;
         let v = T::i16s::LEN / 2;
         // Below 64 samples every stage halves, and the halving adds of x86 and wasm (three
-        // instructions, a floor) lose 3 dB against the fallback there: those sizes take the
-        // generic code, which is the fallback bit for bit. AVX2 has no path below 64 anyway.
+        // instructions, a floor) lose 3 dB against the scalar there: those sizes take the
+        // generic code, which is the scalar bit for bit. AVX2 has no path below 64 anyway.
         let halving_is_exact = cfg!(target_arch = "aarch64");
         if n < v * v || n < 4 * v || (n < 64 && !halving_is_exact) {
             return None;
@@ -3414,7 +3414,7 @@ mod neon {
     /// The twiddle-free radix-4 butterflies of [`EXACT`] with the shift 1 in `i16` lanes: the
     /// shift bounds the inputs below 16384 in magnitude, so the first level of adds is exact,
     /// and the second one is `(a + b + 1) >> 1` (`srhadd`; a difference as the sum with the
-    /// negated operand, which fits), the rounding of the fallback.
+    /// negated operand, which fits), the rounding of the scalar.
     #[target_feature(enable = "neon")]
     #[inline]
     fn first_exact_half(x: [int16x8x2_t; 4], inverse: bool) -> [int16x8x2_t; 4] {

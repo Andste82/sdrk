@@ -83,7 +83,7 @@ fn the_kind_is_registered_with_its_kernel() {
     // The level is pinned by the facade test; here it only has to be a real implementation,
     // the same for both types.
     let level = sdrk::backend_for("scramble", sdrk::SampleType::C32);
-    assert!(matches!(level, "simd" | "fallback"), "{level}");
+    assert!(matches!(level, "simd" | "scalar"), "{level}");
     assert_eq!(sdrk::backend_for("scramble", sdrk::SampleType::CQ15), level);
 }
 

@@ -2,16 +2,16 @@
 //!
 //! | Entry | Measured | Comparison | Information | Per |
 //! | --- | --- | --- | --- | --- |
-//! | `xcorr_fft_n512` | facade (`L` 127, `N` 512, `B` 386) | liquid-dsp `fftfilt_cccf`, `n` 512, FFTW (liquid's own FFT on wasm32) | our fallback | one output sample |
-//! | `xcorr_fft_n512_fallback` | our fallback | liquid-dsp `fftfilt_cccf`, `n` 512, liquid's own FFT | — | one output sample |
-//! | `xcorr_fft_n4096` | facade (`L` 1023, `N` 4096, `B` 3074) | liquid-dsp `fftfilt_cccf`, `n` 4096, FFTW (liquid's own FFT on wasm32) | our fallback | one output sample |
-//! | `xcorr_fft_n4096_fallback` | our fallback | liquid-dsp `fftfilt_cccf`, `n` 4096, liquid's own FFT | — | one output sample |
+//! | `xcorr_fft_n512` | facade (`L` 127, `N` 512, `B` 386) | liquid-dsp `fftfilt_cccf`, `n` 512, FFTW (liquid's own FFT on wasm32) | our scalar | one output sample |
+//! | `xcorr_fft_n512_scalar` | our scalar | liquid-dsp `fftfilt_cccf`, `n` 512, liquid's own FFT | — | one output sample |
+//! | `xcorr_fft_n4096` | facade (`L` 1023, `N` 4096, `B` 3074) | liquid-dsp `fftfilt_cccf`, `n` 4096, FFTW (liquid's own FFT on wasm32) | our scalar | one output sample |
+//! | `xcorr_fft_n4096_scalar` | our scalar | liquid-dsp `fftfilt_cccf`, `n` 4096, liquid's own FFT | — | one output sample |
 //! | `correlate_block` | `sdrk_blocks::CorrelateBlock`, the default `prbs7` code (`L` 127, `N` 512) | none (`info`) | — | one output sample |
 //!
 //! A call takes the whole transform blocks that fit the layout's samples (10 blocks, 3860
 //! samples, at `N` 512; one block, 3074 samples, at `N` 4096; the sample counts of the entries in
 //! `xtask/src/count.rs`), so every call consumes its whole input; the state is carried across
-//! the calls. The fallback entries are the pairs of the D321 cycle gate.
+//! the calls. The scalar entries are the pairs of the D321 cycle gate.
 //!
 //! The reference (M50 §5, D32): liquid's `fftfilt_cccf` (`benches/refs/liquid-fftfilt.c`) does
 //! the same work, a streaming complex FFT fast convolution with complex taps in `f32`, by
@@ -30,7 +30,7 @@ use std::hint::black_box;
 use cref_sys::{FftfiltBuild, LiquidFftfilt};
 use sdrk::kernels::fft::FftPlan;
 use sdrk::kernels::xcorr::{XcorrFft, XcorrFftState};
-use sdrk::{C32, Fallback, Sdrk};
+use sdrk::{C32, Scalar, Sdrk};
 use sdrk_blocks::{ArenaStorage, Block, CorrelateBlock, CorrelateConfig};
 use sdrk_core::Reference;
 
@@ -69,14 +69,14 @@ pub(crate) struct XcorrK {
     liquid_out: Vec<C32>,
     /// liquid's block length.
     liquid_block: usize,
-    /// The entry: `<kernel>_fallback`.
-    fallback_entry: bool,
+    /// The entry: `<kernel>_scalar`.
+    scalar_entry: bool,
 }
 
-/// liquid's build of the entry: liquid's own FFT for a fallback entry and on wasm32 (which has
+/// liquid's build of the entry: liquid's own FFT for a scalar entry and on wasm32 (which has
 /// no FFTW build), FFTW otherwise.
-fn liquid_build(fallback_entry: bool) -> FftfiltBuild {
-    if fallback_entry || cfg!(target_arch = "wasm32") {
+fn liquid_build(scalar_entry: bool) -> FftfiltBuild {
+    if scalar_entry || cfg!(target_arch = "wasm32") {
         FftfiltBuild::Portable
     } else {
         FftfiltBuild::Fftw
@@ -84,9 +84,9 @@ fn liquid_build(fallback_entry: bool) -> FftfiltBuild {
 }
 
 /// liquid's filter with the taps `taps` and the block length `block`.
-fn liquid(taps: &[C32], block: usize, fallback_entry: bool) -> Option<LiquidFftfilt> {
+fn liquid(taps: &[C32], block: usize, scalar_entry: bool) -> Option<LiquidFftfilt> {
     let h: Vec<[f32; 2]> = taps.iter().map(|v| [v.re, v.im]).collect();
-    LiquidFftfilt::new(&h, block, liquid_build(fallback_entry))
+    LiquidFftfilt::new(&h, block, liquid_build(scalar_entry))
 }
 
 impl XcorrK {
@@ -96,7 +96,7 @@ impl XcorrK {
         taps_len: usize,
         n: usize,
         liquid_block: usize,
-        fallback_entry: bool,
+        scalar_entry: bool,
     ) -> Self {
         let skew = layout.skew(core::mem::size_of::<C32>());
         let b = n - taps_len + 1;
@@ -115,13 +115,13 @@ impl XcorrK {
         XcorrK {
             out: Aligned::skewed(samples, skew),
             state: state(&taps, n),
-            liquid: liquid(&taps, liquid_block, fallback_entry),
+            liquid: liquid(&taps, liquid_block, scalar_entry),
             liquid_out: vec![C32::default(); samples + liquid_block],
             liquid_block,
             taps,
             n,
             input,
-            fallback_entry,
+            scalar_entry,
         }
     }
 }
@@ -131,7 +131,7 @@ impl Kernel for XcorrK {
         for _ in 0..k {
             match which {
                 Impl::Ours => xcorr(&Sdrk, &mut self.state, &self.input, &mut self.out),
-                Impl::Fallback => xcorr(&Fallback, &mut self.state, &self.input, &mut self.out),
+                Impl::Scalar => xcorr(&Scalar, &mut self.state, &self.input, &mut self.out),
                 Impl::Liquid => {
                     let _ = black_box(
                         self.liquid
@@ -156,7 +156,7 @@ impl Kernel for XcorrK {
         match which {
             Impl::Ours => xcorr(&Sdrk, &mut state(&self.taps, self.n), &self.input, &mut got),
             Impl::Liquid => {
-                let Some(mut q) = liquid(&self.taps, self.liquid_block, self.fallback_entry) else {
+                let Some(mut q) = liquid(&self.taps, self.liquid_block, self.scalar_entry) else {
                     return 0.0;
                 };
                 // The call's input repeated until liquid completes at least two of its blocks
@@ -172,7 +172,7 @@ impl Kernel for XcorrK {
                 return snr_db(&c32s(&want[..produced]), &c32s(&out[..produced]));
             }
             _ => xcorr(
-                &Fallback,
+                &Scalar,
                 &mut state(&self.taps, self.n),
                 &self.input,
                 &mut got,
@@ -185,8 +185,8 @@ impl Kernel for XcorrK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours => !self.fallback_entry,
-            Impl::Fallback => true,
+            Impl::Ours => !self.scalar_entry,
+            Impl::Scalar => true,
             Impl::Liquid => self.liquid.is_some(),
             _ => false,
         }
@@ -194,8 +194,8 @@ impl Kernel for XcorrK {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
-            Impl::Liquid if liquid_build(self.fallback_entry) == FftfiltBuild::Portable => {
+            Impl::Scalar => "sdrk scalar",
+            Impl::Liquid if liquid_build(self.scalar_entry) == FftfiltBuild::Portable => {
                 "liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT"
             }
             Impl::Liquid => {
@@ -257,7 +257,7 @@ impl Kernel for CorrelateBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     correlate_call(&mut self.block, &self.input, &mut self.out);
                 }
                 other => unreachable!("correlate_block has no {other:?}"),
@@ -292,12 +292,12 @@ impl Kernel for CorrelateBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }

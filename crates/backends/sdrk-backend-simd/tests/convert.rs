@@ -1,4 +1,4 @@
-//! `convert` and `convert_out` against the fallback: bit for bit.
+//! `convert` and `convert_out` against the scalar: bit for bit.
 #![allow(
     clippy::indexing_slicing,
     clippy::unwrap_used,
@@ -12,7 +12,7 @@ mod common;
 use common::{LENGTHS, Rng, bits};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::convert::{Convert, ConvertOut};
-use sdrk_core::{C32, CQ15, Fallback, Q15};
+use sdrk_core::{C32, CQ15, Q15, Scalar};
 use sdrk_device::{SampleFormat, formats};
 
 const FAST: [SampleFormat; 3] = [formats::CU8, formats::CS8, formats::CS16];
@@ -39,7 +39,7 @@ fn bytes_for(format: &SampleFormat, samples: usize, rng: &mut Rng) -> Vec<u8> {
 }
 
 #[test]
-fn convert_matches_the_fallback_for_every_format_and_length() {
+fn convert_matches_the_scalar_for_every_format_and_length() {
     let mut rng = Rng::new(1);
     for format in all_formats() {
         for &len in &LENGTHS {
@@ -51,13 +51,13 @@ fn convert_matches_the_fallback_for_every_format_and_length() {
             let input = bytes_for(&format, samples, &mut rng);
             let mut want = vec![C32::default(); samples + 3];
             let mut got = vec![C32::default(); samples + 3];
-            let rw = Fallback.convert(&format, &input, &mut want);
+            let rw = Scalar.convert(&format, &input, &mut want);
             let rg = Simd.convert(&format, &input, &mut got);
             assert_eq!(rw, rg, "{format:?} {samples}");
             assert_eq!(bits(&want), bits(&got), "{format:?} {samples}");
             let mut want = vec![CQ15::default(); samples + 3];
             let mut got = vec![CQ15::default(); samples + 3];
-            let rw = Fallback.convert(&format, &input, &mut want);
+            let rw = Scalar.convert(&format, &input, &mut want);
             let rg = Simd.convert(&format, &input, &mut got);
             assert_eq!(rw, rg, "{format:?} {samples}");
             assert_eq!(want, got, "{format:?} {samples}");
@@ -73,12 +73,12 @@ fn convert_covers_every_byte_value() {
         let n = format.samples_in_bytes(input.len());
         let mut want = vec![C32::default(); n];
         let mut got = vec![C32::default(); n];
-        Fallback.convert(&format, &input, &mut want).unwrap();
+        Scalar.convert(&format, &input, &mut want).unwrap();
         Simd.convert(&format, &input, &mut got).unwrap();
         assert_eq!(bits(&want), bits(&got));
         let mut want = vec![CQ15::default(); n];
         let mut got = vec![CQ15::default(); n];
-        Fallback.convert(&format, &input, &mut want).unwrap();
+        Scalar.convert(&format, &input, &mut want).unwrap();
         Simd.convert(&format, &input, &mut got).unwrap();
         assert_eq!(want, got);
     }
@@ -92,7 +92,7 @@ fn convert_reports_the_same_errors() {
         for len in [1usize, 3, 5, 6, 7, 9] {
             let input = vec![0u8; len];
             assert_eq!(
-                Fallback.convert(&format, &input, &mut out),
+                Scalar.convert(&format, &input, &mut out),
                 Simd.convert(&format, &input, &mut out),
                 "{format:?} {len}"
             );
@@ -100,12 +100,12 @@ fn convert_reports_the_same_errors() {
         let input = vec![0u8; 64];
         let mut tiny = [C32::default(); 1];
         assert_eq!(
-            Fallback.convert(&format, &input, &mut tiny),
+            Scalar.convert(&format, &input, &mut tiny),
             Simd.convert(&format, &input, &mut tiny)
         );
         let mut tiny = [CQ15::default(); 1];
         assert_eq!(
-            Fallback.convert(&format, &input, &mut tiny),
+            Scalar.convert(&format, &input, &mut tiny),
             Simd.convert(&format, &input, &mut tiny)
         );
     }
@@ -161,7 +161,7 @@ fn float_values(rng: &mut Rng, n: usize) -> Vec<C32> {
 }
 
 #[test]
-fn convert_out_matches_the_fallback_for_every_format_and_length() {
+fn convert_out_matches_the_scalar_for_every_format_and_length() {
     let mut rng = Rng::new(2);
     for format in all_formats() {
         for &len in &LENGTHS {
@@ -171,14 +171,14 @@ fn convert_out_matches_the_fallback_for_every_format_and_length() {
             let input = float_values(&mut rng, len);
             let mut want = vec![0xAAu8; nbytes + 5];
             let mut got = vec![0xAAu8; nbytes + 5];
-            let rw = Fallback.convert_out(&format, &input, &mut want);
+            let rw = Scalar.convert_out(&format, &input, &mut want);
             let rg = Simd.convert_out(&format, &input, &mut got);
             assert_eq!(rw, rg, "{format:?} {len}");
             assert_eq!(want, got, "{format:?} {len}");
             let q: Vec<CQ15> = common::cq15_noise(&mut rng, len);
             let mut want = vec![0xAAu8; nbytes + 5];
             let mut got = vec![0xAAu8; nbytes + 5];
-            let rw = Fallback.convert_out(&format, &q, &mut want);
+            let rw = Scalar.convert_out(&format, &q, &mut want);
             let rg = Simd.convert_out(&format, &q, &mut got);
             assert_eq!(rw, rg, "{format:?} {len}");
             assert_eq!(want, got, "{format:?} {len}");
@@ -200,7 +200,7 @@ fn convert_out_q15_extremes() {
         let n = format.bytes_for_samples(input.len()).unwrap();
         let mut want = vec![0u8; n];
         let mut got = vec![0u8; n];
-        Fallback.convert_out(&format, &input, &mut want).unwrap();
+        Scalar.convert_out(&format, &input, &mut want).unwrap();
         Simd.convert_out(&format, &input, &mut got).unwrap();
         assert_eq!(want, got, "{format:?}");
     }
@@ -226,7 +226,7 @@ fn convert_out_float_grid_around_every_rounding_boundary() {
         let n = format.bytes_for_samples(input.len()).unwrap();
         let mut want = vec![0u8; n];
         let mut got = vec![0u8; n];
-        Fallback.convert_out(&format, &input, &mut want).unwrap();
+        Scalar.convert_out(&format, &input, &mut want).unwrap();
         Simd.convert_out(&format, &input, &mut got).unwrap();
         if let Some(i) = want.iter().zip(&got).position(|(a, b)| a != b) {
             let w = format.bytes_for_samples(1).unwrap();

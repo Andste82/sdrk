@@ -9,7 +9,7 @@
 //! per call at Es/N0 20 dB (unit power, complex Gaussian noise), the estimate carried from call
 //! to call, through `observe` (the call of a composite: the work of the estimate without the copy
 //! of `process`, whose library `memcpy` the counts of a `rep movsb` per byte overstate; GNU Radio
-//! runs without its copy likewise); it has no kernel and no backend, so `ours` and `fallback` run
+//! runs without its copy likewise); it has no kernel and no backend, so `ours` and `scalar` run
 //! the same code. GNU
 //! Radio's block runs the same symbols with `tag_nsamples` 4096 (an estimate per window, as
 //! ours) and its default `alpha` 0.001. The work differs (D2504): GNU Radio's estimators average
@@ -105,7 +105,7 @@ impl Kernel for SnrEstimateBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => ours_call(&mut self.ours, &self.x),
+                Impl::Ours | Impl::Scalar => ours_call(&mut self.ours, &self.x),
                 Impl::GnuRadio => gr_call(self.gr.as_mut().expect("gnuradio"), &self.gr_in),
                 other => unreachable!("snr_estimate has no {other:?}"),
             }
@@ -146,7 +146,7 @@ impl Kernel for SnrEstimateBlockK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours | Impl::Fallback => true,
+            Impl::Ours | Impl::Scalar => true,
             Impl::GnuRadio => self.gr.is_some(),
             _ => false,
         }
@@ -154,7 +154,7 @@ impl Kernel for SnrEstimateBlockK {
 
     fn describe(&self, which: Impl) -> &'static str {
         match (which, self.svr) {
-            (Impl::Fallback, _) => "sdrk fallback",
+            (Impl::Scalar, _) => "sdrk scalar",
             (Impl::GnuRadio, false) => {
                 "GNU Radio mpsk_snr_est_cc(SNR_EST_M2M4, 4096, 0.001): the moments |x|^2 and |x|^4 averaged in double, six cabsf per symbol (reference does different work: no decisions, a PSK kurtosis; generic compiler flags)"
             }

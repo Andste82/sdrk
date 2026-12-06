@@ -27,7 +27,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -67,7 +67,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -100,7 +100,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -111,12 +111,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -132,14 +132,14 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
 
 ## Scope
 
-**In:** the stereo variant of the kernel `preemph_limit` of M25 (C32, linked gain) and the kernel `stereo_encode` (C32 → f32) in `sdrk-core` with Fallback, Reference, facade delegation, contracts; golden cases; the C32 variant of the block `preemph_limit` (the kind chooses it by the input type); block `FmStereoModBlock` and kind `fm_stereo_mod`; schema; the flow `examples/flows/fm_stereo_transmitter.json` with a YAML twin; loop tests; `docs/kernels.md`, `docs/blocks.md`, `docs/pipeline.md`, `docs/backends.md`, `examples/README.md`, `CHANGELOG.md`.
+**In:** the stereo variant of the kernel `preemph_limit` of M25 (C32, linked gain) and the kernel `stereo_encode` (C32 → f32) in `sdrk-core` with Scalar, Reference, facade delegation, contracts; golden cases; the C32 variant of the block `preemph_limit` (the kind chooses it by the input type); block `FmStereoModBlock` and kind `fm_stereo_mod`; schema; the flow `examples/flows/fm_stereo_transmitter.json` with a YAML twin; loop tests; `docs/kernels.md`, `docs/blocks.md`, `docs/pipeline.md`, `docs/backends.md`, `examples/README.md`, `CHANGELOG.md`.
 
 **Out:** CQ15 variants of both kernels (backlog: the multiplex needs headroom that Q15 makes awkward), an RDS input (M42 adds a second port to `fm_stereo_mod`), a multiband audio processor, a composite clipper (backlog).
 
@@ -230,7 +230,7 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-te
 
 ## Deliverables checklist
 
-- [x] Kernels `preemph_limit_stereo` (C32) and `stereo_encode` (C32 → f32) with reference, fallback, delegation, contracts
+- [x] Kernels `preemph_limit_stereo` (C32) and `stereo_encode` (C32 → f32) with reference, scalar, delegation, contracts
 - [x] Blocks, kinds, costs, schema
 - [x] Golden cases (seeds 485–487), extremes, equality with M25's mono kernel and with the M30 composition
 - [x] E2E-STEREO-TX and limiter test (seeds 488, 489); flow `fm_stereo_transmitter` with YAML twin
@@ -238,7 +238,7 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-te
 
 ## Status
 
-Done: the kernels `preemph_limit_stereo` (`C32`, one envelope and one gain for both channels) and `stereo_encode` (`C32` to `f32`) in `sdrk-core` with states, `Reference`, `Fallback` (bit-exact, both stay with the fallback on every backend) and the facade delegation by hand (D463); golden cases `preemph_limit/stereo_limit_c32_16384`, `preemph_limit/stereo_equal_c32_8192` and `stereo_encode/c32_16384` (seeds 485 to 487) with the f64 regression guards (D469), whole and with 20 chunk plans (D470); the suite cases `preemph_limit_stereo_c32`, `stereo_encode_c32` (linked gain, equality with the M25 mono kernel and with the M30 composition) and `extremes_m36` (D471); `PreemphLimitBlock<C32>` through the new trait `PreemphLimitElem` (D472) and `FmStereoModBlock`, the kinds `preemph_limit` (now `c32`, cost 12) and `fm_stereo_mod` (cost 10), the regenerated schema; the flow `examples/flows/fm_stereo_transmitter.json` with its YAML twin, exactly as §5 (D478); E2E-STEREO-TX (`e2e_fm_stereo_loop_f32`, seed 488), the limiter test (seed 489) and the flow test in `crates/pipeline/sdrk-pipeline/tests/stereo_tx.rs` (D479 to D483); the count registration (`info` entries with a waiver "not accelerated", D484, D485); `docs/kernels.md`, `docs/blocks.md`, `docs/pipeline.md`, `docs/backends.md`, `docs/performance.md`, `examples/README.md`, CHANGELOG and the decisions log (D460 to D486).
+Done: the kernels `preemph_limit_stereo` (`C32`, one envelope and one gain for both channels) and `stereo_encode` (`C32` to `f32`) in `sdrk-core` with states, `Reference`, `Scalar` (bit-exact, both stay with the scalar on every backend) and the facade delegation by hand (D463); golden cases `preemph_limit/stereo_limit_c32_16384`, `preemph_limit/stereo_equal_c32_8192` and `stereo_encode/c32_16384` (seeds 485 to 487) with the f64 regression guards (D469), whole and with 20 chunk plans (D470); the suite cases `preemph_limit_stereo_c32`, `stereo_encode_c32` (linked gain, equality with the M25 mono kernel and with the M30 composition) and `extremes_m36` (D471); `PreemphLimitBlock<C32>` through the new trait `PreemphLimitElem` (D472) and `FmStereoModBlock`, the kinds `preemph_limit` (now `c32`, cost 12) and `fm_stereo_mod` (cost 10), the regenerated schema; the flow `examples/flows/fm_stereo_transmitter.json` with its YAML twin, exactly as §5 (D478); E2E-STEREO-TX (`e2e_fm_stereo_loop_f32`, seed 488), the limiter test (seed 489) and the flow test in `crates/pipeline/sdrk-pipeline/tests/stereo_tx.rs` (D479 to D483); the count registration (`info` entries with a waiver "not accelerated", D484, D485); `docs/kernels.md`, `docs/blocks.md`, `docs/pipeline.md`, `docs/backends.md`, `docs/performance.md`, `examples/README.md`, CHANGELOG and the decisions log (D460 to D486).
 
 Measured (E2E-STEREO-TX, D481): the pilot is locked from 0.02 s; in the last second of the stereo part the left level is -0.922 dB (1 kHz, required within 1 dB) and the right level -0.900 dB (3 kHz); separation 68.6 dB left and 60.9 dB right (required 30 dB); mono 0.056 s after `pilot` 0 (required within 0.5 s). Limiter test (D482), full-scale 15 kHz burst on the flow as specified (limiter at 48 kHz before the resampler): multiplex peak 1.11202 and deviation 83401.4 Hz with the same phase in both channels (fails, required 0.99 and 75 kHz), 0.96779 and 72584.2 Hz with independent phases (passes). With the limiter after the resampler (at 192 kHz): 0.98981 / 74235.6 Hz and 0.96513 / 72384.9 Hz (passes), and E2E-STEREO-TX still passes there (L -0.913 dB, R -0.857 dB, separation 68.5 / 60.9 dB).
 
@@ -252,16 +252,16 @@ Open items: none (I36-1 is closed by D487).
 
 Gate and counts: see below.
 
-Gate (2026-11-05, on main after M35, with D487): `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -D warnings`, `cargo xtask check`, `cargo xtask schema --check`, `generate.py --check`, the tests of `sdrk-core` (also the fallback-only build), `sdrk`, `sdrk-testkit`, `sdrk-blocks`, `sdrk-pipeline`, `xtask`, `sdrk-wasm`, `fm-transmitter` and `cref-sys`, `cargo doc -D warnings`, `cargo xtask bare-metal`, clippy for `thumbv7em-none-eabihf` and the bench crates: 19 of 19 steps pass, 3027 tests, none failed. The emulator run (`qemu-cortex-m4`) is left to CI.
+Gate (2026-11-05, on main after M35, with D487): `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -D warnings`, `cargo xtask check`, `cargo xtask schema --check`, `generate.py --check`, the tests of `sdrk-core` (also the scalar-only build), `sdrk`, `sdrk-testkit`, `sdrk-blocks`, `sdrk-pipeline`, `xtask`, `sdrk-wasm`, `fm-transmitter` and `cref-sys`, `cargo doc -D warnings`, `cargo xtask bare-metal`, clippy for `thumbv7em-none-eabihf` and the bench crates: 19 of 19 steps pass, 3027 tests, none failed. The emulator run (`qemu-cortex-m4`) is left to CI.
 
-Counts (instructions per sample; both entries are `info` against our own fallback, D484, D485):
+Counts (instructions per sample; both entries are `info` against our own scalar, D484, D485):
 
 | Entry | sse2 | sse4.2 | avx2 | avx2-runtime | avx512 | neon | simd128 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `preemph_limit_stereo` | 73.20 | 71.20 | 56.20 | 73.20 | 55.21 | 59.64 | 126.84 |
 | `stereo_encode` | 43.01 | 43.01 | 17.15 | 43.01 | 6.02 | 35.01 | 37.54 |
 
-The run-time build runs the baseline code of a kernel that stays with the fallback (1.30 and 2.51 times the fixed `avx2` build), as for `squelch` and `agc` `CQ15`.
+The run-time build runs the baseline code of a kernel that stays with the scalar (1.30 and 2.51 times the fixed `avx2` build), as for `squelch` and `agc` `CQ15`.
 
 Simulated cycles per sample (whole-loop, reference / counter model; `skylake` / `znver2` at `sse2` and `sse4.2`, `znver3` / `alderlake` at `avx2`, `znver4` / `sapphirerapids` at `avx512`, `cortex-a72` / `cortex-a76` at `neon`):
 

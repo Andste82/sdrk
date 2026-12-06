@@ -10,7 +10,7 @@
 //! after the other with the state of the sample before). No library has a band pulse detector
 //! on the lanes of a channelizer: the natural opponent, `rtl_433`'s `pulse_detect_package`, is
 //! GPL and is not used or linked (D962). So the entry is counted against our own code as
-//! information (`Family::Own`), and `ours` and `fallback` run the same code.
+//! information (`Family::Own`), and `ours` and `scalar` run the same code.
 //!
 //! Workload: the lanes of the flow `ism433_pulses`, prepared once with `ChannelizeBlock` (16
 //! channels, the defaults) from a band of 2 MHz with uniform noise and, in every period of
@@ -179,7 +179,7 @@ impl Kernel for BandPulseDetectBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     let input = &self.lanes[self.at * LANES..(self.at + self.steps) * LANES];
                     self.produced = detect_call(&mut self.block, input, &mut self.got);
                     self.at = (self.at + self.steps) % PERIOD;
@@ -221,12 +221,12 @@ impl Kernel for BandPulseDetectBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }

@@ -122,7 +122,7 @@ fn a_required_backend_that_is_not_available_fails() {
         "{}",
         report.errors[0].message
     );
-    // Every kind of node of the example flows has a backend: the fallback is required when the
+    // Every kind of node of the example flows has a backend: the scalar is required when the
     // build forces it, otherwise it is only preferred (the accelerated kernels run on `simd`).
     for name in [
         "fm_receiver",
@@ -137,7 +137,7 @@ fn a_required_backend_that_is_not_available_fails() {
             "require"
         };
         for node in v["nodes"].as_object_mut().unwrap().values_mut() {
-            node["backend"] = json!({ key: "fallback" });
+            node["backend"] = json!({ key: "scalar" });
         }
         let report = validate(&v);
         assert!(report.is_ok(), "{name}: {}", report.to_json());
@@ -154,7 +154,7 @@ fn a_required_backend_that_is_not_available_fails() {
 }
 
 #[test]
-fn the_simd_backend_is_available_unless_the_build_forces_the_fallback() {
+fn the_simd_backend_is_available_unless_the_build_forces_the_scalar() {
     // `ddc` calls `rotate` and `fir_decimate` (both accelerated) and the chained `ddc`.
     let mut v = grouped();
     v["nodes"]["tune"]["backend"] = json!({ "require": "simd" });
@@ -201,7 +201,7 @@ fn a_preferred_backend_that_is_not_available_is_a_warning() {
     let mut p = build(&v.to_string());
     p.push("rf", InputData::Raw(&cu8_recording(4000))).unwrap();
     // A backend needs exactly one of the keys.
-    v["nodes"]["tune"]["backend"] = json!({ "prefer": "fallback", "require": "fallback" });
+    v["nodes"]["tune"]["backend"] = json!({ "prefer": "scalar", "require": "scalar" });
     assert!(
         validate(&v)
             .errors
@@ -233,7 +233,7 @@ fn groups_do_not_change_the_result() {
 #[test]
 fn the_config_keeps_groups_and_backends() {
     let mut v = grouped();
-    v["nodes"]["tune"]["backend"] = json!({ "prefer": "fallback" });
+    v["nodes"]["tune"]["backend"] = json!({ "prefer": "scalar" });
     let spec = PipelineSpec::from_json(&v.to_string()).unwrap();
     let again = PipelineSpec::from_json(&spec.to_json()).unwrap();
     assert_eq!(spec, again);

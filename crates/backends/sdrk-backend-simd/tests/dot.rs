@@ -1,7 +1,7 @@
-//! `dot` and `dot_real` against the fallback: the `Q15` and `CQ15` sums bit-exact at every
+//! `dot` and `dot_real` against the scalar: the `Q15` and `CQ15` sums bit-exact at every
 //! length up to 1100 and at longer lengths across the 32-bit flushes of the level paths, at every
 //! start offset within a vector, and for the extreme values; the `f32` and `C32` sums within
-//! the error bound of a float sum (they are formed in another order than the fallback's).
+//! the error bound of a float sum (they are formed in another order than the scalar's).
 #![allow(
     clippy::indexing_slicing,
     clippy::unwrap_used,
@@ -13,7 +13,7 @@ mod common;
 use common::{Rng, c32_noise, cq15_noise};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::dot::{Dot, DotReal};
-use sdrk_core::{C32, CQ15, Error, Fallback, Q15};
+use sdrk_core::{C32, CQ15, Error, Q15, Scalar};
 
 /// Every length up to this one is tested, then [`LONG`].
 const MAX_LEN: usize = 1100;
@@ -46,7 +46,7 @@ fn cq15_is_bit_exact_at_every_length_and_offset() {
         let (x, t) = (&x[a..a + n], &t[b..b + n]);
         assert_eq!(
             Simd.dot(x, t).unwrap(),
-            Fallback.dot(x, t).unwrap(),
+            Scalar.dot(x, t).unwrap(),
             "n={n} offsets {a} {b}"
         );
     }
@@ -63,7 +63,7 @@ fn q15_is_bit_exact_at_every_length_and_offset() {
         let (x, t) = (&x[a..a + n], &t[b..b + n]);
         assert_eq!(
             Simd.dot_real(x, t).unwrap(),
-            Fallback.dot_real(x, t).unwrap(),
+            Scalar.dot_real(x, t).unwrap(),
             "n={n} offsets {a} {b}"
         );
     }
@@ -80,12 +80,12 @@ fn integer_sums_below_saturation_are_bit_exact() {
         let r: Vec<Q15> = x.iter().map(|s| s.re).collect();
         assert_eq!(
             Simd.dot(&x, &t).unwrap(),
-            Fallback.dot(&x, &t).unwrap(),
+            Scalar.dot(&x, &t).unwrap(),
             "n={n}"
         );
         assert_eq!(
             Simd.dot_real(&r, &t).unwrap(),
-            Fallback.dot_real(&r, &t).unwrap(),
+            Scalar.dot_real(&r, &t).unwrap(),
             "n={n}"
         );
     }
@@ -109,7 +109,7 @@ fn extreme_values_cancel_exactly() {
             let x: Vec<Q15> = (0..n).map(|_| Q15(a)).collect();
             let t: Vec<Q15> = (0..n).map(|i| Q15(if i < half { b } else { c })).collect();
             let xc: Vec<CQ15> = x.iter().map(|&q| CQ15 { re: q, im: q }).collect();
-            let want = Fallback.dot_real(&x, &t).unwrap();
+            let want = Scalar.dot_real(&x, &t).unwrap();
             assert_eq!(Simd.dot_real(&x, &t).unwrap(), want, "{a} {b} {c} n={n}");
             assert_eq!(
                 Simd.dot(&xc, &t).unwrap(),
@@ -166,7 +166,7 @@ fn f32_is_within_the_bound_of_a_float_sum() {
         let got = Simd.dot_real(x, t).unwrap();
         assert!(within_bound(got, x, t), "n={n}: {got}");
         if n <= 1 {
-            assert_eq!(got.to_bits(), Fallback.dot_real(x, t).unwrap().to_bits());
+            assert_eq!(got.to_bits(), Scalar.dot_real(x, t).unwrap().to_bits());
         }
     }
 }
@@ -201,18 +201,18 @@ fn exact_sums_are_bit_exact() {
         let r: Vec<f32> = x.iter().map(|s| s.re).collect();
         assert_eq!(
             Simd.dot(&x, &t).unwrap(),
-            Fallback.dot(&x, &t).unwrap(),
+            Scalar.dot(&x, &t).unwrap(),
             "n={n}"
         );
         assert_eq!(
             Simd.dot_real(&r, &t).unwrap(),
-            Fallback.dot_real(&r, &t).unwrap(),
+            Scalar.dot_real(&r, &t).unwrap(),
             "n={n}"
         );
     }
 }
 
-/// NaN and the infinities propagate as in the fallback (a NaN result in both, or the same
+/// NaN and the infinities propagate as in the scalar (a NaN result in both, or the same
 /// infinity).
 #[test]
 fn specials_propagate() {
@@ -229,10 +229,10 @@ fn specials_propagate() {
             let xc: Vec<C32> = x.iter().map(|&r| C32::new(r, -r)).collect();
             let (a, b) = (
                 Simd.dot_real(&x, &t).unwrap(),
-                Fallback.dot_real(&x, &t).unwrap(),
+                Scalar.dot_real(&x, &t).unwrap(),
             );
             assert!(same(a, b), "n={n} {v}: {a} {b}");
-            let (a, b) = (Simd.dot(&xc, &t).unwrap(), Fallback.dot(&xc, &t).unwrap());
+            let (a, b) = (Simd.dot(&xc, &t).unwrap(), Scalar.dot(&xc, &t).unwrap());
             assert!(same(a.re, b.re) && same(a.im, b.im), "n={n} {v}: {a} {b}");
         }
     }

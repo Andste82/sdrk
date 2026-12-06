@@ -2,7 +2,7 @@
 //! `fir_interpolate`, `fm_mod`, `ddc`, `duc`, `fm_demod`, the FM receive chain and the FM
 //! transmit-then-receive chain.
 //!
-//! The kernel cases compare `Fallback` (and the facade) with `Reference` and the independent
+//! The kernel cases compare `Scalar` (and the facade) with `Reference` and the independent
 //! encoder; no files are read, so the cases run on microcontrollers too.
 
 #![allow(clippy::many_single_char_names, clippy::too_many_lines)]
@@ -20,7 +20,7 @@ use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::kernels::modulate::{FmMod, FmModState};
 use sdrk_core::num::q15_from_f64;
 use sdrk_core::{
-    C32, CQ15, ComplexSample, Delay, Fallback, Progress, Q15, Rate, Ratio, RealSample, Reference,
+    C32, CQ15, ComplexSample, Delay, Progress, Q15, Rate, Ratio, RealSample, Reference, Scalar,
     Timing,
 };
 use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
@@ -123,11 +123,11 @@ pub(super) fn convert_out_all_formats_roundtrip(arena: &mut Arena<'_>) -> Result
             for (r, s) in re.iter_mut().zip(x32.iter()) {
                 *r = s.re;
             }
-            nf = ConvertOutReal::<f32>::convert_out_real(&Fallback, format, &re, b_fb)?;
+            nf = ConvertOutReal::<f32>::convert_out_real(&Scalar, format, &re, b_fb)?;
             nr = ConvertOutReal::<f32>::convert_out_real(&Reference, format, &re, b_rf)?;
             nd = ConvertOutReal::<f32>::convert_out_real(&Sdrk, format, &re, b_fac)?;
         } else {
-            nf = ConvertOut::<C32>::convert_out(&Fallback, format, x32, b_fb)?;
+            nf = ConvertOut::<C32>::convert_out(&Scalar, format, x32, b_fb)?;
             nr = ConvertOut::<C32>::convert_out(&Reference, format, x32, b_rf)?;
             nd = ConvertOut::<C32>::convert_out(&Sdrk, format, x32, b_fac)?;
         }
@@ -140,7 +140,7 @@ pub(super) fn convert_out_all_formats_roundtrip(arena: &mut Arena<'_>) -> Result
             b_fac.get(..want).unwrap_or_default(),
             b_or.get(..want).unwrap_or_default(),
         );
-        ensure(bf == bo, || fail("c32: fallback differs from the oracle"))?;
+        ensure(bf == bo, || fail("c32: scalar differs from the oracle"))?;
         ensure(br == bo, || fail("c32: reference differs from the oracle"))?;
         ensure(bd == bo, || fail("c32: facade differs from the oracle"))?;
 
@@ -173,17 +173,17 @@ pub(super) fn convert_out_all_formats_roundtrip(arena: &mut Arena<'_>) -> Result
             for (r, s) in re.iter_mut().zip(xq.iter()) {
                 *r = s.re;
             }
-            ConvertOutReal::<Q15>::convert_out_real(&Fallback, format, &re, b_fb)?;
+            ConvertOutReal::<Q15>::convert_out_real(&Scalar, format, &re, b_fb)?;
             ConvertOutReal::<Q15>::convert_out_real(&Reference, format, &re, b_rf)?;
             ConvertOutReal::<Q15>::convert_out_real(&Sdrk, format, &re, b_fac)?;
         } else {
-            ConvertOut::<CQ15>::convert_out(&Fallback, format, xq, b_fb)?;
+            ConvertOut::<CQ15>::convert_out(&Scalar, format, xq, b_fb)?;
             ConvertOut::<CQ15>::convert_out(&Reference, format, xq, b_rf)?;
             ConvertOut::<CQ15>::convert_out(&Sdrk, format, xq, b_fac)?;
         }
         let bo = b_or.get(..want_q).unwrap_or_default();
         ensure(b_fb.get(..want_q) == Some(bo), || {
-            fail("cq15: fallback differs from the oracle")
+            fail("cq15: scalar differs from the oracle")
         })?;
         ensure(b_rf.get(..want_q) == Some(bo), || {
             fail("cq15: reference differs from the oracle")
@@ -227,14 +227,14 @@ pub(super) fn convert_out_all_formats_roundtrip(arena: &mut Arena<'_>) -> Result
         if format.bits() <= 24 {
             if real {
                 let mut f = [0f32; N];
-                ConvertReal::<f32>::convert_real(&Fallback, format, raw, &mut f)?;
-                let n = ConvertOutReal::<f32>::convert_out_real(&Fallback, format, &f, again)?;
+                ConvertReal::<f32>::convert_real(&Scalar, format, raw, &mut f)?;
+                let n = ConvertOutReal::<f32>::convert_out_real(&Scalar, format, &f, again)?;
                 ensure(again.get(..n) == Some(raw), || {
                     fail("decode then encode differs")
                 })?;
             } else {
-                Convert::<C32>::convert(&Fallback, format, raw, back32)?;
-                let n = ConvertOut::<C32>::convert_out(&Fallback, format, back32, again)?;
+                Convert::<C32>::convert(&Scalar, format, raw, back32)?;
+                let n = ConvertOut::<C32>::convert_out(&Scalar, format, back32, again)?;
                 ensure(again.get(..n) == Some(raw), || {
                     fail("decode then encode differs")
                 })?;
@@ -245,7 +245,7 @@ pub(super) fn convert_out_all_formats_roundtrip(arena: &mut Arena<'_>) -> Result
     let tiny = b_fb.get_mut(..3).unwrap_or_default();
     ensure(
         matches!(
-            ConvertOut::<C32>::convert_out(&Fallback, &formats::CS16, x32, tiny),
+            ConvertOut::<C32>::convert_out(&Scalar, &formats::CS16, x32, tiny),
             Err(sdrk_core::Error::BufferTooSmall { .. })
         ),
         || Failure::new(CASE, "a small output buffer is not reported"),
@@ -253,7 +253,7 @@ pub(super) fn convert_out_all_formats_roundtrip(arena: &mut Arena<'_>) -> Result
     ensure(
         matches!(
             ConvertOut::<C32>::convert_out(
-                &Fallback,
+                &Scalar,
                 &formats::PACKED10,
                 x32.get(..3).unwrap_or_default(),
                 b_fb
@@ -311,7 +311,7 @@ pub(super) fn fir_interpolate_c32_vs_reference(arena: &mut Arena<'_>) -> Result<
     let mut a = FirInterpState::<C32, _, _>::new(taps, h1, L)?;
     let mut b = FirInterpState::<C32, _, _>::new(taps, h2, L)?;
     let mut d = FirInterpState::<C32, _, _>::new(taps, h3, L)?;
-    let pa = FirInterpolate::<C32>::fir_interpolate(&Fallback, &mut a, input, fb)?;
+    let pa = FirInterpolate::<C32>::fir_interpolate(&Scalar, &mut a, input, fb)?;
     let pb = FirInterpolate::<C32>::fir_interpolate(&Reference, &mut b, input, rf)?;
     let pd = FirInterpolate::<C32>::fir_interpolate(&Sdrk, &mut d, input, fac)?;
     let want = Progress {
@@ -322,7 +322,7 @@ pub(super) fn fir_interpolate_c32_vs_reference(arena: &mut Arena<'_>) -> Result<
         Failure::new(CASE, "every input sample must yield L outputs")
             .detail(format_args!("{pa:?} {pb:?} {pd:?}"))
     })?;
-    min_snr(CASE, "fallback below 110 dB", flat(rf), flat(fb), 110.0)?;
+    min_snr(CASE, "scalar below 110 dB", flat(rf), flat(fb), 110.0)?;
     // The SIMD backend sums in a different order: it meets the contract of the kernel.
     min_snr(CASE, "facade below 110 dB", flat(rf), flat(fac), 110.0)?;
     ensure(
@@ -356,11 +356,11 @@ pub(super) fn fir_interpolate_cq15_vs_reference(arena: &mut Arena<'_>) -> Result
     let mut a = FirInterpState::<CQ15, _, _>::new(taps, h1, L)?;
     let mut b = FirInterpState::<CQ15, _, _>::new(taps, h2, L)?;
     let mut d = FirInterpState::<CQ15, _, _>::new(taps, h3, L)?;
-    FirInterpolate::<CQ15>::fir_interpolate(&Fallback, &mut a, input, fb)?;
+    FirInterpolate::<CQ15>::fir_interpolate(&Scalar, &mut a, input, fb)?;
     FirInterpolate::<CQ15>::fir_interpolate(&Reference, &mut b, input, rf)?;
     FirInterpolate::<CQ15>::fir_interpolate(&Sdrk, &mut d, input, fac)?;
     ensure(bit_exact(fb, rf).is_none(), || {
-        Failure::new(CASE, "fallback differs from the reference")
+        Failure::new(CASE, "scalar differs from the reference")
     })?;
     ensure(bit_exact(fb, fac).is_none(), || {
         Failure::new(CASE, "facade differs")
@@ -514,10 +514,10 @@ pub(super) fn fm_mod_c32_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failu
         *s = (rng.normal() * 0.3) as f32;
     }
     let (mut a, mut b, mut d) = (fm_state()?, fm_state()?, fm_state()?);
-    FmMod::<C32>::fm_mod(&Fallback, &mut a, input, fb)?;
+    FmMod::<C32>::fm_mod(&Scalar, &mut a, input, fb)?;
     FmMod::<C32>::fm_mod(&Reference, &mut b, input, rf)?;
     FmMod::<C32>::fm_mod(&Sdrk, &mut d, input, fac)?;
-    min_snr(CASE, "fallback below 120 dB", flat(rf), flat(fb), 120.0)?;
+    min_snr(CASE, "scalar below 120 dB", flat(rf), flat(fb), 120.0)?;
     ensure(bit_exact(fb, fac).is_none(), || {
         Failure::new(CASE, "facade differs")
     })?;
@@ -551,7 +551,7 @@ pub(super) fn fm_mod_cq15_vs_reference(arena: &mut Arena<'_>) -> Result<(), Fail
         *s = q15_from_f64(rng.normal() * 0.3);
     }
     let (mut a, mut b, mut d) = (fm_state()?, fm_state()?, fm_state()?);
-    FmMod::<CQ15>::fm_mod(&Fallback, &mut a, input, fb)?;
+    FmMod::<CQ15>::fm_mod(&Scalar, &mut a, input, fb)?;
     FmMod::<CQ15>::fm_mod(&Reference, &mut b, input, rf)?;
     FmMod::<CQ15>::fm_mod(&Sdrk, &mut d, input, fac)?;
     let (mut sig, mut err) = (0.0f64, 0.0f64);
@@ -565,7 +565,7 @@ pub(super) fn fm_mod_cq15_vs_reference(arena: &mut Arena<'_>) -> Result<(), Fail
         10.0 * libm::log10(sig / err)
     };
     ensure(snr >= 80.0, || {
-        Failure::new(CASE, "fallback below 80 dB").detail(format_args!("{snr} dB"))
+        Failure::new(CASE, "scalar below 80 dB").detail(format_args!("{snr} dB"))
     })?;
     ensure(bit_exact(fb, fac).is_none(), || {
         Failure::new(CASE, "facade differs")
@@ -1102,7 +1102,7 @@ pub(super) fn extremes_tx_kernels(arena: &mut Arena<'_>) -> Result<(), Failure> 
                 for (r, s) in re.iter_mut().zip(x.iter()) {
                     *r = s.re;
                 }
-                let n = ConvertOutReal::<f32>::convert_out_real(&Fallback, f, &re, b_fb)?;
+                let n = ConvertOutReal::<f32>::convert_out_real(&Scalar, f, &re, b_fb)?;
                 ConvertOutReal::<f32>::convert_out_real(&Reference, f, &re, b_rf)?;
                 ConvertOutReal::<f32>::convert_out_real(&Sdrk, f, &re, b_fac)?;
                 ensure(
@@ -1110,14 +1110,14 @@ pub(super) fn extremes_tx_kernels(arena: &mut Arena<'_>) -> Result<(), Failure> 
                     || detail("f32 specials: implementations differ"),
                 )?;
             } else {
-                let n = ConvertOut::<C32>::convert_out(&Fallback, f, x, b_fb)?;
+                let n = ConvertOut::<C32>::convert_out(&Scalar, f, x, b_fb)?;
                 ConvertOut::<C32>::convert_out(&Reference, f, x, b_rf)?;
                 ConvertOut::<C32>::convert_out(&Sdrk, f, x, b_fac)?;
                 ensure(
                     b_fb.get(..n) == b_rf.get(..n) && b_fb.get(..n) == b_fac.get(..n),
                     || detail("c32 specials: implementations differ"),
                 )?;
-                let n = ConvertOut::<CQ15>::convert_out(&Fallback, f, q, b_fb)?;
+                let n = ConvertOut::<CQ15>::convert_out(&Scalar, f, q, b_fb)?;
                 ConvertOut::<CQ15>::convert_out(&Reference, f, q, b_rf)?;
                 ensure(b_fb.get(..n) == b_rf.get(..n), || {
                     detail("full scale: implementations differ")
@@ -1156,15 +1156,15 @@ pub(super) fn extremes_tx_kernels(arena: &mut Arena<'_>) -> Result<(), Failure> 
         FirInterpolate::<CQ15>::fir_interpolate(&Sdrk, &mut a, input_q, fb_q)?;
         FirInterpolate::<CQ15>::fir_interpolate(&Reference, &mut b, input_q, rf_q)?;
         ensure(bit_exact(fb_q, rf_q).is_none(), || {
-            fail("full scale: fallback differs from the reference (cq15)")
+            fail("full scale: scalar differs from the reference (cq15)")
         })?;
         extreme::f32_specials_complex(input_f);
         let mut a = FirInterpState::<C32, _, _>::new(taps_f, h3, LL)?;
         let mut b = FirInterpState::<C32, _, _>::new(taps_f, h4, LL)?;
-        FirInterpolate::<C32>::fir_interpolate(&Fallback, &mut a, input_f, fb_f)?;
+        FirInterpolate::<C32>::fir_interpolate(&Scalar, &mut a, input_f, fb_f)?;
         FirInterpolate::<C32>::fir_interpolate(&Sdrk, &mut b, input_f, fac_f)?;
         // Sums of non-finite and huge values depend on the order of the additions; require the
-        // same classification and, where the fallback result is moderate, the same value.
+        // same classification and, where the scalar result is moderate, the same value.
         let agree = |w: f32, g: f32| {
             !w.is_finite() || w.abs() > 1e30 || (w - g).abs() <= 1e-4 * (1.0 + w.abs())
         };
@@ -1183,7 +1183,7 @@ pub(super) fn extremes_tx_kernels(arena: &mut Arena<'_>) -> Result<(), Failure> 
         let (fb, rf) = (c.take::<C32>(N)?, c.take::<C32>(N)?);
         extreme::f32_specials(input);
         let (mut a, mut b) = (fm_state()?, fm_state()?);
-        FmMod::<C32>::fm_mod(&Fallback, &mut a, input, fb)?;
+        FmMod::<C32>::fm_mod(&Scalar, &mut a, input, fb)?;
         FmMod::<C32>::fm_mod(&Reference, &mut b, input, rf)?;
         ensure(a == b, || fail("specials: phases differ"))?;
         ensure(

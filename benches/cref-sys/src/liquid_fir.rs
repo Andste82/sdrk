@@ -6,7 +6,7 @@
 //! portable loop. Both are built with the taps of the caller (SDRk's, so that the accuracy of
 //! both sides is comparable). The rational-rate resamplers [`LiquidRresampCrcf`] and
 //! [`LiquidRresampRrrf`] (`rresamp_crcf`, `rresamp_rrrf`, `benches/refs/liquid-rresamp.c`) run the
-//! portable dot product: the scalar references of the resample fallbacks (D2904).
+//! portable dot product: the scalar references of the resample scalars (D2904).
 
 use core::ffi::{c_int, c_uint, c_void};
 

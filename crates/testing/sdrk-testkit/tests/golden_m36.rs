@@ -1,5 +1,5 @@
 //! Golden tests of the M36 kernels `preemph_limit_stereo` and `stereo_encode` through the facade
-//! `Sdrk`, `Fallback` and `Reference`.
+//! `Sdrk`, `Scalar` and `Reference`.
 //!
 //! Every case is run in one piece and in 20 chunk plans of random size; every run must match the
 //! golden file bit for bit and leave the same final state. The state is built from the values
@@ -24,7 +24,7 @@ use sdrk::Sdrk;
 use sdrk_core::kernels::preemph_limit::{PreemphLimitStereo, PreemphLimitStereoState};
 use sdrk_core::kernels::stereo::{StereoEncode, StereoEncodeState};
 use sdrk_core::tables::COS_F32;
-use sdrk_core::{C32, Fallback, Rate, Reference};
+use sdrk_core::{C32, Rate, Reference, Scalar};
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 use sha2::{Digest, Sha256};
@@ -211,9 +211,9 @@ fn limiter_f64(case: &GoldenCase, input: &[C32]) -> Vec<Complex64> {
 fn limiter_case(name: &str) {
     let case = golden::load("preemph_limit", name).unwrap();
     let facade = limiter_check(&Sdrk, &case);
-    let fallback = limiter_check(&Fallback, &case);
+    let scalar = limiter_check(&Scalar, &case);
     let reference = limiter_check(&Reference, &case);
-    assert_eq!(bit_exact(&facade, &fallback), None);
+    assert_eq!(bit_exact(&facade, &scalar), None);
     assert_eq!(bit_exact(&facade, &reference), None);
     let want = limiter_f64(&case, c32_input(&case));
     let got: Vec<Complex64> = facade
@@ -315,9 +315,9 @@ fn encoder_check<K: StereoEncode>(kernel: &K, case: &GoldenCase) -> Vec<f32> {
 fn stereo_encode_golden() {
     let case = golden::load("stereo_encode", "c32_16384").unwrap();
     let facade = encoder_check(&Sdrk, &case);
-    let fallback = encoder_check(&Fallback, &case);
+    let scalar = encoder_check(&Scalar, &case);
     let reference = encoder_check(&Reference, &case);
-    assert_eq!(bit_exact(&facade, &fallback), None);
+    assert_eq!(bit_exact(&facade, &scalar), None);
     assert_eq!(bit_exact(&facade, &reference), None);
     // The accuracy guard (D34): the float64 formula with exact sines of the exact phase.
     let main = f64::from(case.param_f64("main").unwrap() as f32);

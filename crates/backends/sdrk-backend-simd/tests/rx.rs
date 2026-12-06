@@ -1,4 +1,4 @@
-//! `mag_sq` and `quad_demod` against the fallback.
+//! `mag_sq` and `quad_demod` against the scalar.
 #![allow(
     clippy::indexing_slicing,
     clippy::unwrap_used,
@@ -13,7 +13,7 @@ use common::{LENGTHS, Rng, c32_noise, chunks, cq15_noise};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::demod::{QuadDemod, QuadDemodState};
 use sdrk_core::kernels::spectrum::MagSq;
-use sdrk_core::{C32, CQ15, Fallback, Q15};
+use sdrk_core::{C32, CQ15, Q15, Scalar};
 
 #[test]
 fn mag_sq_is_bit_exact() {
@@ -21,14 +21,14 @@ fn mag_sq_is_bit_exact() {
     for &n in &LENGTHS {
         let x = c32_noise(&mut rng, n, 3.0);
         let (mut want, mut got) = (vec![0f32; n], vec![0f32; n]);
-        Fallback.mag_sq(&x, &mut want).unwrap();
+        Scalar.mag_sq(&x, &mut want).unwrap();
         Simd.mag_sq(&x, &mut got).unwrap();
         // No multiply-add, so bit-exact also in the relaxed WASM build.
         let b = |v: &[f32]| v.iter().map(|f| f.to_bits()).collect::<Vec<_>>();
         assert_eq!(b(&want), b(&got), "n={n}");
         let q = cq15_noise(&mut rng, n);
         let (mut want, mut got) = (vec![Q15(0); n], vec![Q15(0); n]);
-        Fallback.mag_sq(&q, &mut want).unwrap();
+        Scalar.mag_sq(&q, &mut want).unwrap();
         Simd.mag_sq(&q, &mut got).unwrap();
         assert_eq!(want, got, "n={n}");
     }
@@ -45,7 +45,7 @@ fn mag_sq_extremes() {
     ];
     let mut want = [0f32; 5];
     let mut got = [0f32; 5];
-    Fallback.mag_sq(&x, &mut want).unwrap();
+    Scalar.mag_sq(&x, &mut want).unwrap();
     Simd.mag_sq(&x, &mut got).unwrap();
     for (w, g) in want.iter().zip(&got) {
         assert!(w.to_bits() == g.to_bits() || (w.is_nan() && g.is_nan()));
@@ -55,7 +55,7 @@ fn mag_sq_extremes() {
         im: Q15(-32768),
     }; 20];
     let (mut want, mut got) = ([Q15(0); 20], [Q15(0); 20]);
-    Fallback.mag_sq(&q, &mut want).unwrap();
+    Scalar.mag_sq(&q, &mut want).unwrap();
     Simd.mag_sq(&q, &mut got).unwrap();
     assert_eq!(want, got);
     assert_eq!(got[0], Q15(32767));
@@ -86,14 +86,14 @@ fn snr_db(want: &[f32], got: &[f32]) -> f64 {
 }
 
 #[test]
-fn quad_demod_c32_matches_the_fallback() {
+fn quad_demod_c32_matches_the_scalar() {
     let mut rng = Rng::new(31);
     for &n in &LENGTHS {
         let x = fm_signal(&mut rng, n);
         let mut a = QuadDemodState::<C32>::new();
         let mut b = a;
         let (mut want, mut got) = (vec![0f32; n], vec![0f32; n]);
-        Fallback.quad_demod(&mut a, &x, &mut want, 2.5).unwrap();
+        Scalar.quad_demod(&mut a, &x, &mut want, 2.5).unwrap();
         Simd.quad_demod(&mut b, &x, &mut got, 2.5).unwrap();
         if n > 0 {
             let snr = snr_db(&want, &got);
@@ -126,7 +126,7 @@ fn quad_demod_c32_special_values() {
     ];
     let (mut a, mut b) = (QuadDemodState::<C32>::new(), QuadDemodState::<C32>::new());
     let (mut want, mut got) = (vec![0f32; x.len()], vec![0f32; x.len()]);
-    Fallback.quad_demod(&mut a, &x, &mut want, 1.0).unwrap();
+    Scalar.quad_demod(&mut a, &x, &mut want, 1.0).unwrap();
     Simd.quad_demod(&mut b, &x, &mut got, 1.0).unwrap();
     for (i, (w, g)) in want.iter().zip(&got).enumerate() {
         assert!((w - g).abs() < 2e-6, "i={i} want={w} got={g}");
@@ -157,8 +157,8 @@ fn quad_demod_snr(demod: &dyn QuadDemod<C32>, x: &[C32]) -> f64 {
 }
 
 #[test]
-fn quad_demod_c32_is_within_1_db_of_the_fallback_against_the_f64_reference() {
-    // The fallback rounds `libm::atan2f` of the same `f32` products: the accuracy of the
+fn quad_demod_c32_is_within_1_db_of_the_scalar_against_the_f64_reference() {
+    // The scalar rounds `libm::atan2f` of the same `f32` products: the accuracy of the
     // libm-quality references. Small arguments (an FM carrier, as in the benchmark) and
     // arguments over the whole circle (noise).
     let mut rng = Rng::new(34);
@@ -176,16 +176,16 @@ fn quad_demod_c32_is_within_1_db_of_the_fallback_against_the_f64_reference() {
             c32_noise(&mut rng, n, 2.0)
         };
         let ours = quad_demod_snr(&Simd, &x);
-        let fallback = quad_demod_snr(&Fallback, &x);
+        let scalar = quad_demod_snr(&Scalar, &x);
         assert!(
-            ours > fallback - 1.0,
-            "case {case}: {ours:.3} dB vs fallback {fallback:.3} dB"
+            ours > scalar - 1.0,
+            "case {case}: {ours:.3} dB vs scalar {scalar:.3} dB"
         );
     }
 }
 
 #[test]
-fn quad_demod_c32_axes_and_signed_zeros_match_the_fallback() {
+fn quad_demod_c32_axes_and_signed_zeros_match_the_scalar() {
     // Every pair of samples from the axes, signed zeros included, so that the products are
     // the signed zeros (both zero gives 0) and the exact multiples of pi/2. Each pattern runs
     // at every position of a vector, through the first vector, the main loop and the tail.
@@ -205,7 +205,7 @@ fn quad_demod_c32_axes_and_signed_zeros_match_the_fallback() {
         let x = &x[shift..];
         let (mut a, mut b) = (QuadDemodState::<C32>::new(), QuadDemodState::<C32>::new());
         let (mut want, mut got) = (vec![0f32; x.len()], vec![0f32; x.len()]);
-        Fallback.quad_demod(&mut a, x, &mut want, 1.0).unwrap();
+        Scalar.quad_demod(&mut a, x, &mut want, 1.0).unwrap();
         Simd.quad_demod(&mut b, x, &mut got, 1.0).unwrap();
         for (i, (w, g)) in want.iter().zip(&got).enumerate() {
             assert!(
@@ -240,7 +240,7 @@ fn quad_demod_c32_is_block_size_invariant() {
 }
 
 #[test]
-fn quad_demod_cq15_is_within_one_lsb_of_the_fallback() {
+fn quad_demod_cq15_is_within_one_lsb_of_the_scalar() {
     let mut rng = Rng::new(33);
     for &n in &LENGTHS {
         for gain in [32767i16, 16384, 1000, -20000] {
@@ -261,9 +261,7 @@ fn quad_demod_cq15_is_within_one_lsb_of_the_fallback() {
             let mut a = QuadDemodState::<CQ15>::new();
             let mut b = a;
             let (mut want, mut got) = (vec![Q15(0); n], vec![Q15(0); n]);
-            Fallback
-                .quad_demod(&mut a, &x, &mut want, Q15(gain))
-                .unwrap();
+            Scalar.quad_demod(&mut a, &x, &mut want, Q15(gain)).unwrap();
             Simd.quad_demod(&mut b, &x, &mut got, Q15(gain)).unwrap();
             for (i, (w, g)) in want.iter().zip(&got).enumerate() {
                 let d = (i32::from(w.0) - i32::from(g.0)).abs();

@@ -1,4 +1,4 @@
-//! `agc` of `C32` against the fallback: bit-exact output and state at every length from 0 to
+//! `agc` of `C32` against the scalar: bit-exact output and state at every length from 0 to
 //! 1100 (more than four blocks of the backend), at every start offset within a vector, for
 //! signals that cross every branch of the update (attack above and below the divisor limit,
 //! release above and below it, silence), with zeros, NaN, infinities and subnormal samples in
@@ -19,7 +19,7 @@ mod common;
 use common::{Rng, c32_noise};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::agc::{Agc, AgcState};
-use sdrk_core::{C32, Fallback, Rate};
+use sdrk_core::{C32, Rate, Scalar};
 
 /// The longest length; every length up to it is tested.
 const MAX_LEN: usize = 1100;
@@ -61,7 +61,7 @@ const PARAMS: [(f64, f64, f64, f64, f64, f64); 3] = [
 fn check(params: (f64, f64, f64, f64, f64, f64), x: &[C32], what: &str) {
     let (mut sw, mut sg) = (state(params), state(params));
     let (mut want, mut got) = (vec![C32::default(); x.len()], vec![C32::default(); x.len()]);
-    Fallback.agc(&mut sw, x, &mut want).unwrap();
+    Scalar.agc(&mut sw, x, &mut want).unwrap();
     Simd.agc(&mut sg, x, &mut got).unwrap();
     assert!(same(&want, &got), "{what}: output differs");
     assert_eq!(sw, sg, "{what}: state differs");
@@ -154,7 +154,7 @@ fn c32_is_bit_exact_in_random_chunks() {
     for &params in &PARAMS {
         let (mut sw, mut sg) = (state(params), state(params));
         let (mut want, mut got) = (vec![C32::default(); x.len()], vec![C32::default(); x.len()]);
-        Fallback.agc(&mut sw, &x, &mut want).unwrap();
+        Scalar.agc(&mut sw, &x, &mut want).unwrap();
         let mut done = 0;
         while done < x.len() {
             let n = (1 + rng.below(700)).min(x.len() - done);
@@ -168,7 +168,7 @@ fn c32_is_bit_exact_in_random_chunks() {
 }
 
 #[test]
-fn the_recursion_alone_gives_the_gains_of_the_fallback() {
+fn the_recursion_alone_gives_the_gains_of_the_scalar() {
     let mut rng = Rng::new(2004);
     let x = steps(&mut rng, 1000);
     let mag: Vec<f32> = x
@@ -178,7 +178,7 @@ fn the_recursion_alone_gives_the_gains_of_the_fallback() {
     for &params in &PARAMS {
         let (mut sw, mut sg) = (state(params), state(params));
         let mut want = vec![C32::default(); x.len()];
-        Fallback.agc(&mut sw, &x, &mut want).unwrap();
+        Scalar.agc(&mut sw, &x, &mut want).unwrap();
         let mut gains = vec![0.0; x.len()];
         sg.gains_with(&mag, &mut gains, true, f32::min, f32::max)
             .unwrap();
@@ -198,7 +198,7 @@ fn gain_of(st: &AgcState<C32>) -> f32 {
 }
 
 /// A signal whose every sample puts the output level at or next to `ref`, `lo` or `hi` of the
-/// gain it meets (the fallback follows it while it is built), on and off the axes, with tiny,
+/// gain it meets (the scalar follows it while it is built), on and off the axes, with tiny,
 /// huge and special samples among them.
 fn bounds(params: (f64, f64, f64, f64, f64, f64), n: usize, rng: &mut Rng) -> Vec<C32> {
     let reference = params.0 as f32;
@@ -228,7 +228,7 @@ fn bounds(params: (f64, f64, f64, f64, f64, f64), n: usize, rng: &mut Rng) -> Ve
                 _ => C32::new(m * 0.6, -m * 0.8),
             }
         };
-        Fallback.agc(&mut st, &[s], &mut y).unwrap();
+        Scalar.agc(&mut st, &[s], &mut y).unwrap();
         x.push(s);
     }
     x
@@ -276,7 +276,7 @@ fn c32_is_bit_exact_on_long_random_signals() {
             }
             let (mut want, mut got) =
                 (vec![C32::default(); x.len()], vec![C32::default(); x.len()]);
-            Fallback.agc(&mut sw, &x, &mut want).unwrap();
+            Scalar.agc(&mut sw, &x, &mut want).unwrap();
             let mut done = 0;
             while done < x.len() {
                 let n = (1 + rng.below(5000)).min(x.len() - done);

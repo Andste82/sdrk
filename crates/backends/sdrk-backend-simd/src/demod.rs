@@ -40,7 +40,7 @@ const LO_PER_HI: f32 = (PI4_LO as f64 / PI4_HI as f64) as f32;
 const MAX_LANES: usize = 16;
 
 /// Whether the level has fused multiply-add for `C32` (decision D5: AVX2, AVX-512 and NEON;
-/// never on the levels without it, and never in the fallback).
+/// never on the levels without it, and never in the scalar).
 #[inline(always)]
 fn has_fma<S: SimdToken>(simd: S) -> bool {
     let level = simd.level();
@@ -251,7 +251,7 @@ fn discriminate_generic<S: SimdToken, const FMA: bool>(
 
 /// The paths of SSE4.2 and AVX2. SSE4.2 (no FMA): the products stay interleaved, `x * p` gives
 /// `(xr pr, xi pi)` and `swap(x) * p` gives `(xi pr, xr pi)` per sample, and the horizontal sum
-/// and difference of the pairs are `re` and `im`, in the order of operations of the fallback.
+/// and difference of the pairs are `re` and `im`, in the order of operations of the scalar.
 /// AVX2 (FMA): an in-lane shuffle deinterleaves both streams in the lane order of the horizontal
 /// operations, and `re = fma(xr, pr, xi pi)`, `im = fnma(xr, pi, xi pr)`.
 #[cfg(target_arch = "x86_64")]
@@ -602,7 +602,7 @@ mod tests {
     use fearless_simd::Simd as SimdToken;
 
     use sdrk_core::kernels::demod::{QuadDemod, QuadDemodState};
-    use sdrk_core::{CQ15, Fallback, Q15};
+    use sdrk_core::{CQ15, Q15, Scalar};
 
     use super::{discriminate_generic, discriminate_vectors, has_fma};
     use crate::Simd;
@@ -676,7 +676,7 @@ mod tests {
     }
 
     #[test]
-    fn cq15_is_within_one_lsb_of_the_fallback_and_independent_of_the_blocks() {
+    fn cq15_is_within_one_lsb_of_the_scalar_and_independent_of_the_blocks() {
         let input = cq15_input();
         for gain in [Q15::MAX, Q15(20_000), Q15(-32_768)] {
             // Every length up to more than two vectors of AVX-512 (all tails), from a nonzero state.
@@ -687,7 +687,7 @@ mod tests {
                 let mut s2 = s1;
                 let mut want = [Q15(0); 72];
                 let mut got = [Q15(0); 72];
-                QuadDemod::<CQ15>::quad_demod(&Fallback, &mut s1, x, &mut want[..n], gain).unwrap();
+                QuadDemod::<CQ15>::quad_demod(&Scalar, &mut s1, x, &mut want[..n], gain).unwrap();
                 QuadDemod::<CQ15>::quad_demod(&Simd, &mut s2, x, &mut got[..n], gain).unwrap();
                 for (k, (w, g)) in want.iter().zip(&got).enumerate() {
                     assert!(

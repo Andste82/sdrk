@@ -5,7 +5,7 @@
 //! seed); both runs must match the golden file and each other bit for bit. The exception is
 //! `dc_block_real` `f32`, a tolerance kernel of the SIMD backend whose bits may depend on the
 //! split (maintainer decision of 2026-10-29): there every split must reach the regression guard
-//! of the case (the fallback-only builds of the facade check the fallback).
+//! of the case (the scalar-only builds of the facade check the scalar).
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,

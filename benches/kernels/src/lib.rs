@@ -37,7 +37,7 @@ use sdrk::kernels::modulate::{FmMod, FmModState};
 use sdrk::kernels::preemph_limit::{PreemphLimit, PreemphLimitState};
 use sdrk::kernels::spectrum::{Mag, MagSq, PowerDb, Window};
 use sdrk::kernels::squelch::{Squelch, SquelchState};
-use sdrk::{C32, CQ15, ComplexSample, Fallback, Q15, Rate, Sdrk};
+use sdrk::{C32, CQ15, ComplexSample, Q15, Rate, Scalar, Sdrk};
 use sdrk_core::Reference;
 use sdrk_device::{Align, Container, Endian, Layout as DataLayout, SampleFormat, formats};
 use volk_sys::{lv_16sc_t, lv_32fc_t};
@@ -83,17 +83,17 @@ pub const N: usize = 4096;
 /// An implementation the binary can run.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Impl {
-    /// Our kernel through the facade (the SIMD backend unless the build forces the fallback).
+    /// Our kernel through the facade (the SIMD backend unless the build forces the scalar).
     Ours,
-    /// Our portable fallback.
-    Fallback,
+    /// Our portable scalar.
+    Scalar,
     /// VOLK, called as GNU Radio calls it.
     Volk,
     /// VOLK's protokernel without fused multiply-add, compiled for the level with
     /// `-ffp-contract=off` (`cref_sys::volk_nofma`, D287).
     VolkNoFma,
     /// VOLK's portable `generic` protokernel, compiled for the level with `-O3
-    /// -ffp-contract=off` (`cref_sys::volk_generic`): the scalar reference of a fallback entry.
+    /// -ffp-contract=off` (`cref_sys::volk_generic`): the scalar reference of a scalar entry.
     VolkGeneric,
     /// The loop of a GNU Radio block that is not a VOLK kernel (`agc_cc`, `pwr_squelch_cc`),
     /// compiled as GNU Radio compiles it.
@@ -114,8 +114,8 @@ pub enum Impl {
     Cmsis,
     /// liquid-dsp: the DC blocker (`iirfilt_rrrf`/`iirfilt_crcf` `create_dc_blocker`, portable C),
     /// the halfband decimators (`resamp2`, `firhilbf`; the SIMD dot product of the level for
-    /// the SIMD entries, the portable one for the fallback entries) and the channelizer
-    /// `firpfbch2_crcf` (with FFTW for the SIMD entry, with liquid's own FFT for the fallback),
+    /// the SIMD entries, the portable one for the scalar entries) and the channelizer
+    /// `firpfbch2_crcf` (with FFTW for the SIMD entry, with liquid's own FFT for the scalar),
     /// and the fast convolution `fftfilt_cccf` of `xcorr_fft` (the same two builds).
     Liquid,
     /// libairspy 1.0.10's real-to-complex converters (`iqconverter_float`, `iqconverter_int16`).
@@ -134,7 +134,7 @@ impl Impl {
     /// All implementations, in the order of `count info`.
     pub const ALL: [Impl; 18] = [
         Impl::Ours,
-        Impl::Fallback,
+        Impl::Scalar,
         Impl::Volk,
         Impl::VolkNoFma,
         Impl::VolkGeneric,
@@ -157,7 +157,7 @@ impl Impl {
     pub fn name(self) -> &'static str {
         match self {
             Impl::Ours => "ours",
-            Impl::Fallback => "fallback",
+            Impl::Scalar => "scalar",
             Impl::Volk => "volk",
             Impl::VolkNoFma => "volk-nofma",
             Impl::VolkGeneric => "volk-generic",
@@ -372,7 +372,7 @@ pub trait Kernel {
 }
 
 /// All kernel names. The position gives the seed of the input (`1000 + index`), so new kernels
-/// are appended; a `<kernel>_fallback`, `<kernel>_airspy`, `<kernel>_fastnoise`,
+/// are appended; a `<kernel>_scalar`, `<kernel>_airspy`, `<kernel>_fastnoise`,
 /// `<kernel>_ziggurat`, `<kernel>_dvbs2`, `<kernel>_svr`, `<kernel>_liquid` or `<kernel>_lut` entry takes the seed of `<kernel>`, so
 /// that both entries filter the same input.
 pub const KERNELS: [&str; 306] = [
@@ -412,10 +412,10 @@ pub const KERNELS: [&str; 306] = [
     "biquad_cq15",
     "biquad_real",
     "biquad_real_q15",
-    "biquad_fallback",
-    "biquad_cq15_fallback",
-    "biquad_real_fallback",
-    "biquad_real_q15_fallback",
+    "biquad_scalar",
+    "biquad_cq15_scalar",
+    "biquad_real_scalar",
+    "biquad_real_q15_scalar",
     "convert_out_real_rs16",
     "convert_out_real_rs8",
     "convert_out_real_ru8",
@@ -441,76 +441,76 @@ pub const KERNELS: [&str; 306] = [
     "dot_real_q15",
     "scale",
     "scale_cq15",
-    "dc_block_real_fallback",
-    "deemphasis_fallback",
-    "dc_block_fallback",
-    "fft_64_fallback",
-    "fft_1024_fallback",
-    "fft_4096_fallback",
-    "fft_cq15_1024_fallback",
-    "fft_cq15_1024_default_fallback",
-    "rfft_1024_fallback",
-    "convert_cs8_fallback",
-    "convert_cs16_fallback",
-    "convert_cu8_fallback",
-    "convert_real_rs16_fallback",
-    "convert_cq15_cs8_fallback",
-    "convert_cq15_cu8_fallback",
-    "convert_out_cs16_fallback",
-    "convert_out_cs8_fallback",
-    "convert_out_cu8_fallback",
-    "convert_out_real_rs16_fallback",
-    "convert_out_real_rs8_fallback",
-    "convert_out_real_ru8_fallback",
-    "dot_fallback",
-    "dot_cq15_fallback",
-    "dot_real_fallback",
-    "dot_real_q15_fallback",
-    "scale_fallback",
-    "scale_cq15_fallback",
-    "rotate_fallback",
-    "rotate_cq15_fallback",
-    "fm_mod_fallback",
-    "fm_mod_cq15_fallback",
+    "dc_block_real_scalar",
+    "deemphasis_scalar",
+    "dc_block_scalar",
+    "fft_64_scalar",
+    "fft_1024_scalar",
+    "fft_4096_scalar",
+    "fft_cq15_1024_scalar",
+    "fft_cq15_1024_default_scalar",
+    "rfft_1024_scalar",
+    "convert_cs8_scalar",
+    "convert_cs16_scalar",
+    "convert_cu8_scalar",
+    "convert_real_rs16_scalar",
+    "convert_cq15_cs8_scalar",
+    "convert_cq15_cu8_scalar",
+    "convert_out_cs16_scalar",
+    "convert_out_cs8_scalar",
+    "convert_out_cu8_scalar",
+    "convert_out_real_rs16_scalar",
+    "convert_out_real_rs8_scalar",
+    "convert_out_real_ru8_scalar",
+    "dot_scalar",
+    "dot_cq15_scalar",
+    "dot_real_scalar",
+    "dot_real_q15_scalar",
+    "scale_scalar",
+    "scale_cq15_scalar",
+    "rotate_scalar",
+    "rotate_cq15_scalar",
+    "fm_mod_scalar",
+    "fm_mod_cq15_scalar",
     "fir_cq15",
     "fir_decimate_cq15",
     "fir_interpolate_cq15",
     "resample_cq15",
-    "fir_fallback",
-    "fir_cq15_fallback",
-    "fir_decimate_fallback",
-    "fir_decimate_cq15_fallback",
-    "fir_interpolate_fallback",
-    "fir_interpolate_cq15_fallback",
-    "resample_fallback",
-    "resample_cq15_fallback",
-    "fir_interpolate_real_fallback",
-    "fir_interpolate_real_q15_fallback",
-    "resample_real_fallback",
-    "resample_real_q15_fallback",
-    "mag_sq_fallback",
-    "mag_sq_q15_fallback",
-    "mag_fallback",
-    "mag_q15_fallback",
-    "window_fallback",
-    "window_cq15_fallback",
-    "power_db_fallback",
-    "power_db_q15_fallback",
-    "quad_demod_fallback",
-    "quad_demod_cq15_fallback",
-    "agc_fallback",
+    "fir_scalar",
+    "fir_cq15_scalar",
+    "fir_decimate_scalar",
+    "fir_decimate_cq15_scalar",
+    "fir_interpolate_scalar",
+    "fir_interpolate_cq15_scalar",
+    "resample_scalar",
+    "resample_cq15_scalar",
+    "fir_interpolate_real_scalar",
+    "fir_interpolate_real_q15_scalar",
+    "resample_real_scalar",
+    "resample_real_q15_scalar",
+    "mag_sq_scalar",
+    "mag_sq_q15_scalar",
+    "mag_scalar",
+    "mag_q15_scalar",
+    "window_scalar",
+    "window_cq15_scalar",
+    "power_db_scalar",
+    "power_db_q15_scalar",
+    "quad_demod_scalar",
+    "quad_demod_cq15_scalar",
+    "agc_scalar",
     "halfband_decimate",
     "halfband_decimate_cq15",
     "halfband_decimate_real",
     "halfband_decimate_real_q15",
     "real_to_complex",
     "real_to_complex_cq15",
-    "halfband_decimate_fallback",
-    "halfband_decimate_cq15_fallback",
-    "halfband_decimate_real_fallback",
-    "halfband_decimate_real_q15_fallback",
-    "real_to_complex_fallback",
-    "real_to_complex_cq15_fallback",
+    "halfband_decimate_scalar",
+    "halfband_decimate_cq15_scalar",
+    "halfband_decimate_real_scalar",
+    "halfband_decimate_real_q15_scalar",
+    "real_to_complex_scalar",
+    "real_to_complex_cq15_scalar",
     "halfband_ref_fir_decimate",
     "halfband_ref_fir_decimate_cq15",
     "halfband_ref_shifted",
@@ -518,10 +518,10 @@ pub const KERNELS: [&str; 306] = [
     "real_to_complex_airspy",
     "stereo_matrix",
     "stereo_matrix_cq15",
-    "stereo_matrix_fallback",
-    "stereo_matrix_cq15_fallback",
-    "stereo_pll_fallback",
-    "stereo_pll_q15_fallback",
+    "stereo_matrix_scalar",
+    "stereo_matrix_cq15_scalar",
+    "stereo_pll_scalar",
+    "stereo_pll_q15_scalar",
     "preemph_limit",
     "preemph_limit_q15",
     "add",
@@ -536,29 +536,29 @@ pub const KERNELS: [&str; 306] = [
     "interleave_cq15",
     "deinterleave",
     "deinterleave_cq15",
-    "add_fallback",
-    "add_cq15_fallback",
-    "add_real_fallback",
-    "add_real_q15_fallback",
-    "mul_fallback",
-    "mul_cq15_fallback",
-    "mul_real_fallback",
-    "mul_real_q15_fallback",
+    "add_scalar",
+    "add_cq15_scalar",
+    "add_real_scalar",
+    "add_real_q15_scalar",
+    "mul_scalar",
+    "mul_cq15_scalar",
+    "mul_real_scalar",
+    "mul_real_q15_scalar",
     "oscillate",
     "oscillate_cq15",
-    "oscillate_fallback",
-    "oscillate_cq15_fallback",
-    "interleave_fallback",
-    "interleave_cq15_fallback",
-    "deinterleave_fallback",
-    "deinterleave_cq15_fallback",
+    "oscillate_scalar",
+    "oscillate_cq15_scalar",
+    "interleave_scalar",
+    "interleave_cq15_scalar",
+    "deinterleave_scalar",
+    "deinterleave_cq15_scalar",
     "noise_blank",
     "noise_blank_cq15",
     "auto_notch",
     "am_mod",
     "am_mod_cq15",
-    "am_mod_fallback",
-    "am_mod_cq15_fallback",
+    "am_mod_scalar",
+    "am_mod_cq15_scalar",
     "preemph_limit_stereo",
     "stereo_encode",
     "crc16_ccitt_false",
@@ -570,21 +570,21 @@ pub const KERNELS: [&str; 306] = [
     "frame_decode_block",
     "symbol_sync",
     "symbol_sync_real",
-    "symbol_sync_fallback",
+    "symbol_sync_scalar",
     "costas",
-    "costas_fallback",
+    "costas_scalar",
     "rds_demod_block",
     "rds_decode_block",
     "dot_complex",
-    "dot_complex_fallback",
+    "dot_complex_scalar",
     "equalize",
-    "equalize_fallback",
+    "equalize_scalar",
     "rds_shape",
     "stereo_encode_rds",
     "morse_encode_block",
     "morse_decode_block",
     "channelize",
-    "channelize_fallback",
+    "channelize_scalar",
     "channelize_block",
     "channel_select_block",
     "channel_bank_channelize",
@@ -597,9 +597,9 @@ pub const KERNELS: [&str; 306] = [
     "symbol_demap_qam64_block_lut",
     "symbol_demap_qam64_block_liquid",
     "costas_qam16",
-    "costas_qam16_fallback",
+    "costas_qam16_scalar",
     "equalize_qam16",
-    "equalize_qam16_fallback",
+    "equalize_qam16_scalar",
     "qam_mod_block",
     "qam_mod_block_liquid",
     "qam_demod_block",
@@ -612,12 +612,12 @@ pub const KERNELS: [&str; 306] = [
     "qam_soft_bits_qam64_lut",
     "qam_soft_bits_qam64_liquid",
     "fir_interpolate_short",
-    "fir_interpolate_short_fallback",
+    "fir_interpolate_short_scalar",
     "qam_demod_search_block",
     "costas_qam64",
-    "costas_qam64_fallback",
+    "costas_qam64_scalar",
     "equalize_qam64",
-    "equalize_qam64_fallback",
+    "equalize_qam64_scalar",
     "psk_mod_block",
     "psk_mod_block_liquid",
     "symbol_map_block",
@@ -638,23 +638,23 @@ pub const KERNELS: [&str; 306] = [
     "gauss_noise_f32",
     "gauss_noise_q15",
     "noise_block",
-    "gauss_noise_c32_fallback",
-    "gauss_noise_f32_fallback",
+    "gauss_noise_c32_scalar",
+    "gauss_noise_f32_scalar",
     "gauss_noise_c32_fastnoise",
     "gauss_noise_f32_fastnoise",
     "gauss_noise_f32_ziggurat",
-    "gauss_noise_q15_fallback",
+    "gauss_noise_q15_scalar",
     "scramble_c32_b1",
     "scramble_c32_b2",
     "scramble_c32_b8",
     "scramble_cq15_b2",
     "scramble_cq15_b8",
     "scramble_block",
-    "scramble_c32_b1_fallback",
-    "scramble_c32_b2_fallback",
-    "scramble_c32_b8_fallback",
-    "scramble_cq15_b2_fallback",
-    "scramble_cq15_b8_fallback",
+    "scramble_c32_b1_scalar",
+    "scramble_c32_b2_scalar",
+    "scramble_c32_b8_scalar",
+    "scramble_cq15_b2_scalar",
+    "scramble_cq15_b8_scalar",
     "scramble_c32_b2_dvbs2",
     "qam_soft_bits_qpsk",
     "qam_soft_bits_qam256",
@@ -666,21 +666,21 @@ pub const KERNELS: [&str; 306] = [
     "bit_scramble_block",
     "bit_descramble_block",
     "symbol_demap_qam256_block",
-    "costas_qam256_fallback",
-    "equalize_qam256_fallback",
+    "costas_qam256_scalar",
+    "equalize_qam256_scalar",
     "qam_mod_qam256_block",
     "qam_mod_qam256_block_liquid",
     "qam_demod_qam256_block",
     "bit_scramble_in_place_block",
     "bit_descramble_in_place_block",
-    "costas_qam1024_fallback",
-    "equalize_qam1024_fallback",
+    "costas_qam1024_scalar",
+    "equalize_qam1024_scalar",
     "snr_estimate_block",
     "snr_estimate_block_svr",
     "xcorr_fft_n512",
     "xcorr_fft_n4096",
-    "xcorr_fft_n512_fallback",
-    "xcorr_fft_n4096_fallback",
+    "xcorr_fft_n512_scalar",
+    "xcorr_fft_n4096_scalar",
     "correlate_block",
 ];
 
@@ -700,7 +700,7 @@ fn soft_ref_of(name: &str) -> qam_family::SoftRef {
 pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
     KERNELS.iter().position(|k| *k == name)?;
     let seed_of = name
-        .strip_suffix("_fallback")
+        .strip_suffix("_scalar")
         .or_else(|| name.strip_suffix("_airspy"))
         .or_else(|| name.strip_suffix("_fastnoise"))
         .or_else(|| name.strip_suffix("_ziggurat"))
@@ -709,15 +709,15 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         .or_else(|| name.strip_suffix("_liquid"))
         .or_else(|| name.strip_suffix("_lut"))
         .unwrap_or(name);
-    // An entry without an entry of its base name (`stereo_pll_fallback`: `stereo_pll` has no SIMD
+    // An entry without an entry of its base name (`stereo_pll_scalar`: `stereo_pll` has no SIMD
     // entry) takes the seed of its own position.
     let idx = KERNELS
         .iter()
         .position(|k| *k == seed_of)
         .or_else(|| KERNELS.iter().position(|k| *k == name))? as u64;
-    let (simd, fallback) = (BiquadEntry::Simd, BiquadEntry::Fallback);
-    let entry = if name.ends_with("_fallback") {
-        fallback
+    let (simd, scalar) = (BiquadEntry::Simd, BiquadEntry::Scalar);
+    let entry = if name.ends_with("_scalar") {
+        scalar
     } else {
         simd
     };
@@ -730,38 +730,38 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         | "convert_cs16"
         | "convert_cu8"
         | "convert_real_rs16"
-        | "convert_cs8_fallback"
-        | "convert_cs16_fallback"
-        | "convert_cu8_fallback"
-        | "convert_real_rs16_fallback" => {
+        | "convert_cs8_scalar"
+        | "convert_cs16_scalar"
+        | "convert_cu8_scalar"
+        | "convert_real_rs16_scalar" => {
             Box::new(ConvertIn::new(rng, layout, in_format(seed_of), entry))
         }
         "convert_cq15_cs8"
         | "convert_cq15_cu8"
-        | "convert_cq15_cs8_fallback"
-        | "convert_cq15_cu8_fallback" => {
+        | "convert_cq15_cs8_scalar"
+        | "convert_cq15_cu8_scalar" => {
             Box::new(ConvertQ15In::new(rng, layout, in_format(seed_of), entry))
         }
         "convert_out_cs16"
         | "convert_out_cs8"
         | "convert_out_cu8"
-        | "convert_out_cs16_fallback"
-        | "convert_out_cs8_fallback"
-        | "convert_out_cu8_fallback" => {
+        | "convert_out_cs16_scalar"
+        | "convert_out_cs8_scalar"
+        | "convert_out_cu8_scalar" => {
             Box::new(ConvertOutK::new(rng, layout, out_format(seed_of), entry))
         }
         "convert_out_real_rs16"
         | "convert_out_real_rs8"
         | "convert_out_real_ru8"
-        | "convert_out_real_rs16_fallback"
-        | "convert_out_real_rs8_fallback"
-        | "convert_out_real_ru8_fallback" => {
+        | "convert_out_real_rs16_scalar"
+        | "convert_out_real_rs8_scalar"
+        | "convert_out_real_ru8_scalar" => {
             Box::new(ConvertOutK::real(rng, layout, out_format(seed_of), entry))
         }
         "rotate" => Box::new(RotateK::new(rng, layout, simd)),
         "rotate_cq15" => Box::new(RotateQ15K::new(rng, layout, simd)),
-        "rotate_fallback" => Box::new(RotateK::new(rng, layout, fallback)),
-        "rotate_cq15_fallback" => Box::new(RotateQ15K::new(rng, layout, fallback)),
+        "rotate_scalar" => Box::new(RotateK::new(rng, layout, scalar)),
+        "rotate_cq15_scalar" => Box::new(RotateQ15K::new(rng, layout, scalar)),
         "fir" => Box::new(FirK::new(rng, layout)),
         "fir_decimate" => Box::new(DecimateK::new(rng, layout)),
         "fir_interpolate" => Box::new(PolyK::new(rng, layout, INTERP_TAPS, INTERP, 1)),
@@ -797,16 +797,16 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         )),
         "mag_sq" => Box::new(MagSqK::new(rng, layout, simd)),
         "mag_sq_q15" => Box::new(MagSqQ15K::new(rng, layout, simd)),
-        "mag_sq_fallback" => Box::new(MagSqK::new(rng, layout, fallback)),
-        "mag_sq_q15_fallback" => Box::new(MagSqQ15K::new(rng, layout, fallback)),
+        "mag_sq_scalar" => Box::new(MagSqK::new(rng, layout, scalar)),
+        "mag_sq_q15_scalar" => Box::new(MagSqQ15K::new(rng, layout, scalar)),
         "quad_demod" => Box::new(QuadK::new(rng, layout, false)),
         "quad_demod_cq15" => Box::new(QuadQ15K::new(rng, layout, false)),
-        "quad_demod_fallback" => Box::new(QuadK::new(rng, layout, true)),
-        "quad_demod_cq15_fallback" => Box::new(QuadQ15K::new(rng, layout, true)),
+        "quad_demod_scalar" => Box::new(QuadK::new(rng, layout, true)),
+        "quad_demod_cq15_scalar" => Box::new(QuadQ15K::new(rng, layout, true)),
         "fm_mod" => Box::new(FmModK::new(rng, layout, simd)),
         "fm_mod_cq15" => Box::new(FmModQ15K::new(rng, layout, simd)),
-        "fm_mod_fallback" => Box::new(FmModK::new(rng, layout, fallback)),
-        "fm_mod_cq15_fallback" => Box::new(FmModQ15K::new(rng, layout, fallback)),
+        "fm_mod_scalar" => Box::new(FmModK::new(rng, layout, scalar)),
+        "fm_mod_cq15_scalar" => Box::new(FmModQ15K::new(rng, layout, scalar)),
         "squelch" => Box::new(SquelchK::<C32>::new(rng, layout)),
         "squelch_cq15" => Box::new(SquelchK::<CQ15>::new(rng, layout)),
         "mag" => Box::new(MagK::new(rng, layout, simd)),
@@ -815,58 +815,58 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         "window_cq15" => Box::new(WindowQ15K::new(rng, layout, simd)),
         "power_db" => Box::new(PowerDbK::new(rng, layout, simd)),
         "power_db_q15" => Box::new(PowerDbQ15K::new(rng, layout, simd)),
-        "mag_fallback" => Box::new(MagK::new(rng, layout, fallback)),
-        "mag_q15_fallback" => Box::new(MagQ15K::new(rng, layout, fallback)),
-        "window_fallback" => Box::new(WindowK::new(rng, layout, fallback)),
-        "window_cq15_fallback" => Box::new(WindowQ15K::new(rng, layout, fallback)),
-        "power_db_fallback" => Box::new(PowerDbK::new(rng, layout, fallback)),
-        "power_db_q15_fallback" => Box::new(PowerDbQ15K::new(rng, layout, fallback)),
-        "halfband_decimate" | "halfband_decimate_fallback" => {
+        "mag_scalar" => Box::new(MagK::new(rng, layout, scalar)),
+        "mag_q15_scalar" => Box::new(MagQ15K::new(rng, layout, scalar)),
+        "window_scalar" => Box::new(WindowK::new(rng, layout, scalar)),
+        "window_cq15_scalar" => Box::new(WindowQ15K::new(rng, layout, scalar)),
+        "power_db_scalar" => Box::new(PowerDbK::new(rng, layout, scalar)),
+        "power_db_q15_scalar" => Box::new(PowerDbQ15K::new(rng, layout, scalar)),
+        "halfband_decimate" | "halfband_decimate_scalar" => {
             Box::new(HalfbandK::<C32>::new(rng, layout, entry))
         }
-        "halfband_decimate_cq15" | "halfband_decimate_cq15_fallback" => {
+        "halfband_decimate_cq15" | "halfband_decimate_cq15_scalar" => {
             Box::new(HalfbandK::<CQ15>::new(rng, layout, entry))
         }
-        "halfband_decimate_real" | "halfband_decimate_real_fallback" => {
+        "halfband_decimate_real" | "halfband_decimate_real_scalar" => {
             Box::new(HalfbandRealK::<f32>::new(rng, layout, entry))
         }
-        "halfband_decimate_real_q15" | "halfband_decimate_real_q15_fallback" => {
+        "halfband_decimate_real_q15" | "halfband_decimate_real_q15_scalar" => {
             Box::new(HalfbandRealK::<Q15>::new(rng, layout, entry))
         }
-        "real_to_complex" | "real_to_complex_fallback" | "real_to_complex_airspy" => {
+        "real_to_complex" | "real_to_complex_scalar" | "real_to_complex_airspy" => {
             Box::new(RealToComplexK::<C32>::new(rng, layout, entry))
         }
-        "real_to_complex_cq15" | "real_to_complex_cq15_fallback" => {
+        "real_to_complex_cq15" | "real_to_complex_cq15_scalar" => {
             Box::new(RealToComplexK::<CQ15>::new(rng, layout, entry))
         }
         "halfband_ref_fir_decimate" => Box::new(FirDecimateX2K::<C32>::new(rng, layout)),
         "halfband_ref_fir_decimate_cq15" => Box::new(FirDecimateX2K::<CQ15>::new(rng, layout)),
         "halfband_ref_shifted" => Box::new(ShiftedK::<C32>::new(rng, layout)),
         "halfband_ref_shifted_cq15" => Box::new(ShiftedK::<CQ15>::new(rng, layout)),
-        "stereo_matrix" | "stereo_matrix_fallback" => {
+        "stereo_matrix" | "stereo_matrix_scalar" => {
             Box::new(StereoMatrixK::new(rng, layout, entry))
         }
-        "stereo_matrix_cq15" | "stereo_matrix_cq15_fallback" => {
+        "stereo_matrix_cq15" | "stereo_matrix_cq15_scalar" => {
             Box::new(StereoMatrixCq15K::new(rng, layout, entry))
         }
-        "stereo_pll_fallback" => Box::new(PllF32K::new(rng, layout)),
-        "stereo_pll_q15_fallback" => Box::new(PllQ15K::new(rng, layout)),
+        "stereo_pll_scalar" => Box::new(PllF32K::new(rng, layout)),
+        "stereo_pll_q15_scalar" => Box::new(PllQ15K::new(rng, layout)),
         "agc" => Box::new(AgcK::<C32>::new(rng, layout, false)),
         "agc_cq15" => Box::new(AgcK::<CQ15>::new(rng, layout, false)),
-        "agc_fallback" => Box::new(AgcK::<C32>::new(rng, layout, true)),
+        "agc_scalar" => Box::new(AgcK::<C32>::new(rng, layout, true)),
         "dc_block_real" => Box::new(DcBlockRealK::<f32>::new(rng, layout, simd)),
         "dc_block_real_q15" => Box::new(DcBlockRealK::<Q15>::new(rng, layout, simd)),
-        "dc_block_real_fallback" => Box::new(DcBlockRealK::<f32>::new(rng, layout, fallback)),
+        "dc_block_real_scalar" => Box::new(DcBlockRealK::<f32>::new(rng, layout, scalar)),
         "deemphasis" => Box::new(DeemphasisK::<f32>::new(rng, layout, simd)),
         "deemphasis_q15" => Box::new(DeemphasisK::<Q15>::new(rng, layout, simd)),
-        "deemphasis_fallback" => Box::new(DeemphasisK::<f32>::new(rng, layout, fallback)),
+        "deemphasis_scalar" => Box::new(DeemphasisK::<f32>::new(rng, layout, scalar)),
         "preemph_limit" => Box::new(PreemphK::<f32>::new(rng, layout)),
         "preemph_limit_q15" => Box::new(PreemphK::<Q15>::new(rng, layout)),
         "noise_blank" => Box::new(noise_family::NoiseBlankK::<C32>::new(rng, layout)),
         "noise_blank_cq15" => Box::new(noise_family::NoiseBlankK::<CQ15>::new(rng, layout)),
         "auto_notch" => Box::new(noise_family::AutoNotchK::new(rng, layout)),
-        "am_mod" | "am_mod_fallback" => Box::new(am_family::AmModC32K::new(rng, layout, entry)),
-        "am_mod_cq15" | "am_mod_cq15_fallback" => {
+        "am_mod" | "am_mod_scalar" => Box::new(am_family::AmModC32K::new(rng, layout, entry)),
+        "am_mod_cq15" | "am_mod_cq15_scalar" => {
             Box::new(am_family::AmModCq15K::new(rng, layout, entry))
         }
         "preemph_limit_stereo" => Box::new(stereo_tx_family::PreemphStereoK::new(rng, layout)),
@@ -893,38 +893,38 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         "frame_encode_block" => Box::new(proto_family::FrameEncodeBlockK::new(rng, layout)),
         "frame_decode_block" => Box::new(proto_family::FrameDecodeBlockK::new(rng, layout)),
         "symbol_sync" => Box::new(symbol_family::SymbolSyncK::c32(rng, layout, false)),
-        "symbol_sync_fallback" => Box::new(symbol_family::SymbolSyncK::c32(rng, layout, true)),
+        "symbol_sync_scalar" => Box::new(symbol_family::SymbolSyncK::c32(rng, layout, true)),
         "symbol_sync_real" => Box::new(symbol_family::SymbolSyncK::f32(rng, layout)),
         "costas" => Box::new(costas_family::CostasK::new(rng, layout, false)),
-        "costas_fallback" => Box::new(costas_family::CostasK::new(rng, layout, true)),
+        "costas_scalar" => Box::new(costas_family::CostasK::new(rng, layout, true)),
         "rds_demod_block" => Box::new(rds_family::RdsDemodBlockK::new(rng, layout)),
         "rds_decode_block" => Box::new(rds_family::RdsDecodeBlockK::new(rng, layout)),
         "morse_encode_block" => Box::new(morse_family::MorseEncodeBlockK::new(rng, layout)),
         "morse_decode_block" => Box::new(morse_family::MorseDecodeBlockK::new(rng, layout)),
-        "dot_complex" | "dot_complex_fallback" => {
+        "dot_complex" | "dot_complex_scalar" => {
             Box::new(equalize_family::DotComplexK::new(rng, layout, entry))
         }
         "equalize" => Box::new(equalize_family::EqualizeK::new(rng, layout, false)),
-        "equalize_fallback" => Box::new(equalize_family::EqualizeK::new(rng, layout, true)),
-        "xcorr_fft_n512" | "xcorr_fft_n512_fallback" => Box::new(xcorr_family::XcorrK::new(
+        "equalize_scalar" => Box::new(equalize_family::EqualizeK::new(rng, layout, true)),
+        "xcorr_fft_n512" | "xcorr_fft_n512_scalar" => Box::new(xcorr_family::XcorrK::new(
             rng,
             layout,
             127,
             512,
             512,
-            name.ends_with("_fallback"),
+            name.ends_with("_scalar"),
         )),
-        "xcorr_fft_n4096" | "xcorr_fft_n4096_fallback" => Box::new(xcorr_family::XcorrK::new(
+        "xcorr_fft_n4096" | "xcorr_fft_n4096_scalar" => Box::new(xcorr_family::XcorrK::new(
             rng,
             layout,
             1023,
             4096,
             4096,
-            name.ends_with("_fallback"),
+            name.ends_with("_scalar"),
         )),
         "correlate_block" => Box::new(xcorr_family::CorrelateBlockK::new(rng, layout)),
         "channelize" => Box::new(channelize_family::ChannelizeK::new(rng, layout, false)),
-        "channelize_fallback" => Box::new(channelize_family::ChannelizeK::new(rng, layout, true)),
+        "channelize_scalar" => Box::new(channelize_family::ChannelizeK::new(rng, layout, true)),
         "channelize_block" => Box::new(channelize_family::ChannelizeBlockK::new(rng, layout)),
         "symbol_demap_qam16_block"
         | "symbol_demap_qam16_block_lut"
@@ -983,30 +983,30 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
             qam_family::SoftRef::None,
         )),
         "costas_qam16"
-        | "costas_qam16_fallback"
+        | "costas_qam16_scalar"
         | "costas_qam64"
-        | "costas_qam64_fallback"
+        | "costas_qam64_scalar"
         | "costas_qam256"
-        | "costas_qam256_fallback"
+        | "costas_qam256_scalar"
         | "costas_qam1024"
-        | "costas_qam1024_fallback" => Box::new(qam_family::CostasQamK::new(
+        | "costas_qam1024_scalar" => Box::new(qam_family::CostasQamK::new(
             rng,
             layout,
             qam_of(seed_of),
-            name.ends_with("_fallback"),
+            name.ends_with("_scalar"),
         )),
         "equalize_qam16"
-        | "equalize_qam16_fallback"
+        | "equalize_qam16_scalar"
         | "equalize_qam64"
-        | "equalize_qam64_fallback"
+        | "equalize_qam64_scalar"
         | "equalize_qam256"
-        | "equalize_qam256_fallback"
+        | "equalize_qam256_scalar"
         | "equalize_qam1024"
-        | "equalize_qam1024_fallback" => Box::new(qam_family::EqualizeQamK::new(
+        | "equalize_qam1024_scalar" => Box::new(qam_family::EqualizeQamK::new(
             rng,
             layout,
             qam_of(seed_of),
-            name.ends_with("_fallback"),
+            name.ends_with("_scalar"),
         )),
         "qam_mod_block" | "qam_mod_block_liquid" => Box::new(qam_family::QamModBlockK::new(
             rng,
@@ -1075,32 +1075,32 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         "pulse_match_block_liquid" => {
             Box::new(qam_family::PulseMatchBlockK::new(rng, layout, true))
         }
-        "gauss_noise_c32" | "gauss_noise_c32_fallback" | "gauss_noise_c32_fastnoise" => {
+        "gauss_noise_c32" | "gauss_noise_c32_scalar" | "gauss_noise_c32_fastnoise" => {
             Box::new(gauss_noise_family::GaussNoiseC32K::new(rng, layout))
         }
         "gauss_noise_f32"
-        | "gauss_noise_f32_fallback"
+        | "gauss_noise_f32_scalar"
         | "gauss_noise_f32_fastnoise"
         | "gauss_noise_f32_ziggurat" => {
             Box::new(gauss_noise_family::GaussNoiseF32K::new(rng, layout))
         }
-        "gauss_noise_q15" | "gauss_noise_q15_fallback" => {
+        "gauss_noise_q15" | "gauss_noise_q15_scalar" => {
             Box::new(gauss_noise_family::GaussNoiseQ15K::new(rng, layout))
         }
         "noise_block" => Box::new(gauss_noise_family::NoiseBlockK::new(rng, layout)),
-        "scramble_c32_b1" | "scramble_c32_b1_fallback" => {
+        "scramble_c32_b1" | "scramble_c32_b1_scalar" => {
             Box::new(scramble_family::ScrambleC32K::new(rng, layout, 1, entry))
         }
-        "scramble_c32_b2" | "scramble_c32_b2_fallback" | "scramble_c32_b2_dvbs2" => {
+        "scramble_c32_b2" | "scramble_c32_b2_scalar" | "scramble_c32_b2_dvbs2" => {
             Box::new(scramble_family::ScrambleC32K::new(rng, layout, 2, entry))
         }
-        "scramble_c32_b8" | "scramble_c32_b8_fallback" => {
+        "scramble_c32_b8" | "scramble_c32_b8_scalar" => {
             Box::new(scramble_family::ScrambleC32K::new(rng, layout, 8, entry))
         }
-        "scramble_cq15_b2" | "scramble_cq15_b2_fallback" => {
+        "scramble_cq15_b2" | "scramble_cq15_b2_scalar" => {
             Box::new(scramble_family::ScrambleCq15K::new(rng, layout, 2, entry))
         }
-        "scramble_cq15_b8" | "scramble_cq15_b8_fallback" => {
+        "scramble_cq15_b8" | "scramble_cq15_b8_scalar" => {
             Box::new(scramble_family::ScrambleCq15K::new(rng, layout, 8, entry))
         }
         "scramble_block" => Box::new(scramble_family::ScrambleBlockK::new(rng, layout)),
@@ -1143,65 +1143,61 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         "band_pulse_detect_block" => Box::new(ism_family::BandPulseDetectBlockK::new(rng, layout)),
         "dc_block" => Box::new(DcBlockK::<C32>::new(rng, layout, simd)),
         "dc_block_cq15" => Box::new(DcBlockK::<CQ15>::new(rng, layout, simd)),
-        "dc_block_fallback" => Box::new(DcBlockK::<C32>::new(rng, layout, fallback)),
+        "dc_block_scalar" => Box::new(DcBlockK::<C32>::new(rng, layout, scalar)),
         "biquad" => Box::new(BiquadK::new(rng, layout, simd, c32)),
         "biquad_cq15" => Box::new(BiquadK::new(rng, layout, simd, cq15)),
         "biquad_real" => Box::new(BiquadRealK::<f32>::new(rng, layout, simd)),
         "biquad_real_q15" => Box::new(BiquadRealK::<Q15>::new(rng, layout, simd)),
-        "biquad_fallback" => Box::new(BiquadK::new(rng, layout, fallback, c32)),
-        "biquad_cq15_fallback" => Box::new(BiquadK::new(rng, layout, fallback, cq15)),
-        "biquad_real_fallback" => Box::new(BiquadRealK::<f32>::new(rng, layout, fallback)),
-        "biquad_real_q15_fallback" => Box::new(BiquadRealK::<Q15>::new(rng, layout, fallback)),
-        "fft_64" | "fft_64_fallback" => Box::new(FftK::new(rng, 64)),
-        "fft_1024" | "fft_1024_fallback" => Box::new(FftK::new(rng, 1024)),
-        "fft_4096" | "fft_4096_fallback" => Box::new(FftK::new(rng, 4096)),
-        "fft_cq15_1024" | "fft_cq15_1024_fallback" => {
+        "biquad_scalar" => Box::new(BiquadK::new(rng, layout, scalar, c32)),
+        "biquad_cq15_scalar" => Box::new(BiquadK::new(rng, layout, scalar, cq15)),
+        "biquad_real_scalar" => Box::new(BiquadRealK::<f32>::new(rng, layout, scalar)),
+        "biquad_real_q15_scalar" => Box::new(BiquadRealK::<Q15>::new(rng, layout, scalar)),
+        "fft_64" | "fft_64_scalar" => Box::new(FftK::new(rng, 64)),
+        "fft_1024" | "fft_1024_scalar" => Box::new(FftK::new(rng, 1024)),
+        "fft_4096" | "fft_4096_scalar" => Box::new(FftK::new(rng, 4096)),
+        "fft_cq15_1024" | "fft_cq15_1024_scalar" => {
             Box::new(FftQ15K::new(rng, 1024, Scaling::BlockFloat, 8000.0))
         }
-        "fft_cq15_1024_default" | "fft_cq15_1024_default_fallback" => {
+        "fft_cq15_1024_default" | "fft_cq15_1024_default_scalar" => {
             Box::new(FftQ15K::new(rng, 1024, Scaling::Default, 8000.0))
         }
-        "rfft_1024" | "rfft_1024_fallback" => Box::new(RfftK::new(rng, 1024)),
+        "rfft_1024" | "rfft_1024_scalar" => Box::new(RfftK::new(rng, 1024)),
         "dot" => Box::new(DotC32K::new(rng, layout, simd)),
         "dot_cq15" => Box::new(DotCq15K::new(rng, layout, simd)),
         "dot_real" => Box::new(DotF32K::new(rng, layout, simd)),
         "dot_real_q15" => Box::new(DotQ15K::new(rng, layout, simd)),
-        "add" | "add_fallback" => Box::new(ComplexC32K::new(rng, layout, entry, Op::Add)),
-        "add_cq15" | "add_cq15_fallback" => {
-            Box::new(ComplexCq15K::new(rng, layout, entry, Op::Add))
-        }
-        "add_real" | "add_real_fallback" => Box::new(RealF32K::new(rng, layout, entry, Op::Add)),
-        "add_real_q15" | "add_real_q15_fallback" => {
+        "add" | "add_scalar" => Box::new(ComplexC32K::new(rng, layout, entry, Op::Add)),
+        "add_cq15" | "add_cq15_scalar" => Box::new(ComplexCq15K::new(rng, layout, entry, Op::Add)),
+        "add_real" | "add_real_scalar" => Box::new(RealF32K::new(rng, layout, entry, Op::Add)),
+        "add_real_q15" | "add_real_q15_scalar" => {
             Box::new(RealQ15K::new(rng, layout, entry, Op::Add))
         }
-        "mul" | "mul_fallback" => Box::new(ComplexC32K::new(rng, layout, entry, Op::Mul)),
-        "mul_cq15" | "mul_cq15_fallback" => {
-            Box::new(ComplexCq15K::new(rng, layout, entry, Op::Mul))
-        }
-        "mul_real" | "mul_real_fallback" => Box::new(RealF32K::new(rng, layout, entry, Op::Mul)),
-        "mul_real_q15" | "mul_real_q15_fallback" => {
+        "mul" | "mul_scalar" => Box::new(ComplexC32K::new(rng, layout, entry, Op::Mul)),
+        "mul_cq15" | "mul_cq15_scalar" => Box::new(ComplexCq15K::new(rng, layout, entry, Op::Mul)),
+        "mul_real" | "mul_real_scalar" => Box::new(RealF32K::new(rng, layout, entry, Op::Mul)),
+        "mul_real_q15" | "mul_real_q15_scalar" => {
             Box::new(RealQ15K::new(rng, layout, entry, Op::Mul))
         }
-        "oscillate" | "oscillate_fallback" => Box::new(OscC32K::new(layout, entry)),
-        "oscillate_cq15" | "oscillate_cq15_fallback" => Box::new(OscCq15K::new(layout, entry)),
-        "interleave" | "interleave_fallback" => Box::new(SplitC32K::new(rng, layout, entry, false)),
-        "interleave_cq15" | "interleave_cq15_fallback" => {
+        "oscillate" | "oscillate_scalar" => Box::new(OscC32K::new(layout, entry)),
+        "oscillate_cq15" | "oscillate_cq15_scalar" => Box::new(OscCq15K::new(layout, entry)),
+        "interleave" | "interleave_scalar" => Box::new(SplitC32K::new(rng, layout, entry, false)),
+        "interleave_cq15" | "interleave_cq15_scalar" => {
             Box::new(SplitCq15K::new(rng, layout, entry, false))
         }
-        "deinterleave" | "deinterleave_fallback" => {
+        "deinterleave" | "deinterleave_scalar" => {
             Box::new(SplitC32K::new(rng, layout, entry, true))
         }
-        "deinterleave_cq15" | "deinterleave_cq15_fallback" => {
+        "deinterleave_cq15" | "deinterleave_cq15_scalar" => {
             Box::new(SplitCq15K::new(rng, layout, entry, true))
         }
         "scale" => Box::new(ScaleK::new(rng, layout, simd)),
         "scale_cq15" => Box::new(ScaleCq15K::new(rng, layout, simd)),
-        "dot_fallback" => Box::new(DotC32K::new(rng, layout, fallback)),
-        "dot_cq15_fallback" => Box::new(DotCq15K::new(rng, layout, fallback)),
-        "dot_real_fallback" => Box::new(DotF32K::new(rng, layout, fallback)),
-        "dot_real_q15_fallback" => Box::new(DotQ15K::new(rng, layout, fallback)),
-        "scale_fallback" => Box::new(ScaleK::new(rng, layout, fallback)),
-        "scale_cq15_fallback" => Box::new(ScaleCq15K::new(rng, layout, fallback)),
+        "dot_scalar" => Box::new(DotC32K::new(rng, layout, scalar)),
+        "dot_cq15_scalar" => Box::new(DotCq15K::new(rng, layout, scalar)),
+        "dot_real_scalar" => Box::new(DotF32K::new(rng, layout, scalar)),
+        "dot_real_q15_scalar" => Box::new(DotQ15K::new(rng, layout, scalar)),
+        "scale_scalar" => Box::new(ScaleK::new(rng, layout, scalar)),
+        "scale_cq15_scalar" => Box::new(ScaleCq15K::new(rng, layout, scalar)),
         "fir_cq15" => Box::new(FirFamK::<CQ15>::new(rng, layout, Mode::Fir, Entry::Simd)),
         "fir_decimate_cq15" => Box::new(FirFamK::<CQ15>::new(
             rng,
@@ -1221,78 +1217,73 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
             Mode::Resample,
             Entry::Simd,
         )),
-        "fir_fallback" => Box::new(FirFamK::<C32>::new(rng, layout, Mode::Fir, Entry::Fallback)),
-        "fir_cq15_fallback" => Box::new(FirFamK::<CQ15>::new(
-            rng,
-            layout,
-            Mode::Fir,
-            Entry::Fallback,
-        )),
-        "fir_decimate_fallback" => Box::new(FirFamK::<C32>::new(
+        "fir_scalar" => Box::new(FirFamK::<C32>::new(rng, layout, Mode::Fir, Entry::Scalar)),
+        "fir_cq15_scalar" => Box::new(FirFamK::<CQ15>::new(rng, layout, Mode::Fir, Entry::Scalar)),
+        "fir_decimate_scalar" => Box::new(FirFamK::<C32>::new(
             rng,
             layout,
             Mode::Decimate,
-            Entry::Fallback,
+            Entry::Scalar,
         )),
-        "fir_decimate_cq15_fallback" => Box::new(FirFamK::<CQ15>::new(
+        "fir_decimate_cq15_scalar" => Box::new(FirFamK::<CQ15>::new(
             rng,
             layout,
             Mode::Decimate,
-            Entry::Fallback,
+            Entry::Scalar,
         )),
-        "fir_interpolate_fallback" => Box::new(FirFamK::<C32>::new(
+        "fir_interpolate_scalar" => Box::new(FirFamK::<C32>::new(
             rng,
             layout,
             Mode::Interpolate,
-            Entry::Fallback,
+            Entry::Scalar,
         )),
-        "fir_interpolate_short_fallback" => Box::new(FirFamK::<C32>::new(
+        "fir_interpolate_short_scalar" => Box::new(FirFamK::<C32>::new(
             rng,
             layout,
             Mode::InterpolateShort,
-            Entry::Fallback,
+            Entry::Scalar,
         )),
-        "fir_interpolate_cq15_fallback" => Box::new(FirFamK::<CQ15>::new(
+        "fir_interpolate_cq15_scalar" => Box::new(FirFamK::<CQ15>::new(
             rng,
             layout,
             Mode::Interpolate,
-            Entry::Fallback,
+            Entry::Scalar,
         )),
-        "resample_fallback" => Box::new(FirFamK::<C32>::new(
+        "resample_scalar" => Box::new(FirFamK::<C32>::new(
             rng,
             layout,
             Mode::Resample,
-            Entry::Fallback,
+            Entry::Scalar,
         )),
-        "resample_cq15_fallback" => Box::new(FirFamK::<CQ15>::new(
+        "resample_cq15_scalar" => Box::new(FirFamK::<CQ15>::new(
             rng,
             layout,
             Mode::Resample,
-            Entry::Fallback,
+            Entry::Scalar,
         )),
-        "fir_interpolate_real_fallback" => Box::new(FirFamK::<f32>::new(
+        "fir_interpolate_real_scalar" => Box::new(FirFamK::<f32>::new(
             rng,
             layout,
             Mode::Interpolate,
-            Entry::Fallback,
+            Entry::Scalar,
         )),
-        "fir_interpolate_real_q15_fallback" => Box::new(FirFamK::<Q15>::new(
+        "fir_interpolate_real_q15_scalar" => Box::new(FirFamK::<Q15>::new(
             rng,
             layout,
             Mode::Interpolate,
-            Entry::Fallback,
+            Entry::Scalar,
         )),
-        "resample_real_fallback" => Box::new(FirFamK::<f32>::new(
+        "resample_real_scalar" => Box::new(FirFamK::<f32>::new(
             rng,
             layout,
             Mode::Resample,
-            Entry::Fallback,
+            Entry::Scalar,
         )),
-        "resample_real_q15_fallback" => Box::new(FirFamK::<Q15>::new(
+        "resample_real_q15_scalar" => Box::new(FirFamK::<Q15>::new(
             rng,
             layout,
             Mode::Resample,
-            Entry::Fallback,
+            Entry::Scalar,
         )),
         "fft_cq15_1024_full_scale" => Box::new(FftQ15K::new(rng, 1024, Scaling::Default, 32767.0)),
         _ => return None,
@@ -1386,7 +1377,7 @@ impl InFormat {
     }
 }
 
-/// The constellation of a QAM entry of `costas` or `equalize` (its name without `_fallback`).
+/// The constellation of a QAM entry of `costas` or `equalize` (its name without `_scalar`).
 fn qam_of(name: &str) -> sdrk_core::kernels::constellation::Qam {
     use sdrk_core::kernels::constellation::Qam;
     match name {
@@ -1398,7 +1389,7 @@ fn qam_of(name: &str) -> sdrk_core::kernels::constellation::Qam {
     }
 }
 
-/// The input format of a `convert` entry (its name without `_fallback`).
+/// The input format of a `convert` entry (its name without `_scalar`).
 fn in_format(name: &str) -> InFormat {
     match name {
         "convert_cs8" | "convert_cq15_cs8" => InFormat::Cs8,
@@ -1409,7 +1400,7 @@ fn in_format(name: &str) -> InFormat {
     }
 }
 
-/// The text of [`Kernel::describe`] for a CMSIS-DSP conversion of a fallback entry.
+/// The text of [`Kernel::describe`] for a CMSIS-DSP conversion of a scalar entry.
 fn describe_cmsis_convert(function: &str, format: InFormat) -> &'static str {
     describe_cmsis(&if format == InFormat::Cu8 {
         format!(
@@ -1421,19 +1412,19 @@ fn describe_cmsis_convert(function: &str, format: InFormat) -> &'static str {
 }
 
 /// The implementations a `convert` or `convert_out` entry runs: the SIMD entry ours, our
-/// fallback and VOLK (if `volk`); the fallback entry (D16) our fallback and CMSIS-DSP.
+/// scalar and VOLK (if `volk`); the scalar entry (D16) our scalar and CMSIS-DSP.
 fn convert_supports(entry: BiquadEntry, which: Impl, volk: bool) -> bool {
     match (entry, which) {
-        (_, Impl::Fallback) | (BiquadEntry::Simd, Impl::Ours) => true,
+        (_, Impl::Scalar) | (BiquadEntry::Simd, Impl::Ours) => true,
         (BiquadEntry::Simd, Impl::Volk) => volk,
-        (BiquadEntry::Fallback, Impl::Cmsis) => cref_sys::cmsis_dsp::AVAILABLE,
+        (BiquadEntry::Scalar, Impl::Cmsis) => cref_sys::cmsis_dsp::AVAILABLE,
         _ => false,
     }
 }
 
 /// `convert` from a raw interleaved format to C32, or `convert_real` from a raw real format to
-/// f32 (in the first `n` floats of `out`). The entry `<name>_fallback` (D16) measures our
-/// fallback against CMSIS-DSP's generic C.
+/// f32 (in the first `n` floats of `out`). The entry `<name>_scalar` (D16) measures our
+/// scalar against CMSIS-DSP's generic C.
 struct ConvertIn {
     entry: BiquadEntry,
     format: InFormat,
@@ -1561,11 +1552,11 @@ impl Kernel for ConvertIn {
                 Impl::Ours if real => {
                     convert_real_in(&Sdrk, format, &self.raw, floats(&mut self.out, self.n));
                 }
-                Impl::Fallback if real => {
-                    convert_real_in(&Fallback, format, &self.raw, floats(&mut self.out, self.n));
+                Impl::Scalar if real => {
+                    convert_real_in(&Scalar, format, &self.raw, floats(&mut self.out, self.n));
                 }
                 Impl::Ours => convert_in(&Sdrk, format, &self.raw, &mut self.out),
-                Impl::Fallback => convert_in(&Fallback, format, &self.raw, &mut self.out),
+                Impl::Scalar => convert_in(&Scalar, format, &self.raw, &mut self.out),
                 Impl::Volk => {
                     let out = self.out.as_mut_ptr().cast::<f32>();
                     match self.format {
@@ -1704,7 +1695,7 @@ impl Kernel for ConvertIn {
                 "volk_8i_s32f_convert_32f on the bytes with the sign bit flipped (the CU8 conversion without its offset)"
             }
             (Impl::Volk, _) => "volk_16i_s32f_convert_32f",
-            (Impl::Fallback, _) => "sdrk fallback",
+            (Impl::Scalar, _) => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -1749,7 +1740,7 @@ impl Kernel for ConvertQ15In {
         for _ in 0..k {
             match which {
                 Impl::Ours => convert_cq15_in(&Sdrk, format, &self.raw, &mut self.out),
-                Impl::Fallback => convert_cq15_in(&Fallback, format, &self.raw, &mut self.out),
+                Impl::Scalar => convert_cq15_in(&Scalar, format, &self.raw, &mut self.out),
                 Impl::Volk => {
                     // VOLK converts signed bytes only. `(u - 128) << 8` from the flipped bytes
                     // is the same work as the CU8 conversion `(2u - 255) << 7` apart from its
@@ -1835,7 +1826,7 @@ impl Kernel for ConvertQ15In {
             ),
             (Impl::Kfr, _) => describe_kfr_ops("cast<i16>(in) << 8"),
             (Impl::Volk, _) => "volk_8i_convert_16i",
-            (Impl::Fallback, _) => "sdrk fallback",
+            (Impl::Scalar, _) => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -1909,7 +1900,7 @@ impl OutFormat {
     }
 }
 
-/// The output format of a `convert_out` entry (its name without `_fallback`).
+/// The output format of a `convert_out` entry (its name without `_scalar`).
 fn out_format(name: &str) -> OutFormat {
     match name {
         "convert_out_cs16" | "convert_out_real_rs16" => OutFormat::Cs16,
@@ -1921,7 +1912,7 @@ fn out_format(name: &str) -> OutFormat {
 
 /// `convert_out` from C32 to a raw interleaved format, or `convert_out_real` from f32 to the
 /// real format of the same encoding (`real`; VOLK converts the same values either way). The
-/// entry `<name>_fallback` (D16) measures our fallback against CMSIS-DSP's generic C.
+/// entry `<name>_scalar` (D16) measures our scalar against CMSIS-DSP's generic C.
 struct ConvertOutK {
     entry: BiquadEntry,
     format: OutFormat,
@@ -2020,11 +2011,11 @@ impl Kernel for ConvertOutK {
                 Impl::Ours if self.real => {
                     convert_out_real(&Sdrk, real_format, &self.real_input, &mut self.out);
                 }
-                Impl::Fallback if self.real => {
-                    convert_out_real(&Fallback, real_format, &self.real_input, &mut self.out);
+                Impl::Scalar if self.real => {
+                    convert_out_real(&Scalar, real_format, &self.real_input, &mut self.out);
                 }
                 Impl::Ours => convert_out(&Sdrk, format, &self.input, &mut self.out),
-                Impl::Fallback => convert_out(&Fallback, format, &self.input, &mut self.out),
+                Impl::Scalar => convert_out(&Scalar, format, &self.input, &mut self.out),
                 Impl::Volk => {
                     let input = self.input_ptr();
                     match self.format {
@@ -2155,7 +2146,7 @@ impl Kernel for ConvertOutK {
     fn supports(&self, which: Impl) -> bool {
         match which {
             Impl::VolkGeneric => {
-                self.entry == BiquadEntry::Fallback && cref_sys::volk_generic::AVAILABLE
+                self.entry == BiquadEntry::Scalar && cref_sys::volk_generic::AVAILABLE
             }
             Impl::Kfr => {
                 self.entry == BiquadEntry::Simd
@@ -2184,7 +2175,7 @@ impl Kernel for ConvertOutK {
                 }
             }),
             Impl::Volk => self.volk_functions()[0],
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -2204,8 +2195,8 @@ impl Kernel for ConvertOutK {
 /// The phase increment of the `rotate` measurements (about 0.0045 cycles per sample).
 const NCO_INCREMENT: u32 = 0x0123_4567;
 
-/// `rotate` (`C32`): our kernel against VOLK's `rotator2`; the entry `rotate_fallback` runs our
-/// fallback against GNU Radio's scalar `gr::blocks::rotator`.
+/// `rotate` (`C32`): our kernel against VOLK's `rotator2`; the entry `rotate_scalar` runs our
+/// scalar against GNU Radio's scalar `gr::blocks::rotator`.
 struct RotateK {
     input: Aligned<C32>,
     out: Aligned<C32>,
@@ -2252,7 +2243,7 @@ impl Kernel for RotateK {
                     .as_mut()
                     .expect("gnuradio")
                     .rotate_n(c32_pairs_ref(&self.input), c32_pairs(&mut self.out)),
-                Impl::Fallback => rotate(&Fallback, &mut nco, &self.input, &mut self.out),
+                Impl::Scalar => rotate(&Scalar, &mut nco, &self.input, &mut self.out),
                 // SAFETY: input and output hold `n` samples.
                 Impl::Volk => unsafe {
                     volk_sys::volk_32fc_s32fc_x2_rotator2_32fc(
@@ -2279,9 +2270,9 @@ impl Kernel for RotateK {
 
     fn supports(&self, which: Impl) -> bool {
         match (self.entry, which) {
-            (BiquadEntry::Simd, Impl::Ours) | (_, Impl::Fallback) => true,
+            (BiquadEntry::Simd, Impl::Ours) | (_, Impl::Scalar) => true,
             (BiquadEntry::Simd, Impl::Volk) => volk_sys::AVAILABLE,
-            (BiquadEntry::Fallback, Impl::GnuRadio) => Self::gr().is_some(),
+            (BiquadEntry::Scalar, Impl::GnuRadio) => Self::gr().is_some(),
             _ => false,
         }
     }
@@ -2292,7 +2283,7 @@ impl Kernel for RotateK {
             Impl::GnuRadio => {
                 "GNU Radio gr::blocks::rotator::rotate (scalar, renormalised every 512 samples; gr-rotator.c, generic compiler flags)"
             }
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -2303,8 +2294,8 @@ impl Kernel for RotateK {
 }
 
 /// `rotate` of CQ15 samples. No library has a 16-bit complex oscillator: the SIMD entry is
-/// compared with our fallback (information), CMSIS-DSP's building blocks as information too;
-/// the entry `rotate_cq15_fallback` runs our fallback against those building blocks
+/// compared with our scalar (information), CMSIS-DSP's building blocks as information too;
+/// the entry `rotate_cq15_scalar` runs our scalar against those building blocks
 /// ([`cmsis_rotate_q15`]).
 struct RotateQ15K {
     input: Aligned<CQ15>,
@@ -2372,7 +2363,7 @@ impl Kernel for RotateQ15K {
         for _ in 0..k {
             match which {
                 Impl::Ours => rotate(&Sdrk, &mut nco, &self.input, &mut self.out),
-                Impl::Fallback => rotate(&Fallback, &mut nco, &self.input, &mut self.out),
+                Impl::Scalar => rotate(&Scalar, &mut nco, &self.input, &mut self.out),
                 Impl::Cmsis => cmsis_rotate_q15(
                     &mut phase,
                     NCO_INCREMENT,
@@ -2401,7 +2392,7 @@ impl Kernel for RotateQ15K {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::Cmsis => describe_cmsis(
                 "arm_cos_q15 + arm_sin_q15 per sample, arm_cmplx_mult_cmplx_q15 and the shift to Q15 per 64 samples",
             ),
@@ -2601,7 +2592,7 @@ impl Kernel for FirK {
         for _ in 0..k {
             match which {
                 Impl::Ours => fir(&Sdrk, &mut self.state, input, &mut self.out),
-                Impl::Fallback => fir(&Fallback, &mut self.state, input, &mut self.out),
+                Impl::Scalar => fir(&Scalar, &mut self.state, input, &mut self.out),
                 Impl::Volk => self.gr.filter(&self.buf, &mut self.out, 1),
                 other => unreachable!("fir has no {other:?}"),
             }
@@ -2624,7 +2615,7 @@ impl Kernel for FirK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours | Impl::Fallback => true,
+            Impl::Ours | Impl::Scalar => true,
             Impl::Volk => volk_sys::AVAILABLE,
             _ => false,
         }
@@ -2633,7 +2624,7 @@ impl Kernel for FirK {
     fn describe(&self, which: Impl) -> &'static str {
         match which {
             Impl::Volk => "volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf calls it",
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -2694,7 +2685,7 @@ impl Kernel for DecimateK {
         for _ in 0..k {
             match which {
                 Impl::Ours => fir_decimate(&Sdrk, &mut self.state, input, &mut self.out),
-                Impl::Fallback => fir_decimate(&Fallback, &mut self.state, input, &mut self.out),
+                Impl::Scalar => fir_decimate(&Scalar, &mut self.state, input, &mut self.out),
                 Impl::Volk => self.gr.filter(&self.buf, &mut self.out, DECIM),
                 other => unreachable!("fir_decimate has no {other:?}"),
             }
@@ -2717,7 +2708,7 @@ impl Kernel for DecimateK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours | Impl::Fallback => true,
+            Impl::Ours | Impl::Scalar => true,
             Impl::Volk => volk_sys::AVAILABLE,
             _ => false,
         }
@@ -2728,7 +2719,7 @@ impl Kernel for DecimateK {
             Impl::Volk => {
                 "volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf (filterNdec) calls it"
             }
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -2843,11 +2834,11 @@ impl Kernel for PolyK {
             let out = &mut self.out;
             match (which, &mut self.state) {
                 (Impl::Ours, PolyState::Interpolate(s)) => fir_interpolate(&Sdrk, s, input, out),
-                (Impl::Fallback, PolyState::Interpolate(s)) => {
-                    fir_interpolate(&Fallback, s, input, out);
+                (Impl::Scalar, PolyState::Interpolate(s)) => {
+                    fir_interpolate(&Scalar, s, input, out);
                 }
                 (Impl::Ours, PolyState::Resample(s)) => resample(&Sdrk, s, input, out),
-                (Impl::Fallback, PolyState::Resample(s)) => resample(&Fallback, s, input, out),
+                (Impl::Scalar, PolyState::Resample(s)) => resample(&Scalar, s, input, out),
                 (Impl::Volk, _) => self.gr.filter(&self.buf, out),
                 (other, _) => unreachable!("the polyphase filters have no {other:?}"),
             }
@@ -2873,7 +2864,7 @@ impl Kernel for PolyK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours | Impl::Fallback => true,
+            Impl::Ours | Impl::Scalar => true,
             Impl::Volk => volk_sys::AVAILABLE,
             _ => false,
         }
@@ -2887,7 +2878,7 @@ impl Kernel for PolyK {
             (Impl::Volk, false) => {
                 "volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's rational_resampler_ccf calls it"
             }
-            (Impl::Fallback, _) => "sdrk fallback",
+            (Impl::Scalar, _) => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -3012,7 +3003,7 @@ impl GrPolyReal {
 /// `fir_interpolate_real` (`down = 1`) or `resample_real` by `up / down` with real samples `T`
 /// (`f32` or `Q15`), with the taps and ratios of [`PolyK`]. `n` is the number of outputs per
 /// call. `f32` is compared with VOLK as GNU Radio's `fff` polyphase filters call it; `Q15` has no
-/// established library (VOLK has no 16-bit real dot product) and is compared with our fallback.
+/// established library (VOLK has no 16-bit real dot product) and is compared with our scalar.
 struct PolyRealK<T: RealNoise> {
     /// `ntaps / up - 1` history samples, then the input.
     buf: Aligned<T>,
@@ -3099,7 +3090,7 @@ fn fir_interpolate_real<T: sdrk_core::RealSample, B: FirInterpolateReal<T>>(
 impl<T: RealNoise> Kernel for PolyRealK<T>
 where
     Sdrk: ResampleReal<T> + FirInterpolateReal<T>,
-    Fallback: ResampleReal<T> + FirInterpolateReal<T>,
+    Scalar: ResampleReal<T> + FirInterpolateReal<T>,
     Reference: ResampleReal<T>,
 {
     fn run(&mut self, which: Impl, k: usize) {
@@ -3110,12 +3101,12 @@ where
                 (Impl::Ours, PolyRealState::Interpolate(s)) => {
                     fir_interpolate_real(&Sdrk, s, input, out);
                 }
-                (Impl::Fallback, PolyRealState::Interpolate(s)) => {
-                    fir_interpolate_real(&Fallback, s, input, out);
+                (Impl::Scalar, PolyRealState::Interpolate(s)) => {
+                    fir_interpolate_real(&Scalar, s, input, out);
                 }
                 (Impl::Ours, PolyRealState::Resample(s)) => resample_real(&Sdrk, s, input, out),
-                (Impl::Fallback, PolyRealState::Resample(s)) => {
-                    resample_real(&Fallback, s, input, out);
+                (Impl::Scalar, PolyRealState::Resample(s)) => {
+                    resample_real(&Scalar, s, input, out);
                 }
                 (Impl::Volk, _) => {
                     let (Some(gr), Some(x), Some(y)) =
@@ -3150,7 +3141,7 @@ where
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours | Impl::Fallback => true,
+            Impl::Ours | Impl::Scalar => true,
             Impl::Volk => self.gr.is_some() && volk_sys::FULL,
             _ => false,
         }
@@ -3164,7 +3155,7 @@ where
             (Impl::Volk, false) => {
                 "volk_32f_x2_dot_prod_32f_a per output as GNU Radio's rational_resampler_fff calls it"
             }
-            (Impl::Fallback, _) => "sdrk fallback",
+            (Impl::Scalar, _) => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -3182,13 +3173,13 @@ where
 // Spectrum and demodulation
 
 /// Whether a spectrum entry (`mag_sq`, `mag`, `window`, `power_db`) runs `which`: the SIMD
-/// entry our kernel, our fallback and its library (`simd_ref`, VOLK), the `<kernel>_fallback`
-/// entry our fallback and CMSIS-DSP's generic C.
+/// entry our kernel, our scalar and its library (`simd_ref`, VOLK), the `<kernel>_scalar`
+/// entry our scalar and CMSIS-DSP's generic C.
 fn spectrum_supports(entry: BiquadEntry, which: Impl, simd_ref: bool) -> bool {
     match (entry, which) {
-        (_, Impl::Fallback) | (BiquadEntry::Simd, Impl::Ours) => true,
+        (_, Impl::Scalar) | (BiquadEntry::Simd, Impl::Ours) => true,
         (BiquadEntry::Simd, Impl::Volk) => simd_ref,
-        (BiquadEntry::Fallback, Impl::Cmsis) => cref_sys::cmsis_dsp::AVAILABLE,
+        (BiquadEntry::Scalar, Impl::Cmsis) => cref_sys::cmsis_dsp::AVAILABLE,
         _ => false,
     }
 }
@@ -3199,7 +3190,7 @@ fn mag_sq<T: ComplexSample, B: MagSq<T>>(backend: &B, input: &[T], out: &mut [T:
 }
 
 /// `mag_sq` of C32 samples: the SIMD entry against `volk_32fc_magnitude_squared_32f`, the
-/// fallback entry against `arm_cmplx_mag_squared_f32` (the same work).
+/// scalar entry against `arm_cmplx_mag_squared_f32` (the same work).
 struct MagSqK {
     input: Aligned<C32>,
     out: Aligned<f32>,
@@ -3221,7 +3212,7 @@ impl Kernel for MagSqK {
         for _ in 0..k {
             match which {
                 Impl::Ours => mag_sq(&Sdrk, &self.input, &mut self.out),
-                Impl::Fallback => mag_sq(&Fallback, &self.input, &mut self.out),
+                Impl::Scalar => mag_sq(&Scalar, &self.input, &mut self.out),
                 // SAFETY: input and output hold `n` elements.
                 Impl::Volk => unsafe {
                     volk_sys::volk_32fc_magnitude_squared_32f(
@@ -3264,7 +3255,7 @@ impl Kernel for MagSqK {
             Impl::Kfr => describe_kfr_ops("cabssqr(c)"),
             Impl::Volk => "volk_32fc_magnitude_squared_32f",
             Impl::Cmsis => describe_cmsis("arm_cmplx_mag_squared_f32"),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -3275,7 +3266,7 @@ impl Kernel for MagSqK {
 }
 
 /// `mag_sq` of CQ15 samples into Q15 (VOLK has no squared 16-bit magnitude: the SIMD entry is
-/// compared with our fallback). The fallback entry is compared with `arm_cmplx_mag_squared_q15`,
+/// compared with our scalar). The scalar entry is compared with `arm_cmplx_mag_squared_q15`,
 /// which returns Q3.13 (each square shifted right by 17, truncating; scaled by 4 for the
 /// accuracy).
 struct MagSqQ15K {
@@ -3299,7 +3290,7 @@ impl Kernel for MagSqQ15K {
         for _ in 0..k {
             match which {
                 Impl::Ours => mag_sq(&Sdrk, &self.input, &mut self.out),
-                Impl::Fallback => mag_sq(&Fallback, &self.input, &mut self.out),
+                Impl::Scalar => mag_sq(&Scalar, &self.input, &mut self.out),
                 Impl::Cmsis => cref_sys::cmsis_dsp::cmplx_mag_squared_q15(
                     cq15_pairs(&self.input),
                     q15_raw_mut(&mut self.out),
@@ -3331,7 +3322,7 @@ impl Kernel for MagSqQ15K {
     fn describe(&self, which: Impl) -> &'static str {
         match which {
             Impl::Cmsis => describe_cmsis("arm_cmplx_mag_squared_q15 (Q3.13, truncating)"),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -3345,7 +3336,7 @@ fn quad_sleef_kfr() -> bool {
 }
 
 /// `quad_demod` `C32`. Two entries on the same input: `quad_demod` (our kernel against VOLK) and
-/// `quad_demod_fallback` (our fallback against the scalar loop of GNU Radio's
+/// `quad_demod_scalar` (our scalar against the scalar loop of GNU Radio's
 /// `quadrature_demod_cf`, CMSIS-DSP's generic C as information).
 struct QuadK {
     /// One sample more than the output: VOLK conjugate-multiplies `input[i + 1]` by `input[i]`.
@@ -3354,8 +3345,8 @@ struct QuadK {
     /// The conjugates of CMSIS-DSP's chain.
     conj: Aligned<C32>,
     out: Aligned<f32>,
-    /// The entry: `quad_demod_fallback`.
-    fallback_entry: bool,
+    /// The entry: `quad_demod_scalar`.
+    scalar_entry: bool,
 }
 
 /// The gain of the `quad_demod` measurements.
@@ -3385,7 +3376,7 @@ fn cmsis_quad_demod_c32(input: &[C32], conj: &mut [C32], prod: &mut [C32], out: 
 }
 
 impl QuadK {
-    fn new(rng: &mut Pcg32, layout: Layout, fallback_entry: bool) -> Self {
+    fn new(rng: &mut Pcg32, layout: Layout, scalar_entry: bool) -> Self {
         // A frequency-modulated carrier, so that the arguments cover the whole range.
         let mut phase = 0.0f64;
         let mut input = Aligned::<C32>::skewed(layout.n + 1, layout.skew_before(8, 1));
@@ -3398,7 +3389,7 @@ impl QuadK {
             tmp: Aligned::skewed(layout.n, layout.skew(8)),
             conj: Aligned::skewed(layout.n, layout.skew(8)),
             out: Aligned::skewed(layout.n, layout.skew(4)),
-            fallback_entry,
+            scalar_entry,
         }
     }
 }
@@ -3421,8 +3412,8 @@ impl Kernel for QuadK {
         for _ in 0..k {
             match which {
                 Impl::Ours => quad_demod(&Sdrk, &mut state, &self.input[1..], &mut self.out),
-                Impl::Fallback => {
-                    quad_demod(&Fallback, &mut state, &self.input[1..], &mut self.out);
+                Impl::Scalar => {
+                    quad_demod(&Scalar, &mut state, &self.input[1..], &mut self.out);
                 }
                 // SAFETY: all buffers hold `n` samples (the input one more).
                 Impl::Volk => unsafe {
@@ -3512,8 +3503,8 @@ impl Kernel for QuadK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        match (self.fallback_entry, which) {
-            (false, Impl::Ours) | (_, Impl::Fallback) => true,
+        match (self.scalar_entry, which) {
+            (false, Impl::Ours) | (_, Impl::Scalar) => true,
             (false, Impl::Volk) => volk_sys::AVAILABLE,
             (false, Impl::Kfr) => cref_sys::kfr_ops::AVAILABLE,
             (false, Impl::Sleef) => {
@@ -3550,13 +3541,13 @@ impl Kernel for QuadK {
             Impl::Cmsis => {
                 "CMSIS-DSP arm_cmplx_conj_f32 + arm_cmplx_mult_cmplx_f32 + arm_atan2_f32 + arm_scale_f32 (generic C)"
             }
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
 
     fn volk_functions(&self) -> &'static [&'static str] {
-        if self.fallback_entry {
+        if self.scalar_entry {
             return &[];
         }
         &[
@@ -3568,8 +3559,8 @@ impl Kernel for QuadK {
 
 /// `quad_demod` of CQ15 samples into Q15. The input is the carrier of [`QuadK`] at the same
 /// amplitude, quantised to Q15; the gain is 1, so the output is the argument divided by pi. Two
-/// entries: `quad_demod_cq15` (our kernel; no established SIMD library has it, so our fallback
-/// is the comparison, as information) and `quad_demod_cq15_fallback` (our fallback against
+/// entries: `quad_demod_cq15` (our kernel; no established SIMD library has it, so our scalar
+/// is the comparison, as information) and `quad_demod_cq15_scalar` (our scalar against
 /// CMSIS-DSP's generic C).
 struct QuadQ15K {
     input: Aligned<CQ15>,
@@ -3577,8 +3568,8 @@ struct QuadQ15K {
     /// The conjugated previous samples and the products of CMSIS-DSP's chain.
     conj: Aligned<CQ15>,
     prod: Aligned<CQ15>,
-    /// The entry: `quad_demod_cq15_fallback`.
-    fallback_entry: bool,
+    /// The entry: `quad_demod_cq15_scalar`.
+    scalar_entry: bool,
 }
 
 /// CMSIS-DSP's chain for `quad_demod` `CQ15` with the gain `Q15::MAX` of the measurement: the
@@ -3609,7 +3600,7 @@ fn cmsis_quad_demod_cq15(input: &[CQ15], conj: &mut [CQ15], prod: &mut [CQ15], o
 }
 
 impl QuadQ15K {
-    fn new(rng: &mut Pcg32, layout: Layout, fallback_entry: bool) -> Self {
+    fn new(rng: &mut Pcg32, layout: Layout, scalar_entry: bool) -> Self {
         let mut phase = 0.0f64;
         let mut input = Aligned::<CQ15>::skewed(layout.n, layout.skew(4));
         for s in input.iter_mut() {
@@ -3622,7 +3613,7 @@ impl QuadQ15K {
             out: Aligned::skewed(layout.n, layout.skew(2)),
             conj: Aligned::skewed(layout.n, layout.skew(4)),
             prod: Aligned::skewed(layout.n, layout.skew(4)),
-            fallback_entry,
+            scalar_entry,
         }
     }
 }
@@ -3643,8 +3634,8 @@ impl Kernel for QuadQ15K {
         for _ in 0..k {
             match which {
                 Impl::Ours => quad_demod_q15(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => {
-                    quad_demod_q15(&Fallback, &mut state, &self.input, &mut self.out);
+                Impl::Scalar => {
+                    quad_demod_q15(&Scalar, &mut state, &self.input, &mut self.out);
                 }
                 Impl::Cmsis => cmsis_quad_demod_cq15(
                     &self.input,
@@ -3679,8 +3670,8 @@ impl Kernel for QuadQ15K {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        match (self.fallback_entry, which) {
-            (false, Impl::Ours) | (_, Impl::Fallback) => true,
+        match (self.scalar_entry, which) {
+            (false, Impl::Ours) | (_, Impl::Scalar) => true,
             (true, Impl::Cmsis) => cmsis_dsp::AVAILABLE,
             _ => false,
         }
@@ -3691,15 +3682,15 @@ impl Kernel for QuadQ15K {
             Impl::Cmsis => {
                 "CMSIS-DSP arm_cmplx_mult_cmplx_q15 + arm_atan2_q15 + arm_scale_q15 (generic C), conjugate in a plain loop"
             }
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
 }
 
 /// `fm_mod` (`C32`): no SIMD library has an FM modulator, so the SIMD entry is information
-/// against GNU Radio's scalar `frequency_modulator_fc` and our fallback; the entry
-/// `fm_mod_fallback` runs our fallback against GNU Radio's block.
+/// against GNU Radio's scalar `frequency_modulator_fc` and our scalar; the entry
+/// `fm_mod_scalar` runs our scalar against GNU Radio's block.
 struct FmModK {
     input: Aligned<f32>,
     out: Aligned<C32>,
@@ -3747,7 +3738,7 @@ impl Kernel for FmModK {
         for _ in 0..k {
             match which {
                 Impl::Ours => fm_mod(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => fm_mod(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => fm_mod(&Scalar, &mut state, &self.input, &mut self.out),
                 Impl::GnuRadio => gr
                     .as_mut()
                     .expect("gnuradio")
@@ -3774,7 +3765,7 @@ impl Kernel for FmModK {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::GnuRadio => {
                 "GNU Radio frequency_modulator_fc (f32 phase folded with fmodf, gr::fxpt sincos; gr-fm-mod.c, generic compiler flags)"
             }
@@ -3784,8 +3775,8 @@ impl Kernel for FmModK {
 }
 
 /// `fm_mod` of Q15 input to CQ15. No established library has a fixed-point FM modulator: the
-/// SIMD entry is compared with our fallback (information), CMSIS-DSP's building blocks as
-/// information too; the entry `fm_mod_cq15_fallback` runs our fallback against those building
+/// SIMD entry is compared with our scalar (information), CMSIS-DSP's building blocks as
+/// information too; the entry `fm_mod_cq15_scalar` runs our scalar against those building
 /// blocks ([`cmsis_fm_mod_q15`]).
 struct FmModQ15K {
     input: Aligned<Q15>,
@@ -3841,7 +3832,7 @@ impl Kernel for FmModQ15K {
         for _ in 0..k {
             match which {
                 Impl::Ours => fm_mod_cq15(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => fm_mod_cq15(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => fm_mod_cq15(&Scalar, &mut state, &self.input, &mut self.out),
                 Impl::Cmsis => cmsis_fm_mod_q15(
                     &mut phase,
                     step,
@@ -3875,7 +3866,7 @@ impl Kernel for FmModQ15K {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::Cmsis => describe_cmsis(
                 "arm_cos_q15 + arm_sin_q15 per sample of an integer phase accumulator",
             ),
@@ -3887,8 +3878,8 @@ impl Kernel for FmModQ15K {
 // ---------------------------------------------------------------------------------------------
 // squelch
 
-/// `squelch` (not accelerated: the fallback at every level). `C32` is compared with the
-/// `pwr_squelch_cc` loop of GNU Radio, `CQ15` (no counterpart in GNU Radio) with our fallback
+/// `squelch` (not accelerated: the scalar at every level). `C32` is compared with the
+/// `pwr_squelch_cc` loop of GNU Radio, `CQ15` (no counterpart in GNU Radio) with our scalar
 /// (`info`). The input is noise with a loud burst in the middle third, so the gate opens and
 /// closes once per call.
 struct SquelchK<T: ComplexSample> {
@@ -3985,7 +3976,7 @@ impl Kernel for SquelchK<C32> {
         for _ in 0..k {
             match which {
                 Impl::Ours => squelch(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => squelch(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => squelch(&Scalar, &mut state, &self.input, &mut self.out),
                 Impl::GnuRadio => {
                     let written = gr
                         .as_mut()
@@ -4013,7 +4004,7 @@ impl Kernel for SquelchK<C32> {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours | Impl::Fallback => true,
+            Impl::Ours | Impl::Scalar => true,
             Impl::GnuRadio => gr_squelch().is_some(),
             _ => false,
         }
@@ -4021,7 +4012,7 @@ impl Kernel for SquelchK<C32> {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::GnuRadio => {
                 "GNU Radio pwr_squelch_cc (squelch_base_cc_impl.cc of gr-analog, generic compiler flags)"
             }
@@ -4036,7 +4027,7 @@ impl Kernel for SquelchK<CQ15> {
         for _ in 0..k {
             match which {
                 Impl::Ours => squelch(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => squelch(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => squelch(&Scalar, &mut state, &self.input, &mut self.out),
                 other => unreachable!("squelch_cq15 has no {other:?}"),
             }
             black_box(&self.out);
@@ -4051,12 +4042,12 @@ impl Kernel for SquelchK<CQ15> {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -4143,7 +4134,7 @@ struct FftK {
     rustfft: Arc<dyn rustfft::Fft<f32>>,
     fftw: Option<Fftw>,
     fftw_in_place: Option<Fftw>,
-    /// CMSIS-DSP's `arm_cfft_f32` (generic C), the scalar reference of the fallback entries.
+    /// CMSIS-DSP's `arm_cfft_f32` (generic C), the scalar reference of the scalar entries.
     cmsis: Option<CmsisCfftF32>,
 }
 
@@ -4179,7 +4170,7 @@ impl Kernel for FftK {
             match which {
                 Impl::Restore => {}
                 Impl::Ours => fft(&Sdrk, &self.plan, &mut self.data, Scaling::Default),
-                Impl::Fallback => fft(&Fallback, &self.plan, &mut self.data, Scaling::Default),
+                Impl::Scalar => fft(&Scalar, &self.plan, &mut self.data, Scaling::Default),
                 // `C32` is rustfft's `Complex32` (both are num-complex).
                 Impl::RustFft => self
                     .rustfft
@@ -4224,7 +4215,7 @@ impl Kernel for FftK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours | Impl::Fallback | Impl::RustFft | Impl::Restore => true,
+            Impl::Ours | Impl::Scalar | Impl::RustFft | Impl::Restore => true,
             Impl::Fftw => self.fftw.is_some(),
             Impl::FftwInPlace => self.fftw_in_place.is_some(),
             Impl::Cmsis => self.cmsis.is_some(),
@@ -4239,7 +4230,7 @@ impl Kernel for FftK {
             Impl::FftwInPlace => "FFTW (fftwf_plan_dft_1d, FFTW_ESTIMATE, forward, in place)",
             Impl::Cmsis => describe_cmsis("arm_cfft_f32 (forward, in place, bit reversal)"),
             Impl::Restore => "restore of the input",
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -4316,8 +4307,8 @@ impl Kernel for RfftK {
                     &mut self.out,
                     &mut self.scratch,
                 ),
-                Impl::Fallback => rfft(
-                    &Fallback,
+                Impl::Scalar => rfft(
+                    &Scalar,
                     &self.plan,
                     &self.data,
                     &mut self.out,
@@ -4376,7 +4367,7 @@ impl Kernel for RfftK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours | Impl::Fallback | Impl::RustFft | Impl::Restore => true,
+            Impl::Ours | Impl::Scalar | Impl::RustFft | Impl::Restore => true,
             Impl::Fftw => self.fftw.is_some(),
             Impl::Cmsis => self.cmsis.is_some(),
             _ => false,
@@ -4389,7 +4380,7 @@ impl Kernel for RfftK {
             Impl::Cmsis => describe_cmsis("arm_rfft_fast_f32 (forward, packed output)"),
             Impl::Fftw => "FFTW (fftwf_plan_dft_r2c_1d, FFTW_ESTIMATE, forward, out of place)",
             Impl::Restore => "restore of the input",
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -4443,11 +4434,11 @@ impl FftQ15K {
         self.data.copy_from_slice(&self.input);
         let n = self.input.len() as f64;
         match which {
-            Impl::Ours | Impl::Fallback => {
+            Impl::Ours | Impl::Scalar => {
                 let scale = if which == Impl::Ours {
                     Sdrk.fft(&self.plan, &mut self.data, Direction::Forward, self.scaling)
                 } else {
-                    Fallback.fft(&self.plan, &mut self.data, Direction::Forward, self.scaling)
+                    Scalar.fft(&self.plan, &mut self.data, Direction::Forward, self.scaling)
                 }
                 .expect("fft");
                 let unit = match self.scaling {
@@ -4476,7 +4467,7 @@ impl Kernel for FftQ15K {
             match which {
                 Impl::Restore => {}
                 Impl::Ours => fft(&Sdrk, &self.plan, &mut self.data, self.scaling),
-                Impl::Fallback => fft(&Fallback, &self.plan, &mut self.data, self.scaling),
+                Impl::Scalar => fft(&Scalar, &self.plan, &mut self.data, self.scaling),
                 Impl::KissFft => {
                     if let Some(kiss) = &mut self.kiss {
                         kiss.forward(cq15_pairs(&self.data), cq15_pairs_mut(&mut self.out));
@@ -4514,7 +4505,7 @@ impl Kernel for FftQ15K {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours | Impl::Fallback | Impl::Restore => true,
+            Impl::Ours | Impl::Scalar | Impl::Restore => true,
             Impl::KissFft => self.kiss.is_some(),
             Impl::Ne10 => self.ne10.is_some(),
             Impl::Cmsis => self.cmsis.is_some(),
@@ -4530,7 +4521,7 @@ impl Kernel for FftQ15K {
                 "arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts)",
             ),
             Impl::Restore => "restore of the input",
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -4544,7 +4535,7 @@ fn mag<T: ComplexSample, B: Mag<T>>(backend: &B, input: &[T], out: &mut [T::Real
     let _ = black_box(backend.mag(black_box(input), out));
 }
 
-/// `mag` of C32 samples: the SIMD entry against `volk_32fc_magnitude_32f`, the fallback entry
+/// `mag` of C32 samples: the SIMD entry against `volk_32fc_magnitude_32f`, the scalar entry
 /// against `arm_cmplx_mag_f32` (`sqrtf` of the sum, the same work).
 struct MagK {
     input: Aligned<C32>,
@@ -4567,7 +4558,7 @@ impl Kernel for MagK {
         for _ in 0..k {
             match which {
                 Impl::Ours => mag(&Sdrk, &self.input, &mut self.out),
-                Impl::Fallback => mag(&Fallback, &self.input, &mut self.out),
+                Impl::Scalar => mag(&Scalar, &self.input, &mut self.out),
                 // SAFETY: input and output hold `n` elements.
                 Impl::Volk => unsafe {
                     volk_sys::volk_32fc_magnitude_32f(
@@ -4614,7 +4605,7 @@ impl Kernel for MagK {
             Impl::Kfr => describe_kfr_ops("cabs(x)"),
             Impl::Volk => "volk_32fc_magnitude_32f",
             Impl::Cmsis => describe_cmsis("arm_cmplx_mag_f32"),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -4626,7 +4617,7 @@ impl Kernel for MagK {
 
 /// `mag` of CQ15 samples against `volk_16ic_magnitude_16i`. VOLK rounds differently (it scales
 /// to float and back), so the accuracy rule compares the SNR of both against the unrounded
-/// magnitude. The fallback entry is compared with `arm_cmplx_mag_q15`, which returns Q2.14 from
+/// magnitude. The scalar entry is compared with `arm_cmplx_mag_q15`, which returns Q2.14 from
 /// its own Q31 square root (scaled by 2 for the accuracy).
 struct MagQ15K {
     input: Aligned<CQ15>,
@@ -4649,7 +4640,7 @@ impl Kernel for MagQ15K {
         for _ in 0..k {
             match which {
                 Impl::Ours => mag(&Sdrk, &self.input, &mut self.out),
-                Impl::Fallback => mag(&Fallback, &self.input, &mut self.out),
+                Impl::Scalar => mag(&Scalar, &self.input, &mut self.out),
                 // SAFETY: input and output hold `n` elements; `CQ15` and `lv_16sc_t` are two
                 // `i16` each, real part first.
                 Impl::Volk => unsafe {
@@ -4700,7 +4691,7 @@ impl Kernel for MagQ15K {
             }
             Impl::Volk => "volk_16ic_magnitude_16i",
             Impl::Cmsis => describe_cmsis("arm_cmplx_mag_q15 (Q2.14, arm_sqrt_q31)"),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -4727,7 +4718,7 @@ fn window<T: ComplexSample, B: Window<T>>(backend: &B, input: &[T], out: &mut [T
 
 /// `window` of C32 samples against `volk_32fc_32f_multiply_32fc` (a complex vector times a
 /// real one, the same work; on wasm32 its generic protokernel).
-/// The fallback entry is compared with `arm_cmplx_mult_real_f32` (the same work).
+/// The scalar entry is compared with `arm_cmplx_mult_real_f32` (the same work).
 struct WindowK {
     input: Aligned<C32>,
     w: Aligned<f32>,
@@ -4755,7 +4746,7 @@ impl Kernel for WindowK {
         for _ in 0..k {
             match which {
                 Impl::Ours => window(&Sdrk, &self.input, &mut self.out, &self.w),
-                Impl::Fallback => window(&Fallback, &self.input, &mut self.out, &self.w),
+                Impl::Scalar => window(&Scalar, &self.input, &mut self.out, &self.w),
                 // SAFETY: input, weights and output hold `n` elements.
                 Impl::Volk => unsafe {
                     volk_sys::native::volk_32fc_32f_multiply_32fc(
@@ -4808,7 +4799,7 @@ impl Kernel for WindowK {
             Impl::Kfr => describe_kfr_ops("x * w on complex<float> times float"),
             Impl::Volk => "volk_32fc_32f_multiply_32fc",
             Impl::Cmsis => describe_cmsis("arm_cmplx_mult_real_f32"),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -4824,7 +4815,7 @@ impl Kernel for WindowK {
 
 /// `window` of CQ15 samples with Q15 weights (no established library has a complex-by-real
 /// Q15 multiply with the rounding of `q15_mul` on our levels: the SIMD entry is compared with
-/// our fallback). The fallback entry is compared with `arm_cmplx_mult_real_q15` (the same
+/// our scalar). The scalar entry is compared with `arm_cmplx_mult_real_q15` (the same
 /// products, truncated instead of rounded).
 struct WindowQ15K {
     input: Aligned<CQ15>,
@@ -4853,7 +4844,7 @@ impl Kernel for WindowQ15K {
         for _ in 0..k {
             match which {
                 Impl::Ours => window(&Sdrk, &self.input, &mut self.out, &self.w),
-                Impl::Fallback => window(&Fallback, &self.input, &mut self.out, &self.w),
+                Impl::Scalar => window(&Scalar, &self.input, &mut self.out, &self.w),
                 Impl::Cmsis => cref_sys::cmsis_dsp::cmplx_mult_real_q15(
                     cq15_pairs(&self.input),
                     q15_raw(&self.w),
@@ -4887,7 +4878,7 @@ impl Kernel for WindowQ15K {
     fn describe(&self, which: Impl) -> &'static str {
         match which {
             Impl::Cmsis => describe_cmsis("arm_cmplx_mult_real_q15 (truncating)"),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -4938,7 +4929,7 @@ fn power_db_model(p: f64) -> f64 {
 /// `power_db` of f32 powers against VOLK's base-2 logarithm, scaled and offset with VOLK
 /// (`volk_32f_log2_32f`, `volk_32f_s32f_multiply_32f` by `10 log10(2)`,
 /// `volk_32f_s32f_add_32f`; the same work without the floor). The powers spread over 70 dB.
-/// The fallback entry is compared with CMSIS-DSP's natural logarithm, scaled by `10 / ln 10`
+/// The scalar entry is compared with CMSIS-DSP's natural logarithm, scaled by `10 / ln 10`
 /// (`arm_vlog_f32` in place, `arm_scale_f32`) and offset by a plain loop (the shim has no
 /// `arm_offset_f32`); a polynomial of another accuracy class.
 struct PowerDbK {
@@ -4966,7 +4957,7 @@ impl Kernel for PowerDbK {
         for _ in 0..k {
             match which {
                 Impl::Ours => power_db(&Sdrk, &self.input, &mut self.out),
-                Impl::Fallback => power_db(&Fallback, &self.input, &mut self.out),
+                Impl::Scalar => power_db(&Scalar, &self.input, &mut self.out),
                 // SAFETY: input and output hold `n` elements; the last two calls work in place,
                 // which VOLK allows for element-wise kernels.
                 Impl::Volk => unsafe {
@@ -5022,7 +5013,7 @@ impl Kernel for PowerDbK {
             Impl::Sleef => describe_sleef("log10f_u10 * 10 + offset"),
             Impl::Volk => "volk_32f_log2_32f + volk_32f_s32f_multiply_32f + volk_32f_s32f_add_32f",
             Impl::Cmsis => describe_cmsis("arm_vlog_f32 + arm_scale_f32 (+ offset loop)"),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -5041,7 +5032,7 @@ impl Kernel for PowerDbK {
 }
 
 /// `power_db` of Q15 powers (no established library: the SIMD entry is compared with our
-/// fallback). The raw powers spread over 45 dB below full scale. The fallback entry is compared
+/// scalar). The raw powers spread over 45 dB below full scale. The scalar entry is compared
 /// with `arm_q15_to_float` followed by the CMSIS-DSP steps of [`PowerDbK`] (information: no
 /// library converts Q15 powers to decibels).
 struct PowerDbQ15K {
@@ -5069,7 +5060,7 @@ impl Kernel for PowerDbQ15K {
         for _ in 0..k {
             match which {
                 Impl::Ours => power_db(&Sdrk, &self.input, &mut self.out),
-                Impl::Fallback => power_db(&Fallback, &self.input, &mut self.out),
+                Impl::Scalar => power_db(&Scalar, &self.input, &mut self.out),
                 Impl::Cmsis => {
                     cref_sys::cmsis_dsp::q15_to_float(q15_raw(&self.input), &mut self.out);
                     let (input, out) = (self.out.as_ptr(), self.out.as_mut_ptr());
@@ -5103,7 +5094,7 @@ impl Kernel for PowerDbQ15K {
             Impl::Cmsis => {
                 describe_cmsis("arm_q15_to_float + arm_vlog_f32 + arm_scale_f32 (+ offset loop)")
             }
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -5112,20 +5103,20 @@ impl Kernel for PowerDbQ15K {
 // ---------------------------------------------------------------------------------------------
 // agc and dc_block_real (M20)
 
-/// `agc`: `C32` against the `agc_cc` loop of GNU Radio, our kernel (`agc`) and our fallback
-/// (`agc_fallback`, the same input); `CQ15` has no established library and is compared with
-/// our fallback (not accelerated, so the entries are `info`). The input is noise whose
+/// `agc`: `C32` against the `agc_cc` loop of GNU Radio, our kernel (`agc`) and our scalar
+/// (`agc_scalar`, the same input); `CQ15` has no established library and is compared with
+/// our scalar (not accelerated, so the entries are `info`). The input is noise whose
 /// amplitude steps from 0.01 to 0.3 to 0.003 in thirds, so the gain moves in both directions
 /// within a call.
 struct AgcK<T: ComplexSample> {
     input: Aligned<T>,
     out: Aligned<T>,
-    /// The entry: `agc_fallback`.
-    fallback_entry: bool,
+    /// The entry: `agc_scalar`.
+    scalar_entry: bool,
 }
 
 impl<T: SquelchSample> AgcK<T> {
-    fn new(rng: &mut Pcg32, layout: Layout, fallback_entry: bool) -> Self {
+    fn new(rng: &mut Pcg32, layout: Layout, scalar_entry: bool) -> Self {
         let n = layout.n;
         let mut input = Aligned::<T>::skewed(n, layout.skew(core::mem::size_of::<T>()));
         for (i, s) in input.iter_mut().enumerate() {
@@ -5135,7 +5126,7 @@ impl<T: SquelchSample> AgcK<T> {
         AgcK {
             input,
             out: Aligned::skewed(n, layout.skew(core::mem::size_of::<T>())),
-            fallback_entry,
+            scalar_entry,
         }
     }
 
@@ -5197,7 +5188,7 @@ impl Kernel for AgcK<C32> {
         for _ in 0..k {
             match which {
                 Impl::Ours => agc(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => agc(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => agc(&Scalar, &mut state, &self.input, &mut self.out),
                 Impl::GnuRadio => gr
                     .as_mut()
                     .expect("gnuradio")
@@ -5222,8 +5213,8 @@ impl Kernel for AgcK<C32> {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours => !self.fallback_entry,
-            Impl::Fallback => true,
+            Impl::Ours => !self.scalar_entry,
+            Impl::Scalar => true,
             Impl::GnuRadio => gr_agc().is_some(),
             _ => false,
         }
@@ -5231,7 +5222,7 @@ impl Kernel for AgcK<C32> {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::GnuRadio => "GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags)",
             _ => "sdrk",
         }
@@ -5244,7 +5235,7 @@ impl Kernel for AgcK<CQ15> {
         for _ in 0..k {
             match which {
                 Impl::Ours => agc(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => agc(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => agc(&Scalar, &mut state, &self.input, &mut self.out),
                 other => unreachable!("agc_cq15 has no {other:?}"),
             }
             black_box(&self.out);
@@ -5259,12 +5250,12 @@ impl Kernel for AgcK<CQ15> {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -5329,8 +5320,8 @@ impl RealNoise for Q15 {
 }
 
 /// `dc_block_real` (`f32`: the `f64` block scan of the SIMD backend, for which no SIMD library
-/// has an equivalent, so the entry is `info` against our fallback), `dc_block_real_q15` (the
-/// fallback through the facade, `info`) and `dc_block_real_fallback` (our fallback against
+/// has an equivalent, so the entry is `info` against our scalar), `dc_block_real_q15` (the
+/// scalar through the facade, `info`) and `dc_block_real_scalar` (our scalar against
 /// liquid-dsp's DC blocker, the same pole and zero in direct form II, on the same input).
 struct DcBlockRealK<T: RealNoise> {
     input: Aligned<T>,
@@ -5371,12 +5362,12 @@ fn dc_block_model(r: f32, x: &[f32], stride: usize) -> Vec<f64> {
     y
 }
 
-/// The implementations of the `dc_block`/`deemphasis` entries: our kernel and fallback for the
-/// facade entries, our fallback and `reference` (where this build has it) for a fallback entry.
+/// The implementations of the `dc_block`/`deemphasis` entries: our kernel and scalar for the
+/// facade entries, our scalar and `reference` (where this build has it) for a scalar entry.
 fn recursion_supports(entry: BiquadEntry, which: Impl, reference: Impl, has: bool) -> bool {
     match (entry, which) {
-        (BiquadEntry::Simd, Impl::Ours) | (_, Impl::Fallback) => true,
-        (BiquadEntry::Fallback, w) if w == reference => has,
+        (BiquadEntry::Simd, Impl::Ours) | (_, Impl::Scalar) => true,
+        (BiquadEntry::Scalar, w) if w == reference => has,
         _ => false,
     }
 }
@@ -5412,7 +5403,7 @@ fn dc_block_real<T: sdrk_core::RealSample, B: DcBlockReal<T>>(
 impl<T: RealNoise> Kernel for DcBlockRealK<T>
 where
     Sdrk: DcBlockReal<T>,
-    Fallback: DcBlockReal<T>,
+    Scalar: DcBlockReal<T>,
     Reference: DcBlockReal<T>,
 {
     fn run(&mut self, which: Impl, k: usize) {
@@ -5426,7 +5417,7 @@ where
         for _ in 0..k {
             match which {
                 Impl::Ours => dc_block_real(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => dc_block_real(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => dc_block_real(&Scalar, &mut state, &self.input, &mut self.out),
                 // KFR's one-section `iir` (D2902).
                 Impl::Kfr => {
                     let input = T::as_f32(&self.input).expect("f32");
@@ -5471,7 +5462,7 @@ where
     fn describe(&self, which: Impl) -> &'static str {
         match which {
             Impl::Kfr => describe_kfr_iir1("[1, -1, 0; -r, 0]"),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::Liquid => {
                 "liquid-dsp 1.8.3 iirfilt_rrrf_create_dc_blocker (direct form II, portable dot product, -O3)"
             }
@@ -5480,8 +5471,8 @@ where
     }
 }
 
-/// `deemphasis` (`f32`: the `f64` block scan of the SIMD backend, `info` against our fallback;
-/// `Q15`: the fallback through the facade, `info`) and `deemphasis_fallback` (our fallback
+/// `deemphasis` (`f32`: the `f64` block scan of the SIMD backend, `info` against our scalar;
+/// `Q15`: the scalar through the facade, `info`) and `deemphasis_scalar` (our scalar
 /// against the IIR loop of GNU Radio's `fm_deemph` with the same time constant: a first-order
 /// filter with one more tap, the zero of the bilinear transform, so the work per sample is
 /// comparable but the filter is not the same). The input is noise of 0.5, the time constant
@@ -5570,7 +5561,7 @@ fn deemphasis<T: sdrk_core::RealSample, B: Deemphasis<T>>(
 impl<T: RealNoise> Kernel for DeemphasisK<T>
 where
     Sdrk: Deemphasis<T>,
-    Fallback: Deemphasis<T>,
+    Scalar: Deemphasis<T>,
     Reference: Deemphasis<T>,
 {
     fn run(&mut self, which: Impl, k: usize) {
@@ -5580,7 +5571,7 @@ where
         for _ in 0..k {
             match which {
                 Impl::Ours => deemphasis(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => deemphasis(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => deemphasis(&Scalar, &mut state, &self.input, &mut self.out),
                 // KFR's one-section `iir` (D2902).
                 Impl::Kfr => {
                     let input = T::as_f32(&self.input).expect("f32");
@@ -5630,7 +5621,7 @@ where
     fn describe(&self, which: Impl) -> &'static str {
         match which {
             Impl::Kfr => describe_kfr_iir1("[alpha, 0, 0; alpha - 1, 0]"),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::GnuRadio => {
                 "GNU Radio fm_deemph: iir_filter_ffd with the bilinear taps of fm_emph.py (double taps and accumulator, generic compiler flags)"
             }
@@ -5639,8 +5630,8 @@ where
     }
 }
 
-/// `preemph_limit` (`f32`) and `preemph_limit_q15` (`Q15`): the fallback through the facade,
-/// `info` against our own fallback (the kernel is not accelerated: the pre-emphasis and the
+/// `preemph_limit` (`f32`) and `preemph_limit_q15` (`Q15`): the scalar through the facade,
+/// `info` against our own scalar (the kernel is not accelerated: the pre-emphasis and the
 /// envelope are recursions over the previous sample). The workload follows the golden case
 /// `limit_f32`: 4096 samples at 48 kHz, pre-emphasis of 50 us, limit 0.5, hold 20 ms, release
 /// 200 ms, quiet noise (the limiter idles) with two tone bursts above the limit (attack, hold,
@@ -5693,7 +5684,7 @@ fn preemph_limit<T: sdrk_core::RealSample, B: PreemphLimit<T>>(
 impl<T: RealNoise> Kernel for PreemphK<T>
 where
     Sdrk: PreemphLimit<T>,
-    Fallback: PreemphLimit<T>,
+    Scalar: PreemphLimit<T>,
     Reference: PreemphLimit<T>,
 {
     fn run(&mut self, which: Impl, k: usize) {
@@ -5701,7 +5692,7 @@ where
         for _ in 0..k {
             match which {
                 Impl::Ours => preemph_limit(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => preemph_limit(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => preemph_limit(&Scalar, &mut state, &self.input, &mut self.out),
                 other => unreachable!("preemph_limit has no {other:?}"),
             }
             black_box(&self.out);
@@ -5718,12 +5709,12 @@ where
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -5800,8 +5791,8 @@ impl DcNoise for CQ15 {
     }
 }
 
-/// `dc_block` (`C32`: the `f64` block scan of the SIMD backend, `info` against our fallback;
-/// `CQ15`: the fallback through the facade, `info`) and `dc_block_fallback` (our fallback
+/// `dc_block` (`C32`: the `f64` block scan of the SIMD backend, `info` against our scalar;
+/// `CQ15`: the scalar through the facade, `info`) and `dc_block_scalar` (our scalar
 /// against liquid-dsp's complex DC blocker on the same input).
 struct DcBlockK<T: DcNoise> {
     input: Aligned<T>,
@@ -5867,7 +5858,7 @@ fn dc_block<T: ComplexSample, B: DcBlock<T>>(
 impl<T: DcNoise> Kernel for DcBlockK<T>
 where
     Sdrk: DcBlock<T>,
-    Fallback: DcBlock<T>,
+    Scalar: DcBlock<T>,
     Reference: DcBlock<T>,
 {
     fn run(&mut self, which: Impl, k: usize) {
@@ -5880,7 +5871,7 @@ where
         for _ in 0..k {
             match which {
                 Impl::Ours => dc_block(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => dc_block(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => dc_block(&Scalar, &mut state, &self.input, &mut self.out),
                 // KFR's one-section `iir` on the planar `re` and `im` (D2902).
                 Impl::Kfr => {
                     for ((f, i), o) in kfr
@@ -5943,7 +5934,7 @@ where
             Impl::Kfr => describe_kfr_iir1(
                 "[1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once",
             ),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::Liquid => {
                 "liquid-dsp 1.8.3 iirfilt_crcf_create_dc_blocker (direct form II, portable dot product, -O3)"
             }
@@ -6086,22 +6077,22 @@ fn biquad_real<T: sdrk_core::RealSample + BiquadSample, B: BiquadReal<T>>(
     let _ = black_box(backend.biquad_real(state, black_box(input), out));
 }
 
-/// Which of the two entries of a kernel with a `<kernel>_fallback` entry a measurement is (the
+/// Which of the two entries of a kernel with a `<kernel>_scalar` entry a measurement is (the
 /// biquads of D15 and D16, the spectrum kernels, `dot`, `dot_real`, `scale`, `rotate`, `fm_mod`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BiquadEntry {
     /// `biquad`, `biquad_cq15`, `biquad_real`, `biquad_real_q15`: our kernel through the facade
-    /// against KFR (f32, C32) or our fallback (Q15, CQ15), CMSIS-DSP as information.
+    /// against KFR (f32, C32) or our scalar (Q15, CQ15), CMSIS-DSP as information.
     Simd,
-    /// `<kernel>_fallback`: our fallback against CMSIS-DSP's generic C on the same input.
-    Fallback,
+    /// `<kernel>_scalar`: our scalar against CMSIS-DSP's generic C on the same input.
+    Scalar,
 }
 
 impl BiquadEntry {
     /// The implementations the entry runs, given those this build has.
     fn supports(self, which: Impl, kfr: bool, cmsis: bool) -> bool {
         match (self, which) {
-            (BiquadEntry::Simd, Impl::Ours) | (_, Impl::Fallback) => true,
+            (BiquadEntry::Simd, Impl::Ours) | (_, Impl::Scalar) => true,
             (BiquadEntry::Simd, Impl::Kfr) => kfr,
             (_, Impl::Cmsis) => cmsis,
             _ => false,
@@ -6203,9 +6194,9 @@ impl<S: Copy + Default> Planar<S> {
 ///
 /// - `C32`, [`BiquadEntry::Simd`]: KFR on planar re and im, CMSIS-DSP's stereo cascade (the two
 ///   channels of the C32 layout) as information.
-/// - `CQ15`, [`BiquadEntry::Simd`]: our fallback (no SIMD Q15 biquad exists on our levels),
+/// - `CQ15`, [`BiquadEntry::Simd`]: our scalar (no SIMD Q15 biquad exists on our levels),
 ///   CMSIS-DSP's Q15 cascade on planar re and im as information.
-/// - [`BiquadEntry::Fallback`]: our fallback against the CMSIS-DSP cascade above.
+/// - [`BiquadEntry::Scalar`]: our scalar against the CMSIS-DSP cascade above.
 struct BiquadK<T: SquelchSample + BiquadSample, S> {
     input: Aligned<T>,
     out: Aligned<T>,
@@ -6250,7 +6241,7 @@ impl Kernel for BiquadK<C32, f32> {
         for _ in 0..k {
             match which {
                 Impl::Ours => biquad(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => biquad(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => biquad(&Scalar, &mut state, &self.input, &mut self.out),
                 Impl::Kfr => {
                     let (re, im) = kfr.as_mut().expect("kfr");
                     let p = &mut self.planar;
@@ -6292,7 +6283,7 @@ impl Kernel for BiquadK<C32, f32> {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::Kfr => {
                 describe_kfr(", two calls on planar re and im (deinterleaving not counted)")
             }
@@ -6313,7 +6304,7 @@ impl Kernel for BiquadK<CQ15, i16> {
         for _ in 0..k {
             match which {
                 Impl::Ours => biquad(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => biquad(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => biquad(&Scalar, &mut state, &self.input, &mut self.out),
                 Impl::Cmsis => {
                     let (re, im) = cmsis.as_mut().expect("cmsis");
                     let p = &mut self.planar;
@@ -6346,7 +6337,7 @@ impl Kernel for BiquadK<CQ15, i16> {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::Cmsis => describe_cmsis(
                 "arm_biquad_cascade_df1_q15 (postShift 1, truncating), two calls on planar re and im (deinterleaving not counted)",
             ),
@@ -6358,8 +6349,8 @@ impl Kernel for BiquadK<CQ15, i16> {
 /// `biquad_real` on the same filter and noise as `biquad`.
 ///
 /// - `f32`, [`BiquadEntry::Simd`]: KFR, CMSIS-DSP's `df2T_f32` as information.
-/// - `Q15`, [`BiquadEntry::Simd`]: our fallback, CMSIS-DSP's `df1_q15` as information.
-/// - [`BiquadEntry::Fallback`]: our fallback against the CMSIS-DSP cascade above.
+/// - `Q15`, [`BiquadEntry::Simd`]: our scalar, CMSIS-DSP's `df1_q15` as information.
+/// - [`BiquadEntry::Scalar`]: our scalar against the CMSIS-DSP cascade above.
 struct BiquadRealK<T: RealNoise + BiquadSample> {
     input: Aligned<T>,
     out: Aligned<T>,
@@ -6402,7 +6393,7 @@ impl Kernel for BiquadRealK<f32> {
         for _ in 0..k {
             match which {
                 Impl::Ours => biquad_real(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => biquad_real(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => biquad_real(&Scalar, &mut state, &self.input, &mut self.out),
                 Impl::Kfr => kfr
                     .as_mut()
                     .and_then(Option::as_mut)
@@ -6435,7 +6426,7 @@ impl Kernel for BiquadRealK<f32> {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::Kfr => describe_kfr(""),
             Impl::Cmsis => describe_cmsis("arm_biquad_cascade_df2T_f32"),
             _ => "sdrk",
@@ -6451,7 +6442,7 @@ impl Kernel for BiquadRealK<Q15> {
         for _ in 0..k {
             match which {
                 Impl::Ours => biquad_real(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => biquad_real(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => biquad_real(&Scalar, &mut state, &self.input, &mut self.out),
                 Impl::Cmsis => cmsis
                     .as_mut()
                     .and_then(Option::as_mut)
@@ -6475,7 +6466,7 @@ impl Kernel for BiquadRealK<Q15> {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::Cmsis => describe_cmsis("arm_biquad_cascade_df1_q15 (postShift 1, truncating)"),
             _ => "sdrk",
         }
@@ -6486,13 +6477,13 @@ impl Kernel for BiquadRealK<Q15> {
 // dot, dot_real and scale (issue #20, group C)
 
 /// The supported implementations of the `dot`, `dot_real` and `scale` entries: the kernel
-/// entry runs ours, our fallback and VOLK (where `volk`), the fallback entry our fallback and
+/// entry runs ours, our scalar and VOLK (where `volk`), the scalar entry our scalar and
 /// CMSIS-DSP's generic C (D16).
 fn dot_scale_supports(entry: BiquadEntry, which: Impl, volk: bool) -> bool {
     match (entry, which) {
-        (_, Impl::Fallback) | (BiquadEntry::Simd, Impl::Ours) => true,
+        (_, Impl::Scalar) | (BiquadEntry::Simd, Impl::Ours) => true,
         (BiquadEntry::Simd, Impl::Volk) => volk,
-        (BiquadEntry::Fallback, Impl::Cmsis) => cmsis_dsp::AVAILABLE,
+        (BiquadEntry::Scalar, Impl::Cmsis) => cmsis_dsp::AVAILABLE,
         _ => false,
     }
 }
@@ -6551,7 +6542,7 @@ fn dot_q15<B: DotReal<Q15>>(backend: &B, x: &[Q15], taps: &[Q15]) -> Q15 {
 /// `dot` of `n` C32 samples with `n` real taps, one call per run (VOLK:
 /// `volk_32fc_32f_dot_prod_32fc` through its dispatcher, which checks the alignment).
 ///
-/// `dot_fallback`: our fallback against CMSIS-DSP's `arm_dot_prod_f32` on the planar real and
+/// `dot_scalar`: our scalar against CMSIS-DSP's `arm_dot_prod_f32` on the planar real and
 /// imaginary parts (two calls, the same `2 n` products; CMSIS-DSP has no complex dot product
 /// with real taps, and `arm_cmplx_dot_prod_f32` with zero imaginary taps would do twice the
 /// work).
@@ -6582,7 +6573,7 @@ impl DotC32K {
         let (x, t) = (&self.x[start..start + len], &self.taps[start..start + len]);
         match which {
             Impl::Ours => dot_c32(&Sdrk, x, t),
-            Impl::Fallback => dot_c32(&Fallback, x, t),
+            Impl::Scalar => dot_c32(&Scalar, x, t),
             // SAFETY: `x` and `t` hold `len` elements, `result` one.
             Impl::Volk => unsafe {
                 volk_sys::volk_32fc_32f_dot_prod_32fc(
@@ -6651,7 +6642,7 @@ impl Kernel for DotC32K {
             Impl::Kfr => describe_kfr_ops("dotproduct(x, t) of complex<float> and float"),
             Impl::Volk => "volk_32fc_32f_dot_prod_32fc",
             Impl::Cmsis => describe_cmsis("arm_dot_prod_f32 twice, on the planar re and im"),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -6668,7 +6659,7 @@ impl Kernel for DotC32K {
 /// `dot_real` of `n` f32 samples with `n` taps, one call per run (VOLK:
 /// `volk_32f_x2_dot_prod_32f`, which VOLK's wasm32 build does not have).
 ///
-/// `dot_real_fallback`: our fallback against CMSIS-DSP's `arm_dot_prod_f32`.
+/// `dot_real_scalar`: our scalar against CMSIS-DSP's `arm_dot_prod_f32`.
 struct DotF32K {
     x: Aligned<f32>,
     taps: Aligned<f32>,
@@ -6696,7 +6687,7 @@ impl DotF32K {
         let (x, t) = (&self.x[start..start + len], &self.taps[start..start + len]);
         match which {
             Impl::Ours => dot_f32(&Sdrk, x, t),
-            Impl::Fallback => dot_f32(&Fallback, x, t),
+            Impl::Scalar => dot_f32(&Scalar, x, t),
             // SAFETY: `x` and `t` hold `len` elements, `result` one.
             Impl::Volk => unsafe {
                 volk_sys::volk_32f_x2_dot_prod_32f(
@@ -6762,7 +6753,7 @@ impl Kernel for DotF32K {
             Impl::Kfr => describe_kfr_ops("dotproduct(x, t)"),
             Impl::Volk => "volk_32f_x2_dot_prod_32f",
             Impl::Cmsis => describe_cmsis("arm_dot_prod_f32"),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -6788,9 +6779,9 @@ fn taps_q15(rng: &mut Pcg32, n: usize, skew: usize) -> Aligned<Q15> {
 
 /// `dot` of `n` CQ15 samples with `n` Q15 taps, one call per run. VOLK's 16-bit dot products
 /// do other work (`volk_16ic_x2_dot_prod_16ic`: complex taps, saturating 16-bit sums), so the
-/// comparison is our fallback.
+/// comparison is our scalar.
 ///
-/// `dot_cq15_fallback`: our fallback against CMSIS-DSP's `arm_dot_prod_q15` on the planar real
+/// `dot_cq15_scalar`: our scalar against CMSIS-DSP's `arm_dot_prod_q15` on the planar real
 /// and imaginary parts (two calls; its `i64` sums are exact like ours, without the final
 /// rounding and saturation, which the harness applies outside the counted calls).
 struct DotCq15K {
@@ -6816,7 +6807,7 @@ impl DotCq15K {
         let (x, t) = (&self.x[start..start + len], &self.taps[start..start + len]);
         match which {
             Impl::Ours => dot_cq15(&Sdrk, x, t),
-            Impl::Fallback => dot_cq15(&Fallback, x, t),
+            Impl::Scalar => dot_cq15(&Scalar, x, t),
             Impl::Cmsis => {
                 let re = &self.planar.0[start..start + len];
                 let im = &self.planar.1[start..start + len];
@@ -6868,7 +6859,7 @@ impl Kernel for DotCq15K {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::Cmsis => describe_cmsis("arm_dot_prod_q15 twice, on the planar re and im"),
             _ => "sdrk",
         }
@@ -6876,9 +6867,9 @@ impl Kernel for DotCq15K {
 }
 
 /// `dot_real` of `n` Q15 samples with `n` Q15 taps, one call per run (VOLK has no 16-bit real
-/// dot product: compared with our fallback).
+/// dot product: compared with our scalar).
 ///
-/// `dot_real_q15_fallback`: our fallback against CMSIS-DSP's `arm_dot_prod_q15` (an exact `i64`
+/// `dot_real_q15_scalar`: our scalar against CMSIS-DSP's `arm_dot_prod_q15` (an exact `i64`
 /// sum, rounded to Q15 outside the counted call).
 struct DotQ15K {
     x: Aligned<Q15>,
@@ -6903,7 +6894,7 @@ impl DotQ15K {
         let (x, t) = (&self.x[start..start + len], &self.taps[start..start + len]);
         match which {
             Impl::Ours => dot_q15(&Sdrk, x, t),
-            Impl::Fallback => dot_q15(&Fallback, x, t),
+            Impl::Scalar => dot_q15(&Scalar, x, t),
             Impl::Cmsis => {
                 let mut r = 0i64;
                 // SAFETY: `x` and `t` hold `len` elements; the result is a local.
@@ -6951,7 +6942,7 @@ impl Kernel for DotQ15K {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::Cmsis => describe_cmsis("arm_dot_prod_q15"),
             _ => "sdrk",
         }
@@ -6969,7 +6960,7 @@ const SCALE_GAIN: f32 = 0.734_375;
 /// `scale` of `n` C32 samples by a real gain. VOLK: `volk_32f_s32f_multiply_32f` on the `2n`
 /// floats, the same work (VOLK's wasm32 build does not have it).
 ///
-/// `scale_fallback`: our fallback against CMSIS-DSP's `arm_scale_f32` on the `2 n` floats.
+/// `scale_scalar`: our scalar against CMSIS-DSP's `arm_scale_f32` on the `2 n` floats.
 struct ScaleK {
     input: Aligned<C32>,
     out: Aligned<C32>,
@@ -6991,7 +6982,7 @@ impl Kernel for ScaleK {
         for _ in 0..k {
             match which {
                 Impl::Ours => scale(&Sdrk, &self.input, &mut self.out, SCALE_GAIN),
-                Impl::Fallback => scale(&Fallback, &self.input, &mut self.out, SCALE_GAIN),
+                Impl::Scalar => scale(&Scalar, &self.input, &mut self.out, SCALE_GAIN),
                 // SAFETY: input and output hold `n` complex samples, `2n` floats.
                 Impl::Volk => unsafe {
                     volk_sys::native::volk_32f_s32f_multiply_32f(
@@ -7041,7 +7032,7 @@ impl Kernel for ScaleK {
             Impl::Kfr => describe_kfr_ops("x * scale on the 2 n floats"),
             Impl::Volk => "volk_32f_s32f_multiply_32f",
             Impl::Cmsis => describe_cmsis("arm_scale_f32 on the 2 n floats"),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -7056,9 +7047,9 @@ impl Kernel for ScaleK {
 }
 
 /// `scale` of `n` CQ15 samples by a Q15 gain (`q15_mul`, rounded and saturated; VOLK has no
-/// 16-bit scaling with this rounding: compared with our fallback).
+/// 16-bit scaling with this rounding: compared with our scalar).
 ///
-/// `scale_cq15_fallback`: our fallback against CMSIS-DSP's `arm_scale_q15` with shift 0 on the
+/// `scale_cq15_scalar`: our scalar against CMSIS-DSP's `arm_scale_q15` with shift 0 on the
 /// `2 n` values (the same product, truncated instead of rounded: a lower accuracy class).
 struct ScaleCq15K {
     input: Aligned<CQ15>,
@@ -7082,7 +7073,7 @@ impl Kernel for ScaleCq15K {
         for _ in 0..k {
             match which {
                 Impl::Ours => scale(&Sdrk, &self.input, &mut self.out, gain),
-                Impl::Fallback => scale(&Fallback, &self.input, &mut self.out, gain),
+                Impl::Scalar => scale(&Scalar, &self.input, &mut self.out, gain),
                 // SAFETY: input and output hold `n` complex samples, `2n` values.
                 Impl::Cmsis => unsafe {
                     cmsis_dsp::ffi::arm_scale_q15(
@@ -7112,7 +7103,7 @@ impl Kernel for ScaleCq15K {
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             Impl::Cmsis => describe_cmsis("arm_scale_q15 (shift 0, truncating) on the 2 n values"),
             _ => "sdrk",
         }
@@ -7248,48 +7239,48 @@ mod biquad_tests {
             "biquad_cq15",
             "biquad_real",
             "biquad_real_q15",
-            "biquad_fallback",
-            "biquad_cq15_fallback",
-            "biquad_real_fallback",
-            "biquad_real_q15_fallback",
+            "biquad_scalar",
+            "biquad_cq15_scalar",
+            "biquad_real_scalar",
+            "biquad_real_q15_scalar",
             "dc_block",
             "dc_block_real",
             "deemphasis",
-            "dc_block_fallback",
-            "dc_block_real_fallback",
-            "deemphasis_fallback",
+            "dc_block_scalar",
+            "dc_block_real_scalar",
+            "deemphasis_scalar",
             "dot",
             "dot_cq15",
             "dot_real",
             "dot_real_q15",
             "scale",
             "scale_cq15",
-            "dot_fallback",
-            "dot_cq15_fallback",
-            "dot_real_fallback",
-            "dot_real_q15_fallback",
-            "scale_fallback",
-            "scale_cq15_fallback",
+            "dot_scalar",
+            "dot_cq15_scalar",
+            "dot_real_scalar",
+            "dot_real_q15_scalar",
+            "scale_scalar",
+            "scale_cq15_scalar",
             "rotate",
             "rotate_cq15",
-            "rotate_fallback",
-            "rotate_cq15_fallback",
+            "rotate_scalar",
+            "rotate_cq15_scalar",
             "fm_mod",
             "fm_mod_cq15",
-            "fm_mod_fallback",
-            "fm_mod_cq15_fallback",
+            "fm_mod_scalar",
+            "fm_mod_cq15_scalar",
             "quad_demod",
             "quad_demod_cq15",
-            "quad_demod_fallback",
-            "quad_demod_cq15_fallback",
+            "quad_demod_scalar",
+            "quad_demod_cq15_scalar",
             "agc",
-            "agc_fallback",
+            "agc_scalar",
             "dot_complex",
-            "dot_complex_fallback",
+            "dot_complex_scalar",
             "equalize",
-            "equalize_fallback",
+            "equalize_scalar",
             "channelize",
-            "channelize_fallback",
+            "channelize_scalar",
         ] {
             let mut kernel = prepare(
                 name,

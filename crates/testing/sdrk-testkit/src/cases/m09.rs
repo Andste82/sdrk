@@ -18,7 +18,7 @@ use sdrk_blocks::{
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate};
 use sdrk_core::kernels::dot::{Dot, DotReal};
 use sdrk_core::kernels::mix::{Nco, Rotate};
-use sdrk_core::{C32, CQ15, ComplexSample, Fallback, Q15, Rate, Reference};
+use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, Reference, Scalar};
 
 use super::ensure;
 use super::m05::{random_c32, random_cq15};
@@ -62,13 +62,13 @@ pub(super) fn dot_c32_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failure>
             *want.get_mut(i).ok_or_else(|| Failure::new(CASE, "index"))? =
                 Dot::<C32>::dot(&Reference, w, t)?;
             *got.get_mut(i).ok_or_else(|| Failure::new(CASE, "index"))? =
-                Dot::<C32>::dot(&Fallback, w, t)?;
+                Dot::<C32>::dot(&Scalar, w, t)?;
             *fast.get_mut(i).ok_or_else(|| Failure::new(CASE, "index"))? =
                 Dot::<C32>::dot(&Sdrk, w, t)?;
         }
         min_snr(
             CASE,
-            "fallback differs from the reference",
+            "scalar differs from the reference",
             flat(want),
             flat(got),
             120.0,
@@ -102,7 +102,7 @@ pub(super) fn dot_cq15_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failure
         for i in 0..WINDOWS {
             let w = x.get(i..i + n).unwrap_or_default();
             let want = Dot::<CQ15>::dot(&Reference, w, t)?;
-            let got = Dot::<CQ15>::dot(&Fallback, w, t)?;
+            let got = Dot::<CQ15>::dot(&Scalar, w, t)?;
             let fast = Dot::<CQ15>::dot(&Sdrk, w, t)?;
             ensure(want == got && got == fast, || {
                 Failure::new(CASE, "dot differs from the reference")
@@ -140,7 +140,7 @@ pub(super) fn dot_real_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failure
             let wq = xq.get(i..i + n).unwrap_or_default();
             let tqs = tq.get(..n).unwrap_or_default();
             let a = DotReal::<Q15>::dot_real(&Reference, wq, tqs)?;
-            let b = DotReal::<Q15>::dot_real(&Fallback, wq, tqs)?;
+            let b = DotReal::<Q15>::dot_real(&Scalar, wq, tqs)?;
             let d = DotReal::<Q15>::dot_real(&Sdrk, wq, tqs)?;
             ensure(a == b && b == d, || {
                 Failure::new(CASE, "Q15 dot differs from the reference")
@@ -195,7 +195,7 @@ pub(super) fn extremes_dot(arena: &mut Arena<'_>) -> Result<(), Failure> {
         DotReal::<Q15>::dot_real(&Sdrk, qr, &[Q15(0)]).is_err(),
         || Failure::new(CASE, "length mismatch accepted"),
     )?;
-    // NaN and infinity propagate the same way in the reference and the fallback.
+    // NaN and infinity propagate the same way in the reference and the scalar.
     extreme::f32_specials_complex(x);
     extreme::f32_specials(xr);
     for t in taps_f.iter_mut() {

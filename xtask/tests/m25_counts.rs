@@ -1,7 +1,7 @@
 //! M25: `preemph_limit` is not accelerated (both recursions run per sample). Both variants
-//! (`f32` and `Q15`) are counted through the facade, which is the fallback, against our own
-//! fallback as information at every level, including `avx2-runtime`; no library has a peak
-//! limiter of this kind. The committed cycle records of `simd128` compare with the fallback (every
+//! (`f32` and `Q15`) are counted through the facade, which is the scalar, against our own
+//! scalar as information at every level, including `avx2-runtime`; no library has a peak
+//! limiter of this kind. The committed cycle records of `simd128` compare with the scalar (every
 //! level is measured in cycles since O4, D3306).
 
 #![allow(clippy::expect_used, clippy::indexing_slicing)]
@@ -77,15 +77,15 @@ fn simulated(record: &Value) -> bool {
 }
 
 #[test]
-fn the_simd128_records_compare_preemph_limit_with_the_fallback() {
+fn the_simd128_records_compare_preemph_limit_with_the_scalar() {
     for kernel in KERNELS {
         let record = simd128_record(kernel);
         assert!(simulated(&record), "simd128/{kernel}: {record}");
         assert_eq!(
             record["compared_with"].as_str(),
-            Some("sdrk fallback"),
+            Some("sdrk scalar"),
             "simd128/{kernel}"
         );
-        assert_eq!(record["comparison_kind"].as_str(), Some("own_fallback"));
+        assert_eq!(record["comparison_kind"].as_str(), Some("own_scalar"));
     }
 }

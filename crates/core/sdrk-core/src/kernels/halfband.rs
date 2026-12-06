@@ -167,12 +167,12 @@ pub struct RealToComplexParts<'a, P, T> {
 /// the first output. The group delay is `(N - 1) / 2` input samples.
 ///
 /// ```
-/// use sdrk_core::{kernels::halfband::{HalfbandDecimate, HalfbandState}, Fallback, C32};
+/// use sdrk_core::{kernels::halfband::{HalfbandDecimate, HalfbandState}, Scalar, C32};
 /// // N = 3: h = [0.25, 0.5, 0.25] (the taps at the even offsets from the centre vanish only for i >= 1).
 /// let mut state = HalfbandState::<C32, _, _>::new([0.25f32, 0.5, 0.25], [C32::default(); 2])?;
 /// let input: Vec<C32> = (1..=6).map(|v| C32::new(v as f32, 0.0)).collect();
 /// let mut output = [C32::default(); 3];
-/// let p = Fallback.halfband_decimate(&mut state, &input, &mut output)?;
+/// let p = Scalar.halfband_decimate(&mut state, &input, &mut output)?;
 /// assert_eq!((p.consumed, p.produced), (6, 3));
 /// assert_eq!(output.map(|s| s.re), [0.25, 2.0, 4.0]);
 /// // Taps with a non-zero tap at an even offset from the centre are rejected.
@@ -264,10 +264,10 @@ pub trait HalfbandDecimate<T: ComplexSample> {
 /// one of [`HalfbandState`].
 ///
 /// ```
-/// use sdrk_core::{kernels::halfband::{HalfbandDecimateReal, HalfbandRealState}, Fallback};
+/// use sdrk_core::{kernels::halfband::{HalfbandDecimateReal, HalfbandRealState}, Scalar};
 /// let mut state = HalfbandRealState::<f32, _, _>::new([0.25f32, 0.5, 0.25], [0.0f32; 2])?;
 /// let mut output = [0.0f32; 2];
-/// let p = Fallback.halfband_decimate_real(&mut state, &[4.0, 4.0, 4.0, 4.0], &mut output)?;
+/// let p = Scalar.halfband_decimate_real(&mut state, &[4.0, 4.0, 4.0, 4.0], &mut output)?;
 /// assert_eq!((p.consumed, p.produced), (4, 2));
 /// assert_eq!(output, [1.0, 4.0]);
 /// # Ok::<(), sdrk_core::Error>(())
@@ -358,10 +358,10 @@ pub trait HalfbandDecimateReal<T: RealSample> {
 /// is removed. The group delay is `(N - 1) / 2` input samples.
 ///
 /// ```
-/// use sdrk_core::{kernels::halfband::{RealToComplex, RealToComplexState}, Fallback, C32};
+/// use sdrk_core::{kernels::halfband::{RealToComplex, RealToComplexState}, Scalar, C32};
 /// let mut state = RealToComplexState::<C32, _, _>::new([0.25f32, 0.5, 0.25], [C32::default(); 2])?;
 /// let mut output = [C32::default(); 2];
-/// let p = Fallback.real_to_complex(&mut state, &[1.0, 2.0, 3.0, 4.0], &mut output)?;
+/// let p = Scalar.real_to_complex(&mut state, &[1.0, 2.0, 3.0, 4.0], &mut output)?;
 /// assert_eq!((p.consumed, p.produced), (4, 2));
 /// // y[0] = 0.25 u[0] = 0.25; y[1] = 0.25 u[2] + 0.5 u[1] + 0.25 u[0] = -0.75 - 1.0j + 0.25.
 /// assert_eq!(output, [C32::new(0.25, 0.0), C32::new(-0.5, -1.0)]);

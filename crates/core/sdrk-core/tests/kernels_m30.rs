@@ -1,5 +1,5 @@
 //! Tests of the M30 kernels of `sdrk-core`: `add`, `add_real`, `mul`, `mul_real`, `oscillate`,
-//! `interleave` and `deinterleave` (fallback against reference, corners, length errors,
+//! `interleave` and `deinterleave` (scalar against reference, corners, length errors,
 //! oscillator contract).
 
 #![cfg(feature = "reference")]
@@ -17,7 +17,7 @@
 
 use sdrk_core::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
 use sdrk_core::kernels::mix::{Nco, Oscillate, Rotate};
-use sdrk_core::{C32, CQ15, ComplexSample, Error, Fallback, Q15, Reference, Sample};
+use sdrk_core::{C32, CQ15, ComplexSample, Error, Q15, Reference, Sample, Scalar};
 use sdrk_device::{ErrorKind, SdrkError};
 
 struct Rng(u64);
@@ -83,10 +83,10 @@ fn add_and_mul_equal_the_reference() {
         let a: Vec<C32> = (0..n).map(|_| rng.c32()).collect();
         let b: Vec<C32> = (0..n).map(|_| rng.c32()).collect();
         let (mut f, mut r) = (vec![C32::ZERO; n], vec![C32::ZERO; n]);
-        Fallback.add(&a, &b, &mut f).unwrap();
+        Scalar.add(&a, &b, &mut f).unwrap();
         Reference.add(&a, &b, &mut r).unwrap();
         assert_eq!(bits(&f), bits(&r), "add c32 n={n}");
-        Fallback.mul(&a, &b, &mut f).unwrap();
+        Scalar.mul(&a, &b, &mut f).unwrap();
         Reference.mul(&a, &b, &mut r).unwrap();
         assert_eq!(bits(&f), bits(&r), "mul c32 n={n}");
 
@@ -95,30 +95,30 @@ fn add_and_mul_equal_the_reference() {
             (0..n).map(|_| rng.f32()).collect(),
         );
         let (mut f, mut r) = (vec![0.0f32; n], vec![0.0f32; n]);
-        Fallback.add_real(&x, &y, &mut f).unwrap();
+        Scalar.add_real(&x, &y, &mut f).unwrap();
         Reference.add_real(&x, &y, &mut r).unwrap();
         assert_eq!(fbits(&f), fbits(&r), "add_real f32 n={n}");
-        Fallback.mul_real(&x, &y, &mut f).unwrap();
+        Scalar.mul_real(&x, &y, &mut f).unwrap();
         Reference.mul_real(&x, &y, &mut r).unwrap();
         assert_eq!(fbits(&f), fbits(&r), "mul_real f32 n={n}");
 
         let a: Vec<CQ15> = (0..n).map(|_| rng.cq15()).collect();
         let b: Vec<CQ15> = (0..n).map(|_| rng.cq15()).collect();
         let (mut f, mut r) = (vec![CQ15::ZERO; n], vec![CQ15::ZERO; n]);
-        Fallback.add(&a, &b, &mut f).unwrap();
+        Scalar.add(&a, &b, &mut f).unwrap();
         Reference.add(&a, &b, &mut r).unwrap();
         assert_eq!(f, r, "add cq15 n={n}");
-        Fallback.mul(&a, &b, &mut f).unwrap();
+        Scalar.mul(&a, &b, &mut f).unwrap();
         Reference.mul(&a, &b, &mut r).unwrap();
         assert_eq!(f, r, "mul cq15 n={n}");
 
         let x: Vec<Q15> = (0..n).map(|_| rng.q15()).collect();
         let y: Vec<Q15> = (0..n).map(|_| rng.q15()).collect();
         let (mut f, mut r) = (vec![Q15(0); n], vec![Q15(0); n]);
-        Fallback.add_real(&x, &y, &mut f).unwrap();
+        Scalar.add_real(&x, &y, &mut f).unwrap();
         Reference.add_real(&x, &y, &mut r).unwrap();
         assert_eq!(f, r, "add_real q15 n={n}");
-        Fallback.mul_real(&x, &y, &mut f).unwrap();
+        Scalar.mul_real(&x, &y, &mut f).unwrap();
         Reference.mul_real(&x, &y, &mut r).unwrap();
         assert_eq!(f, r, "mul_real q15 n={n}");
     }
@@ -129,18 +129,18 @@ fn q15_corners_follow_the_numeric_conventions() {
     let min = Q15(i16::MIN);
     let max = Q15(i16::MAX);
     let mut o = [Q15(0)];
-    Fallback.mul_real(&[min], &[min], &mut o).unwrap();
+    Scalar.mul_real(&[min], &[min], &mut o).unwrap();
     assert_eq!(o[0], max, "-1 * -1 saturates");
-    Fallback.mul_real(&[min], &[max], &mut o).unwrap();
+    Scalar.mul_real(&[min], &[max], &mut o).unwrap();
     assert_eq!(o[0], Q15(-32767));
-    Fallback.add_real(&[min], &[min], &mut o).unwrap();
+    Scalar.add_real(&[min], &[min], &mut o).unwrap();
     assert_eq!(o[0], min);
-    Fallback.add_real(&[max], &[max], &mut o).unwrap();
+    Scalar.add_real(&[max], &[max], &mut o).unwrap();
     assert_eq!(o[0], max);
     // (-1 - j) * (-1 - j) = (1 - 1) + j(1 + 1): re 0, im saturates
     let m = CQ15 { re: min, im: min };
     let mut c = [CQ15::ZERO];
-    Fallback.mul(&[m], &[m], &mut c).unwrap();
+    Scalar.mul(&[m], &[m], &mut c).unwrap();
     assert_eq!(c[0].re, Q15(0));
     assert_eq!(c[0].im, max);
     // (-1) * (-1) in the real part: 2^30 rounds to 32768, saturates
@@ -148,7 +148,7 @@ fn q15_corners_follow_the_numeric_conventions() {
         re: min,
         im: Q15(0),
     };
-    Fallback.mul(&[r], &[r], &mut c).unwrap();
+    Scalar.mul(&[r], &[r], &mut c).unwrap();
     assert_eq!(
         c[0],
         CQ15 {
@@ -159,7 +159,7 @@ fn q15_corners_follow_the_numeric_conventions() {
     // the sum of two products reaches 2^31: -1 * (-1 + j*-1)... with both terms positive
     let a = CQ15 { re: min, im: max };
     let b = CQ15 { re: min, im: min };
-    Fallback.mul(&[a], &[b], &mut c).unwrap();
+    Scalar.mul(&[a], &[b], &mut c).unwrap();
     let mut want = [CQ15::ZERO];
     Reference.mul(&[a], &[b], &mut want).unwrap();
     assert_eq!(c, want);
@@ -167,9 +167,9 @@ fn q15_corners_follow_the_numeric_conventions() {
 
 #[test]
 fn cq15_mul_equals_the_reference_on_every_corner_combination() {
-    // The fallback sums in `i32` with the imaginary part negated (D292): every combination of
+    // The scalar sums in `i32` with the imaginary part negated (D292): every combination of
     // ten values at and next to the ends, zero and the rounding ties, in one call per `a`
-    // (so the vector loops and the rest of the fallback both see them).
+    // (so the vector loops and the rest of the scalar both see them).
     let edge = [
         -32768i16, -32767, -32766, -16384, -1, 0, 1, 16384, 32766, 32767,
     ]
@@ -184,7 +184,7 @@ fn cq15_mul_equals_the_reference_on_every_corner_combination() {
         for &ai in &edge {
             let a = vec![CQ15 { re: ar, im: ai }; b.len()];
             let (mut f, mut r) = (vec![CQ15::ZERO; b.len()], vec![CQ15::ZERO; b.len()]);
-            Fallback.mul(&a, &b, &mut f).unwrap();
+            Scalar.mul(&a, &b, &mut f).unwrap();
             Reference.mul(&a, &b, &mut r).unwrap();
             assert_eq!(f, r, "a = ({}, {})", ar.0, ai.0);
         }
@@ -196,7 +196,7 @@ fn f32_extremes_propagate_like_ieee() {
     let a = [C32::new(f32::NAN, 1.0), C32::new(f32::INFINITY, 0.0)];
     let b = [C32::new(1.0, 1.0), C32::new(0.0, 1.0)];
     let (mut f, mut r) = ([C32::ZERO; 2], [C32::ZERO; 2]);
-    Fallback.mul(&a, &b, &mut f).unwrap();
+    Scalar.mul(&a, &b, &mut f).unwrap();
     Reference.mul(&a, &b, &mut r).unwrap();
     // NaN lanes agree by class, every other lane by bits: the sign and payload of a NaN are not
     // part of the contract (D295; a constant-folded `inf * 0` gives `+NaN`, the hardware `-NaN`).
@@ -209,7 +209,7 @@ fn f32_extremes_propagate_like_ieee() {
         }
     }
     assert!(f[0].re.is_nan());
-    Fallback.add(&a, &b, &mut f).unwrap();
+    Scalar.add(&a, &b, &mut f).unwrap();
     assert!(f[0].re.is_nan());
     assert_eq!(f[1].re, f32::INFINITY);
 }
@@ -223,12 +223,12 @@ fn unequal_lengths_are_rejected_and_change_nothing() {
         let mut out = [sentinel; 3];
         let results = [
             if imp == 0 {
-                Fallback.add(&a2, &a3, &mut out)
+                Scalar.add(&a2, &a3, &mut out)
             } else {
                 Reference.add(&a2, &a3, &mut out)
             },
             if imp == 0 {
-                Fallback.mul(&a3, &a3, &mut out[..2])
+                Scalar.mul(&a3, &a3, &mut out[..2])
             } else {
                 Reference.mul(&a3, &a3, &mut out[..2])
             },
@@ -241,16 +241,8 @@ fn unequal_lengths_are_rejected_and_change_nothing() {
         assert_eq!(out, [sentinel; 3]);
     }
     let mut q = [Q15(5); 2];
-    assert!(
-        Fallback
-            .add_real(&[Q15(1); 3], &[Q15(1); 3], &mut q)
-            .is_err()
-    );
-    assert!(
-        Fallback
-            .mul_real(&[Q15(1); 2], &[Q15(1); 1], &mut q)
-            .is_err()
-    );
+    assert!(Scalar.add_real(&[Q15(1); 3], &[Q15(1); 3], &mut q).is_err());
+    assert!(Scalar.mul_real(&[Q15(1); 2], &[Q15(1); 1], &mut q).is_err());
     assert_eq!(q, [Q15(5); 2]);
 }
 
@@ -299,15 +291,15 @@ fn interleave_and_deinterleave_copy() {
     let mut rng = Rng(99);
     let re: Vec<f32> = (0..37).map(|_| rng.f32()).collect();
     let im: Vec<f32> = (0..37).map(|_| rng.f32()).collect();
-    interleave_roundtrip::<C32, _>(&Fallback, &re, &im);
+    interleave_roundtrip::<C32, _>(&Scalar, &re, &im);
     interleave_roundtrip::<C32, _>(&Reference, &re, &im);
     let re: Vec<Q15> = (0..37).map(|_| rng.q15()).collect();
     let im: Vec<Q15> = (0..37).map(|_| rng.q15()).collect();
-    interleave_roundtrip::<CQ15, _>(&Fallback, &re, &im);
+    interleave_roundtrip::<CQ15, _>(&Scalar, &re, &im);
     interleave_roundtrip::<CQ15, _>(&Reference, &re, &im);
 }
 
-/// The grouped and 32-bit forms of the fallbacks (D298) at every length up to three groups and
+/// The grouped and 32-bit forms of the scalars (D298) at every length up to three groups and
 /// at every start offset of a buffer, the `CQ15` input also at an odd 2-byte offset (not 4-byte
 /// aligned): the same copies as the reference.
 #[test]
@@ -330,11 +322,11 @@ fn interleave_and_deinterleave_equal_the_reference_at_every_length_and_offset() 
         for n in 0..=(56 - off) {
             let (r, m) = (&re[off..off + n], &im[off..off + n]);
             let (mut a, mut b) = (vec![C32::ZERO; n], vec![C32::ZERO; n]);
-            Fallback.interleave(r, Some(m), &mut a).unwrap();
+            Scalar.interleave(r, Some(m), &mut a).unwrap();
             Reference.interleave(r, Some(m), &mut b).unwrap();
             assert_eq!(a, b, "c32 interleave n={n} off={off}");
             let (mut fr, mut fi) = (vec![0.0f32; n], vec![0.0f32; n]);
-            Fallback
+            Scalar
                 .deinterleave(&a, Some(&mut fr), Some(&mut fi))
                 .unwrap();
             assert_eq!(
@@ -345,11 +337,11 @@ fn interleave_and_deinterleave_equal_the_reference_at_every_length_and_offset() 
 
             let (r, m) = (&qre[off..off + n], &qim[off..off + n]);
             let (mut a, mut b) = (vec![CQ15::ZERO; n], vec![CQ15::ZERO; n]);
-            Fallback.interleave(r, Some(m), &mut a).unwrap();
+            Scalar.interleave(r, Some(m), &mut a).unwrap();
             Reference.interleave(r, Some(m), &mut b).unwrap();
             assert_eq!(a, b, "cq15 interleave n={n} off={off}");
             let (mut fr, mut fi) = (vec![Q15(0); n], vec![Q15(0); n]);
-            Fallback
+            Scalar
                 .deinterleave(&packed[off..off + n], Some(&mut fr), Some(&mut fi))
                 .unwrap();
             assert_eq!(
@@ -360,7 +352,7 @@ fn interleave_and_deinterleave_equal_the_reference_at_every_length_and_offset() 
             // The same pairs read from `raw` at an odd `i16` offset.
             let odd: &[CQ15] = bytemuck::cast_slice(&raw[2 * off + 1..][..2 * n]);
             let (mut fr, mut fi) = (vec![Q15(0); n], vec![Q15(0); n]);
-            Fallback
+            Scalar
                 .deinterleave(odd, Some(&mut fr), Some(&mut fi))
                 .unwrap();
             assert_eq!((&fr[..], &fi[..]), (r, m), "cq15 odd n={n} off={off}");
@@ -379,19 +371,19 @@ fn oscillate_rejects_a_bad_harmonic_and_changes_nothing() {
     let before = nco;
     for k in [0u32, 9, 100, u32::MAX] {
         let mut out = [C32::new(3.0, 3.0); 4];
-        let e = Fallback.oscillate(&mut nco, k, &mut out).unwrap_err();
+        let e = Scalar.oscillate(&mut nco, k, &mut out).unwrap_err();
         assert!(matches!(e, Error::InvalidParameter(_)));
         assert_eq!(e.kind(), ErrorKind::InvalidArgument);
         assert_eq!(out, [C32::new(3.0, 3.0); 4]);
         assert_eq!(nco, before);
         assert!(Reference.oscillate(&mut nco, k, &mut out).is_err());
         let mut q = [CQ15::ZERO; 4];
-        assert!(Fallback.oscillate(&mut nco, k, &mut q).is_err());
+        assert!(Scalar.oscillate(&mut nco, k, &mut q).is_err());
         assert_eq!(nco, before);
     }
     for k in 1..=8 {
         let mut out = [C32::ZERO; 4];
-        Fallback.oscillate(&mut nco, k, &mut out).unwrap();
+        Scalar.oscillate(&mut nco, k, &mut out).unwrap();
     }
 }
 
@@ -401,12 +393,12 @@ fn oscillate_advances_the_oscillator_like_rotate() {
     a.set_phase(77);
     let mut b = a;
     let mut out = vec![C32::ZERO; 1001];
-    Fallback.oscillate(&mut a, 3, &mut out).unwrap();
+    Scalar.oscillate(&mut a, 3, &mut out).unwrap();
     let ones = vec![C32::new(1.0, 0.0); 1001];
-    Fallback.rotate(&mut b, &ones, &mut out).unwrap();
+    Scalar.rotate(&mut b, &ones, &mut out).unwrap();
     assert_eq!(a, b);
     let mut empty: [C32; 0] = [];
-    Fallback.oscillate(&mut a, 2, &mut empty).unwrap();
+    Scalar.oscillate(&mut a, 2, &mut empty).unwrap();
     assert_eq!(a, b);
 }
 
@@ -419,9 +411,9 @@ fn oscillate_harmonic_one_equals_rotate_of_one() {
         let n = 100_000;
         let mut osc = vec![C32::ZERO; n];
         let mut rot = vec![C32::ZERO; n];
-        Fallback.oscillate(&mut a, 1, &mut osc).unwrap();
+        Scalar.oscillate(&mut a, 1, &mut osc).unwrap();
         let ones = vec![C32::new(1.0, 0.0); n];
-        Fallback.rotate(&mut b, &ones, &mut rot).unwrap();
+        Scalar.rotate(&mut b, &ones, &mut rot).unwrap();
         assert_eq!(bits(&osc), bits(&rot), "start {start:#x}");
     }
     // Q15: the same values (rotate multiplies by 1 - 2^-15 at most, so compare to the table).
@@ -429,7 +421,7 @@ fn oscillate_harmonic_one_equals_rotate_of_one() {
     let mut b = a;
     let mut f = vec![CQ15::ZERO; 4096];
     let mut r = vec![CQ15::ZERO; 4096];
-    Fallback.oscillate(&mut a, 1, &mut f).unwrap();
+    Scalar.oscillate(&mut a, 1, &mut f).unwrap();
     Reference.oscillate(&mut b, 1, &mut r).unwrap();
     assert_eq!(f, r);
 }
@@ -442,23 +434,23 @@ fn oscillate_harmonic_k_is_the_phase_multiplied() {
         nco.set_phase(0x1234_5678);
         let (p0, inc) = (nco.phase(), nco.increment());
         let mut osc = vec![C32::ZERO; n];
-        Fallback.oscillate(&mut nco, k, &mut osc).unwrap();
+        Scalar.oscillate(&mut nco, k, &mut osc).unwrap();
         assert_eq!(nco.phase(), p0.wrapping_add(inc.wrapping_mul(n as u32)));
         // the same as the harmonic 1 oscillator started at the multiplied phase and increment
         let mut one = Nco::from_increment(inc.wrapping_mul(k));
         one.set_phase(p0.wrapping_mul(k));
         let mut want = vec![C32::ZERO; n];
-        Fallback.oscillate(&mut one, 1, &mut want).unwrap();
+        Scalar.oscillate(&mut one, 1, &mut want).unwrap();
         assert_eq!(bits(&osc), bits(&want), "k={k}");
 
         let mut q = vec![CQ15::ZERO; n];
         let mut nco = Nco::new(19_000.0, rate()).unwrap();
         nco.set_phase(0x1234_5678);
-        Fallback.oscillate(&mut nco, k, &mut q).unwrap();
+        Scalar.oscillate(&mut nco, k, &mut q).unwrap();
         let mut one = Nco::from_increment(inc.wrapping_mul(k));
         one.set_phase(p0.wrapping_mul(k));
         let mut wq = vec![CQ15::ZERO; n];
-        Fallback.oscillate(&mut one, 1, &mut wq).unwrap();
+        Scalar.oscillate(&mut one, 1, &mut wq).unwrap();
         assert_eq!(q, wq, "k={k}");
     }
 }
@@ -484,7 +476,7 @@ fn oscillate_c32_reaches_120_db_against_exp() {
         let inc = nco.increment();
         let n = 8192;
         let mut out = vec![C32::ZERO; n];
-        Fallback.oscillate(&mut nco, k, &mut out).unwrap();
+        Scalar.oscillate(&mut nco, k, &mut out).unwrap();
         let want: Vec<(f64, f64)> = (0..n)
             .map(|i| {
                 let p = 0x1234_5678u32
@@ -516,7 +508,7 @@ fn oscillate_equals_the_reference_for_q15_and_is_block_size_invariant() {
         };
         let mut whole = vec![CQ15::ZERO; n];
         let mut r = vec![CQ15::ZERO; n];
-        Fallback.oscillate(&mut mk(), k, &mut whole).unwrap();
+        Scalar.oscillate(&mut mk(), k, &mut whole).unwrap();
         Reference.oscillate(&mut mk(), k, &mut r).unwrap();
         assert_eq!(whole, r, "k={k}");
 
@@ -526,7 +518,7 @@ fn oscillate_equals_the_reference_for_q15_and_is_block_size_invariant() {
         let mut pos = 0;
         while pos < n {
             let len = ((rng.next() % 300) as usize + 1).min(n - pos);
-            Fallback
+            Scalar
                 .oscillate(&mut nco, k, &mut chunked[pos..pos + len])
                 .unwrap();
             pos += len;
@@ -534,13 +526,13 @@ fn oscillate_equals_the_reference_for_q15_and_is_block_size_invariant() {
         assert_eq!(whole, chunked, "chunked k={k}");
 
         let mut wc = vec![C32::ZERO; n];
-        Fallback.oscillate(&mut mk(), k, &mut wc).unwrap();
+        Scalar.oscillate(&mut mk(), k, &mut wc).unwrap();
         let mut nco = mk();
         let mut cc = vec![C32::ZERO; n];
         let mut pos = 0;
         while pos < n {
             let len = ((rng.next() % 300) as usize + 1).min(n - pos);
-            Fallback
+            Scalar
                 .oscillate(&mut nco, k, &mut cc[pos..pos + len])
                 .unwrap();
             pos += len;
@@ -552,6 +544,6 @@ fn oscillate_equals_the_reference_for_q15_and_is_block_size_invariant() {
 #[test]
 fn the_public_types_are_send() {
     fn assert_send<T: Send>() {}
-    assert_send::<Fallback>();
+    assert_send::<Scalar>();
     assert_send::<Reference>();
 }

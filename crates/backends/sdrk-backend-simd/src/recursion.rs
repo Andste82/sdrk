@@ -21,8 +21,8 @@
 //! per block, with `d` the last row of the product. All of it is `f64`, so the result is the
 //! `f64` recursion up to a few roundings of `f64` and the one rounding of the output to `f32`:
 //! about 152 dB against the golden (the optimum) instead of the 119 to 145 dB of the `f32` loop
-//! of the fallback, whose error the recursion amplifies. On wasm32 `dc_block` `C32` runs the
-//! fallback (more instructions there, the measure of that target).
+//! of the fallback, whose error the recursion amplifies. Every level runs it, `simd128` too
+//! (D3351).
 //!
 //! The carried value is flushed to 0 below `1e-30`, as the fallback flushes its stored output,
 //! but per block (the outputs are not flushed). The stored state is the last output rounded to

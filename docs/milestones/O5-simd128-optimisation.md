@@ -1,6 +1,8 @@
 # O5 — the `simd128` kernels in Cranelift's code, and native `agc`
 
-> Plan: [O4](O4-simd128-cycles.md) (`simd128` in cycles per sample) · Issue: #228 · Open items: IO4-4, IO4-6, IO4-7 (updated), IO5-1 (closed), IO5-2 (closed), IO5-3 (closed)
+> Plan: [O4](O4-simd128-cycles.md) (`simd128` in cycles per sample) · Issue: #228 · Open items: IO4-4, IO4-6, IO4-7 (updated), IO5-1 (closed), IO5-2 (closed), IO5-3 (closed), IO5-4, IO5-5 (O5b)
+
+> **O5b (2026-12-06):** the maintainer's order of 2026-12-06 ("machen"): the remaining switches of SIMD entries to the scalar fallback replaced by real SIMD paths; branch `opt-round-5b`, pull request #233; D3364 to D3368. See [O5b](#o5b-the-remaining-switches-to-the-fallback).
 
 > **Status: merged (2026-12-05, pull request #231); follow-up of the maintainer's order of 2026-12-05 ("1 ja, 2 ja, 3 ja, 4 ja") on branch `agc-neon-simd`: the switch of `agc` to the fallback on AArch64 removed and the SIMD loop fixed for `neon` (D3362, IO5-2 closed), the trade of IO5-3 accepted (D3363, IO5-3 closed); its review and merge pending**. The round itself: branch `opt-round-5`. The maintainer's order of 2026-12-05 ("dann mach jetzt o5 -- workflow wie üblich mit review") and his rule of the same day ("das ist verboten! wir brauchen einen echten fix"): D3354 to D3357, D3360, D3361; D3358 and D3359 (a level switched to the fallback) are withdrawn and reverted.
 
@@ -82,3 +84,47 @@ Also faster, not in the list: `add_real` and `mul_real` (`simd128`, the loop of 
 - `agc` at `simd128` on `znver3`: 3.3 % slower than on main (10.08 to 10.41) for 16 % less on `alderlake`, where it is now below its fallback; no form that wins on both models was found (IO5-3). Accepted by the maintainer on 2026-12-05 (D3363); IO5-3 closed.
 - The real-tap `dot` with four accumulators: 0.59 / 0.59 instead of 0.77 / 0.73 cycles per sample at `simd128`, but 130.2 instead of 132.79 dB; not taken (an accuracy trade, the maintainer's).
 - The red fallback entries at `simd128` (outside the round, the rule above).
+
+## O5b: the remaining switches to the fallback
+
+The maintainer's order of 2026-12-06 ("machen") on the proposal to replace the remaining switches that send a SIMD entry to the scalar fallback by real SIMD paths, as done for `agc` at `neon` (#232), under his rule of 2026-12-05 ("das ist verboten! wir brauchen einen echten fix"). Branch `opt-round-5b`, pull request #233.
+
+**Scope** (an inventory on main 2eb1b207, checked again on 1c04a2a9): `dot` `CQ15` at `neon` (D48, IO2-13); `qam_soft_bits` 1024-QAM at `sse2`, 4-, 256- and 1024-QAM at `neon`, 256- and 1024-QAM at `simd128` (D1504, D1538); `add` `CQ15` and `add_real` `Q15` at `simd128` (D331); the stale comment on `dc_block` at wasm32 (D3351). Outside (decided): `stereo_matrix` and `mul` `CQ15` at `simd128`, `equalize` (D841, D3003), the size thresholds, the forms that run the fallback's code under another name (`am_mod` `C32` on x86, `rfft` bins, `irfft`, `biquad` `sse2_int`), the scalar fallback itself.
+
+### Results
+
+Cycles per sample (per symbol for `qam_soft_bits`), reference / counter-model of the level (`skylake` / `znver2`, `cortex-a72` / `cortex-a76`, `znver3` / `alderlake`). "Before" is main 1c04a2a9, where these entries ran the fallback (SIMD = fallback); "after" from the full CI measurement of `sse2`, `neon` and `simd128` 47620051355 on e2c09be8 (every entry of the three levels) and, for `add`, 47622714539 on c121ee32 (the code of `add` of this pull request).
+
+| Entry | Level | SIMD before | SIMD after | Fallback | SIMD / fallback after | Decision |
+| --- | --- | --- | --- | --- | --- | --- |
+| `dot_cq15` | `neon` | 0.90 / 0.90 | 0.74 / 0.71 | 0.90 / 0.90 | 0.82 / 0.79 | D3364 |
+| `qam_soft_bits_qpsk` | `neon` | 1.78 / 1.53 | 1.28 / 1.03 | 1.78 / 1.53 | 0.72 / 0.67 | D3365 |
+| `qam_soft_bits_qam256` | `neon` | 6.05 / 4.29 | 5.04 / 4.03 | 6.04 / 4.28 | 0.83 / 0.94 | D3365 |
+| `qam_soft_bits_qam1024` | `neon` | 15.10 / 9.08 | 8.82 / 8.78 | 15.10 / 9.08 | 0.58 / 0.97 | D3365 |
+| `qam_soft_bits_qam1024` | `sse2` | 7.89 / 9.05 | 5.90 / 5.40 | 7.88 / 9.05 | 0.75 / 0.60 | D3366 |
+| `qam_soft_bits_qam256` | `simd128` | 6.30 / 6.94 | 2.94 / 2.82 | 6.29 / 6.94 | 0.47 / 0.41 | D3367 |
+| `qam_soft_bits_qam1024` | `simd128` | 7.81 / 8.78 | 4.05 / 3.81 | 7.80 / 8.77 | 0.52 / 0.43 | D3367 |
+| `add_cq15` | `simd128` | 0.38 / 0.29 | 0.39 / 0.28 | 0.38 / 0.29 | 1.02 / 0.98 | D3368, IO5-4 |
+| `add_real_q15` | `simd128` | 0.19 / 0.15 | 0.20 / 0.14 | 0.19 / 0.15 | 1.03 / 0.98 | D3368, IO5-4 |
+
+`add_cq15` and `add_real_q15` at `simd128` are information (D3352, fixed point); D321 leaves them out and they carry no `cycle_waiver`. Their "before" is the fallback behind the switch of D331.
+
+Also faster: `symbol_demap_qam256_block` at `neon` 5.04 / 4.03 (before 6.06 / 4.29) and at `simd128` 2.94 / 2.82 (before 6.30 / 6.95), `qam_demod_qam256_block` slightly (0.1 to 0.6 %). Against main every other record of the three levels is within 1 % on both models; the largest change of an entry whose code did not change is `qam_soft_bits_qpsk` at `sse2`, +0.3 % on both models (0.52 / 0.52 in the tables, the dispatch function of the orders got two arms). `check cycles` passes; the tables regenerated; `verify_cycles_page.py --doc` 0 differences.
+
+### Steps
+
+| # | Step | Result |
+| --- | --- | --- |
+| 1 | Re-check every switch of the inventory on main 1c04a2a9; `costas` at `neon` 86.13 / 54.10 on the development machine and in CI | the scope above |
+| 2 | `dot` `CQ15` at `neon`: why the path of M13 lost (`uzp1` / `uzp2` are three micro-ops each on `cortex-a72`), `ld2` instead (D3364) | 0.82 / 0.79 of the fallback |
+| 3 | `qam_soft_bits` on NEON (D3365): the fallback's loops through `llvm-mca` (`fabd` on `cortex-a72`, `st4` and the dispatch width of `cortex-a76`, the element insertions of 1024-QAM); a first version kept the recursion in a loop over the stack (23.63 / 24.51 per symbol, development machine), rewritten as straight-line steps | faster on both models for every order |
+| 4 | `qam_soft_bits` 1024-QAM at SSE2 (D3366): the fifth stream by overlapping stores instead of lane shuffles | 0.75 / 0.60 |
+| 5 | `qam_soft_bits` 256- and 1024-QAM at `simd128` (D3367): transposes with x86 shuffles of their own, the masked absolute value | 0.47 / 0.41 and 0.52 / 0.43 |
+| 6 | `add` `CQ15`, `add_real` `Q15` at `simd128` (D3368): the switch removed; the SIMD path as it stood was slower than the fallback, its loop and the call fixed | the switch removed; as it stood 0.39 / 0.32 and 0.20 / 0.17 (slower than the fallback on both models); with the loop of 128 values 0.39 / 0.28 and 0.20 / 0.14, faster on `alderlake`, 2 to 3 % slower on `znver3` (IO5-4); the inlined entries were slower on `znver3` and are reverted |
+| 7 | Full CI measurement of `sse2`, `neon`, `simd128` (47620051355) and of the `add` entries (47622714539; the inlined entries 47623602587, reverted), records merged, tables, docs, the pull request | pull request #233 |
+
+### Not done
+
+- `add` `CQ15` and `add_real` `Q15` at `simd128` (information, D3352): 2 to 3 % slower than the fallback on `znver3` (0.3879 against 0.3809 and 0.1979 against 0.1926 cycles per sample), faster on `alderlake`. The loops take the same 12.02 cycles per 64 values on `znver3`; the difference lies in the path of the call outside the loop, which was not found; inlining the entries made it worse. Open item IO5-4.
+- `qam_soft_bits` at `sse4.2`, `avx2` and `avx512`: the instances in the form of the compiler's loop (`recursion`, D1504: 1024-QAM at `sse4.2`, 256-QAM and 1024-QAM at `avx2` and `avx512`) are compiled with the features that the fallback has at those levels and tie with it (`sse4.2` 1024-QAM 7.20 / 8.07 against 7.19 / 8.06, `avx2` 256-QAM 2.51 / 4.06 against 2.51 / 4.05, CI run 47559491433); kept by D1538 for the build with run-time detection. Not a switch of the entry to the fallback and not in the order of 2026-12-06; open item IO5-5 for the maintainer.
+

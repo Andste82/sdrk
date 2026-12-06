@@ -36,7 +36,7 @@ Sources, named in an `SDRk:` comment at every change:
 
 | Models | Source |
 | --- | --- |
-| x86 | uops.info `instructions.xml` of 2026-03-29, SHA-256 `e5e702caaf04c4fc1f75192a9bbe4d8554b3e174f7933a14d124cc33ca677ab3` (for `sapphirerapids` the values of EMR); for the idioms also the Intel 64 and IA-32 Architectures Optimization Reference Manual "Clearing Registers and Dependency Breaking Idioms", and Agner Fog's microarchitecture guide, chapters 11 to 13 (the ones idioms) |
+| x86 | uops.info `instructions.xml` of 2026-03-29, SHA-256 `e5e702caaf04c4fc1f75192a9bbe4d8554b3e174f7933a14d124cc33ca677ab3` (for `sapphirerapids` the values of EMR); for the idioms also the Intel 64 and IA-32 Architectures Optimization Reference Manual (Intel 248966-049, 3.5.1.7, "Clearing Registers and Dependency Breaking Idioms"), and Agner Fog's microarchitecture guide, chapters 11 to 13 (the ones idioms) |
 | `cortex-a72` (LLVM's A57 model) | Arm Cortex-A72 Software Optimization Guide, ARM UAN 0016A |
 | `cortex-a76` (LLVM's Neoverse N1 model) | Arm Neoverse N1 Software Optimization Guide, PJDOC-466751330-9707, issue 4.0 |
 

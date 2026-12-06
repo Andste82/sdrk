@@ -1,6 +1,6 @@
 //! The single place that maps kernels to implementations.
 
-use crate::{C32, CQ15, Chained, ComplexSample, Fallback, Progress, Q15, Result};
+use crate::{C32, CQ15, Chained, ComplexSample, Progress, Q15, Result, Scalar};
 use sdrk_core::fused::{ddc_chained, duc_chained, fm_demod_chained};
 use sdrk_core::kernels::agc::{Agc, AgcState};
 use sdrk_core::kernels::auto_notch::{AutoNotch, AutoNotchState};
@@ -49,22 +49,22 @@ use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState};
 use sdrk_core::kernels::xcorr::{XcorrFft, XcorrFftState};
 use sdrk_device::SampleFormat;
 
-// The implementation of the accelerated kernels: the SIMD backend, or the fallback when the
-// feature `simd` is off, the build sets `--cfg sdrk_fallback_only` (RUSTFLAGS), or the target has
+// The implementation of the accelerated kernels: the SIMD backend, or the scalar when the
+// feature `simd` is off, the build sets `--cfg sdrk_scalar_only` (RUSTFLAGS), or the target has
 // no SIMD instructions to offer (a Cortex-M, or wasm32 without `simd128`).
 #[cfg(not(all(
     feature = "simd",
-    not(sdrk_fallback_only),
+    not(sdrk_scalar_only),
     any(
         target_arch = "x86_64",
         target_arch = "aarch64",
         all(target_arch = "wasm32", target_feature = "simd128")
     )
 )))]
-use crate::Fallback as Fast;
+use crate::Scalar as Fast;
 #[cfg(all(
     feature = "simd",
-    not(sdrk_fallback_only),
+    not(sdrk_scalar_only),
     any(
         target_arch = "x86_64",
         target_arch = "aarch64",
@@ -99,27 +99,27 @@ crate::delegate! {
     QuadDemod<C32>::quad_demod(&self, state: &mut QuadDemodState<C32>, input: &[C32], output: &mut [f32], gain: f32) -> Result<()> => Fast;
     QuadDemod<CQ15>::quad_demod(&self, state: &mut QuadDemodState<CQ15>, input: &[CQ15], output: &mut [Q15], gain: Q15) -> Result<()> => Fast;
     Deemphasis<f32>::deemphasis(&self, state: &mut DeemphasisState<f32>, input: &[f32], output: &mut [f32]) -> Result<()> => Fast;
-    Deemphasis<Q15>::deemphasis(&self, state: &mut DeemphasisState<Q15>, input: &[Q15], output: &mut [Q15]) -> Result<()> => Fallback;
+    Deemphasis<Q15>::deemphasis(&self, state: &mut DeemphasisState<Q15>, input: &[Q15], output: &mut [Q15]) -> Result<()> => Scalar;
     DcBlock<C32>::dc_block(&self, state: &mut DcBlockState<C32>, input: &[C32], output: &mut [C32]) -> Result<()> => Fast;
-    DcBlock<CQ15>::dc_block(&self, state: &mut DcBlockState<CQ15>, input: &[CQ15], output: &mut [CQ15]) -> Result<()> => Fallback;
+    DcBlock<CQ15>::dc_block(&self, state: &mut DcBlockState<CQ15>, input: &[CQ15], output: &mut [CQ15]) -> Result<()> => Scalar;
     DcBlockReal<f32>::dc_block_real(&self, state: &mut DcBlockRealState<f32>, input: &[f32], output: &mut [f32]) -> Result<()> => Fast;
-    DcBlockReal<Q15>::dc_block_real(&self, state: &mut DcBlockRealState<Q15>, input: &[Q15], output: &mut [Q15]) -> Result<()> => Fallback;
+    DcBlockReal<Q15>::dc_block_real(&self, state: &mut DcBlockRealState<Q15>, input: &[Q15], output: &mut [Q15]) -> Result<()> => Scalar;
     Agc<C32>::agc(&self, s: &mut AgcState<C32>, input: &[C32], output: &mut [C32]) -> Result<()> => Fast;
-    Agc<CQ15>::agc(&self, s: &mut AgcState<CQ15>, input: &[CQ15], output: &mut [CQ15]) -> Result<()> => Fallback;
+    Agc<CQ15>::agc(&self, s: &mut AgcState<CQ15>, input: &[CQ15], output: &mut [CQ15]) -> Result<()> => Scalar;
     Biquad<C32>::biquad[C: AsRef<[[f32; 5]]>, H: AsRef<[C32]> + AsMut<[C32]>](&self, s: &mut BiquadState<C32, C, H>, input: &[C32], output: &mut [C32]) -> Result<()> => Fast;
     Biquad<CQ15>::biquad[C: AsRef<[[i16; 5]]>, H: AsRef<[CQ15]> + AsMut<[CQ15]>](&self, s: &mut BiquadState<CQ15, C, H>, input: &[CQ15], output: &mut [CQ15]) -> Result<()> => Fast;
     BiquadReal<f32>::biquad_real[C: AsRef<[[f32; 5]]>, H: AsRef<[f32]> + AsMut<[f32]>](&self, s: &mut BiquadRealState<f32, C, H>, input: &[f32], output: &mut [f32]) -> Result<()> => Fast;
     BiquadReal<Q15>::biquad_real[C: AsRef<[[i16; 5]]>, H: AsRef<[Q15]> + AsMut<[Q15]>](&self, s: &mut BiquadRealState<Q15, C, H>, input: &[Q15], output: &mut [Q15]) -> Result<()> => Fast;
-    Squelch<C32>::squelch(&self, state: &mut SquelchState<C32>, input: &[C32], output: &mut [C32]) -> Result<()> => Fallback;
-    Squelch<CQ15>::squelch(&self, state: &mut SquelchState<CQ15>, input: &[CQ15], output: &mut [CQ15]) -> Result<()> => Fallback;
-    NoiseBlank<C32>::noise_blank[H: AsRef<[C32]> + AsMut<[C32]>](&self, s: &mut NoiseBlankState<C32, H>, input: &[C32], output: &mut [C32]) -> Result<()> => Fallback;
-    NoiseBlank<CQ15>::noise_blank[H: AsRef<[CQ15]> + AsMut<[CQ15]>](&self, s: &mut NoiseBlankState<CQ15, H>, input: &[CQ15], output: &mut [CQ15]) -> Result<()> => Fallback;
-    PreemphLimit<f32>::preemph_limit(&self, state: &mut PreemphLimitState<f32>, input: &[f32], output: &mut [f32]) -> Result<()> => Fallback;
-    PreemphLimit<Q15>::preemph_limit(&self, state: &mut PreemphLimitState<Q15>, input: &[Q15], output: &mut [Q15]) -> Result<()> => Fallback;
-    StereoPll<f32>::stereo_pll(&self, state: &mut StereoPllState<f32>, mpx: &[f32], pilot: &[f32], output: &mut [C32]) -> Result<()> => Fallback;
-    StereoPll<Q15>::stereo_pll(&self, state: &mut StereoPllState<Q15>, mpx: &[Q15], pilot: &[Q15], output: &mut [CQ15]) -> Result<()> => Fallback;
-    SymbolSync<C32>::symbol_sync(&self, s: &mut SymbolSyncState<C32>, input: &[C32], output: &mut [C32]) -> Result<Progress> => Fallback;
-    SymbolSync<f32>::symbol_sync(&self, s: &mut SymbolSyncState<f32>, input: &[f32], output: &mut [f32]) -> Result<Progress> => Fallback;
+    Squelch<C32>::squelch(&self, state: &mut SquelchState<C32>, input: &[C32], output: &mut [C32]) -> Result<()> => Scalar;
+    Squelch<CQ15>::squelch(&self, state: &mut SquelchState<CQ15>, input: &[CQ15], output: &mut [CQ15]) -> Result<()> => Scalar;
+    NoiseBlank<C32>::noise_blank[H: AsRef<[C32]> + AsMut<[C32]>](&self, s: &mut NoiseBlankState<C32, H>, input: &[C32], output: &mut [C32]) -> Result<()> => Scalar;
+    NoiseBlank<CQ15>::noise_blank[H: AsRef<[CQ15]> + AsMut<[CQ15]>](&self, s: &mut NoiseBlankState<CQ15, H>, input: &[CQ15], output: &mut [CQ15]) -> Result<()> => Scalar;
+    PreemphLimit<f32>::preemph_limit(&self, state: &mut PreemphLimitState<f32>, input: &[f32], output: &mut [f32]) -> Result<()> => Scalar;
+    PreemphLimit<Q15>::preemph_limit(&self, state: &mut PreemphLimitState<Q15>, input: &[Q15], output: &mut [Q15]) -> Result<()> => Scalar;
+    StereoPll<f32>::stereo_pll(&self, state: &mut StereoPllState<f32>, mpx: &[f32], pilot: &[f32], output: &mut [C32]) -> Result<()> => Scalar;
+    StereoPll<Q15>::stereo_pll(&self, state: &mut StereoPllState<Q15>, mpx: &[Q15], pilot: &[Q15], output: &mut [CQ15]) -> Result<()> => Scalar;
+    SymbolSync<C32>::symbol_sync(&self, s: &mut SymbolSyncState<C32>, input: &[C32], output: &mut [C32]) -> Result<Progress> => Scalar;
+    SymbolSync<f32>::symbol_sync(&self, s: &mut SymbolSyncState<f32>, input: &[f32], output: &mut [f32]) -> Result<Progress> => Scalar;
     Add<C32>::add(&self, a: &[C32], b: &[C32], out: &mut [C32]) -> Result<()> => Fast;
     Add<CQ15>::add(&self, a: &[CQ15], b: &[CQ15], out: &mut [CQ15]) -> Result<()> => Fast;
     AddReal<f32>::add_real(&self, a: &[f32], b: &[f32], out: &mut [f32]) -> Result<()> => Fast;
@@ -175,13 +175,13 @@ crate::delegate! {
         ("deinterleave", CQ15, Fast),
         ("rfft", f32, Fast),
         ("irfft", f32, Fast),
-        ("auto_notch", f32, Fallback),
-        ("preemph_limit_stereo", C32, Fallback),
-        ("stereo_encode", C32, Fallback),
-        ("rds_shape", f32, Fallback),
-        ("stereo_encode_rds", C32, Fallback),
-        ("costas", C32, Fallback),
-        ("equalize", C32, Fallback),
+        ("auto_notch", f32, Scalar),
+        ("preemph_limit_stereo", C32, Scalar),
+        ("stereo_encode", C32, Scalar),
+        ("rds_shape", f32, Scalar),
+        ("stereo_encode_rds", C32, Scalar),
+        ("costas", C32, Scalar),
+        ("equalize", C32, Scalar),
         ("ddc", C32, Chained),
         ("ddc", CQ15, Chained),
         ("duc", C32, Chained),
@@ -219,7 +219,7 @@ impl RealFft for crate::Sdrk {
 
 // `AutoNotch` has no sample-type parameter (it exists for `f32` only), so it is delegated by
 // hand like `RealFft`; the row above registers it in the `backend_for` table. It is a
-// per-sample recursion and stays with the fallback on every backend.
+// per-sample recursion and stays with the scalar on every backend.
 impl AutoNotch for crate::Sdrk {
     #[inline]
     fn auto_notch<W, X>(
@@ -232,14 +232,14 @@ impl AutoNotch for crate::Sdrk {
         W: AsRef<[f32]> + AsMut<[f32]>,
         X: AsRef<[f32]> + AsMut<[f32]>,
     {
-        <Fallback as AutoNotch>::auto_notch(&Fallback, s, input, output)
+        <Scalar as AutoNotch>::auto_notch(&Scalar, s, input, output)
     }
 }
 
 // `PreemphLimitStereo` and `StereoEncode` have no sample-type parameter (they exist for `C32`
 // only), so they are delegated by hand; the rows above register them in the `backend_for`
 // table. The limiter is a per-sample recursion and the encoder a table lookup per sample with
-// little arithmetic around it: both stay with the fallback on every backend.
+// little arithmetic around it: both stay with the scalar on every backend.
 impl PreemphLimitStereo for crate::Sdrk {
     #[inline]
     fn preemph_limit_stereo(
@@ -248,7 +248,7 @@ impl PreemphLimitStereo for crate::Sdrk {
         input: &[C32],
         output: &mut [C32],
     ) -> Result<()> {
-        <Fallback as PreemphLimitStereo>::preemph_limit_stereo(&Fallback, state, input, output)
+        <Scalar as PreemphLimitStereo>::preemph_limit_stereo(&Scalar, state, input, output)
     }
 }
 
@@ -260,7 +260,7 @@ impl StereoEncode for crate::Sdrk {
         input: &[C32],
         output: &mut [f32],
     ) -> Result<()> {
-        <Fallback as StereoEncode>::stereo_encode(&Fallback, state, input, output)
+        <Scalar as StereoEncode>::stereo_encode(&Scalar, state, input, output)
     }
 }
 
@@ -268,7 +268,7 @@ impl StereoEncode for crate::Sdrk {
 // hand like `StereoEncode`; the rows above register them in the `backend_for` table. The shaper
 // reads four interpolated table values per sample at an f64 position and fetches a bit through a
 // callback about every 162 samples, the encoder is `stereo_encode` plus a third table lookup:
-// both stay with the fallback on every backend.
+// both stay with the scalar on every backend.
 impl RdsShape for crate::Sdrk {
     #[inline]
     fn rds_shape<Tab: AsRef<[f32]>>(
@@ -277,7 +277,7 @@ impl RdsShape for crate::Sdrk {
         bits: &mut dyn FnMut() -> i8,
         output: &mut [f32],
     ) -> Result<()> {
-        <Fallback as RdsShape>::rds_shape(&Fallback, s, bits, output)
+        <Scalar as RdsShape>::rds_shape(&Scalar, s, bits, output)
     }
 }
 
@@ -290,24 +290,24 @@ impl StereoEncodeRds for crate::Sdrk {
         rds: &[f32],
         output: &mut [f32],
     ) -> Result<()> {
-        <Fallback as StereoEncodeRds>::stereo_encode_rds(&Fallback, state, input, rds, output)
+        <Scalar as StereoEncodeRds>::stereo_encode_rds(&Scalar, state, input, rds, output)
     }
 }
 
 // `Costas` has no sample-type parameter (the signature of the spec, `C32` only), so it is
 // delegated by hand like `StereoEncode`; the row above registers it in the `backend_for` table.
-// The loop is a recursion over the symbols and stays with the fallback on every backend.
+// The loop is a recursion over the symbols and stays with the scalar on every backend.
 impl Costas for crate::Sdrk {
     #[inline]
     fn costas(&self, s: &mut CostasState, input: &[C32], output: &mut [C32]) -> Result<()> {
-        <Fallback as Costas>::costas(&Fallback, s, input, output)
+        <Scalar as Costas>::costas(&Scalar, s, input, output)
     }
 }
 
 // `Equalize` has no sample-type parameter (the signature of the spec, `C32` only), so it is
 // delegated by hand like `Costas`; the row above registers it in the `backend_for` table. The
-// loop is a recursion over the symbols and stays with the fallback (D841): one dispatched SIMD
-// `dot_complex` call per symbol on the 11 taps of the default cost more than the fallback's
+// loop is a recursion over the symbols and stays with the scalar (D841): one dispatched SIMD
+// `dot_complex` call per symbol on the 11 taps of the default cost more than the scalar's
 // own filter part, which the compiler vectorizes on every level.
 impl Equalize for crate::Sdrk {
     #[inline]
@@ -321,7 +321,7 @@ impl Equalize for crate::Sdrk {
         W: AsRef<[C32]> + AsMut<[C32]>,
         H: AsRef<[C32]> + AsMut<[C32]>,
     {
-        <Fallback as Equalize>::equalize(&Fallback, s, input, output)
+        <Scalar as Equalize>::equalize(&Scalar, s, input, output)
     }
 }
 

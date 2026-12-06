@@ -1,5 +1,5 @@
 //! Golden tests of the M42 kernels `rds_shape` and `stereo_encode_rds` through the facade `Sdrk`,
-//! `Fallback` and `Reference`.
+//! `Scalar` and `Reference`.
 //!
 //! Every case is run in one piece and in 20 chunk plans of random size (seeds derived from the
 //! case seed, chunks of 1 to 700 samples); every run must match the golden file bit for bit and
@@ -25,7 +25,7 @@ use sdrk_core::kernels::rds::{
     RDS_TABLE_LEN, RdsShape, RdsShapeState, rds_pulse_peak, rds_pulse_table, rds_pulse_table_f64,
 };
 use sdrk_core::kernels::stereo::{StereoEncodeRds, StereoEncodeRdsState};
-use sdrk_core::{C32, Fallback, Rate, Reference};
+use sdrk_core::{C32, Rate, Reference, Scalar};
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 
@@ -163,9 +163,9 @@ fn rds_shape_golden() {
     let case = golden::load("rds_shape", "table_and_bits_f32_16384").unwrap();
     let table: Vec<f32> = table_of(&case).iter().map(|&v| v as f32).collect();
     let facade = shape_check(&Sdrk, &case, &table);
-    let fallback = shape_check(&Fallback, &case, &table);
+    let scalar = shape_check(&Scalar, &case, &table);
     let reference = shape_check(&Reference, &case, &table);
-    assert_eq!(bit_exact(&facade, &fallback), None);
+    assert_eq!(bit_exact(&facade, &scalar), None);
     assert_eq!(bit_exact(&facade, &reference), None);
     // The table of sdrk-core gives the same output.
     let mut own = vec![0.0f32; RDS_TABLE_LEN];
@@ -234,9 +234,9 @@ fn encoder_check<K: StereoEncodeRds>(kernel: &K, case: &GoldenCase) -> Vec<f32> 
 fn stereo_encode_rds_golden() {
     let case = golden::load("stereo_encode_rds", "c32_16384").unwrap();
     let facade = encoder_check(&Sdrk, &case);
-    let fallback = encoder_check(&Fallback, &case);
+    let scalar = encoder_check(&Scalar, &case);
     let reference = encoder_check(&Reference, &case);
-    assert_eq!(bit_exact(&facade, &fallback), None);
+    assert_eq!(bit_exact(&facade, &scalar), None);
     assert_eq!(bit_exact(&facade, &reference), None);
     // The accuracy guard (D34): the float64 formula with exact sines of the exact phase.
     let main = f64::from(case.param_f64("main").unwrap() as f32);

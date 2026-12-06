@@ -1,4 +1,4 @@
-//! `channelize` (M45) at the level of the running build against the fallback and against the
+//! `channelize` (M45) at the level of the running build against the scalar and against the
 //! f64 model of `Reference`: within the 100 dB of the contract for every channel count from 4 to
 //! 256 and the taps per branch 4, 8, 24 and 32; the hop boundaries in 20 chunk plans (seed 662)
 //! with limited output space, where the output must be bit-identical with the whole run of the
@@ -19,7 +19,7 @@ mod common;
 use common::{Rng, c32_noise};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::channelize::{Channelize, ChannelizeState, history_len};
-use sdrk_core::{C32, Error, Fallback, Reference};
+use sdrk_core::{C32, Error, Reference, Scalar};
 
 /// The seed of the signals and taps of these tests.
 const SEED: u64 = 672;
@@ -79,20 +79,20 @@ fn bits(x: &[C32]) -> Vec<(u32, u32)> {
 }
 
 #[test]
-fn simd_agrees_with_the_fallback_and_the_reference_for_every_size() {
+fn simd_agrees_with_the_scalar_and_the_reference_for_every_size() {
     let mut rng = Rng::new(SEED);
     for m in [4, 8, 16, 32, 64, 128, 256] {
         for l in [4, 8, 24, 32] {
             let taps = random_taps(&mut rng, m, l);
             let input = c32_noise(&mut rng, (m / 2) * (3 * l + 7) + 3, 0.9);
             let simd = run_whole(&Simd, &mut state(&taps, m), &input);
-            let fallback = run_whole(&Fallback, &mut state(&taps, m), &input);
+            let scalar = run_whole(&Scalar, &mut state(&taps, m), &input);
             let reference = run_whole(&Reference, &mut state(&taps, m), &input);
-            let vs_fallback = snr_db(&fallback, &simd);
+            let vs_scalar = snr_db(&scalar, &simd);
             let vs_reference = snr_db(&reference, &simd);
             assert!(
-                vs_fallback >= CONTRACT_DB,
-                "m {m} l {l}: {vs_fallback:.1} dB against the fallback"
+                vs_scalar >= CONTRACT_DB,
+                "m {m} l {l}: {vs_scalar:.1} dB against the scalar"
             );
             assert!(
                 vs_reference >= CONTRACT_DB,
@@ -213,9 +213,9 @@ fn silence_and_full_scale() {
         })
         .collect();
     let simd = run_whole(&Simd, &mut state(&taps, m), &full);
-    let fallback = run_whole(&Fallback, &mut state(&taps, m), &full);
+    let scalar = run_whole(&Scalar, &mut state(&taps, m), &full);
     assert!(simd.iter().all(|v| v.re.is_finite() && v.im.is_finite()));
-    assert!(snr_db(&fallback, &simd) >= CONTRACT_DB);
+    assert!(snr_db(&scalar, &simd) >= CONTRACT_DB);
 }
 
 #[test]

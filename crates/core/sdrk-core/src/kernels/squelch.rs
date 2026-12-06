@@ -223,12 +223,12 @@ impl<T: ComplexSample> Timing for SquelchState<T> {
 /// Power squelch.
 ///
 /// ```
-/// use sdrk_core::{kernels::squelch::{Squelch, SquelchState}, Fallback, Rate, C32};
+/// use sdrk_core::{kernels::squelch::{Squelch, SquelchState}, Scalar, Rate, C32};
 /// let mut state = SquelchState::<C32>::new(-20.0, 3.0, 0.001, Rate::hz(48_000)?)?;
 /// let mut input = [C32::new(0.0, 0.0); 1000];
 /// input[100..300].fill(C32::new(0.5, 0.5));
 /// let mut output = [C32::new(9.0, 9.0); 1000];
-/// Fallback.squelch(&mut state, &input, &mut output)?;
+/// Scalar.squelch(&mut state, &input, &mut output)?;
 /// assert_eq!(output[0], C32::new(0.0, 0.0));
 /// assert_eq!(output[299], C32::new(0.5, 0.5));
 /// assert!(!state.is_open());
@@ -244,6 +244,6 @@ pub trait Squelch<T: ComplexSample> {
     /// the Q30 value `re^2 + im^2`, `p` is Q61 and
     /// `p = p + alpha_q31 * (q - round_shift(p, 31))` in `i64` (no rounding of the step,
     /// so the average follows small powers and long time constants). Both are bit-exact
-    /// between `Fallback` and `Reference`.
+    /// between `Scalar` and `Reference`.
     fn squelch(&self, state: &mut SquelchState<T>, input: &[T], output: &mut [T]) -> Result<()>;
 }

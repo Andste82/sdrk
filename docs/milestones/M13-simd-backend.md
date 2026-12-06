@@ -4,9 +4,9 @@
 
 ## Status
 
-Fully completed: Scope items 1 to 5 of the Specification except the performance limits. The crate `sdrk-backend-simd` (x86-64 SSE2/AVX2/AVX-512, AArch64 NEON, wasm32 SIMD128) with `convert`, `convert_out`, `rotate`, `fir`, `fir_decimate`, `fir_interpolate` (and `resample`), `mag_sq`, `quad_demod`, `fm_mod` and the in-place FFT for `C32` and `CQ15`, run-time or compile-time level selection, the facade feature `simd` and the flag `sdrk_fallback_only`; the suite cases `backend_vs_fallback_*` and the tests of the crate; `benches/` (VOLK declarations, rustfft comparison, `limits.json`, results for four platforms and the pipeline benchmark); `cargo xtask count` for callgrind, Intel SDE, QEMU with the `insn` plugin and wasmtime fuel; the CI jobs; `docs/backends.md` and `docs/performance.md`. Verified here: the whole workspace (default build, `-C target-cpu=x86-64-v3`, `--cfg sdrk_fallback_only`, without `--all-features`), the backend tests at SSE2, AVX2, AVX-512 (SDE), NEON (QEMU) and wasm32 (wasmtime, with and without `simd128`), and `cargo xtask count` for all four platforms.
+Fully completed: Scope items 1 to 5 of the Specification except the performance limits. The crate `sdrk-backend-simd` (x86-64 SSE2/AVX2/AVX-512, AArch64 NEON, wasm32 SIMD128) with `convert`, `convert_out`, `rotate`, `fir`, `fir_decimate`, `fir_interpolate` (and `resample`), `mag_sq`, `quad_demod`, `fm_mod` and the in-place FFT for `C32` and `CQ15`, run-time or compile-time level selection, the facade feature `simd` and the flag `sdrk_scalar_only`; the suite cases `backend_vs_scalar_*` and the tests of the crate; `benches/` (VOLK declarations, rustfft comparison, `limits.json`, results for four platforms and the pipeline benchmark); `cargo xtask count` for callgrind, Intel SDE, QEMU with the `insn` plugin and wasmtime fuel; the CI jobs; `docs/backends.md` and `docs/performance.md`. Verified here: the whole workspace (default build, `-C target-cpu=x86-64-v3`, `--cfg sdrk_scalar_only`, without `--all-features`), the backend tests at SSE2, AVX2, AVX-512 (SDE), NEON (QEMU) and wasm32 (wasmtime, with and without `simd128`), and `cargo xtask count` for all four platforms.
 
-Differences from the text, all in `docs/decisions-log.md` (M13): `rotate` `C32` uses polynomials instead of the table lookup (the table needs more instructions than VOLK allows); the `C32` FFT started as a fused radix-2^2 transform on the bit-reversed order and became a radix-4 transform (radix-8 on NEON and wasm32) with static per-span twiddle tables in the SIMD optimization (feature `fft-tables`, decisions D4 and D13), and the `CQ15` FFT is a radix-4 transform in `i16` lanes within the SNR contract (D10); `iai-callgrind` is replaced by reading the `callgrind` total directly; the AVX-512 level needs the Ice Lake feature set (`fearless_simd`); `limits.json` has the optional key `waiver`; small kernels run more than `K = 16` calls; the facade keeps the fallback on targets without SIMD.
+Differences from the text, all in `docs/decisions-log.md` (M13): `rotate` `C32` uses polynomials instead of the table lookup (the table needs more instructions than VOLK allows); the `C32` FFT started as a fused radix-2^2 transform on the bit-reversed order and became a radix-4 transform (radix-8 on NEON and wasm32) with static per-span twiddle tables in the SIMD optimization (feature `fft-tables`, decisions D4 and D13), and the `CQ15` FFT is a radix-4 transform in `i16` lanes within the SNR contract (D10); `iai-callgrind` is replaced by reading the `callgrind` total directly; the AVX-512 level needs the Ice Lake feature set (`fearless_simd`); `limits.json` has the optional key `waiver`; small kernels run more than `K = 16` calls; the facade keeps the scalar on targets without SIMD.
 
 Not met (open items M13-4, M13-8 and M13-9 in `docs/open-items.md`): after the optimization (decisions D1 to D14) 156 of the 168 gated entries are `release` and pass, 143 of them at or below the goal ratio 1.00 against their fair reference; the release limit is 1.10. Two entries are `dev`: `convert_out` CU8 at `sse2` (1.35, M13-8) and `fft` `C32` at N = 64 with run-time detection (1.07 of the same kernel at compile-time `avx2`, M13-9; amended by D2764: that ratio to our own fixed build is information, and `avx2-runtime` is judged against the library of the `avx2` record). Ten entries are `info` because the reference has no SIMD code at that level (VOLK's `rotate` and `quad_demod` at `sse2`/`sse4.2`, and `rotate`, the FIR family and `quad_demod` on wasm32, decision D12). `cargo xtask count --strict` therefore fails on x86_64 and wasm32, and the release 0.1 (version bump and tag `v0.1.0`) is not made.
 
@@ -16,7 +16,7 @@ Create `sdrk-backend-simd` (x86-64 SSE2/AVX2/AVX-512, AArch64 NEON, wasm32 SIMD1
 
 ## Why
 
-Speed is the reason this library exists. The fallback defines correctness; backends must match it (bit-exact for simple kernels, within the numeric contract otherwise) while needing no more instructions than the established libraries.
+Speed is the reason this library exists. The scalar defines correctness; backends must match it (bit-exact for simple kernels, within the numeric contract otherwise) while needing no more instructions than the established libraries.
 
 ## Ground rules (identical in every milestone — read them completely before you start)
 
@@ -32,7 +32,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -72,7 +72,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -105,7 +105,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -116,12 +116,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -137,7 +137,7 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
@@ -153,29 +153,29 @@ Additional rules:
 ### 1. Crate and unsafe policy
 
 - `crates/backends/sdrk-backend-simd`, `#![no_std]`, depends on `sdrk-core` and `fearless_simd` (pin the newest release; read its documentation for level/dispatch APIs). If `fearless_simd` cannot express an operation efficiently, use `core::arch` intrinsics in a separate module per architecture; such modules override `unsafe_code` to `deny` → allowed locally with `#[allow(unsafe_code)]`, and **every** `unsafe` block carries a `// SAFETY:` comment (enforced by `#![deny(clippy::undocumented_unsafe_blocks)]` in the crate's `lib.rs` — per-crate keys cannot be mixed with `[lints] workspace = true`). Log every such use in `docs/decisions-log.md`.
-- `pub struct Simd;` implements the kernel traits it accelerates; for everything else the facade keeps `Fallback`.
+- `pub struct Simd;` implements the kernel traits it accelerates; for everything else the facade keeps `Scalar`.
 - **Dispatch:** without `std`, the SIMD level is chosen at compile time from `cfg(target_feature = …)` (e.g. build with `-C target-cpu=x86-64-v3` for AVX2). Feature `std` on the backend (enabled by the facade's `std` feature) adds runtime detection (`is_x86_feature_detected!` / `std::arch::is_aarch64_feature_detected!`, or fearless_simd's level detection) at each kernel entry. These macros cache inside `std`, which is not *our* global state, so R6 is respected; the per-call cost is one load and branch (verify in the instruction counts and note it in `docs/backends.md`). Levels: x86-64 `sse2` (baseline) / `avx2+fma` / `avx512f+bw`; aarch64 `neon`; wasm32 `simd128` (compile-time only).
-- Facade: feature `simd` (default) adds `delegate!(... => Simd)` for accelerated kernels under `#[cfg(feature = "simd")]`; `backend_for` reports `"simd"`. The configuration flag `--cfg sdrk_fallback_only` (set via `RUSTFLAGS`, **not** a cargo feature — a feature would be switched on by `cargo test --all-features` in R1.2 and silently disable the backend) forces the fallback everywhere for comparison and debugging. Declare it in the workspace lints: `unexpected_cfgs = { level = "warn", check-cfg = ['cfg(sdrk_fallback_only)'] }`.
+- Facade: feature `simd` (default) adds `delegate!(... => Simd)` for accelerated kernels under `#[cfg(feature = "simd")]`; `backend_for` reports `"simd"`. The configuration flag `--cfg sdrk_scalar_only` (set via `RUSTFLAGS`, **not** a cargo feature — a feature would be switched on by `cargo test --all-features` in R1.2 and silently disable the backend) forces the scalar everywhere for comparison and debugging. Declare it in the workspace lints: `unexpected_cfgs = { level = "warn", check-cfg = ['cfg(sdrk_scalar_only)'] }`.
 
 ### 2. Kernel requirements
 
 | Kernel | Types | Contract for the backend | Notes |
 | --- | --- | --- | --- |
-| `convert` | all formats → C32/CQ15 | **bit-exact** vs fallback | vectorize U8/I8/I16 interleaved; packed formats may stay scalar |
+| `convert` | all formats → C32/CQ15 | **bit-exact** vs scalar | vectorize U8/I8/I16 interleaved; packed formats may stay scalar |
 | `convert_out` | C32/CQ15 → U8/I8/I16 | **bit-exact** | rounding `floor(v + 0.5)` must match exactly (no `round-half-even` instructions unless proven equal) |
-| `rotate` | C32, CQ15 | C32 ≥ 120 dB, CQ15 ≥ 80 dB (same as fallback contract) | phase stays the u32 accumulator; table lookup + lerp vectorized (gather or per-lane loads) |
-| `fir`, `fir_decimate`, `fir_interpolate` | C32, CQ15 | C32 ≥ 110 dB; **CQ15 bit-exact** | CQ15: products are exact in i32 (≤ 2^30); accumulate in i64 lanes; `madd` pair sums (i32) are allowed only when the state constructor proved that no tap equals −32768 (then a pair sum cannot overflow) and are widened to i64 before accumulation; pure i32 accumulation only if the constructor proved `Σ|h[k]| · 32768 < 2^31`. Final `round_shift(·,15)` + saturation as in the fallback |
+| `rotate` | C32, CQ15 | C32 ≥ 120 dB, CQ15 ≥ 80 dB (same as scalar contract) | phase stays the u32 accumulator; table lookup + lerp vectorized (gather or per-lane loads) |
+| `fir`, `fir_decimate`, `fir_interpolate` | C32, CQ15 | C32 ≥ 110 dB; **CQ15 bit-exact** | CQ15: products are exact in i32 (≤ 2^30); accumulate in i64 lanes; `madd` pair sums (i32) are allowed only when the state constructor proved that no tap equals −32768 (then a pair sum cannot overflow) and are widened to i64 before accumulation; pure i32 accumulation only if the constructor proved `Σ|h[k]| · 32768 < 2^31`. Final `round_shift(·,15)` + saturation as in the scalar |
 | `mag_sq` | C32, CQ15 | C32 ≥ 140 dB; CQ15 bit-exact | |
 | `quad_demod` | C32, CQ15 | C32 ≥ 100 dB; CQ15 ≥ 70 dB | vectorized `atan2` approximation allowed only if it meets the contract (polynomial of sufficient degree); document max error |
-| `fm_mod` | C32, CQ15 | as fallback contract | phase accumulation must stay exact (integer) |
-| `fft` | C32, CQ15 | C32 ≥ 110 dB; CQ15 fixed/BFP: M07 table | radix-4 (with a final radix-2 stage for odd log2 N), vectorized butterflies, structure modelled on rustfft's SIMD radix-4; the BFP exponent may differ from the fallback — compare after applying `2^exponent` |
+| `fm_mod` | C32, CQ15 | as scalar contract | phase accumulation must stay exact (integer) |
+| `fft` | C32, CQ15 | C32 ≥ 110 dB; CQ15 fixed/BFP: M07 table | radix-4 (with a final radix-2 stage for odd log2 N), vectorized butterflies, structure modelled on rustfft's SIMD radix-4; the BFP exponent may differ from the scalar — compare after applying `2^exponent` |
 
 FMA is allowed in backends for tolerance kernels (state it in `docs/backends.md`); never in bit-exact kernels.
 
 ### 3. Correctness coverage
 
-- Suite (testkit): add `backend_vs_fallback_*` cases for every accelerated kernel and type, run through the facade with lengths 0, 1, 3, 15, 16, 17, 255, 4096 and random chunk plans (tail handling), plus extreme inputs (full scale, −32768, NaN in f32 where defined). Bit-exact kernels compare bits; tolerance kernels compare with the contract against the **reference**.
-- All golden tests already run through the facade, so they now exercise the backend automatically; additionally run the whole test suite with `RUSTFLAGS="--cfg sdrk_fallback_only"` in CI so the fallback stays covered.
+- Suite (testkit): add `backend_vs_scalar_*` cases for every accelerated kernel and type, run through the facade with lengths 0, 1, 3, 15, 16, 17, 255, 4096 and random chunk plans (tail handling), plus extreme inputs (full scale, −32768, NaN in f32 where defined). Bit-exact kernels compare bits; tolerance kernels compare with the contract against the **reference**.
+- All golden tests already run through the facade, so they now exercise the backend automatically; additionally run the whole test suite with `RUSTFLAGS="--cfg sdrk_scalar_only"` in CI so the scalar stays covered.
 
 ### 4. Benchmarks and instruction counting (`benches/`, its own Cargo workspace, not a member)
 
@@ -191,16 +191,16 @@ FMA is allowed in backends for tolerance kernels (state it in `docs/backends.md`
 | `fir_decimate` C32, 127 taps, M = 10 | same, per output |
 | `mag_sq` C32 | `volk_32fc_magnitude_squared_32f` |
 | `quad_demod` C32 | `volk_32fc_x2_multiply_conjugate_32fc` + `volk_32fc_s32f_atan2_32f` |
-| `fm_mod` C32 | own fallback (no VOLK equivalent) |
+| `fm_mod` C32 | own scalar (no VOLK equivalent) |
 | `fft` C32 N = 64, 1024, 4096 | `rustfft` (`FftPlanner`, forward, in place) |
-| `fft` CQ15 | own fallback |
+| `fft` CQ15 | own scalar |
 
 - **Counting method (differential):** each measurement binary runs `warmup` then the kernel `k` times on the same buffers; it is executed twice (k = 0 and k = K) under the counter; `instructions per sample = (count(K) − count(0)) / (K · N)`. This removes startup, allocation and setup. `K = 16`.
 - Counters per platform, all driven by `cargo xtask count --platform <p>`:
   - `x86_64` (`sse2`, `avx2`): Valgrind `callgrind` via `iai-callgrind` (Linux x86_64 and Linux arm64 hosts; not available on Windows — the counting job runs on Linux only; log).
   - `x86_64-avx512`: Intel SDE (`sde64 -spr -mix -- <bin>`; parse the total instruction count of the mix report).
   - `aarch64`: QEMU user mode `qemu-aarch64 -plugin <libinsn.so> -d plugin`; `xtask` builds the `insn` plugin (source `tests/tcg/plugins/insn.c` in the QEMU tree; QEMU configured with `--enable-plugins`; verify the location for the pinned QEMU version, it has moved between releases) into `target/tools/` if missing (document the needed packages).
-  - `wasm32` (`simd128` vs scalar fallback): `wasmtime` with fuel metering (`--fuel`, read consumed fuel) — compare our SIMD128 build against our fallback build.
+  - `wasm32` (`simd128` vs scalar): `wasmtime` with fuel metering (`--fuel`, read consumed fuel) — compare our SIMD128 build against our scalar build.
 - `benches/limits.json`: per kernel/platform `{ "status": "release" | "dev" }`. `xtask count` writes `benches/results/<platform>.json` (counts, ratio, SNR of ours and of the comparison against the f64 reference) and fails if a `release` entry exceeds **1.15×** or a `dev` entry exceeds **1.50×**; between 1.10× and 1.15× it prints a warning. Accuracy must be equal or better: if our SNR is lower than the comparison's by more than 1 dB, fail.
 - **Pipeline benchmark:** `fm_receiver.json` at 2.4 MHz: instructions per input sample (callgrind, x86_64) reported together with the latency from `Pipeline::latency` (samples and µs) in `benches/results/pipeline.json` and `docs/performance.md`.
 
@@ -208,7 +208,7 @@ FMA is allowed in backends for tolerance kernels (state it in `docs/backends.md`
 
 | Job | Host | What |
 | --- | --- | --- |
-| `tier1` (existing, three hosts) | as M00 | now with `simd` default; plus a second test run with `-C target-cpu=x86-64-v3` on x86_64 hosts; `RUSTFLAGS="--cfg sdrk_fallback_only"` run |
+| `tier1` (existing, three hosts) | as M00 | now with `simd` default; plus a second test run with `-C target-cpu=x86-64-v3` on x86_64 hosts; `RUSTFLAGS="--cfg sdrk_scalar_only"` run |
 | `avx512-sde` | ubuntu-24.04 | download pinned Intel SDE (cache it), run `cargo test --workspace` with `RUSTFLAGS="-C target-cpu=sapphirerapids"` and runner `sde64 -spr --` |
 | `aarch64-qemu` | ubuntu-24.04 | cross-compile for `aarch64-unknown-linux-gnu`, run tests under `qemu-aarch64` (complements the native arm64 host) |
 | `wasm-wasmtime` | ubuntu-24.04 | `wasm32-wasip1` tests under `wasmtime` with and without `-C target-feature=+simd128`, with wasmtime's **default** stack size (catches oversized stack frames) |
@@ -225,8 +225,8 @@ No new golden files. Benchmarks use PCG32 noise (seed 1000+) and must report the
 ## Tests
 
 1. All existing tests pass with the backend active, on all three hosts and in SDE/QEMU/wasmtime jobs.
-2. `backend_vs_fallback_*` suite cases.
-3. `backend_for` returns `"simd"` for every accelerated kernel when the feature is on and `"fallback"` under `--cfg sdrk_fallback_only` (test written with `#[cfg(sdrk_fallback_only)]` / `#[cfg(not(sdrk_fallback_only))]`).
+2. `backend_vs_scalar_*` suite cases.
+3. `backend_for` returns `"simd"` for every accelerated kernel when the feature is on and `"scalar"` under `--cfg sdrk_scalar_only` (test written with `#[cfg(sdrk_scalar_only)]` / `#[cfg(not(sdrk_scalar_only))]`).
 4. Miri (`cargo +nightly miri test -p sdrk-backend-simd` on the scalar/portable paths) in the nightly CI job if any `unsafe` exists.
 5. `cargo xtask count` self-test: a deliberately slow dummy kernel (status `release`) makes the command fail (unit test of the limit logic with fabricated numbers).
 
@@ -237,8 +237,8 @@ R1.2 commands; all CI jobs in §5 green; `cargo xtask count --platform x86_64` p
 ## Deliverables checklist
 
 - [x] `sdrk-backend-simd` with all kernels in §2, dispatch, unsafe policy (every kernel of §2 for `C32` and `CQ15`; level-specific `core::arch` code with small documented `unsafe` helpers, each path with the generic code as its fallback and a test against it, decision D1; no Miri job is configured; the contract per kernel is in [backends.md](../backends.md))
-- [x] Facade feature `simd`, cfg flag `sdrk_fallback_only` (and `sdrk::SIMD_BACKEND`)
-- [x] Suite backend cases (`backend_vs_fallback_*`, ten cases) and the tests of the backend crate
+- [x] Facade feature `simd`, cfg flag `sdrk_scalar_only` (and `sdrk::SIMD_BACKEND`)
+- [x] Suite backend cases (`backend_vs_scalar_*`, ten cases) and the tests of the backend crate
 - [x] `benches/` workspace, VOLK FFI, rustfft comparison, `limits.json`, results (`benches/results/{x86_64,x86_64-avx512,aarch64,wasm32,pipeline}.json`)
 - [x] `cargo xtask count` (callgrind, SDE, QEMU plugin, wasmtime fuel), with unit tests of the limit logic and the parsers; run for all four platforms
 - [x] `docs/performance.md`, `docs/backends.md`
@@ -249,7 +249,7 @@ R1.2 commands; all CI jobs in §5 green; `cargo xtask count --platform x86_64` p
 
 | Criterion | State |
 | --- | --- |
-| R1.2 commands (fmt, clippy, tests, `xtask check`, `xtask bare-metal`) | pass locally on Linux x86_64 (also with `-C target-cpu=x86-64-v3` and `--cfg sdrk_fallback_only`) |
+| R1.2 commands (fmt, clippy, tests, `xtask check`, `xtask bare-metal`) | pass locally on Linux x86_64 (also with `-C target-cpu=x86-64-v3` and `--cfg sdrk_scalar_only`) |
 | backend tests under SDE (AVX-512), QEMU (NEON), wasmtime (with and without `simd128`) | pass locally |
 | `cargo xtask count --platform x86_64` | passes; `--strict` fails on the `dev` and `info` entries listed in the status |
 | nightly counts `x86_64-avx512`, `aarch64`, `wasm32` | pass locally; `--strict` passes at AVX-512 and AArch64, fails on wasm32 (`info` entries) |

@@ -1,5 +1,5 @@
 //! Golden tests of M40: the design `design::rrc` against the formula of the generator, the RRC
-//! matched pair, and the kernel `costas` through the facade `Sdrk`, `Fallback` and `Reference`.
+//! matched pair, and the kernel `costas` through the facade `Sdrk`, `Scalar` and `Reference`.
 //!
 //! Every `costas` case is run in one piece, one symbol per call (which also checks the lock flag
 //! after every symbol) and in 20 chunk plans (seed 559 for the cases of M40, 564 for the 8PSK
@@ -33,7 +33,7 @@ use sdrk_blocks::design::{rrc, rrc_len};
 use sdrk_core::kernels::constellation::Qam;
 use sdrk_core::kernels::costas::{Costas, CostasConstellation, CostasState};
 use sdrk_core::tables::COS_F32;
-use sdrk_core::{C32, Fallback, Reference};
+use sdrk_core::{C32, Reference, Scalar};
 use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 use sha2::{Digest, Sha256};
@@ -295,8 +295,8 @@ fn costas_matches_the_float32_model() {
         let (a, sa) = run(&Sdrk, &case, &input, None);
         assert_eq!(bit_exact(&a, &want), None, "{name} facade");
         check_final(&case, &sa, "facade");
-        let (b, sb) = run(&Fallback, &case, &input, None);
-        assert_eq!(bit_exact(&b, &want), None, "{name} fallback");
+        let (b, sb) = run(&Scalar, &case, &input, None);
+        assert_eq!(bit_exact(&b, &want), None, "{name} scalar");
         assert_eq!(sa, sb);
         let (c, sc) = run(&Reference, &case, &input, None);
         assert_eq!(bit_exact(&c, &want), None, "{name} reference");

@@ -9,7 +9,7 @@
 //! edges, the decoder smooths, tracks two levels, merges short runs and measures runs in
 //! scalar code, one sample after the other with the state of the sample before. No library has
 //! these blocks, so both are counted against our own code as information (`Family::Own`), and
-//! `ours` and `fallback` run the same code.
+//! `ours` and `scalar` run the same code.
 //!
 //! Workloads: `morse_encode_block` fills 4096 samples per call from a long text packet at 20
 //! words per minute and 8 kHz (5 ms edges), the same packet resubmitted until the call
@@ -82,7 +82,7 @@ impl Kernel for MorseEncodeBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     let produced = encode_call(
                         &mut self.block,
                         std::slice::from_ref(&self.packet),
@@ -116,12 +116,12 @@ impl Kernel for MorseEncodeBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -191,7 +191,7 @@ impl Kernel for MorseDecodeBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     let input = &self.env[self.at..self.at + self.n];
                     self.produced = decode_call(&mut self.block, input, &mut self.got);
                     self.at = (self.at + self.n) % self.period;
@@ -229,12 +229,12 @@ impl Kernel for MorseDecodeBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }

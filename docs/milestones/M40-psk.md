@@ -27,7 +27,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -69,7 +69,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -102,7 +102,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -113,12 +113,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -134,14 +134,14 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
 
 ## Scope
 
-**In:** `design::rrc(rolloff, sps, span)`; kernel `costas` (C32) in `sdrk-core` with Fallback, Reference, facade delegation, contract; blocks `CostasBlock`, `PskModBlock`, `PskDemodBlock`; kinds `costas`, `psk_mod`, `psk_demod`; flows `examples/flows/qpsk_receiver.json` and `qpsk_transmitter.json` with YAML twins; tests; `docs/kernels.md`, `docs/blocks.md`, `docs/pipeline.md`, `docs/backends.md`, `examples/README.md`, `CHANGELOG.md`.
+**In:** `design::rrc(rolloff, sps, span)`; kernel `costas` (C32) in `sdrk-core` with Scalar, Reference, facade delegation, contract; blocks `CostasBlock`, `PskModBlock`, `PskDemodBlock`; kinds `costas`, `psk_mod`, `psk_demod`; flows `examples/flows/qpsk_receiver.json` and `qpsk_transmitter.json` with YAML twins; tests; `docs/kernels.md`, `docs/blocks.md`, `docs/pipeline.md`, `docs/backends.md`, `examples/README.md`, `CHANGELOG.md`.
 
 **Out:** 8PSK, π/4-DQPSK, OQPSK (M40.1), equalizer (M43), forward error correction (backlog: convolutional codes and Viterbi, Reed–Solomon), Q15 (backlog).
 
@@ -205,7 +205,7 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-te
 ## Deliverables checklist
 
 - [x] `design::rrc` with golden cases
-- [x] Kernel `costas` (C32) with reference, fallback, delegation, contract
+- [x] Kernel `costas` (C32) with reference, scalar, delegation, contract
 - [x] Blocks and kinds `costas`, `psk_mod`, `psk_demod`; `polarity` option of `frame_decode`
 - [x] Flows `qpsk_transmitter`, `qpsk_receiver` with YAML twins
 - [x] Tests (seeds 550–559)
@@ -213,7 +213,7 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-te
 
 ## Status
 
-Done: `design::rrc` and `rrc_len` with the golden cases `design/rrc_*` (D600); the kernel `costas` (`C32`) with Reference, Fallback, the facade delegation, `backend_for` (fallback on every backend, "Not accelerated", D608), the contract in `docs/kernels.md` and the golden cases of seeds 550 to 552 (D601 to D604, D610); the blocks and kinds `costas`, `psk_mod` and `psk_demod` and the option `polarity` of `frame_decode` (D612 to D616); the flows `qpsk_transmitter` and `qpsk_receiver` with YAML twins (D621, D622); the tests 1 to 6 (seeds 550 to 559; D605, D611, D617 to D619, D623); the suite cases `costas_c32` (quick) and `extremes_m40` (full); the count entries `costas` and `costas_fallback` against a C translation of GNU Radio's `costas_loop_cc` (D607); the flush of a subnormal integrator limit of `costas` (D624) and the `rate_unsupported` error of `psk_demod` below 2 samples per symbol (D625); the docs, the CHANGELOG and the decisions log (D600 to D626).
+Done: `design::rrc` and `rrc_len` with the golden cases `design/rrc_*` (D600); the kernel `costas` (`C32`) with Reference, Scalar, the facade delegation, `backend_for` (scalar on every backend, "Not accelerated", D608), the contract in `docs/kernels.md` and the golden cases of seeds 550 to 552 (D601 to D604, D610); the blocks and kinds `costas`, `psk_mod` and `psk_demod` and the option `polarity` of `frame_decode` (D612 to D616); the flows `qpsk_transmitter` and `qpsk_receiver` with YAML twins (D621, D622); the tests 1 to 6 (seeds 550 to 559; D605, D611, D617 to D619, D623); the suite cases `costas_c32` (quick) and `extremes_m40` (full); the count entries `costas` and `costas_scalar` against a C translation of GNU Radio's `costas_loop_cc` (D607); the flush of a subnormal integrator limit of `costas` (D624) and the `rate_unsupported` error of `psk_demod` below 2 samples per symbol (D625); the docs, the CHANGELOG and the decisions log (D600 to D626).
 
 Deviations from the specification, recorded in the decisions log:
 - `design::rrc` writes into a caller slice (heap-free crate) and limits `sps` to 2 to 1024 (D600).
@@ -238,7 +238,7 @@ Measured (local runs in the test profile, Linux x86-64; all pass):
 
 The BER tests take 40 s (QPSK) to 77 s (BPSK) in the unoptimized test profile.
 
-Counts (instructions per symbol, `costas_fallback` against GNU Radio's `costas_loop_cc`): sse2 116.03 / 151.96, sse4.2 112.03 / 151.96, avx2 96.03 / 137.67, avx512 95.03 / 137.67, neon 89.03 / 105.13, wasm32 simd128 228.05 / 255.33. In simulated cycles the fallback is slower than GNU Radio (1.22 to 1.49 times with the reference models), because its symbol-to-symbol dependency chain, fixed by the contract, is longer; cycle ratios against libraries are not gated (D608). Details in `docs/performance.md`.
+Counts (instructions per symbol, `costas_scalar` against GNU Radio's `costas_loop_cc`): sse2 116.03 / 151.96, sse4.2 112.03 / 151.96, avx2 96.03 / 137.67, avx512 95.03 / 137.67, neon 89.03 / 105.13, wasm32 simd128 228.05 / 255.33. In simulated cycles the scalar is slower than GNU Radio (1.22 to 1.49 times with the reference models), because its symbol-to-symbol dependency chain, fixed by the contract, is longer; cycle ratios against libraries are not gated (D608). Details in `docs/performance.md`.
 
 Emulator: `cargo xtask emu --target qemu-cortex-m4` (quick profile) passes 146 of 146 cases, among them the new quick case `costas_c32` (689 s).
 

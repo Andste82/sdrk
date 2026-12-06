@@ -63,7 +63,7 @@ pub enum Reference {
     /// that dispatch fuses (the gate of `mul` `C32` from D287 until D326 fused ours as well).
     VolkNoFma,
     /// VOLK's portable `generic` protokernel, compiled with `-O3 -ffp-contract=off` for the
-    /// level (`benches/refs/volk-generic.c`): the scalar reference of a fallback entry.
+    /// level (`benches/refs/volk-generic.c`): the scalar reference of a scalar entry.
     VolkGeneric,
     /// The loop of a GNU Radio block that is no VOLK kernel (`agc_cc`, `pwr_squelch_cc`),
     /// compiled with the generic flags of GNU Radio's own build.
@@ -84,7 +84,7 @@ pub enum Reference {
     Cmsis,
     /// liquid-dsp: the DC blocker (`iirfilt_*_create_dc_blocker`, portable C) and the halfband
     /// decimators and Hilbert transform decimator (`resamp2`, `firhilbf`) with the SIMD dot
-    /// product of the level (the portable one for a fallback entry), the amplitude modulator
+    /// product of the level (the portable one for a scalar entry), the amplitude modulator
     /// `ampmodem`, the channelizer `firpfbch2_crcf` and the Gaussian generators `randnf` and
     /// `crandnf` (`benches/refs/liquid-randn.c`, information only).
     Liquid,
@@ -97,8 +97,8 @@ pub enum Reference {
     /// SLEEF 3.9.0's vectorized `log10f`, `atan2f` and `sincosf` (`_u10`) of the level, built per
     /// level (`benches/refs/sleef-ops.c`, D2903).
     Sleef,
-    /// Our own fallback, where no established library exists.
-    Fallback,
+    /// Our own scalar, where no established library exists.
+    Scalar,
     /// Our own numbers of another level (run-time detection against that fixed level).
     OwnLevel(&'static str),
     /// Our own kernel on another workload of the table (`ours` of the kernel named): the
@@ -127,7 +127,7 @@ impl Reference {
             Reference::Libairspy => "airspy",
             Reference::RandDistr => "rand-distr",
             Reference::Sleef => "sleef",
-            Reference::Fallback => "fallback",
+            Reference::Scalar => "scalar",
             Reference::OwnLevel(_) | Reference::OwnKernel(_) => "ours",
         }
     }
@@ -136,7 +136,7 @@ impl Reference {
     #[must_use]
     pub fn kind(self) -> ComparisonKind {
         match self {
-            Reference::Fallback => ComparisonKind::OwnFallback,
+            Reference::Scalar => ComparisonKind::OwnScalar,
             Reference::OwnLevel(_) => ComparisonKind::OwnBuild,
             Reference::OwnKernel(_) => ComparisonKind::OwnKernel,
             Reference::Volk
@@ -165,8 +165,8 @@ impl Reference {
 pub enum ComparisonKind {
     /// A foreign reference library (VOLK, FFTW, CMSIS-DSP, liquid-dsp, ...).
     Library,
-    /// Our own fallback (`sdrk fallback`, [`Reference::Fallback`]).
-    OwnFallback,
+    /// Our own scalar (`sdrk scalar`, [`Reference::Scalar`]).
+    OwnScalar,
     /// Our own build of another level (`ours at avx2`, [`Reference::OwnLevel`]).
     OwnBuild,
     /// Our own kernel on another workload (`ours:<kernel>`, [`Reference::OwnKernel`]).
@@ -177,7 +177,7 @@ impl ComparisonKind {
     /// Every kind.
     pub const ALL: [ComparisonKind; 4] = [
         ComparisonKind::Library,
-        ComparisonKind::OwnFallback,
+        ComparisonKind::OwnScalar,
         ComparisonKind::OwnBuild,
         ComparisonKind::OwnKernel,
     ];
@@ -187,7 +187,7 @@ impl ComparisonKind {
     pub fn name(self) -> &'static str {
         match self {
             ComparisonKind::Library => "library",
-            ComparisonKind::OwnFallback => "own_fallback",
+            ComparisonKind::OwnScalar => "own_scalar",
             ComparisonKind::OwnBuild => "own_build",
             ComparisonKind::OwnKernel => "own_kernel",
         }
@@ -212,7 +212,7 @@ pub enum Family {
     /// A VOLK kernel exists.
     Volk,
     /// A VOLK kernel exists, but not in the wasm32 build of VOLK (`benches/refs/volk-wasm.c`
-    /// holds only the generic kernels of the entries of [`Family::Volk`]): there our fallback is
+    /// holds only the generic kernels of the entries of [`Family::Volk`]): there our scalar is
     /// the comparison, as information (D12).
     VolkNative,
     /// A VOLK kernel exists, and at the levels with FMA (`avx2`, `avx512`, `neon`) the
@@ -228,10 +228,10 @@ pub enum Family {
     /// under D287, and VOLK's dispatch is information; at the other levels as [`Family::Volk`].
     VolkNoFmaGate,
     /// A VOLK kernel does the same work up to a constant offset (`convert_cu8`: VOLK converts
-    /// signed bytes only): it is the gate, and our fallback is reported as information.
+    /// signed bytes only): it is the gate, and our scalar is reported as information.
     VolkAndOwn,
     /// A loop of GNU Radio that is no VOLK kernel (`agc_cc`, `pwr_squelch_cc`,
-    /// `frequency_modulator_fc`): it is the gate (where `limits.json` judges it), and our fallback
+    /// `frequency_modulator_fc`): it is the gate (where `limits.json` judges it), and our scalar
     /// is reported as information.
     GnuRadio,
     /// The C32 FFT.
@@ -239,19 +239,19 @@ pub enum Family {
     /// The CQ15 FFT.
     FftCq15,
     /// The real-input FFT: per level (`LevelPlan::rfft`) FFTW's real-input transform or rustfft's
-    /// real planner (`realfft`), our fallback as information.
+    /// real planner (`realfft`), our scalar as information.
     RealFft,
-    /// No established library: our fallback.
+    /// No established library: our scalar.
     Own,
-    /// A SIMD entry whose loop is the fallback's (every backend runs it, D841) and whose fair
+    /// A SIMD entry whose loop is the scalar's (every backend runs it, D841) and whose fair
     /// library comparison is a block of GNU Radio with VOLK's dispatched dot products of the
     /// level (`equalize`, `equalize_qam16`, `equalize_qam64`, issue #169): the gate where VOLK
-    /// has SIMD implementations, our fallback as information. In the wasm32 build of VOLK
-    /// (the `generic` protokernels only) our fallback is the comparison.
+    /// has SIMD implementations, our scalar as information. In the wasm32 build of VOLK
+    /// (the `generic` protokernels only) our scalar is the comparison.
     OwnVsGnuRadioSimd,
     /// A block whose pulse filter is compared with liquid-dsp's filter (`firinterp_crcf`,
     /// `firfilt_crcf`) with its dot products of the level (the portable loop in the wasm32
-    /// build): the gate, our fallback as information (issue #169).
+    /// build): the gate, our scalar as information (issue #169).
     OwnVsLiquid,
     /// A workload of an own-kernel comparison ([`Reference::OwnKernel`], D69): measured as
     /// [`Family::Own`], but not a kernel of the library, so it has no entry at a level that is
@@ -263,55 +263,55 @@ pub enum Family {
     /// CMSIS-DSP is the gate.
     Kfr,
     /// The Q15 and CQ15 biquads (D15), `rotate`, `fm_mod` and `am_mod` of `CQ15`: no SIMD
-    /// library has them on our levels, so our fallback is the comparison; CMSIS-DSP's generic C
+    /// library has them on our levels, so our scalar is the comparison; CMSIS-DSP's generic C
     /// (for `rotate`, `fm_mod` and `am_mod` composed of its building blocks) as information.
     Q15Own,
-    /// A fallback entry (D16, `<kernel>_fallback`): the measured side is our fallback, compiled
+    /// A scalar entry (D16, `<kernel>_scalar`): the measured side is our scalar, compiled
     /// for the level, and the gate is CMSIS-DSP's generic C. Not measured at a level with
     /// run-time detection, whose fallback is the baseline build.
-    FallbackVsCmsis,
-    /// A fallback entry as [`Family::FallbackVsCmsis`] whose gate is VOLK's portable `generic`
+    ScalarVsCmsis,
+    /// A scalar entry as [`Family::ScalarVsCmsis`] whose gate is VOLK's portable `generic`
     /// protokernel compiled for the level (`interleave` and `deinterleave`; CMSIS-DSP has no
     /// interleave). For the `CQ15` interleave, which VOLK lacks, the loop of the `f32` kernel
     /// on 16-bit values.
-    FallbackVsVolkGeneric,
-    /// A fallback entry as [`Family::FallbackVsCmsis`] whose gate is the scalar loop of a GNU
+    ScalarVsVolkGeneric,
+    /// A scalar entry as [`Family::ScalarVsCmsis`] whose gate is the scalar loop of a GNU
     /// Radio block (`rotate`: `gr::blocks::rotator`, `fm_mod`: `frequency_modulator_fc`,
-    /// `deemphasis_fallback`: the IIR loop of `fm_deemph`, `agc`: `agc_cc`, `quad_demod`:
+    /// `deemphasis_scalar`: the IIR loop of `fm_deemph`, `agc`: `agc_cc`, `quad_demod`:
     /// `quadrature_demod_cf`), compiled with the generic flags of GNU Radio's own build;
     /// CMSIS-DSP's generic C as information where the entry has it.
-    FallbackVsGnuRadio,
-    /// A fallback entry as [`Family::FallbackVsCmsis`] whose gate is liquid-dsp's DC blocker
-    /// (`dc_block_fallback`, `dc_block_real_fallback`), its halfband decimator with the
-    /// portable dot product (`halfband_decimate_fallback`, `halfband_decimate_real_fallback`) or
-    /// its amplitude modulator `ampmodem` (`am_mod_fallback`), or its Gaussian generators
-    /// `crandnf` and `randnf` (`gauss_noise_c32_fallback`, `gauss_noise_f32_fallback`, information
+    ScalarVsGnuRadio,
+    /// A scalar entry as [`Family::ScalarVsCmsis`] whose gate is liquid-dsp's DC blocker
+    /// (`dc_block_scalar`, `dc_block_real_scalar`), its halfband decimator with the
+    /// portable dot product (`halfband_decimate_scalar`, `halfband_decimate_real_scalar`) or
+    /// its amplitude modulator `ampmodem` (`am_mod_scalar`), or its Gaussian generators
+    /// `crandnf` and `randnf` (`gauss_noise_c32_scalar`, `gauss_noise_f32_scalar`, information
     /// only: liquid does different work), its channelizer `firpfbch2_crcf`
-    /// (`channelize_fallback`) or its fast convolution `fftfilt_cccf` with its own FFT
-    /// (`xcorr_fft_n512_fallback`, `xcorr_fft_n4096_fallback`).
-    FallbackVsLiquid,
-    /// A fallback entry whose kernel has no library that does the same work
-    /// (`gauss_noise_q15_fallback`, M48: no library makes `Q15` Gaussian noise): the measured
-    /// side is our fallback, compiled for the level, and the comparison is the same fallback
+    /// (`channelize_scalar`) or its fast convolution `fftfilt_cccf` with its own FFT
+    /// (`xcorr_fft_n512_scalar`, `xcorr_fft_n4096_scalar`).
+    ScalarVsLiquid,
+    /// A scalar entry whose kernel has no library that does the same work
+    /// (`gauss_noise_q15_scalar`, M48: no library makes `Q15` Gaussian noise): the measured
+    /// side is our scalar, compiled for the level, and the comparison is the same scalar
     /// (ratio 1, information only). The entry exists so that the D321 cycle gate pairs the SIMD
     /// entry of [`Family::Own`] with it. Not measured at a level with run-time detection.
-    FallbackOwn,
+    ScalarOwn,
     /// The halfband decimators of the float types (`halfband_decimate`,
     /// `halfband_decimate_real`): liquid-dsp's `resamp2` with its SIMD dot product of the level
     /// (the portable loop at `simd128`, where liquid has no SIMD loop).
     HalfbandLiquid,
     /// The channelizer `channelize` (M45): liquid-dsp's `firpfbch2_crcf` analyzer with the SIMD
     /// dot product of the level and FFTW (liquid's own FFT on wasm32, which has no FFTW build),
-    /// our fallback as information.
+    /// our scalar as information.
     ChannelizeLiquid,
     /// The fast convolution `xcorr_fft` (M50 §5): liquid-dsp's `fftfilt_cccf` with FFTW (liquid's
-    /// own FFT on wasm32, which has no FFTW build; information there), our fallback as
+    /// own FFT on wasm32, which has no FFTW build; information there), our scalar as
     /// information.
     XcorrLiquid,
     /// `gauss_noise` (M48): liquid-dsp's `crandnf` and `randnf` over libc `rand()`
     /// (`benches/refs/liquid-randn.c`), which do other work than the contract (`f32` Box–Muller,
     /// no PCG32, no random access, no bit-exact sequence): the comparison as information (`info`
-    /// with the waiver "reference does different work" at every level), our fallback beside it.
+    /// with the waiver "reference does different work" at every level), our scalar beside it.
     LiquidDifferentWork,
     /// `gauss_noise_c32_fastnoise`, `gauss_noise_f32_fastnoise` (M48): our `gauss_noise` against
     /// the work loop of GNU Radio's `fastnoise_source_c` / `_f` (`benches/refs/gr-fastnoise.c`),
@@ -325,7 +325,7 @@ pub enum Family {
     GaussNoiseZiggurat,
     /// `scramble_cq15_b2`, `scramble_cq15_b8` (M49 §5): our kernel through the facade against the
     /// phasor looked up into a buffer plus CMSIS-DSP's `arm_cmplx_mult_cmplx_q15` (generic C
-    /// compiled for the level, Q3.13 output), our fallback as information.
+    /// compiled for the level, Q3.13 output), our scalar as information.
     ScrambleCmsis,
     /// `scramble_c32_b2_dvbs2` (M49 §5): our `scramble` at `bits = 2` against the per-symbol
     /// switch on `R_n` of GNU Radio's `dvbs2_physical_cc` (`benches/refs/gr-dvbs2-plscramble.c`;
@@ -342,21 +342,21 @@ pub enum Family {
     HilbertAirspy,
     /// `real_to_complex_cq15`: libairspy's `iqconverter_int16`, a lower accuracy class (truncating
     /// `>> 15`, a 32-bit accumulator, the odd samples halved). Its status is the maintainer's
-    /// open decision (I23-1), `info` until then; our fallback as information.
+    /// open decision (I23-1), `info` until then; our scalar as information.
     HilbertAirspyQ15,
-    /// `real_to_complex_fallback`: liquid-dsp's `firhilbf` with the portable dot product; libairspy's
+    /// `real_to_complex_scalar`: liquid-dsp's `firhilbf` with the portable dot product; libairspy's
     /// generic C as information.
-    FallbackHilbert,
-    /// `real_to_complex_cq15_fallback`: libairspy's `iqconverter_int16` (generic C).
-    FallbackVsAirspy,
-    /// The fallback entry of a `C32` or real-input FFT (`fft_<n>_fallback`,
-    /// `rfft_<n>_fallback`): as [`Family::FallbackVsCmsis`] against `arm_cfft_f32` or
+    ScalarHilbert,
+    /// `real_to_complex_cq15_scalar`: libairspy's `iqconverter_int16` (generic C).
+    ScalarVsAirspy,
+    /// The scalar entry of a `C32` or real-input FFT (`fft_<n>_scalar`,
+    /// `rfft_<n>_scalar`): as [`Family::ScalarVsCmsis`] against `arm_cfft_f32` or
     /// `arm_rfft_fast_f32`, with the input restore of the FFTs subtracted.
-    FftFallbackVsCmsis,
-    /// The fallback entry of a `CQ15` FFT (`fft_cq15_<n>..._fallback`): as
-    /// [`Family::FftFallbackVsCmsis`] against `arm_cfft_q15` (fixed `1/N` scaling with
+    FftScalarVsCmsis,
+    /// The scalar entry of a `CQ15` FFT (`fft_cq15_<n>..._scalar`): as
+    /// [`Family::FftScalarVsCmsis`] against `arm_cfft_q15` (fixed `1/N` scaling with
     /// truncating shifts), with `KissFFT` (scalar C as well) as information.
-    FftCq15FallbackVsCmsis,
+    FftCq15ScalarVsCmsis,
 }
 
 impl Family {
@@ -369,34 +369,34 @@ impl Family {
             Family::FftC32
                 | Family::FftCq15
                 | Family::RealFft
-                | Family::FftFallbackVsCmsis
-                | Family::FftCq15FallbackVsCmsis
+                | Family::FftScalarVsCmsis
+                | Family::FftCq15ScalarVsCmsis
         )
     }
 
-    /// A fallback entry (`<kernel>_fallback`), whose measured side is our fallback.
+    /// A scalar entry (`<kernel>_scalar`), whose measured side is our scalar.
     #[must_use]
-    pub fn is_fallback_entry(self) -> bool {
+    pub fn is_scalar_entry(self) -> bool {
         matches!(
             self,
-            Family::FallbackVsCmsis
-                | Family::FallbackVsVolkGeneric
-                | Family::FallbackVsGnuRadio
-                | Family::FallbackVsLiquid
-                | Family::FallbackOwn
-                | Family::FallbackHilbert
-                | Family::FallbackVsAirspy
-                | Family::FftFallbackVsCmsis
-                | Family::FftCq15FallbackVsCmsis
+            Family::ScalarVsCmsis
+                | Family::ScalarVsVolkGeneric
+                | Family::ScalarVsGnuRadio
+                | Family::ScalarVsLiquid
+                | Family::ScalarOwn
+                | Family::ScalarHilbert
+                | Family::ScalarVsAirspy
+                | Family::FftScalarVsCmsis
+                | Family::FftCq15ScalarVsCmsis
         )
     }
 
-    /// The implementation that is measured: our fallback for a fallback entry, our kernel
+    /// The implementation that is measured: our scalar for a scalar entry, our kernel
     /// through the facade otherwise.
     #[must_use]
     pub fn measured(self) -> &'static str {
-        if self.is_fallback_entry() {
-            "fallback"
+        if self.is_scalar_entry() {
+            "scalar"
         } else {
             "ours"
         }
@@ -408,7 +408,7 @@ impl Family {
         if self == Family::HilbertAirspy {
             return plan.level == "sse2" && plan.baseline.is_none();
         }
-        !((self.is_fallback_entry()
+        !((self.is_scalar_entry()
             || matches!(
                 self,
                 Family::Workload
@@ -434,7 +434,7 @@ pub struct KernelSpec {
     /// Another kernel of the table whose `ours` is reported next to the comparisons as
     /// information ([`Reference::OwnKernel`]).
     pub own: Option<&'static str>,
-    /// A kernel of the library (or its fallback entry): not a block, a composite, a protocol
+    /// A kernel of the library (or its scalar entry): not a block, a composite, a protocol
     /// coder (the constructors `proto` and `not_a_kernel`) or a workload of an own-kernel
     /// comparison ([`Family::Workload`]). The report of `cargo xtask check cycles` on the kernel
     /// entry-levels without a foreign reference lists only these (issue #203).
@@ -464,7 +464,7 @@ const fn spec_own(name: &'static str, family: Family, own: &'static str) -> Kern
     }
 }
 
-/// A protocol entry of `sdrk-proto` or a packet block of M37: no backends, so ours and the fallback
+/// A protocol entry of `sdrk-proto` or a packet block of M37: no backends, so ours and the scalar
 /// are the same code; a "sample" is a byte (CRCs), a bit (frame decoder) or a signal sample of one
 /// bit (the blocks `frame_encode` and `frame_decode`), and the buffers are plain vectors, so there
 /// is no misaligned variant. `family` is [`Family::GnuRadio`] for the CRCs (GNU Radio's
@@ -523,7 +523,7 @@ const fn not_a_kernel(s: KernelSpec) -> KernelSpec {
 /// samples of the measurement binary (`samples` = `floor(N / B) B`, `B = N_fft - L + 1`: 10
 /// blocks of 386 for `L` 127, `N_fft` 512; one block of 3074 for `L` 1023, `N_fft` 4096), with
 /// misaligned buffers. The kernel entries are judged against liquid-dsp's `fftfilt_cccf`
-/// ([`Family::XcorrLiquid`], [`Family::FallbackVsLiquid`]; liquid's block length is the power of
+/// ([`Family::XcorrLiquid`], [`Family::ScalarVsLiquid`]; liquid's block length is the power of
 /// two nearest to `B`, and it takes the same samples per call, D2619); `correlate_block` is
 /// information ([`Family::Own`]).
 const fn xcorr(name: &'static str, family: Family, samples: u64) -> KernelSpec {
@@ -570,7 +570,7 @@ pub enum Arithmetic {
 impl KernelSpec {
     /// The number format of the samples of the entry. The kernel names of the library mark the
     /// fixed-point sample types by a word of their own (`q15` for `Q15`, `cq15` for `CQ15`,
-    /// anywhere in the name: `mag_q15`, `convert_cq15_cs8`, `fft_cq15_1024_fallback`); a
+    /// anywhere in the name: `mag_q15`, `convert_cq15_cs8`, `fft_cq15_1024_scalar`); a
     /// floating-point kernel has none (`f32` and `C32` are the unmarked default, or `c32`/`f32`).
     #[must_use]
     pub fn arithmetic(&self) -> Arithmetic {
@@ -606,32 +606,32 @@ pub static KERNELS: [KernelSpec; 306] = [
     spec("convert_out_real_rs16", Family::Volk),
     spec("convert_out_real_rs8", Family::Volk),
     spec("convert_out_real_ru8", Family::Volk),
-    spec("convert_cs8_fallback", Family::FallbackVsCmsis),
-    spec("convert_cs16_fallback", Family::FallbackVsCmsis),
-    spec("convert_cu8_fallback", Family::FallbackVsCmsis),
-    spec("convert_real_rs16_fallback", Family::FallbackVsCmsis),
-    spec("convert_cq15_cs8_fallback", Family::FallbackVsCmsis),
-    spec("convert_cq15_cu8_fallback", Family::FallbackVsCmsis),
-    spec("convert_out_cs16_fallback", Family::FallbackVsCmsis),
-    spec("convert_out_cs8_fallback", Family::FallbackVsCmsis),
-    spec("convert_out_cu8_fallback", Family::FallbackVsCmsis),
-    spec("convert_out_real_rs16_fallback", Family::FallbackVsCmsis),
-    spec("convert_out_real_rs8_fallback", Family::FallbackVsCmsis),
-    spec("convert_out_real_ru8_fallback", Family::FallbackVsCmsis),
+    spec("convert_cs8_scalar", Family::ScalarVsCmsis),
+    spec("convert_cs16_scalar", Family::ScalarVsCmsis),
+    spec("convert_cu8_scalar", Family::ScalarVsCmsis),
+    spec("convert_real_rs16_scalar", Family::ScalarVsCmsis),
+    spec("convert_cq15_cs8_scalar", Family::ScalarVsCmsis),
+    spec("convert_cq15_cu8_scalar", Family::ScalarVsCmsis),
+    spec("convert_out_cs16_scalar", Family::ScalarVsCmsis),
+    spec("convert_out_cs8_scalar", Family::ScalarVsCmsis),
+    spec("convert_out_cu8_scalar", Family::ScalarVsCmsis),
+    spec("convert_out_real_rs16_scalar", Family::ScalarVsCmsis),
+    spec("convert_out_real_rs8_scalar", Family::ScalarVsCmsis),
+    spec("convert_out_real_ru8_scalar", Family::ScalarVsCmsis),
     spec("rotate", Family::Volk),
     spec("rotate_cq15", Family::Q15Own),
-    spec("rotate_fallback", Family::FallbackVsGnuRadio),
-    spec("rotate_cq15_fallback", Family::FallbackVsCmsis),
+    spec("rotate_scalar", Family::ScalarVsGnuRadio),
+    spec("rotate_cq15_scalar", Family::ScalarVsCmsis),
     spec("scramble_c32_b1", Family::Volk),
     spec("scramble_c32_b2", Family::VolkNoFmaGate),
     spec("scramble_c32_b8", Family::VolkNoFmaGate),
     spec("scramble_cq15_b2", Family::ScrambleCmsis),
     spec("scramble_cq15_b8", Family::ScrambleCmsis),
-    spec("scramble_c32_b1_fallback", Family::FallbackVsVolkGeneric),
-    spec("scramble_c32_b2_fallback", Family::FallbackVsVolkGeneric),
-    spec("scramble_c32_b8_fallback", Family::FallbackVsVolkGeneric),
-    spec("scramble_cq15_b2_fallback", Family::FallbackVsCmsis),
-    spec("scramble_cq15_b8_fallback", Family::FallbackVsCmsis),
+    spec("scramble_c32_b1_scalar", Family::ScalarVsVolkGeneric),
+    spec("scramble_c32_b2_scalar", Family::ScalarVsVolkGeneric),
+    spec("scramble_c32_b8_scalar", Family::ScalarVsVolkGeneric),
+    spec("scramble_cq15_b2_scalar", Family::ScalarVsCmsis),
+    spec("scramble_cq15_b8_scalar", Family::ScalarVsCmsis),
     spec("scramble_c32_b2_dvbs2", Family::ScrambleDvbs2),
     proto("scramble_block", Family::Own),
     spec("fir", Family::Volk),
@@ -651,12 +651,12 @@ pub static KERNELS: [KernelSpec; 306] = [
     spec("mag_sq_q15", Family::Own),
     spec("quad_demod", Family::Volk),
     spec("quad_demod_cq15", Family::Own),
-    spec("quad_demod_fallback", Family::FallbackVsGnuRadio),
-    spec("quad_demod_cq15_fallback", Family::FallbackVsCmsis),
+    spec("quad_demod_scalar", Family::ScalarVsGnuRadio),
+    spec("quad_demod_cq15_scalar", Family::ScalarVsCmsis),
     spec("fm_mod", Family::GnuRadio),
     spec("fm_mod_cq15", Family::Q15Own),
-    spec("fm_mod_fallback", Family::FallbackVsGnuRadio),
-    spec("fm_mod_cq15_fallback", Family::FallbackVsCmsis),
+    spec("fm_mod_scalar", Family::ScalarVsGnuRadio),
+    spec("fm_mod_cq15_scalar", Family::ScalarVsCmsis),
     spec("squelch", Family::GnuRadio),
     spec("squelch_cq15", Family::Own),
     spec("mag", Family::Volk),
@@ -665,59 +665,59 @@ pub static KERNELS: [KernelSpec; 306] = [
     spec("window_cq15", Family::Own),
     spec("power_db", Family::Volk),
     spec("power_db_q15", Family::Own),
-    spec("mag_sq_fallback", Family::FallbackVsCmsis),
-    spec("mag_sq_q15_fallback", Family::FallbackVsCmsis),
-    spec("mag_fallback", Family::FallbackVsCmsis),
-    spec("mag_q15_fallback", Family::FallbackVsCmsis),
-    spec("window_fallback", Family::FallbackVsCmsis),
-    spec("window_cq15_fallback", Family::FallbackVsCmsis),
-    spec("power_db_fallback", Family::FallbackVsCmsis),
-    spec("power_db_q15_fallback", Family::FallbackVsCmsis),
+    spec("mag_sq_scalar", Family::ScalarVsCmsis),
+    spec("mag_sq_q15_scalar", Family::ScalarVsCmsis),
+    spec("mag_scalar", Family::ScalarVsCmsis),
+    spec("mag_q15_scalar", Family::ScalarVsCmsis),
+    spec("window_scalar", Family::ScalarVsCmsis),
+    spec("window_cq15_scalar", Family::ScalarVsCmsis),
+    spec("power_db_scalar", Family::ScalarVsCmsis),
+    spec("power_db_q15_scalar", Family::ScalarVsCmsis),
     spec("agc", Family::GnuRadio),
     spec("agc_cq15", Family::Own),
-    spec("agc_fallback", Family::FallbackVsGnuRadio),
+    spec("agc_scalar", Family::ScalarVsGnuRadio),
     spec("dc_block_real", Family::Own),
     spec("dc_block_real_q15", Family::Own),
     spec("deemphasis", Family::Own),
     spec("deemphasis_q15", Family::Own),
     spec("dc_block", Family::Own),
     spec("dc_block_cq15", Family::Own),
-    spec("dc_block_real_fallback", Family::FallbackVsLiquid),
-    spec("deemphasis_fallback", Family::FallbackVsGnuRadio),
-    spec("dc_block_fallback", Family::FallbackVsLiquid),
+    spec("dc_block_real_scalar", Family::ScalarVsLiquid),
+    spec("deemphasis_scalar", Family::ScalarVsGnuRadio),
+    spec("dc_block_scalar", Family::ScalarVsLiquid),
     spec("biquad", Family::Kfr),
     spec("biquad_cq15", Family::Q15Own),
     spec("biquad_real", Family::Kfr),
     spec("biquad_real_q15", Family::Q15Own),
-    spec("biquad_fallback", Family::FallbackVsCmsis),
-    spec("biquad_cq15_fallback", Family::FallbackVsCmsis),
-    spec("biquad_real_fallback", Family::FallbackVsCmsis),
-    spec("biquad_real_q15_fallback", Family::FallbackVsCmsis),
-    spec("fir_fallback", Family::FallbackVsCmsis),
-    spec("fir_cq15_fallback", Family::FallbackVsCmsis),
-    spec("fir_decimate_fallback", Family::FallbackVsCmsis),
-    spec("fir_decimate_cq15_fallback", Family::FallbackVsCmsis),
-    spec("fir_interpolate_fallback", Family::FallbackVsCmsis),
-    spec("fir_interpolate_short_fallback", Family::FallbackVsCmsis),
-    spec("fir_interpolate_cq15_fallback", Family::FallbackVsCmsis),
-    spec("resample_fallback", Family::FallbackVsCmsis),
-    spec("resample_cq15_fallback", Family::FallbackVsCmsis),
-    spec("fir_interpolate_real_fallback", Family::FallbackVsCmsis),
-    spec("fir_interpolate_real_q15_fallback", Family::FallbackVsCmsis),
-    spec("resample_real_fallback", Family::FallbackVsCmsis),
-    spec("resample_real_q15_fallback", Family::FallbackVsCmsis),
+    spec("biquad_scalar", Family::ScalarVsCmsis),
+    spec("biquad_cq15_scalar", Family::ScalarVsCmsis),
+    spec("biquad_real_scalar", Family::ScalarVsCmsis),
+    spec("biquad_real_q15_scalar", Family::ScalarVsCmsis),
+    spec("fir_scalar", Family::ScalarVsCmsis),
+    spec("fir_cq15_scalar", Family::ScalarVsCmsis),
+    spec("fir_decimate_scalar", Family::ScalarVsCmsis),
+    spec("fir_decimate_cq15_scalar", Family::ScalarVsCmsis),
+    spec("fir_interpolate_scalar", Family::ScalarVsCmsis),
+    spec("fir_interpolate_short_scalar", Family::ScalarVsCmsis),
+    spec("fir_interpolate_cq15_scalar", Family::ScalarVsCmsis),
+    spec("resample_scalar", Family::ScalarVsCmsis),
+    spec("resample_cq15_scalar", Family::ScalarVsCmsis),
+    spec("fir_interpolate_real_scalar", Family::ScalarVsCmsis),
+    spec("fir_interpolate_real_q15_scalar", Family::ScalarVsCmsis),
+    spec("resample_real_scalar", Family::ScalarVsCmsis),
+    spec("resample_real_q15_scalar", Family::ScalarVsCmsis),
     spec("dot", Family::Volk),
     spec("dot_cq15", Family::Own),
     spec("dot_real", Family::VolkNative),
     spec("dot_real_q15", Family::Own),
     spec("scale", Family::VolkNative),
     spec("scale_cq15", Family::Own),
-    spec("dot_fallback", Family::FallbackVsCmsis),
-    spec("dot_cq15_fallback", Family::FallbackVsCmsis),
-    spec("dot_real_fallback", Family::FallbackVsCmsis),
-    spec("dot_real_q15_fallback", Family::FallbackVsCmsis),
-    spec("scale_fallback", Family::FallbackVsCmsis),
-    spec("scale_cq15_fallback", Family::FallbackVsCmsis),
+    spec("dot_scalar", Family::ScalarVsCmsis),
+    spec("dot_cq15_scalar", Family::ScalarVsCmsis),
+    spec("dot_real_scalar", Family::ScalarVsCmsis),
+    spec("dot_real_q15_scalar", Family::ScalarVsCmsis),
+    spec("scale_scalar", Family::ScalarVsCmsis),
+    spec("scale_cq15_scalar", Family::ScalarVsCmsis),
     spec_own(
         "halfband_decimate",
         Family::HalfbandLiquid,
@@ -741,25 +741,22 @@ pub static KERNELS: [KernelSpec; 306] = [
         "halfband_ref_shifted_cq15",
     ),
     spec("real_to_complex_airspy", Family::HilbertAirspy),
-    spec("halfband_decimate_fallback", Family::FallbackVsLiquid),
-    spec("halfband_decimate_cq15_fallback", Family::FallbackVsCmsis),
-    spec("halfband_decimate_real_fallback", Family::FallbackVsLiquid),
-    spec(
-        "halfband_decimate_real_q15_fallback",
-        Family::FallbackVsCmsis,
-    ),
-    spec("real_to_complex_fallback", Family::FallbackHilbert),
-    spec("real_to_complex_cq15_fallback", Family::FallbackVsAirspy),
+    spec("halfband_decimate_scalar", Family::ScalarVsLiquid),
+    spec("halfband_decimate_cq15_scalar", Family::ScalarVsCmsis),
+    spec("halfband_decimate_real_scalar", Family::ScalarVsLiquid),
+    spec("halfband_decimate_real_q15_scalar", Family::ScalarVsCmsis),
+    spec("real_to_complex_scalar", Family::ScalarHilbert),
+    spec("real_to_complex_cq15_scalar", Family::ScalarVsAirspy),
     spec("halfband_ref_fir_decimate", Family::Workload),
     spec("halfband_ref_fir_decimate_cq15", Family::Workload),
     spec("halfband_ref_shifted", Family::Workload),
     spec("halfband_ref_shifted_cq15", Family::Workload),
     spec("stereo_matrix", Family::Volk),
     spec("stereo_matrix_cq15", Family::Q15Own),
-    spec("stereo_matrix_fallback", Family::FallbackVsCmsis),
-    spec("stereo_matrix_cq15_fallback", Family::FallbackVsCmsis),
-    spec("stereo_pll_fallback", Family::FallbackVsLiquid),
-    spec("stereo_pll_q15_fallback", Family::FallbackVsCmsis),
+    spec("stereo_matrix_scalar", Family::ScalarVsCmsis),
+    spec("stereo_matrix_cq15_scalar", Family::ScalarVsCmsis),
+    spec("stereo_pll_scalar", Family::ScalarVsLiquid),
+    spec("stereo_pll_q15_scalar", Family::ScalarVsCmsis),
     spec("preemph_limit", Family::Own),
     spec("preemph_limit_q15", Family::Own),
     spec("noise_blank", Family::Own),
@@ -767,8 +764,8 @@ pub static KERNELS: [KernelSpec; 306] = [
     spec("auto_notch", Family::Own),
     spec("am_mod", Family::Own),
     spec("am_mod_cq15", Family::Q15Own),
-    spec("am_mod_fallback", Family::FallbackVsLiquid),
-    spec("am_mod_cq15_fallback", Family::FallbackVsCmsis),
+    spec("am_mod_scalar", Family::ScalarVsLiquid),
+    spec("am_mod_cq15_scalar", Family::ScalarVsCmsis),
     spec("preemph_limit_stereo", Family::Own),
     spec("stereo_encode", Family::Own),
     proto("crc16_ccitt_false", Family::GnuRadio),
@@ -780,29 +777,29 @@ pub static KERNELS: [KernelSpec; 306] = [
     proto("frame_decode_block", Family::Own),
     spec("symbol_sync", Family::Own),
     spec("symbol_sync_real", Family::Own),
-    spec("symbol_sync_fallback", Family::FallbackVsGnuRadio),
+    spec("symbol_sync_scalar", Family::ScalarVsGnuRadio),
     spec("costas", Family::Own),
-    spec("costas_fallback", Family::FallbackVsGnuRadio),
+    spec("costas_scalar", Family::ScalarVsGnuRadio),
     proto("rds_demod_block", Family::Own),
     proto("rds_decode_block", Family::Own),
     spec("dot_complex", Family::VolkNoFmaGate),
-    spec("dot_complex_fallback", Family::FallbackVsCmsis),
+    spec("dot_complex_scalar", Family::ScalarVsCmsis),
     spec("equalize", Family::OwnVsGnuRadioSimd),
-    spec("equalize_fallback", Family::FallbackVsGnuRadio),
+    spec("equalize_scalar", Family::ScalarVsGnuRadio),
     spec("costas_qam16", Family::Own),
-    spec("costas_qam16_fallback", Family::FallbackVsGnuRadio),
+    spec("costas_qam16_scalar", Family::ScalarVsGnuRadio),
     spec("equalize_qam16", Family::OwnVsGnuRadioSimd),
-    spec("equalize_qam16_fallback", Family::FallbackVsGnuRadio),
+    spec("equalize_qam16_scalar", Family::ScalarVsGnuRadio),
     spec("costas_qam64", Family::Own),
-    spec("costas_qam64_fallback", Family::FallbackVsGnuRadio),
+    spec("costas_qam64_scalar", Family::ScalarVsGnuRadio),
     spec("equalize_qam64", Family::OwnVsGnuRadioSimd),
-    spec("equalize_qam64_fallback", Family::FallbackVsGnuRadio),
+    spec("equalize_qam64_scalar", Family::ScalarVsGnuRadio),
     spec("rds_shape", Family::Own),
     spec("stereo_encode_rds", Family::Own),
     proto("morse_encode_block", Family::Own),
     proto("morse_decode_block", Family::Own),
     spec("channelize", Family::ChannelizeLiquid),
-    spec("channelize_fallback", Family::FallbackVsLiquid),
+    spec("channelize_scalar", Family::ScalarVsLiquid),
     proto("channelize_block", Family::Own),
     proto("channel_select_block", Family::Own),
     proto("channel_bank_channelize", Family::Own),
@@ -818,13 +815,13 @@ pub static KERNELS: [KernelSpec; 306] = [
     spec("qam_soft_bits_qam256", Family::Own),
     spec("qam_soft_bits_qam1024", Family::Own),
     spec("costas_qam256", Family::Own),
-    spec("costas_qam256_fallback", Family::FallbackVsGnuRadio),
+    spec("costas_qam256_scalar", Family::ScalarVsGnuRadio),
     spec("costas_qam1024", Family::Own),
     spec("equalize_qam256", Family::Own),
-    spec("equalize_qam256_fallback", Family::FallbackVsGnuRadio),
+    spec("equalize_qam256_scalar", Family::ScalarVsGnuRadio),
     spec("equalize_qam1024", Family::Own),
-    spec("costas_qam1024_fallback", Family::FallbackVsGnuRadio),
-    spec("equalize_qam1024_fallback", Family::FallbackVsGnuRadio),
+    spec("costas_qam1024_scalar", Family::ScalarVsGnuRadio),
+    spec("equalize_qam1024_scalar", Family::ScalarVsGnuRadio),
     proto("bit_scramble_block", Family::GnuRadio),
     proto("bit_descramble_block", Family::GnuRadio),
     proto("bit_scramble_in_place_block", Family::GnuRadio),
@@ -867,9 +864,9 @@ pub static KERNELS: [KernelSpec; 306] = [
     spec("gauss_noise_f32", Family::LiquidDifferentWork),
     spec("gauss_noise_q15", Family::Own),
     proto("noise_block", Family::Own),
-    spec("gauss_noise_c32_fallback", Family::FallbackVsLiquid),
-    spec("gauss_noise_f32_fallback", Family::FallbackVsLiquid),
-    spec("gauss_noise_q15_fallback", Family::FallbackOwn),
+    spec("gauss_noise_c32_scalar", Family::ScalarVsLiquid),
+    spec("gauss_noise_f32_scalar", Family::ScalarVsLiquid),
+    spec("gauss_noise_q15_scalar", Family::ScalarOwn),
     spec("gauss_noise_c32_fastnoise", Family::GaussNoiseFastnoise),
     spec("gauss_noise_f32_fastnoise", Family::GaussNoiseFastnoise),
     spec("gauss_noise_f32_ziggurat", Family::GaussNoiseZiggurat),
@@ -885,22 +882,22 @@ pub static KERNELS: [KernelSpec; 306] = [
     spec("interleave_cq15", Family::Own),
     spec("deinterleave", Family::Volk),
     spec("deinterleave_cq15", Family::Volk),
-    spec("add_fallback", Family::FallbackVsCmsis),
-    spec("add_cq15_fallback", Family::FallbackVsCmsis),
-    spec("add_real_fallback", Family::FallbackVsCmsis),
-    spec("add_real_q15_fallback", Family::FallbackVsCmsis),
-    spec("mul_fallback", Family::FallbackVsCmsis),
-    spec("mul_cq15_fallback", Family::FallbackVsCmsis),
-    spec("mul_real_fallback", Family::FallbackVsCmsis),
-    spec("mul_real_q15_fallback", Family::FallbackVsCmsis),
+    spec("add_scalar", Family::ScalarVsCmsis),
+    spec("add_cq15_scalar", Family::ScalarVsCmsis),
+    spec("add_real_scalar", Family::ScalarVsCmsis),
+    spec("add_real_q15_scalar", Family::ScalarVsCmsis),
+    spec("mul_scalar", Family::ScalarVsCmsis),
+    spec("mul_cq15_scalar", Family::ScalarVsCmsis),
+    spec("mul_real_scalar", Family::ScalarVsCmsis),
+    spec("mul_real_q15_scalar", Family::ScalarVsCmsis),
     spec("oscillate", Family::Own),
     spec("oscillate_cq15", Family::Own),
-    spec("oscillate_fallback", Family::FallbackVsCmsis),
-    spec("oscillate_cq15_fallback", Family::FallbackVsCmsis),
-    spec("interleave_fallback", Family::FallbackVsVolkGeneric),
-    spec("interleave_cq15_fallback", Family::FallbackVsVolkGeneric),
-    spec("deinterleave_fallback", Family::FallbackVsVolkGeneric),
-    spec("deinterleave_cq15_fallback", Family::FallbackVsVolkGeneric),
+    spec("oscillate_scalar", Family::ScalarVsCmsis),
+    spec("oscillate_cq15_scalar", Family::ScalarVsCmsis),
+    spec("interleave_scalar", Family::ScalarVsVolkGeneric),
+    spec("interleave_cq15_scalar", Family::ScalarVsVolkGeneric),
+    spec("deinterleave_scalar", Family::ScalarVsVolkGeneric),
+    spec("deinterleave_cq15_scalar", Family::ScalarVsVolkGeneric),
     fft("fft_64", Family::FftC32, 64),
     fft("fft_1024", Family::FftC32, 1024),
     fft("fft_4096", Family::FftC32, 4096),
@@ -908,28 +905,20 @@ pub static KERNELS: [KernelSpec; 306] = [
     fft("fft_cq15_1024_default", Family::FftCq15, 1024),
     fft("fft_cq15_1024_full_scale", Family::FftCq15, 1024),
     fft("rfft_1024", Family::RealFft, 1024),
-    fft("fft_64_fallback", Family::FftFallbackVsCmsis, 64),
-    fft("fft_1024_fallback", Family::FftFallbackVsCmsis, 1024),
-    fft("fft_4096_fallback", Family::FftFallbackVsCmsis, 4096),
+    fft("fft_64_scalar", Family::FftScalarVsCmsis, 64),
+    fft("fft_1024_scalar", Family::FftScalarVsCmsis, 1024),
+    fft("fft_4096_scalar", Family::FftScalarVsCmsis, 4096),
+    fft("fft_cq15_1024_scalar", Family::FftCq15ScalarVsCmsis, 1024),
     fft(
-        "fft_cq15_1024_fallback",
-        Family::FftCq15FallbackVsCmsis,
+        "fft_cq15_1024_default_scalar",
+        Family::FftCq15ScalarVsCmsis,
         1024,
     ),
-    fft(
-        "fft_cq15_1024_default_fallback",
-        Family::FftCq15FallbackVsCmsis,
-        1024,
-    ),
-    fft("rfft_1024_fallback", Family::FftFallbackVsCmsis, 1024),
+    fft("rfft_1024_scalar", Family::FftScalarVsCmsis, 1024),
     xcorr("xcorr_fft_n512", Family::XcorrLiquid, 10 * 386),
     xcorr("xcorr_fft_n4096", Family::XcorrLiquid, 3074),
-    xcorr(
-        "xcorr_fft_n512_fallback",
-        Family::FallbackVsLiquid,
-        10 * 386,
-    ),
-    xcorr("xcorr_fft_n4096_fallback", Family::FallbackVsLiquid, 3074),
+    xcorr("xcorr_fft_n512_scalar", Family::ScalarVsLiquid, 10 * 386),
+    xcorr("xcorr_fft_n4096_scalar", Family::ScalarVsLiquid, 3074),
     not_a_kernel(xcorr("correlate_block", Family::Own, 10 * 386)),
 ];
 
@@ -1112,8 +1101,8 @@ pub struct LevelPlan {
 }
 
 const RUSTFFT: (Reference, &[Reference]) = (Reference::RustFft, &[]);
-/// rustfft's real-input planner (`realfft`), our fallback as information.
-const REALFFT: (Reference, &[Reference]) = (Reference::RustFft, &[Reference::Fallback]);
+/// rustfft's real-input planner (`realfft`), our scalar as information.
+const REALFFT: (Reference, &[Reference]) = (Reference::RustFft, &[Reference::Scalar]);
 
 /// `KissFFT` (`FIXED_POINT=16`), the CQ15 FFT of the levels without a SIMD int16 FFT library.
 const KISSFFT: (Reference, &[Reference]) = (Reference::KissFft, &[]);
@@ -1136,7 +1125,7 @@ pub const PLANS: [LevelPlan; 7] = [
             &[Reference::FftwInPlace, Reference::RustFft],
         ),
         // FFTW's real-input transform out of place, as the complex one (D3).
-        rfft: (Reference::Fftw, &[Reference::RustFft, Reference::Fallback]),
+        rfft: (Reference::Fftw, &[Reference::RustFft, Reference::Scalar]),
         fft_cq15: KISSFFT,
         kfr: true,
         baseline: None,
@@ -1154,7 +1143,7 @@ pub const PLANS: [LevelPlan; 7] = [
         // FFTW has no codelets between SSE2 and AVX, so its build for this level has the SSE2
         // codelets of `sse2` (compiled for `sse4.2`, D2780), and its real-input transform is the
         // stronger reference at this level.
-        rfft: (Reference::Fftw, &[Reference::RustFft, Reference::Fallback]),
+        rfft: (Reference::Fftw, &[Reference::RustFft, Reference::Scalar]),
         fft_cq15: KISSFFT,
         kfr: true,
         baseline: None,
@@ -1216,7 +1205,7 @@ pub const PLANS: [LevelPlan; 7] = [
         refs: "aarch64",
         volk_pin: VolkPin::Neon,
         fft_c32: (Reference::RustFft, &[Reference::Fftw]),
-        rfft: (Reference::RustFft, &[Reference::Fftw, Reference::Fallback]),
+        rfft: (Reference::RustFft, &[Reference::Fftw, Reference::Scalar]),
         fft_cq15: (Reference::Ne10, &[Reference::KissFft]),
         kfr: true,
         baseline: None,
@@ -1276,7 +1265,7 @@ impl SimdLevel {
 
 /// The entries whose measured side runs no SIMD code at any level: the protocol entries of
 /// `sdrk-proto` (no backends, `proto` of the kernel table) that a scalar library judges, and `squelch` `C32`
-/// (the SIMD backend has no squelch; ours runs the fallback at every level). A scalar library
+/// (the SIMD backend has no squelch; ours runs the scalar at every level). A scalar library
 /// is like with like for them (D2782). `the_scalar_entries_have_no_simd_backend` keeps the list
 /// true.
 pub const SCALAR_ENTRIES: [&str; 9] = [
@@ -1292,11 +1281,11 @@ pub const SCALAR_ENTRIES: [&str; 9] = [
 ];
 
 /// The SIMD level of the code that an entry measures at `plan`'s level: [`SimdLevel::Scalar`]
-/// for a fallback entry and the entries of [`SCALAR_ENTRIES`], the level otherwise (at a level
+/// for a scalar entry and the entries of [`SCALAR_ENTRIES`], the level otherwise (at a level
 /// with a baseline, `avx2-runtime`, the baseline level).
 #[must_use]
 pub fn measured_level(plan: &LevelPlan, spec: &KernelSpec) -> SimdLevel {
-    if spec.family.is_fallback_entry() || SCALAR_ENTRIES.contains(&spec.name) {
+    if spec.family.is_scalar_entry() || SCALAR_ENTRIES.contains(&spec.name) {
         SimdLevel::Scalar
     } else {
         SimdLevel::Level(plan.baseline.unwrap_or(plan.level))
@@ -1321,7 +1310,7 @@ pub fn reference_level(
     let level = SimdLevel::Level(plan.level);
     let wasm = plan.refs == "wasm32";
     Some(match reference {
-        Reference::Fallback | Reference::OwnLevel(_) | Reference::OwnKernel(_) => return None,
+        Reference::Scalar | Reference::OwnLevel(_) | Reference::OwnKernel(_) => return None,
         // The protokernel without fused operations at `avx512` is VOLK's `u_avx` (the AVX code
         // of `avx2`, compiled for `avx512`): a lower level (D2900).
         Reference::VolkNoFma if plan.level == "avx512" => SimdLevel::Level("avx2"),
@@ -1378,7 +1367,7 @@ pub fn reference_level(
 /// The entries whose work KFR's element-wise expressions do (`benches/refs/kfr-ops.cpp`): at
 /// `simd128` KFR in its Emscripten configuration (`sse41` over Emscripten's SSE headers written
 /// with SIMD128, as for `biquad`) is their judged comparison, and VOLK's wasm32 build, which has
-/// only its `generic` protokernels (D12), or our fallback where VOLK's wasm32 build lacks the
+/// only its `generic` protokernels (D12), or our scalar where VOLK's wasm32 build lacks the
 /// function, is information (the maintainer's decision of 2026-11-24 on item 9 of the
 /// optimisation round O1, D2850). The float-to-integer conversions (`convert_out_*`) are not in
 /// the list: Emscripten's SSE headers convert floats to integers one lane at a time, so KFR's
@@ -1418,7 +1407,7 @@ pub fn comparisons(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, Vec<Refer
         return (Reference::OwnLevel(level), Vec::new());
     }
     if plan.refs == "wasm32" && KFR_AT_SIMD128.contains(&spec.name) {
-        // What was judged before (VOLK's generic build, or our fallback where VOLK's wasm32
+        // What was judged before (VOLK's generic build, or our scalar where VOLK's wasm32
         // build lacks the function) stays as information (D2850).
         let (before, mut extras) = family_comparisons(plan, spec);
         extras.insert(0, before);
@@ -1496,27 +1485,27 @@ pub const VOLK_BELOW_LEVEL_JUDGED: [(&str, &str); 2] = [
 /// The comparisons of the library audit of 2026-11-24 (the maintainer's order, D2900 to D2907)
 /// that the families of the entries do not give:
 ///
-/// - the `convert_out` fallbacks: VOLK's `generic` protokernels of the conversions (clamp, then
+/// - the `convert_out` scalars: VOLK's `generic` protokernels of the conversions (clamp, then
 ///   `rintf`, the rounding of ours; D2905), CMSIS-DSP's truncating conversions as information;
-/// - `resample_fallback`, `resample_real_fallback`: liquid-dsp's `rresamp_crcf` /
+/// - `resample_scalar`, `resample_real_scalar`: liquid-dsp's `rresamp_crcf` /
 ///   `rresamp_rrrf` with the portable dot product (D2904), CMSIS-DSP's interpolator as
 ///   information;
-/// - `quad_demod_fallback`: VOLK's `generic` conjugate product and `atan2f` of libm (D2906), GNU
+/// - `quad_demod_scalar`: VOLK's `generic` conjugate product and `atan2f` of libm (D2906), GNU
 ///   Radio's `quadrature_demod_cf` (`fast_atan2f`) and CMSIS-DSP as information;
 /// - `dc_block`, `dc_block_real`, `deemphasis` and `interleave_cq15` at every level (KFR is
 ///   built for each, on wasm32 in its Emscripten configuration, D29): KFR's one-section `iir`
-///   (D2902) and KFR's 16-bit `make_complex` (D2901), our fallback as information;
+///   (D2902) and KFR's 16-bit `make_complex` (D2901), our scalar as information;
 /// - `stereo_matrix_cq15`: KFR's `satadd` / `satsub` composition as information (it saturates
 ///   `2 d` before the sum, ours the exact `s +- 2 d` once: other bits, D2907);
 /// - `power_db` at `sse4.2`, `avx2`, `avx512` and `neon`, `quad_demod` at `sse2` and `sse4.2`
 ///   and `oscillate` at every level but `simd128`: SLEEF's `_u10` functions of the level (D2903),
-///   VOLK (or our fallback for `oscillate`) as information;
+///   VOLK (or our scalar for `oscillate`) as information;
 ///
 /// and the same-work comparisons of the optimisation round O2 (group 1, the maintainer's rule:
 /// where the library does less work, a library or a composition that does the same work is
 /// judged and the other is information):
 ///
-/// - `am_mod_fallback`: the CMSIS-DSP composition `arm_clip_f32`, `arm_scale_f32`,
+/// - `am_mod_scalar`: the CMSIS-DSP composition `arm_clip_f32`, `arm_scale_f32`,
 ///   `arm_offset_f32` and the carrier product (the clamp and the carrier product of the
 ///   contract; a NaN passes its clip), liquid-dsp's `ampmodem` (no clamp, no carrier product, no
 ///   NaN rule) as information (D2954);
@@ -1532,31 +1521,29 @@ pub const VOLK_BELOW_LEVEL_JUDGED: [(&str, &str); 2] = [
 fn audit_comparisons(plan: &LevelPlan, spec: &KernelSpec) -> Option<(Reference, Vec<Reference>)> {
     let wasm = plan.refs == "wasm32";
     Some(match spec.name {
-        "convert_out_cs16_fallback"
-        | "convert_out_cs8_fallback"
-        | "convert_out_cu8_fallback"
-        | "convert_out_real_rs16_fallback"
-        | "convert_out_real_rs8_fallback"
-        | "convert_out_real_ru8_fallback" => (Reference::VolkGeneric, vec![Reference::Cmsis]),
-        "resample_fallback" | "resample_real_fallback" => {
-            (Reference::Liquid, vec![Reference::Cmsis])
-        }
-        "quad_demod_fallback" => (
+        "convert_out_cs16_scalar"
+        | "convert_out_cs8_scalar"
+        | "convert_out_cu8_scalar"
+        | "convert_out_real_rs16_scalar"
+        | "convert_out_real_rs8_scalar"
+        | "convert_out_real_ru8_scalar" => (Reference::VolkGeneric, vec![Reference::Cmsis]),
+        "resample_scalar" | "resample_real_scalar" => (Reference::Liquid, vec![Reference::Cmsis]),
+        "quad_demod_scalar" => (
             Reference::VolkGeneric,
             vec![Reference::GnuRadio, Reference::Cmsis],
         ),
         "dc_block" | "dc_block_real" | "deemphasis" | "interleave_cq15" => {
-            (Reference::Kfr, vec![Reference::Fallback])
+            (Reference::Kfr, vec![Reference::Scalar])
         }
-        "stereo_matrix_cq15" => (Reference::Fallback, vec![Reference::Cmsis, Reference::Kfr]),
+        "stereo_matrix_cq15" => (Reference::Scalar, vec![Reference::Cmsis, Reference::Kfr]),
         "power_db" if matches!(plan.level, "sse4.2" | "avx2" | "avx512" | "neon") => {
             (Reference::Sleef, vec![Reference::Volk])
         }
         "quad_demod" if matches!(plan.level, "sse2" | "sse4.2") => {
             (Reference::Sleef, vec![Reference::Volk])
         }
-        "oscillate" if !wasm => (Reference::Sleef, vec![Reference::Fallback]),
-        "am_mod_fallback" => (Reference::Cmsis, vec![Reference::Liquid]),
+        "oscillate" if !wasm => (Reference::Sleef, vec![Reference::Scalar]),
+        "am_mod_scalar" => (Reference::Cmsis, vec![Reference::Liquid]),
         "convert_out_cu8" | "convert_out_real_ru8" if !wasm => {
             (Reference::Volk, vec![Reference::Kfr])
         }
@@ -1575,7 +1562,7 @@ fn family_comparisons(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, Vec<Re
             extras.push(Reference::VolkNoFma);
         }
         if spec.family == Family::VolkAndOwn {
-            extras.push(Reference::Fallback);
+            extras.push(Reference::Scalar);
         }
         return (Reference::Kfr, extras);
     }
@@ -1584,7 +1571,7 @@ fn family_comparisons(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, Vec<Re
     }
     match spec.family {
         Family::VolkNative | Family::OwnVsGnuRadioSimd if plan.refs == "wasm32" => {
-            (Reference::Fallback, Vec::new())
+            (Reference::Scalar, Vec::new())
         }
         Family::VolkNoFma if matches!(plan.level, "avx2" | "avx512" | "neon") => {
             (Reference::Volk, vec![Reference::VolkNoFma])
@@ -1598,43 +1585,43 @@ fn family_comparisons(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, Vec<Re
         | Family::VolkNoFma
         | Family::VolkNoFmaGate => {
             let extras = if spec.family == Family::VolkAndOwn {
-                vec![Reference::Fallback]
+                vec![Reference::Scalar]
             } else {
                 Vec::new()
             };
             (Reference::Volk, extras)
         }
         Family::GnuRadio | Family::OwnVsGnuRadioSimd => {
-            (Reference::GnuRadio, vec![Reference::Fallback])
+            (Reference::GnuRadio, vec![Reference::Scalar])
         }
-        Family::OwnVsLiquid => (Reference::Liquid, vec![Reference::Fallback]),
+        Family::OwnVsLiquid => (Reference::Liquid, vec![Reference::Scalar]),
         Family::FftC32 => (plan.fft_c32.0, plan.fft_c32.1.to_vec()),
         Family::FftCq15 => (plan.fft_cq15.0, plan.fft_cq15.1.to_vec()),
         Family::RealFft => (plan.rfft.0, plan.rfft.1.to_vec()),
-        Family::Own | Family::Workload | Family::FallbackOwn => (Reference::Fallback, Vec::new()),
+        Family::Own | Family::Workload | Family::ScalarOwn => (Reference::Scalar, Vec::new()),
         Family::Kfr if plan.kfr => (Reference::Kfr, vec![Reference::Cmsis]),
-        // Without KFR at the level, CMSIS-DSP gates, as it does for a fallback entry.
-        Family::Kfr | Family::FallbackVsCmsis | Family::FftFallbackVsCmsis => {
+        // Without KFR at the level, CMSIS-DSP gates, as it does for a scalar entry.
+        Family::Kfr | Family::ScalarVsCmsis | Family::FftScalarVsCmsis => {
             (Reference::Cmsis, Vec::new())
         }
-        Family::FftCq15FallbackVsCmsis => (Reference::Cmsis, vec![Reference::KissFft]),
-        Family::FallbackVsVolkGeneric => (Reference::VolkGeneric, Vec::new()),
-        Family::Q15Own => (Reference::Fallback, vec![Reference::Cmsis]),
-        Family::FallbackVsGnuRadio => (Reference::GnuRadio, vec![Reference::Cmsis]),
+        Family::FftCq15ScalarVsCmsis => (Reference::Cmsis, vec![Reference::KissFft]),
+        Family::ScalarVsVolkGeneric => (Reference::VolkGeneric, Vec::new()),
+        Family::Q15Own => (Reference::Scalar, vec![Reference::Cmsis]),
+        Family::ScalarVsGnuRadio => (Reference::GnuRadio, vec![Reference::Cmsis]),
         // libairspy's SSE2 converter is the second gate at the level it is written for: the
         // entry `real_to_complex_airspy`.
-        Family::FallbackVsLiquid | Family::HalfbandLiquid | Family::HilbertLiquid => {
+        Family::ScalarVsLiquid | Family::HalfbandLiquid | Family::HilbertLiquid => {
             (Reference::Liquid, Vec::new())
         }
         Family::ChannelizeLiquid | Family::XcorrLiquid | Family::LiquidDifferentWork => {
-            (Reference::Liquid, vec![Reference::Fallback])
+            (Reference::Liquid, vec![Reference::Scalar])
         }
         Family::GaussNoiseFastnoise | Family::ScrambleDvbs2 => (Reference::GnuRadio, Vec::new()),
         Family::GaussNoiseZiggurat => (Reference::RandDistr, Vec::new()),
-        Family::ScrambleCmsis => (Reference::Cmsis, vec![Reference::Fallback]),
-        Family::HilbertAirspyQ15 => (Reference::Libairspy, vec![Reference::Fallback]),
-        Family::FallbackHilbert => (Reference::Liquid, vec![Reference::Libairspy]),
-        Family::HilbertAirspy | Family::FallbackVsAirspy => (Reference::Libairspy, Vec::new()),
+        Family::ScrambleCmsis => (Reference::Cmsis, vec![Reference::Scalar]),
+        Family::HilbertAirspyQ15 => (Reference::Libairspy, vec![Reference::Scalar]),
+        Family::ScalarHilbert => (Reference::Liquid, vec![Reference::Libairspy]),
+        Family::HilbertAirspy | Family::ScalarVsAirspy => (Reference::Libairspy, Vec::new()),
     }
 }
 
@@ -2834,7 +2821,7 @@ pub struct EntryProfiles {
     pub compared_with: String,
     /// Samples processed by the counted calls (the divisor of the per-sample figures).
     pub samples: u64,
-    /// Our side (the fallback for a fallback entry).
+    /// Our side (the scalar for a scalar entry).
     pub ours: crate::mca::Counts,
     /// The measured comparison: the judged one, or at a level with a baseline our own build of
     /// that level (information).
@@ -2857,7 +2844,7 @@ pub struct EntryBranches {
     pub compared_with: String,
     /// Samples processed by the counted calls (the divisor of the per-sample figures).
     pub samples: u64,
-    /// Our side (the fallback for a fallback entry).
+    /// Our side (the scalar for a scalar entry).
     pub ours: crate::branches::Branches,
     /// The judged comparison.
     pub other: crate::branches::Branches,
@@ -3121,11 +3108,11 @@ mod tests {
             "dc_block",
             "dc_block_real_q15",
             "fir_cq15",
-            "fir_cq15_fallback",
+            "fir_cq15_scalar",
             "fft_1024",
             "xcorr_fft_n512",
             "qam_soft_bits_qam16_liquid",
-            "gauss_noise_q15_fallback",
+            "gauss_noise_q15_scalar",
         ] {
             assert!(is_kernel_entry(k), "{k}");
         }
@@ -3140,7 +3127,7 @@ mod tests {
                 s.family,
                 Family::Q15Own
                     | Family::FftCq15
-                    | Family::FftCq15FallbackVsCmsis
+                    | Family::FftCq15ScalarVsCmsis
                     | Family::HilbertAirspyQ15
             )
         }) {
@@ -3158,18 +3145,18 @@ mod tests {
             "biquad_real",
             "scramble_c32_b2",
             "crc32",
-            "stereo_pll_fallback",
+            "stereo_pll_scalar",
         ] {
             assert_eq!(arithmetic_of(k), Some(Arithmetic::Float), "{k}");
         }
         // The Q15 chain, including the conversions that produce CQ15.
         for k in [
             "convert_cq15_cs8",
-            "convert_cq15_cu8_fallback",
+            "convert_cq15_cu8_scalar",
             "mag_q15",
-            "fft_cq15_1024_default_fallback",
+            "fft_cq15_1024_default_scalar",
             "real_to_complex_cq15",
-            "stereo_pll_q15_fallback",
+            "stereo_pll_q15_scalar",
             "halfband_ref_shifted_cq15",
         ] {
             assert_eq!(arithmetic_of(k), Some(Arithmetic::Fixed), "{k}");
@@ -3239,14 +3226,11 @@ mod tests {
         );
         assert_eq!(
             comparisons(plan("sse2"), kernel("rfft_1024")),
-            (
-                Reference::Fftw,
-                vec![Reference::RustFft, Reference::Fallback]
-            )
+            (Reference::Fftw, vec![Reference::RustFft, Reference::Scalar])
         );
         assert_eq!(
             comparisons(plan("avx2"), kernel("rfft_1024")),
-            (Reference::RustFft, vec![Reference::Fallback])
+            (Reference::RustFft, vec![Reference::Scalar])
         );
         assert_eq!(
             comparisons(plan("neon"), kernel("rotate")).0,
@@ -3261,7 +3245,7 @@ mod tests {
         );
         assert_eq!(
             comparisons(plan("simd128"), kernel("convert_cu8")),
-            (Reference::Kfr, vec![Reference::Volk, Reference::Fallback])
+            (Reference::Kfr, vec![Reference::Volk, Reference::Scalar])
         );
         assert_eq!(
             comparisons(plan("simd128"), kernel("convert_out_cu8")),
@@ -3269,7 +3253,7 @@ mod tests {
         );
         assert_eq!(
             comparisons(plan("sse2"), kernel("agc")),
-            (Reference::GnuRadio, vec![Reference::Fallback])
+            (Reference::GnuRadio, vec![Reference::Scalar])
         );
         assert_eq!(
             comparisons(plan("avx2-runtime"), kernel("agc")).0,
@@ -3277,15 +3261,15 @@ mod tests {
         );
         assert_eq!(
             comparisons(plan("simd128"), kernel("agc_cq15")).0,
-            Reference::Fallback
+            Reference::Scalar
         );
         assert_eq!(
             comparisons(plan("neon"), kernel("squelch")),
-            (Reference::GnuRadio, vec![Reference::Fallback])
+            (Reference::GnuRadio, vec![Reference::Scalar])
         );
         assert_eq!(
             comparisons(plan("sse2"), kernel("squelch_cq15")).0,
-            Reference::Fallback
+            Reference::Scalar
         );
         assert_eq!(
             comparisons(plan("neon"), kernel("fft_cq15_1024")),
@@ -3297,7 +3281,7 @@ mod tests {
         );
         assert_eq!(
             comparisons(plan("avx2"), kernel("fm_mod")),
-            (Reference::GnuRadio, vec![Reference::Fallback])
+            (Reference::GnuRadio, vec![Reference::Scalar])
         );
         assert_eq!(
             comparisons(plan("avx2-runtime"), kernel("fir")).0,
@@ -3310,10 +3294,10 @@ mod tests {
                 comparisons(plan("neon"), kernel(k)),
                 (Reference::Volk, Vec::new())
             );
-            // KFR gates there, our fallback is information (D2850).
+            // KFR gates there, our scalar is information (D2850).
             assert_eq!(
                 comparisons(plan("simd128"), kernel(k)),
-                (Reference::Kfr, vec![Reference::Fallback])
+                (Reference::Kfr, vec![Reference::Scalar])
             );
         }
         assert_eq!(
@@ -3323,25 +3307,25 @@ mod tests {
     }
 
     #[test]
-    fn the_oscillators_have_scalar_references_for_their_fallbacks() {
+    fn the_oscillators_have_scalar_references_for_their_scalars() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         for level in ["sse2", "neon", "simd128"] {
             for k in ["rotate_cq15", "fm_mod_cq15"] {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
-                    (Reference::Fallback, vec![Reference::Cmsis]),
+                    (Reference::Scalar, vec![Reference::Cmsis]),
                     "{k} at {level}"
                 );
-                let fallback = kernel(&format!("{k}_fallback"));
-                assert_eq!(fallback.family.measured(), "fallback");
+                let scalar = kernel(&format!("{k}_scalar"));
+                assert_eq!(scalar.family.measured(), "scalar");
                 assert_eq!(
-                    comparisons(plan(level), fallback),
+                    comparisons(plan(level), scalar),
                     (Reference::Cmsis, Vec::new())
                 );
             }
-            for k in ["rotate_fallback", "fm_mod_fallback"] {
-                assert_eq!(kernel(k).family.measured(), "fallback");
+            for k in ["rotate_scalar", "fm_mod_scalar"] {
+                assert_eq!(kernel(k).family.measured(), "scalar");
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
                     (Reference::GnuRadio, vec![Reference::Cmsis])
@@ -3349,14 +3333,14 @@ mod tests {
             }
         }
         assert!(
-            !kernel("rotate_fallback")
+            !kernel("rotate_scalar")
                 .family
                 .measured_at(plan("avx2-runtime"))
         );
     }
 
     #[test]
-    fn the_biquads_are_judged_against_kfr_cmsis_and_their_fallback_entries() {
+    fn the_biquads_are_judged_against_kfr_cmsis_and_their_scalar_entries() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
@@ -3370,17 +3354,17 @@ mod tests {
         }
         assert_eq!(
             comparisons(plan("neon"), kernel("biquad_cq15")),
-            (Reference::Fallback, vec![Reference::Cmsis])
+            (Reference::Scalar, vec![Reference::Cmsis])
         );
-        let fallback = kernel("biquad_real_q15_fallback");
-        assert_eq!(fallback.family.measured(), "fallback");
+        let scalar = kernel("biquad_real_q15_scalar");
+        assert_eq!(scalar.family.measured(), "scalar");
         assert_eq!(kernel("biquad_real").family.measured(), "ours");
         assert_eq!(
-            comparisons(plan("avx512"), fallback),
+            comparisons(plan("avx512"), scalar),
             (Reference::Cmsis, Vec::new())
         );
-        assert!(fallback.family.measured_at(plan("simd128")));
-        assert!(!fallback.family.measured_at(plan("avx2-runtime")));
+        assert!(scalar.family.measured_at(plan("simd128")));
+        assert!(!scalar.family.measured_at(plan("avx2-runtime")));
         assert!(
             kernel("biquad_real")
                 .family
@@ -3424,37 +3408,34 @@ mod tests {
                 comparisons(plan(level), kernel("real_to_complex_airspy")),
                 (Reference::Libairspy, Vec::new())
             );
-            // No library has a Q15 halfband decimator: our fallback gates, the CMSIS-DSP
+            // No library has a Q15 halfband decimator: our scalar gates, the CMSIS-DSP
             // composition is information; `real_to_complex_cq15` has libairspy (D70).
             assert_eq!(
                 comparisons(plan(level), kernel("halfband_decimate_real_q15")),
-                (Reference::Fallback, vec![Reference::Cmsis])
+                (Reference::Scalar, vec![Reference::Cmsis])
             );
             assert_eq!(
                 comparisons(plan(level), kernel("real_to_complex_cq15")),
                 (
                     Reference::Libairspy,
                     vec![
-                        Reference::Fallback,
+                        Reference::Scalar,
                         Reference::OwnKernel("halfband_ref_shifted_cq15")
                     ]
                 )
             );
-            // The fallback entries: liquid-dsp's portable dot product, the CMSIS-DSP
+            // The scalar entries: liquid-dsp's portable dot product, the CMSIS-DSP
             // composition, libairspy's generic code.
-            for k in [
-                "halfband_decimate_fallback",
-                "halfband_decimate_real_fallback",
-            ] {
+            for k in ["halfband_decimate_scalar", "halfband_decimate_real_scalar"] {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
                     (Reference::Liquid, Vec::new())
                 );
-                assert_eq!(kernel(k).family.measured(), "fallback");
+                assert_eq!(kernel(k).family.measured(), "scalar");
             }
             for k in [
-                "halfband_decimate_cq15_fallback",
-                "halfband_decimate_real_q15_fallback",
+                "halfband_decimate_cq15_scalar",
+                "halfband_decimate_real_q15_scalar",
             ] {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
@@ -3462,17 +3443,17 @@ mod tests {
                 );
             }
             assert_eq!(
-                comparisons(plan(level), kernel("real_to_complex_fallback")),
+                comparisons(plan(level), kernel("real_to_complex_scalar")),
                 (Reference::Liquid, vec![Reference::Libairspy])
             );
             assert_eq!(
-                comparisons(plan(level), kernel("real_to_complex_cq15_fallback")),
+                comparisons(plan(level), kernel("real_to_complex_cq15_scalar")),
                 (Reference::Libairspy, Vec::new())
             );
         }
         for k in [
-            "halfband_decimate_fallback",
-            "real_to_complex_cq15_fallback",
+            "halfband_decimate_scalar",
+            "real_to_complex_cq15_scalar",
             "halfband_ref_fir_decimate",
             "halfband_ref_shifted_cq15",
         ] {
@@ -3506,18 +3487,18 @@ mod tests {
                 assert_eq!(gate, Reference::Volk, "{level}");
                 assert_eq!(extras, Vec::new(), "{level}");
             }
-            // No library has the CQ15 matrix of our contract: our fallback, CMSIS-DSP and KFR's
+            // No library has the CQ15 matrix of our contract: our scalar, CMSIS-DSP and KFR's
             // doubly saturating composition as information (D2907).
             assert_eq!(
                 comparisons(plan(level), kernel("stereo_matrix_cq15")),
-                (Reference::Fallback, vec![Reference::Cmsis, Reference::Kfr]),
+                (Reference::Scalar, vec![Reference::Cmsis, Reference::Kfr]),
                 "{level}"
             );
-            // The fallbacks: CMSIS-DSP on planar data; liquid-dsp's NCO for the f32 loop.
+            // The scalars: CMSIS-DSP on planar data; liquid-dsp's NCO for the f32 loop.
             for k in [
-                "stereo_matrix_fallback",
-                "stereo_matrix_cq15_fallback",
-                "stereo_pll_q15_fallback",
+                "stereo_matrix_scalar",
+                "stereo_matrix_cq15_scalar",
+                "stereo_pll_q15_scalar",
             ] {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
@@ -3526,18 +3507,18 @@ mod tests {
                 );
             }
             assert_eq!(
-                comparisons(plan(level), kernel("stereo_pll_fallback")),
+                comparisons(plan(level), kernel("stereo_pll_scalar")),
                 (Reference::Liquid, Vec::new()),
                 "{level}"
             );
         }
         for k in [
-            "stereo_matrix_fallback",
-            "stereo_matrix_cq15_fallback",
-            "stereo_pll_fallback",
-            "stereo_pll_q15_fallback",
+            "stereo_matrix_scalar",
+            "stereo_matrix_cq15_scalar",
+            "stereo_pll_scalar",
+            "stereo_pll_q15_scalar",
         ] {
-            assert_eq!(kernel(k).family.measured(), "fallback", "{k}");
+            assert_eq!(kernel(k).family.measured(), "scalar", "{k}");
             assert!(!kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
             assert!(kernel(k).family.measured_at(plan("simd128")), "{k}");
         }
@@ -3551,46 +3532,46 @@ mod tests {
     }
 
     #[test]
-    fn the_recursion_fallbacks_are_judged_against_liquid_and_gnu_radio() {
+    fn the_recursion_scalars_are_judged_against_liquid_and_gnu_radio() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         for level in ["sse2", "avx2", "avx512", "neon", "simd128"] {
-            for k in ["dc_block_fallback", "dc_block_real_fallback"] {
+            for k in ["dc_block_scalar", "dc_block_real_scalar"] {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
                     (Reference::Liquid, Vec::new())
                 );
             }
             assert_eq!(
-                comparisons(plan(level), kernel("deemphasis_fallback")),
+                comparisons(plan(level), kernel("deemphasis_scalar")),
                 (Reference::GnuRadio, vec![Reference::Cmsis])
             );
             // KFR's one-section `iir` (D2902).
             for k in ["deemphasis", "dc_block", "dc_block_real"] {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
-                    (Reference::Kfr, vec![Reference::Fallback]),
+                    (Reference::Kfr, vec![Reference::Scalar]),
                     "{k} at {level}"
                 );
             }
         }
-        assert_eq!(kernel("deemphasis_fallback").family.measured(), "fallback");
+        assert_eq!(kernel("deemphasis_scalar").family.measured(), "scalar");
         assert!(
-            !kernel("dc_block_fallback")
+            !kernel("dc_block_scalar")
                 .family
                 .measured_at(plan("avx2-runtime"))
         );
     }
 
     #[test]
-    fn preemph_limit_is_information_against_the_fallback_at_every_level() {
+    fn preemph_limit_is_information_against_the_scalar_at_every_level() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
             for k in ["preemph_limit", "preemph_limit_q15"] {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
-                    (Reference::Fallback, Vec::new()),
+                    (Reference::Scalar, Vec::new()),
                     "{k} at {level}"
                 );
             }
@@ -3610,37 +3591,37 @@ mod tests {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
-            // No SIMD library has an AM modulator: our fallback, CMSIS-DSP's composition beside
+            // No SIMD library has an AM modulator: our scalar, CMSIS-DSP's composition beside
             // the `CQ15` one.
             assert_eq!(
                 comparisons(plan(level), kernel("am_mod")),
-                (Reference::Fallback, Vec::new()),
+                (Reference::Scalar, Vec::new()),
                 "am_mod at {level}"
             );
             assert_eq!(
                 comparisons(plan(level), kernel("am_mod_cq15")),
-                (Reference::Fallback, vec![Reference::Cmsis]),
+                (Reference::Scalar, vec![Reference::Cmsis]),
                 "am_mod_cq15 at {level}"
             );
-            // The fallbacks: the CMSIS-DSP compositions, liquid-dsp's `ampmodem` (less work) as
+            // The scalars: the CMSIS-DSP compositions, liquid-dsp's `ampmodem` (less work) as
             // information (D2954).
             assert_eq!(
-                comparisons(plan(level), kernel("am_mod_fallback")),
+                comparisons(plan(level), kernel("am_mod_scalar")),
                 (Reference::Cmsis, vec![Reference::Liquid]),
-                "am_mod_fallback at {level}"
+                "am_mod_scalar at {level}"
             );
             assert_eq!(
-                comparisons(plan(level), kernel("am_mod_cq15_fallback")),
+                comparisons(plan(level), kernel("am_mod_cq15_scalar")),
                 (Reference::Cmsis, Vec::new()),
-                "am_mod_cq15_fallback at {level}"
+                "am_mod_cq15_scalar at {level}"
             );
         }
         for k in ["am_mod", "am_mod_cq15"] {
             assert_eq!(kernel(k).family.measured(), "ours", "{k}");
             assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
         }
-        for k in ["am_mod_fallback", "am_mod_cq15_fallback"] {
-            assert_eq!(kernel(k).family.measured(), "fallback", "{k}");
+        for k in ["am_mod_scalar", "am_mod_cq15_scalar"] {
+            assert_eq!(kernel(k).family.measured(), "scalar", "{k}");
             assert!(!kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
         }
         // `ssb_mod` is a block of existing kernels, without an entry of its own.
@@ -3648,7 +3629,7 @@ mod tests {
     }
 
     #[test]
-    fn the_noise_reduction_kernels_are_information_against_the_fallback_at_every_level() {
+    fn the_noise_reduction_kernels_are_information_against_the_scalar_at_every_level() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         let names = ["noise_blank", "noise_blank_cq15", "auto_notch"];
@@ -3676,7 +3657,7 @@ mod tests {
                 for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
                     assert_eq!(
                         comparisons(plan(level), kernel(k)),
-                        (Reference::GnuRadio, vec![Reference::Fallback]),
+                        (Reference::GnuRadio, vec![Reference::Scalar]),
                         "{k} at {level}"
                     );
                 }
@@ -3700,7 +3681,7 @@ mod tests {
                 for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
                     assert_eq!(
                         comparisons(plan(level), kernel(k)),
-                        (Reference::Liquid, vec![Reference::Fallback]),
+                        (Reference::Liquid, vec![Reference::Scalar]),
                         "{k} at {level}"
                     );
                 }
@@ -3708,7 +3689,7 @@ mod tests {
             for k in names {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
-                    (Reference::Fallback, Vec::new()),
+                    (Reference::Scalar, Vec::new()),
                     "{k} at {level}"
                 );
             }
@@ -3721,15 +3702,15 @@ mod tests {
             );
             assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
         }
-        // Not accelerated: no `_fallback` entry next to the facade entry.
+        // Not accelerated: no `_scalar` entry next to the facade entry.
         for k in names {
-            let fallback = format!("{k}_fallback");
-            assert!(KERNELS.iter().all(|s| s.name != fallback), "{fallback}");
+            let scalar = format!("{k}_scalar");
+            assert!(KERNELS.iter().all(|s| s.name != scalar), "{scalar}");
         }
     }
 
     #[test]
-    fn the_stereo_transmit_kernels_are_information_against_the_fallback_at_every_level() {
+    fn the_stereo_transmit_kernels_are_information_against_the_scalar_at_every_level() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         let names = [
@@ -3742,7 +3723,7 @@ mod tests {
             for k in names {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
-                    (Reference::Fallback, Vec::new()),
+                    (Reference::Scalar, Vec::new()),
                     "{k} at {level}"
                 );
             }
@@ -3755,10 +3736,10 @@ mod tests {
             );
             assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
         }
-        // Not accelerated: no `_fallback` entry next to the facade entry.
+        // Not accelerated: no `_scalar` entry next to the facade entry.
         for k in names {
-            let fallback = format!("{k}_fallback");
-            assert!(KERNELS.iter().all(|s| s.name != fallback), "{fallback}");
+            let scalar = format!("{k}_scalar");
+            assert!(KERNELS.iter().all(|s| s.name != scalar), "{scalar}");
         }
     }
 
@@ -3812,14 +3793,14 @@ mod tests {
             for k in crcs {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
-                    (Reference::GnuRadio, vec![Reference::Fallback]),
+                    (Reference::GnuRadio, vec![Reference::Scalar]),
                     "{k} at {level}"
                 );
             }
             for k in framing {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
-                    (Reference::Fallback, Vec::new()),
+                    (Reference::Scalar, Vec::new()),
                     "{k} at {level}"
                 );
             }
@@ -3832,24 +3813,24 @@ mod tests {
             );
             assert!(!kernel(k).misaligned, "{k}");
             assert!(
-                KERNELS.iter().all(|s| s.name != format!("{k}_fallback")),
+                KERNELS.iter().all(|s| s.name != format!("{k}_scalar")),
                 "{k}"
             );
         }
     }
 
     #[test]
-    fn the_symbol_sync_entries_are_information_against_the_fallback_at_every_level() {
+    fn the_symbol_sync_entries_are_information_against_the_scalar_at_every_level() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         // `symbol_sync` (`C32`) and `symbol_sync_real` (`f32`): no library runs the same loop
-        // (D562), so both are counted against our own fallback.
+        // (D562), so both are counted against our own scalar.
         let names = ["symbol_sync", "symbol_sync_real"];
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
             for k in names {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
-                    (Reference::Fallback, Vec::new()),
+                    (Reference::Scalar, Vec::new()),
                     "{k} at {level}"
                 );
             }
@@ -3862,20 +3843,20 @@ mod tests {
             );
             assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
             assert!(kernel(k).misaligned, "{k}");
-            // Not accelerated: the fallback entry exists only where a library runs a loop
-            // that does related work (`symbol_sync_fallback` against GNU Radio's
+            // Not accelerated: the scalar entry exists only where a library runs a loop
+            // that does related work (`symbol_sync_scalar` against GNU Radio's
             // `symbol_sync_cc`, issue #169, D2539).
-            let fallback = format!("{k}_fallback");
+            let scalar = format!("{k}_scalar");
             assert_eq!(
-                KERNELS.iter().any(|s| s.name == fallback),
+                KERNELS.iter().any(|s| s.name == scalar),
                 k == "symbol_sync",
-                "{fallback}"
+                "{scalar}"
             );
         }
-        // `symbol_sync_fallback` against GNU Radio's `symbol_sync_cc`, judged on every level
+        // `symbol_sync_scalar` against GNU Radio's `symbol_sync_cc`, judged on every level
         // since D3203 (the same loop, scalar on both sides; its interpolator does more work).
-        assert_eq!(kernel("symbol_sync_fallback").family.measured(), "fallback");
-        // `qam_soft_bits` (I44-1, D1412): the SIMD paths against our own fallback (no library
+        assert_eq!(kernel("symbol_sync_scalar").family.measured(), "scalar");
+        // `qam_soft_bits` (I44-1, D1412): the SIMD paths against our own scalar (no library
         // computes the same soft bits, D1201), misaligned as the other kernels.
         for k in [
             "qam_soft_bits_qpsk",
@@ -3888,9 +3869,9 @@ mod tests {
                 // Issue #169 (D2549): `qam16` and `qam64` are judged against GNU Radio's
                 // `calc_soft_dec` (its table and liquid-dsp have entries of their own).
                 let want = if matches!(k, "qam_soft_bits_qam16" | "qam_soft_bits_qam64") {
-                    (Reference::GnuRadio, vec![Reference::Fallback])
+                    (Reference::GnuRadio, vec![Reference::Scalar])
                 } else {
-                    (Reference::Fallback, Vec::new())
+                    (Reference::Scalar, Vec::new())
                 };
                 assert_eq!(comparisons(plan(level), kernel(k)), want, "{k} at {level}");
             }
@@ -3922,21 +3903,21 @@ mod tests {
     }
 
     #[test]
-    fn the_costas_entries_are_information_and_the_fallback_against_gnu_radio() {
+    fn the_costas_entries_are_information_and_the_scalar_against_gnu_radio() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
-        // `costas`: not accelerated, the facade entry is counted against our own fallback;
-        // `costas_fallback` against GNU Radio's `costas_loop_cc` (D607).
+        // `costas`: not accelerated, the facade entry is counted against our own scalar;
+        // `costas_scalar` against GNU Radio's `costas_loop_cc` (D607).
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
             assert_eq!(
                 comparisons(plan(level), kernel("costas")),
-                (Reference::Fallback, Vec::new()),
+                (Reference::Scalar, Vec::new()),
                 "costas at {level}"
             );
             assert_eq!(
-                comparisons(plan(level), kernel("costas_fallback")).0,
+                comparisons(plan(level), kernel("costas_scalar")).0,
                 Reference::GnuRadio,
-                "costas_fallback at {level}"
+                "costas_scalar at {level}"
             );
         }
         assert_eq!(
@@ -3945,36 +3926,36 @@ mod tests {
         );
         assert!(kernel("costas").family.measured_at(plan("avx2-runtime")));
         assert!(
-            !kernel("costas_fallback")
+            !kernel("costas_scalar")
                 .family
                 .measured_at(plan("avx2-runtime"))
         );
-        assert_eq!(kernel("costas_fallback").family.measured(), "fallback");
-        for k in ["costas", "costas_fallback"] {
+        assert_eq!(kernel("costas_scalar").family.measured(), "scalar");
+        for k in ["costas", "costas_scalar"] {
             assert!(kernel(k).misaligned, "{k}");
         }
         // M44: the QAM path of the carrier loop and of the equalizer, the facade entries against
-        // our own fallback, the fallbacks against GNU Radio's `constellation_receiver_cb` and
+        // our own scalar, the scalars against GNU Radio's `constellation_receiver_cb` and
         // `linear_equalizer` on a `constellation_rect` (D1210).
-        for (simd, fallback) in [
-            ("costas_qam16", "costas_qam16_fallback"),
-            ("equalize_qam16", "equalize_qam16_fallback"),
-            ("costas_qam64", "costas_qam64_fallback"),
-            ("equalize_qam64", "equalize_qam64_fallback"),
-            ("costas_qam256", "costas_qam256_fallback"),
-            ("equalize_qam256", "equalize_qam256_fallback"),
-            ("costas_qam1024", "costas_qam1024_fallback"),
-            ("equalize_qam1024", "equalize_qam1024_fallback"),
+        for (simd, scalar) in [
+            ("costas_qam16", "costas_qam16_scalar"),
+            ("equalize_qam16", "equalize_qam16_scalar"),
+            ("costas_qam64", "costas_qam64_scalar"),
+            ("equalize_qam64", "equalize_qam64_scalar"),
+            ("costas_qam256", "costas_qam256_scalar"),
+            ("equalize_qam256", "equalize_qam256_scalar"),
+            ("costas_qam1024", "costas_qam1024_scalar"),
+            ("equalize_qam1024", "equalize_qam1024_scalar"),
         ] {
             for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
                 // The SIMD entries `equalize_qam16` and `equalize_qam64` are judged against
                 // GNU Radio with VOLK's dispatcher where VOLK has SIMD (issue #169); the
-                // others, and `simd128`, against our own fallback.
+                // others, and `simd128`, against our own scalar.
                 let want =
                     if matches!(simd, "equalize_qam16" | "equalize_qam64") && level != "simd128" {
-                        (Reference::GnuRadio, vec![Reference::Fallback])
+                        (Reference::GnuRadio, vec![Reference::Scalar])
                     } else {
-                        (Reference::Fallback, Vec::new())
+                        (Reference::Scalar, Vec::new())
                     };
                 assert_eq!(
                     comparisons(plan(level), kernel(simd)),
@@ -3982,33 +3963,33 @@ mod tests {
                     "{simd} at {level}"
                 );
                 assert_eq!(
-                    comparisons(plan(level), kernel(fallback)).0,
+                    comparisons(plan(level), kernel(scalar)).0,
                     Reference::GnuRadio,
-                    "{fallback} at {level}"
+                    "{scalar} at {level}"
                 );
             }
             assert!(kernel(simd).family.measured_at(plan("avx2-runtime")));
-            assert!(!kernel(fallback).family.measured_at(plan("avx2-runtime")));
-            assert_eq!(kernel(fallback).family.measured(), "fallback");
+            assert!(!kernel(scalar).family.measured_at(plan("avx2-runtime")));
+            assert_eq!(kernel(scalar).family.measured(), "scalar");
         }
         let limits = Limits::parse(include_str!("../../benches/limits.json")).unwrap();
         for name in [
             "costas_qam16",
-            "costas_qam16_fallback",
+            "costas_qam16_scalar",
             "equalize_qam16",
-            "equalize_qam16_fallback",
+            "equalize_qam16_scalar",
             "costas_qam64",
-            "costas_qam64_fallback",
+            "costas_qam64_scalar",
             "equalize_qam64",
-            "equalize_qam64_fallback",
+            "equalize_qam64_scalar",
             "costas_qam256",
-            "costas_qam256_fallback",
+            "costas_qam256_scalar",
             "equalize_qam256",
-            "equalize_qam256_fallback",
+            "equalize_qam256_scalar",
             "costas_qam1024",
-            "costas_qam1024_fallback",
+            "costas_qam1024_scalar",
             "equalize_qam1024",
-            "equalize_qam1024_fallback",
+            "equalize_qam1024_scalar",
         ] {
             for p in PLANS.iter().filter(|p| kernel(name).family.measured_at(p)) {
                 let Some(limit) = limits.get(name, p.level) else {
@@ -4063,47 +4044,47 @@ mod tests {
             comparisons(plan("avx2-runtime"), kernel("dot_complex")).0,
             Reference::OwnLevel("avx2")
         );
-        // `dot_complex_fallback` against CMSIS-DSP's `arm_cmplx_dot_prod_f32` (D822).
-        let fallback = kernel("dot_complex_fallback");
-        assert_eq!(fallback.family.measured(), "fallback");
-        // `equalize`: the facade against our fallback (information, D823); the fallback entry
+        // `dot_complex_scalar` against CMSIS-DSP's `arm_cmplx_dot_prod_f32` (D822).
+        let scalar = kernel("dot_complex_scalar");
+        assert_eq!(scalar.family.measured(), "scalar");
+        // `equalize`: the facade against our scalar (information, D823); the scalar entry
         // against GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` (D838).
         let eq = kernel("equalize");
-        let eq_fallback = kernel("equalize_fallback");
+        let eq_scalar = kernel("equalize_scalar");
         assert_eq!(eq.family.measured(), "ours");
-        assert_eq!(eq_fallback.family.measured(), "fallback");
+        assert_eq!(eq_scalar.family.measured(), "scalar");
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
             assert_eq!(
-                comparisons(plan(level), fallback),
+                comparisons(plan(level), scalar),
                 (Reference::Cmsis, Vec::new()),
-                "dot_complex_fallback at {level}"
+                "dot_complex_scalar at {level}"
             );
             // Issue #169: GNU Radio with VOLK's dispatcher is the comparison where VOLK has SIMD
-            // implementations, our fallback is information; in the wasm32 build of VOLK (the
-            // generic protokernels only) our fallback is the comparison.
+            // implementations, our scalar is information; in the wasm32 build of VOLK (the
+            // generic protokernels only) our scalar is the comparison.
             let want = if level == "simd128" {
-                (Reference::Fallback, Vec::new())
+                (Reference::Scalar, Vec::new())
             } else {
-                (Reference::GnuRadio, vec![Reference::Fallback])
+                (Reference::GnuRadio, vec![Reference::Scalar])
             };
             assert_eq!(comparisons(plan(level), eq), want, "equalize at {level}");
             assert_eq!(
-                comparisons(plan(level), eq_fallback).0,
+                comparisons(plan(level), eq_scalar).0,
                 Reference::GnuRadio,
-                "equalize_fallback at {level}"
+                "equalize_scalar at {level}"
             );
         }
         assert!(eq.family.measured_at(plan("avx2-runtime")));
-        assert!(!eq_fallback.family.measured_at(plan("avx2-runtime")));
-        assert!(!fallback.family.measured_at(plan("avx2-runtime")));
+        assert!(!eq_scalar.family.measured_at(plan("avx2-runtime")));
+        assert!(!scalar.family.measured_at(plan("avx2-runtime")));
         // Every level of the four entries is listed in `benches/limits.json`, the ones that are
         // not judged with a waiver.
         let limits = Limits::parse(include_str!("../../benches/limits.json")).unwrap();
         for name in [
             "dot_complex",
-            "dot_complex_fallback",
+            "dot_complex_scalar",
             "equalize",
-            "equalize_fallback",
+            "equalize_scalar",
         ] {
             for p in PLANS.iter().filter(|p| kernel(name).family.measured_at(p)) {
                 let Some(limit) = limits.get(name, p.level) else {
@@ -4137,23 +4118,23 @@ mod tests {
         for n in ["n512", "n4096"] {
             let name = format!("xcorr_fft_{n}");
             let simd = kernel(&name);
-            let fallback = kernel(&format!("{name}_fallback"));
+            let scalar = kernel(&format!("{name}_scalar"));
             assert_eq!(simd.family.measured(), "ours");
-            assert_eq!(fallback.family.measured(), "fallback");
+            assert_eq!(scalar.family.measured(), "scalar");
             for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
                 assert_eq!(
                     comparisons(plan(level), simd),
-                    (Reference::Liquid, vec![Reference::Fallback]),
+                    (Reference::Liquid, vec![Reference::Scalar]),
                     "{name} at {level}"
                 );
                 assert_eq!(
-                    comparisons(plan(level), fallback),
+                    comparisons(plan(level), scalar),
                     (Reference::Liquid, Vec::new()),
-                    "{name}_fallback at {level}"
+                    "{name}_scalar at {level}"
                 );
             }
-            assert!(!fallback.family.measured_at(plan("avx2-runtime")));
-            for spec in [simd, fallback] {
+            assert!(!scalar.family.measured_at(plan("avx2-runtime")));
+            for spec in [simd, scalar] {
                 for p in PLANS.iter().filter(|p| spec.family.measured_at(p)) {
                     let limit = limits.get(spec.name, p.level);
                     assert!(
@@ -4178,28 +4159,28 @@ mod tests {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         let simd = kernel("channelize");
-        let fallback = kernel("channelize_fallback");
+        let scalar = kernel("channelize_scalar");
         assert_eq!(simd.family.measured(), "ours");
-        assert_eq!(fallback.family.measured(), "fallback");
+        assert_eq!(scalar.family.measured(), "scalar");
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
             assert_eq!(
                 comparisons(plan(level), simd),
-                (Reference::Liquid, vec![Reference::Fallback]),
+                (Reference::Liquid, vec![Reference::Scalar]),
                 "channelize at {level}"
             );
             assert_eq!(
-                comparisons(plan(level), fallback),
+                comparisons(plan(level), scalar),
                 (Reference::Liquid, Vec::new()),
-                "channelize_fallback at {level}"
+                "channelize_scalar at {level}"
             );
         }
         assert_eq!(
             comparisons(plan("avx2-runtime"), simd).0,
             Reference::OwnLevel("avx2")
         );
-        assert!(!fallback.family.measured_at(plan("avx2-runtime")));
+        assert!(!scalar.family.measured_at(plan("avx2-runtime")));
         let limits = Limits::parse(include_str!("../../benches/limits.json")).unwrap();
-        for name in ["channelize", "channelize_fallback"] {
+        for name in ["channelize", "channelize_scalar"] {
             for p in PLANS.iter().filter(|p| kernel(name).family.measured_at(p)) {
                 let limit = limits.get(name, p.level);
                 assert!(
@@ -4220,7 +4201,7 @@ mod tests {
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         let limits = Limits::parse(include_str!("../../benches/limits.json")).unwrap();
         // `C32`: the phasor lookup plus VOLK's product without FMA where the level has FMA, VOLK's
-        // dispatcher elsewhere (M49 §5); the fallbacks against VOLK's generic product.
+        // dispatcher elsewhere (M49 §5); the scalars against VOLK's generic product.
         // KFR at `avx512` (the protokernel without FMA is AVX code, D2900) and for `b2` at `sse2`
         // (VOLK's product is `generic` there, D2901).
         for name in ["scramble_c32_b2", "scramble_c32_b8"] {
@@ -4244,29 +4225,29 @@ mod tests {
                     "{name} at {level}"
                 );
             }
-            let fallback = kernel(&format!("{name}_fallback"));
-            assert_eq!(fallback.family.measured(), "fallback");
+            let scalar = kernel(&format!("{name}_scalar"));
+            assert_eq!(scalar.family.measured(), "scalar");
             for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
                 assert_eq!(
-                    comparisons(plan(level), fallback),
+                    comparisons(plan(level), scalar),
                     (Reference::VolkGeneric, Vec::new()),
-                    "{name}_fallback at {level}"
+                    "{name}_scalar at {level}"
                 );
             }
         }
-        // `CQ15`: the same lookup plus CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, the fallback as
+        // `CQ15`: the same lookup plus CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, the scalar as
         // information beside it.
         for name in ["scramble_cq15_b2", "scramble_cq15_b8"] {
             for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
                 assert_eq!(
                     comparisons(plan(level), kernel(name)),
-                    (Reference::Cmsis, vec![Reference::Fallback]),
+                    (Reference::Cmsis, vec![Reference::Scalar]),
                     "{name} at {level}"
                 );
                 assert_eq!(
-                    comparisons(plan(level), kernel(&format!("{name}_fallback"))),
+                    comparisons(plan(level), kernel(&format!("{name}_scalar"))),
                     (Reference::Cmsis, Vec::new()),
-                    "{name}_fallback at {level}"
+                    "{name}_scalar at {level}"
                 );
             }
             assert_eq!(
@@ -4300,11 +4281,11 @@ mod tests {
             "scramble_c32_b8",
             "scramble_cq15_b2",
             "scramble_cq15_b8",
-            "scramble_c32_b1_fallback",
-            "scramble_c32_b2_fallback",
-            "scramble_c32_b8_fallback",
-            "scramble_cq15_b2_fallback",
-            "scramble_cq15_b8_fallback",
+            "scramble_c32_b1_scalar",
+            "scramble_c32_b2_scalar",
+            "scramble_c32_b8_scalar",
+            "scramble_cq15_b2_scalar",
+            "scramble_cq15_b8_scalar",
             "scramble_c32_b2_dvbs2",
             "scramble_block",
         ] {
@@ -4324,7 +4305,7 @@ mod tests {
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         let limits = Limits::parse(include_str!("../../benches/limits.json")).unwrap();
         // `bits = 1` (M49.1 §5): the `±1.0` sequence plus VOLK's `volk_32fc_32f_multiply_32fc`
-        // through the dispatcher on every level (no FMA in it), the fallback against its generic
+        // through the dispatcher on every level (no FMA in it), the scalar against its generic
         // protokernel. With `scramble_c32_b8` the rows are fair and gated at every level with a
         // SIMD reference (D2092 revised); `sse2` (b8: no SSE2 product in VOLK) and `simd128`
         // (D12) stay information.
@@ -4338,16 +4319,16 @@ mod tests {
             };
             assert_eq!(comparisons(plan(level), b1).0, want, "b1 at {level}");
             assert_eq!(
-                comparisons(plan(level), kernel("scramble_c32_b1_fallback")),
+                comparisons(plan(level), kernel("scramble_c32_b1_scalar")),
                 (Reference::VolkGeneric, Vec::new()),
-                "b1 fallback at {level}"
+                "b1 scalar at {level}"
             );
         }
         for (name, info) in [
             ("scramble_c32_b1", &["simd128"][..]),
             ("scramble_c32_b8", &["sse2", "simd128"][..]),
-            ("scramble_c32_b1_fallback", &[][..]),
-            ("scramble_c32_b8_fallback", &[][..]),
+            ("scramble_c32_b1_scalar", &[][..]),
+            ("scramble_c32_b8_scalar", &[][..]),
         ] {
             for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
                 let limit = limits.get(name, level).unwrap();
@@ -4370,7 +4351,7 @@ mod tests {
         }
         // `CQ15` at `bits = 8` stays information: CMSIS-DSP truncates to Q3.13 (D2092); at
         // `simd128` every fixed-point entry is information by D3352, which its waiver names.
-        for name in ["scramble_cq15_b8", "scramble_cq15_b8_fallback"] {
+        for name in ["scramble_cq15_b8", "scramble_cq15_b8_scalar"] {
             for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
                 let limit = limits.get(name, level).unwrap();
                 assert_eq!(limit.status, Status::Info, "{name} at {level}");
@@ -4398,7 +4379,7 @@ mod tests {
             for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
                 assert_eq!(
                     comparisons(plan(level), spec),
-                    (Reference::Liquid, vec![Reference::Fallback]),
+                    (Reference::Liquid, vec![Reference::Scalar]),
                     "{name} at {level}"
                 );
             }
@@ -4407,29 +4388,29 @@ mod tests {
                 Reference::OwnLevel("avx2")
             );
         }
-        // `Q15` noise has no library row: the SIMD paths against our own fallback.
+        // `Q15` noise has no library row: the SIMD paths against our own scalar.
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
             assert_eq!(
                 comparisons(plan(level), kernel("gauss_noise_q15")),
-                (Reference::Fallback, Vec::new()),
+                (Reference::Scalar, Vec::new()),
                 "gauss_noise_q15 at {level}"
             );
         }
-        // Its fallback entry, the pair of the D321 cycle gate, compares the fallback with
+        // Its scalar entry, the pair of the D321 cycle gate, compares the scalar with
         // itself.
-        let spec = kernel("gauss_noise_q15_fallback");
-        assert_eq!(spec.family.measured(), "fallback");
+        let spec = kernel("gauss_noise_q15_scalar");
+        assert_eq!(spec.family.measured(), "scalar");
         assert!(!spec.family.measured_at(plan("avx2-runtime")));
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
             assert_eq!(
                 comparisons(plan(level), spec),
-                (Reference::Fallback, Vec::new()),
-                "gauss_noise_q15_fallback at {level}"
+                (Reference::Scalar, Vec::new()),
+                "gauss_noise_q15_scalar at {level}"
             );
         }
-        for name in ["gauss_noise_c32_fallback", "gauss_noise_f32_fallback"] {
+        for name in ["gauss_noise_c32_scalar", "gauss_noise_f32_scalar"] {
             let spec = kernel(name);
-            assert_eq!(spec.family.measured(), "fallback");
+            assert_eq!(spec.family.measured(), "scalar");
             assert!(!spec.family.measured_at(plan("avx2-runtime")));
             for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
                 assert_eq!(
@@ -4463,9 +4444,9 @@ mod tests {
             "gauss_noise_f32",
             "gauss_noise_q15",
             "noise_block",
-            "gauss_noise_c32_fallback",
-            "gauss_noise_f32_fallback",
-            "gauss_noise_q15_fallback",
+            "gauss_noise_c32_scalar",
+            "gauss_noise_f32_scalar",
+            "gauss_noise_q15_scalar",
             "gauss_noise_c32_fastnoise",
             "gauss_noise_f32_fastnoise",
             "gauss_noise_f32_ziggurat",
@@ -4484,15 +4465,15 @@ mod tests {
     }
 
     #[test]
-    fn the_fft_fallback_entries_are_judged_against_cmsis_with_the_restore_subtracted() {
+    fn the_fft_scalar_entries_are_judged_against_cmsis_with_the_restore_subtracted() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
             for k in [
-                "fft_64_fallback",
-                "fft_1024_fallback",
-                "fft_4096_fallback",
-                "rfft_1024_fallback",
+                "fft_64_scalar",
+                "fft_1024_scalar",
+                "fft_4096_scalar",
+                "rfft_1024_scalar",
             ] {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
@@ -4500,7 +4481,7 @@ mod tests {
                     "{k} at {level}"
                 );
             }
-            for k in ["fft_cq15_1024_fallback", "fft_cq15_1024_default_fallback"] {
+            for k in ["fft_cq15_1024_scalar", "fft_cq15_1024_default_scalar"] {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
                     (Reference::Cmsis, vec![Reference::KissFft]),
@@ -4509,31 +4490,31 @@ mod tests {
             }
         }
         for k in [
-            "fft_1024_fallback",
-            "fft_cq15_1024_fallback",
-            "rfft_1024_fallback",
+            "fft_1024_scalar",
+            "fft_cq15_1024_scalar",
+            "rfft_1024_scalar",
         ] {
             let family = kernel(k).family;
             assert!(family.is_fft(), "{k}");
-            assert_eq!(family.measured(), "fallback", "{k}");
+            assert_eq!(family.measured(), "scalar", "{k}");
             assert!(!family.measured_at(plan("avx2-runtime")), "{k}");
         }
         assert_eq!(kernel("fft_1024").family.measured(), "ours");
     }
 
     #[test]
-    fn the_dot_and_scale_fallbacks_are_judged_against_cmsis_dsp() {
+    fn the_dot_and_scale_scalars_are_judged_against_cmsis_dsp() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         for k in [
-            "dot_fallback",
-            "dot_cq15_fallback",
-            "dot_real_fallback",
-            "dot_real_q15_fallback",
-            "scale_fallback",
-            "scale_cq15_fallback",
+            "dot_scalar",
+            "dot_cq15_scalar",
+            "dot_real_scalar",
+            "dot_real_q15_scalar",
+            "scale_scalar",
+            "scale_cq15_scalar",
         ] {
-            assert_eq!(kernel(k).family.measured(), "fallback", "{k}");
+            assert_eq!(kernel(k).family.measured(), "scalar", "{k}");
             for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
@@ -4552,14 +4533,14 @@ mod tests {
         let levels = ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"];
         for level in levels {
             for f in ["cs16", "cs8", "cu8", "real_rs16", "real_rs8", "real_ru8"] {
-                let name = format!("convert_out_{f}_fallback");
+                let name = format!("convert_out_{f}_scalar");
                 assert_eq!(
                     comparisons(plan(level), kernel(&name)),
                     (Reference::VolkGeneric, vec![Reference::Cmsis]),
                     "{name} at {level}"
                 );
             }
-            for k in ["resample_fallback", "resample_real_fallback"] {
+            for k in ["resample_scalar", "resample_real_scalar"] {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
                     (Reference::Liquid, vec![Reference::Cmsis]),
@@ -4567,7 +4548,7 @@ mod tests {
                 );
             }
             assert_eq!(
-                comparisons(plan(level), kernel("quad_demod_fallback")),
+                comparisons(plan(level), kernel("quad_demod_scalar")),
                 (
                     Reference::VolkGeneric,
                     vec![Reference::GnuRadio, Reference::Cmsis]
@@ -4595,17 +4576,17 @@ mod tests {
             );
         }
         // KFR's 16-bit `make_complex` (D2901) and SLEEF's `sincosf` where SLEEF has a vector
-        // extension (D2903), our fallback as information.
+        // extension (D2903), our scalar as information.
         for level in levels {
             assert_eq!(
                 comparisons(plan(level), kernel("interleave_cq15")),
-                (Reference::Kfr, vec![Reference::Fallback]),
+                (Reference::Kfr, vec![Reference::Scalar]),
                 "interleave_cq15 at {level}"
             );
             let want = if level == "simd128" {
-                (Reference::Fallback, Vec::new())
+                (Reference::Scalar, Vec::new())
             } else {
-                (Reference::Sleef, vec![Reference::Fallback])
+                (Reference::Sleef, vec![Reference::Scalar])
             };
             assert_eq!(
                 comparisons(plan(level), kernel("oscillate")),
@@ -4693,30 +4674,30 @@ mod tests {
                 assert!(!extras.contains(&Reference::VolkNoFma), "mul at {level}");
             }
         }
-        // No library has the function: our fallback, as information (D2908).
+        // No library has the function: our scalar, as information (D2908).
         for k in ["mul_cq15", "mul_real_q15", "oscillate_cq15"] {
             for level in levels {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
-                    (Reference::Fallback, Vec::new()),
+                    (Reference::Scalar, Vec::new()),
                     "{k} at {level}"
                 );
             }
         }
-        // The fallbacks against CMSIS-DSP's generic C, not at `avx2-runtime`.
+        // The scalars against CMSIS-DSP's generic C, not at `avx2-runtime`.
         for k in [
-            "add_fallback",
-            "add_cq15_fallback",
-            "add_real_fallback",
-            "add_real_q15_fallback",
-            "mul_fallback",
-            "mul_cq15_fallback",
-            "mul_real_fallback",
-            "mul_real_q15_fallback",
-            "oscillate_fallback",
-            "oscillate_cq15_fallback",
+            "add_scalar",
+            "add_cq15_scalar",
+            "add_real_scalar",
+            "add_real_q15_scalar",
+            "mul_scalar",
+            "mul_cq15_scalar",
+            "mul_real_scalar",
+            "mul_real_q15_scalar",
+            "oscillate_scalar",
+            "oscillate_cq15_scalar",
         ] {
-            assert_eq!(kernel(k).family.measured(), "fallback", "{k}");
+            assert_eq!(kernel(k).family.measured(), "scalar", "{k}");
             for level in levels {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
@@ -4726,15 +4707,15 @@ mod tests {
             }
             assert!(!kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
         }
-        // The `interleave` and `deinterleave` fallbacks against VOLK's `generic` protokernels,
+        // The `interleave` and `deinterleave` scalars against VOLK's `generic` protokernels,
         // not at `avx2-runtime`.
         for k in [
-            "interleave_fallback",
-            "interleave_cq15_fallback",
-            "deinterleave_fallback",
-            "deinterleave_cq15_fallback",
+            "interleave_scalar",
+            "interleave_cq15_scalar",
+            "deinterleave_scalar",
+            "deinterleave_cq15_scalar",
         ] {
-            assert_eq!(kernel(k).family.measured(), "fallback", "{k}");
+            assert_eq!(kernel(k).family.measured(), "scalar", "{k}");
             for level in levels {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
@@ -4809,15 +4790,11 @@ mod tests {
         sorted.dedup();
         assert_eq!(sorted.len(), names.len());
         for spec in &KERNELS {
-            let fallback = spec.family.is_fft() && spec.family.is_fallback_entry();
+            let scalar = spec.family.is_fft() && spec.family.is_scalar_entry();
             let complex = matches!(spec.family, Family::FftC32 | Family::FftCq15)
-                || (fallback && spec.name.starts_with("fft_"));
-            let real =
-                spec.family == Family::RealFft || (fallback && spec.name.starts_with("rfft_"));
-            assert_eq!(
-                fallback,
-                spec.name.ends_with("_fallback") && (complex || real)
-            );
+                || (scalar && spec.name.starts_with("fft_"));
+            let real = spec.family == Family::RealFft || (scalar && spec.name.starts_with("rfft_"));
+            assert_eq!(scalar, spec.name.ends_with("_scalar") && (complex || real));
             assert_eq!(complex, spec.name.starts_with("fft_"), "{}", spec.name);
             assert_eq!(real, spec.name.starts_with("rfft_"), "{}", spec.name);
             let fft = spec.family.is_fft();

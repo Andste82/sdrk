@@ -2,7 +2,7 @@
 //! interpolation at `mu = 0` (the input samples themselves) and at `mu = 0.5` (exact on a cubic),
 //! a constant input, lock on clean signals at integer `sps` (Gardner and Mueller–Müller, real
 //! and complex), block-size invariance (also with a full output), `reset`, non-finite input and
-//! the thread-safety of the public types. The comparison of `Fallback` with `Reference` runs
+//! the thread-safety of the public types. The comparison of `Scalar` with `Reference` runs
 //! only with the feature `reference`.
 
 #![allow(
@@ -18,7 +18,7 @@
 )]
 
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncGains, SymbolSyncState, Ted};
-use sdrk_core::{C32, CQ15, Delay, Error, Fallback, Progress, Q15, Ratio, RatioKind, Timing};
+use sdrk_core::{C32, CQ15, Delay, Error, Progress, Q15, Ratio, RatioKind, Scalar, Timing};
 use sdrk_device::{ErrorKind, SdrkError};
 
 const DAMP: f64 = core::f64::consts::FRAC_1_SQRT_2;
@@ -262,13 +262,13 @@ fn interpolation_at_mu_zero_returns_the_input_sample() {
     for ted in [Ted::Gardner, Ted::MuellerMuller] {
         for sps in [2.0, 3.0, 4.0, 7.0] {
             let mut s = state::<f32>(sps, ted, 1e290);
-            let y = whole(&Fallback, &mut s, &x);
+            let y = whole(&Scalar, &mut s, &x);
             let step = sps as usize;
             let expect: Vec<f32> = x[1..x.len() - 2].iter().step_by(step).copied().collect();
             assert_eq!(bits_r(&y), bits_r(&expect), "{ted:?} {sps}");
             assert_eq!(s.sps_estimate(), sps);
             let mut s = state::<C32>(sps, ted, 1e290);
-            let y = whole(&Fallback, &mut s, &xc);
+            let y = whole(&Scalar, &mut s, &xc);
             let expect: Vec<C32> = xc[1..xc.len() - 2].iter().step_by(step).copied().collect();
             assert_eq!(bits_c(&y), bits_c(&expect), "{ted:?} {sps}");
         }
@@ -283,7 +283,7 @@ fn interpolation_is_exact_on_a_cubic() {
     let p = |x: f64| 0.3 + 0.02 * x - 0.0004 * x * x + 0.000_002 * x * x * x;
     let x: Vec<f32> = (0..200).map(|n| p(f64::from(n)) as f32).collect();
     let mut s = state::<f32>(2.5, Ted::Gardner, 1e290);
-    let y = whole(&Fallback, &mut s, &x);
+    let y = whole(&Scalar, &mut s, &x);
     assert_eq!(y.len(), 79);
     for (k, &v) in y.iter().enumerate() {
         let t = 1.0 + 2.5 * k as f64;
@@ -297,14 +297,14 @@ fn constant_input_gives_the_constant() {
         let x = vec![c; 1000];
         for ted in [Ted::Gardner, Ted::MuellerMuller] {
             let mut s = state::<f32>(4.0, ted, 1.0);
-            let y = whole(&Fallback, &mut s, &x);
+            let y = whole(&Scalar, &mut s, &x);
             // Strobes at 1, 5, ..., 997 (the last needs x[999]).
             assert_eq!(y.len(), 250);
             assert!(y.iter().all(|&v| v == c), "{c} {ted:?}");
             assert_eq!(s.sps_estimate(), 4.0);
             let xc = vec![C32::new(c, -c); 1000];
             let mut s = state::<C32>(4.0, ted, 1.0);
-            let y = whole(&Fallback, &mut s, &xc);
+            let y = whole(&Scalar, &mut s, &xc);
             assert_eq!(y.len(), 250);
             assert!(y.iter().all(|&v| v == C32::new(c, -c)));
         }
@@ -338,7 +338,7 @@ fn clean_signals_at_integer_sps_lock() {
         let offset = 1.0 + 0.5 * sps;
         let x = real_signal(11, sps, offset, 1300);
         let mut s = state::<f32>(sps, Ted::Gardner, 2.0);
-        let y = whole(&Fallback, &mut s, &x);
+        let y = whole(&Scalar, &mut s, &x);
         assert!(
             worst_real(&y, 200) < 0.02,
             "gardner f32 {sps}: {}",
@@ -348,7 +348,7 @@ fn clean_signals_at_integer_sps_lock() {
 
         let x = qpsk_signal(12, sps, offset, 1300);
         let mut s = state::<C32>(sps, Ted::Gardner, 4.0);
-        let y = whole(&Fallback, &mut s, &x);
+        let y = whole(&Scalar, &mut s, &x);
         assert!(
             worst_complex(&y, 200) < 0.02,
             "gardner c32 {sps}: {}",
@@ -362,7 +362,7 @@ fn clean_signals_at_integer_sps_lock() {
         let offset = if sps == 2.0 { 1.0 } else { 1.0 + 0.25 * sps };
         let x = qpsk_signal(12, sps, offset, 1300);
         let mut s = state::<C32>(sps, Ted::MuellerMuller, 2.0);
-        let y = whole(&Fallback, &mut s, &x);
+        let y = whole(&Scalar, &mut s, &x);
         assert!(
             worst_complex(&y, 200) < 0.02,
             "mm c32 {sps}: {}",
@@ -371,7 +371,7 @@ fn clean_signals_at_integer_sps_lock() {
 
         let x = real_signal(13, sps, offset, 1300);
         let mut s = state::<f32>(sps, Ted::MuellerMuller, 1.0);
-        let y = whole(&Fallback, &mut s, &x);
+        let y = whole(&Scalar, &mut s, &x);
         assert!(
             worst_real(&y, 200) < 0.02,
             "mm f32 {sps}: {}",
@@ -380,7 +380,7 @@ fn clean_signals_at_integer_sps_lock() {
         // Half a symbol off is the hang point: a strobe on every transition.
         let x = real_signal(13, sps, 1.0 + 0.5 * sps, 1300);
         let mut s = state::<f32>(sps, Ted::MuellerMuller, 1.0);
-        let y = whole(&Fallback, &mut s, &x);
+        let y = whole(&Scalar, &mut s, &x);
         assert!(worst_real(&y, 200) > 0.5, "mm f32 {sps} hang point");
     }
 }
@@ -399,7 +399,7 @@ fn the_integrator_tracks_a_rate_offset() {
         .map(|n| smooth(&a, sps, 2.0, f64::from(n)) as f32)
         .collect();
     let mut s = state::<f32>(4.0, Ted::Gardner, 2.0);
-    let y = whole(&Fallback, &mut s, &x);
+    let y = whole(&Scalar, &mut s, &x);
     assert!(worst_real(&y, 500) < 0.03, "{}", worst_real(&y, 500));
     assert!(
         (s.sps_estimate() - sps).abs() < 1e-3,
@@ -413,7 +413,7 @@ fn the_integrator_tracks_a_rate_offset() {
     let mut highest = 0.0f64;
     let mut pos = 0;
     while pos < x.len() {
-        pos += Fallback
+        pos += Scalar
             .symbol_sync(&mut s, &x[pos..], &mut out)
             .unwrap()
             .consumed;
@@ -447,21 +447,21 @@ fn chunking_does_not_change_the_output() {
         for (i, sps) in [2.0, 4.1, 7.3].into_iter().enumerate() {
             let x = noisy_real(30 + i as u64, sps);
             let mut s = state::<f32>(sps, ted, 2.0);
-            let a = whole(&Fallback, &mut s, &x);
+            let a = whole(&Scalar, &mut s, &x);
             let end = s;
             for plan in 0..5 {
                 let mut s = state::<f32>(sps, ted, 2.0);
-                let b = chunked(&Fallback, &mut s, &x, 700 + plan);
+                let b = chunked(&Scalar, &mut s, &x, 700 + plan);
                 assert_eq!(bits_r(&a), bits_r(&b), "{ted:?} {sps} {plan}");
                 assert_eq!(s, end);
             }
             let x = noisy_qpsk(40 + i as u64, sps);
             let mut s = state::<C32>(sps, ted, 2.0);
-            let a = whole(&Fallback, &mut s, &x);
+            let a = whole(&Scalar, &mut s, &x);
             let end = s;
             for plan in 0..5 {
                 let mut s = state::<C32>(sps, ted, 2.0);
-                let b = chunked(&Fallback, &mut s, &x, 800 + plan);
+                let b = chunked(&Scalar, &mut s, &x, 800 + plan);
                 assert_eq!(bits_c(&a), bits_c(&b), "{ted:?} {sps} {plan}");
                 assert_eq!(s, end);
             }
@@ -474,13 +474,13 @@ fn a_full_output_leaves_the_rest_of_the_input() {
     let x = noisy_real(50, 4.0);
     let mut s = state::<f32>(4.0, Ted::Gardner, 2.0);
     let mut out = [0.0f32; 10];
-    let p = Fallback.symbol_sync(&mut s, &x, &mut out).unwrap();
+    let p = Scalar.symbol_sync(&mut s, &x, &mut out).unwrap();
     assert_eq!(p.produced, 10);
     // Strobe 10 is near input sample 41 and its mid sample near 43: the window of the mid
     // sample starts near 42, and everything before it is consumed.
     assert!((38..=44).contains(&p.consumed), "{p:?}");
     let mut empty: [f32; 0] = [];
-    let q = Fallback
+    let q = Scalar
         .symbol_sync(&mut s, &x[p.consumed..], &mut empty)
         .unwrap();
     assert_eq!(
@@ -492,7 +492,7 @@ fn a_full_output_leaves_the_rest_of_the_input() {
     );
     // Short input: everything is taken into the history, nothing comes out yet.
     let mut s = state::<f32>(4.0, Ted::Gardner, 2.0);
-    let p = Fallback.symbol_sync(&mut s, &x[..3], &mut out).unwrap();
+    let p = Scalar.symbol_sync(&mut s, &x[..3], &mut out).unwrap();
     assert_eq!(
         p,
         Progress {
@@ -500,7 +500,7 @@ fn a_full_output_leaves_the_rest_of_the_input() {
             produced: 0
         }
     );
-    let p = Fallback.symbol_sync(&mut s, &x[3..4], &mut out).unwrap();
+    let p = Scalar.symbol_sync(&mut s, &x[3..4], &mut out).unwrap();
     assert_eq!(
         p,
         Progress {
@@ -517,11 +517,11 @@ fn reset_restarts_the_loop() {
     for ted in [Ted::Gardner, Ted::MuellerMuller] {
         let fresh = state::<C32>(4.1, ted, 2.0);
         let mut s = fresh;
-        let a = whole(&Fallback, &mut s, &x);
+        let a = whole(&Scalar, &mut s, &x);
         assert_ne!(s, fresh);
         s.reset();
         assert_eq!(s, fresh);
-        let b = whole(&Fallback, &mut s, &x);
+        let b = whole(&Scalar, &mut s, &x);
         assert_eq!(bits_c(&a), bits_c(&b));
     }
 }
@@ -536,7 +536,7 @@ fn non_finite_input_does_not_derail_the_loop() {
             *v = bad;
         }
         let mut s = state::<f32>(4.0, Ted::Gardner, 2.0);
-        let y = whole(&Fallback, &mut s, &x);
+        let y = whole(&Scalar, &mut s, &x);
         assert!((1495..=1505).contains(&y.len()), "{bad} {}", y.len());
         assert!(s.sps_estimate().is_finite());
         assert!(worst_real(&y, 200) < 0.02, "{bad}");
@@ -545,7 +545,7 @@ fn non_finite_input_does_not_derail_the_loop() {
             *v = C32::new(bad, -bad);
         }
         let mut s = state::<C32>(4.0, Ted::MuellerMuller, 2.0);
-        let y = whole(&Fallback, &mut s, &xc);
+        let y = whole(&Scalar, &mut s, &xc);
         assert!((1495..=1505).contains(&y.len()));
         assert!(worst_complex(&y, 200) < 0.02, "{bad}");
     }
@@ -567,10 +567,10 @@ mod against_the_reference {
 
     /// A wide loop with a small detector gain and impulses in the input, so that both clamps
     /// of the loop (the integrator at `max_deviation` and the proportional step at a quarter
-    /// period) act often: the fallback takes them as branches (issue #169), the reference as
+    /// period) act often: the scalar takes them as branches (issue #169), the reference as
     /// written.
     #[test]
-    fn fallback_equals_reference_with_the_clamps_active() {
+    fn scalar_equals_reference_with_the_clamps_active() {
         for ted in [Ted::Gardner, Ted::MuellerMuller] {
             for (i, sps) in [2.0, 4.1, 8.0, 10.1].into_iter().enumerate() {
                 let mut x = noisy_qpsk(120 + i as u64, sps);
@@ -581,12 +581,12 @@ mod against_the_reference {
                 }
                 let mut a = SymbolSyncState::<C32>::new(sps, ted, 0.1, DAMP, 0.05, 0.05).unwrap();
                 let mut b = a;
-                let ya = whole(&Fallback, &mut a, &x);
+                let ya = whole(&Scalar, &mut a, &x);
                 let yb = whole(&Reference, &mut b, &x);
                 assert_eq!(bits_c(&ya), bits_c(&yb), "{ted:?} {sps}");
                 assert_eq!(a, b);
                 let mut c = SymbolSyncState::<C32>::new(sps, ted, 0.1, DAMP, 0.05, 0.05).unwrap();
-                let yc = chunked(&Fallback, &mut c, &x, 990 + i as u64);
+                let yc = chunked(&Scalar, &mut c, &x, 990 + i as u64);
                 assert_eq!(bits_c(&ya), bits_c(&yc), "{ted:?} {sps} chunked");
 
                 let mut x = noisy_real(130 + i as u64, sps);
@@ -597,7 +597,7 @@ mod against_the_reference {
                 }
                 let mut a = SymbolSyncState::<f32>::new(sps, ted, 0.1, DAMP, 0.05, 0.05).unwrap();
                 let mut b = a;
-                let ya = whole(&Fallback, &mut a, &x);
+                let ya = whole(&Scalar, &mut a, &x);
                 let yb = whole(&Reference, &mut b, &x);
                 assert_eq!(bits_r(&ya), bits_r(&yb), "{ted:?} {sps} real");
                 assert_eq!(a, b);
@@ -606,7 +606,7 @@ mod against_the_reference {
     }
 
     #[test]
-    fn fallback_equals_reference() {
+    fn scalar_equals_reference() {
         for ted in [Ted::Gardner, Ted::MuellerMuller] {
             for (i, sps) in [2.0, 4.1, 10.1].into_iter().enumerate() {
                 let mut x = noisy_real(80 + i as u64, sps);
@@ -614,7 +614,7 @@ mod against_the_reference {
                 x[900] = f32::INFINITY;
                 let mut a = state::<f32>(sps, ted, 2.0);
                 let mut b = a;
-                let ya = whole(&Fallback, &mut a, &x);
+                let ya = whole(&Scalar, &mut a, &x);
                 let yb = whole(&Reference, &mut b, &x);
                 assert_eq!(bits_r(&ya), bits_r(&yb), "{ted:?} {sps}");
                 assert_eq!(a, b);
@@ -626,7 +626,7 @@ mod against_the_reference {
                 x[700] = C32::new(f32::NAN, 0.0);
                 let mut a = state::<C32>(sps, ted, 2.0);
                 let mut b = a;
-                let ya = whole(&Fallback, &mut a, &x);
+                let ya = whole(&Scalar, &mut a, &x);
                 let yb = whole(&Reference, &mut b, &x);
                 assert_eq!(bits_c(&ya), bits_c(&yb), "{ted:?} {sps}");
                 assert_eq!(a, b);

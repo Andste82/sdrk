@@ -30,7 +30,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -72,7 +72,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -105,7 +105,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -116,12 +116,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -137,14 +137,14 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
 ## Scope
 
 **In:**
-- the kernels `differential_detect` (`C32`) and `moving_sum` (`f32`, `C32`) in `sdrk_core::kernels::ofdm`, Fallback, Reference, facade delegation, SIMD paths on every level (shared conventions §D), contract rows;
+- the kernels `differential_detect` (`C32`) and `moving_sum` (`f32`, `C32`) in `sdrk_core::kernels::ofdm`, Scalar, Reference, facade delegation, SIMD paths on every level (shared conventions §D), contract rows;
 - the parameter `conjugate_b` of `mul` (all types of `mul`);
 - the kinds `to_lanes`, `fft`, `differential_demod`, `moving_sum`, `subcarrier_demap` with their blocks, and the composite `ofdm_demod` (§8);
 - the parameter `bit_order` of `symbol_demap` (the same parameter of `symbol_map` is M58.1);
@@ -160,7 +160,7 @@ General rules of M19 and M29 apply. New kernels follow the shared conventions §
 
 ### 1. Kernel `differential_detect` and kind `differential_demod`
 
-`y[n] = x[n] · conj(x[n − D])`, the product of the `mul` fallback (both products before the sum, no FMA, R6.5), for a lag `D ≥ 1`. The kernel keeps the last `D` inputs as state (block-size invariant, R6.2). On a stream the lag is in samples; on lanes it is in **steps** and applies per lane (`D` steps of `W` lanes kept).
+`y[n] = x[n] · conj(x[n − D])`, the product of the `mul` scalar (both products before the sum, no FMA, R6.5), for a lag `D ≥ 1`. The kernel keeps the last `D` inputs as state (block-size invariant, R6.2). On a stream the lag is in samples; on lanes it is in **steps** and applies per lane (`D` steps of `W` lanes kept).
 
 - **Normalisation** (`normalize`): `none` (the product), `unit` (`y / |y|`, a zero product stays 0; one `sqrt_f32` and one division) or `power` (`y / (|x[n−D]|^2)`, the zero threshold of M55 §2.1). Soft bits of DQPSK use `none` (the amplitude is the reliability); `unit` is for displays and phase statistics.
 - **Phase offset** (`phase_offset_deg`, build): a fixed rotation of the output by a constant factor (π/4-DQPSK puts the decision points on the axes with −45°). Exact for multiples of 90° (shared conventions §A), otherwise one complex product with a factor rounded once.
@@ -239,7 +239,7 @@ General rules of M19 and M29 apply. New kernels follow the shared conventions §
 
 - `differential_detect`: lane-parallel over samples or lanes; SIMD on every level, the product order of `mul`. Reference row: VOLK `volk_32fc_x2_multiply_conjugate_32fc` (same work).
 - `moving_sum`: SIMD on the recomputation tree and the update; reference row: none fair (VOLK has no sliding sum); information row: a C loop.
-- `cargo measure` entries `differential_detect_2048`, `moving_sum_504`, each with `_fallback`; block entries for `to_lanes`, `fft` (lanes), `subcarrier_demap` with the DAB preset. Cycles per sample as in M13.1; `cargo xtask count --platform wasm32` for `simd128`.
+- `cargo measure` entries `differential_detect_2048`, `moving_sum_504`, each with `_scalar`; block entries for `to_lanes`, `fft` (lanes), `subcarrier_demap` with the DAB preset. Cycles per sample as in M13.1; `cargo xtask count --platform wasm32` for `simd128`.
 
 ### 10. Decisions to confirm before the work starts
 
@@ -251,8 +251,8 @@ General rules of M19 and M29 apply. New kernels follow the shared conventions §
 
 Seeds 930 … 939.
 
-1. **Golden cases** (`tests/golden/sdrk_golden/cases/ofdm.py`, seeds 930 to 933): `differential_detect` (stream, lag 1 and 2048; lanes, lag 1 with frame reset), `moving_sum` (`f32` and `C32`, L 504 and 2656, 10^5 samples, the drift bound of the schedule), `subcarrier_demap/dab_mode1` (the index table), `ofdm_demod/dab_mode1` (model frames to soft bits), `symbol_demap` `planar`; through the facade, `Fallback` and `Reference`, `==`, in 20 block orders.
-2. **SIMD** (`sdrk-backend-simd/tests/ofdm.rs`, seed 934): every level equals the fallback bit for bit, including NaN, ±∞ and subnormal inputs.
+1. **Golden cases** (`tests/golden/sdrk_golden/cases/ofdm.py`, seeds 930 to 933): `differential_detect` (stream, lag 1 and 2048; lanes, lag 1 with frame reset), `moving_sum` (`f32` and `C32`, L 504 and 2656, 10^5 samples, the drift bound of the schedule), `subcarrier_demap/dab_mode1` (the index table), `ofdm_demod/dab_mode1` (model frames to soft bits), `symbol_demap` `planar`; through the facade, `Scalar` and `Reference`, `==`, in 20 block orders.
+2. **SIMD** (`sdrk-backend-simd/tests/ofdm.rs`, seed 934): every level equals the scalar bit for bit, including NaN, ±∞ and subnormal inputs.
 3. **Receive chain on model frames** (seed 935): the Python model writes 10 DAB mode I frames from random bits (time-domain samples, stored as a golden case); `to_lanes` → `fft` → `differential_demod` → `subcarrier_demap` → `symbol_demap`: the hard decisions equal the bits; the step tags count 0 … 75 per frame with the frame-start bit on step 0. (The loop with the sdrk transmitter is a test of M58.1.)
 4. **DQPSK in noise** (seed 936): the frames of test 3 with AWGN of the testkit at Es/N0 4 to 12 dB: the bit error rate within 1.1 times the theory of differentially detected QPSK; `window_offset` of −guard/2 changes nothing without a channel.
 5. **Chunk invariance** (seed 937): tests 3 and 4 in 20 chunk plans equal the whole run (R6.2).
@@ -264,13 +264,13 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-co
 
 ## Deliverables checklist
 
-- [ ] Kernels `differential_detect` and `moving_sum` (Fallback, Reference, facade, SIMD on every level, `docs/kernels.md` contract rows, `docs/backends.md`)
+- [ ] Kernels `differential_detect` and `moving_sum` (Scalar, Reference, facade, SIMD on every level, `docs/kernels.md` contract rows, `docs/backends.md`)
 - [ ] `mul` parameter `conjugate_b`
 - [ ] Lane step tags, `readLaneTags`, `Lanes` as `ChainItem` (`docs/blocks.md`, `docs/pipeline.md`)
 - [ ] Kinds `to_lanes`, `fft`, `differential_demod`, `moving_sum`, `subcarrier_demap`; composite `ofdm_demod`; `bit_order` of `symbol_demap`
 - [ ] `sdrk_proto::dab` with the mode I constants and presets (each with its clause of EN 300 401)
 - [ ] Golden cases (seeds 930 to 933), Python model `ofdm.py`, tests 1 to 6
-- [ ] `cargo measure` entries with `_fallback` entries, `docs/performance.md`
+- [ ] `cargo measure` entries with `_scalar` entries, `docs/performance.md`
 - [ ] `docs/milestones/README.md` row; `docs/blocks.md` reserved names (the reserved rows become entries); CHANGELOG; decisions log
 
 ## Status

@@ -1,12 +1,12 @@
 //! `stereo_matrix`: `l = s + 2 d`, `r = s - 2 d` of every `(s, d)` sample, bit-exact with the
-//! fallback (D108 to D110: the matrix is the only SIMD kernel of the stereo milestone; the
+//! scalar (D108 to D110: the matrix is the only SIMD kernel of the stereo milestone; the
 //! phase of every sample of `stereo_pll` depends on the previous detector output, so the PLL
 //! has no SIMD branch).
 //!
 //! `C32`: two vectors of interleaved floats are unzipped into the `s` and `d` vectors,
 //! `d2 = d + d`, `l = s + d2` and `r = s - d2` follow in this order (one rounding each, no
 //! fused operation), and the zips write `l r l r ...` back. The operations are those of the
-//! fallback on every lane, so NaN, infinities, `-0` and denormals give the same bits. On x86
+//! scalar on every lane, so NaN, infinities, `-0` and denormals give the same bits. On x86
 //! the unzip is `shufps` and the zip `unpcklps`/`unpckhps`, which work within 128-bit lanes
 //! and cancel each other (the arithmetic acts on every lane alike), so no cross-lane
 //! permutation is needed at AVX2 and AVX-512 (SSE2 included); SIMD128 uses the generic unzip
@@ -19,8 +19,8 @@
 //!   is `sat16`, and the unpacks interleave. Both packs and unpacks work within 128-bit lanes
 //!   and cancel each other: the output of two input vectors is in order at every width.
 //! - SIMD128: no branch (D158). The version with `i32x4.dot_i16x8_s`, `i16x8.narrow_i32x4_s`
-//!   and a shuffle took 5.90 instructions per sample against 5.40 for the compiled fallback,
-//!   so `CQ15` runs the fallback there, bit for bit the same result.
+//!   and a shuffle took 5.90 instructions per sample against 5.40 for the compiled scalar,
+//!   so `CQ15` runs the scalar there, bit for bit the same result.
 //! - NEON (`C32` and `CQ15`): `ld2`, the operations and `st2` (`C32`: the three float
 //!   operations; `CQ15`: the saturating chains `qadd(qadd(s, d), d)` and
 //!   `qsub(qsub(s, d), d)`). The chain equals `sat16(s + 2 d)`: if `s + d` is in range the
@@ -28,15 +28,15 @@
 //!   the second step pushes the same way, so the result is the same limit that `s + 2 d` is
 //!   beyond. Likewise for the difference. The exhaustive sweep over all 2^32 pairs
 //!   (`tests/stereo_matrix_sweep.rs`, ignored, nightly) proves it. LLVM compiles the
-//!   fallback's loop to the same instructions (1.00 of its cycles on both core models, O2,
+//!   scalar's loop to the same instructions (1.00 of its cycles on both core models, O2,
 //!   D2972); the paths stay as the explicit form, which keeps the speed independent of the
 //!   compiler's auto-vectorisation (D3019, restored by D3020).
 //!
-//! The rest of a block (fewer than one step) and every level without a path run the fallback.
+//! The rest of a block (fewer than one step) and every level without a path run the scalar.
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
 use sdrk_core::kernels::stereo::StereoMatrix;
-use sdrk_core::{C32, CQ15, Fallback, Result};
+use sdrk_core::{C32, CQ15, Result, Scalar};
 
 use crate::Simd;
 use crate::level::dispatch_fn;
@@ -54,7 +54,7 @@ fn matrix_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], done: &mut 
             return;
         }
         if let Some(t) = level.as_avx2() {
-            // Also in a build with AVX2, whose fallback (`matrix_x86`, D3005) compiles to the
+            // Also in a build with AVX2, whose scalar (`matrix_x86`, D3005) compiles to the
             // same 256-bit shuffles (0.323 / 0.451 against 0.322 / 0.451 cycles per sample,
             // D3011): the explicit form is kept (D3019, D3020).
             *done = x86::matrix_f32_avx2(t, input, out);
@@ -159,14 +159,14 @@ impl StereoMatrix<CQ15> for Simd {
     }
 }
 
-/// The samples from `done` on, by the fallback.
+/// The samples from `done` on, by the scalar.
 fn finish<T>(input: &[T], output: &mut [T], done: usize) -> Result<()>
 where
-    Fallback: StereoMatrix<T>,
+    Scalar: StereoMatrix<T>,
     T: sdrk_core::ComplexSample,
 {
     match (input.get(done..), output.get_mut(done..)) {
-        (Some(i), Some(o)) if !i.is_empty() => Fallback.stereo_matrix(i, o),
+        (Some(i), Some(o)) if !i.is_empty() => Scalar.stereo_matrix(i, o),
         _ => Ok(()),
     }
 }

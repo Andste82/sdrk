@@ -32,7 +32,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -74,7 +74,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -107,7 +107,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -118,12 +118,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -139,15 +139,15 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
 ## Scope
 
 **In:**
-- the kernel `viterbi` in `sdrk_core::kernels::conv` (§2): soft-decision decoding of a zero-tail block of a convolutional code with K = 3 to 9 and n = 2 to 4 outputs per input bit, `i8` soft input with erasures, `i16` path metrics in modulo arithmetic, a fixed tie rule, packed decisions in caller storage; the soft quantizer `viterbi_quantize` (`f32` to `i8`); Fallback, Reference, facade delegation, contract row and section in `docs/kernels.md`, the SIMD path on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`; §10);
-- the encoder `convolutional_encode` in the same module (Fallback and facade; SIMD in the backlog, §11);
+- the kernel `viterbi` in `sdrk_core::kernels::conv` (§2): soft-decision decoding of a zero-tail block of a convolutional code with K = 3 to 9 and n = 2 to 4 outputs per input bit, `i8` soft input with erasures, `i16` path metrics in modulo arithmetic, a fixed tie rule, packed decisions in caller storage; the soft quantizer `viterbi_quantize` (`f32` to `i8`); Scalar, Reference, facade delegation, contract row and section in `docs/kernels.md`, the SIMD path on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`; §10);
+- the encoder `convolutional_encode` in the same module (Scalar and facade; SIMD in the backlog, §11);
 - generic bit helpers in `sdrk-proto` (§3): `sdrk_proto::lfsr` (Fibonacci LFSR up to degree 32, the additive scrambler of bits and the sign flip of soft bits), `sdrk_proto::fec` (the multiplicative block interleaver, the index puncturing rule), `sdrk_proto::crc::crc_bits` (a CRC of width 1 to 32 over any number of bits, with the existing byte CRCs as presets that keep their tables);
 - `sdrk_proto::tetra` (§1, §4): the facts of EN 300 392-2 needed here as constants with their clause, the BSCH chain as bit functions, the SYNC PDU and D-MLE-SYNC parser with JSON;
 - the composite block `TetraBschDecodeBlock` and the kind `tetra_bsch_decode` (§5), the block `TetraParseBlock` and the kind `tetra_parse` (§6), with `docs/blocks.md`, `docs/pipeline.md`, `docs/timing.md`, the schema and the WASM kind list;
@@ -221,9 +221,9 @@ pub trait Viterbi {
 }
 ```
 
-Errors: `BufferTooSmall` for short `decisions` or `out`, `InvalidParameter` for `soft.len() != n · out.len()` or `steps < k - 1`. The exact generic form follows the kernel pattern of M02 (trait in the module, `Fallback`, `Reference`, the facade `Sdrk` through `delegate!`, `backend_for("viterbi", ..)`).
+Errors: `BufferTooSmall` for short `decisions` or `out`, `InvalidParameter` for `soft.len() != n · out.len()` or `steps < k - 1`. The exact generic form follows the kernel pattern of M02 (trait in the module, `Scalar`, `Reference`, the facade `Sdrk` through `delegate!`, `backend_for("viterbi", ..)`).
 
-**Reference.** The textbook decoder with `i64` metrics, the same start metrics and the same tie rule, no modulo arithmetic; by the bound above its decisions are those of the fallback. The contract is **bit-exact**: decisions, output and `margin` equal on every backend and level and to the reference.
+**Reference.** The textbook decoder with `i64` metrics, the same start metrics and the same tie rule, no modulo arithmetic; by the bound above its decisions are those of the scalar. The contract is **bit-exact**: decisions, output and `margin` equal on every backend and level and to the reference.
 
 ### 3. Generic bit helpers (`sdrk-proto`, `no_std`, no heap)
 
@@ -284,11 +284,11 @@ Tolerance: `exact` (integers) for every case. The Rust golden tests also run eac
 
 ### 10. Cost, SIMD plan and reference rows
 
-**Entries (M13.1: cycles are the speed measure).** `cargo measure` entries `viterbi_k5n4` (TETRA, 80 and 288 steps), `viterbi_k7n2` and `viterbi_k7n4` (512 steps), each with its `_fallback` (the D321 floor), per decoded bit; `viterbi_quantize` per value; `tetra_bsch_decode_block` per input sample at 4 samples per symbol (stages 1 to 5, a synchronization burst in every slot).
+**Entries (M13.1: cycles are the speed measure).** `cargo measure` entries `viterbi_k5n4` (TETRA, 80 and 288 steps), `viterbi_k7n2` and `viterbi_k7n4` (512 steps), each with its `_scalar` (the D321 floor), per decoded bit; `viterbi_quantize` per value; `tetra_bsch_decode_block` per input sample at 4 samples per symbol (stages 1 to 5, a synchronization burst in every slot).
 
-**SIMD plan (`sdrk-backend-simd`, shared conventions §D).** The add-compare-select of all states of a step is lane-parallel: `i16` lanes, 8 per 128-bit vector (`sse2`, `sse4.2`, `neon`, `simd128`), 16 per 256-bit (`avx2`), 32 per 512-bit (`avx512`); K = 5 (16 states) is two 128-bit vectors or one 256-bit vector, K = 7 (64 states) eight or four. The butterfly form (states `2j` and `2j + 1` from predecessors `j` and `j + 2^(k-2)`) needs the even/odd deinterleave of the new metrics (a shuffle per level). The branch metrics of a step take 2^n values; they are computed once per step and distributed to the states by a per-code table (a byte shuffle, `pshufb` / `vqtbl1q_u8` / `i8x16.swizzle`, on the `i16` pairs). Comparisons by the sign of the wrapping difference; decisions from the compare masks (`movemask`, a narrowing on `neon`, `i8x16.bitmask`), written as the packed words of §2. Lanes beyond the state count (K = 3: 4 states) are masked. The traceback is serial (one table lookup per bit) and stays scalar. `viterbi_quantize` is lane-parallel (`cvt` with round-to-nearest-even, saturating narrow). Every level is bit-identical to the fallback (integer arithmetic, a fixed order); D321 is a quality gate: a slower path is improved, not removed.
+**SIMD plan (`sdrk-backend-simd`, shared conventions §D).** The add-compare-select of all states of a step is lane-parallel: `i16` lanes, 8 per 128-bit vector (`sse2`, `sse4.2`, `neon`, `simd128`), 16 per 256-bit (`avx2`), 32 per 512-bit (`avx512`); K = 5 (16 states) is two 128-bit vectors or one 256-bit vector, K = 7 (64 states) eight or four. The butterfly form (states `2j` and `2j + 1` from predecessors `j` and `j + 2^(k-2)`) needs the even/odd deinterleave of the new metrics (a shuffle per level). The branch metrics of a step take 2^n values; they are computed once per step and distributed to the states by a per-code table (a byte shuffle, `pshufb` / `vqtbl1q_u8` / `i8x16.swizzle`, on the `i16` pairs). Comparisons by the sign of the wrapping difference; decisions from the compare masks (`movemask`, a narrowing on `neon`, `i8x16.bitmask`), written as the packed words of §2. Lanes beyond the state count (K = 3: 4 states) are masked. The traceback is serial (one table lookup per bit) and stays scalar. `viterbi_quantize` is lane-parallel (`cvt` with round-to-nearest-even, saturating narrow). Every level is bit-identical to the scalar (integer arithmetic, a fixed order); D321 is a quality gate: a slower path is improved, not removed.
 
-**Reference rows (D32).** For `viterbi_k7n2`: VOLK `volk_8u_x4_conv_k7_r2_8u` (the Spiral decoder, K = 7, rate 1/2, `u8` metrics with renormalization; generic, SSE and NEON variants; already in the reference build) as the reference of the SIMD levels with the same work per bit (64 states, 2 outputs), and its generic variant as the reference of `viterbi_k7n2_fallback`. For `viterbi_k5n4` and `viterbi_k7n4`: GNU Radio `gr::fec::code::cc_decoder` (configurable constraint length, rate and generators; to be checked against its source when the translation is made; GPL, a pinned C translation `benches/refs/gr-cc-decoder.c` as the other GNU Radio references) as the scalar reference. The rows are measured in simulated cycles per decoded bit on the reference and counter model of every level (M13.1); instruction counts stand only for `simd128`. Gaps above 10 % are recorded as open items, there is no acceptance gate against a library.
+**Reference rows (D32).** For `viterbi_k7n2`: VOLK `volk_8u_x4_conv_k7_r2_8u` (the Spiral decoder, K = 7, rate 1/2, `u8` metrics with renormalization; generic, SSE and NEON variants; already in the reference build) as the reference of the SIMD levels with the same work per bit (64 states, 2 outputs), and its generic variant as the reference of `viterbi_k7n2_scalar`. For `viterbi_k5n4` and `viterbi_k7n4`: GNU Radio `gr::fec::code::cc_decoder` (configurable constraint length, rate and generators; to be checked against its source when the translation is made; GPL, a pinned C translation `benches/refs/gr-cc-decoder.c` as the other GNU Radio references) as the scalar reference. The rows are measured in simulated cycles per decoded bit on the reference and counter model of every level (M13.1); instruction counts stand only for `simd128`. Gaps above 10 % are recorded as open items, there is no acceptance gate against a library.
 
 ### 11. Algorithm review against the goals of SDRk
 
@@ -311,9 +311,9 @@ Tolerance: `exact` (integers) for every case. The Rust golden tests also run eac
 
 Seeds 910 … 929.
 
-1. **Golden cases** of §9 through the facade, `Fallback` and `Reference` (`sdrk-testkit/tests/golden_m57.rs`), `==`, in 20 block orders.
+1. **Golden cases** of §9 through the facade, `Scalar` and `Reference` (`sdrk-testkit/tests/golden_m57.rs`), `==`, in 20 block orders.
 2. **Unit tests of `viterbi`** (`sdrk-core/tests/kernels_m57.rs`, seed 916): `ConvCode::new` rejects K outside 3 to 9, fewer than 2 or more than 4 generators, a generator without bit 0 or bit k - 1; buffer and length errors; for every preset and 1000 random blocks without noise the output equals the input; an all-erasure input decodes to all zeros (the tie rule) with `margin` 0; the start metric -B of §2 makes the decoder equal to an exhaustive zero-start maximum-likelihood search on 1000 short random blocks (12 steps, all 2^12 inputs tried); the free distance `d_free` of every preset is computed in the test by a search, and every pattern of up to `floor((d_free - 1) / 2)` hard errors (soft ±127 flipped) at random positions in a block of 80 steps is corrected (1000 patterns per preset); the modulo comparison equals the `i64` comparison on 10^6 random metric pairs within the spread bound; `viterbi_quantize` rounds half to even, clamps to ±127 and maps NaN to 0.
-3. **SIMD** (`sdrk-backend-simd/tests/conv.rs`, seed 918): every level equals the fallback bit for bit (decisions, output, `margin`) for every preset and K = 3 to 9 on random soft input, including all-erasure and ±127 inputs; `viterbi_quantize` on every level equals the fallback including ±∞ and NaN.
+3. **SIMD** (`sdrk-backend-simd/tests/conv.rs`, seed 918): every level equals the scalar bit for bit (decisions, output, `margin`) for every preset and K = 3 to 9 on random soft input, including all-erasure and ±127 inputs; `viterbi_quantize` on every level equals the scalar including ±∞ and NaN.
 4. **`sdrk-proto` helpers** (`sdrk-proto/tests/fec.rs`, `lfsr.rs`, `crc_bits.rs`, `tetra.rs`; seed 917): `crc_bits` with the presets of the byte CRCs equals them on random messages; `CrcSpec::TETRA` equals the literal model of formulas 8.14 to 8.18; `MultiplicativeInterleaver { 120, 11 }`, `{ 216, 101 }` and `{ 432, 103 }` are permutations, `deinterleave(interleave(x)) == x`, and `new` rejects `gcd(a, K) != 1`; `depuncture(puncture(v))` restores every kept value and erases the others; `Lfsr` with the TETRA taps and e = 0 equals the golden 432 bits; `Lfsr` with the taps of `Prbs5` to `Prbs11` and their seeds gives the bits of `Prbs::next_bit`; `bsch_encode` equals the golden chain; the field tables of §1 cover 510 bits without gaps or overlaps and match tables 9.7 and 9.9 (asserted positions).
 5. **BSCH round trip without noise** (`sdrk-blocks/tests/tetra_blocks.rs`, seed 919): `SyncBurstStream` with 1000 random PDUs at 4 samples per symbol, carrier offsets 0, +1.5 and -2.5 kHz, a symbol timing offset of a quarter symbol: every PDU comes out with `CRC_OK`, unchanged, at the right sample index (±1 symbol), with no extra packet; the carrier error within 30 Hz of the offset.
 6. **BSCH in noise** (seeds 920 to 922): Es/N0 8, 10 and 12 dB (AWGN), offset +1 kHz, 1000 bursts each: the CRC OK rate is recorded; at 12 dB at least 99 %. With `Multipath::mild` at 12 dB the rate is recorded (no limit).
@@ -328,8 +328,8 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-co
 
 ## Deliverables checklist
 
-- [ ] Kernel `viterbi` with `ConvCode` (presets `TETRA`, `K7_R2`, `K7_R4`), `viterbi_quantize`, trait, Fallback (modulo metrics, the tie rule), Reference (`i64`), facade delegation, `backend_for`
-- [ ] `convolutional_encode` (Fallback, facade)
+- [ ] Kernel `viterbi` with `ConvCode` (presets `TETRA`, `K7_R2`, `K7_R4`), `viterbi_quantize`, trait, Scalar (modulo metrics, the tie rule), Reference (`i64`), facade delegation, `backend_for`
+- [ ] `convolutional_encode` (Scalar, facade)
 - [ ] SIMD paths of `viterbi` and `viterbi_quantize` on every level (§10); `backend_for` reports the level
 - [ ] Contract row and section in `docs/kernels.md` (state and output convention, the soft-bit and erasure convention, modulo metrics with the spread bound, the tie rule, packed decisions, bit-exactness)
 - [ ] `sdrk_proto::lfsr`, `sdrk_proto::fec` (`MultiplicativeInterleaver`, `IndexPuncture`), `sdrk_proto::crc::crc_bits` with `CrcSpec` and the presets
@@ -339,7 +339,7 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-co
 - [ ] `sdrk_testkit::tetra::SyncBurstStream`
 - [ ] Golden cases (seeds 910 to 915, 917) and the Python models `conv.py`, `tetra.py`
 - [ ] Tests 1 to 9 (seeds 910 to 926); test 10 run by hand with its numbers in the decisions log
-- [ ] Cycle entries (`cargo measure`; `cargo xtask count --platform wasm32` for `simd128`) with their `_fallback` entries, `docs/performance.md`; the reference rows against VOLK `volk_8u_x4_conv_k7_r2_8u` and GNU Radio `cc_decoder` (`benches/refs/gr-cc-decoder.c`)
+- [ ] Cycle entries (`cargo measure`; `cargo xtask count --platform wasm32` for `simd128`) with their `_scalar` entries, `docs/performance.md`; the reference rows against VOLK `volk_8u_x4_conv_k7_r2_8u` and GNU Radio `cc_decoder` (`benches/refs/gr-cc-decoder.c`)
 - [ ] `docs/milestones/BACKLOG.md`: the generic building blocks entry names M57 for `viterbi`, `convolutional_encode`, `IndexPuncture`, `MultiplicativeInterleaver`, `Lfsr` and `crc_bits`; the next TETRA milestone (AACH, SYSINFO, colour code, upper MAC) as a backlog item
 - [ ] `docs/milestones/README.md`: milestone row, dependency row, seed range 910–929
 - [ ] CHANGELOG, decisions log (the reading of formulas 8.14 to 8.18, the start metrics, `min_score`, the packet layout, the numbers of tests 6, 7 and 10)

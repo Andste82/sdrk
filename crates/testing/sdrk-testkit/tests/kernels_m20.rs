@@ -1,5 +1,5 @@
 //! Tests of the M20 kernels `mag`, `dc_block_real` and `agc` that need the testkit:
-//! block-size invariance over 20 chunk plans, `Fallback`, `Reference` and facade agreement,
+//! block-size invariance over 20 chunk plans, `Scalar`, `Reference` and facade agreement,
 //! the behaviour of the AGC loop, the `mag` sweeps and extreme inputs.
 #![allow(
     clippy::unwrap_used,
@@ -17,7 +17,7 @@ use sdrk::Sdrk;
 use sdrk_core::kernels::agc::{Agc, AgcState};
 use sdrk_core::kernels::demod::{DcBlockReal, DcBlockRealState};
 use sdrk_core::kernels::spectrum::Mag;
-use sdrk_core::{C32, CQ15, Fallback, Progress, Q15, Rate, Reference, Sample};
+use sdrk_core::{C32, CQ15, Progress, Q15, Rate, Reference, Sample, Scalar};
 use sdrk_testkit::{ChunkPlan, Pcg32, bit_exact, check_block_invariance, check_block_tolerance};
 
 const FS: u64 = 48_000;
@@ -139,7 +139,7 @@ fn agc_is_block_size_invariant() {
 }
 
 #[test]
-fn fallback_reference_and_facade_agree() {
+fn scalar_reference_and_facade_agree() {
     let mut rng = Pcg32::new(203, 1);
     let (c32, cq) = (c32_input(&mut rng), cq_input(&mut rng));
 
@@ -150,7 +150,7 @@ fn fallback_reference_and_facade_agree() {
         vec![CQ15::ZERO; N],
         vec![CQ15::ZERO; N],
     );
-    Fallback.agc(&mut sa, &cq, &mut a).unwrap();
+    Scalar.agc(&mut sa, &cq, &mut a).unwrap();
     Reference.agc(&mut sb, &cq, &mut b).unwrap();
     Sdrk.agc(&mut sc, &cq, &mut c).unwrap();
     assert_eq!(bit_exact(&a, &b), None);
@@ -158,13 +158,13 @@ fn fallback_reference_and_facade_agree() {
     assert_eq!(sa, sb);
     assert_eq!(sa, sc);
 
-    // agc C32: the f64 reference stays close to the f32 fallback.
+    // agc C32: the f64 reference stays close to the f32 scalar.
     let (mut sa, mut sb) = (agc32(), agc32());
     let (mut a, mut b) = (vec![C32::ZERO; N], vec![C32::ZERO; N]);
-    Fallback.agc(&mut sa, &c32, &mut a).unwrap();
+    Scalar.agc(&mut sa, &c32, &mut a).unwrap();
     Reference.agc(&mut sb, &c32, &mut b).unwrap();
     let snr = snr_c32(&b, &a);
-    assert!(snr > 80.0, "agc C32 fallback against reference: {snr} dB");
+    assert!(snr > 80.0, "agc C32 scalar against reference: {snr} dB");
     assert!((sa.gain_db() - sb.gain_db()).abs() < 1e-3);
 
     // dc_block_real: Q15 bit-exact, f32 by SNR.
@@ -172,7 +172,7 @@ fn fallback_reference_and_facade_agree() {
     let newq = || DcBlockRealState::<Q15>::new(Q15(32700)).unwrap();
     let (mut sa, mut sb) = (newq(), newq());
     let (mut a, mut b) = (vec![Q15(0); N], vec![Q15(0); N]);
-    Fallback.dc_block_real(&mut sa, &rq, &mut a).unwrap();
+    Scalar.dc_block_real(&mut sa, &rq, &mut a).unwrap();
     Reference.dc_block_real(&mut sb, &rq, &mut b).unwrap();
     assert_eq!(bit_exact(&a, &b), None);
     assert_eq!(sa, sb);
@@ -180,13 +180,13 @@ fn fallback_reference_and_facade_agree() {
     let new32 = || DcBlockRealState::<f32>::new(0.999).unwrap();
     let (mut sa, mut sb) = (new32(), new32());
     let (mut a, mut b) = (vec![0.0f32; N], vec![0.0f32; N]);
-    Fallback.dc_block_real(&mut sa, &rf, &mut a).unwrap();
+    Scalar.dc_block_real(&mut sa, &rf, &mut a).unwrap();
     Reference.dc_block_real(&mut sb, &rf, &mut b).unwrap();
     let (num, den) = a.iter().zip(&b).fold((0.0f64, 0.0f64), |(n, d), (x, y)| {
         (n + f64::from(*y).powi(2), d + f64::from(x - y).powi(2))
     });
     assert!(10.0 * (num / den.max(1e-300)).log10() > 100.0);
-    // The facade (the f64 block scan of the SIMD backend, or the fallback) by SNR as well.
+    // The facade (the f64 block scan of the SIMD backend, or the scalar) by SNR as well.
     let (mut sc, mut c) = (new32(), vec![0.0f32; N]);
     Sdrk.dc_block_real(&mut sc, &rf, &mut c).unwrap();
     let (num, den) = c.iter().zip(&b).fold((0.0f64, 0.0f64), |(n, d), (x, y)| {
@@ -198,11 +198,11 @@ fn fallback_reference_and_facade_agree() {
 
     // mag: CQ15 bit-exact, C32 by SNR.
     let (mut a, mut b) = (vec![Q15(0); N], vec![Q15(0); N]);
-    Fallback.mag(&cq, &mut a).unwrap();
+    Scalar.mag(&cq, &mut a).unwrap();
     Reference.mag(&cq, &mut b).unwrap();
     assert_eq!(bit_exact(&a, &b), None);
     let (mut a, mut b) = (vec![0.0f32; N], vec![0.0f32; N]);
-    Fallback.mag(&c32, &mut a).unwrap();
+    Scalar.mag(&c32, &mut a).unwrap();
     Reference.mag(&c32, &mut b).unwrap();
     let (num, den) = a.iter().zip(&b).fold((0.0f64, 0.0f64), |(n, d), (x, y)| {
         (n + f64::from(*y).powi(2), d + f64::from(x - y).powi(2))
@@ -312,7 +312,7 @@ fn cq15_step_up_and_down_settle_within_one_db() {
 }
 
 /// The gain after one sample of `C32` magnitude `m` (on the real axis, so `|x| = m` exactly),
-/// from a state at the initial gain, with `Fallback` and the facade (which must agree); the
+/// from a state at the initial gain, with `Scalar` and the facade (which must agree); the
 /// initial gain (as f32, read back from a held zero magnitude) and the new gain.
 fn one_step_c32(st: AgcState<C32>, m: f32) -> (f32, f32, AgcState<C32>) {
     let mut g0 = [0.0_f32];
@@ -321,7 +321,7 @@ fn one_step_c32(st: AgcState<C32>, m: f32) -> (f32, f32, AgcState<C32>) {
     let x = [C32::new(m, 0.0), C32::new(1.0, 0.0)];
     let (mut a, mut b) = (st, st);
     let (mut ya, mut yb) = ([C32::ZERO; 2], [C32::ZERO; 2]);
-    Fallback.agc(&mut a, &x, &mut ya).unwrap();
+    Scalar.agc(&mut a, &x, &mut ya).unwrap();
     Sdrk.agc(&mut b, &x, &mut yb).unwrap();
     assert_eq!(bit_exact(&ya, &yb), None);
     assert_eq!(a, b);
@@ -554,7 +554,7 @@ fn mag_cq15_equals_the_rounded_square_root_over_sweeps() {
     }
     let mut out_f = vec![Q15(0); pairs.len()];
     let mut out_r = vec![Q15(0); pairs.len()];
-    Fallback.mag(&pairs, &mut out_f).unwrap();
+    Scalar.mag(&pairs, &mut out_f).unwrap();
     Reference.mag(&pairs, &mut out_r).unwrap();
     assert_eq!(out_f, out_r);
     for ((p, f), r) in pairs.iter().zip(&out_f).zip(&out_r) {
@@ -563,7 +563,7 @@ fn mag_cq15_equals_the_rounded_square_root_over_sweeps() {
     }
     // Spot values: the corners saturate, 3-4-5 is exact.
     let mut y = [Q15(0); 6];
-    Fallback
+    Scalar
         .mag(
             &[
                 mk(-32768, -32768),
@@ -596,7 +596,7 @@ fn mag_cq15_squares_that_need_rounding_up() {
             });
             if let Some((a, b)) = found {
                 let mut y = [Q15(0)];
-                Fallback
+                Scalar
                     .mag(
                         &[CQ15 {
                             re: Q15(a as i16),
@@ -627,7 +627,7 @@ fn mag_c32_handles_overflow_nan_and_infinity() {
         C32::new(-1.0, -1.0),
     ];
     let mut y = [0.0f32; 8];
-    Fallback.mag(&input, &mut y).unwrap();
+    Scalar.mag(&input, &mut y).unwrap();
     assert_eq!(y[0], 0.0);
     assert_eq!(
         y[1],
@@ -680,7 +680,7 @@ fn dc_block_real_extremes_do_not_panic_and_q15_saturates() {
     let mut y = [Q15(7); 100];
     Sdrk.dc_block_real(&mut st, &[Q15(0); 100], &mut y).unwrap();
     assert!(y.iter().all(|s| s.0 == 0));
-    // Reference and fallback agree on the Q15 corners.
+    // Reference and scalar agree on the Q15 corners.
     let corners = [
         Q15::MIN,
         Q15::MAX,
@@ -693,7 +693,7 @@ fn dc_block_real_extremes_do_not_panic_and_q15_saturates() {
     let new = || DcBlockRealState::<Q15>::new(Q15(32767)).unwrap();
     let (mut sa, mut sb) = (new(), new());
     let (mut a, mut b) = ([Q15(0); 7], [Q15(0); 7]);
-    Fallback.dc_block_real(&mut sa, &corners, &mut a).unwrap();
+    Scalar.dc_block_real(&mut sa, &corners, &mut a).unwrap();
     Reference.dc_block_real(&mut sb, &corners, &mut b).unwrap();
     assert_eq!(a, b);
 }
@@ -717,7 +717,7 @@ fn agc_extremes_do_not_panic() {
         let mut y = [C32::ZERO; 10];
         match engine {
             0 => Sdrk.agc(&mut st, &weird, &mut y).unwrap(),
-            1 => Fallback.agc(&mut st, &weird, &mut y).unwrap(),
+            1 => Scalar.agc(&mut st, &weird, &mut y).unwrap(),
             _ => Reference.agc(&mut st, &weird, &mut y).unwrap(),
         }
         let g = st.gain_db();
@@ -749,7 +749,7 @@ fn agc_extremes_do_not_panic() {
     ];
     let (mut sa, mut sb) = (agcq(), agcq());
     let (mut a, mut b) = ([CQ15::ZERO; 6], [CQ15::ZERO; 6]);
-    Fallback.agc(&mut sa, &corners, &mut a).unwrap();
+    Scalar.agc(&mut sa, &corners, &mut a).unwrap();
     Reference.agc(&mut sb, &corners, &mut b).unwrap();
     assert_eq!(a, b);
     assert_eq!(sa, sb);
@@ -886,11 +886,11 @@ fn the_release_is_exponential_from_far_below_the_reference() {
     }
 }
 
-/// The `CQ15` fallback divides with 64-bit divisors and `Reference` with `i128` ones; both are
+/// The `CQ15` scalar divides with 64-bit divisors and `Reference` with `i128` ones; both are
 /// the same function. Sweep the corners of the parameters (reference, rates, gain range) with
 /// signals that jump between silence, faint noise, the reference and full scale.
 #[test]
-fn cq15_fallback_equals_reference_over_parameter_corners() {
+fn cq15_scalar_equals_reference_over_parameter_corners() {
     let mut rng = Pcg32::new(210, 1);
     let levels = [0.0, 1e-5, 0.003, 0.05, 0.3, 0.7, 1.0];
     let input: Vec<CQ15> = (0..40_000)
@@ -926,18 +926,18 @@ fn cq15_fallback_equals_reference_over_parameter_corners() {
         };
         let (mut a, mut b) = (new(), new());
         let (mut ya, mut yb) = (vec![CQ15::ZERO; input.len()], vec![CQ15::ZERO; input.len()]);
-        Fallback.agc(&mut a, &input, &mut ya).unwrap();
+        Scalar.agc(&mut a, &input, &mut ya).unwrap();
         Reference.agc(&mut b, &input, &mut yb).unwrap();
         assert_eq!(bit_exact(&ya, &yb), None, "{reference} {attack} {release}");
         assert_eq!(a, b, "{reference} {attack} {release}");
     }
 }
 
-/// The `CQ15` fallback (f64 estimates with an exact integer correction) against the `i128`
+/// The `CQ15` scalar (f64 estimates with an exact integer correction) against the `i128`
 /// divisions of `Reference`, at the extremes of every parameter and with inputs that drive
 /// the gain to both limits: full-scale corners, single LSBs, zeros and random amplitudes.
 #[test]
-fn agc_cq15_fallback_matches_the_reference_at_the_parameter_extremes() {
+fn agc_cq15_scalar_matches_the_reference_at_the_parameter_extremes() {
     let mut s = 0x2545_f491_4f6c_dd1du64;
     let mut next = move || {
         s ^= s << 13;
@@ -975,7 +975,7 @@ fn agc_cq15_fallback_matches_the_reference_at_the_parameter_extremes() {
                 let (mut a, mut b) = (st, st);
                 let (mut ya, mut yb) =
                     (vec![CQ15::ZERO; input.len()], vec![CQ15::ZERO; input.len()]);
-                Fallback.agc(&mut a, &input, &mut ya).unwrap();
+                Scalar.agc(&mut a, &input, &mut ya).unwrap();
                 Reference.agc(&mut b, &input, &mut yb).unwrap();
                 assert_eq!(
                     a, b,

@@ -161,7 +161,7 @@ fn psk_demod_offset_backend_check_uses_rotate_not_costas() {
         let rotate_reported = messages.iter().any(|m| m.contains("rotate ("));
         assert_eq!(rotate_reported, rotate != costas, "{key}: {messages:?}");
         // `costas` never appears for `offset`, whatever is required.
-        for wanted in ["simd", "fallback"] {
+        for wanted in ["simd", "scalar"] {
             let messages = backend_messages(&psk_demod_with_backend(
                 params.clone(),
                 json!({ key: wanted }),
@@ -174,7 +174,7 @@ fn psk_demod_offset_backend_check_uses_rotate_not_costas() {
     }
     // Plain QPSK still reports `costas` when another backend is required.
     let other = if sdrk::backend_for("costas", sdrk::SampleType::C32) == "simd" {
-        "fallback"
+        "scalar"
     } else {
         "simd"
     };

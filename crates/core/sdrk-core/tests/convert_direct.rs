@@ -1,4 +1,4 @@
-//! The direct loops of the fallback's `convert` and `convert_real` (one value per byte or
+//! The direct loops of the scalar's `convert` and `convert_real` (one value per byte or
 //! 16-bit word, full container, power-of-two scale, interleaved without I/Q swap or real) against
 //! the executable specification, bit for bit: every input value, every length up to past the
 //! vector widths the compiler may use, and the output beyond the samples untouched.
@@ -6,7 +6,7 @@
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
 use sdrk_core::kernels::convert::{Convert, ConvertReal};
-use sdrk_core::{C32, CQ15, Fallback, Q15, Reference};
+use sdrk_core::{C32, CQ15, Q15, Reference, Scalar};
 use sdrk_device::{Align, Container, Endian, Layout, SampleFormat, formats};
 
 /// Written beyond the converted samples.
@@ -37,7 +37,7 @@ fn direct_formats() -> Vec<(SampleFormat, usize)> {
     list
 }
 
-/// Converts `input` with the fallback and the specification and compares all outputs.
+/// Converts `input` with the scalar and the specification and compares all outputs.
 fn check(f: &SampleFormat, input: &[u8]) {
     let samples = f.samples_in_bytes(input.len());
     let what = format!("{f:?}, {} bytes", input.len());
@@ -45,7 +45,7 @@ fn check(f: &SampleFormat, input: &[u8]) {
         let mut want = vec![SENTINEL; samples + 3];
         let mut got = want.clone();
         assert_eq!(
-            Fallback.convert_real(f, input, &mut got),
+            Scalar.convert_real(f, input, &mut got),
             Reference.convert_real(f, input, &mut want),
             "{what}"
         );
@@ -54,7 +54,7 @@ fn check(f: &SampleFormat, input: &[u8]) {
         let mut want = vec![Q15(Q15_SENTINEL); samples + 3];
         let mut got = want.clone();
         assert_eq!(
-            Fallback.convert_real(f, input, &mut got),
+            Scalar.convert_real(f, input, &mut got),
             Reference.convert_real(f, input, &mut want),
             "{what}"
         );
@@ -63,7 +63,7 @@ fn check(f: &SampleFormat, input: &[u8]) {
         let mut want = vec![C32::new(SENTINEL, SENTINEL); samples + 3];
         let mut got = want.clone();
         assert_eq!(
-            Fallback.convert(f, input, &mut got),
+            Scalar.convert(f, input, &mut got),
             Reference.convert(f, input, &mut want),
             "{what}"
         );
@@ -77,7 +77,7 @@ fn check(f: &SampleFormat, input: &[u8]) {
         let mut want = vec![CQ15 { re: s, im: s }; samples + 3];
         let mut got = want.clone();
         assert_eq!(
-            Fallback.convert(f, input, &mut got),
+            Scalar.convert(f, input, &mut got),
             Reference.convert(f, input, &mut want),
             "{what}"
         );
@@ -119,12 +119,12 @@ fn every_length_bit_exact() {
         let mut short_q = vec![Q15(0); 3];
         if f.layout() == Layout::Real {
             assert_eq!(
-                Fallback.convert_real(&f, &input[..4 * per_sample], &mut short_q),
+                Scalar.convert_real(&f, &input[..4 * per_sample], &mut short_q),
                 Reference.convert_real(&f, &input[..4 * per_sample], &mut short_q.clone())
             );
         } else {
             assert_eq!(
-                Fallback.convert(&f, &input[..4 * per_sample], &mut short),
+                Scalar.convert(&f, &input[..4 * per_sample], &mut short),
                 Reference.convert(&f, &input[..4 * per_sample], &mut short.clone())
             );
         }

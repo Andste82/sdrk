@@ -24,7 +24,7 @@ use sdrk_core::kernels::halfband::{
     HalfbandDecimate, HalfbandDecimateReal, HalfbandParts, HalfbandRealState, HalfbandState,
     RealToComplex, RealToComplexParts, RealToComplexState,
 };
-use sdrk_core::{C32, CQ15, Delay, Error, Fallback, Progress, Q15, Ratio, Sample, Timing};
+use sdrk_core::{C32, CQ15, Delay, Error, Progress, Q15, Ratio, Sample, Scalar, Timing};
 use sdrk_device::{ErrorKind, SdrkError};
 
 /// A small deterministic generator (no dependency on the testkit, R8.7).
@@ -211,7 +211,7 @@ fn hand_computed_values() {
     let mut x = [0.0f32; 16];
     x[0] = 1.0;
     let mut y = [0.0f32; 8];
-    let p = Fallback.halfband_decimate_real(&mut s, &x, &mut y).unwrap();
+    let p = Scalar.halfband_decimate_real(&mut s, &x, &mut y).unwrap();
     assert_eq!((p.consumed, p.produced), (16, 8));
     // y[m] = h[2 m] (the impulse response sampled at the even positions).
     assert_eq!(y, [0.125, -0.25, -0.25, 0.125, 0.0, 0.0, 0.0, 0.0]);
@@ -219,11 +219,11 @@ fn hand_computed_values() {
     s.reset();
     x[0] = 0.0;
     x[1] = 1.0;
-    Fallback.halfband_decimate_real(&mut s, &x, &mut y).unwrap();
+    Scalar.halfband_decimate_real(&mut s, &x, &mut y).unwrap();
     assert_eq!(y, [0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.0, 0.0]);
 }
 
-/// `fir_decimate` by 2 of `x` with the halfband taps `t`, summed as the halfband fallback does:
+/// `fir_decimate` by 2 of `x` with the halfband taps `t`, summed as the halfband scalar does:
 /// the even taps in ascending order, the centre tap last (D94). Two dense filters give exactly
 /// that: the even taps alone, then the centre tap alone, added as `f32` (the omitted zero taps
 /// change no bit of a finite sum).
@@ -236,8 +236,8 @@ fn fir_decimate_centre_last(t: &[f32], x: &[C32]) -> Vec<C32> {
     centre[m] = t[m];
     let mut a = FirDecimState::<C32, _, _>::new(even, vec![C32::default(); n - 1], 2).unwrap();
     let mut b = FirDecimState::<C32, _, _>::new(centre, vec![C32::default(); n - 1], 2).unwrap();
-    let ya = whole(x, |i, o| Fallback.fir_decimate(&mut a, i, o).unwrap());
-    let yb = whole(x, |i, o| Fallback.fir_decimate(&mut b, i, o).unwrap());
+    let ya = whole(x, |i, o| Scalar.fir_decimate(&mut a, i, o).unwrap());
+    let yb = whole(x, |i, o| Scalar.fir_decimate(&mut b, i, o).unwrap());
     ya.iter()
         .zip(&yb)
         .map(|(p, q)| C32::new(p.re + q.re, p.im + q.im))
@@ -253,14 +253,14 @@ fn halfband_equals_fir_decimate_by_two() {
         let mut b =
             HalfbandState::<C32, _, _>::new(t.clone(), vec![C32::default(); n - 1]).unwrap();
         let want = fir_decimate_centre_last(&t, &x);
-        let got = whole(&x, |i, o| Fallback.halfband_decimate(&mut b, i, o).unwrap());
+        let got = whole(&x, |i, o| Scalar.halfband_decimate(&mut b, i, o).unwrap());
         // Finite inputs: the omitted zero taps change no bit (a zero result compares equal).
         assert_eq!(want, got, "n {n}");
         // Real input as the real part of a complex stream.
         let xr: Vec<f32> = x.iter().map(|s| s.re).collect();
         let mut r = HalfbandRealState::<f32, _, _>::new(t.clone(), vec![0.0; n - 1]).unwrap();
         let yr = whole(&xr, |i, o| {
-            Fallback.halfband_decimate_real(&mut r, i, o).unwrap()
+            Scalar.halfband_decimate_real(&mut r, i, o).unwrap()
         });
         assert_eq!(yr, want.iter().map(|s| s.re).collect::<Vec<_>>());
 
@@ -271,15 +271,13 @@ fn halfband_equals_fir_decimate_by_two() {
             FirDecimState::<CQ15, _, _>::new(tq.clone(), vec![CQ15::default(); n - 1], 2).unwrap();
         let mut b =
             HalfbandState::<CQ15, _, _>::new(tq.clone(), vec![CQ15::default(); n - 1]).unwrap();
-        let want = whole(&xq, |i, o| Fallback.fir_decimate(&mut a, i, o).unwrap());
-        let got = whole(&xq, |i, o| {
-            Fallback.halfband_decimate(&mut b, i, o).unwrap()
-        });
+        let want = whole(&xq, |i, o| Scalar.fir_decimate(&mut a, i, o).unwrap());
+        let got = whole(&xq, |i, o| Scalar.halfband_decimate(&mut b, i, o).unwrap());
         assert_eq!(want, got, "n {n}");
         let xr: Vec<Q15> = xq.iter().map(|s| s.re).collect();
         let mut r = HalfbandRealState::<Q15, _, _>::new(tq, vec![Q15(0); n - 1]).unwrap();
         let yr = whole(&xr, |i, o| {
-            Fallback.halfband_decimate_real(&mut r, i, o).unwrap()
+            Scalar.halfband_decimate_real(&mut r, i, o).unwrap()
         });
         assert_eq!(yr, want.iter().map(|s| s.re).collect::<Vec<_>>());
     }
@@ -302,7 +300,7 @@ fn taps_with_abs_sum(n: usize, total: i32) -> Vec<Q15> {
 
 #[test]
 fn q15_sums_are_exact_at_the_edge_of_the_narrow_accumulator() {
-    // The fallback sums a group in `i32` while the absolute tap sum is at most 65535 and in `i64`
+    // The scalar sums a group in `i32` while the absolute tap sum is at most 65535 and in `i64`
     // above; both must equal the `i64` sums of `fir_decimate` (checked with extreme samples).
     let mut rng = Lcg(2331);
     for n in [11usize, 23, 47, 63] {
@@ -333,14 +331,14 @@ fn q15_sums_are_exact_at_the_edge_of_the_narrow_accumulator() {
                 let mut b =
                     HalfbandState::<CQ15, _, _>::new(taps.clone(), vec![CQ15::default(); n - 1])
                         .unwrap();
-                let want = whole(&x, |i, o| Fallback.fir_decimate(&mut a, i, o).unwrap());
-                let got = whole(&x, |i, o| Fallback.halfband_decimate(&mut b, i, o).unwrap());
+                let want = whole(&x, |i, o| Scalar.fir_decimate(&mut a, i, o).unwrap());
+                let got = whole(&x, |i, o| Scalar.halfband_decimate(&mut b, i, o).unwrap());
                 assert_eq!(want, got, "n {n} total {total} pattern {pattern}");
                 let xr: Vec<Q15> = x.iter().map(|s| s.re).collect();
                 let mut r =
                     HalfbandRealState::<Q15, _, _>::new(taps.clone(), vec![Q15(0); n - 1]).unwrap();
                 let yr = whole(&xr, |i, o| {
-                    Fallback.halfband_decimate_real(&mut r, i, o).unwrap()
+                    Scalar.halfband_decimate_real(&mut r, i, o).unwrap()
                 });
                 assert_eq!(yr, want.iter().map(|s| s.re).collect::<Vec<_>>());
                 // real_to_complex: the explicit shift followed by the halfband decimator.
@@ -352,10 +350,10 @@ fn q15_sums_are_exact_at_the_edge_of_the_narrow_accumulator() {
                 let mut d =
                     HalfbandState::<CQ15, _, _>::new(taps.clone(), vec![CQ15::default(); n - 1])
                         .unwrap();
-                let got = whole(&xr, |i, o| Fallback.real_to_complex(&mut c, i, o).unwrap());
+                let got = whole(&xr, |i, o| Scalar.real_to_complex(&mut c, i, o).unwrap());
                 let shifted = shift_cq15(&xr, 0);
                 let want = whole(&shifted, |i, o| {
-                    Fallback.halfband_decimate(&mut d, i, o).unwrap()
+                    Scalar.halfband_decimate(&mut d, i, o).unwrap()
                 });
                 assert_eq!(want, got, "r2c n {n} total {total} pattern {pattern}");
             }
@@ -365,7 +363,7 @@ fn q15_sums_are_exact_at_the_edge_of_the_narrow_accumulator() {
 
 #[test]
 fn filters_longer_than_the_group_limit_are_computed_per_output() {
-    // Above 511 taps the fallback does not group; the result is the same as `fir_decimate`.
+    // Above 511 taps the scalar does not group; the result is the same as `fir_decimate`.
     let mut rng = Lcg(515);
     for n in [511usize, 515, 1023] {
         let x = rand_c32(&mut rng, 2300, 1.0);
@@ -373,17 +371,15 @@ fn filters_longer_than_the_group_limit_are_computed_per_output() {
         let mut b =
             HalfbandState::<C32, _, _>::new(t.clone(), vec![C32::default(); n - 1]).unwrap();
         let want = fir_decimate_centre_last(&t, &x);
-        let got = whole(&x, |i, o| Fallback.halfband_decimate(&mut b, i, o).unwrap());
+        let got = whole(&x, |i, o| Scalar.halfband_decimate(&mut b, i, o).unwrap());
         assert_eq!(want, got, "n {n}");
         let xq = rand_cq15(&mut rng, 2300);
         let tq = taps_q15(n);
         let mut a =
             FirDecimState::<CQ15, _, _>::new(tq.clone(), vec![CQ15::default(); n - 1], 2).unwrap();
         let mut b = HalfbandState::<CQ15, _, _>::new(tq, vec![CQ15::default(); n - 1]).unwrap();
-        let want = whole(&xq, |i, o| Fallback.fir_decimate(&mut a, i, o).unwrap());
-        let got = whole(&xq, |i, o| {
-            Fallback.halfband_decimate(&mut b, i, o).unwrap()
-        });
+        let want = whole(&xq, |i, o| Scalar.fir_decimate(&mut a, i, o).unwrap());
+        let got = whole(&xq, |i, o| Scalar.halfband_decimate(&mut b, i, o).unwrap());
         assert_eq!(want, got, "n {n}");
     }
 }
@@ -396,12 +392,12 @@ fn chunking_and_output_space_do_not_change_the_bits() {
         let t = taps_f32(n);
         let mut s =
             HalfbandState::<C32, _, _>::new(t.clone(), vec![C32::default(); n - 1]).unwrap();
-        let want = whole(&x, |i, o| Fallback.halfband_decimate(&mut s, i, o).unwrap());
+        let want = whole(&x, |i, o| Scalar.halfband_decimate(&mut s, i, o).unwrap());
         for seed in 0..20 {
             let mut s =
                 HalfbandState::<C32, _, _>::new(t.clone(), vec![C32::default(); n - 1]).unwrap();
             let got = drive(&x, seed, |i, o| {
-                Fallback.halfband_decimate(&mut s, i, o).unwrap()
+                Scalar.halfband_decimate(&mut s, i, o).unwrap()
             });
             assert_eq!(c32_bits(&want), c32_bits(&got), "n {n} seed {seed}");
         }
@@ -409,13 +405,13 @@ fn chunking_and_output_space_do_not_change_the_bits() {
         let tq = taps_q15(n);
         let mut s = HalfbandRealState::<Q15, _, _>::new(tq.clone(), vec![Q15(0); n - 1]).unwrap();
         let want = whole(&xq, |i, o| {
-            Fallback.halfband_decimate_real(&mut s, i, o).unwrap()
+            Scalar.halfband_decimate_real(&mut s, i, o).unwrap()
         });
         for seed in 0..20 {
             let mut s =
                 HalfbandRealState::<Q15, _, _>::new(tq.clone(), vec![Q15(0); n - 1]).unwrap();
             let got = drive(&xq, seed, |i, o| {
-                Fallback.halfband_decimate_real(&mut s, i, o).unwrap()
+                Scalar.halfband_decimate_real(&mut s, i, o).unwrap()
             });
             assert_eq!(want, got, "n {n} seed {seed}");
         }
@@ -430,32 +426,28 @@ fn consumption_stops_before_the_next_producing_sample() {
     // Output space for one sample: samples 0 (produces) and 1 (skipped) are consumed, sample 2 would
     // produce a second output.
     let mut y = [0.0f32; 1];
-    let p = Fallback.halfband_decimate_real(&mut s, &x, &mut y).unwrap();
+    let p = Scalar.halfband_decimate_real(&mut s, &x, &mut y).unwrap();
     assert_eq!((p.consumed, p.produced), (2, 1));
     assert_eq!(s.countdown(), 0);
     assert_eq!(s.max_input_for_output(3), 6);
     // No output space at all.
-    let p = Fallback
-        .halfband_decimate_real(&mut s, &x, &mut [])
-        .unwrap();
+    let p = Scalar.halfband_decimate_real(&mut s, &x, &mut []).unwrap();
     assert_eq!((p.consumed, p.produced), (0, 0));
     // An odd number of samples leaves the phase at 1.
     let mut y = [0.0f32; 8];
-    let p = Fallback
+    let p = Scalar
         .halfband_decimate_real(&mut s, &x[..5], &mut y)
         .unwrap();
     assert_eq!((p.consumed, p.produced), (5, 3));
     assert_eq!(s.countdown(), 1);
     assert_eq!(s.max_input_for_output(0), 1);
-    let p = Fallback
+    let p = Scalar
         .halfband_decimate_real(&mut s, &x[..1], &mut y)
         .unwrap();
     assert_eq!((p.consumed, p.produced), (1, 0));
     assert_eq!(s.countdown(), 0);
     // Empty input.
-    let p = Fallback
-        .halfband_decimate_real(&mut s, &[], &mut y)
-        .unwrap();
+    let p = Scalar.halfband_decimate_real(&mut s, &[], &mut y).unwrap();
     assert_eq!((p.consumed, p.produced), (0, 0));
 }
 
@@ -501,10 +493,10 @@ fn real_to_complex_is_the_shift_followed_by_the_halfband_decimator() {
         let u = shift_c32(&x, 0);
         let mut h =
             HalfbandState::<C32, _, _>::new(t.clone(), vec![C32::default(); n - 1]).unwrap();
-        let want = whole(&u, |i, o| Fallback.halfband_decimate(&mut h, i, o).unwrap());
+        let want = whole(&u, |i, o| Scalar.halfband_decimate(&mut h, i, o).unwrap());
         let mut s =
             RealToComplexState::<C32, _, _>::new(t.clone(), vec![C32::default(); n - 1]).unwrap();
-        let got = whole(&x, |i, o| Fallback.real_to_complex(&mut s, i, o).unwrap());
+        let got = whole(&x, |i, o| Scalar.real_to_complex(&mut s, i, o).unwrap());
         // The same bits (the zero components of u are exact zeros).
         assert_eq!(c32_bits(&want), c32_bits(&got), "n {n}");
         assert_eq!(s.history(), h.history(), "n {n}");
@@ -513,7 +505,7 @@ fn real_to_complex_is_the_shift_followed_by_the_halfband_decimator() {
                 RealToComplexState::<C32, _, _>::new(t.clone(), vec![C32::default(); n - 1])
                     .unwrap();
             let got = drive(&x, seed, |i, o| {
-                Fallback.real_to_complex(&mut s, i, o).unwrap()
+                Scalar.real_to_complex(&mut s, i, o).unwrap()
             });
             assert_eq!(c32_bits(&want), c32_bits(&got), "n {n} seed {seed}");
         }
@@ -527,10 +519,10 @@ fn real_to_complex_is_the_shift_followed_by_the_halfband_decimator() {
         let u = shift_cq15(&xq, 0);
         let mut h =
             HalfbandState::<CQ15, _, _>::new(tq.clone(), vec![CQ15::default(); n - 1]).unwrap();
-        let want = whole(&u, |i, o| Fallback.halfband_decimate(&mut h, i, o).unwrap());
+        let want = whole(&u, |i, o| Scalar.halfband_decimate(&mut h, i, o).unwrap());
         let mut s = RealToComplexState::<CQ15, _, _>::new(tq.clone(), vec![CQ15::default(); n - 1])
             .unwrap();
-        let got = whole(&xq, |i, o| Fallback.real_to_complex(&mut s, i, o).unwrap());
+        let got = whole(&xq, |i, o| Scalar.real_to_complex(&mut s, i, o).unwrap());
         assert_eq!(want, got, "n {n}");
         assert_eq!(s.history(), h.history());
         for seed in 0..20 {
@@ -538,7 +530,7 @@ fn real_to_complex_is_the_shift_followed_by_the_halfband_decimator() {
                 RealToComplexState::<CQ15, _, _>::new(tq.clone(), vec![CQ15::default(); n - 1])
                     .unwrap();
             let got = drive(&xq, seed, |i, o| {
-                Fallback.real_to_complex(&mut s, i, o).unwrap()
+                Scalar.real_to_complex(&mut s, i, o).unwrap()
             });
             assert_eq!(want, got, "n {n} seed {seed}");
         }
@@ -554,7 +546,7 @@ fn the_negation_saturates_in_q15() {
     // x[3] = -32768 is at n mod 4 = 3: u[3] = (0, -32768).
     let x = [Q15(5), Q15(-32768), Q15(7), Q15(-32768), Q15(0), Q15(0)];
     let mut y = [CQ15::default(); 3];
-    let p = Fallback.real_to_complex(&mut s, &x, &mut y).unwrap();
+    let p = Scalar.real_to_complex(&mut s, &x, &mut y).unwrap();
     assert_eq!((p.consumed, p.produced), (6, 3));
     let mul = |a: i16, b: i16| ((i32::from(a) * i32::from(b) + (1 << 14)) >> 15) as i16;
     assert_eq!(y[0], CQ15::default());
@@ -566,7 +558,7 @@ fn the_negation_saturates_in_q15() {
     let mut s = RealToComplexState::<CQ15, _, _>::new(h, [CQ15::default(); 6]).unwrap();
     let x = [Q15(-32768); 5];
     let mut y = [CQ15::default(); 3];
-    Fallback.real_to_complex(&mut s, &x, &mut y).unwrap();
+    Scalar.real_to_complex(&mut s, &x, &mut y).unwrap();
     // y[m] = h[0] u[2 m]: u[0] = -32768, u[2] = 32767, u[4] = -32768 (real parts).
     assert_eq!(y[0].re, Q15(mul(-32768, 32767)));
     assert_eq!(y[1].re, Q15(mul(32767, 32767)));
@@ -582,7 +574,7 @@ fn the_phase_continues_across_calls_and_restarts_at_reset() {
     let t = taps_f32(n);
     let mut a =
         RealToComplexState::<C32, _, _>::new(t.clone(), vec![C32::default(); n - 1]).unwrap();
-    let want = whole(&x, |i, o| Fallback.real_to_complex(&mut a, i, o).unwrap());
+    let want = whole(&x, |i, o| Scalar.real_to_complex(&mut a, i, o).unwrap());
     // Odd call sizes: n mod 4 and the decimation phase must carry on.
     let mut b =
         RealToComplexState::<C32, _, _>::new(t.clone(), vec![C32::default(); n - 1]).unwrap();
@@ -595,7 +587,7 @@ fn the_phase_continues_across_calls_and_restarts_at_reset() {
         }
         let len = (*len).min(x.len() - pos);
         let before = b.n_mod_4();
-        let p = Fallback
+        let p = Scalar
             .real_to_complex(&mut b, &x[pos..pos + len], &mut buf)
             .unwrap();
         assert_eq!(p.consumed, len);
@@ -610,13 +602,13 @@ fn the_phase_continues_across_calls_and_restarts_at_reset() {
     assert_eq!(b.n_mod_4(), 0);
     assert!(b.history().iter().all(|s| *s == C32::default()));
     let again = whole(&x[..101], |i, o| {
-        Fallback.real_to_complex(&mut b, i, o).unwrap()
+        Scalar.real_to_complex(&mut b, i, o).unwrap()
     });
     assert_eq!(c32_bits(&want[..51]), c32_bits(&again));
     // An odd count of samples before the reset does not leave a phase behind.
     b.reset();
     let mut buf = [C32::default(); 4];
-    Fallback.real_to_complex(&mut b, &x[..3], &mut buf).unwrap();
+    Scalar.real_to_complex(&mut b, &x[..3], &mut buf).unwrap();
     assert_eq!(b.n_mod_4(), 3);
     b.reset();
     assert_eq!((b.n_mod_4(), b.countdown()), (0, 0));
@@ -637,7 +629,7 @@ mod reference {
     }
 
     #[test]
-    fn fallback_meets_the_contract_against_the_reference() {
+    fn scalar_meets_the_contract_against_the_reference() {
         let mut rng = Lcg(11);
         for n in LENS {
             let t = taps_f32(n);
@@ -646,7 +638,7 @@ mod reference {
                 HalfbandState::<C32, _, _>::new(t.clone(), vec![C32::default(); n - 1]).unwrap();
             let mut b =
                 HalfbandState::<C32, _, _>::new(t.clone(), vec![C32::default(); n - 1]).unwrap();
-            let y = whole(&x, |i, o| Fallback.halfband_decimate(&mut a, i, o).unwrap());
+            let y = whole(&x, |i, o| Scalar.halfband_decimate(&mut a, i, o).unwrap());
             let r = whole(&x, |i, o| {
                 Reference.halfband_decimate(&mut b, i, o).unwrap()
             });
@@ -663,7 +655,7 @@ mod reference {
             let mut b =
                 RealToComplexState::<C32, _, _>::new(t.clone(), vec![C32::default(); n - 1])
                     .unwrap();
-            let y = whole(&xr, |i, o| Fallback.real_to_complex(&mut a, i, o).unwrap());
+            let y = whole(&xr, |i, o| Scalar.real_to_complex(&mut a, i, o).unwrap());
             let r = whole(&xr, |i, o| Reference.real_to_complex(&mut b, i, o).unwrap());
             let want: Vec<(f64, f64)> = r
                 .iter()
@@ -682,7 +674,7 @@ mod reference {
             let mut a =
                 HalfbandState::<CQ15, _, _>::new(tq.clone(), vec![CQ15::default(); n - 1]).unwrap();
             let y = drive(&xq, 9, |i, o| {
-                Fallback.halfband_decimate(&mut a, i, o).unwrap()
+                Scalar.halfband_decimate(&mut a, i, o).unwrap()
             });
             assert_eq!(r, y);
             let xr: Vec<Q15> = xq.iter().map(|s| s.re).collect();
@@ -694,7 +686,7 @@ mod reference {
             let mut a =
                 HalfbandRealState::<Q15, _, _>::new(tq.clone(), vec![Q15(0); n - 1]).unwrap();
             let y = drive(&xr, 4, |i, o| {
-                Fallback.halfband_decimate_real(&mut a, i, o).unwrap()
+                Scalar.halfband_decimate_real(&mut a, i, o).unwrap()
             });
             assert_eq!(r, y);
             let mut b =
@@ -703,9 +695,7 @@ mod reference {
             let r = whole(&xr, |i, o| Reference.real_to_complex(&mut b, i, o).unwrap());
             let mut a =
                 RealToComplexState::<CQ15, _, _>::new(tq, vec![CQ15::default(); n - 1]).unwrap();
-            let y = drive(&xr, 6, |i, o| {
-                Fallback.real_to_complex(&mut a, i, o).unwrap()
-            });
+            let y = drive(&xr, 6, |i, o| Scalar.real_to_complex(&mut a, i, o).unwrap());
             assert_eq!(r, y);
         }
     }
@@ -748,24 +738,20 @@ fn extremes_do_not_panic() {
     let mut y = vec![C32::default(); 400];
     let mut s =
         RealToComplexState::<C32, _, _>::new(t.clone(), vec![C32::default(); n - 1]).unwrap();
-    Fallback.real_to_complex(&mut s, &x, &mut y).unwrap();
+    Scalar.real_to_complex(&mut s, &x, &mut y).unwrap();
     let mut s = HalfbandRealState::<f32, _, _>::new(t.clone(), vec![0.0; n - 1]).unwrap();
     let mut yr = vec![0.0f32; 400];
-    Fallback
-        .halfband_decimate_real(&mut s, &x, &mut yr)
-        .unwrap();
+    Scalar.halfband_decimate_real(&mut s, &x, &mut yr).unwrap();
     let xc: Vec<C32> = x
         .iter()
         .zip(x.iter().rev())
         .map(|(&a, &b)| C32::new(a, b))
         .collect();
     let mut s = HalfbandState::<C32, _, _>::new(t, vec![C32::default(); n - 1]).unwrap();
-    Fallback.halfband_decimate(&mut s, &xc, &mut y).unwrap();
+    Scalar.halfband_decimate(&mut s, &xc, &mut y).unwrap();
     // Silence in, silence out.
     let mut s = RealToComplexState::<C32, _, _>::new(taps_f32(7), vec![C32::default(); 6]).unwrap();
-    let p = Fallback
-        .real_to_complex(&mut s, &[0.0; 100], &mut y)
-        .unwrap();
+    let p = Scalar.real_to_complex(&mut s, &[0.0; 100], &mut y).unwrap();
     assert!(y[..p.produced].iter().all(|v| v.re == 0.0 && v.im == 0.0));
 
     // Q15 corners: all -32768, all 32767, alternating.
@@ -781,11 +767,11 @@ fn extremes_do_not_panic() {
         let mut s = RealToComplexState::<CQ15, _, _>::new(tq.clone(), vec![CQ15::default(); n - 1])
             .unwrap();
         let mut y = vec![CQ15::default(); 200];
-        let p = Fallback.real_to_complex(&mut s, &pattern, &mut y).unwrap();
+        let p = Scalar.real_to_complex(&mut s, &pattern, &mut y).unwrap();
         assert_eq!(p.produced, 150);
         let mut s = HalfbandRealState::<Q15, _, _>::new(tq.clone(), vec![Q15(0); n - 1]).unwrap();
         let mut y = vec![Q15(0); 200];
-        Fallback
+        Scalar
             .halfband_decimate_real(&mut s, &pattern, &mut y)
             .unwrap();
     }
@@ -796,7 +782,7 @@ fn extremes_do_not_panic() {
     tq[4] = Q15(-32768);
     let mut s = HalfbandRealState::<Q15, _, _>::new(tq, vec![Q15(0); 6]).unwrap();
     let mut y = vec![Q15(0); 20];
-    Fallback
+    Scalar
         .halfband_decimate_real(&mut s, &[Q15(-32768); 40], &mut y)
         .unwrap();
 }
@@ -815,5 +801,5 @@ fn public_types_are_send_and_sync() {
     assert_sync::<RealToComplexState<CQ15, Vec<Q15>, Vec<CQ15>>>();
     assert_send::<HalfbandParts<'static, f32, C32>>();
     assert_send::<RealToComplexParts<'static, Q15, CQ15>>();
-    assert_send::<Fallback>();
+    assert_send::<Scalar>();
 }

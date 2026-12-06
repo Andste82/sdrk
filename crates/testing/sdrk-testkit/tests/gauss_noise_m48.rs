@@ -21,7 +21,7 @@
 //!   with the same statistics. Then the BPSK bit error rate with `f32` noise at Eb/N0 4, 6 and
 //!   8 dB (2 10^6 bits each) within +-4 binomial standard errors of `Q(sqrt(2 Eb/N0))`, with at
 //!   least 200 errors per point.
-//! - Test 5 (seed 687): every type through the facade, `Fallback` and `Reference`, in 20 chunk
+//! - Test 5 (seed 687): every type through the facade, `Scalar` and `Reference`, in 20 chunk
 //!   plans with the helper of M03, and a `sigma` change between chunks.
 #![cfg(feature = "std")]
 #![allow(
@@ -38,7 +38,7 @@
 use num_complex::Complex64;
 use sdrk::Sdrk;
 use sdrk_core::kernels::noise::{GaussNoise, GaussNoiseState, PCG32_MULT};
-use sdrk_core::{C32, CQ15, Fallback, Progress, Q15, Reference, Sample};
+use sdrk_core::{C32, CQ15, Progress, Q15, Reference, Sample, Scalar};
 use sdrk_testkit::channel::{Awgn, Impairment};
 use sdrk_testkit::rng::Pcg32;
 use sdrk_testkit::{ChunkPlan, check_block_invariance};
@@ -459,7 +459,7 @@ fn every_type_is_block_size_invariant() {
     macro_rules! all {
         ($t:ty) => {
             invariance::<$t, _>(&Sdrk, concat!("facade ", stringify!($t)));
-            invariance::<$t, _>(&Fallback, concat!("fallback ", stringify!($t)));
+            invariance::<$t, _>(&Scalar, concat!("scalar ", stringify!($t)));
             invariance::<$t, _>(&Reference, concat!("reference ", stringify!($t)));
         };
     }
@@ -485,9 +485,7 @@ fn a_sigma_change_between_chunks_keeps_the_position() {
             let n = sizes.next().unwrap().min(out.len() - pos);
             let sigma = sigmas.next().unwrap();
             st.set_sigma(sigma).unwrap();
-            Fallback
-                .gauss_noise(&mut st, &mut out[pos..pos + n])
-                .unwrap();
+            Scalar.gauss_noise(&mut st, &mut out[pos..pos + n]).unwrap();
             segments.push((pos, n, sigma));
             pos += n;
         }

@@ -13,17 +13,17 @@
 # | FFTW | 3.3.10 | GPL-2.0-or-later | x86_64 (one library per level: `--enable-sse2` for `sse2` and `sse4.2`, also `--enable-avx --enable-avx2` for `avx2`, also `--enable-avx512` for `avx512`, the -march of the level), aarch64 (`--enable-neon`); static, single precision | the C32 FFT reference at `sse2`, the real-input one at `sse2` and `sse4.2`, the FFT of the channelizer and fast-convolution references, information on `neon` |
 # | KissFFT | 131.1.0 | BSD-3-Clause | all (static, `FIXED_POINT=16`) | the CQ15 FFT reference |
 # | Ne10 | 1f059a7 (last commit of the archived repository) | BSD-3-Clause | aarch64 (static, DSP module) | the CQ15 FFT reference on `neon`, KissFFT as information there |
-# | VOLK generic | 3.3.0 (the `generic` protokernels of `volk_32f_x2_interleave_32fc`, `volk_32fc_deinterleave_32f_x2`, `volk_16ic_deinterleave_16i_x2`, `volk_32fc_x2_multiply_32fc`, `volk_32fc_32f_multiply_32fc`, and their 16-bit interleave loop), see volk-generic.c | LGPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one library per level) | the scalar references of the `interleave` and `deinterleave` fallbacks, and with a phasor lookup (or a `±1.0` sequence at `bits = 1`) of the `C32` `scramble` fallback |
+# | VOLK generic | 3.3.0 (the `generic` protokernels of `volk_32f_x2_interleave_32fc`, `volk_32fc_deinterleave_32f_x2`, `volk_16ic_deinterleave_16i_x2`, `volk_32fc_x2_multiply_32fc`, `volk_32fc_32f_multiply_32fc`, and their 16-bit interleave loop), see volk-generic.c | LGPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one library per level) | the scalar references of the `interleave` and `deinterleave` scalars, and with a phasor lookup (or a `±1.0` sequence at `bits = 1`) of the `C32` `scramble` scalar |
 # | VOLK without FMA | 3.3.0 (the protokernels of `volk_32fc_x2_multiply_32fc` and `volk_32fc_x2_dot_prod_32fc` without fused operations: `u_avx` on x86_64, `neon` on aarch64), see volk-nofma.c | LGPL-3.0-or-later | x86_64 (`avx2`, `avx512`), aarch64 (`neon`) (static, one library per level) | information for `mul` `C32` (its gate from D287 until D326) and the gate of `dot_complex` (D821) at the levels where VOLK's dispatcher picks a fused implementation |
 # | GNU Radio `agc_cc` | main at ec1bf15 (agc.h of gr-analog), see gr-agc.c | GPL-3.0-or-later | all (static, one object file) | the reference of the `C32` `agc` |
-# | GNU Radio `costas_loop_cc` | main at ec1bf15 (costas_loop_cc_impl.cc of gr-digital, control_loop of gr-blocks), see gr-costas.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the reference of `costas_fallback` |
-# | GNU Radio `symbol_sync_cc` | main at ec1bf15 (symbol_sync_cc_impl.cc, clock_tracking_loop.cc and .h, the Gardner detector of timing_error_detector.cc and .h, interpolating_resampler.cc with the MMSE 8-tap interpolator and its table of gr-filter, VOLK's generic `volk_32fc_32f_dot_prod_32fc`), see gr-symbol-sync.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the reference of `symbol_sync_fallback` (reference does different work: an 8-tap MMSE interpolator against our 4-point Lagrange polynomial); with `fir_filter_ccf` and the QPSK `constellation_decoder_cb` of gr-psk-chain.c the chain `psk_demod_block` is counted against, as information |
-# | GNU Radio `linear_equalizer` | main at ec1bf15 (linear_equalizer_impl.cc and the NLMS of adaptive_algorithm_nlms.h of gr-digital, the decision of constellation_qpsk, fir_filter_ccc of gr-filter, VOLK's generic dot products), see gr-equalizer.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the reference of `equalize_fallback` (D838) |
-# | GNU Radio `constellation_receiver_cb` and `linear_equalizer` on a `constellation_rect` | main at ec1bf15 (constellation_receiver_cb_impl.cc, the `constellation_rect` decision and `decision_maker_pe` of constellation.cc, linear_equalizer_impl.cc with adaptive_algorithm_nlms.h of gr-digital, control_loop of gr-blocks, VOLK's generic dot products), see gr-constellation.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the references of `costas_qam16_fallback`, `equalize_qam16_fallback`, `costas_qam64_fallback`, `equalize_qam64_fallback`, `costas_qam256_fallback` and `equalize_qam256_fallback` (D1210, D1601, D1524) |
+# | GNU Radio `costas_loop_cc` | main at ec1bf15 (costas_loop_cc_impl.cc of gr-digital, control_loop of gr-blocks), see gr-costas.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the reference of `costas_scalar` |
+# | GNU Radio `symbol_sync_cc` | main at ec1bf15 (symbol_sync_cc_impl.cc, clock_tracking_loop.cc and .h, the Gardner detector of timing_error_detector.cc and .h, interpolating_resampler.cc with the MMSE 8-tap interpolator and its table of gr-filter, VOLK's generic `volk_32fc_32f_dot_prod_32fc`), see gr-symbol-sync.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the reference of `symbol_sync_scalar` (reference does different work: an 8-tap MMSE interpolator against our 4-point Lagrange polynomial); with `fir_filter_ccf` and the QPSK `constellation_decoder_cb` of gr-psk-chain.c the chain `psk_demod_block` is counted against, as information |
+# | GNU Radio `linear_equalizer` | main at ec1bf15 (linear_equalizer_impl.cc and the NLMS of adaptive_algorithm_nlms.h of gr-digital, the decision of constellation_qpsk, fir_filter_ccc of gr-filter, VOLK's generic dot products), see gr-equalizer.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the reference of `equalize_scalar` (D838) |
+# | GNU Radio `constellation_receiver_cb` and `linear_equalizer` on a `constellation_rect` | main at ec1bf15 (constellation_receiver_cb_impl.cc, the `constellation_rect` decision and `decision_maker_pe` of constellation.cc, linear_equalizer_impl.cc with adaptive_algorithm_nlms.h of gr-digital, control_loop of gr-blocks, VOLK's generic dot products), see gr-constellation.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the references of `costas_qam16_scalar`, `equalize_qam16_scalar`, `costas_qam64_scalar`, `equalize_qam64_scalar`, `costas_qam256_scalar` and `equalize_qam256_scalar` (D1210, D1601, D1524) |
 # | GNU Radio `fastnoise_source_f` and `fastnoise_source_c` | main at ec1bf15 (fastnoise_source_impl.cc of gr-analog, xoroshiro128p.h of gnuradio-runtime; the pool filled by a stand-in for `gr::random::gasdev`), see gr-fastnoise.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the information reference of `gauss_noise` (reference does less work: one copy from a precomputed pool per sample) |
 # | GNU Radio `dvbs2_physical_cc` PL scrambling | main at ec1bf15 (the per-symbol switch on `R_n` of `general_work` in dvbs2_physical_cc_impl.cc of gr-dtv), see gr-dvbs2-plscramble.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the information reference of `scramble` at `bits = 2` (reference does different work: a switch per symbol on a precomputed `int` sequence) |
 # | GNU Radio `pwr_squelch_cc` | main at ec1bf15 (squelch_base_cc_impl.cc and pwr_squelch_cc_impl of gr-analog), see gr-squelch.c | GPL-3.0-or-later | all (static, one object file) | the reference of the `C32` `squelch` |
-# | GNU Radio `rotator` | main at ec1bf15 (rotator.h of gr-blocks, the scalar `rotate`), see gr-rotator.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the scalar reference of the `C32` `rotate` fallback |
+# | GNU Radio `rotator` | main at ec1bf15 (rotator.h of gr-blocks, the scalar `rotate`), see gr-rotator.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the scalar reference of the `C32` `rotate` scalar |
 # | GNU Radio `frequency_modulator_fc` | main at ec1bf15 (frequency_modulator_fc_impl.cc of gr-analog with `gr::fxpt` and its sine table), see gr-fm-mod.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the scalar reference of `fm_mod` |
 # | GNU Radio `quadrature_demod_cf` | main at ec1bf15 (quadrature_demod_cf_impl.cc of gr-analog, `fast_atan2f` of gnuradio-runtime, VOLK's generic `multiply_conjugate`), see gr-quad-demod.c and gr-fast-atan2f.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, two object files) | the scalar reference of `quad_demod` |
 # | GNU Radio `fm_deemph` | main at ec1bf15 (fm_emph.py of gr-analog, `iir_filter_ffd` of gr-filter), see gr-deemph.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the scalar reference of `deemphasis` |
@@ -31,16 +31,16 @@
 # | GNU Radio `scrambler_bb` and `descrambler_bb` | main at ec1bf15 (scrambler_bb_impl.cc, descrambler_bb_impl.cc and lfsr.h of gr-digital, the multiplicative scrambler with `__builtin_parityl`), see gr-scrambler.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the scalar reference of `bit_scramble_block` and `bit_descramble_block` (M44.2) |
 # | GNU Radio `mpsk_snr_est_cc` with the estimators M2M4 and SVR | main at ec1bf15 (mpsk_snr_est_cc_impl.cc and mpsk_snr_est.cc of gr-digital, `abs` as `cabsf`), see gr-snr-est.c | GPL-3.0-or-later | x86_64, aarch64, wasm32 (static, one object file) | the references of `snr_estimate_block` (M2M4) and `snr_estimate_block_svr` (SVR), M44.4 |
 # | liquid-dsp `iirfilt` DC blocker | 1.8.3 (iirfilt.proto.c and dotprod.proto.c, portable dot products), see liquid-dcblock.c and liquid-dotprod.c | MIT | x86_64, aarch64, wasm32 (static, two object files) | the scalar reference of `dc_block` and `dc_block_real` |
-# | liquid-dsp `ampmodem` (DSB with carrier) | 1.8.3 (ampmodem.c: `ampmodem_modulate` and `_modulate_block` of `LIQUID_AMPMODEM_DSB`), see liquid-ampmodem.c | MIT | x86_64, aarch64, wasm32 (static, one object file) | the scalar reference of the `C32` `am_mod` fallback |
+# | liquid-dsp `ampmodem` (DSB with carrier) | 1.8.3 (ampmodem.c: `ampmodem_modulate` and `_modulate_block` of `LIQUID_AMPMODEM_DSB`), see liquid-ampmodem.c | MIT | x86_64, aarch64, wasm32 (static, one object file) | the scalar reference of the `C32` `am_mod` scalar |
 # | liquid-dsp `randnf` and `crandnf` | 1.8.3 (randn.c: `randnf`, `crandnf`; rand.c: `randf` over libc `rand()`), see liquid-randn.c | MIT | x86_64, aarch64, wasm32 (static, one object file) | the information reference of `gauss_noise` (reference does different work: libc `rand()`, `f32` Box-Muller, no random access) |
-# | liquid-dsp halfband decimators | 1.8.3 (the release tarball: `resamp2.proto.c`, `firhilb.proto.c`, the dot products `dotprod_crcf.c` and `dotprod_rrrf.c` with their SSE, AVX, AVX-512F and NEON loops, the window buffers and the support files), see liquid-halfband.c | MIT | x86_64, aarch64, wasm32 (static, one library per level, built from the unpacked release) | the reference of `halfband_decimate` (`resamp2_crcf`), `halfband_decimate_real` (`resamp2_rrrf`) and `real_to_complex` (`firhilbf`) with the SIMD dot product of the level (the portable loop at `simd128`), and the scalar reference of their fallbacks (the portable dot product) |
-# | liquid-dsp `firpfbch2_crcf` (analysis channelizer, output rate 2 Fs / M) | 1.8.3 (the release tarball: `firpfbch2.proto.c` with the window buffers and dot products of the halfband library, and liquid's FFT `fftf.c`, `fft_utilities.c` with `dotprod_cccf.c` and `modular_arithmetic.c`), see liquid-channelizer.c | MIT | x86_64, aarch64, wasm32 (in the halfband library of each level) | the reference of `channelize` (the SIMD dot product of the level and FFTW 3.3.10, liquid's default build where FFTW is found; on wasm32 liquid's own FFT) and of `channelize_fallback` (the portable dot product and liquid's own FFT) |
-# | liquid-dsp `fftfilt_cccf` (FFT-based FIR filter, overlap-add with a transform of 2 n points per block of n samples) | 1.8.3 (the release tarball: `fftfilt.proto.c` with liquid's FFT of the channelizer row above), see liquid-fftfilt.c | MIT | x86_64, aarch64, wasm32 (in the halfband library of each level) | the reference of `xcorr_fft_n512` and `xcorr_fft_n4096` (FFTW 3.3.10; on wasm32 liquid's own FFT, information) and of their `_fallback` entries (liquid's own FFT), M50 §5 |
-# | liquid-dsp `nco_crcf` (`LIQUID_VCO_INTERP`) | 1.8.3 (nco.proto.c: the interpolated sine table, `_sincos`, `_adjust_frequency`, `_adjust_phase`, `_constrain` and `_step`), see liquid-nco.c | MIT | x86_64, aarch64, wasm32 (static, one object file) | the scalar reference of the `f32` `stereo_pll` fallback (the loop gains of SDRk applied through `_adjust_frequency` and `_adjust_phase`) |
-# | libairspy | 1.0.10 (iqconverter_float.c and iqconverter_int16.c; the last release under the MIT licence, later ones are under a restrictive licence and must not be used) | MIT | x86_64, aarch64, wasm32 (static, one library per level), see airspy-iqconv.c | the SSE2 reference of the `C32` `real_to_complex` and information next to the fallback; the `CQ15` `real_to_complex` (`iqconverter_int16`, a lower accuracy class), conversion only, without `remove_dc` |
+# | liquid-dsp halfband decimators | 1.8.3 (the release tarball: `resamp2.proto.c`, `firhilb.proto.c`, the dot products `dotprod_crcf.c` and `dotprod_rrrf.c` with their SSE, AVX, AVX-512F and NEON loops, the window buffers and the support files), see liquid-halfband.c | MIT | x86_64, aarch64, wasm32 (static, one library per level, built from the unpacked release) | the reference of `halfband_decimate` (`resamp2_crcf`), `halfband_decimate_real` (`resamp2_rrrf`) and `real_to_complex` (`firhilbf`) with the SIMD dot product of the level (the portable loop at `simd128`), and the scalar reference of their scalars (the portable dot product) |
+# | liquid-dsp `firpfbch2_crcf` (analysis channelizer, output rate 2 Fs / M) | 1.8.3 (the release tarball: `firpfbch2.proto.c` with the window buffers and dot products of the halfband library, and liquid's FFT `fftf.c`, `fft_utilities.c` with `dotprod_cccf.c` and `modular_arithmetic.c`), see liquid-channelizer.c | MIT | x86_64, aarch64, wasm32 (in the halfband library of each level) | the reference of `channelize` (the SIMD dot product of the level and FFTW 3.3.10, liquid's default build where FFTW is found; on wasm32 liquid's own FFT) and of `channelize_scalar` (the portable dot product and liquid's own FFT) |
+# | liquid-dsp `fftfilt_cccf` (FFT-based FIR filter, overlap-add with a transform of 2 n points per block of n samples) | 1.8.3 (the release tarball: `fftfilt.proto.c` with liquid's FFT of the channelizer row above), see liquid-fftfilt.c | MIT | x86_64, aarch64, wasm32 (in the halfband library of each level) | the reference of `xcorr_fft_n512` and `xcorr_fft_n4096` (FFTW 3.3.10; on wasm32 liquid's own FFT, information) and of their `_scalar` entries (liquid's own FFT), M50 §5 |
+# | liquid-dsp `nco_crcf` (`LIQUID_VCO_INTERP`) | 1.8.3 (nco.proto.c: the interpolated sine table, `_sincos`, `_adjust_frequency`, `_adjust_phase`, `_constrain` and `_step`), see liquid-nco.c | MIT | x86_64, aarch64, wasm32 (static, one object file) | the scalar reference of the `f32` `stereo_pll` scalar (the loop gains of SDRk applied through `_adjust_frequency` and `_adjust_phase`) |
+# | libairspy | 1.0.10 (iqconverter_float.c and iqconverter_int16.c; the last release under the MIT licence, later ones are under a restrictive licence and must not be used) | MIT | x86_64, aarch64, wasm32 (static, one library per level), see airspy-iqconv.c | the SSE2 reference of the `C32` `real_to_complex` and information next to the scalar; the `CQ15` `real_to_complex` (`iqconverter_int16`, a lower accuracy class), conversion only, without `remove_dc` |
 # | KFR | 7.2.0 | GPL-2.0-or-later | x86_64 (one library per level), aarch64 (clang++), wasm32 (clang++, KFR's Emscripten configuration: `sse41` over the SSE headers of Emscripten); the header-only `kfr::iir`, see kfr-biquad.cpp, and its element-wise expressions, see kfr-ops.cpp (libkfrops-<level>.a) | the SIMD reference of `biquad` and `biquad_real` (D15), of `dc_block`, `dc_block_real` and `deemphasis` (one section, D2902), of the entries whose VOLK protokernel is generic at `sse2` (D2785, D2901) or below `avx512` (D2900), of `interleave_cq15` (D2901), and of the element-wise entries at `simd128` (D2850) |
 # | SLEEF | 3.9.0 | BSL-1.0 | x86_64, aarch64 (CMake, static, libm only, one build per level with the -march of the level; on aarch64 cross-compiled with the host tools of a native configuration), see sleef-ops.c | the SIMD references of `power_db` (`Sleef_log10f*_u10`), `quad_demod` at `sse2` and `sse4.2` (`Sleef_atan2f4_u10`) and `oscillate` (`Sleef_sincosf*_u10`), D2903 |
-# | CMSIS-DSP | 1.18.0 | Apache-2.0 | x86_64, aarch64, wasm32 (one library per level), generic C; cortex-m4 with the DSP extension and the FPU (biquads only); see cmsis-biquad.c and cmsis-dsp.c | the scalar reference of the biquad fallbacks (D16); the gate of `biquad` and `biquad_real` at `simd128` (D15); the comparison of the Cortex-M4 report (D27); the scalar references of the fallback round (conversions, products, magnitudes, sine and arc tangent, logarithm, FIR filters, FFTs: libcmsisdsp-<level>.a); the composition `arm_clip_f32`, `arm_scale_f32`, `arm_offset_f32` of the `C32` `am_mod` fallback (O2 group 1) |
+# | CMSIS-DSP | 1.18.0 | Apache-2.0 | x86_64, aarch64, wasm32 (one library per level), generic C; cortex-m4 with the DSP extension and the FPU (biquads only); see cmsis-biquad.c and cmsis-dsp.c | the scalar reference of the biquad scalars (D16); the gate of `biquad` and `biquad_real` at `simd128` (D15); the comparison of the Cortex-M4 report (D27); the scalar references of the fallback round (conversions, products, magnitudes, sine and arc tangent, logarithm, FIR filters, FFTs: libcmsisdsp-<level>.a); the composition `arm_clip_f32`, `arm_scale_f32`, `arm_offset_f32` of the `C32` `am_mod` scalar (O2 group 1) |
 # | wasi-sdk sysroot | 34.0 | Apache-2.0 WITH LLVM-exception (libc++), the licenses of wasi-libc | wasm32 (headers only: libc++ and wasi-libc for the KFR shim, which needs no C++ run-time library) | KFR needs a C++ standard library |
 # | Emscripten | 6.0.12 | MIT or NCSA | wasm32 (headers only: the `*intrin.h` of system/include/compat, SSE written with SIMD128) | KFR's x86 code on wasm32, as emcc builds it with `-msse4.1 -msimd128` |
 # | CMSIS 6 (CMSIS-Core) | 6.3.0 | Apache-2.0 | cortex-m4 (headers only: `cmsis_compiler.h` and the intrinsics such as `__SMLALD` that CMSIS-DSP uses with the DSP extension) | needed by CMSIS-DSP outside its host configuration |
@@ -317,7 +317,7 @@ build_gr_squelch() {
 # fast_atan2f in an object file of its own, as in libgnuradio-runtime, and VOLK's generic
 # multiply_conjugate from the unpacked VOLK release, so it runs after build_volk or
 # build_volk_wasm) and the IIR filter of fm_deemph. One library per block.
-build_gr_fallback() {
+build_gr_scalar() {
     local volk_inc=(-I "$work/volk/include" -I "$work/volk/kernels")
     $cc $GR_AGC_FLAGS -c "$here/gr-rotator.c" -o "$work/gr-rotator.o"
     $ar rcs "$prefix/lib/libgrrotator.a" "$work/gr-rotator.o"
@@ -331,7 +331,7 @@ build_gr_fallback() {
 }
 
 # The loop of GNU Radio's symbol_sync_cc (Gardner, MMSE 8-tap), compiled with the same generic
-# flags as agc_cc: the reference of the symbol_sync fallback; with it fir_filter_ccf and the QPSK
+# flags as agc_cc: the reference of the symbol_sync scalar; with it fir_filter_ccf and the QPSK
 # constellation_decoder_cb (gr-psk-chain.c), the other blocks of the receiver chain that
 # psk_demod_block is counted against.
 build_gr_symbol_sync() {
@@ -344,7 +344,7 @@ build_gr_symbol_sync() {
 }
 
 # The loop of GNU Radio's costas_loop_cc, compiled with the same generic flags as agc_cc: the
-# reference of the costas fallback.
+# reference of the costas scalar.
 build_gr_costas() {
     $cc $GR_AGC_FLAGS -c "$here/gr-costas.c" -o "$work/gr-costas.o"
     $ar rcs "$prefix/lib/libgrcostas.a" "$work/gr-costas.o"
@@ -353,7 +353,7 @@ build_gr_costas() {
 # The loop of GNU Radio's linear_equalizer with the NLMS of adaptive_algorithm_nlms and VOLK's
 # generic dot products from the unpacked VOLK release (so it runs after build_volk or
 # build_volk_wasm), compiled with the same generic flags as agc_cc: the reference of the
-# equalize fallback.
+# equalize scalar.
 build_gr_equalizer() {
     $cc $GR_AGC_FLAGS -I "$work/volk/include" -I "$work/volk/kernels" -c "$here/gr-equalizer.c" -o "$work/gr-equalizer.o"
     $ar rcs "$prefix/lib/libgrequalizer.a" "$work/gr-equalizer.o"
@@ -382,7 +382,7 @@ build_gr_volk_equalizers() {
 # GNU Radio's square-QAM receivers (constellation_receiver_cb and linear_equalizer on a
 # constellation_rect) with VOLK's generic dot products from the unpacked VOLK release (so it runs
 # after build_volk or build_volk_wasm), compiled with the same generic flags as agc_cc: the
-# references of the QAM paths of the costas and equalize fallbacks.
+# references of the QAM paths of the costas and equalize scalars.
 build_gr_constellation() {
     $cc $GR_AGC_FLAGS -I "$work/volk/include" -I "$work/volk/kernels" -c "$here/gr-constellation.c" -o "$work/gr-constellation.o"
     $ar rcs "$prefix/lib/libgrconstellation.a" "$work/gr-constellation.o"
@@ -527,7 +527,7 @@ build_cmsis_biquad() {
 # The CMSIS-DSP sources of the scalar references of the fallback round (below Source/), with
 # the sources they need (arm_sqrt_q31, arm_divide_q15, arm_abs_q15, the radix kernels, the
 # bit reversals and the common tables and constant structures of the transforms).
-CMSISDSP_FALLBACK_SOURCES="SupportFunctions/arm_q7_to_float SupportFunctions/arm_q15_to_float SupportFunctions/arm_q7_to_q15
+CMSISDSP_SCALAR_SOURCES="SupportFunctions/arm_q7_to_float SupportFunctions/arm_q15_to_float SupportFunctions/arm_q7_to_q15
     SupportFunctions/arm_float_to_q15 SupportFunctions/arm_float_to_q7 SupportFunctions/arm_q15_to_q7
     BasicMathFunctions/arm_dot_prod_f32 BasicMathFunctions/arm_dot_prod_q15 BasicMathFunctions/arm_scale_f32
     BasicMathFunctions/arm_scale_q15 BasicMathFunctions/arm_mult_f32 BasicMathFunctions/arm_mult_q15
@@ -559,7 +559,7 @@ CMSISDSP_FALLBACK_SOURCES="SupportFunctions/arm_q7_to_float SupportFunctions/arm
 # biquads only). Runs after build_cmsis_biquad, which unpacks the headers.
 build_cmsis_dsp() {
     local dirs=() src
-    for src in $CMSISDSP_FALLBACK_SOURCES; do
+    for src in $CMSISDSP_SCALAR_SOURCES; do
         dirs+=("CMSIS-DSP-$CMSISDSP_VERSION/Source/${src%%/*}")
     done
     tar -xzf "$downloads/CMSIS-DSP-$CMSISDSP_VERSION.tar.gz" -C "$work/cmsis" --strip-components=1 \
@@ -575,7 +575,7 @@ build_cmsis_dsp() {
         objects=()
         pids=()
         # The sources are independent: compile them $jobs at a time.
-        for src in $CMSISDSP_FALLBACK_SOURCES; do
+        for src in $CMSISDSP_SCALAR_SOURCES; do
             $cc $BIQUAD_OPT $march $CMSISDSP_DEFINES "${inc[@]}" \
                 -c "$work/cmsis/Source/$src.c" -o "$dir/${src##*/}.o" &
             pids+=($!)
@@ -649,7 +649,7 @@ build_kfr_biquad() {
 # runs (SSE for sse2 and sse4.2, AVX for avx2, AVX-512F for avx512, NEON for neon; liquid has no
 # SIMD loop for wasm32, there the portable loop compiled with -msimd128 is the reference) and
 # the instruction set the library is compiled for. The portable method (the reference of the
-# fallback entries) is compiled for the same level, with the same flags as the SIMD loops, and
+# scalar entries) is compiled for the same level, with the same flags as the SIMD loops, and
 # without contraction into FMA (BIQUAD_OPT: D5 forbids it on our side, so neither side fuses).
 # liquid's own build selects the dot product at run time from the CPU; the measured CPUs are
 # pinned, so the method is fixed by the level. The SSE loop of `dotprod_rrrf` (`resamp2_rrrf`
@@ -714,7 +714,7 @@ build_liquid_halfband() {
         objects+=("$dir/libliquid.o")
         # The channelizer firpfbch2_crcf (liquid-channelizer.c): liquid's own FFT with the complex
         # dot products of its DFT and the factorizations of its plans, and the wrapper once with
-        # that FFT (the reference of `channelize_fallback`, with the portable dot products) and,
+        # that FFT (the reference of `channelize_scalar`, with the portable dot products) and,
         # where FFTW is built, once with FFTW (the reference of `channelize`, with the SIMD dot
         # products of the level).
         for f in dotprod/src/dotprod_cccf fft/src/fftf fft/src/fft_utilities math/src/modular_arithmetic; do
@@ -731,7 +731,7 @@ build_liquid_halfband() {
                 -c "$here/liquid-channelizer.c" -o "$dir/channelizer$f.o"
             objects+=("$dir/channelizer$f.o")
             # The fast convolution fftfilt_cccf (liquid-fftfilt.c), the reference of `xcorr_fft`
-            # (with FFTW) and of its fallback entries (with liquid's own FFT), M50 §5.
+            # (with FFTW) and of its scalar entries (with liquid's own FFT), M50 §5.
             $cc $BIQUAD_OPT $march "${inc[@]}" -I "$prefix/include" -I "$src/src/filter/src" \
                 -DSDRK_LIQUID_FFTW=$f -c "$here/liquid-fftfilt.c" -o "$dir/fftfilt$f.o"
             objects+=("$dir/fftfilt$f.o")
@@ -764,7 +764,7 @@ build_liquid_halfband() {
             objects+=("$dir/halfband$f.o")
         done
         # The rational-rate resamplers rresamp_crcf and rresamp_rrrf (liquid-rresamp.c) with the
-        # portable dot products, the references of the resample fallbacks (D2904).
+        # portable dot products, the references of the resample scalars (D2904).
         for f in 1 2; do
             $cc $BIQUAD_OPT $march "${inc[@]}" -I "$src/src/filter/src" -DSDRK_LIQUID_KIND=$f \
                 $LIQUID_HB_RENAME -Wno-unused-result -c "$here/liquid-rresamp.c" -o "$dir/rresamp$f.o"
@@ -884,7 +884,7 @@ case $platform in
         build_kissfft
         build_gr_agc
         build_gr_squelch
-        build_gr_fallback
+        build_gr_scalar
         build_gr_crc
         build_gr_scrambler
         build_gr_snr_est
@@ -907,7 +907,7 @@ case $platform in
         build_volk_nofma
         build_volk_generic
         build_sleef
-        libraries=(volk fftw kissfft gragc grsquelch grfallback grcrc grscrambler grsnrest grcostas grsymsync grequalizer grconstellation grvolk liquiddc liquidnco liquidam liquidrandn grfastnoise grdvbs2 kfr cmsisdsp liquidhb airspy volknofma volkgeneric sleef)
+        libraries=(volk fftw kissfft gragc grsquelch grscalar grcrc grscrambler grsnrest grcostas grsymsync grequalizer grconstellation grvolk liquiddc liquidnco liquidam liquidrandn grfastnoise grdvbs2 kfr cmsisdsp liquidhb airspy volknofma volkgeneric sleef)
         ;;
     aarch64)
         build_volk
@@ -916,7 +916,7 @@ case $platform in
         build_ne10
         build_gr_agc
         build_gr_squelch
-        build_gr_fallback
+        build_gr_scalar
         build_gr_crc
         build_gr_scrambler
         build_gr_snr_est
@@ -939,14 +939,14 @@ case $platform in
         build_volk_nofma
         build_volk_generic
         build_sleef
-        libraries=(volk fftw kissfft ne10 gragc grsquelch grfallback grcrc grscrambler grsnrest grcostas grsymsync grequalizer grconstellation grvolk liquiddc liquidnco liquidam liquidrandn grfastnoise grdvbs2 kfr cmsisdsp liquidhb airspy volknofma volkgeneric sleef)
+        libraries=(volk fftw kissfft ne10 gragc grsquelch grscalar grcrc grscrambler grsnrest grcostas grsymsync grequalizer grconstellation grvolk liquiddc liquidnco liquidam liquidrandn grfastnoise grdvbs2 kfr cmsisdsp liquidhb airspy volknofma volkgeneric sleef)
         ;;
     wasm32)
         build_volk_wasm
         build_kissfft
         build_gr_agc
         build_gr_squelch
-        build_gr_fallback
+        build_gr_scalar
         build_gr_crc
         build_gr_scrambler
         build_gr_snr_est
@@ -966,7 +966,7 @@ case $platform in
         build_liquid_halfband
         build_airspy
         build_volk_generic
-        libraries=(volk kissfft gragc grsquelch grfallback grcrc grscrambler grsnrest grcostas grsymsync grequalizer grconstellation liquiddc liquidnco liquidam liquidrandn grfastnoise grdvbs2 kfr wasisysroot emscripten cmsisdsp liquidhb airspy volkgeneric)
+        libraries=(volk kissfft gragc grsquelch grscalar grcrc grscrambler grsnrest grcostas grsymsync grequalizer grconstellation liquiddc liquidnco liquidam liquidrandn grfastnoise grdvbs2 kfr wasisysroot emscripten cmsisdsp liquidhb airspy volkgeneric)
         ;;
     cortex-m4)
         build_cmsis_biquad
@@ -1008,7 +1008,7 @@ simd_levels() {
             kissfft) entry="\"kissfft\": { \"version\": \"$KISSFFT_VERSION\", \"sha256\": \"$KISSFFT_SHA256\", \"build\": \"$KISSFFT_FLAGS\" }" ;;
             gragc) entry="\"gnuradio_agc_cc\": { \"version\": \"main at ec1bf15\", \"sha256\": \"$(sha256sum "$here/gr-agc.c" | cut -d ' ' -f 1)\", \"build\": \"$GR_AGC_FLAGS\" }" ;;
             grsquelch) entry="\"gnuradio_pwr_squelch_cc\": { \"version\": \"main at ec1bf15\", \"sha256\": \"$(sha256sum "$here/gr-squelch.c" | cut -d ' ' -f 1)\", \"build\": \"$GR_AGC_FLAGS\" }" ;;
-            grfallback) entry="\"gnuradio_fallback_references\": { \"version\": \"main at ec1bf15\", \"sha256\": \"$(cat "$here/gr-rotator.c" "$here/gr-fm-mod.c" "$here/gr-quad-demod.c" "$here/gr-fast-atan2f.c" "$here/gr-deemph.c" | sha256sum | cut -d ' ' -f 1)\", \"build\": \"gr-rotator.c gr-fm-mod.c gr-quad-demod.c gr-fast-atan2f.c gr-deemph.c (VOLK $VOLK_VERSION generic multiply_conjugate): $GR_AGC_FLAGS\" }" ;;
+            grscalar) entry="\"gnuradio_scalar_references\": { \"version\": \"main at ec1bf15\", \"sha256\": \"$(cat "$here/gr-rotator.c" "$here/gr-fm-mod.c" "$here/gr-quad-demod.c" "$here/gr-fast-atan2f.c" "$here/gr-deemph.c" | sha256sum | cut -d ' ' -f 1)\", \"build\": \"gr-rotator.c gr-fm-mod.c gr-quad-demod.c gr-fast-atan2f.c gr-deemph.c (VOLK $VOLK_VERSION generic multiply_conjugate): $GR_AGC_FLAGS\" }" ;;
             grcostas) entry="\"gnuradio_costas_loop_cc\": { \"version\": \"main at ec1bf15\", \"sha256\": \"$(sha256sum "$here/gr-costas.c" | cut -d ' ' -f 1)\", \"build\": \"gr-costas.c (costas_loop_cc, order 2 and 4, use_snr false): $GR_AGC_FLAGS\" }" ;;
             grvolk) entry="\"gnuradio_linear_equalizer_volk\": { \"version\": \"main at ec1bf15\", \"sha256\": \"$(cat "$here/gr-equalizer.c" "$here/gr-constellation.c" "$here/gr-fir.c" "$here/gr-fir-volk.h" | sha256sum | cut -d ' ' -f 1)\", \"build\": \"gr-equalizer.c, gr-constellation.c and gr-fir.c with -DSDRK_GR_VOLK (linear_equalizer, fir_filter_ccf and interp_fir_filter_ccf with the dispatched VOLK dot products and the aligned tap copies of fir_filter, linked to libvolk): $GR_AGC_FLAGS\" }" ;;
             grsymsync) entry="\"gnuradio_symbol_sync_cc\": { \"version\": \"main at ec1bf15\", \"sha256\": \"$(cat "$here/gr-symbol-sync.c" "$here/gr-psk-chain.c" | sha256sum | cut -d ' ' -f 1)\", \"build\": \"gr-symbol-sync.c (symbol_sync_cc, TED_GARDNER, IR_MMSE_8TAP, one output per symbol, no tags) and gr-psk-chain.c (fir_filter_ccf, constellation_decoder_cb with constellation_qpsk): $GR_AGC_FLAGS\" }" ;;

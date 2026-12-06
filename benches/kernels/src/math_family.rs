@@ -4,19 +4,19 @@
 //!
 //! | entry | measured | gate | information |
 //! | --- | --- | --- | --- |
-//! | `add` | facade | `volk_32fc_x2_add_32fc` | our fallback |
-//! | `add_cq15` | facade | `volk_16i_x2_add_saturated_16i` on the `2 n` values | our fallback |
-//! | `add_real` | facade | `volk_32f_x2_add_32f` | our fallback |
-//! | `add_real_q15` | facade | `volk_16i_x2_add_saturated_16i` | our fallback |
-//! | `mul` | facade | `volk_32fc_x2_multiply_32fc` (VOLK's dispatch, fused at `avx2`, `avx512` and `neon` as ours, D326) | at `avx2`, `avx512` and `neon` its protokernel without FMA (`u_avx`, `neon`, compiled with `-ffp-contract=off`, the gate of D287), our fallback |
-//! | `mul_real` | facade | `volk_32f_x2_multiply_32f` | our fallback |
-//! | `mul_cq15`, `mul_real_q15` | facade | our fallback (efficiency verdict) | |
-//! | `interleave` | facade | `volk_32f_x2_interleave_32fc` | our fallback |
-//! | `deinterleave`, `deinterleave_cq15` | facade | `volk_32fc_deinterleave_32f_x2`, `volk_16ic_deinterleave_16i_x2` | our fallback |
-//! | `interleave_cq15` | facade | our fallback (efficiency verdict) | |
-//! | `add_fallback` ... `mul_real_q15_fallback` | our fallback | CMSIS-DSP generic C | |
-//! | `interleave_fallback`, `deinterleave_fallback`, `deinterleave_cq15_fallback` | our fallback | VOLK's `generic` protokernel (`volk_32f_x2_interleave_32fc`, `volk_32fc_deinterleave_32f_x2`, `volk_16ic_deinterleave_16i_x2`), compiled for the level | |
-//! | `interleave_cq15_fallback` | our fallback | the loop of VOLK's `generic` `volk_32f_x2_interleave_32fc` on 16-bit values (VOLK has no 16-bit interleave) | |
+//! | `add` | facade | `volk_32fc_x2_add_32fc` | our scalar |
+//! | `add_cq15` | facade | `volk_16i_x2_add_saturated_16i` on the `2 n` values | our scalar |
+//! | `add_real` | facade | `volk_32f_x2_add_32f` | our scalar |
+//! | `add_real_q15` | facade | `volk_16i_x2_add_saturated_16i` | our scalar |
+//! | `mul` | facade | `volk_32fc_x2_multiply_32fc` (VOLK's dispatch, fused at `avx2`, `avx512` and `neon` as ours, D326) | at `avx2`, `avx512` and `neon` its protokernel without FMA (`u_avx`, `neon`, compiled with `-ffp-contract=off`, the gate of D287), our scalar |
+//! | `mul_real` | facade | `volk_32f_x2_multiply_32f` | our scalar |
+//! | `mul_cq15`, `mul_real_q15` | facade | our scalar (efficiency verdict) | |
+//! | `interleave` | facade | `volk_32f_x2_interleave_32fc` | our scalar |
+//! | `deinterleave`, `deinterleave_cq15` | facade | `volk_32fc_deinterleave_32f_x2`, `volk_16ic_deinterleave_16i_x2` | our scalar |
+//! | `interleave_cq15` | facade | our scalar (efficiency verdict) | |
+//! | `add_scalar` ... `mul_real_q15_scalar` | our scalar | CMSIS-DSP generic C | |
+//! | `interleave_scalar`, `deinterleave_scalar`, `deinterleave_cq15_scalar` | our scalar | VOLK's `generic` protokernel (`volk_32f_x2_interleave_32fc`, `volk_32fc_deinterleave_32f_x2`, `volk_16ic_deinterleave_16i_x2`), compiled for the level | |
+//! | `interleave_cq15_scalar` | our scalar | the loop of VOLK's `generic` `volk_32f_x2_interleave_32fc` on 16-bit values (VOLK has no 16-bit interleave) | |
 //!
 //! VOLK's `volk_16ic_x2_multiply_16ic` is not the comparison of `mul_cq15`: it multiplies the
 //! 16-bit integers (the low halves of the products wrap, there is no shift by 15), a different
@@ -31,7 +31,7 @@ use std::hint::black_box;
 use cref_sys::cmsis_dsp::{self, add_f32, add_q15, cmplx_mult_cmplx_f32, cmplx_mult_cmplx_q15};
 use cref_sys::volk_generic;
 use sdrk::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
-use sdrk::{C32, CQ15, ComplexSample, Fallback, Q15, Sdrk};
+use sdrk::{C32, CQ15, ComplexSample, Q15, Scalar, Sdrk};
 use sdrk_core::RealSample;
 use volk_sys::{lv_16sc_t, lv_32fc_t};
 
@@ -148,7 +148,7 @@ impl Kernel for RealF32K {
         for _ in 0..k {
             match which {
                 Impl::Ours => real_call(&Sdrk, self.op, &self.a, &self.b, &mut self.out),
-                Impl::Fallback => real_call(&Fallback, self.op, &self.a, &self.b, &mut self.out),
+                Impl::Scalar => real_call(&Scalar, self.op, &self.a, &self.b, &mut self.out),
                 // SAFETY: every buffer holds `n` floats and the output aliases no input.
                 Impl::Volk => unsafe {
                     let (o, a, b) = (self.out.as_mut_ptr(), self.a.as_ptr(), self.b.as_ptr());
@@ -201,7 +201,7 @@ impl Kernel for RealF32K {
             (Impl::Volk, Op::Mul) => "volk_32f_x2_multiply_32f",
             (Impl::Cmsis, Op::Add) => describe_cmsis("arm_add_f32"),
             (Impl::Cmsis, Op::Mul) => describe_cmsis("arm_mult_f32"),
-            (Impl::Fallback, _) => "sdrk fallback",
+            (Impl::Scalar, _) => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -256,7 +256,7 @@ impl Kernel for RealQ15K {
         for _ in 0..k {
             match which {
                 Impl::Ours => real_call(&Sdrk, self.op, &self.a, &self.b, &mut self.out),
-                Impl::Fallback => real_call(&Fallback, self.op, &self.a, &self.b, &mut self.out),
+                Impl::Scalar => real_call(&Scalar, self.op, &self.a, &self.b, &mut self.out),
                 // SAFETY: every buffer holds `n` values and the output aliases no input.
                 Impl::Volk if self.op == Op::Add => unsafe {
                     volk_sys::volk_16i_x2_add_saturated_16i(
@@ -325,7 +325,7 @@ impl Kernel for RealQ15K {
             (Impl::Volk, _) => "volk_16i_x2_add_saturated_16i",
             (Impl::Cmsis, Op::Add) => describe_cmsis("arm_add_q15"),
             (Impl::Cmsis, Op::Mul) => describe_cmsis("arm_mult_q15 (truncating)"),
-            (Impl::Fallback, _) => "sdrk fallback",
+            (Impl::Scalar, _) => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -390,8 +390,8 @@ impl Kernel for ComplexC32K {
         for _ in 0..k {
             match which {
                 Impl::Ours => complex_call(&Sdrk, self.op, &self.a, &self.b, &mut self.out),
-                Impl::Fallback => {
-                    complex_call(&Fallback, self.op, &self.a, &self.b, &mut self.out);
+                Impl::Scalar => {
+                    complex_call(&Scalar, self.op, &self.a, &self.b, &mut self.out);
                 }
                 // SAFETY: every buffer holds `n` complex samples and the output aliases no input.
                 Impl::Volk => unsafe {
@@ -489,7 +489,7 @@ impl Kernel for ComplexC32K {
             (Impl::Kfr, Op::Mul) => describe_kfr_ops("a * b on complex<float>"),
             (Impl::Cmsis, Op::Add) => describe_cmsis("arm_add_f32 on the 2 n floats"),
             (Impl::Cmsis, Op::Mul) => describe_cmsis("arm_cmplx_mult_cmplx_f32"),
-            (Impl::Fallback, _) => "sdrk fallback",
+            (Impl::Scalar, _) => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -554,8 +554,8 @@ impl Kernel for ComplexCq15K {
         for _ in 0..k {
             match which {
                 Impl::Ours => complex_call(&Sdrk, self.op, &self.a, &self.b, &mut self.out),
-                Impl::Fallback => {
-                    complex_call(&Fallback, self.op, &self.a, &self.b, &mut self.out);
+                Impl::Scalar => {
+                    complex_call(&Scalar, self.op, &self.a, &self.b, &mut self.out);
                 }
                 // SAFETY: every buffer holds `2 n` values and the output aliases no input.
                 Impl::Volk if self.op == Op::Add => unsafe {
@@ -628,7 +628,7 @@ impl Kernel for ComplexCq15K {
             (Impl::Cmsis, Op::Mul) => {
                 describe_cmsis("arm_cmplx_mult_cmplx_q15 (Q3.13, truncating, scaled by 4)")
             }
-            (Impl::Fallback, _) => "sdrk fallback",
+            (Impl::Scalar, _) => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -683,14 +683,14 @@ impl SplitC32K {
 }
 
 /// The implementations an `interleave` or `deinterleave` entry runs: the SIMD entry ours, our
-/// fallback, VOLK (if `volk`) and KFR's `make_complex` / `real`, `imag` of the level (D2900,
-/// D2901); the fallback entry our fallback and VOLK's `generic` protokernel.
+/// scalar, VOLK (if `volk`) and KFR's `make_complex` / `real`, `imag` of the level (D2900,
+/// D2901); the scalar entry our scalar and VOLK's `generic` protokernel.
 fn split_supports(entry: BiquadEntry, which: Impl, volk: bool) -> bool {
     match (entry, which) {
-        (_, Impl::Fallback) | (BiquadEntry::Simd, Impl::Ours) => true,
+        (_, Impl::Scalar) | (BiquadEntry::Simd, Impl::Ours) => true,
         (BiquadEntry::Simd, Impl::Volk) => volk,
         (BiquadEntry::Simd, Impl::Kfr) => cref_sys::kfr_ops::AVAILABLE,
-        (BiquadEntry::Fallback, Impl::VolkGeneric) => volk_generic::AVAILABLE,
+        (BiquadEntry::Scalar, Impl::VolkGeneric) => volk_generic::AVAILABLE,
         _ => false,
     }
 }
@@ -721,14 +721,14 @@ impl Kernel for SplitC32K {
         for _ in 0..k {
             match (which, self.deinterleave) {
                 (Impl::Ours, false) => interleave_call(&Sdrk, &self.re, &self.im, &mut self.packed),
-                (Impl::Fallback, false) => {
-                    interleave_call(&Fallback, &self.re, &self.im, &mut self.packed);
+                (Impl::Scalar, false) => {
+                    interleave_call(&Scalar, &self.re, &self.im, &mut self.packed);
                 }
                 (Impl::Ours, true) => {
                     deinterleave_call(&Sdrk, &self.packed, &mut self.re, &mut self.im)
                 }
-                (Impl::Fallback, true) => {
-                    deinterleave_call(&Fallback, &self.packed, &mut self.re, &mut self.im);
+                (Impl::Scalar, true) => {
+                    deinterleave_call(&Scalar, &self.packed, &mut self.re, &mut self.im);
                 }
                 // SAFETY: every buffer holds `n` floats (`n` complex samples for the packed one).
                 (Impl::Volk, false) => unsafe {
@@ -820,7 +820,7 @@ impl Kernel for SplitC32K {
             (Impl::VolkGeneric, true) => {
                 describe_volk_generic("volk_32fc_deinterleave_32f_x2_generic")
             }
-            (Impl::Fallback, _) => "sdrk fallback",
+            (Impl::Scalar, _) => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -876,14 +876,14 @@ impl Kernel for SplitCq15K {
         for _ in 0..k {
             match (which, self.deinterleave) {
                 (Impl::Ours, false) => interleave_call(&Sdrk, &self.re, &self.im, &mut self.packed),
-                (Impl::Fallback, false) => {
-                    interleave_call(&Fallback, &self.re, &self.im, &mut self.packed);
+                (Impl::Scalar, false) => {
+                    interleave_call(&Scalar, &self.re, &self.im, &mut self.packed);
                 }
                 (Impl::Ours, true) => {
                     deinterleave_call(&Sdrk, &self.packed, &mut self.re, &mut self.im)
                 }
-                (Impl::Fallback, true) => {
-                    deinterleave_call(&Fallback, &self.packed, &mut self.re, &mut self.im);
+                (Impl::Scalar, true) => {
+                    deinterleave_call(&Scalar, &self.packed, &mut self.re, &mut self.im);
                 }
                 // SAFETY: every buffer holds `n` values (`n` complex samples for the packed one).
                 (Impl::Volk, true) => unsafe {
@@ -961,7 +961,7 @@ impl Kernel for SplitCq15K {
             (Impl::VolkGeneric, true) => {
                 describe_volk_generic("volk_16ic_deinterleave_16i_x2_generic")
             }
-            (Impl::Fallback, _) => "sdrk fallback",
+            (Impl::Scalar, _) => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -1049,7 +1049,7 @@ impl Kernel for OscC32K {
         for _ in 0..k {
             match which {
                 Impl::Ours => oscillate_call(&Sdrk, &mut self.out),
-                Impl::Fallback => oscillate_call(&Fallback, &mut self.out),
+                Impl::Scalar => oscillate_call(&Scalar, &mut self.out),
                 Impl::Cmsis => cmsis_oscillate_c32(&mut self.out),
                 // SLEEF's `sincosf` of the level over the phases of the counter (D2903).
                 Impl::Sleef => {
@@ -1079,8 +1079,8 @@ impl Kernel for OscC32K {
 
     fn supports(&self, which: Impl) -> bool {
         match (self.entry, which) {
-            (_, Impl::Fallback) | (BiquadEntry::Simd, Impl::Ours) => true,
-            (BiquadEntry::Fallback, Impl::Cmsis) => cmsis_dsp::AVAILABLE,
+            (_, Impl::Scalar) | (BiquadEntry::Simd, Impl::Ours) => true,
+            (BiquadEntry::Scalar, Impl::Cmsis) => cmsis_dsp::AVAILABLE,
             (BiquadEntry::Simd, Impl::Sleef) => cref_sys::sleef::AVAILABLE,
             _ => false,
         }
@@ -1094,7 +1094,7 @@ impl Kernel for OscC32K {
             Impl::Cmsis => describe_cmsis(
                 "arm_sin_cos_f32 of the angle in degrees per sample (512-entry sine table, cubic Hermite interpolation)",
             ),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -1120,7 +1120,7 @@ impl Kernel for OscCq15K {
         for _ in 0..k {
             match which {
                 Impl::Ours => oscillate_call(&Sdrk, &mut self.out),
-                Impl::Fallback => oscillate_call(&Fallback, &mut self.out),
+                Impl::Scalar => oscillate_call(&Scalar, &mut self.out),
                 Impl::Cmsis => cmsis_oscillate_cq15(&mut self.out),
                 other => unreachable!("oscillate_cq15 has no {other:?}"),
             }
@@ -1142,8 +1142,8 @@ impl Kernel for OscCq15K {
 
     fn supports(&self, which: Impl) -> bool {
         match (self.entry, which) {
-            (_, Impl::Fallback) | (BiquadEntry::Simd, Impl::Ours) => true,
-            (BiquadEntry::Fallback, Impl::Cmsis) => cmsis_dsp::AVAILABLE,
+            (_, Impl::Scalar) | (BiquadEntry::Simd, Impl::Ours) => true,
+            (BiquadEntry::Scalar, Impl::Cmsis) => cmsis_dsp::AVAILABLE,
             _ => false,
         }
     }
@@ -1153,7 +1153,7 @@ impl Kernel for OscCq15K {
             Impl::Cmsis => describe_cmsis(
                 "arm_cos_q15 + arm_sin_q15 per sample (512-entry table, linear interpolation)",
             ),
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }

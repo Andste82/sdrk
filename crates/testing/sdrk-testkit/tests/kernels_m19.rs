@@ -1,6 +1,6 @@
 //! Tests of the `squelch` kernel of M19 that need the testkit: block-size invariance over
 //! 20 chunk plans per type, the gate semantics, `set_thresholds` timing, extreme inputs and
-//! the equality of `Fallback`, `Reference` and the facade.
+//! the equality of `Scalar`, `Reference` and the facade.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -13,7 +13,7 @@
 
 use sdrk::Sdrk;
 use sdrk_core::kernels::squelch::{Squelch, SquelchState};
-use sdrk_core::{C32, CQ15, Fallback, Progress, Q15, Rate, Reference, Sample};
+use sdrk_core::{C32, CQ15, Progress, Q15, Rate, Reference, Sample, Scalar};
 use sdrk_testkit::{ChunkPlan, Pcg32, bit_exact, check_block_invariance};
 
 const FS: u64 = 48_000;
@@ -104,13 +104,13 @@ fn squelch_is_block_size_invariant() {
 }
 
 #[test]
-fn fallback_reference_and_facade_agree_bit_for_bit() {
+fn scalar_reference_and_facade_agree_bit_for_bit() {
     let mut rng = Pcg32::new(92, 1);
     let (c32, cq) = (c32_input(&mut rng), cq_input(&mut rng));
     let new32 = || SquelchState::<C32>::new(-35.0, 4.0, TAU, rate()).unwrap();
     let (mut sa, mut sb, mut sc) = (new32(), new32(), new32());
     let (mut a, mut b, mut c) = (vec![C32::ZERO; N], vec![C32::ZERO; N], vec![C32::ZERO; N]);
-    Fallback.squelch(&mut sa, &c32, &mut a).unwrap();
+    Scalar.squelch(&mut sa, &c32, &mut a).unwrap();
     Reference.squelch(&mut sb, &c32, &mut b).unwrap();
     Sdrk.squelch(&mut sc, &c32, &mut c).unwrap();
     assert_eq!(bit_exact(&a, &b), None);
@@ -120,7 +120,7 @@ fn fallback_reference_and_facade_agree_bit_for_bit() {
     let newq = || SquelchState::<CQ15>::new(-35.0, 4.0, TAU, rate()).unwrap();
     let (mut sa, mut sb) = (newq(), newq());
     let (mut a, mut b) = (vec![CQ15::ZERO; N], vec![CQ15::ZERO; N]);
-    Fallback.squelch(&mut sa, &cq, &mut a).unwrap();
+    Scalar.squelch(&mut sa, &cq, &mut a).unwrap();
     Reference.squelch(&mut sb, &cq, &mut b).unwrap();
     assert_eq!(bit_exact(&a, &b), None);
     assert_eq!(sa, sb);
@@ -381,7 +381,7 @@ fn c32_extremes_never_panic_and_non_finite_samples_keep_the_state() {
     loud.extend_from_slice(&odd);
     loud.extend(std::iter::repeat_n(C32::ZERO, 50));
     let (mut a, mut b) = (vec![C32::ZERO; loud.len()], vec![C32::ZERO; loud.len()]);
-    Fallback.squelch(&mut sa, &loud, &mut a).unwrap();
+    Scalar.squelch(&mut sa, &loud, &mut a).unwrap();
     Reference.squelch(&mut sb, &loud, &mut b).unwrap();
     assert_eq!(bit_exact(&a, &b), None);
     assert_eq!(sa, sb);
@@ -463,7 +463,7 @@ fn c32_average_decays_to_exactly_zero_and_the_gate_closes() {
         vec![C32::new(1.0, 1.0); input.len()],
         vec![C32::new(1.0, 1.0); input.len()],
     );
-    Fallback.squelch(&mut sa, &input, &mut a).unwrap();
+    Scalar.squelch(&mut sa, &input, &mut a).unwrap();
     Reference.squelch(&mut sb, &input, &mut b).unwrap();
     assert_eq!(sa.average_power(), 0.0);
     assert!(!sa.is_open());
@@ -647,13 +647,13 @@ fn cq15_average_follows_an_independent_integer_model_at_the_corners() {
             .unwrap();
         assert_eq!(st.average_power(), model[k] as f64 / Q61, "sample {k}");
     }
-    // The same through one call of Fallback and Reference.
+    // The same through one call of Scalar and Reference.
     let (mut sa, mut sb) = (
         SquelchState::<CQ15>::new(-20.0, 3.0, TAU, rate()).unwrap(),
         SquelchState::<CQ15>::new(-20.0, 3.0, TAU, rate()).unwrap(),
     );
     let (mut a, mut b) = (vec![CQ15::ZERO; input.len()], vec![CQ15::ZERO; input.len()]);
-    Fallback.squelch(&mut sa, &input, &mut a).unwrap();
+    Scalar.squelch(&mut sa, &input, &mut a).unwrap();
     Reference.squelch(&mut sb, &input, &mut b).unwrap();
     assert_eq!(sa.average_power(), *model.last().unwrap() as f64 / Q61);
     assert_eq!(bit_exact(&a, &b), None);
@@ -770,8 +770,8 @@ fn cq15_close_level_is_limited_to_minus_90_db() {
     assert_eq!(st, before);
 }
 
-/// Runs `Fallback` and `Reference` over `input` in calls of random lengths (0 to 40 samples,
-/// so that every exit of the fallback's gate loops lands at every position of a call) and
+/// Runs `Scalar` and `Reference` over `input` in calls of random lengths (0 to 40 samples,
+/// so that every exit of the scalar's gate loops lands at every position of a call) and
 /// checks outputs and state bit for bit after every call.
 fn agree_in_random_calls<T: sdrk_core::ComplexSample>(
     rng: &mut Pcg32,
@@ -779,7 +779,7 @@ fn agree_in_random_calls<T: sdrk_core::ComplexSample>(
     input: &[T],
 ) -> usize
 where
-    Fallback: Squelch<T>,
+    Scalar: Squelch<T>,
     Reference: Squelch<T>,
 {
     let (mut sa, mut sb) = (new(), new());
@@ -789,7 +789,7 @@ where
     while at < input.len() {
         let n = (rng.below(41) as usize).min(input.len() - at);
         let range = at..at + n;
-        Fallback
+        Scalar
             .squelch(&mut sa, &input[range.clone()], &mut a[range.clone()])
             .unwrap();
         Reference
@@ -818,13 +818,13 @@ fn tau_for_alpha(alpha: f64) -> f64 {
     -1.0 / (FS as f64 * (1.0 - alpha).ln())
 }
 
-/// Every path of the `C32` fallback against the reference: the open and the closed loop,
+/// Every path of the `C32` scalar against the reference: the open and the closed loop,
 /// their exits at the levels, the flush to zero reached from both gate states (silence after
 /// a burst decays below `1e-30`), averages next to `1e-30`, non-finite powers (NaN, an
 /// infinite component, a power that overflows) in both gate states, and coefficients from
 /// the largest (0.5) to a small one.
 #[test]
-fn c32_fallback_matches_the_reference_on_every_path() {
+fn c32_scalar_matches_the_reference_on_every_path() {
     let mut rng = Pcg32::new(95, 1);
     let mut input = Vec::new();
     for burst in 0..24 {
@@ -889,10 +889,10 @@ fn c32_fallback_matches_the_reference_on_every_path() {
     // The flush is reached: the average ends at exactly zero after the last silence.
     let mut st = SquelchState::<C32>::new(-40.0, 3.0, tau_for_alpha(0.5), rate()).unwrap();
     let mut out = vec![C32::ZERO; 400];
-    Fallback
+    Scalar
         .squelch(&mut st, &[C32::new(0.5, 0.5); 400], &mut out)
         .unwrap();
-    Fallback
+    Scalar
         .squelch(&mut st, &[C32::ZERO; 400], &mut out)
         .unwrap();
     assert_eq!(st.average_power().to_bits(), 0f64.to_bits());
@@ -902,7 +902,7 @@ fn c32_fallback_matches_the_reference_on_every_path() {
 /// zero): an open gate whose average decays into `(close, 1e-30)` is flushed to zero and,
 /// for a close level above zero, closed, as in the reference.
 #[test]
-fn c32_fallback_flushes_above_a_close_level_below_1e_30() {
+fn c32_scalar_flushes_above_a_close_level_below_1e_30() {
     for (t, h, alpha) in [
         (-150.0, 155.0, None),
         (-150.0, 170.0, None),
@@ -923,7 +923,7 @@ fn c32_fallback_flushes_above_a_close_level_below_1e_30() {
         let (mut sa, mut sb) = (new(), new());
         let mut a = vec![C32::ZERO; input.len()];
         let mut b = vec![C32::ZERO; input.len()];
-        Fallback.squelch(&mut sa, &input, &mut a).unwrap();
+        Scalar.squelch(&mut sa, &input, &mut a).unwrap();
         Reference.squelch(&mut sb, &input, &mut b).unwrap();
         assert_eq!(bit_exact(&a, &b), None, "threshold {t}, hysteresis {h}");
         assert_eq!(sa, sb, "threshold {t}, hysteresis {h}");
@@ -936,12 +936,12 @@ fn c32_fallback_flushes_above_a_close_level_below_1e_30() {
     }
 }
 
-/// Every path of the `CQ15` fallback (the carried `p + 2^30` and its split into the high and
+/// Every path of the `CQ15` scalar (the carried `p + 2^30` and its split into the high and
 /// the low 31 bits) against the reference: full-scale runs that drive the average to its
 /// largest value (`(-32768, -32768)` has the power `2^31` in Q30), digital silence, single
 /// LSBs, random noise, and the largest and smallest coefficients.
 #[test]
-fn cq15_fallback_matches_the_reference_on_every_path() {
+fn cq15_scalar_matches_the_reference_on_every_path() {
     let mut rng = Pcg32::new(96, 1);
     let cq = |re: i32, im: i32| CQ15 {
         re: Q15(re as i16),
@@ -977,7 +977,7 @@ fn cq15_fallback_matches_the_reference_on_every_path() {
     let mut out = vec![CQ15::ZERO; full.len()];
     let new = || SquelchState::<CQ15>::new(-40.0, 3.0, tau_for_alpha(0.5), rate()).unwrap();
     let (mut sa, mut sb) = (new(), new());
-    Fallback.squelch(&mut sa, &full, &mut out).unwrap();
+    Scalar.squelch(&mut sa, &full, &mut out).unwrap();
     Reference.squelch(&mut sb, &full, &mut out).unwrap();
     assert_eq!(sa, sb);
     assert!(sa.average_power() > 1.99 && sa.average_power() <= 2.0);

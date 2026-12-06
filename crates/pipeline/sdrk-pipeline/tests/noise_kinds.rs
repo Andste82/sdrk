@@ -70,7 +70,7 @@ fn the_kind_is_registered_with_its_kernel() {
             // The level that runs the kernel is pinned by the facade test; here it only has
             // to be a real implementation, the same for every type.
             let level = sdrk::backend_for(kernel, ty);
-            assert!(matches!(level, "simd" | "fallback"), "{ty:?}: {level}");
+            assert!(matches!(level, "simd" | "scalar"), "{ty:?}: {level}");
             assert_eq!(level, sdrk::backend_for(kernel, sdrk::SampleType::C32));
         }
     }

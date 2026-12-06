@@ -15,7 +15,7 @@ use sdrk_core::kernels::biquad::{
     Biquad, BiquadReal, BiquadRealState, BiquadSample, BiquadState, MAX_SECTIONS,
 };
 use sdrk_core::num::q14_from_f64;
-use sdrk_core::{C32, CQ15, Delay, Error, Fallback, Q15, Ratio, Timing};
+use sdrk_core::{C32, CQ15, Delay, Error, Q15, Ratio, Scalar, Timing};
 use sdrk_device::{ErrorKind, SdrkError};
 
 const IDENTITY_F: [f32; 5] = [1.0, 0.0, 0.0, 0.0, 0.0];
@@ -89,7 +89,7 @@ fn storage_can_be_an_array_a_slice_or_a_vec() {
     let mut s =
         BiquadRealState::<f32, &[[f32; 5]], &mut [f32]>::new(&coefs, &mut hist[..]).unwrap();
     let mut out = [0.0f32; 2];
-    Fallback.biquad_real(&mut s, &[1.0, 2.0], &mut out).unwrap();
+    Scalar.biquad_real(&mut s, &[1.0, 2.0], &mut out).unwrap();
     assert_eq!(out, [1.0, 2.0]);
 }
 
@@ -98,7 +98,7 @@ fn set_coefs_keeps_the_history_and_checks_the_section_count() {
     let lp = [0.25f32, 0.0, 0.0, -0.75, 0.0]; // y = 0.25 x + 0.75 y1
     let mut s = BiquadRealState::<f32, _, _>::new(vec![lp], [0.0f32; 4]).unwrap();
     let mut out = [0.0f32; 2];
-    Fallback.biquad_real(&mut s, &[1.0, 1.0], &mut out).unwrap();
+    Scalar.biquad_real(&mut s, &[1.0, 1.0], &mut out).unwrap();
     let kept = s.history().to_vec();
     assert!(kept.iter().any(|&v| v != 0.0));
     // A wrong number of sections is rejected and changes nothing.
@@ -135,9 +135,7 @@ fn the_state_has_no_delay_and_ratio_one() {
 fn lengths_must_match() {
     let mut s = BiquadRealState::<f32, _, _>::new([IDENTITY_F], [0.0f32; 4]).unwrap();
     let mut out = [0.0f32; 3];
-    let e = Fallback
-        .biquad_real(&mut s, &[0.0; 2], &mut out)
-        .unwrap_err();
+    let e = Scalar.biquad_real(&mut s, &[0.0; 2], &mut out).unwrap_err();
     assert_eq!(
         e,
         Error::LengthMismatch {
@@ -148,7 +146,7 @@ fn lengths_must_match() {
     let mut s = BiquadState::<CQ15, _, _>::new([IDENTITY_Q], [CQ15::default(); 4]).unwrap();
     let mut out = [CQ15::default(); 1];
     assert!(
-        Fallback
+        Scalar
             .biquad(&mut s, &[CQ15::default(); 2], &mut out)
             .is_err()
     );
@@ -162,7 +160,7 @@ fn f32_impulse_response_of_a_first_order_like_section() {
     let mut x = [0.0f32; 8];
     x[0] = 1.0;
     let mut y = [0.0f32; 8];
-    Fallback.biquad_real(&mut s, &x, &mut y).unwrap();
+    Scalar.biquad_real(&mut s, &x, &mut y).unwrap();
     for (n, v) in y.iter().enumerate() {
         assert_eq!(*v, 0.5f32.powi(n as i32));
     }
@@ -182,7 +180,7 @@ fn f32_second_order_matches_the_difference_equation() {
     }
     let mut s = BiquadRealState::<f32, _, _>::new([c], [0.0f32; 4]).unwrap();
     let mut y = vec![0.0f32; x.len()];
-    Fallback.biquad_real(&mut s, &x, &mut y).unwrap();
+    Scalar.biquad_real(&mut s, &x, &mut y).unwrap();
     for (got, want) in y.iter().zip(&want) {
         assert!((f64::from(*got) - want).abs() < 1e-6, "{got} {want}");
     }
@@ -196,7 +194,7 @@ fn sections_run_in_series() {
     let delay = [0.0f32, 1.0, 0.0, 0.0, 0.0];
     let mut s = BiquadRealState::<f32, _, _>::new([gain, delay], [0.0f32; 8]).unwrap();
     let mut y = [0.0f32; 4];
-    Fallback
+    Scalar
         .biquad_real(&mut s, &[1.0, 2.0, 3.0, 4.0], &mut y)
         .unwrap();
     assert_eq!(y, [0.0, 0.5, 1.0, 1.5]);
@@ -212,11 +210,11 @@ fn complex_components_are_filtered_independently() {
         .map(|n| C32::new((n as f32 * 0.37).sin(), (n as f32 * 0.11).cos()))
         .collect();
     let mut y = vec![C32::default(); x.len()];
-    Fallback.biquad(&mut c, &x, &mut y).unwrap();
+    Scalar.biquad(&mut c, &x, &mut y).unwrap();
     let (xr, xi): (Vec<f32>, Vec<f32>) = x.iter().map(|v| (v.re, v.im)).unzip();
     let (mut yr, mut yi) = (vec![0.0f32; x.len()], vec![0.0f32; x.len()]);
-    Fallback.biquad_real(&mut re, &xr, &mut yr).unwrap();
-    Fallback.biquad_real(&mut im, &xi, &mut yi).unwrap();
+    Scalar.biquad_real(&mut re, &xr, &mut yr).unwrap();
+    Scalar.biquad_real(&mut im, &xi, &mut yi).unwrap();
     for ((v, r), i) in y.iter().zip(&yr).zip(&yi) {
         assert_eq!((v.re, v.im), (*r, *i));
     }
@@ -228,14 +226,14 @@ fn q15_direct_form_one_rounds_half_up_and_saturates() {
     // -3 * 0.5 = -1.5 rounds to -1.
     let mut s = BiquadRealState::<Q15, _, _>::new([[8192i16, 0, 0, 0, 0]], [Q15(0); 4]).unwrap();
     let mut y = [Q15(0); 2];
-    Fallback
+    Scalar
         .biquad_real(&mut s, &[Q15(3), Q15(-3)], &mut y)
         .unwrap();
     assert_eq!(y, [Q15(2), Q15(-1)]);
     // A gain of 2 - 2^-14 saturates.
     let mut s = BiquadRealState::<Q15, _, _>::new([[32767i16, 0, 0, 0, 0]], [Q15(0); 4]).unwrap();
     let mut y = [Q15(0); 2];
-    Fallback
+    Scalar
         .biquad_real(&mut s, &[Q15(30000), Q15(-30000)], &mut y)
         .unwrap();
     assert_eq!(y, [Q15(32767), Q15(-32768)]);
@@ -248,7 +246,7 @@ fn q15_direct_form_one_rounds_half_up_and_saturates() {
 
 #[cfg(feature = "reference")]
 #[test]
-fn reference_and_fallback_agree_on_q15_with_a_shared_state_layout() {
+fn reference_and_scalar_agree_on_q15_with_a_shared_state_layout() {
     use sdrk_core::Reference;
     let c = [
         [3000i16, -5000, 3000, -20000, 8000],
@@ -260,7 +258,7 @@ fn reference_and_fallback_agree_on_q15_with_a_shared_state_layout() {
     let mut a = BiquadRealState::<Q15, _, _>::new(c, [Q15(0); 8]).unwrap();
     let mut b = BiquadRealState::<Q15, _, _>::new(c, [Q15(0); 8]).unwrap();
     let (mut ya, mut yb) = (vec![Q15(0); 400], vec![Q15(0); 400]);
-    Fallback.biquad_real(&mut a, &x, &mut ya).unwrap();
+    Scalar.biquad_real(&mut a, &x, &mut ya).unwrap();
     Reference.biquad_real(&mut b, &x, &mut yb).unwrap();
     assert_eq!(ya, yb);
     assert_eq!(a.history(), b.history());
@@ -268,7 +266,7 @@ fn reference_and_fallback_agree_on_q15_with_a_shared_state_layout() {
 
 #[cfg(feature = "reference")]
 #[test]
-fn reference_f32_stays_close_to_the_fallback() {
+fn reference_f32_stays_close_to_the_scalar() {
     use sdrk_core::Reference;
     let c = [
         [0.0675f32, 0.135, 0.0675, -1.143, 0.4128],
@@ -278,7 +276,7 @@ fn reference_f32_stays_close_to_the_fallback() {
     let mut a = BiquadRealState::<f32, _, _>::new(c, [0.0f32; 8]).unwrap();
     let mut b = BiquadRealState::<f32, _, _>::new(c, [0.0f32; 8]).unwrap();
     let (mut ya, mut yb) = (vec![0.0f32; x.len()], vec![0.0f32; x.len()]);
-    Fallback.biquad_real(&mut a, &x, &mut ya).unwrap();
+    Scalar.biquad_real(&mut a, &x, &mut ya).unwrap();
     Reference.biquad_real(&mut b, &x, &mut yb).unwrap();
     let err: f64 = ya
         .iter()
@@ -401,12 +399,12 @@ fn f32_flush_active_input_in_chunks_equals_one_call() {
         let new = || BiquadRealState::<f32, _, _>::new(coefs.clone(), vec![0.0f32; 4 * sections]);
         let (mut whole, mut parts) = (new().unwrap(), new().unwrap());
         let mut want = vec![0.0f32; x.len()];
-        Fallback.biquad_real(&mut whole, &x, &mut want).unwrap();
+        Scalar.biquad_real(&mut whole, &x, &mut want).unwrap();
         let mut got = vec![0.0f32; x.len()];
         let mut done = 0;
         for c in rng.split(x.len()) {
             let r = done..done + c;
-            Fallback
+            Scalar
                 .biquad_real(&mut parts, &x[r.clone()], &mut got[r])
                 .unwrap();
             done += c;
@@ -437,12 +435,12 @@ fn c32_flush_active_input_in_chunks_equals_one_call() {
             || BiquadState::<C32, _, _>::new(coefs.clone(), vec![C32::default(); 4 * sections]);
         let (mut whole, mut parts) = (new().unwrap(), new().unwrap());
         let mut want = vec![C32::default(); x.len()];
-        Fallback.biquad(&mut whole, &x, &mut want).unwrap();
+        Scalar.biquad(&mut whole, &x, &mut want).unwrap();
         let mut got = vec![C32::default(); x.len()];
         let mut done = 0;
         for c in rng.split(x.len()) {
             let r = done..done + c;
-            Fallback
+            Scalar
                 .biquad(&mut parts, &x[r.clone()], &mut got[r])
                 .unwrap();
             done += c;
@@ -515,7 +513,7 @@ fn f32_states_become_zero_on_the_schedule_of_each_section() {
         let x = impulses(2 * SPACING, 1.0);
         let zeroed = check_schedule(sections, x.len(), |n| {
             let mut y = [0.0f32];
-            Fallback.biquad_real(&mut state, &x[n..=n], &mut y).unwrap();
+            Scalar.biquad_real(&mut state, &x[n..=n], &mut y).unwrap();
             assert_eq!(state.phase(), (n + 1) % FLUSH_PERIOD);
             (0..sections)
                 .map(|k| states_f32(state.history(), k))
@@ -542,7 +540,7 @@ fn c32_states_become_zero_on_the_schedule_of_each_section() {
             .collect();
         let zeroed = check_schedule(sections, x.len(), |n| {
             let mut y = [C32::default()];
-            Fallback.biquad(&mut state, &x[n..=n], &mut y).unwrap();
+            Scalar.biquad(&mut state, &x[n..=n], &mut y).unwrap();
             assert_eq!(state.phase(), (n + 1) % FLUSH_PERIOD);
             (0..sections)
                 .map(|k| states_c32(state.history(), k))
@@ -562,8 +560,8 @@ fn set_coefs_keeps_the_phase_and_reset_clears_it() {
     assert_eq!((f.phase(), c.phase()), (0, 0));
     let x = [0.5f32; 37];
     let xc = [C32::new(0.5, -0.5); 37];
-    Fallback.biquad_real(&mut f, &x, &mut [0.0; 37]).unwrap();
-    Fallback
+    Scalar.biquad_real(&mut f, &x, &mut [0.0; 37]).unwrap();
+    Scalar
         .biquad(&mut c, &xc, &mut [C32::default(); 37])
         .unwrap();
     assert_eq!(
@@ -571,8 +569,8 @@ fn set_coefs_keeps_the_phase_and_reset_clears_it() {
         (37 % FLUSH_PERIOD, 37 % FLUSH_PERIOD)
     );
     // A call of no samples changes nothing.
-    Fallback.biquad_real(&mut f, &[], &mut []).unwrap();
-    Fallback.biquad(&mut c, &[], &mut []).unwrap();
+    Scalar.biquad_real(&mut f, &[], &mut []).unwrap();
+    Scalar.biquad(&mut c, &[], &mut []).unwrap();
     assert_eq!((f.phase(), c.phase()), (5, 5));
     // Retuning keeps the phase and the states.
     let (hf, hc) = (f.history().to_vec(), c.history().to_vec());
@@ -583,17 +581,15 @@ fn set_coefs_keeps_the_phase_and_reset_clears_it() {
     assert_eq!(f.history(), &hf[..]);
     assert_eq!(c.history(), &hc[..]);
     // The schedule continues: eleven more samples complete the period.
-    Fallback
+    Scalar
         .biquad_real(&mut f, &x[..11], &mut [0.0; 11])
         .unwrap();
-    Fallback
+    Scalar
         .biquad(&mut c, &xc[..11], &mut [C32::default(); 11])
         .unwrap();
     assert_eq!((f.phase(), c.phase()), (0, 0));
-    Fallback
-        .biquad_real(&mut f, &x[..3], &mut [0.0; 3])
-        .unwrap();
-    Fallback
+    Scalar.biquad_real(&mut f, &x[..3], &mut [0.0; 3]).unwrap();
+    Scalar
         .biquad(&mut c, &xc[..3], &mut [C32::default(); 3])
         .unwrap();
     assert_eq!((f.phase(), c.phase()), (3, 3));

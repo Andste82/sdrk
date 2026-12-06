@@ -1,4 +1,4 @@
-//! `cargo xtask count --platform cortex-m4`: instructions per sample of the portable fallback on
+//! `cargo xtask count --platform cortex-m4`: instructions per sample of the portable scalar on
 //! a Cortex-M4F, counted in `qemu-system-arm` with the `insn` plugin. The numbers are reported
 //! to `benches/results/cortex-m4.json`; there are no limits (report only).
 //!
@@ -214,7 +214,7 @@ fn accuracy(qemu: &Path, plugin: &Path, binary: &Path, kernel: &str) -> anyhow::
     snr_db(&stdout)
 }
 
-/// The record of a biquad kernel: our fallback, CMSIS-DSP on the same input, their ratio and
+/// The record of a biquad kernel: our scalar, CMSIS-DSP on the same input, their ratio and
 /// both SNRs (report only: no limit, no verdict).
 fn biquad_row(
     qemu: &Path,
@@ -240,7 +240,7 @@ fn biquad_row(
         );
     }
     Ok(json!({
-        "implementation": "fallback",
+        "implementation": "scalar",
         "instructions_per_sample": round2(ours),
         "samples_per_call": samples,
         "compared_with": compared_with,
@@ -274,7 +274,7 @@ pub fn run(root: &Path, only: &[String], write: bool) -> anyhow::Result<bool> {
         println!("{kernel:<18} {v:>14.2}");
         let row = match cmsis_reference(kernel) {
             Some(compared_with) => biquad_row(&qemu, &plugin, &binary, kernel, v, compared_with)?,
-            None => json!({ "implementation": "fallback", "instructions_per_sample": round2(v) }),
+            None => json!({ "implementation": "scalar", "instructions_per_sample": round2(v) }),
         };
         rows.insert(kernel.to_string(), row);
     }

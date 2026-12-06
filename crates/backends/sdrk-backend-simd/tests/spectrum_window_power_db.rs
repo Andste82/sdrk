@@ -1,4 +1,4 @@
-//! `window` of `C32` and `CQ15` and `power_db` of `f32` and `Q15` against the fallback: bit-exact
+//! `window` of `C32` and `CQ15` and `power_db` of `f32` and `Q15` against the scalar: bit-exact
 //! at every length from 0 to 2048 (all vector tails of every level), at every start offset
 //! within a vector, for the extreme values and for every raw value where the domain is small
 //! (all `Q15` powers, all `Q15` products with a set of weights, `f32` powers over every binade).
@@ -10,7 +10,7 @@ mod common;
 use common::{Rng, c32_noise, cq15_noise};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::spectrum::{PowerDb, Window};
-use sdrk_core::{C32, CQ15, Error, Fallback, Q15};
+use sdrk_core::{C32, CQ15, Error, Q15, Scalar};
 
 /// The longest length; every length up to it is tested.
 const MAX_LEN: usize = 2048;
@@ -30,7 +30,7 @@ fn check_window_c32(x: &[C32], w: &[f32], what: &str) {
         vec![C32::new(0.0, 0.0); x.len()],
         vec![C32::new(0.0, 0.0); x.len()],
     );
-    Fallback.window(x, &mut want, w).unwrap();
+    Scalar.window(x, &mut want, w).unwrap();
     Simd.window(x, &mut got, w).unwrap();
     let flat = |v: &[C32]| -> Vec<f32> { v.iter().flat_map(|c| [c.re, c.im]).collect() };
     assert!(same_f32(&flat(&want), &flat(&got)), "{what}");
@@ -42,14 +42,14 @@ fn check_window_cq15(x: &[CQ15], w: &[Q15], what: &str) {
         im: Q15(0),
     };
     let (mut want, mut got) = (vec![zero; x.len()], vec![zero; x.len()]);
-    Fallback.window(x, &mut want, w).unwrap();
+    Scalar.window(x, &mut want, w).unwrap();
     Simd.window(x, &mut got, w).unwrap();
     assert_eq!(want, got, "{what}");
 }
 
 fn check_power_db_f32(p: &[f32], offset: f32, what: &str) {
     let (mut want, mut got) = (vec![0f32; p.len()], vec![0f32; p.len()]);
-    Fallback.power_db(p, &mut want, offset).unwrap();
+    Scalar.power_db(p, &mut want, offset).unwrap();
     Simd.power_db(p, &mut got, offset).unwrap();
     let bad = (0..p.len()).find(|&i| !same_f32(&want[i..=i], &got[i..=i]));
     assert!(
@@ -61,7 +61,7 @@ fn check_power_db_f32(p: &[f32], offset: f32, what: &str) {
 
 fn check_power_db_q15(p: &[Q15], offset: f32, what: &str) {
     let (mut want, mut got) = (vec![0f32; p.len()], vec![0f32; p.len()]);
-    Fallback.power_db(p, &mut want, offset).unwrap();
+    Scalar.power_db(p, &mut want, offset).unwrap();
     Simd.power_db(p, &mut got, offset).unwrap();
     assert!(same_f32(&want, &got), "{what}");
 }
@@ -155,7 +155,7 @@ fn window_cq15_every_value_with_extreme_weights_is_bit_exact() {
 }
 
 #[test]
-fn window_length_errors_match_the_fallback() {
+fn window_length_errors_match_the_scalar() {
     let x = [C32::new(1.0, 2.0); 20];
     let mut out = [C32::new(0.0, 0.0); 20];
     let w = [0.5f32; 19];
@@ -168,7 +168,7 @@ fn window_length_errors_match_the_fallback() {
     );
     assert_eq!(
         Simd.window(&x, &mut out, &w),
-        Fallback.window(&x, &mut out, &w)
+        Scalar.window(&x, &mut out, &w)
     );
     let xq = [CQ15 {
         re: Q15(1),
@@ -181,7 +181,7 @@ fn window_length_errors_match_the_fallback() {
     let wq = [Q15(7); 21];
     assert_eq!(
         Simd.window(&xq, &mut outq, &wq),
-        Fallback.window(&xq, &mut outq, &wq)
+        Scalar.window(&xq, &mut outq, &wq)
     );
 }
 

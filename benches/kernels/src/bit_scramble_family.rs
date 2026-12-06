@@ -11,7 +11,7 @@
 //! Both blocks run the default configuration, the self-synchronizing scrambler
 //! `1 + x^-18 + x^-23` (ITU-T V.32 to V.34) over plain bits (`constellation` `bpsk`), on 4096 soft
 //! bits per call (random sign and magnitude), the register carried from call to call. The
-//! blocks have no kernel and no backend, so `ours` and `fallback` run the same code. GNU Radio's
+//! blocks have no kernel and no backend, so `ours` and `scalar` run the same code. GNU Radio's
 //! `scrambler_bb(0x21, 0, 22)` and `descrambler_bb(0x21, 0, 22)` (the same polynomial: the taps
 //! at bits 0 and 5 of a register of 23 bits) run on the hard bits of the same input, unpacked
 //! (one bit per byte), with GNU Radio's generic flags: the scalar reference of the work per bit.
@@ -149,7 +149,7 @@ impl Kernel for ScrambleBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => match (&mut self.ours, self.in_place) {
+                Impl::Ours | Impl::Scalar => match (&mut self.ours, self.in_place) {
                     (Ours::Scramble(b), false) => scramble_call(b, &self.soft, &mut self.out),
                     (Ours::Descramble(b), false) => descramble_call(b, &self.soft, &mut self.out),
                     (Ours::Scramble(b), true) => scramble_in_place_call(b, &mut self.out),
@@ -199,7 +199,7 @@ impl Kernel for ScrambleBlockK {
 
     fn supports(&self, which: Impl) -> bool {
         match which {
-            Impl::Ours | Impl::Fallback => true,
+            Impl::Ours | Impl::Scalar => true,
             Impl::GnuRadio => self.gr.is_some(),
             _ => false,
         }
@@ -207,7 +207,7 @@ impl Kernel for ScrambleBlockK {
 
     fn describe(&self, which: Impl) -> &'static str {
         match (which, self.descramble) {
-            (Impl::Fallback, _) => "sdrk fallback",
+            (Impl::Scalar, _) => "sdrk scalar",
             (Impl::GnuRadio, false) => {
                 "GNU Radio scrambler_bb(0x21, 0, 22): gr::digital::lfsr, one __builtin_parityl per unpacked bit (generic compiler flags)"
             }

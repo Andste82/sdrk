@@ -1,8 +1,8 @@
 //! Suite cases of M38: the kernel `symbol_sync` and its extreme inputs.
 //!
 //! The kernel is bit-exact (the float32 model) and not accelerated (the facade is the
-//! fallback). The kernel cases compare `Fallback` with `Reference` (output and final state) and
-//! the facade with `Fallback`, and run the facade in 20 chunk plans whose calls get input chunks
+//! scalar). The kernel cases compare `Scalar` with `Reference` (output and final state) and
+//! the facade with `Scalar`, and run the facade in 20 chunk plans whose calls get input chunks
 //! of 1 to 300 samples and output chunks of 1 to 64 samples (so calls also end with a full
 //! output); every run must give the outputs and the final state of the run in one call. The
 //! signals are BPSK and QPSK test signals of `r#gen::PskTest` plus noise; no files are read, so
@@ -20,7 +20,7 @@
 use num_complex::Complex64;
 use sdrk::Sdrk;
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
-use sdrk_core::{C32, Fallback, Reference, Sample};
+use sdrk_core::{C32, Reference, Sample, Scalar};
 
 use super::ensure;
 use crate::arena::Arena;
@@ -177,8 +177,8 @@ fn psk_signal<T: Parts>(
     }
 }
 
-/// One configuration of a kernel case: Fallback against Reference (outputs and final state),
-/// the facade against Fallback, the facade in 20 chunk plans.
+/// One configuration of a kernel case: Scalar against Reference (outputs and final state),
+/// the facade against Scalar, the facade in 20 chunk plans.
 fn compare_all<T: Parts>(
     case: &'static str,
     x: &[T],
@@ -190,23 +190,23 @@ fn compare_all<T: Parts>(
     plan_base: u64,
 ) -> Result<usize, Failure>
 where
-    Fallback: SymbolSync<T>,
+    Scalar: SymbolSync<T>,
     Reference: SymbolSync<T>,
     Sdrk: SymbolSync<T>,
 {
     let fail = |msg: &'static str| Failure::new(case, msg);
     let mut fb = state::<T>(sps, ted, MAX_DEVIATION)?;
-    let n = whole(&Fallback, &mut fb, x, out)?;
+    let n = whole(&Scalar, &mut fb, x, out)?;
     let mut rf = state::<T>(sps, ted, MAX_DEVIATION)?;
     let m = whole(&Reference, &mut rf, x, other)?;
     ensure(same(get(out, 0, n)?, get(other, 0, m)?), || {
-        fail("reference differs from the fallback").detail(format_args!("sps {sps}, {ted:?}"))
+        fail("reference differs from the scalar").detail(format_args!("sps {sps}, {ted:?}"))
     })?;
     ensure(fb == rf, || fail("final state of the reference differs"))?;
     let mut fc = state::<T>(sps, ted, MAX_DEVIATION)?;
     let m = whole(&Sdrk, &mut fc, x, other)?;
     ensure(same(get(out, 0, n)?, get(other, 0, m)?) && fc == fb, || {
-        fail("facade differs from the fallback")
+        fail("facade differs from the scalar")
     })?;
     for k in 0..PLANS {
         let mut st = state::<T>(sps, ted, MAX_DEVIATION)?;
@@ -295,7 +295,7 @@ fn square(i: usize, sps: usize, amp: f32) -> f32 {
     }
 }
 
-/// Runs Fallback and Reference on `x` and requires equal outputs (NaN equals NaN), an `omega`
+/// Runs Scalar and Reference on `x` and requires equal outputs (NaN equals NaN), an `omega`
 /// within its limits and finite, and equal estimates. Returns the output count.
 fn agree<T: Parts>(
     case: &'static str,
@@ -307,12 +307,12 @@ fn agree<T: Parts>(
     ted: Ted,
 ) -> Result<(usize, SymbolSyncState<T>), Failure>
 where
-    Fallback: SymbolSync<T>,
+    Scalar: SymbolSync<T>,
     Reference: SymbolSync<T>,
 {
     let mut a = state::<T>(sps, ted, MAX_DEVIATION)?;
     let mut b = state::<T>(sps, ted, MAX_DEVIATION)?;
-    let n = whole(&Fallback, &mut a, x, o1)?;
+    let n = whole(&Scalar, &mut a, x, o1)?;
     let m = whole(&Reference, &mut b, x, o2)?;
     ensure(same(get(o1, 0, n)?, get(o2, 0, m)?), || {
         Failure::new(case, msg).detail(format_args!("{ted:?}: the implementations differ"))
@@ -434,7 +434,7 @@ pub(super) fn extremes_m38(arena: &mut Arena<'_>) -> Result<(), Failure> {
             || fail("the outputs after a NaN burst are not finite"),
         )?;
 
-        // sps at its lower bound 2: Fallback, Reference and the chunked facade agree.
+        // sps at its lower bound 2: Scalar, Reference and the chunked facade agree.
         let mut rng = Pcg32::new(3820, 2);
         for v in r.iter_mut() {
             *v = if rng.next_u32() >> 31 == 0 { 1.0 } else { -1.0 };
@@ -479,7 +479,7 @@ pub(super) fn extremes_m38(arena: &mut Arena<'_>) -> Result<(), Failure> {
         }
         let mut a = state::<f32>(4.0, ted, 0.0)?;
         let mut b = state::<f32>(4.0, ted, 0.0)?;
-        let n = whole(&Fallback, &mut a, r, p1)?;
+        let n = whole(&Scalar, &mut a, r, p1)?;
         let m = whole(&Reference, &mut b, r, p2)?;
         ensure(same(get(p1, 0, n)?, get(p2, 0, m)?) && a == b, || {
             fail("max_deviation 0: the implementations differ")

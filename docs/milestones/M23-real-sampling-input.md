@@ -28,7 +28,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -68,7 +68,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -101,7 +101,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -112,12 +112,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -133,7 +133,7 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
@@ -141,7 +141,7 @@ Additional rules:
 
 ## Scope
 
-**In:** kernels `halfband_decimate`, `halfband_decimate_real` and `real_to_complex` in `sdrk-core` (states, `Fallback`, `Reference`, facade delegation); the design functions `halfband_len` and `halfband_taps` in `sdrk-blocks`; formats with `Layout::Real` in the `convert` block; the blocks `halfband` and `real_to_complex` with descriptions; their pipeline kinds and the regenerated schema; the example flow `real_input_fm_receiver` (JSON and YAML); golden cases; suite cases; the end-to-end case `e2e_real_fm_rx_*`; the SIMD paths and counts of §7; `docs/kernels.md`, `docs/timing.md`, `docs/blocks.md`, `docs/pipeline.md`, `docs/device.md`.
+**In:** kernels `halfband_decimate`, `halfband_decimate_real` and `real_to_complex` in `sdrk-core` (states, `Scalar`, `Reference`, facade delegation); the design functions `halfband_len` and `halfband_taps` in `sdrk-blocks`; formats with `Layout::Real` in the `convert` block; the blocks `halfband` and `real_to_complex` with descriptions; their pipeline kinds and the regenerated schema; the example flow `real_input_fm_receiver` (JSON and YAML); golden cases; suite cases; the end-to-end case `e2e_real_fm_rx_*`; the SIMD paths and counts of §7; `docs/kernels.md`, `docs/timing.md`, `docs/blocks.md`, `docs/pipeline.md`, `docs/device.md`.
 
 **Out:** halfband interpolation, CIC, device drivers (Airspy and others live in their own repos), packed 12-bit real formats beyond what M01 defines, fs/4 shifts in the other direction (`+fs/4`; a mirrored spectrum is handled by the `ddc` frequency sign).
 
@@ -177,7 +177,7 @@ pub trait HalfbandDecimate<T: ComplexSample> {
 pub trait HalfbandDecimateReal<T: RealSample> { /* halfband_decimate_real, same signature with the real state */ }
 ```
 
-Definition: identical to `fir_decimate` (M06 §1) with factor 2 and the same taps — the first input sample after a reset produces the first output. The fallback evaluates only the non-zero taps (the centre tap and the odd offsets), which halves the multiplications; that is the purpose of the kernel. C32/f32: the products of the non-zero taps are summed in ascending tap index without FMA. CQ15/Q15: `Acc64` over the non-zero taps, one `round_shift(…, 15)` and `sat16` — bit-exact with `fir_decimate` with factor 2, because the omitted terms are exact zeros.
+Definition: identical to `fir_decimate` (M06 §1) with factor 2 and the same taps — the first input sample after a reset produces the first output. The scalar evaluates only the non-zero taps (the centre tap and the odd offsets), which halves the multiplications; that is the purpose of the kernel. C32/f32: the products of the non-zero taps are summed in ascending tap index without FMA. CQ15/Q15: `Acc64` over the non-zero taps, one `round_shift(…, 15)` and `sat16` — bit-exact with `fir_decimate` with factor 2, because the omitted terms are exact zeros.
 
 ### 3. `real_to_complex` (C32 tolerance ≥ 110 dB, CQ15 bit-exact)
 
@@ -190,7 +190,7 @@ pub trait RealToComplex<T: ComplexSample> {
 }
 ```
 
-Definition (normative): with `n` counted from construction or reset, `u[n] = x[n]·(−j)^n`, i.e. `(x, 0)`, `(0, −x)`, `(−x, 0)`, `(0, x)` for `n mod 4 = 0, 1, 2, 3` (Q15: the negation saturates, `−(−32768) = 32767`, document); the output is `halfband_decimate(u)` with the same taps. A real input component at frequency `f` (0 … fs/2) appears in the complex output at `f − fs/4` (the output rate is `fs/2`; output 0 Hz is input `fs/4`); the mirror component at `−f` lands outside the pass band and is removed. The fallback may use that every `u[n]` has one zero component (it is the reason for the kernel), but its result must equal the definition: CQ15 bit-exact, C32 summed in ascending tap index without FMA.
+Definition (normative): with `n` counted from construction or reset, `u[n] = x[n]·(−j)^n`, i.e. `(x, 0)`, `(0, −x)`, `(−x, 0)`, `(0, x)` for `n mod 4 = 0, 1, 2, 3` (Q15: the negation saturates, `−(−32768) = 32767`, document); the output is `halfband_decimate(u)` with the same taps. A real input component at frequency `f` (0 … fs/2) appears in the complex output at `f − fs/4` (the output rate is `fs/2`; output 0 Hz is input `fs/4`); the mirror component at `−f` lands outside the pass band and is removed. The scalar may use that every `u[n]` has one zero component (it is the reason for the kernel), but its result must equal the definition: CQ15 bit-exact, C32 summed in ascending tap index without FMA.
 
 ### 4. Real formats in the `convert` block
 
@@ -212,18 +212,18 @@ The construction pattern, descriptions, storage and parameter rules of M09 §4�
 - Kinds `halfband` (complex and real inputs; `kernels()` = `["halfband_decimate", "halfband_decimate_real"]`) and `real_to_complex` (`["real_to_complex"]`). `plan` returns `Figures` exactly like `FmDemodKind::plan` (`crates/pipeline/sdrk-pipeline/src/kinds.rs`): `rate_out` and `memory_bytes` from the block's `rate_out` and `storage_bytes`, `delay` from its timing, `min_input` from `min_input()`, and `cost` per input sample by this formula, which is also added to the cost table of `docs/pipeline.md`: `halfband` and `real_to_complex` **`(N + 3) / 4`** (the `(N + 3)/2` non-zero taps once per two input samples).
 - the `convert` kind gets the real variant; `cargo xtask schema` regenerates the schema (version unchanged). Add the kinds to the WASM declarations if they list kinds.
 - `examples/flows/real_input_fm_receiver.json` + YAML: input `rs16` (real) at 4.8 MS/s → `convert` (real) → `real_to_complex` (→ 2.4 MS/s complex, centre = 1.2 MHz of the input) → `ddc` (frequency `f − 1.2 MHz`, decimation 10) → `fm_demod` (as `fm_receiver`) → output `f32`.
-- Suite cases (Fallback vs Reference, invariance with 20 chunk plans): `halfband_c32`, `halfband_cq15`, `halfband_real_f32`, `halfband_real_q15`, `real_to_complex_c32`, `real_to_complex_cq15`, `extremes_m23`; block cases `block_halfband_alias`, `block_real_to_complex_tone`.
+- Suite cases (Scalar vs Reference, invariance with 20 chunk plans): `halfband_c32`, `halfband_cq15`, `halfband_real_f32`, `halfband_real_q15`, `real_to_complex_c32`, `real_to_complex_cq15`, `extremes_m23`; block cases `block_halfband_alias`, `block_real_to_complex_tone`.
 - **E2E-REAL (`e2e_real_fm_rx_{f32,q15}`):** the FM signal of E2E-RX (M08: deviation 75 kHz, audio 1 kHz) placed at a real IF of 1.8 MHz at 4.8 MS/s (`Re{fm_baseband(…) · e^{j2π·1.8e6·n/fs}}`, amplitude 0.45), plus real noise σ 0.005, encoded to `RS16` → the flow's chain with `ddc` at +600 kHz. SINAD at 1 kHz over the last 50 %: **f32 ≥ 40 dB, Q15 ≥ 35 dB** (as E2E-RX; initial thresholds, M07 rule). Quick variant 0.1 s, full variant 1.0 s.
 - Keep the quick profile of every emulator target within its timeout (see M19 §5).
 
 ### 7. SIMD backend and instruction counts
 
-The rules of M13 and of the SIMD optimization apply to every new kernel unchanged (decisions D1–D14; `docs/backends.md`, `docs/performance.md`, `docs/decisions-log.md`). A new kernel gets level paths in `sdrk-backend-simd` for every level the backend supports (x86-64 SSE2, SSE4.2 where it differs, AVX2, AVX-512, AArch64 NEON, wasm32 SIMD128; run-time detection with the feature `std`; a generic `fearless_simd` path as the fallback of every level-specific path, D1) whenever vectorization pays off. A kernel whose work is a per-sample recursion cannot be vectorized without changing its result; it stays with the fallback, is added to the "Not accelerated" list of `docs/backends.md` with the reason, and is counted as `info` against the fallback. For every accelerated kernel:
+The rules of M13 and of the SIMD optimization apply to every new kernel unchanged (decisions D1–D14; `docs/backends.md`, `docs/performance.md`, `docs/decisions-log.md`). A new kernel gets level paths in `sdrk-backend-simd` for every level the backend supports (x86-64 SSE2, SSE4.2 where it differs, AVX2, AVX-512, AArch64 NEON, wasm32 SIMD128; run-time detection with the feature `std`; a generic `fearless_simd` path as the fallback of every level-specific path, D1) whenever vectorization pays off. A kernel whose work is a per-sample recursion cannot be vectorized without changing its result; it stays with the scalar, is added to the "Not accelerated" list of `docs/backends.md` with the reason, and is counted as `info` against the scalar. For every accelerated kernel:
 
-1. **Contract:** the class of the fallback. Bit-exact kernels are bit-exact with `Fallback` on every level; tolerance kernels meet the SNR of their contract; FMA only where the contract allows it (D5).
-2. **Verification:** a `backend_vs_fallback_*` suite case and a property test against the fallback at every level (the CI jobs `test_x64_linux_fixed_arch`, `test_x64_linux_sde_*`, `test_arm64_linux*` and `test_wasm32` run them); a level-specific rounding or saturation path also gets an exhaustive or boundary sweep like `convert_out_sweep`, run by the nightly jobs `sweep_*`.
+1. **Contract:** the class of the scalar. Bit-exact kernels are bit-exact with `Scalar` on every level; tolerance kernels meet the SNR of their contract; FMA only where the contract allows it (D5).
+2. **Verification:** a `backend_vs_scalar_*` suite case and a property test against the scalar at every level (the CI jobs `test_x64_linux_fixed_arch`, `test_x64_linux_sde_*`, `test_arm64_linux*` and `test_wasm32` run them); a level-specific rounding or saturation path also gets an exhaustive or boundary sweep like `convert_out_sweep`, run by the nightly jobs `sweep_*`.
 3. **Counting:** the kernel in `benches/kernels` (`count run`, `count accuracy`), one entry per level in `benches/limits.json` against the fair reference named below, `cargo xtask count --platform x86_64`, `x86_64-avx512`, `aarch64` and `wasm32` pass, the files in `benches/results/` are committed and `docs/performance.md` gets the rows. Release limit 1.10×, goal ≤ 1.00× (D14); the accuracy rule applies. An entry that cannot meet its limit yet carries a waiver that names an open item.
-4. **Facade:** `backend_for` reports `simd` for the kernel; `RUSTFLAGS="--cfg sdrk_fallback_only"` still restores the fallback.
+4. **Facade:** `backend_for` reports `simd` for the kernel; `RUSTFLAGS="--cfg sdrk_scalar_only"` still restores the scalar.
 5. **Embedded backends:** M16–M18 accelerate the kernels listed in their own milestones. If one of them is implemented after this milestone, it decides there whether to include the new kernels.
 | Kernel | Accelerated | Reason | Count |
 | --- | --- | --- | --- |
@@ -251,21 +251,21 @@ The rules of M13 and of the SIMD optimization apply to every new kernel unchange
 >    | | `avx512` | the same, AVX-512F | `release` |
 >    | | `neon` | the same, NEON | `release` |
 >    | | `simd128` | the same, liquid portable code built with `-msimd128` (precedent: CMSIS-DSP generic C at `simd128`, D15) | `release` as D15, unless the compiler leaves it scalar; then `info` with a decision-log row |
->    | `halfband_decimate` (C32) fallback | all | liquid-dsp portable `resamp2_crcf` (`dotprod.proto.c`), as `Family::FallbackVsLiquid` | `release` |
+>    | `halfband_decimate` (C32) scalar | all | liquid-dsp portable `resamp2_crcf` (`dotprod.proto.c`), as `Family::ScalarVsLiquid` | `release` |
 >    | `halfband_decimate_real` (f32) | `sse4.2` | liquid-dsp `resamp2_rrrf` with `dotprod_rrrf`, SSE (its SSE path needs SSE3 `hadd`, so the reference starts at `sse4.2`) | `release` |
 >    | | `sse2` | liquid portable `resamp2_rrrf` (no SSE path without SSE3) | `release` |
 >    | | `avx2`, `avx512`, `neon`, `simd128` | `dotprod_rrrf` AVX, AVX-512F, NEON; `simd128` as above | `release` (`simd128` as above) |
->    | `halfband_decimate_real` (f32) fallback | all | liquid portable `resamp2_rrrf` | `release` |
+>    | `halfband_decimate_real` (f32) scalar | all | liquid portable `resamp2_rrrf` | `release` |
 >    | `real_to_complex` (C32) | `sse4.2`, `avx2`, `avx512`, `neon`, `simd128` | liquid-dsp `firhilbf_decim_execute` (delay branch plus one real dot product over (N + 1)/2 taps and the sign toggle) with `dotprod_rrrf` of the level | `release` |
 >    | | `sse2` | additionally libairspy v1.0.10 `iqconverter_float` (SSE2) as a second gate; liquid portable `firhilbf` as the first | `release` (both must pass) |
->    | `real_to_complex` (C32) fallback | all | liquid portable `firhilbf`; libairspy generic `iqconverter_float` as information | `release` |
+>    | `real_to_complex` (C32) scalar | all | liquid portable `firhilbf`; libairspy generic `iqconverter_float` as information | `release` |
 >    | `real_to_complex` (CQ15) | all | libairspy v1.0.10 `iqconverter_int16` (lower accuracy class: truncating `>> 15`, `i32` accumulator, halves the odd samples) | **pending, measured as `info`** (see 4) |
 >    | `halfband_decimate` (CQ15), `halfband_decimate_real` (Q15) | all | no library for the SIMD branch: `info` with an efficiency verdict (D33), as the Q15 biquads (D21) | `info` |
->    | the same, fallbacks | all | a CMSIS-DSP 1.18.0 composition in the measurement binary (polyphase split, `arm_fir_q15` with the compacted odd taps, plus the centre tap), `Family::FallbackVsCmsis`-like | `release` (risk: open item I20-1, the CQ15 FIR fallback engine) |
+>    | the same, scalars | all | a CMSIS-DSP 1.18.0 composition in the measurement binary (polyphase split, `arm_fir_q15` with the compacted odd taps, plus the centre tap), `Family::ScalarVsCmsis`-like | `release` (risk: open item I20-1, the CQ15 FIR scalar engine) |
 >
 >    **Workload:** N = 47 taps (24 non-zero odd taps plus the centre tap; equals liquid `m = 12` and the libairspy 47-tap kernel). Our taps are injected into every reference (liquid's `resamp2` and `firhilb` filter coefficients, libairspy's `HB_KERNEL_FLOAT`/`HB_KERNEL_INT16` tables), so that accuracy (`count accuracy`) is comparable.
 > 2. **libairspy v1.0.10 moves from *Out/backlog* into scope as a reference:** conversion only, without `remove_dc`. `benches/refs/build.sh` pins the version and licence like the other references (MIT; the notice goes into the licence list of `docs/performance.md`).
-> 3. **Symmetric tap pre-add** (`h[k] * (x[m-k] + x[m+k])`) is allowed in the C32/f32 tolerance SIMD paths (contract >= 110 dB, a regression guard in the golden case, at most 1 dB below the reference). The fallback stays in ascending tap order without FMA. Pre-add in integers (Q15/CQ15) is exact and allowed anyway.
+> 3. **Symmetric tap pre-add** (`h[k] * (x[m-k] + x[m+k])`) is allowed in the C32/f32 tolerance SIMD paths (contract >= 110 dB, a regression guard in the golden case, at most 1 dB below the reference). The scalar stays in ascending tap order without FMA. Pre-add in integers (Q15/CQ15) is exact and allowed anyway.
 > 4. **Status of the `real_to_complex` CQ15 gate is pending.** The entry is measured against libairspy `iqconverter_int16` and recorded provisionally as `info`. The maintainer decides whether it becomes `release` with an accuracy waiver (like D58) or stays `info` (like D56); the measured numbers go into `docs/open-items.md`.
 >
 > The mechanism of the original section stays: `Reference::OwnKernel { kernel }` (`implementation()` returns `"ours"`), the optional per-entry `"limit"` in `benches/limits.json`, `compared_with: "ours:<kernel>"`, the comparison workloads `fir_decimate_x2_halfband_taps` and `halfband_decimate_shifted`, the unit tests and the documentation, now for `info` entries (the per-entry `limit` 0.60 is recorded as the efficiency target of the `info` entry, it does not fail the command). New: `Reference::Liquid` entries for the halfband/Hilbert kernels, `Reference::Libairspy`, and a liquid resampler/Hilbert build per level in `benches/refs/build.sh`.
@@ -298,7 +298,7 @@ All stateful Rust golden tests run whole and in random chunks (ChunkPlan seed = 
 5. Block `halfband`: a tone above `fs/4 + transition_hz/2` is attenuated by at least `attenuation_db − 3` dB after decimation (alias test); timing matches an impulse (±0.5 sample).
 6. `convert` with `RS16` equals `convert_real` (M05); the pipeline inserts the real automatic conversion for a real raw input.
 7. Extremes (`extremes_m23`): no panic on silence, full scale, NaN and ±∞ (f32), and the Q15 corners.
-8. SIMD: `backend_vs_fallback_halfband` and `backend_vs_fallback_real_to_complex` pass at every level (CQ15 bit-exact, C32 within the contract); the counts pass their limits.
+8. SIMD: `backend_vs_scalar_halfband` and `backend_vs_scalar_real_to_complex` pass at every level (CQ15 bit-exact, C32 within the contract); the counts pass their limits.
 9. Block rules: descriptions, exact arena, no block struct larger than 512 bytes.
 10. Pipeline: `real_input_fm_receiver` validates, builds and runs on the E2E-REAL signal with the same thresholds; schema check; E2E-REAL meets its thresholds; the suite passes on the host and in the emulators (quick profile).
 
@@ -308,7 +308,7 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-te
 
 ## Deliverables checklist
 
-- [x] Kernels `halfband_decimate`, `halfband_decimate_real`, `real_to_complex` with states, fallback, reference, delegation
+- [x] Kernels `halfband_decimate`, `halfband_decimate_real`, `real_to_complex` with states, scalar, reference, delegation
 - [x] Design functions `halfband_len`, `halfband_taps`
 - [x] Real formats in the `convert` block and the automatic conversion
 - [x] Blocks `halfband`, `real_to_complex`, pipeline kinds, regenerated schema; flow `real_input_fm_receiver` with YAML twin
@@ -320,9 +320,9 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-te
 
 Complete:
 
-- Kernels `halfband_decimate` (`C32`, `CQ15`), `halfband_decimate_real` (`f32`, `Q15`) and `real_to_complex` (`C32`, `CQ15`) with states, `Fallback`, `Reference` and facade delegation; the design functions `halfband_len` and `halfband_taps` (exactly symmetric taps, D72). The `f32`/`C32` fallback sums the even-index taps in ascending order and adds the centre tap last (D94, confirmation open: I23-2); `CQ15`/`Q15` are bit-exact with `fir_decimate` by 2.
+- Kernels `halfband_decimate` (`C32`, `CQ15`), `halfband_decimate_real` (`f32`, `Q15`) and `real_to_complex` (`C32`, `CQ15`) with states, `Scalar`, `Reference` and facade delegation; the design functions `halfband_len` and `halfband_taps` (exactly symmetric taps, D72). The `f32`/`C32` scalar sums the even-index taps in ascending order and adds the centre tap last (D94, confirmation open: I23-2); `CQ15`/`Q15` are bit-exact with `fir_decimate` by 2.
 - Real formats in the `convert` block (`ConvertRealBlock`) and the automatic conversion of a real raw input; blocks `halfband` and `real_to_complex`, their pipeline kinds (cost `(N + 3) / 4`), the regenerated schema (`cargo xtask schema --check` passes), the flow `real_input_fm_receiver` (JSON and YAML).
-- SIMD paths for the three kernels at every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`), bit-exact for `CQ15`/`Q15`, within the 110 dB contract for `C32`/`f32` (pre-add allowed, D71). Counts: the external references are liquid-dsp 1.8.3, libairspy v1.0.10 (D70, second `sse2` gate of `real_to_complex` C32, D101) and a CMSIS-DSP composition for the `Q15` fallbacks (D69); the own-kernel comparisons are `info` with the efficiency target `own_target` (D102; superseded on 2026-11-24 by D2767: an own-kernel comparison is information without a target, `own_target` is removed). Every gated entry is within its limit at every level and every accuracy rule holds (`benches/results/`, `docs/performance.md`; D87 to D100).
+- SIMD paths for the three kernels at every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`), bit-exact for `CQ15`/`Q15`, within the 110 dB contract for `C32`/`f32` (pre-add allowed, D71). Counts: the external references are liquid-dsp 1.8.3, libairspy v1.0.10 (D70, second `sse2` gate of `real_to_complex` C32, D101) and a CMSIS-DSP composition for the `Q15` scalars (D69); the own-kernel comparisons are `info` with the efficiency target `own_target` (D102; superseded on 2026-11-24 by D2767: an own-kernel comparison is information without a target, `own_target` is removed). Every gated entry is within its limit at every level and every accuracy rule holds (`benches/results/`, `docs/performance.md`; D87 to D100).
 - Golden cases (seeds 430 to 435, 452 and 453 and the design cases), suite cases, invariance (20 plans), extremes, the block cases and E2E-REAL (`e2e_real_fm_rx_f32` and `_q15`, thresholds 40 and 35 dB, D106). No specified check is `#[ignore]`d.
 - Documentation (`docs/kernels.md`, `timing.md`, `backends.md`, `performance.md`, `blocks.md`, `pipeline.md`, `device.md`, `examples/README.md`), `CHANGELOG.md` and the decisions log (D69 to D106).
 - Acceptance commands, run on the final state: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo test --workspace --all-features`, `cargo xtask check`, `cargo xtask bare-metal`, the wasm tests, `python tests/golden/generate.py --check`, `cargo xtask schema --check`, the quick profile of `qemu-cortex-m4`, and `cargo xtask count` at `x86_64`, `x86_64-avx512`, `aarch64` and `wasm32`.
@@ -330,8 +330,8 @@ Complete:
 Open (see `docs/open-items.md`; none blocks the milestone):
 
 - I23-1: status of the `CQ15` `real_to_complex` entries against libairspy `iqconverter_int16` (provisionally `info`; the measured numbers are in the item; maintainer decision 4 of 2026-10-31 is pending).
-- I23-2: confirmation of D94 (centre tap last in the `f32` fallback).
+- I23-2: confirmation of D94 (centre tap last in the `f32` scalar).
 - I23-3: the work-saving evidence of 0.60 against the dense FIR is missed on `neon` (0.70) and `simd128` (0.91); a `neon`/`simd128` specific path is not written.
-- I20-1 (existing) is the risk of the `Q15` fallback gates against CMSIS-DSP.
+- I20-1 (existing) is the risk of the `Q15` scalar gates against CMSIS-DSP.
 
 Not run in this environment: the ESP32-P4 and ESP32-S3 emulator targets (see M15-2 to M15-4).

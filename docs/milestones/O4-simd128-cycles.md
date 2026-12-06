@@ -8,7 +8,7 @@
 
 The maintainer's order of 2026-11-29 ("das machen wir in der O4 runde") and 2026-11-30 ("spec schreiben"): `simd128` is judged like every other level, in simulated cycles per sample on two CPU models with the same gates, and the wasm instruction counts go.
 
-At `simd128` the speed measure today is the number of executed wasm instructions per sample (wasmtime fuel, `benches/results/wasm32.json`). It says little about speed: one wasm operation becomes one to ten machine instructions of very different cost. The proof of concept shows the gap: `fir_cq15_fallback` is 1.14 of CMSIS-DSP's `arm_fir_q15` in wasm instructions and 1.92 / 1.86 in cycles, because its `i64x2.mul` has no AVX2 instruction and Cranelift writes it as `vpmuludq` sequences. The instruction gate also has no `accuracy_trade` and no `contract_trade`.
+At `simd128` the speed measure today is the number of executed wasm instructions per sample (wasmtime fuel, `benches/results/wasm32.json`). It says little about speed: one wasm operation becomes one to ten machine instructions of very different cost. The proof of concept shows the gap: `fir_cq15_scalar` is 1.14 of CMSIS-DSP's `arm_fir_q15` in wasm instructions and 1.92 / 1.86 in cycles, because its `i64x2.mul` has no AVX2 instruction and Cranelift writes it as `vpmuludq` sequences. The instruction gate also has no `accuracy_trade` and no `contract_trade`.
 
 ## Rules
 
@@ -16,7 +16,7 @@ As in [O3b](O3b-cycle-optimisation.md#rules) and [O3c](O3c-cqfft-simd-accuracy.m
 
 - **Speed** at `simd128` is cycles per sample: the wasm module compiled ahead of time by wasmtime (Cranelift) to x86-64 code, its execution counts taken by callgrind with the differential method of `xtask/src/bench.rs`, simulated by `llvm-mca` 23.1.1 with the corrections of D942 on `znver3` (reference model) and `alderlake` (counter-model), the models of `avx2`. x86-64 only; no AArch64 translation.
 - **Browsers are not measured.** Working assumption of the maintainer (2026-11-29): fewer Cranelift cycles also mean better performance in V8 and other engines. V8 is a tiering JIT without fixed code for `llvm-mca`.
-- **Opponents unchanged** (the maintainer, 2026-11-29: "lassen wir die gegner erstmal wie sie sind"): the SIMD entry against the stronger of KFR's wasm32 build (D2850) and VOLK's generic C compiled with `clang --target=wasm32 -O3 -msimd128` (D2953), `info` without a wasm SIMD opponent (D2768); a fallback against its scalar library compiled the same way. That is how anyone doing SDR in wasm would use these libraries. No translated intrinsics (SIMDe) or other artificial builds of an opponent.
+- **Opponents unchanged** (the maintainer, 2026-11-29: "lassen wir die gegner erstmal wie sie sind"): the SIMD entry against the stronger of KFR's wasm32 build (D2850) and VOLK's generic C compiled with `clang --target=wasm32 -O3 -msimd128` (D2953), `info` without a wasm SIMD opponent (D2768); a scalar against its scalar library compiled the same way. That is how anyone doing SDR in wasm would use these libraries. No translated intrinsics (SIMDe) or other artificial builds of an opponent.
 - **Like with like:** ours and the opponent go through exactly the same chain (wasm, the same pinned Cranelift with the same settings and target features, the same callgrind method, the same `llvm-mca` on the same models) with the same inputs, lengths and parameters (`benches/kernels`). Not compared: `simd128` cycles with another level, and our code with our own code (information only).
 - **Gates** at `simd128` are those of every cycle level: `release` at most 1.10 of the library on both models, `dev` up to 1.50 with an open item, above 1.50 with a waiver awaiting the maintainer (D2779), `accuracy_trade`, `contract_trade` and `slower_because` as in D3000 and D3021.
 - **No instruction counts at `simd128`** (the maintainer, 2026-11-30): `benches/results/wasm32.json` as an instruction record, the job `count_wasm32` and the fuel gate are removed, as M13.1 removed the instruction records of x86-64 and AArch64 (D2709). The Cortex-M4 counts stay (no core model; the embedded targets are paused).
@@ -52,7 +52,7 @@ The chain of the proof of concept (`xtask/src/cranelift.rs` on `o4-poc`):
 | 8 | Docs and the overview page: `docs/performance.md` (method), `docs/wasm.md`, decisions, open items, the page (`simd128` in cycles with its CPU names), issue #203 | `verify_cycles_page.py --doc` 0 differences |
 | 9 | An independent review (no special-case switches, no re-pointed references), the pull request | the maintainer merges |
 
-Optimisations that the new numbers call for (such as avoiding `i64x2.mul` in `fir_cq15_fallback`) are not part of O4; they are listed as open items for the maintainer.
+Optimisations that the new numbers call for (such as avoiding `i64x2.mul` in `fir_cq15_scalar`) are not part of O4; they are listed as open items for the maintainer.
 
 ## Proof of concept (step 1)
 
@@ -62,7 +62,7 @@ Cycles per sample, ours / opponent (`llvm-mca` whole-loop mode, coverage at leas
 | --- | --- | --- | --- | --- | --- | --- |
 | `fir` | VOLK generic `volk_32fc_32f_dot_prod_32fc_a` (`info`) | 33.62 / 231.38 | 0.15 | 28.44 / 217.38 | 0.13 | 0.11 |
 | `mag_sq` | KFR 7.2.0 `cabssqr` | 0.39 / 0.86 | 0.45 | 0.43 / 0.85 | 0.51 | 0.49 |
-| `fir_cq15_fallback` | CMSIS-DSP 1.18.0 `arm_fir_q15` | 261.84 / 136.67 | 1.92 | 300.81 / 162.08 | 1.86 | 1.14 |
+| `fir_cq15_scalar` | CMSIS-DSP 1.18.0 `arm_fir_q15` | 261.84 / 136.67 | 1.92 | 300.81 / 162.08 | 1.86 | 1.14 |
 
 ## Not in O4
 

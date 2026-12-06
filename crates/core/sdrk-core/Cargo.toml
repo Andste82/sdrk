@@ -1,6 +1,6 @@
 [package]
 name = "sdrk-core"
-description = "SDRk core: sample types, kernel traits, reference and fallback kernels (heap-free)."
+description = "SDRk core: sample types, kernel traits, reference and scalar kernels (heap-free)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,7 +13,7 @@ num-complex.workspace = true
 bytemuck.workspace = true
 libm.workspace = true
 
-# `v128` as a plain-old-data type: the `simd128` path of the halfband fallback loads vectors with
+# `v128` as a plain-old-data type: the `simd128` path of the halfband scalar loads vectors with
 # `bytemuck::cast` instead of lane by lane.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 bytemuck = { workspace = true, features = ["wasm_simd"] }

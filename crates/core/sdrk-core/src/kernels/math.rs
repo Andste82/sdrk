@@ -14,13 +14,13 @@ use crate::types::{ComplexSample, RealSample};
 /// in `i32`. Bit-exact kernel. The three lengths must be equal.
 ///
 /// ```
-/// use sdrk_core::{kernels::math::Add, Fallback, C32};
+/// use sdrk_core::{kernels::math::Add, Scalar, C32};
 /// let a = [C32::new(1.0, 2.0)];
 /// let b = [C32::new(0.5, -1.0)];
 /// let mut out = [C32::default()];
-/// Fallback.add(&a, &b, &mut out)?;
+/// Scalar.add(&a, &b, &mut out)?;
 /// assert_eq!(out[0], C32::new(1.5, 1.0));
-/// assert!(Fallback.add(&a, &[], &mut out).is_err());
+/// assert!(Scalar.add(&a, &[], &mut out).is_err());
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
 pub trait Add<T: ComplexSample> {
@@ -33,9 +33,9 @@ pub trait Add<T: ComplexSample> {
 /// `f32`: `a + b`. `Q15`: `sat16(a + b)` in `i32`. Bit-exact kernel.
 ///
 /// ```
-/// use sdrk_core::{kernels::math::AddReal, Fallback, Q15};
+/// use sdrk_core::{kernels::math::AddReal, Scalar, Q15};
 /// let mut out = [Q15(0)];
-/// Fallback.add_real(&[Q15(30000)], &[Q15(30000)], &mut out)?;
+/// Scalar.add_real(&[Q15(30000)], &[Q15(30000)], &mut out)?;
 /// assert_eq!(out[0], Q15(32767));
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -52,10 +52,10 @@ pub trait AddReal<T: RealSample> {
 /// kernel.
 ///
 /// ```
-/// use sdrk_core::{kernels::math::Mul, Fallback, C32};
+/// use sdrk_core::{kernels::math::Mul, Scalar, C32};
 /// let a = [C32::new(0.0, 1.0)];
 /// let mut out = [C32::default()];
-/// Fallback.mul(&a, &a, &mut out)?;
+/// Scalar.mul(&a, &a, &mut out)?;
 /// assert_eq!(out[0], C32::new(-1.0, 0.0));
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -70,9 +70,9 @@ pub trait Mul<T: ComplexSample> {
 /// Bit-exact kernel.
 ///
 /// ```
-/// use sdrk_core::{kernels::math::MulReal, Fallback, Q15};
+/// use sdrk_core::{kernels::math::MulReal, Scalar, Q15};
 /// let mut out = [Q15(0)];
-/// Fallback.mul_real(&[Q15::MIN], &[Q15::MIN], &mut out)?;
+/// Scalar.mul_real(&[Q15::MIN], &[Q15::MIN], &mut out)?;
 /// assert_eq!(out[0], Q15::MAX);
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -85,12 +85,12 @@ pub trait MulReal<T: RealSample> {
 /// ones. Bit-exact copies.
 ///
 /// ```
-/// use sdrk_core::{kernels::math::Interleave, Fallback, C32};
+/// use sdrk_core::{kernels::math::Interleave, Scalar, C32};
 /// let mut out = [C32::default(); 2];
-/// Fallback.interleave(&[1.0, 2.0], Some(&[3.0, 4.0]), &mut out)?;
+/// Scalar.interleave(&[1.0, 2.0], Some(&[3.0, 4.0]), &mut out)?;
 /// assert_eq!(out, [C32::new(1.0, 3.0), C32::new(2.0, 4.0)]);
 /// let mut re = [0.0; 2];
-/// Fallback.deinterleave(&out, Some(&mut re), None)?;
+/// Scalar.deinterleave(&out, Some(&mut re), None)?;
 /// assert_eq!(re, [1.0, 2.0]);
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```

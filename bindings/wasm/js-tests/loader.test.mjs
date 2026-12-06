@@ -66,7 +66,7 @@ test("backends() tells the variants apart", async () => {
   const { module } = await installedPackage();
   const scalar = await module.init({ variant: "scalar" });
   for (const backend of Object.values(scalar.backends())) {
-    assert.ok(["fallback", "chained"].includes(backend), backend);
+    assert.ok(["scalar", "chained"].includes(backend), backend);
   }
   if (module.simdSupported()) {
     const simd = await module.init({ variant: "simd" });

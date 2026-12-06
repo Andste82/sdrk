@@ -21,19 +21,19 @@
 //! per block, with `d` the last row of the product. All of it is `f64`, so the result is the
 //! `f64` recursion up to a few roundings of `f64` and the one rounding of the output to `f32`:
 //! about 152 dB against the golden (the optimum) instead of the 119 to 145 dB of the `f32` loop
-//! of the fallback, whose error the recursion amplifies. Every level runs it, `simd128` too
+//! of the scalar, whose error the recursion amplifies. Every level runs it, `simd128` too
 //! (D3351).
 //!
-//! The carried value is flushed to 0 below `1e-30`, as the fallback flushes its stored output,
+//! The carried value is flushed to 0 below `1e-30`, as the scalar flushes its stored output,
 //! but per block (the outputs are not flushed). The stored state is the last output rounded to
-//! `f32` and flushed, as in the fallback; between calls the recursion therefore restarts from
+//! `f32` and flushed, as in the scalar; between calls the recursion therefore restarts from
 //! that `f32` value, which is why the bits depend on how the input is split (within the
 //! regression guards of the golden cases). The remainder of a call that fills no block runs the
 //! same `f64` recursion sample by sample.
 //!
 //! Non-finite values: a matrix product spreads a NaN or infinity of `u[j]` to the earlier rows of
 //! its block (`0 * NaN`). A call whose input or state holds one is therefore given to the
-//! fallback as a whole, which keeps its rule (a NaN or infinity poisons the state until
+//! scalar as a whole, which keeps its rule (a NaN or infinity poisons the state until
 //! `reset()`). The test costs one subtraction and one addition per vector of input
 //! (`x - x` is 0 for every finite `x`).
 
@@ -42,7 +42,7 @@ use sdrk_core::kernels::demod::{
     DcBlock, DcBlockReal, DcBlockRealState, DcBlockState, Deemphasis, DeemphasisState,
 };
 use sdrk_core::num::flush_denormal;
-use sdrk_core::{C32, Fallback, Result};
+use sdrk_core::{C32, Result, Scalar};
 
 use crate::Simd;
 use crate::level::dispatch;
@@ -59,7 +59,7 @@ const MAX_L: usize = K * MAX_W;
 const FLUSH: f64 = 1e-30;
 /// Below this pole the powers of `a` in a block (up to `a^16`) times a carry near the flush
 /// threshold come close to the subnormal range of `f64`; such a recursion forgets its past
-/// within one sample anyway and runs in the fallback.
+/// within one sample anyway and runs in the scalar.
 const MIN_POLE: f64 = 1e-8;
 
 /// The constants of one call: the padded powers of `a` for the columns of the matrix, the powers
@@ -250,7 +250,7 @@ fn inputs<S: SimdToken, const DIFF: bool>(
 /// The recursion over `x` (`C` components per sample, interleaved) into `out`, from the
 /// previous input `xp` and the previous output `y`. `DIFF`: `u = x - x_prev` (`dc_block`),
 /// else `u = g x` (`deemphasis`). Returns the last output in `f64`, or `None` where the input
-/// holds a NaN or an infinity (then `out` holds garbage and the caller runs the fallback).
+/// holds a NaN or an infinity (then `out` holds garbage and the caller runs the scalar).
 #[inline(always)]
 fn scan<S: SimdToken, const C: usize, const DIFF: bool>(
     simd: S,
@@ -410,7 +410,7 @@ impl DcBlockReal<f32> for Simd {
                 return Ok(());
             }
         }
-        Fallback.dc_block_real(state, input, output)
+        Scalar.dc_block_real(state, input, output)
     }
 }
 
@@ -436,7 +436,7 @@ impl DcBlock<C32> for Simd {
                 return Ok(());
             }
         }
-        Fallback.dc_block(state, input, output)
+        Scalar.dc_block(state, input, output)
     }
 }
 
@@ -452,7 +452,7 @@ impl Deemphasis<f32> for Simd {
         let a = 1.0 - alpha;
         let last = state.last();
         // `alpha = 1` (no memory) has `a = 0`: the block scan would give `alpha x` exactly as
-        // well, but the fallback is the shorter loop for it.
+        // well, but the scalar is the shorter loop for it.
         if usable(a, &[last]) {
             let y = [f64::from(last), 0.0];
             if let Some([y, _]) =
@@ -462,7 +462,7 @@ impl Deemphasis<f32> for Simd {
                 return Ok(());
             }
         }
-        Fallback.deemphasis(state, input, output)
+        Scalar.deemphasis(state, input, output)
     }
 }
 
@@ -470,7 +470,7 @@ impl Deemphasis<f32> for Simd {
 mod tests {
     //! The block scan against the `f64` recursion over every length up to several passes (all
     //! tails), split into calls of every size up to 9, with the flush, non-finite input and the
-    //! poles that run the fallback.
+    //! poles that run the scalar.
 
     extern crate std;
 
@@ -480,7 +480,7 @@ mod tests {
     use sdrk_core::kernels::demod::{
         DcBlock, DcBlockReal, DcBlockRealState, DcBlockState, Deemphasis, DeemphasisState,
     };
-    use sdrk_core::{C32, Fallback, Rate};
+    use sdrk_core::{C32, Rate, Scalar};
 
     use crate::Simd;
 
@@ -631,7 +631,7 @@ mod tests {
     }
 
     #[test]
-    fn non_finite_input_and_tiny_poles_give_the_fallback() {
+    fn non_finite_input_and_tiny_poles_give_the_scalar() {
         let mut x = noise(100, 9, 0.3);
         for bad in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
             for at in [0, 5, 47, 99] {
@@ -642,7 +642,7 @@ mod tests {
                 );
                 let (mut a, mut b) = (vec![0.0f32; 100], vec![0.0f32; 100]);
                 Simd.dc_block_real(&mut sa, &x, &mut a).unwrap();
-                Fallback.dc_block_real(&mut sb, &x, &mut b).unwrap();
+                Scalar.dc_block_real(&mut sb, &x, &mut b).unwrap();
                 let bits = |v: &[f32]| {
                     v.iter()
                         .map(|f| if f.is_nan() { 0 } else { f.to_bits() })
@@ -657,14 +657,14 @@ mod tests {
                 x[at] = 0.25;
             }
         }
-        // Outputs before a NaN keep their values (the call runs the fallback).
+        // Outputs before a NaN keep their values (the call runs the scalar).
         let mut x = noise(64, 2, 0.0);
         x[40] = f32::NAN;
         let mut st = DeemphasisState::<f32>::new(75e-6, Rate::hz(48_000).unwrap()).unwrap();
         let mut y = vec![0.0f32; 64];
         Simd.deemphasis(&mut st, &x, &mut y).unwrap();
         assert!(y[..40].iter().all(|v| v.is_finite()) && y[40..].iter().all(|v| v.is_nan()));
-        // A pole below 1e-8 runs the fallback: the same bits.
+        // A pole below 1e-8 runs the scalar: the same bits.
         let x = noise(64, 4, 0.0);
         let r = 1e-20f32;
         let (mut sa, mut sb) = (
@@ -673,7 +673,7 @@ mod tests {
         );
         let (mut a, mut b) = (vec![0.0f32; 64], vec![0.0f32; 64]);
         Simd.dc_block_real(&mut sa, &x, &mut a).unwrap();
-        Fallback.dc_block_real(&mut sb, &x, &mut b).unwrap();
+        Scalar.dc_block_real(&mut sb, &x, &mut b).unwrap();
         assert_eq!(a, b);
     }
 

@@ -16,7 +16,7 @@
 //!
 //! ```
 //! use sdrk_core::kernels::rds::{rds_pulse_table, RdsShape, RdsShapeState, RDS_TABLE_LEN};
-//! use sdrk_core::{Fallback, Rate};
+//! use sdrk_core::{Scalar, Rate};
 //! let mut table = [0.0f32; RDS_TABLE_LEN];
 //! rds_pulse_table(&mut table)?;
 //! let mut st = RdsShapeState::new(table, Rate::hz(192_000)?)?;
@@ -24,7 +24,7 @@
 //! let mut t = 0i8;
 //! let mut bits = || { t ^= 1; 2 * t - 1 };
 //! let mut out = [0.0f32; 1024];
-//! Fallback.rds_shape(&mut st, &mut bits, &mut out)?;
+//! Scalar.rds_shape(&mut st, &mut bits, &mut out)?;
 //! assert!(out.iter().all(|y| y.abs() <= 2.0));
 //! assert_eq!(st.position(), 1024);
 //! # Ok::<(), sdrk_core::Error>(())
@@ -192,12 +192,12 @@ impl<Tab: AsRef<[f32]>> RdsShapeState<Tab> {
     ///
     /// ```
     /// use sdrk_core::kernels::rds::{rds_pulse_table, RdsShape, RdsShapeState, RDS_TABLE_LEN};
-    /// use sdrk_core::{Fallback, Rate};
+    /// use sdrk_core::{Scalar, Rate};
     /// let mut table = [0.0f32; RDS_TABLE_LEN];
     /// rds_pulse_table(&mut table)?;
     /// let mut st = RdsShapeState::new(table, Rate::hz(48_000)?)?;
     /// let mut out = [0.0f32; 100];
-    /// Fallback.rds_shape(&mut st, &mut || 1, &mut out)?;
+    /// Scalar.rds_shape(&mut st, &mut || 1, &mut out)?;
     /// st.reset();
     /// assert_eq!((st.position(), st.next_bit()), (0, 0));
     /// # Ok::<(), sdrk_core::Error>(())
@@ -255,7 +255,7 @@ impl<Tab: AsRef<[f32]>> Timing for RdsShapeState<Tab> {
 ///
 /// ```
 /// use sdrk_core::kernels::rds::{rds_pulse_table, RdsShape, RdsShapeState, RDS_TABLE_LEN};
-/// use sdrk_core::{Fallback, Rate};
+/// use sdrk_core::{Scalar, Rate};
 /// let mut table = [0.0f32; RDS_TABLE_LEN];
 /// rds_pulse_table(&mut table)?;
 /// let mut st = RdsShapeState::new(table, Rate::hz(192_000)?)?;
@@ -263,7 +263,7 @@ impl<Tab: AsRef<[f32]>> Timing for RdsShapeState<Tab> {
 /// let mut k = 0;
 /// let mut bits = || { k += 1; if k == 1 { 1 } else { 0 } };
 /// let mut out = [0.0f32; 400];
-/// Fallback.rds_shape(&mut st, &mut bits, &mut out)?;
+/// Scalar.rds_shape(&mut st, &mut bits, &mut out)?;
 /// assert_eq!(out[0], 0.0);
 /// // Samples 1..40 lie in the second chip of the bit, which is negative.
 /// assert!(out[1..40].iter().all(|&y| y < 0.0));
@@ -279,7 +279,7 @@ pub trait RdsShape {
     /// `k0 = floor(x) - 1`; the bits `k0 .. k0 + 3` (bits `k < 0` are 0); for `j = 0 .. 3`:
     /// `u = ((x - (k0 + j)) + 2) 256` in f64, `i = min(floor(u), 1023)`,
     /// `fr = (u - i) as f32`, `v = t[i] + (t[i + 1] - t[i]) fr` in f32; the output is
-    /// `acc = 0`, `acc = acc + a_j v` with `j` ascending, in f32. Bit-exact between `Fallback`
+    /// `acc = 0`, `acc = acc + a_j v` with `j` ascending, in f32. Bit-exact between `Scalar`
     /// and `Reference`.
     ///
     /// # Errors

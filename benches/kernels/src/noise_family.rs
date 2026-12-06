@@ -3,12 +3,12 @@
 //!
 //! | entry | measured | gate | information |
 //! | --- | --- | --- | --- |
-//! | `noise_blank` | facade (= the fallback) | none (`info`) | our fallback |
-//! | `noise_blank_cq15` | facade (= the fallback) | none (`info`) | our fallback |
-//! | `auto_notch` | facade (= the fallback) | none (`info`) | our fallback |
+//! | `noise_blank` | facade (= the scalar) | none (`info`) | our scalar |
+//! | `noise_blank_cq15` | facade (= the scalar) | none (`info`) | our scalar |
+//! | `auto_notch` | facade (= the scalar) | none (`info`) | our scalar |
 //!
-//! Both kernels are per-sample recursions and stay with the fallback on every SIMD backend
-//! (M33 Tests 5), so the facade entry is counted against our own fallback as information at
+//! Both kernels are per-sample recursions and stay with the scalar on every SIMD backend
+//! (M33 Tests 5), so the facade entry is counted against our own scalar as information at
 //! every level, as `squelch_cq15` and `preemph_limit`.
 //!
 //! The `noise_blank` workload is the block default at 192 kHz (threshold 15 dB, time
@@ -23,7 +23,7 @@ use std::hint::black_box;
 
 use sdrk::kernels::auto_notch::{AutoNotch, AutoNotchState};
 use sdrk::kernels::noise_blank::{NoiseBlank, NoiseBlankState};
-use sdrk::{C32, CQ15, ComplexSample, Fallback, Q15, Rate, Sdrk};
+use sdrk::{C32, CQ15, ComplexSample, Q15, Rate, Scalar, Sdrk};
 use sdrk_core::Reference;
 
 use super::{Aligned, Impl, Kernel, Layout, Pcg32, c32s, cq15s, f32s, snr_db};
@@ -126,7 +126,7 @@ fn noise_blank<T: ComplexSample, B: NoiseBlank<T>>(
 impl<T: BlankSample> Kernel for NoiseBlankK<T>
 where
     Sdrk: NoiseBlank<T>,
-    Fallback: NoiseBlank<T>,
+    Scalar: NoiseBlank<T>,
     Reference: NoiseBlank<T>,
 {
     fn run(&mut self, which: Impl, k: usize) {
@@ -134,7 +134,7 @@ where
         for _ in 0..k {
             match which {
                 Impl::Ours => noise_blank(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => noise_blank(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => noise_blank(&Scalar, &mut state, &self.input, &mut self.out),
                 other => unreachable!("noise_blank has no {other:?}"),
             }
             black_box(&self.out);
@@ -149,12 +149,12 @@ where
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -216,7 +216,7 @@ impl Kernel for AutoNotchK {
         for _ in 0..k {
             match which {
                 Impl::Ours => auto_notch(&Sdrk, &mut state, &self.input, &mut self.out),
-                Impl::Fallback => auto_notch(&Fallback, &mut state, &self.input, &mut self.out),
+                Impl::Scalar => auto_notch(&Scalar, &mut state, &self.input, &mut self.out),
                 other => unreachable!("auto_notch has no {other:?}"),
             }
             black_box(&self.out);
@@ -231,12 +231,12 @@ impl Kernel for AutoNotchK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }

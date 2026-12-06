@@ -161,12 +161,12 @@ impl<W: AsRef<[f32]> + AsMut<[f32]>, X: AsRef<[f32]> + AsMut<[f32]>> Timing
 /// Automatic notch (`f32` audio).
 ///
 /// ```
-/// use sdrk_core::{kernels::auto_notch::{AutoNotch, AutoNotchState}, Fallback};
+/// use sdrk_core::{kernels::auto_notch::{AutoNotch, AutoNotchState}, Scalar};
 /// let mut state = AutoNotchState::new([0.0f32; 32], [0.0f32; 40], 8, 0.05)?;
 /// let input: Vec<f32> =
 ///     (0..8000).map(|n| 0.5 * libm::sinf(2.0 * core::f32::consts::PI * 0.125 * n as f32)).collect();
 /// let mut output = vec![0.0f32; 8000];
-/// Fallback.auto_notch(&mut state, &input, &mut output)?;
+/// Scalar.auto_notch(&mut state, &input, &mut output)?;
 /// // After the adaptation the tone is gone.
 /// assert!(output[7000..].iter().all(|y| y.abs() < 0.01));
 /// # Ok::<(), sdrk_core::Error>(())
@@ -181,7 +181,7 @@ pub trait AutoNotch {
     /// the output is `+0.0` and the weights stay. A finite input so large that `f` is not
     /// finite leaves the weights unchanged, and a non-finite `e` gives the output `+0.0`, so
     /// the weights and the output stay finite. The lengths must be equal. Bit-exact
-    /// between `Fallback` and `Reference` (see `docs/kernels.md`).
+    /// between `Scalar` and `Reference` (see `docs/kernels.md`).
     fn auto_notch<W, X>(
         &self,
         s: &mut AutoNotchState<W, X>,

@@ -1,4 +1,4 @@
-//! Golden tests of the FM stereo kernels (M24) through the facade `Sdrk`, `Fallback` and
+//! Golden tests of the FM stereo kernels (M24) through the facade `Sdrk`, `Scalar` and
 //! `Reference`.
 //!
 //! Every case is run in one piece and in chunks of random size (the plan seed is the case seed);
@@ -22,7 +22,7 @@
 use sdrk::Sdrk;
 use sdrk_core::kernels::stereo::{StereoMatrix, StereoPll, StereoPllState};
 use sdrk_core::tables::{COS_F32, COS_Q15};
-use sdrk_core::{C32, CQ15, Fallback, Q15, Rate, RealSample, Reference};
+use sdrk_core::{C32, CQ15, Q15, Rate, RealSample, Reference, Scalar};
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 use sha2::{Digest, Sha256};
@@ -236,9 +236,9 @@ fn stereo_pll_f32_golden() {
         let case = golden::load("stereo_pll", name).unwrap();
         let (mpx, pilot) = f32_inputs(&case);
         let facade = check_all::<f32, _>(&Sdrk, &case, &mpx, &pilot);
-        let fallback = check_all::<f32, _>(&Fallback, &case, &mpx, &pilot);
+        let scalar = check_all::<f32, _>(&Scalar, &case, &mpx, &pilot);
         let reference = check_all::<f32, _>(&Reference, &case, &mpx, &pilot);
-        assert_eq!(bit_exact(&facade, &fallback), None);
+        assert_eq!(bit_exact(&facade, &scalar), None);
         assert_eq!(bit_exact(&facade, &reference), None);
     }
 }
@@ -248,9 +248,9 @@ fn stereo_pll_q15_golden() {
     let case = golden::load("stereo_pll", "lock_q15_16384").unwrap();
     let (mpx, pilot) = q15_inputs(&case);
     let facade = check_all::<Q15, _>(&Sdrk, &case, &mpx, &pilot);
-    let fallback = check_all::<Q15, _>(&Fallback, &case, &mpx, &pilot);
+    let scalar = check_all::<Q15, _>(&Scalar, &case, &mpx, &pilot);
     let reference = check_all::<Q15, _>(&Reference, &case, &mpx, &pilot);
-    assert_eq!(bit_exact(&facade, &fallback), None);
+    assert_eq!(bit_exact(&facade, &scalar), None);
     assert_eq!(bit_exact(&facade, &reference), None);
 }
 
@@ -428,13 +428,13 @@ fn stereo_matrix_golden() {
         panic!("cf32 expected");
     };
     matrix_check::<C32, _>(&Sdrk, &case, x);
-    matrix_check::<C32, _>(&Fallback, &case, x);
+    matrix_check::<C32, _>(&Scalar, &case, x);
     matrix_check::<C32, _>(&Reference, &case, x);
     let case = golden::load("stereo_matrix", "cq15_4096").unwrap();
     let Array::CI16(x) = case.array("input").unwrap() else {
         panic!("ci16 expected");
     };
     matrix_check::<CQ15, _>(&Sdrk, &case, x);
-    matrix_check::<CQ15, _>(&Fallback, &case, x);
+    matrix_check::<CQ15, _>(&Scalar, &case, x);
     matrix_check::<CQ15, _>(&Reference, &case, x);
 }

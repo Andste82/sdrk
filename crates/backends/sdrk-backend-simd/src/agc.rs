@@ -6,10 +6,10 @@
 //! work of a vector runs in the shadow of the recursion's chain of dependent operations. The
 //! recursion is the one of `sdrk_core` ([`AgcState::<C32>::gains_with`]), which takes the output
 //! level as `g |x|`; the square root is correctly rounded on every level and the sums have no
-//! fused multiply-add, so the values are those of the fallback bit for bit.
+//! fused multiply-add, so the values are those of the scalar bit for bit.
 //!
 //! Every level runs this loop, AArch64 (`neon`) included (D3362; the switch of D335 to the
-//! fallback there is removed). `CQ15` stays with the fallback in the facade.
+//! scalar there is removed). `CQ15` stays with the scalar in the facade.
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
 use sdrk_core::kernels::agc::{Agc, AgcState};
@@ -20,7 +20,7 @@ use crate::level::dispatch;
 use crate::util::check_len;
 
 /// `sqrt(re*re + im*im)` of one vector of `2 l` interleaved floats into `l` magnitudes, the
-/// operations of the fallback (see `mag`); returns the sums of the squares.
+/// operations of the scalar (see `mag`); returns the sums of the squares.
 #[inline(always)]
 fn mag_vector<S: SimdToken>(simd: S, i: &[f32], m: &mut [f32]) -> S::f32s {
     let l = S::f32s::LEN;
@@ -65,14 +65,14 @@ fn tail_sqrt(x: f32) -> f32 {
 
 /// The recursion with the minimum and the maximum of the caller (the operands are never NaN and
 /// never two zeros, so `f32::min` and `f32::max` with their NaN rule are not needed) as a compare
-/// and a branch over a move, the form of the fallback's code (D3361): `if a > b { b } else { a }`
+/// and a branch over a move, the form of the scalar's code (D3361): `if a > b { b } else { a }`
 /// and `if a < b { b } else { a }`, the side that returns the limit `b` through [`kept`]. The
 /// limits of the gain bind rarely, and a `minss` / `maxss` of them sat on the chain of the gain
 /// at the end of every step (the clamp to `g_max` that all three updates end with; four cycles
 /// on the Intel models). The minimum also limits the divisor of the attack to `hi`, as a branch
-/// there as well (the fallback's `if level > hi { hi } else { level }` is a branch in
+/// there as well (the scalar's `if level > hi { hi } else { level }` is a branch in
 /// Cranelift's code and a `minss` on x86-64); `sse2`, cachegrind: 0.25 mispredictions per sample
-/// against 0.30 of the fallback.
+/// against 0.30 of the scalar.
 ///
 /// On wasm32 Cranelift turns only the form `if a < b { a } else { b }` into `minss` (and its
 /// mirror into `maxss`), every other select of two floats into a compare and a branch over a
@@ -81,7 +81,7 @@ fn tail_sqrt(x: f32) -> f32 {
 /// step into selects (`fcsel`): every sample then computes all three updates, both divisions
 /// included, and the attack's division sits on the chain of the gain (`neon`, simulated cycles
 /// per sample on `cortex-a72` / `cortex-a76`: 46.86 / 31.57 against 24.63 / 16.45 of the
-/// fallback); with [`kept`] the step keeps its branches (D3362).
+/// scalar); with [`kept`] the step keeps its branches (D3362).
 #[inline(always)]
 fn gains_level(
     state: &mut AgcState<C32>,

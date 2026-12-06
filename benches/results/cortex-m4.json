@@ -6,16 +6,16 @@
   },
   "kernels": {
     "agc": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 73.66
     },
     "agc_cq15": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 1374.59
     },
     "biquad": {
       "compared_with": "CMSIS-DSP 1.18.0 arm_biquad_cascade_stereo_df2T_f32 (re and im as the two channels), Cortex-M4 with the FPU (-mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -O3 -ffp-contract=off, LOOPUNROLL, CMSIS-Core 6.3.0)",
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 50.27,
       "other_instr_per_sample": 45.0,
       "ratio": 1.12,
@@ -27,7 +27,7 @@
     },
     "biquad_cq15": {
       "compared_with": "CMSIS-DSP 1.18.0 arm_biquad_cascade_df1_q15 (postShift 1, truncating), two calls on planar re and im (deinterleaving not counted), Cortex-M4 with the DSP extension (ARM_MATH_DSP; -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -O3 -ffp-contract=off, LOOPUNROLL, CMSIS-Core 6.3.0)",
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 82.05,
       "other_instr_per_sample": 66.05,
       "ratio": 1.24,
@@ -39,7 +39,7 @@
     },
     "biquad_real": {
       "compared_with": "CMSIS-DSP 1.18.0 arm_biquad_cascade_df2T_f32, Cortex-M4 with the FPU (-mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -O3 -ffp-contract=off, LOOPUNROLL, CMSIS-Core 6.3.0)",
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 21.88,
       "other_instr_per_sample": 22.5,
       "ratio": 0.97,
@@ -51,7 +51,7 @@
     },
     "biquad_real_q15": {
       "compared_with": "CMSIS-DSP 1.18.0 arm_biquad_cascade_df1_q15 (postShift 1, truncating), Cortex-M4 with the DSP extension (ARM_MATH_DSP; -mcpu=cortex-m4 -mfpu=fpv4-sp-d16 -mfloat-abi=hard -mthumb -O3 -ffp-contract=off, LOOPUNROLL, CMSIS-Core 6.3.0)",
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 37.78,
       "other_instr_per_sample": 33.03,
       "ratio": 1.14,
@@ -62,67 +62,67 @@
       }
     },
     "convert_cs16": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 12.62
     },
     "convert_cs8": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 13.62
     },
     "convert_out_cs16": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 180.48
     },
     "dc_block_real": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 10.9
     },
     "dc_block_real_q15": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 11.27
     },
     "fft_1024": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 107.11
     },
     "fft_cq15_1024": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 211.31
     },
     "fir": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 481.59
     },
     "fir_decimate": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 112.28
     },
     "fm_mod": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 557.12
     },
     "gauss_noise_c32": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 80.59
     },
     "gauss_noise_f32": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 40.34
     },
     "gauss_noise_q15": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 72.08
     },
     "mag_sq": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 6.4
     },
     "quad_demod": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 107.63
     },
     "rotate": {
-      "implementation": "fallback",
+      "implementation": "scalar",
       "instructions_per_sample": 34.53
     }
   },

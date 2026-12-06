@@ -1,6 +1,6 @@
 //! Suite cases of M35: the kernel `am_mod` and its extreme inputs.
 //!
-//! Every kernel case compares `Fallback` with `Reference` and the facade with `Fallback` (bit
+//! Every kernel case compares `Scalar` with `Reference` and the facade with `Scalar` (bit
 //! for bit, the kernel is bit-exact in both types), checks the length and parameter errors and
 //! runs the facade in 20 chunk plans; no files are read, so the cases run on microcontrollers
 //! too.
@@ -9,7 +9,7 @@
 
 use sdrk::Sdrk;
 use sdrk_core::kernels::modulate::AmMod;
-use sdrk_core::{C32, CQ15, ComplexSample, Error, Fallback, Q15, Reference, Sample};
+use sdrk_core::{C32, CQ15, ComplexSample, Error, Q15, Reference, Sample, Scalar};
 
 use super::ensure;
 use crate::arena::Arena;
@@ -60,7 +60,7 @@ fn range_mut<'a, X>(
         .ok_or_else(|| Failure::new(case, "slice range"))
 }
 
-/// Fallback and Reference agree bit for bit, the facade equals the fallback, unequal lengths
+/// Scalar and Reference agree bit for bit, the facade equals the scalar, unequal lengths
 /// and parameters outside `0 ..= 1` are errors that change nothing, and the facade does not
 /// depend on the block size (20 plans).
 fn am_mod_case<T>(
@@ -72,7 +72,7 @@ fn am_mod_case<T>(
 where
     T: ComplexSample,
     Sdrk: AmMod<T>,
-    Fallback: AmMod<T>,
+    Scalar: AmMod<T>,
     Reference: AmMod<T>,
 {
     let mut c = arena.carver();
@@ -82,14 +82,14 @@ where
     for s in input.iter_mut() {
         *s = fill(&mut rng);
     }
-    AmMod::<T>::am_mod(&Fallback, CARRIER, DEPTH, input, fb)?;
+    AmMod::<T>::am_mod(&Scalar, CARRIER, DEPTH, input, fb)?;
     AmMod::<T>::am_mod(&Reference, CARRIER, DEPTH, input, rf)?;
     AmMod::<T>::am_mod(&Sdrk, CARRIER, DEPTH, input, fac)?;
     ensure(bit_exact(fb, rf).is_none(), || {
-        Failure::new(case, "reference differs from the fallback")
+        Failure::new(case, "reference differs from the scalar")
     })?;
     ensure(bit_exact(fb, fac).is_none(), || {
-        Failure::new(case, "facade differs from the fallback")
+        Failure::new(case, "facade differs from the scalar")
     })?;
     ensure(
         fb.iter()
@@ -98,7 +98,7 @@ where
     )?;
     // Errors: unequal lengths and parameters outside 0 ..= 1; the output stays as it was.
     let calls: [AmModFn<T>; 3] = [
-        |c, m, i, o| AmMod::<T>::am_mod(&Fallback, c, m, i, o),
+        |c, m, i, o| AmMod::<T>::am_mod(&Scalar, c, m, i, o),
         |c, m, i, o| AmMod::<T>::am_mod(&Reference, c, m, i, o),
         |c, m, i, o| AmMod::<T>::am_mod(&Sdrk, c, m, i, o),
     ];
@@ -192,7 +192,7 @@ const GAINS: [(f32, f32); 6] = [
     (-0.0, -0.0),
 ];
 
-/// All three implementations give the same output (bit for bit); returns the fallback's.
+/// All three implementations give the same output (bit for bit); returns the scalar's.
 fn all_agree<T>(
     case: &'static str,
     carrier: f32,
@@ -203,11 +203,11 @@ fn all_agree<T>(
 where
     T: ComplexSample,
     Sdrk: AmMod<T>,
-    Fallback: AmMod<T>,
+    Scalar: AmMod<T>,
     Reference: AmMod<T>,
 {
     let (o1, o2, o3) = outs;
-    AmMod::<T>::am_mod(&Fallback, carrier, depth, input, &mut *o1)?;
+    AmMod::<T>::am_mod(&Scalar, carrier, depth, input, &mut *o1)?;
     AmMod::<T>::am_mod(&Reference, carrier, depth, input, &mut *o2)?;
     AmMod::<T>::am_mod(&Sdrk, carrier, depth, input, &mut *o3)?;
     ensure(

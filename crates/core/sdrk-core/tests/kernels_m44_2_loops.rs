@@ -8,7 +8,7 @@
 //! frequency tracking, block-size invariance, `reset`, silence, full scale and non-finite input
 //! of the new loops, the convergence of the equalizer on 256-QAM and 1024-QAM through a channel
 //! with the step sizes and CMA lengths that the measurement of D1511 found to converge, and with
-//! the feature `reference` `Fallback` against `Reference` (seed 839 for these signals).
+//! the feature `reference` `Scalar` against `Reference` (seed 839 for these signals).
 
 #![allow(
     clippy::unwrap_used,
@@ -23,7 +23,7 @@
 use sdrk_core::kernels::constellation::{QPSK_POINTS, Qam};
 use sdrk_core::kernels::costas::{Costas, CostasConstellation, CostasState};
 use sdrk_core::kernels::equalize::{EqConstellation, EqMode, EqParams, Equalize, EqualizeState};
-use sdrk_core::{C32, Fallback};
+use sdrk_core::{C32, Scalar};
 
 #[allow(
     clippy::approx_constant,
@@ -123,7 +123,7 @@ fn sigma_of(q: Qam, ebn0_db: f64) -> f64 {
 
 fn run(st: &mut CostasState, x: &[C32]) -> Vec<C32> {
     let mut y = vec![C32::default(); x.len()];
-    Fallback.costas(st, x, &mut y).unwrap();
+    Scalar.costas(st, x, &mut y).unwrap();
     y
 }
 
@@ -158,7 +158,7 @@ fn levels_on(c: CostasConstellation, loop_bw: f64, x: &[C32]) -> (Vec<f32>, usiz
     let mut on = 0usize;
     let mut y = [C32::default(); 1];
     for v in x {
-        Fallback
+        Scalar
             .costas(&mut st, core::slice::from_ref(v), &mut y)
             .unwrap();
         on += usize::from(st.locked());
@@ -394,7 +394,7 @@ fn the_new_loops_do_not_depend_on_the_block_size_and_reset() {
             let mut st = CostasState::new(c, 0.03, DAMP, 0.05).unwrap();
             let mut y = vec![C32::default(); x.len()];
             for (xi, yi) in x.chunks(size).zip(y.chunks_mut(size)) {
-                Fallback.costas(&mut st, xi, yi).unwrap();
+                Scalar.costas(&mut st, xi, yi).unwrap();
             }
             assert_eq!(bits(&y), bits(&want), "{q:?}, size {size}");
             assert_eq!(st, whole);
@@ -507,7 +507,7 @@ fn the_equalizer_converges_on_256_and_1024_qam_through_a_channel() {
         let mut st =
             EqualizeState::new(vec![C32::default(); 11], vec![C32::default(); 11], p).unwrap();
         let mut y = vec![C32::default(); n];
-        Fallback.equalize(&mut st, &x, &mut y).unwrap();
+        Scalar.equalize(&mut st, &x, &mut y).unwrap();
         assert_eq!(st.mode(), EqMode::Decision);
         let delay = 5;
         let errors =
@@ -518,7 +518,7 @@ fn the_equalizer_converges_on_256_and_1024_qam_through_a_channel() {
                 EqualizeState::new(vec![C32::default(); 11], vec![C32::default(); 11], p).unwrap();
             let mut y2 = vec![C32::default(); n];
             for (a, b) in x.chunks(size).zip(y2.chunks_mut(size)) {
-                Fallback.equalize(&mut st2, a, b).unwrap();
+                Scalar.equalize(&mut st2, a, b).unwrap();
             }
             assert_eq!(bits(&y2), bits(&y), "{q:?} size {size}");
         }
@@ -549,7 +549,7 @@ mod against_the_reference {
     }
 
     #[test]
-    fn costas_fallback_equals_reference() {
+    fn costas_scalar_equals_reference() {
         for (stream, (q, c, _)) in QAMS.into_iter().enumerate() {
             for (k, offset) in [0.0, 0.002, -0.01].into_iter().enumerate() {
                 let mut rng = Rng::new(SEED, 50 + 3 * stream as u64 + k as u64);
@@ -562,7 +562,7 @@ mod against_the_reference {
                 let mut b = a;
                 let mut ya = vec![C32::default(); x.len()];
                 let mut yb = vec![C32::default(); x.len()];
-                Fallback.costas(&mut a, &x, &mut ya).unwrap();
+                Scalar.costas(&mut a, &x, &mut ya).unwrap();
                 Reference.costas(&mut b, &x, &mut yb).unwrap();
                 assert!(same(&ya, &yb), "{q:?}, offset {offset}");
                 assert_eq!(a, b);
@@ -582,7 +582,7 @@ mod against_the_reference {
             let mut b = a;
             let mut ya = vec![C32::default(); x.len()];
             let mut yb = vec![C32::default(); x.len()];
-            Fallback.costas(&mut a, &x, &mut ya).unwrap();
+            Scalar.costas(&mut a, &x, &mut ya).unwrap();
             Reference.costas(&mut b, &x, &mut yb).unwrap();
             assert!(same(&ya, &yb), "{q:?} specials");
             assert_eq!(a, b, "{q:?}");
@@ -590,7 +590,7 @@ mod against_the_reference {
     }
 
     #[test]
-    fn equalize_fallback_equals_reference() {
+    fn equalize_scalar_equals_reference() {
         for (stream, (q, _, e)) in QAMS.into_iter().enumerate() {
             for feedback in [0usize, 3] {
                 let mut rng = Rng::new(SEED, 60 + stream as u64);
@@ -612,7 +612,7 @@ mod against_the_reference {
                 let (mut a, mut b) = (mk(), mk());
                 let mut ya = vec![C32::default(); x.len()];
                 let mut yb = vec![C32::default(); x.len()];
-                Fallback.equalize(&mut a, &x, &mut ya).unwrap();
+                Scalar.equalize(&mut a, &x, &mut ya).unwrap();
                 Reference.equalize(&mut b, &x, &mut yb).unwrap();
                 assert!(same(&ya, &yb), "{q:?} feedback {feedback}");
                 assert!(same(a.weights(), b.weights()));

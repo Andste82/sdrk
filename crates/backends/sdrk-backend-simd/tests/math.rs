@@ -1,8 +1,8 @@
-//! `add`, `add_real`, `mul`, `mul_real`, `interleave` and `deinterleave` against the fallback:
+//! `add`, `add_real`, `mul`, `mul_real`, `interleave` and `deinterleave` against the scalar:
 //! bit-exact at every length from 0 to 300, at every start offset within a vector, for random
 //! samples and for the extreme and special values, and the errors of unequal lengths. `mul` `C32`
 //! is fused at `avx2`, `avx512` and `neon` (D326): there it is within a few roundings of the
-//! fallback and does not depend on the position of a sample in the call.
+//! scalar and does not depend on the position of a sample in the call.
 #![allow(clippy::indexing_slicing, clippy::unwrap_used)]
 
 mod common;
@@ -10,7 +10,7 @@ mod common;
 use common::{Rng, c32_noise, cq15_noise};
 use sdrk_backend_simd::{Simd, level_name};
 use sdrk_core::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
-use sdrk_core::{C32, CQ15, Error, Fallback, Q15};
+use sdrk_core::{C32, CQ15, Error, Q15, Scalar};
 
 const MAX_LEN: usize = 300;
 const OFFSETS: [usize; 4] = [0, 1, 2, 3];
@@ -31,8 +31,8 @@ fn fused_mul() -> bool {
     matches!(level_name(), "avx2" | "avx512" | "neon")
 }
 
-/// The fused product `got` against the fallback's `want` of `a b`: the same bits where either is
-/// not finite, else `|want - got| <= 1.5 eps (|p| + |q|)` for each part `p -+ q`. The fallback
+/// The fused product `got` against the scalar's `want` of `a b`: the same bits where either is
+/// not finite, else `|want - got| <= 1.5 eps (|p| + |q|)` for each part `p -+ q`. The scalar
 /// rounds both products and the result (`want` within `u |p| + u |want|` of `p -+ fl(q)`, `u` the
 /// unit roundoff `eps / 2`), the fused part rounds once (`got` within `u |got|` of it), and
 /// `|want|`, `|got|` are about `|p| + |q|` at most. Below the normal range the bound is the
@@ -89,7 +89,7 @@ fn extreme_pairs() -> (Vec<CQ15>, Vec<CQ15>) {
 }
 
 #[test]
-fn c32_sum_and_product_match_the_fallback() {
+fn c32_sum_and_product_match_the_scalar() {
     let mut rng = Rng::new(470);
     let mut a = c32_noise(&mut rng, MAX_LEN + 4, 3.0);
     let mut b = c32_noise(&mut rng, MAX_LEN + 4, 3.0);
@@ -114,10 +114,10 @@ fn c32_sum_and_product_match_the_fallback() {
         let off = OFFSETS[n % OFFSETS.len()];
         let (x, y) = (&a[off..off + n], &b[off..off + n]);
         let (mut want, mut got) = (vec![C32::default(); n], vec![C32::default(); n]);
-        Fallback.add(x, y, &mut want).unwrap();
+        Scalar.add(x, y, &mut want).unwrap();
         Simd.add(x, y, &mut got).unwrap();
         assert!(same_c32(&want, &got), "add n={n} offset={off}");
-        Fallback.mul(x, y, &mut want).unwrap();
+        Scalar.mul(x, y, &mut want).unwrap();
         Simd.mul(x, y, &mut got).unwrap();
         if fused_mul() {
             fused += usize::from(!same_c32(&want, &got));
@@ -148,7 +148,7 @@ fn c32_sum_and_product_match_the_fallback() {
             assert!(same_c32(&want, &got), "mul n={n} offset={off}");
         }
     }
-    // The fused path runs: it rounds differently from the fallback in most calls.
+    // The fused path runs: it rounds differently from the scalar in most calls.
     assert!(!fused_mul() || fused > MAX_LEN / 2, "{fused} calls differ");
 }
 
@@ -169,13 +169,13 @@ fn f32_sum_and_product_are_bit_exact() {
         let off = OFFSETS[n % OFFSETS.len()];
         let (x, y) = (&a[off..off + n], &b[off..off + n]);
         let (mut want, mut got) = (vec![0.0f32; n], vec![0.0f32; n]);
-        Fallback.add_real(x, y, &mut want).unwrap();
+        Scalar.add_real(x, y, &mut want).unwrap();
         Simd.add_real(x, y, &mut got).unwrap();
         assert!(
             want.iter().zip(&got).all(|(p, q)| same_f32(*p, *q)),
             "add_real n={n}"
         );
-        Fallback.mul_real(x, y, &mut want).unwrap();
+        Scalar.mul_real(x, y, &mut want).unwrap();
         Simd.mul_real(x, y, &mut got).unwrap();
         assert!(
             want.iter().zip(&got).all(|(p, q)| same_f32(*p, *q)),
@@ -195,18 +195,18 @@ fn q15_sums_and_products_are_bit_exact_at_every_length_and_offset() {
         let off = OFFSETS[n % OFFSETS.len()];
         let (x, y) = (&a[off..off + n], &b[off..off + n]);
         let (mut want, mut got) = (vec![CQ15::default(); n], vec![CQ15::default(); n]);
-        Fallback.add(x, y, &mut want).unwrap();
+        Scalar.add(x, y, &mut want).unwrap();
         Simd.add(x, y, &mut got).unwrap();
         assert_eq!(want, got, "add n={n} offset={off}");
-        Fallback.mul(x, y, &mut want).unwrap();
+        Scalar.mul(x, y, &mut want).unwrap();
         Simd.mul(x, y, &mut got).unwrap();
         assert_eq!(want, got, "mul n={n} offset={off}");
         let (x, y) = (&ra[off..off + n], &rb[off..off + n]);
         let (mut want, mut got) = (vec![Q15(0); n], vec![Q15(0); n]);
-        Fallback.add_real(x, y, &mut want).unwrap();
+        Scalar.add_real(x, y, &mut want).unwrap();
         Simd.add_real(x, y, &mut got).unwrap();
         assert_eq!(want, got, "add_real n={n} offset={off}");
-        Fallback.mul_real(x, y, &mut want).unwrap();
+        Scalar.mul_real(x, y, &mut want).unwrap();
         Simd.mul_real(x, y, &mut got).unwrap();
         assert_eq!(want, got, "mul_real n={n} offset={off}");
     }
@@ -220,16 +220,16 @@ fn q15_extreme_values_are_bit_exact() {
         vec![CQ15::default(); a.len()],
         vec![CQ15::default(); a.len()],
     );
-    Fallback.mul(&a, &b, &mut want).unwrap();
+    Scalar.mul(&a, &b, &mut want).unwrap();
     Simd.mul(&a, &b, &mut got).unwrap();
     assert_eq!(want, got);
-    Fallback.add(&a, &b, &mut want).unwrap();
+    Scalar.add(&a, &b, &mut want).unwrap();
     Simd.add(&a, &b, &mut got).unwrap();
     assert_eq!(want, got);
     let ra: Vec<Q15> = a.iter().map(|v| v.re).collect();
     let rb: Vec<Q15> = b.iter().map(|v| v.im).collect();
     let (mut want, mut got) = (vec![Q15(0); ra.len()], vec![Q15(0); ra.len()]);
-    Fallback.mul_real(&ra, &rb, &mut want).unwrap();
+    Scalar.mul_real(&ra, &rb, &mut want).unwrap();
     Simd.mul_real(&ra, &rb, &mut got).unwrap();
     assert_eq!(want, got);
     // The same values in calls shorter than one vector, which the scalar code of the whole call
@@ -240,13 +240,13 @@ fn q15_extreme_values_are_bit_exact() {
                 vec![CQ15::default(); x.len()],
                 vec![CQ15::default(); x.len()],
             );
-            Fallback.mul(x, y, &mut want).unwrap();
+            Scalar.mul(x, y, &mut want).unwrap();
             Simd.mul(x, y, &mut got).unwrap();
             assert_eq!(want, got, "mul n={n} chunk={i}");
         }
         for (i, (x, y)) in ra.chunks(n).zip(rb.chunks(n)).enumerate() {
             let (mut want, mut got) = (vec![Q15(0); x.len()], vec![Q15(0); x.len()]);
-            Fallback.mul_real(x, y, &mut want).unwrap();
+            Scalar.mul_real(x, y, &mut want).unwrap();
             Simd.mul_real(x, y, &mut got).unwrap();
             assert_eq!(want, got, "mul_real n={n} chunk={i}");
         }
@@ -336,7 +336,7 @@ fn unequal_lengths_are_errors_and_change_nothing() {
 mod oscillate {
     use sdrk_backend_simd::Simd;
     use sdrk_core::kernels::mix::{Nco, Oscillate};
-    use sdrk_core::{C32, CQ15, Error, Fallback};
+    use sdrk_core::{C32, CQ15, Error, Scalar};
 
     const INCS: [u32; 6] = [
         0x0123_4567,
@@ -349,7 +349,7 @@ mod oscillate {
     const PHASES: [u32; 3] = [0, 0x8765_4321, 0xFFFF_FF00];
 
     #[test]
-    fn c32_and_cq15_are_bit_exact_with_the_fallback_for_every_harmonic_length_and_phase() {
+    fn c32_and_cq15_are_bit_exact_with_the_scalar_for_every_harmonic_length_and_phase() {
         for harmonic in 1..=8u32 {
             for (i, &inc) in INCS.iter().enumerate() {
                 let phase = PHASES[i % PHASES.len()];
@@ -358,7 +358,7 @@ mod oscillate {
                     a.set_phase(phase);
                     b.set_phase(phase);
                     let (mut want, mut got) = (vec![C32::default(); n], vec![C32::default(); n]);
-                    Fallback.oscillate(&mut a, harmonic, &mut want).unwrap();
+                    Scalar.oscillate(&mut a, harmonic, &mut want).unwrap();
                     Simd.oscillate(&mut b, harmonic, &mut got).unwrap();
                     assert_eq!(want, got, "c32 k={harmonic} inc={inc:#x} n={n}");
                     assert_eq!((a.phase(), a.increment()), (b.phase(), b.increment()));
@@ -366,7 +366,7 @@ mod oscillate {
                     a.set_phase(phase);
                     b.set_phase(phase);
                     let (mut want, mut got) = (vec![CQ15::default(); n], vec![CQ15::default(); n]);
-                    Fallback.oscillate(&mut a, harmonic, &mut want).unwrap();
+                    Scalar.oscillate(&mut a, harmonic, &mut want).unwrap();
                     Simd.oscillate(&mut b, harmonic, &mut got).unwrap();
                     assert_eq!(want, got, "cq15 k={harmonic} inc={inc:#x} n={n}");
                     assert_eq!(a.phase(), b.phase());
@@ -388,7 +388,7 @@ mod oscillate {
         a.set_phase(0x0000_1234);
         b.set_phase(0x0000_1234);
         let (mut want, mut got) = (vec![CQ15::default(); n], vec![CQ15::default(); n]);
-        Fallback.oscillate(&mut a, 1, &mut want).unwrap();
+        Scalar.oscillate(&mut a, 1, &mut want).unwrap();
         Simd.oscillate(&mut b, 1, &mut got).unwrap();
         assert!(want == got, "cq15 over the whole table");
         assert_eq!(a.phase(), b.phase());
@@ -411,7 +411,7 @@ mod oscillate {
             a.set_phase(phase);
             b.set_phase(phase);
             let (mut want, mut got) = (vec![C32::default(); n], vec![C32::default(); n]);
-            Fallback.oscillate(&mut a, 1, &mut want).unwrap();
+            Scalar.oscillate(&mut a, 1, &mut want).unwrap();
             Simd.oscillate(&mut b, 1, &mut got).unwrap();
             assert!(
                 bits(&want) == bits(&got),

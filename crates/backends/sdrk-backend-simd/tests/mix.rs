@@ -1,4 +1,4 @@
-//! `rotate` and `fm_mod` against the fallback and the reference.
+//! `rotate` and `fm_mod` against the scalar and the reference.
 #![allow(
     clippy::indexing_slicing,
     clippy::unwrap_used,
@@ -13,7 +13,7 @@ use common::{LENGTHS, Rng, bits, c32_noise, chunks, cq15_noise, snr_db};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::kernels::modulate::{FmMod, FmModState};
-use sdrk_core::{C32, CQ15, Fallback, Q15, Rate, Reference};
+use sdrk_core::{C32, CQ15, Q15, Rate, Reference, Scalar};
 
 #[test]
 fn rotate_c32_meets_the_contract() {
@@ -59,7 +59,7 @@ fn rotate_cq15_is_bit_exact() {
             let mut b = a;
             let mut want = vec![CQ15::default(); n];
             let mut got = vec![CQ15::default(); n];
-            Fallback.rotate(&mut a, &x, &mut want).unwrap();
+            Scalar.rotate(&mut a, &x, &mut want).unwrap();
             Simd.rotate(&mut b, &x, &mut got).unwrap();
             assert_eq!(want, got, "n={n} inc={inc:#x}");
             assert_eq!(a, b);
@@ -77,9 +77,9 @@ fn rotate_full_scale_and_non_finite() {
     let mut a = Nco::from_increment(0xC000_0001);
     let mut b = a;
     let (mut want, mut got) = (vec![C32::default(); n], vec![C32::default(); n]);
-    Fallback.rotate(&mut a, &x, &mut want).unwrap();
+    Scalar.rotate(&mut a, &x, &mut want).unwrap();
     Simd.rotate(&mut b, &x, &mut got).unwrap();
-    // The samples around the non-finite ones are unaffected and close to the fallback; the
+    // The samples around the non-finite ones are unaffected and close to the scalar; the
     // non-finite ones stay non-finite.
     for (i, (w, g)) in want.iter().zip(&got).enumerate() {
         if i == 3 || i == 40 {
@@ -102,7 +102,7 @@ fn rotate_full_scale_and_non_finite() {
     let mut a = Nco::from_increment(0x0123_4567);
     let mut b = a;
     let (mut want, mut got) = (vec![CQ15::default(); n], vec![CQ15::default(); n]);
-    Fallback.rotate(&mut a, &q, &mut want).unwrap();
+    Scalar.rotate(&mut a, &q, &mut want).unwrap();
     Simd.rotate(&mut b, &q, &mut got).unwrap();
     assert_eq!(want, got);
 }
@@ -133,7 +133,7 @@ fn rotate_length_mismatch_is_an_error() {
     let mut nco = Nco::from_increment(1);
     let mut out = [C32::default(); 3];
     assert_eq!(
-        Fallback.rotate(&mut nco, &[C32::default(); 4], &mut out),
+        Scalar.rotate(&mut nco, &[C32::default(); 4], &mut out),
         Simd.rotate(&mut nco, &[C32::default(); 4], &mut out)
     );
 }
@@ -157,7 +157,7 @@ fn fm_mod_c32_is_bit_exact() {
             a.set_phase(rng.next_u32());
             b.set_phase(a.phase());
             let (mut want, mut got) = (vec![C32::default(); n], vec![C32::default(); n]);
-            Fallback.fm_mod(&mut a, &x, &mut want).unwrap();
+            Scalar.fm_mod(&mut a, &x, &mut want).unwrap();
             Simd.fm_mod(&mut b, &x, &mut got).unwrap();
             assert_eq!(bits(&want), bits(&got), "n={n} dev={dev}");
             assert_eq!(a.phase(), b.phase());
@@ -173,7 +173,7 @@ fn fm_mod_cq15_is_bit_exact() {
             let x: Vec<Q15> = (0..n).map(|_| Q15(rng.next_u32() as i16)).collect();
             let (mut a, mut b) = (fm_state(dev, rate), fm_state(dev, rate));
             let (mut want, mut got) = (vec![CQ15::default(); n], vec![CQ15::default(); n]);
-            Fallback.fm_mod(&mut a, &x, &mut want).unwrap();
+            Scalar.fm_mod(&mut a, &x, &mut want).unwrap();
             Simd.fm_mod(&mut b, &x, &mut got).unwrap();
             assert_eq!(want, got, "n={n} dev={dev}");
             assert_eq!(a.phase(), b.phase());
@@ -194,7 +194,7 @@ fn fm_mod_extreme_inputs() {
     for dev in [75_000.0, 1e12, 1e-9] {
         let (mut a, mut b) = (fm_state(dev, 240_000), fm_state(dev, 240_000));
         let (mut want, mut got) = (vec![C32::default(); 100], vec![C32::default(); 100]);
-        Fallback.fm_mod(&mut a, &x, &mut want).unwrap();
+        Scalar.fm_mod(&mut a, &x, &mut want).unwrap();
         Simd.fm_mod(&mut b, &x, &mut got).unwrap();
         assert_eq!(bits(&want), bits(&got), "dev={dev}");
         assert_eq!(a.phase(), b.phase());
@@ -204,7 +204,7 @@ fn fm_mod_extreme_inputs() {
         .collect();
     let (mut a, mut b) = (fm_state(75_000.0, 240_000), fm_state(75_000.0, 240_000));
     let (mut want, mut got) = (vec![CQ15::default(); 100], vec![CQ15::default(); 100]);
-    Fallback.fm_mod(&mut a, &q, &mut want).unwrap();
+    Scalar.fm_mod(&mut a, &q, &mut want).unwrap();
     Simd.fm_mod(&mut b, &q, &mut got).unwrap();
     assert_eq!(want, got);
 }

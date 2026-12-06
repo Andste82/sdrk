@@ -21,7 +21,7 @@
  *    sides is comparable), with the code of liquid's `_create` that follows the design: the
  *    odd-offset taps, reversed, into the dot product (`h1` of resamp2, `hq` of firhilb).
  *  - The execution method of the dot product is chosen by the caller: `method` 0 is liquid's
- *    portable loop (`LIQUID_RUNTIME_PORT`, the reference of the fallback entries), 1 the SIMD
+ *    portable loop (`LIQUID_RUNTIME_PORT`, the reference of the scalar entries), 1 the SIMD
  *    method of the level (SDRK_LIQUID_SIMD, a LIQUID_RUNTIME_* value chosen by build.sh:
  *    SSE for sse2 and sse4.2, AVX for avx2, AVX-512F for avx512, NEON for neon, the portable
  *    loop for simd128). liquid selects the method at run time from the CPU; the measured CPUs

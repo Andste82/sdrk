@@ -1,6 +1,6 @@
 //! `xcorr_fft` `C32` (M50 §5): the overlap-save fast convolution.
 //!
-//! The driver is the one of the fallback (`sdrk_core::kernels::xcorr::xcorr_fft_with`: the
+//! The driver is the one of the scalar (`sdrk_core::kernels::xcorr::xcorr_fft_with`: the
 //! block boundaries every `B` input samples and the history copy), compiled at the dispatched
 //! level, as `channelize` does (D918). Per block the window `[history | B new samples]` is copied
 //! into the scratch, transformed with the `C32` FFT of this backend at the same level
@@ -20,7 +20,7 @@
 //! load. The samples after the last whole vector take the scalar formula.
 //!
 //! The class is *tolerance* (`docs/kernels.md`): the copies and the product are exact, only the
-//! FFT of the level makes the output differ from the fallback (shared conventions §D.3). On one
+//! FFT of the level makes the output differ from the scalar (shared conventions §D.3). On one
 //! level the output is bit-identical for every chunking.
 //!
 //! The public [`spectral_product`] applies the vector product to slices at the level of the

@@ -1,7 +1,7 @@
 //! Reference implementation of `costas`.
 //!
 //! The loop is a discrete feedback system, so an f64 model would drift away from the
-//! fallback. The specification fixes the arithmetic (the float32 model of `docs/kernels.md`) and
+//! scalar. The specification fixes the arithmetic (the float32 model of `docs/kernels.md`) and
 //! this reference follows it step by step, written as separate small functions. The
 //! interpolation of the cosine table is an independent copy of the rule of `rotate`.
 

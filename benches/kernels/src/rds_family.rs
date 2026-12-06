@@ -10,7 +10,7 @@
 //! first three have SIMD paths, so the entry follows the level of the build) and decodes the
 //! biphase chips in scalar code at 2375 chips per second; `rds_decode` is a bit-serial syndrome
 //! recurrence. No library has these blocks, so both are counted against our own code as
-//! information (`Family::Own`), and `ours` and `fallback` run the same code.
+//! information (`Family::Own`), and `ours` and `scalar` run the same code.
 //!
 //! Workloads: `rds_demod_block` reads 4096 samples per call of a 240 kHz multiplex (tones of
 //! 1 and 2 kHz at 0.45, the pilot at 0.1 and the RDS subcarrier at 4 % with the biphase pulse
@@ -157,7 +157,7 @@ impl Kernel for RdsDemodBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     if self.at + self.n > self.mpx.len() {
                         self.at = 0;
                     }
@@ -204,12 +204,12 @@ impl Kernel for RdsDemodBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -273,7 +273,7 @@ impl Kernel for RdsDecodeBlockK {
     fn run(&mut self, which: Impl, k: usize) {
         for _ in 0..k {
             match which {
-                Impl::Ours | Impl::Fallback => {
+                Impl::Ours | Impl::Scalar => {
                     let input = &self.soft[self.at..self.at + self.n];
                     self.produced = decode_soft(&mut self.block, input, &mut self.got);
                     self.at = (self.at + self.n) % self.period;
@@ -304,12 +304,12 @@ impl Kernel for RdsDecodeBlockK {
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Fallback)
+        matches!(which, Impl::Ours | Impl::Scalar)
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
-            Impl::Fallback => "sdrk fallback",
+            Impl::Scalar => "sdrk scalar",
             _ => "sdrk",
         }
     }
@@ -331,7 +331,7 @@ mod tests {
         assert_eq!(demod.accuracy(Impl::Ours), 999.0);
         demod.run(Impl::Ours, 40);
         let mut decode = RdsDecodeBlockK::new(&mut Pcg32::new(574), layout);
-        assert_eq!(decode.accuracy(Impl::Fallback), 999.0);
+        assert_eq!(decode.accuracy(Impl::Scalar), 999.0);
         decode.run(Impl::Ours, 3);
         assert!((39..=40).contains(&decode.produced));
     }

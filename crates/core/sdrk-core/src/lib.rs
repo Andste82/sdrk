@@ -1,4 +1,4 @@
-//! Core of SDRk: sample types, kernel traits and the reference and fallback
+//! Core of SDRk: sample types, kernel traits and the reference and scalar
 //! implementations.
 //!
 //! Layer `crates/core`, heap-free; depends only on `sdrk-device`.
@@ -9,7 +9,7 @@
 //! ```
 #![no_std]
 // `deny`, not `forbid`: the one module of x86 shuffle intrinsics of the `C32` stereo matrix
-// fallback allows `unsafe` under `cfg(target_feature)` (the maintainer's decision D3005); no
+// scalar allows `unsafe` under `cfg(target_feature)` (the maintainer's decision D3005); no
 // other code of the crate may.
 #![deny(unsafe_code)]
 #![deny(
@@ -27,21 +27,21 @@ extern crate std;
 extern crate std;
 
 mod error;
-mod fallback;
 pub mod fused;
 pub mod kernels;
 mod macros;
 pub mod num;
 #[cfg(feature = "reference")]
 mod reference;
+mod scalar;
 pub mod tables;
 pub mod timing;
 mod types;
 pub mod window;
 
 pub use error::{Error, Result};
-pub use fallback::Fallback;
 #[cfg(feature = "reference")]
 pub use reference::{REFERENCE_IN_PLACE_MAX, Reference};
+pub use scalar::Scalar;
 pub use timing::*;
 pub use types::*;

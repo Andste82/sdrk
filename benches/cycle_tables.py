@@ -11,7 +11,7 @@ reference model and on the counter-model of the level, the two ratios, the accur
 the status of `benches/limits.json` (`--limits FILE` takes another file) and the comparison. An entry
 with an `accuracy_trade` (D2760) is marked `(accuracy trade)` in the accuracy column, one with a
 `contract_trade` (D3000) `(contract trade)`. A comparison
-with our own code (`comparison_kind` other than `library`: our fallback, our build of another level,
+with our own code (`comparison_kind` other than `library`: our scalar, our build of another level,
 our kernel) is marked `own (information)` in the comparison column and is never `release` or `dev`
 (D2764, D2767): such a row, a simulated row without an entry in `benches/limits.json` and a record
 without `comparison_kind` fail the generation. An entry that could not be simulated is listed below
@@ -59,7 +59,7 @@ NOT_MEASURED = "not simulated: not measured at"
 RUNTIME, RUNTIME_LIBRARY = "avx2-runtime", "avx2"
 # The comparison kinds of the records (D2767); every kind but `library` is our own code.
 LIBRARY = "library"
-KINDS = {LIBRARY, "own_fallback", "own_build", "own_kernel"}
+KINDS = {LIBRARY, "own_scalar", "own_build", "own_kernel"}
 OWN = "own (information)"
 JUDGED = {"release", "dev"}
 
@@ -252,7 +252,7 @@ def page_rows(docs, limits):
     numbers (nothing is dropped silently). A row: level, entry, status, comparison kind, `judged`
     (release or dev against a library), ours and the comparison on both models, the ratios, the
     comparison, the SNR, the accuracy trade, the ratios to our own `avx2` build at `avx2-runtime`
-    and the cycles of the entry's fallback. A simulated row without a limit or a comparison kind,
+    and the cycles of the entry's scalar. A simulated row without a limit or a comparison kind,
     or with a status against our own code, raises TableError."""
     trades = trades_of(limits)
     rows, notes = [], []
@@ -274,7 +274,7 @@ def page_rows(docs, limits):
                     own, v = judged["own"], judged
                 status = status_of(limits, name, level)
                 kind = judged_kind(status, kind_of(v, name, level), name, level)
-                fb = None if name.endswith("_fallback") else ents.get(name + "_fallback")
+                fb = None if name.endswith("_scalar") else ents.get(name + "_scalar")
                 fb = fb if fb and "reference_model" in fb else None
                 r, c = v["reference_model"], v["counter_model"]
                 snr = v.get("snr_db") or {}
@@ -288,7 +288,7 @@ def page_rows(docs, limits):
                     "snr": (snr.get("ours"), snr.get("comparison", snr.get("other"))),
                     "trade": (name, level) in trades,
                     "own_build": own,
-                    "fallback": (fb["reference_model"]["ours"]["cycles_per_sample"],
+                    "scalar": (fb["reference_model"]["ours"]["cycles_per_sample"],
                                  fb["counter_model"]["ours"]["cycles_per_sample"]) if fb else None,
                 })
     return rows, notes

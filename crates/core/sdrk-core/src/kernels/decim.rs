@@ -20,11 +20,11 @@ const MAX_FACTOR: usize = i32::MAX as usize;
 /// input sample after a reset produces the first output.
 ///
 /// ```
-/// use sdrk_core::{kernels::decim::{FirDecimate, FirDecimState}, Fallback, C32};
+/// use sdrk_core::{kernels::decim::{FirDecimate, FirDecimState}, Scalar, C32};
 /// let mut state = FirDecimState::<C32, _, _>::new([1.0f32, 1.0], [C32::default(); 1], 2)?;
 /// let input: Vec<C32> = (1..=6).map(|v| C32::new(v as f32, 0.0)).collect();
 /// let mut output = [C32::default(); 3];
-/// let p = Fallback.fir_decimate(&mut state, &input, &mut output)?;
+/// let p = Scalar.fir_decimate(&mut state, &input, &mut output)?;
 /// assert_eq!((p.consumed, p.produced), (6, 3));
 /// assert_eq!(output.map(|s| s.re), [1.0, 5.0, 9.0]);
 /// assert_eq!(state.factor(), 2);
@@ -296,12 +296,12 @@ macro_rules! resample_state_api {
 /// produces `K = floor((n L - 1) / M) + 1` outputs.
 ///
 /// ```
-/// use sdrk_core::{kernels::decim::{Resample, ResampleState}, Fallback, C32};
+/// use sdrk_core::{kernels::decim::{Resample, ResampleState}, Scalar, C32};
 /// // Zero-order hold by 2: two taps of 1.
 /// let mut state = ResampleState::<C32, _, _>::new([1.0f32, 1.0], [C32::default(); 1], 2, 1)?;
 /// let input = [C32::new(1.0, 0.0), C32::new(2.0, 0.0)];
 /// let mut output = [C32::default(); 4];
-/// let p = Fallback.resample(&mut state, &input, &mut output)?;
+/// let p = Scalar.resample(&mut state, &input, &mut output)?;
 /// assert_eq!((p.consumed, p.produced), (2, 4));
 /// assert_eq!(output.map(|s| s.re), [1.0, 1.0, 2.0, 2.0]);
 /// # Ok::<(), sdrk_core::Error>(())
@@ -371,10 +371,10 @@ pub trait Resample<T: ComplexSample> {
 /// The definition is the one of [`ResampleState`].
 ///
 /// ```
-/// use sdrk_core::{kernels::decim::{ResampleReal, ResampleRealState}, Fallback};
+/// use sdrk_core::{kernels::decim::{ResampleReal, ResampleRealState}, Scalar};
 /// let mut state = ResampleRealState::<f32, _, _>::new([1.0f32], [0.0f32; 1], 1, 2)?;
 /// let mut output = [0.0f32; 2];
-/// let p = Fallback.resample_real(&mut state, &[1.0, 2.0, 3.0, 4.0], &mut output)?;
+/// let p = Scalar.resample_real(&mut state, &[1.0, 2.0, 3.0, 4.0], &mut output)?;
 /// assert_eq!((p.consumed, p.produced), (4, 2));
 /// assert_eq!(output, [1.0, 3.0]);
 /// # Ok::<(), sdrk_core::Error>(())

@@ -1,4 +1,4 @@
-//! Golden tests of the M38 kernel `symbol_sync` through the facade `Sdrk`, `Fallback` and
+//! Golden tests of the M38 kernel `symbol_sync` through the facade `Sdrk`, `Scalar` and
 //! `Reference`.
 //!
 //! Every case is run in one piece (one call with room for every output) and in 20 chunk plans
@@ -25,7 +25,7 @@
 
 use sdrk::Sdrk;
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
-use sdrk_core::{C32, Fallback, Reference, Sample};
+use sdrk_core::{C32, Reference, Sample, Scalar};
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 
@@ -281,9 +281,9 @@ fn symbol_sync_c32_golden() {
             panic!("{name}: cf32 input expected");
         };
         let facade = check(&Sdrk, &case, input);
-        let fallback = check(&Fallback, &case, input);
+        let scalar = check(&Scalar, &case, input);
         let reference = check(&Reference, &case, input);
-        assert_eq!(bit_exact(&facade, &fallback), None);
+        assert_eq!(bit_exact(&facade, &scalar), None);
         assert_eq!(bit_exact(&facade, &reference), None);
         let x: Vec<Vec<f64>> = input
             .iter()
@@ -304,9 +304,9 @@ fn symbol_sync_f32_golden() {
         panic!("f32 input expected");
     };
     let facade = check(&Sdrk, &case, input);
-    let fallback = check(&Fallback, &case, input);
+    let scalar = check(&Scalar, &case, input);
     let reference = check(&Reference, &case, input);
-    assert_eq!(bit_exact(&facade, &fallback), None);
+    assert_eq!(bit_exact(&facade, &scalar), None);
     assert_eq!(bit_exact(&facade, &reference), None);
     let x: Vec<Vec<f64>> = input.iter().map(|v| vec![f64::from(*v)]).collect();
     let got: Vec<Vec<f64>> = facade.iter().map(|v| vec![f64::from(*v)]).collect();

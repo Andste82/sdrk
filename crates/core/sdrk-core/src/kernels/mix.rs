@@ -117,12 +117,12 @@ impl Timing for Nco {
 /// Multiplies a complex signal by `e^{j·phase}` of an oscillator (frequency shift).
 ///
 /// ```
-/// use sdrk_core::{kernels::mix::{Nco, Rotate}, Fallback, C32};
+/// use sdrk_core::{kernels::mix::{Nco, Rotate}, Scalar, C32};
 /// // A quarter turn per sample: 1 -> 1, j, -1, -j (up to table rounding).
 /// let mut nco = Nco::from_increment(1 << 30);
 /// let input = [C32::new(1.0, 0.0); 4];
 /// let mut output = [C32::default(); 4];
-/// Fallback.rotate(&mut nco, &input, &mut output)?;
+/// Scalar.rotate(&mut nco, &input, &mut output)?;
 /// assert!((output[1].im - 1.0).abs() < 1e-6);
 /// assert!((output[2].re + 1.0).abs() < 1e-6);
 /// # Ok::<(), sdrk_core::Error>(())
@@ -141,14 +141,14 @@ pub trait Rotate<T: ComplexSample> {
 /// the mixer agree.
 ///
 /// ```
-/// use sdrk_core::{kernels::mix::{Nco, Oscillate}, Fallback, C32};
+/// use sdrk_core::{kernels::mix::{Nco, Oscillate}, Scalar, C32};
 /// // A quarter turn per sample: 1, j, -1, -j (up to table rounding).
 /// let mut nco = Nco::from_increment(1 << 30);
 /// let mut out = [C32::default(); 4];
-/// Fallback.oscillate(&mut nco, 1, &mut out)?;
+/// Scalar.oscillate(&mut nco, 1, &mut out)?;
 /// assert!((out[1].im - 1.0).abs() < 1e-6);
 /// assert!((out[2].re + 1.0).abs() < 1e-6);
-/// assert!(Fallback.oscillate(&mut nco, 0, &mut out).is_err());
+/// assert!(Scalar.oscillate(&mut nco, 0, &mut out).is_err());
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
 pub trait Oscillate<T: ComplexSample> {

@@ -26,7 +26,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -66,7 +66,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -99,7 +99,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -110,12 +110,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -131,7 +131,7 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
@@ -141,7 +141,7 @@ Additional rules:
 
 **In:** backend crate `sdrk-backend-arm-dsp` (compile-time selected, no run-time detection), facade feature `arm-dsp`, targets `targets/qemu-cortex-m7` and `targets/qemu-cortex-m33` (the M4 target exists since M15), `xtask count --platform cortex-m4` extended with the CMSIS-DSP comparison, a `benches/cortex-m/` C project, CI jobs, `docs/backends.md` section, a documentation paragraph on choosing sample types for chips without FPU.
 
-**Out:** Cortex-M0/M0+/M23 (no DSP extension: the fallback runs there), Cortex-M55/M85 Helium (backlog), `C32` kernels (the single-precision FPU of M4F/M7/M33 is used by the fallback as is), `fir_interpolate`, `quad_demod`, `fm_mod`, `rotate`, `convert_out` (backlog), real boards (the RP2350 is covered by its Cortex-M33 core; QEMU has no model of the chip itself, to the best of our knowledge — verify, and test on the generic M33 machine), the RP2350's RISC-V cores (no vector unit).
+**Out:** Cortex-M0/M0+/M23 (no DSP extension: the scalar runs there), Cortex-M55/M85 Helium (backlog), `C32` kernels (the single-precision FPU of M4F/M7/M33 is used by the scalar as is), `fir_interpolate`, `quad_demod`, `fm_mod`, `rotate`, `convert_out` (backlog), real boards (the RP2350 is covered by its Cortex-M33 core; QEMU has no model of the chip itself, to the best of our knowledge — verify, and test on the generic M33 machine), the RP2350's RISC-V cores (no vector unit).
 
 ## Specification
 
@@ -165,20 +165,20 @@ Before writing kernels, prove the toolchain and the emulator with a 20-line targ
 | `convert` CU8/CS8/CS16 → CQ15 | bit-exact | CS8: byte unpack and shift with `SXTB16`/mask-and-shift, repack with `PKHBT`/`PKHTB`; CU8: `UXTB16`, subtract 128 per halfword (`USUB16`), shift; CS16 is a plain copy of the byte-identical layout (check M05). Two complex samples per word-pair iteration |
 | `mag_sq` CQ15 | bit-exact | `SMLALD` of a sample with itself (accumulator zero) gives `re² + im²` exactly in 64 bits — `SMUAD` alone would wrap for `−32768 + −32768 j` (2³¹), so it is not used; then the rounding and saturation of M06 |
 | `dot` CQ15 | bit-exact | complex product with `SMLSLD` (real part: `re·re − im·im`) and `SMLALDX` (imaginary part: `re·im + im·re`), both into 64-bit accumulators; one rounding at the end (R7) |
-| `fir`, `fir_decimate` CQ15 | bit-exact | pack two taps per word and the matching real (`PKHBT`) and imaginary (`PKHTB`) halves of two consecutive samples, then two `SMLALD` per tap pair; **initialise the 64-bit accumulator with `1 << 14`**: the rounding of R7 is then free; the final `>> 15` and saturation with `LSRS`/`ORR` and `SSAT #16`. The 64-bit → 32-bit extraction is exact while `taps · 2³⁰ < 2⁴⁶`; the wrapper calls the fallback beyond that (document the limit) |
+| `fir`, `fir_decimate` CQ15 | bit-exact | pack two taps per word and the matching real (`PKHBT`) and imaginary (`PKHTB`) halves of two consecutive samples, then two `SMLALD` per tap pair; **initialise the 64-bit accumulator with `1 << 14`**: the rounding of R7 is then free; the final `>> 15` and saturation with `LSRS`/`ORR` and `SSAT #16`. The 64-bit → 32-bit extraction is exact while `taps · 2³⁰ < 2⁴⁶`; the wrapper calls the scalar beyond that (document the limit) |
 | `fft` CQ15 fixed and BFP | M07 contract table (as M16) | radix-2 or radix-4 butterflies; complex multiply by the twiddle with `SMUSD`/`SMUADX` (or `SMLSLD`/`SMLALDX` where a 64-bit sum is needed for the contract), `QADD16`/`QSUB16`/`SHADD16` for the butterfly adds with the per-stage scaling of M07; BFP block maximum with `SSAT16`/`QADD16` tricks or scalar `SXTH`/`CMP` in a separate pass; exponent semantics as in M07 |
 
-`C32` kernels stay on `Fallback` (hardware single-precision FPU). A kernel entry delegates to the fallback for unsupported parameters (never panics, R5).
+`C32` kernels stay on `Scalar` (hardware single-precision FPU). A kernel entry delegates to the scalar for unsupported parameters (never panics, R5).
 
 ### 3. Facade
 
-Feature `arm-dsp` → `delegate!(… => ArmDsp)` for the kernels above under the cfg of §1; `backend_for` returns `"arm-dsp"`. No run-time detection: the cfg is the decision. `sdrk_fallback_only` (M13) forces the fallback.
+Feature `arm-dsp` → `delegate!(… => ArmDsp)` for the kernels above under the cfg of §1; `backend_for` returns `"arm-dsp"`. No run-time detection: the cfg is the decision. `sdrk_scalar_only` (M13) forces the scalar.
 
 ### 4. Verification
 
-- All `backend_vs_fallback_*` testkit cases (M13) cover the kernels automatically through the facade. Extra stress cases (quick tier, PCG32 seeds **520–529**): lengths 0…40 and 4093…4100, slices offset by one sample, taps 1…300, −32768 everywhere, alternating ±32767/−32768 patterns that maximise the accumulator, decimation factors 1…16.
+- All `backend_vs_scalar_*` testkit cases (M13) cover the kernels automatically through the facade. Extra stress cases (quick tier, PCG32 seeds **520–529**): lengths 0…40 and 4093…4100, slices offset by one sample, taps 1…300, −32768 everywhere, alternating ±32767/−32768 patterns that maximise the accumulator, decimation factors 1…16.
 - Embedded golden checks: the cases of M16 (`fir/gain_overflow_cq15_2048`, `dot/cq15_64`, `mag_sq/cq15_4096`, `convert/cu8_256`, `convert/cs8_256`, `convert/cs16_256`, `fft/cq15_fixed_noise_256`, `fft/cq15_bfp_noise_256`) are embedded in the Cortex-M targets by the same mechanism (reuse the `GoldenRef` of M16; if M16 is not yet implemented in your tree, this milestone adds it — log it).
-- The quick suite passes on `qemu-cortex-m4`, `qemu-cortex-m7`, `qemu-cortex-m33` with `--features arm-dsp`; with `sdrk_fallback_only` everything still passes.
+- The quick suite passes on `qemu-cortex-m4`, `qemu-cortex-m7`, `qemu-cortex-m33` with `--features arm-dsp`; with `sdrk_scalar_only` everything still passes.
 
 ### 5. Targets (extension of M15 §2)
 
@@ -192,9 +192,9 @@ Machine and CPU names are the expected ones for QEMU 8.2; check them with `qemu-
 
 ### 6. Comparison with CMSIS-DSP
 
-- `benches/cortex-m/`: a small C project (no heap, semihosting exit, `arm-none-eabi-gcc` with newlib-nano and `--specs=rdimon.specs`, `-O3 -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16`) that compiles the needed sources of a **pinned CMSIS-DSP release** (Apache-2.0; downloaded by `xtask count --install` into `target/tools/` with a checksum, not vendored) and calls: `arm_fir_q15` (taps 64, once per real/imaginary channel on separate arrays — CMSIS users keep split data, so the de-interleave is not charged to CMSIS), `arm_fir_decimate_q15` (127 taps, M = 10; the accurate 64-bit variant, not `_fast`), `arm_cmplx_dot_prod_q15`, `arm_cmplx_mag_squared_q15`, `arm_q7_to_q15` on 2N values (for CS8), `arm_cfft_q15` (N = 64, 1024, 4096 where supported). CU8 and BFP FFT have no CMSIS counterpart: compare with the own fallback.
+- `benches/cortex-m/`: a small C project (no heap, semihosting exit, `arm-none-eabi-gcc` with newlib-nano and `--specs=rdimon.specs`, `-O3 -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16`) that compiles the needed sources of a **pinned CMSIS-DSP release** (Apache-2.0; downloaded by `xtask count --install` into `target/tools/` with a checksum, not vendored) and calls: `arm_fir_q15` (taps 64, once per real/imaginary channel on separate arrays — CMSIS users keep split data, so the de-interleave is not charged to CMSIS), `arm_fir_decimate_q15` (127 taps, M = 10; the accurate 64-bit variant, not `_fast`), `arm_cmplx_dot_prod_q15`, `arm_cmplx_mag_squared_q15`, `arm_q7_to_q15` on 2N values (for CS8), `arm_cfft_q15` (N = 64, 1024, 4096 where supported). CU8 and BFP FFT have no CMSIS counterpart: compare with the own scalar.
 - **Accuracy must be equal:** record each CMSIS function's conventions (CMSIS `arm_fir_q15` truncates instead of rounding; some outputs use other Q formats such as 3.13 for the magnitude) in `docs/backends.md`, and give both sides the same error measurement against the f64 reference. Where the conventions force a different result by definition, count our kernel and CMSIS as they are, mark the entry `report` in `benches/limits.json` (no limit) and explain it; entries without such a difference are `release` or `dev`.
-- **Method:** as M13 §4 and M15 §5: differential counting (K = 0 and K = 16, N = 4096), `qemu-system-arm -machine mps2-an386 -cpu cortex-m4 -plugin <libinsn.so> -d plugin`, both binaries exit by semihosting; `K` is a build-time constant (`SDRK_BENCH_K` via `option_env!` in Rust, `-DK=` in C). `cargo xtask count --platform cortex-m4` writes `benches/results/cortex-m4.json` (fallback, arm-dsp, CMSIS-DSP, ratios, SNR of each against the f64 reference). Limits: `release` ≤ **1.15×** CMSIS-DSP, `dev` ≤ 1.50×; between 1.10× and 1.15× a warning; accuracy at least equal (our SNR lower by more than 1 dB fails).
+- **Method:** as M13 §4 and M15 §5: differential counting (K = 0 and K = 16, N = 4096), `qemu-system-arm -machine mps2-an386 -cpu cortex-m4 -plugin <libinsn.so> -d plugin`, both binaries exit by semihosting; `K` is a build-time constant (`SDRK_BENCH_K` via `option_env!` in Rust, `-DK=` in C). `cargo xtask count --platform cortex-m4` writes `benches/results/cortex-m4.json` (scalar, arm-dsp, CMSIS-DSP, ratios, SNR of each against the f64 reference). Limits: `release` ≤ **1.15×** CMSIS-DSP, `dev` ≤ 1.50×; between 1.10× and 1.15× a warning; accuracy at least equal (our SNR lower by more than 1 dB fails).
 - Report that QEMU has no cycle model: the counts measure instruction economy. The Cortex-M4 is in-order, which makes the count a reasonable proxy, but cache, flash wait states and the dual issue of the M7 are not modelled.
 
 ### 7. CI additions
@@ -209,7 +209,7 @@ Install in CI and devcontainer: `gcc-arm-none-eabi`, `libnewlib-arm-none-eabi` (
 
 ### 8. Documentation
 
-`docs/backends.md` gets the Arm DSP section: instruction table with the exact meaning of each used instruction (cite the Armv7-M and Armv8-M Architecture Reference Manuals by document number and version), the alignment and `UNALIGN_TRP` requirement, the CMSIS-DSP version and conventions, the QEMU version and machine names. Add a paragraph **"Choosing sample types by chip"** (also in `docs/embedded.md`): Cortex-M0/M0+/M23, ESP32-C3/C6/H2 and other cores without FPU compute `C32`/`f32` in software and slowly — use `CQ15`/`Q15` there (M15 shows the soft-float cost in `qemu-riscv32`); the ESP32 classic and S2 have no SIMD, only the scalar fallback.
+`docs/backends.md` gets the Arm DSP section: instruction table with the exact meaning of each used instruction (cite the Armv7-M and Armv8-M Architecture Reference Manuals by document number and version), the alignment and `UNALIGN_TRP` requirement, the CMSIS-DSP version and conventions, the QEMU version and machine names. Add a paragraph **"Choosing sample types by chip"** (also in `docs/embedded.md`): Cortex-M0/M0+/M23, ESP32-C3/C6/H2 and other cores without FPU compute `C32`/`f32` in software and slowly — use `CQ15`/`Q15` there (M15 shows the soft-float cost in `qemu-riscv32`); the ESP32 classic and S2 have no SIMD, only the scalar.
 
 ## Test vectors
 

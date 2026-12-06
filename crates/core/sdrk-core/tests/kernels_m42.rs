@@ -19,7 +19,7 @@ use sdrk_core::kernels::rds::{
 use sdrk_core::kernels::stereo::{
     StereoEncode, StereoEncodeRds, StereoEncodeRdsState, StereoEncodeState,
 };
-use sdrk_core::{C32, Delay, Error, Fallback, Rate, Ratio, Timing};
+use sdrk_core::{C32, Delay, Error, Rate, Ratio, Scalar, Timing};
 
 fn rate(hz: u64) -> Rate {
     Rate::hz(hz).unwrap()
@@ -86,7 +86,7 @@ fn bits_are_requested_when_they_enter_the_window() {
     let mut st = RdsShapeState::new(&t[..], rate(4_750)).unwrap();
     let mut calls = 0u32;
     let mut out = [0.0f32; 1];
-    Fallback
+    Scalar
         .rds_shape(
             &mut st,
             &mut || {
@@ -99,7 +99,7 @@ fn bits_are_requested_when_they_enter_the_window() {
     // Bits 0, 1 and 2 before the first sample.
     assert_eq!(calls, 3);
     for n in 1..=12u32 {
-        Fallback
+        Scalar
             .rds_shape(
                 &mut st,
                 &mut || {
@@ -114,7 +114,7 @@ fn bits_are_requested_when_they_enter_the_window() {
     assert_eq!(st.position(), 13);
     assert_eq!(st.next_bit(), 6);
     // An empty output fetches nothing.
-    Fallback
+    Scalar
         .rds_shape(
             &mut st,
             &mut || {
@@ -141,7 +141,7 @@ fn a_single_bit_is_the_pulse() {
         i8::from(k == 3)
     };
     let mut out = vec![0.0f32; 1024];
-    Fallback.rds_shape(&mut st, &mut bits, &mut out).unwrap();
+    Scalar.rds_shape(&mut st, &mut bits, &mut out).unwrap();
     assert_eq!(out, t[..1024]);
 }
 
@@ -164,22 +164,20 @@ fn the_encoder_adds_the_rds_term_last() {
     let rds = vec![1.0f32; 300];
     let mut out = vec![0.0f32; 300];
     assert!(matches!(
-        Fallback.stereo_encode_rds(&mut st, &input, &rds[1..], &mut out),
+        Scalar.stereo_encode_rds(&mut st, &input, &rds[1..], &mut out),
         Err(Error::LengthMismatch { .. })
     ));
     assert!(matches!(
-        Fallback.stereo_encode_rds(&mut st, &input, &rds, &mut out[1..]),
+        Scalar.stereo_encode_rds(&mut st, &input, &rds, &mut out[1..]),
         Err(Error::LengthMismatch { .. })
     ));
     assert_eq!(st.phase(), 0);
-    Fallback
+    Scalar
         .stereo_encode_rds(&mut st, &input, &rds, &mut out)
         .unwrap();
     let mut plain = StereoEncodeState::new(19_000.0, 0.87, 0.1, fs).unwrap();
     let mut base = vec![0.0f32; 300];
-    Fallback
-        .stereo_encode(&mut plain, &input, &mut base)
-        .unwrap();
+    Scalar.stereo_encode(&mut plain, &input, &mut base).unwrap();
     assert_eq!(st.phase(), plain.phase());
     // RDS b = 1: the difference is 0.04 sin(3 phi); sin(3 phi) at 57 kHz has the period
     // 192 / 57 samples, so its sign changes within every 4 samples.

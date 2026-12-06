@@ -68,10 +68,10 @@ def agc_f64(x):
 
 
 def agc_f32(x):
-    """Float32 model of the arithmetic of the Rust fallback (``fallback/agc.rs``).
+    """Float32 model of the arithmetic of the Rust scalar (``scalar/agc.rs``).
 
     The output level is ``g * |x|`` and the release is evaluated in the two rearranged forms of
-    the fallback, with the constants ``c = r_r ref`` and ``b = r_r / lo`` computed in f64 from
+    the scalar, with the constants ``c = r_r ref`` and ``b = r_r / lo`` computed in f64 from
     the f64 values of the f32 constants and rounded once to f32; the attack and the first
     release form clamp on both sides, the second release form only to the maximum (it never
     lowers the gain).
@@ -158,7 +158,7 @@ def steps_c32(rng):
     x = signal(rng).astype(np.complex64)
     expected = agc_f64(x.astype(np.complex128))
     # The float32 loop of the kernel must stay close to the f64 model; if it did not, the
-    # pre-approved bit-exact fallback of the milestone would apply (measured: 125.5 dB, and the model gives the values of the fallback bit for bit).
+    # pre-approved bit-exact fallback of the milestone would apply (measured: 125.5 dB, and the model gives the values of the scalar bit for bit).
     f32_out = agc_f32(x).astype(np.complex128)
     drift = 10.0 * np.log10(np.sum(np.abs(expected) ** 2) / np.sum(np.abs(expected - f32_out) ** 2))
     assert drift > 100.0, f"float32 and f64 AGC models drift apart: {drift:.1f} dB"

@@ -1,15 +1,15 @@
 //! `dot` and `dot_real`: the dot product of a window of samples with real taps.
 //!
 //! - `f32` and `C32`: generic code with [`ACC`] vector accumulators, so that the additions of
-//!   one vector do not wait for the previous ones (the fallback sums in the order of the
+//!   one vector do not wait for the previous ones (the scalar sums in the order of the
 //!   contract, one dependency chain per component). The levels with fused multiply-add (AVX2,
 //!   AVX-512, NEON) use it (decision D5). `C32` multiplies a vector of interleaved samples by
 //!   the taps duplicated for the real and the imaginary lane (`zip_low`/`zip_high` of the taps
 //!   with themselves). The remainder after the whole vectors is summed in scalar code. The
 //!   result is within the contract of `docs/kernels.md` (120 dB) but not bit-identical with the
-//!   fallback: the sums are formed in another order (and fused on the levels with FMA), which
+//!   scalar: the sums are formed in another order (and fused on the levels with FMA), which
 //!   makes them more accurate, not less (the error grows with the length of each chain).
-//! - `Q15` and `CQ15`: exact integer sums, bit-identical with the fallback. The level-specific
+//! - `Q15` and `CQ15`: exact integer sums, bit-identical with the scalar. The level-specific
 //!   paths (`x86`, `neon`, `wasm` below) multiply with the instructions that multiply 16-bit
 //!   lanes and add adjacent products into 32-bit lanes (`pmaddwd`, `i32x4.dot_i16x8_s`) or
 //!   widen the products (`smull`); every SIMD level has a path.
@@ -17,7 +17,7 @@
 use fearless_simd::{Simd as SimdToken, f32x4, f32x8, f32x16, prelude::*};
 use sdrk_core::kernels::dot::{Dot, DotReal};
 use sdrk_core::num::Acc64;
-use sdrk_core::{C32, CQ15, Fallback, Q15, Result};
+use sdrk_core::{C32, CQ15, Q15, Result, Scalar};
 
 use crate::Simd;
 use crate::level::dispatch_fn;
@@ -331,7 +331,7 @@ fn dot_q15<S: SimdToken>(simd: S, x: &[i16], taps: &[i16], out: &mut Option<Part
 
 /// The samples of a level path: at most this many per call of the path, so that its `i64`
 /// sums cannot overflow (`2^30` per product); a longer input is split into such runs, whose
-/// sums are added with the saturation of `Acc64`, as the fallback does.
+/// sums are added with the saturation of `Acc64`, as the scalar does.
 const RUN: usize = 1 << 30;
 
 impl Dot<CQ15> for Simd {
@@ -344,7 +344,7 @@ impl Dot<CQ15> for Simd {
             let mut part = None;
             run_cq15(xi, ti, &mut part);
             let Some(p) = part else {
-                return Fallback.dot(x, taps);
+                return Scalar.dot(x, taps);
             };
             let (mut r, mut i) = (p.re, p.im);
             for (s, h) in xs.iter().zip(ts).skip(p.done) {
@@ -371,7 +371,7 @@ impl DotReal<Q15> for Simd {
             let mut part = None;
             run_q15(xi, ti, &mut part);
             let Some(p) = part else {
-                return Fallback.dot_real(x, taps);
+                return Scalar.dot_real(x, taps);
             };
             let mut r = p.re;
             for (s, h) in xs.iter().zip(ts).skip(p.done) {

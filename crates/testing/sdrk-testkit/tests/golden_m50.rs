@@ -1,7 +1,7 @@
 //! Golden tests of the M50 kernel `xcorr_fft` (test 1) and its use as a correlator (test 3).
 //!
 //! Test 1: every case of `tests/golden/vectors/xcorr_fft` (seeds 700 to 703) runs through the
-//! facade `Sdrk`, `Fallback` and `Reference` in one piece and through the facade and `Fallback`
+//! facade `Sdrk`, `Scalar` and `Reference` in one piece and through the facade and `Scalar`
 //! in 20 chunk plans (seed 705, chunks of 1 to 1000 samples; the samples a call does not consume
 //! are resubmitted with the next chunk). Every whole run must reach the SNR floor of the case
 //! (100 dB against the exact f64 convolution) and its regression guard, and every chunked run must
@@ -27,7 +27,7 @@ use num_complex::Complex64;
 use sdrk::Sdrk;
 use sdrk_core::kernels::fft::FftPlan;
 use sdrk_core::kernels::xcorr::{XcorrFft, XcorrFftState};
-use sdrk_core::{C32, Fallback, Reference};
+use sdrk_core::{C32, Reference, Scalar};
 use sdrk_proto::prbs::{Poly, Prbs};
 use sdrk_testkit::ChunkPlan;
 use sdrk_testkit::channel::{Awgn, Impairment};
@@ -158,11 +158,11 @@ fn xcorr_fft_matches_the_golden_cases() {
             }
         }
         let (facade, facade_hist) = run(&Sdrk, &taps, n, &input, None);
-        let (fallback, fallback_hist) = run(&Fallback, &taps, n, &input, None);
+        let (scalar, scalar_hist) = run(&Scalar, &taps, n, &input, None);
         let (reference, _) = run(&Reference, &taps, n, &input, None);
         for (who, out) in [
             ("facade", &facade),
-            ("fallback", &fallback),
+            ("scalar", &scalar),
             ("reference", &reference),
         ] {
             let c = golden::assert_matches(&case, expected, out)
@@ -170,7 +170,7 @@ fn xcorr_fft_matches_the_golden_cases() {
             eprintln!("{name} {who}: {:.2} dB", c.snr_db);
         }
         if let Ok(peak) = case.param_u64("peak_index") {
-            let best = fallback
+            let best = scalar
                 .iter()
                 .enumerate()
                 .max_by(|a, b| a.1.norm_sqr().total_cmp(&b.1.norm_sqr()))
@@ -181,9 +181,9 @@ fn xcorr_fft_matches_the_golden_cases() {
             assert_eq!(peak, offset + l as u64 - 1, "{name}");
         }
         for k in 0..PLANS {
-            let (f, fh) = run(&Fallback, &taps, n, &input, Some(k));
-            assert_eq!(bits(&f), bits(&fallback), "{name} fallback plan {k}");
-            assert_eq!(bits(&fh), bits(&fallback_hist), "{name} fallback plan {k}");
+            let (f, fh) = run(&Scalar, &taps, n, &input, Some(k));
+            assert_eq!(bits(&f), bits(&scalar), "{name} scalar plan {k}");
+            assert_eq!(bits(&fh), bits(&scalar_hist), "{name} scalar plan {k}");
             let (s, sh) = run(&Sdrk, &taps, n, &input, Some(k));
             assert_eq!(bits(&s), bits(&facade), "{name} facade plan {k}");
             assert_eq!(bits(&sh), bits(&facade_hist), "{name} facade plan {k}");
@@ -214,11 +214,11 @@ fn a_code_in_noise_peaks_at_its_start_plus_l_minus_1() {
             .iter()
             .map(|v| C32::new(v.re as f32, v.im as f32))
             .collect();
-        for who in ["facade", "fallback"] {
+        for who in ["facade", "scalar"] {
             let (out, _) = if who == "facade" {
                 run(&Sdrk, &taps, n, &input, None)
             } else {
-                run(&Fallback, &taps, n, &input, None)
+                run(&Scalar, &taps, n, &input, None)
             };
             let mags: Vec<f64> = out.iter().map(|v| f64::from(v.norm_sqr()).sqrt()).collect();
             let (best, peak) = mags

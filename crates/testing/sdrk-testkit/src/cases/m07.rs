@@ -1,4 +1,4 @@
-//! Suite cases of the FFT kernels (`fft`, `rfft`, `irfft`): the fallback and the facade against
+//! Suite cases of the FFT kernels (`fft`, `rfft`, `irfft`): the scalar and the facade against
 //! the naive f64 DFT of `Reference`, round trips, Parseval, the weak-tone property of block
 //! floating point and extreme inputs. No files are read, so the cases run on microcontrollers.
 
@@ -9,7 +9,7 @@ use core::f64::consts::PI;
 use num_complex::Complex64;
 use sdrk::Sdrk;
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, FftScale, RealFft, RealFftPlan, Scaling};
-use sdrk_core::{C32, CQ15, ComplexSample, Error, Fallback, Q15, Reference};
+use sdrk_core::{C32, CQ15, ComplexSample, Error, Q15, Reference, Scalar};
 
 use super::ensure;
 use crate::arena::Arena;
@@ -100,7 +100,7 @@ fn c32_vs_reference(
     for dir in [FWD, INV] {
         let want = Reference.dft(x, rf, dir, Scaling::Default)?;
         fb.copy_from_slice(x);
-        let got = Fft::<C32>::fft(&Fallback, &plan, fb, dir, Scaling::Default)?;
+        let got = Fft::<C32>::fft(&Scalar, &plan, fb, dir, Scaling::Default)?;
         fac.copy_from_slice(x);
         let via = Fft::<C32>::fft(&Sdrk, &plan, fac, dir, Scaling::Default)?;
         ensure(want == got && got == via, || {
@@ -153,21 +153,21 @@ pub(super) fn fft_cq15_fixed_vs_reference_1024(arena: &mut Arena<'_>) -> Result<
         }
         let want = Reference.dft(x, rf, FWD, Scaling::Default)?;
         fb.copy_from_slice(x);
-        let got = Fft::<CQ15>::fft(&Fallback, &plan, fb, FWD, Scaling::Default)?;
+        let got = Fft::<CQ15>::fft(&Scalar, &plan, fb, FWD, Scaling::Default)?;
         fac.copy_from_slice(x);
         let via = Fft::<CQ15>::fft(&Sdrk, &plan, fac, FWD, Scaling::Default)?;
         ensure(want == got && got == via && got.exponent == log2(N), || {
             Failure::new(CASE, "exponent differs").detail(format_args!("{want:?} {got:?}"))
         })?;
-        // The backend need not match the fallback bit for bit (decision D10), but stays within
+        // The backend need not match the scalar bit for bit (decision D10), but stays within
         // 1 dB of it.
-        let fallback = snr_db(to_c64(rf), to_c64(fb));
-        min_snr(CASE, "fixed scaling below the contract", fallback, min)?;
+        let scalar = snr_db(to_c64(rf), to_c64(fb));
+        min_snr(CASE, "fixed scaling below the contract", scalar, min)?;
         min_snr(
             CASE,
-            "facade more than 1 dB below the fallback",
+            "facade more than 1 dB below the scalar",
             snr_db(to_c64(rf), to_c64(fac)),
-            min.max(fallback - 1.0),
+            min.max(scalar - 1.0),
         )?;
     }
     Ok(())
@@ -194,10 +194,10 @@ pub(super) fn fft_cq15_bfp_vs_reference_1024(arena: &mut Arena<'_>) -> Result<()
         }
         let want = Reference.dft(x, rf, FWD, Scaling::BlockFloat)?;
         fb.copy_from_slice(x);
-        let got = Fft::<CQ15>::fft(&Fallback, &plan, fb, FWD, Scaling::BlockFloat)?;
+        let got = Fft::<CQ15>::fft(&Scalar, &plan, fb, FWD, Scaling::BlockFloat)?;
         fac.copy_from_slice(x);
         let via = Fft::<CQ15>::fft(&Sdrk, &plan, fac, FWD, Scaling::BlockFloat)?;
-        // The backend need not match the fallback bit for bit (decision D10); its exponent may
+        // The backend need not match the scalar bit for bit (decision D10); its exponent may
         // differ as well. Both meet the contract.
         for s in [got, via] {
             ensure((0..=2 * log2(N)).contains(&s.exponent), || {
@@ -305,7 +305,7 @@ pub(super) fn rfft_vs_reference_1024(arena: &mut Arena<'_>) -> Result<(), Failur
         *v = (rng.normal() * 0.3) as f32;
     }
     let want = Reference.rfft(&plan, x, rf, scratch)?;
-    let got = Fallback.rfft(&plan, x, fb, scratch)?;
+    let got = Scalar.rfft(&plan, x, fb, scratch)?;
     let via = Sdrk.rfft(&plan, x, fac, scratch)?;
     ensure(want == got && got == via, || {
         Failure::new(CASE, "exponent differs")
@@ -339,7 +339,7 @@ pub(super) fn irfft_vs_reference_1024(arena: &mut Arena<'_>) -> Result<(), Failu
     for v in x.iter_mut() {
         *v = (rng.normal() * 0.3) as f32;
     }
-    Fallback.rfft(&plan, x, bins, scratch)?;
+    Scalar.rfft(&plan, x, bins, scratch)?;
     // Bin 0 and bin N/2 carry an imaginary part that must be ignored.
     if let Some(b) = bins.first_mut() {
         b.im = 0.5;
@@ -348,7 +348,7 @@ pub(super) fn irfft_vs_reference_1024(arena: &mut Arena<'_>) -> Result<(), Failu
         b.im = 0.5;
     }
     let want = Reference.irfft(&plan, bins, rf, scratch)?;
-    let got = Fallback.irfft(&plan, bins, fb, scratch)?;
+    let got = Scalar.irfft(&plan, bins, fb, scratch)?;
     let via = Sdrk.irfft(&plan, bins, fac, scratch)?;
     ensure(want == got && got == via && got.exponent == log2(N), || {
         Failure::new(CASE, "exponent differs")

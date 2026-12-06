@@ -1,4 +1,4 @@
-//! `scramble` (M49 test 7, revised by M49.1 test 3) against the fallback at the level of the
+//! `scramble` (M49 test 7, revised by M49.1 test 3) against the scalar at the level of the
 //! running build: both types, every `bits` 1 to 8, both directions, every length from 0 to 67
 //! and 4096, unaligned input and output slices, every phase byte 0 to 255 at every lane
 //! position, the special values (`CQ15` components −32768 and 32767; `C32` `±0`, `±∞`,
@@ -23,7 +23,7 @@ use std::path::PathBuf;
 use common::{Rng, chunks};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::scramble::{Scramble, phase_index, scramble_one_c32, split_index};
-use sdrk_core::{C32, CQ15, Error, Fallback, Q15};
+use sdrk_core::{C32, CQ15, Error, Q15, Scalar};
 
 /// The seeds of the inputs (the golden seeds of M49 §4).
 const SEEDS: [u64; 7] = [690, 691, 692, 693, 694, 698, 699];
@@ -139,7 +139,7 @@ fn assert_cq15(want: &[CQ15], got: &[CQ15], what: &str) {
 fn same_c32(x: &[C32], p: &[u8], bits: u32, inverse: bool, out_off: usize, what: &str) {
     let n = x.len();
     let mut want = vec![C32::default(); n];
-    Fallback.scramble(x, p, bits, inverse, &mut want).unwrap();
+    Scalar.scramble(x, p, bits, inverse, &mut want).unwrap();
     let mut buf = vec![C32::new(7.0, 7.0); n + out_off + 1];
     Simd.scramble(x, p, bits, inverse, &mut buf[out_off..out_off + n])
         .unwrap();
@@ -161,7 +161,7 @@ fn same_c32(x: &[C32], p: &[u8], bits: u32, inverse: bool, out_off: usize, what:
 fn same_cq15(x: &[CQ15], p: &[u8], bits: u32, inverse: bool, out_off: usize, what: &str) {
     let n = x.len();
     let mut want = vec![CQ15::default(); n];
-    Fallback.scramble(x, p, bits, inverse, &mut want).unwrap();
+    Scalar.scramble(x, p, bits, inverse, &mut want).unwrap();
     let fill = CQ15 {
         re: Q15(1234),
         im: Q15(-4321),
@@ -181,7 +181,7 @@ fn lengths() -> impl Iterator<Item = usize> {
 }
 
 #[test]
-fn c32_gives_the_bits_of_the_fallback_at_every_bits_length_and_offset() {
+fn c32_gives_the_bits_of_the_scalar_at_every_bits_length_and_offset() {
     for (s, &seed) in SEEDS.iter().enumerate() {
         let x = c32_input(seed, 4096 + 8);
         let p = phases(seed, 4096 + 8);
@@ -207,7 +207,7 @@ fn c32_gives_the_bits_of_the_fallback_at_every_bits_length_and_offset() {
 }
 
 #[test]
-fn cq15_gives_the_bits_of_the_fallback_at_every_bits_length_and_offset() {
+fn cq15_gives_the_bits_of_the_scalar_at_every_bits_length_and_offset() {
     for (s, &seed) in SEEDS.iter().enumerate() {
         let x = cq15_input(seed, 4096 + 8);
         let p = phases(seed, 4096 + 8);
@@ -386,7 +386,7 @@ fn cq15_slices_at_two_byte_alignment() {
             for bits in [2, 8] {
                 Simd.scramble(xs, &p, bits, false, ys).unwrap();
                 let mut want = vec![CQ15::default(); x.len()];
-                Fallback.scramble(&x, &p, bits, false, &mut want).unwrap();
+                Scalar.scramble(&x, &p, bits, false, &mut want).unwrap();
                 assert_cq15(&want, ys, &format!("off {off} {doff} bits {bits}"));
             }
         }
@@ -503,7 +503,7 @@ fn snr(want: &[f64], got: &[f64]) -> f64 {
     }
 }
 
-/// The case through `Simd` (checked against `Fallback`): the output as `f64` pairs and as bytes.
+/// The case through `Simd` (checked against `Scalar`): the output as `f64` pairs and as bytes.
 fn run_cq15(name: &str, input: &[u8], p: &[u8], bits: u32, inverse: bool) -> (Vec<f64>, Vec<u8>) {
     let x: Vec<CQ15> = i16s(input)
         .chunks_exact(2)
@@ -516,7 +516,7 @@ fn run_cq15(name: &str, input: &[u8], p: &[u8], bits: u32, inverse: bool) -> (Ve
     let mut y = vec![CQ15::default(); x.len()];
     Simd.scramble(&x, p, bits, inverse, &mut y).unwrap();
     let mut f = vec![CQ15::default(); x.len()];
-    Fallback.scramble(&x, p, bits, inverse, &mut f).unwrap();
+    Scalar.scramble(&x, p, bits, inverse, &mut f).unwrap();
     assert_cq15(&f, &y, name);
     let bytes = y
         .iter()
@@ -538,7 +538,7 @@ fn run_c32(name: &str, input: &[u8], p: &[u8], bits: u32, inverse: bool) -> (Vec
     let mut y = vec![C32::default(); x.len()];
     Simd.scramble(&x, p, bits, inverse, &mut y).unwrap();
     let mut f = vec![C32::default(); x.len()];
-    Fallback.scramble(&x, p, bits, inverse, &mut f).unwrap();
+    Scalar.scramble(&x, p, bits, inverse, &mut f).unwrap();
     assert_c32(&f, &y, p, bits, name);
     let bytes = y
         .iter()

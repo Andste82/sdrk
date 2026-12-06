@@ -241,13 +241,13 @@ biquad_state! {
 /// Cascaded second-order sections on a complex signal.
 ///
 /// ```
-/// use sdrk_core::{kernels::biquad::{Biquad, BiquadState}, Fallback, C32};
+/// use sdrk_core::{kernels::biquad::{Biquad, BiquadState}, Scalar, C32};
 /// // b = [0.5, 0.5, 0], a = [0, 0]: a two-point average.
 /// let coefs = [[0.5f32, 0.5, 0.0, 0.0, 0.0]];
 /// let mut state = BiquadState::<C32, _, _>::new(coefs, [C32::default(); 4])?;
 /// let input = [C32::new(2.0, 0.0), C32::new(4.0, 2.0)];
 /// let mut output = [C32::default(); 2];
-/// Fallback.biquad(&mut state, &input, &mut output)?;
+/// Scalar.biquad(&mut state, &input, &mut output)?;
 /// assert_eq!(output, [C32::new(1.0, 0.0), C32::new(3.0, 1.0)]);
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -264,7 +264,7 @@ pub trait Biquad<T: ComplexSample + BiquadSample> {
     /// and `4k + 1`; the rest is unused. `CQ15` (direct form I): `acc = b0 x + b1 x1 +
     /// b2 x2 - a1 y1 - a2 y2` in `i64`, `y = sat16(round_shift(acc, 14))` per section; the
     /// history holds `x1, x2, y1, y2` of section `k` in the entries `4k ..= 4k + 3`. Bit-exact
-    /// between `Fallback` and `Reference`. A `C32` state is only valid for the implementation
+    /// between `Scalar` and `Reference`. A `C32` state is only valid for the implementation
     /// that filled it (the reference keeps direct form I states).
     fn biquad<C, H>(
         &self,
@@ -280,17 +280,17 @@ pub trait Biquad<T: ComplexSample + BiquadSample> {
 /// Cascaded second-order sections on a real signal.
 ///
 /// ```
-/// use sdrk_core::{kernels::biquad::{BiquadReal, BiquadRealState}, Fallback};
+/// use sdrk_core::{kernels::biquad::{BiquadReal, BiquadRealState}, Scalar};
 /// let coefs = [[0.5f32, 0.5, 0.0, 0.0, 0.0]];
 /// let mut state = BiquadRealState::<f32, _, _>::new(coefs, [0.0f32; 4])?;
 /// let mut output = [0.0f32; 3];
-/// Fallback.biquad_real(&mut state, &[2.0, 4.0, 6.0], &mut output)?;
+/// Scalar.biquad_real(&mut state, &[2.0, 4.0, 6.0], &mut output)?;
 /// assert_eq!(output, [1.0, 3.0, 5.0]);
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
 pub trait BiquadReal<T: RealSample + BiquadSample> {
     /// The real variant of [`Biquad::biquad`]: the same recursions on a real signal (`f32`:
-    /// transposed direct form II, `Q15`: direct form I, bit-exact between `Fallback` and
+    /// transposed direct form II, `Q15`: direct form I, bit-exact between `Scalar` and
     /// `Reference`), the same history layout. The lengths must be equal.
     fn biquad_real<C, H>(
         &self,

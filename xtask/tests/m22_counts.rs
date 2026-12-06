@@ -1,8 +1,8 @@
 //! M22 with the references of D15 and D16: `biquad` C32 and `biquad_real` f32 are counted
 //! against KFR at every level (CMSIS-DSP as information), `biquad` CQ15 and
-//! `biquad_real` Q15 against our fallback (no SIMD Q15 biquad exists on our levels), and four
-//! fallback entries count our fallback against CMSIS-DSP's generic C. The entries against a
-//! reference library are `release`; the two Q15 SIMD entries are `info`, because our own fallback
+//! `biquad_real` Q15 against our scalar (no SIMD Q15 biquad exists on our levels), and four
+//! scalar entries count our scalar against CMSIS-DSP's generic C. The entries against a
+//! reference library are `release`; the two Q15 SIMD entries are `info`, because our own scalar
 //! is no fair gate for a SIMD branch (D21). `benches/limits.json` must carry the entries at every
 //! level, and the cycle records of `simd128` compare with those comparisons (every level is
 //! measured in cycles since O4, D3306; `biquad_real` was `dev` there, D3307, and is `release`
@@ -16,11 +16,11 @@ use std::path::PathBuf;
 use serde_json::Value;
 
 const SIMD: [&str; 4] = ["biquad", "biquad_cq15", "biquad_real", "biquad_real_q15"];
-const FALLBACK: [&str; 4] = [
-    "biquad_fallback",
-    "biquad_cq15_fallback",
-    "biquad_real_fallback",
-    "biquad_real_q15_fallback",
+const SCALAR: [&str; 4] = [
+    "biquad_scalar",
+    "biquad_cq15_scalar",
+    "biquad_real_scalar",
+    "biquad_real_q15_scalar",
 ];
 const LEVELS: [&str; 6] = ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"];
 
@@ -39,7 +39,7 @@ fn expected_status(kernel: &str, level: &str) -> &'static str {
         // The fixed-point SIMD entries have no library; every fixed-point entry is information
         // at `simd128` (D3352).
         ("biquad_cq15" | "biquad_real_q15", _)
-        | ("biquad_cq15_fallback" | "biquad_real_q15_fallback", "simd128") => "info",
+        | ("biquad_cq15_scalar" | "biquad_real_q15_scalar", "simd128") => "info",
         _ => "release",
     }
 }
@@ -47,7 +47,7 @@ fn expected_status(kernel: &str, level: &str) -> &'static str {
 #[test]
 fn every_biquad_entry_has_its_status_at_every_level() {
     let limits = bench_file("limits.json");
-    for kernel in SIMD.into_iter().chain(FALLBACK) {
+    for kernel in SIMD.into_iter().chain(SCALAR) {
         for level in LEVELS {
             let status = expected_status(kernel, level);
             let entry = &limits[kernel][level];
@@ -66,7 +66,7 @@ fn every_biquad_entry_has_its_status_at_every_level() {
             }
         }
         // avx2-runtime is judged against the library of `avx2` as every level (D2764): the SIMD
-        // entries have the status of `avx2`; the fallback entries are not measured there.
+        // entries have the status of `avx2`; the scalar entries are not measured there.
         if SIMD.contains(&kernel) {
             assert_eq!(
                 limits[kernel]["avx2-runtime"]["status"].as_str(),
@@ -83,7 +83,7 @@ fn every_biquad_entry_has_its_status_at_every_level() {
 fn expected(kernel: &str) -> &'static str {
     match kernel {
         "biquad" | "biquad_real" => "KFR",
-        "biquad_cq15" | "biquad_real_q15" => "fallback",
+        "biquad_cq15" | "biquad_real_q15" => "scalar",
         _ => "CMSIS-DSP",
     }
 }
@@ -108,7 +108,7 @@ fn simulated(record: &Value) -> bool {
 
 #[test]
 fn the_simd128_records_compare_every_biquad_entry_with_its_comparison() {
-    for kernel in SIMD.into_iter().chain(FALLBACK) {
+    for kernel in SIMD.into_iter().chain(SCALAR) {
         let record = simd128_record(kernel);
         assert!(simulated(&record), "simd128/{kernel}: {record}");
         let want = expected(kernel);
@@ -154,11 +154,11 @@ fn the_cortex_m4_workload_is_built_for_the_cpu_of_the_reference() {
     );
 }
 
-/// The Cortex-M4 report (open item M22-10, closed) has the four biquad kernels of our fallback
+/// The Cortex-M4 report (open item M22-10, closed) has the four biquad kernels of our scalar
 /// with CMSIS-DSP built for the M4F next to them and both SNRs on the same input, and no limit
 /// or verdict (report only, like every entry of that report).
 #[test]
-fn the_cortex_m4_report_compares_the_biquad_fallback_with_cmsis_dsp() {
+fn the_cortex_m4_report_compares_the_biquad_scalar_with_cmsis_dsp() {
     let result = bench_file("results/cortex-m4.json");
     assert_eq!(result["status"].as_str(), Some("report only, no limits"));
     let libraries = &result["references"]["libraries"];
@@ -166,11 +166,7 @@ fn the_cortex_m4_report_compares_the_biquad_fallback_with_cmsis_dsp() {
     assert_eq!(libraries["cmsis_core"]["version"].as_str(), Some("6.3.0"));
     for kernel in SIMD {
         let entry = &result["kernels"][kernel];
-        assert_eq!(
-            entry["implementation"].as_str(),
-            Some("fallback"),
-            "{kernel}"
-        );
+        assert_eq!(entry["implementation"].as_str(), Some("scalar"), "{kernel}");
         assert_eq!(entry["samples_per_call"].as_u64(), Some(4096), "{kernel}");
         let ours = entry["instructions_per_sample"].as_f64().unwrap_or(0.0);
         let other = entry["other_instr_per_sample"].as_f64().unwrap_or(0.0);

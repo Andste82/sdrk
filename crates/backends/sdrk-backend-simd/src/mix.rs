@@ -15,10 +15,10 @@
 //! function of `inc` alone, and the polynomials run on whole vectors of lanes, so the cost per
 //! call is a few hundred instructions. The result meets the contract of the kernel (120 dB against the exact
 //! rotation; this reaches about 142 dB, 134 dB in the worst single call) but is not
-//! bit-identical with the fallback. FMA is used where the level has it. The samples are
+//! bit-identical with the scalar. FMA is used where the level has it. The samples are
 //! processed deinterleaved, one vector of oscillator values per vector of real parts.
 //!
-//! `CQ15`: the table lookup and the integer arithmetic of the fallback, vectorised, bit-exact
+//! `CQ15`: the table lookup and the integer arithmetic of the scalar, vectorised, bit-exact
 //! (also for the last partial vector, which is processed zero-padded). With the static tables
 //! (`nco-tables`) every level has its own path: the complex product with `pmaddwd` (x86),
 //! `i32x4.dot_i16x8_s` (SIMD128) or the widening `smull`/`smlsl`/`smlal` with `sqrshrn` (NEON)
@@ -921,7 +921,7 @@ fn ramp<const N: usize>(phase: u32, inc: u32) -> [u32; N] {
 
 /// The `CQ15` paths of x86.
 ///
-/// The oscillator is the table lookup of `table::x86` (bit-exact with the fallback), except
+/// The oscillator is the table lookup of `table::x86` (bit-exact with the scalar), except
 /// that the byte offsets of the entries go from the vector to the general registers through
 /// one store and scalar loads instead of `movd`/`pextrd`: those are two micro-ops each on the
 /// ports that also serve the vector loads on Zen (`FP45`), which bounded the loop there.
@@ -1300,7 +1300,7 @@ mod wasm_q15 {
     use sdrk_core::tables::COS_Q15;
 
     /// `(cos, sin)` as a `CQ15` pair per lane of four phases from `COS_Q15`, bit-exact with
-    /// the fallback: each neighbour pair `COS_Q15[i], COS_Q15[i + 1]` is one 32-bit load, and
+    /// the scalar: each neighbour pair `COS_Q15[i], COS_Q15[i + 1]` is one 32-bit load, and
     /// `a + round_shift((b - a) f15, 15)` is `i16x8.q15mulr_sat_s` (see `table`).
     #[cfg(not(feature = "nco-tables"))]
     #[inline(always)]

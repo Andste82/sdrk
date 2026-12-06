@@ -19,7 +19,7 @@
 //!
 //! ```
 //! use sdrk_core::kernels::noise::{normal_q17, GaussNoise, GaussNoiseState};
-//! use sdrk_core::Fallback;
+//! use sdrk_core::Scalar;
 //!
 //! // The largest magnitude: draw 0 (and its mirror 0x8000_0000) maps to the first knot.
 //! assert_eq!(normal_q17(0), 830_729);
@@ -30,7 +30,7 @@
 //! // So no output exceeds 6.338 sigma.
 //! let mut state = GaussNoiseState::new(1, 1, 0.5)?;
 //! let mut out = [0.0f32; 4096];
-//! Fallback.gauss_noise(&mut state, &mut out)?;
+//! Scalar.gauss_noise(&mut state, &mut out)?;
 //! assert!(out.iter().all(|x| x.abs() <= 0.5 * 6.338));
 //! # Ok::<(), sdrk_core::Error>(())
 //! ```
@@ -462,16 +462,16 @@ impl GaussScale {
 /// statistics.
 ///
 /// ```
-/// use sdrk_core::{kernels::noise::{GaussNoise, GaussNoiseState}, Fallback, C32};
+/// use sdrk_core::{kernels::noise::{GaussNoise, GaussNoiseState}, Scalar, C32};
 /// let mut state = GaussNoiseState::new(680, 1, 0.5)?;
 /// let mut whole = [C32::default(); 8];
-/// Fallback.gauss_noise(&mut state, &mut whole)?;
+/// Scalar.gauss_noise(&mut state, &mut whole)?;
 /// assert_eq!(state.index(), 8);
 ///
 /// // Random access: sample 5 on its own.
 /// state.seek(5);
 /// let mut one = [C32::default(); 1];
-/// Fallback.gauss_noise(&mut state, &mut one)?;
+/// Scalar.gauss_noise(&mut state, &mut one)?;
 /// assert_eq!(one[0], whole[5]);
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -596,12 +596,12 @@ impl GaussNoiseState {
     /// `O(log index)` steps before it generates.
     ///
     /// ```
-    /// use sdrk_core::{kernels::noise::{GaussNoise, GaussNoiseState}, Fallback};
+    /// use sdrk_core::{kernels::noise::{GaussNoise, GaussNoiseState}, Scalar};
     /// let mut state = GaussNoiseState::new(7, 3, 1.0)?;
     /// state.seek(1 << 40);
     /// assert_eq!(state.index(), 1 << 40);
     /// let mut out = [0.0f32; 4];
-    /// Fallback.gauss_noise(&mut state, &mut out)?;
+    /// Scalar.gauss_noise(&mut state, &mut out)?;
     /// assert_eq!(state.index(), (1 << 40) + 4);
     /// # Ok::<(), sdrk_core::Error>(())
     /// ```
@@ -691,13 +691,13 @@ impl Timing for GaussNoiseState {
 /// type than the previous one is `InvalidState`, and nothing changes.
 ///
 /// ```
-/// use sdrk_core::{kernels::noise::{GaussNoise, GaussNoiseState}, Fallback, Q15};
+/// use sdrk_core::{kernels::noise::{GaussNoise, GaussNoiseState}, Scalar, Q15};
 /// let mut state = GaussNoiseState::new(684, 3, 0.6)?;
 /// let mut out = [Q15(0); 256];
-/// Fallback.gauss_noise(&mut state, &mut out)?;
+/// Scalar.gauss_noise(&mut state, &mut out)?;
 /// assert!(out.iter().any(|q| *q == Q15::MAX || *q == Q15::MIN)); // sigma 0.6 clips
 /// // The type is fixed now.
-/// assert!(Fallback.gauss_noise(&mut state, &mut [0.0f32; 4]).is_err());
+/// assert!(Scalar.gauss_noise(&mut state, &mut [0.0f32; 4]).is_err());
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
 pub trait GaussNoise<T: Sample> {

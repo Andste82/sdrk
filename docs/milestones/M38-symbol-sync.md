@@ -27,7 +27,7 @@ These rules apply to every line of code in this repository. They are repeated in
    - `cargo xtask check` (exists from M00 on; runs the architecture checks in R2–R6)
    - `cargo xtask bare-metal` (exists from M00 on; builds every heap-free crate for `thumbv7em-none-eabihf`)
    - plus every additional command listed in the milestone's *Acceptance* section.
-3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the fallback-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
+3. **Host platforms:** everything (build, tests, `xtask`, golden generator) must work on Linux x86_64, Linux arm64 (Raspberry Pi, 64-bit OS) and Windows x86_64. No shell scripts or Makefiles; tools are Rust (`xtask`) or the Python golden generator; paths are built with `Path::join`; line endings are fixed by `.gitattributes`. CI builds the workspace and runs the whole test suite, `xtask` and the golden generator on all three hosts; the variants that depend only on the CPU architecture (SIMD levels fixed at compile time, builds without the static tables, the scalar-only build) run on one host per architecture (x86-64 on Linux, AArch64 on Linux arm64).
 4. When something is ambiguous, choose the simplest solution that satisfies the written tests, and record the decision in `docs/decisions-log.md` (one line: date, milestone, decision, reason). Never silently change a public API defined by an earlier milestone; if a change is unavoidable, update every caller and the affected docs in the same milestone and log it.
 5. Naming: write **SDRk** only in prose, code comments (incl. rustdoc) and documentation; everything else in code is lowercase `sdrk` (identifiers, crate/package/module/file names, string literals such as error messages). Exception: fixed upper-case machine tokens — the `SDRK_` environment-variable prefix, the emulator protocol markers `SDRK-SUITE`/`SDRK-CASE`/`SDRK-PANIC` and the wire magic `b"SDRK"`.
 6. Plan (living document): https://claude.ai/code/artifact/694f271a-ba38-4b7c-b2fa-fb2e919d35c1 — snapshot in [`docs/PLAN.md`](../PLAN.md). The plan explains *why*; the milestones say *what exactly* to build.
@@ -69,7 +69,7 @@ Additional rules:
 
 1. Each crate exposes a small, documented public API through `lib.rs` re-exports; everything else is `pub(crate)`. Module layout inside a crate is an implementation detail.
 2. Public enums that may grow are `#[non_exhaustive]`. Public structs with invariants have private fields, a validating constructor (`new(...) -> Result<Self>`) and getters.
-3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Fallback` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
+3. Kernels follow the **one trait per kernel** pattern defined in M02: the trait is generic over the sample type, `Scalar` (in `sdrk-core`) implements it for every supported sample type, `Reference` (feature `reference`) implements it as the f64/integer specification, backends implement only the variants they accelerate, and the facade type `sdrk::Sdrk` implements all of them by delegating to the chosen implementation.
 4. Kernel calls never allocate, never block, never read a clock, never use randomness, and never print.
 5. Every public item has a rustdoc comment; every public function with non-trivial behaviour has a doc example that compiles (`#![deny(missing_docs)]` in every library crate; `cargo test --doc` runs the examples).
 6. All public types are `Send`; state types and blocks are also `Sync` unless they need interior mutability (they should not). Add compile-time assertions in each crate's tests: `fn _assert_send<T: Send>() {}` called for every public type.
@@ -102,7 +102,7 @@ Additional rules:
 2. Same backend + same input = bit-identical output, independent of how the input is split into blocks. Every stateful kernel and block gets a block-size-invariance test (testkit helper from M03).
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
-5. Fused multiply-add is used only where the numeric contract allows it; the reference and the fallback never use FMA.
+5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
 6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
@@ -113,12 +113,12 @@ Additional rules:
 | Rounding | round half up: add ½ LSB, then arithmetic right shift (`(x + (1 << (s - 1))) >> s` on a signed integer) |
 | Overflow | always saturate to `[-32768, 32767]`, never wrap |
 | Multiply | `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`; therefore `-1 × -1 = 32767` |
-| Accumulation | reference and fallback accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
+| Accumulation | reference and scalar accumulate Q30 products in `i64`, round and saturate once at the end; accelerated variants may use narrower accumulators if their headroom is documented |
 | f32 → Q15 | computed in **f64**: `v = (x as f64) * 32768.0`; NaN → 0; otherwise `floor(v + 0.5)` clamped to `[-32768, 32767]` (so +1.0 → 32767, ±∞ → ±limit). Doing this in f32 would round twice and differ from the Python model |
 | Q15 → f32 | `raw as f32 / 32768.0` (exact) |
 | Complex Q15 | `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`, I before Q — byte-identical to interleaved little-endian `cs16` |
 | Denormals | flush feedback state to 0.0 below 1e-30 (R6.3) |
-| Kernel classes | *bit-exact* kernels: fallback output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
+| Kernel classes | *bit-exact* kernels: scalar output equals the reference output bit for bit (Q15 and f32). *tolerance* kernels: output must reach the minimum SNR stated in the kernel's numeric contract (`docs/kernels.md`) against the f64 reference |
 
 ### R8 — Test vectors and golden samples (full specification in M04)
 
@@ -134,14 +134,14 @@ Additional rules:
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a fallback, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
 
 ## Scope
 
-**In:** kernel `symbol_sync` (C32 and f32) in `sdrk-core` with Fallback, Reference, facade delegation, contract; block `SymbolSyncBlock<T>` and kind `symbol_sync`; block `SliceBlock` and kind `slice` (§3, no new kernel); `sdrk_proto::prbs` (PRBS-9, PRBS-15); in `sdrk-testkit`: `channel::{Awgn, FrequencyOffset, ClockDrift, ChannelChain}` and `ber::BerMeter`; golden cases; `docs/kernels.md`, `docs/blocks.md`, `docs/pipeline.md`, `docs/testing.md`, `docs/backends.md`, `CHANGELOG.md`.
+**In:** kernel `symbol_sync` (C32 and f32) in `sdrk-core` with Scalar, Reference, facade delegation, contract; block `SymbolSyncBlock<T>` and kind `symbol_sync`; block `SliceBlock` and kind `slice` (§3, no new kernel); `sdrk_proto::prbs` (PRBS-9, PRBS-15); in `sdrk-testkit`: `channel::{Awgn, FrequencyOffset, ClockDrift, ChannelChain}` and `ber::BerMeter`; golden cases; `docs/kernels.md`, `docs/blocks.md`, `docs/pipeline.md`, `docs/testing.md`, `docs/backends.md`, `CHANGELOG.md`.
 
 **Out:** carrier recovery (`costas`, M40), pulse-shape design (RRC, M40), slicing of 8PSK and QAM (M40.1, M44), equalizers (M43), Q15 variants (backlog: the digital blocks are C32/f32 only, D-number in the decisions log), multipath channels (M43).
 
@@ -238,7 +238,7 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-te
 
 ## Deliverables checklist
 
-- [x] Kernel `symbol_sync` (C32, f32) with reference, fallback, delegation, contract
+- [x] Kernel `symbol_sync` (C32, f32) with reference, scalar, delegation, contract
 - [x] Blocks and kinds `symbol_sync`, `slice`; schema
 - [x] `sdrk_proto::prbs`
 - [x] Testkit channel model, BER meter, PSK test signals
@@ -247,7 +247,7 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-te
 
 ## Status
 
-Done: the kernel `symbol_sync` (`C32`, `f32`) with Reference, Fallback, the facade delegation and `backend_for` (fallback on every backend, "Not accelerated"), the contract in `docs/kernels.md` (D529 to D537); the blocks and kinds `symbol_sync` and `slice` with the schema (D548 to D555); the soft-bit convention (D551); `sdrk_proto::prbs` (D538); the testkit channel models `Awgn`, `FrequencyOffset`, `ClockDrift`, `ChannelChain`, the `BerMeter` and the PSK test signal `r#gen::PskTest` (D539 to D544); the golden cases of §6 (seeds 490 to 492) with the f64 guard (D545, D546) and the suite cases (D547); the tests 1 to 7 (seeds 493 to 499; D555 to D561), among them the flow `tests/flows/bpsk_sync_test.json`; the count entries `symbol_sync` and `symbol_sync_real` (D562, D563); the docs, the CHANGELOG and the decisions log.
+Done: the kernel `symbol_sync` (`C32`, `f32`) with Reference, Scalar, the facade delegation and `backend_for` (scalar on every backend, "Not accelerated"), the contract in `docs/kernels.md` (D529 to D537); the blocks and kinds `symbol_sync` and `slice` with the schema (D548 to D555); the soft-bit convention (D551); `sdrk_proto::prbs` (D538); the testkit channel models `Awgn`, `FrequencyOffset`, `ClockDrift`, `ChannelChain`, the `BerMeter` and the PSK test signal `r#gen::PskTest` (D539 to D544); the golden cases of §6 (seeds 490 to 492) with the f64 guard (D545, D546) and the suite cases (D547); the tests 1 to 7 (seeds 493 to 499; D555 to D561), among them the flow `tests/flows/bpsk_sync_test.json`; the count entries `symbol_sync` and `symbol_sync_real` (D562, D563); the docs, the CHANGELOG and the decisions log.
 
 Deviations from the specification, recorded in the decisions log:
 - The PSK test signal is `sdrk_testkit::r#gen::PskTest` (and `r#gen::psk_test`), not `signals::psk_test` (D542).
@@ -288,16 +288,16 @@ Not run here: the whole workspace test suite, the Cortex-M emulator (`cargo xtas
 
 Gate and counts: see below.
 
-Gate (2026-11-05, on main after M37, with D565): `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -D warnings`, `cargo xtask check`, `cargo xtask schema --check`, `generate.py --check`, the tests of `sdrk-core` (also the fallback-only build), `sdrk`, `sdrk-testkit`, `sdrk-blocks`, `sdrk-pipeline`, `xtask`, `sdrk-wasm`, `fm-transmitter`, `cref-sys` and `sdrk-proto`, `cargo doc -D warnings`, `cargo xtask bare-metal`, clippy for `thumbv7em-none-eabihf` and the bench crates: 20 of 20 steps pass, 3335 tests, none failed. The emulator run (`qemu-cortex-m4`) is left to CI.
+Gate (2026-11-05, on main after M37, with D565): `cargo fmt --check`, `cargo clippy --workspace --all-targets --all-features -D warnings`, `cargo xtask check`, `cargo xtask schema --check`, `generate.py --check`, the tests of `sdrk-core` (also the scalar-only build), `sdrk`, `sdrk-testkit`, `sdrk-blocks`, `sdrk-pipeline`, `xtask`, `sdrk-wasm`, `fm-transmitter`, `cref-sys` and `sdrk-proto`, `cargo doc -D warnings`, `cargo xtask bare-metal`, clippy for `thumbv7em-none-eabihf` and the bench crates: 20 of 20 steps pass, 3335 tests, none failed. The emulator run (`qemu-cortex-m4`) is left to CI.
 
-Counts (instructions per input sample; both entries are `info` against our own fallback, D562, D563):
+Counts (instructions per input sample; both entries are `info` against our own scalar, D562, D563):
 
 | Entry | sse2 | sse4.2 | avx2 | avx2-runtime | avx512 | neon | simd128 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `symbol_sync` (`C32`, sps 4.1) | 69.30 | 65.89 | 60.28 | 69.30 | 56.62 | 46.62 | 138.13 |
 | `symbol_sync_real` (`f32`, sps 8) | 34.16 | 32.79 | 28.66 | 34.16 | 27.29 | 23.41 | 64.45 |
 
-The run-time build runs the baseline code of a kernel that stays with the fallback (1.15 and 1.19 times the fixed `avx2` build).
+The run-time build runs the baseline code of a kernel that stays with the scalar (1.15 and 1.19 times the fixed `avx2` build).
 
 Simulated cycles per input sample (whole-loop, reference / counter model; `skylake` / `znver2` at `sse2` and `sse4.2`, `znver3` / `alderlake` at `avx2`, `znver4` / `sapphirerapids` at `avx512`, `cortex-a72` / `cortex-a76` at `neon`):
 

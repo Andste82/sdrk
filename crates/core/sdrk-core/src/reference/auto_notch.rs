@@ -1,6 +1,6 @@
 //! Reference implementation of `auto_notch`.
 //!
-//! The loop feeds back on itself, so an f64 model would drift away from the fallback. The
+//! The loop feeds back on itself, so an f64 model would drift away from the scalar. The
 //! specification therefore fixes the f32 arithmetic and this reference follows it step by
 //! step, reading the reference vector from the ring sample by sample.
 

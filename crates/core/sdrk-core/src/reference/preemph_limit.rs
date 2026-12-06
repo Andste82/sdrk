@@ -1,7 +1,7 @@
 //! Reference implementation of `preemph_limit`.
 //!
 //! The limiter compares and switches, so an f64 model could limit one sample earlier or later
-//! than the fallback. The specification therefore fixes the arithmetic (float32 without FMA for
+//! than the scalar. The specification therefore fixes the arithmetic (float32 without FMA for
 //! `f32`, `i64` with `i128` products for `Q15`) and this reference follows it step by step, in
 //! separate small functions and without any shortcut.
 

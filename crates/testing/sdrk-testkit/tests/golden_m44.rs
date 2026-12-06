@@ -1,9 +1,9 @@
 //! Golden tests of the M44 kernel `qam_soft_bits` (open item I44-1, decisions D1412 to D1414)
-//! through the facade `Sdrk`, `Fallback` and `Reference`, with the cases of every square order of
+//! through the facade `Sdrk`, `Scalar` and `Reference`, with the cases of every square order of
 //! M44.2 (`qpsk`, `qam256` and `qam1024`, seeds 820 to 822, M44.2 test 2).
 //!
 //! Every case must match the golden file bit for bit on the facade (the SIMD backend where the
-//! build has it) and on the fallback, whole and in 20 cut plans of seed 777 (the kernel is
+//! build has it) and on the scalar, whole and in 20 cut plans of seed 777 (the kernel is
 //! stateless, so a plan cuts the input into pieces of whole symbols); the `f64` definition of the
 //! `Reference` checks the stored `snr_db_guard` (D111) and `snr_db_optimum`.
 #![cfg(feature = "std")]
@@ -18,7 +18,7 @@
 
 use sdrk::Sdrk;
 use sdrk_core::kernels::constellation::{Qam, QamSoftBits};
-use sdrk_core::{C32, Fallback, Reference};
+use sdrk_core::{C32, Reference, Scalar};
 use sdrk_testkit::ChunkPlan;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 
@@ -140,11 +140,11 @@ fn qam_soft_bits_golden() {
         assert_eq!(want.len(), input.len() * qam.bits_per_symbol());
         let facade = run(&Sdrk, qam, input, scale, None);
         golden::assert_matches(&case, expected, &facade).unwrap();
-        golden::assert_matches(&case, expected, &run(&Fallback, qam, input, scale, None)).unwrap();
+        golden::assert_matches(&case, expected, &run(&Scalar, qam, input, scale, None)).unwrap();
         for k in 0..PLANS {
             for (what, got) in [
                 ("facade", run(&Sdrk, qam, input, scale, Some(k))),
-                ("fallback", run(&Fallback, qam, input, scale, Some(k))),
+                ("scalar", run(&Scalar, qam, input, scale, Some(k))),
             ] {
                 let same = got
                     .iter()

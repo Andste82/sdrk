@@ -1,13 +1,13 @@
-//! Suite cases of the SIMD backend, run through the facade: `backend_vs_fallback_*`.
+//! Suite cases of the SIMD backend, run through the facade: `backend_vs_scalar_*`.
 //!
 //! Every accelerated kernel is run with the lengths 0, 1, 3, 15, 16, 17, 255 and 4096 (as far
 //! as the arena allows), so that every tail of the vector loops is taken, and with extreme
-//! inputs. The bit-exact kernels are compared bit for bit with the fallback; the tolerance
+//! inputs. The bit-exact kernels are compared bit for bit with the scalar; the tolerance
 //! kernels against the contract of `docs/kernels.md`, measured against the reference. The
 //! stateful kernels are also run in random chunks and must give the same bits as one call.
 //!
 //! The cases use no files, so they also run on the emulators of the microcontroller targets,
-//! where the facade is the fallback and the comparison holds trivially.
+//! where the facade is the scalar and the comparison holds trivially.
 
 #![allow(clippy::many_single_char_names, clippy::too_many_lines)]
 
@@ -24,7 +24,7 @@ use sdrk_core::kernels::interp::{FirInterpState, FirInterpolate};
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::kernels::modulate::{FmMod, FmModState};
 use sdrk_core::kernels::spectrum::{Mag, MagSq};
-use sdrk_core::{C32, CQ15, Fallback, Q15, Rate, Reference};
+use sdrk_core::{C32, CQ15, Q15, Rate, Reference, Scalar};
 use sdrk_device::{SampleFormat, formats};
 
 use super::ensure;
@@ -53,7 +53,7 @@ pub(super) fn fail(case: &'static str, msg: &'static str, n: usize) -> Failure {
 
 // ------------------------------------------------------------------------------- convert
 
-/// The formats with a vector path and a few that go to the fallback.
+/// The formats with a vector path and a few that go to the scalar.
 const CONVERT_FORMATS: [SampleFormat; 5] = [
     formats::CU8,
     formats::CS8,
@@ -62,8 +62,8 @@ const CONVERT_FORMATS: [SampleFormat; 5] = [
     formats::CS16_PLANAR,
 ];
 
-pub(super) fn backend_vs_fallback_convert(arena: &mut Arena<'_>) -> Result<(), Failure> {
-    const CASE: &str = "backend_vs_fallback_convert";
+pub(super) fn backend_vs_scalar_convert(arena: &mut Arena<'_>) -> Result<(), Failure> {
+    const CASE: &str = "backend_vs_scalar_convert";
     let mut rng = Pcg32::new(1301, 1);
     for n in lengths(arena.remaining(), 4 + 8 + 8 + 8) {
         for format in CONVERT_FORMATS {
@@ -82,15 +82,15 @@ pub(super) fn backend_vs_fallback_convert(arena: &mut Arena<'_>) -> Result<(), F
                     rng.next_u32() as u8
                 };
             }
-            let nb = Convert::<C32>::convert(&Fallback, &format, raw, fb)?;
+            let nb = Convert::<C32>::convert(&Scalar, &format, raw, fb)?;
             let na = Convert::<C32>::convert(&Sdrk, &format, raw, fac)?;
             ensure(nb == na && bit_exact(fb, fac).is_none(), || {
-                fail(CASE, "c32 differs from the fallback", n)
+                fail(CASE, "c32 differs from the scalar", n)
             })?;
-            let nb = Convert::<CQ15>::convert(&Fallback, &format, raw, qb)?;
+            let nb = Convert::<CQ15>::convert(&Scalar, &format, raw, qb)?;
             let na = Convert::<CQ15>::convert(&Sdrk, &format, raw, qac)?;
             ensure(nb == na && bit_exact(qb, qac).is_none(), || {
-                fail(CASE, "cq15 differs from the fallback", n)
+                fail(CASE, "cq15 differs from the scalar", n)
             })?;
         }
     }
@@ -99,7 +99,7 @@ pub(super) fn backend_vs_fallback_convert(arena: &mut Arena<'_>) -> Result<(), F
     for (len, room) in [(3usize, 2usize), (8, 2)] {
         let raw = [0u8; 8];
         let a = Convert::<C32>::convert(
-            &Fallback,
+            &Scalar,
             &formats::CS16,
             raw.get(..len).unwrap_or(&raw),
             out.get_mut(..room).unwrap_or_default(),
@@ -115,8 +115,8 @@ pub(super) fn backend_vs_fallback_convert(arena: &mut Arena<'_>) -> Result<(), F
     Ok(())
 }
 
-pub(super) fn backend_vs_fallback_convert_out(arena: &mut Arena<'_>) -> Result<(), Failure> {
-    const CASE: &str = "backend_vs_fallback_convert_out";
+pub(super) fn backend_vs_scalar_convert_out(arena: &mut Arena<'_>) -> Result<(), Failure> {
+    const CASE: &str = "backend_vs_scalar_convert_out";
     let mut rng = Pcg32::new(1302, 1);
     let specials = [
         0.0f32,
@@ -159,14 +159,12 @@ pub(super) fn backend_vs_fallback_convert_out(arena: &mut Arena<'_>) -> Result<(
             for s in qin.iter_mut() {
                 *s = random_cq15(&mut rng, 1.0);
             }
-            ConvertOut::<C32>::convert_out(&Fallback, &format, input, fb)?;
+            ConvertOut::<C32>::convert_out(&Scalar, &format, input, fb)?;
             ConvertOut::<C32>::convert_out(&Sdrk, &format, input, fac)?;
-            ensure(fb == fac, || fail(CASE, "c32 differs from the fallback", n))?;
-            ConvertOut::<CQ15>::convert_out(&Fallback, &format, qin, fb)?;
+            ensure(fb == fac, || fail(CASE, "c32 differs from the scalar", n))?;
+            ConvertOut::<CQ15>::convert_out(&Scalar, &format, qin, fb)?;
             ConvertOut::<CQ15>::convert_out(&Sdrk, &format, qin, fac)?;
-            ensure(fb == fac, || {
-                fail(CASE, "cq15 differs from the fallback", n)
-            })?;
+            ensure(fb == fac, || fail(CASE, "cq15 differs from the scalar", n))?;
         }
     }
     Ok(())
@@ -174,8 +172,8 @@ pub(super) fn backend_vs_fallback_convert_out(arena: &mut Arena<'_>) -> Result<(
 
 // ---------------------------------------------------------------------------------- rotate
 
-pub(super) fn backend_vs_fallback_rotate(arena: &mut Arena<'_>) -> Result<(), Failure> {
-    const CASE: &str = "backend_vs_fallback_rotate";
+pub(super) fn backend_vs_scalar_rotate(arena: &mut Arena<'_>) -> Result<(), Failure> {
+    const CASE: &str = "backend_vs_scalar_rotate";
     const N: usize = 1000;
     let mut rng = Pcg32::new(1303, 1);
     for n in lengths(arena.remaining(), 8 * 4) {
@@ -193,7 +191,7 @@ pub(super) fn backend_vs_fallback_rotate(arena: &mut Arena<'_>) -> Result<(), Fa
             let mut a = Nco::from_increment(inc);
             let mut b = a;
             let mut d = a;
-            Rotate::<C32>::rotate(&Fallback, &mut a, input, fb)?;
+            Rotate::<C32>::rotate(&Scalar, &mut a, input, fb)?;
             Rotate::<C32>::rotate(&Reference, &mut b, input, rf)?;
             Rotate::<C32>::rotate(&Sdrk, &mut d, input, fac)?;
             if n > 0 {
@@ -221,7 +219,7 @@ pub(super) fn backend_vs_fallback_rotate(arena: &mut Arena<'_>) -> Result<(), Fa
         let mut d = b;
         Rotate::<CQ15>::rotate(&Reference, &mut b, input, rf)?;
         Rotate::<CQ15>::rotate(&Sdrk, &mut d, input, fac)?;
-        // 80 dB against the reference (the integer rules of the fallback give 1 LSB at most).
+        // 80 dB against the reference (the integer rules of the scalar give 1 LSB at most).
         let worst = rf
             .iter()
             .zip(fac.iter())
@@ -287,8 +285,8 @@ fn lowpass_q15(out: &mut [Q15], fc: f64, scratch: &mut [f32]) {
     }
 }
 
-pub(super) fn backend_vs_fallback_fir(arena: &mut Arena<'_>) -> Result<(), Failure> {
-    const CASE: &str = "backend_vs_fallback_fir";
+pub(super) fn backend_vs_scalar_fir(arena: &mut Arena<'_>) -> Result<(), Failure> {
+    const CASE: &str = "backend_vs_scalar_fir";
     const N: usize = 1000;
     const TAPS: usize = 31;
     let mut rng = Pcg32::new(1305, 1);
@@ -331,10 +329,10 @@ pub(super) fn backend_vs_fallback_fir(arena: &mut Arena<'_>) -> Result<(), Failu
         lowpass_q15(taps, 0.2, scratch);
         let mut a = FirState::<CQ15, _, _>::new(&*taps, h1)?;
         let mut d = FirState::<CQ15, _, _>::new(&*taps, h2)?;
-        Fir::<CQ15>::fir(&Fallback, &mut a, input, fb)?;
+        Fir::<CQ15>::fir(&Scalar, &mut a, input, fb)?;
         Fir::<CQ15>::fir(&Sdrk, &mut d, input, fac)?;
         ensure(bit_exact(fb, fac).is_none(), || {
-            fail(CASE, "cq15 differs from the fallback", n)
+            fail(CASE, "cq15 differs from the scalar", n)
         })?;
         ensure(a.history() == d.history(), || {
             fail(CASE, "cq15 histories differ", n)
@@ -362,8 +360,8 @@ pub(super) fn backend_vs_fallback_fir(arena: &mut Arena<'_>) -> Result<(), Failu
     Ok(())
 }
 
-pub(super) fn backend_vs_fallback_fir_decimate(arena: &mut Arena<'_>) -> Result<(), Failure> {
-    const CASE: &str = "backend_vs_fallback_fir_decimate";
+pub(super) fn backend_vs_scalar_fir_decimate(arena: &mut Arena<'_>) -> Result<(), Failure> {
+    const CASE: &str = "backend_vs_scalar_fir_decimate";
     const N: usize = 1000;
     const TAPS: usize = 63;
     const M: usize = 10;
@@ -409,7 +407,7 @@ pub(super) fn backend_vs_fallback_fir_decimate(arena: &mut Arena<'_>) -> Result<
         lowpass_q15(taps, 0.04, scratch);
         let mut a = FirDecimState::<CQ15, _, _>::new(&*taps, h1, M)?;
         let mut d = FirDecimState::<CQ15, _, _>::new(&*taps, h2, M)?;
-        let pb = FirDecimate::<CQ15>::fir_decimate(&Fallback, &mut a, input, fb)?;
+        let pb = FirDecimate::<CQ15>::fir_decimate(&Scalar, &mut a, input, fb)?;
         let pd = FirDecimate::<CQ15>::fir_decimate(&Sdrk, &mut d, input, fac)?;
         let k = pb.produced;
         ensure(pb == pd, || fail(CASE, "cq15 progress differs", n))?;
@@ -419,7 +417,7 @@ pub(super) fn backend_vs_fallback_fir_decimate(arena: &mut Arena<'_>) -> Result<
                 fac.get(..k).unwrap_or_default(),
             )
             .is_none(),
-            || fail(CASE, "cq15 differs from the fallback", n),
+            || fail(CASE, "cq15 differs from the scalar", n),
         )?;
         ensure(
             a.history() == d.history() && a.countdown() == d.countdown(),
@@ -449,8 +447,8 @@ pub(super) fn backend_vs_fallback_fir_decimate(arena: &mut Arena<'_>) -> Result<
     Ok(())
 }
 
-pub(super) fn backend_vs_fallback_fir_interpolate(arena: &mut Arena<'_>) -> Result<(), Failure> {
-    const CASE: &str = "backend_vs_fallback_fir_interpolate";
+pub(super) fn backend_vs_scalar_fir_interpolate(arena: &mut Arena<'_>) -> Result<(), Failure> {
+    const CASE: &str = "backend_vs_scalar_fir_interpolate";
     const L: usize = 4;
     const TAPS: usize = 32;
     const HIST: usize = TAPS / L;
@@ -495,10 +493,10 @@ pub(super) fn backend_vs_fallback_fir_interpolate(arena: &mut Arena<'_>) -> Resu
         lowpass_q15(taps, 0.1, scratch);
         let mut a = FirInterpState::<CQ15, _, _>::new(&*taps, h1, L)?;
         let mut d = FirInterpState::<CQ15, _, _>::new(&*taps, h2, L)?;
-        FirInterpolate::<CQ15>::fir_interpolate(&Fallback, &mut a, input, fb)?;
+        FirInterpolate::<CQ15>::fir_interpolate(&Scalar, &mut a, input, fb)?;
         FirInterpolate::<CQ15>::fir_interpolate(&Sdrk, &mut d, input, fac)?;
         ensure(bit_exact(fb, fac).is_none(), || {
-            fail(CASE, "cq15 differs from the fallback", n)
+            fail(CASE, "cq15 differs from the scalar", n)
         })?;
     }
     Ok(())
@@ -506,8 +504,8 @@ pub(super) fn backend_vs_fallback_fir_interpolate(arena: &mut Arena<'_>) -> Resu
 
 // ---------------------------------------------------------------------------------- mag_sq
 
-pub(super) fn backend_vs_fallback_mag_sq(arena: &mut Arena<'_>) -> Result<(), Failure> {
-    const CASE: &str = "backend_vs_fallback_mag_sq";
+pub(super) fn backend_vs_scalar_mag_sq(arena: &mut Arena<'_>) -> Result<(), Failure> {
+    const CASE: &str = "backend_vs_scalar_mag_sq";
     let mut rng = Pcg32::new(1310, 1);
     for n in lengths(arena.remaining(), 8 + 4 * 3 + 4 * 2) {
         let mut c = arena.carver();
@@ -531,19 +529,19 @@ pub(super) fn backend_vs_fallback_mag_sq(arena: &mut Arena<'_>) -> Result<(), Fa
                 random_cq15(&mut rng, 1.0)
             };
         }
-        MagSq::<C32>::mag_sq(&Fallback, input, fb)?;
+        MagSq::<C32>::mag_sq(&Scalar, input, fb)?;
         MagSq::<C32>::mag_sq(&Sdrk, input, fac)?;
         // The squares are exact in both: the same bits, NaN payloads aside.
         ensure(
             fb.iter()
                 .zip(fac.iter())
                 .all(|(a, b)| a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan())),
-            || fail(CASE, "c32 differs from the fallback", n),
+            || fail(CASE, "c32 differs from the scalar", n),
         )?;
-        MagSq::<CQ15>::mag_sq(&Fallback, qin, qb)?;
+        MagSq::<CQ15>::mag_sq(&Scalar, qin, qb)?;
         MagSq::<CQ15>::mag_sq(&Sdrk, qin, qac)?;
         ensure(bit_exact(qb, qac).is_none(), || {
-            fail(CASE, "cq15 differs from the fallback", n)
+            fail(CASE, "cq15 differs from the scalar", n)
         })?;
     }
     Ok(())
@@ -551,8 +549,8 @@ pub(super) fn backend_vs_fallback_mag_sq(arena: &mut Arena<'_>) -> Result<(), Fa
 
 // ------------------------------------------------------------------------------------- mag
 
-pub(super) fn backend_vs_fallback_mag(arena: &mut Arena<'_>) -> Result<(), Failure> {
-    const CASE: &str = "backend_vs_fallback_mag";
+pub(super) fn backend_vs_scalar_mag(arena: &mut Arena<'_>) -> Result<(), Failure> {
+    const CASE: &str = "backend_vs_scalar_mag";
     let mut rng = Pcg32::new(2010, 1);
     for n in lengths(arena.remaining(), 8 + 4 + 4 * 2 + 2 * 2) {
         let mut c = arena.carver();
@@ -580,19 +578,19 @@ pub(super) fn backend_vs_fallback_mag(arena: &mut Arena<'_>) -> Result<(), Failu
                 _ => random_cq15(&mut rng, 1.0),
             };
         }
-        Mag::<C32>::mag(&Fallback, input, fb)?;
+        Mag::<C32>::mag(&Scalar, input, fb)?;
         Mag::<C32>::mag(&Sdrk, input, fac)?;
         // The square root is correctly rounded in both: the same bits, NaN payloads aside.
         ensure(
             fb.iter()
                 .zip(fac.iter())
                 .all(|(a, b)| a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan())),
-            || fail(CASE, "c32 differs from the fallback", n),
+            || fail(CASE, "c32 differs from the scalar", n),
         )?;
-        Mag::<CQ15>::mag(&Fallback, qin, qb)?;
+        Mag::<CQ15>::mag(&Scalar, qin, qb)?;
         Mag::<CQ15>::mag(&Sdrk, qin, qac)?;
         ensure(bit_exact(qb, qac).is_none(), || {
-            fail(CASE, "cq15 differs from the fallback", n)
+            fail(CASE, "cq15 differs from the scalar", n)
         })?;
     }
     Ok(())
@@ -612,8 +610,8 @@ fn fm_signal_c32(out: &mut [C32], rng: &mut Pcg32) {
     }
 }
 
-pub(super) fn backend_vs_fallback_quad_demod(arena: &mut Arena<'_>) -> Result<(), Failure> {
-    const CASE: &str = "backend_vs_fallback_quad_demod";
+pub(super) fn backend_vs_scalar_quad_demod(arena: &mut Arena<'_>) -> Result<(), Failure> {
+    const CASE: &str = "backend_vs_scalar_quad_demod";
     const N: usize = 1000;
     let mut rng = Pcg32::new(1311, 1);
     for n in lengths(arena.remaining(), 8 + 4 * 2) {
@@ -682,8 +680,8 @@ pub(super) fn backend_vs_fallback_quad_demod(arena: &mut Arena<'_>) -> Result<()
 
 // ----------------------------------------------------------------------------------- fm_mod
 
-pub(super) fn backend_vs_fallback_fm_mod(arena: &mut Arena<'_>) -> Result<(), Failure> {
-    const CASE: &str = "backend_vs_fallback_fm_mod";
+pub(super) fn backend_vs_scalar_fm_mod(arena: &mut Arena<'_>) -> Result<(), Failure> {
+    const CASE: &str = "backend_vs_scalar_fm_mod";
     const N: usize = 1000;
     let mut rng = Pcg32::new(1313, 1);
     let state = || FmModState::new(75_000.0, Rate::hz(240_000)?);
@@ -727,11 +725,11 @@ pub(super) fn backend_vs_fallback_fm_mod(arena: &mut Arena<'_>) -> Result<(), Fa
             };
         }
         let (mut a, mut d) = (state()?, state()?);
-        FmMod::<CQ15>::fm_mod(&Fallback, &mut a, input, fb)?;
+        FmMod::<CQ15>::fm_mod(&Scalar, &mut a, input, fb)?;
         FmMod::<CQ15>::fm_mod(&Sdrk, &mut d, input, fac)?;
         ensure(
             bit_exact(fb, fac).is_none() && a.phase() == d.phase(),
-            || fail(CASE, "cq15 differs from the fallback", n),
+            || fail(CASE, "cq15 differs from the scalar", n),
         )?;
     }
     let mut c = arena.carver();
@@ -775,8 +773,8 @@ fn snr_c64<W: sdrk_core::ComplexSample, G: sdrk_core::ComplexSample>(
     }
 }
 
-pub(super) fn backend_vs_fallback_fft(arena: &mut Arena<'_>) -> Result<(), Failure> {
-    const CASE: &str = "backend_vs_fallback_fft";
+pub(super) fn backend_vs_scalar_fft(arena: &mut Arena<'_>) -> Result<(), Failure> {
+    const CASE: &str = "backend_vs_scalar_fft";
     let mut rng = Pcg32::new(1315, 1);
     for n in [16usize, 64, 256, 1024, 4096] {
         if n * 8 * 4 + n * 4 > arena.remaining().saturating_sub(4096) {
@@ -803,12 +801,12 @@ pub(super) fn backend_vs_fallback_fft(arena: &mut Arena<'_>) -> Result<(), Failu
             })?;
         }
     }
-    // The CQ15 FFT of the backend is not bit-exact with the fallback (decision D10): both are
+    // The CQ15 FFT of the backend is not bit-exact with the scalar (decision D10): both are
     // measured against the exact transform (the C32 reference of the same input, unnormalised).
-    // Fixed scaling must stay within 1 dB of the fallback and give its exponent. The inputs
+    // Fixed scaling must stay within 1 dB of the scalar and give its exponent. The inputs
     // here (near full scale with corner values, or a few LSB) are outside the block floating
     // point contract, which `fft_cq15_bfp_vs_reference_1024` checks: the backend, which picks
-    // one shift per stage from the largest norm, may be up to 8 dB below the fallback there.
+    // one shift per stage from the largest norm, may be up to 8 dB below the scalar there.
     for n in [16usize, 64, 256, 1024, 4096] {
         if n * 4 * 4 + n * 2 + n * 8 * 2 > arena.remaining().saturating_sub(4096) {
             continue;
@@ -840,24 +838,24 @@ pub(super) fn backend_vs_fallback_fft(arena: &mut Arena<'_>) -> Result<(), Failu
             for scaling in [Scaling::Default, Scaling::BlockFloat] {
                 fb.copy_from_slice(x);
                 fac.copy_from_slice(x);
-                let a = Fft::<CQ15>::fft(&Fallback, &plan, fb, Direction::Forward, scaling)?;
+                let a = Fft::<CQ15>::fft(&Scalar, &plan, fb, Direction::Forward, scaling)?;
                 let b = Fft::<CQ15>::fft(&Sdrk, &plan, fac, Direction::Forward, scaling)?;
                 let want = snr_c64(rc, fb, exact.exponent, a.exponent);
                 let got = snr_c64(rc, fac, exact.exponent, b.exponent);
                 let (ok, what) = if scaling == Scaling::Default {
                     (
                         a == b && got >= want - 1.0,
-                        "cq15 fixed scaling differs from the fallback",
+                        "cq15 fixed scaling differs from the scalar",
                     )
                 } else {
                     (
                         got >= want - 8.0,
-                        "cq15 block floating point far below the fallback",
+                        "cq15 block floating point far below the scalar",
                     )
                 };
                 ensure(ok, || {
                     Failure::new(CASE, what).detail(format_args!(
-                        "n={n} weak={weak} {got} dB (fallback {want} dB), exponents {} {}",
+                        "n={n} weak={weak} {got} dB (scalar {want} dB), exponents {} {}",
                         a.exponent, b.exponent
                     ))
                 })?;
@@ -907,12 +905,12 @@ const BIQUAD3_WILD_Q14: [[i16; 5]; 3] =
     [BIQUAD_WILD_Q14[0], BIQUAD_WILD_Q14[1], BIQUAD_WILD_Q14[0]];
 
 /// The vector paths of `biquad` (`C32`, `CQ15`) and `biquad_real` (`f32`, `Q15`) against the
-/// fallback: the wavefront over pairs of sections and the single last section give the same
+/// scalar: the wavefront over pairs of sections and the single last section give the same
 /// bits, also with NaN, infinities, signed zeros and subnormal samples, with coefficients that
 /// overflow and saturate, with two and three sections, and in random chunks (the phase of the
 /// flush schedule of the `f32` states carries over).
-pub(super) fn backend_vs_fallback_biquad(arena: &mut Arena<'_>) -> Result<(), Failure> {
-    const CASE: &str = "backend_vs_fallback_biquad";
+pub(super) fn backend_vs_scalar_biquad(arena: &mut Arena<'_>) -> Result<(), Failure> {
+    const CASE: &str = "backend_vs_scalar_biquad";
     const N: usize = 1000;
     let mut rng = Pcg32::new(2201, 1);
     for n in lengths(arena.remaining(), 8 * 3 + 64 * 2) {
@@ -931,14 +929,14 @@ pub(super) fn backend_vs_fallback_biquad(arena: &mut Arena<'_>) -> Result<(), Fa
             }
             let mut a = BiquadState::<C32, _, _>::new(coefs, h1)?;
             let mut d = BiquadState::<C32, _, _>::new(coefs, h2)?;
-            Biquad::<C32>::biquad(&Fallback, &mut a, input, fb)?;
+            Biquad::<C32>::biquad(&Scalar, &mut a, input, fb)?;
             Biquad::<C32>::biquad(&Sdrk, &mut d, input, fac)?;
             let same = |a: f32, b: f32| a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan());
             ensure(
                 fb.iter()
                     .zip(fac.iter())
                     .all(|(a, b)| same(a.re, b.re) && same(a.im, b.im)),
-                || fail(CASE, "c32 differs from the fallback", n),
+                || fail(CASE, "c32 differs from the scalar", n),
             )?;
             ensure(
                 a.history()
@@ -969,10 +967,10 @@ pub(super) fn backend_vs_fallback_biquad(arena: &mut Arena<'_>) -> Result<(), Fa
             }
             let mut a = BiquadState::<CQ15, _, _>::new(coefs, h1)?;
             let mut d = BiquadState::<CQ15, _, _>::new(coefs, h2)?;
-            Biquad::<CQ15>::biquad(&Fallback, &mut a, input, fb)?;
+            Biquad::<CQ15>::biquad(&Scalar, &mut a, input, fb)?;
             Biquad::<CQ15>::biquad(&Sdrk, &mut d, input, fac)?;
             ensure(bit_exact(fb, fac).is_none(), || {
-                fail(CASE, "cq15 differs from the fallback", n)
+                fail(CASE, "cq15 differs from the scalar", n)
             })?;
             ensure(a.history() == d.history(), || {
                 fail(CASE, "cq15 histories differ", n)
@@ -993,14 +991,14 @@ pub(super) fn backend_vs_fallback_biquad(arena: &mut Arena<'_>) -> Result<(), Fa
             }
             let mut a = BiquadState::<C32, _, _>::new(coefs, h1)?;
             let mut d = BiquadState::<C32, _, _>::new(coefs, h2)?;
-            Biquad::<C32>::biquad(&Fallback, &mut a, input, fb)?;
+            Biquad::<C32>::biquad(&Scalar, &mut a, input, fb)?;
             Biquad::<C32>::biquad(&Sdrk, &mut d, input, fac)?;
             let same = |a: f32, b: f32| a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan());
             ensure(
                 fb.iter()
                     .zip(fac.iter())
                     .all(|(a, b)| same(a.re, b.re) && same(a.im, b.im)),
-                || fail(CASE, "c32 with three sections differs from the fallback", n),
+                || fail(CASE, "c32 with three sections differs from the scalar", n),
             )?;
             ensure(
                 a.history()
@@ -1027,10 +1025,10 @@ pub(super) fn backend_vs_fallback_biquad(arena: &mut Arena<'_>) -> Result<(), Fa
             }
             let mut a = BiquadRealState::<f32, _, _>::new(coefs, h1)?;
             let mut d = BiquadRealState::<f32, _, _>::new(coefs, h2)?;
-            BiquadReal::<f32>::biquad_real(&Fallback, &mut a, input, fb)?;
+            BiquadReal::<f32>::biquad_real(&Scalar, &mut a, input, fb)?;
             BiquadReal::<f32>::biquad_real(&Sdrk, &mut d, input, fac)?;
             ensure(fb.iter().zip(fac.iter()).all(|(a, b)| same(*a, *b)), || {
-                fail(CASE, "f32 differs from the fallback", n)
+                fail(CASE, "f32 differs from the scalar", n)
             })?;
             ensure(
                 a.history()
@@ -1058,10 +1056,10 @@ pub(super) fn backend_vs_fallback_biquad(arena: &mut Arena<'_>) -> Result<(), Fa
             }
             let mut a = BiquadRealState::<Q15, _, _>::new(coefs, h1)?;
             let mut d = BiquadRealState::<Q15, _, _>::new(coefs, h2)?;
-            BiquadReal::<Q15>::biquad_real(&Fallback, &mut a, input, fb)?;
+            BiquadReal::<Q15>::biquad_real(&Scalar, &mut a, input, fb)?;
             BiquadReal::<Q15>::biquad_real(&Sdrk, &mut d, input, fac)?;
             ensure(bit_exact(fb, fac).is_none(), || {
-                fail(CASE, "q15 differs from the fallback", n)
+                fail(CASE, "q15 differs from the scalar", n)
             })?;
             ensure(a.history() == d.history(), || {
                 fail(CASE, "q15 histories differ", n)
@@ -1075,14 +1073,10 @@ pub(super) fn backend_vs_fallback_biquad(arena: &mut Arena<'_>) -> Result<(), Fa
             }
             let mut a = BiquadState::<CQ15, _, _>::new(coefs, h1)?;
             let mut d = BiquadState::<CQ15, _, _>::new(coefs, h2)?;
-            Biquad::<CQ15>::biquad(&Fallback, &mut a, input, fb)?;
+            Biquad::<CQ15>::biquad(&Scalar, &mut a, input, fb)?;
             Biquad::<CQ15>::biquad(&Sdrk, &mut d, input, fac)?;
             ensure(bit_exact(fb, fac).is_none(), || {
-                fail(
-                    CASE,
-                    "cq15 with three sections differs from the fallback",
-                    n,
-                )
+                fail(CASE, "cq15 with three sections differs from the scalar", n)
             })?;
             ensure(a.history() == d.history(), || {
                 fail(CASE, "cq15 histories with three sections differ", n)

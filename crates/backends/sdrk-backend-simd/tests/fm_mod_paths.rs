@@ -1,4 +1,4 @@
-//! `fm_mod` of the SIMD backend against the fallback at the level of the build: every length
+//! `fm_mod` of the SIMD backend against the scalar at the level of the build: every length
 //! and block position, inputs at the limit of the vector path's input test, extreme scales,
 //! and every entry of the interpolation tables (also through the `CQ15` `rotate`, which shares
 //! the Q15 lookup).
@@ -14,7 +14,7 @@ use common::{Rng, bits, chunks, cq15_noise};
 use sdrk_backend_simd::{Simd, level_name};
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::kernels::modulate::{FmMod, FmModState};
-use sdrk_core::{C32, CQ15, Fallback, Q15, Rate};
+use sdrk_core::{C32, CQ15, Q15, Rate, Scalar};
 
 /// The bound `2^50` on `|x * k|` of the vector path.
 const STEP_BOUND: f64 = 1_125_899_906_842_624.0;
@@ -26,11 +26,11 @@ fn state(k: f64, phase: u32) -> FmModState {
     s
 }
 
-/// `fm_mod` of the backend equals the fallback bit for bit, phase included.
+/// `fm_mod` of the backend equals the scalar bit for bit, phase included.
 fn check_c32(s: FmModState, x: &[f32], what: &str) {
     let (mut a, mut b) = (s, s);
     let (mut want, mut got) = (vec![C32::default(); x.len()], vec![C32::default(); x.len()]);
-    Fallback.fm_mod(&mut a, x, &mut want).unwrap();
+    Scalar.fm_mod(&mut a, x, &mut want).unwrap();
     Simd.fm_mod(&mut b, x, &mut got).unwrap();
     assert_eq!(bits(&want), bits(&got), "{} {what}", level_name());
     assert_eq!(a.phase(), b.phase(), "{} {what}", level_name());
@@ -43,7 +43,7 @@ fn check_q15(s: FmModState, x: &[Q15], what: &str) {
         vec![CQ15::default(); x.len()],
         vec![CQ15::default(); x.len()],
     );
-    Fallback.fm_mod(&mut a, x, &mut want).unwrap();
+    Scalar.fm_mod(&mut a, x, &mut want).unwrap();
     Simd.fm_mod(&mut b, x, &mut got).unwrap();
     assert_eq!(want, got, "{} {what}", level_name());
     assert_eq!(a.phase(), b.phase(), "{} {what}", level_name());
@@ -235,7 +235,7 @@ fn cq15_rotate_through_every_table_entry_is_bit_exact() {
         a.set_phase(12345);
         let mut b = a;
         let (mut want, mut got) = (vec![CQ15::default(); n], vec![CQ15::default(); n]);
-        Fallback.rotate(&mut a, &x, &mut want).unwrap();
+        Scalar.rotate(&mut a, &x, &mut want).unwrap();
         Simd.rotate(&mut b, &x, &mut got).unwrap();
         assert_eq!(want, got, "{} inc {inc:#x}", level_name());
     }

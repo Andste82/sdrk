@@ -1,6 +1,6 @@
 //! Reference implementation of `equalize`.
 //!
-//! The loop feeds back on itself, so an f64 model would drift away from the fallback. The
+//! The loop feeds back on itself, so an f64 model would drift away from the scalar. The
 //! specification therefore fixes the f32 arithmetic and this reference follows it step by
 //! step: the joint history moves sample by sample, the filter part is the reference
 //! `dot_complex`, the tracker rotation uses the reference cosine of `costas`, and the weights

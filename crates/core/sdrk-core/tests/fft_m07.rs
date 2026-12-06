@@ -22,7 +22,7 @@ use core::f64::consts::PI;
 
 use num_complex::Complex64;
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, FftScale, RealFft, RealFftPlan, Scaling};
-use sdrk_core::{C32, CQ15, ComplexSample, Error, Fallback, Q15};
+use sdrk_core::{C32, CQ15, ComplexSample, Error, Q15, Scalar};
 use sdrk_device::{ErrorKind, SdrkError};
 
 const FWD: Direction = Direction::Forward;
@@ -135,7 +135,7 @@ fn dft64(x: &[Complex64], inverse: bool) -> Vec<Complex64> {
 fn fft_c32(x: &[C32], dir: Direction) -> (Vec<C32>, FftScale) {
     let plan = c32_plan(x.len());
     let mut d = x.to_vec();
-    let s = Fallback.fft(&plan, &mut d, dir, DEF).unwrap();
+    let s = Scalar.fft(&plan, &mut d, dir, DEF).unwrap();
     (d, s)
 }
 
@@ -196,7 +196,7 @@ fn plan_twiddles_follow_the_formula() {
     // Use the public behaviour: an impulse at index 1 gives the twiddles themselves.
     let mut x = vec![C32::default(); n];
     x[1] = C32::new(1.0, 0.0);
-    Fallback.fft(&p, &mut x, FWD, DEF).unwrap();
+    Scalar.fft(&p, &mut x, FWD, DEF).unwrap();
     for (k, v) in x.iter().enumerate() {
         let th = 2.0 * PI * k as f64 / n as f64;
         assert!((f64::from(v.re) - libm::cos(th)).abs() < 1e-6, "k={k}");
@@ -208,7 +208,7 @@ fn plan_twiddles_follow_the_formula() {
         re: Q15(16384),
         im: Q15(0),
     };
-    let s = Fallback.fft(&q, &mut y, FWD, DEF).unwrap();
+    let s = Scalar.fft(&q, &mut y, FWD, DEF).unwrap();
     assert_eq!(s.exponent, 6);
     for (k, v) in y.iter().enumerate() {
         let th = 2.0 * PI * k as f64 / n as f64;
@@ -223,7 +223,7 @@ fn data_length_mismatch_and_unsupported_scaling() {
     for len in [0usize, 8, 15, 17, 32] {
         let mut d = vec![C32::default(); len];
         for dir in [FWD, INV] {
-            let e = Fallback.fft(&p, &mut d, dir, DEF).unwrap_err();
+            let e = Scalar.fft(&p, &mut d, dir, DEF).unwrap_err();
             assert_eq!(
                 e,
                 Error::LengthMismatch {
@@ -236,15 +236,15 @@ fn data_length_mismatch_and_unsupported_scaling() {
     let q = cq_plan(16);
     let mut d = vec![CQ15::default(); 17];
     assert!(matches!(
-        Fallback.fft(&q, &mut d, FWD, BFP),
+        Scalar.fft(&q, &mut d, FWD, BFP),
         Err(Error::LengthMismatch { .. })
     ));
     // C32 has no block floating point.
     let mut d = vec![C32::default(); 16];
-    let e = Fallback.fft(&p, &mut d, FWD, BFP).unwrap_err();
+    let e = Scalar.fft(&p, &mut d, FWD, BFP).unwrap_err();
     assert!(matches!(e, Error::Unsupported(_)));
     assert_eq!(e.kind(), ErrorKind::Unsupported);
-    assert!(Fallback.fft(&p, &mut d, INV, BFP).is_err());
+    assert!(Scalar.fft(&p, &mut d, INV, BFP).is_err());
 }
 
 #[test]
@@ -276,21 +276,21 @@ fn real_plan_is_validated_and_lengths_are_checked() {
         assert_eq!(e, Error::LengthMismatch { expected, got });
     };
     bad(
-        Fallback
+        Scalar
             .rfft(&p, &x[..63], &mut bins, &mut scratch)
             .unwrap_err(),
         64,
         63,
     );
     bad(
-        Fallback
+        Scalar
             .rfft(&p, &x, &mut bins[..32], &mut scratch)
             .unwrap_err(),
         33,
         32,
     );
     bad(
-        Fallback
+        Scalar
             .rfft(&p, &x, &mut bins, &mut scratch[..31])
             .unwrap_err(),
         32,
@@ -298,14 +298,14 @@ fn real_plan_is_validated_and_lengths_are_checked() {
     );
     let mut out = vec![0.0f32; 64];
     bad(
-        Fallback
+        Scalar
             .irfft(&p, &bins, &mut out[..63], &mut scratch)
             .unwrap_err(),
         64,
         63,
     );
     bad(
-        Fallback
+        Scalar
             .irfft(&p, &bins[..32], &mut out, &mut scratch)
             .unwrap_err(),
         33,
@@ -313,7 +313,7 @@ fn real_plan_is_validated_and_lengths_are_checked() {
     );
     let mut long = vec![C32::default(); 33];
     bad(
-        Fallback.irfft(&p, &bins, &mut out, &mut long).unwrap_err(),
+        Scalar.irfft(&p, &bins, &mut out, &mut long).unwrap_err(),
         32,
         33,
     );
@@ -332,13 +332,10 @@ fn exponents_follow_the_one_rule() {
         let p = cq_plan(n);
         for dir in [FWD, INV] {
             let mut d = q.clone();
-            assert_eq!(
-                Fallback.fft(&p, &mut d, dir, DEF).unwrap().exponent,
-                b as i32
-            );
+            assert_eq!(Scalar.fft(&p, &mut d, dir, DEF).unwrap().exponent, b as i32);
             // Block floating point: 0 to 2 bits per stage.
             let mut d = q.clone();
-            let e = Fallback.fft(&p, &mut d, dir, BFP).unwrap().exponent;
+            let e = Scalar.fft(&p, &mut d, dir, BFP).unwrap().exponent;
             assert!((0..=2 * b as i32).contains(&e), "n={n} e={e}");
         }
     }
@@ -346,7 +343,7 @@ fn exponents_follow_the_one_rule() {
     let mut bins = vec![C32::default(); 33];
     let mut scratch = vec![C32::default(); 32];
     assert_eq!(
-        Fallback
+        Scalar
             .rfft(&p, &[0.0; 64], &mut bins, &mut scratch)
             .unwrap()
             .exponent,
@@ -354,7 +351,7 @@ fn exponents_follow_the_one_rule() {
     );
     let mut out = vec![0.0; 64];
     assert_eq!(
-        Fallback
+        Scalar
             .irfft(&p, &bins, &mut out, &mut scratch)
             .unwrap()
             .exponent,
@@ -515,11 +512,11 @@ fn cq15_fixed_matches_the_f64_dft_over_n() {
         let xf = c64(&x);
         let want_f: Vec<Complex64> = dft64(&xf, false).iter().map(|v| v / n as f64).collect();
         let mut d = x.clone();
-        Fallback.fft(&p, &mut d, FWD, DEF).unwrap();
+        Scalar.fft(&p, &mut d, FWD, DEF).unwrap();
         assert!(snr(&want_f, &c64(&d)) >= 40.0, "fwd n={n}");
         let want_i: Vec<Complex64> = dft64(&xf, true).iter().map(|v| v / n as f64).collect();
         let mut d = x.clone();
-        Fallback.fft(&p, &mut d, INV, DEF).unwrap();
+        Scalar.fft(&p, &mut d, INV, DEF).unwrap();
         assert!(snr(&want_i, &c64(&d)) >= 40.0, "inv n={n}");
     }
 }
@@ -532,7 +529,7 @@ fn cq15_block_float_matches_the_f64_dft() {
         for (dir, inv) in [(FWD, false), (INV, true)] {
             let want = dft64(&c64(&x), inv);
             let mut d = x.clone();
-            let s = Fallback.fft(&p, &mut d, dir, BFP).unwrap();
+            let s = Scalar.fft(&p, &mut d, dir, BFP).unwrap();
             let db = snr(&want, &scaled(&d, s.exponent));
             assert!(db >= 55.0, "n={n} {dir:?}: {db} dB");
         }
@@ -545,8 +542,8 @@ fn cq15_block_float_round_trip() {
         let x = noise_cq15(n, 0.3, 21);
         let p = cq_plan(n);
         let mut d = x.clone();
-        let ef = Fallback.fft(&p, &mut d, FWD, BFP).unwrap().exponent;
-        let ei = Fallback.fft(&p, &mut d, INV, BFP).unwrap().exponent;
+        let ef = Scalar.fft(&p, &mut d, FWD, BFP).unwrap().exponent;
+        let ei = Scalar.fft(&p, &mut d, INV, BFP).unwrap().exponent;
         let back = scaled(&d, ef + ei - n.trailing_zeros() as i32);
         let db = snr(&c64(&x), &back);
         assert!(db >= 40.0, "n={n}: {db} dB");
@@ -559,8 +556,8 @@ fn cq15_fixed_round_trip_returns_x_over_n() {
     let x = noise_cq15(n, 0.5, 22);
     let p = cq_plan(n);
     let mut d = x.clone();
-    Fallback.fft(&p, &mut d, FWD, DEF).unwrap();
-    Fallback.fft(&p, &mut d, INV, DEF).unwrap();
+    Scalar.fft(&p, &mut d, FWD, DEF).unwrap();
+    Scalar.fft(&p, &mut d, INV, DEF).unwrap();
     // The result is x / N; with 15 fractional bits only the top bits survive.
     let want: Vec<Complex64> = x.iter().map(|v| v.to_c64() / n as f64).collect();
     let err = want
@@ -595,15 +592,15 @@ fn cq15_weak_tone_survives_block_float_but_not_fixed() {
         20.0 * libm::log10(mags[100] / median.max(1.0 / 65536.0))
     };
     let mut d = x.clone();
-    Fallback.fft(&p, &mut d, FWD, BFP).unwrap();
+    Scalar.fft(&p, &mut d, FWD, BFP).unwrap();
     assert!(margin(&d) >= 30.0, "bfp margin {}", margin(&d));
     // The BFP result keeps far more precision than the fixed one for the same input.
     let mut f = x.clone();
-    Fallback.fft(&p, &mut f, FWD, DEF).unwrap();
+    Scalar.fft(&p, &mut f, FWD, DEF).unwrap();
     let want: Vec<Complex64> = dft64(&c64(&x), false);
     let e_bfp = {
         let mut y = x.clone();
-        let s = Fallback.fft(&p, &mut y, FWD, BFP).unwrap();
+        let s = Scalar.fft(&p, &mut y, FWD, BFP).unwrap();
         snr(&want, &scaled(&y, s.exponent))
     };
     let e_fix = snr(&want, &scaled(&f, 10));
@@ -616,13 +613,13 @@ fn extreme_inputs_do_not_panic() {
     let p = c32_plan(n);
     // Silence.
     let mut d = vec![C32::default(); n];
-    Fallback.fft(&p, &mut d, FWD, DEF).unwrap();
+    Scalar.fft(&p, &mut d, FWD, DEF).unwrap();
     assert!(d.iter().all(|v| *v == C32::default()));
     // NaN and infinity propagate without panic.
     let mut d = vec![C32::new(f32::NAN, f32::INFINITY); n];
-    Fallback.fft(&p, &mut d, INV, DEF).unwrap();
+    Scalar.fft(&p, &mut d, INV, DEF).unwrap();
     let mut d = vec![C32::new(f32::MAX, -f32::MAX); n];
-    Fallback.fft(&p, &mut d, FWD, DEF).unwrap();
+    Scalar.fft(&p, &mut d, FWD, DEF).unwrap();
     // Q15: silence, full scale, minimum value.
     let q = cq_plan(n);
     for fill in [
@@ -643,7 +640,7 @@ fn extreme_inputs_do_not_panic() {
         for dir in [FWD, INV] {
             for sc in [DEF, BFP] {
                 let mut d = vec![fill; n];
-                let s = Fallback.fft(&q, &mut d, dir, sc).unwrap();
+                let s = Scalar.fft(&q, &mut d, dir, sc).unwrap();
                 if fill == CQ15::default() {
                     assert!(d.iter().all(|v| *v == CQ15::default()));
                     assert_eq!(s.exponent, if sc == DEF { 6 } else { 0 });
@@ -657,9 +654,9 @@ fn extreme_inputs_do_not_panic() {
     let mut sc = vec![C32::default(); 32];
     let mut x = vec![f32::NAN; 64];
     x[3] = f32::INFINITY;
-    Fallback.rfft(&rp, &x, &mut bins, &mut sc).unwrap();
+    Scalar.rfft(&rp, &x, &mut bins, &mut sc).unwrap();
     let mut out = vec![0.0f32; 64];
-    Fallback.irfft(&rp, &bins, &mut out, &mut sc).unwrap();
+    Scalar.irfft(&rp, &bins, &mut out, &mut sc).unwrap();
 }
 
 #[test]
@@ -672,8 +669,8 @@ fn largest_sizes_work() {
     let q = noise_cq15(n, 0.3, 98);
     let p = cq_plan(n);
     let mut d = q.clone();
-    let ef = Fallback.fft(&p, &mut d, FWD, BFP).unwrap().exponent;
-    let ei = Fallback.fft(&p, &mut d, INV, BFP).unwrap().exponent;
+    let ef = Scalar.fft(&p, &mut d, FWD, BFP).unwrap().exponent;
+    let ei = Scalar.fft(&p, &mut d, INV, BFP).unwrap().exponent;
     let back = scaled(&d, ef + ei - 16);
     assert!(snr(&c64(&q), &back) >= 35.0);
 }
@@ -688,7 +685,7 @@ fn rfft_matches_the_complex_fft_of_a_real_signal() {
         let p = real_plan(n);
         let mut bins = vec![C32::default(); n / 2 + 1];
         let mut sc = vec![C32::default(); n / 2];
-        Fallback.rfft(&p, &x, &mut bins, &mut sc).unwrap();
+        Scalar.rfft(&p, &x, &mut bins, &mut sc).unwrap();
         let full: Vec<C32> = x.iter().map(|&v| C32::new(v, 0.0)).collect();
         let (want, _) = fft_c32(&full, FWD);
         assert!(snr(&c64(&want[..=n / 2]), &c64(&bins)) >= 110.0, "n={n}");
@@ -706,9 +703,9 @@ fn irfft_inverts_rfft_and_ignores_the_imaginary_parts_of_the_edge_bins() {
         let p = real_plan(n);
         let mut bins = vec![C32::default(); n / 2 + 1];
         let mut sc = vec![C32::default(); n / 2];
-        Fallback.rfft(&p, &x, &mut bins, &mut sc).unwrap();
+        Scalar.rfft(&p, &x, &mut bins, &mut sc).unwrap();
         let mut y = vec![0.0f32; n];
-        let e = Fallback.irfft(&p, &bins, &mut y, &mut sc).unwrap();
+        let e = Scalar.irfft(&p, &bins, &mut y, &mut sc).unwrap();
         assert_eq!(e.exponent, n.trailing_zeros() as i32);
         let xs: Vec<Complex64> = x
             .iter()
@@ -724,7 +721,7 @@ fn irfft_inverts_rfft_and_ignores_the_imaginary_parts_of_the_edge_bins() {
         tampered[0].im = 0.5;
         tampered[n / 2].im = -0.5;
         let mut z = vec![0.0f32; n];
-        Fallback.irfft(&p, &tampered, &mut z, &mut sc).unwrap();
+        Scalar.irfft(&p, &tampered, &mut z, &mut sc).unwrap();
         assert_eq!(y, z, "imaginary parts of bin 0 and N/2 must be ignored");
     }
 }
@@ -738,7 +735,7 @@ fn rfft_of_a_cosine_has_two_nonzero_bins() {
     let p = real_plan(n);
     let mut bins = vec![C32::default(); n / 2 + 1];
     let mut sc = vec![C32::default(); n / 2];
-    Fallback.rfft(&p, &x, &mut bins, &mut sc).unwrap();
+    Scalar.rfft(&p, &x, &mut bins, &mut sc).unwrap();
     for (k, v) in bins.iter().enumerate() {
         let want = if k == 9 { n as f64 / 2.0 } else { 0.0 };
         assert!((f64::from(v.re) - want).abs() < 1e-3, "k={k}");
@@ -832,7 +829,7 @@ mod reference {
     }
 
     #[test]
-    fn fallback_c32_reaches_110_db_against_the_reference() {
+    fn scalar_c32_reaches_110_db_against_the_reference() {
         for n in [16usize, 64, 256, 1024] {
             let x = noise_c32(n, 0.3, 50 + n as u64);
             for dir in [FWD, INV] {
@@ -846,7 +843,7 @@ mod reference {
     }
 
     #[test]
-    fn fallback_cq15_reaches_the_contract_against_the_reference() {
+    fn scalar_cq15_reaches_the_contract_against_the_reference() {
         for n in [16usize, 64, 256, 1024] {
             let x = noise_cq15(n, 0.3, 60 + n as u64);
             let p = cq_plan(n);
@@ -856,13 +853,13 @@ mod reference {
                 let mut want = vec![CQ15::default(); n];
                 Reference.dft(&x, &mut want, dir, DEF).unwrap();
                 let mut got = x.clone();
-                let s = Fallback.fft(&p, &mut got, dir, DEF).unwrap();
+                let s = Scalar.fft(&p, &mut got, dir, DEF).unwrap();
                 assert_eq!(s.exponent, log2);
                 let db = snr(&c64(&want), &c64(&got));
                 assert!(db >= 40.0, "fixed n={n} {dir:?}: {db}");
                 // Block floating point, compared after multiplying by 2^exponent.
                 let mut got = x.clone();
-                let s = Fallback.fft(&p, &mut got, dir, BFP).unwrap();
+                let s = Scalar.fft(&p, &mut got, dir, BFP).unwrap();
                 let rs = Reference.dft(&x, &mut want, dir, BFP).unwrap();
                 let db = snr(&scaled(&want, rs.exponent), &scaled(&got, s.exponent));
                 assert!(db >= 55.0, "bfp n={n} {dir:?}: {db}");
@@ -871,7 +868,7 @@ mod reference {
     }
 
     #[test]
-    fn fallback_cq15_full_scale_tone() {
+    fn scalar_cq15_full_scale_tone() {
         let n = 1024;
         let amp = 1.0 - 2f64.powi(-15);
         let x: Vec<CQ15> = (0..n)
@@ -884,10 +881,10 @@ mod reference {
         let mut want = vec![CQ15::default(); n];
         Reference.dft(&x, &mut want, FWD, DEF).unwrap();
         let mut got = x.clone();
-        Fallback.fft(&p, &mut got, FWD, DEF).unwrap();
+        Scalar.fft(&p, &mut got, FWD, DEF).unwrap();
         assert!(snr(&c64(&want), &c64(&got)) >= 55.0);
         let mut got = x.clone();
-        let s = Fallback.fft(&p, &mut got, FWD, BFP).unwrap();
+        let s = Scalar.fft(&p, &mut got, FWD, BFP).unwrap();
         let db = snr(&dft64(&c64(&x), false), &scaled(&got, s.exponent));
         // The contract table asks for 60 dB; the exact algorithm of the specification reaches
         // 59.05 dB here (see the decisions log), so the threshold is 58 dB.
@@ -895,7 +892,7 @@ mod reference {
     }
 
     #[test]
-    fn fallback_real_fft_reaches_110_db_against_the_reference() {
+    fn scalar_real_fft_reaches_110_db_against_the_reference() {
         for n in [32usize, 64, 256, 1024] {
             let mut s = 70 + n as u64;
             let x: Vec<f32> = (0..n).map(|_| (normal(&mut s) * 0.3) as f32).collect();
@@ -904,7 +901,7 @@ mod reference {
             let mut want = vec![C32::default(); n / 2 + 1];
             let mut got = vec![C32::default(); n / 2 + 1];
             Reference.rfft(&p, &x, &mut want, &mut sc).unwrap();
-            Fallback.rfft(&p, &x, &mut got, &mut sc).unwrap();
+            Scalar.rfft(&p, &x, &mut got, &mut sc).unwrap();
             assert!(snr(&c64(&want), &c64(&got)) >= 110.0, "rfft n={n}");
 
             // irfft with arbitrary (non-Hermitian-consistent) edge imaginary parts.
@@ -914,7 +911,7 @@ mod reference {
             let mut a = vec![0.0f32; n];
             let mut b = vec![0.0f32; n];
             let ea = Reference.irfft(&p, &bins, &mut a, &mut sc).unwrap();
-            let eb = Fallback.irfft(&p, &bins, &mut b, &mut sc).unwrap();
+            let eb = Scalar.irfft(&p, &bins, &mut b, &mut sc).unwrap();
             assert_eq!(ea, eb);
             let ca: Vec<Complex64> = a
                 .iter()
@@ -954,8 +951,8 @@ mod static_twiddles {
             let x = noise_c32(n, 0.3, 80 + n as u64);
             for dir in [FWD, INV] {
                 let (mut a, mut b) = (x.clone(), x.clone());
-                let ea = Fallback.fft(&sp, &mut a, dir, DEF).unwrap();
-                let eb = Fallback.fft(&cp, &mut b, dir, DEF).unwrap();
+                let ea = Scalar.fft(&sp, &mut a, dir, DEF).unwrap();
+                let eb = Scalar.fft(&cp, &mut b, dir, DEF).unwrap();
                 assert_eq!(ea, eb);
                 assert_eq!(
                     bytemuck::cast_slice::<C32, u32>(&a),
@@ -969,8 +966,8 @@ mod static_twiddles {
             for dir in [FWD, INV] {
                 for sc in [DEF, BFP] {
                     let (mut a, mut b) = (x.clone(), x.clone());
-                    let ea = Fallback.fft(&sq, &mut a, dir, sc).unwrap();
-                    let eb = Fallback.fft(&cq, &mut b, dir, sc).unwrap();
+                    let ea = Scalar.fft(&sq, &mut a, dir, sc).unwrap();
+                    let eb = Scalar.fft(&cq, &mut b, dir, sc).unwrap();
                     assert_eq!(ea, eb);
                     assert_eq!(a, b, "cq15 n={n}");
                 }
@@ -997,7 +994,7 @@ mod static_twiddles {
         let p = c32_plan(4096);
         let mut x = vec![C32::default(); 4096];
         x[1] = C32::new(1.0, 0.0);
-        Fallback.fft(&p, &mut x, FWD, DEF).unwrap();
+        Scalar.fft(&p, &mut x, FWD, DEF).unwrap();
         for k in 0..2048 {
             assert_eq!(x[k], TWIDDLES_C32_4096[k], "k={k}");
         }
@@ -1029,9 +1026,9 @@ fn plans_work_over_every_storage_kind() {
     let mut a = x.clone();
     let mut b = x.clone();
     let mut c = x.clone();
-    Fallback.fft(&arr, &mut a, FWD, DEF).unwrap();
-    Fallback.fft(&slice, &mut b, FWD, DEF).unwrap();
-    Fallback.fft(&vec, &mut c, FWD, DEF).unwrap();
+    Scalar.fft(&arr, &mut a, FWD, DEF).unwrap();
+    Scalar.fft(&slice, &mut b, FWD, DEF).unwrap();
+    Scalar.fft(&vec, &mut c, FWD, DEF).unwrap();
     assert_eq!(a, b);
     assert_eq!(a, c);
 }

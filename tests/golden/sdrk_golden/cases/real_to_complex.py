@@ -51,7 +51,7 @@ def n63_c32(rng):
     return dict(
         params={"taps": N, "attenuation_db": 60.0, "beta": BETA60},
         arrays={"input": Array("f32", x), "taps": Array("f32", h), "expected": Array("cf64", expected)},
-        # The regression guard (accuracy policy step 3): the golden SNR of the f32 fallback
+        # The regression guard (accuracy policy step 3): the golden SNR of the f32 scalar
         # (142.1 dB) minus 1 dB.
         tolerance={"class": "tolerance", "snr_db_min": 110.0, "snr_db_guard": 141.1, "skip": 0},
         notes="u = x (-j)^n in float64, y[m] = sum_k h[k] u[2 m - k] (exact sums of scalar_math.fir_exact) with the f32 taps of halfband_taps(63, "

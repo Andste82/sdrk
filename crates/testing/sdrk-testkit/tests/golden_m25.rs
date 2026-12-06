@@ -1,4 +1,4 @@
-//! Golden tests of the `preemph_limit` kernel (M25) through the facade `Sdrk`, `Fallback` and
+//! Golden tests of the `preemph_limit` kernel (M25) through the facade `Sdrk`, `Scalar` and
 //! `Reference`, and of `preemphasis_coefs` against the design cases (the stereo cases of M36 are
 //! run by `golden_m36`; their coefficients are checked here).
 //!
@@ -21,7 +21,7 @@
 use sdrk::Sdrk;
 use sdrk_blocks::design::preemphasis_coefs;
 use sdrk_core::kernels::preemph_limit::{PreemphLimit, PreemphLimitState};
-use sdrk_core::{Fallback, Q15, Rate, RealSample, Reference};
+use sdrk_core::{Q15, Rate, RealSample, Reference, Scalar};
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 
@@ -98,9 +98,9 @@ fn f32_case(name: &str) {
         panic!("f32 input expected");
     };
     let facade = check::<f32, _>(&Sdrk, &case, input);
-    let fallback = check::<f32, _>(&Fallback, &case, input);
+    let scalar = check::<f32, _>(&Scalar, &case, input);
     let reference = check::<f32, _>(&Reference, &case, input);
-    assert_eq!(bit_exact(&facade, &fallback), None);
+    assert_eq!(bit_exact(&facade, &scalar), None);
     assert_eq!(bit_exact(&facade, &reference), None);
 }
 
@@ -108,9 +108,9 @@ fn q15_case(name: &str) {
     let case = golden::load("preemph_limit", name).unwrap();
     let input = case.array("input").unwrap().as_q15().unwrap();
     let facade = check::<Q15, _>(&Sdrk, &case, &input);
-    let fallback = check::<Q15, _>(&Fallback, &case, &input);
+    let scalar = check::<Q15, _>(&Scalar, &case, &input);
     let reference = check::<Q15, _>(&Reference, &case, &input);
-    assert_eq!(bit_exact(&facade, &fallback), None);
+    assert_eq!(bit_exact(&facade, &scalar), None);
     assert_eq!(bit_exact(&facade, &reference), None);
 }
 

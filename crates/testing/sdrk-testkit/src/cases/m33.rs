@@ -1,6 +1,6 @@
 //! Suite cases of M33: the kernels `noise_blank` and `auto_notch` and their extreme inputs.
 //!
-//! Every kernel case compares `Fallback` with `Reference` and the facade with `Fallback` (bit
+//! Every kernel case compares `Scalar` with `Reference` and the facade with `Scalar` (bit
 //! for bit, both kernels are bit-exact in every type) and runs the facade in 20 chunk plans; no
 //! files are read, so the cases run on microcontrollers too.
 
@@ -15,7 +15,7 @@ use num_complex::Complex64;
 use sdrk::Sdrk;
 use sdrk_core::kernels::auto_notch::{AutoNotch, AutoNotchState};
 use sdrk_core::kernels::noise_blank::{NoiseBlank, NoiseBlankState};
-use sdrk_core::{C32, CQ15, ComplexSample, Fallback, Q15, Rate, Reference};
+use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, Reference, Scalar};
 
 use super::ensure;
 use super::m05::random_c32;
@@ -121,7 +121,7 @@ fn noise_blank_for<T>(arena: &mut Arena<'_>, case: &'static str, seed: u64) -> R
 where
     T: ComplexSample,
     Sdrk: NoiseBlank<T>,
-    Fallback: NoiseBlank<T>,
+    Scalar: NoiseBlank<T>,
     Reference: NoiseBlank<T>,
 {
     let mut c = arena.carver();
@@ -129,14 +129,14 @@ where
     let (fb, rf, fac) = (c.take::<T>(NB_N)?, c.take::<T>(NB_N)?, c.take::<T>(NB_N)?);
     nb_signal(input, seed);
     let (mut a, mut b, mut d) = (nb_state::<T>()?, nb_state::<T>()?, nb_state::<T>()?);
-    NoiseBlank::<T>::noise_blank(&Fallback, &mut a, input, fb)?;
+    NoiseBlank::<T>::noise_blank(&Scalar, &mut a, input, fb)?;
     NoiseBlank::<T>::noise_blank(&Reference, &mut b, input, rf)?;
     NoiseBlank::<T>::noise_blank(&Sdrk, &mut d, input, fac)?;
     ensure(bit_exact(fb, rf).is_none(), || {
-        Failure::new(case, "reference differs from the fallback")
+        Failure::new(case, "reference differs from the scalar")
     })?;
     ensure(bit_exact(fb, fac).is_none(), || {
-        Failure::new(case, "facade differs from the fallback")
+        Failure::new(case, "facade differs from the scalar")
     })?;
     ensure(
         a.average_power() == b.average_power()
@@ -212,14 +212,14 @@ pub(super) fn auto_notch_f32(arena: &mut Arena<'_>) -> Result<(), Failure> {
     );
     an_signal(input, 4740);
     let (mut a, mut b, mut d) = (an_state()?, an_state()?, an_state()?);
-    AutoNotch::auto_notch(&Fallback, &mut a, input, fb)?;
+    AutoNotch::auto_notch(&Scalar, &mut a, input, fb)?;
     AutoNotch::auto_notch(&Reference, &mut b, input, rf)?;
     AutoNotch::auto_notch(&Sdrk, &mut d, input, fac)?;
     ensure(bit_exact(fb, rf).is_none(), || {
-        Failure::new(CASE, "reference differs from the fallback")
+        Failure::new(CASE, "reference differs from the scalar")
     })?;
     ensure(bit_exact(fb, fac).is_none(), || {
-        Failure::new(CASE, "facade differs from the fallback")
+        Failure::new(CASE, "facade differs from the scalar")
     })?;
     ensure(
         bit_exact(a.weights(), b.weights()).is_none()
@@ -370,10 +370,10 @@ pub(super) fn extremes_m33(arena: &mut Arena<'_>) -> Result<(), Failure> {
     extreme::f32_specials_complex(x);
     let mut sts = [nb_state::<C32>()?, nb_state::<C32>()?, nb_state::<C32>()?];
     let [s_fb, s_rf, s_fac] = &mut sts;
-    NoiseBlank::<C32>::noise_blank(&Fallback, s_fb, &warm, &mut warm_out)?;
+    NoiseBlank::<C32>::noise_blank(&Scalar, s_fb, &warm, &mut warm_out)?;
     NoiseBlank::<C32>::noise_blank(&Reference, s_rf, &warm, &mut warm_out)?;
     NoiseBlank::<C32>::noise_blank(&Sdrk, s_fac, &warm, &mut warm_out)?;
-    NoiseBlank::<C32>::noise_blank(&Fallback, s_fb, x, out)?;
+    NoiseBlank::<C32>::noise_blank(&Scalar, s_fb, x, out)?;
     NoiseBlank::<C32>::noise_blank(&Reference, s_rf, x, o1)?;
     NoiseBlank::<C32>::noise_blank(&Sdrk, s_fac, x, o2)?;
     let all_same = out.iter().zip(o1.iter()).zip(o2.iter()).all(|((p, r), s)| {
@@ -402,7 +402,7 @@ pub(super) fn extremes_m33(arena: &mut Arena<'_>) -> Result<(), Failure> {
         nb_state::<CQ15>()?,
         nb_state::<CQ15>()?,
     );
-    NoiseBlank::<CQ15>::noise_blank(&Fallback, &mut a, qk, fb)?;
+    NoiseBlank::<CQ15>::noise_blank(&Scalar, &mut a, qk, fb)?;
     NoiseBlank::<CQ15>::noise_blank(&Reference, &mut b, qk, rf)?;
     NoiseBlank::<CQ15>::noise_blank(&Sdrk, &mut d, qk, fac)?;
     ensure(
@@ -469,7 +469,7 @@ pub(super) fn extremes_m33(arena: &mut Arena<'_>) -> Result<(), Failure> {
     // NaN and infinity: a non-finite input gives +0.0, and the implementations agree.
     extreme::f32_specials(r);
     let (mut a, mut b, mut d) = (an_state()?, an_state()?, an_state()?);
-    AutoNotch::auto_notch(&Fallback, &mut a, r, rout)?;
+    AutoNotch::auto_notch(&Scalar, &mut a, r, rout)?;
     AutoNotch::auto_notch(&Reference, &mut b, r, r1)?;
     AutoNotch::auto_notch(&Sdrk, &mut d, r, r2)?;
     let all_same = rout
@@ -498,7 +498,7 @@ pub(super) fn extremes_m33(arena: &mut Arena<'_>) -> Result<(), Failure> {
         }
         let (mut a, mut b, mut d) = (an_state()?, an_state()?, an_state()?);
         for round in 0..2 {
-            AutoNotch::auto_notch(&Fallback, &mut a, r, rout)?;
+            AutoNotch::auto_notch(&Scalar, &mut a, r, rout)?;
             AutoNotch::auto_notch(&Reference, &mut b, r, r1)?;
             AutoNotch::auto_notch(&Sdrk, &mut d, r, r2)?;
             let all_same = rout

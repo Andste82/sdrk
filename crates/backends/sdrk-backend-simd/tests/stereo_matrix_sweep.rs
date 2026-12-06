@@ -1,7 +1,7 @@
 //! `stereo_matrix` `CQ15` over every `(s, d)` pair of 16-bit values (2^32 pairs, ignored, run
 //! with `--release -- --ignored`; nightly in CI), against the integer rule `sat16(s +- 2 d)`
 //! itself, and a fast test of the boundary values in the normal run. The level paths (the
-//! exact 32-bit sums of x86, the saturating chains of NEON; SIMD128 runs the fallback) equal
+//! exact 32-bit sums of x86, the saturating chains of NEON; SIMD128 runs the scalar) equal
 //! the rule for every pair, which is the proof of the argument in `stereo.rs`.
 #![allow(
     clippy::indexing_slicing,
@@ -12,7 +12,7 @@
 
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::stereo::StereoMatrix;
-use sdrk_core::{CQ15, Fallback, Q15};
+use sdrk_core::{CQ15, Q15, Scalar};
 
 fn rule(s: i16, d: i16) -> (i16, i16) {
     let (s, d2) = (i64::from(s), 2 * i64::from(d));
@@ -101,7 +101,7 @@ fn every_pair_equals_the_rule() {
             *i = sample(s, d);
         }
         Simd.stereo_matrix(&input, &mut got).unwrap();
-        Fallback.stereo_matrix(&input, &mut want).unwrap();
+        Scalar.stereo_matrix(&input, &mut want).unwrap();
         for ((g, w), &d) in got.iter().zip(&want).zip(&d) {
             let (l, r) = rule(s, d);
             assert!(

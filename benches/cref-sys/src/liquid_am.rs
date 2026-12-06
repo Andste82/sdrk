@@ -1,6 +1,6 @@
 //! The amplitude modulator of liquid-dsp 1.8.3 (MIT): `ampmodem` of type `LIQUID_AMPMODEM_DSB`
 //! with the carrier, `ampmodem_modulate_block` (`benches/refs/liquid-ampmodem.c`, cfg
-//! `has_liquidam`), the scalar reference of the `C32` `am_mod` fallback.
+//! `has_liquidam`), the scalar reference of the `C32` `am_mod` scalar.
 //!
 //! liquid computes `y = x * mod_index + 1` per sample as a complex value (the imaginary part
 //! `0 * mod_index`): the carrier amplitude is 1, and the input is neither clamped nor scaled by

@@ -1,9 +1,9 @@
 //! `add`, `add_real`, `mul`, `mul_real`, `interleave` and `deinterleave`, bit-exact with the
-//! fallback (the contract of these kernels is bit-exact, `docs/kernels.md`).
+//! scalar (the contract of these kernels is bit-exact, `docs/kernels.md`).
 //!
 //! `C32` and `f32`: the sum and the product of every float in generic code (one operation per
 //! float, no fused operation, so NaN, infinities, `-0` and denormals give the bits of the
-//! fallback). The complex product loads the two operands deinterleaved (the [`Split`] of
+//! scalar). The complex product loads the two operands deinterleaved (the [`Split`] of
 //! `rotate`: `shufps` and `unpcklps` within the 128-bit blocks on AVX-512, `ld2` and
 //! `st2` on NEON, the zips of the token elsewhere) and computes `ar br - ai bi` and
 //! `ar bi + ai br` as two multiplications and one subtraction or addition each. SSE4.2 and AVX2
@@ -40,24 +40,24 @@
 //! - NEON: `ld2`, the widening `smull`/`smlsl`, a saturating `sqadd` for the imaginary part
 //!   (the sum 2^31 saturates to a value that `sat16` clamps the same), `sqrshrn` (the rounding
 //!   shift with saturation) and `st2`.
-//! - SIMD128: no path (the fallback runs).
+//! - SIMD128: no path (the scalar runs).
 //!
 //! `interleave` and `deinterleave`: the paths of `split_x86`, `split_neon` and `split_wasm` do the
 //! whole call (an overlapping last step; calls shorter than one step run the plain loops of the
-//! fallback) on every level. With one stream absent the zips and unzips of the token run, and
-//! the rest of the call the plain loops of the fallback, inside the dispatched function.
+//! scalar) on every level. With one stream absent the zips and unzips of the token run, and
+//! the rest of the call the plain loops of the scalar, inside the dispatched function.
 //!
 //! The element-wise sums and products and the entries of `interleave` and `deinterleave` are
 //! `#[inline]` down to the level paths, and the dispatched function does the whole call: a SIMD
-//! path must be at least as fast as the fallback in simulated cycles on both core models of its
-//! level (D321), and the fallback's loop is inlined into its caller.
+//! path must be at least as fast as the scalar in simulated cycles on both core models of its
+//! level (D321), and the scalar's loop is inlined into its caller.
 
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 use fearless_simd::i16x8;
 use fearless_simd::{Simd as SimdToken, prelude::*};
 use sdrk_core::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
 use sdrk_core::kernels::mix::{Nco, Oscillate};
-use sdrk_core::{C32, CQ15, Fallback, Q15, Result};
+use sdrk_core::{C32, CQ15, Q15, Result, Scalar};
 
 use crate::Simd;
 use crate::level::dispatch_fn;
@@ -79,8 +79,8 @@ fn check3(a: usize, b: usize, out: usize) -> Result<()> {
 /// offsets from one index, single vectors, and a last vector that overlaps the one before it
 /// where the length is not a multiple of `l` (the values it writes again are the same: `out`
 /// cannot alias the inputs); calls shorter than one vector run `scalar`, value for value as the
-/// fallback. The whole call runs here, so the remainder costs a few compares instead of a loop
-/// of its own (D322: the fixed cost per call decided whether the path beat the fallback's loop
+/// scalar. The whole call runs here, so the remainder costs a few compares instead of a loop
+/// of its own (D322: the fixed cost per call decided whether the path beat the scalar's loop
 /// in simulated cycles).
 #[allow(
     clippy::large_stack_frames,
@@ -264,8 +264,8 @@ fearless_simd::kernel!(
     /// loads and stores and the loop has one branch: in the loop of `util::groups3`, which
     /// takes 64 values, Cranelift's code checks the three streams in every iteration and
     /// computes an address per vector that it does not use (10.05 against 9.05 cycles per 64
-    /// values of the fallback's loop on `alderlake`, the same 12.03 on `znver3`). The vectors
-    /// run from the last to the first, as in the loop that LLVM makes of the fallback.
+    /// values of the scalar's loop on `alderlake`, the same 12.03 on `znver3`). The vectors
+    /// run from the last to the first, as in the loop that LLVM makes of the scalar.
     fn wasm_add_i16(t: WasmSimd128, a: &[i16], b: &[i16], out: &mut [i16]) -> usize {
         let (ac, _) = a.as_chunks::<128>();
         let (bc, _) = b.as_chunks::<128>();
@@ -297,7 +297,7 @@ fearless_simd::kernel!(
 /// pairs of vectors, each operand loaded by two plain loads (which LLVM pairs into one `ldp`)
 /// and the pair stored by one `st1` of two registers (`vst1q_f32_x2`, `vst1q_s16_x2`). LLVM stores the token's pairs with
 /// single `str` (or `stp`), which the `cortex-a76` model (`neoverse-n1`) rates at four (six)
-/// micro-ops against four of `st1`; the plain loop of the fallback was faster there (D322).
+/// micro-ops against four of `st1`; the plain loop of the scalar was faster there (D322).
 /// The `Q15` product of real streams runs here too (D332: 0.41 instead of 0.44 cycles per
 /// sample on both models; the token's loop inlined into the entry took 0.46 on `cortex-a76`).
 /// The same `fadd`, `fmul`, `sqadd` and `sqrdmulh` of the same lanes, so the same bits.
@@ -413,7 +413,7 @@ const MAX_STEP: usize = 32;
 
 /// `(ar + j ai) (br + j bi)` for one vector of each part. Without `FMA` (SSE2, SSE4.2,
 /// SIMD128) `re = ar br - ai bi` and `im = ar bi + ai br`: the products and the difference or
-/// sum of the fallback, one rounding each. With `FMA` (AVX2, AVX-512 and NEON, D326) the complex
+/// sum of the scalar, one rounding each. With `FMA` (AVX2, AVX-512 and NEON, D326) the complex
 /// product of `rotate` ([`crate::mix::cmul`]): on `x86_64` `re = fms(ar, br, ai bi)` and
 /// `im = fma(ar, bi, ai br)`, the lanes of `vfmaddsub` in [`x86::mul_c32_avx2`]; on AArch64
 /// `re = fnma(ai, bi, ar br)` (`fmls`).
@@ -434,7 +434,7 @@ fn cmul<S: SimdToken, const FMA: bool>(
 }
 
 /// The complex products of `a` and `b` (interleaved floats) with [`cmul`]. Without `FMA` the
-/// floats after the last whole step go through the scalar arithmetic of the fallback (the same
+/// floats after the last whole step go through the scalar arithmetic of the scalar (the same
 /// bits). With `FMA` they are copied into one zero-padded step instead, as `quad_demod` does with
 /// its last partial vector: `core` has no scalar fused multiply-add, and so every sample gets
 /// the arithmetic of the vectors whatever its position in the call.
@@ -510,7 +510,7 @@ dispatch_fn!(fn run_mul_c32(a: &[f32], b: &[f32], out: &mut [f32]) => mul_c32);
 // Q15 and CQ15 products
 
 /// The `Q15` product of the numeric conventions for the values outside whole vectors
-/// ([`sdrk_core::num::q15_mul`], bit for bit the fallback's).
+/// ([`sdrk_core::num::q15_mul`], bit for bit the scalar's).
 #[cfg(any(
     target_arch = "x86_64",
     target_arch = "aarch64",
@@ -522,7 +522,7 @@ fn mul_q15(x: i16, y: i16) -> i16 {
 }
 
 /// The `CQ15` product of the numeric conventions for one sample `[re, im]` outside whole
-/// vectors ([`sdrk_core::num::cq15_mul`], bit for bit the fallback's).
+/// vectors ([`sdrk_core::num::cq15_mul`], bit for bit the scalar's).
 #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
 #[inline(always)]
 fn mul_cq15_sample([ar, ai]: [i16; 2], [br, bi]: [i16; 2]) -> [i16; 2] {
@@ -541,7 +541,7 @@ fn mul_cq15_sample([ar, ai]: [i16; 2], [br, bi]: [i16; 2]) -> [i16; 2] {
 
 /// The `Q15` product of real streams at the level of `simd`: the whole call by the path of the
 /// level ([`whole_zip`], D322 and D332; SSE2 with `pmulhrsw` in SSE2 instructions, D3008), or by
-/// the fallback where the level has none.
+/// the scalar where the level has none.
 #[inline(always)]
 fn mul_real_q15<S: SimdToken>(simd: S, a: &[i16], b: &[i16], out: &mut [i16]) {
     let level = simd.level();
@@ -574,11 +574,11 @@ fn mul_real_q15<S: SimdToken>(simd: S, a: &[i16], b: &[i16], out: &mut [i16]) {
         bytemuck::cast_slice(b),
         bytemuck::cast_slice_mut(out),
     );
-    let _ = <Fallback as MulReal<Q15>>::mul_real(&Fallback, a, b, out);
+    let _ = <Scalar as MulReal<Q15>>::mul_real(&Scalar, a, b, out);
 }
 
 /// The `CQ15` complex product at the level of `simd` (samples as `[re, im]`): the whole call by
-/// the path of the level ([`whole_zip`], D322 and D332; SSE2 since D3008), or by the fallback
+/// the path of the level ([`whole_zip`], D322 and D332; SSE2 since D3008), or by the scalar
 /// where the level has none (SIMD128).
 #[inline(always)]
 fn mul_cq15<S: SimdToken>(simd: S, a: &[[i16; 2]], b: &[[i16; 2]], out: &mut [[i16; 2]]) {
@@ -605,7 +605,7 @@ fn mul_cq15<S: SimdToken>(simd: S, a: &[[i16; 2]], b: &[[i16; 2]], out: &mut [[i
         bytemuck::cast_slice(b),
         bytemuck::cast_slice_mut(out),
     );
-    let _ = <Fallback as Mul<CQ15>>::mul(&Fallback, a, b, out);
+    let _ = <Scalar as Mul<CQ15>>::mul(&Scalar, a, b, out);
 }
 
 dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline)] fn run_mul_real_q15(a: &[i16], b: &[i16], out: &mut [i16]) => mul_real_q15);
@@ -824,8 +824,8 @@ mod x86 {
         /// vector, the same instructions and values (D3004, the maintainer's decision on open item
         /// IO2-15). The split `zmm` form of D945 (deinterleave, fused products, interleave on 512
         /// bits) simulated 0.58 / 0.39 cycles per sample on `znver4` / `sapphirerapids`, slower than
-        /// the fallback's groups of four samples in 256-bit vectors (0.53 / 0.54, D2974) on `znver4`;
-        /// this form is faster than that fallback on both models (0.45 / 0.51 in O1, D2823;
+        /// the scalar's groups of four samples in 256-bit vectors (0.53 / 0.54, D2974) on `znver4`;
+        /// this form is faster than that scalar on both models (0.45 / 0.51 in O1, D2823;
         /// `llvm-mca` of the written-out loop 0.44 / 0.50). In the unrolled groups of [`blocks3`];
         /// the number of floats done.
         pub(super) fn mul_c32_avx512(t: Avx512, a: &[f32], b: &[f32], out: &mut [f32]) -> usize {
@@ -1163,7 +1163,7 @@ mod wasm {
 }
 
 /// The plain loops of `interleave` and `deinterleave` with both streams, for the calls of the
-/// level paths shorter than one step (the fallback's loops, value for value).
+/// level paths shorter than one step (the scalar's loops, value for value).
 #[cfg(any(
     target_arch = "x86_64",
     target_arch = "aarch64",
@@ -1261,7 +1261,7 @@ macro_rules! whole_deint {
 /// `deinterleave`); on AVX-512 one two-source permutation per output vector (`vpermt2ps`,
 /// `vpermt2w`). Each function does the whole call ([`whole_int`], [`whole_deint`]); a level
 /// without a function here runs the generic code of the token. The AVX2 paths of `interleave`
-/// (`f32`, `i16`) and `deinterleave` (`f32`) tie the fallback's loop, which LLVM vectorizes
+/// (`f32`, `i16`) and `deinterleave` (`f32`) tie the scalar's loop, which LLVM vectorizes
 /// with the same instructions (0.99 to 1.01 of it, O2, D2971); they stay as the explicit form,
 /// which keeps the speed independent of the compiler's auto-vectorisation (D3019, restored by
 /// D3020).
@@ -1679,7 +1679,7 @@ mod split_x86 {
                 // `packssdw` packs both back without saturating anything. Two multiplications,
                 // two shifts and two packs per eight samples: the three rounds of unpacks, which
                 // LLVM turns into shifts and packs of both parts, kept the one shift pipe of
-                // `znver2` busy (0.76 cycles per sample against 0.64 of the fallback; D323).
+                // `znver2` busy (0.76 cycles per sample against 0.64 of the scalar; D323).
                 let real = _mm_set1_epi32(1);
                 whole_deint!(
                     input,
@@ -1707,7 +1707,7 @@ mod split_x86 {
 /// steps of `interleave` are one `asm!` block of plain loads and `st2` (D324): from the
 /// intrinsics LLVM pairs the loads of neighbouring steps into `ldp`, three micro-ops each on the
 /// `cortex-a72` model against one per `ldr`, and the group then took 1.06 cycles per sample
-/// against 1.01 of the fallback's loop (which reuses its registers, so LLVM pairs nothing there).
+/// against 1.01 of the scalar's loop (which reuses its registers, so LLVM pairs nothing there).
 #[cfg(target_arch = "aarch64")]
 #[allow(unsafe_code)]
 mod split_neon {
@@ -2092,7 +2092,7 @@ level_paths!(
 
 /// `out = (re[n], im[n])`, `im = None` giving zeros: whole vectors of samples by the path of the
 /// level or the zips of the token, the rest (fewer samples than one step) by the plain loop of
-/// the fallback. The lengths are checked by the caller (`out` holds two values per sample of
+/// the scalar. The lengths are checked by the caller (`out` holds two values per sample of
 /// `re`, `im` as many as `re`). The whole call runs in the dispatched function, so that the
 /// caller keeps no arguments across it (the fixed cost per call of the run-time detection).
 macro_rules! interleave_kernel {
@@ -2161,7 +2161,7 @@ dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline)] fn run_interleave_
 
 /// The real and imaginary parts of `input` (two values per sample) into the outputs given:
 /// whole vectors of samples by the path of the level (both outputs) or the unzips of the token,
-/// the rest by the plain loops of the fallback. The lengths are checked by the caller (every
+/// the rest by the plain loops of the scalar. The lengths are checked by the caller (every
 /// output holds one value per sample of `input`); as [`interleave_kernel`], the whole call runs
 /// in the dispatched function.
 macro_rules! deinterleave_kernel {
@@ -2410,7 +2410,7 @@ impl Interleave<CQ15> for Simd {
 // oscillate
 
 /// `(cos, sin)` of the phases `phase + n step` for whole vectors of samples (the lookup
-/// `nco_f32` of `table.rs`, bit-exact with the fallback); `done` is the number of samples done.
+/// `nco_f32` of `table.rs`, bit-exact with the scalar); `done` is the number of samples done.
 #[inline(always)]
 fn osc_f32<S: SimdToken>(simd: S, phase: u32, step: u32, out: &mut [f32], done: &mut usize) {
     let h = S::u32s::LEN;
@@ -2519,8 +2519,8 @@ fn osc_q15_level<S: SimdToken>(simd: S, phase: u32, step: u32, out: &mut [i16]) 
 }
 
 /// The level-specific paths of the `C32` oscillator: the vector lookups `nco_f32_*` of
-/// `table.rs` (the Taylor step of the fallback from the entries of `NCO_F32`, bit-exact with
-/// the fallback), on the phases `phase + n step` kept in a register and advanced by one vector
+/// `table.rs` (the Taylor step of the scalar from the entries of `NCO_F32`, bit-exact with
+/// the scalar), on the phases `phase + n step` kept in a register and advanced by one vector
 /// add per vector.
 #[cfg(all(feature = "nco-tables", target_arch = "x86_64"))]
 mod osc_x86 {
@@ -2766,7 +2766,7 @@ mod osc_wasm {
     );
 }
 
-/// The oscillator state after `done` samples, for the fallback to finish the call.
+/// The oscillator state after `done` samples, for the scalar to finish the call.
 fn finish_oscillate<T>(
     nco: &mut Nco,
     harmonic: u32,
@@ -2792,14 +2792,14 @@ where
 impl Oscillate<C32> for Simd {
     fn oscillate(&self, nco: &mut Nco, harmonic: u32, out: &mut [C32]) -> Result<()> {
         if !(1..=8).contains(&harmonic) {
-            return Fallback.oscillate(nco, harmonic, out);
+            return Scalar.oscillate(nco, harmonic, out);
         }
         let phase = nco.phase().wrapping_mul(harmonic);
         let step = nco.increment().wrapping_mul(harmonic);
         let mut done = 0;
         run_osc_f32(phase, step, bytemuck::cast_slice_mut(out), &mut done);
         finish_oscillate(nco, harmonic, out, done, |tail, o| {
-            Fallback.oscillate(tail, harmonic, o)
+            Scalar.oscillate(tail, harmonic, o)
         })
     }
 }
@@ -2807,14 +2807,14 @@ impl Oscillate<C32> for Simd {
 impl Oscillate<CQ15> for Simd {
     fn oscillate(&self, nco: &mut Nco, harmonic: u32, out: &mut [CQ15]) -> Result<()> {
         if !(1..=8).contains(&harmonic) {
-            return Fallback.oscillate(nco, harmonic, out);
+            return Scalar.oscillate(nco, harmonic, out);
         }
         let phase = nco.phase().wrapping_mul(harmonic);
         let step = nco.increment().wrapping_mul(harmonic);
         let mut done = 0;
         run_osc_q15(phase, step, bytemuck::cast_slice_mut(out), &mut done);
         finish_oscillate(nco, harmonic, out, done, |tail, o| {
-            Fallback.oscillate(tail, harmonic, o)
+            Scalar.oscillate(tail, harmonic, o)
         })
     }
 }

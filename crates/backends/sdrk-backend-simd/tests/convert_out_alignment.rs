@@ -1,4 +1,4 @@
-//! `convert_out` of `C32` to `CU8`, `CS8` and `CS16` against the fallback, bit for bit, with the
+//! `convert_out` of `C32` to `CU8`, `CS8` and `CS16` against the scalar, bit for bit, with the
 //! input at every 4-byte offset from a 16-byte boundary (a `C32` slice is only 4-byte aligned)
 //! and the output at every byte offset: the SSE2 path converts the values up to the first
 //! 16-byte boundary of the input with the scalar formulas and then reads aligned vectors.
@@ -9,7 +9,7 @@ mod common;
 use common::Rng;
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::convert::ConvertOut;
-use sdrk_core::{C32, Fallback};
+use sdrk_core::{C32, Scalar};
 use sdrk_device::formats;
 
 #[test]
@@ -38,7 +38,7 @@ fn convert_out_at_every_input_and_output_offset() {
                     let n = len * width;
                     let mut want = vec![0x5Au8; skip + n + 1];
                     let mut got = vec![0x5Au8; skip + n + 1];
-                    let rw = Fallback.convert_out(&format, input, &mut want[skip..]);
+                    let rw = Scalar.convert_out(&format, input, &mut want[skip..]);
                     let rg = Simd.convert_out(&format, input, &mut got[skip..]);
                     assert_eq!(rw, Ok(n));
                     assert_eq!(rg, Ok(n));

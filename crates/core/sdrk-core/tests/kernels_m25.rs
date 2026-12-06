@@ -3,7 +3,7 @@
 //! to 20 times full scale, hold and release at exact sample positions, `set_limit` from the next
 //! sample), a tone below the limit, the corners of both types (silence, full scale, NaN and
 //! infinities, the largest pre-emphasis gain in `Q15`, unstable coefficients) and the
-//! thread-safety of the public types. The comparison of `Fallback` with `Reference` runs only
+//! thread-safety of the public types. The comparison of `Scalar` with `Reference` runs only
 //! with the feature `reference`.
 
 #![allow(
@@ -19,7 +19,7 @@
 )]
 
 use sdrk_core::kernels::preemph_limit::{PreemphLimit, PreemphLimitState};
-use sdrk_core::{Delay, Error, Fallback, Q15, Rate, Ratio, RealSample, Timing};
+use sdrk_core::{Delay, Error, Q15, Rate, Ratio, RealSample, Scalar, Timing};
 use sdrk_device::{ErrorKind, SdrkError};
 
 const PASS: [f64; 3] = [1.0, 0.0, 0.0];
@@ -165,7 +165,7 @@ fn timing_and_accessors() {
     );
     // reset restores the state at rest and keeps the configuration.
     let fresh = s;
-    let out = run(&Fallback, &mut s, &[3.0, -2.0]);
+    let out = run(&Scalar, &mut s, &[3.0, -2.0]);
     assert_eq!(out[0], 0.5);
     assert!(s.gain() < 1.0);
     assert_ne!(s, fresh);
@@ -181,7 +181,7 @@ fn lengths_must_match() {
     let mut s = new_state::<f32>(PASS, 1.0, 0.0, 0.2, 48_000);
     let mut out = [0.0f32; 3];
     assert!(matches!(
-        Fallback.preemph_limit(&mut s, &[0.0; 4], &mut out),
+        Scalar.preemph_limit(&mut s, &[0.0; 4], &mut out),
         Err(Error::LengthMismatch { .. })
     ));
 }
@@ -191,15 +191,15 @@ fn a_tone_below_the_limit_gets_only_the_pre_emphasis() {
     // Without pre-emphasis nothing changes, bit for bit.
     let input: Vec<f32> = (0..2000).map(|n| 0.9 * (0.07 * n as f32).sin()).collect();
     let mut s = new_state::<f32>(PASS, 1.0, 0.02, 0.2, 48_000);
-    assert_eq!(run(&Fallback, &mut s, &input), input);
+    assert_eq!(run(&Scalar, &mut s, &input), input);
     let q: Vec<Q15> = input.iter().map(|&x| from_f64(f64::from(x))).collect();
     let mut s = new_state::<Q15>(PASS, 1.0, 0.02, 0.2, 48_000);
-    assert_eq!(run(&Fallback, &mut s, &q), q);
+    assert_eq!(run(&Scalar, &mut s, &q), q);
     // With the pre-emphasis the output is the direct form recursion.
     let c = preemph(50e-6, 48_000.0);
     let input: Vec<f32> = (0..4000).map(|n| 0.1 * (0.13 * n as f32).sin()).collect();
     let mut s = new_state::<f32>(c, 1.0, 0.02, 0.2, 48_000);
-    let got = run(&Fallback, &mut s, &input);
+    let got = run(&Scalar, &mut s, &input);
     let (b0, b1, a1) = (c[0] as f32, c[1] as f32, c[2] as f32);
     let (mut x1, mut v1) = (0.0f32, 0.0f32);
     for (&x, &y) in input.iter().zip(&got) {
@@ -221,7 +221,7 @@ fn a_tone_below_the_limit_gets_only_the_pre_emphasis() {
     // Q15: within a few LSB of the f64 recursion.
     let q: Vec<Q15> = input.iter().map(|&x| from_f64(f64::from(x))).collect();
     let mut s = new_state::<Q15>(c, 1.0, 0.02, 0.2, 48_000);
-    let got = run(&Fallback, &mut s, &q);
+    let got = run(&Scalar, &mut s, &q);
     let (mut x1, mut v1) = (0.0f64, 0.0f64);
     for (x, y) in q.iter().zip(&got) {
         let x = x.to_f64();
@@ -241,7 +241,7 @@ fn hold_then_release_at_exact_positions_f32() {
     assert_eq!(s.hold_samples() as usize, hold);
     let mut input = vec![1.0f32; 400];
     input[0] = 2.0;
-    let out = run(&Fallback, &mut s, &input);
+    let out = run(&Scalar, &mut s, &input);
     assert_eq!(out[0], 0.5); // the peak itself is limited to the limit
     let r = (-0.1f64).exp();
     // Samples 1 ..= hold: the envelope stays at 2.0, so the gain is exactly 0.25.
@@ -276,7 +276,7 @@ fn hold_then_release_at_exact_positions_q15() {
     let mut s = new_state::<Q15>(PASS, 0.5, 0.01, 0.001, fs);
     let mut input = vec![Q15(16_000); 600];
     input[0] = Q15(32_767);
-    let out = run(&Fallback, &mut s, &input);
+    let out = run(&Scalar, &mut s, &input);
     assert_eq!(out[0], Q15(16_384));
     // Samples 1 ..= hold: the envelope is 32767 * 2^15, the gain 0.5 / 0.99997.
     let flat = out[1].0;
@@ -299,15 +299,15 @@ fn hold_then_release_at_exact_positions_q15() {
 fn set_limit_applies_from_the_next_sample_and_keeps_the_envelope() {
     fn check<T: RealSample>()
     where
-        Fallback: PreemphLimit<T>,
+        Scalar: PreemphLimit<T>,
     {
         let input = [from_f64::<T>(0.8), from_f64::<T>(0.8), from_f64::<T>(0.1)];
         let mut a = new_state::<T>(PASS, 1.0, 0.02, 0.2, 48_000);
-        let first = run(&Fallback, &mut a, &input[..1]);
+        let first = run(&Scalar, &mut a, &input[..1]);
         assert_eq!(first[0], input[0]);
         assert_eq!(a.gain(), 1.0);
         a.set_limit(0.5).unwrap();
-        let rest = run(&Fallback, &mut a, &input[1..]);
+        let rest = run(&Scalar, &mut a, &input[1..]);
         // The envelope 0.8 of the first sample is kept, the new limit acts on the next one.
         assert!((rest[0].to_f64() - 0.5).abs() < 1e-3);
         assert!((rest[1].to_f64() - 0.1 * 0.5 / 0.8).abs() < 1e-3);
@@ -327,7 +327,7 @@ fn set_limit_applies_from_the_next_sample_and_keeps_the_envelope() {
 fn the_output_never_exceeds_the_limit() {
     fn check<T: RealSample>(seed: u64)
     where
-        Fallback: PreemphLimit<T>,
+        Scalar: PreemphLimit<T>,
     {
         let mut rng = Rng(seed);
         for (tau, fs, limit, hold, release) in [
@@ -350,7 +350,7 @@ fn the_output_never_exceeds_the_limit() {
                     from_f64(rng.next() * scale)
                 })
                 .collect();
-            let out = run(&Fallback, &mut s, &input);
+            let out = run(&Scalar, &mut s, &input);
             let max = out.iter().map(|y| y.to_f64().abs()).fold(0.0, f64::max);
             let t15 = (limit * 32768.0 + 0.5).floor().min(32767.0) / 32768.0;
             let t = if T::TYPE == sdrk_core::SampleType::Q15 {
@@ -370,12 +370,8 @@ fn the_output_never_exceeds_the_limit() {
 #[test]
 fn silence_full_scale_and_non_finite_input() {
     let mut s = new_state::<f32>(preemph(50e-6, 48_000.0), 1.0, 0.02, 0.2, 48_000);
-    assert!(
-        run(&Fallback, &mut s, &[0.0; 100])
-            .iter()
-            .all(|&y| y == 0.0)
-    );
-    let out = run(&Fallback, &mut s, &[1.0; 100]);
+    assert!(run(&Scalar, &mut s, &[0.0; 100]).iter().all(|&y| y == 0.0));
+    let out = run(&Scalar, &mut s, &[1.0; 100]);
     assert!(out.iter().all(|&y| y.abs() <= 1.0));
     // Non-finite input counts as 0.0: the output equals that of an input with zeros there.
     let mut rng = Rng(5);
@@ -394,8 +390,8 @@ fn silence_full_scale_and_non_finite_input() {
     let c = preemph(50e-6, 48_000.0);
     let mut a = new_state::<f32>(c, 0.5, 0.02, 0.2, 48_000);
     let mut b = new_state::<f32>(c, 0.5, 0.02, 0.2, 48_000);
-    let out_dirty = run(&Fallback, &mut a, &dirty);
-    let out_zeroed = run(&Fallback, &mut b, &zeroed);
+    let out_dirty = run(&Scalar, &mut a, &dirty);
+    let out_zeroed = run(&Scalar, &mut b, &zeroed);
     assert_eq!(out_dirty, out_zeroed);
     assert!(out_dirty.iter().all(|y| y.is_finite()));
     assert_eq!(a, b);
@@ -414,7 +410,7 @@ fn q15_corners() {
         Q15(1),
         Q15(-1),
     ];
-    let out = run(&Fallback, &mut s, &input);
+    let out = run(&Scalar, &mut s, &input);
     assert_eq!(
         out,
         [
@@ -428,8 +424,8 @@ fn q15_corners() {
     );
     // Silence stays silent, also after a loud passage has decayed far enough.
     let mut s = new_state::<Q15>(preemph(530e-6, 48_000.0), 0.5, 0.0, 0.001, 48_000);
-    run(&Fallback, &mut s, &[Q15(-32_768); 200]);
-    let out = run(&Fallback, &mut s, &vec![Q15(0); 5000]);
+    run(&Scalar, &mut s, &[Q15(-32_768); 200]);
+    let out = run(&Scalar, &mut s, &vec![Q15(0); 5000]);
     assert!(
         out[4000..].iter().all(|y| y.0 == 0),
         "{:?}",
@@ -438,7 +434,7 @@ fn q15_corners() {
     // A tiny limit gives a zero clamp and a zero T_q30 without a panic.
     let mut s = new_state::<Q15>(PASS, 1e-12, 0.0, 0.2, 48_000);
     assert!(
-        run(&Fallback, &mut s, &[Q15(32_767); 10])
+        run(&Scalar, &mut s, &[Q15(32_767); 10])
             .iter()
             .all(|y| y.0 == 0)
     );
@@ -456,7 +452,7 @@ fn the_largest_gain_in_q15_does_not_overflow() {
             .map(|n| Q15(if (n / 24) % 2 == 0 { 32_767 } else { -32_768 }))
             .collect();
         input.extend((0..4800).map(|n| Q15(if n % 2 == 0 { 32_767 } else { -32_768 })));
-        let out = run(&Fallback, &mut s, &input);
+        let out = run(&Scalar, &mut s, &input);
         let t15 = (limit * 32768.0 + 0.5f64).floor().min(32767.0);
         assert!(out.iter().all(|y| f64::from(y.0).abs() <= t15));
         assert!(s.gain() < 0.05, "gain {}", s.gain());
@@ -471,14 +467,14 @@ fn unstable_and_extreme_coefficients_do_not_panic() {
         let input: Vec<Q15> = (0..3000)
             .map(|n| Q15(if n % 3 == 0 { 32_767 } else { -32_768 }))
             .collect();
-        let out = run(&Fallback, &mut s, &input);
+        let out = run(&Scalar, &mut s, &input);
         assert!(out.iter().all(|y| y.0 >= -32_767));
         let mut s = new_state::<f32>(c, 1.0, 0.0, 0.2, 48_000);
         let input: Vec<f32> = (0..3000)
             .map(|n| if n % 3 == 0 { 1.0 } else { -1.0 })
             .collect();
         // The f32 state may become NaN for an unstable filter (documented); it must not panic.
-        let _ = run(&Fallback, &mut s, &input);
+        let _ = run(&Scalar, &mut s, &input);
     }
 }
 
@@ -511,10 +507,10 @@ fn a_huge_finite_input_is_clamped() {
         let clamped: Vec<f32> = input.iter().map(|v| v.clamp(-1024.0, 1024.0)).collect();
         let mut a = new_state::<f32>(coefs, 0.8, 0.02, 0.2, fs);
         let mut b = a;
-        let out = run(&Fallback, &mut a, &input);
+        let out = run(&Scalar, &mut a, &input);
         assert_eq!(
             out.iter().map(|v| v.to_bits()).collect::<Vec<_>>(),
-            run(&Fallback, &mut b, &clamped)
+            run(&Scalar, &mut b, &clamped)
                 .iter()
                 .map(|v| v.to_bits())
                 .collect::<Vec<_>>()
@@ -537,7 +533,7 @@ fn an_input_within_the_limit_is_not_changed() {
     let clamped: Vec<f32> = input.iter().map(|v| v.clamp(-1024.0, 1024.0)).collect();
     assert_eq!(input, clamped);
     let mut a = new_state::<f32>(preemph(50e-6, 48_000.0), 1.0, 0.02, 0.2, 48_000);
-    let out = run(&Fallback, &mut a, &input);
+    let out = run(&Scalar, &mut a, &input);
     assert!(out.iter().all(|v| v.abs() <= 1.0));
 }
 
@@ -549,7 +545,7 @@ mod against_the_reference {
     fn compare<T: RealSample>(seed: u64)
     where
         Reference: PreemphLimit<T>,
-        Fallback: PreemphLimit<T>,
+        Scalar: PreemphLimit<T>,
     {
         let mut rng = Rng(seed);
         for round in 0..300 {
@@ -573,7 +569,7 @@ mod against_the_reference {
                 .collect();
             let mut a = new_state::<T>(c, limit, hold, release, fs);
             let mut b = a;
-            let out_a = run(&Fallback, &mut a, &input);
+            let out_a = run(&Scalar, &mut a, &input);
             let out_b = run(&Reference, &mut b, &input);
             assert_eq!(out_a, out_b, "round {round}");
             assert_eq!(a, b, "round {round}: state");
@@ -581,11 +577,11 @@ mod against_the_reference {
             let cut = n / 2;
             let mut a = new_state::<T>(c, limit, hold, release, fs);
             let mut b = a;
-            let mut ra = run(&Fallback, &mut a, &input[..cut]);
+            let mut ra = run(&Scalar, &mut a, &input[..cut]);
             let mut rb = run(&Reference, &mut b, &input[..cut]);
             a.set_limit(limit * 0.5).unwrap();
             b.set_limit(limit * 0.5).unwrap();
-            ra.extend(run(&Fallback, &mut a, &input[cut..]));
+            ra.extend(run(&Scalar, &mut a, &input[cut..]));
             rb.extend(run(&Reference, &mut b, &input[cut..]));
             assert_eq!(ra, rb, "round {round}: split");
             assert_eq!(a, b);
@@ -593,17 +589,17 @@ mod against_the_reference {
     }
 
     #[test]
-    fn fallback_equals_reference_f32() {
+    fn scalar_equals_reference_f32() {
         compare::<f32>(11);
     }
 
     #[test]
-    fn fallback_equals_reference_q15() {
+    fn scalar_equals_reference_q15() {
         compare::<Q15>(12);
     }
 
     #[test]
-    fn fallback_equals_reference_at_the_corners() {
+    fn scalar_equals_reference_at_the_corners() {
         let specials = [
             f32::NAN,
             f32::INFINITY,
@@ -621,7 +617,7 @@ mod against_the_reference {
         let mut a = new_state::<f32>(PASS, 0.5, 0.0, 0.2, 48_000);
         let mut b = a;
         let (oa, ob) = (
-            run(&Fallback, &mut a, &input),
+            run(&Scalar, &mut a, &input),
             run(&Reference, &mut b, &input),
         );
         assert!(oa.iter().zip(&ob).all(|(x, y)| x.to_bits() == y.to_bits()));
@@ -635,7 +631,7 @@ mod against_the_reference {
             let mut a = new_state::<Q15>(coefs, 0.7, 0.0001, 0.001, 240_000);
             let mut b = a;
             assert_eq!(
-                run(&Fallback, &mut a, &input),
+                run(&Scalar, &mut a, &input),
                 run(&Reference, &mut b, &input)
             );
             assert_eq!(a, b);

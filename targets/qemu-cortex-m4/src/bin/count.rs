@@ -1,4 +1,4 @@
-//! Instruction-count workload of the fallback kernels on the Cortex-M4F (`cargo xtask count
+//! Instruction-count workload of the scalar kernels on the Cortex-M4F (`cargo xtask count
 //! --platform cortex-m4`).
 //!
 //! QEMU passes `<kernel> <k>` as the semihosting command line; the program runs the kernel
@@ -31,7 +31,7 @@ use sdrk::kernels::mix::{Nco, Rotate};
 use sdrk::kernels::modulate::{FmMod, FmModState};
 use sdrk::kernels::noise::{GaussNoise, GaussNoiseState};
 use sdrk::kernels::spectrum::MagSq;
-use sdrk::{C32, CQ15, Fallback, Q15, Rate};
+use sdrk::{C32, CQ15, Q15, Rate, Scalar};
 use sdrk_device::formats;
 
 /// Samples per call of the streaming kernels.
@@ -156,7 +156,7 @@ fn run_convert_cs8(rng: &mut Lcg, k: usize) -> bool {
     }
     let mut out = [C32::default(); N];
     for _ in 0..=k {
-        let _ = black_box(Fallback.convert(&formats::CS8, black_box(&bytes), &mut out));
+        let _ = black_box(Scalar.convert(&formats::CS8, black_box(&bytes), &mut out));
         black_box(&out);
     }
     true
@@ -170,7 +170,7 @@ fn run_convert_cs16(rng: &mut Lcg, k: usize) -> bool {
     }
     let mut out = [C32::default(); N];
     for _ in 0..=k {
-        let _ = black_box(Fallback.convert(&formats::CS16, black_box(&bytes), &mut out));
+        let _ = black_box(Scalar.convert(&formats::CS16, black_box(&bytes), &mut out));
         black_box(&out);
     }
     true
@@ -182,7 +182,7 @@ fn run_convert_out_cs16(rng: &mut Lcg, k: usize) -> bool {
     noise(rng, &mut input, 0.9);
     let mut out = [0u8; 4 * N];
     for _ in 0..=k {
-        let _ = black_box(Fallback.convert_out(&formats::CS16, black_box(&input), &mut out));
+        let _ = black_box(Scalar.convert_out(&formats::CS16, black_box(&input), &mut out));
         black_box(&out);
     }
     true
@@ -195,7 +195,7 @@ fn run_rotate(rng: &mut Lcg, k: usize) -> bool {
     let mut out = [C32::default(); N];
     let mut nco = Nco::from_increment(0x0123_4567);
     for _ in 0..=k {
-        let _ = black_box(Fallback.rotate(&mut nco, black_box(&input), &mut out));
+        let _ = black_box(Scalar.rotate(&mut nco, black_box(&input), &mut out));
         black_box(&out);
     }
     true
@@ -213,7 +213,7 @@ fn run_fir(rng: &mut Lcg, k: usize) -> bool {
         return false;
     };
     for _ in 0..=k {
-        let _ = black_box(Fallback.fir(&mut state, black_box(&input), &mut out));
+        let _ = black_box(Scalar.fir(&mut state, black_box(&input), &mut out));
         black_box(&out);
     }
     true
@@ -232,7 +232,7 @@ fn run_fir_decimate(rng: &mut Lcg, k: usize) -> bool {
         return false;
     };
     for _ in 0..=k {
-        let _ = black_box(Fallback.fir_decimate(&mut state, black_box(&input), &mut out));
+        let _ = black_box(Scalar.fir_decimate(&mut state, black_box(&input), &mut out));
         black_box(&out);
     }
     true
@@ -244,7 +244,7 @@ fn run_mag_sq(rng: &mut Lcg, k: usize) -> bool {
     noise(rng, &mut input, 0.9);
     let mut out = [0f32; N];
     for _ in 0..=k {
-        let _ = black_box(Fallback.mag_sq(black_box(&input), &mut out));
+        let _ = black_box(Scalar.mag_sq(black_box(&input), &mut out));
         black_box(&out);
     }
     true
@@ -257,7 +257,7 @@ fn run_quad_demod(rng: &mut Lcg, k: usize) -> bool {
     let mut out = [0f32; N];
     let mut state = QuadDemodState::<C32>::new();
     for _ in 0..=k {
-        let _ = black_box(Fallback.quad_demod(&mut state, black_box(&input), &mut out, 1.0));
+        let _ = black_box(Scalar.quad_demod(&mut state, black_box(&input), &mut out, 1.0));
         black_box(&out);
     }
     true
@@ -277,7 +277,7 @@ fn run_fm_mod(rng: &mut Lcg, k: usize) -> bool {
         return false;
     };
     for _ in 0..=k {
-        let _ = black_box(Fallback.fm_mod(&mut state, black_box(&input), &mut out));
+        let _ = black_box(Scalar.fm_mod(&mut state, black_box(&input), &mut out));
         black_box(&out);
     }
     true
@@ -291,7 +291,7 @@ fn run_fft_1024(rng: &mut Lcg, k: usize) -> bool {
         return false;
     };
     for _ in 0..=k {
-        let _ = black_box(Fallback.fft(&plan, &mut data, Direction::Forward, Scaling::Default));
+        let _ = black_box(Scalar.fft(&plan, &mut data, Direction::Forward, Scaling::Default));
         black_box(&data);
     }
     true
@@ -308,7 +308,7 @@ fn run_fft_cq15_1024(rng: &mut Lcg, k: usize) -> bool {
         return false;
     };
     for _ in 0..=k {
-        let _ = black_box(Fallback.fft(&plan, &mut data, Direction::Forward, Scaling::BlockFloat));
+        let _ = black_box(Scalar.fft(&plan, &mut data, Direction::Forward, Scaling::BlockFloat));
         black_box(&data);
     }
     true
@@ -326,7 +326,7 @@ fn run_agc(rng: &mut Lcg, k: usize) -> bool {
         return false;
     };
     for _ in 0..=k {
-        let _ = black_box(Fallback.agc(&mut state, black_box(&input), &mut out));
+        let _ = black_box(Scalar.agc(&mut state, black_box(&input), &mut out));
         black_box(&out);
     }
     true
@@ -345,7 +345,7 @@ fn run_agc_cq15(rng: &mut Lcg, k: usize) -> bool {
         return false;
     };
     for _ in 0..=k {
-        let _ = black_box(Fallback.agc(&mut state, black_box(&input), &mut out));
+        let _ = black_box(Scalar.agc(&mut state, black_box(&input), &mut out));
         black_box(&out);
     }
     true
@@ -362,7 +362,7 @@ fn run_dc_block_real(rng: &mut Lcg, k: usize) -> bool {
         return false;
     };
     for _ in 0..=k {
-        let _ = black_box(Fallback.dc_block_real(&mut state, black_box(&input), &mut out));
+        let _ = black_box(Scalar.dc_block_real(&mut state, black_box(&input), &mut out));
         black_box(&out);
     }
     true
@@ -379,7 +379,7 @@ fn run_dc_block_real_q15(rng: &mut Lcg, k: usize) -> bool {
         return false;
     };
     for _ in 0..=k {
-        let _ = black_box(Fallback.dc_block_real(&mut state, black_box(&input), &mut out));
+        let _ = black_box(Scalar.dc_block_real(&mut state, black_box(&input), &mut out));
         black_box(&out);
     }
     true
@@ -389,21 +389,21 @@ fn run_dc_block_real_q15(rng: &mut Lcg, k: usize) -> bool {
 // gauss_noise (M48): `N` samples per call, `sigma` 0.1 and stream 1 as on the host; the state
 // carries on from call to call, so every call makes new samples. The table `GAUSS_ICDF` stays
 // where the linker puts it (flash, which QEMU reads without wait states): the count is the
-// instruction count of the fallback, not a cycle figure.
+// instruction count of the scalar, not a cycle figure.
 
 /// One call of `gauss_noise` in a function of its own that is never inlined, as on the host.
 #[inline(never)]
 fn gauss_noise_call<T: sdrk::Sample>(state: &mut GaussNoiseState, out: &mut [T])
 where
-    Fallback: GaussNoise<T>,
+    Scalar: GaussNoise<T>,
 {
-    let _ = black_box(Fallback.gauss_noise(state, out));
+    let _ = black_box(Scalar.gauss_noise(state, out));
 }
 
 #[inline(never)]
 fn run_gauss_noise<T: sdrk::Sample + Default + Copy>(rng: &mut Lcg, k: usize) -> bool
 where
-    Fallback: GaussNoise<T>,
+    Scalar: GaussNoise<T>,
 {
     let Ok(mut state) = GaussNoiseState::new(u64::from(rng.next()), 1, 0.1) else {
         return false;
@@ -418,7 +418,7 @@ where
 
 // ---------------------------------------------------------------------------------------------
 // biquad (M22): the input, the filter and the samples per call of the host counts
-// (`benches/kernels`); our fallback and CMSIS-DSP 1.18.0 built for the M4F.
+// (`benches/kernels`); our scalar and CMSIS-DSP 1.18.0 built for the M4F.
 
 /// Samples per call of the biquad kernels: `N` of the host counts.
 const BIQUAD_N: usize = 4096;
@@ -454,7 +454,7 @@ impl Pcg32 {
 }
 
 /// The positions of `biquad`, `biquad_cq15`, `biquad_real` and `biquad_real_q15` in the kernel
-/// list of `benches/kernels` (their seeds there; the `_fallback` entries share them).
+/// list of `benches/kernels` (their seeds there; the `_scalar` entries share them).
 const HOST_BIQUAD: u64 = 32;
 const HOST_BIQUAD_CQ15: u64 = 33;
 const HOST_BIQUAD_REAL: u64 = 34;
@@ -463,7 +463,7 @@ const HOST_BIQUAD_REAL_Q15: u64 = 35;
 /// The measured cascade: the fourth-order Butterworth low-pass at 0.1 of the sample rate (two
 /// sections, `[b0, b1, b2, a1, a2]`), as `benches/kernels` rounds it to f32. The f64 design
 /// there needs `tan` and `sin`, which `core` lacks, so the rounded values are written out; the
-/// outputs of our fallback, bit-exact across platforms, give the SNR of the host counts only
+/// outputs of our scalar, bit-exact across platforms, give the SNR of the host counts only
 /// with these coefficients and that input.
 const BIQUAD_F32: [[f32; 5]; 2] = [
     [
@@ -534,7 +534,7 @@ fn coefs_q14() -> [[f64; 5]; 2] {
 /// Which implementation a biquad run counts.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Impl {
-    /// Our fallback (`sdrk::Fallback`).
+    /// Our scalar (`sdrk::Scalar`).
     Ours,
     /// CMSIS-DSP 1.18.0 (`<kernel>@cmsis`).
     Cmsis,
@@ -654,9 +654,9 @@ fn biquad_call<T: sdrk::ComplexSample + BiquadSample>(
     input: &[T],
     out: &mut [T],
 ) where
-    Fallback: Biquad<T>,
+    Scalar: Biquad<T>,
 {
-    let _ = black_box(Fallback.biquad(state, black_box(input), out));
+    let _ = black_box(Scalar.biquad(state, black_box(input), out));
 }
 
 /// The same for `biquad_real`.
@@ -666,9 +666,9 @@ fn biquad_real_call<T: sdrk::RealSample + BiquadSample>(
     input: &[T],
     out: &mut [T],
 ) where
-    Fallback: BiquadReal<T>,
+    Scalar: BiquadReal<T>,
 {
-    let _ = black_box(Fallback.biquad_real(state, black_box(input), out));
+    let _ = black_box(Scalar.biquad_real(state, black_box(input), out));
 }
 
 /// `biquad` `C32` on noise of the amplitude 0.3; CMSIS-DSP's stereo cascade with re and im as

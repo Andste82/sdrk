@@ -1,29 +1,29 @@
-//! `am_mod`, bit-exact with the fallback (the contract of the kernel is bit-exact,
+//! `am_mod`, bit-exact with the scalar (the contract of the kernel is bit-exact,
 //! `docs/kernels.md`).
 //!
 //! `C32`: `carrier * (1 + depth * x')` with `x'` the clamped input and NaN masked to 0, the pair
-//! `(re, 0)` per sample, the operations of the fallback in its order (two products and a sum
+//! `(re, 0)` per sample, the operations of the scalar in its order (two products and a sum
 //! without fusion).
 //!
 //! - NEON (O2, D2970): `fcmeq` of `x` with itself for the mask, `fmax` / `fmin` with -1 and 1
-//!   instead of the compare-and-select pairs that LLVM makes of the clamp of the fallback, and
+//!   instead of the compare-and-select pairs that LLVM makes of the clamp of the scalar, and
 //!   `st2` of the values with a zero vector for the pairs, two vectors per iteration.
-//! - SIMD128 (O2, D2970): the instructions of the compiled fallback (`f32x4.eq`, `f32x4.pmax` /
+//! - SIMD128 (O2, D2970): the instructions of the compiled scalar (`f32x4.eq`, `f32x4.pmax` /
 //!   `pmin`, `v128.and`, the products and the sum, two shuffles with zero), in blocks of four
 //!   vectors in the loop of `crate::util::groups2`, so that the addresses fold into the offsets
 //!   of the loads and stores (the compiled loop adds every address; O5 replaced the function of
 //!   its own per block, whose call cost more in Cranelift's code than the folding saved).
-//! - x86: the loop of the fallback compiled at the level of the dispatch, which LLVM
-//!   vectorizes as it does the fallback at the level of the build (`maxps`, `minps`,
+//! - x86: the loop of the scalar compiled at the level of the dispatch, which LLVM
+//!   vectorizes as it does the scalar at the level of the build (`maxps`, `minps`,
 //!   `cmpordps`, `andps`, the products and the sum, then `unpcklps` / `unpckhps` with zero or,
 //!   from AVX2 on, `vpmovzxdq`). A hand-written loop of the same instructions, unrolled, gains
 //!   less than 10 % in `llvm-mca` and loses on `skylake` (D2970), so x86 keeps the compiled
 //!   loop: the build with run-time detection runs it at the level of the CPU; with a level fixed
-//!   at compile time it is the code of the fallback.
+//!   at compile time it is the code of the scalar.
 //!
-//! `CQ15`: the `i32` form of the fallback, `re = sat16(c + round_shift(c t, 15))` with
+//! `CQ15`: the `i32` form of the scalar, `re = sat16(c + round_shift(c t, 15))` with
 //! `t = round_shift(m x, 15)` (`c`, `m` the `Q15` gains of carrier and depth, both 0 to 32767;
-//! the proof that this equals the `i64` formula of the contract is at the fallback), on whole
+//! the proof that this equals the `i64` formula of the contract is at the scalar), on whole
 //! vectors of 16-bit lanes: the two rounding products are the rounding high multiplication of
 //! the level (`pmulhrsw`, SSSE3, so SSE4.2, AVX2 and AVX-512 on the AVX2 path; at SSE2 its six
 //! SSE2 instructions of [`crate::util::mulhrs_sse2!`], the same bits, D3008; `sqrdmulh` on
@@ -35,31 +35,31 @@
 //! `(re, 0)` are the zero extension of `re` to 32 bits: `punpcklwd` / `punpckhwd` with zero
 //! (SSE2, SSE4.2), `vpmovzxwd` of each half (AVX2), `zip1` / `zip2` with zero (NEON),
 //! `i32x4.extend_low/high_i16x8_u` (SIMD128). The rest of the call, shorter than one vector, runs
-//! the `i32` loop of the fallback at the level of the dispatch.
+//! the `i32` loop of the scalar at the level of the dispatch.
 
 use fearless_simd::Simd as SimdToken;
 use sdrk_core::kernels::modulate::AmMod;
-use sdrk_core::{C32, CQ15, Fallback, Q15, Result};
+use sdrk_core::{C32, CQ15, Q15, Result, Scalar};
 
 use crate::Simd;
 use crate::level::dispatch_fn;
 use crate::util::check_len;
 
-/// Whether `carrier` and `depth` are valid (`0 ..= 1`); invalid calls go to the fallback for its
+/// Whether `carrier` and `depth` are valid (`0 ..= 1`); invalid calls go to the scalar for its
 /// error.
 #[inline(always)]
 fn valid(carrier: f32, depth: f32) -> bool {
     (0.0..=1.0).contains(&carrier) && (0.0..=1.0).contains(&depth)
 }
 
-/// The `Q15` gain of the fallback: `floor(v * 32768 + 0.5)` limited to 32767 for `v` in
+/// The `Q15` gain of the scalar: `floor(v * 32768 + 0.5)` limited to 32767 for `v` in
 /// `0 ..= 1` (the truncation of a positive value is its floor).
 #[inline(always)]
 fn gain(v: f32) -> i16 {
     ((f64::from(v) * 32768.0 + 0.5) as i32).min(32767) as i16
 }
 
-/// The `C32` value of the fallback, the same operations in the same order.
+/// The `C32` value of the scalar, the same operations in the same order.
 #[inline(always)]
 fn am_f32(carrier: f32, depth: f32, x: f32) -> f32 {
     let mask = 0u32.wrapping_sub(u32::from(!x.is_nan()));
@@ -69,7 +69,7 @@ fn am_f32(carrier: f32, depth: f32, x: f32) -> f32 {
     carrier * u
 }
 
-/// The `CQ15` value of the fallback in `i32`.
+/// The `CQ15` value of the scalar in `i32`.
 #[inline(always)]
 fn am_q15(c: i32, m: i32, x: i16) -> i16 {
     let t = (m * i32::from(x) + (1 << 14)) >> 15;
@@ -99,7 +99,7 @@ fn am_c32_level<S: SimdToken>(
     0
 }
 
-/// The whole `C32` call: the path of the level, then the loop of the fallback at the level of
+/// The whole `C32` call: the path of the level, then the loop of the scalar at the level of
 /// `simd` for the rest (the whole call where the level has no path).
 #[inline(always)]
 fn am_c32<S: SimdToken>(simd: S, carrier: f32, depth: f32, input: &[f32], out: &mut [[f32; 2]]) {
@@ -171,7 +171,7 @@ dispatch_fn!(fn run_cq15(c: i16, m: i16, input: &[i16], out: &mut [[i16; 2]]) =>
 impl AmMod<C32> for Simd {
     fn am_mod(&self, carrier: f32, depth: f32, input: &[f32], output: &mut [C32]) -> Result<()> {
         if !valid(carrier, depth) {
-            return Fallback.am_mod(carrier, depth, input, output);
+            return Scalar.am_mod(carrier, depth, input, output);
         }
         check_len(input.len(), output.len())?;
         run_c32(carrier, depth, input, bytemuck::cast_slice_mut(output));
@@ -182,7 +182,7 @@ impl AmMod<C32> for Simd {
 impl AmMod<CQ15> for Simd {
     fn am_mod(&self, carrier: f32, depth: f32, input: &[Q15], output: &mut [CQ15]) -> Result<()> {
         if !valid(carrier, depth) {
-            return Fallback.am_mod(carrier, depth, input, output);
+            return Scalar.am_mod(carrier, depth, input, output);
         }
         check_len(input.len(), output.len())?;
         run_cq15(
@@ -294,11 +294,11 @@ mod neon {
 
     fearless_simd::kernel!(
         /// `C32` on whole blocks of four samples, two per iteration: `fcmeq` of `x` with itself
-        /// (the mask of the fallback), `fmax` / `fmin` with -1 and 1 (they equal the clamp on
+        /// (the mask of the scalar), `fmax` / `fmin` with -1 and 1 (they equal the clamp on
         /// every value that is not NaN, and the mask takes NaN to `+0` whatever they give), the
         /// `and`, then `depth x'`, `+ 1` and `carrier u` without fusion, and `st2` of the values
         /// with a zero vector writes the pairs `(re, 0)`. The operations and their order are the
-        /// fallback's on every lane, so the bits are the same. Returns the number of samples
+        /// scalar's on every lane, so the bits are the same. Returns the number of samples
         /// done.
         pub(super) fn am_c32(
             t: Neon,
@@ -379,10 +379,10 @@ mod wasm {
         /// whose offsets fold into the `offset` immediates of the loads and stores (before O5 a
         /// function of its own per block did that, at the cost of a call per block in
         /// Cranelift's code), then whole vectors: `f32x4.eq` of `x` with itself (the mask of
-        /// the fallback), `f32x4.pmax` / `f32x4.pmin` with -1 and 1 (the clamp on every value
+        /// the scalar), `f32x4.pmax` / `f32x4.pmin` with -1 and 1 (the clamp on every value
         /// that is not NaN; the mask takes NaN to `+0`), `v128.and`, `depth x'`, `1 + t`,
         /// `carrier u`, and two `i32x4.shuffle` with zero for the pairs `(re, 0)`. The
-        /// operations of the fallback in its order, so the same bits. Returns the number of
+        /// operations of the scalar in its order, so the same bits. Returns the number of
         /// samples done.
         pub(super) fn am_c32(
             t: WasmSimd128,

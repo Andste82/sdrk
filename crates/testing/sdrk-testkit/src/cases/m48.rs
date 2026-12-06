@@ -1,8 +1,8 @@
 //! Suite cases of M48: the kernel `gauss_noise` and its extremes (test 7 of the milestone).
 //!
 //! `gauss_noise_c32` (`C32` and `CQ15`) and `gauss_noise_q15` (`Q15` and `f32`) compare
-//! `Fallback` with `Reference` and the facade with `Fallback` bit for bit, from the start and
-//! after a `seek`, check the index after every call and run `Fallback` and the facade in 20 chunk
+//! `Scalar` with `Reference` and the facade with `Scalar` bit for bit, from the start and
+//! after a `seek`, check the index after every call and run `Scalar` and the facade in 20 chunk
 //! plans (seed 687, chunks of 1 to 300 samples); every chunked run must give the bits of the run
 //! in one call. `extremes_m48` (test 6) checks `sigma` 0 and 9e-31 (flushed: `+0.0` and zeros,
 //! the generator still advances), `sigma` 1e-30 (not flushed), `sigma` 16 (nearly every `Q15`
@@ -20,7 +20,7 @@
 
 use sdrk::Sdrk;
 use sdrk_core::kernels::noise::{GaussNoise, GaussNoiseState};
-use sdrk_core::{C32, CQ15, Error, Fallback, Q15, Reference, Sample};
+use sdrk_core::{C32, CQ15, Error, Q15, Reference, Sample, Scalar};
 
 use super::ensure;
 use crate::arena::Arena;
@@ -86,8 +86,8 @@ fn chunked<T: Sample, K: GaussNoise<T>>(
     Ok(())
 }
 
-/// One type: `Fallback` against `Reference`, the facade against `Fallback`, from index 0 and
-/// from `SEEK`, and 20 chunk plans of `Fallback` and the facade (alternating).
+/// One type: `Scalar` against `Reference`, the facade against `Scalar`, from index 0 and
+/// from `SEEK`, and 20 chunk plans of `Scalar` and the facade (alternating).
 fn one_type<T: Sample>(
     case: &'static str,
     arena: &mut Arena<'_>,
@@ -95,7 +95,7 @@ fn one_type<T: Sample>(
     sigma: f32,
 ) -> Result<(), Failure>
 where
-    Fallback: GaussNoise<T>,
+    Scalar: GaussNoise<T>,
     Reference: GaussNoise<T>,
     Sdrk: GaussNoise<T>,
 {
@@ -107,14 +107,14 @@ where
     let k = c.take::<T>(N)?;
     for start in [0, SEEK] {
         whole(case, &Reference, &mut state(j, sigma, start)?, r)?;
-        whole(case, &Fallback, &mut state(j, sigma, start)?, f)?;
+        whole(case, &Scalar, &mut state(j, sigma, start)?, f)?;
         whole(case, &Sdrk, &mut state(j, sigma, start)?, s)?;
         if let Some(i) = bit_exact(r, f) {
-            return Err(Failure::new(case, "fallback differs from the reference")
+            return Err(Failure::new(case, "scalar differs from the reference")
                 .detail(format_args!("start {start}, sample {i}")));
         }
         if let Some(i) = bit_exact(f, s) {
-            return Err(Failure::new(case, "the facade differs from the fallback")
+            return Err(Failure::new(case, "the facade differs from the scalar")
                 .detail(format_args!("start {start}, sample {i}")));
         }
     }
@@ -125,7 +125,7 @@ where
         let mut st = state(j, sigma, SEEK)?;
         k.fill(T::ZERO);
         if p % 2 == 0 {
-            chunked(case, &Fallback, &mut st, k, plan)?;
+            chunked(case, &Scalar, &mut st, k, plan)?;
         } else {
             chunked(case, &Sdrk, &mut st, k, plan)?;
         }
@@ -161,7 +161,7 @@ fn zero_sigma<T: Sample + PartialEq>(
     is_zero: impl Fn(&T) -> bool,
 ) -> Result<(), Failure>
 where
-    Fallback: GaussNoise<T>,
+    Scalar: GaussNoise<T>,
     Reference: GaussNoise<T>,
     Sdrk: GaussNoise<T>,
 {
@@ -171,10 +171,10 @@ where
     let a = c.take::<T>(64)?;
     let b = c.take::<T>(64)?;
     let want = c.take::<T>(64)?;
-    for who in ["fallback", "reference", "facade"] {
+    for who in ["scalar", "reference", "facade"] {
         let mut st = state(j, sigma, 0)?;
         let call = |st: &mut GaussNoiseState, out: &mut [T]| match who {
-            "fallback" => whole(CASE, &Fallback, st, out),
+            "scalar" => whole(CASE, &Scalar, st, out),
             "reference" => whole(CASE, &Reference, st, out),
             _ => whole(CASE, &Sdrk, st, out),
         };
@@ -196,7 +196,7 @@ where
     Ok(())
 }
 
-/// The largest index `u64::MAX` of one type: `Fallback`, `Reference` and the facade agree there,
+/// The largest index `u64::MAX` of one type: `Scalar`, `Reference` and the facade agree there,
 /// and the run equals the run of a fresh state from `wrapped`, the index the generator position
 /// `d · u64::MAX` (wrapping) belongs to: `u64::MAX` for real types (`d = 1`), `u64::MAX − 2^63`
 /// for complex types (`2 · u64::MAX = 2^64 − 2`). A real run continues with sample 0 after the
@@ -204,7 +204,7 @@ where
 /// the samples after the first are also compared with a fresh run from index 0.
 fn largest_index<T: Sample>(arena: &mut Arena<'_>, j: u64, complex: bool) -> Result<(), Failure>
 where
-    Fallback: GaussNoise<T>,
+    Scalar: GaussNoise<T>,
     Reference: GaussNoise<T>,
     Sdrk: GaussNoise<T>,
 {
@@ -216,24 +216,14 @@ where
     let s = c.take::<T>(64)?;
     let w = c.take::<T>(64)?;
     whole(CASE, &Reference, &mut state(j, 1.0, u64::MAX)?, a)?;
-    whole(CASE, &Fallback, &mut state(j, 1.0, u64::MAX)?, b)?;
+    whole(CASE, &Scalar, &mut state(j, 1.0, u64::MAX)?, b)?;
     whole(CASE, &Sdrk, &mut state(j, 1.0, u64::MAX)?, s)?;
     ensure(
         bit_exact(a, b).is_none() && bit_exact(b, s).is_none(),
-        || {
-            Failure::new(
-                CASE,
-                "index u64::MAX: fallback, reference and facade differ",
-            )
-        },
+        || Failure::new(CASE, "index u64::MAX: scalar, reference and facade differ"),
     )?;
     if complex {
-        whole(
-            CASE,
-            &Fallback,
-            &mut state(j, 1.0, u64::MAX - (1 << 63))?,
-            w,
-        )?;
+        whole(CASE, &Scalar, &mut state(j, 1.0, u64::MAX - (1 << 63))?, w)?;
         if let Some(i) = bit_exact(a, w) {
             return Err(
                 Failure::new(CASE, "complex index u64::MAX differs from u64::MAX - 2^63")
@@ -241,7 +231,7 @@ where
             );
         }
     } else {
-        whole(CASE, &Fallback, &mut state(j, 1.0, 0)?, w)?;
+        whole(CASE, &Scalar, &mut state(j, 1.0, 0)?, w)?;
         let (_, after) = a.split_at(1);
         let (head, _) = w.split_at(after.len());
         if let Some(i) = bit_exact(after, head) {
@@ -273,12 +263,9 @@ pub(super) fn extremes_m48(arena: &mut Arena<'_>) -> Result<(), Failure> {
     let x = c.take::<f32>(64)?;
     let xf = c.take::<f32>(64)?;
     whole(CASE, &Reference, &mut state(18, 1e-30, 0)?, x)?;
-    whole(CASE, &Fallback, &mut state(18, 1e-30, 0)?, xf)?;
+    whole(CASE, &Scalar, &mut state(18, 1e-30, 0)?, xf)?;
     ensure(bit_exact(x, xf).is_none(), || {
-        Failure::new(
-            CASE,
-            "sigma 1e-30: fallback differs from the reference (f32)",
-        )
+        Failure::new(CASE, "sigma 1e-30: scalar differs from the reference (f32)")
     })?;
     ensure(
         x.iter()
@@ -294,7 +281,7 @@ pub(super) fn extremes_m48(arena: &mut Arena<'_>) -> Result<(), Failure> {
         Failure::new(CASE, "sigma 1e-30 is flushed")
     })?;
     let q = c.take::<Q15>(64)?;
-    whole(CASE, &Fallback, &mut state(19, 1e-30, 0)?, q)?;
+    whole(CASE, &Scalar, &mut state(19, 1e-30, 0)?, q)?;
     ensure(q.iter().all(|v| v.0 == 0), || {
         Failure::new(CASE, "sigma 1e-30 gives a Q15 value other than 0")
     })?;
@@ -307,9 +294,9 @@ pub(super) fn extremes_m48(arena: &mut Arena<'_>) -> Result<(), Failure> {
     let q = c.take::<Q15>(N)?;
     let qf = c.take::<Q15>(N)?;
     whole(CASE, &Reference, &mut state(20, 16.0, 0)?, q)?;
-    whole(CASE, &Fallback, &mut state(20, 16.0, 0)?, qf)?;
+    whole(CASE, &Scalar, &mut state(20, 16.0, 0)?, qf)?;
     ensure(bit_exact(q, qf).is_none(), || {
-        Failure::new(CASE, "sigma 16: fallback differs from the reference (Q15)")
+        Failure::new(CASE, "sigma 16: scalar differs from the reference (Q15)")
     })?;
     let clipped = q
         .iter()
@@ -322,9 +309,9 @@ pub(super) fn extremes_m48(arena: &mut Arena<'_>) -> Result<(), Failure> {
     let x = c.take::<f32>(N)?;
     let xf = c.take::<f32>(N)?;
     whole(CASE, &Reference, &mut state(21, 16.0, 0)?, x)?;
-    whole(CASE, &Fallback, &mut state(21, 16.0, 0)?, xf)?;
+    whole(CASE, &Scalar, &mut state(21, 16.0, 0)?, xf)?;
     ensure(bit_exact(x, xf).is_none(), || {
-        Failure::new(CASE, "sigma 16: fallback differs from the reference (f32)")
+        Failure::new(CASE, "sigma 16: scalar differs from the reference (f32)")
     })?;
     let zmax = 830_729.0_f32 / 8192.0;
     ensure(
@@ -346,14 +333,14 @@ pub(super) fn extremes_m48(arena: &mut Arena<'_>) -> Result<(), Failure> {
     // An empty output changes nothing and does not fix the type.
     let mut st = state(17, 1.0, 5)?;
     let before = st;
-    Fallback.gauss_noise(&mut st, &mut [] as &mut [C32])?;
+    Scalar.gauss_noise(&mut st, &mut [] as &mut [C32])?;
     ensure(st == before, || {
         Failure::new(CASE, "an empty output changes the state")
     })?;
-    Fallback.gauss_noise(&mut st, &mut [0.0f32; 4])?;
+    Scalar.gauss_noise(&mut st, &mut [0.0f32; 4])?;
 
     // A type change is InvalidState; reset clears the type.
-    let r = Fallback.gauss_noise(&mut st, &mut [C32::default(); 4]);
+    let r = Scalar.gauss_noise(&mut st, &mut [C32::default(); 4]);
     ensure(matches!(r, Err(Error::InvalidState(_))), || {
         Failure::new(CASE, "a type change is not InvalidState")
     })?;
@@ -361,7 +348,7 @@ pub(super) fn extremes_m48(arena: &mut Arena<'_>) -> Result<(), Failure> {
         Failure::new(CASE, "a refused call moves the index")
     })?;
     st.reset();
-    Fallback.gauss_noise(&mut st, &mut [C32::default(); 4])?;
+    Scalar.gauss_noise(&mut st, &mut [C32::default(); 4])?;
 
     // Invalid sigma values.
     for sigma in [

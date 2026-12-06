@@ -2,8 +2,8 @@
 //!
 //! The common interleaved formats (`U8`, `I8` and little-endian `I16` with the full container
 //! as valid bits, power-of-two full scale, no I/Q swap) run vectorised; every other format and
-//! every invalid call is handed to the fallback, which also produces the error values. All
-//! paths are bit-exact with the fallback: the scale factors are powers of two and every result
+//! every invalid call is handed to the scalar, which also produces the error values. All
+//! paths are bit-exact with the scalar: the scale factors are powers of two and every result
 //! (`x * 2^-15`, `x * 2^-7`, `(u - 127.5) * 2^-7`) is representable in `f32`, so any sequence of
 //! operations whose intermediate values are exact gives the bits of the specification. No path
 //! produces `-0.0` (`x = 0` gives `+0.0`, and `U8` has no zero).
@@ -33,7 +33,7 @@
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
 use sdrk_core::kernels::convert::{Convert, ConvertReal};
-use sdrk_core::{C32, CQ15, ComplexSample, Fallback, Q15, Result};
+use sdrk_core::{C32, CQ15, ComplexSample, Q15, Result, Scalar};
 use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
 
 use crate::Simd;
@@ -115,7 +115,7 @@ fn fast_kind_real(format: &SampleFormat) -> Option<Kind> {
 }
 
 /// The number of samples if `input_len` bytes and `output_len` samples are valid for the fast
-/// path (whole samples and enough room), else `None` so that the fallback reports the error.
+/// path (whole samples and enough room), else `None` so that the scalar reports the error.
 fn fast_samples(kind: Kind, input_len: usize, output_len: usize) -> Option<usize> {
     let per_sample = 2 * kind.width();
     if !input_len.is_multiple_of(per_sample) {
@@ -889,13 +889,13 @@ impl Convert<C32> for Simd {
     #[inline(never)]
     fn convert(&self, format: &SampleFormat, input: &[u8], output: &mut [C32]) -> Result<usize> {
         let Some(kind) = fast_kind(format) else {
-            return Fallback.convert(format, input, output);
+            return Scalar.convert(format, input, output);
         };
         let Some(samples) = fast_samples(kind, input.len(), output.len()) else {
-            return Fallback.convert(format, input, output);
+            return Scalar.convert(format, input, output);
         };
         let Some(out) = output.get_mut(..samples) else {
-            return Fallback.convert(format, input, output);
+            return Scalar.convert(format, input, output);
         };
         f32_run(kind, input, bytemuck::cast_slice_mut(out));
         Ok(samples)
@@ -907,13 +907,13 @@ impl Convert<CQ15> for Simd {
     #[inline(never)]
     fn convert(&self, format: &SampleFormat, input: &[u8], output: &mut [CQ15]) -> Result<usize> {
         let Some(kind) = fast_kind(format) else {
-            return Fallback.convert(format, input, output);
+            return Scalar.convert(format, input, output);
         };
         let Some(samples) = fast_samples(kind, input.len(), output.len()) else {
-            return Fallback.convert(format, input, output);
+            return Scalar.convert(format, input, output);
         };
         let Some(out) = output.get_mut(..samples) else {
-            return Fallback.convert(format, input, output);
+            return Scalar.convert(format, input, output);
         };
         let out: &mut [i16] = bytemuck::cast_slice_mut(out);
         match kind {
@@ -941,7 +941,7 @@ fn complex_of(kind: Kind) -> &'static SampleFormat {
 /// `convert_real` to `Q15` of a real format with a vector path: the values in pairs through `convert`
 /// of the interleaved format (so that each level path has one call site, which LLVM inlines;
 /// with two it calls them out of line, about 25 instructions more per call at SSE4.2), an odd
-/// last value through the fallback.
+/// last value through the scalar.
 fn real_in<T: ComplexSample>(
     format: &SampleFormat,
     input: &[u8],
@@ -949,16 +949,16 @@ fn real_in<T: ComplexSample>(
 ) -> Result<usize>
 where
     Simd: Convert<T>,
-    Fallback: ConvertReal<T::Real>,
+    Scalar: ConvertReal<T::Real>,
 {
     let Some(kind) = fast_kind_real(format) else {
-        return Fallback.convert_real(format, input, output);
+        return Scalar.convert_real(format, input, output);
     };
     let Some(samples) = fast_samples_real(kind, input.len(), output.len()) else {
-        return Fallback.convert_real(format, input, output);
+        return Scalar.convert_real(format, input, output);
     };
     let Some(out) = output.get_mut(..samples) else {
-        return Fallback.convert_real(format, input, output);
+        return Scalar.convert_real(format, input, output);
     };
     let pairs = samples / 2;
     let (out, last) = out.split_at_mut(2 * pairs);
@@ -969,7 +969,7 @@ where
         bytemuck::cast_slice_mut::<_, T>(out),
     )?;
     if !last.is_empty() {
-        Fallback.convert_real(format, rest, last)?;
+        Scalar.convert_real(format, rest, last)?;
     }
     Ok(samples)
 }
@@ -978,8 +978,8 @@ impl ConvertReal<f32> for Simd {
     // Every value converts on its own, so the whole call goes to the values path of `convert`
     // (`f32_in`, the scalar formulas after the last whole vector), an odd count included.
     // Through `convert` of the interleaved format (`real_in`) the call paid for a second test
-    // of the format and the frame that keeps the odd last value for the fallback: `RS16` at
-    // `avx2` took 0.22 against 0.21 simulated cycles per sample of the fallback on `znver3`.
+    // of the format and the frame that keeps the odd last value for the scalar: `RS16` at
+    // `avx2` took 0.22 against 0.21 simulated cycles per sample of the scalar on `znver3`.
     fn convert_real(
         &self,
         format: &SampleFormat,
@@ -987,13 +987,13 @@ impl ConvertReal<f32> for Simd {
         output: &mut [f32],
     ) -> Result<usize> {
         let Some(kind) = fast_kind_real(format) else {
-            return Fallback.convert_real(format, input, output);
+            return Scalar.convert_real(format, input, output);
         };
         let Some(samples) = fast_samples_real(kind, input.len(), output.len()) else {
-            return Fallback.convert_real(format, input, output);
+            return Scalar.convert_real(format, input, output);
         };
         let Some(out) = output.get_mut(..samples) else {
-            return Fallback.convert_real(format, input, output);
+            return Scalar.convert_real(format, input, output);
         };
         f32_real_run(kind, input, out);
         Ok(samples)

@@ -1,6 +1,6 @@
 //! Tests of the M45 kernel `channelize` of `sdrk-core`: the construction rules, timing, the
 //! consumption rule and `max_input_for_output`, the definition (an f64 sum written here,
-//! independent of the polyphase form) for every channel count, `Fallback` against `Reference`,
+//! independent of the polyphase form) for every channel count, `Scalar` against `Reference`,
 //! block-size invariance with 20 chunk plans (seed 662, also with limited output space), the
 //! history length, `reset`, the extreme inputs (silence, full scale, NaN, infinities, huge values)
 //! and the thread-safety of the public types. The comparison with `Reference` runs only with the
@@ -18,7 +18,7 @@
 
 use sdrk_core::kernels::channelize::{Channelize, ChannelizeState, history_len};
 use sdrk_core::kernels::fft::FftPlan;
-use sdrk_core::{C32, Delay, Error, Fallback, Progress, Ratio, Timing};
+use sdrk_core::{C32, Delay, Error, Progress, Ratio, Scalar, Timing};
 use sdrk_device::{ErrorKind, SdrkError};
 
 /// The seed of the chunk plans (M45: chunk invariance of the kernel); plan `k` uses
@@ -247,7 +247,7 @@ fn consumption_follows_the_output_space() {
     let mut st = state(&taps, 16);
     // No output space: the first 7 samples of the hop are taken, the 8th would complete it.
     assert_eq!(st.max_input_for_output(0), 7);
-    let p = Fallback.channelize(&mut st, &input, &mut []).unwrap();
+    let p = Scalar.channelize(&mut st, &input, &mut []).unwrap();
     assert_eq!(
         p,
         Progress {
@@ -257,7 +257,7 @@ fn consumption_follows_the_output_space() {
     );
     assert_eq!(st.phase(), 7);
     // Again without space: nothing more.
-    let p = Fallback.channelize(&mut st, &input[7..], &mut []).unwrap();
+    let p = Scalar.channelize(&mut st, &input[7..], &mut []).unwrap();
     assert_eq!(
         p,
         Progress {
@@ -268,7 +268,7 @@ fn consumption_follows_the_output_space() {
     // Two steps of space: two hops complete (1 + 8 samples), then 7 of the third.
     assert_eq!(st.max_input_for_output(2), 16);
     let mut out = vec![C32::default(); 32];
-    let p = Fallback.channelize(&mut st, &input[7..], &mut out).unwrap();
+    let p = Scalar.channelize(&mut st, &input[7..], &mut out).unwrap();
     assert_eq!(
         p,
         Progress {
@@ -278,12 +278,12 @@ fn consumption_follows_the_output_space() {
     );
     assert_eq!((st.phase(), st.odd_step()), (7, false));
     // Short input: all of it, no output.
-    let p = Fallback
+    let p = Scalar
         .channelize(&mut st, &input[23..23], &mut out)
         .unwrap();
     assert_eq!(p, Progress::default());
     // An output that is not a multiple of M.
-    let e = Fallback
+    let e = Scalar
         .channelize(&mut st, &input, &mut [C32::default(); 20])
         .unwrap_err();
     assert_eq!(
@@ -297,14 +297,14 @@ fn consumption_follows_the_output_space() {
 }
 
 #[test]
-fn the_fallback_follows_the_definition_for_every_channel_count() {
+fn the_scalar_follows_the_definition_for_every_channel_count() {
     let mut rng = Rng::new(SEED + 1);
     for (m, l) in CONFIGS {
         let taps = random_taps(&mut rng, m, l);
         let n = (m * l * 3).max(2048);
         let input = noise(&mut rng, n, 0.7);
         let want = definition(&taps, &input, m);
-        let got = run_whole(&Fallback, &mut state(&taps, m), &input);
+        let got = run_whole(&Scalar, &mut state(&taps, m), &input);
         let snr = snr_db(&want, &got);
         assert!(snr >= 120.0, "M {m}, L {l}: {snr:.1} dB");
     }
@@ -326,7 +326,7 @@ fn a_tone_on_a_channel_centre_appears_on_that_channel() {
                     C32::new(theta.cos() as f32, theta.sin() as f32)
                 })
                 .collect();
-            let out = run_whole(&Fallback, &mut state(&taps, m), &input);
+            let out = run_whole(&Scalar, &mut state(&taps, m), &input);
             let last = &out[out.len() - m..];
             for (j, y) in last.iter().enumerate() {
                 let p = f64::from(y.norm_sqr());
@@ -342,7 +342,7 @@ fn a_tone_on_a_channel_centre_appears_on_that_channel() {
 
 #[cfg(feature = "reference")]
 #[test]
-fn fallback_and_reference_agree_within_the_contract() {
+fn scalar_and_reference_agree_within_the_contract() {
     use sdrk_core::Reference;
     let mut rng = Rng::new(SEED + 2);
     for (m, l) in CONFIGS {
@@ -350,7 +350,7 @@ fn fallback_and_reference_agree_within_the_contract() {
         let input = noise(&mut rng, 2 * m * l + 3 * m, 0.7);
         let want = definition(&taps, &input, m);
         let r = run_whole(&Reference, &mut state(&taps, m), &input);
-        let f = run_whole(&Fallback, &mut state(&taps, m), &input);
+        let f = run_whole(&Scalar, &mut state(&taps, m), &input);
         // The reference is the f64 model rounded once.
         assert!(snr_db(&want, &r) >= 140.0, "M {m}: {}", snr_db(&want, &r));
         let rr: Vec<(f64, f64)> = r
@@ -394,7 +394,7 @@ fn run_chunked(st: &mut State, input: &[C32], k: u64) -> Vec<C32> {
         let room = rng.below(5);
         let mut out = vec![C32::default(); room * m];
         let max = st.max_input_for_output(room);
-        let p = Fallback
+        let p = Scalar
             .channelize(st, &input[pos..pos + size], &mut out)
             .unwrap();
         assert_eq!(p.consumed, size.min(max));
@@ -416,7 +416,7 @@ fn block_size_invariance_with_20_chunk_plans() {
         let taps = random_taps(&mut rng, m, l);
         let input = noise(&mut rng, 6000, 0.7);
         let mut whole_state = state(&taps, m);
-        let whole = run_whole(&Fallback, &mut whole_state, &input);
+        let whole = run_whole(&Scalar, &mut whole_state, &input);
         for k in 0..20 {
             let mut st = state(&taps, m);
             let got = run_chunked(&mut st, &input, 100 * j as u64 + k);
@@ -435,7 +435,7 @@ fn the_output_does_not_depend_on_the_history_length() {
     for (m, l) in [(4usize, 4usize), (16, 8), (32, 5)] {
         let taps = random_taps(&mut rng, m, l);
         let input = noise(&mut rng, 3000, 0.7);
-        let want = run_whole(&Fallback, &mut state(&taps, m), &input);
+        let want = run_whole(&Scalar, &mut state(&taps, m), &input);
         for hist in [m * l, m * l + 1, m * l + m / 2, 3 * m * l + 5] {
             let mut st = ChannelizeState::new(
                 taps.clone(),
@@ -445,7 +445,7 @@ fn the_output_does_not_depend_on_the_history_length() {
             )
             .unwrap();
             assert_eq!(
-                bits(&run_whole(&Fallback, &mut st, &input)),
+                bits(&run_whole(&Scalar, &mut st, &input)),
                 bits(&want),
                 "{hist}"
             );
@@ -458,14 +458,14 @@ fn reset_restarts_at_hop_zero() {
     let mut rng = Rng::new(SEED + 6);
     let taps = random_taps(&mut rng, 16, 8);
     let input = noise(&mut rng, 1000, 0.7);
-    let fresh = run_whole(&Fallback, &mut state(&taps, 16), &input);
+    let fresh = run_whole(&Scalar, &mut state(&taps, 16), &input);
     let mut st = state(&taps, 16);
-    run_whole(&Fallback, &mut st, &input[..333]);
+    run_whole(&Scalar, &mut st, &input[..333]);
     assert_eq!(st.phase(), 333 % 8);
     st.reset();
     assert_eq!((st.phase(), st.odd_step()), (0, false));
     assert!(st.history().iter().all(|v| *v == C32::default()));
-    assert_eq!(bits(&run_whole(&Fallback, &mut st, &input)), bits(&fresh));
+    assert_eq!(bits(&run_whole(&Scalar, &mut st, &input)), bits(&fresh));
 }
 
 #[test]
@@ -474,7 +474,7 @@ fn silence_gives_exact_zeros() {
         let mut rng = Rng::new(SEED + 7);
         let taps = random_taps(&mut rng, m, l);
         let out = run_whole(
-            &Fallback,
+            &Scalar,
             &mut state(&taps, m),
             &vec![C32::default(); 4 * m * l],
         );
@@ -497,7 +497,7 @@ fn full_scale_stays_finite_and_bounded() {
                 C32::new(s, -s)
             })
             .collect();
-        let out = run_whole(&Fallback, &mut state(&taps, m), &input);
+        let out = run_whole(&Scalar, &mut state(&taps, m), &input);
         let bound = gain * core::f32::consts::SQRT_2 * 1.0001;
         assert!(out.iter().all(|v| v.norm_sqr().sqrt() <= bound), "M {m}");
     }
@@ -522,7 +522,7 @@ fn non_finite_input_spoils_only_the_steps_that_read_it() {
             let mut input = noise(&mut rng, 6 * m * l, 0.5);
             let at = 2 * m * l + 3 + i;
             input[at] = C32::new(v, if i % 2 == 0 { 0.25 } else { v });
-            let out = run_whole(&Fallback, &mut state(&taps, m), &input);
+            let out = run_whole(&Scalar, &mut state(&taps, m), &input);
             let steps = out.len() / m;
             let spoiled = steps_reading(at, m, l, steps);
             for (s, group) in out.chunks_exact(m).enumerate() {
@@ -535,7 +535,7 @@ fn non_finite_input_spoils_only_the_steps_that_read_it() {
             }
             // The steps after the window are exactly those of the input without the value.
             input[at] = C32::default();
-            let clean = run_whole(&Fallback, &mut state(&taps, m), &input);
+            let clean = run_whole(&Scalar, &mut state(&taps, m), &input);
             assert_eq!(
                 bits(&out[spoiled.end * m..]),
                 bits(&clean[spoiled.end * m..]),
@@ -570,7 +570,7 @@ fn a_small_bank_hands_out_no_fft_plan() {
     let st = state(&taps[..16 * 4], 16);
     let plan = st.plan().expect("16 channels use the FFT kernel");
     let mut data = vec![C32::new(1.0, 0.0); 16];
-    Fallback
+    Scalar
         .fft(plan, &mut data, Direction::Forward, Scaling::Default)
         .unwrap();
     assert!((data[0].re - 16.0).abs() < 1e-5 && data[1].re.abs() < 1e-5);

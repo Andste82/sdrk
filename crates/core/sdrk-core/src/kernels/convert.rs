@@ -3,7 +3,7 @@
 //! The effective integer value `e` of every component follows `docs/device.md`
 //! (byte order, alignment, sign extension, packing, I/Q swap, planar layout).
 //! The mapping to amplitude and to Q15 is exact and identical in the reference
-//! and the fallback (see `docs/kernels.md`).
+//! and the scalar (see `docs/kernels.md`).
 
 use bytemuck::try_cast_slice;
 use sdrk_device::{Container, Endian, FullScale, Layout, SampleFormat};
@@ -14,12 +14,12 @@ use crate::types::{C32, CQ15, ComplexSample, RealSample};
 /// Decodes complex samples from raw bytes (layout `Interleaved` or `Planar`).
 ///
 /// ```
-/// use sdrk_core::{kernels::convert::Convert, Fallback, CQ15, Q15};
+/// use sdrk_core::{kernels::convert::Convert, Scalar, CQ15, Q15};
 /// use sdrk_device::formats;
 ///
 /// // One CU8 sample: I = 255, Q = 0 (zero is at 127.5).
 /// let mut out = [CQ15::default()];
-/// let n = Fallback.convert(&formats::CU8, &[255, 0], &mut out)?;
+/// let n = Scalar.convert(&formats::CU8, &[255, 0], &mut out)?;
 /// assert_eq!(n, 1);
 /// assert_eq!(out[0], CQ15 { re: Q15(32640), im: Q15(-32640) });
 /// # Ok::<(), sdrk_core::Error>(())
@@ -38,11 +38,11 @@ pub trait Convert<T: ComplexSample> {
 /// Decodes real samples from raw bytes (layout `Real`).
 ///
 /// ```
-/// use sdrk_core::{kernels::convert::ConvertReal, Fallback, Q15};
+/// use sdrk_core::{kernels::convert::ConvertReal, Scalar, Q15};
 /// use sdrk_device::formats;
 ///
 /// let mut out = [Q15(0); 2];
-/// let n = Fallback.convert_real(&formats::RS16, &[0x00, 0x40, 0x00, 0xC0], &mut out)?;
+/// let n = Scalar.convert_real(&formats::RS16, &[0x00, 0x40, 0x00, 0xC0], &mut out)?;
 /// assert_eq!((n, out), (2, [Q15(16384), Q15(-16384)]));
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -145,12 +145,12 @@ pub(crate) fn plan(
 /// Encodes complex samples into raw bytes of a device format (the inverse of [`Convert`]).
 ///
 /// ```
-/// use sdrk_core::{kernels::convert::ConvertOut, Fallback, C32};
+/// use sdrk_core::{kernels::convert::ConvertOut, Scalar, C32};
 /// use sdrk_device::formats;
 ///
 /// // Zero is at 127.5 for `U8`: 0.0 rounds to the even neighbour 128, -1.0 gives 0.
 /// let mut bytes = [0u8; 2];
-/// let n = Fallback.convert_out(&formats::CU8, &[C32::new(0.0, -1.0)], &mut bytes)?;
+/// let n = Scalar.convert_out(&formats::CU8, &[C32::new(0.0, -1.0)], &mut bytes)?;
 /// assert_eq!((n, bytes), (2, [128, 0]));
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
@@ -173,11 +173,11 @@ pub trait ConvertOut<T: ComplexSample> {
 /// Encodes real samples into raw bytes (layout `Real`).
 ///
 /// ```
-/// use sdrk_core::{kernels::convert::ConvertOutReal, Fallback, Q15};
+/// use sdrk_core::{kernels::convert::ConvertOutReal, Scalar, Q15};
 /// use sdrk_device::formats;
 ///
 /// let mut bytes = [0u8; 4];
-/// let n = Fallback.convert_out_real(&formats::RS16, &[Q15(16384), Q15(-16384)], &mut bytes)?;
+/// let n = Scalar.convert_out_real(&formats::RS16, &[Q15(16384), Q15(-16384)], &mut bytes)?;
 /// assert_eq!((n, bytes), (4, [0x00, 0x40, 0x00, 0xC0]));
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```

@@ -122,6 +122,7 @@ Also faster: `symbol_demap_qam256_block` at `neon` 5.04 / 4.03 (before 6.06 / 4.
 | 5 | `qam_soft_bits` 256- and 1024-QAM at `simd128` (D3367): transposes with x86 shuffles of their own, the masked absolute value | 0.47 / 0.41 and 0.52 / 0.43 |
 | 6 | `add` `CQ15`, `add_real` `Q15` at `simd128` (D3368): the switch removed; the SIMD path as it stood was slower than the fallback, its loop and the call fixed | the switch removed; as it stood 0.39 / 0.32 and 0.20 / 0.17 (slower than the fallback on both models); with the loop of 128 values 0.39 / 0.28 and 0.20 / 0.14, faster on `alderlake`, 2 to 3 % slower on `znver3` (IO5-4); the inlined entries were slower on `znver3` and are reverted |
 | 7 | Full CI measurement of `sse2`, `neon`, `simd128` (47620051355) and of the `add` entries (47622714539; the inlined entries 47623602587, reverted), records merged, tables, docs, the pull request | pull request #233 |
+| 8 | Independent review of the pull request (no switch to the fallback, no special case by input or entry name, no re-pointed reference; the committed records against the CI artifacts) | one stale sentence in `kernels.md` (`qam_soft_bits`: "otherwise the fallback, D1538") brought in line with D3365 to D3367; IO5-4 stays for the maintainer's decision |
 
 ### Not done
 

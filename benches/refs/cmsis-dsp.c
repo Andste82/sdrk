@@ -1,6 +1,6 @@
 /*
  * Handles and loops around CMSIS-DSP 1.18.0 functions (generic C, built with __GNUC_PYTHON__
- * and ARM_MATH_LOOPUNROLL like cmsis-biquad.c) for the scalar references of the scalar
+ * and ARM_MATH_LOOPUNROLL like cmsis-biquad.c) for the scalar references of the fallback
  * round (benches/cref-sys, module `cmsis_dsp`). benches/refs/build.sh compiles this file and
  * the CMSIS-DSP sources once per SIMD level with the flags of that level into
  * libcmsisdsp-<level>.a. The vector functions of CMSIS-DSP (conversions, products, magnitudes,

@@ -2,7 +2,7 @@
 
 > Plan: [O4](O4-simd128-cycles.md) (`simd128` in cycles per sample) · Issue: #228 · Open items: IO4-4, IO4-6, IO4-7 (updated), IO5-1 (closed), IO5-2 (closed), IO5-3 (closed), IO5-4 (closed), IO5-5 (closed) (O5b, closing round)
 
-> **Closing round (2026-12-06):** the maintainer's order of 2026-12-06 (in English: "yes, do it that way"): IO5-5 done (D3371), IO5-4 closed as accepted (D3372), the doc follow-ups of the review of pull request #229; branch `o5-closing`, pull request @@PR@@. See [Closing round](#closing-round). Issue #228 is closed after the merge.
+> **Closing round (2026-12-06):** the maintainer's order of 2026-12-06 (in English: "yes, do it that way"): IO5-5 done (D3371), IO5-4 closed as accepted (D3372), the doc follow-ups of the review of pull request #229; branch `o5-closing`, pull request #237. See [Closing round](#closing-round). Issue #228 is closed after the merge.
 
 > **O5b (2026-12-06):** the maintainer's order of 2026-12-06 ("machen"): the remaining switches of SIMD entries to the scalar replaced by real SIMD paths; branch `opt-round-5b`, pull request #233; D3364 to D3368. See [O5b](#o5b-the-remaining-switches-to-the-scalar).
 
@@ -134,7 +134,7 @@ Also faster: `symbol_demap_qam256_block` at `neon` 5.04 / 4.03 (before 6.06 / 4.
 
 ## Closing round
 
-The maintainer's order of 2026-12-06 (in English: "yes, do it that way") on the proposal for one closing pull request of the round, with review: (1) IO5-5, (2) IO5-4 closed as accepted, (5) the doc follow-ups of the independent review of pull request #229. Branch `o5-closing`, pull request @@PR@@.
+The maintainer's order of 2026-12-06 (in English: "yes, do it that way") on the proposal for one closing pull request of the round, with review: (1) IO5-5, (2) IO5-4 closed as accepted, (5) the doc follow-ups of the independent review of pull request #229. Branch `o5-closing`, pull request #237.
 
 ### Results
 
@@ -161,5 +161,5 @@ The paths (D3371): at `sse4.2` 1024-QAM is the transposed form of SSE2 (D3366); 
 | 3 | The paths (D3371), local `cargo measure qam_soft_bits` at `sse4.2`, `avx2` and `avx512`, `tests/qam.rs` at the three levels | faster than the scalar on both models of each level |
 | 4 | IO5-4 closed as accepted (D3372) | |
 | 5 | The doc follow-ups of the review of #229 | |
-| 6 | CI measurement 47702342143, records merged, tables, docs, the pull request | pull request @@PR@@ |
-| 7 | Independent review (no switch to the scalar, no special case, no re-pointed reference; the records against the CI artifact) | @@REVIEW@@ |
+| 6 | CI measurement 47702342143, records merged, tables, docs, the pull request | pull request #237 |
+| 7 | Independent review (no switch to the scalar, no special case, no re-pointed reference; the records against the CI artifact) | no switch to the scalar (every new arm of `level_path` calls a SIMD path), no special case by input or entry name, no test, limit, reference or tolerance changed; the 105 merged records equal the artifact of the CI run; three intra-doc links to the removed `recursion` fixed |

@@ -759,7 +759,7 @@ mod x86 {
     );
 
     /// The 1024-QAM path of SSE2 and SSE4.2 (the same code; at SSE4.2 since the closing round
-    /// of O5, D3371, before that the compiler's loop of [`super::recursion`]): the recursion per
+    /// of O5, D3371, before that the compiler's loop of the recursion (`recursion`, removed)): the recursion per
     /// component lane (`t_0 = x c`, `t_i = 2^(5 - i) - |t_(i - 1)|`, the absolute value as a
     /// mask of the sign bit), the first four soft bits of the four components transposed
     /// (`unpcklps`, `unpckhps`, `movlhps`, `movhlps`: eight shuffles) and stored at `o[5 j]`, and
@@ -845,7 +845,7 @@ mod x86 {
     }
 
     /// The transpose of four 8-lane vectors per 128-bit lane: `vshufps` alone (`0x44` and `0xee`
-    /// pair the halves, `0x88` and `0xdd` the lanes), each stage kept apart by [`opaque!`].
+    /// pair the halves, `0x88` and `0xdd` the lanes), each stage kept apart by `opaque!`.
     /// Lane `l` of 128-bit lane `h` of result `k` is lane `k` of 128-bit lane `h` of input `l`.
     macro_rules! transpose8 {
         ($a:expr, $b:expr, $c:expr, $d:expr) => {{
@@ -864,9 +864,9 @@ mod x86 {
 
     fearless_simd::kernel!(
         /// 256-QAM at AVX2 (round O5, D3371; before it the compiler's loop of
-        /// [`super::recursion`], which tied with the scalar): eight components per step, the
+        /// the recursion (`recursion`, removed), which tied with the scalar): eight components per step, the
         /// recursion per component lane, the four streams transposed per 128-bit lane by
-        /// [`transpose8!`] (eight `vshufps`), which leaves components `j` and `j + 4` in result
+        /// `transpose8!` (eight `vshufps`), which leaves components `j` and `j + 4` in result
         /// `j`; `vinsertf128` and `vperm2f128` put components `2 m` and `2 m + 1` together for
         /// four 8-lane stores. The compiler's loop took 16 shuffles and 4 blends per step.
         pub(crate) fn qam256_avx2(t: Avx2, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
@@ -908,8 +908,8 @@ mod x86 {
 
     fearless_simd::kernel!(
         /// 1024-QAM at AVX2 (round O5, D3371; before it the compiler's loop of
-        /// [`super::recursion`]): the SSE2 path of [`qam1024_sse!`] on eight components per
-        /// step. The first four streams are transposed per 128-bit lane by [`transpose8!`]
+        /// the recursion (`recursion`, removed)): the SSE2 path of `qam1024_sse!` on eight components per
+        /// step. The first four streams are transposed per 128-bit lane by `transpose8!`
         /// (result `j` holds the four soft bits of component `j` in its lower and of component
         /// `j + 4` in its upper 128 bits), stored as 4-lane vectors at `o[5 j]` and
         /// `o[5 (j + 4)]` (the upper halves by `vextractf128` to memory); the fifth stream is
@@ -984,7 +984,7 @@ mod x86 {
 
     fearless_simd::kernel!(
         /// 256-QAM at AVX-512 (round O5, D3371; before it the compiler's loop of
-        /// [`super::recursion`], which tied with the scalar): the form the compiler finds for
+        /// the recursion (`recursion`, removed), which tied with the scalar): the form the compiler finds for
         /// the scalar, `v` and `t_1` in 8-lane vectors packed into `[v | t_1]` by
         /// `vinsertf64x4`, `[t_2 | t_3]` by two steps of the recursion on the packed vector
         /// (knees 8 and 4 in the lower, 4 and 2 in the upper half), two `vpermt2ps` into the
@@ -1042,7 +1042,7 @@ mod x86 {
     /// eight components (40 soft bits, the last vector half used) and the mask of its lanes of
     /// the fifth soft bit: the sources are `[t_0 | t_1]` (0 to 15) and `[t_2 | t_3]` (16 to
     /// 31); lane `l` takes soft bit `j % 5` of component `j / 5`, `j = 16 q + l`, the fifth
-    /// (`t_4`) from `t_3` (24 to 31) for [`QAM1024_AVX512`] to replace. The third entry is
+    /// (`t_4`) from `t_3` (24 to 31) for `QAM1024_AVX512` to replace. The third entry is
     /// the index of `t_4` (an 8-lane vector) per lane, for `vpermps`.
     #[allow(
         clippy::indexing_slicing,
@@ -1070,7 +1070,7 @@ mod x86 {
 
     fearless_simd::kernel!(
         /// 1024-QAM at AVX-512 (round O5, D3371; before it the compiler's loop of
-        /// [`super::recursion`], which tied with the scalar): eight components per step, the
+        /// the recursion (`recursion`, removed), which tied with the scalar): eight components per step, the
         /// five streams in 8-lane vectors, `[t_0 | t_1]` and `[t_2 | t_3]` packed by
         /// `vinsertf64x4`, one `vpermt2ps` per output vector (two 16-lane, one 8-lane) into the
         /// output order with `t_3` in the lanes of the fifth soft bit; in the first vector a

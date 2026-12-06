@@ -2208,11 +2208,6 @@ impl Add<C32> for Simd {
 impl Add<CQ15> for Simd {
     #[cfg_attr(not(target_arch = "wasm32"), inline)]
     fn add(&self, a: &[CQ15], b: &[CQ15], out: &mut [CQ15]) -> Result<()> {
-        // On wasm32 the fallback (its groups of eight, D318) takes fewer instructions than the
-        // SIMD path, the measure of that target: 2.33 against 3.61 per sample at `simd128`.
-        if cfg!(target_family = "wasm") {
-            return Fallback.add(a, b, out);
-        }
         check3(a.len(), b.len(), out.len())?;
         run_add_i16(
             bytemuck::cast_slice(a),
@@ -2235,11 +2230,6 @@ impl AddReal<f32> for Simd {
 impl AddReal<Q15> for Simd {
     #[cfg_attr(not(target_arch = "wasm32"), inline)]
     fn add_real(&self, a: &[Q15], b: &[Q15], out: &mut [Q15]) -> Result<()> {
-        // On wasm32 the fallback (its groups of eight, D294) takes fewer instructions than the
-        // SIMD path, the measure of that target: 1.19 against 1.83 per sample at `simd128`.
-        if cfg!(target_family = "wasm") {
-            return Fallback.add_real(a, b, out);
-        }
         check3(a.len(), b.len(), out.len())?;
         run_add_real_i16(
             bytemuck::cast_slice(a),

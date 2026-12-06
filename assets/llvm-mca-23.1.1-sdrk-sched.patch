@@ -14,10 +14,10 @@ models that SDRk's cycle simulation uses are changed, from measured or documente
   Optimization Guide, PJDOC-466751330-9707 issue 4.0, SHA-256
   275bc255ed5b33874531bc4aa626fd3ad72d9066ac571bd43c3158de970edf7f.
 
-Every changed or added definition carries an `SDRk:` comment with its source. The
-only additions beyond numbers: one store resource in the Znver2 model (as Znver3 and
-Znver4 have) and one FP divider resource in the Alder Lake P and Sapphire Rapids
-models (as the Skylake model has).
+Every changed or added definition carries an `SDRk:` comment with its source. Until
+D3353 the only additions beyond numbers were one store resource in the Znver2 model (as
+Znver3 and Znver4 have) and one FP divider resource in the Alder Lake P and Sapphire
+Rapids models (as the Skylake model has); D3353 adds the idioms below.
 
 Since decision D3353 (2026-12-02, extended on 2026-12-03 and 2026-12-04 by the
 maintainer's decisions): the zero idioms of the Alder Lake P and Sapphire Rapids
@@ -27,8 +27,8 @@ PXOR, PSUB* and PCMPGT* of a register with itself in the SSE and VEX forms, for
 sapphirerapids also the EVEX forms of XORPS, XORPD, PXORD, PXORQ and PSUB*. All three
 Intel models (Skylake too) get the ones idioms: PCMPEQ* of a register with itself
 breaks the dependency (IsDepBreakingFunction) and keeps its uop. Sources: the Intel 64
-and IA-32 Architectures Optimization Reference Manual ("Clearing Registers and
-Dependency Breaking Idioms"), the same-register measurements of uops.info (ADL-P,
+and IA-32 Architectures Optimization Reference Manual (Intel 248966-049, 3.5.1.7,
+"Clearing Registers and Dependency Breaking Idioms"), the same-register measurements of uops.info (ADL-P,
 EMR) in the file above (the zero idioms) and Agner Fog's microarchitecture guide,
 chapters 11 to 13 (the ones idioms). SUBPS / SUBPD of a register with itself are no
 zero idioms here: uops.info measures no same-register difference on ADL-P, EMR and

@@ -52,9 +52,9 @@
 //! path must be at least as fast as the fallback in simulated cycles on both core models of its
 //! level (D321), and the fallback's loop is inlined into its caller.
 
-use fearless_simd::{Simd as SimdToken, prelude::*};
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 use fearless_simd::i16x8;
+use fearless_simd::{Simd as SimdToken, prelude::*};
 use sdrk_core::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
 use sdrk_core::kernels::mix::{Nco, Oscillate};
 use sdrk_core::{C32, CQ15, Fallback, Q15, Result};

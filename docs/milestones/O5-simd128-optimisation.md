@@ -1,6 +1,8 @@
 # O5 — the `simd128` kernels in Cranelift's code, and native `agc`
 
-> Plan: [O4](O4-simd128-cycles.md) (`simd128` in cycles per sample) · Issue: #228 · Open items: IO4-4, IO4-6, IO4-7 (updated), IO5-1 (closed), IO5-2 (closed), IO5-3 (closed), IO5-4, IO5-5 (O5b)
+> Plan: [O4](O4-simd128-cycles.md) (`simd128` in cycles per sample) · Issue: #228 · Open items: IO4-4, IO4-6, IO4-7 (updated), IO5-1 (closed), IO5-2 (closed), IO5-3 (closed), IO5-4 (closed), IO5-5 (closed) (O5b, closing round)
+
+> **Closing round (2026-12-06):** the maintainer's order of 2026-12-06 (in English: "yes, do it that way"): IO5-5 done (D3371), IO5-4 closed as accepted (D3372), the doc follow-ups of the review of pull request #229; branch `o5-closing`, pull request @@PR@@. See [Closing round](#closing-round). Issue #228 is closed after the merge.
 
 > **O5b (2026-12-06):** the maintainer's order of 2026-12-06 ("machen"): the remaining switches of SIMD entries to the scalar replaced by real SIMD paths; branch `opt-round-5b`, pull request #233; D3364 to D3368. See [O5b](#o5b-the-remaining-switches-to-the-scalar).
 
@@ -126,6 +128,38 @@ Also faster: `symbol_demap_qam256_block` at `neon` 5.04 / 4.03 (before 6.06 / 4.
 
 ### Not done
 
-- `add` `CQ15` and `add_real` `Q15` at `simd128` (information, D3352): 2 to 3 % slower than the scalar on `znver3` (0.3879 against 0.3809 and 0.1979 against 0.1926 cycles per sample), faster on `alderlake`. The loops take the same 12.02 cycles per 64 values on `znver3`; the difference lies in the path of the call outside the loop, which was not found; inlining the entries made it worse. Open item IO5-4.
-- `qam_soft_bits` at `sse4.2`, `avx2` and `avx512`: the instances in the form of the compiler's loop (`recursion`, D1504: 1024-QAM at `sse4.2`, 256-QAM and 1024-QAM at `avx2` and `avx512`) are compiled with the features that the scalar has at those levels and tie with it (`sse4.2` 1024-QAM 7.20 / 8.07 against 7.19 / 8.06, `avx2` 256-QAM 2.51 / 4.06 against 2.51 / 4.05, CI run 47559491433); kept by D1538 for the build with run-time detection. Not a switch of the entry to the scalar and not in the order of 2026-12-06; open item IO5-5 for the maintainer.
+- `add` `CQ15` and `add_real` `Q15` at `simd128` (information, D3352): 2 to 3 % slower than the scalar on `znver3` (0.3879 against 0.3809 and 0.1979 against 0.1926 cycles per sample), faster on `alderlake`. The loops take the same 12.02 cycles per 64 values on `znver3`; the difference lies in the path of the call outside the loop, which was not found; inlining the entries made it worse. Open item IO5-4; accepted by the maintainer on 2026-12-06 (D3372), closed.
+- `qam_soft_bits` at `sse4.2`, `avx2` and `avx512`: the instances in the form of the compiler's loop (`recursion`, D1504: 1024-QAM at `sse4.2`, 256-QAM and 1024-QAM at `avx2` and `avx512`) are compiled with the features that the scalar has at those levels and tie with it (`sse4.2` 1024-QAM 7.20 / 8.07 against 7.19 / 8.06, `avx2` 256-QAM 2.51 / 4.06 against 2.51 / 4.05, CI run 47559491433); kept by D1538 for the build with run-time detection. Not a switch of the entry to the scalar and not in the order of 2026-12-06; open item IO5-5 for the maintainer. Done in the closing round (D3371, IO5-5 closed).
 
+
+## Closing round
+
+The maintainer's order of 2026-12-06 (in English: "yes, do it that way") on the proposal for one closing pull request of the round, with review: (1) IO5-5, (2) IO5-4 closed as accepted, (5) the doc follow-ups of the independent review of pull request #229. Branch `o5-closing`, pull request @@PR@@.
+
+### Results
+
+Cycles per input symbol, reference / counter-model of the level (`skylake` / `znver2`, `znver3` / `alderlake`, `znver4` / `sapphirerapids`). "Before" is main 990a80fe, where these instances were the compiler's loop of the recursion (D1504) and tied with the scalar; "after" from the CI measurement 47702342143 on 50063906 (every `qam_soft_bits`, `symbol_demap`, `qam_demod`, `qam_frame_decode` and `qam_acquire` entry at `sse2`, `sse4.2`, `avx2`, `avx2-runtime` and `avx512`).
+
+| Entry | Level | SIMD before | SIMD after | Scalar | SIMD / scalar after | Decision |
+| --- | --- | --- | --- | --- | --- | --- |
+| `qam_soft_bits_qam1024` | `sse4.2` | 7.20 / 8.07 | 5.90 / 5.40 | 7.19 / 8.06 | 0.82 / 0.67 | D3371 |
+| `qam_soft_bits_qam256` | `avx2` | 2.51 / 4.06 | 1.75 / 2.28 | 2.51 / 4.05 | 0.70 / 0.56 | D3371 |
+| `qam_soft_bits_qam1024` | `avx2` | 5.53 / 4.31 | 3.28 / 2.27 | 5.53 / 4.31 | 0.59 / 0.53 | D3371 |
+| `qam_soft_bits_qam256` | `avx512` | 1.21 / 1.01 | 1.15 / 0.96 | 1.21 / 1.01 | 0.95 / 0.95 | D3371 |
+| `qam_soft_bits_qam1024` | `avx512` | 2.05 / 2.06 | 2.00 / 1.77 | 2.05 / 2.06 | 0.98 / 0.86 | D3371 |
+
+Also faster: `qam_soft_bits_qam256` and `qam_soft_bits_qam1024` at `avx2-runtime` (2.51 / 4.06 and 4.67 / 4.89 to 1.75 / 2.28 and 3.28 / 2.27, the paths of `avx2`), `symbol_demap_qam256_block` at `avx2`, `avx2-runtime` and `avx512` (the same paths), `qam_demod_qam256_block` at `avx2` on `alderlake` (-1.1 % in the cost). Against main every other record of the selection is within 1 % on both models; the cost of the GNU Radio comparison of `qam_soft_bits_qam64` and `symbol_demap_qam64_block` at `sse4.2` moved by +1.2 % (its branches, information). `check cycles` passes; the tables regenerated; `verify_cycles_page.py --doc` 0 differences.
+
+The paths (D3371): at `sse4.2` 1024-QAM is the transposed form of SSE2 (D3366); at `avx2` the first four streams are transposed per 128-bit lane by `vshufps` alone, its stages kept apart by empty `asm!` blocks (LLVM merged them into `vunpcklps`, `vpermpd` and blends, which run on port 5 of `alderlake` alone), and 256-QAM pairs the components by `vperm2f128` for 8-lane stores, 1024-QAM stores the form of SSE2 on eight components (sixteen 4-lane stores, the fifth stream first); at `avx512` the streams are packed in pairs into 16-lane vectors and put into the output order by `vpermt2ps`, the form the compiler finds for the scalar, with two blocks of eight components per step for 256-QAM and, for 1024-QAM, the lanes of the fifth soft bit taken from `t_3` and turned into `t_4` by a masked step in the first output vector and by a masked `vpermps` in the other two. Bit-exact (`tests/qam.rs` at `sse4.2`, `avx2` and under SDE at `avx512`). The doc follow-ups of the review of #229: the patch header ("Until D3353 ...", the manual cited as Intel 248966-049, 3.5.1.7, also in `assets/README.md`), D3353 in English and "does not hold on these cores", the Cycles paragraph of `performance.md` names D942 and D3353; the patch changes in its header only, and the `reproduction` job of the measurement rebuilt `llvm-mca` and passed its probes and `costas` at `neon` 86.13 / 54.10.
+
+### Steps
+
+| # | Step | Result |
+| --- | --- | --- |
+| 1 | `costas` at `neon` 86.13 / 54.10 on the development machine (main 990a80fe) | reproduced |
+| 2 | The scalar's loops of 256-QAM and 1024-QAM at `avx2` and `avx512` through `llvm-mca`, candidate forms in scratch code | the forms above; at `avx512` the forms of 16 components with `vshuff64x2` or the zmm recursion lost on `sapphirerapids` |
+| 3 | The paths (D3371), local `cargo measure qam_soft_bits` at `sse4.2`, `avx2` and `avx512`, `tests/qam.rs` at the three levels | faster than the scalar on both models of each level |
+| 4 | IO5-4 closed as accepted (D3372) | |
+| 5 | The doc follow-ups of the review of #229 | |
+| 6 | CI measurement 47702342143, records merged, tables, docs, the pull request | pull request @@PR@@ |
+| 7 | Independent review (no switch to the scalar, no special case, no re-pointed reference; the records against the CI artifact) | @@REVIEW@@ |

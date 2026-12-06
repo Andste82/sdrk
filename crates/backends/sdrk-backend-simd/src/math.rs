@@ -53,6 +53,8 @@
 //! level (D321), and the fallback's loop is inlined into its caller.
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+use fearless_simd::i16x8;
 use sdrk_core::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
 use sdrk_core::kernels::mix::{Nco, Oscillate};
 use sdrk_core::{C32, CQ15, Fallback, Q15, Result};
@@ -227,6 +229,19 @@ fn add_i16<S: SimdToken>(simd: S, a: &[i16], b: &[i16], out: &mut [i16]) {
         zip_neon::add_i16(t, a, b, out);
         return;
     }
+    // SIMD128: the whole blocks of 128 values first (D3368), the rest in `whole_zip`.
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    let (a, b, out) = match simd.level().as_wasm_simd128() {
+        Some(t) => {
+            let done = wasm_add_i16(t, a, b, out);
+            (
+                a.get(done..).unwrap_or_default(),
+                b.get(done..).unwrap_or_default(),
+                out.get_mut(done..).unwrap_or_default(),
+            )
+        }
+        None => (a, b, out),
+    };
     whole_zip_token(
         S::i16s::LEN,
         a,
@@ -239,6 +254,44 @@ fn add_i16<S: SimdToken>(simd: S, a: &[i16], b: &[i16], out: &mut [i16]) {
         i16::saturating_add,
     );
 }
+
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+fearless_simd::kernel!(
+    /// The saturating sums of the whole blocks of 128 values (16 vectors) of `a` and `b`;
+    /// returns the number of values done. One pointer per stream advances once per block and
+    /// the loop ends on the input `a` alone (`a`, `b` and `out` cut to the same number of
+    /// blocks first), so the offsets of the 16 vectors fold into the `offset` fields of the
+    /// loads and stores and the loop has one branch: in the loop of `util::groups3`, which
+    /// takes 64 values, Cranelift's code checks the three streams in every iteration and
+    /// computes an address per vector that it does not use (10.05 against 9.05 cycles per 64
+    /// values of the fallback's loop on `alderlake`, the same 12.03 on `znver3`). The vectors
+    /// run from the last to the first, as in the loop that LLVM makes of the fallback.
+    fn wasm_add_i16(t: WasmSimd128, a: &[i16], b: &[i16], out: &mut [i16]) -> usize {
+        let (ac, _) = a.as_chunks::<128>();
+        let (bc, _) = b.as_chunks::<128>();
+        let (oc, _) = out.as_chunks_mut::<128>();
+        let n = ac.len().min(bc.len()).min(oc.len());
+        let (ac, bc, oc) = (
+            ac.get(..n).unwrap_or_default(),
+            bc.get(..n).unwrap_or_default(),
+            oc.get_mut(..n).unwrap_or_default(),
+        );
+        let (mut ib, mut io) = (bc.iter(), oc.iter_mut());
+        for x in ac {
+            let (Some(y), Some(o)) = (ib.next(), io.next()) else {
+                break;
+            };
+            let (xs, _) = x.as_chunks::<8>();
+            let (ys, _) = y.as_chunks::<8>();
+            let (os, _) = o.as_chunks_mut::<8>();
+            for ((x, y), o) in xs.iter().zip(ys).zip(os).rev() {
+                let s = i16x8::from_slice(t, x).saturating_add(i16x8::from_slice(t, y));
+                s.store_slice(o);
+            }
+        }
+        128 * n
+    }
+);
 
 /// The NEON paths of the element-wise sums and products: [`whole_zip`] with the groups taken in
 /// pairs of vectors, each operand loaded by two plain loads (which LLVM pairs into one `ldp`)

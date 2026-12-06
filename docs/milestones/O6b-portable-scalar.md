@@ -6,7 +6,7 @@
 
 ## Goal
 
-The maintainer's line (2026-12-06): "x86 und aarch64 sowie wasm haben immer einen simd befehlssatz, ein auf diese architektur optimierter skalarer code macht wenig sinn wenn er nie verwendet wird ... wenn ein generischer code, ohne arch weichen, nur so optimiert dass ein compiler gut vektorisieren kann UND dieser somit auch auf embedded system performant ist, wäre das eine coole sache"; and "ich würde dann auch bei simd128 wieder die 16bit varianten mit berücksichtigen".
+The maintainer's line (2026-12-06, rendered in English): x86-64, AArch64 and wasm32 always have a SIMD instruction set, so scalar code tuned for these architectures makes little sense when it is never used; generic code without architecture switches, written only so that a compiler can vectorise it well, and therefore also fast on embedded systems, is the goal. And: the 16-bit variants at `simd128` are to be judged again.
 
 The scalar code of every kernel serves two purposes:
 

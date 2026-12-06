@@ -1047,31 +1047,10 @@ mod neon {
         r
     }
 
-    /// The recursion of `B` soft bits per component lane (`t_0 = x c`, `t_i = 2^(B - i) -
-    /// |t_(i - 1)|`, see [`kept`]), each times the scale `sv` unless `$unit`.
-    macro_rules! ladder {
-        ($unit:tt, $b:literal, $sv:expr, $cv:expr, $knees:expr, $xv:expr) => {{
-            let knees: &[float32x4_t; 4] = $knees;
-            let mut v = vmulq_f32($xv, $cv);
-            let mut r = [v; $b];
-            for (i, (r, &k)) in r.iter_mut().skip(1).zip(knees).enumerate() {
-                v = vsubq_f32(k, vabsq_f32(v));
-                if i + 2 < $b {
-                    v = kept(v);
-                }
-                *r = v;
-            }
-            r.map(|v| scaled!($unit, $sv, v))
-        }};
-    }
-
-    /// The knees `2^(B - i)` of the steps `i = 1 .. B - 1` of `$b` bits per axis (the first
-    /// `B - 1` are used).
-    macro_rules! knees {
-        ($b:literal) => {
-            core::array::from_fn::<float32x4_t, 4, _>(|i| {
-                vdupq_n_f32((1u32 << ($b as usize).saturating_sub(i + 1)) as f32)
-            })
+    /// One step of the recursion, `k - |v|`.
+    macro_rules! step {
+        ($k:expr, $v:expr) => {
+            vsubq_f32($k, vabsq_f32($v))
         };
     }
 
@@ -1105,16 +1084,21 @@ mod neon {
     );
 
     fearless_simd::kernel!(
-        /// 256-QAM: the recursion per component lane ([`ladder!`]) and `st4`, four steps of four
+        /// 256-QAM: the recursion per component lane (see [`kept`]) and `st4`, four steps of four
         /// components per iteration (the loop overhead of `cortex-a76`, which dispatches three
         /// micro-ops per cycle and splits `st4` into 13).
         pub(crate) fn qam256(t: Neon, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
-            let (sv, cv, knees) = (vdupq_n_f32(s), vdupq_n_f32(c), knees!(4));
+            let (sv, cv) = (vdupq_n_f32(s), vdupq_n_f32(c));
+            let (k8, k4, k2) = (vdupq_n_f32(8.0), vdupq_n_f32(4.0), vdupq_n_f32(2.0));
             macro_rules! run {
                 ($unit:tt) => {
                     blocks!(x, out, 4, 16, 4, |i, o| {
                         let xv: float32x4_t = f32x4::from_slice(t, i).into();
-                        let [a, b, c, d] = ladder!($unit, 4, sv, cv, &knees, xv);
+                        let r0 = vmulq_f32(xv, cv);
+                        let r1 = kept(step!(k8, r0));
+                        let r2 = kept(step!(k4, r1));
+                        let r3 = step!(k2, r2);
+                        let [a, b, c, d] = [r0, r1, r2, r3].map(|v| scaled!($unit, sv, v));
                         // SAFETY: `vst4q_f32` writes 16 consecutive `f32`, and `o` holds
                         // exactly 16 and is borrowed exclusively.
                         unsafe { vst4q_f32(o.as_mut_ptr(), float32x4x4_t(a, b, c, d)) }
@@ -1126,18 +1110,26 @@ mod neon {
     );
 
     fearless_simd::kernel!(
-        /// 1024-QAM: the recursion per component lane ([`ladder!`]); the first four soft bits of
+        /// 1024-QAM: the recursion per component lane (see [`kept`]); the first four soft bits of
         /// the four components transposed by `trn1` / `trn2` of 32-bit lanes and stored as
         /// pairs (`o[5 j ..]`, two lanes of one stream pair each), the fifth stored lane by
         /// lane (the fallback's loop builds the output vectors by element insertions, two
         /// micro-ops each on `cortex-a72`).
         pub(crate) fn qam1024(t: Neon, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
-            let (sv, cv, knees) = (vdupq_n_f32(s), vdupq_n_f32(c), knees!(5));
+            let (sv, cv) = (vdupq_n_f32(s), vdupq_n_f32(c));
+            let (k16, k8) = (vdupq_n_f32(16.0), vdupq_n_f32(8.0));
+            let (k4, k2) = (vdupq_n_f32(4.0), vdupq_n_f32(2.0));
             macro_rules! run {
                 ($unit:tt) => {
                     blocks!(x, out, 4, 20, 2, |i, o| {
                         let xv: float32x4_t = f32x4::from_slice(t, i).into();
-                        let [r0, r1, r2, r3, r4] = ladder!($unit, 5, sv, cv, &knees, xv);
+                        let r0 = vmulq_f32(xv, cv);
+                        let r1 = kept(step!(k16, r0));
+                        let r2 = kept(step!(k8, r1));
+                        let r3 = kept(step!(k4, r2));
+                        let r4 = step!(k2, r3);
+                        let [r0, r1, r2, r3, r4] =
+                            [r0, r1, r2, r3, r4].map(|v| scaled!($unit, sv, v));
                         // `[r0 r1]` and `[r2 r3]` of the components 0 and 2 (`trn1`), 1 and 3
                         // (`trn2`).
                         let (e0, o0) = (vtrn1q_f32(r0, r1), vtrn2q_f32(r0, r1));

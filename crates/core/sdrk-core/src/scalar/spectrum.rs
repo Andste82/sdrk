@@ -3,9 +3,8 @@
 //! The loops are written so that the compiler can vectorize them (no calls, no branches, no
 //! 64-bit products): the `Q15` arithmetic in 32-bit lanes, the rounded root of `mag` from a
 //! single-precision root and one correction step, the logarithm of `power_db` as the steps of
-//! `libm::log10f` without its special cases (the `f32` loop keeps the call on AArch64), and on
-//! x86 the `C32` `window` with duplicated weights. Every form gives the bits of the rule of the
-//! contract (`docs/kernels.md`); the tests below compare them with it.
+//! `libm::log10f` without its special cases, one form on every target (O6b). Every form gives
+//! the bits of the rule of the contract (`docs/kernels.md`); the tests below compare them with it.
 
 use crate::Scalar;
 use crate::error::Result;
@@ -24,54 +23,12 @@ fn q15_mul_i32(x: i16, w: i16) -> i16 {
     ((i32::from(x) * i32::from(w) + (1 << 14)) >> 15).min(32767) as i16
 }
 
-/// Samples per block of the `C32` `window` loop with duplicated weights.
-const WINDOW_BLOCK: usize = 8;
-
-/// Whether the `C32` `window` loop duplicates the weights first (see the loop). Only on x86 up
-/// to AVX2 (instructions per sample at `sse2` / `avx2`: 3.14 / 1.64 against 4.02 / 2.08 for the
-/// plain loop). With AVX-512 the plain loop is the shorter one (0.70 against
-/// 2.26); AArch64 compiles it to `ld2`/`st2`, which simulated faster than the duplicated weights
-/// (`cortex-a72` / `cortex-a76`: 2.03 / 1.53 against 2.27 / 1.90 cycles per sample); the
-/// embedded targets keep the plain loop.
-const WINDOW_DUPLICATED: bool = cfg!(all(
-    any(target_arch = "x86_64", target_arch = "x86"),
-    not(target_feature = "avx512f")
-));
-
 impl Window<C32> for Scalar {
     fn window(&self, input: &[C32], output: &mut [C32], w: &[f32]) -> Result<()> {
         check_len(input.len(), output.len())?;
         check_len(input.len(), w.len())?;
-        if !WINDOW_DUPLICATED {
-            for ((o, x), &w) in output.iter_mut().zip(input).zip(w) {
-                *o = C32::new(x.re * w, x.im * w);
-            }
-            return Ok(());
-        }
-        // On the interleaved components: each weight is written twice into a small array first,
-        // which the compiler turns into one shuffle per vector of weights (`vpermps`,
-        // `unpcklps`) and whole-vector products of the samples as they lie in memory. As a loop
-        // over the samples it splits the parts and interleaves the products again (14 shuffles
-        // per 16 samples at AVX2). The products are the same.
-        let x: &[f32] = bytemuck::cast_slice(input);
-        let o: &mut [f32] = bytemuck::cast_slice_mut(output);
-        let mut oc = o.chunks_exact_mut(2 * WINDOW_BLOCK);
-        let mut xc = x.chunks_exact(2 * WINDOW_BLOCK);
-        let mut wc = w.chunks_exact(WINDOW_BLOCK);
-        for ((o, x), w) in (&mut oc).zip(&mut xc).zip(&mut wc) {
-            let mut d = [0f32; 2 * WINDOW_BLOCK];
-            for (d, &w) in d.chunks_exact_mut(2).zip(w) {
-                d.fill(w);
-            }
-            for ((o, x), d) in o.iter_mut().zip(x).zip(&d) {
-                *o = x * d;
-            }
-        }
-        let rest = oc.into_remainder().chunks_exact_mut(2);
-        for ((o, x), &w) in rest.zip(xc.remainder().chunks_exact(2)).zip(wc.remainder()) {
-            for (o, x) in o.iter_mut().zip(x) {
-                *o = x * w;
-            }
+        for ((o, x), &w) in output.iter_mut().zip(input).zip(w) {
+            *o = C32::new(x.re * w, x.im * w);
         }
         Ok(())
     }
@@ -94,15 +51,6 @@ impl Window<CQ15> for Scalar {
 impl MagSq<C32> for Scalar {
     fn mag_sq(&self, input: &[C32], output: &mut [f32]) -> Result<()> {
         check_len(input.len(), output.len())?;
-        // With AVX-512 the whole groups of sixteen samples take the squares first (D3102).
-        #[cfg(all(target_arch = "x86_64", target_feature = "avx512f"))]
-        let (input, output) = {
-            let done = super::q15_x86::mag_sq_c32(bytemuck::cast_slice(input), output);
-            (
-                input.get(done..).unwrap_or(&[]),
-                output.get_mut(done..).unwrap_or(&mut []),
-            )
-        };
         for (o, x) in output.iter_mut().zip(input) {
             *o = x.re * x.re + x.im * x.im;
         }
@@ -223,23 +171,9 @@ fn to_db(p: f32, offset_db: f32) -> f32 {
     10.0 * log10f_normal(p) + offset_db
 }
 
-/// [`to_db`] with `libm::log10f` itself (the same bits), for the `f32` loop on AArch64: there
-/// the branch-free steps vectorize but simulated slower than the scalar calls (per block,
-/// `cortex-a72` / `cortex-a76`, cycles per sample: 21.88 / 9.94 against 19.63 / 8.81), so the
-/// `f32` scalar keeps the call there (target-dependent form as in D40). The `Q15` loop gains
-/// from the steps on AArch64 too and uses them everywhere.
-#[cfg(target_arch = "aarch64")]
-#[inline]
-fn to_db_libm(p: f32, offset_db: f32) -> f32 {
-    let p = if p > FLOOR { p } else { FLOOR };
-    10.0 * libm::log10f(p) + offset_db
-}
-
 impl PowerDb<f32> for Scalar {
     fn power_db(&self, input: &[f32], output: &mut [f32], offset_db: f32) -> Result<()> {
         check_len(input.len(), output.len())?;
-        #[cfg(target_arch = "aarch64")]
-        let to_db = to_db_libm;
         for (o, &p) in output.iter_mut().zip(input) {
             *o = to_db(p, offset_db);
         }

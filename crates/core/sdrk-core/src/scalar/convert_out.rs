@@ -115,7 +115,7 @@ enum DirectOut {
 /// the vector loop of x86 slower).
 const U8_BLOCK: usize = 4;
 /// Values per block of the direct `I8` loop.
-const I8_BLOCK: usize = 16;
+const I8_BLOCK: usize = 8;
 
 /// `1.5 * 2^23`: adding it to an `f32` of magnitude at most `2^22` rounds that to an integer with
 /// ties to even; the integer `k` then sits in the low 22 bits of the sum (`bits(M + k) =
@@ -204,8 +204,12 @@ impl DirectOut {
     /// bytes [`Enc::word`] of [`Enc::f32_raw`] gives.
     fn run(self, input: &[f32], out: &mut [u8]) {
         match self {
-            Self::U8 => block::map::<_, _, U8_BLOCK>(input, out, u8_direct),
-            Self::I8 => block::map::<_, _, I8_BLOCK>(input, out, i8_direct),
+            Self::U8 => {
+                block::map::<_, _, U8_BLOCK>(input, out, u8_direct);
+            }
+            Self::I8 => {
+                block::map::<_, _, I8_BLOCK>(input, out, i8_direct);
+            }
             Self::I16Le => {
                 for (o, &x) in out.as_chunks_mut::<2>().0.iter_mut().zip(input) {
                     *o = i16_direct(x).to_le_bytes();

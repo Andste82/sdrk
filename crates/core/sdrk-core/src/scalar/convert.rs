@@ -13,7 +13,7 @@ use crate::types::{C32, CQ15, ComplexSample, Q15};
 /// made the vector loops of x86 slower).
 const F32_BLOCK: usize = 4;
 /// Samples per block of the direct loops of bytes to `Q15`.
-const Q15_BLOCK: usize = 16;
+const Q15_BLOCK: usize = 4;
 
 /// The formats with a direct loop over the values: one value per byte or 16-bit word, all bits
 /// of the container valid, power-of-two full scale, interleaved without I/Q swap or real (the
@@ -54,7 +54,7 @@ impl Direct {
         match self {
             Self::U8 => u8_to_f32(input, out),
             Self::I8 => {
-                block::map::<_, _, F32_BLOCK>(input, out, |b: u8| f32::from(b as i8) * INV_128)
+                block::map::<_, _, F32_BLOCK>(input, out, |b: u8| f32::from(b as i8) * INV_128);
             }
             Self::I16Le => {
                 block::map::<_, _, F32_BLOCK>(input.as_chunks::<2>().0, out, |b: [u8; 2]| {
@@ -74,9 +74,11 @@ impl Direct {
     fn to_q15(self, input: &[u8], out: &mut [i16]) {
         match self {
             Self::U8 => {
-                block::map::<_, _, Q15_BLOCK>(input, out, |b: u8| (2 * i16::from(b) - 255) << 7)
+                block::map::<_, _, Q15_BLOCK>(input, out, |b: u8| (2 * i16::from(b) - 255) << 7);
             }
-            Self::I8 => block::map::<_, _, Q15_BLOCK>(input, out, |b: u8| i16::from(b as i8) << 8),
+            Self::I8 => {
+                block::map::<_, _, Q15_BLOCK>(input, out, |b: u8| i16::from(b as i8) << 8);
+            }
             Self::I16Le => {
                 for (o, b) in out.iter_mut().zip(input.as_chunks::<2>().0) {
                     *o = i16::from_le_bytes(*b);

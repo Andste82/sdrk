@@ -455,6 +455,10 @@ impl Pair {
 pub fn pairs(results: &Results) -> Vec<Pair> {
     let mut out = Vec::new();
     for (level, rows) in results {
+        // The levels of O6b measure the scalar code only; D321 does not apply there.
+        if crate::bench::information_level(level) {
+            continue;
+        }
         for (entry, simd) in rows {
             if entry.ends_with(SCALAR) {
                 continue;
@@ -1185,6 +1189,10 @@ pub fn judge_release(
     let mut out = Gate::default();
     let path = PathBuf::from("benches/limits.json");
     for (level, rows) in results {
+        // The records of the levels of O6b are information (IO6-1).
+        if crate::bench::information_level(level) {
+            continue;
+        }
         for (entry, r) in rows {
             let Some(r) = r else { continue };
             let limit = limits.get(entry, level);
@@ -1496,6 +1504,10 @@ pub fn check_volk_protokernels(results: &Results, limits: &Limits) -> Vec<Findin
 /// baseline level's comparison, so that no record claims a library where the plan compares with
 /// our own code (or the reverse). Levels and entries that the plan does not know are findings.
 #[must_use]
+#[allow(
+    clippy::large_stack_frames,
+    reason = "the plan table is large; xtask is a host tool"
+)]
 pub fn check_record_kinds(results: &Results) -> Vec<Finding> {
     let mut out = Vec::new();
     for (level, rows) in results {

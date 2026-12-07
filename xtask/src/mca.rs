@@ -135,7 +135,7 @@ pub struct Models {
 /// The core models per level (D33). `avx2-runtime` uses the models of `avx2`, and so does
 /// `simd128`: its wasm is compiled ahead of time by Cranelift to the x86-64-v3 code of `avx2`
 /// ([`crate::cranelift`], round O4).
-pub const MODELS: [Models; 7] = [
+pub const MODELS: [Models; 10] = [
     Models {
         level: "sse2",
         triple: "x86_64",
@@ -177,6 +177,27 @@ pub const MODELS: [Models; 7] = [
         triple: "x86_64",
         reference: "znver3",
         counter: "alderlake",
+    },
+    // O6b (D3403, D3404): the levels with the vectorizers off use the models of their level;
+    // the microcontroller proxy is judged on `cortex-a72`, `cortex-a76` is the counter-model as
+    // at `neon`.
+    Models {
+        level: "avx2-novec",
+        triple: "x86_64",
+        reference: "znver3",
+        counter: "alderlake",
+    },
+    Models {
+        level: "neon-novec",
+        triple: "aarch64",
+        reference: "cortex-a72",
+        counter: "cortex-a76",
+    },
+    Models {
+        level: "scalar-a72",
+        triple: "aarch64",
+        reference: "cortex-a72",
+        counter: "cortex-a76",
     },
 ];
 

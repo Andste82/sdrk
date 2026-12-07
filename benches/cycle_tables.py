@@ -98,13 +98,20 @@ def comparison_cell(name, kind):
     return name if kind == LIBRARY else f"{OWN}: {name}"
 
 
+# The levels of O6b (the gain of the vectorisation and the microcontroller proxy, D3403, D3404):
+# their records are in the results files, the tables and the page show them from step 5 of O6b
+# (open item IO6-2).
+O6B_LEVELS = {"avx2-novec", "neon-novec", "scalar-a72"}
+
+
 def load(results_dir):
-    """The results documents of the directory, by platform."""
+    """The results documents of the directory, by platform (without the levels of O6b)."""
     docs = {}
     for f in sorted(os.listdir(results_dir)):
         if f.endswith(".json"):
             with open(os.path.join(results_dir, f)) as fh:
                 d = json.load(fh)
+            d["levels"] = {k: v for k, v in d.get("levels", {}).items() if k not in O6B_LEVELS}
             docs[d["platform"]] = d
     return docs
 

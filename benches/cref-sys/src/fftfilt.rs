@@ -4,7 +4,8 @@
 //! halfband library of the level:
 //!
 //! - [`FftfiltBuild::Fftw`]: FFTW 3.3.10 for both transforms (liquid's default build where FFTW
-//!   is found); not on wasm32, which has no FFTW build;
+//!   is found); only where FFTW is built (cfg `has_fftw`: not on wasm32 and not on the proxy
+//!   `scalar-a72`);
 //! - [`FftfiltBuild::Portable`]: liquid's own FFT (portable C).
 //!
 //! Both take the taps of the caller (SDRk's, so that the accuracy of both sides is comparable).
@@ -37,7 +38,7 @@ mod ffi {
         sdrk_liquid_fftfilt_port_destroy,
         sdrk_liquid_fftfilt_port_execute
     );
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(has_fftw)]
     fftfilt_ffi!(
         sdrk_liquid_fftfilt_fftw_create,
         sdrk_liquid_fftfilt_fftw_destroy,
@@ -48,7 +49,7 @@ mod ffi {
 /// The build of [`LiquidFftfilt`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum FftfiltBuild {
-    /// FFTW (not on wasm32).
+    /// FFTW (only where FFTW is built).
     Fftw,
     /// liquid's own FFT.
     Portable,
@@ -66,7 +67,7 @@ pub struct LiquidFftfilt {
 
 impl LiquidFftfilt {
     /// The filter with the complex taps `h` and liquid's block length `block` (at least
-    /// `h.len() - 1`). `None` without the library, for the FFTW build on wasm32, or when liquid
+    /// `h.len() - 1`). `None` without the library, for the FFTW build where FFTW is not built (cfg `has_fftw`), or when liquid
     /// refuses the configuration.
     #[must_use]
     pub fn new(h: &[[f32; 2]], block: usize, build: FftfiltBuild) -> Option<Self> {
@@ -83,11 +84,11 @@ impl LiquidFftfilt {
                     FftfiltBuild::Portable => {
                         ffi::sdrk_liquid_fftfilt_port_create(h.as_ptr(), h_len, n)
                     }
-                    #[cfg(not(target_arch = "wasm32"))]
+                    #[cfg(has_fftw)]
                     FftfiltBuild::Fftw => {
                         ffi::sdrk_liquid_fftfilt_fftw_create(h.as_ptr(), h_len, n)
                     }
-                    #[cfg(target_arch = "wasm32")]
+                    #[cfg(not(has_fftw))]
                     FftfiltBuild::Fftw => core::ptr::null_mut(),
                 }
             };
@@ -126,14 +127,14 @@ impl LiquidFftfilt {
                     len,
                     y.as_mut_ptr(),
                 ),
-                #[cfg(not(target_arch = "wasm32"))]
+                #[cfg(has_fftw)]
                 FftfiltBuild::Fftw => ffi::sdrk_liquid_fftfilt_fftw_execute(
                     self.q,
                     x.as_mut_ptr(),
                     len,
                     y.as_mut_ptr(),
                 ),
-                #[cfg(target_arch = "wasm32")]
+                #[cfg(not(has_fftw))]
                 FftfiltBuild::Fftw => 0,
             }
         };
@@ -153,9 +154,9 @@ impl Drop for LiquidFftfilt {
         unsafe {
             match self.build {
                 FftfiltBuild::Portable => ffi::sdrk_liquid_fftfilt_port_destroy(self.q),
-                #[cfg(not(target_arch = "wasm32"))]
+                #[cfg(has_fftw)]
                 FftfiltBuild::Fftw => ffi::sdrk_liquid_fftfilt_fftw_destroy(self.q),
-                #[cfg(target_arch = "wasm32")]
+                #[cfg(not(has_fftw))]
                 FftfiltBuild::Fftw => {}
             }
         }

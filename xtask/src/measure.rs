@@ -21,6 +21,11 @@
 //!   counter-model of the level ([`crate::mca`]): cycles per sample, the ratio, the efficiency
 //!   (port bound / cycles), the bottleneck class and the coverage. Only the ratio of ours to the
 //!   comparison on one model means something; the absolute cycles are no hardware figures.
+//!   The levels of O6b measure the entries whose code is scalar only: `avx2-novec` and
+//!   `neon-novec` built with LLVM's vectorizers off against the same entries of `avx2` and
+//!   `neon` (the ratio is the gain of the vectorisation), and the microcontroller proxy
+//!   `scalar-a72` (AArch64, `--cfg sdrk_scalar_only`, no vectorizers, on `cortex-a72`) against
+//!   the opponents built as plain scalar C (D3403, D3404).
 //!   `avx2-runtime` (the run-time detection of the level, on the models of `avx2`) is compared
 //!   with our own entry in the fixed `avx2` build (D2702), as information; `cargo xtask check
 //!   cycles` judges it against the library of the `avx2` record (D2764).
@@ -545,6 +550,22 @@ fn measure_cycles(root: &Path, o: &Options, entries: &[String]) -> Part {
                         profiler.describe(plan),
                     );
                     part.table.push_str(&table);
+                    match plan.role {
+                        crate::bench::LevelRole::VectorizerOff(base) => {
+                            let _ = writeln!(
+                                part.table,
+                                "(the ratio is the gain of the vectorisation of the scalar code: its cycles with LLVM's vectorizers off divided by those of `{base}`, O6b)"
+                            );
+                        }
+                        crate::bench::LevelRole::Proxy => {
+                            let _ = writeln!(
+                                part.table,
+                                "(the microcontroller proxy of O6b: the scalar code without the vectorizers against the plain scalar C of its opponents; judged on `{}`)",
+                                models.reference
+                            );
+                        }
+                        crate::bench::LevelRole::Simd => {}
+                    }
                     levels_doc.insert(level.to_string(), value);
                 }
                 Err(e) => {
@@ -792,7 +813,7 @@ fn measure_branches(root: &Path, o: &Options, entries: &[String], cycles: Option
             else {
                 continue;
             };
-            if plan.baseline.is_some() {
+            if crate::bench::own_build_level(plan).is_some() {
                 continue;
             }
             if !crate::branches::simulated_level(level) {

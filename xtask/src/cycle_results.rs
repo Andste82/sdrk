@@ -540,20 +540,32 @@ pub fn tools(root: &Path, platform: &str) -> anyhow::Result<Value> {
         }
         _ => {}
     }
-    let refs = crate::bench::PLANS
+    // The compilers of the references of the platform: the manifest of the first of its levels'
+    // references that were built (a job that measures the proxy `scalar-a72` alone has only those
+    // of `aarch64-scalar`, which names the same compilers, O6b).
+    let mut refs: Vec<&str> = crate::bench::PLANS
         .iter()
-        .find(|p| p.platform == platform)
-        .map_or(platform, |p| p.refs);
-    let manifest: Value = std::fs::read_to_string(
-        root.join("benches")
-            .join("target")
-            .join("refs")
-            .join(refs)
-            .join("refs.json"),
-    )
-    .ok()
-    .and_then(|text| serde_json::from_str(&text).ok())
-    .unwrap_or(Value::Null);
+        .filter(|p| p.platform == platform)
+        .map(|p| p.refs)
+        .collect();
+    refs.dedup();
+    if refs.is_empty() {
+        refs.push(platform);
+    }
+    let manifest: Value = refs
+        .iter()
+        .find_map(|refs| {
+            std::fs::read_to_string(
+                root.join("benches")
+                    .join("target")
+                    .join("refs")
+                    .join(refs)
+                    .join("refs.json"),
+            )
+            .ok()
+        })
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or(Value::Null);
     for key in ["cc", "cxx", "kfr_cxx"] {
         if let Some(v) = manifest
             .get(key)

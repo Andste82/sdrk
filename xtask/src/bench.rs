@@ -405,6 +405,11 @@ impl Family {
     /// Whether the kernel has an entry at `plan`'s level.
     #[must_use]
     pub fn measured_at(self, plan: &LevelPlan) -> bool {
+        // The levels of O6b measure the scalar code only (with [`SCALAR_ENTRIES`], see
+        // [`measured`]).
+        if plan.role != LevelRole::Simd {
+            return self.is_scalar_entry();
+        }
         if self == Family::HilbertAirspy {
             return plan.level == "sse2" && plan.baseline.is_none();
         }
@@ -1098,7 +1103,31 @@ pub struct LevelPlan {
     /// (`avx2-runtime`: `ours at avx2`, [`Reference::OwnLevel`]). The gate judges the level
     /// against the library of that level's record and the status that level has there (D2764).
     pub baseline: Option<&'static str>,
+    /// What the level measures: the SIMD code of the level ([`LevelRole::Simd`]), or only the
+    /// scalar entries on the microcontroller proxy or with the vectorizers off (O6b, D3403).
+    pub role: LevelRole,
 }
+
+/// What a level measures (O6b, D3403, D3404).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LevelRole {
+    /// The SIMD code of the level and the scalar entries next to it.
+    Simd,
+    /// The microcontroller proxy `scalar-a72` (O6b): AArch64 without the vectorizers and
+    /// `--cfg sdrk_scalar_only`, simulated on `cortex-a72`, against the scalar opponents built as
+    /// plain scalar C (`-O3 -fno-tree-vectorize`, `-march=armv8-a+nosimd`). Only the entries whose
+    /// code is scalar ([`scalar_code`]) are measured.
+    Proxy,
+    /// The gain of the vectorisation (O6b): the entries whose code is scalar, built with LLVM's
+    /// loop and SLP vectorizers off, against the same entries in the build of the named level
+    /// (cycles off / on, the ratio of the record).
+    VectorizerOff(&'static str),
+}
+
+/// The flags that turn LLVM's loop and SLP vectorizers off (the levels of
+/// [`LevelRole::VectorizerOff`] and the proxy).
+pub const NO_VECTORIZER: &str =
+    "-C llvm-args=-vectorize-loops=false -C llvm-args=-vectorize-slp=false";
 
 const RUSTFFT: (Reference, &[Reference]) = (Reference::RustFft, &[]);
 /// rustfft's real-input planner (`realfft`), our scalar as information.
@@ -1108,7 +1137,7 @@ const REALFFT: (Reference, &[Reference]) = (Reference::RustFft, &[Reference::Sca
 const KISSFFT: (Reference, &[Reference]) = (Reference::KissFft, &[]);
 
 /// All levels, in the order they run.
-pub const PLANS: [LevelPlan; 7] = [
+pub const PLANS: [LevelPlan; 10] = [
     LevelPlan {
         platform: "x86_64",
         level: "sse2",
@@ -1129,6 +1158,7 @@ pub const PLANS: [LevelPlan; 7] = [
         fft_cq15: KISSFFT,
         kfr: true,
         baseline: None,
+        role: LevelRole::Simd,
     },
     LevelPlan {
         platform: "x86_64",
@@ -1147,6 +1177,7 @@ pub const PLANS: [LevelPlan; 7] = [
         fft_cq15: KISSFFT,
         kfr: true,
         baseline: None,
+        role: LevelRole::Simd,
     },
     LevelPlan {
         platform: "x86_64",
@@ -1162,6 +1193,7 @@ pub const PLANS: [LevelPlan; 7] = [
         fft_cq15: KISSFFT,
         kfr: true,
         baseline: None,
+        role: LevelRole::Simd,
     },
     LevelPlan {
         platform: "x86_64",
@@ -1177,6 +1209,7 @@ pub const PLANS: [LevelPlan; 7] = [
         fft_cq15: KISSFFT,
         kfr: true,
         baseline: Some("avx2"),
+        role: LevelRole::Simd,
     },
     LevelPlan {
         platform: "x86_64-avx512",
@@ -1194,6 +1227,7 @@ pub const PLANS: [LevelPlan; 7] = [
         fft_cq15: KISSFFT,
         kfr: true,
         baseline: None,
+        role: LevelRole::Simd,
     },
     LevelPlan {
         platform: "aarch64",
@@ -1209,6 +1243,7 @@ pub const PLANS: [LevelPlan; 7] = [
         fft_cq15: (Reference::Ne10, &[Reference::KissFft]),
         kfr: true,
         baseline: None,
+        role: LevelRole::Simd,
     },
     LevelPlan {
         platform: "wasm32",
@@ -1225,6 +1260,61 @@ pub const PLANS: [LevelPlan; 7] = [
         // KFR in its Emscripten configuration (sse41 over SIMD128, benches/refs/build.sh, D29).
         kfr: true,
         baseline: None,
+        role: LevelRole::Simd,
+    },
+    // O6b (D3403, D3404): the gain of the vectorisation at `avx2` and `neon` and the
+    // microcontroller proxy. Only the entries whose code is scalar.
+    LevelPlan {
+        platform: "x86_64",
+        level: "avx2-novec",
+        target: None,
+        rustflags: "-C target-cpu=x86-64-v3 -C llvm-args=-vectorize-loops=false -C llvm-args=-vectorize-slp=false",
+        runtime_detect: false,
+        runner: Runner::Host,
+        refs: "x86_64",
+        volk_pin: VolkPin::Avx2,
+        fft_c32: RUSTFFT,
+        rfft: REALFFT,
+        fft_cq15: KISSFFT,
+        kfr: true,
+        baseline: None,
+        role: LevelRole::VectorizerOff("avx2"),
+    },
+    LevelPlan {
+        platform: "aarch64",
+        level: "neon-novec",
+        target: Some("aarch64-unknown-linux-gnu"),
+        rustflags: "-C llvm-args=-vectorize-loops=false -C llvm-args=-vectorize-slp=false",
+        runtime_detect: false,
+        runner: Runner::Qemu,
+        refs: "aarch64",
+        volk_pin: VolkPin::Neon,
+        fft_c32: (Reference::RustFft, &[Reference::Fftw]),
+        rfft: (Reference::RustFft, &[Reference::Fftw, Reference::Scalar]),
+        fft_cq15: (Reference::Ne10, &[Reference::KissFft]),
+        kfr: true,
+        baseline: None,
+        role: LevelRole::VectorizerOff("neon"),
+    },
+    // AArch64 cannot drop the feature `neon` without the FPU (rustc builds soft float then), so
+    // our side keeps the instruction set and turns the vectorizers off; the C opponents are
+    // compiled with `-march=armv8-a+nosimd -fno-tree-vectorize` (D3403).
+    LevelPlan {
+        platform: "aarch64",
+        level: "scalar-a72",
+        target: Some("aarch64-unknown-linux-gnu"),
+        rustflags: "--cfg sdrk_scalar_only -C llvm-args=-vectorize-loops=false -C llvm-args=-vectorize-slp=false",
+        runtime_detect: false,
+        runner: Runner::Qemu,
+        refs: "aarch64-scalar",
+        volk_pin: VolkPin::Default,
+        // The SIMD entries are not measured here: the FFT comparisons of `neon`, unused.
+        fft_c32: (Reference::RustFft, &[Reference::Fftw]),
+        rfft: (Reference::RustFft, &[Reference::Fftw, Reference::Scalar]),
+        fft_cq15: (Reference::Ne10, &[Reference::KissFft]),
+        kfr: false,
+        baseline: None,
+        role: LevelRole::Proxy,
     },
 ];
 
@@ -1280,6 +1370,45 @@ pub const SCALAR_ENTRIES: [&str; 9] = [
     "bit_descramble_in_place_block",
 ];
 
+/// Whether the entry's measured code is scalar: a scalar entry, or an entry of
+/// [`SCALAR_ENTRIES`] (no SIMD backend at any level).
+#[must_use]
+pub fn scalar_code(spec: &KernelSpec) -> bool {
+    spec.family.is_scalar_entry() || SCALAR_ENTRIES.contains(&spec.name)
+}
+
+/// Whether `spec` is measured at `plan`'s level: [`Family::measured_at`], and at the levels of
+/// O6b ([`LevelRole::Proxy`], [`LevelRole::VectorizerOff`]) every entry whose code is scalar
+/// ([`scalar_code`]).
+#[must_use]
+pub fn measured(plan: &LevelPlan, spec: &KernelSpec) -> bool {
+    if plan.role == LevelRole::Simd {
+        spec.family.measured_at(plan)
+    } else {
+        scalar_code(spec)
+    }
+}
+
+/// The level whose build of ours is the other side of `plan`'s records: the baseline
+/// (`avx2-runtime`) or the level with the vectorizers on ([`LevelRole::VectorizerOff`]).
+#[must_use]
+pub fn own_build_level(plan: &LevelPlan) -> Option<&'static str> {
+    match plan.role {
+        LevelRole::VectorizerOff(base) => Some(base),
+        LevelRole::Simd | LevelRole::Proxy => plan.baseline,
+    }
+}
+
+/// Whether the records of `level` are information that no gate judges: the levels of O6b
+/// ([`LevelRole::Proxy`] until the proxy is judged in step 4 of O6b, open item IO6-1, and
+/// [`LevelRole::VectorizerOff`], a figure of the overview page).
+#[must_use]
+pub fn information_level(level: &str) -> bool {
+    PLANS
+        .iter()
+        .any(|p| p.level == level && p.role != LevelRole::Simd)
+}
+
 /// The SIMD level of the code that an entry measures at `plan`'s level: [`SimdLevel::Scalar`]
 /// for a scalar entry and the entries of [`SCALAR_ENTRIES`], the level otherwise (at a level
 /// with a baseline, `avx2-runtime`, the baseline level).
@@ -1309,6 +1438,14 @@ pub fn reference_level(
 ) -> Option<SimdLevel> {
     let level = SimdLevel::Level(plan.level);
     let wasm = plan.refs == "wasm32";
+    // The proxy's references are built as plain scalar C (`benches/refs/build.sh
+    // aarch64-scalar`: `-march=armv8-a+nosimd -fno-tree-vectorize`, D3403).
+    if plan.role == LevelRole::Proxy {
+        return match reference {
+            Reference::Scalar | Reference::OwnLevel(_) | Reference::OwnKernel(_) => None,
+            _ => Some(SimdLevel::Scalar),
+        };
+    }
     Some(match reference {
         Reference::Scalar | Reference::OwnLevel(_) | Reference::OwnKernel(_) => return None,
         // The protokernel without fused operations at `avx512` is VOLK's `u_avx` (the AVX code
@@ -1403,7 +1540,7 @@ pub const KFR_AT_SIMD128: [&str; 24] = [
 /// The judged comparison of a kernel on a level and the informational ones.
 #[must_use]
 pub fn comparisons(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, Vec<Reference>) {
-    if let Some(level) = plan.baseline {
+    if let Some(level) = own_build_level(plan) {
         return (Reference::OwnLevel(level), Vec::new());
     }
     if plan.refs == "wasm32" && KFR_AT_SIMD128.contains(&spec.name) {
@@ -2873,7 +3010,7 @@ pub fn branch_profiles(
         .iter()
         .find(|p| p.platform == platform && p.level == level)
         .ok_or_else(|| anyhow!("the platform `{platform}` has no level `{level}`"))?;
-    if plan.baseline.is_some() {
+    if own_build_level(plan).is_some() {
         bail!(
             "the level {level} measures our own build of another level beside it (information); the gate judges it against the library of that level's record, whose branches are simulated there (D2764)"
         );
@@ -2890,7 +3027,7 @@ pub fn branch_profiles(
         .iter()
         .filter(|s| kernels.iter().any(|k| k == s.name))
     {
-        if !spec.family.measured_at(plan) {
+        if !measured(plan, spec) {
             out.push((
                 spec.name.to_string(),
                 Err(anyhow!("not measured at the level {level}")),
@@ -2979,8 +3116,7 @@ pub fn profiles(
     // A level measured against our own build of another level (`avx2-runtime` against `avx2`,
     // D2702, information since D2764): the other side is the same entry in the binary of that
     // level.
-    let baseline = plan
-        .baseline
+    let baseline = own_build_level(plan)
         .map(|base| -> anyhow::Result<(Session, &'static LevelPlan)> {
             let base_plan = PLANS
                 .iter()
@@ -2994,7 +3130,7 @@ pub fn profiles(
         .iter()
         .filter(|s| kernels.iter().any(|k| k == s.name))
     {
-        if !spec.family.measured_at(plan) {
+        if !measured(plan, spec) {
             out.push((
                 spec.name.to_string(),
                 Err(anyhow!("not measured at the level {level}")),
@@ -3055,7 +3191,7 @@ pub fn profiles(
             // The comparison that the gate judges a level with a baseline against: that of the
             // baseline level's record (D2764), named as that level names it.
             let judged_against = match &baseline {
-                Some((base, base_plan)) => {
+                Some((base, base_plan)) if plan.baseline.is_some() => {
                     let (lib, _) = comparisons(base_plan, spec);
                     let info = base.query(&["info", spec.name])?;
                     let name = info
@@ -3066,7 +3202,7 @@ pub fn profiles(
                         .to_string();
                     Some((name, lib.kind()))
                 }
-                None => None,
+                _ => None,
             };
             Ok(EntryProfiles {
                 kernel: spec.name.to_string(),
@@ -3991,7 +4127,10 @@ mod tests {
             "equalize_qam1024",
             "equalize_qam1024_scalar",
         ] {
-            for p in PLANS.iter().filter(|p| kernel(name).family.measured_at(p)) {
+            for p in PLANS
+                .iter()
+                .filter(|p| p.role == LevelRole::Simd && kernel(name).family.measured_at(p))
+            {
                 let Some(limit) = limits.get(name, p.level) else {
                     assert!(
                         p.baseline.is_some(),
@@ -4086,7 +4225,10 @@ mod tests {
             "equalize",
             "equalize_scalar",
         ] {
-            for p in PLANS.iter().filter(|p| kernel(name).family.measured_at(p)) {
+            for p in PLANS
+                .iter()
+                .filter(|p| p.role == LevelRole::Simd && kernel(name).family.measured_at(p))
+            {
                 let Some(limit) = limits.get(name, p.level) else {
                     assert!(
                         p.baseline.is_some(),
@@ -4135,7 +4277,10 @@ mod tests {
             }
             assert!(!scalar.family.measured_at(plan("avx2-runtime")));
             for spec in [simd, scalar] {
-                for p in PLANS.iter().filter(|p| spec.family.measured_at(p)) {
+                for p in PLANS
+                    .iter()
+                    .filter(|p| p.role == LevelRole::Simd && spec.family.measured_at(p))
+                {
                     let limit = limits.get(spec.name, p.level);
                     assert!(
                         limit.is_some(),
@@ -4181,7 +4326,10 @@ mod tests {
         assert!(!scalar.family.measured_at(plan("avx2-runtime")));
         let limits = Limits::parse(include_str!("../../benches/limits.json")).unwrap();
         for name in ["channelize", "channelize_scalar"] {
-            for p in PLANS.iter().filter(|p| kernel(name).family.measured_at(p)) {
+            for p in PLANS
+                .iter()
+                .filter(|p| p.role == LevelRole::Simd && kernel(name).family.measured_at(p))
+            {
                 let limit = limits.get(name, p.level);
                 assert!(
                     limit.is_some(),
@@ -4289,7 +4437,10 @@ mod tests {
             "scramble_c32_b2_dvbs2",
             "scramble_block",
         ] {
-            for p in PLANS.iter().filter(|p| kernel(name).family.measured_at(p)) {
+            for p in PLANS
+                .iter()
+                .filter(|p| p.role == LevelRole::Simd && kernel(name).family.measured_at(p))
+            {
                 assert!(
                     limits.get(name, p.level).is_some(),
                     "{name} at {}: no entry",
@@ -4451,7 +4602,10 @@ mod tests {
             "gauss_noise_f32_fastnoise",
             "gauss_noise_f32_ziggurat",
         ] {
-            for p in PLANS.iter().filter(|p| kernel(name).family.measured_at(p)) {
+            for p in PLANS
+                .iter()
+                .filter(|p| p.role == LevelRole::Simd && kernel(name).family.measured_at(p))
+            {
                 let limit = limits.get(name, p.level);
                 let limit = limit.unwrap_or_else(|| panic!("{name} at {}: no entry", p.level));
                 // Information at every level against liquid and rand_distr, which do different
@@ -4821,5 +4975,64 @@ mod tests {
             1 | 1 << 9 | 1 << 19 | 1 << 20 | 1 << 23
         );
         assert_eq!(v2 & (1 << 28 | 1 << 12), 0, "no AVX, no FMA");
+    }
+
+    #[test]
+    fn the_levels_of_o6b_measure_the_scalar_code_against_its_opponents_or_its_own_build() {
+        let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
+        let proxy = plan("scalar-a72");
+        let neon = plan("neon");
+        assert_eq!(proxy.role, LevelRole::Proxy);
+        assert!(proxy.rustflags.contains("--cfg sdrk_scalar_only"));
+        assert!(proxy.rustflags.contains(NO_VECTORIZER));
+        assert_eq!(
+            crate::mca::models("scalar-a72").unwrap().reference,
+            "cortex-a72"
+        );
+        for spec in &KERNELS {
+            // Only the scalar code, at every level of O6b.
+            for level in ["scalar-a72", "avx2-novec", "neon-novec"] {
+                assert_eq!(
+                    measured(plan(level), spec),
+                    scalar_code(spec),
+                    "{}",
+                    spec.name
+                );
+                assert!(information_level(level));
+            }
+            if !scalar_code(spec) {
+                continue;
+            }
+            // The proxy compares an entry with the opponent it has at `neon`, built as plain
+            // scalar C.
+            assert_eq!(
+                comparisons(proxy, spec),
+                comparisons(neon, spec),
+                "{}",
+                spec.name
+            );
+            let (gate, _) = comparisons(proxy, spec);
+            assert!(
+                matches!(
+                    reference_level(gate, proxy, spec),
+                    None | Some(SimdLevel::Scalar)
+                ),
+                "{}",
+                spec.name
+            );
+            // The levels with the vectorizers off compare with the same entry of their level.
+            assert_eq!(
+                comparisons(plan("avx2-novec"), spec),
+                (Reference::OwnLevel("avx2"), Vec::new())
+            );
+            assert_eq!(
+                comparisons(plan("neon-novec"), spec),
+                (Reference::OwnLevel("neon"), Vec::new())
+            );
+        }
+        for level in ["avx2-novec", "neon-novec"] {
+            assert!(plan(level).rustflags.contains(NO_VECTORIZER), "{level}");
+        }
+        assert!(!information_level("neon"));
     }
 }

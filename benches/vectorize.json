@@ -1,0 +1,375 @@
+{
+  "_doc": "The expected vectorisation of every scalar kernel (cargo xtask vectorize --check, O6b, D3402): `vectorise`, or `recursion` (a recursion over the samples: an IIR filter, a control loop, a PLL; \"not vectorisable: recursion\", judged by its speed on the microcontroller proxy `scalar-a72` only). A kernel that is expected to vectorise and that LLVM does not vectorise (no loop and no SLP tree) at a level needs an `open` entry naming its open item; step 3 of O6b closes them.",
+  "add C32": {
+    "expect": "vectorise"
+  },
+  "add CQ15": {
+    "expect": "vectorise"
+  },
+  "add_real Q15": {
+    "expect": "vectorise"
+  },
+  "add_real f32": {
+    "expect": "vectorise"
+  },
+  "agc C32": {
+    "expect": "recursion"
+  },
+  "agc CQ15": {
+    "expect": "recursion"
+  },
+  "am_mod C32": {
+    "expect": "vectorise"
+  },
+  "am_mod CQ15": {
+    "expect": "vectorise"
+  },
+  "auto_notch": {
+    "expect": "vectorise"
+  },
+  "biquad C32": {
+    "expect": "recursion"
+  },
+  "biquad CQ15": {
+    "expect": "recursion"
+  },
+  "biquad_real Q15": {
+    "expect": "recursion"
+  },
+  "biquad_real f32": {
+    "expect": "recursion"
+  },
+  "channelize C32": {
+    "expect": "vectorise"
+  },
+  "convert C32": {
+    "expect": "vectorise"
+  },
+  "convert CQ15": {
+    "expect": "vectorise"
+  },
+  "convert_out C32": {
+    "expect": "vectorise"
+  },
+  "convert_out CQ15": {
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-3",
+      "neon": "open item IO6-3",
+      "simd128": "open item IO6-3"
+    }
+  },
+  "convert_out_real Q15": {
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-3",
+      "neon": "open item IO6-3",
+      "simd128": "open item IO6-3"
+    }
+  },
+  "convert_out_real f32": {
+    "expect": "vectorise"
+  },
+  "convert_real Q15": {
+    "expect": "vectorise"
+  },
+  "convert_real f32": {
+    "expect": "vectorise"
+  },
+  "costas": {
+    "expect": "recursion"
+  },
+  "dc_block C32": {
+    "expect": "recursion"
+  },
+  "dc_block CQ15": {
+    "expect": "recursion"
+  },
+  "dc_block_real Q15": {
+    "expect": "recursion"
+  },
+  "dc_block_real f32": {
+    "expect": "recursion"
+  },
+  "ddc C32": {
+    "expect": "vectorise"
+  },
+  "ddc CQ15": {
+    "expect": "vectorise"
+  },
+  "deemphasis Q15": {
+    "expect": "recursion"
+  },
+  "deemphasis f32": {
+    "expect": "recursion"
+  },
+  "deinterleave C32": {
+    "expect": "vectorise"
+  },
+  "deinterleave CQ15": {
+    "expect": "vectorise"
+  },
+  "dot C32": {
+    "expect": "vectorise"
+  },
+  "dot CQ15": {
+    "expect": "vectorise"
+  },
+  "dot_complex C32": {
+    "expect": "vectorise"
+  },
+  "dot_real Q15": {
+    "expect": "vectorise"
+  },
+  "dot_real f32": {
+    "expect": "vectorise"
+  },
+  "duc C32": {
+    "expect": "vectorise"
+  },
+  "duc CQ15": {
+    "expect": "vectorise"
+  },
+  "equalize": {
+    "expect": "vectorise"
+  },
+  "fft C32": {
+    "expect": "vectorise"
+  },
+  "fft CQ15": {
+    "expect": "vectorise"
+  },
+  "fir C32": {
+    "expect": "vectorise"
+  },
+  "fir CQ15": {
+    "expect": "vectorise"
+  },
+  "fir_decimate C32": {
+    "expect": "vectorise"
+  },
+  "fir_decimate CQ15": {
+    "expect": "vectorise"
+  },
+  "fir_interpolate C32": {
+    "expect": "vectorise"
+  },
+  "fir_interpolate CQ15": {
+    "expect": "vectorise"
+  },
+  "fir_interpolate_real Q15": {
+    "expect": "vectorise"
+  },
+  "fm_demod C32": {
+    "expect": "recursion"
+  },
+  "fm_demod CQ15": {
+    "expect": "recursion"
+  },
+  "fm_mod C32": {
+    "expect": "vectorise"
+  },
+  "fm_mod CQ15": {
+    "expect": "vectorise"
+  },
+  "gauss_noise C32": {
+    "expect": "vectorise"
+  },
+  "gauss_noise CQ15": {
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-3",
+      "simd128": "open item IO6-3"
+    }
+  },
+  "gauss_noise Q15": {
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-3",
+      "simd128": "open item IO6-3"
+    }
+  },
+  "gauss_noise f32": {
+    "expect": "vectorise"
+  },
+  "halfband_decimate C32": {
+    "expect": "vectorise"
+  },
+  "halfband_decimate CQ15": {
+    "expect": "vectorise"
+  },
+  "halfband_decimate_real Q15": {
+    "expect": "vectorise"
+  },
+  "halfband_decimate_real f32": {
+    "expect": "vectorise"
+  },
+  "interleave C32": {
+    "expect": "vectorise"
+  },
+  "interleave CQ15": {
+    "expect": "vectorise"
+  },
+  "mag C32": {
+    "expect": "vectorise"
+  },
+  "mag CQ15": {
+    "expect": "vectorise"
+  },
+  "mag_sq C32": {
+    "expect": "vectorise"
+  },
+  "mag_sq CQ15": {
+    "expect": "vectorise"
+  },
+  "mul C32": {
+    "expect": "vectorise"
+  },
+  "mul CQ15": {
+    "expect": "vectorise"
+  },
+  "mul_real Q15": {
+    "expect": "vectorise"
+  },
+  "mul_real f32": {
+    "expect": "vectorise"
+  },
+  "noise_blank C32": {
+    "expect": "recursion"
+  },
+  "noise_blank CQ15": {
+    "expect": "recursion"
+  },
+  "oscillate C32": {
+    "expect": "vectorise",
+    "open": {
+      "neon": "open item IO6-3"
+    }
+  },
+  "oscillate CQ15": {
+    "expect": "vectorise",
+    "open": {
+      "neon": "open item IO6-3"
+    }
+  },
+  "power_db Q15": {
+    "expect": "vectorise"
+  },
+  "power_db f32": {
+    "expect": "vectorise"
+  },
+  "preemph_limit Q15": {
+    "expect": "recursion"
+  },
+  "preemph_limit f32": {
+    "expect": "recursion"
+  },
+  "preemph_limit_stereo": {
+    "expect": "recursion"
+  },
+  "qam_soft_bits C32": {
+    "expect": "vectorise"
+  },
+  "quad_demod C32": {
+    "expect": "vectorise",
+    "open": {
+      "neon": "open item IO6-3",
+      "simd128": "open item IO6-3"
+    }
+  },
+  "quad_demod CQ15": {
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-3",
+      "neon": "open item IO6-3",
+      "simd128": "open item IO6-3"
+    }
+  },
+  "rds_shape": {
+    "expect": "vectorise",
+    "open": {
+      "neon": "open item IO6-3"
+    }
+  },
+  "real_to_complex C32": {
+    "expect": "vectorise"
+  },
+  "real_to_complex CQ15": {
+    "expect": "vectorise"
+  },
+  "resample C32": {
+    "expect": "vectorise"
+  },
+  "resample CQ15": {
+    "expect": "vectorise"
+  },
+  "resample_real Q15": {
+    "expect": "vectorise"
+  },
+  "resample_real f32": {
+    "expect": "vectorise"
+  },
+  "rfft": {
+    "expect": "vectorise"
+  },
+  "rotate C32": {
+    "expect": "vectorise"
+  },
+  "rotate CQ15": {
+    "expect": "vectorise",
+    "open": {
+      "neon": "open item IO6-3"
+    }
+  },
+  "scale C32": {
+    "expect": "vectorise"
+  },
+  "scale CQ15": {
+    "expect": "vectorise"
+  },
+  "scramble C32": {
+    "expect": "vectorise"
+  },
+  "scramble CQ15": {
+    "expect": "vectorise"
+  },
+  "squelch C32": {
+    "expect": "recursion"
+  },
+  "squelch CQ15": {
+    "expect": "recursion"
+  },
+  "stereo_encode": {
+    "expect": "vectorise"
+  },
+  "stereo_encode_rds": {
+    "expect": "vectorise"
+  },
+  "stereo_matrix C32": {
+    "expect": "vectorise"
+  },
+  "stereo_matrix CQ15": {
+    "expect": "vectorise"
+  },
+  "stereo_pll Q15": {
+    "expect": "recursion"
+  },
+  "stereo_pll f32": {
+    "expect": "recursion"
+  },
+  "symbol_sync C32": {
+    "expect": "recursion"
+  },
+  "symbol_sync f32": {
+    "expect": "recursion"
+  },
+  "window C32": {
+    "expect": "vectorise"
+  },
+  "window CQ15": {
+    "expect": "vectorise"
+  },
+  "xcorr_fft C32": {
+    "expect": "vectorise"
+  }
+}

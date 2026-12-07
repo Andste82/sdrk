@@ -2,7 +2,7 @@
 
 > Plan: the maintainer's line on the scalar code (2026-12-01 and 2026-12-06) · Previous: [O6a](O6a-scalar-rename.md) (the fallback is called `scalar`) · Next: the restructuring of the project (to be specified separately)
 
-> **Status: specified (2026-12-06)**, waiting for the maintainer's go. Decision numbers D3400 to D3449. No seeds.
+> **Status: in progress (2026-12-07)**: the maintainer's go of 2026-12-07 ("ja, #237 mergen und O6b starten"). Steps 1 and 2 done on the branch `o6b-portable-scalar` (the inventory below; the measures and the baseline of CI run see "Baseline"); step 3 next. Decision numbers D3400 to D3449. No seeds.
 
 ## Goal
 
@@ -72,3 +72,85 @@ The PR lists each with what replaces it:
 - the proxy level `scalar-a72` is measured and judged; the scalar entries on the other levels are information;
 - Q15 / CQ15 at `simd128` are judged;
 - the PR lists every reversed decision and what replaces it.
+
+## Step 1: inventory of the scalar code on main (2026-12-07, D3400)
+
+Main at `29f3890f`. Scanned: `crates/core/sdrk-core/src/scalar.rs`, `scalar/**`, `num.rs`, and the parts of `kernels/` that the scalar code runs (every `cfg`, `cfg!`, `cfg_attr` with a target, feature or word-size predicate, every `core::arch`, `asm!` and `unsafe`; the test modules left out). Counts:
+
+| What | Count |
+| --- | --- |
+| lines with a target or feature `cfg` form (without the tests) | 180 (scalar code 166, `kernels/` 14) |
+| logical switches (one row below each) | 60 |
+| of them instruction-set switches (to remove) | 53 |
+| of them hardware-class switches (to keep, with reason) | 7 (and one crate feature, not a target switch) |
+| modules or functions with `core::arch` intrinsics | 4: `scalar/q15_x86.rs` (x86-64), `stereo::matrix_x86` (x86-64), `halfband::narrow_wasm` (wasm32), `num::sqrt_f32` / `sqrt_f64` (wasm32 `f32x4_sqrt` / `f64x2_sqrt` without `std`) |
+| `unsafe` blocks | 14 (8 in `q15_x86.rs`, 6 in `stereo::matrix_x86`), each a `core::arch` call |
+| `asm!` | 0 |
+
+### Instruction-set switches (to remove in step 3)
+
+| # | Where | Switch | Decision it implements |
+| --- | --- | --- | --- |
+| 1 | `scalar.rs` `Scale<C32>` | wasm32: blocks of 32 floats | D3106 (IO2-29) |
+| 2 | `scalar.rs` `Scale<CQ15>`, `scale_words` | x86-64 below AVX-512: the 32-bit word form | O2 |
+| 3 | `scalar.rs` `mod q15_x86` and `scalar/q15_x86.rs` | x86-64 `core::arch`: `pmaddwd` split sums (below AVX2), `dot_cq15`, `mul_real_q15` and `deinterleave_cq15` (AVX2), `mag_sq_c32` (AVX-512); 11 `target_feature` forms, 8 `unsafe` | D3017, D3101, D3102, D3103 (IO1-7) |
+| 4 | `num.rs` `sqrt_f32`, `sqrt_f64` | wasm32 with `simd128` and without `std`: `f32x4_sqrt` / `f64x2_sqrt` (`core::arch`) | D67 (the `std` part stays, row K6) |
+| 5 | `agc.rs` `GAINS_UNROLL` | AArch64 8, else 4 | O5 (tuned for the backend) |
+| 6 | `agc.rs` `candidate` | x86-64: the rounding by the magic number | O-rounds |
+| 7 | `agc.rs` `round_sqrt_u32` | x86-64: the rounding by the magic number | O-rounds |
+| 8 | `agc.rs` `Agc<CQ15>` | x86-64: saturation as a rare branch (`black_box`), selects elsewhere | O-rounds |
+| 9 | `convert.rs` `U8_F32_VIA_I16` | AArch64 with NEON | fallback round |
+| 10 | `convert_out.rs` `MAX_MIN_CLAMP` | x86, x86-64, AArch64 | fallback round |
+| 11 | `convert_out.rs` `BYTE_FORM` | AArch64 / x86 / else | fallback round |
+| 12 | `convert_out.rs` `U8_BOUND` | SSE4.1 without AVX2, or AVX-512 | fallback round |
+| 13 | `costas.rs` | x86: the select form of the decision | D1611 |
+| 14 | `costas.rs` | wasm32: a form of its own | O4 |
+| 15 | `decim.rs` `FbMac for CQ15::decimate_outputs` | x86-64 and AArch64: the exact path, AArch64 `a64::decimate` | D3017 |
+| 16 | `decim.rs` `FbMac for f32::LONG` | AArch64: 32 outputs per group | D3108 |
+| 17 | `decim.rs` `progression_of`, `mod a64` | AArch64 only | D3108 |
+| 18 | `decim.rs` `mod exact` | x86-64 / AArch64: `PAD`, `K`, `Unit`, `PER_UNIT`, `GROUP`, `lanes` and their bodies (about 20 forms) | D3017 |
+| 19 to 25 | `demod.rs` `SHORT_DC_REAL_F32`, `SHORT_DC_C32`, `SHORT_DEEMPHASIS_F32`, `SPLIT_DEEMPHASIS_F32`, `SHORT_DEEMPHASIS_Q15`, `SHORT_DC_REAL_Q15`, `SHORT_DC_CQ15` | x86-64 (with or without AVX2 / AVX-512), wasm32, AArch64 | fallback round, O2 |
+| 26 | `dot.rs` `Q15Form` and its helpers | x86-64 with AVX2 / SSE4.1 (calls `q15_x86`) | D3101 |
+| 27 | `dot.rs` `Q15` dot below AVX2 | x86-64 without AVX2 | D3101 |
+| 28 | `dot.rs` `PRODUCTS_FIRST` | AVX2, AArch64, wasm32 | fallback round |
+| 29 | `fft.rs` bit-reversal forms | x86, x86-64, wasm32 / others | O3 |
+| 30 | `fft.rs` (line 179) | x86 | O3 |
+| 31 | `fft.rs` `TRIPLE_STAGES` | not x86 | O3b |
+| 32 | `fft.rs` x86 forms (lines 1543, 2200, 2342, 2363, 2406) | x86 | O3 |
+| 33 | `halfband.rs` group form | wasm32 / others | O4 |
+| 34 | `halfband.rs` `narrow_wasm` | wasm32 `simd128` `core::arch` (`i32x4_extmul_*_i16x8`) | O4 |
+| 35 | `interp.rs` (lines 179, 257) | AArch64, wasm32 with `simd128` | fallback round |
+| 36 | `interp.rs` `Q15_GROUP` | 8 on AArch64, wasm32, x86-64 with AVX2; 4 elsewhere | fallback round |
+| 37 | `interp.rs` `CQ15_GROUP` (the wasm32 value 8) | wasm32 | fallback round (the 32-bit Arm value: row K4) |
+| 38 | `interp.rs` x86-64 below AVX2 (lines 565 to 855, 12 forms) | x86-64 without AVX2 | fallback round |
+| 39 | `math.rs` | wasm32 (lines 34, 41, 80) | O4 |
+| 40 | `math.rs` | SSE3, AVX2, AVX-512 (lines 107, 120, 159, 215, 232) | fallback round |
+| 41 | `math.rs` | x86-64 with / without AVX2 (lines 261, 313, 398, 414) | fallback round |
+| 42 | `mix.rs` `OSC_GROUP` | AArch64 2, else 1 | O2 |
+| 43 | `spectrum.rs` `WINDOW_DUPLICATED` | x86 below AVX-512 | fallback round |
+| 44 | `spectrum.rs` (line 98) | x86-64 with AVX-512 | IO1-7 |
+| 45 | `spectrum.rs` (lines 231, 241) | AArch64 | fallback round |
+| 46 | `stereo.rs` `HOIST_ENABLED` | x86-64 below AVX-512 | O2 |
+| 47 | `stereo.rs` `matrix_x86` | x86-64 `core::arch` shuffles (SSE2, AVX2), 6 `unsafe` | D3005, D2952 |
+| 48 | `stereo.rs` (lines 423, 432) | x86-64 without SSE4.1 | O2 |
+| 49 | `stereo.rs` `ENC_GROUP` | x86-64 without AVX2, AArch64 | O2 |
+| 50 | `target.rs` `Native::AVX2` | x86-64 with AVX2 (the forms of `ScalarAt`) | D2840, D3010 |
+| 51 | `kernels/constellation.rs` `Grid::value`, `Qam::decide_m44` | AArch64 or AVX2 / x86 / else | D1417, D1525, D1602 |
+| 52 | `kernels/constellation.rs` `pick` (twice) | x86: `select_unpredictable` | D1611, D1614 |
+| 53 | `kernels/equalize.rs` `Qam64Table` on AArch64, `QamDecide::value`, `not_finite_acc`, `not_finite_any` | AArch64, AVX2, SSE4.1, wasm32 | D1417 |
+
+### Hardware-class switches (to keep, with reason)
+
+| # | Where | Switch | Reason | Decision |
+| --- | --- | --- | --- | --- |
+| K1 | `biquad.rs` `q15_narrow` / `q15_wide` | 32-bit targets except wasm (`target_pointer_width = "32"`, not `target_family = "wasm"`) | 32-bit integer word: the `i64` state and products of the wide form take two registers each (wasm32 has 64-bit integer registers, so it takes the wide form) | D28 |
+| K2 | `fft.rs` `butterfly_q15` narrow / wide, `store_q15` | `target_pointer_width = "64"` | 32-bit integer word: one 64-bit rounding shift per output is cheap only with 64-bit registers | O3 |
+| K3 | `fft.rs` `fixed_cannot_saturate` check | `target_pointer_width = "64"` or wasm32 | 64-bit integer word; on the Cortex-M4 `ssat` makes the clamped stages cheaper than the check (347 against 328 instructions per sample) | O3 |
+| K4 | `interp.rs` `CQ15_GROUP` (the 32-bit Arm value 2) | `target_arch = "arm"` | 32-bit integer word: 13 registers for `i64` sums of two each; step 3 writes it as the word-size predicate of K1 | fallback round |
+| K5 | `convert_out.rs` `INTEGER_PATH` | `target_os = "none"` on 32-bit Arm and RISC-V | no double-precision FPU: `f64` is emulated in software there, the integer path costs about an eighth of the instructions | fallback round |
+| K6 | `num.rs` `sqrt_f32`, `sqrt_f64` | feature `std` | the square root of `std` (one instruction) where it exists; `libm` otherwise | D67 |
+| K7 | `fft.rs` (lines 730, 772, 802) | `test` or the word size of K2 | the forms of K2 kept for the tests on every target | O3 |
+
+Not a target switch: the feature `static-twiddles` of `kernels/fft.rs` (the twiddle tables in the binary instead of computed), a crate feature that selects storage, not code by instruction set; it stays.
+
+Remarks for step 3: K1, K2, K3 and K4 decide by the integer word size with three different predicates (wasm32 counts as 32-bit in K2 and as 64-bit in K1 and K3); step 3 writes one predicate for all of them (D3400). Row 4 removes the hardware square root of the `no_std` builds on wasm32 (they take `libm`, as every other `no_std` target); the measured builds have `std`. Rows 51 to 53 are in `kernels/` and also run in the SIMD backend's decision code; step 3 gives the scalar one form and leaves the backend's forms to the backend.

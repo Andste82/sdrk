@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the C reference libraries of `cargo xtask count` from pinned release tarballs.
 #
-#   benches/refs/build.sh <x86_64|aarch64|wasm32|cortex-m4> <prefix>
+#   benches/refs/build.sh <x86_64|aarch64|aarch64-scalar|wasm32|cortex-m4> <prefix>
 #
 # xtask runs this script before it builds the measurement binary of a platform; it returns at
 # once when <prefix> already holds a build of this script with the same compilers. CI caches
@@ -65,7 +65,7 @@
 set -euo pipefail
 
 if [ $# -ne 2 ]; then
-    echo "usage: $0 <x86_64|aarch64|wasm32|cortex-m4> <prefix>" >&2
+    echo "usage: $0 <x86_64|aarch64|aarch64-scalar|wasm32|cortex-m4> <prefix>" >&2
     exit 2
 fi
 platform=$1
@@ -118,6 +118,10 @@ AIRSPY_VERSION=1.0.10
 AIRSPY_URL=https://github.com/airspy/airspyone_host/archive/refs/tags/v$AIRSPY_VERSION.tar.gz
 AIRSPY_SHA256=fcca23911c9a9da71cebeffeba708c59d1d6401eec6eb2dd73cae35b8ea3c613
 
+# The flags of the plain scalar C of the proxy `scalar-a72` (O6b, D3403): no Advanced SIMD and no
+# vectorizer, so that the scalar opponents are compared scalar with scalar.
+SCALAR_FLAGS="-march=armv8-a+nosimd -fno-tree-vectorize"
+
 # The optimisation flags of the libraries built here without their own build system or with a
 # build system that would tune for the build machine (FFTW adds -mtune=native otherwise).
 OPT_FLAGS="-O3 -fomit-frame-pointer -fstrict-aliasing"
@@ -130,6 +134,16 @@ case $platform in
         ar=${AR:-ar}
         ;;
     aarch64)
+        cc=aarch64-linux-gnu-gcc
+        cxx=aarch64-linux-gnu-g++
+        kfr_cxx="${KFR_AARCH64_CXX:-clang++} --target=aarch64-linux-gnu"
+        ar=aarch64-linux-gnu-ar
+        ;;
+    # The microcontroller proxy of O6b (`scalar-a72`, D3403): the scalar references only, built
+    # as plain scalar C for AArch64 without Advanced SIMD (SCALAR_FLAGS); no VOLK library (its
+    # headers only), no FFTW, Ne10, KFR or SLEEF. The compilers are those of aarch64 (the
+    # manifest names them as there; no C++ is compiled).
+    aarch64-scalar)
         cc=aarch64-linux-gnu-gcc
         cxx=aarch64-linux-gnu-g++
         kfr_cxx="${KFR_AARCH64_CXX:-clang++} --target=aarch64-linux-gnu"
@@ -211,6 +225,13 @@ build_volk() {
     cmake --install "$work/volk-build" >/dev/null
 }
 
+# The headers and the protokernels of the VOLK release without a library (the proxy
+# `scalar-a72`: the GNU Radio references include VOLK's generic protokernels).
+unpack_volk() {
+    fetch "$VOLK_URL" "$VOLK_SHA256" "volk-$VOLK_VERSION.tar.gz"
+    unpack "volk-$VOLK_VERSION.tar.gz" volk
+}
+
 # The generic protokernels of VOLK for wasm32, where VOLK has no machine of its own.
 build_volk_wasm() {
     fetch "$VOLK_URL" "$VOLK_SHA256" "volk-$VOLK_VERSION.tar.gz"
@@ -276,6 +297,8 @@ build_kissfft() {
     local flags="-O3"
     if [ "$platform" = wasm32 ]; then
         flags="-O3 -msimd128"
+    elif [ "$platform" = aarch64-scalar ]; then
+        flags="-O3 $SCALAR_FLAGS"
     fi
     $cc $flags -DFIXED_POINT=16 -I "$work/kissfft" -c "$work/kissfft/kiss_fft.c" -o "$work/kiss_fft.o"
     $ar rcs "$prefix/lib/libkissfft16.a" "$work/kiss_fft.o"
@@ -301,6 +324,8 @@ build_gr_agc() {
     GR_AGC_FLAGS="-O3"
     if [ "$platform" = wasm32 ]; then
         GR_AGC_FLAGS="-O3 -msimd128"
+    elif [ "$platform" = aarch64-scalar ]; then
+        GR_AGC_FLAGS="-O3 $SCALAR_FLAGS"
     fi
     $cc $GR_AGC_FLAGS -c "$here/gr-agc.c" -o "$work/gr-agc.o"
     $ar rcs "$prefix/lib/libgragc.a" "$work/gr-agc.o"
@@ -463,6 +488,7 @@ biquad_levels() {
     case $platform in
         x86_64) echo "sse2:-march=x86-64 sse4.2:-march=x86-64-v2 avx2:-march=x86-64-v3 avx512:-march=sapphirerapids" ;;
         aarch64) echo "neon:-march=armv8-a" ;;
+        aarch64-scalar) echo "scalar-a72:${SCALAR_FLAGS// /,}" ;;
         wasm32) echo "simd128:-msimd128" ;;
         cortex-m4) echo "cortex-m4:-mcpu=cortex-m4,-mfpu=fpv4-sp-d16,-mfloat-abi=hard,-mthumb" ;;
     esac
@@ -723,7 +749,8 @@ build_liquid_halfband() {
             objects+=("$dir/${f##*/}.o")
         done
         for f in 0 1; do
-            if [ "$f" = 1 ] && [ "$platform" = wasm32 ]; then
+            # The FFTW builds only where FFTW is built (not on wasm32 and not on the proxy).
+            if [ "$f" = 1 ] && { [ "$platform" = wasm32 ] || [ "$platform" = aarch64-scalar ]; }; then
                 continue
             fi
             $cc $BIQUAD_OPT $march "${inc[@]}" -I "$prefix/include" -I "$src/src/multichannel/src" \
@@ -967,6 +994,32 @@ case $platform in
         build_airspy
         build_volk_generic
         libraries=(volk kissfft gragc grsquelch grscalar grcrc grscrambler grsnrest grcostas grsymsync grequalizer grconstellation liquiddc liquidnco liquidam liquidrandn grfastnoise grdvbs2 kfr wasisysroot emscripten cmsisdsp liquidhb airspy volkgeneric)
+        ;;
+    aarch64-scalar)
+        unpack_volk
+        build_kissfft
+        build_gr_agc
+        build_gr_squelch
+        build_gr_scalar
+        build_gr_crc
+        build_gr_scrambler
+        build_gr_snr_est
+        build_gr_costas
+        build_gr_symbol_sync
+        build_gr_equalizer
+        build_gr_constellation
+        build_liquid_dcblock
+        build_liquid_nco
+        build_liquid_ampmodem
+        build_liquid_randn
+        build_gr_fastnoise
+        build_gr_dvbs2
+        build_cmsis_biquad
+        build_cmsis_dsp
+        build_liquid_halfband
+        build_airspy
+        build_volk_generic
+        libraries=(kissfft gragc grsquelch grscalar grcrc grscrambler grsnrest grcostas grsymsync grequalizer grconstellation liquiddc liquidnco liquidam liquidrandn grfastnoise grdvbs2 cmsisdsp liquidhb airspy volkgeneric)
         ;;
     cortex-m4)
         build_cmsis_biquad

@@ -128,6 +128,22 @@ jobs:
         if: inputs.run_bench
         run: cargo check --manifest-path benches/Cargo.toml --workspace --all-targets
 
+  vectorize:
+    # The vectorisation report of the scalar kernels (O6b, D3402): sdrk-core and the probe
+    # benches/vecprobe compiled for avx2, neon and simd128 with LLVM's optimisation remarks; a
+    # kernel that benches/vectorize.json expects to vectorise must, unless it names its open item.
+    if: inputs.run_bench
+    name: vectorize
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/rust
+        with:
+          cache-key: x64-linux-vectorize
+      - name: Vectorisation report and check (avx2, neon, simd128)
+        run: cargo xtask vectorize --check
+
   check_msrv:
     name: check_msrv
     needs: check

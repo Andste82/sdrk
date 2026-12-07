@@ -1,0 +1,15 @@
+[package]
+name = "vecprobe"
+description = "The instantiations of the generic scalar kernels of sdrk-core for the vectorisation report (`cargo xtask vectorize`, O6b)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+# `std` as in the measurement binary: the scalar takes its square roots from it (D67).
+sdrk-core = { path = "../../crates/core/sdrk-core", features = ["std"] }

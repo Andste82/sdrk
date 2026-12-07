@@ -12,7 +12,11 @@
 #                 before anything else
 #   plan          the partitions: one job per level, the whole set split into `shards`
 #                 (`simd128` on the platform `wasm32`: the wasm compiled ahead of time by the
-#                 pinned Cranelift, callgrind on `wasmtime run`, the models of `avx2`, D3302)
+#                 pinned Cranelift, callgrind on `wasmtime run`, the models of `avx2`, D3302;
+#                 the levels of O6b, the scalar entries only: `avx2-novec` and `neon-novec` with
+#                 the vectorizers off against the same entries of `avx2` and `neon`, the gain
+#                 of the vectorisation, and the microcontroller proxy `scalar-a72` with the
+#                 plain scalar C references of `aarch64-scalar`, D3403, D3404)
 #   measure       `cargo measure ... --merge --results` per partition (optionally twice, to
 #                 show that the profiles are deterministic, I13.1-1)
 #   results       fails first if a partition failed; merges the partitions, uploads them as the
@@ -30,7 +34,7 @@ on:
         type: string
         default: all
       levels:
-        description: "`all`, or levels separated by spaces (sse2 sse4.2 avx2 avx2-runtime avx512 neon simd128)."
+        description: "`all`, or levels separated by spaces (sse2 sse4.2 avx2 avx2-runtime avx512 neon simd128 avx2-novec neon-novec scalar-a72)."
         type: string
         default: all
       shards:
@@ -303,7 +307,11 @@ jobs:
           import json, os
           platforms = {"sse2": "x86_64", "sse4.2": "x86_64", "avx2": "x86_64",
                        "avx2-runtime": "x86_64", "avx512": "x86_64-avx512", "neon": "aarch64",
-                       "simd128": "wasm32"}
+                       "simd128": "wasm32", "avx2-novec": "x86_64", "neon-novec": "aarch64",
+                       "scalar-a72": "aarch64"}
+          # The C references of a level, when they are not those of its platform: the plain
+          # scalar C of the microcontroller proxy (O6b, D3403), cached on their own.
+          refs = {"scalar-a72": "aarch64-scalar"}
           kernels, levels = os.environ["KERNELS"].split(), os.environ["LEVELS"].split()
           if levels == ["all"]:
               levels = list(platforms)
@@ -313,7 +321,8 @@ jobs:
           everything = kernels == ["all"]
           shards = int(os.environ["SHARDS"]) if everything else 1
           include = [{"name": f"{level}-{i}" if everything else level, "level": level,
-                      "platform": platforms[level], "shard": f"{i}/{shards}" if everything else ""}
+                      "platform": platforms[level], "refs": refs.get(level, ""),
+                      "shard": f"{i}/{shards}" if everything else ""}
                      for level in levels for i in range(1, shards + 1)]
           partial = not everything or len(levels) < len(platforms)
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
@@ -423,6 +432,7 @@ jobs:
       - uses: ./.github/actions/measure-env
         with:
           platform: ${{ matrix.platform }}
+          refs: ${{ matrix.refs }}
           llvm-mca-key: ${{ needs.llvm_mca.outputs.key }}
       - name: Measure
         shell: bash

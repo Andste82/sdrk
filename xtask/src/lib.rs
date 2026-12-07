@@ -22,4 +22,5 @@ pub mod names;
 pub mod own_code;
 pub mod release;
 pub mod scan;
+pub mod vectorize;
 pub mod wasm;

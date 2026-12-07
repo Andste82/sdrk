@@ -1,5 +1,6 @@
 //! Scalar implementations of `fir_decimate` and `resample`.
 
+use super::block;
 use super::target::{Native, Target};
 use crate::Scalar;
 use crate::error::{Error, Result};
@@ -14,7 +15,7 @@ use crate::types::{C32, CQ15, Q15};
 /// Multiply-accumulate rules of the scalar for one sample type.
 pub(super) trait FbMac: Copy {
     /// Tap type.
-    type Tap: Copy;
+    type Tap: Copy + Default;
     /// Accumulator.
     type Acc: Copy;
     /// Whether [`WIDE_GROUP`] outputs are computed together (the real types, whose outputs
@@ -22,6 +23,9 @@ pub(super) trait FbMac: Copy {
     const WIDE: bool;
     /// Whether the groups of [`WIDE`](FbMac::WIDE) take [`LONG_GROUP`] outputs (D3108).
     const LONG: bool = false;
+    /// The outputs of one pass of [`block::ring`] (4 or 8), or 0 where the groups of windows one
+    /// sample apart load the samples of every output for each tap (the integer types).
+    const RING: usize = 0;
     fn zero() -> Self::Acc;
     fn mac(acc: &mut Self::Acc, h: Self::Tap, x: Self);
     /// [`FbMac::mac`] where the caller guarantees that the sum cannot saturate (fewer than
@@ -50,6 +54,9 @@ pub(super) trait FbMac: Copy {
 
 impl FbMac for C32 {
     const WIDE: bool = false;
+    // Eight accumulators and eight components in the ring: 17 of the 32 floating-point
+    // registers with the tap.
+    const RING: usize = 4;
     type Tap = f32;
     type Acc = (f32, f32);
     #[inline]
@@ -119,6 +126,8 @@ impl FbMac for f32 {
     // pipes) is bound by the throughput instead of the chains (D3108; on every target since
     // O6b, before on AArch64 only).
     const LONG: bool = true;
+    // Eight accumulators and eight samples in the ring.
+    const RING: usize = 8;
     type Tap = f32;
     type Acc = f32;
     #[inline]
@@ -286,6 +295,12 @@ fn group_unit_native<T: FbMac, const G: usize>(taps: &[T::Tap], w: &[T]) -> Resu
 )]
 #[inline(always)]
 fn group_unit_loop<T: FbMac, const G: usize>(taps: &[T::Tap], w: &[T]) -> Result<[T; G]> {
+    if T::RING == 8 && G.is_multiple_of(8) {
+        return ring_group::<T, G, 8>(taps.len(), w, |c| block::unit_taps::<_, 8>(taps, c));
+    }
+    if T::RING == 4 && G.is_multiple_of(4) {
+        return ring_group::<T, G, 4>(taps.len(), w, |c| block::unit_taps::<_, 4>(taps, c));
+    }
     let mut acc = [T::zero(); G];
     // Tap `i` multiplies the consecutive samples `len - 1 - i .. len - 1 - i + G`.
     let w = w
@@ -295,6 +310,35 @@ fn group_unit_loop<T: FbMac, const G: usize>(taps: &[T::Tap], w: &[T]) -> Result
         add_consecutive::<T, G>(&mut acc, *h, xs)?;
     }
     Ok(acc.map(T::finish))
+}
+
+/// The `G` outputs of [`block::ring`] in passes of `R` (`G` a multiple of `R`): output `t` with
+/// the window `w[t..t + len]`, the taps of block `c` from `taps(c)`, each output with its own
+/// accumulator and its products in ascending tap order, so with the bits of [`single`] (O6c,
+/// D3455).
+#[allow(
+    clippy::inline_always,
+    reason = "the ring must stay in registers in the hot loops"
+)]
+#[inline(always)]
+fn ring_group<T: FbMac, const G: usize, const R: usize>(
+    len: usize,
+    w: &[T],
+    taps: impl Fn(usize) -> [T::Tap; R],
+) -> Result<[T; G]> {
+    let internal = || Error::Internal("filter group");
+    let mut out = [T::finish(T::zero()); G];
+    for (p, ys) in out.as_chunks_mut::<R>().0.iter_mut().enumerate() {
+        let w = w.get(p * R..).ok_or_else(internal)?;
+        let acc = block::ring::<T, T::Tap, T::Acc, R>(len, w, &taps, T::zero(), &|a, h, x| {
+            T::mac_exact(a, h, x);
+        })
+        .ok_or_else(internal)?;
+        for (y, a) in ys.iter_mut().zip(acc) {
+            *y = T::finish(a);
+        }
+    }
+    Ok(out)
 }
 
 /// The `G` outputs of a branch with the taps `branch[i l]` (`len` of them, `l > 1`), output `t`
@@ -345,6 +389,12 @@ fn group_rows_loop<T: FbMac, const G: usize>(
     w: &[T],
 ) -> Result<[T; G]> {
     let internal = || Error::Internal("filter group");
+    if T::RING == 8 && G.is_multiple_of(8) {
+        return ring_group::<T, G, 8>(len, w, |c| block::strided_taps::<_, 8>(branch, l, c));
+    }
+    if T::RING == 4 && G.is_multiple_of(4) {
+        return ring_group::<T, G, 4>(len, w, |c| block::strided_taps::<_, 4>(branch, l, c));
+    }
     let mut acc = [T::zero(); G];
     // Tap `i` is the first of row `i` of `l` taps; the last tap may be a partial row.
     let rows = branch.chunks_exact(l);

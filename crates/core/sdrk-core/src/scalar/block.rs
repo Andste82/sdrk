@@ -1,4 +1,5 @@
-//! The element-wise loops of the scalar kernels in blocks of `N` samples (O6c, D3450).
+//! The element-wise loops of the scalar kernels in blocks of `N` samples (O6c, D3450), and the
+//! ring of samples of the filters whose windows lie one sample apart ([`ring`], D3455).
 //!
 //! One form on every target that is fast without vectorisation and that the compilers still
 //! vectorise: the samples are taken in blocks of `N` (a constant of each kernel), whose `N`
@@ -86,6 +87,108 @@ pub(super) fn unzip<A: Copy, B: Copy, const N: usize>(
     for ((p, q), &x) in first_tail.iter_mut().zip(second_tail).zip(tail) {
         (*p, *q) = f(x);
     }
+}
+
+/// The taps `R c .. R c + R` of contiguous taps for [`ring`]; past the last whole block of `R`
+/// the taps that remain, the rest of the array at the default (the steps of [`ring`] after the
+/// last whole block take only as many taps as there are samples).
+#[allow(
+    clippy::inline_always,
+    reason = "the ring must stay in registers in the hot loops"
+)]
+#[inline(always)]
+pub(super) fn unit_taps<H: Copy + Default, const R: usize>(taps: &[H], c: usize) -> [H; R] {
+    let (blocks, rest) = taps.as_chunks::<R>();
+    if let Some(h) = blocks.get(c) {
+        return *h;
+    }
+    let mut h = [H::default(); R];
+    for (h, t) in h.iter_mut().zip(rest) {
+        *h = *t;
+    }
+    h
+}
+
+/// [`unit_taps`] of taps `i` at `taps[i l]` (a polyphase branch, the even taps of a halfband
+/// filter).
+#[allow(
+    clippy::inline_always,
+    reason = "the ring must stay in registers in the hot loops"
+)]
+#[inline(always)]
+pub(super) fn strided_taps<H: Copy + Default, const R: usize>(
+    taps: &[H],
+    l: usize,
+    c: usize,
+) -> [H; R] {
+    let mut h = [H::default(); R];
+    let mut i = c * R * l;
+    for h in &mut h {
+        if let Some(t) = taps.get(i) {
+            *h = *t;
+        }
+        i += l;
+    }
+    h
+}
+
+/// The `R` sums of a filter of `len` taps over windows one sample apart: sum `t` adds
+/// `mac(acc, h(i), w[t + len - 1 - i])` for the taps `i` ascending (`h(i)` element `i mod R` of
+/// `taps(i / R)`), each sum on its own accumulator, so in the order of one output alone (O6c,
+/// D3455). `None` if `w` is shorter than `len + R - 1`.
+///
+/// The samples of the `R` sums at one tap are `R` consecutive samples, and at the next tap the
+/// same samples moved by one: the ring of `R` samples takes one new sample per tap and passes
+/// the others on, so a tap loads one sample and its tap value instead of `R` samples (the form
+/// of CMSIS-DSP's unrolled `arm_fir_f32` and `arm_fir_q15`). The taps are taken in blocks of
+/// `R`, in which the moves of the ring are register names once the compiler has unrolled the
+/// block; the taps after the last whole block take the same steps one by one. With the
+/// vectorizers on, the products of one tap are `R` products of consecutive samples, which the
+/// SLP vectorizer forms from the loads of the ring.
+#[allow(
+    clippy::inline_always,
+    reason = "the ring must stay in registers in the hot loops"
+)]
+#[inline(always)]
+pub(super) fn ring<X: Copy, H: Copy, A: Copy, const R: usize>(
+    len: usize,
+    w: &[X],
+    taps: &impl Fn(usize) -> [H; R],
+    zero: A,
+    mac: &impl Fn(&mut A, H, X),
+) -> Option<[A; R]> {
+    let w = w.get(..len + R - 1)?;
+    let (head, after) = w.split_at_checked(len)?;
+    // Before tap 0 the ring holds `w[len + t]`: the step of tap 0 moves `w[len - 1]` in at the
+    // front and the last value (which no sum takes) out.
+    let mut ring = [*w.first()?; R];
+    for (r, x) in ring.iter_mut().zip(after) {
+        *r = *x;
+    }
+    let mut acc = [zero; R];
+    let step = |acc: &mut [A; R], ring: &mut [X; R], h: H, x: X| {
+        let mut next = [x; R];
+        for (n, r) in next.iter_mut().skip(1).zip(ring.iter()) {
+            *n = *r;
+        }
+        *ring = next;
+        for (a, r) in acc.iter_mut().zip(ring.iter()) {
+            mac(a, h, *r);
+        }
+    };
+    // Tap `i` takes the sample `w[len - 1 - i]`: the blocks of `R` samples from the end.
+    let (rest, blocks) = head.as_rchunks::<R>();
+    let mut c = 0;
+    for xs in blocks.iter().rev() {
+        for (h, x) in taps(c).into_iter().zip(xs.iter().rev()) {
+            step(&mut acc, &mut ring, h, *x);
+        }
+        c += 1;
+    }
+    for (h, x) in taps(c).into_iter().zip(rest.iter().rev()) {
+        step(&mut acc, &mut ring, h, *x);
+    }
+    Some(acc)
 }
 
 #[cfg(test)]

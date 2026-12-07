@@ -2,6 +2,7 @@
 //! `real_to_complex`: only the non-zero taps (the even indices and the centre), in ascending
 //! tap order (the centre tap last, D94), one accumulator per output, no FMA.
 
+use super::block;
 use super::decim::FbMac;
 use crate::Scalar;
 use crate::error::{Error, Result};
@@ -86,6 +87,9 @@ fn single<T: FbMac>(taps: &[T::Tap], hist: &[T], input: &[T], seen: usize) -> Re
     }
     Ok(T::finish(acc))
 }
+
+/// The outputs of one pass of the ring of the `CQ15` sums.
+const CQ15_RING: usize = 4;
 
 /// The longest filter that a group handles (`m <= 255`); longer ones are computed one output at
 /// a time.
@@ -193,24 +197,19 @@ impl GroupSum for Q15 {
             return sum_wide::<Q15>(taps, even, mid);
         }
         let m = taps.len().saturating_sub(1) / 2;
-        let mut acc = [0i32; GROUP];
+        // The even taps `2 i` (`m + 1` of them) in the ring of [`block::ring`] (D3458): tap `i`
+        // multiplies `even[m - i + t]` for output `t`.
+        let mut acc = block::ring::<Q15, Q15, i32, GROUP>(
+            m + 1,
+            even,
+            &|c| block::strided_taps::<_, GROUP>(taps, 2, c),
+            0,
+            &|a, h, x| *a += i32::from(h.0) * i32::from(x.0),
+        )
+        .ok_or(Error::Internal("halfband group"))?;
         if let Some(mid) = mid {
             let h = i32::from(taps.get(m).ok_or(Error::Internal("halfband centre"))?.0);
             for (a, x) in acc.iter_mut().zip(mid) {
-                *a += h * i32::from(x.0);
-            }
-        }
-        let windows = even
-            .get(..m + GROUP)
-            .ok_or(Error::Internal("halfband group"))?
-            .windows(GROUP)
-            .rev();
-        for (h, win) in taps.chunks(2).zip(windows) {
-            let h = i32::from(h.first().ok_or(Error::Internal("halfband group"))?.0);
-            let win: &[Q15; GROUP] = win
-                .try_into()
-                .map_err(|_| Error::Internal("halfband group"))?;
-            for (a, x) in acc.iter_mut().zip(win) {
                 *a += h * i32::from(x.0);
             }
         }
@@ -233,36 +232,36 @@ impl GroupSum for CQ15 {
             return sum_wide::<CQ15>(taps, even, mid);
         }
         let m = taps.len().saturating_sub(1) / 2;
-        let mut re = [0i32; GROUP];
-        let mut im = [0i32; GROUP];
-        if let Some(mid) = mid {
-            let h = i32::from(taps.get(m).ok_or(Error::Internal("halfband centre"))?.0);
-            for ((r, i), x) in re.iter_mut().zip(im.iter_mut()).zip(mid) {
-                *r += h * i32::from(x.re.0);
-                *i += h * i32::from(x.im.0);
-            }
-        }
-        let windows = even
-            .get(..m + GROUP)
-            .ok_or(Error::Internal("halfband group"))?
-            .windows(GROUP)
-            .rev();
-        for (h, win) in taps.chunks(2).zip(windows) {
-            let h = i32::from(h.first().ok_or(Error::Internal("halfband group"))?.0);
-            let win: &[CQ15; GROUP] = win
-                .try_into()
-                .map_err(|_| Error::Internal("halfband group"))?;
-            for ((r, i), x) in re.iter_mut().zip(im.iter_mut()).zip(win) {
-                *r += h * i32::from(x.re.0);
-                *i += h * i32::from(x.im.0);
-            }
-        }
         let mut out = [<CQ15 as Sample>::ZERO; GROUP];
-        for ((o, r), i) in out.iter_mut().zip(re).zip(im) {
-            *o = CQ15 {
-                re: finish_i32(r),
-                im: finish_i32(i),
-            };
+        // The ring of [`block::ring`] in two passes of four outputs (D3458): eight `i32` sums and
+        // eight components in the ring fit the integer registers.
+        for (p, ys) in out.as_chunks_mut::<CQ15_RING>().0.iter_mut().enumerate() {
+            let mut acc = block::ring::<CQ15, Q15, (i32, i32), CQ15_RING>(
+                m + 1,
+                even.get(p * CQ15_RING..).unwrap_or_default(),
+                &|c| block::strided_taps::<_, CQ15_RING>(taps, 2, c),
+                (0, 0),
+                &|a, h, x| {
+                    let h = i32::from(h.0);
+                    a.0 += h * i32::from(x.re.0);
+                    a.1 += h * i32::from(x.im.0);
+                },
+            )
+            .ok_or(Error::Internal("halfband group"))?;
+            if let Some(mid) = mid {
+                let h = i32::from(taps.get(m).ok_or(Error::Internal("halfband centre"))?.0);
+                let mid = mid.get(p * CQ15_RING..).unwrap_or_default();
+                for (a, x) in acc.iter_mut().zip(mid) {
+                    a.0 += h * i32::from(x.re.0);
+                    a.1 += h * i32::from(x.im.0);
+                }
+            }
+            for (o, (r, i)) in ys.iter_mut().zip(acc) {
+                *o = CQ15 {
+                    re: finish_i32(r),
+                    im: finish_i32(i),
+                };
+            }
         }
         Ok(out)
     }

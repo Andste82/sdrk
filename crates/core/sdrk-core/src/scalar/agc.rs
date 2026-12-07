@@ -106,12 +106,9 @@ impl Agc<C32> for Scalar {
 // use it; it computes the same values (tests `c32_scalar_matches_the_model_*` below and
 // `tests/agc.rs` of the backend).
 
-/// Samples per iteration of [`AgcState::<C32>::gains_with`] (tuned for the backend): eight on
-/// AArch64 (32 FP registers), four elsewhere (the 16 of x86-64).
-#[cfg(target_arch = "aarch64")]
+/// Samples per iteration of [`AgcState::<C32>::gains_with`]: eight on every target (O6b; before,
+/// four on targets other than AArch64).
 const GAINS_UNROLL: usize = 8;
-#[cfg(not(target_arch = "aarch64"))]
-const GAINS_UNROLL: usize = 4;
 
 /// The smaller of `a` and `b` as a compare and a select, for operands that are never NaN and
 /// never two zeros. `f32::min` costs more on wasm32 and at the baseline of x86-64 (its NaN
@@ -314,10 +311,7 @@ fn run_gains<const HOLD: bool>(
                 gain = step_c32::<HOLD>(par, gain, m[$i], min, max);
             )*};
         }
-        #[cfg(target_arch = "aarch64")]
         steps!(0 1 2 3 4 5 6 7);
-        #[cfg(not(target_arch = "aarch64"))]
-        steps!(0 1 2 3);
         // The gains are collected and stored together.
         *g = out;
     }
@@ -336,30 +330,16 @@ const P48: f64 = 281_474_976_710_656.0;
 /// [`settle`]: for `est >= 1/2` an integer within `1/2` of `est + 1/2`; below `1/2` it is `0`
 /// (`est < 1/4`) or `1`.
 ///
-/// x86-64: `est + (2^52 - 1/2)` is at least `2^52` for `est >= 1/2`, where the ulp is 1, so it
-/// rounds `est - 1/2` to an integer `j` and its bits minus those of `2^52` are `j`; `k = j + 1`
-/// is the bits minus those of `2^52 - 1/2`, the float below `2^52`. Below `1/2` the sum rounds
-/// to `2^52 - 1/2` (`k = 0`) or to `2^52` (`k = 1`). One addition, one move to an integer
-/// register and one subtraction: a saturating `as` costs about five instructions more there,
-/// and rounding `est + 1/2` with `2^52` (the same `k` for `est >= 1/2`) one addition more on
-/// the path of the gain. Elsewhere `trunc(est) + 1` (`est + 1/2 - (trunc(est) + 1)` is
-/// `frac(est) - 1/2`), one instruction and an addition on AArch64 (`fcvtzu`) and on wasm32.
+/// `trunc(est) + 1` (`est + 1/2 - (trunc(est) + 1)` is `frac(est) - 1/2`), one instruction and
+/// an addition on AArch64 (`fcvtzu`) and on wasm32; one form on every target (O6b; x86-64 took
+/// the rounding by the bits of `est + (2^52 - 1/2)`).
 #[allow(
     clippy::inline_always,
     reason = "part of the per-sample update of the `CQ15` gain"
 )]
 #[inline(always)]
 fn candidate(est: f64) -> u64 {
-    #[cfg(target_arch = "x86_64")]
-    {
-        // 2^52 - 1/2, the largest float below 2^52.
-        const MAGIC: f64 = 4_503_599_627_370_495.5;
-        (est + MAGIC).to_bits().wrapping_sub(MAGIC.to_bits())
-    }
-    #[cfg(not(target_arch = "x86_64"))]
-    {
-        est as u64 + 1
-    }
+    est as u64 + 1
 }
 
 /// The rounded square root `round_sqrt(s)` of the specification for `0 <= s <= 2^32`, with one
@@ -374,12 +354,9 @@ fn candidate(est: f64) -> u64 {
 /// within `1/2` of it is the rounded root. The unit test checks both sides of every step for
 /// every `n` up to `2^16` (both functions are monotone in `s`, so that is every `s`).
 ///
-/// x86-64: `r + 2^52` rounds the root `r` to the nearest integer `n` (the ulp in `[2^52,
-/// 2^53)` is 1), and its bits are those of `2^52` plus `n`; the low 32 bits of `2^52` are
-/// zero and `n <= 2^16`, so the low 32 bits are `n` (a 32-bit move to an integer register, no
-/// subtraction; a saturating `as` costs about five instructions more there). Elsewhere
-/// `trunc(r + 1/2)` (`r + 1/2` is exact), one instruction on AArch64 (`fcvtzs`) and one
-/// operator on wasm32 (`i64.trunc_sat_f64_s`).
+/// The root is rounded as `trunc(r + 1/2)` (`r + 1/2` is exact), one instruction on AArch64
+/// (`fcvtzs`) and one operator on wasm32 (`i64.trunc_sat_f64_s`); one form on every target
+/// (O6b; x86-64 took the low bits of `r + 2^52`).
 #[allow(
     clippy::inline_always,
     reason = "part of the per-sample update of the `CQ15` gain"
@@ -388,15 +365,7 @@ fn candidate(est: f64) -> u64 {
 fn round_sqrt_u32(s: u64) -> i64 {
     // `s` is below 2^63, so the signed conversion (one instruction on x86-64) is exact.
     let r = sqrt_f64(s as i64 as f64);
-    #[cfg(target_arch = "x86_64")]
-    {
-        const MAGIC: f64 = 4_503_599_627_370_496.0; // 2^52
-        i64::from((r + MAGIC).to_bits() as u32)
-    }
-    #[cfg(not(target_arch = "x86_64"))]
-    {
-        (r + 0.5) as i64
-    }
+    (r + 0.5) as i64
 }
 
 /// `floor(n / d)` from a candidate `k` with `|n - k d| < 2^63` and `k - 1 <= n / d < k + 1`:
@@ -517,25 +486,10 @@ impl Agc<CQ15> for Scalar {
             // `round_shift(x * gain, 32)` without its saturation: `|x * gain|` is below 2^15 *
             // 2^47, so adding 2^31 cannot overflow.
             let shift = |v: Q15| (i64::from(v.0) * gain + (1 << 31)) >> 32;
-            let (mut re, mut im) = (shift(x.re), shift(x.im));
-            // `sat16` of both. x86-64: as a branch, because the output saturates rarely and a
-            // compare and select per component would lie on the path from the gain to the
-            // level; the `black_box` on the rare path keeps the compiler from turning it into
-            // selects. Elsewhere the selects are faster (fewer instructions on AArch64 and
-            // wasm32, and fewer cycles on the Cortex-A76 model).
-            #[cfg(target_arch = "x86_64")]
-            {
-                let wide = |v: i64| !(-32768..=32767).contains(&v);
-                if wide(re) || wide(im) {
-                    re = i64::from(sat16(core::hint::black_box(re)));
-                    im = i64::from(sat16(im));
-                }
-            }
-            #[cfg(not(target_arch = "x86_64"))]
-            {
-                re = i64::from(sat16(re));
-                im = i64::from(sat16(im));
-            }
+            // `sat16` of both as selects (one form on every target since O6b; x86-64 took a rare
+            // branch).
+            let re = i64::from(sat16(shift(x.re)));
+            let im = i64::from(sat16(shift(x.im)));
             *o = CQ15 {
                 re: Q15(re as i16),
                 im: Q15(im as i16),
@@ -613,8 +567,7 @@ mod tests {
     const RMAX: u64 = 1 << 47;
 
     /// What [`settle`](super::settle) needs of the candidate: for an estimate of at least
-    /// `1/2` an integer within `1/2` of `estimate + 1/2`, below `1/2` zero (below `1/4`, on
-    /// x86-64) or one; at the switch points of the rounding and across the whole range.
+    /// `1/2` an integer within `1/2` of `estimate + 1/2`, below `1/2` zero or one; at the switch points of the rounding and across the whole range.
     #[test]
     fn the_candidate_is_within_one_half_of_the_estimate_plus_one_half() {
         let check = |est: f64| {
@@ -624,9 +577,6 @@ mod tests {
                 assert!(d.abs() <= 0.5, "{est}: {k}");
             } else {
                 assert!(k <= 1, "{est}: {k}");
-                if cfg!(target_arch = "x86_64") && est < 0.25 {
-                    assert_eq!(k, 0, "{est}");
-                }
             }
         };
         let mut rng = Rng(0x1357_9bdf_2468_ace0);

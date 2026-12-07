@@ -73,28 +73,18 @@ struct LoopF32 {
     stereo: bool,
 }
 
-/// How the loop learns whether the difference channel is on (`StereoPllState::set_enabled`):
-/// `MODE_RUNTIME` tests the flag in every sample, the other two are loops that know it.
-const MODE_RUNTIME: u8 = 0;
-const MODE_ENABLED: u8 = 1;
-const MODE_DISABLED: u8 = 2;
-
-/// Whether the loop is specialized for the flag. It saves instructions per sample on every
-/// target, but the simulated cycles of the x86-64 models below AVX-512 get worse by 2 to 10
-/// percent with it (`sse2`, `sse4.2`, `avx2`; D144), so only the other targets (AVX-512,
-/// NEON, `simd128`, the microcontrollers) use it.
-const HOIST_ENABLED: bool = !cfg!(all(target_arch = "x86_64", not(target_feature = "avx512f")));
-
 /// The loop over a run of samples; `CHECK` tells whether a pilot sample may be non-finite (the
 /// run without a check is the same code minus the test, used when the whole block is finite),
-/// `MODE` how the loop learns whether the difference channel is on (see `HOIST_ENABLED`).
+/// `ENABLED` whether the difference channel is on (`StereoPllState::set_enabled`): the loop is
+/// specialized for the flag, which saves instructions per sample on every target (D144; one
+/// form on every target since O6b, before x86-64 below AVX-512 tested the flag per sample).
 /// Returns `false` when a table index is out of range.
 #[allow(
     clippy::inline_always,
     reason = "both variants must be compiled as loops of their own, without a call"
 )]
 #[inline(always)]
-fn run_f32<const CHECK: bool, const MODE: u8>(
+fn run_f32<const CHECK: bool, const ENABLED: bool>(
     l: &mut LoopF32,
     mpx: &[f32],
     pilot: &[f32],
@@ -102,11 +92,7 @@ fn run_f32<const CHECK: bool, const MODE: u8>(
 ) -> bool {
     let (kp, ki, imax, beta) = (l.kp, l.ki, l.imax, l.beta);
     let (on, off, step0) = (l.on, l.off, l.step0);
-    let diff = match MODE {
-        MODE_RUNTIME => l.enabled,
-        MODE_ENABLED => true,
-        _ => false,
-    };
+    let diff = ENABLED;
     let (mut phase, mut integ, mut level, mut stereo) = (l.phase, l.integ, l.level, l.stereo);
     let mut ok = true;
     for ((o, &x), &p) in output.iter_mut().zip(mpx).zip(pilot) {
@@ -168,18 +154,11 @@ impl StereoPll<f32> for Scalar {
             .iter()
             .fold(0u32, |m, p| m.max(p.to_bits() & 0x7FFF_FFFF));
         let finite = top < 0x7F80_0000;
-        let mode = match (HOIST_ENABLED, l.enabled) {
-            (false, _) => MODE_RUNTIME,
-            (true, true) => MODE_ENABLED,
-            (true, false) => MODE_DISABLED,
-        };
-        let ok = match (finite, mode) {
-            (true, MODE_RUNTIME) => run_f32::<false, MODE_RUNTIME>(&mut l, mpx, pilot, output),
-            (true, MODE_ENABLED) => run_f32::<false, MODE_ENABLED>(&mut l, mpx, pilot, output),
-            (true, _) => run_f32::<false, MODE_DISABLED>(&mut l, mpx, pilot, output),
-            (false, MODE_RUNTIME) => run_f32::<true, MODE_RUNTIME>(&mut l, mpx, pilot, output),
-            (false, MODE_ENABLED) => run_f32::<true, MODE_ENABLED>(&mut l, mpx, pilot, output),
-            (false, _) => run_f32::<true, MODE_DISABLED>(&mut l, mpx, pilot, output),
+        let ok = match (finite, l.enabled) {
+            (true, true) => run_f32::<false, true>(&mut l, mpx, pilot, output),
+            (true, false) => run_f32::<false, false>(&mut l, mpx, pilot, output),
+            (false, true) => run_f32::<true, true>(&mut l, mpx, pilot, output),
+            (false, false) => run_f32::<true, false>(&mut l, mpx, pilot, output),
         };
         *g.phase = l.phase;
         *g.integ = l.integ;
@@ -250,157 +229,11 @@ fn matrix_c32(i: C32) -> C32 {
     C32::new(i.re + d2, i.re - d2)
 }
 
-/// The `C32` matrix of x86-64 below AVX-512 in the one-shuffle form of the SIMD backend (the
-/// maintainer's decisions D2952 and D3005, open items IO1-4 and IO2-16): per step two vectors of
-/// pairs, `shufps` 0x88 / 0xDD take the `s` and `d` of the step into one vector each, then
-/// `d + d`, `s + d2` and `s - d2` on all lanes, and `unpcklps` / `unpckhps` give the pairs back,
-/// 128-bit (four pairs per step) below AVX2 and 256-bit (eight pairs per step, the shuffles and
-/// unpacks within the 128-bit lanes invert each other) with AVX2. The values are those of
-/// [`matrix_c32`], lane by lane in the same order of the operands, bit for bit (the tests
-/// below). No portable form compiles to this shuffle count (IO1-4: LLVM canonicalizes every
-/// one to the duplicating shuffles or its own deinterleave).
-///
-/// The only module of `sdrk-core` with `unsafe` code (D3005): on x86-64 every `core::arch`
-/// intrinsic is an `unsafe` call outside a function with the same `#[target_feature]`, and a
-/// trait method cannot carry one. Its soundness is given by `cfg(target_feature)`: the module
-/// is compiled only where the build itself enables the instructions it uses (`sse2`, and `avx`
-/// for the 256-bit form), so every CPU the binary may run on has them; the loads and stores
-/// read and write whole arrays of the slices through their pointers.
-#[cfg(all(
-    target_arch = "x86_64",
-    target_feature = "sse2",
-    not(target_feature = "avx512f")
-))]
-#[allow(
-    unsafe_code,
-    reason = "x86 shuffle intrinsics under cfg(target_feature), the maintainer's decision D3005"
-)]
-mod matrix_x86 {
-    #[cfg(not(target_feature = "avx2"))]
-    use core::arch::x86_64::{
-        __m128, _mm_add_ps, _mm_loadu_ps, _mm_shuffle_ps, _mm_storeu_ps, _mm_sub_ps,
-        _mm_unpackhi_ps, _mm_unpacklo_ps,
-    };
-    #[cfg(target_feature = "avx2")]
-    use core::arch::x86_64::{
-        __m256, _mm256_add_ps, _mm256_loadu_ps, _mm256_shuffle_ps, _mm256_storeu_ps, _mm256_sub_ps,
-        _mm256_unpackhi_ps, _mm256_unpacklo_ps,
-    };
-
-    use crate::types::C32;
-
-    /// Pairs per vector: two in 128 bits, four in 256 bits.
-    #[cfg(not(target_feature = "avx2"))]
-    const LANES: usize = 2;
-    #[cfg(target_feature = "avx2")]
-    const LANES: usize = 4;
-
-    /// Pairs per step: two vectors.
-    pub(super) const STEP: usize = 2 * LANES;
-
-    /// One step of [`STEP`] pairs, 128-bit.
-    #[cfg(not(target_feature = "avx2"))]
-    #[inline]
-    fn step(i: &[[C32; LANES]; 2], o: &mut [[C32; LANES]; 2]) {
-        let [i0, i1] = i;
-        let [o0, o1] = o;
-        // SAFETY: this module is compiled only with `target_feature = "sse2"` enabled for the
-        // whole build (the `cfg` of the module), so the instructions exist on every CPU that the
-        // binary runs on. `C32` is `#[repr(C)]` with two `f32`, so `i0` and `i1` are 4 floats
-        // each, readable through their pointers; `_mm_loadu_ps` needs no alignment.
-        let (a, b): (__m128, __m128) = unsafe {
-            (
-                _mm_loadu_ps(i0.as_ptr().cast::<f32>()),
-                _mm_loadu_ps(i1.as_ptr().cast::<f32>()),
-            )
-        };
-        // SAFETY: SSE2 is enabled for the whole build (the `cfg` of the module); the intrinsics
-        // only compute on registers.
-        let (lo, hi) = unsafe {
-            let s = _mm_shuffle_ps::<0x88>(a, b);
-            let d = _mm_shuffle_ps::<0xDD>(a, b);
-            let d2 = _mm_add_ps(d, d);
-            let l = _mm_add_ps(s, d2);
-            let r = _mm_sub_ps(s, d2);
-            (_mm_unpacklo_ps(l, r), _mm_unpackhi_ps(l, r))
-        };
-        // SAFETY: SSE2 is enabled for the whole build (the `cfg` of the module). `o0` and `o1`
-        // are 4 floats each (`C32` is `#[repr(C)]` with two `f32`), writable through their
-        // pointers as the exclusive borrows; `_mm_storeu_ps` needs no alignment.
-        unsafe {
-            _mm_storeu_ps(o0.as_mut_ptr().cast::<f32>(), lo);
-            _mm_storeu_ps(o1.as_mut_ptr().cast::<f32>(), hi);
-        }
-    }
-
-    /// One step of [`STEP`] pairs, 256-bit.
-    #[cfg(target_feature = "avx2")]
-    #[inline]
-    fn step(i: &[[C32; LANES]; 2], o: &mut [[C32; LANES]; 2]) {
-        let [i0, i1] = i;
-        let [o0, o1] = o;
-        // SAFETY: this module is compiled only with `target_feature = "avx2"` (which includes
-        // AVX) enabled for the whole build here (the `cfg` of the function and the module), so
-        // the instructions exist on every CPU that the binary runs on. `C32` is `#[repr(C)]` with
-        // two `f32`, so `i0` and `i1` are 8 floats each, readable through their pointers;
-        // `_mm256_loadu_ps` needs no alignment.
-        let (a, b): (__m256, __m256) = unsafe {
-            (
-                _mm256_loadu_ps(i0.as_ptr().cast::<f32>()),
-                _mm256_loadu_ps(i1.as_ptr().cast::<f32>()),
-            )
-        };
-        // SAFETY: AVX is enabled for the whole build (the `cfg`); the intrinsics only compute on
-        // registers. The shuffles and unpacks work within each 128-bit lane, so the unpacks put
-        // every pair back where the shuffles took it from.
-        let (lo, hi) = unsafe {
-            let s = _mm256_shuffle_ps::<0x88>(a, b);
-            let d = _mm256_shuffle_ps::<0xDD>(a, b);
-            let d2 = _mm256_add_ps(d, d);
-            let l = _mm256_add_ps(s, d2);
-            let r = _mm256_sub_ps(s, d2);
-            (_mm256_unpacklo_ps(l, r), _mm256_unpackhi_ps(l, r))
-        };
-        // SAFETY: AVX is enabled for the whole build (the `cfg`). `o0` and `o1` are 8 floats
-        // each (`C32` is `#[repr(C)]` with two `f32`), writable through their pointers as the
-        // exclusive borrows; `_mm256_storeu_ps` needs no alignment.
-        unsafe {
-            _mm256_storeu_ps(o0.as_mut_ptr().cast::<f32>(), lo);
-            _mm256_storeu_ps(o1.as_mut_ptr().cast::<f32>(), hi);
-        }
-    }
-
-    /// The whole steps of `input` into `output` (of the same length); the pairs done.
-    #[inline]
-    pub(super) fn matrix(input: &[C32], output: &mut [C32]) -> usize {
-        let (ic, _) = input.as_chunks::<LANES>();
-        let (oc, _) = output.as_chunks_mut::<LANES>();
-        let (ic, _) = ic.as_chunks::<2>();
-        let (oc, _) = oc.as_chunks_mut::<2>();
-        let mut done = 0;
-        for (o, i) in oc.iter_mut().zip(ic) {
-            step(i, o);
-            done += STEP;
-        }
-        done
-    }
-}
-
 impl StereoMatrix<C32> for Scalar {
     fn stereo_matrix(&self, input: &[C32], output: &mut [C32]) -> Result<()> {
         check_len(input.len(), output.len())?;
-        #[cfg(all(
-            target_arch = "x86_64",
-            target_feature = "sse2",
-            not(target_feature = "avx512f")
-        ))]
-        let (input, output) = {
-            let done = matrix_x86::matrix(input, output);
-            (
-                input.get(done..).unwrap_or(&[]),
-                output.get_mut(done..).unwrap_or(&mut []),
-            )
-        };
+        // The plain loop on every target (O6b; x86-64 below AVX-512 took shuffle intrinsics,
+        // D2952, D3005).
         for (o, i) in output.iter_mut().zip(input) {
             *o = matrix_c32(*i);
         }
@@ -416,26 +249,14 @@ impl StereoMatrix<C32> for Scalar {
 /// pairs agree (the sweep of the backend tests and
 /// `the_saturating_chain_equals_the_clamp_of_the_exact_sum` below). The chain maps to one
 /// saturating instruction per step where the targets have them (NEON, `simd128`, SSE4.1 and
-/// above vectorize it better than the clamp of `i32` sums, D145); SSE2 without SSE4.1 keeps the
-/// clamp, which it compiles to fewer instructions.
+/// above vectorize it better than the clamp of `i32` sums, D145); one form on every target
+/// (O6b; SSE2 without SSE4.1 took the clamp).
 #[inline]
 fn matrix_pair_q15(s: i16, d: i16) -> (i16, i16) {
-    #[cfg(all(target_arch = "x86_64", not(target_feature = "sse4.1")))]
-    {
-        let (s, d2) = (i32::from(s), 2 * i32::from(d));
-        // |s +- 2 d| < 2^17: exact in i32, the clamp is `sat16`.
-        (
-            (s + d2).clamp(-32768, 32767) as i16,
-            (s - d2).clamp(-32768, 32767) as i16,
-        )
-    }
-    #[cfg(not(all(target_arch = "x86_64", not(target_feature = "sse4.1"))))]
-    {
-        (
-            s.saturating_add(d).saturating_add(d),
-            s.saturating_sub(d).saturating_sub(d),
-        )
-    }
+    (
+        s.saturating_add(d).saturating_add(d),
+        s.saturating_sub(d).saturating_sub(d),
+    )
 }
 
 impl StereoMatrix<CQ15> for Scalar {
@@ -458,17 +279,10 @@ impl StereoMatrix<CQ15> for Scalar {
 /// 14.80 / 10.79 against 17.18 / 20.08 with one sample per pass (`cortex-a72` / `cortex-a76`),
 /// `sse2` 8.30 / 7.55 against 12.73 / 13.41 (`skylake` / `znver2`). With AVX2 the pass of four
 /// was slower (6.41 / 5.92 against 4.48 / 5.88 on `znver3` / `alderlake`) and on wasm32 it took
-/// more instructions (46.30 against 45.79 per sample), so x86-64 with AVX2 and wasm32 keep one
-/// sample per pass, as do the embedded targets (32-bit Arm, RISC-V). Every sample has the bits
-/// of the contract at its own phase.
-const ENC_GROUP: usize = if cfg!(any(
-    all(target_arch = "x86_64", not(target_feature = "avx2")),
-    target_arch = "aarch64"
-)) {
-    4
-} else {
-    1
-};
+/// more instructions (46.30 against 45.79 per sample), so before O6b x86-64 with AVX2, wasm32
+/// and the embedded targets kept one sample per pass. Every sample has the bits
+/// of the contract at its own phase. Four on every target since O6b.
+const ENC_GROUP: usize = 4;
 
 /// One multiplex sample of `stereo_encode` at the pilot phase `phase`; `None` never happens
 /// (the indices are below 4096 and the table has 4097 entries).
@@ -567,9 +381,8 @@ mod tests {
     use super::*;
     use crate::Scalar;
 
-    /// The `C32` matrix of the scalar gives the pairs of the plain form bit for bit (on x86-64
-    /// below AVX-512 the intrinsic form of `matrix_x86`, D3005), for every length (whole steps
-    /// and the rest) and every offset into the buffers, with signed zeros, infinities,
+    /// The `C32` matrix of the scalar gives the pairs of the plain form bit for bit, for every
+    /// length and every offset into the buffers, with signed zeros, infinities,
     /// denormals, the largest values and NaNs of both signs with payloads in either component.
     #[test]
     fn c32_matrix_equals_the_pairs() {
@@ -625,32 +438,6 @@ mod tests {
         let mut got = std::vec![C32::default(); all.len()];
         Scalar.stereo_matrix(&all, &mut got).unwrap();
         assert_eq!(bits(&got), bits(&want));
-    }
-
-    /// The intrinsic form of x86-64 below AVX-512 runs whole steps only and leaves the rest of
-    /// the call to the plain loop (D3005).
-    #[cfg(all(
-        target_arch = "x86_64",
-        target_feature = "sse2",
-        not(target_feature = "avx512f")
-    ))]
-    #[test]
-    fn the_x86_matrix_runs_whole_steps() {
-        let step = matrix_x86::STEP;
-        assert_eq!(step, if cfg!(target_feature = "avx2") { 8 } else { 4 });
-        for n in [0, 1, step - 1, step, step + 1, 3 * step + 2] {
-            let x = std::vec![C32::new(1.0, 2.0); n];
-            let mut out = std::vec![C32::new(7.0, 7.0); n];
-            assert_eq!(matrix_x86::matrix(&x, &mut out), n / step * step, "n {n}");
-            for (k, o) in out.iter().enumerate() {
-                let want = if k < n / step * step {
-                    C32::new(5.0, -3.0)
-                } else {
-                    C32::new(7.0, 7.0)
-                };
-                assert_eq!(*o, want, "n {n} k {k}");
-            }
-        }
     }
 
     /// `flush_clamp` is the clamp of the flushed value bit for bit: around the flush threshold

@@ -160,20 +160,12 @@ pub(crate) fn atan2f_inline(y: f32, x: f32) -> f32 {
 
 /// `-a` for a `y` with the sign bit set, else `a`, for the arctangent `a > 0` of
 /// [`atan2f_inline`] (`t >= 2^-12` and `t (s1 + s2) < t`, so `a` is positive with the sign bit
-/// clear and `-a` is `a` with it set). On x86 the sign bit of `y` is or-ed into `a`, without a
-/// jump: as a select LLVM compiled it at SSE2 to AVX2 as a jump on the sign of the phase error,
-/// which a core mispredicts on about half of the symbols, and the branch-free form costs less
-/// in cycles plus mispredictions (D1611, D1614). AArch64 (`fcsel`) and `wasm32`
-/// (`f32.select`) compile the select without a jump and keep it.
+/// clear and `-a` is `a` with it set): a select, which AArch64 (`fcsel`) and `wasm32`
+/// (`f32.select`) compile without a jump. One form on every target (O6b; x86 or-ed the sign bit
+/// of `y` into `a`, D1611, D1614).
 #[inline]
 fn with_sign_of(a: f32, y: f32) -> f32 {
-    if cfg!(any(target_arch = "x86", target_arch = "x86_64")) {
-        f32::from_bits(a.to_bits() | (y.to_bits() & 0x8000_0000))
-    } else if y.is_sign_negative() {
-        -a
-    } else {
-        a
-    }
+    if y.is_sign_negative() { -a } else { a }
 }
 
 /// The detector value of a non-finite `e` (D603), out of line.
@@ -192,8 +184,8 @@ pub(crate) fn not_finite() -> f32 {
 /// shift is capped at 63: for `exp < 94` (`|X| < 0.5`, zero and the subnormals with their
 /// wrong leading bit included) `q` is 0 or -1 and the step 0, as the formula gives. Exponents
 /// above 140 (`|v| >= 2^14`, where `X` reaches `2^46`), the infinities and NaN take
-/// [`phase_step`].
-#[cfg(not(target_arch = "wasm32"))]
+/// [`phase_step`]. One form on every target (O6b; wasm32 took the `f64` form of
+/// [`phase_step`]).
 #[inline]
 pub(crate) fn phase_step_f32(v: f32) -> u32 {
     let bits = v.to_bits();
@@ -205,15 +197,6 @@ pub(crate) fn phase_step_f32(v: f32) -> u32 {
     let s = if bits >> 31 == 0 { m } else { -m };
     let q = s >> (156 - exp).min(63);
     ((q + 1) >> 1) as u32
-}
-
-/// The phase step of the contract on `wasm32`: there the cost is counted in instructions (no
-/// core model, D68), and the `f64` form of [`phase_step`] takes fewer of them than the integer
-/// form, whose shortened chain only a core with out-of-order execution would turn into time.
-#[cfg(target_arch = "wasm32")]
-#[inline]
-pub(crate) fn phase_step_f32(v: f32) -> u32 {
-    phase_step(f64::from(v), TURN)
 }
 
 #[allow(

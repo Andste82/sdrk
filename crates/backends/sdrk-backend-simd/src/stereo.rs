@@ -54,9 +54,9 @@ fn matrix_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], done: &mut 
             return;
         }
         if let Some(t) = level.as_avx2() {
-            // Also in a build with AVX2, whose scalar (`matrix_x86`, D3005) compiles to the
-            // same 256-bit shuffles (0.323 / 0.451 against 0.322 / 0.451 cycles per sample,
-            // D3011): the explicit form is kept (D3019, D3020).
+            // Also in a build with AVX2, whose scalar had the same 256-bit shuffles until O6b
+            // (0.323 / 0.451 against 0.322 / 0.451 cycles per sample, D3011): the explicit
+            // form is kept (D3019, D3020).
             *done = x86::matrix_f32_avx2(t, input, out);
             return;
         }

@@ -3414,7 +3414,7 @@
             "width": "8"
           }
         ],
-        "slp_trees": 1,
+        "slp_trees": 6,
         "status": "vectorised"
       },
       "mul CQ15": {
@@ -8019,10 +8019,10 @@
             "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "vectorised": true,
-            "width": "4"
+            "width": "2"
           }
         ],
-        "slp_trees": 1,
+        "slp_trees": 7,
         "status": "vectorised"
       },
       "mul CQ15": {

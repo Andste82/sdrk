@@ -2,7 +2,7 @@
 
 > Plan: [O6b](O6b-portable-scalar.md) (one portable scalar implementation per kernel, the vectorisation report, the microcontroller proxy `scalar-a72`) · Open items it works on: IO6-5, IO6-7, IO6-9, IO6-10, IO6-11, IO6-12, IO6-13, IO6-14 ([open-items.md](../open-items.md))
 
-> **Status: specified (2026-12-07)**, waiting for the maintainer's go. Decision numbers D3450 to D3499, open items IO6c-1 …. No seeds.
+> **Status: in progress (2026-12-07)**: the maintainer's go of 2026-12-07 ("machen"). Steps 1 and 2 done for the element-wise, conversion and spectrum kernels and IO6-14 on the branch `o6c-scalar-forms` (D3450 to D3453, CI runs 47894065067, 47906534228 and 47909929752; open items IO6c-1, IO6c-2); next: steps 1 and 2 for the filters, `dot`, `equalize` and the other kernels of IO6-7, IO6-5, IO6-9, IO6-10, then steps 3 to 6. Decision numbers D3450 to D3499, open items IO6c-1 …. No seeds.
 
 ## Goal
 

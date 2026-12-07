@@ -1,16 +1,33 @@
 {
   "_doc": "The expected vectorisation of every scalar kernel (cargo xtask vectorize --check, O6b, D3402, D3413): `vectorise`, or `recursion` (a recursion over the samples: an IIR filter, a control loop, a PLL; \"not vectorisable: recursion\", judged by its speed on the microcontroller proxy `scalar-a72` only). A kernel that is expected to vectorise needs an `open` entry naming its open item at a level where LLVM vectorises none of its loops but the copy of the filter history and no SLP tree, where it has only SLP trees and no `slp` entry, or where a loop of an `f32` sum stays scalar because LLVM may not reorder the additions. An `slp` entry states that the SLP trees carry the work at the level: the gain of the vectorisation of the kernel's scalar entry (cycles with the vectorizers off / on, reference model; `simd128` takes the smaller of `avx2` and `neon`) is at least 1.05. A stale `open` or `slp` entry fails the check.",
   "add C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `add_scalar` 7.80 (`avx2`)",
+      "neon": "SLP trees carry the work: gain of `add_scalar` 1.66 (`neon`)",
+      "simd128": "SLP trees carry the work: gain of `add_scalar` 1.66 (`avx2` and `neon`, the smaller)"
+    }
   },
   "add CQ15": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `add_cq15_scalar` 15.58 (`avx2`)",
+      "neon": "SLP trees carry the work: gain of `add_cq15_scalar` 5.45 (`neon`)"
+    }
   },
   "add_real Q15": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `add_real_q15_scalar` 14.88 (`avx2`)",
+      "neon": "SLP trees carry the work: gain of `add_real_q15_scalar` 5.39 (`neon`)"
+    }
   },
   "add_real f32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "slp": {
+      "neon": "SLP trees carry the work: gain of `add_real_scalar` 1.36 (`neon`)",
+      "simd128": "SLP trees carry the work: gain of `add_real_scalar` 1.36 (`avx2` and `neon`, the smaller)"
+    }
   },
   "agc C32": {
     "expect": "recursion"
@@ -119,7 +136,10 @@
     "expect": "vectorise"
   },
   "deinterleave CQ15": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "simd128": "open item IO6c-1"
+    }
   },
   "dot C32": {
     "expect": "vectorise",
@@ -285,10 +305,20 @@
     "expect": "vectorise"
   },
   "interleave C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "simd128": "open item IO6c-1"
+    }
   },
   "interleave CQ15": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "simd128": "open item IO6c-1"
+    },
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `interleave_cq15_scalar` 4.07 (`avx2`)",
+      "neon": "SLP trees carry the work: gain of `interleave_cq15_scalar` 2.24 (`neon`)"
+    }
   },
   "mag C32": {
     "expect": "vectorise"
@@ -297,22 +327,48 @@
     "expect": "vectorise"
   },
   "mag_sq C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `mag_sq_scalar` 5.16 (`avx2`)",
+      "neon": "SLP trees carry the work: gain of `mag_sq_scalar` 1.33 (`neon`)",
+      "simd128": "SLP trees carry the work: gain of `mag_sq_scalar` 1.33 (`avx2` and `neon`, the smaller)"
+    }
   },
   "mag_sq CQ15": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `mag_sq_q15_scalar` 10.09 (`avx2`)",
+      "neon": "SLP trees carry the work: gain of `mag_sq_q15_scalar` 3.06 (`neon`)",
+      "simd128": "SLP trees carry the work: gain of `mag_sq_q15_scalar` 3.06 (`avx2` and `neon`, the smaller)"
+    }
   },
   "mul C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "neon": "open item IO6c-1",
+      "simd128": "open item IO6c-1"
+    },
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `mul_scalar` 6.58 (`avx2`)"
+    }
   },
   "mul CQ15": {
     "expect": "vectorise"
   },
   "mul_real Q15": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `mul_real_q15_scalar` 4.41 (`avx2`)",
+      "neon": "SLP trees carry the work: gain of `mul_real_q15_scalar` 2.75 (`neon`)",
+      "simd128": "SLP trees carry the work: gain of `mul_real_q15_scalar` 2.75 (`avx2` and `neon`, the smaller)"
+    }
   },
   "mul_real f32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "slp": {
+      "neon": "SLP trees carry the work: gain of `mul_real_scalar` 1.36 (`neon`)",
+      "simd128": "SLP trees carry the work: gain of `mul_real_scalar` 1.36 (`avx2` and `neon`, the smaller)"
+    }
   },
   "noise_blank C32": {
     "expect": "recursion"
@@ -427,7 +483,12 @@
     }
   },
   "scale C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `scale_scalar` 7.77 (`avx2`)",
+      "neon": "SLP trees carry the work: gain of `scale_scalar` 1.40 (`neon`)",
+      "simd128": "SLP trees carry the work: gain of `scale_scalar` 1.40 (`avx2` and `neon`, the smaller)"
+    }
   },
   "scale CQ15": {
     "expect": "vectorise"
@@ -475,10 +536,20 @@
     "expect": "recursion"
   },
   "window C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `window_scalar` 6.48 (`avx2`)",
+      "neon": "SLP trees carry the work: gain of `window_scalar` 1.15 (`neon`)",
+      "simd128": "SLP trees carry the work: gain of `window_scalar` 1.15 (`avx2` and `neon`, the smaller)"
+    }
   },
   "window CQ15": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `window_cq15_scalar` 3.74 (`avx2`)",
+      "neon": "SLP trees carry the work: gain of `window_cq15_scalar` 2.25 (`neon`)",
+      "simd128": "SLP trees carry the work: gain of `window_cq15_scalar` 2.25 (`avx2` and `neon`, the smaller)"
+    }
   },
   "xcorr_fft C32": {
     "expect": "vectorise"

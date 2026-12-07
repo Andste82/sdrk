@@ -6,52 +6,58 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Add<num_complex::Complex<f32>>>::add",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 1,
-        "status": "vectorised"
+        "slp_trees": 5,
+        "status": "slp"
       },
       "add CQ15": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Add<sdrk_core::types::CQ15>>::add",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "16"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 1,
-        "status": "vectorised"
+        "slp_trees": 2,
+        "status": "slp"
       },
       "add_real Q15": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::AddReal<sdrk_core::types::Q15>>::add_real",
-            "interleave": 4,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "16"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 0,
-        "status": "vectorised"
+        "slp_trees": 1,
+        "status": "slp"
       },
       "add_real f32": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::AddReal<f32>>::add_real",
-            "interleave": 4,
+            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "vectorised": true,
             "width": "8"
           }
         ],
-        "slp_trees": 0,
+        "slp_trees": 2,
         "status": "vectorised"
       },
       "agc C32": {
@@ -332,13 +338,6 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
-            "interleave": 4,
-            "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
-          },
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
             "location": "library/core/src/option.rs:1363:9",
             "reasons": [
               "loop not vectorized: Early exit loop contains operations that cannot be speculatively executed"
@@ -378,20 +377,20 @@
               "loop not vectorized: call instruction cannot be vectorized"
             ],
             "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::convert::Direct>::to_f32",
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "vectorised": true,
+            "width": "8"
           }
         ],
-        "slp_trees": 3,
+        "slp_trees": 7,
         "status": "vectorised"
       },
       "convert CQ15": {
         "loops": [
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
-            "interleave": 4,
-            "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "16"
-          },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
             "location": "library/core/src/option.rs:1363:9",
@@ -441,9 +440,16 @@
               "loop not vectorized: call instruction cannot be vectorized"
             ],
             "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::convert::Direct>::to_q15",
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "vectorised": true,
+            "width": "8"
           }
         ],
-        "slp_trees": 0,
+        "slp_trees": 2,
         "status": "vectorised"
       },
       "convert_out C32": {
@@ -473,12 +479,12 @@
           {
             "function": "sdrk_core::scalar::convert_out::encode_direct",
             "interleave": 1,
-            "location": "src/scalar/convert_out.rs:173:20",
+            "location": "src/scalar/convert_out.rs:180:20",
             "vectorised": true,
             "width": "8"
           }
         ],
-        "slp_trees": 5,
+        "slp_trees": 6,
         "status": "vectorised"
       },
       "convert_out CQ15": {
@@ -502,7 +508,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertOut<sdrk_core::types::CQ15>>::convert_out",
-            "location": "src/scalar/convert_out.rs:556:17",
+            "location": "src/scalar/convert_out.rs:559:17",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
               "loop not vectorized: instruction cannot be vectorized"
@@ -529,7 +535,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertOutReal<sdrk_core::types::Q15>>::convert_out_real",
-            "location": "src/scalar/convert_out.rs:588:56",
+            "location": "src/scalar/convert_out.rs:591:56",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
               "loop not vectorized: instruction cannot be vectorized"
@@ -566,23 +572,16 @@
           {
             "function": "sdrk_core::scalar::convert_out::encode_direct",
             "interleave": 1,
-            "location": "src/scalar/convert_out.rs:173:20",
+            "location": "src/scalar/convert_out.rs:180:20",
             "vectorised": true,
             "width": "8"
           }
         ],
-        "slp_trees": 1,
+        "slp_trees": 2,
         "status": "vectorised"
       },
       "convert_real Q15": {
         "loops": [
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<sdrk_core::types::Q15>>::convert_real",
-            "interleave": 4,
-            "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "16"
-          },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<sdrk_core::types::Q15>>::convert_real",
             "location": "library/core/src/option.rs:1363:9",
@@ -607,20 +606,20 @@
               "loop not vectorized: call instruction cannot be vectorized"
             ],
             "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::convert::Direct>::to_q15",
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "vectorised": true,
+            "width": "8"
           }
         ],
-        "slp_trees": 0,
+        "slp_trees": 2,
         "status": "vectorised"
       },
       "convert_real f32": {
         "loops": [
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<f32>>::convert_real",
-            "interleave": 4,
-            "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
-          },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<f32>>::convert_real",
             "location": "library/core/src/option.rs:1363:9",
@@ -637,9 +636,16 @@
               "loop not vectorized: instruction cannot be vectorized"
             ],
             "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::convert::Direct>::to_f32",
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "vectorised": true,
+            "width": "8"
           }
         ],
-        "slp_trees": 0,
+        "slp_trees": 4,
         "status": "vectorised"
       },
       "costas": {
@@ -1066,7 +1072,7 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Interleave<num_complex::Complex<f32>>>::deinterleave",
-            "interleave": 4,
+            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "vectorised": true,
             "width": "8"
@@ -1079,10 +1085,10 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Interleave<sdrk_core::types::CQ15>>::deinterleave",
-            "interleave": 4,
+            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "vectorised": true,
-            "width": "16"
+            "width": "8"
           }
         ],
         "slp_trees": 0,
@@ -3330,27 +3336,29 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Interleave<num_complex::Complex<f32>>>::interleave",
-            "interleave": 4,
+            "interleave": 2,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "vectorised": true,
-            "width": "8"
+            "width": "4"
           }
         ],
-        "slp_trees": 1,
+        "slp_trees": 2,
         "status": "vectorised"
       },
       "interleave CQ15": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Interleave<sdrk_core::types::CQ15>>::interleave",
-            "interleave": 4,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "16"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 0,
-        "status": "vectorised"
+        "slp_trees": 2,
+        "status": "slp"
       },
       "mag C32": {
         "loops": [
@@ -3362,7 +3370,7 @@
             "width": "8"
           }
         ],
-        "slp_trees": 1,
+        "slp_trees": 2,
         "status": "vectorised"
       },
       "mag CQ15": {
@@ -3382,40 +3390,46 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::spectrum::MagSq<num_complex::Complex<f32>>>::mag_sq",
-            "interleave": 4,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 1,
-        "status": "vectorised"
+        "slp_trees": 3,
+        "status": "slp"
       },
       "mag_sq CQ15": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::spectrum::MagSq<sdrk_core::types::CQ15>>::mag_sq",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "16"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 0,
-        "status": "vectorised"
+        "slp_trees": 1,
+        "status": "slp"
       },
       "mul C32": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Mul<num_complex::Complex<f32>>>::mul",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 6,
-        "status": "vectorised"
+        "slp_trees": 11,
+        "status": "slp"
       },
       "mul CQ15": {
         "loops": [
@@ -3424,36 +3438,38 @@
             "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "vectorised": true,
-            "width": "16"
+            "width": "8"
           }
         ],
-        "slp_trees": 0,
+        "slp_trees": 1,
         "status": "vectorised"
       },
       "mul_real Q15": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::MulReal<sdrk_core::types::Q15>>::mul_real",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "16"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 0,
-        "status": "vectorised"
+        "slp_trees": 1,
+        "status": "slp"
       },
       "mul_real f32": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::MulReal<f32>>::mul_real",
-            "interleave": 4,
+            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "vectorised": true,
             "width": "8"
           }
         ],
-        "slp_trees": 0,
+        "slp_trees": 2,
         "status": "vectorised"
       },
       "noise_blank C32": {
@@ -4367,14 +4383,16 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::basic::Scale<num_complex::Complex<f32>>>::scale",
-            "interleave": 2,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 1,
-        "status": "vectorised"
+        "slp_trees": 5,
+        "status": "slp"
       },
       "scale CQ15": {
         "loops": [
@@ -4600,27 +4618,31 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::spectrum::Window<num_complex::Complex<f32>>>::window",
-            "interleave": 2,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 1,
-        "status": "vectorised"
+        "slp_trees": 5,
+        "status": "slp"
       },
       "window CQ15": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::spectrum::Window<sdrk_core::types::CQ15>>::window",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "16"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 1,
-        "status": "vectorised"
+        "slp_trees": 2,
+        "status": "slp"
       },
       "xcorr_fft C32": {
         "loops": [
@@ -4681,53 +4703,61 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Add<num_complex::Complex<f32>>>::add",
-            "interleave": 2,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "4"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 1,
-        "status": "vectorised"
+        "slp_trees": 9,
+        "status": "slp"
       },
       "add CQ15": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Add<sdrk_core::types::CQ15>>::add",
-            "interleave": 2,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 1,
-        "status": "vectorised"
+        "slp_trees": 3,
+        "status": "slp"
       },
       "add_real Q15": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::AddReal<sdrk_core::types::Q15>>::add_real",
-            "interleave": 2,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 0,
-        "status": "vectorised"
+        "slp_trees": 2,
+        "status": "slp"
       },
       "add_real f32": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::AddReal<f32>>::add_real",
-            "interleave": 2,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "4"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 0,
-        "status": "vectorised"
+        "slp_trees": 4,
+        "status": "slp"
       },
       "agc C32": {
         "loops": [
@@ -4983,13 +5013,6 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
-            "interleave": 1,
-            "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "16"
-          },
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
             "location": "library/core/src/option.rs:1363:9",
             "reasons": [
               "loop not vectorized: Early exit loop contains operations that cannot be speculatively executed"
@@ -5029,20 +5052,20 @@
               "loop not vectorized: call instruction cannot be vectorized"
             ],
             "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::convert::Direct>::to_f32",
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "vectorised": true,
+            "width": "16"
           }
         ],
-        "slp_trees": 1,
+        "slp_trees": 5,
         "status": "vectorised"
       },
       "convert CQ15": {
         "loops": [
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
-            "interleave": 2,
-            "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "16"
-          },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
             "location": "library/core/src/option.rs:1363:9",
@@ -5092,9 +5115,16 @@
               "loop not vectorized: call instruction cannot be vectorized"
             ],
             "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::convert::Direct>::to_q15",
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "vectorised": true,
+            "width": "8"
           }
         ],
-        "slp_trees": 0,
+        "slp_trees": 2,
         "status": "vectorised"
       },
       "convert_out C32": {
@@ -5122,7 +5152,7 @@
             "width": "16"
           }
         ],
-        "slp_trees": 3,
+        "slp_trees": 5,
         "status": "vectorised"
       },
       "convert_out CQ15": {
@@ -5146,7 +5176,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertOut<sdrk_core::types::CQ15>>::convert_out",
-            "location": "src/scalar/convert_out.rs:556:17",
+            "location": "src/scalar/convert_out.rs:559:17",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
               "loop not vectorized: instruction cannot be vectorized"
@@ -5173,7 +5203,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertOutReal<sdrk_core::types::Q15>>::convert_out_real",
-            "location": "src/scalar/convert_out.rs:588:56",
+            "location": "src/scalar/convert_out.rs:591:56",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
               "loop not vectorized: instruction cannot be vectorized"
@@ -5208,18 +5238,11 @@
             "width": "16"
           }
         ],
-        "slp_trees": 1,
+        "slp_trees": 3,
         "status": "vectorised"
       },
       "convert_real Q15": {
         "loops": [
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<sdrk_core::types::Q15>>::convert_real",
-            "interleave": 2,
-            "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "16"
-          },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<sdrk_core::types::Q15>>::convert_real",
             "location": "library/core/src/option.rs:1363:9",
@@ -5244,20 +5267,20 @@
               "loop not vectorized: call instruction cannot be vectorized"
             ],
             "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::convert::Direct>::to_q15",
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "vectorised": true,
+            "width": "8"
           }
         ],
-        "slp_trees": 0,
+        "slp_trees": 2,
         "status": "vectorised"
       },
       "convert_real f32": {
         "loops": [
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<f32>>::convert_real",
-            "interleave": 1,
-            "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "16"
-          },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<f32>>::convert_real",
             "location": "library/core/src/option.rs:1363:9",
@@ -5274,9 +5297,16 @@
               "loop not vectorized: instruction cannot be vectorized"
             ],
             "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::convert::Direct>::to_f32",
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "vectorised": true,
+            "width": "16"
           }
         ],
-        "slp_trees": 0,
+        "slp_trees": 4,
         "status": "vectorised"
       },
       "costas": {
@@ -5711,7 +5741,7 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Interleave<sdrk_core::types::CQ15>>::deinterleave",
-            "interleave": 2,
+            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "vectorised": true,
             "width": "8"
@@ -7944,33 +7974,35 @@
             "width": "4"
           }
         ],
-        "slp_trees": 1,
+        "slp_trees": 2,
         "status": "vectorised"
       },
       "interleave CQ15": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Interleave<sdrk_core::types::CQ15>>::interleave",
-            "interleave": 2,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 0,
-        "status": "vectorised"
+        "slp_trees": 2,
+        "status": "slp"
       },
       "mag C32": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::spectrum::Mag<num_complex::Complex<f32>>>::mag",
-            "interleave": 2,
+            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "vectorised": true,
             "width": "4"
           }
         ],
-        "slp_trees": 1,
+        "slp_trees": 2,
         "status": "vectorised"
       },
       "mag CQ15": {
@@ -7990,40 +8022,46 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::spectrum::MagSq<num_complex::Complex<f32>>>::mag_sq",
-            "interleave": 2,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "4"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 1,
-        "status": "vectorised"
+        "slp_trees": 5,
+        "status": "slp"
       },
       "mag_sq CQ15": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::spectrum::MagSq<sdrk_core::types::CQ15>>::mag_sq",
-            "interleave": 2,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 0,
-        "status": "vectorised"
+        "slp_trees": 2,
+        "status": "slp"
       },
       "mul C32": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Mul<num_complex::Complex<f32>>>::mul",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "2"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 7,
-        "status": "vectorised"
+        "slp_trees": 13,
+        "status": "slp"
       },
       "mul CQ15": {
         "loops": [
@@ -8035,34 +8073,38 @@
             "width": "8"
           }
         ],
-        "slp_trees": 0,
+        "slp_trees": 1,
         "status": "vectorised"
       },
       "mul_real Q15": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::MulReal<sdrk_core::types::Q15>>::mul_real",
-            "interleave": 2,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 0,
-        "status": "vectorised"
+        "slp_trees": 2,
+        "status": "slp"
       },
       "mul_real f32": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::MulReal<f32>>::mul_real",
-            "interleave": 2,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "4"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 0,
-        "status": "vectorised"
+        "slp_trees": 4,
+        "status": "slp"
       },
       "noise_blank C32": {
         "loops": [
@@ -8986,14 +9028,16 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::basic::Scale<num_complex::Complex<f32>>>::scale",
-            "interleave": 2,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "4"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 1,
-        "status": "vectorised"
+        "slp_trees": 9,
+        "status": "slp"
       },
       "scale CQ15": {
         "loops": [
@@ -9223,27 +9267,31 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::spectrum::Window<num_complex::Complex<f32>>>::window",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "4"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 1,
-        "status": "vectorised"
+        "slp_trees": 9,
+        "status": "slp"
       },
       "window CQ15": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::spectrum::Window<sdrk_core::types::CQ15>>::window",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 0,
-        "status": "vectorised"
+        "slp_trees": 2,
+        "status": "slp"
       },
       "xcorr_fft C32": {
         "loops": [
@@ -9304,14 +9352,16 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Add<num_complex::Complex<f32>>>::add",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "4"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 1,
-        "status": "vectorised"
+        "slp_trees": 9,
+        "status": "slp"
       },
       "add CQ15": {
         "loops": [
@@ -9323,7 +9373,7 @@
             "width": "8"
           }
         ],
-        "slp_trees": 1,
+        "slp_trees": 3,
         "status": "vectorised"
       },
       "add_real Q15": {
@@ -9336,21 +9386,23 @@
             "width": "8"
           }
         ],
-        "slp_trees": 0,
+        "slp_trees": 2,
         "status": "vectorised"
       },
       "add_real f32": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::AddReal<f32>>::add_real",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "4"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 0,
-        "status": "vectorised"
+        "slp_trees": 4,
+        "status": "slp"
       },
       "agc C32": {
         "loops": [
@@ -9620,13 +9672,6 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
-            "interleave": 1,
-            "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "4"
-          },
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
             "location": "library/core/src/option.rs:1363:9",
             "reasons": [
               "loop not vectorized: Early exit loop contains operations that cannot be speculatively executed"
@@ -9666,20 +9711,20 @@
               "loop not vectorized: call instruction cannot be vectorized"
             ],
             "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::convert::Direct>::to_f32",
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "vectorised": true,
+            "width": "4"
           }
         ],
-        "slp_trees": 1,
+        "slp_trees": 5,
         "status": "vectorised"
       },
       "convert CQ15": {
         "loops": [
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
-            "interleave": 1,
-            "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
-          },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
             "location": "library/core/src/option.rs:1363:9",
@@ -9729,9 +9774,16 @@
               "loop not vectorized: call instruction cannot be vectorized"
             ],
             "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::convert::Direct>::to_q15",
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "vectorised": true,
+            "width": "4"
           }
         ],
-        "slp_trees": 1,
+        "slp_trees": 3,
         "status": "vectorised"
       },
       "convert_out C32": {
@@ -9759,7 +9811,7 @@
             "width": "4"
           }
         ],
-        "slp_trees": 0,
+        "slp_trees": 2,
         "status": "vectorised"
       },
       "convert_out CQ15": {
@@ -9780,7 +9832,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertOut<sdrk_core::types::CQ15>>::convert_out",
-            "location": "src/scalar/convert_out.rs:556:17",
+            "location": "src/scalar/convert_out.rs:559:17",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
               "loop not vectorized: instruction cannot be vectorized"
@@ -9807,7 +9859,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertOutReal<sdrk_core::types::Q15>>::convert_out_real",
-            "location": "src/scalar/convert_out.rs:588:56",
+            "location": "src/scalar/convert_out.rs:591:56",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
               "loop not vectorized: instruction cannot be vectorized"
@@ -9842,18 +9894,11 @@
             "width": "4"
           }
         ],
-        "slp_trees": 1,
+        "slp_trees": 3,
         "status": "vectorised"
       },
       "convert_real Q15": {
         "loops": [
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<sdrk_core::types::Q15>>::convert_real",
-            "interleave": 1,
-            "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
-          },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<sdrk_core::types::Q15>>::convert_real",
             "location": "library/core/src/option.rs:1363:9",
@@ -9878,20 +9923,20 @@
               "loop not vectorized: call instruction cannot be vectorized"
             ],
             "vectorised": false
-          }
-        ],
-        "slp_trees": 1,
-        "status": "vectorised"
-      },
-      "convert_real f32": {
-        "loops": [
+          },
           {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<f32>>::convert_real",
+            "function": "<sdrk_core::scalar::convert::Direct>::to_q15",
             "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "vectorised": true,
             "width": "4"
-          },
+          }
+        ],
+        "slp_trees": 3,
+        "status": "vectorised"
+      },
+      "convert_real f32": {
+        "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<f32>>::convert_real",
             "location": "library/core/src/option.rs:1363:9",
@@ -9908,9 +9953,16 @@
               "loop not vectorized: instruction cannot be vectorized"
             ],
             "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::convert::Direct>::to_f32",
+            "interleave": 1,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "vectorised": true,
+            "width": "4"
           }
         ],
-        "slp_trees": 1,
+        "slp_trees": 5,
         "status": "vectorised"
       },
       "costas": {
@@ -10334,14 +10386,16 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Interleave<sdrk_core::types::CQ15>>::deinterleave",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
         "slp_trees": 0,
-        "status": "vectorised"
+        "status": "scalar"
       },
       "dot C32": {
         "loops": [
@@ -12585,27 +12639,31 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Interleave<num_complex::Complex<f32>>>::interleave",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "4"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
         "slp_trees": 0,
-        "status": "vectorised"
+        "status": "scalar"
       },
       "interleave CQ15": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Interleave<sdrk_core::types::CQ15>>::interleave",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
         "slp_trees": 0,
-        "status": "vectorised"
+        "status": "scalar"
       },
       "mag C32": {
         "loops": [
@@ -12617,7 +12675,7 @@
             "width": "4"
           }
         ],
-        "slp_trees": 0,
+        "slp_trees": 1,
         "status": "vectorised"
       },
       "mag CQ15": {
@@ -12637,40 +12695,46 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::spectrum::MagSq<num_complex::Complex<f32>>>::mag_sq",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "4"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 0,
-        "status": "vectorised"
+        "slp_trees": 4,
+        "status": "slp"
       },
       "mag_sq CQ15": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::spectrum::MagSq<sdrk_core::types::CQ15>>::mag_sq",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 0,
-        "status": "vectorised"
+        "slp_trees": 2,
+        "status": "slp"
       },
       "mul C32": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Mul<num_complex::Complex<f32>>>::mul",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "4"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
         "slp_trees": 0,
-        "status": "vectorised"
+        "status": "scalar"
       },
       "mul CQ15": {
         "loops": [
@@ -12679,37 +12743,41 @@
             "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "vectorised": true,
-            "width": "8"
+            "width": "4"
           }
         ],
-        "slp_trees": 1,
+        "slp_trees": 2,
         "status": "vectorised"
       },
       "mul_real Q15": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::MulReal<sdrk_core::types::Q15>>::mul_real",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 0,
-        "status": "vectorised"
+        "slp_trees": 2,
+        "status": "slp"
       },
       "mul_real f32": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::MulReal<f32>>::mul_real",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "4"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 0,
-        "status": "vectorised"
+        "slp_trees": 4,
+        "status": "slp"
       },
       "noise_blank C32": {
         "loops": [
@@ -13623,14 +13691,16 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::basic::Scale<num_complex::Complex<f32>>>::scale",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "4"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 1,
-        "status": "vectorised"
+        "slp_trees": 9,
+        "status": "slp"
       },
       "scale CQ15": {
         "loops": [
@@ -13856,27 +13926,31 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::spectrum::Window<num_complex::Complex<f32>>>::window",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "4"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 0,
-        "status": "vectorised"
+        "slp_trees": 8,
+        "status": "slp"
       },
       "window CQ15": {
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::spectrum::Window<sdrk_core::types::CQ15>>::window",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 1,
-        "status": "vectorised"
+        "slp_trees": 3,
+        "status": "slp"
       },
       "xcorr_fft C32": {
         "loops": [

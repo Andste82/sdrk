@@ -1934,7 +1934,8 @@
     },
     "neon": {
       "status": "info",
-      "waiver": "`biquad_real` `Q15` has no equivalent SIMD reference (KFR, CMSIS-DSP, IPP and VOLK have no SIMD Q15 biquad); the comparison is our own scalar, which is not a fair gate for a SIMD branch, so the entry is information only (D21); the scalar itself is gated against CMSIS-DSP (`biquad_real_q15_scalar`)"
+      "waiver": "`biquad_real` `Q15` has no equivalent SIMD reference (KFR, CMSIS-DSP, IPP and VOLK have no SIMD Q15 biquad); the comparison is our own scalar, which is not a fair gate for a SIMD branch, so the entry is information only (D21); the scalar itself is gated against CMSIS-DSP (`biquad_real_q15_scalar`)",
+      "cycle_waiver": "slower than its scalar since step 1 of O6c: 14.22 / 12.90 against 13.09 / 12.08 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 47938919874; 1.09 / 1.07): the scalar Q15 cascade takes 32-bit products widened to 64 bits (D3464); switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO6c-5"
     },
     "simd128": {
       "status": "info",
@@ -2056,8 +2057,7 @@
       "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
     },
     "scalar-a72": {
-      "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_biquad_cascade_df1_q15 (postShift 1 0.68 / 1.40 (15.11 vs 22.18 / 28.09 vs 20.14 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47784730250); the scalar code is one portable form for every target (O6b, D3407), its speed on the proxy is improved in a later round; open item IO6-7"
+      "status": "release"
     }
   },
   "fir_scalar": {
@@ -2087,7 +2087,7 @@
     },
     "scalar-a72": {
       "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_fir_f32 1.23 / 1.58 (162.28 vs 132.44 / 211.42 vs 133.93 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47784730250); the scalar code is one portable form for every target (O6b, D3407), its speed on the proxy is improved in a later round; open item IO6-7; above the dev limit of 1.50x, awaiting the maintainer's decision"
+      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_fir_f32 1.17 / 1.16 (154.53 vs 132.44 / 155.63 vs 133.93 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47938919874; 1.23 / 1.58 before O6c): the ring of samples of step 1 of O6c (D3455) removed the loads of the windows; what is left is the f32 order of the contract (one accumulator per output, the taps ascending, no FMA), one addition chain per output where CMSIS-DSP keeps several; open item IO6c-6"
     }
   },
   "fir_cq15_scalar": {
@@ -2206,7 +2206,7 @@
     },
     "scalar-a72": {
       "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2 1.32 / 1.40 (178.61 vs 135.04 / 213.00 vs 152.25 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47784730250); the scalar code is one portable form for every target (O6b, D3407), its speed on the proxy is improved in a later round; open item IO6-7"
+      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2 1.22 / 1.20 (165.01 vs 135.04 / 182.84 vs 152.25 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47938919874; 1.32 / 1.40 before O6c): the ring of samples of step 1 of O6c (D3455) removed the loads of the windows; what is left is the f32 order of the contract (one accumulator per output, the taps ascending, no FMA), one addition chain per output where CMSIS-DSP keeps several; open item IO6c-6"
     }
   },
   "fir_interpolate_short_scalar": {
@@ -2235,8 +2235,7 @@
       "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
     },
     "scalar-a72": {
-      "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 8 (80 taps) 1.31 / 1.62 (35.62 vs 27.22 / 48.30 vs 29.84 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47784730250); the scalar code is one portable form for every target (O6b, D3407), its speed on the proxy is improved in a later round; open item IO6-7; above the dev limit of 1.50x, awaiting the maintainer's decision"
+      "status": "release"
     }
   },
   "fir_interpolate_cq15_scalar": {
@@ -2354,7 +2353,7 @@
     },
     "scalar-a72": {
       "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2 1.65 / 2.04 (111.18 vs 67.52 / 155.02 vs 76.13 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47784730250); the scalar code is one portable form for every target (O6b, D3407), its speed on the proxy is improved in a later round; open item IO6-7; above the dev limit of 1.50x, awaiting the maintainer's decision"
+      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2 1.25 / 1.13 (84.11 vs 67.52 / 85.80 vs 76.13 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47938919874; 1.65 / 2.04 before O6c): the ring of samples of step 1 of O6c (D3455) removed the loads of the windows; what is left is the f32 order of the contract (one accumulator per output, the taps ascending, no FMA), one addition chain per output where CMSIS-DSP keeps several; open item IO6c-6"
     }
   },
   "fir_interpolate_real_q15_scalar": {
@@ -3357,8 +3356,7 @@
       "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
     },
     "scalar-a72": {
-      "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_dot_prod_q15 twice 0.76 / 1.13 (3.06 vs 4.04 / 3.05 vs 2.70 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47784730250); the scalar code is one portable form for every target (O6b, D3407), its speed on the proxy is improved in a later round; open item IO6-7"
+      "status": "release"
     }
   },
   "dot_real_scalar": {
@@ -3417,8 +3415,7 @@
       "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
     },
     "scalar-a72": {
-      "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_dot_prod_q15 1.26 / 1.89 (2.55 vs 2.02 / 2.55 vs 1.35 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47784730250); the scalar code is one portable form for every target (O6b, D3407), its speed on the proxy is improved in a later round; open item IO6-7; above the dev limit of 1.50x, awaiting the maintainer's decision"
+      "status": "release"
     }
   },
   "scale_scalar": {
@@ -4036,8 +4033,7 @@
       "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
     },
     "scalar-a72": {
-      "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_add_q15 (d + d 1.29 / 1.05 (12.04 vs 9.35 / 11.03 vs 10.55 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47784730250); the scalar code is one portable form for every target (O6b, D3407), its speed on the proxy is improved in a later round; open item IO6-7"
+      "status": "release"
     }
   },
   "stereo_pll_scalar": {
@@ -5689,8 +5685,7 @@
       "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
     },
     "scalar-a72": {
-      "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_cmplx_dot_prod_f32 0.73 / 1.45 (5.89 vs 8.03 / 8.02 vs 5.52 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47784730250); the scalar code is one portable form for every target (O6b, D3407), its speed on the proxy is improved in a later round; open item IO6-7"
+      "status": "release"
     }
   },
   "equalize": {

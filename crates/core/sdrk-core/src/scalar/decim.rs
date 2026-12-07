@@ -26,6 +26,10 @@ pub(super) trait FbMac: Copy {
     /// The outputs of one pass of [`block::ring`] (4 or 8), or 0 where the groups of windows one
     /// sample apart load the samples of every output for each tap (the integer types).
     const RING: usize = 0;
+    /// Whether the groups of strided windows take the taps in blocks of [`STRIDED_BLOCK`]
+    /// (the floating-point types); the integer types take one tap at a time, where the blocks
+    /// made `resample` `Q15` / `CQ15` slower on `cortex-a72` (CI run 47934685183).
+    const STRIDED_BLOCKS: bool = false;
     fn zero() -> Self::Acc;
     fn mac(acc: &mut Self::Acc, h: Self::Tap, x: Self);
     /// [`FbMac::mac`] where the caller guarantees that the sum cannot saturate (fewer than
@@ -57,6 +61,7 @@ impl FbMac for C32 {
     // Eight accumulators and eight components in the ring: 17 of the 32 floating-point
     // registers with the tap.
     const RING: usize = 4;
+    const STRIDED_BLOCKS: bool = true;
     type Tap = f32;
     type Acc = (f32, f32);
     #[inline]
@@ -128,6 +133,7 @@ impl FbMac for f32 {
     const LONG: bool = true;
     // Eight accumulators and eight samples in the ring.
     const RING: usize = 8;
+    const STRIDED_BLOCKS: bool = true;
     type Tap = f32;
     type Acc = f32;
     #[inline]
@@ -472,7 +478,11 @@ fn group_strided_loop<T: FbMac, const G: usize>(
     // Blocks of `STRIDED_BLOCK` taps (D3460): the windows' samples of a block are one load
     // each from the address of the block (immediate offsets), instead of an address per window
     // and tap; every output still adds its products in ascending tap order.
-    let blocks = len / STRIDED_BLOCK;
+    let blocks = if T::STRIDED_BLOCKS {
+        len / STRIDED_BLOCK
+    } else {
+        0
+    };
     for c in 0..blocks {
         let hs = block::strided_taps::<_, STRIDED_BLOCK>(branch, l, c);
         back -= STRIDED_BLOCK;

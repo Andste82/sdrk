@@ -190,8 +190,10 @@ pub(super) fn ring<X: Copy, H: Copy, A: Copy, const R: usize>(
         }
         c += 1;
     }
-    for (h, x) in taps(c).into_iter().zip(rest.iter().rev()) {
-        step(&mut acc, &mut ring, h, *x);
+    if !rest.is_empty() {
+        for (h, x) in taps(c).into_iter().zip(rest.iter().rev()) {
+            step(&mut acc, &mut ring, h, *x);
+        }
     }
     Some(acc)
 }

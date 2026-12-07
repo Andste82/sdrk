@@ -149,20 +149,24 @@
     }
   },
   "dot CQ15": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "simd128": "open item IO6c-4"
+    }
   },
   "dot_complex C32": {
     "expect": "vectorise",
     "open": {
       "avx2": "open item IO6-9",
-      "simd128": "open item IO6-9"
-    },
-    "slp": {
-      "neon": "SLP trees carry the work: gain of `dot_complex_scalar` 1.38 (`neon`)"
+      "simd128": "open item IO6-9",
+      "neon": "open item IO6c-4"
     }
   },
   "dot_real Q15": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "simd128": "open item IO6c-4"
+    }
   },
   "dot_real f32": {
     "expect": "vectorise",
@@ -439,9 +443,9 @@
   "resample C32": {
     "expect": "vectorise",
     "slp": {
-      "avx2": "SLP trees carry the work: gain of `resample_scalar` 1.91 (`avx2`)",
-      "neon": "SLP trees carry the work: gain of `resample_scalar` 1.13 (`neon`)",
-      "simd128": "SLP trees carry the work: gain of `resample_scalar` 1.13 (`avx2` and `neon`, the smaller)"
+      "avx2": "SLP trees carry the work: gain of `resample_scalar` 1.67 (`avx2`)",
+      "neon": "SLP trees carry the work: gain of `resample_scalar` 1.12 (`neon`)",
+      "simd128": "SLP trees carry the work: gain of `resample_scalar` 1.12 (`avx2` and `neon`, the smaller)"
     }
   },
   "resample CQ15": {

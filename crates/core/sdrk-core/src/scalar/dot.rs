@@ -19,6 +19,9 @@
 //! The `Q15` and `CQ15` run sums widen every product to `i64` (the exact sum of the contract
 //! needs 64-bit sums; one `SMLAL` per product on Cortex-M), one form on every target (O6b; the
 //! byte split into `i32` sums for `pmaddwd` on x86-64 and the `q15_x86` intrinsics are gone).
+//! A run is summed in four independent `i64` sums (blocks of four `Q15` samples; blocks of two
+//! `CQ15` samples, one sum per component and sample) that are added at the end of the run (O6c,
+//! D3456): four multiply-add chains instead of one or two, the same exact value.
 //!
 //! The `f32` sum of `dot_real` forms the products of eight samples first (independent, so the
 //! compiler computes them in one vector) and adds them to the chain in ascending order: the
@@ -28,6 +31,8 @@
 //! and adds the products of a block of eight samples to them element by element: the partial
 //! sums are independent chains, so the compiler may keep them in vector registers, and the
 //! sums are the ones of the contract whatever it does (no reassociation, no FMA).
+//! The whole blocks are taken in two passes of four partial sums (O6c, D3462), so that the sums
+//! and the samples of a step fit the registers of AArch64.
 
 use crate::Scalar;
 use crate::error::Result;

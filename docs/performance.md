@@ -2616,7 +2616,7 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `mul_cq15_scalar` | 10.07 | 6.02 | 1.67 | 10.06 | 6.02 | 1.67 | 94.4 / 19.6 | dev | CMSIS-DSP 1.18.0 arm_cmplx_mult_cmplx_q15 (Q3.13, truncating, scaled by 4), generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72) |
 | `mul_real_q15_scalar` | 5.06 | 2.77 | 1.82 | 5.05 | 3.27 | 1.54 | 91.6 / 85.6 | dev | CMSIS-DSP 1.18.0 arm_mult_q15 (truncating), generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72) |
 | `mul_real_scalar` | 5.04 | 2.02 | 2.49 | 4.05 | 2.52 | 1.61 | 151.8 / 151.8 | dev | CMSIS-DSP 1.18.0 arm_mult_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72) |
-| `mul_scalar` | 4.52 | 4.28 | 1.06 | 5.76 | 5.77 | 1.00 | 148.5 / 148.5 | dev | CMSIS-DSP 1.18.0 arm_cmplx_mult_cmplx_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72) |
+| `mul_scalar` | 4.52 | 4.28 | 1.06 | 5.76 | 5.77 | 1.00 | 148.5 / 148.5 | release | CMSIS-DSP 1.18.0 arm_cmplx_mult_cmplx_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72) |
 | `interleave_cq15_scalar` | 4.03 | 5.05 | 0.80 | 4.04 | 3.04 | 1.33 | exact / exact | dev | VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic on int16 (VOLK has no 16-bit interleave), benches/refs/volk-generic.c (-O3 -ffp-contract=off, scalar-a72) |
 | `interleave_scalar` | 5.03 | 3.05 | 1.65 | 3.05 | 4.05 | 0.75 | exact / exact | dev | VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, scalar-a72) |
 | `deinterleave_cq15_scalar` | 4.04 | 5.05 | 0.80 | 4.03 | 3.04 | 1.33 | exact / exact | dev | VOLK 3.3.0 volk_16ic_deinterleave_16i_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, scalar-a72) |

@@ -2,11 +2,18 @@
 
 use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat};
 
+use super::block;
 use crate::Scalar;
 use crate::error::{Error, Result};
 use crate::kernels::convert::{Convert, ConvertReal, plan};
 use crate::num::{q15_from_f32, round_shift, sat16};
 use crate::types::{C32, CQ15, ComplexSample, Q15};
+
+/// Samples per block of the direct loops to `f32` ([`block`], O6c, D3450; four: larger blocks
+/// made the vector loops of x86 slower).
+const F32_BLOCK: usize = 4;
+/// Samples per block of the direct loops of bytes to `Q15`.
+const Q15_BLOCK: usize = 16;
 
 /// The formats with a direct loop over the values: one value per byte or 16-bit word, all bits
 /// of the container valid, power-of-two full scale, interleaved without I/Q swap or real (the
@@ -47,19 +54,17 @@ impl Direct {
         match self {
             Self::U8 => u8_to_f32(input, out),
             Self::I8 => {
-                for (o, &b) in out.iter_mut().zip(input) {
-                    *o = f32::from(b as i8) * INV_128;
-                }
+                block::map::<_, _, F32_BLOCK>(input, out, |b: u8| f32::from(b as i8) * INV_128)
             }
             Self::I16Le => {
-                for (o, b) in out.iter_mut().zip(input.as_chunks::<2>().0) {
-                    *o = f32::from(i16::from_le_bytes(*b)) * INV_32768;
-                }
+                block::map::<_, _, F32_BLOCK>(input.as_chunks::<2>().0, out, |b: [u8; 2]| {
+                    f32::from(i16::from_le_bytes(b)) * INV_32768
+                });
             }
             Self::I16Be => {
-                for (o, b) in out.iter_mut().zip(input.as_chunks::<2>().0) {
-                    *o = f32::from(i16::from_be_bytes(*b)) * INV_32768;
-                }
+                block::map::<_, _, F32_BLOCK>(input.as_chunks::<2>().0, out, |b: [u8; 2]| {
+                    f32::from(i16::from_be_bytes(b)) * INV_32768
+                });
             }
         }
     }
@@ -69,15 +74,9 @@ impl Direct {
     fn to_q15(self, input: &[u8], out: &mut [i16]) {
         match self {
             Self::U8 => {
-                for (o, &b) in out.iter_mut().zip(input) {
-                    *o = (2 * i16::from(b) - 255) << 7;
-                }
+                block::map::<_, _, Q15_BLOCK>(input, out, |b: u8| (2 * i16::from(b) - 255) << 7)
             }
-            Self::I8 => {
-                for (o, &b) in out.iter_mut().zip(input) {
-                    *o = i16::from(b as i8) << 8;
-                }
-            }
+            Self::I8 => block::map::<_, _, Q15_BLOCK>(input, out, |b: u8| i16::from(b as i8) << 8),
             Self::I16Le => {
                 for (o, b) in out.iter_mut().zip(input.as_chunks::<2>().0) {
                     *o = i16::from_le_bytes(*b);
@@ -92,16 +91,15 @@ impl Direct {
     }
 }
 
-/// `cu8` values to `f32` as `(2u - 255) * 2^-8`, the form of every target (O6b; the same bits
-/// as `u * 2^-7 - 255/256`: both are exact). It was AArch64's form; the other form simulated
-/// slower on the microcontroller proxy `scalar-a72` (`cortex-a72` 8.197 against 8.183 cycles
-/// per sample of `convert_cu8_scalar`, `cortex-a76` 8.157 against 8.153; CI runs 47784730250
-/// and 47776125843), and a scalar change must not make the proxy slower. The vector loop on
-/// x86 is slower in this form (more shuffles), which the vectorisation gain shows.
+/// `cu8` values to `f32` as `u * 2^-7 - 255/256` in blocks of four ([`block`], O6c, D3452; the
+/// same bits as `(2u - 255) * 2^-8`: both are exact). In the plain loop this form simulated
+/// slower on the microcontroller proxy `scalar-a72` than `(2u - 255) * 2^-8` (D3414); in blocks
+/// it is the faster one on the proxy (the conversion of the unsigned byte needs no sign
+/// extension and no integer step) and the vector loops of x86 take fewer shuffles.
 fn u8_to_f32(input: &[u8], out: &mut [f32]) {
-    for (o, &b) in out.iter_mut().zip(input) {
-        *o = f32::from(2 * i16::from(b) - 255) * (1.0 / 256.0);
-    }
+    block::map::<_, _, F32_BLOCK>(input, out, |b: u8| {
+        f32::from(b) * (1.0 / 128.0) - 255.0 / 256.0
+    });
 }
 
 /// Reads `N` bytes at `off`.

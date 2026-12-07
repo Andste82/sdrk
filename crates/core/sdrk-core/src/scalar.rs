@@ -9,9 +9,16 @@ use crate::types::{C32, CQ15, Q15};
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Scalar;
 
+/// Samples per block of `scale` `C32` ([`block`], O6c).
+const SCALE_C32_BLOCK: usize = 16;
+
 impl Scale<C32> for Scalar {
     fn scale(&self, input: &[C32], output: &mut [C32], gain: f32) -> Result<()> {
-        map_kernel!(input, output, |x: C32| C32::new(x.re * gain, x.im * gain))
+        crate::kernels::check_len(input.len(), output.len())?;
+        block::map::<_, _, SCALE_C32_BLOCK>(input, output, |x: C32| {
+            C32::new(x.re * gain, x.im * gain)
+        });
+        Ok(())
     }
 }
 
@@ -32,6 +39,7 @@ impl Scale<CQ15> for Scalar {
 mod agc;
 mod auto_notch;
 mod biquad;
+mod block;
 mod channelize;
 mod constellation;
 mod convert;

@@ -1,14 +1,28 @@
 //! Scalar implementations of `add`, `add_real`, `mul`, `mul_real`, `interleave` and
 //! `deinterleave`.
 //!
-//! The loops are plain zips over the three slices (no indexing, no branches in the body), the
-//! form the compilers vectorize on every target and that is fast without SIMD on 64-bit ARM.
+//! The loops take the samples in blocks ([`block`], O6c): the form that is fast without SIMD
+//! (the microcontroller proxy `scalar-a72`) and that the compilers vectorize on every target.
+//! The samples per block of each kernel are constants below, chosen by the cycles of both
+//! measures (D3450).
 
+use super::block;
 use crate::Scalar;
 use crate::error::Result;
 use crate::kernels::check_len;
 use crate::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
 use crate::types::{C32, CQ15, ComplexSample, Q15, Sample};
+
+/// Samples per block of `add` `C32`, `add_real` and `mul_real` (`f32` and `Q15`) and `interleave`
+/// `CQ15`.
+const BLOCK_16: usize = 16;
+/// Samples per block of `add` `CQ15`, `mul` `CQ15` and `mul` `C32`.
+const BLOCK_8: usize = 8;
+/// Samples per block of `deinterleave`.
+const DEINTERLEAVE_BLOCK: usize = 4;
+/// Samples per block of `interleave` `C32` (two: a larger block made the vector loops of x86
+/// and AArch64 slower).
+const INTERLEAVE_C32_BLOCK: usize = 2;
 
 fn check3<T>(a: &[T], b: &[T], out: &[T]) -> Result<()> {
     check_len(a.len(), b.len())?;
@@ -18,9 +32,9 @@ fn check3<T>(a: &[T], b: &[T], out: &[T]) -> Result<()> {
 impl Add<C32> for Scalar {
     fn add(&self, a: &[C32], b: &[C32], out: &mut [C32]) -> Result<()> {
         check3(a, b, out)?;
-        for ((o, x), y) in out.iter_mut().zip(a).zip(b) {
-            *o = C32::new(x.re + y.re, x.im + y.im);
-        }
+        block::zip::<_, _, _, BLOCK_16>(a, b, out, |x: C32, y: C32| {
+            C32::new(x.re + y.re, x.im + y.im)
+        });
         Ok(())
     }
 }
@@ -28,12 +42,10 @@ impl Add<C32> for Scalar {
 impl Add<CQ15> for Scalar {
     fn add(&self, a: &[CQ15], b: &[CQ15], out: &mut [CQ15]) -> Result<()> {
         check3(a, b, out)?;
-        for ((o, x), y) in out.iter_mut().zip(a).zip(b) {
-            *o = CQ15 {
-                re: Q15(x.re.0.saturating_add(y.re.0)),
-                im: Q15(x.im.0.saturating_add(y.im.0)),
-            };
-        }
+        block::zip::<_, _, _, BLOCK_8>(a, b, out, |x: CQ15, y: CQ15| CQ15 {
+            re: Q15(x.re.0.saturating_add(y.re.0)),
+            im: Q15(x.im.0.saturating_add(y.im.0)),
+        });
         Ok(())
     }
 }
@@ -41,9 +53,7 @@ impl Add<CQ15> for Scalar {
 impl AddReal<f32> for Scalar {
     fn add_real(&self, a: &[f32], b: &[f32], out: &mut [f32]) -> Result<()> {
         check3(a, b, out)?;
-        for ((o, &x), &y) in out.iter_mut().zip(a).zip(b) {
-            *o = x + y;
-        }
+        block::zip::<_, _, _, BLOCK_16>(a, b, out, |x: f32, y: f32| x + y);
         Ok(())
     }
 }
@@ -56,13 +66,10 @@ impl AddReal<Q15> for Scalar {
     }
 }
 
-/// `out[i] = f(a[i], b[i])` for the real `Q15` kernels, in the order of the samples: the plain
-/// loop over the three slices.
+/// `out[i] = f(a[i], b[i])` for the real `Q15` kernels, in blocks of 16 samples.
 #[inline]
 fn zip_q15(a: &[Q15], b: &[Q15], out: &mut [Q15], f: impl Fn(i16, i16) -> i16) {
-    for ((o, x), y) in out.iter_mut().zip(a).zip(b) {
-        *o = Q15(f(x.0, y.0));
-    }
+    block::zip::<_, _, _, BLOCK_16>(a, b, out, |x: Q15, y: Q15| Q15(f(x.0, y.0)));
 }
 
 impl Mul<C32> for Scalar {
@@ -73,7 +80,7 @@ impl Mul<C32> for Scalar {
     }
 }
 
-/// The `C32` product in groups of four samples, the four products of every sample before its
+/// The `C32` product in groups of eight samples, the four products of every sample before its
 /// two sums, one form on every target (O6b). Where both terms of the imaginary sum are NaN the
 /// result must be the NaN of `re·im'`, the first term, as the `Reference` fixes it (D2838,
 /// D2951): an addition commutes, and LLVM swapped the operands of the plain loop's
@@ -102,8 +109,9 @@ fn mul_c32(a: &[C32], b: &[C32], out: &mut [C32]) {
     }
 }
 
-/// The samples per group of [`mul_c32`].
-const MUL_GROUP: usize = 4;
+/// The samples per group of [`mul_c32`]: eight since O6c (D3451); four (D3416) vectorised
+/// badly (IO6-14) and took more cycles on the microcontroller proxy.
+const MUL_GROUP: usize = BLOCK_8;
 
 /// One group of [`mul_c32`]: the products `re·re'`, `re·im'` and `im·im'`, `im·re'` of every
 /// sample, then the sums `re·re' - im·im'` and `re·im' + im·re'`.
@@ -151,27 +159,25 @@ fn mul_cq15_parts(ar: i32, ai: i32, br: i32, bi: i32) -> (i32, i32) {
     (re.clamp(-32768, 32767), im.clamp(-32768, 32767))
 }
 
-/// The plain loop over the samples: products of 16-bit values in 32-bit lanes, which LLVM
-/// vectorizes on every target (the `i64` sums before D292 stayed scalar at `sse2`, `sse4.2`,
-/// `neon` and `simd128`).
+/// Blocks of eight samples ([`block`], O6c): products of 16-bit values in 32-bit lanes, which
+/// LLVM vectorizes on every target (the `i64` sums before D292 stayed scalar at `sse2`,
+/// `sse4.2`, `neon` and `simd128`).
 fn mul_cq15(a: &[CQ15], b: &[CQ15], out: &mut [CQ15]) {
-    for ((o, x), y) in out.iter_mut().zip(a).zip(b) {
+    block::zip::<_, _, _, BLOCK_8>(a, b, out, |x: CQ15, y: CQ15| {
         let (ar, ai) = (i32::from(x.re.0), i32::from(x.im.0));
         let (br, bi) = (i32::from(y.re.0), i32::from(y.im.0));
         let (re, im) = mul_cq15_parts(ar, ai, br, bi);
-        *o = CQ15 {
+        CQ15 {
             re: Q15(re as i16),
             im: Q15(im as i16),
-        };
-    }
+        }
+    });
 }
 
 impl MulReal<f32> for Scalar {
     fn mul_real(&self, a: &[f32], b: &[f32], out: &mut [f32]) -> Result<()> {
         check3(a, b, out)?;
-        for ((o, &x), &y) in out.iter_mut().zip(a).zip(b) {
-            *o = x * y;
-        }
+        block::zip::<_, _, _, BLOCK_16>(a, b, out, |x: f32, y: f32| x * y);
         Ok(())
     }
 }
@@ -184,8 +190,8 @@ impl MulReal<Q15> for Scalar {
     }
 }
 
-/// `interleave` of both parts, or of the real part with zeros.
-fn interleave_impl<T: ComplexSample>(
+/// `interleave` of both parts, or of the real part with zeros, in blocks of `N` samples.
+fn interleave_impl<T: ComplexSample, const N: usize>(
     re: &[T::Real],
     im: Option<&[T::Real]>,
     out: &mut [T],
@@ -194,14 +200,10 @@ fn interleave_impl<T: ComplexSample>(
     match im {
         Some(im) => {
             check_len(re.len(), im.len())?;
-            for ((o, &r), &i) in out.iter_mut().zip(re).zip(im) {
-                *o = T::new(r, i);
-            }
+            block::zip::<_, _, _, N>(re, im, out, T::new);
         }
         None => {
-            for (o, &r) in out.iter_mut().zip(re) {
-                *o = T::new(r, <T::Real as Sample>::ZERO);
-            }
+            block::map::<_, _, N>(re, out, |r| T::new(r, <T::Real as Sample>::ZERO));
         }
     }
     Ok(())
@@ -221,21 +223,10 @@ fn deinterleave_impl<T: ComplexSample>(
     match (re, im) {
         // One pass over the input for both outputs, as VOLK's `generic` protokernels.
         (Some(re), Some(im)) => {
-            for ((r, i), x) in re.iter_mut().zip(im.iter_mut()).zip(input) {
-                *r = x.re();
-                *i = x.im();
-            }
+            block::unzip::<_, _, DEINTERLEAVE_BLOCK>(input, re, im, |x: T| (x.re(), x.im()));
         }
-        (Some(re), None) => {
-            for (o, x) in re.iter_mut().zip(input) {
-                *o = x.re();
-            }
-        }
-        (None, Some(im)) => {
-            for (o, x) in im.iter_mut().zip(input) {
-                *o = x.im();
-            }
-        }
+        (Some(re), None) => block::map::<_, _, DEINTERLEAVE_BLOCK>(input, re, |x: T| x.re()),
+        (None, Some(im)) => block::map::<_, _, DEINTERLEAVE_BLOCK>(input, im, |x: T| x.im()),
         (None, None) => {}
     }
     Ok(())
@@ -243,7 +234,7 @@ fn deinterleave_impl<T: ComplexSample>(
 
 impl Interleave<C32> for Scalar {
     fn interleave(&self, re: &[f32], im: Option<&[f32]>, out: &mut [C32]) -> Result<()> {
-        interleave_impl::<C32>(re, im, out)
+        interleave_impl::<C32, INTERLEAVE_C32_BLOCK>(re, im, out)
     }
 
     fn deinterleave(
@@ -258,7 +249,7 @@ impl Interleave<C32> for Scalar {
 
 impl Interleave<CQ15> for Scalar {
     fn interleave(&self, re: &[Q15], im: Option<&[Q15]>, out: &mut [CQ15]) -> Result<()> {
-        interleave_impl::<CQ15>(re, im, out)
+        interleave_impl::<CQ15, BLOCK_16>(re, im, out)
     }
 
     fn deinterleave(

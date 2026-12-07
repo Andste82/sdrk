@@ -106,10 +106,6 @@ impl Agc<C32> for Scalar {
 // use it; it computes the same values (tests `c32_scalar_matches_the_model_*` below and
 // `tests/agc.rs` of the backend).
 
-/// Samples per iteration of [`AgcState::<C32>::gains_with`]: eight on every target (O6b; before,
-/// four on targets other than AArch64).
-const GAINS_UNROLL: usize = 8;
-
 /// The smaller of `a` and `b` as a compare and a select, for operands that are never NaN and
 /// never two zeros. `f32::min` costs more on wasm32 and at the baseline of x86-64 (its NaN
 /// rule), and on AArch64 its `fminnm` comes with an `fminnm` of each operand that the compiler
@@ -230,7 +226,7 @@ impl AgcState<C32> {
     /// # Ok::<(), sdrk_core::Error>(())
     /// ```
     pub fn gains(&mut self, mag: &[f32], gains: &mut [f32]) -> Result<()> {
-        self.gains_with(mag, gains, false, min_f32, max_f32)
+        self.gains_with(mag, gains, false, true, min_f32, max_f32)
     }
 
     /// [`AgcState::<C32>::gains`] with the minimum and the maximum of two `f32` given by the
@@ -243,6 +239,11 @@ impl AgcState<C32> {
     /// gain): the step then omits the test of the hold. The values are the same as with
     /// `false` where it is true; where it is not, the gain is wrong (but no more).
     ///
+    /// `eight` runs eight samples per iteration of the unrolled loop, else four: the caller's
+    /// choice for its target (the SIMD backend: eight on AArch64 with its 32 floating-point
+    /// registers, four on the 16 of x86-64); the values are the same. [`AgcState::<C32>::gains`]
+    /// takes eight.
+    ///
     /// ```
     /// use sdrk_core::{kernels::agc::AgcState, Rate, C32};
     /// let rate = Rate::hz(48_000)?;
@@ -251,12 +252,12 @@ impl AgcState<C32> {
     /// let mag = [0.5, 0.0, 1.3, 1e-3];
     /// let (mut ga, mut gb) = ([0.0; 4], [0.0; 4]);
     /// a.gains(&mag, &mut ga)?;
-    /// b.gains_with(&mag, &mut gb, false, f32::min, f32::max)?;
+    /// b.gains_with(&mag, &mut gb, false, true, f32::min, f32::max)?;
     /// assert_eq!((a, ga), (b, gb));
     /// // Without the zero the test of the hold may be left out.
     /// let mag = [0.5, 0.2, 1.3, 1e-3];
     /// a.gains(&mag, &mut ga)?;
-    /// b.gains_with(&mag, &mut gb, true, f32::min, f32::max)?;
+    /// b.gains_with(&mag, &mut gb, true, false, f32::min, f32::max)?;
     /// assert_eq!((a, ga), (b, gb));
     /// # Ok::<(), sdrk_core::Error>(())
     /// ```
@@ -270,15 +271,18 @@ impl AgcState<C32> {
         mag: &[f32],
         gains: &mut [f32],
         positive: bool,
+        eight: bool,
         min: impl Fn(f32, f32) -> f32 + Copy,
         max: impl Fn(f32, f32) -> f32 + Copy,
     ) -> Result<()> {
         check_len(mag.len(), gains.len())?;
         let par = self.parts_mut();
-        let gain = if positive {
-            run_gains::<false>(&par, *par.g_f, mag, gains, min, max)
-        } else {
-            run_gains::<true>(&par, *par.g_f, mag, gains, min, max)
+        let g = *par.g_f;
+        let gain = match (positive, eight) {
+            (true, true) => run_gains8::<false>(&par, g, mag, gains, min, max),
+            (true, false) => run_gains4::<false>(&par, g, mag, gains, min, max),
+            (false, true) => run_gains8::<true>(&par, g, mag, gains, min, max),
+            (false, false) => run_gains4::<true>(&par, g, mag, gains, min, max),
         };
         *par.g_f = gain;
         *par.g_d = f64::from(gain);
@@ -286,41 +290,47 @@ impl AgcState<C32> {
     }
 }
 
-/// The loop of [`AgcState::<C32>::gains_with`]; returns the gain after the last sample.
-#[allow(
-    clippy::inline_always,
-    reason = "the caller's `min` and `max` must be inlined into the recursion, with the target features of the caller"
-)]
-#[inline(always)]
-fn run_gains<const HOLD: bool>(
-    par: &AgcParts<'_>,
-    mut gain: f32,
-    mag: &[f32],
-    gains: &mut [f32],
-    min: impl Fn(f32, f32) -> f32 + Copy,
-    max: impl Fn(f32, f32) -> f32 + Copy,
-) -> f32 {
-    let (mc, mr) = mag.as_chunks::<GAINS_UNROLL>();
-    let (gc, gr) = gains.as_chunks_mut::<GAINS_UNROLL>();
-    for (m, g) in mc.iter().zip(gc) {
-        // Written out: the compiler unrolls a loop of four steps, but keeps one of eight.
-        let mut out = [0.0_f32; GAINS_UNROLL];
-        macro_rules! steps {
-            ($($i:literal)*) => {$(
-                out[$i] = gain;
-                gain = step_c32::<HOLD>(par, gain, m[$i], min, max);
-            )*};
+/// The loops of [`AgcState::<C32>::gains_with`] with `$n` samples per iteration (the steps
+/// `$i`); each returns the gain after the last sample.
+macro_rules! run_gains {
+    ($name:ident, $n:literal, $($i:literal)*) => {
+        #[allow(
+            clippy::inline_always,
+            reason = "the caller's `min` and `max` must be inlined into the recursion, with the target features of the caller"
+        )]
+        #[inline(always)]
+        fn $name<const HOLD: bool>(
+            par: &AgcParts<'_>,
+            mut gain: f32,
+            mag: &[f32],
+            gains: &mut [f32],
+            min: impl Fn(f32, f32) -> f32 + Copy,
+            max: impl Fn(f32, f32) -> f32 + Copy,
+        ) -> f32 {
+            let (mc, mr) = mag.as_chunks::<$n>();
+            let (gc, gr) = gains.as_chunks_mut::<$n>();
+            for (m, g) in mc.iter().zip(gc) {
+                // Written out: the compiler unrolls a loop of four steps, but keeps one of
+                // eight.
+                let mut out = [0.0_f32; $n];
+                $(
+                    out[$i] = gain;
+                    gain = step_c32::<HOLD>(par, gain, m[$i], min, max);
+                )*
+                // The gains are collected and stored together.
+                *g = out;
+            }
+            for (&m, g) in mr.iter().zip(gr) {
+                *g = gain;
+                gain = step_c32::<HOLD>(par, gain, m, min, max);
+            }
+            gain
         }
-        steps!(0 1 2 3 4 5 6 7);
-        // The gains are collected and stored together.
-        *g = out;
-    }
-    for (&m, g) in mr.iter().zip(gr) {
-        *g = gain;
-        gain = step_c32::<HOLD>(par, gain, m, min, max);
-    }
-    gain
+    };
 }
+
+run_gains!(run_gains8, 8, 0 1 2 3 4 5 6 7);
+run_gains!(run_gains4, 4, 0 1 2 3);
 
 /// `2^47` and `2^48` as f64 (exact).
 const P47: f64 = 140_737_488_355_328.0;

@@ -658,7 +658,19 @@ fn build_level(root: &Path, level: &str) -> anyhow::Result<BTreeMap<String, Kern
     deps.push("deps");
     let mut graph = BTreeMap::new();
     for krate in ["sdrk_core", "vecprobe"] {
-        let ir = newest(&deps, &format!("{krate}-"), ".ll")?;
+        let ir = newest(&deps, &format!("{krate}-"), ".ll").with_context(|| {
+            // The end of the build log, so that a CI run shows why the build left no IR.
+            let text = std::fs::read_to_string(&log).unwrap_or_default();
+            let lines: Vec<&str> = text.lines().collect();
+            let tail = lines
+                .get(lines.len().saturating_sub(40)..)
+                .unwrap_or_default();
+            format!(
+                "the LLVM IR of {krate}; the end of {}:\n{}",
+                log.display(),
+                tail.join("\n")
+            )
+        })?;
         for (f, callees) in call_graph(&std::fs::read_to_string(&ir)?) {
             graph.insert(f, callees);
         }

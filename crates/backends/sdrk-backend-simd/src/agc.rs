@@ -93,6 +93,10 @@ fn gains_level(
         mag,
         gains,
         positive,
+        // Eight gains per pass on AArch64 (32 floating-point registers), four elsewhere (the
+        // 16 of x86-64): the form of the backend's target (O6b moved the choice out of the
+        // scalar code).
+        cfg!(target_arch = "aarch64"),
         |a, b| if a > b { kept(b) } else { a },
         |a, b| if a < b { kept(b) } else { a },
     )

@@ -176,15 +176,18 @@ fn the_recursion_alone_gives_the_gains_of_the_scalar() {
         .map(|s| sdrk_core::num::sqrt_f32(s.re * s.re + s.im * s.im))
         .collect();
     for &params in &PARAMS {
-        let (mut sw, mut sg) = (state(params), state(params));
-        let mut want = vec![C32::default(); x.len()];
-        Scalar.agc(&mut sw, &x, &mut want).unwrap();
-        let mut gains = vec![0.0; x.len()];
-        sg.gains_with(&mag, &mut gains, true, f32::min, f32::max)
-            .unwrap();
-        assert_eq!(sw, sg);
-        for ((w, s), g) in want.iter().zip(&x).zip(&gains) {
-            assert_eq!(*w, *s * *g);
+        // Both unrolled loops (eight and four samples per pass).
+        for eight in [true, false] {
+            let (mut sw, mut sg) = (state(params), state(params));
+            let mut want = vec![C32::default(); x.len()];
+            Scalar.agc(&mut sw, &x, &mut want).unwrap();
+            let mut gains = vec![0.0; x.len()];
+            sg.gains_with(&mag, &mut gains, true, eight, f32::min, f32::max)
+                .unwrap();
+            assert_eq!(sw, sg);
+            for ((w, s), g) in want.iter().zip(&x).zip(&gains) {
+                assert_eq!(*w, *s * *g);
+            }
         }
     }
 }

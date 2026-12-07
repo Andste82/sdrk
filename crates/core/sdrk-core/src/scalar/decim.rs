@@ -469,7 +469,25 @@ fn group_strided_loop<T: FbMac, const G: usize>(
         *v = w.get(t * s..t * s + len).ok_or_else(internal)?;
     }
     let mut back = len;
-    for row in rows.take(len) {
+    // Blocks of `STRIDED_BLOCK` taps (D3460): the windows' samples of a block are one load
+    // each from the address of the block (immediate offsets), instead of an address per window
+    // and tap; every output still adds its products in ascending tap order.
+    let blocks = len / STRIDED_BLOCK;
+    for c in 0..blocks {
+        let hs = block::strided_taps::<_, STRIDED_BLOCK>(branch, l, c);
+        back -= STRIDED_BLOCK;
+        for (a, v) in acc.iter_mut().zip(&win) {
+            let xs: &[T; STRIDED_BLOCK] = v
+                .get(back..back + STRIDED_BLOCK)
+                .and_then(|x| x.try_into().ok())
+                .ok_or_else(internal)?;
+            for (h, x) in hs.iter().zip(xs.iter().rev()) {
+                T::mac_exact(a, *h, *x);
+            }
+        }
+    }
+    let mut rows = rows.skip(blocks * STRIDED_BLOCK);
+    for row in rows.by_ref().take(len - blocks * STRIDED_BLOCK) {
         back -= 1;
         add_strided::<T, G>(&mut acc, *row.first().ok_or_else(internal)?, &win, back)?;
     }
@@ -478,6 +496,9 @@ fn group_strided_loop<T: FbMac, const G: usize>(
     }
     Ok(acc.map(T::finish))
 }
+
+/// Taps per block of [`group_strided_loop`].
+const STRIDED_BLOCK: usize = 4;
 
 /// `G` accumulators plus the products of the tap `h` with the samples `back` of the windows
 /// `win` (inlined: as a closure the compiler kept it out of line, one call per tap).

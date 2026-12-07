@@ -62,6 +62,10 @@ pub fn accepted(entry: &str, level: &str) -> bool {
 const RUNTIME_LEVEL: &str = "avx2-runtime";
 
 /// The position of `level` in the order of the plans (unknown levels last).
+#[allow(
+    clippy::large_stack_frames,
+    reason = "the plan table is large; xtask is a host tool"
+)]
 fn level_order(level: &str) -> usize {
     PLANS
         .iter()

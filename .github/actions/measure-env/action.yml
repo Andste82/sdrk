@@ -9,6 +9,10 @@ inputs:
   platform:
     description: "`x86_64`, `x86_64-avx512`, `aarch64` or `wasm32`."
     required: true
+  refs:
+    description: "The platform of the C references when it is not that of `platform` (`aarch64-scalar`, the proxy of O6b); empty otherwise."
+    required: false
+    default: ""
   llvm-mca-key:
     description: The cache key of the corrected llvm-mca (output of the job `llvm_mca`).
     required: true
@@ -44,7 +48,7 @@ runs:
       uses: actions/cache@v4
       with:
         path: benches/target/refs
-        key: refs-${{ (inputs.platform == 'aarch64' || inputs.platform == 'wasm32') && inputs.platform || 'x86_64' }}-${{ hashFiles('benches/refs/**') }}-${{ env.MEASURE_IMAGE_TAG }}-${{ env.MEASURE_IMAGE_SNAPSHOT }}
+        key: refs-${{ inputs.refs || ((inputs.platform == 'aarch64' || inputs.platform == 'wasm32') && inputs.platform || 'x86_64') }}-${{ hashFiles('benches/refs/**') }}-${{ env.MEASURE_IMAGE_TAG }}-${{ env.MEASURE_IMAGE_SNAPSHOT }}
     - name: Cache Intel SDE
       if: inputs.platform != 'aarch64' && inputs.platform != 'wasm32'
       id: sde-cache

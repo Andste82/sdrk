@@ -9,7 +9,7 @@ use anyhow::{Context, bail};
 use crate::layers;
 use crate::scan::Finding;
 
-const USAGE: &str = "usage: cargo xtask <check [layers|heap|global-state|names|cycles [--results DIR] [--partial]|own-code|docs] | bare-metal | schema [--check] | release-check <version> | test-all | emu [options] | count --platform cortex-m4 | measure <kernel> [options] | results <merge|compare|repro> ... | sde-cpuid <sse2|sse4.2> <file> | wasm-pkg [--relaxed] | wasm-test [--env e] [--variant v]>";
+const USAGE: &str = "usage: cargo xtask <check [layers|heap|global-state|names|cycles [--results DIR] [--partial]|own-code|docs] | bare-metal | schema [--check] | release-check <version> | test-all | emu [options] | count --platform cortex-m4 | measure <kernel> [options] | vectorize [--level L]... [--check] [--write] | results <merge|compare|repro> ... | sde-cpuid <sse2|sse4.2> <file> | wasm-pkg [--relaxed] | wasm-test [--env e] [--variant v]>";
 
 /// The bare-metal target used to prove that heap-free crates need no allocator.
 pub const BARE_METAL_TARGET: &str = "thumbv7em-none-eabihf";
@@ -44,6 +44,7 @@ pub fn run(root: &Path, args: &[String]) -> anyhow::Result<bool> {
         ["count", rest @ ..] => crate::count::run(root, rest),
         ["measure", rest @ ..] => crate::measure::run(root, rest),
         ["wasm-cycles", rest @ ..] => crate::cranelift::run(root, rest),
+        ["vectorize", rest @ ..] => crate::vectorize::run(root, rest),
         ["results", rest @ ..] => crate::cycle_results::run(rest),
         ["sde-cpuid", level, path] => crate::bench::write_cpuid(level, Path::new(path)),
         ["wasm-pkg", rest @ ..] => crate::wasm::wasm_pkg(root, rest),

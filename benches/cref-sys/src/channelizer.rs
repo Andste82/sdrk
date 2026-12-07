@@ -4,8 +4,8 @@
 //! of the level:
 //!
 //! - [`Firpfbch2Build::Fftw`]: the SIMD dot products of the level and FFTW 3.3.10 for the
-//!   `M`-point transforms (liquid's default build where FFTW is found); not on wasm32, which has
-//!   no FFTW build;
+//!   `M`-point transforms (liquid's default build where FFTW is found); only where FFTW is
+//!   built (cfg `has_fftw`: not on wasm32 and not on the proxy `scalar-a72`);
 //! - [`Firpfbch2Build::Portable`]: liquid's portable dot products and its own FFT (portable C).
 //!
 //! Both take the prototype of the caller (`2 M m` taps, SDRk's, so that the accuracy of both
@@ -41,7 +41,7 @@ mod ffi {
         sdrk_liquid_firpfbch2_port_destroy,
         sdrk_liquid_firpfbch2_port_execute_block
     );
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(has_fftw)]
     firpfbch2_ffi!(
         sdrk_liquid_firpfbch2_fftw_create,
         sdrk_liquid_firpfbch2_fftw_reset,
@@ -53,7 +53,7 @@ mod ffi {
 /// The build of [`LiquidFirpfbch2`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Firpfbch2Build {
-    /// The SIMD dot products of the level and FFTW (not on wasm32).
+    /// The SIMD dot products of the level and FFTW (only where FFTW is built).
     Fftw,
     /// The portable dot products and liquid's own FFT.
     Portable,
@@ -73,7 +73,7 @@ pub struct LiquidFirpfbch2 {
 
 impl LiquidFirpfbch2 {
     /// The analyzer of `channels` channels with the prototype `h` of `2 channels m` taps.
-    /// `None` without the library, for the FFTW build on wasm32, or for a prototype that is not
+    /// `None` without the library, for the FFTW build where FFTW is not built (cfg `has_fftw`), or for a prototype that is not
     /// a whole number of `2 channels` taps.
     #[must_use]
     pub fn new(h: &[f32], channels: usize, build: Firpfbch2Build) -> Option<Self> {
@@ -97,11 +97,11 @@ impl LiquidFirpfbch2 {
                         m,
                         c_int::from(false),
                     ),
-                    #[cfg(not(target_arch = "wasm32"))]
+                    #[cfg(has_fftw)]
                     Firpfbch2Build::Fftw => {
                         ffi::sdrk_liquid_firpfbch2_fftw_create(h.as_ptr(), mc, m, c_int::from(true))
                     }
-                    #[cfg(target_arch = "wasm32")]
+                    #[cfg(not(has_fftw))]
                     Firpfbch2Build::Fftw => core::ptr::null_mut(),
                 }
             };
@@ -125,9 +125,9 @@ impl LiquidFirpfbch2 {
         unsafe {
             match self.build {
                 Firpfbch2Build::Portable => ffi::sdrk_liquid_firpfbch2_port_reset(self.q),
-                #[cfg(not(target_arch = "wasm32"))]
+                #[cfg(has_fftw)]
                 Firpfbch2Build::Fftw => ffi::sdrk_liquid_firpfbch2_fftw_reset(self.q),
-                #[cfg(target_arch = "wasm32")]
+                #[cfg(not(has_fftw))]
                 Firpfbch2Build::Fftw => {}
             }
         }
@@ -154,14 +154,14 @@ impl LiquidFirpfbch2 {
                     n,
                     y.as_mut_ptr(),
                 ),
-                #[cfg(not(target_arch = "wasm32"))]
+                #[cfg(has_fftw)]
                 Firpfbch2Build::Fftw => ffi::sdrk_liquid_firpfbch2_fftw_execute_block(
                     self.q,
                     x.as_mut_ptr(),
                     n,
                     y.as_mut_ptr(),
                 ),
-                #[cfg(target_arch = "wasm32")]
+                #[cfg(not(has_fftw))]
                 Firpfbch2Build::Fftw => {}
             }
         }
@@ -177,9 +177,9 @@ impl Drop for LiquidFirpfbch2 {
         unsafe {
             match self.build {
                 Firpfbch2Build::Portable => ffi::sdrk_liquid_firpfbch2_port_destroy(self.q),
-                #[cfg(not(target_arch = "wasm32"))]
+                #[cfg(has_fftw)]
                 Firpfbch2Build::Fftw => ffi::sdrk_liquid_firpfbch2_fftw_destroy(self.q),
-                #[cfg(target_arch = "wasm32")]
+                #[cfg(not(has_fftw))]
                 Firpfbch2Build::Fftw => {}
             }
         }

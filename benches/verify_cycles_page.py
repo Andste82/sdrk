@@ -120,6 +120,9 @@ def load(repo):
             with open(os.path.join(d, f)) as fh:
                 doc = json.load(fh)
             for level, lv in doc["levels"].items():
+                # The levels of O6b are on the page from step 5 of O6b (open item IO6-2).
+                if level in ("avx2-novec", "neon-novec", "scalar-a72"):
+                    continue
                 cyc[level] = lv
             if doc.get("tools", {}).get("llvm-mca"):
                 tools.add(doc["tools"]["llvm-mca"])

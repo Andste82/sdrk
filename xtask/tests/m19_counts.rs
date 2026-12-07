@@ -1,8 +1,8 @@
 //! M19: `squelch` is not accelerated. The `C32` variant is gated against the `pwr_squelch_cc`
 //! loop of GNU Radio (`release` at every level, `avx2-runtime` included, which is judged against
 //! the library as every level, D2764); `squelch_cq15` has no counterpart and is
-//! counted as information at every level (at `simd128` as every fixed-point entry, D3352). The committed cycle records of `simd128` compare with
-//! what `benches/limits.json` judges them against (every level is measured in cycles since O4,
+//! counted as information at every level. The committed cycle records of `simd128` compare
+//! with what `benches/limits.json` judges them against (every level is measured in cycles since O4,
 //! D3306).
 
 #![allow(clippy::expect_used, clippy::indexing_slicing)]
@@ -93,15 +93,11 @@ fn the_limits_file_gates_squelch_c32_against_gnu_radio() {
                 "{kernel}/{level}: {status:?}"
             );
             if status == Some("info") {
-                // At `simd128` a fixed-point entry is information by D3352, which its waiver
-                // names; elsewhere `squelch_cq15` is information because it has no counterpart.
-                let reason = if level == "simd128" {
-                    "D3352"
-                } else {
-                    "not accelerated"
-                };
+                // `squelch_cq15` is information because it has no counterpart.
                 assert!(
-                    entry["waiver"].as_str().is_some_and(|w| w.contains(reason)),
+                    entry["waiver"]
+                        .as_str()
+                        .is_some_and(|w| w.contains("not accelerated")),
                     "{kernel}/{level} has no waiver text"
                 );
             }

@@ -6,7 +6,7 @@
 
 ## Goal
 
-The maintainer's order of 2026-12-07 (rendered in English): find, for every scalar kernel, a form that the compiler vectorises well **and** that is fast without vectorisation — **without any switch** ("ohne Weiche!!!").
+The maintainer's order of 2026-12-07 (rendered in English): find, for every scalar kernel, a form that the compiler vectorises well **and** that is fast without vectorisation — **without any switch**, which the maintainer stressed.
 
 O6b made the scalar code one portable implementation per kernel and made its weaknesses visible: on the microcontroller proxy `scalar-a72` (vectorizers off, `cortex-a72` / `cortex-a76`) 43 scalar entries are above the release limit of 1.10 against plain scalar C (IO6-7), 21 of them above 1.50 — e.g. `add_real_scalar` and `mul_real_scalar` 5.04 against 2.02 cycles per sample of CMSIS-DSP (2.49), `convert_cq15_cs8_scalar` 6.08 against 2.69. The forms written for the vectorizer lose without it; CMSIS-DSP unrolls its loops by hand (`ARM_MATH_LOOPUNROLL`).
 

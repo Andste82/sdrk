@@ -73,12 +73,53 @@ impl Mul<C32> for Scalar {
     }
 }
 
-/// The plain loop of the `C32` product, the form LLVM vectorizes on every target (`ld2`/`st2`
-/// on NEON, deinterleaving shuffles on x86).
+/// The `C32` product in groups of four samples, the four products of every sample before its
+/// two sums, one form on every target (O6b). Where both terms of the imaginary sum are NaN the
+/// result must be the NaN of `re·im'`, the first term, as the `Reference` fixes it (D2838,
+/// D2951): an addition commutes, and LLVM swapped the operands of the plain loop's
+/// `re·im' + im·re'` at AVX-512 (`sapphirerapids`: the NaN of `im·re'`, the M30 specials case
+/// under SDE), while the sum of the two product arrays keeps its written order on every target
+/// (the M30 case runs on every target of CI). The last samples are padded to a group, so that
+/// every sample takes the same form.
 fn mul_c32(a: &[C32], b: &[C32], out: &mut [C32]) {
-    for ((o, x), y) in out.iter_mut().zip(a).zip(b) {
-        *o = C32::new(x.re * y.re - x.im * y.im, x.re * y.im + x.im * y.re);
+    let (ac, ar) = a.as_chunks::<MUL_GROUP>();
+    let (bc, br) = b.as_chunks::<MUL_GROUP>();
+    let (oc, or) = out.as_chunks_mut::<MUL_GROUP>();
+    for ((o, x), y) in oc.iter_mut().zip(ac).zip(bc) {
+        *o = mul_group(x, y);
     }
+    if !or.is_empty() {
+        let (mut x, mut y) = ([C32::default(); MUL_GROUP], [C32::default(); MUL_GROUP]);
+        for (d, s) in x.iter_mut().zip(ar) {
+            *d = *s;
+        }
+        for (d, s) in y.iter_mut().zip(br) {
+            *d = *s;
+        }
+        for (o, p) in or.iter_mut().zip(mul_group(&x, &y)) {
+            *o = p;
+        }
+    }
+}
+
+/// The samples per group of [`mul_c32`].
+const MUL_GROUP: usize = 4;
+
+/// One group of [`mul_c32`]: the products `re·re'`, `re·im'` and `im·im'`, `im·re'` of every
+/// sample, then the sums `re·re' - im·im'` and `re·im' + im·re'`.
+#[inline]
+fn mul_group(a: &[C32; MUL_GROUP], b: &[C32; MUL_GROUP]) -> [C32; MUL_GROUP] {
+    let mut first = [C32::default(); MUL_GROUP];
+    let mut second = [C32::default(); MUL_GROUP];
+    for (((p, q), x), y) in first.iter_mut().zip(&mut second).zip(a).zip(b) {
+        *p = C32::new(x.re * y.re, x.re * y.im);
+        *q = C32::new(x.im * y.im, x.im * y.re);
+    }
+    let mut out = [C32::default(); MUL_GROUP];
+    for ((o, p), q) in out.iter_mut().zip(&first).zip(&second) {
+        *o = C32::new(p.re - q.re, p.im + q.im);
+    }
+    out
 }
 
 /// The `Q15` product of the numeric conventions in `i32`: `|a·b| <= 2^30`, so the rounding term

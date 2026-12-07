@@ -19,7 +19,9 @@ table of PAGE.html, and compares:
   its tooltip (both SNR values) and colour, the band, `data-judged` and `data-little` (a SIMD entry
   above 0.80 of its scalar on a model), the opponent (the full `compared_with` as the tooltip, the
   library named, the VOLK protokernel of the level, the `own (information)` mark) and the
-  justification texts;
+  justification texts; the vectorisation gain of a row of scalar code at `avx2` and `neon` (the
+  ratio of the entry's record at `avx2-novec` / `neon-novec`, cycles with LLVM's vectorizers off /
+  on, O6b, D3404), `–` on every other row;
 - no judged row (`release`, `dev`) compares with our own code;
 - the notes list exactly the entries without numbers at a level that the plan measures;
 - the header names the tools of the results files and no placeholder.
@@ -35,7 +37,9 @@ import sys
 
 EXACT = 999.0
 JUDGED = {"release", "dev"}
-LEVELS = ["sse2", "sse4.2", "avx2", "avx2-runtime", "avx512", "neon", "simd128"]
+LEVELS = ["sse2", "sse4.2", "avx2", "avx2-runtime", "avx512", "neon", "simd128", "scalar-a72"]
+# The levels with LLVM's vectorizers off, by the level whose scalar rows show their gain (D3404).
+NOVEC = {"avx2-novec": "avx2", "neon-novec": "neon"}
 COLOURS = ("g", "y", "r", "lb")
 CPU_NAMES = {"skylake": "Skylake", "znver2": "Zen 2", "znver3": "Zen 3", "znver4": "Zen 4",
              "alderlake": "Alder Lake", "sapphirerapids": "Sapphire Rapids",
@@ -120,13 +124,24 @@ def load(repo):
             with open(os.path.join(d, f)) as fh:
                 doc = json.load(fh)
             for level, lv in doc["levels"].items():
-                # The levels of O6b are on the page from step 5 of O6b (open item IO6-2).
-                if level in ("avx2-novec", "neon-novec", "scalar-a72"):
-                    continue
                 cyc[level] = lv
             if doc.get("tools", {}).get("llvm-mca"):
                 tools.add(doc["tools"]["llvm-mca"])
     return limits, cyc, sorted(tools)
+
+
+def split_novec(cyc):
+    """The levels with rows, and the gain of the vectorisation {(level, entry): (reference,
+    counter)} from the levels with the vectorizers off (their records are no rows)."""
+    rows = {lvl: lv for lvl, lv in cyc.items() if lvl not in NOVEC}
+    gain = {}
+    for lvl, base in NOVEC.items():
+        for name, v in cyc.get(lvl, {}).get("entries", {}).items():
+            if "reference_model" in v:
+                r, c = v["reference_model"], v["counter_model"]
+                gain[(base, name)] = (r["ours"]["cycles_per_sample"] / r["comparison"]["cycles_per_sample"],
+                                      c["ours"]["cycles_per_sample"] / c["comparison"]["cycles_per_sample"])
+    return rows, gain
 
 
 def ours_figures(cyc):
@@ -204,6 +219,7 @@ def protokernels(cw, level, volk):
 def expected(limits, cyc, ck, volk=({}, [])):
     """{(level, entry): the expected cells}, and the real gaps {(level, entry)}: the entries
     without numbers at a level that the plan measures (not `not measured at the level`)."""
+    cyc, gain = split_novec(cyc)
     second = second_map(cyc)
     rows, notes = {}, set()
     cpu = {lvl: (lv["reference_model"], lv["counter_model"]) for lvl, lv in cyc.items()}
@@ -247,6 +263,7 @@ def expected(limits, cyc, ck, volk=({}, [])):
             "ours / own avx2 build " + " / ".join(f"{x:.2f}" for x in own_build) + " (information)",
             "reasons": sb_reason + [f"{label}: {e[key]}" for key, label in REASONS if isinstance(e.get(key), str) and e[key]],
             "variant": "scalar" if fb else "simd", "cpus": cpu.get(level),
+            "gain": " / ".join(f2(x) for x in gain[(level, name)]) if (level, name) in gain else "–",
         }
 
     for level, lv in cyc.items():
@@ -393,10 +410,10 @@ def check_page(page_path, limits, cyc, ck, volk=({}, []), tools=()):
         ck.same(where, "block", block, e["kernel"])
         order.append((e["kernel"], LEVEL_RANK.get(key[0], 99), e["scalar"]))
         cells = row["cells"]
-        if len(cells) != 8:
-            ck.diff(where, "cells", len(cells), 8)
+        if len(cells) != 9:
+            ck.diff(where, "cells", len(cells), 9)
             continue
-        lvl, st, ours, opp, ratio, dl, oppn, why = cells
+        lvl, st, ours, opp, ratio, dl, gain, oppn, why = cells
         for attr, want in (("data-status", e["status"]), ("data-trade", e["trade"]), ("data-band", e["band"]),
                            ("data-judged", e["judged"]), ("data-kernel", e["kernel"]),
                            ("data-variant", e["variant"]), ("data-little", e["little"])):
@@ -420,6 +437,7 @@ def check_page(page_path, limits, cyc, ck, volk=({}, []), tools=()):
         ck.same(where, "ratio tooltip", ratio["title"], e["ratio_title"])
         ck.same(where, "SNR delta", dl["text"].strip(), e["delta"])
         ck.same(where, "SNR delta tooltip", dl["title"], e["snr_title"])
+        ck.same(where, "vectorisation gain", gain["text"].strip(), e["gain"])
         ck.same(where, "SNR colour", [x for x in dl["cls"] if x in COLOURS], [e["snr_class"]] if e["snr_class"] else [])
         own_mark = any(s["text"] == "own (information)" for s in oppn["spans"])
         ck.same(where, "own (information) mark", own_mark, e["own"])
@@ -458,6 +476,7 @@ def snr_cell(snr, trade):
 def check_doc(repo, limits, cyc, ck):
     """The cycle tables of docs/performance.md."""
     exp, _ = expected(limits, cyc, Checker())
+    cyc, _ = split_novec(cyc)
     with open(os.path.join(repo, "docs", "performance.md")) as fh:
         text = fh.read()
     blk = text[text.index("<!-- cycle-tables:begin -->"):text.index("<!-- cycle-tables:end -->")]

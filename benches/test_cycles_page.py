@@ -54,8 +54,13 @@ def fixture():
                "mag_scalar": {"note": "not simulated: not measured at the level avx2-runtime"}}
     sse2 = {"mag": record(1.0, 1.0), "mod_block": record(3.0, 1.0, "GNU Radio mod"),
             "mod_block_liquid": record(3.0, 6.0, "liquid-dsp 1.8.3 mod")}
+    # The gain of the vectorisation (O6b, D3404): the scalar with the vectorizers off against itself
+    # with them; no rows of their own.
+    novec = {"mag_scalar": {**record((8.82, 6.615), (2.1, 2.1)), "comparison_kind": "own_build",
+                            "compared_with": "ours at avx2"}}
     cycles = {"platform": "x86_64", "method": {"run_id": "123"}, "tools": {"llvm-mca": "LLVM 23.1.1 test"},
-              "levels": {"sse2": level(sse2), "avx2": level(avx2), "avx2-runtime": level(runtime)}}
+              "levels": {"sse2": level(sse2), "avx2": level(avx2), "avx2-runtime": level(runtime),
+                         "avx2-novec": level(novec)}}
     wasm = {"platform": "wasm32", "tools": {"llvm-mca": "LLVM 23.1.1 test", "wasmtime": "wasmtime 50.0.1 (test)"},
             "levels": {"simd128": level({"mag": record(3.0, 2.5, "VOLK 3.3.0 generic", snr=(999.0, 999.0))})}}
     limits = {"_limits": {"release": 1.1, "dev": 1.5}}
@@ -160,14 +165,15 @@ class PageTest(unittest.TestCase):
 
     def test_columns_of_a_row(self):
         c = self.cells("avx2", "mag_scalar")
-        self.assertEqual(len(c), 8)
+        self.assertEqual(len(c), 9)
         self.assertEqual(c[0], '<span class="kn">mag </span>↳ scalar<span class="lv"> (avx2)</span>')
         self.assertEqual(c[1], '<span class="st">release</span>')
         self.assertEqual(c[2], "2.10 / 2.10")
         self.assertEqual(c[3], "2.00 / 2.00")
         self.assertEqual(c[4], '<span class="v t-y">1.050</span> / <span class="v t-y">1.050</span>')
         self.assertEqual(c[5], "−∞")
-        self.assertEqual(c[6], "lib 1.0 kernel")
+        self.assertEqual(c[6], "4.20 / 3.15")
+        self.assertEqual(c[7], "lib 1.0 kernel")
         row = self.tr("avx2", "mag_scalar")
         self.assertIn('title="SNR ours 120.0 dB / opponent ∞ (bit-exact: output identical to the f64 reference, '
                       'no error)"', row)
@@ -242,8 +248,23 @@ class PageTest(unittest.TestCase):
         self.assertIn(">liquid-dsp 1.8.3 mod</td>", row)
         self.assertNotIn('data-kernel="mod_block_liquid"', self.html)
 
+    def test_the_gain_of_the_vectorisation_is_a_column_of_the_scalar_rows(self):
+        # Only the scalar row of the level the record compares with; no row of `avx2-novec`.
+        self.assertNotIn('data-level="avx2-novec"', self.html)
+        self.assertEqual(self.cells("avx2", "mag")[6], "–")
+        self.assertEqual(self.cells("avx2", "scale_scalar")[6], "–")
+        self.assertIn("vectorizers off / on at avx2", self.tr("avx2", "mag_scalar"))
+        # The checker finds a wrong gain.
+        with open(self.page, encoding="utf-8") as fh:
+            text = fh.read()
+        with open(self.page, "w", encoding="utf-8") as fh:
+            fh.write(text.replace(">4.20 / 3.15<", ">4.20 / 3.16<", 1))
+        code, out = verify(self.repo, self.page)
+        self.assertEqual(code, 1)
+        self.assertIn("vectorisation gain", out)
+
     def test_the_reason_why_we_are_slower_leads_the_justification(self):
-        why = self.cells("avx2", "rotate")[7]
+        why = self.cells("avx2", "rotate")[8]
         self.assertTrue(why.startswith('<div class="why"><b>more robust:</b> <span class="h">a NaN rule that the library '
                                        'lacks</span></div><div class="why"><b>waiver:</b>'), why)
         self.assertIn("light blue = slower for a stated reason (more work, more accurate, more robust, or a trade",

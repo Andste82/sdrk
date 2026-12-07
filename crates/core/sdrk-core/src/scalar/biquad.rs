@@ -343,6 +343,16 @@ mod q15_wide {
     /// The rounding constant of `round_shift(acc, 14)`.
     const ROUND: i64 = 1 << 13;
 
+    /// The product of two `i64` that hold `i16` values (a coefficient, a sample or an output),
+    /// as the product of their low 32 bits widened to `i64`: the same value, and on AArch64 one
+    /// `smull` / `smaddl` (two cycles, one per cycle on `cortex-a76`) instead of the 64-bit
+    /// `mul` / `madd` (four cycles, one every three; O6c, D3464).
+    #[inline(always)]
+    #[allow(clippy::cast_possible_truncation, reason = "the values are within i16")]
+    fn mul(u: i64, v: i64) -> i64 {
+        i64::from(u as i32) * i64::from(v as i32)
+    }
+
     /// One Q15 component of one section: direct form I with the history `x1, x2, y1, y2` and two
     /// carried partial sums, `s = b1 x1 + b2 x2 - a1 y1 - a2 y2 + 2^13` (the part of the next
     /// accumulator that is known before the next input) and `q = b2 x1 - a2 y1 + 2^13` (the part
@@ -395,9 +405,11 @@ mod q15_wide {
         #[inline(always)]
         fn step(&mut self, c: &[i64; 5], x: i64) -> i64 {
             let [b0, b1, b2, a1, a2] = *c;
-            let y = ((b0 * x + self.s) >> 14).clamp(-32768, 32767);
-            self.s = (b1 * x + self.q) - a1 * y;
-            self.q = b2 * x - a2 * y + ROUND;
+            // The shifted sum is below 2^20 in magnitude: exact in `i32`, where the clamp keeps
+            // the output a 32-bit value for the products after it.
+            let y = i64::from((((mul(b0, x) + self.s) >> 14) as i32).clamp(-32768, 32767));
+            self.s = (mul(b1, x) + self.q) - mul(a1, y);
+            self.q = mul(b2, x) - mul(a2, y) + ROUND;
             y
         }
 

@@ -2,7 +2,7 @@
 
 > Plan: the maintainer's line on the scalar code (2026-12-01 and 2026-12-06) · Previous: [O6a](O6a-scalar-rename.md) (the fallback is called `scalar`) · Next: the restructuring of the project (to be specified separately)
 
-> **Status: in progress (2026-12-07)**: the maintainer's go of 2026-12-07 ("ja, #237 mergen und O6b starten"). Steps 1 to 5 done on the branch `o6b-portable-scalar` (the inventory and the baseline, CI run 47776125843; the portable scalar code, CI run 47784730250; the gates, D3409 to D3411; the docs and the page, D3412; the full measurement of the head, CI run 47807016763, is running and its records are not merged yet); the pull request is open, step 6 (the independent review) next. Decision numbers D3400 to D3449. No seeds.
+> **Status: in progress (2026-12-07)**: the maintainer's go of 2026-12-07 ("ja, #237 mergen und O6b starten"). Steps 1 to 5 done on the branch `o6b-portable-scalar` (the inventory and the baseline, CI run 47776125843; the portable scalar code, CI run 47784730250; the gates, D3409 to D3411; the docs and the page, D3412; the full measurement of the head, CI run 47807016763, is running and its records are not merged yet); the pull request is open (#239); step 6: the independent review's fixes (D3413 to D3415, `convert` `cu8` back in the AArch64 form, the stricter vectorisation check, open items IO6-9 to IO6-13), their measurement in CI is running. Decision numbers D3400 to D3449. No seeds.
 
 ## Goal
 
@@ -204,7 +204,7 @@ Four commits, one per kernel family, then the measurement of every entry at ever
 | loops and demodulators | `93bd2d94`, `8df905fd` | `stereo::matrix_x86` removed (row 47); `agc`, `costas`, `deemphasis`, `dc_block`, `stereo_pll`, `stereo_matrix`, the encoders, the decisions of `costas` and `equalize` (rows 5 to 8, 13, 14, 19 to 25, 46, 48, 49, 51 to 53) |
 | FFT, biquad, square root | `79667de4` | the FFT stages and bit reversal (rows 29 to 32), K1 to K4 and K7 by `cfg(sdrk_word32)`, the wasm32 square roots (row 4); `#![forbid(unsafe_code)]` (D3406) |
 
-The one form is the form AArch64 compiled (D3407): the proxy runs exactly that code. Two exceptions, where the AArch64 form served the vector loop: `convert` `cu8` and `power_db` `f32`. Left in the scalar code: `cfg(sdrk_word32)` (K1 to K4, K7, and the group sizes of the integer interpolator and decimator, D3405), K5 (`INTEGER_PATH` of `convert_out`) and K6 (`std` square root); no `core::arch`, no `asm!`, no `unsafe`, no `target_arch` / `target_feature` / `target_family` form otherwise (`grep` of `scalar.rs`, `scalar/`, `num.rs` and the scalar parts of `kernels/constellation.rs` and `kernels/equalize.rs`). The `agc` `C32` gain recursion that only the SIMD backend calls takes its unroll from the backend (commit `8df905fd`).
+The one form is the form AArch64 compiled (D3407): the proxy runs exactly that code. Two exceptions, where the AArch64 form served the vector loop: `convert` `cu8` (reversed in step 6, D3414: the proxy measured the other form slower) and `power_db` `f32`. Left in the scalar code: `cfg(sdrk_word32)` (K1 to K4, K7, and the group sizes of the integer interpolator and decimator, D3405), K5 (`INTEGER_PATH` of `convert_out`) and K6 (`std` square root); no `core::arch`, no `asm!`, no `unsafe`, no `target_arch` / `target_feature` / `target_family` form otherwise (`grep` of `scalar.rs`, `scalar/`, `num.rs` and the scalar parts of `kernels/constellation.rs` and `kernels/equalize.rs`). The `agc` `C32` gain recursion that only the SIMD backend calls takes its unroll from the backend (commit `8df905fd`).
 
 Tests: `sdrk-core` natively (`--profile emulated --all-features`, with the ignored exhaustive `direct_for_every_f32` of `convert_out`), clippy `-D warnings` for `x86_64`, `aarch64-unknown-linux-gnu`, `wasm32-unknown-unknown`, `wasm32-wasip1` (also with `simd128`), `thumbv7em-none-eabihf` and `riscv32imac-unknown-none-elf`; the tests of `sdrk-core` on `aarch64-unknown-linux-gnu` under QEMU and on `wasm32-wasip1` with `simd128` under wasmtime (`--profile emulated --all-features`, all pass). In CI (runs 47795189840 and 47804930578, the whole tree) format, clippy (x86-64, wasm32 with SIMD128, `sdrk-wasm`, `thumbv7em-none-eabihf`) and the job `vectorize` pass; the job `check` fails at `cargo xtask check cycles` on the 56 scalar-against-library findings of IO6-6, and the test jobs that need it are skipped until step 4. The job `vectorize` failed in CI from step 2 on: the stable toolchain of CI (cargo 1.100.1) has no `release/deps`; `cargo xtask vectorize` now finds the IR anywhere under the profile directory (commit `49a4e9dd`).
 
@@ -212,11 +212,11 @@ Tests: `sdrk-core` natively (`--profile emulated --all-features`, with the ignor
 
 | Family | Entries | Before | After | Largest change of our cycles per sample |
 | --- | --- | --- | --- | --- |
-| element-wise and spectrum | 36 | 1.094 | 1.090 | `power_db_scalar` 38.34 to 32.65 (0.851); none slower by more than 0.2 % |
+| element-wise and spectrum | 36 | 1.094 | 1.090 | `power_db_scalar` 38.34 to 32.65 (0.851); one entry slower: `convert_cu8_scalar` 8.183 to 8.197 on `cortex-a72` (+0.17 %) and 8.153 to 8.157 on `cortex-a76`, reversed in step 6 (D3414) |
 | filters | 24 | 0.901 | 0.901 | none |
 | loops and demodulators | 18 | 0.786 | 0.786 | none |
 | FFT, biquad | 13 | 0.654 | 0.654 | none |
-| all 117 | 117 | 0.79 (median 0.93) | 0.79 (median 0.93) | no entry slower |
+| all 117 | 117 | 0.79 (median 0.93) | 0.79 (median 0.93) | one entry slower (`convert_cu8_scalar`, +0.17 %, reversed in step 6 by D3414) |
 
 ### Gain of the vectorisation per family (cycles with the vectorizers off / on, geometric mean on the reference model)
 
@@ -263,3 +263,21 @@ The full measurement of every entry at every level on the head of step 4 (`441c1
 - performance.md: the gates table (D3409 to D3411, the vectorisation check), the section "The scalar code: one portable form, judged on the proxy (O6b)" with the measures and the figures, the table of `scalar-a72` in the cycle tables, the overview page (the proxy level, the column "Vectorisation gain").
 - `benches/cycles_page.py` and `benches/verify_cycles_page.py`: the proxy rows after `simd128`, the gain column (cycles with the vectorizers off / on of the rows of scalar code at `avx2` and `neon`); `verify_cycles_page.py --doc` reports 0 differences.
 - kernels.md (the rules of the scalar code; the per-target forms of `scale` `CQ15`, `fir_decimate` `CQ15`, the FFT stages, `fir_interpolate`, `dot_real` replaced by the one form), backends.md (`stereo_matrix`, the recursions), decisions D3409 to D3412, open items, CHANGELOG.
+
+## Step 6: the independent review and its fixes (2026-12-07, D3413 to D3415)
+
+Two independent reviews of the pull request (#239). Fixed:
+
+- **The proxy got slower in one entry** (D3414): `convert_cu8_scalar` went from 8.183 to 8.197 cycles per sample on `cortex-a72` (+0.17 %) and from 8.153 to 8.157 on `cortex-a76` with the form `u * 2^-7 - 255/256` of step 3. The one form is `(2u - 255) * 2^-8` again, the form AArch64 had (the same bits); the step 3 tables above name the entry.
+- **The vectorisation check let scalar hot loops pass** (D3413): a vectorised copy of the filter history (`resample_real`, `fir_interpolate_real` `Q15`) or one SLP tree (`dot` `C32`, `dot_real` `f32`) counted as vectorised. Now a loop counts only outside the history copy, SLP trees alone pass only with an `slp` entry whose gain of the vectorisation is at least 1.05, and a loop of an `f32` sum that LLVM keeps in order needs an `open` entry. The report of the head: `avx2` 66 kernels with a vectorised loop, 25 SLP only, 20 scalar; `neon` 64 / 24 / 23; `simd128` 64 / 23 / 24. New `open` entries name IO6-9 (ordered `f32` sums, 11 kernels) and IO6-10 (13 kernels whose work stays scalar); 6 kernels have `slp` entries.
+- **16 kernels without a gain figure or a proxy status** (D3415, IO6-11, awaiting the maintainer): `auto_notch`, `ddc`, `duc`, `fm_demod`, `noise_blank` (`C32`, `CQ15`), `preemph_limit` (`Q15`, `f32`), `preemph_limit_stereo`, `qam_soft_bits` `C32`, `rds_shape`, `stereo_encode`, `stereo_encode_rds` have no scalar entry of their own; the acceptance "a gain figure for every kernel" holds for the 95 kernels with one.
+- The doc of `Grid::by_select` described the removed x86 `select_unpredictable` form; it names the one form now. The `cycle_waiver`s of `gauss_noise_q15` and `rotate_cq15` at `simd128` name the model on which the SIMD path is slower (`alderlake` and `znver3`).
+
+Recorded as open items: IO6-12 (the dead variant `QamDecide::Qam64`, kept for the code of the 16-QAM loop) and IO6-13 (K5 is broader than its class: bare-metal targets with a double-precision FPU also take the integer path).
+
+Checked and explained, no change:
+
+- The proxy keeps the feature `neon` on our side (D3403). A spot check of the scalar kernels built with the proxy's flags for `aarch64` (`sdrk-core` and `benches/vecprobe`, 68 170 instructions): no vector arithmetic; 21 `movi` of a vector register (zeroing) and 138 loads and stores of `q` registers (copies and zeroing of arrays of state), 0.23 % of the instructions.
+- The `ours` SNR of five SIMD entries at `avx2-runtime` changed between main and the head with unchanged cycles (`fir_decimate`, `resample`, `rfft_1024`, `xcorr_fft_n512`, `fft_4096`): the accuracy runs natively on the CI runner, where run-time detection takes the AVX-512 path on a runner with AVX-512 and the AVX2 path otherwise; every one of the values equals ours at `avx2` or at `avx512` exactly (for example `fir_decimate` 141.92 is the `avx512` figure, 141.98 the `avx2` one), and the shards of the two runs ran on different runner CPUs.
+- The SIMD backend's calls into the scalar (tails, levels without a path) were all on main; the pull request adds none. The unroll of the `agc` `C32` gain recursion (row 5) is the backend's argument `eight` of `AgcState::<C32>::gains_with` (D3407): two loop forms in the scalar module, chosen by the backend by `cfg!(target_arch = "aarch64")`, both tested bit for bit against `Scalar.agc`; the scalar's own `gains` takes eight on every target.
+

@@ -269,12 +269,9 @@ impl<const B: usize> Grid<B> {
     /// with `t >= k`; NaN fails every comparison and takes level index 0), so the decision has no
     /// conversion to an integer and no table load on the chain of the loops (D1417). Level `s`
     /// of the tree (from the leaves, `s` = 0 to `B - 1`) picks between the neighbouring groups
-    /// of `2^s` levels `2 j` and `2 j + 1` by `t >= (2 j + 1) 2^s`. On AArch64 and AVX2 every
-    /// select is one instruction (`fcsel`, `vblendvps`). On x86 every select is
-    /// [`core::hint::select_unpredictable`]: as plain selects LLVM compiled some of them at AVX2
-    /// and AVX-512 as jumps on the decided symbol, which a core mispredicts on about half of
-    /// the random symbols, and the branch-free tree costs less in cycles plus mispredictions
-    /// (D1611, D1614). AArch64 compiles the plain selects without a jump.
+    /// of `2^s` levels `2 j` and `2 j + 1` by `t >= (2 j + 1) 2^s`. Every select is the plain
+    /// [`pick`], one form on every target since O6b (AArch64 compiles it as `fcsel`, without a
+    /// jump); x86 took [`core::hint::select_unpredictable`] before O6b (D1611, D1614).
     #[inline]
     fn by_select(v: f32) -> f32 {
         let t = Self::arg(v);

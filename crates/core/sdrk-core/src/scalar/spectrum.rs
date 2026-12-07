@@ -5,7 +5,10 @@
 //! single-precision root and one correction step, the logarithm of `power_db` as the steps of
 //! `libm::log10f` without its special cases, one form on every target (O6b). Every form gives
 //! the bits of the rule of the contract (`docs/kernels.md`); the tests below compare them with it.
+//! `window`, `mag_sq` and `mag` `C32` take the samples in blocks ([`block`], O6c, D3450), the
+//! form that is also fast without vectorisation (the microcontroller proxy `scalar-a72`).
 
+use super::block;
 use crate::Scalar;
 use crate::error::Result;
 use crate::kernels::check_len;
@@ -14,6 +17,14 @@ use crate::types::{C32, CQ15, Q15};
 
 /// Smallest linear power that `power_db` evaluates; smaller, negative and NaN input use it.
 const FLOOR: f32 = 1e-20;
+
+/// Samples per block of `window` `C32` and `mag_sq` (`C32`, `CQ15`).
+const BLOCK_16: usize = 16;
+/// Samples per block of `window` `CQ15`.
+const WINDOW_CQ15_BLOCK: usize = 8;
+/// Samples per block of `mag` `C32` (four: larger blocks made the vector loop of x86 slower,
+/// and the square root bounds the proxy).
+const MAG_C32_BLOCK: usize = 4;
 
 /// `q15_mul(x, w) = sat16(round_shift(x w, 15))` in `i32`: the product is at most `2^30` (the
 /// one product that saturates, `(-32768)^2`) and at least `-32768 * 32767`, whose result is
@@ -27,9 +38,9 @@ impl Window<C32> for Scalar {
     fn window(&self, input: &[C32], output: &mut [C32], w: &[f32]) -> Result<()> {
         check_len(input.len(), output.len())?;
         check_len(input.len(), w.len())?;
-        for ((o, x), &w) in output.iter_mut().zip(input).zip(w) {
-            *o = C32::new(x.re * w, x.im * w);
-        }
+        block::zip::<_, _, _, BLOCK_16>(input, w, output, |x: C32, w: f32| {
+            C32::new(x.re * w, x.im * w)
+        });
         Ok(())
     }
 }
@@ -38,12 +49,10 @@ impl Window<CQ15> for Scalar {
     fn window(&self, input: &[CQ15], output: &mut [CQ15], w: &[Q15]) -> Result<()> {
         check_len(input.len(), output.len())?;
         check_len(input.len(), w.len())?;
-        for ((o, x), &w) in output.iter_mut().zip(input).zip(w) {
-            *o = CQ15 {
-                re: Q15(q15_mul_i32(x.re.0, w.0)),
-                im: Q15(q15_mul_i32(x.im.0, w.0)),
-            };
-        }
+        block::zip::<_, _, _, WINDOW_CQ15_BLOCK>(input, w, output, |x: CQ15, w: Q15| CQ15 {
+            re: Q15(q15_mul_i32(x.re.0, w.0)),
+            im: Q15(q15_mul_i32(x.im.0, w.0)),
+        });
         Ok(())
     }
 }
@@ -51,9 +60,7 @@ impl Window<CQ15> for Scalar {
 impl MagSq<C32> for Scalar {
     fn mag_sq(&self, input: &[C32], output: &mut [f32]) -> Result<()> {
         check_len(input.len(), output.len())?;
-        for (o, x) in output.iter_mut().zip(input) {
-            *o = x.re * x.re + x.im * x.im;
-        }
+        block::map::<_, _, BLOCK_16>(input, output, |x: C32| x.re * x.re + x.im * x.im);
         Ok(())
     }
 }
@@ -70,9 +77,7 @@ fn mag_sq_q15(x: CQ15) -> i16 {
 impl MagSq<CQ15> for Scalar {
     fn mag_sq(&self, input: &[CQ15], output: &mut [Q15]) -> Result<()> {
         check_len(input.len(), output.len())?;
-        for (o, &x) in output.iter_mut().zip(input) {
-            *o = Q15(mag_sq_q15(x));
-        }
+        block::map::<_, _, BLOCK_16>(input, output, |x| Q15(mag_sq_q15(x)));
         Ok(())
     }
 }
@@ -80,9 +85,9 @@ impl MagSq<CQ15> for Scalar {
 impl Mag<C32> for Scalar {
     fn mag(&self, input: &[C32], output: &mut [f32]) -> Result<()> {
         check_len(input.len(), output.len())?;
-        for (o, x) in output.iter_mut().zip(input) {
-            *o = crate::num::sqrt_f32(x.re * x.re + x.im * x.im);
-        }
+        block::map::<_, _, MAG_C32_BLOCK>(input, output, |x: C32| {
+            crate::num::sqrt_f32(x.re * x.re + x.im * x.im)
+        });
         Ok(())
     }
 }

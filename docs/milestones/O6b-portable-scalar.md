@@ -2,7 +2,7 @@
 
 > Plan: the maintainer's line on the scalar code (2026-12-01 and 2026-12-06) · Previous: [O6a](O6a-scalar-rename.md) (the fallback is called `scalar`) · Next: the restructuring of the project (to be specified separately)
 
-> **Status: in progress (2026-12-07)**: the maintainer's go of 2026-12-07 ("ja, #237 mergen und O6b starten"). Steps 1 and 2 done on the branch `o6b-portable-scalar` (the inventory and the baseline below, CI run 47776125843); step 3 next. Decision numbers D3400 to D3449. No seeds.
+> **Status: in progress (2026-12-07)**: the maintainer's go of 2026-12-07 ("ja, #237 mergen und O6b starten"). Steps 1 to 3 done on the branch `o6b-portable-scalar` (the inventory and the baseline below, CI run 47776125843; the portable scalar code, CI run 47784730250); step 4 next. Decision numbers D3400 to D3449. No seeds.
 
 ## Goal
 
@@ -192,3 +192,53 @@ Remarks: the gain is cycles with the vectorizers off divided by cycles with them
 | `cortex-a76` | 0.99 | 0.80 | | | |
 
 Remarks: the slowest against their opponents on `cortex-a72` are `mul_real_scalar` and `add_real_scalar` (2.49), `convert_cq15_cu8_scalar` (2.27), `convert_cq15_cs8_scalar` (2.26), `mag_sq_q15_scalar` (1.88), `mul_real_q15_scalar` (1.82), `convert_cu8_scalar` (1.80) and `mag_sq_scalar` (1.70): the forms written for a vectorizer that is off here. The smallest ratios are entries whose opponent does other work (`gauss_noise_f32_scalar` 0.048 against liquid-dsp's `randnf` over libc `rand()`, `oscillate_scalar` 0.13 against CMSIS-DSP's `arm_sin_cos_f32`).
+
+## Step 3: one portable scalar implementation per kernel (2026-12-07, D3405 to D3408)
+
+Four commits, one per kernel family, then the measurement of every entry at every level (CI run 47784730250 on `c3e2f3d7`; the kernels of the families are disjoint, so the run gives each family its own before / after against the baseline of step 2, run 47776125843):
+
+| Family | Commit | What changed |
+| --- | --- | --- |
+| element-wise and spectrum | `23940094` | `scale`, `add`, `mul`, `mul_real`, `interleave`, `deinterleave`, `window`, `mag_sq`, `power_db`, `convert` `cu8`, the bytes of `convert_out`, `OSC_GROUP` (rows 1, 2, 9 to 12, 39 to 45, 42 of step 1) |
+| filters | `adfe05ba` | `scalar/q15_x86.rs` removed (row 3); `dot`, `fir_decimate`, `fir_interpolate`, `resample`, `halfband` (rows 15 to 18, 26 to 28, 33 to 38, 50); the predicate `cfg(sdrk_word32)` (D3405) |
+| loops and demodulators | `93bd2d94`, `8df905fd` | `stereo::matrix_x86` removed (row 47); `agc`, `costas`, `deemphasis`, `dc_block`, `stereo_pll`, `stereo_matrix`, the encoders, the decisions of `costas` and `equalize` (rows 5 to 8, 13, 14, 19 to 25, 46, 48, 49, 51 to 53) |
+| FFT, biquad, square root | `79667de4` | the FFT stages and bit reversal (rows 29 to 32), K1 to K4 and K7 by `cfg(sdrk_word32)`, the wasm32 square roots (row 4); `#![forbid(unsafe_code)]` (D3406) |
+
+The one form is the form AArch64 compiled (D3407): the proxy runs exactly that code. Two exceptions, where the AArch64 form served the vector loop: `convert` `cu8` and `power_db` `f32`. Left in the scalar code: `cfg(sdrk_word32)` (K1 to K4, K7, and the group sizes of the integer interpolator and decimator, D3405), K5 (`INTEGER_PATH` of `convert_out`) and K6 (`std` square root); no `core::arch`, no `asm!`, no `unsafe`, no `target_arch` / `target_feature` / `target_family` form otherwise (`grep` of `scalar.rs`, `scalar/`, `num.rs` and the scalar parts of `kernels/constellation.rs` and `kernels/equalize.rs`). The `agc` `C32` gain recursion that only the SIMD backend calls takes its unroll from the backend (commit `8df905fd`).
+
+Tests: `sdrk-core` natively (`--profile emulated --all-features`, with the ignored exhaustive `direct_for_every_f32` of `convert_out`), clippy `-D warnings` for `x86_64`, `aarch64-unknown-linux-gnu`, `wasm32-unknown-unknown`, `wasm32-wasip1` (also with `simd128`), `thumbv7em-none-eabihf` and `riscv32imac-unknown-none-elf`; the whole tree in CI (run 47795189840).
+
+### Proxy `scalar-a72` per family (ours / plain scalar C, geometric mean of the ratios on `cortex-a72`)
+
+| Family | Entries | Before | After | Largest change of our cycles per sample |
+| --- | --- | --- | --- | --- |
+| element-wise and spectrum | 36 | 1.094 | 1.090 | `power_db_scalar` 38.34 to 32.65 (0.851); none slower by more than 0.2 % |
+| filters | 24 | 0.901 | 0.901 | none |
+| loops and demodulators | 18 | 0.786 | 0.786 | none |
+| FFT, biquad | 13 | 0.654 | 0.654 | none |
+| all 117 | 117 | 0.79 (median 0.93) | 0.79 (median 0.93) | no entry slower |
+
+### Gain of the vectorisation per family (cycles with the vectorizers off / on, geometric mean on the reference model)
+
+| Family | `avx2` before | `avx2` after | `neon` before | `neon` after |
+| --- | --- | --- | --- | --- |
+| element-wise and spectrum | 6.44 | 5.46 | 3.51 | 3.47 |
+| filters | 1.83 | 1.76 | 1.41 | 1.41 |
+| loops and demodulators | 1.36 | 1.43 | 1.35 | 1.35 |
+| FFT, biquad | 1.87 | 1.20 | 1.03 | 1.03 |
+| all 117 (median) | 1.99 | 1.63 | 1.34 | 1.34 |
+
+Remarks: the gain at `avx2` falls where the x86 forms of the scalar are gone (the `pmaddwd` and `vpmulhrsw` intrinsics, the word forms, the lanes of the FFT): the vectorised x86 code is slower, the scalar code without vectorizers the same. `fir_decimate_cq15_scalar` has a gain of 0.37 at `avx2` (77.61 cycles per sample vectorised against 28.42 without the vectorizers on `znver3`): LLVM vectorises the exact pair lanes of AArch64 badly on x86 (IO6-5). `neon` is unchanged but for `power_db`.
+
+### The gate D321 (SIMD against the scalar, 599 SIMD entries and levels)
+
+Every SIMD entry is at least as fast as its scalar on both models but one, which gets a waiver (not optimised in O6b):
+
+| Entry | Level | SIMD / scalar (reference / counter model) | Planned |
+| --- | --- | --- | --- |
+| `scale` | `simd128` | 0.63 / 0.56 and 0.54 / 0.66 (1.12 / 0.82) | `cycle_waiver`, open item IO6-4 |
+| `agc` | `avx2` | 17.85 / 17.50 and 17.10 / 20.04 (1.02 / 0.85) with the unroll of eight | not a scalar effect: the SIMD path took eight steps per pass; commit `8df905fd` gives it back its four: 15.19 / 17.50 and 16.51 / 20.04 (CI run 47795066237, `agc` at every level, records merged); no waiver |
+
+The waiver of `mul_real_q15` at `avx2` (a tie with the scalar's `vpmulhrsw`, IO2-28) is gone: the SIMD path is now 0.10 against 0.28 cycles per sample of the scalar. The scalar entries against their libraries at `sse2` to `neon` and `simd128` fail in 56 places (they were tuned against them; IO6-6); step 4 makes them information, so `cargo xtask check cycles` fails until then.
+
+Vectorisation (`cargo xtask vectorize`): `avx2` 69 kernels with a vectorised loop (65 before), 22 SLP only, 20 scalar; `neon` and `simd128` 67 / 21 / 23. The ten kernels of IO6-3 are unchanged: `oscillate` and `rotate` `CQ15` at `neon` are left scalar by LLVM's cost model, the others by their control flow and calls.

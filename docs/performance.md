@@ -555,7 +555,7 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `power_db_q15` | 5.43 | 10.53 | 0.52 | 5.26 | 13.43 | 0.39 | 149.9 / 149.9 | info | own (information): sdrk scalar |
 | `power_db_q15_scalar` | 10.53 | 56.34 | 0.19 | 13.43 | 49.90 | 0.27 | 149.9 / 144.0 | info | CMSIS-DSP 1.18.0 arm_q15_to_float + arm_vlog_f32 + arm_scale_f32 (+ offset loop), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `power_db_scalar` | 8.86 | 55.94 | 0.16 | 11.07 | 49.41 | 0.22 | 151.9 / 143.2 | release | CMSIS-DSP 1.18.0 arm_vlog_f32 + arm_scale_f32 (+ offset loop), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
-| `agc` | 19.78 | 42.10 | 0.47 | 16.75 | 38.11 | 0.44 | 119.8 / 118.9 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
+| `agc` | 20.15 | 42.10 | 0.48 | 17.14 | 38.11 | 0.45 | 119.8 / 118.9 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
 | `agc_cq15` | 102.67 | 102.67 | 1.00 | 93.96 | 93.96 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `agc_scalar` | 23.17 | 42.10 | 0.55 | 18.42 | 38.11 | 0.48 | 119.8 / 118.9 | release | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
 | `dc_block` | 5.71 | 22.59 | 0.25 | 4.79 | 20.09 | 0.24 | 151.9 / 120.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, sse2, -ffp-contract=off) |
@@ -868,7 +868,7 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `power_db_q15` | 5.30 | 9.62 | 0.55 | 5.08 | 11.84 | 0.43 | 149.9 / 149.9 | info | own (information): sdrk scalar |
 | `power_db_q15_scalar` | 9.62 | 56.34 | 0.17 | 11.84 | 49.84 | 0.24 | 149.9 / 144.0 | info | CMSIS-DSP 1.18.0 arm_q15_to_float + arm_vlog_f32 + arm_scale_f32 (+ offset loop), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `power_db_scalar` | 8.96 | 55.94 | 0.16 | 10.71 | 49.41 | 0.22 | 151.9 / 143.2 | release | CMSIS-DSP 1.18.0 arm_vlog_f32 + arm_scale_f32 (+ offset loop), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
-| `agc` | 19.78 | 42.10 | 0.47 | 16.75 | 38.11 | 0.44 | 119.8 / 118.9 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
+| `agc` | 20.16 | 42.10 | 0.48 | 17.10 | 38.11 | 0.45 | 119.8 / 118.9 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
 | `agc_cq15` | 102.67 | 102.67 | 1.00 | 93.96 | 93.96 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `agc_scalar` | 23.17 | 42.10 | 0.55 | 18.42 | 38.11 | 0.48 | 119.8 / 118.9 | release | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
 | `dc_block` | 5.04 | 21.34 | 0.24 | 4.28 | 20.00 | 0.21 | 151.9 / 120.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, sse42, -ffp-contract=off) |
@@ -1182,7 +1182,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `power_db_q15` | 1.89 | 3.07 | 0.62 | 1.90 | 2.46 | 0.77 | 149.9 / 149.9 | info | own (information): sdrk scalar |
 | `power_db_q15_scalar` | 3.07 | 41.25 | 0.07 | 2.46 | 46.74 | 0.05 | 149.9 / 144.0 | info | CMSIS-DSP 1.18.0 arm_q15_to_float + arm_vlog_f32 + arm_scale_f32 (+ offset loop), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `power_db_scalar` | 2.76 | 41.06 | 0.07 | 2.08 | 46.55 | 0.04 | 151.9 / 143.2 | release | CMSIS-DSP 1.18.0 arm_vlog_f32 + arm_scale_f32 (+ offset loop), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
-| `agc` | 17.85 | 36.12 | 0.49 | 17.10 | 39.15 | 0.44 | 119.8 / 118.9 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
+| `agc` | 15.19 | 36.12 | 0.42 | 16.51 | 39.15 | 0.42 | 119.8 / 118.9 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
 | `agc_cq15` | 88.56 | 88.56 | 1.00 | 105.69 | 105.69 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `agc_scalar` | 17.50 | 36.12 | 0.48 | 20.04 | 39.15 | 0.51 | 119.8 / 118.9 | release | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
 | `dc_block` | 2.95 | 15.57 | 0.19 | 2.76 | 14.34 | 0.19 | 151.9 / 120.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, avx2, -ffp-contract=off) |
@@ -1453,7 +1453,7 @@ Judged like every level against the reference library: the comparison is the one
 | `window_cq15` | 0.23 | 0.56 | 0.40 | 0.22 | 0.56 | 0.39 | 89.0 / 89.0 | 1.04 / 1.04 | info | own (information): sdrk scalar |
 | `power_db` | 1.86 | 8.18 | 0.23 | 1.88 | 9.75 | 0.19 | 151.9 / 151.9 | 1.01 / 1.00 | release | SLEEF 3.9.0 Sleef_log10f_u10 * 10 + offset (avx2, benches/refs/sleef-ops.c, -O3 -ffp-contract=off) |
 | `power_db_q15` | 2.03 | 3.07 | 0.66 | 1.90 | 2.46 | 0.77 | 149.9 / 149.9 | 1.08 / 1.00 | info | own (information): sdrk scalar |
-| `agc` | 17.32 | 36.12 | 0.48 | 16.43 | 39.15 | 0.42 | 119.8 / 118.9 | 0.97 / 0.96 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
+| `agc` | 15.43 | 36.12 | 0.43 | 16.46 | 39.15 | 0.42 | 119.8 / 118.9 | 1.02 / 1.00 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
 | `agc_cq15` | 88.68 | 88.56 | 1.00 | 106.69 | 105.69 | 1.01 | exact / exact | 1.00 / 1.01 | info | own (information): sdrk scalar |
 | `dc_block` | 2.80 | 15.57 | 0.18 | 2.77 | 14.34 | 0.19 | 151.9 / 120.0 | 0.95 / 1.01 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, avx2, -ffp-contract=off) |
 | `dc_block_cq15` | 8.03 | 11.07 | 0.73 | 8.06 | 11.10 | 0.73 | exact / exact | 0.73 / 0.73 | info | own (information): sdrk scalar |
@@ -1696,7 +1696,7 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `power_db_q15` | 1.48 | 2.98 | 0.50 | 1.46 | 2.32 | 0.63 | 149.9 / 149.9 | info | own (information): sdrk scalar |
 | `power_db_q15_scalar` | 2.98 | 40.52 | 0.07 | 2.32 | 46.52 | 0.05 | 149.9 / 144.0 | info | CMSIS-DSP 1.18.0 arm_q15_to_float + arm_vlog_f32 + arm_scale_f32 (+ offset loop), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `power_db_scalar` | 2.42 | 40.37 | 0.06 | 2.05 | 46.31 | 0.04 | 151.9 / 143.2 | release | CMSIS-DSP 1.18.0 arm_vlog_f32 + arm_scale_f32 (+ offset loop), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
-| `agc` | 14.56 | 36.12 | 0.40 | 14.17 | 39.15 | 0.36 | 119.8 / 118.9 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
+| `agc` | 15.49 | 36.12 | 0.43 | 17.01 | 39.15 | 0.43 | 119.8 / 118.9 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
 | `agc_cq15` | 91.69 | 91.69 | 1.00 | 99.44 | 99.44 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `agc_scalar` | 18.13 | 36.12 | 0.50 | 20.04 | 39.15 | 0.51 | 119.8 / 118.9 | release | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
 | `dc_block` | 2.65 | 20.68 | 0.13 | 3.19 | 14.96 | 0.21 | 151.9 / 120.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, avx512, -ffp-contract=off) |
@@ -2324,7 +2324,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `power_db_q15` | 6.05 | 6.84 | 0.89 | 4.47 | 4.92 | 0.91 | 149.9 / 149.9 | info | own (information): sdrk scalar |
 | `power_db_q15_scalar` | 6.84 | 46.32 | 0.15 | 4.92 | 55.19 | 0.09 | 149.9 / 144.0 | info | CMSIS-DSP 1.18.0 arm_q15_to_float + arm_vlog_f32 + arm_scale_f32 (+ offset loop), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `power_db_scalar` | 6.58 | 44.78 | 0.15 | 4.39 | 53.48 | 0.08 | 151.9 / 143.2 | release | CMSIS-DSP 1.18.0 arm_vlog_f32 + arm_scale_f32 (+ offset loop), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
-| `agc` | 14.97 | 7.53 | 1.99 | 18.39 | 6.28 | 2.93 | 119.8 / 118.9 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
+| `agc` | 10.41 | 7.53 | 1.38 | 18.40 | 6.28 | 2.93 | 119.8 / 118.9 | info | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
 | `agc_cq15` | 94.51 | 94.51 | 1.00 | 125.20 | 125.20 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `agc_scalar` | 16.43 | 7.53 | 2.18 | 19.14 | 6.28 | 3.05 | 119.8 / 118.9 | dev | GNU Radio agc_cc (agc.h of gr-analog, generic compiler flags) |
 | `dc_block` | 4.43 | 10.10 | 0.44 | 7.26 | 9.68 | 0.75 | 151.9 / 120.0 | release | KFR 7.2.0 kfr::iir, iir_state<float, 1>, one section [1, -1, 0; -r, 0] on the planar re and im (two calls), the planar copies prepared once (benches/refs/kfr-biquad.cpp, sse41, -ffp-contract=off) |

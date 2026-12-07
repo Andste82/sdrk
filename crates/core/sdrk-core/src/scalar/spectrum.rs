@@ -22,9 +22,10 @@ const FLOOR: f32 = 1e-20;
 const BLOCK_16: usize = 16;
 /// Samples per block of `window` `CQ15`.
 const WINDOW_CQ15_BLOCK: usize = 8;
-/// Samples per block of `mag` `C32` (two: larger blocks made the vector loop of x86 slower, and
-/// the square root bounds the proxy on `cortex-a72`).
-const MAG_C32_BLOCK: usize = 2;
+/// Samples per block of `mag` `C32` (four: two was slower on the proxy and in the vector loops
+/// of x86 and AArch64, CI runs 47894065067 and 47906534228; the square root bounds the proxy on
+/// `cortex-a72`).
+const MAG_C32_BLOCK: usize = 4;
 
 /// `q15_mul(x, w) = sat16(round_shift(x w, 15))` in `i32`: the product is at most `2^30` (the
 /// one product that saturates, `(-32768)^2`) and at least `-32768 * 32767`, whose result is

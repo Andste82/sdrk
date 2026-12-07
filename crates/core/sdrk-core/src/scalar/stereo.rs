@@ -20,7 +20,6 @@ use crate::kernels::stereo::{
     StereoPll, StereoPllState,
 };
 use crate::num::flush_denormal;
-use crate::scalar::block;
 use crate::scalar::mix::{interp_f32, interp_f32_pair, interp_q15, nco_sin_f32};
 use crate::scalar::modulate::phase_step;
 use crate::types::{C32, CQ15, Q15};
@@ -260,19 +259,20 @@ fn matrix_pair_q15(s: i16, d: i16) -> (i16, i16) {
     )
 }
 
-/// Samples per block of the `CQ15` matrix ([`block::map`]).
-const MATRIX_Q15_BLOCK: usize = 4;
-
 impl StereoMatrix<CQ15> for Scalar {
+    /// One sample per step of the loop (D3457): in blocks of four the proxy took 5.9 cycles per
+    /// sample instead of 7.5, but LLVM vectorised the blocks by SLP trees only, 2.6 cycles per
+    /// sample at `avx2` on `znver3` against 0.9 for the vector loop of the plain loop (CI run
+    /// 47934685183, llvm-mca of the loops).
     fn stereo_matrix(&self, input: &[CQ15], output: &mut [CQ15]) -> Result<()> {
         check_len(input.len(), output.len())?;
-        block::map::<_, _, MATRIX_Q15_BLOCK>(input, output, |i: CQ15| {
+        for (o, i) in output.iter_mut().zip(input) {
             let (re, im) = matrix_pair_q15(i.re.0, i.im.0);
-            CQ15 {
+            *o = CQ15 {
                 re: Q15(re),
                 im: Q15(im),
-            }
-        });
+            };
+        }
         Ok(())
     }
 }

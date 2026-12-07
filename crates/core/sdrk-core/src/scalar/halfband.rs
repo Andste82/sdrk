@@ -15,13 +15,8 @@ use crate::timing::Progress;
 use crate::types::{C32, CQ15, ComplexSample, Q15, Sample};
 
 /// Outputs that a group computes together: their windows lie two samples apart and share the
-/// taps; each output keeps its own accumulator.
-#[cfg(not(target_arch = "wasm32"))]
+/// taps; each output keeps its own accumulator. Eight on every target (O6b; wasm32 had sixteen).
 const GROUP: usize = 8;
-/// On wasm32 sixteen: the per-tap work (the splat of the tap, the bounds checks) is counted for
-/// every operation there and is then shared by twice the outputs.
-#[cfg(target_arch = "wasm32")]
-const GROUP: usize = 16;
 
 /// The non-zero taps of a halfband filter with their index: the even indices ascending, then
 /// the centre `m` (D94: the large centre tap enters the sum last, as in liquid-dsp's `resamp2`).
@@ -183,58 +178,6 @@ fn finish_i32(a: i32) -> Q15 {
     Acc64(i64::from(a)).finish()
 }
 
-/// The `i32` sums of a group on wasm32 with `simd128` (the compiler leaves the scalar loop of
-/// [`GroupSum::sum`] alone there): `C` values per sample, interleaved. `even` holds `C` values
-/// per sample, `mid` the centre samples with their tap; the result is the `C * GROUP` sums.
-#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-fn narrow_wasm<const C: usize>(
-    taps: &[Q15],
-    even: &[i16],
-    mid: Option<(i16, &[i16])>,
-) -> Option<[i32; 32]> {
-    use core::arch::wasm32::{
-        i16x8_splat, i32x4_add, i32x4_extmul_high_i16x8, i32x4_extmul_low_i16x8,
-        i32x4_extract_lane, i32x4_splat, v128,
-    };
-    let load = |x: &[i16]| -> Option<v128> {
-        Some(bytemuck::cast::<[i16; 8], v128>(
-            *<&[i16; 8]>::try_from(x).ok()?,
-        ))
-    };
-    let m = taps.len().saturating_sub(1) / 2;
-    let mut acc = [i32x4_splat(0); 8];
-    let add = |acc: &mut [v128; 8], w: &[i16], hv: v128| -> Option<()> {
-        for (k, c) in w.chunks_exact(8).take(C * GROUP / 8).enumerate() {
-            let x = load(c)?;
-            let lo = acc.get_mut(2 * k)?;
-            *lo = i32x4_add(*lo, i32x4_extmul_low_i16x8(x, hv));
-            let hi = acc.get_mut(2 * k + 1)?;
-            *hi = i32x4_add(*hi, i32x4_extmul_high_i16x8(x, hv));
-        }
-        Some(())
-    };
-    if let Some((hc, mid)) = mid {
-        add(&mut acc, mid, i16x8_splat(hc))?;
-    }
-    for (i, h) in taps.chunks(2).enumerate() {
-        let at = C * m.checked_sub(i)?;
-        add(
-            &mut acc,
-            even.get(at..at + C * GROUP)?,
-            i16x8_splat(h.first()?.0),
-        )?;
-    }
-    let mut out = [0i32; 32];
-    for (d, a) in out.chunks_exact_mut(4).zip(acc) {
-        let [d0, d1, d2, d3] = d else { return None };
-        *d0 = i32x4_extract_lane::<0>(a);
-        *d1 = i32x4_extract_lane::<1>(a);
-        *d2 = i32x4_extract_lane::<2>(a);
-        *d3 = i32x4_extract_lane::<3>(a);
-    }
-    Some(out)
-}
-
 impl GroupSum for Q15 {
     fn narrow(taps: &[Q15]) -> bool {
         narrow_taps(taps)
@@ -250,20 +193,6 @@ impl GroupSum for Q15 {
             return sum_wide::<Q15>(taps, even, mid);
         }
         let m = taps.len().saturating_sub(1) / 2;
-        #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-        {
-            let hc = taps.get(m).map(|h| h.0);
-            let mid = mid
-                .zip(hc)
-                .map(|(x, h)| (h, bytemuck::cast_slice::<Q15, i16>(x)));
-            if let Some(r) = narrow_wasm::<1>(taps, bytemuck::cast_slice::<Q15, i16>(even), mid) {
-                let mut out = [Q15(0); GROUP];
-                for (o, a) in out.iter_mut().zip(r) {
-                    *o = finish_i32(a);
-                }
-                return Ok(out);
-            }
-        }
         let mut acc = [0i32; GROUP];
         if let Some(mid) = mid {
             let h = i32::from(taps.get(m).ok_or(Error::Internal("halfband centre"))?.0);
@@ -304,25 +233,6 @@ impl GroupSum for CQ15 {
             return sum_wide::<CQ15>(taps, even, mid);
         }
         let m = taps.len().saturating_sub(1) / 2;
-        #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-        {
-            let hc = taps.get(m).map(|h| h.0);
-            let mid = mid
-                .zip(hc)
-                .map(|(x, h)| (h, bytemuck::cast_slice::<CQ15, i16>(x)));
-            if let Some(r) = narrow_wasm::<2>(taps, bytemuck::cast_slice::<CQ15, i16>(even), mid) {
-                let mut out = [<CQ15 as Sample>::ZERO; GROUP];
-                for (o, a) in out.iter_mut().zip(r.chunks_exact(2)) {
-                    if let [re, im] = a {
-                        *o = CQ15 {
-                            re: finish_i32(*re),
-                            im: finish_i32(*im),
-                        };
-                    }
-                }
-                return Ok(out);
-            }
-        }
         let mut re = [0i32; GROUP];
         let mut im = [0i32; GROUP];
         if let Some(mid) = mid {

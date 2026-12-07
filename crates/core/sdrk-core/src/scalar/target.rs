@@ -11,16 +11,12 @@
 //!
 //! The kernels: `fir` `CQ15`, `fir_interpolate` `CQ15` and `fir_interpolate_real` `Q15`.
 
-/// Where the hot loops of the kernels of [`ScalarAt`] are compiled, and which of the forms
-/// that depend on the target features they take. The forms give the same bits on every target
-/// (exact integer sums); only their speed depends on the target.
+/// Where the hot loops of the kernels of [`ScalarAt`] are compiled. One form on every target
+/// (O6b; before, a target with AVX2 took forms of its own, D2840).
 pub trait Target: Copy {
     /// Whether this is [`Native`]: the hot loops are the build's own out-of-line functions,
     /// and [`Target::hot`] is not called.
     const NATIVE: bool;
-    /// Whether the code runs with AVX2 (and the rest of `x86-64-v3`): the forms that a build
-    /// with `target_feature = "avx2"` takes.
-    const AVX2: bool;
     /// Runs `f`, one hot loop, out of line in a function compiled with the target features of
     /// this target (the implementation passes an `#[inline(always)]` closure).
     fn hot<R>(self, f: impl FnOnce() -> R) -> R;
@@ -32,7 +28,6 @@ pub struct Native;
 
 impl Target for Native {
     const NATIVE: bool = true;
-    const AVX2: bool = cfg!(all(target_arch = "x86_64", target_feature = "avx2"));
     #[allow(
         clippy::inline_always,
         reason = "not called: the build's own functions run"
@@ -52,9 +47,8 @@ pub struct ScalarAt<T>(pub T);
 #[cfg(test)]
 #[allow(clippy::indexing_slicing, clippy::unwrap_used)]
 mod tests {
-    //! A target that takes the AVX2 forms and the out-of-line path of [`Target::hot`] gives the
-    //! bits of [`Scalar`] on every target (on x86-64 below AVX2 these are other forms than the
-    //! build's own).
+    //! A target that takes the out-of-line path of [`Target::hot`] gives the bits of
+    //! [`Scalar`] on every target.
 
     use std::vec;
     use std::vec::Vec;
@@ -66,13 +60,12 @@ mod tests {
     };
     use crate::{CQ15, Q15, Scalar};
 
-    /// The AVX2 forms, the loops out of line through `hot`, compiled for the build.
+    /// The loops out of line through `hot`, compiled for the build.
     #[derive(Clone, Copy)]
     struct Forms;
 
     impl Target for Forms {
         const NATIVE: bool = false;
-        const AVX2: bool = true;
         #[inline(never)]
         fn hot<R>(self, f: impl FnOnce() -> R) -> R {
             f()

@@ -97,24 +97,56 @@ impl DotComplex<C32> for Scalar {
     }
 }
 
-/// The exact sums `(sum re * h, sum im * h)` of one run.
+/// The product `x h` widened to `i64` (exact, at most `2^30` in magnitude).
 #[inline]
-fn run_cq15(x: &[CQ15], taps: &[Q15]) -> (i64, i64) {
-    let (mut re, mut im) = (0i64, 0i64);
-    for (s, h) in x.iter().zip(taps) {
-        let h = i32::from(h.0);
-        re = re.wrapping_add(i64::from(i32::from(s.re.0) * h));
-        im = im.wrapping_add(i64::from(i32::from(s.im.0) * h));
-    }
-    (re, im)
+fn wide(x: Q15, h: Q15) -> i64 {
+    i64::from(i32::from(x.0) * i32::from(h.0))
 }
 
-/// The exact sum `sum x * h` of one run.
+/// The exact sums `(sum re * h, sum im * h)` of one run: two samples per block, each
+/// component's products in two sums of their own (four independent additions per block
+/// instead of a chain per component; the sums are exact integers, so their order is free).
+#[inline]
+fn run_cq15(x: &[CQ15], taps: &[Q15]) -> (i64, i64) {
+    let mut acc = [0i64; 4];
+    let (xb, xr) = x.as_chunks::<2>();
+    let (tb, tr) = taps.as_chunks::<2>();
+    for ([a, b], [g, h]) in xb.iter().zip(tb) {
+        let p = [
+            wide(a.re, *g),
+            wide(a.im, *g),
+            wide(b.re, *h),
+            wide(b.im, *h),
+        ];
+        for (s, p) in acc.iter_mut().zip(p) {
+            *s = s.wrapping_add(p);
+        }
+    }
+    for (a, g) in xr.iter().zip(tr) {
+        let [s0, s1, _, _] = &mut acc;
+        *s0 = s0.wrapping_add(wide(a.re, *g));
+        *s1 = s1.wrapping_add(wide(a.im, *g));
+    }
+    let [r0, i0, r1, i1] = acc;
+    (r0.wrapping_add(r1), i0.wrapping_add(i1))
+}
+
+/// The exact sum `sum x * h` of one run, four samples per block in four independent sums.
 #[inline]
 fn run_q15(x: &[Q15], taps: &[Q15]) -> i64 {
-    x.iter().zip(taps).fold(0i64, |acc, (s, h)| {
-        acc.wrapping_add(i64::from(i32::from(s.0) * i32::from(h.0)))
-    })
+    let mut acc = [0i64; 4];
+    let (xb, xr) = x.as_chunks::<4>();
+    let (tb, tr) = taps.as_chunks::<4>();
+    for (xs, ts) in xb.iter().zip(tb) {
+        for ((s, x), h) in acc.iter_mut().zip(xs).zip(ts) {
+            *s = s.wrapping_add(wide(*x, *h));
+        }
+    }
+    for ((s, x), h) in acc.iter_mut().zip(xr).zip(tr) {
+        *s = s.wrapping_add(wide(*x, *h));
+    }
+    let [a0, a1, a2, a3] = acc;
+    a0.wrapping_add(a2).wrapping_add(a1.wrapping_add(a3))
 }
 
 impl Dot<CQ15> for Scalar {

@@ -20,6 +20,7 @@ use crate::kernels::stereo::{
     StereoPll, StereoPllState,
 };
 use crate::num::flush_denormal;
+use crate::scalar::block;
 use crate::scalar::mix::{interp_f32, interp_f32_pair, interp_q15, nco_sin_f32};
 use crate::scalar::modulate::phase_step;
 use crate::types::{C32, CQ15, Q15};
@@ -241,34 +242,37 @@ impl StereoMatrix<C32> for Scalar {
     }
 }
 
-/// `sat16(s + 2 d)` and `sat16(s - 2 d)` of one pair.
+/// `sat16(s + 2 d)` and `sat16(s - 2 d)` of one pair: the exact `i32` sums clamped to the
+/// `i16` range (O6c, D3457).
 ///
-/// The saturating chains `(s + d) + d` and `(s - d) - d` equal them: if the first step is in
-/// range the second is the exact saturating result; if it clamps, `d` has the sign of the clamp
-/// and the second step pushes the same way, beyond the limit that `s +- 2 d` is beyond. All 2^32
-/// pairs agree (the sweep of the backend tests and
-/// `the_saturating_chain_equals_the_clamp_of_the_exact_sum` below). The chain maps to one
-/// saturating instruction per step where the targets have them (NEON, `simd128`, SSE4.1 and
-/// above vectorize it better than the clamp of `i32` sums, D145); one form on every target
-/// (O6b; SSE2 without SSE4.1 took the clamp).
+/// Before O6c the scalar took the saturating chains `(s + d) + d` and `(s - d) - d`, which
+/// equal the clamp (the test below and the exhaustive sweep of the backend tests) and map to one
+/// saturating instruction per step in vector code (D145); without vectorisation each step is an
+/// addition and two compares and selects on AArch64 (12.0 cycles per sample on `cortex-a72`
+/// against 7.5 for the clamp of the sum). The clamp of an `i32` sum to `i16` is the saturating
+/// narrowing of the vector instruction sets (`sqxtn`, `packssdw`, `i16x8.narrow_i32x4_s`).
 #[inline]
 fn matrix_pair_q15(s: i16, d: i16) -> (i16, i16) {
+    let (s, d2) = (i32::from(s), 2 * i32::from(d));
     (
-        s.saturating_add(d).saturating_add(d),
-        s.saturating_sub(d).saturating_sub(d),
+        (s + d2).clamp(-32768, 32767) as i16,
+        (s - d2).clamp(-32768, 32767) as i16,
     )
 }
+
+/// Samples per block of the `CQ15` matrix ([`block::map`]).
+const MATRIX_Q15_BLOCK: usize = 4;
 
 impl StereoMatrix<CQ15> for Scalar {
     fn stereo_matrix(&self, input: &[CQ15], output: &mut [CQ15]) -> Result<()> {
         check_len(input.len(), output.len())?;
-        for (o, i) in output.iter_mut().zip(input) {
+        block::map::<_, _, MATRIX_Q15_BLOCK>(input, output, |i: CQ15| {
             let (re, im) = matrix_pair_q15(i.re.0, i.im.0);
-            *o = CQ15 {
+            CQ15 {
                 re: Q15(re),
                 im: Q15(im),
-            };
-        }
+            }
+        });
         Ok(())
     }
 }
@@ -491,7 +495,7 @@ mod tests {
         }
     }
 
-    /// The saturating chains of the `CQ15` matrix equal the clamp of the exact `i32` sum for
+    /// The `CQ15` matrix and the saturating chains equal the clamp of the exact `i32` sum for
     /// every `d` and every 97th `s` plus the corners (the exhaustive sweep of all 2^32 pairs is
     /// `crates/backends/sdrk-backend-simd/tests/stereo_matrix_sweep.rs`).
     #[test]

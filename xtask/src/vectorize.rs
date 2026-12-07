@@ -581,17 +581,13 @@ fn build_level(root: &Path, level: &str) -> anyhow::Result<BTreeMap<String, Kern
         .arg("--target-dir")
         .arg(&target_dir);
     with_target(&mut clean);
-    let mut deps = target_dir.clone();
+    // The profile directory of the build: the IR is in its `deps` (cargo up to 1.99) or in
+    // `build/<package>/<hash>/` (the layout of the build directory of later cargo).
+    let mut profile_dir = target_dir.clone();
     if let Some(t) = plan.target {
-        deps.push(t);
+        profile_dir.push(t);
     }
-    deps.push("release");
-    deps.push("deps");
-    // A target directory without its `deps` (a CI cache that kept the fingerprints and pruned
-    // the artifacts) would make cargo take the build as fresh and leave no IR: start anew.
-    if target_dir.exists() && !deps.exists() {
-        std::fs::remove_dir_all(&target_dir)?;
-    }
+    profile_dir.push("release");
     if target_dir.join("CACHEDIR.TAG").exists() {
         let status = clean.status().context("cannot run cargo clean")?;
         if !status.success() {
@@ -663,32 +659,17 @@ fn build_level(root: &Path, level: &str) -> anyhow::Result<BTreeMap<String, Kern
     }
     let mut graph = BTreeMap::new();
     for krate in ["sdrk_core", "vecprobe"] {
-        let ir = newest(&deps, &format!("{krate}-"), ".ll").with_context(|| {
+        let ir = newest(&profile_dir, &format!("{krate}-"), ".ll").with_context(|| {
             // The end of the build log, so that a CI run shows why the build left no IR.
             let text = std::fs::read_to_string(&log).unwrap_or_default();
             let lines: Vec<&str> = text.lines().collect();
             let tail = lines
                 .get(lines.len().saturating_sub(40)..)
                 .unwrap_or_default();
-            // What the build left in its target directory, and the cargo environment.
-            let listing: Vec<String> = walkdir::WalkDir::new(&target_dir)
-                .max_depth(3)
-                .into_iter()
-                .filter_map(Result::ok)
-                .map(|e| e.path().display().to_string())
-                .take(40)
-                .collect();
-            let env: Vec<String> = std::env::vars()
-                .filter(|(k, _)| k.starts_with("CARGO") || k.starts_with("RUST"))
-                .map(|(k, v)| format!("{k}={v}"))
-                .collect();
             format!(
-                "the LLVM IR of {krate}; the end of {}:\n{}\n{} holds:\n{}\nenvironment:\n{}",
+                "the LLVM IR of {krate}; the end of {}:\n{}",
                 log.display(),
-                tail.join("\n"),
-                target_dir.display(),
-                listing.join("\n"),
-                env.join("\n")
+                tail.join("\n")
             )
         })?;
         for (f, callees) in call_graph(&std::fs::read_to_string(&ir)?) {
@@ -701,22 +682,21 @@ fn build_level(root: &Path, level: &str) -> anyhow::Result<BTreeMap<String, Kern
     Ok(kernels(&remarks, &graph))
 }
 
-/// The newest file in `dir` named `<prefix>...<suffix>`.
+/// The newest file anywhere under `dir` named `<prefix>...<suffix>`.
 fn newest(dir: &Path, prefix: &str, suffix: &str) -> anyhow::Result<PathBuf> {
     let mut best: Option<(std::time::SystemTime, PathBuf)> = None;
-    for e in std::fs::read_dir(dir).with_context(|| format!("cannot read {}", dir.display()))? {
-        let e = e?;
-        let name = e.file_name();
-        let name = name.to_string_lossy();
-        if name.starts_with(prefix) && name.ends_with(suffix) {
+    for e in walkdir::WalkDir::new(dir) {
+        let e = e.with_context(|| format!("cannot read {}", dir.display()))?;
+        let name = e.file_name().to_string_lossy();
+        if e.file_type().is_file() && name.starts_with(prefix) && name.ends_with(suffix) {
             let t = e.metadata()?.modified()?;
             if best.as_ref().is_none_or(|(b, _)| t > *b) {
-                best = Some((t, e.path()));
+                best = Some((t, e.path().to_path_buf()));
             }
         }
     }
     best.map(|(_, p)| p)
-        .ok_or_else(|| anyhow!("no {prefix}*{suffix} in {}", dir.display()))
+        .ok_or_else(|| anyhow!("no {prefix}*{suffix} under {}", dir.display()))
 }
 
 /// The expectation of one kernel.

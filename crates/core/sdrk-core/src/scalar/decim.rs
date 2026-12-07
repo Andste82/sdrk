@@ -92,7 +92,11 @@ impl FbMac for CQ15 {
             im: acc.1.finish(),
         }
     }
-    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+    /// With a 64-bit integer word the exact lanes of [`exact`] and the groups of seven of
+    /// [`groups7`] (the forms of AArch64 before O6b, on every such target since); with a
+    /// 32-bit word (`cfg(sdrk_word32)`, a hardware class, D3405) the engine of the trait: the
+    /// fourteen `i64` sums of a group of seven take 28 registers there.
+    #[cfg(not(sdrk_word32))]
     #[inline]
     fn decimate_outputs(
         taps: &[Q15],
@@ -105,23 +109,16 @@ impl FbMac for CQ15 {
         if let Some(done) = exact::decimate(taps, hist, input, seen, s, out) {
             return done;
         }
-        #[cfg(target_arch = "aarch64")]
-        {
-            a64::decimate(taps, hist, input, seen, s, out)
-        }
-        #[cfg(not(target_arch = "aarch64"))]
-        {
-            let count = out.len();
-            decimation_progression(taps, hist, input, seen, s, count, out.iter_mut())
-        }
+        groups7::decimate(taps, hist, input, seen, s, out)
     }
 }
 
 impl FbMac for f32 {
     const WIDE: bool = true;
-    // AArch64: 32 outputs, eight vectors of sums, so that `cortex-a72` (five cycles per
-    // addition, two pipes) is bound by the throughput instead of the chains (D3108).
-    const LONG: bool = cfg!(target_arch = "aarch64");
+    // 32 outputs, eight vectors of sums, so that `cortex-a72` (five cycles per addition, two
+    // pipes) is bound by the throughput instead of the chains (D3108; on every target since
+    // O6b, before on AArch64 only).
+    const LONG: bool = true;
     type Tap = f32;
     type Acc = f32;
     #[inline]
@@ -171,7 +168,7 @@ impl FbMac for Q15 {
 /// latency of its chain), and for `s = 1` the products of a tap are an element-wise product of
 /// the tap with consecutive samples, which the compiler turns into vector operations.
 const WIDE_GROUP: usize = 16;
-/// The group of [`FbMac::LONG`] types with windows one sample apart: `f32` on AArch64 (D3108).
+/// The group of [`FbMac::LONG`] types with windows one sample apart: `f32` (D3108).
 const LONG_GROUP: usize = 32;
 /// See [`WIDE_GROUP`].
 const NARROW_GROUP: usize = 8;
@@ -481,7 +478,7 @@ fn group<B: Target, T: FbMac, const G: usize>(
     clippy::inline_always,
     reason = "the group size and the strides must be constants in the hot loops"
 )]
-#[cfg(target_arch = "aarch64")]
+#[cfg(not(sdrk_word32))]
 #[inline(always)]
 fn progression_of<'a, T: FbMac + 'a, const G: usize>(
     taps: &[T::Tap],
@@ -650,7 +647,7 @@ fn decimation_progression<'a, T: FbMac + 'a>(
     clippy::inline_always,
     reason = "the same code as `progression_with` itself"
 )]
-#[cfg(target_arch = "aarch64")]
+#[cfg(not(sdrk_word32))]
 #[inline(always)]
 fn progression<'a, T: FbMac + 'a>(
     taps: &[T::Tap],
@@ -763,8 +760,9 @@ fn decimate<T: FbMac>(
     Ok(Progress { consumed, produced })
 }
 
-/// `fir_decimate` `CQ15` on AArch64 (scalar, D40-style form per target): the grouped engine with
-/// [`a64::GROUP`] outputs per group, and the first outputs of a call, whose windows reach into
+/// `fir_decimate` `CQ15` with a 64-bit integer word (the form of AArch64 before O6b, on every
+/// such target since; see [`FbMac::decimate_outputs`] of `CQ15`): the grouped engine with
+/// [`groups7::GROUP`] outputs per group, and the first outputs of a call, whose windows reach into
 /// the history, grouped as well in a stack copy of the history and the start of the input.
 ///
 /// The hot loop is the one of [`group_strided`]: per tap one `smaddl` for each component of
@@ -774,8 +772,8 @@ fn decimate<T: FbMac>(
 /// history outputs (`ceil(N / M)` per call, 13 of 410 at 127 taps and decimation by 10) took
 /// the one-output loop of [`single`]. The sums are the same exact `i64` sums, so the outputs are
 /// those of every other form bit for bit.
-#[cfg(target_arch = "aarch64")]
-mod a64 {
+#[cfg(not(sdrk_word32))]
+mod groups7 {
     use super::{progression, progression_of};
     use crate::error::{Error, Result};
     use crate::types::{CQ15, Q15};
@@ -868,10 +866,9 @@ mod a64 {
     }
 }
 
-/// `fir_decimate` `CQ15` on x86-64 and AArch64: every output as one exact dot
-/// product over its window, in vector lanes of 32-bit pair sums. On x86-64 this holds from AVX2
-/// on as well since D3017 (the compiled lanes of O1 measured 3.3 / 1.3 times slower than the
-/// grouped engine there, CI run 45523722662; the `pmaddwd` form replaces them).
+/// `fir_decimate` `CQ15` with a 64-bit integer word: every output as one exact dot product over
+/// its window, in lanes of 32-bit pair sums (the form of AArch64 before O6b, on every such
+/// target since; x86-64 took `pmaddwd` of the module `q15_x86`, D3017).
 ///
 /// The taps are reversed once per call (`r[k] = h[N - 1 - k]` against the samples of the
 /// window, oldest first) and padded with zero taps in front to a multiple of [`PAD`], so that
@@ -885,20 +882,14 @@ mod a64 {
 /// sum of its products, the sum of [`super::FbMac::mac_exact`] in every order: the bits of the
 /// grouped engine and of [`super::single`].
 ///
-/// The forms per target:
-///
-/// - x86-64: `pmaddwd` in the module `q15_x86` (D3017; O1's exact lanes, which the compiler
-///   vectorized with 6 shuffles per 8 multiply-adds, are replaced): blocks of four samples, the
-///   components paired by `pshuflw` / `pshufhw`, the taps split into `256 h + l` so that every
-///   lane is exact in `i32` (no offset `K` there), four outputs per pass of the taps;
-/// - AArch64: pairs of consecutive samples with their two taps (`ld4`, `ld2`, `smull`,
-///   `smlal`, `uaddw` on sixteen samples per step), the offset pair sums below.
+/// Pairs of consecutive samples with their two taps (on AArch64 with NEON `ld4`, `ld2`,
+/// `smull`, `smlal`, `uaddw` on sixteen samples per step), the offset pair sums above.
 ///
 /// The offset passes through [`core::hint::black_box`]: with the constant visible the
 /// compiler proves the `u32` sums equal to `i64` sums and returns to scalar `i64` products
 /// (x86-64). The outputs whose windows reach into the history are computed in a stack copy of
 /// the zero padding, the history and the start of the input, as the others.
-#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+#[cfg(not(sdrk_word32))]
 mod exact {
     use crate::error::{Error, Result};
     use crate::num::Acc64;
@@ -908,39 +899,24 @@ mod exact {
     /// longer filters take the other forms.
     pub(super) const MAX_TAPS: usize = 256;
 
-    /// The padded length is a multiple of this: one block of the x86-64 lanes, eight pairs (one
-    /// vector step of the compiled loop) on AArch64.
-    #[cfg(target_arch = "x86_64")]
-    const PAD: usize = 4;
-    /// See the x86-64 constant.
-    #[cfg(target_arch = "aarch64")]
+    /// The padded length is a multiple of this: eight pairs (one vector step of the compiled
+    /// loop on AArch64).
     const PAD: usize = 16;
 
     /// The longest padded filter.
     const MAX_PADDED: usize = MAX_TAPS + PAD - 1;
 
     /// Offset of the pair sums, `2^31 - 2^16`.
-    #[cfg(target_arch = "aarch64")]
     const K: i32 = 0x7FFF_0000;
 
-    /// A prepared unit of taps: a block of four samples (x86-64, `[t0, t1, t0, t1, t2, t3, t2,
-    /// t3]` of the high and of the low parts, D3017) or a pair (AArch64).
-    #[cfg(target_arch = "x86_64")]
-    type Unit = [i16; 8];
-    /// See the x86-64 type.
-    #[cfg(target_arch = "aarch64")]
+    /// A prepared unit of taps: a pair.
     type Unit = [i16; 2];
 
     /// Samples per [`Unit`].
-    const PER_UNIT: usize = if cfg!(target_arch = "x86_64") { 4 } else { 2 };
-
-    /// The outputs computed together on x86-64 (one pass of the taps).
-    #[cfg(target_arch = "x86_64")]
-    const GROUP: usize = 4;
+    const PER_UNIT: usize = 2;
 
     /// The sums of the offset pair sums of the window `x` (two samples per unit of `td`) per
     /// component, `(re, im)`, `k` the offset `K`: each holds `P / 2` offsets.
-    #[cfg(target_arch = "aarch64")]
     #[inline(never)]
     fn lanes(td: &[Unit], x: &[CQ15], k: i32) -> (u64, u64) {
         let (x, _) = x.as_chunks::<2>();
@@ -955,36 +931,7 @@ mod exact {
         (re, im)
     }
 
-    /// The prepared taps of one call (x86-64): the high and the low parts of the padded
-    /// reversed taps in units.
-    #[cfg(target_arch = "x86_64")]
-    struct Taps<'a> {
-        hi: &'a [Unit],
-        lo: &'a [Unit],
-    }
-
-    #[cfg(target_arch = "x86_64")]
-    impl Taps<'_> {
-        /// The outputs of the `N` windows `x[j s..j s + P]` (`P` samples each, oldest first).
-        #[inline]
-        fn outputs<const N: usize>(&self, x: &[CQ15], s: usize) -> Option<[CQ15; N]> {
-            let x16: &[i16] = bytemuck::cast_slice(x);
-            let sums = super::super::q15_x86::sums_complex::<N>(self.hi, self.lo, x16, 2 * s)?;
-            Some(sums.map(|(re, im)| CQ15 {
-                re: Acc64(re).finish(),
-                im: Acc64(im).finish(),
-            }))
-        }
-
-        /// The output of the window `w` (`P` samples, oldest first).
-        #[inline(never)]
-        fn output(&self, w: &[CQ15]) -> Option<CQ15> {
-            self.outputs::<1>(w, 1).map(|[y]| y)
-        }
-    }
-
-    /// The prepared taps of one call (AArch64).
-    #[cfg(target_arch = "aarch64")]
+    /// The prepared taps of one call.
     struct Taps<'a> {
         /// The padded reversed taps in units.
         td: &'a [Unit],
@@ -994,20 +941,15 @@ mod exact {
         k: i32,
     }
 
-    #[cfg(target_arch = "aarch64")]
     impl Taps<'_> {
         /// The output of the window `w` (`P` samples, oldest first).
         #[inline]
-        #[allow(
-            clippy::unnecessary_wraps,
-            reason = "the signature of the x86-64 form, whose window may be short"
-        )]
-        fn output(&self, w: &[CQ15]) -> Option<CQ15> {
+        fn output(&self, w: &[CQ15]) -> CQ15 {
             let (re, im) = lanes(self.td, w, self.k);
-            Some(CQ15 {
+            CQ15 {
                 re: Acc64(re.wrapping_sub(self.off).cast_signed()).finish(),
                 im: Acc64(im.wrapping_sub(self.off).cast_signed()).finish(),
-            })
+            }
         }
     }
 
@@ -1025,39 +967,15 @@ mod exact {
         if len == 0 || len > MAX_TAPS || hist.len() + 1 != len || s == 0 {
             return None;
         }
-        // The split taps and the copy of the first windows in storage of four sizes (x86-64): a
-        // zeroed array of 2 KiB or more per call is a `memset` that glibc runs as `rep stosb`
-        // from AVX2 on, which `llvm-mca` takes as about 100 cycles per byte on the AMD models
-        // (as in the SIMD backend, D3007; CI runs 46131617832 and 46132833350 measured 56.63
-        // cycles per sample on `znver3` with 127 taps in the largest size).
-        #[cfg(target_arch = "x86_64")]
-        {
-            let units = len.next_multiple_of(PAD) / PER_UNIT;
-            // `C`, the stack copy of the first windows, holds `2 P` samples.
-            Some(if units <= 8 {
-                run::<8, 64>(taps, hist, input, seen, s, out)
-            } else if units <= 16 {
-                run::<16, 128>(taps, hist, input, seen, s, out)
-            } else if units <= 32 {
-                run::<32, 256>(taps, hist, input, seen, s, out)
-            } else {
-                run::<{ MAX_PADDED / PER_UNIT }, { 2 * MAX_PADDED }>(
-                    taps, hist, input, seen, s, out,
-                )
-            })
-        }
-        #[cfg(target_arch = "aarch64")]
-        Some(run::<0, { 2 * MAX_PADDED }>(
-            taps, hist, input, seen, s, out,
-        ))
+        Some(run::<{ 2 * MAX_PADDED }>(taps, hist, input, seen, s, out))
     }
 
     #[allow(
         clippy::large_stack_frames,
         reason = "clippy counts the temporary of every `?` separately; the real frame is the \
-                  prepared taps (2 KiB of split taps on x86-64)"
+                  prepared taps and the copy of the first windows"
     )]
-    fn run<const U: usize, const C: usize>(
+    fn run<const C: usize>(
         taps: &[Q15],
         hist: &[CQ15],
         input: &[CQ15],
@@ -1078,26 +996,7 @@ mod exact {
                 Ok(taps.get(padded - 1 - k).ok_or_else(internal)?.0)
             }
         };
-        #[cfg(target_arch = "x86_64")]
-        let (mut hi, mut lo) = ([Unit::default(); U], [Unit::default(); U]);
-        #[cfg(target_arch = "x86_64")]
-        let prepared = {
-            let hi = hi.get_mut(..padded / PER_UNIT).ok_or_else(internal)?;
-            let lo = lo.get_mut(..padded / PER_UNIT).ok_or_else(internal)?;
-            for (u, (h, l)) in hi.iter_mut().zip(lo.iter_mut()).enumerate() {
-                // `[t0, t1, t0, t1, t2, t3, t2, t3]` of the four taps of the unit.
-                for (i, j) in [0, 1, 0, 1, 2, 3, 2, 3].into_iter().enumerate() {
-                    let (th, tl) = super::super::q15_x86::split(r(PER_UNIT * u + j)?);
-                    if let (Some(dh), Some(dl)) = (h.get_mut(i), l.get_mut(i)) {
-                        (*dh, *dl) = (th, tl);
-                    }
-                }
-            }
-            Taps { hi, lo }
-        };
-        #[cfg(target_arch = "aarch64")]
         let mut units = [Unit::default(); MAX_PADDED / PER_UNIT];
-        #[cfg(target_arch = "aarch64")]
         let prepared = {
             let td = units.get_mut(..padded / PER_UNIT).ok_or_else(internal)?;
             for (u, unit) in td.iter_mut().enumerate() {
@@ -1124,24 +1023,9 @@ mod exact {
             head::<C>(&prepared, padded, hist, input, seen, s, oh)?;
         }
         let first = seen + n_head * s;
-        #[cfg(target_arch = "x86_64")]
-        let (ob, first) = {
-            let (groups, rest) = ob.as_chunks_mut::<GROUP>();
-            let done = groups.len() * GROUP;
-            for (g, ys) in groups.iter_mut().enumerate() {
-                let e = first + g * GROUP * s;
-                let x = input
-                    .get(e - padded..e - padded + (GROUP - 1) * s + padded)
-                    .ok_or_else(internal)?;
-                *ys = prepared.outputs::<GROUP>(x, s).ok_or_else(internal)?;
-            }
-            (rest, first + done * s)
-        };
         for (t, y) in ob.iter_mut().enumerate() {
             let e = first + t * s;
-            *y = prepared
-                .output(input.get(e - padded..e).ok_or_else(internal)?)
-                .ok_or_else(internal)?;
+            *y = prepared.output(input.get(e - padded..e).ok_or_else(internal)?);
         }
         Ok(())
     }
@@ -1169,9 +1053,7 @@ mod exact {
         ci.copy_from_slice(input.get(..take).ok_or_else(internal)?);
         for (t, y) in out.iter_mut().enumerate() {
             let e = seen + t * s;
-            *y = prepared
-                .output(copy.get(e - 1..e - 1 + padded).ok_or_else(internal)?)
-                .ok_or_else(internal)?;
+            *y = prepared.output(copy.get(e - 1..e - 1 + padded).ok_or_else(internal)?);
         }
         Ok(())
     }

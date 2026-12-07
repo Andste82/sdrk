@@ -2,7 +2,7 @@
 
 > Plan: the maintainer's line on the scalar code (2026-12-01 and 2026-12-06) · Previous: [O6a](O6a-scalar-rename.md) (the fallback is called `scalar`) · Next: the restructuring of the project (to be specified separately)
 
-> **Status: in progress (2026-12-07)**: the maintainer's go of 2026-12-07 ("ja, #237 mergen und O6b starten"). Steps 1 and 2 done on the branch `o6b-portable-scalar` (the inventory below; the measures and the baseline of CI run see "Baseline"); step 3 next. Decision numbers D3400 to D3449. No seeds.
+> **Status: in progress (2026-12-07)**: the maintainer's go of 2026-12-07 ("ja, #237 mergen und O6b starten"). Steps 1 and 2 done on the branch `o6b-portable-scalar` (the inventory and the baseline below, CI run 47776125843); step 3 next. Decision numbers D3400 to D3449. No seeds.
 
 ## Goal
 
@@ -154,3 +154,41 @@ Main at `29f3890f`. Scanned: `crates/core/sdrk-core/src/scalar.rs`, `scalar/**`,
 Not a target switch: the feature `static-twiddles` of `kernels/fft.rs` (the twiddle tables in the binary instead of computed), a crate feature that selects storage, not code by instruction set; it stays.
 
 Remarks for step 3: K1, K2, K3 and K4 decide by the integer word size with three different predicates (wasm32 counts as 32-bit in K2 and as 64-bit in K1 and K3); step 3 writes one predicate for all of them (D3400). Row 4 removes the hardware square root of the `no_std` builds on wasm32 (they take `libm`, as every other `no_std` target); the measured builds have `std`. Rows 51 to 53 are in `kernels/` and also run in the SIMD backend's decision code; step 3 gives the scalar one form and leaves the backend's forms to the backend.
+
+## Step 2: the measures and the baseline (2026-12-07, D3401 to D3404)
+
+The measures (no kernel code changed):
+
+- `cargo xtask vectorize [--level L] [--check] [--write]` and the CI job `vectorize` of tree.yml (D3402): LLVM's loop and SLP remarks per scalar kernel at `avx2`, `neon` and `simd128`; the expectations in `benches/vectorize.json`, the report of today's code in `benches/results/vectorize.json`.
+- The levels `avx2-novec` and `neon-novec` (D3404): the gain of the vectorisation, cycles of the scalar code with LLVM's vectorizers off divided by those with them on (the ratio of each record), on both models of the level.
+- The microcontroller proxy `scalar-a72` (D3403): AArch64, `--cfg sdrk_scalar_only`, vectorizers off, on `cortex-a72` (judged) and `cortex-a76`, against the opponents built as plain scalar C (`benches/refs/build.sh aarch64-scalar`).
+
+The records of the three levels are in `benches/results/cycles` (CI run 47776125843, `gh workflow run nightly.yml -f measure_only=true -f kernels=all -f levels="scalar-a72 avx2-novec neon-novec"`; the reproduction of `costas` at `neon` 86.13 / 54.10 passed in the run). They are information until step 4 (IO6-1) and not in the tables and on the page until step 5 (IO6-2).
+
+### Baseline: vectorisation (`cargo xtask vectorize`, 111 scalar kernels)
+
+| Level | Kernels with a vectorised loop | SLP trees only | Scalar |
+| --- | --- | --- | --- |
+| `avx2` | 65 | 26 | 20 |
+| `neon` | 67 | 21 | 23 |
+| `simd128` | 67 | 22 | 22 |
+
+26 kernels are recursions (`benches/vectorize.json`); of the 85 others, 10 are `scalar` at one level or more (IO6-3).
+
+### Baseline: gain of the vectorisation (117 entries whose code is scalar)
+
+| Level | Median gain (reference model) | Geometric mean (reference) | Median gain (counter-model) | Geometric mean (counter) | Entries with a gain below 1.02 (reference) | Smallest gain (reference) | Largest gain (reference) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `avx2` (`znver3` / `alderlake`) | 1.99 | 2.63 | 2.06 | 2.51 | 34 | 0.75 | 17.01 |
+| `neon` (`cortex-a72` / `cortex-a76`) | 1.34 | 1.80 | 2.07 | 2.20 | 38 | 0.73 | 15.74 |
+
+Remarks: the gain is cycles with the vectorizers off divided by cycles with them on; below 1 the vectorised code is slower (`resample_real_q15_scalar` 0.75 at `avx2`, `gauss_noise_f32_scalar` and `gauss_noise_c32_scalar` 0.73 at `neon`). The largest gains are the 16-bit element-wise entries (`add_cq15_scalar` 17.01 at `avx2`, `stereo_matrix_cq15_scalar` 15.74 at `neon`).
+
+### Baseline: the proxy `scalar-a72` (117 entries, ours / plain scalar C)
+
+| Model | Median ratio | Geometric mean | Entries at or below 1.00 | Entries above 1.10 | Largest ratio |
+| --- | --- | --- | --- | --- | --- |
+| `cortex-a72` (judged) | 0.93 | 0.79 | 71 | 37 | 2.49 |
+| `cortex-a76` | 0.99 | 0.80 | | | |
+
+Remarks: the slowest against their opponents on `cortex-a72` are `mul_real_scalar` and `add_real_scalar` (2.49), `convert_cq15_cu8_scalar` (2.27), `convert_cq15_cs8_scalar` (2.26), `mag_sq_q15_scalar` (1.88), `mul_real_q15_scalar` (1.82), `convert_cu8_scalar` (1.80) and `mag_sq_scalar` (1.70): the forms written for a vectorizer that is off here. The smallest ratios are entries whose opponent does other work (`gauss_noise_f32_scalar` 0.048 against liquid-dsp's `randnf` over libc `rand()`, `oscillate_scalar` 0.13 against CMSIS-DSP's `arm_sin_cos_f32`).

@@ -18922,6 +18922,5028 @@
       },
       "reference_model": "znver3"
     },
+    "avx2-novec": {
+      "block_counts": "valgrind callgrind, execution counts per instruction and taken jumps",
+      "branches": "not simulated (D1611)",
+      "counter_model": "alderlake",
+      "cycle_mode": "whole-loop",
+      "entries": {
+        "add": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "add_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "add_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.998765723889808,
+              "cycles_per_sample": 0.13617638003389826,
+              "efficiency": 0.942038090793229
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9990423530129138,
+              "cycles_per_sample": 3.5609100948235928,
+              "efficiency": 0.9838369641602248
+            },
+            "ratio": 26.14924918651222
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.998765723889808,
+              "cycles_per_sample": 0.1936557727407697,
+              "efficiency": 0.985439926284499
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9990423530129138,
+              "cycles_per_sample": 3.2931536786984177,
+              "efficiency": 0.9878419452887538
+            },
+            "ratio": 17.005192419988838
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "add_real": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "add_real_q15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "add_real_q15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9974047122283853,
+              "cycles_per_sample": 0.0696595463344029,
+              "efficiency": 0.9417221568248503
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9980023584353109,
+              "cycles_per_sample": 1.7835629194210736,
+              "efficiency": 0.9831460674157303
+            },
+            "ratio": 25.603998493745888
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9974047122283853,
+              "cycles_per_sample": 0.09859572803730868,
+              "efficiency": 0.9851042701092354
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9980023584353109,
+              "cycles_per_sample": 1.6432826898036856,
+              "efficiency": 0.9908536585365855
+            },
+            "ratio": 16.66687515286531
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "add_real_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9989231213721009,
+              "cycles_per_sample": 0.13665717295452884,
+              "efficiency": 0.9375027944450904
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.994630763834552,
+              "cycles_per_sample": 1.0204791937934028,
+              "efficiency": 0.8620689655172414
+            },
+            "ratio": 7.467439664751121
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9989231213721009,
+              "cycles_per_sample": 0.1938965471883155,
+              "efficiency": 0.9838090616314467
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.994630763834552,
+              "cycles_per_sample": 1.514381069607205,
+              "efficiency": 0.9958506224066389
+            },
+            "ratio": 7.8102528980901
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 150.97,
+            "ours": 150.97
+          }
+        },
+        "add_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9994255867697939,
+              "cycles_per_sample": 0.2701038817119353,
+              "efficiency": 0.9371354152535477
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9974138416964476,
+              "cycles_per_sample": 1.7846152976707177,
+              "efficiency": 0.9831460674157303
+            },
+            "ratio": 6.607144208219869
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9994255867697939,
+              "cycles_per_sample": 0.3842502594483622,
+              "efficiency": 0.9836711729609627
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9974138416964476,
+              "cycles_per_sample": 3.0203110023781106,
+              "efficiency": 0.9958506224066389
+            },
+            "ratio": 7.860270560946746
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 150.98,
+            "ours": 150.98
+          }
+        },
+        "agc": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "agc_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "agc_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9081083463667262,
+              "cycles_per_sample": 20.044448550713035,
+              "efficiency": 0.2531063706377727
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9080952993953835,
+              "cycles_per_sample": 20.044736537388,
+              "efficiency": 0.2531063706377727
+            },
+            "ratio": 1.0000143674032358
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9081083463667262,
+              "cycles_per_sample": 17.496221702751253,
+              "efficiency": 0.4131780148918949
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9080952993953835,
+              "cycles_per_sample": 17.496473078023556,
+              "efficiency": 0.4131780148918949
+            },
+            "ratio": 1.0000143674032356
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 119.85,
+            "ours": 119.85
+          }
+        },
+        "am_mod": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "am_mod_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "am_mod_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9951292618958412,
+              "cycles_per_sample": 0.5601305931734751,
+              "efficiency": 0.7907162129016434
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9983265987301108,
+              "cycles_per_sample": 2.5868288026032626,
+              "efficiency": 0.968054211035818
+            },
+            "ratio": 4.618260159559093
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9951292618958412,
+              "cycles_per_sample": 0.42583143762795317,
+              "efficiency": 0.6273513432543456
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9983265987301108,
+              "cycles_per_sample": 2.7245592809606483,
+              "efficiency": 0.8272058823529411
+            },
+            "ratio": 6.398210747749165
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 92.65,
+            "ours": 92.65
+          }
+        },
+        "am_mod_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9907405307754522,
+              "cycles_per_sample": 0.4693458938598633,
+              "efficiency": 0.8064516129032258
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9984830599529152,
+              "cycles_per_sample": 2.7341475378948714,
+              "efficiency": 0.9157509157509157
+            },
+            "ratio": 5.82544254389755
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9907405307754522,
+              "cycles_per_sample": 0.6459814453125,
+              "efficiency": 0.5859375
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9984830599529152,
+              "cycles_per_sample": 2.5538740738578465,
+              "efficiency": 0.9803921568627452
+            },
+            "ratio": 3.9534789929181082
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 150.8,
+            "ours": 150.8
+          }
+        },
+        "auto_notch": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "band_pulse_detect_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "biquad": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "biquad_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "biquad_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9988362772425415,
+              "cycles_per_sample": 21.259366473418016,
+              "efficiency": 0.9413979759943516
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9988362772425415,
+              "cycles_per_sample": 21.259366473418016,
+              "efficiency": 0.9413979759943516
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9988362772425415,
+              "cycles_per_sample": 21.194322518568775,
+              "efficiency": 0.9442870632672332
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9988362772425415,
+              "cycles_per_sample": 21.194322518568775,
+              "efficiency": 0.9442870632672332
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 71.59,
+            "ours": 71.59
+          }
+        },
+        "biquad_real": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "biquad_real_q15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "biquad_real_q15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9983337822744783,
+              "cycles_per_sample": 12.139306317205016,
+              "efficiency": 0.8247422680412371
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9983337822744783,
+              "cycles_per_sample": 12.139306317205016,
+              "efficiency": 0.8247422680412371
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9983337822744783,
+              "cycles_per_sample": 11.11309691719387,
+              "efficiency": 0.9009009009009009
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9983337822744783,
+              "cycles_per_sample": 11.11309691719387,
+              "efficiency": 0.9009009009009009
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 71.45,
+            "ours": 71.45
+          }
+        },
+        "biquad_real_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9955291674546226,
+              "cycles_per_sample": 11.768663085218225,
+              "efficiency": 0.3817401221490039
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9901984037242756,
+              "cycles_per_sample": 11.19815086711537,
+              "efficiency": 0.45477513895907024
+            },
+            "ratio": 0.951522767371985
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9955291674546226,
+              "cycles_per_sample": 10.13315275019661,
+              "efficiency": 0.4432859476914595
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9901984037242756,
+              "cycles_per_sample": 9.815593247847124,
+              "efficiency": 0.5316423264155777
+            },
+            "ratio": 0.9686613327383894
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 136.72,
+            "ours": 136.72
+          }
+        },
+        "biquad_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9920545270050353,
+              "cycles_per_sample": 20.843270777905083,
+              "efficiency": 0.24688384416210032
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.994697385262388,
+              "cycles_per_sample": 21.006635456085206,
+              "efficiency": 0.493691063208545
+            },
+            "ratio": 1.0078377659591362
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9920545270050353,
+              "cycles_per_sample": 18.4586007906696,
+              "efficiency": 0.27877881281022643
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.994697385262388,
+              "cycles_per_sample": 18.603579254150393,
+              "efficiency": 0.5651998385143318
+            },
+            "ratio": 1.0078542499036047
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 136.06,
+            "ours": 136.06
+          }
+        },
+        "bit_descramble_block": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9901808036523062,
+              "cycles_per_sample": 0.3167109209368882,
+              "efficiency": 0.8938038629516315
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9913636357860844,
+              "cycles_per_sample": 4.33559317581218,
+              "efficiency": 0.6151243778833778
+            },
+            "ratio": 13.68943376814008
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9901808036523062,
+              "cycles_per_sample": 0.3282623348191415,
+              "efficiency": 0.945799783679846
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9913636357860844,
+              "cycles_per_sample": 5.077050381224655,
+              "efficiency": 0.4623205277454403
+            },
+            "ratio": 15.466442057758142
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "bit_descramble_in_place_block": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9901964174163999,
+              "cycles_per_sample": 1.219415578830796,
+              "efficiency": 0.9268545178091943
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9903038837622461,
+              "cycles_per_sample": 4.877783840348658,
+              "efficiency": 0.6749123608589647
+            },
+            "ratio": 4.000099658416362
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9901964174163999,
+              "cycles_per_sample": 1.464987122236759,
+              "efficiency": 0.9214778112882379
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9903038837622461,
+              "cycles_per_sample": 5.7805015398428345,
+              "efficiency": 0.5520450916435793
+            },
+            "ratio": 3.945769523910285
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "bit_scramble_block": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9907898670527935,
+              "cycles_per_sample": 0.8097097315417715,
+              "efficiency": 0.9223910347608435
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9941506536109621,
+              "cycles_per_sample": 4.76091710090896,
+              "efficiency": 0.6425555730360841
+            },
+            "ratio": 5.879782489267702
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9907898670527935,
+              "cycles_per_sample": 0.7707141019999564,
+              "efficiency": 0.987956275557346
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9941506536109621,
+              "cycles_per_sample": 8.520584478960751,
+              "efficiency": 0.3283128944779784
+            },
+            "ratio": 11.055441254870452
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "bit_scramble_in_place_block": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.99022287667143,
+              "cycles_per_sample": 0.9929318945429417,
+              "efficiency": 0.9491009451777066
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9941347670822488,
+              "cycles_per_sample": 4.742636000725869,
+              "efficiency": 0.640630906332365
+            },
+            "ratio": 4.7763960718665
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.99022287667143,
+              "cycles_per_sample": 1.0164084985077417,
+              "efficiency": 0.9715694705039775
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9941347670822488,
+              "cycles_per_sample": 4.5239313721390175,
+              "efficiency": 0.5790023961340488
+            },
+            "ratio": 4.450898805727134
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "channel_bank_channelize": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "channel_bank_ddc": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "channel_select_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "channelize": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "channelize_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "channelize_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.991272750364182,
+              "cycles_per_sample": 34.34551035161928,
+              "efficiency": 0.8400658708556037
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9921234387800548,
+              "cycles_per_sample": 58.044788699119024,
+              "efficiency": 0.9105430777854618
+            },
+            "ratio": 1.6900255114823879
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.991272750364182,
+              "cycles_per_sample": 37.1298827438131,
+              "efficiency": 0.7417089120354929
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9921234387800548,
+              "cycles_per_sample": 73.12734077714214,
+              "efficiency": 0.8162469419013393
+            },
+            "ratio": 1.9695009887777586
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 140.65,
+            "ours": 140.65
+          }
+        },
+        "convert_cq15_cs8": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "convert_cq15_cs8_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9935667039173639,
+              "cycles_per_sample": 0.13703146633934882,
+              "efficiency": 0.96114189395162
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9947000955646748,
+              "cycles_per_sample": 1.4489291862205222,
+              "efficiency": 0.9887250650477017
+            },
+            "ratio": 10.573696866326678
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9935667039173639,
+              "cycles_per_sample": 0.13708798226679345,
+              "efficiency": 0.9598494353826851
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9947000955646748,
+              "cycles_per_sample": 1.35216635244864,
+              "efficiency": 0.9851301115241635
+            },
+            "ratio": 9.863492992530336
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "convert_cq15_cu8": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "convert_cq15_cu8_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9921187283265029,
+              "cycles_per_sample": 0.1474523955916911,
+              "efficiency": 0.9555995026743769
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9960449317980883,
+              "cycles_per_sample": 2.033040815080915,
+              "efficiency": 0.8641975308641976
+            },
+            "ratio": 13.787777451311047
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9921187283265029,
+              "cycles_per_sample": 0.13730282398234317,
+              "efficiency": 0.9563409563409563
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9960449317980883,
+              "cycles_per_sample": 1.4758370361328124,
+              "efficiency": 0.9863945578231292
+            },
+            "ratio": 10.74877408437427
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "convert_cs16": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "convert_cs16_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9921151953762409,
+              "cycles_per_sample": 0.2891635429624479,
+              "efficiency": 0.9542369635980681
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9958442812412627,
+              "cycles_per_sample": 2.171524244035993,
+              "efficiency": 0.9595375722543353
+            },
+            "ratio": 7.509675050281138
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9921151953762409,
+              "cycles_per_sample": 0.2655237789008454,
+              "efficiency": 0.9672755581505269
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9958442812412627,
+              "cycles_per_sample": 2.027174366542271,
+              "efficiency": 0.9907120743034057
+            },
+            "ratio": 7.634624570853517
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "convert_cs8": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "convert_cs8_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9933083278296303,
+              "cycles_per_sample": 0.2889378720486035,
+              "efficiency": 0.954260486402341
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9958442812412627,
+              "cycles_per_sample": 2.171524244035993,
+              "efficiency": 0.9595375722543353
+            },
+            "ratio": 7.515540377727678
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9933083278296303,
+              "cycles_per_sample": 0.26532896122268196,
+              "efficiency": 0.9673788692144156
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9958442812412627,
+              "cycles_per_sample": 2.027174366542271,
+              "efficiency": 0.9907120743034057
+            },
+            "ratio": 7.640230290733054
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "convert_cu8": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "convert_cu8_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9932794167900673,
+              "cycles_per_sample": 0.3730884265024727,
+              "efficiency": 0.85591936227683
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9968981850745163,
+              "cycles_per_sample": 3.892072488536005,
+              "efficiency": 0.6443298969072165
+            },
+            "ratio": 10.432037586966558
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9932794167900673,
+              "cycles_per_sample": 0.28183550521430617,
+              "efficiency": 0.9091781204214051
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9968981850745163,
+              "cycles_per_sample": 3.051966635662576,
+              "efficiency": 0.9860312243221035
+            },
+            "ratio": 10.828893376446226
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "convert_out_cs16": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "convert_out_cs16_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9910598999003922,
+              "cycles_per_sample": 0.7283745342146339,
+              "efficiency": 0.6982328570220682
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9977835650466765,
+              "cycles_per_sample": 5.206539957146896,
+              "efficiency": 0.7699711260827719
+            },
+            "ratio": 7.148163084477989
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9910598999003922,
+              "cycles_per_sample": 0.7679014931686913,
+              "efficiency": 0.6619391409932935
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9977835650466765,
+              "cycles_per_sample": 5.657539568449321,
+              "efficiency": 0.8857395925597875
+            },
+            "ratio": 7.367532969761374
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 95.45,
+            "ours": 95.45
+          }
+        },
+        "convert_out_cs8": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "convert_out_cs8_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9926099730269029,
+              "cycles_per_sample": 0.9523467057337376,
+              "efficiency": 0.5792377811380984
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9978187459632376,
+              "cycles_per_sample": 5.587187074360094,
+              "efficiency": 0.7174887892376681
+            },
+            "ratio": 5.866757390687285
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9926099730269029,
+              "cycles_per_sample": 0.9243406680945493,
+              "efficiency": 0.5624886911540876
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9978187459632376,
+              "cycles_per_sample": 4.995897321199116,
+              "efficiency": 0.8024072216649949
+            },
+            "ratio": 5.404822587215316
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 47.31,
+            "ours": 47.31
+          }
+        },
+        "convert_out_cu8": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "convert_out_cu8_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9911801977928206,
+              "cycles_per_sample": 1.3645349281712582,
+              "efficiency": 0.609981515711645
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.999088694733062,
+              "cycles_per_sample": 11.820772332085504,
+              "efficiency": 0.7366638441998306
+            },
+            "ratio": 8.662858009745221
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9911801977928206,
+              "cycles_per_sample": 1.2497727484452097,
+              "efficiency": 0.6458123107971746
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.999088694733062,
+              "cycles_per_sample": 8.362620900472006,
+              "efficiency": 0.9335727109515259
+            },
+            "ratio": 6.691313209441953
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 47.27,
+            "ours": 47.27
+          }
+        },
+        "convert_out_real_rs16": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "convert_out_real_rs16_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9901612396354582,
+              "cycles_per_sample": 0.3704588204026222,
+              "efficiency": 0.6966528449819299
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9957043107225906,
+              "cycles_per_sample": 2.608706191213508,
+              "efficiency": 0.7699711260827719
+            },
+            "ratio": 7.041825022220588
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9901612396354582,
+              "cycles_per_sample": 0.39222571402788153,
+              "efficiency": 0.6574886060034576
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9957043107225906,
+              "cycles_per_sample": 2.8346768911261306,
+              "efficiency": 0.8857395925597875
+            },
+            "ratio": 7.227157194810094
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 95.51,
+            "ours": 95.51
+          }
+        },
+        "convert_out_real_rs8": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "convert_out_real_rs8_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9917499258086854,
+              "cycles_per_sample": 0.4823793234096104,
+              "efficiency": 0.5794261364361261
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9957743820713525,
+              "cycles_per_sample": 2.7993288943642063,
+              "efficiency": 0.7174887892376681
+            },
+            "ratio": 5.80316932860567
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9917499258086854,
+              "cycles_per_sample": 0.4706172463386309,
+              "efficiency": 0.5599596180452937
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9957743820713525,
+              "cycles_per_sample": 2.503077047247636,
+              "efficiency": 0.8024072216649949
+            },
+            "ratio": 5.318710835018052
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 47.24,
+            "ours": 47.24
+          }
+        },
+        "convert_out_real_ru8": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "convert_out_real_ru8_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9932184125781398,
+              "cycles_per_sample": 0.6879945526262736,
+              "efficiency": 0.6103793791522786
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9982439204036953,
+              "cycles_per_sample": 5.915387891981337,
+              "efficiency": 0.7366638441998306
+            },
+            "ratio": 8.598015593874392
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9932184125781398,
+              "cycles_per_sample": 0.6307717745574029,
+              "efficiency": 0.6452932832447431
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9982439204036953,
+              "cycles_per_sample": 4.1848489278157555,
+              "efficiency": 0.9335727109515259
+            },
+            "ratio": 6.634489837076432
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 47.25,
+            "ours": 47.25
+          }
+        },
+        "convert_real_rs16": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "convert_real_rs16_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9920828995472484,
+              "cycles_per_sample": 0.1488542755019707,
+              "efficiency": 0.9487832297315167
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9919494061519407,
+              "cycles_per_sample": 1.090025351388114,
+              "efficiency": 0.9595375722543353
+            },
+            "ratio": 7.322768175198858
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9920828995472484,
+              "cycles_per_sample": 0.13820354635945434,
+              "efficiency": 0.9513888888888887
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9919494061519407,
+              "cycles_per_sample": 1.0175670187813894,
+              "efficiency": 0.9907120743034057
+            },
+            "ratio": 7.362814092590606
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "correlate_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "costas": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "costas_qam1024": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "costas_qam1024_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.993155209950011,
+              "cycles_per_sample": 152.09964715773248,
+              "efficiency": 0.1957117907997064
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.993155209950011,
+              "cycles_per_sample": 152.09964715773248,
+              "efficiency": 0.1957117907997064
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.993155209950011,
+              "cycles_per_sample": 131.33927521202656,
+              "efficiency": 0.2148524963740443
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.993155209950011,
+              "cycles_per_sample": 131.33927521202656,
+              "efficiency": 0.2148524963740443
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "costas_qam16": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "costas_qam16_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.990630361392325,
+              "cycles_per_sample": 148.39007276641,
+              "efficiency": 0.19052123095632198
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9908783294571724,
+              "cycles_per_sample": 147.35065490273868,
+              "efficiency": 0.2108628371254634
+            },
+            "ratio": 0.9929953679225731
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.990630361392325,
+              "cycles_per_sample": 124.34930699984233,
+              "efficiency": 0.19994356431652358
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9908783294571724,
+              "cycles_per_sample": 122.32865646960688,
+              "efficiency": 0.21548545678000822
+            },
+            "ratio": 0.9837502067443126
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "costas_qam256": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "costas_qam256_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9907617474087851,
+              "cycles_per_sample": 152.52563332629666,
+              "efficiency": 0.19339144623628668
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9907617474087851,
+              "cycles_per_sample": 152.52563332629666,
+              "efficiency": 0.19339144623628668
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9907617474087851,
+              "cycles_per_sample": 131.65798377235203,
+              "efficiency": 0.21244525147949306
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9907617474087851,
+              "cycles_per_sample": 131.65798377235203,
+              "efficiency": 0.21244525147949306
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "costas_qam64": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "costas_qam64_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9921038388133228,
+              "cycles_per_sample": 154.24986135959625,
+              "efficiency": 0.2064733954484953
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9925459442235113,
+              "cycles_per_sample": 160.1926328329516,
+              "efficiency": 0.25121859767529053
+            },
+            "ratio": 1.0385269161409567
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9921038388133228,
+              "cycles_per_sample": 128.23024380207062,
+              "efficiency": 0.21478501972117
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9925459442235113,
+              "cycles_per_sample": 130.19530598106186,
+              "efficiency": 0.27296143939102685
+            },
+            "ratio": 1.0153244829045511
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "costas_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9981944841004551,
+              "cycles_per_sample": 69.64557084850237,
+              "efficiency": 0.2614003590664273
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.99821855704459,
+              "cycles_per_sample": 72.15957367498225,
+              "efficiency": 0.27446631549764344
+            },
+            "ratio": 1.036097095563313
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9981944841004551,
+              "cycles_per_sample": 57.68703871932685,
+              "efficiency": 0.3086526790358939
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.99821855704459,
+              "cycles_per_sample": 57.195514592951,
+              "efficiency": 0.3357817418677859
+            },
+            "ratio": 0.9914794703058457
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "crc16_ccitt_false": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9982221473445265,
+              "cycles_per_sample": 12.79632419770519,
+              "efficiency": 0.1032099044811447
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9982221473445265,
+              "cycles_per_sample": 12.79632419770519,
+              "efficiency": 0.1032099044811447
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9982221473445265,
+              "cycles_per_sample": 11.807398064002319,
+              "efficiency": 0.09793459096151551
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9982221473445265,
+              "cycles_per_sample": 11.807398064002319,
+              "efficiency": 0.09793459096151551
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "crc16_x25": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.997919962652696,
+              "cycles_per_sample": 8.046580938870957,
+              "efficiency": 0.1361619738864782
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.997919962652696,
+              "cycles_per_sample": 8.046580938870957,
+              "efficiency": 0.1361619738864782
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.997919962652696,
+              "cycles_per_sample": 7.053421379896457,
+              "efficiency": 0.13857440951873556
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.997919962652696,
+              "cycles_per_sample": 7.053421379896457,
+              "efficiency": 0.13857440951873556
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "crc24_adsb": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9982201272098608,
+              "cycles_per_sample": 12.042547483840448,
+              "efficiency": 0.11993871459882596
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9982201272098608,
+              "cycles_per_sample": 12.042547483840448,
+              "efficiency": 0.11993871459882596
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9982201272098608,
+              "cycles_per_sample": 11.043855877324269,
+              "efficiency": 0.10374903222491713
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9982201272098608,
+              "cycles_per_sample": 11.043855877324269,
+              "efficiency": 0.10374903222491713
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "crc32": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9979185806900346,
+              "cycles_per_sample": 8.045789630651155,
+              "efficiency": 0.13607825107580634
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9979185806900346,
+              "cycles_per_sample": 8.045789630651155,
+              "efficiency": 0.13607825107580634
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9979185806900346,
+              "cycles_per_sample": 7.052139396616685,
+              "efficiency": 0.1384887793560133
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9979185806900346,
+              "cycles_per_sample": 7.052139396616685,
+              "efficiency": 0.1384887793560133
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "dc_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "dc_block_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "dc_block_real": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "dc_block_real_q15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "dc_block_real_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9982974071146795,
+              "cycles_per_sample": 9.039139975411551,
+              "efficiency": 0.17453940989056657
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9982991450461947,
+              "cycles_per_sample": 9.039124239240374,
+              "efficiency": 0.17453940989056657
+            },
+            "ratio": 0.9999982591074793
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9982974071146795,
+              "cycles_per_sample": 7.0257119271414625,
+              "efficiency": 0.20673676706469435
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9982991450461947,
+              "cycles_per_sample": 7.025699696132115,
+              "efficiency": 0.20673676706469435
+            },
+            "ratio": 0.9999982591074792
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 124.94,
+            "ours": 124.94
+          }
+        },
+        "dc_block_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9982192064589016,
+              "cycles_per_sample": 9.039848103114537,
+              "efficiency": 0.17453940989056657
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9990531086695,
+              "cycles_per_sample": 9.058577488490513,
+              "efficiency": 0.3480662983425414
+            },
+            "ratio": 1.0020718694785948
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9982192064589016,
+              "cycles_per_sample": 7.026262322562082,
+              "efficiency": 0.20673676706469435
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9990531086695,
+              "cycles_per_sample": 7.03666295514788,
+              "efficiency": 0.41251778093883357
+            },
+            "ratio": 1.0014802511076764
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 120.76,
+            "ours": 120.76
+          }
+        },
+        "deemphasis": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "deemphasis_q15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "deemphasis_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9988990593347223,
+              "cycles_per_sample": 11.582751922607422,
+              "efficiency": 0.20743301642178044
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9988990593347223,
+              "cycles_per_sample": 11.582751922607422,
+              "efficiency": 0.20743301642178044
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9988990593347223,
+              "cycles_per_sample": 9.548011794457068,
+              "efficiency": 0.235910878112713
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9988990593347223,
+              "cycles_per_sample": 9.548011794457068,
+              "efficiency": 0.235910878112713
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 145.36,
+            "ours": 145.36
+          }
+        },
+        "deinterleave": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "deinterleave_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "deinterleave_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9945370500070038,
+              "cycles_per_sample": 0.26096666345730635,
+              "efficiency": 0.9778191669488654
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9939834895760459,
+              "cycles_per_sample": 0.26143867114642727,
+              "efficiency": 0.9778186976822838
+            },
+            "ratio": 1.0018086895960876
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9945370500070038,
+              "cycles_per_sample": 0.19905495657047756,
+              "efficiency": 0.8405734546015108
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9939834895760459,
+              "cycles_per_sample": 0.19932914871353288,
+              "efficiency": 0.8405007763018459
+            },
+            "ratio": 1.0013774695580526
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "deinterleave_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9938277850855004,
+              "cycles_per_sample": 0.2624008444054164,
+              "efficiency": 0.9661473936488915
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9962364627870657,
+              "cycles_per_sample": 1.154344418174342,
+              "efficiency": 0.9347826086956522
+            },
+            "ratio": 4.399164266372744
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9938277850855004,
+              "cycles_per_sample": 0.26240575754285655,
+              "efficiency": 0.9661293040498794
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9962364627870657,
+              "cycles_per_sample": 2.0213574539987667,
+              "efficiency": 0.9931719428926133
+            },
+            "ratio": 7.7031749338374755
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "dot": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "dot_complex": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "dot_complex_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9962554022583754,
+              "cycles_per_sample": 1.6844325222186187,
+              "efficiency": 0.8938547486033519
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9973463598370538,
+              "cycles_per_sample": 3.0267819902538196,
+              "efficiency": 0.8198757763975156
+            },
+            "ratio": 1.7969149552320152
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9962554022583754,
+              "cycles_per_sample": 1.9429003803765594,
+              "efficiency": 0.7749434937035842
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9973463598370538,
+              "cycles_per_sample": 2.89330278447244,
+              "efficiency": 0.9963179553822828
+            },
+            "ratio": 1.4891668217758445
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 127.83,
+            "ours": 127.83
+          }
+        },
+        "dot_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "dot_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9908907041281887,
+              "cycles_per_sample": 0.7717111416007899,
+              "efficiency": 0.658113395495405
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9942701206465543,
+              "cycles_per_sample": 2.0266122436523437,
+              "efficiency": 0.9925558312655086
+            },
+            "ratio": 2.626128008788968
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9908907041281887,
+              "cycles_per_sample": 1.0368842502642284,
+              "efficiency": 0.9762640819885989
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9942701206465543,
+              "cycles_per_sample": 2.025355040027249,
+              "efficiency": 0.9931719428926133
+            },
+            "ratio": 1.953308712627402
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 82.2,
+            "ours": 82.2
+          }
+        },
+        "dot_real": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "dot_real_q15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "dot_real_q15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9907656091166872,
+              "cycles_per_sample": 0.3363727994753698,
+              "efficiency": 0.8881660879375265
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9956408758346634,
+              "cycles_per_sample": 2.0716869908247175,
+              "efficiency": 0.9842057419892432
+            },
+            "ratio": 6.158901653331849
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9907656091166872,
+              "cycles_per_sample": 0.3181774325953342,
+              "efficiency": 0.978996607859234
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9956408758346634,
+              "cycles_per_sample": 2.0776701032044755,
+              "efficiency": 0.984204016504112
+            },
+            "ratio": 6.529910327885847
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 88.76,
+            "ours": 88.76
+          }
+        },
+        "dot_real_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9902343128709847,
+              "cycles_per_sample": 3.0355820445010533,
+              "efficiency": 0.2910905499532176
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9937504212063349,
+              "cycles_per_sample": 3.028300603230794,
+              "efficiency": 0.22845275181723781
+            },
+            "ratio": 0.9976013030899792
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9902343128709847,
+              "cycles_per_sample": 3.034004135131836,
+              "efficiency": 0.16642396505096735
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9937504212063349,
+              "cycles_per_sample": 3.0276716726797597,
+              "efficiency": 0.3323639385126714
+            },
+            "ratio": 0.997912836578319
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 123.11,
+            "ours": 123.11
+          }
+        },
+        "dot_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9942885281602958,
+              "cycles_per_sample": 3.0260331028529572,
+              "efficiency": 0.23680930619027835
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.995564197605882,
+              "cycles_per_sample": 3.032200241088867,
+              "efficiency": 0.4140786749482402
+            },
+            "ratio": 1.0020380273534006
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9942885281602958,
+              "cycles_per_sample": 3.0260331028529572,
+              "efficiency": 0.3323639385126714
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.995564197605882,
+              "cycles_per_sample": 3.0309446716308592,
+              "efficiency": 0.49710024855012425
+            },
+            "ratio": 1.0016231047747863
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 122.6,
+            "ours": 122.6
+          }
+        },
+        "equalize": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "equalize_qam1024": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "equalize_qam1024_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.995332755211529,
+              "cycles_per_sample": 134.1202690015257,
+              "efficiency": 0.7549362771232618
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9926584668203883,
+              "cycles_per_sample": 194.58275449832973,
+              "efficiency": 0.8989254861926227
+            },
+            "ratio": 1.4508079647239316
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.995332755211529,
+              "cycles_per_sample": 142.05715614669066,
+              "efficiency": 0.7102928703839281
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9926584668203883,
+              "cycles_per_sample": 228.63194652130537,
+              "efficiency": 0.7939403870011883
+            },
+            "ratio": 1.609436319316544
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "equalize_qam16": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "equalize_qam16_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9951487738902931,
+              "cycles_per_sample": 135.08532947739909,
+              "efficiency": 0.7220765454139702
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9926011156473273,
+              "cycles_per_sample": 188.5391984754656,
+              "efficiency": 0.9288625166252965
+            },
+            "ratio": 1.3957044721648313
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9951487738902931,
+              "cycles_per_sample": 119.93778280347658,
+              "efficiency": 0.8075635114507813
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9926011156473273,
+              "cycles_per_sample": 215.55832864489903,
+              "efficiency": 0.8584994807816172
+            },
+            "ratio": 1.7972512381532098
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "equalize_qam256": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "equalize_qam256_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.995332755211529,
+              "cycles_per_sample": 134.1202690015257,
+              "efficiency": 0.7549362771232618
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9926582138478386,
+              "cycles_per_sample": 194.582804086491,
+              "efficiency": 0.8989254861926227
+            },
+            "ratio": 1.4508083344529936
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.995332755211529,
+              "cycles_per_sample": 142.05715614669066,
+              "efficiency": 0.7102928703839281
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9926582138478386,
+              "cycles_per_sample": 228.6320047866838,
+              "efficiency": 0.7939403870011883
+            },
+            "ratio": 1.60943672947102
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "equalize_qam64": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "equalize_qam64_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9952686442272141,
+              "cycles_per_sample": 138.11848770412738,
+              "efficiency": 0.7366875204597535
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9928637521643845,
+              "cycles_per_sample": 201.57269143295764,
+              "efficiency": 0.9100455241365365
+            },
+            "ratio": 1.4594186106697002
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9952686442272141,
+              "cycles_per_sample": 123.94235286672868,
+              "efficiency": 0.8008329554465102
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9928637521643845,
+              "cycles_per_sample": 222.54658508614463,
+              "efficiency": 0.8720531434786236
+            },
+            "ratio": 1.7955652764268724
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "equalize_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9951080498326178,
+              "cycles_per_sample": 115.97280191775336,
+              "efficiency": 0.8325672391500076
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9924776258928255,
+              "cycles_per_sample": 179.70603477287852,
+              "efficiency": 0.9522132483900103
+            },
+            "ratio": 1.5495532728468877
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9951080498326178,
+              "cycles_per_sample": 111.93680803681193,
+              "efficiency": 0.8514765931958742
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9924776258928255,
+              "cycles_per_sample": 204.49170057352637,
+              "efficiency": 0.8853631759747849
+            },
+            "ratio": 1.826849489099926
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "fft_1024": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "fft_1024_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9910268847006651,
+              "cycles_per_sample": 12.826549182835171,
+              "efficiency": 0.9102886867698224
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.996811099611178,
+              "cycles_per_sample": 33.96322722349867,
+              "efficiency": 0.881472644071786
+            },
+            "ratio": 2.6478850031580716
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9910268847006651,
+              "cycles_per_sample": 11.791105685194895,
+              "efficiency": 0.8163299417086267
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.996811099611178,
+              "cycles_per_sample": 38.535728396140996,
+              "efficiency": 0.9653347231137861
+            },
+            "ratio": 3.2682031206392366
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 137.96,
+            "ours": 137.96
+          }
+        },
+        "fft_4096": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "fft_4096_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9976657461347739,
+              "cycles_per_sample": 13.831830460747403,
+              "efficiency": 0.9116441769738404
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9992126640669143,
+              "cycles_per_sample": 38.18316844930921,
+              "efficiency": 0.8897027242724241
+            },
+            "ratio": 2.7605289522357244
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9976657461347739,
+              "cycles_per_sample": 12.802303259460942,
+              "efficiency": 0.8062110454904376
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9992126640669143,
+              "cycles_per_sample": 43.73702117759801,
+              "efficiency": 0.9648671140749133
+            },
+            "ratio": 3.4163400359444083
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 137.36,
+            "ours": 137.36
+          }
+        },
+        "fft_64": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "fft_64_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9901049475262369,
+              "cycles_per_sample": 11.539812045729866,
+              "efficiency": 0.8964225151796943
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9915780141843972,
+              "cycles_per_sample": 26.196170652659813,
+              "efficiency": 0.855191330788873
+            },
+            "ratio": 2.2700690920137916
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9901049475262369,
+              "cycles_per_sample": 10.814510145366448,
+              "efficiency": 0.8309012374503848
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9915780141843972,
+              "cycles_per_sample": 28.801156683057663,
+              "efficiency": 0.9591574340035564
+            },
+            "ratio": 2.663195678391195
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 141.01,
+            "ours": 141.01
+          }
+        },
+        "fft_cq15_1024": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "fft_cq15_1024_default": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "fft_cq15_1024_default_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9921726820418373,
+              "cycles_per_sample": 31.149982930160704,
+              "efficiency": 0.8522047743437088
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9944628530181945,
+              "cycles_per_sample": 41.922465452431084,
+              "efficiency": 0.976801696207366
+            },
+            "ratio": 1.3458262736908282
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9921726820418373,
+              "cycles_per_sample": 28.246120664399886,
+              "efficiency": 0.9302336116257683
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9944628530181945,
+              "cycles_per_sample": 42.730002856597125,
+              "efficiency": 0.959102195708864
+            },
+            "ratio": 1.5127742093961971
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 46.15,
+            "ours": 46.15
+          }
+        },
+        "fft_cq15_1024_full_scale": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "fft_cq15_1024_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9901209005246626,
+              "cycles_per_sample": 35.1278814445233,
+              "efficiency": 0.9241655129116212
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9934280358094341,
+              "cycles_per_sample": 36.291711239421254,
+              "efficiency": 0.9538534116989327
+            },
+            "ratio": 1.0331312264514434
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9901209005246626,
+              "cycles_per_sample": 32.4436241417998,
+              "efficiency": 0.9310342154428163
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9934280358094341,
+              "cycles_per_sample": 37.011097087286736,
+              "efficiency": 0.8748861760538735
+            },
+            "ratio": 1.1407818351465329
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 72.45,
+            "ours": 72.45
+          }
+        },
+        "fir": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "fir_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "fir_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.999044884914872,
+              "cycles_per_sample": 54.50385432846673,
+              "efficiency": 0.959740051048591
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9904467053607636,
+              "cycles_per_sample": 137.52314482535598,
+              "efficiency": 0.9871709857234495
+            },
+            "ratio": 2.5231820119834945
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.999044884914872,
+              "cycles_per_sample": 35.92595404565662,
+              "efficiency": 0.9128061243369257
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9904467053607636,
+              "cycles_per_sample": 138.9924057169301,
+              "efficiency": 0.9724568293687129
+            },
+            "ratio": 3.868857749478028
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "fir_decimate": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "fir_decimate_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "fir_decimate_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9901443255606088,
+              "cycles_per_sample": 6.636117371091299,
+              "efficiency": 0.7128794639503367
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9903485926125946,
+              "cycles_per_sample": 6.737276550524239,
+              "efficiency": 0.7187407959330094
+            },
+            "ratio": 1.015243729695562
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9901443255606088,
+              "cycles_per_sample": 5.5631410374430335,
+              "efficiency": 0.8768481706711189
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9903485926125946,
+              "cycles_per_sample": 5.593651218509297,
+              "efficiency": 0.8884773632626433
+            },
+            "ratio": 1.0054843443408883
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "fir_decimate_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9938204230288759,
+              "cycles_per_sample": 11.537148579510317,
+              "efficiency": 0.9050868867761065
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9951805447883701,
+              "cycles_per_sample": 22.268317558035083,
+              "efficiency": 0.9640829626025136
+            },
+            "ratio": 1.9301404852827369
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9938204230288759,
+              "cycles_per_sample": 11.632182872724504,
+              "efficiency": 0.8782007050855376
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9951805447883701,
+              "cycles_per_sample": 23.14193097494202,
+              "efficiency": 0.9536271645886474
+            },
+            "ratio": 1.98947448025477
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 133.29,
+            "ours": 133.29
+          }
+        },
+        "fir_interpolate": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "fir_interpolate_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "fir_interpolate_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.993378499732476,
+              "cycles_per_sample": 59.6262606131011,
+              "efficiency": 0.9292071290785288
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9926240802566408,
+              "cycles_per_sample": 142.0427742278285,
+              "efficiency": 0.9768154584296771
+            },
+            "ratio": 2.382218384438128
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.993378499732476,
+              "cycles_per_sample": 43.71313796095277,
+              "efficiency": 0.8749094248936148
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9926240802566408,
+              "cycles_per_sample": 144.93776022469956,
+              "efficiency": 0.9572230975561217
+            },
+            "ratio": 3.3156567335469433
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "fir_interpolate_real": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "fir_interpolate_real_q15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "fir_interpolate_real_q15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9908558470936782,
+              "cycles_per_sample": 38.06116208590582,
+              "efficiency": 0.698032846654845
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9965270011004675,
+              "cycles_per_sample": 69.67322503386951,
+              "efficiency": 0.9952290935277701
+            },
+            "ratio": 1.8305595839825854
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9908558470936782,
+              "cycles_per_sample": 42.12393772759753,
+              "efficiency": 0.6953969632535714
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9965270011004675,
+              "cycles_per_sample": 69.48193568617549,
+              "efficiency": 0.9979690391298459
+            },
+            "ratio": 1.6494644003961279
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "fir_interpolate_real_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9907161159855208,
+              "cycles_per_sample": 18.147995605042492,
+              "efficiency": 0.7169727695695294
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9950259530278532,
+              "cycles_per_sample": 50.82486581680082,
+              "efficiency": 0.945645513952766
+            },
+            "ratio": 2.800577370796747
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9907161159855208,
+              "cycles_per_sample": 19.95502576975232,
+              "efficiency": 0.6777236389214908
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9950259530278532,
+              "cycles_per_sample": 54.8444198140653,
+              "efficiency": 0.9573499848070931
+            },
+            "ratio": 2.748401352465205
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 136.52,
+            "ours": 136.52
+          }
+        },
+        "fir_interpolate_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9926020783546241,
+              "cycles_per_sample": 32.505099082336294,
+              "efficiency": 0.6978665806268837
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9955137692618898,
+              "cycles_per_sample": 98.42287585599838,
+              "efficiency": 0.9489012973613435
+            },
+            "ratio": 3.0279211149823166
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9926020783546241,
+              "cycles_per_sample": 35.406563891652425,
+              "efficiency": 0.6467693487569504
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9955137692618898,
+              "cycles_per_sample": 105.70815696429219,
+              "efficiency": 0.9588756596399726
+            },
+            "ratio": 2.985552545786978
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 136.35,
+            "ours": 136.35
+          }
+        },
+        "fir_interpolate_short": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "fir_interpolate_short_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9947931598529053,
+              "cycles_per_sample": 9.796019794100491,
+              "efficiency": 0.9520784985398959
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9978120740781231,
+              "cycles_per_sample": 23.678002271038373,
+              "efficiency": 0.9373541905819591
+            },
+            "ratio": 2.417104371848871
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9947931598529053,
+              "cycles_per_sample": 10.01836374082396,
+              "efficiency": 0.978135378894849
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9978120740781231,
+              "cycles_per_sample": 23.84343114602571,
+              "efficiency": 0.9931384191490615
+            },
+            "ratio": 2.3799725946130112
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 143.09,
+            "ours": 143.09
+          }
+        },
+        "fir_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9980628513759014,
+              "cycles_per_sample": 27.450617331845045,
+              "efficiency": 0.6017256116382901
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.993437410776597,
+              "cycles_per_sample": 96.7705536739333,
+              "efficiency": 0.9682054766049788
+            },
+            "ratio": 3.5252596509613374
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9980628513759014,
+              "cycles_per_sample": 28.654511954657178,
+              "efficiency": 0.6328960047641521
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.993437410776597,
+              "cycles_per_sample": 114.19989622704334,
+              "efficiency": 0.9745994904507285
+            },
+            "ratio": 3.9854071291722906
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 136.29,
+            "ours": 136.29
+          }
+        },
+        "fm_mod": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "fm_mod_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "fm_mod_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9986870148996484,
+              "cycles_per_sample": 7.914219377123075,
+              "efficiency": 0.7567535509889394
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.999498300546834,
+              "cycles_per_sample": 11.077354377633785,
+              "efficiency": 0.842935668470706
+            },
+            "ratio": 1.399677447614619
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9986870148996484,
+              "cycles_per_sample": 7.5267575204783475,
+              "efficiency": 0.6238047725949944
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.999498300546834,
+              "cycles_per_sample": 10.170493155854722,
+              "efficiency": 0.8845884857474429
+            },
+            "ratio": 1.3512449588263549
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 89.37,
+            "ours": 89.37
+          }
+        },
+        "fm_mod_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9986491970900192,
+              "cycles_per_sample": 6.4160887463492635,
+              "efficiency": 0.8954459550082302
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9994351948026902,
+              "cycles_per_sample": 10.291750334078102,
+              "efficiency": 0.8435363815889412
+            },
+            "ratio": 1.6040536128703144
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9986491970900192,
+              "cycles_per_sample": 5.337209518148292,
+              "efficiency": 0.8354831144465291
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9994351948026902,
+              "cycles_per_sample": 8.703118691669859,
+              "efficiency": 0.9312268158833092
+            },
+            "ratio": 1.6306496235675878
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 133.15,
+            "ours": 133.15
+          }
+        },
+        "frame_decode": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "frame_decode_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "frame_decode_four_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "frame_encode_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "gauss_noise_c32": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "gauss_noise_c32_fastnoise": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "gauss_noise_c32_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9997015388512317,
+              "cycles_per_sample": 15.939757398304186,
+              "efficiency": 0.7844367743959837
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9997138270355959,
+              "cycles_per_sample": 15.249363955688475,
+              "efficiency": 0.8199409642505741
+            },
+            "ratio": 0.9566873305933024
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9997015388512317,
+              "cycles_per_sample": 18.11540674510755,
+              "efficiency": 0.7344008834897847
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9997138270355959,
+              "cycles_per_sample": 17.515012322998047,
+              "efficiency": 0.753854940034266
+            },
+            "ratio": 0.9668572486084723
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "gauss_noise_f32": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "gauss_noise_f32_fastnoise": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "gauss_noise_f32_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9994229085249815,
+              "cycles_per_sample": 7.972100631312321,
+              "efficiency": 0.7844367743959837
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9994477335521794,
+              "cycles_per_sample": 7.626711977132161,
+              "efficiency": 0.8199409642505741
+            },
+            "ratio": 0.9566753268487902
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9994229085249815,
+              "cycles_per_sample": 9.060228580675627,
+              "efficiency": 0.7344008834897847
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9994477335521794,
+              "cycles_per_sample": 8.759837764485678,
+              "efficiency": 0.753854940034266
+            },
+            "ratio": 0.9668451172599942
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "gauss_noise_f32_ziggurat": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "gauss_noise_q15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "gauss_noise_q15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9994160495891785,
+              "cycles_per_sample": 9.333222518091802,
+              "efficiency": 0.8308521783265661
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9994160495891785,
+              "cycles_per_sample": 9.333222518091802,
+              "efficiency": 0.8308521783265661
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9994160495891785,
+              "cycles_per_sample": 10.633466045112476,
+              "efficiency": 0.715142229632377
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9994160495891785,
+              "cycles_per_sample": 10.633466045112476,
+              "efficiency": 0.715142229632377
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "halfband_decimate": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "halfband_decimate_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "halfband_decimate_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9908031993030313,
+              "cycles_per_sample": 12.821827162027018,
+              "efficiency": 0.8534636567951537
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9921900642336714,
+              "cycles_per_sample": 32.686674283601086,
+              "efficiency": 0.9443458902121291
+            },
+            "ratio": 2.5492992434343194
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9908031993030313,
+              "cycles_per_sample": 12.857392383042056,
+              "efficiency": 0.8158150876761276
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9921900642336714,
+              "cycles_per_sample": 36.57449799565679,
+              "efficiency": 0.8425977480064067
+            },
+            "ratio": 2.844627970123696
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "halfband_decimate_real": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "halfband_decimate_real_q15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "halfband_decimate_real_q15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9903556418151379,
+              "cycles_per_sample": 9.737347971608836,
+              "efficiency": 0.8902046404614539
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9927285155864333,
+              "cycles_per_sample": 20.558681585839917,
+              "efficiency": 0.9229636236357607
+            },
+            "ratio": 2.1113224715582537
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9903556418151379,
+              "cycles_per_sample": 11.333926365430939,
+              "efficiency": 0.8131683386790535
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9927285155864333,
+              "cycles_per_sample": 19.262483843220057,
+              "efficiency": 0.9113881036322563
+            },
+            "ratio": 1.6995419964939624
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "halfband_decimate_real_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.991438306792233,
+              "cycles_per_sample": 8.260144159993542,
+              "efficiency": 0.7968786435486082
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9916893763230855,
+              "cycles_per_sample": 13.64359749776257,
+              "efficiency": 0.9192013034055391
+            },
+            "ratio": 1.6517384241116244
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.991438306792233,
+              "cycles_per_sample": 9.106070806448011,
+              "efficiency": 0.8498416728485324
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9916893763230855,
+              "cycles_per_sample": 12.973555151018054,
+              "efficiency": 0.9251556100985735
+            },
+            "ratio": 1.424714943115913
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 142.54,
+            "ours": 142.54
+          }
+        },
+        "halfband_decimate_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9918742259454957,
+              "cycles_per_sample": 13.392734045670938,
+              "efficiency": 0.6438454246085977
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9946059307035827,
+              "cycles_per_sample": 26.990209914164353,
+              "efficiency": 0.8097288367420591
+            },
+            "ratio": 2.015287529949022
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9918742259454957,
+              "cycles_per_sample": 61.26414398226754,
+              "efficiency": 0.34391057063735436
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9946059307035827,
+              "cycles_per_sample": 75.11584383644389,
+              "efficiency": 0.47067238222143587
+            },
+            "ratio": 1.2260979906645821
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 142.12,
+            "ours": 142.12
+          }
+        },
+        "halfband_ref_fir_decimate": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "halfband_ref_fir_decimate_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "halfband_ref_shifted": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "halfband_ref_shifted_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "interleave": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "interleave_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "interleave_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9966196062835554,
+              "cycles_per_sample": 0.133563068021514,
+              "efficiency": 0.9625384015773303
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.995638525432675,
+              "cycles_per_sample": 1.0583660365513392,
+              "efficiency": 0.984578884934757
+            },
+            "ratio": 7.924091983128602
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9966196062835554,
+              "cycles_per_sample": 0.13375291877618717,
+              "efficiency": 0.9606227106227107
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.995638525432675,
+              "cycles_per_sample": 1.342103550502232,
+              "efficiency": 1.000935453695042
+            },
+            "ratio": 10.034200096582676
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "interleave_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9934257105289774,
+              "cycles_per_sample": 0.5138469284514355,
+              "efficiency": 0.9833180287725741
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.995638525432675,
+              "cycles_per_sample": 1.0596215122767856,
+              "efficiency": 0.9834123222748816
+            },
+            "ratio": 2.062134564996105
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9934257105289774,
+              "cycles_per_sample": 0.261568258258724,
+              "efficiency": 0.9696149726591128
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.995638525432675,
+              "cycles_per_sample": 2.015666277204241,
+              "efficiency": 0.9965742759265027
+            },
+            "ratio": 7.70608135185307
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "iq_offset_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "mag": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "mag_q15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "mag_q15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9957081545064378,
+              "cycles_per_sample": 1.2955603448275863,
+              "efficiency": 0.5813953488372093
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9996870971375647,
+              "cycles_per_sample": 10.113164438100963,
+              "efficiency": 0.6923837784371909
+            },
+            "ratio": 7.806015735567167
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9957081545064378,
+              "cycles_per_sample": 1.9348666487068966,
+              "efficiency": 0.42173560421735606
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9996870971375647,
+              "cycles_per_sample": 10.468275553385418,
+              "efficiency": 0.6402293358815099
+            },
+            "ratio": 5.410334381638931
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 96.22,
+            "ours": 96.22
+          }
+        },
+        "mag_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9930814723735139,
+              "cycles_per_sample": 0.7810285677228656,
+              "efficiency": 0.9669621273166801
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9984921491494503,
+              "cycles_per_sample": 3.05210211476972,
+              "efficiency": 0.9844134536505332
+            },
+            "ratio": 3.9077983071327367
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9930814723735139,
+              "cycles_per_sample": 0.9018645749773299,
+              "efficiency": 0.9769713886950454
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9984921491494503,
+              "cycles_per_sample": 5.0426034939673645,
+              "efficiency": 0.9930486593843098
+            },
+            "ratio": 5.591308976842915
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 150.54,
+            "ours": 150.54
+          }
+        },
+        "mag_sq": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "mag_sq_q15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "mag_sq_q15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9927561331907652,
+              "cycles_per_sample": 0.22681144895831357,
+              "efficiency": 0.8370469158290776
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9988869937061975,
+              "cycles_per_sample": 2.0372674915402436,
+              "efficiency": 0.9828009828009827
+            },
+            "ratio": 8.982207471875371
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9927561331907652,
+              "cycles_per_sample": 0.1987468244311879,
+              "efficiency": 0.8921390301545467
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9988869937061975,
+              "cycles_per_sample": 2.0222507778433867,
+              "efficiency": 0.9900990099009901
+            },
+            "ratio": 10.175009254266351
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 92.85,
+            "ours": 92.85
+          }
+        },
+        "mag_sq_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9906518926823781,
+              "cycles_per_sample": 0.32033830687057135,
+              "efficiency": 0.7877892663712457
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9982691504846153,
+              "cycles_per_sample": 1.2859758306432654,
+              "efficiency": 0.9737098344693281
+            },
+            "ratio": 4.014430378951986
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9906518926823781,
+              "cycles_per_sample": 0.2876893509265988,
+              "efficiency": 0.9320175438596492
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9982691504846153,
+              "cycles_per_sample": 1.5201311182092738,
+              "efficiency": 0.9884678747940692
+            },
+            "ratio": 5.283932524138235
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 149.02,
+            "ours": 149.02
+          }
+        },
+        "morse_decode_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "morse_encode_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "mul": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "mul_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "mul_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9950450469317406,
+              "cycles_per_sample": 1.3724253029658877,
+              "efficiency": 0.9610983981693363
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9973742466604315,
+              "cycles_per_sample": 6.3951393767859415,
+              "efficiency": 0.9096986510837818
+            },
+            "ratio": 4.659735843521457
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9950450469317406,
+              "cycles_per_sample": 0.829108192180765,
+              "efficiency": 0.7272727272727273
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9973742466604315,
+              "cycles_per_sample": 7.121249582737348,
+              "efficiency": 0.817456061770697
+            },
+            "ratio": 8.589047424566694
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 94.36,
+            "ours": 94.36
+          }
+        },
+        "mul_real": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "mul_real_q15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "mul_real_q15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9979582849593659,
+              "cycles_per_sample": 0.08428096443146887,
+              "efficiency": 0.9329192186003309
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9981193229562643,
+              "cycles_per_sample": 0.08451074405692188,
+              "efficiency": 0.9319691466114818
+            },
+            "ratio": 1.0027263525874797
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9979582849593659,
+              "cycles_per_sample": 0.09842238601273229,
+              "efficiency": 0.9910145035606428
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9981193229562643,
+              "cycles_per_sample": 0.09838571535004033,
+              "efficiency": 0.991223926609154
+            },
+            "ratio": 0.9996274154267383
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 91.62,
+            "ours": 91.62
+          }
+        },
+        "mul_real_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9989235737351991,
+              "cycles_per_sample": 0.1370909276501886,
+              "efficiency": 0.9354275119446623
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.994630763834552,
+              "cycles_per_sample": 1.0211075676812067,
+              "efficiency": 0.8615384615384616
+            },
+            "ratio": 7.448396368625797
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9989235737351991,
+              "cycles_per_sample": 0.194017439217403,
+              "efficiency": 0.9835735160737681
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.994630763834552,
+              "cycles_per_sample": 1.514381069607205,
+              "efficiency": 0.9958506224066389
+            },
+            "ratio": 7.805386339061463
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 151.79,
+            "ours": 151.79
+          }
+        },
+        "mul_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.990605175525087,
+              "cycles_per_sample": 0.5142058739295373,
+              "efficiency": 0.9815950920245399
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9985755531485848,
+              "cycles_per_sample": 2.6030829533168247,
+              "efficiency": 0.9858138975715315
+            },
+            "ratio": 5.062336090064834
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.990605175525087,
+              "cycles_per_sample": 0.5104203092134916,
+              "efficiency": 0.8034610630407911
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9985755531485848,
+              "cycles_per_sample": 3.3904545222691125,
+              "efficiency": 0.9968617315857485
+            },
+            "ratio": 6.642475742184859
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 148.5,
+            "ours": 148.5
+          }
+        },
+        "noise_blank": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "noise_blank_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "noise_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "oscillate": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "oscillate_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "oscillate_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9977467876499604,
+              "cycles_per_sample": 4.804262523651123,
+              "efficiency": 0.7692809179216378
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9994880456261394,
+              "cycles_per_sample": 4.5698395493451285,
+              "efficiency": 0.9633278598795841
+            },
+            "ratio": 0.9512052113821959
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9977467876499604,
+              "cycles_per_sample": 4.506403884887695,
+              "efficiency": 0.6255212677231026
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9994880456261394,
+              "cycles_per_sample": 4.3047038119447,
+              "efficiency": 0.9877977919814062
+            },
+            "ratio": 0.955241456803417
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 97.85,
+            "ours": 97.85
+          }
+        },
+        "oscillate_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9977927706242624,
+              "cycles_per_sample": 2.2831644676827096,
+              "efficiency": 0.9876543209876543
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.999493145786458,
+              "cycles_per_sample": 5.08507739290278,
+              "efficiency": 0.8362026561731432
+            },
+            "ratio": 2.2272059086763303
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9977927706242624,
+              "cycles_per_sample": 1.5678355727324615,
+              "efficiency": 0.982820615261686
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.999493145786458,
+              "cycles_per_sample": 4.189623528338493,
+              "efficiency": 0.9791044776119402
+            },
+            "ratio": 2.6722340028531923
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 150.56,
+            "ours": 150.56
+          }
+        },
+        "power_db": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "power_db_q15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "power_db_q15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9979493634905487,
+              "cycles_per_sample": 2.463176078796387,
+              "efficiency": 0.5339435545385203
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9997462403230287,
+              "cycles_per_sample": 21.16537091768705,
+              "efficiency": 0.4631379962192817
+            },
+            "ratio": 8.592715356357859
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9979493634905487,
+              "cycles_per_sample": 3.072550684611003,
+              "efficiency": 0.40766408479412963
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9997462403230287,
+              "cycles_per_sample": 26.82180629290067,
+              "efficiency": 0.37292560134253216
+            },
+            "ratio": 8.729491893246479
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 149.92,
+            "ours": 149.92
+          }
+        },
+        "power_db_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9979188001717816,
+              "cycles_per_sample": 2.0761959787142477,
+              "efficiency": 0.6153846153846154
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9997415829099351,
+              "cycles_per_sample": 19.880137367248537,
+              "efficiency": 0.5031446540880503
+            },
+            "ratio": 9.575270143601744
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9979188001717816,
+              "cycles_per_sample": 2.7557352356991522,
+              "efficiency": 0.4454545454545455
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9997415829099351,
+              "cycles_per_sample": 23.12597614746094,
+              "efficiency": 0.38927335640138405
+            },
+            "ratio": 8.391944134500168
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 151.93,
+            "ours": 151.93
+          }
+        },
+        "preemph_limit": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "preemph_limit_q15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "preemph_limit_stereo": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "psk_demod_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "psk_mod_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "psk_mod_block_liquid": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "pulse_match_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "pulse_match_block_liquid": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "pulse_shape_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "pulse_shape_block_liquid": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_acquire_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_demod_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_demod_qam256_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_demod_search_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_frame_decode_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_frame_encode_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_mod_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_mod_block_liquid": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_mod_qam256_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_mod_qam256_block_liquid": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_soft_bits_qam1024": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_soft_bits_qam16": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_soft_bits_qam16_liquid": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_soft_bits_qam16_lut": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_soft_bits_qam256": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_soft_bits_qam64": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_soft_bits_qam64_liquid": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_soft_bits_qam64_lut": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "qam_soft_bits_qpsk": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "quad_demod": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "quad_demod_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "quad_demod_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9913268459263499,
+              "cycles_per_sample": 66.538300771765,
+              "efficiency": 0.5155716560920239
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9913269388850172,
+              "cycles_per_sample": 66.5382945323383,
+              "efficiency": 0.5155716560920239
+            },
+            "ratio": 0.9999999062280427
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9913268459263499,
+              "cycles_per_sample": 71.1963566403887,
+              "efficiency": 0.5077013441824199
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9913269388850172,
+              "cycles_per_sample": 71.19634996416698,
+              "efficiency": 0.5077013441824199
+            },
+            "ratio": 0.9999999062280427
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 81.23,
+            "ours": 81.23
+          }
+        },
+        "quad_demod_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9928255044195801,
+              "cycles_per_sample": 32.78488588681949,
+              "efficiency": 0.6943137999966368
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.992962963803455,
+              "cycles_per_sample": 33.30402455966661,
+              "efficiency": 0.6924679316345573
+            },
+            "ratio": 1.0158346951287034
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9928255044195801,
+              "cycles_per_sample": 39.0528108669169,
+              "efficiency": 0.5495292122575571
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.992962963803455,
+              "cycles_per_sample": 39.96887510702052,
+              "efficiency": 0.5444188989705457
+            },
+            "ratio": 1.0234570628789144
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 143.56,
+            "ours": 143.56
+          }
+        },
+        "rds_decode_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "rds_demod_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "rds_shape": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "real_to_complex": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "real_to_complex_airspy": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "real_to_complex_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "real_to_complex_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9907421034996593,
+              "cycles_per_sample": 13.911239683884046,
+              "efficiency": 0.8675924307279507
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9933116878261683,
+              "cycles_per_sample": 25.56986690837655,
+              "efficiency": 0.9107502493423283
+            },
+            "ratio": 1.8380724859480957
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9907421034996593,
+              "cycles_per_sample": 14.89889371973784,
+              "efficiency": 0.811485638300358
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9933116878261683,
+              "cycles_per_sample": 24.650957282061214,
+              "efficiency": 0.8532050451169051
+            },
+            "ratio": 1.654549508558745
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "real_to_complex_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9912252522084625,
+              "cycles_per_sample": 12.060089379366088,
+              "efficiency": 0.9049504469242824
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9924081715500747,
+              "cycles_per_sample": 15.617361940111596,
+              "efficiency": 0.9287404556253772
+            },
+            "ratio": 1.2949623712434284
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9912252522084625,
+              "cycles_per_sample": 12.670133524995062,
+              "efficiency": 0.8977170857334308
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9924081715500747,
+              "cycles_per_sample": 14.23095031038901,
+              "efficiency": 0.9351977429599527
+            },
+            "ratio": 1.1231886611387987
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 143.51,
+            "ours": 143.51
+          }
+        },
+        "resample": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "resample_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "resample_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9908051638519867,
+              "cycles_per_sample": 113.00385470828799,
+              "efficiency": 0.6315912631024945
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9942839808991116,
+              "cycles_per_sample": 180.2731141653864,
+              "efficiency": 0.9213825166682942
+            },
+            "ratio": 1.5952828744714025
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9908051638519867,
+              "cycles_per_sample": 117.4678286073619,
+              "efficiency": 0.804172252995864
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9942839808991116,
+              "cycles_per_sample": 175.08877986523672,
+              "efficiency": 0.9631936569845592
+            },
+            "ratio": 1.4905253799359293
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "resample_real": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "resample_real_q15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "resample_real_q15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9922708212284581,
+              "cycles_per_sample": 99.35700590692916,
+              "efficiency": 0.7410607975777161
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9932383799908157,
+              "cycles_per_sample": 103.64881017188696,
+              "efficiency": 0.878567209930378
+            },
+            "ratio": 1.0431957890214412
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9922708212284581,
+              "cycles_per_sample": 112.58444648319733,
+              "efficiency": 0.6125146265232778
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9932383799908157,
+              "cycles_per_sample": 84.41764912551398,
+              "efficiency": 0.9211707339585928
+            },
+            "ratio": 0.7498162647014736
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "resample_real_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9909835535777987,
+              "cycles_per_sample": 69.87933490085675,
+              "efficiency": 0.9421537816481091
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9921667777686998,
+              "cycles_per_sample": 64.71234725243522,
+              "efficiency": 0.9281760305125776
+            },
+            "ratio": 0.9260584312121412
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9909835535777987,
+              "cycles_per_sample": 61.15834823699489,
+              "efficiency": 0.904239712708486
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9921667777686998,
+              "cycles_per_sample": 59.43967476897983,
+              "efficiency": 0.9070104028340071
+            },
+            "ratio": 0.9718979743966428
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 136.5,
+            "ours": 136.5
+          }
+        },
+        "resample_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9909878292069623,
+              "cycles_per_sample": 61.65292319779644,
+              "efficiency": 0.940901362442264
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9919992684358304,
+              "cycles_per_sample": 117.39752451807753,
+              "efficiency": 0.9764903662205738
+            },
+            "ratio": 1.904168017166678
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9909878292069623,
+              "cycles_per_sample": 64.87125066358509,
+              "efficiency": 0.8935858381042281
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9919992684358304,
+              "cycles_per_sample": 124.17697419681397,
+              "efficiency": 0.9615033459391191
+            },
+            "ratio": 1.914206569575506
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 136.46,
+            "ours": 136.46
+          }
+        },
+        "rfft_1024": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "rfft_1024_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.990916597853014,
+              "cycles_per_sample": 7.425017663574219,
+              "efficiency": 0.9186564385787126
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9935351844100274,
+              "cycles_per_sample": 19.33516920172759,
+              "efficiency": 0.8825382672092191
+            },
+            "ratio": 2.604056997275899
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.990916597853014,
+              "cycles_per_sample": 6.645426558430989,
+              "efficiency": 0.8136162791473662
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9935351844100274,
+              "cycles_per_sample": 21.031742705313103,
+              "efficiency": 0.9749933110641423
+            },
+            "ratio": 3.1648446522413725
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 137.86,
+            "ours": 137.86
+          }
+        },
+        "rotate": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "rotate_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "rotate_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9979343876783576,
+              "cycles_per_sample": 5.4484418686576515,
+              "efficiency": 0.6781998965457785
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9997008304212812,
+              "cycles_per_sample": 8.977685850493762,
+              "efficiency": 0.9247910863509751
+            },
+            "ratio": 1.647752892829454
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9979343876783576,
+              "cycles_per_sample": 4.490525685185972,
+              "efficiency": 0.7949790794979079
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9997008304212812,
+              "cycles_per_sample": 9.52785044300313,
+              "efficiency": 0.8608923884514434
+            },
+            "ratio": 2.1217672742492155
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 91.25,
+            "ours": 91.25
+          }
+        },
+        "rotate_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9978351742657033,
+              "cycles_per_sample": 2.6632655057040133,
+              "efficiency": 0.940733772342427
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9995733983604261,
+              "cycles_per_sample": 7.74830543980454,
+              "efficiency": 0.748870238863783
+            },
+            "ratio": 2.9093251961585165
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9978351742657033,
+              "cycles_per_sample": 2.0275142149491745,
+              "efficiency": 0.9267840593141798
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9995733983604261,
+              "cycles_per_sample": 6.742876522179806,
+              "efficiency": 0.8456973293768546
+            },
+            "ratio": 3.3256864353717175
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 145.8,
+            "ours": 145.8
+          }
+        },
+        "scale": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "scale_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "scale_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.990660465116279,
+              "cycles_per_sample": 0.4201742318960337,
+              "efficiency": 0.7507507507507507
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9990650026423838,
+              "cycles_per_sample": 2.452292887369792,
+              "efficiency": 0.9591836734693877
+            },
+            "ratio": 5.83637144120865
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.990660465116279,
+              "cycles_per_sample": 0.2839015080378606,
+              "efficiency": 0.9777777777777779
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9990650026423838,
+              "cycles_per_sample": 2.935244445800781,
+              "efficiency": 0.7672634271099744
+            },
+            "ratio": 10.33895334366925
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 93.67,
+            "ours": 93.67
+          }
+        },
+        "scale_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9972550215676876,
+              "cycles_per_sample": 0.1981452227222132,
+              "efficiency": 0.9581467181467181
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9974942161895424,
+              "cycles_per_sample": 1.4511362336811269,
+              "efficiency": 0.9844559585492229
+            },
+            "ratio": 7.3235993971730835
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9972550215676876,
+              "cycles_per_sample": 0.25829935819858524,
+              "efficiency": 0.9780208323460557
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9974942161895424,
+              "cycles_per_sample": 2.0213149783485815,
+              "efficiency": 0.9919404835709859
+            },
+            "ratio": 7.825474257642398
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 151.5,
+            "ours": 151.5
+          }
+        },
+        "scramble_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "scramble_c32_b1": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "scramble_c32_b1_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9930536577925503,
+              "cycles_per_sample": 0.7758581260479598,
+              "efficiency": 0.8133175319407827
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9968186055640057,
+              "cycles_per_sample": 1.785680955456149,
+              "efficiency": 0.9831460674157303
+            },
+            "ratio": 2.301556039055737
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9930536577925503,
+              "cycles_per_sample": 0.6447889835249077,
+              "efficiency": 0.7832737893247824
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9968186055640057,
+              "cycles_per_sample": 1.686615790090253,
+              "efficiency": 0.996282527881041
+            },
+            "ratio": 2.6157639680348237
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 320.18,
+            "ours": 320.18
+          }
+        },
+        "scramble_c32_b2": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "scramble_c32_b2_dvbs2": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "scramble_c32_b2_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9950857290734183,
+              "cycles_per_sample": 1.7046269989013672,
+              "efficiency": 0.6632277081798084
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9985607727422721,
+              "cycles_per_sample": 3.3147707083565847,
+              "efficiency": 0.9818731117824773
+            },
+            "ratio": 1.9445724551429469
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9950857290734183,
+              "cycles_per_sample": 1.977216577944548,
+              "efficiency": 0.8259212198221093
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9985607727422721,
+              "cycles_per_sample": 2.959259046282087,
+              "efficiency": 0.9813874788494077
+            },
+            "ratio": 1.4966792607810517
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 318.66,
+            "ours": 318.66
+          }
+        },
+        "scramble_c32_b8": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "scramble_c32_b8_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9980128768853868,
+              "cycles_per_sample": 3.041669171116933,
+              "efficiency": 0.938851142680667
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9989174744529808,
+              "cycles_per_sample": 4.34720596151149,
+              "efficiency": 0.9556706966033391
+            },
+            "ratio": 1.4292172215149717
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9980128768853868,
+              "cycles_per_sample": 2.5726120969628083,
+              "efficiency": 0.9834469328140214
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9989174744529808,
+              "cycles_per_sample": 3.9818104114938286,
+              "efficiency": 0.9805153991200503
+            },
+            "ratio": 1.5477694504331614
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 147.72,
+            "ours": 147.72
+          }
+        },
+        "scramble_cq15_b2": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "scramble_cq15_b2_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9909066328926585,
+              "cycles_per_sample": 1.1041025094424977,
+              "efficiency": 0.6855184233076265
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9993976408872216,
+              "cycles_per_sample": 7.664616851806641,
+              "efficiency": 0.8877284595300261
+            },
+            "ratio": 6.94194314953309
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9909066328926585,
+              "cycles_per_sample": 1.0473363135842717,
+              "efficiency": 0.6022282445046673
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9993976408872216,
+              "cycles_per_sample": 7.0692582321167,
+              "efficiency": 0.8917197452229298
+            },
+            "ratio": 6.749749951783646
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 318.18,
+            "ours": 318.18
+          }
+        },
+        "scramble_cq15_b8": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "scramble_cq15_b8_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9977898527159742,
+              "cycles_per_sample": 3.2515614296626114,
+              "efficiency": 0.8476208822962821
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9993530102450937,
+              "cycles_per_sample": 6.309081911359514,
+              "efficiency": 0.9516256938937352
+            },
+            "ratio": 1.9403237637783632
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9977898527159742,
+              "cycles_per_sample": 3.6890909343089873,
+              "efficiency": 0.6248408184056371
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9993530102450937,
+              "cycles_per_sample": 5.9938779776436935,
+              "efficiency": 0.9682804674457428
+            },
+            "ratio": 1.624757449565667
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 92.17,
+            "ours": 92.17
+          }
+        },
+        "snr_estimate_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "snr_estimate_block_svr": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "squelch": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9976583453312318,
+              "cycles_per_sample": 10.134317008237119,
+              "efficiency": 0.3150366455331858
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9977045122088444,
+              "cycles_per_sample": 10.131606588603931,
+              "efficiency": 0.3328052014549389
+            },
+            "ratio": 0.9997325503404931
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9976583453312318,
+              "cycles_per_sample": 9.131933150302537,
+              "efficiency": 0.42641372614647394
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9977045122088444,
+              "cycles_per_sample": 9.131510587474606,
+              "efficiency": 0.43623235748178907
+            },
+            "ratio": 0.9999537269030582
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "squelch_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "stereo_encode": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "stereo_encode_rds": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "stereo_matrix": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "stereo_matrix_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "stereo_matrix_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.994625945062659,
+              "cycles_per_sample": 0.5369849074871087,
+              "efficiency": 0.5872457911842279
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9996782384820102,
+              "cycles_per_sample": 6.252011656761169,
+              "efficiency": 0.9279999999999999
+            },
+            "ratio": 11.64280703161338
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.994625945062659,
+              "cycles_per_sample": 0.38722378415471753,
+              "efficiency": 0.8142398473577616
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9996782384820102,
+              "cycles_per_sample": 6.211998782157898,
+              "efficiency": 0.8534621578099839
+            },
+            "ratio": 16.04239986373321
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "stereo_matrix_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.990034210917745,
+              "cycles_per_sample": 0.45105764535757215,
+              "efficiency": 0.6997900629811057
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9949442379182156,
+              "cycles_per_sample": 0.4508879807939302,
+              "efficiency": 0.6998639455782313
+            },
+            "ratio": 0.9996238517063436
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.990034210917745,
+              "cycles_per_sample": 0.3216429255558894,
+              "efficiency": 0.8439646712463199
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9949442379182156,
+              "cycles_per_sample": 0.323391582698249,
+              "efficiency": 0.8398113687149779
+            },
+            "ratio": 1.0054366410805942
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 151.28,
+            "ours": 151.28
+          }
+        },
+        "stereo_pll_q15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9996439687151865,
+              "cycles_per_sample": 38.05855003446691,
+              "efficiency": 0.3890130109081351
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9996439687151865,
+              "cycles_per_sample": 38.05855003446691,
+              "efficiency": 0.3890130109081351
+            },
+            "ratio": 1.0
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9996439687151865,
+              "cycles_per_sample": 37.04318853400735,
+              "efficiency": 0.3861733729408588
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9996439687151865,
+              "cycles_per_sample": 37.04318853400735,
+              "efficiency": 0.3861733729408588
+            },
+            "ratio": 1.0
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 53.62,
+            "ours": 53.62
+          }
+        },
+        "stereo_pll_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9951378138539599,
+              "cycles_per_sample": 74.38165746444311,
+              "efficiency": 0.1999459605512024
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9990347756542843,
+              "cycles_per_sample": 74.80022204992183,
+              "efficiency": 0.20749307710352566
+            },
+            "ratio": 1.0056272554248848
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9951378138539599,
+              "cycles_per_sample": 60.31325426933093,
+              "efficiency": 0.23325558147284237
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9990347756542843,
+              "cycles_per_sample": 60.80651982853733,
+              "efficiency": 0.23898674204316148
+            },
+            "ratio": 1.0081783940392888
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 57.02,
+            "ours": 57.02
+          }
+        },
+        "symbol_demap_qam16_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "symbol_demap_qam16_block_liquid": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "symbol_demap_qam16_block_lut": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "symbol_demap_qam256_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "symbol_demap_qam64_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "symbol_demap_qam64_block_liquid": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "symbol_demap_qam64_block_lut": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "symbol_map_block": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "symbol_map_block_liquid": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "symbol_map_block_qam64": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "symbol_map_block_qam64_liquid": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "symbol_map_block_qpsk": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "symbol_map_block_qpsk_liquid": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "symbol_sync": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "symbol_sync_real": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "symbol_sync_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.997169156608968,
+              "cycles_per_sample": 32.9696730037727,
+              "efficiency": 0.25171201184527114
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9972657935433457,
+              "cycles_per_sample": 25.930212654230253,
+              "efficiency": 0.43296155113181795
+            },
+            "ratio": 0.7864868011054607
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.997169156608968,
+              "cycles_per_sample": 29.30718961734583,
+              "efficiency": 0.3106521195969018
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9972657935433457,
+              "cycles_per_sample": 28.0986906007956,
+              "efficiency": 0.41257708677147575
+            },
+            "ratio": 0.9587644181400811
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 999.0,
+            "ours": 999.0
+          }
+        },
+        "window": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "window_cq15": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "window_cq15_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9915711173221242,
+              "cycles_per_sample": 0.5562510750510475,
+              "efficiency": 0.7932011331444759
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9990271591661839,
+              "cycles_per_sample": 3.067984660755504,
+              "efficiency": 0.9787928221859706
+            },
+            "ratio": 5.515467382195986
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9915711173221242,
+              "cycles_per_sample": 0.563184516213157,
+              "efficiency": 0.6715165081141578
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9990271591661839,
+              "cycles_per_sample": 3.0504676194624465,
+              "efficiency": 0.9023789991796555
+            },
+            "ratio": 5.416462156974304
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 89.03,
+            "ours": 89.03
+          }
+        },
+        "window_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9930420261619817,
+              "cycles_per_sample": 0.35819052247188554,
+              "efficiency": 0.9527502848435763
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9965451802831979,
+              "cycles_per_sample": 1.604292541503906,
+              "efficiency": 0.9929632525410477
+            },
+            "ratio": 4.478880486375313
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9930420261619817,
+              "cycles_per_sample": 0.3940528445393516,
+              "efficiency": 0.9619356006014437
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9965451802831979,
+              "cycles_per_sample": 2.514311492919922,
+              "efficiency": 0.9977550511349463
+            },
+            "ratio": 6.380645458502289
+          },
+          "samples": 65536,
+          "snr_db": {
+            "comparison": 151.95,
+            "ours": 151.95
+          }
+        },
+        "xcorr_fft_n4096": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "xcorr_fft_n4096_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9903703277441008,
+              "cycles_per_sample": 39.20302628283195,
+              "efficiency": 0.910233236583976
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9903145188859641,
+              "cycles_per_sample": 108.3518306307154,
+              "efficiency": 0.89534453113264
+            },
+            "ratio": 2.763863938692038
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9903703277441008,
+              "cycles_per_sample": 36.481555914808425,
+              "efficiency": 0.8088371079155076
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9903145188859641,
+              "cycles_per_sample": 125.06346968501073,
+              "efficiency": 0.9664511522160407
+            },
+            "ratio": 3.428128722828007
+          },
+          "samples": 49184,
+          "snr_db": {
+            "comparison": 133.14,
+            "ours": 133.14
+          }
+        },
+        "xcorr_fft_n512": {
+          "note": "not simulated: not measured at the level avx2-novec"
+        },
+        "xcorr_fft_n512_scalar": {
+          "compared_with": "ours at avx2",
+          "comparison_kind": "own_build",
+          "counter_model": {
+            "comparison": {
+              "coverage": 0.9900733309088698,
+              "cycles_per_sample": 36.60490624215492,
+              "efficiency": 0.9386431781294688
+            },
+            "cpu": "alderlake",
+            "ours": {
+              "coverage": 0.9911683564053658,
+              "cycles_per_sample": 92.69425139992573,
+              "efficiency": 0.8868067139099003
+            },
+            "ratio": 2.532290365305655
+          },
+          "cycle_mode": "whole-loop",
+          "reference_model": {
+            "comparison": {
+              "coverage": 0.9900733309088698,
+              "cycles_per_sample": 32.71397657137435,
+              "efficiency": 0.8323785048205341
+            },
+            "cpu": "znver3",
+            "ours": {
+              "coverage": 0.9911683564053658,
+              "cycles_per_sample": 104.61757205311426,
+              "efficiency": 0.976159341463768
+            },
+            "ratio": 3.1979472695672704
+          },
+          "samples": 61760,
+          "snr_db": {
+            "comparison": 134.11,
+            "ours": 134.11
+          }
+        }
+      },
+      "reference_model": "znver3"
+    },
     "avx2-runtime": {
       "block_counts": "valgrind callgrind, execution counts per instruction and taken jumps",
       "branches": "not simulated: the run-time-detection build of avx2 (D2702)",

@@ -1,9 +1,10 @@
 //! M22 with the references of D15 and D16: `biquad` C32 and `biquad_real` f32 are counted
 //! against KFR at every level (CMSIS-DSP as information), `biquad` CQ15 and
 //! `biquad_real` Q15 against our scalar (no SIMD Q15 biquad exists on our levels), and four
-//! scalar entries count our scalar against CMSIS-DSP's generic C. The entries against a
+//! scalar entries count our scalar against CMSIS-DSP's generic C. The SIMD entries against a
 //! reference library are `release`; the two Q15 SIMD entries are `info`, because our own scalar
-//! is no fair gate for a SIMD branch (D21). `benches/limits.json` must carry the entries at every
+//! is no fair gate for a SIMD branch (D21); the scalar entries are information at the SIMD
+//! levels and judged on the proxy `scalar-a72` (D3409, D3410). `benches/limits.json` must carry the entries at every
 //! level, and the cycle records of `simd128` compare with those comparisons (every level is
 //! measured in cycles since O4, D3306; `biquad_real` was `dev` there, D3307, and is `release`
 //! since its SIMD128 pair, D3360).
@@ -36,10 +37,10 @@ fn bench_file(name: &str) -> Value {
 /// The status of an entry at `level`.
 fn expected_status(kernel: &str, level: &str) -> &'static str {
     match (kernel, level) {
-        // The fixed-point SIMD entries have no library; every fixed-point entry is information
-        // at `simd128` (D3352).
-        ("biquad_cq15" | "biquad_real_q15", _)
-        | ("biquad_cq15_scalar" | "biquad_real_q15_scalar", "simd128") => "info",
+        // The fixed-point SIMD entries have no library; the scalar entries are information at
+        // the SIMD levels (D3409).
+        ("biquad_cq15" | "biquad_real_q15", _) => "info",
+        (k, _) if k.ends_with("_scalar") => "info",
         _ => "release",
     }
 }
@@ -56,11 +57,11 @@ fn every_biquad_entry_has_its_status_at_every_level() {
             if status == "info" {
                 assert!(entry["waiver"].is_string(), "{kernel}/{level}");
             }
-            if level == "simd128" && kernel.contains("q15") {
+            if kernel.ends_with("_scalar") {
                 assert!(
                     entry["waiver"]
                         .as_str()
-                        .is_some_and(|w| w.contains("D3352")),
+                        .is_some_and(|w| w.contains("D3409")),
                     "{kernel}/{level}"
                 );
             }

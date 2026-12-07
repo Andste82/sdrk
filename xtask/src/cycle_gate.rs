@@ -64,18 +64,23 @@
 //! `benches/results/cycles/wasm32.json`, the wasm compiled ahead of time by Cranelift and
 //! simulated on the models of `avx2`.
 //!
-//! **Fixed point at `simd128` is information (D3352, the maintainer's decision of 2026-12-01).**
-//! One rule for every entry, from the number format of its kernel spec
-//! ([`crate::bench::KernelSpec::arithmetic`]), not from a list of names: at
-//! [`FLOAT_ONLY_LEVEL`] an entry whose samples are fixed point (`Q15` or `CQ15`, and the
-//! conversions that produce or consume them) is measured and shown, but not judged and not
-//! optimised. Its entry in `benches/limits.json` must be `info` there, without a
-//! `cycle_waiver` or an `accuracy_waiver` ([`check_fixed_point_information`]); D321 leaves its
-//! pair out ([`judge_scalars`]), and so does the report of the gaps. In wasm floating point is
-//! the normal case; the `Q15` code serves the microcontrollers, and its scalars are the
-//! microcontroller code, which prefers Arm. The `f32` and `C32` entries and the conversions of
-//! an `f32` chain (`convert_cs8`, `convert_cu8`, `convert_cs16`, `convert_real_rs16`,
-//! `convert_out_*`) are judged at `simd128` as before, and every other level is unchanged.
+//! **The scalar entries at the SIMD levels are information (O6b, D3409, the spec of O6b,
+//! the maintainer's line of 2026-12-06).** x86-64, AArch64 and wasm32 always have a SIMD path,
+//! so the scalar code is never what runs there: at a level that measures SIMD code
+//! ([`crate::bench::simd_level`]) a scalar entry (`<kernel>_scalar`,
+//! [`crate::bench::is_scalar_entry`]) against its library is measured and shown, but not judged.
+//! Its entry in `benches/limits.json` must be `info` there, with the reason as its `waiver` and
+//! without an `accuracy_waiver` ([`check_scalar_information`]). The scalar code serves as the
+//! gate of the SIMD paths there (D321, [`judge_scalars`], unchanged) and is judged on the
+//! microcontroller proxy `scalar-a72` (D3410): AArch64 without the vectorizers on `cortex-a72`
+//! and `cortex-a76`, against its libraries built as plain scalar C, by the release gate like
+//! every level. The entries without a SIMD backend at any level
+//! ([`crate::bench::SCALAR_ENTRIES`], `squelch` and the protocol entries) are not `_scalar`
+//! entries: their code is what runs at every level, and they stay judged there.
+//!
+//! **Fixed point at `simd128` is judged (O6b, D3411, reverses D3352).** The `Q15` and `CQ15`
+//! SIMD entries at `simd128` are judged against their opponent and by D321 against their scalar
+//! like at every level.
 #![allow(clippy::print_stdout, clippy::print_stderr)]
 
 use std::collections::BTreeMap;
@@ -85,7 +90,7 @@ use anyhow::{Context, anyhow, bail};
 use serde_json::Value;
 
 use crate::bench::{
-    Arithmetic, ComparisonKind, KERNELS, KernelSpec, LevelPlan, PLANS, Reference, SimdLevel,
+    ComparisonKind, KERNELS, KernelSpec, LevelPlan, PLANS, Reference, SimdLevel,
     VOLK_BELOW_LEVEL_JUDGED, comparisons, measured_level, reference_level, volk_functions_of,
     volk_protokernel, volk_protokernel_level,
 };
@@ -122,30 +127,27 @@ pub const TRADE_SCARCE_DB: f64 = 100.0;
 /// make it cheaper.
 pub const CONTRACT_TRADE_PARTS: [&str; 3] = ["less work:", "gain:", "attempts:"];
 
-/// The level at which the fixed-point entries are information, not judged (D3352, the
-/// maintainer's decision): in wasm floating point is the normal case.
-pub const FLOAT_ONLY_LEVEL: &str = "simd128";
-/// The decision that makes the fixed-point entries information at [`FLOAT_ONLY_LEVEL`].
-pub const FIXED_POINT_DECISION: &str = "D3352";
+/// The decision that makes the scalar entries information at the SIMD levels (O6b).
+pub const SCALAR_INFORMATION_DECISION: &str = "D3409";
 
-/// Whether `entry` at `level` is information by the rule of [`FIXED_POINT_DECISION`]: a
-/// fixed-point entry ([`Arithmetic::Fixed`] by its kernel spec) at [`FLOAT_ONLY_LEVEL`]. It is
-/// measured and shown, but has no status against its comparison and no D321 against its
-/// scalar.
+/// Whether `entry` at `level` is information by the rule of [`SCALAR_INFORMATION_DECISION`]: a
+/// scalar entry ([`crate::bench::is_scalar_entry`]) at a level that measures SIMD code
+/// ([`crate::bench::simd_level`]). It is measured and shown, but has no status against its
+/// library; it stays the scalar side of D321.
 #[must_use]
-pub fn fixed_point_information(entry: &str, level: &str) -> bool {
-    level == FLOAT_ONLY_LEVEL && crate::bench::arithmetic_of(entry) == Some(Arithmetic::Fixed)
+pub fn scalar_information(entry: &str, level: &str) -> bool {
+    crate::bench::simd_level(level) && crate::bench::is_scalar_entry(entry)
 }
 
-/// The static check of the rule of [`FIXED_POINT_DECISION`] on `benches/limits.json`: every
-/// fixed-point entry at [`FLOAT_ONLY_LEVEL`] is `info` and carries no `accuracy_waiver` (its
-/// accuracy is not judged either). Its `cycle_waiver` is a finding of [`judge_scalars`].
+/// The static check of the rule of [`SCALAR_INFORMATION_DECISION`] on `benches/limits.json`:
+/// every scalar entry at a SIMD level is `info` and carries no `accuracy_waiver` (its accuracy is
+/// judged on the proxy `scalar-a72`, D3410).
 #[must_use]
-pub fn check_fixed_point_information(limits: &Limits) -> Vec<Finding> {
+pub fn check_scalar_information(limits: &Limits) -> Vec<Finding> {
     let path = PathBuf::from("benches/limits.json");
     let mut out = Vec::new();
     for (entry, level, limit) in limits.iter() {
-        if !fixed_point_information(entry, level) {
+        if !scalar_information(entry, level) {
             continue;
         }
         let mut wrong = Vec::new();
@@ -160,7 +162,7 @@ pub fn check_fixed_point_information(limits: &Limits) -> Vec<Finding> {
                 path: path.clone(),
                 line: 0,
                 message: format!(
-                    "`{entry}` at `{level}` {}: a fixed-point (`Q15`/`CQ15`) entry at `{FLOAT_ONLY_LEVEL}` is information, not judged ({FIXED_POINT_DECISION}); make it `info` with the reason as its `waiver`",
+                    "`{entry}` at `{level}` {}: a scalar entry at a SIMD level is information, not judged ({SCALAR_INFORMATION_DECISION}; it is judged on the proxy `scalar-a72`); make it `info` with the reason as its `waiver`",
                     wrong.join(" and ")
                 ),
             });
@@ -456,7 +458,7 @@ pub fn pairs(results: &Results) -> Vec<Pair> {
     let mut out = Vec::new();
     for (level, rows) in results {
         // The levels of O6b measure the scalar code only; D321 does not apply there.
-        if crate::bench::information_level(level) {
+        if !crate::bench::simd_level(level) {
             continue;
         }
         for (entry, simd) in rows {
@@ -548,20 +550,6 @@ pub fn judge_scalars(
     let limits = PathBuf::from("benches/limits.json");
     for pair in pairs(results) {
         let waiver = waivers.remove(&(pair.entry.clone(), pair.level.clone()));
-        // A fixed-point pair at `simd128` is information (D3352): no D321, and no waiver.
-        if fixed_point_information(&pair.entry, &pair.level) {
-            if waiver.is_some() {
-                out.findings.push(Finding {
-                    path: limits.clone(),
-                    line: 0,
-                    message: format!(
-                        "`{}` at `{}` has a `cycle_waiver`, but a fixed-point entry at `{FLOAT_ONLY_LEVEL}` is information and D321 does not judge it ({FIXED_POINT_DECISION}); remove the waiver",
-                        pair.entry, pair.level
-                    ),
-                });
-            }
-            continue;
-        }
         out.judged += 1;
         match (pair.holds(), waiver) {
             (true, None) => {}
@@ -1189,7 +1177,7 @@ pub fn judge_release(
     let mut out = Gate::default();
     let path = PathBuf::from("benches/limits.json");
     for (level, rows) in results {
-        // The records of the levels of O6b are information (IO6-1).
+        // The levels with the vectorizers off are information; the proxy is judged (D3410).
         if crate::bench::information_level(level) {
             continue;
         }
@@ -1287,7 +1275,7 @@ pub fn check_comparisons(limits: &Limits) -> Vec<Finding> {
     let path = PathBuf::from("benches/limits.json");
     let mut out = Vec::new();
     for plan in &PLANS {
-        for spec in KERNELS.iter().filter(|s| s.family.measured_at(plan)) {
+        for spec in KERNELS.iter().filter(|s| crate::bench::measured(plan, s)) {
             let Some(limit) = limits.get(spec.name, plan.level) else {
                 continue;
             };
@@ -1371,7 +1359,7 @@ fn check_reference_levels_with(
         let Some(judged_plan) = judged_plan else {
             continue;
         };
-        for spec in KERNELS.iter().filter(|s| s.family.measured_at(plan)) {
+        for spec in KERNELS.iter().filter(|s| crate::bench::measured(plan, s)) {
             let Some(limit) = limits.get(spec.name, plan.level) else {
                 continue;
             };
@@ -1640,10 +1628,10 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
     let kind_findings = check_record_kinds(&results);
     let mut level_findings = check_reference_levels(&limits);
     level_findings.extend(check_volk_protokernels(&results, &limits));
-    let fixed_findings = check_fixed_point_information(&limits);
+    let scalar_findings = check_scalar_information(&limits);
     println!(
-        "check cycles: every fixed-point entry at `{FLOAT_ONLY_LEVEL}` is information ({FIXED_POINT_DECISION}): {} findings",
-        fixed_findings.len()
+        "check cycles: every scalar entry at a SIMD level is information, judged on the proxy `scalar-a72` ({SCALAR_INFORMATION_DECISION}): {} findings",
+        scalar_findings.len()
     );
     println!(
         "check cycles: the judged comparison of every release and dev entry is a foreign library: {} findings; the comparison kinds of the records follow the plan: {} findings (D2767); no release or dev entry is judged against a build of a lower SIMD level or a generic VOLK protokernel: {} findings (G7, D2782, D2785)",
@@ -1697,13 +1685,11 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
     for w in &gate.warnings {
         println!("  warn: {w}");
     }
-    // The report of O2 group 5 (D2978, issue #203): never a finding. It leaves out the
-    // entries that are information by D3352 (no optimisation target).
+    // The report of O2 group 5 (D2978, issue #203): never a finding. It leaves out the levels
+    // with the vectorizers off, whose comparison is our own build by design.
     let kernel = |e: &str| crate::bench::is_kernel_entry(e);
     let mut reported = results.clone();
-    for (level, rows) in &mut reported {
-        rows.retain(|entry, _| !fixed_point_information(entry, level));
-    }
+    reported.retain(|level, _| !crate::bench::information_level(level));
     crate::gap_report::print(
         &crate::gap_report::simd_shares(&pairs(&reported), &kernel),
         &crate::gap_report::without_library(&reported, &kernel),
@@ -1712,7 +1698,7 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
     findings.extend(plan_findings);
     findings.extend(kind_findings);
     findings.extend(level_findings);
-    findings.extend(fixed_findings);
+    findings.extend(scalar_findings);
     findings.extend(gate.findings);
     Ok(findings)
 }
@@ -1782,36 +1768,31 @@ mod tests {
     }
 
     #[test]
-    fn a_fixed_point_entry_is_information_at_simd128_only() {
-        // D3352: the rule follows the number format of the kernel spec, at `simd128` only.
+    fn a_scalar_entry_is_information_at_the_simd_levels_only() {
+        // D3409: the scalar entries at the levels with SIMD code; the proxy judges them (D3410).
         for (entry, level, info) in [
-            ("mag_q15", "simd128", true),
             ("mag_q15_scalar", "simd128", true),
-            ("convert_cq15_cs8", "simd128", true),
-            ("fft_cq15_1024_scalar", "simd128", true),
-            ("mag_q15", "avx2", false),
-            ("mag_q15", "neon", false),
-            ("convert_cq15_cs8", "sse2", false),
-            ("mag", "simd128", false),
-            ("convert_cs8", "simd128", false),
-            ("convert_out_cu8", "simd128", false),
-            ("no_such_entry", "simd128", false),
+            ("add_scalar", "sse2", true),
+            ("add_scalar", "avx512", true),
+            ("fft_cq15_1024_scalar", "neon", true),
+            ("add_scalar", "scalar-a72", false),
+            ("mag_q15", "simd128", false),
+            ("mag", "avx2", false),
+            // No SIMD backend at any level: its code runs at every level and is judged there.
+            ("crc32", "avx2", false),
+            ("squelch", "neon", false),
+            ("no_such_entry", "avx2", false),
         ] {
-            assert_eq!(
-                fixed_point_information(entry, level),
-                info,
-                "{entry} at {level}"
-            );
+            assert_eq!(scalar_information(entry, level), info, "{entry} at {level}");
         }
     }
 
     #[test]
-    fn a_fixed_point_entry_must_be_info_at_simd128_and_is_judged_elsewhere() {
-        let findings =
-            |l: &str| check_fixed_point_information(&Limits::parse(&limits_with(l)).unwrap());
-        // Q15 at simd128: `release`, `dev` and an `accuracy_waiver` are findings.
+    fn a_scalar_entry_must_be_info_at_the_simd_levels_and_is_judged_on_the_proxy() {
+        let findings = |l: &str| check_scalar_information(&Limits::parse(&limits_with(l)).unwrap());
+        // A scalar entry at a SIMD level: `release`, `dev` and an `accuracy_waiver` are findings.
         assert_eq!(
-            findings(r#""mag_q15": {"simd128": {"status": "release"}}"#).len(),
+            findings(r#""mag_scalar": {"avx2": {"status": "release"}}"#).len(),
             1
         );
         assert_eq!(
@@ -1822,40 +1803,53 @@ mod tests {
             1
         );
         assert_eq!(
-            findings(r#""mag_q15": {"simd128": {"status": "info", "waiver": "D3352", "accuracy_waiver": "x"}}"#).len(),
+            findings(r#""mag_scalar": {"neon": {"status": "info", "waiver": "D3409", "accuracy_waiver": "x"}}"#).len(),
             1
         );
-        // Q15 at avx2 and f32 at simd128 keep their status, and the release gate judges them.
         for ok in [
-            r#""mag_q15": {"simd128": {"status": "info", "waiver": "D3352"}}"#,
-            r#""mag_q15": {"avx2": {"status": "release"}}"#,
-            r#""mag": {"simd128": {"status": "release"}}"#,
+            r#""mag_scalar": {"neon": {"status": "info", "waiver": "D3409"}}"#,
+            r#""mag_scalar": {"scalar-a72": {"status": "release"}}"#,
+            r#""mag_q15": {"simd128": {"status": "release"}}"#,
+            r#""crc32": {"avx2": {"status": "release"}}"#,
         ] {
             let f = findings(ok);
             assert!(f.is_empty(), "{ok}: {f:?}");
         }
+        // The proxy and fixed point at `simd128` are judged by the release gate (D3410, D3411).
         let slow = |entry: &str, level: &str| results(&[(entry, 1.3, 1.0, 1.0, 1.0, "lib")], level);
+        for (entry, level) in [("mag_scalar", "scalar-a72"), ("mag_q15", "simd128")] {
+            let g = gate(
+                &slow(entry, level),
+                &limits_with(&format!(
+                    r#""{entry}": {{"{level}": {{"status": "release"}}}}"#
+                )),
+            );
+            assert_eq!(g.findings.len(), 1, "{entry} at {level}: {:?}", g.findings);
+        }
+        // A scalar entry at a SIMD level is not judged.
         let g = gate(
-            &slow("mag_q15", "avx2"),
-            &limits_with(r#""mag_q15": {"avx2": {"status": "release"}}"#),
-        );
-        assert_eq!(g.findings.len(), 1, "{:?}", g.findings);
-        let g = gate(
-            &slow("mag", "simd128"),
-            &limits_with(r#""mag": {"simd128": {"status": "release"}}"#),
-        );
-        assert_eq!(g.findings.len(), 1, "{:?}", g.findings);
-        let g = gate(
-            &slow("mag_q15", "simd128"),
-            &limits_with(r#""mag_q15": {"simd128": {"status": "info", "waiver": "D3352"}}"#),
+            &slow("mag_scalar", "avx2"),
+            &limits_with(r#""mag_scalar": {"avx2": {"status": "info", "waiver": "D3409"}}"#),
         );
         assert!(g.findings.is_empty(), "{:?}", g.findings);
         assert_eq!(g.judged, 0);
+        // A proxy entry without an entry in benches/limits.json fails, as at every level.
+        let g = gate(
+            &slow("mag_scalar", "scalar-a72"),
+            &limits_with(r#""x": {}"#),
+        );
+        assert_eq!(g.findings.len(), 1, "{:?}", g.findings);
+        // The levels with the vectorizers off stay information.
+        let g = gate(
+            &slow("mag_scalar", "avx2-novec"),
+            &limits_with(r#""x": {}"#),
+        );
+        assert!(g.findings.is_empty(), "{:?}", g.findings);
     }
 
     #[test]
-    fn d321_leaves_out_a_fixed_point_pair_at_simd128_only() {
-        // The SIMD path slower than its scalar on both models.
+    fn d321_judges_a_fixed_point_pair_at_simd128() {
+        // D3411 (reverses D3352): the SIMD path slower than its scalar on both models.
         let slow = |k: &str, level: &str| {
             results(
                 &[
@@ -1865,19 +1859,28 @@ mod tests {
                 level,
             )
         };
-        let o = judge_scalars(&slow("mag_q15", "simd128"), "{}", OPEN, false).unwrap();
-        assert!(o.findings.is_empty(), "{:?}", o.findings);
-        assert_eq!(o.judged, 0);
-        let o = judge_scalars(&slow("mag_q15", "avx2"), "{}", OPEN, false).unwrap();
-        assert_eq!((o.judged, o.findings.len()), (1, 1), "{:?}", o.findings);
-        let o = judge_scalars(&slow("mag", "simd128"), "{}", OPEN, false).unwrap();
-        assert_eq!((o.judged, o.findings.len()), (1, 1), "{:?}", o.findings);
-        // A `cycle_waiver` on a pair that D321 does not judge is a finding.
+        for (k, level) in [
+            ("mag_q15", "simd128"),
+            ("mag_q15", "avx2"),
+            ("mag", "simd128"),
+        ] {
+            let o = judge_scalars(&slow(k, level), "{}", OPEN, false).unwrap();
+            assert_eq!(
+                (o.judged, o.findings.len()),
+                (1, 1),
+                "{k} at {level}: {:?}",
+                o.findings
+            );
+        }
+        // A `cycle_waiver` that names its open item covers it.
         let waived =
             r#"{"mag_q15": {"simd128": {"status": "info", "cycle_waiver": "open item I30-9"}}}"#;
         let o = judge_scalars(&slow("mag_q15", "simd128"), waived, OPEN, false).unwrap();
-        assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
-        assert!(o.findings[0].message.contains(FIXED_POINT_DECISION));
+        assert!(o.findings.is_empty(), "{:?}", o.findings);
+        assert_eq!(o.waived.len(), 1);
+        // The proxy has no SIMD entries: D321 does not apply there.
+        let o = judge_scalars(&slow("mag", "scalar-a72"), "{}", OPEN, false).unwrap();
+        assert_eq!(o.judged, 0);
     }
 
     #[test]

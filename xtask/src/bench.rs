@@ -560,43 +560,6 @@ pub fn is_kernel_entry(entry: &str) -> bool {
     KERNELS.iter().any(|s| s.name == entry && s.kernel)
 }
 
-/// The number format of the samples a kernel entry processes.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Arithmetic {
-    /// Floating point: the `f32` and `C32` kernels, the conversions between them and bytes or
-    /// 16-bit integers (`convert_cs8`, `convert_out_cs16`), and the entries on bytes or bits
-    /// only (protocol coders, CRCs).
-    Float,
-    /// Fixed point: a `Q15` or `CQ15` kernel, or a conversion that produces or consumes `Q15` or
-    /// `CQ15` (`convert_cq15_cs8`).
-    Fixed,
-}
-
-impl KernelSpec {
-    /// The number format of the samples of the entry. The kernel names of the library mark the
-    /// fixed-point sample types by a word of their own (`q15` for `Q15`, `cq15` for `CQ15`,
-    /// anywhere in the name: `mag_q15`, `convert_cq15_cs8`, `fft_cq15_1024_scalar`); a
-    /// floating-point kernel has none (`f32` and `C32` are the unmarked default, or `c32`/`f32`).
-    #[must_use]
-    pub fn arithmetic(&self) -> Arithmetic {
-        if self.name.split('_').any(|w| w == "q15" || w == "cq15") {
-            Arithmetic::Fixed
-        } else {
-            Arithmetic::Float
-        }
-    }
-}
-
-/// The number format of the entry `entry` of [`KERNELS`] ([`KernelSpec::arithmetic`]); `None`
-/// for a name the table does not have.
-#[must_use]
-pub fn arithmetic_of(entry: &str) -> Option<Arithmetic> {
-    KERNELS
-        .iter()
-        .find(|s| s.name == entry)
-        .map(KernelSpec::arithmetic)
-}
-
 /// The kernels of the benchmark table, in report order.
 pub static KERNELS: [KernelSpec; 306] = [
     spec("convert_cs8", Family::Volk),
@@ -1399,14 +1362,32 @@ pub fn own_build_level(plan: &LevelPlan) -> Option<&'static str> {
     }
 }
 
-/// Whether the records of `level` are information that no gate judges: the levels of O6b
-/// ([`LevelRole::Proxy`] until the proxy is judged in step 4 of O6b, open item IO6-1, and
-/// [`LevelRole::VectorizerOff`], a figure of the overview page).
+/// Whether the records of `level` are information that no gate judges: the levels of
+/// [`LevelRole::VectorizerOff`] (the gain of the vectorisation, a figure of the overview page).
+/// The proxy ([`LevelRole::Proxy`]) is judged like a SIMD level since step 4 of O6b (D3410).
 #[must_use]
 pub fn information_level(level: &str) -> bool {
     PLANS
         .iter()
-        .any(|p| p.level == level && p.role != LevelRole::Simd)
+        .any(|p| p.level == level && matches!(p.role, LevelRole::VectorizerOff(_)))
+}
+
+/// Whether `level` is a level of [`PLANS`] that measures SIMD code ([`LevelRole::Simd`]): `sse2`
+/// to `avx512`, `avx2-runtime`, `neon` and `simd128`.
+#[must_use]
+pub fn simd_level(level: &str) -> bool {
+    PLANS
+        .iter()
+        .any(|p| p.level == level && p.role == LevelRole::Simd)
+}
+
+/// Whether `entry` is a scalar entry of [`KERNELS`] (`<kernel>_scalar`,
+/// [`Family::is_scalar_entry`]); `false` for a name the table does not have.
+#[must_use]
+pub fn is_scalar_entry(entry: &str) -> bool {
+    KERNELS
+        .iter()
+        .any(|s| s.name == entry && s.family.is_scalar_entry())
 }
 
 /// The SIMD level of the code that an entry measures at `plan`'s level: [`SimdLevel::Scalar`]
@@ -3256,51 +3237,6 @@ mod tests {
     }
 
     #[test]
-    fn the_arithmetic_of_an_entry_follows_its_sample_type() {
-        // The families that exist only for the fixed-point sample types are fixed point.
-        for s in KERNELS.iter().filter(|s| {
-            matches!(
-                s.family,
-                Family::Q15Own
-                    | Family::FftCq15
-                    | Family::FftCq15ScalarVsCmsis
-                    | Family::HilbertAirspyQ15
-            )
-        }) {
-            assert_eq!(s.arithmetic(), Arithmetic::Fixed, "{}", s.name);
-        }
-        // The f32 chain, including its conversions to and from bytes and 16-bit integers.
-        for k in [
-            "convert_cs8",
-            "convert_cu8",
-            "convert_cs16",
-            "convert_real_rs16",
-            "convert_out_cs8",
-            "convert_out_real_ru8",
-            "fft_1024",
-            "biquad_real",
-            "scramble_c32_b2",
-            "crc32",
-            "stereo_pll_scalar",
-        ] {
-            assert_eq!(arithmetic_of(k), Some(Arithmetic::Float), "{k}");
-        }
-        // The Q15 chain, including the conversions that produce CQ15.
-        for k in [
-            "convert_cq15_cs8",
-            "convert_cq15_cu8_scalar",
-            "mag_q15",
-            "fft_cq15_1024_default_scalar",
-            "real_to_complex_cq15",
-            "stereo_pll_q15_scalar",
-            "halfband_ref_shifted_cq15",
-        ] {
-            assert_eq!(arithmetic_of(k), Some(Arithmetic::Fixed), "{k}");
-        }
-        assert_eq!(arithmetic_of("no_such_entry"), None);
-    }
-
-    #[test]
     fn qemu_option_variables_are_recognised() {
         for name in ["QEMU_VERSION", "QEMU_LD_PREFIX", "QEMU_"] {
             assert!(
@@ -4475,13 +4411,29 @@ mod tests {
                 "b1 scalar at {level}"
             );
         }
+        // The scalar entries are information at the SIMD levels and judged on the proxy (D3409,
+        // D3410).
+        let simd = ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"];
         for (name, info) in [
             ("scramble_c32_b1", &["simd128"][..]),
             ("scramble_c32_b8", &["sse2", "simd128"][..]),
-            ("scramble_c32_b1_scalar", &[][..]),
-            ("scramble_c32_b8_scalar", &[][..]),
+            ("scramble_c32_b1_scalar", &simd[..]),
+            ("scramble_c32_b8_scalar", &simd[..]),
         ] {
-            for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
+            let levels: &[&str] = if name.ends_with("_scalar") {
+                &[
+                    "sse2",
+                    "sse4.2",
+                    "avx2",
+                    "avx512",
+                    "neon",
+                    "simd128",
+                    "scalar-a72",
+                ]
+            } else {
+                &simd
+            };
+            for &level in levels {
                 let limit = limits.get(name, level).unwrap();
                 // `scramble_c32_b8` at `avx512` is `release` again since D2820 (it was `dev` in
                 // cycles by D2746).
@@ -4500,14 +4452,26 @@ mod tests {
                 );
             }
         }
-        // `CQ15` at `bits = 8` stays information: CMSIS-DSP truncates to Q3.13 (D2092); at
-        // `simd128` every fixed-point entry is information by D3352, which its waiver names.
+        // `CQ15` at `bits = 8` stays information: CMSIS-DSP truncates to Q3.13 (D2092), on the
+        // proxy as well; the scalar entry at the SIMD levels is information by D3409, which its
+        // waiver names.
         for name in ["scramble_cq15_b8", "scramble_cq15_b8_scalar"] {
-            for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
-                let limit = limits.get(name, level).unwrap();
+            for level in [
+                "sse2",
+                "sse4.2",
+                "avx2",
+                "avx512",
+                "neon",
+                "simd128",
+                "scalar-a72",
+            ] {
+                let Some(limit) = limits.get(name, level) else {
+                    assert!(!name.ends_with("_scalar") && level == "scalar-a72");
+                    continue;
+                };
                 assert_eq!(limit.status, Status::Info, "{name} at {level}");
-                let reason = if level == "simd128" {
-                    "D3352"
+                let reason = if name.ends_with("_scalar") && level != "scalar-a72" {
+                    "D3409"
                 } else {
                     "reference does less work"
                 };
@@ -4998,7 +4962,7 @@ mod tests {
                     "{}",
                     spec.name
                 );
-                assert!(information_level(level));
+                assert!(!simd_level(level));
             }
             if !scalar_code(spec) {
                 continue;
@@ -5033,6 +4997,12 @@ mod tests {
         for level in ["avx2-novec", "neon-novec"] {
             assert!(plan(level).rustflags.contains(NO_VECTORIZER), "{level}");
         }
+        // The proxy is judged (D3410); the levels with the vectorizers off are information.
+        assert!(!information_level("scalar-a72"));
+        assert!(information_level("avx2-novec") && information_level("neon-novec"));
         assert!(!information_level("neon"));
+        assert!(simd_level("neon") && simd_level("simd128") && simd_level("avx2-runtime"));
+        assert!(is_scalar_entry("add_scalar") && is_scalar_entry("gauss_noise_q15_scalar"));
+        assert!(!is_scalar_entry("add") && !is_scalar_entry("crc32"));
     }
 }

@@ -1,5 +1,5 @@
 {
-  "_doc": "The expected vectorisation of every scalar kernel (cargo xtask vectorize --check, O6b, D3402): `vectorise`, or `recursion` (a recursion over the samples: an IIR filter, a control loop, a PLL; \"not vectorisable: recursion\", judged by its speed on the microcontroller proxy `scalar-a72` only). A kernel that is expected to vectorise and that LLVM does not vectorise (no loop and no SLP tree) at a level needs an `open` entry naming its open item; step 3 of O6b closes them.",
+  "_doc": "The expected vectorisation of every scalar kernel (cargo xtask vectorize --check, O6b, D3402, D3413): `vectorise`, or `recursion` (a recursion over the samples: an IIR filter, a control loop, a PLL; \"not vectorisable: recursion\", judged by its speed on the microcontroller proxy `scalar-a72` only). A kernel that is expected to vectorise needs an `open` entry naming its open item at a level where LLVM vectorises none of its loops but the copy of the filter history and no SLP tree, where it has only SLP trees and no `slp` entry, or where a loop of an `f32` sum stays scalar because LLVM may not reorder the additions. An `slp` entry states that the SLP trees carry the work at the level: the gain of the vectorisation of the kernel's scalar entry (cycles with the vectorizers off / on, reference model; `simd128` takes the smaller of `avx2` and `neon`) is at least 1.05. A stale `open` or `slp` entry fails the check.",
   "add C32": {
     "expect": "vectorise"
   },
@@ -25,7 +25,11 @@
     "expect": "vectorise"
   },
   "auto_notch": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-9",
+      "simd128": "open item IO6-9"
+    }
   },
   "biquad C32": {
     "expect": "recursion"
@@ -40,7 +44,11 @@
     "expect": "recursion"
   },
   "channelize C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-9",
+      "simd128": "open item IO6-9"
+    }
   },
   "convert C32": {
     "expect": "vectorise"
@@ -92,7 +100,11 @@
     "expect": "recursion"
   },
   "ddc C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-9",
+      "simd128": "open item IO6-9"
+    }
   },
   "ddc CQ15": {
     "expect": "vectorise"
@@ -110,28 +122,53 @@
     "expect": "vectorise"
   },
   "dot C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-9",
+      "simd128": "open item IO6-9"
+    }
   },
   "dot CQ15": {
     "expect": "vectorise"
   },
   "dot_complex C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-9",
+      "simd128": "open item IO6-9"
+    },
+    "slp": {
+      "neon": "SLP trees carry the work: gain of `dot_complex_scalar` 1.38 (`neon`)"
+    }
   },
   "dot_real Q15": {
     "expect": "vectorise"
   },
   "dot_real f32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-9",
+      "neon": "open item IO6-9",
+      "simd128": "open item IO6-9"
+    }
   },
   "duc C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-9",
+      "neon": "open item IO6-9",
+      "simd128": "open item IO6-9"
+    }
   },
   "duc CQ15": {
     "expect": "vectorise"
   },
   "equalize": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-9",
+      "simd128": "open item IO6-9"
+    }
   },
   "fft C32": {
     "expect": "vectorise"
@@ -140,25 +177,56 @@
     "expect": "vectorise"
   },
   "fir C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-9",
+      "simd128": "open item IO6-9"
+    }
   },
   "fir CQ15": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `fir_cq15_scalar` 3.87 (`avx2`)",
+      "neon": "SLP trees carry the work: gain of `fir_cq15_scalar` 1.49 (`neon`)",
+      "simd128": "SLP trees carry the work: gain of `fir_cq15_scalar` 1.49 (`avx2` and `neon`, the smaller)"
+    }
   },
   "fir_decimate C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-9",
+      "simd128": "open item IO6-9"
+    }
   },
   "fir_decimate CQ15": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "simd128": "open item IO6-10"
+    }
   },
   "fir_interpolate C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-9",
+      "neon": "open item IO6-9",
+      "simd128": "open item IO6-9"
+    }
   },
   "fir_interpolate CQ15": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "slp": {
+      "simd128": "SLP trees carry the work: gain of `fir_interpolate_cq15_scalar` 1.10 (`avx2` and `neon`, the smaller)"
+    }
   },
   "fir_interpolate_real Q15": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "neon": "open item IO6-10",
+      "simd128": "open item IO6-10"
+    },
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `fir_interpolate_real_q15_scalar` 1.65 (`avx2`)"
+    }
   },
   "fm_demod C32": {
     "expect": "recursion"
@@ -173,12 +241,18 @@
     "expect": "vectorise"
   },
   "gauss_noise C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-10",
+      "neon": "open item IO6-10",
+      "simd128": "open item IO6-10"
+    }
   },
   "gauss_noise CQ15": {
     "expect": "vectorise",
     "open": {
       "avx2": "open item IO6-3",
+      "neon": "open item IO6-10",
       "simd128": "open item IO6-3"
     }
   },
@@ -186,11 +260,17 @@
     "expect": "vectorise",
     "open": {
       "avx2": "open item IO6-3",
+      "neon": "open item IO6-10",
       "simd128": "open item IO6-3"
     }
   },
   "gauss_noise f32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-10",
+      "neon": "open item IO6-10",
+      "simd128": "open item IO6-10"
+    }
   },
   "halfband_decimate C32": {
     "expect": "vectorise"
@@ -273,6 +353,7 @@
   "quad_demod C32": {
     "expect": "vectorise",
     "open": {
+      "avx2": "open item IO6-10",
       "neon": "open item IO6-3",
       "simd128": "open item IO6-3"
     }
@@ -288,7 +369,9 @@
   "rds_shape": {
     "expect": "vectorise",
     "open": {
-      "neon": "open item IO6-3"
+      "avx2": "open item IO6-10",
+      "neon": "open item IO6-3",
+      "simd128": "open item IO6-10"
     }
   },
   "real_to_complex C32": {
@@ -298,16 +381,38 @@
     "expect": "vectorise"
   },
   "resample C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `resample_scalar` 1.91 (`avx2`)",
+      "neon": "SLP trees carry the work: gain of `resample_scalar` 1.13 (`neon`)",
+      "simd128": "SLP trees carry the work: gain of `resample_scalar` 1.13 (`avx2` and `neon`, the smaller)"
+    }
   },
   "resample CQ15": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "neon": "open item IO6-10",
+      "simd128": "open item IO6-10"
+    },
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `resample_cq15_scalar` 1.49 (`avx2`)"
+    }
   },
   "resample_real Q15": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-10",
+      "neon": "open item IO6-10",
+      "simd128": "open item IO6-10"
+    }
   },
   "resample_real f32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "avx2": "open item IO6-10",
+      "neon": "open item IO6-10",
+      "simd128": "open item IO6-10"
+    }
   },
   "rfft": {
     "expect": "vectorise"
@@ -340,10 +445,16 @@
     "expect": "recursion"
   },
   "stereo_encode": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "neon": "open item IO6-10"
+    }
   },
   "stereo_encode_rds": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "neon": "open item IO6-10"
+    }
   },
   "stereo_matrix C32": {
     "expect": "vectorise"

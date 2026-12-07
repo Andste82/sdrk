@@ -15,17 +15,24 @@
 //! `alloc` and `std` are not its code. Per loop the report gives whether it was vectorised, the
 //! vectorization factor and the interleave count, or the reasons LLVM gives why not; per kernel
 //! also the number of SLP-vectorised trees. The status of a kernel: `vectorised` (at least one
-//! loop), `slp` (no loop, but SLP trees), `scalar` (neither). Which loop is the hot one the report
-//! cannot tell; the gain of the vectorisation in cycles (the levels `avx2-novec` and
-//! `neon-novec` of `cargo measure`) tells how much the vectorised code matters.
+//! loop that carries work, that is outside the copy of the filter history,
+//! [`HOUSEKEEPING`]), `slp` (no such loop, but SLP trees), `scalar` (neither). Which loop is the
+//! hot one the report cannot tell in general; two rules keep a scalar hot loop from passing
+//! silently (D3413): an `slp` status passes only with an `slp` entry that states why the SLP
+//! trees carry the work at the level (the gain of the vectorisation, cycles with the vectorizers
+//! off / on of the levels `avx2-novec` and `neon-novec`, at least 1.05 on the reference model),
+//! and a loop left scalar because LLVM may not reorder its floating-point operations (an `f32`
+//! sum in order, [`ORDERED_SUM`]) needs an `open` entry naming its open item even when another
+//! loop of the kernel vectorises.
 //!
 //! `benches/vectorize.json` states per kernel what is expected: `vectorise`, or `recursion` (the
 //! kernel is a recursion over its samples, "not vectorisable: recursion"; judged by its speed on
 //! the microcontroller proxy `scalar-a72` only). `--check` fails when a kernel that is expected to
-//! vectorise is `scalar` at a level without an `open` entry naming its open item, when an
-//! `open` entry is stale, when a kernel of the build has no expectation, or when an expectation
-//! names no kernel of the build. The report is written to `target/vectorize/report.json`;
-//! `--write` also writes it to `benches/results/vectorize.json` (the committed record).
+//! vectorise is `scalar`, is `slp` without an `slp` entry, or has a loop of an ordered `f32` sum at
+//! a level without an `open` entry naming its open item, when an `open` or `slp` entry is stale,
+//! when a kernel of the build has no expectation, or when an expectation names no kernel of the
+//! build. The report is written to `target/vectorize/report.json`; `--write` also writes it to
+//! `benches/results/vectorize.json` (the committed record).
 #![allow(clippy::print_stdout, clippy::print_stderr)]
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -363,6 +370,21 @@ fn own_code(demangled: &str) -> bool {
     head.starts_with("sdrk_core::") || head.starts_with("vecprobe::")
 }
 
+/// The functions whose loops do no work per sample: the copy of the last inputs into the history
+/// of a filter (once per call, of the length of the filter). A vectorised loop there does not
+/// make a kernel `vectorised` (D3413).
+pub const HOUSEKEEPING: [&str; 1] = ["sdrk_core::kernels::filter::update_history"];
+
+/// LLVM's reason for a loop of floating-point operations whose order it may not change: an `f32`
+/// sum kept in order, left scalar (D3413).
+pub const ORDERED_SUM: &str = "cannot prove it is safe to reorder floating-point operations";
+
+/// Whether `function` (demangled) is one of [`HOUSEKEEPING`].
+fn housekeeping(function: &str) -> bool {
+    let head = function.trim_start_matches('<');
+    HOUSEKEEPING.iter().any(|h| head.starts_with(h))
+}
+
 /// One loop of a kernel at a level.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Loop {
@@ -389,13 +411,27 @@ impl KernelReport {
     /// `vectorised`, `slp` or `scalar`.
     #[must_use]
     pub fn status(&self) -> &'static str {
-        if self.loops.iter().any(|l| l.vectorised.is_some()) {
+        if self
+            .loops
+            .iter()
+            .any(|l| l.vectorised.is_some() && !housekeeping(&l.function))
+        {
             "vectorised"
         } else if self.slp > 0 {
             "slp"
         } else {
             "scalar"
         }
+    }
+
+    /// Whether a loop of the kernel is an `f32` sum that LLVM keeps in order ([`ORDERED_SUM`]).
+    #[must_use]
+    pub fn ordered_sum(&self) -> bool {
+        self.loops.iter().any(|l| {
+            l.vectorised.is_none()
+                && !housekeeping(&l.function)
+                && l.reasons.iter().any(|r| r.contains(ORDERED_SUM))
+        })
     }
 
     fn json(&self) -> Value {
@@ -704,8 +740,12 @@ fn newest(dir: &Path, prefix: &str, suffix: &str) -> anyhow::Result<PathBuf> {
 pub struct Expectation {
     /// `vectorise` or `recursion`.
     pub expect: String,
-    /// Per level, the open item of a kernel that is expected to vectorise and does not yet.
+    /// Per level, the open item of a kernel that is expected to vectorise and does not yet
+    /// (status `scalar`, `slp` without an [`Expectation::slp`] entry, or an ordered `f32` sum).
     pub open: BTreeMap<String, String>,
+    /// Per level, why the SLP trees of a kernel whose status is `slp` carry its work (its gain of
+    /// the vectorisation).
+    pub slp: BTreeMap<String, String>,
 }
 
 /// Parses [`EXPECTATIONS`].
@@ -726,20 +766,24 @@ pub fn parse_expectations(text: &str) -> anyhow::Result<BTreeMap<String, Expecta
             .ok_or_else(|| {
                 anyhow!("{EXPECTATIONS}: `{k}` needs `expect`: `vectorise` or `recursion`")
             })?;
-        let mut open = BTreeMap::new();
-        if let Some(o) = e.get("open").and_then(Value::as_object) {
-            for (level, text) in o {
-                let text = text.as_str().ok_or_else(|| {
-                    anyhow!("{EXPECTATIONS}: `{k}.open.{level}` must be a string")
-                })?;
-                open.insert(level.clone(), text.to_string());
+        let per_level = |field: &str| -> anyhow::Result<BTreeMap<String, String>> {
+            let mut m = BTreeMap::new();
+            if let Some(o) = e.get(field).and_then(Value::as_object) {
+                for (level, text) in o {
+                    let text = text.as_str().ok_or_else(|| {
+                        anyhow!("{EXPECTATIONS}: `{k}.{field}.{level}` must be a string")
+                    })?;
+                    m.insert(level.clone(), text.to_string());
+                }
             }
-        }
+            Ok(m)
+        };
         out.insert(
             k.clone(),
             Expectation {
                 expect: expect.to_string(),
-                open,
+                open: per_level("open")?,
+                slp: per_level("slp")?,
             },
         );
     }
@@ -749,6 +793,10 @@ pub fn parse_expectations(text: &str) -> anyhow::Result<BTreeMap<String, Expecta
 /// The findings of the check: the report of every level in `report` against `expectations`,
 /// with the open items of `open_items` (`docs/open-items.md`).
 #[must_use]
+#[allow(
+    clippy::large_stack_frames,
+    reason = "one pass over the report and the expectations; xtask is a host tool"
+)]
 pub fn check(
     report: &BTreeMap<String, BTreeMap<String, KernelReport>>,
     expectations: &BTreeMap<String, Expectation>,
@@ -765,20 +813,49 @@ pub fn check(
                 ));
                 continue;
             };
-            let vectorised = r.status() != "scalar";
+            let status = r.status();
             let open = e.open.get(level);
-            match (e.expect.as_str(), vectorised, open) {
-                ("vectorise", false, None) => findings.push(format!(
-                    "`{kernel}` at `{level}`: expected to vectorise, but LLVM vectorised none of its {} loops and no SLP tree (D3402)",
+            let slp = e.slp.get(level);
+            if e.expect == "recursion" {
+                if open.is_some() || slp.is_some() {
+                    findings.push(format!(
+                        "`{kernel}` is a recursion: an `open` or `slp` entry at `{level}` means nothing"
+                    ));
+                }
+                continue;
+            }
+            // Why the kernel needs an `open` entry at the level (D3402, D3413), if it does.
+            let cause = if status == "scalar" {
+                Some(format!(
+                    "LLVM vectorised none of its {} loops (but the copy of the history) and no SLP tree",
                     r.loops.len()
+                ))
+            } else if status == "slp" && slp.is_none() {
+                Some(format!(
+                    "LLVM vectorised none of its {} loops (but the copy of the history), only SLP trees, and no `slp` entry states that they carry the work",
+                    r.loops.len()
+                ))
+            } else if r.ordered_sum() {
+                Some(
+                    "a loop of an `f32` sum stays scalar: LLVM may not reorder its additions"
+                        .to_string(),
+                )
+            } else {
+                None
+            };
+            match (cause, open) {
+                (Some(cause), None) => findings.push(format!(
+                    "`{kernel}` at `{level}`: expected to vectorise, but {cause} (D3402, D3413)"
                 )),
-                ("vectorise", true, Some(_)) => findings.push(format!(
+                (None, Some(_)) => findings.push(format!(
                     "`{kernel}` at `{level}` vectorises now: remove its `open` entry in {EXPECTATIONS} and close the open item"
                 )),
-                ("recursion", _, Some(_)) => findings.push(format!(
-                    "`{kernel}` is a recursion: an `open` entry at `{level}` means nothing"
-                )),
                 _ => {}
+            }
+            if slp.is_some() && status != "slp" {
+                findings.push(format!(
+                    "`{kernel}` at `{level}` is `{status}`, not `slp`: remove its `slp` entry in {EXPECTATIONS}"
+                ));
             }
             if let Some(text) = open {
                 let ids: Vec<&str> = text
@@ -1041,14 +1118,37 @@ Args:
     }
 
     fn report(status: &str) -> BTreeMap<String, BTreeMap<String, KernelReport>> {
+        let vectorised = |function: &str| Loop {
+            function: function.into(),
+            location: ("x".into(), 1, 1),
+            vectorised: Some(("4".into(), 2)),
+            reasons: BTreeSet::new(),
+        };
+        let ordered = Loop {
+            function: "sum".into(),
+            location: ("x".into(), 2, 1),
+            vectorised: None,
+            reasons: BTreeSet::from([format!("loop not vectorized: {ORDERED_SUM}")]),
+        };
         let r = match status {
             "vectorised" => KernelReport {
-                loops: vec![Loop {
-                    function: "f".into(),
-                    location: ("x".into(), 1, 1),
-                    vectorised: Some(("4".into(), 2)),
-                    reasons: BTreeSet::new(),
-                }],
+                loops: vec![vectorised("f")],
+                slp: 0,
+            },
+            // Only the copy of the history vectorises: not `vectorised`.
+            "history" => KernelReport {
+                loops: vec![vectorised(
+                    "sdrk_core::kernels::filter::update_history::<sdrk_core::types::Q15>",
+                )],
+                slp: 0,
+            },
+            "slp" => KernelReport {
+                loops: Vec::new(),
+                slp: 3,
+            },
+            // A loop vectorises, the `f32` sum does not.
+            "ordered" => KernelReport {
+                loops: vec![vectorised("f"), ordered],
                 slp: 0,
             },
             _ => KernelReport::default(),
@@ -1080,6 +1180,34 @@ Args:
         let stale = e(r#"{"k C32": {"expect": "recursion"}, "gone": {"expect": "recursion"}}"#);
         assert_eq!(check(&report("scalar"), &stale, "").len(), 1);
         assert!(parse_expectations(r#"{"k": {"expect": "maybe"}}"#).is_err());
+    }
+
+    #[test]
+    fn a_scalar_hot_loop_does_not_pass_behind_the_history_copy_slp_trees_or_another_loop() {
+        let e = |json: &str| parse_expectations(json).unwrap();
+        let items = "| O6b | IO6-9: x |";
+        let plain = e(r#"{"k C32": {"expect": "vectorise"}}"#);
+        // The copy of the history alone is no vectorisation.
+        assert_eq!(report("history")["neon"]["k C32"].status(), "scalar");
+        assert_eq!(check(&report("history"), &plain, items).len(), 1);
+        // SLP trees pass only with an `slp` entry, or an `open` entry.
+        assert_eq!(check(&report("slp"), &plain, items).len(), 1);
+        let slp = e(r#"{"k C32": {"expect": "vectorise", "slp": {"neon": "gain 1.5"}}}"#);
+        assert_eq!(check(&report("slp"), &slp, items), Vec::<String>::new());
+        let open = e(r#"{"k C32": {"expect": "vectorise", "open": {"neon": "open item IO6-9"}}}"#);
+        assert_eq!(check(&report("slp"), &open, items), Vec::<String>::new());
+        // A stale `slp` entry is a finding.
+        assert_eq!(check(&report("vectorised"), &slp, items).len(), 1);
+        // An ordered `f32` sum needs an `open` entry even when another loop vectorises.
+        assert_eq!(report("ordered")["neon"]["k C32"].status(), "vectorised");
+        assert_eq!(check(&report("ordered"), &plain, items).len(), 1);
+        assert_eq!(
+            check(&report("ordered"), &open, items),
+            Vec::<String>::new()
+        );
+        // A recursion takes neither entry.
+        let rec = e(r#"{"k C32": {"expect": "recursion", "slp": {"neon": "x"}}}"#);
+        assert_eq!(check(&report("scalar"), &rec, items).len(), 1);
     }
 
     #[test]

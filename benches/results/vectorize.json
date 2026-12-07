@@ -347,23 +347,6 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
-            "location": "src/scalar/convert.rs:286:14",
-            "reasons": [
-              "loop not vectorized: call instruction cannot be vectorized",
-              "loop not vectorized: instruction cannot be vectorized"
-            ],
-            "vectorised": false
-          },
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
-            "location": "src/scalar/convert.rs:286:39",
-            "reasons": [
-              "loop not vectorized: call instruction cannot be vectorized"
-            ],
-            "vectorised": false
-          },
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
             "location": "src/scalar/convert.rs:288:14",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
@@ -373,7 +356,24 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
-            "location": "src/scalar/convert.rs:288:43",
+            "location": "src/scalar/convert.rs:288:39",
+            "reasons": [
+              "loop not vectorized: call instruction cannot be vectorized"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
+            "location": "src/scalar/convert.rs:290:14",
+            "reasons": [
+              "loop not vectorized: call instruction cannot be vectorized",
+              "loop not vectorized: instruction cannot be vectorized"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
+            "location": "src/scalar/convert.rs:290:43",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized"
             ],
@@ -402,23 +402,6 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
-            "location": "src/scalar/convert.rs:286:14",
-            "reasons": [
-              "loop not vectorized: call instruction cannot be vectorized",
-              "loop not vectorized: instruction cannot be vectorized"
-            ],
-            "vectorised": false
-          },
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
-            "location": "src/scalar/convert.rs:286:39",
-            "reasons": [
-              "loop not vectorized: call instruction cannot be vectorized"
-            ],
-            "vectorised": false
-          },
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
             "location": "src/scalar/convert.rs:288:14",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
@@ -428,7 +411,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
-            "location": "src/scalar/convert.rs:288:43",
+            "location": "src/scalar/convert.rs:288:39",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized"
             ],
@@ -436,7 +419,24 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
-            "location": "src/scalar/convert.rs:323:61",
+            "location": "src/scalar/convert.rs:290:14",
+            "reasons": [
+              "loop not vectorized: call instruction cannot be vectorized",
+              "loop not vectorized: instruction cannot be vectorized"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
+            "location": "src/scalar/convert.rs:290:43",
+            "reasons": [
+              "loop not vectorized: call instruction cannot be vectorized"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
+            "location": "src/scalar/convert.rs:325:61",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized"
             ],
@@ -593,7 +593,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<sdrk_core::types::Q15>>::convert_real",
-            "location": "src/scalar/convert.rs:337:18",
+            "location": "src/scalar/convert.rs:339:18",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
               "loop not vectorized: instruction cannot be vectorized"
@@ -602,7 +602,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<sdrk_core::types::Q15>>::convert_real",
-            "location": "src/scalar/convert.rs:378:58",
+            "location": "src/scalar/convert.rs:380:58",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized"
             ],
@@ -631,7 +631,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<f32>>::convert_real",
-            "location": "src/scalar/convert.rs:337:18",
+            "location": "src/scalar/convert.rs:339:18",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
               "loop not vectorized: instruction cannot be vectorized"
@@ -2773,7 +2773,7 @@
           }
         ],
         "slp_trees": 2,
-        "status": "vectorised"
+        "status": "slp"
       },
       "fm_demod C32": {
         "loops": [
@@ -4135,7 +4135,7 @@
           }
         ],
         "slp_trees": 5,
-        "status": "vectorised"
+        "status": "slp"
       },
       "resample_real f32": {
         "loops": [
@@ -4275,7 +4275,7 @@
           }
         ],
         "slp_trees": 10,
-        "status": "vectorised"
+        "status": "slp"
       },
       "rfft": {
         "loops": [
@@ -4998,23 +4998,6 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
-            "location": "src/scalar/convert.rs:286:14",
-            "reasons": [
-              "loop not vectorized: call instruction cannot be vectorized",
-              "loop not vectorized: instruction cannot be vectorized"
-            ],
-            "vectorised": false
-          },
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
-            "location": "src/scalar/convert.rs:286:39",
-            "reasons": [
-              "loop not vectorized: call instruction cannot be vectorized"
-            ],
-            "vectorised": false
-          },
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
             "location": "src/scalar/convert.rs:288:14",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
@@ -5024,7 +5007,24 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
-            "location": "src/scalar/convert.rs:288:43",
+            "location": "src/scalar/convert.rs:288:39",
+            "reasons": [
+              "loop not vectorized: call instruction cannot be vectorized"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
+            "location": "src/scalar/convert.rs:290:14",
+            "reasons": [
+              "loop not vectorized: call instruction cannot be vectorized",
+              "loop not vectorized: instruction cannot be vectorized"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
+            "location": "src/scalar/convert.rs:290:43",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized"
             ],
@@ -5053,23 +5053,6 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
-            "location": "src/scalar/convert.rs:286:14",
-            "reasons": [
-              "loop not vectorized: call instruction cannot be vectorized",
-              "loop not vectorized: instruction cannot be vectorized"
-            ],
-            "vectorised": false
-          },
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
-            "location": "src/scalar/convert.rs:286:39",
-            "reasons": [
-              "loop not vectorized: call instruction cannot be vectorized"
-            ],
-            "vectorised": false
-          },
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
             "location": "src/scalar/convert.rs:288:14",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
@@ -5079,7 +5062,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
-            "location": "src/scalar/convert.rs:288:43",
+            "location": "src/scalar/convert.rs:288:39",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized"
             ],
@@ -5087,7 +5070,24 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
-            "location": "src/scalar/convert.rs:323:61",
+            "location": "src/scalar/convert.rs:290:14",
+            "reasons": [
+              "loop not vectorized: call instruction cannot be vectorized",
+              "loop not vectorized: instruction cannot be vectorized"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
+            "location": "src/scalar/convert.rs:290:43",
+            "reasons": [
+              "loop not vectorized: call instruction cannot be vectorized"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
+            "location": "src/scalar/convert.rs:325:61",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized"
             ],
@@ -5230,7 +5230,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<sdrk_core::types::Q15>>::convert_real",
-            "location": "src/scalar/convert.rs:337:18",
+            "location": "src/scalar/convert.rs:339:18",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
               "loop not vectorized: instruction cannot be vectorized"
@@ -5239,7 +5239,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<sdrk_core::types::Q15>>::convert_real",
-            "location": "src/scalar/convert.rs:378:58",
+            "location": "src/scalar/convert.rs:380:58",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized"
             ],
@@ -5268,7 +5268,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<f32>>::convert_real",
-            "location": "src/scalar/convert.rs:337:18",
+            "location": "src/scalar/convert.rs:339:18",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
               "loop not vectorized: instruction cannot be vectorized"
@@ -7363,7 +7363,7 @@
           }
         ],
         "slp_trees": 1,
-        "status": "vectorised"
+        "status": "slp"
       },
       "fm_demod C32": {
         "loops": [
@@ -8762,7 +8762,7 @@
           }
         ],
         "slp_trees": 7,
-        "status": "vectorised"
+        "status": "slp"
       },
       "resample_real f32": {
         "loops": [
@@ -8892,7 +8892,7 @@
           }
         ],
         "slp_trees": 18,
-        "status": "vectorised"
+        "status": "slp"
       },
       "rfft": {
         "loops": [
@@ -9635,23 +9635,6 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
-            "location": "src/scalar/convert.rs:286:14",
-            "reasons": [
-              "loop not vectorized: call instruction cannot be vectorized",
-              "loop not vectorized: instruction cannot be vectorized"
-            ],
-            "vectorised": false
-          },
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
-            "location": "src/scalar/convert.rs:286:39",
-            "reasons": [
-              "loop not vectorized: call instruction cannot be vectorized"
-            ],
-            "vectorised": false
-          },
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
             "location": "src/scalar/convert.rs:288:14",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
@@ -9661,7 +9644,24 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
-            "location": "src/scalar/convert.rs:288:43",
+            "location": "src/scalar/convert.rs:288:39",
+            "reasons": [
+              "loop not vectorized: call instruction cannot be vectorized"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
+            "location": "src/scalar/convert.rs:290:14",
+            "reasons": [
+              "loop not vectorized: call instruction cannot be vectorized",
+              "loop not vectorized: instruction cannot be vectorized"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<num_complex::Complex<f32>>>::convert",
+            "location": "src/scalar/convert.rs:290:43",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized"
             ],
@@ -9690,23 +9690,6 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
-            "location": "src/scalar/convert.rs:286:14",
-            "reasons": [
-              "loop not vectorized: call instruction cannot be vectorized",
-              "loop not vectorized: instruction cannot be vectorized"
-            ],
-            "vectorised": false
-          },
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
-            "location": "src/scalar/convert.rs:286:39",
-            "reasons": [
-              "loop not vectorized: call instruction cannot be vectorized"
-            ],
-            "vectorised": false
-          },
-          {
-            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
             "location": "src/scalar/convert.rs:288:14",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
@@ -9716,7 +9699,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
-            "location": "src/scalar/convert.rs:288:43",
+            "location": "src/scalar/convert.rs:288:39",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized"
             ],
@@ -9724,7 +9707,24 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
-            "location": "src/scalar/convert.rs:323:61",
+            "location": "src/scalar/convert.rs:290:14",
+            "reasons": [
+              "loop not vectorized: call instruction cannot be vectorized",
+              "loop not vectorized: instruction cannot be vectorized"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
+            "location": "src/scalar/convert.rs:290:43",
+            "reasons": [
+              "loop not vectorized: call instruction cannot be vectorized"
+            ],
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::Convert<sdrk_core::types::CQ15>>::convert",
+            "location": "src/scalar/convert.rs:325:61",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized"
             ],
@@ -9864,7 +9864,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<sdrk_core::types::Q15>>::convert_real",
-            "location": "src/scalar/convert.rs:337:18",
+            "location": "src/scalar/convert.rs:339:18",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
               "loop not vectorized: instruction cannot be vectorized"
@@ -9873,7 +9873,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<sdrk_core::types::Q15>>::convert_real",
-            "location": "src/scalar/convert.rs:378:58",
+            "location": "src/scalar/convert.rs:380:58",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized"
             ],
@@ -9902,7 +9902,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::convert::ConvertReal<f32>>::convert_real",
-            "location": "src/scalar/convert.rs:337:18",
+            "location": "src/scalar/convert.rs:339:18",
             "reasons": [
               "loop not vectorized: call instruction cannot be vectorized",
               "loop not vectorized: instruction cannot be vectorized"
@@ -12000,7 +12000,7 @@
           }
         ],
         "slp_trees": 0,
-        "status": "vectorised"
+        "status": "scalar"
       },
       "fm_demod C32": {
         "loops": [
@@ -13404,7 +13404,7 @@
           }
         ],
         "slp_trees": 6,
-        "status": "vectorised"
+        "status": "slp"
       },
       "resample_real f32": {
         "loops": [
@@ -13531,7 +13531,7 @@
           }
         ],
         "slp_trees": 18,
-        "status": "vectorised"
+        "status": "slp"
       },
       "rfft": {
         "loops": [

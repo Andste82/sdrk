@@ -39,7 +39,7 @@ impl Direct {
     }
 
     /// Converts all values of `input` to `out` (as many as both hold) with the formulas of
-    /// [`ToF32`]: every result is exact in `f32` (`x * 2^-15`, `x * 2^-7`, `u * 2^-7 - 255/256`),
+    /// [`ToF32`]: every result is exact in `f32` (`x * 2^-15`, `x * 2^-7`, `(2u - 255) * 2^-8`),
     /// so these give the same bits.
     fn to_f32(self, input: &[u8], out: &mut [f32]) {
         const INV_128: f32 = 1.0 / 128.0;
@@ -92,13 +92,15 @@ impl Direct {
     }
 }
 
-/// `cu8` values to `f32` as `u * 2^-7 - 255/256`, the form of every target (O6b): one
-/// conversion, one product and one difference per value. The form through `i16`,
-/// `(2u - 255) * 2^-8`, was taken on AArch64 with NEON for its vector loop; as a scalar loop it
-/// has one integer instruction more per value.
+/// `cu8` values to `f32` as `(2u - 255) * 2^-8`, the form of every target (O6b; the same bits
+/// as `u * 2^-7 - 255/256`: both are exact). It was AArch64's form; the other form simulated
+/// slower on the microcontroller proxy `scalar-a72` (`cortex-a72` 8.197 against 8.183 cycles
+/// per sample of `convert_cu8_scalar`, `cortex-a76` 8.157 against 8.153; CI runs 47784730250
+/// and 47776125843), and a scalar change must not make the proxy slower. The vector loop on
+/// x86 is slower in this form (more shuffles), which the vectorisation gain shows.
 fn u8_to_f32(input: &[u8], out: &mut [f32]) {
     for (o, &b) in out.iter_mut().zip(input) {
-        *o = f32::from(b) * (1.0 / 128.0) - 255.0 / 256.0;
+        *o = f32::from(2 * i16::from(b) - 255) * (1.0 / 256.0);
     }
 }
 

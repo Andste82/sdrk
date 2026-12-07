@@ -302,9 +302,9 @@ impl<const B: usize> Grid<B> {
     /// cycles plus mispredictions (D1611): for 256-QAM and 1024-QAM [`Grid::by_index`] on every
     /// target (its tree of 15 or 31 selects per axis and the level table, whose bound check
     /// stays a jump, simulated slower, D1505); for 16-QAM and 64-QAM [`Qam::decide_m44`] (the
-    /// forms of M44, D1525); for 4-QAM [`Grid::by_select`] on AArch64 and
-    /// AVX2 (D1417), [`Grid::by_index`] on x86 without AVX2 (D1602), [`Grid::by_table`]
-    /// elsewhere (Cortex-M4 and `wasm32` are counted in instructions).
+    /// forms of M44, D1525); for 4-QAM [`Grid::by_select`] (D1417; one form on every target
+    /// since O6b, before x86 without AVX2 took [`Grid::by_index`], D1602, and the targets
+    /// other than AArch64 and x86 [`Grid::by_table`]).
     #[inline]
     pub(crate) fn value(v: f32) -> f32 {
         if B == 2 {
@@ -313,55 +313,18 @@ impl<const B: usize> Grid<B> {
             Qam::Qam64.decide_m44(v)
         } else if B >= 4 {
             Self::by_index(v)
-        } else if cfg!(any(target_arch = "aarch64", target_feature = "avx2")) {
-            Self::by_select(v)
-        } else if cfg!(any(target_arch = "x86", target_arch = "x86_64")) {
-            Self::by_index(v)
         } else {
-            Self::by_table(v)
+            Self::by_select(v)
         }
     }
 }
 
-/// One select of the decision trees ([`Grid::by_select`], [`select16`], [`select64`]):
-/// [`core::hint::select_unpredictable`] on x86 (as plain selects LLVM compiled some of them at
-/// AVX2 and AVX-512 as jumps on the decided symbol, D1611, D1614), a plain select elsewhere
-/// (AArch64 compiles it without a jump).
+/// One select of the decision trees ([`Grid::by_select`]): a plain
+/// select, which AArch64 compiles without a jump (one form on every target since O6b; x86 took
+/// [`core::hint::select_unpredictable`], D1611, D1614).
 #[inline]
 fn pick(c: bool, a: f32, b: f32) -> f32 {
-    if cfg!(any(target_arch = "x86", target_arch = "x86_64")) {
-        core::hint::select_unpredictable(c, a, b)
-    } else if c {
-        a
-    } else {
-        b
-    }
-}
-
-/// The select tree of 16-QAM ([`Grid::by_select`] for `B` = 2 written out as in M44, the same
-/// selects, D1417), see [`Qam::decide_m44`].
-#[inline]
-pub(crate) fn select16(v: f32) -> f32 {
-    let [l0, l1, l2, l3] = QAM16_LEVELS;
-    let t = v * Grid::<2>::HALF_SQRT_E + 2.0;
-    let lo = pick(t >= 1.0, l1, l0);
-    let hi = pick(t >= 3.0, l3, l2);
-    pick(t >= 2.0, hi, lo)
-}
-
-/// The select tree of 64-QAM ([`Grid::by_select`] for `B` = 3 written out as in M44, the same
-/// selects, D1417), see [`Qam::decide_m44`].
-#[inline]
-pub(crate) fn select64(v: f32) -> f32 {
-    let [l0, l1, l2, l3, l4, l5, l6, l7] = QAM64_LEVELS;
-    let t = v * Grid::<3>::HALF_SQRT_E + 4.0;
-    let q0 = pick(t >= 1.0, l1, l0);
-    let q1 = pick(t >= 3.0, l3, l2);
-    let q2 = pick(t >= 5.0, l5, l4);
-    let q3 = pick(t >= 7.0, l7, l6);
-    let lo = pick(t >= 2.0, q1, q0);
-    let hi = pick(t >= 6.0, q3, q2);
-    pick(t >= 4.0, hi, lo)
+    if c { a } else { b }
 }
 
 /// `$body` with the grid `$g` of the bits per axis of `$q` (a [`Qam`]): one instance per order.
@@ -593,8 +556,9 @@ impl Qam {
     }
 
     /// The level value of one axis of 16-QAM or 64-QAM ([`Grid::value`] for `B` = 2 and 3, the
-    /// same bits), written as in M44: [`Qam::select_m44`] on AArch64 and AVX2 (D1417),
-    /// [`Grid::by_index`] on x86 without AVX2 (D1602), [`Grid::by_table`] elsewhere. A method of
+    /// same bits), written as in M44: [`Qam::select_m44`] (D1417; one form on every target since
+    /// O6b, before x86 without AVX2 took [`Grid::by_index`], D1602, and the targets other than
+    /// AArch64 and x86 [`Grid::by_table`]). A method of
     /// [`Qam`] with both trees behind one `match`, as in M44, not the generic [`Grid`]: through
     /// the generic functions the same selects made LLVM compile the loops of `equalize` and
     /// `costas` around them differently (up to 46 % slower), and as two separate functions still
@@ -603,44 +567,22 @@ impl Qam {
     /// compile to the code of M44 (the measure step of M44.2, D1525). Only for 16-QAM and 64-QAM:
     /// the callers ([`Qam::decide`], [`Grid::value`] for `B` = 2 and 3 and the decision of
     /// `equalize`) pass no other order. For another order the result is not specified (the
-    /// select tree of AArch64 and AVX2 gives 64-QAM levels, the other targets [`Grid::value`]);
+    /// select tree gives 64-QAM levels);
     /// the arms stay as they are because a change of this function moved the code of the loops
     /// around it (D1525; the review of M44.2, D1538).
     #[inline]
     pub(crate) fn decide_m44(self, v: f32) -> f32 {
-        if cfg!(any(target_arch = "aarch64", target_feature = "avx2")) {
-            self.select_m44(v)
-        } else if cfg!(any(target_arch = "x86", target_arch = "x86_64")) {
-            match self {
-                Self::Qam16 => Grid::<2>::by_index(v),
-                Self::Qam64 => Grid::<3>::by_index(v),
-                q => with_grid!(q, G => G::value(v)),
-            }
-        } else {
-            match self {
-                Self::Qam16 => Grid::<2>::by_table(v),
-                Self::Qam64 => Grid::<3>::by_table(v),
-                q => with_grid!(q, G => G::value(v)),
-            }
-        }
+        self.select_m44(v)
     }
 
     /// [`Grid::by_select`] of 16-QAM (64-QAM for every other order) written out as in M44 (the
     /// same selects, D1417).
     #[inline]
     pub(crate) fn select_m44(self, v: f32) -> f32 {
-        // The trees of [`select16`] and [`select64`] written out here once more: calling them
-        // made LLVM pair the two axes of the 64-QAM loop of `costas` into vectors on AArch64
+        // The trees of 16-QAM and 64-QAM written out here: as separate functions they made LLVM
+        // pair the two axes of the 64-QAM loop of `costas` into vectors on AArch64
         // (+7.6 % on `cortex-a72`, D1525).
-        let pick = |c: bool, a: f32, b: f32| {
-            if cfg!(any(target_arch = "x86", target_arch = "x86_64")) {
-                core::hint::select_unpredictable(c, a, b)
-            } else if c {
-                a
-            } else {
-                b
-            }
-        };
+        let pick = |c: bool, a: f32, b: f32| if c { a } else { b };
         if self == Self::Qam16 {
             let [l0, l1, l2, l3] = QAM16_LEVELS;
             let t = v * Grid::<2>::HALF_SQRT_E + 2.0;

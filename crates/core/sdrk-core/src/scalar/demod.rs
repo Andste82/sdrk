@@ -80,47 +80,12 @@ impl QuadDemod<CQ15> for Scalar {
 //   chain is the product, one addition and the shift. `y + ((v + 2^14) >> 15)` equals
 //   `(y 2^15 + v + 2^14) >> 15` for every integer `y`, so the rounding is the same.
 //
-// The short forms cost instructions (the second result of the `f32` select, the `i32` terms), so
-// each kernel uses them only on the targets where they were measured faster on both core models
-// of every level (issue #20, simulated cycles per sample): on x86-64 by `llvm-mca` at `sse2`,
-// `sse4.2`, `avx2` and `avx512`, on AArch64 at `cortex-a72` and `cortex-a76`, on wasm32 by
-// instructions. Elsewhere, and on the in-order embedded cores, the contract loop runs.
-
-/// `dc_block_real` `f32`: on x86-64 (`znver3` / `alderlake` at `avx2` 9.03 / 13.04 to
-/// 7.03 / 9.04 cycles per sample) and wasm32 (28.53 to 27.54 instructions); not on AArch64, where
-/// `cortex-a72` loses 7 %.
-const SHORT_DC_REAL_F32: bool = cfg!(any(target_arch = "x86_64", target_family = "wasm"));
-/// `dc_block` `C32`: on x86-64 (as `dc_block_real`) and AArch64 (`cortex-a72` / `cortex-a76`
-/// 21.05 / 11.05 to 16.04 / 8.04); not on wasm32 (26.53 to 32.03 instructions).
-const SHORT_DC_C32: bool = cfg!(any(target_arch = "x86_64", target_arch = "aarch64"));
-/// `deemphasis` `f32`: on x86-64 (12.03 / 16.05 to 9.54 / 11.57 at `avx2`); not on AArch64
-/// (`cortex-a72` 5 % slower) and wasm32 (27.53 to 42.03 instructions).
-const SHORT_DEEMPHASIS_F32: bool = cfg!(target_arch = "x86_64");
-/// The short form of `deemphasis` `f32` with the operands of the last sum selected apart: below
-/// AVX2 (`skylake` / `znver2` at `sse2` 15.08 / 12.08 to 11.06 / 7.57 cycles per sample in the
-/// loop, at `sse4.2` 15.08 / 11.08 to 13.04 / 11.04; `llvm-mca` of the compiled loops); from
-/// AVX2 the compiler unrolls it into a longer chain, so those builds keep the select of the
-/// two sums.
-const SPLIT_DEEMPHASIS_F32: bool = cfg!(all(target_arch = "x86_64", not(target_feature = "avx2")));
-/// `deemphasis` `Q15`: with AVX2 (7.04 / 7.05 to 5.53 / 5.53 at `avx2`, 7.07 / 7.08 to
-/// 5.77 / 5.52 at `avx512`); not below it (`znver2` 3 % slower at `sse2` and `sse4.2`), on
-/// AArch64 (8 % slower) and wasm32 (5 % more instructions).
-const SHORT_DEEMPHASIS_Q15: bool = cfg!(all(target_arch = "x86_64", target_feature = "avx2"));
-/// `dc_block_real` `Q15`: on x86-64 (7.02 / 6.64 to 5.53 / 5.56 at `avx2`, 7.00 / 7.76 to
-/// 6.06 / 7.54 at `sse2`); not on AArch64 (10 % slower) and wasm32 (no fewer instructions).
-const SHORT_DC_REAL_Q15: bool = cfg!(target_arch = "x86_64");
-/// `dc_block` `CQ15`: with AVX2 but not AVX-512 (11.07 / 11.10 to 6.30 / 6.12 at `avx2`, where
-/// the contract loop compiles to a longer chain; `sapphirerapids` 7.79 to 15.79 at `avx512`,
-/// `skylake` 7 % slower at `sse2`) and on wasm32 (87.03 to 53.03 instructions); not on AArch64
-/// (9 % slower).
-const SHORT_DC_CQ15: bool = cfg!(any(
-    all(
-        target_arch = "x86_64",
-        target_feature = "avx2",
-        not(target_feature = "avx512f")
-    ),
-    target_family = "wasm"
-));
+// One form per kernel on every target (O6b; before, each kernel took the short form only on
+// the targets where it was measured faster, issue #20): the forms that AArch64 took, the short
+// form for `dc_block` `C32` (`cortex-a72` / `cortex-a76` 21.05 / 11.05 to 16.04 / 8.04 simulated
+// cycles per sample) and the loop of the contract for the others (the short forms were 5 to
+// 10 % slower on `cortex-a72`). The other forms stay for the tests, which check both against
+// each other.
 
 /// `true` where [`flush_denormal`] replaces `x` by 0.
 #[inline]
@@ -141,7 +106,8 @@ fn deemphasis_f32_plain(alpha: f32, last: &mut f32, input: &[f32], output: &mut 
 }
 
 /// `deemphasis` `f32` with the flush off the chain; `SPLIT` selects the operands of the last
-/// sum apart (see [`SPLIT_DEEMPHASIS_F32`]). Both forms give the same bits.
+/// sum apart (x86-64 below AVX2 before O6b). Both forms give the same bits.
+#[cfg(test)]
 #[inline]
 fn deemphasis_f32_short<const SPLIT: bool>(
     alpha: f32,
@@ -182,11 +148,7 @@ impl Deemphasis<f32> for Scalar {
     ) -> Result<()> {
         check_len(input.len(), output.len())?;
         let (alpha, last) = state.parts_mut();
-        if SHORT_DEEMPHASIS_F32 {
-            deemphasis_f32_short::<SPLIT_DEEMPHASIS_F32>(alpha, last, input, output);
-        } else {
-            deemphasis_f32_plain(alpha, last, input, output);
-        }
+        deemphasis_f32_plain(alpha, last, input, output);
         Ok(())
     }
 }
@@ -204,6 +166,7 @@ fn deemphasis_q15_plain(alpha: Q15, last: &mut Q15, input: &[Q15], output: &mut 
 }
 
 /// `deemphasis` `Q15` as `sat16(((2^15 - alpha) y + alpha x + 2^14) >> 15)`.
+#[cfg(test)]
 #[inline]
 fn deemphasis_q15_short(alpha: Q15, last: &mut Q15, input: &[Q15], output: &mut [Q15]) {
     let keep = (1i64 << 15) - i64::from(alpha.0);
@@ -226,11 +189,7 @@ impl Deemphasis<Q15> for Scalar {
     ) -> Result<()> {
         check_len(input.len(), output.len())?;
         let (alpha, last) = state.parts_mut();
-        if SHORT_DEEMPHASIS_Q15 {
-            deemphasis_q15_short(alpha, last, input, output);
-        } else {
-            deemphasis_q15_plain(alpha, last, input, output);
-        }
+        deemphasis_q15_plain(alpha, last, input, output);
         Ok(())
     }
 }
@@ -258,6 +217,7 @@ fn dc_q15(r: Q15, x: Q15, x_prev: Q15, y_prev: Q15) -> Q15 {
 }
 
 /// [`dc_q15`] as `sat16((r y + (x - x_prev) 2^15 + 2^14) >> 15)`.
+#[cfg(test)]
 #[inline]
 fn dc_q15_short(r: i64, x: Q15, x_prev: Q15, y: i64) -> i64 {
     // `|x - x_prev| <= 65535`, so `(x - x_prev) 2^15 + 2^14` is exact in `i32`.
@@ -266,6 +226,7 @@ fn dc_q15_short(r: i64, x: Q15, x_prev: Q15, y: i64) -> i64 {
 }
 
 /// `dc_block` `C32` as written.
+#[cfg(test)]
 #[inline]
 fn dc_block_c32_plain(
     r: f32,
@@ -317,11 +278,7 @@ impl DcBlock<C32> for Scalar {
     ) -> Result<()> {
         check_len(input.len(), output.len())?;
         let (r, x_prev, y_prev) = state.parts_mut();
-        if SHORT_DC_C32 {
-            dc_block_c32_short(r, x_prev, y_prev, input, output);
-        } else {
-            dc_block_c32_plain(r, x_prev, y_prev, input, output);
-        }
+        dc_block_c32_short(r, x_prev, y_prev, input, output);
         Ok(())
     }
 }
@@ -347,6 +304,7 @@ fn dc_block_cq15_plain(
 }
 
 /// `dc_block` `CQ15` with the input terms added before the product.
+#[cfg(test)]
 #[inline]
 fn dc_block_cq15_short(
     r: Q15,
@@ -383,11 +341,7 @@ impl DcBlock<CQ15> for Scalar {
     ) -> Result<()> {
         check_len(input.len(), output.len())?;
         let (r, x_prev, y_prev) = state.parts_mut();
-        if SHORT_DC_CQ15 {
-            dc_block_cq15_short(r, x_prev, y_prev, input, output);
-        } else {
-            dc_block_cq15_plain(r, x_prev, y_prev, input, output);
-        }
+        dc_block_cq15_plain(r, x_prev, y_prev, input, output);
         Ok(())
     }
 }
@@ -410,6 +364,7 @@ fn dc_block_real_f32_plain(
 }
 
 /// `dc_block_real` `f32` with the flush off the chain.
+#[cfg(test)]
 #[inline]
 fn dc_block_real_f32_short(
     r: f32,
@@ -438,11 +393,7 @@ impl DcBlockReal<f32> for Scalar {
     ) -> Result<()> {
         check_len(input.len(), output.len())?;
         let (r, x_prev, y_prev) = state.parts_mut();
-        if SHORT_DC_REAL_F32 {
-            dc_block_real_f32_short(r, x_prev, y_prev, input, output);
-        } else {
-            dc_block_real_f32_plain(r, x_prev, y_prev, input, output);
-        }
+        dc_block_real_f32_plain(r, x_prev, y_prev, input, output);
         Ok(())
     }
 }
@@ -465,6 +416,7 @@ fn dc_block_real_q15_plain(
 }
 
 /// `dc_block_real` `Q15` with the input terms added before the product.
+#[cfg(test)]
 #[inline]
 fn dc_block_real_q15_short(
     r: Q15,
@@ -493,18 +445,14 @@ impl DcBlockReal<Q15> for Scalar {
     ) -> Result<()> {
         check_len(input.len(), output.len())?;
         let (r, x_prev, y_prev) = state.parts_mut();
-        if SHORT_DC_REAL_Q15 {
-            dc_block_real_q15_short(r, x_prev, y_prev, input, output);
-        } else {
-            dc_block_real_q15_plain(r, x_prev, y_prev, input, output);
-        }
+        dc_block_real_q15_plain(r, x_prev, y_prev, input, output);
         Ok(())
     }
 }
 
 #[cfg(test)]
 mod tests {
-    //! Both forms of every recursion (whichever the target compiles into the kernel) against the
+    //! Both forms of every recursion (the one of the kernel and the other one) against the
     //! loops of the contract as written (docs/kernels.md), bit for bit, over inputs that reach the
     //! flush of `f32`, the saturation of Q15, signed zeros, NaN and infinities, with the input
     //! split into blocks of every length up to 9, and through the kernel of the target.

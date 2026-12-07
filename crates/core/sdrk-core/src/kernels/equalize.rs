@@ -22,7 +22,7 @@ use sdrk_device::Ratio;
 
 use crate::error::{Error, Result};
 use crate::kernels::check_len;
-use crate::kernels::constellation::{Grid, Qam, select16, select64};
+use crate::kernels::constellation::{Grid, Qam};
 use crate::kernels::costas::{derotate, loop_gains, octant_point};
 use crate::kernels::dot::{DOT_COMPLEX_PARTIALS, DotComplex};
 use crate::num::flush_denormal;
@@ -817,10 +817,7 @@ where
     let mut p = s.parts_mut();
     match p.constellation {
         EqConstellation::Qam16 => equalize_mma_start(dot, &mut p, QamDecide::Qam16, input, output),
-        EqConstellation::Qam64 if cfg!(target_arch = "aarch64") => {
-            equalize_mma_start(dot, &mut p, Qam64Table, input, output)
-        }
-        EqConstellation::Qam64 => equalize_mma_start(dot, &mut p, QamDecide::Qam64, input, output),
+        EqConstellation::Qam64 => equalize_mma_start(dot, &mut p, Qam64Table, input, output),
         EqConstellation::Qam256 => equalize_mma_start(dot, &mut p, QamGrid::<4>, input, output),
         EqConstellation::Qam1024 => equalize_mma_start(dot, &mut p, QamGrid::<5>, input, output),
         EqConstellation::Bpsk => equalize_paths(dot, &mut p, PskDecide::Bpsk, input, output),
@@ -892,6 +889,10 @@ impl Decide for PskDecide {
 #[derive(Clone, Copy)]
 enum QamDecide {
     Qam16,
+    #[expect(
+        dead_code,
+        reason = "64-QAM takes `Qam64Table` (O6b); the second variant keeps the code of the 16-QAM loop that the type of two variants gives (D1525)"
+    )]
     Qam64,
 }
 
@@ -899,21 +900,9 @@ impl QamDecide {
     /// The level value of one axis ([`Qam::decide`]).
     #[inline]
     fn value(self, v: f32) -> f32 {
-        if cfg!(target_arch = "aarch64") {
-            match self {
-                Self::Qam16 => Qam::Qam16.select_m44(v),
-                Self::Qam64 => Qam::Qam64.select_m44(v),
-            }
-        } else if cfg!(target_feature = "avx2") {
-            match self {
-                Self::Qam16 => select16(v),
-                Self::Qam64 => select64(v),
-            }
-        } else {
-            match self {
-                Self::Qam16 => Qam::Qam16.decide_m44(v),
-                Self::Qam64 => Qam::Qam64.decide_m44(v),
-            }
+        match self {
+            Self::Qam16 => Qam::Qam16.select_m44(v),
+            Self::Qam64 => Qam::Qam64.select_m44(v),
         }
     }
 }
@@ -951,9 +940,9 @@ impl<const B: usize> Decide for QamGrid<B> {
 }
 
 /// 64-QAM with the decision from the level table (the bits of [`Qam::decide`]), the loop of the
-/// 64-QAM equalizer on AArch64: there the selects of the 64-QAM decision (14 per symbol) made
-/// the equalizer slower on `cortex-a76` than the table before the speed round (204.98 against
-/// 196.26 cycles per symbol). A type of its own, so that the 16-QAM loop keeps its code (D1602).
+/// 64-QAM equalizer (on every target since O6b, before on AArch64 only): on AArch64 the selects
+/// of the 64-QAM decision (14 per symbol) made the equalizer slower on `cortex-a76` than the
+/// table before the speed round (204.98 against 196.26 cycles per symbol). A type of its own, so that the 16-QAM loop keeps its code (D1602).
 #[derive(Clone, Copy)]
 struct Qam64Table;
 
@@ -1150,49 +1139,19 @@ fn dot_split(xr: &[f32], xi: &[f32], xn: &[f32], wr: &[f32], wi: &[f32]) -> C32 
 const MAX_BITS: u32 = 0x7f7f_ffff;
 
 /// The accumulators of the finite test of [`update_split`] after the weight bits `vr`, `vi`, one
-/// per component and lane: where an unsigned maximum of 32-bit lanes is one instruction (AArch64,
-/// SSE4.1 and up) the largest magnitude bits (`v << 1`, the sign shifted out); at SSE2 and on
-/// Cortex-M4 the or of the all-ones masks of a signed compare of the magnitude bits with those
-/// of `f32::MAX`; on `wasm32` (counted in instructions) the or of the compare as 0 or 1, the
-/// form of M43 with one accumulator, which takes the fewest instructions there (D1417).
-#[cfg(any(target_arch = "aarch64", target_feature = "sse4.1"))]
+/// per component and lane: the largest magnitude bits (`v << 1`, the sign shifted out), an
+/// unsigned maximum of 32-bit lanes (one instruction on AArch64 and from SSE4.1). One form on
+/// every target since O6b (before, SSE2 and Cortex-M4 took the or of compare masks and wasm32
+/// one accumulator of compares, D1417).
 #[inline]
 fn not_finite_acc(acc_r: u32, acc_i: u32, vr: u32, vi: u32) -> (u32, u32) {
     (acc_r.max(vr << 1), acc_i.max(vi << 1))
 }
 
-/// See the first variant.
-#[cfg(not(any(
-    target_arch = "aarch64",
-    target_arch = "wasm32",
-    target_feature = "sse4.1"
-)))]
-#[inline]
-fn not_finite_acc(acc_r: u32, acc_i: u32, vr: u32, vi: u32) -> (u32, u32) {
-    let mask = |v: u32| (-i32::from((v & 0x7fff_ffff) as i32 > MAX_BITS as i32)) as u32;
-    (acc_r | mask(vr), acc_i | mask(vi))
-}
-
-/// See the first variant.
-#[cfg(target_arch = "wasm32")]
-#[inline]
-fn not_finite_acc(acc_r: u32, acc_i: u32, vr: u32, vi: u32) -> (u32, u32) {
-    let big = |v: u32| u32::from((v & 0x7fff_ffff) as i32 > MAX_BITS as i32);
-    (acc_r | big(vr) | big(vi), acc_i)
-}
-
 /// Whether the accumulators of [`not_finite_acc`] saw a value that is not finite.
-#[cfg(any(target_arch = "aarch64", target_feature = "sse4.1"))]
 #[inline]
 fn not_finite_any(a: u32, b: u32) -> bool {
     a.max(b) > MAX_BITS << 1
-}
-
-/// See the first variant (both other forms).
-#[cfg(not(any(target_arch = "aarch64", target_feature = "sse4.1")))]
-#[inline]
-fn not_finite_any(a: u32, b: u32) -> bool {
-    a | b != 0
 }
 
 /// Step 5 on the split weights over whole blocks: `w[i] = flush_denormal(w[i] - g conj(x[i]))`

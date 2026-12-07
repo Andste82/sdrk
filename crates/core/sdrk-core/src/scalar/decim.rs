@@ -967,8 +967,11 @@ mod exact {
     use crate::types::{CQ15, Q15};
 
     /// Longest filter of the stack buffers (the prepared taps, the copy of the first windows);
-    /// longer filters take the other forms.
-    pub(super) const MAX_TAPS: usize = 256;
+    /// longer filters take the other forms. 240 so that the copy of [`head`] (`2 P` samples,
+    /// `P` at most 255) stays below 2 KiB (O6c, D3463, IO6-5): a zeroed array of 2 KiB or more is a
+    /// `memset` that glibc runs as `rep stosb` from AVX2 on, which `llvm-mca` takes as about 100
+    /// cycles per byte on the AMD models (D3007; with 256 taps the copy was 2168 bytes).
+    pub(super) const MAX_TAPS: usize = 240;
 
     /// The padded length is a multiple of this: eight pairs (one vector step of the compiled
     /// loop on AArch64).

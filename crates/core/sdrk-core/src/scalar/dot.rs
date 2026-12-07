@@ -75,18 +75,47 @@ pub(crate) fn dot_complex_tree(a: [f32; DOT_COMPLEX_PARTIALS]) -> f32 {
     (s0 + s2) + (s1 + s3)
 }
 
+/// The partial sums of one pass of [`dot_complex_c32`]: half of [`DOT_COMPLEX_PARTIALS`].
+const HALF: usize = DOT_COMPLEX_PARTIALS / 2;
+
 /// `dot_complex` `C32` for slices of equal length (the order of the contract).
+///
+/// The whole blocks of eight samples are taken in two passes, the first over the samples 0 to
+/// 3 of every block (partial sums 0 to 3), the second over the samples 4 to 7 (O6c, D3462):
+/// every partial sum adds the same products in the same order as in one pass. In one pass the
+/// sixteen partial sums and the 32 values of a block's eight samples did not fit the 32
+/// floating-point registers of AArch64 and spilled (47 cycles per block on `cortex-a72`, 63 on
+/// `cortex-a76`, against 36 and 46 for the two passes).
 #[inline]
 pub(crate) fn dot_complex_c32(x: &[C32], w: &[C32]) -> C32 {
     let mut re = [0.0f32; DOT_COMPLEX_PARTIALS];
     let mut im = [0.0f32; DOT_COMPLEX_PARTIALS];
     let (xc, xr) = x.as_chunks::<DOT_COMPLEX_PARTIALS>();
     let (wc, wr) = w.as_chunks::<DOT_COMPLEX_PARTIALS>();
-    for (xs, ws) in xc.iter().zip(wc) {
-        dot_complex_block(&mut re, &mut im, xs, ws);
+    let (rh, _) = re.as_chunks_mut::<HALF>();
+    let (ih, _) = im.as_chunks_mut::<HALF>();
+    for (h, (r, i)) in rh.iter_mut().zip(ih.iter_mut()).enumerate() {
+        for (xs, ws) in xc.iter().zip(wc) {
+            let (Some(xq), Some(wq)) = (
+                xs.as_chunks::<HALF>().0.get(h),
+                ws.as_chunks::<HALF>().0.get(h),
+            ) else {
+                continue;
+            };
+            dot_complex_half(r, i, xq, wq);
+        }
     }
     dot_complex_block(&mut re, &mut im, xr, wr);
     C32::new(dot_complex_tree(re), dot_complex_tree(im))
+}
+
+/// [`dot_complex_block`] of four samples into four partial sums.
+#[inline]
+fn dot_complex_half(re: &mut [f32; HALF], im: &mut [f32; HALF], x: &[C32; HALF], w: &[C32; HALF]) {
+    for (((r, i), a), b) in re.iter_mut().zip(im.iter_mut()).zip(x).zip(w) {
+        *r += a.re * b.re - a.im * b.im;
+        *i += a.re * b.im + a.im * b.re;
+    }
 }
 
 impl DotComplex<C32> for Scalar {

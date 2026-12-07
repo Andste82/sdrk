@@ -2,7 +2,7 @@
 
 > Plan: the maintainer's line on the scalar code (2026-12-01 and 2026-12-06) · Previous: [O6a](O6a-scalar-rename.md) (the fallback is called `scalar`) · Next: the restructuring of the project (to be specified separately)
 
-> **Status: in progress (2026-12-07)**: the maintainer's go of 2026-12-07 ("ja, #237 mergen und O6b starten"). Steps 1 to 3 done on the branch `o6b-portable-scalar` (the inventory and the baseline below, CI run 47776125843; the portable scalar code, CI run 47784730250); step 4 next. Decision numbers D3400 to D3449. No seeds.
+> **Status: in progress (2026-12-07)**: the maintainer's go of 2026-12-07 ("ja, #237 mergen und O6b starten"). Steps 1 to 5 done on the branch `o6b-portable-scalar` (the inventory and the baseline, CI run 47776125843; the portable scalar code, CI run 47784730250; the gates, D3409 to D3411; the docs and the page, D3412; the full measurement of the head, CI run 47807016763, is running and its records are not merged yet); the pull request is open, step 6 (the independent review) next. Decision numbers D3400 to D3449. No seeds.
 
 ## Goal
 
@@ -242,3 +242,24 @@ Every SIMD entry is at least as fast as its scalar on both models but one, which
 The waiver of `mul_real_q15` at `avx2` (a tie with the scalar's `vpmulhrsw`, IO2-28) is gone: the SIMD path is now 0.10 against 0.28 cycles per sample of the scalar. The scalar entries against their libraries at `sse2` to `neon` and `simd128` fail in 56 places (they were tuned against them; IO6-6); step 4 makes them information, so `cargo xtask check cycles` fails until then.
 
 Vectorisation (`cargo xtask vectorize`): `avx2` 69 kernels with a vectorised loop (65 before), 22 SLP only, 20 scalar; `neon` and `simd128` 67 / 21 / 23. The ten kernels of IO6-3 are unchanged: `oscillate` and `rotate` `CQ15` at `neon` are left scalar by LLVM's cost model, the others by their control flow and calls.
+
+## Step 4: the gates (2026-12-07, D3409 to D3411)
+
+`cargo xtask check cycles` judges by the spec:
+
+| Rule | Decision | What changed in `benches/limits.json` |
+| --- | --- | --- |
+| the scalar entries against their libraries at `sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128` are information | D3409 (one rule, `cycle_gate::scalar_information`, with a static check) | the 99 scalar entries of each of the six levels are `info` with the reason; the entries without a SIMD backend (`squelch`, the protocol entries) stay judged |
+| the proxy `scalar-a72` is judged | D3410 | 117 entries: 64 `release` (2 with an accuracy trade), 44 `dev` with a waiver naming IO6-7 (21 above 1.50, awaiting the maintainer's decision), 9 `info` as at `neon` |
+| `Q15` / `CQ15` at `simd128` are judged again (reverses D3352) | D3411 | the SIMD entries have their statuses of before D3352 (6 `release`, the others `info` for their opponent); D321 flags `biquad_cq15`, `biquad_real_q15`, `gauss_noise_q15`, `mag_q15`, `rotate_cq15`: `cycle_waiver`s naming IO6-8 (not optimised in O6b) |
+| the vectorisation check runs in CI | D3402 | the job `vectorize` of tree.yml (`cargo xtask vectorize --check`), passing since commit `49a4e9dd` |
+
+Open items: IO6-1 and IO6-6 closed; I13.1-10, IO2-17, IO2-29, IO4-4, IO4-5, IO4-7 and I229-1 closed (their scalar entries are information), I23-1 updated; IO6-7 and IO6-8 new. The xtask tests of the limits file follow the rules (`m19`, `m20`, `m22`, `m25`, `m33`, `bench::tests`).
+
+The full measurement of every entry at every level on the head of step 4 (`441c14b5`, CI run 47807016763) is running; its records are merged when it is done. Until then the figures are those of the committed records of CI run 47784730250, on which `cargo xtask check cycles` passes; they are in [performance.md](../performance.md#the-scalar-code-one-portable-form-judged-on-the-proxy-o6b).
+
+## Step 5: docs and page (2026-12-07, D3412)
+
+- performance.md: the gates table (D3409 to D3411, the vectorisation check), the section "The scalar code: one portable form, judged on the proxy (O6b)" with the measures and the figures, the table of `scalar-a72` in the cycle tables, the overview page (the proxy level, the column "Vectorisation gain").
+- `benches/cycles_page.py` and `benches/verify_cycles_page.py`: the proxy rows after `simd128`, the gain column (cycles with the vectorizers off / on of the rows of scalar code at `avx2` and `neon`); `verify_cycles_page.py --doc` reports 0 differences.
+- kernels.md (the rules of the scalar code; the per-target forms of `scale` `CQ15`, `fir_decimate` `CQ15`, the FFT stages, `fir_interpolate`, `dot_real` replaced by the one form), backends.md (`stereo_matrix`, the recursions), decisions D3409 to D3412, open items, CHANGELOG.

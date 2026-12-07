@@ -196,8 +196,8 @@ impl Acc64 {
 /// AArch64 need `unsafe` outside a `#[target_feature]` function): there `libm` computes it,
 /// which is inline assembly on x86-64 (`sqrtss`) and AArch64 (`fsqrt`) that the compiler
 /// cannot vectorize, and software on wasm32 (189 fuel per `agc` sample instead of 25) and the
-/// Cortex-M and RISC-V targets. On wasm32 with `simd128` the vector instruction does it
-/// without `std` as well, and the scalar result is its first lane.
+/// Cortex-M and RISC-V targets (O6b: the `core::arch` square root of wasm32 with `simd128`
+/// without `std` is gone; the measured builds have `std`).
 ///
 /// ```
 /// assert_eq!(sdrk_core::num::sqrt_f32(2.25), 1.5);
@@ -208,27 +208,14 @@ pub fn sqrt_f32(x: f32) -> f32 {
     {
         x.sqrt()
     }
-    #[cfg(all(
-        not(feature = "std"),
-        target_arch = "wasm32",
-        target_feature = "simd128"
-    ))]
-    {
-        use core::arch::wasm32::{f32x4_extract_lane, f32x4_splat, f32x4_sqrt};
-        f32x4_extract_lane::<0>(f32x4_sqrt(f32x4_splat(x)))
-    }
-    #[cfg(not(any(
-        feature = "std",
-        all(target_arch = "wasm32", target_feature = "simd128")
-    )))]
+    #[cfg(not(feature = "std"))]
     {
         libm::sqrtf(x)
     }
 }
 
 /// The correctly rounded square root of `x` in double precision (the same value as
-/// `libm::sqrt`; `f64::sqrt` with the feature `std`, in hardware on wasm32 with `simd128`, see
-/// [`sqrt_f32`]).
+/// `libm::sqrt`; `f64::sqrt` with the feature `std`, see [`sqrt_f32`]).
 ///
 /// ```
 /// assert_eq!(sdrk_core::num::sqrt_f64(2.25), 1.5);
@@ -239,19 +226,7 @@ pub fn sqrt_f64(x: f64) -> f64 {
     {
         x.sqrt()
     }
-    #[cfg(all(
-        not(feature = "std"),
-        target_arch = "wasm32",
-        target_feature = "simd128"
-    ))]
-    {
-        use core::arch::wasm32::{f64x2_extract_lane, f64x2_splat, f64x2_sqrt};
-        f64x2_extract_lane::<0>(f64x2_sqrt(f64x2_splat(x)))
-    }
-    #[cfg(not(any(
-        feature = "std",
-        all(target_arch = "wasm32", target_feature = "simd128")
-    )))]
+    #[cfg(not(feature = "std"))]
     {
         libm::sqrt(x)
     }

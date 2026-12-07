@@ -664,76 +664,17 @@ pub fn scan_core_std(
     findings
 }
 
-/// The files and the modules of `sdrk-core` that may hold `unsafe` code, by the declaration line
-/// of the module: the x86 shuffle intrinsics of the `C32` stereo matrix scalar (decision
-/// D3005), and the declaration of the x86 module of the `Q15` scalars (D3017), whose file is
-/// [`CORE_UNSAFE_FILES`].
-const CORE_UNSAFE_MODULES: [(&str, &str); 2] = [
-    ("scalar/stereo.rs", "mod matrix_x86 {"),
-    ("scalar.rs", "mod q15_x86;"),
-];
-/// The files of `sdrk-core` that are such a module as a whole (D3017).
-const CORE_UNSAFE_FILES: [&str; 1] = ["scalar/q15_x86.rs"];
-
-/// The line numbers of the module declared by the line `module` (declaration to closing brace,
-/// or the declaration of an out-of-line module) and of the attributes right above it (up to the
-/// first line without code: its doc comment).
-fn core_unsafe_module_lines(lines: &[Line], module: &str) -> Vec<usize> {
-    let Some(start) = lines.iter().position(|l| l.code.trim() == module) else {
-        return Vec::new();
-    };
-    let mut allowed = Vec::new();
-    for line in lines.get(..start).unwrap_or_default().iter().rev() {
-        let code = line.code.trim();
-        if code.is_empty() || code.ends_with('}') || code.ends_with(';') {
-            break;
-        }
-        allowed.push(line.number);
-    }
-    let mut depth = 0usize;
-    for line in lines.get(start..).unwrap_or_default() {
-        allowed.push(line.number);
-        for ch in line.code.chars() {
-            match ch {
-                '{' => depth += 1,
-                '}' => depth = depth.saturating_sub(1),
-                _ => {}
-            }
-        }
-        if depth == 0 {
-            break;
-        }
-    }
-    allowed
-}
-
-/// Scans one file of a core-layer crate for `unsafe` (decisions D3005 and D3017: `sdrk-core` is
-/// `#![deny(unsafe_code)]`, and only the module `matrix_x86` of `scalar/stereo.rs` and the
-/// module `q15_x86` of `scalar/q15_x86.rs`, with its declaration, allow it).
-/// `file` is the path relative to `src`; `exception` is set for `sdrk-core`. Every `unsafe`
-/// token (a block, a function, an `allow(unsafe_code)`) outside that module is a finding, test
-/// code included; the crate attributes `#![deny(unsafe_code)]` / `#![forbid(unsafe_code)]` of
-/// `lib.rs` are not.
+/// Scans one file of a core-layer crate for `unsafe` (`sdrk-core` is
+/// `#![forbid(unsafe_code)]` since O6b, D3406; before, the modules `matrix_x86` of
+/// `scalar/stereo.rs`, D3005, and `scalar/q15_x86.rs`, D3017, held x86 intrinsics). `file` is
+/// the path relative to `src`. Every `unsafe` token (a block, a function, an
+/// `allow(unsafe_code)`) is a finding, test code included; the crate attributes
+/// `#![deny(unsafe_code)]` / `#![forbid(unsafe_code)]` of `lib.rs` are not.
 #[must_use]
-pub fn scan_core_unsafe(file: &str, source: &str, exception: bool) -> Vec<(usize, String)> {
+pub fn scan_core_unsafe(file: &str, source: &str) -> Vec<(usize, String)> {
     let ann = annotate(source, StdPolicy::Forbidden);
-    if exception && CORE_UNSAFE_FILES.contains(&file) {
-        return Vec::new();
-    }
-    let allowed: Vec<usize> = if exception {
-        CORE_UNSAFE_MODULES
-            .iter()
-            .filter(|(f, _)| *f == file)
-            .flat_map(|(_, m)| core_unsafe_module_lines(&ann.lines, m))
-            .collect()
-    } else {
-        Vec::new()
-    };
     let mut findings = Vec::new();
     for line in &ann.lines {
-        if allowed.contains(&line.number) {
-            continue;
-        }
         let compact: String = line.code.chars().filter(|c| !c.is_whitespace()).collect();
         if file == "lib.rs"
             && (compact == "#![deny(unsafe_code)]" || compact == "#![forbid(unsafe_code)]")
@@ -747,10 +688,8 @@ pub fn scan_core_unsafe(file: &str, source: &str, exception: bool) -> Vec<(usize
         {
             findings.push((
                 line.number,
-                "`unsafe` in the core layer outside the module `matrix_x86` of \
-                 `sdrk_core::scalar::stereo` (D3005) and the module \
-                 `sdrk_core::scalar::q15_x86` (D3017): more unsafe code in the core layer \
-                 needs a maintainer decision"
+                "`unsafe` in the core layer: the core layer has no unsafe code (O6b, D3406); \
+                 unsafe code there needs a maintainer decision"
                     .to_string(),
             ));
         }
@@ -794,7 +733,7 @@ pub fn scan_core_std_crate(src_dir: &Path, exception: bool) -> anyhow::Result<Ve
             .unwrap_or(path)
             .to_string_lossy()
             .replace('\\', "/");
-        let unsafe_findings = scan_core_unsafe(&rel, source, exception);
+        let unsafe_findings = scan_core_unsafe(&rel, source);
         for (line, message) in scan_core_std(&rel, source, inherited, exception)
             .into_iter()
             .chain(unsafe_findings)
@@ -1065,60 +1004,29 @@ mod tests {
             .collect()
     }
 
-    const CORE_STEREO: &str = "fn plain() {}\n\n/// The shuffles.\n#[cfg(all(\n    target_arch = \"x86_64\",\n    target_feature = \"sse2\"\n))]\n#[allow(\n    unsafe_code,\n    reason = \"D3005\"\n)]\nmod matrix_x86 {\n    pub fn f() {\n        // SAFETY: sse2.\n        let _ = unsafe { g() };\n    }\n    unsafe fn g() {}\n}\n";
-
     #[test]
-    fn core_unsafe_allows_only_the_stereo_matrix_module() {
-        assert_eq!(scan_core_unsafe("scalar/stereo.rs", CORE_STEREO, true), []);
+    fn core_unsafe_rejects_every_unsafe() {
+        // The crate attribute of `lib.rs` is no finding.
         assert_eq!(
-            scan_core_unsafe(
-                "lib.rs",
-                "#![no_std]\n#![deny(unsafe_code)]\n// unsafe\n",
-                true
-            ),
+            scan_core_unsafe("lib.rs", "#![no_std]\n#![forbid(unsafe_code)]\n// unsafe\n"),
             []
         );
-        // The same module in another file, or in another crate of the core layer.
-        assert_eq!(
-            scan_core_unsafe("scalar/mix.rs", CORE_STEREO, true).len(),
-            3
-        );
-        assert_eq!(
-            scan_core_unsafe("scalar/stereo.rs", CORE_STEREO, false).len(),
-            3
-        );
-    }
-
-    #[test]
-    fn core_unsafe_allows_the_q15_module_and_its_declaration() {
-        // D3017: the file of the module as a whole, and its declaration with its attributes.
-        let module = "//! The module.\nuse core::arch::x86_64::_mm_setzero_si128;\npub fn f() {\n    // SAFETY: sse2.\n    let _ = unsafe { _mm_setzero_si128() };\n}\n";
-        assert_eq!(scan_core_unsafe("scalar/q15_x86.rs", module, true), []);
-        assert_eq!(
-            scan_core_unsafe("scalar/q15_x86.rs", module, false).len(),
-            1
-        );
-        let decl = "mod math;\n/// The `Q15` intrinsics.\n#[cfg(target_arch = \"x86_64\")]\n#[allow(unsafe_code, reason = \"D3017\")]\nmod q15_x86;\nmod spectrum;\n";
-        assert_eq!(scan_core_unsafe("scalar.rs", decl, true), []);
-        // The same declaration elsewhere, or another module allowed in `scalar.rs`.
-        assert_eq!(scan_core_unsafe("scalar/math.rs", decl, true).len(), 1);
-        let other = decl.replace("mod q15_x86;", "mod other;");
-        assert_eq!(scan_core_unsafe("scalar.rs", &other, true).len(), 1);
-    }
-
-    #[test]
-    fn core_unsafe_rejects_unsafe_outside_the_module() {
-        let block = format!("{CORE_STEREO}fn h() {{\n    let _ = unsafe {{ 1 }};\n}}\n");
-        let found = scan_core_unsafe("scalar/stereo.rs", &block, true);
+        // The former intrinsic modules of the scalar (D3005, D3017) are findings now.
+        let stereo = "fn plain() {}\n#[allow(\n    unsafe_code,\n    reason = \"D3005\"\n)]\nmod matrix_x86 {\n    pub fn f() {\n        let _ = unsafe { g() };\n    }\n    unsafe fn g() {}\n}\n";
+        assert_eq!(scan_core_unsafe("scalar/stereo.rs", stereo).len(), 3);
+        let module = "pub fn f() {\n    let _ = unsafe { 1 };\n}\n";
+        let found = scan_core_unsafe("scalar/q15_x86.rs", module);
         assert_eq!(found.len(), 1);
-        assert_eq!(found[0].0, 20);
-        assert!(found[0].1.contains("D3005"));
+        assert_eq!(found[0].0, 2);
+        assert!(found[0].1.contains("D3406"));
+        let decl = "#[allow(unsafe_code, reason = \"D3017\")]\nmod q15_x86;\n";
+        assert_eq!(scan_core_unsafe("scalar.rs", decl).len(), 1);
         let allow = "#[allow(unsafe_code)]\nfn h() {}\n";
-        assert_eq!(scan_core_unsafe("num.rs", allow, true).len(), 1);
+        assert_eq!(scan_core_unsafe("num.rs", allow).len(), 1);
         let crate_allow = "#![allow(unsafe_code)]\n";
-        assert_eq!(scan_core_unsafe("lib.rs", crate_allow, true).len(), 1);
+        assert_eq!(scan_core_unsafe("lib.rs", crate_allow).len(), 1);
         let test_code = "#[cfg(test)]\nmod tests {\n    fn t() { let _ = unsafe { 1 }; }\n}\n";
-        assert_eq!(scan_core_unsafe("fir.rs", test_code, true).len(), 1);
+        assert_eq!(scan_core_unsafe("fir.rs", test_code).len(), 1);
     }
 
     #[test]

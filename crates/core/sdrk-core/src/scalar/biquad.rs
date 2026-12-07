@@ -334,12 +334,9 @@ fn cascade_f32<T: F32Section>(
 }
 
 /// The `Q15` and `CQ15` cascade for targets with 64-bit integer registers (64-bit targets and
-/// wasm32): the state and the coefficients as `i64`, both components of a `CQ15` sample in one
-/// pass, and the sections of `Q15` in pairs (each sample through both).
-#[cfg_attr(
-    all(target_pointer_width = "32", not(target_family = "wasm")),
-    allow(dead_code)
-)]
+/// wasm32, not `cfg(sdrk_word32)`, the hardware-class predicate of D3405): the state and the
+/// coefficients as `i64`, both components of a `CQ15` sample in one pass, and the sections of `Q15` in pairs (each sample through both).
+#[cfg_attr(sdrk_word32, allow(dead_code))]
 mod q15_wide {
     use super::{BiquadSample, CQ15, Error, Q15, Result, Sample, apply, check_len, split};
 
@@ -575,16 +572,13 @@ mod q15_wide {
     }
 }
 
-/// The `Q15` and `CQ15` cascade for targets with 32-bit integer registers (Cortex-M, 32-bit
-/// RISC-V): the state as `i32`, each product a 32 x 32 -> 64 bit multiply-accumulate, the
+/// The `Q15` and `CQ15` cascade for targets with 32-bit integer registers (`cfg(sdrk_word32)`:
+/// Cortex-M, 32-bit RISC-V): the state as `i32`, each product a 32 x 32 -> 64 bit multiply-accumulate, the
 /// components of a `CQ15` sample in two passes (D28). It gives the same output as
 /// [`q15_wide`] bit for bit (the arithmetic is exact in both); on 64-bit targets and wasm32 it
 /// costs more instructions (the widening of every operand, two loops for `CQ15`), on the
 /// Cortex-M4 a quarter to a third of [`q15_wide`].
-#[cfg_attr(
-    not(all(target_pointer_width = "32", not(target_family = "wasm"))),
-    allow(dead_code)
-)]
+#[cfg_attr(not(sdrk_word32), allow(dead_code))]
 mod q15_narrow {
     use super::{BiquadSample, CQ15, Error, Q15, Result, Sample, apply, check_len};
 
@@ -724,9 +718,9 @@ mod q15_narrow {
     }
 }
 
-#[cfg(all(target_pointer_width = "32", not(target_family = "wasm")))]
+#[cfg(sdrk_word32)]
 use q15_narrow::cascade_q15;
-#[cfg(not(all(target_pointer_width = "32", not(target_family = "wasm"))))]
+#[cfg(not(sdrk_word32))]
 use q15_wide::cascade_q15;
 
 impl Biquad<C32> for Scalar {

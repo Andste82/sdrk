@@ -2323,7 +2323,8 @@
       "status": "release"
     },
     "simd128": {
-      "status": "release"
+      "status": "release",
+      "cycle_waiver": "slower than the scalar on the reference model since O6b: 0.63 / 0.54 against 0.56 / 0.66 cycles per sample on `znver3` / `alderlake` (CI run 47784730250; 1.12 / 0.82): the scalar lost the wasm32 blocks of 32 floats of D3106 and its plain loop now simulates faster on `znver3`; not optimised in O6b (the maintainer's rule of 2026-12-05), open item IO6-4"
     },
     "avx2-runtime": {
       "status": "release"
@@ -4126,8 +4127,7 @@
     },
     "avx2": {
       "status": "info",
-      "waiver": "no SIMD library has the `Q15` product with the rounding and saturation of `q15_mul` (D2908): VOLK has no 16-bit real product, KFR's `int16_t` product wraps (no shift by 15, another function), and CMSIS-DSP's `arm_mult_q15` is generic C that truncates (information of `mul_real_q15_scalar`); so the comparison is our own scalar, which is no gate for a SIMD branch (D32), and the branch is judged by its efficiency",
-      "cycle_waiver": "a tie with its scalar, which runs the same `vpmulhrsw` form since D3017: 0.10 / 0.09 against 0.10 / 0.08 cycles per sample on `znver3` / `alderlake` (CI run 46126247106, 0.989 / 1.010); the explicit form is accepted (D3019); open item IO2-28"
+      "waiver": "no SIMD library has the `Q15` product with the rounding and saturation of `q15_mul` (D2908): VOLK has no 16-bit real product, KFR's `int16_t` product wraps (no shift by 15, another function), and CMSIS-DSP's `arm_mult_q15` is generic C that truncates (information of `mul_real_q15_scalar`); so the comparison is our own scalar, which is no gate for a SIMD branch (D32), and the branch is judged by its efficiency"
     },
     "avx512": {
       "status": "info",

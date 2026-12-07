@@ -581,6 +581,17 @@ fn build_level(root: &Path, level: &str) -> anyhow::Result<BTreeMap<String, Kern
         .arg("--target-dir")
         .arg(&target_dir);
     with_target(&mut clean);
+    let mut deps = target_dir.clone();
+    if let Some(t) = plan.target {
+        deps.push(t);
+    }
+    deps.push("release");
+    deps.push("deps");
+    // A target directory without its `deps` (a CI cache that kept the fingerprints and pruned
+    // the artifacts) would make cargo take the build as fresh and leave no IR: start anew.
+    if target_dir.exists() && !deps.exists() {
+        std::fs::remove_dir_all(&target_dir)?;
+    }
     if target_dir.join("CACHEDIR.TAG").exists() {
         let status = clean.status().context("cannot run cargo clean")?;
         if !status.success() {
@@ -650,12 +661,6 @@ fn build_level(root: &Path, level: &str) -> anyhow::Result<BTreeMap<String, Kern
             remarks.extend(parse_remarks(&std::fs::read_to_string(&path)?));
         }
     }
-    let mut deps = target_dir.clone();
-    if let Some(t) = plan.target {
-        deps.push(t);
-    }
-    deps.push("release");
-    deps.push("deps");
     let mut graph = BTreeMap::new();
     for krate in ["sdrk_core", "vecprobe"] {
         let ir = newest(&deps, &format!("{krate}-"), ".ll").with_context(|| {

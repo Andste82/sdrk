@@ -670,10 +670,25 @@ fn build_level(root: &Path, level: &str) -> anyhow::Result<BTreeMap<String, Kern
             let tail = lines
                 .get(lines.len().saturating_sub(40)..)
                 .unwrap_or_default();
+            // What the build left in its target directory, and the cargo environment.
+            let listing: Vec<String> = walkdir::WalkDir::new(&target_dir)
+                .max_depth(3)
+                .into_iter()
+                .filter_map(Result::ok)
+                .map(|e| e.path().display().to_string())
+                .take(40)
+                .collect();
+            let env: Vec<String> = std::env::vars()
+                .filter(|(k, _)| k.starts_with("CARGO") || k.starts_with("RUST"))
+                .map(|(k, v)| format!("{k}={v}"))
+                .collect();
             format!(
-                "the LLVM IR of {krate}; the end of {}:\n{}",
+                "the LLVM IR of {krate}; the end of {}:\n{}\n{} holds:\n{}\nenvironment:\n{}",
                 log.display(),
-                tail.join("\n")
+                tail.join("\n"),
+                target_dir.display(),
+                listing.join("\n"),
+                env.join("\n")
             )
         })?;
         for (f, callees) in call_graph(&std::fs::read_to_string(&ir)?) {

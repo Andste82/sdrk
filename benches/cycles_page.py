@@ -11,12 +11,13 @@ tools that the results files record.
 
 One block per kernel, sorted by name. A block has a header row with the kernel name and under it
 the levels in a fixed order (`sse2`, `sse4.2`, `avx2`, `avx2-runtime`, `avx512`, `neon`,
-`simd128`), each followed by an indented row `↳ scalar` for the `_scalar` entry of that level.
+`simd128`, then the microcontroller proxy `scalar-a72` of O6b), each followed by an indented row
+`↳ scalar` for the `_scalar` entry of that level.
 An entry `<entry>_<suffix>` that is the code of `<entry>` measured against a second opponent (see
 `second_opponents`) is a further row of its level in the block of `<entry>`.
 
-Columns: Level | Status | Cycles ours | Cycles opponent (same CPUs) | Ratio | SNR delta | Opponent |
-Justification. A cell `a / b` holds the reference model and the counter-model of the level (the
+Columns: Level | Status | Cycles ours | Cycles opponent (same CPUs) | Ratio | SNR delta |
+Vectorisation gain | Opponent | Justification. A cell `a / b` holds the reference model and the counter-model of the level (the
 legend maps the levels to their CPUs); `simd128` is in cycles like every level since round O4
 (D3306): the wasm compiled ahead of time by Cranelift, on the models of `avx2`.
 
@@ -25,6 +26,10 @@ legend maps the levels to their CPUs); `simd128` is in cycles like every level s
 - Ratio: ours / opponent per model; its tooltip gives the SIMD entry against its own scalar of
   the level (information; `avx2-runtime`: against our own `avx2` build).
 - SNR delta: ours minus the opponent in dB; the tooltip gives both SNR values.
+- Vectorisation gain (O6b, D3404): for a row of scalar code at `avx2` and `neon` (the scalar rows
+  and the entries without a SIMD backend, such as `squelch` and the CRCs), the cycles of the code
+  built with LLVM's vectorizers off divided by those with them on (the records of `avx2-novec` and
+  `neon-novec`, `cycle_tables.gains`), per model; `–` elsewhere.
 - Opponent: the library and function of `compared_with`, with the VOLK protokernel that runs at the
   level or the build level of the reference; the full text is the tooltip. Our own code is marked
   `own (information)`.
@@ -69,7 +74,7 @@ CPU_NAMES = {"skylake": "Skylake", "znver2": "Zen 2", "znver3": "Zen 3", "znver4
 # Build levels as the references name them in `compared_with`.
 BUILD_LEVELS = {"sse2": {"sse2"}, "sse4.2": {"sse4.2", "sse42", "sse4"}, "avx2": {"avx2"},
                 "avx2-runtime": {"avx2"}, "avx512": {"avx512"}, "neon": {"neon", "neon64"},
-                "simd128": {"simd128"}}
+                "simd128": {"simd128"}, "scalar-a72": {"scalar-a72"}}
 
 
 def family(kernel):
@@ -329,8 +334,10 @@ def short_opponent(compared_with, level, volk, functions):
     return s
 
 
-def rows_of(docs, limits, volk=({}, [])):
-    """The rows of the page in the block order and the notes of the real gaps."""
+def rows_of(docs, limits, volk=({}, []), gains=None):
+    """The rows of the page in the block order and the notes of the real gaps. `gains` is the gain
+    of the vectorisation of the scalar rows by (level, entry) (`cycle_tables.gains`)."""
+    gains = gains or {}
     levels = []
     for d in docs.values():
         for level, lv in d.get("levels", {}).items():
@@ -360,6 +367,7 @@ def rows_of(docs, limits, volk=({}, [])):
         r["reasons"] = reasons_of(limits, r["name"], r["level"])
         r["opponent"] = short_opponent(r["compared_with"], r["level"], *volk)
         r["vs_scalar"], r["little"] = None, False
+        r["gain"] = gains.get((r["level"], r["name"]))
     for r in rows:
         fb = None if r["scalar"] else by_key.get((r["level"], r["name"] + SCALAR))
         if fb is not None:
@@ -466,6 +474,11 @@ def row_html(r, models):
         info = "ours / own avx2 build " + " / ".join(f"{x:.2f}" for x in r["own_build"]) + " (information)"
     info_attr = f' title="{esc(info)}"' if info else ""
     dtext, dval, snr_title = snr_delta(*r["snr"])
+    if r["gain"]:
+        gain = (f'<td class="n c-gain" data-v="{min(r["gain"])!r}" title="{esc(gain_title(r["level"]))}">'
+                f'{pair(r["gain"])}</td>')
+    else:
+        gain = '<td class="n c-gain" data-v="">–</td>'
     opp = ('<span class="st own">own (information)</span> ' if r["own"] else "") + esc(r["opponent"])
     why = "".join(f'<div class="why"><b>{esc(label_)}:</b> {clip(text)}</div>' for label_, text in r["reasons"])
     attrs = {"data-level": r["level"], "data-variant": "scalar" if r["scalar"] else "simd",
@@ -482,10 +495,17 @@ def row_html(r, models):
         f'<td class="n c-opp" data-v="{r["opp"][0]!r}">{pair(r["opp"])}</td>',
         f'<td class="n c-ratio{" " + r["band"] if r["band"] else ""}" data-v="{max(r["ratio"])!r}"{info_attr}>{ratios}</td>',
         f'<td class="n c-delta{" " + r["snr_class"] if r["snr_class"] else ""}" data-v="{"" if dval is None else dval if isinstance(dval, str) else repr(dval)}" title="{esc(snr_title)}">{dtext}</td>',
+        gain,
         f'<td class="l c-opponent" title="{esc(r["compared_with"])}">{opp}</td>',
         f'<td class="l c-why x">{why}</td>',
     ]
     return f'<tr class="{cls}" {a}>' + "".join(cells) + "</tr>"
+
+
+def gain_title(level):
+    """The tooltip of a gain cell."""
+    return (f"cycles of the scalar code with LLVM's vectorizers off / on at {level} "
+            f"(the record of {level}-novec), reference / counter model")
 
 
 def models_of(docs):
@@ -501,7 +521,7 @@ def body_html(rows, models):
     for r in rows:
         if r["kernel"] != kernel:
             kernel = r["kernel"]
-            out.append(f'<tr class="kh" data-kernel="{esc(kernel)}"><th colspan="8" class="l">'
+            out.append(f'<tr class="kh" data-kernel="{esc(kernel)}"><th colspan="9" class="l">'
                        f'<code>{esc(kernel)}</code></th></tr>')
         out.append(row_html(r, models))
     return "\n".join(out)
@@ -518,10 +538,11 @@ def legend_cpus(models):
 
 
 def page(repo):
-    docs = ct.load(os.path.join(repo, "benches", "results", "cycles"))
+    results = os.path.join(repo, "benches", "results", "cycles")
+    docs = ct.load(results)
     with open(os.path.join(repo, "benches", "limits.json")) as fh:
         limits = json.load(fh)
-    rows, notes, planned = rows_of(docs, limits, volk_tables(repo))
+    rows, notes, planned = rows_of(docs, limits, volk_tables(repo), ct.gains(results))
     models = models_of(docs)
     levels = [lvl for lvl in LEVEL_ORDER if any(r["level"] == lvl for r in rows)]
     levels += sorted({r["level"] for r in rows} - set(levels))
@@ -626,7 +647,7 @@ footer{color:var(--mut);font-size:12px}
 <header>
 <h1>SDRk kernel cycles</h1>
 <div class="meta">@@HEADER@@</div>
-<p class="explain">Simulated cycles per sample of our entry and of its opponent (llvm-mca whole-loop on the execution counts of the counted calls). A cell <code>a / b</code> holds the two CPU models of the level, reference model / counter-model; ours and the opponent run on the same models. The ratio is ours / opponent, the SNR Δ ours minus the opponent in dB against the f64 reference (both values in the tooltip; <code>+∞</code> when only ours is bit-exact, <code>−∞</code> when only the opponent is, <code>0</code> when both are). The status is the entry of <code>benches/limits.json</code>: <code>release</code> at most 1.10 times the opponent on both models, <code>dev</code> at most 1.50, <code>info</code> not judged (at <code>simd128</code> every fixed-point <code>Q15</code> / <code>CQ15</code> entry, D3352: only floating point is judged there); an <span class="st tr">accuracy trade</span> (at least 3 dB more accurate than a library below 100 dB, D2760) or a <span class="st tr">contract trade</span> (the library provably does less work, D3000) keeps <code>release</code> up to 1.20. A comparison with our own code is marked <span class="st own">own (information)</span> and decides no status (D2767). The tooltip of the ratio of a SIMD row gives it against our own scalar of the level (information). Click a justification for its full text.</p>
+<p class="explain">Simulated cycles per sample of our entry and of its opponent (llvm-mca whole-loop on the execution counts of the counted calls). A cell <code>a / b</code> holds the two CPU models of the level, reference model / counter-model; ours and the opponent run on the same models. The ratio is ours / opponent, the SNR Δ ours minus the opponent in dB against the f64 reference (both values in the tooltip; <code>+∞</code> when only ours is bit-exact, <code>−∞</code> when only the opponent is, <code>0</code> when both are). The status is the entry of <code>benches/limits.json</code>: <code>release</code> at most 1.10 times the opponent on both models, <code>dev</code> at most 1.50, <code>info</code> not judged (every scalar row at a SIMD level, D3409: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar there is the gate of the SIMD paths, D321, and is judged on the microcontroller proxy <code>scalar-a72</code>: AArch64 without the vectorizers on Cortex-A72 / Cortex-A76 against its opponents built as plain scalar C, D3410); an <span class="st tr">accuracy trade</span> (at least 3 dB more accurate than a library below 100 dB, D2760) or a <span class="st tr">contract trade</span> (the library provably does less work, D3000) keeps <code>release</code> up to 1.20. A comparison with our own code is marked <span class="st own">own (information)</span> and decides no status (D2767). The tooltip of the ratio of a SIMD row gives it against our own scalar of the level (information). The vectorisation gain of a scalar row at <code>avx2</code> and <code>neon</code> is its cycles with LLVM's vectorizers off divided by those with them on (D3404; below 1 the vectorised code is slower). Click a justification for its full text.</p>
 <div class="legend"><span>CPUs:</span>@@LEGEND@@</div>
 <div class="legend"><span>Ratio, judged rows only (<code>release</code>, <code>dev</code> against a library):</span><span><i class="g"></i>&le; 1.00</span><span><i class="y"></i>&le; 1.10</span><span><i class="lb"></i>light blue = slower for a stated reason (more work, more accurate, more robust, or a trade; D3050)</span><span><i class="r"></i>red = slower without such a reason (a waiver: not yet optimised or the attempts failed)</span><span>SNR Δ: <i class="r"></i>more than 1 dB below, <i class="g"></i>at least 3 dB above</span><span>A coloured cell has the colour of its worse number (red &gt; light blue &gt; yellow &gt; green); each number keeps its own colour as its text colour.</span><span>∞ = bit-exact: the output is bit-identical to the f64 reference, so the SNR is infinite.</span></div>
 </header>
@@ -650,8 +671,9 @@ footer{color:var(--mut);font-size:12px}
 <th data-c="3" data-num="1">Cycles opponent (same CPUs)<br><span class="sub cpus">a / b: the CPUs of the level</span></th>
 <th data-c="4" data-num="1">Ratio<br><span class="sub">ours / opponent</span></th>
 <th data-c="5" data-num="1">SNR Δ (dB)<br><span class="sub">ours − opponent</span></th>
-<th class="l" data-c="6">Opponent</th>
-<th class="l" data-c="7">Justification</th>
+<th data-c="6" data-num="1">Vectorisation gain<br><span class="sub">scalar: vectorizers off / on</span></th>
+<th class="l" data-c="7">Opponent</th>
+<th class="l" data-c="8">Justification</th>
 </tr></thead>
 <tbody>
 @@ROWS@@

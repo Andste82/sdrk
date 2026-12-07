@@ -30,7 +30,11 @@ naming the rows that differ. `--doc FILE` and `--results DIR` take other files (
 copies).
 
 `simd128` is a level like the others since round O4 (D3306): the wasm compiled ahead of time by
-Cranelift and simulated on the models of `avx2` (`benches/results/cycles/wasm32.json`).
+Cranelift and simulated on the models of `avx2` (`benches/results/cycles/wasm32.json`). The
+microcontroller proxy `scalar-a72` (O6b, D3403, D3410) is the last table: the entries whose code is
+scalar, AArch64 without the vectorizers on `cortex-a72` and `cortex-a76`, against their opponents
+built as plain scalar C. The levels with the vectorizers off (`avx2-novec`, `neon-novec`) have no
+table; `gains` gives their ratios, the gain of the vectorisation, for the overview page.
 
 `page_rows` gives the rows of the standalone page of the cycles with the same rules (status from
 `benches/limits.json`, own comparisons marked and never judged, no row dropped silently).
@@ -49,7 +53,7 @@ BEGIN = "<!-- cycle-tables:begin -->"
 END = "<!-- cycle-tables:end -->"
 # Levels in the order of the tables, with their platform.
 LEVELS = [("x86_64", "sse2"), ("x86_64", "sse4.2"), ("x86_64", "avx2"), ("x86_64", "avx2-runtime"),
-          ("x86_64-avx512", "avx512"), ("aarch64", "neon"), ("wasm32", "simd128")]
+          ("x86_64-avx512", "avx512"), ("aarch64", "neon"), ("wasm32", "simd128"), ("aarch64", "scalar-a72")]
 # The kernel prefixes in the order of the results tables; entries of a prefix are sorted.
 PREFIXES = ["convert", "rotate", "scramble", "fir", "resample", "mag", "quad_demod", "fm_mod", "squelch",
             "window", "power_db", "agc", "dc_block", "deemphasis", "biquad", "dot", "scale",
@@ -98,22 +102,41 @@ def comparison_cell(name, kind):
     return name if kind == LIBRARY else f"{OWN}: {name}"
 
 
-# The levels of O6b (the gain of the vectorisation and the microcontroller proxy, D3403, D3404):
-# their records are in the results files, the tables and the page show them from step 5 of O6b
-# (open item IO6-2).
-O6B_LEVELS = {"avx2-novec", "neon-novec", "scalar-a72"}
+# The levels with LLVM's vectorizers off (O6b, D3404), by the level whose build they compare with:
+# each record is the scalar code built without the vectorizers against the same entry with them, so
+# its ratio is the gain of the vectorisation (cycles off / on). They are no table of their own: the
+# gain is a column of the scalar rows of the overview page (`gains`). The proxy `scalar-a72`
+# (D3403, judged since step 4 of O6b, D3410) is a level of the tables like the others.
+VECTORIZER_OFF = {"avx2-novec": "avx2", "neon-novec": "neon"}
 
 
 def load(results_dir):
-    """The results documents of the directory, by platform (without the levels of O6b)."""
+    """The results documents of the directory, by platform (without the levels with the vectorizers
+    off, see `gains`)."""
     docs = {}
     for f in sorted(os.listdir(results_dir)):
         if f.endswith(".json"):
             with open(os.path.join(results_dir, f)) as fh:
                 d = json.load(fh)
-            d["levels"] = {k: v for k, v in d.get("levels", {}).items() if k not in O6B_LEVELS}
+            d["levels"] = {k: v for k, v in d.get("levels", {}).items() if k not in VECTORIZER_OFF}
             docs[d["platform"]] = d
     return docs
+
+
+def gains(results_dir):
+    """The gain of the vectorisation of the scalar code (O6b, D3404): {(level, entry): (reference,
+    counter)}, cycles of the entry with LLVM's vectorizers off divided by those with them on, the
+    ratios of the records of the levels of VECTORIZER_OFF, keyed by the level they compare with."""
+    out = {}
+    for f in sorted(os.listdir(results_dir)):
+        if f.endswith(".json"):
+            with open(os.path.join(results_dir, f)) as fh:
+                d = json.load(fh)
+            for level, base in VECTORIZER_OFF.items():
+                for name, v in d.get("levels", {}).get(level, {}).get("entries", {}).items():
+                    if "reference_model" in v:
+                        out[(base, name)] = (v["reference_model"]["ratio"], v["counter_model"]["ratio"])
+    return out
 
 
 def order(entry):
@@ -242,7 +265,7 @@ def trades_of(limits):
 def block(docs, limits):
     """The whole generated block from the results documents and benches/limits.json, levels in the
     order of LEVELS (others after them, sorted)."""
-    present = [(p, l) for p, d in docs.items() for l in d.get("levels", {})]
+    present = [(p, l) for p, d in docs.items() for l in d.get("levels", {}) if l not in VECTORIZER_OFF]
     keys = [k for k in LEVELS if k in present] + sorted(k for k in present if k not in LEVELS)
     text = []
     for platform, level in keys:
@@ -266,6 +289,8 @@ def page_rows(docs, limits):
     for platform, d in docs.items():
         levels = d.get("levels", {})
         for level, lv in levels.items():
+            if level in VECTORIZER_OFF:
+                continue
             ents = lv.get("entries", {})
             library = levels.get(RUNTIME_LIBRARY, {}).get("entries", {}) if level == RUNTIME else None
             for name, v in ents.items():

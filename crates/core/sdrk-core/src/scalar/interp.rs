@@ -4,10 +4,10 @@
 //! their own loop over the outputs of a branch, after the scalar FIR filters of CMSIS-DSP
 //! (`arm_fir_interpolate_q15`): a few outputs together with their samples in a ring of
 //! registers, two loads and one product per output for each tap ([`sums_contiguous`]). The
-//! engine's groups of 16 or 8 outputs load every sample of the group again for each tap; that
-//! only pays where the compiler turns them into wide vector products (`CQ15` in an AVX2 build,
-//! which keeps the engine). The `Q15` and `CQ15` kernels are those of
-//! [`ScalarAt`](super::target::ScalarAt), whose target decides these forms (D2840).
+//! engine's groups of 16 or 8 outputs load every sample of the group again for each tap. One
+//! form on every target since O6b (before, a build with AVX2 kept the engine for `CQ15`, D2840);
+//! only the group sizes follow the integer word (`cfg(sdrk_word32)`, D3405). The `Q15` and
+//! `CQ15` kernels are those of [`ScalarAt`](super::target::ScalarAt).
 
 use crate::Scalar;
 use crate::error::{Error, Result};

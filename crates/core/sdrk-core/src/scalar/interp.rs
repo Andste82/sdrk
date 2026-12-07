@@ -172,12 +172,11 @@ fn short_interpolate(
             wb.first().copied().unwrap_or_default(),
         );
         let mut c = 0;
-        // Two columns per pass where they fit (D3105, on every target since O6b): eight
-        // independent sums instead of four, so that `cortex-a72` (five cycles per `f32`
-        // addition) is no longer bound by the chains of the rows, and the four samples of a row
-        // serve both columns.
-        while c + 2 * SHORT_LANES <= l {
-            short_columns::<{ 2 * SHORT_LANES }>(
+        // One column of `SHORT_LANES` outputs per pass: sixteen sums of the two samples, which
+        // fit the registers (O6c, D3461; the two columns of D3105 held 32 sums and spilled on
+        // AArch64, 50 cycles per row of eight outputs on `cortex-a72` against 21 for a column).
+        while c + SHORT_LANES <= l {
+            short_columns::<SHORT_LANES>(
                 taps,
                 l,
                 c,
@@ -186,54 +185,6 @@ fn short_interpolate(
                 (la, lb),
                 (&mut *ya, yb.as_deref_mut()),
             )?;
-            c += 2 * SHORT_LANES;
-        }
-        while c + SHORT_LANES <= l {
-            let mut sums = [[0.0f32; SHORT_LANES]; 4];
-            let [ra, ia, rb, ib] = &mut sums;
-            for ((r, x), y) in (0..full).zip(wa.iter().rev()).zip(wb.iter().rev()) {
-                let t: &[f32; SHORT_LANES] = taps
-                    .get(r * l + c..r * l + c + SHORT_LANES)
-                    .and_then(|t| t.try_into().ok())
-                    .ok_or_else(internal)?;
-                for (((a, b), (d, e)), t) in ra
-                    .iter_mut()
-                    .zip(ia.iter_mut())
-                    .zip(rb.iter_mut().zip(ib.iter_mut()))
-                    .zip(t)
-                {
-                    *a += t * x.re;
-                    *b += t * x.im;
-                    *d += t * y.re;
-                    *e += t * y.im;
-                }
-            }
-            let tail = taps
-                .get(full * l + c..)
-                .unwrap_or_default()
-                .iter()
-                .take(rem.saturating_sub(c).min(SHORT_LANES));
-            for (((a, b), (d, e)), t) in ra
-                .iter_mut()
-                .zip(ia.iter_mut())
-                .zip(rb.iter_mut().zip(ib.iter_mut()))
-                .zip(tail)
-            {
-                *a += t * la.re;
-                *b += t * la.im;
-                *d += t * lb.re;
-                *e += t * lb.im;
-            }
-            let col = ya.get_mut(c..c + SHORT_LANES).ok_or_else(internal)?;
-            for (o, (a, b)) in col.iter_mut().zip(ra.iter().zip(ia.iter())) {
-                *o = C32::new(*a, *b);
-            }
-            if let Some(yb) = yb.as_deref_mut() {
-                let col = yb.get_mut(c..c + SHORT_LANES).ok_or_else(internal)?;
-                for (o, (a, b)) in col.iter_mut().zip(rb.iter().zip(ib.iter())) {
-                    *o = C32::new(*a, *b);
-                }
-            }
             c += SHORT_LANES;
         }
         // The outputs beyond the last whole column (`L` not a multiple of `SHORT_LANES`).
@@ -272,9 +223,10 @@ fn short_columns<const W: usize>(
     let internal = || Error::Internal("interpolator window");
     let mut sums = [[0.0f32; W]; 4];
     let [ra, ia, rb, ib] = &mut sums;
-    for ((r, x), y) in (0..full).zip(wa.iter().rev()).zip(wb.iter().rev()) {
-        let t: &[f32; W] = taps
-            .get(r * l + c..r * l + c + W)
+    let rows = taps.chunks_exact(l).take(full);
+    for ((row, x), y) in rows.zip(wa.iter().rev()).zip(wb.iter().rev()) {
+        let t: &[f32; W] = row
+            .get(c..c + W)
             .and_then(|t| t.try_into().ok())
             .ok_or_else(internal)?;
         for (((a, b), (d, e)), t) in ra

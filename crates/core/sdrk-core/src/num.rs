@@ -295,11 +295,14 @@ const fn quadrant_masks(q: u32) -> (bool, i32, i32) {
     (swap, neg_re, neg_im)
 }
 
-/// `x` negated (saturating) where `m = -1`, unchanged where `m = 0`: `subs(xor(x, m), m)`.
+/// `x` negated (saturating) where `m = -1`, unchanged where `m = 0`: `xor(x, m) - m` in `i32`,
+/// which is at most 32768 (the negated -32768) and never below -32767 where it negates, so only
+/// the upper limit can clamp (O6c, D3459: one compare and select fewer than the saturating
+/// subtraction in `i16`, the same value for every `x` and `m`).
 #[inline]
 const fn q15_neg_where(x: i16, m: i32) -> i16 {
-    let m = m as i16;
-    (x ^ m).saturating_sub(m)
+    let v = ((x as i32) ^ m) - m;
+    if v > 32767 { 32767 } else { v as i16 }
 }
 
 /// Multiplication by `j^(q & 3)` by exact sign and swap operations (shared conventions §A.1),

@@ -121,10 +121,15 @@ pub(super) fn strided_taps<H: Copy + Default, const R: usize>(
     l: usize,
     c: usize,
 ) -> [H; R] {
+    // The callers take only the taps below the length; an index past the end reads the last
+    // tap instead (a select, not a branch per tap), which they leave unused.
     let mut h = [H::default(); R];
+    let Some(last) = taps.len().checked_sub(1) else {
+        return h;
+    };
     let mut i = c * R * l;
     for h in &mut h {
-        if let Some(t) = taps.get(i) {
+        if let Some(t) = taps.get(i.min(last)) {
             *h = *t;
         }
         i += l;

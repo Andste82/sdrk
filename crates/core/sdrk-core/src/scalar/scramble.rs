@@ -6,6 +6,7 @@
 //! the cosine table at `i = k << (12 − bits)` and `(i + 3072) & 4095` and runs the `rotate`
 //! product; there is no quadrant map and no selection.
 
+use super::block;
 use crate::Scalar;
 use crate::error::Result;
 use crate::kernels::scramble::{
@@ -52,6 +53,9 @@ impl Scramble<C32> for Scalar {
     }
 }
 
+/// Samples per block of the `CQ15` loops ([`block::zip`], O6c, D3459).
+const CQ15_BLOCK: usize = 4;
+
 impl Scramble<CQ15> for Scalar {
     fn scramble(
         &self,
@@ -62,17 +66,16 @@ impl Scramble<CQ15> for Scalar {
         output: &mut [CQ15],
     ) -> Result<()> {
         check_args(bits, input.len(), phase.len(), output.len())?;
-        let samples = output.iter_mut().zip(input).zip(phase);
         if bits <= 2 {
-            for ((o, &x), &p) in samples {
+            block::zip::<_, _, _, CQ15_BLOCK>(input, phase, output, |x, p| {
                 let (q, _) = split_index(phase_index(p, bits, inverse), bits);
-                *o = cq15_quadrant(x, q);
-            }
+                cq15_quadrant(x, q)
+            });
         } else {
-            for ((o, &x), &p) in samples {
+            block::zip::<_, _, _, CQ15_BLOCK>(input, phase, output, |x, p| {
                 let (c, s) = phasor_q15(phase_index(p, bits, inverse), bits);
-                *o = product_cq15(x, c, s);
-            }
+                product_cq15(x, c, s)
+            });
         }
         Ok(())
     }

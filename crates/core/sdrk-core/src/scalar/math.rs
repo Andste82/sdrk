@@ -23,11 +23,12 @@ const DEINTERLEAVE_CQ15_BLOCK: usize = 4;
 /// Samples per block of `deinterleave` `C32` (two: larger blocks made the vector loops of x86
 /// and AArch64 slower).
 const BLOCK_2: usize = 2;
-/// Samples per block of `interleave` `C32` (four, D3473): in blocks of two the proxy got
+/// Samples per block of `interleave` `C32` (eight, D3473): in blocks of two the proxy got
 /// slower than the plain loop on `cortex-a76` (the loads of single `f32` pairs fill the load
-/// pipes there); four take 1.50 / 2.50 cycles per sample on `cortex-a72` / `cortex-a76` in
-/// llvm-mca of the loop, against 2.00 / 3.50 in blocks of two.
-const INTERLEAVE_C32_BLOCK: usize = 4;
+/// pipes there); llvm-mca of the loop on `cortex-a72` / `cortex-a76`: 2.00 / 3.50 cycles per
+/// sample in blocks of two, 1.50 / 2.50 in four, 1.25 / 2.38 in eight. The vector code of the
+/// blocks is weaker than the plain loop's (open item IO6c-1).
+const INTERLEAVE_C32_BLOCK: usize = 8;
 
 fn check3<T>(a: &[T], b: &[T], out: &[T]) -> Result<()> {
     check_len(a.len(), b.len())?;

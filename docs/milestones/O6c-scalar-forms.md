@@ -2,7 +2,7 @@
 
 > Plan: [O6b](O6b-portable-scalar.md) (one portable scalar implementation per kernel, the vectorisation report, the microcontroller proxy `scalar-a72`) · Open items it works on: IO6-5, IO6-7, IO6-9, IO6-10, IO6-11, IO6-12, IO6-13, IO6-14 ([open-items.md](../open-items.md))
 
-> **Status: in progress (2026-12-07)**: the maintainer's go of 2026-12-07 ("machen"). Steps 1 and 2 done for the element-wise, conversion and spectrum kernels and IO6-14 (D3450 to D3454, CI runs 47894065067, 47906534228 and 47909929752; open items IO6c-1 to IO6c-3) and for the filters, `dot`, `dot_complex`, `stereo_matrix`, `scramble` and the `Q15` biquad (D3455 to D3465, CI runs 47934685183 and 47938919874; IO6-5 closed; open items IO6c-4 to IO6c-6) on the branch `o6c-scalar-forms`; IO6-9 stopped for the maintainer (the `f32` order of the contracts); next: `equalize` and the rest of IO6c-6, then steps 3 to 6. Decision numbers D3450 to D3499, open items IO6c-1 …. No seeds.
+> **Status: done, in review (2026-12-08)**: the maintainer's go of 2026-12-07 ("machen"). Steps 1 and 2 for the element-wise, conversion and spectrum kernels and IO6-14 (D3450 to D3454) and for the filters, `dot`, `dot_complex`, `stereo_matrix`, `scramble` and the `Q15` biquad (D3455 to D3465); step 3, the scalar entries of the 16 kernels without one (D3466, IO6-11 closed); step 4, IO6-12 and IO6-13 measured and reported (D3467, D3468); step 5, one full CI measurement of every entry at every level (CI run 47953938615) and the bookkeeping (D3469, D3470); IO6-9 stopped for the maintainer (the `f32` order of the contracts). Open items IO6c-1 to IO6c-7. Decision numbers D3450 to D3499. No seeds.
 
 ## Goal
 
@@ -55,3 +55,110 @@ O6b made the scalar code one portable implementation per kernel and made its wea
 - every changed kernel: the proxy not worse, the vectorisation not lost, the SIMD gate passed or an honest waiver;
 - the proxy entries above 1.10 reduced as far as reachable, each remaining one with its cause and an open item;
 - every scalar kernel has a bench entry and a proxy status.
+
+## Results
+
+All figures from the committed records of the full measurement of the final code (CI run 47953938615, every entry at every level) against main's records (63db4174). Proxy = ours / plain scalar C on `scalar-a72` (`cortex-a72` / `cortex-a76`); gain = cycles with LLVM's vectorizers off / on (`avx2-novec` / `avx2`, `neon-novec` / `neon`) on the reference model; vec = cycles per sample of the scalar entry with the vectorizers on (`znver3` at `avx2`, `cortex-a72` at `neon`).
+
+### The proxy and the gain
+
+| Figure | main | O6c |
+| --- | --- | --- |
+| proxy entries | 117 | 133 (16 new, information) |
+| proxy median, the 117 entries of main (`cortex-a72`) | 0.93 | 0.82 |
+| proxy geometric mean, the 117 entries | 0.78 | 0.67 |
+| entries at or below 1.00, the 117 entries | 71 | 95 |
+| entries above 1.10 on `cortex-a72` | 36 | 13 |
+| judged entries above 1.10 on either model | 45 | 15 |
+| largest ratio on `cortex-a72` | 2.49 | 1.62 (`resample_real_q15_scalar`, information) |
+| statuses on the proxy: `release` / `dev` / `info` | 65 / 43 / 9 | 94 / 14 / 25 |
+| gain at `avx2`: median / geometric mean / entries below 1.02 | 1.62 / 2.35 / 31 of 117 | 1.46 / 2.02 / 40 of 133 |
+| gain at `neon`: median / geometric mean / entries below 1.02 | 1.32 / 1.79 / 39 of 117 | 1.12 / 1.44 / 52 of 133 |
+
+The gain is lower mostly because the scalar code without the vectorizers got faster (the denominator of the ratio is the vectorised code, which kept its speed for most kernels); where the vector code itself got slower, IO6c-1 and IO6c-4 list it. Several of the 16 new entries are recursions with a gain of about 1.00, which pulls the medians down as well.
+
+### Per entry (every scalar entry whose proxy ratio or gain changed by more than 1 %)
+
+D321 names the SIMD entry of the same kernel: `pass`, or the levels with a `cycle_waiver` and its open item.
+
+| entry | proxy a72 / a76 main | now | status main → now | gain avx2 main → now | gain neon main → now | vec avx2 / neon cycles main → now | D321 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `add_cq15_scalar` | 1.29 / 1.14 | 0.89 / 0.91 | dev → release | 17.01 → 15.58 | 10.59 → 5.45 | 0.19 / 0.76 → 0.20 / 1.02 | pass |
+| `add_real_q15_scalar` | 1.63 / 1.44 | 0.89 / 0.91 | dev → release | 16.69 → 14.88 | 9.98 → 5.39 | 0.10 / 0.51 → 0.10 / 0.52 | pass |
+| `add_real_scalar` | 2.49 / 1.61 | 0.68 / 0.85 | dev → release | 7.81 → 7.67 | 4.43 → 1.36 | 0.19 / 1.14 → 0.20 / 1.02 | pass |
+| `add_scalar` | 1.00 / 1.20 | 0.70 / 0.83 | dev → release | 7.86 → 7.80 | 2.29 → 1.66 | 0.38 / 1.77 → 0.39 / 1.70 | pass |
+| `auto_notch_scalar` | new | 1.00 / 1.00 | new → info | – → 1.25 | – → 2.33 | – / – → 146.51 / 263.70 | pass |
+| `biquad_cq15_scalar` | 0.54 / 0.95 | 0.54 / 0.55 | release → release | 1.00 → 1.00 | 1.00 → 1.00 | 21.19 / 24.13 → 23.68 / 24.12 | simd128 waiver IO6-8 |
+| `biquad_real_q15_scalar` | 0.68 / 1.40 | 0.59 / 0.60 | dev → release | 1.00 → 1.00 | 1.00 → 1.00 | 11.11 / 15.11 → 11.11 / 13.09 | neon waiver IO6c-5; simd128 waiver IO6-8 |
+| `convert_cq15_cs8_scalar` | 2.26 / 1.73 | 1.00 / 1.00 | dev → release | 9.86 → 9.56 | 11.34 → 5.02 | 0.14 / 0.54 → 0.14 / 0.54 | pass |
+| `convert_cq15_cu8_scalar` | 2.27 / 1.73 | 1.00 / 1.00 | dev → release | 10.75 → 10.40 | 9.22 → 4.08 | 0.14 / 0.66 → 0.14 / 0.66 | neon waiver IO6c-3 |
+| `convert_cs16_scalar` | 1.36 / 1.22 | 0.89 / 0.80 | dev → release | 7.63 → 7.58 | 3.99 → 2.74 | 0.27 / 1.55 → 0.27 / 1.48 | pass |
+| `convert_cs8_scalar` | 1.36 / 1.28 | 0.89 / 0.84 | dev → release | 7.64 → 7.40 | 3.21 → 2.19 | 0.27 / 1.92 → 0.27 / 1.86 | pass |
+| `convert_cu8_scalar` | 1.80 / 1.70 | 1.00 / 0.95 | dev → release | 5.08 → 10.72 | 5.29 → 2.07 | 0.65 / 1.55 → 0.28 / 2.20 | pass |
+| `convert_out_cs8_scalar` | 1.00 / 1.00 | 0.70 / 0.76 | release → release | 1.12 → 1.23 | 3.58 → 2.69 | 5.93 / 3.42 → 5.24 / 3.17 | pass |
+| `convert_out_cu8_scalar` | 1.17 / 1.00 | 0.90 / 0.85 | dev → release | 1.32 → 1.16 | 3.06 → 2.28 | 6.93 / 4.68 → 8.03 / 4.85 | pass |
+| `convert_out_real_rs8_scalar` | 1.00 / 1.00 | 0.70 / 0.76 | release → release | 1.12 → 1.23 | 3.57 → 2.68 | 2.97 / 1.72 → 2.63 / 1.60 | pass |
+| `convert_out_real_ru8_scalar` | 1.17 / 1.00 | 0.90 / 0.85 | dev → release | 1.32 → 1.16 | 3.05 → 2.27 | 3.47 / 2.35 → 4.02 / 2.44 | pass |
+| `convert_real_rs16_scalar` | 1.36 / 1.22 | 0.90 / 0.81 | dev → release | 7.36 → 7.28 | 3.91 → 2.69 | 0.14 / 0.79 → 0.14 / 0.76 | pass |
+| `ddc_cq15_scalar` | new | 1.00 / 1.00 | new → info | – → 1.31 | – → 1.92 | – / – → 29.23 / 29.23 | no SIMD entry |
+| `ddc_scalar` | new | 1.00 / 1.00 | new → info | – → 1.98 | – → 1.16 | – / – → 12.90 / 39.11 | no SIMD entry |
+| `deinterleave_cq15_scalar` | 0.80 / 1.33 | 0.40 / 0.83 | dev → release | 5.90 → 1.00 | 6.98 → 0.73 | 0.23 / 0.58 → 1.34 / 2.77 | pass |
+| `deinterleave_scalar` | 0.67 / 1.25 | 0.34 / 0.75 | dev → release | 7.70 → 7.62 | 3.52 → 1.86 | 0.26 / 1.15 → 0.27 / 1.09 | pass |
+| `dot_complex_scalar` | 0.73 / 1.45 | 0.56 / 1.05 | dev → release | 1.49 → 1.10 | 1.38 → 1.03 | 1.94 / 4.27 → 1.95 / 4.41 | pass |
+| `dot_cq15_scalar` | 0.76 / 1.13 | 0.75 / 0.88 | dev → release | 1.95 → 0.97 | 3.40 → 3.14 | 1.04 / 0.90 → 2.09 / 0.97 | pass |
+| `dot_real_q15_scalar` | 1.26 / 1.89 | 1.00 / 1.00 | dev → release | 3.85 → 0.64 | 4.94 → 3.59 | 0.26 / 0.52 → 1.58 / 0.56 | pass |
+| `duc_cq15_scalar` | new | 1.00 / 1.00 | new → info | – → 1.56 | – → 1.09 | – / – → 93.36 / 141.93 | no SIMD entry |
+| `duc_scalar` | new | 1.00 / 1.00 | new → info | – → 1.55 | – → 0.84 | – / – → 64.89 / 210.70 | no SIMD entry |
+| `fir_decimate_cq15_scalar` | 0.91 / 1.16 | 0.91 / 1.16 | release → release | 0.37 → 1.14 | 2.80 → 2.79 | 77.61 / 14.98 → 24.74 / 15.13 | pass |
+| `fir_decimate_scalar` | 1.03 / 1.07 | 0.94 / 0.94 | release → release | 1.99 → 1.74 | 1.15 → 1.13 | 11.63 / 32.76 → 10.87 / 30.31 | pass |
+| `fir_interpolate_real_scalar` | 1.65 / 2.04 | 1.25 / 1.13 | dev → dev | 6.21 → 1.14 | 1.82 → 0.86 | 13.15 / 61.15 → 46.30 / 97.43 | pass |
+| `fir_interpolate_scalar` | 1.32 / 1.40 | 1.22 / 1.20 | dev → dev | 2.99 → 1.49 | 1.28 → 0.82 | 35.41 / 139.05 → 62.98 / 201.88 | pass |
+| `fir_interpolate_short_scalar` | 1.31 / 1.62 | 0.94 / 0.93 | dev → release | 3.84 → 3.33 | 1.56 → 0.96 | 6.45 / 22.91 → 6.61 / 26.55 | pass |
+| `fir_scalar` | 1.23 / 1.58 | 1.17 / 1.16 | dev → dev | 3.99 → 1.44 | 1.34 → 1.09 | 28.65 / 120.74 → 56.15 / 140.94 | pass |
+| `fm_demod_cq15_scalar` | new | 1.00 / 1.00 | new → info | – → 1.00 | – → 1.00 | – / – → 84.67 / 131.58 | no SIMD entry |
+| `fm_demod_scalar` | new | 1.00 / 1.00 | new → info | – → 0.95 | – → 0.99 | – / – → 57.39 / 94.34 | no SIMD entry |
+| `interleave_cq15_scalar` | 0.80 / 1.33 | 0.40 / 0.75 | dev → release | 10.03 → 4.07 | 7.83 → 2.24 | 0.13 / 0.51 → 0.33 / 0.90 | pass |
+| `interleave_scalar` | 1.65 / 0.75 | 0.67 / 0.87 | dev → release | 7.71 → 7.56 | 4.94 → 1.99 | 0.26 / 1.02 → 0.27 / 1.02 | pass |
+| `mag_scalar` | 1.01 / 1.19 | 1.00 / 0.88 | dev → release | 5.59 → 3.20 | 0.95 → 0.94 | 0.90 / 8.56 → 1.57 / 8.54 | neon waiver  |
+| `mag_sq_q15_scalar` | 1.88 / 1.55 | 1.15 / 1.07 | dev → dev | 10.18 → 10.09 | 5.02 → 3.06 | 0.20 / 1.01 → 0.20 / 1.01 | pass |
+| `mag_sq_scalar` | 1.70 / 1.55 | 0.84 / 0.84 | dev → release | 5.28 → 5.16 | 2.68 → 1.33 | 0.29 / 1.52 → 0.29 / 1.52 | avx512 waiver IO6c-3 |
+| `mul_cq15_scalar` | 1.67 / 1.67 | 1.42 / 1.58 | dev → dev | 3.39 → 1.88 | 5.66 → 4.82 | 1.73 / 1.78 → 2.83 / 1.77 | pass |
+| `mul_real_q15_scalar` | 1.82 / 1.54 | 0.88 / 0.86 | dev → release | 5.69 → 4.41 | 5.68 → 2.75 | 0.28 / 0.89 → 0.34 / 0.89 | pass |
+| `mul_real_scalar` | 2.49 / 1.61 | 0.68 / 0.82 | dev → release | 7.81 → 7.67 | 4.43 → 1.36 | 0.19 / 1.14 → 0.20 / 1.02 | pass |
+| `mul_scalar` | 1.06 / 1.00 | 0.94 / 0.98 | release → release | 1.09 → 6.58 | 0.82 → 0.94 | 2.76 / 5.53 → 0.51 / 4.27 | pass |
+| `noise_blank_cq15_scalar` | new | 1.00 / 1.00 | new → info | – → 1.00 | – → 1.00 | – / – → 8.48 / 9.51 | pass |
+| `noise_blank_scalar` | new | 1.00 / 1.00 | new → info | – → 0.92 | – → 1.00 | – / – → 11.58 / 14.61 | pass |
+| `preemph_limit_q15_scalar` | new | 1.00 / 1.00 | new → info | – → 1.00 | – → 1.00 | – / – → 27.62 / 55.11 | pass |
+| `preemph_limit_scalar` | new | 1.00 / 1.00 | new → info | – → 1.00 | – → 1.00 | – / – → 15.37 / 15.43 | pass |
+| `preemph_limit_stereo_scalar` | new | 1.00 / 1.00 | new → info | – → 1.09 | – → 1.00 | – / – → 16.71 / 24.12 | pass |
+| `qam_soft_bits_qam16_scalar` | new | 1.00 / 1.00 | new → info | – → 7.46 | – → 3.34 | – / – → 0.54 / 3.03 | neon waiver IO6c-7 |
+| `rds_shape_scalar` | new | 1.00 / 1.00 | new → info | – → 1.06 | – → 1.00 | – / – → 50.41 / 53.93 | pass |
+| `resample_real_scalar` | 0.40 / 0.63 | 0.37 / 0.56 | release → release | 0.97 → 0.99 | 0.90 → 0.86 | 61.14 / 139.63 → 55.21 / 137.89 | pass |
+| `resample_scalar` | 0.62 / 0.80 | 0.58 / 0.71 | release → release | 1.91 → 1.67 | 1.13 → 1.12 | 64.87 / 176.20 → 61.07 / 168.16 | pass |
+| `scale_scalar` | 1.21 / 1.01 | 0.77 / 0.73 | dev → release | 7.83 → 7.77 | 2.01 → 1.40 | 0.26 / 1.52 → 0.26 / 1.39 | pass |
+| `scramble_cq15_b2_scalar` | 1.12 / 1.17 | 0.98 / 0.98 | release → release | 6.75 → 1.77 | 4.15 → 1.29 | 1.05 / 3.02 → 3.14 / 8.55 | pass |
+| `scramble_cq15_b8_scalar` | 1.10 / 1.18 | 0.91 / 1.00 | info → info | 1.62 → 1.01 | 2.38 → 1.05 | 3.69 / 5.20 → 5.76 / 9.80 | pass |
+| `stereo_encode_rds_scalar` | new | 1.00 / 1.00 | new → info | – → 1.34 | – → 1.11 | – / – → 8.80 / 20.29 | pass |
+| `stereo_encode_scalar` | new | 1.00 / 1.00 | new → info | – → 1.31 | – → 1.07 | – / – → 6.41 / 14.80 | pass |
+| `stereo_matrix_cq15_scalar` | 1.29 / 1.05 | 0.81 / 0.67 | dev → release | 16.04 → 3.57 | 15.74 → 6.57 | 0.39 / 0.77 → 0.89 / 1.15 | pass |
+| `window_cq15_scalar` | 1.48 / 1.28 | 0.95 / 0.98 | dev → release | 5.42 → 3.74 | 4.27 → 2.25 | 0.56 / 1.65 → 0.81 / 2.02 | pass |
+| `window_scalar` | 1.67 / 1.34 | 0.77 / 0.88 | dev → release | 4.12 → 6.48 | 2.48 → 1.15 | 0.61 / 2.03 → 0.39 / 2.02 | pass |
+
+### The items of the scope
+
+| # | Item | Result |
+| --- | --- | --- |
+| 1 | IO6-7, the proxy entries above 1.10 | 45 to 15 judged entries above 1.10 on either model; left: the `f32` filters and `dot_real` (the order of the `f32` sums, IO6-9), `equalize` ×5 (about 1.55), `mul_cq15` and `mag_sq_q15` (IO6c-2), `halfband_decimate_real_q15`, `biquad` `C32`, `rfft_1024`, `fir_decimate_cq15` (accuracy trade) (IO6c-6) |
+| 2 | IO6-5, `fir_decimate_cq15_scalar` at `avx2` | closed (D3463): gain 0.37 to 1.14, vec 77.61 to 24.74 cycles per sample; proxy 0.4 % slower, ratios unchanged 0.91 / 1.16 |
+| 3 | IO6-14, `mul` `C32` | closed (D3451): gain at `avx2` 1.09 to 6.58, the NaN rule of D3416 kept; `neon` SLP only and `simd128` without vector code (IO6c-1) |
+| 4 | IO6-9, ordered `f32` sums | stopped for the maintainer: several accumulators change the order fixed by the contracts of `fir` and `dot` |
+| 5 | IO6-10, work left scalar | updated: no form of this round made the remaining loops vectorise; gains of the kernels that had no entry now measured |
+| 6 | IO6-11, 16 kernels without a scalar entry | closed (D3466): an entry each, our scalar against itself (no library does the same work) |
+| 7 | IO6-12, `QamDecide::Qam64` | reported (D3467): without it the 16-QAM loop was up to 8 to 9 % slower at `neon`, `avx2` and `simd128`; kept |
+| 8 | IO6-13, K5 | reported (D3468): no stable `cfg` for the FPU class; the integer path is 4 to 70 times slower everywhere; K5 unchanged |
+
+### Acceptance
+
+- `git grep` for `cfg(` / `cfg!(` under `crates/core/sdrk-core/src/scalar`: the switches of main and one `#[cfg(test)]` (the tests of `block.rs`); no intrinsics, no `asm!`, no `unsafe`.
+- Every changed kernel: the proxy not worse (the forms that made it worse were reverted: the halfband ring D3458, the integer strided taps D3460, the 16-QAM decision D3467), the vectorisation lost or weaker only where the proxy won (IO6c-1, IO6c-4), the SIMD gate passed or an honest `cycle_waiver` (IO6c-3, IO6c-5, IO6c-7).
+- `cargo xtask check` passes; `cargo xtask vectorize --check` passes; `python3 -I benches/verify_cycles_page.py --doc` 0 differences.

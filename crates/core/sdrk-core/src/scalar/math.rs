@@ -8,7 +8,7 @@
 //! loop vectorizer takes (O6d, D3483), the `f32` and `C32` kernels keep the consecutive blocks
 //! of O6c ([`CONSECUTIVE`]).
 
-use super::block::{self, CONSECUTIVE, LANES_16};
+use super::block::{self, CONSECUTIVE, LANES_32};
 use crate::Scalar;
 use crate::error::Result;
 use crate::kernels::check_len;
@@ -58,7 +58,7 @@ impl Add<C32> for Scalar {
 impl Add<CQ15> for Scalar {
     fn add(&self, a: &[CQ15], b: &[CQ15], out: &mut [CQ15]) -> Result<()> {
         check3(a, b, out)?;
-        block::zip::<_, _, _, BLOCK_8, LANES_16>(a, b, out, |x: CQ15, y: CQ15| CQ15 {
+        block::zip::<_, _, _, BLOCK_8, LANES_32>(a, b, out, |x: CQ15, y: CQ15| CQ15 {
             re: Q15(x.re.0.saturating_add(y.re.0)),
             im: Q15(x.im.0.saturating_add(y.im.0)),
         });
@@ -85,7 +85,7 @@ impl AddReal<Q15> for Scalar {
 /// `out[i] = f(a[i], b[i])` for the real `Q15` kernels, in blocks of 16 samples.
 #[inline]
 fn zip_q15(a: &[Q15], b: &[Q15], out: &mut [Q15], f: impl Fn(i16, i16) -> i16) {
-    block::zip::<_, _, _, BLOCK_16, LANES_16>(a, b, out, |x: Q15, y: Q15| Q15(f(x.0, y.0)));
+    block::zip::<_, _, _, BLOCK_16, LANES_32>(a, b, out, |x: Q15, y: Q15| Q15(f(x.0, y.0)));
 }
 
 impl Mul<C32> for Scalar {
@@ -180,7 +180,7 @@ fn mul_cq15_parts(ar: i32, ai: i32, br: i32, bi: i32) -> (i32, i32) {
 /// 16 lanes since O6d (D3483), which the loop vectorizer takes again (the blocks of eight
 /// consecutive samples of O6c made the vector code about three times slower, IO6c-1).
 fn mul_cq15(a: &[CQ15], b: &[CQ15], out: &mut [CQ15]) {
-    block::zip::<_, _, _, BLOCK_8, LANES_16>(a, b, out, |x: CQ15, y: CQ15| {
+    block::zip::<_, _, _, BLOCK_8, LANES_32>(a, b, out, |x: CQ15, y: CQ15| {
         let (ar, ai) = (i32::from(x.re.0), i32::from(x.im.0));
         let (br, bi) = (i32::from(y.re.0), i32::from(y.im.0));
         let (re, im) = mul_cq15_parts(ar, ai, br, bi);
@@ -271,7 +271,7 @@ impl Interleave<C32> for Scalar {
 
 impl Interleave<CQ15> for Scalar {
     fn interleave(&self, re: &[Q15], im: Option<&[Q15]>, out: &mut [CQ15]) -> Result<()> {
-        interleave_impl::<CQ15, BLOCK_8, LANES_16>(re, im, out)
+        interleave_impl::<CQ15, BLOCK_8, LANES_32>(re, im, out)
     }
 
     fn deinterleave(

@@ -55,8 +55,8 @@ impl Scramble<C32> for Scalar {
 
 /// Samples per step of the `CQ15` loops ([`block::zip`], O6c, D3459).
 const CQ15_BLOCK: usize = 4;
-/// Lanes of the `CQ15` loops: runs of 16 samples, which the loop vectorizer takes (O6d, D3483).
-const CQ15_LANES: usize = super::block::LANES_16;
+/// Lanes of the `CQ15` loops: runs of 32 samples, which the loop vectorizer takes (O6d, D3483).
+const CQ15_LANES: usize = super::block::LANES_32;
 
 impl Scramble<CQ15> for Scalar {
     fn scramble(

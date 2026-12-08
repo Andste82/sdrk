@@ -3797,7 +3797,10 @@ mod tests {
         // facade entry by the D321 cycle gate.
         for k in names {
             let scalar = format!("{k}_scalar");
-            let spec = KERNELS.iter().find(|s| s.name == scalar).expect("scalar entry");
+            let spec = KERNELS
+                .iter()
+                .find(|s| s.name == scalar)
+                .expect("scalar entry");
             assert_eq!(spec.family, Family::ScalarOwn, "{scalar}");
             assert_eq!(spec.family.measured(), "scalar", "{scalar}");
             for level in ["sse2", "avx2", "neon", "simd128", "scalar-a72"] {
@@ -3843,7 +3846,10 @@ mod tests {
         // facade entry by the D321 cycle gate.
         for k in names {
             let scalar = format!("{k}_scalar");
-            let spec = KERNELS.iter().find(|s| s.name == scalar).expect("scalar entry");
+            let spec = KERNELS
+                .iter()
+                .find(|s| s.name == scalar)
+                .expect("scalar entry");
             assert_eq!(spec.family, Family::ScalarOwn, "{scalar}");
             assert_eq!(spec.family.measured(), "scalar", "{scalar}");
             for level in ["sse2", "avx2", "neon", "simd128", "scalar-a72"] {

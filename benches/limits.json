@@ -4534,7 +4534,7 @@
     },
     "scalar-a72": {
       "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_cmplx_mult_cmplx_q15 (Q3.13, truncating) 1.42 / 1.58 (8.53 vs 6.02 / 9.52 vs 6.02 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47906534228; 1.67 / 1.67 before O6c): the rounding and saturation of the contract against the opponent's truncation (D3450); open item IO6c-2; above the dev limit of 1.50x on `cortex-a76`, awaiting the maintainer's decision"
+      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_cmplx_mult_cmplx_q15 (Q3.13, truncating) 1.31 / 1.45 (7.88 vs 6.02 / 8.76 vs 6.02 cycles per sample on `cortex-a72` / `cortex-a76`, blocks of eight, CI run 47970503080; 1.67 / 1.67 before O6c): the rounding and saturation of the contract against the opponent's truncation (D3450, D3471); open item IO6c-2"
     }
   },
   "mul_real_scalar": {

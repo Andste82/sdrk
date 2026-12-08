@@ -3466,14 +3466,16 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Interleave<num_complex::Complex<f32>>>::interleave",
-            "interleave": 2,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "4"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 2,
-        "status": "vectorised"
+        "slp_trees": 3,
+        "status": "slp"
       },
       "interleave CQ15": {
         "loops": [
@@ -4751,10 +4753,10 @@
             "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "vectorised": true,
-            "width": "16"
+            "width": "8"
           }
         ],
-        "slp_trees": 0,
+        "slp_trees": 1,
         "status": "vectorised"
       },
       "stereo_pll Q15": {
@@ -4800,7 +4802,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::stereo::StereoPll<f32>>::stereo_pll",
-            "location": "src/scalar/stereo.rs:106:30",
+            "location": "src/scalar/stereo.rs:107:30",
             "reasons": [
               "loop not vectorized: value that could not be identified as reduction is used outside the loop"
             ],
@@ -4808,7 +4810,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::stereo::StereoPll<f32>>::stereo_pll",
-            "location": "src/scalar/stereo.rs:108:16",
+            "location": "src/scalar/stereo.rs:109:16",
             "reasons": [
               "loop not vectorized: value that could not be identified as reduction is used outside the loop"
             ],
@@ -8332,14 +8334,16 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Interleave<num_complex::Complex<f32>>>::interleave",
-            "interleave": 2,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "4"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 2,
-        "status": "vectorised"
+        "slp_trees": 5,
+        "status": "slp"
       },
       "interleave CQ15": {
         "loops": [
@@ -8431,14 +8435,16 @@
         "loops": [
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Mul<sdrk_core::types::CQ15>>::mul",
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "vectorised": true,
-            "width": "8"
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 1,
-        "status": "vectorised"
+        "slp_trees": 2,
+        "status": "slp"
       },
       "mul_real Q15": {
         "loops": [
@@ -9637,7 +9643,7 @@
             "width": "8"
           }
         ],
-        "slp_trees": 0,
+        "slp_trees": 1,
         "status": "vectorised"
       },
       "stereo_pll Q15": {
@@ -9691,7 +9697,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::stereo::StereoPll<f32>>::stereo_pll",
-            "location": "src/scalar/stereo.rs:106:30",
+            "location": "src/scalar/stereo.rs:107:30",
             "reasons": [
               "loop not vectorized: value that could not be identified as reduction is used outside the loop"
             ],
@@ -13350,7 +13356,7 @@
             "width": "4"
           }
         ],
-        "slp_trees": 2,
+        "slp_trees": 3,
         "status": "vectorised"
       },
       "mul_real Q15": {
@@ -14568,10 +14574,10 @@
             "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
             "vectorised": true,
-            "width": "8"
+            "width": "4"
           }
         ],
-        "slp_trees": 1,
+        "slp_trees": 2,
         "status": "vectorised"
       },
       "stereo_pll Q15": {
@@ -14625,7 +14631,7 @@
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::stereo::StereoPll<f32>>::stereo_pll",
-            "location": "src/scalar/stereo.rs:106:30",
+            "location": "src/scalar/stereo.rs:107:30",
             "reasons": [
               "loop not vectorized: value that could not be identified as reduction is used outside the loop"
             ],

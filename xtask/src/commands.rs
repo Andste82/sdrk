@@ -9,7 +9,7 @@ use anyhow::{Context, bail};
 use crate::layers;
 use crate::scan::Finding;
 
-const USAGE: &str = "usage: cargo xtask <check [layers|heap|global-state|names|cycles [--results DIR] [--partial]|own-code|docs] | bare-metal | schema [--check] | release-check <version> | test-all | emu [options] | count --platform cortex-m4 | measure <kernel> [options] | vectorize [--level L]... [--check] [--write] | results <merge|compare|repro> ... | sde-cpuid <sse2|sse4.2> <file> | wasm-pkg [--relaxed] | wasm-test [--env e] [--variant v]>";
+const USAGE: &str = "usage: cargo xtask <check [layers|heap|global-state|names|cycles [--results DIR] [--partial]|own-code|docs] | bare-metal | schema [--check] | release-check <version> | test-all | emu [options] | count --platform cortex-m4 | measure <kernel> [options] | vectorize [--level L]... [--check] [--write] [--reuse] | results <merge|compare|repro> ... | sde-cpuid <sse2|sse4.2> <file> | wasm-pkg [--relaxed] | wasm-test [--env e] [--variant v]>";
 
 /// The bare-metal target used to prove that heap-free crates need no allocator.
 pub const BARE_METAL_TARGET: &str = "thumbv7em-none-eabihf";

@@ -1,5 +1,5 @@
 {
-  "_doc": "The expected vectorisation of every scalar kernel (cargo xtask vectorize --check, O6b, D3402, D3413): `vectorise`, or `recursion` (a recursion over the samples: an IIR filter, a control loop, a PLL; \"not vectorisable: recursion\", judged by its speed on the microcontroller proxy `scalar-a72` only). A kernel that is expected to vectorise needs an `open` entry naming its open item at a level where LLVM vectorises none of its loops but the copy of the filter history and no SLP tree, where it has only SLP trees and no `slp` entry, or where a loop of an `f32` sum stays scalar because LLVM may not reorder the additions. An `slp` entry states that the SLP trees carry the work at the level: the gain of the vectorisation of the kernel's scalar entry (cycles with the vectorizers off / on, reference model; `simd128` takes the smaller of `avx2` and `neon`) is at least 1.05. A stale `open` or `slp` entry fails the check. A `note` entry is not checked: it records per level what the report cannot show, for example where the vectorised loop of a block form is the remainder loop after the last whole block (the same source location as the block loop) while the cycles show that the block loop stays scalar, or where the vector code is slower than the code without the vectorizers.",
+  "_doc": "The expected vectorisation of every scalar kernel (cargo xtask vectorize --check, O6b, D3402, D3413): `vectorise`, or `recursion` (a recursion over the samples: an IIR filter, a control loop, a PLL; \"not vectorisable: recursion\", judged by its speed on the microcontroller proxy `scalar-a72` only). A kernel that is expected to vectorise needs an `open` entry naming its open item at a level where LLVM vectorises none of its loops but the copy of the filter history and no SLP tree, where it has only SLP trees and no `slp` entry, or where a loop of an `f32` sum stays scalar because LLVM may not reorder the additions. An `slp` entry states that the SLP trees carry the work at the level: the gain of the vectorisation of the kernel's scalar entry (cycles with the vectorizers off / on, reference model; `simd128` takes the smaller of `avx2` and `neon`) is at least 1.05. A stale `open` or `slp` entry fails the check. The report gives every loop apart (O6d, D3481), also the block loop of a block form and its remainder loop, which share the location of LLVM's remarks: their frames of `sdrk-core` come from the debug locations of the IR, and a vectorised remainder loop (the samples after the last whole block, a `for` over a `tail` or `rest`) counts as little as the copy of the history. Every field of an entry is checked; whether the vector code is fast is judged by the gain in the cycle records, not here (open items IO6c-1, IO6c-4).",
   "add C32": {
     "expect": "vectorise",
     "slp": {
@@ -13,9 +13,6 @@
     "slp": {
       "avx2": "SLP trees carry the work: gain of `add_cq15_scalar` 15.58 (`avx2`)",
       "neon": "SLP trees carry the work: gain of `add_cq15_scalar` 5.45 (`neon`)"
-    },
-    "note": {
-      "simd128": "the vectorised loop is most likely the remainder loop of the blocks (the same source location as the block loop); the cycles show that the block loop stays scalar: `add_cq15_scalar` 5.93 cycles per sample against 0.39 on main; open item IO6c-1"
     }
   },
   "add_real Q15": {
@@ -23,14 +20,12 @@
     "slp": {
       "avx2": "SLP trees carry the work: gain of `add_real_q15_scalar` 14.88 (`avx2`)",
       "neon": "SLP trees carry the work: gain of `add_real_q15_scalar` 5.39 (`neon`)"
-    },
-    "note": {
-      "simd128": "the vectorised loop is most likely the remainder loop of the blocks (the same source location as the block loop); the cycles show that the block loop stays scalar: `add_real_q15_scalar` 2.63 cycles per sample against 0.28 on main; open item IO6c-1"
     }
   },
   "add_real f32": {
     "expect": "vectorise",
     "slp": {
+      "avx2": "SLP trees carry the work: gain of `add_real_scalar` 7.67 (`avx2`)",
       "neon": "SLP trees carry the work: gain of `add_real_scalar` 1.36 (`neon`)",
       "simd128": "SLP trees carry the work: gain of `add_real_scalar` 1.36 (`avx2` and `neon`, the smaller)"
     }
@@ -370,10 +365,6 @@
     "expect": "vectorise",
     "slp": {
       "neon": "SLP trees carry the work: gain of `mul_cq15_scalar` 1.39 (`neon`)"
-    },
-    "note": {
-      "avx2": "a loop of the blocks of eight vectorises, but the vector code is slower than the code without the vectorizers: gain of `mul_cq15_scalar` 0.85 (`avx2`), 5.89 cycles per sample against 1.73 on main; open item IO6c-1",
-      "simd128": "`mul_cq15_scalar` 7.11 cycles per sample against 2.62 on main; the facade entry `mul_cq15` has its own `simd128` path since D3476 (1.75 cycles per sample, IO6c-8 closed)"
     }
   },
   "mul_real Q15": {
@@ -387,6 +378,7 @@
   "mul_real f32": {
     "expect": "vectorise",
     "slp": {
+      "avx2": "SLP trees carry the work: gain of `mul_real_scalar` 7.67 (`avx2`)",
       "neon": "SLP trees carry the work: gain of `mul_real_scalar` 1.36 (`neon`)",
       "simd128": "SLP trees carry the work: gain of `mul_real_scalar` 1.36 (`avx2` and `neon`, the smaller)"
     }
@@ -542,12 +534,7 @@
     "expect": "vectorise"
   },
   "stereo_matrix CQ15": {
-    "expect": "vectorise",
-    "note": {
-      "avx2": "a loop of the blocks of four is reported vectorised, but the vector code is far slower than main's plain loop: gain of `stereo_matrix_cq15_scalar` 1.17 (`avx2`), 2.58 cycles per sample against 0.39 on main; open item IO6c-4",
-      "neon": "as at `avx2`: gain 1.25, 4.70 cycles per sample against 0.77 on main; open item IO6c-4",
-      "simd128": "as at `avx2`: 5.36 cycles per sample against 0.64 on main; the facade entry `stereo_matrix_cq15` has its own `simd128` path since D3477 (0.31 cycles per sample, IO6c-8 closed)"
-    }
+    "expect": "vectorise"
   },
   "stereo_pll Q15": {
     "expect": "recursion"

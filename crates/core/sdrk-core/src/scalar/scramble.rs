@@ -53,8 +53,10 @@ impl Scramble<C32> for Scalar {
     }
 }
 
-/// Samples per block of the `CQ15` loops ([`block::zip`], O6c, D3459).
+/// Samples per step of the `CQ15` loops ([`block::zip`], O6c, D3459).
 const CQ15_BLOCK: usize = 4;
+/// Lanes of the `CQ15` loops: runs of 16 samples, which the loop vectorizer takes (O6d, D3483).
+const CQ15_LANES: usize = super::block::LANES_16;
 
 impl Scramble<CQ15> for Scalar {
     fn scramble(
@@ -67,12 +69,12 @@ impl Scramble<CQ15> for Scalar {
     ) -> Result<()> {
         check_args(bits, input.len(), phase.len(), output.len())?;
         if bits <= 2 {
-            block::zip::<_, _, _, CQ15_BLOCK>(input, phase, output, |x, p| {
+            block::zip::<_, _, _, CQ15_BLOCK, CQ15_LANES>(input, phase, output, |x, p| {
                 let (q, _) = split_index(phase_index(p, bits, inverse), bits);
                 cq15_quadrant(x, q)
             });
         } else {
-            block::zip::<_, _, _, CQ15_BLOCK>(input, phase, output, |x, p| {
+            block::zip::<_, _, _, CQ15_BLOCK, CQ15_LANES>(input, phase, output, |x, p| {
                 let (c, s) = phasor_q15(phase_index(p, bits, inverse), bits);
                 product_cq15(x, c, s)
             });

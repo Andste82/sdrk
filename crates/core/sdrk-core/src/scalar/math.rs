@@ -3,10 +3,12 @@
 //!
 //! The loops take the samples in blocks ([`block`], O6c): the form that is fast without SIMD
 //! (the microcontroller proxy `scalar-a72`) and that the compilers vectorize on every target.
-//! The samples per block of each kernel are constants below, chosen by the cycles of both
-//! measures (D3450).
+//! The samples per step `K` of each kernel are constants below, chosen by the cycles of both
+//! measures (D3450); the `Q15` and `CQ15` kernels and `deinterleave` `C32` take them in runs of
+//! `L` lanes, which LLVM's loop vectorizer takes (O6d, D3483), the `f32` and `C32` kernels keep
+//! the consecutive blocks of O6c ([`CONSECUTIVE`]).
 
-use super::block;
+use super::block::{self, CONSECUTIVE, LANES_16, LANES_32};
 use crate::Scalar;
 use crate::error::Result;
 use crate::kernels::check_len;
@@ -17,17 +19,21 @@ use crate::types::{C32, CQ15, ComplexSample, Q15, Sample};
 const BLOCK_16: usize = 16;
 /// Samples per block of `add` `CQ15`, `interleave` `CQ15`, `mul` `C32` and `mul` `CQ15`.
 const BLOCK_8: usize = 8;
-/// Samples per block of `deinterleave` `CQ15` (four: two left the proxy above its limit on
-/// `cortex-a76`; the vector loops are slower than the plain loop's, open item IO6c-1).
+/// Samples per step of `deinterleave` `CQ15` (four: two left the proxy above its limit on
+/// `cortex-a76`), in runs of 16 lanes since O6d (D3483).
 const DEINTERLEAVE_CQ15_BLOCK: usize = 4;
 /// Samples per block of `deinterleave` `C32` (two: larger blocks made the vector loops of x86
 /// and AArch64 slower).
 const BLOCK_2: usize = 2;
+/// Lanes of `deinterleave` `C32` (32: in 16 the vector loop of `avx2` took 0.62 cycles per
+/// sample against 0.26 in 32, llvm-mca on `znver3`, D3483).
+const DEINTERLEAVE_C32_LANES: usize = LANES_32;
 /// Samples per block of `interleave` `C32` (eight, D3473): in blocks of two the proxy got
 /// slower than the plain loop on `cortex-a76` (the loads of single `f32` pairs fill the load
 /// pipes there); llvm-mca of the loop on `cortex-a72` / `cortex-a76`: 2.00 / 3.50 cycles per
-/// sample in blocks of two, 1.50 / 2.50 in four, 1.25 / 2.38 in eight. The vector code of the
-/// blocks is weaker than the plain loop's (open item IO6c-1).
+/// sample in blocks of two, 1.50 / 2.50 in four, 1.25 / 2.38 in eight. Consecutive: in runs the
+/// proxy took 2.00 / 2.64 (D3483); the vector code of the blocks is weaker than the plain
+/// loop's (open item IO6c-1).
 const INTERLEAVE_C32_BLOCK: usize = 8;
 
 fn check3<T>(a: &[T], b: &[T], out: &[T]) -> Result<()> {
@@ -38,7 +44,7 @@ fn check3<T>(a: &[T], b: &[T], out: &[T]) -> Result<()> {
 impl Add<C32> for Scalar {
     fn add(&self, a: &[C32], b: &[C32], out: &mut [C32]) -> Result<()> {
         check3(a, b, out)?;
-        block::zip::<_, _, _, BLOCK_16>(a, b, out, |x: C32, y: C32| {
+        block::zip::<_, _, _, BLOCK_16, CONSECUTIVE>(a, b, out, |x: C32, y: C32| {
             C32::new(x.re + y.re, x.im + y.im)
         });
         Ok(())
@@ -48,7 +54,7 @@ impl Add<C32> for Scalar {
 impl Add<CQ15> for Scalar {
     fn add(&self, a: &[CQ15], b: &[CQ15], out: &mut [CQ15]) -> Result<()> {
         check3(a, b, out)?;
-        block::zip::<_, _, _, BLOCK_8>(a, b, out, |x: CQ15, y: CQ15| CQ15 {
+        block::zip::<_, _, _, BLOCK_8, LANES_16>(a, b, out, |x: CQ15, y: CQ15| CQ15 {
             re: Q15(x.re.0.saturating_add(y.re.0)),
             im: Q15(x.im.0.saturating_add(y.im.0)),
         });
@@ -59,7 +65,7 @@ impl Add<CQ15> for Scalar {
 impl AddReal<f32> for Scalar {
     fn add_real(&self, a: &[f32], b: &[f32], out: &mut [f32]) -> Result<()> {
         check3(a, b, out)?;
-        block::zip::<_, _, _, BLOCK_16>(a, b, out, |x: f32, y: f32| x + y);
+        block::zip::<_, _, _, BLOCK_16, CONSECUTIVE>(a, b, out, |x: f32, y: f32| x + y);
         Ok(())
     }
 }
@@ -75,7 +81,7 @@ impl AddReal<Q15> for Scalar {
 /// `out[i] = f(a[i], b[i])` for the real `Q15` kernels, in blocks of 16 samples.
 #[inline]
 fn zip_q15(a: &[Q15], b: &[Q15], out: &mut [Q15], f: impl Fn(i16, i16) -> i16) {
-    block::zip::<_, _, _, BLOCK_16>(a, b, out, |x: Q15, y: Q15| Q15(f(x.0, y.0)));
+    block::zip::<_, _, _, BLOCK_16, LANES_16>(a, b, out, |x: Q15, y: Q15| Q15(f(x.0, y.0)));
 }
 
 impl Mul<C32> for Scalar {
@@ -165,12 +171,12 @@ fn mul_cq15_parts(ar: i32, ai: i32, br: i32, bi: i32) -> (i32, i32) {
     (re.clamp(-32768, 32767), im.clamp(-32768, 32767))
 }
 
-/// Blocks of eight samples ([`block`], O6c, D3471): products of 16-bit values in 32-bit lanes.
-/// The fastest block on the microcontroller proxy (blocks of two took about 8 % more cycles);
-/// the spec of O6c lets the proxy win; the weaker vector code of the blocks is open item IO6c-1
-/// (the facade has its own `simd128` path since D3476).
+/// Eight samples per step ([`block`], O6c, D3471): products of 16-bit values in 32-bit lanes,
+/// the fastest step on the microcontroller proxy (two took about 8 % more cycles); in runs of
+/// 16 lanes since O6d (D3483), which the loop vectorizer takes again (the blocks of eight
+/// consecutive samples of O6c made the vector code about three times slower, IO6c-1).
 fn mul_cq15(a: &[CQ15], b: &[CQ15], out: &mut [CQ15]) {
-    block::zip::<_, _, _, BLOCK_8>(a, b, out, |x: CQ15, y: CQ15| {
+    block::zip::<_, _, _, BLOCK_8, LANES_16>(a, b, out, |x: CQ15, y: CQ15| {
         let (ar, ai) = (i32::from(x.re.0), i32::from(x.im.0));
         let (br, bi) = (i32::from(y.re.0), i32::from(y.im.0));
         let (re, im) = mul_cq15_parts(ar, ai, br, bi);
@@ -184,7 +190,7 @@ fn mul_cq15(a: &[CQ15], b: &[CQ15], out: &mut [CQ15]) {
 impl MulReal<f32> for Scalar {
     fn mul_real(&self, a: &[f32], b: &[f32], out: &mut [f32]) -> Result<()> {
         check3(a, b, out)?;
-        block::zip::<_, _, _, BLOCK_16>(a, b, out, |x: f32, y: f32| x * y);
+        block::zip::<_, _, _, BLOCK_16, CONSECUTIVE>(a, b, out, |x: f32, y: f32| x * y);
         Ok(())
     }
 }
@@ -198,7 +204,7 @@ impl MulReal<Q15> for Scalar {
 }
 
 /// `interleave` of both parts, or of the real part with zeros, in blocks of `N` samples.
-fn interleave_impl<T: ComplexSample, const N: usize>(
+fn interleave_impl<T: ComplexSample, const N: usize, const L: usize>(
     re: &[T::Real],
     im: Option<&[T::Real]>,
     out: &mut [T],
@@ -207,17 +213,17 @@ fn interleave_impl<T: ComplexSample, const N: usize>(
     match im {
         Some(im) => {
             check_len(re.len(), im.len())?;
-            block::zip::<_, _, _, N>(re, im, out, T::new);
+            block::zip::<_, _, _, N, L>(re, im, out, T::new);
         }
         None => {
-            block::map::<_, _, N>(re, out, |r| T::new(r, <T::Real as Sample>::ZERO));
+            block::map::<_, _, N, L>(re, out, |r| T::new(r, <T::Real as Sample>::ZERO));
         }
     }
     Ok(())
 }
 
 /// `deinterleave` in blocks of `N` samples.
-fn deinterleave_impl<T: ComplexSample, const N: usize>(
+fn deinterleave_impl<T: ComplexSample, const N: usize, const L: usize>(
     input: &[T],
     re: Option<&mut [T::Real]>,
     im: Option<&mut [T::Real]>,
@@ -231,13 +237,13 @@ fn deinterleave_impl<T: ComplexSample, const N: usize>(
     match (re, im) {
         // One pass over the input for both outputs, as VOLK's `generic` protokernels.
         (Some(re), Some(im)) => {
-            block::unzip::<_, _, N>(input, re, im, |x: T| (x.re(), x.im()));
+            block::unzip::<_, _, N, L>(input, re, im, |x: T| (x.re(), x.im()));
         }
         (Some(re), None) => {
-            block::map::<_, _, N>(input, re, |x: T| x.re());
+            block::map::<_, _, N, L>(input, re, |x: T| x.re());
         }
         (None, Some(im)) => {
-            block::map::<_, _, N>(input, im, |x: T| x.im());
+            block::map::<_, _, N, L>(input, im, |x: T| x.im());
         }
         (None, None) => {}
     }
@@ -246,7 +252,7 @@ fn deinterleave_impl<T: ComplexSample, const N: usize>(
 
 impl Interleave<C32> for Scalar {
     fn interleave(&self, re: &[f32], im: Option<&[f32]>, out: &mut [C32]) -> Result<()> {
-        interleave_impl::<C32, INTERLEAVE_C32_BLOCK>(re, im, out)
+        interleave_impl::<C32, INTERLEAVE_C32_BLOCK, CONSECUTIVE>(re, im, out)
     }
 
     fn deinterleave(
@@ -255,13 +261,13 @@ impl Interleave<C32> for Scalar {
         re: Option<&mut [f32]>,
         im: Option<&mut [f32]>,
     ) -> Result<()> {
-        deinterleave_impl::<C32, BLOCK_2>(input, re, im)
+        deinterleave_impl::<C32, BLOCK_2, DEINTERLEAVE_C32_LANES>(input, re, im)
     }
 }
 
 impl Interleave<CQ15> for Scalar {
     fn interleave(&self, re: &[Q15], im: Option<&[Q15]>, out: &mut [CQ15]) -> Result<()> {
-        interleave_impl::<CQ15, BLOCK_8>(re, im, out)
+        interleave_impl::<CQ15, BLOCK_8, LANES_16>(re, im, out)
     }
 
     fn deinterleave(
@@ -270,6 +276,6 @@ impl Interleave<CQ15> for Scalar {
         re: Option<&mut [Q15]>,
         im: Option<&mut [Q15]>,
     ) -> Result<()> {
-        deinterleave_impl::<CQ15, DEINTERLEAVE_CQ15_BLOCK>(input, re, im)
+        deinterleave_impl::<CQ15, DEINTERLEAVE_CQ15_BLOCK, LANES_16>(input, re, im)
     }
 }

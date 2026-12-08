@@ -6,9 +6,11 @@
 //! `libm::log10f` without its special cases, one form on every target (O6b). Every form gives
 //! the bits of the rule of the contract (`docs/kernels.md`); the tests below compare them with it.
 //! `window`, `mag_sq` and `mag` `C32` take the samples in blocks ([`block`], O6c, D3450), the
-//! form that is also fast without vectorisation (the microcontroller proxy `scalar-a72`).
+//! form that is also fast without vectorisation (the microcontroller proxy `scalar-a72`); the
+//! `CQ15` kernels and `mag` `C32` in runs of 16 lanes, which the loop vectorizer takes (O6d,
+//! D3483), the other `C32` kernels in consecutive blocks.
 
-use super::block;
+use super::block::{self, CONSECUTIVE, LANES_16};
 use crate::Scalar;
 use crate::error::Result;
 use crate::kernels::check_len;
@@ -39,7 +41,7 @@ impl Window<C32> for Scalar {
     fn window(&self, input: &[C32], output: &mut [C32], w: &[f32]) -> Result<()> {
         check_len(input.len(), output.len())?;
         check_len(input.len(), w.len())?;
-        block::zip::<_, _, _, BLOCK_16>(input, w, output, |x: C32, w: f32| {
+        block::zip::<_, _, _, BLOCK_16, CONSECUTIVE>(input, w, output, |x: C32, w: f32| {
             C32::new(x.re * w, x.im * w)
         });
         Ok(())
@@ -50,9 +52,11 @@ impl Window<CQ15> for Scalar {
     fn window(&self, input: &[CQ15], output: &mut [CQ15], w: &[Q15]) -> Result<()> {
         check_len(input.len(), output.len())?;
         check_len(input.len(), w.len())?;
-        block::zip::<_, _, _, WINDOW_CQ15_BLOCK>(input, w, output, |x: CQ15, w: Q15| CQ15 {
-            re: Q15(q15_mul_i32(x.re.0, w.0)),
-            im: Q15(q15_mul_i32(x.im.0, w.0)),
+        block::zip::<_, _, _, WINDOW_CQ15_BLOCK, LANES_16>(input, w, output, |x: CQ15, w: Q15| {
+            CQ15 {
+                re: Q15(q15_mul_i32(x.re.0, w.0)),
+                im: Q15(q15_mul_i32(x.im.0, w.0)),
+            }
         });
         Ok(())
     }
@@ -61,7 +65,9 @@ impl Window<CQ15> for Scalar {
 impl MagSq<C32> for Scalar {
     fn mag_sq(&self, input: &[C32], output: &mut [f32]) -> Result<()> {
         check_len(input.len(), output.len())?;
-        block::map::<_, _, BLOCK_16>(input, output, |x: C32| x.re * x.re + x.im * x.im);
+        block::map::<_, _, BLOCK_16, CONSECUTIVE>(input, output, |x: C32| {
+            x.re * x.re + x.im * x.im
+        });
         Ok(())
     }
 }
@@ -78,7 +84,7 @@ fn mag_sq_q15(x: CQ15) -> i16 {
 impl MagSq<CQ15> for Scalar {
     fn mag_sq(&self, input: &[CQ15], output: &mut [Q15]) -> Result<()> {
         check_len(input.len(), output.len())?;
-        block::map::<_, _, BLOCK_16>(input, output, |x| Q15(mag_sq_q15(x)));
+        block::map::<_, _, BLOCK_16, LANES_16>(input, output, |x| Q15(mag_sq_q15(x)));
         Ok(())
     }
 }
@@ -86,7 +92,7 @@ impl MagSq<CQ15> for Scalar {
 impl Mag<C32> for Scalar {
     fn mag(&self, input: &[C32], output: &mut [f32]) -> Result<()> {
         check_len(input.len(), output.len())?;
-        block::map::<_, _, MAG_C32_BLOCK>(input, output, |x: C32| {
+        block::map::<_, _, MAG_C32_BLOCK, LANES_16>(input, output, |x: C32| {
             crate::num::sqrt_f32(x.re * x.re + x.im * x.im)
         });
         Ok(())

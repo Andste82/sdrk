@@ -2,7 +2,7 @@
 
 use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat};
 
-use super::block;
+use super::block::{self, CONSECUTIVE};
 use crate::Scalar;
 use crate::error::{Error, Result};
 use crate::kernels::convert::{Convert, ConvertReal, plan};
@@ -54,17 +54,23 @@ impl Direct {
         match self {
             Self::U8 => u8_to_f32(input, out),
             Self::I8 => {
-                block::map::<_, _, F32_BLOCK>(input, out, |b: u8| f32::from(b as i8) * INV_128);
+                block::map::<_, _, F32_BLOCK, CONSECUTIVE>(input, out, |b: u8| {
+                    f32::from(b as i8) * INV_128
+                });
             }
             Self::I16Le => {
-                block::map::<_, _, F32_BLOCK>(input.as_chunks::<2>().0, out, |b: [u8; 2]| {
-                    f32::from(i16::from_le_bytes(b)) * INV_32768
-                });
+                block::map::<_, _, F32_BLOCK, CONSECUTIVE>(
+                    input.as_chunks::<2>().0,
+                    out,
+                    |b: [u8; 2]| f32::from(i16::from_le_bytes(b)) * INV_32768,
+                );
             }
             Self::I16Be => {
-                block::map::<_, _, F32_BLOCK>(input.as_chunks::<2>().0, out, |b: [u8; 2]| {
-                    f32::from(i16::from_be_bytes(b)) * INV_32768
-                });
+                block::map::<_, _, F32_BLOCK, CONSECUTIVE>(
+                    input.as_chunks::<2>().0,
+                    out,
+                    |b: [u8; 2]| f32::from(i16::from_be_bytes(b)) * INV_32768,
+                );
             }
         }
     }
@@ -74,10 +80,14 @@ impl Direct {
     fn to_q15(self, input: &[u8], out: &mut [i16]) {
         match self {
             Self::U8 => {
-                block::map::<_, _, Q15_BLOCK>(input, out, |b: u8| (2 * i16::from(b) - 255) << 7);
+                block::map::<_, _, Q15_BLOCK, CONSECUTIVE>(input, out, |b: u8| {
+                    (2 * i16::from(b) - 255) << 7
+                });
             }
             Self::I8 => {
-                block::map::<_, _, Q15_BLOCK>(input, out, |b: u8| i16::from(b as i8) << 8);
+                block::map::<_, _, Q15_BLOCK, CONSECUTIVE>(input, out, |b: u8| {
+                    i16::from(b as i8) << 8
+                });
             }
             Self::I16Le => {
                 for (o, b) in out.iter_mut().zip(input.as_chunks::<2>().0) {
@@ -99,7 +109,7 @@ impl Direct {
 /// it is the faster one on the proxy (the conversion of the unsigned byte needs no sign
 /// extension and no integer step) and the vector loops of x86 take fewer shuffles.
 fn u8_to_f32(input: &[u8], out: &mut [f32]) {
-    block::map::<_, _, F32_BLOCK>(input, out, |b: u8| {
+    block::map::<_, _, F32_BLOCK, CONSECUTIVE>(input, out, |b: u8| {
         f32::from(b) * (1.0 / 128.0) - 255.0 / 256.0
     });
 }

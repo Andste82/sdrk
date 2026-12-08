@@ -2,7 +2,7 @@
 
 use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat};
 
-use super::block;
+use super::block::{self, CONSECUTIVE};
 use crate::Scalar;
 use crate::error::{Error, Result};
 use crate::kernels::convert::{ConvertOut, ConvertOutReal, plan_out};
@@ -205,10 +205,10 @@ impl DirectOut {
     fn run(self, input: &[f32], out: &mut [u8]) {
         match self {
             Self::U8 => {
-                block::map::<_, _, U8_BLOCK>(input, out, u8_direct);
+                block::map::<_, _, U8_BLOCK, CONSECUTIVE>(input, out, u8_direct);
             }
             Self::I8 => {
-                block::map::<_, _, I8_BLOCK>(input, out, i8_direct);
+                block::map::<_, _, I8_BLOCK, CONSECUTIVE>(input, out, i8_direct);
             }
             Self::I16Le => {
                 for (o, &x) in out.as_chunks_mut::<2>().0.iter_mut().zip(input) {

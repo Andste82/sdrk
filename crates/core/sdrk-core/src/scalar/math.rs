@@ -4,11 +4,11 @@
 //! The loops take the samples in blocks ([`block`], O6c): the form that is fast without SIMD
 //! (the microcontroller proxy `scalar-a72`) and that the compilers vectorize on every target.
 //! The samples per step `K` of each kernel are constants below, chosen by the cycles of both
-//! measures (D3450); the `Q15` and `CQ15` kernels and `deinterleave` `C32` take them in runs of
-//! `L` lanes, which LLVM's loop vectorizer takes (O6d, D3483), the `f32` and `C32` kernels keep
-//! the consecutive blocks of O6c ([`CONSECUTIVE`]).
+//! measures (D3450); the `Q15` and `CQ15` kernels take them in runs of `L` lanes, which LLVM's
+//! loop vectorizer takes (O6d, D3483), the `f32` and `C32` kernels keep the consecutive blocks
+//! of O6c ([`CONSECUTIVE`]).
 
-use super::block::{self, CONSECUTIVE, LANES_16, LANES_32};
+use super::block::{self, CONSECUTIVE, LANES_16};
 use crate::Scalar;
 use crate::error::Result;
 use crate::kernels::check_len;
@@ -20,14 +20,18 @@ const BLOCK_16: usize = 16;
 /// Samples per block of `add` `CQ15`, `interleave` `CQ15`, `mul` `C32` and `mul` `CQ15`.
 const BLOCK_8: usize = 8;
 /// Samples per step of `deinterleave` `CQ15` (four: two left the proxy above its limit on
-/// `cortex-a76`), in runs of 16 lanes since O6d (D3483).
+/// `cortex-a76`), in runs of [`DEINTERLEAVE_LANES`] since O6d (D3483).
 const DEINTERLEAVE_CQ15_BLOCK: usize = 4;
 /// Samples per block of `deinterleave` `C32` (two: larger blocks made the vector loops of x86
-/// and AArch64 slower).
+/// and AArch64 slower). Consecutive (D3483): in runs the two samples of a step are no pair of
+/// the proxy's paired loads any more (3.02 / 4.01 cycles per sample on `cortex-a72` /
+/// `cortex-a76` in runs of 64 against 2.02 / 3.02), and in runs of 32 or fewer the compiler
+/// unrolls the loop over the lanes before the loop vectorizer sees it.
 const BLOCK_2: usize = 2;
-/// Lanes of `deinterleave` `C32` (32: in 16 the vector loop of `avx2` took 0.62 cycles per
-/// sample against 0.26 in 32, llvm-mca on `znver3`, D3483).
-const DEINTERLEAVE_C32_LANES: usize = LANES_32;
+/// Lanes of `deinterleave` `CQ15`: 64, so that the loop over the lanes is not unrolled before
+/// the loop vectorizer sees it (in 16 lanes it was at `neon`, and the kernel stayed scalar
+/// there, D3483).
+const DEINTERLEAVE_LANES: usize = 64;
 /// Samples per block of `interleave` `C32` (eight, D3473): in blocks of two the proxy got
 /// slower than the plain loop on `cortex-a76` (the loads of single `f32` pairs fill the load
 /// pipes there); llvm-mca of the loop on `cortex-a72` / `cortex-a76`: 2.00 / 3.50 cycles per
@@ -261,7 +265,7 @@ impl Interleave<C32> for Scalar {
         re: Option<&mut [f32]>,
         im: Option<&mut [f32]>,
     ) -> Result<()> {
-        deinterleave_impl::<C32, BLOCK_2, DEINTERLEAVE_C32_LANES>(input, re, im)
+        deinterleave_impl::<C32, BLOCK_2, CONSECUTIVE>(input, re, im)
     }
 }
 
@@ -276,6 +280,6 @@ impl Interleave<CQ15> for Scalar {
         re: Option<&mut [Q15]>,
         im: Option<&mut [Q15]>,
     ) -> Result<()> {
-        deinterleave_impl::<CQ15, DEINTERLEAVE_CQ15_BLOCK, LANES_16>(input, re, im)
+        deinterleave_impl::<CQ15, DEINTERLEAVE_CQ15_BLOCK, DEINTERLEAVE_LANES>(input, re, im)
     }
 }

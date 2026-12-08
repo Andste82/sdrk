@@ -9,18 +9,10 @@
     }
   },
   "add CQ15": {
-    "expect": "vectorise",
-    "slp": {
-      "avx2": "SLP trees carry the work: gain of `add_cq15_scalar` 15.58 (`avx2`)",
-      "neon": "SLP trees carry the work: gain of `add_cq15_scalar` 5.45 (`neon`)"
-    }
+    "expect": "vectorise"
   },
   "add_real Q15": {
-    "expect": "vectorise",
-    "slp": {
-      "avx2": "SLP trees carry the work: gain of `add_real_q15_scalar` 14.88 (`avx2`)",
-      "neon": "SLP trees carry the work: gain of `add_real_q15_scalar` 5.39 (`neon`)"
-    }
+    "expect": "vectorise"
   },
   "add_real f32": {
     "expect": "vectorise",
@@ -137,10 +129,7 @@
     "expect": "vectorise"
   },
   "deinterleave CQ15": {
-    "expect": "vectorise",
-    "open": {
-      "simd128": "open item IO6c-1"
-    }
+    "expect": "vectorise"
   },
   "dot C32": {
     "expect": "vectorise",
@@ -320,14 +309,7 @@
     }
   },
   "interleave CQ15": {
-    "expect": "vectorise",
-    "open": {
-      "simd128": "open item IO6c-1"
-    },
-    "slp": {
-      "avx2": "SLP trees carry the work: gain of `interleave_cq15_scalar` 4.07 (`avx2`)",
-      "neon": "SLP trees carry the work: gain of `interleave_cq15_scalar` 2.24 (`neon`)"
-    }
+    "expect": "vectorise"
   },
   "mag C32": {
     "expect": "vectorise"
@@ -344,12 +326,7 @@
     }
   },
   "mag_sq CQ15": {
-    "expect": "vectorise",
-    "slp": {
-      "avx2": "SLP trees carry the work: gain of `mag_sq_q15_scalar` 10.09 (`avx2`)",
-      "neon": "SLP trees carry the work: gain of `mag_sq_q15_scalar` 3.06 (`neon`)",
-      "simd128": "SLP trees carry the work: gain of `mag_sq_q15_scalar` 3.06 (`avx2` and `neon`, the smaller)"
-    }
+    "expect": "vectorise"
   },
   "mul C32": {
     "expect": "vectorise",
@@ -362,18 +339,10 @@
     }
   },
   "mul CQ15": {
-    "expect": "vectorise",
-    "slp": {
-      "neon": "SLP trees carry the work: gain of `mul_cq15_scalar` 1.39 (`neon`)"
-    }
+    "expect": "vectorise"
   },
   "mul_real Q15": {
-    "expect": "vectorise",
-    "slp": {
-      "avx2": "SLP trees carry the work: gain of `mul_real_q15_scalar` 4.41 (`avx2`)",
-      "neon": "SLP trees carry the work: gain of `mul_real_q15_scalar` 2.75 (`neon`)",
-      "simd128": "SLP trees carry the work: gain of `mul_real_q15_scalar` 2.75 (`avx2` and `neon`, the smaller)"
-    }
+    "expect": "vectorise"
   },
   "mul_real f32": {
     "expect": "vectorise",
@@ -557,12 +526,7 @@
     }
   },
   "window CQ15": {
-    "expect": "vectorise",
-    "slp": {
-      "avx2": "SLP trees carry the work: gain of `window_cq15_scalar` 3.74 (`avx2`)",
-      "neon": "SLP trees carry the work: gain of `window_cq15_scalar` 2.25 (`neon`)",
-      "simd128": "SLP trees carry the work: gain of `window_cq15_scalar` 2.25 (`avx2` and `neon`, the smaller)"
-    }
+    "expect": "vectorise"
   },
   "xcorr_fft C32": {
     "expect": "vectorise"

@@ -2,7 +2,7 @@
 
 > Plan: [O6b](O6b-portable-scalar.md) (one portable scalar implementation per kernel, the vectorisation report, the microcontroller proxy `scalar-a72`) · Open items it works on: IO6-5, IO6-7, IO6-9, IO6-10, IO6-11, IO6-12, IO6-13, IO6-14 ([open-items.md](../open-items.md))
 
-> **Status: done, in review (2026-12-08)**: the maintainer's go of 2026-12-07 ("machen"). Steps 1 and 2 for the element-wise, conversion and spectrum kernels and IO6-14 (D3450 to D3454) and for the filters, `dot`, `dot_complex`, `stereo_matrix`, `scramble` and the `Q15` biquad (D3455 to D3465); step 3, the scalar entries of the 16 kernels without one (D3466, IO6-11 closed); step 4, IO6-12 and IO6-13 measured and reported (D3467, D3468); step 5, one full CI measurement of every entry at every level (CI run 47953938615) and the bookkeeping (D3469, D3470); IO6-9 stopped for the maintainer (the `f32` order of the contracts). Open items IO6c-1 to IO6c-7. Decision numbers D3450 to D3499. No seeds.
+> **Status: done, in review (2026-12-08)**: the maintainer's go of 2026-12-07 ("machen"). Steps 1 and 2 for the element-wise, conversion and spectrum kernels and IO6-14 (D3450 to D3454) and for the filters, `dot`, `dot_complex`, `stereo_matrix`, `scramble` and the `Q15` biquad (D3455 to D3465); step 3, the scalar entries of the 16 kernels without one (D3466, IO6-11 closed); step 4, IO6-12 and IO6-13 measured and reported (D3467, D3468); step 5, one full CI measurement of every entry at every level (CI run 47953938615) and the bookkeeping (D3469, D3470); step 6, the fixes of the independent reviews (D3471 to D3475: `mul` `CQ15` in blocks of eight and `stereo_matrix` `CQ15` in blocks of four, the faster forms on the proxy; `interleave` `C32` in blocks of eight, which no longer makes the proxy slower on `cortex-a76`; the lost vectorisation reported at every level with SIMD code; CI runs 47970503080 and 47972382493); IO6-9 stopped for the maintainer (the `f32` order of the contracts). Open items IO6c-1 to IO6c-8. Decision numbers D3450 to D3499. No seeds.
 
 ## Goal
 
@@ -58,7 +58,7 @@ O6b made the scalar code one portable implementation per kernel and made its wea
 
 ## Results
 
-All figures from the committed records of the full measurement of the final code (CI run 47953938615, every entry at every level) against main's records (63db4174). Proxy = ours / plain scalar C on `scalar-a72` (`cortex-a72` / `cortex-a76`); gain = cycles with LLVM's vectorizers off / on (`avx2-novec` / `avx2`, `neon-novec` / `neon`) on the reference model; vec = cycles per sample of the scalar entry with the vectorizers on (`znver3` at `avx2`, `cortex-a72` at `neon`).
+All figures from the committed records of the full measurement of the code of step 5 (CI run 47953938615, every entry at every level) and, for `mul`, `stereo_matrix` and `interleave` after the review (D3471 to D3473), of CI runs 47970503080 and 47972382493 (every entry of these kernels at every level), against main's records (63db4174). Figures cited from CI runs 47932780905 and 47934685183 (both cancelled after their measurement jobs had finished) are from the `cycles-*` artifacts of those jobs; no record of them is committed. Proxy = ours / plain scalar C on `scalar-a72` (`cortex-a72` / `cortex-a76`); gain = cycles with LLVM's vectorizers off / on (`avx2-novec` / `avx2`, `neon-novec` / `neon`) on the reference model; vec = cycles per sample of the scalar entry with the vectorizers on (`znver3` at `avx2`, `cortex-a72` at `neon`).
 
 ### The proxy and the gain
 
@@ -72,8 +72,8 @@ All figures from the committed records of the full measurement of the final code
 | judged entries above 1.10 on either model | 45 | 15 |
 | largest ratio on `cortex-a72` | 2.49 | 1.62 (`resample_real_q15_scalar`, information) |
 | statuses on the proxy: `release` / `dev` / `info` | 65 / 43 / 9 | 94 / 14 / 25 |
-| gain at `avx2`: median / geometric mean / entries below 1.02 | 1.62 / 2.35 / 31 of 117 | 1.46 / 2.02 / 40 of 133 |
-| gain at `neon`: median / geometric mean / entries below 1.02 | 1.32 / 1.79 / 39 of 117 | 1.12 / 1.44 / 52 of 133 |
+| gain at `avx2`: median / geometric mean / entries below 1.02 | 1.62 / 2.35 / 31 of 117 | 1.42 / 1.99 / 41 of 133 |
+| gain at `neon`: median / geometric mean / entries below 1.02 | 1.32 / 1.79 / 39 of 117 | 1.12 / 1.40 / 53 of 133 |
 
 The gain is lower mostly because the scalar code without the vectorizers got faster (the denominator of the ratio is the vectorised code, which kept its speed for most kernels); where the vector code itself got slower, IO6c-1 and IO6c-4 list it. Several of the 16 new entries are recursions with a gain of about 1.00, which pulls the medians down as well.
 
@@ -118,11 +118,11 @@ D321 names the SIMD entry of the same kernel: `pass`, or the levels with a `cycl
 | `fm_demod_cq15_scalar` | new | 1.00 / 1.00 | new → info | – → 1.00 | – → 1.00 | – / – → 84.67 / 131.58 | no SIMD entry |
 | `fm_demod_scalar` | new | 1.00 / 1.00 | new → info | – → 0.95 | – → 0.99 | – / – → 57.39 / 94.34 | no SIMD entry |
 | `interleave_cq15_scalar` | 0.80 / 1.33 | 0.40 / 0.75 | dev → release | 10.03 → 4.07 | 7.83 → 2.24 | 0.13 / 0.51 → 0.33 / 0.90 | pass |
-| `interleave_scalar` | 1.65 / 0.75 | 0.67 / 0.87 | dev → release | 7.71 → 7.56 | 4.94 → 1.99 | 0.26 / 1.02 → 0.27 / 1.02 | pass |
-| `mag_scalar` | 1.01 / 1.19 | 1.00 / 0.88 | dev → release | 5.59 → 3.20 | 0.95 → 0.94 | 0.90 / 8.56 → 1.57 / 8.54 | neon waiver  |
+| `interleave_scalar` | 1.65 / 0.75 | 0.41 / 0.59 | dev → release | 7.71 → 3.93 | 4.94 → 0.83 | 0.26 / 1.02 → 0.51 / 1.52 | pass |
+| `mag_scalar` | 1.01 / 1.19 | 1.00 / 0.88 | dev → release | 5.59 → 3.20 | 0.95 → 0.94 | 0.90 / 8.56 → 1.57 / 8.54 | neon waiver I30-4 (D333, from main) |
 | `mag_sq_q15_scalar` | 1.88 / 1.55 | 1.15 / 1.07 | dev → dev | 10.18 → 10.09 | 5.02 → 3.06 | 0.20 / 1.01 → 0.20 / 1.01 | pass |
 | `mag_sq_scalar` | 1.70 / 1.55 | 0.84 / 0.84 | dev → release | 5.28 → 5.16 | 2.68 → 1.33 | 0.29 / 1.52 → 0.29 / 1.52 | avx512 waiver IO6c-3 |
-| `mul_cq15_scalar` | 1.67 / 1.67 | 1.42 / 1.58 | dev → dev | 3.39 → 1.88 | 5.66 → 4.82 | 1.73 / 1.78 → 2.83 / 1.77 | pass |
+| `mul_cq15_scalar` | 1.67 / 1.67 | 1.31 / 1.45 | dev → dev | 3.39 → 0.85 | 5.66 → 1.39 | 1.73 / 1.78 → 5.89 / 5.65 | pass |
 | `mul_real_q15_scalar` | 1.82 / 1.54 | 0.88 / 0.86 | dev → release | 5.69 → 4.41 | 5.68 → 2.75 | 0.28 / 0.89 → 0.34 / 0.89 | pass |
 | `mul_real_scalar` | 2.49 / 1.61 | 0.68 / 0.82 | dev → release | 7.81 → 7.67 | 4.43 → 1.36 | 0.19 / 1.14 → 0.20 / 1.02 | pass |
 | `mul_scalar` | 1.06 / 1.00 | 0.94 / 0.98 | release → release | 1.09 → 6.58 | 0.82 → 0.94 | 2.76 / 5.53 → 0.51 / 4.27 | pass |
@@ -140,7 +140,7 @@ D321 names the SIMD entry of the same kernel: `pass`, or the levels with a `cycl
 | `scramble_cq15_b8_scalar` | 1.10 / 1.18 | 0.91 / 1.00 | info → info | 1.62 → 1.01 | 2.38 → 1.05 | 3.69 / 5.20 → 5.76 / 9.80 | pass |
 | `stereo_encode_rds_scalar` | new | 1.00 / 1.00 | new → info | – → 1.34 | – → 1.11 | – / – → 8.80 / 20.29 | pass |
 | `stereo_encode_scalar` | new | 1.00 / 1.00 | new → info | – → 1.31 | – → 1.07 | – / – → 6.41 / 14.80 | pass |
-| `stereo_matrix_cq15_scalar` | 1.29 / 1.05 | 0.81 / 0.67 | dev → release | 16.04 → 3.57 | 15.74 → 6.57 | 0.39 / 0.77 → 0.89 / 1.15 | pass |
+| `stereo_matrix_cq15_scalar` | 1.29 / 1.05 | 0.63 / 0.59 | dev → release | 16.04 → 1.17 | 15.74 → 1.25 | 0.39 / 0.77 → 2.58 / 4.70 | pass |
 | `window_cq15_scalar` | 1.48 / 1.28 | 0.95 / 0.98 | dev → release | 5.42 → 3.74 | 4.27 → 2.25 | 0.56 / 1.65 → 0.81 / 2.02 | pass |
 | `window_scalar` | 1.67 / 1.34 | 0.77 / 0.88 | dev → release | 4.12 → 6.48 | 2.48 → 1.15 | 0.61 / 2.03 → 0.39 / 2.02 | pass |
 
@@ -148,7 +148,7 @@ D321 names the SIMD entry of the same kernel: `pass`, or the levels with a `cycl
 
 | # | Item | Result |
 | --- | --- | --- |
-| 1 | IO6-7, the proxy entries above 1.10 | 45 to 15 judged entries above 1.10 on either model; left: the `f32` filters and `dot_real` (the order of the `f32` sums, IO6-9), `equalize` ×5 (about 1.55), `mul_cq15` and `mag_sq_q15` (IO6c-2), `halfband_decimate_real_q15`, `biquad` `C32`, `rfft_1024`, `fir_decimate_cq15` (accuracy trade) (IO6c-6) |
+| 1 | IO6-7, the proxy entries above 1.10 | 45 to 15 judged entries above 1.10 on either model; left: the `f32` filters and `dot_real` (the order of the `f32` sums, IO6-9), `equalize` ×5 (about 1.55), `mul_cq15` (1.31 / 1.45) and `mag_sq_q15` (IO6c-2), `halfband_decimate_real_q15`, `biquad` `C32`, `rfft_1024`, `fir_decimate_cq15` (accuracy trade) (IO6c-6) |
 | 2 | IO6-5, `fir_decimate_cq15_scalar` at `avx2` | closed (D3463): gain 0.37 to 1.14, vec 77.61 to 24.74 cycles per sample; proxy 0.4 % slower, ratios unchanged 0.91 / 1.16 |
 | 3 | IO6-14, `mul` `C32` | closed (D3451): gain at `avx2` 1.09 to 6.58, the NaN rule of D3416 kept; `neon` SLP only and `simd128` without vector code (IO6c-1) |
 | 4 | IO6-9, ordered `f32` sums | stopped for the maintainer: several accumulators change the order fixed by the contracts of `fir` and `dot` |
@@ -160,5 +160,5 @@ D321 names the SIMD entry of the same kernel: `pass`, or the levels with a `cycl
 ### Acceptance
 
 - `git grep` for `cfg(` / `cfg!(` under `crates/core/sdrk-core/src/scalar`: the switches of main and one `#[cfg(test)]` (the tests of `block.rs`); no intrinsics, no `asm!`, no `unsafe`.
-- Every changed kernel: the proxy not worse (the forms that made it worse were reverted: the halfband ring D3458, the integer strided taps D3460, the 16-QAM decision D3467), the vectorisation lost or weaker only where the proxy won (IO6c-1, IO6c-4), the SIMD gate passed or an honest `cycle_waiver` (IO6c-3, IO6c-5, IO6c-7).
+- Every changed kernel: the proxy not worse on either model (the forms that made it worse were reverted: the halfband ring D3458, the integer strided taps D3460, the 16-QAM decision D3467; `interleave` `C32` in blocks of two was slower than main on `cortex-a76` and takes blocks of eight since the review, D3473), the vectorisation lost or weaker only where the proxy won (IO6c-1, IO6c-4, at every level with SIMD code, `sse2`, `sse4.2`, `avx512` and `simd128` included, D3474), the SIMD gate passed or an honest `cycle_waiver` (IO6c-3, IO6c-5, IO6c-7). Two facade entries run the scalar at `simd128` and got slower with it: `mul_cq15` and `stereo_matrix_cq15` (IO6c-8).
 - `cargo xtask check` passes; `cargo xtask vectorize --check` passes; `python3 -I benches/verify_cycles_page.py --doc` 0 differences.

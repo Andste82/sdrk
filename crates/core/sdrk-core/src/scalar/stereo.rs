@@ -260,16 +260,19 @@ fn matrix_pair_q15(s: i16, d: i16) -> (i16, i16) {
     )
 }
 
-/// Samples per block of the `CQ15` matrix ([`block::map`]).
+/// Samples per step of the `CQ15` matrix ([`block::map`]).
 const MATRIX_Q15_BLOCK: usize = 4;
+/// Lanes of the `CQ15` matrix: runs of 32 samples, which the loop vectorizer takes (O6d, D3483;
+/// in runs of 16 the step from one block to the next cost the proxy 0.8 % on `cortex-a72`).
+const MATRIX_Q15_LANES: usize = super::block::LANES_32;
 
 impl StereoMatrix<CQ15> for Scalar {
-    /// Blocks of four samples (D3472): the proxy took 5.9 cycles per sample against 7.5 for one
-    /// sample per step of the loop; the spec of O6c lets the proxy win; the weaker vector code
-    /// of the blocks is open item IO6c-4 (the facade has its own `simd128` path since D3477).
+    /// Four samples per step (D3472): the proxy took 5.9 cycles per sample against 7.5 for one
+    /// sample per step of the loop; in runs of 32 lanes since O6d (D3483), which the loop
+    /// vectorizer takes (the facade has its own `simd128` path since D3477).
     fn stereo_matrix(&self, input: &[CQ15], output: &mut [CQ15]) -> Result<()> {
         check_len(input.len(), output.len())?;
-        block::map::<_, _, MATRIX_Q15_BLOCK>(input, output, |i: CQ15| {
+        block::map::<_, _, MATRIX_Q15_BLOCK, MATRIX_Q15_LANES>(input, output, |i: CQ15| {
             let (re, im) = matrix_pair_q15(i.re.0, i.im.0);
             CQ15 {
                 re: Q15(re),

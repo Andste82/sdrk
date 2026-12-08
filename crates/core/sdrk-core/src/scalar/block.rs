@@ -1,44 +1,91 @@
-//! The element-wise loops of the scalar kernels in blocks of `N` samples (O6c, D3450), and the
-//! ring of samples of the filters whose windows lie one sample apart ([`ring`], D3455).
+//! The element-wise loops of the scalar kernels in blocks of `K L` samples (O6c, D3450; O6d,
+//! D3483), and the ring of samples of the filters whose windows lie one sample apart ([`ring`],
+//! D3455).
 //!
-//! One form on every target that is fast without vectorisation and that the compilers still
-//! vectorise: the samples are taken in blocks of `N` (a constant of each kernel), whose `N`
-//! independent operations are written as a loop over the block's arrays of known length (which
-//! the compiler unrolls into `N` operations), loaded and stored as whole blocks without bounds
-//! checks; the samples after
-//! the last whole block take the same operation one by one, once. On the microcontroller proxy
-//! `scalar-a72` (vectorizers off) the plain loop over the samples spent its cycles on the loop
-//! itself (a post-incremented load or store per slice and a branch per sample); a block shares
-//! them among `N` samples, as CMSIS-DSP's unrolled loops do. With the vectorizers on, the blocks
-//! are vectorised by the loop or the SLP vectorizer.
+//! One form on every target that is fast without vectorisation and that LLVM's loop vectorizer
+//! takes. A block of `K L` samples is `K` runs of `L` consecutive samples; the loop over the
+//! block takes, for each lane `i` of `0..L`, the sample `i` of every run: `K` independent
+//! operations per step, which the compiler writes out (the `K` of O6c, chosen per kernel, which
+//! shares the pointer updates and the branch of the step among `K` samples on the
+//! microcontroller proxy `scalar-a72`, as CMSIS-DSP's unrolled loops do), while the loop over the
+//! `L` lanes stays a loop with a known trip count: its accesses are `K` streams of consecutive
+//! samples, which the loop vectorizer turns into whole vectors of each run.
+//!
+//! Why the runs: O6c took blocks of `K` consecutive samples, which the compiler unrolls before the
+//! loop vectorizer sees them. The vectorizer then saw a loop over whole blocks whose accesses
+//! are interleaved groups of `K` (of `2 K` for a complex sample) and LLVM forms such groups only
+//! up to 8 members (`max-interleave-group-factor`); above, it vectorised the loop with one block
+//! per lane, each vector built from single lanes (`add` `CQ15` at `simd128` 0.39 to 5.93 cycles
+//! per sample, IO6c-1). `L` is a multiple of the vector width of every level for the kernel's
+//! sample type where the proxy allows it (the module documentation of each kernel).
+//!
+//! The samples after the last whole block of `K L` take the blocks of `K` of O6c, the last ones
+//! one by one, so that no length is slower on the proxy than in the form of O6c.
 //!
 //! The operation is the same function of the same operands in the same order for every sample,
-//! so every result keeps its bits (and every NaN its operand). `N` is chosen per kernel from the
-//! cycles of both measures (the module documentation of each kernel); it is no switch: the same
-//! on every target.
+//! so every result keeps its bits (and every NaN its operand). `K` and `L` are chosen per kernel
+//! from the cycles of both measures; they are no switch: the same on every target.
 
-/// `out[i] = f(input[i])` for every `i` below the shorter length, in blocks of `N`.
+/// `L` of the kernels whose blocks stay `K` consecutive samples, the form of O6c (one lane: the
+/// block of `K L` samples is one block of `K`). The `f32` and `C32` kernels and the conversions
+/// keep it (D3483): in runs, the proxy loses the paired loads of consecutive `f32` values
+/// (`ldp`) and the immediate offsets of its loads and stores, and their vector code lost
+/// little in O6c.
+pub(super) const CONSECUTIVE: usize = 1;
+
+/// `L` of 16 lanes: a whole vector of 16-bit values at `avx512` for a complex `Q15` sample
+/// (32 lanes of 16 bits) and two at `avx2`, and few enough samples per block of `K L` that the
+/// step from one block to the next costs the proxy less than 0.5 % (D3483).
+pub(super) const LANES_16: usize = 16;
+
+/// `L` of 32 lanes, for the kernels whose step of `K` samples is short, so that the step from
+/// one block to the next costs the proxy less than 0.5 % (D3483).
+pub(super) const LANES_32: usize = 32;
+
+/// `out[i] = f(input[i])` for every `i` below the shorter length, in blocks of `K L` (the module
+/// documentation).
 #[inline]
-pub(super) fn map<A: Copy, B, const N: usize>(input: &[A], out: &mut [B], f: impl Fn(A) -> B) {
+pub(super) fn map<A: Copy, B, const K: usize, const L: usize>(
+    input: &[A],
+    out: &mut [B],
+    f: impl Fn(A) -> B,
+) {
     let n = input.len().min(out.len());
     let (Some(input), Some(out)) = (input.get(..n), out.get_mut(..n)) else {
         return;
     };
-    let (blocks, tail) = input.as_chunks::<N>();
-    let (out_blocks, out_tail) = out.as_chunks_mut::<N>();
+    let blocks = input.as_chunks::<L>().0.as_chunks::<K>().0;
+    let out_blocks = out.as_chunks_mut::<L>().0.as_chunks_mut::<K>().0;
     for (o, x) in out_blocks.iter_mut().zip(blocks) {
+        // `i < L`, the length of every run: the compiler removes the checks of `get`.
+        for i in 0..L {
+            for (o, x) in o.iter_mut().zip(x) {
+                if let (Some(o), Some(&x)) = (o.get_mut(i), x.get(i)) {
+                    *o = f(x);
+                }
+            }
+        }
+    }
+    let done = blocks.len() * K * L;
+    let (Some(rest), Some(out_rest)) = (input.get(done..), out.get_mut(done..)) else {
+        return;
+    };
+    let (rest_blocks, rest_tail) = rest.as_chunks::<K>();
+    let (out_rest_blocks, out_rest_tail) = out_rest.as_chunks_mut::<K>();
+    for (o, x) in out_rest_blocks.iter_mut().zip(rest_blocks) {
         for (o, &x) in o.iter_mut().zip(x) {
             *o = f(x);
         }
     }
-    for (o, &x) in out_tail.iter_mut().zip(tail) {
+    for (o, &x) in out_rest_tail.iter_mut().zip(rest_tail) {
         *o = f(x);
     }
 }
 
-/// `out[i] = f(a[i], b[i])` for every `i` below the shortest length, in blocks of `N`.
+/// `out[i] = f(a[i], b[i])` for every `i` below the shortest length, in blocks of `K L` (the
+/// module documentation).
 #[inline]
-pub(super) fn zip<A: Copy, B: Copy, C, const N: usize>(
+pub(super) fn zip<A: Copy, B: Copy, C, const K: usize, const L: usize>(
     a: &[A],
     b: &[B],
     out: &mut [C],
@@ -48,23 +95,46 @@ pub(super) fn zip<A: Copy, B: Copy, C, const N: usize>(
     let (Some(a), Some(b), Some(out)) = (a.get(..n), b.get(..n), out.get_mut(..n)) else {
         return;
     };
-    let (a_blocks, a_tail) = a.as_chunks::<N>();
-    let (b_blocks, b_tail) = b.as_chunks::<N>();
-    let (out_blocks, out_tail) = out.as_chunks_mut::<N>();
+    let a_blocks = a.as_chunks::<L>().0.as_chunks::<K>().0;
+    let b_blocks = b.as_chunks::<L>().0.as_chunks::<K>().0;
+    let out_blocks = out.as_chunks_mut::<L>().0.as_chunks_mut::<K>().0;
     for ((o, x), y) in out_blocks.iter_mut().zip(a_blocks).zip(b_blocks) {
+        // `i < L`, the length of every run: the compiler removes the checks of `get`.
+        for i in 0..L {
+            for ((o, x), y) in o.iter_mut().zip(x).zip(y) {
+                if let (Some(o), Some(&x), Some(&y)) = (o.get_mut(i), x.get(i), y.get(i)) {
+                    *o = f(x, y);
+                }
+            }
+        }
+    }
+    let done = a_blocks.len() * K * L;
+    let (Some(a_rest), Some(b_rest), Some(out_rest)) =
+        (a.get(done..), b.get(done..), out.get_mut(done..))
+    else {
+        return;
+    };
+    let (a_rest_blocks, a_rest_tail) = a_rest.as_chunks::<K>();
+    let (b_rest_blocks, b_rest_tail) = b_rest.as_chunks::<K>();
+    let (out_rest_blocks, out_rest_tail) = out_rest.as_chunks_mut::<K>();
+    for ((o, x), y) in out_rest_blocks
+        .iter_mut()
+        .zip(a_rest_blocks)
+        .zip(b_rest_blocks)
+    {
         for ((o, &x), &y) in o.iter_mut().zip(x).zip(y) {
             *o = f(x, y);
         }
     }
-    for ((o, &x), &y) in out_tail.iter_mut().zip(a_tail).zip(b_tail) {
+    for ((o, &x), &y) in out_rest_tail.iter_mut().zip(a_rest_tail).zip(b_rest_tail) {
         *o = f(x, y);
     }
 }
 
 /// `(first[i], second[i]) = f(input[i])` for every `i` below the shortest length, in blocks of
-/// `N`.
+/// `K L` (the module documentation).
 #[inline]
-pub(super) fn unzip<A: Copy, B: Copy, const N: usize>(
+pub(super) fn unzip<A: Copy, B: Copy, const K: usize, const L: usize>(
     input: &[A],
     first: &mut [B],
     second: &mut [B],
@@ -76,15 +146,44 @@ pub(super) fn unzip<A: Copy, B: Copy, const N: usize>(
     else {
         return;
     };
-    let (blocks, tail) = input.as_chunks::<N>();
-    let (first_blocks, first_tail) = first.as_chunks_mut::<N>();
-    let (second_blocks, second_tail) = second.as_chunks_mut::<N>();
+    let blocks = input.as_chunks::<L>().0.as_chunks::<K>().0;
+    let first_blocks = first.as_chunks_mut::<L>().0.as_chunks_mut::<K>().0;
+    let second_blocks = second.as_chunks_mut::<L>().0.as_chunks_mut::<K>().0;
     for ((p, q), x) in first_blocks.iter_mut().zip(second_blocks).zip(blocks) {
+        // `i < L`, the length of every run: the compiler removes the checks of `get`.
+        for i in 0..L {
+            for ((p, q), x) in p.iter_mut().zip(q.iter_mut()).zip(x) {
+                if let (Some(p), Some(q), Some(&x)) = (p.get_mut(i), q.get_mut(i), x.get(i)) {
+                    (*p, *q) = f(x);
+                }
+            }
+        }
+    }
+    let done = blocks.len() * K * L;
+    let (Some(rest), Some(first_rest), Some(second_rest)) = (
+        input.get(done..),
+        first.get_mut(done..),
+        second.get_mut(done..),
+    ) else {
+        return;
+    };
+    let (rest_blocks, rest_tail) = rest.as_chunks::<K>();
+    let (first_rest_blocks, first_rest_tail) = first_rest.as_chunks_mut::<K>();
+    let (second_rest_blocks, second_rest_tail) = second_rest.as_chunks_mut::<K>();
+    for ((p, q), x) in first_rest_blocks
+        .iter_mut()
+        .zip(second_rest_blocks)
+        .zip(rest_blocks)
+    {
         for ((p, q), &x) in p.iter_mut().zip(q.iter_mut()).zip(x) {
             (*p, *q) = f(x);
         }
     }
-    for ((p, q), &x) in first_tail.iter_mut().zip(second_tail).zip(tail) {
+    for ((p, q), &x) in first_rest_tail
+        .iter_mut()
+        .zip(second_rest_tail)
+        .zip(rest_tail)
+    {
         (*p, *q) = f(x);
     }
 }
@@ -203,19 +302,20 @@ mod tests {
     use super::*;
     use std::vec::Vec;
 
-    #[test]
-    fn every_sample_below_the_shortest_length_once_in_order() {
-        // Every length up to three blocks and a tail, with longer and shorter outputs.
-        for n in 0..40usize {
+    /// [`map`], [`zip`] and [`unzip`] with `K` samples per step and `L` lanes, at every length
+    /// up to three blocks of `K L` and a rest of blocks of `K` and single samples, with longer
+    /// and shorter outputs.
+    fn check<const K: usize, const L: usize>() {
+        for n in 0..3 * K * L + 2 * K + 3 {
             let a: Vec<u32> = (0..n as u32).collect();
             let b: Vec<u32> = (0..n as u32).map(|v| 1000 + v).collect();
             for extra in [0usize, 3] {
                 let mut out = std::vec![u32::MAX; n + extra];
-                map::<_, _, 8>(&a, &mut out, |x| 2 * x);
+                map::<_, _, K, L>(&a, &mut out, |x| 2 * x);
                 assert!(out[..n].iter().zip(&a).all(|(o, x)| *o == 2 * x));
                 assert!(out[n..].iter().all(|&o| o == u32::MAX));
                 let mut out = std::vec![u32::MAX; n + extra];
-                zip::<_, _, _, 8>(&a, &b, &mut out, |x, y| x + 3 * y);
+                zip::<_, _, _, K, L>(&a, &b, &mut out, |x, y| x + 3 * y);
                 assert!(
                     out[..n]
                         .iter()
@@ -224,7 +324,7 @@ mod tests {
                 );
                 assert!(out[n..].iter().all(|&o| o == u32::MAX));
                 let (mut p, mut q) = (std::vec![u32::MAX; n + extra], std::vec![u32::MAX; n]);
-                unzip::<_, _, 4>(&a, &mut p, &mut q, |x| (x, x + 7));
+                unzip::<_, _, K, L>(&a, &mut p, &mut q, |x| (x, x + 7));
                 assert!(p[..n].iter().zip(&a).all(|(o, x)| o == x));
                 assert!(q.iter().zip(&a).all(|(o, x)| *o == x + 7));
                 assert!(p[n..].iter().all(|&o| o == u32::MAX));
@@ -232,9 +332,18 @@ mod tests {
             // A shorter output: the input's samples beyond it are not read.
             if n > 0 {
                 let mut out = std::vec![0u32; n - 1];
-                map::<_, _, 4>(&a, &mut out, |x| x + 1);
+                map::<_, _, K, L>(&a, &mut out, |x| x + 1);
                 assert!(out.iter().zip(&a).all(|(o, x)| *o == x + 1));
             }
         }
+    }
+
+    #[test]
+    fn every_sample_below_the_shortest_length_once_in_order() {
+        check::<1, 1>();
+        check::<2, 3>();
+        check::<4, 8>();
+        check::<8, 4>();
+        check::<8, 16>();
     }
 }

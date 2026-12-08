@@ -481,13 +481,13 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `convert_out_cs8` | 1.02 | 1.02 | 1.00 | 1.03 | 0.96 | 1.08 | 47.3 / 47.3 | release | volk_32f_s32f_convert_8i |
 | `convert_out_cs8_scalar` | 7.38 | 11.72 | 0.63 | 6.80 | 14.21 | 0.48 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
 | `convert_out_cu8` | 1.59 | 1.27 | 1.25 | 1.55 | 1.27 | 1.23 | 47.3 / 47.3 | dev | volk_32f_s32f_x2_convert_8u |
-| `convert_out_cu8_scalar` | 12.34 | 12.29 | 1.00 | 12.40 | 14.25 | 0.87 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
+| `convert_out_cu8_scalar` | 12.06 | 12.29 | 0.98 | 12.53 | 14.25 | 0.88 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
 | `convert_out_real_rs16` | 0.56 | 0.52 | 1.07 | 0.53 | 0.52 | 1.02 | 95.5 / 95.5 | release | volk_32f_s32f_convert_16i |
 | `convert_out_real_rs16_scalar` | 1.03 | 5.56 | 0.19 | 1.03 | 6.12 | 0.17 | 95.5 / 95.5 | info | VOLK 3.3.0 volk_32f_s32f_convert_16i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
 | `convert_out_real_rs8` | 0.52 | 0.52 | 1.02 | 0.53 | 0.48 | 1.09 | 47.2 / 47.2 | release | volk_32f_s32f_convert_8i |
 | `convert_out_real_rs8_scalar` | 3.70 | 5.86 | 0.63 | 3.41 | 7.11 | 0.48 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
 | `convert_out_real_ru8` | 0.81 | 0.64 | 1.26 | 0.79 | 0.64 | 1.23 | 47.2 / 47.2 | dev | volk_32f_s32f_x2_convert_8u |
-| `convert_out_real_ru8_scalar` | 6.18 | 6.15 | 1.00 | 6.21 | 7.13 | 0.87 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
+| `convert_out_real_ru8_scalar` | 6.04 | 6.15 | 0.98 | 6.27 | 7.13 | 0.88 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
 | `convert_real_rs16` | 0.28 | 0.59 | 0.47 | 0.31 | 0.72 | 0.44 | exact / exact | release | volk_16i_s32f_convert_32f |
 | `convert_real_rs16_scalar` | 1.84 | 0.39 | 4.71 | 1.30 | 0.48 | 2.69 | exact / exact | info | CMSIS-DSP 1.18.0 arm_q15_to_float, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `rotate` | 2.08 | 11.05 | 0.19 | 1.99 | 12.13 | 0.16 | 143.0 / 107.8 | info | volk_32fc_s32fc_x2_rotator2_32fc |
@@ -665,10 +665,10 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `crc16_x25` | 8.06 | 8.15 | 0.99 | 7.06 | 7.14 | 0.99 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc24_adsb` | 13.05 | 15.15 | 0.86 | 11.06 | 13.14 | 0.84 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc32` | 8.06 | 8.15 | 0.99 | 7.06 | 7.15 | 0.99 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
-| `ddc_cq15_scalar` | 40.75 | 40.75 | 1.00 | 46.04 | 46.04 | 1.00 | 86.8 / 86.8 | info | own (information): sdrk scalar |
-| `ddc_scalar` | 18.65 | 18.65 | 1.00 | 19.07 | 19.07 | 1.00 | 133.4 / 133.4 | info | own (information): sdrk scalar |
-| `duc_cq15_scalar` | 149.60 | 149.60 | 1.00 | 220.32 | 220.32 | 1.00 | 88.0 / 88.0 | info | own (information): sdrk scalar |
-| `duc_scalar` | 112.10 | 112.10 | 1.00 | 101.77 | 101.77 | 1.00 | 136.1 / 136.1 | info | own (information): sdrk scalar |
+| `ddc_cq15_scalar` | 40.75 | 63.19 | 0.64 | 46.05 | 61.62 | 0.75 | 86.8 / 68.0 | info | composed of the proxy opponents of the parts: the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples), then CMSIS-DSP 1.18.0 arm_fir_decimate_q15 per channel (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2); the split into channels and the merge counted |
+| `ddc_scalar` | 18.65 | 54.86 | 0.34 | 19.07 | 41.14 | 0.46 | 133.4 / 107.8 | info | composed of the proxy opponents of the parts: GNU Radio gr::blocks::rotator::rotate (gr-rotator.c), then CMSIS-DSP 1.18.0 arm_fir_decimate_f32 per channel (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2); the split into channels and the merge counted |
+| `duc_cq15_scalar` | 149.60 | 174.78 | 0.86 | 220.32 | 200.21 | 1.10 | 88.0 / 66.1 | info | composed of the proxy opponents of the parts: CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 2 per channel, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2), then the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples); the split into channels and the merge counted |
+| `duc_scalar` | 112.10 | 158.41 | 0.71 | 101.77 | 132.60 | 0.77 | 136.1 / 107.7 | info | composed of the proxy opponents of the parts: CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2 per channel, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2), then GNU Radio gr::blocks::rotator::rotate (gr-rotator.c); the split into channels and the merge counted |
 | `equalize` | 160.50 | 355.18 | 0.45 | 156.20 | 390.47 | 0.40 | exact / 130.0 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
 | `equalize_qam1024` | 181.95 | 181.95 | 1.00 | 177.05 | 177.05 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `equalize_qam1024_scalar` | 181.95 | 191.53 | 0.95 | 177.05 | 213.78 | 0.83 | exact / 131.2 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 1024-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
@@ -680,7 +680,7 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `equalize_qam64_scalar` | 189.61 | 191.53 | 0.99 | 180.29 | 213.78 | 0.84 | exact / 130.8 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `equalize_scalar` | 160.50 | 168.48 | 0.95 | 156.20 | 201.30 | 0.78 | exact / 129.8 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `fm_demod_cq15_scalar` | 94.15 | 94.15 | 1.00 | 101.87 | 101.87 | 1.00 | 73.6 / 73.6 | info | own (information): sdrk scalar |
-| `fm_demod_scalar` | 74.33 | 74.33 | 1.00 | 66.30 | 66.30 | 1.00 | 140.4 / 140.4 | info | own (information): sdrk scalar |
+| `fm_demod_scalar` | 74.33 | 116.47 | 0.64 | 66.30 | 103.88 | 0.64 | 140.4 / 143.1 | info | composed of the proxy opponents of the parts: VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic and volk_32fc_s32f_atan2_32f_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2), then GNU Radio fm_deemph (iir_filter_ffd with the bilinear taps of fm_emph.py); the split into channels and the merge counted |
 | `frame_decode` | 6.20 | 6.20 | 1.00 | 8.43 | 8.43 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `frame_decode_block` | 6.03 | 6.03 | 1.00 | 7.98 | 7.98 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `frame_decode_four_block` | 34.77 | 34.77 | 1.00 | 33.53 | 33.53 | 1.00 | exact / exact | info | own (information): sdrk scalar |
@@ -808,15 +808,15 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `convert_out_cs16` | 1.10 | 1.03 | 1.06 | 1.03 | 1.03 | 1.00 | 95.5 / 95.5 | release | volk_32f_s32f_convert_16i |
 | `convert_out_cs16_scalar` | 1.95 | 7.26 | 0.27 | 2.04 | 7.21 | 0.28 | 95.5 / 95.5 | info | VOLK 3.3.0 volk_32f_s32f_convert_16i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
 | `convert_out_cs8` | 1.02 | 1.02 | 1.00 | 1.03 | 0.96 | 1.08 | 47.3 / 47.3 | release | volk_32f_s32f_convert_8i |
-| `convert_out_cs8_scalar` | 9.52 | 2.77 | 3.44 | 7.90 | 2.52 | 3.14 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
+| `convert_out_cs8_scalar` | 9.58 | 2.77 | 3.46 | 7.90 | 2.52 | 3.14 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
 | `convert_out_cu8` | 1.57 | 1.33 | 1.18 | 1.52 | 1.39 | 1.09 | 47.3 / 47.3 (contract trade) | release | volk_32f_s32f_x2_convert_8u |
-| `convert_out_cu8_scalar` | 11.28 | 2.83 | 3.98 | 9.15 | 2.72 | 3.37 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
+| `convert_out_cu8_scalar` | 11.27 | 2.83 | 3.98 | 9.03 | 2.72 | 3.32 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
 | `convert_out_real_rs16` | 0.56 | 0.52 | 1.07 | 0.53 | 0.52 | 1.02 | 95.5 / 95.5 | release | volk_32f_s32f_convert_16i |
 | `convert_out_real_rs16_scalar` | 0.98 | 3.63 | 0.27 | 1.02 | 3.61 | 0.28 | 95.5 / 95.5 | info | VOLK 3.3.0 volk_32f_s32f_convert_16i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
 | `convert_out_real_rs8` | 0.52 | 0.51 | 1.02 | 0.53 | 0.48 | 1.09 | 47.2 / 47.2 | release | volk_32f_s32f_convert_8i |
-| `convert_out_real_rs8_scalar` | 4.77 | 1.39 | 3.44 | 3.96 | 1.26 | 3.14 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
+| `convert_out_real_rs8_scalar` | 4.80 | 1.39 | 3.46 | 3.96 | 1.26 | 3.14 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
 | `convert_out_real_ru8` | 0.80 | 0.67 | 1.19 | 0.77 | 0.70 | 1.10 | 47.2 / 47.2 (contract trade) | release | volk_32f_s32f_x2_convert_8u |
-| `convert_out_real_ru8_scalar` | 5.65 | 1.42 | 3.98 | 4.58 | 1.36 | 3.37 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
+| `convert_out_real_ru8_scalar` | 5.65 | 1.42 | 3.98 | 4.52 | 1.36 | 3.32 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
 | `convert_real_rs16` | 0.27 | 0.39 | 0.69 | 0.28 | 0.49 | 0.57 | exact / exact | release | volk_16i_s32f_convert_32f |
 | `convert_real_rs16_scalar` | 1.90 | 0.39 | 4.88 | 1.31 | 0.42 | 3.11 | exact / exact | info | CMSIS-DSP 1.18.0 arm_q15_to_float, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `rotate` | 2.08 | 9.16 | 0.23 | 1.98 | 11.13 | 0.18 | 143.0 / 107.8 | info | volk_32fc_s32fc_x2_rotator2_32fc |
@@ -994,10 +994,10 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `crc16_x25` | 8.06 | 8.15 | 0.99 | 7.06 | 7.14 | 0.99 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc24_adsb` | 13.05 | 15.15 | 0.86 | 11.06 | 13.14 | 0.84 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc32` | 8.06 | 8.15 | 0.99 | 7.06 | 7.15 | 0.99 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
-| `ddc_cq15_scalar` | 38.32 | 38.32 | 1.00 | 43.97 | 43.97 | 1.00 | 86.8 / 86.8 | info | own (information): sdrk scalar |
-| `ddc_scalar` | 24.83 | 24.83 | 1.00 | 25.34 | 25.34 | 1.00 | 133.4 / 133.4 | info | own (information): sdrk scalar |
-| `duc_cq15_scalar` | 147.27 | 147.27 | 1.00 | 218.32 | 218.32 | 1.00 | 88.0 / 88.0 | info | own (information): sdrk scalar |
-| `duc_scalar` | 114.18 | 114.18 | 1.00 | 105.06 | 105.06 | 1.00 | 136.1 / 136.1 | info | own (information): sdrk scalar |
+| `ddc_cq15_scalar` | 38.32 | 63.63 | 0.60 | 43.97 | 56.94 | 0.77 | 86.8 / 68.0 | info | composed of the proxy opponents of the parts: the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples), then CMSIS-DSP 1.18.0 arm_fir_decimate_q15 per channel (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2); the split into channels and the merge counted |
+| `ddc_scalar` | 24.83 | 54.87 | 0.45 | 25.34 | 41.09 | 0.62 | 133.4 / 107.8 | info | composed of the proxy opponents of the parts: GNU Radio gr::blocks::rotator::rotate (gr-rotator.c), then CMSIS-DSP 1.18.0 arm_fir_decimate_f32 per channel (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2); the split into channels and the merge counted |
+| `duc_cq15_scalar` | 147.27 | 173.01 | 0.85 | 218.32 | 198.74 | 1.10 | 88.0 / 66.1 | info | composed of the proxy opponents of the parts: CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 2 per channel, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2), then the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples); the split into channels and the merge counted |
+| `duc_scalar` | 114.19 | 158.41 | 0.72 | 105.07 | 132.60 | 0.79 | 136.1 / 107.7 | info | composed of the proxy opponents of the parts: CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2 per channel, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2), then GNU Radio gr::blocks::rotator::rotate (gr-rotator.c); the split into channels and the merge counted |
 | `equalize` | 135.40 | 271.02 | 0.50 | 133.75 | 292.38 | 0.46 | exact / 129.8 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
 | `equalize_qam1024` | 159.18 | 159.18 | 1.00 | 158.86 | 158.86 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `equalize_qam1024_scalar` | 159.18 | 191.53 | 0.83 | 158.86 | 213.78 | 0.74 | exact / 131.2 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 1024-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
@@ -1009,7 +1009,7 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `equalize_qam64_scalar` | 167.15 | 191.53 | 0.87 | 157.84 | 213.78 | 0.74 | exact / 130.8 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `equalize_scalar` | 135.40 | 168.48 | 0.80 | 133.75 | 201.30 | 0.66 | exact / 129.8 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `fm_demod_cq15_scalar` | 94.63 | 94.63 | 1.00 | 101.87 | 101.87 | 1.00 | 73.6 / 73.6 | info | own (information): sdrk scalar |
-| `fm_demod_scalar` | 72.53 | 72.53 | 1.00 | 64.72 | 64.72 | 1.00 | 140.4 / 140.4 | info | own (information): sdrk scalar |
+| `fm_demod_scalar` | 72.53 | 116.47 | 0.62 | 64.72 | 103.88 | 0.62 | 140.4 / 143.1 | info | composed of the proxy opponents of the parts: VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic and volk_32fc_s32f_atan2_32f_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2), then GNU Radio fm_deemph (iir_filter_ffd with the bilinear taps of fm_emph.py); the split into channels and the merge counted |
 | `frame_decode` | 6.27 | 6.27 | 1.00 | 8.52 | 8.52 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `frame_decode_block` | 6.06 | 6.06 | 1.00 | 7.98 | 7.98 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `frame_decode_four_block` | 34.82 | 34.82 | 1.00 | 33.27 | 33.27 | 1.00 | exact / exact | info | own (information): sdrk scalar |
@@ -1077,7 +1077,7 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `qam_soft_bits_qam64_lut` | 3.03 | 78.15 | 0.04 | 3.34 | 66.61 | 0.05 | 145.9 / 42.0 | info | GNU Radio constellation_soft_decoder_cf with the look-up table of gen_soft_dec_lut (precision 8, npwr 1; constellation.cc of gr-digital; exact log-likelihood ratio, not max-log; the table lookup and a copy of 2 to 3 floats per symbol, no vector allocation) |
 | `qam_soft_bits_qpsk` | 0.52 | 0.52 | 0.99 | 0.52 | 0.59 | 0.89 | 149.9 / 149.9 | info | own (information): sdrk scalar |
 | `rds_decode_block` | 8.74 | 8.74 | 1.00 | 11.50 | 11.50 | 1.00 | exact / exact | info | own (information): sdrk scalar |
-| `rds_demod_block` | 42.18 | 42.18 | 1.00 | 39.05 | 39.05 | 1.00 | exact / exact | info | own (information): sdrk scalar |
+| `rds_demod_block` | 42.18 | 42.18 | 1.00 | 39.05 | 39.06 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `rds_shape` | 78.95 | 78.95 | 1.00 | 71.83 | 71.83 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `rds_shape_scalar` | 78.95 | 78.95 | 1.00 | 71.83 | 71.83 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `real_to_complex` | 5.33 | 55.36 | 0.10 | 5.44 | 50.25 | 0.11 | 148.7 / 143.4 | release | liquid-dsp 1.8.3 firhilbf_decim_execute_block (dotprod_rrrf) with its SSE (SSE3 horizontal add) dot product (-O3 -ffp-contract=off, sse4.2) |
@@ -1138,15 +1138,15 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `convert_out_cs16` | 0.45 | 0.46 | 0.99 | 0.55 | 0.53 | 1.04 | 95.5 / 95.5 | release | volk_32f_s32f_convert_16i |
 | `convert_out_cs16_scalar` | 0.77 | 4.57 | 0.17 | 0.73 | 7.41 | 0.10 | 95.5 / 95.5 | info | VOLK 3.3.0 volk_32f_s32f_convert_16i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
 | `convert_out_cs8` | 0.43 | 0.50 | 0.87 | 0.56 | 0.52 | 1.07 | 47.3 / 47.3 | release | volk_32f_s32f_convert_8i |
-| `convert_out_cs8_scalar` | 5.24 | 1.17 | 4.50 | 6.74 | 1.43 | 4.72 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
+| `convert_out_cs8_scalar` | 5.27 | 1.17 | 4.52 | 6.74 | 1.43 | 4.72 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
 | `convert_out_cu8` | 0.53 | 0.54 | 0.99 | 0.67 | 0.60 | 1.11 | 47.3 / 47.3 (contract trade) | release | volk_32f_s32f_x2_convert_8u |
-| `convert_out_cu8_scalar` | 8.03 | 1.22 | 6.59 | 7.47 | 1.49 | 5.02 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
+| `convert_out_cu8_scalar` | 8.06 | 1.22 | 6.62 | 7.34 | 1.49 | 4.93 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
 | `convert_out_real_rs16` | 0.23 | 0.24 | 0.99 | 0.28 | 0.27 | 1.06 | 95.5 / 95.5 | release | volk_32f_s32f_convert_16i |
 | `convert_out_real_rs16_scalar` | 0.39 | 2.29 | 0.17 | 0.37 | 3.71 | 0.10 | 95.5 / 95.5 | info | VOLK 3.3.0 volk_32f_s32f_convert_16i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
 | `convert_out_real_rs8` | 0.22 | 0.25 | 0.88 | 0.28 | 0.26 | 1.08 | 47.2 / 47.2 | release | volk_32f_s32f_convert_8i |
-| `convert_out_real_rs8_scalar` | 2.63 | 0.59 | 4.48 | 3.38 | 0.72 | 4.71 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
+| `convert_out_real_rs8_scalar` | 2.64 | 0.59 | 4.50 | 3.38 | 0.72 | 4.71 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
 | `convert_out_real_ru8` | 0.27 | 0.28 | 0.99 | 0.34 | 0.30 | 1.12 | 47.2 / 47.2 (contract trade) | release | volk_32f_s32f_x2_convert_8u |
-| `convert_out_real_ru8_scalar` | 4.02 | 0.61 | 6.57 | 3.74 | 0.75 | 5.00 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
+| `convert_out_real_ru8_scalar` | 4.04 | 0.61 | 6.60 | 3.68 | 0.75 | 4.92 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
 | `convert_real_rs16` | 0.14 | 0.17 | 0.84 | 0.14 | 0.19 | 0.73 | exact / exact | release | volk_16i_s32f_convert_32f |
 | `convert_real_rs16_scalar` | 0.14 | 0.20 | 0.70 | 0.15 | 0.20 | 0.74 | exact / exact | info | CMSIS-DSP 1.18.0 arm_q15_to_float, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `rotate` | 0.66 | 3.20 | 0.21 | 0.57 | 2.98 | 0.19 | 144.3 / 115.0 | release | volk_32fc_s32fc_x2_rotator2_32fc |
@@ -1250,7 +1250,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `scale` | 0.26 | 0.27 | 0.94 | 0.18 | 0.29 | 0.64 | 151.5 / 151.5 | release | volk_32f_s32f_multiply_32f |
 | `scale_cq15` | 0.13 | 0.42 | 0.32 | 0.10 | 0.57 | 0.18 | 93.7 / 93.7 | info | own (information): sdrk scalar |
 | `scale_cq15_scalar` | 0.42 | 0.65 | 0.64 | 0.57 | 0.78 | 0.72 | 93.7 / 87.6 | info | CMSIS-DSP 1.18.0 arm_scale_q15 (shift 0, truncating) on the 2 n values, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
-| `scale_scalar` | 0.26 | 0.27 | 0.95 | 0.20 | 0.29 | 0.69 | 151.5 / 151.5 | info | CMSIS-DSP 1.18.0 arm_scale_f32 on the 2 n floats, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
+| `scale_scalar` | 0.26 | 0.27 | 0.95 | 0.20 | 0.29 | 0.68 | 151.5 / 151.5 | info | CMSIS-DSP 1.18.0 arm_scale_f32 on the 2 n floats, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `add` | 0.38 | 0.40 | 0.96 | 0.26 | 0.35 | 0.73 | 151.0 / 151.0 | release | volk_32fc_x2_add_32fc |
 | `add_cq15` | 0.19 | 0.20 | 0.95 | 0.13 | 0.18 | 0.74 | exact / exact | release | volk_16i_x2_add_saturated_16i on the 2 n values |
 | `add_cq15_scalar` | 0.20 | 1.03 | 0.19 | 0.11 | 1.03 | 0.11 | exact / exact | info | CMSIS-DSP 1.18.0 arm_add_q15 on the 2 n values, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
@@ -1324,10 +1324,10 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `crc16_x25` | 7.05 | 10.39 | 0.68 | 8.05 | 9.40 | 0.86 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc24_adsb` | 11.04 | 13.17 | 0.84 | 12.04 | 16.19 | 0.74 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc32` | 7.05 | 10.39 | 0.68 | 8.05 | 9.40 | 0.86 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
-| `ddc_cq15_scalar` | 29.23 | 29.23 | 1.00 | 29.71 | 29.71 | 1.00 | 86.8 / 86.8 | info | own (information): sdrk scalar |
-| `ddc_scalar` | 12.90 | 12.90 | 1.00 | 15.65 | 15.65 | 1.00 | 133.4 / 133.4 | info | own (information): sdrk scalar |
-| `duc_cq15_scalar` | 93.36 | 93.36 | 1.00 | 88.24 | 88.24 | 1.00 | 88.0 / 88.0 | info | own (information): sdrk scalar |
-| `duc_scalar` | 64.89 | 64.89 | 1.00 | 92.50 | 92.50 | 1.00 | 136.1 / 136.1 | info | own (information): sdrk scalar |
+| `ddc_cq15_scalar` | 29.23 | 96.60 | 0.30 | 29.71 | 45.34 | 0.66 | 86.8 / 68.0 | info | composed of the proxy opponents of the parts: the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples), then CMSIS-DSP 1.18.0 arm_fir_decimate_q15 per channel (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2); the split into channels and the merge counted |
+| `ddc_scalar` | 12.90 | 132.45 | 0.10 | 15.65 | 48.35 | 0.32 | 133.4 / 107.8 | info | composed of the proxy opponents of the parts: GNU Radio gr::blocks::rotator::rotate (gr-rotator.c), then CMSIS-DSP 1.18.0 arm_fir_decimate_f32 per channel (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2); the split into channels and the merge counted |
+| `duc_cq15_scalar` | 93.36 | 166.53 | 0.56 | 88.24 | 163.03 | 0.54 | 88.0 / 66.1 | info | composed of the proxy opponents of the parts: CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 2 per channel, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2), then the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples); the split into channels and the merge counted |
+| `duc_scalar` | 64.89 | 112.98 | 0.57 | 92.50 | 112.87 | 0.82 | 136.1 / 107.7 | info | composed of the proxy opponents of the parts: CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2 per channel, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2), then GNU Radio gr::blocks::rotator::rotate (gr-rotator.c); the split into channels and the merge counted |
 | `equalize` | 111.94 | 1074.99 | 0.10 | 115.97 | 288.37 | 0.40 | exact / 130.3 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
 | `equalize_qam1024` | 142.06 | 142.06 | 1.00 | 134.12 | 134.12 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `equalize_qam1024_scalar` | 142.06 | 943.86 | 0.15 | 134.12 | 205.13 | 0.65 | exact / 131.2 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 1024-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
@@ -1339,10 +1339,10 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `equalize_qam64_scalar` | 147.07 | 943.86 | 0.16 | 139.13 | 205.13 | 0.68 | exact / 130.8 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `equalize_scalar` | 111.94 | 931.44 | 0.12 | 115.97 | 194.00 | 0.60 | exact / 129.8 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `fm_demod_cq15_scalar` | 84.67 | 84.67 | 1.00 | 68.95 | 68.95 | 1.00 | 73.6 / 73.6 | info | own (information): sdrk scalar |
-| `fm_demod_scalar` | 57.39 | 57.39 | 1.00 | 53.54 | 53.54 | 1.00 | 140.4 / 140.4 | info | own (information): sdrk scalar |
+| `fm_demod_scalar` | 57.39 | 91.96 | 0.62 | 53.54 | 104.44 | 0.51 | 140.4 / 143.1 | info | composed of the proxy opponents of the parts: VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic and volk_32fc_s32f_atan2_32f_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2), then GNU Radio fm_deemph (iir_filter_ffd with the bilinear taps of fm_emph.py); the split into channels and the merge counted |
 | `frame_decode` | 5.57 | 5.57 | 1.00 | 6.18 | 6.18 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `frame_decode_block` | 6.91 | 6.91 | 1.00 | 5.80 | 5.80 | 1.00 | exact / exact | info | own (information): sdrk scalar |
-| `frame_decode_four_block` | 23.40 | 23.40 | 1.00 | 20.75 | 20.75 | 1.00 | exact / exact | info | own (information): sdrk scalar |
+| `frame_decode_four_block` | 23.43 | 23.43 | 1.00 | 20.76 | 20.76 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `frame_encode_block` | 1.64 | 1.64 | 1.00 | 1.72 | 1.72 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `gauss_noise_c32` | 3.42 | 194.93 | 0.02 | 4.78 | 189.56 | 0.03 | exact / exact | info | liquid-dsp 1.8.3 crandnf times sigma (libc rand(), f32 Box-Muller with sqrtf, logf and cexpf; no random access, no bit-exact sequence; reference does different work; -O3) |
 | `gauss_noise_c32_fastnoise` | 3.42 | 4.04 | 0.85 | 4.78 | 6.09 | 0.78 | exact / exact | info | GNU Radio fastnoise_source_c, amplitude sigma * sqrt(2) (benches/refs/gr-fastnoise.c, main at ec1bf15: one xoroshiro128+ draw and a copy from a pool of 8192 precomputed values per sample, no normal mapping, no random access; reference does less work; -O3) |
@@ -1379,7 +1379,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `preemph_limit_scalar` | 15.37 | 15.37 | 1.00 | 13.18 | 13.18 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `preemph_limit_stereo` | 16.71 | 16.71 | 1.00 | 22.32 | 22.32 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `preemph_limit_stereo_scalar` | 16.71 | 16.71 | 1.00 | 22.32 | 22.32 | 1.00 | exact / exact | info | own (information): sdrk scalar |
-| `psk_demod_block` | 37.89 | 1161.39 | 0.03 | 39.01 | 414.79 | 0.09 | exact / exact | info | GNU Radio fir_filter_ccf + symbol_sync_cc + costas_loop_cc + constellation_decoder_cb (the sum of the blocks of the receiver chain, generic compiler flags; no acquisition and no lock watches) |
+| `psk_demod_block` | 37.92 | 1161.39 | 0.03 | 39.00 | 414.79 | 0.09 | exact / exact | info | GNU Radio fir_filter_ccf + symbol_sync_cc + costas_loop_cc + constellation_decoder_cb (the sum of the blocks of the receiver chain, generic compiler flags; no acquisition and no lock watches) |
 | `psk_mod_block` | 4.37 | 180.44 | 0.02 | 4.27 | 209.70 | 0.02 | 144.8 / 144.0 | info | GNU Radio constellation_modulator as the sum of its blocks: pack_k_bits_bb + chunks_to_symbols_bc + pfb_arb_resampler_ccf (32 filters of 88 taps and their derivative filters), VOLK's dispatched dot product of the level |
 | `psk_mod_block_liquid` | 4.37 | 57.11 | 0.08 | 4.27 | 49.51 | 0.09 | 144.8 / 143.6 | info | liquid-dsp 1.8.3 modemcf_modulate (arbitrary-constellation modem) + firinterp_crcf (the root-raised cosine of the block), the SIMD dot products of the level (the portable loop at simd128) |
 | `pulse_match_block` | 12.32 | 878.31 | 0.01 | 11.29 | 149.30 | 0.08 | 142.2 / 145.6 | info | GNU Radio fir_filter_ccf (fir_filter_ccf_impl.cc of gr-filter) with VOLK's dispatched dot product of the level (volk_32fc_32f_dot_prod_32fc_a, the aligned tap copies of fir_filter) |
@@ -1411,7 +1411,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `rds_shape` | 50.41 | 50.41 | 1.00 | 46.57 | 46.57 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `rds_shape_scalar` | 50.41 | 50.41 | 1.00 | 46.57 | 46.57 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `real_to_complex` | 2.49 | 91.87 | 0.03 | 2.27 | 35.22 | 0.06 | 150.3 / 145.5 | release | liquid-dsp 1.8.3 firhilbf_decim_execute_block (dotprod_rrrf) with its AVX dot product (-O3 -ffp-contract=off, avx2) |
-| `real_to_complex_cq15` | 3.61 | 7.27 | 0.50 | 4.87 | 7.32 | 0.66 | exact / 81.5 | info | libairspy 1.0.10 iqconverter_int16 (truncating >> 15, 32-bit accumulator, the odd samples halved), conversion without remove_dc (-O3 -ffp-contract=off, avx2) |
+| `real_to_complex_cq15` | 3.60 | 7.27 | 0.50 | 4.87 | 7.32 | 0.66 | exact / 81.5 | info | libairspy 1.0.10 iqconverter_int16 (truncating >> 15, 32-bit accumulator, the odd samples halved), conversion without remove_dc (-O3 -ffp-contract=off, avx2) |
 | `real_to_complex_cq15_scalar` | 14.90 | 7.27 | 2.05 | 13.91 | 7.32 | 1.90 | exact / 81.5 | info | libairspy 1.0.10 iqconverter_int16 (truncating >> 15, 32-bit accumulator, the odd samples halved), conversion without remove_dc (-O3 -ffp-contract=off, avx2) |
 | `real_to_complex_scalar` | 12.67 | 106.72 | 0.12 | 12.06 | 53.27 | 0.23 | 143.5 / 143.2 | info | liquid-dsp 1.8.3 firhilbf_decim_execute_block (dotprod_rrrf) with its portable dot product (-O3 -ffp-contract=off, avx2) |
 | `snr_estimate_block` | 2.70 | 50.03 | 0.05 | 2.67 | 53.31 | 0.05 | 50.1 / 0.4 | info | GNU Radio mpsk_snr_est_cc(SNR_EST_M2M4, 4096, 0.001): the moments \|x\|^2 and \|x\|^4 averaged in double, six cabsf per symbol (reference does different work: no decisions, a PSK kurtosis; generic compiler flags) |
@@ -1479,14 +1479,14 @@ Judged like every level against the reference library: the comparison is the one
 | `scramble_cq15_b8` | 1.21 | 3.15 | 0.39 | 1.13 | 3.31 | 0.34 | 92.2 / 72.1 | 1.01 / 1.01 | info | CMSIS-DSP 1.18.0 phasor lookup into a buffer of 256 + arm_cmplx_mult_cmplx_q15 (3.13 output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fir` | 9.64 | 58.05 | 0.17 | 8.85 | 71.38 | 0.12 | 142.1 / 142.4 | 1.00 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf calls it |
 | `fir_cq15` | 16.63 | 35.93 | 0.46 | 22.50 | 54.50 | 0.41 | exact / exact | 1.06 / 1.05 | info | own (information): sdrk scalar |
-| `fir_decimate` | 2.42 | 9.29 | 0.26 | 2.09 | 12.06 | 0.17 | 142.0 / 141.1 | 1.00 / 1.01 | release | volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf (filterNdec) calls it |
+| `fir_decimate` | 2.42 | 9.29 | 0.26 | 2.09 | 12.06 | 0.17 | 141.9 / 141.1 | 1.00 / 1.01 | release | volk_32fc_32f_dot_prod_32fc_a as GNU Radio's fir_filter_ccf (filterNdec) calls it |
 | `fir_decimate_cq15` | 2.58 | 24.74 | 0.10 | 3.22 | 24.24 | 0.13 | exact / exact | 1.06 / 1.05 | info | own (information): sdrk scalar |
 | `fir_interpolate` | 12.45 | 66.84 | 0.19 | 11.41 | 75.45 | 0.15 | 141.8 / 142.5 | 1.00 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's interp_fir_filter_ccf calls it |
 | `fir_interpolate_cq15` | 16.85 | 88.87 | 0.19 | 22.72 | 82.80 | 0.27 | exact / exact | 1.06 / 1.04 | info | own (information): sdrk scalar |
 | `fir_interpolate_real` | 7.15 | 83.60 | 0.09 | 6.79 | 92.32 | 0.07 | 141.8 / 140.7 | 0.98 / 1.00 | release | volk_32f_x2_dot_prod_32f_a per output as GNU Radio's interp_fir_filter_fff calls it |
 | `fir_interpolate_real_q15` | 15.84 | 42.12 | 0.38 | 15.65 | 38.06 | 0.41 | exact / exact | 1.00 / 0.99 | info | own (information): sdrk scalar |
 | `fir_interpolate_short` | 3.34 | 64.34 | 0.05 | 3.12 | 57.69 | 0.05 | 145.1 / 143.3 | 1.01 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's interp_fir_filter_ccf calls it |
-| `resample` | 15.03 | 68.15 | 0.22 | 14.10 | 76.48 | 0.18 | 142.2 / 142.1 | 1.01 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's rational_resampler_ccf calls it |
+| `resample` | 15.03 | 68.15 | 0.22 | 14.10 | 76.48 | 0.18 | 142.3 / 142.1 | 1.01 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's rational_resampler_ccf calls it |
 | `resample_cq15` | 17.37 | 117.42 | 0.15 | 23.19 | 113.04 | 0.21 | exact / exact | 1.06 / 1.05 | info | own (information): sdrk scalar |
 | `resample_real` | 9.74 | 84.38 | 0.12 | 9.17 | 93.44 | 0.10 | 142.3 / 140.6 | 0.99 / 1.00 | release | volk_32f_x2_dot_prod_32f_a per output as GNU Radio's rational_resampler_fff calls it |
 | `resample_real_q15` | 15.28 | 112.69 | 0.14 | 15.23 | 99.40 | 0.15 | exact / exact | 1.00 / 0.99 | info | own (information): sdrk scalar |
@@ -1516,7 +1516,7 @@ Judged like every level against the reference library: the comparison is the one
 | `biquad_cq15` | 8.06 | 23.68 | 0.34 | 10.32 | 21.91 | 0.47 | 71.6 / 71.6 | 0.88 / 0.98 | info | own (information): sdrk scalar |
 | `biquad_real` | 9.12 | 10.30 | 0.89 | 10.06 | 9.56 | 1.05 | 136.7 / 136.7 | 1.00 / 1.00 | release | KFR 7.2.0 kfr::iir, iir_state<float, 2> (avx2, -ffp-contract=off) |
 | `biquad_real_q15` | 14.39 | 11.11 | 1.30 | 15.84 | 11.12 | 1.42 | 71.5 / 71.5 | 1.76 / 1.55 | info | own (information): sdrk scalar |
-| `dot` | 0.27 | 0.27 | 0.99 | 0.27 | 0.52 | 0.51 | 137.2 / 134.6 | 1.02 / 1.01 | release | volk_32fc_32f_dot_prod_32fc |
+| `dot` | 0.27 | 0.27 | 0.99 | 0.27 | 0.52 | 0.51 | 138.7 / 134.6 | 1.02 / 1.01 | release | volk_32fc_32f_dot_prod_32fc |
 | `dot_complex` | 0.46 | 0.78 | 0.59 | 0.58 | 0.78 | 0.74 | 127.8 / 127.0 | 1.00 / 1.00 | release | VOLK 3.3.0 volk_32fc_x2_dot_prod_32fc_u_avx without FMA (benches/refs/volk-nofma.c, -O3 -ffp-contract=off) |
 | `dot_cq15` | 0.31 | 2.09 | 0.15 | 0.40 | 1.78 | 0.23 | 82.2 / 82.2 | 1.02 / 1.00 | info | own (information): sdrk scalar |
 | `dot_real` | 0.14 | 0.52 | 0.27 | 0.11 | 0.77 | 0.14 | 135.0 / 126.4 | 1.02 / 1.03 | release | volk_32f_x2_dot_prod_32f |
@@ -1543,7 +1543,7 @@ Judged like every level against the reference library: the comparison is the one
 | `fft_cq15_1024` | 2.81 | 46.26 | 0.06 | 3.04 | 48.58 | 0.06 | 65.5 / 43.7 | 1.00 / 1.00 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default` | 2.31 | 46.26 | 0.05 | 2.33 | 48.58 | 0.05 | 46.7 / 43.5 | 1.01 / 1.00 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_full_scale` | 2.38 | 46.26 | 0.05 | 2.45 | 48.58 | 0.05 | 58.9 / 55.1 | 0.98 / 1.00 | info | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
-| `rfft_1024` | 2.17 | 2.71 | 0.80 | 2.10 | 2.82 | 0.75 | 138.7 / 138.1 | 1.03 / 1.01 | release | realfft on rustfft (RealFftPlanner, forward, out of place) |
+| `rfft_1024` | 2.17 | 2.71 | 0.80 | 2.10 | 2.82 | 0.75 | 138.3 / 138.1 | 1.03 / 1.01 | release | realfft on rustfft (RealFftPlanner, forward, out of place) |
 | `am_mod` | 0.65 | 0.65 | 1.01 | 0.47 | 0.47 | 1.00 | 150.8 / 150.8 | 1.01 / 1.01 | info | own (information): sdrk scalar |
 | `am_mod_cq15` | 0.20 | 0.43 | 0.48 | 0.20 | 0.56 | 0.36 | 92.7 / 92.7 | 1.02 / 0.98 | info | own (information): sdrk scalar |
 | `auto_notch` | 137.57 | 146.51 | 0.94 | 168.14 | 144.00 | 1.17 | exact / exact | 0.94 / 1.17 | info | own (information): sdrk scalar |
@@ -1574,7 +1574,7 @@ Judged like every level against the reference library: the comparison is the one
 | `equalize_qam64` | 144.53 | 1090.20 | 0.13 | 123.58 | 290.11 | 0.43 | exact / 130.8 | 0.98 / 0.89 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
 | `frame_decode` | 6.92 | 5.57 | 1.24 | 6.22 | 6.18 | 1.01 | exact / exact | 1.24 / 1.01 | info | own (information): sdrk scalar |
 | `frame_decode_block` | 6.90 | 6.91 | 1.00 | 5.79 | 5.80 | 1.00 | exact / exact | 1.00 / 1.00 | info | own (information): sdrk scalar |
-| `frame_decode_four_block` | 23.40 | 23.40 | 1.00 | 21.12 | 20.75 | 1.02 | exact / exact | 1.00 / 1.02 | info | own (information): sdrk scalar |
+| `frame_decode_four_block` | 23.39 | 23.43 | 1.00 | 21.11 | 20.76 | 1.02 | exact / exact | 1.00 / 1.02 | info | own (information): sdrk scalar |
 | `frame_encode_block` | 1.61 | 1.64 | 0.98 | 1.69 | 1.72 | 0.98 | exact / exact | 0.98 / 0.98 | info | own (information): sdrk scalar |
 | `gauss_noise_c32` | 3.42 | 194.93 | 0.02 | 4.78 | 189.56 | 0.03 | exact / exact | 1.00 / 1.00 | info | liquid-dsp 1.8.3 crandnf times sigma (libc rand(), f32 Box-Muller with sqrtf, logf and cexpf; no random access, no bit-exact sequence; reference does different work; -O3) |
 | `gauss_noise_f32` | 1.72 | 117.09 | 0.01 | 2.40 | 123.87 | 0.02 | exact / exact | 1.00 / 1.00 | info | liquid-dsp 1.8.3 randnf times sigma (libc rand(), f32 Box-Muller with sqrtf, logf and sinf; no random access, no bit-exact sequence; reference does different work; -O3) |
@@ -1658,7 +1658,7 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `convert_cq15_cs8` | 0.09 | 10.03 | 0.01 | 0.07 | 10.91 | 0.01 | exact / exact | release | KFR 7.2.0 cast<i16>(in) << 8 (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off) |
 | `convert_cq15_cs8_scalar` | 0.10 | 0.13 | 0.71 | 0.08 | 0.20 | 0.38 | exact / exact | info | CMSIS-DSP 1.18.0 arm_q7_to_q15, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `convert_cq15_cu8` | 0.10 | 10.03 | 0.01 | 0.11 | 10.91 | 0.01 | exact / exact | release | KFR 7.2.0 cast<i16>(in) << 8 on the bytes with the sign bit flipped (the CU8 conversion without its offset) (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off) |
-| `convert_cq15_cu8_scalar` | 0.10 | 0.13 | 0.77 | 0.11 | 0.20 | 0.53 | exact / exact | info | CMSIS-DSP 1.18.0 arm_q7_to_q15 on the bytes with the sign bit flipped (the CU8 conversion without its offset), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
+| `convert_cq15_cu8_scalar` | 0.10 | 0.13 | 0.77 | 0.11 | 0.20 | 0.54 | exact / exact | info | CMSIS-DSP 1.18.0 arm_q7_to_q15 on the bytes with the sign bit flipped (the CU8 conversion without its offset), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `convert_cs16` | 0.24 | 0.25 | 1.00 | 0.21 | 0.22 | 0.94 | exact / exact | release | volk_16i_s32f_convert_32f |
 | `convert_cs16_scalar` | 0.25 | 0.28 | 0.87 | 0.21 | 0.40 | 0.53 | exact / exact | info | CMSIS-DSP 1.18.0 arm_q15_to_float, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `convert_cs8` | 0.25 | 0.25 | 1.00 | 0.21 | 0.22 | 0.94 | exact / exact | release | volk_8i_s32f_convert_32f |
@@ -1668,15 +1668,15 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `convert_out_cs16` | 0.39 | 0.42 | 0.94 | 0.39 | 0.40 | 0.97 | 95.5 / 95.5 | release | volk_32f_s32f_convert_16i |
 | `convert_out_cs16_scalar` | 0.64 | 6.20 | 0.10 | 0.61 | 7.41 | 0.08 | 95.5 / 95.5 | info | VOLK 3.3.0 volk_32f_s32f_convert_16i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
 | `convert_out_cs8` | 0.39 | 0.43 | 0.91 | 0.39 | 0.39 | 1.00 | 47.3 / 47.3 | release | volk_32f_s32f_convert_8i |
-| `convert_out_cs8_scalar` | 6.16 | 0.56 | 11.06 | 6.80 | 1.27 | 5.34 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
+| `convert_out_cs8_scalar` | 6.27 | 0.56 | 11.26 | 6.84 | 1.27 | 5.37 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
 | `convert_out_cu8` | 0.53 | 0.51 | 1.03 | 0.49 | 0.59 | 0.83 | 47.3 / 47.3 | release | volk_32f_s32f_x2_convert_8u |
-| `convert_out_cu8_scalar` | 7.53 | 0.68 | 11.14 | 6.66 | 1.27 | 5.23 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
+| `convert_out_cu8_scalar` | 7.53 | 0.68 | 11.14 | 6.73 | 1.27 | 5.28 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
 | `convert_out_real_rs16` | 0.20 | 0.21 | 0.95 | 0.20 | 0.20 | 0.99 | 95.5 / 95.5 | release | volk_32f_s32f_convert_16i |
 | `convert_out_real_rs16_scalar` | 0.33 | 3.10 | 0.11 | 0.31 | 3.71 | 0.08 | 95.5 / 95.5 | info | VOLK 3.3.0 volk_32f_s32f_convert_16i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
 | `convert_out_real_rs8` | 0.20 | 0.22 | 0.92 | 0.20 | 0.20 | 1.02 | 47.2 / 47.2 | release | volk_32f_s32f_convert_8i |
-| `convert_out_real_rs8_scalar` | 3.09 | 0.28 | 10.94 | 3.41 | 0.64 | 5.33 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
+| `convert_out_real_rs8_scalar` | 3.14 | 0.28 | 11.13 | 3.43 | 0.64 | 5.36 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
 | `convert_out_real_ru8` | 0.27 | 0.26 | 1.04 | 0.25 | 0.30 | 0.84 | 47.2 / 47.2 | release | volk_32f_s32f_x2_convert_8u |
-| `convert_out_real_ru8_scalar` | 3.77 | 0.34 | 11.02 | 3.34 | 0.64 | 5.22 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
+| `convert_out_real_ru8_scalar` | 3.77 | 0.34 | 11.02 | 3.37 | 0.64 | 5.27 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
 | `convert_real_rs16` | 0.13 | 0.13 | 1.01 | 0.11 | 0.11 | 0.96 | exact / exact | release | volk_16i_s32f_convert_32f |
 | `convert_real_rs16_scalar` | 0.13 | 0.15 | 0.88 | 0.11 | 0.20 | 0.55 | exact / exact | info | CMSIS-DSP 1.18.0 arm_q15_to_float, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `rotate` | 0.71 | 3.89 | 0.18 | 0.44 | 3.26 | 0.14 | 144.0 / 114.5 | release | volk_32fc_s32fc_x2_rotator2_32fc |
@@ -1834,7 +1834,7 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `bit_scramble_block` | 0.77 | 4.41 | 0.17 | 0.74 | 5.18 | 0.14 | exact / exact | release | GNU Radio scrambler_bb(0x21, 0, 22): gr::digital::lfsr, one __builtin_parityl per unpacked bit (generic compiler flags) |
 | `bit_scramble_in_place_block` | 1.01 | 4.41 | 0.23 | 0.95 | 5.18 | 0.18 | exact / exact | release | GNU Radio scrambler_bb(0x21, 0, 22): gr::digital::lfsr, one __builtin_parityl per unpacked bit (generic compiler flags) |
 | `channel_bank_channelize` | 783.82 | 783.82 | 1.00 | 95.98 | 95.98 | 1.00 | 139.1 / 139.1 | info | own (information): sdrk scalar |
-| `channel_bank_ddc` | 519.06 | 519.06 | 1.00 | 85.04 | 85.04 | 1.00 | 140.3 / 140.3 | info | own (information): sdrk scalar |
+| `channel_bank_ddc` | 519.07 | 519.07 | 1.00 | 85.04 | 85.04 | 1.00 | 140.3 / 140.3 | info | own (information): sdrk scalar |
 | `channel_select_block` | 0.28 | 0.28 | 1.00 | 0.65 | 0.65 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `channelize` | 12.20 | 100.54 | 0.12 | 16.03 | 78.28 | 0.20 | 141.2 / 141.6 | release | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), the SIMD dot products of the level, FFTW 3.3.10 |
 | `channelize_block` | 12.22 | 12.22 | 1.00 | 16.16 | 16.16 | 1.00 | 141.2 / 141.2 | info | own (information): sdrk scalar |
@@ -1854,10 +1854,10 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `crc16_x25` | 7.05 | 10.38 | 0.68 | 8.04 | 9.40 | 0.86 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc24_adsb` | 11.04 | 13.17 | 0.84 | 12.04 | 16.19 | 0.74 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc32` | 7.05 | 10.38 | 0.68 | 8.04 | 9.40 | 0.86 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
-| `ddc_cq15_scalar` | 20.76 | 20.76 | 1.00 | 26.72 | 26.72 | 1.00 | 86.8 / 86.8 | info | own (information): sdrk scalar |
-| `ddc_scalar` | 11.71 | 11.71 | 1.00 | 12.59 | 12.59 | 1.00 | 133.4 / 133.4 | info | own (information): sdrk scalar |
-| `duc_cq15_scalar` | 50.67 | 50.67 | 1.00 | 65.15 | 65.15 | 1.00 | 88.0 / 88.0 | info | own (information): sdrk scalar |
-| `duc_scalar` | 65.17 | 65.17 | 1.00 | 91.64 | 91.64 | 1.00 | 136.1 / 136.1 | info | own (information): sdrk scalar |
+| `ddc_cq15_scalar` | 20.76 | 90.07 | 0.23 | 26.72 | 48.37 | 0.55 | 86.8 / 68.0 | info | composed of the proxy opponents of the parts: the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples), then CMSIS-DSP 1.18.0 arm_fir_decimate_q15 per channel (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512); the split into channels and the merge counted |
+| `ddc_scalar` | 11.71 | 132.43 | 0.09 | 12.59 | 54.33 | 0.23 | 133.4 / 107.8 | info | composed of the proxy opponents of the parts: GNU Radio gr::blocks::rotator::rotate (gr-rotator.c), then CMSIS-DSP 1.18.0 arm_fir_decimate_f32 per channel (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512); the split into channels and the merge counted |
+| `duc_cq15_scalar` | 50.67 | 164.63 | 0.31 | 65.15 | 163.14 | 0.40 | 88.0 / 66.1 | info | composed of the proxy opponents of the parts: CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 2 per channel, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512), then the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples); the split into channels and the merge counted |
+| `duc_scalar` | 65.17 | 112.32 | 0.58 | 91.64 | 112.46 | 0.81 | 136.1 / 107.7 | info | composed of the proxy opponents of the parts: CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2 per channel, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512), then GNU Radio gr::blocks::rotator::rotate (gr-rotator.c); the split into channels and the merge counted |
 | `equalize` | 104.01 | 1094.85 | 0.09 | 110.71 | 303.72 | 0.36 | exact / 130.3 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
 | `equalize_qam1024` | 125.31 | 125.31 | 1.00 | 132.91 | 132.91 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `equalize_qam1024_scalar` | 125.31 | 938.01 | 0.13 | 132.91 | 205.13 | 0.65 | exact / 131.2 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 1024-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
@@ -1869,7 +1869,7 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `equalize_qam64_scalar` | 124.34 | 938.01 | 0.13 | 135.92 | 205.13 | 0.66 | exact / 130.8 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `equalize_scalar` | 104.01 | 929.61 | 0.11 | 110.71 | 194.00 | 0.57 | exact / 129.8 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `fm_demod_cq15_scalar` | 80.59 | 80.59 | 1.00 | 77.88 | 77.88 | 1.00 | 73.6 / 73.6 | info | own (information): sdrk scalar |
-| `fm_demod_scalar` | 58.61 | 58.61 | 1.00 | 61.32 | 61.32 | 1.00 | 140.4 / 140.4 | info | own (information): sdrk scalar |
+| `fm_demod_scalar` | 58.61 | 91.96 | 0.64 | 61.32 | 104.41 | 0.59 | 140.4 / 143.1 | info | composed of the proxy opponents of the parts: VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic and volk_32fc_s32f_atan2_32f_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512), then GNU Radio fm_deemph (iir_filter_ffd with the bilinear taps of fm_emph.py); the split into channels and the merge counted |
 | `frame_decode` | 5.69 | 5.69 | 1.00 | 6.18 | 6.18 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `frame_decode_block` | 6.90 | 6.90 | 1.00 | 5.79 | 5.79 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `frame_decode_four_block` | 22.08 | 22.08 | 1.00 | 21.16 | 21.16 | 1.00 | exact / exact | info | own (information): sdrk scalar |
@@ -2013,7 +2013,7 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `rotate_cq15` | 4.54 | 14.12 | 0.32 | 3.66 | 15.09 | 0.24 | 91.2 / 91.2 | info | own (information): sdrk scalar |
 | `rotate_cq15_scalar` | 14.12 | 79.06 | 0.18 | 15.09 | 72.65 | 0.21 | 91.2 / 70.9 | info | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample, arm_cmplx_mult_cmplx_q15 and the shift to Q15 per 64 samples, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `rotate_scalar` | 8.80 | 11.10 | 0.79 | 6.30 | 14.09 | 0.45 | 145.8 / 108.8 | info | GNU Radio gr::blocks::rotator::rotate (scalar, renormalised every 512 samples; gr-rotator.c, generic compiler flags) |
-| `scramble_block` | 8.03 | 8.03 | 1.00 | 5.95 | 5.95 | 1.00 | exact / exact | info | own (information): sdrk scalar |
+| `scramble_block` | 8.02 | 8.02 | 1.00 | 5.95 | 5.95 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `scramble_c32_b1` | 1.71 | 4.45 | 0.38 | 1.33 | 4.20 | 0.32 | 320.2 / 320.2 | release | +-1.0 sequence from the index bits into a buffer of 256 + volk_32fc_32f_multiply_32fc (VOLK 3.3.0 dispatcher; the form of srsRAN srsran_scrambling_c) |
 | `scramble_c32_b1_scalar` | 1.83 | 4.22 | 0.43 | 1.45 | 3.97 | 0.37 | 320.2 / 320.2 | info | +-1.0 sequence from the index bits into a buffer of 256 + VOLK 3.3.0 volk_32fc_32f_multiply_32fc_generic (benches/refs/volk-generic.c, -O3 -ffp-contract=off) |
 | `scramble_c32_b2` | 3.04 | 8.52 | 0.36 | 2.46 | 6.76 | 0.36 | 318.7 / 318.7 | release | phasor lookup into a buffer of 256 + VOLK 3.3.0 volk_32fc_x2_multiply_32fc_neon without FMA (benches/refs/volk-nofma.c, -O3 -ffp-contract=off) |
@@ -2184,10 +2184,10 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `crc16_x25` | 8.11 | 8.17 | 0.99 | 7.10 | 7.15 | 0.99 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc24_adsb` | 8.10 | 10.16 | 0.80 | 7.09 | 9.15 | 0.78 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc32` | 8.11 | 8.17 | 0.99 | 7.10 | 7.16 | 0.99 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
-| `ddc_cq15_scalar` | 29.23 | 29.23 | 1.00 | 29.88 | 29.88 | 1.00 | 86.8 / 86.8 | info | own (information): sdrk scalar |
-| `ddc_scalar` | 39.11 | 39.11 | 1.00 | 28.86 | 28.86 | 1.00 | 133.4 / 133.4 | info | own (information): sdrk scalar |
-| `duc_cq15_scalar` | 141.93 | 141.93 | 1.00 | 161.00 | 161.00 | 1.00 | 88.0 / 88.0 | info | own (information): sdrk scalar |
-| `duc_scalar` | 210.70 | 210.70 | 1.00 | 136.46 | 136.46 | 1.00 | 136.1 / 136.1 | info | own (information): sdrk scalar |
+| `ddc_cq15_scalar` | 29.23 | 96.00 | 0.30 | 29.88 | 90.16 | 0.33 | 86.8 / 68.0 | info | composed of the proxy opponents of the parts: the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples), then CMSIS-DSP 1.18.0 arm_fir_decimate_q15 per channel (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon); the split into channels and the merge counted |
+| `ddc_scalar` | 39.11 | 46.39 | 0.84 | 28.86 | 56.65 | 0.51 | 133.4 / 108.7 | info | composed of the proxy opponents of the parts: GNU Radio gr::blocks::rotator::rotate (gr-rotator.c), then CMSIS-DSP 1.18.0 arm_fir_decimate_f32 per channel (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon); the split into channels and the merge counted |
+| `duc_cq15_scalar` | 141.93 | 221.04 | 0.64 | 161.00 | 214.26 | 0.75 | 88.0 / 66.1 | info | composed of the proxy opponents of the parts: CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 2 per channel, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon), then the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples); the split into channels and the merge counted |
+| `duc_scalar` | 210.70 | 147.14 | 1.43 | 136.46 | 167.36 | 0.82 | 136.1 / 108.8 | info | composed of the proxy opponents of the parts: CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2 per channel, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon), then GNU Radio gr::blocks::rotator::rotate (gr-rotator.c); the split into channels and the merge counted |
 | `equalize` | 216.21 | 329.80 | 0.66 | 183.98 | 359.68 | 0.51 | exact / 129.5 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
 | `equalize_qam1024` | 252.46 | 252.46 | 1.00 | 186.09 | 186.09 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `equalize_qam1024_scalar` | 252.46 | 244.41 | 1.03 | 186.09 | 243.21 | 0.77 | exact / 131.5 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 1024-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
@@ -2198,8 +2198,8 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `equalize_qam64` | 244.37 | 357.37 | 0.68 | 189.01 | 388.90 | 0.49 | exact / 131.0 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK's dispatched dot products of the level with the aligned tap copies of fir_filter) |
 | `equalize_qam64_scalar` | 244.37 | 244.41 | 1.00 | 189.01 | 243.21 | 0.78 | exact / 131.3 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `equalize_scalar` | 216.21 | 228.84 | 0.94 | 183.98 | 236.11 | 0.78 | exact / 129.9 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
-| `fm_demod_cq15_scalar` | 131.58 | 131.58 | 1.00 | 131.90 | 131.90 | 1.00 | 73.6 / 73.6 | info | own (information): sdrk scalar |
-| `fm_demod_scalar` | 94.34 | 94.34 | 1.00 | 87.85 | 87.85 | 1.00 | 140.4 / 140.4 | info | own (information): sdrk scalar |
+| `fm_demod_cq15_scalar` | 131.58 | 131.58 | 1.00 | 131.91 | 131.91 | 1.00 | 73.6 / 73.6 | info | own (information): sdrk scalar |
+| `fm_demod_scalar` | 94.34 | 128.70 | 0.73 | 87.86 | 110.65 | 0.79 | 140.4 / 143.1 | info | composed of the proxy opponents of the parts: VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic and volk_32fc_s32f_atan2_32f_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon), then GNU Radio fm_deemph (iir_filter_ffd with the bilinear taps of fm_emph.py); the split into channels and the merge counted |
 | `frame_decode` | 8.84 | 8.84 | 1.00 | 10.38 | 10.38 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `frame_decode_block` | 8.81 | 8.81 | 1.00 | 9.48 | 9.48 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `frame_decode_four_block` | 47.75 | 47.75 | 1.00 | 45.47 | 45.47 | 1.00 | exact / exact | info | own (information): sdrk scalar |
@@ -2471,7 +2471,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `oscillate_scalar` | 5.27 | 80.43 | 0.07 | 5.72 | 100.43 | 0.06 | 150.6 / 140.8 | info | CMSIS-DSP 1.18.0 arm_sin_cos_f32 of the angle in degrees per sample (512-entry sine table, cubic Hermite interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `fft_1024` | 7.38 | 10.46 | 0.71 | 6.69 | 10.69 | 0.63 | 138.2 / 138.9 | release | rustfft (FftPlanner, forward, in place) |
 | `fft_1024_scalar` | 34.59 | 24.28 | 1.42 | 31.09 | 22.67 | 1.37 | 138.0 / 138.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
-| `fft_4096` | 8.22 | 815.53 | 0.01 | 7.52 | 76.35 | 0.10 | 137.4 / 137.7 | release | rustfft (FftPlanner, forward, in place) |
+| `fft_4096` | 8.22 | 815.52 | 0.01 | 7.52 | 76.35 | 0.10 | 137.4 / 137.7 | release | rustfft (FftPlanner, forward, in place) |
 | `fft_4096_scalar` | 41.58 | 28.08 | 1.48 | 37.17 | 25.32 | 1.47 | 137.4 / 137.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `fft_64` | 4.34 | 9.50 | 0.46 | 3.88 | 8.35 | 0.46 | 142.5 / 141.6 | release | rustfft (FftPlanner, forward, in place) |
 | `fft_64_scalar` | 22.42 | 14.69 | 1.53 | 19.71 | 13.57 | 1.45 | 141.0 / 140.0 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
@@ -2514,10 +2514,10 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `crc16_x25` | 9.05 | 13.40 | 0.68 | 12.05 | 13.38 | 0.90 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc24_adsb` | 10.05 | 15.41 | 0.65 | 14.05 | 17.38 | 0.81 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc32` | 9.05 | 13.40 | 0.68 | 12.05 | 13.38 | 0.90 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
-| `ddc_cq15_scalar` | 39.42 | 39.42 | 1.00 | 58.14 | 58.14 | 1.00 | 86.8 / 86.8 | info | own (information): sdrk scalar |
-| `ddc_scalar` | 26.49 | 26.49 | 1.00 | 26.36 | 26.36 | 1.00 | 133.4 / 133.4 | info | own (information): sdrk scalar |
-| `duc_cq15_scalar` | 167.32 | 167.32 | 1.00 | 161.52 | 161.52 | 1.00 | 88.0 / 88.0 | info | own (information): sdrk scalar |
-| `duc_scalar` | 112.35 | 112.35 | 1.00 | 111.52 | 111.52 | 1.00 | 136.1 / 136.1 | info | own (information): sdrk scalar |
+| `ddc_cq15_scalar` | 39.42 | 83.57 | 0.47 | 58.14 | 81.64 | 0.71 | 86.8 / 68.0 | info | composed of the proxy opponents of the parts: the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples), then CMSIS-DSP 1.18.0 arm_fir_decimate_q15 per channel (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128); the split into channels and the merge counted |
+| `ddc_scalar` | 26.49 | 146.30 | 0.18 | 26.36 | 52.37 | 0.50 | 133.4 / 107.8 | info | composed of the proxy opponents of the parts: GNU Radio gr::blocks::rotator::rotate (gr-rotator.c), then CMSIS-DSP 1.18.0 arm_fir_decimate_f32 per channel (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128); the split into channels and the merge counted |
+| `duc_cq15_scalar` | 167.32 | 191.81 | 0.87 | 161.52 | 177.57 | 0.91 | 88.0 / 66.1 | info | composed of the proxy opponents of the parts: CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 2 per channel, generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128), then the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples); the split into channels and the merge counted |
+| `duc_scalar` | 112.35 | 114.93 | 0.98 | 111.52 | 116.00 | 0.96 | 136.1 / 107.7 | info | composed of the proxy opponents of the parts: CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2 per channel, generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128), then GNU Radio gr::blocks::rotator::rotate (gr-rotator.c); the split into channels and the merge counted |
 | `equalize` | 125.34 | 125.34 | 1.00 | 112.14 | 112.14 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `equalize_qam1024` | 149.03 | 149.03 | 1.00 | 123.19 | 123.19 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `equalize_qam1024_scalar` | 149.03 | 229.81 | 0.65 | 123.19 | 222.81 | 0.55 | exact / 131.2 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 1024-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
@@ -2529,9 +2529,9 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `equalize_qam64_scalar` | 125.92 | 229.81 | 0.55 | 128.71 | 222.81 | 0.58 | exact / 130.8 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `equalize_scalar` | 125.34 | 219.09 | 0.57 | 112.14 | 213.68 | 0.52 | exact / 129.8 | info | GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `fm_demod_cq15_scalar` | 167.67 | 167.67 | 1.00 | 150.70 | 150.70 | 1.00 | 73.6 / 73.6 | info | own (information): sdrk scalar |
-| `fm_demod_scalar` | 75.40 | 75.40 | 1.00 | 62.06 | 62.06 | 1.00 | 140.4 / 140.4 | info | own (information): sdrk scalar |
+| `fm_demod_scalar` | 75.40 | 83.51 | 0.90 | 62.06 | 85.70 | 0.72 | 140.4 / 142.7 | info | composed of the proxy opponents of the parts: VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic and volk_32fc_s32f_atan2_32f_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, simd128), then GNU Radio fm_deemph (iir_filter_ffd with the bilinear taps of fm_emph.py); the split into channels and the merge counted |
 | `frame_decode` | 8.89 | 8.89 | 1.00 | 9.84 | 9.84 | 1.00 | exact / exact | info | own (information): sdrk scalar |
-| `frame_decode_block` | 10.91 | 10.91 | 1.00 | 11.93 | 11.93 | 1.00 | exact / exact | info | own (information): sdrk scalar |
+| `frame_decode_block` | 10.92 | 10.91 | 1.00 | 11.95 | 11.93 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `frame_decode_four_block` | 41.94 | 41.94 | 1.00 | 35.65 | 35.65 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `frame_encode_block` | 1.73 | 1.73 | 1.00 | 2.04 | 2.04 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `gauss_noise_c32` | 13.76 | 185.49 | 0.07 | 16.12 | 192.64 | 0.08 | exact / exact | info | liquid-dsp 1.8.3 crandnf times sigma (libc rand(), f32 Box-Muller with sqrtf, logf and cexpf; no random access, no bit-exact sequence; reference does different work; -O3) |
@@ -2742,17 +2742,17 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `crc16_x25` | 8.11 | 8.17 | 0.99 | 7.10 | 7.15 | 0.99 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc24_adsb` | 8.10 | 10.17 | 0.80 | 7.09 | 9.16 | 0.77 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
 | `crc32` | 8.11 | 8.17 | 0.99 | 7.10 | 7.16 | 0.99 | exact / exact | release | GNU Radio gr::digital::crc: one 256-entry uint64_t table, a 64-bit remainder, one lookup per byte (generic compiler flags) |
-| `ddc_cq15_scalar` | 56.27 | 56.27 | 1.00 | 52.82 | 52.82 | 1.00 | 86.8 / 86.8 | info | own (information): sdrk scalar |
-| `ddc_scalar` | 45.21 | 45.21 | 1.00 | 54.30 | 54.30 | 1.00 | 133.4 / 133.4 | info | own (information): sdrk scalar |
-| `duc_cq15_scalar` | 154.91 | 154.91 | 1.00 | 156.85 | 156.85 | 1.00 | 88.0 / 88.0 | info | own (information): sdrk scalar |
-| `duc_scalar` | 176.23 | 176.23 | 1.00 | 194.98 | 194.98 | 1.00 | 136.1 / 136.1 | info | own (information): sdrk scalar |
+| `ddc_cq15_scalar` | 56.27 | 132.10 | 0.43 | 52.82 | 112.94 | 0.47 | 86.8 / 68.0 | release | composed of the proxy opponents of the parts: the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples), then CMSIS-DSP 1.18.0 arm_fir_decimate_q15 per channel (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72); the split into channels and the merge counted |
+| `ddc_scalar` | 45.21 | 55.24 | 0.82 | 54.31 | 63.68 | 0.85 | 133.4 / 108.7 | release | composed of the proxy opponents of the parts: GNU Radio gr::blocks::rotator::rotate (gr-rotator.c), then CMSIS-DSP 1.18.0 arm_fir_decimate_f32 per channel (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72); the split into channels and the merge counted |
+| `duc_cq15_scalar` | 154.91 | 229.50 | 0.67 | 156.85 | 224.02 | 0.70 | 88.0 / 66.1 | release | composed of the proxy opponents of the parts: CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 2 per channel, generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72), then the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples); the split into channels and the merge counted |
+| `duc_scalar` | 176.23 | 155.37 | 1.13 | 194.98 | 171.72 | 1.14 | 136.1 / 108.8 | dev | composed of the proxy opponents of the parts: CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2 per channel, generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72), then GNU Radio gr::blocks::rotator::rotate (gr-rotator.c); the split into channels and the merge counted |
 | `equalize_qam1024_scalar` | 395.93 | 256.35 | 1.54 | 459.04 | 301.21 | 1.52 | exact / 131.5 | dev | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 1024-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `equalize_qam16_scalar` | 390.89 | 256.35 | 1.52 | 468.06 | 301.21 | 1.55 | exact / 130.1 | dev | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 16-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `equalize_qam256_scalar` | 395.93 | 256.35 | 1.54 | 459.04 | 301.21 | 1.52 | exact / 133.8 | dev | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 256-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `equalize_qam64_scalar` | 402.94 | 256.35 | 1.57 | 463.02 | 301.21 | 1.54 | exact / 131.3 | dev | GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
 | `equalize_scalar` | 375.85 | 242.77 | 1.55 | 458.03 | 294.12 | 1.56 | exact / 129.9 | dev | GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital, VOLK generic dot products, generic compiler flags) |
-| `fm_demod_cq15_scalar` | 131.58 | 131.58 | 1.00 | 131.90 | 131.90 | 1.00 | 73.6 / 73.6 | info | own (information): sdrk scalar |
-| `fm_demod_scalar` | 93.00 | 93.00 | 1.00 | 85.08 | 85.08 | 1.00 | 140.4 / 140.4 | info | own (information): sdrk scalar |
+| `fm_demod_cq15_scalar` | 131.58 | 131.58 | 1.00 | 131.91 | 131.91 | 1.00 | 73.6 / 73.6 | info | own (information): sdrk scalar |
+| `fm_demod_scalar` | 93.00 | 128.70 | 0.72 | 85.09 | 111.64 | 0.76 | 140.4 / 143.1 | release | composed of the proxy opponents of the parts: VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic and volk_32fc_s32f_atan2_32f_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, scalar-a72), then GNU Radio fm_deemph (iir_filter_ffd with the bilinear taps of fm_emph.py); the split into channels and the merge counted |
 | `gauss_noise_c32_scalar` | 20.15 | 326.12 | 0.06 | 19.15 | 289.13 | 0.07 | exact / exact | info | liquid-dsp 1.8.3 crandnf times sigma (libc rand(), f32 Box-Muller with sqrtf, logf and cexpf; no random access, no bit-exact sequence; reference does different work; -O3) |
 | `gauss_noise_f32_scalar` | 10.08 | 211.38 | 0.05 | 9.58 | 188.65 | 0.05 | exact / exact | info | liquid-dsp 1.8.3 randnf times sigma (libc rand(), f32 Box-Muller with sqrtf, logf and sinf; no random access, no bit-exact sequence; reference does different work; -O3) |
 | `gauss_noise_q15_scalar` | 10.65 | 10.65 | 1.00 | 10.51 | 10.51 | 1.00 | exact / exact | info | own (information): sdrk scalar |
@@ -2830,6 +2830,8 @@ The whole of O6c (steps 1 to 5, D3450 to D3470), from the full measurement of ev
 - **New scalar entries** (D3466): `auto_notch`, `ddc`, `duc`, `fm_demod` (`C32`, `CQ15`), `noise_blank` (`C32`, `CQ15`), `preemph_limit` (`f32`, `Q15`), `preemph_limit_stereo`, `qam_soft_bits` (16-QAM), `rds_shape`, `stereo_encode`, `stereo_encode_rds`, our scalar against itself (no library does the same work). The vectorisation makes `duc_scalar` slower at `neon` on `cortex-a72` (gain 0.84) and `noise_blank_scalar` and `fm_demod_scalar` at `avx2` (0.92, 0.95) (IO6c-7).
 - **D321**: with its new scalar entry, `qam_soft_bits_qam16` at `neon` is 0.01 cycles per symbol slower than the scalar on `cortex-a72` and has a `cycle_waiver` naming IO6c-7 (D3469); the biquad `Q15` at `neon` has one naming IO6c-5 (D3464).
 - **IO6-12, IO6-13**: measured and reported, the code of main kept (D3467: the 16-QAM loop without the dead variant was up to 8 to 9 % slower at the SIMD levels; D3468: the integer path of `convert_out` is 4 to 70 times slower everywhere, and stable Rust has no `cfg` for the FPU class).
+
+O6d (D3480 to D3492; the complete measurement of CI run 48087456982; the figures in [the milestone](milestones/O6d-vectorisable-blocks.md#results)): the fused scalar entries `ddc`, `duc` (`C32`, `CQ15`) and `fm_demod` (`C32`) are judged on the proxy against compositions of the proxy opponents of their parts (D3489): four `release` (0.43 to 0.85 on `cortex-a72`), `duc_scalar` `dev` at 1.13 / 1.14 (the interpolator's `f32` order, IO6-9). The forms of step 3 for `equalize` and `halfband_decimate_real_q15` were faster on the proxy but made the vector code slower and are not merged (IO6d-6, IO6d-7).
 
 ## Efficiency verdicts without a SIMD library (issue #169)
 

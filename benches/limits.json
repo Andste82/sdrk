@@ -8704,8 +8704,7 @@
       "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
     },
     "scalar-a72": {
-      "status": "info",
-      "waiver": "The scalar of the fused `ddc` `C32` (`rotate` and `fir_decimate` by 10 with 127 taps), measured against itself: no library has the fused chain as one function (its parts are judged by `rotate_scalar` and `fir_decimate_scalar`), so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466)"
+      "status": "release"
     }
   },
   "ddc_cq15_scalar": {
@@ -8734,8 +8733,7 @@
       "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
     },
     "scalar-a72": {
-      "status": "info",
-      "waiver": "The scalar of the fused `ddc` `CQ15` (`rotate` and `fir_decimate` by 10 with 127 taps), measured against itself: no library has the fused chain as one function (its parts are judged by `rotate_cq15_scalar` and `fir_decimate_cq15_scalar`), so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466)"
+      "status": "release"
     }
   },
   "duc_scalar": {
@@ -8764,8 +8762,8 @@
       "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
     },
     "scalar-a72": {
-      "status": "info",
-      "waiver": "The scalar of the fused `duc` `C32` (`fir_interpolate` by 2 with 128 taps and `rotate`), measured against itself: no library has the fused chain as one function (its parts are judged by `fir_interpolate_scalar` and `rotate_scalar`), so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466)"
+      "status": "dev",
+      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / the composition of the proxy opponents of the parts (CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2 per channel, then GNU Radio's rotator; the split and the merge counted, O6d, IO6c-7 c) 1.13 / 1.14 (176.23 vs 155.37 / 194.98 vs 171.72 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 48087456982): the interpolator is the gap, as in `fir_interpolate_scalar` (1.22 / 1.20): the f32 order of the contract (one accumulator per output, the taps ascending, no FMA), one addition chain per output where CMSIS-DSP keeps several (IO6-9, kept by the maintainer); open item IO6c-6"
     }
   },
   "duc_cq15_scalar": {
@@ -8794,8 +8792,7 @@
       "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
     },
     "scalar-a72": {
-      "status": "info",
-      "waiver": "The scalar of the fused `duc` `CQ15` (`fir_interpolate` by 2 with 128 taps and `rotate`), measured against itself: no library has the fused chain as one function (its parts are judged by `fir_interpolate_cq15_scalar` and `rotate_cq15_scalar`), so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466)"
+      "status": "release"
     }
   },
   "fm_demod_scalar": {
@@ -8824,8 +8821,8 @@
       "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
     },
     "scalar-a72": {
-      "status": "info",
-      "waiver": "The scalar of the fused `fm_demod` `C32` (`quad_demod` and `deemphasis`), measured against itself: no library has the fused chain as one function (its parts are judged by `quad_demod_scalar` and `deemphasis_scalar`), so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466)"
+      "status": "release",
+      "accuracy_waiver": "the composed opponent ends in GNU Radio's `fm_deemph`, which computes in double precision (double taps and accumulator) and is another filter (the bilinear transform adds a zero at z = -1), so its SNR against its own f64 model (143.1 dB) is not the accuracy class of our `f32` scalar, `quad_demod` and the contract loop `y += alpha (x - y)` in `f32` (140.4 dB against the f64 reference), as for `deemphasis_scalar`"
     }
   },
   "fm_demod_cq15_scalar": {
@@ -8855,7 +8852,7 @@
     },
     "scalar-a72": {
       "status": "info",
-      "waiver": "The scalar of the fused `fm_demod` `CQ15` (`quad_demod` and `deemphasis`), measured against itself: no library has the fused chain as one function (its parts are judged by `quad_demod_cq15_scalar` and the `Q15` deemphasis), so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466)"
+      "waiver": "The scalar of the fused `fm_demod` `CQ15` (`quad_demod` and `deemphasis`), measured against itself: no library of the proxy has a `Q15` de-emphasis, so the chain has no composition of plain C opponents as `ddc`, `duc` and `fm_demod` `C32` have since O6d (IO6c-7 c, D3489); its parts are judged by `quad_demod_cq15_scalar` and the `Q15` deemphasis. Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466)"
     }
   },
   "noise_blank_scalar": {

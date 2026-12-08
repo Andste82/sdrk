@@ -2,7 +2,7 @@
 
 > Plan: [O6c](O6c-scalar-forms.md) (one scalar form per kernel, fast on the microcontroller proxy `scalar-a72`) · Open items it works on: IO6c-1, IO6c-4, IO6c-6, IO6c-7 (b, c), IO6-3, IO6-10 ([open-items.md](../open-items.md))
 
-> **Status: in progress (2026-12-08)**: the maintainer's go of 2026-12-08 ("machen"), branch `o6d-vectorisable-blocks`. Step 1 done (D3481, D3482): the vectorisation report per loop, the block loop and its remainder loop apart, the `note` entries replaced by checked verdicts, the record regenerated; the stale open items checked (D3480: IO4-6 closed, IO5-4 and IO5-5 marked closed, IO1-8 still open). Step 2 done for the element-wise family (D3483 to D3486): the blocks of the `Q15` and `CQ15` kernels in runs of lanes, which the loop vectorizer takes again, the proxy within 0.4 % of O6c; the gaps and the kernels kept in the O6c form are IO6d-1 to IO6d-4. Next: step 2 for the filters, `dot`, `dot_complex` and `biquad_cq15` (IO6d-5). Decision numbers D3480 to D3529, open items IO6d-1 …. No seeds.
+> **Status: done, awaiting the maintainer's merge (2026-12-08)**: the maintainer's go of 2026-12-08 ("machen"), branch `o6d-vectorisable-blocks`. Step 1 done (D3480 to D3482). Step 2 done for the element-wise family (D3483 to D3486), not for the filters, `dot`, `dot_complex` and `biquad_cq15` (IO6d-5). Step 3 (D3487, D3488): the forms of `equalize` and `halfband_decimate_real_q15` reached the targets on the proxy but made the vector code slower, so the O6c forms stay (IO6d-6, IO6d-7); `biquad`, `rfft_1024`, `fir_decimate_cq15` above 1.10 on the counter model only (IO6d-8). Step 3, item 4 (D3490): the causes, IO6d-9. Step 4 (D3489): composed opponents for `ddc`, `duc` and `fm_demod`, judged on the proxy. Step 5 (D3491): the causes per kernel in IO6-3 and IO6-10. Step 6 (D3492): the complete measurement of CI run 48087456982. Results below. Decision numbers D3480 to D3492, open items IO6d-1 to IO6d-9. No seeds.
 
 ## Goal
 
@@ -54,3 +54,28 @@ The goal of O6c, in the maintainer's words of 2026-12-07 (rendered in English): 
 - the vectorisation report tells block from remainder loops; every kernel expected to vectorise has a gain of at least 1.05 at each such level, or an open item with the cause;
 - the vector code of the scalar entries back at main's figures before O6c wherever reachable, every remaining gap listed with its cause;
 - the proxy entries above 1.10 that are not bound by a contract reduced as far as reachable.
+
+## Results
+
+Cycles per sample, reference / counter model (`cortex-a72` / `cortex-a76` on the proxy and at `neon`, `znver3` / `alderlake` at `avx2` and `simd128`), CI runs 48087456982 (complete) and 48107778100 (`equalize`, `halfband_decimate_real`).
+
+Step 4, the composed opponents on the proxy `scalar-a72` (D3489):
+
+| Entry | Ours | Opponent | Ratio | Status |
+| --- | --- | --- | --- | --- |
+| `ddc_scalar` | 45.21 / 54.31 | 55.24 / 63.68 | 0.82 / 0.85 | release |
+| `ddc_cq15_scalar` | 56.27 / 52.82 | 132.10 / 112.94 | 0.43 / 0.47 | release |
+| `duc_scalar` | 176.23 / 194.98 | 155.37 / 171.72 | 1.13 / 1.14 | dev (IO6c-6) |
+| `duc_cq15_scalar` | 154.91 / 156.85 | 229.50 / 224.02 | 0.67 / 0.70 | release |
+| `fm_demod_scalar` | 93.00 / 85.09 | 128.70 / 111.64 | 0.72 / 0.76 | release (accuracy waiver) |
+| `fm_demod_cq15_scalar` | 131.58 / 131.91 | own scalar | 1.00 / 1.00 | info (no `Q15` de-emphasis opponent) |
+
+Step 3, the forms measured and dropped (the O6c form stays, D3487, D3488):
+
+| Entry, form | Proxy O6c | Proxy with the form | Vector code that got slower (O6c, which equals main before O6c → form) |
+| --- | --- | --- | --- |
+| `equalize_scalar`, double buffer and window powers in blocks | 375.85 / 458.03 | 341.70 / 389.11 | `neon` 216.21 / 183.98 → 260.14 / 217.81, `simd128` 125.34 / 112.14 → 160.52 / 141.74, `sse4.2` 135.40 / 133.75 → 160.81 / 157.83 |
+| `equalize_scalar`, window powers in blocks only | 375.85 / 458.03 | 361.50 / 426.95 | `sse2` 160.50 / 156.20 → 164.40 / 163.34; `equalize_qam64_scalar` `avx2` 147.07 / 139.13 → 151.23 / 147.90 |
+| `halfband_decimate_real_q15_scalar`, sums straight from the window | 30.17 / 28.16 | 21.46 / 20.64 | `avx2` 11.33 / 9.74 → 17.54 / 19.30, `simd128` 17.51 / 16.65 → 24.11 / 23.44, `sse4.2` 16.50 / 16.82 → 18.66 / 25.83 |
+
+Remarks: no core code of steps 3 to 5 is merged; the forms are in the history of the branch (934c5c10, 45136949). The gains below 1 (item 4) and the kernels that stay scalar (item 6) have their causes in IO6d-9, IO6-3 and IO6-10.

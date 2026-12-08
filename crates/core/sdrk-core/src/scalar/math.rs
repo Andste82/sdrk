@@ -182,7 +182,7 @@ fn mul_cq15_parts(ar: i32, ai: i32, br: i32, bi: i32) -> (i32, i32) {
 
 /// Eight samples per step ([`block`], O6c, D3471): products of 16-bit values in 32-bit lanes,
 /// the fastest step on the microcontroller proxy (two took about 8 % more cycles); in runs of
-/// 16 lanes since O6d (D3483), which the loop vectorizer takes again (the blocks of eight
+/// 32 lanes since O6d (D3483), which the loop vectorizer takes again (the blocks of eight
 /// consecutive samples of O6c made the vector code about three times slower, IO6c-1).
 fn mul_cq15(a: &[CQ15], b: &[CQ15], out: &mut [CQ15]) {
     block::zip::<_, _, _, BLOCK_8, LANES_32>(a, b, out, |x: CQ15, y: CQ15| {

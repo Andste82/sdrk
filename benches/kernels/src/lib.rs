@@ -48,6 +48,7 @@ mod channelize_family;
 mod costas_family;
 mod equalize_family;
 mod fir_family;
+mod fused_family;
 mod gauss_noise_family;
 mod halfband_family;
 mod ism_family;
@@ -375,7 +376,7 @@ pub trait Kernel {
 /// are appended; a `<kernel>_scalar`, `<kernel>_airspy`, `<kernel>_fastnoise`,
 /// `<kernel>_ziggurat`, `<kernel>_dvbs2`, `<kernel>_svr`, `<kernel>_liquid` or `<kernel>_lut` entry takes the seed of `<kernel>`, so
 /// that both entries filter the same input.
-pub const KERNELS: [&str; 306] = [
+pub const KERNELS: [&str; 322] = [
     "convert_cs8",
     "convert_cs16",
     "convert_out_cs16",
@@ -682,6 +683,22 @@ pub const KERNELS: [&str; 306] = [
     "xcorr_fft_n512_scalar",
     "xcorr_fft_n4096_scalar",
     "correlate_block",
+    "auto_notch_scalar",
+    "ddc_scalar",
+    "ddc_cq15_scalar",
+    "duc_scalar",
+    "duc_cq15_scalar",
+    "fm_demod_scalar",
+    "fm_demod_cq15_scalar",
+    "noise_blank_scalar",
+    "noise_blank_cq15_scalar",
+    "preemph_limit_scalar",
+    "preemph_limit_q15_scalar",
+    "preemph_limit_stereo_scalar",
+    "qam_soft_bits_qam16_scalar",
+    "rds_shape_scalar",
+    "stereo_encode_scalar",
+    "stereo_encode_rds_scalar",
 ];
 
 /// The library of a soft-bit entry by its name: `_lut` GNU Radio's look-up table, `_liquid`
@@ -860,19 +877,37 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
         "deemphasis" => Box::new(DeemphasisK::<f32>::new(rng, layout, simd)),
         "deemphasis_q15" => Box::new(DeemphasisK::<Q15>::new(rng, layout, simd)),
         "deemphasis_scalar" => Box::new(DeemphasisK::<f32>::new(rng, layout, scalar)),
-        "preemph_limit" => Box::new(PreemphK::<f32>::new(rng, layout)),
-        "preemph_limit_q15" => Box::new(PreemphK::<Q15>::new(rng, layout)),
-        "noise_blank" => Box::new(noise_family::NoiseBlankK::<C32>::new(rng, layout)),
-        "noise_blank_cq15" => Box::new(noise_family::NoiseBlankK::<CQ15>::new(rng, layout)),
-        "auto_notch" => Box::new(noise_family::AutoNotchK::new(rng, layout)),
+        "preemph_limit" | "preemph_limit_scalar" => Box::new(PreemphK::<f32>::new(rng, layout)),
+        "preemph_limit_q15" | "preemph_limit_q15_scalar" => {
+            Box::new(PreemphK::<Q15>::new(rng, layout))
+        }
+        "noise_blank" | "noise_blank_scalar" => {
+            Box::new(noise_family::NoiseBlankK::<C32>::new(rng, layout))
+        }
+        "noise_blank_cq15" | "noise_blank_cq15_scalar" => {
+            Box::new(noise_family::NoiseBlankK::<CQ15>::new(rng, layout))
+        }
+        "auto_notch" | "auto_notch_scalar" => Box::new(noise_family::AutoNotchK::new(rng, layout)),
+        "ddc_scalar" => Box::new(fused_family::DdcK::<C32>::new(rng, layout)),
+        "ddc_cq15_scalar" => Box::new(fused_family::DdcK::<CQ15>::new(rng, layout)),
+        "duc_scalar" => Box::new(fused_family::DucK::<C32>::new(rng, layout)),
+        "duc_cq15_scalar" => Box::new(fused_family::DucK::<CQ15>::new(rng, layout)),
+        "fm_demod_scalar" => Box::new(fused_family::FmDemodK::<C32>::new(rng, layout)),
+        "fm_demod_cq15_scalar" => Box::new(fused_family::FmDemodK::<CQ15>::new(rng, layout)),
         "am_mod" | "am_mod_scalar" => Box::new(am_family::AmModC32K::new(rng, layout, entry)),
         "am_mod_cq15" | "am_mod_cq15_scalar" => {
             Box::new(am_family::AmModCq15K::new(rng, layout, entry))
         }
-        "preemph_limit_stereo" => Box::new(stereo_tx_family::PreemphStereoK::new(rng, layout)),
-        "stereo_encode" => Box::new(stereo_tx_family::StereoEncodeK::new(rng, layout)),
-        "rds_shape" => Box::new(rds_tx_family::RdsShapeK::new(rng, layout)),
-        "stereo_encode_rds" => Box::new(rds_tx_family::StereoEncodeRdsK::new(rng, layout)),
+        "preemph_limit_stereo" | "preemph_limit_stereo_scalar" => {
+            Box::new(stereo_tx_family::PreemphStereoK::new(rng, layout))
+        }
+        "stereo_encode" | "stereo_encode_scalar" => {
+            Box::new(stereo_tx_family::StereoEncodeK::new(rng, layout))
+        }
+        "rds_shape" | "rds_shape_scalar" => Box::new(rds_tx_family::RdsShapeK::new(rng, layout)),
+        "stereo_encode_rds" | "stereo_encode_rds_scalar" => {
+            Box::new(rds_tx_family::StereoEncodeRdsK::new(rng, layout))
+        }
         "crc16_ccitt_false" => Box::new(proto_family::CrcK::new(
             rng,
             layout,
@@ -948,14 +983,15 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
             sdrk_core::kernels::constellation::Qam::Qam256,
             qam_family::SoftRef::None,
         )),
-        "qam_soft_bits_qam16" | "qam_soft_bits_qam16_lut" | "qam_soft_bits_qam16_liquid" => {
-            Box::new(qam_family::QamSoftBitsK::new(
-                rng,
-                layout,
-                sdrk_core::kernels::constellation::Qam::Qam16,
-                soft_ref_of(name),
-            ))
-        }
+        "qam_soft_bits_qam16"
+        | "qam_soft_bits_qam16_lut"
+        | "qam_soft_bits_qam16_liquid"
+        | "qam_soft_bits_qam16_scalar" => Box::new(qam_family::QamSoftBitsK::new(
+            rng,
+            layout,
+            sdrk_core::kernels::constellation::Qam::Qam16,
+            soft_ref_of(name),
+        )),
         "qam_soft_bits_qam64" | "qam_soft_bits_qam64_lut" | "qam_soft_bits_qam64_liquid" => {
             Box::new(qam_family::QamSoftBitsK::new(
                 rng,

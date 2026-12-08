@@ -561,7 +561,7 @@ pub fn is_kernel_entry(entry: &str) -> bool {
 }
 
 /// The kernels of the benchmark table, in report order.
-pub static KERNELS: [KernelSpec; 306] = [
+pub static KERNELS: [KernelSpec; 322] = [
     spec("convert_cs8", Family::Volk),
     spec("convert_cs16", Family::Volk),
     spec("convert_cu8", Family::VolkAndOwn),
@@ -888,6 +888,24 @@ pub static KERNELS: [KernelSpec; 306] = [
     xcorr("xcorr_fft_n512_scalar", Family::ScalarVsLiquid, 10 * 386),
     xcorr("xcorr_fft_n4096_scalar", Family::ScalarVsLiquid, 3074),
     not_a_kernel(xcorr("correlate_block", Family::Own, 10 * 386)),
+    // The scalar entries of the kernels that had none (O6c step 3, IO6-11, D3466): our scalar
+    // against itself, information; the pair of the SIMD entry for the D321 cycle gate.
+    spec("auto_notch_scalar", Family::ScalarOwn),
+    spec("ddc_scalar", Family::ScalarOwn),
+    spec("ddc_cq15_scalar", Family::ScalarOwn),
+    spec("duc_scalar", Family::ScalarOwn),
+    spec("duc_cq15_scalar", Family::ScalarOwn),
+    spec("fm_demod_scalar", Family::ScalarOwn),
+    spec("fm_demod_cq15_scalar", Family::ScalarOwn),
+    spec("noise_blank_scalar", Family::ScalarOwn),
+    spec("noise_blank_cq15_scalar", Family::ScalarOwn),
+    spec("preemph_limit_scalar", Family::ScalarOwn),
+    spec("preemph_limit_q15_scalar", Family::ScalarOwn),
+    spec("preemph_limit_stereo_scalar", Family::ScalarOwn),
+    spec("qam_soft_bits_qam16_scalar", Family::ScalarOwn),
+    spec("rds_shape_scalar", Family::ScalarOwn),
+    spec("stereo_encode_scalar", Family::ScalarOwn),
+    spec("stereo_encode_rds_scalar", Family::ScalarOwn),
 ];
 
 /// The CPU Intel SDE emulates.
@@ -3774,10 +3792,22 @@ mod tests {
             );
             assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
         }
-        // Not accelerated: no `_scalar` entry next to the facade entry.
+        // Not accelerated, but a scalar entry since O6c (IO6-11, D3466): our scalar against
+        // itself (information), measured at the levels of the scalar code and paired with the
+        // facade entry by the D321 cycle gate.
         for k in names {
             let scalar = format!("{k}_scalar");
-            assert!(KERNELS.iter().all(|s| s.name != scalar), "{scalar}");
+            let spec = KERNELS.iter().find(|s| s.name == scalar).expect("scalar entry");
+            assert_eq!(spec.family, Family::ScalarOwn, "{scalar}");
+            assert_eq!(spec.family.measured(), "scalar", "{scalar}");
+            for level in ["sse2", "avx2", "neon", "simd128", "scalar-a72"] {
+                assert_eq!(
+                    comparisons(plan(level), spec),
+                    (Reference::Scalar, Vec::new()),
+                    "{scalar} at {level}"
+                );
+            }
+            assert!(!spec.family.measured_at(plan("avx2-runtime")), "{scalar}");
         }
     }
 
@@ -3808,10 +3838,22 @@ mod tests {
             );
             assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
         }
-        // Not accelerated: no `_scalar` entry next to the facade entry.
+        // Not accelerated, but a scalar entry since O6c (IO6-11, D3466): our scalar against
+        // itself (information), measured at the levels of the scalar code and paired with the
+        // facade entry by the D321 cycle gate.
         for k in names {
             let scalar = format!("{k}_scalar");
-            assert!(KERNELS.iter().all(|s| s.name != scalar), "{scalar}");
+            let spec = KERNELS.iter().find(|s| s.name == scalar).expect("scalar entry");
+            assert_eq!(spec.family, Family::ScalarOwn, "{scalar}");
+            assert_eq!(spec.family.measured(), "scalar", "{scalar}");
+            for level in ["sse2", "avx2", "neon", "simd128", "scalar-a72"] {
+                assert_eq!(
+                    comparisons(plan(level), spec),
+                    (Reference::Scalar, Vec::new()),
+                    "{scalar} at {level}"
+                );
+            }
+            assert!(!spec.family.measured_at(plan("avx2-runtime")), "{scalar}");
         }
     }
 

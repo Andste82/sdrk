@@ -1020,6 +1020,8 @@ fn update_weights(w: &mut [C32], x: &[C32], g: C32, taps: usize) {
 
 /// Symbols per run of the linear path ([`equalize_linear`]).
 const RUN: usize = 64;
+/// Windows whose powers [`prepare_run`] sums side by side.
+const POWER_BLOCK: usize = 8;
 /// The most forward taps rounded up to a multiple of [`QUAD`].
 const PADDED_MAX: usize = 64;
 /// The linear path pads the forward taps to a multiple of four lanes: one vector of SSE2,
@@ -1044,11 +1046,11 @@ struct History {
 
 /// The weight part of the working copy of the linear path, with the scratch of a run.
 struct Weights {
-    /// The weights, zero after the `N` forward taps.
-    wr: [f32; PADDED_MAX],
-    wi: [f32; PADDED_MAX],
-    /// All ones for the `N` weights, zero for the padding.
-    mask: [u32; PADDED_MAX],
+    /// The real and the imaginary parts of the weights in two buffers, zero after the `N`
+    /// forward taps: the buffer [`Linear::cur`] holds the weights, the weight update writes the
+    /// other one and makes it the current one ([`update_split`]).
+    re: [[f32; PADDED_MAX]; 2],
+    im: [[f32; PADDED_MAX]; 2],
     /// `|x|²` of the history values.
     mag: [f32; RUN + PADDED_MAX],
     /// The window power and the step `mu / (P + eps)` of the symbol at each position of a run.
@@ -1068,9 +1070,8 @@ impl History {
 impl Weights {
     /// All zero (the padding stays so).
     const ZERO: Self = Self {
-        wr: [0.0; PADDED_MAX],
-        wi: [0.0; PADDED_MAX],
-        mask: [0; PADDED_MAX],
+        re: [[0.0; PADDED_MAX]; 2],
+        im: [[0.0; PADDED_MAX]; 2],
         mag: [0.0; RUN + PADDED_MAX],
         power: [0.0; RUN],
         steps: [0.0; RUN],
@@ -1081,6 +1082,33 @@ impl Weights {
 struct Linear<'a> {
     h: &'a mut History,
     w: &'a mut Weights,
+    /// Whether the weights are in the second buffer of [`Weights`] (a local of the runs, so that
+    /// it stays in a register).
+    cur: bool,
+}
+
+impl Linear<'_> {
+    /// The current weights: real and imaginary parts.
+    #[allow(
+        clippy::inline_always,
+        reason = "a part of the symbol loop of every path: two instances call it, and LLVM keeps a helper with two callers out of line"
+    )]
+    #[inline(always)]
+    fn current(&self) -> (&[f32; PADDED_MAX], &[f32; PADDED_MAX]) {
+        let ([r0, r1], [i0, i1]) = (&self.w.re, &self.w.im);
+        if self.cur { (r1, i1) } else { (r0, i0) }
+    }
+
+    /// The current weights, mutable.
+    #[allow(
+        clippy::inline_always,
+        reason = "a part of the symbol loop of every path: two instances call it, and LLVM keeps a helper with two callers out of line"
+    )]
+    #[inline(always)]
+    fn current_mut(&mut self) -> (&mut [f32; PADDED_MAX], &mut [f32; PADDED_MAX]) {
+        let ([r0, r1], [i0, i1]) = (&mut self.w.re, &mut self.w.im);
+        if self.cur { (r1, i1) } else { (r0, i0) }
+    }
 }
 
 /// `dot_complex` of the window and the weights in the order of its contract (element `i` to
@@ -1135,58 +1163,52 @@ fn dot_split(xr: &[f32], xi: &[f32], xn: &[f32], wr: &[f32], wi: &[f32]) -> C32 
     C32::new(dot_complex_tree(re), dot_complex_tree(im))
 }
 
-/// The bits of `f32::MAX`: a value is not finite when its magnitude bits are above.
-const MAX_BITS: u32 = 0x7f7f_ffff;
-
-/// The accumulators of the finite test of [`update_split`] after the weight bits `vr`, `vi`, one
-/// per component and lane: the largest magnitude bits (`v << 1`, the sign shifted out), an
-/// unsigned maximum of 32-bit lanes (one instruction on AArch64 and from SSE4.1). One form on
-/// every target since O6b (before, SSE2 and Cortex-M4 took the or of compare masks and wasm32
-/// one accumulator of compares, D1417).
-#[inline]
-fn not_finite_acc(acc_r: u32, acc_i: u32, vr: u32, vi: u32) -> (u32, u32) {
-    (acc_r.max(vr << 1), acc_i.max(vi << 1))
-}
-
-/// Whether the accumulators of [`not_finite_acc`] saw a value that is not finite.
-#[inline]
-fn not_finite_any(a: u32, b: u32) -> bool {
-    a.max(b) > MAX_BITS << 1
-}
-
-/// Step 5 on the split weights over whole blocks: `w[i] = flush_denormal(w[i] - g conj(x[i]))`
-/// for the `N` weights, over `lanes` (`N` rounded up to a multiple of [`QUAD`]); the padding is
-/// computed too and masked back to `+0`, so only the `N` weights take part in the finite test
-/// ([`not_finite_acc`] per weight and component into two accumulators, one test after the
-/// loop, no branch). One flat loop, which LLVM vectorizes.
-/// Returns whether a new weight is not finite.
+/// Step 5 on the split weights: `w[i] = flush_denormal(w[i] - g conj(x[i]))` for the `N`
+/// weights, from the current buffer into the other one, which becomes the current buffer (the
+/// padding after the `N` weights is not written and stays `+0` in both), and whether a new
+/// weight is not finite. Two buffers: a loop that stores to the array it loads from lets LLVM
+/// merge the step of its pointer into the store (`str s, [x], #4` on AArch64), so the loads of
+/// the next weight wait for that store and the whole update of a weight becomes one chain on
+/// `cortex-a72`. The test takes the differences `d` before the flush (which keeps an infinity and
+/// NaN): `d - d` is `+0` for a finite `d` and NaN otherwise, so the bits of
+/// `(dr - dr) + (di - di)` are zero exactly when both are finite; their `or` over the weights
+/// is tested once after the loop, no branch and no comparison per weight (each comparison
+/// writes the flags, which the flush needs as well). One flat loop, which LLVM vectorizes
+/// (an integer `or` reduction); without the vectorizers it takes no mask (O6d, IO6c-6).
 #[allow(
     clippy::inline_always,
     reason = "a part of the symbol loop of every path: two instances call it, and LLVM keeps a helper with two callers out of line"
 )]
 #[inline(always)]
-fn update_split(l: &mut Linear<'_>, at: usize, lanes: usize, g: C32) -> Option<bool> {
-    let xr = l.h.xr.get(at..at + lanes)?;
-    let xi = l.h.xi.get(at..at + lanes)?;
-    let wr = l.w.wr.get_mut(..lanes)?;
-    let wi = l.w.wi.get_mut(..lanes)?;
-    let (mut big_r, mut big_i) = (0u32, 0u32);
-    let each = wr
-        .iter_mut()
-        .zip(wi.iter_mut())
-        .zip(xr)
-        .zip(xi)
-        .zip(&l.w.mask);
-    for ((((wr, wi), &a), &b), &m) in each {
+fn update_split(l: &mut Linear<'_>, at: usize, n: usize, g: C32) -> Option<bool> {
+    let xr = l.h.xr.get(at..at + n)?;
+    let xi = l.h.xi.get(at..at + n)?;
+    let ([r0, r1], [i0, i1]) = (&mut l.w.re, &mut l.w.im);
+    let (sr, si, dr, di) = if l.cur {
+        (&*r1, &*i1, r0, i0)
+    } else {
+        (&*r0, &*i0, r1, i1)
+    };
+    let mut bad = 0u32;
+    let src = sr.get(..n)?.iter().zip(si.get(..n)?);
+    let dst = dr.get_mut(..n)?.iter_mut().zip(di.get_mut(..n)?.iter_mut());
+    for (((&wr, &wi), (nr, ni)), (&a, &b)) in src.zip(dst).zip(xr.iter().zip(xi)) {
         let cr = g.re * a + g.im * b;
         let ci = g.im * a - g.re * b;
-        let vr = flush_denormal(*wr - cr).to_bits() & m;
-        let vi = flush_denormal(*wi - ci).to_bits() & m;
-        (big_r, big_i) = not_finite_acc(big_r, big_i, vr, vi);
-        *wr = f32::from_bits(vr);
-        *wi = f32::from_bits(vi);
+        let vr = wr - cr;
+        let vi = wi - ci;
+        #[allow(
+            clippy::eq_op,
+            reason = "`v - v` is +0 for a finite `v` and NaN otherwise: the finite test without a compare"
+        )]
+        {
+            bad |= ((vr - vr) + (vi - vi)).to_bits();
+        }
+        *nr = flush_denormal(vr);
+        *ni = flush_denormal(vi);
     }
-    Some(not_finite_any(big_r, big_i))
+    l.cur = !l.cur;
+    Some(bad != 0)
 }
 
 /// The equalizer without feedback taps (`M = 0`), the arithmetic of [`Equalize::equalize`] in
@@ -1206,7 +1228,7 @@ fn update_split(l: &mut Linear<'_>, at: usize, lanes: usize, g: C32) -> Option<b
 ///   compiler vectorizes across the windows; so are the steps `mu / (P + eps)` of the run, the
 ///   mode of every symbol known from the symbol counter (the rule of `advance`). The divisions
 ///   leave the chain from symbol to symbol.
-/// - The weight update runs over the padding too, which is masked back to zero
+/// - The weight update runs over the `N` weights only, so the padding stays zero
 ///   ([`update_split`]).
 // A function of its own per decision (as the one linear path of M43), so that the symbol loop
 // keeps its helpers inlined.
@@ -1231,7 +1253,11 @@ fn linear_state<K: Decide>(
     output: &mut [C32],
 ) -> Result<()> {
     let mut w = Weights::ZERO;
-    let mut l = Linear { h, w: &mut w };
+    let mut l = Linear {
+        h,
+        w: &mut w,
+        cur: false,
+    };
     load_linear(p, &mut l);
     let result = linear_runs(p, k, &mut l, input, output);
     // The state is written back also after an (internal) error.
@@ -1250,19 +1276,16 @@ fn load_linear(p: &EqualizeParts<'_>, l: &mut Linear<'_>) {
     for (((r, i), m), h) in hist.zip(p.hist.iter()) {
         (*r, *i, *m) = (h.re, h.im, -h.im);
     }
-    let weights =
-        l.w.wr
-            .iter_mut()
-            .zip(l.w.wi.iter_mut())
-            .zip(l.w.mask.iter_mut());
-    for (((r, i), m), w) in weights.zip(p.weights.iter()) {
-        (*r, *i, *m) = (w.re, w.im, u32::MAX);
+    let (wr, wi) = l.current_mut();
+    for ((r, i), w) in wr.iter_mut().zip(wi.iter_mut()).zip(p.weights.iter()) {
+        (*r, *i) = (w.re, w.im);
     }
 }
 
 /// The working copy back into the state.
 fn store_linear(p: &mut EqualizeParts<'_>, l: &Linear<'_>) {
-    for ((w, &r), &i) in p.weights.iter_mut().zip(&l.w.wr).zip(&l.w.wi) {
+    let (wr, wi) = l.current();
+    for ((w, &r), &i) in p.weights.iter_mut().zip(wr).zip(wi) {
         *w = C32::new(r, i);
     }
     let hist = l.h.xr.iter().zip(&l.h.xi).skip(RUN);
@@ -1282,8 +1305,7 @@ fn linear_runs<K: Decide>(
 ) -> Result<()> {
     let index = || Error::Internal("equalizer index");
     let n = p.taps;
-    let lanes = n.next_multiple_of(QUAD);
-    let padded = lanes;
+    let padded = n.next_multiple_of(QUAD);
     for (xs, ys) in input.chunks(RUN).zip(output.chunks_mut(RUN)) {
         let first = RUN - xs.len();
         prepare_run(p, l, xs, first).ok_or_else(index)?;
@@ -1296,7 +1318,7 @@ fn linear_runs<K: Decide>(
                 let mode = *p.mode;
                 let st = step(p, dec, mode, y, pq, m)?;
                 if let Some(g) = st.g
-                    && update_split(l, at, lanes, g).ok_or_else(index)?
+                    && update_split(l, at, n, g).ok_or_else(index)?
                 {
                     start_split(l, n);
                 }
@@ -1346,13 +1368,7 @@ fn prepare_run(p: &EqualizeParts<'_>, l: &mut Linear<'_>, xs: &[C32], first: usi
         *m = r * r + i * i;
     }
     let pw = l.w.power.get_mut(first..)?;
-    pw.fill(0.0);
-    for i in 0..n {
-        let ms = l.w.mag.get(first + i..RUN + i)?;
-        for (q, &m) in pw.iter_mut().zip(ms) {
-            *q += m;
-        }
-    }
+    window_powers(l.w.mag.get(first..used)?, pw, n)?;
     // The steps `mu / (P + eps)` of the run: the symbols before `cma_left` in CMA mode (the
     // rule of `advance`), the others in decision mode.
     let cma_left = match *p.mode {
@@ -1373,6 +1389,37 @@ fn prepare_run(p: &EqualizeParts<'_>, l: &mut Linear<'_>, xs: &[C32], first: usi
     Some(())
 }
 
+/// The window powers of [`prepare_run`]: `pw[j]` the sum of `mag[j..j + n]` in ascending order
+/// from `+0.0`, eight windows side by side in registers, the rest one window at a time (the
+/// same additions in the same order, so the same bits).
+#[allow(
+    clippy::inline_always,
+    reason = "a part of the symbol loop of every path: two instances call it, and LLVM keeps a helper with two callers out of line"
+)]
+#[inline(always)]
+fn window_powers(mag: &[f32], pw: &mut [f32], n: usize) -> Option<()> {
+    let (blocks, rest) = pw.as_chunks_mut::<POWER_BLOCK>();
+    let whole = blocks.len() * POWER_BLOCK;
+    for (q, at) in blocks.iter_mut().zip((0..).step_by(POWER_BLOCK)) {
+        let win = mag.get(at..at + POWER_BLOCK - 1 + n)?;
+        let mut acc = [0.0f32; POWER_BLOCK];
+        for ms in win.windows(POWER_BLOCK) {
+            for (a, &m) in acc.iter_mut().zip(ms) {
+                *a += m;
+            }
+        }
+        *q = acc;
+    }
+    for (j, q) in rest.iter_mut().enumerate() {
+        let mut sum = 0.0f32;
+        for &m in mag.get(whole + j..whole + j + n)? {
+            sum += m;
+        }
+        *q = sum;
+    }
+    Some(())
+}
+
 /// [`dot_split`] of the window from `at` and the weights, over `padded` samples.
 #[allow(
     clippy::inline_always,
@@ -1381,25 +1428,21 @@ fn prepare_run(p: &EqualizeParts<'_>, l: &mut Linear<'_>, xs: &[C32], first: usi
 #[inline(always)]
 fn dot_window(l: &Linear<'_>, at: usize, padded: usize) -> Option<C32> {
     let x = at..at + padded;
+    let (wr, wi) = l.current();
     Some(dot_split(
         l.h.xr.get(x.clone())?,
         l.h.xi.get(x.clone())?,
         l.h.xn.get(x)?,
-        l.w.wr.get(..padded)?,
-        l.w.wi.get(..padded)?,
+        wr.get(..padded)?,
+        wi.get(..padded)?,
     ))
 }
 
 /// The start weights on the split weights (the padding stays zero).
 fn start_split(l: &mut Linear<'_>, taps: usize) {
     let centre = taps / 2;
-    for (i, (r, im)) in
-        l.w.wr
-            .iter_mut()
-            .zip(l.w.wi.iter_mut())
-            .take(taps)
-            .enumerate()
-    {
+    let (wr, wi) = l.current_mut();
+    for (i, (r, im)) in wr.iter_mut().zip(wi.iter_mut()).take(taps).enumerate() {
         *r = if i == centre { 1.0 } else { 0.0 };
         *im = 0.0;
     }

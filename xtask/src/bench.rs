@@ -889,13 +889,15 @@ pub static KERNELS: [KernelSpec; 322] = [
     xcorr("xcorr_fft_n4096_scalar", Family::ScalarVsLiquid, 3074),
     not_a_kernel(xcorr("correlate_block", Family::Own, 10 * 386)),
     // The scalar entries of the kernels that had none (O6c step 3, IO6-11, D3466): our scalar
-    // against itself, information; the pair of the SIMD entry for the D321 cycle gate.
+    // against itself, information; the pair of the SIMD entry for the D321 cycle gate. The
+    // fused `ddc`, `duc` and `fm_demod` (`C32`) run against the composition of the proxy
+    // opponents of their parts (O6d, IO6c-7 c).
     spec("auto_notch_scalar", Family::ScalarOwn),
-    spec("ddc_scalar", Family::ScalarOwn),
-    spec("ddc_cq15_scalar", Family::ScalarOwn),
-    spec("duc_scalar", Family::ScalarOwn),
-    spec("duc_cq15_scalar", Family::ScalarOwn),
-    spec("fm_demod_scalar", Family::ScalarOwn),
+    spec("ddc_scalar", Family::ScalarVsCmsis),
+    spec("ddc_cq15_scalar", Family::ScalarVsCmsis),
+    spec("duc_scalar", Family::ScalarVsCmsis),
+    spec("duc_cq15_scalar", Family::ScalarVsCmsis),
+    spec("fm_demod_scalar", Family::ScalarVsVolkGeneric),
     spec("fm_demod_cq15_scalar", Family::ScalarOwn),
     spec("noise_blank_scalar", Family::ScalarOwn),
     spec("noise_blank_cq15_scalar", Family::ScalarOwn),

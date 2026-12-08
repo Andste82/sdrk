@@ -127,6 +127,17 @@ trait GroupSum: FbMac {
     ) -> Result<[Self; GROUP]> {
         sum_wide::<Self>(taps, even, mid)
     }
+
+    /// The sums of the halfband decimator's group straight from its window `w` (see [`group`]),
+    /// without the copies of [`split_window`], where the type has such a form for these taps;
+    /// `None` otherwise.
+    fn sum_window(
+        _taps: &[Self::Tap],
+        _w: &[Self],
+        _narrow: bool,
+    ) -> Option<Result<[Self; GROUP]>> {
+        None
+    }
 }
 
 /// [`GroupSum::sum`] with the accumulators of [`FbMac`].
@@ -183,6 +194,21 @@ impl GroupSum for Q15 {
         narrow_taps(taps)
     }
 
+    /// The narrow sums (exact in `i32`) straight from the window: output `t` takes the even tap
+    /// `2 i` times `w[2 (m - i) + 2 t]` and the centre tap times `w[m + 2 t]`. The samples of a
+    /// tap are eight loads two samples apart, which a core without vectors takes as they come
+    /// (constant offsets), so the copies of the even and the centre samples are not needed
+    /// (O6d, IO6c-6: they took a quarter of the cycles on `cortex-a72`). The sums are exact, so
+    /// their order is free; the centre tap is added first, as in [`GroupSum::sum`].
+    #[inline(always)]
+    #[allow(
+        clippy::inline_always,
+        reason = "the group size must be a constant in the hot loops"
+    )]
+    fn sum_window(taps: &[Q15], w: &[Q15], narrow: bool) -> Option<Result<[Q15; GROUP]>> {
+        narrow.then(|| sum_window_q15(taps, w))
+    }
+
     fn sum(
         taps: &[Q15],
         even: &[Q15; GROUP_EVEN],
@@ -216,6 +242,40 @@ impl GroupSum for Q15 {
         }
         Ok(acc.map(finish_i32))
     }
+}
+
+/// [`GroupSum::sum_window`] of `Q15` for narrow taps.
+#[inline(always)]
+#[allow(
+    clippy::inline_always,
+    reason = "the group size must be a constant in the hot loops"
+)]
+fn sum_window_q15(taps: &[Q15], w: &[Q15]) -> Result<[Q15; GROUP]> {
+    // The samples of one tap: `GROUP` values two apart, a span of `2 GROUP - 1`.
+    const SPAN: usize = 2 * GROUP - 1;
+    let err = || Error::Internal("halfband group");
+    let m = taps.len().saturating_sub(1) / 2;
+    let mut acc = [0i32; GROUP];
+    let h = i32::from(taps.get(m).ok_or_else(err)?.0);
+    for (a, x) in acc
+        .iter_mut()
+        .zip(w.get(m..m + SPAN).ok_or_else(err)?.iter().step_by(2))
+    {
+        *a += h * i32::from(x.0);
+    }
+    // The even taps descending: tap `2 i` starts at `w[2 (m - i)]`, so the `k`-th from the end
+    // (`i = m - k`, the first of its chunk of two taps) starts at `w[2 k]`.
+    for (k, h) in taps.chunks(2).rev().enumerate() {
+        let h = i32::from(h.first().ok_or_else(err)?.0);
+        let xs = w
+            .get(2 * k..)
+            .and_then(<[Q15]>::first_chunk::<SPAN>)
+            .ok_or_else(err)?;
+        for (a, x) in acc.iter_mut().zip(xs.iter().step_by(2)) {
+            *a += h * i32::from(x.0);
+        }
+    }
+    Ok(acc.map(finish_i32))
 }
 
 impl GroupSum for CQ15 {
@@ -316,6 +376,9 @@ fn group<T: GroupSum>(
     narrow: bool,
     even: &mut [T; GROUP_EVEN],
 ) -> Result<[T; GROUP]> {
+    if let Some(sums) = T::sum_window(taps, w, narrow) {
+        return sums;
+    }
     let m = taps.len().saturating_sub(1) / 2;
     let mut mid = [T::finish(T::zero()); GROUP];
     split_window(w, m, even, &mut mid, |_, x| x, |_, x| x)?;

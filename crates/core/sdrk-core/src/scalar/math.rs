@@ -20,7 +20,7 @@ const BLOCK_16: usize = 16;
 /// Samples per block of `add` `CQ15`, `interleave` `CQ15`, `mul` `C32` and `mul` `CQ15`.
 const BLOCK_8: usize = 8;
 /// Samples per step of `deinterleave` `CQ15` (four: two left the proxy above its limit on
-/// `cortex-a76`), in runs of [`CQ15_LANES_64`] since O6d (D3483).
+/// `cortex-a76`), in runs of [`DEINTERLEAVE_CQ15_LANES`] since O6d (D3483).
 const DEINTERLEAVE_CQ15_BLOCK: usize = 4;
 /// Samples per block of `deinterleave` `C32` (two: larger blocks made the vector loops of x86
 /// and AArch64 slower). Consecutive (D3483): in runs the two samples of a step are no pair of
@@ -28,12 +28,15 @@ const DEINTERLEAVE_CQ15_BLOCK: usize = 4;
 /// `cortex-a76` in runs of 64 against 2.02 / 3.02), and in runs of 32 or fewer the compiler
 /// unrolls the loop over the lanes before the loop vectorizer sees it.
 const BLOCK_2: usize = 2;
-/// Lanes of `interleave` and `deinterleave` `CQ15`: 64. For `deinterleave` so that the loop over
-/// the lanes is not unrolled before the loop vectorizer sees it (in 16 lanes it was at `neon`,
-/// and the kernel stayed scalar there); for `interleave` so that the step from one block to the
-/// next costs the proxy less (1.0 % / 0.9 % on `cortex-a72` / `cortex-a76` in runs of 32, CI
-/// run 48045952038, D3483).
-const CQ15_LANES_64: usize = 64;
+/// Lanes of `interleave` `CQ15`: 64, so that a block of the runs holds 512 samples. The step
+/// from one block to the next costs the proxy about 4.6 cycles on `cortex-a72` (the exit of the
+/// loop over the lanes): 0.9 % in blocks of 256 samples (runs of 32, CI run 48045952038).
+const INTERLEAVE_CQ15_LANES: usize = 64;
+/// Lanes of `deinterleave` `CQ15`: 128, so that a block of the runs holds 512 samples, as in
+/// `interleave` `CQ15` (in runs of 64 the proxy was 0.9 % / 0.5 % slower on `cortex-a72` /
+/// `cortex-a76`, CI run 48046782962; in runs of 16 the loop over the lanes was unrolled before
+/// the loop vectorizer saw it and the kernel stayed scalar at `neon`, D3483).
+const DEINTERLEAVE_CQ15_LANES: usize = 128;
 /// Samples per block of `interleave` `C32` (eight, D3473): in blocks of two the proxy got
 /// slower than the plain loop on `cortex-a76` (the loads of single `f32` pairs fill the load
 /// pipes there); llvm-mca of the loop on `cortex-a72` / `cortex-a76`: 2.00 / 3.50 cycles per
@@ -273,7 +276,7 @@ impl Interleave<C32> for Scalar {
 
 impl Interleave<CQ15> for Scalar {
     fn interleave(&self, re: &[Q15], im: Option<&[Q15]>, out: &mut [CQ15]) -> Result<()> {
-        interleave_impl::<CQ15, BLOCK_8, CQ15_LANES_64>(re, im, out)
+        interleave_impl::<CQ15, BLOCK_8, INTERLEAVE_CQ15_LANES>(re, im, out)
     }
 
     fn deinterleave(
@@ -282,6 +285,6 @@ impl Interleave<CQ15> for Scalar {
         re: Option<&mut [Q15]>,
         im: Option<&mut [Q15]>,
     ) -> Result<()> {
-        deinterleave_impl::<CQ15, DEINTERLEAVE_CQ15_BLOCK, CQ15_LANES_64>(input, re, im)
+        deinterleave_impl::<CQ15, DEINTERLEAVE_CQ15_BLOCK, DEINTERLEAVE_CQ15_LANES>(input, re, im)
     }
 }

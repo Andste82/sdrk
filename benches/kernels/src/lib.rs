@@ -5672,7 +5672,8 @@ where
 /// `limit_f32`: 4096 samples at 48 kHz, pre-emphasis of 50 us, limit 0.5, hold 20 ms, release
 /// 200 ms, quiet noise (the limiter idles) with two tone bursts above the limit (attack, hold,
 /// release), so that all three limiter states are visited. The Q15 input is the same signal
-/// quantised.
+/// quantised. `preemph_limit_scalar` and `preemph_limit_q15_scalar` (O6c, IO6-11, D3466) run the
+/// scalar on the same workload.
 struct PreemphK<T: RealNoise> {
     input: Aligned<T>,
     out: Aligned<T>,

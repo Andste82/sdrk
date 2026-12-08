@@ -8641,5 +8641,485 @@
       "status": "info",
       "waiver": "`psk_mod_block_liquid` is the block `psk_mod` with coherent QPSK at 8 samples per symbol (M44.1 §4, M44.1.1): per symbol the table lookup of the Gray point, then the root-raised-cosine interpolation of the kernel `fir_interpolate`. The comparison is liquid-dsp 1.8.3 as the sum of its calls on the same bits: `modemcf_modulate` of the arbitrary-constellation modem (the points of the block) + `firinterp_crcf` with the pulse of the block (`benches/refs/liquid-modem.c`, `benches/refs/liquid-fir.c`; SIMD dot products of the level, the portable loop at `simd128`). The entry is `info` (the library flow has no frame state, other work; cycles per output sample; ours and scalar run the same block code)"
     }
+  },
+  "auto_notch_scalar": {
+    "sse2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx512": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "neon": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "simd128": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "waiver": "The scalar of `auto_notch` (a normalized LMS filter, M33), measured against itself: no library has an automatic notch of this kind (the comparison of `auto_notch` is our own scalar at every level), so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466), and it is the pair of `auto_notch` for the D321 cycle gate (`cargo xtask check cycles`: the SIMD path of every level must not be slower than this scalar on either core model)"
+    }
+  },
+  "ddc_scalar": {
+    "sse2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx512": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "neon": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "simd128": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "waiver": "The scalar of the fused `ddc` `C32` (`rotate` and `fir_decimate` by 10 with 127 taps), measured against itself: no library has the fused chain as one function (its parts are judged by `rotate_scalar` and `fir_decimate_scalar`), so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466)"
+    }
+  },
+  "ddc_cq15_scalar": {
+    "sse2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx512": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "neon": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "simd128": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "waiver": "The scalar of the fused `ddc` `CQ15` (`rotate` and `fir_decimate` by 10 with 127 taps), measured against itself: no library has the fused chain as one function (its parts are judged by `rotate_cq15_scalar` and `fir_decimate_cq15_scalar`), so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466)"
+    }
+  },
+  "duc_scalar": {
+    "sse2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx512": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "neon": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "simd128": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "waiver": "The scalar of the fused `duc` `C32` (`fir_interpolate` by 2 with 128 taps and `rotate`), measured against itself: no library has the fused chain as one function (its parts are judged by `fir_interpolate_scalar` and `rotate_scalar`), so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466)"
+    }
+  },
+  "duc_cq15_scalar": {
+    "sse2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx512": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "neon": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "simd128": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "waiver": "The scalar of the fused `duc` `CQ15` (`fir_interpolate` by 2 with 128 taps and `rotate`), measured against itself: no library has the fused chain as one function (its parts are judged by `fir_interpolate_cq15_scalar` and `rotate_cq15_scalar`), so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466)"
+    }
+  },
+  "fm_demod_scalar": {
+    "sse2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx512": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "neon": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "simd128": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "waiver": "The scalar of the fused `fm_demod` `C32` (`quad_demod` and `deemphasis`), measured against itself: no library has the fused chain as one function (its parts are judged by `quad_demod_scalar` and `deemphasis_scalar`), so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466)"
+    }
+  },
+  "fm_demod_cq15_scalar": {
+    "sse2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx512": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "neon": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "simd128": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "waiver": "The scalar of the fused `fm_demod` `CQ15` (`quad_demod` and `deemphasis`), measured against itself: no library has the fused chain as one function (its parts are judged by `quad_demod_cq15_scalar` and the `Q15` deemphasis), so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466)"
+    }
+  },
+  "noise_blank_scalar": {
+    "sse2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx512": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "neon": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "simd128": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "waiver": "The scalar of `noise_blank` `C32` (M33), measured against itself: no library has a noise blanker of this kind, so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466), and it is the pair of `noise_blank` for the D321 cycle gate (`cargo xtask check cycles`: the SIMD path of every level must not be slower than this scalar on either core model)"
+    }
+  },
+  "noise_blank_cq15_scalar": {
+    "sse2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx512": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "neon": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "simd128": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "waiver": "The scalar of `noise_blank` `CQ15` (M33), measured against itself: no library has a noise blanker of this kind, so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466), and it is the pair of `noise_blank_cq15` for the D321 cycle gate (`cargo xtask check cycles`: the SIMD path of every level must not be slower than this scalar on either core model)"
+    }
+  },
+  "preemph_limit_scalar": {
+    "sse2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx512": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "neon": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "simd128": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "waiver": "The scalar of `preemph_limit` `f32` (M36), measured against itself: no library has this pre-emphasis limiter, so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466), and it is the pair of `preemph_limit` for the D321 cycle gate (`cargo xtask check cycles`: the SIMD path of every level must not be slower than this scalar on either core model)"
+    }
+  },
+  "preemph_limit_q15_scalar": {
+    "sse2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx512": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "neon": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "simd128": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "waiver": "The scalar of `preemph_limit` `Q15` (M36), measured against itself: no library has this pre-emphasis limiter, so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466), and it is the pair of `preemph_limit_q15` for the D321 cycle gate (`cargo xtask check cycles`: the SIMD path of every level must not be slower than this scalar on either core model)"
+    }
+  },
+  "preemph_limit_stereo_scalar": {
+    "sse2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx512": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "neon": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "simd128": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "waiver": "The scalar of `preemph_limit_stereo` (M36), measured against itself: no library has this stereo pre-emphasis limiter, so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466), and it is the pair of `preemph_limit_stereo` for the D321 cycle gate (`cargo xtask check cycles`: the SIMD path of every level must not be slower than this scalar on either core model)"
+    }
+  },
+  "qam_soft_bits_qam16_scalar": {
+    "sse2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx512": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "neon": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "simd128": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "waiver": "The scalar of `qam_soft_bits` `C32` with 16-QAM (M44), measured against itself: the libraries' soft decoders do different work (GNU Radio's `calc_soft_dec` and its table, liquid-dsp's soft demodulator; D2549), so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466), and it is the pair of `qam_soft_bits_qam16` for the D321 cycle gate (`cargo xtask check cycles`: the SIMD path of every level must not be slower than this scalar on either core model)"
+    }
+  },
+  "rds_shape_scalar": {
+    "sse2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx512": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "neon": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "simd128": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "waiver": "The scalar of `rds_shape` (M42), measured against itself: no library has the RDS biphase shaper of this contract, so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466), and it is the pair of `rds_shape` for the D321 cycle gate (`cargo xtask check cycles`: the SIMD path of every level must not be slower than this scalar on either core model)"
+    }
+  },
+  "stereo_encode_scalar": {
+    "sse2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx512": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "neon": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "simd128": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "waiver": "The scalar of `stereo_encode` (M36), measured against itself: no library has this stereo multiplex encoder, so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466), and it is the pair of `stereo_encode` for the D321 cycle gate (`cargo xtask check cycles`: the SIMD path of every level must not be slower than this scalar on either core model)"
+    }
+  },
+  "stereo_encode_rds_scalar": {
+    "sse2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx2": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "avx512": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "neon": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "simd128": {
+      "status": "info",
+      "waiver": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
+    },
+    "scalar-a72": {
+      "status": "info",
+      "waiver": "The scalar of `stereo_encode_rds` (M42), measured against itself: no library has this stereo multiplex encoder with RDS, so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466), and it is the pair of `stereo_encode_rds` for the D321 cycle gate (`cargo xtask check cycles`: the SIMD path of every level must not be slower than this scalar on either core model)"
+    }
   }
 }

@@ -5,6 +5,7 @@
 //! | --- | --- | --- | --- |
 //! | `preemph_limit_stereo` | facade (= the scalar) | none (`info`) | our scalar |
 //! | `stereo_encode` | facade (= the scalar) | none (`info`) | our scalar |
+//! | `preemph_limit_stereo_scalar`, `stereo_encode_scalar` | our scalar | none (`info`) | our scalar |
 //!
 //! Both kernels stay with the scalar on every SIMD backend (M36, "Not accelerated": the
 //! limiter is a per-sample recursion, the encoder an oscillator whose two sines are table

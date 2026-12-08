@@ -1683,7 +1683,7 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `rotate_cq15` | 0.79 | 4.59 | 0.17 | 0.99 | 5.64 | 0.18 | 91.2 / 91.2 | info | own (information): sdrk scalar |
 | `rotate_cq15_scalar` | 4.59 | 27.49 | 0.17 | 5.64 | 25.81 | 0.22 | 91.2 / 70.9 | info | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample, arm_cmplx_mult_cmplx_q15 and the shift to Q15 per 64 samples, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `rotate_scalar` | 1.23 | 10.63 | 0.12 | 1.46 | 11.17 | 0.13 | 145.8 / 107.8 | info | GNU Radio gr::blocks::rotator::rotate (scalar, renormalised every 512 samples; gr-rotator.c, generic compiler flags) |
-| `scramble_block` | 2.09 | 2.09 | 1.00 | 3.59 | 3.59 | 1.00 | exact / exact | info | own (information): sdrk scalar |
+| `scramble_block` | 2.10 | 2.10 | 1.00 | 3.60 | 3.60 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `scramble_c32_b1` | 0.23 | 1.82 | 0.13 | 0.15 | 1.82 | 0.08 | 320.2 / 320.2 | release | KFR 7.2.0 +-1.0 sequence from the index bits into a buffer of 256 + x * s on complex<float> times float (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off) |
 | `scramble_c32_b1_scalar` | 0.51 | 0.72 | 0.71 | 0.52 | 0.92 | 0.56 | 320.2 / 320.2 | info | +-1.0 sequence from the index bits into a buffer of 256 + VOLK 3.3.0 volk_32fc_32f_multiply_32fc_generic (benches/refs/volk-generic.c, -O3 -ffp-contract=off) |
 | `scramble_c32_b2` | 0.64 | 2.55 | 0.25 | 0.78 | 2.39 | 0.32 | 318.7 / 318.7 | release | KFR 7.2.0 phasor lookup into a buffer of 256 + a * b on complex<float> (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off) |

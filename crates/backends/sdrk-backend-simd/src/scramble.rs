@@ -458,14 +458,14 @@ mod x86 {
         _mm256_unpackhi_ps, _mm256_unpacklo_ps, _mm256_xor_ps, _mm256_xor_si256, _mm512_add_epi32,
         _mm512_add_ps, _mm512_and_si512, _mm512_broadcast_i32x4, _mm512_castpd_ps,
         _mm512_castps_pd, _mm512_castps_si512, _mm512_castsi512_ps, _mm512_cvtepu8_epi32,
-        _mm512_cvtepu8_epi64, _mm512_i32gather_epi32, _mm512_loadu_si512, _mm512_madd_epi16,
-        _mm512_mask_blend_epi32, _mm512_mask_blend_epi64, _mm512_mask_blend_pd,
+        _mm512_cvtepu8_epi64, _mm512_i32gather_epi32, _mm512_i32gather_ps, _mm512_loadu_si512,
+        _mm512_madd_epi16, _mm512_mask_blend_epi32, _mm512_mask_blend_epi64, _mm512_mask_blend_pd,
         _mm512_mask_ror_epi32, _mm512_mask_sub_epi32, _mm512_mask_sub_epi64, _mm512_mul_ps,
         _mm512_or_si512, _mm512_packs_epi32, _mm512_permute_ps, _mm512_permutex2var_epi32,
         _mm512_permutex2var_epi64, _mm512_permutex2var_ps, _mm512_permutexvar_epi32,
-        _mm512_permutexvar_epi64, _mm512_set1_epi32, _mm512_set1_epi64, _mm512_setzero_ps,
-        _mm512_setzero_si512, _mm512_shuffle_epi8, _mm512_slli_epi32, _mm512_slli_epi64,
-        _mm512_srai_epi32, _mm512_srl_epi32, _mm512_srl_epi64, _mm512_sub_ps, _mm512_subs_epi16,
+        _mm512_permutexvar_epi64, _mm512_set1_epi32, _mm512_set1_epi64, _mm512_setzero_si512,
+        _mm512_shuffle_epi8, _mm512_slli_epi32, _mm512_slli_epi64, _mm512_srai_epi32,
+        _mm512_srl_epi32, _mm512_srl_epi64, _mm512_sub_ps, _mm512_subs_epi16,
         _mm512_test_epi32_mask, _mm512_test_epi64_mask, _mm512_xor_si512,
     };
 
@@ -1564,8 +1564,6 @@ mod x86 {
         odd: __m512i,
         zip_lo: __m512i,
         zip_hi: __m512i,
-        /// `0.0` in every lane, the start value of the gathers ([`gather16`]).
-        zero: __m512,
     }
 
     /// Sixteen dword indices `f(0) .. f(15)`.
@@ -1588,39 +1586,19 @@ mod x86 {
             odd: idx16(|i| 2 * i + 1),
             zip_lo: idx16(|i| i / 2 + 16 * (i % 2)),
             zip_hi: idx16(|i| 8 + i / 2 + 16 * (i % 2)),
-            zero: _mm512_setzero_ps(),
         }
     }
 
-    /// The sixteen entries `e` of the static table `t` (`vgatherdps`). The destination is
-    /// written by a `vmovaps` of `zero` (a register the loop keeps) before the gather, in an
-    /// `asm!` block: the zero idiom the compiler emits for it (`vxorps`) waits for the gather of
-    /// the step before in the `sapphirerapids` model, which serialised the loop (2.66 cycles
-    /// per sample, about 30 cycles per gather; with the copy 0.90, D2820). The wait exists only
-    /// in the simulator: real cores break a zero idiom's dependency at rename, so on hardware
-    /// the copy gains nothing (open item IO1-8).
+    /// The sixteen entries `e` of the static table `t` (`vgatherdps`). From D2820 to IO1-8 this
+    /// was an `asm!` copy that wrote the destination by a `vmovaps` of a zero register: the
+    /// `sapphirerapids` model of `llvm-mca` did not know the zero idiom the compiler emits before
+    /// the gather and serialised the gathers. Since D3353 the model knows it (D3494).
     #[target_feature(enable = "avx512f")]
     #[inline]
-    fn gather16(t: &'static [f32; ENTRIES], e: __m512i, zero: __m512) -> __m512 {
-        let r: __m512;
+    fn gather16(t: &'static [f32; ENTRIES], e: __m512i) -> __m512 {
         // SAFETY: every lane of `e` is an entry `2^b + k` below 512 (see the caller), the length
-        // of `t`; the gather reads the sixteen floats, writes `r` and clears the mask register,
-        // which is an output of the block. No stack, no flags; AVX-512F is a target feature.
-        unsafe {
-            core::arch::asm!(
-                "vmovaps {r}, {z}",
-                "kmovw {k}, {ones}",
-                "vgatherdps {r}{{{k}}}, [{t} + {e} * 4]",
-                r = out(zmm_reg) r,
-                k = out(kreg) _,
-                z = in(zmm_reg) zero,
-                ones = in(kreg) u16::MAX,
-                t = in(reg) t.as_ptr(),
-                e = in(zmm_reg) e,
-                options(pure, readonly, nostack, preserves_flags)
-            );
-        }
-        r
+        // of `t`; the gather reads sixteen floats of `t`.
+        unsafe { _mm512_i32gather_ps::<4>(e, t.as_ptr()) }
     }
 
     /// Sixteen `C32` samples `x0`, `x1` with the phase bytes `p` in the planar form: `re` and
@@ -1633,7 +1611,7 @@ mod x86 {
         let k = _mm512_mask_sub_epi32(v, c.inv, _mm512_setzero_si512(), v);
         // Every lane is `2^b + k`, `k < 2^b`, `b` 7 or 8: below 512.
         let e = _mm512_or_si512(_mm512_and_si512(k, c.mask), c.base);
-        let (cv, sv) = (gather16(&C_F32, e, c.zero), gather16(&S_F32, e, c.zero));
+        let (cv, sv) = (gather16(&C_F32, e), gather16(&S_F32, e));
         let re = _mm512_permutex2var_ps(x0, c.even, x1);
         let im = _mm512_permutex2var_ps(x0, c.odd, x1);
         let pre = _mm512_sub_ps(_mm512_mul_ps(re, cv), _mm512_mul_ps(im, sv));

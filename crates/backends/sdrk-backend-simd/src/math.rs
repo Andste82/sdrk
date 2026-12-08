@@ -523,7 +523,11 @@ fn mul_q15(x: i16, y: i16) -> i16 {
 
 /// The `CQ15` product of the numeric conventions for one sample `[re, im]` outside whole
 /// vectors ([`sdrk_core::num::cq15_mul`], bit for bit the scalar's).
-#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+#[cfg(any(
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
 #[inline(always)]
 fn mul_cq15_sample([ar, ai]: [i16; 2], [br, bi]: [i16; 2]) -> [i16; 2] {
     let p = sdrk_core::num::cq15_mul(
@@ -578,8 +582,8 @@ fn mul_real_q15<S: SimdToken>(simd: S, a: &[i16], b: &[i16], out: &mut [i16]) {
 }
 
 /// The `CQ15` complex product at the level of `simd` (samples as `[re, im]`): the whole call by
-/// the path of the level ([`whole_zip`], D322 and D332; SSE2 since D3008), or by the scalar
-/// where the level has none (SIMD128).
+/// the path of the level ([`whole_zip`], D322 and D332; SSE2 since D3008; SIMD128 since D3476),
+/// or by the scalar where the level has none.
 #[inline(always)]
 fn mul_cq15<S: SimdToken>(simd: S, a: &[[i16; 2]], b: &[[i16; 2]], out: &mut [[i16; 2]]) {
     let level = simd.level();
@@ -598,6 +602,10 @@ fn mul_cq15<S: SimdToken>(simd: S, a: &[[i16; 2]], b: &[[i16; 2]], out: &mut [[i
     #[cfg(target_arch = "aarch64")]
     if let Some(t) = level.as_neon() {
         return neon::mul_cq15(t, a, b, out);
+    }
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    if let Some(t) = level.as_wasm_simd128() {
+        return wasm::mul_cq15(t, a, b, out);
     }
     let _ = level;
     let (a, b, out) = (
@@ -1134,11 +1142,14 @@ mod neon {
 
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 mod wasm {
-    use core::arch::wasm32::i16x8_q15mulr_sat;
+    use core::arch::wasm32::{
+        i16x8_narrow_i32x4, i16x8_q15mulr_sat, i16x8_shuffle, i32x4_add, i32x4_dot_i16x8, i32x4_eq,
+        i32x4_shr, i32x4_splat, v128, v128_xor,
+    };
     use fearless_simd::i16x8;
     use fearless_simd::prelude::*;
 
-    use super::{mul_q15, whole_zip_token};
+    use super::{mul_cq15_sample, mul_q15, whole_zip_token};
 
     fearless_simd::kernel!(
         /// The `Q15` product of real streams (`i16x8.q15mulr_sat`), the whole call in
@@ -1157,6 +1168,63 @@ mod wasm {
                     i16x8::simd_from(t, r).store_slice(o);
                 },
                 mul_q15,
+            );
+        }
+    );
+
+    fearless_simd::kernel!(
+        /// The `CQ15` complex product (D3476), the form of the SSE4.2 path on the `(I, Q)`
+        /// pairs: `i32x4.dot_i16x8_s` (`pmaddwd`) of `(ar, ai)` with `(br, !bi)` plus `ai` is
+        /// the exact `ar br - ai bi` (the wrap of the dot product cancels in the sum, which
+        /// fits), the dot product with `(bi, br)` is `ar bi + ai br`, which wraps to `i32::MIN`
+        /// only for `2^31` (all four parts `-32768`); the rounding term, the arithmetic shift by
+        /// 15 and `i16x8.narrow_i32x4_s` (`packssdw`) are `sat16(round_shift(…, 15))`, and the
+        /// wrapped lane is turned from `-32768` into `32767` by the narrowed mask. Eight samples
+        /// per step (two vectors of each stream): the real parts of both vectors are narrowed
+        /// into one vector, the imaginary parts into another, and the two shuffles that Cranelift
+        /// lowers to `punpcklwd` / `punpckhwd` interleave them. The whole call in
+        /// [`whole_zip_token`] (on `wasm32` the groups of eight steps run in the loop of
+        /// `groups3`, whose offsets fold into the loads and stores).
+        pub(super) fn mul_cq15(
+            t: WasmSimd128,
+            a: &[[i16; 2]],
+            b: &[[i16; 2]],
+            out: &mut [[i16; 2]],
+        ) {
+            let not_im = i32x4_splat(!0xFFFF);
+            let (min, round) = (i32x4_splat(i32::MIN), i32x4_splat(1 << 14));
+            // `[re, im]` of four samples (`x` and `y`, one vector each) to the 32-bit real and
+            // imaginary parts before the rounding (`im` wrapped to `i32::MIN` for `2^31`).
+            let parts = |x: v128, y: v128| -> (v128, v128) {
+                let re = i32x4_add(i32x4_dot_i16x8(x, v128_xor(y, not_im)), i32x4_shr(x, 16));
+                let ys = i16x8_shuffle::<1, 0, 3, 2, 5, 4, 7, 6>(y, y);
+                (re, i32x4_dot_i16x8(x, ys))
+            };
+            let shift = |v: v128| i32x4_shr(i32x4_add(v, round), 15);
+            whole_zip_token(
+                8,
+                a,
+                b,
+                out,
+                |a, b, o| {
+                    let (a0, a1) = a.as_flattened().split_at(8);
+                    let (b0, b1) = b.as_flattened().split_at(8);
+                    let x0: v128 = i16x8::from_slice(t, a0).into();
+                    let x1: v128 = i16x8::from_slice(t, a1).into();
+                    let y0: v128 = i16x8::from_slice(t, b0).into();
+                    let y1: v128 = i16x8::from_slice(t, b1).into();
+                    let (re0, im0) = parts(x0, y0);
+                    let (re1, im1) = parts(x1, y1);
+                    let ovf = i16x8_narrow_i32x4(i32x4_eq(im0, min), i32x4_eq(im1, min));
+                    let re = i16x8_narrow_i32x4(shift(re0), shift(re1));
+                    let im = v128_xor(i16x8_narrow_i32x4(shift(im0), shift(im1)), ovf);
+                    let lo = i16x8_shuffle::<0, 8, 1, 9, 2, 10, 3, 11>(re, im);
+                    let hi = i16x8_shuffle::<4, 12, 5, 13, 6, 14, 7, 15>(re, im);
+                    let (o0, o1) = o.as_flattened_mut().split_at_mut(8);
+                    i16x8::simd_from(t, lo).store_slice(o0);
+                    i16x8::simd_from(t, hi).store_slice(o1);
+                },
+                mul_cq15_sample,
             );
         }
     );

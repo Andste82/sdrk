@@ -2,7 +2,7 @@
 
 > Plan: [O6c](O6c-scalar-forms.md) (one scalar form per kernel, fast on the microcontroller proxy `scalar-a72`) · Open items it works on: IO6c-1, IO6c-4, IO6c-6, IO6c-7 (b, c), IO6-3, IO6-10 ([open-items.md](../open-items.md))
 
-> **Status: in progress (2026-12-08)**: the maintainer's go of 2026-12-08 ("machen"), branch `o6d-vectorisable-blocks`. Step 1 done (D3481, D3482): the vectorisation report per loop, the block loop and its remainder loop apart, the `note` entries replaced by checked verdicts, the record regenerated; the stale open items checked (D3480: IO4-6 closed, IO5-4 and IO5-5 marked closed, IO1-8 still open). Next: step 2. Decision numbers D3480 to D3529, open items IO6d-1 …. No seeds.
+> **Status: in progress (2026-12-08)**: the maintainer's go of 2026-12-08 ("machen"), branch `o6d-vectorisable-blocks`. Step 1 done (D3481, D3482): the vectorisation report per loop, the block loop and its remainder loop apart, the `note` entries replaced by checked verdicts, the record regenerated; the stale open items checked (D3480: IO4-6 closed, IO5-4 and IO5-5 marked closed, IO1-8 still open). Step 2 done for the element-wise family (D3483 to D3486): the blocks of the `Q15` and `CQ15` kernels in runs of lanes, which the loop vectorizer takes again, the proxy within 0.4 % of O6c; the gaps and the kernels kept in the O6c form are IO6d-1 to IO6d-4. Next: step 2 for the filters, `dot`, `dot_complex` and `biquad_cq15` (IO6d-5). Decision numbers D3480 to D3529, open items IO6d-1 …. No seeds.
 
 ## Goal
 

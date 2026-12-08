@@ -1020,8 +1020,6 @@ fn update_weights(w: &mut [C32], x: &[C32], g: C32, taps: usize) {
 
 /// Symbols per run of the linear path ([`equalize_linear`]).
 const RUN: usize = 64;
-/// Windows whose powers [`prepare_run`] sums side by side.
-const POWER_BLOCK: usize = 8;
 /// The most forward taps rounded up to a multiple of [`QUAD`].
 const PADDED_MAX: usize = 64;
 /// The linear path pads the forward taps to a multiple of four lanes: one vector of SSE2,
@@ -1348,7 +1346,13 @@ fn prepare_run(p: &EqualizeParts<'_>, l: &mut Linear<'_>, xs: &[C32], first: usi
         *m = r * r + i * i;
     }
     let pw = l.w.power.get_mut(first..)?;
-    window_powers(l.w.mag.get(first..used)?, pw, n)?;
+    pw.fill(0.0);
+    for i in 0..n {
+        let ms = l.w.mag.get(first + i..RUN + i)?;
+        for (q, &m) in pw.iter_mut().zip(ms) {
+            *q += m;
+        }
+    }
     // The steps `mu / (P + eps)` of the run: the symbols before `cma_left` in CMA mode (the
     // rule of `advance`), the others in decision mode.
     let cma_left = match *p.mode {
@@ -1365,37 +1369,6 @@ fn prepare_run(p: &EqualizeParts<'_>, l: &mut Linear<'_>, xs: &[C32], first: usi
             p.mu_dd
         };
         *st = mu / (q + NLMS_EPS);
-    }
-    Some(())
-}
-
-/// The window powers of [`prepare_run`]: `pw[j]` the sum of `mag[j..j + n]` in ascending order
-/// from `+0.0`, eight windows side by side in registers, the rest one window at a time (the
-/// same additions in the same order, so the same bits).
-#[allow(
-    clippy::inline_always,
-    reason = "a part of the symbol loop of every path: two instances call it, and LLVM keeps a helper with two callers out of line"
-)]
-#[inline(always)]
-fn window_powers(mag: &[f32], pw: &mut [f32], n: usize) -> Option<()> {
-    let (blocks, rest) = pw.as_chunks_mut::<POWER_BLOCK>();
-    let whole = blocks.len() * POWER_BLOCK;
-    for (q, at) in blocks.iter_mut().zip((0..).step_by(POWER_BLOCK)) {
-        let win = mag.get(at..at + POWER_BLOCK - 1 + n)?;
-        let mut acc = [0.0f32; POWER_BLOCK];
-        for ms in win.windows(POWER_BLOCK) {
-            for (a, &m) in acc.iter_mut().zip(ms) {
-                *a += m;
-            }
-        }
-        *q = acc;
-    }
-    for (j, q) in rest.iter_mut().enumerate() {
-        let mut sum = 0.0f32;
-        for &m in mag.get(whole + j..whole + j + n)? {
-            sum += m;
-        }
-        *q = sum;
     }
     Some(())
 }

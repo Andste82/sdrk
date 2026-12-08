@@ -266,8 +266,7 @@ const MATRIX_Q15_BLOCK: usize = 4;
 impl StereoMatrix<CQ15> for Scalar {
     /// Blocks of four samples (D3472): the proxy took 5.9 cycles per sample against 7.5 for one
     /// sample per step of the loop; the spec of O6c lets the proxy win; the weaker vector code
-    /// of the blocks is open item IO6c-4, and at `simd128`, where the facade runs this scalar,
-    /// IO6c-8.
+    /// of the blocks is open item IO6c-4 (the facade has its own `simd128` path since D3477).
     fn stereo_matrix(&self, input: &[CQ15], output: &mut [CQ15]) -> Result<()> {
         check_len(input.len(), output.len())?;
         block::map::<_, _, MATRIX_Q15_BLOCK>(input, output, |i: CQ15| {

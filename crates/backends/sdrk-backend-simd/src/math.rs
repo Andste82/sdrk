@@ -40,7 +40,10 @@
 //! - NEON: `ld2`, the widening `smull`/`smlsl`, a saturating `sqadd` for the imaginary part
 //!   (the sum 2^31 saturates to a value that `sat16` clamps the same), `sqrshrn` (the rounding
 //!   shift with saturation) and `st2`.
-//! - SIMD128: no path (the scalar runs).
+//! - SIMD128 (D3476; the scalar ran until O6c): the form of x86 with `i32x4.dot_i16x8_s`
+//!   (`pmaddwd`), `i32x4.eq`, `i16x8.narrow_i32x4_s` (`packssdw`) and shuffles; eight samples per
+//!   step, the parts of two vectors narrowed together and interleaved by the shuffles that
+//!   Cranelift lowers to `punpcklwd` / `punpckhwd`.
 //!
 //! `interleave` and `deinterleave`: the paths of `split_x86`, `split_neon` and `split_wasm` do the
 //! whole call (an overlapping last step; calls shorter than one step run the plain loops of the

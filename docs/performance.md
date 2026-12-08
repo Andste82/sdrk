@@ -2450,7 +2450,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `add_real_scalar` | 0.45 | 1.52 | 0.30 | 0.39 | 1.79 | 0.22 | 151.0 / 151.0 | info | CMSIS-DSP 1.18.0 arm_add_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `add_scalar` | 0.89 | 3.04 | 0.29 | 0.72 | 3.57 | 0.20 | 151.0 / 151.0 | info | CMSIS-DSP 1.18.0 arm_add_f32 on the 2 n floats, generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `mul` | 0.93 | 2.56 | 0.36 | 1.10 | 2.47 | 0.45 | 148.5 / 148.5 | release | KFR 7.2.0 a * b on complex<float> (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off) |
-| `mul_cq15` | 7.11 | 7.11 | 1.00 | 7.58 | 7.58 | 1.00 | 94.4 / 94.4 | info | own (information): sdrk scalar |
+| `mul_cq15` | 1.75 | 7.11 | 0.25 | 1.94 | 7.58 | 0.26 | 94.4 / 94.4 | info | own (information): sdrk scalar |
 | `mul_cq15_scalar` | 7.11 | 7.71 | 0.92 | 7.58 | 7.37 | 1.03 | 94.4 / 19.6 | info | CMSIS-DSP 1.18.0 arm_cmplx_mult_cmplx_q15 (Q3.13, truncating, scaled by 4), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `mul_real` | 0.39 | 0.78 | 0.50 | 0.32 | 0.71 | 0.46 | 151.8 / 151.8 | release | KFR 7.2.0 a * b (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off) |
 | `mul_real_q15` | 0.26 | 0.54 | 0.49 | 0.23 | 0.64 | 0.36 | 91.6 / 91.6 | info | own (information): sdrk scalar |
@@ -2611,7 +2611,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `stereo_encode_rds_scalar` | 18.34 | 18.34 | 1.00 | 16.35 | 16.35 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `stereo_encode_scalar` | 12.84 | 12.84 | 1.00 | 10.74 | 10.74 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `stereo_matrix` | 0.64 | 27.91 | 0.02 | 0.89 | 19.21 | 0.05 | 151.3 / 151.3 | release | KFR 7.2.0 make_complex(s + (d + d), s - (d + d)) of real(x), imag(x) on complex<float>, one pass (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off) |
-| `stereo_matrix_cq15` | 5.36 | 5.36 | 1.00 | 5.02 | 5.02 | 1.00 | exact / exact | info | own (information): sdrk scalar |
+| `stereo_matrix_cq15` | 0.31 | 5.36 | 0.06 | 0.39 | 5.02 | 0.08 | exact / exact | info | own (information): sdrk scalar |
 | `stereo_matrix_cq15_scalar` | 5.36 | 0.60 | 8.89 | 5.02 | 0.50 | 9.97 | exact / 12.2 | info | CMSIS-DSP 1.18.0 arm_add_q15 (d + d, saturating), arm_add_q15 (s + d2), arm_sub_q15 (s - d2) on planar data, generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `stereo_matrix_scalar` | 0.82 | 4.56 | 0.18 | 1.04 | 5.36 | 0.19 | 151.3 / 151.3 | info | CMSIS-DSP 1.18.0 arm_add_f32 (d + d), arm_add_f32 (s + d2), arm_sub_f32 (s - d2) on planar data, generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `stereo_pll_q15_scalar` | 34.06 | 58.52 | 0.58 | 36.09 | 46.62 | 0.77 | 53.6 / 53.7 | info | CMSIS-DSP 1.18.0 arm_cos_q15 and arm_sin_q15 (twice) per sample in the loop of the kernel (the oscillator only: CMSIS-DSP has no PLL), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |

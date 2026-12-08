@@ -4181,15 +4181,15 @@
   "add_cq15": {
     "sse2": {
       "status": "release",
-      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.26 / 0.28 against 0.26 / 0.26 cycles per sample on `znver3` / `alderlake` (1.00 / 1.08) (CI run 48045952038): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
+      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.26 / 0.28 against 0.26 / 0.26 cycles per sample on `skylake` / `znver2` (0.98 / 1.07) (CI run 48087456982): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
     },
     "sse4.2": {
       "status": "release",
-      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.26 / 0.28 against 0.26 / 0.26 cycles per sample on `znver3` / `alderlake` (1.00 / 1.08) (CI run 48045952038): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
+      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.26 / 0.28 against 0.26 / 0.26 cycles per sample on `skylake` / `znver2` (0.98 / 1.07) (CI run 48087456982): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
     },
     "avx2": {
       "status": "release",
-      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.19 / 0.13 against 0.20 / 0.11 cycles per sample on `znver3` / `alderlake` (0.95 / 1.18) (CI run 48045952038): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
+      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.19 / 0.13 against 0.20 / 0.11 cycles per sample on `znver3` / `alderlake` (0.98 / 1.16) (CI run 48087456982): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
     },
     "avx2-runtime": {
       "status": "release"
@@ -4199,7 +4199,7 @@
     },
     "neon": {
       "status": "release",
-      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.70 / 0.70 against 0.65 / 0.68 cycles per sample on `cortex-a72` / `cortex-a76` (1.08 / 1.03) (CI run 48045952038): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
+      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.70 / 0.70 against 0.65 / 0.68 cycles per sample on `cortex-a72` / `cortex-a76` (1.06 / 1.02) (CI run 48087456982): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
     },
     "simd128": {
       "status": "release"
@@ -4246,7 +4246,7 @@
     },
     "neon": {
       "status": "release",
-      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.35 / 0.35 against 0.34 / 0.36 cycles per sample on `cortex-a72` / `cortex-a76` (1.03 / 0.97) (CI run 48045952038): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
+      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.35 / 0.35 against 0.34 / 0.36 cycles per sample on `cortex-a72` / `cortex-a76` (1.03 / 0.96) (CI run 48087456982): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
     },
     "simd128": {
       "status": "release"
@@ -4365,7 +4365,7 @@
     },
     "simd128": {
       "status": "release",
-      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.51 / 0.52 against 0.52 / 0.45 cycles per sample on `znver3` / `alderlake` (0.98 / 1.16) (CI run 48051898794): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
+      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.51 / 0.52 against 0.52 / 0.45 cycles per sample on `znver3` / `alderlake` (0.99 / 1.15) (CI run 48087456982): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
     }
   },
   "add_scalar": {

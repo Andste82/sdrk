@@ -202,19 +202,23 @@ type Decim<T> = FirDecimState<T, Vec<<T as ComplexSample>::Real>, Vec<T>>;
 /// The interpolator of `duc`.
 type Interp<T> = FirInterpState<T, Vec<<T as ComplexSample>::Real>, Vec<T>>;
 
-/// The text of a composed opponent in [`Kernel::describe`]: the rotation and the filter in the
-/// order of the chain (`rotate_first`), with the split and the merge counted.
-fn composed(mixer: &str, filter: &str, rotate_first: bool) -> &'static str {
+/// The text of a composed opponent in [`Kernel::describe`]: the two parts in the order of the
+/// chain (`rotate_first`), and for a filter per channel (`channels`) the split and the merge
+/// counted.
+fn composed(mixer: &str, filter: &str, rotate_first: bool, channels: bool) -> &'static str {
     let (first, second) = if rotate_first {
         (mixer, filter)
     } else {
         (filter, mixer)
     };
+    let split = if channels {
+        "; the split into channels and the merge counted"
+    } else {
+        ""
+    };
     Box::leak(
-        format!(
-            "composed of the proxy opponents of the parts: {first}, then {second}; the split into channels and the merge counted"
-        )
-        .into_boxed_str(),
+        format!("composed of the proxy opponents of the parts: {first}, then {second}{split}")
+            .into_boxed_str(),
     )
 }
 
@@ -357,6 +361,7 @@ where
                     "arm_fir_decimate_f32 per channel (block 4090 of 4096)"
                 }),
                 true,
+                true,
             ),
             _ => "sdrk",
         }
@@ -485,6 +490,7 @@ where
                     "arm_fir_interpolate_f32 by 2 per channel"
                 }),
                 false,
+                true,
             ),
             _ => "sdrk",
         }
@@ -623,6 +629,7 @@ where
                 ),
                 "GNU Radio fm_deemph (iir_filter_ffd with the bilinear taps of fm_emph.py)",
                 true,
+                false,
             ),
             _ => "sdrk",
         }

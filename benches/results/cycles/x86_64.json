@@ -8821,7 +8821,7 @@
               "mispredictions_per_sample": 1.5574493408203125
             }
           },
-          "compared_with": "composed of the proxy opponents of the parts: VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic and volk_32fc_s32f_atan2_32f_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2), then GNU Radio fm_deemph (iir_filter_ffd with the bilinear taps of fm_emph.py); the split into channels and the merge counted",
+          "compared_with": "composed of the proxy opponents of the parts: VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic and volk_32fc_s32f_atan2_32f_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2), then GNU Radio fm_deemph (iir_filter_ffd with the bilinear taps of fm_emph.py)",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
@@ -41092,7 +41092,7 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 0.40625,
-              "mispredictions_per_sample": 7.62939453125e-05
+              "mispredictions_per_sample": 0.0000762939453125
             },
             "ours": {
               "branches_per_sample": 0.078125,
@@ -42642,26 +42642,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 25.173324584960938,
-              "mispredictions_per_sample": 0.907196044921875
+              "mispredictions_per_sample": 0.90716552734375
             },
             "ours": {
               "branches_per_sample": 25.173324584960938,
-              "mispredictions_per_sample": 0.907196044921875
+              "mispredictions_per_sample": 0.90716552734375
             }
           },
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
           "cost": {
             "counter_model": {
-              "comparison": 116.3843448783596,
+              "comparison": 116.3838565971096,
               "cpu": "znver2",
-              "ours": 116.3843448783596,
+              "ours": 116.3838565971096,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 112.29345622688376,
+              "comparison": 112.29284587532126,
               "cpu": "skylake",
-              "ours": 112.29345622688376,
+              "ours": 112.29284587532126,
               "penalty": 20.0
             }
           },
@@ -42704,26 +42704,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 14.757980346679688,
-              "mispredictions_per_sample": 0.0015869140625
+              "mispredictions_per_sample": 0.0016632080078125
             },
             "ours": {
               "branches_per_sample": 17.111801147460938,
-              "mispredictions_per_sample": 1.5572509765625
+              "mispredictions_per_sample": 1.557373046875
             }
           },
-          "compared_with": "composed of the proxy opponents of the parts: VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic and volk_32fc_s32f_atan2_32f_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2), then GNU Radio fm_deemph (iir_filter_ffd with the bilinear taps of fm_emph.py); the split into channels and the merge counted",
+          "compared_with": "composed of the proxy opponents of the parts: VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic and volk_32fc_s32f_atan2_32f_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2), then GNU Radio fm_deemph (iir_filter_ffd with the bilinear taps of fm_emph.py)",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 103.9042876478,
+              "comparison": 103.905508350925,
               "cpu": "znver2",
-              "ours": 91.21657488947217,
+              "ours": 91.21852801447217,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 116.50097112003591,
+              "comparison": 116.50249699894216,
               "cpu": "skylake",
-              "ours": 105.47651587162805,
+              "ours": 105.47895727787805,
               "penalty": 20.0
             }
           },
@@ -61065,11 +61065,11 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 0.078125,
-              "mispredictions_per_sample": 1.52587890625e-05
+              "mispredictions_per_sample": 0.0000152587890625
             },
             "ours": {
               "branches_per_sample": 0.078125,
-              "mispredictions_per_sample": 1.52587890625e-05
+              "mispredictions_per_sample": 0.0000152587890625
             }
           },
           "compared_with": "rustfft (FftPlanner, forward, in place)",
@@ -62615,26 +62615,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 25.173324584960938,
-              "mispredictions_per_sample": 0.907257080078125
+              "mispredictions_per_sample": 0.907318115234375
             },
             "ours": {
               "branches_per_sample": 25.173324584960938,
-              "mispredictions_per_sample": 0.907257080078125
+              "mispredictions_per_sample": 0.907318115234375
             }
           },
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
           "cost": {
             "counter_model": {
-              "comparison": 116.38518754590847,
+              "comparison": 116.38616410840847,
               "cpu": "znver2",
-              "ours": 116.38518754590847,
+              "ours": 116.38616410840847,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 112.77312014523893,
+              "comparison": 112.77434084836393,
               "cpu": "skylake",
-              "ours": 112.77312014523893,
+              "ours": 112.77434084836393,
               "penalty": 20.0
             }
           },
@@ -62677,26 +62677,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 14.757980346679688,
-              "mispredictions_per_sample": 0.0014801025390625
+              "mispredictions_per_sample": 0.00140380859375
             },
             "ours": {
               "branches_per_sample": 17.111801147460938,
-              "mispredictions_per_sample": 1.5573577880859375
+              "mispredictions_per_sample": 1.55731201171875
             }
           },
-          "compared_with": "composed of the proxy opponents of the parts: VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic and volk_32fc_s32f_atan2_32f_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2), then GNU Radio fm_deemph (iir_filter_ffd with the bilinear taps of fm_emph.py); the split into channels and the merge counted",
+          "compared_with": "composed of the proxy opponents of the parts: VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic and volk_32fc_s32f_atan2_32f_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2), then GNU Radio fm_deemph (iir_filter_ffd with the bilinear taps of fm_emph.py)",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 103.902578663425,
+              "comparison": 103.9013579603,
               "cpu": "znver2",
-              "ours": 89.6414460101894,
+              "ours": 89.6407135883144,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 116.49883488956716,
+              "comparison": 116.49730901066091,
               "cpu": "skylake",
-              "ours": 103.68124280752215,
+              "ours": 103.6803272801784,
               "penalty": 20.0
             }
           },

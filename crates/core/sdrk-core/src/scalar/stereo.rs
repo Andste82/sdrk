@@ -262,8 +262,7 @@ fn matrix_pair_q15(s: i16, d: i16) -> (i16, i16) {
 
 /// Samples per step of the `CQ15` matrix ([`block::map`]).
 const MATRIX_Q15_BLOCK: usize = 4;
-/// Lanes of the `CQ15` matrix: runs of 32 samples, which the loop vectorizer takes (O6d, D3483;
-/// in runs of 16 the step from one block to the next cost the proxy 0.8 % on `cortex-a72`).
+/// Lanes of the `CQ15` matrix: runs of 32 samples, which the loop vectorizer takes (O6d, D3483).
 const MATRIX_Q15_LANES: usize = super::block::LANES_32;
 
 impl StereoMatrix<CQ15> for Scalar {

@@ -7,10 +7,10 @@
 //! the bits of the rule of the contract (`docs/kernels.md`); the tests below compare them with it.
 //! `window`, `mag_sq` and `mag` `C32` take the samples in blocks ([`block`], O6c, D3450), the
 //! form that is also fast without vectorisation (the microcontroller proxy `scalar-a72`); the
-//! `CQ15` kernels and `mag` `C32` in runs of 16 lanes, which the loop vectorizer takes (O6d,
-//! D3483), the other `C32` kernels in consecutive blocks.
+//! `CQ15` kernels in runs of 32 lanes, which the loop vectorizer takes (O6d, D3483), the `C32`
+//! kernels in consecutive blocks.
 
-use super::block::{self, CONSECUTIVE, LANES_16};
+use super::block::{self, CONSECUTIVE, LANES_32};
 use crate::Scalar;
 use crate::error::Result;
 use crate::kernels::check_len;
@@ -26,7 +26,9 @@ const BLOCK_16: usize = 16;
 const WINDOW_CQ15_BLOCK: usize = 8;
 /// Samples per block of `mag` `C32` (four: two was slower on the proxy and in the vector loops
 /// of x86 and AArch64, CI runs 47894065067 and 47906534228; the square root bounds the proxy on
-/// `cortex-a72`).
+/// `cortex-a72`). Consecutive (D3483): in runs of 16 lanes the vector code was back at main's
+/// figure before O6c, but the proxy 0.7 % / 1.1 % slower (CI run 48040511172), in 32 or 64
+/// lanes more on `cortex-a76`.
 const MAG_C32_BLOCK: usize = 4;
 
 /// `q15_mul(x, w) = sat16(round_shift(x w, 15))` in `i32`: the product is at most `2^30` (the
@@ -52,7 +54,7 @@ impl Window<CQ15> for Scalar {
     fn window(&self, input: &[CQ15], output: &mut [CQ15], w: &[Q15]) -> Result<()> {
         check_len(input.len(), output.len())?;
         check_len(input.len(), w.len())?;
-        block::zip::<_, _, _, WINDOW_CQ15_BLOCK, LANES_16>(input, w, output, |x: CQ15, w: Q15| {
+        block::zip::<_, _, _, WINDOW_CQ15_BLOCK, LANES_32>(input, w, output, |x: CQ15, w: Q15| {
             CQ15 {
                 re: Q15(q15_mul_i32(x.re.0, w.0)),
                 im: Q15(q15_mul_i32(x.im.0, w.0)),
@@ -84,7 +86,7 @@ fn mag_sq_q15(x: CQ15) -> i16 {
 impl MagSq<CQ15> for Scalar {
     fn mag_sq(&self, input: &[CQ15], output: &mut [Q15]) -> Result<()> {
         check_len(input.len(), output.len())?;
-        block::map::<_, _, BLOCK_16, LANES_16>(input, output, |x| Q15(mag_sq_q15(x)));
+        block::map::<_, _, BLOCK_16, LANES_32>(input, output, |x| Q15(mag_sq_q15(x)));
         Ok(())
     }
 }
@@ -92,7 +94,7 @@ impl MagSq<CQ15> for Scalar {
 impl Mag<C32> for Scalar {
     fn mag(&self, input: &[C32], output: &mut [f32]) -> Result<()> {
         check_len(input.len(), output.len())?;
-        block::map::<_, _, MAG_C32_BLOCK, LANES_16>(input, output, |x: C32| {
+        block::map::<_, _, MAG_C32_BLOCK, CONSECUTIVE>(input, output, |x: C32| {
             crate::num::sqrt_f32(x.re * x.re + x.im * x.im)
         });
         Ok(())

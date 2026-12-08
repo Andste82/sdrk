@@ -33,13 +33,9 @@
 /// little in O6c.
 pub(super) const CONSECUTIVE: usize = 1;
 
-/// `L` of 16 lanes: a whole vector of 16-bit values at `avx512` for a complex `Q15` sample
-/// (32 lanes of 16 bits) and two at `avx2`, and few enough samples per block of `K L` that the
-/// step from one block to the next costs the proxy less than 0.5 % (D3483).
-pub(super) const LANES_16: usize = 16;
-
-/// `L` of 32 lanes, for the kernels whose step of `K` samples is short, so that the step from
-/// one block to the next costs the proxy less than 0.5 % (D3483).
+/// `L` of 32 lanes: a multiple of the vector width of every level for 16-bit values (32 lanes at
+/// `avx512`), and enough lanes that the step from one block of `K L` samples to the next costs
+/// the proxy about 0.1 % (in 16 lanes 0.5 % to 1.8 %, CI run 48040511172, D3483).
 pub(super) const LANES_32: usize = 32;
 
 /// `out[i] = f(input[i])` for every `i` below the shorter length, in blocks of `K L` (the module

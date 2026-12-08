@@ -15,6 +15,7 @@
 //! | --- | --- | --- | --- |
 //! | `qam_soft_bits_qam16` | the kernel `qam_soft_bits` with `Qam16` through the facade | our scalar (`info`) | one input symbol (four soft bits) |
 //! | `qam_soft_bits_qam64` | the kernel `qam_soft_bits` with `Qam64` through the facade | our scalar (`info`) | one input symbol (six soft bits) |
+//! | `qam_soft_bits_qam16_scalar` | our scalar with `Qam16` (O6c, IO6-11, D3466) | our scalar (`info`, ratio 1) | one input symbol (four soft bits) |
 //! | `symbol_demap_qam16_block` | `sdrk_blocks::SymbolDemapBlock` with `qam16` | none (`info`) | one input symbol (four soft bits) |
 //! | `symbol_demap_qam64_block` | `sdrk_blocks::SymbolDemapBlock` with `qam64` | none (`info`) | one input symbol (six soft bits) |
 //! | `costas_qam16` | facade (= the scalar) | none (`info`) | one symbol |

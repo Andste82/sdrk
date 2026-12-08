@@ -5,6 +5,7 @@
 //! | --- | --- | --- | --- |
 //! | `rds_shape` | facade (= the scalar) | none (`info`) | our scalar |
 //! | `stereo_encode_rds` | facade (= the scalar) | none (`info`) | our scalar |
+//! | `rds_shape_scalar`, `stereo_encode_rds_scalar` | our scalar | none (`info`) | our scalar |
 //!
 //! Both kernels stay with the scalar on every SIMD backend (M42, "Not accelerated": the shaper
 //! reads four interpolated table values per sample at an f64 position and fetches a bit through

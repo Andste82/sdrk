@@ -6,8 +6,8 @@
 //! `libm::log10f` without its special cases, one form on every target (O6b). Every form gives
 //! the bits of the rule of the contract (`docs/kernels.md`); the tests below compare them with it.
 //! `window`, `mag_sq` and `mag` `C32` take the samples in blocks ([`block`], O6c, D3450), the
-//! form that is also fast without vectorisation (the microcontroller proxy `scalar-a72`); the
-//! `CQ15` kernels in runs of 32 lanes, which the loop vectorizer takes (O6d, D3483), the `C32`
+//! form that is also fast without vectorisation (the microcontroller proxy `scalar-a72`);
+//! `window` `CQ15` in runs of 32 lanes, which the loop vectorizer takes (O6d, D3483), the other
 //! kernels in consecutive blocks.
 
 use super::block::{self, CONSECUTIVE, LANES_32};
@@ -20,7 +20,9 @@ use crate::types::{C32, CQ15, Q15};
 /// Smallest linear power that `power_db` evaluates; smaller, negative and NaN input use it.
 const FLOOR: f32 = 1e-20;
 
-/// Samples per block of `window` `C32` and `mag_sq` (`C32`, `CQ15`).
+/// Samples per block of `window` `C32` and `mag_sq` (`C32`, `CQ15`). `mag_sq` `CQ15` stays
+/// consecutive (D3483): in runs of 32 lanes its vector code got slower at `simd128` (1.05 / 1.33
+/// to 1.12 / 1.41 cycles per sample), `sse2` and `sse4.2`, CI run 48045952038.
 const BLOCK_16: usize = 16;
 /// Samples per block of `window` `CQ15`.
 const WINDOW_CQ15_BLOCK: usize = 8;
@@ -86,7 +88,7 @@ fn mag_sq_q15(x: CQ15) -> i16 {
 impl MagSq<CQ15> for Scalar {
     fn mag_sq(&self, input: &[CQ15], output: &mut [Q15]) -> Result<()> {
         check_len(input.len(), output.len())?;
-        block::map::<_, _, BLOCK_16, LANES_32>(input, output, |x| Q15(mag_sq_q15(x)));
+        block::map::<_, _, BLOCK_16, CONSECUTIVE>(input, output, |x| Q15(mag_sq_q15(x)));
         Ok(())
     }
 }

@@ -326,7 +326,12 @@
     }
   },
   "mag_sq CQ15": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `mag_sq_q15_scalar` 10.09 (`avx2`)",
+      "neon": "SLP trees carry the work: gain of `mag_sq_q15_scalar` 3.06 (`neon`)",
+      "simd128": "SLP trees carry the work: gain of `mag_sq_q15_scalar` 3.06 (`avx2` and `neon`, the smaller)"
+    }
   },
   "mul C32": {
     "expect": "vectorise",

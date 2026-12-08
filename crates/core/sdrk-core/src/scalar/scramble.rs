@@ -55,7 +55,10 @@ impl Scramble<C32> for Scalar {
 
 /// Samples per step of the `CQ15` loops ([`block::zip`], O6c, D3459).
 const CQ15_BLOCK: usize = 4;
-/// Lanes of the `CQ15` loops: runs of 32 samples, which the loop vectorizer takes (O6d, D3483).
+/// Lanes of the `CQ15` loop of up to two bits (the quadrant rotation): runs of 32 samples, which
+/// the loop vectorizer takes (O6d, D3483). The loop of more bits (the product with the table's
+/// phasor) stays consecutive: in runs its vector code got slower at `neon` (9.80 to 10.31 cycles
+/// per sample on `cortex-a72`, no longer vectorised), `avx2` and `avx512`, CI run 48045952038.
 const CQ15_LANES: usize = super::block::LANES_32;
 
 impl Scramble<CQ15> for Scalar {
@@ -74,10 +77,15 @@ impl Scramble<CQ15> for Scalar {
                 cq15_quadrant(x, q)
             });
         } else {
-            block::zip::<_, _, _, CQ15_BLOCK, CQ15_LANES>(input, phase, output, |x, p| {
-                let (c, s) = phasor_q15(phase_index(p, bits, inverse), bits);
-                product_cq15(x, c, s)
-            });
+            block::zip::<_, _, _, CQ15_BLOCK, { block::CONSECUTIVE }>(
+                input,
+                phase,
+                output,
+                |x, p| {
+                    let (c, s) = phasor_q15(phase_index(p, bits, inverse), bits);
+                    product_cq15(x, c, s)
+                },
+            );
         }
         Ok(())
     }

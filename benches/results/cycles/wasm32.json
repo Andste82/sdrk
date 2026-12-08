@@ -5403,7 +5403,7 @@
           }
         },
         "fm_demod_scalar": {
-          "compared_with": "composed of the proxy opponents of the parts: VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic and volk_32fc_s32f_atan2_32f_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, simd128), then GNU Radio fm_deemph (iir_filter_ffd with the bilinear taps of fm_emph.py); the split into channels and the merge counted",
+          "compared_with": "composed of the proxy opponents of the parts: VOLK 3.3.0 volk_32fc_x2_multiply_conjugate_32fc_generic and volk_32fc_s32f_atan2_32f_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, simd128), then GNU Radio fm_deemph (iir_filter_ffd with the bilinear taps of fm_emph.py)",
           "comparison_kind": "library",
           "counter_model": {
             "comparison": {

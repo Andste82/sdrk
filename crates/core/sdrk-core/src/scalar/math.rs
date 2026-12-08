@@ -167,8 +167,8 @@ fn mul_cq15_parts(ar: i32, ai: i32, br: i32, bi: i32) -> (i32, i32) {
 
 /// Blocks of eight samples ([`block`], O6c, D3471): products of 16-bit values in 32-bit lanes.
 /// The fastest block on the microcontroller proxy (blocks of two took about 8 % more cycles);
-/// the spec of O6c lets the proxy win; the weaker vector code of the blocks is open item IO6c-1,
-/// and at `simd128`, where the facade runs this scalar, IO6c-8.
+/// the spec of O6c lets the proxy win; the weaker vector code of the blocks is open item IO6c-1
+/// (the facade has its own `simd128` path since D3476).
 fn mul_cq15(a: &[CQ15], b: &[CQ15], out: &mut [CQ15]) {
     block::zip::<_, _, _, BLOCK_8>(a, b, out, |x: CQ15, y: CQ15| {
         let (ar, ai) = (i32::from(x.re.0), i32::from(x.im.0));

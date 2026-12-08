@@ -373,7 +373,7 @@
     },
     "note": {
       "avx2": "a loop of the blocks of eight vectorises, but the vector code is slower than the code without the vectorizers: gain of `mul_cq15_scalar` 0.85 (`avx2`), 5.89 cycles per sample against 1.73 on main; open item IO6c-1",
-      "simd128": "`mul_cq15_scalar` 7.11 cycles per sample against 2.62 on main; the facade entry `mul_cq15` runs the scalar at `simd128`: open item IO6c-8"
+      "simd128": "`mul_cq15_scalar` 7.11 cycles per sample against 2.62 on main; the facade entry `mul_cq15` has its own `simd128` path since D3476 (1.75 cycles per sample, IO6c-8 closed)"
     }
   },
   "mul_real Q15": {
@@ -546,7 +546,7 @@
     "note": {
       "avx2": "a loop of the blocks of four is reported vectorised, but the vector code is far slower than main's plain loop: gain of `stereo_matrix_cq15_scalar` 1.17 (`avx2`), 2.58 cycles per sample against 0.39 on main; open item IO6c-4",
       "neon": "as at `avx2`: gain 1.25, 4.70 cycles per sample against 0.77 on main; open item IO6c-4",
-      "simd128": "as at `avx2`: 5.36 cycles per sample against 0.64 on main; the facade entry `stereo_matrix_cq15` runs the scalar at `simd128`: open item IO6c-8"
+      "simd128": "as at `avx2`: 5.36 cycles per sample against 0.64 on main; the facade entry `stereo_matrix_cq15` has its own `simd128` path since D3477 (0.31 cycles per sample, IO6c-8 closed)"
     }
   },
   "stereo_pll Q15": {

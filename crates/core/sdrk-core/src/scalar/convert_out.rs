@@ -62,10 +62,8 @@ fn round_even(x: f64) -> i64 {
 /// 32-bit Arm and RISC-V: there `f64` arithmetic is emulated in software and the integer path
 /// costs about an eighth of the instructions (measured on Cortex-M4F, Cortex-M55 and RV32IMAC);
 /// on x86, AArch64 and wasm32 the `f64` formula with hardware rounding is as fast or faster.
-const INTEGER_PATH: bool = cfg!(all(
-    target_os = "none",
-    any(target_arch = "arm", target_arch = "riscv32")
-));
+// Experiment of O6c step 4 (IO6-13): the integer path on every target, measured and reverted.
+const INTEGER_PATH: bool = true;
 
 /// `x * 2^k` of the f32 `bits` (not NaN) rounded to the nearest integer with ties to even, exact
 /// within `±2^23`; larger magnitudes (infinity included) give `±2^24`.

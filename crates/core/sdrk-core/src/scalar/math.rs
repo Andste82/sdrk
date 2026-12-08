@@ -15,15 +15,19 @@ use crate::types::{C32, CQ15, ComplexSample, Q15, Sample};
 
 /// Samples per block of `add` `C32`, `add_real` and `mul_real` (`f32` and `Q15`).
 const BLOCK_16: usize = 16;
-/// Samples per block of `add` `CQ15`, `interleave` `CQ15` and `mul` `C32`.
+/// Samples per block of `add` `CQ15`, `interleave` `CQ15`, `mul` `C32` and `mul` `CQ15`.
 const BLOCK_8: usize = 8;
 /// Samples per block of `deinterleave` `CQ15` (four: two left the proxy above its limit on
 /// `cortex-a76`; the vector loops are slower than the plain loop's, open item IO6c-1).
 const DEINTERLEAVE_CQ15_BLOCK: usize = 4;
-/// Samples per block of `interleave` and `deinterleave` `C32` and of `mul` `CQ15` (two: larger
-/// blocks made the vector loops of x86 and AArch64 slower; `mul` `CQ15` in blocks of eight is
-/// faster on the proxy by about 8 % but is left scalar at `neon`, open item IO6c-2).
+/// Samples per block of `deinterleave` `C32` (two: larger blocks made the vector loops of x86
+/// and AArch64 slower).
 const BLOCK_2: usize = 2;
+/// Samples per block of `interleave` `C32` (four, D3473): in blocks of two the proxy got
+/// slower than the plain loop on `cortex-a76` (the loads of single `f32` pairs fill the load
+/// pipes there); four take 1.50 / 2.50 cycles per sample on `cortex-a72` / `cortex-a76` in
+/// llvm-mca of the loop, against 2.00 / 3.50 in blocks of two.
+const INTERLEAVE_C32_BLOCK: usize = 4;
 
 fn check3<T>(a: &[T], b: &[T], out: &[T]) -> Result<()> {
     check_len(a.len(), b.len())?;
@@ -160,11 +164,12 @@ fn mul_cq15_parts(ar: i32, ai: i32, br: i32, bi: i32) -> (i32, i32) {
     (re.clamp(-32768, 32767), im.clamp(-32768, 32767))
 }
 
-/// Blocks of two samples ([`block`], O6c): products of 16-bit values in 32-bit lanes, which
-/// LLVM vectorizes on every target (the `i64` sums before D292 stayed scalar at `sse2`,
-/// `sse4.2`, `neon` and `simd128`).
+/// Blocks of eight samples ([`block`], O6c, D3471): products of 16-bit values in 32-bit lanes.
+/// The fastest block on the microcontroller proxy (blocks of two took about 8 % more cycles);
+/// the spec of O6c lets the proxy win, and the weaker vector code of the blocks is open item
+/// IO6c-2.
 fn mul_cq15(a: &[CQ15], b: &[CQ15], out: &mut [CQ15]) {
-    block::zip::<_, _, _, BLOCK_2>(a, b, out, |x: CQ15, y: CQ15| {
+    block::zip::<_, _, _, BLOCK_8>(a, b, out, |x: CQ15, y: CQ15| {
         let (ar, ai) = (i32::from(x.re.0), i32::from(x.im.0));
         let (br, bi) = (i32::from(y.re.0), i32::from(y.im.0));
         let (re, im) = mul_cq15_parts(ar, ai, br, bi);
@@ -240,7 +245,7 @@ fn deinterleave_impl<T: ComplexSample, const N: usize>(
 
 impl Interleave<C32> for Scalar {
     fn interleave(&self, re: &[f32], im: Option<&[f32]>, out: &mut [C32]) -> Result<()> {
-        interleave_impl::<C32, BLOCK_2>(re, im, out)
+        interleave_impl::<C32, INTERLEAVE_C32_BLOCK>(re, im, out)
     }
 
     fn deinterleave(

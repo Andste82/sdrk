@@ -3,16 +3,24 @@
 //!
 //! | entry | measured | comparison |
 //! | --- | --- | --- |
-//! | `ddc_scalar`, `ddc_cq15_scalar` | our scalar | our scalar (`info`, ratio 1) |
-//! | `duc_scalar`, `duc_cq15_scalar` | our scalar | our scalar (`info`, ratio 1) |
-//! | `fm_demod_scalar`, `fm_demod_cq15_scalar` | our scalar | our scalar (`info`, ratio 1) |
+//! | `ddc_scalar` | our scalar | GNU Radio's rotator, then `arm_fir_decimate_f32` per channel |
+//! | `ddc_cq15_scalar` | our scalar | CMSIS-DSP's rotation, then `arm_fir_decimate_q15` per channel |
+//! | `duc_scalar` | our scalar | `arm_fir_interpolate_f32` per channel, then GNU Radio's rotator |
+//! | `duc_cq15_scalar` | our scalar | `arm_fir_interpolate_q15` per channel, then CMSIS-DSP's rotation |
+//! | `fm_demod_scalar` | our scalar | VOLK's `generic` conjugate product and `atan2`, then GNU Radio's `fm_deemph` |
+//! | `fm_demod_cq15_scalar` | our scalar | our scalar (`info`, ratio 1) |
 //!
 //! The fused kernels are chains of single kernels (`rotate` and `fir_decimate`, `fir_interpolate`
 //! and `rotate`, `quad_demod` and `deemphasis`; [`sdrk::fused`]); no library has the fused
-//! chain as one function, and their parts are judged by the scalar entries of the single kernels
-//! against their libraries. These entries give the fused scalar code its gain of the
-//! vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the microcontroller proxy
-//! `scalar-a72`, as information.
+//! chain as one function. The opponents are composed of the opponents of the parts on the
+//! microcontroller proxy `scalar-a72` (the gates of `rotate_scalar`, `rotate_cq15_scalar`,
+//! `fir_decimate_scalar`, `fir_decimate_cq15_scalar`, `fir_interpolate_scalar`,
+//! `fir_interpolate_cq15_scalar`, `quad_demod_scalar` and `deemphasis_scalar`), the plain C a
+//! user of those libraries writes (O6d, IO6c-7 c). CMSIS-DSP's filters run on one channel, so
+//! the composition splits the complex samples into channels and merges them back, and that
+//! work is counted: the chain hands complex samples from one part to the next. `fm_demod`
+//! `CQ15` has no composition (no library of the proxy has a `Q15` de-emphasis), so it stays
+//! information against our scalar.
 //!
 //! The workloads are those of the single entries: `ddc` mixes noise of 0.9 by the oscillator of
 //! `rotate` (`NCO_INCREMENT`) and decimates it by 10 with the 127 taps of `fir_decimate` (`n`
@@ -31,11 +39,17 @@ use sdrk::kernels::mix::Nco;
 use sdrk::{C32, CQ15, ComplexSample, Q15, Rate, Scalar, Sdrk};
 use sdrk_core::Reference;
 
-use super::fir_family::FamSample;
+use cref_sys::cmsis_dsp;
+
+use super::fir_family::{CmsisRaw, FamSample, Mode};
 use super::{
     Aligned, DECIM, DECIM_TAPS, DEEMPH_FS, DEEMPH_TAU, INTERP, INTERP_TAPS, Impl, Kernel, Layout,
-    NCO_INCREMENT, Pcg32, snr_db,
+    NCO_INCREMENT, Pcg32, RotateK, c32_pairs, c32_pairs_ref, cmsis_rotate_q15, cq15_pairs,
+    cq15_pairs_mut, describe_cmsis, describe_volk_generic, gr_deemph, gr_deemph_model, snr_db,
 };
+
+/// A rotation (or a filter of one channel) of a composed opponent: input, output.
+type Stage<T> = Box<dyn FnMut(&[T], &mut [T])>;
 
 /// A complex sample type of the fused entries: `C32` or `CQ15`.
 pub(crate) trait FusedSample:
@@ -47,7 +61,20 @@ pub(crate) trait FusedSample:
     fn gain() -> Self::Real;
     /// The real samples as `f64` (Q15 in units of 1).
     fn real_values(x: &[Self::Real]) -> Vec<f64>;
+    /// The rotation of the composed opponents: the opponent of the scalar `rotate` entry on the
+    /// proxy, from the phase 0 with [`NCO_INCREMENT`]; `None` without its library.
+    fn mixer() -> Option<Stage<Self>>;
+    /// The text of [`FusedSample::mixer`] in [`Kernel::describe`].
+    const MIXER: &'static str;
+    /// Whether the samples are `CQ15`.
+    const Q15: bool;
+    /// The composed opponent of `fm_demod` for `n` outputs (its input holds the previous
+    /// sample, then the `n` new ones); `None` for `CQ15` or without the libraries.
+    fn fm_opponent(n: usize) -> Option<FmOpponent<Self>>;
 }
+
+/// The composed `fm_demod` opponent: the input with its previous sample in front, the output.
+type FmOpponent<T> = Box<dyn FnMut(&[T], &mut [<T as ComplexSample>::Real])>;
 
 impl FusedSample for C32 {
     fn carrier(phase: f64) -> C32 {
@@ -60,6 +87,35 @@ impl FusedSample for C32 {
 
     fn real_values(x: &[f32]) -> Vec<f64> {
         x.iter().map(|&v| f64::from(v)).collect()
+    }
+
+    fn mixer() -> Option<Stage<C32>> {
+        let mut gr = RotateK::gr()?;
+        Some(Box::new(move |x: &[C32], y: &mut [C32]| {
+            gr.rotate_n(c32_pairs_ref(x), c32_pairs(y));
+        }))
+    }
+
+    const MIXER: &'static str = "GNU Radio gr::blocks::rotator::rotate (gr-rotator.c)";
+    const Q15: bool = false;
+
+    fn fm_opponent(n: usize) -> Option<FmOpponent<C32>> {
+        if !cref_sys::volk_generic::AVAILABLE {
+            return None;
+        }
+        let mut deemph = gr_deemph()?;
+        let mut prod = vec![[0.0f32; 2]; n];
+        let mut angle = vec![0.0f32; n];
+        Some(Box::new(move |x: &[C32], y: &mut [f32]| {
+            let n = y.len();
+            cref_sys::volk_generic::multiply_conjugate(
+                c32_pairs_ref(&x[1..]),
+                c32_pairs_ref(&x[..n]),
+                &mut prod[..n],
+            );
+            cref_sys::volk_generic::atan2(&prod[..n], 1.0, &mut angle[..n]);
+            deemph.work(&angle[..n], y);
+        }))
     }
 }
 
@@ -76,12 +132,91 @@ impl FusedSample for CQ15 {
     fn real_values(x: &[Q15]) -> Vec<f64> {
         x.iter().map(|v| f64::from(v.0) / 32768.0).collect()
     }
+
+    fn mixer() -> Option<Stage<CQ15>> {
+        let mut phase = 0u32;
+        cmsis_dsp::AVAILABLE.then(|| -> Stage<CQ15> {
+            Box::new(move |x: &[CQ15], y: &mut [CQ15]| {
+                cmsis_rotate_q15(&mut phase, NCO_INCREMENT, cq15_pairs(x), cq15_pairs_mut(y));
+            })
+        })
+    }
+
+    const MIXER: &'static str = "the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples)";
+
+    const Q15: bool = true;
+
+    fn fm_opponent(_n: usize) -> Option<FmOpponent<CQ15>> {
+        None
+    }
+}
+
+/// The CMSIS-DSP filter of `mode` on the channels of a composed opponent, with the planar
+/// buffers of `block` inputs (`outputs` outputs) per channel.
+struct Channels<T: FusedSample> {
+    filters: Vec<Stage<T::Raw>>,
+    input: [Vec<T::Raw>; 2],
+    output: [Vec<T::Raw>; 2],
+}
+
+impl<T: FusedSample> Channels<T> {
+    fn new(mode: Mode, taps: &[T::Real], block: usize, outputs: usize) -> Option<Self> {
+        let raw = T::raw_taps(taps);
+        let filters = (0..2)
+            .map(|_| T::Raw::filter(mode, &raw, block.max(1)))
+            .collect::<Option<Vec<_>>>()?;
+        Some(Channels {
+            filters,
+            input: [vec![T::Raw::default(); block], vec![T::Raw::default(); block]],
+            output: [
+                vec![T::Raw::default(); outputs],
+                vec![T::Raw::default(); outputs],
+            ],
+        })
+    }
+
+    /// Splits `x` into the channels, filters each and merges the outputs into `y`.
+    fn run(&mut self, x: &[T], y: &mut [T]) {
+        let [re, im] = &mut self.input;
+        for ((s, r), i) in x.iter().zip(re.iter_mut()).zip(im.iter_mut()) {
+            *r = s.channel(0);
+            *i = s.channel(1);
+        }
+        for ((f, i), o) in self
+            .filters
+            .iter_mut()
+            .zip(&self.input)
+            .zip(&mut self.output)
+        {
+            f(i, o);
+        }
+        let [re, im] = &self.output;
+        for ((d, &r), &i) in y.iter_mut().zip(re).zip(im) {
+            *d = T::join(r, i);
+        }
+    }
 }
 
 /// The decimator of `ddc`.
 type Decim<T> = FirDecimState<T, Vec<<T as ComplexSample>::Real>, Vec<T>>;
 /// The interpolator of `duc`.
 type Interp<T> = FirInterpState<T, Vec<<T as ComplexSample>::Real>, Vec<T>>;
+
+/// The text of a composed opponent in [`Kernel::describe`]: the rotation and the filter in the
+/// order of the chain (`rotate_first`), with the split and the merge counted.
+fn composed(mixer: &str, filter: &str, rotate_first: bool) -> &'static str {
+    let (first, second) = if rotate_first {
+        (mixer, filter)
+    } else {
+        (filter, mixer)
+    };
+    Box::leak(
+        format!(
+            "composed of the proxy opponents of the parts: {first}, then {second}; the split into channels and the merge counted"
+        )
+        .into_boxed_str(),
+    )
+}
 
 /// The SNR of `got` against `want` (the reference's samples) over the shorter of both.
 fn complex_snr<T: FamSample>(want: &[T], got: &[T]) -> f64 {
@@ -110,6 +245,21 @@ impl<T: FusedSample> DdcK<T> {
             out: Aligned::skewed(layout.n.div_ceil(DECIM), layout.skew(size)),
             scratch: vec![T::default(); layout.n],
         }
+    }
+
+    /// The input samples of the composed opponent: CMSIS-DSP's decimator takes whole multiples
+    /// of the factor (4090 of 4096, as `fir_decimate_scalar`).
+    fn opponent_block(&self) -> usize {
+        self.input.len() - self.input.len() % DECIM
+    }
+
+    /// The composed opponent: the rotation, then CMSIS-DSP's decimator per channel.
+    fn opponent(&self) -> Option<(Stage<T>, Channels<T>)> {
+        let block = self.opponent_block();
+        Some((
+            T::mixer()?,
+            Channels::new(Mode::Decimate, &self.taps, block, block / DECIM)?,
+        ))
     }
 
     fn state(&self) -> (Nco, Decim<T>) {
@@ -141,8 +291,15 @@ where
 {
     fn run(&mut self, which: Impl, k: usize) {
         let (mut nco, mut fir) = self.state();
+        let mut opponent = (which == Impl::Cmsis).then(|| self.opponent().expect("opponent"));
+        let block = self.opponent_block();
         for _ in 0..k {
             match which {
+                Impl::Cmsis => {
+                    let (mix, channels) = opponent.as_mut().expect("opponent");
+                    mix(black_box(&self.input[..block]), &mut self.scratch[..block]);
+                    channels.run(&self.scratch[..block], &mut self.out[..block / DECIM]);
+                }
                 Impl::Ours => ddc(
                     &Sdrk,
                     &mut nco,
@@ -173,16 +330,34 @@ where
         let p = Reference
             .ddc(&mut nco, &mut fir, &self.input, &mut want, &mut scratch)
             .expect("reference");
-        complex_snr(&want[..p.produced], &self.out[..p.produced])
+        let produced = if which == Impl::Cmsis {
+            self.opponent_block() / DECIM
+        } else {
+            p.produced
+        };
+        complex_snr(&want[..produced], &self.out[..produced])
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Scalar)
+        match which {
+            Impl::Ours | Impl::Scalar => true,
+            Impl::Cmsis => self.opponent().is_some(),
+            _ => false,
+        }
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
             Impl::Scalar => "sdrk scalar",
+            Impl::Cmsis => composed(
+                T::MIXER,
+                describe_cmsis(if T::Q15 {
+                    "arm_fir_decimate_q15 per channel (block 4090 of 4096)"
+                } else {
+                    "arm_fir_decimate_f32 per channel (block 4090 of 4096)"
+                }),
+                true,
+            ),
             _ => "sdrk",
         }
     }
@@ -209,6 +384,15 @@ impl<T: FusedSample> DucK<T> {
             out: Aligned::skewed(layout.n, layout.skew(size)),
             scratch: vec![T::default(); layout.n],
         }
+    }
+
+    /// The composed opponent: CMSIS-DSP's interpolator per channel, then the rotation.
+    fn opponent(&self) -> Option<(Channels<T>, Stage<T>)> {
+        let block = self.input.len();
+        Some((
+            Channels::new(Mode::Interpolate, &self.taps, block, block * INTERP)?,
+            T::mixer()?,
+        ))
     }
 
     fn state(&self) -> (Interp<T>, Nco) {
@@ -240,8 +424,15 @@ where
 {
     fn run(&mut self, which: Impl, k: usize) {
         let (mut fir, mut nco) = self.state();
+        let mut opponent = (which == Impl::Cmsis).then(|| self.opponent().expect("opponent"));
+        let outputs = self.input.len() * INTERP;
         for _ in 0..k {
             match which {
+                Impl::Cmsis => {
+                    let (channels, mix) = opponent.as_mut().expect("opponent");
+                    channels.run(black_box(&self.input), &mut self.scratch[..outputs]);
+                    mix(&self.scratch[..outputs], &mut self.out[..outputs]);
+                }
                 Impl::Ours => duc(
                     &Sdrk,
                     &mut fir,
@@ -276,12 +467,25 @@ where
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Scalar)
+        match which {
+            Impl::Ours | Impl::Scalar => true,
+            Impl::Cmsis => self.opponent().is_some(),
+            _ => false,
+        }
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
             Impl::Scalar => "sdrk scalar",
+            Impl::Cmsis => composed(
+                T::MIXER,
+                describe_cmsis(if T::Q15 {
+                    "arm_fir_interpolate_q15 by 2 per channel"
+                } else {
+                    "arm_fir_interpolate_f32 by 2 per channel"
+                }),
+                false,
+            ),
             _ => "sdrk",
         }
     }
@@ -293,6 +497,8 @@ where
 /// `fm_demod` of `n` samples (see the module documentation).
 pub(crate) struct FmDemodK<T: FusedSample> {
     input: Aligned<T>,
+    /// The previous sample of the composed opponent (zero), then the input.
+    opponent_input: Vec<T>,
     out: Aligned<T::Real>,
     scratch: Vec<T::Real>,
 }
@@ -306,8 +512,12 @@ impl<T: FusedSample> FmDemodK<T> {
             phase += 0.6 * f64::from(rng.unit());
             *s = T::carrier(phase);
         }
+        let opponent_input = std::iter::once(T::default())
+            .chain(input.iter().copied())
+            .collect();
         FmDemodK {
             input,
+            opponent_input,
             out: Aligned::skewed(layout.n, layout.skew(std::mem::size_of::<T::Real>())),
             scratch: vec![T::Real::default(); layout.n],
         }
@@ -343,8 +553,14 @@ where
 {
     fn run(&mut self, which: Impl, k: usize) {
         let (mut quad, mut deemph) = Self::state();
+        let mut opponent =
+            (which == Impl::VolkGeneric).then(|| T::fm_opponent(self.out.len()).expect("opponent"));
         for _ in 0..k {
             match which {
+                Impl::VolkGeneric => {
+                    let f = opponent.as_mut().expect("opponent");
+                    f(black_box(&self.opponent_input), &mut self.out);
+                }
                 Impl::Ours => fm_demod(
                     &Sdrk,
                     &mut quad,
@@ -371,6 +587,9 @@ where
 
     fn accuracy(&mut self, which: Impl) -> f64 {
         self.run(which, 1);
+        if which == Impl::VolkGeneric {
+            return self.opponent_accuracy();
+        }
         let (mut quad, mut deemph) = Self::state();
         let mut want = vec![T::Real::default(); self.out.len()];
         let mut scratch = vec![T::Real::default(); self.out.len()];
@@ -388,13 +607,48 @@ where
     }
 
     fn supports(&self, which: Impl) -> bool {
-        matches!(which, Impl::Ours | Impl::Scalar)
+        match which {
+            Impl::Ours | Impl::Scalar => true,
+            Impl::VolkGeneric => T::fm_opponent(0).is_some(),
+            _ => false,
+        }
     }
 
     fn describe(&self, which: Impl) -> &'static str {
         match which {
             Impl::Scalar => "sdrk scalar",
+            Impl::VolkGeneric => composed(
+                describe_volk_generic(
+                    "volk_32fc_x2_multiply_conjugate_32fc_generic and volk_32fc_s32f_atan2_32f_generic",
+                ),
+                "GNU Radio fm_deemph (iir_filter_ffd with the bilinear taps of fm_emph.py)",
+                true,
+            ),
             _ => "sdrk",
         }
+    }
+}
+
+impl<T: FusedSample> FmDemodK<T> {
+    /// The SNR of the composed opponent against its own model in `f64`: the phase difference of
+    /// the samples, then GNU Radio's filter with its taps (the filter is not ours: it has the
+    /// zero of the bilinear transform). The first output, the difference to the zero sample in
+    /// front, is left out.
+    fn opponent_accuracy(&self) -> f64 {
+        let x = T::values(&self.opponent_input);
+        let angle: Vec<f32> = x
+            .as_chunks::<2>()
+            .0
+            .windows(2)
+            .map(|w| {
+                let (b, a) = (w[0], w[1]);
+                let re = a[0] * b[0] + a[1] * b[1];
+                let im = a[1] * b[0] - a[0] * b[1];
+                im.atan2(re) as f32
+            })
+            .collect();
+        let want = gr_deemph_model(gr_deemph().expect("gnuradio").taps(), &angle);
+        let got = T::real_values(&self.out);
+        snr_db(&want[1..], &got[1..])
     }
 }

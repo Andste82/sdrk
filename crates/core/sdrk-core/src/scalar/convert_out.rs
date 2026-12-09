@@ -2,7 +2,7 @@
 
 use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat};
 
-use super::block::{self, LANES_32};
+use super::block::{self, CONSECUTIVE};
 use crate::Scalar;
 use crate::error::{Error, Result};
 use crate::kernels::convert::{ConvertOut, ConvertOutReal, plan_out};
@@ -111,14 +111,13 @@ enum DirectOut {
     I16Be,
 }
 
-/// Values per step of the direct `U8` loop ([`block`], O6c, D3450; four: larger blocks made
-/// the vector loop of x86 slower), in runs of [`LANES_32`] (O6e).
-const U8_BLOCK: usize = 4;
-/// Pairs of values per step of the direct `I8` loop (eight values, O6c), in runs of
-/// [`I8_LANES`] pairs (O6e).
-const I8_PAIRS: usize = 4;
-/// Lanes of the direct `I8` loop: pairs, so that the run of four pairs takes 128 values.
-const I8_LANES: usize = 16;
+/// Values per step of the direct `U8` loop: eight runs of [`U8_LANES`] lanes (O6e; four
+/// consecutive values per block in O6c, D3450).
+const U8_BLOCK: usize = 8;
+/// Lanes of the direct `U8` loop: 16, so that a block of the runs holds 128 values.
+const U8_LANES: usize = 16;
+/// Values per block of the direct `I8` loop.
+const I8_BLOCK: usize = 8;
 
 /// `1.5 * 2^23`: adding it to an `f32` of magnitude at most `2^22` rounds that to an integer with
 /// ties to even; the integer `k` then sits in the low 22 bits of the sum (`bits(M + k) =
@@ -208,10 +207,10 @@ impl DirectOut {
     fn run(self, input: &[f32], out: &mut [u8]) {
         match self {
             Self::U8 => {
-                block::map::<_, _, U8_BLOCK, LANES_32>(input, out, u8_direct);
+                block::map::<_, _, U8_BLOCK, U8_LANES>(input, out, u8_direct);
             }
             Self::I8 => {
-                block::map_pairs::<_, _, I8_PAIRS, I8_LANES>(input, out, i8_direct);
+                block::map::<_, _, I8_BLOCK, CONSECUTIVE>(input, out, i8_direct);
             }
             Self::I16Le => {
                 for (o, &x) in out.as_chunks_mut::<2>().0.iter_mut().zip(input) {

@@ -96,8 +96,12 @@ const RUN_EVEN: usize = 255;
 /// The longest filter that a group handles (`m + GROUP <= RUN_EVEN`, `m <= 247`); longer ones
 /// are computed one output at a time.
 const GROUP_MAX_TAPS: usize = 2 * (RUN_EVEN - GROUP) + 1;
-/// Length of the even-offset samples of a group window of `real_to_complex`: `m + GROUP`.
-const GROUP_EVEN: usize = (GROUP_MAX_TAPS - 1) / 2 + GROUP;
+/// The longest filter that a group of `real_to_complex` handles (`m <= 255`); longer ones are
+/// computed one output at a time.
+const R2C_MAX_TAPS: usize = 511;
+/// Length of the even-offset samples of a group window of `real_to_complex`: `m + GROUP` (real
+/// samples, at most 1052 bytes).
+const GROUP_EVEN: usize = (R2C_MAX_TAPS - 1) / 2 + GROUP;
 /// The most groups of a run of the decimator: their samples are split into the even and the
 /// centre samples once for the run, not once per group (O6e, IO6d-7, D3509); a run has as many
 /// groups as `RUN_EVEN` holds for the filter, at most `RUN`.
@@ -531,7 +535,7 @@ where
 }
 
 /// `GROUP` outputs of `real_to_complex` with the windows in `w` (real input, two samples apart,
-/// `N <= GROUP_MAX_TAPS`); `q0` is `n mod 4` of the newest sample of the first window. The real
+/// `N <= R2C_MAX_TAPS`); `q0` is `n mod 4` of the newest sample of the first window. The real
 /// part sums the even taps over the sign-shifted samples at the even offsets of `w`, the
 /// imaginary part is the centre tap alone.
 #[inline(never)]
@@ -588,7 +592,7 @@ where
     let err = |what| Error::Internal(what);
     let p = plan(*n4 & 1, input.len(), output.len());
     let n = taps.len();
-    let grouped = n <= GROUP_MAX_TAPS;
+    let grouped = n <= R2C_MAX_TAPS;
     let narrow = grouped && <C::Real as GroupSum>::narrow(taps);
     let mut even = [<C::Real as FbMac>::finish(<C::Real as FbMac>::zero()); GROUP_EVEN];
     let out = output

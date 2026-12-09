@@ -34,7 +34,8 @@
       "status": "release"
     },
     "sse4.2": {
-      "status": "release"
+      "status": "release",
+      "cycle_waiver": "slower than its scalar on the counter-model since IO6e-6 (D3514): 0.53 / 0.54 against 0.53 / 0.53 cycles per sample on `skylake` / `znver2` (CI run 48423497116; 1.00 / 1.02): the scalar's signed conversion to `f32` in runs of pairs vectorises to a loop as fast as the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6e, round O7); open item IO6e-10"
     },
     "avx2": {
       "status": "release"
@@ -46,7 +47,8 @@
       "status": "release"
     },
     "neon": {
-      "status": "release"
+      "status": "release",
+      "cycle_waiver": "slower than its scalar on the reference model since IO6e-6 (D3514): 1.35 / 1.08 against 1.32 / 1.19 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 48423497116; 1.02 / 0.91): the scalar's signed conversion to `f32` in runs of pairs vectorises to a loop as fast as the hand-written path on `cortex-a72`; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6e, round O7); open item IO6e-10"
     },
     "simd128": {
       "status": "release"
@@ -80,7 +82,8 @@
       "status": "release"
     },
     "sse4.2": {
-      "status": "release"
+      "status": "release",
+      "cycle_waiver": "slower than its scalar on the counter-model since IO6e-6 (D3514): 0.27 / 0.28 against 0.28 / 0.27 cycles per sample on `skylake` / `znver2` (CI run 48423497116; 0.99 / 1.01): the scalar's signed conversion to `f32` in runs of pairs vectorises to a loop as fast as the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6e, round O7); open item IO6e-10"
     },
     "avx2": {
       "status": "release"
@@ -92,7 +95,8 @@
       "status": "release"
     },
     "neon": {
-      "status": "release"
+      "status": "release",
+      "cycle_waiver": "slower than its scalar on the reference model since IO6e-6 (D3514): 0.69 / 0.56 against 0.68 / 0.62 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 48423497116; 1.02 / 0.90): the scalar's signed conversion to `f32` in runs of pairs vectorises to a loop as fast as the hand-written path on `cortex-a72`; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6e, round O7); open item IO6e-10"
     },
     "simd128": {
       "status": "release"

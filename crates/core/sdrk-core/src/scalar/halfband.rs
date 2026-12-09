@@ -92,6 +92,11 @@ fn single<T: FbMac>(taps: &[T::Tap], hist: &[T], input: &[T], seen: usize) -> Re
 const GROUP_MAX_TAPS: usize = 511;
 /// Length of the even-offset samples of a group window: `m + GROUP`.
 const GROUP_EVEN: usize = (GROUP_MAX_TAPS - 1) / 2 + GROUP;
+/// The groups of a run of the decimator: their samples are split into the even and the centre
+/// samples once for the run, not once per group (O6e, IO6d-7).
+const RUN: usize = 8;
+/// Length of the even-offset samples of a run window: `m + GROUP RUN`.
+const RUN_EVEN: usize = (GROUP_MAX_TAPS - 1) / 2 + GROUP * RUN;
 
 /// `GROUP` accumulators plus the products of the tap `h` with the consecutive samples `xs`.
 #[allow(
@@ -118,10 +123,10 @@ trait GroupSum: FbMac {
     }
 
     /// The sums: the even taps in ascending order, then the centre (if `mid`). Output `t` pairs
-    /// the even tap `2 i` with `even[m - i + t]`.
+    /// the even tap `2 i` with `even[m - i + t]` (`even` holds at least `m + GROUP` samples).
     fn sum(
         taps: &[Self::Tap],
-        even: &[Self; GROUP_EVEN],
+        even: &[Self],
         mid: Option<&[Self; GROUP]>,
         _narrow: bool,
     ) -> Result<[Self; GROUP]> {
@@ -135,11 +140,7 @@ trait GroupSum: FbMac {
     clippy::inline_always,
     reason = "the group size must be a constant in the hot loops"
 )]
-fn sum_wide<T: FbMac>(
-    taps: &[T::Tap],
-    even: &[T; GROUP_EVEN],
-    mid: Option<&[T; GROUP]>,
-) -> Result<[T; GROUP]> {
+fn sum_wide<T: FbMac>(taps: &[T::Tap], even: &[T], mid: Option<&[T; GROUP]>) -> Result<[T; GROUP]> {
     let m = taps.len().saturating_sub(1) / 2;
     let mut acc = [T::zero(); GROUP];
     let windows = even
@@ -185,7 +186,7 @@ impl GroupSum for Q15 {
 
     fn sum(
         taps: &[Q15],
-        even: &[Q15; GROUP_EVEN],
+        even: &[Q15],
         mid: Option<&[Q15; GROUP]>,
         narrow: bool,
     ) -> Result<[Q15; GROUP]> {
@@ -225,7 +226,7 @@ impl GroupSum for CQ15 {
 
     fn sum(
         taps: &[Q15],
-        even: &[CQ15; GROUP_EVEN],
+        even: &[CQ15],
         mid: Option<&[CQ15; GROUP]>,
         narrow: bool,
     ) -> Result<[CQ15; GROUP]> {
@@ -304,22 +305,61 @@ fn split_window<T: Copy>(
     Ok(())
 }
 
-/// `GROUP` outputs whose windows lie in `w` (two samples apart, `N <= GROUP_MAX_TAPS`): output
-/// `t` has the window `w[2 t .. 2 t + N]`, tap `k` multiplies `w[2 t + N - 1 - k]`. The even taps
-/// (`k = 2 i`) all read samples at even offsets of `w` (`N - 1` is even), so those are copied
-/// once (into `even`, whose first `m + GROUP` places are written) and the products of a tap are
-/// then with `GROUP` consecutive samples; the centre tap (`k = m`, odd) reads the odd offsets.
+/// `GROUP` outputs per group, `out.len() / GROUP` groups (at most `RUN`), whose windows lie in
+/// `w` (two samples apart, `N <= GROUP_MAX_TAPS`): output `t` has the window `w[2 t .. 2 t + N]`,
+/// tap `k` multiplies `w[2 t + N - 1 - k]`. The even taps (`k = 2 i`) all read samples at even
+/// offsets of `w` (`N - 1` is even), so those are copied once for the run (into `even`, whose
+/// first `m + out.len()` places are written), and the products of a tap are then with `GROUP`
+/// consecutive samples; the centre tap (`k = m`, odd) reads the odd offsets `m + 2 t`, copied
+/// into `mid`. Group `g` reads `even[GROUP g ..]` and `mid[GROUP g ..]`.
 #[inline(never)]
-fn group<T: GroupSum>(
+fn run<T: GroupSum>(
     taps: &[T::Tap],
     w: &[T],
     narrow: bool,
-    even: &mut [T; GROUP_EVEN],
-) -> Result<[T; GROUP]> {
+    even: &mut [T; RUN_EVEN],
+    mid: &mut [T; GROUP * RUN],
+    out: &mut [T],
+) -> Result<()> {
     let m = taps.len().saturating_sub(1) / 2;
-    let mut mid = [T::finish(T::zero()); GROUP];
-    split_window(w, m, even, &mut mid, |_, x| x, |_, x| x)?;
-    T::sum(taps, even, Some(&mid), narrow)
+    // `w` has the odd length `N + 2 (out.len() - 1)`: pairs (even offset, odd offset), then one
+    // more even one; the centre samples are the first of the pairs from `m` on.
+    let pairs = w.chunks_exact(2);
+    let last = pairs.remainder().first().copied();
+    let evens = m + out.len();
+    for (d, x) in even.iter_mut().zip(pairs) {
+        if let [a, _] = x {
+            *d = *a;
+        }
+    }
+    if let (Some(x), Some(d)) = (last, even.get_mut(evens - 1)) {
+        *d = x;
+    }
+    let mid = mid
+        .get_mut(..out.len())
+        .ok_or(Error::Internal("halfband run"))?;
+    for (d, x) in mid
+        .iter_mut()
+        .zip(w.get(m..).unwrap_or(&[]).chunks_exact(2))
+    {
+        if let [a, _] = x {
+            *d = *a;
+        }
+    }
+    for ((g, dst), centre) in out
+        .chunks_exact_mut(GROUP)
+        .enumerate()
+        .zip(mid.chunks_exact(GROUP))
+    {
+        let centre: &[T; GROUP] = centre
+            .try_into()
+            .map_err(|_| Error::Internal("halfband run"))?;
+        let window = even
+            .get(GROUP * g..)
+            .ok_or(Error::Internal("halfband run"))?;
+        dst.copy_from_slice(&T::sum(taps, window, Some(centre), narrow)?);
+    }
+    Ok(())
 }
 
 fn halfband<T: GroupSum>(
@@ -334,7 +374,8 @@ fn halfband<T: GroupSum>(
     // A group sums `Q15` products in an `i64` without saturation: exact for fewer than 2^32 taps.
     let grouped = n <= GROUP_MAX_TAPS;
     let narrow = grouped && T::narrow(taps);
-    let mut even = [T::finish(T::zero()); GROUP_EVEN];
+    let mut even = [T::finish(T::zero()); RUN_EVEN];
+    let mut mid = [T::finish(T::zero()); GROUP * RUN];
     let out = output
         .get_mut(..p.produced)
         .ok_or(Error::Internal("halfband output"))?;
@@ -342,15 +383,15 @@ fn halfband<T: GroupSum>(
     while t < p.produced {
         let seen = p.first + 1 + 2 * t;
         if grouped && seen >= n && t + GROUP <= p.produced {
+            let len = GROUP * ((p.produced - t) / GROUP).min(RUN);
             let w = input
-                .get(seen - n..seen + 2 * (GROUP - 1))
+                .get(seen - n..seen + 2 * (len - 1))
                 .ok_or(Error::Internal("halfband window"))?;
-            let ys = group::<T>(taps, w, narrow, &mut even)?;
             let dst = out
-                .get_mut(t..t + GROUP)
+                .get_mut(t..t + len)
                 .ok_or(Error::Internal("halfband output"))?;
-            dst.copy_from_slice(&ys);
-            t += GROUP;
+            run::<T>(taps, w, narrow, &mut even, &mut mid, dst)?;
+            t += len;
         } else {
             let slot = out.get_mut(t).ok_or(Error::Internal("halfband output"))?;
             *slot = single(taps, hist, input, seen)?;

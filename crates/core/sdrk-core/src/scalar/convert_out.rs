@@ -116,10 +116,12 @@ enum DirectOut {
 const U8_BLOCK: usize = 8;
 /// Lanes of the direct `U8` loop: 16, so that a block of the runs holds 128 values.
 const U8_LANES: usize = 16;
-/// Values per step of the direct `I8` loop: eight runs of [`I8_LANES`] lanes (O6e; eight
-/// consecutive values per block in O6c).
-const I8_BLOCK: usize = 8;
-/// Lanes of the direct `I8` loop: 16, as in the `U8` loop.
+/// Pairs of values per step of the direct `I8` loop: four, the eight values per block of O6c,
+/// in runs of [`I8_LANES`] pairs since O6e ([`block::map_pairs`]): the two values of a lane are
+/// one paired load (`ldp`) on the proxy.
+const I8_PAIRS: usize = 4;
+/// Lanes of the direct `I8` loop: 16 pairs, so that a block of the runs holds 128 values, the
+/// most whose loads the proxy reaches from one base register with paired loads.
 const I8_LANES: usize = 16;
 
 /// `1.5 * 2^23`: adding it to an `f32` of magnitude at most `2^22` rounds that to an integer with
@@ -213,7 +215,7 @@ impl DirectOut {
                 block::map::<_, _, U8_BLOCK, U8_LANES>(input, out, u8_direct);
             }
             Self::I8 => {
-                block::map::<_, _, I8_BLOCK, I8_LANES>(input, out, i8_direct);
+                block::map_pairs::<_, _, I8_PAIRS, I8_LANES>(input, out, i8_direct);
             }
             Self::I16Le => {
                 for (o, &x) in out.as_chunks_mut::<2>().0.iter_mut().zip(input) {

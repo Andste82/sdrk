@@ -26,14 +26,14 @@ const FLOOR: f32 = 1e-20;
 const BLOCK_16: usize = 16;
 /// Samples per block of `window` `CQ15`.
 const WINDOW_CQ15_BLOCK: usize = 8;
-/// Samples per block of `mag` `C32` (four: two was slower on the proxy and in the vector loops
-/// of x86 and AArch64, CI runs 47894065067 and 47906534228; the square root bounds the proxy on
-/// `cortex-a72`). Consecutive (D3483): in runs of 16 lanes the vector code was back at main's
-/// figure before O6c, but the proxy 0.7 % / 1.1 % slower (CI run 48040511172), in 32 or 64
-/// lanes more on `cortex-a76`.
-const MAG_C32_PAIRS: usize = 2;
-/// Lanes of `mag` `C32`: pairs.
-const MAG_C32_LANES: usize = 16;
+/// Pairs of samples per step of `mag` `C32`: one, in runs of [`MAG_C32_LANES`] pairs (O6e). The
+/// square root bounds the proxy on `cortex-a72`, so one pair per step costs it nothing against
+/// the blocks of four of O6c (CI runs 47894065067 and 47906534228), and the two samples of a
+/// step are one paired store (`stp`) of the output. In runs of single samples the proxy lost
+/// those pairs (16 lanes: 0.7 % / 1.1 % slower, CI run 48040511172, D3483).
+const MAG_C32_PAIRS: usize = 1;
+/// Lanes of `mag` `C32`: 64 pairs, so that a block of the runs holds 128 samples.
+const MAG_C32_LANES: usize = 64;
 
 /// `q15_mul(x, w) = sat16(round_shift(x w, 15))` in `i32`: the product is at most `2^30` (the
 /// one product that saturates, `(-32768)^2`) and at least `-32768 * 32767`, whose result is

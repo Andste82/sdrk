@@ -363,9 +363,10 @@ fn q15_sums_are_exact_at_the_edge_of_the_narrow_accumulator() {
 
 #[test]
 fn filters_longer_than_the_group_limit_are_computed_per_output() {
-    // Above 511 taps the scalar does not group; the result is the same as `fir_decimate`.
+    // Above 495 taps the scalar does not group (511 before O6e); the result is the same as
+    // `fir_decimate`.
     let mut rng = Lcg(515);
-    for n in [511usize, 515, 1023] {
+    for n in [495usize, 499, 511, 515, 1023] {
         let x = rand_c32(&mut rng, 2300, 1.0);
         let t = taps_f32(n);
         let mut b =

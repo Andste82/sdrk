@@ -31,7 +31,9 @@ const WINDOW_CQ15_BLOCK: usize = 8;
 /// `cortex-a72`). Consecutive (D3483): in runs of 16 lanes the vector code was back at main's
 /// figure before O6c, but the proxy 0.7 % / 1.1 % slower (CI run 48040511172), in 32 or 64
 /// lanes more on `cortex-a76`.
-const MAG_C32_BLOCK: usize = 4;
+const MAG_C32_PAIRS: usize = 2;
+/// Lanes of `mag` `C32`: pairs.
+const MAG_C32_LANES: usize = 16;
 
 /// `q15_mul(x, w) = sat16(round_shift(x w, 15))` in `i32`: the product is at most `2^30` (the
 /// one product that saturates, `(-32768)^2`) and at least `-32768 * 32767`, whose result is
@@ -96,7 +98,7 @@ impl MagSq<CQ15> for Scalar {
 impl Mag<C32> for Scalar {
     fn mag(&self, input: &[C32], output: &mut [f32]) -> Result<()> {
         check_len(input.len(), output.len())?;
-        block::map::<_, _, MAG_C32_BLOCK, CONSECUTIVE>(input, output, |x: C32| {
+        block::map_pairs::<_, _, MAG_C32_PAIRS, MAG_C32_LANES>(input, output, |x: C32| {
             crate::num::sqrt_f32(x.re * x.re + x.im * x.im)
         });
         Ok(())

@@ -9,15 +9,12 @@ use crate::kernels::convert::{Convert, ConvertReal, plan};
 use crate::num::{q15_from_f32, round_shift, sat16};
 use crate::types::{C32, CQ15, ComplexSample, Q15};
 
-/// Samples per block of the direct loops of signed values to `f32` ([`block`], O6c, D3450;
-/// four: larger blocks made the vector loops of x86 slower).
-const F32_BLOCK: usize = 4;
-/// Pairs of values per step of the direct `U8` loop to `f32` (O6e; four values per block in
-/// O6c), in runs of [`U8_LANES`] pairs ([`block::map_pairs`]).
-const U8_PAIRS: usize = 4;
-/// Lanes of the direct `U8` loop to `f32`: 16 pairs, so that a block of the runs holds 128
-/// values, the most whose stores the proxy reaches from one base register with paired stores.
-const U8_LANES: usize = 16;
+/// Pairs of values per step of the direct loops to `f32` (O6e, D3507, D3514; four values per
+/// block in O6c), in runs of [`F32_LANES`] pairs ([`block::map_pairs`]).
+const F32_PAIRS: usize = 4;
+/// Lanes of the direct loops to `f32`: 16 pairs, so that a block of the runs holds 128 values,
+/// the most whose stores the proxy reaches from one base register with paired stores.
+const F32_LANES: usize = 16;
 /// Samples per block of the direct loops of bytes to `Q15`.
 const Q15_BLOCK: usize = 4;
 
@@ -60,19 +57,19 @@ impl Direct {
         match self {
             Self::U8 => u8_to_f32(input, out),
             Self::I8 => {
-                block::map::<_, _, F32_BLOCK, CONSECUTIVE>(input, out, |b: u8| {
+                block::map_pairs::<_, _, F32_PAIRS, F32_LANES>(input, out, |b: u8| {
                     f32::from(b as i8) * INV_128
                 });
             }
             Self::I16Le => {
-                block::map::<_, _, F32_BLOCK, CONSECUTIVE>(
+                block::map_pairs::<_, _, F32_PAIRS, F32_LANES>(
                     input.as_chunks::<2>().0,
                     out,
                     |b: [u8; 2]| f32::from(i16::from_le_bytes(b)) * INV_32768,
                 );
             }
             Self::I16Be => {
-                block::map::<_, _, F32_BLOCK, CONSECUTIVE>(
+                block::map_pairs::<_, _, F32_PAIRS, F32_LANES>(
                     input.as_chunks::<2>().0,
                     out,
                     |b: [u8; 2]| f32::from(i16::from_be_bytes(b)) * INV_32768,
@@ -115,7 +112,7 @@ impl Direct {
 /// it is the faster one on the proxy (the conversion of the unsigned byte needs no sign
 /// extension and no integer step) and the vector loops of x86 take fewer shuffles.
 fn u8_to_f32(input: &[u8], out: &mut [f32]) {
-    block::map_pairs::<_, _, U8_PAIRS, U8_LANES>(input, out, |b: u8| {
+    block::map_pairs::<_, _, F32_PAIRS, F32_LANES>(input, out, |b: u8| {
         f32::from(b) * (1.0 / 128.0) - 255.0 / 256.0
     });
 }

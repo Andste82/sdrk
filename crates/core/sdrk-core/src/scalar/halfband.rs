@@ -129,11 +129,6 @@ trait GroupSum: FbMac {
 
     /// The sums: the even taps in ascending order, then the centre (if `mid`). Output `t` pairs
     /// the even tap `2 i` with `even[m - i + t]` (`even` holds at least `m + GROUP` samples).
-    ///
-    /// Not inlined into the run (one call per group, as the group of O6c): inlined, the SLP
-    /// vectorizer split the `C32` sums of a group into pieces of one, two and eight lanes after
-    /// the stores into the output, and the vector code of `halfband_decimate` got slower.
-    #[inline(never)]
     fn sum(
         taps: &[Self::Tap],
         even: &[Self],
@@ -367,9 +362,23 @@ fn run<T: GroupSum>(
         let window = even
             .get(GROUP * g..)
             .ok_or(Error::Internal("halfband run"))?;
-        dst.copy_from_slice(&T::sum(taps, window, Some(centre), narrow)?);
+        dst.copy_from_slice(&group_sum::<T>(taps, window, centre, narrow)?);
     }
     Ok(())
+}
+
+/// [`GroupSum::sum`] of one group of a run, not inlined into the run (one call per group, as the
+/// group of O6c): inlined, the SLP vectorizer split the `C32` sums of a group into pieces of one,
+/// two and eight lanes after the stores into the output, and the vector code of
+/// `halfband_decimate` got slower (D3509).
+#[inline(never)]
+fn group_sum<T: GroupSum>(
+    taps: &[T::Tap],
+    even: &[T],
+    mid: &[T; GROUP],
+    narrow: bool,
+) -> Result<[T; GROUP]> {
+    T::sum(taps, even, Some(mid), narrow)
 }
 
 fn halfband<T: GroupSum>(

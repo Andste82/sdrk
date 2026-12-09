@@ -153,10 +153,7 @@
     }
   },
   "dot_real Q15": {
-    "expect": "vectorise",
-    "open": {
-      "simd128": "open item IO6c-4"
-    }
+    "expect": "vectorise"
   },
   "dot_real f32": {
     "expect": "vectorise",
@@ -425,10 +422,8 @@
   },
   "resample C32": {
     "expect": "vectorise",
-    "slp": {
-      "avx2": "SLP trees carry the work: gain of `resample_scalar` 1.67 (`avx2`)",
-      "neon": "SLP trees carry the work: gain of `resample_scalar` 1.12 (`neon`)",
-      "simd128": "SLP trees carry the work: gain of `resample_scalar` 1.12 (`avx2` and `neon`, the smaller)"
+    "open": {
+      "avx2": "open item IO6-9"
     }
   },
   "resample CQ15": {
@@ -452,9 +447,7 @@
   "resample_real f32": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-10",
-      "neon": "open item IO6-10",
-      "simd128": "open item IO6-10"
+      "avx2": "open item IO6-10"
     }
   },
   "rfft": {

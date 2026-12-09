@@ -19,13 +19,14 @@
 //! The `Q15` and `CQ15` run sums widen every product to `i64` (the exact sum of the contract
 //! needs 64-bit sums; one `SMLAL` per product on Cortex-M), one form on every target (O6b; the
 //! byte split into `i32` sums for `pmaddwd` on x86-64 and the `q15_x86` intrinsics are gone).
-//! A run is summed in four independent `i64` sums (four runs of `Q15` samples; two runs of
-//! `CQ15` samples, one sum per component and run) that are added at the end of the run (O6c,
-//! D3456): four multiply-add chains instead of one or two, the same exact value. The runs are
-//! the runs of lanes of `scalar/block.rs` (O6e): one step takes sample `i` of every run, so the
-//! loop over the lanes is a loop of consecutive samples that the loop vectorizer takes (the
-//! blocks of four or two consecutive samples of O6c were unrolled before it and vectorised by
-//! SLP trees only).
+//! A run is summed in four independent `i64` sums (four runs of `Q15` samples; blocks of two
+//! `CQ15` samples, one sum per component and sample) that are added at the end of the run
+//! (O6c, D3456): four multiply-add chains instead of one or two, the same exact value. The
+//! `Q15` runs are the runs of lanes of `scalar/block.rs` (O6e): one step takes sample `i` of
+//! every run, so the loop over the lanes is a loop of consecutive samples that the loop
+//! vectorizer takes (the blocks of four consecutive samples of O6c were unrolled before it and
+//! vectorised by SLP trees only). `CQ15` keeps the blocks of O6c: its runs of lanes were slower
+//! at `neon` and `simd128` and on the proxy (O6e, D3501).
 //!
 //! The `f32` sum of `dot_real` forms the products of eight samples first (independent, so the
 //! compiler computes them in one vector) and adds them to the chain in ascending order: the
@@ -142,54 +143,40 @@ fn wide(x: Q15, h: Q15) -> i64 {
     i64::from(i32::from(x.0) * i32::from(h.0))
 }
 
-/// The exact sums `(sum re * h, sum im * h)` of one run, in blocks of [`CQ15_RUNS`] runs of
-/// [`LANES`] samples (the runs of lanes of `scalar/block.rs`, O6e): one step takes sample `i` of
-/// every run, each component of each run in a sum of its own (four independent additions per
-/// step), and the loop over the lanes is a loop that LLVM's loop vectorizer takes, the sums of
-/// one run a vector of each component. The samples after the whole blocks take blocks of two
-/// samples with the same four sums, then the last one alone. The sums are exact integers, so
-/// their order is free.
+/// The exact sums `(sum re * h, sum im * h)` of one run: two samples per block, each
+/// component's products in two sums of their own (four independent additions per block
+/// instead of a chain per component; the sums are exact integers, so their order is free).
 #[inline]
 fn run_cq15(x: &[CQ15], taps: &[Q15]) -> (i64, i64) {
-    let mut acc = [[0i64; 2]; CQ15_RUNS];
-    let xb = x.as_chunks::<LANES>().0.as_chunks::<CQ15_RUNS>().0;
-    let tb = taps.as_chunks::<LANES>().0.as_chunks::<CQ15_RUNS>().0;
-    for (xs, ts) in xb.iter().zip(tb) {
-        // `i < LANES`, the length of every run: the compiler removes the checks of `get`.
-        for i in 0..LANES {
-            for ((s, x), t) in acc.iter_mut().zip(xs).zip(ts) {
-                if let (Some(a), Some(g)) = (x.get(i), t.get(i)) {
-                    let [r, m] = s;
-                    *r = r.wrapping_add(wide(a.re, *g));
-                    *m = m.wrapping_add(wide(a.im, *g));
-                }
-            }
+    let mut acc = [0i64; 4];
+    let (xb, xr) = x.as_chunks::<2>();
+    let (tb, tr) = taps.as_chunks::<2>();
+    for ([a, b], [g, h]) in xb.iter().zip(tb) {
+        let p = [
+            wide(a.re, *g),
+            wide(a.im, *g),
+            wide(b.re, *h),
+            wide(b.im, *h),
+        ];
+        for (s, p) in acc.iter_mut().zip(p) {
+            *s = s.wrapping_add(p);
         }
     }
-    let done = xb.len() * CQ15_RUNS * LANES;
-    let (xr, tr) = (
-        x.get(done..).unwrap_or_default(),
-        taps.get(done..).unwrap_or_default(),
-    );
-    let [[mut r0, mut i0], [mut r1, mut i1]] = acc;
-    let (xb, xr) = xr.as_chunks::<2>();
-    let (tb, tr) = tr.as_chunks::<2>();
-    for ([a, b], [g, h]) in xb.iter().zip(tb) {
-        r0 = r0.wrapping_add(wide(a.re, *g));
-        i0 = i0.wrapping_add(wide(a.im, *g));
-        r1 = r1.wrapping_add(wide(b.re, *h));
-        i1 = i1.wrapping_add(wide(b.im, *h));
-    }
     for (a, g) in xr.iter().zip(tr) {
-        r0 = r0.wrapping_add(wide(a.re, *g));
-        i0 = i0.wrapping_add(wide(a.im, *g));
+        let [s0, s1, _, _] = &mut acc;
+        *s0 = s0.wrapping_add(wide(a.re, *g));
+        *s1 = s1.wrapping_add(wide(a.im, *g));
     }
+    let [r0, i0, r1, i1] = acc;
     (r0.wrapping_add(r1), i0.wrapping_add(i1))
 }
 
 /// The exact sum `sum x * h` of one run, in blocks of [`Q15_RUNS`] runs of [`LANES`] samples
-/// (as [`run_cq15`]): four independent sums per step; the samples after the whole blocks take
-/// blocks of four samples with the same four sums, then the last ones one by one.
+/// (the runs of lanes of `scalar/block.rs`, O6e): one step takes sample `i` of every run, four
+/// independent sums per step, and the loop over the lanes is a loop of consecutive samples that
+/// LLVM's loop vectorizer takes. The samples after the whole blocks take blocks of four samples
+/// with the same four sums, then the last ones one by one. The sums are exact integers, so
+/// their order is free.
 #[inline]
 fn run_q15(x: &[Q15], taps: &[Q15]) -> i64 {
     let mut acc = [0i64; Q15_RUNS];
@@ -226,13 +213,11 @@ fn run_q15(x: &[Q15], taps: &[Q15]) -> i64 {
 
 /// Runs per block of [`run_q15`]: four independent sums per step (O6c, D3456).
 const Q15_RUNS: usize = 4;
-/// Runs per block of [`run_cq15`]: two samples per step, four sums (O6c, D3456).
-const CQ15_RUNS: usize = 2;
-/// Samples per run of [`run_q15`] and [`run_cq15`] (O6e): a multiple of the vector width of
-/// every level for 16-bit values, as the element-wise kernels of O6d, and long enough that the
-/// entry and exit of the loop over the lanes cost the scalar code no more than a block of four
-/// samples of O6c (with runs of 32 lanes they cost it about 1.5 % at 4096 samples).
-const LANES: usize = 4 * block::LANES_32;
+/// Samples per run of [`run_q15`] (O6e): a multiple of the vector width of every level for
+/// 16-bit values, as the element-wise kernels of O6d, and long enough that the entry and exit of
+/// the loop over the lanes, once per block, cost the scalar code next to nothing (runs of 32
+/// lanes cost it about 1.5 % at 4096 samples, runs of 128 lanes 0.5 %).
+const LANES: usize = 8 * block::LANES_32;
 
 impl Dot<CQ15> for Scalar {
     fn dot(&self, x: &[CQ15], taps: &[Q15]) -> Result<CQ15> {

@@ -21,11 +21,10 @@ pub(super) trait FbMac: Copy {
     /// Whether [`WIDE_GROUP`] outputs are computed together (the real types, whose outputs
     /// take one accumulator each) instead of [`NARROW_GROUP`].
     const WIDE: bool;
-    /// Whether the groups of [`WIDE`](FbMac::WIDE) take [`LONG_GROUP`] outputs (D3108).
-    const LONG: bool = false;
-    /// The outputs of one pass of [`block::ring`] (4 or 8), or 0 where the groups of windows one
-    /// sample apart load the samples of every output for each tap (the integer types).
-    const RING: usize = 0;
+    /// The consecutive outputs of one step of [`tap_blocks`] (4 or 8), or 0 where the groups of
+    /// windows one sample apart load the samples of every output for each tap (the integer
+    /// types).
+    const STEP: usize = 0;
     /// Whether the groups of strided windows take the taps in blocks of [`STRIDED_BLOCK`]
     /// (the floating-point types); the integer types take one tap at a time, where the blocks
     /// made `resample` `Q15` / `CQ15` slower on `cortex-a72` (CI run 47934685183).
@@ -58,9 +57,9 @@ pub(super) trait FbMac: Copy {
 
 impl FbMac for C32 {
     const WIDE: bool = false;
-    // Eight accumulators and eight components in the ring: 17 of the 32 floating-point
-    // registers with the tap.
-    const RING: usize = 4;
+    // Four outputs per step: eight accumulators, the eight taps of a block and the samples of a
+    // step fit the 32 floating-point registers of AArch64.
+    const STEP: usize = 4;
     const STRIDED_BLOCKS: bool = true;
     type Tap = f32;
     type Acc = (f32, f32);
@@ -127,12 +126,9 @@ impl FbMac for CQ15 {
 
 impl FbMac for f32 {
     const WIDE: bool = true;
-    // 32 outputs, eight vectors of sums, so that `cortex-a72` (five cycles per addition, two
-    // pipes) is bound by the throughput instead of the chains (D3108; on every target since
-    // O6b, before on AArch64 only).
-    const LONG: bool = true;
-    // Eight accumulators and eight samples in the ring.
-    const RING: usize = 8;
+    // Eight outputs per step: eight independent sums, so that `cortex-a72` (two pipes) is bound by
+    // the throughput instead of the chains of the additions.
+    const STEP: usize = 8;
     const STRIDED_BLOCKS: bool = true;
     type Tap = f32;
     type Acc = f32;
@@ -183,10 +179,19 @@ impl FbMac for Q15 {
 /// latency of its chain), and for `s = 1` the products of a tap are an element-wise product of
 /// the tap with consecutive samples, which the compiler turns into vector operations.
 const WIDE_GROUP: usize = 16;
-/// The group of [`FbMac::LONG`] types with windows one sample apart: `f32` (D3108).
-const LONG_GROUP: usize = 32;
 /// See [`WIDE_GROUP`].
 const NARROW_GROUP: usize = 8;
+/// Steps of [`FbMac::STEP`] outputs in a group of [`tap_blocks`] (the types with a step, windows
+/// one sample apart; O6e): seven, a constant trip count below 16 that is not a multiple of a
+/// vector width, so that LLVM's loop vectorizer leaves the loop over the steps (it would take
+/// the outputs of a step as interleaved groups, `zip` / `uzp` shuffles at `neon`) and the SLP
+/// vectorizer turns each step into vector products of the taps with consecutive samples.
+const TAP_STEPS: usize = 7;
+/// Taps per block of [`tap_blocks`] (O6e): the accumulators of a step are loaded and stored once
+/// per eight taps.
+const TAP_BLOCK: usize = 8;
+/// The groups of the outputs after the last group of [`TAP_STEPS`] steps (O6e).
+const TAP_REST_GROUP: usize = 8;
 
 /// One output of a polyphase branch: `y = sum_{i >= 0, phase + i l < N} taps[phase + i l] x(i)`,
 /// where `x(i)` is the `i`-th sample before the newest one: `input[seen - 1 - i]` while
@@ -301,11 +306,15 @@ fn group_unit_native<T: FbMac, const G: usize>(taps: &[T::Tap], w: &[T]) -> Resu
 )]
 #[inline(always)]
 fn group_unit_loop<T: FbMac, const G: usize>(taps: &[T::Tap], w: &[T]) -> Result<[T; G]> {
-    if T::RING == 8 && G.is_multiple_of(8) {
-        return ring_group::<T, G, 8>(taps.len(), w, |c| block::unit_taps::<_, 8>(taps, c));
+    if T::STEP == 8 && G.is_multiple_of(8) {
+        return tap_blocks::<T, G, TAP_BLOCK, 8>(taps.len(), w, |c| {
+            block::unit_taps::<_, TAP_BLOCK>(taps, c)
+        });
     }
-    if T::RING == 4 && G.is_multiple_of(4) {
-        return ring_group::<T, G, 4>(taps.len(), w, |c| block::unit_taps::<_, 4>(taps, c));
+    if T::STEP == 4 && G.is_multiple_of(4) {
+        return tap_blocks::<T, G, TAP_BLOCK, 4>(taps.len(), w, |c| {
+            block::unit_taps::<_, TAP_BLOCK>(taps, c)
+        });
     }
     let mut acc = [T::zero(); G];
     // Tap `i` multiplies the consecutive samples `len - 1 - i .. len - 1 - i + G`.
@@ -318,33 +327,64 @@ fn group_unit_loop<T: FbMac, const G: usize>(taps: &[T::Tap], w: &[T]) -> Result
     Ok(acc.map(T::finish))
 }
 
-/// The `G` outputs of [`block::ring`] in passes of `R` (`G` a multiple of `R`): output `t` with
-/// the window `w[t..t + len]`, the taps of block `c` from `taps(c)`, each output with its own
-/// accumulator and its products in ascending tap order, so with the bits of [`single`] (O6c,
-/// D3455).
+/// The `G` outputs with the windows `w[t..t + len]` (output `t`), the taps of block `c` from
+/// `taps(c)` (`R` taps; past the last whole block the taps that remain), in blocks of `R` taps
+/// and steps of `P` consecutive outputs (O6e): for each block of taps and each step, the `P`
+/// outputs add the products of the `R` taps in ascending order to their accumulators. Each
+/// output keeps its own accumulator and adds its products in ascending tap order, so it has the
+/// bits of [`single`].
+///
+/// The `R` taps of a block and the `P` outputs of a step take `P + R - 1` consecutive samples
+/// (tap `c R + j` takes the sample `len - 1 - c R - j + t` of output `t`): without
+/// vectorisation each sample is loaded once and multiplied by up to `R` taps from registers,
+/// with no moves of a ring (the ring of D3455 took a register move per sample and tap on
+/// `cortex-a72`); with vectorisation the `P` products of a tap are a product of the tap with `P`
+/// consecutive samples, one vector each, and the steps are independent of each other, so the
+/// sums of different steps overlap instead of forming one chain per vector of accumulators.
 #[allow(
     clippy::inline_always,
-    reason = "the ring must stay in registers in the hot loops"
+    reason = "the group size and the block sizes must be constants in the hot loops"
 )]
 #[inline(always)]
-fn ring_group<T: FbMac, const G: usize, const R: usize>(
+fn tap_blocks<T: FbMac, const G: usize, const R: usize, const P: usize>(
     len: usize,
     w: &[T],
     taps: impl Fn(usize) -> [T::Tap; R],
 ) -> Result<[T; G]> {
     let internal = || Error::Internal("filter group");
-    let mut out = [T::finish(T::zero()); G];
-    for (p, ys) in out.as_chunks_mut::<R>().0.iter_mut().enumerate() {
-        let w = w.get(p * R..).ok_or_else(internal)?;
-        let acc = block::ring::<T, T::Tap, T::Acc, R>(len, w, &taps, T::zero(), &|a, h, x| {
-            T::mac_exact(a, h, x);
-        })
-        .ok_or_else(internal)?;
-        for (y, a) in ys.iter_mut().zip(acc) {
-            *y = T::finish(a);
+    let w = w.get(..len + G - 1).ok_or_else(internal)?;
+    let mut acc = [T::zero(); G];
+    let blocks = len / R;
+    for c in 0..blocks {
+        let hs = taps(c);
+        // The samples of the block from the oldest one of the last tap of output 0.
+        let win = w.get(len - (c + 1) * R..).ok_or_else(internal)?;
+        for (s, a) in acc.as_chunks_mut::<P>().0.iter_mut().enumerate() {
+            let xs = win.get(s * P..s * P + P + R - 1).ok_or_else(internal)?;
+            for (j, h) in hs.iter().enumerate() {
+                // A slice of `P + R - 1` samples: the compiler removes the check.
+                let x = xs
+                    .get(R - 1 - j..)
+                    .and_then(<[T]>::first_chunk::<P>)
+                    .ok_or_else(internal)?;
+                for (a, x) in a.iter_mut().zip(x) {
+                    T::mac_exact(a, *h, *x);
+                }
+            }
         }
     }
-    Ok(out)
+    let done = blocks * R;
+    for (j, h) in taps(blocks).iter().take(len - done).enumerate() {
+        let xs = (len - 1 - done)
+            .checked_sub(j)
+            .and_then(|at| w.get(at..))
+            .and_then(<[T]>::first_chunk::<G>)
+            .ok_or_else(internal)?;
+        for (a, x) in acc.iter_mut().zip(xs) {
+            T::mac_exact(a, *h, *x);
+        }
+    }
+    Ok(acc.map(T::finish))
 }
 
 /// The `G` outputs of a branch with the taps `branch[i l]` (`len` of them, `l > 1`), output `t`
@@ -395,11 +435,15 @@ fn group_rows_loop<T: FbMac, const G: usize>(
     w: &[T],
 ) -> Result<[T; G]> {
     let internal = || Error::Internal("filter group");
-    if T::RING == 8 && G.is_multiple_of(8) {
-        return ring_group::<T, G, 8>(len, w, |c| block::strided_taps::<_, 8>(branch, l, c));
+    if T::STEP == 8 && G.is_multiple_of(8) {
+        return tap_blocks::<T, G, TAP_BLOCK, 8>(len, w, |c| {
+            block::strided_taps::<_, TAP_BLOCK>(branch, l, c)
+        });
     }
-    if T::RING == 4 && G.is_multiple_of(4) {
-        return ring_group::<T, G, 4>(len, w, |c| block::strided_taps::<_, 4>(branch, l, c));
+    if T::STEP == 4 && G.is_multiple_of(4) {
+        return tap_blocks::<T, G, TAP_BLOCK, 4>(len, w, |c| {
+            block::strided_taps::<_, TAP_BLOCK>(branch, l, c)
+        });
     }
     let mut acc = [T::zero(); G];
     // Tap `i` is the first of row `i` of `l` taps; the last tap may be a partial row.
@@ -619,6 +663,22 @@ fn progression_at<'a, B: Target, T: FbMac + 'a, const G: usize, const HEAD: bool
                 *dst.next().ok_or_else(internal)? = y;
             }
             t += G;
+        } else if T::STEP > 0
+            && G > TAP_REST_GROUP
+            && grouped
+            && at >= len
+            && t + TAP_REST_GROUP <= count
+        {
+            // The outputs after the last whole group of `tap_blocks`, in groups of
+            // [`TAP_REST_GROUP`] (O6e).
+            let w = input
+                .get(at - len..at + (TAP_REST_GROUP - 1) * s)
+                .ok_or_else(internal)?;
+            let ys = group::<B, T, TAP_REST_GROUP>(target, branch, l, len, w, s)?;
+            for y in ys {
+                *dst.next().ok_or_else(internal)? = y;
+            }
+            t += TAP_REST_GROUP;
         } else {
             let out = Out { phase, seen: at };
             *dst.next().ok_or_else(internal)? = single(taps, l, hist, input, out)?;
@@ -760,8 +820,12 @@ fn progression_with<'a, B: Target, T: FbMac + 'a>(
     dst: impl Iterator<Item = &'a mut T>,
 ) -> Result<()> {
     // Windows `s > 1` samples apart take one slice per output: 16 of them spilled.
-    if T::WIDE && T::LONG && s == 1 {
-        progression_at::<B, T, LONG_GROUP, true>(
+    if T::STEP == 8 && s == 1 {
+        progression_at::<B, T, { TAP_STEPS * 8 }, true>(
+            target, taps, l, hist, input, phase, seen, s, count, dst,
+        )
+    } else if T::STEP == 4 && s == 1 {
+        progression_at::<B, T, { TAP_STEPS * 4 }, true>(
             target, taps, l, hist, input, phase, seen, s, count, dst,
         )
     } else if T::WIDE && s == 1 {

@@ -124,6 +124,11 @@ trait GroupSum: FbMac {
 
     /// The sums: the even taps in ascending order, then the centre (if `mid`). Output `t` pairs
     /// the even tap `2 i` with `even[m - i + t]` (`even` holds at least `m + GROUP` samples).
+    ///
+    /// Not inlined into the run (one call per group, as the group of O6c): inlined, the SLP
+    /// vectorizer split the `C32` sums of a group into pieces of one, two and eight lanes after
+    /// the stores into the output, and the vector code of `halfband_decimate` got slower.
+    #[inline(never)]
     fn sum(
         taps: &[Self::Tap],
         even: &[Self],

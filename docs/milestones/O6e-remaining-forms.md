@@ -2,7 +2,7 @@
 
 > Plan: [O6c](O6c-scalar-forms.md), [O6d](O6d-vectorisable-blocks.md) (runs of lanes, D3483) · Open items it works on: IO6d-2, IO6d-3, IO6d-4, IO6d-5, IO6d-7, IO6d-9, IO6c-1, IO6c-4 ([open-items.md](../open-items.md))
 
-> **Status: specified (2026-12-08)**, waiting for the merge of IO1-8 (the maintainer: IO1-8 before O6e) and the go. Decision numbers D3500 to D3549 (the IO1-8 change takes its numbers from D3494), open items IO6e-1 …. No seeds.
+> **Status: step 1 done (2026-12-09)**, steps 2 to 5 open. Step 1: the filters with the ring of D3455 take blocks of taps and steps of outputs (D3500), `dot_real` `Q15` runs of lanes (D3501, D3505); `fir_interpolate_short`, `dot` `CQ15`, `dot_complex` and `biquad_cq15` keep their form with the gaps of IO6e-1 to IO6e-4 (D3502 to D3505). Decision numbers D3500 to D3549, open items IO6e-1 …. No seeds.
 
 ## Goal
 

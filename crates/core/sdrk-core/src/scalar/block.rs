@@ -46,6 +46,42 @@ pub(super) fn map<A: Copy, B, const K: usize, const L: usize>(
     out: &mut [B],
     f: impl Fn(A) -> B,
 ) {
+    map_with::<_, _, K, L>(input, out, |o, &x| *o = f(x));
+}
+
+/// [`map`] over pairs of consecutive samples (O6e): a block is `K` runs of `L` lanes of two
+/// consecutive samples, so that the two samples of a lane are the two values of one paired load
+/// or store of the proxy (`ldp`, `stp`); the last sample of an odd length on its own. Each
+/// value of a pair is stored on its own: a pair returned as one array is one 64-bit integer to
+/// LLVM, which the proxy then assembles in a general register before a single store.
+#[inline]
+pub(super) fn map_pairs<A: Copy, B, const K: usize, const L: usize>(
+    input: &[A],
+    out: &mut [B],
+    f: impl Fn(A) -> B,
+) {
+    let n = input.len().min(out.len());
+    let (Some(input), Some(out)) = (input.get(..n), out.get_mut(..n)) else {
+        return;
+    };
+    let (pairs, tail) = input.as_chunks::<2>();
+    let (out_pairs, out_tail) = out.as_chunks_mut::<2>();
+    map_with::<_, _, K, L>(pairs, out_pairs, |[o0, o1], &[x0, x1]| {
+        *o0 = f(x0);
+        *o1 = f(x1);
+    });
+    for (o, &x) in out_tail.iter_mut().zip(tail) {
+        *o = f(x);
+    }
+}
+
+/// The loops of [`map`]: `g(&mut out[i], &input[i])`.
+#[inline]
+fn map_with<A, B, const K: usize, const L: usize>(
+    input: &[A],
+    out: &mut [B],
+    g: impl Fn(&mut B, &A),
+) {
     let n = input.len().min(out.len());
     let (Some(input), Some(out)) = (input.get(..n), out.get_mut(..n)) else {
         return;
@@ -56,8 +92,8 @@ pub(super) fn map<A: Copy, B, const K: usize, const L: usize>(
         // `i < L`, the length of every run: the compiler removes the checks of `get`.
         for i in 0..L {
             for (o, x) in o.iter_mut().zip(x) {
-                if let (Some(o), Some(&x)) = (o.get_mut(i), x.get(i)) {
-                    *o = f(x);
+                if let (Some(o), Some(x)) = (o.get_mut(i), x.get(i)) {
+                    g(o, x);
                 }
             }
         }
@@ -69,35 +105,12 @@ pub(super) fn map<A: Copy, B, const K: usize, const L: usize>(
     let (rest_blocks, rest_tail) = rest.as_chunks::<K>();
     let (out_rest_blocks, out_rest_tail) = out_rest.as_chunks_mut::<K>();
     for (o, x) in out_rest_blocks.iter_mut().zip(rest_blocks) {
-        for (o, &x) in o.iter_mut().zip(x) {
-            *o = f(x);
+        for (o, x) in o.iter_mut().zip(x) {
+            g(o, x);
         }
     }
-    for (o, &x) in out_rest_tail.iter_mut().zip(rest_tail) {
-        *o = f(x);
-    }
-}
-
-/// [`map`] over pairs of consecutive samples (O6e): a block is `K` runs of `L` lanes of two
-/// consecutive samples, so that the two samples of a lane are the two values of one paired load
-/// or store of the proxy; the sample after the last pair, where both hold one, on its own.
-#[inline]
-pub(super) fn map_pairs<A: Copy, B, const K: usize, const L: usize>(
-    input: &[A],
-    out: &mut [B],
-    f: impl Fn(A) -> B,
-) {
-    let (pairs, last) = input.as_chunks::<2>();
-    let (out_pairs, out_last) = out.as_chunks_mut::<2>();
-    map::<_, _, K, L>(pairs, out_pairs, |x: [A; 2]| x.map(&f));
-    let n = pairs.len().min(out_pairs.len());
-    if let (Some(&x), Some(o)) = (
-        pairs.get(n).map_or(last.first(), |p| p.first()),
-        out_pairs
-            .get_mut(n)
-            .map_or(out_last.first_mut(), |p| p.first_mut()),
-    ) {
-        *o = f(x);
+    for (o, x) in out_rest_tail.iter_mut().zip(rest_tail) {
+        g(o, x);
     }
 }
 
@@ -110,6 +123,17 @@ pub(super) fn zip<A: Copy, B: Copy, C, const K: usize, const L: usize>(
     out: &mut [C],
     f: impl Fn(A, B) -> C,
 ) {
+    zip_with::<_, _, _, K, L>(a, b, out, |o, &x, &y| *o = f(x, y));
+}
+
+/// The loops of [`zip`]: `g(&mut out[i], &a[i], &b[i])`.
+#[inline]
+fn zip_with<A, B, C, const K: usize, const L: usize>(
+    a: &[A],
+    b: &[B],
+    out: &mut [C],
+    g: impl Fn(&mut C, &A, &B),
+) {
     let n = a.len().min(b.len()).min(out.len());
     let (Some(a), Some(b), Some(out)) = (a.get(..n), b.get(..n), out.get_mut(..n)) else {
         return;
@@ -121,8 +145,8 @@ pub(super) fn zip<A: Copy, B: Copy, C, const K: usize, const L: usize>(
         // `i < L`, the length of every run: the compiler removes the checks of `get`.
         for i in 0..L {
             for ((o, x), y) in o.iter_mut().zip(x).zip(y) {
-                if let (Some(o), Some(&x), Some(&y)) = (o.get_mut(i), x.get(i), y.get(i)) {
-                    *o = f(x, y);
+                if let (Some(o), Some(x), Some(y)) = (o.get_mut(i), x.get(i), y.get(i)) {
+                    g(o, x, y);
                 }
             }
         }
@@ -141,12 +165,12 @@ pub(super) fn zip<A: Copy, B: Copy, C, const K: usize, const L: usize>(
         .zip(a_rest_blocks)
         .zip(b_rest_blocks)
     {
-        for ((o, &x), &y) in o.iter_mut().zip(x).zip(y) {
-            *o = f(x, y);
+        for ((o, x), y) in o.iter_mut().zip(x).zip(y) {
+            g(o, x, y);
         }
     }
-    for ((o, &x), &y) in out_rest_tail.iter_mut().zip(a_rest_tail).zip(b_rest_tail) {
-        *o = f(x, y);
+    for ((o, x), y) in out_rest_tail.iter_mut().zip(a_rest_tail).zip(b_rest_tail) {
+        g(o, x, y);
     }
 }
 
@@ -158,6 +182,17 @@ pub(super) fn unzip<A: Copy, B: Copy, const K: usize, const L: usize>(
     first: &mut [B],
     second: &mut [B],
     f: impl Fn(A) -> (B, B),
+) {
+    unzip_with::<_, _, K, L>(input, first, second, |p, q, &x| (*p, *q) = f(x));
+}
+
+/// The loops of [`unzip`]: `g(&mut first[i], &mut second[i], &input[i])`.
+#[inline]
+fn unzip_with<A, B, const K: usize, const L: usize>(
+    input: &[A],
+    first: &mut [B],
+    second: &mut [B],
+    g: impl Fn(&mut B, &mut B, &A),
 ) {
     let n = input.len().min(first.len()).min(second.len());
     let (Some(input), Some(first), Some(second)) =
@@ -172,8 +207,8 @@ pub(super) fn unzip<A: Copy, B: Copy, const K: usize, const L: usize>(
         // `i < L`, the length of every run: the compiler removes the checks of `get`.
         for i in 0..L {
             for ((p, q), x) in p.iter_mut().zip(q.iter_mut()).zip(x) {
-                if let (Some(p), Some(q), Some(&x)) = (p.get_mut(i), q.get_mut(i), x.get(i)) {
-                    (*p, *q) = f(x);
+                if let (Some(p), Some(q), Some(x)) = (p.get_mut(i), q.get_mut(i), x.get(i)) {
+                    g(p, q, x);
                 }
             }
         }
@@ -194,16 +229,16 @@ pub(super) fn unzip<A: Copy, B: Copy, const K: usize, const L: usize>(
         .zip(second_rest_blocks)
         .zip(rest_blocks)
     {
-        for ((p, q), &x) in p.iter_mut().zip(q.iter_mut()).zip(x) {
-            (*p, *q) = f(x);
+        for ((p, q), x) in p.iter_mut().zip(q.iter_mut()).zip(x) {
+            g(p, q, x);
         }
     }
-    for ((p, q), &x) in first_rest_tail
+    for ((p, q), x) in first_rest_tail
         .iter_mut()
         .zip(second_rest_tail)
         .zip(rest_tail)
     {
-        (*p, *q) = f(x);
+        g(p, q, x);
     }
 }
 
@@ -260,7 +295,7 @@ mod tests {
     use super::*;
     use std::vec::Vec;
 
-    /// [`map`], [`zip`] and [`unzip`] with `K` samples per step and `L` lanes, at every length
+    /// [`map`], [`map_pairs`], [`zip`] and [`unzip`] with `K` samples per step and `L` lanes, at every length
     /// up to three blocks of `K L` and a rest of blocks of `K` and single samples, with longer
     /// and shorter outputs.
     fn check<const K: usize, const L: usize>() {

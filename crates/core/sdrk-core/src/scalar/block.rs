@@ -78,6 +78,29 @@ pub(super) fn map<A: Copy, B, const K: usize, const L: usize>(
     }
 }
 
+/// [`map`] over pairs of consecutive samples (O6e): a block is `K` runs of `L` lanes of two
+/// consecutive samples, so that the two samples of a lane are the two values of one paired load
+/// or store of the proxy; the sample after the last pair, where both hold one, on its own.
+#[inline]
+pub(super) fn map_pairs<A: Copy, B, const K: usize, const L: usize>(
+    input: &[A],
+    out: &mut [B],
+    f: impl Fn(A) -> B,
+) {
+    let (pairs, last) = input.as_chunks::<2>();
+    let (out_pairs, out_last) = out.as_chunks_mut::<2>();
+    map::<_, _, K, L>(pairs, out_pairs, |x: [A; 2]| x.map(&f));
+    let n = pairs.len().min(out_pairs.len());
+    if let (Some(&x), Some(o)) = (
+        pairs.get(n).map_or(last.first(), |p| p.first()),
+        out_pairs
+            .get_mut(n)
+            .map_or(out_last.first_mut(), |p| p.first_mut()),
+    ) {
+        *o = f(x);
+    }
+}
+
 /// `out[i] = f(a[i], b[i])` for every `i` below the shortest length, in blocks of `K L` (the
 /// module documentation).
 #[inline]
@@ -263,6 +286,17 @@ mod tests {
                 assert!(p[..n].iter().zip(&a).all(|(o, x)| o == x));
                 assert!(q.iter().zip(&a).all(|(o, x)| *o == x + 7));
                 assert!(p[n..].iter().all(|&o| o == u32::MAX));
+            }
+            for extra in [0usize, 1, 3] {
+                let mut out = std::vec![u32::MAX; n + extra];
+                map_pairs::<_, _, K, L>(&a, &mut out, |x| 3 * x);
+                assert!(out[..n].iter().zip(&a).all(|(o, x)| *o == 3 * x));
+                assert!(out[n..].iter().all(|&o| o == u32::MAX));
+            }
+            if n > 0 {
+                let mut out = std::vec![0u32; n - 1];
+                map_pairs::<_, _, K, L>(&a, &mut out, |x| x + 2);
+                assert!(out.iter().zip(&a).all(|(o, x)| *o == x + 2));
             }
             // A shorter output: the input's samples beyond it are not read.
             if n > 0 {

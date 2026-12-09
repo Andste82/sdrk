@@ -229,8 +229,10 @@ const Q15_RUNS: usize = 4;
 /// Runs per block of [`run_cq15`]: two samples per step, four sums (O6c, D3456).
 const CQ15_RUNS: usize = 2;
 /// Samples per run of [`run_q15`] and [`run_cq15`] (O6e): a multiple of the vector width of
-/// every level for 16-bit values, as the element-wise kernels of O6d.
-const LANES: usize = block::LANES_32;
+/// every level for 16-bit values, as the element-wise kernels of O6d, and long enough that the
+/// entry and exit of the loop over the lanes cost the scalar code no more than a block of four
+/// samples of O6c (with runs of 32 lanes they cost it about 1.5 % at 4096 samples).
+const LANES: usize = 4 * block::LANES_32;
 
 impl Dot<CQ15> for Scalar {
     fn dot(&self, x: &[CQ15], taps: &[Q15]) -> Result<CQ15> {

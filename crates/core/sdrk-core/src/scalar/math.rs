@@ -22,12 +22,12 @@ const BLOCK_8: usize = 8;
 /// Samples per step of `deinterleave` `CQ15` (four: two left the proxy above its limit on
 /// `cortex-a76`), in runs of [`DEINTERLEAVE_CQ15_LANES`] since O6d (D3483).
 const DEINTERLEAVE_CQ15_BLOCK: usize = 4;
-/// Samples per block of `deinterleave` `C32` (two: larger blocks made the vector loops of x86
-/// and AArch64 slower). Consecutive (D3483): in runs the two samples of a step are no pair of
-/// the proxy's paired loads any more (3.02 / 4.01 cycles per sample on `cortex-a72` /
-/// `cortex-a76` in runs of 64 against 2.02 / 3.02), and in runs of 32 or fewer the compiler
-/// unrolls the loop over the lanes before the loop vectorizer sees it.
-const BLOCK_2: usize = 2;
+/// Pairs of samples per step of `deinterleave` `C32`: two, in runs of [`DEINTERLEAVE_C32_LANES`]
+/// pairs (O6e, D3515; two consecutive samples per block in O6c): the two samples of a lane are
+/// one paired load of the proxy (`ldp`), the two values of each output one paired store.
+const DEINTERLEAVE_C32_PAIRS: usize = 2;
+/// Lanes of `deinterleave` `C32`: 16 pairs, so that a block of the runs holds 64 samples.
+const DEINTERLEAVE_C32_LANES: usize = 16;
 /// Lanes of `interleave` `CQ15`: 64, so that a block of the runs holds 512 samples. The step
 /// from one block to the next costs the proxy about 4.6 cycles on `cortex-a72` (the exit of the
 /// loop over the lanes): 0.9 % in blocks of 256 samples (runs of 32, CI run 48045952038).
@@ -231,18 +231,28 @@ fn interleave_impl<T: ComplexSample, const N: usize, const L: usize>(
     Ok(())
 }
 
+/// The lengths of the outputs of `deinterleave` against the input.
+fn check_deinterleave<T: ComplexSample>(
+    input: &[T],
+    re: Option<&[T::Real]>,
+    im: Option<&[T::Real]>,
+) -> Result<()> {
+    if let Some(re) = re {
+        check_len(input.len(), re.len())?;
+    }
+    if let Some(im) = im {
+        check_len(input.len(), im.len())?;
+    }
+    Ok(())
+}
+
 /// `deinterleave` in blocks of `N` samples.
 fn deinterleave_impl<T: ComplexSample, const N: usize, const L: usize>(
     input: &[T],
     re: Option<&mut [T::Real]>,
     im: Option<&mut [T::Real]>,
 ) -> Result<()> {
-    if let Some(re) = &re {
-        check_len(input.len(), re.len())?;
-    }
-    if let Some(im) = &im {
-        check_len(input.len(), im.len())?;
-    }
+    check_deinterleave(input, re.as_deref(), im.as_deref())?;
     match (re, im) {
         // One pass over the input for both outputs, as VOLK's `generic` protokernels.
         (Some(re), Some(im)) => {
@@ -270,7 +280,32 @@ impl Interleave<C32> for Scalar {
         re: Option<&mut [f32]>,
         im: Option<&mut [f32]>,
     ) -> Result<()> {
-        deinterleave_impl::<C32, BLOCK_2, CONSECUTIVE>(input, re, im)
+        check_deinterleave(input, re.as_deref(), im.as_deref())?;
+        match (re, im) {
+            // One pass over the input for both outputs, as VOLK's `generic` protokernels.
+            (Some(re), Some(im)) => block::unzip_pairs::<
+                _,
+                _,
+                DEINTERLEAVE_C32_PAIRS,
+                DEINTERLEAVE_C32_LANES,
+            >(input, re, im, |x: C32| (x.re, x.im)),
+            (Some(re), None) => {
+                block::map_pairs::<_, _, DEINTERLEAVE_C32_PAIRS, DEINTERLEAVE_C32_LANES>(
+                    input,
+                    re,
+                    |x: C32| x.re,
+                );
+            }
+            (None, Some(im)) => {
+                block::map_pairs::<_, _, DEINTERLEAVE_C32_PAIRS, DEINTERLEAVE_C32_LANES>(
+                    input,
+                    im,
+                    |x: C32| x.im,
+                );
+            }
+            (None, None) => {}
+        }
+        Ok(())
     }
 }
 

@@ -1586,8 +1586,7 @@
       "status": "release"
     },
     "neon": {
-      "status": "release",
-      "cycle_waiver": "a tie with its own scalar in simulated cycles, accepted by the maintainer (decision D333): 8.58 / 8.56 cycles per sample of the scalar on `cortex-a72` (8.576 / 8.562, 1.002; 1.77 / 1.77 on `cortex-a76`, 1.769 / 1.774), both loops bound by the throughput of the vector square root on that model; kept with open item I30-4"
+      "status": "release"
     },
     "simd128": {
       "status": "release"

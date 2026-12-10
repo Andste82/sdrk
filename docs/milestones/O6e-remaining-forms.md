@@ -2,7 +2,7 @@
 
 > Plan: [O6c](O6c-scalar-forms.md), [O6d](O6d-vectorisable-blocks.md) (runs of lanes, D3483) · Open items it works on: IO6d-2, IO6d-3, IO6d-4, IO6d-5, IO6d-7, IO6d-9, IO6c-1, IO6c-4 ([open-items.md](../open-items.md))
 
-> **Status: steps 1 to 4 done (2026-12-09)**, step 5: reviewed, PR #247 open for the maintainer, the review's findings answered without a code change (D3513: the causes of the `U8` gaps of IO6e-6 and of `fir_interpolate_real` on `cortex-a76`, the figures below main stated, IO6e-9 for the halfband lengths of 499 to 511 taps); the [results](#results) below. Step 1: the filters with the ring of D3455 take blocks of taps and steps of outputs (D3500), `dot_real` `Q15` runs of lanes (D3501, D3505); `fir_interpolate_short`, `dot` `CQ15`, `dot_complex` and `biquad_cq15` keep their form with the gaps of IO6e-1 to IO6e-4 (D3502 to D3505). Step 2: loops over pairs in `scalar/block.rs` (D3506); the `U8` conversions take runs of pairs (`convert`) and runs of lanes (`convert_out`), the signed conversions keep their form (D3507, IO6e-6); the `f32` and `C32` element-wise kernels keep the blocks of O6c (D3508, IO6e-5). Step 3: the halfband decimators split the window once per run of groups (D3509, IO6d-7 closed); the gaps of the kernels O6d changed stay with their causes (D3510, IO6e-7); `duc_scalar` reaches a gain of the vectorisation above 1 with the filter form of D3500, the other gains below 1 stay with their causes (D3511, IO6e-8). Decision numbers D3500 to D3549, open items IO6e-1 …. Step 4: the complete measurement of CI run 48318335792 in the records, three proxy entries `release` now (D3512). After the review, the maintainer's decision on IO6e-6: the signed conversions to `f32` take the runs of pairs (D3514, CI run 48423497116; the gate D321 flags four SIMD conversion paths more, IO6e-10). No seeds.
+> **Status: done (2026-12-10) but for the maintainer's choice of IO6e-11**; steps 1 to 5 merged with PR #247, D3514 with PR #250, the weighed forms of D3515 to D3517 in the pull request of branch `o6e-tradeoff-forms`; step 5: the review's findings answered without a code change (D3513: the causes of the `U8` gaps of IO6e-6 and of `fir_interpolate_real` on `cortex-a76`, the figures below main stated, IO6e-9 for the halfband lengths of 499 to 511 taps); the [results](#results) below. Step 1: the filters with the ring of D3455 take blocks of taps and steps of outputs (D3500), `dot_real` `Q15` runs of lanes (D3501, D3505); `fir_interpolate_short`, `dot` `CQ15`, `dot_complex` and `biquad_cq15` keep their form with the gaps of IO6e-1 to IO6e-4 (D3502 to D3505). Step 2: loops over pairs in `scalar/block.rs` (D3506); the `U8` conversions take runs of pairs (`convert`) and runs of lanes (`convert_out`), the signed conversions keep their form (D3507, IO6e-6); the `f32` and `C32` element-wise kernels keep the blocks of O6c (D3508, IO6e-5). Step 3: the halfband decimators split the window once per run of groups (D3509, IO6d-7 closed); the gaps of the kernels O6d changed stay with their causes (D3510, IO6e-7); `duc_scalar` reaches a gain of the vectorisation above 1 with the filter form of D3500, the other gains below 1 stay with their causes (D3511, IO6e-8). Decision numbers D3500 to D3549, open items IO6e-1 …. Step 4: the complete measurement of CI run 48318335792 in the records, three proxy entries `release` now (D3512). After the review, the maintainer's decision on IO6e-6: the signed conversions to `f32` take the runs of pairs (D3514, CI run 48423497116; the gate D321 flags four SIMD conversion paths more, IO6e-10). The weighed forms (2026-12-10, the maintainer's order of 2026-12-09/10): `mag` `C32` in runs of pairs and `I8` of `convert_out` in runs of lanes (D3515, CI run 48555473594); `resample` `Q15` / `CQ15` and `deinterleave` `C32` keep main's form, both forms measured, the decision is the maintainer's (D3516, IO6e-11); IO6e-1 to IO6e-9 closed as accepted by the maintainer (D3517). Open: IO6e-10 (round O7), IO6e-11 (the maintainer). No seeds.
 
 ## Goal
 
@@ -86,9 +86,36 @@ The maintainer's decision of 2026-12-09 on IO6e-6: the form of step 2 that D3507
 
 Proxy: +1.0 % / +1.1 % on `cortex-a72`, -17.8 % / -17.7 % on `cortex-a76`; the statuses stay `release` (0.90 / 0.66 of CMSIS-DSP). `avx512` (information): `convert_cs16_scalar` and `convert_cs8_scalar` 0.25 / 0.21 → 0.24 / 0.21, `convert_real_rs16_scalar` 0.13 / 0.11 → 0.13 / 0.11 (about 1 % to 2 % faster). Slower than main: the reference model of `simd128` (+3.7 % for `I16`, +1.1 % for `I8`; the counter model 0.5 % faster), the scalar code without the vectorizers at `avx2-novec` (information only, the denominator of the gain of the vectorisation; reference / counter model): `convert_cs16_scalar` 2.03 / 2.17 → 2.07 / 2.19 (+2.0 % / +0.8 %), `convert_real_rs16_scalar` 1.02 / 1.09 → 1.04 / 1.10 (+2.0 % / +0.9 %), `convert_cs8_scalar` 2.03 / 2.17 → 2.06 / 2.19 (+1.4 % / +0.8 %); `neon-novec` is the proxy's code (+1.0 % on `cortex-a72`). The gaps against before O6c that stay (`simd128`, `convert_cs8_scalar` at `sse2` and `sse4.2`) are in IO6e-6. The SIMD entries are unchanged; four of them are now slower than their scalar on a model (the table below, IO6e-10).
 
+### The weighed forms (D3515, D3516)
+
+The maintainer's order of 2026-12-09/10: per kernel the form that is better overall across the proxy (`cortex-a72` and `cortex-a76`) and the vector code; a loss of about 1 % on the proxy is acceptable for clearly larger gains elsewhere, a larger one is his decision. Cycles per sample, reference / counter model, CI run 48555473594 (every changed scalar entry and its SIMD entry at every level of the bar, `sse2`, `sse4.2`, `avx512`, `avx2-novec`, `neon-novec` and `scalar-a72`); main is f5254c8c, before O6c 63db4174.
+
+Taken (D3515):
+
+| Entry | Proxy main → now | `avx2` before O6c → main → now | `neon` before O6c → main → now | `simd128` before O6c → main → now | Gain `avx2` main → now | Gain `neon` main → now |
+| --- | --- | --- | --- | --- | --- | --- |
+| `mag_scalar` | 8.05 / 3.78 → 8.10 / 3.58 | 0.90 / 0.78 → 1.57 / 1.86 → 1.70 / 1.31 | 8.56 / 1.77 → 8.54 / 2.27 → 8.61 / 1.77 | 1.29 / 0.80 → 2.35 / 2.19 → 1.91 / 1.62 | 3.20 / 1.64 → 2.99 / 2.35 | 0.94 / 1.67 → 0.94 / 2.02 |
+| `convert_out_cs8_scalar` | 8.53 / 9.27 → 7.83 / 9.58 | 5.93 / 6.34 → 5.24 / 6.71 → 5.75 / 6.72 | 3.42 / 2.16 → 3.17 / 2.03 → 3.24 / 2.13 | 2.88 / 2.84 → 4.03 / 3.61 → 2.83 / 2.73 | 1.23 / 1.27 → 1.13 / 1.35 | 2.69 / 4.58 → 2.42 / 4.50 |
+| `convert_out_real_rs8_scalar` | 4.28 / 4.64 → 3.92 / 4.80 | 2.97 / 3.18 → 2.62 / 3.36 → 2.88 / 3.37 | 1.72 / 1.09 → 1.60 / 1.03 → 1.63 / 1.08 | 1.45 / 1.43 → 2.02 / 1.81 → 1.43 / 1.38 | 1.23 / 1.27 → 1.13 / 1.35 | 2.67 / 4.53 → 2.41 / 4.46 |
+
+Proxy: `mag_scalar` +0.7 % / -5.4 %, the `I8` loop -8.2 % / +3.3 %. Information levels, main → now: `mag_scalar` `sse2` 2.26 / 1.77 → 1.55 / 1.80, `sse4.2` 2.20 / 1.77 → 1.79 / 1.80, `avx512` 1.02 / 0.77 → 0.64 / 0.76; `convert_out_cs8_scalar` `sse2` 7.38 / 6.80 → 6.89 / 7.21, `sse4.2` 9.52 / 7.83 → 6.57 / 6.52, `avx512` 6.36 / 6.80 → 6.77 / 6.43 (`convert_out_real_rs8_scalar` the same ratios). Slower than main: `mag_scalar` on the reference model of `avx2` (+7.9 %); the `I8` loop on the reference model of `avx2` (+9.8 %) and at `neon` (+2.0 % / +5.0 %). Gate: no SIMD entry of these kernels flagged; the `cycle_waiver` of `mag` at `neon` removed as stale (I30-4).
+
+Both forms measured, main's kept, the decision is the maintainer's (D3516, IO6e-11):
+
+| Entry | Form | Proxy | `avx2` | `neon` | `simd128` | `sse2` | `avx512` | Gain `avx2` | Gain `neon` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `resample_cq15_scalar` | main: one tap at a time | 194.89 / 190.45 | 117.42 / 113.04 | 193.64 / 184.59 | 226.10 / 300.15 | 168.48 / 240.44 | 83.81 / 88.89 | 1.49 / 1.59 | 1.01 / 1.03 |
+| `resample_cq15_scalar` | taps in blocks of four | 198.49 / 179.37 | 94.47 / 82.70 | 196.00 / 175.00 | 253.71 / 225.98 | 171.27 / 234.79 | 96.68 / 100.97 | 1.65 / 1.81 | 1.01 / 1.02 |
+| `resample_real_q15_scalar` | main: one tap at a time | 114.19 / 108.85 | 112.69 / 99.40 | 113.86 / 108.00 | 163.06 / 188.68 | 103.13 / 144.82 | 100.26 / 85.33 | 0.75 / 1.04 | 1.00 / 1.01 |
+| `resample_real_q15_scalar` | taps in blocks of four | 117.05 / 104.17 | 85.43 / 83.59 | 116.46 / 102.66 | 148.89 / 142.55 | 94.06 / 133.37 | 67.27 / 87.26 | 1.01 / 1.00 | 1.01 / 1.02 |
+| `deinterleave_scalar` | main: blocks of two (O6c) | 2.03 / 3.03 | 0.27 / 0.26 | 1.09 / 1.21 | 2.02 / 2.04 | 1.52 / 1.27 | 0.20 / 0.14 | 7.62 / 4.01 | 1.86 / 2.50 |
+| `deinterleave_scalar` | two runs of 16 pairs | 1.51 / 2.57 | 0.26 / 0.26 | 1.51 / 2.57 | 2.17 / 2.05 | 1.55 / 1.16 | 0.20 / 0.13 | 7.89 / 4.26 | 1.00 / 1.00 |
+
+`resample` `Q15` / `CQ15`: the blocks are better overall, but cost the proxy on `cortex-a72` 1.8 % and 2.5 %. `deinterleave` `C32`: the runs of pairs are 25 % / 15 % faster on the proxy, but have no vector code at `neon` and `simd128` (`neon` +39 % / +112 %). The SIMD gate D321 would flag no SIMD entry in either form; the records keep main's figures.
+
 ### The SIMD paths that the gate D321 flags, for round O7
 
-Every SIMD entry and level slower than its own scalar on a model, each with a `cycle_waiver` naming its open item (the same 17 as on main, CI run 48318335792, and the four conversion paths of D3514, CI run 48423497116; SIMD / scalar, reference / counter model):
+Every SIMD entry and level slower than its own scalar on a model, each with a `cycle_waiver` naming its open item (16 of the 17 of CI run 48318335792 (`mag` at `neon` left with D3515, CI run 48555473594) and the four conversion paths of D3514, CI run 48423497116; SIMD / scalar, reference / counter model):
 
 | SIMD entry | Level | Reference model | Counter model | Open item |
 | --- | --- | --- | --- | --- |
@@ -102,7 +129,6 @@ Every SIMD entry and level slower than its own scalar on a model, each with a `c
 | `convert_cq15_cu8` | `neon` | 0.61 / 0.66 (0.92) | 0.61 / 0.59 (1.03) | IO6c-3 |
 | `biquad_real_q15` | `neon` | 14.22 / 13.09 (1.09) | 12.90 / 12.08 (1.07) | IO6c-5 |
 | `qam_soft_bits_qam16` | `neon` | 3.04 / 3.03 (1.00) | 2.03 / 2.03 (1.00) | IO6c-7 |
-| `mag` | `neon` | 8.58 / 8.54 (1.00) | 1.77 / 2.27 (0.78) | I30-4 |
 | `mag_q15` | `neon` | 9.91 / 9.88 (1.00) | 3.79 / 4.07 (0.93) | I30-4 |
 | `biquad_cq15` | `simd128` | 30.61 / 22.21 (1.38) | 44.30 / 22.31 (1.99) | IO6-8 |
 | `biquad_real_q15` | `simd128` | 26.83 / 12.15 (2.21) | 44.26 / 12.66 (3.50) | IO6-8 |

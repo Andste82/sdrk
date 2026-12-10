@@ -639,7 +639,12 @@ jobs:
       - uses: browser-actions/setup-chrome@v1
         id: chrome
         with:
-          chrome-version: stable
+          # A Chrome for Testing major version, not `stable`: `stable` takes
+          # Chrome from the deb of dl.google.com and the chromedriver from
+          # Chrome for Testing, which can be one major version apart (Chrome
+          # 159 with chromedriver 160 on 2026-12-09: "session not created").
+          # A version number takes both from Chrome for Testing, so they match.
+          chrome-version: 159
           install-chromedriver: true
       - uses: browser-actions/setup-geckodriver@latest
         with:

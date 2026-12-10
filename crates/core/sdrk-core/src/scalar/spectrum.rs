@@ -5,10 +5,11 @@
 //! single-precision root and one correction step, the logarithm of `power_db` as the steps of
 //! `libm::log10f` without its special cases, one form on every target (O6b). Every form gives
 //! the bits of the rule of the contract (`docs/kernels.md`); the tests below compare them with it.
-//! `window`, `mag_sq` and `mag` `C32` take the samples in blocks ([`block`], O6c, D3450), the
-//! form that is also fast without vectorisation (the microcontroller proxy `scalar-a72`);
-//! `window` `CQ15` in runs of 32 lanes, which the loop vectorizer takes (O6d, D3483), `mag`
-//! `C32` in runs of pairs (O6e, D3515), the other kernels in consecutive blocks.
+//! The kernels take the samples in blocks ([`block`]), the form that is also fast without
+//! vectorisation (the microcontroller proxy `scalar-a72`): `window` and `mag_sq` `C32` in
+//! consecutive blocks (O6c, D3450), `mag` `C32` in two runs of 16 pairs (O6e, D3515), `window`
+//! `CQ15` in runs of 32 lanes, which the loop vectorizer takes (O6d, D3483), the other kernels in
+//! consecutive blocks.
 
 use super::block::{self, CONSECUTIVE, LANES_32};
 use crate::Scalar;

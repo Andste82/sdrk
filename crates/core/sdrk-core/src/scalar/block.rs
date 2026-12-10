@@ -186,6 +186,40 @@ pub(super) fn unzip<A: Copy, B: Copy, const K: usize, const L: usize>(
     unzip_with::<_, _, K, L>(input, first, second, |p, q, &x| (*p, *q) = f(x));
 }
 
+/// [`unzip`] over pairs of consecutive samples (O6e, D3515), as [`map_pairs`]: a block is `K`
+/// runs of `L` lanes of two consecutive samples, so that the two samples of a lane are one
+/// paired load of the proxy (`ldp`) and the two values of each output one paired store (`stp`);
+/// the last sample of an odd length on its own.
+#[inline]
+pub(super) fn unzip_pairs<A: Copy, B: Copy, const K: usize, const L: usize>(
+    input: &[A],
+    first: &mut [B],
+    second: &mut [B],
+    f: impl Fn(A) -> (B, B),
+) {
+    let n = input.len().min(first.len()).min(second.len());
+    let (Some(input), Some(first), Some(second)) =
+        (input.get(..n), first.get_mut(..n), second.get_mut(..n))
+    else {
+        return;
+    };
+    let (pairs, tail) = input.as_chunks::<2>();
+    let (first_pairs, first_tail) = first.as_chunks_mut::<2>();
+    let (second_pairs, second_tail) = second.as_chunks_mut::<2>();
+    unzip_with::<_, _, K, L>(
+        pairs,
+        first_pairs,
+        second_pairs,
+        |[p0, p1], [q0, q1], &[x0, x1]| {
+            (*p0, *q0) = f(x0);
+            (*p1, *q1) = f(x1);
+        },
+    );
+    for ((p, q), &x) in first_tail.iter_mut().zip(second_tail).zip(tail) {
+        (*p, *q) = f(x);
+    }
+}
+
 /// The loops of [`unzip`]: `g(&mut first[i], &mut second[i], &input[i])`.
 #[inline]
 fn unzip_with<A, B, const K: usize, const L: usize>(

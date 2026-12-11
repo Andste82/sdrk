@@ -525,11 +525,11 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `fir_interpolate_short_scalar` | 9.89 | 24.83 | 0.40 | 12.17 | 22.72 | 0.54 | 143.1 / 143.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 8 (80 taps), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `fir_scalar` | 39.88 | 132.97 | 0.30 | 42.07 | 111.96 | 0.38 | 136.3 / 136.4 | info | CMSIS-DSP 1.18.0 arm_fir_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `resample` | 38.72 | 87.37 | 0.44 | 35.30 | 89.05 | 0.40 | 141.6 / 141.4 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's rational_resampler_ccf calls it |
-| `resample_cq15` | 39.57 | 168.48 | 0.23 | 43.57 | 240.44 | 0.18 | exact / exact | info | own (information): sdrk scalar |
-| `resample_cq15_scalar` | 168.48 | 136.68 | 1.23 | 240.44 | 163.55 | 1.47 | exact / 78.2 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
+| `resample_cq15` | 39.57 | 171.27 | 0.23 | 43.57 | 234.79 | 0.19 | exact / exact | info | own (information): sdrk scalar |
+| `resample_cq15_scalar` | 171.27 | 136.68 | 1.25 | 234.79 | 163.55 | 1.44 | exact / 78.2 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `resample_real` | 22.41 | 80.59 | 0.28 | 22.04 | 77.71 | 0.28 | 141.8 / 141.3 | release | volk_32f_x2_dot_prod_32f_a per output as GNU Radio's rational_resampler_fff calls it |
-| `resample_real_q15` | 26.84 | 103.13 | 0.26 | 34.18 | 144.82 | 0.24 | exact / exact | info | own (information): sdrk scalar |
-| `resample_real_q15_scalar` | 103.13 | 68.34 | 1.51 | 144.82 | 81.78 | 1.77 | exact / 78.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
+| `resample_real_q15` | 26.84 | 94.06 | 0.29 | 34.18 | 133.37 | 0.26 | exact / exact | info | own (information): sdrk scalar |
+| `resample_real_q15_scalar` | 94.06 | 68.34 | 1.38 | 133.37 | 81.78 | 1.63 | exact / 78.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `resample_real_scalar` | 84.06 | 300.59 | 0.28 | 75.16 | 235.47 | 0.32 | 136.5 / 136.7 | info | liquid-dsp 1.8.3 rresamp_rrrf_create(3, 2, 32, h) and rresamp_rrrf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `resample_scalar` | 82.32 | 367.93 | 0.22 | 81.80 | 303.00 | 0.27 | 136.5 / 136.4 | info | liquid-dsp 1.8.3 rresamp_crcf_create(3, 2, 32, h) and rresamp_crcf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `mag` | 0.76 | 0.79 | 0.96 | 1.77 | 1.79 | 0.99 | 150.5 / 150.5 | release | volk_32fc_magnitude_32f |
@@ -615,7 +615,7 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `deinterleave` | 0.51 | 0.52 | 0.98 | 0.51 | 0.65 | 0.79 | exact / exact | release | volk_32fc_deinterleave_32f_x2 |
 | `deinterleave_cq15` | 0.34 | 1.52 | 0.23 | 0.40 | 0.89 | 0.45 | exact / exact | release | volk_16ic_deinterleave_16i_x2 |
 | `deinterleave_cq15_scalar` | 1.77 | 1.27 | 1.40 | 0.89 | 0.73 | 1.22 | exact / exact | info | VOLK 3.3.0 volk_16ic_deinterleave_16i_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
-| `deinterleave_scalar` | 1.52 | 0.58 | 2.62 | 1.27 | 0.71 | 1.80 | exact / exact | info | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
+| `deinterleave_scalar` | 1.55 | 0.58 | 2.67 | 1.16 | 0.71 | 1.64 | exact / exact | info | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
 | `oscillate` | 3.09 | 36.86 | 0.08 | 3.02 | 28.44 | 0.11 | 150.6 / 141.7 | release | SLEEF 3.9.0 Sleef_sincosf_u10 of the angle (int32_t) p * 2 pi / 2^32 of a uint32_t phase counter, interleaved (sse2, benches/refs/sleef-ops.c, -O3 -ffp-contract=off) |
 | `oscillate_cq15` | 3.78 | 5.34 | 0.71 | 3.79 | 6.82 | 0.55 | 97.8 / 97.8 | info | own (information): sdrk scalar |
 | `oscillate_cq15_scalar` | 5.34 | 21.81 | 0.24 | 6.82 | 19.33 | 0.35 | 97.8 / 75.5 | info | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample (512-entry table, linear interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
@@ -854,11 +854,11 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `fir_interpolate_short_scalar` | 9.26 | 24.83 | 0.37 | 11.55 | 22.72 | 0.51 | 143.1 / 143.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 8 (80 taps), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `fir_scalar` | 39.86 | 132.97 | 0.30 | 42.07 | 111.96 | 0.38 | 136.3 / 136.4 | info | CMSIS-DSP 1.18.0 arm_fir_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `resample` | 38.72 | 96.79 | 0.40 | 35.30 | 98.80 | 0.36 | 141.6 / 141.4 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's rational_resampler_ccf calls it |
-| `resample_cq15` | 30.22 | 168.48 | 0.18 | 33.57 | 240.44 | 0.14 | exact / exact | info | own (information): sdrk scalar |
-| `resample_cq15_scalar` | 168.48 | 136.68 | 1.23 | 240.44 | 163.55 | 1.47 | exact / 78.2 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
+| `resample_cq15` | 30.22 | 171.22 | 0.18 | 33.57 | 234.85 | 0.14 | exact / exact | info | own (information): sdrk scalar |
+| `resample_cq15_scalar` | 171.22 | 136.68 | 1.25 | 234.85 | 163.55 | 1.44 | exact / 78.2 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `resample_real` | 22.29 | 73.99 | 0.30 | 21.79 | 63.40 | 0.34 | 141.8 / 141.4 | release | volk_32f_x2_dot_prod_32f_a per output as GNU Radio's rational_resampler_fff calls it |
-| `resample_real_q15` | 26.38 | 103.13 | 0.26 | 32.25 | 144.82 | 0.22 | exact / exact | info | own (information): sdrk scalar |
-| `resample_real_q15_scalar` | 103.13 | 68.34 | 1.51 | 144.82 | 81.78 | 1.77 | exact / 78.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
+| `resample_real_q15` | 26.38 | 94.06 | 0.28 | 32.25 | 133.37 | 0.24 | exact / exact | info | own (information): sdrk scalar |
+| `resample_real_q15_scalar` | 94.06 | 68.34 | 1.38 | 133.37 | 81.78 | 1.63 | exact / 78.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `resample_real_scalar` | 78.17 | 300.59 | 0.26 | 71.87 | 235.47 | 0.31 | 136.5 / 136.7 | info | liquid-dsp 1.8.3 rresamp_rrrf_create(3, 2, 32, h) and rresamp_rrrf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `resample_scalar` | 82.32 | 367.93 | 0.22 | 81.80 | 303.00 | 0.27 | 136.5 / 136.4 | info | liquid-dsp 1.8.3 rresamp_crcf_create(3, 2, 32, h) and rresamp_crcf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `mag` | 0.76 | 0.79 | 0.96 | 1.77 | 1.80 | 0.98 | 150.5 / 150.5 | release | volk_32fc_magnitude_32f |
@@ -944,7 +944,7 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `deinterleave` | 0.51 | 0.52 | 0.98 | 0.51 | 0.65 | 0.79 | exact / exact | release | volk_32fc_deinterleave_32f_x2 |
 | `deinterleave_cq15` | 0.51 | 0.52 | 0.99 | 0.31 | 0.49 | 0.63 | exact / exact | release | volk_16ic_deinterleave_16i_x2 |
 | `deinterleave_cq15_scalar` | 0.52 | 0.52 | 1.00 | 0.52 | 0.55 | 0.95 | exact / exact | info | VOLK 3.3.0 volk_16ic_deinterleave_16i_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
-| `deinterleave_scalar` | 1.52 | 0.58 | 2.63 | 0.90 | 0.71 | 1.27 | exact / exact | info | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
+| `deinterleave_scalar` | 1.52 | 0.58 | 2.62 | 0.85 | 0.71 | 1.20 | exact / exact | info | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
 | `oscillate` | 3.07 | 21.66 | 0.14 | 3.29 | 21.71 | 0.15 | 150.6 / 141.7 | release | SLEEF 3.9.0 Sleef_sincosf_u10 of the angle (int32_t) p * 2 pi / 2^32 of a uint32_t phase counter, interleaved (sse4, benches/refs/sleef-ops.c, -O3 -ffp-contract=off) |
 | `oscillate_cq15` | 2.61 | 8.08 | 0.32 | 3.04 | 7.08 | 0.43 | 97.8 / 97.8 | info | own (information): sdrk scalar |
 | `oscillate_cq15_scalar` | 8.08 | 21.81 | 0.37 | 7.08 | 19.33 | 0.37 | 97.8 / 75.5 | info | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample (512-entry table, linear interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
@@ -1184,11 +1184,11 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `fir_interpolate_short_scalar` | 6.61 | 18.52 | 0.36 | 5.83 | 17.80 | 0.33 | 143.1 / 143.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 8 (80 taps), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fir_scalar` | 15.37 | 51.44 | 0.30 | 13.17 | 80.42 | 0.16 | 136.3 / 136.4 | info | CMSIS-DSP 1.18.0 arm_fir_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `resample` | 14.92 | 68.15 | 0.22 | 14.17 | 76.48 | 0.19 | 142.2 / 142.1 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's rational_resampler_ccf calls it |
-| `resample_cq15` | 16.37 | 117.42 | 0.14 | 22.16 | 113.04 | 0.20 | exact / exact | info | own (information): sdrk scalar |
-| `resample_cq15_scalar` | 117.42 | 136.18 | 0.86 | 113.04 | 136.22 | 0.83 | exact / 78.2 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
+| `resample_cq15` | 16.37 | 94.47 | 0.17 | 22.16 | 82.70 | 0.27 | exact / exact | info | own (information): sdrk scalar |
+| `resample_cq15_scalar` | 94.47 | 136.18 | 0.69 | 82.70 | 136.22 | 0.61 | exact / 78.2 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `resample_real` | 9.82 | 84.38 | 0.12 | 9.13 | 93.44 | 0.10 | 142.3 / 140.6 | release | volk_32f_x2_dot_prod_32f_a per output as GNU Radio's rational_resampler_fff calls it |
-| `resample_real_q15` | 15.23 | 112.69 | 0.14 | 15.35 | 99.40 | 0.15 | exact / exact | info | own (information): sdrk scalar |
-| `resample_real_q15_scalar` | 112.69 | 68.09 | 1.65 | 99.40 | 68.11 | 1.46 | exact / 78.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
+| `resample_real_q15` | 15.23 | 85.43 | 0.18 | 15.35 | 83.59 | 0.18 | exact / exact | info | own (information): sdrk scalar |
+| `resample_real_q15_scalar` | 85.43 | 68.09 | 1.25 | 83.59 | 68.11 | 1.23 | exact / 78.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `resample_real_scalar` | 55.19 | 233.72 | 0.24 | 59.32 | 218.41 | 0.27 | 136.5 / 136.7 | info | liquid-dsp 1.8.3 rresamp_rrrf_create(3, 2, 32, h) and rresamp_rrrf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `resample_scalar` | 59.97 | 301.28 | 0.20 | 69.21 | 285.85 | 0.24 | 136.5 / 136.4 | info | liquid-dsp 1.8.3 rresamp_crcf_create(3, 2, 32, h) and rresamp_crcf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `mag` | 0.76 | 0.91 | 0.84 | 0.76 | 0.78 | 0.97 | 150.5 / 150.5 | release | volk_32fc_magnitude_32f |
@@ -1274,7 +1274,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `deinterleave` | 0.26 | 0.39 | 0.66 | 0.26 | 0.40 | 0.65 | exact / exact | release | volk_32fc_deinterleave_32f_x2 |
 | `deinterleave_cq15` | 0.17 | 0.27 | 0.63 | 0.20 | 0.26 | 0.74 | exact / exact | release | volk_16ic_deinterleave_16i_x2 |
 | `deinterleave_cq15_scalar` | 0.23 | 0.20 | 1.16 | 0.23 | 0.26 | 0.87 | exact / exact | info | VOLK 3.3.0 volk_16ic_deinterleave_16i_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
-| `deinterleave_scalar` | 0.27 | 1.02 | 0.26 | 0.26 | 0.52 | 0.51 | exact / exact | info | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
+| `deinterleave_scalar` | 0.26 | 1.02 | 0.26 | 0.26 | 0.52 | 0.50 | exact / exact | info | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
 | `oscillate` | 1.41 | 4.93 | 0.28 | 1.75 | 4.15 | 0.42 | 150.6 / 141.7 | release | SLEEF 3.9.0 Sleef_sincosf_u10 of the angle (int32_t) p * 2 pi / 2^32 of a uint32_t phase counter, interleaved (avx2, benches/refs/sleef-ops.c, -O3 -ffp-contract=off) |
 | `oscillate_cq15` | 1.90 | 4.51 | 0.42 | 1.49 | 4.80 | 0.31 | 97.8 / 97.8 | info | own (information): sdrk scalar |
 | `oscillate_cq15_scalar` | 4.51 | 16.77 | 0.27 | 4.80 | 16.78 | 0.29 | 97.8 / 75.5 | info | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample (512-entry table, linear interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
@@ -1487,9 +1487,9 @@ Judged like every level against the reference library: the comparison is the one
 | `fir_interpolate_real_q15` | 15.84 | 42.12 | 0.38 | 15.65 | 38.06 | 0.41 | exact / exact | 1.00 / 0.99 | info | own (information): sdrk scalar |
 | `fir_interpolate_short` | 3.34 | 64.34 | 0.05 | 3.12 | 57.69 | 0.05 | 145.1 / 143.3 | 1.01 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's interp_fir_filter_ccf calls it |
 | `resample` | 15.03 | 68.15 | 0.22 | 14.10 | 76.48 | 0.18 | 142.3 / 142.1 | 1.01 / 1.00 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's rational_resampler_ccf calls it |
-| `resample_cq15` | 17.37 | 117.42 | 0.15 | 23.19 | 113.04 | 0.21 | exact / exact | 1.06 / 1.05 | info | own (information): sdrk scalar |
+| `resample_cq15` | 17.37 | 94.47 | 0.18 | 23.19 | 82.70 | 0.28 | exact / exact | 1.06 / 1.05 | info | own (information): sdrk scalar |
 | `resample_real` | 9.74 | 84.38 | 0.12 | 9.17 | 93.44 | 0.10 | 142.3 / 140.6 | 0.99 / 1.00 | release | volk_32f_x2_dot_prod_32f_a per output as GNU Radio's rational_resampler_fff calls it |
-| `resample_real_q15` | 15.28 | 112.69 | 0.14 | 15.23 | 99.40 | 0.15 | exact / exact | 1.00 / 0.99 | info | own (information): sdrk scalar |
+| `resample_real_q15` | 15.28 | 85.43 | 0.18 | 15.23 | 83.59 | 0.18 | exact / exact | 1.00 / 0.99 | info | own (information): sdrk scalar |
 | `mag` | 0.77 | 0.91 | 0.85 | 0.77 | 0.78 | 0.98 | 150.5 / 150.5 | 1.01 / 1.01 | release | volk_32fc_magnitude_32f |
 | `mag_q15` | 0.98 | 1.06 | 0.92 | 0.98 | 0.92 | 1.07 | 96.2 / 96.2 | 1.01 / 1.00 | release | volk_16ic_magnitude_16i |
 | `mag_sq` | 0.23 | 0.33 | 0.68 | 0.26 | 0.52 | 0.50 | 149.0 / 149.0 | 1.01 / 1.01 | release | volk_32fc_magnitude_squared_32f |
@@ -1714,11 +1714,11 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `fir_interpolate_short_scalar` | 6.24 | 18.21 | 0.34 | 5.83 | 17.74 | 0.33 | 143.1 / 143.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 8 (80 taps), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `fir_scalar` | 21.24 | 51.41 | 0.41 | 44.69 | 80.41 | 0.56 | 136.3 / 136.4 | info | CMSIS-DSP 1.18.0 arm_fir_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `resample` | 13.83 | 71.87 | 0.19 | 12.16 | 101.53 | 0.12 | 142.3 / 141.9 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's rational_resampler_ccf calls it |
-| `resample_cq15` | 16.33 | 83.81 | 0.19 | 17.73 | 88.89 | 0.20 | exact / exact | info | own (information): sdrk scalar |
-| `resample_cq15_scalar` | 83.81 | 136.08 | 0.62 | 88.89 | 136.22 | 0.65 | exact / 78.2 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
+| `resample_cq15` | 16.33 | 96.68 | 0.17 | 17.73 | 100.97 | 0.18 | exact / exact | info | own (information): sdrk scalar |
+| `resample_cq15_scalar` | 96.68 | 136.08 | 0.71 | 100.97 | 136.22 | 0.74 | exact / 78.2 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `resample_real` | 9.25 | 82.64 | 0.11 | 8.87 | 117.97 | 0.08 | 142.3 / 139.6 | release | volk_32f_x2_dot_prod_32f_a per output as GNU Radio's rational_resampler_fff calls it |
-| `resample_real_q15` | 15.10 | 100.26 | 0.15 | 13.39 | 85.33 | 0.16 | exact / exact | info | own (information): sdrk scalar |
-| `resample_real_q15_scalar` | 100.26 | 68.04 | 1.47 | 85.33 | 68.11 | 1.25 | exact / 78.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
+| `resample_real_q15` | 15.10 | 67.27 | 0.22 | 13.39 | 87.26 | 0.15 | exact / exact | info | own (information): sdrk scalar |
+| `resample_real_q15_scalar` | 67.27 | 68.04 | 0.99 | 87.26 | 68.11 | 1.28 | exact / 78.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `resample_real_scalar` | 61.50 | 229.54 | 0.27 | 58.31 | 215.13 | 0.27 | 136.5 / 136.7 | info | liquid-dsp 1.8.3 rresamp_rrrf_create(3, 2, 32, h) and rresamp_rrrf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `resample_scalar` | 57.61 | 297.46 | 0.19 | 59.43 | 281.88 | 0.21 | 136.5 / 136.4 | info | liquid-dsp 1.8.3 rresamp_crcf_create(3, 2, 32, h) and rresamp_crcf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `mag` | 0.64 | 1.28 | 0.50 | 0.76 | 1.54 | 0.49 | 150.5 / 150.9 | release | volk_32fc_magnitude_32f |
@@ -1804,7 +1804,7 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `deinterleave` | 0.20 | 0.27 | 0.73 | 0.13 | 0.27 | 0.49 | exact / exact | release | volk_32fc_deinterleave_32f_x2 |
 | `deinterleave_cq15` | 0.10 | 1.97 | 0.05 | 0.13 | 2.75 | 0.05 | exact / exact | release | KFR 7.2.0 real(c), imag(c) of complex<int16_t> (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off) |
 | `deinterleave_cq15_scalar` | 0.13 | 0.20 | 0.68 | 0.26 | 0.27 | 0.97 | exact / exact | info | VOLK 3.3.0 volk_16ic_deinterleave_16i_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
-| `deinterleave_scalar` | 0.20 | 0.39 | 0.51 | 0.14 | 0.27 | 0.51 | exact / exact | info | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
+| `deinterleave_scalar` | 0.20 | 0.39 | 0.50 | 0.13 | 0.27 | 0.49 | exact / exact | info | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
 | `oscillate` | 0.65 | 6.46 | 0.10 | 1.12 | 8.59 | 0.13 | 150.6 / 141.7 | release | SLEEF 3.9.0 Sleef_sincosf_u10 of the angle (int32_t) p * 2 pi / 2^32 of a uint32_t phase counter, interleaved (avx512f, benches/refs/sleef-ops.c, -O3 -ffp-contract=off) |
 | `oscillate_cq15` | 0.38 | 4.22 | 0.09 | 0.64 | 5.40 | 0.12 | 97.8 / 97.8 | info | own (information): sdrk scalar |
 | `oscillate_cq15_scalar` | 4.22 | 15.95 | 0.26 | 5.40 | 16.78 | 0.32 | 97.8 / 75.5 | info | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample (512-entry table, linear interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
@@ -2044,11 +2044,11 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `fir_interpolate_short_scalar` | 26.55 | 27.28 | 0.97 | 20.01 | 29.90 | 0.67 | 143.1 / 143.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 8 (80 taps), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `fir_scalar` | 101.20 | 132.43 | 0.76 | 57.44 | 133.90 | 0.43 | 136.3 / 136.4 | info | CMSIS-DSP 1.18.0 arm_fir_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `resample` | 55.27 | 140.12 | 0.39 | 50.97 | 114.43 | 0.45 | 142.2 / 140.8 | release | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's rational_resampler_ccf calls it |
-| `resample_cq15` | 80.68 | 193.64 | 0.42 | 65.77 | 184.59 | 0.36 | exact / exact | info | own (information): sdrk scalar |
-| `resample_cq15_scalar` | 193.64 | 140.28 | 1.38 | 184.59 | 139.74 | 1.32 | exact / 78.2 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
+| `resample_cq15` | 80.68 | 196.00 | 0.41 | 65.77 | 175.00 | 0.38 | exact / exact | info | own (information): sdrk scalar |
+| `resample_cq15_scalar` | 196.00 | 140.28 | 1.40 | 175.00 | 139.74 | 1.25 | exact / 78.2 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `resample_real` | 32.36 | 109.41 | 0.30 | 29.37 | 85.87 | 0.34 | 142.3 / 142.1 | release | volk_32f_x2_dot_prod_32f_a per output as GNU Radio's rational_resampler_fff calls it |
-| `resample_real_q15` | 34.38 | 113.86 | 0.30 | 34.89 | 108.00 | 0.32 | exact / exact | info | own (information): sdrk scalar |
-| `resample_real_q15_scalar` | 113.86 | 70.14 | 1.62 | 108.00 | 69.87 | 1.55 | exact / 78.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
+| `resample_real_q15` | 34.38 | 116.46 | 0.30 | 34.89 | 102.66 | 0.34 | exact / exact | info | own (information): sdrk scalar |
+| `resample_real_q15_scalar` | 116.46 | 70.14 | 1.66 | 102.66 | 69.87 | 1.47 | exact / 78.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `resample_real_scalar` | 137.83 | 316.67 | 0.44 | 90.98 | 189.52 | 0.48 | 136.5 / 136.7 | info | liquid-dsp 1.8.3 rresamp_rrrf_create(3, 2, 32, h) and rresamp_rrrf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `resample_scalar` | 167.96 | 382.87 | 0.44 | 126.73 | 257.49 | 0.49 | 136.5 / 136.4 | info | liquid-dsp 1.8.3 rresamp_crcf_create(3, 2, 32, h) and rresamp_crcf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `mag` | 8.58 | 8.59 | 1.00 | 1.77 | 1.79 | 0.99 | 150.5 / 150.9 | release | volk_32fc_magnitude_32f |
@@ -2134,7 +2134,7 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `deinterleave` | 1.05 | 1.28 | 0.82 | 1.12 | 1.40 | 0.80 | exact / exact | release | volk_32fc_deinterleave_32f_x2 |
 | `deinterleave_cq15` | 0.53 | 0.65 | 0.82 | 0.57 | 0.71 | 0.80 | exact / exact | release | volk_16ic_deinterleave_16i_x2 |
 | `deinterleave_cq15_scalar` | 0.62 | 0.65 | 0.96 | 0.81 | 0.90 | 0.90 | exact / exact | info | VOLK 3.3.0 volk_16ic_deinterleave_16i_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon) |
-| `deinterleave_scalar` | 1.09 | 1.28 | 0.85 | 1.21 | 1.78 | 0.68 | exact / exact | info | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon) |
+| `deinterleave_scalar` | 1.51 | 1.28 | 1.18 | 2.57 | 1.78 | 1.45 | exact / exact | info | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon) |
 | `oscillate` | 7.31 | 35.40 | 0.21 | 3.79 | 23.70 | 0.16 | 150.6 / 141.7 | release | SLEEF 3.9.0 Sleef_sincosf_u10 of the angle (int32_t) p * 2 pi / 2^32 of a uint32_t phase counter, interleaved (advsimd, benches/refs/sleef-ops.c, -O3 -ffp-contract=off) |
 | `oscillate_cq15` | 3.82 | 7.74 | 0.49 | 3.29 | 9.05 | 0.36 | 97.8 / 97.8 | info | own (information): sdrk scalar |
 | `oscillate_cq15_scalar` | 7.74 | 51.51 | 0.15 | 9.05 | 45.00 | 0.20 | 97.8 / 75.5 | info | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample (512-entry table, linear interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
@@ -2374,11 +2374,11 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `fir_interpolate_short_scalar` | 15.33 | 19.73 | 0.78 | 19.90 | 20.01 | 0.99 | 143.1 / 143.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 8 (80 taps), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `fir_scalar` | 40.34 | 100.35 | 0.40 | 37.07 | 90.51 | 0.41 | 136.3 / 136.4 | info | CMSIS-DSP 1.18.0 arm_fir_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `resample` | 61.79 | 252.01 | 0.25 | 48.29 | 221.90 | 0.22 | 141.6 / 136.3 | info | volk_32fc_32f_dot_prod_32fc_a per output as GNU Radio's rational_resampler_ccf calls it |
-| `resample_cq15` | 35.95 | 226.10 | 0.16 | 39.00 | 300.15 | 0.13 | exact / exact | info | own (information): sdrk scalar |
-| `resample_cq15_scalar` | 226.10 | 154.51 | 1.46 | 300.15 | 139.48 | 2.15 | exact / 78.2 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
+| `resample_cq15` | 35.95 | 253.71 | 0.14 | 39.00 | 225.98 | 0.17 | exact / exact | info | own (information): sdrk scalar |
+| `resample_cq15_scalar` | 253.71 | 154.51 | 1.64 | 225.98 | 139.48 | 1.62 | exact / 78.2 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `resample_real` | 34.50 | 242.39 | 0.14 | 29.16 | 222.80 | 0.13 | 141.8 / 136.7 | info | volk_32f_x2_dot_prod_32f_a per output as GNU Radio's rational_resampler_fff calls it |
-| `resample_real_q15` | 28.46 | 163.06 | 0.17 | 27.19 | 188.68 | 0.14 | exact / exact | info | own (information): sdrk scalar |
-| `resample_real_q15_scalar` | 163.06 | 77.26 | 2.11 | 188.68 | 69.74 | 2.71 | exact / 78.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
+| `resample_real_q15` | 28.46 | 148.89 | 0.19 | 27.19 | 142.55 | 0.19 | exact / exact | info | own (information): sdrk scalar |
+| `resample_real_q15_scalar` | 148.89 | 77.26 | 1.93 | 142.55 | 69.74 | 2.04 | exact / 78.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `resample_real_scalar` | 94.03 | 282.87 | 0.33 | 87.68 | 258.65 | 0.34 | 136.5 / 136.7 | info | liquid-dsp 1.8.3 rresamp_rrrf_create(3, 2, 32, h) and rresamp_rrrf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `resample_scalar` | 120.96 | 283.13 | 0.43 | 115.38 | 258.54 | 0.45 | 136.5 / 136.4 | info | liquid-dsp 1.8.3 rresamp_crcf_create(3, 2, 32, h) and rresamp_crcf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `mag` | 1.27 | 1.30 | 0.98 | 0.58 | 0.89 | 0.65 | 150.5 / 150.5 | release | KFR 7.2.0 cabs(x) (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off) |
@@ -2464,7 +2464,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `deinterleave` | 0.58 | 1.46 | 0.40 | 0.59 | 1.38 | 0.43 | exact / exact | release | KFR 7.2.0 real(c), imag(c) of complex<float> (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off) |
 | `deinterleave_cq15` | 0.51 | 0.82 | 0.63 | 0.52 | 0.82 | 0.64 | exact / exact | release | KFR 7.2.0 real(c), imag(c) of complex<int16_t> (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off) |
 | `deinterleave_cq15_scalar` | 0.52 | 0.52 | 1.01 | 0.45 | 0.56 | 0.81 | exact / exact | info | VOLK 3.3.0 volk_16ic_deinterleave_16i_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, simd128) |
-| `deinterleave_scalar` | 2.02 | 0.65 | 3.14 | 2.04 | 0.78 | 2.61 | exact / exact | info | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, simd128) |
+| `deinterleave_scalar` | 2.17 | 0.65 | 3.36 | 2.05 | 0.78 | 2.63 | exact / exact | info | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, simd128) |
 | `oscillate` | 4.29 | 5.27 | 0.81 | 4.34 | 5.72 | 0.76 | 150.6 / 150.6 | info | own (information): sdrk scalar |
 | `oscillate_cq15` | 4.79 | 7.15 | 0.67 | 4.71 | 7.41 | 0.64 | 97.8 / 97.8 | info | own (information): sdrk scalar |
 | `oscillate_cq15_scalar` | 7.15 | 24.41 | 0.29 | 7.41 | 24.87 | 0.30 | 97.8 / 75.5 | info | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample (512-entry table, linear interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
@@ -2673,8 +2673,8 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `fir_interpolate_scalar` | 145.66 | 135.04 | 1.08 | 161.23 | 152.25 | 1.06 | 136.3 / 136.5 | release | CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 2, generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72) |
 | `fir_interpolate_short_scalar` | 25.50 | 27.22 | 0.94 | 27.71 | 29.84 | 0.93 | 143.1 / 143.0 | release | CMSIS-DSP 1.18.0 arm_fir_interpolate_f32 by 8 (80 taps), generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72) |
 | `fir_scalar` | 137.78 | 132.44 | 1.04 | 149.47 | 133.93 | 1.12 | 136.3 / 136.4 | dev | CMSIS-DSP 1.18.0 arm_fir_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72) |
-| `resample_cq15_scalar` | 194.89 | 140.59 | 1.39 | 190.45 | 140.29 | 1.36 | exact / 78.2 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72) |
-| `resample_real_q15_scalar` | 114.19 | 70.30 | 1.62 | 108.85 | 70.15 | 1.55 | exact / 78.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72) |
+| `resample_cq15_scalar` | 198.49 | 140.59 | 1.41 | 179.37 | 140.29 | 1.28 | exact / 78.2 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72) |
+| `resample_real_q15_scalar` | 117.05 | 70.30 | 1.67 | 104.17 | 70.15 | 1.49 | exact / 78.0 | info | CMSIS-DSP 1.18.0 arm_fir_interpolate_q15 by 3, the same outputs per sample (no rational resampler), generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72) |
 | `resample_real_scalar` | 118.65 | 318.08 | 0.37 | 140.55 | 252.71 | 0.56 | 136.5 / 136.7 | release | liquid-dsp 1.8.3 rresamp_rrrf_create(3, 2, 32, h) and rresamp_rrrf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `resample_scalar` | 187.64 | 324.00 | 0.58 | 230.13 | 324.74 | 0.71 | 136.5 / 136.4 | release | liquid-dsp 1.8.3 rresamp_crcf_create(3, 2, 32, h) and rresamp_crcf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `mag_q15_scalar` | 12.65 | 35.41 | 0.36 | 11.16 | 32.99 | 0.34 | 96.2 / 84.3 | release | CMSIS-DSP 1.18.0 arm_cmplx_mag_q15 (Q2.14, arm_sqrt_q31), generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72) |
@@ -2716,7 +2716,7 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `interleave_cq15_scalar` | 2.02 | 5.05 | 0.40 | 2.27 | 3.04 | 0.75 | exact / exact | release | VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic on int16 (VOLK has no 16-bit interleave), benches/refs/volk-generic.c (-O3 -ffp-contract=off, scalar-a72) |
 | `interleave_scalar` | 1.26 | 3.05 | 0.41 | 2.40 | 4.05 | 0.59 | exact / exact | release | VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, scalar-a72) |
 | `deinterleave_cq15_scalar` | 2.02 | 5.05 | 0.40 | 2.52 | 3.04 | 0.83 | exact / exact | release | VOLK 3.3.0 volk_16ic_deinterleave_16i_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, scalar-a72) |
-| `deinterleave_scalar` | 2.03 | 6.05 | 0.34 | 3.03 | 4.04 | 0.75 | exact / exact | release | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, scalar-a72) |
+| `deinterleave_scalar` | 1.51 | 6.05 | 0.25 | 2.57 | 4.04 | 0.64 | exact / exact | release | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, scalar-a72) |
 | `oscillate_cq15_scalar` | 7.74 | 51.51 | 0.15 | 9.05 | 45.00 | 0.20 | 97.8 / 75.5 | release | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample (512-entry table, linear interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72) |
 | `oscillate_scalar` | 7.33 | 54.98 | 0.13 | 8.55 | 46.40 | 0.18 | 150.6 / 140.8 | release | CMSIS-DSP 1.18.0 arm_sin_cos_f32 of the angle in degrees per sample (512-entry sine table, cubic Hermite interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72) |
 | `fft_1024_scalar` | 32.96 | 38.93 | 0.85 | 37.84 | 41.82 | 0.90 | 138.0 / 138.7 | release | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, scalar-a72) |

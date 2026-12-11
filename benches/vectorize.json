@@ -126,7 +126,11 @@
     "expect": "recursion"
   },
   "deinterleave C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "neon": "open item IO6e-11 (closed, D3518: the maintainer accepted the runs of pairs, which the loop vectorizer does not take at this level, for the proxy's paired loads; the SIMD path runs here)",
+      "simd128": "open item IO6e-11 (closed, D3518: the maintainer accepted the runs of pairs, which the loop vectorizer does not take at this level, for the proxy's paired loads; the SIMD path runs here)"
+    }
   },
   "deinterleave CQ15": {
     "expect": "vectorise"

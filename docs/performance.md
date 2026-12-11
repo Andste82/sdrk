@@ -593,10 +593,10 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `scale_cq15_scalar` | 4.77 | 3.78 | 1.26 | 4.02 | 3.65 | 1.10 | 93.7 / 87.6 | info | CMSIS-DSP 1.18.0 arm_scale_q15 (shift 0, truncating) on the 2 n values, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `scale_scalar` | 0.51 | 0.63 | 0.80 | 0.51 | 0.79 | 0.65 | 151.5 / 151.5 | info | CMSIS-DSP 1.18.0 arm_scale_f32 on the 2 n floats, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `add` | 0.51 | 0.70 | 0.72 | 0.56 | 0.79 | 0.71 | 151.0 / 151.0 | release | volk_32fc_x2_add_32fc |
-| `add_cq15` | 0.26 | 0.35 | 0.72 | 0.28 | 0.40 | 0.71 | exact / exact | release | volk_16i_x2_add_saturated_16i on the 2 n values |
+| `add_cq15` | 0.25 | 0.35 | 0.72 | 0.26 | 0.40 | 0.66 | exact / exact | release | volk_16i_x2_add_saturated_16i on the 2 n values |
 | `add_cq15_scalar` | 0.26 | 3.66 | 0.07 | 0.26 | 3.78 | 0.07 | exact / exact | info | CMSIS-DSP 1.18.0 arm_add_q15 on the 2 n values, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `add_real` | 0.26 | 0.36 | 0.71 | 0.28 | 0.40 | 0.70 | 151.0 / 151.0 | release | volk_32f_x2_add_32f |
-| `add_real_q15` | 0.13 | 0.18 | 0.71 | 0.14 | 0.20 | 0.70 | exact / exact | release | volk_16i_x2_add_saturated_16i |
+| `add_real_q15` | 0.13 | 0.18 | 0.70 | 0.13 | 0.20 | 0.65 | exact / exact | release | volk_16i_x2_add_saturated_16i |
 | `add_real_q15_scalar` | 0.14 | 1.83 | 0.07 | 0.14 | 1.89 | 0.07 | exact / exact | info | CMSIS-DSP 1.18.0 arm_add_q15, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `add_real_scalar` | 0.26 | 0.36 | 0.74 | 0.31 | 0.46 | 0.67 | 151.0 / 151.0 | info | CMSIS-DSP 1.18.0 arm_add_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `add_scalar` | 0.51 | 0.70 | 0.72 | 0.56 | 0.91 | 0.61 | 151.0 / 151.0 | info | CMSIS-DSP 1.18.0 arm_add_f32 on the 2 n floats, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
@@ -614,7 +614,7 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `interleave_scalar` | 0.51 | 0.52 | 0.98 | 0.61 | 0.64 | 0.94 | exact / exact | info | VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
 | `deinterleave` | 0.51 | 0.52 | 0.98 | 0.51 | 0.65 | 0.79 | exact / exact | release | volk_32fc_deinterleave_32f_x2 |
 | `deinterleave_cq15` | 0.34 | 1.52 | 0.23 | 0.40 | 0.89 | 0.45 | exact / exact | release | volk_16ic_deinterleave_16i_x2 |
-| `deinterleave_cq15_scalar` | 1.77 | 1.27 | 1.40 | 0.89 | 0.73 | 1.22 | exact / exact | info | VOLK 3.3.0 volk_16ic_deinterleave_16i_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
+| `deinterleave_cq15_scalar` | 1.77 | 1.27 | 1.40 | 0.90 | 0.73 | 1.22 | exact / exact | info | VOLK 3.3.0 volk_16ic_deinterleave_16i_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
 | `deinterleave_scalar` | 1.55 | 0.58 | 2.67 | 1.16 | 0.71 | 1.64 | exact / exact | info | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
 | `oscillate` | 3.09 | 36.86 | 0.08 | 3.02 | 28.44 | 0.11 | 150.6 / 141.7 | release | SLEEF 3.9.0 Sleef_sincosf_u10 of the angle (int32_t) p * 2 pi / 2^32 of a uint32_t phase counter, interleaved (sse2, benches/refs/sleef-ops.c, -O3 -ffp-contract=off) |
 | `oscillate_cq15` | 3.78 | 5.34 | 0.71 | 3.79 | 6.82 | 0.55 | 97.8 / 97.8 | info | own (information): sdrk scalar |
@@ -799,7 +799,7 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `convert_cq15_cs8_scalar` | 0.52 | 0.39 | 1.34 | 0.61 | 0.36 | 1.71 | exact / exact | info | CMSIS-DSP 1.18.0 arm_q7_to_q15, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `convert_cq15_cu8` | 0.26 | 0.39 | 0.67 | 0.32 | 0.39 | 0.81 | exact / exact | release | volk_8i_convert_16i on the bytes with the sign bit flipped (the CU8 conversion without its offset) |
 | `convert_cq15_cu8_scalar` | 0.65 | 0.39 | 1.68 | 0.84 | 0.36 | 2.34 | exact / exact | info | CMSIS-DSP 1.18.0 arm_q7_to_q15 on the bytes with the sign bit flipped (the CU8 conversion without its offset), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
-| `convert_cs16` | 0.53 | 0.78 | 0.68 | 0.54 | 0.96 | 0.56 | exact / exact | release | volk_16i_s32f_convert_32f |
+| `convert_cs16` | 0.52 | 0.78 | 0.67 | 0.52 | 0.96 | 0.54 | exact / exact | release | volk_16i_s32f_convert_32f |
 | `convert_cs16_scalar` | 0.53 | 0.78 | 0.68 | 0.53 | 0.84 | 0.63 | exact / exact | info | CMSIS-DSP 1.18.0 arm_q15_to_float, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `convert_cs8` | 0.53 | 0.89 | 0.59 | 0.54 | 0.77 | 0.70 | exact / exact | release | volk_8i_s32f_convert_32f |
 | `convert_cs8_scalar` | 3.56 | 1.14 | 3.12 | 2.17 | 0.83 | 2.62 | exact / exact | info | CMSIS-DSP 1.18.0 arm_q7_to_float, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
@@ -817,7 +817,7 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `convert_out_real_rs8_scalar` | 3.30 | 1.39 | 2.37 | 3.27 | 1.26 | 2.59 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
 | `convert_out_real_ru8` | 0.80 | 0.67 | 1.19 | 0.77 | 0.70 | 1.10 | 47.2 / 47.2 (contract trade) | release | volk_32f_s32f_x2_convert_8u |
 | `convert_out_real_ru8_scalar` | 4.17 | 1.42 | 2.94 | 4.04 | 1.36 | 2.97 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
-| `convert_real_rs16` | 0.27 | 0.39 | 0.69 | 0.28 | 0.49 | 0.57 | exact / exact | release | volk_16i_s32f_convert_32f |
+| `convert_real_rs16` | 0.27 | 0.39 | 0.68 | 0.27 | 0.49 | 0.55 | exact / exact | release | volk_16i_s32f_convert_32f |
 | `convert_real_rs16_scalar` | 0.28 | 0.39 | 0.71 | 0.27 | 0.42 | 0.65 | exact / exact | info | CMSIS-DSP 1.18.0 arm_q15_to_float, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `rotate` | 2.08 | 9.16 | 0.23 | 1.98 | 11.13 | 0.18 | 143.0 / 107.8 | info | volk_32fc_s32fc_x2_rotator2_32fc |
 | `rotate_cq15` | 2.45 | 9.55 | 0.26 | 2.66 | 10.37 | 0.26 | 91.2 / 91.2 | info | own (information): sdrk scalar |
@@ -922,10 +922,10 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `scale_cq15_scalar` | 1.16 | 1.78 | 0.65 | 1.27 | 1.65 | 0.77 | 93.7 / 87.6 | info | CMSIS-DSP 1.18.0 arm_scale_q15 (shift 0, truncating) on the 2 n values, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `scale_scalar` | 0.51 | 0.63 | 0.80 | 0.51 | 0.79 | 0.65 | 151.5 / 151.5 | info | CMSIS-DSP 1.18.0 arm_scale_f32 on the 2 n floats, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `add` | 0.51 | 0.70 | 0.72 | 0.56 | 0.79 | 0.71 | 151.0 / 151.0 | release | volk_32fc_x2_add_32fc |
-| `add_cq15` | 0.26 | 0.35 | 0.72 | 0.28 | 0.40 | 0.71 | exact / exact | release | volk_16i_x2_add_saturated_16i on the 2 n values |
+| `add_cq15` | 0.25 | 0.35 | 0.72 | 0.26 | 0.40 | 0.66 | exact / exact | release | volk_16i_x2_add_saturated_16i on the 2 n values |
 | `add_cq15_scalar` | 0.26 | 2.28 | 0.11 | 0.26 | 1.46 | 0.18 | exact / exact | info | CMSIS-DSP 1.18.0 arm_add_q15 on the 2 n values, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `add_real` | 0.26 | 0.36 | 0.71 | 0.28 | 0.40 | 0.70 | 151.0 / 151.0 | release | volk_32f_x2_add_32f |
-| `add_real_q15` | 0.13 | 0.18 | 0.71 | 0.14 | 0.20 | 0.70 | exact / exact | release | volk_16i_x2_add_saturated_16i |
+| `add_real_q15` | 0.13 | 0.18 | 0.70 | 0.13 | 0.20 | 0.65 | exact / exact | release | volk_16i_x2_add_saturated_16i |
 | `add_real_q15_scalar` | 0.14 | 1.14 | 0.12 | 0.14 | 0.73 | 0.19 | exact / exact | info | CMSIS-DSP 1.18.0 arm_add_q15, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `add_real_scalar` | 0.26 | 0.36 | 0.74 | 0.31 | 0.46 | 0.67 | 151.0 / 151.0 | info | CMSIS-DSP 1.18.0 arm_add_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `add_scalar` | 0.51 | 0.70 | 0.72 | 0.56 | 0.91 | 0.61 | 151.0 / 151.0 | info | CMSIS-DSP 1.18.0 arm_add_f32 on the 2 n floats, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
@@ -1252,10 +1252,10 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `scale_cq15_scalar` | 0.42 | 0.65 | 0.64 | 0.57 | 0.78 | 0.72 | 93.7 / 87.6 | info | CMSIS-DSP 1.18.0 arm_scale_q15 (shift 0, truncating) on the 2 n values, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `scale_scalar` | 0.26 | 0.27 | 0.95 | 0.20 | 0.29 | 0.68 | 151.5 / 151.5 | info | CMSIS-DSP 1.18.0 arm_scale_f32 on the 2 n floats, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `add` | 0.38 | 0.40 | 0.96 | 0.26 | 0.35 | 0.73 | 151.0 / 151.0 | release | volk_32fc_x2_add_32fc |
-| `add_cq15` | 0.19 | 0.20 | 0.95 | 0.13 | 0.18 | 0.74 | exact / exact | release | volk_16i_x2_add_saturated_16i on the 2 n values |
+| `add_cq15` | 0.19 | 0.20 | 0.95 | 0.11 | 0.18 | 0.62 | exact / exact | release | volk_16i_x2_add_saturated_16i on the 2 n values |
 | `add_cq15_scalar` | 0.20 | 1.03 | 0.19 | 0.11 | 1.03 | 0.11 | exact / exact | info | CMSIS-DSP 1.18.0 arm_add_q15 on the 2 n values, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `add_real` | 0.19 | 0.20 | 0.95 | 0.13 | 0.18 | 0.73 | 151.0 / 151.0 | release | volk_32f_x2_add_32f |
-| `add_real_q15` | 0.10 | 0.10 | 0.93 | 0.07 | 0.09 | 0.73 | exact / exact | release | volk_16i_x2_add_saturated_16i |
+| `add_real_q15` | 0.10 | 0.10 | 0.93 | 0.06 | 0.09 | 0.62 | exact / exact | release | volk_16i_x2_add_saturated_16i |
 | `add_real_q15_scalar` | 0.10 | 0.52 | 0.20 | 0.07 | 0.52 | 0.13 | exact / exact | info | CMSIS-DSP 1.18.0 arm_add_q15, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `add_real_scalar` | 0.20 | 0.20 | 0.98 | 0.13 | 0.18 | 0.75 | 151.0 / 151.0 | info | CMSIS-DSP 1.18.0 arm_add_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `add_scalar` | 0.39 | 0.40 | 0.98 | 0.26 | 0.35 | 0.74 | 151.0 / 151.0 | info | CMSIS-DSP 1.18.0 arm_add_f32 on the 2 n floats, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
@@ -1725,7 +1725,7 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `mag_q15` | 0.72 | 12.19 | 0.06 | 0.92 | 12.99 | 0.07 | 96.2 / 96.2 | release | KFR 7.2.0 round(sqrt(re^2 + im^2)) in float of complex<int16_t>, saturated (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off) |
 | `mag_q15_scalar` | 0.96 | 78.55 | 0.01 | 1.11 | 81.22 | 0.01 | 96.2 / 84.3 | info | CMSIS-DSP 1.18.0 arm_cmplx_mag_q15 (Q2.14, arm_sqrt_q31), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `mag_scalar` | 0.64 | 0.66 | 0.97 | 0.76 | 0.78 | 0.97 | 150.5 / 150.5 | info | CMSIS-DSP 1.18.0 arm_cmplx_mag_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
-| `mag_sq` | 0.29 | 0.36 | 0.82 | 0.16 | 0.26 | 0.62 | 149.0 / 149.0 | release | KFR 7.2.0 cabssqr(c) (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off) |
+| `mag_sq` | 0.22 | 0.36 | 0.62 | 0.29 | 0.26 | 1.09 | 149.0 / 149.0 | release | KFR 7.2.0 cabssqr(c) (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off) |
 | `mag_sq_q15` | 0.18 | 0.21 | 0.86 | 0.14 | 0.20 | 0.70 | 92.8 / 92.8 | info | own (information): sdrk scalar |
 | `mag_sq_q15_scalar` | 0.21 | 0.90 | 0.23 | 0.20 | 1.87 | 0.10 | 92.8 / 74.8 | info | CMSIS-DSP 1.18.0 arm_cmplx_mag_squared_q15 (Q3.13, truncating), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `mag_sq_scalar` | 0.25 | 0.31 | 0.83 | 1.14 | 0.27 | 4.17 | 149.0 / 149.0 | info | CMSIS-DSP 1.18.0 arm_cmplx_mag_squared_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
@@ -1782,10 +1782,10 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `scale_cq15_scalar` | 0.36 | 0.59 | 0.61 | 0.39 | 1.04 | 0.38 | 93.7 / 87.6 | info | CMSIS-DSP 1.18.0 arm_scale_q15 (shift 0, truncating) on the 2 n values, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `scale_scalar` | 0.26 | 0.27 | 0.96 | 1.65 | 0.29 | 5.76 | 151.5 / 151.5 | info | CMSIS-DSP 1.18.0 arm_scale_f32 on the 2 n floats, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `add` | 0.19 | 0.22 | 0.86 | 0.13 | 0.21 | 0.62 | 151.0 / 151.0 | release | KFR 7.2.0 a + b on the 2 n floats (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off) |
-| `add_cq15` | 0.11 | 0.11 | 0.95 | 0.07 | 0.11 | 0.63 | exact / exact | release | KFR 7.2.0 satadd(a, b) on the 2 n int16_t values (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off) |
+| `add_cq15` | 0.11 | 0.11 | 0.94 | 0.07 | 0.11 | 0.62 | exact / exact | release | KFR 7.2.0 satadd(a, b) on the 2 n int16_t values (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off) |
 | `add_cq15_scalar` | 0.11 | 0.52 | 0.22 | 0.07 | 1.03 | 0.07 | exact / exact | info | CMSIS-DSP 1.18.0 arm_add_q15 on the 2 n values, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `add_real` | 0.10 | 0.11 | 0.91 | 0.07 | 0.09 | 0.73 | 151.0 / 151.0 | release | volk_32f_x2_add_32f |
-| `add_real_q15` | 0.06 | 0.06 | 0.92 | 0.04 | 0.05 | 0.64 | exact / exact | release | KFR 7.2.0 satadd(a, b) on int16_t (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off) |
+| `add_real_q15` | 0.06 | 0.06 | 0.92 | 0.03 | 0.05 | 0.64 | exact / exact | release | KFR 7.2.0 satadd(a, b) on int16_t (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off) |
 | `add_real_q15_scalar` | 0.10 | 0.26 | 0.39 | 0.07 | 0.52 | 0.13 | exact / exact | info | CMSIS-DSP 1.18.0 arm_add_q15, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `add_real_scalar` | 0.26 | 0.20 | 1.28 | 1.14 | 0.18 | 6.42 | 151.0 / 151.0 | info | CMSIS-DSP 1.18.0 arm_add_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `add_scalar` | 0.50 | 0.40 | 1.28 | 2.15 | 0.35 | 6.12 | 151.0 / 151.0 | info | CMSIS-DSP 1.18.0 arm_add_f32 on the 2 n floats, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
@@ -1803,7 +1803,7 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `interleave_scalar` | 0.51 | 0.27 | 1.91 | 0.26 | 0.27 | 0.96 | exact / exact | info | VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
 | `deinterleave` | 0.20 | 0.27 | 0.73 | 0.13 | 0.27 | 0.49 | exact / exact | release | volk_32fc_deinterleave_32f_x2 |
 | `deinterleave_cq15` | 0.10 | 1.97 | 0.05 | 0.13 | 2.75 | 0.05 | exact / exact | release | KFR 7.2.0 real(c), imag(c) of complex<int16_t> (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off) |
-| `deinterleave_cq15_scalar` | 0.13 | 0.20 | 0.68 | 0.26 | 0.27 | 0.97 | exact / exact | info | VOLK 3.3.0 volk_16ic_deinterleave_16i_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
+| `deinterleave_cq15_scalar` | 0.13 | 0.20 | 0.68 | 0.26 | 0.27 | 0.98 | exact / exact | info | VOLK 3.3.0 volk_16ic_deinterleave_16i_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
 | `deinterleave_scalar` | 0.20 | 0.39 | 0.50 | 0.13 | 0.27 | 0.49 | exact / exact | info | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
 | `oscillate` | 0.65 | 6.46 | 0.10 | 1.12 | 8.59 | 0.13 | 150.6 / 141.7 | release | SLEEF 3.9.0 Sleef_sincosf_u10 of the angle (int32_t) p * 2 pi / 2^32 of a uint32_t phase counter, interleaved (avx512f, benches/refs/sleef-ops.c, -O3 -ffp-contract=off) |
 | `oscillate_cq15` | 0.38 | 4.22 | 0.09 | 0.64 | 5.40 | 0.12 | 97.8 / 97.8 | info | own (information): sdrk scalar |
@@ -2052,7 +2052,7 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `resample_real_scalar` | 137.83 | 316.67 | 0.44 | 90.98 | 189.52 | 0.48 | 136.5 / 136.7 | info | liquid-dsp 1.8.3 rresamp_rrrf_create(3, 2, 32, h) and rresamp_rrrf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `resample_scalar` | 167.96 | 382.87 | 0.44 | 126.73 | 257.49 | 0.49 | 136.5 / 136.4 | info | liquid-dsp 1.8.3 rresamp_crcf_create(3, 2, 32, h) and rresamp_crcf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `mag` | 8.58 | 8.59 | 1.00 | 1.77 | 1.79 | 0.99 | 150.5 / 150.9 | release | volk_32fc_magnitude_32f |
-| `mag_q15` | 9.91 | 9.10 | 1.09 | 3.79 | 3.68 | 1.03 | 96.2 / 96.2 | release | volk_16ic_magnitude_16i |
+| `mag_q15` | 5.66 | 9.10 | 0.62 | 3.29 | 3.68 | 0.89 | 96.2 / 96.2 | release | volk_16ic_magnitude_16i |
 | `mag_q15_scalar` | 9.88 | 35.41 | 0.28 | 4.07 | 32.99 | 0.12 | 96.2 / 84.3 | info | CMSIS-DSP 1.18.0 arm_cmplx_mag_q15 (Q2.14, arm_sqrt_q31), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `mag_scalar` | 8.61 | 8.82 | 0.98 | 1.77 | 2.04 | 0.87 | 150.5 / 150.5 | info | CMSIS-DSP 1.18.0 arm_cmplx_mag_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `mag_sq` | 1.28 | 1.78 | 0.72 | 0.91 | 1.53 | 0.60 | 149.0 / 149.0 | release | volk_32fc_magnitude_squared_32f |
@@ -2340,7 +2340,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `convert_real_rs16` | 0.33 | 0.70 | 0.47 | 0.33 | 0.79 | 0.42 | exact / exact | release | KFR 7.2.0 cast<float>(in) * (1 / 32768) (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off) |
 | `convert_real_rs16_scalar` | 1.52 | 1.45 | 1.05 | 2.19 | 2.19 | 1.00 | exact / exact | info | CMSIS-DSP 1.18.0 arm_q15_to_float, generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `rotate` | 1.63 | 10.13 | 0.16 | 1.71 | 10.17 | 0.17 | 143.0 / 107.8 | info | volk_32fc_s32fc_x2_rotator2_32fc |
-| `rotate_cq15` | 7.56 | 7.03 | 1.08 | 6.18 | 8.65 | 0.71 | 91.2 / 91.2 | info | own (information): sdrk scalar |
+| `rotate_cq15` | 4.75 | 7.03 | 0.68 | 4.59 | 8.65 | 0.53 | 91.2 / 91.2 | info | own (information): sdrk scalar |
 | `rotate_cq15_scalar` | 7.03 | 36.25 | 0.19 | 8.65 | 36.98 | 0.23 | 91.2 / 70.9 | info | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample, arm_cmplx_mult_cmplx_q15 and the shift to Q15 per 64 samples, generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `rotate_scalar` | 4.54 | 10.47 | 0.43 | 5.31 | 11.17 | 0.48 | 145.8 / 107.8 | info | GNU Radio gr::blocks::rotator::rotate (scalar, renormalised every 512 samples; gr-rotator.c, generic compiler flags) |
 | `scramble_block` | 5.49 | 5.49 | 1.00 | 7.42 | 7.42 | 1.00 | exact / exact | info | own (information): sdrk scalar |
@@ -2382,7 +2382,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `resample_real_scalar` | 94.03 | 282.87 | 0.33 | 87.68 | 258.65 | 0.34 | 136.5 / 136.7 | info | liquid-dsp 1.8.3 rresamp_rrrf_create(3, 2, 32, h) and rresamp_rrrf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `resample_scalar` | 120.96 | 283.13 | 0.43 | 115.38 | 258.54 | 0.45 | 136.5 / 136.4 | info | liquid-dsp 1.8.3 rresamp_crcf_create(3, 2, 32, h) and rresamp_crcf_execute_block (firpfb of 3 branches of 64 taps, portable dot product, benches/refs/liquid-rresamp.c, -O3 -ffp-contract=off; 4095 of the 4096 outputs) |
 | `mag` | 1.27 | 1.30 | 0.98 | 0.58 | 0.89 | 0.65 | 150.5 / 150.5 | release | KFR 7.2.0 cabs(x) (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off) |
-| `mag_q15` | 3.40 | 5.44 | 0.63 | 2.90 | 7.11 | 0.41 | 96.2 / 96.2 | info | volk_16ic_magnitude_16i |
+| `mag_q15` | 1.91 | 5.44 | 0.35 | 1.52 | 7.11 | 0.21 | 96.2 / 96.2 | info | volk_16ic_magnitude_16i |
 | `mag_q15_scalar` | 2.51 | 83.68 | 0.03 | 2.47 | 93.76 | 0.03 | 96.2 / 84.3 | info | CMSIS-DSP 1.18.0 arm_cmplx_mag_q15 (Q2.14, arm_sqrt_q31), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `mag_scalar` | 1.91 | 2.53 | 0.76 | 1.62 | 2.27 | 0.71 | 150.5 / 150.5 | info | CMSIS-DSP 1.18.0 arm_cmplx_mag_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `mag_sq` | 0.39 | 0.86 | 0.45 | 0.43 | 0.85 | 0.51 | 149.0 / 149.0 | release | KFR 7.2.0 cabssqr(c) (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off) |
@@ -2462,8 +2462,8 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `interleave_cq15_scalar` | 0.28 | 0.33 | 0.84 | 0.27 | 0.39 | 0.69 | exact / exact | info | VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic on int16 (VOLK has no 16-bit interleave), benches/refs/volk-generic.c (-O3 -ffp-contract=off, simd128) |
 | `interleave_scalar` | 2.02 | 0.65 | 3.13 | 1.90 | 0.78 | 2.43 | exact / exact | info | VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, simd128) |
 | `deinterleave` | 0.58 | 1.46 | 0.40 | 0.59 | 1.38 | 0.43 | exact / exact | release | KFR 7.2.0 real(c), imag(c) of complex<float> (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off) |
-| `deinterleave_cq15` | 0.51 | 0.82 | 0.63 | 0.52 | 0.82 | 0.64 | exact / exact | release | KFR 7.2.0 real(c), imag(c) of complex<int16_t> (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off) |
-| `deinterleave_cq15_scalar` | 0.52 | 0.52 | 1.01 | 0.45 | 0.56 | 0.81 | exact / exact | info | VOLK 3.3.0 volk_16ic_deinterleave_16i_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, simd128) |
+| `deinterleave_cq15` | 0.40 | 0.82 | 0.48 | 0.40 | 0.82 | 0.49 | exact / exact | release | KFR 7.2.0 real(c), imag(c) of complex<int16_t> (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off) |
+| `deinterleave_cq15_scalar` | 0.52 | 0.52 | 1.00 | 0.45 | 0.56 | 0.81 | exact / exact | info | VOLK 3.3.0 volk_16ic_deinterleave_16i_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, simd128) |
 | `deinterleave_scalar` | 2.17 | 0.65 | 3.36 | 2.05 | 0.78 | 2.63 | exact / exact | info | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, simd128) |
 | `oscillate` | 4.29 | 5.27 | 0.81 | 4.34 | 5.72 | 0.76 | 150.6 / 150.6 | info | own (information): sdrk scalar |
 | `oscillate_cq15` | 4.79 | 7.15 | 0.67 | 4.71 | 7.41 | 0.64 | 97.8 / 97.8 | info | own (information): sdrk scalar |
@@ -2541,7 +2541,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `gauss_noise_f32_fastnoise` | 6.90 | 4.44 | 1.55 | 8.08 | 8.10 | 1.00 | exact / exact | info | GNU Radio fastnoise_source_f, amplitude sigma (benches/refs/gr-fastnoise.c, main at ec1bf15: one xoroshiro128+ draw and a copy from a pool of 8192 precomputed values per sample, no normal mapping, no random access; reference does less work; -O3) |
 | `gauss_noise_f32_scalar` | 8.09 | 113.11 | 0.07 | 9.24 | 121.73 | 0.08 | exact / exact | info | liquid-dsp 1.8.3 randnf times sigma (libc rand(), f32 Box-Muller with sqrtf, logf and sinf; no random access, no bit-exact sequence; reference does different work; -O3) |
 | `gauss_noise_f32_ziggurat` | 6.90 | 43.66 | 0.16 | 8.08 | 50.61 | 0.16 | exact / exact | info | rand_distr 0.5.1 StandardNormal as f32 times sigma over rand 0.9.5 SmallRng (Ziggurat in f64 with rejection: a variable number of draws per value, no random access, no bit-exact sequence across platforms; reference does different work) |
-| `gauss_noise_q15` | 9.68 | 13.03 | 0.74 | 11.27 | 10.81 | 1.04 | exact / exact | info | own (information): sdrk scalar |
+| `gauss_noise_q15` | 9.68 | 13.03 | 0.74 | 10.58 | 10.81 | 0.98 | exact / exact | info | own (information): sdrk scalar |
 | `gauss_noise_q15_scalar` | 13.03 | 13.03 | 1.00 | 10.81 | 10.81 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `halfband_decimate` | 11.71 | 85.01 | 0.14 | 10.01 | 79.67 | 0.13 | 142.6 / 142.1 | info | liquid-dsp 1.8.3 resamp2_crcf_decim_execute (dotprod_crcf) with its portable dot product (-O3 -ffp-contract=off, simd128) |
 | `halfband_decimate_cq15` | 11.53 | 16.30 | 0.71 | 13.26 | 18.60 | 0.71 | exact / exact | info | own (information): sdrk scalar |

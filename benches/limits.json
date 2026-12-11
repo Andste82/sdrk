@@ -34,8 +34,7 @@
       "status": "release"
     },
     "sse4.2": {
-      "status": "release",
-      "cycle_waiver": "slower than its scalar on the counter-model since IO6e-6 (D3514): 0.53 / 0.54 against 0.53 / 0.53 cycles per sample on `skylake` / `znver2` (CI run 48423497116; 1.00 / 1.02): the scalar's signed conversion to `f32` in runs of pairs vectorises to a loop as fast as the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6e, round O7); open item IO6e-10"
+      "status": "release"
     },
     "avx2": {
       "status": "release"
@@ -48,7 +47,7 @@
     },
     "neon": {
       "status": "release",
-      "cycle_waiver": "slower than its scalar on the reference model since IO6e-6 (D3514): 1.35 / 1.08 against 1.32 / 1.19 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 48423497116; 1.02 / 0.91): the scalar's signed conversion to `f32` in runs of pairs vectorises to a loop as fast as the hand-written path on `cortex-a72`; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6e, round O7); open item IO6e-10"
+      "cycle_waiver": "slower than its scalar on the reference model since IO6e-6 (D3514): 1.35 / 1.08 against 1.32 / 1.19 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 48423497116; 1.02 / 0.91): the scalar's signed conversion to `f32` in runs of pairs vectorises to a loop as fast as the hand-written path on `cortex-a72`; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6e, round O7); open item IO6e-10; open in round O7 as IO7-3 (D3530)"
     },
     "simd128": {
       "status": "release"
@@ -82,8 +81,7 @@
       "status": "release"
     },
     "sse4.2": {
-      "status": "release",
-      "cycle_waiver": "slower than its scalar on the counter-model since IO6e-6 (D3514): 0.27 / 0.28 against 0.28 / 0.27 cycles per sample on `skylake` / `znver2` (CI run 48423497116; 0.99 / 1.01): the scalar's signed conversion to `f32` in runs of pairs vectorises to a loop as fast as the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6e, round O7); open item IO6e-10"
+      "status": "release"
     },
     "avx2": {
       "status": "release"
@@ -96,7 +94,7 @@
     },
     "neon": {
       "status": "release",
-      "cycle_waiver": "slower than its scalar on the reference model since IO6e-6 (D3514): 0.69 / 0.56 against 0.68 / 0.62 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 48423497116; 1.02 / 0.90): the scalar's signed conversion to `f32` in runs of pairs vectorises to a loop as fast as the hand-written path on `cortex-a72`; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6e, round O7); open item IO6e-10"
+      "cycle_waiver": "slower than its scalar on the reference model since IO6e-6 (D3514): 0.69 / 0.56 against 0.68 / 0.62 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 48423497116; 1.02 / 0.90): the scalar's signed conversion to `f32` in runs of pairs vectorises to a loop as fast as the hand-written path on `cortex-a72`; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6e, round O7); open item IO6e-10; open in round O7 as IO7-3 (D3530)"
     },
     "simd128": {
       "status": "release"
@@ -143,7 +141,7 @@
     },
     "neon": {
       "status": "release",
-      "cycle_waiver": "slower than its scalar on the counter-model since step 2 of O6c: 0.61 / 0.61 against 0.66 / 0.59 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 47906534228; 0.92 / 1.03): the scalar's blocks of four bytes (D3450) vectorise to a loop that is faster on `cortex-a76`; switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO6c-3"
+      "cycle_waiver": "slower than its scalar on the counter-model since step 2 of O6c: 0.61 / 0.61 against 0.66 / 0.59 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 47906534228; 0.92 / 1.03): the scalar's blocks of four bytes (D3450) vectorise to a loop that is faster on `cortex-a76`; switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO6c-3; open in round O7 as IO7-3 (D3530)"
     },
     "simd128": {
       "status": "release"
@@ -355,8 +353,7 @@
     },
     "simd128": {
       "status": "info",
-      "waiver": "no established fixed-point rotator exists to compare with (VOLK and GNU Radio rotate in float only, CMSIS-DSP has no NCO, IPP is not available), so the comparison with our own scalar is information (D32), and so is CMSIS-DSP's scalar composition (`arm_cos_q15`/`arm_sin_q15` per sample, `arm_cmplx_mult_cmplx_q15`) shown beside it; the branch is judged by its efficiency (simulated cycles against the port bound in `cargo measure rotate_cq15`)",
-      "cycle_waiver": "the SIMD path needs more cycles than its scalar at `simd128` on `znver3` (on `alderlake` it is faster): 7.56 / 6.18 against 7.03 / 8.65 cycles per sample on `znver3` / `alderlake` (CI run 47784730250); fixed point at `simd128` is judged again since O6b (D3411); the cause found in round O4 (CI run 46405405370): slower on `znver3` only: the phase table lookups are gathered lane by lane (`vpextrd`, `vpinsrd`, scalar loads; wasm has no gather) (hot loops of `cargo xtask wasm-cycles` with `SDRK_MCA_DEBUG=2`); not optimised in O6b (the maintainer's rule of 2026-12-05), open item IO6-8"
+      "waiver": "no established fixed-point rotator exists to compare with (VOLK and GNU Radio rotate in float only, CMSIS-DSP has no NCO, IPP is not available), so the comparison with our own scalar is information (D32), and so is CMSIS-DSP's scalar composition (`arm_cos_q15`/`arm_sin_q15` per sample, `arm_cmplx_mult_cmplx_q15`) shown beside it; the branch is judged by its efficiency (simulated cycles against the port bound in `cargo measure rotate_cq15`)"
     }
   },
   "rotate_scalar": {
@@ -779,8 +776,7 @@
       "status": "release"
     },
     "avx512": {
-      "status": "release",
-      "cycle_waiver": "slower than its scalar on the reference model since step 2 of O6c: 0.29 / 0.16 against 0.25 / 1.14 cycles per sample on `znver4` / `sapphirerapids` (CI run 47906534228; 1.16 / 0.14): the scalar's blocks of sixteen samples (D3450) vectorise to a faster loop on the reference model than the SIMD path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO6c-3"
+      "status": "release"
     },
     "neon": {
       "status": "release"
@@ -1609,13 +1605,11 @@
       "status": "release"
     },
     "neon": {
-      "status": "release",
-      "cycle_waiver": "a tie with its own scalar in simulated cycles, accepted by the maintainer (decision D333): 9.95 / 9.94 cycles per sample of the scalar on `cortex-a72` (9.952 / 9.943, 1.001; 3.79 / 4.07 on `cortex-a76`), both loops bound by the throughput of the vector square root on that model; kept with open item I30-4"
+      "status": "release"
     },
     "simd128": {
       "status": "info",
-      "waiver": "VOLK's wasm32 build holds only its portable `generic` protokernels (D12), compiled with `-msimd128`: no SIMD reference of the level (D32), so the comparison is information and the entry is judged by its efficiency, as `channelize` and `xcorr_fft` at this level (the maintainer's decision D2623; the maintainer's measurement order of 2026-11-24, D2768)",
-      "cycle_waiver": "the SIMD path needs more cycles than its scalar at `simd128`: 3.40 / 2.90 against 2.51 / 2.47 cycles per sample on `znver3` / `alderlake` (CI run 47784730250); fixed point at `simd128` is judged again since O6b (D3411); the cause found in round O4 (CI run 46405405370): the unrolled SIMD body is bound by latency (865 cycles per iteration against a port bound of 320 on `znver3`, with `vsqrtps`), the auto-vectorised scalar loop is not (hot loops of `cargo xtask wasm-cycles` with `SDRK_MCA_DEBUG=2`); not optimised in O6b (the maintainer's rule of 2026-12-05), open item IO6-8"
+      "waiver": "VOLK's wasm32 build holds only its portable `generic` protokernels (D12), compiled with `-msimd128`: no SIMD reference of the level (D32), so the comparison is information and the entry is judged by its efficiency, as `channelize` and `xcorr_fft` at this level (the maintainer's decision D2623; the maintainer's measurement order of 2026-11-24, D2768)"
     }
   },
   "agc": {
@@ -1888,7 +1882,7 @@
     "simd128": {
       "status": "info",
       "waiver": "`biquad` `CQ15` has no equivalent SIMD reference (KFR, CMSIS-DSP, IPP and VOLK have no SIMD Q15 biquad); the comparison is our own scalar, which is not a fair gate for a SIMD branch, so the entry is information only (D21); the scalar itself is gated against CMSIS-DSP (`biquad_cq15_scalar`)",
-      "cycle_waiver": "the SIMD path needs more cycles than its scalar at `simd128`: 30.61 / 44.30 against 20.91 / 22.28 cycles per sample on `znver3` / `alderlake` (CI run 47784730250); fixed point at `simd128` is judged again since O6b (D3411); the cause found in round O4 (CI run 46405405370): the SIMD path computes the recursion in `f64x2` with explicit rounding and saturation (`vroundpd`, `vminpd` / `vmaxpd`, NaN checks) and is bound by latency (493 cycles per iteration against a port bound of 214 on `znver3`), where the scalar runs integer multiply-adds (hot loops of `cargo xtask wasm-cycles` with `SDRK_MCA_DEBUG=2`); not optimised in O6b (the maintainer's rule of 2026-12-05), open item IO6-8"
+      "cycle_waiver": "the SIMD path needs more cycles than its scalar at `simd128`: 30.61 / 44.30 against 20.91 / 22.28 cycles per sample on `znver3` / `alderlake` (CI run 47784730250); fixed point at `simd128` is judged again since O6b (D3411); the cause found in round O4 (CI run 46405405370): the SIMD path computes the recursion in `f64x2` with explicit rounding and saturation (`vroundpd`, `vminpd` / `vmaxpd`, NaN checks) and is bound by latency (493 cycles per iteration against a port bound of 214 on `znver3`), where the scalar runs integer multiply-adds (hot loops of `cargo xtask wasm-cycles` with `SDRK_MCA_DEBUG=2`); not optimised in O6b (the maintainer's rule of 2026-12-05), open item IO6-8; open in round O7 as IO7-2 (D3530)"
     }
   },
   "biquad_real": {
@@ -1938,12 +1932,12 @@
     "neon": {
       "status": "info",
       "waiver": "`biquad_real` `Q15` has no equivalent SIMD reference (KFR, CMSIS-DSP, IPP and VOLK have no SIMD Q15 biquad); the comparison is our own scalar, which is not a fair gate for a SIMD branch, so the entry is information only (D21); the scalar itself is gated against CMSIS-DSP (`biquad_real_q15_scalar`)",
-      "cycle_waiver": "slower than its scalar since step 1 of O6c: 14.22 / 12.90 against 13.09 / 12.08 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 47938919874; 1.09 / 1.07): the scalar Q15 cascade takes 32-bit products widened to 64 bits (D3464); switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO6c-5"
+      "cycle_waiver": "slower than its scalar since step 1 of O6c: 14.22 / 12.90 against 13.09 / 12.08 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 47938919874; 1.09 / 1.07): the scalar Q15 cascade takes 32-bit products widened to 64 bits (D3464); switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO6c-5; open in round O7 as IO7-2 (D3530)"
     },
     "simd128": {
       "status": "info",
       "waiver": "`biquad_real` `Q15` has no equivalent SIMD reference (KFR, CMSIS-DSP, IPP and VOLK have no SIMD Q15 biquad); the comparison is our own scalar, which is not a fair gate for a SIMD branch, so the entry is information only (D21); the scalar itself is gated against CMSIS-DSP (`biquad_real_q15_scalar`)",
-      "cycle_waiver": "the SIMD path needs more cycles than its scalar at `simd128`: 26.83 / 44.26 against 11.14 / 12.20 cycles per sample on `znver3` / `alderlake` (CI run 47784730250); fixed point at `simd128` is judged again since O6b (D3411); the cause found in round O4 (CI run 46405405370): the SIMD path computes the recursion in `f64x2` with explicit rounding and saturation (`vroundpd`, `vminpd` / `vmaxpd`, NaN checks) and is bound by latency (426 cycles per iteration against a port bound of 105 on `znver3`), where the scalar runs integer multiply-adds (hot loops of `cargo xtask wasm-cycles` with `SDRK_MCA_DEBUG=2`); not optimised in O6b (the maintainer's rule of 2026-12-05), open item IO6-8"
+      "cycle_waiver": "the SIMD path needs more cycles than its scalar at `simd128`: 26.83 / 44.26 against 11.14 / 12.20 cycles per sample on `znver3` / `alderlake` (CI run 47784730250); fixed point at `simd128` is judged again since O6b (D3411); the cause found in round O4 (CI run 46405405370): the SIMD path computes the recursion in `f64x2` with explicit rounding and saturation (`vroundpd`, `vminpd` / `vmaxpd`, NaN checks) and is bound by latency (426 cycles per iteration against a port bound of 105 on `znver3`), where the scalar runs integer multiply-adds (hot loops of `cargo xtask wasm-cycles` with `SDRK_MCA_DEBUG=2`); not optimised in O6b (the maintainer's rule of 2026-12-05), open item IO6-8; open in round O7 as IO7-2 (D3530)"
     }
   },
   "biquad_scalar": {
@@ -4181,16 +4175,13 @@
   },
   "add_cq15": {
     "sse2": {
-      "status": "release",
-      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.26 / 0.28 against 0.26 / 0.26 cycles per sample on `skylake` / `znver2` (0.98 / 1.07) (CI run 48087456982): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
+      "status": "release"
     },
     "sse4.2": {
-      "status": "release",
-      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.26 / 0.28 against 0.26 / 0.26 cycles per sample on `skylake` / `znver2` (0.98 / 1.07) (CI run 48087456982): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
+      "status": "release"
     },
     "avx2": {
-      "status": "release",
-      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.19 / 0.13 against 0.20 / 0.11 cycles per sample on `znver3` / `alderlake` (0.98 / 1.16) (CI run 48087456982): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
+      "status": "release"
     },
     "avx2-runtime": {
       "status": "release"
@@ -4200,7 +4191,7 @@
     },
     "neon": {
       "status": "release",
-      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.70 / 0.70 against 0.65 / 0.68 cycles per sample on `cortex-a72` / `cortex-a76` (1.06 / 1.02) (CI run 48087456982): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
+      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.70 / 0.70 against 0.65 / 0.68 cycles per sample on `cortex-a72` / `cortex-a76` (1.06 / 1.02) (CI run 48087456982): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1; open in round O7 as IO7-1 (D3530)"
     },
     "simd128": {
       "status": "release"
@@ -4247,7 +4238,7 @@
     },
     "neon": {
       "status": "release",
-      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.35 / 0.35 against 0.34 / 0.36 cycles per sample on `cortex-a72` / `cortex-a76` (1.03 / 0.96) (CI run 48087456982): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
+      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.35 / 0.35 against 0.34 / 0.36 cycles per sample on `cortex-a72` / `cortex-a76` (1.03 / 0.96) (CI run 48087456982): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1; open in round O7 as IO7-1 (D3530)"
     },
     "simd128": {
       "status": "release"
@@ -4365,8 +4356,7 @@
       "status": "release"
     },
     "simd128": {
-      "status": "release",
-      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.51 / 0.52 against 0.52 / 0.45 cycles per sample on `znver3` / `alderlake` (0.99 / 1.15) (CI run 48087456982): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1"
+      "status": "release"
     }
   },
   "add_scalar": {
@@ -6042,7 +6032,7 @@
     "neon": {
       "status": "info",
       "waiver": "`qam_soft_bits_qam16` is the kernel `qam_soft_bits` (M44 §2, I44-1, D1412) with 16-QAM: per input symbol the 4 piecewise-linear max-log soft bits, with a hand-written SIMD path per level (D1414), bit-exact with the scalar; compared with GNU Radio's `constellation_soft_decoder_cf` with `calc_soft_dec` (the exact log-likelihood ratio over all points with `expf` and `logf`, npwr 1) (issue #169, D2549), as information: the reference does different work (a closed-form max-log on the integer grid against a search over all `M` points or a table, and different soft-bit scales and, for liquid, labelling), no library has a SIMD soft decoder, so the comparison is the library's scalar code against our entry at every level; our scalar is information too; the other references have their own entries (`qam_soft_bits_qam16_lut`, `qam_soft_bits_qam16_liquid`)",
-      "cycle_waiver": "slower than its scalar since the scalar entry of O6c step 3 (D3466, D3469): 3.04 / 2.03 against 3.03 / 2.03 cycles per symbol on `cortex-a72` / `cortex-a76` (CI run 47953938615; 1.00 / 1.00): LLVM vectorises the scalar's closed-form max-log as well as the hand-written NEON path of D1414; switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO6c-7"
+      "cycle_waiver": "slower than its scalar since the scalar entry of O6c step 3 (D3466, D3469): 3.04 / 2.03 against 3.03 / 2.03 cycles per symbol on `cortex-a72` / `cortex-a76` (CI run 47953938615; 1.00 / 1.00): LLVM vectorises the scalar's closed-form max-log as well as the hand-written NEON path of D1414; switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO6c-7; open in round O7 as IO7-4 (D3530)"
     },
     "simd128": {
       "status": "info",
@@ -7722,8 +7712,7 @@
     },
     "simd128": {
       "status": "info",
-      "waiver": "`gauss_noise_q15` is the kernel `gauss_noise` (M48) with `Q15` output, 4096 samples per call: per sample one PCG32 draw, the inverse CDF of the 1024-entry Q17 table and the R7 rounding of `zq · 2^-17 · sigma`, with a lane-parallel SIMD path per level, bit-exact with the scalar. No library makes `Q15` Gaussian noise (liquid-dsp and GNU Radio have float generators only), so the comparison is our own scalar, reported as information (cycles and instructions per output sample); the paths must not be slower than the scalar (D321)",
-      "cycle_waiver": "the SIMD path needs more cycles than its scalar at `simd128` on `alderlake` (on `znver3` it is faster): 9.68 / 11.27 against 13.03 / 10.81 cycles per sample on `znver3` / `alderlake` (CI run 47784730250); fixed point at `simd128` is judged again since O6b (D3411); the cause found in round O4 (CI run 46405405370): the generator runs in 64-bit lanes: `i64x2.mul` has no AVX2 instruction and Cranelift writes it as `vpmuludq`, shift and add sequences (28 `vpmuludq` in the hot loop), where the scalar uses scalar `imul` (hot loops of `cargo xtask wasm-cycles` with `SDRK_MCA_DEBUG=2`); not optimised in O6b (the maintainer's rule of 2026-12-05), open item IO6-8"
+      "waiver": "`gauss_noise_q15` is the kernel `gauss_noise` (M48) with `Q15` output, 4096 samples per call: per sample one PCG32 draw, the inverse CDF of the 1024-entry Q17 table and the R7 rounding of `zq · 2^-17 · sigma`, with a lane-parallel SIMD path per level, bit-exact with the scalar. No library makes `Q15` Gaussian noise (liquid-dsp and GNU Radio have float generators only), so the comparison is our own scalar, reported as information (cycles and instructions per output sample); the paths must not be slower than the scalar (D321)"
     }
   },
   "noise_block": {

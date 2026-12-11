@@ -163,7 +163,7 @@ On 2026-12-11 every open item of O6b to O6e was checked against the later decisi
 | IO6-8 | Round O7 |
 | IO6-9 | Closed: the maintainer keeps the contracts (2026-12-08), the order of the `f32` sums |
 | IO6-10 | Stays open: scalar code, causes of D3491, no form in O6d or O6e; a later scalar round |
-| IO6-12 | Closed: D3467, the dead variant stays |
+| IO6-12 | Round O7: the maintainer's decision of 2026-12-11 (option B), the dead variant removed and the 16-QAM decision of `equalize_qam16` written explicitly in its SIMD paths |
 | IO6-13 | Stays open: waits for the embedded round (D3468) |
 | IO6c-1 | Closed, superseded: IO6d-2 to IO6d-4, then IO6e-5 to IO6e-7, closed by D3515 to D3517 |
 | IO6c-2 | Closed: the maintainer keeps the contracts (2026-12-08), the rounding with saturation |
@@ -176,4 +176,4 @@ On 2026-12-11 every open item of O6b to O6e was checked against the later decisi
 | IO6d-8 | Stays open: counter-model gaps of scalar code; the maintainer accepts them, or a later scalar round |
 | IO6e-10 | Round O7 |
 
-Round O7 takes IO6-8, IO6c-3, IO6c-5, IO6c-7 (a), IO6d-1 and IO6e-10 with the 19 `cycle_waiver` entries of the table above that name them, and `mag_q15` at `neon` (I30-4). The O6 series is closed; IO6-3, IO6-10, IO6-13 and IO6d-8 stay open outside it for the reasons above.
+Round O7 takes IO6-8, IO6-12 (option B), IO6c-3, IO6c-5, IO6c-7 (a), IO6d-1 and IO6e-10 with the 19 `cycle_waiver` entries of the table above that name them, and `mag_q15` at `neon` (I30-4). The O6 series is closed; IO6-3, IO6-10, IO6-13 and IO6d-8 stay open outside it for the reasons above.

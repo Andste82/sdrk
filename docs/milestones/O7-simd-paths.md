@@ -2,7 +2,7 @@
 
 > Plan: [O6e](O6e-remaining-forms.md) (the close of the O6 series, D3519: the list handed to this round) · Open items it works on: IO6-8, IO6-12, IO6c-3, IO6c-5, IO6c-7 (a), IO6d-1, IO6e-10, I30-4 ([open-items.md](../open-items.md))
 
-> **Status: in progress (2026-12-11)**; the maintainer's go of 2026-12-11 ("#254 mergen und O7 starten"). Step 1 done (D3520, CI run 48847566341, the [baseline](#baseline-step-1-d3520) below): no entry of the scope passes the gate D321 on main, no waiver removed. Steps 2 to 6 open. Decision numbers D3520 to D3569, open items IO7-1 …. No seeds.
+> **Status: in progress (2026-12-11)**; the maintainer's go of 2026-12-11 ("#254 mergen und O7 starten"). Step 1 done (D3520, CI run 48847566341, the [baseline](#baseline-step-1-d3520) below). Steps 2 and 3 in part (D3521 to D3530, CI runs 48862879722 and 48866361426): `mag_q15` at `neon` and `simd128`, `mag_sq` at `avx512`, `deinterleave_cq15`, `rotate_cq15` and `gauss_noise_q15` at `simd128`, `add_cq15` at `sse2`, `sse4.2` and `avx2`, `convert_cs16` and `convert_real_rs16` at `sse4.2` pass D321 on both models and lost their waivers; open: `add_cq15` / `add_real_q15` at `neon` (IO7-1), `biquad` (IO7-2), the `neon` conversions (IO7-3), `qam_soft_bits_qam16` at `neon` (IO7-4). Steps 4 to 6 open. Decision numbers D3520 to D3569, open items IO7-1 …. No seeds.
 
 ## Goal
 

@@ -244,10 +244,13 @@ fn mag_sq_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32]) {
 #[inline(always)]
 fn mag_sq_f32_level<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32]) -> usize {
     #[cfg(target_arch = "x86_64")]
-    if simd.level().as_avx512().is_none()
-        && let Some(t) = simd.level().as_avx2()
     {
-        return x86::mag_sq_f32_avx2(t, input, out);
+        if let Some(t) = simd.level().as_avx512() {
+            return x86::mag_sq_f32_avx512(t, input, out);
+        }
+        if let Some(t) = simd.level().as_avx2() {
+            return x86::mag_sq_f32_avx2(t, input, out);
+        }
     }
     #[cfg(target_arch = "aarch64")]
     if let Some(t) = simd.level().as_neon() {
@@ -1074,26 +1077,27 @@ mod x86 {
 
     #[cfg(target_arch = "x86_64")]
     use core::arch::x86_64::{
-        __m128i, __m256i, __m512i, _mm_add_epi16, _mm_add_epi32, _mm_adds_epi16, _mm_avg_epu16,
-        _mm_cmpeq_epi16, _mm_cmpgt_epi32, _mm_cvtepi32_ps, _mm_cvtps_epi32, _mm_madd_epi16,
-        _mm_max_epi16, _mm_min_ps, _mm_mulhi_epi16, _mm_mulhrs_epi16, _mm_mullo_epi16,
-        _mm_packs_epi32, _mm_set1_epi16, _mm_set1_epi32, _mm_set1_ps, _mm_setzero_si128,
-        _mm_sqrt_ps, _mm_srli_epi16, _mm_srli_epi32, _mm_sub_epi32, _mm_unpackhi_epi16,
-        _mm_unpacklo_epi16, _mm_xor_si128, _mm256_add_epi32, _mm256_cmpeq_epi16,
-        _mm256_cmpgt_epi32, _mm256_cvtepi32_ps, _mm256_cvtps_epi32, _mm256_madd_epi16,
-        _mm256_max_epi16, _mm256_min_ps, _mm256_mulhrs_epi16, _mm256_packs_epi32,
-        _mm256_permute4x64_epi64, _mm256_set1_epi16, _mm256_set1_epi32, _mm256_set1_ps,
-        _mm256_sqrt_ps, _mm256_srli_epi32, _mm256_sub_epi32, _mm256_unpackhi_epi16,
-        _mm256_unpacklo_epi16, _mm256_xor_si256, _mm512_add_epi16, _mm512_add_epi32,
-        _mm512_cmpeq_epi16_mask, _mm512_cmpge_epi32_mask, _mm512_cmpgt_epi32_mask,
-        _mm512_cvtepi32_ps, _mm512_cvtps_epi32, _mm512_cvtsepi32_epi16, _mm512_madd_epi16,
-        _mm512_mask_add_epi32, _mm512_mask_mov_epi16, _mm512_mask_sub_epi32, _mm512_max_epi16,
-        _mm512_max_epi32, _mm512_min_ps, _mm512_mulhrs_epi16, _mm512_permutexvar_epi16,
-        _mm512_set_epi16, _mm512_set1_epi16, _mm512_set1_epi32, _mm512_set1_ps, _mm512_sqrt_ps,
-        _mm512_srli_epi32, _mm512_sub_epi32,
+        __m128i, __m256, __m256i, __m512i, _mm_add_epi16, _mm_add_epi32, _mm_adds_epi16,
+        _mm_avg_epu16, _mm_cmpeq_epi16, _mm_cmpgt_epi32, _mm_cvtepi32_ps, _mm_cvtps_epi32,
+        _mm_madd_epi16, _mm_max_epi16, _mm_min_ps, _mm_mulhi_epi16, _mm_mulhrs_epi16,
+        _mm_mullo_epi16, _mm_packs_epi32, _mm_set1_epi16, _mm_set1_epi32, _mm_set1_ps,
+        _mm_setzero_si128, _mm_sqrt_ps, _mm_srli_epi16, _mm_srli_epi32, _mm_sub_epi32,
+        _mm_unpackhi_epi16, _mm_unpacklo_epi16, _mm_xor_si128, _mm256_add_epi32, _mm256_add_ps,
+        _mm256_castpd_ps, _mm256_castps_pd, _mm256_cmpeq_epi16, _mm256_cmpgt_epi32,
+        _mm256_cvtepi32_ps, _mm256_cvtps_epi32, _mm256_madd_epi16, _mm256_max_epi16, _mm256_min_ps,
+        _mm256_mul_ps, _mm256_mulhrs_epi16, _mm256_packs_epi32, _mm256_permute4x64_epi64,
+        _mm256_permute4x64_pd, _mm256_set1_epi16, _mm256_set1_epi32, _mm256_set1_ps,
+        _mm256_shuffle_ps, _mm256_sqrt_ps, _mm256_srli_epi32, _mm256_sub_epi32,
+        _mm256_unpackhi_epi16, _mm256_unpacklo_epi16, _mm256_xor_si256, _mm512_add_epi16,
+        _mm512_add_epi32, _mm512_cmpeq_epi16_mask, _mm512_cmpge_epi32_mask,
+        _mm512_cmpgt_epi32_mask, _mm512_cvtepi32_ps, _mm512_cvtps_epi32, _mm512_cvtsepi32_epi16,
+        _mm512_madd_epi16, _mm512_mask_add_epi32, _mm512_mask_mov_epi16, _mm512_mask_sub_epi32,
+        _mm512_max_epi16, _mm512_max_epi32, _mm512_min_ps, _mm512_mulhrs_epi16,
+        _mm512_permutexvar_epi16, _mm512_set_epi16, _mm512_set1_epi16, _mm512_set1_epi32,
+        _mm512_set1_ps, _mm512_sqrt_ps, _mm512_srli_epi32, _mm512_sub_epi32,
     };
     use fearless_simd::prelude::*;
-    use fearless_simd::{i16x8, i16x16, i16x32};
+    use fearless_simd::{f32x8, i16x8, i16x16, i16x32};
 
     use super::{Split, UNROLL, split};
 
@@ -1286,6 +1290,29 @@ mod x86 {
     pub(super) use mag_sq_avx2::mag_sq_f32_avx2;
 
     fearless_simd::kernel!(
+        /// `mag_sq` of `C32` at AVX-512 (O7, D3523): the AVX2 form in 256-bit registers, the
+        /// parts unzipped with `vshufps` (0x88 the real parts, 0xDD the imaginary ones, within
+        /// each 128-bit half), then squared and added, and the halves put in order with one `vpermpd`. The
+        /// generic code loads 512-bit vectors, which the `znver4` model charges to all four
+        /// FP pipes, and unzips them with two `vpermt2ps` (0.29 against 0.25 cycles per
+        /// sample of the scalar on `znver4`). The same `re * re + im * im`, so the same bits.
+        pub(super) fn mag_sq_f32_avx512(t: Avx512, input: &[f32], out: &mut [f32]) -> usize {
+            steps!(input, out, 8, UNROLL, |i, o| {
+                let (a, b) = i.split_at(8);
+                let a: __m256 = f32x8::from_slice(t, a).into();
+                let b: __m256 = f32x8::from_slice(t, b).into();
+                let re = _mm256_shuffle_ps::<0x88>(a, b);
+                let im = _mm256_shuffle_ps::<0xdd>(a, b);
+                let sum = _mm256_add_ps(_mm256_mul_ps(re, re), _mm256_mul_ps(im, im));
+                let sum = _mm256_castpd_ps(_mm256_permute4x64_pd::<0b11_01_10_00>(
+                    _mm256_castps_pd(sum),
+                ));
+                f32x8::simd_from(t, sum).store_array(o);
+            })
+        }
+    );
+
+    fearless_simd::kernel!(
         pub(super) fn mag_sq_q15_avx2(t: Avx2, input: &[i16], out: &mut [i16]) -> usize {
             macro_rules! sums {
                 ($x:expr) => {{
@@ -1440,12 +1467,14 @@ mod neon {
     #![allow(unsafe_code)]
 
     use core::arch::aarch64::{
-        float32x4_t, float32x4x2_t, float32x4x4_t, int16x8_t, int16x8x2_t, int16x8x4_t, uint32x4_t,
-        vcgtq_u32, vcvtaq_u32_f32, vcvtq_f32_u32, vdupq_n_f32, vget_low_s16, vld2q_f32, vld2q_s16,
-        vld4q_s16, vmlal_high_s16, vmlal_s16, vmlaq_u32, vmull_high_s16, vmull_s16, vmulq_f32,
-        vpaddq_f32, vqdmlal_high_s16, vqdmlal_s16, vqdmull_high_s16, vqdmull_s16, vqmovn_high_s32,
-        vqmovn_s32, vqrdmulhq_s16, vqrshrn_high_n_s32, vqrshrn_n_s32, vreinterpretq_s32_u32,
-        vreinterpretq_u32_s32, vsqrtq_f32, vst1q_s16, vst2q_f32, vst2q_s16, vsubq_f32, vsubq_u32,
+        float32x4_t, float32x4x2_t, float32x4x4_t, int16x8_t, int16x8x2_t, int16x8x4_t, uint16x8_t,
+        uint32x4_t, vaddq_f32, vaddq_u16, vcgtq_u32, vcvtq_f32_u32, vdupq_n_f32, vdupq_n_u16,
+        vfmaq_f32, vget_low_s16, vget_low_u16, vld2q_f32, vld2q_s16, vld4q_s16, vmaxnmq_f32,
+        vminq_u16, vmlal_high_s16, vmlal_s16, vmull_high_s16, vmull_high_u16, vmull_s16, vmull_u16,
+        vmulq_f32, vpaddq_f32, vqdmlal_high_s16, vqdmlal_s16, vqdmull_high_s16, vqdmull_s16,
+        vqrdmulhq_s16, vqrshrn_high_n_s32, vqrshrn_n_s32, vreinterpretq_s16_u16,
+        vreinterpretq_u16_u32, vreinterpretq_u32_f32, vreinterpretq_u32_s32, vrsqrteq_f32,
+        vrsqrtsq_f32, vst1q_s16, vst2q_f32, vst2q_s16, vsubq_u16, vsubq_u32, vuzp1q_u16,
         vzip1q_s16, vzip2q_s16,
     };
     use fearless_simd::prelude::*;
@@ -1565,23 +1594,42 @@ mod neon {
 
     fearless_simd::kernel!(
         pub(super) fn mag_q15(t: Neon, input: &[i16], out: &mut [i16]) -> usize {
-            // The rounded roots of four sums of squares (`s`, at most `2^31`, as `u32`): the
+            // The rounded roots of the sums of squares (`s`, at most `2^31`, as `u32`): the
             // smallest `y` with `y (y + 1) >= s`, which is the root rounded to the nearest
-            // integer. The single-precision root is off by less than 0.0063 (the conversion of
-            // `s`, the root and the subtraction below, each half an ulp at most, at 46341), so
-            // after the subtraction of 1/64 it lies in `(sqrt(s) - 0.022, sqrt(s))`, and its
-            // nearest integer (`fcvtau`, which turns a negative value into 0) is `y` or `y - 1`
-            // and never above `y`. One test (`s > y_est (y_est + 1)`, which fits `u32`: the
-            // largest root is 46341) then adds the one that may be missing. Proven by the sweep
-            // over all 2^32 raw pairs (`mag_cq15_exhaustive_every_raw_pair`).
-            // A closure, not a macro: the four expansions would exceed the stack frame the lint
+            // integer (O7, D3522). The root of the single-precision `s` comes from the
+            // reciprocal square root estimate and two Newton steps (`frsqrte`, `frsqrts`): the
+            // vector `fsqrt` occupies the divider for 34 cycles per four lanes on `cortex-a72`,
+            // the estimate and the steps take one cycle each. Both instructions are defined
+            // exactly by the architecture, so every core gives the same bits. The estimate `r`
+            // is within 0.02 of `sqrt(s)` (the conversion of `s`, the estimate after two steps
+            // and the product), so `r - 1/4` lies in `(sqrt(s) - 0.27, sqrt(s))`; as
+            // `y - 1/2 < sqrt(s) <= y + 1/2`, that value rounded to an integer either way is
+            // `y` or `y - 1`, never above `y`. `r - 1/4` comes from one fused multiply-add,
+            // and the rounding to an integer is the addition of `2^23` (the integer is then in
+            // the low bits of the float; `fcvtau` is a two-cycle instruction of one pipeline on
+            // `cortex-a76`); the maximum with `2^23` turns the NaN of `s = 0` (`0 * inf`) into
+            // 0. The roots fit 16 bits (the largest is 46341), so one
+            // test per sample with the widening 16-bit product, `s > y_est (y_est + 1)`, adds
+            // the one that may be missing, and the minimum applies the limit 32767. Proven by
+            // the sweep over all 2^32 raw pairs (`mag_cq15_exhaustive_every_raw_pair`) and over
+            // every `s` up to `2^31`.
+            let magic = vdupq_n_f32(8_388_608.0);
+            let bias = vdupq_n_f32(-0.25);
+            // A closure, not a macro: the expansions would exceed the stack frame the lint
             // allows. It inherits the target features of the function and is inlined.
-            let roots = |s: uint32x4_t| -> uint32x4_t {
-                let r = vsubq_f32(vsqrtq_f32(vcvtq_f32_u32(s)), vdupq_n_f32(1.0 / 64.0));
-                let y = vcvtaq_u32_f32(r);
-                // The mask is all ones (-1) where true.
-                vsubq_u32(y, vcgtq_u32(s, vmlaq_u32(y, y, y)))
+            let estimate = |s: uint32x4_t| -> uint16x8_t {
+                let f = vcvtq_f32_u32(s);
+                let e = vrsqrteq_f32(f);
+                let e = vmulq_f32(e, vrsqrtsq_f32(vmulq_f32(f, e), e));
+                let e = vmulq_f32(e, vrsqrtsq_f32(vmulq_f32(f, e), e));
+                let t = vmaxnmq_f32(vaddq_f32(vfmaq_f32(bias, f, e), magic), magic);
+                vreinterpretq_u16_u32(vsubq_u32(
+                    vreinterpretq_u32_f32(t),
+                    vreinterpretq_u32_f32(magic),
+                ))
             };
+            let one = vdupq_n_u16(1);
+            let limit = vdupq_n_u16(32767);
             // One step per iteration: `ld2` has no offset form, only the post-index form of the
             // loop.
             steps!(input, out, 8, 1, |i, o| {
@@ -1589,15 +1637,23 @@ mod neon {
                 let (re, im) = (x.0, x.1);
                 // Products of at most `2^30`; the sum of two is at most `2^31`, which the
                 // unsigned lanes hold (the signed `smlal` wraps to the same bits).
-                let lo = vmlal_s16(
+                let lo = vreinterpretq_u32_s32(vmlal_s16(
                     vmull_s16(vget_low_s16(re), vget_low_s16(re)),
                     vget_low_s16(im),
                     vget_low_s16(im),
+                ));
+                let hi = vreinterpretq_u32_s32(vmlal_high_s16(vmull_high_s16(re, re), im, im));
+                // The low halves of the 32-bit lanes: the estimates as 16-bit lanes.
+                let y = vuzp1q_u16(estimate(lo), estimate(hi));
+                let y1 = vaddq_u16(y, one);
+                let p_lo = vmull_u16(vget_low_u16(y), vget_low_u16(y1));
+                let p_hi = vmull_high_u16(y, y1);
+                // The masks are all ones (-1) where true.
+                let up = vuzp1q_u16(
+                    vreinterpretq_u16_u32(vcgtq_u32(lo, p_lo)),
+                    vreinterpretq_u16_u32(vcgtq_u32(hi, p_hi)),
                 );
-                let hi = vmlal_high_s16(vmull_high_s16(re, re), im, im);
-                let lo = vreinterpretq_s32_u32(roots(vreinterpretq_u32_s32(lo)));
-                let hi = vreinterpretq_s32_u32(roots(vreinterpretq_u32_s32(hi)));
-                store1(o, vqmovn_high_s32(vqmovn_s32(lo), hi));
+                store1(o, vreinterpretq_s16_u16(vminq_u16(vsubq_u16(y, up), limit)));
             })
         }
     );
@@ -1615,10 +1671,9 @@ mod wasm {
     //! an unsigned narrowing for each input vector, two more instructions per vector.)
 
     use core::arch::wasm32::{
-        f32x4_add, f32x4_convert_i32x4, f32x4_min, f32x4_splat, f32x4_sqrt, i16x8_max,
-        i16x8_narrow_i32x4, i16x8_q15mulr_sat, i16x8_shuffle, i16x8_splat, i32x4_add,
-        i32x4_dot_i16x8, i32x4_gt, i32x4_shr, i32x4_splat, i32x4_sub, i32x4_trunc_sat_f32x4,
-        u16x8_min, u16x8_splat, v128,
+        f32x4_add, f32x4_convert_i32x4, f32x4_splat, f32x4_sqrt, i16x8_max, i16x8_narrow_i32x4,
+        i16x8_q15mulr_sat, i16x8_shuffle, i16x8_splat, i32x4_add, i32x4_dot_i16x8, i32x4_gt,
+        i32x4_min, i32x4_shr, i32x4_splat, i32x4_sub, u16x8_min, u16x8_splat, v128,
     };
     use fearless_simd::prelude::*;
     use fearless_simd::{f32x4, i16x8};
@@ -1683,15 +1738,21 @@ mod wasm {
     fearless_simd::kernel!(
         pub(super) fn mag_q15(t: WasmSimd128, input: &[i16], out: &mut [i16]) -> usize {
             // The rounded roots as on x86 (see `x86`): the input limited to -32767 so that the
-            // sums fit a signed lane, the root limited to 32768 so that `y * y` does too.
+            // sums fit a signed lane, the rounded root limited to 32768 so that `y * y` does
+            // too. The root is rounded to an integer by the addition of `2^23`, as in the
+            // scalar, and limited as an integer (O7, D3524): Cranelift lowers
+            // `i32x4.trunc_sat_f32x4_s` to the conversion and five more instructions, and
+            // `f32x4.min` to seven, both for NaN and overflow, which cannot occur here.
             // A closure, not a macro (see `neon`).
+            let magic = f32x4_splat(8_388_608.0);
+            let magic_bits = i32x4_splat(0x4b00_0000);
+            let limit = i32x4_splat(32768);
             let roots = |x: &[i16]| -> v128 {
                 let x: v128 = i16x8::from_slice(t, x).into();
                 let x = i16x8_max(x, i16x8_splat(-32767));
                 let s = i32x4_dot_i16x8(x, x);
                 let r = f32x4_sqrt(f32x4_convert_i32x4(s));
-                let r = f32x4_add(f32x4_min(r, f32x4_splat(32768.0)), f32x4_splat(0.5));
-                let y = i32x4_trunc_sat_f32x4(r);
+                let y = i32x4_min(i32x4_sub(f32x4_add(r, magic), magic_bits), limit);
                 let yy = i32x4_dot_i16x8(y, y);
                 let up = i32x4_gt(s, i32x4_add(yy, y));
                 let down = i32x4_gt(i32x4_add(yy, i32x4_sub(i32x4_splat(1), y)), s);

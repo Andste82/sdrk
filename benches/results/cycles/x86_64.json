@@ -5032,26 +5032,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 10.36138916015625,
-              "mispredictions_per_sample": 0.0349884033203125
+              "mispredictions_per_sample": 0.035003662109375
             },
             "ours": {
-              "branches_per_sample": 1.561279296875,
-              "mispredictions_per_sample": 0.102020263671875
+              "branches_per_sample": 1.5615234375,
+              "mispredictions_per_sample": 0.10198974609375
             }
           },
           "compared_with": "composed of the proxy opponents of the parts: the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples), then CMSIS-DSP 1.18.0 arm_fir_decimate_q15 per channel (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2); the split into channels and the merge counted",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 46.03724427898706,
+              "comparison": 46.03754945476831,
               "cpu": "alderlake",
-              "ours": 31.745801708079007,
+              "ours": 31.745743506104983,
               "penalty": 20.0
             },
             "reference_model": {
-              "comparison": 97.05198439911297,
+              "comparison": 97.05218276337078,
               "cpu": "znver3",
-              "ours": 30.555989547639633,
+              "ours": 30.556136127181986,
               "penalty": 13.0
             }
           },
@@ -5063,11 +5063,11 @@
             },
             "cpu": "alderlake",
             "ours": {
-              "coverage": 0.9923122357813371,
-              "cycles_per_sample": 29.705396434641507,
+              "coverage": 0.9922937915027081,
+              "cycles_per_sample": 29.705948584229983,
               "efficiency": 0.749158767984908
             },
-            "ratio": 0.6552062204644395
+            "ratio": 0.6552183991218021
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -5078,11 +5078,11 @@
             },
             "cpu": "znver3",
             "ours": {
-              "coverage": 0.9923122357813371,
-              "cycles_per_sample": 29.22972611990526,
+              "coverage": 0.9922937915027081,
+              "cycles_per_sample": 29.230269427963236,
               "efficiency": 0.9168828303230023
             },
-            "ratio": 0.302594130485506
+            "ratio": 0.3025997549593281
           },
           "samples": 65536,
           "snr_db": {
@@ -7883,34 +7883,34 @@
         "fir_decimate_cq15": {
           "branches": {
             "comparison": {
-              "branches_per_sample": 1.4962158203125,
-              "mispredictions_per_sample": 0.1013946533203125
+              "branches_per_sample": 1.4959716796875,
+              "mispredictions_per_sample": 0.1014556884765625
             },
             "ours": {
               "branches_per_sample": 0.5102081298828125,
-              "mispredictions_per_sample": 0.006683349609375
+              "mispredictions_per_sample": 0.0067596435546875
             }
           },
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
           "cost": {
             "counter_model": {
-              "comparison": 26.266788853985524,
+              "comparison": 26.267465617615606,
               "cpu": "alderlake",
-              "ours": 3.193530842866385,
+              "ours": 3.195056721772635,
               "penalty": 20.0
             },
             "reference_model": {
-              "comparison": 26.059114857775487,
+              "comparison": 26.059353108057348,
               "cpu": "znver3",
-              "ours": 2.5093496550351224,
+              "ours": 2.510341476324185,
               "penalty": 13.0
             }
           },
           "counter_model": {
             "comparison": {
-              "coverage": 0.9912076260149439,
-              "cycles_per_sample": 24.238895787579274,
+              "coverage": 0.9912298699768615,
+              "cycles_per_sample": 24.238351848084356,
               "efficiency": 0.7656557042418778
             },
             "cpu": "alderlake",
@@ -7919,13 +7919,13 @@
               "cycles_per_sample": 3.059863850678885,
               "efficiency": 0.7257348699012026
             },
-            "ratio": 0.12623775758988368
+            "ratio": 0.1262405905259898
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9912076260149439,
-              "cycles_per_sample": 24.740984364611425,
+              "coverage": 0.9912298699768615,
+              "cycles_per_sample": 24.740429157862035,
               "efficiency": 0.9391703818822161
             },
             "cpu": "znver3",
@@ -7934,7 +7934,7 @@
               "cycles_per_sample": 2.4224661101132474,
               "efficiency": 0.947055531089367
             },
-            "ratio": 0.09791308520360459
+            "ratio": 0.09791528249797696
           },
           "samples": 65536,
           "snr_db": {
@@ -7946,26 +7946,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 2.6817169189453125,
-              "mispredictions_per_sample": 0.0010833740234375
+              "mispredictions_per_sample": 0.0009918212890625
             },
             "ours": {
               "branches_per_sample": 1.4959716796875,
-              "mispredictions_per_sample": 0.1013946533203125
+              "mispredictions_per_sample": 0.1014556884765625
             }
           },
           "compared_with": "CMSIS-DSP 1.18.0 arm_fir_decimate_q15 (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2)",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 17.545837812897854,
+              "comparison": 17.544006758210354,
               "cpu": "alderlake",
-              "ours": 26.266244914490606,
+              "ours": 26.267465617615606,
               "penalty": 20.0
             },
             "reference_model": {
-              "comparison": 42.030741615613984,
+              "comparison": 42.02955143006711,
               "cpu": "znver3",
-              "ours": 26.058559651026098,
+              "ours": 26.059353108057348,
               "penalty": 13.0
             }
           },
@@ -10487,34 +10487,34 @@
         "halfband_ref_fir_decimate_cq15": {
           "branches": {
             "comparison": {
-              "branches_per_sample": 4.54425048828125,
-              "mispredictions_per_sample": 0.00146484375
+              "branches_per_sample": 4.54400634765625,
+              "mispredictions_per_sample": 0.001495361328125
             },
             "ours": {
               "branches_per_sample": 1.36578369140625,
-              "mispredictions_per_sample": 0.0055084228515625
+              "mispredictions_per_sample": 0.0055999755859375
             }
           },
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
           "cost": {
             "counter_model": {
-              "comparison": 51.4496660766296,
+              "comparison": 51.44975421590845,
               "cpu": "alderlake",
-              "ours": 10.356779247809616,
+              "ours": 10.358610302497116,
               "penalty": 20.0
             },
             "reference_model": {
-              "comparison": 55.28554225386697,
+              "comparison": 55.285377709773144,
               "cpu": "znver3",
-              "ours": 7.5050816975323364,
+              "ours": 7.5062718830792114,
               "penalty": 13.0
             }
           },
           "counter_model": {
             "comparison": {
-              "coverage": 0.9970274489904914,
-              "cycles_per_sample": 51.4203692016296,
+              "coverage": 0.9970375746523027,
+              "cycles_per_sample": 51.41984698934595,
               "efficiency": 0.7714817000438493
             },
             "cpu": "alderlake",
@@ -10523,13 +10523,13 @@
               "cycles_per_sample": 10.246610790778366,
               "efficiency": 0.6858397256789271
             },
-            "ratio": 0.19927143561726185
+            "ratio": 0.19927345938818986
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9970274489904914,
-              "cycles_per_sample": 55.26649928511697,
+              "coverage": 0.9970375746523027,
+              "cycles_per_sample": 55.26593801250752,
               "efficiency": 0.8659013867515752
             },
             "cpu": "znver3",
@@ -10538,7 +10538,7 @@
               "cycles_per_sample": 7.433472200462024,
               "efficiency": 0.9573031108029036
             },
-            "ratio": 0.1345023168938769
+            "ratio": 0.13450368287931197
           },
           "samples": 65536,
           "snr_db": {
@@ -21568,32 +21568,32 @@
           "comparison_kind": "own_build",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9922937915027081,
-              "cycles_per_sample": 29.705948584229983,
+              "coverage": 0.9923122357813371,
+              "cycles_per_sample": 29.705396434641507,
               "efficiency": 0.749158767984908
             },
             "cpu": "alderlake",
             "ours": {
-              "coverage": 0.9923922763841754,
-              "cycles_per_sample": 36.379278047484355,
+              "coverage": 0.9923825485902398,
+              "cycles_per_sample": 36.37963465403782,
               "efficiency": 0.9695235618333428
             },
-            "ratio": 1.2246462335424981
+            "ratio": 1.224681001449724
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9922937915027081,
-              "cycles_per_sample": 29.230269427963236,
+              "coverage": 0.9923122357813371,
+              "cycles_per_sample": 29.22972611990526,
               "efficiency": 0.9168828303230023
             },
             "cpu": "znver3",
             "ours": {
-              "coverage": 0.9923922763841754,
-              "cycles_per_sample": 38.2633235541873,
+              "coverage": 0.9923825485902398,
+              "cycles_per_sample": 38.263698629028504,
               "efficiency": 0.9160344377237545
             },
-            "ratio": 1.3090308198658807
+            "ratio": 1.3090679834653383
           },
           "samples": 65536,
           "snr_db": {
@@ -22514,32 +22514,32 @@
           "comparison_kind": "own_build",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9912298699768615,
-              "cycles_per_sample": 24.238351848084356,
+              "coverage": 0.9912076260149439,
+              "cycles_per_sample": 24.238895787579274,
               "efficiency": 0.7656557042418778
             },
             "cpu": "alderlake",
             "ours": {
-              "coverage": 0.9946814024744921,
-              "cycles_per_sample": 27.39441546171809,
+              "coverage": 0.9946949734602493,
+              "cycles_per_sample": 27.394041709731827,
               "efficiency": 0.9835804750699325
             },
-            "ratio": 1.130209497469737
+            "ratio": 1.1301687151841853
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9912298699768615,
-              "cycles_per_sample": 24.740429157862035,
+              "coverage": 0.9912076260149439,
+              "cycles_per_sample": 24.740984364611425,
               "efficiency": 0.9391703818822161
             },
             "cpu": "znver3",
             "ours": {
-              "coverage": 0.9946814024744921,
-              "cycles_per_sample": 28.202737581480402,
+              "coverage": 0.9946949734602493,
+              "cycles_per_sample": 28.2023528012611,
               "efficiency": 0.9511677892136359
             },
-            "ratio": 1.1399453664092205
+            "ratio": 1.139904232816245
           },
           "samples": 65536,
           "snr_db": {
@@ -38922,26 +38922,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 11.251861572265625,
-              "mispredictions_per_sample": 0.1507415771484375
+              "mispredictions_per_sample": 0.150634765625
             },
             "ours": {
-              "branches_per_sample": 12.2042236328125,
-              "mispredictions_per_sample": 0.1553955078125
+              "branches_per_sample": 12.2039794921875,
+              "mispredictions_per_sample": 0.1551361083984375
             }
           },
           "compared_with": "composed of the proxy opponents of the parts: the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples), then CMSIS-DSP 1.18.0 arm_fir_decimate_q15 per channel (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2); the split into channels and the merge counted",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 64.02710285826146,
+              "comparison": 64.02539387388646,
               "cpu": "znver2",
-              "ours": 48.53175998654645,
+              "ours": 48.52760959592145,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 66.20804436898453,
+              "comparison": 66.20590813851578,
               "cpu": "skylake",
-              "ours": 43.85864532727107,
+              "ours": 43.85345733898982,
               "penalty": 20.0
             }
           },
@@ -41773,27 +41773,27 @@
         "fir_decimate_cq15": {
           "branches": {
             "comparison": {
-              "branches_per_sample": 7.2021331787109375,
-              "mispredictions_per_sample": 0.10174560546875
+              "branches_per_sample": 7.2018890380859375,
+              "mispredictions_per_sample": 0.1017608642578125
             },
             "ours": {
               "branches_per_sample": 0.934906005859375,
-              "mispredictions_per_sample": 0.0321807861328125
+              "mispredictions_per_sample": 0.032012939453125
             }
           },
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
           "cost": {
             "counter_model": {
-              "comparison": 35.279176499882055,
+              "comparison": 35.279420640507055,
               "cpu": "znver2",
-              "ours": 7.506109239969825,
+              "ours": 7.503423693094825,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 30.688918256799802,
+              "comparison": 30.689223432581052,
               "cpu": "skylake",
-              "ours": 7.520084411977315,
+              "ours": 7.516727478383565,
               "penalty": 20.0
             }
           },
@@ -41836,26 +41836,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 3.2857208251953125,
-              "mispredictions_per_sample": 0.101593017578125
+              "mispredictions_per_sample": 0.10162353515625
             },
             "ours": {
               "branches_per_sample": 7.2018890380859375,
-              "mispredictions_per_sample": 0.10174560546875
+              "mispredictions_per_sample": 0.1017608642578125
             }
           },
           "compared_with": "CMSIS-DSP 1.18.0 arm_fir_decimate_q15 (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2)",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 27.415160085112717,
+              "comparison": 27.415648366362717,
               "cpu": "znver2",
-              "ours": 35.279176499882055,
+              "ours": 35.279420640507055,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 26.961492407775665,
+              "comparison": 26.962102759338165,
               "cpu": "skylake",
-              "ours": 30.688918256799802,
+              "ours": 30.689223432581052,
               "penalty": 20.0
             }
           },
@@ -44377,12 +44377,12 @@
         "halfband_ref_fir_decimate_cq15": {
           "branches": {
             "comparison": {
-              "branches_per_sample": 15.55255126953125,
+              "branches_per_sample": 15.55230712890625,
               "mispredictions_per_sample": 0.5031585693359375
             },
             "ours": {
               "branches_per_sample": 1.93682861328125,
-              "mispredictions_per_sample": 0.005218505859375
+              "mispredictions_per_sample": 0.0052337646484375
             }
           },
           "compared_with": "sdrk scalar",
@@ -44391,13 +44391,13 @@
             "counter_model": {
               "comparison": 79.68380718531321,
               "cpu": "znver2",
-              "ours": 19.57847855692335,
+              "ours": 19.57872269754835,
               "penalty": 16.0
             },
             "reference_model": {
               "comparison": 71.50378201707467,
               "cpu": "skylake",
-              "ours": 18.290148599606045,
+              "ours": 18.290453775387295,
               "penalty": 20.0
             }
           },
@@ -58895,26 +58895,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 11.127349853515625,
-              "mispredictions_per_sample": 0.1513519287109375
+              "mispredictions_per_sample": 0.1511383056640625
             },
             "ours": {
               "branches_per_sample": 8.2042236328125,
-              "mispredictions_per_sample": 0.1023101806640625
+              "mispredictions_per_sample": 0.1022796630859375
             }
           },
           "compared_with": "composed of the proxy opponents of the parts: the CMSIS-DSP rotation of rotate_cq15_scalar (arm_cos_q15, arm_sin_q15, arm_cmplx_mult_cmplx_q15 and the shift back per 64 samples), then CMSIS-DSP 1.18.0 arm_fir_decimate_q15 per channel (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2); the split into channels and the merge counted",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 59.364820391772135,
+              "comparison": 59.361402423022135,
               "cpu": "znver2",
-              "ours": 45.60999354522546,
+              "ours": 45.6093782471839,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 66.65703361308786,
+              "comparison": 66.65276115215036,
               "cpu": "skylake",
-              "ours": 40.36335894135828,
+              "ours": 40.36263791008917,
               "penalty": 20.0
             }
           },
@@ -58926,11 +58926,11 @@
             },
             "cpu": "znver2",
             "ours": {
-              "coverage": 0.9919646907834865,
-              "cycles_per_sample": 43.97303065460046,
+              "coverage": 0.9919675560973945,
+              "cycles_per_sample": 43.9729036378089,
               "efficiency": 0.9724798181245916
             },
-            "ratio": 0.7722263367348353
+            "ratio": 0.7722241061469002
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -58941,11 +58941,11 @@
             },
             "cpu": "skylake",
             "ours": {
-              "coverage": 0.9919646907834865,
-              "cycles_per_sample": 38.31715532807703,
+              "coverage": 0.9919675560973945,
+              "cycles_per_sample": 38.31704464837042,
               "efficiency": 0.8921104473460835
             },
-            "ratio": 0.6021869922301668
+            "ratio": 0.6021852528035562
           },
           "samples": 65536,
           "snr_db": {
@@ -61746,27 +61746,27 @@
         "fir_decimate_cq15": {
           "branches": {
             "comparison": {
-              "branches_per_sample": 7.2021331787109375,
-              "mispredictions_per_sample": 0.1017608642578125
+              "branches_per_sample": 7.2018890380859375,
+              "mispredictions_per_sample": 0.101806640625
             },
             "ours": {
               "branches_per_sample": 0.7895660400390625,
-              "mispredictions_per_sample": 0.032562255859375
+              "mispredictions_per_sample": 0.0326385498046875
             }
           },
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
           "cost": {
             "counter_model": {
-              "comparison": 35.279420640507055,
+              "comparison": 35.280153062382055,
               "cpu": "znver2",
-              "ours": 6.116260591259394,
+              "ours": 6.117481294384394,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 30.689223432581052,
+              "comparison": 30.690138959924802,
               "cpu": "skylake",
-              "ours": 5.631500650296544,
+              "ours": 5.633026529202794,
               "penalty": 20.0
             }
           },
@@ -61809,26 +61809,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 3.2857208251953125,
-              "mispredictions_per_sample": 0.1021270751953125
+              "mispredictions_per_sample": 0.1020050048828125
             },
             "ours": {
-              "branches_per_sample": 7.2021331787109375,
-              "mispredictions_per_sample": 0.1017608642578125
+              "branches_per_sample": 7.2018890380859375,
+              "mispredictions_per_sample": 0.101806640625
             }
           },
           "compared_with": "CMSIS-DSP 1.18.0 arm_fir_decimate_q15 (block 4090 of 4096), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2)",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 24.427979483782927,
+              "comparison": 24.426026358782927,
               "cpu": "znver2",
-              "ours": 35.279420640507055,
+              "ours": 35.280153062382055,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 29.992464200188135,
+              "comparison": 29.990022793938135,
               "cpu": "skylake",
-              "ours": 30.689223432581052,
+              "ours": 30.690138959924802,
               "penalty": 20.0
             }
           },
@@ -64351,26 +64351,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 15.55255126953125,
-              "mispredictions_per_sample": 0.5031585693359375
+              "mispredictions_per_sample": 0.503204345703125
             },
             "ours": {
               "branches_per_sample": 1.80670166015625,
-              "mispredictions_per_sample": 0.00543212890625
+              "mispredictions_per_sample": 0.005401611328125
             }
           },
           "compared_with": "sdrk scalar",
           "comparison_kind": "own_scalar",
           "cost": {
             "counter_model": {
-              "comparison": 79.68380718531321,
+              "comparison": 79.68453960718821,
               "cpu": "znver2",
-              "ours": 14.582991699217681,
+              "ours": 14.582503417967681,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 71.50378201707467,
+              "comparison": 71.50469754441842,
               "cpu": "skylake",
-              "ours": 13.647213806214403,
+              "ours": 13.646603454651903,
               "penalty": 20.0
             }
           },

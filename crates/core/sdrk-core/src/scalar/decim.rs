@@ -25,10 +25,6 @@ pub(super) trait FbMac: Copy {
     /// windows one sample apart load the samples of every output for each tap (the integer
     /// types).
     const STEP: usize = 0;
-    /// Whether the groups of strided windows take the taps in blocks of [`STRIDED_BLOCK`]
-    /// (the floating-point types); the integer types take one tap at a time, where the blocks
-    /// made `resample` `Q15` / `CQ15` slower on `cortex-a72` (CI run 47934685183).
-    const STRIDED_BLOCKS: bool = false;
     fn zero() -> Self::Acc;
     fn mac(acc: &mut Self::Acc, h: Self::Tap, x: Self);
     /// [`FbMac::mac`] where the caller guarantees that the sum cannot saturate (fewer than
@@ -60,7 +56,6 @@ impl FbMac for C32 {
     // Four outputs per step: eight accumulators, the eight taps of a block and the samples of a
     // step fit the 32 floating-point registers of AArch64.
     const STEP: usize = 4;
-    const STRIDED_BLOCKS: bool = true;
     type Tap = f32;
     type Acc = (f32, f32);
     #[inline]
@@ -129,7 +124,6 @@ impl FbMac for f32 {
     // Eight outputs per step: eight independent sums, so that `cortex-a72` (two pipes) is bound by
     // the throughput instead of the chains of the additions.
     const STEP: usize = 8;
-    const STRIDED_BLOCKS: bool = true;
     type Tap = f32;
     type Acc = f32;
     #[inline]
@@ -519,14 +513,11 @@ fn group_strided_loop<T: FbMac, const G: usize>(
         *v = w.get(t * s..t * s + len).ok_or_else(internal)?;
     }
     let mut back = len;
-    // Blocks of `STRIDED_BLOCK` taps (D3460): the windows' samples of a block are one load
-    // each from the address of the block (immediate offsets), instead of an address per window
-    // and tap; every output still adds its products in ascending tap order.
-    let blocks = if T::STRIDED_BLOCKS {
-        len / STRIDED_BLOCK
-    } else {
-        0
-    };
+    // Blocks of `STRIDED_BLOCK` taps (D3460; every sample type since D3518): the windows'
+    // samples of a block are one load each from the address of the block (immediate offsets),
+    // instead of an address per window and tap; every output still adds its products in
+    // ascending tap order.
+    let blocks = len / STRIDED_BLOCK;
     for c in 0..blocks {
         let hs = block::strided_taps::<_, STRIDED_BLOCK>(branch, l, c);
         back -= STRIDED_BLOCK;

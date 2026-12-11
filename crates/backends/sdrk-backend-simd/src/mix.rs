@@ -1287,8 +1287,8 @@ mod wasm_q15 {
     };
     #[cfg(not(feature = "nco-tables"))]
     use core::arch::wasm32::{
-        i16x8_add, i16x8_q15mulr_sat, i16x8_sub, i32x4_shl, i32x4_sub, u32x4_extract_lane,
-        u32x4_shr, u32x4_splat, v128_and, v128_or,
+        i16x8_add, i16x8_q15mulr_sat, i16x8_sub, i32x4_shl, u32x4_shr, u32x4_splat, v128_and,
+        v128_or,
     };
 
     use fearless_simd::{i16x8, prelude::*};
@@ -1302,25 +1302,23 @@ mod wasm_q15 {
     /// `(cos, sin)` as a `CQ15` pair per lane of four phases from `COS_Q15`, bit-exact with
     /// the scalar: each neighbour pair `COS_Q15[i], COS_Q15[i + 1]` is one 32-bit load, and
     /// `a + round_shift((b - a) f15, 15)` is `i16x8.q15mulr_sat_s` (see `table`).
+    ///
+    /// The table indices come from the phases `q` of the lanes in general registers (O7,
+    /// D3527): Cranelift lowers each `u32x4.extract_lane` to a `pextrd`, two micro-ops on the
+    /// ports of the vector loads on Zen, eight per vector.
     #[cfg(not(feature = "nco-tables"))]
     #[inline(always)]
-    fn cos_sin_q15_x4(p: v128) -> v128 {
+    fn cos_sin_q15_x4(p: v128, q: [u32; 4]) -> v128 {
         let base = COS_Q15.as_ptr();
-        // SAFETY: `i = p >> 20` is at most 4095, so the two values `i` and `i + 1` that the
+        // SAFETY: `i = q >> 20` is at most 4095, so the two values `i` and `i + 1` that the
         // unaligned 32-bit load reads are inside the 4097 entries of the table.
         let pair =
             |i: u32| unsafe { core::ptr::read_unaligned(base.add(i as usize).cast::<u32>()) };
-        let ic = u32x4_shr(p, 20);
-        let is = u32x4_shr(i32x4_sub(p, u32x4_splat(1 << 30)), 20);
-        let lanes = |i: v128| {
-            u32x4(
-                pair(u32x4_extract_lane::<0>(i)),
-                pair(u32x4_extract_lane::<1>(i)),
-                pair(u32x4_extract_lane::<2>(i)),
-                pair(u32x4_extract_lane::<3>(i)),
-            )
+        let lanes = |off: u32| {
+            let [q0, q1, q2, q3] = q.map(|q| q.wrapping_sub(off) >> 20);
+            u32x4(pair(q0), pair(q1), pair(q2), pair(q3))
         };
-        let (c, s) = (lanes(ic), lanes(is));
+        let (c, s) = (lanes(0), lanes(1 << 30));
         // [a_c a_s] and [b_c b_s] per sample.
         let a = i8x16_shuffle::<0, 1, 16, 17, 4, 5, 20, 21, 8, 9, 24, 25, 12, 13, 28, 29>(c, s);
         let b = i8x16_shuffle::<2, 3, 18, 19, 6, 7, 22, 23, 10, 11, 26, 27, 14, 15, 30, 31>(c, s);
@@ -1342,8 +1340,13 @@ mod wasm_q15 {
             let step = i32x4_splat(inc.wrapping_mul(4) as i32);
             let round = i32x4_splat(1 << 14);
             let not_sin = i32x4_splat(!0xFFFF);
+            #[cfg(not(feature = "nco-tables"))]
+            let mut q = [p0, p1, p2, p3];
             q15_vectors::<8>(x, y, |xv, yv| {
                 let x: v128 = i16x8::from_slice(t, xv).into();
+                #[cfg(not(feature = "nco-tables"))]
+                let cs = cos_sin_q15_x4(p, q);
+                #[cfg(feature = "nco-tables")]
                 let cs = cos_sin_q15_x4(p);
                 let sc =
                     i8x16_shuffle::<2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13>(cs, cs);
@@ -1356,6 +1359,10 @@ mod wasm_q15 {
                 let v = i8x16_shuffle::<0, 1, 8, 9, 2, 3, 10, 11, 4, 5, 12, 13, 6, 7, 14, 15>(v, v);
                 i16x8::simd_from(t, v).store_slice(yv);
                 p = i32x4_add(p, step);
+                #[cfg(not(feature = "nco-tables"))]
+                {
+                    q = q.map(|q| q.wrapping_add(inc.wrapping_mul(4)));
+                }
             });
         }
     );

@@ -78,8 +78,8 @@ fn check3(a: usize, b: usize, out: usize) -> Result<()> {
 // f32 sums and products (also the components of C32 sums) and Q15 sums
 
 /// A whole element-wise call `out[i] = f(a[i], b[i])` of `l` lanes per vector (`group` does
-/// eight vectors, `vector` one, `scalar` one value): groups of eight vectors with constant
-/// offsets from one index, single vectors, and a last vector that overlaps the one before it
+/// `g` vectors, `vector` one, `scalar` one value): groups of `g` vectors (8, or 32 for the
+/// `Q15` sums on x86, D3526) with constant offsets from one index, single vectors, and a last vector that overlaps the one before it
 /// where the length is not a multiple of `l` (the values it writes again are the same: `out`
 /// cannot alias the inputs); calls shorter than one vector run `scalar`, value for value as the
 /// scalar. The whole call runs here, so the remainder costs a few compares instead of a loop
@@ -93,6 +93,7 @@ fn check3(a: usize, b: usize, out: usize) -> Result<()> {
 #[inline(always)]
 fn whole_zip<E: Copy>(
     l: usize,
+    g: usize,
     a: &[E],
     b: &[E],
     out: &mut [E],
@@ -108,7 +109,7 @@ fn whole_zip<E: Copy>(
         }
         return;
     }
-    let step = 8 * l;
+    let step = g * l;
     let g = n / step * step;
     let k = n / l * l;
     {
@@ -166,10 +167,11 @@ fn whole_zip<E: Copy>(
     }
 }
 
-/// [`whole_zip`] with the vectors of the token: a group is eight single vectors.
+/// [`whole_zip`] with the vectors of the token: a group is `g` single vectors.
 #[inline(always)]
 fn whole_zip_token<E: Copy>(
     l: usize,
+    g: usize,
     a: &[E],
     b: &[E],
     out: &mut [E],
@@ -178,6 +180,7 @@ fn whole_zip_token<E: Copy>(
 ) {
     whole_zip(
         l,
+        g,
         a,
         b,
         out,
@@ -209,6 +212,7 @@ fn zip_f32<S: SimdToken, const MUL: bool>(simd: S, a: &[f32], b: &[f32], out: &m
     }
     whole_zip_token(
         S::f32s::LEN,
+        8,
         a,
         b,
         out,
@@ -245,15 +249,40 @@ fn add_i16<S: SimdToken>(simd: S, a: &[i16], b: &[i16], out: &mut [i16]) {
         }
         None => (a, b, out),
     };
-    whole_zip_token(
-        S::i16s::LEN,
+    // x86 (O7, D3526): groups of 32 vectors, in pairs of vectors (two loads, two sums, two
+    // stores), as in the loop that LLVM makes of the scalar. One vector after the other, the
+    // `alderlake` model dispatches a vector per cycle (8.12 cycles per 8 vectors); in pairs
+    // and with 32 vectors per iteration 0.86 (27.41 per 32), the dispatch bound of the five
+    // micro-ops of a vector plus the loop.
+    let l = S::i16s::LEN;
+    let vector = |a: &[i16], b: &[i16], o: &mut [i16]| {
+        let (x, y) = (S::i16s::from_slice(simd, a), S::i16s::from_slice(simd, b));
+        x.saturating_add(y).store_slice(o);
+    };
+    whole_zip(
+        l,
+        if cfg!(target_arch = "x86_64") { 32 } else { 8 },
         a,
         b,
         out,
         |a, b, o| {
-            let (x, y) = (S::i16s::from_slice(simd, a), S::i16s::from_slice(simd, b));
-            x.saturating_add(y).store_slice(o);
+            for ((a, b), o) in a
+                .chunks_exact(2 * l)
+                .zip(b.chunks_exact(2 * l))
+                .zip(o.chunks_exact_mut(2 * l))
+            {
+                let (a0, a1) = a.split_at(l);
+                let (b0, b1) = b.split_at(l);
+                let (o0, o1) = o.split_at_mut(l);
+                let s0 =
+                    S::i16s::from_slice(simd, a0).saturating_add(S::i16s::from_slice(simd, b0));
+                let s1 =
+                    S::i16s::from_slice(simd, a1).saturating_add(S::i16s::from_slice(simd, b1));
+                s0.store_slice(o0);
+                s1.store_slice(o1);
+            }
         },
+        vector,
         i16::saturating_add,
     );
 }
@@ -323,6 +352,7 @@ mod zip_neon {
                 pub(super) fn $name(_t: Neon, a: &[$e], b: &[$e], out: &mut [$e]) {
                     whole_zip(
                         $v,
+                        8,
                         a,
                         b,
                         out,
@@ -878,6 +908,7 @@ mod x86 {
             let min = _mm_set1_epi16(i16::MIN);
             whole_zip_token(
                 8,
+                8,
                 a,
                 b,
                 out,
@@ -899,6 +930,7 @@ mod x86 {
         #[inline]
         pub(super) fn mul_real_sse2(t: Sse2, a: &[i16], b: &[i16], out: &mut [i16]) {
             whole_zip_token(
+                8,
                 8,
                 a,
                 b,
@@ -922,6 +954,7 @@ mod x86 {
             let min = _mm256_set1_epi16(i16::MIN);
             whole_zip_token(
                 16,
+                8,
                 a,
                 b,
                 out,
@@ -946,6 +979,7 @@ mod x86 {
             let max = _mm512_set1_epi16(i16::MAX);
             whole_zip_token(
                 32,
+                8,
                 a,
                 b,
                 out,
@@ -981,6 +1015,7 @@ mod x86 {
             );
             whole_zip_token(
                 4,
+                8,
                 a,
                 b,
                 out,
@@ -1018,6 +1053,7 @@ mod x86 {
             );
             whole_zip_token(
                 4,
+                8,
                 a,
                 b,
                 out,
@@ -1067,6 +1103,7 @@ mod x86 {
             );
             whole_zip_token(
                 8,
+                8,
                 a,
                 b,
                 out,
@@ -1108,6 +1145,7 @@ mod neon {
         /// [`whole_zip_token`].
         pub(super) fn mul_cq15(_t: Neon, a: &[[i16; 2]], b: &[[i16; 2]], out: &mut [[i16; 2]]) {
             whole_zip_token(
+                8,
                 8,
                 a,
                 b,
@@ -1160,6 +1198,7 @@ mod wasm {
         pub(super) fn mul_real(t: WasmSimd128, a: &[i16], b: &[i16], out: &mut [i16]) {
             whole_zip_token(
                 8,
+                8,
                 a,
                 b,
                 out,
@@ -1205,6 +1244,7 @@ mod wasm {
             };
             let shift = |v: v128| i32x4_shr(i32x4_add(v, round), 15);
             whole_zip_token(
+                8,
                 8,
                 a,
                 b,
@@ -1983,6 +2023,9 @@ mod split_neon {
 /// instruction).
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 mod split_wasm {
+    use core::arch::wasm32::{
+        i16x8_narrow_i32x4, i32x4_shr, i32x4_splat, u16x8_narrow_i32x4, v128, v128_and,
+    };
     use fearless_simd::prelude::*;
     use fearless_simd::{f32x4, i16x8};
 
@@ -2051,10 +2094,19 @@ mod split_wasm {
                 8,
                 16,
                 |c: &[i16; 16], r: &mut [i16; 8], i: &mut [i16; 8]| {
+                    // O7 (D3525): the parts from the 32-bit lanes of the samples, narrowed
+                    // (`packusdw`, `packssdw` exactly, every value fits): the real part is the
+                    // low half (masked, unsigned), the imaginary part the high half (shifted
+                    // arithmetically). Cranelift lowers each unzip of the token to two
+                    // `pshufb` with constants and a `por`.
                     let (a, b) = c.split_at(8);
-                    let (a, b) = (i16x8::from_slice(t, a), i16x8::from_slice(t, b));
-                    a.unzip_low(b).store_slice(r);
-                    a.unzip_high(b).store_slice(i);
+                    let a: v128 = i16x8::from_slice(t, a).into();
+                    let b: v128 = i16x8::from_slice(t, b).into();
+                    let low = i32x4_splat(0xffff);
+                    let re = u16x8_narrow_i32x4(v128_and(a, low), v128_and(b, low));
+                    let im = i16x8_narrow_i32x4(i32x4_shr(a, 16), i32x4_shr(b, 16));
+                    i16x8::simd_from(t, re).store_slice(r);
+                    i16x8::simd_from(t, im).store_slice(i);
                 }
             );
         }

@@ -883,24 +883,73 @@ impl Decide for PskDecide {
 }
 
 /// 16-QAM, a loop of its own (O7, D3531): the decision of [`Qam::decide`] written out for 16-QAM
-/// (the argument `t = v (√E / 2) + 2` and the three selects of the level values per axis, the
-/// tree of [`Qam::select_m44`]), a unit type as [`Qam64Table`] and [`QamGrid`]. Until O7 the
-/// 16-QAM loop took a type of two variants whose 64-QAM variant was dead since O6b and only
-/// steered LLVM's code of the loop (D1525, D3467, IO6-12).
+/// as three comparisons of the axis value with the thresholds [`QAM16_T1`], [`QAM16_T2`] and
+/// [`QAM16_T3`] and two levels of selects, a unit type as [`Qam64Table`] and [`QamGrid`]. Until
+/// O7 the 16-QAM loop took a type of two variants whose 64-QAM variant was dead since O6b and
+/// only steered LLVM's code of the loop (D1525, D3467, IO6-12).
 #[derive(Clone, Copy)]
 struct Qam16Decide;
 
+/// `t(v) = v (√E / 2) + 2` in `f32`, the argument of the 16-QAM decision of [`Qam::decide`].
+const fn qam16_arg(v: f32) -> f32 {
+    v * QAM16_HALF_SQRT_E + 2.0
+}
+
+/// The finite `f32` of the order key `k` (`-0x7f7f_ffff ..= 0x7f7f_ffff`, the key of `-0` and
+/// `+0` is 0): ascending keys are ascending values.
+#[allow(
+    clippy::cast_sign_loss,
+    reason = "the magnitude of a key within the finite range"
+)]
+const fn qam16_from_key(k: i64) -> f32 {
+    if k < 0 {
+        f32::from_bits(0x8000_0000 | (-k) as u32)
+    } else {
+        f32::from_bits(k as u32)
+    }
+}
+
+/// The smallest finite `v` with `t(v) ≥ c` ([`qam16_arg`]). `t` rises with `v` (a product with
+/// a positive factor and a sum, each rounded to nearest, never fall), so `t(v) ≥ c` holds
+/// exactly for `v ≥` this threshold, for every `v` including the infinities, and fails for NaN.
+/// A binary search over the order keys of the finite values; the build fails if the threshold
+/// does not separate (the value below it gives `t < c`).
+const fn qam16_threshold(c: f32) -> f32 {
+    let (mut lo, mut hi) = (-0x7f7f_ffff_i64, 0x7f7f_ffff_i64);
+    assert!(qam16_arg(qam16_from_key(hi)) >= c && qam16_arg(qam16_from_key(lo)) < c);
+    // `t(lo) < c ≤ t(hi)`.
+    while hi - lo > 1 {
+        let mid = lo + (hi - lo) / 2;
+        if qam16_arg(qam16_from_key(mid)) >= c {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+    assert!(qam16_arg(qam16_from_key(lo)) < c && qam16_arg(qam16_from_key(hi)) >= c);
+    qam16_from_key(hi)
+}
+
+/// `t ≥ 1` of the 16-QAM decision as `v ≥ QAM16_T1` ([`qam16_threshold`]).
+const QAM16_T1: f32 = qam16_threshold(1.0);
+/// `t ≥ 2` as `v ≥ QAM16_T2`.
+const QAM16_T2: f32 = qam16_threshold(2.0);
+/// `t ≥ 3` as `v ≥ QAM16_T3`.
+const QAM16_T3: f32 = qam16_threshold(3.0);
+
 impl Qam16Decide {
-    /// The level value of one axis: `t = v (√E / 2) + 2`, the lower pair `l0 / l1` by `t ≥ 1`,
-    /// the upper pair `l2 / l3` by `t ≥ 3`, the pair by `t ≥ 2` (NaN gives `l0`, as
-    /// [`Qam::decide`]).
+    /// The level value of one axis, the bits of [`Qam::decide`] (the tree of
+    /// [`Qam::select_m44`] on `t = v (√E / 2) + 2`, each comparison `t ≥ k` replaced by the
+    /// equivalent `v ≥ QAM16_Tk`): the lower pair `l0 / l1` by `v ≥ T1`, the upper pair
+    /// `l2 / l3` by `v ≥ T3`, the pair by `v ≥ T2`; NaN fails every comparison and gives `l0`.
+    /// Without the product and the sum before the comparisons the decision is shorter on the
+    /// chain from one symbol to the next.
     #[inline]
     fn value(v: f32) -> f32 {
         let [l0, l1, l2, l3] = QAM16_LEVELS;
-        let t = v * QAM16_HALF_SQRT_E + 2.0;
-        let lo = if t >= 1.0 { l1 } else { l0 };
-        let hi = if t >= 3.0 { l3 } else { l2 };
-        if t >= 2.0 { hi } else { lo }
+        let lo = if v >= QAM16_T1 { l1 } else { l0 };
+        let hi = if v >= QAM16_T3 { l3 } else { l2 };
+        if v >= QAM16_T2 { hi } else { lo }
     }
 }
 
@@ -1640,4 +1689,58 @@ pub trait Equalize {
     where
         W: AsRef<[C32]> + AsMut<[C32]>,
         H: AsRef<[C32]> + AsMut<[C32]>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{QAM16_T1, QAM16_T2, QAM16_T3, Qam16Decide, qam16_arg, qam16_from_key};
+    use crate::kernels::constellation::Qam;
+    use crate::types::C32;
+
+    /// The 16-QAM decision by the thresholds has the bits of [`Qam::decide`]: around every
+    /// threshold, at the special values and over a sweep of bit patterns.
+    #[test]
+    fn the_16_qam_thresholds_give_the_bits_of_the_decision() {
+        let check = |v: f32| {
+            let want = Qam::Qam16.decide(C32::new(v, v)).re;
+            assert_eq!(
+                Qam16Decide::value(v).to_bits(),
+                want.to_bits(),
+                "v = {v:e} ({:#010x})",
+                v.to_bits()
+            );
+        };
+        for (t, c) in [(QAM16_T1, 1.0), (QAM16_T2, 2.0), (QAM16_T3, 3.0)] {
+            assert!(qam16_arg(t) >= c);
+            // The 4096 finite values on each side of the threshold, by their order keys.
+            let key = if t.is_sign_negative() {
+                -i64::from(t.to_bits() & 0x7fff_ffff)
+            } else {
+                i64::from(t.to_bits())
+            };
+            for k in key - 4096..key + 4096 {
+                check(qam16_from_key(k));
+            }
+        }
+        for v in [
+            0.0,
+            -0.0,
+            f32::NAN,
+            -f32::NAN,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            f32::MAX,
+            f32::MIN,
+            f32::MIN_POSITIVE,
+            -f32::MIN_POSITIVE,
+        ] {
+            check(v);
+        }
+        // Every 4099th bit pattern.
+        let mut b = 0u32;
+        while let Some(next) = b.checked_add(4099) {
+            check(f32::from_bits(b));
+            b = next;
+        }
+    }
 }

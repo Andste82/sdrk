@@ -158,11 +158,11 @@ On 2026-12-11 every open item of O6b to O6e was checked against the later decisi
 
 | Open item | Outcome |
 | --- | --- |
-| IO6-3 | Stays open: scalar code, causes of D3491, no form in O6d or O6e; a later scalar round |
+| IO6-3 | Closed: the maintainer accepts the gaps (2026-12-11) |
 | IO6-7 | Closed, superseded: the 12 `dev` proxy entries are covered by D3495, IO6-9, IO6c-2 and IO6d-8 |
 | IO6-8 | Round O7 |
 | IO6-9 | Closed: the maintainer keeps the contracts (2026-12-08), the order of the `f32` sums |
-| IO6-10 | Stays open: scalar code, causes of D3491, no form in O6d or O6e; a later scalar round |
+| IO6-10 | Closed: the maintainer accepts the gaps (2026-12-11) |
 | IO6-12 | Round O7: the maintainer's decision of 2026-12-11 (option B), the dead variant removed and the 16-QAM decision of `equalize_qam16` written explicitly in its SIMD paths |
 | IO6-13 | Stays open: waits for the embedded round (D3468) |
 | IO6c-1 | Closed, superseded: IO6d-2 to IO6d-4, then IO6e-5 to IO6e-7, closed by D3515 to D3517 |
@@ -173,7 +173,7 @@ On 2026-12-11 every open item of O6b to O6e was checked against the later decisi
 | IO6c-6 | Closed, superseded and decided: D3512, IO6-9, D3495, D3518; the rest is IO6d-8 |
 | IO6c-7 | Round O7 for (a); (b) done through D3511 and D3517, (c) by D3489 |
 | IO6d-1 | Round O7 |
-| IO6d-8 | Stays open: counter-model gaps of scalar code; the maintainer accepts them, or a later scalar round |
+| IO6d-8 | Closed: the maintainer accepts the counter-model gaps (2026-12-11) |
 | IO6e-10 | Round O7 |
 
-Round O7 takes IO6-8, IO6-12 (option B), IO6c-3, IO6c-5, IO6c-7 (a), IO6d-1 and IO6e-10 with the 19 `cycle_waiver` entries of the table above that name them, and `mag_q15` at `neon` (I30-4). The O6 series is closed; IO6-3, IO6-10, IO6-13 and IO6d-8 stay open outside it for the reasons above.
+Round O7 takes IO6-8, IO6-12 (option B), IO6c-3, IO6c-5, IO6c-7 (a), IO6d-1 and IO6e-10 with the 19 `cycle_waiver` entries of the table above that name them, and `mag_q15` at `neon` (I30-4). The O6 series is closed; the maintainer accepted the gaps of IO6-3, IO6-10 and IO6d-8 (2026-12-11), and only IO6-13 stays open outside it, until the embedded round.

@@ -30,8 +30,8 @@
 /// block of `K L` samples is one block of `K`). Most `f32` and `C32` kernels keep it (D3483):
 /// in runs, the proxy loses the paired loads of consecutive `f32` values (`ldp`) and the
 /// immediate offsets of its loads and stores, and their vector code lost little in O6c (the
-/// runs of pairs of [`map_pairs`] keep the paired loads: `mag` `C32` and the conversions to
-/// `f32`, D3507, D3514, D3515).
+/// runs of pairs of [`map_pairs`] and [`unzip_pairs`] keep the paired loads: `mag` `C32`,
+/// `deinterleave` `C32` and the conversions to `f32`, D3507, D3514, D3515, D3518).
 pub(super) const CONSECUTIVE: usize = 1;
 
 /// `L` of 32 lanes: a multiple of the vector width of every level for 16-bit values (32 lanes at
@@ -185,6 +185,40 @@ pub(super) fn unzip<A: Copy, B: Copy, const K: usize, const L: usize>(
     f: impl Fn(A) -> (B, B),
 ) {
     unzip_with::<_, _, K, L>(input, first, second, |p, q, &x| (*p, *q) = f(x));
+}
+
+/// [`unzip`] over pairs of consecutive samples (O6e, D3518), as [`map_pairs`]: a block is `K`
+/// runs of `L` lanes of two consecutive samples, so that the two samples of a lane are one
+/// paired load of the proxy (`ldp`) and the two values of each output one paired store (`stp`);
+/// the last sample of an odd length on its own.
+#[inline]
+pub(super) fn unzip_pairs<A: Copy, B: Copy, const K: usize, const L: usize>(
+    input: &[A],
+    first: &mut [B],
+    second: &mut [B],
+    f: impl Fn(A) -> (B, B),
+) {
+    let n = input.len().min(first.len()).min(second.len());
+    let (Some(input), Some(first), Some(second)) =
+        (input.get(..n), first.get_mut(..n), second.get_mut(..n))
+    else {
+        return;
+    };
+    let (pairs, tail) = input.as_chunks::<2>();
+    let (first_pairs, first_tail) = first.as_chunks_mut::<2>();
+    let (second_pairs, second_tail) = second.as_chunks_mut::<2>();
+    unzip_with::<_, _, K, L>(
+        pairs,
+        first_pairs,
+        second_pairs,
+        |[p0, p1], [q0, q1], &[x0, x1]| {
+            (*p0, *q0) = f(x0);
+            (*p1, *q1) = f(x1);
+        },
+    );
+    for ((p, q), &x) in first_tail.iter_mut().zip(second_tail).zip(tail) {
+        (*p, *q) = f(x);
+    }
 }
 
 /// The loops of [`unzip`]: `g(&mut first[i], &mut second[i], &input[i])`.

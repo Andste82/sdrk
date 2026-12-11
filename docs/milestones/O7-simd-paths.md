@@ -2,7 +2,7 @@
 
 > Plan: [O6e](O6e-remaining-forms.md) (the close of the O6 series, D3519: the list handed to this round) · Open items it works on: IO6-8, IO6-12, IO6c-3, IO6c-5, IO6c-7 (a), IO6d-1, IO6e-10, I30-4 ([open-items.md](../open-items.md))
 
-> **Status: specified (2026-12-11)**, waiting for the maintainer's go. Decision numbers D3520 to D3569, open items IO7-1 …. No seeds.
+> **Status: in progress (2026-12-11)**; the maintainer's go of 2026-12-11 ("#254 mergen und O7 starten"). Step 1 done (D3520, CI run 48847566341, the [baseline](#baseline-step-1-d3520) below): no entry of the scope passes the gate D321 on main, no waiver removed. Steps 2 to 6 open. Decision numbers D3520 to D3569, open items IO7-1 …. No seeds.
 
 ## Goal
 
@@ -62,3 +62,43 @@ The scalar code (its forms are decided in O6c to O6e); IO6-13 (the embedded roun
 - every SIMD variant of the scope faster than its scalar on both models, its waiver removed — or the best real SIMD form kept with its cause and an open item;
 - no switch to the scalar code, no new `asm!`, no scalar form changed, nothing loosened;
 - `QamDecide::Qam64` removed with `equalize_qam16` not slower than main at any level.
+
+## Baseline (step 1, D3520)
+
+CI run 48847566341 on main 8292c388 (`measure_only`, the 14 kernels of the scope at `sse2`, `sse4.2`, `avx2`, `avx512`, `neon` and `simd128`; the reproduction of `costas` at `neon`, 86.13 / 54.10, passed). Cycles per sample (per symbol for `qam_soft_bits_qam16`), reference model / counter-model; the ratio is SIMD / scalar; the gate D321 compares the two decimals of the tables. All 384 records of the run are within 0.5 % of the committed records.
+
+| # | SIMD variant | Models | SIMD (cycles) | Scalar (cycles) | Ratio | Gate D321 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | `biquad_cq15` simd128 | `znver3` / `alderlake` | 30.61 / 44.30 | 22.21 / 22.31 | 1.38 / 1.99 | fails |
+| 2 | `biquad_real_q15` simd128 | `znver3` / `alderlake` | 26.83 / 44.26 | 12.15 / 12.66 | 2.21 / 3.50 | fails |
+| 3 | `gauss_noise_q15` simd128 | `znver3` / `alderlake` | 9.68 / 11.27 | 13.03 / 10.81 | 0.74 / 1.04 | fails |
+| 4 | `mag_q15` simd128 | `znver3` / `alderlake` | 3.40 / 2.90 | 2.51 / 2.47 | 1.36 / 1.17 | fails |
+| 5 | `rotate_cq15` simd128 | `znver3` / `alderlake` | 7.56 / 6.18 | 7.03 / 8.65 | 1.08 / 0.71 | fails |
+| 6 | `mag_sq` avx512 | `znver4` / `sapphirerapids` | 0.29 / 0.16 | 0.25 / 1.14 | 1.14 / 0.14 | fails |
+| 7 | `convert_cq15_cu8` neon | `cortex-a72` / `cortex-a76` | 0.61 / 0.61 | 0.66 / 0.59 | 0.92 / 1.03 | fails |
+| 8 | `biquad_real_q15` neon | `cortex-a72` / `cortex-a76` | 14.22 / 12.90 | 13.09 / 12.08 | 1.09 / 1.07 | fails |
+| 9 | `qam_soft_bits_qam16` neon | `cortex-a72` / `cortex-a76` | 3.04 / 2.03 | 3.03 / 2.03 | 1.00 / 1.00 | fails |
+| 10 | `add_cq15` sse2 | `skylake` / `znver2` | 0.26 / 0.28 | 0.26 / 0.26 | 0.98 / 1.07 | fails |
+| 10 | `add_cq15` sse4.2 | `skylake` / `znver2` | 0.26 / 0.28 | 0.26 / 0.26 | 0.98 / 1.07 | fails |
+| 11 | `add_cq15` avx2 | `znver3` / `alderlake` | 0.19 / 0.13 | 0.20 / 0.11 | 0.98 / 1.16 | fails |
+| 12 | `add_cq15` neon | `cortex-a72` / `cortex-a76` | 0.70 / 0.70 | 0.65 / 0.68 | 1.06 / 1.02 | fails |
+| 13 | `add_real_q15` neon | `cortex-a72` / `cortex-a76` | 0.35 / 0.35 | 0.34 / 0.36 | 1.03 / 0.96 | fails |
+| 14 | `deinterleave_cq15` simd128 | `znver3` / `alderlake` | 0.51 / 0.52 | 0.52 / 0.45 | 0.99 / 1.15 | fails |
+| 15 | `convert_cs16` neon | `cortex-a72` / `cortex-a76` | 1.35 / 1.08 | 1.32 / 1.19 | 1.02 / 0.91 | fails |
+| 15 | `convert_cs16` sse4.2 | `skylake` / `znver2` | 0.53 / 0.54 | 0.53 / 0.53 | 1.00 / 1.02 | fails |
+| 16 | `convert_real_rs16` neon | `cortex-a72` / `cortex-a76` | 0.69 / 0.56 | 0.68 / 0.62 | 1.02 / 0.91 | fails |
+| 16 | `convert_real_rs16` sse4.2 | `skylake` / `znver2` | 0.27 / 0.28 | 0.28 / 0.27 | 0.99 / 1.01 | fails |
+| 17 | `mag_q15` neon | `cortex-a72` / `cortex-a76` | 9.91 / 3.79 | 9.88 / 4.07 | 1.00 / 0.93 | fails |
+
+Item 18, `equalize_qam16` (the figures that no entry may exceed after `QamDecide::Qam64` is removed; SIMD entry / scalar entry of the level, both judged against GNU Radio):
+
+| Level | Models | `equalize_qam16` (cycles) | `equalize_qam16_scalar` (cycles) |
+| --- | --- | --- | --- |
+| sse2 | `skylake` / `znver2` | 190.78 / 183.76 | 190.78 / 183.76 |
+| sse4.2 | `skylake` / `znver2` | 148.44 / 153.33 | 148.44 / 153.33 |
+| avx2 | `znver3` / `alderlake` | 131.02 / 123.59 | 131.02 / 123.59 |
+| avx512 | `znver4` / `sapphirerapids` | 117.95 / 122.42 | 117.95 / 122.42 |
+| neon | `cortex-a72` / `cortex-a76` | 229.29 / 190.02 | 229.29 / 190.02 |
+| simd128 | `znver3` / `alderlake` | 128.30 / 115.55 | 128.30 / 115.55 |
+
+Remarks: the figures of the waivers are those of this run except the scalar sides of items 1 and 2 (the waivers name 20.91 / 22.28 and 11.14 / 12.20 from before O6c to O6e) and item 17 (the waiver names 9.95 / 9.94 as the `cortex-a72` pair; the run gives 9.91 / 9.88 on `cortex-a72` and 3.79 / 4.07 on `cortex-a76`); the texts are rewritten with the final figures in step 5. Item 9 fails by the hundredths of the reference model alone (3.04 against 3.03).

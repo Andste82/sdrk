@@ -22,7 +22,7 @@ use sdrk_device::Ratio;
 
 use crate::error::{Error, Result};
 use crate::kernels::check_len;
-use crate::kernels::constellation::{Grid, Qam};
+use crate::kernels::constellation::{Grid, QAM16_HALF_SQRT_E, QAM16_LEVELS, Qam};
 use crate::kernels::costas::{derotate, loop_gains, octant_point};
 use crate::kernels::dot::{DOT_COMPLEX_PARTIALS, DotComplex};
 use crate::num::flush_denormal;
@@ -816,7 +816,7 @@ where
     check_len(input.len(), output.len())?;
     let mut p = s.parts_mut();
     match p.constellation {
-        EqConstellation::Qam16 => equalize_mma_start(dot, &mut p, QamDecide::Qam16, input, output),
+        EqConstellation::Qam16 => equalize_mma_start(dot, &mut p, Qam16Decide, input, output),
         EqConstellation::Qam64 => equalize_mma_start(dot, &mut p, Qam64Table, input, output),
         EqConstellation::Qam256 => equalize_mma_start(dot, &mut p, QamGrid::<4>, input, output),
         EqConstellation::Qam1024 => equalize_mma_start(dot, &mut p, QamGrid::<5>, input, output),
@@ -843,8 +843,8 @@ const _: () = {
 
 /// The decision of the loops of [`equalize_with`], each loop compiled for one
 /// implementation: [`PskDecide`] (the three PSK constellations, chosen per symbol as in M43) and
-/// [`QamDecide`] (M44), so that the PSK loops keep the code of M43 and the QAM loops are a
-/// function of their own.
+/// a type per square grid ([`Qam16Decide`], [`Qam64Table`], [`QamGrid`]), so that the PSK loops
+/// keep the code of M43 and every QAM loop is a function of its own.
 trait Decide: Copy {
     /// [`EqConstellation::decide`].
     fn decide(self, y: C32) -> C32;
@@ -882,43 +882,37 @@ impl Decide for PskDecide {
     }
 }
 
-/// 16-QAM and 64-QAM, one loop for both as in M44: a type with exactly these two variants, so
-/// that the loop keeps the code of M44 (with the five orders of [`Qam`] behind one value the
-/// loops of 16-QAM and 64-QAM were 40 to 46 % slower on `znver3` and `znver4` and 35 % on
-/// `cortex-a72`, D1525).
+/// 16-QAM, a loop of its own (O7, D3531): the decision of [`Qam::decide`] written out for 16-QAM
+/// (the argument `t = v (√E / 2) + 2` and the three selects of the level values per axis, the
+/// tree of [`Qam::select_m44`]), a unit type as [`Qam64Table`] and [`QamGrid`]. Until O7 the
+/// 16-QAM loop took a type of two variants whose 64-QAM variant was dead since O6b and only
+/// steered LLVM's code of the loop (D1525, D3467, IO6-12).
 #[derive(Clone, Copy)]
-enum QamDecide {
-    Qam16,
-    #[expect(
-        dead_code,
-        reason = "64-QAM takes `Qam64Table` (O6b); the second variant keeps the code of the 16-QAM loop that the type of two variants gives (D1525)"
-    )]
-    Qam64,
-}
+struct Qam16Decide;
 
-impl QamDecide {
-    /// The level value of one axis ([`Qam::decide`]).
+impl Qam16Decide {
+    /// The level value of one axis: `t = v (√E / 2) + 2`, the lower pair `l0 / l1` by `t ≥ 1`,
+    /// the upper pair `l2 / l3` by `t ≥ 3`, the pair by `t ≥ 2` (NaN gives `l0`, as
+    /// [`Qam::decide`]).
     #[inline]
-    fn value(self, v: f32) -> f32 {
-        match self {
-            Self::Qam16 => Qam::Qam16.select_m44(v),
-            Self::Qam64 => Qam::Qam64.select_m44(v),
-        }
+    fn value(v: f32) -> f32 {
+        let [l0, l1, l2, l3] = QAM16_LEVELS;
+        let t = v * QAM16_HALF_SQRT_E + 2.0;
+        let lo = if t >= 1.0 { l1 } else { l0 };
+        let hi = if t >= 3.0 { l3 } else { l2 };
+        if t >= 2.0 { hi } else { lo }
     }
 }
 
-impl Decide for QamDecide {
+impl Decide for Qam16Decide {
     #[inline]
     fn decide(self, y: C32) -> C32 {
-        C32::new(self.value(y.re), self.value(y.im))
+        C32::new(Self::value(y.re), Self::value(y.im))
     }
 
     #[inline]
     fn cma_r2(self) -> f32 {
-        match self {
-            Self::Qam16 => QAM16_R2,
-            Self::Qam64 => QAM64_R2,
-        }
+        QAM16_R2
     }
 }
 

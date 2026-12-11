@@ -73,6 +73,9 @@ pub const QPSK_LEVELS: [f32; 2] = levels_of::<2>(SQRT_E_F64[1]);
     reason = "const evaluation only: an index out of range fails the build, never at run time"
 )]
 pub const QAM16_LEVELS: [f32; 4] = levels_of::<4>(SQRT_E_F64[2]);
+/// `√E / 2` of 16-QAM rounded once to `f32`, the factor of the 16-QAM decision of `equalize`
+/// (`Grid::<2>::HALF_SQRT_E`, the same value).
+pub(crate) const QAM16_HALF_SQRT_E: f32 = Grid::<2>::HALF_SQRT_E;
 /// The level values of 64-QAM in level-index order, `(2 i - 7) / √42`.
 #[allow(
     clippy::indexing_slicing,
@@ -562,8 +565,8 @@ impl Qam {
     /// 3 to 8 % slower on `znver3`, `znver4` and `cortex-a72` (the 64-QAM loop of `costas` and the
     /// 16-QAM loop of `equalize` vectorized the two axes on AArch64); in this form the loops
     /// compile to the code of M44 (the measure step of M44.2, D1525). Only for 16-QAM and 64-QAM:
-    /// the callers ([`Qam::decide`], [`Grid::value`] for `B` = 2 and 3 and the decision of
-    /// `equalize`) pass no other order. For another order the result is not specified (the
+    /// the callers ([`Qam::decide`] and [`Grid::value`] for `B` = 2 and 3; the 16-QAM decision of
+    /// `equalize` writes the same tree out since O7, D3531) pass no other order. For another order the result is not specified (the
     /// select tree gives 64-QAM levels);
     /// the arms stay as they are because a change of this function moved the code of the loops
     /// around it (D1525; the review of M44.2, D1538).

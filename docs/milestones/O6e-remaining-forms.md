@@ -2,7 +2,7 @@
 
 > Plan: [O6c](O6c-scalar-forms.md), [O6d](O6d-vectorisable-blocks.md) (runs of lanes, D3483) · Open items it works on: IO6d-2, IO6d-3, IO6d-4, IO6d-5, IO6d-7, IO6d-9, IO6c-1, IO6c-4 ([open-items.md](../open-items.md))
 
-> **Status: done (2026-12-10)**; steps 1 to 5 merged with PR #247, D3514 with PR #250, the weighed forms of D3515 to D3517 with PR #251, the maintainer's choice of IO6e-11 (D3518) in the pull request of branch `io6e-11-take-forms`; step 5: the review's findings answered without a code change (D3513: the causes of the `U8` gaps of IO6e-6 and of `fir_interpolate_real` on `cortex-a76`, the figures below main stated, IO6e-9 for the halfband lengths of 499 to 511 taps); the [results](#results) below. Step 1: the filters with the ring of D3455 take blocks of taps and steps of outputs (D3500), `dot_real` `Q15` runs of lanes (D3501, D3505); `fir_interpolate_short`, `dot` `CQ15`, `dot_complex` and `biquad_cq15` keep their form with the gaps of IO6e-1 to IO6e-4 (D3502 to D3505). Step 2: loops over pairs in `scalar/block.rs` (D3506); the `U8` conversions take runs of pairs (`convert`) and runs of lanes (`convert_out`), the signed conversions keep their form (D3507, IO6e-6); the `f32` and `C32` element-wise kernels keep the blocks of O6c (D3508, IO6e-5). Step 3: the halfband decimators split the window once per run of groups (D3509, IO6d-7 closed); the gaps of the kernels O6d changed stay with their causes (D3510, IO6e-7); `duc_scalar` reaches a gain of the vectorisation above 1 with the filter form of D3500, the other gains below 1 stay with their causes (D3511, IO6e-8). Decision numbers D3500 to D3549, open items IO6e-1 …. Step 4: the complete measurement of CI run 48318335792 in the records, three proxy entries `release` now (D3512). After the review, the maintainer's decision on IO6e-6: the signed conversions to `f32` take the runs of pairs (D3514, CI run 48423497116; the gate D321 flags four SIMD conversion paths more, IO6e-10). The weighed forms (2026-12-10, the maintainer's order of 2026-12-09/10): `mag` `C32` in runs of pairs and `I8` of `convert_out` in runs of lanes (D3515, CI run 48555473594); `resample` `Q15` / `CQ15` and `deinterleave` `C32`: both forms measured (D3516, IO6e-11), the maintainer took the other form for both on 2026-12-10 (D3518: the taps in blocks of four, the runs of pairs; IO6e-11 closed); IO6e-1 to IO6e-9 closed as accepted by the maintainer (D3517). Open of O6e: IO6e-10 (round O7) only; no choice is left to the maintainer. The O6 series is not closed in full: the open items of the earlier rounds stay open (IO6-3, IO6-7, IO6-8, IO6-9, IO6-10, IO6-12, IO6-13, IO6c-1 to IO6c-7, IO6d-1, IO6d-8; the SIMD paths among them go to round O7 with IO6e-10). No seeds.
+> **Status: done (2026-12-10)**; steps 1 to 5 merged with PR #247, D3514 with PR #250, the weighed forms of D3515 to D3517 with PR #251, the maintainer's choice of IO6e-11 (D3518) in the pull request of branch `io6e-11-take-forms`; step 5: the review's findings answered without a code change (D3513: the causes of the `U8` gaps of IO6e-6 and of `fir_interpolate_real` on `cortex-a76`, the figures below main stated, IO6e-9 for the halfband lengths of 499 to 511 taps); the [results](#results) below. Step 1: the filters with the ring of D3455 take blocks of taps and steps of outputs (D3500), `dot_real` `Q15` runs of lanes (D3501, D3505); `fir_interpolate_short`, `dot` `CQ15`, `dot_complex` and `biquad_cq15` keep their form with the gaps of IO6e-1 to IO6e-4 (D3502 to D3505). Step 2: loops over pairs in `scalar/block.rs` (D3506); the `U8` conversions take runs of pairs (`convert`) and runs of lanes (`convert_out`), the signed conversions keep their form (D3507, IO6e-6); the `f32` and `C32` element-wise kernels keep the blocks of O6c (D3508, IO6e-5). Step 3: the halfband decimators split the window once per run of groups (D3509, IO6d-7 closed); the gaps of the kernels O6d changed stay with their causes (D3510, IO6e-7); `duc_scalar` reaches a gain of the vectorisation above 1 with the filter form of D3500, the other gains below 1 stay with their causes (D3511, IO6e-8). Decision numbers D3500 to D3549, open items IO6e-1 …. Step 4: the complete measurement of CI run 48318335792 in the records, three proxy entries `release` now (D3512). After the review, the maintainer's decision on IO6e-6: the signed conversions to `f32` take the runs of pairs (D3514, CI run 48423497116; the gate D321 flags four SIMD conversion paths more, IO6e-10). The weighed forms (2026-12-10, the maintainer's order of 2026-12-09/10): `mag` `C32` in runs of pairs and `I8` of `convert_out` in runs of lanes (D3515, CI run 48555473594); `resample` `Q15` / `CQ15` and `deinterleave` `C32`: both forms measured (D3516, IO6e-11), the maintainer took the other form for both on 2026-12-10 (D3518: the taps in blocks of four, the runs of pairs; IO6e-11 closed); IO6e-1 to IO6e-9 closed as accepted by the maintainer (D3517). Open of O6e: IO6e-10 (round O7) only; no choice is left to the maintainer. The O6 series is closed (2026-12-11, D3519, [the close](#the-close-of-the-o6-series-d3519)): IO6-7, IO6-9, IO6-12, IO6c-1, IO6c-2, IO6c-4 and IO6c-6 closed; IO6-8, IO6c-3, IO6c-5, IO6c-7 (a), IO6d-1 and IO6e-10 handed to round O7; IO6-3, IO6-10, IO6-13 and IO6d-8 stay open outside the series. No seeds.
 
 ## Goal
 
@@ -149,3 +149,31 @@ Every SIMD entry and level slower than its own scalar on a model, each with a `c
 | `convert_real_rs16` | `neon` | 0.69 / 0.68 (1.02) | 0.56 / 0.62 (0.90) | IO6e-10 |
 | `convert_cs16` | `sse4.2` | 0.53 / 0.53 (1.00) | 0.54 / 0.53 (1.02) | IO6e-10 |
 | `convert_real_rs16` | `sse4.2` | 0.27 / 0.28 (0.99) | 0.28 / 0.27 (1.01) | IO6e-10 |
+
+The table covers all 20 `cycle_waiver` entries of `benches/limits.json` on main of 2026-12-11, the 19 that name an IO6 item and `mag_q15` at `neon` (I30-4).
+
+### The close of the O6 series (D3519)
+
+On 2026-12-11 every open item of O6b to O6e was checked against the later decisions and main (D3519; the rows in [open-items.md](../open-items.md)):
+
+| Open item | Outcome |
+| --- | --- |
+| IO6-3 | Stays open: scalar code, causes of D3491, no form in O6d or O6e; a later scalar round |
+| IO6-7 | Closed, superseded: the 12 `dev` proxy entries are covered by D3495, IO6-9, IO6c-2 and IO6d-8 |
+| IO6-8 | Round O7 |
+| IO6-9 | Closed: the maintainer keeps the contracts (2026-12-08), the order of the `f32` sums |
+| IO6-10 | Stays open: scalar code, causes of D3491, no form in O6d or O6e; a later scalar round |
+| IO6-12 | Closed: D3467, the dead variant stays |
+| IO6-13 | Stays open: waits for the embedded round (D3468) |
+| IO6c-1 | Closed, superseded: IO6d-2 to IO6d-4, then IO6e-5 to IO6e-7, closed by D3515 to D3517 |
+| IO6c-2 | Closed: the maintainer keeps the contracts (2026-12-08), the rounding with saturation |
+| IO6c-3 | Round O7 |
+| IO6c-4 | Closed, superseded: IO6d-3, IO6d-5, then IO6e-1 to IO6e-4 and IO6e-7, closed by D3517 |
+| IO6c-5 | Round O7 |
+| IO6c-6 | Closed, superseded and decided: D3512, IO6-9, D3495, D3518; the rest is IO6d-8 |
+| IO6c-7 | Round O7 for (a); (b) done through D3511 and D3517, (c) by D3489 |
+| IO6d-1 | Round O7 |
+| IO6d-8 | Stays open: counter-model gaps of scalar code; the maintainer accepts them, or a later scalar round |
+| IO6e-10 | Round O7 |
+
+Round O7 takes IO6-8, IO6c-3, IO6c-5, IO6c-7 (a), IO6d-1 and IO6e-10 with the 19 `cycle_waiver` entries of the table above that name them, and `mag_q15` at `neon` (I30-4). The O6 series is closed; IO6-3, IO6-10, IO6-13 and IO6d-8 stay open outside it for the reasons above.

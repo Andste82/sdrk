@@ -330,11 +330,12 @@ mod tests {
     use super::*;
     use std::vec::Vec;
 
-    /// [`map`], [`map_pairs`], [`zip`] and [`unzip`] with `K` samples per step and `L` lanes, at every length
-    /// up to three blocks of `K L` and a rest of blocks of `K` and single samples, with longer
-    /// and shorter outputs.
+    /// [`map`], [`map_pairs`], [`zip`], [`unzip`] and [`unzip_pairs`] with `K` samples (or pairs)
+    /// per step and `L` lanes, at every length up to three blocks of pairs of `2 K L` and a rest
+    /// of blocks of `K` pairs, single pairs and an odd last sample, with longer and shorter
+    /// outputs.
     fn check<const K: usize, const L: usize>() {
-        for n in 0..3 * K * L + 2 * K + 3 {
+        for n in 0..2 * (3 * K * L + 2 * K) + 3 {
             let a: Vec<u32> = (0..n as u32).collect();
             let b: Vec<u32> = (0..n as u32).map(|v| 1000 + v).collect();
             for extra in [0usize, 3] {
@@ -368,6 +369,29 @@ mod tests {
                 map_pairs::<_, _, K, L>(&a, &mut out, |x| x + 2);
                 assert!(out.iter().zip(&a).all(|(o, x)| *o == x + 2));
             }
+            for (extra_first, extra_second) in [(0usize, 0usize), (1, 0), (0, 3), (3, 1)] {
+                let mut p = std::vec![u32::MAX; n + extra_first];
+                let mut q = std::vec![u32::MAX; n + extra_second];
+                unzip_pairs::<_, _, K, L>(&a, &mut p, &mut q, |x| (x + 5, 2 * x));
+                assert!(p[..n].iter().zip(&a).all(|(o, x)| *o == x + 5));
+                assert!(q[..n].iter().zip(&a).all(|(o, x)| *o == 2 * x));
+                assert!(p[n..].iter().all(|&o| o == u32::MAX));
+                assert!(q[n..].iter().all(|&o| o == u32::MAX));
+            }
+            // A shorter first or second output: the samples beyond the shortest are not read
+            // and not written.
+            if n > 0 {
+                for (short_first, short_second) in [(1usize, 0usize), (0, 1), (1, 2)] {
+                    let done = n.saturating_sub(short_first.max(short_second));
+                    let mut p = std::vec![u32::MAX; n - short_first.min(n)];
+                    let mut q = std::vec![u32::MAX; n - short_second.min(n)];
+                    unzip_pairs::<_, _, K, L>(&a, &mut p, &mut q, |x| (x + 5, 2 * x));
+                    assert!(p[..done].iter().zip(&a).all(|(o, x)| *o == x + 5));
+                    assert!(q[..done].iter().zip(&a).all(|(o, x)| *o == 2 * x));
+                    assert!(p[done..].iter().all(|&o| o == u32::MAX));
+                    assert!(q[done..].iter().all(|&o| o == u32::MAX));
+                }
+            }
             // A shorter output: the input's samples beyond it are not read.
             if n > 0 {
                 let mut out = std::vec![0u32; n - 1];
@@ -384,5 +408,9 @@ mod tests {
         check::<4, 8>();
         check::<8, 4>();
         check::<8, 16>();
+        // The shapes of the pair helpers in use: deinterleave and mag C32 (2, 16), convert
+        // F32 (4, 16).
+        check::<2, 16>();
+        check::<4, 16>();
     }
 }

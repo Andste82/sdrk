@@ -301,14 +301,15 @@ fn interleave_and_deinterleave_copy() {
 
 /// The grouped and 32-bit forms of the scalars (D298) at every length up to three groups and
 /// at every start offset of a buffer, the `CQ15` input also at an odd 2-byte offset (not 4-byte
-/// aligned): the same copies as the reference.
+/// aligned): the same copies as the reference. The lengths reach past three blocks of the runs
+/// of pairs of `deinterleave` `C32` (D3518, 64 samples each), with one or both outputs.
 #[test]
 fn interleave_and_deinterleave_equal_the_reference_at_every_length_and_offset() {
     let mut rng = Rng(123);
-    let re: Vec<f32> = (0..60).map(|_| rng.f32()).collect();
-    let im: Vec<f32> = (0..60).map(|_| rng.f32()).collect();
-    let qre: Vec<Q15> = (0..60).map(|_| rng.q15()).collect();
-    let qim: Vec<Q15> = (0..60).map(|_| rng.q15()).collect();
+    let re: Vec<f32> = (0..204).map(|_| rng.f32()).collect();
+    let im: Vec<f32> = (0..204).map(|_| rng.f32()).collect();
+    let qre: Vec<Q15> = (0..204).map(|_| rng.q15()).collect();
+    let qim: Vec<Q15> = (0..204).map(|_| rng.q15()).collect();
     let packed: Vec<CQ15> = qre
         .iter()
         .zip(&qim)
@@ -319,7 +320,7 @@ fn interleave_and_deinterleave_equal_the_reference_at_every_length_and_offset() 
         .chain(packed.iter().flat_map(|c| [c.re.0, c.im.0]))
         .collect();
     for off in 0..4 {
-        for n in 0..=(56 - off) {
+        for n in 0..=(200 - off) {
             let (r, m) = (&re[off..off + n], &im[off..off + n]);
             let (mut a, mut b) = (vec![C32::ZERO; n], vec![C32::ZERO; n]);
             Scalar.interleave(r, Some(m), &mut a).unwrap();
@@ -334,6 +335,12 @@ fn interleave_and_deinterleave_equal_the_reference_at_every_length_and_offset() 
                 (r, m),
                 "c32 deinterleave n={n} off={off}"
             );
+            let mut only = vec![0.0f32; n];
+            Scalar.deinterleave(&a, Some(&mut only), None).unwrap();
+            assert_eq!(&only[..], r, "c32 deinterleave re n={n} off={off}");
+            let mut only = vec![0.0f32; n];
+            Scalar.deinterleave(&a, None, Some(&mut only)).unwrap();
+            assert_eq!(&only[..], m, "c32 deinterleave im n={n} off={off}");
 
             let (r, m) = (&qre[off..off + n], &qim[off..off + n]);
             let (mut a, mut b) = (vec![CQ15::ZERO; n], vec![CQ15::ZERO; n]);

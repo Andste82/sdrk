@@ -23,9 +23,10 @@
 //!    sign is applied branch-free.
 //! 3. **The output.** `f32`: `(zq as f32) · s17`, one conversion and one multiplication, no
 //!    fused multiply-add. `Q15`: `floor((zq · ms + 2^(sh-1)) / 2^sh)` exactly, with a signed
-//!    64-bit product and an arithmetic shift where the level has them (AVX-512, NEON, SIMD128),
-//!    else as `((zq + 2^20) · ms + k1) >> sh - k2` with unsigned products (see [`Q15Shift`]);
-//!    the saturating pack to 16 bits is the clamp of the contract.
+//!    64-bit product and an arithmetic shift where the level has them (AVX-512, NEON), else
+//!    (and at SIMD128, where Cranelift emulates the arithmetic shift) as
+//!    `((zq + 2^20) · ms + k1) >> sh - k2` with unsigned products (see [`Q15Shift`]); the
+//!    saturating pack to 16 bits is the clamp of the contract.
 //!
 //! A complex buffer is the real kernel on its `2n` values in draw order, as in the scalar.
 //! `sigma` counting as 0 fills `+0.0` (or 0) and jumps the generator, as the scalar does.
@@ -73,7 +74,7 @@ impl<const L: usize> Lanes<L> {
 }
 
 /// The exact `Q15` output with unsigned 64-bit products, for the levels without a signed
-/// 64-bit product or an arithmetic 64-bit shift.
+/// 64-bit product or a native arithmetic 64-bit shift.
 ///
 /// `|zq| < 2^20`, `ms < 2^24` and `21 ≤ sh ≤ 44`, so `zq · ms + half + 2^44` lies in
 /// `(0, 2^45 + 2^43]` and `2^44` is a multiple of `2^sh`:
@@ -81,6 +82,7 @@ impl<const L: usize> Lanes<L> {
 /// `k1 = half + 2^44 − 2^20 · ms` and `k2 = 2^(44 − sh)`. The result lies within
 /// `[-2^23 - 1, 2^23]`, so the signed saturating pack to 16 bits is the clamp of the contract.
 #[derive(Clone, Copy)]
+// `half` is read by the x86 paths only.
 #[cfg_attr(not(target_arch = "x86_64"), allow(dead_code))]
 struct Q15Shift {
     ms: u32,
@@ -1155,9 +1157,8 @@ mod wasm {
     use core::arch::wasm32::{
         f32x4_convert_i32x4, f32x4_mul, f32x4_splat, f64x2_add, f64x2_convert_low_i32x4,
         f64x2_splat, i16x8_narrow_i32x4, i16x8_q15mulr_sat, i32x4_add, i32x4_shl, i32x4_shr,
-        i32x4_shuffle, i32x4_splat, i32x4_sub, i64x2, i64x2_add, i64x2_extmul_high_i32x4,
-        i64x2_extmul_low_i32x4, i64x2_mul, i64x2_shr, i64x2_splat, u32x4, u32x4_extract_lane,
-        u32x4_shr, u32x4_splat, u32x4_trunc_sat_f32x4, u64x2_extmul_high_u32x4,
+        i32x4_shuffle, i32x4_splat, i32x4_sub, i64x2, i64x2_add, i64x2_mul, i64x2_splat, u32x4,
+        u32x4_extract_lane, u32x4_shr, u32x4_splat, u32x4_trunc_sat_f32x4, u64x2_extmul_high_u32x4,
         u64x2_extmul_low_u32x4, u64x2_shl, u64x2_shr, v128, v128_and, v128_or, v128_xor,
     };
 
@@ -1255,20 +1256,25 @@ mod wasm {
         ) {
             let scalar = |r| scale.q15_value(normal_q17(r)).0;
             let q = Q15Shift::new(scale);
-            let ms = i32x4_splat(q.ms as i32);
-            let half = i64x2_splat(q.half as i64);
+            let ms = u32x4_splat(q.ms);
+            let k1 = i64x2_splat(q.k1 as i64);
+            let k2 = i32x4_splat(q.k2);
+            let bias = i32x4_splat(1 << 20);
             drive::<i16, 4, 8>(rng, out, scalar, |l: &Lanes<4>, body: &mut [i16]| {
                 let (a, c) = (i64x2_splat(l.a as i64), i64x2_splat(l.c as i64));
                 let (mut e, mut o) = states(l);
-                // `floor((zq · ms + half) / 2^sh)` with the signed product and shift.
+                // `floor((zq · ms + half) / 2^sh)` as `((zq + 2^20) · ms + k1) >> sh - k2` with
+                // unsigned products and the logical shift (O7, D3528, see `Q15Shift`):
+                // Cranelift has no arithmetic 64-bit shift on x86 below AVX-512 and lowers
+                // `i64x2.shr_s` to a sequence of five instructions.
                 let mut block = || {
                     let r = draws(e, o);
                     e = step(e, a, c);
                     o = step(o, a, c);
-                    let zq = zq4(r);
-                    let pe = i64x2_shr(i64x2_add(i64x2_extmul_low_i32x4(zq, ms), half), q.sh);
-                    let po = i64x2_shr(i64x2_add(i64x2_extmul_high_i32x4(zq, ms), half), q.sh);
-                    i32x4_shuffle::<0, 2, 4, 6>(pe, po)
+                    let zp = i32x4_add(zq4(r), bias);
+                    let pe = u64x2_shr(i64x2_add(u64x2_extmul_low_u32x4(zp, ms), k1), q.sh);
+                    let po = u64x2_shr(i64x2_add(u64x2_extmul_high_u32x4(zp, ms), k1), q.sh);
+                    i32x4_sub(i32x4_shuffle::<0, 2, 4, 6>(pe, po), k2)
                 };
                 for chunk in body.chunks_exact_mut(8) {
                     let (m0, m1) = (block(), block());

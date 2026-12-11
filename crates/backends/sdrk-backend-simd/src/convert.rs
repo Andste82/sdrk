@@ -483,7 +483,10 @@ mod x86 {
             let store = |p: &mut [f32; 4], v| f32x4::simd_from(t, v).store_array(p);
             if wide {
                 let scale = _mm_set1_ps(INV_32768);
-                run::<_, _, UNROLL>(bytes, out, |q: &[u8; 8], p| {
+                // 32 vectors per iteration (O7, D3529): the loop of four instructions per
+                // vector is bound by the dispatch of its micro-ops, so the three of the loop
+                // counter count; LLVM makes the scalar loop of the same instructions with 32.
+                run::<_, _, { 2 * UNROLL }>(bytes, out, |q: &[u8; 8], p| {
                     // The 8 bytes as the low half of a vector: the load folds into `pmovsxwd`.
                     let v = _mm_cvtepi16_epi32(_mm_set_epi64x(0, i64::from_le_bytes(*q)));
                     store(p, _mm_mul_ps(_mm_cvtepi32_ps(v), scale));

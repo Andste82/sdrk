@@ -434,6 +434,22 @@ struct SteppedV<S: SimdToken> {
 /// products commute); the decision in lanes, `ed = z - d`, `e = ed cv - rev(ed) sv`, that is
 /// `(ed.re c - ed.im s, ed.im c + ed.re s)` = `ed e^(j theta)` of the contract, and `g = m e`;
 /// `mse` and the tracker from the lanes, as in [`step`]. CMA mode takes [`step`].
+/// Whether the level runs the decision-mode step on vectors ([`step_vec`]) or on the two
+/// components as `f32` values ([`step`]), chosen per level by cycles.
+#[inline(always)]
+fn vector_step<S: SimdToken>(simd: S) -> bool {
+    let level = simd.level();
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    {
+        level.as_avx2().is_some() || level.as_sse4_2().is_none()
+    }
+    #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
+    {
+        let _ = level;
+        false
+    }
+}
+
 #[inline(always)]
 fn step_vec<S: SimdToken, K: Dec>(
     simd: S,
@@ -443,8 +459,9 @@ fn step_vec<S: SimdToken, K: Dec>(
     forward: f32,
     m: f32,
 ) -> Result<SteppedV<S>> {
-    if *p.mode == EqMode::Cma {
-        let st = step(simd, p, k, EqMode::Cma, lanes01(y), forward, m)?;
+    if *p.mode == EqMode::Cma || !vector_step(simd) {
+        let mode = *p.mode;
+        let st = step(simd, p, k, mode, lanes01(y), forward, m)?;
         return Ok(SteppedV {
             z: st.z,
             // Not `Option::map`: a closure loses the target features of the level detected

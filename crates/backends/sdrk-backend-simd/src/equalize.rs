@@ -20,10 +20,10 @@
 //!   before the tree. AVX-512 has no wider form: sixteen samples per vector would need sixteen
 //!   partial sums, and the contract fixes eight.
 //!
-//! `equalize` is the loop of the scalar (D841): a dispatched `dot_complex` call per symbol on
-//! the short filters of the equalizer (11 taps by default) cost more than the filter part of the
-//! scalar's loop, which keeps the history and the weights split into their parts and padded to
-//! whole blocks, so the compiler vectorizes it on every level.
+//! `equalize` has a loop of its own at every level ([`eq`], O8, D3572, amending D841): the
+//! filter of the linear path keeps the order of the eight partial sums of `dot_complex` in
+//! registers instead of a dispatched call per symbol, the step and the decision run on vectors
+//! of the two components, the joint path calls the `dot_complex` of the level.
 
 use fearless_simd::{Simd as SimdToken, f32x4, prelude::*};
 use sdrk_core::kernels::dot::{DOT_COMPLEX_PARTIALS, DotComplex};

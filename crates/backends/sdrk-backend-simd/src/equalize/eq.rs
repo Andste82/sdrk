@@ -635,36 +635,76 @@ fn tree2<S: SimdToken>(simd: S, a: Sums<S>) -> f32x4<S> {
 
 // ------------------------------------------------------------------------------- linear path
 
-/// The working copy of the linear path.
-struct Work {
-    /// The history, newest first: symbol `k` of a run at `RUN - 1 - k`, the history before the
-    /// run from `RUN` on.
+/// The history part of the working copy of the linear path (zeroed on its own, see [`Work`]).
+struct HistPart {
     xr: [f32; HIST],
     xi: [f32; HIST],
-    /// The weights, zero after the `N` forward taps.
+    mag: [f32; HIST],
+}
+
+impl HistPart {
+    const ZERO: Self = Self {
+        xr: [0.0; HIST],
+        xi: [0.0; HIST],
+        mag: [0.0; HIST],
+    };
+}
+
+/// The weight part of the working copy of the linear path (zeroed on its own, see [`Work`]).
+struct TapPart {
     wr: [f32; PADDED_MAX],
     wi: [f32; PADDED_MAX],
-    /// All ones for the `N` weights, zero for the padding.
     mask: [u32; PADDED_MAX],
-    /// `|x|²` of the history values.
-    mag: [f32; HIST],
-    /// The window power and the step `mu / (P + eps)` of the symbol at each position of a run.
     power: [f32; RUN],
     steps: [f32; RUN],
 }
 
-impl Work {
-    /// All zero (the padding stays so).
+impl TapPart {
     const ZERO: Self = Self {
-        xr: [0.0; HIST],
-        xi: [0.0; HIST],
         wr: [0.0; PADDED_MAX],
         wi: [0.0; PADDED_MAX],
         mask: [0; PADDED_MAX],
-        mag: [0.0; HIST],
         power: [0.0; RUN],
         steps: [0.0; RUN],
     };
+}
+
+/// The working copy of the linear path, all zero at the start of a call (the padding stays
+/// so). Its two parts are zeroed apart: one block of 2816 bytes is a `rep stos` in the C
+/// library's `memset`, which the cycle models count at about 100 cycles per byte, two blocks
+/// below 2048 bytes are vector stores (the composites call the kernel per piece of a few
+/// symbols).
+struct Work<'a> {
+    /// The history, newest first: symbol `k` of a run at `RUN - 1 - k`, the history before the
+    /// run from `RUN` on.
+    xr: &'a mut [f32; HIST],
+    xi: &'a mut [f32; HIST],
+    /// The weights, zero after the `N` forward taps.
+    wr: &'a mut [f32; PADDED_MAX],
+    wi: &'a mut [f32; PADDED_MAX],
+    /// All ones for the `N` weights, zero for the padding.
+    mask: &'a mut [u32; PADDED_MAX],
+    /// `|x|²` of the history values.
+    mag: &'a mut [f32; HIST],
+    /// The window power and the step `mu / (P + eps)` of the symbol at each position of a run.
+    power: &'a mut [f32; RUN],
+    steps: &'a mut [f32; RUN],
+}
+
+impl<'a> Work<'a> {
+    /// The working copy on the two parts.
+    fn new(h: &'a mut HistPart, t: &'a mut TapPart) -> Self {
+        Self {
+            xr: &mut h.xr,
+            xi: &mut h.xi,
+            wr: &mut t.wr,
+            wi: &mut t.wi,
+            mask: &mut t.mask,
+            mag: &mut h.mag,
+            power: &mut t.power,
+            steps: &mut t.steps,
+        }
+    }
 
     /// The state into the working copy.
     fn load(&mut self, p: &EqualizeParts<'_>) {
@@ -684,10 +724,10 @@ impl Work {
 
     /// The working copy back into the state.
     fn store(&self, p: &mut EqualizeParts<'_>) {
-        for ((w, &r), &i) in p.weights.iter_mut().zip(&self.wr).zip(&self.wi) {
+        for ((w, &r), &i) in p.weights.iter_mut().zip(self.wr.iter()).zip(self.wi.iter()) {
             *w = C32::new(r, i);
         }
-        let hist = self.xr.iter().zip(&self.xi).skip(RUN);
+        let hist = self.xr.iter().zip(self.xi.iter()).skip(RUN);
         for (h, (&r, &i)) in p.hist.iter_mut().zip(hist) {
             *h = C32::new(r, i);
         }
@@ -735,7 +775,7 @@ fn halves<T>(v: &[T; 8]) -> Option<(&[T; QUAD], &[T; QUAD])> {
 /// in the order of `dot_complex` (lanes 0 to 3 of a block of eight to the partial sums 0 to 3,
 /// lanes 4 to 7 to 4 to 7, a last half block to 0 to 3): `[y.re, y.im, y.re, y.im]`.
 #[inline(always)]
-fn filter<S: SimdToken>(simd: S, w: &Work, at: usize, lanes: usize) -> Option<f32x4<S>> {
+fn filter<S: SimdToken>(simd: S, w: &Work<'_>, at: usize, lanes: usize) -> Option<f32x4<S>> {
     let z = f32x4::splat(simd, 0.0);
     let (mut r0, mut i0, mut r1, mut i1) = (z, z, z, z);
     let (xr8, xr4) = w.xr.get(at..at + lanes)?.as_chunks::<8>();
@@ -766,7 +806,13 @@ fn filter<S: SimdToken>(simd: S, w: &Work, at: usize, lanes: usize) -> Option<f3
 /// The update of the weights with the window from `at` (step 5), a loop over the quads of the
 /// padded weights: returns whether a new weight is not finite.
 #[inline(always)]
-fn update<S: SimdToken>(simd: S, w: &mut Work, at: usize, n: usize, g: f32x4<S>) -> Option<bool> {
+fn update<S: SimdToken>(
+    simd: S,
+    w: &mut Work<'_>,
+    at: usize,
+    n: usize,
+    g: f32x4<S>,
+) -> Option<bool> {
     let u = UpdateConsts::new(simd, g);
     let mut bad = u32x4::splat(simd, 0);
     let lanes = n.next_multiple_of(QUAD);
@@ -783,17 +829,13 @@ fn update<S: SimdToken>(simd: S, w: &mut Work, at: usize, n: usize, g: f32x4<S>)
     let (wr4, _) = wr.get_mut(..lanes)?.as_chunks_mut::<QUAD>();
     let (wi4, _) = wi.get_mut(..lanes)?.as_chunks_mut::<QUAD>();
     let (m4, _) = mask.get(..lanes)?.as_chunks::<QUAD>();
-    // The quads of taps only take no mask (an `and` with all ones); the last quad with padding
-    // takes the mask of the taps.
-    let full = n / QUAD;
-    let all = u32x4::splat(simd, u32::MAX);
-    let quads = xr4.iter().zip(xi4).zip(wr4.iter_mut().zip(wi4.iter_mut()));
-    for (q, ((xr, xi), (wr, wi))) in quads.enumerate() {
-        let m = if q < full {
-            all
-        } else {
-            u32x4::simd_from(simd, *m4.get(q)?)
-        };
+    let quads = xr4
+        .iter()
+        .zip(xi4)
+        .zip(wr4.iter_mut().zip(wi4.iter_mut()))
+        .zip(m4);
+    for (((xr, xi), (wr, wi)), m) in quads {
+        let m = u32x4::simd_from(simd, *m);
         let x = (f32x4::simd_from(simd, *xr), f32x4::simd_from(simd, *xi));
         let wv = (f32x4::simd_from(simd, *wr), f32x4::simd_from(simd, *wi));
         let (nr, ni, b) = u.weights_checked(simd, x, wv, m);
@@ -832,7 +874,7 @@ fn sanitize(v: C32) -> C32 {
 fn prepare_run<S: SimdToken>(
     simd: S,
     p: &EqualizeParts<'_>,
-    w: &mut Work,
+    w: &mut Work<'_>,
     xs: &[C32],
     first: usize,
 ) -> Option<()> {
@@ -852,7 +894,7 @@ fn prepare_run<S: SimdToken>(
     let below = first - first % QUAD;
     let mut j = below;
     while j < used {
-        let (r, i) = (load4(simd, &w.xr, j)?, load4(simd, &w.xi, j)?);
+        let (r, i) = (load4(simd, &w.xr[..], j)?, load4(simd, &w.xi[..], j)?);
         (r * r + i * i).store_slice(w.mag.get_mut(j..j + QUAD)?);
         j += QUAD;
     }
@@ -870,7 +912,7 @@ fn prepare_run<S: SimdToken>(
     while q < RUN {
         let mut pw = f32x4::splat(simd, 0.0);
         for i in 0..n {
-            pw += load4(simd, &w.mag, q + i)?;
+            pw += load4(simd, &w.mag[..], q + i)?;
         }
         pw.store_slice(w.power.get_mut(q..q + QUAD)?);
         // Position `q + l` holds symbol `RUN - 1 - q - l` of the run.
@@ -896,7 +938,9 @@ fn linear<S: SimdToken, K: Dec>(
     input: &[C32],
     output: &mut [C32],
 ) -> Result<()> {
-    let mut w = Work::ZERO;
+    let mut h = HistPart::ZERO;
+    let mut t = TapPart::ZERO;
+    let mut w = Work::new(&mut h, &mut t);
     w.load(p);
     let result = linear_runs(simd, p, k, &mut w, input, output);
     // The state is written back also after an (internal) error.
@@ -910,7 +954,7 @@ fn linear_runs<S: SimdToken, K: Dec>(
     simd: S,
     p: &mut EqualizeParts<'_>,
     k: K,
-    w: &mut Work,
+    w: &mut Work<'_>,
     input: &[C32],
     output: &mut [C32],
 ) -> Result<()> {

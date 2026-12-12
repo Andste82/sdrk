@@ -61,6 +61,8 @@ const MAX_BITS: i32 = 0x7f7f_ffff;
 const ABS_BITS: u32 = 0x7fff_ffff;
 /// The threshold of `flush_denormal`.
 const FLUSH: f32 = 1e-30;
+/// The sign bit of an `f32`.
+const SIGN_BIT: u32 = 0x8000_0000;
 
 /// The internal error of an index out of range (never at run time: every slice is in range by
 /// construction).
@@ -425,11 +427,13 @@ struct SteppedV<S: SimdToken> {
 }
 
 /// [`step`] of the linear path on vectors of the two components in decision mode, from the
-/// filter output `y = [y.re, y.im, y.re, y.im]` (finite): `z = y.re [c, -s] + y.im [s, c]` (the
-/// derotation of the contract, `(y.re c + y.im s, y.im c - y.re s)`: `x - y` is `x + (-y)` and
-/// `y.re (-s)` is `-(y.re s)` exactly, the sum commutes), the decision in lanes,
-/// `ed = z - d`, `e = ed.re [c, s] + ed.im [-s, c]` (`ed e^(j theta)`) and `g = m e`; `mse` and
-/// the tracker from the lanes, as in [`step`]. CMA mode takes [`step`].
+/// filter output `y = [y.re, y.im, y.re, y.im]` (finite), with `cv = [c, c, c, c]`,
+/// `sv = [s, -s, s, -s]` and `rev` the lanes reversed (`[im, re, im, re]`):
+/// `z = y cv + rev(y) sv` is the derotation of the contract, `(y.re c + y.im s,
+/// y.im c - y.re s)` (`x - y` is `x + (-y)` and `y.re (-s)` is `-(y.re s)` exactly, sums and
+/// products commute); the decision in lanes, `ed = z - d`, `e = ed cv - rev(ed) sv`, that is
+/// `(ed.re c - ed.im s, ed.im c + ed.re s)` = `ed e^(j theta)` of the contract, and `g = m e`;
+/// `mse` and the tracker from the lanes, as in [`step`]. CMA mode takes [`step`].
 #[inline(always)]
 fn step_vec<S: SimdToken, K: Dec>(
     simd: S,
@@ -452,17 +456,14 @@ fn step_vec<S: SimdToken, K: Dec>(
         });
     }
     let (c, s) = cos_sin(*p.phase)?;
-    let (yr, yi) = (simd.unzip_low_f32x4(y, y), simd.unzip_high_f32x4(y, y));
-    let zv =
-        yr * f32x4::simd_from(simd, [c, -s, c, -s]) + yi * f32x4::simd_from(simd, [s, c, s, c]);
+    let cv = f32x4::splat(simd, c);
+    let odd = u32x4::simd_from(simd, [0, SIGN_BIT, 0, SIGN_BIT]);
+    let sv: f32x4<S> = (f32x4::splat(simd, s).bitcast::<u32x4<S>>() ^ odd).bitcast();
+    let nsv: f32x4<S> = (sv.bitcast::<u32x4<S>>() ^ u32x4::splat(simd, SIGN_BIT)).bitcast();
+    let zv = y * cv + y.reverse() * sv;
     let dv = k.decide_v(simd, zv);
     let edv = zv - dv;
-    let (er, ei) = (
-        simd.unzip_low_f32x4(edv, edv),
-        simd.unzip_high_f32x4(edv, edv),
-    );
-    let ev =
-        er * f32x4::simd_from(simd, [c, s, c, s]) + ei * f32x4::simd_from(simd, [-s, c, -s, c]);
+    let ev = edv * cv + edv.reverse() * nsv;
     let gv = f32x4::splat(simd, m) * ev;
     let (z, d, ed, g) = (lanes01(zv), lanes01(dv), lanes01(edv), lanes01(gv));
     let pe = ed.re * ed.re + ed.im * ed.im;

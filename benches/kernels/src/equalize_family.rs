@@ -15,7 +15,7 @@
 //! `benches/refs/volk-nofma.c`), as for `mul` under D287, because the contract of ours forbids
 //! the fusion (D821). One call of `n` samples per run, as `dot`.
 //!
-//! `equalize` runs the SIMD backend's loop of its own (O8, D3572, amending D841). The facade
+//! `equalize` runs the SIMD backend's loop of its own (O8, D3572, superseding D841). The facade
 //! entry is counted against GNU Radio with VOLK at the levels with SIMD (information), its
 //! scalar against the SIMD entry by D321.
 //! `equalize_scalar` is counted against the loop of GNU Radio's `linear_equalizer` with

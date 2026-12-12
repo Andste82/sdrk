@@ -106,7 +106,7 @@
 //! 0.7071, `max_offset` 0.05).
 //!
 //! The equalizer `equalize` with the constellation `qam16` runs the SIMD backend's loop of its
-//! own (D3572, amending D841). Its scalar is counted against GNU Radio's `linear_equalizer` with
+//! own (D3572, superseding D841). Its scalar is counted against GNU Radio's `linear_equalizer` with
 //! `adaptive_algorithm_nlms` deciding on the same `constellation_rect` (gr-constellation.c, the
 //! loop of gr-equalizer.c of `equalize_scalar`, D838, D1210). The workload: the block default (11
 //! taps, no feedback, `mu_cma` 0.05, `mu_dd` 0.02, `cma_symbols` 1000, `phase_bw` 0.02) with the

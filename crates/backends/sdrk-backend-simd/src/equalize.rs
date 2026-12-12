@@ -20,7 +20,7 @@
 //!   before the tree. AVX-512 has no wider form: sixteen samples per vector would need sixteen
 //!   partial sums, and the contract fixes eight.
 //!
-//! `equalize` has a loop of its own at every level ([`eq`], O8, D3572, amending D841): the
+//! `equalize` has a loop of its own at every level ([`eq`], O8, D3572, superseding D841): the
 //! filter of the linear path keeps the order of the eight partial sums of `dot_complex` in
 //! registers instead of a dispatched call per symbol, the step and the decision run on vectors
 //! of the two components, the joint path calls the `dot_complex` of the level.

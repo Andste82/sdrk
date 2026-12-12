@@ -178,7 +178,7 @@ From M26 on, the dependencies (the *Depends on* line of each file; dependencies 
 2. Read the whole milestone, then the parts of earlier milestones it refers to (APIs you will call).
 3. Implement in the order of the *Specification* sections. Public names, signatures and numeric rules are normative; internal structure is yours to choose.
 4. Generate golden vectors with the Python recipe given in the milestone (`tests/golden/generate.py --kernel <name>`), commit the generated files together with the code, and run `--check`.
-5. Run every command of R1.2 and of the milestone's *Acceptance* section on your host; CI checks the three host platforms.
+5. Locally, build and test the changed crates and run the short checks only (rule 5 of [rules.md](../rules.md#1-the-measure)); CI runs every command of R1.2 and of the milestone's *Acceptance* section on the three host platforms, and the measurements of record.
 6. Tick the deliverables checklist, update `CHANGELOG.md` (Unreleased section) and `docs/decisions-log.md` (every ambiguity you resolved), and update the docs named in the milestone.
 7. One milestone = one branch and one pull request with the milestone number in the title (`M05: convert, rotate, fir`).
 

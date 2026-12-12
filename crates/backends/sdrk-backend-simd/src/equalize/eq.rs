@@ -9,20 +9,20 @@
 //!   quads of four lanes. The start of a run inserts the symbols, and computes `|x|²` of every
 //!   value, the window powers of all symbols side by side (each in ascending order from `+0.0`,
 //!   the order of the contract) and the steps `mu / (P + eps)` in vectors.
-//! - **The update is fused with the next filter** ([`update_filter`]): one pass over the
-//!   quads of the weights computes the new weights of symbol `k`, `flush_denormal(w - g conj(x))`
-//!   masked to `+0` on the padding, stores them and adds the products of the window of symbol
-//!   `k + 1` with them to the partial sums of that symbol. Each operation is the one of the update
-//!   followed by the filter, so the bits are the same; the weights are loaded once. A symbol
-//!   without an update, the first symbol of a run and a symbol after an update with a non-finite
-//!   weight (the start weights again) take the plain filter ([`filter`]).
+//! - **The update** ([`update`]) is a loop over the quads of the weights after the step of a
+//!   symbol: `flush_denormal(w - g conj(x))` masked to `+0` on the padding. Fused with the
+//!   filter of the next symbol in one pass it was slower at every level (CI run 48977877990
+//!   against 48977623581), so the filter of every symbol is a pass of its own ([`filter`]).
 //! - **The filter** keeps the eight partial sums of `dot_complex` (D803): lanes 0 to 3 of a
 //!   block of eight samples go to the partial sums 0 to 3, lanes 4 to 7 to 4 to 7, a last half
 //!   block to 0 to 3; the padding adds `+0` or `-0` products, which leave a partial sum as it is.
 //!   The tree of the contract runs on both parts in one vector ([`tree2`]).
 //! - **The decisions** are lane compares and selects on the two components in one vector
 //!   ([`Dec`]): QPSK the sign test, 16-QAM the three thresholds of the scalar's 16-QAM loop,
-//!   64-QAM the select tree of `Qam::decide` on `t = v (√E / 2) + 4`; no data-dependent branch.
+//!   64-QAM the select tree of `Qam::decide` with each test `t >= k` as a threshold on the
+//!   component (as for 16-QAM); no data-dependent branch.
+//! - **The step** of the linear path in decision mode runs on `[re, im, re, im]` vectors: the
+//!   derotation, the decision, the error and `g` ([`step_vec`]).
 //! - **The finite test of the update** is an `or` of lane compares of the magnitude bits against
 //!   those of `f32::MAX`, one test per symbol.
 //! - **The joint path** (feedback taps) and **the blind start of the square grids** (the
@@ -524,6 +524,49 @@ impl<S: SimdToken> UpdateConsts<S> {
         mag.simd_gt(self.max)
     }
 
+    /// `flush_denormal(v)` per lane from the magnitude bits `mag` of `v`, then the lanes of
+    /// `mask` kept (no closure: see [`splat_all`]).
+    #[inline(always)]
+    fn flush_mag(self, simd: S, v: f32x4<S>, mag: u32x4<S>, mask: u32x4<S>) -> f32x4<S> {
+        let small = mag.bitcast::<f32x4<S>>().simd_lt(self.flush);
+        let kept = simd.select_f32x4(small, self.zero, v);
+        (kept.bitcast::<u32x4<S>>() & mask).bitcast()
+    }
+
+    /// `f32::MAX`'s magnitude bits minus `mag`: the sign bit is set exactly in the lanes whose
+    /// magnitude bits are above those of `f32::MAX` (`mag` is below `2^31`, so the difference
+    /// does not wrap past the sign).
+    #[inline(always)]
+    fn over(self, mag: u32x4<S>) -> u32x4<S> {
+        self.max.bitcast::<u32x4<S>>() - mag
+    }
+
+    /// [`Self::weights`] with the finite test of the new weights: the sign bit of the third
+    /// value is set in the lanes of `mask` whose value before the flush is not finite (the flush
+    /// only zeroes finite values, so it is the test of the new weights; see [`Self::over`]).
+    #[inline(always)]
+    fn weights_checked(
+        self,
+        simd: S,
+        (xr, xi): (f32x4<S>, f32x4<S>),
+        (wr, wi): (f32x4<S>, f32x4<S>),
+        mask: u32x4<S>,
+    ) -> (f32x4<S>, f32x4<S>, u32x4<S>) {
+        let cr = self.gr * xr + self.gi * xi;
+        let ci = self.gi * xr - self.gr * xi;
+        let (vr, vi) = (wr - cr, wi - ci);
+        let (mr, mi) = (
+            vr.bitcast::<u32x4<S>>() & self.abs,
+            vi.bitcast::<u32x4<S>>() & self.abs,
+        );
+        let bad = (self.over(mr) | self.over(mi)) & mask;
+        (
+            self.flush_mag(simd, vr, mr, mask),
+            self.flush_mag(simd, vi, mi, mask),
+            bad,
+        )
+    }
+
     /// The new weights of one quad: `flush_denormal(w - g conj(x))` per component with
     /// `g conj(x) = (g.re x.re + g.im x.im, g.im x.re - g.re x.im)`, masked.
     #[inline(always)]
@@ -643,35 +686,17 @@ impl Work {
     }
 }
 
-/// One quad of a pass over the weights ([`pass`]): with `UPD` the new weights of the quad from
-/// the window values `x` (stored, and added to the finite test `bad`), then the products of the
-/// window values `fx` with the (new) weights added to the partial sums `(re, im)` of the quad.
-#[allow(
-    clippy::too_many_arguments,
-    reason = "the streams of one quad, inlined"
-)]
+/// One quad of the filter ([`filter`]): the products of the window values `x` with the weights
+/// `w` added to the partial sums `(re, im)` of the quad.
 #[inline(always)]
-fn quad<S: SimdToken, const UPD: bool>(
+fn quad<S: SimdToken>(
     simd: S,
-    u: &UpdateConsts<S>,
-    bad: &mut mask32x4<S>,
     (re, im): (&mut f32x4<S>, &mut f32x4<S>),
     (xr, xi): (&[f32; QUAD], &[f32; QUAD]),
-    (fr, fi): (&[f32; QUAD], &[f32; QUAD]),
-    (wr, wi): (&mut [f32; QUAD], &mut [f32; QUAD]),
-    m: &[u32; QUAD],
+    (wr, wi): (&[f32; QUAD], &[f32; QUAD]),
 ) {
-    let mut wv = (f32x4::simd_from(simd, *wr), f32x4::simd_from(simd, *wi));
-    if UPD {
-        let x = (f32x4::simd_from(simd, *xr), f32x4::simd_from(simd, *xi));
-        let (nr, ni) = u.weights(simd, x, wv, u32x4::simd_from(simd, *m));
-        *bad = *bad | u.not_finite(nr) | u.not_finite(ni);
-        *wr = nr.into();
-        *wi = ni.into();
-        wv = (nr, ni);
-    }
-    let (ar, ai) = (f32x4::simd_from(simd, *fr), f32x4::simd_from(simd, *fi));
-    let (br, bi) = wv;
+    let (ar, ai) = (f32x4::simd_from(simd, *xr), f32x4::simd_from(simd, *xi));
+    let (br, bi) = (f32x4::simd_from(simd, *wr), f32x4::simd_from(simd, *wi));
     *re += ar * br - ai * bi;
     *im += ar * bi + ai * br;
 }
@@ -683,118 +708,40 @@ fn halves<T>(v: &[T; 8]) -> Option<(&[T; QUAD], &[T; QUAD])> {
     Some((a, b.first_chunk::<QUAD>()?))
 }
 
-/// [`halves`] of a mutable block.
+/// The filter of the window from `at` with the `lanes` padded weights (a multiple of [`QUAD`]),
+/// in the order of `dot_complex` (lanes 0 to 3 of a block of eight to the partial sums 0 to 3,
+/// lanes 4 to 7 to 4 to 7, a last half block to 0 to 3): `[y.re, y.im, y.re, y.im]`.
 #[inline(always)]
-fn halves_mut<T>(v: &mut [T; 8]) -> Option<(&mut [T; QUAD], &mut [T; QUAD])> {
-    let (a, b) = v.split_first_chunk_mut::<QUAD>()?;
-    Some((a, b.first_chunk_mut::<QUAD>()?))
-}
-
-/// A pass over the `lanes` padded weights (a multiple of [`QUAD`]): with `UPD` the update of
-/// the weights with the window from `at` (step 5); then the filter of the window from `fat`
-/// with the (new) weights, in the order of `dot_complex` (lanes 0 to 3 of a block of eight to
-/// the partial sums 0 to 3, lanes 4 to 7 to 4 to 7, a last half block to 0 to 3). Returns
-/// whether a new weight is not finite and the filter output `[y.re, y.im, y.re, y.im]`.
-#[allow(
-    clippy::large_stack_frames,
-    reason = "the lint counts the slices, chunks and vectors of the inlined quads before \
-              optimization; the pass keeps them in registers"
-)]
-#[inline(always)]
-fn pass<S: SimdToken, const UPD: bool>(
-    simd: S,
-    w: &mut Work,
-    at: usize,
-    fat: usize,
-    lanes: usize,
-    g: f32x4<S>,
-) -> Option<(bool, f32x4<S>)> {
-    let u = UpdateConsts::new(simd, g);
-    let mut bad = mask32x4::splat(simd, false);
+fn filter<S: SimdToken>(simd: S, w: &Work, at: usize, lanes: usize) -> Option<f32x4<S>> {
     let z = f32x4::splat(simd, 0.0);
     let (mut r0, mut i0, mut r1, mut i1) = (z, z, z, z);
-    let Work {
-        xr,
-        xi,
-        wr,
-        wi,
-        mask,
-        ..
-    } = w;
-    let (xr8, xr4) = xr.get(at..at + lanes)?.as_chunks::<8>();
-    let (xi8, xi4) = xi.get(at..at + lanes)?.as_chunks::<8>();
-    let (fr8, fr4) = xr.get(fat..fat + lanes)?.as_chunks::<8>();
-    let (fi8, fi4) = xi.get(fat..fat + lanes)?.as_chunks::<8>();
-    let (wr8, wr4) = wr.get_mut(..lanes)?.as_chunks_mut::<8>();
-    let (wi8, wi4) = wi.get_mut(..lanes)?.as_chunks_mut::<8>();
-    let (m8, m4) = mask.get(..lanes)?.as_chunks::<8>();
-    let blocks = xr8
-        .iter()
-        .zip(xi8)
-        .zip(fr8.iter().zip(fi8))
-        .zip(wr8.iter_mut().zip(wi8.iter_mut()))
-        .zip(m8);
-    for ((((xr, xi), (fr, fi)), (wr, wi)), m) in blocks {
+    let (xr8, xr4) = w.xr.get(at..at + lanes)?.as_chunks::<8>();
+    let (xi8, xi4) = w.xi.get(at..at + lanes)?.as_chunks::<8>();
+    let (wr8, wr4) = w.wr.get(..lanes)?.as_chunks::<8>();
+    let (wi8, wi4) = w.wi.get(..lanes)?.as_chunks::<8>();
+    for (((xr, xi), wr), wi) in xr8.iter().zip(xi8).zip(wr8).zip(wi8) {
         let ((xr0, xr1), (xi0, xi1)) = (halves(xr)?, halves(xi)?);
-        let ((fr0, fr1), (fi0, fi1)) = (halves(fr)?, halves(fi)?);
-        let ((wr0, wr1), (wi0, wi1)) = (halves_mut(wr)?, halves_mut(wi)?);
-        let (m0, m1) = halves(m)?;
-        quad::<S, UPD>(
-            simd,
-            &u,
-            &mut bad,
-            (&mut r0, &mut i0),
-            (xr0, xi0),
-            (fr0, fi0),
-            (wr0, wi0),
-            m0,
-        );
-        quad::<S, UPD>(
-            simd,
-            &u,
-            &mut bad,
-            (&mut r1, &mut i1),
-            (xr1, xi1),
-            (fr1, fi1),
-            (wr1, wi1),
-            m1,
-        );
+        let ((wr0, wr1), (wi0, wi1)) = (halves(wr)?, halves(wi)?);
+        quad(simd, (&mut r0, &mut i0), (xr0, xi0), (wr0, wi0));
+        quad(simd, (&mut r1, &mut i1), (xr1, xi1), (wr1, wi1));
     }
-    if let (Some(xr), Some(xi), Some(fr), Some(fi), Some(wr), Some(wi), Some(m)) = (
+    if let (Some(xr), Some(xi), Some(wr), Some(wi)) = (
         xr4.first_chunk::<QUAD>(),
         xi4.first_chunk::<QUAD>(),
-        fr4.first_chunk::<QUAD>(),
-        fi4.first_chunk::<QUAD>(),
-        wr4.first_chunk_mut::<QUAD>(),
-        wi4.first_chunk_mut::<QUAD>(),
-        m4.first_chunk::<QUAD>(),
+        wr4.first_chunk::<QUAD>(),
+        wi4.first_chunk::<QUAD>(),
     ) {
-        quad::<S, UPD>(
-            simd,
-            &u,
-            &mut bad,
-            (&mut r0, &mut i0),
-            (xr, xi),
-            (fr, fi),
-            (wr, wi),
-            m,
-        );
+        quad(simd, (&mut r0, &mut i0), (xr, xi), (wr, wi));
     }
     let sums = Sums {
         re: [r0, r1],
         im: [i0, i1],
     };
-    Some((bad.any_true(), tree2(simd, sums)))
+    Some(tree2(simd, sums))
 }
 
-/// The filter of the window from `at` over `lanes` (a multiple of [`QUAD`]) padded weights.
-#[inline(always)]
-fn filter<S: SimdToken>(simd: S, w: &mut Work, at: usize, lanes: usize) -> Option<f32x4<S>> {
-    Some(pass::<S, false>(simd, w, at, at, lanes, f32x4::splat(simd, 0.0))?.1)
-}
-
-/// The update of the weights with the window from `at` (step 5): returns whether a new weight
-/// is not finite.
+/// The update of the weights with the window from `at` (step 5), a loop over the quads of the
+/// padded weights: returns whether a new weight is not finite.
 #[inline(always)]
 fn update<S: SimdToken>(
     simd: S,
@@ -803,36 +750,8 @@ fn update<S: SimdToken>(
     lanes: usize,
     g: f32x4<S>,
 ) -> Option<bool> {
-    Some(pass::<S, true>(simd, w, at, at, lanes, g)?.0)
-}
-
-/// The update of the weights with the window from `at` fused with the filter of the window from
-/// `at - 1` (the next symbol) with the new weights: returns whether a new weight is not finite
-/// and the filter output of the next symbol (`[y.re, y.im, y.re, y.im]`; not used when a weight
-/// is not finite).
-#[inline(always)]
-fn update_filter<S: SimdToken>(
-    simd: S,
-    w: &mut Work,
-    at: usize,
-    lanes: usize,
-    g: f32x4<S>,
-) -> Option<(bool, f32x4<S>)> {
-    pass::<S, true>(simd, w, at, at.checked_sub(1)?, lanes, g)
-}
-
-/// The update of the weights with the window from `at` (step 5) as a loop of its own over the
-/// quads of the padded weights, without the filter: returns whether a new weight is not finite.
-#[inline(always)]
-fn update_loop<S: SimdToken>(
-    simd: S,
-    w: &mut Work,
-    at: usize,
-    lanes: usize,
-    g: f32x4<S>,
-) -> Option<bool> {
     let u = UpdateConsts::new(simd, g);
-    let mut bad = mask32x4::splat(simd, false);
+    let mut bad = u32x4::splat(simd, 0);
     let Work {
         xr,
         xi,
@@ -854,20 +773,16 @@ fn update_loop<S: SimdToken>(
     for (((xr, xi), (wr, wi)), m) in quads {
         let x = (f32x4::simd_from(simd, *xr), f32x4::simd_from(simd, *xi));
         let wv = (f32x4::simd_from(simd, *wr), f32x4::simd_from(simd, *wi));
-        let (nr, ni) = u.weights(simd, x, wv, u32x4::simd_from(simd, *m));
-        bad = bad | u.not_finite(nr) | u.not_finite(ni);
+        let (nr, ni, b) = u.weights_checked(simd, x, wv, u32x4::simd_from(simd, *m));
+        bad |= b;
         *wr = nr.into();
         *wi = ni.into();
     }
-    Some(bad.any_true())
-}
-
-/// Whether the level fuses the update of a symbol with the filter of the next one
-/// ([`update_filter`]) or runs the update as a loop of its own ([`update_loop`]) and the filter
-/// of every symbol on its own, chosen per level by cycles.
-#[inline(always)]
-fn fused<S: SimdToken>(_simd: S) -> bool {
-    true
+    Some(
+        bad.bitcast::<i32x4<S>>()
+            .simd_lt(i32x4::splat(simd, 0))
+            .any_true(),
+    )
 }
 
 /// The four lanes from `at` of `v` as a vector.
@@ -981,34 +896,18 @@ fn linear_runs<S: SimdToken, K: Dec>(
     for (xs, ys) in input.chunks(RUN).zip(output.chunks_mut(RUN)) {
         let first = RUN - xs.len();
         prepare_run(simd, p, w, xs, first).ok_or_else(index)?;
-        // The filter output of the next symbol from the fused pass, if it ran.
-        let mut pending: Option<f32x4<S>> = None;
         for (j, (o, &raw)) in ys.iter_mut().zip(xs).enumerate() {
             let at = RUN - 1 - j;
-            let yv = match pending.take() {
-                Some(v) => v,
-                None => filter(simd, w, at, lanes).ok_or_else(index)?,
-            };
+            let yv = filter(simd, w, at, lanes).ok_or_else(index)?;
             let y = lanes01(yv);
             let finite = raw.re.is_finite() && raw.im.is_finite();
             *o = if finite && y.re.is_finite() && y.im.is_finite() {
                 let (&pq, &m) = w.power.get(at).zip(w.steps.get(at)).ok_or_else(index)?;
                 let st = step_vec(simd, p, k, yv, pq, m)?;
-                if let Some(g) = st.g {
-                    if !fused(simd) {
-                        if update_loop(simd, w, at, lanes, g).ok_or_else(index)? {
-                            w.start(n);
-                        }
-                    } else if at > first {
-                        let (bad, next) = update_filter(simd, w, at, lanes, g).ok_or_else(index)?;
-                        if bad {
-                            w.start(n);
-                        } else {
-                            pending = Some(next);
-                        }
-                    } else if update(simd, w, at, lanes, g).ok_or_else(index)? {
-                        w.start(n);
-                    }
+                if let Some(g) = st.g
+                    && update(simd, w, at, lanes, g).ok_or_else(index)?
+                {
+                    w.start(n);
                 }
                 st.z
             } else {

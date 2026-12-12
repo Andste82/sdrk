@@ -3,7 +3,7 @@
 The decisions that **no longer hold**, moved from [decisions-log.md](decisions-log.md) by D3621 (2026-12-12) and by every later pull request whose decision supersedes an earlier one (rule 40 of [rules.md](rules.md#10-process)).
 
 - Every row is **word for word** the row of the log, with one mark in front of the decision: **Superseded by D…** (a later decision replaced it; the reason in brackets) or **Obsolete (reason)** (a one-off record, a measurement measured again since, or a part of the tooling that is gone).
-- D numbers stay unique across both files, apart from D2539 and D3164, which were restated under the same number before this split. To find a decision: a D number that is not in decisions-log.md is here.
+- D numbers stay unique across decisions-log.md, this file and [decisions-history.md](decisions-history.md) (the records of how the project got here, D3623), apart from D2539 and D3164, which were restated under the same number before this split. To find a decision: a D number that is not in decisions-log.md is here or in decisions-history.md.
 - The rows are in the order of their D numbers; the early rows without a D number (M20, M22) come first, in their order of the log.
 - The decisions in force are in [decisions-log.md](decisions-log.md), the rules in [rules.md](rules.md).
 

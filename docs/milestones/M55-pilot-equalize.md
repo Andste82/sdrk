@@ -265,7 +265,7 @@ New file `tests/golden/sdrk_golden/cases/ofdm_eq.py`, the float32 model.
 
 **Division count.** Per data carrier one f32 division (the first draft: two or three, the interpolation fraction plus one or two in the complex division). On a Cortex-M4F `VDIV.F32` takes 14 cycles and does not pipeline, so the review estimated about 70 cycles per carrier for the old form and about 40 for this one (estimate, to be confirmed by `cargo measure`). On x86 and NEON, vector division throughput is several times lower than multiplication, so the reciprocal form also helps the SIMD paths.
 
-**SIMD plan (`sdrk-backend-simd`; shared conventions §D).** SIMD follows the shared conventions §D (maintainer rule 2026-11-17): every lane-parallel part of the kernel gets a path on every level in this milestone, bit-identical to the scalar through the fixed element-wise formula or reduction order of the contract; D321 is a quality gate (a slower path is improved, not removed; delegation to the scalar only after several measured failed attempts, with an open item); cycles per sample with `cargo measure` against the scalar and the fair reference (D32), unfair rows marked.
+**SIMD plan (`sdrk-backend-simd`; shared conventions §D).** SIMD follows the shared conventions §D (maintainer rule 2026-11-17): every lane-parallel part of the kernel gets a path on every level in this milestone, bit-identical to the scalar through the fixed element-wise formula or reduction order of the contract; D321 is a quality gate (a slower path is improved, not removed; a level is never switched to the scalar, rule 29 of [rules.md](../rules.md#8-the-simd-paths-kernel-at-a-level); if a real SIMD form cannot beat its scalar after an honest attempt, the best real form stays with a `cycle_waiver` and an open item, rule 30); cycles per sample with `cargo measure` against the scalar and the fair reference (D32), unfair rows marked.
 
 | Part | Lanes | Notes |
 | --- | --- | --- |
@@ -327,7 +327,7 @@ R1.2 commands (`cargo xtask check` includes `cargo xtask check cycles`, D321); `
 ## Deliverables checklist
 
 - [ ] Kernel `pilot_equalize` (`C32`): `PilotEqualizeState` (with `degenerate`, `β`), trait, Scalar, Reference, facade delegation, `backend_for` (the SIMD level)
-- [ ] SIMD paths of §6 on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`), bit-identical to the scalar, each passing D321 (or, after several measured failed attempts, delegated with an open item); `docs/backends.md`
+- [ ] SIMD paths of §6 on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`), bit-identical to the scalar, each passing D321 (or the best real form with a `cycle_waiver` and an open item, rule 30 of [rules.md](../rules.md#8-the-simd-paths-kernel-at-a-level)); `docs/backends.md`
 - [ ] Contract row and section in `docs/kernels.md` (pilot validity and the zero threshold, CPE against the previous estimate, the reciprocal forms, interpolation, smoothing with `clean`; the GNU Radio cross-check)
 - [ ] Golden cases (seeds 750–752, 756) and the float32 Python model with the f64 guard and the CPE assertion
 - [ ] Tests 1–7 (seeds 750–758); suite cases

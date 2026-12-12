@@ -435,7 +435,9 @@ struct SteppedV<S: SimdToken> {
 /// `(ed.re c - ed.im s, ed.im c + ed.re s)` = `ed e^(j theta)` of the contract, and `g = m e`;
 /// `mse` and the tracker from the lanes, as in [`step`]. CMA mode takes [`step`].
 /// Whether the level runs the decision-mode step on vectors ([`step_vec`]) or on the two
-/// components as `f32` values ([`step`]), chosen per level by cycles.
+/// components as `f32` values ([`step`]), chosen per level by cycles: the vectors at `sse2`,
+/// `avx2`, `avx512` and `neon`, the components at `sse4.2` and `simd128` (CI run 48981480055
+/// against 48981189089).
 #[inline(always)]
 fn vector_step<S: SimdToken>(simd: S) -> bool {
     let level = simd.level();
@@ -443,7 +445,11 @@ fn vector_step<S: SimdToken>(simd: S) -> bool {
     {
         level.as_avx2().is_some() || level.as_sse4_2().is_none()
     }
-    #[cfg(not(any(target_arch = "x86", target_arch = "x86_64")))]
+    #[cfg(target_arch = "aarch64")]
+    {
+        level.as_neon().is_some()
+    }
+    #[cfg(not(any(target_arch = "x86", target_arch = "x86_64", target_arch = "aarch64")))]
     {
         let _ = level;
         false
@@ -760,15 +766,10 @@ fn filter<S: SimdToken>(simd: S, w: &Work, at: usize, lanes: usize) -> Option<f3
 /// The update of the weights with the window from `at` (step 5), a loop over the quads of the
 /// padded weights: returns whether a new weight is not finite.
 #[inline(always)]
-fn update<S: SimdToken>(
-    simd: S,
-    w: &mut Work,
-    at: usize,
-    lanes: usize,
-    g: f32x4<S>,
-) -> Option<bool> {
+fn update<S: SimdToken>(simd: S, w: &mut Work, at: usize, n: usize, g: f32x4<S>) -> Option<bool> {
     let u = UpdateConsts::new(simd, g);
     let mut bad = u32x4::splat(simd, 0);
+    let lanes = n.next_multiple_of(QUAD);
     let Work {
         xr,
         xi,
@@ -782,15 +783,20 @@ fn update<S: SimdToken>(
     let (wr4, _) = wr.get_mut(..lanes)?.as_chunks_mut::<QUAD>();
     let (wi4, _) = wi.get_mut(..lanes)?.as_chunks_mut::<QUAD>();
     let (m4, _) = mask.get(..lanes)?.as_chunks::<QUAD>();
-    let quads = xr4
-        .iter()
-        .zip(xi4)
-        .zip(wr4.iter_mut().zip(wi4.iter_mut()))
-        .zip(m4);
-    for (((xr, xi), (wr, wi)), m) in quads {
+    // The quads of taps only take no mask (an `and` with all ones); the last quad with padding
+    // takes the mask of the taps.
+    let full = n / QUAD;
+    let all = u32x4::splat(simd, u32::MAX);
+    let quads = xr4.iter().zip(xi4).zip(wr4.iter_mut().zip(wi4.iter_mut()));
+    for (q, ((xr, xi), (wr, wi))) in quads.enumerate() {
+        let m = if q < full {
+            all
+        } else {
+            u32x4::simd_from(simd, *m4.get(q)?)
+        };
         let x = (f32x4::simd_from(simd, *xr), f32x4::simd_from(simd, *xi));
         let wv = (f32x4::simd_from(simd, *wr), f32x4::simd_from(simd, *wi));
-        let (nr, ni, b) = u.weights_checked(simd, x, wv, u32x4::simd_from(simd, *m));
+        let (nr, ni, b) = u.weights_checked(simd, x, wv, m);
         bad |= b;
         *wr = nr.into();
         *wi = ni.into();
@@ -922,7 +928,7 @@ fn linear_runs<S: SimdToken, K: Dec>(
                 let (&pq, &m) = w.power.get(at).zip(w.steps.get(at)).ok_or_else(index)?;
                 let st = step_vec(simd, p, k, yv, pq, m)?;
                 if let Some(g) = st.g
-                    && update(simd, w, at, lanes, g).ok_or_else(index)?
+                    && update(simd, w, at, n, g).ok_or_else(index)?
                 {
                     w.start(n);
                 }

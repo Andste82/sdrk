@@ -306,7 +306,7 @@ impl Costas for crate::Sdrk {
 
 // `Equalize` has no sample-type parameter (the signature of the spec, `C32` only), so it is
 // delegated by hand like `Costas`; the row above registers it in the `backend_for` table. The
-// SIMD backend has its own loop at every level (O8, D3572, amending D841).
+// SIMD backend has its own loop at every level (O8, D3572, superseding D841).
 impl Equalize for crate::Sdrk {
     #[inline]
     fn equalize<W, H>(

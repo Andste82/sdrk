@@ -39,7 +39,7 @@
 //! | `pulse_match_block` | `sdrk_blocks::PulseMatchBlock`, 25 kBd at 200 kHz, roll-off 0.35, span 10 | none (`info`) | one input sample |
 //! | `qam_soft_bits_qpsk`, `qam_soft_bits_qam256`, `qam_soft_bits_qam1024` | the kernel `qam_soft_bits` with `Qpsk`, `Qam256`, `Qam1024` through the facade | our scalar (`info`) | one input symbol (2, 8 or 10 soft bits) |
 //! | `costas_qam256`, `costas_qam1024` | facade (= the scalar), the noise and the start phase scaled by the level spacing | none (`info`) | one symbol |
-//! | `equalize_qam256`, `equalize_qam1024` | facade (= the scalar's loop), the noise scaled by the level spacing | none (`info`) | one symbol |
+//! | `equalize_qam256`, `equalize_qam1024` | facade (the SIMD backend's loop, D3572), the noise scaled by the level spacing | none (`info`) | one symbol |
 //! | `symbol_demap_qam256_block` | `sdrk_blocks::SymbolDemapBlock` with `qam256` | none (`info`) | one input symbol (eight soft bits) |
 //! | `costas_qam256_scalar` | our scalar, 256-QAM | GNU Radio's `constellation_receiver_cb` on the 256-QAM `constellation_rect` | one symbol |
 //! | `equalize_qam256_scalar` | our scalar, 256-QAM | GNU Radio's `linear_equalizer` on the 256-QAM `constellation_rect` | one symbol |

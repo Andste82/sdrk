@@ -62,8 +62,8 @@
 //! Every path has a loop for the scale 1, which leaves out the products with the scale (`1 v` is
 //! `v` exactly for every value but NaN), as the scalar has: the soft bits of `qam_demod` and of
 //! the default `symbol_demap`. The loops run blocks of four steps, then single steps (on NEON and
-//! wasm32 blocks of two steps only); the paths take whole vectors of components (a multiple of two,
-//! whole symbols) and the scalar does the rest.
+//! wasm32 blocks of two steps only, of four for 16-QAM at NEON since O7, D3537); the paths take
+//! whole vectors of components (a multiple of two, whole symbols) and the scalar does the rest.
 
 use fearless_simd::Simd as SimdToken;
 use sdrk_core::kernels::constellation::{Qam, QamSoftBits, check_soft_bits_len};
@@ -1261,7 +1261,9 @@ mod neon {
             let (sv, cv, two) = (vdupq_n_f32(s), vdupq_n_f32(c), vdupq_n_f32(2.0));
             macro_rules! run {
                 ($unit:tt) => {
-                    blocks!(x, out, 4, 8, 2, |i, o| {
+                    // Four steps per iteration (O7, D3537): with two, the loop was the
+                    // scalar's own vectorised loop, as fast on both models.
+                    blocks!(x, out, 4, 8, 4, |i, o| {
                         let xv: float32x4_t = f32x4::from_slice(t, i).into();
                         let v = vmulq_f32(xv, cv);
                         let b0 = scaled!($unit, sv, v);

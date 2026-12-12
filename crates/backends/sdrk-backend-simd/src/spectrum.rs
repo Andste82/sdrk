@@ -1295,7 +1295,11 @@ mod x86 {
         /// each 128-bit half), then squared and added, and the halves put in order with one `vpermpd`. The
         /// generic code loads 512-bit vectors, which the `znver4` model charges to all four
         /// FP pipes, and unzips them with two `vpermt2ps` (0.29 against 0.25 cycles per
-        /// sample of the scalar on `znver4`). The same `re * re + im * im`, so the same bits.
+        /// sample of the scalar on `znver4`). Also tried (D3536, cycles per sample on `znver4` /
+        /// `sapphirerapids`): the 512-bit `vshufps` within the 128-bit lanes and one `vpermpd`
+        /// across them, 0.33 / 0.22, and the 256-bit `vpermt2ps`, 0.36 / 0.26: both slower than
+        /// the scalar (0.25) on `znver4`. This form costs `sapphirerapids` (0.16 of the generic
+        /// code, 0.29 here; IO7-6). The same `re * re + im * im`, so the same bits.
         pub(super) fn mag_sq_f32_avx512(t: Avx512, input: &[f32], out: &mut [f32]) -> usize {
             steps!(input, out, 8, UNROLL, |i, o| {
                 let (a, b) = i.split_at(8);
@@ -1611,8 +1615,7 @@ mod neon {
             // 0. The roots fit 16 bits (the largest is 46341), so one
             // test per sample with the widening 16-bit product, `s > y_est (y_est + 1)`, adds
             // the one that may be missing, and the minimum applies the limit 32767. Proven by
-            // the sweep over all 2^32 raw pairs (`mag_cq15_exhaustive_every_raw_pair`) and over
-            // every `s` up to `2^31`.
+            // the sweep over all 2^32 raw pairs (`mag_cq15_exhaustive_every_raw_pair`, nightly).
             let magic = vdupq_n_f32(8_388_608.0);
             let bias = vdupq_n_f32(-0.25);
             // A closure, not a macro: the expansions would exceed the stack frame the lint

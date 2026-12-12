@@ -17,7 +17,7 @@ Mature SDR toolkits exist. SDRk is built for the places they do not reach, and i
 
 - **One code base for every target.** The same kernels and blocks run on a PC, a Raspberry Pi, in the browser as WebAssembly, and heap-free (`no_std`) on microcontrollers. A flow you design on the desktop runs unchanged in a web app.
 - **Speed you can verify.** The kernels have hand-written SIMD paths for SSE2, SSE4.2, AVX2, AVX-512, NEON and WebAssembly SIMD where vectors pay off, and a portable scalar that runs everywhere; the facade picks the fastest path for the target. Speed is measured in simulated CPU cycles per sample on Intel, AMD and Arm core models and compared with established libraries such as VOLK, GNU Radio, CMSIS-DSP and FFTW at the same instruction-set level.
-- **Exact results.** Every kernel is checked against a 64-bit floating-point golden model (generated with NumPy and SciPy) with a stated accuracy. Results are deterministic: the same input gives the same bits on every platform and for any way the input is cut into pieces.
+- **Exact results.** Every kernel is checked against a 64-bit floating-point golden model (generated with NumPy and SciPy) with a stated accuracy. Results are deterministic: the same backend and input give the same bits for any way the input is cut into pieces, and the scalar build gives the same bits on every platform; the SIMD paths of the tolerance kernels stay within the accuracy of their contract.
 - **Rust all the way down.** Memory safety without a garbage collector, no hidden allocations in the signal path, and a strict layering: everything below the pipeline is `no_std` and works on memory you provide.
 - **Self-describing.** Every block publishes its ports, parameters, units, ranges and timing. Flows are validated against a JSON Schema before they run, with diagnostics that point at the exact problem — useful for editors, UIs and AI assistants that generate flows.
 
@@ -189,7 +189,7 @@ SDRk includes drivers for RTL-SDR dongles and the HackRF One, behind a common de
 - [Backends and SIMD](docs/backends.md) and [performance](docs/performance.md): how speed is measured and compared
 - [WebAssembly](docs/wasm.md) and [embedded targets](docs/embedded.md)
 - [Devices](docs/device.md), [file I/O](docs/io.md) and [testing](docs/testing.md)
-- [Examples](examples/README.md) and [contributing](CONTRIBUTING.md)
+- [Examples](examples/README.md), [contributing](CONTRIBUTING.md) and [the rules](docs/rules.md): how kernels are measured, judged and developed, and how work reaches `main`
 
 ## License
 

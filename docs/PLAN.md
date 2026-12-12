@@ -261,7 +261,7 @@ Correctness rests on a chain of trust; performance is measured against establish
 
 Q15 results are bit-exact for simple kernels and bound to a minimum SNR for filters, FFT and demodulation.
 
-**Performance is measured in simulated cycles per sample** on every level with a core model (M13.1): the execution counts of our kernel and of the established library are taken from the same profiler (callgrind, Intel SDE, QEMU), with identical input size and build flags, and simulated by `llvm-mca` on a reference core model and a counter-model of each level. The profiles are deterministic, so there is no measurement noise; speed is never measured by real-hardware timing (see the measurement policy below). Executed instructions are counted only where no core model exists: `simd128` and the in-order cores.
+**Performance is measured in simulated cycles per sample** on every level with a core model (M13.1): the execution counts of our kernel and of the established library are taken from the same profiler (callgrind, Intel SDE, QEMU), with identical input size and build flags, and simulated by `llvm-mca` on a reference core model and a counter-model of each level. The profiles are deterministic, so there is no measurement noise; speed is never measured by real-hardware timing (see the measurement policy below). Executed instructions are counted only where no core model exists: the in-order cores (`simd128` is measured in cycles since round O4, D3306).
 
 | Platform | Counting tool | Compared against |
 | --- | --- | --- |
@@ -272,21 +272,7 @@ Q15 results are bit-exact for simple kernels and bound to a minimum SNR for filt
 | RISC-V V | QEMU with the instruction-count plugin | own scalar (no established library) |
 | WASM | the module compiled ahead of time by the pinned Cranelift of wasmtime to x86-64-v3 code, callgrind on `wasmtime run`, simulated cycles by `cargo measure` on the models of `avx2` (O4) | rustfft (`wasm_simd`) for the `C32` FFT and `rfft`, KissFFT for the `CQ15` FFT, VOLK compiled for wasm32 for `mag_sq` and the conversions (its other kernels as information, decision D12); our scalar for the kernels without an established library |
 
-| Cycles per sample vs. reference library (both core models of the level) | Meaning |
-| --- | --- |
-| ≤ 1.00× | goal: equal or better (marked in the results) |
-| ≤ 1.10× | release limit; CI fails above it for a `release` entry (decision D14) |
-| ≤ 1.50× | allowed only while a kernel is under development (`dev`), never in a release; `--strict` (the gate of the 0.1 tag) fails for every entry that is not a clean `release` entry |
-
-`docs/performance.md` and `benches/limits.json` are the current contract; they supersede these tables where they differ.
-
-Comparisons hold accuracy at least equal (within 1 dB or better), shown by the error against the f64 reference. Instruction counts are a strong proxy on in-order cores (Cortex-M, ESP32) and a weak one on out-of-order CPUs and for memory-bound kernels, which is why they are the measure only there (M13.1).
-
-**Measurement policy (D32 to D34, issue #20; details in [performance.md](performance.md#measurement-policy) and [kernels.md](kernels.md#accuracy-policy)):**
-
-- **Fair comparison.** Every SIMD branch is compared with an established library at the same level, with the same algorithm class and the same work; the scalar with established scalar code. SIMD against our own scalar is at most `info`, never a gate. Without any fair reference, the efficiency of the branch is judged instead.
-- **Speed, not only work.** Instructions measure work. The branch of each instruction-set level on out-of-order cores is judged by cycles per sample simulated with `llvm-mca` (one reference core model and one counter-model per level, ratios only, no real hardware, no calibration), together with its efficiency (port bound / cycles); since M13.1 these cycles are the only speed measure there, with the release gate of 1.10 on both models. Instructions stay the gate on in-order cores and WASM only.
-- **Accuracy against the optimum.** The f64 golden is the mathematical optimum and the first target, for float and Q15 kernels. An established library is a yardstick only where the optimum cannot be reached by principle or data type. Regression guards close to the measured SNR complement the loose contract floors.
+**Measurement policy:** the rules (the measure, the opponents, the caps `goal` 1.00, `release` 1.10 and `dev` 1.50 on both core models, the gates, waivers and trades, accuracy) are in [rules.md](rules.md); the method is in [performance.md](performance.md#measurement-policy), the accuracy policy in [kernels.md](kernels.md#accuracy-policy), the entries in `benches/limits.json`. They supersede this plan where they differ. Instruction counts are a strong proxy on in-order cores (Cortex-M, ESP32) and a weak one on out-of-order CPUs and for memory-bound kernels, which is why they are the measure only there (M13.1).
 
 ## Outside this repo and follow-up projects
 
@@ -348,7 +334,7 @@ A server with an SDR, a web UI and MCP access: mark a signal in the waterfall, t
 | Topic | Decision |
 | --- | --- |
 | Name | **SDRk** in text, code comments and documentation, pronounced shark (Software-Defined Radio Kernels); lowercase `sdrk` everywhere else in code |
-| Support tiers | Tier 1 (every commit, a failure blocks the merge): x86-64, AArch64, wasm32, Cortex-M4. Tier 2 (nightly): RISC-V, Cortex-M55; ESP32-P4/S3 paused in CI (D201). Tier 3 (builds, not tested): every other Rust target via the scalar |
+| Support tiers | Tier 1 (every commit, a failure blocks the merge): x86-64, AArch64, wasm32, Cortex-M4. Tier 2 (nightly): RISC-V, Cortex-M55; ESP32-P4/S3 paused in CI (D201); the emulator jobs of Cortex-M4, Cortex-M55 and RISC-V paused in CI since D3350 (input `embedded` of `tree.yml`). Tier 3 (builds, not tested): every other Rust target via the scalar |
 | Q15 format | Q1.15 in `i16`, range −1 to 1 − 2⁻¹⁵ |
 | Q15 rounding | round half up: add ½ LSB, then arithmetic shift |
 | Q15 overflow | always saturate, never wrap (−1 × −1 saturates to the maximum) |
@@ -360,7 +346,7 @@ A server with an SDR, a web UI and MCP access: mark a signal in the waterfall, t
 | Byte order | little-endian targets only (all current targets are); zero-copy reinterpretation relies on it; big-endian is not supported |
 | Bit-exactness | reference and scalar always; accelerated variants bit-exact for simple kernels, minimum SNR otherwise; WASM relaxed SIMD is opt-in and only bound to the numeric contract's tolerance |
 | Fused kernels | kept only if their simulated cycles per sample beat the chained single kernels |
-| Performance target | simulated cycles per sample vs. the established library on both core models of each level: goal ≤ 1.00×, release limit ≤ 1.10×, dev ≤ 1.50× (decision D14, restated in cycles by M13.1/D2708; D33); instruction counts only for `simd128` and in-order cores |
+| Performance target | simulated cycles per sample vs. the established library on both core models of each level: goal ≤ 1.00×, release limit ≤ 1.10×, dev ≤ 1.50× (decision D14, restated in cycles by M13.1/D2708; D33; rules 1 to 11 of [rules.md](rules.md)); instruction counts only for in-order cores (`simd128` in cycles since O4, D3306) |
 | Counting on ESP32 | S3: QEMU instruction-count plugin (plugin-enabled build of the Espressif fork); P4: static count of the inner loops from the disassembly; exact counting in esp-emulator would be a welcome upstream contribution |
 | Real-time targets | deferred until real hardware is in use; the speed judgement of level 2 (D33) uses simulation only |
 | YAML crate | `serde-saphyr` (pure Rust, no `unsafe-libyaml`), behind the `yaml` feature, not in the WASM build; version pinned at the start of phase 3 |

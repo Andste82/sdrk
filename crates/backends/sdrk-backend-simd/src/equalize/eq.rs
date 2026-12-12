@@ -94,8 +94,14 @@ trait Dec: Copy {
     /// grids never run the constant-modulus branch (their blind symbols take the multi-modulus
     /// cost), their value is that of the scalar's loops.
     fn r2(self) -> f32;
+    /// The decision of `[z.re, z.im, z.re, z.im]` (`EqConstellation::decide`) as
+    /// `[d.re, d.im, d.re, d.im]`.
+    fn decide_v<S: SimdToken>(self, simd: S, z: f32x4<S>) -> f32x4<S>;
     /// `EqConstellation::decide` of `z`.
-    fn decide<S: SimdToken>(self, simd: S, z: C32) -> C32;
+    #[inline(always)]
+    fn decide<S: SimdToken>(self, simd: S, z: C32) -> C32 {
+        lanes01(self.decide_v(simd, pair(simd, z)))
+    }
 }
 
 /// `[z.re, z.im, z.re, z.im]`.
@@ -117,7 +123,7 @@ fn pick<S: SimdToken>(simd: S, v: f32x4<S>, c: f32, a: f32x4<S>, b: f32x4<S>) ->
     simd.select_f32x4(v.simd_ge(f32x4::splat(simd, c)), a, b)
 }
 
-/// BPSK: `+1` for `re >= 0` (`-0.0` and NaN included), else `-1`; the imaginary part 0.
+/// BPSK: `+1` for `re >= 0` (`-0.0` and NaN included), else `-1`; the imaginary part `+0`.
 #[derive(Clone, Copy)]
 struct BpskDec;
 
@@ -128,10 +134,13 @@ impl Dec for BpskDec {
     }
 
     #[inline(always)]
-    fn decide<S: SimdToken>(self, simd: S, z: C32) -> C32 {
-        let neg = pair(simd, z).simd_lt(f32x4::splat(simd, 0.0));
-        let d = simd.select_f32x4(neg, f32x4::splat(simd, -1.0), f32x4::splat(simd, 1.0));
-        C32::new(lanes01(d).re, 0.0)
+    fn decide_v<S: SimdToken>(self, simd: S, z: f32x4<S>) -> f32x4<S> {
+        // The sign of the real part in every lane.
+        let re = simd.unzip_low_f32x4(z, z);
+        let neg = re.simd_lt(f32x4::splat(simd, 0.0));
+        let minus = f32x4::simd_from(simd, [-1.0, 0.0, -1.0, 0.0]);
+        let plus = f32x4::simd_from(simd, [1.0, 0.0, 1.0, 0.0]);
+        simd.select_f32x4(neg, minus, plus)
     }
 }
 
@@ -146,13 +155,13 @@ impl Dec for QpskDec {
     }
 
     #[inline(always)]
-    fn decide<S: SimdToken>(self, simd: S, z: C32) -> C32 {
-        let neg = pair(simd, z).simd_lt(f32x4::splat(simd, 0.0));
-        lanes01(simd.select_f32x4(neg, f32x4::splat(simd, -QPSK_A), f32x4::splat(simd, QPSK_A)))
+    fn decide_v<S: SimdToken>(self, simd: S, z: f32x4<S>) -> f32x4<S> {
+        let neg = z.simd_lt(f32x4::splat(simd, 0.0));
+        simd.select_f32x4(neg, f32x4::splat(simd, -QPSK_A), f32x4::splat(simd, QPSK_A))
     }
 }
 
-/// 8PSK: the point of the octant of `costas` (rare in the measurements; the shared rule).
+/// 8PSK: the point of the octant of `costas` (not measured; the shared rule).
 #[derive(Clone, Copy)]
 struct Psk8Dec;
 
@@ -163,9 +172,9 @@ impl Dec for Psk8Dec {
     }
 
     #[inline(always)]
-    fn decide<S: SimdToken>(self, _simd: S, z: C32) -> C32 {
-        let (re, im) = octant_point(z);
-        C32::new(re, im)
+    fn decide_v<S: SimdToken>(self, simd: S, z: f32x4<S>) -> f32x4<S> {
+        let (re, im) = octant_point(lanes01(z));
+        pair(simd, C32::new(re, im))
     }
 }
 
@@ -183,12 +192,11 @@ impl Dec for Qam16Dec {
     }
 
     #[inline(always)]
-    fn decide<S: SimdToken>(self, simd: S, z: C32) -> C32 {
-        let v = pair(simd, z);
+    fn decide_v<S: SimdToken>(self, simd: S, v: f32x4<S>) -> f32x4<S> {
         let [l0, l1, l2, l3] = QAM16_LEVELS.map(|l| f32x4::splat(simd, l));
         let lo = pick(simd, v, QAM16_T1, l1, l0);
         let hi = pick(simd, v, QAM16_T3, l3, l2);
-        lanes01(pick(simd, v, QAM16_T2, hi, lo))
+        pick(simd, v, QAM16_T2, hi, lo)
     }
 }
 
@@ -196,9 +204,60 @@ impl Dec for Qam16Dec {
 /// both roundings give the same value).
 const QAM64_HALF_SQRT_E: f32 = QAM64_SQRT_E * 0.5;
 
-/// 64-QAM: the select tree of `Qam::decide` on `t = v (√E / 2) + 4` for both components in one
-/// vector (the largest `k` with `t >= k` picks the level; NaN fails every test and takes level
-/// 0), the bits of the level table of the scalar.
+/// `t(v) = v (√E / 2) + 4` in `f32`, the argument of the 64-QAM decision of `Qam::decide`.
+const fn qam64_arg(v: f32) -> f32 {
+    v * QAM64_HALF_SQRT_E + 4.0
+}
+
+/// The finite `f32` of the order key `k` (`-0x7f7f_ffff ..= 0x7f7f_ffff`, the key of `-0` and
+/// `+0` is 0): ascending keys are ascending values.
+#[allow(
+    clippy::cast_sign_loss,
+    reason = "the magnitude of a key within the finite range"
+)]
+const fn from_key(k: i64) -> f32 {
+    if k < 0 {
+        f32::from_bits(0x8000_0000 | (-k) as u32)
+    } else {
+        f32::from_bits(k as u32)
+    }
+}
+
+/// The smallest finite `v` with `t(v) >= c` ([`qam64_arg`]). `t` rises with `v` (a product
+/// with a positive factor and a sum, each rounded to nearest, never fall), so `t(v) >= c` holds
+/// exactly for `v >=` this threshold, for every `v` including the infinities, and fails for
+/// NaN. A binary search over the order keys of the finite values; the build fails if the
+/// threshold does not separate.
+const fn qam64_threshold(c: f32) -> f32 {
+    let (mut lo, mut hi) = (-0x7f7f_ffff_i64, 0x7f7f_ffff_i64);
+    assert!(qam64_arg(from_key(hi)) >= c && qam64_arg(from_key(lo)) < c);
+    while hi - lo > 1 {
+        let mid = lo + (hi - lo) / 2;
+        if qam64_arg(from_key(mid)) >= c {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+    assert!(qam64_arg(from_key(lo)) < c && qam64_arg(from_key(hi)) >= c);
+    from_key(hi)
+}
+
+/// `t >= k` of the 64-QAM decision as `v >= QAM64_T[k - 1]`, `k` = 1 to 7.
+const QAM64_T: [f32; 7] = [
+    qam64_threshold(1.0),
+    qam64_threshold(2.0),
+    qam64_threshold(3.0),
+    qam64_threshold(4.0),
+    qam64_threshold(5.0),
+    qam64_threshold(6.0),
+    qam64_threshold(7.0),
+];
+
+/// 64-QAM: the select tree of `Qam::decide` for both components in one vector, each test
+/// `t >= k` (`t = v (√E / 2) + 4`) as the equivalent `v >= QAM64_T[k - 1]` (no product and sum
+/// on the chain from one symbol to the next); NaN fails every test and takes level 0. The bits
+/// of the level table of the scalar.
 #[derive(Clone, Copy)]
 struct Qam64Dec;
 
@@ -210,16 +269,16 @@ impl Dec for Qam64Dec {
     }
 
     #[inline(always)]
-    fn decide<S: SimdToken>(self, simd: S, z: C32) -> C32 {
-        let t = pair(simd, z) * f32x4::splat(simd, QAM64_HALF_SQRT_E) + f32x4::splat(simd, 4.0);
+    fn decide_v<S: SimdToken>(self, simd: S, v: f32x4<S>) -> f32x4<S> {
+        let [t1, t2, t3, t4, t5, t6, t7] = QAM64_T;
         let [l0, l1, l2, l3, l4, l5, l6, l7] = QAM64_LEVELS.map(|l| f32x4::splat(simd, l));
-        let q0 = pick(simd, t, 1.0, l1, l0);
-        let q1 = pick(simd, t, 3.0, l3, l2);
-        let q2 = pick(simd, t, 5.0, l5, l4);
-        let q3 = pick(simd, t, 7.0, l7, l6);
-        let lo = pick(simd, t, 2.0, q1, q0);
-        let hi = pick(simd, t, 6.0, q3, q2);
-        lanes01(pick(simd, t, 4.0, hi, lo))
+        let q0 = pick(simd, v, t1, l1, l0);
+        let q1 = pick(simd, v, t3, l3, l2);
+        let q2 = pick(simd, v, t5, l5, l4);
+        let q3 = pick(simd, v, t7, l7, l6);
+        let lo = pick(simd, v, t2, q1, q0);
+        let hi = pick(simd, v, t6, q3, q2);
+        pick(simd, v, t4, hi, lo)
     }
 }
 
@@ -234,8 +293,8 @@ impl Dec for GridDec {
     }
 
     #[inline(always)]
-    fn decide<S: SimdToken>(self, _simd: S, z: C32) -> C32 {
-        self.0.decide(z)
+    fn decide_v<S: SimdToken>(self, simd: S, z: f32x4<S>) -> f32x4<S> {
+        pair(simd, self.0.decide(lanes01(z)))
     }
 }
 
@@ -346,6 +405,62 @@ fn step_mma<S: SimdToken, K: Dec>(
     })
 }
 
+/// The result of [`step_vec`]: the output `z` and the update factor `g` with its lanes
+/// `[g.re, g.im, g.re, g.im]` (`None` when it is not finite or the forward window is silent).
+struct SteppedV<S: SimdToken> {
+    z: C32,
+    g: Option<f32x4<S>>,
+}
+
+/// [`step`] of the linear path on vectors of the two components in decision mode, from the
+/// filter output `y = [y.re, y.im, y.re, y.im]` (finite): `z = y.re [c, -s] + y.im [s, c]` (the
+/// derotation of the contract, `(y.re c + y.im s, y.im c - y.re s)`: `x - y` is `x + (-y)` and
+/// `y.re (-s)` is `-(y.re s)` exactly, the sum commutes), the decision in lanes,
+/// `ed = z - d`, `e = ed.re [c, s] + ed.im [-s, c]` (`ed e^(j theta)`) and `g = m e`; `mse` and
+/// the tracker from the lanes, as in [`step`]. CMA mode takes [`step`].
+#[inline(always)]
+fn step_vec<S: SimdToken, K: Dec>(
+    simd: S,
+    p: &mut EqualizeParts<'_>,
+    k: K,
+    y: f32x4<S>,
+    forward: f32,
+    m: f32,
+) -> Result<SteppedV<S>> {
+    if *p.mode == EqMode::Cma {
+        let st = step(simd, p, k, EqMode::Cma, lanes01(y), forward, m)?;
+        return Ok(SteppedV {
+            z: st.z,
+            g: st.g.map(|g| pair(simd, g)),
+        });
+    }
+    let (c, s) = cos_sin(*p.phase)?;
+    let (yr, yi) = (simd.unzip_low_f32x4(y, y), simd.unzip_high_f32x4(y, y));
+    let zv =
+        yr * f32x4::simd_from(simd, [c, -s, c, -s]) + yi * f32x4::simd_from(simd, [s, c, s, c]);
+    let dv = k.decide_v(simd, zv);
+    let edv = zv - dv;
+    let (er, ei) = (
+        simd.unzip_low_f32x4(edv, edv),
+        simd.unzip_high_f32x4(edv, edv),
+    );
+    let ev =
+        er * f32x4::simd_from(simd, [c, s, c, s]) + ei * f32x4::simd_from(simd, [-s, c, -s, c]);
+    let gv = f32x4::splat(simd, m) * ev;
+    let (z, d, ed, g) = (lanes01(zv), lanes01(dv), lanes01(edv), lanes01(gv));
+    let pe = ed.re * ed.re + ed.im * ed.im;
+    if pe.is_finite() {
+        *p.mse = flush_denormal(*p.mse + MSE_ALPHA * (pe - *p.mse));
+    }
+    track(p.phase, p.freq, p.kp, p.ki, z, d);
+    // A forward window of silence adapts nothing (D839).
+    let live = forward != 0.0;
+    Ok(SteppedV {
+        z,
+        g: (live && g.re.is_finite() && g.im.is_finite()).then_some(gv),
+    })
+}
+
 // ------------------------------------------------------------------------------- vectors
 
 /// The constants of the weight update in lanes.
@@ -360,11 +475,12 @@ struct UpdateConsts<S: SimdToken> {
 }
 
 impl<S: SimdToken> UpdateConsts<S> {
+    /// The constants of the update with `g = [g.re, g.im, g.re, g.im]`.
     #[inline(always)]
-    fn new(simd: S, g: C32) -> Self {
+    fn new(simd: S, g: f32x4<S>) -> Self {
         Self {
-            gr: f32x4::splat(simd, g.re),
-            gi: f32x4::splat(simd, g.im),
+            gr: simd.unzip_low_f32x4(g, g),
+            gi: simd.unzip_high_f32x4(g, g),
             zero: f32x4::splat(simd, 0.0),
             flush: f32x4::splat(simd, FLUSH),
             abs: u32x4::splat(simd, ABS_BITS),
@@ -415,27 +531,6 @@ impl<S: SimdToken> UpdateConsts<S> {
 struct Sums<S: SimdToken> {
     re: [f32x4<S>; 2],
     im: [f32x4<S>; 2],
-}
-
-impl<S: SimdToken> Sums<S> {
-    #[inline(always)]
-    fn zero(simd: S) -> Self {
-        let z = f32x4::splat(simd, 0.0);
-        Self {
-            re: [z, z],
-            im: [z, z],
-        }
-    }
-
-    /// Adds the products `x w` of one quad to the partial sums of half `h` (0 or 1):
-    /// `x.re w.re - x.im w.im` and `x.re w.im + x.im w.re`.
-    #[inline(always)]
-    fn add(&mut self, h: usize, (xr, xi): (f32x4<S>, f32x4<S>), (wr, wi): (f32x4<S>, f32x4<S>)) {
-        if let (Some(re), Some(im)) = (self.re.get_mut(h), self.im.get_mut(h)) {
-            *re += xr * wr - xi * wi;
-            *im += xr * wi + xi * wr;
-        }
-    }
 }
 
 /// The tree of the contract on both parts in one vector: `s[k] = a[k] + a[k + 4]`,
@@ -530,44 +625,168 @@ impl Work {
     }
 }
 
-/// The four lanes from `at` of `v` as a vector.
+/// One quad of a pass over the weights ([`pass`]): with `UPD` the new weights of the quad from
+/// the window values `x` (stored, and added to the finite test `bad`), then the products of the
+/// window values `fx` with the (new) weights added to the partial sums `(re, im)` of the quad.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the streams of one quad, inlined"
+)]
 #[inline(always)]
-fn load4<S: SimdToken>(simd: S, v: &[f32], at: usize) -> Option<f32x4<S>> {
-    Some(f32x4::from_slice(simd, v.get(at..at + QUAD)?))
+fn quad<S: SimdToken, const UPD: bool>(
+    simd: S,
+    u: &UpdateConsts<S>,
+    bad: &mut mask32x4<S>,
+    (re, im): (&mut f32x4<S>, &mut f32x4<S>),
+    (xr, xi): (&[f32; QUAD], &[f32; QUAD]),
+    (fr, fi): (&[f32; QUAD], &[f32; QUAD]),
+    (wr, wi): (&mut [f32; QUAD], &mut [f32; QUAD]),
+    m: &[u32; QUAD],
+) {
+    let load = |v: &[f32; QUAD]| f32x4::simd_from(simd, *v);
+    let mut wv = (load(wr), load(wi));
+    if UPD {
+        let x = (load(xr), load(xi));
+        let (nr, ni) = u.weights(simd, x, wv, u32x4::simd_from(simd, *m));
+        *bad = *bad | u.not_finite(nr) | u.not_finite(ni);
+        *wr = nr.into();
+        *wi = ni.into();
+        wv = (nr, ni);
+    }
+    let (ar, ai) = (load(fr), load(fi));
+    let (br, bi) = wv;
+    *re += ar * br - ai * bi;
+    *im += ar * bi + ai * br;
+}
+
+/// The two halves of a block of eight lanes.
+#[inline(always)]
+fn halves<T>(v: &[T; 8]) -> Option<(&[T; QUAD], &[T; QUAD])> {
+    let (a, b) = v.split_first_chunk::<QUAD>()?;
+    Some((a, b.first_chunk::<QUAD>()?))
+}
+
+/// [`halves`] of a mutable block.
+#[inline(always)]
+fn halves_mut<T>(v: &mut [T; 8]) -> Option<(&mut [T; QUAD], &mut [T; QUAD])> {
+    let (a, b) = v.split_first_chunk_mut::<QUAD>()?;
+    Some((a, b.first_chunk_mut::<QUAD>()?))
+}
+
+/// A pass over the `lanes` padded weights (a multiple of [`QUAD`]): with `UPD` the update of
+/// the weights with the window from `at` (step 5); then the filter of the window from `fat`
+/// with the (new) weights, in the order of `dot_complex` (lanes 0 to 3 of a block of eight to
+/// the partial sums 0 to 3, lanes 4 to 7 to 4 to 7, a last half block to 0 to 3). Returns
+/// whether a new weight is not finite and the filter output `[y.re, y.im, y.re, y.im]`.
+#[allow(
+    clippy::large_stack_frames,
+    reason = "the lint counts the slices, chunks and vectors of the inlined quads before \
+              optimization; the pass keeps them in registers"
+)]
+#[inline(always)]
+fn pass<S: SimdToken, const UPD: bool>(
+    simd: S,
+    w: &mut Work,
+    at: usize,
+    fat: usize,
+    lanes: usize,
+    g: f32x4<S>,
+) -> Option<(bool, f32x4<S>)> {
+    let u = UpdateConsts::new(simd, g);
+    let mut bad = mask32x4::splat(simd, false);
+    let z = f32x4::splat(simd, 0.0);
+    let (mut r0, mut i0, mut r1, mut i1) = (z, z, z, z);
+    let Work {
+        xr,
+        xi,
+        wr,
+        wi,
+        mask,
+        ..
+    } = w;
+    let (xr8, xr4) = xr.get(at..at + lanes)?.as_chunks::<8>();
+    let (xi8, xi4) = xi.get(at..at + lanes)?.as_chunks::<8>();
+    let (fr8, fr4) = xr.get(fat..fat + lanes)?.as_chunks::<8>();
+    let (fi8, fi4) = xi.get(fat..fat + lanes)?.as_chunks::<8>();
+    let (wr8, wr4) = wr.get_mut(..lanes)?.as_chunks_mut::<8>();
+    let (wi8, wi4) = wi.get_mut(..lanes)?.as_chunks_mut::<8>();
+    let (m8, m4) = mask.get(..lanes)?.as_chunks::<8>();
+    let blocks = xr8
+        .iter()
+        .zip(xi8)
+        .zip(fr8.iter().zip(fi8))
+        .zip(wr8.iter_mut().zip(wi8.iter_mut()))
+        .zip(m8);
+    for ((((xr, xi), (fr, fi)), (wr, wi)), m) in blocks {
+        let ((xr0, xr1), (xi0, xi1)) = (halves(xr)?, halves(xi)?);
+        let ((fr0, fr1), (fi0, fi1)) = (halves(fr)?, halves(fi)?);
+        let ((wr0, wr1), (wi0, wi1)) = (halves_mut(wr)?, halves_mut(wi)?);
+        let (m0, m1) = halves(m)?;
+        quad::<S, UPD>(
+            simd,
+            &u,
+            &mut bad,
+            (&mut r0, &mut i0),
+            (xr0, xi0),
+            (fr0, fi0),
+            (wr0, wi0),
+            m0,
+        );
+        quad::<S, UPD>(
+            simd,
+            &u,
+            &mut bad,
+            (&mut r1, &mut i1),
+            (xr1, xi1),
+            (fr1, fi1),
+            (wr1, wi1),
+            m1,
+        );
+    }
+    if let (Some(xr), Some(xi), Some(fr), Some(fi), Some(wr), Some(wi), Some(m)) = (
+        xr4.first_chunk::<QUAD>(),
+        xi4.first_chunk::<QUAD>(),
+        fr4.first_chunk::<QUAD>(),
+        fi4.first_chunk::<QUAD>(),
+        wr4.first_chunk_mut::<QUAD>(),
+        wi4.first_chunk_mut::<QUAD>(),
+        m4.first_chunk::<QUAD>(),
+    ) {
+        quad::<S, UPD>(
+            simd,
+            &u,
+            &mut bad,
+            (&mut r0, &mut i0),
+            (xr, xi),
+            (fr, fi),
+            (wr, wi),
+            m,
+        );
+    }
+    let sums = Sums {
+        re: [r0, r1],
+        im: [i0, i1],
+    };
+    Some((bad.any_true(), tree2(simd, sums)))
 }
 
 /// The filter of the window from `at` over `lanes` (a multiple of [`QUAD`]) padded weights.
 #[inline(always)]
-fn filter<S: SimdToken>(simd: S, w: &Work, at: usize, lanes: usize) -> Option<f32x4<S>> {
-    let mut acc = Sums::zero(simd);
-    let mut j = 0;
-    while j < lanes {
-        let x = (load4(simd, &w.xr, at + j)?, load4(simd, &w.xi, at + j)?);
-        let wt = (load4(simd, &w.wr, j)?, load4(simd, &w.wi, j)?);
-        acc.add((j / QUAD) & 1, x, wt);
-        j += QUAD;
-    }
-    Some(tree2(simd, acc))
+fn filter<S: SimdToken>(simd: S, w: &mut Work, at: usize, lanes: usize) -> Option<f32x4<S>> {
+    Some(pass::<S, false>(simd, w, at, at, lanes, f32x4::splat(simd, 0.0))?.1)
 }
 
 /// The update of the weights with the window from `at` (step 5): returns whether a new weight
 /// is not finite.
 #[inline(always)]
-fn update<S: SimdToken>(simd: S, w: &mut Work, at: usize, lanes: usize, g: C32) -> Option<bool> {
-    let u = UpdateConsts::new(simd, g);
-    let mut bad = mask32x4::splat(simd, false);
-    let mut j = 0;
-    while j < lanes {
-        let x = (load4(simd, &w.xr, at + j)?, load4(simd, &w.xi, at + j)?);
-        let wt = (load4(simd, &w.wr, j)?, load4(simd, &w.wi, j)?);
-        let m = u32x4::from_slice(simd, w.mask.get(j..j + QUAD)?);
-        let (nr, ni) = u.weights(simd, x, wt, m);
-        bad = bad | u.not_finite(nr) | u.not_finite(ni);
-        nr.store_slice(w.wr.get_mut(j..j + QUAD)?);
-        ni.store_slice(w.wi.get_mut(j..j + QUAD)?);
-        j += QUAD;
-    }
-    Some(bad.any_true())
+fn update<S: SimdToken>(
+    simd: S,
+    w: &mut Work,
+    at: usize,
+    lanes: usize,
+    g: f32x4<S>,
+) -> Option<bool> {
+    Some(pass::<S, true>(simd, w, at, at, lanes, g)?.0)
 }
 
 /// The update of the weights with the window from `at` fused with the filter of the window from
@@ -580,26 +799,15 @@ fn update_filter<S: SimdToken>(
     w: &mut Work,
     at: usize,
     lanes: usize,
-    g: C32,
+    g: f32x4<S>,
 ) -> Option<(bool, f32x4<S>)> {
-    let u = UpdateConsts::new(simd, g);
-    let next = at.checked_sub(1)?;
-    let mut bad = mask32x4::splat(simd, false);
-    let mut acc = Sums::zero(simd);
-    let mut j = 0;
-    while j < lanes {
-        let x = (load4(simd, &w.xr, at + j)?, load4(simd, &w.xi, at + j)?);
-        let wt = (load4(simd, &w.wr, j)?, load4(simd, &w.wi, j)?);
-        let m = u32x4::from_slice(simd, w.mask.get(j..j + QUAD)?);
-        let (nr, ni) = u.weights(simd, x, wt, m);
-        bad = bad | u.not_finite(nr) | u.not_finite(ni);
-        nr.store_slice(w.wr.get_mut(j..j + QUAD)?);
-        ni.store_slice(w.wi.get_mut(j..j + QUAD)?);
-        let xn = (load4(simd, &w.xr, next + j)?, load4(simd, &w.xi, next + j)?);
-        acc.add((j / QUAD) & 1, xn, (nr, ni));
-        j += QUAD;
-    }
-    Some((bad.any_true(), tree2(simd, acc)))
+    pass::<S, true>(simd, w, at, at.checked_sub(1)?, lanes, g)
+}
+
+/// The four lanes from `at` of `v` as a vector.
+#[inline(always)]
+fn load4<S: SimdToken>(simd: S, v: &[f32], at: usize) -> Option<f32x4<S>> {
+    Some(f32x4::from_slice(simd, v.get(at..at + QUAD)?))
 }
 
 /// `v`, or zero when a component is not finite (the value the history stores).
@@ -719,8 +927,7 @@ fn linear_runs<S: SimdToken, K: Dec>(
             let finite = raw.re.is_finite() && raw.im.is_finite();
             *o = if finite && y.re.is_finite() && y.im.is_finite() {
                 let (&pq, &m) = w.power.get(at).zip(w.steps.get(at)).ok_or_else(index)?;
-                let mode = *p.mode;
-                let st = step(simd, p, k, mode, y, pq, m)?;
+                let st = step_vec(simd, p, k, yv, pq, m)?;
                 if let Some(g) = st.g {
                     if at > first {
                         let (bad, next) = update_filter(simd, w, at, lanes, g).ok_or_else(index)?;
@@ -787,7 +994,7 @@ fn start_weights(w: &mut [C32], taps: usize) {
 /// lanes, the rest one by one; the start weights when a new weight is not finite.
 #[inline(always)]
 fn update_joint<S: SimdToken>(simd: S, w: &mut [C32], x: &[C32], g: C32, taps: usize) {
-    let u = UpdateConsts::new(simd, g);
+    let u = UpdateConsts::new(simd, pair(simd, g));
     let all = u32x4::splat(simd, u32::MAX);
     let mut bad = mask32x4::splat(simd, false);
     let wf: &mut [f32] = bytemuck::cast_slice_mut(w);
@@ -951,5 +1158,93 @@ fn mma_start<S: SimdToken, K: Dec>(
         Ok(())
     } else {
         paths(simd, p, k, rest_in, rest_out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    extern crate std;
+
+    use std::vec::Vec;
+
+    use fearless_simd::Simd as SimdToken;
+    use sdrk_core::C32;
+    use sdrk_core::kernels::constellation::Qam;
+    use sdrk_core::kernels::equalize::EqConstellation;
+
+    use super::{
+        BpskDec, Dec, GridDec, Psk8Dec, QAM16_T1, QAM16_T2, QAM16_T3, QAM64_T, Qam16Dec, Qam64Dec,
+        QpskDec, from_key,
+    };
+    use crate::level::dispatch;
+
+    /// The order key of a finite `f32` (the inverse of [`from_key`]).
+    fn key(v: f32) -> i64 {
+        if v.is_sign_negative() {
+            -i64::from(v.to_bits() & 0x7fff_ffff)
+        } else {
+            i64::from(v.to_bits())
+        }
+    }
+
+    /// The values to test: around every threshold, the special values and a sweep of bit
+    /// patterns.
+    fn values() -> Vec<f32> {
+        let mut v = Vec::new();
+        for t in QAM64_T
+            .into_iter()
+            .chain([QAM16_T1, QAM16_T2, QAM16_T3, 0.0])
+        {
+            for k in key(t) - 2048..key(t) + 2048 {
+                v.push(from_key(k));
+            }
+        }
+        v.extend([
+            0.0,
+            -0.0,
+            f32::NAN,
+            -f32::NAN,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            f32::MAX,
+            f32::MIN,
+            f32::MIN_POSITIVE,
+            -f32::MIN_POSITIVE,
+        ]);
+        let mut b = 0u32;
+        while let Some(next) = b.checked_add(4099) {
+            v.push(f32::from_bits(b));
+            b = next;
+        }
+        v
+    }
+
+    fn check<S: SimdToken, K: Dec>(simd: S, k: K, c: EqConstellation, vals: &[f32]) {
+        let bits = |d: C32| (d.re.to_bits(), d.im.to_bits());
+        for (i, &a) in vals.iter().enumerate() {
+            let b = vals[(i * 7 + 3) % vals.len()];
+            let z = C32::new(a, b);
+            assert_eq!(
+                bits(k.decide(simd, z)),
+                bits(c.decide(z)),
+                "{c:?} {a:e} {b:e}"
+            );
+        }
+    }
+
+    /// Every vector decision has the bits of `EqConstellation::decide` (and so of
+    /// `Qam::decide`) at the level of the running build.
+    #[test]
+    fn the_vector_decisions_give_the_bits_of_the_contract() {
+        let vals = values();
+        dispatch!(simd => {
+            check(simd, BpskDec, EqConstellation::Bpsk, &vals);
+            check(simd, QpskDec, EqConstellation::Qpsk, &vals);
+            check(simd, Psk8Dec, EqConstellation::Psk8, &vals);
+            check(simd, Qam16Dec, EqConstellation::Qam16, &vals);
+            check(simd, Qam64Dec, EqConstellation::Qam64, &vals);
+            check(simd, GridDec(Qam::Qam256), EqConstellation::Qam256, &vals);
+            check(simd, GridDec(Qam::Qam1024), EqConstellation::Qam1024, &vals);
+        });
     }
 }

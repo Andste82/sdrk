@@ -19,8 +19,9 @@
 //!   The tree of the contract runs on both parts in one vector ([`tree2`]).
 //! - **The decisions** are lane compares and selects on the two components in one vector
 //!   ([`Dec`]): QPSK the sign test, 16-QAM the three thresholds of the scalar's 16-QAM loop,
-//!   64-QAM the select tree of `Qam::decide` with each test `t >= k` as a threshold on the
-//!   component (as for 16-QAM); no data-dependent branch.
+//!   64-QAM, 256-QAM and 1024-QAM the select tree of the grid decision of `Qam::decide` with
+//!   each test `t >= k` as a threshold on the component (as for 16-QAM); no data-dependent
+//!   branch. 8PSK takes the shared rule of `costas`.
 //! - **The step** of the linear path in decision mode runs on `[re, im, re, im]` vectors: the
 //!   derotation, the decision, the error and `g` ([`step_vec`]).
 //! - **The finite test of the update** is an `or` of lane compares of the magnitude bits against
@@ -34,7 +35,10 @@
 
 use bytemuck::cast_slice;
 use fearless_simd::{Simd as SimdToken, f32x4, f64x2, i32x4, mask32x4, prelude::*, u32x4};
-use sdrk_core::kernels::constellation::{QAM16_LEVELS, QAM64_LEVELS, QAM64_SQRT_E, Qam};
+use sdrk_core::kernels::constellation::{
+    QAM16_LEVELS, QAM64_LEVELS, QAM64_SQRT_E, QAM256_LEVELS, QAM256_SQRT_E, QAM1024_LEVELS,
+    QAM1024_SQRT_E, Qam,
+};
 use sdrk_core::kernels::costas::{derotate, octant_point};
 use sdrk_core::kernels::equalize::{
     CMA_CLIP, CMA_R2, EqConstellation, EqMode, EqualizeParts, MSE_ALPHA, NLMS_EPS, QAM16_T1,
@@ -77,10 +81,10 @@ pub(super) fn equalize(p: &mut EqualizeParts<'_>, input: &[C32], output: &mut [C
         EqConstellation::Qam16 => dispatch!(simd => mma_start(simd, p, Qam16Dec, input, output)),
         EqConstellation::Qam64 => dispatch!(simd => mma_start(simd, p, Qam64Dec, input, output)),
         EqConstellation::Qam256 => {
-            dispatch!(simd => mma_start(simd, p, GridDec(Qam::Qam256), input, output))
+            dispatch!(simd => mma_start(simd, p, Qam256Dec, input, output))
         }
         EqConstellation::Qam1024 => {
-            dispatch!(simd => mma_start(simd, p, GridDec(Qam::Qam1024), input, output))
+            dispatch!(simd => mma_start(simd, p, Qam1024Dec, input, output))
         }
         EqConstellation::Bpsk => dispatch!(simd => paths(simd, p, BpskDec, input, output)),
         EqConstellation::Psk8 => dispatch!(simd => paths(simd, p, Psk8Dec, input, output)),
@@ -217,10 +221,15 @@ impl Dec for Qam16Dec {
 /// `√E / 2` of 64-QAM rounded once to `f32`: half of the `f32` of `√E` (a halving is exact, so
 /// both roundings give the same value).
 const QAM64_HALF_SQRT_E: f32 = QAM64_SQRT_E * 0.5;
+/// `√E / 2` of 256-QAM, as for 64-QAM.
+const QAM256_HALF_SQRT_E: f32 = QAM256_SQRT_E * 0.5;
+/// `√E / 2` of 1024-QAM, as for 64-QAM.
+const QAM1024_HALF_SQRT_E: f32 = QAM1024_SQRT_E * 0.5;
 
-/// `t(v) = v (√E / 2) + 4` in `f32`, the argument of the 64-QAM decision of `Qam::decide`.
-const fn qam64_arg(v: f32) -> f32 {
-    v * QAM64_HALF_SQRT_E + 4.0
+/// `t(v) = v (√E / 2) + m / 2` in `f32` with `h = √E / 2`, the argument of the grid decision
+/// of `Qam::decide` (16-QAM and 64-QAM: `+ 2` and `+ 4`).
+const fn grid_arg(v: f32, h: f32, m: f32) -> f32 {
+    v * h + m
 }
 
 /// The finite `f32` of the order key `k` (`-0x7f7f_ffff ..= 0x7f7f_ffff`, the key of `-0` and
@@ -237,36 +246,64 @@ const fn from_key(k: i64) -> f32 {
     }
 }
 
-/// The smallest finite `v` with `t(v) >= c` ([`qam64_arg`]). `t` rises with `v` (a product
+/// The smallest finite `v` with `t(v) >= c` ([`grid_arg`]). `t` rises with `v` (a product
 /// with a positive factor and a sum, each rounded to nearest, never fall), so `t(v) >= c` holds
 /// exactly for `v >=` this threshold, for every `v` including the infinities, and fails for
 /// NaN. A binary search over the order keys of the finite values; the build fails if the
 /// threshold does not separate.
-const fn qam64_threshold(c: f32) -> f32 {
+const fn grid_threshold(c: f32, h: f32, m: f32) -> f32 {
     let (mut lo, mut hi) = (-0x7f7f_ffff_i64, 0x7f7f_ffff_i64);
-    assert!(qam64_arg(from_key(hi)) >= c && qam64_arg(from_key(lo)) < c);
+    assert!(grid_arg(from_key(hi), h, m) >= c && grid_arg(from_key(lo), h, m) < c);
     while hi - lo > 1 {
         let mid = lo + (hi - lo) / 2;
-        if qam64_arg(from_key(mid)) >= c {
+        if grid_arg(from_key(mid), h, m) >= c {
             hi = mid;
         } else {
             lo = mid;
         }
     }
-    assert!(qam64_arg(from_key(lo)) < c && qam64_arg(from_key(hi)) >= c);
+    assert!(grid_arg(from_key(lo), h, m) < c && grid_arg(from_key(hi), h, m) >= c);
     from_key(hi)
 }
 
+/// `t >= k` of the grid decision as `v >= T[k - 1]`, `k` = 1 to `K` (`K = m - 1`).
+#[allow(
+    clippy::cast_precision_loss,
+    clippy::indexing_slicing,
+    reason = "const evaluation only: k below 32 is exact in f32, an index out of range fails the build"
+)]
+const fn grid_thresholds<const K: usize>(h: f32, m: f32) -> [f32; K] {
+    let mut t = [0.0; K];
+    let mut k = 0;
+    while k < K {
+        t[k] = grid_threshold((k + 1) as f32, h, m);
+        k += 1;
+    }
+    t
+}
+
+/// The thresholds of one level of the select tree of a grid with `K` thresholds: the tests
+/// `t >= (2 j + 1) stride`, `j` = 0 to `H - 1`.
+#[allow(
+    clippy::indexing_slicing,
+    reason = "const evaluation only: an index out of range fails the build, never at run time"
+)]
+const fn tree_level<const K: usize, const H: usize>(t: &[f32; K], stride: usize) -> [f32; H] {
+    let mut out = [0.0; H];
+    let mut j = 0;
+    while j < H {
+        out[j] = t[(2 * j + 1) * stride - 1];
+        j += 1;
+    }
+    out
+}
+
 /// `t >= k` of the 64-QAM decision as `v >= QAM64_T[k - 1]`, `k` = 1 to 7.
-const QAM64_T: [f32; 7] = [
-    qam64_threshold(1.0),
-    qam64_threshold(2.0),
-    qam64_threshold(3.0),
-    qam64_threshold(4.0),
-    qam64_threshold(5.0),
-    qam64_threshold(6.0),
-    qam64_threshold(7.0),
-];
+const QAM64_T: [f32; 7] = grid_thresholds(QAM64_HALF_SQRT_E, 4.0);
+/// `t >= k` of the 256-QAM decision as `v >= QAM256_T[k - 1]`, `k` = 1 to 15.
+const QAM256_T: [f32; 15] = grid_thresholds(QAM256_HALF_SQRT_E, 8.0);
+/// `t >= k` of the 1024-QAM decision as `v >= QAM1024_T[k - 1]`, `k` = 1 to 31.
+const QAM1024_T: [f32; 31] = grid_thresholds(QAM1024_HALF_SQRT_E, 16.0);
 
 /// 64-QAM: the select tree of `Qam::decide` for both components in one vector, each test
 /// `t >= k` (`t = v (√E / 2) + 4`) as the equivalent `v >= QAM64_T[k - 1]` (no product and sum
@@ -296,19 +333,77 @@ impl Dec for Qam64Dec {
     }
 }
 
-/// 256-QAM and 1024-QAM: `Qam::decide` (the index form of the grid; not measured).
-#[derive(Clone, Copy)]
-struct GridDec(Qam);
+/// One level of the select tree of a grid: `out[j] = select(v >= t[j], q[2 j + 1], q[2 j])`.
+#[inline(always)]
+fn halve<S: SimdToken, const N: usize, const H: usize>(
+    simd: S,
+    v: f32x4<S>,
+    q: &[f32x4<S>; N],
+    t: &[f32; H],
+) -> [f32x4<S>; H] {
+    let mut out = [f32x4::splat(simd, 0.0); H];
+    let (pairs, _) = q.as_chunks::<2>();
+    for ((o, &[lo, hi]), &c) in out.iter_mut().zip(pairs).zip(t) {
+        *o = pick(simd, v, c, hi, lo);
+    }
+    out
+}
 
-impl Dec for GridDec {
+/// 256-QAM: the select tree of the grid decision of `Qam::decide` (the level at the index
+/// `floor(clamp(t, 0, 15))`, `t = v (√E / 2) + 8`) for both components in one vector, each test
+/// `t >= k` as `v >= QAM256_T[k - 1]`, four levels of selects; NaN fails every test and takes
+/// level 0, as the index form of the scalar does.
+#[derive(Clone, Copy)]
+struct Qam256Dec;
+
+impl Dec for Qam256Dec {
     #[inline(always)]
     fn r2(self) -> f32 {
-        self.0.cma_r2() as f32
+        const R2: f32 = Qam::Qam256.cma_r2() as f32;
+        R2
     }
 
     #[inline(always)]
-    fn decide_v<S: SimdToken>(self, simd: S, z: f32x4<S>) -> f32x4<S> {
-        pair(simd, self.0.decide(lanes01(z)))
+    fn decide_v<S: SimdToken>(self, simd: S, v: f32x4<S>) -> f32x4<S> {
+        const T0: [f32; 8] = tree_level(&QAM256_T, 1);
+        const T1: [f32; 4] = tree_level(&QAM256_T, 2);
+        const T2: [f32; 2] = tree_level(&QAM256_T, 4);
+        const T3: [f32; 1] = tree_level(&QAM256_T, 8);
+        let l = splat_all(simd, QAM256_LEVELS);
+        let q = halve(simd, v, &l, &T0);
+        let q = halve(simd, v, &q, &T1);
+        let q = halve(simd, v, &q, &T2);
+        let [d] = halve(simd, v, &q, &T3);
+        d
+    }
+}
+
+/// 1024-QAM: the select tree of the grid decision as for 256-QAM (`t = v (√E / 2) + 16`,
+/// `floor(clamp(t, 0, 31))`), five levels of selects.
+#[derive(Clone, Copy)]
+struct Qam1024Dec;
+
+impl Dec for Qam1024Dec {
+    #[inline(always)]
+    fn r2(self) -> f32 {
+        const R2: f32 = Qam::Qam1024.cma_r2() as f32;
+        R2
+    }
+
+    #[inline(always)]
+    fn decide_v<S: SimdToken>(self, simd: S, v: f32x4<S>) -> f32x4<S> {
+        const T0: [f32; 16] = tree_level(&QAM1024_T, 1);
+        const T1: [f32; 8] = tree_level(&QAM1024_T, 2);
+        const T2: [f32; 4] = tree_level(&QAM1024_T, 4);
+        const T3: [f32; 2] = tree_level(&QAM1024_T, 8);
+        const T4: [f32; 1] = tree_level(&QAM1024_T, 16);
+        let l = splat_all(simd, QAM1024_LEVELS);
+        let q = halve(simd, v, &l, &T0);
+        let q = halve(simd, v, &q, &T1);
+        let q = halve(simd, v, &q, &T2);
+        let q = halve(simd, v, &q, &T3);
+        let [d] = halve(simd, v, &q, &T4);
+        d
     }
 }
 
@@ -1205,12 +1300,11 @@ mod tests {
 
     use fearless_simd::Simd as SimdToken;
     use sdrk_core::C32;
-    use sdrk_core::kernels::constellation::Qam;
     use sdrk_core::kernels::equalize::EqConstellation;
 
     use super::{
-        BpskDec, Dec, GridDec, Psk8Dec, QAM16_T1, QAM16_T2, QAM16_T3, QAM64_T, Qam16Dec, Qam64Dec,
-        QpskDec, from_key,
+        BpskDec, Dec, Psk8Dec, QAM16_T1, QAM16_T2, QAM16_T3, QAM64_T, QAM256_T, QAM1024_T,
+        Qam16Dec, Qam64Dec, Qam256Dec, Qam1024Dec, QpskDec, from_key,
     };
     use crate::level::dispatch;
 
@@ -1229,6 +1323,8 @@ mod tests {
         let mut v = Vec::new();
         for t in QAM64_T
             .into_iter()
+            .chain(QAM256_T)
+            .chain(QAM1024_T)
             .chain([QAM16_T1, QAM16_T2, QAM16_T3, 0.0])
         {
             for k in key(t) - 2048..key(t) + 2048 {
@@ -1279,8 +1375,8 @@ mod tests {
             check(simd, Psk8Dec, EqConstellation::Psk8, &vals);
             check(simd, Qam16Dec, EqConstellation::Qam16, &vals);
             check(simd, Qam64Dec, EqConstellation::Qam64, &vals);
-            check(simd, GridDec(Qam::Qam256), EqConstellation::Qam256, &vals);
-            check(simd, GridDec(Qam::Qam1024), EqConstellation::Qam1024, &vals);
+            check(simd, Qam256Dec, EqConstellation::Qam256, &vals);
+            check(simd, Qam1024Dec, EqConstellation::Qam1024, &vals);
         });
     }
 }

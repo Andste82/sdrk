@@ -1,0 +1,182 @@
+# Plan: the restructuring of the crates
+
+> **Status: draft (2026-12-12).** This plan collects the maintainer's discussion of 2026-12-12. The maintainer decides it after all optimisation rounds are done, and a round specification follows only on the maintainer's go (rule 36 of [rules.md](../rules.md)). Nothing here is decided yet.
+
+## Goal
+
+Today the folder structure is hard to read:
+- every layer has its own folder level, and most of these hold a single crate (`crates/facade/sdrk`, `crates/proto/sdrk-proto`, …);
+- tools, benchmarks and targets are scattered at the top level;
+- several names say less than they could: `sdrk-io` sounds like the interface but holds the files; `sdrk-wasm` sounds like the WebAssembly kernels but is the JavaScript bindings;
+- `sdrk-core` has three roles: types and traits, the reference, and the scalar code.
+
+The restructuring gives:
+- one folder per crate;
+- names grouped by prefix;
+- the scalar code as a crate of its own;
+- a single facade crate `sdrk` for users.
+
+## Principles
+
+1. **The top level is sorted by role:** published library (`crates/`), tools (`tools/`), measurement (`bench/`), targets, examples, tests, docs.
+2. **`crates/` is flat:** one folder per crate, and the folder name is the crate name.
+3. **The layer moves into the manifest.** It is no longer given by the path but by `[package.metadata.sdrk] layer = "…"`. `cargo xtask check layers` reads it from there, so rule R2 stays enforced.
+4. **Names are grouped by prefix.** crates.io has no namespaces, so a shared prefix is the usual way (as in `tokio-*` and `bevy_*`):
+   - `sdrk-io-*` implement the I/O traits of `sdrk-io`; third-party drivers follow the pattern (`sdrk-io-airspy`, …);
+   - `sdrk-kernels-*` are the implementations behind `sdrk-kernels`.
+5. **Several packages, one facade.** The compiler keeps enforcing the layers, the `no_std` / heap-free split and separate versions: `sdrk-io` can reach 1.0 early. Users still add one dependency, `sdrk`, with features.
+6. **Hard breaks only** (rule 35): no aliases, no old paths, no compatibility shims.
+
+## Folders
+
+```
+sdrk/
+├─ crates/                       published
+│  ├─ sdrk/                      facade for users: re-exports only, by feature
+│  │                             (blocks, pipeline, files, rtlsdr, hackrf, virtual, testkit, std)
+│  │
+│  ├─ sdrk-io/                   the I/O interface: formats, time, RxStream / TxStream, control
+│  ├─ sdrk-io-files/             raw / SigMF / WAV / packet files as a "device"
+│  ├─ sdrk-io-rtlsdr/            driver for RTL-SDR
+│  ├─ sdrk-io-hackrf/            driver for HackRF
+│  ├─ sdrk-io-virtual/           virtual devices (RX / TX) and the loopback channel
+│  │
+│  ├─ sdrk-core/                 the foundation: types, kernel traits, states, shared math, reference
+│  ├─ sdrk-kernels/              the kernels: picks the SIMD or the scalar path per kernel
+│  ├─ sdrk-kernels-scalar/       the scalar code (portable, microcontrollers included)
+│  ├─ sdrk-kernels-simd/         the SIMD paths
+│  │  └─ src/ generic/ x86/ aarch64/ wasm32/
+│  │
+│  ├─ sdrk-proto/                protocol logic: packets, CRCs, framing
+│  ├─ sdrk-blocks/               filter design, blocks
+│  ├─ sdrk-pipeline/             JSON graphs, runner
+│  ├─ sdrk-testkit/              generators, meters, channel impairments, conformance checks
+│  └─ sdrk-js/                   JavaScript bindings (npm)
+├─ tools/
+│  └─ xtask/                     checks, measure, vectorize, release
+├─ bench/                        a workspace of its own
+│  ├─ kernels/  vecprobe/  sys/cref/  sys/volk/
+│  └─ results/  refs/  limits.json
+├─ targets/                      the on-target suites of the emulators (paused, D3350)
+├─ examples/                     fm-receiver, fm-transmitter
+├─ tests/
+│  ├─ suite/                     sdrk-suite: milestone cases, end-to-end chains, golden, runner (internal)
+│  ├─ system/                    system tests
+│  └─ golden/                    reference vectors and their generator
+└─ docs/
+```
+
+## Dependencies (bottom up)
+
+```
+                                    sdrk-io
+     ┌──────────────┬──────────────┬───┴──────────┐
+sdrk-io-rtlsdr sdrk-io-hackrf  sdrk-proto      sdrk-core
+                                   │              │
+                             sdrk-io-files  sdrk-kernels-scalar
+                                   │              │
+                                   │       sdrk-kernels-simd
+                                   │              │
+                                   │        sdrk-kernels ──── sdrk-io-virtual
+                                   │              │
+                                   │        sdrk-blocks
+                                   │              │
+                                   │       sdrk-pipeline    sdrk-testkit
+                                   └──────────┬───┴─────────────┘
+                                            sdrk         facade for users
+                                              │
+                                           sdrk-js
+```
+
+`sdrk-kernels-scalar` is the base layer below the SIMD paths, not a sibling backend. The SIMD paths use it for the remainder loops and for the levels without SIMD, and rule R2 ("backends never depend on each other") stays as it is.
+
+Two crates do two different jobs:
+- `sdrk-kernels` has logic: it picks the path per kernel, and blocks, pipeline and testkit use it;
+- `sdrk` has none: it only re-exports for users.
+
+They cannot be one crate: the blocks need the choice of path below them, and the facade re-exports the blocks above them.
+
+## Today → new
+
+| Group | New | Role | `no_std`, heap-free | Published | Today |
+| --- | --- | --- | --- | --- | --- |
+| **I/O** | `sdrk-io` | the interface (traits) | yes | yes | `sdrk-device` (`crates/core`) |
+| | `sdrk-io-files` | files | no | yes | `sdrk-io` (`crates/io`) |
+| | `sdrk-io-rtlsdr` | driver | no | yes | `sdrk-rtlsdr` (`crates/drivers`) |
+| | `sdrk-io-hackrf` | driver | no | yes | `sdrk-hackrf` (`crates/drivers`) |
+| | `sdrk-io-virtual` | virtual devices, loopback | yes (the loopback with `std`) | yes | part of `sdrk-testkit` (`virtual_rx`, `virtual_tx`, `channel`) |
+| **Kernels** | `sdrk-core` | the foundation: types, traits, reference | yes | yes | `sdrk-core` without `src/scalar` |
+| | `sdrk-kernels` | the kernels: choice of path | yes | yes | `sdrk` (`crates/facade/sdrk`) |
+| | `sdrk-kernels-scalar` | the scalar code | yes | yes | `sdrk-core/src/scalar` |
+| | `sdrk-kernels-simd` | the SIMD paths | yes | yes | `sdrk-backend-simd` (`crates/backends`) |
+| **Processing** | `sdrk-proto` | protocols | yes | yes | the same (`crates/proto`) |
+| | `sdrk-blocks` | blocks | yes | yes | the same (`crates/blocks`) |
+| | `sdrk-pipeline` | graphs | no | yes | the same (`crates/pipeline`) |
+| | `sdrk-testkit` | test tools for users and driver authors | yes | yes | part A of `sdrk-testkit` (`crates/testing`) |
+| **Users** | `sdrk` | facade, re-exports only | yes (default) | yes | new; the name is free once today's `sdrk` becomes `sdrk-kernels` |
+| | `sdrk-js` | JavaScript bindings | — | npm | `sdrk-wasm` (`bindings/wasm`) |
+| **Internal** | `sdrk-suite` | our test suite | yes | no | part B of `sdrk-testkit` (`cases/`, `e2e*`, `golden`, `baseline`, `suite`) |
+| | `xtask` | repository automation | — | no | `xtask` → `tools/xtask` |
+| | `bench/*` | measurement | — | no | `benches/*` → `bench/*` |
+| | `targets/*`, `examples/*`, `sdrk-system-tests` | targets, examples, system tests | — | no | unchanged |
+
+## Inside `sdrk-kernels-simd`
+
+The SIMD128 paths stay in the SIMD crate, beside SSE2, SSE4.2, AVX2, AVX-512 and NEON. Much of the code is generic `fearless_simd` code that is compiled for every level. A crate of its own for one architecture would have to copy that code or move it into a further crate.
+
+The modules get one folder each:
+
+| Module | Content |
+| --- | --- |
+| `generic/` | the shared `fearless_simd` code, for every level |
+| `x86/` | SSE2, SSE4.2, AVX2, AVX-512 |
+| `aarch64/` | NEON |
+| `wasm32/` | SIMD128 |
+
+## The split of `sdrk-testkit`
+
+| Part | Content | Goes to |
+| --- | --- | --- |
+| A | signal generators, meters (SNR, SINAD, BER, spectral mask), channel impairments, conformance checks `check_rx` / `check_tx`, deterministic random numbers, the block-size-invariance harness, the bump arena | `sdrk-testkit` (published) |
+| A' | virtual receiver and transmitter, the `Loopback` channel | `sdrk-io-virtual` (published) |
+| B | the cases per milestone (`cases/m05.rs` … `m48.rs`), the end-to-end chains, golden vectors and baselines, the suite runner | `sdrk-suite` (internal, `tests/suite`) |
+
+## The hard part: the scalar code out of `sdrk-core`
+
+Moving the files is not the work. The work is that the scalar code is woven into the core today:
+
+1. **Internal access.** The kernel modules of `sdrk-core/src/kernels/` mix three things: the public API (traits, states, parameters), the shared math, and parts of the scalar algorithm itself. The scalar code reaches the states through `pub(crate)` items and private fields, for example `EqualizeState::parts_mut()`. In a crate of its own that is not possible. The states need a small, deliberate access interface, for example a `#[doc(hidden)]` parts API, without making the internals a public promise.
+2. **The SIMD paths build on it.** `sdrk-backend-simd` calls `Scalar` in about 85 places, for remainder loops and for levels without SIMD. That is why `sdrk-kernels-scalar` is a layer below the SIMD crate and not a sibling backend.
+3. **Direct use elsewhere.** `sdrk-blocks` (`correlate`) and many cases of the testkit use `Scalar` directly instead of the choice of path. They move to `sdrk-kernels`.
+4. **Tools.** These all change their paths and their access:
+   - `bench/vecprobe` instantiates the generic scalar kernels;
+   - the reference tests compare bit for bit against the scalar code;
+   - the `*_scalar` measurement entries run through it.
+5. **Speed.** What is inside one crate today crosses a crate boundary afterwards. Small non-generic functions may stop being inlined without `#[inline]`, which can cost cycles at every level and on `scalar-a72`. A full CI measurement before and after is required, and every loss is fixed.
+
+## Other things to watch
+
+- **Paths are everywhere:** the CI workflows, `xtask`, the doc links, `benches/refs/build.sh`, the results files and the overview page. This is a large but mechanical change, followed by a full measurement that must show no change.
+- **Rename `sdrk-device` to `sdrk-io` before its 1.0.** After 1.0 a new name would be expensive.
+- **`sdrk-js`** keeps its npm name or gets a new one; to be decided with the rename.
+- **The documents** that name crates or paths need updating: `rules.md` (rule 26 names `sdrk-core`), `CONTRIBUTING.md` (R2, R3, the publishing order), `architecture.md`, `backends.md` and `performance.md`.
+
+## Steps (proposal, for the specification)
+
+| # | Step | Result |
+| --- | --- | --- |
+| 1 | Baseline: one full CI measurement on main | the figures to compare with |
+| 2 | Folders and names: the flat `crates/`, `tools/`, `bench/`, the renames, the layer in the manifest, `xtask check layers` on the metadata | everything builds and passes; the figures are unchanged |
+| 3 | The split of `sdrk-testkit` into `sdrk-testkit`, `sdrk-io-virtual` and `sdrk-suite` | the tests unchanged and green |
+| 4 | `sdrk-kernels-scalar` out of `sdrk-core`: the access interface of the states, the SIMD crate on the new layer, the direct uses through `sdrk-kernels` | bit-exact as before |
+| 5 | The facade `sdrk` with its features; `CONTRIBUTING.md` (the publishing order), the docs | one dependency for users |
+| 6 | Full CI measurement; every loss against step 1 fixed (inlining) | no entry slower than step 1 |
+| 7 | Independent review; PR | the maintainer merges |
+
+## Open questions for the maintainer
+
+1. Go for the plan as a whole, after the optimisation rounds?
+2. `sdrk-core` or `sdrk-kernels-core`?
+3. The line between `sdrk-io-virtual` and `sdrk-testkit`: do the channel impairments belong to the virtual device or to the test tools?
+4. `bench/` instead of `benches/`? This is a matter of taste.
+5. The npm name of `sdrk-js`.

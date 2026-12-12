@@ -12,7 +12,7 @@ The heap-free promise is only real if the code runs on microcontrollers. The tes
 | `esp32p4` | 2 | `riscv32imafc-unknown-none-elf` | `esp-emu --chip esp32p4` | UART0 | the host stops the emulator after `SDRK-SUITE END` |
 | `esp32s3` | 2 | `xtensa-esp32s3-none-elf` | Espressif QEMU fork, `qemu-system-xtensa -machine esp32s3` | UART0 | the host stops the emulator after `SDRK-SUITE END` |
 
-Tier 1 runs on every push and pull request (quick profile), tier 2 nightly (quick and full). The ESP32 targets (ESP32-P4, ESP32-S3) are paused in CI since 2026-11-01 (D201): they stay part of the concept and of the repository and run locally with `cargo xtask emu --target esp32p4|esp32s3`, but CI neither builds nor runs them until the ESP32 work resumes. The Cortex-M4, Cortex-M55 and RISC-V targets pass both profiles on Linux x86-64.
+Tier 1 runs on every push and pull request (quick profile), tier 2 nightly (quick and full). The ESP32 targets (ESP32-P4, ESP32-S3) are paused in CI since 2026-11-01 (D201): they stay part of the concept and of the repository and run locally with `cargo xtask emu --target esp32p4|esp32s3`, but CI neither builds nor runs them until the ESP32 work resumes. Since D3350 (2026-11-30) the emulator jobs of the Cortex-M4, Cortex-M55 and RISC-V targets are paused as well: they run only with the input `embedded` of `tree.yml` ([testing.md](testing.md)). The Cortex-M4, Cortex-M55 and RISC-V targets pass both profiles on Linux x86-64.
 
 ### Structure
 

@@ -2,7 +2,7 @@
 
 > Plan: [O7](O7-simd-paths.md) (decision D3539: IO7-8 a round of its own) · Open item: IO7-8 ([open-items.md](../open-items.md))
 
-> **Status: in progress (2026-12-12)**, the maintainer's go of 2026-12-12 ("1 ja, 2 ja" to "#256 mergen und O8 starten?"). Step 1 done (D3570, D3571). Steps 2 and 3 done (D3572, D3573): a SIMD loop of its own at every level, bit-exact, the switch removed; the [result of step 2](#result-of-step-2-d3573); three levels still slower than the scalar on a model (IO8-1 `sse4.2`, IO8-2 `neon` on `cortex-a72`, IO8-3 `simd128`). Step 4 done (D3574, CI run 48992642031): the complete measurement merged, the same figures as step 2, nine `cycle_waiver`s naming IO8-1 to IO8-3, IO7-8 closed; the [result of step 4](#result-of-step-4-d3574). Step 5 (review, PR) open. Decision numbers D3570 to D3619, open items IO8-1 …. No seeds.
+> **Status: in progress (2026-12-12)**, the maintainer's go of 2026-12-12 ("1 ja, 2 ja" to "#256 mergen und O8 starten?"). Step 1 done (D3570, D3571). Steps 2 and 3 done (D3572, D3573): a SIMD loop of its own at every level, bit-exact, the switch removed; the [result of step 2](#result-of-step-2-d3573); three levels still slower than the scalar on a model (IO8-1 `sse4.2`, IO8-2 `neon` on `cortex-a72`, IO8-3 `simd128`). Step 4 done (D3574, CI run 48992642031): the complete measurement merged, the same figures as step 2, nine `cycle_waiver`s naming IO8-1 to IO8-3, IO7-8 closed; the [result of step 4](#result-of-step-4-d3574). Step 5: review done, its fixes in D3575 (the 256-QAM select tree at `sse2`, `sse4.2` and `avx512`, the `f32` step for the grids at `neon`, the two changes of step 2 separated; CI run 49005101192): 24 of 30 entries and levels pass D321, six `cycle_waiver`s remain (IO8-1 `sse4.2` `equalize`; IO8-2 `neon` `equalize`, `equalize_qam16`; IO8-3 `simd128` `equalize`, `equalize_qam16`, `equalize_qam64`); the [result of the review](#result-of-the-review-d3575). PR #264 open, behind main (conflict in docs/decisions-log.md), the maintainer merges. Decision numbers D3570 to D3619, open items IO8-1 …. No seeds.
 
 ## Goal
 
@@ -178,6 +178,8 @@ Written once against `fearless_simd` where its operations suffice (the 4-lane fo
 
 **Order of the work (step 2):** `avx2` first (the largest losses and target (c)), then `avx512`, `sse4.2`, `sse2`, `neon`, `simd128`; each level measured in CI against its scalar before the next. If a level cannot beat its scalar on both models after an honest attempt, its best real SIMD form stays with a `cycle_waiver` naming an IO8 item.
 
+**As built (D3573, D3575):** one generic form on `f32x4`, monomorphized per level; the fused pass was slower and is removed; the 8 + 4 and 16-lane forms of `avx2` and `avx512` and the index decisions through `fearless_simd::kernel!` were not built (12 padded lanes are three quads either way, and `avx2` and `avx512` meet their targets with the 4-lane form); they stay an untried option of IO8-1 to IO8-3. Chosen per level by cycles: the step (vectors or `f32` components, per decision at `neon`), the 256-QAM decision (select tree or the shared rule), the mask on every quad of the update.
+
 ## Result of step 2 (D3573)
 
 Cycles per symbol, whole-loop, CI run 48988427816. SIMD is the entry of the level, scalar its `_scalar` entry; the ratio is SIMD over scalar.
@@ -262,6 +264,30 @@ Remarks:
 - `avx2-runtime` within 2.5 % of `avx2` (`equalize` 96.86 / 90.97, `equalize_qam64` 101.22 / 99.57).
 - The composites per input sample, main → now: `qam_demod_block` `sse2` 111.45 / 101.24 → 107.95 / 99.13, `avx2` 62.73 / 65.74 → 59.31 / 61.34, `avx512` 58.85 / 59.47 → 55.25 / 55.33, `neon` 120.48 / 87.60 → 120.88 / 84.55 (`cortex-a72` follows IO8-2; `qam_demod_qam256_block` 125.59 → 127.90 there).
 
+## Result of the review (D3575)
+
+Cycles per symbol, whole-loop, CI run 49005101192 (head 7f9c7ff0), the entries whose figures changed against step 4. Reference model / counter model; the ratio is SIMD over its `_scalar` entry.
+
+| Entry | Level | Models | SIMD at step 4 | SIMD now | Scalar | Ratio | D321 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `equalize_qam256` | `sse2` | skylake / znver2 | 165.89 / 169.70 | 163.76 / 169.56 | 181.95 / 177.05 | 0.90 / 0.96 | pass |
+| `equalize_qam256` | `sse4.2` | skylake / znver2 | 159.79 / 155.62 | 152.74 / 149.56 | 159.18 / 158.86 | 0.96 / 0.94 | pass (waiver removed) |
+| `equalize_qam256` | `avx512` | znver4 / sapphirerapids | 98.36 / 102.96 | 96.35 / 97.59 | 125.31 / 132.91 | 0.77 / 0.73 | pass |
+| `equalize_qam256` | `neon` | cortex-a72 / cortex-a76 | 275.76 / 178.21 | 246.08 / 169.94 | 252.46 / 186.09 | 0.97 / 0.91 | pass (waiver removed) |
+| `equalize_qam1024` | `neon` | cortex-a72 / cortex-a76 | 275.76 / 178.21 | 246.08 / 169.94 | 252.46 / 186.09 | 0.97 / 0.91 | pass (waiver removed) |
+| `equalize` | `sse4.2` | skylake / znver2 | 143.02 / 147.12 | 141.89 / 146.98 | 135.40 / 133.75 | 1.05 / 1.10 | waiver, IO8-1 |
+| `equalize` | `neon` | cortex-a72 / cortex-a76 | 222.01 / 157.64 | 221.85 / 158.64 | 216.21 / 183.98 | 1.03 / 0.86 | waiver, IO8-2 |
+| `equalize_qam16` | `neon` | cortex-a72 / cortex-a76 | 228.52 / 164.15 | 229.03 / 165.91 | 221.29 / 184.09 | 1.03 / 0.90 | waiver, IO8-2 |
+| `equalize` | `simd128` | znver3 / alderlake | 125.79 / 116.40 | 125.79 / 116.40 | 125.34 / 112.14 | 1.004 / 1.04 | waiver, IO8-3 |
+| `equalize_qam16` | `simd128` | znver3 / alderlake | 128.08 / 117.49 | 128.08 / 117.49 | 128.94 / 112.10 | 0.99 / 1.05 | waiver, IO8-3 |
+| `equalize_qam64` | `simd128` | znver3 / alderlake | 130.14 / 123.36 | 130.14 / 123.36 | 125.92 / 128.71 | 1.03 / 0.96 | waiver, IO8-3 |
+
+Remarks:
+
+- The other entries and levels move by less than 2 % against step 4 and keep their status; `equalize_qam64` at `avx2` stays at 100.53 / 97.93 (target (c) met).
+- The forms measured in the review and the reasons for the choices are in D3575: the per-level forms of the plan (8 + 4 and 16 lanes, index decisions) were not built; the 1024-QAM select tree was slower at every level; the mask on every quad stays (the unmasked full quads were slower or mixed at every level with the two-part zeroing); the earlier better figures at `sse4.2` and `simd128` came with the one-block zeroing that the composites cannot take.
+- No `_scalar` entry changed.
+
 ## Steps
 
 | # | Step | Result |
@@ -270,7 +296,7 @@ Remarks:
 | 2 | The SIMD path, shared where `fearless_simd` allows and per level where it pays: the filter (the eight partial sums of `dot_complex` inline, not a dispatched call), the weight update, the history move, the decision per constellation (PSK, 16-QAM, 64-QAM; a branch-free form where D1611 says so); bit-exactness tests at every level (natively, aarch64 under QEMU, wasm32 under wasmtime, avx512 under SDE) | `equalize*` + level against `equalize*_scalar`, both models |
 | 3 | The switch removed: `Simd` no longer calls the scalar's loop, the facade dispatches `equalize` to `Simd`, `backend_for("equalize", C32)` reports `simd`; `docs/backends.md`, `docs/kernels.md` and D841 amended | no entry at any level runs the scalar's loop |
 | 4 | One full CI measurement; records, `benches/limits.json` (a waiver only where a level fails after an honest attempt), docs, the overview page, decisions, open items (IO7-8 closed) | `cargo xtask check` passes; `verify_cycles_page.py --doc` gives 0 differences |
-| 5 | Independent review; PR | the maintainer merges |
+| 5 | Independent review; PR | the review's fixes in D3575; the maintainer merges |
 
 ## Not in O8
 

@@ -19,11 +19,13 @@
 //!   The tree of the contract runs on both parts in one vector ([`tree2`]).
 //! - **The decisions** are lane compares and selects on the two components in one vector
 //!   ([`Dec`]): QPSK the sign test, 16-QAM the three thresholds of the scalar's 16-QAM loop,
-//!   64-QAM, 256-QAM and 1024-QAM the select tree of the grid decision of `Qam::decide` with
-//!   each test `t >= k` as a threshold on the component (as for 16-QAM); no data-dependent
-//!   branch. 8PSK takes the shared rule of `costas`.
-//! - **The step** of the linear path in decision mode runs on `[re, im, re, im]` vectors: the
-//!   derotation, the decision, the error and `g` ([`step_vec`]).
+//!   64-QAM (and 256-QAM at `sse2`, `sse4.2` and `avx512`) the select tree of the grid decision
+//!   of `Qam::decide` with each test `t >= k` as a threshold on the component (as for 16-QAM);
+//!   no data-dependent branch. 8PSK, 1024-QAM and 256-QAM at the other levels take the shared
+//!   rules of the contract (`costas::octant_point`, `Qam::decide`), chosen by cycles (D3575).
+//! - **The step** of the linear path in decision mode runs on `[re, im, re, im]` vectors (the
+//!   derotation, the decision, the error and `g`, [`step_vec`]) or on the two components as
+//!   `f32` values ([`step`]), chosen per level and decision by cycles ([`vector_step`]).
 //! - **The finite test of the update** is an `or` of lane compares of the magnitude bits against
 //!   those of `f32::MAX`, one test per symbol.
 //! - **The joint path** (feedback taps) and **the blind start of the square grids** (the

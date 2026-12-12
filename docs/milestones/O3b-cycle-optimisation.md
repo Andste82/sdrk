@@ -2,7 +2,7 @@
 
 > Plan: [M13.1](M13.1-cycles-only.md) (cycles per sample, the like-with-like statuses of D2764 to D2779) · Previous round: [O3a](O3a-cycle-optimisation.md) · Open items it works on: IO3-1, IO3-2, IO2-17, IO2-19, IO2-27, IO2-29 ([open-items.md](../open-items.md)), issue #203 (the kernel gap inventory) · Next: [BACKLOG](BACKLOG.md)
 
-> **Status: ready for review (2026-11-29)**: items 0 and 1 done (IO3-2, IO3-1 closed), item 3 done at `sse4.2` (IO2-17 open for `avx512`, IO2-19 tried), item 4 done (D3203), items 2 and 5 tried and measured without a gain (IO2-27, IO2-29 open with final texts), item 6 analysed (information). Branch `opt-round-3b` from `main` b6580f2b, decisions D3200 to D3222, no new open item
+> **Status: done (merged with PR #216 on 2026-11-29)**: items 0 and 1 done (IO3-2, IO3-1 closed), item 3 done at `sse4.2` (IO2-17 open for `avx512`, IO2-19 tried), item 4 done (D3203), items 2 and 5 tried and measured without a gain (IO2-27, IO2-29 open with final texts), item 6 analysed (information). Branch `opt-round-3b` from `main` b6580f2b, decisions D3200 to D3222, no new open item
 
 ## Goal
 

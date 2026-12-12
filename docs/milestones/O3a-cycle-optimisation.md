@@ -2,7 +2,7 @@
 
 > Plan: [M13.1](M13.1-cycles-only.md) (cycles per sample, the like-with-like statuses of D2764 to D2779) · Previous round: [O2](O2-cycle-optimisation.md) (with O2b and O2c) · Open items it works on: IO2-28, IO2-29, IO1-7 ([open-items.md](../open-items.md)), issue #203 (the kernel gap inventory) · Next: [BACKLOG](BACKLOG.md)
 
-> **Status: ready for review (2026-11-28)**: items 1 to 3 done but for `fir_cq15_scalar` (1.14) and `fft_4096_scalar` (1.11) at `simd128` (IO2-29); item 4 judged, not made faster, parked with the embedded targets (IO3-1, D3109); IO1-7, IO2-28 (a) and I44-10 closed. Branch `opt-round-3a-2` (rebased on `main` 747797d6), decisions D3100 to D3109, open items IO3-1 and IO3-2**
+> **Status: done (merged with PR #215 on 2026-11-28)**: items 1 to 3 done but for `fir_cq15_scalar` (1.14) and `fft_4096_scalar` (1.11) at `simd128` (IO2-29); item 4 judged, not made faster, parked with the embedded targets (IO3-1, D3109); IO1-7, IO2-28 (a) and I44-10 closed. Branch `opt-round-3a-2` (rebased on `main` 747797d6), decisions D3100 to D3109, open items IO3-1 and IO3-2**
 
 ## Goal
 

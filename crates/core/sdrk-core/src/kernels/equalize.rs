@@ -803,7 +803,7 @@ fn step<K: Decide>(
 /// filter part in the order of [`DotComplex`], D840) and `dot` is not used; with feedback taps
 /// the filter part `y = Σ w[i] x[i]` over the joint vector of forward history and fed-back
 /// decisions is computed by `dot` (any implementation of [`DotComplex`] `C32`, all of them
-/// bit-identical). `Scalar`, the SIMD backend and the facade run it with `Scalar` (D841).
+/// bit-identical). `Scalar` runs it with `Scalar`; the SIMD backend has a loop of its own (O8).
 ///
 /// ```
 /// use sdrk_core::{kernels::equalize::{equalize_with, EqParams, EqualizeState}, Scalar, C32};

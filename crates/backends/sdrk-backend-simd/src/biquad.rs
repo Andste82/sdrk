@@ -30,12 +30,13 @@
 //!   the sample `n` with `(n + k) % 16 == 15`. In a pair the section `k0 + 1` is at sample
 //!   `t - 1` when the section `k0` is at `t`, so both flush after the same step: the loop runs in
 //!   blocks of 16 steps between two flushes.
-//! - **`Q15`, `CQ15` on x86 from SSE4.1 and on NEON:** the pairs run the integer arithmetic of
-//!   the scalar itself in 64-bit integer lanes (the module `int`). Plain SSE2 runs the
+//! - **`Q15`, `CQ15` on x86 from SSE4.1, on NEON and on SIMD128:** the pairs run the integer
+//!   arithmetic of the scalar itself in 64-bit integer lanes (the module `int`; SIMD128 since
+//!   O7, D3533). Plain SSE2 runs the
 //!   integer code that LLVM generates for the scalar there, written out (the module
 //!   `sse2_int`, D3015).
-//! - **`Q15`, `CQ15` elsewhere** (SIMD128, the portable level, and an odd last
-//!   `CQ15` section everywhere): the integer arithmetic of the scalar is exact in `f64`: the
+//! - **`Q15`, `CQ15` elsewhere** (the portable level, and an odd last `CQ15` section
+//!   everywhere): the integer arithmetic of the scalar is exact in `f64`: the
 //!   products of two 16-bit values have at most 30 bits and five of them sum to less than 2^33, far
 //!   below the 53 bits of the mantissa. The coefficients are scaled by 2^-14 (exact), so that the
 //!   accumulator is `acc / 2^14`, and `round_shift(acc, 14) = floor(acc / 2^14 + 1/2)`. Where the
@@ -1535,6 +1536,10 @@ fn cascade_q15<S: SimdToken>(
     if let Some(t) = simd.level().as_neon() {
         return int::cascade_q15::<core::arch::aarch64::int32x2_t>(t, coefs, hist, input, out);
     }
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    if let Some(t) = simd.level().as_wasm_simd128() {
+        return int::cascade_q15::<int::wasm::Q>(t, coefs, hist, input, out);
+    }
     for (j, (c, h)) in coefs.chunks(2).zip(hist.chunks_mut(8)).enumerate() {
         let src = (j == 0).then_some(input);
         match c {
@@ -1835,6 +1840,10 @@ fn cascade_cq15<S: SimdToken>(
     #[cfg(target_arch = "aarch64")]
     if let Some(t) = simd.level().as_neon() {
         return int::cascade_cq15::<int::neon::Two>(t, coefs, hist, input, out);
+    }
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    if let Some(t) = simd.level().as_wasm_simd128() {
+        return int::cascade_cq15::<int::wasm::C>(t, coefs, hist, input, out);
     }
     for (j, (c, h)) in coefs.chunks(2).zip(hist.chunks_mut(8)).enumerate() {
         let src = (j == 0).then_some(input);
@@ -2202,13 +2211,18 @@ mod sse2_int {
 /// sum, the shift and the saturation, instead of the `f64` sums, `vroundpd` and the bounds.
 /// Simulated cycles per sample (`llvm-mca`, two sections, against the scalar): `Q15` 8.2 /
 /// 10.2 at AVX2 (Zen 3 / Alder Lake; scalar 11.1 / 12.1), `CQ15` 9.2 / 10.6 (21.2 / 21.3).
-#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+#[cfg(any(
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
 mod int {
     use fearless_simd::Simd as SimdToken;
 
     use super::{BLOCK, OneCq15, OneQ15, Pair, coef, load_q15, run_one, run_pair, store_q15};
 
     /// Functions of a level's token around intrinsics (see `fearless_simd::kernel!`).
+    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
     macro_rules! kernels {
         ($($(#[$m:meta])* fn $name:ident($tok:ident $(, $a:ident: $ty:ty)*) -> $ret:ty {
             $($body:tt)*
@@ -2234,6 +2248,11 @@ mod int {
         const SHIFT: u32;
         /// `[a, b]` in every block.
         fn ab(t: Self::Tok, a: i32, b: i32) -> Self;
+        /// The values `[a, b]` in every block (a history entry; [`Lanes::ab`] by default,
+        /// which builds the coefficients).
+        fn val(t: Self::Tok, a: i32, b: i32) -> Self {
+            Self::ab(t, a, b)
+        }
         /// `a` in every lane.
         fn acc(t: Self::Tok, a: i64) -> Self::Acc;
         /// `acc + x c`, the product exact in 64 bits.
@@ -2251,6 +2270,14 @@ mod int {
         /// `v`, unchanged, as a value the compiler cannot look into (an empty `asm!` block):
         /// it keeps a partial sum from being regrouped with the terms of the chain.
         fn keep(t: Self::Tok, v: Self::Acc) -> Self::Acc;
+        /// Whether the blocks take the product of the first coefficient by element
+        /// ([`Lanes::mla_a`]: `Q15` at NEON, `Q15` and `CQ15` at SIMD128; O7, D3533, D3534).
+        const BY_LANE: bool = false;
+        /// `acc + c y_A` in every lane (`y_A` the lane A of `y`, the product by element). Only
+        /// called where [`Lanes::BY_LANE`] holds.
+        fn mla_a(t: Self::Tok, acc: Self::Acc, c: Self, y: Self) -> Self::Acc {
+            Self::mla(t, acc, Self::feed(t, y, y), c)
+        }
     }
 
     /// The `Q15` lanes: one block.
@@ -2293,6 +2320,10 @@ mod int {
     struct Core<L: Lanes> {
         t: L::Tok,
         b0: L,
+        /// `[b0 A, 0]` and `[0, b0 B]`: the first coefficient split by section, for
+        /// [`Lanes::BY_LANE`].
+        b0a: L,
+        b0b: L,
         b1: L,
         b2: L,
         na1: L,
@@ -2310,8 +2341,11 @@ mod int {
                 let v = |c: &[i16; 5]| (sign * i32::from(coef(c, i))) << L::SHIFT;
                 L::ab(t, v(a), v(b))
             };
+            let b0 = |c: &[i16; 5]| i32::from(coef(c, 0)) << L::SHIFT;
             Core {
                 t,
+                b0a: L::ab(t, b0(a), 0),
+                b0b: L::ab(t, 0, b0(b)),
                 b0: c(0, 1),
                 b1: c(1, 1),
                 b2: c(2, 1),
@@ -2338,6 +2372,30 @@ mod int {
             st.0 = L::mla(t, s, y, self.na1);
             st.1 = L::mla(t, q, y, self.na2);
             y
+        }
+
+        /// [`Core::step`] for [`Lanes::BY_LANE`] inside a block: the sum `st.0` already holds
+        /// the product of the input of the lane A (`b0 A x`), and the lane B takes the output
+        /// of the lane A from the step before (`y`) by element, so that this output reaches the
+        /// next one without the shuffle of [`Lanes::feed`] in the chain (on `cortex-a72` the
+        /// shuffle, a product and the rounding were the chain from one output to the next).
+        /// `next` is the input of the next step of the block, whose product with `b0 A` goes
+        /// into the new `st.0` off the chain, or `None` at the end of the block (the sum is
+        /// then that of [`Core::step`] again). Returns the input vector and the outputs.
+        #[inline(always)]
+        fn step_lane(&self, st: &mut State<L>, y: L, x: L, next: Option<L>) -> (L, L) {
+            let t = self.t;
+            let xv = L::feed(t, x, y);
+            let y = L::round(t, L::mla_a(t, st.0, self.b0b, y), self.lo, self.hi);
+            let s = L::keep(t, L::mla(t, st.1, xv, self.b1));
+            let s = match next {
+                Some(n) => L::mla(t, s, n, self.b0a),
+                None => s,
+            };
+            let q = L::mla(t, self.r, xv, self.b2);
+            st.0 = L::mla(t, s, y, self.na1);
+            st.1 = L::mla(t, q, y, self.na2);
+            (xv, y)
         }
 
         /// The transposed state of the direct form I history `[x1, x2, y1, y2]`:
@@ -2474,7 +2532,7 @@ mod int {
         #[inline(always)]
         fn new(t: L::Tok, a: &[i16; 5], b: &[i16; 5], h: &[i16]) -> Self {
             let at = |i: usize| i32::from(h.get(i).copied().unwrap_or(0));
-            let st = |i: usize| L::ab(t, at(i), at(i + 4));
+            let st = |i: usize| L::val(t, at(i), at(i + 4));
             PairQ15(IntPair::new(
                 Core::new(t, a, b),
                 [st(0), st(1), st(2), st(3)],
@@ -2501,6 +2559,51 @@ mod int {
             let ([e, f, g, h], v6, v7) = self.0.four(st, y, L::load(t, x, true));
             *o = L::store(t, [a, b, c, d, e, f, g, h]);
             ((v6, v7), (g, h))
+        }
+    }
+
+    impl<L: Real> PairQ15<L> {
+        /// The sixteen steps of a block with [`Core::step_lane`]: the product of the first
+        /// input goes into the sum before the first step, that of each further input in the
+        /// step before it.
+        #[inline(always)]
+        fn sixteen_lane(
+            &mut self,
+            x0: &[i16; 8],
+            x1: &[i16; 8],
+            o0: &mut [i16; 8],
+            o1: &mut [i16; 8],
+        ) {
+            let c = &self.0.c;
+            let t = c.t;
+            let [a0, a1, a2, a3] = L::load(t, x0, false);
+            let [a4, a5, a6, a7] = L::load(t, x0, true);
+            let [a8, a9, a10, a11] = L::load(t, x1, false);
+            let [a12, a13, a14, a15] = L::load(t, x1, true);
+            let mut st = self.0.st;
+            st.0 = L::mla(t, st.0, a0, c.b0a);
+            let y = self.0.y1;
+            // Written out, not a loop over arrays: LLVM keeps a loop of sixteen steps rolled,
+            // with the outputs through memory and a register move in the chain.
+            let (_, b0) = c.step_lane(&mut st, y, a0, Some(a1));
+            let (_, b1) = c.step_lane(&mut st, b0, a1, Some(a2));
+            let (_, b2) = c.step_lane(&mut st, b1, a2, Some(a3));
+            let (_, b3) = c.step_lane(&mut st, b2, a3, Some(a4));
+            let (_, b4) = c.step_lane(&mut st, b3, a4, Some(a5));
+            let (_, b5) = c.step_lane(&mut st, b4, a5, Some(a6));
+            let (_, b6) = c.step_lane(&mut st, b5, a6, Some(a7));
+            let (_, b7) = c.step_lane(&mut st, b6, a7, Some(a8));
+            *o0 = L::store(t, [b0, b1, b2, b3, b4, b5, b6, b7]);
+            let (_, b8) = c.step_lane(&mut st, b7, a8, Some(a9));
+            let (_, b9) = c.step_lane(&mut st, b8, a9, Some(a10));
+            let (_, b10) = c.step_lane(&mut st, b9, a10, Some(a11));
+            let (_, b11) = c.step_lane(&mut st, b10, a11, Some(a12));
+            let (_, b12) = c.step_lane(&mut st, b11, a12, Some(a13));
+            let (_, b13) = c.step_lane(&mut st, b12, a13, Some(a14));
+            let (v14, b14) = c.step_lane(&mut st, b13, a14, Some(a15));
+            let (v15, b15) = c.step_lane(&mut st, b14, a15, None);
+            *o1 = L::store(t, [b8, b9, b10, b11, b12, b13, b14, b15]);
+            self.0.end(st, ((v14, v15), (b14, b15)));
         }
     }
 
@@ -2538,6 +2641,9 @@ mod int {
             ) else {
                 return;
             };
+            if L::BY_LANE {
+                return self.sixteen_lane(x0, x1, o0, o1);
+            }
             let (mut st, mut y) = (self.0.st, self.0.y1);
             let _ = self.eight(&mut st, &mut y, x0, o0);
             let io = self.eight(&mut st, &mut y, x1, o1);
@@ -2585,6 +2691,47 @@ mod int {
         }
     }
 
+    impl<L: Complex> PairCq15<L> {
+        /// The sixteen steps of a block with [`Core::step_lane`], as
+        /// [`PairQ15::sixteen_lane`].
+        #[inline(always)]
+        fn sixteen_lane(&mut self, x: [&[i16; 8]; 4], o: [&mut [i16; 8]; 4]) {
+            let c = &self.0.c;
+            let t = c.t;
+            let [x0, x1, x2, x3] = x;
+            let [a0, a1, a2, a3] = L::load(t, x0);
+            let [a4, a5, a6, a7] = L::load(t, x1);
+            let [a8, a9, a10, a11] = L::load(t, x2);
+            let [a12, a13, a14, a15] = L::load(t, x3);
+            let mut st = self.0.st;
+            st.0 = L::mla(t, st.0, a0, c.b0a);
+            let y = self.0.y1;
+            // Written out, as for `Q15`.
+            let (_, b0) = c.step_lane(&mut st, y, a0, Some(a1));
+            let (_, b1) = c.step_lane(&mut st, b0, a1, Some(a2));
+            let (_, b2) = c.step_lane(&mut st, b1, a2, Some(a3));
+            let (_, b3) = c.step_lane(&mut st, b2, a3, Some(a4));
+            let [o0, o1, o2, o3] = o;
+            *o0 = L::store(t, [b0, b1, b2, b3]);
+            let (_, b4) = c.step_lane(&mut st, b3, a4, Some(a5));
+            let (_, b5) = c.step_lane(&mut st, b4, a5, Some(a6));
+            let (_, b6) = c.step_lane(&mut st, b5, a6, Some(a7));
+            let (_, b7) = c.step_lane(&mut st, b6, a7, Some(a8));
+            *o1 = L::store(t, [b4, b5, b6, b7]);
+            let (_, b8) = c.step_lane(&mut st, b7, a8, Some(a9));
+            let (_, b9) = c.step_lane(&mut st, b8, a9, Some(a10));
+            let (_, b10) = c.step_lane(&mut st, b9, a10, Some(a11));
+            let (_, b11) = c.step_lane(&mut st, b10, a11, Some(a12));
+            *o2 = L::store(t, [b8, b9, b10, b11]);
+            let (_, b12) = c.step_lane(&mut st, b11, a12, Some(a13));
+            let (_, b13) = c.step_lane(&mut st, b12, a13, Some(a14));
+            let (v14, b14) = c.step_lane(&mut st, b13, a14, Some(a15));
+            let (v15, b15) = c.step_lane(&mut st, b14, a15, None);
+            *o3 = L::store(t, [b12, b13, b14, b15]);
+            self.0.end(st, ((v14, v15), (b14, b15)));
+        }
+    }
+
     impl<L: Complex> Pair for PairCq15<L> {
         type T = [i16; 2];
 
@@ -2616,6 +2763,9 @@ mod int {
             let ([x0, x1, x2, x3], [o0, o1, o2, o3]) = (xs, os) else {
                 return;
             };
+            if L::BY_LANE {
+                return self.sixteen_lane([x0, x1, x2, x3], [o0, o1, o2, o3]);
+            }
             let (mut st, mut y) = (self.0.st, self.0.y1);
             let _ = self.four(&mut st, &mut y, x0, o0);
             let _ = self.four(&mut st, &mut y, x1, o1);
@@ -3123,9 +3273,9 @@ mod int {
         use core::arch::aarch64::{
             int16x8_t, int32x2_t, int64x2_t, vcombine_s16, vcombine_s32, vcopy_lane_s32,
             vcopyq_laneq_s64, vdup_laneq_s32, vdup_n_s32, vdupq_n_s64, vget_high_s32,
-            vget_lane_s32, vget_low_s16, vget_low_s32, vmlal_s32, vmovl_high_s16, vmovl_s16,
-            vmovn_s32, vqmovn_s64, vset_lane_s32, vshr_n_s32, vuzp1q_s16, vuzp2q_s16, vzip1_s32,
-            vzip1q_s32, vzip2_s32, vzip2q_s32,
+            vget_lane_s32, vget_low_s16, vget_low_s32, vmlal_lane_s32, vmlal_s32, vmovl_high_s16,
+            vmovl_s16, vmovn_s32, vqmovn_s64, vset_lane_s32, vshr_n_s32, vuzp1q_s16, vuzp2q_s16,
+            vzip1_s32, vzip1q_s32, vzip2_s32, vzip2q_s32,
         };
         use core::arch::asm;
 
@@ -3138,6 +3288,10 @@ mod int {
             fn acc2(Neon, a: i64) -> int64x2_t { vdupq_n_s64(a) }
             fn mla2(Neon, acc: int64x2_t, x: int32x2_t, c: int32x2_t) -> int64x2_t {
                 vmlal_s32(acc, x, c)
+            }
+            /// `acc + c x[0]`: `smlal` by element.
+            fn mla_lane2(Neon, acc: int64x2_t, c: int32x2_t, x: int32x2_t) -> int64x2_t {
+                vmlal_lane_s32::<0>(acc, c, x)
             }
             /// `sat16(acc >> 16)` of the sum scaled by 4: the saturation to 32 bits and the
             /// arithmetic shift by 16.
@@ -3242,6 +3396,11 @@ mod int {
             fn keep(t: Neon, v: int64x2_t) -> int64x2_t {
                 keep2(t, v)
             }
+            const BY_LANE: bool = true;
+            #[inline(always)]
+            fn mla_a(t: Neon, acc: int64x2_t, c: Self, y: Self) -> int64x2_t {
+                mla_lane2(t, acc, c, y)
+            }
         }
 
         impl Real for int32x2_t {
@@ -3333,6 +3492,298 @@ mod int {
             fn store(t: Neon, y: [Self; 4]) -> [i16; 8] {
                 let [a, b, c, d] = y;
                 from_neon(t, gather2c(t, [a.0, b.0, c.0, d.0], [a.1, b.1, c.1, d.1]))
+            }
+        }
+    }
+
+    /// The lanes of SIMD128 (O7, D3533): the integer arithmetic of the scalar, as on x86 from
+    /// SSE4.1, in place of the `f64` lanes (whose chain from one output to the next, a product,
+    /// two sums, `floor`, `min` and `max` in `f64`, was more than twice that of the scalar's
+    /// `i64` code). The sums are `i64x2`, `[A, B]` (`Q15`, the type `Q`) or one of `re` and one
+    /// of `im` (`CQ15`, `C`); the inputs, outputs and coefficients are `i32` lanes, `[A, B, ..,
+    /// ..]` for `Q15` and `[re A, re B, im A, im B]` for `CQ15`, each holding two 16-bit halves:
+    /// a value `v` as `[v, v]`, a coefficient `c` (from -32768 to 32768, `-a1` and `-a2` of
+    /// `a = -2.0` included) as `[c - h, h]` with `h = c >> 1`. A product is then one
+    /// `i32x4.dot_i16x8_s`, `v (c - h) + v h = v c`, exact in `i32` (at most 2^30 in magnitude),
+    /// widened to 64 bits. LLVM keeps the dot product as it is, while the 64-bit `extmul` it
+    /// turns into a sign extension and an `i64x2.mul`, which Cranelift emulates with three
+    /// `pmuludq`. `sat16(acc >> 14)` is the logical shift of the 64-bit lanes (the sum shifted is
+    /// below 2^20 in magnitude, so the low 32 bits of the logical and of the arithmetic shift are
+    /// the same), the saturating narrowing to 16 bits and a shift and two logical operations
+    /// that write each output into both halves of its lane. The blocks take the input of the
+    /// second section by element ([`Lanes::BY_LANE`]): a broadcast of the lanes A instead of the
+    /// two-source shuffle of [`Lanes::feed`]. Every value is that of the scalar's `i64`
+    /// arithmetic, bit for bit.
+    #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+    pub(super) mod wasm {
+        use core::arch::wasm32::{
+            i8x16_shuffle, i16x8_narrow_i32x4, i32x4, i32x4_dot_i16x8, i32x4_extract_lane,
+            i32x4_shl, i32x4_shuffle, i32x4_splat, i64x2_add, i64x2_extend_high_i32x4,
+            i64x2_extend_low_i32x4, i64x2_shuffle, i64x2_splat, u64x2_shr, v128, v128_and, v128_or,
+        };
+
+        use fearless_simd::{WasmSimd128, i16x8, prelude::*};
+
+        use super::{Complex, Lanes, Real, narrow};
+
+        /// `i8x16.shuffle` of `a` and `b` with the 16 byte indices as a list.
+        macro_rules! bytes {
+            ($a:expr, $b:expr; $($i:literal)*) => {
+                i8x16_shuffle::<$($i),*>($a, $b)
+            };
+        }
+
+        /// A value as the lane `[v, v]`.
+        #[inline(always)]
+        #[allow(clippy::cast_sign_loss, reason = "the bits of the value")]
+        fn val(v: i32) -> i32 {
+            (v << 16) | i32::from(v as u16)
+        }
+
+        /// A coefficient (-32768 to 32768) as the lane `[c - h, h]`, `h = c >> 1`.
+        #[inline(always)]
+        #[allow(
+            clippy::cast_sign_loss,
+            clippy::cast_possible_truncation,
+            reason = "both halves are within i16"
+        )]
+        fn coef(c: i32) -> i32 {
+            let h = c >> 1;
+            (h << 16) | i32::from((c - h) as i16 as u16)
+        }
+
+        /// The low halves of the `i32` lanes (the values), as `i32`.
+        #[inline(always)]
+        fn get4(v: v128) -> [i32; 4] {
+            [
+                i32x4_extract_lane::<0>(v),
+                i32x4_extract_lane::<1>(v),
+                i32x4_extract_lane::<2>(v),
+                i32x4_extract_lane::<3>(v),
+            ]
+        }
+
+        /// `sat16(a >> 14)` and `sat16(b >> 14)` of the 64-bit lanes as the values `[a0, a1, b0,
+        /// b1]` (for `a = b`: `[a0, a1, a0, a1]`).
+        #[inline(always)]
+        fn shifted(a: v128, b: v128) -> v128 {
+            let p = i16x8_narrow_i32x4(u64x2_shr(a, 14), u64x2_shr(b, 14));
+            // The 16-bit elements 0, 2, 4 and 6 (the low halves of the lanes), each into both
+            // halves of its lane. With shifts and logical operations, not a shuffle: LLVM merges
+            // shuffles into two-source byte shuffles, which Cranelift compiles to two `pshufb`
+            // and a `por` in the chain.
+            v128_or(i32x4_shl(p, 16), v128_and(p, i32x4_splat(0xffff)))
+        }
+
+        #[inline(always)]
+        fn to_v128(t: WasmSimd128, x: &[i16; 8]) -> v128 {
+            i16x8::simd_from(t, *x).into()
+        }
+
+        #[inline(always)]
+        fn from_v128(t: WasmSimd128, v: v128) -> [i16; 8] {
+            *i16x8::simd_from(t, v)
+        }
+
+        /// The low halves of the lanes of `a` and `b` as eight `i16`.
+        #[inline(always)]
+        fn low_halves(a: v128, b: v128) -> v128 {
+            bytes!(a, b; 0 1 4 5 8 9 12 13 16 17 20 21 24 25 28 29)
+        }
+
+        /// `Q15`: `[A, B, .., ..]`.
+        #[derive(Clone, Copy)]
+        pub(in super::super) struct Q(v128);
+
+        impl Lanes for Q {
+            type Tok = WasmSimd128;
+            type Acc = v128;
+            const SHIFT: u32 = 0;
+            #[inline(always)]
+            fn ab(_t: WasmSimd128, a: i32, b: i32) -> Self {
+                Q(i32x4(coef(a), coef(b), coef(a), coef(b)))
+            }
+            #[inline(always)]
+            fn val(_t: WasmSimd128, a: i32, b: i32) -> Self {
+                Q(i32x4(val(a), val(b), val(a), val(b)))
+            }
+            #[inline(always)]
+            fn acc(_t: WasmSimd128, a: i64) -> v128 {
+                i64x2_splat(a)
+            }
+            #[inline(always)]
+            fn mla(_t: WasmSimd128, acc: v128, x: Self, c: Self) -> v128 {
+                i64x2_add(acc, i64x2_extend_low_i32x4(i32x4_dot_i16x8(x.0, c.0)))
+            }
+            #[inline(always)]
+            fn round(_t: WasmSimd128, v: v128, _lo: Self, _hi: Self) -> Self {
+                Q(shifted(v, v))
+            }
+            #[inline(always)]
+            fn feed(_t: WasmSimd128, x: Self, y: Self) -> Self {
+                Q(i32x4_shuffle::<0, 4, 0, 4>(x.0, y.0))
+            }
+            #[inline(always)]
+            fn first(_t: WasmSimd128, a: Self, b: Self) -> Self {
+                Q(i32x4_shuffle::<0, 5, 2, 7>(a.0, b.0))
+            }
+            #[inline(always)]
+            fn first_acc(_t: WasmSimd128, a: v128, b: v128) -> v128 {
+                i64x2_shuffle::<0, 3>(a, b)
+            }
+            #[inline(always)]
+            fn keep(_t: WasmSimd128, v: v128) -> v128 {
+                v
+            }
+            const BY_LANE: bool = true;
+            /// The output of the lane A in every lane (one single-source shuffle, `pshufd`),
+            /// times `c`: the input of the lane B reaches the product without the two-source
+            /// shuffle of [`Lanes::feed`], which Cranelift compiles to two `pshufb` and a `por`
+            /// in the chain.
+            #[inline(always)]
+            fn mla_a(t: WasmSimd128, acc: v128, c: Self, y: Self) -> v128 {
+                Self::mla(t, acc, Q(i32x4_shuffle::<0, 0, 0, 0>(y.0, y.0)), c)
+            }
+        }
+
+        impl Real for Q {
+            #[inline(always)]
+            fn one(_t: WasmSimd128, x: i16) -> Self {
+                Q(i32x4_splat(val(i32::from(x))))
+            }
+            #[inline(always)]
+            fn get(_t: WasmSimd128, v: Self) -> [i16; 2] {
+                let [a, b, _, _] = get4(v.0);
+                narrow([a, b])
+            }
+            /// The inputs `k` (`4 + k` if `high`) each in both halves of every lane of the
+            /// vector `k`.
+            #[inline(always)]
+            fn load(t: WasmSimd128, x: &[i16; 8], high: bool) -> [Self; 4] {
+                let v = to_v128(t, x);
+                if high {
+                    [
+                        Q(bytes!(v, v; 8 9 8 9 8 9 8 9 8 9 8 9 8 9 8 9)),
+                        Q(bytes!(v, v; 10 11 10 11 10 11 10 11 10 11 10 11 10 11 10 11)),
+                        Q(bytes!(v, v; 12 13 12 13 12 13 12 13 12 13 12 13 12 13 12 13)),
+                        Q(bytes!(v, v; 14 15 14 15 14 15 14 15 14 15 14 15 14 15 14 15)),
+                    ]
+                } else {
+                    [
+                        Q(bytes!(v, v; 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1)),
+                        Q(bytes!(v, v; 2 3 2 3 2 3 2 3 2 3 2 3 2 3 2 3)),
+                        Q(bytes!(v, v; 4 5 4 5 4 5 4 5 4 5 4 5 4 5 4 5)),
+                        Q(bytes!(v, v; 6 7 6 7 6 7 6 7 6 7 6 7 6 7 6 7)),
+                    ]
+                }
+            }
+            #[inline(always)]
+            fn store(t: WasmSimd128, y: [Self; 8]) -> [i16; 8] {
+                let [a, b, c, d, e, f, g, h] = y.map(|v| v.0);
+                let lanes_b = |a, b, c, d| {
+                    i32x4_shuffle::<0, 1, 4, 5>(
+                        i32x4_shuffle::<1, 5, 1, 5>(a, b),
+                        i32x4_shuffle::<1, 5, 1, 5>(c, d),
+                    )
+                };
+                from_v128(t, low_halves(lanes_b(a, b, c, d), lanes_b(e, f, g, h)))
+            }
+        }
+
+        /// `CQ15`: `[re A, re B, im A, im B]`, the sums of `re` and of `im`.
+        #[derive(Clone, Copy)]
+        pub(in super::super) struct C(v128);
+
+        impl Lanes for C {
+            type Tok = WasmSimd128;
+            type Acc = (v128, v128);
+            const SHIFT: u32 = 0;
+            #[inline(always)]
+            fn ab(_t: WasmSimd128, a: i32, b: i32) -> Self {
+                C(i32x4(coef(a), coef(b), coef(a), coef(b)))
+            }
+            #[inline(always)]
+            fn val(_t: WasmSimd128, a: i32, b: i32) -> Self {
+                C(i32x4(val(a), val(b), val(a), val(b)))
+            }
+            #[inline(always)]
+            fn acc(_t: WasmSimd128, a: i64) -> (v128, v128) {
+                (i64x2_splat(a), i64x2_splat(a))
+            }
+            #[inline(always)]
+            fn mla(_t: WasmSimd128, acc: (v128, v128), x: Self, c: Self) -> (v128, v128) {
+                let p = i32x4_dot_i16x8(x.0, c.0);
+                (
+                    i64x2_add(acc.0, i64x2_extend_low_i32x4(p)),
+                    i64x2_add(acc.1, i64x2_extend_high_i32x4(p)),
+                )
+            }
+            #[inline(always)]
+            fn round(_t: WasmSimd128, v: (v128, v128), _lo: Self, _hi: Self) -> Self {
+                C(shifted(v.0, v.1))
+            }
+            #[inline(always)]
+            fn feed(_t: WasmSimd128, x: Self, y: Self) -> Self {
+                C(i32x4_shuffle::<0, 4, 2, 6>(x.0, y.0))
+            }
+            #[inline(always)]
+            fn first(_t: WasmSimd128, a: Self, b: Self) -> Self {
+                C(i32x4_shuffle::<0, 5, 2, 7>(a.0, b.0))
+            }
+            #[inline(always)]
+            fn first_acc(_t: WasmSimd128, a: (v128, v128), b: (v128, v128)) -> (v128, v128) {
+                (
+                    i64x2_shuffle::<0, 3>(a.0, b.0),
+                    i64x2_shuffle::<0, 3>(a.1, b.1),
+                )
+            }
+            #[inline(always)]
+            fn keep(_t: WasmSimd128, v: (v128, v128)) -> (v128, v128) {
+                v
+            }
+            const BY_LANE: bool = true;
+            /// `re A` and `im A` in the lanes of `re` and of `im`, as [`Q`].
+            #[inline(always)]
+            fn mla_a(t: WasmSimd128, acc: (v128, v128), c: Self, y: Self) -> (v128, v128) {
+                Self::mla(t, acc, C(i32x4_shuffle::<0, 0, 2, 2>(y.0, y.0)), c)
+            }
+        }
+
+        impl Complex for C {
+            #[inline(always)]
+            fn one(_t: WasmSimd128, x: [i16; 2]) -> Self {
+                let [re, im] = x.map(|v| val(i32::from(v)));
+                C(i32x4(re, re, im, im))
+            }
+            #[inline(always)]
+            fn get(_t: WasmSimd128, v: Self) -> [[i16; 2]; 2] {
+                let [ra, rb, ia, ib] = narrow(get4(v.0));
+                [[ra, ia], [rb, ib]]
+            }
+            #[inline(always)]
+            fn set(_t: WasmSimd128, a: [i16; 2], b: [i16; 2]) -> Self {
+                let w = |v: i16| val(i32::from(v));
+                C(i32x4(w(a[0]), w(b[0]), w(a[1]), w(b[1])))
+            }
+            /// Four samples `[r0, i0, r1, i1, ..]`: `rk` and `ik` in both halves of the lanes
+            /// of `re` and of `im` of the vector `k`.
+            #[inline(always)]
+            fn load(t: WasmSimd128, x: &[i16; 8]) -> [Self; 4] {
+                let v = to_v128(t, x);
+                [
+                    C(bytes!(v, v; 0 1 0 1 0 1 0 1 2 3 2 3 2 3 2 3)),
+                    C(bytes!(v, v; 4 5 4 5 4 5 4 5 6 7 6 7 6 7 6 7)),
+                    C(bytes!(v, v; 8 9 8 9 8 9 8 9 10 11 10 11 10 11 10 11)),
+                    C(bytes!(v, v; 12 13 12 13 12 13 12 13 14 15 14 15 14 15 14 15)),
+                ]
+            }
+            /// The lanes B (1 and 3) of four vectors as the samples `[r0, i0, r1, i1, ..]`.
+            #[inline(always)]
+            fn store(t: WasmSimd128, y: [Self; 4]) -> [i16; 8] {
+                let [a, b, c, d] = y.map(|v| v.0);
+                let ab = i32x4_shuffle::<1, 3, 5, 7>(a, b);
+                let cd = i32x4_shuffle::<1, 3, 5, 7>(c, d);
+                from_v128(t, low_halves(ab, cd))
             }
         }
     }

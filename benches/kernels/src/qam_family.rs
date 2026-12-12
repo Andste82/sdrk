@@ -20,11 +20,11 @@
 //! | `symbol_demap_qam64_block` | `sdrk_blocks::SymbolDemapBlock` with `qam64` | none (`info`) | one input symbol (six soft bits) |
 //! | `costas_qam16` | facade (= the scalar) | none (`info`) | one symbol |
 //! | `costas_qam16_scalar` | our scalar | GNU Radio's `constellation_receiver_cb` | one symbol |
-//! | `equalize_qam16` | facade (= the scalar's loop, D841) | none (`info`) | one symbol |
+//! | `equalize_qam16` | facade (the SIMD backend's loop, D3572) | none (`info`) | one symbol |
 //! | `equalize_qam16_scalar` | our scalar | GNU Radio's `linear_equalizer` on a `constellation_rect` | one symbol |
 //! | `costas_qam64` | facade (= the scalar), 64-QAM | none (`info`) | one symbol |
 //! | `costas_qam64_scalar` | our scalar, 64-QAM | GNU Radio's `constellation_receiver_cb` on the 64-QAM `constellation_rect` | one symbol |
-//! | `equalize_qam64` | facade (= the scalar's loop, D841), 64-QAM | none (`info`) | one symbol |
+//! | `equalize_qam64` | facade (the SIMD backend's loop, D3572), 64-QAM | none (`info`) | one symbol |
 //! | `equalize_qam64_scalar` | our scalar, 64-QAM | GNU Radio's `linear_equalizer` on the 64-QAM `constellation_rect` | one symbol |
 //! | `qam_mod_block` | `sdrk_blocks::QamModBlock`, 16-QAM | none (`info`) | one output sample |
 //! | `psk_mod_block` | `sdrk_blocks::PskModBlock`, QPSK | none (`info`) | one output sample |
@@ -105,8 +105,8 @@
 //! uniform noise of ±0.05 per component, with the block defaults (`loop_bw` 0.02, `damping`
 //! 0.7071, `max_offset` 0.05).
 //!
-//! The equalizer `equalize` with the constellation `qam16` runs the scalar's loop on every
-//! backend (D841). Its scalar is counted against GNU Radio's `linear_equalizer` with
+//! The equalizer `equalize` with the constellation `qam16` runs the SIMD backend's loop of its
+//! own (D3572, amending D841). Its scalar is counted against GNU Radio's `linear_equalizer` with
 //! `adaptive_algorithm_nlms` deciding on the same `constellation_rect` (gr-constellation.c, the
 //! loop of gr-equalizer.c of `equalize_scalar`, D838, D1210). The workload: the block default (11
 //! taps, no feedback, `mu_cma` 0.05, `mu_dd` 0.02, `cma_symbols` 1000, `phase_bw` 0.02) with the

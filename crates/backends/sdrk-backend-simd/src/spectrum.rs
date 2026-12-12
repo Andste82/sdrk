@@ -1821,8 +1821,8 @@ mod tests {
     /// the level has none.
     fn steps(level: &str) -> (usize, usize) {
         match level {
-            "avx512" => (0, 16),
-            "avx2" | "neon" => (8, 16),
+            // `C32` at AVX-512 since O7 (D3523): the 256-bit form of `mag_sq_f32_avx512`.
+            "avx512" | "avx2" | "neon" => (8, 16),
             "sse4.2" | "sse2" => (0, 8),
             "simd128" => (4, 8),
             _ => (0, 0),

@@ -2,7 +2,7 @@
 
 > Plan: [M13.1](M13.1-cycles-only.md) (cycles per sample, the like-with-like statuses of D2764 to D2779) · Previous round: [O3b](O3b-cycle-optimisation.md) · Open items it works on: IO3-3, IO2-27 ([open-items.md](../open-items.md)), issue #203 (the kernel gap inventory)
 
-> **Status: ready for review (2026-11-29)**: IO3-3 closed (D3250, D3251); `fft_cq15_1024` at `neon` faster and more accurate (1.274 / 1.010 of Ne10, was 1.322 / 1.012; 65.47 dB, was 63.54 dB); x86 information entries 1.5 % to 20 % slower for 1.9 dB, `simd128` 8.5 % more instructions; decisions D3250 to D3253, no new open item
+> **Status: done (merged with PR #218 on 2026-11-29)**: IO3-3 closed (D3250, D3251); `fft_cq15_1024` at `neon` faster and more accurate (1.274 / 1.010 of Ne10, was 1.322 / 1.012; 65.47 dB, was 63.54 dB); x86 information entries 1.5 % to 20 % slower for 1.9 dB, `simd128` 8.5 % more instructions; decisions D3250 to D3253, no new open item
 
 ## Goal
 

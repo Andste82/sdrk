@@ -268,9 +268,9 @@ pub trait Fwht<T> {
 
 Together with the SciPy and SymPy vectors, the guard still validates the ordering, the normalisation and the fast transform.
 
-`backend_for("fwht", ..)` reports the SIMD level on every level that has a path (§5). A level reports `scalar` only after the D321 procedure of §5.
+`backend_for("fwht", ..)` reports the SIMD level on every level that has a path (§5). No level reports `scalar`: a level is never switched to the scalar (rule 29 of [rules.md](../rules.md#8-the-simd-paths-kernel-at-a-level), §5).
 
-**SIMD.** SIMD follows the shared conventions §D (maintainer rule 2026-11-17): every lane-parallel part of the kernel gets a path on every level in this milestone, bit-identical to the scalar through the fixed element-wise formula or reduction order of the contract; D321 is a quality gate (a slower path is improved, not removed; delegation to the scalar only after several measured failed attempts, with an open item); cycles per sample with `cargo measure` against the scalar and the fair reference (D32), unfair rows marked. For `fwht` every stage is lane-parallel, for every scaling, so no part stays scalar.
+**SIMD.** SIMD follows the shared conventions §D (maintainer rule 2026-11-17): every lane-parallel part of the kernel gets a path on every level in this milestone, bit-identical to the scalar through the fixed element-wise formula or reduction order of the contract; D321 is a quality gate (a slower path is improved, not removed; a level is never switched to the scalar, rule 29 of [rules.md](../rules.md#8-the-simd-paths-kernel-at-a-level); if a real SIMD form cannot beat its scalar after an honest attempt, the best real form stays with a `cycle_waiver` and an open item, rule 30); cycles per sample with `cargo measure` against the scalar and the fair reference (D32), unfair rows marked. For `fwht` every stage is lane-parallel, for every scaling, so no part stays scalar.
 
 ### 4. Golden vectors
 
@@ -327,7 +327,7 @@ Numbers go into `docs/performance.md`.
   - `psraw` of a wrapping 16-bit sum is not allowed.
 - **`CQ15` `BlockFloat`:** the shift of the next stage needs only the test `m ≥ 16384`, that is, some component `≥ 16384` or `≤ −16384`. Per lane this is an OR of two compares, reduced once per stage. The test for the first stage is one pass over the input; the tests for the later stages are folded into the pass of the previous stage. Stages are not fused or blocked (§2).
 - **Cache blocking** for `N` above the block size `B` (per level, chosen by measurement; to be confirmed).
-- **D321 quality gate.** Every path must be at least as fast as its scalar in simulated cycles per element, on the reference model and the counter model of its level. A slower path is improved, not removed. Only after several measured failed attempts, each recorded with its numbers in `docs/decisions-log.md`, may that level dispatch to the scalar (`backend_for` reports `scalar` there), with an open item in `docs/open-items.md`.
+- **D321 quality gate.** Every path must be at least as fast as its scalar in simulated cycles per element, on the reference model and the counter model of its level. A slower path is improved, not removed. A level is never switched to the scalar (rule 29 of [rules.md](../rules.md#8-the-simd-paths-kernel-at-a-level)). If a real SIMD form cannot beat its scalar after an honest attempt, each attempt recorded with its numbers in `docs/decisions-log.md`, the best real form stays with a `cycle_waiver` that names its open item in `docs/open-items.md` (rule 30).
 - The scalar is written so that it vectorises (plain loops over the stage halves), so that the D321 floor is a fair one.
 - Instruction estimates per element and stage (to be confirmed): `C32` about 1 vector operation per 2 or 4 elements plus loads and stores; `CQ15` `Unscaled` about the same per 4 to 16 elements; `Fixed` about 2 to 4 operations more per vector pair on x86 and `simd128`, and none more on NEON for the sum.
 

@@ -2,7 +2,7 @@
 
 > Plan: [M13.1](M13.1-cycles-only.md) (cycles per sample, the like-with-like statuses of D2764 to D2779) · Previous round: [O3c](O3c-cqfft-simd-accuracy.md) · Issue: #219 · Proof of concept: branch `o4-poc` (step 1 below)
 
-> **Status: steps 1 to 8 done, step 9 (the independent review) pending (2026-11-30)**, branch `opt-round-4`, pull request #221. The maintainer's orders of 2026-11-30 ("merge #220 und O4 starten - miss aber zuerst nur die kernels ..."; "1 ja, 2 ja, 3 ja"): steps 2 to 5 and the measurement (D3300 to D3304), the general fix of IO4-3 (D3305: up to 64 paths per loop body, every record of every level measured again in CI run 46405405370), the gates switched (D3306) and the new statuses (D3307); no kernel optimised, the targets are open item IO4-7.
+> **Status: done (merged with PR #224 on 2026-11-30; steps 1 to 9 done)**, branch `opt-round-4-2`; pull request #224 superseded #221 (branch `opt-round-4`, the same commits rebased onto `main`). The maintainer's orders of 2026-11-30 ("merge #220 und O4 starten - miss aber zuerst nur die kernels ..."; "1 ja, 2 ja, 3 ja"): steps 2 to 5 and the measurement (D3300 to D3304), the general fix of IO4-3 (D3305: up to 64 paths per loop body, every record of every level measured again in CI run 46405405370), the gates switched (D3306) and the new statuses (D3307); no kernel optimised, the targets are open item IO4-7.
 
 ## Goal
 

@@ -1,10 +1,10 @@
 # Contributing to SDRk
 
-The full ground rules are repeated in every file under [docs/milestones](docs/milestones/README.md); this is the short form.
+Read [docs/rules.md](docs/rules.md) first: it is the single source of the rules of measurement, judgement, kernel development and process, and binds every contributor and every agent. This file holds the ground rules of the code (R1 to R9, in their short form; the full text is repeated in every `M` milestone file under [docs/milestones](docs/milestones/README.md)), versioning and releases.
 
 ## Ground rules
 
-- **R1 Work order:** milestones in numeric order, one branch and one pull request per milestone. Every milestone leaves `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo test --workspace --all-features`, `cargo xtask check` and `cargo xtask bare-metal` green on Linux x86_64, Linux arm64 and Windows x86_64. Tools are Rust, no shell scripts. Judgement calls go into `docs/decisions-log.md`. Write **SDRk** only in prose, comments and docs; code uses lowercase `sdrk`.
+- **R1 Work order:** milestones in numeric order up to M25.1, from M26 on in the order of their *Depends on* line (R1.1), one branch and one pull request per milestone or round. Every milestone leaves `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo test --workspace --all-features`, `cargo xtask check` and `cargo xtask bare-metal` green on Linux x86_64, Linux arm64 and Windows x86_64. Tools are Rust, no shell scripts. Judgement calls go into `docs/decisions-log.md`. Write **SDRk** only in prose, comments and docs; code uses lowercase `sdrk`.
 - **R2 Layers:** the folder of a crate is its layer; a crate depends only on lower layers (`cargo xtask check layers`). Backends never depend on each other; only the facade knows them.
 - **R3 `no_std`, no heap:** every crate up to and including `blocks` is `no_std` and allocation-free, memory comes from the caller, math from `libm`, at most 4 KiB stack per function.
 - **R4 Clean interfaces:** small documented public API, `#[non_exhaustive]` for growing enums, validating constructors, one trait per kernel, no allocation, clock, randomness or printing in kernels, rustdoc with examples, all public types `Send`.
@@ -16,11 +16,7 @@ The full ground rules are repeated in every file under [docs/milestones](docs/mi
 
 ## Performance and accuracy
 
-Every kernel change follows the measurement policy (decisions D32 to D34):
-
-- **Compare like with like.** A SIMD branch is measured against an established library at the same level with the same algorithm and work, the scalar against established scalar code. Our own scalar is never the gate of a SIMD branch. See [docs/performance.md](docs/performance.md#measurement-policy).
-- **Optimize for speed, not for fewer instructions.** The speed target is the simulated cycles per sample (and the efficiency) of every level with a core model: `sse2`, `sse4.2`, `avx2`, `avx512`, `neon` and the scalar of each (D68; `cargo measure` reports them). Only the ratio ours / reference on the same model and from the same profiler counts. The release gate is 1.10 times the reference in cycles on both models of the level (`dev` 1.50), and SIMD must not be slower than its own scalar (`cargo xtask check cycles`, M13.1); instructions per sample are measured only on in-order cores and at `simd128`, where no core model exists. Measurements of record run in the CI job `measure_nightly`. A SIMD branch without a fair reference is `info` with the reason in its `waiver` text. Working rule (D37, D68): shared code (the scalar, generic SIMD code) is optimized by the simulated cycles of every level; code of one level by the cycles of that level; `simd128` and in-order cores by instructions. See [docs/performance.md](docs/performance.md#working-rule-for-optimizing-d37-d68).
-- **The golden is the accuracy target.** The f64 golden is the optimum; an established library is only a yardstick where the optimum cannot be reached. See [docs/kernels.md](docs/kernels.md#accuracy-policy).
+Every kernel change follows [docs/rules.md](docs/rules.md): the measure (simulated cycles per sample on both core models of every level, rules 1 to 5), the opponents (like with like, never our own code, rules 6 to 8), the caps and colours (rules 9 to 11), the gates (D321 and the others, rules 12 to 17), waivers and trades (rules 18 to 21), accuracy (golden first, rules 22 to 25), the scalar code and the SIMD paths (rules 26 to 32). The rules of the code (rules 33 to 35), of the process (rules 36 to 40: specification and go, review, rebase merges, no deletions without approval, bookkeeping) and of the form (rules 41 to 43) are there too. The method and the tools are in [docs/performance.md](docs/performance.md), the contracts and the accuracy policy in [docs/kernels.md](docs/kernels.md#accuracy-policy).
 
 ## Versioning
 

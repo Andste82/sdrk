@@ -867,7 +867,7 @@ fn update_loop<S: SimdToken>(
 /// of every symbol on its own, chosen per level by cycles.
 #[inline(always)]
 fn fused<S: SimdToken>(_simd: S) -> bool {
-    false
+    true
 }
 
 /// The four lanes from `at` of `v` as a vector.

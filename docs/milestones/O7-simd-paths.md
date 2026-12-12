@@ -2,7 +2,7 @@
 
 > Plan: [O6e](O6e-remaining-forms.md) (the close of the O6 series, D3519: the list handed to this round) · Open items it works on: IO6-8, IO6-12, IO6c-3, IO6c-5, IO6c-7 (a), IO6d-1, IO6e-10, I30-4 ([open-items.md](../open-items.md))
 
-> **Status: in progress (2026-12-11)**; the maintainer's go of 2026-12-11 ("#254 mergen und O7 starten"). Step 1 done (D3520, CI run 48847566341, the [baseline](#baseline-step-1-d3520) below). Steps 2 and 3 in part (D3521 to D3530, CI runs 48862879722 and 48866361426): `mag_q15` at `neon` and `simd128`, `mag_sq` at `avx512`, `deinterleave_cq15`, `rotate_cq15` and `gauss_noise_q15` at `simd128`, `add_cq15` at `sse2`, `sse4.2` and `avx2`, `convert_cs16` and `convert_real_rs16` at `sse4.2` pass D321 on both models and lost their waivers; open: `add_cq15` / `add_real_q15` at `neon` (IO7-1), `biquad` (IO7-2), the `neon` conversions (IO7-3), `qam_soft_bits_qam16` at `neon` (IO7-4). Steps 4 to 6 open. Decision numbers D3520 to D3569, open items IO7-1 …. No seeds.
+> **Status: steps 1 to 5 done, step 6 (review, PR) open (2026-12-12)**; the maintainer's go of 2026-12-11 ("#254 mergen und O7 starten"). Step 1 (D3520, CI run 48847566341, the [baseline](#baseline-step-1-d3520) below); steps 2 and 3 (D3521 to D3530, CI runs 48862879722 and 48866361426): 11 SIMD variants pass D321 on both models and lost their waivers, 9 keep them with IO7-1 to IO7-4; step 4 (D3531, CI runs 48876628021, 48891738110 and 48898158115): `QamDecide::Qam64` removed, the 16-QAM decision of `equalize` written out as comparisons with exact thresholds, three models 0.44 % to 1.19 % slower than main (IO7-5); step 5 (D3532): the complete measurement of CI run 48876628021 with the records of the final `equalize` form, the [results](#results-steps-2-to-5) below. Decision numbers D3520 to D3569, open items IO7-1 to IO7-5. No seeds.
 
 ## Goal
 
@@ -102,3 +102,44 @@ Item 18, `equalize_qam16` (the figures that no entry may exceed after `QamDecide
 | simd128 | `znver3` / `alderlake` | 128.30 / 115.55 | 128.30 / 115.55 |
 
 Remarks: the figures of the waivers are those of this run except the scalar sides of items 1 and 2 (the waivers name 20.91 / 22.28 and 11.14 / 12.20 from before O6c to O6e) and item 17 (the waiver names 9.95 / 9.94 as the `cortex-a72` pair; the run gives 9.91 / 9.88 on `cortex-a72` and 3.79 / 4.07 on `cortex-a76`); the texts are rewritten with the final figures in step 5. Item 9 fails by the hundredths of the reference model alone (3.04 against 3.03).
+
+## Results (steps 2 to 5)
+
+The complete measurement of CI run 48876628021 (`kernels=all`, `levels=all`) with the records of the final `equalize` form of CI run 48891738110 (D3532). Cycles per sample (per symbol for `qam_soft_bits_qam16`), reference model / counter-model of the level; the ratio is SIMD / scalar; the gate D321 compares the two decimals.
+
+| # | SIMD variant | SIMD before (cycles) | SIMD now (cycles) | Scalar (cycles) | Ratio now | Gate D321 | Waiver |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | `biquad_cq15` simd128 | 30.61 / 44.30 | 30.61 / 44.30 | 22.21 / 22.31 | 1.38 / 1.99 | fails | kept, IO7-2 |
+| 2 | `biquad_real_q15` simd128 | 26.83 / 44.26 | 26.83 / 44.26 | 12.15 / 12.66 | 2.21 / 3.50 | fails | kept, IO7-2 |
+| 3 | `gauss_noise_q15` simd128 | 9.68 / 11.27 | 9.68 / 10.58 | 13.03 / 10.81 | 0.74 / 0.98 | passes | removed (D3528) |
+| 4 | `mag_q15` simd128 | 3.40 / 2.90 | 1.91 / 1.52 | 2.51 / 2.47 | 0.76 / 0.62 | passes | removed (D3524) |
+| 5 | `rotate_cq15` simd128 | 7.56 / 6.18 | 4.75 / 4.59 | 7.03 / 8.65 | 0.68 / 0.53 | passes | removed (D3527) |
+| 6 | `mag_sq` avx512 | 0.29 / 0.16 | 0.22 / 0.29 | 0.25 / 1.14 | 0.86 / 0.25 | passes | removed (D3523) |
+| 7 | `convert_cq15_cu8` neon | 0.61 / 0.61 | 0.61 / 0.61 | 0.66 / 0.59 | 0.92 / 1.03 | fails | kept, IO7-3 |
+| 8 | `biquad_real_q15` neon | 14.22 / 12.90 | 14.22 / 12.90 | 13.09 / 12.08 | 1.09 / 1.07 | fails | kept, IO7-2 |
+| 9 | `qam_soft_bits_qam16` neon | 3.04 / 2.03 | 3.04 / 2.03 | 3.03 / 2.03 | 1.00 / 1.00 | fails | kept, IO7-4 |
+| 10 | `add_cq15` sse2 | 0.26 / 0.28 | 0.25 / 0.26 | 0.26 / 0.26 | 0.98 / 1.00 | passes | removed (D3526) |
+| 10 | `add_cq15` sse4.2 | 0.26 / 0.28 | 0.25 / 0.26 | 0.26 / 0.26 | 0.98 / 1.00 | passes | removed (D3526) |
+| 11 | `add_cq15` avx2 | 0.19 / 0.13 | 0.19 / 0.11 | 0.20 / 0.11 | 0.97 / 0.97 | passes | removed (D3526) |
+| 12 | `add_cq15` neon | 0.70 / 0.70 | 0.70 / 0.70 | 0.65 / 0.68 | 1.06 / 1.02 | fails | kept, IO7-1 |
+| 13 | `add_real_q15` neon | 0.35 / 0.35 | 0.35 / 0.35 | 0.34 / 0.36 | 1.03 / 0.96 | fails | kept, IO7-1 |
+| 14 | `deinterleave_cq15` simd128 | 0.51 / 0.52 | 0.40 / 0.40 | 0.52 / 0.45 | 0.77 / 0.89 | passes | removed (D3525) |
+| 15 | `convert_cs16` neon | 1.35 / 1.08 | 1.35 / 1.08 | 1.32 / 1.19 | 1.02 / 0.91 | fails | kept, IO7-3 |
+| 15 | `convert_cs16` sse4.2 | 0.53 / 0.54 | 0.52 / 0.52 | 0.53 / 0.53 | 0.98 / 0.99 | passes | removed (D3529) |
+| 16 | `convert_real_rs16` neon | 0.69 / 0.56 | 0.69 / 0.56 | 0.68 / 0.62 | 1.02 / 0.90 | fails | kept, IO7-3 |
+| 16 | `convert_real_rs16` sse4.2 | 0.27 / 0.28 | 0.27 / 0.27 | 0.28 / 0.27 | 0.97 / 0.99 | passes | removed (D3529) |
+| 17 | `mag_q15` neon | 9.91 / 3.79 | 5.66 / 3.29 | 9.88 / 4.07 | 0.57 / 0.81 | passes | removed (D3522) |
+
+Item 18, `equalize_qam16` without `QamDecide::Qam64` (D3531; the SIMD entry and `equalize_qam16_scalar` have the same figures at every level, cycles per symbol):
+
+| Level | Models | Main (cycles) | Now (cycles) | Change |
+| --- | --- | --- | --- | --- |
+| sse2 | `skylake` / `znver2` | 190.78 / 183.76 | 175.46 / 168.17 | -8.0 % / -8.5 % |
+| sse4.2 | `skylake` / `znver2` | 148.44 / 153.33 | 149.09 / 146.32 | +0.44 % / -4.6 % |
+| avx2 | `znver3` / `alderlake` | 131.02 / 123.59 | 122.03 / 125.05 | -6.9 % / +1.19 % |
+| avx512 | `znver4` / `sapphirerapids` | 117.95 / 122.42 | 110.35 / 121.85 | -6.4 % / -0.47 % |
+| neon | `cortex-a72` / `cortex-a76` | 229.29 / 190.02 | 221.29 / 184.09 | -3.5 % / -3.1 % |
+| simd128 | `znver3` / `alderlake` | 128.30 / 115.55 | 128.94 / 112.10 | +0.50 % / -3.0 % |
+| scalar-a72 (proxy, `equalize_qam16_scalar`) | `cortex-a72` / `cortex-a76` | 390.89 / 468.06 | 378.85 / 460.02 | -3.1 % / -1.7 % |
+
+Remarks: the three slower models are IO7-5, for the maintainer: on main the decision of one axis was a jump, which the cycle model counts without its latency; with the mispredictions (D1611) the new form is faster on every model with a branch simulation (`avx2` 151.62 / 155.28 → 136.06 / 146.64, `sse4.2` 163.58 / 165.44 → 154.42 / 150.59 cycles per symbol). The `mag_sq` `avx512` form trades `sapphirerapids` (0.16 → 0.29, still within the release limit against KFR, 1.09) for `znver4`, a decision for the maintainer (D3523). `costas` at `neon` reproduces 86.13 / 54.10 in every run.

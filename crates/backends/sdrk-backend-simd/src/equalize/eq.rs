@@ -924,13 +924,21 @@ fn update<S: SimdToken>(
     let (wr4, _) = wr.get_mut(..lanes)?.as_chunks_mut::<QUAD>();
     let (wi4, _) = wi.get_mut(..lanes)?.as_chunks_mut::<QUAD>();
     let (m4, _) = mask.get(..lanes)?.as_chunks::<QUAD>();
+    // The quads of taps only take no mask (an `and` with all ones); the last quad with padding
+    // takes the mask of the taps.
+    let full = n / QUAD;
+    let all = u32x4::splat(simd, u32::MAX);
     let quads = xr4
         .iter()
         .zip(xi4)
         .zip(wr4.iter_mut().zip(wi4.iter_mut()))
         .zip(m4);
-    for (((xr, xi), (wr, wi)), m) in quads {
-        let m = u32x4::simd_from(simd, *m);
+    for (q, (((xr, xi), (wr, wi)), m)) in quads.enumerate() {
+        let m = if q < full {
+            all
+        } else {
+            u32x4::simd_from(simd, *m)
+        };
         let x = (f32x4::simd_from(simd, *xr), f32x4::simd_from(simd, *xi));
         let wv = (f32x4::simd_from(simd, *wr), f32x4::simd_from(simd, *wi));
         let (nr, ni, b) = u.weights_checked(simd, x, wv, m);

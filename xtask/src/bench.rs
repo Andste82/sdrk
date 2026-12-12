@@ -243,7 +243,7 @@ pub enum Family {
     RealFft,
     /// No established library: our scalar.
     Own,
-    /// A SIMD entry whose loop is the scalar's (every backend runs it, D841) and whose fair
+    /// A SIMD entry with a loop of its own (O8, D3572) whose fair
     /// library comparison is a block of GNU Radio with VOLK's dispatched dot products of the
     /// level (`equalize`, `equalize_qam16`, `equalize_qam64`, issue #169): the gate where VOLK
     /// has SIMD implementations, our scalar as information. In the wasm32 build of VOLK

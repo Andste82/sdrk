@@ -19,6 +19,7 @@ const VERSION_SCAN_SKIP: &[&str] = &[
     "CHANGELOG.md",
     "docs/decisions-log.md",
     "docs/decisions-obsolete.md",
+    "docs/decisions-history.md",
     "xtask/tests/",
     "xtask/src/release.rs",
 ];

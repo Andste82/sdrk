@@ -23,7 +23,7 @@ Other documents give the details. They link here instead of restating a rule:
 | --- | --- | --- |
 | 6 | **Like with like.** The opponent is an established library with the same algorithm and work, built for the **same SIMD level** as the code it is compared with: VOLK, FFTW, rustfft, KissFFT, KFR, CMSIS-DSP, GNU Radio, liquid-dsp. An opponent built for a lower level fails the check. | D32, D2782 |
 | 7 | **Never a status against our own code.** A `release` or `dev` entry whose comparison is our own code fails: our scalar, our build of another level, or another kernel of ours. Such a comparison is `info`. | D2764, D2767 |
-| 8 | The scalar code (`<kernel>_scalar`) is judged at **`scalar-a72`** against established scalar code built as plain C (`-O3 -fno-tree-vectorize`, `-march=armv8-a+nosimd`). At the SIMD levels a scalar entry is `info`. | D3409, D3410 |
+| 8 | The scalar code (`<kernel>_scalar`) is judged at **`scalar-a72`** against established scalar code built as plain C (`-O3 -fno-tree-vectorize`, `-march=armv8-a+nosimd`). At the SIMD levels a scalar entry is `info`; there it serves as the gate of rule 12. The entries without a SIMD path at any level (`squelch`, the protocol entries) are the code that runs everywhere and are judged at every level. | D3409, D3410 |
 
 ## 3. Caps and colours
 
@@ -31,7 +31,7 @@ The ratio is our cycles divided by the opponent's, on each model.
 
 | # | Rule | Source |
 | --- | --- | --- |
-| 9 | `goal` **≤ 1.00** (green). `release` **≤ 1.10**: a release entry above it fails; between 1.00 and 1.10 it is yellow. `dev` **≤ 1.50**: only while a kernel is under development, never in a release. `info`: not judged, no colour. | D14, D2708 |
+| 9 | `goal` **≤ 1.00** (green). `release` **≤ 1.10**: a release entry above it fails, unless a trade of rules 20 and 21 holds; between 1.00 and 1.10 it is yellow. `dev` **≤ 1.50**: only while a kernel is under development, never in a release. `info`: not judged, no colour. | D14, D2708 |
 | 10 | **Red**: above 1.10 without a valid reason. Red means: **make it better**. A waiver alone stays red. | D3050, the maintainer (2026-11-30) |
 | 11 | **Light blue**: above 1.10 for a stated reason. The reason is one of these:<br>– a `slower_because` text (`more work:`, `more accurate:` or `more robust:`);<br>– an `accuracy_trade`;<br>– a `contract_trade`.<br>The caps decide the status; the colour only shows it. | D3021, D3050 |
 
@@ -41,10 +41,10 @@ The ratio is our cycles divided by the opponent's, on each model.
 | --- | --- | --- |
 | 12 | **SIMD not slower than its scalar.** `cycles(<kernel>) ≤ cycles(<kernel>_scalar)` on both models of every level, compared at two decimals. A violation needs a `cycle_waiver` that names an open item. | D321 |
 | 13 | `avx2-runtime` (run-time detection) is judged like `avx2` against the opponent of the entry's `avx2` record. | D2764 |
-| 14 | Every judged row above 1.10 says why: a `slower_because` text, a waiver, or a trade. | D3021 |
+| 14 | Every judged row above 1.10 says why, with one of: a `slower_because` text, a waiver, or a trade. | D3021 |
 | 15 | Fixed point (`Q15`, `CQ15`) at `simd128` is judged like at every other level. | D3411 |
 | 16 | A scalar kernel that `benches/vectorize.json` expects to vectorise must vectorise at `avx2`, `neon` and `simd128`, or name an open item. Only the block loop counts, not the remainder loop (`cargo xtask vectorize`). | D3402, D3481 |
-| 17 | The gap report: every SIMD entry above 0.80 of its scalar is reported. This is a report, never a failure. | D2978 |
+| 17 | The gap report: every SIMD entry above 0.80 of its scalar on a model, and every kernel entry whose comparison is our own code, is reported. This is a report, never a failure. | D2978 |
 
 ## 5. Waivers and trades
 
@@ -68,7 +68,7 @@ The ratio is our cycles divided by the opponent's, on each model.
 
 | # | Rule | Source |
 | --- | --- | --- |
-| 26 | **One portable form per kernel**, with no switch by platform or instruction set. `sdrk-core` is `forbid(unsafe_code)`. Its `std` feature serves `sqrt_f32` / `sqrt_f64` only; any other `std` switch needs a new decision of the maintainer. | O6b (D3407) |
+| 26 | **One portable form per kernel**, with no switch by platform or instruction set. The only switches are by hardware class: the integer word size (`sdrk_word32`), the `INTEGER_PATH` of `convert_out` on targets without a double-precision FPU, and the `std` square root. `sdrk-core` is `forbid(unsafe_code)`. Its `std` feature serves `sqrt_f32` / `sqrt_f64` only; any other `std` switch needs a new decision of the maintainer. | D67, O6b (D3405, D3407) |
 | 27 | The form is **fast on the microcontroller proxy `scalar-a72` and vectorises well**. The block forms serve this: `block::map`, `zip`, `unzip`, `map_pairs`, `unzip_pairs`, `tap_blocks`. | O6c–O6e (D3450, D3483, D3500) |
 | 28 | **Weigh the trade-offs.** About 1 % loss on the proxy is acceptable for clearly larger gains elsewhere. Larger proxy losses go to the maintainer with their figures. A change must not make `scalar-a72` slower beyond such a weighed trade. | the maintainer (2026-12-09), D3410 |
 

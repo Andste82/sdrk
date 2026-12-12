@@ -5688,7 +5688,8 @@
     },
     "sse4.2": {
       "status": "info",
-      "waiver": "`equalize` (`C32`, 11 taps, QPSK, the block defaults): the comparison at the levels with SIMD is GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` with VOLK's dispatcher (the dot products of the level: `volk_32fc_x2_dot_prod_32fc_a` with the aligned tap copies of `fir_filter`, `volk_32fc_x2_conjugate_dot_prod_32fc`; `benches/refs/gr-equalizer.c` built with `-DSDRK_GR_VOLK`, issue #169); our scalar is information. It is `info` because the loops are different work (GNU Radio updates every tap in every aligned copy; the SIMD backend runs a loop of its own since O8, D3572, amending D841), and a gap above 10 % would be an open item"
+      "waiver": "`equalize` (`C32`, 11 taps, QPSK, the block defaults): the comparison at the levels with SIMD is GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` with VOLK's dispatcher (the dot products of the level: `volk_32fc_x2_dot_prod_32fc_a` with the aligned tap copies of `fir_filter`, `volk_32fc_x2_conjugate_dot_prod_32fc`; `benches/refs/gr-equalizer.c` built with `-DSDRK_GR_VOLK`, issue #169); our scalar is information. It is `info` because the loops are different work (GNU Radio updates every tap in every aligned copy; the SIMD backend runs a loop of its own since O8, D3572, amending D841), and a gap above 10 % would be an open item",
+      "cycle_waiver": "slower than its scalar since step 2 of O8: 143.02 / 147.12 against 135.40 / 133.75 cycles per symbol on `skylake` / `znver2` (1.06 / 1.10, CI run 48992642031, D3574; before O8 the SIMD entry ran the scalar's loop): the scalar's update loop gains most at `sse4.2` (`pmaxud` for its finite test), and the SIMD path's symbol path, bound by the chain through the step and the tracker, keeps no margin; tried: the step on vectors, the update fused with the next filter, the unmasked full quads (D3573); switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO8-1"
     },
     "avx2": {
       "status": "info",
@@ -5704,11 +5705,13 @@
     },
     "neon": {
       "status": "info",
-      "waiver": "`equalize` (`C32`, 11 taps, QPSK, the block defaults): the comparison at the levels with SIMD is GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` with VOLK's dispatcher (the dot products of the level: `volk_32fc_x2_dot_prod_32fc_a` with the aligned tap copies of `fir_filter`, `volk_32fc_x2_conjugate_dot_prod_32fc`; `benches/refs/gr-equalizer.c` built with `-DSDRK_GR_VOLK`, issue #169); our scalar is information. It is `info` because the loops are different work (GNU Radio updates every tap in every aligned copy; the SIMD backend runs a loop of its own since O8, D3572, amending D841), and a gap above 10 % would be an open item"
+      "waiver": "`equalize` (`C32`, 11 taps, QPSK, the block defaults): the comparison at the levels with SIMD is GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` with VOLK's dispatcher (the dot products of the level: `volk_32fc_x2_dot_prod_32fc_a` with the aligned tap copies of `fir_filter`, `volk_32fc_x2_conjugate_dot_prod_32fc`; `benches/refs/gr-equalizer.c` built with `-DSDRK_GR_VOLK`, issue #169); our scalar is information. It is `info` because the loops are different work (GNU Radio updates every tap in every aligned copy; the SIMD backend runs a loop of its own since O8, D3572, amending D841), and a gap above 10 % would be an open item",
+      "cycle_waiver": "the SIMD path is slower than its scalar on `cortex-a72` and faster on `cortex-a76` since step 2 of O8: 222.01 / 157.64 against 216.21 / 183.98 cycles per symbol (`cortex-a72` / `cortex-a76`, 1.03 / 0.86, CI run 48992642031, D3574): the lane moves between the vector step and the scalar tracker cost more on `cortex-a72`; tried: the step on `f32` components (slower on `cortex-a72`, D3573); switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO8-2"
     },
     "simd128": {
       "status": "info",
-      "waiver": "`equalize` (`C32`, 11 taps, QPSK, the block defaults): VOLK's wasm32 build holds only the `generic` protokernels, so there is no SIMD library reference at `simd128`; the comparison is our own scalar, reported as information; the scalar GNU Radio reference is `equalize_scalar` (D823, D838)"
+      "waiver": "`equalize` (`C32`, 11 taps, QPSK, the block defaults): VOLK's wasm32 build holds only the `generic` protokernels, so there is no SIMD library reference at `simd128`; the comparison is our own scalar, reported as information; the scalar GNU Radio reference is `equalize_scalar` (D823, D838)",
+      "cycle_waiver": "the SIMD path is within 5 % of its scalar at `simd128` but slower on a model since step 2 of O8: 125.79 / 116.40 against 125.34 / 112.14 cycles per symbol on `znver3` / `alderlake` (1.004 / 1.04, CI run 48992642031, D3574): Cranelift's code of the update loop and of the step; tried: the step on vectors (slower), the update fused with the next filter (D3573); switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO8-3"
     }
   },
   "equalize_scalar": {
@@ -6776,11 +6779,13 @@
     },
     "neon": {
       "status": "info",
-      "waiver": "`equalize_qam16` (`C32`, 11 taps, the constellation `qam16` of M44, the block defaults otherwise): the comparison at the levels with SIMD is GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a `constellation_rect` with VOLK's dispatcher (the dot products of the level: `volk_32fc_x2_dot_prod_32fc_a` with the aligned tap copies of `fir_filter`, `volk_32fc_x2_conjugate_dot_prod_32fc`; `benches/refs/gr-equalizer.c` and `gr-constellation.c` built with `-DSDRK_GR_VOLK`, issue #169); our scalar is information. It is `info` because the loops are different work (GNU Radio updates every tap in every aligned copy; the SIMD backend runs a loop of its own since O8, D3572, amending D841), and a gap above 10 % would be an open item"
+      "waiver": "`equalize_qam16` (`C32`, 11 taps, the constellation `qam16` of M44, the block defaults otherwise): the comparison at the levels with SIMD is GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` on a `constellation_rect` with VOLK's dispatcher (the dot products of the level: `volk_32fc_x2_dot_prod_32fc_a` with the aligned tap copies of `fir_filter`, `volk_32fc_x2_conjugate_dot_prod_32fc`; `benches/refs/gr-equalizer.c` and `gr-constellation.c` built with `-DSDRK_GR_VOLK`, issue #169); our scalar is information. It is `info` because the loops are different work (GNU Radio updates every tap in every aligned copy; the SIMD backend runs a loop of its own since O8, D3572, amending D841), and a gap above 10 % would be an open item",
+      "cycle_waiver": "the SIMD path is slower than its scalar on `cortex-a72` and faster on `cortex-a76` since step 2 of O8: 228.52 / 164.15 against 221.29 / 184.09 cycles per symbol (`cortex-a72` / `cortex-a76`, 1.03 / 0.89, CI run 48992642031, D3574): the lane moves between the vector step and the scalar tracker cost more on `cortex-a72`; tried: the step on `f32` components (slower on `cortex-a72`, D3573); switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO8-2"
     },
     "simd128": {
       "status": "info",
-      "waiver": "`equalize_qam16` (`C32`, 11 taps, the constellation `qam16` of M44, the block defaults otherwise): VOLK's wasm32 build holds only the `generic` protokernels, so there is no SIMD library reference at `simd128`; the comparison is our own scalar, reported as information; the scalar GNU Radio reference is `equalize_qam16_scalar` (D823, D838)"
+      "waiver": "`equalize_qam16` (`C32`, 11 taps, the constellation `qam16` of M44, the block defaults otherwise): VOLK's wasm32 build holds only the `generic` protokernels, so there is no SIMD library reference at `simd128`; the comparison is our own scalar, reported as information; the scalar GNU Radio reference is `equalize_qam16_scalar` (D823, D838)",
+      "cycle_waiver": "the SIMD path is within 5 % of its scalar at `simd128` but slower on a model since step 2 of O8: 128.08 / 117.49 against 128.94 / 112.10 cycles per symbol on `znver3` / `alderlake` (0.99 / 1.05, CI run 48992642031, D3574): Cranelift's code of the update loop and of the step; tried: the step on vectors (slower), the update fused with the next filter (D3573); switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO8-3"
     }
   },
   "equalize_qam16_scalar": {
@@ -6899,7 +6904,8 @@
     },
     "simd128": {
       "status": "info",
-      "waiver": "`equalize_qam64` (`C32`, 11 taps, the constellation `qam64` of M44, the block defaults otherwise): VOLK's wasm32 build holds only the `generic` protokernels, so there is no SIMD library reference at `simd128`; the comparison is our own scalar, reported as information; the scalar GNU Radio reference is `equalize_qam64_scalar` (D823, D838)"
+      "waiver": "`equalize_qam64` (`C32`, 11 taps, the constellation `qam64` of M44, the block defaults otherwise): VOLK's wasm32 build holds only the `generic` protokernels, so there is no SIMD library reference at `simd128`; the comparison is our own scalar, reported as information; the scalar GNU Radio reference is `equalize_qam64_scalar` (D823, D838)",
+      "cycle_waiver": "the SIMD path is within 5 % of its scalar at `simd128` but slower on a model since step 2 of O8: 130.14 / 123.36 against 125.92 / 128.71 cycles per symbol on `znver3` / `alderlake` (1.03 / 0.96, CI run 48992642031, D3574): Cranelift's code of the update loop and of the step; tried: the step on vectors (slower), the update fused with the next filter (D3573); switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO8-3"
     }
   },
   "equalize_qam64_scalar": {
@@ -7057,7 +7063,8 @@
     },
     "sse4.2": {
       "status": "info",
-      "waiver": "`equalize_qam256` (`C32`, 11 taps, the constellation `qam256` of M44.2, the block defaults otherwise) has no SIMD library reference (D823, D838, D1210): the C translation of GNU Radio's `linear_equalizer` on a `constellation_rect` (`benches/refs/gr-constellation.c`) runs VOLK's generic dot products, the scalar reference of `equalize_qam256_scalar`; the SIMD backend runs a loop of its own since O8 (D3572, amending D841), and the comparison is our own scalar, reported as information"
+      "waiver": "`equalize_qam256` (`C32`, 11 taps, the constellation `qam256` of M44.2, the block defaults otherwise) has no SIMD library reference (D823, D838, D1210): the C translation of GNU Radio's `linear_equalizer` on a `constellation_rect` (`benches/refs/gr-constellation.c`) runs VOLK's generic dot products, the scalar reference of `equalize_qam256_scalar`; the SIMD backend runs a loop of its own since O8 (D3572, amending D841), and the comparison is our own scalar, reported as information",
+      "cycle_waiver": "slower than its scalar on the reference model since step 2 of O8: 159.79 / 155.62 against 159.18 / 158.86 cycles per symbol on `skylake` / `znver2` (1.004 / 0.98, CI run 48992642031, D3574): the grid decision of `Qam::decide` on the chain through the step and the tracker leaves no margin on `skylake`; tried: the step on vectors, the fused pass (D3573); switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO8-1"
     },
     "avx2": {
       "status": "info",
@@ -7073,7 +7080,8 @@
     },
     "neon": {
       "status": "info",
-      "waiver": "`equalize_qam256` (`C32`, 11 taps, the constellation `qam256` of M44.2, the block defaults otherwise) has no SIMD library reference (D823, D838, D1210): the C translation of GNU Radio's `linear_equalizer` on a `constellation_rect` (`benches/refs/gr-constellation.c`) runs VOLK's generic dot products, the scalar reference of `equalize_qam256_scalar`; the SIMD backend runs a loop of its own since O8 (D3572, amending D841), and the comparison is our own scalar, reported as information"
+      "waiver": "`equalize_qam256` (`C32`, 11 taps, the constellation `qam256` of M44.2, the block defaults otherwise) has no SIMD library reference (D823, D838, D1210): the C translation of GNU Radio's `linear_equalizer` on a `constellation_rect` (`benches/refs/gr-constellation.c`) runs VOLK's generic dot products, the scalar reference of `equalize_qam256_scalar`; the SIMD backend runs a loop of its own since O8 (D3572, amending D841), and the comparison is our own scalar, reported as information",
+      "cycle_waiver": "the SIMD path is slower than its scalar on `cortex-a72` and faster on `cortex-a76` since step 2 of O8: 275.76 / 178.21 against 252.46 / 186.09 cycles per symbol (`cortex-a72` / `cortex-a76`, 1.09 / 0.96, CI run 48992642031, D3574): the lane moves between the vector step and the scalar tracker cost more on `cortex-a72`, and the grid decision goes from the lanes to `Qam::decide` and back; tried: the step on `f32` components (slower on `cortex-a72`, D3573); switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO8-2"
     },
     "simd128": {
       "status": "info",
@@ -7133,7 +7141,8 @@
     },
     "neon": {
       "status": "info",
-      "waiver": "`equalize_qam1024` (`C32`, 11 taps, the constellation `qam1024` of M44.2, the block defaults otherwise) has no SIMD library reference (D823, D838, D1210): the C translation of GNU Radio's `linear_equalizer` on a `constellation_rect` (`benches/refs/gr-constellation.c`) runs VOLK's generic dot products, the scalar reference of `equalize_qam256_scalar` (the same loop with another grid decision, D1524); the SIMD backend runs a loop of its own since O8 (D3572, amending D841), and the comparison is our own scalar, reported as information"
+      "waiver": "`equalize_qam1024` (`C32`, 11 taps, the constellation `qam1024` of M44.2, the block defaults otherwise) has no SIMD library reference (D823, D838, D1210): the C translation of GNU Radio's `linear_equalizer` on a `constellation_rect` (`benches/refs/gr-constellation.c`) runs VOLK's generic dot products, the scalar reference of `equalize_qam256_scalar` (the same loop with another grid decision, D1524); the SIMD backend runs a loop of its own since O8 (D3572, amending D841), and the comparison is our own scalar, reported as information",
+      "cycle_waiver": "the SIMD path is slower than its scalar on `cortex-a72` and faster on `cortex-a76` since step 2 of O8: 275.76 / 178.21 against 252.46 / 186.09 cycles per symbol (`cortex-a72` / `cortex-a76`, 1.09 / 0.96, CI run 48992642031, D3574): the lane moves between the vector step and the scalar tracker cost more on `cortex-a72`, and the grid decision goes from the lanes to `Qam::decide` and back; tried: the step on `f32` components (slower on `cortex-a72`, D3573); switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO8-2"
     },
     "simd128": {
       "status": "info",

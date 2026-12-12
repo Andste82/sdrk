@@ -2,7 +2,7 @@
 
 > Plan: [O7](O7-simd-paths.md) (decision D3539: IO7-8 a round of its own) · Open item: IO7-8 ([open-items.md](../open-items.md))
 
-> **Status: in progress (2026-12-12)**, the maintainer's go of 2026-12-12 ("1 ja, 2 ja" to "#256 mergen und O8 starten?"). Step 1 done (D3570, D3571). Steps 2 and 3 done (D3572, D3573): a SIMD loop of its own at every level, bit-exact, the switch removed; the [result of step 2](#result-of-step-2-d3573); three levels still slower than the scalar on a model (IO8-1 `sse4.2`, IO8-2 `neon` on `cortex-a72`, IO8-3 `simd128`). Steps 4 (the full measurement, records, waivers, IO7-8) and 5 open. Decision numbers D3570 to D3619, open items IO8-1 …. No seeds.
+> **Status: in progress (2026-12-12)**, the maintainer's go of 2026-12-12 ("1 ja, 2 ja" to "#256 mergen und O8 starten?"). Step 1 done (D3570, D3571). Steps 2 and 3 done (D3572, D3573): a SIMD loop of its own at every level, bit-exact, the switch removed; the [result of step 2](#result-of-step-2-d3573); three levels still slower than the scalar on a model (IO8-1 `sse4.2`, IO8-2 `neon` on `cortex-a72`, IO8-3 `simd128`). Step 4 done (D3574, CI run 48992642031): the complete measurement merged, the same figures as step 2, nine `cycle_waiver`s naming IO8-1 to IO8-3, IO7-8 closed; the [result of step 4](#result-of-step-4-d3574). Step 5 (review, PR) open. Decision numbers D3570 to D3619, open items IO8-1 …. No seeds.
 
 ## Goal
 
@@ -215,6 +215,52 @@ Remarks:
 - `avx2-runtime` is within 2.5 % of `avx2` on every entry.
 - The forms tried and the reasons for the choices are in D3573: the fused pass of the plan was slower at every level and is removed.
 - The composites gain: `qam_demod_block` per input sample, main → now, `sse2` 111.45 / 101.24 → 107.95 / 99.13, `avx2` 62.73 / 65.74 → 59.31 / 61.34.
+
+## Result of step 4 (D3574)
+
+Cycles per symbol, whole-loop, the complete measurement of every entry at every level, CI run 48992642031 (head 563ea4b5; the reproduction of `costas` at `neon` 86.13 / 54.10 passed), merged into `benches/results/cycles`. Reference model / counter model; "before" is main 1824686f, where the SIMD entry ran the scalar's loop; the ratio is SIMD now over scalar.
+
+| Entry | Level | Models | SIMD before (= scalar) | SIMD now | Scalar | Ratio | D321 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `equalize` | `sse2` | skylake / znver2 | 160.50 / 156.20 | 149.08 / 153.15 | 160.50 / 156.20 | 0.93 / 0.98 | pass |
+| `equalize` | `sse4.2` | skylake / znver2 | 135.40 / 133.75 | 143.02 / 147.12 | 135.40 / 133.75 | 1.06 / 1.10 | waiver, IO8-1 |
+| `equalize` | `avx2` | znver3 / alderlake | 111.94 / 115.97 | 96.30 / 88.59 | 111.94 / 115.97 | 0.86 / 0.76 | pass |
+| `equalize` | `avx512` | znver4 / sapphirerapids | 104.01 / 110.71 | 82.33 / 88.58 | 104.01 / 110.71 | 0.79 / 0.80 | pass |
+| `equalize` | `neon` | cortex-a72 / cortex-a76 | 216.21 / 183.98 | 222.01 / 157.64 | 216.21 / 183.98 | 1.03 / 0.86 | waiver, IO8-2 |
+| `equalize` | `simd128` | znver3 / alderlake | 125.34 / 112.14 | 125.79 / 116.40 | 125.34 / 112.14 | 1.004 / 1.04 | waiver, IO8-3 |
+| `equalize_qam16` | `sse2` | skylake / znver2 | 175.46 / 168.17 | 150.82 / 154.73 | 175.46 / 168.17 | 0.86 / 0.92 | pass |
+| `equalize_qam16` | `sse4.2` | skylake / znver2 | 149.09 / 146.32 | 146.77 / 142.59 | 149.09 / 146.32 | 0.98 / 0.97 | pass |
+| `equalize_qam16` | `avx2` | znver3 / alderlake | 122.03 / 125.05 | 96.87 / 92.64 | 122.03 / 125.05 | 0.79 / 0.74 | pass |
+| `equalize_qam16` | `avx512` | znver4 / sapphirerapids | 110.35 / 121.85 | 83.31 / 91.08 | 110.35 / 121.85 | 0.75 / 0.75 | pass |
+| `equalize_qam16` | `neon` | cortex-a72 / cortex-a76 | 221.29 / 184.09 | 228.52 / 164.15 | 221.29 / 184.09 | 1.03 / 0.89 | waiver, IO8-2 |
+| `equalize_qam16` | `simd128` | znver3 / alderlake | 128.94 / 112.10 | 128.08 / 117.49 | 128.94 / 112.10 | 0.993 / 1.05 | waiver, IO8-3 |
+| `equalize_qam64` | `sse2` | skylake / znver2 | 189.61 / 180.29 | 153.81 / 157.72 | 189.61 / 180.29 | 0.81 / 0.87 | pass |
+| `equalize_qam64` | `sse4.2` | skylake / znver2 | 167.15 / 157.84 | 147.77 / 145.58 | 167.15 / 157.84 | 0.88 / 0.92 | pass |
+| `equalize_qam64` | `avx2` | znver3 / alderlake | 147.07 / 139.13 | 100.53 / 97.93 | 147.07 / 139.13 | 0.68 / 0.70 | pass |
+| `equalize_qam64` | `avx512` | znver4 / sapphirerapids | 124.34 / 135.92 | 87.82 / 95.11 | 124.34 / 135.92 | 0.71 / 0.70 | pass |
+| `equalize_qam64` | `neon` | cortex-a72 / cortex-a76 | 244.37 / 189.01 | 235.30 / 174.86 | 244.37 / 189.01 | 0.96 / 0.93 | pass |
+| `equalize_qam64` | `simd128` | znver3 / alderlake | 125.92 / 128.71 | 130.14 / 123.36 | 125.92 / 128.71 | 1.03 / 0.96 | waiver, IO8-3 |
+| `equalize_qam256` | `sse2` | skylake / znver2 | 181.95 / 177.05 | 165.89 / 169.70 | 181.95 / 177.05 | 0.91 / 0.96 | pass |
+| `equalize_qam256` | `sse4.2` | skylake / znver2 | 159.18 / 158.86 | 159.79 / 155.62 | 159.18 / 158.86 | 1.004 / 0.98 | waiver, IO8-1 |
+| `equalize_qam256` | `avx2` | znver3 / alderlake | 142.06 / 134.12 | 112.30 / 105.76 | 142.06 / 134.12 | 0.79 / 0.79 | pass |
+| `equalize_qam256` | `avx512` | znver4 / sapphirerapids | 125.31 / 132.91 | 98.36 / 102.96 | 125.31 / 132.91 | 0.78 / 0.77 | pass |
+| `equalize_qam256` | `neon` | cortex-a72 / cortex-a76 | 252.46 / 186.09 | 275.76 / 178.21 | 252.46 / 186.09 | 1.09 / 0.96 | waiver, IO8-2 |
+| `equalize_qam256` | `simd128` | znver3 / alderlake | 149.03 / 123.19 | 146.14 / 121.42 | 149.03 / 123.19 | 0.98 / 0.99 | pass |
+| `equalize_qam1024` | `sse2` | skylake / znver2 | 181.95 / 177.05 | 165.88 / 169.69 | 181.95 / 177.05 | 0.91 / 0.96 | pass |
+| `equalize_qam1024` | `sse4.2` | skylake / znver2 | 159.18 / 158.86 | 156.80 / 154.61 | 159.18 / 158.86 | 0.99 / 0.97 | pass |
+| `equalize_qam1024` | `avx2` | znver3 / alderlake | 142.06 / 134.12 | 112.30 / 105.76 | 142.06 / 134.12 | 0.79 / 0.79 | pass |
+| `equalize_qam1024` | `avx512` | znver4 / sapphirerapids | 125.31 / 132.91 | 98.36 / 102.96 | 125.31 / 132.91 | 0.78 / 0.77 | pass |
+| `equalize_qam1024` | `neon` | cortex-a72 / cortex-a76 | 252.46 / 186.09 | 275.76 / 178.21 | 252.46 / 186.09 | 1.09 / 0.96 | waiver, IO8-2 |
+| `equalize_qam1024` | `simd128` | znver3 / alderlake | 149.03 / 123.19 | 146.63 / 122.83 | 149.03 / 123.19 | 0.98 / 0.997 | pass |
+
+Remarks:
+
+- The figures are those of step 2 (run 48988427816) to the hundredth; no `_scalar` entry changed.
+- 21 of the 30 entries and levels pass D321 on both models; the nine others keep their best SIMD form with a `cycle_waiver` naming IO8-1 (`sse4.2`), IO8-2 (`neon` on `cortex-a72`) or IO8-3 (`simd128`).
+- Target (c): `equalize_qam64` at `avx2` 100.53 / 97.93, below 123.9 / 138.1.
+- Target (b): every `equalize*` entry is `info` against GNU Radio with VOLK and far below it (`avx2` `equalize` 96.30 / 88.59 against 1074.99 / 288.37, `neon` 222.01 / 157.64 against 329.80 / 359.68).
+- `avx2-runtime` within 2.5 % of `avx2` (`equalize` 96.86 / 90.97, `equalize_qam64` 101.22 / 99.57).
+- The composites per input sample, main → now: `qam_demod_block` `sse2` 111.45 / 101.24 → 107.95 / 99.13, `avx2` 62.73 / 65.74 → 59.31 / 61.34, `avx512` 58.85 / 59.47 → 55.25 / 55.33, `neon` 120.48 / 87.60 → 120.88 / 84.55 (`cortex-a72` follows IO8-2; `qam_demod_qam256_block` 125.59 → 127.90 there).
 
 ## Steps
 

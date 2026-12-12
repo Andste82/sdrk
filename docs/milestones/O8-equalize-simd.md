@@ -2,7 +2,7 @@
 
 > Plan: [O7](O7-simd-paths.md) (decision D3539: IO7-8 a round of its own) · Open item: IO7-8 ([open-items.md](../open-items.md))
 
-> **Status: specified (2026-12-12)**, waiting for the maintainer's go. Decision numbers D3570 to D3619, open items IO8-1 …. No seeds.
+> **Status: in progress (2026-12-12)**, the maintainer's go of 2026-12-12 ("1 ja, 2 ja" to "#256 mergen und O8 starten?"). Step 1 done (D3570, D3571): the [analysis](#analysis-step-1-d3570) of the scalar loop per level and the [plan of the SIMD form](#plan-of-the-simd-form-step-1-d3571); no kernel code yet. Steps 2 to 5 open. Decision numbers D3570 to D3619, open items IO8-1 …. No seeds.
 
 ## Goal
 
@@ -57,6 +57,126 @@ Cycles per symbol, reference model / counter model. The SIMD entry has the same 
 | simd128 | znver3 / alderlake | 125.34 / 112.14 | 128.94 / 112.10 | 125.92 / 128.71 | (our scalar) |
 
 The scalar entries at `scalar-a72` (378.85 to 402.94 against GNU Radio as plain C, IO6d-6) are not part of O8.
+
+## Analysis (step 1, D3570)
+
+**Method.** `cargo measure equalize` per level on main 1824686f (the code of the baseline; the commit after it changed only this file), locally, with `SDRK_MCA_DEBUG=2` (every simulated unit with its instructions), whole-loop mode, llvm-mca 23.1.1 with D942 and D3353. First the reproduction of `costas` at `neon`: 86.13 / 54.10, passed. The workload is the one of the baseline: 11 forward taps, no feedback taps, decision mode, so every entry runs the linear path of the scalar (`equalize_linear`: runs of 64 symbols on the split working copy, D840). The SIMD entry and its scalar run the same code at every level (D841), so the units below are those of both.
+
+The local totals differ from the CI baseline by up to 4 % at `avx2` (local `equalize` 107.88 / 108.02, CI 111.94 / 115.97; `equalize_qam64` 145.02 / 144.08, CI 147.07 / 139.13); at the other levels by at most 1.3 %. The split below is from the local runs; the judged figures stay those of CI.
+
+The units are the whole-loop regions of llvm-mca: each loop path, simulated back to back with itself, weighted by how often it runs per symbol. The symbol path is one region per symbol (the filter, the step, the 8-lane body of the weight update at `avx2` and `avx512`); the weight update outside it is a loop of its own.
+
+### Where the cycles go: `equalize` (QPSK)
+
+Cycles per symbol, whole-loop, local runs.
+
+| Part | sse2 `skylake` | sse2 `znver2` | sse4.2 `skylake` | sse4.2 `znver2` | avx2 `znver3` | avx2 `alderlake` | avx512 `znver4` | avx512 `sapphirerapids` | neon `cortex-a72` | neon `cortex-a76` | simd128 `znver3` | simd128 `alderlake` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Symbol path | 103.13 | 96.12 | 94.16 | 90.14 | 70.17 | 72.28 | 69.17 | 77.22 | 130.09 | 108.03 | 83.84 | 69.17 |
+| Weight update loop | 46.83 | 45.78 | 26.37 | 28.29 | 26.48 | 26.72 | 26.48 | 26.04 | 54.39 | 48.27 | 24.33 | 25.14 |
+| History insert of a run | 4.06 | 5.32 | 4.39 | 5.32 | 5.06 | 3.77 | 1.07 | 1.24 | 6.72 | 8.04 | 5.53 | 5.53 |
+| Window powers of a run | 3.19 | 3.88 | 3.19 | 3.88 | 2.08 | 1.30 | 2.08 | 1.30 | 9.71 | 11.05 | 4.81 | 5.83 |
+| Steps `mu / (P + eps)` of a run | 1.65 | 2.28 | 1.66 | 2.09 | 1.40 | 1.97 | in the rest | in the rest | 11.03 | 4.53 | 2.29 | 2.40 |
+| Per-run code and the rest | 3.71 | 4.10 | 3.65 | 4.09 | 2.69 | 1.98 | 3.23 | 2.52 | 4.30 | 4.11 | 5.36 | 4.15 |
+| Total (local) | 162.57 | 157.48 | 133.42 | 133.81 | 107.88 | 108.02 | 102.03 | 108.32 | 216.24 | 184.03 | 126.16 | 112.22 |
+
+Remarks:
+
+- The weight update loop: at `sse2`, `sse4.2`, `neon` and `simd128` the update of the 12 padded taps is a vector loop of three iterations of four lanes outside the symbol path (51, 36, 33 and 41 instructions per iteration). At `avx2` and `avx512` the compiler vectorizes it with 8 lanes: one iteration of 8 lanes inside the symbol path and the 4 remaining lanes as a scalar loop of 4 iterations with a branch per component (`flush_denormal` as a compare and a jump, 37 instructions per iteration). That scalar remainder costs 26 cycles per symbol, a quarter of the total.
+- At `sse2` the update loop takes 15.6 cycles per iteration: SSE2 has no unsigned maximum, so the finite test of the scalar (`not_finite_acc`, D1417, one form since O6b) is emulated with `pxor`, `pcmpgtd` and a blend per component and lane.
+- At `avx512` the history insert is vectorized (gathers and `vpermps`, 8 symbols per iteration, a scalar rest); the steps are among the units below the 99 % coverage.
+- At `neon` the divisions of the steps cost 11.03 cycles on `cortex-a72` (vector `fdiv`, 44.13 cycles per four steps) and 4.53 on `cortex-a76`; the window powers 9.71 / 11.05.
+
+### The symbol path by part
+
+Each part's instructions simulated alone (back to back with themselves; the parts overlap in the path, so the column does not add up to the path).
+
+| Part | neon instructions | neon `cortex-a72` | neon `cortex-a76` | avx2 instructions | avx2 `znver3` | avx2 `alderlake` | sse2 instructions | sse2 `skylake` | sse2 `znver2` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Filter (two passes of 12 lanes, the tree of each part) | 85 | 57.12 | 39.08 | 80 | 15.15 | 17.17 | 103 | 19.69 | 27.39 |
+| Step: finite tests, phase, derotation, decision, `mse`, error, `g`, tracker | 132 | 46.84 | 50.57 | 148 | 49.51 | 59.57 | 166 | 65.15 | 48.17 |
+| Update: the 8-lane body (`avx2`), the reduction of the finite test (`sse2`) | — | — | — | 62 | 12.94 | 12.60 | 56 | 11.35 | 14.54 |
+| Output, mode, loop control | 22 | 8.05 | 8.03 | 13 | 2.54 | 2.42 | — | — | — |
+| The path (as one region) | 269 | 130.09 | 108.03 | 336 | 70.17 | 72.28 | 357 | 103.13 | 96.12 |
+
+Remarks:
+
+- The step's figure is the sum of its parts; at `avx2` its `mse` part alone reads 25.05 / 30.12, the chain through the stored `mse`, which the path hides.
+- The QPSK symbol path is close to its port bound at `neon` (efficiency 0.84 / 0.95), `avx2` (0.81 / 0.85) and on `znver2` (0.96), so instructions count there; less so at `avx512` (0.79 / 0.72) and on `skylake` (0.62 at `sse2`, 0.64 at `sse4.2`), where the chain from symbol to symbol shows. The 64-QAM path is latency-bound (below).
+- The filter is two passes of 4-lane vectors on every level, `avx2` and `avx512` included (`xmm`): per part a block loop of one iteration, the half block, then the tree of that part alone (two shuffles and two additions per part at `avx2`, three `dup` and three additions per part at `neon`).
+
+### The decision: the symbol path per constellation
+
+Cycles per symbol of the symbol path, whole-loop, local runs.
+
+| Level | Models | QPSK | 16-QAM | 64-QAM |
+| --- | --- | --- | --- | --- |
+| sse2 | `skylake` | 103.13 | 112.16 | 131.16 |
+| sse2 | `znver2` | 96.12 | 108.11 | 119.14 |
+| sse4.2 | `skylake` | 94.16 | 108.17 | 128.16 |
+| sse4.2 | `znver2` | 90.14 | 101.15 | 115.64 |
+| avx2 | `znver3` | 70.17 | 79.18 | 107.16 |
+| avx2 | `alderlake` | 72.28 | 86.24 | 108.22 |
+| avx512 | `znver4` | 69.17 | 74.19 | 89.68 |
+| avx512 | `sapphirerapids` | 77.22 | 83.25 | 101.26 |
+| neon | `cortex-a72` | 130.09 | 134.09 | 157.09 |
+| neon | `cortex-a76` | 108.03 | 107.05 | 112.06 |
+| simd128 | `znver3` | 83.84 | 88.19 | 85.17 |
+| simd128 | `alderlake` | 69.17 | 70.33 | 86.83 |
+
+Remarks:
+
+- 64-QAM (the table form `Qam64Table` on every target since O6b): per component `max`, `min`, a conversion to an integer and a table load, on the chain from one symbol to the next; the path is latency-bound (`avx2` 107.16 cycles against a port bound of 63.00). This is the loss of O6b at `avx2` (123.9 / 138.1 before, D1602).
+- 16-QAM at `sse2`: the selects of `Qam16Decide` compile to data-dependent branches (ten paths of 4 % to 17 % of the symbols); llvm-mca does not price their mispredictions (D1611).
+- QPSK at `simd128`: Cranelift compiles the two sign decisions to branches (four paths of about 25 % each), mispredicted on random symbols; the same costs are not in the cycles.
+- The decision alone (simulated as above): `neon` QPSK with the derotation 18 instructions, 6.07 / 6.04 cycles; 16-QAM 13 instructions, 13.02 / 9.02; 64-QAM 27 instructions, 25.11 / 13.07.
+
+### What the compiler vectorizes
+
+| Step | `sse2` | `sse4.2` | `avx2` | `avx512` | `neon` | `simd128` |
+| --- | --- | --- | --- | --- | --- | --- |
+| Filter | 4 lanes, two passes | 4 lanes, two passes | 4 lanes (`xmm`), two passes | 4 lanes (`xmm`), two passes | 4 lanes, two passes | 4 lanes, two passes |
+| Tree | per part | per part | per part | per part | per part | per part |
+| Weight update | 4-lane loop, emulated unsigned maximum | 4-lane loop | 8 lanes, scalar remainder with branches | 8 lanes, scalar remainder with branches | 4-lane loop | 4-lane loop |
+| Window powers of a run | across windows | across windows | across windows | across windows | across windows | across windows |
+| Steps of a run | 4-lane divisions | 4-lane divisions | 8-lane divisions | in the rest | 4-lane divisions | 4-lane divisions |
+| History insert | scalar | scalar | scalar | 8 lanes (gathers) | scalar | scalar |
+| Phase, derotation, decision, `mse`, error, tracker | scalar | scalar | scalar | scalar | scalar | scalar |
+| History move (once per run) | `memmove` | `memmove` | `memmove` | `memmove` | `memmove` | `memmove` |
+
+### What the contract allows and what it costs
+
+- **The chain from symbol to symbol is the algorithm, not the contract:** the weights of symbol `k + 1` depend on `g` of symbol `k`, and its output on those weights. At `avx2` the chain is about 55 cycles on `znver3` (an estimate: the sum of the latencies of its operations) (`g` → product → difference → `flush_denormal` → product with the window → partial sum → tree → derotation → decision → error → `g`). Every form must run it in order.
+- **Step 4 (the window power in ascending order from `+0.0`)** forbids a sliding sum (`P + |x_new|² - |x_old|²`), but the scalar already computes all windows of a run side by side (D840), vectorized across windows: 2.08 to 3.88 cycles per symbol on x86, 4.81 / 5.83 at `simd128`, 9.71 / 11.05 at `neon`. A sliding form would save at most these figures less about two operations per symbol; at `neon` at most 5 % of the total, elsewhere at most 4 %. Not a blocker of the targets; no open item now (one is opened if step 2 shows otherwise).
+- **The division `mu / (P + 1e-6)`** has no bit-exact cheaper form; the scalar already divides 4 or 8 steps per instruction once per run. Its cost at `neon` `cortex-a72` (11.03) is the price of the contract; not a blocker.
+- **The order of `dot_complex`** (element `i` to partial sum `i mod 8`, the tree) is no obstacle: 8 lanes at `avx2` are exactly the eight partial sums, 4 lanes are half of them, and the tree of both parts can run in one vector.
+
+## Plan of the SIMD form (step 1, D3571)
+
+The SIMD path is its own code in `crates/backends/sdrk-backend-simd/src/equalize.rs`: the linear path (`M = 0`) in runs of 64 symbols on a split working copy as the scalar (the same arithmetic per symbol, so the same bits), the joint path (`M > 0`) and the blind start of the square grids. The scalar code stays as it is; from `sdrk-core` only shared helpers are exposed with their code unchanged (the table pair of the tracker `interp_f32_pair` or its table, `integrate`, `phase_step_f32`, `not_finite`, `flush_denormal`, `Qam` levels and thresholds, the constants), never `step`, `step_mma`, `update_split`, `dot_split`, the loops or `Equalize for Scalar`. Every form is checked bit for bit against the scalar and `Reference` at every level (natively, `neon` under QEMU, `simd128` under wasmtime, `avx512` under SDE).
+
+**The common form (every level):**
+
+1. **The update fused with the next filter.** One pass over the padded taps computes for symbol `k` the new weights `w' = flush_denormal(w - g conj(x_k))` (masked to `+0` on the padding), stores them, and adds the products `w' x_(k+1)` of the next window (one element further, the same history) to the eight partial sums of symbol `k + 1`. Each operation is the scalar's, so the bits are those of the update followed by the filter; the weights are loaded once instead of twice and the loop control and the separate update loop disappear (the update loop is 24 to 54 cycles per symbol now, the filter 80 to 103 instructions). A symbol without an update (`g` not finite, a silent window, a non-finite input or output) runs the plain filter pass; an update with a non-finite weight restores the start weights and runs the plain filter of the next symbol again (the rare path of D806).
+2. **The tree of both parts in one vector:** the partial sums of the real and the imaginary part side by side, `s[k] = a[k] + a[k + 4]`, `t[k] = s[k] + s[k + 2]`, `t[0] + t[1]` for both parts with two shuffles and three additions in all (now per part).
+3. **The step on vectors of the two components** where it pays (by cycles per level): the derotation and the rotation of the error as products of `(re, im)` with `(c, c)` and the swapped vector with `(s, -s)` (`x - y` is `x + (-y)` exactly, `(-a) b` is `-(a b)`), the decision per component in lanes, `ed`, `g = m e`. `mse` and the tracker stay serial (a recursion, D608) with the shared helpers of `costas`.
+4. **The finite test of the update** as an or of lane compares of the magnitude bits against `0x7f7f_ffff` (no unsigned maximum; the same outcome as `not_finite_acc`), one test per symbol.
+5. **The start of a run** (insert, window powers, steps) in explicit vectors of the level, in the order of the contract.
+
+**Per level:**
+
+| Level | Lanes of the fused pass | 16-QAM decision | 64-QAM decision | Finite test | Expected gain (where from) |
+| --- | --- | --- | --- | --- | --- |
+| `sse2` | 4 (`f32x4`, three blocks for 12 taps) | branch-free selects: compares with `QAM16_T1..T3`, `and` / `andnot` / `or` | the index form of D1602 on lanes (`cvttps2dq` of the clamped `t`) and the select tree, the cheaper by cycles + mispredictions (D1611) | `pcmpgtd` on the magnitude bits | the update loop with its emulated maximum (46.83 / 45.78), the 16-QAM branches |
+| `sse4.2` | 4 | `blendvps` selects | the index form with `pshufb` on the level bytes or the select tree (D1611) | `pcmpgtd` + `ptest` | the update loop (26.37 / 28.29), the 64-QAM chain |
+| `avx2` | 8 (`ymm` = the eight partial sums) + 4 (`xmm`) for 12 taps | `vblendvps` selects | the index form with `vpermps` on the 8 levels (one instruction per lane vector) | `vpcmpgtd` + `vptest` | the scalar remainder of the update (26.48 / 26.72), the 64-QAM chain (107.16 / 108.22 symbol path); target `equalize_qam64` 123.9 / 138.1 or better |
+| `avx512` | 16 lanes with a mask for the products (12 taps in one `zmm`), the sums added per block in order (lanes 0 to 7, then 8 to 15) | mask selects | `vpermps` index form | mask compare | the scalar remainder of the update (26.48 / 26.04) |
+| `neon` | 4 | `fcmge` + `bsl` | `fcvtzu` of the clamped `t` and `tbl` on the level bytes, or the select tree | `cmhi` on the magnitude bits + `umaxv` once per symbol | instructions (throughput-bound on both models): the update loop (54.39 / 48.27), the filter's 85 instructions, the 64-QAM chain on `cortex-a72` |
+| `simd128` | 4 | `f32x4` compares + `v128.bitselect` | `i32x4.trunc_sat` of the clamped `t` and `i8x16.swizzle` on the level bytes, or the select tree | `i32x4.gt_u` + `v128.any_true` | the update loop (24.33 / 25.14), the branches of the QPSK and QAM decisions under Cranelift; no vector across a call (O5) |
+
+Written once against `fearless_simd` where its operations suffice (the 4-lane form of `sse2`, `sse4.2`, `neon` and `simd128`: the fused pass, the tree, the step on two lanes), with paths per level for the decisions, the finite test and the 8- and 16-lane forms of `avx2` and `avx512` (`fearless_simd::kernel!`, intrinsics only, no `asm!`). The PSK loop takes the decision per constellation as the scalar (one loop per decision type), the QAM loops one each.
+
+**Order of the work (step 2):** `avx2` first (the largest losses and target (c)), then `avx512`, `sse4.2`, `sse2`, `neon`, `simd128`; each level measured in CI against its scalar before the next. If a level cannot beat its scalar on both models after an honest attempt, its best real SIMD form stays with a `cycle_waiver` naming an IO8 item.
 
 ## Steps
 

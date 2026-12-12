@@ -1299,7 +1299,7 @@ mod x86 {
         /// `sapphirerapids`): the 512-bit `vshufps` within the 128-bit lanes and one `vpermpd`
         /// across them, 0.33 / 0.22, and the 256-bit `vpermt2ps`, 0.36 / 0.26: both slower than
         /// the scalar (0.25) on `znver4`. This form costs `sapphirerapids` (0.16 of the generic
-        /// code, 0.29 here; IO7-6). The same `re * re + im * im`, so the same bits.
+        /// code, 0.29 here; IO7-7). The same `re * re + im * im`, so the same bits.
         pub(super) fn mag_sq_f32_avx512(t: Avx512, input: &[f32], out: &mut [f32]) -> usize {
             steps!(input, out, 8, UNROLL, |i, o| {
                 let (a, b) = i.split_at(8);

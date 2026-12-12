@@ -36,8 +36,7 @@
 use bytemuck::cast_slice;
 use fearless_simd::{Simd as SimdToken, f32x4, f64x2, i32x4, mask32x4, prelude::*, u32x4};
 use sdrk_core::kernels::constellation::{
-    QAM16_LEVELS, QAM64_LEVELS, QAM64_SQRT_E, QAM256_LEVELS, QAM256_SQRT_E, QAM1024_LEVELS,
-    QAM1024_SQRT_E, Qam,
+    QAM16_LEVELS, QAM64_LEVELS, QAM64_SQRT_E, QAM256_LEVELS, QAM256_SQRT_E, Qam,
 };
 use sdrk_core::kernels::costas::{derotate, octant_point};
 use sdrk_core::kernels::equalize::{
@@ -96,6 +95,8 @@ pub(super) fn equalize(p: &mut EqualizeParts<'_>, input: &[C32], output: &mut [C
 
 /// The decision of one constellation, a type per loop.
 trait Dec: Copy {
+    /// Whether the decision is the grid of 256-QAM or 1024-QAM (see [`vector_step`]).
+    const GRID: bool = false;
     /// The CMA radius of the constant-modulus error: 1 for the PSK constellations; the square
     /// grids never run the constant-modulus branch (their blind symbols take the multi-modulus
     /// cost), their value is that of the scalar's loops.
@@ -223,8 +224,6 @@ impl Dec for Qam16Dec {
 const QAM64_HALF_SQRT_E: f32 = QAM64_SQRT_E * 0.5;
 /// `√E / 2` of 256-QAM, as for 64-QAM.
 const QAM256_HALF_SQRT_E: f32 = QAM256_SQRT_E * 0.5;
-/// `√E / 2` of 1024-QAM, as for 64-QAM.
-const QAM1024_HALF_SQRT_E: f32 = QAM1024_SQRT_E * 0.5;
 
 /// `t(v) = v (√E / 2) + m / 2` in `f32` with `h = √E / 2`, the argument of the grid decision
 /// of `Qam::decide` (16-QAM and 64-QAM: `+ 2` and `+ 4`).
@@ -302,8 +301,6 @@ const fn tree_level<const K: usize, const H: usize>(t: &[f32; K], stride: usize)
 const QAM64_T: [f32; 7] = grid_thresholds(QAM64_HALF_SQRT_E, 4.0);
 /// `t >= k` of the 256-QAM decision as `v >= QAM256_T[k - 1]`, `k` = 1 to 15.
 const QAM256_T: [f32; 15] = grid_thresholds(QAM256_HALF_SQRT_E, 8.0);
-/// `t >= k` of the 1024-QAM decision as `v >= QAM1024_T[k - 1]`, `k` = 1 to 31.
-const QAM1024_T: [f32; 31] = grid_thresholds(QAM1024_HALF_SQRT_E, 16.0);
 
 /// 64-QAM: the select tree of `Qam::decide` for both components in one vector, each test
 /// `t >= k` (`t = v (√E / 2) + 4`) as the equivalent `v >= QAM64_T[k - 1]` (no product and sum
@@ -351,20 +348,17 @@ fn halve<S: SimdToken, const N: usize, const H: usize>(
 
 /// 256-QAM: the select tree of the grid decision of `Qam::decide` (the level at the index
 /// `floor(clamp(t, 0, 15))`, `t = v (√E / 2) + 8`) for both components in one vector, each test
-/// `t >= k` as `v >= QAM256_T[k - 1]`, four levels of selects; NaN fails every test and takes
-/// level 0, as the index form of the scalar does.
+/// `t >= k` as `v >= QAM256_T[k - 1]`, four levels of selects (NaN fails every test and takes
+/// level 0, as the index form of the scalar does), at `sse2`, `sse4.2` and `avx512`; at the
+/// other levels the shared rule `Qam::decide` through the lanes, the faster there (CI run
+/// 48999590665, D3575).
 #[derive(Clone, Copy)]
 struct Qam256Dec;
 
-impl Dec for Qam256Dec {
+impl Qam256Dec {
+    /// The select tree.
     #[inline(always)]
-    fn r2(self) -> f32 {
-        const R2: f32 = Qam::Qam256.cma_r2() as f32;
-        R2
-    }
-
-    #[inline(always)]
-    fn decide_v<S: SimdToken>(self, simd: S, v: f32x4<S>) -> f32x4<S> {
+    fn tree<S: SimdToken>(simd: S, v: f32x4<S>) -> f32x4<S> {
         const T0: [f32; 8] = tree_level(&QAM256_T, 1);
         const T1: [f32; 4] = tree_level(&QAM256_T, 2);
         const T2: [f32; 2] = tree_level(&QAM256_T, 4);
@@ -378,12 +372,33 @@ impl Dec for Qam256Dec {
     }
 }
 
-/// 1024-QAM: the select tree of the grid decision as for 256-QAM (`t = v (√E / 2) + 16`,
-/// `floor(clamp(t, 0, 31))`), five levels of selects.
+impl Dec for Qam256Dec {
+    const GRID: bool = true;
+
+    #[inline(always)]
+    fn r2(self) -> f32 {
+        const R2: f32 = Qam::Qam256.cma_r2() as f32;
+        R2
+    }
+
+    #[inline(always)]
+    fn decide_v<S: SimdToken>(self, simd: S, v: f32x4<S>) -> f32x4<S> {
+        match lv(simd) {
+            Lv::Sse2 | Lv::Sse42 | Lv::Avx512 => Self::tree(simd, v),
+            Lv::Avx2 | Lv::Neon | Lv::Simd128 => pair(simd, Qam::Qam256.decide(lanes01(v))),
+        }
+    }
+}
+
+/// 1024-QAM: the shared rule `Qam::decide` through the lanes at every level. The select tree of
+/// 256-QAM extended to five levels (31 thresholds, 32 levels) was slower at every level (CI run
+/// 48999590665, D3575).
 #[derive(Clone, Copy)]
 struct Qam1024Dec;
 
 impl Dec for Qam1024Dec {
+    const GRID: bool = true;
+
     #[inline(always)]
     fn r2(self) -> f32 {
         const R2: f32 = Qam::Qam1024.cma_r2() as f32;
@@ -392,18 +407,7 @@ impl Dec for Qam1024Dec {
 
     #[inline(always)]
     fn decide_v<S: SimdToken>(self, simd: S, v: f32x4<S>) -> f32x4<S> {
-        const T0: [f32; 16] = tree_level(&QAM1024_T, 1);
-        const T1: [f32; 8] = tree_level(&QAM1024_T, 2);
-        const T2: [f32; 4] = tree_level(&QAM1024_T, 4);
-        const T3: [f32; 2] = tree_level(&QAM1024_T, 8);
-        const T4: [f32; 1] = tree_level(&QAM1024_T, 16);
-        let l = splat_all(simd, QAM1024_LEVELS);
-        let q = halve(simd, v, &l, &T0);
-        let q = halve(simd, v, &q, &T1);
-        let q = halve(simd, v, &q, &T2);
-        let q = halve(simd, v, &q, &T3);
-        let [d] = halve(simd, v, &q, &T4);
-        d
+        pair(simd, Qam::Qam1024.decide(lanes01(v)))
     }
 }
 
@@ -521,6 +525,64 @@ struct SteppedV<S: SimdToken> {
     g: Option<f32x4<S>>,
 }
 
+/// The SIMD level of a token, for the forms chosen per level by cycles.
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[allow(
+    dead_code,
+    reason = "each target constructs only the levels of its architecture"
+)]
+enum Lv {
+    Sse2,
+    Sse42,
+    Avx2,
+    Avx512,
+    Neon,
+    Simd128,
+}
+
+/// The level of `simd` (the strongest first: the accessors of a weaker level also answer for a
+/// stronger one).
+#[inline(always)]
+fn lv<S: SimdToken>(simd: S) -> Lv {
+    let level = simd.level();
+    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+    {
+        if level.as_avx512().is_some() {
+            Lv::Avx512
+        } else if level.as_avx2().is_some() {
+            Lv::Avx2
+        } else if level.as_sse4_2().is_some() {
+            Lv::Sse42
+        } else {
+            Lv::Sse2
+        }
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        let _ = level;
+        Lv::Neon
+    }
+    #[cfg(not(any(target_arch = "x86", target_arch = "x86_64", target_arch = "aarch64")))]
+    {
+        let _ = level;
+        Lv::Simd128
+    }
+}
+
+/// Whether the level runs the decision-mode step of the decision `K` on vectors ([`step_vec`])
+/// or on the two components as `f32` values ([`step`]), chosen per level by cycles: the
+/// vectors at `sse2`, `avx2` and `avx512`, and at `neon` for every decision but the grids of
+/// 256-QAM and 1024-QAM (D3575); the components at `sse4.2` and `simd128` (CI run
+/// 48981480055 against 48981189089; D3573, D3575).
+#[inline(always)]
+fn vector_step<S: SimdToken, K: Dec>(simd: S) -> bool {
+    match lv(simd) {
+        Lv::Sse2 | Lv::Avx2 | Lv::Avx512 => true,
+        Lv::Neon => !K::GRID,
+        Lv::Sse42 | Lv::Simd128 => false,
+    }
+}
+
 /// [`step`] of the linear path on vectors of the two components in decision mode, from the
 /// filter output `y = [y.re, y.im, y.re, y.im]` (finite), with `cv = [c, c, c, c]`,
 /// `sv = [s, -s, s, -s]` and `rev` the lanes reversed (`[im, re, im, re]`):
@@ -529,28 +591,6 @@ struct SteppedV<S: SimdToken> {
 /// products commute); the decision in lanes, `ed = z - d`, `e = ed cv - rev(ed) sv`, that is
 /// `(ed.re c - ed.im s, ed.im c + ed.re s)` = `ed e^(j theta)` of the contract, and `g = m e`;
 /// `mse` and the tracker from the lanes, as in [`step`]. CMA mode takes [`step`].
-/// Whether the level runs the decision-mode step on vectors ([`step_vec`]) or on the two
-/// components as `f32` values ([`step`]), chosen per level by cycles: the vectors at `sse2`,
-/// `avx2`, `avx512` and `neon`, the components at `sse4.2` and `simd128` (CI run 48981480055
-/// against 48981189089).
-#[inline(always)]
-fn vector_step<S: SimdToken>(simd: S) -> bool {
-    let level = simd.level();
-    #[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
-    {
-        level.as_avx2().is_some() || level.as_sse4_2().is_none()
-    }
-    #[cfg(target_arch = "aarch64")]
-    {
-        level.as_neon().is_some()
-    }
-    #[cfg(not(any(target_arch = "x86", target_arch = "x86_64", target_arch = "aarch64")))]
-    {
-        let _ = level;
-        false
-    }
-}
-
 #[inline(always)]
 fn step_vec<S: SimdToken, K: Dec>(
     simd: S,
@@ -560,7 +600,7 @@ fn step_vec<S: SimdToken, K: Dec>(
     forward: f32,
     m: f32,
 ) -> Result<SteppedV<S>> {
-    if *p.mode == EqMode::Cma || !vector_step(simd) {
+    if *p.mode == EqMode::Cma || !vector_step::<S, K>(simd) {
         let mode = *p.mode;
         let st = step(simd, p, k, mode, lanes01(y), forward, m)?;
         return Ok(SteppedV {
@@ -924,21 +964,16 @@ fn update<S: SimdToken>(
     let (wr4, _) = wr.get_mut(..lanes)?.as_chunks_mut::<QUAD>();
     let (wi4, _) = wi.get_mut(..lanes)?.as_chunks_mut::<QUAD>();
     let (m4, _) = mask.get(..lanes)?.as_chunks::<QUAD>();
-    // The quads of taps only take no mask (an `and` with all ones); the last quad with padding
-    // takes the mask of the taps.
-    let full = n / QUAD;
-    let all = u32x4::splat(simd, u32::MAX);
+    // The mask on every quad: the quads of taps only without it (an `and` with all ones) were
+    // slower at `sse4.2`, `avx512`, `neon` and `simd128` and mixed at `sse2` and `avx2` (CI run
+    // 48999692287 against 48999590665, D3575).
     let quads = xr4
         .iter()
         .zip(xi4)
         .zip(wr4.iter_mut().zip(wi4.iter_mut()))
         .zip(m4);
-    for (q, (((xr, xi), (wr, wi)), m)) in quads.enumerate() {
-        let m = if q < full {
-            all
-        } else {
-            u32x4::simd_from(simd, *m)
-        };
+    for (((xr, xi), (wr, wi)), m) in quads {
+        let m = u32x4::simd_from(simd, *m);
         let x = (f32x4::simd_from(simd, *xr), f32x4::simd_from(simd, *xi));
         let wv = (f32x4::simd_from(simd, *wr), f32x4::simd_from(simd, *wi));
         let (nr, ni, b) = u.weights_checked(simd, x, wv, m);
@@ -1311,8 +1346,8 @@ mod tests {
     use sdrk_core::kernels::equalize::EqConstellation;
 
     use super::{
-        BpskDec, Dec, Psk8Dec, QAM16_T1, QAM16_T2, QAM16_T3, QAM64_T, QAM256_T, QAM1024_T,
-        Qam16Dec, Qam64Dec, Qam256Dec, Qam1024Dec, QpskDec, from_key,
+        BpskDec, Dec, Psk8Dec, QAM16_T1, QAM16_T2, QAM16_T3, QAM64_T, QAM256_T, Qam16Dec, Qam64Dec,
+        Qam256Dec, Qam1024Dec, QpskDec, from_key,
     };
     use crate::level::dispatch;
 
@@ -1332,7 +1367,6 @@ mod tests {
         for t in QAM64_T
             .into_iter()
             .chain(QAM256_T)
-            .chain(QAM1024_T)
             .chain([QAM16_T1, QAM16_T2, QAM16_T3, 0.0])
         {
             for k in key(t) - 2048..key(t) + 2048 {

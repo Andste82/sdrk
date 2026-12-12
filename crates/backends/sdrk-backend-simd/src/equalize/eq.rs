@@ -117,6 +117,18 @@ fn lanes01<S: SimdToken>(v: f32x4<S>) -> C32 {
     C32::new(re, im)
 }
 
+/// Every value of `v` splatted to a vector. No closure: with the level detected at run time
+/// a closure is compiled without the target features of the level, so the vector operations in
+/// it would stay calls.
+#[inline(always)]
+fn splat_all<S: SimdToken, const N: usize>(simd: S, v: [f32; N]) -> [f32x4<S>; N] {
+    let mut out = [f32x4::splat(simd, 0.0); N];
+    for (o, &l) in out.iter_mut().zip(&v) {
+        *o = f32x4::splat(simd, l);
+    }
+    out
+}
+
 /// `select(v >= c, a, b)` per lane (NaN fails the comparison).
 #[inline(always)]
 fn pick<S: SimdToken>(simd: S, v: f32x4<S>, c: f32, a: f32x4<S>, b: f32x4<S>) -> f32x4<S> {
@@ -193,7 +205,7 @@ impl Dec for Qam16Dec {
 
     #[inline(always)]
     fn decide_v<S: SimdToken>(self, simd: S, v: f32x4<S>) -> f32x4<S> {
-        let [l0, l1, l2, l3] = QAM16_LEVELS.map(|l| f32x4::splat(simd, l));
+        let [l0, l1, l2, l3] = splat_all(simd, QAM16_LEVELS);
         let lo = pick(simd, v, QAM16_T1, l1, l0);
         let hi = pick(simd, v, QAM16_T3, l3, l2);
         pick(simd, v, QAM16_T2, hi, lo)
@@ -271,7 +283,7 @@ impl Dec for Qam64Dec {
     #[inline(always)]
     fn decide_v<S: SimdToken>(self, simd: S, v: f32x4<S>) -> f32x4<S> {
         let [t1, t2, t3, t4, t5, t6, t7] = QAM64_T;
-        let [l0, l1, l2, l3, l4, l5, l6, l7] = QAM64_LEVELS.map(|l| f32x4::splat(simd, l));
+        let [l0, l1, l2, l3, l4, l5, l6, l7] = splat_all(simd, QAM64_LEVELS);
         let q0 = pick(simd, v, t1, l1, l0);
         let q1 = pick(simd, v, t3, l3, l2);
         let q2 = pick(simd, v, t5, l5, l4);
@@ -431,7 +443,12 @@ fn step_vec<S: SimdToken, K: Dec>(
         let st = step(simd, p, k, EqMode::Cma, lanes01(y), forward, m)?;
         return Ok(SteppedV {
             z: st.z,
-            g: st.g.map(|g| pair(simd, g)),
+            // Not `Option::map`: a closure loses the target features of the level detected
+            // at run time (see `splat_all`).
+            g: st
+                .g
+                .is_some()
+                .then_some(pair(simd, st.g.unwrap_or_default())),
         });
     }
     let (c, s) = cos_sin(*p.phase)?;
@@ -643,17 +660,16 @@ fn quad<S: SimdToken, const UPD: bool>(
     (wr, wi): (&mut [f32; QUAD], &mut [f32; QUAD]),
     m: &[u32; QUAD],
 ) {
-    let load = |v: &[f32; QUAD]| f32x4::simd_from(simd, *v);
-    let mut wv = (load(wr), load(wi));
+    let mut wv = (f32x4::simd_from(simd, *wr), f32x4::simd_from(simd, *wi));
     if UPD {
-        let x = (load(xr), load(xi));
+        let x = (f32x4::simd_from(simd, *xr), f32x4::simd_from(simd, *xi));
         let (nr, ni) = u.weights(simd, x, wv, u32x4::simd_from(simd, *m));
         *bad = *bad | u.not_finite(nr) | u.not_finite(ni);
         *wr = nr.into();
         *wi = ni.into();
         wv = (nr, ni);
     }
-    let (ar, ai) = (load(fr), load(fi));
+    let (ar, ai) = (f32x4::simd_from(simd, *fr), f32x4::simd_from(simd, *fi));
     let (br, bi) = wv;
     *re += ar * br - ai * bi;
     *im += ar * bi + ai * br;
@@ -804,6 +820,55 @@ fn update_filter<S: SimdToken>(
     pass::<S, true>(simd, w, at, at.checked_sub(1)?, lanes, g)
 }
 
+/// The update of the weights with the window from `at` (step 5) as a loop of its own over the
+/// quads of the padded weights, without the filter: returns whether a new weight is not finite.
+#[inline(always)]
+fn update_loop<S: SimdToken>(
+    simd: S,
+    w: &mut Work,
+    at: usize,
+    lanes: usize,
+    g: f32x4<S>,
+) -> Option<bool> {
+    let u = UpdateConsts::new(simd, g);
+    let mut bad = mask32x4::splat(simd, false);
+    let Work {
+        xr,
+        xi,
+        wr,
+        wi,
+        mask,
+        ..
+    } = w;
+    let (xr4, _) = xr.get(at..at + lanes)?.as_chunks::<QUAD>();
+    let (xi4, _) = xi.get(at..at + lanes)?.as_chunks::<QUAD>();
+    let (wr4, _) = wr.get_mut(..lanes)?.as_chunks_mut::<QUAD>();
+    let (wi4, _) = wi.get_mut(..lanes)?.as_chunks_mut::<QUAD>();
+    let (m4, _) = mask.get(..lanes)?.as_chunks::<QUAD>();
+    let quads = xr4
+        .iter()
+        .zip(xi4)
+        .zip(wr4.iter_mut().zip(wi4.iter_mut()))
+        .zip(m4);
+    for (((xr, xi), (wr, wi)), m) in quads {
+        let x = (f32x4::simd_from(simd, *xr), f32x4::simd_from(simd, *xi));
+        let wv = (f32x4::simd_from(simd, *wr), f32x4::simd_from(simd, *wi));
+        let (nr, ni) = u.weights(simd, x, wv, u32x4::simd_from(simd, *m));
+        bad = bad | u.not_finite(nr) | u.not_finite(ni);
+        *wr = nr.into();
+        *wi = ni.into();
+    }
+    Some(bad.any_true())
+}
+
+/// Whether the level fuses the update of a symbol with the filter of the next one
+/// ([`update_filter`]) or runs the update as a loop of its own ([`update_loop`]) and the filter
+/// of every symbol on its own, chosen per level by cycles.
+#[inline(always)]
+fn fused<S: SimdToken>(_simd: S) -> bool {
+    false
+}
+
 /// The four lanes from `at` of `v` as a vector.
 #[inline(always)]
 fn load4<S: SimdToken>(simd: S, v: &[f32], at: usize) -> Option<f32x4<S>> {
@@ -870,13 +935,13 @@ fn prepare_run<S: SimdToken>(
         }
         pw.store_slice(w.power.get_mut(q..q + QUAD)?);
         // Position `q + l` holds symbol `RUN - 1 - q - l` of the run.
-        let mu = f32x4::from_fn(simd, |l| {
+        let mut mus = [p.mu_dd; QUAD];
+        for (l, mu) in mus.iter_mut().enumerate() {
             if RUN - 1 - (q + l) < cma_left {
-                p.mu_cma
-            } else {
-                p.mu_dd
+                *mu = p.mu_cma;
             }
-        });
+        }
+        let mu = f32x4::simd_from(simd, mus);
         (mu / (pw + eps)).store_slice(w.steps.get_mut(q..q + QUAD)?);
         q += QUAD;
     }
@@ -929,7 +994,11 @@ fn linear_runs<S: SimdToken, K: Dec>(
                 let (&pq, &m) = w.power.get(at).zip(w.steps.get(at)).ok_or_else(index)?;
                 let st = step_vec(simd, p, k, yv, pq, m)?;
                 if let Some(g) = st.g {
-                    if at > first {
+                    if !fused(simd) {
+                        if update_loop(simd, w, at, lanes, g).ok_or_else(index)? {
+                            w.start(n);
+                        }
+                    } else if at > first {
                         let (bad, next) = update_filter(simd, w, at, lanes, g).ok_or_else(index)?;
                         if bad {
                             w.start(n);

@@ -937,35 +937,19 @@ const QAM16_T2: f32 = qam16_threshold(2.0);
 /// `t ≥ 3` as `v ≥ QAM16_T3`.
 const QAM16_T3: f32 = qam16_threshold(3.0);
 
-/// The sign bit of `f32`.
-const SIGN_BIT: u32 = 0x8000_0000;
-/// The bits that turn the outer level `l0` of 16-QAM into the inner level `l1` (and `l3` into
-/// `l2`).
-const QAM16_INNER: u32 = QAM16_LEVELS[0].to_bits() ^ QAM16_LEVELS[1].to_bits();
-// The 16-QAM levels are symmetric bit for bit (`l0 = -l3`, `l1 = -l2`), so a level is `l0` with
-// the inner bits and the sign bit applied ([`Qam16Decide::value`]).
-const _: () = {
-    let [l0, l1, l2, l3] = QAM16_LEVELS;
-    assert!(l0.to_bits() == l3.to_bits() ^ SIGN_BIT && l1.to_bits() == l2.to_bits() ^ SIGN_BIT);
-    assert!(l0.to_bits() & SIGN_BIT != 0 && l1.to_bits() & SIGN_BIT != 0);
-};
-
 impl Qam16Decide {
     /// The level value of one axis, the bits of [`Qam::decide`] (the tree of
     /// [`Qam::select_m44`] on `t = v (√E / 2) + 2`, each comparison `t ≥ k` replaced by the
-    /// equivalent `v ≥ QAM16_Tk`): an inner level (`l1` or `l2`) for `T1 ≤ v < T3`, a positive
-    /// level (`l2` or `l3`) for `v ≥ T2`; NaN fails both and gives `l0`. The level is the bits
-    /// of `l0` with the inner bits and the sign bit applied: no select of values and no product
-    /// or sum before the comparisons, so the decision is short on the chain from one symbol to
-    /// the next.
+    /// equivalent `v ≥ QAM16_Tk`): the lower pair `l0 / l1` by `v ≥ T1`, the upper pair
+    /// `l2 / l3` by `v ≥ T3`, the pair by `v ≥ T2`; NaN fails every comparison and gives `l0`.
+    /// Without the product and the sum before the comparisons the decision is shorter on the
+    /// chain from one symbol to the next.
     #[inline]
     fn value(v: f32) -> f32 {
-        let inner = (QAM16_T1..QAM16_T3).contains(&v);
-        let positive = v >= QAM16_T2;
-        let bits = QAM16_LEVELS[0].to_bits()
-            ^ (u32::from(inner).wrapping_neg() & QAM16_INNER)
-            ^ (u32::from(positive).wrapping_neg() & SIGN_BIT);
-        f32::from_bits(bits)
+        let [l0, l1, l2, l3] = QAM16_LEVELS;
+        let lo = if v >= QAM16_T1 { l1 } else { l0 };
+        let hi = if v >= QAM16_T3 { l3 } else { l2 };
+        if v >= QAM16_T2 { hi } else { lo }
     }
 }
 

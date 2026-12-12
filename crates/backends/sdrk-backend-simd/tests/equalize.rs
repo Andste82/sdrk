@@ -15,9 +15,10 @@ mod common;
 
 use common::{Rng, c32_noise};
 use sdrk_backend_simd::Simd;
+use sdrk_core::kernels::constellation::Qam;
 use sdrk_core::kernels::dot::DotComplex;
 use sdrk_core::kernels::equalize::{EqConstellation, EqParams, Equalize, EqualizeState};
-use sdrk_core::{C32, Error, Scalar};
+use sdrk_core::{C32, Error, Reference, Scalar};
 
 /// Start offsets in samples: the kernels must not depend on the alignment of the buffers.
 const OFFSETS: [usize; 4] = [0, 1, 2, 3];
@@ -242,4 +243,291 @@ fn equalize_is_bit_exact_with_special_inputs() {
                 .all(|w| w.re.is_finite() && w.im.is_finite())
         );
     }
+}
+
+type Eq = EqualizeState<Vec<C32>, Vec<C32>>;
+
+/// The bits of every value of `v`.
+fn all_bits(v: &[C32]) -> Vec<(u32, u32)> {
+    v.iter().map(|&x| bits(x)).collect()
+}
+
+/// The SIMD backend on a copy of `st`, in chunks of 1 to `max_chunk` symbols.
+fn run_simd(rng: &mut Rng, st: &Eq, input: &[C32], max_chunk: usize) -> (Eq, Vec<C32>) {
+    let mut b = st.clone();
+    let mut out = vec![C32::default(); input.len()];
+    let mut at = 0;
+    while at < input.len() {
+        let len = (1 + rng.below(max_chunk)).min(input.len() - at);
+        Simd.equalize(&mut b, &input[at..at + len], &mut out[at..at + len])
+            .unwrap();
+        at += len;
+    }
+    (b, out)
+}
+
+/// `Scalar` (`reference` false) or `Reference` on a copy of `st`.
+fn run_whole(st: &Eq, input: &[C32], reference: bool) -> (Eq, Vec<C32>) {
+    let mut a = st.clone();
+    let mut out = vec![C32::default(); input.len()];
+    if reference {
+        Reference.equalize(&mut a, input, &mut out).unwrap();
+    } else {
+        Scalar.equalize(&mut a, input, &mut out).unwrap();
+    }
+    (a, out)
+}
+
+/// The outputs and the whole state of `x` and of the SIMD run `b`, bit for bit.
+fn compare(x: &(Eq, Vec<C32>), b: &(Eq, Vec<C32>), what: &str, name: &str) {
+    assert_eq!(all_bits(&x.1), all_bits(&b.1), "{what}: outputs ({name})");
+    assert_eq!(
+        all_bits(x.0.weights()),
+        all_bits(b.0.weights()),
+        "{what}: weights ({name})"
+    );
+    assert_eq!(
+        all_bits(x.0.history()),
+        all_bits(b.0.history()),
+        "{what}: history ({name})"
+    );
+    assert_eq!(
+        (
+            x.0.mse().to_bits(),
+            x.0.mode(),
+            x.0.phase(),
+            x.0.frequency().to_bits()
+        ),
+        (
+            b.0.mse().to_bits(),
+            b.0.mode(),
+            b.0.phase(),
+            b.0.frequency().to_bits()
+        ),
+        "{what}: mse, mode and tracker ({name})"
+    );
+}
+
+/// Runs `Scalar`, `Reference` and the SIMD backend (in chunks of 1 to `max_chunk` symbols) on
+/// copies of `st` and compares the outputs and the whole state bit for bit.
+fn check_all(rng: &mut Rng, st: &Eq, input: &[C32], max_chunk: usize, what: &str) {
+    let b = run_simd(rng, st, input, max_chunk);
+    compare(&run_whole(st, input, false), &b, what, "scalar");
+    compare(&run_whole(st, input, true), &b, what, "reference");
+}
+
+const ALL: [EqConstellation; 7] = [
+    EqConstellation::Bpsk,
+    EqConstellation::Qpsk,
+    EqConstellation::Psk8,
+    EqConstellation::Qam16,
+    EqConstellation::Qam64,
+    EqConstellation::Qam256,
+    EqConstellation::Qam1024,
+];
+
+fn state(
+    c: EqConstellation,
+    taps: usize,
+    feedback: usize,
+    cma: u32,
+) -> EqualizeState<Vec<C32>, Vec<C32>> {
+    EqualizeState::new(
+        vec![C32::default(); taps + feedback],
+        vec![C32::default(); taps + feedback],
+        EqParams {
+            constellation: c,
+            feedback_taps: feedback,
+            mu_cma: 0.05,
+            mu_dd: 0.05,
+            cma_symbols: cma,
+            phase_bw: 0.05,
+        },
+    )
+    .unwrap()
+}
+
+/// Points of the constellation `c` with noise, a carrier offset and a short channel: the
+/// decisions see every level, and values near the thresholds.
+fn grid_stream(rng: &mut Rng, c: EqConstellation, n: usize) -> Vec<C32> {
+    let levels: &[f32] = match c {
+        EqConstellation::Qam64 => Qam::Qam64.levels(),
+        EqConstellation::Qam256 => Qam::Qam256.levels(),
+        EqConstellation::Qam1024 => Qam::Qam1024.levels(),
+        _ => Qam::Qam16.levels(),
+    };
+    let mut prev = C32::new(0.0, 0.0);
+    (0..n)
+        .map(|k| {
+            let s = C32::new(
+                levels[rng.below(levels.len())],
+                levels[rng.below(levels.len())],
+            );
+            let turn = C32::new(libm::cosf(0.001 * k as f32), libm::sinf(0.001 * k as f32));
+            let y = (s + prev * C32::new(0.1, 0.05)) * turn
+                + C32::new(rng.unit() * 0.05, rng.unit() * 0.05);
+            prev = s;
+            y
+        })
+        .collect()
+}
+
+/// The linear path (no feedback taps) at every tap count, every constellation, blind start and
+/// decision mode, in chunks that cross the runs of 64 symbols at every offset.
+#[test]
+fn equalize_linear_path_is_bit_exact_at_every_tap_count() {
+    let mut rng = Rng::new(801);
+    for taps in (3..=63).step_by(2) {
+        let c = ALL[(taps / 2) % ALL.len()];
+        let input = grid_stream(&mut rng, c, 700);
+        for cma in [0u32, 150, u32::MAX] {
+            let st = state(c, taps, 0, cma);
+            check_all(
+                &mut rng,
+                &st,
+                &input,
+                130,
+                &format!("taps {taps} {c:?} cma {cma}"),
+            );
+        }
+    }
+}
+
+/// Every constellation in decision mode on its own points (the decisions of every level and
+/// the values near the thresholds), linear and joint, with the tracker turned.
+#[test]
+fn equalize_decisions_are_bit_exact_on_every_constellation() {
+    let mut rng = Rng::new(802);
+    for c in ALL {
+        let input = grid_stream(&mut rng, c, 3000);
+        for feedback in [0usize, 4] {
+            let mut st = state(c, 11, feedback, 0);
+            st.set_phase(0x1234_5678);
+            st.set_frequency(0.001);
+            check_all(
+                &mut rng,
+                &st,
+                &input,
+                200,
+                &format!("{c:?} feedback {feedback}"),
+            );
+        }
+    }
+}
+
+/// Special inputs (NaN, infinities, huge values, denormals, zeros) on the linear path: outputs
+/// of zero, silent windows, non-finite steps and weights that overflow and return to the start.
+#[test]
+fn equalize_linear_path_is_bit_exact_with_special_inputs() {
+    let mut rng = Rng::new(803);
+    for c in ALL {
+        for taps in [3usize, 11, 13, 31] {
+            let input: Vec<C32> = (0..1500)
+                .map(|k| {
+                    if k % 97 < 20 {
+                        C32::new(0.0, 0.0)
+                    } else {
+                        C32::new(special(&mut rng), special(&mut rng))
+                    }
+                })
+                .collect();
+            let st = state(c, taps, 0, 100);
+            check_all(&mut rng, &st, &input, 97, &format!("{c:?} taps {taps}"));
+        }
+    }
+}
+
+/// Inputs far beyond full scale with the largest step: the new weights overflow, the start
+/// weights return, and the next filter runs on them (the rare path after a fused update).
+#[test]
+fn equalize_overflowing_weights_are_bit_exact() {
+    let mut rng = Rng::new(804);
+    for c in ALL {
+        for feedback in [0usize, 2] {
+            let input: Vec<C32> = (0..800)
+                .map(|_| {
+                    let s = [1.0f32, 1e18, 3e37, 1e-20][rng.below(4)];
+                    C32::new(rng.unit() * s, rng.unit() * s)
+                })
+                .collect();
+            let mut st = EqualizeState::new(
+                vec![C32::default(); 11 + feedback],
+                vec![C32::default(); 11 + feedback],
+                EqParams {
+                    constellation: c,
+                    feedback_taps: feedback,
+                    mu_cma: 1.0,
+                    mu_dd: 1.0,
+                    cma_symbols: 60,
+                    phase_bw: 0.2,
+                },
+            )
+            .unwrap();
+            st.set_frequency(0.1);
+            check_all(
+                &mut rng,
+                &st,
+                &input,
+                64,
+                &format!("{c:?} feedback {feedback}"),
+            );
+        }
+    }
+}
+
+/// Weights near the largest `f32` (set through the parts of the state, with a full history):
+/// the update overflows a weight, the weights return to the start weights, and the next
+/// symbols filter with them; on the linear path this is the rare path after the fused update
+/// and filter.
+#[test]
+fn equalize_weights_that_overflow_return_to_the_start_bit_exactly() {
+    let mut rng = Rng::new(805);
+    let mut resets = 0;
+    for trial in 0..3000 {
+        let c = ALL[trial % ALL.len()];
+        let feedback = [0usize, 0, 3][trial % 3];
+        let taps = [3usize, 11, 13][(trial / 3) % 3];
+        let mut st = EqualizeState::new(
+            vec![C32::default(); taps + feedback],
+            vec![C32::default(); taps + feedback],
+            EqParams {
+                constellation: c,
+                feedback_taps: feedback,
+                mu_cma: 1.0,
+                mu_dd: 1.0,
+                cma_symbols: [0u32, 2][trial % 2],
+                phase_bw: 0.05,
+            },
+        )
+        .unwrap();
+        let parts = st.parts_mut();
+        for h in parts.hist.iter_mut() {
+            *h = C32::new(rng.unit(), rng.unit());
+        }
+        let len = parts.weights.len();
+        for w in parts.weights.iter_mut() {
+            *w = C32::new(0.1 * rng.unit(), 0.1 * rng.unit());
+        }
+        for _ in 0..2 {
+            let s = if rng.below(2) == 0 {
+                3.2e38f32
+            } else {
+                -3.2e38
+            };
+            parts.weights[rng.below(len)] = C32::new(s, s * rng.unit());
+        }
+        let input: Vec<C32> = (0..12).map(|_| C32::new(rng.unit(), rng.unit())).collect();
+        check_all(&mut rng, &st, &input, 5, &format!("trial {trial}"));
+        // Whether the scalar returned to the start weights in the first symbols.
+        let mut a = st.clone();
+        let mut out = [C32::default(); 2];
+        Scalar.equalize(&mut a, &input[..2], &mut out).unwrap();
+        if a.weights()[taps / 2] == C32::new(1.0, 0.0) {
+            resets += 1;
+        }
+    }
+    assert!(
+        resets > 10,
+        "only {resets} trials returned to the start weights"
+    );
 }

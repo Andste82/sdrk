@@ -49,21 +49,21 @@ pub(crate) const PHASE_DAMPING: f64 = 0.7071;
 /// The limit of the tracker's frequency integrator in cycles per symbol.
 pub(crate) const PHASE_MAX_FREQ: f32 = 0.125;
 /// The constant added to the window power of the NLMS update, `mu / (P + NLMS_EPS)`.
-pub(crate) const NLMS_EPS: f32 = 1e-6;
+pub const NLMS_EPS: f32 = 1e-6;
 /// The limit of each component of the CMA error.
-pub(crate) const CMA_CLIP: f32 = 1.0;
+pub const CMA_CLIP: f32 = 1.0;
 /// The smoothing factor of the decision error power, `mse = mse + MSE_ALPHA (|e|² - mse)`: a
 /// time constant of 100 symbols.
-pub(crate) const MSE_ALPHA: f32 = 0.01;
+pub const MSE_ALPHA: f32 = 0.01;
 /// The value of [`EqualizeState::mse`] after construction and `reset`: the power of a unit
 /// constellation, as if the equalizer knew nothing yet.
 pub(crate) const MSE_START: f32 = 1.0;
 /// `1 / sqrt(2)` rounded once to `f32`: the components of the QPSK points.
-pub(crate) const QPSK_A: f32 = core::f32::consts::FRAC_1_SQRT_2;
+pub const QPSK_A: f32 = core::f32::consts::FRAC_1_SQRT_2;
 /// The radius `R2 = E|s|⁴ / E|s|²` of the constant-modulus cost: 1 for every constellation
 /// whose blind start is [`EqBlind::Cma`] (the PSK constellations, all of unit modulus; the square
 /// grids start with [`EqBlind::Mma`]).
-pub(crate) const CMA_R2: f32 = 1.0;
+pub const CMA_R2: f32 = 1.0;
 /// The CMA radii of the square grids, [`Qam::cma_r2`] rounded once to `f32`, as the decision
 /// types of the loops of `equalize_with` give them to the CMA branch of [`step`] (D2536): that
 /// branch never runs for a square grid (its blind symbols run in [`equalize_mma`]), but with
@@ -217,7 +217,7 @@ impl EqConstellation {
     /// `f32`) for the constellations of [`EqBlind::Mma`]; 0 for the PSK constellations, which
     /// never use it.
     #[inline]
-    pub(crate) fn mma_r2(self) -> f32 {
+    pub fn mma_r2(self) -> f32 {
         match self {
             Self::Qam16 => QAM16_MMA_R2,
             Self::Qam64 => QAM64_MMA_R2,
@@ -313,23 +313,37 @@ pub struct EqualizeState<W: AsRef<[C32]> + AsMut<[C32]>, H: AsRef<[C32]> + AsMut
     freq: f32,
 }
 
-/// Mutable view of the state, used by the kernel implementations of this crate.
-pub(crate) struct EqualizeParts<'a> {
-    pub(crate) weights: &'a mut [C32],
-    pub(crate) hist: &'a mut [C32],
+/// Mutable view of the state, used by the kernel implementations of this crate and of the
+/// backend crates ([`EqualizeState::parts_mut`]).
+pub struct EqualizeParts<'a> {
+    /// The weights `w[0..N + M]` ([`EqualizeState::weights`]).
+    pub weights: &'a mut [C32],
+    /// The joint history `x[0..N + M]` ([`EqualizeState::history`]).
+    pub hist: &'a mut [C32],
     /// The forward taps `N`.
-    pub(crate) taps: usize,
-    pub(crate) constellation: EqConstellation,
-    pub(crate) mu_cma: f32,
-    pub(crate) mu_dd: f32,
-    pub(crate) cma_symbols: u32,
-    pub(crate) kp: f32,
-    pub(crate) ki: f32,
-    pub(crate) mode: &'a mut EqMode,
-    pub(crate) count: &'a mut u32,
-    pub(crate) mse: &'a mut f32,
-    pub(crate) phase: &'a mut u32,
-    pub(crate) freq: &'a mut f32,
+    pub taps: usize,
+    /// The constellation of the decisions.
+    pub constellation: EqConstellation,
+    /// The CMA step size.
+    pub mu_cma: f32,
+    /// The decision-mode step size.
+    pub mu_dd: f32,
+    /// The symbols in CMA mode before the switch.
+    pub cma_symbols: u32,
+    /// The proportional gain of the tracker.
+    pub kp: f32,
+    /// The integral gain of the tracker.
+    pub ki: f32,
+    /// The adaptation mode.
+    pub mode: &'a mut EqMode,
+    /// Symbols processed in CMA mode since construction or `reset`.
+    pub count: &'a mut u32,
+    /// The smoothed decision error power.
+    pub mse: &'a mut f32,
+    /// The tracker phase in units of `2^-32` turn.
+    pub phase: &'a mut u32,
+    /// The tracker's frequency integrator in cycles per symbol.
+    pub freq: &'a mut f32,
 }
 
 fn check_mu(mu: f32, msg: &'static str) -> Result<()> {
@@ -618,7 +632,8 @@ impl<W: AsRef<[C32]> + AsMut<[C32]>, H: AsRef<[C32]> + AsMut<[C32]>> EqualizeSta
         (self.kp, self.ki)
     }
 
-    pub(crate) fn parts_mut(&mut self) -> EqualizeParts<'_> {
+    /// The borrowed parts of the state, for kernel implementations in backend crates.
+    pub fn parts_mut(&mut self) -> EqualizeParts<'_> {
         let taps = self.taps();
         EqualizeParts {
             weights: self.weights.as_mut(),
@@ -655,14 +670,14 @@ impl<W: AsRef<[C32]> + AsMut<[C32]>, H: AsRef<[C32]> + AsMut<[C32]>> Timing
 
 /// `v` limited to `[-limit, limit]` as two selects (NaN stays NaN).
 #[inline]
-pub(crate) fn clip(v: f32, limit: f32) -> f32 {
+pub fn clip(v: f32, limit: f32) -> f32 {
     let v = if v > limit { limit } else { v };
     if v < -limit { -limit } else { v }
 }
 
 /// `v e^(j theta)` from `c = cos theta`, `s = sin theta`: `(v.re c - v.im s, v.re s + v.im c)`.
 #[inline]
-pub(crate) fn rotate(v: C32, c: f32, s: f32) -> C32 {
+pub fn rotate(v: C32, c: f32, s: f32) -> C32 {
     C32::new(v.re * c - v.im * s, v.re * s + v.im * c)
 }
 
@@ -693,7 +708,7 @@ pub(crate) fn update_weight(w: C32, g: C32, x: C32) -> C32 {
 /// The mode switch after a symbol: in CMA mode the counter advances, and decision mode starts
 /// once it reaches `cma_symbols` (never for `u32::MAX`).
 #[inline]
-pub(crate) fn advance(mode: &mut EqMode, count: &mut u32, cma_symbols: u32) {
+pub fn advance(mode: &mut EqMode, count: &mut u32, cma_symbols: u32) {
     if *mode == EqMode::Cma && cma_symbols != u32::MAX {
         *count = count.saturating_add(1);
         if *count >= cma_symbols {
@@ -718,10 +733,10 @@ fn check_phase_bw(bw: f64) -> Result<()> {
 /// `phase += phase_step(freq + kp pd)`.
 ///
 /// Computed with the forms of the carrier loop (D1100, D1417), the same bits: the integrator
-/// inside its limit after one well-predicted branch ([`integrate`]), the phase step from the
-/// bits of the `f32` ([`phase_step_f32`]) and the 0 of a non-finite detector value out of line.
+/// inside its limit after one well-predicted branch (`integrate`), the phase step from the
+/// bits of the `f32` (`phase_step_f32`) and the 0 of a non-finite detector value out of line.
 #[inline]
-pub(crate) fn track(phase: &mut u32, freq: &mut f32, kp: f32, ki: f32, z: C32, d: C32) {
+pub fn track(phase: &mut u32, freq: &mut f32, kp: f32, ki: f32, z: C32, d: C32) {
     let pd = z.im * d.re - z.re * d.im;
     let pd = if pd.is_finite() { pd } else { not_finite() };
     *freq = integrate(*freq + ki * pd, PHASE_MAX_FREQ);
@@ -930,12 +945,12 @@ const fn qam16_threshold(c: f32) -> f32 {
     qam16_from_key(hi)
 }
 
-/// `t ≥ 1` of the 16-QAM decision as `v ≥ QAM16_T1` ([`qam16_threshold`]).
-const QAM16_T1: f32 = qam16_threshold(1.0);
+/// `t ≥ 1` of the 16-QAM decision as `v ≥ QAM16_T1` (`qam16_threshold`).
+pub const QAM16_T1: f32 = qam16_threshold(1.0);
 /// `t ≥ 2` as `v ≥ QAM16_T2`.
-const QAM16_T2: f32 = qam16_threshold(2.0);
+pub const QAM16_T2: f32 = qam16_threshold(2.0);
 /// `t ≥ 3` as `v ≥ QAM16_T3`.
-const QAM16_T3: f32 = qam16_threshold(3.0);
+pub const QAM16_T3: f32 = qam16_threshold(3.0);
 
 impl Qam16Decide {
     /// The level value of one axis, the bits of [`Qam::decide`] (the tree of

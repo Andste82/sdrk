@@ -34,6 +34,8 @@ use crate::Simd;
 use crate::level::dispatch_fn;
 use crate::util::check_len;
 
+mod eq;
+
 /// Floats of `x` (and of `w`) per block: eight interleaved samples.
 const BLOCK: usize = 2 * DOT_COMPLEX_PARTIALS;
 
@@ -173,7 +175,8 @@ impl Equalize for Simd {
         W: AsRef<[C32]> + AsMut<[C32]>,
         H: AsRef<[C32]> + AsMut<[C32]>,
     {
-        <sdrk_core::Scalar as Equalize>::equalize(&sdrk_core::Scalar, s, input, output)
+        check_len(input.len(), output.len())?;
+        eq::equalize(&mut s.parts_mut(), input, output)
     }
 }
 

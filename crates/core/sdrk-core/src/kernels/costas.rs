@@ -367,7 +367,7 @@ pub(crate) fn sign(x: f32) -> f32 {
 /// The derotated symbol `y = x exp(-j phi)` from `c = cos phi`, `s = sin phi`, in the order
 /// of the contract: `(x.re c + x.im s, x.im c - x.re s)`.
 #[inline]
-pub(crate) fn derotate(x: C32, c: f32, s: f32) -> C32 {
+pub fn derotate(x: C32, c: f32, s: f32) -> C32 {
     C32::new(x.re * c + x.im * s, x.im * c - x.re * s)
 }
 
@@ -376,7 +376,7 @@ pub(crate) fn derotate(x: C32, c: f32, s: f32) -> C32 {
 /// im >= 0`; `re <= 0, im > 0`; `re < 0, im <= 0`; `re >= 0, im < 0`), the half of it from
 /// `|re| > |im|`; zero and NaN give point 0 (D641).
 #[inline]
-pub(crate) fn octant_point(y: C32) -> (f32, f32) {
+pub fn octant_point(y: C32) -> (f32, f32) {
     let wide = libm::fabsf(y.re) > libm::fabsf(y.im);
     let tall = libm::fabsf(y.im) > libm::fabsf(y.re);
     if y.re > 0.0 && y.im >= 0.0 {

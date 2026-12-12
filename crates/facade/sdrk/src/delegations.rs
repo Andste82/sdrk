@@ -181,7 +181,7 @@ crate::delegate! {
         ("rds_shape", f32, Scalar),
         ("stereo_encode_rds", C32, Scalar),
         ("costas", C32, Scalar),
-        ("equalize", C32, Scalar),
+        ("equalize", C32, Fast),
         ("ddc", C32, Chained),
         ("ddc", CQ15, Chained),
         ("duc", C32, Chained),
@@ -306,9 +306,7 @@ impl Costas for crate::Sdrk {
 
 // `Equalize` has no sample-type parameter (the signature of the spec, `C32` only), so it is
 // delegated by hand like `Costas`; the row above registers it in the `backend_for` table. The
-// loop is a recursion over the symbols and stays with the scalar (D841): one dispatched SIMD
-// `dot_complex` call per symbol on the 11 taps of the default cost more than the scalar's
-// own filter part, which the compiler vectorizes on every level.
+// SIMD backend has its own loop at every level (O8, D3572, amending D841).
 impl Equalize for crate::Sdrk {
     #[inline]
     fn equalize<W, H>(
@@ -321,7 +319,7 @@ impl Equalize for crate::Sdrk {
         W: AsRef<[C32]> + AsMut<[C32]>,
         H: AsRef<[C32]> + AsMut<[C32]>,
     {
-        <Scalar as Equalize>::equalize(&Scalar, s, input, output)
+        <Fast as Equalize>::equalize(&Fast, s, input, output)
     }
 }
 

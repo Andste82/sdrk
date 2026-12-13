@@ -175,17 +175,39 @@ fn interp_offsets<S: SimdToken>(
     interp(simd, table, il, ih, fl.narrow(fh), 0)
 }
 
-/// `y / fs` of every lane. On AArch64 two scalar divisions per vector of two lanes: the
-/// division of a vector of two `f64` takes 64 cycles on `cortex-a72`, two scalar divisions 32
-/// (`llvm-mca` 23.1.1 with D942); `cortex-a76` divides the vector in 7 cycles and two scalars in
-/// 14. Every lane is the IEEE quotient either way.
+/// The rates for which [`divide`] may take the reciprocal form: finite and at most `2^500`,
+/// so that no quotient, product or remainder of a position under- or overflows.
+#[cfg(target_arch = "aarch64")]
+const RECIPROCAL_MAX_RATE: f64 = f64::from_bits(0x5F30_0000_0000_0000);
+
+/// `y / fs` of every lane, the IEEE quotient.
+///
+/// On AArch64 (`r = 1 / fs`, the IEEE quotient, from the caller, and `fs` finite and at most
+/// `2^500`) by the reciprocal and two corrections with fused multiply-adds:
+/// `q0 = y r`, `q1 = q0 + (y - fs q0) r`, `q = q1 + (y - fs q1) r`, each fused operation
+/// rounded once. `q0` lies within 1.5 ulp of `y / fs` (two roundings of relative size
+/// `2^-53`); the exact value of the first correction differs from `y / fs` by at most
+/// `1.5 ulp 2^-52`, so `q1` is a faithful quotient. Then `y - fs q1` is exact and, by
+/// Markstein's theorem (radix 2, `r` the correctly rounded reciprocal, `q1` faithful, no
+/// underflow), `q1 + (y - fs q1) r` rounded once is the correctly rounded quotient `y / fs`.
+/// A vector division of two `f64` takes 64 cycles on `cortex-a72` and two scalar divisions
+/// 32 (`llvm-mca` 23.1.1 with D942), where the five fused operations take 10 issue slots;
+/// on `cortex-a76` the vector division takes 7 cycles. Elsewhere, and for other rates, the
+/// vector division (lane by lane on AArch64).
 #[inline(always)]
-fn divide<S: SimdToken>(simd: S, y: S::f64s, fs: f64) -> S::f64s {
+fn divide<S: SimdToken>(simd: S, y: S::f64s, fs: f64, r: f64) -> S::f64s {
     #[cfg(target_arch = "aarch64")]
     if simd.level().as_neon().is_some() {
+        if fs <= RECIPROCAL_MAX_RATE {
+            let (b, r) = (S::f64s::splat(simd, fs), S::f64s::splat(simd, r));
+            let q0 = y * r;
+            let q1 = (-q0).mul_add_precise(b, y).mul_add_precise(r, q0);
+            return (-q1).mul_add_precise(b, y).mul_add_precise(r, q1);
+        }
         let ys = y.as_slice();
         return S::f64s::from_fn(simd, |l| ys.get(l).copied().unwrap_or(0.0) / fs);
     }
+    let _ = r;
     y / S::f64s::splat(simd, fs)
 }
 
@@ -202,6 +224,7 @@ fn shape<S: SimdToken>(
     let l = S::f32s::LEN;
     let h = S::f64s::LEN;
     let rate = S::f64s::splat(simd, RDS_BIT_RATE_HZ);
+    let recip = 1.0 / fs;
     let ramp = S::u64s::from_fn(simd, |i| i as u64);
     let (mut next, mut fifo) = (*run.next, *run.fifo);
     let mut n = *run.n;
@@ -211,8 +234,8 @@ fn shape<S: SimdToken>(
         let n0 = S::u64s::splat(simd, n) + ramp;
         let n1 = S::u64s::splat(simd, n.wrapping_add(h as u64)) + ramp;
         let (x0, x1) = (
-            divide(simd, to_f64(simd, n0) * rate, fs),
-            divide(simd, to_f64(simd, n1) * rate, fs),
+            divide(simd, to_f64(simd, n0) * rate, fs, recip),
+            divide(simd, to_f64(simd, n1) * rate, fs, recip),
         );
         let (f0, f1) = (floor(simd, x0), floor(simd, x1));
         let f1_last = f1.as_slice().get(h - 1).copied().unwrap_or(0.0);

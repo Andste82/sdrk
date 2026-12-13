@@ -222,7 +222,7 @@ fn level_path<S: SimdToken>(
         }
         if let Some(t) = level.as_avx2() {
             return match b {
-                1 => x86::g1_avx2(t, x, out, s, c),
+                1 => x86::qpsk_avx2(t, x, out, s, c),
                 2 => x86::qam16_avx2(t, x, out, s, c),
                 3 => x86::qam64_avx2(t, x, out, s, c),
                 4 => x86::qam256_avx2(t, x, out, s, c),
@@ -1181,18 +1181,25 @@ mod x86 {
         _mm_or_ps,
         _mm_add_ps
     );
-    generic!(
-        g1_avx2,
-        Avx2,
-        1,
-        8,
-        8,
-        f32x8,
-        __m256,
-        _mm256_set1_ps,
-        _mm256_mul_ps,
-        _mm256_or_ps,
-        _mm256_add_ps
+    fearless_simd::kernel!(
+        /// The 4-QAM path of AVX2 (O9, D3646): one soft bit per component, `s (x c)`, so the
+        /// path is a load, one or two products and a store per vector of eight components.
+        /// The loop runs blocks of sixteen vectors (with the eight of the generic instance,
+        /// D1525, the four instructions per vector and the loop overhead held `alderlake` at
+        /// the six micro-operations per cycle of its front end, the figure of the scalar's
+        /// compiled loop); `znver3` stays at its one 256-bit store per cycle.
+        pub(crate) fn qpsk_avx2(t: Avx2, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
+            let (sv, cv) = (_mm256_set1_ps(s), _mm256_set1_ps(c));
+            macro_rules! run {
+                ($unit:tt) => {
+                    steps!(x, out, 8, 8, 16, |i, o| {
+                        let v = _mm256_mul_ps(f32x8::from_slice(t, i).into(), cv);
+                        f32x8::simd_from(t, scaled!($unit, _mm256_mul_ps, sv, v)).store_slice(o);
+                    })
+                };
+            }
+            if s == 1.0 { run!(true) } else { run!(false) }
+        }
     );
     generic!(
         g1_avx512,

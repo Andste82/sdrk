@@ -24,9 +24,9 @@
 //! - 256-QAM and 1024-QAM at AVX2 and AVX-512 (the closing round of O5, D3371; until then the
 //!   plain loop of the recursion, which the compiler vectorized with the features the scalar
 //!   has at these levels and which tied with it, D1504): at AVX2 the component layout with
-//!   the first four streams transposed per 128-bit lane by `vshufps` alone, whose stages the
-//!   compiler is kept from merging, and the components paired by `vperm2f128` (256-QAM) or the
-//!   form of SSE2 on eight components (1024-QAM); at AVX-512 the streams packed in pairs into
+//!   the first four streams transposed per 128-bit lane by `vshufps` and stored by their
+//!   128-bit halves, which the compiler pairs by `vinsertf128` and `vperm2f128` (256-QAM), or
+//!   the form of SSE2 on eight components (1024-QAM); at AVX-512 the streams packed in pairs into
 //!   16-lane vectors and put into the output order by `vpermt2ps`, two blocks of eight
 //!   components per step (256-QAM) or the fifth soft bit by a masked step and masked `vpermps`
 //!   (1024-QAM);
@@ -333,7 +333,6 @@ mod x86 {
         reason = "the lint counts the slices of the unrolled bodies before optimization; the loops \
                   keep them in registers"
     )]
-    #![allow(unsafe_code, reason = "the empty `asm!` blocks of `opaque!`")]
     use core::arch::x86_64::{
         __m128, __m256, __m512, __m512i, __mmask16, _mm_add_ps, _mm_and_ps, _mm_castps_si128,
         _mm_castsi128_ps, _mm_movehl_ps, _mm_movelh_ps, _mm_mul_ps, _mm_or_ps, _mm_set1_epi32,
@@ -822,42 +821,27 @@ mod x86 {
     qam1024_sse!(qam1024_sse2, Sse2);
     qam1024_sse!(qam1024_sse4_2, Sse4_2);
 
-    /// `$v`, unchanged, as a value the compiler cannot look into: an empty `asm!` block in a
-    /// register of the class `$class` (`ymm_reg`, `zmm_reg`), no instruction. LLVM merges a
-    /// chain of constant shuffles into one shuffle of the original vectors, which it then builds
-    /// from the shuffles it rates cheapest; for the transposes below that undid the choice of
-    /// instructions (on `alderlake` `vunpcklps` and `vpermpd` run on port 5 alone, `vshufps` on
-    /// ports 1 and 5) and doubled the lane crossings (round O5, D3371). Expands inside the
-    /// `#[target_feature]` function of a path, whose features the register class needs.
-    macro_rules! opaque {
-        ($v:expr, $class:ident) => {{
-            let mut r = $v;
-            // SAFETY: an empty block: no instruction, no memory, stack or flags.
-            unsafe {
-                core::arch::asm!(
-                    "/* {r} */",
-                    r = inout($class) r,
-                    options(pure, nomem, nostack, preserves_flags)
-                );
-            }
-            r
-        }};
-    }
-
-    /// The transpose of four 8-lane vectors per 128-bit lane: `vshufps` alone (`0x44` and `0xee`
-    /// pair the halves, `0x88` and `0xdd` the lanes), each stage kept apart by `opaque!`.
+    /// The transpose of four 8-lane vectors per 128-bit lane: `vshufps` (`0x44` and `0xee` pair
+    /// the halves, `0x88` and `0xdd` the lanes; the compiler gives `0x44` and `0xee` as
+    /// `vunpcklpd` and `vunpckhpd`). Each result goes to memory by its 128-bit halves (four-lane
+    /// stores, which the compiler pairs into 8-lane stores where they are adjacent). Until O9 an
+    /// empty `asm!` block kept the stages apart: with the results combined in registers (the
+    /// `vperm2f128` of 256-QAM) or the fifth stream of 1024-QAM visible, LLVM merges the chain
+    /// of constant shuffles into one shuffle of the original vectors, which it then builds from
+    /// `vpermps` and `vblendps` (16 shuffles per step instead of 12 at 256-QAM; round O5, D3371;
+    /// D3647).
     /// Lane `l` of 128-bit lane `h` of result `k` is lane `k` of 128-bit lane `h` of input `l`.
     macro_rules! transpose8 {
         ($a:expr, $b:expr, $c:expr, $d:expr) => {{
-            let s0 = opaque!(_mm256_shuffle_ps::<0x44>($a, $b), ymm_reg);
-            let s1 = opaque!(_mm256_shuffle_ps::<0xee>($a, $b), ymm_reg);
-            let s2 = opaque!(_mm256_shuffle_ps::<0x44>($c, $d), ymm_reg);
-            let s3 = opaque!(_mm256_shuffle_ps::<0xee>($c, $d), ymm_reg);
+            let s0 = _mm256_shuffle_ps::<0x44>($a, $b);
+            let s1 = _mm256_shuffle_ps::<0xee>($a, $b);
+            let s2 = _mm256_shuffle_ps::<0x44>($c, $d);
+            let s3 = _mm256_shuffle_ps::<0xee>($c, $d);
             [
-                opaque!(_mm256_shuffle_ps::<0x88>(s0, s2), ymm_reg),
-                opaque!(_mm256_shuffle_ps::<0xdd>(s0, s2), ymm_reg),
-                opaque!(_mm256_shuffle_ps::<0x88>(s1, s3), ymm_reg),
-                opaque!(_mm256_shuffle_ps::<0xdd>(s1, s3), ymm_reg),
+                _mm256_shuffle_ps::<0x88>(s0, s2),
+                _mm256_shuffle_ps::<0xdd>(s0, s2),
+                _mm256_shuffle_ps::<0x88>(s1, s3),
+                _mm256_shuffle_ps::<0xdd>(s1, s3),
             ]
         }};
     }
@@ -867,8 +851,9 @@ mod x86 {
         /// the recursion (`recursion`, removed), which tied with the scalar): eight components per step, the
         /// recursion per component lane, the four streams transposed per 128-bit lane by
         /// `transpose8!` (eight `vshufps`), which leaves components `j` and `j + 4` in result
-        /// `j`; `vinsertf128` and `vperm2f128` put components `2 m` and `2 m + 1` together for
-        /// four 8-lane stores. The compiler's loop took 16 shuffles and 4 blends per step.
+        /// `j`, whose 128-bit halves are stored as four lanes each, which the compiler pairs by
+        /// `vinsertf128` and `vperm2f128` into four 8-lane stores (components `2 m` and
+        /// `2 m + 1`). The compiler's loop took 16 shuffles and 4 blends per step.
         pub(crate) fn qam256_avx2(t: Avx2, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
             let (sv, cv) = (_mm256_set1_ps(s), _mm256_set1_ps(c));
             let abs = _mm256_castsi256_ps(_mm256_set1_epi32(0x7fff_ffff));
@@ -888,16 +873,14 @@ mod x86 {
                             *r = v;
                         }
                         let [r0, r1, r2, r3] = r.map(|v| scaled!($unit, _mm256_mul_ps, sv, v));
-                        let [t0, t1, t2, t3] = transpose8!(r0, r1, r2, r3);
-                        let (os, _) = o.as_chunks_mut::<8>();
-                        let w = [
-                            _mm256_permute2f128_ps::<0x20>(t0, t1),
-                            _mm256_permute2f128_ps::<0x20>(t2, t3),
-                            _mm256_permute2f128_ps::<0x31>(t0, t1),
-                            _mm256_permute2f128_ps::<0x31>(t2, t3),
-                        ];
-                        for (o, w) in os.iter_mut().zip(w) {
-                            f32x8::simd_from(t, w).store_slice(o);
+                        let (os, _) = o.as_chunks_mut::<4>();
+                        for (j, w) in transpose8!(r0, r1, r2, r3).into_iter().enumerate() {
+                            if let Some(d) = os.get_mut(j) {
+                                f32x4::simd_from(t, _mm256_castps256_ps128(w)).store_array(d);
+                            }
+                            if let Some(d) = os.get_mut(j + 4) {
+                                f32x4::simd_from(t, _mm256_extractf128_ps::<1>(w)).store_array(d);
+                            }
                         }
                     })
                 };
@@ -942,7 +925,6 @@ mod x86 {
                             *r = v;
                         }
                         let [r0, r1, r2, r3, r4] = r.map(|v| scaled!($unit, _mm256_mul_ps, sv, v));
-                        let r4 = opaque!(r4, ymm_reg);
                         let (f0, f1) = (_mm256_castps256_ps128(r4), _mm256_extractf128_ps::<1>(r4));
                         for at in [4, 8, 12, 16] {
                             put(o, at, f0);
@@ -1229,11 +1211,11 @@ mod neon {
     #![allow(unsafe_code)]
 
     use core::arch::aarch64::{
-        float32x2_t, float32x4_t, float32x4x2_t, float32x4x3_t, float32x4x4_t, vabsq_f32,
-        vdupq_n_f32, vget_high_f32, vget_low_f32, vld1q_f32_x4, vmulq_f32, vst1_f32, vst1q_f32_x4,
+        float32x2_t, float32x4_t, float32x4x2_t, float32x4x3_t, float32x4x4_t, uint32x4_t,
+        vabsq_f32, vandq_u32, vdupq_n_f32, vdupq_n_u32, vget_high_f32, vget_low_f32, vld1q_f32_x4,
+        vmulq_f32, vreinterpretq_f32_u32, vreinterpretq_u32_f32, vst1_f32, vst1q_f32_x4,
         vst1q_lane_f32, vst2q_f32, vst3q_f32, vst4q_f32, vsubq_f32, vtrn1q_f32, vtrn2q_f32,
     };
-    use core::arch::asm;
     use fearless_simd::f32x4;
     use fearless_simd::prelude::*;
 
@@ -1331,32 +1313,37 @@ mod neon {
     }
     generic!(g3, 3);
 
-    /// `v`, unchanged, as a value the compiler cannot look into (an empty `asm!` block in the
-    /// vector register, no instruction). LLVM folds `|k - a|` into `fabd`, which takes two
-    /// cycles of a vector pipe on `cortex-a72` (`fabs` one): where the recursion needs both
-    /// `k - a` (a soft bit) and its absolute value (the next step), the folded form is an `fsub`
-    /// and an `fabd` per step instead of an `fsub` and an `fabs`. A step's output passes through
-    /// here before its absolute value is taken, so that it stays `fsub` and `fabs` (the same
-    /// operations as the scalar, the same bits).
-    #[inline(always)]
-    fn kept(v: float32x4_t) -> float32x4_t {
-        let mut r = v;
-        // SAFETY: an empty block: no instruction, no memory, stack or flags.
-        unsafe {
-            asm!(
-                "/* {r:v} */",
-                r = inout(vreg) r,
-                options(pure, nomem, nostack, preserves_flags)
-            );
-        }
-        r
-    }
-
     /// One step of the recursion, `k - |v|`.
     macro_rules! step {
         ($k:expr, $v:expr) => {
             vsubq_f32($k, vabsq_f32($v))
         };
+    }
+
+    /// A step of the recursion, `k - |v|`, whose absolute value is the `and` of the bits of `v`
+    /// with `abs`, the mask `0x7fff_ffff` of [`abs_mask`]. LLVM folds `|k - a|` into `fabd`,
+    /// which takes two cycles of a vector pipe on `cortex-a72` (`fabs` one): where the
+    /// recursion needs both `k - a` (a soft bit) and its absolute value (the next step), the
+    /// folded form is an `fsub` and an `fabd` per step instead of an `fsub` and an `fabs`. With
+    /// a mask the compiler does not see as the sign mask, the absolute value is an `and` (one
+    /// cycle, as `fabs`) that it cannot fold. The same bits as `fabs`, which clears the sign
+    /// bit only. (Until O9 the step's output passed through an empty `asm!` block; D3647.)
+    macro_rules! step_and {
+        ($k:expr, $v:expr, $abs:expr) => {
+            vsubq_f32(
+                $k,
+                vreinterpretq_f32_u32(vandq_u32(vreinterpretq_u32_f32($v), $abs)),
+            )
+        };
+    }
+
+    /// The mask `0x7fff_ffff` of every lane for [`step_and!`], made once per call through
+    /// [`core::hint::black_box`] (outside the loops), so that the compiler does not turn the
+    /// `and` with it into `fabs`.
+    #[target_feature(enable = "neon")]
+    #[inline]
+    fn abs_mask() -> uint32x4_t {
+        core::hint::black_box(vdupq_n_u32(0x7fff_ffff))
     }
 
     fearless_simd::kernel!(
@@ -1389,20 +1376,21 @@ mod neon {
     );
 
     fearless_simd::kernel!(
-        /// 256-QAM: the recursion per component lane (see [`kept`]) and `st4`, four steps of four
+        /// 256-QAM: the recursion per component lane (see [`step_and!`]) and `st4`, four steps of four
         /// components per iteration (the loop overhead of `cortex-a76`, which dispatches three
         /// micro-ops per cycle and splits `st4` into 13).
         pub(crate) fn qam256(t: Neon, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
             let (sv, cv) = (vdupq_n_f32(s), vdupq_n_f32(c));
             let (k8, k4, k2) = (vdupq_n_f32(8.0), vdupq_n_f32(4.0), vdupq_n_f32(2.0));
+            let abs = abs_mask();
             macro_rules! run {
                 ($unit:tt) => {
                     blocks!(x, out, 4, 16, 4, |i, o| {
                         let xv: float32x4_t = f32x4::from_slice(t, i).into();
                         let r0 = vmulq_f32(xv, cv);
-                        let r1 = kept(step!(k8, r0));
-                        let r2 = kept(step!(k4, r1));
-                        let r3 = step!(k2, r2);
+                        let r1 = step!(k8, r0);
+                        let r2 = step_and!(k4, r1, abs);
+                        let r3 = step_and!(k2, r2, abs);
                         let [a, b, c, d] = [r0, r1, r2, r3].map(|v| scaled!($unit, sv, v));
                         // SAFETY: `vst4q_f32` writes 16 consecutive `f32`, and `o` holds
                         // exactly 16 and is borrowed exclusively.
@@ -1415,7 +1403,7 @@ mod neon {
     );
 
     fearless_simd::kernel!(
-        /// 1024-QAM: the recursion per component lane (see [`kept`]); the first four soft bits of
+        /// 1024-QAM: the recursion per component lane (see [`step_and!`]); the first four soft bits of
         /// the four components transposed by `trn1` / `trn2` of 32-bit lanes and stored as
         /// pairs (`o[5 j ..]`, two lanes of one stream pair each), the fifth stored lane by
         /// lane (the scalar's loop builds the output vectors by element insertions, two
@@ -1424,15 +1412,16 @@ mod neon {
             let (sv, cv) = (vdupq_n_f32(s), vdupq_n_f32(c));
             let (k16, k8) = (vdupq_n_f32(16.0), vdupq_n_f32(8.0));
             let (k4, k2) = (vdupq_n_f32(4.0), vdupq_n_f32(2.0));
+            let abs = abs_mask();
             macro_rules! run {
                 ($unit:tt) => {
                     blocks!(x, out, 4, 20, 2, |i, o| {
                         let xv: float32x4_t = f32x4::from_slice(t, i).into();
                         let r0 = vmulq_f32(xv, cv);
-                        let r1 = kept(step!(k16, r0));
-                        let r2 = kept(step!(k8, r1));
-                        let r3 = kept(step!(k4, r2));
-                        let r4 = step!(k2, r3);
+                        let r1 = step!(k16, r0);
+                        let r2 = step_and!(k8, r1, abs);
+                        let r3 = step_and!(k4, r2, abs);
+                        let r4 = step_and!(k2, r3, abs);
                         let [r0, r1, r2, r3, r4] =
                             [r0, r1, r2, r3, r4].map(|v| scaled!($unit, sv, v));
                         // `[r0 r1]` and `[r2 r3]` of the components 0 and 2 (`trn1`), 1 and 3

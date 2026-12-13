@@ -1237,15 +1237,15 @@ mod x86 {
     sse!(mag_sq_q15_sse4_2, Sse4_2);
 
     mod mag_sq_avx2 {
-        //! `mag_sq` of `C32` at AVX2: the squares unzipped with `vshufps` (0x88 the real parts,
-        //! 0xDD the imaginary ones, within each 128-bit half), added, and the halves put in order
-        //! with one `vpermpd`. The generic code adds the squares with `vhaddps`, whose two shuffle
-        //! micro-ops and the `vpermpd` all run on port 5 of the `alderlake` model (0.38 against 0.32
-        //! cycles per sample of the scalar there); `vshufps` also runs on port 1. LLVM folds the
-        //! sum of two such shuffles back into `vhaddps` (also with `vmovshdup` in place of the
-        //! second one), so the shuffle of the imaginary parts is an `asm!` block. The same
-        //! `re * re + im * im`, so the same bits (D337).
-        #![allow(unsafe_code)]
+        //! `mag_sq` of `C32` at AVX2: the parts unzipped with `vshufps` (0x88 the real parts,
+        //! 0xDD the imaginary ones, within each 128-bit half), then squared and added, and the
+        //! halves put in order with one `vpermpd`. The generic code adds the squares with
+        //! `vhaddps`, whose two shuffle micro-ops and the `vpermpd` all run on port 5 of the
+        //! `alderlake` model (0.38 against 0.32 cycles per sample of the scalar there); `vshufps`
+        //! also runs on port 1. Unzipped after the products, LLVM folds the sum of the two
+        //! shuffles back into `vhaddps`; unzipped before them, as at AVX-512, it keeps the
+        //! shuffles (D337, the `asm!` block of the imaginary parts replaced by this order in
+        //! O9, D3647). The same `re * re + im * im`, so the same bits.
 
         use core::arch::x86_64::{
             __m256, _mm256_add_ps, _mm256_castpd_ps, _mm256_castps_pd, _mm256_mul_ps,
@@ -1266,19 +1266,9 @@ mod x86 {
                     let (a, b) = i.split_at(8);
                     let a: __m256 = f32x8::from_slice(t, a).into();
                     let b: __m256 = f32x8::from_slice(t, b).into();
-                    let (sa, sb) = (_mm256_mul_ps(a, a), _mm256_mul_ps(b, b));
-                    let mut odd = sa;
-                    // SAFETY: `vshufps` reads two `ymm` registers and writes one; it touches no
-                    // memory, no stack and no flags, and AVX is a target feature of this function.
-                    unsafe {
-                        core::arch::asm!(
-                            "vshufps {o}, {o}, {b}, 0xdd",
-                            o = inout(ymm_reg) odd,
-                            b = in(ymm_reg) sb,
-                            options(pure, nomem, nostack, preserves_flags)
-                        );
-                    }
-                    let sum = _mm256_add_ps(_mm256_shuffle_ps::<0x88>(sa, sb), odd);
+                    let re = _mm256_shuffle_ps::<0x88>(a, b);
+                    let im = _mm256_shuffle_ps::<0xdd>(a, b);
+                    let sum = _mm256_add_ps(_mm256_mul_ps(re, re), _mm256_mul_ps(im, im));
                     let sum = _mm256_castpd_ps(_mm256_permute4x64_pd::<0b11_01_10_00>(
                         _mm256_castps_pd(sum),
                     ));

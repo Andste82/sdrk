@@ -437,6 +437,47 @@ fn equalize_linear_path_is_bit_exact_with_special_inputs() {
     }
 }
 
+/// Signed zeros on the linear path: runs of one symbol of signed zeros (`(+0, -0)`,
+/// `(-0, +0)`, `(-0, -0)`, `(+0, +0)`) in CMA mode, where a silent window adapts nothing, so the
+/// filter outputs are sums of signed-zero products at the start weights; the tracker phase in
+/// every quadrant shows the sign of each zero in the output. At tap counts below, at and above
+/// a block of eight lanes (the partial sums 0 to 3 of the SIMD filter skip the addition to the
+/// start value `+0`, O9).
+#[test]
+fn equalize_signed_zero_sums_are_bit_exact() {
+    let mut rng = Rng::new(806);
+    let zeros = [
+        C32::new(0.0, -0.0),
+        C32::new(-0.0, 0.0),
+        C32::new(-0.0, -0.0),
+        C32::new(0.0, 0.0),
+    ];
+    for c in ALL {
+        for taps in [3usize, 5, 7, 9, 11, 13, 15, 17, 21] {
+            let input: Vec<C32> = (0..400)
+                .map(|k| {
+                    if k % 7 == 3 && k > 200 {
+                        zeros[rng.below(4)]
+                    } else {
+                        zeros[(k / 25) % 4]
+                    }
+                })
+                .collect();
+            for phase in [0u32, 0x2000_0000, 0x6000_0000, 0xA000_0000, 0xE000_0000] {
+                let mut st = state(c, taps, 0, u32::MAX);
+                st.set_phase(phase);
+                check_all(
+                    &mut rng,
+                    &st,
+                    &input,
+                    70,
+                    &format!("{c:?} taps {taps} phase {phase:#x}"),
+                );
+            }
+        }
+    }
+}
+
 /// Inputs far beyond full scale with the largest step: the new weights overflow, the start
 /// weights return, and the next filter runs on them (the rare path after a fused update).
 #[test]

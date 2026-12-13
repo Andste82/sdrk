@@ -1907,8 +1907,7 @@
   "biquad_real_q15": {
     "sse2": {
       "status": "info",
-      "waiver": "`biquad_real` `Q15` has no equivalent SIMD reference (KFR, CMSIS-DSP, IPP and VOLK have no SIMD Q15 biquad); the comparison is our own scalar, which is not a fair gate for a SIMD branch, so the entry is information only (D21); the scalar itself is gated against CMSIS-DSP (`biquad_real_q15_scalar`)",
-      "cycle_waiver": "runs the scalar code at `sse2`: 14.13 / 15.13 against 14.12 / 15.15 cycles per sample of `biquad_real_q15_scalar` on `skylake` / `znver2` (comparison `sdrk scalar`, ratios 1.00 / 1.00; the committed records of main b5af2b89): plain SSE2 runs the module `sse2_int`, the scalar's integer code written out without lanes (D3015, D341), so the entry measures the code of `biquad_real_q15_scalar`; SSE4.2, AVX2, AVX-512, NEON and SIMD128 run the wavefront in lanes, so this is a switch at one level only (D3625); it passed D321 until IDOC-2 tightened the gate (D3624); switching the entry to the scalar code is forbidden (rule 29), the SIMD path is to be written; open item IDOC-4"
+      "waiver": "`biquad_real` `Q15` has no equivalent SIMD reference (KFR, CMSIS-DSP, IPP and VOLK have no SIMD Q15 biquad); the comparison is our own scalar, which is not a fair gate for a SIMD branch, so the entry is information only (D21); the scalar itself is gated against CMSIS-DSP (`biquad_real_q15_scalar`)"
     },
     "sse4.2": {
       "status": "info",
@@ -1928,13 +1927,11 @@
     },
     "neon": {
       "status": "info",
-      "waiver": "`biquad_real` `Q15` has no equivalent SIMD reference (KFR, CMSIS-DSP, IPP and VOLK have no SIMD Q15 biquad); the comparison is our own scalar, which is not a fair gate for a SIMD branch, so the entry is information only (D21); the scalar itself is gated against CMSIS-DSP (`biquad_real_q15_scalar`)",
-      "cycle_waiver": "slower than its scalar since step 1 of O6c: 13.34 / 12.52 against 13.09 / 12.08 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 48925631794, D3538; 1.02 / 1.04; 14.22 / 12.90 before round O7): the SIMD path takes the input of the second section by element (`smlal` by lane, D3534) and is bound by the chain from one output to the next (the product, the sum, `sqxtn` and `sshr` of the rounding, about 13 cycles on `cortex-a72`), which the scalar's code of 64-bit products with the rounding of `sat16` does not beat by less; switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO7-6"
+      "waiver": "`biquad_real` `Q15` has no equivalent SIMD reference (KFR, CMSIS-DSP, IPP and VOLK have no SIMD Q15 biquad); the comparison is our own scalar, which is not a fair gate for a SIMD branch, so the entry is information only (D21); the scalar itself is gated against CMSIS-DSP (`biquad_real_q15_scalar`)"
     },
     "simd128": {
       "status": "info",
-      "waiver": "`biquad_real` `Q15` has no equivalent SIMD reference (KFR, CMSIS-DSP, IPP and VOLK have no SIMD Q15 biquad); the comparison is our own scalar, which is not a fair gate for a SIMD branch, so the entry is information only (D21); the scalar itself is gated against CMSIS-DSP (`biquad_real_q15_scalar`)",
-      "cycle_waiver": "the SIMD path needs more cycles than its scalar at `simd128` on the counter-model: 11.08 / 15.11 against 12.15 / 12.66 cycles per sample on `znver3` / `alderlake` (CI run 48925631794, D3538; 0.91 / 1.19; 26.83 / 44.26 before round O7): the integer pairs of D3533 are bound by the chain from one output to the next, whose `vpmaddwd` (5 cycles) and `vpackssdw` (3 cycles) of Cranelift's code are slower on `alderlake` than on `znver3`; switching the entry to the scalar code is forbidden, the SIMD path is to be improved; open item IO7-6"
+      "waiver": "`biquad_real` `Q15` has no equivalent SIMD reference (KFR, CMSIS-DSP, IPP and VOLK have no SIMD Q15 biquad); the comparison is our own scalar, which is not a fair gate for a SIMD branch, so the entry is information only (D21); the scalar itself is gated against CMSIS-DSP (`biquad_real_q15_scalar`)"
     }
   },
   "biquad_scalar": {
@@ -4187,8 +4184,7 @@
       "status": "release"
     },
     "neon": {
-      "status": "release",
-      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.70 / 0.70 against 0.65 / 0.68 cycles per sample on `cortex-a72` / `cortex-a76` (1.06 / 1.02) (CI run 48087456982): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1; open in round O7 as IO7-1 (D3530); the same figures in the complete measurement of O7 (CI run 48876628021, D3532)"
+      "status": "release"
     },
     "simd128": {
       "status": "release"
@@ -4234,8 +4230,7 @@
       "status": "release"
     },
     "neon": {
-      "status": "release",
-      "cycle_waiver": "slower than its scalar since step 2 of O6d: 0.35 / 0.35 against 0.34 / 0.36 cycles per sample on `cortex-a72` / `cortex-a76` (1.03 / 0.96) (CI run 48087456982): the scalar's runs of lanes (D3483) are taken by the loop vectorizer again, and its vector loop is now as fast as or faster than the hand-written path; switching the entry to the scalar code is forbidden, the SIMD path is to be improved (not in O6d, a SIMD round of its own); open item IO6d-1; open in round O7 as IO7-1 (D3530); the same figures in the complete measurement of O7 (CI run 48876628021, D3532)"
+      "status": "release"
     },
     "simd128": {
       "status": "release"

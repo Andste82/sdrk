@@ -10,7 +10,8 @@
 //!   value, the window powers of all symbols side by side (each in ascending order from `+0.0`,
 //!   the order of the contract) and the steps `mu / (P + eps)` in vectors.
 //! - **The update** ([`update`]) is a loop over the quads of the weights after the step of a
-//!   symbol: `flush_denormal(w - g conj(x))` masked to `+0` on the padding. Fused with the
+//!   symbol: `flush_denormal(w - g conj(x))`, `+0` on the padding (the factor masked there,
+//!   the results at `sse2`); the flush is an `andn` of the lanes below the threshold. Fused with the
 //!   filter of the next symbol in one pass it was slower at every level (CI run 48977877990
 //!   against 48977623581), so the filter of every symbol is a pass of its own ([`filter`]).
 //! - **The filter** keeps the eight partial sums of `dot_complex` (D803): lanes 0 to 3 of a
@@ -26,8 +27,9 @@
 //! - **The step** of the linear path in decision mode runs on `[re, im, re, im]` vectors (the
 //!   derotation, the decision, the error and `g`, [`step_vec`]) or on the two components as
 //!   `f32` values ([`step`]), chosen per level and decision by cycles ([`vector_step`]).
-//! - **The finite test of the update** is an `or` of lane compares of the magnitude bits against
-//!   those of `f32::MAX`, one test per symbol.
+//! - **The finite test of the update** compares the largest magnitude bits of the new weights
+//!   (a signed maximum per quad; at `sse2`, which has none, an `or` of the sign bits of
+//!   `f32::MAX`'s magnitude bits minus them) with those of `f32::MAX`, one test per symbol.
 //! - **The joint path** (feedback taps) and **the blind start of the square grids** (the
 //!   multi-modulus cost) move the joint history by one per symbol, as the contract states them,
 //!   with the filter of `dot_complex` of this level, the window power in ascending order and the
@@ -687,10 +689,12 @@ impl<S: SimdToken> UpdateConsts<S> {
     /// `flush_denormal(v)` per lane from the magnitude bits `mag` of `v`, then the lanes of
     /// `mask` kept (no closure: see [`splat_all`]).
     #[inline(always)]
-    fn flush_mag(self, simd: S, v: f32x4<S>, mag: u32x4<S>, mask: u32x4<S>) -> f32x4<S> {
+    fn flush_mag(self, v: f32x4<S>, mag: u32x4<S>, mask: u32x4<S>) -> f32x4<S> {
+        // The bits of `v` and-not the lanes below the threshold (one `andn`, where a select
+        // costs a blend or three operations).
         let small = mag.bitcast::<f32x4<S>>().simd_lt(self.flush);
-        let kept = simd.select_f32x4(small, self.zero, v);
-        (kept.bitcast::<u32x4<S>>() & mask).bitcast()
+        let drop: u32x4<S> = small.to_vector().bitcast();
+        ((v.bitcast::<u32x4<S>>() & !drop) & mask).bitcast()
     }
 
     /// `f32::MAX`'s magnitude bits minus `mag`: the sign bit is set exactly in the lanes whose
@@ -707,7 +711,6 @@ impl<S: SimdToken> UpdateConsts<S> {
     #[inline(always)]
     fn weights_checked(
         self,
-        simd: S,
         (xr, xi): (f32x4<S>, f32x4<S>),
         (wr, wi): (f32x4<S>, f32x4<S>),
         mask: u32x4<S>,
@@ -721,9 +724,40 @@ impl<S: SimdToken> UpdateConsts<S> {
         );
         let bad = (self.over(mr) | self.over(mi)) & mask;
         (
-            self.flush_mag(simd, vr, mr, mask),
-            self.flush_mag(simd, vi, mi, mask),
+            self.flush_mag(vr, mr, mask),
+            self.flush_mag(vi, mi, mask),
             bad,
+        )
+    }
+
+    /// The new weights of one quad as [`Self::weights`] without a mask, with `(gr, gi)` the
+    /// factor in lanes, and the magnitude bits for the finite test: the third value holds per
+    /// lane the larger magnitude bits of the two components before the flush (above those of
+    /// `f32::MAX` exactly when a new weight is not finite; the flush only zeroes finite values).
+    /// With the factor zero in the lanes of the padding (zero weights, finite window values)
+    /// the new weight there is `0 - (±0 ± ±0) = +0` and its magnitude bits are 0, so the padding
+    /// needs no mask on the results.
+    #[inline(always)]
+    fn weights_mag(
+        self,
+        simd: S,
+        (gr, gi): (f32x4<S>, f32x4<S>),
+        (xr, xi): (f32x4<S>, f32x4<S>),
+        (wr, wi): (f32x4<S>, f32x4<S>),
+    ) -> (f32x4<S>, f32x4<S>, i32x4<S>) {
+        let cr = gr * xr + gi * xi;
+        let ci = gi * xr - gr * xi;
+        let (vr, vi) = (wr - cr, wi - ci);
+        let (mr, mi) = (
+            vr.bitcast::<u32x4<S>>() & self.abs,
+            vi.bitcast::<u32x4<S>>() & self.abs,
+        );
+        let big = simd.max_i32x4(mr.bitcast(), mi.bitcast());
+        let all = u32x4::splat(simd, u32::MAX);
+        (
+            self.flush_mag(vr, mr, all),
+            self.flush_mag(vi, mi, all),
+            big,
         )
     }
 
@@ -760,14 +794,17 @@ struct Sums<S: SimdToken> {
 fn tree2<S: SimdToken>(simd: S, a: Sums<S>) -> f32x4<S> {
     let [r0, r1] = a.re;
     let [i0, i1] = a.im;
-    let sr: f64x2<S> = (r0 + r1).bitcast();
-    let si: f64x2<S> = (i0 + i1).bitcast();
-    // `[s0, s1]` of both parts and `[s2, s3]` of both parts.
-    let lo: f32x4<S> = simd.zip_low_f64x2(sr, si).bitcast();
-    let hi: f32x4<S> = simd.zip_high_f64x2(sr, si).bitcast();
-    // `[t0.re, t1.re, t0.im, t1.im]`.
-    let t = lo + hi;
-    simd.unzip_low_f32x4(t, t) + simd.unzip_high_f32x4(t, t)
+    let (sr, si) = (r0 + r1, i0 + i1);
+    // `[s0, s1]` of both parts interleaved and `[s2, s3]` of both parts interleaved.
+    let lo = simd.zip_low_f32x4(sr, si);
+    let hi = simd.zip_high_f32x4(sr, si);
+    // `[t0.re, t0.im, t1.re, t1.im]`: `t[0] + t[1]` adds its two halves, which needs no
+    // horizontal add (`haddps` is three micro-operations with a long latency on `skylake`,
+    // where LLVM formed it from the pairs `[t0, t1]` of each part).
+    let t: f64x2<S> = (lo + hi).bitcast();
+    let t0: f32x4<S> = simd.zip_low_f64x2(t, t).bitcast();
+    let t1: f32x4<S> = simd.zip_high_f64x2(t, t).bitcast();
+    t0 + t1
 }
 
 // ------------------------------------------------------------------------------- linear path
@@ -951,7 +988,6 @@ fn update<S: SimdToken>(
     g: f32x4<S>,
 ) -> Option<bool> {
     let u = UpdateConsts::new(simd, g);
-    let mut bad = u32x4::splat(simd, 0);
     let lanes = n.next_multiple_of(QUAD);
     let Work {
         xr,
@@ -966,9 +1002,36 @@ fn update<S: SimdToken>(
     let (wr4, _) = wr.get_mut(..lanes)?.as_chunks_mut::<QUAD>();
     let (wi4, _) = wi.get_mut(..lanes)?.as_chunks_mut::<QUAD>();
     let (m4, _) = mask.get(..lanes)?.as_chunks::<QUAD>();
-    // The mask on every quad: the quads of taps only without it (an `and` with all ones) were
-    // slower at `sse4.2`, `avx512`, `neon` and `simd128` and mixed at `sse2` and `avx2` (CI run
-    // 48999692287 against 48999590665, D3575).
+    if lv(simd) == Lv::Sse2 {
+        // At `sse2` (no signed maximum of 32-bit lanes) the mask on every quad and the finite
+        // test from the sign bits of [`UpdateConsts::over`].
+        let mut bad = u32x4::splat(simd, 0);
+        let quads = xr4
+            .iter()
+            .zip(xi4)
+            .zip(wr4.iter_mut().zip(wi4.iter_mut()))
+            .zip(m4);
+        for (((xr, xi), (wr, wi)), m) in quads {
+            let m = u32x4::simd_from(simd, *m);
+            let x = (f32x4::simd_from(simd, *xr), f32x4::simd_from(simd, *xi));
+            let wv = (f32x4::simd_from(simd, *wr), f32x4::simd_from(simd, *wi));
+            let (nr, ni, b) = u.weights_checked(x, wv, m);
+            bad |= b;
+            *wr = nr.into();
+            *wi = ni.into();
+        }
+        return Some(
+            bad.bitcast::<i32x4<S>>()
+                .simd_lt(i32x4::splat(simd, 0))
+                .any_true(),
+        );
+    }
+    // The other levels: the factor masked to zero on the padding, which then stays `+0` without
+    // a mask on the results ([`UpdateConsts::weights_mag`]), and the finite test from the
+    // largest magnitude bits, one signed maximum per quad (O9, D3643). The quads of taps
+    // without the mask and the last quad apart were slower on `skylake` (the last quad on the
+    // chain of the symbol loop).
+    let mut big = i32x4::splat(simd, 0);
     let quads = xr4
         .iter()
         .zip(xi4)
@@ -976,18 +1039,18 @@ fn update<S: SimdToken>(
         .zip(m4);
     for (((xr, xi), (wr, wi)), m) in quads {
         let m = u32x4::simd_from(simd, *m);
+        let g = (
+            (u.gr.bitcast::<u32x4<S>>() & m).bitcast(),
+            (u.gi.bitcast::<u32x4<S>>() & m).bitcast(),
+        );
         let x = (f32x4::simd_from(simd, *xr), f32x4::simd_from(simd, *xi));
         let wv = (f32x4::simd_from(simd, *wr), f32x4::simd_from(simd, *wi));
-        let (nr, ni, b) = u.weights_checked(simd, x, wv, m);
-        bad |= b;
+        let (nr, ni, b) = u.weights_mag(simd, g, x, wv);
+        big = simd.max_i32x4(big, b);
         *wr = nr.into();
         *wi = ni.into();
     }
-    Some(
-        bad.bitcast::<i32x4<S>>()
-            .simd_lt(i32x4::splat(simd, 0))
-            .any_true(),
-    )
+    Some(big.simd_gt(u.max).any_true())
 }
 
 /// The four lanes from `at` of `v` as a vector.
@@ -1004,6 +1067,28 @@ fn sanitize(v: C32) -> C32 {
     } else {
         C32::new(0.0, 0.0)
     }
+}
+
+/// The window powers of the `G` quads of positions from `q` into `w.power`: position `q + l`
+/// sums `mag[q + l..q + l + n]` in ascending order from `+0.0`, `G` chains side by side.
+#[inline(always)]
+fn powers<S: SimdToken, const G: usize>(
+    simd: S,
+    w: &mut Work<'_>,
+    q: usize,
+    n: usize,
+) -> Option<()> {
+    let mut pw = [f32x4::splat(simd, 0.0); G];
+    for i in 0..n {
+        for (j, acc) in pw.iter_mut().enumerate() {
+            *acc += load4(simd, &w.mag[..], q + j * QUAD + i)?;
+        }
+    }
+    for (j, acc) in pw.iter().enumerate() {
+        let at = q + j * QUAD;
+        acc.store_slice(w.power.get_mut(at..at + QUAD)?);
+    }
+    Some(())
 }
 
 /// The start of a run: the symbols `xs` into the history (from `first` on, newest first),
@@ -1045,26 +1130,44 @@ fn prepare_run<S: SimdToken>(
         EqMode::Cma if p.cma_symbols == u32::MAX => RUN,
         EqMode::Cma => p.cma_symbols.saturating_sub(*p.count) as usize,
     };
+    // Position `q` holds symbol `RUN - 1 - q` of the run, which is a CMA symbol (before
+    // `cma_left`) exactly when `q >= RUN - cma_left`.
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_possible_wrap,
+        reason = "at most RUN"
+    )]
+    let cma_from = i32x4::splat(simd, RUN.saturating_sub(cma_left) as i32);
+    let (mu_cma, mu_dd) = (f32x4::splat(simd, p.mu_cma), f32x4::splat(simd, p.mu_dd));
     let eps = f32x4::splat(simd, NLMS_EPS);
+    let lane = i32x4::simd_from(simd, [0, 1, 2, 3]);
     // The positions from `first` down to the quad boundary below it, so that the quads are
-    // whole: the positions below `first` are computed on stale values and never used.
+    // whole: the positions below `first` are computed on stale values and never used. Eight
+    // quads at a time (then four, then one), so that the chains of their sums overlap.
     let mut q = below;
     while q < RUN {
-        let mut pw = f32x4::splat(simd, 0.0);
-        for i in 0..n {
-            pw += load4(simd, &w.mag[..], q + i)?;
+        let g = if q + 8 * QUAD <= RUN {
+            powers::<S, 8>(simd, w, q, n)?;
+            8
+        } else if q + 4 * QUAD <= RUN {
+            powers::<S, 4>(simd, w, q, n)?;
+            4
+        } else {
+            powers::<S, 1>(simd, w, q, n)?;
+            1
+        };
+        for _ in 0..g {
+            let pw = load4(simd, &w.power[..], q)?;
+            #[allow(
+                clippy::cast_possible_truncation,
+                clippy::cast_possible_wrap,
+                reason = "below RUN"
+            )]
+            let pos = i32x4::splat(simd, q as i32) + lane;
+            let mu = simd.select_f32x4(pos.simd_ge(cma_from), mu_cma, mu_dd);
+            (mu / (pw + eps)).store_slice(w.steps.get_mut(q..q + QUAD)?);
+            q += QUAD;
         }
-        pw.store_slice(w.power.get_mut(q..q + QUAD)?);
-        // Position `q + l` holds symbol `RUN - 1 - q - l` of the run.
-        let mut mus = [p.mu_dd; QUAD];
-        for (l, mu) in mus.iter_mut().enumerate() {
-            if RUN - 1 - (q + l) < cma_left {
-                *mu = p.mu_cma;
-            }
-        }
-        let mu = f32x4::simd_from(simd, mus);
-        (mu / (pw + eps)).store_slice(w.steps.get_mut(q..q + QUAD)?);
-        q += QUAD;
     }
     Some(())
 }

@@ -1,0 +1,204 @@
+//! `stereo_encode` and `stereo_encode_rds`: the FM stereo multiplex, bit-exact with the scalar.
+//!
+//! Neither kernel has feedback: the pilot phase of sample `k` of a call is `phase + k inc`
+//! (wrapping `u32`), so a vector of samples takes its phases from one vector add, and every
+//! sample is the scalar's arithmetic at its own phase (O9, IDOC-3).
+//!
+//! Per lane the sines are those of the scalar's `nco_sin_f32` at the phases `p`, `2 p` (and
+//! `3 p` with RDS): `s + d (c - s h)` with `c = COS_F32[p >> 20]`,
+//! `s = COS_F32[((p >> 20) + 3072) mod 4096]`, `d = (p & 0xF_FFFF) PHASE_UNIT_F32` (the
+//! conversion of a 20-bit integer is exact) and `h = d / 2`; then
+//! `(main m + (main d) s2) + pilot s1` (`+ (level b) s3`), with `m = (l + r) / 2` and
+//! `d = (l - r) / 2`, each operation rounded on its own (no fused multiply-add) and in the
+//! order of the scalar. The phases `2 p` and `3 p` are `p + p` and `2 p + p`, the wrapping
+//! products of the scalar.
+//!
+//! The table reads are one load per lane and table value (the scalar's two reads per sine).
+//! The samples of a call that do not fill a vector run the scalar.
+
+use fearless_simd::{Simd as SimdToken, prelude::*};
+use sdrk_core::kernels::stereo::{
+    StereoEncode, StereoEncodeRds, StereoEncodeRdsState, StereoEncodeState,
+};
+use sdrk_core::tables::{COS_F32, PHASE_UNIT_F32};
+use sdrk_core::{C32, Result, Scalar};
+
+use crate::Simd;
+use crate::level::dispatch_fn;
+use crate::util::check_len;
+
+/// The table values `COS_F32[i]` and `COS_F32[(i + 3072) mod 4096]` of the indices `idx`
+/// (below 4096): the cosine and the sine of the table point of every lane.
+#[inline(always)]
+fn table_points<S: SimdToken>(simd: S, idx: S::u32s) -> (S::f32s, S::f32s) {
+    let is = idx.as_slice();
+    let at = |l: usize| is.get(l).copied().unwrap_or(0) as usize & 0xFFF;
+    let read = |i: usize| COS_F32.get(i).copied().unwrap_or(0.0);
+    (
+        S::f32s::from_fn(simd, |l| read(at(l))),
+        S::f32s::from_fn(simd, |l| read((at(l) + 3072) & 0xFFF)),
+    )
+}
+
+/// `nco_sin_f32` of the scalar for every lane of `p`.
+#[inline(always)]
+fn sine<S: SimdToken>(simd: S, p: S::u32s) -> S::f32s {
+    let frac: S::i32s = (p & 0xF_FFFFu32).bitcast();
+    let d = frac.to_float::<S::f32s>() * PHASE_UNIT_F32;
+    let h = d * 0.5;
+    let (c, s) = table_points(simd, p >> 20u32);
+    s + d * (c - s * h)
+}
+
+/// The gains of the multiplex: `main`, `pilot` and the RDS level (unused without RDS).
+#[derive(Clone, Copy)]
+struct Gains {
+    main: f32,
+    pilot: f32,
+    rds: f32,
+}
+
+/// The multiplex of whole vectors of samples from the phase `phase` on; `rds` is empty without
+/// RDS. Returns the number of samples done.
+#[inline(always)]
+fn encode<S: SimdToken, const RDS: bool>(
+    simd: S,
+    phase: u32,
+    inc: u32,
+    g: Gains,
+    x: &[f32],
+    rds: &[f32],
+    out: &mut [f32],
+) -> usize {
+    let l = S::f32s::LEN;
+    let ramp = S::u32s::from_fn(simd, |i| (i as u32).wrapping_mul(inc));
+    let step = (l as u32).wrapping_mul(inc);
+    let (main, pilot, level) = (
+        S::f32s::splat(simd, g.main),
+        S::f32s::splat(simd, g.pilot),
+        S::f32s::splat(simd, g.rds),
+    );
+    let half = S::f32s::splat(simd, 0.5);
+    let n = (x.len() / (2 * l)).min(out.len() / l);
+    let n = if RDS { n.min(rds.len() / l) } else { n };
+    let (x, _) = x.split_at(n * 2 * l);
+    let (out, _) = out.split_at_mut(n * l);
+    let mut base = phase;
+    let mut b = rds.chunks_exact(l);
+    for (xs, o) in x.chunks_exact(2 * l).zip(out.chunks_exact_mut(l)) {
+        let p = S::u32s::splat(simd, base) + ramp;
+        let p2 = p + p;
+        let s1 = sine(simd, p);
+        let s2 = sine(simd, p2);
+        let (xa, xb) = xs.split_at(l);
+        let (re, im) = S::f32s::from_slice(simd, xa).deinterleave(S::f32s::from_slice(simd, xb));
+        let m = (re + im) * half;
+        let d = (re - im) * half;
+        let mut y = (main * m + main * d * s2) + pilot * s1;
+        if RDS {
+            let s3 = sine(simd, p2 + p);
+            let bs = b.next().unwrap_or_default();
+            y = y + (level * S::f32s::from_slice(simd, bs)) * s3;
+        }
+        y.store_slice(o);
+        base = base.wrapping_add(step);
+    }
+    n * l
+}
+
+dispatch_fn!(fn run_encode(phase: u32, inc: u32, g: Gains, x: &[f32], out: &mut [f32], done: &mut usize) => encode_entry);
+dispatch_fn!(fn run_encode_rds(phase: u32, inc: u32, g: Gains, x: &[f32], rds: &[f32], out: &mut [f32], done: &mut usize) => encode_rds_entry);
+
+#[inline(always)]
+fn encode_entry<S: SimdToken>(
+    simd: S,
+    phase: u32,
+    inc: u32,
+    g: Gains,
+    x: &[f32],
+    out: &mut [f32],
+    done: &mut usize,
+) {
+    *done = encode::<S, false>(simd, phase, inc, g, x, &[], out);
+}
+
+#[inline(always)]
+fn encode_rds_entry<S: SimdToken>(
+    simd: S,
+    phase: u32,
+    inc: u32,
+    g: Gains,
+    x: &[f32],
+    rds: &[f32],
+    out: &mut [f32],
+    done: &mut usize,
+) {
+    *done = encode::<S, true>(simd, phase, inc, g, x, rds, out);
+}
+
+impl StereoEncode for Simd {
+    fn stereo_encode(
+        &self,
+        state: &mut StereoEncodeState,
+        input: &[C32],
+        output: &mut [f32],
+    ) -> Result<()> {
+        check_len(input.len(), output.len())?;
+        let (phase, inc) = (state.phase(), state.increment());
+        let g = Gains {
+            main: state.main(),
+            pilot: state.pilot(),
+            rds: 0.0,
+        };
+        let mut done = 0;
+        run_encode(
+            phase,
+            inc,
+            g,
+            bytemuck::cast_slice(input),
+            output,
+            &mut done,
+        );
+        state.set_phase(phase.wrapping_add((done as u32).wrapping_mul(inc)));
+        match (input.get(done..), output.get_mut(done..)) {
+            (Some(i), Some(o)) if !i.is_empty() => Scalar.stereo_encode(state, i, o),
+            _ => Ok(()),
+        }
+    }
+}
+
+impl StereoEncodeRds for Simd {
+    fn stereo_encode_rds(
+        &self,
+        state: &mut StereoEncodeRdsState,
+        input: &[C32],
+        rds: &[f32],
+        output: &mut [f32],
+    ) -> Result<()> {
+        check_len(input.len(), rds.len())?;
+        check_len(input.len(), output.len())?;
+        let (phase, inc) = (state.phase(), state.increment());
+        let g = Gains {
+            main: state.main(),
+            pilot: state.pilot(),
+            rds: state.rds(),
+        };
+        let mut done = 0;
+        run_encode_rds(
+            phase,
+            inc,
+            g,
+            bytemuck::cast_slice(input),
+            rds,
+            output,
+            &mut done,
+        );
+        state.set_phase(phase.wrapping_add((done as u32).wrapping_mul(inc)));
+        match (input.get(done..), rds.get(done..), output.get_mut(done..)) {
+            (Some(i), Some(r), Some(o)) if !i.is_empty() => {
+                Scalar.stereo_encode_rds(state, i, r, o)
+            }
+            _ => Ok(()),
+        }
+    }
+}

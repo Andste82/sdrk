@@ -180,26 +180,9 @@ pub const NOT_ACCELERATED: &[NotAccelerated] = &[
 ];
 
 /// The kernels that run the scalar at every level although a SIMD form is possible (D3625).
-pub const SIMD_OWED: &[SimdOwed] = &[
-    SimdOwed {
-        kernel: "stereo_encode",
-        sample_type: "C32",
-        entries: &["stereo_encode"],
-        open_item: "IDOC-3",
-    },
-    SimdOwed {
-        kernel: "stereo_encode_rds",
-        sample_type: "C32",
-        entries: &["stereo_encode_rds"],
-        open_item: "IDOC-3",
-    },
-    SimdOwed {
-        kernel: "rds_shape",
-        sample_type: "f32",
-        entries: &["rds_shape"],
-        open_item: "IDOC-3",
-    },
-];
+/// Empty since O9 gave `stereo_encode`, `stereo_encode_rds` and `rds_shape` their SIMD paths
+/// (D3644).
+pub const SIMD_OWED: &[SimdOwed] = &[];
 
 /// Whether the SIMD entry `entry` of the benchmark table belongs to a kernel of
 /// [`NOT_ACCELERATED`].

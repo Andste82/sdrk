@@ -3,7 +3,11 @@
 //! lowest and the highest pilot frequency and rate, for split calls, and for inputs with NaN,
 //! infinities, `-0` and denormals (where two NaNs meet, see [`same`]); the phase after the call
 //! equals the scalar's, and a length mismatch changes nothing.
-#![allow(clippy::indexing_slicing, clippy::unwrap_used)]
+#![allow(
+    clippy::indexing_slicing,
+    clippy::unwrap_used,
+    clippy::many_single_char_names
+)]
 
 mod common;
 
@@ -42,8 +46,8 @@ fn states(s: (f64, f32, f32, f32, u64), phase: u32) -> (StereoEncodeState, Stere
 /// and `got` must carry the bits of `want`, of a quieted input NaN of the sample or of the NaN
 /// that the machine generates (`inf - inf`). Every other sample is compared bit for bit.
 fn same(x: &[C32], b: &[f32], want: &[f32], got: &[f32], what: &str) {
-    let inf = std::hint::black_box(f32::INFINITY);
-    let generated = (inf - inf).to_bits();
+    let (inf, other) = std::hint::black_box((f32::INFINITY, f32::INFINITY));
+    let generated = (inf - other).to_bits();
     for (k, (w, g)) in want.iter().zip(got).enumerate() {
         if w.to_bits() == g.to_bits() {
             continue;

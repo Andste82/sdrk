@@ -38,15 +38,12 @@ impl Source<'_> {
     }
 }
 
+/// The output, the bit log and the states after every call of a run.
+type Trace = (Vec<f32>, Vec<(usize, usize)>, Vec<(u64, u64)>);
+
 /// Runs `k` on the calls of the lengths `lens` and returns the output, the bit log and the
 /// state after every call.
-fn run<K: RdsShape>(
-    k: &K,
-    t: &[f32],
-    rate: u64,
-    bits: &[i8],
-    lens: &[usize],
-) -> (Vec<f32>, Vec<(usize, usize)>, Vec<(u64, u64)>) {
+fn run<K: RdsShape>(k: &K, t: &[f32], rate: u64, bits: &[i8], lens: &[usize]) -> Trace {
     let mut st = RdsShapeState::new(t, Rate::hz(rate).unwrap()).unwrap();
     let mut src = Source {
         bits,

@@ -3,16 +3,15 @@
 //!
 //! | entry | measured | gate | information |
 //! | --- | --- | --- | --- |
-//! | `rds_shape` | facade (= the scalar) | none (`info`) | our scalar |
-//! | `stereo_encode_rds` | facade (= the scalar) | none (`info`) | our scalar |
+//! | `rds_shape` | facade (the SIMD backend) | none (`info`) | our scalar |
+//! | `stereo_encode_rds` | facade (the SIMD backend) | none (`info`) | our scalar |
 //! | `rds_shape_scalar`, `stereo_encode_rds_scalar` | our scalar | none (`info`) | our scalar |
 //!
-//! Both kernels stay with the scalar on every SIMD backend (M42, "Not accelerated": the shaper
-//! reads four interpolated table values per sample at an f64 position and fetches a bit through
-//! a callback about every 162 samples, the encoder is `stereo_encode` plus a third table lookup),
-//! so the facade entry is counted against our own scalar as information at every level, as
-//! `stereo_encode`. Neither GNU Radio nor liquid-dsp has an RDS modulator in-tree, so there is no
-//! library reference.
+//! Both kernels have SIMD paths at every level since O9 (D3644, amending the "Not accelerated"
+//! of M42, D757: neither has feedback, so the lanes take the positions or phases of their own
+//! samples). Neither GNU Radio nor liquid-dsp has an RDS modulator in-tree, so there is no
+//! library reference: the facade entry is counted against our own scalar as information at
+//! every level, as `stereo_encode`.
 //!
 //! The `rds_shape` workload is 192 kHz with random amplitudes +-1 from the generator (a stored
 //! cycle of 4096 bits, fetched in order). The `stereo_encode_rds` workload is the block default

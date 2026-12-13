@@ -9,6 +9,12 @@
 use sdrk::kernels::basic::Scale;
 use sdrk::{C32, CQ15, Error, Q15, Result, SampleType, Scalar, Sdrk, backend_for};
 
+/// The kernels without a SIMD path at any level, shared with the gate D321 of
+/// `cargo xtask check cycles` (IDOC-2, D3624).
+#[allow(dead_code, reason = "the file also serves xtask, which uses the rest")]
+#[path = "../../../../xtask/src/not_accelerated.rs"]
+mod not_accelerated;
+
 /// The name `backend_for` reports for the accelerated kernels.
 const ACCEL: &str = if sdrk::SIMD_BACKEND { "simd" } else { "scalar" };
 
@@ -1263,4 +1269,68 @@ fn m44_qam_soft_bits_give_the_bits_of_the_scalar() -> Result<()> {
         );
     }
     Ok(())
+}
+
+/// The sample type of a name of `xtask/src/not_accelerated.rs`.
+fn sample_type(name: &str) -> Option<SampleType> {
+    match name {
+        "f32" => Some(SampleType::F32),
+        "Q15" => Some(SampleType::Q15),
+        "C32" => Some(SampleType::C32),
+        "CQ15" => Some(SampleType::CQ15),
+        _ => None,
+    }
+}
+
+#[test]
+fn the_kernels_that_run_the_scalar_are_exactly_the_listed_ones() {
+    // IDOC-2, D3624: a kernel runs the scalar on a SIMD build only if it is in
+    // `NOT_ACCELERATED` (no SIMD path at any level, with its reason and decision) or in
+    // `SIMD_OWED` (a SIMD form is possible and owed, tracked by its open item); a listed kernel
+    // that reports another backend is to be removed from its list.
+    let mut listed = Vec::new();
+    for k in not_accelerated::NOT_ACCELERATED {
+        assert!(!k.reason.is_empty(), "{} {}", k.kernel, k.sample_type);
+        assert!(k.decision.starts_with('D'), "{} {}", k.kernel, k.decision);
+        let ty = sample_type(k.sample_type).expect("a known sample type");
+        listed.push((k.kernel, ty, "NOT_ACCELERATED"));
+    }
+    for k in not_accelerated::SIMD_OWED {
+        assert!(
+            k.open_item.starts_with("IDOC-"),
+            "{} {}",
+            k.kernel,
+            k.open_item
+        );
+        let ty = sample_type(k.sample_type).expect("a known sample type");
+        listed.push((k.kernel, ty, "SIMD_OWED"));
+    }
+    for &(kernel, ty, list) in &listed {
+        assert_eq!(
+            backend_for(kernel, ty),
+            "scalar",
+            "{kernel} {ty:?} is in {list} but does not run the scalar: remove it from the list"
+        );
+    }
+    assert_ne!(sdrk::backend_table().len(), 0);
+    for &(kernel, ty, backend) in sdrk::backend_table() {
+        assert_eq!(backend_for(kernel, ty), backend, "{kernel} {ty:?}");
+        let on_a_list = listed.iter().any(|&(k, t, _)| k == kernel && t == ty);
+        if sdrk::SIMD_BACKEND {
+            assert_eq!(
+                backend == "scalar",
+                on_a_list,
+                "{kernel} {ty:?} reports `{backend}`: a kernel runs the scalar on a SIMD build exactly when it is in NOT_ACCELERATED or SIMD_OWED (xtask/src/not_accelerated.rs)"
+            );
+        } else {
+            assert_ne!(backend, "simd", "{kernel} {ty:?}");
+        }
+    }
+    // Every listed entry and the entries of the lists are distinct.
+    let mut seen = listed.clone();
+    seen.sort_by_key(|&(k, t, _)| (k, format!("{t:?}")));
+    seen.dedup_by_key(|&mut (k, t, _)| (k, t));
+    assert_eq!(seen.len(), listed.len());
+    assert!(not_accelerated::listed("costas"));
+    assert!(!not_accelerated::listed("costas_scalar"));
 }

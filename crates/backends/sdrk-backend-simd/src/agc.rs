@@ -102,22 +102,50 @@ fn gains_level(
     )
 }
 
-/// `v` on the rare side of a limit test. On x86-64 through [`core::hint::black_box`]: LLVM
-/// does not execute it speculatively, so the side of a branch that returns it stays a branch,
-/// and the value goes through the stack only when the limit binds (an empty `asm!` block in a
-/// register until O9, D3647). On AArch64 the value itself: LLVM selects the limit without a
-/// branch, which costs `cortex-a72` and `cortex-a76` less than the stack of `black_box` (CI run
-/// 49164156615: 22.31 / 13.41 cycles per sample with `black_box` against 21.99 / 13.11 of the
-/// `asm!` block). On wasm32, where Cranelift keeps the branch, the value itself.
+/// `v` on the rare side of a limit test, as a value that LLVM does not execute speculatively, so
+/// that the side of a branch that returns it stays a branch. On x86-64 through
+/// [`core::hint::black_box`]: the value goes through the stack only when the limit binds (an
+/// empty `asm!` block in a register until O9, D3647; `agc` at `avx2` 7.41 / 16.55 against
+/// 15.19 / 16.51 cycles per sample, the other x86 levels within 0.4 %). On AArch64 the empty
+/// `asm!` block in a `v` register stays (open item IDOC-1, D3647): `black_box` cost 22.31 /
+/// 13.41 against 21.99 / 13.11 cycles per sample on `cortex-a72` / `cortex-a76` (CI run
+/// 49164156615, +1.5 % / +2.2 %), the value itself, which LLVM turns into a select on the chain
+/// of the recursion, 46.86 / 31.57 (CI run 49172551766). On wasm32, where Cranelift keeps the
+/// branch, the value itself.
 #[inline(always)]
 fn kept(v: f32) -> f32 {
     #[cfg(target_arch = "x86_64")]
     {
         core::hint::black_box(v)
     }
-    #[cfg(not(target_arch = "x86_64"))]
+    #[cfg(target_arch = "aarch64")]
+    {
+        kept_asm::keep(v)
+    }
+    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
     {
         v
+    }
+}
+
+#[cfg(target_arch = "aarch64")]
+#[allow(unsafe_code)]
+mod kept_asm {
+    use core::arch::asm;
+
+    /// `v` through an empty `asm!` block in a `v` register.
+    #[inline(always)]
+    pub(super) fn keep(v: f32) -> f32 {
+        let mut r = v;
+        // SAFETY: an empty block: no instruction, no memory, stack or flags.
+        unsafe {
+            asm!(
+                "/* {r:s} */",
+                r = inout(vreg) r,
+                options(nomem, nostack, preserves_flags)
+            );
+        };
+        r
     }
 }
 

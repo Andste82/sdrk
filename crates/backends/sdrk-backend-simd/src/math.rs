@@ -337,8 +337,8 @@ fearless_simd::kernel!(
 #[allow(unsafe_code)]
 mod zip_neon {
     use core::arch::aarch64::{
-        float32x4x2_t, int16x8x2_t, vaddq_f32, vld1q_f32, vld1q_s16, vmulq_f32, vqaddq_s16,
-        vqrdmulhq_s16, vst1q_f32, vst1q_f32_x2, vst1q_s16, vst1q_s16_x2,
+        float32x4x2_t, int16x8x2_t, int16x8x4_t, vaddq_f32, vld1q_f32, vld1q_s16, vmulq_f32,
+        vqaddq_s16, vqrdmulhq_s16, vst1q_f32, vst1q_f32_x2, vst1q_s16, vst1q_s16_x2, vst1q_s16_x4,
     };
 
     use super::whole_zip;
@@ -410,22 +410,46 @@ mod zip_neon {
         vmulq_f32,
         |x: f32, y: f32| x * y
     );
-    /// The saturating sums of 256 values (32 vectors): one pointer per stream, the offsets of
-    /// the vectors fold into the loads and stores (LLVM unrolls the loop of 32 vectors and pairs
-    /// them into `ldp` and `stp`).
+    /// The saturating sums of 256 values (32 vectors) in groups of four vectors, one `st1` of
+    /// four registers per group (`vst1q_s16_x4`). The vectors of `x` come from one pointer, so
+    /// LLVM pairs them into `ldp`; the odd vectors of `y` come from a second pointer `py + 8`
+    /// that the compiler cannot relate to `py` (`black_box`), so those loads stay single `ldr`.
+    /// `cortex-a72` issues an `ldp` of two vectors as three micro-operations and an `ldr` as one
+    /// (O9: 0.551 / 0.625 cycles per `CQ15` sample in `llvm-mca` on `cortex-a72` /
+    /// `cortex-a76`, against 0.641 / 0.645 with `ldp` and `stp` only, 0.653 / 0.652 with
+    /// `st1` of four registers and `ldp` only, 0.633 / 0.656 with `st1` of two registers;
+    /// single `ldr` for both inputs gave 0.508 / 0.758 in a hand-written loop).
     #[inline(always)]
     fn add_i16_256(x: &[i16; 256], y: &[i16; 256], o: &mut [i16; 256]) {
         let (px, py, po) = (x.as_ptr(), y.as_ptr(), o.as_mut_ptr());
+        let py1 = core::hint::black_box(py.wrapping_add(8));
         let mut k = 0;
         while k < 256 {
-            // SAFETY: `k + 8 <= 256`: the eight values at `k` of each array.
+            // SAFETY: `k + 32 <= 256`: the 32 values at `k` of each array (`py1` is `py + 8`).
             unsafe {
-                vst1q_s16(
+                let a = [
+                    vld1q_s16(px.add(k)),
+                    vld1q_s16(px.add(k + 8)),
+                    vld1q_s16(px.add(k + 16)),
+                    vld1q_s16(px.add(k + 24)),
+                ];
+                let b = [
+                    vld1q_s16(py.add(k)),
+                    vld1q_s16(py1.add(k)),
+                    vld1q_s16(py.add(k + 16)),
+                    vld1q_s16(py1.add(k + 16)),
+                ];
+                vst1q_s16_x4(
                     po.add(k),
-                    vqaddq_s16(vld1q_s16(px.add(k)), vld1q_s16(py.add(k))),
+                    int16x8x4_t(
+                        vqaddq_s16(a[0], b[0]),
+                        vqaddq_s16(a[1], b[1]),
+                        vqaddq_s16(a[2], b[2]),
+                        vqaddq_s16(a[3], b[3]),
+                    ),
                 );
             }
-            k += 8;
+            k += 32;
         }
     }
 
@@ -434,9 +458,10 @@ mod zip_neon {
         /// vectors, two halves of [`add_i16_256`]) first, the rest in [`add_i16_rest`]. The
         /// loop of the blocks advances each stream once per 512 values, so that its overhead
         /// (five instructions) is spread over 64 vectors, as in the loop that LLVM makes of the
-        /// scalar (O9: 0.641 / 0.645 cycles per `CQ15` sample in `llvm-mca` against 0.658 /
-        /// 0.658 of the groups of eight vectors, `cortex-a72` / `cortex-a76`; a block of 128 or
-        /// 256 values 0.673 / 0.688 and 0.657 / 0.664). The same `sqadd` of the same lanes.
+        /// scalar (O9: with `ldp` and `stp` 0.641 / 0.645 cycles per `CQ15` sample in
+        /// `llvm-mca` against 0.658 / 0.658 of the groups of eight vectors, `cortex-a72` /
+        /// `cortex-a76`; a block of 128 or 256 values 0.673 / 0.688 and 0.657 / 0.664). The same
+        /// `sqadd` of the same lanes.
         #[inline(always)]
         pub(super) fn add_i16(t: Neon, a: &[i16], b: &[i16], out: &mut [i16]) {
             let (ac, _) = a.as_chunks::<512>();

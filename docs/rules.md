@@ -39,7 +39,7 @@ The ratio is our cycles divided by the opponent's, on each model.
 
 | # | Rule | Source |
 | --- | --- | --- |
-| 12 | **SIMD not slower than its scalar.** `cycles(<kernel>) ≤ cycles(<kernel>_scalar)` on both models of every level, compared at two decimals. A violation needs a `cycle_waiver` that names an open item. | D321 |
+| 12 | **SIMD not slower than its scalar, and not the scalar.** `cycles(<kernel>) ≤ cycles(<kernel>_scalar)` on both models of every level, compared at two decimals. A SIMD entry that runs the scalar code is a violation too (rule 29). The only exception is a kernel without a SIMD path at any level, a true recursion (every sample needs the result of the one before), on the reviewed list `NOT_ACCELERATED` with its reason and decision; it passes only where it runs the scalar at every SIMD level. A violation needs a `cycle_waiver` that names an open item. Mechanics: [performance.md](performance.md). | D321, D3624 |
 | 13 | `avx2-runtime` (run-time detection) is judged like `avx2` against the opponent of the entry's `avx2` record. | D2764 |
 | 14 | Every judged row above 1.10 says why, with one of: a `slower_because` text, a waiver, or a trade. | D3021 |
 | 15 | Fixed point (`Q15`, `CQ15`) at `simd128` is judged like at every other level. | D3411 |

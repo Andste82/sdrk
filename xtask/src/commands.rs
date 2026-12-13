@@ -130,14 +130,22 @@ fn schema(root: &Path, check: bool) -> anyhow::Result<bool> {
 }
 
 fn check_docs(root: &Path) -> anyhow::Result<bool> {
+    // The kernels without a SIMD path against docs/backends.md (D3624).
+    let backends = std::fs::read_to_string(root.join("docs/backends.md"))
+        .context("cannot read docs/backends.md")?;
+    let lists = print_findings(
+        "docs (not accelerated)",
+        &crate::cycle_gate::check_backends_doc(&backends),
+    );
     let mut cmd = cargo();
     cmd.args(["doc", "--workspace", "--no-deps"])
         .env("RUSTDOCFLAGS", "-D warnings");
-    run_step(
+    let doc = run_step(
         "cargo doc --workspace --no-deps (RUSTDOCFLAGS=-D warnings)",
         cmd,
         root,
-    )
+    )?;
+    Ok(lists && doc)
 }
 
 fn bare_metal(root: &Path) -> anyhow::Result<bool> {

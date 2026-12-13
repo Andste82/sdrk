@@ -658,7 +658,8 @@ fn ours_cycles(entry: &Value, model: &str) -> Option<f64> {
 
 /// The verdict of the gate of D321 (`cargo xtask check cycles`) for every simulated entry
 /// `<k>` whose `<k>_scalar` was simulated too: SIMD / scalar on both models, rounded to the
-/// two decimals of the published tables as the gate compares them.
+/// two decimals of the published tables as the gate compares them; a SIMD entry that runs the
+/// scalar fails unless its kernel is in `NOT_ACCELERATED` (D3624).
 fn scalar_verdicts(entries: &serde_json::Map<String, Value>) -> String {
     let mut text = String::new();
     for (kernel, simd) in entries {
@@ -680,7 +681,14 @@ fn scalar_verdicts(entries: &serde_json::Map<String, Value>) -> String {
                     .and_then(Value::as_f64)
                     .is_some_and(|x| (x * 100.0).round() == 100.0)
             });
-        let ok = delegated || (r.0 <= r.1 && c.0 <= c.1);
+        // A level that runs the scalar passes only for a kernel without a SIMD path at any
+        // level (D3624).
+        let listed = crate::not_accelerated::listed(kernel);
+        let ok = if delegated {
+            listed
+        } else {
+            r.0 <= r.1 && c.0 <= c.1
+        };
         let _ = writeln!(
             text,
             "SIMD vs scalar {kernel}: reference {:.2} / {:.2} ({:.2}), counter {:.2} / {:.2} ({:.2}): {}",
@@ -690,10 +698,11 @@ fn scalar_verdicts(entries: &serde_json::Map<String, Value>) -> String {
             c.0 / 100.0,
             c.1 / 100.0,
             c.0 / c.1,
-            if ok {
-                "ok"
-            } else {
-                "SLOWER than the scalar (gate D321)"
+            match (ok, delegated) {
+                (true, true) => "ok (runs the scalar: not accelerated, D3624)",
+                (true, false) => "ok",
+                (false, true) => "RUNS THE SCALAR (gate D321, D3624)",
+                (false, false) => "SLOWER than the scalar (gate D321)",
             }
         );
     }
@@ -1275,12 +1284,32 @@ mod tests {
         assert!(text.contains("SLOWER"), "{text}");
         m.insert("k".into(), simulated("volk", (0.1949, 0.2), (0.132, 0.18)));
         assert!(scalar_verdicts(&m).ends_with(": ok\n"));
-        // Delegated to the scalar: passes whatever the rounding of the two runs.
+        // Running the scalar fails (D3624) ...
         m.insert(
             "k".into(),
             simulated("sdrk scalar", (0.1960, 0.1961), (0.14, 0.1401)),
         );
-        assert!(scalar_verdicts(&m).ends_with(": ok\n"));
+        assert!(
+            scalar_verdicts(&m).ends_with(": RUNS THE SCALAR (gate D321, D3624)\n"),
+            "{}",
+            scalar_verdicts(&m)
+        );
+        // ... unless the kernel has no SIMD path at any level (`NOT_ACCELERATED`), whatever the
+        // rounding of the two runs.
+        let mut listed = serde_json::Map::new();
+        listed.insert(
+            "costas".into(),
+            simulated("sdrk scalar", (0.1960, 0.1961), (0.14, 0.1401)),
+        );
+        listed.insert(
+            "costas_scalar".into(),
+            simulated("cmsis", (0.1943, 0.2), (0.1368, 0.18)),
+        );
+        assert!(
+            scalar_verdicts(&listed).ends_with(": ok (runs the scalar: not accelerated, D3624)\n"),
+            "{}",
+            scalar_verdicts(&listed)
+        );
         m.remove("k_scalar");
         assert_eq!(scalar_verdicts(&m), "");
     }

@@ -1,14 +1,15 @@
 //! The `delegate!` macro.
 
 /// Implements kernel traits for [`Sdrk`](crate::Sdrk) by delegation and builds the
-/// backend table behind [`backend_for`](crate::backend_for) from the same entries.
+/// backend table behind [`backend_for`](crate::backend_for) and
+/// [`backend_table`](crate::backend_table) from the same entries.
 ///
 /// Each entry has the form
 /// `Trait<Type>::method(&self, arg: Ty, ...) -> Ret => Backend`, entries are separated
 /// by `;`. A generic method lists its generics and bounds in square brackets after the
 /// name: `Trait<Type>::method[A: Bound, B: Other](&self, ...) -> Ret => Backend`. `Backend` is a unit struct that implements the trait and
 /// [`BackendName`](crate::BackendName). The macro must be invoked exactly once
-/// (it also defines `backend_for`); later backends only change the `=> Backend`
+/// (it also defines `backend_for` and `backend_table`); later backends only change the `=> Backend`
 /// target of an entry, guarded by `#[cfg(...)]`.
 ///
 /// Kernels whose trait has no sample-type parameter (`RealFft`) are implemented by hand and
@@ -44,29 +45,45 @@ macro_rules! delegate {
         /// assert_eq!(backend_for("nope", SampleType::C32), "none");
         /// ```
         pub fn backend_for(kernel: &'static str, ty: $crate::SampleType) -> &'static str {
-            const TABLE: &[(&str, $crate::SampleType, &str)] = &[
-                $(
-                    $(#[$meta])*
-                    (
-                        ::core::stringify!($m),
-                        <$ty as $crate::Sample>::TYPE,
-                        <$be as $crate::BackendName>::NAME,
-                    ),
-                )+
-                $($(
-                    (
-                        $ek,
-                        <$ety as $crate::Sample>::TYPE,
-                        <$ebe as $crate::BackendName>::NAME,
-                    ),
-                )*)?
-            ];
-            for &(k, t, b) in TABLE {
+            for &(k, t, b) in BACKEND_TABLE {
                 if t == ty && k == kernel {
                     return b;
                 }
             }
             "none"
         }
+
+        /// Every kernel and sample type of the facade with the name of the implementation it
+        /// uses (`"simd"`, `"scalar"` or `"chained"`), as [`backend_for`] reports it.
+        ///
+        /// ```
+        /// use sdrk::{backend_for, backend_table};
+        /// for &(kernel, ty, backend) in backend_table() {
+        ///     assert_eq!(backend_for(kernel, ty), backend);
+        /// }
+        /// ```
+        #[must_use]
+        pub fn backend_table() -> &'static [(&'static str, $crate::SampleType, &'static str)] {
+            BACKEND_TABLE
+        }
+
+        /// The rows behind [`backend_for`] and [`backend_table`].
+        const BACKEND_TABLE: &[(&str, $crate::SampleType, &str)] = &[
+            $(
+                $(#[$meta])*
+                (
+                    ::core::stringify!($m),
+                    <$ty as $crate::Sample>::TYPE,
+                    <$be as $crate::BackendName>::NAME,
+                ),
+            )+
+            $($(
+                (
+                    $ek,
+                    <$ety as $crate::Sample>::TYPE,
+                    <$ebe as $crate::BackendName>::NAME,
+                ),
+            )*)?
+        ];
     };
 }

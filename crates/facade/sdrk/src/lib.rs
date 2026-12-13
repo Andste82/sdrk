@@ -74,7 +74,7 @@ impl BackendName for Chained {
     const NAME: &'static str = "chained";
 }
 
-pub use delegations::backend_for;
+pub use delegations::{backend_for, backend_table};
 
 /// Whether the accelerated kernels run on the SIMD backend in this build: the feature `simd`
 /// is on, the build does not set `--cfg sdrk_scalar_only`, and the target has SIMD

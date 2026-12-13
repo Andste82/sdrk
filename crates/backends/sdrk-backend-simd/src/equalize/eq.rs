@@ -923,19 +923,31 @@ impl<'a> Work<'a> {
     }
 }
 
+/// The products of one quad of the filter ([`filter`]): the window values `x` times the weights
+/// `w`, `(x.re w.re - x.im w.im, x.re w.im + x.im w.re)` per lane.
+#[inline(always)]
+fn products<S: SimdToken>(
+    simd: S,
+    (xr, xi): (&[f32; QUAD], &[f32; QUAD]),
+    (wr, wi): (&[f32; QUAD], &[f32; QUAD]),
+) -> (f32x4<S>, f32x4<S>) {
+    let (ar, ai) = (f32x4::simd_from(simd, *xr), f32x4::simd_from(simd, *xi));
+    let (br, bi) = (f32x4::simd_from(simd, *wr), f32x4::simd_from(simd, *wi));
+    (ar * br - ai * bi, ar * bi + ai * br)
+}
+
 /// One quad of the filter ([`filter`]): the products of the window values `x` with the weights
 /// `w` added to the partial sums `(re, im)` of the quad.
 #[inline(always)]
 fn quad<S: SimdToken>(
     simd: S,
     (re, im): (&mut f32x4<S>, &mut f32x4<S>),
-    (xr, xi): (&[f32; QUAD], &[f32; QUAD]),
-    (wr, wi): (&[f32; QUAD], &[f32; QUAD]),
+    x: (&[f32; QUAD], &[f32; QUAD]),
+    w: (&[f32; QUAD], &[f32; QUAD]),
 ) {
-    let (ar, ai) = (f32x4::simd_from(simd, *xr), f32x4::simd_from(simd, *xi));
-    let (br, bi) = (f32x4::simd_from(simd, *wr), f32x4::simd_from(simd, *wi));
-    *re += ar * br - ai * bi;
-    *im += ar * bi + ai * br;
+    let (pr, pi) = products(simd, x, w);
+    *re += pr;
+    *im += pi;
 }
 
 /// The two halves of a block of eight lanes.
@@ -951,12 +963,29 @@ fn halves<T>(v: &[T; 8]) -> Option<(&[T; QUAD], &[T; QUAD])> {
 #[inline(always)]
 fn filter<S: SimdToken>(simd: S, w: &Work<'_>, at: usize, lanes: usize) -> Option<f32x4<S>> {
     let z = f32x4::splat(simd, 0.0);
-    let (mut r0, mut i0, mut r1, mut i1) = (z, z, z, z);
     let (xr8, xr4) = w.xr.get(at..at + lanes)?.as_chunks::<8>();
     let (xi8, xi4) = w.xi.get(at..at + lanes)?.as_chunks::<8>();
     let (wr8, wr4) = w.wr.get(..lanes)?.as_chunks::<8>();
     let (wi8, wi4) = w.wi.get(..lanes)?.as_chunks::<8>();
-    for (((xr, xi), wr), wi) in xr8.iter().zip(xi8).zip(wr8).zip(wi8) {
+    let mut blocks = xr8.iter().zip(xi8).zip(wr8).zip(wi8);
+    // The partial sums 0 to 3 take their first products as they are, without the addition to
+    // the start value `+0`: that addition only turns a `-0` into `+0`, and the sign of a zero
+    // in the partial sums 0 to 3 never reaches the result, because the tree adds each of them
+    // to one of the partial sums 4 to 7 first (`s[k] = a[k] + a[k + 4]`), which start at `+0`
+    // and so are never `-0` (a sum is `-0` only when both terms are), and `-0 + v` and `+0 + v`
+    // are the same for every `v` that is not `-0`. One addition less on the chain from the
+    // weights to the output (O9, D3643).
+    let (mut r0, mut i0, mut r1, mut i1, first) = match blocks.next() {
+        Some((((xr, xi), wr), wi)) => {
+            let ((xr0, xr1), (xi0, xi1)) = (halves(xr)?, halves(xi)?);
+            let ((wr0, wr1), (wi0, wi1)) = (halves(wr)?, halves(wi)?);
+            let (r0, i0) = products(simd, (xr0, xi0), (wr0, wi0));
+            let (pr, pi) = products(simd, (xr1, xi1), (wr1, wi1));
+            (r0, i0, z + pr, z + pi, false)
+        }
+        None => (z, z, z, z, true),
+    };
+    for (((xr, xi), wr), wi) in blocks {
         let ((xr0, xr1), (xi0, xi1)) = (halves(xr)?, halves(xi)?);
         let ((wr0, wr1), (wi0, wi1)) = (halves(wr)?, halves(wi)?);
         quad(simd, (&mut r0, &mut i0), (xr0, xi0), (wr0, wi0));
@@ -968,7 +997,11 @@ fn filter<S: SimdToken>(simd: S, w: &Work<'_>, at: usize, lanes: usize) -> Optio
         wr4.first_chunk::<QUAD>(),
         wi4.first_chunk::<QUAD>(),
     ) {
-        quad(simd, (&mut r0, &mut i0), (xr, xi), (wr, wi));
+        if first {
+            (r0, i0) = products(simd, (xr, xi), (wr, wi));
+        } else {
+            quad(simd, (&mut r0, &mut i0), (xr, xi), (wr, wi));
+        }
     }
     let sums = Sums {
         re: [r0, r1],

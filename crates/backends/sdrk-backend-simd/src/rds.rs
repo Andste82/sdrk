@@ -18,9 +18,25 @@
 //!   `u = (d + 2) 256` as in the scalar; the scalar's index `min(u as u32, 1023)` is
 //!   `floor(u)` clamped to `[0, 1023]` (the saturating cast gives 0 for a negative `u`
 //!   and a NaN), and `fr = (u - idx) as f32` is the narrowing of the lanes.
-//! - The integer index is the low bits of `idx + 2^52` (exact for an integer below `2^52`),
-//!   the table reads one load per lane and value; `t[i] + (t[i + 1] - t[i]) fr` and the sum
-//!   `(((0 + a0 v0) + a1 v1) + a2 v2) + a3 v3` in `f32` lanes.
+//! - The integer index is the low bits of `idx + 2^52` (exact for an integer below `2^52`);
+//!   `t[i] + (t[i + 1] - t[i]) fr` and the sum `(((0 + a0 v0) + a1 v1) + a2 v2) + a3 v3` in
+//!   `f32` lanes. Where a vector has four lanes, the pair `t[i]`, `t[i + 1]` of a lane is one
+//!   64-bit read and one unzip of two vectors of pairs splits them; wider vectors read every
+//!   value on its own.
+//! - The division: on AArch64 lane by lane (see [`divide`]).
+//!
+//! The exact range `4 <= x < 2^52` (every vector after the first `4 fs / 1187.5` samples of a
+//! state, about 650 at 192 kHz): there `ulp(x) >= 2^-50`, and every step of the scalar after
+//! `f` is exact. `d1 = x - f` is the fraction of `x` (a multiple of `ulp(x)` in `[0, 1)`); the
+//! offsets `x - (f + j - 1)` are `d1 + 1 - j`, multiples of `2^-50` below 2 in magnitude, so
+//! representable; `d + 2` lies in `[0, 4)`, a multiple of `2^-50`, and the product with 256 is
+//! exact. So the scalar's `u` of the offset `j` is `256 d1 + 256 (3 - j)` exactly (below 1024,
+//! the clamp never acts), its index `floor(256 d1) + 256 (3 - j)` and its fraction
+//! `256 d1 - floor(256 d1)`, the same for the four offsets. The vector computes `w = 256 d1`
+//! (exact), `floor(w)` and `w - floor(w)` once and reads the four pairs at the indices
+//! `floor(w) + 768`, `+ 512`, `+ 256` and `+ 0`: the scalar's values bit for bit. Outside that
+//! range (the first samples of a state, and positions from `2^52` on, which a state reaches
+//! only after more than `2^54` samples) the vector takes the scalar's steps one by one.
 //!
 //! The window: where the last sample of a vector does not reach the next bit, the window is
 //! the same for every sample of the vector (the positions do not decrease with `n`: the
@@ -91,14 +107,19 @@ fn offset_index<S: SimdToken>(simd: S, d: S::f64s) -> (S::f64s, S::f64s) {
     (u - i, i + TWO_52)
 }
 
-/// The table pair `[t[i], t[i + 1]]` of the index `i + 2^52` of every lane of `i`, as one
-/// 64-bit word per lane (`t[i]` in the low half).
+/// The table pair `[t[k], t[k + 1]]` of `k = i + add` for the index `i + 2^52` of every lane
+/// of `i`, as one 64-bit word per lane (`t[k]` in the low half).
 #[inline(always)]
-fn pair_words<S: SimdToken>(simd: S, table: &[f32; RDS_TABLE_LEN], i: S::f64s) -> S::u64s {
+fn pair_words<S: SimdToken>(
+    simd: S,
+    table: &[f32; RDS_TABLE_LEN],
+    i: S::f64s,
+    add: usize,
+) -> S::u64s {
     let i: S::u64s = i.bitcast();
     let is = i.as_slice();
     S::u64s::from_fn(simd, |l| {
-        let k = is.get(l).copied().unwrap_or(0) as usize & 0x3FF;
+        let k = (is.get(l).copied().unwrap_or(0) as usize + add) & 0x3FF;
         match table.get(k..k + 2) {
             Some(&[a, b]) => u64::from(a.to_bits()) | (u64::from(b.to_bits()) << 32),
             _ => 0,
@@ -106,23 +127,22 @@ fn pair_words<S: SimdToken>(simd: S, table: &[f32; RDS_TABLE_LEN], i: S::f64s) -
     })
 }
 
-/// The interpolated table values of the offsets `d` of two vectors of positions: the lanes
-/// of `lo`, then those of `hi`.
+/// `t[k] + (t[k + 1] - t[k]) fr` with `k = i + add` for the indices `i + 2^52` of two vectors
+/// of positions (`il`: the lanes of the first, `ih`: of the second).
 #[inline(always)]
 fn interp<S: SimdToken>(
     simd: S,
     table: &[f32; RDS_TABLE_LEN],
-    lo: S::f64s,
-    hi: S::f64s,
+    il: S::f64s,
+    ih: S::f64s,
+    fr: S::f32s,
+    add: usize,
 ) -> S::f32s {
-    let (fl, il) = offset_index(simd, lo);
-    let (fh, ih) = offset_index(simd, hi);
-    let fr: S::f32s = fl.narrow(fh);
     let (a, b) = if S::f32s::LEN == 4 {
         // Vectors of four samples: one 64-bit read of the pair per sample, split by one
         // unzip of each half.
-        let lo: S::f32s = pair_words(simd, table, il).bitcast();
-        let hi: S::f32s = pair_words(simd, table, ih).bitcast();
+        let lo: S::f32s = pair_words(simd, table, il, add).bitcast();
+        let hi: S::f32s = pair_words(simd, table, ih, add).bitcast();
         lo.deinterleave(hi)
     } else {
         let (il, ih): (S::u64s, S::u64s) = (il.bitcast(), ih.bitcast());
@@ -130,7 +150,7 @@ fn interp<S: SimdToken>(
         let h = S::f64s::LEN;
         let at = |l: usize| {
             let v = if l < h { il.get(l) } else { ih.get(l - h) };
-            v.copied().unwrap_or(0) as usize & 0x3FF
+            (v.copied().unwrap_or(0) as usize + add) & 0x3FF
         };
         let read = |i: usize| table.get(i).copied().unwrap_or(0.0);
         (
@@ -139,6 +159,20 @@ fn interp<S: SimdToken>(
         )
     };
     a + (b - a) * fr
+}
+
+/// The interpolated table value of the offsets `lo` and `hi` of two vectors of positions, by
+/// the steps of the scalar.
+#[inline(always)]
+fn interp_offsets<S: SimdToken>(
+    simd: S,
+    table: &[f32; RDS_TABLE_LEN],
+    lo: S::f64s,
+    hi: S::f64s,
+) -> S::f32s {
+    let (fl, il) = offset_index(simd, lo);
+    let (fh, ih) = offset_index(simd, hi);
+    interp(simd, table, il, ih, fl.narrow(fh), 0)
 }
 
 /// `y / fs` of every lane. On AArch64 two scalar divisions per vector of two lanes: the
@@ -181,7 +215,8 @@ fn shape<S: SimdToken>(
             divide(simd, to_f64(simd, n1) * rate, fs),
         );
         let (f0, f1) = (floor(simd, x0), floor(simd, x1));
-        let last = f1.as_slice().get(h - 1).copied().unwrap_or(0.0) as i64;
+        let f1_last = f1.as_slice().get(h - 1).copied().unwrap_or(0.0);
+        let last = f1_last as i64;
         let a: [S::f32s; 4] = if next > last + 2 {
             [
                 S::f32s::splat(simd, fifo[0]),
@@ -205,10 +240,29 @@ fn shape<S: SimdToken>(
             }
             core::array::from_fn(|j| S::f32s::from_fn(simd, |k| w.get(k).map_or(0.0, |wk| wk[j])))
         };
-        let v0 = interp(simd, table, x0 - (f0 - 1.0), x1 - (f1 - 1.0));
-        let v1 = interp(simd, table, x0 - f0, x1 - f1);
-        let v2 = interp(simd, table, x0 - (f0 + 1.0), x1 - (f1 + 1.0));
-        let v3 = interp(simd, table, x0 - (f0 + 2.0), x1 - (f1 + 2.0));
+        let first = x0.as_slice().first().copied().unwrap_or(0.0);
+        let (v0, v1, v2, v3) = if first >= 4.0 && f1_last < TWO_52 {
+            // `4 <= x < 2^52`: the steps of the scalar are exact (see the module
+            // documentation), so the four offsets share the fraction and differ in the index
+            // by 256.
+            let (w0, w1) = ((x0 - f0) * 256.0, (x1 - f1) * 256.0);
+            let (i0, i1) = (floor(simd, w0), floor(simd, w1));
+            let fr: S::f32s = (w0 - i0).narrow(w1 - i1);
+            let (k0, k1) = (i0 + TWO_52, i1 + TWO_52);
+            (
+                interp(simd, table, k0, k1, fr, 768),
+                interp(simd, table, k0, k1, fr, 512),
+                interp(simd, table, k0, k1, fr, 256),
+                interp(simd, table, k0, k1, fr, 0),
+            )
+        } else {
+            (
+                interp_offsets(simd, table, x0 - (f0 - 1.0), x1 - (f1 - 1.0)),
+                interp_offsets(simd, table, x0 - f0, x1 - f1),
+                interp_offsets(simd, table, x0 - (f0 + 1.0), x1 - (f1 + 1.0)),
+                interp_offsets(simd, table, x0 - (f0 + 2.0), x1 - (f1 + 2.0)),
+            )
+        };
         let zero = S::f32s::splat(simd, 0.0);
         let y = (((zero + a[0] * v0) + a[1] * v1) + a[2] * v2) + a[3] * v3;
         y.store_slice(o);

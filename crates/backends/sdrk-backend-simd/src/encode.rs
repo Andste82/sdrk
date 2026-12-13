@@ -13,9 +13,11 @@
 //! order of the scalar. The phases `2 p` and `3 p` are `p + p` and `2 p + p`, the wrapping
 //! products of the scalar.
 //!
-//! The table reads: one 64-bit read per lane and sine from the entry table of the oscillator
-//! where the vectors have four lanes and the backend has its tables (`sse2`, `sse4.2` and
-//! `neon` in the facade), else one read per lane and table value, as the scalar.
+//! The table reads: one 64-bit read per lane and sine of the pair `(c, s)` from
+//! `NCO_PAIRS_F32` where the vectors have four lanes and the backend has its tables (`sse2`,
+//! `sse4.2` and `neon` in the facade), at the index `q >> 20` of the phase `q` of the lane as
+//! a scalar (the phases `q` and `2 q` as two sequences of their own, `3 q` from `q`), else one
+//! read per lane and table value, as the scalar (O9, D3644).
 //! The samples of a call that do not fill a vector run the scalar.
 
 use fearless_simd::{Simd as SimdToken, prelude::*};

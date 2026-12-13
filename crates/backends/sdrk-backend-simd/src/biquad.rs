@@ -30,9 +30,10 @@
 //!   the sample `n` with `(n + k) % 16 == 15`. In a pair the section `k0 + 1` is at sample
 //!   `t - 1` when the section `k0` is at `t`, so both flush after the same step: the loop runs in
 //!   blocks of 16 steps between two flushes.
-//! - **`Q15`, `CQ15` on x86 from SSE4.1, on NEON and on SIMD128:** the pairs run the integer
-//!   arithmetic of the scalar itself in 64-bit integer lanes (the module `int`; SIMD128 since
-//!   O7, D3533). Plain SSE2 runs the
+//! - **`Q15`, `CQ15` on x86 from SSE4.1, on NEON and on SIMD128, `Q15` at plain SSE2:** the
+//!   pairs run the integer arithmetic of the scalar itself in 64-bit integer lanes (the module
+//!   `int`; SIMD128 since O7, D3533; `Q15` at plain SSE2 since O9 with `pmaddwd` and the
+//!   feedback coefficients subtracted, `int::x86::Sse2Q`). `CQ15` at plain SSE2 runs the
 //!   integer code that LLVM generates for the scalar there, written out (the module
 //!   `sse2_int`, D3015).
 //! - **`Q15`, `CQ15` elsewhere** (the portable level, and an odd last `CQ15` section
@@ -1531,6 +1532,10 @@ fn cascade_q15<S: SimdToken>(
                 int::cascade_q15::<int::x86::Sse>(t, coefs, hist, input, out);
             };
         }
+        // Plain SSE2 (O9): the lanes of `pmaddwd` (`int::x86::Sse2Q`).
+        if let Some(t) = crate::level::sse2_only(level) {
+            return int::cascade_q15::<int::x86::Sse2Q>(t, coefs, hist, input, out);
+        }
     }
     #[cfg(target_arch = "aarch64")]
     if let Some(t) = simd.level().as_neon() {
@@ -1572,12 +1577,6 @@ impl BiquadReal<Q15> for Simd {
         C: AsRef<[[<Q15 as BiquadSample>::Coef; 5]]>,
         H: AsRef<[Q15]> + AsMut<[Q15]>,
     {
-        // Plain SSE2: the integer code of its own (D3015, the module `sse2_int`).
-        #[cfg(target_arch = "x86_64")]
-        if crate::level::sse2_only(crate::level::current()).is_some() {
-            let (coefs, hist) = s.parts_mut();
-            return sse2_int::cascade_q15(coefs, hist, input, output);
-        }
         check_len(input.len(), output.len())?;
         let (coefs, hist) = s.parts_mut();
         let hist: &mut [i16] = bytemuck::cast_slice_mut(hist);
@@ -1874,7 +1873,7 @@ impl Biquad<CQ15> for Simd {
         C: AsRef<[[<CQ15 as BiquadSample>::Coef; 5]]>,
         H: AsRef<[CQ15]> + AsMut<[CQ15]>,
     {
-        // Plain SSE2: the integer code of its own, as for `Q15` (D3015, the module `sse2_int`).
+        // Plain SSE2: the integer code of its own (D3015, the module `sse2_int`).
         #[cfg(target_arch = "x86_64")]
         if crate::level::sse2_only(crate::level::current()).is_some() {
             let (coefs, hist) = s.parts_mut();
@@ -2270,6 +2269,31 @@ mod int {
         /// `v`, unchanged, as a value the compiler cannot look into (an empty `asm!` block):
         /// it keeps a partial sum from being regrouped with the terms of the chain.
         fn keep(t: Self::Tok, v: Self::Acc) -> Self::Acc;
+        /// A zero sum that the compiler cannot see as zero (made once per call), for
+        /// [`Lanes::fence`].
+        fn opaque_zero(t: Self::Tok) -> Self::Acc {
+            Self::acc(t, 0)
+        }
+        /// `v` as a value that the compiler does not regroup with the terms of the chain:
+        /// [`Lanes::keep`] by default; `v | z` with the zero `z` of [`Lanes::opaque_zero`] where
+        /// a level overrides it (one logical operation off the chain, normal code).
+        fn fence(t: Self::Tok, v: Self::Acc, z: Self::Acc) -> Self::Acc {
+            let _ = z;
+            Self::keep(t, v)
+        }
+        /// Whether the blocks of [`run_pair_lag2`] take the products of the first coefficient
+        /// by element ([`Core::step_lag2_lane`], `Q15` at NEON) instead of with the input
+        /// vector of the next step ([`Core::step_lag2`]).
+        const LAG2_LANE: bool = false;
+        /// Whether the feedback coefficients are kept as `a1` and `a2` and their products
+        /// subtracted ([`Lanes::mls`]) instead of `-a1` and `-a2` added: every coefficient is
+        /// then an `i16` (`-a` of `a = -2.0` is 32768). The same integers, so the same sums.
+        const SUB_A: bool = false;
+        /// `acc - x c`, the product exact in 64 bits. Only called where [`Lanes::SUB_A`]
+        /// holds, and every type that sets it implements it.
+        fn mls(t: Self::Tok, acc: Self::Acc, x: Self, c: Self) -> Self::Acc {
+            Self::mla(t, acc, x, c)
+        }
         /// Whether the blocks take the product of the first coefficient by element
         /// ([`Lanes::mla_a`]: `Q15` at NEON, `Q15` and `CQ15` at SIMD128; O7, D3533, D3534).
         const BY_LANE: bool = false;
@@ -2332,6 +2356,8 @@ mod int {
         hi: L,
         /// The rounding constant `2^13`.
         r: L::Acc,
+        /// The zero of [`Lanes::fence`].
+        z: L::Acc,
     }
 
     impl<L: Lanes> Core<L> {
@@ -2349,11 +2375,22 @@ mod int {
                 b0: c(0, 1),
                 b1: c(1, 1),
                 b2: c(2, 1),
-                na1: c(3, -1),
-                na2: c(4, -1),
+                na1: c(3, if L::SUB_A { 1 } else { -1 }),
+                na2: c(4, if L::SUB_A { 1 } else { -1 }),
                 lo: L::ab(t, -32768, -32768),
                 hi: L::ab(t, 32767, 32767),
                 r: L::acc(t, 1 << (13 + L::SHIFT)),
+                z: L::opaque_zero(t),
+            }
+        }
+
+        /// `acc - a y` for the feedback coefficient `na` (`-a`, or `a` where [`Lanes::SUB_A`]).
+        #[inline(always)]
+        fn fb(&self, acc: L::Acc, y: L, na: L) -> L::Acc {
+            if L::SUB_A {
+                L::mls(self.t, acc, y, na)
+            } else {
+                L::mla(self.t, acc, y, na)
             }
         }
 
@@ -2369,8 +2406,8 @@ mod int {
             let y = L::round(t, L::mla(t, st.0, xv, self.b0), self.lo, self.hi);
             let s = L::keep(t, L::mla(t, st.1, xv, self.b1));
             let q = L::mla(t, self.r, xv, self.b2);
-            st.0 = L::mla(t, s, y, self.na1);
-            st.1 = L::mla(t, q, y, self.na2);
+            st.0 = self.fb(s, y, self.na1);
+            st.1 = self.fb(q, y, self.na2);
             y
         }
 
@@ -2393,9 +2430,81 @@ mod int {
                 None => s,
             };
             let q = L::mla(t, self.r, xv, self.b2);
-            st.0 = L::mla(t, s, y, self.na1);
-            st.1 = L::mla(t, q, y, self.na2);
+            st.0 = self.fb(s, y, self.na1);
+            st.1 = self.fb(q, y, self.na2);
             (xv, y)
+        }
+
+        /// [`Core::step_lag2`] with the products of the first coefficient by section: the sum
+        /// `st.0` already holds `b0 A x` of the input of the lane A and `b0 B` times the input of
+        /// the lane B (the output of the lane A two steps before, `y2`); `next` is the input of
+        /// the next step of the block, whose product with `b0 A` goes into the new `st.0`
+        /// together with that of the output of the lane A from the step before (`y1`) with `b0
+        /// B` (by element, [`Lanes::mla_a`]), off the chain. Inside a block the sum `st.1`
+        /// leaves out the product of `-a2` with the output, which the next step adds with the
+        /// output of the step before (`split`; `false` in the first step of a block, where
+        /// `st.1` is complete): the output of a step then goes into one product in that step
+        /// only, and the product of `-a1` on the chain does not wait for the one multiply pipe
+        /// of `cortex-a72` (O9: 12.01 against 12.76 cycles per sample in `llvm-mca`). `None` at
+        /// the end of the block (the sums are then those of [`Core::step`] again). Returns the
+        /// input vector and the outputs.
+        #[inline(always)]
+        #[allow(
+            clippy::too_many_arguments,
+            reason = "the state and the five values of a step"
+        )]
+        fn step_lag2_lane(
+            &self,
+            st: &mut State<L>,
+            y1: L,
+            y2: L,
+            x: L,
+            split: bool,
+            next: Option<L>,
+        ) -> (L, L) {
+            let t = self.t;
+            let xv = L::feed(t, x, y2);
+            let y = L::round(t, st.0, self.lo, self.hi);
+            let s = L::mla(t, st.1, xv, self.b1);
+            let s = if split { self.fb(s, y1, self.na2) } else { s };
+            let s = match next {
+                Some(n) => L::mla_a(t, L::mla(t, s, n, self.b0a), self.b0b, y1),
+                None => s,
+            };
+            let s = L::fence(t, s, self.z);
+            let q = L::mla(t, self.r, xv, self.b2);
+            st.0 = self.fb(s, y, self.na1);
+            st.1 = if next.is_some() {
+                q
+            } else {
+                self.fb(q, y, self.na2)
+            };
+            (xv, y)
+        }
+
+        /// [`Core::step`] for the pairs whose second section runs two steps behind the first
+        /// ([`run_pair_lag2`]) inside a block: `xv` is the input vector of the step, `[x A, y
+        /// A]` with the output `y A` of the first section from two steps before, and the sum
+        /// `st.0` already holds its product with `b0`, so that the chain from one output to the
+        /// next is the rounding and one product. `next` is the input vector of the next step
+        /// (its lane B is the output of the lane A from the step before, known before this step
+        /// starts): its product with `b0` goes into the new `st.0` before the product of the
+        /// output, off the chain; `None` where the next step is not a step of a block (the sum
+        /// is then that of [`Core::step`] again). Returns the outputs.
+        #[inline(always)]
+        fn step_lag2(&self, st: &mut State<L>, xv: L, next: Option<L>) -> L {
+            let t = self.t;
+            let y = L::round(t, st.0, self.lo, self.hi);
+            let s = L::mla(t, st.1, xv, self.b1);
+            let s = match next {
+                Some(n) => L::mla(t, s, n, self.b0),
+                None => s,
+            };
+            let s = L::fence(t, s, self.z);
+            let q = L::mla(t, self.r, xv, self.b2);
+            st.0 = self.fb(s, y, self.na1);
+            st.1 = self.fb(q, y, self.na2);
+            y
         }
 
         /// The transposed state of the direct form I history `[x1, x2, y1, y2]`:
@@ -2404,9 +2513,9 @@ mod int {
         fn transposed(&self, h: [L; 4]) -> State<L> {
             let t = self.t;
             let [x1, x2, y1, y2] = h;
-            let q = L::mla(t, L::mla(t, self.r, x1, self.b2), y1, self.na2);
+            let q = self.fb(L::mla(t, self.r, x1, self.b2), y1, self.na2);
             let s = L::mla(t, L::mla(t, self.r, x1, self.b1), x2, self.b2);
-            let s = L::mla(t, L::mla(t, s, y1, self.na1), y2, self.na2);
+            let s = self.fb(self.fb(s, y1, self.na1), y2, self.na2);
             (s, q)
         }
     }
@@ -2477,6 +2586,16 @@ mod int {
         #[inline(always)]
         fn step(&mut self, x: L) -> L {
             let xv = L::feed(self.c.t, x, self.y1);
+            let y = self.c.step(&mut self.st, xv);
+            (self.x2, self.x1, self.y2, self.y1) = (self.x1, xv, self.y1, y);
+            y
+        }
+
+        /// One step with the second section two steps behind: its input is the output of the
+        /// first from two steps before (the lanes A of `y2`). Returns the outputs.
+        #[inline(always)]
+        fn step2(&mut self, x: L) -> L {
+            let xv = L::feed(self.c.t, x, self.y2);
             let y = self.c.step(&mut self.st, xv);
             (self.x2, self.x1, self.y2, self.y1) = (self.x1, xv, self.y1, y);
             y
@@ -2604,6 +2723,173 @@ mod int {
             let (v15, b15) = c.step_lane(&mut st, b14, a15, None);
             *o1 = L::store(t, [b8, b9, b10, b11, b12, b13, b14, b15]);
             self.0.end(st, ((v14, v15), (b14, b15)));
+        }
+    }
+
+    impl<L: Real> PairQ15<L> {
+        /// The sixteen steps of a block with [`Core::step_lag2`] (the second section two steps
+        /// behind): the product of the first coefficient with the input vector of the first
+        /// step goes into the sum before it, that of each further step in the step before it.
+        #[inline(always)]
+        fn sixteen_lag2(&mut self, x: &[i16; BLOCK], o: &mut [i16; BLOCK]) {
+            let ((x0, x1), (o0, o1)) = (x.split_at(8), o.split_at_mut(8));
+            let (Ok(x0), Ok(x1), Ok(o0), Ok(o1)) = (
+                <&[i16; 8]>::try_from(x0),
+                <&[i16; 8]>::try_from(x1),
+                <&mut [i16; 8]>::try_from(o0),
+                <&mut [i16; 8]>::try_from(o1),
+            ) else {
+                return;
+            };
+            if L::LAG2_LANE {
+                return self.sixteen_lag2_lane([x0, x1], [o0, o1]);
+            }
+            let c = &self.0.c;
+            let t = c.t;
+            let [a0, a1, a2, a3] = L::load(t, x0, false);
+            let [a4, a5, a6, a7] = L::load(t, x0, true);
+            let [a8, a9, a10, a11] = L::load(t, x1, false);
+            let [a12, a13, a14, a15] = L::load(t, x1, true);
+            let mut st = self.0.st;
+            // The input vectors: `v k` takes the output of the lane A from the step `k - 2`.
+            let v0 = L::feed(t, a0, self.0.y2);
+            let v1 = L::feed(t, a1, self.0.y1);
+            st.0 = L::mla(t, st.0, v0, c.b0);
+            // Written out, as [`PairQ15::sixteen_lane`].
+            let b0 = c.step_lag2(&mut st, v0, Some(v1));
+            let v2 = L::feed(t, a2, b0);
+            let b1 = c.step_lag2(&mut st, v1, Some(v2));
+            let v3 = L::feed(t, a3, b1);
+            let b2 = c.step_lag2(&mut st, v2, Some(v3));
+            let v4 = L::feed(t, a4, b2);
+            let b3 = c.step_lag2(&mut st, v3, Some(v4));
+            let v5 = L::feed(t, a5, b3);
+            let b4 = c.step_lag2(&mut st, v4, Some(v5));
+            let v6 = L::feed(t, a6, b4);
+            let b5 = c.step_lag2(&mut st, v5, Some(v6));
+            let v7 = L::feed(t, a7, b5);
+            let b6 = c.step_lag2(&mut st, v6, Some(v7));
+            let v8 = L::feed(t, a8, b6);
+            let b7 = c.step_lag2(&mut st, v7, Some(v8));
+            *o0 = L::store(t, [b0, b1, b2, b3, b4, b5, b6, b7]);
+            let v9 = L::feed(t, a9, b7);
+            let b8 = c.step_lag2(&mut st, v8, Some(v9));
+            let v10 = L::feed(t, a10, b8);
+            let b9 = c.step_lag2(&mut st, v9, Some(v10));
+            let v11 = L::feed(t, a11, b9);
+            let b10 = c.step_lag2(&mut st, v10, Some(v11));
+            let v12 = L::feed(t, a12, b10);
+            let b11 = c.step_lag2(&mut st, v11, Some(v12));
+            let v13 = L::feed(t, a13, b11);
+            let b12 = c.step_lag2(&mut st, v12, Some(v13));
+            let v14 = L::feed(t, a14, b12);
+            let b13 = c.step_lag2(&mut st, v13, Some(v14));
+            let v15 = L::feed(t, a15, b13);
+            let b14 = c.step_lag2(&mut st, v14, Some(v15));
+            let b15 = c.step_lag2(&mut st, v15, None);
+            *o1 = L::store(t, [b8, b9, b10, b11, b12, b13, b14, b15]);
+            self.0.end(st, ((v14, v15), (b14, b15)));
+        }
+
+        /// [`PairQ15::sixteen_lag2`] with [`Core::step_lag2_lane`].
+        #[inline(always)]
+        fn sixteen_lag2_lane(&mut self, x: [&[i16; 8]; 2], o: [&mut [i16; 8]; 2]) {
+            let c = &self.0.c;
+            let t = c.t;
+            let [x0, x1] = x;
+            let [o0, o1] = o;
+            let [a0, a1, a2, a3] = L::load(t, x0, false);
+            let [a4, a5, a6, a7] = L::load(t, x0, true);
+            let [a8, a9, a10, a11] = L::load(t, x1, false);
+            let [a12, a13, a14, a15] = L::load(t, x1, true);
+            let mut st = self.0.st;
+            let (y1, y2) = (self.0.y1, self.0.y2);
+            st.0 = L::mla_a(t, L::mla(t, st.0, a0, c.b0a), c.b0b, y2);
+            // Written out, as [`PairQ15::sixteen_lane`].
+            let (_, b0) = c.step_lag2_lane(&mut st, y1, y2, a0, false, Some(a1));
+            let (_, b1) = c.step_lag2_lane(&mut st, b0, y1, a1, true, Some(a2));
+            let (_, b2) = c.step_lag2_lane(&mut st, b1, b0, a2, true, Some(a3));
+            let (_, b3) = c.step_lag2_lane(&mut st, b2, b1, a3, true, Some(a4));
+            let (_, b4) = c.step_lag2_lane(&mut st, b3, b2, a4, true, Some(a5));
+            let (_, b5) = c.step_lag2_lane(&mut st, b4, b3, a5, true, Some(a6));
+            let (_, b6) = c.step_lag2_lane(&mut st, b5, b4, a6, true, Some(a7));
+            let (_, b7) = c.step_lag2_lane(&mut st, b6, b5, a7, true, Some(a8));
+            *o0 = L::store(t, [b0, b1, b2, b3, b4, b5, b6, b7]);
+            let (_, b8) = c.step_lag2_lane(&mut st, b7, b6, a8, true, Some(a9));
+            let (_, b9) = c.step_lag2_lane(&mut st, b8, b7, a9, true, Some(a10));
+            let (_, b10) = c.step_lag2_lane(&mut st, b9, b8, a10, true, Some(a11));
+            let (_, b11) = c.step_lag2_lane(&mut st, b10, b9, a11, true, Some(a12));
+            let (_, b12) = c.step_lag2_lane(&mut st, b11, b10, a12, true, Some(a13));
+            let (_, b13) = c.step_lag2_lane(&mut st, b12, b11, a13, true, Some(a14));
+            let (v14, b14) = c.step_lag2_lane(&mut st, b13, b12, a14, true, Some(a15));
+            let (v15, b15) = c.step_lag2_lane(&mut st, b14, b13, a15, true, None);
+            *o1 = L::store(t, [b8, b9, b10, b11, b12, b13, b14, b15]);
+            self.0.end(st, ((v14, v15), (b14, b15)));
+        }
+
+        /// The output of the second section in a vector of outputs.
+        #[inline(always)]
+        fn second(&self, y: L) -> i16 {
+            let [_, b] = L::get(self.0.c.t, y);
+            b
+        }
+    }
+
+    /// One pass of a `Q15` pair over the buffer (from `input` to `io`, or in place if `input`
+    /// is `None`) with the second section two steps behind the first (O9): the step `j` filters
+    /// the input `j` in the first section and the output `j - 2` of the first section in the
+    /// second, whose output is the sample `j - 2`. Its input is then known a step before it is
+    /// used, so that its product with `b0` leaves the chain from one output to the next (with
+    /// the second section one step behind, that product of the output just rounded was in the
+    /// chain). The steps 0 and 1 filter in the first section only, the steps `n` and `n + 1` in
+    /// the second only. The same arithmetic per section and sample as [`run_pair`], so the same
+    /// bits.
+    #[inline(always)]
+    fn run_pair_lag2<L: Real>(p: &mut PairQ15<L>, input: Option<&[i16]>, io: &mut [i16]) {
+        let n = io.len();
+        if n < 2 {
+            run_pair(p, 0, input, io);
+            return;
+        }
+        let t = p.0.c.t;
+        let at = |io: &[i16], j: usize| input.unwrap_or(io).get(j).copied().unwrap_or(0);
+        for j in 0..2 {
+            let x = at(io, j);
+            let _ = p.0.masked(L::one(t, x), true);
+        }
+        let mut j = 2;
+        while j + BLOCK <= n {
+            let mut x = [0; BLOCK];
+            if let Some(src) = input.unwrap_or(io).get(j..j + BLOCK) {
+                x.copy_from_slice(src);
+            }
+            if let Some(o) = io.get_mut(j - 2..j + BLOCK - 2)
+                && let Ok(o) = <&mut [i16; BLOCK]>::try_from(o)
+            {
+                p.sixteen_lag2(&x, o);
+            }
+            j += BLOCK;
+        }
+        while j < n {
+            let x = at(io, j);
+            let y = p.0.step2(L::one(t, x));
+            if let Some(o) = io.get_mut(j - 2) {
+                *o = p.second(y);
+            }
+            j += 1;
+        }
+        // The input of the second section in the step `n` is the lane A of `y2`, in the step
+        // `n + 1` that of `y1` (the lanes A do not move in these steps).
+        let zero = L::one(t, 0);
+        let xv = L::feed(t, zero, p.0.y2);
+        let y = p.0.masked(xv, false);
+        if let Some(o) = io.get_mut(n - 2) {
+            *o = p.second(y);
+        }
+        let xv = L::feed(t, zero, p.0.y1);
+        let y = p.0.masked(xv, false);
+        if let Some(o) = io.get_mut(n - 1) {
+            *o = p.second(y);
         }
     }
 
@@ -2793,7 +3079,11 @@ mod int {
             match c {
                 [a, b] => {
                     let mut p = PairQ15::<L>::new(t, a, b, h);
-                    run_pair(&mut p, 0, src, out);
+                    if L::BY_LANE {
+                        run_pair_lag2(&mut p, src, out);
+                    } else {
+                        run_pair(&mut p, 0, src, out);
+                    }
                     p.store(h);
                 }
                 [a] => {
@@ -2845,20 +3135,22 @@ mod int {
     pub(super) mod x86 {
         use core::arch::asm;
         use core::arch::x86_64::{
-            __m128i, __m256i, _mm_add_epi64, _mm_blend_epi16, _mm_castps_si128, _mm_castsi128_ps,
+            __m128i, __m256i, _mm_add_epi64, _mm_and_si128, _mm_andnot_si128, _mm_blend_epi16,
+            _mm_castpd_si128, _mm_castps_si128, _mm_castsi128_pd, _mm_castsi128_ps,
             _mm_cvtepi16_epi32, _mm_cvtsi32_si128, _mm_cvtsi128_si32, _mm_extract_epi32,
-            _mm_max_epi32, _mm_min_epi32, _mm_mul_epi32, _mm_packs_epi32, _mm_set_epi32,
-            _mm_set1_epi32, _mm_set1_epi64x, _mm_setr_epi8, _mm_shuffle_epi8, _mm_shuffle_ps,
-            _mm_srli_epi64, _mm_srli_si128, _mm_unpackhi_epi64, _mm_unpacklo_epi16,
-            _mm_unpacklo_epi64, _mm256_add_epi64, _mm256_blend_epi32, _mm256_castps_si256,
-            _mm256_castsi256_ps, _mm256_castsi256_si128, _mm256_cvtepi16_epi32,
-            _mm256_extract_epi32, _mm256_extracti128_si256, _mm256_max_epi32, _mm256_min_epi32,
-            _mm256_mul_epi32, _mm256_packs_epi32, _mm256_set_epi32, _mm256_set1_epi64x,
-            _mm256_shuffle_ps, _mm256_srli_epi64, _mm256_srli_si256, _mm256_unpackhi_epi64,
-            _mm256_unpacklo_epi64,
+            _mm_madd_epi16, _mm_max_epi32, _mm_min_epi32, _mm_move_sd, _mm_mul_epi32, _mm_or_si128,
+            _mm_packs_epi32, _mm_set_epi32, _mm_set1_epi32, _mm_set1_epi64x, _mm_setr_epi8,
+            _mm_shuffle_epi8, _mm_shuffle_ps, _mm_slli_epi32, _mm_srai_epi32, _mm_srli_epi64,
+            _mm_srli_si128, _mm_sub_epi64, _mm_unpackhi_epi64, _mm_unpacklo_epi16,
+            _mm_unpacklo_epi32, _mm_unpacklo_epi64, _mm256_add_epi64, _mm256_blend_epi32,
+            _mm256_castps_si256, _mm256_castsi256_ps, _mm256_castsi256_si128,
+            _mm256_cvtepi16_epi32, _mm256_extract_epi32, _mm256_extracti128_si256,
+            _mm256_max_epi32, _mm256_min_epi32, _mm256_mul_epi32, _mm256_packs_epi32,
+            _mm256_set_epi32, _mm256_set1_epi64x, _mm256_shuffle_ps, _mm256_srli_epi64,
+            _mm256_srli_si256, _mm256_unpackhi_epi64, _mm256_unpacklo_epi64,
         };
 
-        use fearless_simd::{Avx2, Simd as SimdToken, Sse4_2, i16x8, prelude::*};
+        use fearless_simd::{Avx2, Simd as SimdToken, Sse2, Sse4_2, i16x8, prelude::*};
 
         use super::{Complex, Lanes, Real, narrow};
 
@@ -3200,6 +3492,155 @@ mod int {
             }
         }
 
+        kernels! {
+            fn val2(Sse2, a: i32, b: i32) -> __m128i { _mm_set_epi32(b, a, b, a) }
+            fn acc2(Sse2, a: i64) -> __m128i { _mm_set1_epi64x(a) }
+            /// The products of the low halves of the lanes 0 and 1 of `x` with the `i16` of
+            /// `c` (`[c, 0]` per lane: `pmaddwd`), sign-extended to 64 bits (`psrad` and
+            /// `punpckldq`, as SSE2 has no `pmovsxdq`).
+            fn prod2(Sse2, x: __m128i, c: __m128i) -> __m128i {
+                let p = _mm_madd_epi16(x, c);
+                _mm_unpacklo_epi32(p, _mm_srai_epi32::<31>(p))
+            }
+            fn add2(Sse2, a: __m128i, b: __m128i) -> __m128i { _mm_add_epi64(a, b) }
+            fn sub2(Sse2, a: __m128i, b: __m128i) -> __m128i { _mm_sub_epi64(a, b) }
+            fn or2(Sse2, a: __m128i, b: __m128i) -> __m128i { _mm_or_si128(a, b) }
+            /// `sat16(v >> 14)` of the 64-bit lanes in the low halves of the lanes 0 and 1: the
+            /// logical shift (the low 32 bits are those of the arithmetic shift, the sum shifted
+            /// is far below 2^31 in magnitude) and `packssdw`.
+            fn round2(Sse2, v: __m128i) -> __m128i {
+                let p = _mm_srli_epi64::<14>(v);
+                _mm_packs_epi32(p, p)
+            }
+            fn feed2(Sse2, x: __m128i, y: __m128i) -> __m128i { _mm_unpacklo_epi32(x, y) }
+            /// The lanes 0 and 2 of `a`, 1 and 3 of `b` (`[A, B, A, B]`).
+            fn first2(Sse2, a: __m128i, b: __m128i) -> __m128i {
+                let m = _mm_set_epi32(0, -1, 0, -1);
+                _mm_or_si128(_mm_and_si128(m, a), _mm_andnot_si128(m, b))
+            }
+            /// The 64-bit lane 0 of `a`, 1 of `b` (`movsd`).
+            fn first_acc2(Sse2, a: __m128i, b: __m128i) -> __m128i {
+                _mm_castpd_si128(_mm_move_sd(_mm_castsi128_pd(b), _mm_castsi128_pd(a)))
+            }
+            fn one2(Sse2, x: i32) -> __m128i { _mm_cvtsi32_si128(x) }
+            fn get2(Sse2, v: __m128i) -> [i32; 2] {
+                [_mm_cvtsi128_si32(v), _mm_cvtsi128_si32(_mm_srli_si128::<4>(v))]
+            }
+            /// The `i16` 0 to 3 (4 to 7 if `high`), each in the low half of the lane 0 of a
+            /// vector (the other halves are not used).
+            fn spread2(Sse2, v: __m128i, high: bool) -> [__m128i; 4] {
+                let w = if high { _mm_srli_si128::<8>(v) } else { v };
+                [w, _mm_srli_si128::<2>(w), _mm_srli_si128::<4>(w), _mm_srli_si128::<6>(w)]
+            }
+            /// The low halves of the lanes 1 of eight vectors as `i16`.
+            fn gather2(Sse2, y: [__m128i; 8]) -> __m128i {
+                let [a, b, c, d, e, f, g, h] = y;
+                let lanes = |a, b, c, d| {
+                    let v = _mm_unpackhi_epi64(_mm_unpacklo_epi32(a, b), _mm_unpacklo_epi32(c, d));
+                    _mm_srai_epi32::<16>(_mm_slli_epi32::<16>(v))
+                };
+                _mm_packs_epi32(lanes(a, b, c, d), lanes(e, f, g, h))
+            }
+        }
+
+        /// `Q15` at plain SSE2 (O9; before, the scalar's integer code of the module `sse2_int`,
+        /// D3015): the lanes of [`super::wasm`]'s `Q` with SSE2's instructions. The values are
+        /// the low halves of the `i32` lanes 0 (A) and 1 (B), the coefficients `[c, 0]`
+        /// ([`Lanes::SUB_A`]: `a1` and `a2` subtracted, so every coefficient is an `i16`), a
+        /// product is `pmaddwd` (exact in `i32`) sign-extended by `psrad` and `punpckldq`, the
+        /// sums are `i64` (`paddq`, `psubq`), `sat16(acc >> 14)` is `psrlq` and `packssdw`. The
+        /// second section of a pair runs two steps behind ([`run_pair_lag2`]). The same
+        /// integers as the scalar's `i64` code, so the same bits.
+        #[derive(Clone, Copy)]
+        pub(in super::super) struct Sse2Q(__m128i);
+
+        /// An `i16` coefficient as the lane `[c, 0]`.
+        #[inline(always)]
+        #[allow(
+            clippy::cast_sign_loss,
+            clippy::cast_possible_truncation,
+            reason = "an i16"
+        )]
+        fn coef16(c: i32) -> i32 {
+            i32::from(c as i16 as u16)
+        }
+
+        impl Lanes for Sse2Q {
+            type Tok = Sse2;
+            type Acc = __m128i;
+            const SHIFT: u32 = 0;
+            #[inline(always)]
+            fn ab(t: Sse2, a: i32, b: i32) -> Self {
+                Sse2Q(val2(t, coef16(a), coef16(b)))
+            }
+            #[inline(always)]
+            fn val(t: Sse2, a: i32, b: i32) -> Self {
+                Sse2Q(val2(t, a, b))
+            }
+            #[inline(always)]
+            fn acc(t: Sse2, a: i64) -> __m128i {
+                acc2(t, a)
+            }
+            #[inline(always)]
+            fn mla(t: Sse2, acc: __m128i, x: Self, c: Self) -> __m128i {
+                add2(t, acc, prod2(t, x.0, c.0))
+            }
+            const SUB_A: bool = true;
+            #[inline(always)]
+            fn mls(t: Sse2, acc: __m128i, x: Self, c: Self) -> __m128i {
+                sub2(t, acc, prod2(t, x.0, c.0))
+            }
+            #[inline(always)]
+            fn round(t: Sse2, v: __m128i, _lo: Self, _hi: Self) -> Self {
+                Sse2Q(round2(t, v))
+            }
+            /// `[x A, y A, .., ..]` (the lanes 2 and 3 are not used).
+            #[inline(always)]
+            fn feed(t: Sse2, x: Self, y: Self) -> Self {
+                Sse2Q(feed2(t, x.0, y.0))
+            }
+            #[inline(always)]
+            fn first(t: Sse2, a: Self, b: Self) -> Self {
+                Sse2Q(first2(t, a.0, b.0))
+            }
+            #[inline(always)]
+            fn first_acc(t: Sse2, a: __m128i, b: __m128i) -> __m128i {
+                first_acc2(t, a, b)
+            }
+            #[inline(always)]
+            fn keep(_t: Sse2, v: __m128i) -> __m128i {
+                v
+            }
+            #[inline(always)]
+            fn opaque_zero(t: Sse2) -> __m128i {
+                core::hint::black_box(acc2(t, 0))
+            }
+            #[inline(always)]
+            fn fence(t: Sse2, v: __m128i, z: __m128i) -> __m128i {
+                or2(t, v, z)
+            }
+            const BY_LANE: bool = true;
+        }
+
+        impl Real for Sse2Q {
+            #[inline(always)]
+            fn one(t: Sse2, x: i16) -> Self {
+                Sse2Q(one2(t, i32::from(x)))
+            }
+            #[inline(always)]
+            fn get(t: Sse2, v: Self) -> [i16; 2] {
+                narrow(get2(t, v.0))
+            }
+            #[inline(always)]
+            fn load(t: Sse2, x: &[i16; 8], high: bool) -> [Self; 4] {
+                spread2(t, to_m128(t, x), high).map(Sse2Q)
+            }
+            #[inline(always)]
+            fn store(t: Sse2, y: [Self; 8]) -> [i16; 8] {
+                from_m128(t, gather2(t, y.map(|v| v.0)))
+            }
+        }
+
         impl Lanes for __m256i {
             type Tok = Avx2;
             type Acc = __m256i;
@@ -3274,8 +3715,8 @@ mod int {
             int16x8_t, int32x2_t, int64x2_t, vcombine_s16, vcombine_s32, vcopy_lane_s32,
             vcopyq_laneq_s64, vdup_laneq_s32, vdup_n_s32, vdupq_n_s64, vget_high_s32,
             vget_lane_s32, vget_low_s16, vget_low_s32, vmlal_lane_s32, vmlal_s32, vmovl_high_s16,
-            vmovl_s16, vmovn_s32, vqmovn_s64, vset_lane_s32, vshr_n_s32, vuzp1q_s16, vuzp2q_s16,
-            vzip1_s32, vzip1q_s32, vzip2_s32, vzip2q_s32,
+            vmovl_s16, vmovn_s32, vorrq_s64, vqmovn_s64, vset_lane_s32, vshr_n_s32, vuzp1q_s16,
+            vuzp2q_s16, vzip1_s32, vzip1q_s32, vzip2_s32, vzip2q_s32,
         };
         use core::arch::asm;
 
@@ -3315,6 +3756,7 @@ mod int {
                 };
                 v
             }
+            fn or2(Neon, a: int64x2_t, b: int64x2_t) -> int64x2_t { vorrq_s64(a, b) }
             fn one2(Neon, x: i32) -> int32x2_t { vdup_n_s32(x) }
             fn get2(Neon, v: int32x2_t) -> [i32; 2] {
                 [vget_lane_s32::<0>(v), vget_lane_s32::<1>(v)]
@@ -3396,6 +3838,16 @@ mod int {
             fn keep(t: Neon, v: int64x2_t) -> int64x2_t {
                 keep2(t, v)
             }
+            #[inline(always)]
+            fn opaque_zero(t: Neon) -> int64x2_t {
+                core::hint::black_box(acc2(t, 0))
+            }
+            #[inline(always)]
+            fn fence(t: Neon, v: int64x2_t, z: int64x2_t) -> int64x2_t {
+                or2(t, v, z)
+            }
+
+            const LAG2_LANE: bool = true;
             const BY_LANE: bool = true;
             #[inline(always)]
             fn mla_a(t: Neon, acc: int64x2_t, c: Self, y: Self) -> int64x2_t {
@@ -3517,9 +3969,10 @@ mod int {
     #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
     pub(super) mod wasm {
         use core::arch::wasm32::{
-            i8x16_shuffle, i16x8_narrow_i32x4, i32x4, i32x4_dot_i16x8, i32x4_extract_lane,
-            i32x4_shl, i32x4_shuffle, i32x4_splat, i64x2_add, i64x2_extend_high_i32x4,
-            i64x2_extend_low_i32x4, i64x2_shuffle, i64x2_splat, u64x2_shr, v128, v128_and, v128_or,
+            i8x16_shuffle, i16x8_narrow_i32x4, i16x8_splat, i32x4, i32x4_dot_i16x8,
+            i32x4_extract_lane, i32x4_shl, i32x4_shuffle, i32x4_splat, i64x2_add,
+            i64x2_extend_high_i32x4, i64x2_extend_low_i32x4, i64x2_shuffle, i64x2_splat, i64x2_sub,
+            u64x2_shr, v128, v128_and, v128_or,
         };
 
         use fearless_simd::{WasmSimd128, i16x8, prelude::*};
@@ -3550,6 +4003,18 @@ mod int {
         fn coef(c: i32) -> i32 {
             let h = c >> 1;
             (h << 16) | i32::from((c - h) as i16 as u16)
+        }
+
+        /// An `i16` coefficient as the lane `[c, 0]`: the dot product with a lane `[v, w]` is
+        /// `v c` whatever `w` (the `Q15` lanes, [`Lanes::SUB_A`]).
+        #[inline(always)]
+        #[allow(
+            clippy::cast_sign_loss,
+            clippy::cast_possible_truncation,
+            reason = "an i16"
+        )]
+        fn coef16(c: i32) -> i32 {
+            i32::from(c as i16 as u16)
         }
 
         /// The low halves of the `i32` lanes (the values), as `i32`.
@@ -3601,7 +4066,7 @@ mod int {
             const SHIFT: u32 = 0;
             #[inline(always)]
             fn ab(_t: WasmSimd128, a: i32, b: i32) -> Self {
-                Q(i32x4(coef(a), coef(b), coef(a), coef(b)))
+                Q(i32x4(coef16(a), coef16(b), coef16(a), coef16(b)))
             }
             #[inline(always)]
             fn val(_t: WasmSimd128, a: i32, b: i32) -> Self {
@@ -3616,12 +4081,32 @@ mod int {
                 i64x2_add(acc, i64x2_extend_low_i32x4(i32x4_dot_i16x8(x.0, c.0)))
             }
             #[inline(always)]
-            fn round(_t: WasmSimd128, v: v128, _lo: Self, _hi: Self) -> Self {
-                Q(shifted(v, v))
+            fn opaque_zero(_t: WasmSimd128) -> v128 {
+                core::hint::black_box(i64x2_splat(0))
             }
             #[inline(always)]
+            fn fence(_t: WasmSimd128, v: v128, z: v128) -> v128 {
+                v128_or(v, z)
+            }
+            const SUB_A: bool = true;
+            #[inline(always)]
+            fn mls(_t: WasmSimd128, acc: v128, x: Self, c: Self) -> v128 {
+                i64x2_sub(acc, i64x2_extend_low_i32x4(i32x4_dot_i16x8(x.0, c.0)))
+            }
+            /// `sat16(v >> 14)` in the low half of each lane, the high half not used (the
+            /// coefficients have a zero high half): the logical shift and the saturating
+            /// narrowing only, without the copy into both halves of [`shifted`].
+            #[inline(always)]
+            fn round(_t: WasmSimd128, v: v128, _lo: Self, _hi: Self) -> Self {
+                let p = u64x2_shr(v, 14);
+                Q(i16x8_narrow_i32x4(p, p))
+            }
+            #[inline(always)]
+            /// `[x A, y A, .., ..]`: the lanes 2 and 3 are not used (the sums take the lanes 0
+            /// and 1 of the products), so the interleave of the low lanes (`punpckldq`), one
+            /// instruction in Cranelift's code instead of two `pshufb` and a `por`.
             fn feed(_t: WasmSimd128, x: Self, y: Self) -> Self {
-                Q(i32x4_shuffle::<0, 4, 0, 4>(x.0, y.0))
+                Q(i32x4_shuffle::<0, 4, 1, 5>(x.0, y.0))
             }
             #[inline(always)]
             fn first(_t: WasmSimd128, a: Self, b: Self) -> Self {
@@ -3657,25 +4142,16 @@ mod int {
                 narrow([a, b])
             }
             /// The inputs `k` (`4 + k` if `high`) each in both halves of every lane of the
-            /// vector `k`.
+            /// vector `k`: one `v128.load16_splat` each, which LLVM does not merge with the
+            /// shuffle of [`Lanes::feed`] into a shuffle of two sources.
             #[inline(always)]
-            fn load(t: WasmSimd128, x: &[i16; 8], high: bool) -> [Self; 4] {
-                let v = to_v128(t, x);
-                if high {
-                    [
-                        Q(bytes!(v, v; 8 9 8 9 8 9 8 9 8 9 8 9 8 9 8 9)),
-                        Q(bytes!(v, v; 10 11 10 11 10 11 10 11 10 11 10 11 10 11 10 11)),
-                        Q(bytes!(v, v; 12 13 12 13 12 13 12 13 12 13 12 13 12 13 12 13)),
-                        Q(bytes!(v, v; 14 15 14 15 14 15 14 15 14 15 14 15 14 15 14 15)),
-                    ]
-                } else {
-                    [
-                        Q(bytes!(v, v; 0 1 0 1 0 1 0 1 0 1 0 1 0 1 0 1)),
-                        Q(bytes!(v, v; 2 3 2 3 2 3 2 3 2 3 2 3 2 3 2 3)),
-                        Q(bytes!(v, v; 4 5 4 5 4 5 4 5 4 5 4 5 4 5 4 5)),
-                        Q(bytes!(v, v; 6 7 6 7 6 7 6 7 6 7 6 7 6 7 6 7)),
-                    ]
-                }
+            fn load(_t: WasmSimd128, x: &[i16; 8], high: bool) -> [Self; 4] {
+                let o = if high { 4 } else { 0 };
+                let at = |k: usize| {
+                    let v = x.get(o + k).copied().unwrap_or(0);
+                    Q(i16x8_splat(v))
+                };
+                [at(0), at(1), at(2), at(3)]
             }
             #[inline(always)]
             fn store(t: WasmSimd128, y: [Self; 8]) -> [i16; 8] {

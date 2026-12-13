@@ -7,7 +7,10 @@
 //! For every level and every entry `<k>` whose
 //! results also have `<k>_scalar`, the cycles per sample of ours, rounded to the two decimals
 //! of the published tables, must satisfy `cycles(<k>) <= cycles(<k>_scalar)` on the reference
-//! model **and** on the counter-model of the level. A SIMD entry that runs the scalar code
+//! model **and** on the counter-model of the level. A kernel entry without `<k>_scalar` whose
+//! record compares with `sdrk scalar` is judged against that comparison the same way (D3627,
+//! [`own_comparisons`]); a block entry is left out, because its comparison runs the block
+//! itself, and is a finding should that comparison ever not be 1.00 ([`check_block_comparisons`]). A SIMD entry that runs the scalar code
 //! (comparison `sdrk scalar`, both ratios `1.00`) is a violation as well (rule 29, IDOC-2,
 //! D3624): it passes only when its kernel is in
 //! [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED), the reviewed list of the
@@ -410,8 +413,12 @@ pub struct Pair {
     pub level: String,
     /// The SIMD record.
     pub simd: Record,
-    /// The record of `<entry>_scalar`.
+    /// The record of `<entry>_scalar`; for an entry without one ([`Pair::paired`] `false`), the
+    /// comparison `sdrk scalar` of the SIMD record, as the measurement binary ran it.
     pub scalar: Record,
+    /// Whether the scalar side is the entry `<entry>_scalar` (`false`: the comparison of the
+    /// SIMD record, D3627).
+    pub paired: bool,
 }
 
 /// Whether a SIMD record runs our scalar on its level: comparison `sdrk scalar` and both
@@ -449,6 +456,20 @@ impl Pair {
             listed
         } else {
             self.holds()
+        }
+    }
+
+    /// The scalar side, for the messages: `` `<entry>_scalar` ``, or the comparison of the SIMD
+    /// record for an entry without one.
+    #[must_use]
+    pub fn scalar_name(&self) -> String {
+        if self.paired {
+            format!("`{}{SCALAR}`", self.entry)
+        } else {
+            format!(
+                "its comparison `{OWN_SCALAR}` (no `{}{SCALAR}` entry)",
+                self.entry
+            )
         }
     }
 
@@ -497,8 +518,93 @@ pub fn pairs(results: &Results) -> Vec<Pair> {
                     level: level.clone(),
                     simd: simd.clone(),
                     scalar: scalar.clone(),
+                    paired: true,
                 });
             }
+        }
+    }
+    out
+}
+
+/// Every simulated SIMD entry without a `_scalar` entry on its level whose record compares with
+/// our own scalar (`sdrk scalar`), as a [`Pair`] with that comparison as its scalar side
+/// ([`Pair::paired`] `false`, D3627): the same signal as for a pair. A block entry (`block`, not
+/// a kernel of the library: [`crate::bench::is_block_entry`]) is left out: the measurement
+/// binary runs the same block code as ours and as its comparison, so its ratio 1.00 says nothing
+/// about what runs ([`check_block_comparisons`]); its kernels are judged by their own entries.
+#[must_use]
+pub fn own_comparisons(results: &Results, block: fn(&str) -> bool) -> Vec<Pair> {
+    let mut out = Vec::new();
+    for (level, rows) in results {
+        if !crate::bench::simd_level(level) {
+            continue;
+        }
+        for (entry, simd) in rows {
+            let Some(simd) = simd else { continue };
+            if entry.ends_with(SCALAR)
+                || rows.contains_key(&format!("{entry}{SCALAR}"))
+                || simd.compared_with != OWN_SCALAR
+                || block(entry)
+            {
+                continue;
+            }
+            let side = |m: &Model| Model {
+                cpu: m.cpu.clone(),
+                ours: m.comparison,
+                comparison: m.comparison,
+                ratio: 1.0,
+            };
+            let scalar = Record {
+                file: simd.file.clone(),
+                compared_with: OWN_SCALAR.to_string(),
+                comparison_kind: simd.comparison_kind,
+                judged_against: None,
+                reference: side(&simd.reference),
+                counter: side(&simd.counter),
+                snr: None,
+            };
+            out.push(Pair {
+                entry: entry.clone(),
+                level: level.clone(),
+                simd: simd.clone(),
+                scalar,
+                paired: false,
+            });
+        }
+    }
+    out
+}
+
+/// D3627: a block entry (`block`) compared with `sdrk scalar` at a SIMD level compares the block
+/// with itself (the measurement binary runs the same code for both sides), so both ratios are
+/// 1.00. A record where they are not shows that the comparison runs other code: the premise of
+/// leaving the entry out of D321 ([`own_comparisons`]) no longer holds, and the entry is a
+/// finding until D321 judges it (a `_scalar` entry, or a kernel entry).
+#[must_use]
+pub fn check_block_comparisons(results: &Results, block: fn(&str) -> bool) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for (level, rows) in results {
+        if !crate::bench::simd_level(level) {
+            continue;
+        }
+        for (entry, r) in rows {
+            let Some(r) = r else { continue };
+            if !block(entry)
+                || entry.ends_with(SCALAR)
+                || rows.contains_key(&format!("{entry}{SCALAR}"))
+                || r.compared_with != OWN_SCALAR
+                || runs_the_scalar(r)
+            {
+                continue;
+            }
+            out.push(Finding {
+                path: r.file.clone(),
+                line: 0,
+                message: format!(
+                    "the block entry `{entry}` at `{level}` is compared with `{OWN_SCALAR}` at ratios {:.2} / {:.2} on {} / {}, not 1.00: its comparison runs other code than the block, so D321 must judge it; give it a `_scalar` entry or measure it as a kernel entry (D3627)",
+                    r.reference.ratio, r.counter.ratio, r.reference.cpu, r.counter.cpu
+                ),
+            });
         }
     }
     out
@@ -574,12 +680,16 @@ pub fn judge_scalars(
     limits_json: &str,
     open_items: &str,
     listed: fn(&str) -> bool,
+    block: fn(&str) -> bool,
     partial: bool,
 ) -> anyhow::Result<Outcome> {
     let mut waivers = cycle_waivers(limits_json)?;
     let mut out = Outcome::default();
     let limits = PathBuf::from("benches/limits.json");
-    for pair in pairs(results) {
+    for pair in pairs(results)
+        .into_iter()
+        .chain(own_comparisons(results, block))
+    {
         let waiver = waivers.remove(&(pair.entry.clone(), pair.level.clone()));
         let listed = listed(&pair.entry);
         out.judged += 1;
@@ -607,7 +717,7 @@ pub fn judge_scalars(
                 path: pair.simd.file.clone(),
                 line: 0,
                 message: format!(
-                    "`{}` at `{}` runs the scalar code (comparison `{OWN_SCALAR}`, both ratios 1.00; {}): a SIMD entry must not run the scalar (rule 29, D3624); write its SIMD path, or add a `cycle_waiver` naming an open item to benches/limits.json; only a kernel without a SIMD path at any level belongs in `NOT_ACCELERATED` (xtask/src/not_accelerated.rs)",
+                    "`{}` at `{}` runs the scalar code (comparison `{OWN_SCALAR}`, both ratios 1.00; {}): a SIMD entry must not run the scalar (rule 29, D3624); write its SIMD path, or add a `cycle_waiver` naming an open item to benches/limits.json; only a kernel without a SIMD path at any level belongs in `NOT_ACCELERATED` (xtask/src/not_accelerated.rs); a SIMD path of its own that ties with the scalar to the two decimals cannot be told apart here and brings nothing either (D3627)",
                     pair.entry,
                     pair.level,
                     pair.describe()
@@ -617,10 +727,10 @@ pub fn judge_scalars(
                 path: pair.simd.file.clone(),
                 line: 0,
                 message: format!(
-                    "`{}` at `{}` is slower than `{}{SCALAR}` in simulated cycles: {}; make the SIMD path at least as fast, or add a `cycle_waiver` naming an open item to benches/limits.json (D321)",
+                    "`{}` at `{}` is slower than {} in simulated cycles: {}; make the SIMD path at least as fast, or add a `cycle_waiver` naming an open item to benches/limits.json (D321)",
                     pair.entry,
                     pair.level,
-                    pair.entry,
+                    pair.scalar_name(),
                     pair.describe()
                 ),
             }),
@@ -656,17 +766,21 @@ pub fn judge_scalars(
             path: limits.clone(),
             line: 0,
             message: format!(
-                "`{entry}` at `{level}` has a `cycle_waiver`, but the cycle results have no simulated `{entry}` / `{entry}{SCALAR}` pair at that level; remove the waiver"
+                "`{entry}` at `{level}` has a `cycle_waiver`, but the cycle results have no simulated `{entry}` / `{entry}{SCALAR}` pair at that level, nor a record of the kernel entry `{entry}` compared with `{OWN_SCALAR}` (D3627); remove the waiver"
             ),
         });
     }
     Ok(out)
 }
 
-/// D3624: an entry of a kernel in [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED)
-/// (`listed`) must run the scalar at every SIMD level where it is compared with our scalar. A
-/// record that does not (a ratio other than 1.00 on a model) shows a SIMD path: the kernel no
-/// longer belongs on the list, and a switch at some levels only never passes.
+/// D3624, D3627: an entry of a kernel in
+/// [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED) (`listed`) must run the scalar
+/// at every SIMD level: its record compares with our scalar (`sdrk scalar`) at 1.00 on both
+/// models. A record that does not (a ratio other than 1.00, or another comparison: a kernel that
+/// gets a SIMD path is usually measured against a library then) shows a SIMD path: the kernel no
+/// longer belongs on the list, and a switch at some levels only never passes. The levels
+/// without SIMD code (the scalar proxies) and `avx2-runtime`, whose comparison is our own
+/// `avx2` build (the `avx2` record shows the code), are not read.
 #[must_use]
 pub fn check_not_accelerated(results: &Results, listed: fn(&str) -> bool) -> Vec<Finding> {
     let mut out = Vec::new();
@@ -676,15 +790,17 @@ pub fn check_not_accelerated(results: &Results, listed: fn(&str) -> bool) -> Vec
         }
         for (entry, r) in rows {
             let Some(r) = r else { continue };
-            if !listed(entry) || r.compared_with != OWN_SCALAR || runs_the_scalar(r) {
+            // `avx2-runtime` compares with our own `avx2` build: the `avx2` record shows what
+            // runs there.
+            if !listed(entry) || runs_the_scalar(r) || level == RUNTIME_LEVEL {
                 continue;
             }
             out.push(Finding {
                 path: r.file.clone(),
                 line: 0,
                 message: format!(
-                    "`{entry}` at `{level}` does not run the scalar code (comparison `{OWN_SCALAR}`, ratios {:.2} / {:.2} on {} / {}): its kernel has a SIMD path there; remove it from `NOT_ACCELERATED` (xtask/src/not_accelerated.rs) and from \"Not accelerated\" in docs/backends.md, so that D321 judges it like every SIMD entry (D3624)",
-                    r.reference.ratio, r.counter.ratio, r.reference.cpu, r.counter.cpu
+                    "`{entry}` at `{level}` does not run the scalar code (comparison `{}`, ratios {:.2} / {:.2} on {} / {}; the scalar shows as `{OWN_SCALAR}` at 1.00 / 1.00): its kernel has a SIMD path there; remove it from `NOT_ACCELERATED` (xtask/src/not_accelerated.rs) and from \"Not accelerated\" in docs/backends.md, so that D321 judges it like every SIMD entry (D3624, D3627)",
+                    r.compared_with, r.reference.ratio, r.counter.ratio, r.reference.cpu, r.counter.cpu
                 ),
             });
         }
@@ -1848,13 +1964,18 @@ impl Options {
 }
 
 /// The findings of the list `NOT_ACCELERATED` (D3624): the records of its entries
-/// ([`check_not_accelerated`]) and the lists themselves ([`check_not_accelerated_lists`]).
+/// ([`check_not_accelerated`]), the lists themselves ([`check_not_accelerated_lists`]), and the
+/// block entries left out of D321 ([`check_block_comparisons`], D3627).
 fn not_accelerated_findings(
     results: &Results,
     decisions_log: &str,
     open_items: &str,
 ) -> Vec<Finding> {
     let mut out = check_not_accelerated(results, crate::not_accelerated::listed);
+    out.extend(check_block_comparisons(
+        results,
+        crate::bench::is_block_entry,
+    ));
     out.extend(check_not_accelerated_lists(
         crate::not_accelerated::NOT_ACCELERATED,
         crate::not_accelerated::SIMD_OWED,
@@ -1868,7 +1989,7 @@ fn not_accelerated_findings(
 /// of the list `NOT_ACCELERATED`.
 fn print_scalars(dir: &Path, scalars: &Outcome, list_findings: usize) {
     println!(
-        "check cycles ({}): {} SIMD entries and levels against their scalar, {} waived, {} of kernels without a SIMD path at any level (`NOT_ACCELERATED`, D3624) (D321); the list against the records and the benchmark table: {} findings",
+        "check cycles ({}): {} SIMD entries and levels against their scalar (`<k>_scalar`, or the comparison `sdrk scalar` of an entry without one, D3627), {} waived, {} of kernels without a SIMD path at any level (`NOT_ACCELERATED`, D3624) (D321); the list against the records and the benchmark table: {} findings",
         dir.display(),
         scalars.judged,
         scalars.waived.len(),
@@ -1920,6 +2041,7 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
         &limits_json,
         &open_items,
         crate::not_accelerated::listed,
+        crate::bench::is_block_entry,
         o.partial,
     )?;
     let list_findings =
@@ -2156,7 +2278,7 @@ mod tests {
             ("mag_q15", "avx2"),
             ("mag", "simd128"),
         ] {
-            let o = judge_scalars(&slow(k, level), "{}", OPEN, NONE, false).unwrap();
+            let o = judge_scalars(&slow(k, level), "{}", OPEN, NONE, NONE, false).unwrap();
             assert_eq!(
                 (o.judged, o.findings.len()),
                 (1, 1),
@@ -2167,11 +2289,12 @@ mod tests {
         // A `cycle_waiver` that names its open item covers it.
         let waived =
             r#"{"mag_q15": {"simd128": {"status": "info", "cycle_waiver": "open item I30-9"}}}"#;
-        let o = judge_scalars(&slow("mag_q15", "simd128"), waived, OPEN, NONE, false).unwrap();
+        let o =
+            judge_scalars(&slow("mag_q15", "simd128"), waived, OPEN, NONE, NONE, false).unwrap();
         assert!(o.findings.is_empty(), "{:?}", o.findings);
         assert_eq!(o.waived.len(), 1);
         // The proxy has no SIMD entries: D321 does not apply there.
-        let o = judge_scalars(&slow("mag", "scalar-a72"), "{}", OPEN, NONE, false).unwrap();
+        let o = judge_scalars(&slow("mag", "scalar-a72"), "{}", OPEN, NONE, NONE, false).unwrap();
         assert_eq!(o.judged, 0);
     }
 
@@ -2224,7 +2347,7 @@ mod tests {
     fn slower_than_the_scalar_on_either_model_is_a_violation_and_equal_passes() {
         let fb = ("k_scalar", 0.51, 0.70, 0.58, 0.91, "CMSIS-DSP");
         let judge = |simd: (&str, f64, f64, f64, f64, &str)| {
-            judge_scalars(&results(&[simd, fb], "sse2"), "{}", OPEN, NONE, false).unwrap()
+            judge_scalars(&results(&[simd, fb], "sse2"), "{}", OPEN, NONE, NONE, false).unwrap()
         };
         let o = judge(("k", 0.50, 0.70, 0.57, 0.79, "volk"));
         assert_eq!((o.judged, o.findings.len()), (1, 0));
@@ -2242,6 +2365,7 @@ mod tests {
             "{}",
             OPEN,
             NONE,
+            NONE,
             false,
         )
         .unwrap();
@@ -2250,6 +2374,121 @@ mod tests {
 
     /// Only the entry `k` is in `NOT_ACCELERATED`.
     const K_LISTED: fn(&str) -> bool = |e| e == "k";
+    /// Only the entry `b` is a block entry.
+    const B_BLOCK: fn(&str) -> bool = |e| e == "b";
+
+    #[test]
+    fn an_entry_without_a_scalar_entry_is_judged_against_its_own_scalar_comparison() {
+        // D3627: a kernel entry without `<k>_scalar` that compares with `sdrk scalar` is judged
+        // by the same signal against that comparison: at 1.00 / 1.00 it runs the scalar (or
+        // ties with it, which cannot be told apart and brings nothing) ...
+        let runs = results(&[("k", 0.26, 0.26, 0.20, 0.20, "sdrk scalar")], "avx2");
+        let o = judge_scalars(&runs, "{}", OPEN, NONE, NONE, false).unwrap();
+        assert_eq!((o.judged, o.findings.len()), (1, 1), "{:?}", o.findings);
+        assert!(
+            o.findings[0]
+                .message
+                .contains("`k` at `avx2` runs the scalar code")
+        );
+        assert!(o.findings[0].message.contains("0.26 / 0.26 (1.00)"));
+        // ... a tie on the two decimals as well (`qam_soft_bits_qpsk` at `avx2`: 1.0038 /
+        // 0.9969) ...
+        let tie = results(
+            &[("k", 0.2628, 0.2618, 0.2000, 0.2007, "sdrk scalar")],
+            "avx2",
+        );
+        let o = judge_scalars(&tie, "{}", OPEN, NONE, NONE, false).unwrap();
+        assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
+        // ... a `cycle_waiver` naming an open item postpones it, a stale one is found ...
+        let waiver =
+            r#"{"k": {"avx2": {"status": "info", "cycle_waiver": "ties; open item I30-9"}}}"#;
+        let o = judge_scalars(&runs, waiver, OPEN, NONE, NONE, false).unwrap();
+        assert_eq!(
+            (o.findings.len(), o.waived.len()),
+            (0, 1),
+            "{:?}",
+            o.findings
+        );
+        let fast = results(&[("k", 0.20, 0.26, 0.15, 0.20, "sdrk scalar")], "avx2");
+        let o = judge_scalars(&fast, waiver, OPEN, NONE, NONE, false).unwrap();
+        assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
+        assert!(o.findings[0].message.contains("remove the waiver"));
+        // ... a listed kernel passes, a faster SIMD path passes, a slower one fails.
+        let o = judge_scalars(&runs, "{}", OPEN, K_LISTED, NONE, false).unwrap();
+        assert_eq!(
+            (o.findings.len(), o.not_accelerated),
+            (0, 1),
+            "{:?}",
+            o.findings
+        );
+        let o = judge_scalars(&fast, "{}", OPEN, NONE, NONE, false).unwrap();
+        assert_eq!((o.judged, o.findings.len()), (1, 0), "{:?}", o.findings);
+        let slow = results(&[("k", 0.28, 0.26, 0.20, 0.20, "sdrk scalar")], "avx2");
+        let o = judge_scalars(&slow, "{}", OPEN, NONE, NONE, false).unwrap();
+        assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
+        assert!(
+            o.findings[0]
+                .message
+                .contains("is slower than its comparison `sdrk scalar`")
+        );
+        // A library comparison is not this signal; a `_scalar` entry makes it a pair; the
+        // levels without SIMD code are not judged.
+        let lib = results(&[("k", 0.26, 0.26, 0.20, 0.20, "VOLK")], "avx2");
+        let o = judge_scalars(&lib, "{}", OPEN, NONE, NONE, false).unwrap();
+        assert_eq!((o.judged, o.findings.len()), (0, 0));
+        let paired = results(
+            &[
+                ("k", 0.26, 0.26, 0.20, 0.20, "sdrk scalar"),
+                ("k_scalar", 0.30, 0.40, 0.25, 0.30, "CMSIS-DSP"),
+            ],
+            "avx2",
+        );
+        let o = judge_scalars(&paired, "{}", OPEN, NONE, NONE, false).unwrap();
+        assert_eq!((o.judged, o.findings.len()), (1, 1), "{:?}", o.findings);
+        let proxy = results(
+            &[("k", 0.26, 0.26, 0.20, 0.20, "sdrk scalar")],
+            "scalar-a72",
+        );
+        let o = judge_scalars(&proxy, "{}", OPEN, NONE, NONE, false).unwrap();
+        assert_eq!((o.judged, o.findings.len()), (0, 0));
+    }
+
+    #[test]
+    fn a_block_entry_compares_with_itself_and_is_found_when_it_does_not() {
+        // D3627: the measurement binary runs the same block code for ours and for `sdrk
+        // scalar`, so a block entry is not judged by D321 ...
+        let same = results(&[("b", 0.26, 0.26, 0.20, 0.20, "sdrk scalar")], "sse2");
+        let o = judge_scalars(&same, "{}", OPEN, NONE, B_BLOCK, false).unwrap();
+        assert_eq!((o.judged, o.findings.len()), (0, 0), "{:?}", o.findings);
+        let f = check_block_comparisons(&same, B_BLOCK);
+        assert!(f.is_empty(), "{f:?}");
+        // ... a `cycle_waiver` on it is stale ...
+        let waiver = r#"{"b": {"sse2": {"status": "info", "cycle_waiver": "open item I30-9"}}}"#;
+        let o = judge_scalars(&same, waiver, OPEN, NONE, B_BLOCK, false).unwrap();
+        assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
+        assert!(o.findings[0].message.contains("remove the waiver"));
+        // ... and a ratio other than 1.00 shows that its comparison runs other code: a
+        // finding, whichever side is faster.
+        for other in [(0.20, 0.26), (0.30, 0.26)] {
+            let r = results(
+                &[("b", other.0, other.1, 0.20, 0.20, "sdrk scalar")],
+                "sse2",
+            );
+            let f = check_block_comparisons(&r, B_BLOCK);
+            assert_eq!(f.len(), 1, "{f:?}");
+            assert!(f[0].message.contains("the block entry `b` at `sse2`"));
+            let f = check_block_comparisons(&r, NONE);
+            assert!(f.is_empty(), "{f:?}");
+        }
+        // The benchmark table tells the block entries.
+        assert!(crate::bench::is_block_entry("frame_decode_block"));
+        assert!(crate::bench::is_block_entry("correlate_block"));
+        assert!(!crate::bench::is_block_entry("qam_soft_bits_qpsk"));
+        assert!(!crate::bench::is_block_entry("costas"));
+        assert!(!crate::bench::is_block_entry("k"));
+        // The workloads of an own-kernel comparison run a kernel against its scalar: judged.
+        assert!(!crate::bench::is_block_entry("halfband_ref_shifted"));
+    }
 
     #[test]
     fn a_level_that_runs_the_scalar_fails_unless_its_kernel_is_not_accelerated() {
@@ -2257,7 +2496,7 @@ mod tests {
         // runs the scalar code (rule 29); it passed until D3624.
         let fb = ("k_scalar", 0.97, 1.21, 1.02, 1.39, "CMSIS-DSP");
         let runs = results(&[("k", 0.98, 0.98, 1.03, 1.03, "sdrk scalar"), fb], "sse2");
-        let o = judge_scalars(&runs, "{}", OPEN, NONE, false).unwrap();
+        let o = judge_scalars(&runs, "{}", OPEN, NONE, NONE, false).unwrap();
         assert_eq!((o.judged, o.findings.len()), (1, 1), "{:?}", o.findings);
         assert!(o.findings[0].message.contains("runs the scalar code"));
         assert!(o.findings[0].message.contains("rule 29"));
@@ -2270,11 +2509,11 @@ mod tests {
             ],
             "neon",
         );
-        let o = judge_scalars(&equal, "{}", OPEN, NONE, false).unwrap();
+        let o = judge_scalars(&equal, "{}", OPEN, NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
         // A `cycle_waiver` naming an open item postpones it (rule 18) ...
         let waiver = r#"{"k": {"sse2": {"status": "info", "cycle_waiver": "runs the scalar; open item I30-9"}}}"#;
-        let o = judge_scalars(&runs, waiver, OPEN, NONE, false).unwrap();
+        let o = judge_scalars(&runs, waiver, OPEN, NONE, NONE, false).unwrap();
         assert_eq!(
             (o.findings.len(), o.waived.len()),
             (0, 1),
@@ -2283,11 +2522,11 @@ mod tests {
         );
         // ... one without an existing open item does not.
         let bad = r#"{"k": {"sse2": {"status": "info", "cycle_waiver": "runs the scalar; open item I30-8"}}}"#;
-        let o = judge_scalars(&runs, bad, OPEN, NONE, false).unwrap();
+        let o = judge_scalars(&runs, bad, OPEN, NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1);
         assert!(o.findings[0].message.contains("I30-8"));
         // A kernel without a SIMD path at any level passes, and is counted.
-        let o = judge_scalars(&runs, "{}", OPEN, K_LISTED, false).unwrap();
+        let o = judge_scalars(&runs, "{}", OPEN, K_LISTED, NONE, false).unwrap();
         assert_eq!(
             (o.findings.len(), o.not_accelerated),
             (0, 1),
@@ -2295,7 +2534,7 @@ mod tests {
             o.findings
         );
         // A `cycle_waiver` on it covers nothing and is stale.
-        let o = judge_scalars(&runs, waiver, OPEN, K_LISTED, false).unwrap();
+        let o = judge_scalars(&runs, waiver, OPEN, K_LISTED, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1);
         assert!(o.findings[0].message.contains("remove the waiver"));
         // Another entry does not profit from the list.
@@ -2306,7 +2545,7 @@ mod tests {
             ],
             "sse2",
         );
-        let o = judge_scalars(&other, "{}", OPEN, K_LISTED, false).unwrap();
+        let o = judge_scalars(&other, "{}", OPEN, K_LISTED, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1);
     }
 
@@ -2319,6 +2558,7 @@ mod tests {
             "{}",
             OPEN,
             NONE,
+            NONE,
             false,
         )
         .unwrap();
@@ -2328,6 +2568,7 @@ mod tests {
             &results(&[("k", 0.90, 0.97, 1.00, 1.02, "sdrk scalar"), fb], "sse2"),
             "{}",
             OPEN,
+            NONE,
             NONE,
             false,
         )
@@ -2353,7 +2594,7 @@ mod tests {
             ],
             "neon",
         ));
-        let o = judge_scalars(&r, "{}", OPEN, NONE, false).unwrap();
+        let o = judge_scalars(&r, "{}", OPEN, NONE, NONE, false).unwrap();
         assert_eq!((o.judged, o.findings.len()), (2, 1), "{:?}", o.findings);
         assert!(
             o.findings[0]
@@ -2362,7 +2603,7 @@ mod tests {
         );
         // Listing the kernel does not help: it has a SIMD path at `neon`, so it is not a kernel
         // without a SIMD path at any level, and the list check names it.
-        let o = judge_scalars(&r, "{}", OPEN, K_LISTED, false).unwrap();
+        let o = judge_scalars(&r, "{}", OPEN, K_LISTED, NONE, false).unwrap();
         assert!(o.findings.is_empty(), "{:?}", o.findings);
         let f = check_not_accelerated(&r, K_LISTED);
         assert_eq!(f.len(), 1, "{f:?}");
@@ -2388,12 +2629,12 @@ mod tests {
             "{:?}",
             check_not_accelerated(&all, K_LISTED)
         );
-        let o = judge_scalars(&all, "{}", OPEN, K_LISTED, false).unwrap();
+        let o = judge_scalars(&all, "{}", OPEN, K_LISTED, NONE, false).unwrap();
         assert!(o.findings.is_empty(), "{:?}", o.findings);
     }
 
     #[test]
-    fn the_list_check_reads_only_comparisons_with_the_own_scalar_at_simd_levels() {
+    fn the_list_check_finds_every_simd_level_that_does_not_run_the_scalar() {
         // A listed entry without a `_scalar` pair is checked as well.
         let r = results(&[("k", 0.90, 1.00, 1.00, 1.00, "sdrk scalar")], "avx2");
         assert_eq!(check_not_accelerated(&r, K_LISTED).len(), 1);
@@ -2402,14 +2643,20 @@ mod tests {
             "{:?}",
             check_not_accelerated(&r, NONE)
         );
-        // Another comparison (a library, our `avx2` build at `avx2-runtime`) says nothing about
-        // what runs, and the levels without SIMD code are not judged.
-        let lib = results(&[("k", 0.90, 1.00, 1.00, 1.00, "liquid-dsp")], "avx2");
-        assert!(
-            check_not_accelerated(&lib, K_LISTED).is_empty(),
-            "{:?}",
-            check_not_accelerated(&lib, K_LISTED)
-        );
+        // Another comparison at a SIMD level is a finding as well (D3627): a kernel that gets a
+        // SIMD path is usually measured against a library then, and the scalar shows only as
+        // `sdrk scalar` at 1.00 / 1.00; even a library at 1.00 / 1.00 does not show the scalar.
+        for lib in [
+            results(&[("k", 0.90, 1.00, 1.00, 1.00, "liquid-dsp")], "avx2"),
+            results(&[("k", 1.00, 1.00, 1.00, 1.00, "liquid-dsp")], "neon"),
+        ] {
+            let f = check_not_accelerated(&lib, K_LISTED);
+            assert_eq!(f.len(), 1, "{f:?}");
+            assert!(f[0].message.contains("comparison `liquid-dsp`"), "{f:?}");
+            assert!(f[0].message.contains("remove it from `NOT_ACCELERATED`"));
+        }
+        // The levels without SIMD code are not read: our `avx2` build at `avx2-runtime`, the
+        // scalar proxy.
         let rt = results(
             &[("k", 0.90, 1.00, 1.00, 1.00, "ours at avx2")],
             "avx2-runtime",
@@ -2563,22 +2810,36 @@ mod tests {
         let w = |t: &str| {
             format!(r#"{{"k": {{"sse2": {{"status": "release", "cycle_waiver": "{t}"}}}}}}"#)
         };
-        let o =
-            judge_scalars(&slow, &w("store-bound, open item I30-9"), OPEN, NONE, false).unwrap();
+        let o = judge_scalars(
+            &slow,
+            &w("store-bound, open item I30-9"),
+            OPEN,
+            NONE,
+            NONE,
+            false,
+        )
+        .unwrap();
         assert_eq!((o.findings.len(), o.waived.len()), (0, 1));
-        let o =
-            judge_scalars(&slow, &w("store-bound, open item I30-8"), OPEN, NONE, false).unwrap();
+        let o = judge_scalars(
+            &slow,
+            &w("store-bound, open item I30-8"),
+            OPEN,
+            NONE,
+            NONE,
+            false,
+        )
+        .unwrap();
         assert!(o.findings[0].message.contains("I30-8"));
-        let o = judge_scalars(&slow, &w("store-bound"), OPEN, NONE, false).unwrap();
+        let o = judge_scalars(&slow, &w("store-bound"), OPEN, NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1);
         let fast = results(&[("k", 0.50, 0.70, 0.56, 0.79, "volk"), fb], "sse2");
-        let o = judge_scalars(&fast, &w("open item I30-9"), OPEN, NONE, false).unwrap();
+        let o = judge_scalars(&fast, &w("open item I30-9"), OPEN, NONE, NONE, false).unwrap();
         assert!(o.findings[0].message.contains("remove the waiver"));
         let none = results(&[("j", 0.50, 0.70, 0.56, 0.79, "volk")], "sse2");
-        let o = judge_scalars(&none, &w("open item I30-9"), OPEN, NONE, false).unwrap();
+        let o = judge_scalars(&none, &w("open item I30-9"), OPEN, NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1);
         // A selection judges only the pairs it has.
-        let o = judge_scalars(&none, &w("open item I30-9"), OPEN, NONE, true).unwrap();
+        let o = judge_scalars(&none, &w("open item I30-9"), OPEN, NONE, NONE, true).unwrap();
         assert_eq!(o.findings.len(), 0);
         assert!(cycle_waivers(r#"{"k": {"sse2": {"cycle_waiver": 1}}}"#).is_err());
     }

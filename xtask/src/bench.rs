@@ -560,6 +560,17 @@ pub fn is_kernel_entry(entry: &str) -> bool {
     KERNELS.iter().any(|s| s.name == entry && s.kernel)
 }
 
+/// Whether `entry` is a block, composite or protocol entry of [`KERNELS`] (not
+/// [`KernelSpec::kernel`] and not a [`Family::Workload`], whose comparison is our scalar of the
+/// kernel it runs); `false` for a name the table does not have. Its comparison `sdrk scalar`, if
+/// it has one, runs the same block code as ours (D3627).
+#[must_use]
+pub fn is_block_entry(entry: &str) -> bool {
+    KERNELS
+        .iter()
+        .any(|s| s.name == entry && !s.kernel && !matches!(s.family, Family::Workload))
+}
+
 /// The kernels of the benchmark table, in report order.
 pub static KERNELS: [KernelSpec; 322] = [
     spec("convert_cs8", Family::Volk),

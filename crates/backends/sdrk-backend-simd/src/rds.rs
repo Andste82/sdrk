@@ -79,6 +79,33 @@ fn floor<S: SimdToken>(simd: S, v: S::f64s) -> S::f64s {
     }
 }
 
+/// The fraction `u - i` and the index `i + 2^52` of the offsets `d`: `u = (d + 2) 256` and
+/// `i = floor(u)` clamped to `[0, 1023]` (a NaN gives 0), the scalar's
+/// `min(u as u32, 1023)`.
+#[inline(always)]
+fn offset_index<S: SimdToken>(simd: S, d: S::f64s) -> (S::f64s, S::f64s) {
+    let u = (d + 2.0) * 256.0;
+    let i = floor(simd, u);
+    let i = i.simd_gt(0.0).select(i, S::f64s::splat(simd, 0.0));
+    let i = i.simd_gt(LAST).select(S::f64s::splat(simd, LAST), i);
+    (u - i, i + TWO_52)
+}
+
+/// The table pair `[t[i], t[i + 1]]` of the index `i + 2^52` of every lane of `i`, as one
+/// 64-bit word per lane (`t[i]` in the low half).
+#[inline(always)]
+fn pair_words<S: SimdToken>(simd: S, table: &[f32; RDS_TABLE_LEN], i: S::f64s) -> S::u64s {
+    let i: S::u64s = i.bitcast();
+    let is = i.as_slice();
+    S::u64s::from_fn(simd, |l| {
+        let k = is.get(l).copied().unwrap_or(0) as usize & 0x3FF;
+        match table.get(k..k + 2) {
+            Some(&[a, b]) => u64::from(a.to_bits()) | (u64::from(b.to_bits()) << 32),
+            _ => 0,
+        }
+    })
+}
+
 /// The interpolated table values of the offsets `d` of two vectors of positions: the lanes
 /// of `lo`, then those of `hi`.
 #[inline(always)]
@@ -88,27 +115,44 @@ fn interp<S: SimdToken>(
     lo: S::f64s,
     hi: S::f64s,
 ) -> S::f32s {
-    let index = |d: S::f64s| {
-        let u = (d + 2.0) * 256.0;
-        let i = floor(simd, u);
-        let i = i.simd_gt(0.0).select(i, S::f64s::splat(simd, 0.0));
-        let i = i.simd_gt(LAST).select(S::f64s::splat(simd, LAST), i);
-        (u - i, i + TWO_52)
-    };
-    let (fl, il) = index(lo);
-    let (fh, ih) = index(hi);
+    let (fl, il) = offset_index(simd, lo);
+    let (fh, ih) = offset_index(simd, hi);
     let fr: S::f32s = fl.narrow(fh);
-    let (il, ih): (S::u64s, S::u64s) = (il.bitcast(), ih.bitcast());
-    let (il, ih) = (il.as_slice(), ih.as_slice());
-    let h = S::f64s::LEN;
-    let at = |l: usize| {
-        let v = if l < h { il.get(l) } else { ih.get(l - h) };
-        v.copied().unwrap_or(0) as usize & 0x3FF
+    let (a, b) = if S::f32s::LEN == 4 {
+        // Vectors of four samples: one 64-bit read of the pair per sample, split by one
+        // unzip of each half.
+        let lo: S::f32s = pair_words(simd, table, il).bitcast();
+        let hi: S::f32s = pair_words(simd, table, ih).bitcast();
+        lo.deinterleave(hi)
+    } else {
+        let (il, ih): (S::u64s, S::u64s) = (il.bitcast(), ih.bitcast());
+        let (il, ih) = (il.as_slice(), ih.as_slice());
+        let h = S::f64s::LEN;
+        let at = |l: usize| {
+            let v = if l < h { il.get(l) } else { ih.get(l - h) };
+            v.copied().unwrap_or(0) as usize & 0x3FF
+        };
+        let read = |i: usize| table.get(i).copied().unwrap_or(0.0);
+        (
+            S::f32s::from_fn(simd, |l| read(at(l))),
+            S::f32s::from_fn(simd, |l| read(at(l) + 1)),
+        )
     };
-    let read = |i: usize| table.get(i).copied().unwrap_or(0.0);
-    let a = S::f32s::from_fn(simd, |l| read(at(l)));
-    let b = S::f32s::from_fn(simd, |l| read(at(l) + 1));
     a + (b - a) * fr
+}
+
+/// `y / fs` of every lane. On AArch64 two scalar divisions per vector of two lanes: the
+/// division of a vector of two `f64` takes 64 cycles on `cortex-a72`, two scalar divisions 32
+/// (`llvm-mca` 23.1.1 with D942); `cortex-a76` divides the vector in 7 cycles and two scalars in
+/// 14. Every lane is the IEEE quotient either way.
+#[inline(always)]
+fn divide<S: SimdToken>(simd: S, y: S::f64s, fs: f64) -> S::f64s {
+    #[cfg(target_arch = "aarch64")]
+    if simd.level().as_neon().is_some() {
+        let ys = y.as_slice();
+        return S::f64s::from_fn(simd, |l| ys.get(l).copied().unwrap_or(0.0) / fs);
+    }
+    y / S::f64s::splat(simd, fs)
 }
 
 /// The shaper over whole vectors of samples; returns the number of samples done.
@@ -123,10 +167,7 @@ fn shape<S: SimdToken>(
 ) -> usize {
     let l = S::f32s::LEN;
     let h = S::f64s::LEN;
-    let (rate, fs) = (
-        S::f64s::splat(simd, RDS_BIT_RATE_HZ),
-        S::f64s::splat(simd, fs),
-    );
+    let rate = S::f64s::splat(simd, RDS_BIT_RATE_HZ);
     let ramp = S::u64s::from_fn(simd, |i| i as u64);
     let (mut next, mut fifo) = (*run.next, *run.fifo);
     let mut n = *run.n;
@@ -136,13 +177,18 @@ fn shape<S: SimdToken>(
         let n0 = S::u64s::splat(simd, n) + ramp;
         let n1 = S::u64s::splat(simd, n.wrapping_add(h as u64)) + ramp;
         let (x0, x1) = (
-            (to_f64(simd, n0) * rate) / fs,
-            (to_f64(simd, n1) * rate) / fs,
+            divide(simd, to_f64(simd, n0) * rate, fs),
+            divide(simd, to_f64(simd, n1) * rate, fs),
         );
         let (f0, f1) = (floor(simd, x0), floor(simd, x1));
         let last = f1.as_slice().get(h - 1).copied().unwrap_or(0.0) as i64;
         let a: [S::f32s; 4] = if next > last + 2 {
-            fifo.map(|a| S::f32s::splat(simd, a))
+            [
+                S::f32s::splat(simd, fifo[0]),
+                S::f32s::splat(simd, fifo[1]),
+                S::f32s::splat(simd, fifo[2]),
+                S::f32s::splat(simd, fifo[3]),
+            ]
         } else {
             // The window moves within this vector: sample by sample, as the scalar.
             let (fs0, fs1) = (f0.as_slice(), f1.as_slice());
@@ -159,8 +205,10 @@ fn shape<S: SimdToken>(
             }
             core::array::from_fn(|j| S::f32s::from_fn(simd, |k| w.get(k).map_or(0.0, |wk| wk[j])))
         };
-        let v = |j: f64| interp(simd, table, x0 - (f0 + j), x1 - (f1 + j));
-        let (v0, v1, v2, v3) = (v(-1.0), v(0.0), v(1.0), v(2.0));
+        let v0 = interp(simd, table, x0 - (f0 - 1.0), x1 - (f1 - 1.0));
+        let v1 = interp(simd, table, x0 - f0, x1 - f1);
+        let v2 = interp(simd, table, x0 - (f0 + 1.0), x1 - (f1 + 1.0));
+        let v3 = interp(simd, table, x0 - (f0 + 2.0), x1 - (f1 + 2.0));
         let zero = S::f32s::splat(simd, 0.0);
         let y = (((zero + a[0] * v0) + a[1] * v1) + a[2] * v2) + a[3] * v3;
         y.store_slice(o);

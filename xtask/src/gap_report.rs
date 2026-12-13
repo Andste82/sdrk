@@ -31,12 +31,13 @@ pub const SIMD_SHARE: f64 = 0.80;
 /// path is preferred over a switch to the scalar and is never deleted as a duplicate. The
 /// AVX2 paths of `interleave`, `interleave_cq15` and `deinterleave` and the NEON paths of
 /// `stereo_matrix` and `stereo_matrix_cq15` (removed by D2971 and D2972, restored by D3020),
-/// `stereo_matrix` at `avx2` (D3011), the SSE2 paths of the two `Q15` biquads (D3015), `mag` at
+/// `stereo_matrix` at `avx2` (D3011), the SSE2 path of `biquad_cq15` (D3015; the one of
+/// `biquad_real_q15` runs the scalar's integer code without lanes and is red under D3624, IDOC-4,
+/// D3628), `mag` at
 /// `avx512` and `neon` (IO2-11), `mul` at `sse2` (IO2-12) and `mul_real_q15` at `avx2` (the same
 /// `vpmulhrsw` form as its scalar since D3017).
-pub const EXPLICIT_FORM: [(&str, &str); 12] = [
+pub const EXPLICIT_FORM: [(&str, &str); 11] = [
     ("biquad_cq15", "sse2"),
-    ("biquad_real_q15", "sse2"),
     ("deinterleave", "avx2"),
     ("interleave", "avx2"),
     ("interleave_cq15", "avx2"),

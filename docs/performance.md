@@ -569,7 +569,7 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `biquad_cq15` | 24.43 | 25.20 | 0.97 | 31.16 | 31.19 | 1.00 | 71.6 / 71.6 | info | own (information): sdrk scalar |
 | `biquad_cq15_scalar` | 25.20 | 60.21 | 0.42 | 31.19 | 52.19 | 0.60 | 71.6 / 56.7 | info | CMSIS-DSP 1.18.0 arm_biquad_cascade_df1_q15 (postShift 1, truncating), two calls on planar re and im (deinterleaving not counted), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `biquad_real` | 12.31 | 14.18 | 0.87 | 9.05 | 13.79 | 0.66 | 136.7 / 136.7 | release | KFR 7.2.0 kfr::iir, iir_state<float, 2> (sse2, -ffp-contract=off) |
-| `biquad_real_q15` | 14.13 | 14.12 | 1.00 | 15.13 | 15.15 | 1.00 | 71.5 / 71.5 | info | own (information): sdrk scalar |
+| `biquad_real_q15` | 13.80 | 14.12 | 0.98 | 13.49 | 15.15 | 0.89 | 71.5 / 71.5 | info | own (information): sdrk scalar |
 | `biquad_real_q15_scalar` | 14.12 | 30.11 | 0.47 | 15.15 | 26.10 | 0.58 | 71.5 / 56.6 | info | CMSIS-DSP 1.18.0 arm_biquad_cascade_df1_q15 (postShift 1, truncating), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `biquad_real_scalar` | 14.27 | 24.04 | 0.59 | 11.38 | 18.03 | 0.63 | 136.7 / 136.7 | info | CMSIS-DSP 1.18.0 arm_biquad_cascade_df2T_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `biquad_scalar` | 25.00 | 32.54 | 0.77 | 18.60 | 24.54 | 0.76 | 136.1 / 134.9 | info | CMSIS-DSP 1.18.0 arm_biquad_cascade_stereo_df2T_f32 (re and im as the two channels), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
@@ -2088,7 +2088,7 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `biquad_cq15` | 16.38 | 24.12 | 0.68 | 15.44 | 22.10 | 0.70 | 71.6 / 71.6 | info | own (information): sdrk scalar |
 | `biquad_cq15_scalar` | 24.12 | 200.18 | 0.12 | 22.10 | 124.16 | 0.18 | 71.6 / 56.7 | info | CMSIS-DSP 1.18.0 arm_biquad_cascade_df1_q15 (postShift 1, truncating), two calls on planar re and im (deinterleaving not counted), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `biquad_real` | 12.19 | 13.12 | 0.93 | 7.42 | 12.07 | 0.61 | 136.7 / 136.7 | release | KFR 7.2.0 kfr::iir, iir_state<float, 2> (neon64, -ffp-contract=off) |
-| `biquad_real_q15` | 13.34 | 13.09 | 1.02 | 12.52 | 12.08 | 1.04 | 71.5 / 71.5 | info | own (information): sdrk scalar |
+| `biquad_real_q15` | 12.32 | 13.09 | 0.94 | 11.32 | 12.08 | 0.94 | 71.5 / 71.5 | info | own (information): sdrk scalar |
 | `biquad_real_q15_scalar` | 13.09 | 100.10 | 0.13 | 12.08 | 62.08 | 0.19 | 71.5 / 56.6 | info | CMSIS-DSP 1.18.0 arm_biquad_cascade_df1_q15 (postShift 1, truncating), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `biquad_real_scalar` | 13.16 | 24.04 | 0.55 | 10.11 | 14.03 | 0.72 | 136.7 / 136.7 | info | CMSIS-DSP 1.18.0 arm_biquad_cascade_df2T_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `biquad_scalar` | 25.50 | 32.04 | 0.80 | 14.83 | 18.91 | 0.78 | 136.1 / 134.9 | info | CMSIS-DSP 1.18.0 arm_biquad_cascade_stereo_df2T_f32 (re and im as the two channels), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
@@ -2107,10 +2107,10 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `scale_cq15_scalar` | 1.52 | 1.80 | 0.84 | 1.39 | 1.55 | 0.90 | 93.7 / 87.6 | info | CMSIS-DSP 1.18.0 arm_scale_q15 (shift 0, truncating) on the 2 n values, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `scale_scalar` | 1.39 | 2.03 | 0.68 | 1.14 | 2.03 | 0.56 | 151.5 / 151.5 | info | CMSIS-DSP 1.18.0 arm_scale_f32 on the 2 n floats, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `add` | 1.64 | 2.03 | 0.81 | 1.39 | 1.77 | 0.78 | 151.0 / 151.0 | release | volk_32fc_x2_add_32fc |
-| `add_cq15` | 0.70 | 0.90 | 0.78 | 0.70 | 0.90 | 0.78 | exact / exact | release | volk_16i_x2_add_saturated_16i on the 2 n values |
+| `add_cq15` | 0.57 | 0.90 | 0.63 | 0.64 | 0.90 | 0.71 | exact / exact | release | volk_16i_x2_add_saturated_16i on the 2 n values |
 | `add_cq15_scalar` | 0.65 | 1.79 | 0.37 | 0.68 | 1.53 | 0.44 | exact / exact | info | CMSIS-DSP 1.18.0 arm_add_q15 on the 2 n values, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `add_real` | 0.82 | 1.02 | 0.80 | 0.70 | 0.90 | 0.78 | 151.0 / 151.0 | release | volk_32f_x2_add_32f |
-| `add_real_q15` | 0.35 | 0.46 | 0.77 | 0.35 | 0.46 | 0.77 | exact / exact | release | volk_16i_x2_add_saturated_16i |
+| `add_real_q15` | 0.29 | 0.46 | 0.63 | 0.33 | 0.46 | 0.72 | exact / exact | release | volk_16i_x2_add_saturated_16i |
 | `add_real_q15_scalar` | 0.34 | 0.90 | 0.38 | 0.36 | 0.77 | 0.47 | exact / exact | info | CMSIS-DSP 1.18.0 arm_add_q15, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `add_real_scalar` | 1.02 | 1.28 | 0.80 | 0.77 | 1.03 | 0.75 | 151.0 / 151.0 | info | CMSIS-DSP 1.18.0 arm_add_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `add_scalar` | 1.70 | 2.54 | 0.67 | 1.52 | 2.04 | 0.74 | 151.0 / 151.0 | info | CMSIS-DSP 1.18.0 arm_add_f32 on the 2 n floats, generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
@@ -2418,7 +2418,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `biquad_cq15` | 15.03 | 22.21 | 0.68 | 17.60 | 22.31 | 0.79 | 71.6 / 71.6 | info | own (information): sdrk scalar |
 | `biquad_cq15_scalar` | 22.21 | 56.21 | 0.40 | 22.31 | 64.43 | 0.35 | 71.6 / 56.7 | info | CMSIS-DSP 1.18.0 arm_biquad_cascade_df1_q15 (postShift 1, truncating), two calls on planar re and im (deinterleaving not counted), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `biquad_real` | 9.58 | 16.34 | 0.59 | 10.80 | 12.50 | 0.86 | 136.7 / 136.7 | release | KFR 7.2.0 kfr::iir, iir_state<float, 2> (sse41, -ffp-contract=off) |
-| `biquad_real_q15` | 11.08 | 12.15 | 0.91 | 15.11 | 12.66 | 1.19 | 71.5 / 71.5 | info | own (information): sdrk scalar |
+| `biquad_real_q15` | 7.58 | 12.15 | 0.62 | 11.13 | 12.66 | 0.88 | 71.5 / 71.5 | info | own (information): sdrk scalar |
 | `biquad_real_q15_scalar` | 12.15 | 28.11 | 0.43 | 12.66 | 32.22 | 0.39 | 71.5 / 56.6 | info | CMSIS-DSP 1.18.0 arm_biquad_cascade_df1_q15 (postShift 1, truncating), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `biquad_real_scalar` | 10.68 | 18.04 | 0.59 | 11.89 | 20.05 | 0.59 | 136.7 / 136.7 | info | CMSIS-DSP 1.18.0 arm_biquad_cascade_df2T_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `biquad_scalar` | 24.18 | 24.04 | 1.01 | 21.83 | 26.04 | 0.84 | 136.1 / 134.9 | info | CMSIS-DSP 1.18.0 arm_biquad_cascade_stereo_df2T_f32 (re and im as the two channels), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |

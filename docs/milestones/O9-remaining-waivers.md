@@ -2,7 +2,7 @@
 
 > Plan: [O7](O7-simd-paths.md) (IO7-1, IO7-6 kept for a later round by D3539), [O8](O8-equalize-simd.md) (IO8-1 to IO8-3), the IDOC-2 job (D3622 to D3628: IDOC-1, IDOC-3, IDOC-4, IDOC-6) · Open items it works on: IO7-1, IO7-6, IO8-1, IO8-2, IO8-3, IDOC-1, IDOC-3, IDOC-4, IDOC-6 ([open-items.md](../open-items.md))
 
-> **Status: in progress (2026-12-13)**, the maintainer's go of 2026-12-13 ("#268 mergen und die Runde für die Reste starten"). Step 0 (this specification) done. Decision numbers D3640 to D3699, open items IO9-1 …. No seeds.
+> **Status: in progress (2026-12-13)**, the maintainer's go of 2026-12-13 ("#268 mergen und die Runde für die Reste starten"). Step 0 (this specification) done. Step 2 (group A) done: all five variants below their scalar on both models (CI runs 49105457703 and 49108614952, D3640 to D3642), their waivers removed. Decision numbers D3640 to D3699, open items IO9-1 …. No seeds.
 
 ## Goal
 
@@ -183,7 +183,7 @@ The groups in this order, each measured in CI and recorded before the next one s
 | --- | --- | --- |
 | 0 | This specification; the branch `o9-remaining`, the pull request | the spec in review with the maintainer |
 | 1 | Baseline in CI on main for every entry of the scope and of group E with its `_scalar` (both models; `costas` at `neon` 86.13 / 54.10 first); for group E the list of entries and levels whose code holds a block (disassembly) | the true figures before the round; entries that pass already lose their waiver |
-| 2 | Group A: analysis (`llvm-mca` of the chain, Cranelift's code at `simd128`), the forms above, bit-exactness tests at every level, CI | per variant: SIMD before → now, scalar, ratio, gate |
+| 2 | Group A: analysis (`llvm-mca` of the chain, Cranelift's code at `simd128`), the forms above, bit-exactness tests at every level, CI | done (D3640 to D3642, CI runs 49105457703 and 49108614952 for the `neon` additions; cycles per sample, before → now against the scalar): `biquad_real_q15` neon 13.34 / 12.52 → 12.32 / 11.32 against 13.09 / 12.08; simd128 11.08 / 15.11 → 7.58 / 11.13 against 12.15 / 12.66; sse2 14.13 / 15.13 → 13.80 / 13.49 against 14.12 / 15.15; `add_cq15` neon 0.70 / 0.70 → 0.57 / 0.64 against 0.65 / 0.68; `add_real_q15` neon 0.35 / 0.35 → 0.29 / 0.33 against 0.34 / 0.36; all green, waivers removed |
 | 3 | Group B, as step 2; the composites `qam_demod*` not slower | as step 2 |
 | 4 | Group C: the SIMD paths at six levels, bit-exact tests against the float32 models and the scalar (natively, `aarch64` under QEMU, `wasm32` under wasmtime, `avx512` under SDE in CI), the callback order of `rds_shape` tested; the kernels leave `SIMD_OWED`, facade and `backend_for` dispatch to `Simd` | as step 2 |
 | 5 | Group D, as step 2 | as step 2 |

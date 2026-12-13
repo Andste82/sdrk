@@ -1898,100 +1898,39 @@ mod split_x86 {
 }
 
 /// The NEON paths of `interleave` and `deinterleave`: `ld2` and `st2` deinterleave and
-/// interleave while loading and storing; each does the whole call as on x86. The groups of eight
-/// steps of `interleave` are one `asm!` block of plain loads and `st2` (D324): from the
-/// intrinsics LLVM pairs the loads of neighbouring steps into `ldp`, three micro-ops each on the
-/// `cortex-a72` model against one per `ldr`, and the group then took 1.06 cycles per sample
-/// against 1.01 of the scalar's loop (which reuses its registers, so LLVM pairs nothing there).
+/// interleave while loading and storing; each does the whole call as on x86. `interleave` takes
+/// two steps at a time, each input loaded by one `ld1` of two registers (`vld1q_*_x2`) (D324):
+/// LLVM pairs the plain loads of neighbouring steps into `ldp`, three micro-ops each on the
+/// `cortex-a72` model against two for `ld1` of two registers and one per `ldr`, and the steps
+/// then took 1.06 cycles per sample against 1.01 of the scalar's loop (which reuses its
+/// registers, so LLVM pairs nothing there). Until O9 groups of eight steps were one `asm!` block
+/// of plain `ldr` and `st2` (D3647).
 #[cfg(target_arch = "aarch64")]
 #[allow(unsafe_code)]
 mod split_neon {
     use core::arch::aarch64::{
-        float32x4x2_t, int16x8x2_t, vld1q_f32, vld1q_s16, vld2q_f32, vld2q_s16, vst1q_f32,
-        vst1q_s16, vst2q_f32, vst2q_s16,
+        float32x4x2_t, int16x8x2_t, vld1q_f32, vld1q_f32_x2, vld1q_s16, vld1q_s16_x2, vld2q_f32,
+        vld2q_s16, vst1q_f32, vst1q_s16, vst2q_f32, vst2q_s16,
     };
-    use core::arch::asm;
 
     use super::split_scalar;
 
-    /// Eight steps of `interleave` in one block: from `$r` and `$i` 128 bytes each (eight
-    /// vectors), to `$o` 256 bytes, `$t` the arrangement of the lanes (`4s`, `8h`). Plain `ldr`
-    /// with the offset in the instruction, `st2` at the address of the step (one `add` each),
-    /// the registers `v16` to `v23` in turn.
-    macro_rules! group_st2 {
-        ($t:literal, $r:expr, $i:expr, $o:expr) => {
-            asm!(
-                "ldr q16, [{r}]",
-                "ldr q17, [{i}]",
-                concat!("st2 {{ v16.", $t, ", v17.", $t, " }}, [{o}]"),
-                "ldr q18, [{r}, #16]",
-                "ldr q19, [{i}, #16]",
-                "add {a}, {o}, #32",
-                concat!("st2 {{ v18.", $t, ", v19.", $t, " }}, [{a}]"),
-                "ldr q20, [{r}, #32]",
-                "ldr q21, [{i}, #32]",
-                "add {a}, {o}, #64",
-                concat!("st2 {{ v20.", $t, ", v21.", $t, " }}, [{a}]"),
-                "ldr q22, [{r}, #48]",
-                "ldr q23, [{i}, #48]",
-                "add {a}, {o}, #96",
-                concat!("st2 {{ v22.", $t, ", v23.", $t, " }}, [{a}]"),
-                "ldr q16, [{r}, #64]",
-                "ldr q17, [{i}, #64]",
-                "add {a}, {o}, #128",
-                concat!("st2 {{ v16.", $t, ", v17.", $t, " }}, [{a}]"),
-                "ldr q18, [{r}, #80]",
-                "ldr q19, [{i}, #80]",
-                "add {a}, {o}, #160",
-                concat!("st2 {{ v18.", $t, ", v19.", $t, " }}, [{a}]"),
-                "ldr q20, [{r}, #96]",
-                "ldr q21, [{i}, #96]",
-                "add {a}, {o}, #192",
-                concat!("st2 {{ v20.", $t, ", v21.", $t, " }}, [{a}]"),
-                "ldr q22, [{r}, #112]",
-                "ldr q23, [{i}, #112]",
-                "add {a}, {o}, #224",
-                concat!("st2 {{ v22.", $t, ", v23.", $t, " }}, [{a}]"),
-                r = in(reg) $r,
-                i = in(reg) $i,
-                o = in(reg) $o,
-                a = out(reg) _,
-                out("v16") _,
-                out("v17") _,
-                out("v18") _,
-                out("v19") _,
-                out("v20") _,
-                out("v21") _,
-                out("v22") _,
-                out("v23") _,
-                options(nostack, preserves_flags),
-            )
-        };
-    }
-
-    /// `whole_int` with the groups of eight steps of `group_st2`: `$v` samples per step
-    /// (16 bytes of each input), `$step` one step by the intrinsics.
+    /// `whole_int` in pairs of steps: `$v` samples per step (16 bytes of each input), `$pair`
+    /// two steps by the `x2` loads, `$step` one step by the intrinsics.
     macro_rules! whole_int_st2 {
-        ($re:expr, $im:expr, $out:expr, $v:literal, $t:literal, $step:expr) => {{
+        ($re:expr, $im:expr, $out:expr, $v:literal, $pair:expr, $step:expr) => {{
             let n = $re.len().min($im.len()).min($out.len() / 2);
             let ((re, _), (im, _), (out, _)) =
                 ($re.split_at(n), $im.split_at(n), $out.split_at_mut(2 * n));
             if n < $v {
                 split_scalar::int(re, im, out);
             } else {
-                let step = $step;
-                let g = n / (8 * $v) * (8 * $v);
-                let ((rg, rr), (ig, ir), (og, or)) =
-                    (re.split_at(g), im.split_at(g), out.split_at_mut(2 * g));
-                for ((r, i), o) in rg
-                    .chunks_exact(8 * $v)
-                    .zip(ig.chunks_exact(8 * $v))
-                    .zip(og.chunks_exact_mut(16 * $v))
-                {
-                    // SAFETY: `r` and `i` are the eight vectors (128 bytes) that the block reads
-                    // and `o` the 256 bytes that it writes; the block touches no other memory,
-                    // no stack and no flags, and clobbers only the registers it names.
-                    unsafe { group_st2!($t, r.as_ptr(), i.as_ptr(), o.as_mut_ptr()) }
+                let (pair, step) = ($pair, $step);
+                let (rs, rr) = re.as_chunks::<{ 2 * $v }>();
+                let (is, ir) = im.as_chunks::<{ 2 * $v }>();
+                let (os, or) = out.as_chunks_mut::<{ 4 * $v }>();
+                for ((r, i), o) in rs.iter().zip(is).zip(os.iter_mut()) {
+                    pair(r, i, o);
                 }
                 let (rs, _) = rr.as_chunks::<$v>();
                 let (is, _) = ir.as_chunks::<$v>();
@@ -2020,7 +1959,15 @@ mod split_neon {
                 im,
                 out,
                 4,
-                "4s",
+                |r: &[f32; 8], i: &[f32; 8], o: &mut [f32; 16]| {
+                    // SAFETY: `r` and `i` are the 8 values that `vld1q_f32_x2` reads and `o` the
+                    // 16 that the two `vst2q_f32` write.
+                    unsafe {
+                        let (r, i) = (vld1q_f32_x2(r.as_ptr()), vld1q_f32_x2(i.as_ptr()));
+                        vst2q_f32(o.as_mut_ptr(), float32x4x2_t(r.0, i.0));
+                        vst2q_f32(o.as_mut_ptr().add(8), float32x4x2_t(r.1, i.1));
+                    }
+                },
                 |r: &[f32; 4], i: &[f32; 4], o: &mut [f32; 8]| {
                     // SAFETY: `r` and `i` are the 4 values that `vld1q_f32` reads and `o` the 8 that
                     // `vst2q_f32` writes.
@@ -2064,7 +2011,15 @@ mod split_neon {
                 im,
                 out,
                 8,
-                "8h",
+                |r: &[i16; 16], i: &[i16; 16], o: &mut [i16; 32]| {
+                    // SAFETY: `r` and `i` are the 16 values that `vld1q_s16_x2` reads and `o` the
+                    // 32 that the two `vst2q_s16` write.
+                    unsafe {
+                        let (r, i) = (vld1q_s16_x2(r.as_ptr()), vld1q_s16_x2(i.as_ptr()));
+                        vst2q_s16(o.as_mut_ptr(), int16x8x2_t(r.0, i.0));
+                        vst2q_s16(o.as_mut_ptr().add(16), int16x8x2_t(r.1, i.1));
+                    }
+                },
                 |r: &[i16; 8], i: &[i16; 8], o: &mut [i16; 16]| {
                     // SAFETY: `r` and `i` are the 8 values that `vld1q_s16` reads and `o` the 16 that
                     // `vst2q_s16` writes.

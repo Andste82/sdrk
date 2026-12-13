@@ -121,11 +121,12 @@ fn encode<S: SimdToken, const RDS: bool>(
         let mut q1: Phases = [0; 16];
         let mut q2: Phases = [0; 16];
         let mut q3: Phases = [0; 16];
-        for k in 0..l.min(16) {
-            let q = base.wrapping_add(offsets[k]);
-            q1[k] = q;
-            q2[k] = q.wrapping_add(q);
-            q3[k] = q2[k].wrapping_add(q);
+        let lanes = q1.iter_mut().zip(q2.iter_mut()).zip(q3.iter_mut());
+        for (((a, b), c), &o) in lanes.zip(&offsets).take(l) {
+            let q = base.wrapping_add(o);
+            *a = q;
+            *b = q.wrapping_add(q);
+            *c = q.wrapping_add(q).wrapping_add(q);
         }
         let s1 = sine(simd, p, &q1);
         let s2 = sine(simd, p2, &q2);
@@ -137,7 +138,7 @@ fn encode<S: SimdToken, const RDS: bool>(
         if RDS {
             let s3 = sine(simd, p2 + p, &q3);
             let bs = b.next().unwrap_or_default();
-            y = y + (level * S::f32s::from_slice(simd, bs)) * s3;
+            y += (level * S::f32s::from_slice(simd, bs)) * s3;
         }
         y.store_slice(o);
         base = base.wrapping_add(step);

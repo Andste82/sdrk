@@ -177,9 +177,9 @@ crate::delegate! {
         ("irfft", f32, Fast),
         ("auto_notch", f32, Scalar),
         ("preemph_limit_stereo", C32, Scalar),
-        ("stereo_encode", C32, Scalar),
-        ("rds_shape", f32, Scalar),
-        ("stereo_encode_rds", C32, Scalar),
+        ("stereo_encode", C32, Fast),
+        ("rds_shape", f32, Fast),
+        ("stereo_encode_rds", C32, Fast),
         ("costas", C32, Scalar),
         ("equalize", C32, Fast),
         ("ddc", C32, Chained),
@@ -238,8 +238,8 @@ impl AutoNotch for crate::Sdrk {
 
 // `PreemphLimitStereo` and `StereoEncode` have no sample-type parameter (they exist for `C32`
 // only), so they are delegated by hand; the rows above register them in the `backend_for`
-// table. The limiter is a per-sample recursion and the encoder a table lookup per sample with
-// little arithmetic around it: both stay with the scalar on every backend.
+// table. The limiter is a per-sample recursion and stays with the scalar on every backend; the
+// encoder has no feedback and runs on the SIMD backend (O9).
 impl PreemphLimitStereo for crate::Sdrk {
     #[inline]
     fn preemph_limit_stereo(
@@ -260,15 +260,14 @@ impl StereoEncode for crate::Sdrk {
         input: &[C32],
         output: &mut [f32],
     ) -> Result<()> {
-        <Scalar as StereoEncode>::stereo_encode(&Scalar, state, input, output)
+        <Fast as StereoEncode>::stereo_encode(&Fast, state, input, output)
     }
 }
 
 // `RdsShape` and `StereoEncodeRds` (M42) have no sample-type parameter, so they are delegated by
-// hand like `StereoEncode`; the rows above register them in the `backend_for` table. The shaper
-// reads four interpolated table values per sample at an f64 position and fetches a bit through a
-// callback about every 162 samples, the encoder is `stereo_encode` plus a third table lookup:
-// both stay with the scalar on every backend.
+// hand like `StereoEncode`; the rows above register them in the `backend_for` table. Neither has
+// feedback (the position of a sample of the shaper and the phase of a sample of the encoder
+// follow from its index), and both run on the SIMD backend (O9).
 impl RdsShape for crate::Sdrk {
     #[inline]
     fn rds_shape<Tab: AsRef<[f32]>>(
@@ -277,7 +276,7 @@ impl RdsShape for crate::Sdrk {
         bits: &mut dyn FnMut() -> i8,
         output: &mut [f32],
     ) -> Result<()> {
-        <Scalar as RdsShape>::rds_shape(&Scalar, s, bits, output)
+        <Fast as RdsShape>::rds_shape(&Fast, s, bits, output)
     }
 }
 
@@ -290,7 +289,7 @@ impl StereoEncodeRds for crate::Sdrk {
         rds: &[f32],
         output: &mut [f32],
     ) -> Result<()> {
-        <Scalar as StereoEncodeRds>::stereo_encode_rds(&Scalar, state, input, rds, output)
+        <Fast as StereoEncodeRds>::stereo_encode_rds(&Fast, state, input, rds, output)
     }
 }
 

@@ -126,13 +126,19 @@ pub fn rds_pulse_table(out: &mut [f32]) -> Result<()> {
     Ok(())
 }
 
-/// Mutable view of the state for the implementations of this crate.
-pub(crate) struct RdsShapeParts<'a> {
-    pub(crate) table: &'a [f32],
-    pub(crate) fs: f64,
-    pub(crate) n: &'a mut u64,
-    pub(crate) fifo: &'a mut [f32; 4],
-    pub(crate) next: &'a mut i64,
+/// Mutable view of the state, used by the kernel implementations of this crate and of the
+/// backend crates ([`RdsShapeState::parts_mut`]).
+pub struct RdsShapeParts<'a> {
+    /// The pulse table ([`RdsShapeState::table`]).
+    pub table: &'a [f32],
+    /// The sample rate in hertz.
+    pub fs: f64,
+    /// The index of the next output sample ([`RdsShapeState::position`]).
+    pub n: &'a mut u64,
+    /// The amplitudes of the four bits of the current window, the oldest first.
+    pub fifo: &'a mut [f32; 4],
+    /// The index of the next bit to fetch (`-1` before the first).
+    pub next: &'a mut i64,
 }
 
 /// State of the RDS pulse shaper: the pulse table (caller storage), the sample rate, the index
@@ -229,7 +235,8 @@ impl<Tab: AsRef<[f32]>> RdsShapeState<Tab> {
         self.fs
     }
 
-    pub(crate) fn parts_mut(&mut self) -> RdsShapeParts<'_> {
+    /// The borrowed parts of the state, for kernel implementations in backend crates.
+    pub fn parts_mut(&mut self) -> RdsShapeParts<'_> {
         RdsShapeParts {
             table: self.table.as_ref(),
             fs: self.fs,

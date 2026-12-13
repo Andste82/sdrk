@@ -55,6 +55,7 @@
 
 use fearless_simd::{
     Simd as SimdToken, f32x4, f64x2, f64x4, i16x8, i32x4, mask32x4, mask64x2, mask64x4, prelude::*,
+    u32x4,
 };
 use sdrk_core::kernels::biquad::{
     Biquad, BiquadReal, BiquadRealState, BiquadSample, BiquadState, FLUSH_PERIOD,
@@ -329,6 +330,9 @@ struct PairF32<S: SimdToken> {
     s2: f32x4<S>,
     /// The outputs of the last step: A in the lane 0, B in the lane 1.
     y: f32x4<S>,
+    /// Zero bits through [`core::hint::black_box`] once per pass of a pair on x86, for
+    /// [`opaque`].
+    zero: u32x4<S>,
     /// SIMD128: the indices of a swizzle that writes zero to the lane 0 and the lane 0 to the
     /// others ([`PairF32::input`]), through `black_box` once per pass of a pair, so that LLVM
     /// does not turn the swizzle into a shuffle (it does with constant indices) and merge it with
@@ -363,6 +367,12 @@ impl<S: SimdToken> PairReal for PairF32<S> {
             s1: f32x4::simd_from(simd, [at(0), at(4), 0.0, 0.0]),
             s2: f32x4::simd_from(simd, [at(1), at(5), 0.0, 0.0]),
             y: f32x4::splat(simd, 0.0),
+            // Only x86 reads it ([`opaque`]).
+            zero: if cfg!(target_arch = "x86_64") {
+                core::hint::black_box(u32x4::splat(simd, 0))
+            } else {
+                u32x4::splat(simd, 0)
+            },
             #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
             lane0: core::hint::black_box(core::arch::wasm32::u8x16(
                 0x80, 0x80, 0x80, 0x80, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3,
@@ -502,9 +512,9 @@ impl<S: SimdToken> Pair for PairF32<S> {
             }
         }
         self.flush();
-        self.y = opaque(self.simd, self.y);
-        self.s1 = opaque(self.simd, self.s1);
-        self.s2 = opaque(self.simd, self.s2);
+        self.y = opaque(self.y, self.zero);
+        self.s1 = opaque(self.s1, self.zero);
+        self.s2 = opaque(self.s2, self.zero);
     }
 
     /// The flush behind a branch on whether a state of A or B is below the limit (the lanes 2
@@ -524,43 +534,20 @@ impl<S: SimdToken> Pair for PairF32<S> {
 /// through this after every block of sixteen steps. Without it the compiler tracked the lanes
 /// of the state across the loop of the blocks and rebuilt the vectors between two blocks from
 /// their halves and the output of A through a general register, on the chain from one output
-/// to the next (0.8 cycles per sample at AVX2 on the Alder Lake model). An empty `asm!` block
-/// on x86 (as `keep` of the integer lanes), the value itself elsewhere.
+/// to the next (0.8 cycles per sample at AVX2 on the Alder Lake model). On x86 the `or` of the
+/// bits with `zero`, a zero that the compiler cannot see as zero ([`PairF32::zero`], made once
+/// per pass of a pair): one `orps` per vector and block, the same bits (an empty `asm!` block
+/// until O9, D3647); the value itself elsewhere.
 #[inline(always)]
-fn opaque<S: SimdToken>(simd: S, v: f32x4<S>) -> f32x4<S> {
+fn opaque<S: SimdToken>(v: f32x4<S>, zero: u32x4<S>) -> f32x4<S> {
     #[cfg(target_arch = "x86_64")]
     {
-        f32x4::simd_from(simd, opaque_x86::keep(*v))
+        (v.bitcast::<u32x4<S>>() | zero).bitcast::<f32x4<S>>()
     }
     #[cfg(not(target_arch = "x86_64"))]
     {
-        let _ = simd;
+        let _ = zero;
         v
-    }
-}
-
-#[cfg(target_arch = "x86_64")]
-#[allow(unsafe_code)]
-mod opaque_x86 {
-    use core::arch::asm;
-    use core::arch::x86_64::__m128;
-
-    /// `v` through an empty `asm!` block in an `xmm` register (SSE2, so every x86-64 level).
-    #[inline(always)]
-    pub(super) fn keep(v: [f32; 4]) -> [f32; 4] {
-        // SAFETY: `[f32; 4]` and `__m128` have the same size, and every bit pattern is a
-        // valid value of both.
-        let mut r = unsafe { core::mem::transmute::<[f32; 4], __m128>(v) };
-        // SAFETY: an empty block: no instruction, no memory, stack or flags.
-        unsafe {
-            asm!(
-                "/* {v} */",
-                v = inout(xmm_reg) r,
-                options(pure, nomem, nostack, preserves_flags)
-            );
-        };
-        // SAFETY: as above.
-        unsafe { core::mem::transmute::<__m128, [f32; 4]>(r) }
     }
 }
 
@@ -3133,7 +3120,6 @@ mod int {
     #[cfg(target_arch = "x86_64")]
     #[allow(unsafe_code)]
     pub(super) mod x86 {
-        use core::arch::asm;
         use core::arch::x86_64::{
             __m128i, __m256i, _mm_add_epi64, _mm_and_si128, _mm_andnot_si128, _mm_blend_epi16,
             _mm_castpd_si128, _mm_castps_si128, _mm_castsi128_pd, _mm_castsi128_ps,
@@ -3180,18 +3166,7 @@ mod int {
             fn first1(Sse4_2, a: __m128i, b: __m128i) -> __m128i {
                 _mm_blend_epi16::<0xF0>(a, b)
             }
-            fn keep1(Sse4_2, v: __m128i) -> __m128i {
-                let mut v = v;
-                // SAFETY: an empty block: no instruction, no memory, stack or flags.
-                unsafe {
-                    asm!(
-                        "/* {v} */",
-                        v = inout(xmm_reg) v,
-                        options(pure, nomem, nostack, preserves_flags)
-                    );
-                };
-                v
-            }
+            fn keep1(Sse4_2, v: __m128i) -> __m128i { v }
             fn one1(Sse4_2, x: i32) -> __m128i { _mm_cvtsi32_si128(x) }
             fn get1(Sse4_2, v: __m128i) -> [i32; 2] {
                 [_mm_cvtsi128_si32(v), _mm_extract_epi32::<2>(v)]
@@ -3236,18 +3211,7 @@ mod int {
             fn first4(Avx2, a: __m256i, b: __m256i) -> __m256i {
                 _mm256_blend_epi32::<0b1100_1100>(a, b)
             }
-            fn keep4(Avx2, v: __m256i) -> __m256i {
-                let mut v = v;
-                // SAFETY: an empty block: no instruction, no memory, stack or flags.
-                unsafe {
-                    asm!(
-                        "/* {v} */",
-                        v = inout(ymm_reg) v,
-                        options(pure, nomem, nostack, preserves_flags)
-                    );
-                };
-                v
-            }
+            fn keep4(Avx2, v: __m256i) -> __m256i { v }
             fn one4(Avx2, re: i32, im: i32) -> __m256i {
                 _mm256_set_epi32(0, 0, 0, im, 0, 0, 0, re)
             }
@@ -3718,7 +3682,6 @@ mod int {
             vmovl_s16, vmovn_s32, vorrq_s64, vqmovn_s64, vset_lane_s32, vshr_n_s32, vuzp1q_s16,
             vuzp2q_s16, vzip1_s32, vzip1q_s32, vzip2_s32, vzip2q_s32,
         };
-        use core::arch::asm;
 
         use fearless_simd::{Neon, i16x8, prelude::*};
 
@@ -3744,18 +3707,7 @@ mod int {
             fn first_acc2(Neon, a: int64x2_t, b: int64x2_t) -> int64x2_t {
                 vcopyq_laneq_s64::<1, 1>(a, b)
             }
-            fn keep2(Neon, v: int64x2_t) -> int64x2_t {
-                let mut v = v;
-                // SAFETY: an empty block: no instruction, no memory, stack or flags.
-                unsafe {
-                    asm!(
-                        "/* {v:v} */",
-                        v = inout(vreg) v,
-                        options(pure, nomem, nostack, preserves_flags)
-                    );
-                };
-                v
-            }
+            fn keep2(Neon, v: int64x2_t) -> int64x2_t { v }
             fn or2(Neon, a: int64x2_t, b: int64x2_t) -> int64x2_t { vorrq_s64(a, b) }
             fn one2(Neon, x: i32) -> int32x2_t { vdup_n_s32(x) }
             fn get2(Neon, v: int32x2_t) -> [i32; 2] {

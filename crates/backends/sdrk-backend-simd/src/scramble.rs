@@ -442,12 +442,12 @@ mod x86 {
         __m128, __m128i, __m256, __m256i, __m512, __m512i, _mm_add_epi32, _mm_add_ps, _mm_and_ps,
         _mm_and_si128, _mm_andnot_ps, _mm_andnot_si128, _mm_blendv_epi8, _mm_blendv_ps,
         _mm_castps_si128, _mm_castsi128_ps, _mm_cvtepu8_epi32, _mm_cvtsi32_si128,
-        _mm_cvtsi64_si128, _mm_madd_epi16, _mm_mul_ps, _mm_or_ps, _mm_or_si128, _mm_packs_epi32,
-        _mm_set_epi64x, _mm_set1_epi8, _mm_set1_epi32, _mm_setr_epi8, _mm_setzero_si128,
-        _mm_shuffle_epi8, _mm_shuffle_epi32, _mm_shuffle_ps, _mm_shufflehi_epi16,
-        _mm_shufflelo_epi16, _mm_sign_epi32, _mm_slli_epi32, _mm_srai_epi16, _mm_srai_epi32,
-        _mm_srl_epi32, _mm_srli_epi32, _mm_sub_epi8, _mm_sub_epi32, _mm_sub_ps, _mm_subs_epi16,
-        _mm_unpackhi_epi16, _mm_unpackhi_epi64, _mm_unpackhi_ps, _mm_unpacklo_epi8,
+        _mm_cvtsi64_si128, _mm_cvtsi128_si64, _mm_madd_epi16, _mm_mul_ps, _mm_or_ps, _mm_or_si128,
+        _mm_packs_epi32, _mm_set_epi64x, _mm_set1_epi8, _mm_set1_epi32, _mm_setr_epi8,
+        _mm_setzero_si128, _mm_shuffle_epi8, _mm_shuffle_epi32, _mm_shuffle_ps,
+        _mm_shufflehi_epi16, _mm_shufflelo_epi16, _mm_sign_epi32, _mm_slli_epi32, _mm_srai_epi16,
+        _mm_srai_epi32, _mm_srl_epi32, _mm_srli_epi32, _mm_sub_epi8, _mm_sub_epi32, _mm_sub_ps,
+        _mm_subs_epi16, _mm_unpackhi_epi16, _mm_unpackhi_epi64, _mm_unpackhi_ps, _mm_unpacklo_epi8,
         _mm_unpacklo_epi16, _mm_unpacklo_ps, _mm_xor_ps, _mm_xor_si128, _mm256_add_epi32,
         _mm256_add_ps, _mm256_and_si256, _mm256_blendv_epi8, _mm256_blendv_ps,
         _mm256_broadcastsi128_si256, _mm256_castps_si256, _mm256_castsi256_ps,
@@ -1055,24 +1055,16 @@ mod x86 {
     /// build with the level detected at run time computed all eight in vectors and moved each
     /// out with a `vpextrw` (two micro-ops, one of them on the shuffle port that the loads'
     /// `vmovlhps`/`vinsertf128` already fill), 1.34 / 1.45 (`C32`) and 1.22 / 1.53 (`CQ15`)
-    /// times the cycles of the `avx2` build at `b = 8` (I13.1-3). The `vmovq` is an `asm!`
-    /// block, so that neither build turns the byte extraction back into vector extractions.
+    /// times the cycles of the `avx2` build at `b = 8` (I13.1-3). With the eight indices moved
+    /// out together by `_mm_cvtsi128_si64` (one `vmovq`), neither build turns the byte
+    /// extraction back into vector extractions (an `asm!` block until O9, D3647; both builds
+    /// give the same instructions).
     #[target_feature(enable = "avx2")]
     #[inline]
     fn words8(p: [u8; 8], c: Loads8) -> [u64; 8] {
         let v = _mm_cvtsi64_si128(i64::from_le_bytes(p));
         let k = _mm_and_si128(_mm_sub_epi8(_mm_xor_si128(v, c.neg), c.neg), c.mask);
-        let w: u64;
-        // SAFETY: `vmovq` reads one `xmm` register and writes one general register; it touches
-        // no memory, no stack and no flags, and AVX is a target feature of this function.
-        unsafe {
-            core::arch::asm!(
-                "vmovq {w}, {k}",
-                w = out(reg) w,
-                k = in(xmm_reg) k,
-                options(pure, nomem, nostack, preserves_flags)
-            );
-        }
+        let w = _mm_cvtsi128_si64(k) as u64;
         core::array::from_fn(|i| {
             // A byte indexes the 256 words: no bound check.
             let k = usize::from((w >> (8 * i)) as u8);

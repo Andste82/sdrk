@@ -102,51 +102,19 @@ fn gains_level(
     )
 }
 
-/// `v`, unchanged, as a value the compiler cannot look into: on x86-64 and AArch64 an empty
-/// `asm!` block in a floating-point register (no instruction), which LLVM does not execute
-/// speculatively, so the side of a branch that returns it stays a branch; on wasm32 (no inline
-/// assembly) the value itself.
+/// `v` through [`core::hint::black_box`], on the rare side of a limit test: LLVM does not
+/// execute it speculatively, so the side of a branch that returns it stays a branch. The value
+/// goes through the stack only when the limit binds (an empty `asm!` block in a register until
+/// O9, D3647); on wasm32, where Cranelift keeps the branch, the value itself.
 #[inline(always)]
 fn kept(v: f32) -> f32 {
-    #[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+    #[cfg(not(target_arch = "wasm32"))]
     {
-        kept_asm::keep(v)
+        core::hint::black_box(v)
     }
-    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
+    #[cfg(target_arch = "wasm32")]
     {
         v
-    }
-}
-
-#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
-#[allow(unsafe_code)]
-mod kept_asm {
-    use core::arch::asm;
-
-    /// `v` through an empty `asm!` block in a floating-point register: an `xmm` register on
-    /// x86-64 (SSE2, so every x86-64 level), a `v` register on AArch64.
-    #[inline(always)]
-    pub(super) fn keep(v: f32) -> f32 {
-        let mut r = v;
-        // SAFETY: an empty block: no instruction, no memory, stack or flags.
-        #[cfg(target_arch = "x86_64")]
-        unsafe {
-            asm!(
-                "/* {r} */",
-                r = inout(xmm_reg) r,
-                options(nomem, nostack, preserves_flags)
-            );
-        };
-        // SAFETY: as above.
-        #[cfg(target_arch = "aarch64")]
-        unsafe {
-            asm!(
-                "/* {r:s} */",
-                r = inout(vreg) r,
-                options(nomem, nostack, preserves_flags)
-            );
-        };
-        r
     }
 }
 

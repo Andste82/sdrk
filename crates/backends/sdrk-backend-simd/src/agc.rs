@@ -53,11 +53,11 @@ fn scale_vector<S: SimdToken>(simd: S, g: &[f32], i: &[f32], o: &mut [f32]) {
 /// sample). On wasm32 `libm` is software, and `sqrt_f32` was vectorizable there before.
 #[inline(always)]
 fn tail_sqrt(x: f32) -> f32 {
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(not(target_arch = "x86_64"))]
     {
         sdrk_core::num::sqrt_f32(x)
     }
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(target_arch = "x86_64")]
     {
         libm::sqrtf(x)
     }
@@ -102,17 +102,20 @@ fn gains_level(
     )
 }
 
-/// `v` through [`core::hint::black_box`], on the rare side of a limit test: LLVM does not
-/// execute it speculatively, so the side of a branch that returns it stays a branch. The value
-/// goes through the stack only when the limit binds (an empty `asm!` block in a register until
-/// O9, D3647); on wasm32, where Cranelift keeps the branch, the value itself.
+/// `v` on the rare side of a limit test. On x86-64 through [`core::hint::black_box`]: LLVM
+/// does not execute it speculatively, so the side of a branch that returns it stays a branch,
+/// and the value goes through the stack only when the limit binds (an empty `asm!` block in a
+/// register until O9, D3647). On AArch64 the value itself: LLVM selects the limit without a
+/// branch, which costs `cortex-a72` and `cortex-a76` less than the stack of `black_box` (CI run
+/// 49164156615: 22.31 / 13.41 cycles per sample with `black_box` against 21.99 / 13.11 of the
+/// `asm!` block). On wasm32, where Cranelift keeps the branch, the value itself.
 #[inline(always)]
 fn kept(v: f32) -> f32 {
-    #[cfg(not(target_arch = "wasm32"))]
+    #[cfg(target_arch = "x86_64")]
     {
         core::hint::black_box(v)
     }
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(not(target_arch = "x86_64"))]
     {
         v
     }

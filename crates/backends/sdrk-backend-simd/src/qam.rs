@@ -1216,6 +1216,7 @@ mod neon {
         vmulq_f32, vreinterpretq_f32_u32, vreinterpretq_u32_f32, vst1_f32, vst1q_f32_x4,
         vst1q_lane_f32, vst2q_f32, vst3q_f32, vst4q_f32, vsubq_f32, vtrn1q_f32, vtrn2q_f32,
     };
+    use core::arch::asm;
     use fearless_simd::f32x4;
     use fearless_simd::prelude::*;
 
@@ -1320,6 +1321,29 @@ mod neon {
         };
     }
 
+    /// `v`, unchanged, as a value the compiler cannot look into (an empty `asm!` block in the
+    /// vector register, no instruction), for 1024-QAM: a step's output passes through here
+    /// before its absolute value is taken, so that it stays `fsub` and `fabs` (see
+    /// [`step_and!`] for the fold it prevents). The block stays for 1024-QAM (open item IDOC-1,
+    /// D3647): with [`step_and!`] in its place the loop took 4.51 against 4.39 cycles per eight
+    /// symbols on `cortex-a76` in `llvm-mca` (CI run 49164156615: 9.03 against 8.78 cycles per
+    /// symbol, +2.8 %; `cortex-a72` the same), and the `bic` with the sign bit, the mask for
+    /// the first step too and the folded `fabd` for the last step were no better (`fabd` costs
+    /// `cortex-a72` 5.5 %). 256-QAM takes [`step_and!`] at no cost.
+    #[inline(always)]
+    fn kept(v: float32x4_t) -> float32x4_t {
+        let mut r = v;
+        // SAFETY: an empty block: no instruction, no memory, stack or flags.
+        unsafe {
+            asm!(
+                "/* {r:v} */",
+                r = inout(vreg) r,
+                options(pure, nomem, nostack, preserves_flags)
+            );
+        }
+        r
+    }
+
     /// A step of the recursion, `k - |v|`, whose absolute value is the `and` of the bits of `v`
     /// with `abs`, the mask `0x7fff_ffff` of [`abs_mask`]. LLVM folds `|k - a|` into `fabd`,
     /// which takes two cycles of a vector pipe on `cortex-a72` (`fabs` one): where the
@@ -1327,7 +1351,8 @@ mod neon {
     /// folded form is an `fsub` and an `fabd` per step instead of an `fsub` and an `fabs`. With
     /// a mask the compiler does not see as the sign mask, the absolute value is an `and` (one
     /// cycle, as `fabs`) that it cannot fold. The same bits as `fabs`, which clears the sign
-    /// bit only. (Until O9 the step's output passed through an empty `asm!` block; D3647.)
+    /// bit only. (Until O9 the step's output of 256-QAM passed through the empty `asm!` block of
+    /// [`kept`], as that of 1024-QAM still does; D3647.)
     macro_rules! step_and {
         ($k:expr, $v:expr, $abs:expr) => {
             vsubq_f32(
@@ -1403,7 +1428,7 @@ mod neon {
     );
 
     fearless_simd::kernel!(
-        /// 1024-QAM: the recursion per component lane (see [`step_and!`]); the first four soft bits of
+        /// 1024-QAM: the recursion per component lane (see [`kept`]); the first four soft bits of
         /// the four components transposed by `trn1` / `trn2` of 32-bit lanes and stored as
         /// pairs (`o[5 j ..]`, two lanes of one stream pair each), the fifth stored lane by
         /// lane (the scalar's loop builds the output vectors by element insertions, two
@@ -1412,16 +1437,15 @@ mod neon {
             let (sv, cv) = (vdupq_n_f32(s), vdupq_n_f32(c));
             let (k16, k8) = (vdupq_n_f32(16.0), vdupq_n_f32(8.0));
             let (k4, k2) = (vdupq_n_f32(4.0), vdupq_n_f32(2.0));
-            let abs = abs_mask();
             macro_rules! run {
                 ($unit:tt) => {
                     blocks!(x, out, 4, 20, 2, |i, o| {
                         let xv: float32x4_t = f32x4::from_slice(t, i).into();
                         let r0 = vmulq_f32(xv, cv);
-                        let r1 = step!(k16, r0);
-                        let r2 = step_and!(k8, r1, abs);
-                        let r3 = step_and!(k4, r2, abs);
-                        let r4 = step_and!(k2, r3, abs);
+                        let r1 = kept(step!(k16, r0));
+                        let r2 = kept(step!(k8, r1));
+                        let r3 = kept(step!(k4, r2));
+                        let r4 = step!(k2, r3);
                         let [r0, r1, r2, r3, r4] =
                             [r0, r1, r2, r3, r4].map(|v| scaled!($unit, sv, v));
                         // `[r0 r1]` and `[r2 r3]` of the components 0 and 2 (`trn1`), 1 and 3

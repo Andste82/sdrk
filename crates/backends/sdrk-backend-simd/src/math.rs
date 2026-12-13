@@ -1898,54 +1898,72 @@ mod split_x86 {
 }
 
 /// The NEON paths of `interleave` and `deinterleave`: `ld2` and `st2` deinterleave and
-/// interleave while loading and storing; each does the whole call as on x86. `interleave` takes
-/// two steps at a time, each input loaded by one `ld1` of two registers (`vld1q_*_x2`) (D324):
-/// LLVM pairs the plain loads of neighbouring steps into `ldp`, three micro-ops each on the
-/// `cortex-a72` model against two for `ld1` of two registers and one per `ldr`, and the steps
-/// then took 1.06 cycles per sample against 1.01 of the scalar's loop (which reuses its
-/// registers, so LLVM pairs nothing there). Until O9 groups of eight steps were one `asm!` block
-/// of plain `ldr` and `st2` (D3647).
+/// interleave while loading and storing; each does the whole call as on x86. `interleave` runs
+/// groups of sixteen steps (D324): one plain `ldr` of each input and one `st2` per step. From the
+/// intrinsics LLVM pairs the loads of neighbouring steps into `ldp`, three micro-ops each on the
+/// `cortex-a72` model against one per `ldr`, and the group then took 1.06 cycles per sample
+/// against 1.01 of the scalar's loop (which reuses its registers, so LLVM pairs nothing there);
+/// so the odd steps load through pointers that the compiler cannot relate to those of the even
+/// steps (`core::hint::black_box` once per call, as `add_i16_256`), and no two loads of one
+/// pointer are neighbours. With four input pointers a group of eight steps has two integer
+/// operations more than the former `asm!` block of eight steps (`cortex-a76` 0.438 against 0.407
+/// cycles per `CQ15` sample in `llvm-mca`); sixteen steps spread them (0.407, `cortex-a72` 0.500
+/// against 0.501). Until O9 the group was that `asm!` block (D3647); the `x2` loads of two steps
+/// (`ld1` of two registers) cost `cortex-a76` 7.7 %.
 #[cfg(target_arch = "aarch64")]
 #[allow(unsafe_code)]
 mod split_neon {
     use core::arch::aarch64::{
-        float32x4x2_t, int16x8x2_t, vld1q_f32, vld1q_f32_x2, vld1q_s16, vld1q_s16_x2, vld2q_f32,
-        vld2q_s16, vst1q_f32, vst1q_s16, vst2q_f32, vst2q_s16,
+        float32x4x2_t, int16x8x2_t, vld1q_f32, vld1q_s16, vld2q_f32, vld2q_s16, vst1q_f32,
+        vst1q_s16, vst2q_f32, vst2q_s16,
     };
 
     use super::split_scalar;
 
-    /// `whole_int` in pairs of steps: `$v` samples per step (16 bytes of each input), `$pair`
-    /// two steps by the `x2` loads, `$step` one step by the intrinsics.
+    /// `whole_int` with groups of sixteen steps: `$v` samples per step (16 bytes of each input),
+    /// `$step` one step by the intrinsics on pointers: from `r` and `i` to `o`.
     macro_rules! whole_int_st2 {
-        ($re:expr, $im:expr, $out:expr, $v:literal, $pair:expr, $step:expr) => {{
+        ($re:expr, $im:expr, $out:expr, $v:literal, $step:expr) => {{
             let n = $re.len().min($im.len()).min($out.len() / 2);
             let ((re, _), (im, _), (out, _)) =
                 ($re.split_at(n), $im.split_at(n), $out.split_at_mut(2 * n));
             if n < $v {
                 split_scalar::int(re, im, out);
             } else {
-                let (pair, step) = ($pair, $step);
-                let (rs, rr) = re.as_chunks::<{ 2 * $v }>();
-                let (is, ir) = im.as_chunks::<{ 2 * $v }>();
-                let (os, or) = out.as_chunks_mut::<{ 4 * $v }>();
-                for ((r, i), o) in rs.iter().zip(is).zip(os.iter_mut()) {
-                    pair(r, i, o);
+                let step = $step;
+                let g = n / (16 * $v) * (16 * $v);
+                let (pr, pi, po) = (re.as_ptr(), im.as_ptr(), out.as_mut_ptr());
+                // The inputs of the odd steps: `pr + $v` and `pi + $v`, opaque to the compiler.
+                let (qr, qi) = (
+                    core::hint::black_box(pr.wrapping_add($v)),
+                    core::hint::black_box(pi.wrapping_add($v)),
+                );
+                let mut k = 0;
+                while k < g {
+                    let mut j = 0;
+                    while j < 16 * $v {
+                        // SAFETY: `k + j + 2 $v <= g <= n`: the `$v` values at `k + j` and at
+                        // `k + j + $v` (`qr` is `pr + $v`, `qi` is `pi + $v`) of each input and
+                        // the `4 $v` values at `2 (k + j)` of `out` (`2 n` long).
+                        unsafe {
+                            step(pr.add(k + j), pi.add(k + j), po.add(2 * (k + j)));
+                            step(qr.add(k + j), qi.add(k + j), po.add(2 * (k + j + $v)));
+                        }
+                        j += 2 * $v;
+                    }
+                    k += 16 * $v;
                 }
-                let (rs, _) = rr.as_chunks::<$v>();
-                let (is, _) = ir.as_chunks::<$v>();
-                let (os, _) = or.as_chunks_mut::<{ 2 * $v }>();
-                for ((r, i), o) in rs.iter().zip(is).zip(os) {
-                    step(r, i, o);
+                let mut k = g;
+                while k + $v <= n {
+                    // SAFETY: `k + $v <= n`: the `$v` values at `k` of each input and the
+                    // `2 $v` at `2 k` of `out`.
+                    unsafe { step(pr.add(k), pi.add(k), po.add(2 * k)) };
+                    k += $v;
                 }
                 if n % $v != 0 {
-                    if let (Some(r), Some(i), Some(o)) = (
-                        re.last_chunk::<$v>(),
-                        im.last_chunk::<$v>(),
-                        out.last_chunk_mut::<{ 2 * $v }>(),
-                    ) {
-                        step(r, i, o);
-                    }
+                    // SAFETY: `n >= $v`: the last `$v` values of each input and the last `2 $v`
+                    // of `out`.
+                    unsafe { step(pr.add(n - $v), pi.add(n - $v), po.add(2 * (n - $v))) };
                 }
             }
         }};
@@ -1959,24 +1977,10 @@ mod split_neon {
                 im,
                 out,
                 4,
-                |r: &[f32; 8], i: &[f32; 8], o: &mut [f32; 16]| {
-                    // SAFETY: `r` and `i` are the 8 values that `vld1q_f32_x2` reads and `o` the
-                    // 16 that the two `vst2q_f32` write.
-                    unsafe {
-                        let (r, i) = (vld1q_f32_x2(r.as_ptr()), vld1q_f32_x2(i.as_ptr()));
-                        vst2q_f32(o.as_mut_ptr(), float32x4x2_t(r.0, i.0));
-                        vst2q_f32(o.as_mut_ptr().add(8), float32x4x2_t(r.1, i.1));
-                    }
-                },
-                |r: &[f32; 4], i: &[f32; 4], o: &mut [f32; 8]| {
-                    // SAFETY: `r` and `i` are the 4 values that `vld1q_f32` reads and `o` the 8 that
-                    // `vst2q_f32` writes.
-                    unsafe {
-                        vst2q_f32(
-                            o.as_mut_ptr(),
-                            float32x4x2_t(vld1q_f32(r.as_ptr()), vld1q_f32(i.as_ptr())),
-                        );
-                    }
+                |r: *const f32, i: *const f32, o: *mut f32| {
+                    // SAFETY: the caller passes 4 readable values at `r` and `i` and 8
+                    // writable at `o`, which `vld1q_f32` reads and `vst2q_f32` writes.
+                    unsafe { vst2q_f32(o, float32x4x2_t(vld1q_f32(r), vld1q_f32(i))) }
                 }
             );
         }
@@ -2011,24 +2015,10 @@ mod split_neon {
                 im,
                 out,
                 8,
-                |r: &[i16; 16], i: &[i16; 16], o: &mut [i16; 32]| {
-                    // SAFETY: `r` and `i` are the 16 values that `vld1q_s16_x2` reads and `o` the
-                    // 32 that the two `vst2q_s16` write.
-                    unsafe {
-                        let (r, i) = (vld1q_s16_x2(r.as_ptr()), vld1q_s16_x2(i.as_ptr()));
-                        vst2q_s16(o.as_mut_ptr(), int16x8x2_t(r.0, i.0));
-                        vst2q_s16(o.as_mut_ptr().add(16), int16x8x2_t(r.1, i.1));
-                    }
-                },
-                |r: &[i16; 8], i: &[i16; 8], o: &mut [i16; 16]| {
-                    // SAFETY: `r` and `i` are the 8 values that `vld1q_s16` reads and `o` the 16 that
-                    // `vst2q_s16` writes.
-                    unsafe {
-                        vst2q_s16(
-                            o.as_mut_ptr(),
-                            int16x8x2_t(vld1q_s16(r.as_ptr()), vld1q_s16(i.as_ptr())),
-                        );
-                    }
+                |r: *const i16, i: *const i16, o: *mut i16| {
+                    // SAFETY: the caller passes 8 readable values at `r` and `i` and 16
+                    // writable at `o`, which `vld1q_s16` reads and `vst2q_s16` writes.
+                    unsafe { vst2q_s16(o, int16x8x2_t(vld1q_s16(r), vld1q_s16(i))) }
                 }
             );
         }

@@ -2242,10 +2242,16 @@ mod int {
         fn first(t: Self::Tok, a: Self, b: Self) -> Self;
         /// [`first`](Lanes::first) of the sums.
         fn first_acc(t: Self::Tok, a: Self::Acc, b: Self::Acc) -> Self::Acc;
-        /// `v`, unchanged: the partial sum of a step (an empty `asm!` block that kept it from
-        /// being regrouped with the terms of the chain until O9; the fences measured in its
-        /// place, an `or` with an opaque zero and `black_box`, cost more than the regrouping
-        /// at AVX2 and NEON, D3647).
+        /// `v`, unchanged, as a value the compiler cannot look into (an empty `asm!` block at
+        /// `sse4.2`, `avx2` and `neon`): it keeps a partial sum from being regrouped with the
+        /// terms of the chain. The block stays (open item IDOC-1, D3647): every normal form
+        /// measured in its place cost more than 1 % on a model. Without a fence (the value
+        /// itself) LLVM regroups the sum, CI run 49164156615: `biquad_cq15` 18.64 / 16.76
+        /// against 16.38 / 15.44 cycles per sample at `neon`, 9.74 / 11.63 against 9.12 / 10.82
+        /// at `avx512`, `biquad_real_q15` 9.00 / 11.08 against 8.18 / 10.21 at `avx2`; an `or`
+        /// with an opaque zero (CI run 49162019807) spilled at `avx2` (`biquad_cq15` 14.65 /
+        /// 17.68, `biquad_real_q15` 20.26 / 23.27) and cost `neon` 18.41 / 18.02; `black_box`
+        /// per step puts a store and a load on the chain.
         fn keep(t: Self::Tok, v: Self::Acc) -> Self::Acc;
         /// A zero sum that the compiler cannot see as zero (made once per call), for
         /// [`Lanes::fence`].
@@ -3111,6 +3117,7 @@ mod int {
     #[cfg(target_arch = "x86_64")]
     #[allow(unsafe_code)]
     pub(super) mod x86 {
+        use core::arch::asm;
         use core::arch::x86_64::{
             __m128i, __m256i, _mm_add_epi64, _mm_and_si128, _mm_andnot_si128, _mm_blend_epi16,
             _mm_castpd_si128, _mm_castps_si128, _mm_castsi128_pd, _mm_castsi128_ps,
@@ -3157,7 +3164,18 @@ mod int {
             fn first1(Sse4_2, a: __m128i, b: __m128i) -> __m128i {
                 _mm_blend_epi16::<0xF0>(a, b)
             }
-            fn keep1(Sse4_2, v: __m128i) -> __m128i { v }
+            fn keep1(Sse4_2, v: __m128i) -> __m128i {
+                let mut v = v;
+                // SAFETY: an empty block: no instruction, no memory, stack or flags.
+                unsafe {
+                    asm!(
+                        "/* {v} */",
+                        v = inout(xmm_reg) v,
+                        options(pure, nomem, nostack, preserves_flags)
+                    );
+                };
+                v
+            }
             fn one1(Sse4_2, x: i32) -> __m128i { _mm_cvtsi32_si128(x) }
             fn get1(Sse4_2, v: __m128i) -> [i32; 2] {
                 [_mm_cvtsi128_si32(v), _mm_extract_epi32::<2>(v)]
@@ -3202,7 +3220,18 @@ mod int {
             fn first4(Avx2, a: __m256i, b: __m256i) -> __m256i {
                 _mm256_blend_epi32::<0b1100_1100>(a, b)
             }
-            fn keep4(Avx2, v: __m256i) -> __m256i { v }
+            fn keep4(Avx2, v: __m256i) -> __m256i {
+                let mut v = v;
+                // SAFETY: an empty block: no instruction, no memory, stack or flags.
+                unsafe {
+                    asm!(
+                        "/* {v} */",
+                        v = inout(ymm_reg) v,
+                        options(pure, nomem, nostack, preserves_flags)
+                    );
+                };
+                v
+            }
             fn one4(Avx2, re: i32, im: i32) -> __m256i {
                 _mm256_set_epi32(0, 0, 0, im, 0, 0, 0, re)
             }
@@ -3673,6 +3702,7 @@ mod int {
             vmovl_s16, vmovn_s32, vorrq_s64, vqmovn_s64, vset_lane_s32, vshr_n_s32, vuzp1q_s16,
             vuzp2q_s16, vzip1_s32, vzip1q_s32, vzip2_s32, vzip2q_s32,
         };
+        use core::arch::asm;
 
         use fearless_simd::{Neon, i16x8, prelude::*};
 
@@ -3698,7 +3728,18 @@ mod int {
             fn first_acc2(Neon, a: int64x2_t, b: int64x2_t) -> int64x2_t {
                 vcopyq_laneq_s64::<1, 1>(a, b)
             }
-            fn keep2(Neon, v: int64x2_t) -> int64x2_t { v }
+            fn keep2(Neon, v: int64x2_t) -> int64x2_t {
+                let mut v = v;
+                // SAFETY: an empty block: no instruction, no memory, stack or flags.
+                unsafe {
+                    asm!(
+                        "/* {v:v} */",
+                        v = inout(vreg) v,
+                        options(pure, nomem, nostack, preserves_flags)
+                    );
+                };
+                v
+            }
             fn or2(Neon, a: int64x2_t, b: int64x2_t) -> int64x2_t { vorrq_s64(a, b) }
             fn one2(Neon, x: i32) -> int32x2_t { vdup_n_s32(x) }
             fn get2(Neon, v: int32x2_t) -> [i32; 2] {

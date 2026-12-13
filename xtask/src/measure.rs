@@ -656,19 +656,43 @@ fn ours_cycles(entry: &Value, model: &str) -> Option<f64> {
         .as_f64()
 }
 
+/// The cycles per sample of the comparison of a simulated entry on `model` (`other` in the
+/// output of the measurement, `comparison` in the merged results).
+fn comparison_cycles(entry: &Value, model: &str) -> Option<f64> {
+    let m = entry.get(model)?;
+    m.get("other")
+        .or_else(|| m.get("comparison"))?
+        .get("cycles_per_sample")?
+        .as_f64()
+}
+
 /// The verdict of the gate of D321 (`cargo xtask check cycles`) for every simulated entry
-/// `<k>` whose `<k>_scalar` was simulated too: SIMD / scalar on both models, rounded to the
+/// `<k>` whose `<k>_scalar` was simulated too, or that compares with `sdrk scalar` without one
+/// (not a block entry, D3627): SIMD / scalar on both models, rounded to the
 /// two decimals of the published tables as the gate compares them; a SIMD entry that runs the
 /// scalar fails unless its kernel is in `NOT_ACCELERATED` (D3624).
 fn scalar_verdicts(entries: &serde_json::Map<String, Value>) -> String {
     let mut text = String::new();
     for (kernel, simd) in entries {
-        let Some(scalar) = entries.get(&format!("{kernel}_scalar")) else {
-            continue;
+        // An entry without `<k>_scalar` is judged against its comparison `sdrk scalar`, unless
+        // it is a block entry, whose comparison runs the block itself (D3627).
+        let own = simd.get("compared_with").and_then(Value::as_str) == Some("sdrk scalar");
+        let scalar = match entries.get(&format!("{kernel}_scalar")) {
+            Some(s) => Some(s),
+            None if own
+                && !kernel.ends_with("_scalar")
+                && !crate::bench::is_block_entry(kernel) =>
+            {
+                None
+            }
+            None => continue,
         };
         let models = ["reference_model", "counter_model"].map(|m| {
             ours_cycles(simd, m)
-                .zip(ours_cycles(scalar, m))
+                .zip(match scalar {
+                    Some(s) => ours_cycles(s, m),
+                    None => comparison_cycles(simd, m),
+                })
                 .map(|(s, f)| ((s * 100.0).round(), (f * 100.0).round()))
         });
         let [Some(r), Some(c)] = models else {
@@ -1310,7 +1334,32 @@ mod tests {
             "{}",
             scalar_verdicts(&listed)
         );
+        // Without `k_scalar`, the comparison `sdrk scalar` of the record is the scalar side
+        // (D3627) ...
         m.remove("k_scalar");
+        assert!(
+            scalar_verdicts(&m).ends_with(": RUNS THE SCALAR (gate D321, D3624)\n"),
+            "{}",
+            scalar_verdicts(&m)
+        );
+        m.insert(
+            "k".into(),
+            simulated("sdrk scalar", (0.1500, 0.1961), (0.10, 0.1401)),
+        );
+        assert!(
+            scalar_verdicts(&m).ends_with(": ok\n"),
+            "{}",
+            scalar_verdicts(&m)
+        );
+        // ... but not for a library comparison, nor for a block entry, which compares with
+        // itself.
+        m.insert("k".into(), simulated("volk", (0.1966, 0.2), (0.132, 0.18)));
         assert_eq!(scalar_verdicts(&m), "");
+        let mut block = serde_json::Map::new();
+        block.insert(
+            "frame_decode_block".into(),
+            simulated("sdrk scalar", (0.1960, 0.1960), (0.14, 0.14)),
+        );
+        assert_eq!(scalar_verdicts(&block), "");
     }
 }

@@ -212,6 +212,48 @@ fn q15_sums_and_products_are_bit_exact_at_every_length_and_offset() {
     }
 }
 
+/// The `Q15` sums at the lengths around the blocks of 512 values of the `neon` path (O9), at
+/// every offset within a vector, with the extreme values in the streams so that the saturation
+/// is taken in the blocks and in the rest.
+#[test]
+fn q15_sums_are_bit_exact_around_the_blocks_of_512_values() {
+    let mut rng = Rng::new(9512);
+    let max = 2 * 1536 + 9;
+    let mut a = cq15_noise(&mut rng, max + 4);
+    let mut b = cq15_noise(&mut rng, max + 4);
+    for (i, (x, y)) in a.iter_mut().zip(&mut b).enumerate().step_by(7) {
+        let e = [Q15::MIN, Q15::MAX, Q15(-1), Q15(1)];
+        (x.re, y.re, x.im, y.im) = (e[i % 4], e[(i / 4) % 4], e[(i / 16) % 4], e[(i / 2) % 4]);
+    }
+    let ra: Vec<Q15> = a
+        .iter()
+        .map(|v| v.re)
+        .chain(b.iter().map(|v| v.im))
+        .collect();
+    let rb: Vec<Q15> = b
+        .iter()
+        .map(|v| v.re)
+        .chain(a.iter().map(|v| v.im))
+        .collect();
+    for base in [256, 512, 768, 1024, 1536, 2048, 3072] {
+        for n in base - 9..=base + 9 {
+            let off = OFFSETS[n % OFFSETS.len()];
+            if n + off <= a.len() {
+                let (x, y) = (&a[off..off + n], &b[off..off + n]);
+                let (mut want, mut got) = (vec![CQ15::default(); n], vec![CQ15::default(); n]);
+                Scalar.add(x, y, &mut want).unwrap();
+                Simd.add(x, y, &mut got).unwrap();
+                assert_eq!(want, got, "add n={n} offset={off}");
+            }
+            let (x, y) = (&ra[off..off + n], &rb[off..off + n]);
+            let (mut want, mut got) = (vec![Q15(0); n], vec![Q15(0); n]);
+            Scalar.add_real(x, y, &mut want).unwrap();
+            Simd.add_real(x, y, &mut got).unwrap();
+            assert_eq!(want, got, "add_real n={n} offset={off}");
+        }
+    }
+}
+
 #[test]
 fn q15_extreme_values_are_bit_exact() {
     // All 9^4 combinations of the four components, including the sums that reach 2^31.

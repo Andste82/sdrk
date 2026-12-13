@@ -2242,21 +2242,22 @@ mod int {
         fn first(t: Self::Tok, a: Self, b: Self) -> Self;
         /// [`first`](Lanes::first) of the sums.
         fn first_acc(t: Self::Tok, a: Self::Acc, b: Self::Acc) -> Self::Acc;
-        /// `v` as a value that the compiler does not regroup with the terms of the chain: it
-        /// keeps a partial sum apart from the products that follow it. `v | z` with the zero `z`
-        /// of [`Lanes::opaque_zero`] where a level needs it (one logical operation off the
-        /// chain), `v` itself where the compiler keeps the order anyway (an empty `asm!` block
-        /// until O9, D3647).
-        fn keep(t: Self::Tok, v: Self::Acc, z: Self::Acc) -> Self::Acc;
-        /// A zero sum that the compiler cannot see as zero (made once per call through
-        /// [`core::hint::black_box`]), for [`Lanes::keep`] and [`Lanes::fence`].
+        /// `v`, unchanged: the partial sum of a step (an empty `asm!` block that kept it from
+        /// being regrouped with the terms of the chain until O9; the fences measured in its
+        /// place, an `or` with an opaque zero and `black_box`, cost more than the regrouping
+        /// at AVX2 and NEON, D3647).
+        fn keep(t: Self::Tok, v: Self::Acc) -> Self::Acc;
+        /// A zero sum that the compiler cannot see as zero (made once per call), for
+        /// [`Lanes::fence`].
         fn opaque_zero(t: Self::Tok) -> Self::Acc {
             Self::acc(t, 0)
         }
-        /// [`Lanes::keep`] for the blocks of [`run_pair_lag2`]; a level overrides it where
-        /// those blocks need the `or` and the other blocks do not.
+        /// `v` as a value that the compiler does not regroup with the terms of the chain:
+        /// [`Lanes::keep`] by default; `v | z` with the zero `z` of [`Lanes::opaque_zero`] where
+        /// a level overrides it (one logical operation off the chain, normal code).
         fn fence(t: Self::Tok, v: Self::Acc, z: Self::Acc) -> Self::Acc {
-            Self::keep(t, v, z)
+            let _ = z;
+            Self::keep(t, v)
         }
         /// Whether the blocks of [`run_pair_lag2`] take the products of the first coefficient
         /// by element ([`Core::step_lag2_lane`], `Q15` at NEON) instead of with the input
@@ -2381,7 +2382,7 @@ mod int {
         fn step(&self, st: &mut State<L>, xv: L) -> L {
             let t = self.t;
             let y = L::round(t, L::mla(t, st.0, xv, self.b0), self.lo, self.hi);
-            let s = L::keep(t, L::mla(t, st.1, xv, self.b1), self.z);
+            let s = L::keep(t, L::mla(t, st.1, xv, self.b1));
             let q = L::mla(t, self.r, xv, self.b2);
             st.0 = self.fb(s, y, self.na1);
             st.1 = self.fb(q, y, self.na2);
@@ -2401,7 +2402,7 @@ mod int {
             let t = self.t;
             let xv = L::feed(t, x, y);
             let y = L::round(t, L::mla_a(t, st.0, self.b0b, y), self.lo, self.hi);
-            let s = L::keep(t, L::mla(t, st.1, xv, self.b1), self.z);
+            let s = L::keep(t, L::mla(t, st.1, xv, self.b1));
             let s = match next {
                 Some(n) => L::mla(t, s, n, self.b0a),
                 None => s,
@@ -3121,9 +3122,9 @@ mod int {
             _mm_unpacklo_epi32, _mm_unpacklo_epi64, _mm256_add_epi64, _mm256_blend_epi32,
             _mm256_castps_si256, _mm256_castsi256_ps, _mm256_castsi256_si128,
             _mm256_cvtepi16_epi32, _mm256_extract_epi32, _mm256_extracti128_si256,
-            _mm256_max_epi32, _mm256_min_epi32, _mm256_mul_epi32, _mm256_or_si256,
-            _mm256_packs_epi32, _mm256_set_epi32, _mm256_set1_epi64x, _mm256_shuffle_ps,
-            _mm256_srli_epi64, _mm256_srli_si256, _mm256_unpackhi_epi64, _mm256_unpacklo_epi64,
+            _mm256_max_epi32, _mm256_min_epi32, _mm256_mul_epi32, _mm256_packs_epi32,
+            _mm256_set_epi32, _mm256_set1_epi64x, _mm256_shuffle_ps, _mm256_srli_epi64,
+            _mm256_srli_si256, _mm256_unpackhi_epi64, _mm256_unpacklo_epi64,
         };
 
         use fearless_simd::{Avx2, Simd as SimdToken, Sse2, Sse4_2, i16x8, prelude::*};
@@ -3133,7 +3134,6 @@ mod int {
         kernels! {
             fn ab1(Sse4_2, a: i32, b: i32) -> __m128i { _mm_set_epi32(0, b, 0, a) }
             fn acc1(Sse4_2, a: i64) -> __m128i { _mm_set1_epi64x(a) }
-            fn or1(Sse4_2, a: __m128i, b: __m128i) -> __m128i { _mm_or_si128(a, b) }
             fn mla1(Sse4_2, acc: __m128i, x: __m128i, c: __m128i) -> __m128i {
                 _mm_add_epi64(acc, _mm_mul_epi32(x, c))
             }
@@ -3157,6 +3157,7 @@ mod int {
             fn first1(Sse4_2, a: __m128i, b: __m128i) -> __m128i {
                 _mm_blend_epi16::<0xF0>(a, b)
             }
+            fn keep1(Sse4_2, v: __m128i) -> __m128i { v }
             fn one1(Sse4_2, x: i32) -> __m128i { _mm_cvtsi32_si128(x) }
             fn get1(Sse4_2, v: __m128i) -> [i32; 2] {
                 [_mm_cvtsi128_si32(v), _mm_extract_epi32::<2>(v)]
@@ -3191,7 +3192,6 @@ mod int {
 
             fn ab4(Avx2, a: i32, b: i32) -> __m256i { _mm256_set_epi32(0, b, 0, a, 0, b, 0, a) }
             fn acc4(Avx2, a: i64) -> __m256i { _mm256_set1_epi64x(a) }
-            fn or4(Avx2, a: __m256i, b: __m256i) -> __m256i { _mm256_or_si256(a, b) }
             fn mla4(Avx2, acc: __m256i, x: __m256i, c: __m256i) -> __m256i {
                 _mm256_add_epi64(acc, _mm256_mul_epi32(x, c))
             }
@@ -3202,6 +3202,7 @@ mod int {
             fn first4(Avx2, a: __m256i, b: __m256i) -> __m256i {
                 _mm256_blend_epi32::<0b1100_1100>(a, b)
             }
+            fn keep4(Avx2, v: __m256i) -> __m256i { v }
             fn one4(Avx2, re: i32, im: i32) -> __m256i {
                 _mm256_set_epi32(0, 0, 0, im, 0, 0, 0, re)
             }
@@ -3283,12 +3284,8 @@ mod int {
                 first1(t, a, b)
             }
             #[inline(always)]
-            fn keep(t: Sse4_2, v: Self, z: Self) -> Self {
-                or1(t, v, z)
-            }
-            #[inline(always)]
-            fn opaque_zero(t: Sse4_2) -> Self {
-                core::hint::black_box(acc1(t, 0))
+            fn keep(t: Sse4_2, v: Self) -> Self {
+                keep1(t, v)
             }
         }
 
@@ -3351,12 +3348,8 @@ mod int {
                 first1(t, a, b)
             }
             #[inline(always)]
-            fn keep(t: Sse4_2, v: __m128i, z: __m128i) -> __m128i {
-                or1(t, v, z)
-            }
-            #[inline(always)]
-            fn opaque_zero(t: Sse4_2) -> __m128i {
-                core::hint::black_box(acc1(t, 0))
+            fn keep(t: Sse4_2, v: __m128i) -> __m128i {
+                keep1(t, v)
             }
         }
 
@@ -3418,12 +3411,8 @@ mod int {
                 Two::first(t, a, b)
             }
             #[inline(always)]
-            fn keep(t: Sse4_2, v: Self, z: Self) -> Self {
-                Two(or1(t, v.0, z.0), or1(t, v.1, z.1))
-            }
-            #[inline(always)]
-            fn opaque_zero(t: Sse4_2) -> Self {
-                core::hint::black_box(Two(acc1(t, 0), acc1(t, 0)))
+            fn keep(t: Sse4_2, v: Self) -> Self {
+                Two(keep1(t, v.0), keep1(t, v.1))
             }
         }
 
@@ -3574,7 +3563,7 @@ mod int {
                 first_acc2(t, a, b)
             }
             #[inline(always)]
-            fn keep(_t: Sse2, v: __m128i, _z: __m128i) -> __m128i {
+            fn keep(_t: Sse2, v: __m128i) -> __m128i {
                 v
             }
             #[inline(always)]
@@ -3640,12 +3629,8 @@ mod int {
                 first4(t, a, b)
             }
             #[inline(always)]
-            fn keep(t: Avx2, v: Self, z: Self) -> Self {
-                or4(t, v, z)
-            }
-            #[inline(always)]
-            fn opaque_zero(t: Avx2) -> Self {
-                core::hint::black_box(acc4(t, 0))
+            fn keep(t: Avx2, v: Self) -> Self {
+                keep4(t, v)
             }
         }
 
@@ -3713,6 +3698,7 @@ mod int {
             fn first_acc2(Neon, a: int64x2_t, b: int64x2_t) -> int64x2_t {
                 vcopyq_laneq_s64::<1, 1>(a, b)
             }
+            fn keep2(Neon, v: int64x2_t) -> int64x2_t { v }
             fn or2(Neon, a: int64x2_t, b: int64x2_t) -> int64x2_t { vorrq_s64(a, b) }
             fn one2(Neon, x: i32) -> int32x2_t { vdup_n_s32(x) }
             fn get2(Neon, v: int32x2_t) -> [i32; 2] {
@@ -3792,8 +3778,8 @@ mod int {
                 first_acc2(t, a, b)
             }
             #[inline(always)]
-            fn keep(t: Neon, v: int64x2_t, z: int64x2_t) -> int64x2_t {
-                or2(t, v, z)
+            fn keep(t: Neon, v: int64x2_t) -> int64x2_t {
+                keep2(t, v)
             }
             #[inline(always)]
             fn opaque_zero(t: Neon) -> int64x2_t {
@@ -3870,12 +3856,8 @@ mod int {
                 (first_acc2(t, a.0, b.0), first_acc2(t, a.1, b.1))
             }
             #[inline(always)]
-            fn keep(t: Neon, v: Self::Acc, z: Self::Acc) -> Self::Acc {
-                (or2(t, v.0, z.0), or2(t, v.1, z.1))
-            }
-            #[inline(always)]
-            fn opaque_zero(t: Neon) -> Self::Acc {
-                core::hint::black_box((acc2(t, 0), acc2(t, 0)))
+            fn keep(t: Neon, v: Self::Acc) -> Self::Acc {
+                (keep2(t, v.0), keep2(t, v.1))
             }
         }
 
@@ -4078,7 +4060,7 @@ mod int {
                 i64x2_shuffle::<0, 3>(a, b)
             }
             #[inline(always)]
-            fn keep(_t: WasmSimd128, v: v128, _z: v128) -> v128 {
+            fn keep(_t: WasmSimd128, v: v128) -> v128 {
                 v
             }
             const BY_LANE: bool = true;
@@ -4175,7 +4157,7 @@ mod int {
                 )
             }
             #[inline(always)]
-            fn keep(_t: WasmSimd128, v: (v128, v128), _z: (v128, v128)) -> (v128, v128) {
+            fn keep(_t: WasmSimd128, v: (v128, v128)) -> (v128, v128) {
                 v
             }
             const BY_LANE: bool = true;

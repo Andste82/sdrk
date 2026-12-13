@@ -410,8 +410,67 @@ mod zip_neon {
         vmulq_f32,
         |x: f32, y: f32| x * y
     );
+    /// The saturating sums of 256 values (32 vectors): one pointer per stream, the offsets of
+    /// the vectors fold into the loads and stores (LLVM unrolls the loop of 32 vectors and pairs
+    /// them into `ldp` and `stp`).
+    #[inline(always)]
+    fn add_i16_256(x: &[i16; 256], y: &[i16; 256], o: &mut [i16; 256]) {
+        let (px, py, po) = (x.as_ptr(), y.as_ptr(), o.as_mut_ptr());
+        let mut k = 0;
+        while k < 256 {
+            // SAFETY: `k + 8 <= 256`: the eight values at `k` of each array.
+            unsafe {
+                vst1q_s16(
+                    po.add(k),
+                    vqaddq_s16(vld1q_s16(px.add(k)), vld1q_s16(py.add(k))),
+                );
+            }
+            k += 8;
+        }
+    }
+
+    fearless_simd::kernel!(
+        /// `out = a + b`, saturating, of every `Q15` value: the whole blocks of 512 values (64
+        /// vectors, two halves of [`add_i16_256`]) first, the rest in [`add_i16_rest`]. The
+        /// loop of the blocks advances each stream once per 512 values, so that its overhead
+        /// (five instructions) is spread over 64 vectors, as in the loop that LLVM makes of the
+        /// scalar (O9: 0.641 / 0.645 cycles per `CQ15` sample in `llvm-mca` against 0.658 /
+        /// 0.658 of the groups of eight vectors, `cortex-a72` / `cortex-a76`; a block of 128 or
+        /// 256 values 0.673 / 0.688 and 0.657 / 0.664). The same `sqadd` of the same lanes.
+        #[inline(always)]
+        pub(super) fn add_i16(t: Neon, a: &[i16], b: &[i16], out: &mut [i16]) {
+            let (ac, _) = a.as_chunks::<512>();
+            let (bc, _) = b.as_chunks::<512>();
+            let (oc, _) = out.as_chunks_mut::<512>();
+            let n = ac.len().min(bc.len()).min(oc.len());
+            let (ac, bc, oc) = (
+                ac.get(..n).unwrap_or_default(),
+                bc.get(..n).unwrap_or_default(),
+                oc.get_mut(..n).unwrap_or_default(),
+            );
+            for ((x, y), o) in ac.iter().zip(bc).zip(oc) {
+                let ([x0, x1], [y0, y1], [o0, o1]) = (
+                    x.as_chunks::<256>().0,
+                    y.as_chunks::<256>().0,
+                    o.as_chunks_mut::<256>().0,
+                ) else {
+                    continue;
+                };
+                add_i16_256(x0, y0, o0);
+                add_i16_256(x1, y1, o1);
+            }
+            let done = 512 * n;
+            add_i16_rest(
+                t,
+                a.get(done..).unwrap_or_default(),
+                b.get(done..).unwrap_or_default(),
+                out.get_mut(done..).unwrap_or_default(),
+            );
+        }
+    );
+
     zip_kernel!(
-        add_i16,
+        add_i16_rest,
         i16,
         8,
         vld1q_s16,

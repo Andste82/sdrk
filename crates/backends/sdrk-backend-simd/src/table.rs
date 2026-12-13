@@ -170,13 +170,28 @@ pub(crate) fn nco_entry_f32_at(o: u32) -> [f32; 4] {
     nco_entry_f32(o / 16)
 }
 
-/// The entries of [`NCO_F32`] as 64-bit words, two per entry: the word `2 i` is the pair
-/// `(C, S)` of the index `i` (`C` in the low half).
+/// The pairs `(C, S)` of the table points of `nco_sin_f32` (`C = COS_F32[i]`,
+/// `S = COS_F32[(i + 3072) mod 4096]`, `C` in the low half), one 64-bit word per index
+/// (32 KiB): the low halves of the entries of [`NCO_F32`] side by side, so that the word of
+/// a phase `q` is at the index `q >> 20` itself (no mask, an address scaled by 8).
 #[cfg(feature = "nco-tables")]
-#[inline(always)]
-pub(crate) fn nco_words() -> &'static [u64] {
-    bytemuck::cast_slice(&NCO_F32.0[..])
-}
+#[allow(
+    clippy::large_stack_arrays,
+    clippy::indexing_slicing,
+    reason = "evaluated at compile time: the array is the static itself, and an index out of \
+              range would be a compile error"
+)]
+pub(crate) static NCO_PAIRS_F32: [u64; ENTRIES] = {
+    let mut t = [0u64; ENTRIES];
+    let mut i = 0;
+    while i < ENTRIES {
+        let j = (i + 3 * ENTRIES / 4) % ENTRIES;
+        let (c, s) = (COS_F32[i].to_bits() as u64, COS_F32[j].to_bits() as u64);
+        t[i] = c | (s << 32);
+        i += 1;
+    }
+    t
+};
 
 /// The Q15 entry of the table index `i` (below 4096).
 #[cfg(feature = "nco-tables")]

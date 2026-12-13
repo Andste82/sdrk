@@ -32,30 +32,31 @@ use crate::util::check_len;
 /// The lanes of the scalar phases `q` (the first `LEN` of them).
 type Phases = [u32; 16];
 
-/// The table values `COS_F32[i]` and `COS_F32[(i + 3072) mod 4096]` of the phases `p` (and
-/// the same phases `q` as scalars, `i = q >> 20`): the cosine and the sine of the table point
-/// of every lane.
+/// The table values `COS_F32[i]` and `COS_F32[(i + 3072) mod 4096]` of the phases `p` (the
+/// same phases as `k q` with the phases `q` as scalars, `i = (k q) >> 20`, so that every
+/// sine takes its indices from the one set of scalar phases): the cosine and the sine of the
+/// table point of every lane.
 ///
-/// With the entry tables (feature `nco-tables`) and vectors of four lanes, the low half of
-/// the entry `[C, S, S, -C]` of `NCO_F32` holds both values: one 64-bit read per lane, at the
-/// word `2 (q >> 20)` computed from the scalar phase (an extraction of the index from the
+/// With the entry tables (feature `nco-tables`) and vectors of four lanes, the word of
+/// `NCO_PAIRS_F32` holds both values: one 64-bit read per lane, at the index `(k q) >> 20`
+/// computed from the scalar phase (an extraction of the index from the
 /// vector is two micro-operations on x86, one of them on the shuffle port), and one unzip of
 /// the two vectors of pairs gives `C` and `S`. Elsewhere one read per lane and value.
 #[inline(always)]
-fn table_points<S: SimdToken>(simd: S, p: S::u32s, q: &Phases) -> (S::f32s, S::f32s) {
+fn table_points<S: SimdToken>(simd: S, p: S::u32s, q: &Phases, k: u32) -> (S::f32s, S::f32s) {
     #[cfg(feature = "nco-tables")]
     if S::f32s::LEN == 4 {
-        let words = crate::table::nco_words();
+        let pairs = &crate::table::NCO_PAIRS_F32;
         let h = S::u64s::LEN;
         let word = |l: usize| {
-            let w = (q.get(l).copied().unwrap_or(0) >> 19) as usize & 0x1FFE;
-            words.get(w).copied().unwrap_or(0)
+            let i = q.get(l).copied().unwrap_or(0).wrapping_mul(k) >> 20;
+            pairs.get(i as usize).copied().unwrap_or(0)
         };
         let lo: S::f32s = S::u64s::from_fn(simd, word).bitcast();
         let hi: S::f32s = S::u64s::from_fn(simd, |l| word(l + h)).bitcast();
         return lo.deinterleave(hi);
     }
-    let _ = q;
+    let _ = (q, k);
     let idx = p >> 20u32;
     let is = idx.as_slice();
     let at = |l: usize| is.get(l).copied().unwrap_or(0) as usize & 0xFFF;
@@ -66,13 +67,14 @@ fn table_points<S: SimdToken>(simd: S, p: S::u32s, q: &Phases) -> (S::f32s, S::f
     )
 }
 
-/// `nco_sin_f32` of the scalar for every lane of `p` (`q`: the same phases as scalars).
+/// `nco_sin_f32` of the scalar for every lane of `p` (`p = k q` for the phases `q` as
+/// scalars).
 #[inline(always)]
-fn sine<S: SimdToken>(simd: S, p: S::u32s, q: &Phases) -> S::f32s {
+fn sine<S: SimdToken>(simd: S, p: S::u32s, q: &Phases, k: u32) -> S::f32s {
     let frac: S::i32s = (p & 0xF_FFFFu32).bitcast();
     let d = frac.to_float::<S::f32s>() * PHASE_UNIT_F32;
     let h = d * 0.5;
-    let (c, s) = table_points(simd, p, q);
+    let (c, s) = table_points(simd, p, q, k);
     s + d * (c - s * h)
 }
 
@@ -114,34 +116,34 @@ fn encode<S: SimdToken, const RDS: bool>(
     let (x, _) = x.split_at(n * 2 * l);
     let (out, _) = out.split_at_mut(n * l);
     let mut base = phase;
+    // The phases of the double angle as a sequence of their own: `2 q` from the phases `q`
+    // would take a mask of the index (`(2 q) >> 20 = (q >> 19) & 0xFFF`).
+    let mut base2 = phase.wrapping_add(phase);
     let mut b = rds.chunks_exact(l);
     for (xs, o) in x.chunks_exact(2 * l).zip(out.chunks_exact_mut(l)) {
         let p = S::u32s::splat(simd, base) + ramp;
         let p2 = p + p;
-        let mut q1: Phases = [0; 16];
+        let mut q: Phases = [0; 16];
         let mut q2: Phases = [0; 16];
-        let mut q3: Phases = [0; 16];
-        let lanes = q1.iter_mut().zip(q2.iter_mut()).zip(q3.iter_mut());
-        for (((a, b), c), &o) in lanes.zip(&offsets).take(l) {
-            let q = base.wrapping_add(o);
-            *a = q;
-            *b = q.wrapping_add(q);
-            *c = q.wrapping_add(q).wrapping_add(q);
+        for ((a, b), &o) in q.iter_mut().zip(q2.iter_mut()).zip(&offsets).take(l) {
+            *a = base.wrapping_add(o);
+            *b = base2.wrapping_add(o.wrapping_add(o));
         }
-        let s1 = sine(simd, p, &q1);
-        let s2 = sine(simd, p2, &q2);
+        let s1 = sine(simd, p, &q, 1);
+        let s2 = sine(simd, p2, &q2, 1);
         let (xa, xb) = xs.split_at(l);
         let (re, im) = S::f32s::from_slice(simd, xa).deinterleave(S::f32s::from_slice(simd, xb));
         let m = (re + im) * half;
         let d = (re - im) * half;
         let mut y = (main * m + main * d * s2) + pilot * s1;
         if RDS {
-            let s3 = sine(simd, p2 + p, &q3);
+            let s3 = sine(simd, p2 + p, &q, 3);
             let bs = b.next().unwrap_or_default();
             y += (level * S::f32s::from_slice(simd, bs)) * s3;
         }
         y.store_slice(o);
         base = base.wrapping_add(step);
+        base2 = base2.wrapping_add(step.wrapping_add(step));
     }
     n * l
 }

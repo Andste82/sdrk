@@ -257,7 +257,11 @@ fn validate_schema_and_backends() {
     assert_eq!(backend("stereo_pll"), "scalar");
     assert_eq!(backend("preemph_limit"), "scalar");
     assert_eq!(backend("preemph_limit_stereo"), "scalar");
-    assert_eq!(backend("stereo_encode"), "scalar");
+    // O9 (D3644): `stereo_encode` has SIMD paths at every SIMD level.
+    assert_eq!(
+        backend("stereo_encode"),
+        if sdrk::SIMD_BACKEND { "simd" } else { "scalar" }
+    );
     assert_eq!(backend("symbol_sync"), "scalar");
     assert_eq!(backend("costas"), "scalar");
     assert_eq!(

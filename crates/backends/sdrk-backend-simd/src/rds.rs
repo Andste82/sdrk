@@ -238,7 +238,11 @@ fn shape<S: SimdToken>(
                 }
                 *wk = fifo;
             }
-            core::array::from_fn(|j| S::f32s::from_fn(simd, |k| w.get(k).map_or(0.0, |wk| wk[j])))
+            core::array::from_fn(|j| {
+                S::f32s::from_fn(simd, |k| {
+                    w.get(k).and_then(|wk| wk.get(j)).copied().unwrap_or(0.0)
+                })
+            })
         };
         let first = x0.as_slice().first().copied().unwrap_or(0.0);
         let (v0, v1, v2, v3) = if first >= 4.0 && f1_last < TWO_52 {

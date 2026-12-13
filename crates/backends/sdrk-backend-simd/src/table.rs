@@ -170,6 +170,14 @@ pub(crate) fn nco_entry_f32_at(o: u32) -> [f32; 4] {
     nco_entry_f32(o / 16)
 }
 
+/// The entries of [`NCO_F32`] as 64-bit words, two per entry: the word `2 i` is the pair
+/// `(C, S)` of the index `i` (`C` in the low half).
+#[cfg(feature = "nco-tables")]
+#[inline(always)]
+pub(crate) fn nco_words() -> &'static [u64] {
+    bytemuck::cast_slice(&NCO_F32.0[..])
+}
+
 /// The Q15 entry of the table index `i` (below 4096).
 #[cfg(feature = "nco-tables")]
 #[inline(always)]

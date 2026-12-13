@@ -13,7 +13,9 @@
 //! order of the scalar. The phases `2 p` and `3 p` are `p + p` and `2 p + p`, the wrapping
 //! products of the scalar.
 //!
-//! The table reads are one load per lane and table value (the scalar's two reads per sine).
+//! The table reads: one 64-bit read per lane and sine from the entry table of the oscillator
+//! where the vectors have four lanes and the backend has its tables (`sse2`, `sse4.2` and
+//! `neon` in the facade), else one read per lane and table value, as the scalar.
 //! The samples of a call that do not fill a vector run the scalar.
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
@@ -29,10 +31,23 @@ use crate::util::check_len;
 
 /// The table values `COS_F32[i]` and `COS_F32[(i + 3072) mod 4096]` of the indices `idx`
 /// (below 4096): the cosine and the sine of the table point of every lane.
+///
+/// With the entry tables (feature `nco-tables`) and vectors of four lanes, the low half of
+/// the entry `[C, S, S, -C]` of `NCO_F32` holds both values: one 64-bit read per lane, and one
+/// unzip of the two vectors of pairs gives `C` and `S`. Elsewhere one read per lane and value.
 #[inline(always)]
 fn table_points<S: SimdToken>(simd: S, idx: S::u32s) -> (S::f32s, S::f32s) {
     let is = idx.as_slice();
     let at = |l: usize| is.get(l).copied().unwrap_or(0) as usize & 0xFFF;
+    #[cfg(feature = "nco-tables")]
+    if S::f32s::LEN == 4 {
+        let words = crate::table::nco_words();
+        let h = S::u64s::LEN;
+        let word = |l: usize| words.get(2 * at(l)).copied().unwrap_or(0);
+        let lo: S::f32s = S::u64s::from_fn(simd, word).bitcast();
+        let hi: S::f32s = S::u64s::from_fn(simd, |l| word(l + h)).bitcast();
+        return lo.deinterleave(hi);
+    }
     let read = |i: usize| COS_F32.get(i).copied().unwrap_or(0.0);
     (
         S::f32s::from_fn(simd, |l| read(at(l))),

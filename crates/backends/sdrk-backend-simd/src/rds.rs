@@ -23,7 +23,8 @@
 //!   `f32` lanes. Where a vector has four lanes, the pair `t[i]`, `t[i + 1]` of a lane is one
 //!   64-bit read and one unzip of two vectors of pairs splits them; wider vectors read every
 //!   value on its own.
-//! - The division: on AArch64 lane by lane (see [`divide`]).
+//! - The division: the IEEE quotient, at NEON by the reciprocal and two fused corrections
+//!   (see [`divide`]).
 //!
 //! The exact range `4 <= x < 2^52` (every vector after the first `4 fs / 1187.5` samples of a
 //! state, about 650 at 192 kHz): there `ulp(x) >= 2^-50`, and every step of the scalar after
@@ -193,7 +194,7 @@ const RECIPROCAL_MAX_RATE: f64 = f64::from_bits(0x5F30_0000_0000_0000);
 /// A vector division of two `f64` takes 64 cycles on `cortex-a72` and two scalar divisions
 /// 32 (`llvm-mca` 23.1.1 with D942), where the five fused operations take 10 issue slots;
 /// on `cortex-a76` the vector division takes 7 cycles. Elsewhere, and for other rates, the
-/// vector division (lane by lane on AArch64).
+/// vector division (lane by lane at NEON, above `2^500`).
 #[inline(always)]
 fn divide<S: SimdToken>(simd: S, y: S::f64s, fs: f64, r: f64) -> S::f64s {
     #[cfg(target_arch = "aarch64")]

@@ -4,13 +4,14 @@
 //! | entry | measured | gate | information |
 //! | --- | --- | --- | --- |
 //! | `preemph_limit_stereo` | facade (= the scalar) | none (`info`) | our scalar |
-//! | `stereo_encode` | facade (= the scalar) | none (`info`) | our scalar |
+//! | `stereo_encode` | facade (the SIMD backend) | none (`info`) | our scalar |
 //! | `preemph_limit_stereo_scalar`, `stereo_encode_scalar` | our scalar | none (`info`) | our scalar |
 //!
-//! Both kernels stay with the scalar on every SIMD backend (M36, "Not accelerated": the
-//! limiter is a per-sample recursion, the encoder an oscillator whose two sines are table
-//! lookups with interpolation at a running phase), so the facade entry is counted against our
-//! own scalar as information at every level, as `preemph_limit` and `noise_blank`.
+//! The limiter stays with the scalar on every SIMD backend (M36, "Not accelerated": a
+//! per-sample recursion); the encoder, an oscillator without feedback whose two sines are table
+//! lookups with interpolation at a running phase, has SIMD paths at every level since O9
+//! (D3644). No library has either kernel, so both facade entries are counted against our own
+//! scalar as information at every level, as `preemph_limit` and `noise_blank`.
 //!
 //! The `preemph_limit_stereo` workload is that of `preemph_limit` with two channels: 48 kHz,
 //! pre-emphasis of 50 us, limit 0.5, hold 20 ms, release 200 ms, quiet noise of 0.05 on both

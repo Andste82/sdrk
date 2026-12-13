@@ -1245,7 +1245,11 @@ mod x86 {
         //! also runs on port 1. Unzipped after the products, LLVM folds the sum of the two
         //! shuffles back into `vhaddps`; unzipped before them, as at AVX-512, it keeps the
         //! shuffles (D337, the `asm!` block of the imaginary parts replaced by this order in
-        //! O9, D3647). The same `re * re + im * im`, so the same bits.
+        //! O9, D3647). The square of the real parts comes between the two shuffles: LLVM keeps
+        //! the order of the source, and with both shuffles first the `alderlake` model put them
+        //! on the ports of the products (0.279 against 0.251 cycles per sample of the loop in
+        //! `llvm-mca`; `znver3` 0.215 either way). The same `re * re + im * im`, so the same
+        //! bits.
 
         use core::arch::x86_64::{
             __m256, _mm256_add_ps, _mm256_castpd_ps, _mm256_castps_pd, _mm256_mul_ps,
@@ -1267,8 +1271,9 @@ mod x86 {
                     let a: __m256 = f32x8::from_slice(t, a).into();
                     let b: __m256 = f32x8::from_slice(t, b).into();
                     let re = _mm256_shuffle_ps::<0x88>(a, b);
+                    let re2 = _mm256_mul_ps(re, re);
                     let im = _mm256_shuffle_ps::<0xdd>(a, b);
-                    let sum = _mm256_add_ps(_mm256_mul_ps(re, re), _mm256_mul_ps(im, im));
+                    let sum = _mm256_add_ps(re2, _mm256_mul_ps(im, im));
                     let sum = _mm256_castpd_ps(_mm256_permute4x64_pd::<0b11_01_10_00>(
                         _mm256_castps_pd(sum),
                     ));

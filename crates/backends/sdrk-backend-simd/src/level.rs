@@ -24,10 +24,9 @@
 //! - The paths of one kernel live in a module per architecture in the kernel's file. `unsafe`
 //!   is allowed there only for small helpers that the safe intrinsics cannot express (pointer
 //!   loads and stores, interleaving loads and stores such as `ld2`/`st2`, masked loads,
-//!   gathers, the groups of plain `ldr` and `st2` of the NEON `interleave` as `asm!`, whose
-//!   loads the compiler would pair into `ldp`, D324, and the `vshufps` of the AVX2 `mag_sq` as
-//!   `asm!`, which the compiler would fold with its sum into `vhaddps`, D337), with `#[allow(unsafe_code)]` on that module and a `// SAFETY:` comment on every
-//!   block that names the bounds that make it sound.
+//!   gathers), with `#[allow(unsafe_code)]` on that module and a `// SAFETY:` comment on every
+//!   block that names the bounds that make it sound. No path holds an `asm!` block (rule 33 of
+//!   docs/rules.md; the last ones were replaced in O9, D3647).
 //! - Every path has a test that compares it with the generic code (bit-exact, or within the
 //!   tolerance of the kernel's contract) over all lengths and alignments it handles. CI runs the
 //!   tests of this crate at every level: natively with the level fixed at compile time (SSE2,

@@ -15,7 +15,7 @@
 //! the levels with a branch simulation (D1611) the branches and mispredictions per sample of
 //! both sides and the cost `cycles + mispredictions × penalty` on both models (D1612). An entry
 //! that was not simulated keeps its note. The file names the tools that made the records (the
-//! `llvm-mca` build, checked for the corrections of D942, D3353 and D3680, the profiler of each level,
+//! `llvm-mca` build, checked for the corrections of D942, D3353, D3680 and D3700, the profiler of each level,
 //! Valgrind, the Rust compiler); a merge with other tools is refused, because the records of one file
 //! must be comparable.
 //!
@@ -325,17 +325,23 @@ const SCHED_PATCH: &str = "assets/llvm-mca-23.1.1-sdrk-sched.patch";
 /// The patch of the register-move elimination (D3680), applied after [`SCHED_PATCH`].
 const MOVE_ELIM_PATCH: &str = "assets/llvm-mca-23.1.1-sdrk-move-elim.patch";
 
-/// One check of the corrections of `llvm-mca` in [`SCHED_PATCH`] and [`MOVE_ELIM_PATCH`]: a loop
-/// of `ITERATIONS` iterations whose simulated cycles per iteration tell the corrected build from
-/// one without the patch.
+/// The patch of the store-to-load dependencies through memory (D3700, the option
+/// `-store-to-load`), applied after [`MOVE_ELIM_PATCH`].
+const MEMDEP_PATCH: &str = "assets/llvm-mca-23.1.1-sdrk-memdep.patch";
+
+/// One check of the corrections of `llvm-mca` in [`SCHED_PATCH`], [`MOVE_ELIM_PATCH`] and
+/// [`MEMDEP_PATCH`]: a loop of `ITERATIONS` iterations whose simulated cycles per iteration tell
+/// the corrected build from one without the patch. The loop is simulated as `cargo measure`
+/// simulates a unit: with the store-to-load pairs of [`crate::memdep::store_to_load`], so the
+/// probes of D3700 check the method as well as the build.
 struct Probe {
     /// The decision of the correction.
     decision: &'static str,
     /// The patch that makes the correction.
     patch: &'static str,
-    /// The core model.
+    /// The core model (`cortex-*`: AArch64, else x86-64).
     cpu: &'static str,
-    /// The loop body, AT&T syntax.
+    /// The loop body, AT&T syntax on x86-64.
     asm: &'static str,
     /// The least and the most cycles per iteration of the corrected build.
     range: (f64, f64),
@@ -378,8 +384,29 @@ const PARTIAL_SWAP_PROBE: &str = "movb %al, %dl\nmovb %al, %bl\nxchgl %ebx, %edx
 /// The same with an eliminated 64-bit move between two partial writes (D3682).
 const PARTIAL_MOVE_PROBE: &str = "movw %dx, %dx\nmovq %rax, %rdx\nmovb %dl, %al\n";
 
+/// A value carried through memory from one iteration to the next (D3700): the load reads what
+/// the store of the iteration before wrote, so the loop is bound by the chain load -> multiply
+/// -> store, the latency of the load and of the multiply (11 cycles on `znver3` and
+/// `alderlake`). Without the option of the third patch (or without the pairs of the method)
+/// the load does not wait and the loop takes about one cycle; with `-noalias=false` it takes
+/// 12.0 on `znver3` and 23.0 on `alderlake`, whose model puts the latency 12 of the store on the
+/// chain.
+const MEMORY_CHAIN_PROBE: &str =
+    "vmovss (%rdi), %xmm0\nvmulss %xmm1, %xmm0, %xmm0\nvmovss %xmm0, (%rdi)\n";
+
+/// The same chain on AArch64 (D3700): the latencies of `ldr` and `fmul` on `cortex-a72`, 9
+/// cycles; about one cycle without the option.
+const MEMORY_CHAIN_PROBE_AARCH64: &str = "ldr s0, [x0]\nfmul s0, s0, s1\nstr s0, [x0]\n";
+
+/// An in-place streaming loop (D3700): the load of the next iteration reads the next block,
+/// because the pointer moves after the store, so no load waits for a store and the loop takes
+/// about one cycle. A method that ordered every load after the stores (`-noalias=false`) takes
+/// 12.0 cycles on `znver3` and 24.0 on `alderlake`.
+const IN_PLACE_PROBE: &str =
+    "vmovups (%rdi), %ymm0\nvmulps %ymm1, %ymm0, %ymm0\nvmovups %ymm0, (%rdi)\naddq $32, %rdi\n";
+
 /// The checks of the corrected `llvm-mca`.
-const PROBES: [Probe; 8] = [
+const PROBES: [Probe; 13] = [
     Probe {
         decision: "D942",
         patch: SCHED_PATCH,
@@ -444,6 +471,46 @@ const PROBES: [Probe; 8] = [
         range: (0.0, f64::MAX),
         expect: "an end of the simulation (the first version of the patch: none)",
     },
+    Probe {
+        decision: "D3700",
+        patch: MEMDEP_PATCH,
+        cpu: "znver3",
+        asm: MEMORY_CHAIN_PROBE,
+        range: (10.5, 12.5),
+        expect: "the load waits for the store of the iteration before, about 11 cycles per iteration (without the patch: llvm-mca rejects -store-to-load; without the pairs: 1.01)",
+    },
+    Probe {
+        decision: "D3700",
+        patch: MEMDEP_PATCH,
+        cpu: "alderlake",
+        asm: MEMORY_CHAIN_PROBE,
+        range: (10.5, 12.5),
+        expect: "the load waits for the store of the iteration before, about 11 cycles per iteration (without the patch: llvm-mca rejects -store-to-load; without the pairs: 0.69)",
+    },
+    Probe {
+        decision: "D3700",
+        patch: MEMDEP_PATCH,
+        cpu: "cortex-a72",
+        asm: MEMORY_CHAIN_PROBE_AARCH64,
+        range: (8.5, 10.5),
+        expect: "the load waits for the store of the iteration before, about 9 cycles per iteration (without the patch: llvm-mca rejects -store-to-load; without the pairs: 1.01)",
+    },
+    Probe {
+        decision: "D3700",
+        patch: MEMDEP_PATCH,
+        cpu: "znver3",
+        asm: IN_PLACE_PROBE,
+        range: (0.0, 1.5),
+        expect: "no load waits for a store, 1.01 cycles per iteration (every load after the stores, -noalias=false: 12.0)",
+    },
+    Probe {
+        decision: "D3700",
+        patch: MEMDEP_PATCH,
+        cpu: "alderlake",
+        asm: IN_PLACE_PROBE,
+        range: (0.0, 1.5),
+        expect: "no load waits for a store, 1.03 cycles per iteration (every load after the stores, -noalias=false: 24.0)",
+    },
 ];
 
 /// How long a probe may run: each takes well under a second; a build that never ends a
@@ -455,12 +522,20 @@ const PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 /// assertions).
 fn probe_cycles(cpu: &str, asm: &str) -> anyhow::Result<Option<f64>> {
     let mca = crate::mca::llvm_mca();
+    let aarch64 = cpu.starts_with("cortex-");
+    let lines: Vec<String> = asm.lines().map(ToString::to_string).collect();
+    let pairs = crate::memdep::store_to_load(&lines, aarch64);
     let mut child = Command::new(&mca)
         .args([
-            "-mtriple=x86_64-unknown-linux-gnu",
+            if aarch64 {
+                "-mtriple=aarch64-linux-gnu"
+            } else {
+                "-mtriple=x86_64-unknown-linux-gnu"
+            },
             &format!("-mcpu={cpu}"),
             &format!("-iterations={ITERATIONS}"),
         ])
+        .args(crate::memdep::store_to_load_arg(&pairs))
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
@@ -578,7 +653,7 @@ pub fn llvm_mca_missing_corrections(
     Ok((missing, missing_patches(failed)))
 }
 
-/// Fails unless the `llvm-mca` in use has the corrections of D942, D3353 and D3680: the committed
+/// Fails unless the `llvm-mca` in use has the corrections of D942, D3353, D3680 and D3700: the committed
 /// results are made with the corrected build only.
 ///
 /// # Errors
@@ -608,18 +683,18 @@ fn lacks_corrections(mca: &Path, missing: &[String], patches: &[&str]) -> String
         "{} lacks corrections of llvm-mca ({}): build it with {} applied in that order (.devcontainer/Dockerfile); the committed results are made with the corrected build (SDRK_LLVM_MCA): {}",
         mca.display(),
         patches.join(", "),
-        [SCHED_PATCH, MOVE_ELIM_PATCH].join(" and "),
+        [SCHED_PATCH, MOVE_ELIM_PATCH, MEMDEP_PATCH].join(", "),
         missing.join("; ")
     )
 }
 
 /// The tools of the records of `platform`: the `llvm-mca` build (it must have the corrections of
-/// D942, D3353 and D3680), the Rust compiler of the work tree, the compilers of the C references (from their
+/// D942, D3353, D3680 and D3700), the Rust compiler of the work tree, the compilers of the C references (from their
 /// manifest, `benches/target/refs/<platform>/refs.json`) and the profilers of the levels of the
 /// platform (Intel SDE, Valgrind, QEMU, wasmtime).
 ///
 /// # Errors
-/// `llvm-mca` cannot run or lacks the corrections of D942, D3353 and D3680.
+/// `llvm-mca` cannot run or lacks the corrections of D942, D3353, D3680 and D3700.
 #[allow(
     clippy::large_stack_frames,
     reason = "std::process::Command and the plan table are large; xtask is a host tool"
@@ -632,7 +707,7 @@ pub fn tools(root: &Path, platform: &str) -> anyhow::Result<Value> {
     t.insert(
         "llvm-mca".into(),
         json!(format!(
-            "{}, with the corrections of D942, D3353 and D3680",
+            "{}, with the corrections of D942, D3353, D3680 and D3700",
             version_line(&mca, &["--version"], "LLVM version", root).unwrap_or_else(missing)
         )),
     );
@@ -1109,7 +1184,7 @@ mod tests {
         assert!(
             PROBES
                 .iter()
-                .filter(|p| !matches!(p.decision, "D3680" | "D3682"))
+                .filter(|p| !matches!(p.decision, "D3680" | "D3682" | "D3700"))
                 .all(|p| p.patch == SCHED_PATCH)
         );
     }
@@ -1150,10 +1225,51 @@ mod tests {
             "{}",
             missing_correction(partial[0], None)
         );
-        // A release build fails the probes of both patches; each patch is named once.
+        // A release build fails the probes of every patch; each patch is named once.
         assert_eq!(
             missing_patches(PROBES.iter()),
-            [SCHED_PATCH, MOVE_ELIM_PATCH]
+            [SCHED_PATCH, MOVE_ELIM_PATCH, MEMDEP_PATCH]
+        );
+    }
+
+    /// The probes of the store-to-load dependencies (D3700): the chains pass only with their
+    /// latency, not with the cycles of a loop whose load does not wait (a build without the
+    /// third patch rejects the option: no result), and the in-place loop fails if its loads wait
+    /// for its stores, as with `-noalias=false`.
+    #[test]
+    fn the_memory_probes_tell_the_build_and_the_method() {
+        let memory: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3700").collect();
+        assert_eq!(memory.len(), 5);
+        assert!(memory.iter().all(|p| p.patch == MEMDEP_PATCH));
+        for p in memory.iter().filter(|p| p.asm != IN_PLACE_PROBE) {
+            assert!(probe_passes(p, Some(p.range.0 + 0.5)), "{}", p.asm);
+            assert!(!probe_passes(p, Some(1.01)), "{}", p.asm);
+            assert!(!probe_passes(p, None), "{}", p.asm);
+            // The method finds the pair of each chain.
+            let lines: Vec<String> = p.asm.lines().map(ToString::to_string).collect();
+            assert_eq!(
+                crate::memdep::store_to_load(&lines, p.cpu.starts_with("cortex-")),
+                [(2, 0)]
+            );
+        }
+        // With `-noalias=false` the chain on `alderlake` takes the latency of the store too.
+        assert!(!probe_passes(memory[1], Some(23.003)));
+        for p in memory.iter().filter(|p| p.asm == IN_PLACE_PROBE) {
+            assert!(probe_passes(p, Some(1.026)));
+            assert!(!probe_passes(p, Some(12.003)));
+            let lines: Vec<String> = p.asm.lines().map(ToString::to_string).collect();
+            assert!(crate::memdep::store_to_load(&lines, false).is_empty());
+        }
+        let e = lacks_corrections(
+            Path::new("/opt/llvm-mca"),
+            &[missing_correction(memory[0], None)],
+            &missing_patches([memory[0]]),
+        );
+        assert!(
+            e.starts_with(
+                "/opt/llvm-mca lacks corrections of llvm-mca (assets/llvm-mca-23.1.1-sdrk-memdep.patch):"
+            ),
+            "{e}"
         );
     }
 

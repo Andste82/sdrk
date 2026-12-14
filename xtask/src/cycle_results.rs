@@ -547,9 +547,9 @@ fn missing_patches<'a>(failed: impl IntoIterator<Item = &'a Probe>) -> Vec<&'sta
     patches
 }
 
-/// The checks of the corrections that the `llvm-mca` in use fails ([`missing_correction`]) and
-/// the patches they belong to. Both empty for the corrected build. With `print` every check is
-/// printed.
+/// The checks of the corrections that the `llvm-mca` in use fails (what each failed probe
+/// tells) and the patches they belong to. Both empty for the corrected build. With `print`
+/// every check is printed.
 ///
 /// # Errors
 /// `llvm-mca` cannot run or prints no total.

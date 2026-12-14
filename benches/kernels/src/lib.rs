@@ -376,7 +376,7 @@ pub trait Kernel {
 /// are appended; a `<kernel>_scalar`, `<kernel>_airspy`, `<kernel>_fastnoise`,
 /// `<kernel>_ziggurat`, `<kernel>_dvbs2`, `<kernel>_svr`, `<kernel>_liquid` or `<kernel>_lut` entry takes the seed of `<kernel>`, so
 /// that both entries filter the same input.
-pub const KERNELS: [&str; 322] = [
+pub const KERNELS: [&str; 325] = [
     "convert_cs8",
     "convert_cs16",
     "convert_out_cs16",
@@ -696,6 +696,9 @@ pub const KERNELS: [&str; 322] = [
     "preemph_limit_q15_scalar",
     "preemph_limit_stereo_scalar",
     "qam_soft_bits_qam16_scalar",
+    "qam_soft_bits_qpsk_scalar",
+    "qam_soft_bits_qam256_scalar",
+    "qam_soft_bits_qam1024_scalar",
     "rds_shape_scalar",
     "stereo_encode_scalar",
     "stereo_encode_rds_scalar",
@@ -1000,24 +1003,30 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
                 soft_ref_of(name),
             ))
         }
-        "qam_soft_bits_qpsk" => Box::new(qam_family::QamSoftBitsK::new(
-            rng,
-            layout,
-            sdrk_core::kernels::constellation::Qam::Qpsk,
-            qam_family::SoftRef::None,
-        )),
-        "qam_soft_bits_qam256" => Box::new(qam_family::QamSoftBitsK::new(
-            rng,
-            layout,
-            sdrk_core::kernels::constellation::Qam::Qam256,
-            qam_family::SoftRef::None,
-        )),
-        "qam_soft_bits_qam1024" => Box::new(qam_family::QamSoftBitsK::new(
-            rng,
-            layout,
-            sdrk_core::kernels::constellation::Qam::Qam1024,
-            qam_family::SoftRef::None,
-        )),
+        "qam_soft_bits_qpsk" | "qam_soft_bits_qpsk_scalar" => {
+            Box::new(qam_family::QamSoftBitsK::new(
+                rng,
+                layout,
+                sdrk_core::kernels::constellation::Qam::Qpsk,
+                qam_family::SoftRef::None,
+            ))
+        }
+        "qam_soft_bits_qam256" | "qam_soft_bits_qam256_scalar" => {
+            Box::new(qam_family::QamSoftBitsK::new(
+                rng,
+                layout,
+                sdrk_core::kernels::constellation::Qam::Qam256,
+                qam_family::SoftRef::None,
+            ))
+        }
+        "qam_soft_bits_qam1024" | "qam_soft_bits_qam1024_scalar" => {
+            Box::new(qam_family::QamSoftBitsK::new(
+                rng,
+                layout,
+                sdrk_core::kernels::constellation::Qam::Qam1024,
+                qam_family::SoftRef::None,
+            ))
+        }
         "costas_qam16"
         | "costas_qam16_scalar"
         | "costas_qam64"

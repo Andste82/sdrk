@@ -18,8 +18,10 @@
 //!   iteration in execution order, each path weighted by the product of its branch frequencies).
 //!   A dependency chain that runs through several blocks of one iteration is simulated as it
 //!   runs. On `znver3`/`znver4`, whose `llvm-mca` 23.1.1 models mishandle eliminated register
-//!   moves, a path is also simulated with its moves written as `lea` and the form as compiled is
-//!   only trusted within the bound the `lea` form gives ([`simulate_region`]). The blocks outside
+//!   moves, a path is also simulated with its moves written as copies the renamer does not
+//!   eliminate (`lea` for general registers, the identity shuffle `pshufd` for vector registers)
+//!   and the form as compiled is only trusted within the bound the rewritten form gives
+//!   ([`simulate_region`]). The blocks outside
 //!   every loop are simulated as in the per-block mode.
 //! - **Per block** (the method of D35): every basic block, or run of blocks with the same count
 //!   that only cold code separates ([`regions`]), is simulated as a loop of its own.
@@ -1010,31 +1012,77 @@ pub fn cet_markers_as_nop(text: &[String]) -> (Vec<String>, usize) {
 /// and `znver4` models of `llvm-mca` 23.1.1 lose the dependency of later instructions on an
 /// eliminated `mov r32, r32` (the release path of the `agc` `CQ15` scalar: 24.7 instead of
 /// 79.0 cycles on `znver3`), and an eliminated 64-bit move on a loop-carried chain can also
-/// lengthen it (the same path with only the 32-bit move rewritten: 89.0). See
+/// lengthen it (the same path with only the 32-bit move rewritten: 89.0). The same holds for
+/// the moves between vector registers (O10, D3660): the loop of `dot_real_scalar` built for
+/// baseline x86-64 carries its sum into the next iteration with `movaps %xmm0,%xmm1`, and both
+/// models lose the chain of the sum through it (969 instead of 5015 cycles for 200 iterations,
+/// 0.61 instead of 3.13 cycles per sample; `alderlake` 5014 either way). See
 /// [`simulate_region`].
 pub const MOVE_CHECK_MODELS: [&str; 2] = ["znver3", "znver4"];
 
-/// Rewrites the register-to-register moves of general registers (`mov %eax,%ecx`,
-/// `mov %rax,%rcx`) as `lea (%rax),%ecx` / `lea (%rax),%rcx`: the same result, but no move that
-/// the renamer eliminates, so the model keeps every dependency through it. Each `lea` costs one
-/// cycle of latency and one ALU slot, which hardware with move elimination does not pay. Other
-/// instructions are kept. Returns the text and the number of rewritten moves.
+/// Rewrites the register-to-register moves as copies that the renamer does not eliminate: the
+/// moves of general registers (`mov %eax,%ecx`, `mov %rax,%rcx`) as `lea (%rax),%ecx` /
+/// `lea (%rax),%rcx`, the moves of whole vector registers (`movaps %xmm0,%xmm1`,
+/// `vmovdqa %ymm2,%ymm3`, …) as the identity shuffle `pshufd $0xe4,%xmm0,%xmm1` (`vpshufd` for
+/// the VEX and EVEX forms). The same result and the same single source, so the model keeps
+/// every dependency through it; each copy costs one cycle of latency and one slot of an
+/// execution port, which hardware with move elimination does not pay. Other instructions are
+/// kept, among them the moves with a write mask and the merging `movss` / `movsd`. Returns the
+/// text and the number of rewritten moves.
 #[must_use]
 pub fn keep_move_dependencies(text: &[String]) -> (Vec<String>, usize) {
     let mut moves = 0;
     let out = text
         .iter()
         .map(|t| {
-            move_as_lea(t).map_or_else(
-                || t.clone(),
-                |lea| {
-                    moves += 1;
-                    lea
-                },
-            )
+            move_as_lea(t)
+                .or_else(|| vector_move_as_shuffle(t))
+                .map_or_else(
+                    || t.clone(),
+                    |copy| {
+                        moves += 1;
+                        copy
+                    },
+                )
         })
         .collect();
     (out, moves)
+}
+
+/// The identity shuffle `pshufd $0xe4` (`vpshufd` for the VEX and EVEX forms) for a move of a
+/// whole vector register to another (`xmm`, `ymm` or `zmm` of the same width, no write mask).
+fn vector_move_as_shuffle(text: &str) -> Option<String> {
+    const LEGACY: [&str; 6] = ["movaps", "movapd", "movdqa", "movups", "movupd", "movdqu"];
+    const VEX: [&str; 12] = [
+        "vmovaps",
+        "vmovapd",
+        "vmovdqa",
+        "vmovups",
+        "vmovupd",
+        "vmovdqu",
+        "vmovdqa32",
+        "vmovdqa64",
+        "vmovdqu8",
+        "vmovdqu16",
+        "vmovdqu32",
+        "vmovdqu64",
+    ];
+    let (m, operands) = text.split_once(' ')?;
+    let shuffle = if LEGACY.contains(&m) {
+        "pshufd"
+    } else if VEX.contains(&m) {
+        "vpshufd"
+    } else {
+        return None;
+    };
+    let (src, dst) = operands.split_once(',')?;
+    let (src, dst) = (src.trim().strip_prefix('%')?, dst.trim().strip_prefix('%')?);
+    let width = |r: &str| {
+        let kind = r.get(..3)?;
+        let n: u32 = r.get(3..)?.parse().ok()?;
+        (matches!(kind, "xmm" | "ymm" | "zmm") && n < 32).then(|| kind.to_string())
+    };
+    (width(src)? == width(dst)?).then(|| format!("{shuffle} $0xe4,%{src},%{dst}"))
 }
 
 /// `lea` for a move between two general registers of the same width (32 or 64 bits).
@@ -1361,10 +1409,10 @@ pub fn simulate_block(text: &[String], triple: &str, cpu: &str) -> anyhow::Resul
 }
 
 /// Simulates a loop path on `cpu`. On the models of [`MOVE_CHECK_MODELS`] a path with register
-/// moves is simulated twice: as compiled and with the moves written as `lea`
-/// ([`keep_move_dependencies`]). The `lea` form keeps every dependency and is at most one cycle
-/// per rewritten move slower than real move elimination, so the true cycles lie in
-/// `[lea - moves, lea]`. The form as compiled is taken when it lies in that range (the model
+/// moves is simulated twice: as compiled and with the moves written as `lea` (general
+/// registers) and identity shuffles (vector registers, D3660) ([`keep_move_dependencies`]).
+/// This `lea` form keeps every dependency and is at most one cycle per rewritten move slower
+/// than real move elimination, so the true cycles lie in `[lea - moves, lea]`. The form as compiled is taken when it lies in that range (the model
 /// handled the moves); otherwise the model mishandled an eliminated move and the `lea` form is
 /// taken. Returns the timing and whether the `lea` form was taken.
 ///
@@ -1971,7 +2019,7 @@ jcnd=6/7 0x10 0
         .map(ToString::to_string)
         .to_vec();
         let (rewritten, moves) = keep_move_dependencies(&t);
-        assert_eq!(moves, 4);
+        assert_eq!(moves, 5);
         assert_eq!(
             rewritten,
             [
@@ -1981,10 +2029,100 @@ jcnd=6/7 0x10 0
                 "lea (%rax),%r10d",
                 "mov (%rdi),%eax",
                 "mov %eax,%rcx",
-                "movaps %xmm0,%xmm1",
+                "pshufd $0xe4,%xmm0,%xmm1",
                 "mov $0x1,%eax",
             ]
         );
+    }
+
+    #[test]
+    fn vector_register_moves_become_identity_shuffles() {
+        let t: Vec<String> = [
+            "movaps %xmm0,%xmm1",
+            "movdqa %xmm15,%xmm8",
+            "movupd    %xmm2,%xmm3",
+            "vmovaps %ymm4,%ymm5",
+            "vmovdqa64 %zmm16,%zmm31",
+            "vmovdqu8 %xmm17,%xmm18",
+            "vmovaps %xmm1,%xmm2",
+            "movaps (%rdi),%xmm1",
+            "movaps %xmm1,(%rdi)",
+            "vmovaps %zmm1,%zmm2{%k1}",
+            "vmovaps %ymm1,%xmm2",
+            "movss %xmm1,%xmm0",
+            "movq %xmm0,%rax",
+            "vmovdqa %xmm1,%xmm32",
+        ]
+        .map(ToString::to_string)
+        .to_vec();
+        let (rewritten, moves) = keep_move_dependencies(&t);
+        assert_eq!(moves, 7);
+        assert_eq!(
+            rewritten,
+            [
+                "pshufd $0xe4,%xmm0,%xmm1",
+                "pshufd $0xe4,%xmm15,%xmm8",
+                "pshufd $0xe4,%xmm2,%xmm3",
+                "vpshufd $0xe4,%ymm4,%ymm5",
+                "vpshufd $0xe4,%zmm16,%zmm31",
+                "vpshufd $0xe4,%xmm17,%xmm18",
+                "vpshufd $0xe4,%xmm1,%xmm2",
+                "movaps (%rdi),%xmm1",
+                "movaps %xmm1,(%rdi)",
+                "vmovaps %zmm1,%zmm2{%k1}",
+                "vmovaps %ymm1,%xmm2",
+                "movss %xmm1,%xmm0",
+                "movq %xmm0,%rax",
+                "vmovdqa %xmm1,%xmm32",
+            ]
+        );
+    }
+
+    /// The loop of `dot_real_scalar` built for baseline x86-64 (the run-time build): the sum
+    /// goes into the next iteration through `movaps %xmm0,%xmm1`, whose dependency the `znver3`
+    /// and `znver4` models lose (0.61 instead of 3.13 cycles per sample, D3660).
+    #[test]
+    fn a_vector_move_on_the_chain_keeps_its_dependency() -> anyhow::Result<()> {
+        if !llvm_mca().exists() {
+            return Ok(());
+        }
+        let body: Vec<String> = [
+            "movups (%rdi,%r8,1),%xmm0",
+            "movups 0x10(%rdi,%r8,1),%xmm2",
+            "movups (%rsi,%r8,1),%xmm3",
+            "mulps %xmm0,%xmm3",
+            "movups 0x10(%rsi,%r8,1),%xmm0",
+            "mulps %xmm2,%xmm0",
+            "addss %xmm3,%xmm1",
+            "movaps %xmm3,%xmm2",
+            "shufps $0x55,%xmm3,%xmm2",
+            "addss %xmm1,%xmm2",
+            "movaps %xmm3,%xmm1",
+            "unpckhpd %xmm3,%xmm1",
+            "addss %xmm2,%xmm1",
+            "shufps $0xff,%xmm3,%xmm3",
+            "addss %xmm1,%xmm3",
+            "addss %xmm0,%xmm3",
+            "movaps %xmm0,%xmm1",
+            "shufps $0x55,%xmm0,%xmm1",
+            "addss %xmm3,%xmm1",
+            "movaps %xmm0,%xmm2",
+            "unpckhpd %xmm0,%xmm2",
+            "addss %xmm1,%xmm2",
+            "shufps $0xff,%xmm0,%xmm0",
+            "addss %xmm2,%xmm0",
+            "add $0x20,%r8",
+            "movaps %xmm0,%xmm1",
+            "dec %rcx",
+        ]
+        .map(ToString::to_string)
+        .to_vec();
+        // Eight dependent additions of three or four cycles: at least 24 cycles per iteration.
+        for cpu in ["znver3", "znver4", "alderlake"] {
+            let (t, _) = simulate_region(&body, "x86_64", cpu)?;
+            assert!(t.cycles > 24.0, "{cpu}: {t:?}");
+        }
+        Ok(())
     }
 
     #[test]

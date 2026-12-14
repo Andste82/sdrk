@@ -1526,9 +1526,13 @@ pub fn reference_level(
 /// function, is information (the maintainer's decision of 2026-11-24 on item 9 of the
 /// optimisation round O1, D2850). The float-to-integer conversions (`convert_out_*`) are not in
 /// the list: Emscripten's SSE headers convert floats to integers one lane at a time, so KFR's
-/// conversion is no SIMD reference of the level; `mag_q15`, `rotate`, `quad_demod` and the FIR
-/// entries have no element-wise expression of KFR.
-pub const KFR_AT_SIMD128: [&str; 24] = [
+/// conversion is no SIMD reference of the level; for the same reason `mag_q15` is not (KFR's
+/// `int16_t` magnitude rounds a `float` to `int32_t`); `rotate` and the FIR entries have no
+/// element-wise expression of KFR. `scramble_c32_b1`, `scramble_c32_b2`, `scramble_c32_b8`
+/// (the lookup with KFR's complex and complex-by-real products) and `quad_demod` (KFR's `carg` of
+/// the conjugate product) joined by D3695: KFR is the SIMD opponent of the level, so VOLK's
+/// `generic` build no longer judges them as an unequal comparison (D3690).
+pub const KFR_AT_SIMD128: [&str; 28] = [
     "convert_cs8",
     "convert_cs16",
     "convert_cu8",
@@ -1553,6 +1557,10 @@ pub const KFR_AT_SIMD128: [&str; 24] = [
     "deinterleave_cq15",
     "stereo_matrix",
     "power_db",
+    "scramble_c32_b1",
+    "scramble_c32_b2",
+    "scramble_c32_b8",
+    "quad_demod",
 ];
 
 /// The judged comparison of a kernel on a level and the informational ones.
@@ -1581,8 +1589,9 @@ pub fn comparisons(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, Vec<Refer
 /// dot product at SSE3, the base-2 logarithm at SSE4.1): at `sse2` KFR's element-wise expressions
 /// compiled for the level (`benches/refs/kfr-ops.cpp`) are the judged comparison and VOLK is
 /// information (the maintainer's decision on I13.1-11, D2785; `dot_complex` and
-/// `scramble_c32_b2` by the library audit, D2901).
-pub const KFR_AT_SSE2: [&str; 8] = [
+/// `scramble_c32_b2` by the library audit, D2901; `scramble_c32_b8`, the same product after its
+/// lookup, by D3695).
+pub const KFR_AT_SSE2: [&str; 9] = [
     "convert_cs8",
     "convert_cu8",
     "convert_cq15_cs8",
@@ -1591,6 +1600,7 @@ pub const KFR_AT_SSE2: [&str; 8] = [
     "power_db",
     "dot_complex",
     "scramble_c32_b2",
+    "scramble_c32_b8",
 ];
 
 /// The entries whose VOLK functions run a protokernel below `avx512` in VOLK's machine of the
@@ -4356,8 +4366,8 @@ mod tests {
         let limits = Limits::parse(include_str!("../../benches/limits.json")).unwrap();
         // `C32`: the phasor lookup plus VOLK's product without FMA where the level has FMA, VOLK's
         // dispatcher elsewhere (M49 §5); the scalars against VOLK's generic product.
-        // KFR at `avx512` (the protokernel without FMA is AVX code, D2900) and for `b2` at `sse2`
-        // (VOLK's product is `generic` there, D2901).
+        // KFR at `avx512` (the protokernel without FMA is AVX code, D2900), at `sse2` (VOLK's
+        // product is `generic` there, D2901, D3695) and at `simd128` (D3695).
         for name in ["scramble_c32_b2", "scramble_c32_b8"] {
             for level in ["avx2", "neon"] {
                 assert_eq!(
@@ -4368,10 +4378,10 @@ mod tests {
             }
             assert_eq!(comparisons(plan("avx512"), kernel(name)).0, Reference::Kfr);
             for level in ["sse2", "sse4.2", "simd128"] {
-                let want = if (name, level) == ("scramble_c32_b2", "sse2") {
-                    Reference::Kfr
-                } else {
+                let want = if level == "sse4.2" {
                     Reference::Volk
+                } else {
+                    Reference::Kfr
                 };
                 assert_eq!(
                     comparisons(plan(level), kernel(name)).0,
@@ -4464,12 +4474,12 @@ mod tests {
         // `bits = 1` (M49.1 §5): the `±1.0` sequence plus VOLK's `volk_32fc_32f_multiply_32fc`
         // through the dispatcher on every level (no FMA in it), the scalar against its generic
         // protokernel. With `scramble_c32_b8` the rows are fair and gated at every level with a
-        // SIMD reference (D2092 revised); `sse2` (b8: no SSE2 product in VOLK) and `simd128`
-        // (D12) stay information.
-        // At `avx512` VOLK's best protokernel is AVX: KFR gates there (D2900).
+        // SIMD reference (D2092 revised).
+        // At `avx512` VOLK's best protokernel is AVX: KFR gates there (D2900); at `simd128`,
+        // where VOLK's wasm32 build is `generic` (D12), KFR's Emscripten build gates (D3695).
         let b1 = kernel("scramble_c32_b1");
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
-            let want = if level == "avx512" {
+            let want = if matches!(level, "avx512" | "simd128") {
                 Reference::Kfr
             } else {
                 Reference::Volk
@@ -4482,12 +4492,12 @@ mod tests {
             );
         }
         // The scalar entries are information at the SIMD levels and judged on the proxy (D3409,
-        // D3410). Where VOLK runs its `generic` protokernel (`simd128`, `b8` at `sse2`) VOLK is
-        // the best available opponent and judges, marked `unequal` (D3690).
+        // D3410). Where VOLK runs its `generic` protokernel (`simd128`, `b8` at `sse2`) KFR's
+        // build of the level is the SIMD opponent and judges, so no entry is `unequal` (D3695).
         let simd = ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"];
         for (name, info, unequal) in [
-            ("scramble_c32_b1", &[][..], &["simd128"][..]),
-            ("scramble_c32_b8", &[][..], &["sse2", "simd128"][..]),
+            ("scramble_c32_b1", &[][..], &[][..]),
+            ("scramble_c32_b8", &[][..], &[][..]),
             ("scramble_c32_b1_scalar", &simd[..], &[][..]),
             ("scramble_c32_b8_scalar", &simd[..], &[][..]),
         ] {
@@ -4764,7 +4774,9 @@ mod tests {
             );
             let quad = match level {
                 "sse2" | "sse4.2" => (Reference::Sleef, vec![Reference::Volk]),
-                "avx512" => (Reference::Kfr, vec![Reference::Volk]),
+                // KFR's `carg` of the conjugate product at `avx512` (D2900) and at `simd128`
+                // (D3695).
+                "avx512" | "simd128" => (Reference::Kfr, vec![Reference::Volk]),
                 _ => (Reference::Volk, Vec::new()),
             };
             assert_eq!(

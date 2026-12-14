@@ -155,13 +155,16 @@ RUN curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/b
 #   idioms of the alderlake and sapphirerapids models, as the skylake model has them,
 #   and in all three the pcmpeq ones idioms) and SDRk's fix of the register-move
 #   elimination (assets/llvm-mca-23.1.1-sdrk-move-elim.patch, D3680: engine code, the
-#   eliminated moves of znver3 and znver4 keep their dependencies), in this order, are
+#   eliminated moves of znver3 and znver4 keep their dependencies) and SDRk's option for
+#   store-to-load dependencies through memory (assets/llvm-mca-23.1.1-sdrk-memdep.patch,
+#   D3700: engine and tool code, -store-to-load), in this order, are
 #   applied after a first build: the unpatched tool stays next to the patched one for comparisons
 #   (SDRK_LLVM_MCA_UPSTREAM); the patched one is the default (SDRK_LLVM_MCA).
 ARG LLVM_MCA_VERSION=23.1.1
 ARG LLVM_MCA_SHA256=ebe9be46fe8756d58c5b198ffad0fa2a766257add81a4dc52179bfacc7888ee6
 COPY assets/llvm-mca-23.1.1-sdrk-sched.patch /tmp/llvm-mca-sdrk-sched.patch
 COPY assets/llvm-mca-23.1.1-sdrk-move-elim.patch /tmp/llvm-mca-sdrk-move-elim.patch
+COPY assets/llvm-mca-23.1.1-sdrk-memdep.patch /tmp/llvm-mca-sdrk-memdep.patch
 RUN curl -sfL -o /tmp/llvm.tar.xz \
        https://github.com/llvm/llvm-project/releases/download/llvmorg-$LLVM_MCA_VERSION/llvm-project-$LLVM_MCA_VERSION.src.tar.xz \
     && echo "$LLVM_MCA_SHA256  /tmp/llvm.tar.xz" | sha256sum -c - \
@@ -179,9 +182,10 @@ RUN curl -sfL -o /tmp/llvm.tar.xz \
     && install -D /tmp/llvm-build/bin/llvm-mca /opt/llvm-mca-$LLVM_MCA_VERSION-upstream/bin/llvm-mca \
     && patch -p1 --forward --batch -d /tmp/llvm-project-$LLVM_MCA_VERSION.src < /tmp/llvm-mca-sdrk-sched.patch \
     && patch -p1 --forward --batch -d /tmp/llvm-project-$LLVM_MCA_VERSION.src < /tmp/llvm-mca-sdrk-move-elim.patch \
+    && patch -p1 --forward --batch -d /tmp/llvm-project-$LLVM_MCA_VERSION.src < /tmp/llvm-mca-sdrk-memdep.patch \
     && ninja -C /tmp/llvm-build llvm-mca \
     && install -D /tmp/llvm-build/bin/llvm-mca /opt/llvm-mca-$LLVM_MCA_VERSION/bin/llvm-mca \
-    && rm -rf /tmp/llvm.tar.xz /tmp/llvm-project-$LLVM_MCA_VERSION.src /tmp/llvm-build /tmp/llvm-mca-sdrk-sched.patch /tmp/llvm-mca-sdrk-move-elim.patch
+    && rm -rf /tmp/llvm.tar.xz /tmp/llvm-project-$LLVM_MCA_VERSION.src /tmp/llvm-build /tmp/llvm-mca-sdrk-sched.patch /tmp/llvm-mca-sdrk-move-elim.patch /tmp/llvm-mca-sdrk-memdep.patch
 ENV SDRK_LLVM_MCA=/opt/llvm-mca-23.1.1/bin/llvm-mca
 ENV SDRK_LLVM_MCA_UPSTREAM=/opt/llvm-mca-23.1.1-upstream/bin/llvm-mca
 

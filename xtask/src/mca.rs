@@ -1369,18 +1369,23 @@ pub fn parse_mca(summary: &str) -> Option<BlockTiming> {
     })
 }
 
-/// Simulates one block on `cpu`, its CET markers written as `nop` ([`cet_markers_as_nop`]).
+/// Simulates one block on `cpu`, its CET markers written as `nop` ([`cet_markers_as_nop`]),
+/// each load that reads what a store of the block wrote ordered after that store
+/// ([`crate::memdep::store_to_load`], `-store-to-load` of
+/// `assets/llvm-mca-23.1.1-sdrk-memdep.patch`).
 ///
 /// # Errors
 /// `llvm-mca` cannot run or rejects the block.
 pub fn simulate_block(text: &[String], triple: &str, cpu: &str) -> anyhow::Result<BlockTiming> {
     use std::io::Write as _;
     let (text, _) = cet_markers_as_nop(text);
+    let pairs = crate::memdep::store_to_load(&text, triple.starts_with("aarch64"));
     let mca = llvm_mca();
     let mut child = Command::new(&mca)
         .arg(format!("-mtriple={triple}"))
         .arg(format!("-mcpu={cpu}"))
         .arg(format!("-iterations={ITERATIONS}"))
+        .args(crate::memdep::store_to_load_arg(&pairs))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())

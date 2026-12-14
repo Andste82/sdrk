@@ -1,0 +1,274 @@
+SDRk option of llvm-mca 23.1.1 for store-to-load dependencies through memory (decision
+D3700, 2026-12-14).
+
+Apply in the root of llvm-project-23.1.1.src with `patch -p1`, after
+assets/llvm-mca-23.1.1-sdrk-sched.patch and assets/llvm-mca-23.1.1-sdrk-move-elim.patch
+(the order of .devcontainer/Dockerfile and .github/workflows/measure.yml). It also applies
+to the release alone: it touches `InstructionBase` in llvm/include/llvm/MCA/Instruction.h,
+away from the accessor that the second patch adds there, the load/store unit
+(llvm/lib/MCA/HardwareUnits/LSUnit.cpp and its header) and the tool
+(llvm/tools/llvm-mca/llvm-mca.cpp). No scheduling model is changed. It is kept apart from
+the other two patches so that each can go upstream as a change of its own.
+
+The fault. `llvm-mca` has no addresses. With its default `-noalias=true` a load never
+waits for a store, so a value that a loop carries through memory loses its chain: a state
+kept in a stack slot or in the linear memory of a wasm module, a spilled loop-carried
+register. GNU Radio's `agc_cc` built for wasm32 (`-msimd128`) and compiled by Cranelift
+keeps its gain in linear memory, loads it at the top of every sample and stores it at the
+end; simulated, its loop has no recursion and takes 7.2 / 5.7 cycles per iteration on
+`znver3` / `alderlake`, while the same C code with the gain in a register takes about 36
+at `avx2`. With `-noalias=false` every load waits until every older store has executed,
+which serializes the input loads of every streaming loop behind its output stores:
+cycles per iteration of the release (with the first patch), `-noalias=true` /
+`-noalias=false`, none of these loops carrying anything through memory:
+
+| loop | first model | second model |
+| --- | --- | --- |
+| VOLK `volk_32f_x2_add_32f_u_avx` | `alderlake` 1.14 / 25.02 | `znver3` 1.55 / 12.02 |
+| CMSIS-DSP `arm_biquad_cascade_df2T_f32` (`avx2` build) | `alderlake` 160.1 / 416.0 | `znver3` 144.1 / 240.0 |
+| GNU Radio `agc_cc` (gcc, `avx2` build, gain in a register) | `alderlake` 39.1 / 67.0 | `znver3` 36.1 / 44.0 |
+| VOLK `volk_32f_x2_add_32f_u_neon` | `cortex-a72` 7.03 / 8.03 | `cortex-a76` 5.04 / 9.02 |
+| GNU Radio `agc_cc` (`neon` build) | `cortex-a72` 39.1 / 48.0 | `cortex-a76` 27.1 / 37.0 |
+| GNU Radio `agc_cc` (wasm32, Cranelift; the gain in memory) | `alderlake` 5.72 / 46.0 | `znver3` 7.21 / 17.7 |
+
+The fix. The option `-store-to-load=<store>:<load>,...` names pairs of instruction
+positions (from 0) of every code region: the load reads what the latest store at that
+position wrote, in the same iteration or, across the back edge, in the iteration before
+(a load-and-store may name itself). The tool gives the store a tag and the load the same
+tag (`InstructionBase::StoreTag`, `LoadTag`; every dispatched copy of the instruction
+keeps them). The load/store unit keeps the memory group of the latest dispatched store of
+every tag; a load with a tag gets a group of its own, which may not issue before that
+store has issued, and no other load joins that group, so no independent load waits with
+it. This is store-to-load forwarding: the store issues when its data is ready, the load
+issues after it and delivers the value after its own latency, so the chain through memory
+costs the load latency of the model. The latency of the store is not on that path: on
+`alderlake` and `sapphirerapids` a store of `xmm` has latency 12 in the release (the write
+to the cache), which `-noalias=false` puts on the chain (`vmovss (%rdi),%xmm0; vmulss
+%xmm1,%xmm0,%xmm0; vmovss %xmm0,(%rdi)` takes 23.0 cycles per iteration there with
+`-noalias=false`, 12.0 on `znver3`); real hardware forwards a stored value in about a load
+latency. A store that has issued already delays nothing. With `-noalias=false` the option
+changes nothing. The tool refuses a pair it cannot read, a position outside the region,
+an instruction that does not store or load as its pair says, a load with two stores, and
+skipped instructions (`-skip-unsupported-instructions`), whose positions would move.
+Without the option the simulation is that of the build without this patch.
+
+Which loads read which store is decided by the caller from the text of the loop: SDRk's
+`xtask/src/memdep.rs` pairs a load with the latest store before it (in the iteration or
+across the back edge) to the same address expression while no instruction in between
+writes one of its address registers, and passes the pairs to every simulation
+(`simulate_block` in xtask/src/mca.rs).
+
+Guard: `cargo measure` and `cargo xtask results repro` refuse a build that fails a probe
+(xtask/src/cycle_results.rs): a chain through a store and the load of the next
+iteration must take its latency, and an in-place streaming loop must not wait for its
+stores. A build without this patch rejects the option and fails the first probe.
+
+--- a/llvm/include/llvm/MCA/Instruction.h
++++ b/llvm/include/llvm/MCA/Instruction.h
+@@ -532,6 +532,15 @@
+   bool EndGroup : 1;
+   bool RetireOOO : 1;
+ 
++  // Store-to-load dependencies through memory (option -store-to-load of
++  // llvm-mca). A store that a later load reads from has a non-zero StoreTag. A
++  // load that reads from such a store has its tag as LoadTag: the LSUnit
++  // issues it after the latest dispatched store with that tag, also when loads
++  // are assumed not to alias stores. An instruction that both loads and stores
++  // may have both.
++  unsigned StoreTag = 0;
++  unsigned LoadTag = 0;
++
+ public:
+   InstructionBase(const InstrDesc &D, const unsigned Opcode)
+       : Desc(D), IsOptimizableMove(false), Operands(0), Opcode(Opcode),
+@@ -582,6 +591,11 @@
+   void clearOptimizableMove() { IsOptimizableMove = false; }
+   bool isMemOp() const { return MayLoad || MayStore; }
+ 
++  unsigned getStoreTag() const { return StoreTag; }
++  void setStoreTag(unsigned Tag) { StoreTag = Tag; }
++  unsigned getLoadTag() const { return LoadTag; }
++  void setLoadTag(unsigned Tag) { LoadTag = Tag; }
++
+   // Getters and setters for general instruction flags.
+   void setMayLoad(bool newVal) { MayLoad = newVal; }
+   void setMayStore(bool newVal) { MayStore = newVal; }
+--- a/llvm/include/llvm/MCA/HardwareUnits/LSUnit.h
++++ b/llvm/include/llvm/MCA/HardwareUnits/LSUnit.h
+@@ -407,6 +407,12 @@
+   unsigned CurrentStoreGroupID;
+   unsigned CurrentStoreBarrierGroupID;
+ 
++  // Store-to-load dependencies (InstructionBase::getStoreTag): the group of the
++  // latest dispatched store of every tag, and the group of the latest load that
++  // waits for such a store, which takes no other load.
++  DenseMap<unsigned, unsigned> TaggedStoreGroups;
++  unsigned TaggedLoadGroupID = 0;
++
+ public:
+   LSUnit(const MCSchedModel &SM)
+       : LSUnit(SM, /* LQSize */ 0, /* SQSize */ 0, /* NoAlias */ false) {}
+@@ -463,6 +469,9 @@
+   /// 4. A store may not pass a previous load (regardless of flag 'NoAlias').
+   /// 5. A load has to wait until an older load barrier is fully executed.
+   /// 6. A store has to wait until an older store barrier is fully executed.
++  /// 7. A load with a load tag may not pass the latest store with that tag,
++  ///    also when flag 'NoAlias' is set: it issues after that store has issued
++  ///    (store-to-load forwarding).
+   unsigned dispatch(const InstRef &IR) override;
+ 
+   void onInstructionIssued(const InstRef &IR) override {
+@@ -495,6 +504,10 @@
+     return *Groups.find(Index)->second;
+   }
+ 
++  /// Rule 7: makes group GroupID, just created for IS, wait until the latest
++  /// dispatched store with the load tag of IS has issued.
++  void addTaggedStoreDependency(const Instruction &IS, unsigned GroupID);
++
+   unsigned createMemoryGroup() {
+     Groups.insert(std::make_pair(NextGroupID, std::make_unique<MemoryGroup>()));
+     return NextGroupID++;
+--- a/llvm/lib/MCA/HardwareUnits/LSUnit.cpp
++++ b/llvm/lib/MCA/HardwareUnits/LSUnit.cpp
+@@ -110,6 +110,11 @@
+       StoreGroup.addSuccessor(&NewGroup, !assumeNoAlias());
+     }
+ 
++    // A load-and-store may not pass the store it reads from (rule 7).
++    addTaggedStoreDependency(IS, NewGID);
++    if (unsigned Tag = IS.getStoreTag())
++      TaggedStoreGroups[Tag] = NewGID;
++
+     CurrentStoreGroupID = NewGID;
+     if (IsStoreBarrier)
+       CurrentStoreBarrierGroupID = NewGID;
+@@ -140,11 +145,15 @@
+   // 5) There is no intervening store and there is an active load group.
+   //    However that group has already started execution, so we cannot add
+   //    this load to it.
++  // 6) This load waits for a tagged store (rule 7), or the active load group
++  //    does: a load that waits for a store never shares its group.
++  bool IsTaggedLoad = IS.getLoadTag() && assumeNoAlias();
+   bool ShouldCreateANewGroup =
+       IsLoadBarrier || !ImmediateLoadDominator ||
+       CurrentLoadBarrierGroupID == ImmediateLoadDominator ||
+       ImmediateLoadDominator <= CurrentStoreGroupID ||
+-      getGroup(ImmediateLoadDominator).isExecuting();
++      getGroup(ImmediateLoadDominator).isExecuting() || IsTaggedLoad ||
++      ImmediateLoadDominator == TaggedLoadGroupID;
+ 
+   if (ShouldCreateANewGroup) {
+     unsigned NewGID = createMemoryGroup();
+@@ -160,6 +169,11 @@
+       StoreGroup.addSuccessor(&NewGroup, true);
+     }
+ 
++    // A load may not pass the store it reads from (rule 7).
++    addTaggedStoreDependency(IS, NewGID);
++    if (IsTaggedLoad)
++      TaggedLoadGroupID = NewGID;
++
+     // A load barrier may not pass a previous load or load barrier.
+     if (IsLoadBarrier) {
+       if (ImmediateLoadDominator) {
+@@ -191,6 +205,25 @@
+   return CurrentLoadGroupID;
+ }
+ 
++void LSUnit::addTaggedStoreDependency(const Instruction &IS,
++                                      unsigned GroupID) {
++  // Without flag 'NoAlias' a load already waits for every older store.
++  unsigned Tag = IS.getLoadTag();
++  if (!Tag || !assumeNoAlias())
++    return;
++  auto It = TaggedStoreGroups.find(Tag);
++  // A store that has executed already (its group is gone) delays nothing.
++  if (It == TaggedStoreGroups.end() || !isValidGroupID(It->second))
++    return;
++  LLVM_DEBUG(dbgs() << "[LSUnit]: STORE-TO-LOAD DEP: (" << It->second
++                    << ") --> (" << GroupID << ")\n");
++  // The store forwards its data once it has issued, that is once its data is
++  // ready: the load issues after it and delivers the value after its own
++  // latency. The latency of the store (on some models that of the write to
++  // the cache) is not on this path.
++  getGroup(It->second).addSuccessor(&getGroup(GroupID), false);
++}
++
+ LSUnit::Status LSUnit::isAvailable(const InstRef &IR) const {
+   const Instruction &IS = *IR.getInstruction();
+   if (IS.getMayLoad() && isLQFull())
+--- a/llvm/tools/llvm-mca/llvm-mca.cpp
++++ b/llvm/tools/llvm-mca/llvm-mca.cpp
+@@ -226,6 +226,53 @@
+                                         cl::desc("Size of the store queue"),
+                                         cl::cat(ToolOptions), cl::init(0));
+ 
++static cl::list<std::string> StoreToLoad(
++    "store-to-load", cl::CommaSeparated,
++    cl::desc("Store-to-load dependencies through memory, as <store>:<load> "
++             "pairs of instruction positions (from 0) in every code region: "
++             "the load reads what the latest store at that position wrote, in "
++             "the same iteration or the one before, and issues after it has "
++             "issued, also with -noalias"),
++    cl::cat(ToolOptions));
++
++/// Tags the stores and loads of the pairs of -store-to-load in Sequence.
++/// Returns false, after an error message, if a pair cannot be read, names a
++/// position outside the region, an instruction that does not store or load as
++/// it should, or a load that already has another store.
++static bool tagStoreToLoad(
++    MutableArrayRef<std::unique_ptr<mca::Instruction>> Sequence) {
++  for (StringRef Pair : StoreToLoad) {
++    auto [StoreText, LoadText] = Pair.split(':');
++    unsigned Store, Load;
++    if (StoreText.getAsInteger(10, Store) || LoadText.getAsInteger(10, Load)) {
++      WithColor::error() << "-store-to-load: cannot read '" << Pair << "'\n";
++      return false;
++    }
++    if (Store >= Sequence.size() || Load >= Sequence.size()) {
++      WithColor::error() << "-store-to-load: '" << Pair
++                         << "' is outside the region of " << Sequence.size()
++                         << " instructions\n";
++      return false;
++    }
++    mca::Instruction &S = *Sequence[Store];
++    mca::Instruction &L = *Sequence[Load];
++    if (!S.getMayStore() || !L.getMayLoad()) {
++      WithColor::error() << "-store-to-load: in '" << Pair << "' instruction "
++                         << (S.getMayStore() ? Load : Store) << " does not "
++                         << (S.getMayStore() ? "load" : "store") << "\n";
++      return false;
++    }
++    if (L.getLoadTag() && L.getLoadTag() != Store + 1) {
++      WithColor::error() << "-store-to-load: load " << Load
++                         << " has two stores\n";
++      return false;
++    }
++    S.setStoreTag(Store + 1);
++    L.setLoadTag(Store + 1);
++  }
++  return true;
++}
++
+ enum class InstructionTablesType { NONE, NORMAL, FULL };
+ 
+ static cl::opt<enum InstructionTablesType> InstructionTablesOption(
+@@ -693,6 +740,17 @@
+     // Skip empty regions.
+     if (Insts.empty())
+       continue;
++
++    // The positions of -store-to-load are those of the instructions as given.
++    if (!StoreToLoad.empty()) {
++      if (!DroppedInsts.empty()) {
++        WithColor::error() << "-store-to-load cannot be combined with "
++                              "skipped instructions\n";
++        return 1;
++      }
++      if (!tagStoreToLoad(LoweredSequence))
++        return 1;
++    }
+     NonEmptyRegions++;
+ 
+     mca::CircularSourceMgr S(LoweredSequence,

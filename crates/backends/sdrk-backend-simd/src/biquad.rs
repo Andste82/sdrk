@@ -3150,18 +3150,18 @@ mod int {
                 let v = _mm_srli_epi64::<14>(v);
                 _mm_max_epi32(_mm_min_epi32(v, _mm_set1_epi32(32767)), _mm_set1_epi32(-32768))
             }
-            /// The saturation as `packssdw` and its sign extension back (`pmovsxwd`): the low
-            /// halves of the lanes A and B end up in the elements 0 and 2 again. As fast as
-            /// `pminsd` and `pmaxsd` at SSE4.2 and without the bounds, whose registers the
-            /// two-operand code needs for copies (`llvm-mca`: 12.1 against 18.0 cycles per sample
-            /// on Skylake, 11.3 against 17.9 on Zen 2); with AVX `pmovsxwd` takes 3 cycles on
-            /// Alder Lake (10.2 against 12.2 for the bounds).
             /// `round1` with the bounds as values of the pair, which the register
             /// allocator of the build with run-time detection keeps in registers (see
             /// `Lanes::round` of `__m128i`).
             fn round1r(Sse4_2, v: __m128i, lo: __m128i, hi: __m128i) -> __m128i {
                 _mm_max_epi32(_mm_min_epi32(_mm_srli_epi64::<14>(v), hi), lo)
             }
+            /// The saturation as `packssdw` and its sign extension back (`pmovsxwd`): the low
+            /// halves of the lanes A and B end up in the elements 0 and 2 again. As fast as
+            /// `pminsd` and `pmaxsd` at SSE4.2 and without the bounds, whose registers the
+            /// two-operand code needs for copies (`llvm-mca`: 12.1 against 18.0 cycles per sample
+            /// on Skylake, 11.3 against 17.9 on Zen 2); with AVX `pmovsxwd` takes 3 cycles on
+            /// Alder Lake (10.2 against 12.2 for the bounds).
             fn round1p(Sse4_2, v: __m128i) -> __m128i {
                 let v = _mm_srli_epi64::<14>(v);
                 _mm_cvtepi16_epi32(_mm_packs_epi32(v, v))

@@ -140,7 +140,7 @@ Cycles per sample, `znver3` / `alderlake` (`avx512`: `znver4` / `sapphirerapids`
 | 2 | (b) the fix of the measurement (vector register moves), its tests and its documentation; one measurement in CI of every entry at `avx2`, `avx2-runtime`, `avx512` and `simd128`, the three new `_scalar` entries at every level | the corrected records; every change of a gate listed; done |
 | 3 | (c) IRT-1 and IO9-1 on the corrected figures: the forms above, measured in CI on both models, the touched entries also at every other level they run at | before → after on both models, against the scalar of the run-time build and against the fixed `avx2` build; done |
 | 4 | The bookkeeping: the records from CI, `benches/limits.json` (waivers no longer needed removed, others with the new figures), `cycle_tables.py` and `--check`, the overview page (`verify_cycles_page.py --doc`: 0 differences), docs/backends.md, docs/performance.md, docs/open-items.md, decisions D3660 to D3699, CHANGELOG, this status line | `cargo xtask check` passes; done |
-| 5 | Independent review (rule 37) | the maintainer merges; done |
+| 5 | Independent review (rule 37); the fixes reviewed again | the maintainer merges |
 
 ## Not in O10
 

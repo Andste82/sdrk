@@ -520,4 +520,7 @@ jobs:
         run: cargo xtask results compare benches/results/cycles target/cycle-results ${{ needs.plan.outputs.partial == 'false' && '--complete' || '' }}
       - name: Gates in cycles on the fresh results (D321, the release gate)
         if: (success() || failure()) && steps.merge.outcome == 'success'
-        run: cargo xtask check cycles --results target/cycle-results ${{ needs.plan.outputs.partial == 'true' && '--partial' || '' }}
+        # The report of rule 12b (D3652) compares avx2-runtime with the committed records of main.
+        run: |
+          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+          cargo xtask check cycles --results target/cycle-results ${{ needs.plan.outputs.partial == 'true' && '--partial' || '' }}

@@ -9279,13 +9279,13 @@
           }
         },
         "quad_demod": {
-          "compared_with": "volk_32fc_x2_multiply_conjugate_32fc + volk_32fc_s32f_atan2_32f",
+          "compared_with": "KFR 7.2.0 carg(a * cconj(b)) * gain (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off)",
           "comparison_kind": "library",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9937464381878794,
-              "cycles_per_sample": 60.277729314757856,
-              "efficiency": 0.47668998851820354
+              "coverage": 0.9975806686682018,
+              "cycles_per_sample": 11.391451296599016,
+              "efficiency": 0.6857142857142857
             },
             "cpu": "alderlake",
             "ours": {
@@ -9293,14 +9293,14 @@
               "cycles_per_sample": 7.300661517333985,
               "efficiency": 0.6019951840385277
             },
-            "ratio": 0.12111706264201556
+            "ratio": 0.6408894992610503
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9937464381878794,
-              "cycles_per_sample": 73.28874538690982,
-              "efficiency": 0.41482743787876264
+              "coverage": 0.9975806686682018,
+              "cycles_per_sample": 12.486783152041228,
+              "efficiency": 0.5453634085213033
             },
             "cpu": "znver3",
             "ours": {
@@ -9308,11 +9308,11 @@
               "cycles_per_sample": 8.786159036254883,
               "efficiency": 0.4773474346148349
             },
-            "ratio": 0.11988415124137447
+            "ratio": 0.7036367116552833
           },
           "samples": 65536,
           "snr_db": {
-            "comparison": 143.56,
+            "comparison": 143.51,
             "ours": 143.5
           }
         },
@@ -10460,13 +10460,13 @@
           }
         },
         "scramble_c32_b1": {
-          "compared_with": "+-1.0 sequence from the index bits into a buffer of 256 + volk_32fc_32f_multiply_32fc (VOLK 3.3.0 dispatcher; the form of srsRAN srsran_scrambling_c)",
+          "compared_with": "KFR 7.2.0 +-1.0 sequence from the index bits into a buffer of 256 + x * s on complex<float> times float (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off)",
           "comparison_kind": "library",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9923518573551263,
-              "cycles_per_sample": 3.037750975042353,
-              "efficiency": 0.8479149363857278
+              "coverage": 0.9927689622273611,
+              "cycles_per_sample": 4.506425242476043,
+              "efficiency": 0.8822121005661986
             },
             "cpu": "alderlake",
             "ours": {
@@ -10474,14 +10474,14 @@
               "cycles_per_sample": 0.8018411568796017,
               "efficiency": 0.950295525211469
             },
-            "ratio": 0.2639588180424902
+            "ratio": 0.17793286557196547
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9923518573551263,
-              "cycles_per_sample": 3.059833931140613,
-              "efficiency": 0.9168443925393325
+              "coverage": 0.9927689622273611,
+              "cycles_per_sample": 4.7286080264544195,
+              "efficiency": 0.9214219127251075
             },
             "cpu": "znver3",
             "ours": {
@@ -10489,7 +10489,7 @@
               "cycles_per_sample": 0.799801172710966,
               "efficiency": 0.9921737681867228
             },
-            "ratio": 0.26138711796454406
+            "ratio": 0.16914093285728923
           },
           "samples": 65536,
           "snr_db": {
@@ -10536,13 +10536,13 @@
           }
         },
         "scramble_c32_b2": {
-          "compared_with": "phasor lookup into a buffer of 256 + volk_32fc_x2_multiply_32fc (VOLK 3.3.0 dispatcher)",
+          "compared_with": "KFR 7.2.0 phasor lookup into a buffer of 256 + a * b on complex<float> (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off)",
           "comparison_kind": "library",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9933813943135411,
-              "cycles_per_sample": 10.274613724243322,
-              "efficiency": 0.9417366172901077
+              "coverage": 0.9935872786593531,
+              "cycles_per_sample": 6.078151073082405,
+              "efficiency": 0.9402155644371839
             },
             "cpu": "alderlake",
             "ours": {
@@ -10550,14 +10550,14 @@
               "cycles_per_sample": 2.4258738973866336,
               "efficiency": 0.849740932642487
             },
-            "ratio": 0.23610365922201987
+            "ratio": 0.3991137877651342
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9933813943135411,
-              "cycles_per_sample": 10.81713881003305,
-              "efficiency": 0.9594615319076425
+              "coverage": 0.9935872786593531,
+              "cycles_per_sample": 6.276863102092104,
+              "efficiency": 0.9504696780133693
             },
             "cpu": "znver3",
             "ours": {
@@ -10565,7 +10565,7 @@
               "cycles_per_sample": 1.9507545537533966,
               "efficiency": 0.9922680412371134
             },
-            "ratio": 0.18033923646649
+            "ratio": 0.3107849449676865
           },
           "samples": 65536,
           "snr_db": {
@@ -10650,13 +10650,13 @@
           }
         },
         "scramble_c32_b8": {
-          "compared_with": "phasor lookup into a buffer of 256 + volk_32fc_x2_multiply_32fc (VOLK 3.3.0 dispatcher)",
+          "compared_with": "KFR 7.2.0 phasor lookup into a buffer of 256 + a * b on complex<float> (benches/refs/kfr-ops.cpp, sse41 over the SSE headers of Emscripten, SIMD level simd128, -ffp-contract=off)",
           "comparison_kind": "library",
           "counter_model": {
             "comparison": {
-              "coverage": 0.9933813943135411,
-              "cycles_per_sample": 10.274613724243322,
-              "efficiency": 0.9417366172901077
+              "coverage": 0.9935872786593531,
+              "cycles_per_sample": 6.078151073082405,
+              "efficiency": 0.9402155644371839
             },
             "cpu": "alderlake",
             "ours": {
@@ -10664,14 +10664,14 @@
               "cycles_per_sample": 4.320602717245778,
               "efficiency": 0.6856478791400349
             },
-            "ratio": 0.42051242345502104
+            "ratio": 0.7108416137236083
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.9933813943135411,
-              "cycles_per_sample": 10.81713881003305,
-              "efficiency": 0.9594615319076425
+              "coverage": 0.9935872786593531,
+              "cycles_per_sample": 6.276863102092104,
+              "efficiency": 0.9504696780133693
             },
             "cpu": "znver3",
             "ours": {
@@ -10679,7 +10679,7 @@
               "cycles_per_sample": 3.6829309623472146,
               "efficiency": 0.9543285616905249
             },
-            "ratio": 0.34047182226516715
+            "ratio": 0.5867470585935957
           },
           "samples": 65536,
           "snr_db": {

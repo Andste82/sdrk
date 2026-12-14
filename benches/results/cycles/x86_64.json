@@ -56583,25 +56583,25 @@
         "scramble_c32_b8": {
           "branches": {
             "comparison": {
-              "branches_per_sample": 4.04156494140625,
-              "mispredictions_per_sample": 0.008148193359375
+              "branches_per_sample": 2.54107666015625,
+              "mispredictions_per_sample": 0.00823974609375
             },
             "ours": {
               "branches_per_sample": 0.12872314453125,
               "mispredictions_per_sample": 0.00042724609375
             }
           },
-          "compared_with": "phasor lookup into a buffer of 256 + volk_32fc_x2_multiply_32fc (VOLK 3.3.0 dispatcher)",
+          "compared_with": "KFR 7.2.0 phasor lookup into a buffer of 256 + a * b on complex<float> (benches/refs/kfr-ops.cpp, sse2, -ffp-contract=off)",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 8.951544666057023,
+              "comparison": 5.626624693686132,
               "cpu": "znver2",
               "ours": 3.74605993383071,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 6.555089038263933,
+              "comparison": 4.864998502994769,
               "cpu": "skylake",
               "ours": 3.4063587861902573,
               "penalty": 20.0
@@ -56609,9 +56609,9 @@
           },
           "counter_model": {
             "comparison": {
-              "coverage": 0.99482759329776,
-              "cycles_per_sample": 8.821173572307023,
-              "efficiency": 0.9751885121119589
+              "coverage": 0.9956059775894114,
+              "cycles_per_sample": 5.494788756186132,
+              "efficiency": 0.9698782921630721
             },
             "cpu": "znver2",
             "ours": {
@@ -56619,14 +56619,14 @@
               "cycles_per_sample": 3.73922399633071,
               "efficiency": 0.998492209750377
             },
-            "ratio": 0.4238918966598207
+            "ratio": 0.6805036848998106
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
             "comparison": {
-              "coverage": 0.99482759329776,
-              "cycles_per_sample": 6.392125171076433,
-              "efficiency": 0.9341368126197849
+              "coverage": 0.9956059775894114,
+              "cycles_per_sample": 4.700203581119769,
+              "efficiency": 0.90603648687566
             },
             "cpu": "skylake",
             "ours": {
@@ -56634,7 +56634,7 @@
               "cycles_per_sample": 3.3978138643152573,
               "efficiency": 0.7558997050147492
             },
-            "ratio": 0.5315624731020506
+            "ratio": 0.7229078072200794
           },
           "samples": 65536,
           "snr_db": {

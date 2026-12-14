@@ -87,7 +87,7 @@ pub fn store_to_load(text: &[String], aarch64: bool) -> Vec<(usize, usize)> {
         // after it in the iteration before, then the load itself in the iteration before.
         for step in 1..=n {
             let p = (l + n - step) % n;
-            let e = &effects[p];
+            let Some(e) = effects.get(p) else { break };
             if let Some(s) = e.memory.as_ref()
                 && s.access.stores()
                 && s.address == m.address
@@ -208,13 +208,32 @@ fn x86_address(operand: &str) -> Option<(String, BTreeSet<String>)> {
     ))
 }
 
-/// What an x86-64 instruction of `objdump` (AT&T syntax) does to memory and to the general
-/// registers.
-fn x86_effect(text: &str) -> Effect {
+/// The mnemonics whose memory operand, as the last operand, is written only.
+const X86_STORES: [&str; 16] = [
+    "mov",
+    "vmov",
+    "vextract",
+    "extract",
+    "pextr",
+    "vpextr",
+    "vcvtps2ph",
+    "vpmov",
+    "vmaskmov",
+    "vpmaskmov",
+    "maskmov",
+    "vcompress",
+    "vpcompress",
+    "set",
+    "stmxcsr",
+    "vstmxcsr",
+];
+
+/// The mnemonic of an x86-64 instruction and the text of its operands, without the prefixes
+/// written as words of their own (`lock`, `rep`, `notrack`, `data16`, ...).
+fn x86_mnemonic(text: &str) -> (&str, &str) {
     let mut words = text.trim().splitn(2, char::is_whitespace);
     let mut mnemonic = words.next().unwrap_or_default();
     let mut rest = words.next().unwrap_or_default().trim();
-    // Prefixes written as words of their own (`lock`, `rep`, `notrack`, `data16`, ...).
     while matches!(
         mnemonic,
         "lock"
@@ -234,128 +253,79 @@ fn x86_effect(text: &str) -> Effect {
         mnemonic = w.next().unwrap_or_default();
         rest = w.next().unwrap_or_default().trim();
     }
-    let operands = split_operands(rest);
-    let mut effect = Effect::default();
-    if mnemonic.starts_with("call") || mnemonic.starts_with("syscall") {
-        effect.barrier = true;
-        return effect;
-    }
-    // Instructions that write registers they do not name.
-    let base = |m: &str| -> bool {
-        let stripped = m.strip_suffix(['b', 'w', 'l', 'q']).unwrap_or(m);
-        [m, stripped].iter().any(|x| {
-            matches!(
-                *x,
-                "mul"
-                    | "div"
-                    | "idiv"
-                    | "cmpxchg"
-                    | "cmpxchg8b"
-                    | "cmpxchg16b"
-                    | "cpuid"
-                    | "rdtsc"
-                    | "rdtscp"
-                    | "cqto"
-                    | "cltq"
-                    | "cltd"
-                    | "cwtl"
-                    | "cwtd"
-                    | "cbtw"
-                    | "cdqe"
-                    | "cdq"
-                    | "cqo"
-            )
-        })
-    };
-    let implicit: &[&str] = if mnemonic.starts_with("push")
-        || mnemonic.starts_with("pop")
-        || mnemonic.starts_with("ret")
-        || mnemonic.starts_with("leave")
-        || mnemonic.starts_with("enter")
+    (mnemonic, rest)
+}
+
+/// The general registers an x86-64 instruction writes without naming them.
+fn x86_implicit_writes(mnemonic: &str, operands: usize) -> &'static [&'static str] {
+    let stripped = mnemonic
+        .strip_suffix(['b', 'w', 'l', 'q'])
+        .unwrap_or(mnemonic);
+    let named = [mnemonic, stripped].iter().any(|x| {
+        matches!(
+            *x,
+            "mul"
+                | "div"
+                | "idiv"
+                | "cmpxchg"
+                | "cmpxchg8b"
+                | "cmpxchg16b"
+                | "cpuid"
+                | "rdtsc"
+                | "rdtscp"
+                | "cqto"
+                | "cltq"
+                | "cltd"
+                | "cwtl"
+                | "cwtd"
+                | "cbtw"
+                | "cdqe"
+                | "cdq"
+                | "cqo"
+        )
+    });
+    if ["push", "pop", "ret", "leave", "enter"]
+        .iter()
+        .any(|m| mnemonic.starts_with(m))
     {
         &["rsp", "rbp"]
-    } else if base(mnemonic) || (mnemonic.starts_with("imul") && operands.len() == 1) {
+    } else if ["stos", "lods", "scas", "cmps", "lahf", "xlat"]
+        .iter()
+        .any(|m| mnemonic.starts_with(m))
+    {
+        &["rax", "rcx", "rsi", "rdi"]
+    } else if named || (mnemonic.starts_with("imul") && operands == 1) {
         &["rax", "rbx", "rcx", "rdx"]
     } else if mnemonic.starts_with("loop") {
         &["rcx"]
     } else {
         &[]
-    };
-    effect
-        .writes
-        .extend(implicit.iter().map(ToString::to_string));
-    let memories: Vec<(usize, (String, BTreeSet<String>))> = operands
-        .iter()
-        .enumerate()
-        .filter_map(|(i, o)| x86_address(o).map(|a| (i, a)))
-        .collect();
-    let last = operands.len().saturating_sub(1);
-    let reads_only = [
+    }
+}
+
+/// Whether an x86-64 instruction only reads its operands (a compare, a test, a push).
+fn x86_reads_only(mnemonic: &str) -> bool {
+    [
         "cmp", "test", "bt", "ucomis", "comis", "vucomis", "vcomis", "ptest", "vptest", "push",
     ]
     .iter()
     .any(|m| mnemonic.starts_with(m))
         && !["bts", "btr", "btc", "cmpxchg"]
             .iter()
-            .any(|m| mnemonic.starts_with(m));
-    // The destination register of AT&T syntax is the last operand; `xchg` and `xadd` write
-    // both.
-    if !reads_only
-        && let Some(dst) = operands.last()
-        && x86_address(dst).is_none()
-    {
-        effect.writes.extend(x86_gprs_in(dst));
-    }
-    if mnemonic.starts_with("xchg") || mnemonic.starts_with("xadd") {
-        for o in &operands {
-            if x86_address(o).is_none() {
-                effect.writes.extend(x86_gprs_in(o));
-            }
-        }
-    }
-    if mnemonic.starts_with("lea")
-        || mnemonic.starts_with("nop")
-        || mnemonic.starts_with("prefetch")
-        || mnemonic.starts_with("clflush")
-        || mnemonic.starts_with("clwb")
-        || mnemonic.starts_with('j')
-    {
-        return effect;
-    }
-    if memories.len() > 1 {
-        // A string instruction: it moves its address registers.
-        effect
-            .writes
-            .extend(["rax", "rcx", "rsi", "rdi"].map(ToString::to_string));
-        return effect;
-    }
-    let [(index, (address, registers))] = memories.as_slice() else {
-        return effect;
-    };
-    const STORES: [&str; 16] = [
-        "mov",
-        "vmov",
-        "vextract",
-        "extract",
-        "pextr",
-        "vpextr",
-        "vcvtps2ph",
-        "vpmov",
-        "vmaskmov",
-        "vpmaskmov",
-        "maskmov",
-        "vcompress",
-        "vpcompress",
-        "set",
-        "stmxcsr",
-        "vstmxcsr",
-    ];
-    let access = if *index != last {
+            .any(|m| mnemonic.starts_with(m))
+}
+
+/// How an x86-64 instruction with one memory operand, at `index` of `operands`, accesses it:
+/// a source is read; a destination (the last operand) is written by the moves, extractions and
+/// stores of [`X86_STORES`], read by the compares and single-operand reads, and read and
+/// written by the rest (`add %eax,0x8(%rdi)`, `incl (%rdi)`).
+fn x86_access(mnemonic: &str, index: usize, operands: usize) -> Access {
+    if index + 1 != operands {
         Access::Load
-    } else if STORES.iter().any(|m| mnemonic.starts_with(m)) {
+    } else if X86_STORES.iter().any(|m| mnemonic.starts_with(m)) {
         Access::Store
-    } else if reads_only
-        || operands.len() == 1
+    } else if x86_reads_only(mnemonic)
+        || operands == 1
             && !["inc", "dec", "neg", "not"]
                 .iter()
                 .any(|m| mnemonic.starts_with(m))
@@ -363,12 +333,72 @@ fn x86_effect(text: &str) -> Effect {
         Access::Load
     } else {
         Access::LoadStore
-    };
-    effect.memory = Some(Memory {
-        access,
-        address: address.clone(),
-        registers: registers.clone(),
-    });
+    }
+}
+
+/// What an x86-64 instruction of `objdump` (AT&T syntax) does to memory and to the general
+/// registers.
+fn x86_effect(text: &str) -> Effect {
+    let (mnemonic, rest) = x86_mnemonic(text);
+    let operands = split_operands(rest);
+    let mut effect = Effect::default();
+    if mnemonic.starts_with("call") || mnemonic.starts_with("syscall") {
+        effect.barrier = true;
+        return effect;
+    }
+    effect.writes.extend(
+        x86_implicit_writes(mnemonic, operands.len())
+            .iter()
+            .map(ToString::to_string),
+    );
+    // The destination register of AT&T syntax is the last operand; `xchg` and `xadd` write
+    // both.
+    if !x86_reads_only(mnemonic)
+        && let Some(dst) = operands.last()
+        && x86_address(dst).is_none()
+    {
+        effect.writes.extend(x86_gprs_in(dst));
+    }
+    if mnemonic.starts_with("xchg") || mnemonic.starts_with("xadd") {
+        for o in operands.iter().filter(|o| x86_address(o).is_none()) {
+            effect.writes.extend(x86_gprs_in(o));
+        }
+    }
+    // `mulx` writes its last two operands.
+    if mnemonic.starts_with("mulx") {
+        for o in operands.iter().skip(1).filter(|o| x86_address(o).is_none()) {
+            effect.writes.extend(x86_gprs_in(o));
+        }
+    }
+    if ["lea", "nop", "prefetch", "clflush", "clwb", "j"]
+        .iter()
+        .any(|m| mnemonic.starts_with(m))
+    {
+        return effect;
+    }
+    let memories: Vec<(usize, (String, BTreeSet<String>))> = operands
+        .iter()
+        .enumerate()
+        .filter_map(|(i, o)| x86_address(o).map(|a| (i, a)))
+        .collect();
+    if memories.len() > 1
+        || ["stos", "lods", "scas", "cmps"]
+            .iter()
+            .any(|m| mnemonic.starts_with(m))
+    {
+        // A string instruction: it moves its address registers.
+        effect
+            .writes
+            .extend(["rax", "rcx", "rsi", "rdi"].map(ToString::to_string));
+        return effect;
+    }
+    if let Some((index, (address, registers))) = memories.into_iter().next() {
+        effect.memory = Some(Memory {
+            access: x86_access(mnemonic, index, operands.len()),
+            address,
+            registers,
+        });
+    }
     effect
 }
 
@@ -398,9 +428,12 @@ fn aarch64_effect(text: &str) -> Effect {
         effect.barrier = true;
         return effect;
     }
-    let address = operands.iter().position(|o| o.starts_with('['));
+    let address = operands
+        .iter()
+        .enumerate()
+        .find(|(_, o)| o.starts_with('['));
     // The writeback forms (`[x0, #16]!`, `[x0], #16`) change the address register.
-    let writeback = address.is_some_and(|i| operands[i].ends_with('!') || i + 1 < operands.len());
+    let writeback = address.is_some_and(|(i, o)| o.ends_with('!') || i + 1 < operands.len());
     let is_load = mnemonic.starts_with("ld");
     let is_store = mnemonic.starts_with("st");
     let status = matches!(
@@ -439,10 +472,10 @@ fn aarch64_effect(text: &str) -> Effect {
     for o in operands.iter().take(written) {
         effect.writes.extend(aarch64_gpr(o));
     }
-    let Some(i) = address else {
+    let Some((_, operand)) = address else {
         return effect;
     };
-    let inside = operands[i]
+    let inside = operand
         .trim_end_matches('!')
         .trim_start_matches('[')
         .trim_end_matches(']');
@@ -473,6 +506,9 @@ fn aarch64_effect(text: &str) -> Effect {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// No pair.
+    const NONE: [(usize, usize); 0] = [];
 
     fn lines(t: &[&str]) -> Vec<String> {
         t.iter().map(ToString::to_string).collect()
@@ -534,7 +570,7 @@ mod tests {
             "vmovups %ymm0,(%rdi)",
             "add $0x20,%rdi",
         ]);
-        assert!(store_to_load(&in_place, false).is_empty());
+        assert_eq!(store_to_load(&in_place, false), NONE);
         // Input and output through other bases.
         let apart = lines(&[
             "vmovups (%rsi,%rax,1),%ymm0",
@@ -542,7 +578,7 @@ mod tests {
             "vmovups %ymm0,(%rdx,%rax,1)",
             "add $0x20,%rax",
         ]);
-        assert!(store_to_load(&apart, false).is_empty());
+        assert_eq!(store_to_load(&apart, false), NONE);
         assert_eq!(store_to_load_arg(&[]), None);
         let a64 = lines(&[
             "ldr q0, [x0, x8]",
@@ -550,9 +586,9 @@ mod tests {
             "str q0, [x0, x8]",
             "add x8, x8, #0x10",
         ]);
-        assert!(store_to_load(&a64, true).is_empty());
+        assert_eq!(store_to_load(&a64, true), NONE);
         let post_index = lines(&["ldr s0, [x0]", "fmul s0, s0, s1", "str s0, [x0], #4"]);
-        assert!(store_to_load(&post_index, true).is_empty());
+        assert_eq!(store_to_load(&post_index, true), NONE);
     }
 
     #[test]
@@ -584,18 +620,18 @@ mod tests {
     #[test]
     fn a_written_address_register_or_a_call_ends_the_search() {
         let x86 = lines(&["mov (%rdi),%eax", "mov %eax,(%rdi)", "mov 0x8(%rsi),%rdi"]);
-        assert!(store_to_load(&x86, false).is_empty());
+        assert_eq!(store_to_load(&x86, false), NONE);
         let partial = lines(&["mov (%rdi),%eax", "mov %eax,(%rdi)", "mov %cl,%dil"]);
-        assert!(store_to_load(&partial, false).is_empty());
+        assert_eq!(store_to_load(&partial, false), NONE);
         let call = lines(&["mov (%rbx),%eax", "mov %eax,(%rbx)", "call 0x1000"]);
-        assert!(store_to_load(&call, false).is_empty());
+        assert_eq!(store_to_load(&call, false), NONE);
         let a64 = lines(&["ldr w1, [x0]", "str w1, [x0]", "ldr x0, [x2]"]);
-        assert!(store_to_load(&a64, true).is_empty());
+        assert_eq!(store_to_load(&a64, true), NONE);
         // A compare reads its operands only; an address relative to %rip is not followed.
         let cmp = lines(&["mov (%rdi),%eax", "mov %eax,(%rdi)", "cmp %rsi,%rdi"]);
         assert_eq!(store_to_load(&cmp, false), [(1, 0)]);
         let rip = lines(&["mov 0x10(%rip),%eax", "mov %eax,0x10(%rip)"]);
-        assert!(store_to_load(&rip, false).is_empty());
+        assert_eq!(store_to_load(&rip, false), NONE);
     }
 
     #[test]
@@ -625,6 +661,13 @@ mod tests {
         assert_eq!(m("nopw 0x0(%rax,%rax,1)"), None);
         assert_eq!(m("vgatherdps %ymm2,(%rdi,%ymm1,4),%ymm0"), None);
         assert_eq!(m("movsb %ds:(%rsi),%es:(%rdi)"), None);
+        assert_eq!(m("rep stos %rax,%es:(%rdi)"), None);
+        assert!(
+            x86_effect("rep stos %rax,%es:(%rdi)")
+                .writes
+                .contains("rdi")
+        );
+        assert!(x86_effect("mulx %rsi,%rbx,%rcx").writes.contains("rbx"));
         assert_eq!(
             x86_effect("movzbl (%rsi),%r8d").writes,
             BTreeSet::from(["r8".to_string()])
@@ -643,6 +686,6 @@ mod tests {
             aarch64_effect("ldp x3, x4, [sp, #16]!").writes,
             BTreeSet::from(["x3".to_string(), "x4".to_string(), "sp".to_string()])
         );
-        assert!(aarch64_effect("str x3, [sp, #16]").writes.is_empty());
+        assert_eq!(aarch64_effect("str x3, [sp, #16]").writes, BTreeSet::new());
     }
 }

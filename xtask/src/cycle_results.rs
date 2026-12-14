@@ -1258,7 +1258,7 @@ mod tests {
             assert!(probe_passes(p, Some(1.026)));
             assert!(!probe_passes(p, Some(12.003)));
             let lines: Vec<String> = p.asm.lines().map(ToString::to_string).collect();
-            assert!(crate::memdep::store_to_load(&lines, false).is_empty());
+            assert_eq!(crate::memdep::store_to_load(&lines, false), []);
         }
         let e = lacks_corrections(
             Path::new("/opt/llvm-mca"),

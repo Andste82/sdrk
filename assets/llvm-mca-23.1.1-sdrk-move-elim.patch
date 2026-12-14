@@ -1,0 +1,198 @@
+SDRk fix of the register-move elimination of llvm-mca 23.1.1 (decision D3680, 2026-12-14).
+
+Apply in the root of llvm-project-23.1.1.src with `patch -p1`, after
+assets/llvm-mca-23.1.1-sdrk-sched.patch (the two touch different files; the order is the
+one of .devcontainer/Dockerfile and .github/workflows/measure.yml). This patch is engine
+code of the MCA library (llvm/lib/MCA/HardwareUnits/RegisterFile.cpp and its header), not
+numbers of a scheduling model: no model is changed. It is kept apart from the first patch
+so that each can go upstream as a change of its own.
+
+The fault. A register move that the renamer eliminates (`tryEliminateMoveOrSwap`) makes
+its destination an alias of the source: `AliasRegID = <source register>`. A later read of
+the destination (`collectWrites`) resolves the alias to the CURRENT write of the source
+register, and `addRegisterWrite` never clears the aliases that point at a register it
+overwrites. So once the source is written again after the move, a read of the destination
+depends on that new write instead of the value that was moved: the dependency on the moved
+value is lost (the chain through it breaks) or a false dependency on a later write is added
+(the chain lengthens). `removeRegisterWrite` only commits the mappings of the retiring
+register and its sub- and super-registers, so a copy of the write held elsewhere is not
+committed. Only models that eliminate moves are affected; of the models SDRk simulates
+these are `znver3` and `znver4` (general registers of 32 and 64 bits and whole vector
+registers).
+
+The fix. Before a write that is not an eliminated move changes the definition of a
+register, every register that aliases it (or a sub-register; a super-register when the
+write clears the super-registers) takes a copy of the current definition and stops being
+an alias (`materializeAliases`). The same is done before a register becomes the
+destination of an eliminated move, so an alias never follows its target to a new source.
+The sources of both halves of a swap (`xchg`) are resolved before any alias changes, so
+both read the definitions from before the swap. `removeRegisterWrite` commits every
+mapping that holds the retiring write.
+
+Evidence: total cycles of 200 iterations (`-iterations=200`), the release / the release
+with assets/llvm-mca-23.1.1-sdrk-sched.patch / both patches. `alderlake` (no move
+elimination in its model) is the same in all three builds.
+
+| loop | znver3 | znver4 | alderlake |
+| --- | --- | --- | --- |
+| `movaps %xmm1,%xmm0; movups (%rdi),%xmm1; addps %xmm0,%xmm1` | 113 / 113 / 611 | 113 / 113 / 611 | 809 |
+| the same with `vmovaps`, `vmovups`, `vaddps` on `ymm` | 113 / 113 / 611 | 113 / 113 / 611 | 810 |
+| `movq %rax,%rcx; movq (%rdi),%rax; imulq %rcx,%rax` | 210 / 210 / 608 | 210 / 210 / 608 | 807 |
+| the same with `movl`, `imull` (32 bits) | 210 / 210 / 608 | 210 / 210 / 608 | 608 |
+| `addq $1,%rax; movq %rax,%rcx; imulq %rdx,%rax; imulq %rdx,%rax; addq %rcx,%rbx; movq %rbx,%rax` | 1603 / 1603 / 408 | 1603 / 1603 / 408 | 806 |
+| `xchgq %rax,%rcx; imulq %rdx,%rax` | 205 / 205 / 304 | 205 / 205 / 304 | 1003 |
+| the loop of `dot_real_scalar` built for baseline x86-64 (27 instructions, five `movaps`) | 969 / 969 / 4815 | 969 / 969 / 4815 | 5014 |
+| the same loop with the five moves written as `pshufd $0xe4` (not eliminated) | 5015 / 5015 / 5015 | 5015 / 5015 / 5015 | 5014 |
+
+The first four loops carry the chain of the add or the multiply (3 cycles per iteration)
+through the moved value; with the release the add or multiply reads the load that
+overwrites the source after the move, and the chain is lost. The fifth lengthens the chain instead (8.0 cycles per iteration instead of
+2.0). With the fix the loops of `dot_real_scalar` take one cycle less per eliminated move
+on the chain than the form without elimination, as on hardware with move elimination.
+Loops that write the source of a move only through the move itself, as
+`imulq %rbx,%rax; movq %rax,%rcx; imulq %rbx,%rcx; movq %rcx,%rax`, give the same cycles in
+all three builds.
+
+Guard: `cargo measure` and `cargo xtask results repro` refuse a build that fails a probe
+(xtask/src/cycle_results.rs): the `movaps` loop and the `movq` loop above on `znver3`,
+about 3.0 cycles per iteration over 1000 iterations (0.51 and 1.01 without this patch).
+The rewrite of the moves in loop paths on `znver3` and `znver4` (`keep_move_dependencies`
+in xtask/src/mca.rs, D42, D52, D3660) stays as a check: with this patch the form as
+compiled lies in its range and is taken.
+
+Upstream: LLVM's main branch has no such change and no issue reports the fault (checked
+2026-12-14).
+
+--- a/llvm/include/llvm/MCA/HardwareUnits/RegisterFile.h
++++ b/llvm/include/llvm/MCA/HardwareUnits/RegisterFile.h
+@@ -161,7 +161,10 @@
+   // Field `AliasRegID` is set by writes from register moves that have been
+   // eliminated at register renaming stage. A move eliminated at register
+   // renaming stage is effectively bypassed, and its write aliases the source
+-  // register definition.
++  // register definition. The alias names the source register, so it is only
++  // valid while the definition of that register is unchanged: a later write
++  // of the source register first gives every alias of it a copy of the old
++  // definition (see `materializeAliases`).
+   struct RegisterRenamingInfo {
+     IndexPlusCostPairTy IndexPlusCost;
+     MCPhysReg RenameAs;
+@@ -222,6 +225,13 @@
+   void freePhysRegs(const RegisterRenamingInfo &Entry,
+                     MutableArrayRef<unsigned> FreedPhysRegs);
+ 
++  // A register that aliases RegID (field `AliasRegID`, set by an eliminated
++  // move) reads the definition that RegID holds now. Before that definition
++  // changes, every such alias takes a copy of it and stops being an alias.
++  // The aliases of the sub-registers of RegID are handled too, and those of
++  // its super-registers when AlsoSuperRegs is set.
++  void materializeAliases(MCPhysReg RegID, bool AlsoSuperRegs);
++
+   // Create an instance of RegisterMappingTracker for every register file
+   // specified by the processor model.
+   // If no register file is specified, then this method creates a default
+--- a/llvm/lib/MCA/HardwareUnits/RegisterFile.cpp
++++ b/llvm/lib/MCA/HardwareUnits/RegisterFile.cpp
+@@ -307,6 +307,11 @@
+       }
+     }
+ 
++    // The definition of RegID (and of its super-registers if they are
++    // cleared) changes: registers that alias it through an eliminated move
++    // keep the definition they read so far.
++    materializeAliases(RegID, WS.clearsSuperRegisters());
++
+     // Update the mapping for register RegID including its sub-registers.
+     RegisterMappings[RegID].first = Write;
+     RegisterMappings[RegID].second.AliasRegID = 0U;
+@@ -368,23 +373,26 @@
+   if (ShouldFreePhysRegs)
+     freePhysRegs(RegisterMappings[RegID].second, FreedPhysRegs);
+ 
+-  WriteRef &WR = RegisterMappings[RegID].first;
+-  if (WR.getWriteState() == &WS)
+-    WR.commit();
+-
+-  for (MCPhysReg I : MRI.subregs(RegID)) {
+-    WriteRef &OtherWR = RegisterMappings[I].first;
++  // Besides RegID, its sub-registers and its super-registers, a copy of this
++  // write may be held by any register that aliased RegID through an
++  // eliminated move (see materializeAliases).
++  for (RegisterMapping &RM : RegisterMappings) {
++    WriteRef &OtherWR = RM.first;
+     if (OtherWR.getWriteState() == &WS)
+       OtherWR.commit();
+   }
++}
+ 
+-  if (!WS.clearsSuperRegisters())
+-    return;
+-
+-  for (MCPhysReg I : MRI.superregs(RegID)) {
+-    WriteRef &OtherWR = RegisterMappings[I].first;
+-    if (OtherWR.getWriteState() == &WS)
+-      OtherWR.commit();
++void RegisterFile::materializeAliases(MCPhysReg RegID, bool AlsoSuperRegs) {
++  for (RegisterMapping &RM : RegisterMappings) {
++    MCPhysReg Target = RM.second.AliasRegID;
++    if (!Target)
++      continue;
++    if (!MRI.isSubRegisterEq(RegID, Target) &&
++        !(AlsoSuperRegs && MRI.isSuperRegister(RegID, Target)))
++      continue;
++    RM.first = RegisterMappings[Target].first;
++    RM.second.AliasRegID = 0U;
+   }
+ }
+ 
+@@ -460,24 +468,42 @@
+       return false;
+   }
+ 
++  // Resolve the sources of all writes before any alias changes, so that the
++  // two halves of a swap both read the definitions from before it.
++  MCPhysReg AliasedRegs[2];
++  for (size_t I = 0, E = Writes.size(); I < E; ++I) {
++    const ReadState &RS = Reads[I];
++    const RegisterRenamingInfo &RRIFrom =
++        RegisterMappings[RS.getRegisterID()].second;
++    MCPhysReg AliasedReg =
++        RRIFrom.RenameAs ? RRIFrom.RenameAs : RS.getRegisterID();
++    const RegisterRenamingInfo &RMAlias = RegisterMappings[AliasedReg].second;
++    if (RMAlias.AliasRegID)
++      AliasedReg = RMAlias.AliasRegID;
++    AliasedRegs[I] = AliasedReg;
++  }
++
++  // Registers that alias a destination must not follow it to its new source:
++  // they keep the definition that the destination holds now. This also keeps
++  // every alias pointing at a register whose own definition it reads.
++  for (const WriteState &WS : Writes) {
++    const RegisterRenamingInfo &RRITo =
++        RegisterMappings[WS.getRegisterID()].second;
++    materializeAliases(RRITo.RenameAs ? RRITo.RenameAs : WS.getRegisterID(),
++                       /*AlsoSuperRegs=*/true);
++  }
++
+   for (size_t I = 0, E = Writes.size(); I < E; ++I) {
+     ReadState &RS = Reads[I];
+     WriteState &WS = Writes[E - (I + 1)];
+ 
+-    const RegisterMapping &RMFrom = RegisterMappings[RS.getRegisterID()];
+     const RegisterMapping &RMTo = RegisterMappings[WS.getRegisterID()];
+-    const RegisterRenamingInfo &RRIFrom = RMFrom.second;
+     const RegisterRenamingInfo &RRITo = RMTo.second;
+ 
+     // Construct an alias.
+-    MCPhysReg AliasedReg =
+-        RRIFrom.RenameAs ? RRIFrom.RenameAs : RS.getRegisterID();
++    MCPhysReg AliasedReg = AliasedRegs[I];
+     MCPhysReg AliasReg = RRITo.RenameAs ? RRITo.RenameAs : WS.getRegisterID();
+ 
+-    const RegisterRenamingInfo &RMAlias = RegisterMappings[AliasedReg].second;
+-    if (RMAlias.AliasRegID)
+-      AliasedReg = RMAlias.AliasRegID;
+-
+     RegisterMappings[AliasReg].second.AliasRegID = AliasedReg;
+     for (MCPhysReg I :
+          make_filter_range(MRI.subregs(AliasReg), isNonArtificial(MRI)))

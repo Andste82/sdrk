@@ -106,7 +106,9 @@ fn gains_level(
 /// that the side of a branch that returns it stays a branch. On x86-64 through
 /// [`core::hint::black_box`]: the value goes through the stack only when the limit binds (an
 /// empty `asm!` block in a register until O9, D3647; `agc` at `avx2` 7.41 / 16.55 against
-/// 15.19 / 16.51 cycles per sample, the other x86 levels within 0.4 %). On AArch64 the empty
+/// 15.19 / 16.51 cycles per sample, the other x86 levels within 0.4 %; the 7.41 on `znver3` was
+/// the lost dependency of an eliminated `vmovaps` on the chain of the gain, corrected by D3660
+/// of O10 to 15.36, against which the run-time build takes 15.46). On AArch64 the empty
 /// `asm!` block in a `v` register stays (open item IDOC-1, D3647): `black_box` cost 22.31 /
 /// 13.41 against 21.99 / 13.11 cycles per sample on `cortex-a72` / `cortex-a76` (CI run
 /// 49164156615, +1.5 % / +2.2 %), the value itself, which LLVM turns into a select on the chain

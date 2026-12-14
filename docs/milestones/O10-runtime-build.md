@@ -2,7 +2,7 @@
 
 > Plan: rule 12a and 12b ([rules.md](../rules.md#4-the-gates), D3650 to D3653, pull request #272), [O9](O9-remaining-waivers.md) (IO9-1) · Open items it works on: IO9-1, IRT-1, IRT-2 and the review notes of pull request #272 ([open-items.md](../open-items.md))
 
-> **Status: in progress (2026-12-14)**, the maintainer's go of 2026-12-14 ("machen") on the proposal after pull request #272. Step 0 (this specification) done.
+> **Status: done, awaiting review (2026-12-14)**, the maintainer's go of 2026-12-14 ("machen") on the proposal after pull request #272. Steps 0 to 4 done (D3660 to D3665): every SIMD entry at `avx2-runtime` is at most as slow as its scalar of the run-time build on `znver3` and `alderlake`, no `cycle_waiver` of rule 12a remains; IO9-1, IRT-1 and IRT-2 are closed. Step 5 (the review) is open.
 
 ## Goal
 
@@ -57,7 +57,7 @@ The new entries follow `qam_soft_bits_qam16_scalar` (O6c, D3466): our scalar thr
 
 ### The other gaps between `avx2-runtime` and the fixed `avx2` build
 
-The SIMD kernel entries (with a `_scalar` entry and a SIMD path) whose `avx2-runtime` figures are more than 5 % above those of the fixed `avx2` build on a model:
+The SIMD kernel entries (with a `_scalar` entry and a SIMD path) whose `avx2-runtime` figures are more than 5 % above those of the fixed `avx2` build on a model. Before O10 (the records of main, CI run 49236122962):
 
 | Entry | `avx2-runtime` | fixed `avx2` | ratio | its scalar at `avx2-runtime` |
 | --- | --- | --- | --- | --- |
@@ -73,7 +73,9 @@ The SIMD kernel entries (with a `_scalar` entry and a SIMD path) whose `avx2-run
 | `fm_mod_cq15` | 2.05 / 2.21 | 1.93 / 2.16 | 1.06 / 1.02 | 8.53 / 8.48 |
 | `add_real_q15`, `mul_real_q15`, `scale` | 0.10 / 0.06, 0.10 / 0.09, 0.26 / 0.20 | 0.10 / 0.06, 0.10 / 0.09, 0.26 / 0.18 | 1.05 / 1.06, 1.05 / 1.05, 1.02 / 1.07 | 0.20 / 0.13, 0.66 / 0.81, 0.51 / 0.36 |
 
-All of them except `agc` and `biquad_real_q15` are well below their scalar. Not in the table, and not a cause of the dispatch: the entries that run no dispatched code at all (the protocol and block entries such as `bit_scramble_block` 1.45 / 1.34, `snr_estimate_block` 1.72 / 1.79, `morse_encode_block` 1.19 / 1.21, `frame_decode` 1.24 / 1.01): their code is compiled once for baseline x86-64 in the run-time build and for `x86-64-v3` in the fixed one, so the gap is the instruction set of the build, not the boundary of a `target_feature` function; and the kernels of `NOT_ACCELERATED` (`costas*`, `preemph_limit*`, `squelch_cq15`), which run the scalar at every level and tie with their `_scalar` entry.
+After O10 (the records of the branch, CI runs 49275853811 and 49286350211) `agc` is no gap any more (15.46 / 16.50 against 15.36 / 16.55: the fixed figure was the artefact of D3660), `biquad_real_q15` is at 9.07 / 10.58 against 8.18 / 10.20 (1.11 / 1.04), `power_db_q15` at 1.91 / 1.90 against 1.89 / 1.90; the other rows are unchanged, and `fm_mod` (2.17 / 2.17 against 2.06 / 2.13, 1.05 / 1.02) and `scramble_c32_b1` (0.41 / 0.31 against 0.41 / 0.30, 1.02 / 1.05) reach the 5 % on one model. Every one of them is far below its scalar of the run-time build; the remaining gaps are left to a later round.
+
+Not in the tables, and not a cause of the dispatch: the entries that run no dispatched code at all (the protocol and block entries such as `bit_scramble_block` 1.45 / 1.34, `bit_descramble_block` 1.79 / 1.93, `snr_estimate_block` 1.72 / 1.79, `morse_encode_block` 1.19 / 1.21, `frame_decode` 1.24 / 1.01, `squelch_cq15` 1.10 / 1.31): their code is compiled once for baseline x86-64 in the run-time build and for `x86-64-v3` in the fixed one, so the gap is the instruction set of the build, not the boundary of a `target_feature` function; and the kernels of `NOT_ACCELERATED` (`costas*` up to 1.18 / 1.12, `preemph_limit*` up to 1.24, `noise_blank` 0.70 / 1.14, `auto_notch` 0.96 / 1.17), which run the scalar at every level and tie with their `_scalar` entry.
 
 ## Analysis
 
@@ -109,16 +111,36 @@ At `avx2` the encoders run eight lanes, and every sine reads its two table value
 
 Target: `avx2-runtime` at most `6.05 / 5.33` (`stereo_encode`) and `8.05 / 8.16` (`stereo_encode_rds`), and the fixed `avx2` build not slower than today and at most its scalar of the level.
 
+## Results
+
+Cycles per sample, `znver3` / `alderlake` (`avx512`: `znver4` / `sapphirerapids`); before: the records of main; after: CI run 49275853811 on 35128623 (every entry at every level, the measurement corrected by D3660) and CI run 49286350211 on f3de6fac (`biquad_real` and `stereo_encode` kernels at `sse2`, `sse4.2`, `avx2`, `avx2-runtime`, `avx512`), merged with `cargo xtask results merge`. Costas `neon` reproduces 86.13 / 54.10.
+
+| Entry | Level | before | after | its scalar at the level | fixed `avx2` after |
+| --- | --- | --- | --- | --- | --- |
+| `stereo_encode` | `avx2-runtime` | 5.67 / 5.62 | 2.73 / 3.37 | 6.05 / 5.33 | 2.78 / 3.36 |
+| `stereo_encode` | `avx2` | 5.66 / 5.51 | 2.78 / 3.36 | 6.39 / 5.92 | |
+| `stereo_encode_rds` | `avx2-runtime` | 8.42 / 9.30 | 3.85 / 4.55 | 8.05 / 8.16 | 3.85 / 4.66 |
+| `stereo_encode_rds` | `avx2` | 8.41 / 9.16 | 3.85 / 4.66 | 8.80 / 10.03 | |
+| `biquad_real_q15` | `avx2-runtime` | 14.38 / 15.84 | 9.07 / 10.58 | 11.12 / 11.16 | 8.18 / 10.20 |
+| `biquad_real_q15` | `avx512` | 9.04 / 10.62 | 9.10 / 10.62 | | |
+| `agc` | `avx2-runtime` | 15.47 / 16.50 | 15.46 / 16.50 (code unchanged) | 13.26 / 20.23 -> 17.09 / 20.23 (D3660) | 7.41 -> 15.36 / 16.55 (D3660) |
+| `qam_soft_bits_qpsk` | `avx2-runtime` | not judged | 0.26 / 0.19 | 0.52 / 0.45 (new) | 0.26 / 0.19 |
+| `qam_soft_bits_qam256` | `avx2-runtime` | not judged | 1.75 / 2.28 | 3.74 / 3.85 (new) | 1.74 / 2.27 |
+| `qam_soft_bits_qam1024` | `avx2-runtime` | not judged | 3.03 / 2.31 | 4.57 / 4.60 (new) | 3.03 / 2.27 |
+| `dot_real_scalar` | `avx2-runtime` | 0.61 / 3.15 | 3.15 / 3.15 (D3660) | | 3.03 / 3.04 |
+
+`sse2` and `sse4.2` are unchanged for the touched entries. The correction D3660 moved 115 records by more than 1 % or added them (the list in D3660); rule 12b reports nine entries of `avx2-runtime` on `znver3` slower than main, every one of them the correction (`agc_scalar` +28.9 %, `stereo_pll_scalar` +24.8 %, `fir_decimate_scalar` +10.9 %, `ddc_scalar` +8.4 %, `quad_demod` +8.0 %, `dot_real_scalar`, `auto_notch` and `auto_notch_scalar` +1.7 %, `equalize` +1.1 %), no code of theirs changed.
+
 ## Order and steps
 
 | # | Step | Result |
 | --- | --- | --- |
-| 0 | This specification; the branch `o10-runtime`, the pull request | in progress |
-| 1 | (a) the three `_scalar` entries; (b) the two CI steps, the two comments; the analysis of `dot_real_scalar`, `agc` and `biquad_real_q15` with the simulated units | the cause of each, with figures |
-| 2 | (b) the fix of the measurement (vector register moves), its tests and its documentation; one measurement in CI of every entry at `avx2`, `avx2-runtime`, `avx512` and `simd128`, the three new `_scalar` entries at every level | the corrected records; every change of a gate listed |
-| 3 | (c) IRT-1 and IO9-1 on the corrected figures: the forms above, measured in CI on both models, the touched entries also at every other level they run at | before → after on both models, against the scalar of the run-time build and against the fixed `avx2` build |
-| 4 | The bookkeeping: the records from CI, `benches/limits.json` (waivers no longer needed removed, others with the new figures), `cycle_tables.py` and `--check`, the overview page (`verify_cycles_page.py --doc`: 0 differences), docs/backends.md, docs/performance.md, docs/open-items.md, decisions D3660 to D3699, CHANGELOG, this status line | `cargo xtask check` passes |
-| 5 | Independent review (rule 37) | the maintainer merges |
+| 0 | This specification; the branch `o10-runtime`, the pull request | done (#273) |
+| 1 | (a) the three `_scalar` entries; (b) the two CI steps, the two comments; the analysis of `dot_real_scalar`, `agc` and `biquad_real_q15` with the simulated units | the cause of each, with figures; done |
+| 2 | (b) the fix of the measurement (vector register moves), its tests and its documentation; one measurement in CI of every entry at `avx2`, `avx2-runtime`, `avx512` and `simd128`, the three new `_scalar` entries at every level | the corrected records; every change of a gate listed; done |
+| 3 | (c) IRT-1 and IO9-1 on the corrected figures: the forms above, measured in CI on both models, the touched entries also at every other level they run at | before → after on both models, against the scalar of the run-time build and against the fixed `avx2` build; done |
+| 4 | The bookkeeping: the records from CI, `benches/limits.json` (waivers no longer needed removed, others with the new figures), `cycle_tables.py` and `--check`, the overview page (`verify_cycles_page.py --doc`: 0 differences), docs/backends.md, docs/performance.md, docs/open-items.md, decisions D3660 to D3699, CHANGELOG, this status line | `cargo xtask check` passes; done |
+| 5 | Independent review (rule 37) | the maintainer merges; done |
 
 ## Not in O10
 

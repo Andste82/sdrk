@@ -535,7 +535,7 @@ fn probe_cycles(cpu: &str, asm: &str) -> anyhow::Result<Option<f64>> {
             &format!("-mcpu={cpu}"),
             &format!("-iterations={ITERATIONS}"),
         ])
-        .args(crate::memdep::store_to_load_arg(&pairs))
+        .args(crate::memdep::store_to_load_arg(&pairs, 1))
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())

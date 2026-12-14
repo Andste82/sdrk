@@ -58,10 +58,20 @@ across the back edge) to the same address expression while no instruction in bet
 writes one of its address registers, and passes the pairs to every simulation
 (`simulate_block` in xtask/src/mca.rs).
 
+Evidence (CI run 49408879806, the three patches, 1000 iterations, cycles per iteration):
+`vmovss (%rdi),%xmm0; vmulss %xmm1,%xmm0,%xmm0; vmovss %xmm0,(%rdi)` with
+`-store-to-load=2:0` takes 11.004 on `znver3` and 11.015 on `alderlake` (the latencies of the
+load and the multiply, 8 + 3 and 7 + 4; without the option 1.01 and 0.69, with
+`-noalias=false` 12.0 and 23.0); `ldr s0, [x0]; fmul s0, s0, s1; str s0, [x0]` with
+`-store-to-load=2:0` 9.004 on `cortex-a72` (5 + 4; without the option 1.01); the in-place
+streaming loop `vmovups (%rdi),%ymm0; vmulps %ymm1,%ymm0,%ymm0; vmovups %ymm0,(%rdi);
+addq $32,%rdi`, which has no pair, 1.014 on `znver3` and 1.026 on `alderlake` (with
+`-noalias=false` 12.0 and 24.0).
+
 Guard: `cargo measure` and `cargo xtask results repro` refuse a build that fails a probe
-(xtask/src/cycle_results.rs): a chain through a store and the load of the next
-iteration must take its latency, and an in-place streaming loop must not wait for its
-stores. A build without this patch rejects the option and fails the first probe.
+(xtask/src/cycle_results.rs): these five loops, through the pairing of
+xtask/src/memdep.rs. A build without this patch rejects the option and fails the three
+chains with the name of this file.
 
 --- a/llvm/include/llvm/MCA/Instruction.h
 +++ b/llvm/include/llvm/MCA/Instruction.h

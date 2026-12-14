@@ -374,7 +374,7 @@ mod tests {
       "a_scalar": {
         "neon": { "status": "dev", "waiver": "slow; open item I20-1 in docs/open-items.md" },
         "sse2": { "status": "release", "accuracy_waiver": "the reference computes in f64" },
-        "avx2": { "status": "info", "waiver": "information, open item X9-9" },
+        "avx2": { "status": "info", "info_reason": "information, open item X9-9" },
         "simd128": { "status": "release" }
       },
       "b": { "avx2": { "status": "dev", "waiver": "see issue #71" } }

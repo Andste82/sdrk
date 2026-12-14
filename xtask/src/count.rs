@@ -50,8 +50,8 @@ pub enum Status {
     Release,
     /// Under development: within [`Caps::dev`].
     Dev,
-    /// Reported, never judged: the comparison is not valid for this level (the `waiver` text
-    /// says why).
+    /// Reported, never judged: the comparison is not valid for this level (the `info_reason`
+    /// text says why, D3670).
     Info,
 }
 
@@ -60,7 +60,11 @@ pub enum Status {
 pub struct Limit {
     /// The state.
     pub status: Status,
-    /// If present, a cycle ratio above the limit is reported as waived: the text names
+    /// Why an `info` entry is information and not judged (D3670): no fair library at the level,
+    /// a scalar entry at a SIMD level, a block or a workload, a kernel without SIMD code. Every
+    /// `info` entry has one, and only an `info` entry: it is no waiver, there is nothing to wave.
+    pub info_reason: Option<String>,
+    /// Only on a `release` or `dev` entry (D3670). If present, a cycle ratio above the limit is reported as waived: the text names
     /// the open item in `docs/open-items.md` that tracks it. A waiver never hides the numbers,
     /// and it never covers the accuracy.
     pub waiver: Option<String>,
@@ -93,12 +97,37 @@ impl Limit {
     pub const fn release() -> Self {
         Limit {
             status: Status::Release,
+            info_reason: None,
             waiver: None,
             accuracy_waiver: None,
             accuracy_trade: None,
             contract_trade: None,
             slower_because: None,
         }
+    }
+}
+
+/// The reason of an `info` entry is information, not a waiver (D3670): every `info` entry has an
+/// `info_reason`, so that no entry becomes `info` without saying why, and no `waiver`; a `release`
+/// or `dev` entry has no `info_reason`, so that a waiver stays a real exception.
+fn check_info_reason(
+    kernel: &str,
+    level: &str,
+    status: Status,
+    info_reason: bool,
+    waiver: bool,
+) -> anyhow::Result<()> {
+    match (status, info_reason, waiver) {
+        (Status::Info, false, _) => bail!(
+            "limits.json: `{kernel}.{level}`: an `info` entry needs an `info_reason` that says why it is not judged (D3670)"
+        ),
+        (Status::Info, true, true) => bail!(
+            "limits.json: `{kernel}.{level}`: an `info` entry is not judged and has no `waiver`; its reason is its `info_reason` (D3670)"
+        ),
+        (Status::Release | Status::Dev, true, _) => bail!(
+            "limits.json: `{kernel}.{level}`: an `info_reason` is only for an `info` entry; a `release` or `dev` entry states an exception as a `waiver` (D3670)"
+        ),
+        _ => Ok(()),
     }
 }
 
@@ -112,13 +141,16 @@ pub struct Limits {
 
 impl Limits {
     /// Parses the file: `{ "_limits": { "release": 1.10, ... }, "<kernel>": { "<level>": {
-    /// "status": "release" | "dev" | "info", "waiver": "<text>", "accuracy_waiver": "<text>",
+    /// "status": "release" | "dev" | "info", "info_reason": "<text>", "waiver": "<text>",
+    /// "accuracy_waiver": "<text>",
     /// "accuracy_trade": "<text>", "contract_trade": "<text>", "slower_because": "<kind>: <text>"
     /// } } }`.
     /// Other keys starting with `_` are comments.
     ///
     /// # Errors
-    /// Invalid JSON, an unknown status, or a cap that is not a positive number.
+    /// Invalid JSON, an unknown status, a cap that is not a positive number, an `info` entry
+    /// without an `info_reason` or with a `waiver`, or an `info_reason` on a `release` or `dev`
+    /// entry (D3670).
     pub fn parse(text: &str) -> anyhow::Result<Limits> {
         let value: Value = serde_json::from_str(text).context("limits.json is not valid JSON")?;
         let Some(kernels) = value.as_object() else {
@@ -167,11 +199,20 @@ impl Limits {
                     );
                 }
                 let text = |key: &str| entry.get(key).and_then(Value::as_str).map(str::to_string);
+                let (info_reason, waiver) = (text("info_reason"), text("waiver"));
+                check_info_reason(
+                    kernel,
+                    level,
+                    status,
+                    info_reason.is_some(),
+                    waiver.is_some(),
+                )?;
                 per_level.insert(
                     level.clone(),
                     Limit {
                         status,
-                        waiver: text("waiver"),
+                        info_reason,
+                        waiver,
                         accuracy_waiver: text("accuracy_waiver"),
                         accuracy_trade: text("accuracy_trade"),
                         contract_trade: text("contract_trade"),
@@ -350,6 +391,26 @@ mod tests {
         assert_eq!(l.get("k", "avx2").map(|x| x.status), Some(Status::Release));
         assert!(Limits::parse(r#"{ "_limits": { "release": 0 } }"#).is_err());
         assert!(Limits::parse(r#"{ "_limits": { "fast": 1.0 } }"#).is_err());
+    }
+
+    #[test]
+    fn the_reason_of_an_info_entry_is_its_info_reason_not_a_waiver() {
+        let parse = |e: &str| Limits::parse(&format!(r#"{{ "k": {{ "avx2": {e} }} }}"#));
+        let l = parse(r#"{ "status": "info", "info_reason": "no fair library" }"#).unwrap();
+        let k = l.get("k", "avx2").unwrap();
+        assert_eq!(k.info_reason.as_deref(), Some("no fair library"));
+        assert_eq!(k.waiver, None);
+        assert!(parse(r#"{ "status": "dev", "waiver": "open item I1-1" }"#).is_ok());
+        // Every `info` entry says why, and no `info` entry has a waiver (D3670).
+        for bad in [
+            r#"{ "status": "info" }"#,
+            r#"{ "status": "info", "waiver": "no fair library" }"#,
+            r#"{ "status": "info", "info_reason": "x", "waiver": "y" }"#,
+            r#"{ "status": "release", "info_reason": "x" }"#,
+            r#"{ "status": "dev", "info_reason": "x", "waiver": "open item I1-1" }"#,
+        ] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

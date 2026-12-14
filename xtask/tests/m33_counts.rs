@@ -39,10 +39,10 @@ fn the_limits_file_lists_the_noise_reduction_kernels_as_information_at_every_lev
             let entry = &limits[kernel][level];
             assert_eq!(entry["status"].as_str(), Some("info"), "{kernel}/{level}");
             assert!(
-                entry["waiver"]
+                entry["info_reason"]
                     .as_str()
                     .is_some_and(|w| w.contains("not accelerated")),
-                "{kernel}/{level} has no waiver text"
+                "{kernel}/{level} has no info_reason"
             );
         }
     }

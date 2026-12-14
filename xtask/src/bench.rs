@@ -312,16 +312,16 @@ pub enum Family {
     /// `gauss_noise` (M48): liquid-dsp's `crandnf` and `randnf` over libc `rand()`
     /// (`benches/refs/liquid-randn.c`), which do other work than the contract (`f32` Box–Muller,
     /// no PCG32, no random access, no bit-exact sequence): the comparison as information (`info`
-    /// with the waiver "reference does different work" at every level), our scalar beside it.
+    /// with the `info_reason` "reference does different work" at every level), our scalar beside it.
     LiquidDifferentWork,
     /// `gauss_noise_c32_fastnoise`, `gauss_noise_f32_fastnoise` (M48): our `gauss_noise` against
     /// the work loop of GNU Radio's `fastnoise_source_c` / `_f` (`benches/refs/gr-fastnoise.c`),
-    /// which copies one value of a precomputed pool per sample (`info` with the waiver "reference
+    /// which copies one value of a precomputed pool per sample (`info` with the `info_reason` "reference
     /// does less work" at every level). Not measured at a level with run-time detection, whose
     /// kernel entry is judged against the fixed level.
     GaussNoiseFastnoise,
     /// `gauss_noise_f32_ziggurat` (M48): our `gauss_noise` against `rand_distr`'s `StandardNormal`
-    /// (Ziggurat, rejection sampling) as `f32` (`info` with the waiver "reference does different
+    /// (Ziggurat, rejection sampling) as `f32` (`info` with the `info_reason` "reference does different
     /// work" at every level); not measured at a level with run-time detection.
     GaussNoiseZiggurat,
     /// `scramble_cq15_b2`, `scramble_cq15_b8` (M49 §5): our kernel through the facade against the
@@ -330,7 +330,7 @@ pub enum Family {
     ScrambleCmsis,
     /// `scramble_c32_b2_dvbs2` (M49 §5): our `scramble` at `bits = 2` against the per-symbol
     /// switch on `R_n` of GNU Radio's `dvbs2_physical_cc` (`benches/refs/gr-dvbs2-plscramble.c`;
-    /// `info` with the waiver "reference does different work" at every level). Not measured at a
+    /// `info` with the `info_reason` "reference does different work" at every level). Not measured at a
     /// level with run-time detection, whose kernel entry is judged against the fixed level.
     ScrambleDvbs2,
     /// `real_to_complex` of `C32`: liquid-dsp's `firhilbf` with its SIMD dot product; at `sse2`
@@ -4144,7 +4144,7 @@ mod tests {
                     continue;
                 };
                 if limit.status == Status::Info {
-                    assert!(limit.waiver.is_some(), "{name} at {}", p.level);
+                    assert!(limit.info_reason.is_some(), "{name} at {}", p.level);
                 }
             }
         }
@@ -4221,7 +4221,7 @@ mod tests {
         assert!(eq_scalar.family.measured_at(plan("avx2-runtime")));
         assert!(scalar.family.measured_at(plan("avx2-runtime")));
         // Every level of the four entries is listed in `benches/limits.json`, the ones that are
-        // not judged with a waiver.
+        // not judged with an `info_reason`.
         let limits = Limits::parse(include_str!("../../benches/limits.json")).unwrap();
         for name in [
             "dot_complex",
@@ -4242,7 +4242,7 @@ mod tests {
                     continue;
                 };
                 if limit.status == Status::Info {
-                    assert!(limit.waiver.is_some(), "{name} at {}", p.level);
+                    assert!(limit.info_reason.is_some(), "{name} at {}", p.level);
                 }
             }
         }
@@ -4293,7 +4293,7 @@ mod tests {
                         p.level
                     );
                     if let Some(limit) = limit.filter(|l| l.status == Status::Info) {
-                        assert!(limit.waiver.is_some(), "{} at {}", spec.name, p.level);
+                        assert!(limit.info_reason.is_some(), "{} at {}", spec.name, p.level);
                     }
                 }
             }
@@ -4341,7 +4341,7 @@ mod tests {
                     p.level
                 );
                 if let Some(limit) = limit.filter(|l| l.status == Status::Info) {
-                    assert!(limit.waiver.is_some(), "{name} at {}", p.level);
+                    assert!(limit.info_reason.is_some(), "{name} at {}", p.level);
                 }
             }
         }
@@ -4422,7 +4422,7 @@ mod tests {
             assert_eq!(limit.status, Status::Info, "at {level}");
             assert!(
                 limit
-                    .waiver
+                    .info_reason
                     .as_deref()
                     .is_some_and(|w| w.contains("reference does different work"))
             );
@@ -4513,8 +4513,9 @@ mod tests {
                 assert_eq!(limit.status, want, "{name} at {level}");
                 assert!(
                     !limit
-                        .waiver
+                        .info_reason
                         .as_deref()
+                        .or(limit.waiver.as_deref())
                         .is_some_and(|w| w.contains("reference does less work")),
                     "{name} at {level}"
                 );
@@ -4522,7 +4523,7 @@ mod tests {
         }
         // `CQ15` at `bits = 8` stays information: CMSIS-DSP truncates to Q3.13 (D2092), on the
         // proxy as well; the scalar entry at the SIMD levels is information by D3409, which its
-        // waiver names.
+        // `info_reason` names.
         for name in ["scramble_cq15_b8", "scramble_cq15_b8_scalar"] {
             for level in [
                 "sse2",
@@ -4544,7 +4545,10 @@ mod tests {
                     "reference does less work"
                 };
                 assert!(
-                    limit.waiver.as_deref().is_some_and(|w| w.contains(reason)),
+                    limit
+                        .info_reason
+                        .as_deref()
+                        .is_some_and(|w| w.contains(reason)),
                     "{name} at {level}"
                 );
             }
@@ -4645,7 +4649,7 @@ mod tests {
                 // block, which no library has; the run-time-detection build too, judged against
                 // the library of the `avx2` record as every level (D2764).
                 assert_eq!(limit.status, Status::Info, "{name} at {}", p.level);
-                assert!(limit.waiver.is_some(), "{name} at {}", p.level);
+                assert!(limit.info_reason.is_some(), "{name} at {}", p.level);
             }
         }
     }

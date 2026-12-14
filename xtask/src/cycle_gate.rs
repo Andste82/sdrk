@@ -77,7 +77,7 @@
 //! so the scalar code is never what runs there: at a level that measures SIMD code
 //! ([`crate::bench::simd_level`]) a scalar entry (`<kernel>_scalar`,
 //! [`crate::bench::is_scalar_entry`]) against its library is measured and shown, but not judged.
-//! Its entry in `benches/limits.json` must be `info` there, with the reason as its `waiver` and
+//! Its entry in `benches/limits.json` must be `info` there, with the reason as its `info_reason` and
 //! without an `accuracy_waiver` ([`check_scalar_information`]). The scalar code serves as the
 //! gate of the SIMD paths there (D321, [`judge_scalars`], unchanged) and is judged on the
 //! microcontroller proxy `scalar-a72` (D3410): AArch64 without the vectorizers on `cortex-a72`
@@ -170,7 +170,7 @@ pub fn check_scalar_information(limits: &Limits) -> Vec<Finding> {
                 path: path.clone(),
                 line: 0,
                 message: format!(
-                    "`{entry}` at `{level}` {}: a scalar entry at a SIMD level is information, not judged ({SCALAR_INFORMATION_DECISION}; it is judged on the proxy `scalar-a72`); make it `info` with the reason as its `waiver`",
+                    "`{entry}` at `{level}` {}: a scalar entry at a SIMD level is information, not judged ({SCALAR_INFORMATION_DECISION}; it is judged on the proxy `scalar-a72`); make it `info` with the reason as its `info_reason` (D3670)",
                     wrong.join(" and ")
                 ),
             });
@@ -2205,10 +2205,22 @@ mod tests {
         r
     }
 
+    /// The status `info` with its `info_reason` (D3670), in place of a quoted status.
+    const INFO: &str = r#""info", "info_reason": "x""#;
+
     fn limits_with(entry: &str) -> String {
         format!(
             r#"{{"_limits": {{"release": 1.1, "dev": 1.5, "warn": 1.1, "goal": 1.0}}, {entry}}}"#
         )
+    }
+
+    /// A status as JSON, `info` with its `info_reason`.
+    fn quoted(status: &str) -> String {
+        if status == "info" {
+            INFO.to_string()
+        } else {
+            format!("\"{status}\"")
+        }
     }
 
     fn gate(r: &Results, limits: &str) -> Gate {
@@ -2251,11 +2263,11 @@ mod tests {
             1
         );
         assert_eq!(
-            findings(r#""mag_scalar": {"neon": {"status": "info", "waiver": "D3409", "accuracy_waiver": "x"}}"#).len(),
+            findings(r#""mag_scalar": {"neon": {"status": "info", "info_reason": "D3409", "accuracy_waiver": "x"}}"#).len(),
             1
         );
         for ok in [
-            r#""mag_scalar": {"neon": {"status": "info", "waiver": "D3409"}}"#,
+            r#""mag_scalar": {"neon": {"status": "info", "info_reason": "D3409"}}"#,
             r#""mag_scalar": {"scalar-a72": {"status": "release"}}"#,
             r#""mag_q15": {"simd128": {"status": "release"}}"#,
             r#""crc32": {"avx2": {"status": "release"}}"#,
@@ -2277,7 +2289,7 @@ mod tests {
         // A scalar entry at a SIMD level is not judged.
         let g = gate(
             &slow("mag_scalar", "avx2"),
-            &limits_with(r#""mag_scalar": {"avx2": {"status": "info", "waiver": "D3409"}}"#),
+            &limits_with(r#""mag_scalar": {"avx2": {"status": "info", "info_reason": "D3409"}}"#),
         );
         assert!(g.findings.is_empty(), "{:?}", g.findings);
         assert_eq!(g.judged, 0);
@@ -2321,8 +2333,7 @@ mod tests {
             );
         }
         // A `cycle_waiver` that names its open item covers it.
-        let waived =
-            r#"{"mag_q15": {"simd128": {"status": "info", "cycle_waiver": "open item I30-9"}}}"#;
+        let waived = r#"{"mag_q15": {"simd128": {"status": "info", "info_reason": "x", "cycle_waiver": "open item I30-9"}}}"#;
         let o =
             judge_scalars(&slow("mag_q15", "simd128"), waived, OPEN, NONE, NONE, false).unwrap();
         assert!(o.findings.is_empty(), "{:?}", o.findings);
@@ -2453,7 +2464,7 @@ mod tests {
         );
         assert!(m.contains("5.62 / 5.33"), "{m}");
         // A `cycle_waiver` naming an open item postpones it (rule 18) ...
-        let waiver = r#"{"k": {"avx2-runtime": {"status": "info", "cycle_waiver": "slower on alderlake; open item I30-9"}}}"#;
+        let waiver = r#"{"k": {"avx2-runtime": {"status": "info", "info_reason": "x", "cycle_waiver": "slower on alderlake; open item I30-9"}}}"#;
         let o = judge_scalars(&slower, waiver, OPEN, NONE, NONE, false).unwrap();
         assert_eq!(
             (o.findings.len(), o.waived.len()),
@@ -2462,8 +2473,7 @@ mod tests {
             o.findings
         );
         // ... one without an existing open item does not, and one where the pair holds is stale.
-        let bad =
-            r#"{"k": {"avx2-runtime": {"status": "info", "cycle_waiver": "open item I30-8"}}}"#;
+        let bad = r#"{"k": {"avx2-runtime": {"status": "info", "info_reason": "x", "cycle_waiver": "open item I30-8"}}}"#;
         let o = judge_scalars(&slower, bad, OPEN, NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1);
         assert!(o.findings[0].message.contains("I30-8"));
@@ -2508,7 +2518,7 @@ mod tests {
         assert!(m.contains("rule 29"), "{m}");
         assert!(m.contains("`k_scalar` in the run-time build"), "{m}");
         // A waiver postpones it.
-        let waiver = r#"{"k": {"avx2-runtime": {"status": "info", "cycle_waiver": "runs the scalar; open item I30-9"}}}"#;
+        let waiver = r#"{"k": {"avx2-runtime": {"status": "info", "info_reason": "x", "cycle_waiver": "runs the scalar; open item I30-9"}}}"#;
         let o = judge_scalars(&ties, waiver, OPEN, NONE, NONE, false).unwrap();
         assert_eq!((o.findings.len(), o.waived.len()), (0, 1));
         // A kernel of `NOT_ACCELERATED` passes there and is counted, a waiver on it is stale.
@@ -2577,8 +2587,7 @@ mod tests {
         let o = judge_scalars(&tie, "{}", OPEN, NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
         // ... a `cycle_waiver` naming an open item postpones it, a stale one is found ...
-        let waiver =
-            r#"{"k": {"avx2": {"status": "info", "cycle_waiver": "ties; open item I30-9"}}}"#;
+        let waiver = r#"{"k": {"avx2": {"status": "info", "info_reason": "x", "cycle_waiver": "ties; open item I30-9"}}}"#;
         let o = judge_scalars(&runs, waiver, OPEN, NONE, NONE, false).unwrap();
         assert_eq!(
             (o.findings.len(), o.waived.len()),
@@ -2640,7 +2649,7 @@ mod tests {
         let f = check_block_comparisons(&same, B_BLOCK);
         assert!(f.is_empty(), "{f:?}");
         // ... a `cycle_waiver` on it is stale ...
-        let waiver = r#"{"b": {"sse2": {"status": "info", "cycle_waiver": "open item I30-9"}}}"#;
+        let waiver = r#"{"b": {"sse2": {"status": "info", "info_reason": "x", "cycle_waiver": "open item I30-9"}}}"#;
         let o = judge_scalars(&same, waiver, OPEN, NONE, B_BLOCK, false).unwrap();
         assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
         assert!(o.findings[0].message.contains("remove the waiver"));
@@ -2689,7 +2698,7 @@ mod tests {
         let o = judge_scalars(&equal, "{}", OPEN, NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
         // A `cycle_waiver` naming an open item postpones it (rule 18) ...
-        let waiver = r#"{"k": {"sse2": {"status": "info", "cycle_waiver": "runs the scalar; open item I30-9"}}}"#;
+        let waiver = r#"{"k": {"sse2": {"status": "info", "info_reason": "x", "cycle_waiver": "runs the scalar; open item I30-9"}}}"#;
         let o = judge_scalars(&runs, waiver, OPEN, NONE, NONE, false).unwrap();
         assert_eq!(
             (o.findings.len(), o.waived.len()),
@@ -2698,7 +2707,7 @@ mod tests {
             o.findings
         );
         // ... one without an existing open item does not.
-        let bad = r#"{"k": {"sse2": {"status": "info", "cycle_waiver": "runs the scalar; open item I30-8"}}}"#;
+        let bad = r#"{"k": {"sse2": {"status": "info", "info_reason": "x", "cycle_waiver": "runs the scalar; open item I30-8"}}}"#;
         let o = judge_scalars(&runs, bad, OPEN, NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1);
         assert!(o.findings[0].message.contains("I30-8"));
@@ -3061,7 +3070,8 @@ mod tests {
 
     #[test]
     fn info_is_not_judged_and_a_missing_entry_fails() {
-        let l = limits_with(r#""k": {"sse2": {"status": "info", "waiver": "no fair reference"}}"#);
+        let l =
+            limits_with(r#""k": {"sse2": {"status": "info", "info_reason": "no fair reference"}}"#);
         let g = gate(&results(&[("k", 9.0, 1.0, 9.0, 1.0, "volk")], "sse2"), &l);
         assert_eq!((g.judged, g.findings.len()), (0, 0));
         let g = gate(&results(&[("j", 1.0, 1.0, 1.0, 1.0, "volk")], "sse2"), &l);
@@ -3207,8 +3217,13 @@ mod tests {
     #[test]
     fn the_run_time_level_without_a_library_at_avx2_is_info() {
         let rt = |status: &str| {
+            let reason = if status == "info" {
+                r#", "info_reason": "x""#
+            } else {
+                ""
+            };
             limits_with(&format!(
-                r#""k": {{"avx2": {{"status": "info"}}, "avx2-runtime": {{"status": "{status}"}}}}"#
+                r#""k": {{"avx2": {{"status": "info", "info_reason": "x"}}, "avx2-runtime": {{"status": "{status}"{reason}}}}}"#
             ))
         };
         let r = run_time((1.0, 1.0), OWN_SCALAR);
@@ -3240,8 +3255,10 @@ mod tests {
         let g = judge_release(&alone, None, &limits, OPEN, true);
         assert_eq!(g.findings.len(), 1);
         assert!(g.findings[0].message.contains("no simulated `avx2` record"));
-        let info =
-            Limits::parse(&limits_with(r#""k": {"avx2-runtime": {"status": "info"}}"#)).unwrap();
+        let info = Limits::parse(&limits_with(
+            r#""k": {"avx2-runtime": {"status": "info", "info_reason": "x"}}"#,
+        ))
+        .unwrap();
         assert_eq!(
             judge_release(&alone, None, &info, OPEN, true)
                 .findings
@@ -3263,7 +3280,7 @@ mod tests {
     #[test]
     fn a_listed_entry_needs_a_simulated_record_unless_the_results_are_a_selection() {
         let l = limits_with(
-            r#""k": {"sse2": {"status": "release"}}, "m": {"sse2": {"status": "info"}}"#,
+            r#""k": {"sse2": {"status": "release"}}, "m": {"sse2": {"status": "info", "info_reason": "x"}}"#,
         );
         let r = results(&[("j", 1.0, 1.0, 1.0, 1.0, "volk")], "sse2");
         let limits = Limits::parse(&l).unwrap();
@@ -3342,7 +3359,7 @@ mod tests {
         let dev = limits_with(r#""k": {"sse2": {"status": "dev"}}"#);
         let low = || with_snr(fast(), "sse2", "k", Some((90.0, 100.0)));
         assert_eq!(gate(&low(), &dev).findings.len(), 1);
-        let info = limits_with(r#""k": {"sse2": {"status": "info"}}"#);
+        let info = limits_with(r#""k": {"sse2": {"status": "info", "info_reason": "x"}}"#);
         assert_eq!(gate(&low(), &info).findings.len(), 0);
         // A judged record without the accuracy fails.
         let g = gate(&with_snr(fast(), "sse2", "k", None), &l);
@@ -3389,7 +3406,8 @@ mod tests {
     fn an_accuracy_trade_keeps_release_while_three_db_the_scarce_comparison_and_the_cap_hold() {
         let l = |status: &str, extra: &str| {
             limits_with(&format!(
-                r#""k": {{"sse2": {{"status": "{status}", "accuracy_trade": "exact against 82.6 dB"{extra}}}}}"#
+                r#""k": {{"sse2": {{"status": {}, "accuracy_trade": "exact against 82.6 dB"{extra}}}}}"#,
+                quoted(status)
             ))
         };
         let rec = |ratio: f64, snr: Option<(f64, f64)>| {
@@ -3523,7 +3541,9 @@ mod tests {
         assert!(both.findings[0].message.contains("not several"));
         let info = gate(
             &rec(1.0, 1.25),
-            &limits_with(r#""k": {"sse2": {"status": "info", "slower_because": "more work: x"}}"#),
+            &limits_with(
+                r#""k": {"sse2": {"status": "info", "info_reason": "x", "slower_because": "more work: x"}}"#,
+            ),
         );
         assert!(info.findings[0].message.contains("not for an `info` entry"));
         // Above the `dev` limit a reason keeps nothing.
@@ -3547,7 +3567,8 @@ mod tests {
         const FULL: &str = "less work: VOLK has no NaN rule and rounds in f32; gain: NaN gives 128 instead of 255, 243270367 inputs get the byte of the f64 formula; attempts: IO2-17 lists seven forms";
         let l = |status: &str, text: &str, extra: &str| {
             limits_with(&format!(
-                r#""k": {{"sse2": {{"status": "{status}", "contract_trade": "{text}"{extra}}}}}"#
+                r#""k": {{"sse2": {{"status": {}, "contract_trade": "{text}"{extra}}}}}"#,
+                quoted(status)
             ))
         };
         let rec = |reference: f64, counter: f64, kind: &str| {
@@ -3654,7 +3675,9 @@ mod tests {
                 );
                 assert_eq!(g.goal, 0, "no goal against our own code");
                 // `info` against our own scalar is information.
-                let info = limits_with(&format!(r#""k": {{"{level}": {{"status": "info"}}}}"#));
+                let info = limits_with(&format!(
+                    r#""k": {{"{level}": {{"status": "info", "info_reason": "x"}}}}"#
+                ));
                 assert_eq!(gate(&r, &info).findings.len(), 0);
             }
         }
@@ -3711,7 +3734,7 @@ mod tests {
                 limits_with(r#""k": {"avx2-runtime": {"status": "release"}}"#)
             } else {
                 limits_with(
-                    r#""k": {"avx2": {"status": "info"}, "avx2-runtime": {"status": "release"}}"#,
+                    r#""k": {"avx2": {"status": "info", "info_reason": "x"}, "avx2-runtime": {"status": "release"}}"#,
                 )
             };
             let g = gate(&r, &text);
@@ -3799,7 +3822,7 @@ mod tests {
                 .or_insert_with(|| serde_json::json!({}))
                 .as_object_mut()
                 .unwrap()
-                .insert(level.into(), serde_json::json!({ "status": status }));
+                .insert(level.into(), entry_of(status));
         }
         let text = Value::Object(doc).to_string();
         let f = check_comparisons(&Limits::parse(&text).unwrap());
@@ -3829,9 +3852,7 @@ mod tests {
                     && m.contains("our own code"))
         );
         // The same entries as `info` pass.
-        let info = text
-            .replace("\"release\"", "\"info\"")
-            .replace("\"dev\"", "\"info\"");
+        let info = text.replace("\"release\"", INFO).replace("\"dev\"", INFO);
         assert_eq!(
             check_comparisons(&Limits::parse(&info).unwrap()),
             Vec::new()
@@ -3839,6 +3860,15 @@ mod tests {
     }
 
     /// `limits.json` text with `status` for each `(entry, level)`.
+    /// An entry of `status`; an `info` entry with its `info_reason` (D3670).
+    fn entry_of(status: &str) -> Value {
+        if status == "info" {
+            serde_json::json!({ "status": status, "info_reason": "x" })
+        } else {
+            serde_json::json!({ "status": status })
+        }
+    }
+
     fn limits_text(entries: &[(&str, &str, &str)]) -> String {
         let mut doc = serde_json::Map::new();
         for (entry, level, status) in entries {
@@ -3846,7 +3876,7 @@ mod tests {
                 .or_insert_with(|| serde_json::json!({}))
                 .as_object_mut()
                 .unwrap()
-                .insert((*level).into(), serde_json::json!({ "status": status }));
+                .insert((*level).into(), entry_of(status));
         }
         Value::Object(doc).to_string()
     }
@@ -3899,9 +3929,7 @@ mod tests {
             );
         }
         // As `info` they pass.
-        let info = text
-            .replace("\"release\"", "\"info\"")
-            .replace("\"dev\"", "\"info\"");
+        let info = text.replace("\"release\"", INFO).replace("\"dev\"", INFO);
         assert_eq!(
             check_reference_levels(&Limits::parse(&info).unwrap()),
             Vec::new()
@@ -4019,12 +4047,8 @@ mod tests {
                     && m.contains("names no VOLK function"))
         );
         // As `info` they pass.
-        let info = Limits::parse(
-            &text
-                .replace("\"release\"", "\"info\"")
-                .replace("\"dev\"", "\"info\""),
-        )
-        .unwrap();
+        let info =
+            Limits::parse(&text.replace("\"release\"", INFO).replace("\"dev\"", INFO)).unwrap();
         assert_eq!(check_volk_protokernels(&r, &info), Vec::new());
     }
 

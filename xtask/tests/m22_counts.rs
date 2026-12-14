@@ -55,11 +55,11 @@ fn every_biquad_entry_has_its_status_at_every_level() {
             assert_eq!(entry["status"].as_str(), Some(status), "{kernel}/{level}");
             // An `info` entry states why it is not judged.
             if status == "info" {
-                assert!(entry["waiver"].is_string(), "{kernel}/{level}");
+                assert!(entry["info_reason"].is_string(), "{kernel}/{level}");
             }
             if kernel.ends_with("_scalar") {
                 assert!(
-                    entry["waiver"]
+                    entry["info_reason"]
                         .as_str()
                         .is_some_and(|w| w.contains("D3409")),
                     "{kernel}/{level}"
@@ -79,7 +79,7 @@ fn every_biquad_entry_has_its_status_at_every_level() {
             let entry = &limits[kernel]["avx2-runtime"];
             assert_eq!(entry["status"].as_str(), Some("info"), "{kernel}");
             assert!(
-                entry["waiver"]
+                entry["info_reason"]
                     .as_str()
                     .is_some_and(|w| w.contains("D3409") && w.contains("D3650")),
                 "{kernel}"

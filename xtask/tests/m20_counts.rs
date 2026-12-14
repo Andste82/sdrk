@@ -89,12 +89,12 @@ fn dc_block_real_is_judged_against_kfr_at_every_level() {
 
 #[test]
 fn simd128_compares_mag_with_kfr_and_mag_q15_with_volk() {
-    // `mag` is judged against KFR's `cabs` at `simd128` (D2850); `mag_q15` stays information
-    // against VOLK's generic build (D2768).
+    // `mag` is judged against KFR's `cabs` at `simd128` (D2850); `mag_q15` is judged against
+    // VOLK's generic build, the best available opponent, marked `unequal` (D2768, D3690).
     let limits = bench_file("limits.json");
     for (kernel, library, want) in [
         ("mag", "KFR 7.2.0 cabs(x)", "release"),
-        ("mag_q15", "volk_16ic_magnitude_16i", "info"),
+        ("mag_q15", "volk_16ic_magnitude_16i", "release"),
     ] {
         let record = simd128_record(kernel);
         assert!(simulated(&record), "simd128/{kernel}: {record}");
@@ -105,6 +105,11 @@ fn simd128_compares_mag_with_kfr_and_mag_q15_with_volk() {
             "simd128/{kernel} is not compared with {library}"
         );
         assert_eq!(limits[kernel]["simd128"]["status"].as_str(), Some(want));
+        assert_eq!(
+            limits[kernel]["simd128"]["unequal"].is_string(),
+            kernel == "mag_q15",
+            "{kernel}"
+        );
     }
 }
 
@@ -121,24 +126,32 @@ fn simd128_compares_agc_with_gnu_radio() {
 }
 
 #[test]
-fn the_limits_file_reports_agc_against_gnu_radio_as_information_at_every_level() {
+fn the_limits_file_judges_agc_against_gnu_radio_marked_unequal_at_every_level() {
     // GNU Radio's `agc_cc` is a scalar loop with the generic flags: no like-with-like gate of the
-    // SIMD path (D2769) and no SIMD reference at `simd128` (D2768), so `agc` is `info` with the
-    // efficiency verdict at every level; its scalar is judged by `agc_scalar`.
+    // SIMD path (D2769) and no SIMD reference at `simd128` (D2768). No SIMD library has an AGC, so
+    // GNU Radio's loop, the best available opponent, judges `agc` at every level, marked
+    // `unequal` (D3690); `simd128` is `dev` with its open item IUQ-1.
     let limits = bench_file("limits.json");
     for level in LEVELS {
+        let want = if level == "simd128" { "dev" } else { "release" };
         assert_eq!(
             limits["agc"][level]["status"].as_str(),
-            Some("info"),
+            Some(want),
             "{level}"
         );
         assert!(
-            limits["agc"][level]["info_reason"]
+            limits["agc"][level]["unequal"]
                 .as_str()
-                .is_some_and(|w| w.contains("D2768") || w.contains("D2769")),
+                .is_some_and(|w| w.contains("agc_cc") && w.contains("D3690")),
             "{level}"
         );
+        assert!(limits["agc"][level]["info_reason"].is_null(), "{level}");
     }
+    assert!(
+        limits["agc"]["simd128"]["waiver"]
+            .as_str()
+            .is_some_and(|w| w.contains("open item IUQ-1"))
+    );
 }
 
 #[test]
@@ -176,12 +189,14 @@ fn the_limits_file_judges_mag_at_every_level() {
         assert_eq!(limits["mag_q15"][level]["status"].as_str(), Some("release"));
     }
     // VOLK's wasm32 build has only its `generic` protokernels (D2768): `mag` is judged
-    // against KFR's `cabs` there (D2850), `mag_q15` is information.
+    // against KFR's `cabs` there (D2850), `mag_q15` against VOLK's generic build, the best
+    // available opponent, marked `unequal` (D3690).
     assert_eq!(limits["mag"]["simd128"]["status"].as_str(), Some("release"));
     assert_eq!(
         limits["mag_q15"]["simd128"]["status"].as_str(),
-        Some("info")
+        Some("release")
     );
+    assert!(limits["mag_q15"]["simd128"]["unequal"].is_string());
 }
 
 #[test]

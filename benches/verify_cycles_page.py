@@ -12,7 +12,8 @@ table of PAGE.html, and compares:
   entry in the block of that entry;
 - one row per simulated record of every level (`simd128` in cycles since round O4, D3306), and no
   other row;
-- per row: the status (limits.json), the trade mark, the level label and its
+- per row: the status (limits.json), the trade mark, the mark `unequal` with the entry's
+  `unequal` text as its tooltip (D3690), the level label and its
   tooltip (the entry and the CPUs), ours and the opponent on both models (at `avx2-runtime` the
   opponent of the `avx2` record), the ratio and its colour, the ratio's tooltip (the SIMD entry
   against its own scalar, at `avx2-runtime` against our own `avx2` build), the SNR difference,
@@ -236,6 +237,7 @@ def expected(limits, cyc, ck, volk=({}, [])):
     def base(level, name, e, kind, cw, ours, opp, ratio, snr, own_build=None):
         status = e.get("status")
         trade = "accuracy trade" if "accuracy_trade" in e else ("contract trade" if "contract_trade" in e else "")
+        unequal = e.get("unequal") if isinstance(e.get("unequal"), str) else ""
         own = kind != "library" or own_name(cw)
         judged = status in JUDGED
         if judged and own:
@@ -253,7 +255,7 @@ def expected(limits, cyc, ck, volk=({}, [])):
         classes = [colour(x, jl, reason) for x in ratio]
         rank = ["", "g", "y", "lb", "r"]
         rows[(level, name)] = {
-            "status": status, "trade": trade, "kernel": kernel, "scalar": fb,
+            "status": status, "trade": trade, "unequal": unequal, "kernel": kernel, "scalar": fb,
             "level": f"{kernel} ↳ scalar ({level})" if fb and level != "scalar-a72" else f"{kernel} {level}",
             "ours_v": ours, "ours": " / ".join(f2(x) for x in ours), "opp": " / ".join(f2(x) for x in opp),
             "snr_title": delta(so, sc)[1], "delta": delta(so, sc)[0],
@@ -341,7 +343,7 @@ class Page(html.parser.HTMLParser):
             self.row["cells"].append(self.cell)
         elif self.cell is not None:
             if tag == "span" and ("st" in cls or "v" in cls):
-                self.cell["spans"].append({"cls": cls, "text": ""})
+                self.cell["spans"].append({"cls": cls, "text": "", "title": a.get("title")})
             if tag == "div":
                 self.cell["divs"].append({"cls": cls, "text": ""})
         if tag not in ("br", "meta", "input"):
@@ -418,12 +420,15 @@ def check_page(page_path, limits, cyc, ck, volk=({}, []), tools=()):
         lvl, st, ours, opp, ratio, dl, gain, oppn, why = cells
         for attr, want in (("data-status", e["status"]), ("data-trade", e["trade"]), ("data-band", e["band"]),
                            ("data-judged", e["judged"]), ("data-kernel", e["kernel"]),
-                           ("data-variant", e["variant"]), ("data-little", e["little"])):
+                           ("data-variant", e["variant"]), ("data-little", e["little"]),
+                           ("data-unequal", "1" if e["unequal"] else "0")):
             ck.same(where, attr, a.get(attr), want)
         ck.same(where, "child row", "child" in row["cls"],
                 e["scalar"] and (key[0], key[1][: -len("_scalar")]) in exp)
         ck.same(where, "status", [s["text"] for s in st["spans"]],
-                [e["status"]] + [x for x in (e["trade"],) if x])
+                [e["status"]] + [x for x in (e["trade"],) if x] + (["unequal"] if e["unequal"] else []))
+        ck.same(where, "unequal tooltip", [s["title"] for s in st["spans"] if s["text"] == "unequal"],
+                [e["unequal"]] if e["unequal"] else [])
         ck.same(where, "level", re.sub(r"\s+", " ", lvl["text"]).strip(), e["level"])
         cpus = "no CPU model" if e["cpus"] is None else \
             " / ".join(CPU_NAMES.get(x, x) for x in e["cpus"])
@@ -517,7 +522,7 @@ def check_doc(repo, limits, cyc, ck):
             want = [o[0], c[0], f2(rr[0]), o[1], c[1], f2(rr[1]), snr_cell(snr, e["trade"])]
             if level == "avx2-runtime":
                 want.append(f"{f2(lv['reference_model']['ratio'])} / {f2(lv['counter_model']['ratio'])}")
-            want += [e["status"], cmp_cell]
+            want += [e["status"] + (" (unequal)" if e["unequal"] else ""), cmp_cell]
             if len(cells) != len(want):
                 ck.diff(f"performance.md {level} {name}", "cells", len(cells), len(want))
                 continue

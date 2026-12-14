@@ -369,8 +369,17 @@ const VECTOR_MOVE_PROBE: &str = "movaps %xmm1, %xmm0\nmovups (%rdi), %xmm1\naddp
 /// latency of the multiply (3 cycles on `znver3`); without the fix 1.01.
 const GPR_MOVE_PROBE: &str = "movq %rax, %rcx\nmovq (%rdi), %rax\nimulq %rcx, %rax\n";
 
+/// A loop whose definition of `rdx` is also held by `rbx` after the swap, and whose two
+/// partial writes of `dl` and `bl` both merge with it (D3682): the simulation must end. With
+/// the first version of the fix of D3680 a build without assertions never ended it (the
+/// second partial write replaced the first in the one slot of the definition).
+const PARTIAL_SWAP_PROBE: &str = "movb %al, %dl\nmovb %al, %bl\nxchgl %ebx, %edx\n";
+
+/// The same with an eliminated 64-bit move between two partial writes (D3682).
+const PARTIAL_MOVE_PROBE: &str = "movw %dx, %dx\nmovq %rax, %rdx\nmovb %dl, %al\n";
+
 /// The checks of the corrected `llvm-mca`.
-const PROBES: [Probe; 6] = [
+const PROBES: [Probe; 8] = [
     Probe {
         decision: "D942",
         patch: SCHED_PATCH,
@@ -419,10 +428,32 @@ const PROBES: [Probe; 6] = [
         range: (2.9, 3.1),
         expect: "the eliminated `movq` keeps the chain of the multiply, 3.0 cycles per iteration (without the patch: 1.01)",
     },
+    Probe {
+        decision: "D3682",
+        patch: MOVE_ELIM_PATCH,
+        cpu: "znver3",
+        asm: PARTIAL_SWAP_PROBE,
+        range: (0.0, f64::MAX),
+        expect: "an end of the simulation (the first version of the patch: none)",
+    },
+    Probe {
+        decision: "D3682",
+        patch: MOVE_ELIM_PATCH,
+        cpu: "znver3",
+        asm: PARTIAL_MOVE_PROBE,
+        range: (0.0, f64::MAX),
+        expect: "an end of the simulation (the first version of the patch: none)",
+    },
 ];
 
-/// The simulated cycles per iteration of `asm` on `cpu`.
-fn probe_cycles(cpu: &str, asm: &str) -> anyhow::Result<f64> {
+/// How long a probe may run: each takes well under a second; a build that never ends a
+/// simulation (D3682) fails the probe instead of stopping the check.
+const PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
+
+/// The simulated cycles per iteration of `asm` on `cpu`; `None` if `llvm-mca` does not end
+/// within [`PROBE_TIMEOUT`] (it is stopped then) or fails (an assertion of a build with
+/// assertions).
+fn probe_cycles(cpu: &str, asm: &str) -> anyhow::Result<Option<f64>> {
     let mca = crate::mca::llvm_mca();
     let mut child = Command::new(&mca)
         .args([
@@ -439,27 +470,69 @@ fn probe_cycles(cpu: &str, asm: &str) -> anyhow::Result<f64> {
         use std::io::Write as _;
         stdin.write_all(asm.as_bytes())?;
     }
-    let out = child.wait_with_output()?;
-    let text = String::from_utf8_lossy(&out.stdout);
+    // The output is read beside the wait, so that a full pipe cannot stop `llvm-mca`.
+    let mut stdout = child.stdout.take().ok_or_else(|| anyhow!("no stdout"))?;
+    let reader = std::thread::spawn(move || {
+        use std::io::Read as _;
+        let mut text = String::new();
+        stdout.read_to_string(&mut text).map(|_| text)
+    });
+    let start = std::time::Instant::now();
+    let status = loop {
+        if let Some(status) = child.try_wait()? {
+            break status;
+        }
+        if start.elapsed() > PROBE_TIMEOUT {
+            child.kill()?;
+            child.wait()?;
+            return Ok(None);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(20));
+    };
+    if !status.success() {
+        return Ok(None);
+    }
+    let text = reader
+        .join()
+        .map_err(|_| anyhow!("the reader of the output of llvm-mca panicked"))??;
     let total: u32 = text
         .lines()
         .find_map(|l| l.strip_prefix("Total Cycles:"))
         .and_then(|v| v.trim().parse().ok())
         .ok_or_else(|| anyhow!("{} printed no total for the probe on {cpu}", mca.display()))?;
-    Ok(f64::from(total) / f64::from(ITERATIONS))
+    Ok(Some(f64::from(total) / f64::from(ITERATIONS)))
 }
 
-/// Whether `got` cycles per iteration pass the probe `p`.
-fn probe_passes(p: &Probe, got: f64) -> bool {
-    (p.range.0..=p.range.1).contains(&got)
+/// Whether `got` cycles per iteration pass the probe `p`; a simulation that did not end
+/// (`None`) never passes.
+fn probe_passes(p: &Probe, got: Option<f64>) -> bool {
+    got.is_some_and(|g| (p.range.0..=p.range.1).contains(&g))
+}
+
+/// The result of a probe as printed: the cycles per iteration, or that the simulation did not
+/// end.
+fn probe_result(got: Option<f64>) -> String {
+    got.map_or_else(
+        || {
+            format!(
+                "no result (no end within {} s, or llvm-mca failed)",
+                PROBE_TIMEOUT.as_secs()
+            )
+        },
+        |g| format!("{g:.3} cycles per iteration"),
+    )
 }
 
 /// What a failed probe tells: the decision, the patch that is missing, the core model, the cycles
 /// per iteration and what the corrected build gives.
-fn missing_correction(p: &Probe, got: f64) -> String {
+fn missing_correction(p: &Probe, got: Option<f64>) -> String {
     format!(
-        "{} ({}) on `{}`: {got:.3} cycles per iteration, the corrected build gives {}",
-        p.decision, p.patch, p.cpu, p.expect
+        "{} ({}) on `{}`: {}, the corrected build gives {}",
+        p.decision,
+        p.patch,
+        p.cpu,
+        probe_result(got),
+        p.expect
     )
 }
 
@@ -490,9 +563,10 @@ pub fn llvm_mca_missing_corrections(
         let pass = probe_passes(p, got);
         if print {
             println!(
-                "llvm-mca correction {} on `{}`: {got:.3} cycles per iteration ({})",
+                "llvm-mca correction {} on `{}`: {} ({})",
                 p.decision,
                 p.cpu,
+                probe_result(got),
                 if pass { "ok" } else { "MISSING" }
             );
         }
@@ -1025,8 +1099,9 @@ mod tests {
         assert_eq!(moves.len(), 2);
         for (p, fixed, without) in [(moves[0], 3.011, 0.513), (moves[1], 3.008, 1.010)] {
             assert_eq!((p.cpu, p.patch), ("znver3", MOVE_ELIM_PATCH));
-            assert!(probe_passes(p, fixed), "{}", p.asm);
-            assert!(!probe_passes(p, without), "{}", p.asm);
+            assert!(probe_passes(p, Some(fixed)), "{}", p.asm);
+            assert!(!probe_passes(p, Some(without)), "{}", p.asm);
+            assert!(!probe_passes(p, None), "{}", p.asm);
         }
         assert_eq!(moves[0].asm, VECTOR_MOVE_PROBE);
         assert_eq!(moves[1].asm, GPR_MOVE_PROBE);
@@ -1034,7 +1109,7 @@ mod tests {
         assert!(
             PROBES
                 .iter()
-                .filter(|p| p.decision != "D3680")
+                .filter(|p| !matches!(p.decision, "D3680" | "D3682"))
                 .all(|p| p.patch == SCHED_PATCH)
         );
     }
@@ -1045,7 +1120,7 @@ mod tests {
         let missing: Vec<String> = moves
             .iter()
             .zip([0.513, 1.010])
-            .map(|(p, got)| missing_correction(p, got))
+            .map(|(p, got)| missing_correction(p, Some(got)))
             .collect();
         assert!(missing[0].starts_with(
             "D3680 (assets/llvm-mca-23.1.1-sdrk-move-elim.patch) on `znver3`: 0.513 cycles per iteration"
@@ -1060,6 +1135,21 @@ mod tests {
             "{e}"
         );
         assert!(e.contains("1.010 cycles per iteration"), "{e}");
+        // A simulation that does not end fails its probe and says so.
+        let partial: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3682").collect();
+        assert_eq!(partial.len(), 2);
+        for p in &partial {
+            assert_eq!((p.cpu, p.patch), ("znver3", MOVE_ELIM_PATCH));
+            assert!(probe_passes(p, Some(1.0)));
+            assert!(!probe_passes(p, None));
+        }
+        assert!(
+            missing_correction(partial[0], None).starts_with(
+                "D3682 (assets/llvm-mca-23.1.1-sdrk-move-elim.patch) on `znver3`: no result (no end within 120 s, or llvm-mca failed),"
+            ),
+            "{}",
+            missing_correction(partial[0], None)
+        );
         // A release build fails the probes of both patches; each patch is named once.
         assert_eq!(
             missing_patches(PROBES.iter()),

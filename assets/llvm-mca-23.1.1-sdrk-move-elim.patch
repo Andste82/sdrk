@@ -1,11 +1,13 @@
-SDRk fix of the register-move elimination of llvm-mca 23.1.1 (decision D3680, 2026-12-14).
+SDRk fix of the register-move elimination of llvm-mca 23.1.1 (decisions D3680 and D3682,
+2026-12-14).
 
 Apply in the root of llvm-project-23.1.1.src with `patch -p1`, after
 assets/llvm-mca-23.1.1-sdrk-sched.patch (the two touch different files; the order is the
 one of .devcontainer/Dockerfile and .github/workflows/measure.yml). This patch is engine
-code of the MCA library (llvm/lib/MCA/HardwareUnits/RegisterFile.cpp and its header), not
-numbers of a scheduling model: no model is changed. It is kept apart from the first patch
-so that each can go upstream as a change of its own.
+code of the MCA library (llvm/lib/MCA/HardwareUnits/RegisterFile.cpp, its header and one
+accessor in llvm/include/llvm/MCA/Instruction.h), not numbers of a scheduling model: no
+model is changed. It is kept apart from the first patch so that each can go upstream as a
+change of its own.
 
 The fault. A register move that the renamer eliminates (`tryEliminateMoveOrSwap`) makes
 its destination an alias of the source: `AliasRegID = <source register>`. A later read of
@@ -28,6 +30,17 @@ destination of an eliminated move, so an alias never follows its target to a new
 The sources of both halves of a swap (`xchg`) are resolved before any alias changes, so
 both read the definitions from before the swap. `removeRegisterWrite` commits every
 mapping that holds the retiring write.
+
+A definition can so be held by more than one register, and two partial writes (of 8 or
+16 bits, which merge with the old value) can then both depend on it; a `WriteState` keeps
+only one such partial write (`PartialWrite`). The second partial write therefore waits for
+the last partial write of that chain that has not started yet (D3682; the accessor
+`WriteState::getPartialWrite` is added). Without this, a build with assertions stops at
+"PartialWrite already set!" and a build without them replaces the first partial write,
+which then never becomes ready: the simulation never ends (found by the first CI run with
+the patch, 49323704654, on loops of the `avx2` levels on `znver3`; 27 of 1500 random loops
+of moves, swaps and partial writes hit it). The loops `movb %al,%dl; movb %al,%bl;
+xchgl %ebx,%edx` and `movw %dx,%dx; movq %rax,%rdx; movb %dl,%al` show it.
 
 Evidence: total cycles of 200 iterations (`-iterations=200`), the release / the release
 with assets/llvm-mca-23.1.1-sdrk-sched.patch / both patches. `alderlake` (no move
@@ -55,7 +68,8 @@ all three builds.
 
 Guard: `cargo measure` and `cargo xtask results repro` refuse a build that fails a probe
 (xtask/src/cycle_results.rs): the `movaps` loop and the `movq` loop above on `znver3`,
-about 3.0 cycles per iteration over 1000 iterations (0.51 and 1.01 without this patch).
+about 3.0 cycles per iteration over 1000 iterations (0.51 and 1.01 without this patch),
+and the two loops of the partial writes above must end within 120 s (D3682).
 The rewrite of the moves in loop paths on `znver3` and `znver4` (`keep_move_dependencies`
 in xtask/src/mca.rs, D42, D52, D3660) stays as a check: with this patch the form as
 compiled lies in its range and is taken.
@@ -91,9 +105,38 @@ Upstream: LLVM's main branch has no such change and no issue reports the fault (
    // Create an instance of RegisterMappingTracker for every register file
    // specified by the processor model.
    // If no register file is specified, then this method creates a default
+--- a/llvm/include/llvm/MCA/Instruction.h
++++ b/llvm/include/llvm/MCA/Instruction.h
+@@ -264,6 +264,8 @@
+     return DependentWriteCyclesLeft;
+   }
+   const WriteState *getDependentWrite() const { return DependentWrite; }
++  // The younger partial write in a false dependency with this write, if any.
++  WriteState *getPartialWrite() const { return PartialWrite; }
+   const CriticalDependency &getCriticalRegDep() const { return CRD; }
+ 
+   // This method adds Use to the set of data dependent reads. IID is the
 --- a/llvm/lib/MCA/HardwareUnits/RegisterFile.cpp
 +++ b/llvm/lib/MCA/HardwareUnits/RegisterFile.cpp
-@@ -307,6 +307,11 @@
+@@ -278,7 +278,16 @@
+       if (OtherWS && (OtherWrite.getSourceIndex() != Write.getSourceIndex())) {
+         // This partial write has a false dependency on RenameAs.
+         assert(!IsEliminated && "Unexpected partial update!");
+-        OtherWS->addUser(OtherWrite.getSourceIndex(), &WS);
++        // A definition that more than one register holds (see
++        // materializeAliases) can already have a partial write in a false
++        // dependency with it, and a WriteState keeps only one. This write then
++        // waits for the last partial write of that chain that has not started
++        // yet; it still starts only after the definition.
++        WriteState *Prev = OtherWS;
++        while (Prev->getCyclesLeft() == UNKNOWN_CYCLES &&
++               Prev->getPartialWrite())
++          Prev = Prev->getPartialWrite();
++        Prev->addUser(OtherWrite.getSourceIndex(), &WS);
+       }
+     }
+   }
+@@ -307,6 +316,11 @@
        }
      }
  
@@ -105,7 +148,7 @@ Upstream: LLVM's main branch has no such change and no issue reports the fault (
      // Update the mapping for register RegID including its sub-registers.
      RegisterMappings[RegID].first = Write;
      RegisterMappings[RegID].second.AliasRegID = 0U;
-@@ -368,23 +373,26 @@
+@@ -368,23 +382,26 @@
    if (ShouldFreePhysRegs)
      freePhysRegs(RegisterMappings[RegID].second, FreedPhysRegs);
  
@@ -145,7 +188,7 @@ Upstream: LLVM's main branch has no such change and no issue reports the fault (
    }
  }
  
-@@ -460,24 +468,42 @@
+@@ -460,24 +477,42 @@
        return false;
    }
  

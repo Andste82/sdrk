@@ -46,9 +46,10 @@ operands); register forms take the measured latency. Data-dependent latencies an
 
 ## `llvm-mca-23.1.1-sdrk-move-elim.patch`
 
-SDRk's fix of the register-move elimination of LLVM 23.1.1 (decision D3680 in
+SDRk's fix of the register-move elimination of LLVM 23.1.1 (decisions D3680 and D3682 in
 [docs/decisions-log.md](../docs/decisions-log.md)). It is engine code of the MCA library
-(`llvm/lib/MCA/HardwareUnits/RegisterFile.cpp` and its header), not numbers of a model, and is
+(`llvm/lib/MCA/HardwareUnits/RegisterFile.cpp`, its header and one accessor in
+`llvm/include/llvm/MCA/Instruction.h`), not numbers of a model, and is
 kept apart from `llvm-mca-23.1.1-sdrk-sched.patch` so that each can go upstream on its own. It is
 applied after that patch, in the same way: `patch -p1 < assets/llvm-mca-23.1.1-sdrk-move-elim.patch`
 in the root of `llvm-project-23.1.1.src` (`.devcontainer/Dockerfile` and

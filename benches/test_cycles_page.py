@@ -76,7 +76,9 @@ def fixture():
     limits["rotate"]["avx2"] = {"status": "dev", "slower_because": "more robust: a NaN rule that the library lacks",
                                 "waiver": "open item I1-3"}
     limits["add"]["avx2"] = {"status": "dev"}
-    limits["mag"]["simd128"] = {"status": "dev", "waiver": "open item I1-2"}
+    # No SIMD opponent at the level: VOLK's generic build judges, marked `unequal` (D3690).
+    limits["mag"]["simd128"] = {"status": "dev", "waiver": "open item I1-2",
+                                "unequal": "VOLK's wasm32 build is portable C"}
     return cycles, wasm, limits
 
 
@@ -201,7 +203,8 @@ class PageTest(unittest.TestCase):
         self.assertIn('title="entry mag_scalar at avx2: Zen 3 / Alder Lake"', row)
         simd = self.cells("simd128", "mag")
         self.assertEqual(simd[2], "3.00 / 3.00")
-        self.assertEqual(simd[1], '<span class="st">dev</span>')
+        self.assertEqual(simd[1], '<span class="st">dev</span> <span class="st uq" '
+                                  'title="VOLK&#x27;s wasm32 build is portable C">unequal</span>')
         self.assertEqual(simd[4], '<span class="v t-r">1.200</span> / <span class="v t-r">1.200</span>')
         self.assertIn('<td class="n c-delta" data-v="0.0" title="both bit-exact', self.tr("simd128", "mag"))
         self.assertEqual(simd[5], "0")
@@ -311,6 +314,39 @@ class PageTest(unittest.TestCase):
         runtime = self.tr("avx2-runtime", "mod_block")
         self.assertIn("ours / own avx2 build 1.00 / 1.00 (information)", runtime)
         self.assertIn(">GNU Radio mod</td>", runtime)
+
+    def test_an_unequal_comparison_is_marked_next_to_the_status_and_judged(self):
+        # The mark of an unequal comparison (D3690) is a tag next to the status, with the reason as
+        # its tooltip; the row is judged as usual: its ratio 1.20 above 1.10 with a waiver is red.
+        c = self.cells("simd128", "mag")
+        self.assertEqual(c[1], '<span class="st">dev</span> <span class="st uq" '
+                               'title="VOLK&#x27;s wasm32 build is portable C">unequal</span>')
+        row = self.tr("simd128", "mag")
+        self.assertIn('data-unequal="1"', row)
+        self.assertIn('data-judged="1"', row)
+        self.assertIn('data-band="r"', row)
+        self.assertEqual(self.rows()[("simd128", "mag")]["classes"], ["r", "r"])
+        for level, entry in (("avx2", "mag"), ("avx2", "scale_scalar"), ("avx2", "mag_sq")):
+            self.assertIn('data-unequal="0"', self.tr(level, entry))
+            self.assertNotIn("unequal</span>", self.tr(level, entry))
+        self.assertIn('<option value="u:1">unequal</option>', self.html)
+
+    def test_the_checker_finds_a_missing_or_wrong_unequal_mark(self):
+        tag = ' <span class="st uq" title="VOLK&#x27;s wasm32 build is portable C">unequal</span>'
+        code, out = self.broken(tag, "")
+        self.assertEqual(code, 1)
+        self.assertIn("page simd128 mag: status", out)
+        code, out = self.broken(tag, tag.replace("portable C", "SIMD"))
+        self.assertEqual(code, 1)
+        self.assertIn("page simd128 mag: unequal tooltip", out)
+        old = self.tr("avx2", "mag")
+        code, out = self.broken(old, old.replace('<span class="st">release</span>',
+                                                 '<span class="st">release</span> <span class="st uq" title="x">unequal</span>'))
+        self.assertEqual(code, 1)
+        self.assertIn("page avx2 mag: status", out)
+        code, out = self.broken('data-unequal="1"', 'data-unequal="0"')
+        self.assertEqual(code, 1)
+        self.assertIn("page simd128 mag: data-unequal", out)
 
     def test_the_notes_list_only_the_real_gaps(self):
         notes = self.html.split('<ul id="notes"')[1].split("</ul>")[0]

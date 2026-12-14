@@ -1630,8 +1630,8 @@ pub const KFR_AT_AVX512: [&str; 18] = [
 /// runs a protokernel of a lower SIMD level (`a_avx2_fma` of `volk_32f_s32f_x2_convert_8u` at
 /// `avx512`): the maintainer's decision D3014 on IO2-20, a stated, narrow exception to D2900,
 /// because VOLK's AVX2 code is the faster opponent (KFR's same-work expression, 10 to 25 times
-/// slower, is information). `check_volk_protokernels` accepts the lower protokernel for these
-/// pairs only; `generic` protokernels stay findings.
+/// slower, is information). Like every judged comparison below the level the entries carry the
+/// mark `unequal` in `benches/limits.json`, which `check_volk_protokernels` requires (D3690).
 pub const VOLK_BELOW_LEVEL_JUDGED: [(&str, &str); 2] = [
     ("convert_out_cu8", "avx512"),
     ("convert_out_real_ru8", "avx512"),
@@ -4298,9 +4298,11 @@ mod tests {
                 }
             }
         }
-        // No FFTW build on wasm32: liquid's own FFT is no SIMD reference of `simd128`.
+        // No FFTW build on wasm32: liquid's own FFT is no SIMD reference of `simd128`; as the
+        // best available opponent it judges there, marked `unequal` (D3690).
         let wasm = limits.get("xcorr_fft_n512", "simd128").unwrap();
-        assert_eq!(wasm.status, Status::Info);
+        assert_eq!(wasm.status, Status::Release);
+        assert!(wasm.unequal.is_some());
     }
 
     #[test]
@@ -4480,13 +4482,14 @@ mod tests {
             );
         }
         // The scalar entries are information at the SIMD levels and judged on the proxy (D3409,
-        // D3410).
+        // D3410). Where VOLK runs its `generic` protokernel (`simd128`, `b8` at `sse2`) VOLK is
+        // the best available opponent and judges, marked `unequal` (D3690).
         let simd = ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"];
-        for (name, info) in [
-            ("scramble_c32_b1", &["simd128"][..]),
-            ("scramble_c32_b8", &["sse2", "simd128"][..]),
-            ("scramble_c32_b1_scalar", &simd[..]),
-            ("scramble_c32_b8_scalar", &simd[..]),
+        for (name, info, unequal) in [
+            ("scramble_c32_b1", &[][..], &["simd128"][..]),
+            ("scramble_c32_b8", &[][..], &["sse2", "simd128"][..]),
+            ("scramble_c32_b1_scalar", &simd[..], &[][..]),
+            ("scramble_c32_b8_scalar", &simd[..], &[][..]),
         ] {
             let levels: &[&str] = if name.ends_with("_scalar") {
                 &[
@@ -4511,6 +4514,11 @@ mod tests {
                     Status::Release
                 };
                 assert_eq!(limit.status, want, "{name} at {level}");
+                assert_eq!(
+                    limit.unequal.is_some(),
+                    unequal.contains(&level),
+                    "{name} at {level}"
+                );
                 assert!(
                     !limit
                         .info_reason

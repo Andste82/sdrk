@@ -23,7 +23,9 @@ legend maps the levels to their CPUs); `simd128` is in cycles like every level s
 (D3306): the wasm compiled ahead of time by Cranelift, on the models of `avx2`.
 
 - Status: the entry of `benches/limits.json` (`release`, `dev`, `info`), marked `accuracy trade`
-  (D2760) or `contract trade` (D3000).
+  (D2760) or `contract trade` (D3000), and `unequal` where a judged entry has no SIMD opponent of
+  its level and the best available one judges it (the `unequal` text of the entry as its tooltip,
+  D3690).
 - Ratio: ours / opponent per model; its tooltip gives the SIMD entry against its own scalar of
   the level (information; `avx2-runtime`: against our own `avx2` build).
 - SNR delta: ours minus the opponent in dB; the tooltip gives both SNR values.
@@ -227,6 +229,13 @@ def justified(limits, name, level):
     return bool(slower_because(e)) or any(isinstance(e.get(k), str) and e[k] for k in ("accuracy_trade", "contract_trade"))
 
 
+def unequal_of(limits, name, level):
+    """The `unequal` text of the entry and level (D3690): why its judged comparison is not like
+    with like; empty when it is."""
+    v = limits.get(name, {}).get(level, {}).get("unequal")
+    return v if isinstance(v, str) else ""
+
+
 def is_own(kind, compared_with):
     n = compared_with.lower()
     return kind != ct.LIBRARY or n.startswith("sdrk") or n.startswith("ours")
@@ -363,6 +372,7 @@ def rows_of(docs, limits, volk=({}, []), gains=None):
         r["second"] = (r["name"][: -len(SCALAR)] if r["scalar"] else r["name"]) in second
         r["family"] = family(r["kernel"])
         r["trade"] = trades.get((r["name"], r["level"]), "")
+        r["unequal"] = unequal_of(limits, r["name"], r["level"])
         r["own"] = is_own(r["kind"], r["compared_with"])
         if r["judged"] and r["own"]:
             raise ct.TableError(f"`{r['name']}` at `{r['level']}` is `{r['status']}` against our own code")
@@ -469,6 +479,8 @@ def row_html(r, models):
     marks = [f'<span class="st">{esc(r["status"])}</span>']
     if r["trade"]:
         marks.append(f'<span class="st tr">{esc(r["trade"])}</span>')
+    if r["unequal"]:
+        marks.append(f'<span class="st uq" title="{esc(r["unequal"])}">unequal</span>')
     label = (f'↳ scalar<span class="lv"> ({esc(r["level"])})</span>' if r["scalar"] and r["level"] != PROXY
              else esc(r["level"]))
     level_title = f'entry {r["name"]} at {r["level"]}: {cpus(r["level"], models)}'
@@ -491,6 +503,7 @@ def row_html(r, models):
                   for label_, text in r["reasons"])
     attrs = {"data-level": r["level"], "data-variant": "scalar" if r["scalar"] else "simd",
              "data-status": r["status"], "data-trade": r["trade"], "data-band": r["band"],
+             "data-unequal": "1" if r["unequal"] else "0",
              "data-family": r["family"], "data-entry": r["name"], "data-kernel": r["kernel"],
              "data-judged": "1" if r["judged"] and not r["own"] else "0",
              "data-little": "1" if r["little"] else "0"}
@@ -646,6 +659,7 @@ td.n .v{font-weight:600}
 .st{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--mut)}
 .st.tr{border-color:var(--acc);color:var(--acc)}
 .st.vd{border-color:var(--rf);color:var(--rf)}
+.st.uq{border-color:var(--yf);color:var(--yf);cursor:help}
 .legend{display:flex;gap:14px;font-size:12px;color:var(--mut);align-items:center;flex-wrap:wrap;margin:4px 0}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--line)}
 footer{color:var(--mut);font-size:12px}
@@ -655,7 +669,7 @@ footer{color:var(--mut);font-size:12px}
 <header>
 <h1>SDRk kernel cycles</h1>
 <div class="meta">@@HEADER@@</div>
-<p class="explain">Simulated cycles per sample of our entry and of its opponent (llvm-mca whole-loop on the execution counts of the counted calls). A cell <code>a / b</code> holds the two CPU models of the level, reference model / counter-model; ours and the opponent run on the same models. The ratio is ours / opponent, the SNR Δ ours minus the opponent in dB against the f64 reference (both values in the tooltip; <code>+∞</code> when only ours is bit-exact, <code>−∞</code> when only the opponent is, <code>0</code> when both are). The status is the entry of <code>benches/limits.json</code>: <code>release</code> at most 1.10 times the opponent on both models, <code>dev</code> at most 1.50, <code>info</code> not judged (every scalar row at a SIMD level, D3409: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar there is the gate of the SIMD paths, D321, and is judged on the microcontroller proxy <code>scalar-a72</code>: AArch64 without the vectorizers on Cortex-A72 / Cortex-A76 against its opponents built as plain scalar C, D3410); an <span class="st tr">accuracy trade</span> (at least 3 dB more accurate than a library below 100 dB, D2760) or a <span class="st tr">contract trade</span> (the library provably does less work, D3000) keeps <code>release</code> up to 1.20. A comparison with our own code is marked <span class="st own">own (information)</span> and decides no status (D2767). The tooltip of the ratio of a SIMD row gives it against our own scalar of the level (information). The vectorisation gain of a scalar row at <code>avx2</code> and <code>neon</code> is its cycles with LLVM's vectorizers off divided by those with them on (D3404; below 1 the vectorised code is slower). Click a justification for its full text.</p>
+<p class="explain">Simulated cycles per sample of our entry and of its opponent (llvm-mca whole-loop on the execution counts of the counted calls). A cell <code>a / b</code> holds the two CPU models of the level, reference model / counter-model; ours and the opponent run on the same models. The ratio is ours / opponent, the SNR Δ ours minus the opponent in dB against the f64 reference (both values in the tooltip; <code>+∞</code> when only ours is bit-exact, <code>−∞</code> when only the opponent is, <code>0</code> when both are). The status is the entry of <code>benches/limits.json</code>: <code>release</code> at most 1.10 times the opponent on both models, <code>dev</code> at most 1.50, <code>info</code> not judged (every scalar row at a SIMD level, D3409: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar there is the gate of the SIMD paths, D321, and is judged on the microcontroller proxy <code>scalar-a72</code>: AArch64 without the vectorizers on Cortex-A72 / Cortex-A76 against its opponents built as plain scalar C, D3410); an <span class="st tr">accuracy trade</span> (at least 3 dB more accurate than a library below 100 dB, D2760) or a <span class="st tr">contract trade</span> (the library provably does less work, D3000) keeps <code>release</code> up to 1.20. A comparison with our own code is marked <span class="st own">own (information)</span> and decides no status (D2767). Where a level has no SIMD opponent, the best available foreign one judges the SIMD entry even if it is scalar or portable C, and the status is marked <span class="st uq">unequal</span>, its reason in the tooltip (D3690). The tooltip of the ratio of a SIMD row gives it against our own scalar of the level (information). The vectorisation gain of a scalar row at <code>avx2</code> and <code>neon</code> is its cycles with LLVM's vectorizers off divided by those with them on (D3404; below 1 the vectorised code is slower). Click a justification for its full text.</p>
 <div class="legend"><span>CPUs:</span>@@LEGEND@@</div>
 <div class="legend"><span>Ratio, judged rows only (<code>release</code>, <code>dev</code> against a library):</span><span><i class="g"></i>&le; 1.00</span><span><i class="y"></i>&le; 1.10</span><span><i class="lb"></i>light blue = slower for a stated reason (more work, more accurate, more robust, or a trade; D3050)</span><span><i class="r"></i>red = slower without such a reason (a waiver: not yet optimised or the attempts failed)</span><span>SNR Δ: <i class="r"></i>more than 1 dB below, <i class="g"></i>at least 3 dB above</span><span>A coloured cell has the colour of its worse number (red &gt; light blue &gt; yellow &gt; green); each number keeps its own colour as its text colour.</span><span>∞ = bit-exact: the output is bit-identical to the f64 reference, so the SNR is infinite.</span></div>
 </header>
@@ -663,7 +677,7 @@ footer{color:var(--mut);font-size:12px}
 <div class="controls">
 <label>Level<select id="level"></select></label>
 <label>Variant<select id="variant"><option value="">all</option><option value="simd">SIMD entry</option><option value="scalar">scalar</option></select></label>
-<label>Status<select id="status"><option value="">all</option><option>release</option><option>dev</option><option>info</option><option value="t:accuracy trade">accuracy trade</option><option value="t:contract trade">contract trade</option></select></label>
+<label>Status<select id="status"><option value="">all</option><option>release</option><option>dev</option><option>info</option><option value="t:accuracy trade">accuracy trade</option><option value="t:contract trade">contract trade</option><option value="u:1">unequal</option></select></label>
 <label>Ratio (judged rows)<select id="band"><option value="">all</option><option value="g">&le; 1.00 on every model</option><option value="y">worst in (1.00, 1.10]</option><option value="lb">justifiably slower</option><option value="r">above 1.10, not justified</option></select></label>
 <label>Name<input id="q" type="search" placeholder="kernel or entry"></label>
 <label class="cb"><input id="little" type="checkbox">SIMD brings little (&gt; 0.80 of its scalar)</label>
@@ -721,7 +735,7 @@ function init(){
 }
 function keep(r){const d=r.dataset;
   return (!S.level||d.level===S.level)&&(!S.variant||d.variant===S.variant)&&
-    (!S.status||(S.status.startsWith("t:")?d.trade===S.status.slice(2):d.status===S.status))&&
+    (!S.status||(S.status.startsWith("t:")?d.trade===S.status.slice(2):S.status.startsWith("u:")?d.unequal===S.status.slice(2):d.status===S.status))&&
     (!S.band||d.band===S.band)&&(!S.little||d.little==="1")&&(S.fams.size===0||S.fams.has(d.family))&&
     (!S.q||d.kernel.includes(S.q)||d.entry.includes(S.q))}
 function render(){
@@ -740,7 +754,7 @@ function render(){
   order.forEach(r=>body.appendChild(r));
   const judged=shown.filter(r=>r.dataset.judged==="1"),n=k=>judged.filter(r=>r.dataset.band===k).length;
   el("summary").innerHTML=[[kern.size,"kernels shown"],[shown.length,"rows shown"],[judged.length,"judged (release, dev)"],[n("g"),"at ≤ 1.00"],[n("y"),"in (1.00, 1.10]"],[n("lb"),"justifiably slower"],[n("r"),"above 1.10"],
-    [shown.filter(r=>r.dataset.trade==="accuracy trade").length,"accuracy trades"],[shown.filter(r=>r.dataset.trade==="contract trade").length,"contract trades"]]
+    [shown.filter(r=>r.dataset.trade==="accuracy trade").length,"accuracy trades"],[shown.filter(r=>r.dataset.trade==="contract trade").length,"contract trades"],[judged.filter(r=>r.dataset.unequal==="1").length,"unequal"]]
     .map(([v,t])=>`<div class="tile"><b>${v}</b><span>${t}</span></div>`).join("");
   document.querySelectorAll("#notes li[data-level]").forEach(li=>{li.hidden=!!S.level&&li.dataset.level!==S.level});
 }

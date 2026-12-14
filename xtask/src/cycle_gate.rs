@@ -98,9 +98,8 @@ use anyhow::{Context, anyhow, bail};
 use serde_json::Value;
 
 use crate::bench::{
-    ComparisonKind, KERNELS, KernelSpec, LevelPlan, PLANS, Reference, SimdLevel,
-    VOLK_BELOW_LEVEL_JUDGED, comparisons, measured_level, reference_level, volk_functions_of,
-    volk_protokernel, volk_protokernel_level,
+    ComparisonKind, KERNELS, KernelSpec, LevelPlan, PLANS, Reference, SimdLevel, comparisons,
+    measured_level, reference_level, volk_functions_of, volk_protokernel, volk_protokernel_level,
 };
 use crate::count::{Caps, Limits, Status};
 use crate::scan::Finding;
@@ -1717,12 +1716,15 @@ pub fn check_comparisons(limits: &Limits) -> Vec<Finding> {
 }
 
 /// The static check of the SIMD levels (G7 of the maintainer's measurement order of 2026-11-24,
-/// D2782): for every level of [`PLANS`] and every entry of [`KERNELS`] measured there, a
-/// `release` or `dev` entry whose judged comparison is built for a lower SIMD level than the code
-/// the entry measures ([`reference_level`] below [`measured_level`]: FFTW's SSE2 build at `avx2`,
-/// portable C at `simd128`, a scalar library against our SIMD path) is a finding; such a
-/// comparison is information and the entry `info`. A level with a baseline (`avx2-runtime`) is
-/// judged against the comparison of the baseline level (D2764).
+/// D2782, amended by D3690): for every level of [`PLANS`] and every entry of [`KERNELS`] measured
+/// there, a `release` or `dev` entry whose judged comparison is built for a lower SIMD level than
+/// the code the entry measures ([`reference_level`] below [`measured_level`]: FFTW's SSE2 build at
+/// `avx2`, portable C at `simd128`, a scalar library against our SIMD path) is an unequal
+/// comparison: it is judged only where no SIMD opponent exists at the level, and then it must say
+/// so in its `unequal` text; without one it is a finding. An `unequal` text on an entry whose
+/// judged comparison is built for its level is a finding too, except for VOLK, whose protokernel
+/// of the level the records name ([`check_volk_protokernels`] decides there). A level with a
+/// baseline (`avx2-runtime`) is judged against the comparison of the baseline level (D2764).
 #[must_use]
 pub fn check_reference_levels(limits: &Limits) -> Vec<Finding> {
     check_reference_levels_with(limits, reference_level)
@@ -1759,35 +1761,47 @@ fn check_reference_levels_with(
                 continue;
             };
             let measured = measured_level(plan, spec);
-            if built.rank() < measured.rank() {
-                out.push(Finding {
-                    path: PathBuf::from("benches/limits.json"),
-                    line: 0,
-                    message: format!(
-                        "`{}` at `{}` is `{}` but its judged comparison (`{}`) is built for `{}`, below the `{}` code the entry measures: not like with like (G7, D2782); make the entry `info`",
-                        spec.name,
-                        plan.level,
-                        status_name(limit.status),
-                        gate.implementation(),
-                        built.name(),
-                        measured.name()
-                    ),
-                });
-            }
+            let lower = built.rank() < measured.rank();
+            let volk = matches!(gate, Reference::Volk | Reference::VolkNoFma);
+            let message = match (lower, limit.unequal.is_some()) {
+                (true, false) => format!(
+                    "`{}` at `{}` is `{}` but its judged comparison (`{}`) is built for `{}`, below the `{}` code the entry measures: not like with like (G7, D2782); where no SIMD opponent exists at the level, mark the entry `unequal` with the reason (D3690), otherwise judge it against the SIMD opponent or make it `info`",
+                    spec.name,
+                    plan.level,
+                    status_name(limit.status),
+                    gate.implementation(),
+                    built.name(),
+                    measured.name()
+                ),
+                (false, true) if !volk => format!(
+                    "`{}` at `{}` is marked `unequal`, but its judged comparison (`{}`) is built for `{}`, the level of the `{}` code the entry measures: like with like has no `unequal` mark (D3690)",
+                    spec.name,
+                    plan.level,
+                    gate.implementation(),
+                    built.name(),
+                    measured.name()
+                ),
+                _ => continue,
+            };
+            out.push(Finding {
+                path: PathBuf::from("benches/limits.json"),
+                line: 0,
+                message,
+            });
         }
     }
     out
 }
 
-/// The VOLK protokernels of the records (D2785, the refinement of G7 per kernel): a `release` or
-/// `dev` record whose judged comparison is VOLK's dispatch must name the VOLK functions it calls
-/// (`compared_with`), and none of them may run a `generic` protokernel in VOLK's machine of the
-/// level ([`volk_protokernel`]): portable C is no SIMD reference, so such an entry is `info` or
-/// has another library. A protokernel of a lower SIMD level than the code the entry measures
-/// ([`volk_protokernel_level`] below [`measured_level`]: an AVX protokernel at `avx512`) counts
-/// as a lower reference level, as in [`check_reference_levels`] (D2900), except for the entries
-/// and levels of [`VOLK_BELOW_LEVEL_JUDGED`] (the stated exception of D3014). At `avx2-runtime`
-/// the `avx2` record is judged (D2764).
+/// The VOLK protokernels of the records (D2785, the refinement of G7 per kernel, amended by
+/// D3690): a `release` or `dev` record whose judged comparison is VOLK's dispatch must name the
+/// VOLK functions it calls (`compared_with`). A function that runs a `generic` protokernel in
+/// VOLK's machine of the level ([`volk_protokernel`]: portable C) or a protokernel of a lower SIMD
+/// level than the code the entry measures ([`volk_protokernel_level`] below [`measured_level`]:
+/// an AVX protokernel at `avx512`, D2900) makes the comparison unequal: the entry must carry its
+/// `unequal` text (D3690; the entries of [`crate::bench::VOLK_BELOW_LEVEL_JUDGED`], D3014, too), and an entry
+/// whose functions all run a protokernel of its level, judged against a VOLK build of the level
+/// ([`reference_level`]), must not. At `avx2-runtime` the `avx2` record is judged (D2764).
 #[must_use]
 #[allow(
     clippy::large_stack_frames,
@@ -1827,47 +1841,64 @@ pub fn check_volk_protokernels(results: &Results, limits: &Limits) -> Vec<Findin
             } else {
                 r.compared_with.as_str()
             };
+            let unequal = limit.unequal.is_some();
             let mut fail = |why: String| {
                 out.push(Finding {
                     path: r.file.clone(),
                     line: 0,
                     message: format!(
-                        "`{entry}` at `{level}` is `{}` against VOLK, but {why}: no like-with-like SIMD reference of the level (D2785, D2900); make the entry `info` or judge it against another library",
+                        "`{entry}` at `{level}` is `{}` against VOLK, but {why}",
                         status_name(limit.status)
                     ),
                 });
             };
+            let unmarked = "no like-with-like SIMD reference of the level (D2785, D2900); where no SIMD opponent exists at the level, mark the entry `unequal` with the reason (D3690), otherwise judge it against another library or make it `info`";
             let functions = volk_functions_of(compared_with);
             if functions.is_empty() {
                 fail(format!(
-                    "its comparison names no VOLK function (`{compared_with}`)"
+                    "its comparison names no VOLK function (`{compared_with}`): the records must name what VOLK runs (D2785)"
                 ));
+                continue;
             }
             let measured = measured_level(plan, spec);
+            let mut lower = false;
             for (f, aligned) in functions {
                 match volk_protokernel(judged_plan, f, aligned) {
-                    Some("generic") => fail(format!(
-                        "`{f}` runs its `generic` protokernel in VOLK's machine of `{}`",
-                        judged_plan.level
-                    )),
-                    Some(p)
-                        if volk_protokernel_level(p).rank() < measured.rank()
-                            && !VOLK_BELOW_LEVEL_JUDGED
-                                .contains(&(entry.as_str(), level.as_str())) =>
-                    {
-                        fail(format!(
-                            "`{f}` runs its `{p}` protokernel in VOLK's machine of `{}`, {} code below the `{}` code the entry measures (D2900)",
-                            judged_plan.level,
-                            volk_protokernel_level(p).name(),
-                            measured.name()
-                        ));
+                    Some("generic") => {
+                        lower = true;
+                        if !unequal {
+                            fail(format!(
+                                "`{f}` runs its `generic` protokernel in VOLK's machine of `{}`: {unmarked}",
+                                judged_plan.level
+                            ));
+                        }
+                    }
+                    Some(p) if volk_protokernel_level(p).rank() < measured.rank() => {
+                        lower = true;
+                        if !unequal {
+                            fail(format!(
+                                "`{f}` runs its `{p}` protokernel in VOLK's machine of `{}`, {} code below the `{}` code the entry measures (D2900): {unmarked}",
+                                judged_plan.level,
+                                volk_protokernel_level(p).name(),
+                                measured.name()
+                            ));
+                        }
                     }
                     Some(_) => {}
                     None => fail(format!(
-                        "the `volk_config` of `{}` does not name `{f}`",
+                        "the `volk_config` of `{}` does not name `{f}` (D2785)",
                         judged_plan.level
                     )),
                 }
+            }
+            // The build itself below the level is the static check's (`check_reference_levels`).
+            let built_lower = reference_level(comparisons(judged_plan, spec).0, judged_plan, spec)
+                .is_some_and(|b| b.rank() < measured.rank());
+            if unequal && !lower && !built_lower {
+                fail(format!(
+                    "it is marked `unequal` while every VOLK function of `{compared_with}` runs a protokernel of the `{}` code the entry measures: like with like has no `unequal` mark (D3690)",
+                    measured.name()
+                ));
             }
         }
     }
@@ -1942,6 +1973,14 @@ pub fn check_record_kinds(results: &Results) -> Vec<Finding> {
         }
     }
     out
+}
+
+/// The entries of `limits` marked `unequal` (D3690).
+fn unequal_count(limits: &Limits) -> usize {
+    limits
+        .iter()
+        .filter(|(_, _, l)| l.unequal.is_some())
+        .count()
 }
 
 /// The options of `check cycles`.
@@ -2084,9 +2123,10 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
         scalar_findings.len()
     );
     println!(
-        "check cycles: the judged comparison of every release and dev entry is a foreign library: {} findings; the comparison kinds of the records follow the plan: {} findings (D2767); no release or dev entry is judged against a build of a lower SIMD level or a generic VOLK protokernel: {} findings (G7, D2782, D2785)",
+        "check cycles: the judged comparison of every release and dev entry is a foreign library: {} findings; the comparison kinds of the records follow the plan: {} findings (D2767); a release or dev entry is judged against a build of a lower SIMD level or a generic VOLK protokernel exactly where it is marked `unequal` ({} entries): {} findings (G7, D2782, D2785, D3690)",
         plan_findings.len(),
         kind_findings.len(),
+        unequal_count(&limits),
         level_findings.len()
     );
     // Other results (a measurement of a selection of levels) take the library's cycles of
@@ -2152,6 +2192,7 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::bench::VOLK_BELOW_LEVEL_JUDGED;
 
     const OPEN: &str = "| M30 | I30-9: a gap | why | what |\n";
     /// No kernel is in `NOT_ACCELERATED`.
@@ -3862,12 +3903,15 @@ mod tests {
     /// `limits.json` text with `status` for each `(entry, level)`.
     /// An entry of `status`; an `info` entry with its `info_reason` (D3670).
     fn entry_of(status: &str) -> Value {
-        if status == "info" {
-            serde_json::json!({ "status": status, "info_reason": "x" })
-        } else {
-            serde_json::json!({ "status": status })
+        match status.strip_suffix(UNEQUAL) {
+            _ if status == "info" => serde_json::json!({ "status": status, "info_reason": "x" }),
+            Some(status) => serde_json::json!({ "status": status, "unequal": "x is scalar C" }),
+            None => serde_json::json!({ "status": status }),
         }
     }
+
+    /// The suffix of a status in [`limits_text`] that marks the entry `unequal` (D3690).
+    const UNEQUAL: &str = "+unequal";
 
     fn limits_text(entries: &[(&str, &str, &str)]) -> String {
         let mut doc = serde_json::Map::new();
@@ -3980,6 +4024,40 @@ mod tests {
     }
 
     #[test]
+    fn the_static_check_requires_the_unequal_mark_exactly_below_the_level() {
+        // Judged and marked `unequal` (no SIMD opponent at the level, D3690) they pass, and the
+        // mark on a like-with-like comparison is a finding; VOLK's protokernels decide for VOLK.
+        let marked = limits_text(&[
+            ("fft_cq15_1024", "avx2", "release+unequal"),
+            ("fft_cq15_1024", "avx2-runtime", "dev+unequal"),
+            ("channelize", "simd128", "release+unequal"),
+            ("rotate", "simd128", "dev+unequal"),
+            ("fft_cq15_1024", "neon", "release+unequal"),
+            ("channelize", "avx512", "release+unequal"),
+            ("squelch", "avx2", "dev+unequal"),
+            ("channelize_scalar", "simd128", "release+unequal"),
+            ("rotate", "sse2", "release+unequal"),
+            ("channelize", "sse2", "info"),
+        ]);
+        let f = check_reference_levels(&Limits::parse(&marked).unwrap());
+        let messages: Vec<&str> = f.iter().map(|f| f.message.as_str()).collect();
+        assert_eq!(f.len(), 4, "{messages:#?}");
+        for (entry, level, built) in [
+            ("fft_cq15_1024", "neon", "neon"),
+            ("channelize", "avx512", "avx512"),
+            ("squelch", "avx2", "scalar"),
+            ("channelize_scalar", "simd128", "scalar"),
+        ] {
+            assert!(
+                messages.iter().any(|m| m
+                    .starts_with(&format!("`{entry}` at `{level}` is marked `unequal`"))
+                    && m.contains(&format!("is built for `{built}`, the level"))),
+                "{entry} {level}: {messages:#?}"
+            );
+        }
+    }
+
+    #[test]
     fn a_volk_comparison_that_runs_a_generic_protokernel_is_found() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
         let committed = load(&crate::cycle_results::dir(root)).unwrap();
@@ -4050,16 +4128,43 @@ mod tests {
         let info =
             Limits::parse(&text.replace("\"release\"", INFO).replace("\"dev\"", INFO)).unwrap();
         assert_eq!(check_volk_protokernels(&r, &info), Vec::new());
+        // Marked `unequal` (no SIMD opponent at the level, D3690) the generic protokernel of
+        // `rotate` at `sse2` is judged; the mark does not excuse a record without a VOLK
+        // function, and on `rotate` at `avx2`, which runs `a_avx`, it is a finding.
+        let marked = Limits::parse(&limits_text(&[
+            ("rotate", "sse2", "release+unequal"),
+            ("fir", "sse2", "release"),
+            ("mag", "sse2", "dev+unequal"),
+            ("rotate", "avx2", "release+unequal"),
+        ]))
+        .unwrap();
+        let f = check_volk_protokernels(&r, &marked);
+        let messages: Vec<&str> = f.iter().map(|f| f.message.as_str()).collect();
+        assert_eq!(f.len(), 2, "{messages:#?}");
+        assert!(
+            messages
+                .iter()
+                .any(|m| m.starts_with("`mag` at `sse2` is `dev`")
+                    && m.contains("names no VOLK function"))
+        );
+        assert!(
+            messages
+                .iter()
+                .any(|m| m.starts_with("`rotate` at `avx2` is `release`")
+                    && m.contains("marked `unequal` while every VOLK function")),
+            "{messages:#?}"
+        );
     }
 
     #[test]
-    fn the_cu8_outputs_may_be_judged_against_volks_avx2_protokernel_at_avx512_only() {
+    fn the_cu8_outputs_judged_against_volks_avx2_protokernel_at_avx512_are_marked_unequal() {
         // The stated exception of D3014 (IO2-20): `convert_out_cu8` and `convert_out_real_ru8`
         // at `avx512` against `volk_32f_s32f_x2_convert_8u`, whose protokernel there is
-        // `a_avx2_fma`; the same protokernel for any other entry stays a finding.
+        // `a_avx2_fma`. Like every comparison below the level they carry the mark `unequal`
+        // (D3690); the same protokernel without the mark is a finding for every entry.
         let text = limits_text(&[
-            ("convert_out_cu8", "avx512", "release"),
-            ("convert_out_real_ru8", "avx512", "release"),
+            ("convert_out_cu8", "avx512", "release+unequal"),
+            ("convert_out_real_ru8", "avx512", "release+unequal"),
             ("fir", "avx512", "release"),
         ]);
         let limits = Limits::parse(&text).unwrap();
@@ -4100,6 +4205,25 @@ mod tests {
                 ("convert_out_real_ru8", "avx512")
             ]
         );
+        let unmarked = Limits::parse(&limits_text(&[
+            ("convert_out_cu8", "avx512", "release"),
+            ("convert_out_real_ru8", "avx512", "release"),
+        ]))
+        .unwrap();
+        let f = check_volk_protokernels(&r, &unmarked);
+        assert_eq!(f.len(), 2, "{f:#?}");
+        assert!(
+            f.iter()
+                .all(|f| f.message.contains("mark the entry `unequal`"))
+        );
+        // The committed entries carry the mark.
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap();
+        let real =
+            Limits::parse(&std::fs::read_to_string(root.join("benches/limits.json")).unwrap())
+                .unwrap();
+        for (entry, level) in VOLK_BELOW_LEVEL_JUDGED {
+            assert!(real.get(entry, level).unwrap().unequal.is_some(), "{entry}");
+        }
     }
 
     #[test]

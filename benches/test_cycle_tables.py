@@ -92,6 +92,13 @@ class GenerateTest(unittest.TestCase):
             "status": "release", "contract_trade": "less work: x; gain: 1; attempts: y"}}))
         self.assertIn("| 91.6 / 85.6 (contract trade) | release | a library |", text)
 
+    def test_an_unequal_comparison_is_marked_in_the_status_column(self):
+        docs = {"x86_64-avx512": results({"agc": record(0.5, 1.0), "mag_sq": record(1.0, 1.0)})}
+        text = ct.block(docs, limits_for(docs, over={("agc", "avx512"): {
+            "status": "release", "unequal": "GNU Radio's agc_cc is scalar C"}}))
+        self.assertIn("| 120.0 / exact | release (unequal) | a library |", text)
+        self.assertIn("| `mag_sq` | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 | 120.0 / exact | release | a library |", text)
+
     def test_levels_come_in_the_order_of_the_policy(self):
         docs = {"aarch64": results({"a": record(1.0, 1.0)}, "neon", "aarch64"),
                 "x86_64": {"platform": "x86_64", "levels": {

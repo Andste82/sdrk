@@ -518,9 +518,13 @@ jobs:
       - name: Drift against the committed results (fails above 1 % on either model)
         # A complete run (every entry at every level) also names the committed records it lacks.
         run: cargo xtask results compare benches/results/cycles target/cycle-results ${{ needs.plan.outputs.partial == 'false' && '--complete' || '' }}
+      - name: The committed records of main for the report of avx2-runtime
+        if: (success() || failure()) && steps.merge.outcome == 'success'
+        # The report of rule 12b (D3652) compares avx2-runtime with the committed records of
+        # main. A report, never a failure: without the revision the report says it is not made.
+        continue-on-error: true
+        run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
       - name: Gates in cycles on the fresh results (D321, the release gate)
         if: (success() || failure()) && steps.merge.outcome == 'success'
-        # The report of rule 12b (D3652) compares avx2-runtime with the committed records of main.
         run: |
-          git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
           cargo xtask check cycles --results target/cycle-results ${{ needs.plan.outputs.partial == 'true' && '--partial' || '' }}

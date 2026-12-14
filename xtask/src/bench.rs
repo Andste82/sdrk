@@ -573,7 +573,7 @@ pub fn is_block_entry(entry: &str) -> bool {
 }
 
 /// The kernels of the benchmark table, in report order.
-pub static KERNELS: [KernelSpec; 322] = [
+pub static KERNELS: [KernelSpec; 325] = [
     spec("convert_cs8", Family::Volk),
     spec("convert_cs16", Family::Volk),
     spec("convert_cu8", Family::VolkAndOwn),
@@ -917,6 +917,11 @@ pub static KERNELS: [KernelSpec; 322] = [
     spec("preemph_limit_q15_scalar", Family::ScalarOwn),
     spec("preemph_limit_stereo_scalar", Family::ScalarOwn),
     spec("qam_soft_bits_qam16_scalar", Family::ScalarOwn),
+    // The pairs of D321 for the three constellations whose SIMD entries had only the comparison
+    // `sdrk scalar` (O10, IRT-2): with them D321 judges the entries at `avx2-runtime` too.
+    spec("qam_soft_bits_qpsk_scalar", Family::ScalarOwn),
+    spec("qam_soft_bits_qam256_scalar", Family::ScalarOwn),
+    spec("qam_soft_bits_qam1024_scalar", Family::ScalarOwn),
     spec("rds_shape_scalar", Family::ScalarOwn),
     spec("stereo_encode_scalar", Family::ScalarOwn),
     spec("stereo_encode_rds_scalar", Family::ScalarOwn),
@@ -4865,7 +4870,8 @@ mod tests {
                 );
             }
         }
-        // The scalars against CMSIS-DSP's generic C, not at `avx2-runtime`.
+        // The scalars against CMSIS-DSP's generic C; measured at `avx2-runtime` too, as the
+        // scalar side of D321 there (D3650).
         for k in [
             "add_scalar",
             "add_cq15_scalar",
@@ -4888,8 +4894,8 @@ mod tests {
             }
             assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
         }
-        // The `interleave` and `deinterleave` scalars against VOLK's `generic` protokernels,
-        // not at `avx2-runtime`.
+        // The `interleave` and `deinterleave` scalars against VOLK's `generic` protokernels;
+        // measured at `avx2-runtime` too, as the scalar side of D321 there (D3650).
         for k in [
             "interleave_scalar",
             "interleave_cq15_scalar",

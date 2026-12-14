@@ -386,7 +386,7 @@ const PARTIAL_MOVE_PROBE: &str = "movw %dx, %dx\nmovq %rax, %rdx\nmovb %dl, %al\
 
 /// A value carried through memory from one iteration to the next (D3700): the load reads what
 /// the store of the iteration before wrote, so the loop is bound by the chain load -> multiply
-/// -> store, the latency of the load and of the multiply (11 cycles on `znver3` and
+/// -> store, the latency of the load and of the multiply (11.0 cycles on `znver3` and
 /// `alderlake`). Without the option of the third patch (or without the pairs of the method)
 /// the load does not wait and the loop takes about one cycle; with `-noalias=false` it takes
 /// 12.0 on `znver3` and 23.0 on `alderlake`, whose model puts the latency 12 of the store on the
@@ -476,31 +476,31 @@ const PROBES: [Probe; 13] = [
         patch: MEMDEP_PATCH,
         cpu: "znver3",
         asm: MEMORY_CHAIN_PROBE,
-        range: (10.5, 12.5),
-        expect: "the load waits for the store of the iteration before, about 11 cycles per iteration (without the patch: llvm-mca rejects -store-to-load; without the pairs: 1.01)",
+        range: (10.9, 11.1),
+        expect: "the load waits for the store of the iteration before, 11.0 cycles per iteration (without the patch: llvm-mca rejects -store-to-load; without the pairs: 1.01)",
     },
     Probe {
         decision: "D3700",
         patch: MEMDEP_PATCH,
         cpu: "alderlake",
         asm: MEMORY_CHAIN_PROBE,
-        range: (10.5, 12.5),
-        expect: "the load waits for the store of the iteration before, about 11 cycles per iteration (without the patch: llvm-mca rejects -store-to-load; without the pairs: 0.69)",
+        range: (10.9, 11.1),
+        expect: "the load waits for the store of the iteration before, 11.0 cycles per iteration (without the patch: llvm-mca rejects -store-to-load; without the pairs: 0.69; with -noalias=false: 23.0)",
     },
     Probe {
         decision: "D3700",
         patch: MEMDEP_PATCH,
         cpu: "cortex-a72",
         asm: MEMORY_CHAIN_PROBE_AARCH64,
-        range: (8.5, 10.5),
-        expect: "the load waits for the store of the iteration before, about 9 cycles per iteration (without the patch: llvm-mca rejects -store-to-load; without the pairs: 1.01)",
+        range: (8.9, 9.1),
+        expect: "the load waits for the store of the iteration before, 9.0 cycles per iteration (without the patch: llvm-mca rejects -store-to-load; without the pairs: 1.01)",
     },
     Probe {
         decision: "D3700",
         patch: MEMDEP_PATCH,
         cpu: "znver3",
         asm: IN_PLACE_PROBE,
-        range: (0.0, 1.5),
+        range: (0.0, 1.1),
         expect: "no load waits for a store, 1.01 cycles per iteration (every load after the stores, -noalias=false: 12.0)",
     },
     Probe {
@@ -508,7 +508,7 @@ const PROBES: [Probe; 13] = [
         patch: MEMDEP_PATCH,
         cpu: "alderlake",
         asm: IN_PLACE_PROBE,
-        range: (0.0, 1.5),
+        range: (0.0, 1.1),
         expect: "no load waits for a store, 1.03 cycles per iteration (every load after the stores, -noalias=false: 24.0)",
     },
 ];
@@ -1232,17 +1232,20 @@ mod tests {
         );
     }
 
-    /// The probes of the store-to-load dependencies (D3700): the chains pass only with their
-    /// latency, not with the cycles of a loop whose load does not wait (a build without the
-    /// third patch rejects the option: no result), and the in-place loop fails if its loads wait
-    /// for its stores, as with `-noalias=false`.
+    /// The probes of the store-to-load dependencies (D3700), 1000 iterations: the build with the
+    /// three patches gives 11.004 (`znver3`), 11.015 (`alderlake`) and 9.004 (`cortex-a72`) for
+    /// the chains and 1.014 / 1.026 for the in-place loop (CI run 49408879806). The chains pass
+    /// only with their latency, not with the cycles of a loop whose load does not wait (a build
+    /// without the third patch rejects the option: no result), nor with the latency of the store
+    /// on the chain (`-noalias=false` on `alderlake`); the in-place loop fails if its loads wait
+    /// for its stores.
     #[test]
     fn the_memory_probes_tell_the_build_and_the_method() {
         let memory: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3700").collect();
         assert_eq!(memory.len(), 5);
         assert!(memory.iter().all(|p| p.patch == MEMDEP_PATCH));
-        for p in memory.iter().filter(|p| p.asm != IN_PLACE_PROBE) {
-            assert!(probe_passes(p, Some(p.range.0 + 0.5)), "{}", p.asm);
+        for (p, fixed) in memory.iter().zip([11.004, 11.015, 9.004]) {
+            assert!(probe_passes(p, Some(fixed)), "{}", p.asm);
             assert!(!probe_passes(p, Some(1.01)), "{}", p.asm);
             assert!(!probe_passes(p, None), "{}", p.asm);
             // The method finds the pair of each chain.
@@ -1256,6 +1259,7 @@ mod tests {
         assert!(!probe_passes(memory[1], Some(23.003)));
         for p in memory.iter().filter(|p| p.asm == IN_PLACE_PROBE) {
             assert!(probe_passes(p, Some(1.026)));
+            assert!(!probe_passes(p, Some(2.0)));
             assert!(!probe_passes(p, Some(12.003)));
             let lines: Vec<String> = p.asm.lines().map(ToString::to_string).collect();
             assert_eq!(crate::memdep::store_to_load(&lines, false), []);

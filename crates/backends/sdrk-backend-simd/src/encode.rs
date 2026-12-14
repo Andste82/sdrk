@@ -14,10 +14,11 @@
 //! products of the scalar.
 //!
 //! The table reads: one 64-bit read per lane and sine of the pair `(c, s)` from
-//! `NCO_PAIRS_F32` where the vectors have four lanes and the backend has its tables (`sse2`,
-//! `sse4.2` and `neon` in the facade), at the index `q >> 20` of the phase `q` of the lane as
-//! a scalar (the phases `q` and `2 q` as two sequences of their own, `3 q` from `q`), else one
-//! read per lane and table value, as the scalar (O9, D3644).
+//! `NCO_PAIRS_F32` where the vectors have four or eight lanes and the backend has its tables
+//! (`sse2`, `sse4.2`, `avx2` and `neon` in the facade), at the index `q >> 20` of the phase `q`
+//! of the lane as a scalar (the phases `q` and `2 q` as two sequences of their own, `3 q` from
+//! `q`), else one read per lane and table value, as the scalar (O9, D3644; `avx2` since O10,
+//! D3662).
 //! The samples of a call that do not fill a vector run the scalar.
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
@@ -39,15 +40,20 @@ type Phases = [u32; 16];
 /// sine takes its indices from the one set of scalar phases): the cosine and the sine of the
 /// table point of every lane.
 ///
-/// With the entry tables (feature `nco-tables`) and vectors of four lanes, the word of
+/// With the entry tables (feature `nco-tables`) and vectors of four or eight lanes, the word of
 /// `NCO_PAIRS_F32` holds both values: one 64-bit read per lane, at the index `(k q) >> 20`
 /// computed from the scalar phase (an extraction of the index from the
 /// vector is two micro-operations on x86, one of them on the shuffle port), and one unzip of
-/// the two vectors of pairs gives `C` and `S`. Elsewhere one read per lane and value.
+/// the two vectors of pairs gives `C` and `S`. Elsewhere one read per lane and value. At `avx2`
+/// (eight lanes) the reads of single values built the vectors with sixteen `vinsertps` and
+/// eight `vpextrd` per sine, which loaded the shuffle port of `alderlake` (43 of its 45
+/// cycles per eight samples of `stereo_encode`); with the pairs the loop takes 22.0 / 27.6
+/// instead of 45.4 / 44.6 cycles per eight samples on `znver3` / `alderlake` (`llvm-mca`, O10,
+/// D3662). At sixteen lanes (`avx512`) the reads of single values stay.
 #[inline(always)]
 fn table_points<S: SimdToken>(simd: S, p: S::u32s, q: &Phases, k: u32) -> (S::f32s, S::f32s) {
     #[cfg(feature = "nco-tables")]
-    if S::f32s::LEN == 4 {
+    if S::f32s::LEN == 4 || S::f32s::LEN == 8 {
         let pairs = &crate::table::NCO_PAIRS_F32;
         let h = S::u64s::LEN;
         let word = |l: usize| {

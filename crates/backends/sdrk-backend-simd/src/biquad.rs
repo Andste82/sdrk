@@ -3156,6 +3156,12 @@ mod int {
             /// two-operand code needs for copies (`llvm-mca`: 12.1 against 18.0 cycles per sample
             /// on Skylake, 11.3 against 17.9 on Zen 2); with AVX `pmovsxwd` takes 3 cycles on
             /// Alder Lake (10.2 against 12.2 for the bounds).
+            /// `round1` with the bounds as values of the pair, which the register
+            /// allocator of the build with run-time detection keeps in registers (see
+            /// `Lanes::round` of `__m128i`).
+            fn round1r(Sse4_2, v: __m128i, lo: __m128i, hi: __m128i) -> __m128i {
+                _mm_max_epi32(_mm_min_epi32(_mm_srli_epi64::<14>(v), hi), lo)
+            }
             fn round1p(Sse4_2, v: __m128i) -> __m128i {
                 let v = _mm_srli_epi64::<14>(v);
                 _mm_cvtepi16_epi32(_mm_packs_epi32(v, v))
@@ -3297,8 +3303,23 @@ mod int {
                 mla1(t, acc, x, c)
             }
             #[inline(always)]
-            fn round(t: Sse4_2, v: Self, _lo: Self, _hi: Self) -> Self {
-                round1(t, v)
+            /// The bounds of the saturation as constants (`round1`) where the whole crate is
+            /// compiled for AVX2 (`x86-64-v3` and above), as values of the pair (`round1r`)
+            /// where only the function of the level is (the build with run-time detection,
+            /// whose target `x86-64` schedules with another model). The instructions are the
+            /// same; the register allocation is not: with the constants the run-time build
+            /// spilled the lower bound and took it from the stack in every `vpmaxsd` of the
+            /// chain from one output to the next (`biquad_real_q15` at `avx2-runtime` 14.38 /
+            /// 15.84 cycles per sample on `znver3` / `alderlake`), with the values it keeps
+            /// them in registers (`llvm-mca` of the loop: 9.2 / 10.5), while the fixed build
+            /// spills a feedback coefficient onto the chain with the values (15.0 / 18.0
+            /// against 8.1 / 10.1 with the constants). O10, D3663.
+            fn round(t: Sse4_2, v: Self, lo: Self, hi: Self) -> Self {
+                if cfg!(target_feature = "avx2") {
+                    round1(t, v)
+                } else {
+                    round1r(t, v, lo, hi)
+                }
             }
             #[inline(always)]
             fn feed(t: Sse4_2, x: Self, y: Self) -> Self {

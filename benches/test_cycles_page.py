@@ -71,7 +71,7 @@ def fixture():
     limits["mag_sq"]["avx2"] = {"status": "release", "accuracy_trade": "SNR 60 dB against 50 dB; at 1.15 of its cycles"}
     limits["mag_sq_scalar"]["avx2"] = {"status": "dev", "waiver": "1.15 of the library; open item I1-1"}
     limits["scale"]["avx2"] = {"status": "dev", "contract_trade": "less work: x; gain: 1; attempts: y"}
-    limits["scale_scalar"]["avx2"] = {"status": "info", "waiver": "reference does different work " + "w " * 150}
+    limits["scale_scalar"]["avx2"] = {"status": "info", "info_reason": "reference does different work " + "w " * 150}
     limits["mag"]["avx2-runtime"] = {"status": "info"}
     limits["rotate"]["avx2"] = {"status": "dev", "slower_because": "more robust: a NaN rule that the library lacks",
                                 "waiver": "open item I1-3"}
@@ -281,11 +281,18 @@ class PageTest(unittest.TestCase):
         self.assertIn('<span class="st own">own (information)</span> sdrk scalar', row)
         self.assertIn('data-judged="0"', row)
         why = self.tr("avx2", "scale_scalar")
-        self.assertIn("<b>waiver:</b>", why)
+        # The reason of an `info` entry is information in grey, not a waiver (D3670).
+        self.assertIn('<div class="why info"><b>info:</b>', why)
+        self.assertNotIn("<b>waiver:</b>", why)
         self.assertIn('<span class="m">…</span><span class="t">', why)
         runtime = self.tr("avx2-runtime", "mod_block")
         self.assertIn("ours / own avx2 build 1.00 / 1.00 (information)", runtime)
         self.assertIn(">GNU Radio mod</td>", runtime)
+
+    def test_the_checker_finds_an_info_reason_not_in_grey(self):
+        code, out = self.broken('<div class="why info"><b>info:</b>', '<div class="why"><b>info:</b>')
+        self.assertEqual(code, 1)
+        self.assertIn("page avx2 scale_scalar: justification in grey", out)
 
     def test_the_notes_list_only_the_real_gaps(self):
         notes = self.html.split('<ul id="notes"')[1].split("</ul>")[0]

@@ -44,7 +44,9 @@ COLOURS = ("g", "y", "r", "lb")
 CPU_NAMES = {"skylake": "Skylake", "znver2": "Zen 2", "znver3": "Zen 3", "znver4": "Zen 4",
              "alderlake": "Alder Lake", "sapphirerapids": "Sapphire Rapids",
              "cortex-a72": "Cortex-A72", "cortex-a76": "Cortex-A76"}
-REASONS = [("accuracy_trade", "accuracy trade"), ("contract_trade", "contract trade"),
+# `info_reason` (an `info` entry, D3670) is labelled `info` and shown in grey (class `info`).
+INFO = "info"
+REASONS = [("info_reason", INFO), ("accuracy_trade", "accuracy trade"), ("contract_trade", "contract trade"),
            ("waiver", "waiver"), ("accuracy_waiver", "accuracy waiver"), ("cycle_waiver", "cycle waiver")]
 
 
@@ -449,6 +451,8 @@ def check_page(page_path, limits, cyc, ck, volk=({}, []), tools=()):
         head = e["compared_with"].split()[0] if e["compared_with"] else ""
         ck.same(where, "opponent names the library", head.startswith("volk_") or head in short, True)
         ck.same(where, "justification", [d["text"] for d in why["divs"]], e["reasons"])
+        ck.same(where, "justification in grey", [INFO in d["cls"] for d in why["divs"]],
+                [r.startswith(INFO + ": ") for r in e["reasons"]])
         if e["judged"] == "1" and (own_mark or own_name(e["compared_with"])):
             ck.diff(where, "judged against our own code", e["compared_with"], "a library")
     for key in sorted(set(exp) - seen):

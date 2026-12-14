@@ -95,10 +95,10 @@ fn the_limits_file_gates_squelch_c32_against_gnu_radio() {
             if status == Some("info") {
                 // `squelch_cq15` is information because it has no counterpart.
                 assert!(
-                    entry["waiver"]
+                    entry["info_reason"]
                         .as_str()
                         .is_some_and(|w| w.contains("not accelerated")),
-                    "{kernel}/{level} has no waiver text"
+                    "{kernel}/{level} has no info_reason"
                 );
             }
         }

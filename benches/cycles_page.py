@@ -33,9 +33,10 @@ legend maps the levels to their CPUs); `simd128` is in cycles like every level s
 - Opponent: the library and function of `compared_with`, with the VOLK protokernel that runs at the
   level or the build level of the reference; the full text is the tooltip. Our own code is marked
   `own (information)`.
-- Justification: the `slower_because` text with its kind as the label, then the `accuracy_trade`,
-  `contract_trade`, `waiver`, `accuracy_waiver` and `cycle_waiver` texts of `benches/limits.json` for the entry and level, the head shown, the full
-  text on a click.
+- Justification: the `slower_because` text with its kind as the label, then the `info_reason` (why
+  an `info` entry is not judged, labelled `info` in grey: information, not a waiver; D3670),
+  `accuracy_trade`, `contract_trade`, `waiver`, `accuracy_waiver` and `cycle_waiver` texts of
+  `benches/limits.json` for the entry and level, the head shown, the full text on a click.
 
 Colours (judged rows only: `release` or `dev` against a library; D2767): a ratio <= 1.00 green,
 <= 1.10 yellow, above 1.10 red, and light blue for a ratio above 1.10 of an entry and level that
@@ -60,7 +61,10 @@ import cycle_tables as ct  # noqa: E402
 SCALAR = "_scalar"
 LEVEL_ORDER = [lvl for _, lvl in ct.LEVELS]
 # The texts of benches/limits.json that justify or explain a row, in the order shown.
-REASONS = [("accuracy_trade", "accuracy trade"), ("contract_trade", "contract trade"),
+# `info_reason` says why an `info` entry is not judged: information, not a waiver (D3670), shown
+# in grey; a `waiver` is only on a `release` or `dev` entry.
+INFO = "info"
+REASONS = [("info_reason", INFO), ("accuracy_trade", "accuracy trade"), ("contract_trade", "contract trade"),
            ("waiver", "waiver"), ("accuracy_waiver", "accuracy waiver"), ("cycle_waiver", "cycle waiver")]
 RELEASE, LITTLE = 1.10, 0.80
 # The kinds of a `slower_because` text ("<kind>: <text>"): why we are slower than the opponent.
@@ -480,7 +484,8 @@ def row_html(r, models):
     else:
         gain = '<td class="n c-gain" data-v="">–</td>'
     opp = ('<span class="st own">own (information)</span> ' if r["own"] else "") + esc(r["opponent"])
-    why = "".join(f'<div class="why"><b>{esc(label_)}:</b> {clip(text)}</div>' for label_, text in r["reasons"])
+    why = "".join(f'<div class="why{" info" if label_ == INFO else ""}"><b>{esc(label_)}:</b> {clip(text)}</div>'
+                  for label_, text in r["reasons"])
     attrs = {"data-level": r["level"], "data-variant": "scalar" if r["scalar"] else "simd",
              "data-status": r["status"], "data-trade": r["trade"], "data-band": r["band"],
              "data-family": r["family"], "data-entry": r["name"], "data-kernel": r["kernel"],
@@ -631,6 +636,7 @@ td.x .t{display:none}td.x.open .t{display:inline}td.x.open .m{display:none}
 .m{color:var(--acc)}
 .why+.why{margin-top:3px}
 .why b{color:var(--fg);font-weight:600}
+.why.info,.why.info b{color:var(--mut)}
 th .sub{font-weight:400;font-size:11px}
 .g{background:var(--g);color:var(--gf)}.y{background:var(--y);color:var(--yf)}.r{background:var(--r);color:var(--rf)}.lb{background:var(--lb);color:var(--lbf)}
 .t-g{color:var(--gf)}.t-y{color:var(--yf)}.t-r{color:var(--rf)}.t-lb{color:var(--lbf)}

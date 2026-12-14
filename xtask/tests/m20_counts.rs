@@ -133,7 +133,7 @@ fn the_limits_file_reports_agc_against_gnu_radio_as_information_at_every_level()
             "{level}"
         );
         assert!(
-            limits["agc"][level]["waiver"]
+            limits["agc"][level]["info_reason"]
                 .as_str()
                 .is_some_and(|w| w.contains("D2768") || w.contains("D2769")),
             "{level}"
@@ -149,10 +149,10 @@ fn the_limits_file_lists_the_kernels_without_a_reference_as_information_at_every
             let status = &limits[kernel][level]["status"];
             assert_eq!(status.as_str(), Some("info"), "{kernel}/{level}: {status}");
             assert!(
-                limits[kernel][level]["waiver"]
+                limits[kernel][level]["info_reason"]
                     .as_str()
                     .is_some_and(|w| w.contains("not accelerated") || w.contains("block scan")),
-                "{kernel}/{level} has no waiver text"
+                "{kernel}/{level} has no info_reason"
             );
         }
     }

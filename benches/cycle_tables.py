@@ -10,7 +10,9 @@ reference model and on the counter-model of the level, the two ratios, the accur
 (the SNR in dB against the f64 reference, `ours / comparison`, D34; `exact` for an exact result) and
 the status of `benches/limits.json` (`--limits FILE` takes another file) and the comparison. An entry
 with an `accuracy_trade` (D2760) is marked `(accuracy trade)` in the accuracy column, one with a
-`contract_trade` (D3000) `(contract trade)`. A comparison
+`contract_trade` (D3000) `(contract trade)`. A judged entry whose comparison is not a SIMD form of its
+level, where no SIMD opponent exists there (the `unequal` text of the entry, D3690), is marked
+`(unequal)` in the status column. A comparison
 with our own code (`comparison_kind` other than `library`: our scalar, our build of another level,
 our kernel) is marked `own (information)` in the comparison column and is never `release` or `dev`
 (D2764, D2767): such a row, a simulated row without an entry in `benches/limits.json` and a record
@@ -228,13 +230,14 @@ def render(platform, level, lv, limits, library=None):
             v, extra = judged, f" {own} |"
         status = status_of(limits, name, level)
         kind = judged_kind(status, kind_of(v, name, level), name, level)
+        mark = " (unequal)" if isinstance(limits.get(name, {}).get(level, {}).get("unequal"), str) else ""
         r, c = v["reference_model"], v["counter_model"]
         comp = comparison_cell(v.get("compared_with", ""), kind)
         out.append(f"| `{name}` | {fmt(r['ours']['cycles_per_sample'])} "
                    f"| {fmt(r['comparison']['cycles_per_sample'])} | {fmt(r['ratio'])} "
                    f"| {fmt(c['ours']['cycles_per_sample'])} "
                    f"| {fmt(c['comparison']['cycles_per_sample'])} | {fmt(c['ratio'])} "
-                   f"| {accuracy(v.get('snr_db'), trades.get((name, level)))} |{extra} {status} | {comp} |")
+                   f"| {accuracy(v.get('snr_db'), trades.get((name, level)))} |{extra} {status}{mark} | {comp} |")
     out.append("")
     for name, note in failed:
         out.append(f"- `{name}`: {note}.")

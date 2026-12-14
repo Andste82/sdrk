@@ -88,6 +88,14 @@ pub struct Limit {
     /// the entry stays within its limit (a `dev` entry within `_limits.dev`), and an entry above
     /// 1.10 without a reason has a `waiver` that says so instead.
     pub slower_because: Option<String>,
+    /// Why the judged comparison of a `release` or `dev` entry is not like with like (D3690, the
+    /// maintainer's order of 2026-12-14, amending D32): where no SIMD opponent exists at the
+    /// level, the best available foreign opponent judges the SIMD entry even if it is scalar or
+    /// portable C, and the entry says so here (`"GNU Radio's agc_cc is scalar C"`). Required
+    /// exactly where the judged comparison is not a SIMD form of the level the entry measures,
+    /// and only there ([`crate::cycle_gate::check_reference_levels`],
+    /// [`crate::cycle_gate::check_volk_protokernels`]); never on an `info` entry.
+    pub unequal: Option<String>,
 }
 
 #[cfg(test)]
@@ -103,6 +111,7 @@ impl Limit {
             accuracy_trade: None,
             contract_trade: None,
             slower_because: None,
+            unequal: None,
         }
     }
 }
@@ -131,6 +140,25 @@ fn check_info_reason(
     }
 }
 
+/// The mark of an unequal comparison (D3690) is a non-empty text on a judged entry: an `info`
+/// entry is not judged, so its comparison needs no mark.
+fn check_unequal(
+    kernel: &str,
+    level: &str,
+    status: Status,
+    unequal: Option<&str>,
+) -> anyhow::Result<()> {
+    match (status, unequal) {
+        (_, Some(t)) if t.trim().is_empty() => bail!(
+            "limits.json: `{kernel}.{level}`: `unequal` must say why the comparison is not like with like (D3690)"
+        ),
+        (Status::Info, Some(_)) => bail!(
+            "limits.json: `{kernel}.{level}`: an `info` entry is not judged, so it has no `unequal` mark (D3690)"
+        ),
+        _ => Ok(()),
+    }
+}
+
 /// The parsed `benches/limits.json`: the caps, and the entries by kernel, then level.
 #[derive(Clone, Debug, Default)]
 pub struct Limits {
@@ -143,14 +171,14 @@ impl Limits {
     /// Parses the file: `{ "_limits": { "release": 1.10, ... }, "<kernel>": { "<level>": {
     /// "status": "release" | "dev" | "info", "info_reason": "<text>", "waiver": "<text>",
     /// "accuracy_waiver": "<text>",
-    /// "accuracy_trade": "<text>", "contract_trade": "<text>", "slower_because": "<kind>: <text>"
-    /// } } }`.
+    /// "accuracy_trade": "<text>", "contract_trade": "<text>", "slower_because": "<kind>: <text>",
+    /// "unequal": "<text>" } } }`.
     /// Other keys starting with `_` are comments.
     ///
     /// # Errors
     /// Invalid JSON, an unknown status, a cap that is not a positive number, an `info` entry
     /// without an `info_reason` or with a `waiver`, or an `info_reason` on a `release` or `dev`
-    /// entry (D3670).
+    /// entry (D3670); an `unequal` mark on an `info` entry or without a text (D3690).
     pub fn parse(text: &str) -> anyhow::Result<Limits> {
         let value: Value = serde_json::from_str(text).context("limits.json is not valid JSON")?;
         let Some(kernels) = value.as_object() else {
@@ -207,6 +235,8 @@ impl Limits {
                     info_reason.is_some(),
                     waiver.is_some(),
                 )?;
+                let unequal = text("unequal");
+                check_unequal(kernel, level, status, unequal.as_deref())?;
                 per_level.insert(
                     level.clone(),
                     Limit {
@@ -217,6 +247,7 @@ impl Limits {
                         accuracy_trade: text("accuracy_trade"),
                         contract_trade: text("contract_trade"),
                         slower_because: text("slower_because"),
+                        unequal,
                     },
                 );
             }
@@ -408,6 +439,32 @@ mod tests {
             r#"{ "status": "info", "info_reason": "x", "waiver": "y" }"#,
             r#"{ "status": "release", "info_reason": "x" }"#,
             r#"{ "status": "dev", "info_reason": "x", "waiver": "open item I1-1" }"#,
+        ] {
+            assert!(parse(bad).is_err(), "{bad}");
+        }
+    }
+
+    #[test]
+    fn an_unequal_mark_is_a_text_on_a_judged_entry_only() {
+        let parse = |e: &str| Limits::parse(&format!(r#"{{ "k": {{ "simd128": {e} }} }}"#));
+        let l = parse(r#"{ "status": "release", "unequal": "the library is scalar C" }"#).unwrap();
+        let k = l.get("k", "simd128").unwrap();
+        assert_eq!(k.unequal.as_deref(), Some("the library is scalar C"));
+        assert!(
+            parse(r#"{ "status": "dev", "unequal": "x", "waiver": "open item I1-1" }"#).is_ok()
+        );
+        assert_eq!(
+            parse(r#"{ "status": "release" }"#)
+                .unwrap()
+                .get("k", "simd128")
+                .unwrap()
+                .unequal,
+            None
+        );
+        for bad in [
+            r#"{ "status": "info", "info_reason": "x", "unequal": "y" }"#,
+            r#"{ "status": "release", "unequal": "" }"#,
+            r#"{ "status": "dev", "unequal": "  " }"#,
         ] {
             assert!(parse(bad).is_err(), "{bad}");
         }

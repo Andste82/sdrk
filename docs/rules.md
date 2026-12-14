@@ -11,7 +11,7 @@ Other documents give the details. They link here instead of restating a rule:
 
 | # | Rule | Source |
 | --- | --- | --- |
-| 1 | Speed is **simulated cycles per sample**: `llvm-mca` 23.1.1 with the patches of D942 and D3353 (the scheduling models) and D3680 (the move elimination), on the executed code of the entry (method: [performance.md](performance.md#method)). No wall-clock timings. | D32–D34, D2700, D3680 |
+| 1 | Speed is **simulated cycles per sample**: `llvm-mca` 23.1.1 with SDRk's three patches in `assets/` (the scheduling models, the move elimination, the store-to-load dependencies through memory), on the executed code of the entry (method: [performance.md](performance.md#method)). A load that reads what a store of the simulated loop wrote through the same address expression waits for that store; no other load waits for a store. No wall-clock timings. | D32–D34, D2700, D3680 |
 | 2 | Every level is judged on **both** of its core models, and every cap must hold on each of them:<br>– `sse2`, `sse4.2`: `skylake` / `znver2`;<br>– `avx2`: `znver3` / `alderlake`;<br>– `avx512`: `znver4` / `sapphirerapids`;<br>– `neon`: `cortex-a72` / `cortex-a76`;<br>– `simd128`: wasmtime / Cranelift code on `znver3` / `alderlake`;<br>– `scalar-a72`: the microcontroller proxy, AArch64 with the vectorizers off, on `cortex-a72` / `cortex-a76`. | D2708, D3306, D3410 |
 | 3 | Instructions per sample only where no core model exists: in-order cores such as Cortex-M4, which are reported only, with no caps. | D68, D2700 |
 | 4 | A data-dependent branch on the hot path costs `cycles + mispredictions × penalty`. The mispredictions come from `cargo measure <entry> --branches`. | D1611, D1614 |

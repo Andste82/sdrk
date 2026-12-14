@@ -61,3 +61,24 @@ Of the models SDRk simulates only `znver3` and `znver4` eliminate moves, and onl
 (for example `movaps %xmm1,%xmm0; movups (%rdi),%xmm1; addps %xmm0,%xmm1`: 113 cycles for 200
 iterations with the release, 611 with the fix, the latency of the add). The header of the patch
 has the evidence; LLVM's main branch has no such change (checked 2026-12-14).
+
+## `llvm-mca-23.1.1-sdrk-memdep.patch`
+
+SDRk's option for store-to-load dependencies through memory (decision D3700 in
+[docs/decisions-log.md](../docs/decisions-log.md)). It is engine and tool code
+(`InstructionBase` in `llvm/include/llvm/MCA/Instruction.h`, the load/store unit
+`llvm/lib/MCA/HardwareUnits/LSUnit.cpp` and its header, `llvm/tools/llvm-mca/llvm-mca.cpp`),
+not numbers of a model, and is kept apart from the other two patches so that each can go
+upstream on its own. It is applied after them: `patch -p1 <
+assets/llvm-mca-23.1.1-sdrk-memdep.patch` in the root of `llvm-project-23.1.1.src`
+(`.devcontainer/Dockerfile` and `.github/workflows/measure.yml` apply the three in this
+order); it also applies to the release alone.
+
+`llvm-mca` has no addresses: by default a load never waits for a store, and with
+`-noalias=false` every load waits for every older store. The option
+`-store-to-load=<store>:<load>,...` names the pairs of instruction positions (from 0) of a load
+that reads what a store of the region wrote, in the same iteration or the one before; such a
+load issues only after that store has issued and delivers the value after its own latency
+(store-to-load forwarding), and no other load waits with it. SDRk finds the pairs in the text
+of every simulated unit (`xtask/src/memdep.rs`). Without the option the simulation is that of
+the build without the patch. The header of the patch has the evidence.

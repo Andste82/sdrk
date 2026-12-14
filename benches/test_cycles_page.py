@@ -69,7 +69,7 @@ def fixture():
             own = v.get("comparison_kind", "library") != "library"
             limits.setdefault(n, {})[lvl] = {"status": "info" if own else "release"}
     limits["mag_sq"]["avx2"] = {"status": "release", "accuracy_trade": "SNR 60 dB against 50 dB; at 1.15 of its cycles"}
-    limits["mag_sq_scalar"]["avx2"] = {"status": "dev", "waiver": "1.15 of the library; open item I1-1"}
+    limits["mag_sq_scalar"]["avx2"] = {"status": "dev", "waiver": "1.15 of the library; open item I1-1 " + "w " * 150}
     limits["scale"]["avx2"] = {"status": "dev", "contract_trade": "less work: x; gain: 1; attempts: y"}
     limits["scale_scalar"]["avx2"] = {"status": "info", "info_reason": "reference does different work " + "w " * 150}
     limits["mag"]["avx2-runtime"] = {"status": "info"}
@@ -112,6 +112,13 @@ def write_repo(root, cycles, wasm, limits):
         json.dump(cycles, fh)
     with open(os.path.join(root, "benches", "results", "cycles", "wasm32.json"), "w") as fh:
         json.dump(wasm, fh)
+    # The proxy `scalar-a72` (aarch64): the scalar code judged against plain scalar C.
+    proxy = {"platform": "aarch64", "tools": {"llvm-mca": "LLVM 23.1.1 test"},
+             "levels": {"scalar-a72": dict(level({"mag_scalar": record(1.5, 1.6, "CMSIS-DSP 1.0 arm_cmplx_mag_f32")}),
+                                           reference_model="cortex-a72", counter_model="cortex-a76")}}
+    with open(os.path.join(root, "benches", "results", "cycles", "aarch64.json"), "w") as fh:
+        json.dump(proxy, fh)
+    limits = dict(limits, mag_scalar=dict(limits.get("mag_scalar", {}), **{"scalar-a72": {"status": "release"}}))
     with open(os.path.join(root, "benches", "limits.json"), "w") as fh:
         json.dump(limits, fh)
 
@@ -163,6 +170,18 @@ class PageTest(unittest.TestCase):
         self.assertIn("CI runs 123 · llvm-mca: LLVM 23.1.1 test · simd128: wasmtime 50.0.1 (test) (Cranelift)", header)
         self.assertIn("<code>sse2 / avx2 / avx2-runtime / simd128</code>: Zen 3 / Alder Lake", header)
 
+    def test_the_proxy_is_a_level_of_its_own_before_sse2(self):
+        # The scalar code is judged on the proxy `scalar-a72`: its row has no arrow and leads the
+        # block (D3671); at the SIMD levels the scalar rows stay indented under their level.
+        c = self.cells("scalar-a72", "mag_scalar")
+        self.assertEqual(c[0], '<span class="kn">mag </span>scalar-a72')
+        block = self.html[self.html.index('data-kernel="mag"'):]
+        self.assertLess(block.index('data-level="scalar-a72"'), block.index('data-level="sse2"'))
+        self.assertNotIn("child", self.tr("scalar-a72", "mag_scalar").split(">")[0])
+        code, out = self.broken('<span class="kn">mag </span>scalar-a72', '<span class="kn">mag </span>↳ scalar<span class="lv"> (scalar-a72)</span>')
+        self.assertEqual(code, 1)
+        self.assertIn("page scalar-a72 mag_scalar: level", out)
+
     def test_columns_of_a_row(self):
         c = self.cells("avx2", "mag_scalar")
         self.assertEqual(len(c), 9)
@@ -208,7 +227,7 @@ class PageTest(unittest.TestCase):
         self.assertEqual(heads, ["add", "dot", "mag", "mag_sq", "mod_block", "rotate", "scale"])
         mag = body.split('<tr class="kh" data-kernel="mag">')[1].split('<tr class="kh"')[0]
         order = re.findall(r'data-level="([^"]+)" data-variant="(\w+)"', mag)
-        self.assertEqual(order, [("sse2", "simd"), ("avx2", "simd"), ("avx2", "scalar"),
+        self.assertEqual(order, [("scalar-a72", "scalar"), ("sse2", "simd"), ("avx2", "simd"), ("avx2", "scalar"),
                                  ("avx2-runtime", "simd"), ("simd128", "simd")])
         self.assertIn('<tr class="row child fb"', self.tr("avx2", "mag_scalar"))
 
@@ -281,18 +300,17 @@ class PageTest(unittest.TestCase):
         self.assertIn('<span class="st own">own (information)</span> sdrk scalar', row)
         self.assertIn('data-judged="0"', row)
         why = self.tr("avx2", "scale_scalar")
-        # The reason of an `info` entry is information in grey, not a waiver (D3670).
-        self.assertIn('<div class="why info"><b>info:</b>', why)
-        self.assertNotIn("<b>waiver:</b>", why)
-        self.assertIn('<span class="m">…</span><span class="t">', why)
+        # The status says that an `info` entry is information: its `info_reason` is not repeated
+        # as a justification (D3671).
+        self.assertNotIn('class="why', why)
+        self.assertNotIn("reference does different work", why)
+        # A long justification shows its head, the full text on a click.
+        waived = self.tr("avx2", "mag_sq_scalar")
+        self.assertIn("<b>waiver:</b> <span class=\"h\">1.15 of the library; open item I1-1", waived)
+        self.assertIn('<span class="m">…</span><span class="t">', waived)
         runtime = self.tr("avx2-runtime", "mod_block")
         self.assertIn("ours / own avx2 build 1.00 / 1.00 (information)", runtime)
         self.assertIn(">GNU Radio mod</td>", runtime)
-
-    def test_the_checker_finds_an_info_reason_not_in_grey(self):
-        code, out = self.broken('<div class="why info"><b>info:</b>', '<div class="why"><b>info:</b>')
-        self.assertEqual(code, 1)
-        self.assertIn("page avx2 scale_scalar: justification in grey", out)
 
     def test_the_notes_list_only_the_real_gaps(self):
         notes = self.html.split('<ul id="notes"')[1].split("</ul>")[0]

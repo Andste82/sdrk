@@ -37,16 +37,16 @@ import sys
 
 EXACT = 999.0
 JUDGED = {"release", "dev"}
-LEVELS = ["sse2", "sse4.2", "avx2", "avx2-runtime", "avx512", "neon", "simd128", "scalar-a72"]
+# The proxy `scalar-a72` first, as a row of its own without the arrow (D3671).
+LEVELS = ["scalar-a72", "sse2", "sse4.2", "avx2", "avx2-runtime", "avx512", "neon", "simd128"]
 # The levels with LLVM's vectorizers off, by the level whose scalar rows show their gain (D3404).
 NOVEC = {"avx2-novec": "avx2", "neon-novec": "neon"}
 COLOURS = ("g", "y", "r", "lb")
 CPU_NAMES = {"skylake": "Skylake", "znver2": "Zen 2", "znver3": "Zen 3", "znver4": "Zen 4",
              "alderlake": "Alder Lake", "sapphirerapids": "Sapphire Rapids",
              "cortex-a72": "Cortex-A72", "cortex-a76": "Cortex-A76"}
-# `info_reason` (an `info` entry, D3670) is labelled `info` and shown in grey (class `info`).
-INFO = "info"
-REASONS = [("info_reason", INFO), ("accuracy_trade", "accuracy trade"), ("contract_trade", "contract trade"),
+# The `info_reason` of an `info` entry is not shown in the justification (D3671).
+REASONS = [("accuracy_trade", "accuracy trade"), ("contract_trade", "contract trade"),
            ("waiver", "waiver"), ("accuracy_waiver", "accuracy waiver"), ("cycle_waiver", "cycle waiver")]
 
 
@@ -254,7 +254,7 @@ def expected(limits, cyc, ck, volk=({}, [])):
         rank = ["", "g", "y", "lb", "r"]
         rows[(level, name)] = {
             "status": status, "trade": trade, "kernel": kernel, "scalar": fb,
-            "level": f"{kernel} ↳ scalar ({level})" if fb else f"{kernel} {level}",
+            "level": f"{kernel} ↳ scalar ({level})" if fb and level != "scalar-a72" else f"{kernel} {level}",
             "ours_v": ours, "ours": " / ".join(f2(x) for x in ours), "opp": " / ".join(f2(x) for x in opp),
             "snr_title": delta(so, sc)[1], "delta": delta(so, sc)[0],
             "ratio": [f"{x:.3f}" for x in ratio], "ratio_classes": classes,
@@ -451,8 +451,6 @@ def check_page(page_path, limits, cyc, ck, volk=({}, []), tools=()):
         head = e["compared_with"].split()[0] if e["compared_with"] else ""
         ck.same(where, "opponent names the library", head.startswith("volk_") or head in short, True)
         ck.same(where, "justification", [d["text"] for d in why["divs"]], e["reasons"])
-        ck.same(where, "justification in grey", [INFO in d["cls"] for d in why["divs"]],
-                [r.startswith(INFO + ": ") for r in e["reasons"]])
         if e["judged"] == "1" and (own_mark or own_name(e["compared_with"])):
             ck.diff(where, "judged against our own code", e["compared_with"], "a library")
     for key in sorted(set(exp) - seen):

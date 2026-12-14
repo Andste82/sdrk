@@ -10,9 +10,10 @@ and nothing is fetched. The header names the commit (from git, when DIR is a che
 tools that the results files record.
 
 One block per kernel, sorted by name. A block has a header row with the kernel name and under it
-the levels in a fixed order (`sse2`, `sse4.2`, `avx2`, `avx2-runtime`, `avx512`, `neon`,
-`simd128`, then the microcontroller proxy `scalar-a72` of O6b), each followed by an indented row
-`↳ scalar` for the `_scalar` entry of that level.
+the levels in a fixed order: first the microcontroller proxy `scalar-a72` of O6b, where the scalar
+code is judged, as a row of its own (D3671), then `sse2`, `sse4.2`, `avx2`, `avx2-runtime`, `avx512`,
+`neon` and `simd128`, each followed by an indented row `↳ scalar` for the `_scalar` entry of that
+level (information there).
 An entry `<entry>_<suffix>` that is the code of `<entry>` measured against a second opponent (see
 `second_opponents`) is a further row of its level in the block of `<entry>`.
 
@@ -33,10 +34,11 @@ legend maps the levels to their CPUs); `simd128` is in cycles like every level s
 - Opponent: the library and function of `compared_with`, with the VOLK protokernel that runs at the
   level or the build level of the reference; the full text is the tooltip. Our own code is marked
   `own (information)`.
-- Justification: the `slower_because` text with its kind as the label, then the `info_reason` (why
-  an `info` entry is not judged, labelled `info` in grey: information, not a waiver; D3670),
-  `accuracy_trade`, `contract_trade`, `waiver`, `accuracy_waiver` and `cycle_waiver` texts of
-  `benches/limits.json` for the entry and level, the head shown, the full text on a click.
+- Justification: why a row is light blue or why a red row is let through: the `slower_because`
+  text with its kind as the label, then the `accuracy_trade`, `contract_trade`, `waiver`,
+  `accuracy_waiver` and `cycle_waiver` texts of `benches/limits.json` for the entry and level, the
+  head shown, the full text on a click. The `info_reason` of an `info` entry is not shown: the
+  status says that the row is information (the maintainer's decision of 2026-12-14, D3671).
 
 Colours (judged rows only: `release` or `dev` against a library; D2767): a ratio <= 1.00 green,
 <= 1.10 yellow, above 1.10 red, and light blue for a ratio above 1.10 of an entry and level that
@@ -59,12 +61,12 @@ sys.path.insert(0, HERE)
 import cycle_tables as ct  # noqa: E402
 
 SCALAR = "_scalar"
-LEVEL_ORDER = [lvl for _, lvl in ct.LEVELS]
-# The texts of benches/limits.json that justify or explain a row, in the order shown.
-# `info_reason` says why an `info` entry is not judged: information, not a waiver (D3670), shown
-# in grey; a `waiver` is only on a `release` or `dev` entry.
-INFO = "info"
-REASONS = [("info_reason", INFO), ("accuracy_trade", "accuracy trade"), ("contract_trade", "contract trade"),
+# The proxy `scalar-a72` comes first: the level where the scalar code is judged (D3671).
+PROXY = "scalar-a72"
+LEVEL_ORDER = [PROXY] + [lvl for _, lvl in ct.LEVELS if lvl != PROXY]
+# The texts of benches/limits.json that justify a row, in the order shown: why it is light blue or
+# why a red row is let through. The `info_reason` of an `info` entry is not shown (D3671).
+REASONS = [("accuracy_trade", "accuracy trade"), ("contract_trade", "contract trade"),
            ("waiver", "waiver"), ("accuracy_waiver", "accuracy waiver"), ("cycle_waiver", "cycle waiver")]
 RELEASE, LITTLE = 1.10, 0.80
 # The kinds of a `slower_because` text ("<kind>: <text>"): why we are slower than the opponent.
@@ -467,7 +469,8 @@ def row_html(r, models):
     marks = [f'<span class="st">{esc(r["status"])}</span>']
     if r["trade"]:
         marks.append(f'<span class="st tr">{esc(r["trade"])}</span>')
-    label = (f'↳ scalar<span class="lv"> ({esc(r["level"])})</span>' if r["scalar"] else esc(r["level"]))
+    label = (f'↳ scalar<span class="lv"> ({esc(r["level"])})</span>' if r["scalar"] and r["level"] != PROXY
+             else esc(r["level"]))
     level_title = f'entry {r["name"]} at {r["level"]}: {cpus(r["level"], models)}'
     ratios = " / ".join(f'<span class="v{" t-" + c if c else ""}">{ratio_text(x)}</span>'
                         for x, c in zip(r["ratio"], r["classes"]))
@@ -484,7 +487,7 @@ def row_html(r, models):
     else:
         gain = '<td class="n c-gain" data-v="">–</td>'
     opp = ('<span class="st own">own (information)</span> ' if r["own"] else "") + esc(r["opponent"])
-    why = "".join(f'<div class="why{" info" if label_ == INFO else ""}"><b>{esc(label_)}:</b> {clip(text)}</div>'
+    why = "".join(f'<div class="why"><b>{esc(label_)}:</b> {clip(text)}</div>'
                   for label_, text in r["reasons"])
     attrs = {"data-level": r["level"], "data-variant": "scalar" if r["scalar"] else "simd",
              "data-status": r["status"], "data-trade": r["trade"], "data-band": r["band"],
@@ -636,7 +639,6 @@ td.x .t{display:none}td.x.open .t{display:inline}td.x.open .m{display:none}
 .m{color:var(--acc)}
 .why+.why{margin-top:3px}
 .why b{color:var(--fg);font-weight:600}
-.why.info,.why.info b{color:var(--mut)}
 th .sub{font-weight:400;font-size:11px}
 .g{background:var(--g);color:var(--gf)}.y{background:var(--y);color:var(--yf)}.r{background:var(--r);color:var(--rf)}.lb{background:var(--lb);color:var(--lbf)}
 .t-g{color:var(--gf)}.t-y{color:var(--yf)}.t-r{color:var(--rf)}.t-lb{color:var(--lbf)}

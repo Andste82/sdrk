@@ -99,6 +99,10 @@ pub fn regressions(now: &Results, main: &Results) -> Vec<Regression> {
 ///
 /// # Errors
 /// `git` cannot be run, or the revision has none of the files.
+#[allow(
+    clippy::large_stack_frames,
+    reason = "std::process::Command and the Windows file system calls are large; xtask is a host tool"
+)]
 pub fn main_records(root: &Path, rev: &str, files: &[String]) -> anyhow::Result<Results> {
     let mut out = Results::new();
     let mut found = 0;
@@ -141,6 +145,10 @@ pub fn print(now: &Results, main: &Results, source: &str) {
 ///
 /// # Errors
 /// `dir` cannot be read.
+#[allow(
+    clippy::large_stack_frames,
+    reason = "std::process::Command and the Windows file system calls are large; xtask is a host tool"
+)]
 pub fn report(root: &Path, dir: &Path, rev: &str, results: &Results) -> anyhow::Result<()> {
     let files: Vec<String> = std::fs::read_dir(dir)
         .with_context(|| format!("cannot read {}", dir.display()))?

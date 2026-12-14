@@ -98,6 +98,9 @@ jobs:
         run: >
           cargo clippy --target thumbv7em-none-eabihf --no-default-features
           -p sdrk-device -p sdrk-core -p sdrk -p sdrk-proto -p sdrk-blocks -p sdrk-testkit -- -D warnings
+      # The report of rule 12b (D3652) in `check cycles` reads the committed cycle records of main.
+      - name: The committed records of main for the report of avx2-runtime
+        run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
       - name: Architecture checks and cargo doc (-D warnings)
         run: cargo xtask check
       - name: Pipeline schema is up to date

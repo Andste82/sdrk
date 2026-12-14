@@ -267,8 +267,9 @@ pub enum Family {
     /// (for `rotate`, `fm_mod` and `am_mod` composed of its building blocks) as information.
     Q15Own,
     /// A scalar entry (D16, `<kernel>_scalar`): the measured side is our scalar, compiled
-    /// for the level, and the gate is CMSIS-DSP's generic C. Not measured at a level with
-    /// run-time detection, whose fallback is the baseline build.
+    /// for the level, and the gate is CMSIS-DSP's generic C. At a level with run-time detection
+    /// it is measured as that build compiles it, against our scalar of the baseline level
+    /// (information), as the scalar side of D321 there (rule 12a, D3650).
     ScalarVsCmsis,
     /// A scalar entry as [`Family::ScalarVsCmsis`] whose gate is VOLK's portable `generic`
     /// protokernel compiled for the level (`interleave` and `deinterleave`; CMSIS-DSP has no
@@ -294,7 +295,7 @@ pub enum Family {
     /// (`gauss_noise_q15_scalar`, M48: no library makes `Q15` Gaussian noise): the measured
     /// side is our scalar, compiled for the level, and the comparison is the same scalar
     /// (ratio 1, information only). The entry exists so that the D321 cycle gate pairs the SIMD
-    /// entry of [`Family::Own`] with it. Not measured at a level with run-time detection.
+    /// entry of [`Family::Own`] with it; measured at a level with run-time detection too (D3650).
     ScalarOwn,
     /// The halfband decimators of the float types (`halfband_decimate`,
     /// `halfband_decimate_real`): liquid-dsp's `resamp2` with its SIMD dot product of the level
@@ -413,15 +414,15 @@ impl Family {
         if self == Family::HilbertAirspy {
             return plan.level == "sse2" && plan.baseline.is_none();
         }
-        !((self.is_scalar_entry()
-            || matches!(
-                self,
-                Family::Workload
-                    | Family::GaussNoiseFastnoise
-                    | Family::GaussNoiseZiggurat
-                    | Family::ScrambleDvbs2
-            ))
-            && plan.baseline.is_some())
+        // A level with a baseline (`avx2-runtime`) measures the scalar entries too, as the
+        // run-time build compiles them: they are the scalar side of D321 there (rule 12a, D3650).
+        !(matches!(
+            self,
+            Family::Workload
+                | Family::GaussNoiseFastnoise
+                | Family::GaussNoiseZiggurat
+                | Family::ScrambleDvbs2
+        ) && plan.baseline.is_some())
     }
 }
 
@@ -3436,7 +3437,7 @@ mod tests {
             }
         }
         assert!(
-            !kernel("rotate_scalar")
+            kernel("rotate_scalar")
                 .family
                 .measured_at(plan("avx2-runtime"))
         );
@@ -3467,7 +3468,7 @@ mod tests {
             (Reference::Cmsis, Vec::new())
         );
         assert!(scalar.family.measured_at(plan("simd128")));
-        assert!(!scalar.family.measured_at(plan("avx2-runtime")));
+        assert!(scalar.family.measured_at(plan("avx2-runtime")));
         assert!(
             kernel("biquad_real")
                 .family
@@ -3554,12 +3555,13 @@ mod tests {
                 (Reference::Libairspy, Vec::new())
             );
         }
-        for k in [
-            "halfband_decimate_scalar",
-            "real_to_complex_cq15_scalar",
-            "halfband_ref_fir_decimate",
-            "halfband_ref_shifted_cq15",
-        ] {
+        // The scalar entries are measured at `avx2-runtime` as the scalar side of D321 there
+        // (D3650); the workloads of own-kernel comparisons are not.
+        for k in ["halfband_decimate_scalar", "real_to_complex_cq15_scalar"] {
+            assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
+            assert!(kernel(k).family.measured_at(plan("avx2")), "{k}");
+        }
+        for k in ["halfband_ref_fir_decimate", "halfband_ref_shifted_cq15"] {
             assert!(!kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
             assert!(kernel(k).family.measured_at(plan("avx2")), "{k}");
         }
@@ -3622,7 +3624,7 @@ mod tests {
             "stereo_pll_q15_scalar",
         ] {
             assert_eq!(kernel(k).family.measured(), "scalar", "{k}");
-            assert!(!kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
+            assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
             assert!(kernel(k).family.measured_at(plan("simd128")), "{k}");
         }
         for k in ["stereo_matrix", "stereo_matrix_cq15"] {
@@ -3660,7 +3662,7 @@ mod tests {
         }
         assert_eq!(kernel("deemphasis_scalar").family.measured(), "scalar");
         assert!(
-            !kernel("dc_block_scalar")
+            kernel("dc_block_scalar")
                 .family
                 .measured_at(plan("avx2-runtime"))
         );
@@ -3725,7 +3727,7 @@ mod tests {
         }
         for k in ["am_mod_scalar", "am_mod_cq15_scalar"] {
             assert_eq!(kernel(k).family.measured(), "scalar", "{k}");
-            assert!(!kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
+            assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
         }
         // `ssb_mod` is a block of existing kernels, without an entry of its own.
         assert!(KERNELS.iter().all(|s| !s.name.starts_with("ssb_mod")));
@@ -3823,7 +3825,7 @@ mod tests {
                     "{scalar} at {level}"
                 );
             }
-            assert!(!spec.family.measured_at(plan("avx2-runtime")), "{scalar}");
+            assert!(spec.family.measured_at(plan("avx2-runtime")), "{scalar}");
         }
     }
 
@@ -3872,7 +3874,7 @@ mod tests {
                     "{scalar} at {level}"
                 );
             }
-            assert!(!spec.family.measured_at(plan("avx2-runtime")), "{scalar}");
+            assert!(spec.family.measured_at(plan("avx2-runtime")), "{scalar}");
         }
     }
 
@@ -4059,7 +4061,7 @@ mod tests {
         );
         assert!(kernel("costas").family.measured_at(plan("avx2-runtime")));
         assert!(
-            !kernel("costas_scalar")
+            kernel("costas_scalar")
                 .family
                 .measured_at(plan("avx2-runtime"))
         );
@@ -4102,7 +4104,7 @@ mod tests {
                 );
             }
             assert!(kernel(simd).family.measured_at(plan("avx2-runtime")));
-            assert!(!kernel(scalar).family.measured_at(plan("avx2-runtime")));
+            assert!(kernel(scalar).family.measured_at(plan("avx2-runtime")));
             assert_eq!(kernel(scalar).family.measured(), "scalar");
         }
         let limits = Limits::parse(include_str!("../../benches/limits.json")).unwrap();
@@ -4211,8 +4213,8 @@ mod tests {
             );
         }
         assert!(eq.family.measured_at(plan("avx2-runtime")));
-        assert!(!eq_scalar.family.measured_at(plan("avx2-runtime")));
-        assert!(!scalar.family.measured_at(plan("avx2-runtime")));
+        assert!(eq_scalar.family.measured_at(plan("avx2-runtime")));
+        assert!(scalar.family.measured_at(plan("avx2-runtime")));
         // Every level of the four entries is listed in `benches/limits.json`, the ones that are
         // not judged with a waiver.
         let limits = Limits::parse(include_str!("../../benches/limits.json")).unwrap();
@@ -4272,7 +4274,7 @@ mod tests {
                     "{name}_scalar at {level}"
                 );
             }
-            assert!(!scalar.family.measured_at(plan("avx2-runtime")));
+            assert!(scalar.family.measured_at(plan("avx2-runtime")));
             for spec in [simd, scalar] {
                 for p in PLANS
                     .iter()
@@ -4320,7 +4322,7 @@ mod tests {
             comparisons(plan("avx2-runtime"), simd).0,
             Reference::OwnLevel("avx2")
         );
-        assert!(!scalar.family.measured_at(plan("avx2-runtime")));
+        assert!(scalar.family.measured_at(plan("avx2-runtime")));
         let limits = Limits::parse(include_str!("../../benches/limits.json")).unwrap();
         for name in ["channelize", "channelize_scalar"] {
             for p in PLANS
@@ -4576,7 +4578,7 @@ mod tests {
         // itself.
         let spec = kernel("gauss_noise_q15_scalar");
         assert_eq!(spec.family.measured(), "scalar");
-        assert!(!spec.family.measured_at(plan("avx2-runtime")));
+        assert!(spec.family.measured_at(plan("avx2-runtime")));
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
             assert_eq!(
                 comparisons(plan(level), spec),
@@ -4587,7 +4589,7 @@ mod tests {
         for name in ["gauss_noise_c32_scalar", "gauss_noise_f32_scalar"] {
             let spec = kernel(name);
             assert_eq!(spec.family.measured(), "scalar");
-            assert!(!spec.family.measured_at(plan("avx2-runtime")));
+            assert!(spec.family.measured_at(plan("avx2-runtime")));
             for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
                 assert_eq!(
                     comparisons(plan(level), spec),
@@ -4676,7 +4678,7 @@ mod tests {
             let family = kernel(k).family;
             assert!(family.is_fft(), "{k}");
             assert_eq!(family.measured(), "scalar", "{k}");
-            assert!(!family.measured_at(plan("avx2-runtime")), "{k}");
+            assert!(family.measured_at(plan("avx2-runtime")), "{k}");
         }
         assert_eq!(kernel("fft_1024").family.measured(), "ours");
     }
@@ -4701,7 +4703,7 @@ mod tests {
                     "{k} at {level}"
                 );
             }
-            assert!(!kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
+            assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
         }
     }
 
@@ -4884,7 +4886,7 @@ mod tests {
                     "{k} at {level}"
                 );
             }
-            assert!(!kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
+            assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
         }
         // The `interleave` and `deinterleave` scalars against VOLK's `generic` protokernels,
         // not at `avx2-runtime`.
@@ -4902,7 +4904,7 @@ mod tests {
                     "{k} at {level}"
                 );
             }
-            assert!(!kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
+            assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
         }
     }
 

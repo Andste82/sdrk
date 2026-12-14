@@ -431,10 +431,18 @@ pub fn runs_the_scalar(r: &Record) -> bool {
 }
 
 impl Pair {
-    /// Whether the level runs our scalar (comparison `sdrk scalar`, both ratios 1.00).
+    /// Whether the level runs our scalar: comparison `sdrk scalar`, both ratios 1.00; at
+    /// `avx2-runtime`, whose comparison is our fixed `avx2` build, the cycles of the `_scalar`
+    /// entry of that build on both models in the two decimals of the tables (rule 12a, D3651).
     #[must_use]
     pub fn delegated(&self) -> bool {
-        runs_the_scalar(&self.simd)
+        if self.level == RUNTIME_LEVEL {
+            self.paired
+                && hundredths(self.simd.reference.ours) == hundredths(self.scalar.reference.ours)
+                && hundredths(self.simd.counter.ours) == hundredths(self.scalar.counter.ours)
+        } else {
+            runs_the_scalar(&self.simd)
+        }
     }
 
     /// Whether the SIMD entry is at most as slow as its scalar on both models, in the two
@@ -717,9 +725,17 @@ pub fn judge_scalars(
                 path: pair.simd.file.clone(),
                 line: 0,
                 message: format!(
-                    "`{}` at `{}` runs the scalar code (comparison `{OWN_SCALAR}`, both ratios 1.00; {}): a SIMD entry must not run the scalar (rule 29, D3624); write its SIMD path, or add a `cycle_waiver` naming an open item to benches/limits.json; only a kernel without a SIMD path at any level belongs in `NOT_ACCELERATED` (xtask/src/not_accelerated.rs); a SIMD path of its own that ties with the scalar to the two decimals cannot be told apart here and brings nothing either (D3627)",
+                    "`{}` at `{}` runs the scalar code ({}; {}): a SIMD entry must not run the scalar (rule 29, D3624); write its SIMD path, or add a `cycle_waiver` naming an open item to benches/limits.json; only a kernel without a SIMD path at any level belongs in `NOT_ACCELERATED` (xtask/src/not_accelerated.rs); a SIMD path of its own that ties with the scalar to the two decimals cannot be told apart here and brings nothing either (D3627)",
                     pair.entry,
                     pair.level,
+                    if pair.level == RUNTIME_LEVEL {
+                        format!(
+                            "the cycles of `{}{SCALAR}` in the run-time build on both models (D3651)",
+                            pair.entry
+                        )
+                    } else {
+                        format!("comparison `{OWN_SCALAR}`, both ratios 1.00")
+                    },
                     pair.describe()
                 ),
             }),
@@ -1935,10 +1951,13 @@ pub struct Options {
     pub results: Option<PathBuf>,
     /// `--partial`: the results hold a selection of entries.
     pub partial: bool,
+    /// `--main REV`: the revision whose committed records are the base of the report of
+    /// `avx2-runtime` (rule 12b, D3652; default [`crate::runtime_report::MAIN`]).
+    pub main: Option<String>,
 }
 
 impl Options {
-    /// Parses `[--results DIR] [--partial]`.
+    /// Parses `[--results DIR] [--partial] [--main REV]`.
     ///
     /// # Errors
     /// An unknown argument.
@@ -1954,8 +1973,15 @@ impl Options {
                     ));
                 }
                 "--partial" => o.partial = true,
+                "--main" => {
+                    o.main = Some(
+                        it.next()
+                            .ok_or_else(|| anyhow!("`--main` needs a revision"))?
+                            .to_string(),
+                    );
+                }
                 other => bail!(
-                    "unknown argument `{other}`; usage: cargo xtask check cycles [--results DIR] [--partial]"
+                    "unknown argument `{other}`; usage: cargo xtask check cycles [--results DIR] [--partial] [--main REV]"
                 ),
             }
         }
@@ -2105,6 +2131,14 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
         &crate::gap_report::simd_shares(&pairs(&reported), &kernel),
         &crate::gap_report::without_library(&reported, &kernel),
     );
+    // The report of rule 12b (D3652): `avx2-runtime` against the committed records of main;
+    // never a finding.
+    crate::runtime_report::report(
+        root,
+        &dir,
+        o.main.as_deref().unwrap_or(crate::runtime_report::MAIN),
+        &results,
+    )?;
     let mut findings = scalars.findings;
     findings.extend(list_findings);
     findings.extend(plan_findings);
@@ -2374,6 +2408,149 @@ mod tests {
 
     /// Only the entry `k` is in `NOT_ACCELERATED`.
     const K_LISTED: fn(&str) -> bool = |e| e == "k";
+
+    /// `avx2-runtime` with `k` (its record against our fixed `avx2` build) and `k_scalar`, both
+    /// as the run-time build compiles them, `(ours ref, ours counter)` each.
+    fn runtime_pair(simd: (f64, f64), scalar: (f64, f64)) -> Results {
+        results(
+            &[
+                ("k", simd.0, simd.0, simd.1, simd.1, "ours at avx2"),
+                (
+                    "k_scalar",
+                    scalar.0,
+                    scalar.0,
+                    scalar.1,
+                    scalar.1,
+                    "ours at avx2",
+                ),
+            ],
+            RUNTIME_LEVEL,
+        )
+    }
+
+    #[test]
+    fn d321_judges_the_run_time_level_against_the_scalar_of_the_run_time_build() {
+        // Rule 12a, D3650: faster than the scalar of the run-time build on both models passes.
+        let o = judge_scalars(
+            &runtime_pair((5.67, 5.62), (6.05, 5.80)),
+            "{}",
+            OPEN,
+            NONE,
+            NONE,
+            false,
+        )
+        .unwrap();
+        assert_eq!((o.judged, o.findings.len()), (1, 0), "{:?}", o.findings);
+        // Slower on one model (IO9-1: `stereo_encode` at `avx2-runtime` +5.3 % on `alderlake`)
+        // fails, although the comparison of the record is our own `avx2` build.
+        let slower = runtime_pair((5.67, 5.62), (6.05, 5.33));
+        let o = judge_scalars(&slower, "{}", OPEN, NONE, NONE, false).unwrap();
+        assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
+        let m = &o.findings[0].message;
+        assert!(
+            m.contains("`k` at `avx2-runtime` is slower than `k_scalar`"),
+            "{m}"
+        );
+        assert!(m.contains("5.62 / 5.33"), "{m}");
+        // A `cycle_waiver` naming an open item postpones it (rule 18) ...
+        let waiver = r#"{"k": {"avx2-runtime": {"status": "info", "cycle_waiver": "slower on alderlake; open item I30-9"}}}"#;
+        let o = judge_scalars(&slower, waiver, OPEN, NONE, NONE, false).unwrap();
+        assert_eq!(
+            (o.findings.len(), o.waived.len()),
+            (0, 1),
+            "{:?}",
+            o.findings
+        );
+        // ... one without an existing open item does not, and one where the pair holds is stale.
+        let bad =
+            r#"{"k": {"avx2-runtime": {"status": "info", "cycle_waiver": "open item I30-8"}}}"#;
+        let o = judge_scalars(&slower, bad, OPEN, NONE, NONE, false).unwrap();
+        assert_eq!(o.findings.len(), 1);
+        assert!(o.findings[0].message.contains("I30-8"));
+        let o = judge_scalars(
+            &runtime_pair((5.0, 5.0), (6.0, 6.0)),
+            waiver,
+            OPEN,
+            NONE,
+            NONE,
+            false,
+        )
+        .unwrap();
+        assert_eq!(o.findings.len(), 1);
+        assert!(o.findings[0].message.contains("remove the waiver"));
+        // The other levels are not touched: `avx2` beside it is judged by its own pair.
+        let mut both = slower.clone();
+        both.extend(results(
+            &[
+                ("k", 0.5, 0.5, 0.5, 0.5, "volk"),
+                ("k_scalar", 0.6, 0.6, 0.6, 0.6, "CMSIS-DSP"),
+            ],
+            "avx2",
+        ));
+        let o = judge_scalars(&both, waiver, OPEN, NONE, NONE, false).unwrap();
+        assert_eq!(
+            (o.judged, o.findings.len(), o.waived.len()),
+            (2, 0, 1),
+            "{:?}",
+            o.findings
+        );
+    }
+
+    #[test]
+    fn the_run_time_level_runs_the_scalar_where_it_ties_with_the_scalar_of_its_build() {
+        // D3651: at `avx2-runtime` the comparison is our fixed `avx2` build, so a level that runs
+        // the scalar shows as the cycles of `k_scalar` of the same build on both models.
+        let ties = runtime_pair((7.30, 8.11), (7.30, 8.11));
+        let o = judge_scalars(&ties, "{}", OPEN, NONE, NONE, false).unwrap();
+        assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
+        let m = &o.findings[0].message;
+        assert!(m.contains("runs the scalar code"), "{m}");
+        assert!(m.contains("rule 29"), "{m}");
+        assert!(m.contains("`k_scalar` in the run-time build"), "{m}");
+        // A waiver postpones it.
+        let waiver = r#"{"k": {"avx2-runtime": {"status": "info", "cycle_waiver": "runs the scalar; open item I30-9"}}}"#;
+        let o = judge_scalars(&ties, waiver, OPEN, NONE, NONE, false).unwrap();
+        assert_eq!((o.findings.len(), o.waived.len()), (0, 1));
+        // A kernel of `NOT_ACCELERATED` passes there and is counted, a waiver on it is stale.
+        let o = judge_scalars(&ties, "{}", OPEN, K_LISTED, NONE, false).unwrap();
+        assert_eq!(
+            (o.findings.len(), o.not_accelerated),
+            (0, 1),
+            "{:?}",
+            o.findings
+        );
+        let o = judge_scalars(&ties, waiver, OPEN, K_LISTED, NONE, false).unwrap();
+        assert_eq!(o.findings.len(), 1);
+        assert!(o.findings[0].message.contains("remove the waiver"));
+        // A listed kernel slower than the scalar of its build is judged by its cycles, as at
+        // every level: the list does not cover it ...
+        let slower = runtime_pair((7.31, 8.11), (7.30, 8.11));
+        let o = judge_scalars(&slower, "{}", OPEN, K_LISTED, NONE, false).unwrap();
+        assert_eq!((o.findings.len(), o.not_accelerated), (1, 0));
+        assert!(o.findings[0].message.contains("is slower than `k_scalar`"));
+        // ... and one faster passes.
+        let faster = runtime_pair((7.29, 8.11), (7.30, 8.11));
+        let o = judge_scalars(&faster, "{}", OPEN, K_LISTED, NONE, false).unwrap();
+        assert_eq!((o.findings.len(), o.not_accelerated), (0, 0));
+        // The record's comparison (`ours at avx2` at 1.00) says nothing there: a level of its own
+        // with ratio 1.00 against our `avx2` build is judged by the pair alone.
+        let o = judge_scalars(
+            &results(
+                &[
+                    ("k", 7.0, 7.0, 8.0, 8.0, "ours at avx2"),
+                    ("k_scalar", 7.5, 7.5, 8.5, 8.5, "ours at avx2"),
+                ],
+                RUNTIME_LEVEL,
+            ),
+            "{}",
+            OPEN,
+            K_LISTED,
+            NONE,
+            false,
+        )
+        .unwrap();
+        assert_eq!((o.findings.len(), o.not_accelerated), (0, 0));
+    }
     /// Only the entry `b` is a block entry.
     const B_BLOCK: fn(&str) -> bool = |e| e == "b";
 

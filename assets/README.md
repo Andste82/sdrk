@@ -76,8 +76,9 @@ order); it also applies to the release alone.
 
 `llvm-mca` has no addresses: by default a load never waits for a store, and with
 `-noalias=false` every load waits for every older store. The option
-`-store-to-load=<store>:<load>,...` names the pairs of instruction positions (from 0) of a load
-that reads what a store of the region wrote, in the same iteration or the one before; such a
+`-store-to-load=<store>:<load>,...` names the pairs of input lines (from 1; a line can hold
+more than one instruction, such as `data16 cs nopw`) of a load that reads what a store of the
+region wrote, in the same iteration or the one before; such a
 load issues only after that store has issued and delivers the value after its own latency
 (store-to-load forwarding), and no other load waits with it. SDRk finds the pairs in the text
 of every simulated unit (`xtask/src/memdep.rs`). Without the option the simulation is that of

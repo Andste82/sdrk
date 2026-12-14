@@ -18,6 +18,7 @@ pub mod gap_report;
 pub mod layers;
 pub mod mca;
 pub mod measure;
+pub mod memdep;
 pub mod names;
 pub mod not_accelerated;
 pub mod own_code;

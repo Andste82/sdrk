@@ -5,9 +5,10 @@
 # run, a selection by hand with `gh workflow run nightly.yml --ref <branch> -f
 # measure_only=true -f kernels="<names>" -f levels="<levels>"` (without the rest of the tree).
 #
-#   llvm_mca      builds llvm-mca 23.1.1 with assets/llvm-mca-23.1.1-sdrk-sched.patch, cached
-#                 by the patch, the LLVM version, the build recipe, the image and the snapshot
-#   reproduction  the checks of the corrections (the probes of D942 and D3353 in
+#   llvm_mca      builds llvm-mca 23.1.1 with assets/llvm-mca-23.1.1-sdrk-sched.patch and
+#                 assets/llvm-mca-23.1.1-sdrk-move-elim.patch (D3680), cached by both patches,
+#                 the LLVM version, the build recipe, the image and the snapshot
+#   reproduction  the checks of the corrections (the probes of D942, D3353 and D3680 in
 #                 `cargo xtask results repro`) and `costas` at `neon` 86.13 / 54.10 (D942, D2761)
 #                 before anything else
 #   plan          the partitions: one job per level, the whole set split into `shards`
@@ -173,15 +174,15 @@ jobs:
       - name: Cache key
         id: key
         shell: bash
-        run: echo "key=llvm-mca-$LLVM_MCA_VERSION-r$LLVM_MCA_RECIPE-${{ hashFiles('assets/llvm-mca-23.1.1-sdrk-sched.patch') }}-$MEASURE_IMAGE_TAG-$MEASURE_IMAGE_SNAPSHOT" | tee -a "$GITHUB_OUTPUT"
+        run: echo "key=llvm-mca-$LLVM_MCA_VERSION-r$LLVM_MCA_RECIPE-${{ hashFiles('assets/llvm-mca-23.1.1-sdrk-sched.patch', 'assets/llvm-mca-23.1.1-sdrk-move-elim.patch') }}-$MEASURE_IMAGE_TAG-$MEASURE_IMAGE_SNAPSHOT" | tee -a "$GITHUB_OUTPUT"
       - name: Cache the corrected llvm-mca
         id: cache
         uses: actions/cache@v4
         with:
           path: ~/llvm-mca
           key: ${{ steps.key.outputs.key }}
-      - name: Build llvm-mca with the corrections of the scheduling models (D942, D3353)
-        # As .devcontainer/Dockerfile, the patched build only.
+      - name: Build llvm-mca with the corrections of the scheduling models (D942, D3353) and of the move elimination (D3680)
+        # As .devcontainer/Dockerfile, the patched build only; the patches in this order.
         if: steps.cache.outputs.cache-hit != 'true'
         shell: bash
         run: |
@@ -193,6 +194,7 @@ jobs:
             "llvm-project-$LLVM_MCA_VERSION.src/llvm" "llvm-project-$LLVM_MCA_VERSION.src/cmake" \
             "llvm-project-$LLVM_MCA_VERSION.src/third-party" "llvm-project-$LLVM_MCA_VERSION.src/libc"
           patch -p1 --forward --batch -d "$src" < assets/llvm-mca-23.1.1-sdrk-sched.patch
+          patch -p1 --forward --batch -d "$src" < assets/llvm-mca-23.1.1-sdrk-move-elim.patch
           cmake -S "$src/llvm" -B ~/llvm-build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DLLVM_TARGETS_TO_BUILD="X86;AArch64" \
             -DLLVM_INCLUDE_TESTS=OFF -DLLVM_INCLUDE_BENCHMARKS=OFF -DLLVM_INCLUDE_EXAMPLES=OFF \
@@ -206,7 +208,8 @@ jobs:
   reproduction:
     # The corrected llvm-mca must pass the probes of its corrections (the stores of `znver2`,
     # D942; the zero idiom of `alderlake` and `sapphirerapids`, 0.5 cycles per iteration, and the
-    # ones idiom of `skylake`, 1.0 cycles per iteration, D3353)
+    # ones idiom of `skylake`, 1.0 cycles per iteration, D3353; the moves of `znver3` that keep
+    # their dependency, about 3.0 cycles per iteration, D3680)
     # and give the committed `costas` at `neon` (86.13 / 54.10 on cortex-a72 / cortex-a76 since
     # the detector limit of D2554, D2761) before any result counts.
     name: reproduction

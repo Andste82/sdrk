@@ -15,7 +15,7 @@
 //! the levels with a branch simulation (D1611) the branches and mispredictions per sample of
 //! both sides and the cost `cycles + mispredictions × penalty` on both models (D1612). An entry
 //! that was not simulated keeps its note. The file names the tools that made the records (the
-//! `llvm-mca` build, checked for the corrections of D942 and D3353, the profiler of each level,
+//! `llvm-mca` build, checked for the corrections of D942, D3353 and D3680, the profiler of each level,
 //! Valgrind, the Rust compiler); a merge with other tools is refused, because the records of one file
 //! must be comparable.
 //!
@@ -319,12 +319,20 @@ fn version_line(program: &Path, args: &[&str], needle: &str, root: &Path) -> Opt
         .map(|l| l.split_whitespace().collect::<Vec<_>>().join(" "))
 }
 
-/// One check of the corrections of the scheduling models in `assets/llvm-mca-23.1.1-sdrk-sched.patch`:
-/// a loop of `ITERATIONS` iterations whose simulated cycles per iteration tell the corrected
-/// build from the release.
+/// The patch of the corrections of the scheduling models (D942, D3353).
+const SCHED_PATCH: &str = "assets/llvm-mca-23.1.1-sdrk-sched.patch";
+
+/// The patch of the register-move elimination (D3680), applied after [`SCHED_PATCH`].
+const MOVE_ELIM_PATCH: &str = "assets/llvm-mca-23.1.1-sdrk-move-elim.patch";
+
+/// One check of the corrections of `llvm-mca` in [`SCHED_PATCH`] and [`MOVE_ELIM_PATCH`]: a loop
+/// of `ITERATIONS` iterations whose simulated cycles per iteration tell the corrected build from
+/// one without the patch.
 struct Probe {
     /// The decision of the correction.
     decision: &'static str,
+    /// The patch that makes the correction.
+    patch: &'static str,
     /// The core model.
     cpu: &'static str,
     /// The loop body, AT&T syntax.
@@ -351,10 +359,21 @@ const ZERO_IDIOM_PROBE: &str = "vaddpd %xmm0, %xmm0, %xmm0\nvxorps %xmm0, %xmm0,
 /// of the add.
 const ONES_IDIOM_PROBE: &str = "vaddpd %xmm0, %xmm0, %xmm0\nvpcmpeqd %xmm0, %xmm0, %xmm0\n";
 
+/// A chain of adds through an eliminated move between vector registers (D3680): the add reads the
+/// moved value, the sum of the iteration before, so the loop is bound by the latency of the add
+/// (3 cycles on `znver3`). Without the fix of the move elimination the move's destination
+/// follows its source to the load that overwrites it, and the chain is lost (0.51).
+const VECTOR_MOVE_PROBE: &str = "movaps %xmm1, %xmm0\nmovups (%rdi), %xmm1\naddps %xmm0, %xmm1\n";
+
+/// The same chain through an eliminated move between general registers (D3680): bound by the
+/// latency of the multiply (3 cycles on `znver3`); without the fix 1.01.
+const GPR_MOVE_PROBE: &str = "movq %rax, %rcx\nmovq (%rdi), %rax\nimulq %rcx, %rax\n";
+
 /// The checks of the corrected `llvm-mca`.
-const PROBES: [Probe; 4] = [
+const PROBES: [Probe; 6] = [
     Probe {
         decision: "D942",
+        patch: SCHED_PATCH,
         cpu: "znver2",
         asm: STORE_PROBE,
         range: (3.0, f64::INFINITY),
@@ -362,6 +381,7 @@ const PROBES: [Probe; 4] = [
     },
     Probe {
         decision: "D3353",
+        patch: SCHED_PATCH,
         cpu: "alderlake",
         asm: ZERO_IDIOM_PROBE,
         range: (0.0, 0.55),
@@ -369,6 +389,7 @@ const PROBES: [Probe; 4] = [
     },
     Probe {
         decision: "D3353",
+        patch: SCHED_PATCH,
         cpu: "sapphirerapids",
         asm: ZERO_IDIOM_PROBE,
         range: (0.0, 0.55),
@@ -376,10 +397,27 @@ const PROBES: [Probe; 4] = [
     },
     Probe {
         decision: "D3353",
+        patch: SCHED_PATCH,
         cpu: "skylake",
         asm: ONES_IDIOM_PROBE,
         range: (0.0, 1.1),
         expect: "the ones idiom breaks the chain, 1.0 cycles per iteration (the release: 5.0, the latencies of the add and the compare)",
+    },
+    Probe {
+        decision: "D3680",
+        patch: MOVE_ELIM_PATCH,
+        cpu: "znver3",
+        asm: VECTOR_MOVE_PROBE,
+        range: (2.9, 3.1),
+        expect: "the eliminated `movaps` keeps the chain of the add, 3.0 cycles per iteration (without the patch: 0.51)",
+    },
+    Probe {
+        decision: "D3680",
+        patch: MOVE_ELIM_PATCH,
+        cpu: "znver3",
+        asm: GPR_MOVE_PROBE,
+        range: (2.9, 3.1),
+        expect: "the eliminated `movq` keeps the chain of the multiply, 3.0 cycles per iteration (without the patch: 1.01)",
     },
 ];
 
@@ -411,17 +449,45 @@ fn probe_cycles(cpu: &str, asm: &str) -> anyhow::Result<f64> {
     Ok(f64::from(total) / f64::from(ITERATIONS))
 }
 
-/// The checks of the corrections that the `llvm-mca` in use fails: decision, core model,
-/// cycles per iteration and what the corrected build gives. Empty for the corrected build. With
-/// `print` every check is printed.
+/// Whether `got` cycles per iteration pass the probe `p`.
+fn probe_passes(p: &Probe, got: f64) -> bool {
+    (p.range.0..=p.range.1).contains(&got)
+}
+
+/// What a failed probe tells: the decision, the patch that is missing, the core model, the cycles
+/// per iteration and what the corrected build gives.
+fn missing_correction(p: &Probe, got: f64) -> String {
+    format!(
+        "{} ({}) on `{}`: {got:.3} cycles per iteration, the corrected build gives {}",
+        p.decision, p.patch, p.cpu, p.expect
+    )
+}
+
+/// The patches of the failed probes, each once, in the order of [`PROBES`].
+fn missing_patches<'a>(failed: impl IntoIterator<Item = &'a Probe>) -> Vec<&'static str> {
+    let mut patches: Vec<&'static str> = Vec::new();
+    for p in failed {
+        if !patches.contains(&p.patch) {
+            patches.push(p.patch);
+        }
+    }
+    patches
+}
+
+/// The checks of the corrections that the `llvm-mca` in use fails ([`missing_correction`]) and
+/// the patches they belong to. Both empty for the corrected build. With `print` every check is
+/// printed.
 ///
 /// # Errors
 /// `llvm-mca` cannot run or prints no total.
-pub fn llvm_mca_missing_corrections(print: bool) -> anyhow::Result<Vec<String>> {
+pub fn llvm_mca_missing_corrections(
+    print: bool,
+) -> anyhow::Result<(Vec<String>, Vec<&'static str>)> {
     let mut missing = Vec::new();
+    let mut failed = Vec::new();
     for p in &PROBES {
         let got = probe_cycles(p.cpu, p.asm)?;
-        let pass = (p.range.0..=p.range.1).contains(&got);
+        let pass = probe_passes(p, got);
         if print {
             println!(
                 "llvm-mca correction {} on `{}`: {got:.3} cycles per iteration ({})",
@@ -431,16 +497,14 @@ pub fn llvm_mca_missing_corrections(print: bool) -> anyhow::Result<Vec<String>> 
             );
         }
         if !pass {
-            missing.push(format!(
-                "{} on `{}`: {got:.3} cycles per iteration, the corrected build gives {}",
-                p.decision, p.cpu, p.expect
-            ));
+            missing.push(missing_correction(p, got));
+            failed.push(p);
         }
     }
-    Ok(missing)
+    Ok((missing, missing_patches(failed)))
 }
 
-/// Fails unless the `llvm-mca` in use has the corrections of D942 and D3353: the committed
+/// Fails unless the `llvm-mca` in use has the corrections of D942, D3353 and D3680: the committed
 /// results are made with the corrected build only.
 ///
 /// # Errors
@@ -454,24 +518,34 @@ pub fn require_corrected_llvm_mca() -> anyhow::Result<()> {
 /// # Errors
 /// `llvm-mca` cannot run or lacks a correction.
 pub fn require_corrected_llvm_mca_printed(print: bool) -> anyhow::Result<()> {
-    let missing = llvm_mca_missing_corrections(print)?;
+    let (missing, patches) = llvm_mca_missing_corrections(print)?;
     if !missing.is_empty() {
         bail!(
-            "{} lacks corrections of the scheduling models (assets/llvm-mca-23.1.1-sdrk-sched.patch); the committed results are made with the corrected build (SDRK_LLVM_MCA): {}",
-            crate::mca::llvm_mca().display(),
-            missing.join("; ")
+            "{}",
+            lacks_corrections(&crate::mca::llvm_mca(), &missing, &patches)
         );
     }
     Ok(())
 }
 
+/// The error of a build that fails probes: it names the patches that are missing.
+fn lacks_corrections(mca: &Path, missing: &[String], patches: &[&str]) -> String {
+    format!(
+        "{} lacks corrections of llvm-mca ({}): build it with {} applied in that order (.devcontainer/Dockerfile); the committed results are made with the corrected build (SDRK_LLVM_MCA): {}",
+        mca.display(),
+        patches.join(", "),
+        [SCHED_PATCH, MOVE_ELIM_PATCH].join(" and "),
+        missing.join("; ")
+    )
+}
+
 /// The tools of the records of `platform`: the `llvm-mca` build (it must have the corrections of
-/// D942 and D3353), the Rust compiler of the work tree, the compilers of the C references (from their
+/// D942, D3353 and D3680), the Rust compiler of the work tree, the compilers of the C references (from their
 /// manifest, `benches/target/refs/<platform>/refs.json`) and the profilers of the levels of the
 /// platform (Intel SDE, Valgrind, QEMU, wasmtime).
 ///
 /// # Errors
-/// `llvm-mca` cannot run or lacks the corrections of D942 and D3353.
+/// `llvm-mca` cannot run or lacks the corrections of D942, D3353 and D3680.
 #[allow(
     clippy::large_stack_frames,
     reason = "std::process::Command and the plan table are large; xtask is a host tool"
@@ -484,7 +558,7 @@ pub fn tools(root: &Path, platform: &str) -> anyhow::Result<Value> {
     t.insert(
         "llvm-mca".into(),
         json!(format!(
-            "{}, with the corrections of D942 and D3353",
+            "{}, with the corrections of D942, D3353 and D3680",
             version_line(&mca, &["--version"], "LLVM version", root).unwrap_or_else(missing)
         )),
     );
@@ -941,6 +1015,57 @@ pub fn run(args: &[&str]) -> anyhow::Result<bool> {
 #[allow(clippy::unwrap_used, clippy::float_cmp)]
 mod tests {
     use super::*;
+
+    /// The probes of the move elimination (D3680) on `znver3`, 1000 iterations: the build with
+    /// both patches gives 3.011 (`movaps`) and 3.008 (`movq`), the build with the first patch
+    /// only and the release 0.513 and 1.010.
+    #[test]
+    fn the_move_probes_tell_the_build_with_the_second_patch() {
+        let moves: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3680").collect();
+        assert_eq!(moves.len(), 2);
+        for (p, fixed, without) in [(moves[0], 3.011, 0.513), (moves[1], 3.008, 1.010)] {
+            assert_eq!((p.cpu, p.patch), ("znver3", MOVE_ELIM_PATCH));
+            assert!(probe_passes(p, fixed), "{}", p.asm);
+            assert!(!probe_passes(p, without), "{}", p.asm);
+        }
+        assert_eq!(moves[0].asm, VECTOR_MOVE_PROBE);
+        assert_eq!(moves[1].asm, GPR_MOVE_PROBE);
+        // The corrections of the scheduling models stay with the first patch.
+        assert!(
+            PROBES
+                .iter()
+                .filter(|p| p.decision != "D3680")
+                .all(|p| p.patch == SCHED_PATCH)
+        );
+    }
+
+    #[test]
+    fn a_build_without_the_second_patch_is_refused_by_name() {
+        let moves: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3680").collect();
+        let missing: Vec<String> = moves
+            .iter()
+            .zip([0.513, 1.010])
+            .map(|(p, got)| missing_correction(p, got))
+            .collect();
+        assert!(missing[0].starts_with(
+            "D3680 (assets/llvm-mca-23.1.1-sdrk-move-elim.patch) on `znver3`: 0.513 cycles per iteration"
+        ));
+        let patches = missing_patches(moves.iter().copied());
+        assert_eq!(patches, [MOVE_ELIM_PATCH]);
+        let e = lacks_corrections(Path::new("/opt/llvm-mca"), &missing, &patches);
+        assert!(
+            e.starts_with(
+                "/opt/llvm-mca lacks corrections of llvm-mca (assets/llvm-mca-23.1.1-sdrk-move-elim.patch):"
+            ),
+            "{e}"
+        );
+        assert!(e.contains("1.010 cycles per iteration"), "{e}");
+        // A release build fails the probes of both patches; each patch is named once.
+        assert_eq!(
+            missing_patches(PROBES.iter()),
+            [SCHED_PATCH, MOVE_ELIM_PATCH]
+        );
+    }
 
     fn simulated(ours: f64, other: f64) -> Value {
         let m = |cpu: &str| {

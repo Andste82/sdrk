@@ -43,3 +43,20 @@ Sources, named in an `SDRk:` comment at every change:
 Memory forms keep the latency of the model (uops.info gives only upper bounds for memory
 operands); register forms take the measured latency. Data-dependent latencies and throughputs
 (divide, square root) take the slowest value of the source.
+
+## `llvm-mca-23.1.1-sdrk-move-elim.patch`
+
+SDRk's fix of the register-move elimination of LLVM 23.1.1 (decision D3680 in
+[docs/decisions-log.md](../docs/decisions-log.md)). It is engine code of the MCA library
+(`llvm/lib/MCA/HardwareUnits/RegisterFile.cpp` and its header), not numbers of a model, and is
+kept apart from `llvm-mca-23.1.1-sdrk-sched.patch` so that each can go upstream on its own. It is
+applied after that patch, in the same way: `patch -p1 < assets/llvm-mca-23.1.1-sdrk-move-elim.patch`
+in the root of `llvm-project-23.1.1.src` (`.devcontainer/Dockerfile` and
+`.github/workflows/measure.yml` apply both, in this order).
+
+The release resolves the destination of an eliminated move to the current write of the source
+register, so a later write of the source breaks or lengthens the chain through the moved value.
+Of the models SDRk simulates only `znver3` and `znver4` eliminate moves, and only they change
+(for example `movaps %xmm1,%xmm0; movups (%rdi),%xmm1; addps %xmm0,%xmm1`: 113 cycles for 200
+iterations with the release, 611 with the fix, the latency of the add). The header of the patch
+has the evidence; LLVM's main branch has no such change (checked 2026-12-14).

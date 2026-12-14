@@ -1008,19 +1008,23 @@ pub fn cet_markers_as_nop(text: &[String]) -> (Vec<String>, usize) {
     (out, markers)
 }
 
-/// The models whose register-move elimination is not trusted in loop regions: the `znver3`
-/// and `znver4` models of `llvm-mca` 23.1.1 lose the dependency of later instructions on an
-/// eliminated `mov r32, r32` (the release path of the `agc` `CQ15` scalar: 24.7 instead of
-/// 79.0 cycles on `znver3`), and an eliminated 64-bit move on a loop-carried chain can also
-/// lengthen it (the same path with only the 32-bit move rewritten: 89.0). The same holds for
-/// the moves between vector registers (O10, D3660): the loop of `dot_real_scalar` built for
-/// baseline x86-64 carries its sum into the next iteration with `movaps %xmm0,%xmm1`, and both
-/// models lose the chain of the sum through it (969 instead of 5015 cycles for 200 iterations,
-/// 0.61 instead of 3.13 cycles per sample; `alderlake` 5014 either way). See
+/// The models whose register-move elimination is checked in loop regions: the only models SDRk
+/// simulates that eliminate register moves. The release of `llvm-mca` 23.1.1 resolves an
+/// eliminated move to the current write of its source register, so a later write of the source
+/// broke or lengthened the chain through the moved value (D3680): an eliminated `mov r32, r32`
+/// lost its dependency (the release path of the `agc` `CQ15` scalar: 24.7 instead of 79.0
+/// cycles on `znver3`, D42, D52), an eliminated 64-bit move lengthened a loop-carried chain
+/// (the same path with only the 32-bit move rewritten: 89.0), and the loop of `dot_real_scalar`
+/// built for baseline x86-64 lost the chain of its sum through `movaps %xmm0,%xmm1` (969
+/// instead of 5015 cycles for 200 iterations, D3660; `alderlake` 5014 either way).
+/// `assets/llvm-mca-23.1.1-sdrk-move-elim.patch` fixes the engine (D3680; the probes of
+/// `cycle_results` refuse a build without it); the check stays as a guard against such a fault
+/// and finds the compiled form in its range with the fix (`dot_real_scalar`: 4815). See
 /// [`simulate_region`].
 pub const MOVE_CHECK_MODELS: [&str; 2] = ["znver3", "znver4"];
 
-/// Rewrites the register-to-register moves as copies that the renamer does not eliminate: the
+/// Rewrites the register-to-register moves as copies that the renamer does not eliminate (the
+/// second form of the guard of [`MOVE_CHECK_MODELS`], D42, D52, D3660, amended by D3680): the
 /// moves of general registers (`mov %eax,%ecx`, `mov %rax,%rcx`) as `lea (%rax),%ecx` /
 /// `lea (%rax),%rcx`, the moves of whole vector registers (`movaps %xmm0,%xmm1`,
 /// `vmovdqa %ymm2,%ymm3`, …) as the identity shuffle `pshufd $0xe4,%xmm0,%xmm1` (`vpshufd` for
@@ -1412,9 +1416,11 @@ pub fn simulate_block(text: &[String], triple: &str, cpu: &str) -> anyhow::Resul
 /// moves is simulated twice: as compiled and with the moves written as `lea` (general
 /// registers) and identity shuffles (vector registers, D3660) ([`keep_move_dependencies`]).
 /// This `lea` form keeps every dependency and is at most one cycle per rewritten move slower
-/// than real move elimination, so the true cycles lie in `[lea - moves, lea]`. The form as compiled is taken when it lies in that range (the model
-/// handled the moves); otherwise the model mishandled an eliminated move and the `lea` form is
-/// taken. Returns the timing and whether the `lea` form was taken.
+/// than real move elimination, so the true cycles lie in `[lea - moves, lea]`. The form as
+/// compiled is taken when it lies in that range (the model handled the moves); otherwise the
+/// model mishandled an eliminated move and the `lea` form is taken. With the fix of the move
+/// elimination (D3680) the compiled form is expected in the range; the check stays as a guard.
+/// Returns the timing and whether the `lea` form was taken.
 ///
 /// # Errors
 /// `llvm-mca` cannot run or rejects the path.
@@ -2080,7 +2086,8 @@ jcnd=6/7 0x10 0
 
     /// The loop of `dot_real_scalar` built for baseline x86-64 (the run-time build): the sum
     /// goes into the next iteration through `movaps %xmm0,%xmm1`, whose dependency the `znver3`
-    /// and `znver4` models lose (0.61 instead of 3.13 cycles per sample, D3660).
+    /// and `znver4` models of the release lose (0.61 instead of 3.13 cycles per sample, D3660;
+    /// the fault of the engine that D3680 fixes). Either way the path keeps its chain.
     #[test]
     fn a_vector_move_on_the_chain_keeps_its_dependency() -> anyhow::Result<()> {
         if !llvm_mca().exists() {

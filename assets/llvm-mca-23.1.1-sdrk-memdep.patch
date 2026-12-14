@@ -31,10 +31,13 @@ cycles per iteration of the release (with the first patch), `-noalias=true` /
 | GNU Radio `agc_cc` (`neon` build) | `cortex-a72` 39.1 / 48.0 | `cortex-a76` 27.1 / 37.0 |
 | GNU Radio `agc_cc` (wasm32, Cranelift; the gain in memory) | `alderlake` 5.72 / 46.0 | `znver3` 7.21 / 17.7 |
 
-The fix. The option `-store-to-load=<store>:<load>,...` names pairs of instruction
-positions (from 0) of every code region: the load reads what the latest store at that
-position wrote, in the same iteration or, across the back edge, in the iteration before
-(a load-and-store may name itself). The tool gives the store a tag and the load the same
+The fix. The option `-store-to-load=<store>:<load>,...` names pairs of line numbers of
+the input (from 1): the load on the second line reads what the latest store on the first
+line wrote, in the same iteration or, across the back edge, in the iteration before (a
+load-and-store may name itself). Lines, not instruction positions, because a line can
+hold more than one instruction (`data16 cs nopw 0x0(%rax,%rax,1)` is three) or none (a
+label); of a line, the last instruction that may store is the store, the last that may
+load is the load. The tool gives the store a tag and the load the same
 tag (`InstructionBase::StoreTag`, `LoadTag`; every dispatched copy of the instruction
 keeps them). The load/store unit keeps the memory group of the latest dispatched store of
 every tag; a load with a tag gets a group of its own, which may not issue before that
@@ -47,9 +50,9 @@ to the cache), which `-noalias=false` puts on the chain (`vmovss (%rdi),%xmm0; v
 %xmm1,%xmm0,%xmm0; vmovss %xmm0,(%rdi)` takes 23.0 cycles per iteration there with
 `-noalias=false`, 12.0 on `znver3`); real hardware forwards a stored value in about a load
 latency. A store that has issued already delays nothing. With `-noalias=false` the option
-changes nothing. The tool refuses a pair it cannot read, a position outside the region,
-an instruction that does not store or load as its pair says, a load with two stores, and
-skipped instructions (`-skip-unsupported-instructions`), whose positions would move.
+changes nothing. The tool refuses a pair it cannot read, a line without an instruction of the
+region that stores or loads as its pair says, a load with two stores, and skipped
+instructions (`-skip-unsupported-instructions`).
 Without the option the simulation is that of the build without this patch.
 
 Which loads read which store is decided by the caller from the text of the loop: SDRk's
@@ -60,10 +63,10 @@ writes one of its address registers, and passes the pairs to every simulation
 
 Evidence (CI run 49408879806, the three patches, 1000 iterations, cycles per iteration):
 `vmovss (%rdi),%xmm0; vmulss %xmm1,%xmm0,%xmm0; vmovss %xmm0,(%rdi)` with
-`-store-to-load=2:0` takes 11.004 on `znver3` and 11.015 on `alderlake` (the latencies of the
+`-store-to-load=3:1` takes 11.004 on `znver3` and 11.015 on `alderlake` (the latencies of the
 load and the multiply, 8 + 3 and 7 + 4; without the option 1.01 and 0.69, with
 `-noalias=false` 12.0 and 23.0); `ldr s0, [x0]; fmul s0, s0, s1; str s0, [x0]` with
-`-store-to-load=2:0` 9.004 on `cortex-a72` (5 + 4; without the option 1.01); the in-place
+`-store-to-load=3:1` 9.004 on `cortex-a72` (5 + 4; without the option 1.01); the in-place
 streaming loop `vmovups (%rdi),%ymm0; vmulps %ymm1,%ymm0,%ymm0; vmovups %ymm0,(%rdi);
 addq $32,%rdi`, which has no pair, 1.014 on `znver3` and 1.026 on `alderlake` (with
 `-noalias=false` 12.0 and 24.0).
@@ -210,53 +213,67 @@ chains with the name of this file.
    if (IS.getMayLoad() && isLQFull())
 --- a/llvm/tools/llvm-mca/llvm-mca.cpp
 +++ b/llvm/tools/llvm-mca/llvm-mca.cpp
-@@ -226,6 +226,53 @@
+@@ -226,6 +226,67 @@
                                          cl::desc("Size of the store queue"),
                                          cl::cat(ToolOptions), cl::init(0));
  
 +static cl::list<std::string> StoreToLoad(
 +    "store-to-load", cl::CommaSeparated,
 +    cl::desc("Store-to-load dependencies through memory, as <store>:<load> "
-+             "pairs of instruction positions (from 0) in every code region: "
-+             "the load reads what the latest store at that position wrote, in "
-+             "the same iteration or the one before, and issues after it has "
-+             "issued, also with -noalias"),
++             "pairs of line numbers of the input (from 1; one code region): "
++             "the load on the second line reads what the latest store on the "
++             "first line wrote, in the same iteration or the one before, and "
++             "issues after it has issued, also with -noalias"),
 +    cl::cat(ToolOptions));
 +
-+/// Tags the stores and loads of the pairs of -store-to-load in Sequence.
-+/// Returns false, after an error message, if a pair cannot be read, names a
-+/// position outside the region, an instruction that does not store or load as
-+/// it should, or a load that already has another store.
-+static bool tagStoreToLoad(
-+    MutableArrayRef<std::unique_ptr<mca::Instruction>> Sequence) {
++/// Tags the stores and loads of the pairs of -store-to-load in Sequence, the
++/// lowered instructions of Insts. A line can hold more than one instruction (a
++/// prefix such as data16 is an instruction of its own): the store of a line is
++/// its last instruction that may store, the load its last that may load.
++/// Returns false, after an error message, if a pair cannot be read, if a line
++/// has no such store or load in the region, or if a load has two stores.
++static bool
++tagStoreToLoad(ArrayRef<MCInst> Insts,
++               MutableArrayRef<std::unique_ptr<mca::Instruction>> Sequence,
++               const SourceMgr &SM) {
++  DenseMap<unsigned, SmallVector<unsigned, 2>> Lines;
++  for (unsigned I = 0, E = Insts.size(); I < E; ++I)
++    Lines[SM.FindLineNumber(Insts[I].getLoc())].push_back(I);
++  auto Find = [&](unsigned Line, bool Store) -> std::optional<unsigned> {
++    auto It = Lines.find(Line);
++    if (It == Lines.end())
++      return std::nullopt;
++    for (unsigned I : reverse(It->second))
++      if (Store ? Sequence[I]->getMayStore() : Sequence[I]->getMayLoad())
++        return I;
++    return std::nullopt;
++  };
 +  for (StringRef Pair : StoreToLoad) {
 +    auto [StoreText, LoadText] = Pair.split(':');
-+    unsigned Store, Load;
-+    if (StoreText.getAsInteger(10, Store) || LoadText.getAsInteger(10, Load)) {
++    unsigned StoreLine, LoadLine;
++    if (StoreText.getAsInteger(10, StoreLine) ||
++        LoadText.getAsInteger(10, LoadLine)) {
 +      WithColor::error() << "-store-to-load: cannot read '" << Pair << "'\n";
 +      return false;
 +    }
-+    if (Store >= Sequence.size() || Load >= Sequence.size()) {
-+      WithColor::error() << "-store-to-load: '" << Pair
-+                         << "' is outside the region of " << Sequence.size()
-+                         << " instructions\n";
++    std::optional<unsigned> Store = Find(StoreLine, true);
++    std::optional<unsigned> Load = Find(LoadLine, false);
++    if (!Store || !Load) {
++      WithColor::error() << "-store-to-load: in '" << Pair << "' line "
++                         << (Store ? LoadLine : StoreLine)
++                         << " has no instruction of the region that "
++                         << (Store ? "loads" : "stores") << "\n";
 +      return false;
 +    }
-+    mca::Instruction &S = *Sequence[Store];
-+    mca::Instruction &L = *Sequence[Load];
-+    if (!S.getMayStore() || !L.getMayLoad()) {
-+      WithColor::error() << "-store-to-load: in '" << Pair << "' instruction "
-+                         << (S.getMayStore() ? Load : Store) << " does not "
-+                         << (S.getMayStore() ? "load" : "store") << "\n";
-+      return false;
-+    }
-+    if (L.getLoadTag() && L.getLoadTag() != Store + 1) {
-+      WithColor::error() << "-store-to-load: load " << Load
++    mca::Instruction &L = *Sequence[*Load];
++    unsigned Tag = *Store + 1;
++    if (L.getLoadTag() && L.getLoadTag() != Tag) {
++      WithColor::error() << "-store-to-load: the load of line " << LoadLine
 +                         << " has two stores\n";
 +      return false;
 +    }
-+    S.setStoreTag(Store + 1);
-+    L.setLoadTag(Store + 1);
++    Sequence[*Store]->setStoreTag(Tag);
++    L.setLoadTag(Tag);
 +  }
 +  return true;
 +}
@@ -264,19 +281,19 @@ chains with the name of this file.
  enum class InstructionTablesType { NONE, NORMAL, FULL };
  
  static cl::opt<enum InstructionTablesType> InstructionTablesOption(
-@@ -693,6 +740,17 @@
+@@ -693,6 +754,17 @@
      // Skip empty regions.
      if (Insts.empty())
        continue;
 +
-+    // The positions of -store-to-load are those of the instructions as given.
++    // The lowered sequence must be the instructions of the region, one to one.
 +    if (!StoreToLoad.empty()) {
 +      if (!DroppedInsts.empty()) {
 +        WithColor::error() << "-store-to-load cannot be combined with "
 +                              "skipped instructions\n";
 +        return 1;
 +      }
-+      if (!tagStoreToLoad(LoweredSequence))
++      if (!tagStoreToLoad(Insts, LoweredSequence, SrcMgr))
 +        return 1;
 +    }
      NonEmptyRegions++;

@@ -105,15 +105,18 @@ pub fn store_to_load(text: &[String], aarch64: bool) -> Vec<(usize, usize)> {
 }
 
 /// The argument of the patched `llvm-mca` for the pairs of [`store_to_load`]
-/// (`-store-to-load=<store>:<load>,...`), `None` without pairs.
+/// (`-store-to-load=<store>:<load>,...`), `None` without pairs. The patch takes line numbers
+/// of its input (from 1), not instruction positions, because a line can hold more than one
+/// instruction (`data16 cs nopw 0x0(%rax,%rax,1)` is three); `first_line` is the line of
+/// `text[0]` in the input.
 #[must_use]
-pub fn store_to_load_arg(pairs: &[(usize, usize)]) -> Option<String> {
+pub fn store_to_load_arg(pairs: &[(usize, usize)], first_line: usize) -> Option<String> {
     (!pairs.is_empty()).then(|| {
         format!(
             "-store-to-load={}",
             pairs
                 .iter()
-                .map(|(s, l)| format!("{s}:{l}"))
+                .map(|(s, l)| format!("{}:{}", s + first_line, l + first_line))
                 .collect::<Vec<_>>()
                 .join(",")
         )
@@ -556,8 +559,8 @@ mod tests {
         ]);
         assert_eq!(store_to_load(&text, false), [(23, 5)]);
         assert_eq!(
-            store_to_load_arg(&store_to_load(&text, false)).as_deref(),
-            Some("-store-to-load=23:5")
+            store_to_load_arg(&store_to_load(&text, false), 1).as_deref(),
+            Some("-store-to-load=24:6")
         );
     }
 
@@ -579,7 +582,7 @@ mod tests {
             "add $0x20,%rax",
         ]);
         assert_eq!(store_to_load(&apart, false), NONE);
-        assert_eq!(store_to_load_arg(&[]), None);
+        assert_eq!(store_to_load_arg(&[], 1), None);
         let a64 = lines(&[
             "ldr q0, [x0, x8]",
             "fmul v0.4s, v0.4s, v1.4s",

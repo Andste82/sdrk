@@ -1381,22 +1381,24 @@ pub fn simulate_block(text: &[String], triple: &str, cpu: &str) -> anyhow::Resul
     use std::io::Write as _;
     let (text, _) = cet_markers_as_nop(text);
     let pairs = crate::memdep::store_to_load(&text, triple.starts_with("aarch64"));
-    let mca = llvm_mca();
-    let mut child = Command::new(&mca)
-        .arg(format!("-mtriple={triple}"))
-        .arg(format!("-mcpu={cpu}"))
-        .arg(format!("-iterations={ITERATIONS}"))
-        .args(crate::memdep::store_to_load_arg(&pairs))
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .with_context(|| format!("cannot run {} (set SDRK_LLVM_MCA)", mca.display()))?;
     let mut source = if triple.starts_with("aarch64") {
         format!("{AARCH64_TARGET}:\n")
     } else {
         String::new()
     };
+    // The patch takes line numbers of the input: `text[0]` is on the line after the prefix.
+    let first_line = source.lines().count() + 1;
+    let mca = llvm_mca();
+    let mut child = Command::new(&mca)
+        .arg(format!("-mtriple={triple}"))
+        .arg(format!("-mcpu={cpu}"))
+        .arg(format!("-iterations={ITERATIONS}"))
+        .args(crate::memdep::store_to_load_arg(&pairs, first_line))
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .with_context(|| format!("cannot run {} (set SDRK_LLVM_MCA)", mca.display()))?;
     source.push_str(&text.join("\n"));
     source.push('\n');
     child

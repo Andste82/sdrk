@@ -85,7 +85,7 @@ The ratio is our cycles divided by the opponent's, on each model.
 
 | # | Rule | Source |
 | --- | --- | --- |
-| 33 | **Normal code over `asm!`**: plain Rust, intrinsics or `fearless_simd`, even if they measure slightly slower. Never add `asm!` for speed. | the maintainer (2026-12-08) |
+| 33 | **Normal code over `asm!`**: plain Rust, intrinsics or `fearless_simd`, even if they measure slightly slower. Never add `asm!` for speed. `core::hint::black_box` is normal code and may serve as a compiler barrier that keeps a measured form; every use carries a comment naming the transformation it prevents, and it is measured like any form. | the maintainer (2026-12-08, 2026-12-14, D3648) |
 | 34 | No special cases by input class or entry name. | — |
 | 35 | **No backward compatibility before 1.0.0.** Renames and API changes are hard breaks: no aliases, no deprecated names, no compatibility shims, even if a milestone asks for them. | the maintainer (2026-11-02) |
 

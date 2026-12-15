@@ -137,6 +137,8 @@ fn check_docs(root: &Path) -> anyhow::Result<bool> {
         "docs (not accelerated)",
         &crate::cycle_gate::check_backends_doc(&backends),
     );
+    // docs/rules.md names no decision: each rule states its whole content.
+    let rules = print_findings("docs (rules)", &crate::rules_doc::check(root)?);
     let mut cmd = cargo();
     cmd.args(["doc", "--workspace", "--no-deps"])
         .env("RUSTDOCFLAGS", "-D warnings");
@@ -145,7 +147,7 @@ fn check_docs(root: &Path) -> anyhow::Result<bool> {
         cmd,
         root,
     )?;
-    Ok(lists && doc)
+    Ok(lists && rules && doc)
 }
 
 fn bare_metal(root: &Path) -> anyhow::Result<bool> {

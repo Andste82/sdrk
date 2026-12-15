@@ -23,6 +23,7 @@ pub mod names;
 pub mod not_accelerated;
 pub mod own_code;
 pub mod release;
+pub mod rules_doc;
 pub mod runtime_report;
 pub mod scan;
 pub mod vectorize;

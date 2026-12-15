@@ -342,8 +342,9 @@ pub enum Family {
     /// first is liquid-dsp's `firhilbf`; both must pass).
     HilbertAirspy,
     /// `real_to_complex_cq15`: libairspy's `iqconverter_int16`, a lower accuracy class (truncating
-    /// `>> 15`, a 32-bit accumulator, the odd samples halved). Its status is the maintainer's
-    /// open decision (I23-1), `info` until then; our scalar as information.
+    /// `>> 15`, a 32-bit accumulator, the odd samples halved), so ours does more work and is
+    /// `info` with that as its reason (the maintainer's decision, D3772); our scalar as
+    /// information.
     HilbertAirspyQ15,
     /// `real_to_complex_scalar`: liquid-dsp's `firhilbf` with the portable dot product; libairspy's
     /// generic C as information.

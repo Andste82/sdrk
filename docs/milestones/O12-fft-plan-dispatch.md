@@ -90,3 +90,7 @@ No records change: the branch's code is the code of `main`, and the experiment r
 
 - IMEM-2: stays open (D3783), with the figures of this round.
 - IO12-1: new (D3782), the pairing of the stores and loads of a straight block across its repetitions, for the maintainer's decision.
+
+## Follow-up (2026-12-15)
+
+The maintainer's order of 2026-12-15 ("2 ja, 3 ja"), outside the round's block of decisions (D3800 to D3804, branch `io12-1-straight`, pull request #290): IO12-1 is closed by D3800 (option (b): no store-to-load pairs across the repetitions of a unit outside every loop; probes D3801; records of CI run 49634210426, D3802). `fft_64` at `avx2-runtime` takes 2.08 / 2.07 cycles per sample, 1.101 / 1.098 of rustfft, and stays `dev`, accepted (D3803, IMEM-2 closed). New open item IMEM-4 (D3804): the state that a function called per sample keeps in its object (GNU Radio's `pwr_update_state`) is no longer followed.

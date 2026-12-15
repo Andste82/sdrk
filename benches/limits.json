@@ -1385,7 +1385,7 @@
     },
     "avx2-runtime": {
       "status": "dev",
-      "waiver": "open item IMEM-2: since D3700 the simulation follows the store-to-load dependencies through memory (the stack slots that the loops of our 64-point FFT store and reload); at `avx2-runtime` it takes 2.12 / 2.21 cycles per sample on `znver3` / `alderlake` (2.00 / 2.00 before), 1.13 / 1.17 of rustfft's 1.89 / 1.89, above the release limit of 1.10x (CI run 49432473606)"
+      "waiver": "open item IMEM-2, accepted by the maintainer on 2026-12-15 (D3803): no `unsafe` token made without detection. At `avx2-runtime` the 64-point transform is a function of the level of its own, entered through the token detected per call; its register allocation spills more than the inlined `avx2` build (35 stack stores and 29 loads against 19 and 19, D3783). With the method of D3800 it takes 2.08 / 2.07 cycles per sample on `znver3` / `alderlake`, 1.101 / 1.098 of rustfft's 1.89 / 1.89, just above the release limit of 1.10x on `znver3` (CI run 49634210426)"
     },
     "avx512": {
       "status": "release"

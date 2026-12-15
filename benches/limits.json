@@ -794,32 +794,32 @@
   },
   "mag_sq_q15": {
     "sse2": {
-      "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mag_squared_q15` is portable C compiled for the level, the opponent of `mag_sq_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`, D3450, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "sse4.2": {
-      "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mag_squared_q15` is portable C compiled for the level, the opponent of `mag_sq_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`, D3450, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "avx2": {
-      "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mag_squared_q15` is portable C compiled for the level, the opponent of `mag_sq_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`, D3450, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "avx2-runtime": {
-      "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mag_squared_q15` is portable C compiled for the level, the opponent of `mag_sq_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well (D2765); its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`, D3450, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "avx512": {
-      "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mag_squared_q15` is portable C compiled for the level, the opponent of `mag_sq_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`, D3450, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "neon": {
-      "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mag_squared_q15` is portable C compiled for the level, the opponent of `mag_sq_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`, D3450, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "simd128": {
-      "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mag_squared_q15` is portable C compiled for the level, the opponent of `mag_sq_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`, D3450, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     }
   },
   "window": {
@@ -4201,32 +4201,32 @@
   },
   "stereo_matrix_cq15": {
     "sse2": {
-      "status": "release",
-      "unequal": "the CMSIS-DSP composition of `stereo_matrix_cq15_scalar` (`arm_add_q15`, `arm_sub_q15`) is portable C compiled for the level, the opponent of `stereo_matrix_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (D2907; KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "sse4.2": {
-      "status": "release",
-      "unequal": "the CMSIS-DSP composition of `stereo_matrix_cq15_scalar` (`arm_add_q15`, `arm_sub_q15`) is portable C compiled for the level, the opponent of `stereo_matrix_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (D2907; KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "avx2": {
-      "status": "release",
-      "unequal": "the CMSIS-DSP composition of `stereo_matrix_cq15_scalar` (`arm_add_q15`, `arm_sub_q15`) is portable C compiled for the level, the opponent of `stereo_matrix_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (D2907; KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "avx2-runtime": {
-      "status": "release",
-      "unequal": "the CMSIS-DSP composition of `stereo_matrix_cq15_scalar` (`arm_add_q15`, `arm_sub_q15`) is portable C compiled for the level, the opponent of `stereo_matrix_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well (D2765); its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (D2907; KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "avx512": {
-      "status": "release",
-      "unequal": "the CMSIS-DSP composition of `stereo_matrix_cq15_scalar` (`arm_add_q15`, `arm_sub_q15`) is portable C compiled for the level, the opponent of `stereo_matrix_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (D2907; KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "neon": {
-      "status": "release",
-      "unequal": "the CMSIS-DSP composition of `stereo_matrix_cq15_scalar` (`arm_add_q15`, `arm_sub_q15`) is portable C compiled for the level, the opponent of `stereo_matrix_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (D2907; KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "simd128": {
-      "status": "release",
-      "unequal": "the CMSIS-DSP composition of `stereo_matrix_cq15_scalar` (`arm_add_q15`, `arm_sub_q15`) is portable C compiled for the level, the opponent of `stereo_matrix_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `stereo_matrix_cq15_scalar`, the CMSIS-DSP composition `arm_add_q15` (d + d), `arm_add_q15` (s + 2 d) and `arm_sub_q15` (s - 2 d) on planar data, does other work: it saturates `2 d` before the sum, while the contract saturates the exact `s +- 2 d` once, so it gives other bits (D2907; KFR's composition of the same double saturation is information as well); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     }
   },
   "stereo_matrix_scalar": {
@@ -5094,32 +5094,32 @@
   },
   "mul_cq15": {
     "sse2": {
-      "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `mul_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (the reason of the waiver of `mul_cq15_scalar`, D3450, D3471, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "sse4.2": {
-      "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `mul_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (the reason of the waiver of `mul_cq15_scalar`, D3450, D3471, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "avx2": {
-      "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `mul_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (the reason of the waiver of `mul_cq15_scalar`, D3450, D3471, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "avx2-runtime": {
-      "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `mul_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well (D2765); its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (the reason of the waiver of `mul_cq15_scalar`, D3450, D3471, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "avx512": {
-      "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `mul_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (the reason of the waiver of `mul_cq15_scalar`, D3450, D3471, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "neon": {
-      "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `mul_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (the reason of the waiver of `mul_cq15_scalar`, D3450, D3471, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     },
     "simd128": {
-      "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_cmplx_q15` is portable C compiled for the level, the opponent of `mul_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "status": "info",
+      "info_reason": "the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work: it truncates the products to a Q3.13 result (the value scaled by 1 / 4) without the rounding and saturation to Q15 of `q15_mul` that the contract requires (the reason of the waiver of `mul_cq15_scalar`, D3450, D3471, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, rule 12 compares the entry with its scalar)"
     }
   },
   "mul_real_q15": {

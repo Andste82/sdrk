@@ -90,10 +90,20 @@ fn side(simulation: &Value) -> Value {
 
 /// The reason of a rejected unit (`0xa9400: llvm-mca rejected the block: <stdin>:4:1: error:
 /// instruction requires: mops (`cpyfp ...`)`) without the address and the line number, so that
-/// the same rejection reads the same in every build: the text after the last `error: `.
+/// the same rejection reads the same in every build: the text after the last `error: `, and for a
+/// rejection without one (`0xb0000: no summary in the output of llvm-mca`) the text after the
+/// address.
 fn rejection_reason(rejected: &str) -> &str {
+    if let Some((_, reason)) = rejected.rsplit_once("error: ") {
+        return reason.trim();
+    }
     rejected
-        .rsplit_once("error: ")
+        .split_once(": ")
+        .filter(|(address, _)| {
+            address
+                .strip_prefix("0x")
+                .is_some_and(|hex| !hex.is_empty() && hex.chars().all(|c| c.is_ascii_hexdigit()))
+        })
         .map_or(rejected, |(_, reason)| reason)
         .trim()
 }
@@ -1389,6 +1399,25 @@ mod tests {
         levels_of(&json!({ "sse2": cycles }), Some(&json!({ "sse2": b }))).unwrap()
     }
 
+    /// The reason of a rejected unit reads without the address and the line number, with or
+    /// without an `error: ` of the assembler; a text without an address stays whole.
+    #[test]
+    fn a_rejection_reads_without_its_address() {
+        assert_eq!(
+            rejection_reason(
+                "0xa9400: llvm-mca rejected the block: <stdin>:4:1: error: invalid instruction mnemonic 'rex'"
+            ),
+            "invalid instruction mnemonic 'rex'"
+        );
+        assert_eq!(
+            rejection_reason("0x1f: no summary in the output of llvm-mca"),
+            "no summary in the output of llvm-mca"
+        );
+        assert_eq!(rejection_reason("0x: odd"), "0x: odd");
+        assert_eq!(rejection_reason("0xzz: odd"), "0xzz: odd");
+        assert_eq!(rejection_reason("note: odd"), "note: odd");
+    }
+
     /// The units that `llvm-mca` rejected are named in the record of the side (IMCA-2, D3736);
     /// a side without one keeps the three figures alone.
     #[test]
@@ -1397,7 +1426,8 @@ mod tests {
         c["reference_model"]["other"]["rejected_blocks"] = json!([
             "0xa9400: llvm-mca rejected the block: <stdin>:4:1: error: instruction requires: mops (`cpyfp [x0]!, [x1]!, x2!`)",
             "0xa9500: llvm-mca rejected the block: <stdin>:2:1: error: instruction requires: mops (`cpyfp [x0]!, [x1]!, x2!`)",
-            "0xb0000: something else",
+            "0xb0000: no summary in the output of llvm-mca",
+            "0xc0000: no summary in the output of llvm-mca",
         ]);
         c["reference_model"]["other"]["rejected_share"] = json!(0.0125);
         c["reference_model"]["ours"]["rejected_blocks"] = json!([]);
@@ -1405,9 +1435,9 @@ mod tests {
         assert_eq!(
             r["reference_model"]["comparison"]["extrapolated"],
             json!({
-                "units": 3,
+                "units": 4,
                 "share": 0.0125,
-                "reasons": ["0xb0000: something else", "instruction requires: mops (`cpyfp [x0]!, [x1]!, x2!`)"],
+                "reasons": ["instruction requires: mops (`cpyfp [x0]!, [x1]!, x2!`)", "no summary in the output of llvm-mca"],
             })
         );
         assert!(r["reference_model"]["ours"].get("extrapolated").is_none());

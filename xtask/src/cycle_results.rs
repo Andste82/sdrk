@@ -375,7 +375,7 @@ const MEMDEP_PATCH: &str = "assets/llvm-mca-23.1.1-sdrk-memdep.patch";
 /// [`MEMDEP_PATCH`]: a loop of `ITERATIONS` iterations whose simulated cycles per iteration tell
 /// the corrected build from one without the patch. The loop is simulated as `cargo measure`
 /// simulates a unit of its shape: with the store-to-load pairs of
-/// [`crate::memdep::store_to_load`], so the probes of D3700 and D3801 check the method as well
+/// [`crate::memdep::store_to_load`], so the probes of D3700, D3801 and D3806 check the method as well
 /// as the build.
 struct Probe {
     /// The decision of the correction.

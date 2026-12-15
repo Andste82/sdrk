@@ -408,7 +408,7 @@ const IN_PLACE_PROBE: &str =
 /// A spill that the iteration reloads at once (D3700, the loop of `rotate_cq15` at `avx2`):
 /// the load reads the store before it, and the rest of the iteration (three multiplies, a
 /// store through a moving pointer) does not feed the next spill, so the iterations overlap
-/// and the loop takes the cycles of its multiplies, about 1.5. A build whose paired store
+/// and the loop takes 2.012 cycles on `znver3`, 1.532 on `alderlake`. A build whose paired store
 /// waits in order behind the older stores waits for the last store of the iteration before,
 /// that is for the whole chain: about 18 cycles.
 const SPILL_PROBE: &str = "vmovss %xmm1, (%rsp)\nvmovss (%rsp), %xmm0\nvmulss %xmm2, %xmm0, %xmm0\nvmulss %xmm2, %xmm0, %xmm0\nvmulss %xmm2, %xmm0, %xmm0\nvmovss %xmm0, (%rdi)\naddq $4, %rdi\n";
@@ -524,16 +524,16 @@ const PROBES: [Probe; 15] = [
         decision: "D3700",
         cpu: "znver3",
         asm: SPILL_PROBE,
-        range: (0.0, 3.0),
-        expect: "the paired store does not wait for the older stores, at most 3 cycles per iteration (in order behind them: about 18)",
+        range: (0.0, 2.1),
+        expect: "the paired store does not wait for the older stores, at most 2.1 cycles per iteration (in order behind them: about 18)",
     },
     Probe {
         patch: MEMDEP_PATCH,
         decision: "D3700",
         cpu: "alderlake",
         asm: SPILL_PROBE,
-        range: (0.0, 3.0),
-        expect: "the paired store does not wait for the older stores, at most 3 cycles per iteration (in order behind them: about 18)",
+        range: (0.0, 2.1),
+        expect: "the paired store does not wait for the older stores, at most 2.1 cycles per iteration (in order behind them: about 18)",
     },
 ];
 
@@ -1282,7 +1282,8 @@ mod tests {
         // With `-noalias=false` the chain on `alderlake` takes the latency of the store too.
         assert!(!probe_passes(memory[1], Some(23.003)));
         for p in memory.iter().filter(|p| p.asm == SPILL_PROBE) {
-            assert!(probe_passes(p, Some(1.6)));
+            // CI run 49432473606: 2.012 on `znver3`, 1.532 on `alderlake`.
+            assert!(probe_passes(p, Some(2.012)) && probe_passes(p, Some(1.532)));
             assert!(!probe_passes(p, Some(18.0)));
             let lines: Vec<String> = p.asm.lines().map(ToString::to_string).collect();
             assert_eq!(crate::memdep::store_to_load(&lines, false), [(0, 1)]);

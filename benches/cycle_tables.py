@@ -19,8 +19,8 @@ our kernel) is marked `own (information)` in the comparison column and is never 
 without `comparison_kind` fail the generation. An entry that could not be simulated is listed below
 its table with its note, and so is an entry with units that `llvm-mca` rejected (`extrapolated` in
 the record, D3736): the share of the executed instructions of each side that is extrapolated at the
-cycles per instruction of the simulated units, on both models, and the reasons of `llvm-mca`. Only the ratios mean something (D33, D68); the absolute cycles are no
-hardware figures.
+cycles per instruction of the simulated units, on both models, and the reasons of `llvm-mca`.
+Only the ratios mean something (D33, D68); the absolute cycles are no hardware figures.
 
 The table of `avx2-runtime` compares, like every level, with the reference library (D2764): our
 cycles and SNR of the run-time-detection build against the comparison's of the `avx2` record of the

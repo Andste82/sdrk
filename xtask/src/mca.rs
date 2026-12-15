@@ -384,6 +384,17 @@ pub fn parse_objdump_line_for(line: &str, arch: Arch) -> Option<Instruction> {
     if text.is_empty() || text.starts_with('(') {
         return None;
     }
+    // A `rex` prefix that changes nothing is printed as a word of its own (`rex movzbl
+    // %al,%esi`, `rex.W nop`), which the assembler of `llvm-mca` takes for a mnemonic; the
+    // instruction is the same without it (D3735).
+    if let Some((word, rest)) = text.split_once(char::is_whitespace)
+        && is_rex_word(word)
+    {
+        text = rest.trim_start();
+        if text.starts_with('(') {
+            return None;
+        }
+    }
     let mut words = text.splitn(2, char::is_whitespace);
     let mnemonic = words.next().unwrap_or_default();
     let operands = words.next().unwrap_or_default().trim();
@@ -394,6 +405,40 @@ pub fn parse_objdump_line_for(line: &str, arch: Arch) -> Option<Instruction> {
         text.split_whitespace().collect::<Vec<_>>().join(" ")
     };
     Some((address, text))
+}
+
+/// Whether `word` is a `rex` prefix as `objdump` prints one that changes nothing: `rex` or
+/// `rex.` with the bits it sets (`rex.W`, `rex.WRXB`).
+fn is_rex_word(word: &str) -> bool {
+    word == "rex"
+        || word.strip_prefix("rex.").is_some_and(|bits| {
+            !bits.is_empty() && bits.chars().all(|c| matches!(c, 'W' | 'R' | 'X' | 'B'))
+        })
+}
+
+/// Joins a `rex` prefix that `objdump` prints on a line of its own (a `rex` before another
+/// prefix, which the processor ignores) with the instruction it belongs to: the instruction
+/// keeps the address of the prefix, where the instruction starts for the processor and for the
+/// profilers. A prefix is one byte: it joins only the instruction right after it (several
+/// prefixes in a row join it together); a prefix that no instruction follows directly is
+/// dropped (D3735).
+#[must_use]
+pub fn join_rex_lines(code: Vec<Instruction>) -> Vec<Instruction> {
+    let mut out = Vec::with_capacity(code.len());
+    // The address of the first prefix of a row and the address right after the last.
+    let mut prefix: Option<(u64, u64)> = None;
+    for (address, text) in code {
+        let start = match prefix.take() {
+            Some((first, next)) if next == address => Some(first),
+            _ => None,
+        };
+        if is_rex_word(&text) {
+            prefix = Some((start.unwrap_or(address), address + 1));
+            continue;
+        }
+        out.push((start.unwrap_or(address), text));
+    }
+    out
 }
 
 fn parse_aarch64_line(line: &str) -> Option<Instruction> {
@@ -483,10 +528,14 @@ pub fn disassemble(object: &str, lo: u64, hi: u64) -> anyhow::Result<Vec<Instruc
         .stderr(Stdio::null())
         .output()
         .context("cannot run objdump")?;
-    Ok(String::from_utf8_lossy(&out.stdout)
+    let code = String::from_utf8_lossy(&out.stdout)
         .lines()
         .filter_map(|l| parse_objdump_line_for(l, arch))
-        .collect())
+        .collect();
+    Ok(match arch {
+        Arch::X86 => join_rex_lines(code),
+        Arch::Aarch64 => code,
+    })
 }
 
 /// A basic block: its instructions and how often it ran.
@@ -1419,7 +1468,17 @@ pub fn simulate_block(text: &[String], triple: &str, cpu: &str) -> anyhow::Resul
             ))
             .into());
         }
-        bail!("llvm-mca rejected the block: {reason}");
+        // The line that `llvm-mca` names (`<stdin>:4:1: error: ...`), so that the records
+        // name the instruction (D3736).
+        let line = reason
+            .strip_prefix("<stdin>:")
+            .and_then(|r| r.split(':').next())
+            .and_then(|n| n.parse::<usize>().ok())
+            .and_then(|n| source.lines().nth(n.wrapping_sub(1)));
+        match line {
+            Some(l) => bail!("llvm-mca rejected the block: {reason} (`{}`)", l.trim()),
+            None => bail!("llvm-mca rejected the block: {reason}"),
+        }
     }
     parse_mca(&String::from_utf8_lossy(&out.stdout))
         .ok_or_else(|| anyhow!("no summary in the output of llvm-mca"))
@@ -1527,6 +1586,9 @@ pub struct Simulation {
     pub moves_as_lea: usize,
     /// Units `llvm-mca` rejected (address: reason); their instructions count as uncovered.
     pub rejected: Vec<String>,
+    /// Share of the executed instructions in the rejected units: they are extrapolated at the
+    /// cycles per instruction of the simulated units (D3736).
+    pub rejected_share: f64,
 }
 
 /// Simulates the hot units of a profile on `cpu` and weights them by their executions.
@@ -1547,6 +1609,7 @@ pub fn simulate(
     let (mut covered, mut seen, mut cycles, mut port, mut simulated) = (0.0, 0.0, 0.0, 0.0, 0);
     let mut moves_as_lea = 0;
     let mut rejected = Vec::new();
+    let mut rejected_executed = 0.0;
     for u in profile.units.iter().take(MAX_BLOCKS) {
         if seen >= COVERAGE * total {
             break;
@@ -1605,6 +1668,7 @@ pub fn simulate(
                     u.address
                 );
                 rejected.push(format!("{:#x}: {e:#}", u.address));
+                rejected_executed += u.executed();
             }
         }
     }
@@ -1630,6 +1694,7 @@ pub fn simulate(
         loops: profile.loops,
         moves_as_lea,
         rejected,
+        rejected_share: rejected_executed / total,
     })
 }
 
@@ -1731,6 +1796,48 @@ jcnd=6/7 0x10 0
         assert_eq!(parse_objdump_line("000000000038a560 <f>:"), None);
         assert!(is_transfer("ret") && is_transfer("b.ne") && !is_transfer("bic"));
         assert!(ends_flow("jmp") && ends_flow("ret") && !ends_flow("jne") && !ends_flow("call"));
+    }
+
+    /// The `rex` prefixes that `objdump` prints as words of their own in the native code of
+    /// Cranelift (IMCA-2, D3735): on the line of the instruction the word is dropped; on a line
+    /// of its own the prefix joins the instruction right after it, at the prefix's address.
+    #[test]
+    fn rex_words_of_objdump_are_no_instructions() {
+        assert_eq!(
+            parse_objdump_line("  50d32e:\trex movzbl %al,%esi"),
+            Some((0x0050_d32e, "movzbl %al,%esi".to_string()))
+        );
+        assert_eq!(
+            parse_objdump_line("      f:\trex.W nop"),
+            Some((0xf, "nop".to_string()))
+        );
+        assert_eq!(
+            parse_objdump_line("      4:\trex.WRXB jne    38a560 <f+0x10>"),
+            Some((4, "jne 0x38a560".to_string()))
+        );
+        assert_eq!(parse_objdump_line("      9:\trex.WB (bad)"), None);
+        // `rexx`, `rex.Q` and `rex.` are no prefixes of `objdump`.
+        assert!(!is_rex_word("rexx") && !is_rex_word("rex.Q") && !is_rex_word("rex."));
+        let lines = [
+            "      4:\trex",
+            "      5:\tpaddq  %xmm1,%xmm0",
+            "      9:\trex",
+            "      a:\trex.W",
+            "      b:\tmovss  (%rsp),%xmm0",
+            "     10:\trex.B",
+            "     20:\tret",
+            "     21:\trex",
+        ];
+        let code: Vec<_> = lines.iter().filter_map(|l| parse_objdump_line(l)).collect();
+        assert_eq!(code.len(), 8);
+        assert_eq!(
+            join_rex_lines(code),
+            vec![
+                (4, "paddq %xmm1,%xmm0".to_string()),
+                (9, "movss (%rsp),%xmm0".to_string()),
+                (0x20, "ret".to_string()),
+            ]
+        );
     }
 
     #[test]

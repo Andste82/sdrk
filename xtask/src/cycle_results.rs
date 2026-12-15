@@ -59,13 +59,41 @@ fn field<'a>(v: &'a Value, key: &str) -> &'a Value {
     v.get(key).unwrap_or(&Value::Null)
 }
 
-/// One side of a model in the record: the cycles per sample, the efficiency and the coverage.
+/// One side of a model in the record: the cycles per sample, the efficiency and the coverage,
+/// and where `llvm-mca` rejected units of the side, `extrapolated`: their number, their share of
+/// the executed instructions (extrapolated at the cycles per instruction of the simulated units)
+/// and the distinct reasons of `llvm-mca` (D3736).
 fn side(simulation: &Value) -> Value {
-    json!({
+    let mut s = json!({
         "cycles_per_sample": field(simulation, "cycles_per_sample"),
         "efficiency": field(simulation, "efficiency"),
         "coverage": field(simulation, "coverage"),
-    })
+    });
+    let rejected: Vec<&str> = field(simulation, "rejected_blocks")
+        .as_array()
+        .map(|a| a.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    if !rejected.is_empty() {
+        let mut reasons: Vec<&str> = rejected.iter().map(|r| rejection_reason(r)).collect();
+        reasons.sort_unstable();
+        reasons.dedup();
+        s["extrapolated"] = json!({
+            "units": rejected.len(),
+            "share": field(simulation, "rejected_share"),
+            "reasons": reasons,
+        });
+    }
+    s
+}
+
+/// The reason of a rejected unit (`0xa9400: llvm-mca rejected the block: <stdin>:4:1: error:
+/// instruction requires: mops (`cpyfp ...`)`) without the address and the line number, so that
+/// the same rejection reads the same in every build: the text after the last `error: `.
+fn rejection_reason(rejected: &str) -> &str {
+    rejected
+        .rsplit_once("error: ")
+        .map_or(rejected, |(_, reason)| reason)
+        .trim()
 }
 
 /// One model of the record from the model of a `cargo measure` entry.
@@ -1357,6 +1385,31 @@ mod tests {
             json!({ "note": "not simulated: not measured at the level sse2", "block_counts": "Intel SDE -dcfg" }),
         );
         levels_of(&json!({ "sse2": cycles }), Some(&json!({ "sse2": b }))).unwrap()
+    }
+
+    /// The units that `llvm-mca` rejected are named in the record of the side (IMCA-2, D3736);
+    /// a side without one keeps the three figures alone.
+    #[test]
+    fn a_record_names_the_extrapolated_units() {
+        let mut c = simulated(1.0, 2.0);
+        c["reference_model"]["other"]["rejected_blocks"] = json!([
+            "0xa9400: llvm-mca rejected the block: <stdin>:4:1: error: instruction requires: mops (`cpyfp [x0]!, [x1]!, x2!`)",
+            "0xa9500: llvm-mca rejected the block: <stdin>:2:1: error: instruction requires: mops (`cpyfp [x0]!, [x1]!, x2!`)",
+            "0xb0000: something else",
+        ]);
+        c["reference_model"]["other"]["rejected_share"] = json!(0.0125);
+        c["reference_model"]["ours"]["rejected_blocks"] = json!([]);
+        let r = record(&c, None);
+        assert_eq!(
+            r["reference_model"]["comparison"]["extrapolated"],
+            json!({
+                "units": 3,
+                "share": 0.0125,
+                "reasons": ["0xb0000: something else", "instruction requires: mops (`cpyfp [x0]!, [x1]!, x2!`)"],
+            })
+        );
+        assert!(r["reference_model"]["ours"].get("extrapolated").is_none());
+        assert!(r["counter_model"]["comparison"].get("extrapolated").is_none());
     }
 
     #[test]

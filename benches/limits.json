@@ -1384,7 +1384,8 @@
       "status": "release"
     },
     "avx2-runtime": {
-      "status": "release"
+      "status": "dev",
+      "waiver": "open item IMEM-2: since D3700 the simulation follows the store-to-load dependencies through memory (the stack slots that the loops of our 64-point FFT store and reload); at `avx2-runtime` it takes 2.12 / 2.21 cycles per sample on `znver3` / `alderlake` (2.00 / 2.00 before), 1.13 / 1.17 of rustfft's 1.89 / 1.89, above the release limit of 1.10x (CI run 49432473606)"
     },
     "avx512": {
       "status": "release"
@@ -1685,7 +1686,6 @@
     },
     "simd128": {
       "status": "dev",
-      "waiver": "open item IUQ-1: 1.98 / 2.93 of GNU Radio's `agc_cc` (14.92 / 18.40 against 7.53 / 6.28 cycles per sample on `znver3` / `alderlake`); the opponent's figure lies in a blind spot of the method (memory dependencies across iterations, performance.md): its wasm build keeps the gain in linear memory, so the recursion of the gain runs through a store and the load of the next sample, which `llvm-mca` does not order, and the simulated loop of the opponent has no recursion (the same C code with the gain in a register takes 36.12 cycles per sample at `avx2`); awaiting the maintainer's decision",
       "unequal": "GNU Radio's `agc_cc` loop is portable C compiled with `-msimd128` and no SIMD library has an AGC: the best available opponent judges our SIMD path of the level (D3690)"
     }
   },
@@ -1945,7 +1945,8 @@
       "status": "release"
     },
     "avx512": {
-      "status": "release"
+      "status": "release",
+      "cycle_waiver": "open item IMEM-1: since D3700 the simulation follows the store-to-load dependencies through memory, and the SIMD loop of `biquad_real` keeps the states of its sections in stack slots that the next iteration reloads (`vmovss %xmm7,-0x14(%rsp)` ... `vmovss -0x14(%rsp),%xmm3`); at `avx512` it takes 9.94 / 11.40 cycles per sample on `znver4` / `sapphirerapids` against 9.69 / 11.46 of `biquad_real_scalar` (7.70 / 6.23 before D3700, CI run 49432473606)"
     },
     "neon": {
       "status": "release"

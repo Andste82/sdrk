@@ -83,7 +83,7 @@ addq $32,%rdi`, which has no pair, 1.014 on `znver3` and 1.026 on `alderlake` (w
 Guard: `cargo measure` and `cargo xtask results repro` refuse a build that fails a probe
 (xtask/src/cycle_results.rs): these loops and a spill that the iteration reloads at once
 (`vmovss %xmm1,(%rsp); vmovss (%rsp),%xmm0`, three multiplies, a store through a moving
-pointer: at most 3 cycles per iteration), through the pairing of
+pointer: at most 2.1 cycles per iteration; 2.012 on `znver3`, 1.532 on `alderlake`), through the pairing of
 xtask/src/memdep.rs. A build without this patch rejects the option and fails the three
 chains with the name of this file.
 

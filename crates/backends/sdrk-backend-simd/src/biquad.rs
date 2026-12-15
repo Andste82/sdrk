@@ -316,7 +316,7 @@ fn lane0_f32<S: SimdToken>(simd: S, first: bool) -> mask32x4<S> {
 /// is the product with `a1`, the difference and the sum with `b0 x`, the arithmetic of the
 /// recursion itself; the input `[x, y A, x, y B]` (one `unpcklps` of the broadcast `x` and
 /// the last output) is off that chain. The flush after a block is behind a branch, and the
-/// state passes [`opaque`] between two blocks.
+/// state passes [`PairF32::opaque`] between two blocks.
 struct PairF32<S: SimdToken> {
     simd: S,
     b0: f32x4<S>,
@@ -335,6 +335,15 @@ struct PairF32<S: SimdToken> {
     /// the insertion of `x` into one two-input shuffle.
     #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
     lane0: core::arch::wasm32::v128,
+    /// x86-64 from SSE4.2: the identity indices of a byte swizzle (`pshufb`), through
+    /// `black_box` once per pass of a pair, so that [`PairF32::opaque`] keeps the state in its
+    /// register (O11, D3745).
+    #[cfg(target_arch = "x86_64")]
+    ident: fearless_simd::u8x16<S>,
+    /// Plain SSE2: zero, through `black_box` once per pass of a pair, the count of the 64-bit
+    /// shift (`psrlq`) of [`PairF32::opaque`].
+    #[cfg(target_arch = "x86_64")]
+    zero: u32,
 }
 
 /// A pair of `f32` sections: [`PairF32`], or the `float32x2_t` pair of NEON.
@@ -360,21 +369,34 @@ impl<S: SimdToken> PairReal for PairF32<S> {
             a1: c(3),
             a2: c(4),
             limit: f32x4::splat(simd, 1e-30),
-            s1: f32x4::simd_from(simd, [at(0), at(4), 0.0, 0.0]),
-            s2: f32x4::simd_from(simd, [at(1), at(5), 0.0, 0.0]),
+            // `[s A, s B, s A, s B]` by vector operations: written lane by lane (`simd_from`) the
+            // state was split into its lanes across the loop of the blocks (O11, D3745). The
+            // lanes 2 and 3 are never read.
+            s1: f32x4::splat(simd, at(0)).zip_low(f32x4::splat(simd, at(4))),
+            s2: f32x4::splat(simd, at(1)).zip_low(f32x4::splat(simd, at(5))),
             y: f32x4::splat(simd, 0.0),
             #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
             lane0: core::hint::black_box(core::arch::wasm32::u8x16(
                 0x80, 0x80, 0x80, 0x80, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3,
             )),
+            // `black_box` keeps the compiler from seeing that the indices are the identity, so
+            // that it neither removes the swizzle nor looks through it (see `opaque`).
+            #[cfg(target_arch = "x86_64")]
+            ident: fearless_simd::u8x16::simd_from(
+                simd,
+                core::hint::black_box([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]),
+            ),
+            // The same for the shift count of plain SSE2.
+            #[cfg(target_arch = "x86_64")]
+            zero: core::hint::black_box(0),
         }
     }
 
     #[inline(always)]
     fn store(&self, h: &mut [f32]) {
-        let [s1a, s1b, ..] = *self.s1;
-        let [s2a, s2b, ..] = *self.s2;
-        store_f32(h, [s1a, s2a, s1b, s2b]);
+        // `[s1 A, s2 A, s1 B, s2 B]` by one vector operation, not by reading the lanes of the
+        // state in place.
+        store_f32(h, self.s1.zip_low(self.s2).into());
     }
 }
 
@@ -397,6 +419,16 @@ impl<S: SimdToken> PairF32<S> {
         let s1 = (self.b1 * xv + self.s2) - self.a1 * y;
         let s2 = self.b2 * xv - self.a2 * y;
         (y, s1, s2)
+    }
+
+    /// One step: the outputs `[y A, y B, ..]`, the new state.
+    #[inline(always)]
+    fn advance(&mut self, x: f32) -> f32x4<S> {
+        let (y, s1, s2) = self.next(self.input(x));
+        self.s1 = s1;
+        self.s2 = s2;
+        self.y = y;
+        y
     }
 
     /// `[x, y A, ..]`: the input of A and the last output of A as the input of B.
@@ -459,11 +491,7 @@ impl<S: SimdToken> Pair for PairF32<S> {
 
     #[inline(always)]
     fn step(&mut self, x: f32) -> f32 {
-        let (y, s1, s2) = self.next(self.input(x));
-        self.s1 = s1;
-        self.s2 = s2;
-        self.y = y;
-        let [_, yb, ..] = *y;
+        let [_, yb, ..] = *self.advance(x);
         yb
     }
 
@@ -494,17 +522,23 @@ impl<S: SimdToken> Pair for PairF32<S> {
             let (os, _) = o.as_chunks_mut::<4>();
             for (x, o) in xs.iter().zip(os) {
                 let [a, b, c, d] = *x;
-                let [oa, ob, oc, od] = o;
-                *oa = self.step(a);
-                *ob = self.step(b);
-                *oc = self.step(c);
-                *od = self.step(d);
+                let (y0, y1) = (self.advance(a), self.advance(b));
+                let (y2, y3) = (self.advance(c), self.advance(d));
+                // The four outputs `[y0 B, y1 B, y2 B, y3 B]` as one vector: the lanes 2 and 3
+                // of `[y0 A, y1 A, y0 B, y1 B]` and of `[y2 A, y3 A, y2 B, y3 B]` (O11, D3745),
+                // off the chain. Read lane by lane in place (`*y`), the output made the compiler
+                // split the vector `y` into lanes across the loop of the blocks and carry them
+                // in general registers (`vmovd`, `vpextrd`, `vpinsrd` on the chain once per
+                // block).
+                let lo = y0.zip_low(y1).bitcast::<f64x2<S>>();
+                let hi = y2.zip_low(y3).bitcast::<f64x2<S>>();
+                *o = lo.zip_high(hi).bitcast::<f32x4<S>>().into();
             }
         }
         self.flush();
-        self.y = opaque(self.y);
-        self.s1 = opaque(self.s1);
-        self.s2 = opaque(self.s2);
+        self.y = self.opaque(self.y);
+        self.s1 = self.opaque(self.s1);
+        self.s2 = self.opaque(self.s2);
     }
 
     /// The flush behind a branch on whether a state of A or B is below the limit (the lanes 2
@@ -520,23 +554,37 @@ impl<S: SimdToken> Pair for PairF32<S> {
     }
 }
 
-/// `v`, unchanged, as a value the compiler cannot look into: [`PairF32`] passes its state
-/// through this after every block of sixteen steps. Without it the compiler tracked the lanes
-/// of the state across the loop of the blocks and rebuilt the vectors between two blocks from
-/// their halves and the output of A through a general register, on the chain from one output
-/// to the next (0.8 cycles per sample at AVX2 on the Alder Lake model). On x86
-/// [`core::hint::black_box`]: the vector goes through the stack once per block (an empty `asm!`
-/// block in the register until O9, D3647; an `or` with an opaque zero did not help, the
-/// compiler tracks the lanes through an operation per lane). The value itself elsewhere.
-#[inline(always)]
-fn opaque<S: SimdToken>(v: f32x4<S>) -> f32x4<S> {
-    #[cfg(target_arch = "x86_64")]
-    {
-        core::hint::black_box(v)
-    }
-    #[cfg(not(target_arch = "x86_64"))]
-    {
-        v
+impl<S: SimdToken> PairF32<S> {
+    /// `v`, unchanged, as a value the compiler cannot look into: the state passes through this
+    /// after every block of sixteen steps. Without it the compiler tracked the lanes of the state
+    /// across the loop of the blocks and rebuilt the vectors between two blocks from their halves
+    /// and the output of A through a general register, on the chain from one output to the next
+    /// (0.8 cycles per sample at AVX2 on the Alder Lake model; an `or` with an opaque zero did
+    /// not help, the compiler tracks the lanes through an operation per lane). On x86-64 from
+    /// SSE4.2 a byte swizzle with the identity indices of [`PairF32::ident`] (one `pshufb`,
+    /// O11, D3745): the compiler cannot look through a swizzle whose indices it does not know,
+    /// and the vector stays in its register. Until O11 this was [`core::hint::black_box`] of the
+    /// vector, which goes through the stack: the state was stored and loaded again once per block,
+    /// a chain through memory on the recursion (at AVX-512 lane by lane, open item IMEM-1).
+    /// Plain SSE2 has no byte swizzle (`fearless_simd` runs it lane by lane there); it takes a
+    /// 64-bit shift right by the count [`PairF32::zero`] (one `psrlq`), opaque for the same
+    /// reason. The value itself on the other targets.
+    #[inline(always)]
+    fn opaque(&self, v: f32x4<S>) -> f32x4<S> {
+        #[cfg(target_arch = "x86_64")]
+        {
+            if self.simd.level().as_sse4_2().is_some() {
+                v.swizzle_dyn_within_blocks(self.ident)
+            } else {
+                self.simd
+                    .shr_u64x2(v.bitcast::<fearless_simd::u64x2<S>>(), self.zero)
+                    .bitcast()
+            }
+        }
+        #[cfg(not(target_arch = "x86_64"))]
+        {
+            v
+        }
     }
 }
 

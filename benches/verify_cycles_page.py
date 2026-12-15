@@ -12,6 +12,9 @@ table of PAGE.html, and compares:
   entry in the block of that entry;
 - one row per simulated record of every level (`simd128` in cycles since round O4, D3306), and no
   other row;
+- check B (D3720): a SIMD entry compared with our own scalar whose `_scalar` entry of the level
+  compares with a library has that library as its opponent, with the cycles and SNR of the
+  `_scalar` record (at `avx2-runtime` through the `avx2` record);
 - per row: the status (limits.json), the trade mark, the mark `unequal` with the entry's
   `unequal` text as its tooltip (D3690), the level label and its
   tooltip (the entry and the CPUs), ours and the opponent on both models (at `avx2-runtime` the
@@ -219,6 +222,18 @@ def protokernels(cw, level, volk):
     return out
 
 
+def opponent_record(entries, name, v):
+    """Check B (D3720): the record whose comparison judges the record `v` of `name` in `entries`.
+    A SIMD entry compared with our own scalar (`own_scalar`) whose `<name>_scalar` record compares
+    with a library is judged against that library: the `_scalar` record. Otherwise `v`."""
+    if name.endswith("_scalar") or v.get("comparison_kind") != "own_scalar":
+        return v
+    f = entries.get(name + "_scalar")
+    if f and "reference_model" in f and f.get("comparison_kind") == "library":
+        return f
+    return v
+
+
 def expected(limits, cyc, ck, volk=({}, [])):
     """{(level, entry): the expected cells}, and the real gaps {(level, entry)}: the entries
     without numbers at a level that the plan measures (not `not measured at the level`)."""
@@ -288,6 +303,7 @@ def expected(limits, cyc, ck, volk=({}, [])):
                 if not a or "reference_model" not in a:
                     notes.add((level, name))
                     continue
+                a = opponent_record(lib, name, a)
                 opp = (a["reference_model"]["comparison"]["cycles_per_sample"], a["counter_model"]["comparison"]["cycles_per_sample"])
                 s, ls = v.get("snr_db"), a.get("snr_db")
                 snr = {"ours": s["ours"], "comparison": ls.get("comparison", ls.get("other"))} if s and ls else None
@@ -295,9 +311,18 @@ def expected(limits, cyc, ck, volk=({}, [])):
                      ours, opp, (ours[0] / opp[0], ours[1] / opp[1]), snr,
                      own_build=(r["ratio"], c["ratio"]))
             else:
-                opp = (r["comparison"]["cycles_per_sample"], c["comparison"]["cycles_per_sample"])
-                base(level, name, entry_of(name, level), v.get("comparison_kind"), v.get("compared_with", ""),
-                     ours, opp, (r["ratio"], c["ratio"]), v.get("snr_db"))
+                o = opponent_record(lv["entries"], name, v)
+                if o is v:
+                    opp = (r["comparison"]["cycles_per_sample"], c["comparison"]["cycles_per_sample"])
+                    base(level, name, entry_of(name, level), v.get("comparison_kind"), v.get("compared_with", ""),
+                         ours, opp, (r["ratio"], c["ratio"]), v.get("snr_db"))
+                else:
+                    opp = (o["reference_model"]["comparison"]["cycles_per_sample"],
+                           o["counter_model"]["comparison"]["cycles_per_sample"])
+                    s, fs = v.get("snr_db"), o.get("snr_db")
+                    snr = {"ours": s["ours"], "comparison": fs.get("comparison", fs.get("other"))} if s and fs else None
+                    base(level, name, entry_of(name, level), o.get("comparison_kind"), o.get("compared_with", ""),
+                         ours, opp, (ours[0] / opp[0], ours[1] / opp[1]), snr)
     # Our SIMD entry against our own scalar of the level (information) and "brings little".
     for (level, name), e in rows.items():
         e.setdefault("little", "0")
@@ -511,14 +536,18 @@ def check_doc(repo, limits, cyc, ck):
             o, c = e["ours"].split(" / "), e["opp"].split(" / ")
             lv = cyc[level]["entries"][name]
             if level == "avx2-runtime":
-                a = cyc["avx2"]["entries"][name]
+                a = cyc["avx2"]["entries"]
+                a = opponent_record(a, name, a[name])
+            else:
+                a = opponent_record(cyc[level]["entries"], name, lv)
+            if a is lv:
+                rr = (lv["reference_model"]["ratio"], lv["counter_model"]["ratio"])
+                snr = lv.get("snr_db")
+            else:
                 rr = (lv["reference_model"]["ours"]["cycles_per_sample"] / a["reference_model"]["comparison"]["cycles_per_sample"],
                       lv["counter_model"]["ours"]["cycles_per_sample"] / a["counter_model"]["comparison"]["cycles_per_sample"])
                 s, ls = lv.get("snr_db"), a.get("snr_db")
                 snr = {"ours": s["ours"], "comparison": ls.get("comparison", ls.get("other"))} if s and ls else None
-            else:
-                rr = (lv["reference_model"]["ratio"], lv["counter_model"]["ratio"])
-                snr = lv.get("snr_db")
             want = [o[0], c[0], f2(rr[0]), o[1], c[1], f2(rr[1]), snr_cell(snr, e["trade"])]
             if level == "avx2-runtime":
                 want.append(f"{f2(lv['reference_model']['ratio'])} / {f2(lv['counter_model']['ratio'])}")

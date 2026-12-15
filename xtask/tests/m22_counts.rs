@@ -2,8 +2,9 @@
 //! against KFR at every level (CMSIS-DSP as information), `biquad` CQ15 and
 //! `biquad_real` Q15 against our scalar (no SIMD Q15 biquad exists on our levels), and four
 //! scalar entries count our scalar against CMSIS-DSP's generic C. The SIMD entries against a
-//! reference library are `release`; the two Q15 SIMD entries are `info`, because our own scalar
-//! is no fair gate for a SIMD branch (D21); the scalar entries are information at the SIMD
+//! reference library are `release`; the two Q15 SIMD entries, measured against our own scalar,
+//! which is no fair gate for a SIMD branch (D21), are judged against CMSIS-DSP, the opponent of
+//! their scalar entries (check B, D3720, D3721): `release`, marked `unequal`; the scalar entries are information at the SIMD
 //! levels and judged on the proxy `scalar-a72` (D3409, D3410). `benches/limits.json` must carry the entries at every
 //! level, and the cycle records of `simd128` compare with those comparisons (every level is
 //! measured in cycles since O4, D3306; `biquad_real` was `dev` there, D3307, and is `release`
@@ -37,9 +38,10 @@ fn bench_file(name: &str) -> Value {
 /// The status of an entry at `level`.
 fn expected_status(kernel: &str, level: &str) -> &'static str {
     match (kernel, level) {
-        // The fixed-point SIMD entries have no library; the scalar entries are information at
-        // the SIMD levels (D3409).
-        ("biquad_cq15" | "biquad_real_q15", _) => "info",
+        // The fixed-point SIMD entries have no SIMD library: CMSIS-DSP, the opponent of their
+        // scalar entries, judges them (check B, D3720, D3721); the scalar entries are information
+        // at the SIMD levels (D3409).
+        ("biquad_cq15" | "biquad_real_q15", _) => "release",
         (k, _) if k.ends_with("_scalar") => "info",
         _ => "release",
     }
@@ -56,6 +58,16 @@ fn every_biquad_entry_has_its_status_at_every_level() {
             // An `info` entry states why it is not judged.
             if status == "info" {
                 assert!(entry["info_reason"].is_string(), "{kernel}/{level}");
+            }
+            // Judged against CMSIS-DSP's generic C, the fixed-point SIMD entries are unequal
+            // comparisons (D3690).
+            if matches!(kernel, "biquad_cq15" | "biquad_real_q15") {
+                assert!(
+                    entry["unequal"]
+                        .as_str()
+                        .is_some_and(|w| w.contains("CMSIS-DSP")),
+                    "{kernel}/{level}"
+                );
             }
             if kernel.ends_with("_scalar") {
                 assert!(

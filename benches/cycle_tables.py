@@ -25,6 +25,12 @@ cycles and SNR of the run-time-detection build against the comparison's of the `
 entry (the same workload on the same core models); the ratio of ours to our own fixed `avx2` build,
 which the record holds, is an extra column of information.
 
+Check B (D3720): a SIMD entry whose record compares with our own scalar while its `<kernel>_scalar`
+record of the level compares with a foreign library is shown against that library, with the
+opponent's cycles and SNR of the `_scalar` record (the measurement binary of the level runs the
+opponent on the same workload for both entries); at `avx2-runtime` through the `avx2` record shown
+so. Its comparison with our own scalar is rule 12, the cycles of the `_scalar` row.
+
 The block is generated from the results files alone and is not edited by hand: a change of the
 numbers is a change of the results files (`cargo measure ... --merge`), then this script.
 `--check` writes nothing and fails when the block differs from what the results files give,
@@ -166,6 +172,41 @@ def accuracy(snr, trade=None):
     return f"{cell} ({trade})" if trade else cell
 
 
+def scalar_opponent(entries, name, v):
+    """The record of `<name>_scalar` in `entries` whose foreign opponent judges the SIMD record `v`
+    (check B, D3720): where `v` compares with our own scalar and the `_scalar` record with a
+    library (the measurement binary of the level runs that opponent on the same workload for both
+    entries). None otherwise."""
+    if name.endswith("_scalar") or v.get("comparison_kind") != "own_scalar":
+        return None
+    s = entries.get(name + "_scalar")
+    if s and "reference_model" in s and s.get("comparison_kind") == LIBRARY:
+        return s
+    return None
+
+
+def through_scalar(entries, name, v):
+    """The record `v` of `name` as check B judges it (D3720): our figures of `v` against the
+    opponent's of its `_scalar` record where `scalar_opponent` gives one, else `v` itself. The
+    comparison of `v` with our own scalar stays the side of rule 12 (the scalar's own figures)."""
+    s = scalar_opponent(entries, name, v)
+    if s is None:
+        return v
+    def m(key):
+        if v[key]["cpu"] != s[key]["cpu"]:
+            raise TableError(f"`{name}`: the `_scalar` record is simulated on `{s[key]['cpu']}`, "
+                             f"the SIMD record on `{v[key]['cpu']}`")
+        o, c = v[key]["ours"]["cycles_per_sample"], s[key]["comparison"]["cycles_per_sample"]
+        return {"cpu": v[key]["cpu"], "ours": {"cycles_per_sample": o},
+                "comparison": {"cycles_per_sample": c}, "ratio": o / c}
+    out = {"compared_with": s.get("compared_with", ""), "comparison_kind": s.get("comparison_kind"),
+           "reference_model": m("reference_model"), "counter_model": m("counter_model")}
+    snr, ssnr = v.get("snr_db"), s.get("snr_db")
+    if snr and ssnr:
+        out["snr_db"] = {"ours": snr["ours"], "comparison": ssnr.get("comparison", ssnr.get("other"))}
+    return out
+
+
 def against_library(v, lib):
     """The record `v` of `avx2-runtime` against the comparison of the `avx2` record `lib` (D2764):
     the models and the SNR with the comparison's figures of `lib`, the comparison's name, and the
@@ -222,12 +263,15 @@ def render(platform, level, lv, limits, library=None):
         extra = ""
         if runtime:
             own = f"{fmt(v['reference_model']['ratio'])} / {fmt(v['counter_model']['ratio'])}"
-            judged = against_library(v, library.get(name))
+            lib = library.get(name)
+            judged = against_library(v, lib and "reference_model" in lib and through_scalar(library, name, lib))
             if judged is None:
                 failed.append((name, f"no `{RUNTIME_LIBRARY}` record with the comparison; "
                                      f"ours / {RUNTIME_LIBRARY} build {own}"))
                 continue
             v, extra = judged, f" {own} |"
+        else:
+            v = through_scalar(entries, name, v)
         status = status_of(limits, name, level)
         kind = judged_kind(status, kind_of(v, name, level), name, level)
         mark = " (unequal)" if isinstance(limits.get(name, {}).get(level, {}).get("unequal"), str) else ""
@@ -302,11 +346,14 @@ def page_rows(docs, limits):
                     continue
                 own = None
                 if library is not None:
-                    judged = against_library(v, library.get(name))
+                    lib = library.get(name)
+                    judged = against_library(v, lib and "reference_model" in lib and through_scalar(library, name, lib))
                     if judged is None:
                         notes.append((level, name, f"no `{RUNTIME_LIBRARY}` record with the comparison"))
                         continue
                     own, v = judged["own"], judged
+                else:
+                    v = through_scalar(ents, name, v)
                 status = status_of(limits, name, level)
                 kind = judged_kind(status, kind_of(v, name, level), name, level)
                 fb = None if name.endswith("_scalar") else ents.get(name + "_scalar")

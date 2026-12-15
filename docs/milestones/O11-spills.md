@@ -43,7 +43,7 @@ With all three the state and the output stay whole vectors in registers across t
 | `avx512` | `znver4` / `sapphirerapids` | 9.94 / 11.40 | 9.62 / 10.57 | 9.69 / 11.46 | 0.99 / 0.92 |
 | `simd128` | `znver3` / `alderlake` | 9.58 / 10.80 | 9.58 / 10.80 | 10.68 / 11.89 | 0.90 / 0.91 |
 
-The `cycle_waiver` of `biquad_real` at `avx512` is removed; `cargo xtask check cycles` judges 893 SIMD entries and levels against their scalar with none waived. `neon` has a path of its own (`float32x2_t`) and is unchanged. No other record of the run moved by more than 1 % (the four entries `biquad_real*` at six levels).
+The `cycle_waiver` of `biquad_real` at `avx512` is removed; `cargo xtask check cycles` judges 893 SIMD entries and levels against their scalar with none waived. `neon` has a path of its own (`float32x2_t`) and is unchanged. No other cycles per sample of the run moved by more than 1 % (the four entries `biquad_real*` at six levels); the branch and efficiency fields that moved are listed under Other records.
 
 ### Step 2: IMEM-2, `fft_64` at `avx2` and `avx2-runtime` (not reached, D3747)
 
@@ -73,7 +73,7 @@ The transform at `neon` (`sdrk_backend_simd::fft::q15`, module `neon`) has the f
 
 ## Other records
 
-Every record of the round's CI runs that moved by more than 1 % on a model is listed in D3746 (all of them `biquad_real`); the experiment runs (D3747, D3748) were not merged. Rule 12b, `cargo xtask check cycles` against `main`: 0 entries more than 1 % slower at `avx2-runtime`.
+Every value of the records of the round's merged CI run that moved by more than 1 % is listed in D3746. In cycles per sample they are all ours of `biquad_real` (the table of step 1), and the ratios and the costs follow them. Of the other fields: the branches per sample of ours of `biquad_real` at `sse2` 0.2050 -> 0.2672 (+30.4 %, one conditional branch more per block of sixteen samples of the new code at plain SSE2, included in the cycles); the efficiency of ours of `biquad_real` at `sse2`, `avx2`, `avx2-runtime` and `avx512` (up to +10.8 %, at `avx512` on `znver4`, -1.9 % at `sse2` on `znver2`); and cachegrind's mispredictions per sample of the four entries at `sse2`, `sse4.2` and `avx2` (from -10.3 % to +20.4 %, also on comparison code that did not change: they move with the code addresses of the shared binary; at most 0.0002 per sample, at most 0.004 cycles per sample in the cost). The experiment runs (D3747, D3748) were not merged. Rule 12b, `cargo xtask check cycles` against `main`: 0 entries more than 1 % slower at `avx2-runtime`.
 
 ## Open items
 

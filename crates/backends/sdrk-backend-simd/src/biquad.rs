@@ -568,7 +568,9 @@ impl<S: SimdToken> PairF32<S> {
     /// a chain through memory on the recursion (at AVX-512 lane by lane; IMEM-1, closed by O11).
     /// Plain SSE2 has no byte swizzle (`fearless_simd` runs it lane by lane there); it takes a
     /// 64-bit shift right by the count [`PairF32::zero`] (one `psrlq`), opaque for the same
-    /// reason. The value itself on the other targets.
+    /// reason. The value itself on the other targets: there `self` is not read, the method
+    /// keeps one signature for every target.
+    #[cfg_attr(not(target_arch = "x86_64"), allow(clippy::unused_self))]
     #[inline(always)]
     fn opaque(&self, v: f32x4<S>) -> f32x4<S> {
         #[cfg(target_arch = "x86_64")]

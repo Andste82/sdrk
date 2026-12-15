@@ -64,11 +64,10 @@ fn field<'a>(v: &'a Value, key: &str) -> &'a Value {
 /// the executed instructions (extrapolated at the cycles per instruction of the simulated units)
 /// and the distinct reasons of `llvm-mca` (D3736).
 fn side(simulation: &Value) -> Value {
-    let mut s = json!({
-        "cycles_per_sample": field(simulation, "cycles_per_sample"),
-        "efficiency": field(simulation, "efficiency"),
-        "coverage": field(simulation, "coverage"),
-    });
+    let mut s = Map::new();
+    for key in ["cycles_per_sample", "efficiency", "coverage"] {
+        s.insert(key.into(), field(simulation, key).clone());
+    }
     let rejected: Vec<&str> = field(simulation, "rejected_blocks")
         .as_array()
         .map(|a| a.iter().filter_map(Value::as_str).collect())
@@ -77,13 +76,16 @@ fn side(simulation: &Value) -> Value {
         let mut reasons: Vec<&str> = rejected.iter().map(|r| rejection_reason(r)).collect();
         reasons.sort_unstable();
         reasons.dedup();
-        s["extrapolated"] = json!({
-            "units": rejected.len(),
-            "share": field(simulation, "rejected_share"),
-            "reasons": reasons,
-        });
+        s.insert(
+            "extrapolated".into(),
+            json!({
+                "units": rejected.len(),
+                "share": field(simulation, "rejected_share"),
+                "reasons": reasons,
+            }),
+        );
     }
-    s
+    Value::Object(s)
 }
 
 /// The reason of a rejected unit (`0xa9400: llvm-mca rejected the block: <stdin>:4:1: error:
@@ -1409,7 +1411,11 @@ mod tests {
             })
         );
         assert!(r["reference_model"]["ours"].get("extrapolated").is_none());
-        assert!(r["counter_model"]["comparison"].get("extrapolated").is_none());
+        assert!(
+            r["counter_model"]["comparison"]
+                .get("extrapolated")
+                .is_none()
+        );
     }
 
     #[test]

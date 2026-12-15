@@ -28,6 +28,8 @@ use std::process::Command;
 use anyhow::{Context, anyhow, bail};
 use serde_json::{Map, Value, json};
 
+use crate::memdep::Shape;
+
 /// The directory of the committed cycle results.
 #[must_use]
 pub fn dir(root: &Path) -> PathBuf {
@@ -372,8 +374,9 @@ const MEMDEP_PATCH: &str = "assets/llvm-mca-23.1.1-sdrk-memdep.patch";
 /// One check of the corrections of `llvm-mca` in [`SCHED_PATCH`], [`MOVE_ELIM_PATCH`] and
 /// [`MEMDEP_PATCH`]: a loop of `ITERATIONS` iterations whose simulated cycles per iteration tell
 /// the corrected build from one without the patch. The loop is simulated as `cargo measure`
-/// simulates a unit: with the store-to-load pairs of [`crate::memdep::store_to_load`], so the
-/// probes of D3700 check the method as well as the build.
+/// simulates a unit of its shape: with the store-to-load pairs of
+/// [`crate::memdep::store_to_load`], so the probes of D3700 and D3800 check the method as well
+/// as the build.
 struct Probe {
     /// The decision of the correction.
     decision: &'static str,
@@ -383,6 +386,9 @@ struct Probe {
     cpu: &'static str,
     /// The loop body, AT&T syntax on x86-64.
     asm: &'static str,
+    /// What the body is in a program: a loop body, or code outside every loop (D3800), whose
+    /// loads are not paired with the stores of the repetition before.
+    shape: Shape,
     /// The least and the most cycles per iteration of the corrected build.
     range: (f64, f64),
     /// What the corrected build and the release give.
@@ -457,12 +463,13 @@ const IN_PLACE_PROBE: &str =
 const SPILL_PROBE: &str = "vmovss %xmm1, (%rsp)\nvmovss (%rsp), %xmm0\nvmulss %xmm2, %xmm0, %xmm0\nvmulss %xmm2, %xmm0, %xmm0\nvmulss %xmm2, %xmm0, %xmm0\nvmovss %xmm0, (%rdi)\naddq $4, %rdi\n";
 
 /// The checks of the corrected `llvm-mca`.
-const PROBES: [Probe; 15] = [
+const PROBES: [Probe; 18] = [
     Probe {
         decision: "D942",
         patch: SCHED_PATCH,
         cpu: "znver2",
         asm: STORE_PROBE,
+        shape: Shape::Loop,
         range: (3.0, f64::INFINITY),
         expect: "one store per cycle, 4.0 cycles per iteration (the release: three per cycle, 1.4)",
     },
@@ -471,6 +478,7 @@ const PROBES: [Probe; 15] = [
         patch: SCHED_PATCH,
         cpu: "alderlake",
         asm: ZERO_IDIOM_PROBE,
+        shape: Shape::Loop,
         range: (0.0, 0.55),
         expect: "the zero idiom breaks the chain, 0.5 cycles per iteration (the release: 4.0, the latency of the add)",
     },
@@ -479,6 +487,7 @@ const PROBES: [Probe; 15] = [
         patch: SCHED_PATCH,
         cpu: "sapphirerapids",
         asm: ZERO_IDIOM_PROBE,
+        shape: Shape::Loop,
         range: (0.0, 0.55),
         expect: "the zero idiom breaks the chain, 0.5 cycles per iteration (the release: 4.0, the latency of the add)",
     },
@@ -487,6 +496,7 @@ const PROBES: [Probe; 15] = [
         patch: SCHED_PATCH,
         cpu: "skylake",
         asm: ONES_IDIOM_PROBE,
+        shape: Shape::Loop,
         range: (0.0, 1.1),
         expect: "the ones idiom breaks the chain, 1.0 cycles per iteration (the release: 5.0, the latencies of the add and the compare)",
     },
@@ -495,6 +505,7 @@ const PROBES: [Probe; 15] = [
         patch: MOVE_ELIM_PATCH,
         cpu: "znver3",
         asm: VECTOR_MOVE_PROBE,
+        shape: Shape::Loop,
         range: (2.9, 3.1),
         expect: "the eliminated `movaps` keeps the chain of the add, 3.0 cycles per iteration (without the patch: 0.51)",
     },
@@ -503,6 +514,7 @@ const PROBES: [Probe; 15] = [
         patch: MOVE_ELIM_PATCH,
         cpu: "znver3",
         asm: GPR_MOVE_PROBE,
+        shape: Shape::Loop,
         range: (2.9, 3.1),
         expect: "the eliminated `movq` keeps the chain of the multiply, 3.0 cycles per iteration (without the patch: 1.01)",
     },
@@ -511,6 +523,7 @@ const PROBES: [Probe; 15] = [
         patch: MOVE_ELIM_PATCH,
         cpu: "znver3",
         asm: PARTIAL_SWAP_PROBE,
+        shape: Shape::Loop,
         range: (0.0, f64::MAX),
         expect: "an end of the simulation (the first version of the patch: none)",
     },
@@ -519,6 +532,7 @@ const PROBES: [Probe; 15] = [
         patch: MOVE_ELIM_PATCH,
         cpu: "znver3",
         asm: PARTIAL_MOVE_PROBE,
+        shape: Shape::Loop,
         range: (0.0, f64::MAX),
         expect: "an end of the simulation (the first version of the patch: none)",
     },
@@ -527,6 +541,7 @@ const PROBES: [Probe; 15] = [
         patch: MEMDEP_PATCH,
         cpu: "znver3",
         asm: MEMORY_CHAIN_PROBE,
+        shape: Shape::Loop,
         range: (10.9, 11.1),
         expect: "the load waits for the store of the iteration before, 11.0 cycles per iteration (without the patch: llvm-mca rejects -store-to-load; without the pairs: 1.01)",
     },
@@ -535,6 +550,7 @@ const PROBES: [Probe; 15] = [
         patch: MEMDEP_PATCH,
         cpu: "alderlake",
         asm: MEMORY_CHAIN_PROBE,
+        shape: Shape::Loop,
         range: (10.9, 11.1),
         expect: "the load waits for the store of the iteration before, 11.0 cycles per iteration (without the patch: llvm-mca rejects -store-to-load; without the pairs: 0.69; with -noalias=false: 23.0)",
     },
@@ -543,6 +559,7 @@ const PROBES: [Probe; 15] = [
         patch: MEMDEP_PATCH,
         cpu: "cortex-a72",
         asm: MEMORY_CHAIN_PROBE_AARCH64,
+        shape: Shape::Loop,
         range: (8.9, 9.1),
         expect: "the load waits for the store of the iteration before, 9.0 cycles per iteration (without the patch: llvm-mca rejects -store-to-load; without the pairs: 1.01)",
     },
@@ -551,6 +568,7 @@ const PROBES: [Probe; 15] = [
         patch: MEMDEP_PATCH,
         cpu: "znver3",
         asm: IN_PLACE_PROBE,
+        shape: Shape::Loop,
         range: (0.0, 1.1),
         expect: "no load waits for a store, 1.01 cycles per iteration (every load after the stores, -noalias=false: 12.0)",
     },
@@ -559,6 +577,7 @@ const PROBES: [Probe; 15] = [
         patch: MEMDEP_PATCH,
         cpu: "alderlake",
         asm: IN_PLACE_PROBE,
+        shape: Shape::Loop,
         range: (0.0, 1.1),
         expect: "no load waits for a store, 1.03 cycles per iteration (every load after the stores, -noalias=false: 24.0)",
     },
@@ -567,6 +586,7 @@ const PROBES: [Probe; 15] = [
         decision: "D3700",
         cpu: "znver3",
         asm: SPILL_PROBE,
+        shape: Shape::Loop,
         range: (0.0, 2.1),
         expect: "the paired store does not wait for the older stores, at most 2.1 cycles per iteration (in order behind them: about 18)",
     },
@@ -575,8 +595,36 @@ const PROBES: [Probe; 15] = [
         decision: "D3700",
         cpu: "alderlake",
         asm: SPILL_PROBE,
+        shape: Shape::Loop,
         range: (0.0, 2.1),
         expect: "the paired store does not wait for the older stores, at most 2.1 cycles per iteration (in order behind them: about 18)",
+    },
+    Probe {
+        decision: "D3800",
+        patch: MEMDEP_PATCH,
+        cpu: "znver3",
+        asm: MEMORY_CHAIN_PROBE,
+        shape: Shape::Straight,
+        range: (0.0, 1.1),
+        expect: "outside every loop the load does not wait for the store of the repetition before, 1.01 cycles per iteration (paired as a loop: 11.0)",
+    },
+    Probe {
+        decision: "D3800",
+        patch: MEMDEP_PATCH,
+        cpu: "alderlake",
+        asm: MEMORY_CHAIN_PROBE,
+        shape: Shape::Straight,
+        range: (0.0, 1.1),
+        expect: "outside every loop the load does not wait for the store of the repetition before, 0.69 cycles per iteration (paired as a loop: 11.0)",
+    },
+    Probe {
+        decision: "D3800",
+        patch: MEMDEP_PATCH,
+        cpu: "cortex-a72",
+        asm: MEMORY_CHAIN_PROBE_AARCH64,
+        shape: Shape::Straight,
+        range: (0.0, 1.1),
+        expect: "outside every loop the load does not wait for the store of the repetition before, 1.01 cycles per iteration (paired as a loop: 9.0)",
     },
 ];
 
@@ -587,11 +635,11 @@ const PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
 /// The simulated cycles per iteration of `asm` on `cpu`; `None` if `llvm-mca` does not end
 /// within [`PROBE_TIMEOUT`] (it is stopped then) or fails (an assertion of a build with
 /// assertions).
-fn probe_cycles(cpu: &str, asm: &str) -> anyhow::Result<Option<f64>> {
+fn probe_cycles(cpu: &str, asm: &str, shape: Shape) -> anyhow::Result<Option<f64>> {
     let mca = crate::mca::llvm_mca();
     let aarch64 = cpu.starts_with("cortex-");
     let lines: Vec<String> = asm.lines().map(ToString::to_string).collect();
-    let pairs = crate::memdep::store_to_load(&lines, aarch64);
+    let pairs = crate::memdep::store_to_load(&lines, aarch64, shape);
     let mut child = Command::new(&mca)
         .args([
             if aarch64 {
@@ -701,7 +749,7 @@ pub fn llvm_mca_missing_corrections(
     let mut missing = Vec::new();
     let mut failed = Vec::new();
     for p in &PROBES {
-        let got = probe_cycles(p.cpu, p.asm)?;
+        let got = probe_cycles(p.cpu, p.asm, p.shape)?;
         let pass = probe_passes(p, got);
         if print {
             println!(
@@ -1251,7 +1299,7 @@ mod tests {
         assert!(
             PROBES
                 .iter()
-                .filter(|p| !matches!(p.decision, "D3680" | "D3682" | "D3700"))
+                .filter(|p| !matches!(p.decision, "D3680" | "D3682" | "D3700" | "D3800"))
                 .all(|p| p.patch == SCHED_PATCH)
         );
     }
@@ -1311,6 +1359,7 @@ mod tests {
         let memory: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3700").collect();
         assert_eq!(memory.len(), 7);
         assert!(memory.iter().all(|p| p.patch == MEMDEP_PATCH));
+        assert!(memory.iter().all(|p| p.shape == Shape::Loop));
         for (p, fixed) in memory.iter().zip([11.004, 11.015, 9.004]) {
             assert!(probe_passes(p, Some(fixed)), "{}", p.asm);
             assert!(!probe_passes(p, Some(1.01)), "{}", p.asm);
@@ -1318,7 +1367,7 @@ mod tests {
             // The method finds the pair of each chain.
             let lines: Vec<String> = p.asm.lines().map(ToString::to_string).collect();
             assert_eq!(
-                crate::memdep::store_to_load(&lines, p.cpu.starts_with("cortex-")),
+                crate::memdep::store_to_load(&lines, p.cpu.starts_with("cortex-"), p.shape),
                 [(2, 0)]
             );
         }
@@ -1329,14 +1378,17 @@ mod tests {
             assert!(probe_passes(p, Some(2.012)) && probe_passes(p, Some(1.532)));
             assert!(!probe_passes(p, Some(18.0)));
             let lines: Vec<String> = p.asm.lines().map(ToString::to_string).collect();
-            assert_eq!(crate::memdep::store_to_load(&lines, false), [(0, 1)]);
+            assert_eq!(
+                crate::memdep::store_to_load(&lines, false, p.shape),
+                [(0, 1)]
+            );
         }
         for p in memory.iter().filter(|p| p.asm == IN_PLACE_PROBE) {
             assert!(probe_passes(p, Some(1.026)));
             assert!(!probe_passes(p, Some(2.0)));
             assert!(!probe_passes(p, Some(12.003)));
             let lines: Vec<String> = p.asm.lines().map(ToString::to_string).collect();
-            assert_eq!(crate::memdep::store_to_load(&lines, false), []);
+            assert_eq!(crate::memdep::store_to_load(&lines, false, p.shape), []);
         }
         let e = lacks_corrections(
             Path::new("/opt/llvm-mca"),
@@ -1349,6 +1401,36 @@ mod tests {
             ),
             "{e}"
         );
+    }
+
+    /// The probes of the code outside every loop (D3800): the chains of D3700 simulated as a
+    /// straight block keep no pair across their repetitions and take about one cycle
+    /// (1.01 / 0.69 / 1.01 on `znver3` / `alderlake` / `cortex-a72` without the pairs, D3703);
+    /// paired as a loop they take the latency of the chain and fail. The same text
+    /// as a loop keeps its pair (the probes of D3700).
+    #[test]
+    fn the_straight_probes_have_no_pair_across_the_repetitions() {
+        let straight: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3800").collect();
+        assert_eq!(straight.len(), 3);
+        for (p, cycles) in straight.iter().zip([1.01, 0.69, 1.01]) {
+            assert_eq!(p.shape, Shape::Straight);
+            assert!(probe_passes(p, Some(cycles)), "{}", p.asm);
+            assert!(!probe_passes(p, Some(9.004)), "{}", p.asm);
+            assert!(!probe_passes(p, Some(11.004)), "{}", p.asm);
+            assert!(!probe_passes(p, None), "{}", p.asm);
+            let aarch64 = p.cpu.starts_with("cortex-");
+            let lines: Vec<String> = p.asm.lines().map(ToString::to_string).collect();
+            assert_eq!(crate::memdep::store_to_load(&lines, aarch64, p.shape), []);
+            assert_eq!(
+                crate::memdep::store_to_load(&lines, aarch64, Shape::Loop),
+                [(2, 0)]
+            );
+            // The loop probe of the same chain on the same model is there and kept.
+            assert!(PROBES.iter().any(|q| q.decision == "D3700"
+                && q.cpu == p.cpu
+                && q.asm == p.asm
+                && q.shape == Shape::Loop));
+        }
     }
 
     fn simulated(ours: f64, other: f64) -> Value {

@@ -80,6 +80,6 @@ order); it also applies to the release alone.
 more than one instruction, such as `data16 cs nopw`) of a load that reads what a store of the
 region wrote, in the same iteration or the one before; such a
 load issues only after that store has issued and delivers the value after its own latency
-(store-to-load forwarding), and no other load waits with it. SDRk finds the pairs in the text
+(store-to-load forwarding), and no other load waits with it; such a store issues once its data and its address are ready, not in order behind the older loads and stores. SDRk finds the pairs in the text
 of every simulated unit (`xtask/src/memdep.rs`). Without the option the simulation is that of
 the build without the patch. The header of the patch has the evidence.

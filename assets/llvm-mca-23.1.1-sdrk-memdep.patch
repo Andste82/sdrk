@@ -49,7 +49,16 @@ costs the load latency of the model. The latency of the store is not on that pat
 to the cache), which `-noalias=false` puts on the chain (`vmovss (%rdi),%xmm0; vmulss
 %xmm1,%xmm0,%xmm0; vmovss %xmm0,(%rdi)` takes 23.0 cycles per iteration there with
 `-noalias=false`, 12.0 on `znver3`); real hardware forwards a stored value in about a load
-latency. A store that has issued already delays nothing. With `-noalias=false` the option
+latency. A store that has issued already delays nothing. A store with a tag issues once
+its data and its address are ready: it does not wait in order behind older loads and
+stores (rules 3 and 4 of the unit), only behind barriers. In hardware the data and the
+address of a store are computed out of order and only the write to the cache is in order,
+which the forwarded load does not wait for; with the order of the release, the load would
+wait for every older store of the loop to have its data, a chain through the whole
+iteration that hardware does not have (the loop of `rotate_cq15` at `avx2` spills a vector
+of indices, `vmovdqa %ymm8,(%rsp)`, and reloads a lane, `mov (%rsp),%r11d`; with the order
+of the release its last store, which waits for the whole iteration, held back the spill of
+the next one: 3.8 cycles per sample on `znver3`, 1.18 without the pairs). With `-noalias=false` the option
 changes nothing. The tool refuses a pair it cannot read, a line without an instruction of the
 region that stores or loads as its pair says, a load with two stores, and skipped
 instructions (`-skip-unsupported-instructions`).
@@ -72,7 +81,9 @@ addq $32,%rdi`, which has no pair, 1.014 on `znver3` and 1.026 on `alderlake` (w
 `-noalias=false` 12.0 and 24.0).
 
 Guard: `cargo measure` and `cargo xtask results repro` refuse a build that fails a probe
-(xtask/src/cycle_results.rs): these five loops, through the pairing of
+(xtask/src/cycle_results.rs): these loops and a spill that the iteration reloads at once
+(`vmovss %xmm1,(%rsp); vmovss (%rsp),%xmm0`, three multiplies, a store through a moving
+pointer: at most 3 cycles per iteration), through the pairing of
 xtask/src/memdep.rs. A build without this patch rejects the option and fails the three
 chains with the name of this file.
 
@@ -121,17 +132,19 @@ chains with the name of this file.
  public:
    LSUnit(const MCSchedModel &SM)
        : LSUnit(SM, /* LQSize */ 0, /* SQSize */ 0, /* NoAlias */ false) {}
-@@ -463,6 +469,9 @@
+@@ -463,6 +469,11 @@
    /// 4. A store may not pass a previous load (regardless of flag 'NoAlias').
    /// 5. A load has to wait until an older load barrier is fully executed.
    /// 6. A store has to wait until an older store barrier is fully executed.
 +  /// 7. A load with a load tag may not pass the latest store with that tag,
 +  ///    also when flag 'NoAlias' is set: it issues after that store has issued
-+  ///    (store-to-load forwarding).
++  ///    (store-to-load forwarding). With flag 'NoAlias', a store with a store
++  ///    tag does not wait for older loads and stores (rules 3 and 4), only for
++  ///    barriers: it issues once its data and address are ready.
    unsigned dispatch(const InstRef &IR) override;
  
    void onInstructionIssued(const InstRef &IR) override {
-@@ -495,6 +504,10 @@
+@@ -495,6 +506,10 @@
      return *Groups.find(Index)->second;
    }
  
@@ -144,7 +157,35 @@ chains with the name of this file.
      return NextGroupID++;
 --- a/llvm/lib/MCA/HardwareUnits/LSUnit.cpp
 +++ b/llvm/lib/MCA/HardwareUnits/LSUnit.cpp
-@@ -110,6 +110,11 @@
+@@ -82,9 +82,18 @@
+     MemoryGroup &NewGroup = getGroup(NewGID);
+     NewGroup.addInstruction();
+ 
++    // A store with a store tag (rule 7) issues once its data and its address
++    // are ready, not in order behind older loads and stores: in hardware the
++    // data and the address of a store are computed out of order and only the
++    // write to the cache is in order, which the load it forwards to does not
++    // wait for. Store barriers still order it.
++    bool IsTaggedStore = IS.getStoreTag() && assumeNoAlias();
++
+     // A store may not pass a previous load or load barrier.
+     unsigned ImmediateLoadDominator =
+         std::max(CurrentLoadGroupID, CurrentLoadBarrierGroupID);
++    if (IsTaggedStore)
++      ImmediateLoadDominator = CurrentLoadBarrierGroupID;
+     if (ImmediateLoadDominator) {
+       MemoryGroup &IDom = getGroup(ImmediateLoadDominator);
+       LLVM_DEBUG(dbgs() << "[LSUnit]: GROUP DEP: (" << ImmediateLoadDominator
+@@ -102,7 +111,7 @@
+     }
+ 
+     // A store may not pass a previous store.
+-    if (CurrentStoreGroupID &&
++    if (!IsTaggedStore && CurrentStoreGroupID &&
+         (CurrentStoreGroupID != CurrentStoreBarrierGroupID)) {
+       MemoryGroup &StoreGroup = getGroup(CurrentStoreGroupID);
+       LLVM_DEBUG(dbgs() << "[LSUnit]: GROUP DEP: (" << CurrentStoreGroupID
+@@ -110,6 +119,11 @@
        StoreGroup.addSuccessor(&NewGroup, !assumeNoAlias());
      }
  
@@ -156,7 +197,7 @@ chains with the name of this file.
      CurrentStoreGroupID = NewGID;
      if (IsStoreBarrier)
        CurrentStoreBarrierGroupID = NewGID;
-@@ -140,11 +145,15 @@
+@@ -140,11 +154,15 @@
    // 5) There is no intervening store and there is an active load group.
    //    However that group has already started execution, so we cannot add
    //    this load to it.
@@ -173,7 +214,7 @@ chains with the name of this file.
  
    if (ShouldCreateANewGroup) {
      unsigned NewGID = createMemoryGroup();
-@@ -160,6 +169,11 @@
+@@ -160,6 +178,11 @@
        StoreGroup.addSuccessor(&NewGroup, true);
      }
  
@@ -185,7 +226,7 @@ chains with the name of this file.
      // A load barrier may not pass a previous load or load barrier.
      if (IsLoadBarrier) {
        if (ImmediateLoadDominator) {
-@@ -191,6 +205,25 @@
+@@ -191,6 +214,25 @@
    return CurrentLoadGroupID;
  }
  

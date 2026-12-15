@@ -405,8 +405,16 @@ const MEMORY_CHAIN_PROBE_AARCH64: &str = "ldr s0, [x0]\nfmul s0, s0, s1\nstr s0,
 const IN_PLACE_PROBE: &str =
     "vmovups (%rdi), %ymm0\nvmulps %ymm1, %ymm0, %ymm0\nvmovups %ymm0, (%rdi)\naddq $32, %rdi\n";
 
+/// A spill that the iteration reloads at once (D3700, the loop of `rotate_cq15` at `avx2`):
+/// the load reads the store before it, and the rest of the iteration (three multiplies, a
+/// store through a moving pointer) does not feed the next spill, so the iterations overlap
+/// and the loop takes the cycles of its multiplies, about 1.5. A build whose paired store
+/// waits in order behind the older stores waits for the last store of the iteration before,
+/// that is for the whole chain: about 18 cycles.
+const SPILL_PROBE: &str = "vmovss %xmm1, (%rsp)\nvmovss (%rsp), %xmm0\nvmulss %xmm2, %xmm0, %xmm0\nvmulss %xmm2, %xmm0, %xmm0\nvmulss %xmm2, %xmm0, %xmm0\nvmovss %xmm0, (%rdi)\naddq $4, %rdi\n";
+
 /// The checks of the corrected `llvm-mca`.
-const PROBES: [Probe; 13] = [
+const PROBES: [Probe; 15] = [
     Probe {
         decision: "D942",
         patch: SCHED_PATCH,
@@ -510,6 +518,22 @@ const PROBES: [Probe; 13] = [
         asm: IN_PLACE_PROBE,
         range: (0.0, 1.1),
         expect: "no load waits for a store, 1.03 cycles per iteration (every load after the stores, -noalias=false: 24.0)",
+    },
+    Probe {
+        patch: MEMDEP_PATCH,
+        decision: "D3700",
+        cpu: "znver3",
+        asm: SPILL_PROBE,
+        range: (0.0, 3.0),
+        expect: "the paired store does not wait for the older stores, at most 3 cycles per iteration (in order behind them: about 18)",
+    },
+    Probe {
+        patch: MEMDEP_PATCH,
+        decision: "D3700",
+        cpu: "alderlake",
+        asm: SPILL_PROBE,
+        range: (0.0, 3.0),
+        expect: "the paired store does not wait for the older stores, at most 3 cycles per iteration (in order behind them: about 18)",
     },
 ];
 
@@ -1242,7 +1266,7 @@ mod tests {
     #[test]
     fn the_memory_probes_tell_the_build_and_the_method() {
         let memory: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3700").collect();
-        assert_eq!(memory.len(), 5);
+        assert_eq!(memory.len(), 7);
         assert!(memory.iter().all(|p| p.patch == MEMDEP_PATCH));
         for (p, fixed) in memory.iter().zip([11.004, 11.015, 9.004]) {
             assert!(probe_passes(p, Some(fixed)), "{}", p.asm);
@@ -1257,6 +1281,12 @@ mod tests {
         }
         // With `-noalias=false` the chain on `alderlake` takes the latency of the store too.
         assert!(!probe_passes(memory[1], Some(23.003)));
+        for p in memory.iter().filter(|p| p.asm == SPILL_PROBE) {
+            assert!(probe_passes(p, Some(1.6)));
+            assert!(!probe_passes(p, Some(18.0)));
+            let lines: Vec<String> = p.asm.lines().map(ToString::to_string).collect();
+            assert_eq!(crate::memdep::store_to_load(&lines, false), [(0, 1)]);
+        }
         for p in memory.iter().filter(|p| p.asm == IN_PLACE_PROBE) {
             assert!(probe_passes(p, Some(1.026)));
             assert!(!probe_passes(p, Some(2.0)));

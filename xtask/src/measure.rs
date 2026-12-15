@@ -468,10 +468,11 @@ fn selected_levels(o: &Options, platform: &str) -> Vec<&'static str> {
 fn simulate_side(
     counts: &crate::mca::Counts,
     samples: u64,
+    calls: u64,
     models: &crate::mca::Models,
     mode: crate::mca::CycleMode,
 ) -> anyhow::Result<[crate::mca::Simulation; 2]> {
-    let profile = crate::mca::profile(counts, mode)?;
+    let profile = crate::mca::profile(counts, mode, calls)?;
     Ok([
         crate::mca::simulate(&profile, samples, models.triple, models.reference)?,
         crate::mca::simulate(&profile, samples, models.triple, models.counter)?,
@@ -750,8 +751,8 @@ fn entry_cycles(
     let mut rows_text = String::new();
     let mut per_mode = Vec::new();
     for (k, &m) in both.iter().enumerate() {
-        let [ours_ref, ours_counter] = simulate_side(&e.ours, e.samples, models, m)?;
-        let [other_ref, other_counter] = simulate_side(&e.other, e.samples, models, m)?;
+        let [ours_ref, ours_counter] = simulate_side(&e.ours, e.samples, e.calls, models, m)?;
+        let [other_ref, other_counter] = simulate_side(&e.other, e.samples, e.calls, models, m)?;
         let rows = [
             ("reference", &ours_ref, &other_ref),
             ("counter", &ours_counter, &other_counter),

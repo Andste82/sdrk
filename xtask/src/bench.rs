@@ -3010,6 +3010,9 @@ pub struct EntryProfiles {
     pub compared_with: String,
     /// Samples processed by the counted calls (the divisor of the per-sample figures).
     pub samples: u64,
+    /// The counted calls of the entry (the shape of code outside every loop,
+    /// [`crate::mca::straight_shape`]).
+    pub calls: u64,
     /// Our side (the scalar for a scalar entry).
     pub ours: crate::mca::Counts,
     /// The measured comparison: the judged one, or at a level with a baseline our own build of
@@ -3260,6 +3263,7 @@ pub fn profiles(
                 kernel: spec.name.to_string(),
                 compared_with,
                 samples: K * (N / standard.samples).max(1) * standard.samples,
+                calls: K * (N / standard.samples).max(1),
                 ours,
                 other,
                 comparison_kind: gate.kind(),

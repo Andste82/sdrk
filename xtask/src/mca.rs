@@ -22,7 +22,9 @@
 //!   eliminate (`lea` for general registers, the identity shuffle `pshufd` for vector registers)
 //!   and the form as compiled is only trusted within the bound the rewritten form gives
 //!   ([`simulate_region`]). The blocks outside
-//!   every loop are simulated as in the per-block mode.
+//!   every loop are simulated as in the per-block mode; those that run once per call of the
+//!   measured entry keep no store-to-load pair across their repetitions, those that a caller's
+//!   loop enters at least twice per call keep them ([`straight_shape`]).
 //! - **Per block** (the method of D35): every basic block, or run of blocks with the same count
 //!   that only cold code separates ([`regions`]), is simulated as a loop of its own.
 //!
@@ -92,6 +94,12 @@ pub const MIN_PATH_SHARE: f64 = 0.005;
 pub const MIN_LOOP_COVERAGE: f64 = 0.5;
 /// A bound on the work of the path search of one loop (partial paths taken from the queue).
 const MAX_EXPANSIONS: usize = 100_000;
+/// A unit outside every loop of its object that runs at least this many times per call of the
+/// measured entry is entered from a loop of a caller (a function called per sample or per
+/// item): it keeps the store-to-load pairs across its repetitions ([`Shape::Loop`]), since the
+/// state it keeps in its object from one call to the next is a real chain (open item IMEM-4).
+/// Run fewer times, once per call of the entry, it is [`Shape::Straight`] (D3800).
+pub const ENTERED_FROM_LOOP: f64 = 2.0;
 
 /// How the hot code is cut into the units that `llvm-mca` simulates.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -1231,8 +1239,22 @@ pub struct Profile {
     pub loops: usize,
 }
 
-/// The units of the loops of `g` (inner loops first) and of the blocks outside every loop.
-fn loop_units(object: &str, g: &Cfg) -> (Vec<Unit>, usize) {
+/// The shape of a unit outside every loop of its object that runs `weight` times in `calls`
+/// calls of the measured entry: [`Shape::Loop`] when it runs at least [`ENTERED_FROM_LOOP`]
+/// times per call (entered from a loop of a caller), else [`Shape::Straight`]. The decision
+/// goes by the counts of the profile only, never by an entry or a library.
+#[must_use]
+pub fn straight_shape(weight: f64, calls: u64) -> Shape {
+    if calls > 0 && weight >= ENTERED_FROM_LOOP * calls as f64 {
+        Shape::Loop
+    } else {
+        Shape::Straight
+    }
+}
+
+/// The units of the loops of `g` (inner loops first) and of the blocks outside every loop,
+/// these with the shape of [`straight_shape`] for `calls` calls of the measured entry.
+fn loop_units(object: &str, g: &Cfg, calls: u64) -> (Vec<Unit>, usize) {
     fn walk(object: &str, g: &Cfg, l: &Loop, out: &mut Vec<Unit>, loops: &mut usize) {
         for inner in &l.inner {
             walk(object, g, inner, out, loops);
@@ -1298,9 +1320,11 @@ fn loop_units(object: &str, g: &Cfg) -> (Vec<Unit>, usize) {
     let rest: Vec<usize> = (0..g.nodes.len())
         .filter(|i| !in_loop.contains(i))
         .collect();
-    // Outside every loop: code that runs once per call, with no back edge to pair across.
+    // Outside every loop of the object: code that runs once per call of the entry has no back
+    // edge to pair across; code that a caller's loop enters per sample or per item has one
+    // (calls are not edges of the graph, so only the counts tell them apart).
     out.extend(blocks_apart(object, g, &rest).into_iter().map(|u| Unit {
-        shape: Shape::Straight,
+        shape: straight_shape(u.weight, calls),
         ..u
     }));
     (out, count)
@@ -1328,11 +1352,12 @@ fn blocks_apart(object: &str, g: &Cfg, nodes: &[usize]) -> Vec<Unit> {
     out
 }
 
-/// The units of a profile in `mode`, the most executed instructions first.
+/// The units of a profile of `calls` calls of the measured entry in `mode`, the most executed
+/// instructions first.
 ///
 /// # Errors
 /// `objdump` cannot run.
-pub fn profile(counts: &Counts, mode: CycleMode) -> anyhow::Result<Profile> {
+pub fn profile(counts: &Counts, mode: CycleMode, calls: u64) -> anyhow::Result<Profile> {
     let mut per_object: BTreeMap<&str, BTreeMap<u64, u64>> = BTreeMap::new();
     for ((object, address), &n) in &counts.instructions {
         per_object
@@ -1382,7 +1407,7 @@ pub fn profile(counts: &Counts, mode: CycleMode) -> anyhow::Result<Profile> {
                 .range((object.to_string(), 0, 0)..=(object.to_string(), u64::MAX, u64::MAX))
                 .map(|((_, from, to), &c)| ((*from, *to), c))
                 .collect();
-            let (u, l) = loop_units(object, &cfg(&code, &addresses, &jumps));
+            let (u, l) = loop_units(object, &cfg(&code, &addresses, &jumps), calls);
             units.extend(u);
             loops += l;
         }
@@ -2081,7 +2106,7 @@ jcnd=6/7 0x10 0
         };
         assert!((executed(0x34) - 52.0).abs() < 1e-9);
         assert!((executed(0x20) - 48.0).abs() < 1e-9);
-        let (units, n) = loop_units("o", &g);
+        let (units, n) = loop_units("o", &g, 1);
         assert_eq!(n, 1);
         // Two paths, the prologue (two blocks with the same count joined as in the per-block
         // mode) and the epilogue (not joined to the prologue across the loop).
@@ -2099,13 +2124,46 @@ jcnd=6/7 0x10 0
             ]
         );
         assert!((units[0].weight - 52.0).abs() < 1e-9);
-        // The paths repeat as the loop; the prologue and the epilogue run once per call and
-        // keep no store-to-load pair across their repetitions.
+        // The paths repeat as the loop; the prologue and the epilogue run once per call of the
+        // entry and keep no store-to-load pair across their repetitions.
         let shapes: Vec<Shape> = units.iter().map(|u| u.shape).collect();
         assert_eq!(
             shapes,
             [Shape::Loop, Shape::Loop, Shape::Straight, Shape::Straight]
         );
+    }
+
+    /// A function without a loop (GNU Radio's `pwr_update_state`, the run-time kernel of
+    /// `fft_64`) is code outside every loop of its object. Its shape goes by how often it runs
+    /// per call of the measured entry: once per call (a block on new data) it keeps no pair
+    /// across its repetitions, per sample or per item from a caller's loop it keeps them.
+    #[test]
+    fn a_function_without_a_loop_keeps_its_pairs_when_a_loop_enters_it() {
+        let c = code(&[
+            (0x00, "mulsd 0x48(%rdi),%xmm1"),
+            (0x05, "addsd %xmm1,%xmm0"),
+            (0x09, "movsd %xmm0,0x48(%rdi)"),
+            (0x0e, "ret"),
+        ]);
+        let counts: BTreeMap<u64, u64> =
+            [(0x00, 4096), (0x05, 4096), (0x09, 4096), (0x0e, 4096)].into();
+        let g = cfg(&c, &counts, &Jumps::new());
+        let shape = |calls: u64| -> Vec<Shape> {
+            let (units, n) = loop_units("o", &g, calls);
+            assert_eq!(n, 0);
+            units.iter().map(|u| u.shape).collect()
+        };
+        // 4096 runs in 16 calls of 4096 samples each: once per sample.
+        assert_eq!(shape(16), [Shape::Loop]);
+        // Twice per call is a loop of the caller too.
+        assert_eq!(shape(2048), [Shape::Loop]);
+        // Once per call (4096 calls of a block of 64 samples): new data each call.
+        assert_eq!(shape(4096), [Shape::Straight]);
+        assert_eq!(shape(4097), [Shape::Straight]);
+        // A profile without calls has nothing to count against.
+        assert_eq!(shape(0), [Shape::Straight]);
+        assert_eq!(straight_shape(31.9, 16), Shape::Straight);
+        assert_eq!(straight_shape(32.0, 16), Shape::Loop);
     }
 
     #[test]
@@ -2149,7 +2207,7 @@ jcnd=6/7 0x10 0
         assert!((paths[0].share - 1.0).abs() < 1e-12);
         let ip = loop_paths(&g, inner);
         assert_eq!(ip.len(), 1);
-        let (units, n) = loop_units("o", &g);
+        let (units, n) = loop_units("o", &g, 1);
         assert_eq!(n, 2);
         let weights: Vec<(u64, f64)> = units.iter().map(|u| (u.address, u.weight)).collect();
         assert_eq!(weights[0], (0x10, 200.0));
@@ -2184,7 +2242,7 @@ jcnd=6/7 0x10 0
         let paths = loop_paths(&g, &loops[0]);
         assert_eq!(paths, [], "every path is below MIN_PATH_SHARE");
         // The body is simulated block by block then.
-        let (units, n) = loop_units("o", &g);
+        let (units, n) = loop_units("o", &g, 1);
         assert_eq!(n, 0);
         assert!(units.iter().all(|u| u.label == "block"));
         // Its blocks lie in a loop: they keep the pairs across the back edge.

@@ -515,8 +515,8 @@ pub fn run(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
         let mut lines = Vec::new();
         for (kernel, e) in crate::bench::profiles(root, &platform, &level, &entries, profiler)? {
             let e = e.with_context(|| kernel.clone())?;
-            let ours = crate::mca::profile(&e.ours, crate::mca::CycleMode::WholeLoop)?;
-            let other = crate::mca::profile(&e.other, crate::mca::CycleMode::WholeLoop)?;
+            let ours = crate::mca::profile(&e.ours, crate::mca::CycleMode::WholeLoop, e.calls)?;
+            let other = crate::mca::profile(&e.other, crate::mca::CycleMode::WholeLoop, e.calls)?;
             for cpu in [models.reference, models.counter] {
                 let o = crate::mca::simulate(&ours, e.samples, models.triple, cpu)?;
                 let t = crate::mca::simulate(&other, e.samples, models.triple, cpu)?;

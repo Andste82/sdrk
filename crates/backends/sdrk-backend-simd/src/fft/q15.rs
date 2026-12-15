@@ -48,7 +48,6 @@ use sdrk_core::num::{round_shift, sat16};
 use sdrk_core::{CQ15, Q15, Result, Scalar};
 
 use crate::Simd;
-#[cfg(not(all(feature = "std", target_arch = "x86_64")))]
 use crate::level::dispatch;
 use crate::util::check_len;
 
@@ -591,18 +590,7 @@ impl Fft<CQ15> for Simd {
         let (tw, stride, log2n) = (plan.twiddles(), plan.twiddle_stride(), plan.log2_len());
         // One dispatch per scaling, so that each kernel holds the stages of one scaling only
         // (with both in one function the compiler moved stage functions of fixed scaling out
-        // of line, 2 % to 4 % more cycles). Where the level is detected at run time, the
-        // functions of `dispatch_fn!` (see `whole`).
-        #[cfg(all(feature = "std", target_arch = "x86_64"))]
-        let exponent = {
-            let _ = (n, log2n);
-            if block_float {
-                whole::block_float(data, tw, stride, inverse)
-            } else {
-                whole::fixed(data, tw, stride, inverse)
-            }
-        };
-        #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
+        // of line, 2 % to 4 % more cycles).
         let exponent = if block_float {
             dispatch!(simd => fft_q15_stages(simd, data, tw, n, log2n, stride, inverse, true))
         } else {
@@ -612,44 +600,6 @@ impl Fft<CQ15> for Simd {
             Some(exponent) => Ok(FftScale { exponent }),
             None => Scalar.fft(plan, data, dir, scaling),
         }
-    }
-}
-
-/// The transforms of the two scalings where the level is detected at run time: one function of
-/// each level and scaling (`level::dispatch_fn!`), which takes its arguments in registers
-/// instead of the references of `dispatch!`'s closure.
-#[cfg(all(feature = "std", target_arch = "x86_64"))]
-mod whole {
-    use fearless_simd::Simd as SimdToken;
-    use sdrk_core::CQ15;
-
-    use super::fft_q15_stages;
-    use crate::level::dispatch_fn;
-
-    dispatch_fn!(
-        /// Fixed scaling (`fft_q15_stages` of the plan's size `data.len()`).
-        pub(super) fn fixed(data: &mut [CQ15], tw: &[CQ15], stride: usize, inverse: bool)
-            -> Option<i32> => stages::<_, false>
-    );
-
-    dispatch_fn!(
-        /// Block floating point (`fft_q15_stages` of the plan's size `data.len()`).
-        pub(super) fn block_float(data: &mut [CQ15], tw: &[CQ15], stride: usize, inverse: bool)
-            -> Option<i32> => stages::<_, true>
-    );
-
-    /// [`fft_q15_stages`] with block floating point (`BF`) or fixed scaling for `data` of the
-    /// plan's size (checked by the caller).
-    #[inline(always)]
-    fn stages<S: SimdToken, const BF: bool>(
-        simd: S,
-        data: &mut [CQ15],
-        tw: &[CQ15],
-        stride: usize,
-        inverse: bool,
-    ) -> Option<i32> {
-        let n = data.len();
-        fft_q15_stages(simd, data, tw, n, n.trailing_zeros(), stride, inverse, BF)
     }
 }
 

@@ -2117,36 +2117,6 @@ fn transform_at<S: SimdToken, Tw: AsRef<[C32]>>(
     Ok(())
 }
 
-/// [`Fft::fft`] of `C32` at the level of `simd`, for a caller that is already dispatched
-/// (`rfft`, `irfft` where the level is detected at run time): the transform of any size, inlined
-/// into the caller's function of the level, without a second dispatch.
-///
-/// # Errors
-/// As [`Fft::fft`].
-#[cfg(all(feature = "std", target_arch = "x86_64"))]
-#[inline(always)]
-pub(super) fn fft_c32_at<S: SimdToken, Tw: AsRef<[C32]>>(
-    simd: S,
-    plan: &FftPlan<C32, Tw>,
-    data: &mut [C32],
-    dir: Direction,
-    scaling: Scaling,
-) -> Result<FftScale> {
-    if scaling == Scaling::BlockFloat {
-        return Err(Error::Unsupported(
-            "block floating point is not available for c32",
-        ));
-    }
-    check_len(plan.len(), data.len())?;
-    let inverse = dir == Direction::Inverse;
-    let tw: &[f32] = bytemuck::cast_slice(plan.twiddles());
-    let floats: &mut [f32] = bytemuck::cast_slice_mut(data);
-    fft_c32_of::<S, 0>(simd, floats, tw, plan.twiddle_stride(), inverse, true);
-    Ok(FftScale {
-        exponent: if inverse { plan.log2_len() as i32 } else { 0 },
-    })
-}
-
 impl Fft<C32> for Simd {
     fn fft<Tw: AsRef<[C32]>>(
         &self,

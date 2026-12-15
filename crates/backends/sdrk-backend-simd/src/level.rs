@@ -82,42 +82,38 @@ pub(crate) use dispatch;
 /// level fixed at compile time, and on the other targets (which detect nothing at run time), the
 /// function is `dispatch!`, which then compiles to the kernel itself.
 ///
-/// `$kernel` is a function generic over the token, such as `entry::<_, 64>`, that returns `()`,
-/// or the value of the `-> $ret` that follows the arguments. The transforms of `rfft`, `irfft`
-/// and of the `CQ15` FFT take this form as well (round O12): each function holds its whole
-/// transform, the inner `C32` FFT of `rfft` and `irfft` included, so that a call makes one call
-/// into the code of its level.
+/// `$kernel` is a function generic over the token, such as `entry::<_, 64>`, that returns `()`.
 macro_rules! dispatch_fn {
     (
         $(#[$meta:meta])*
-        $vis:vis fn $name:ident($($arg:ident: $ty:ty),* $(,)?) $(-> $ret:ty)? => $kernel:expr
+        $vis:vis fn $name:ident($($arg:ident: $ty:ty),* $(,)?) => $kernel:expr
     ) => {
         $(#[$meta])*
-        $vis fn $name($($arg: $ty),*) $(-> $ret)? {
+        $vis fn $name($($arg: $ty),*) {
             #[cfg(all(feature = "std", target_arch = "x86_64"))]
             {
                 fearless_simd::kernel!(
                     #[inline(always)]
-                    fn avx512(t: Avx512, $($arg: $ty),*) $(-> $ret)? {
+                    fn avx512(t: Avx512, $($arg: $ty),*) {
                         $kernel(t, $($arg),*)
                     }
                 );
                 fearless_simd::kernel!(
                     #[inline(always)]
-                    fn avx2(t: Avx2, $($arg: $ty),*) $(-> $ret)? {
+                    fn avx2(t: Avx2, $($arg: $ty),*) {
                         $kernel(t, $($arg),*)
                     }
                 );
                 fearless_simd::kernel!(
                     #[inline(always)]
-                    fn sse4_2(t: Sse4_2, $($arg: $ty),*) $(-> $ret)? {
+                    fn sse4_2(t: Sse4_2, $($arg: $ty),*) {
                         $kernel(t, $($arg),*)
                     }
                 );
                 /// The levels below SSE4.2: SSE2, or the baseline of a target without SSE2 (the
                 /// detection gives no other level there).
                 #[inline(never)]
-                fn below_sse4_2(level: fearless_simd::Level, $($arg: $ty),*) $(-> $ret)? {
+                fn below_sse4_2(level: fearless_simd::Level, $($arg: $ty),*) {
                     if let Some(t) = level.as_sse2() {
                         fearless_simd::Simd::vectorize(
                             t,
@@ -372,25 +368,6 @@ mod tests {
     #[inline(always)]
     fn add_to<S: SimdToken>(simd: S, path: &mut &'static str, x: &mut [f32], y: &[f32]) {
         *path = add(simd, x, y);
-    }
-
-    dispatch_fn!(
-        /// [`add`] through [`dispatch_fn!`] with a result: the name of the path.
-        fn add_named(x: &mut [f32], y: &[f32]) -> &'static str => add
-    );
-
-    #[test]
-    fn dispatch_fn_returns_the_result_of_the_path_of_the_current_level() {
-        for len in 0..70 {
-            let mut x: [f32; 70] = core::array::from_fn(|i| i as f32 * 0.5);
-            let y: [f32; 70] = core::array::from_fn(|i| 3.0 - i as f32);
-            let mut expected = x;
-            for (a, b) in expected.iter_mut().zip(&y).take(len) {
-                *a += b;
-            }
-            assert_eq!(add_named(&mut x[..len], &y[..len]), name(), "len {len}");
-            assert_eq!(x, expected, "len {len}");
-        }
     }
 
     #[test]

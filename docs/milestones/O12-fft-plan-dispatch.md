@@ -30,7 +30,7 @@ Target: `fft_64` at `avx2-runtime` at or below rustfft on both models. No other 
 
 `FftPlan` and `RealFftPlan` got a field with a function pointer to the transform of the level. The facade's `prepare_fft` and `prepare_rfft` set it when the plan is made, and every later call goes through it.
 
-Without new `unsafe`, the function behind the pointer cannot hold a token of the level without detecting it again: `fearless_simd` makes a token only by detection, and making one unchecked is `unsafe`. So each call still reads the detected level. In addition, the pointer target must be a function of its own, so it gets a frame (six registers saved for the slow path of the lazy detection). There is also no tail call into the kernel, because LLVM promotes the kernel's arguments.
+The plan cannot keep the token detected when it is made: `FftPlan` and `RealFftPlan` live in `sdrk-core`, which does not depend on `fearless_simd` (R2), so a plan can hold no type of it. Without new `unsafe`, the function behind the pointer cannot hold a token of the level without detecting it again: `fearless_simd` makes a token only by detection, and making one unchecked is `unsafe`. So each call still reads the detected level. In addition, the pointer target must be a function of its own, so it gets a frame (six registers saved for the slow path of the lazy detection). There is also no tail call into the kernel, because LLVM promotes the kernel's arguments.
 
 The assembly has about 20 instructions more per call than the dispatch of `main`. Cycles per sample at `avx2-runtime` (CI run 49614054597, against the records of its base `d616bd24`):
 
@@ -44,7 +44,11 @@ The assembly has about 20 instructions more per call than the dispatch of `main`
 | `fft_cq15_1024_full_scale` | 2.37 / 2.45 | 2.41 / 2.46 |
 | `qam_acquire_block` | 26.39 / 33.10 | 26.69 / 33.42 |
 
-At `neon` the `CQ15` FFT became slower with this form as well (the cause was not analysed, the form was not taken anyway): `fft_cq15_1024` 11.35 / 10.12 -> 11.59 / 10.25, `fft_cq15_1024_default` 10.18 / 8.46 -> 10.59 / 8.85 and `fft_cq15_1024_full_scale` 10.96 / 9.06 -> 11.36 / 9.34 on `cortex-a72` / `cortex-a76`. Not taken.
+Only `fft_1024` is more than 1 % slower on both models (+7.1 % / +7.1 %). `fft_4096` (+0.4 % / +1.8 %), `fft_cq15_1024` (+1.8 % / 0 %), `fft_cq15_1024_full_scale` (+1.8 % / +0.4 %) and `qam_acquire_block` (+1.1 % / +1.0 %) are slower on one model; `fft_64` is 7.5 % faster on `alderlake` and 1.1 % slower on `znver3`, and `rfft_1024` is 1.0 % faster on `znver3`.
+
+At `neon` the `CQ15` FFT, a fixed build, became slower with this form as well (the cause was not analysed, the form was not taken anyway): `fft_cq15_1024` 11.35 / 10.12 -> 11.59 / 10.25, `fft_cq15_1024_default` 10.18 / 8.46 -> 10.59 / 8.85 and `fft_cq15_1024_full_scale` 10.96 / 9.06 -> 11.36 / 9.34 on `cortex-a72` / `cortex-a76` (up to 4.5 %).
+
+`channelize` on `znver3` moved by about 1 % in the same run although its code did not change: at the fixed `avx2` build ours 11.48 -> 11.60 (+1.0 %, ratio to its opponent +1.0 %), at `avx2-runtime` ours 11.60 -> 11.48 (-1.1 %) and its comparison, ours at `avx2`, 11.48 -> 11.60 (+1.0 %), ratio 1.011 -> 0.990. On `alderlake` both stay within 1 %. Not taken.
 
 ### Form 2: one function of the level for the whole transform (branch `o12-fft-dispatch`, commit `7ac638e3`, D3781)
 
@@ -59,7 +63,7 @@ Cycles per sample at `avx2-runtime` (CI run 49617141251, against `main` `67d39ec
 | `fft_cq15_1024_full_scale` | 2.37 / 2.45 | 2.42 / 2.47 |
 | `fft_cq15_1024` | 2.80 / 3.04 | 2.81 / 3.04 |
 
-All other entries and levels of the run are within 1 %. The inner FFT inlined into the real transform makes one large function that spills more than the two functions of `main`. Not taken; the code is taken back in commit `fc3d8501`, and the branch's code is the code of `main`.
+All other entries and levels of the run are within 1 %. No entry of the bench plan measures `irfft` alone (no `irfft` entry exists), so the effect of the form on `irfft` was not measured; this is a gap of the bench plan. The inner FFT inlined into the real transform makes one large function that spills more than the two functions of `main`. Not taken; the code is taken back in commit `fc3d8501`, and the branch's code is the code of `main`.
 
 ### What binds `fft_64` at `avx2-runtime` (D3782, D3783)
 
@@ -76,7 +80,7 @@ The experiment on the method (branch `o12-exp-straight-pairs`, CI run 4961446385
 | `fft_64`, `avx2-runtime` | 2.12 / 2.21 | 2.08 / 2.07 (1.10 / 1.10 of rustfft's 1.89 / 1.89) |
 | `fft_64`, `avx512` | 1.65 / 1.70 | 1.64 / 1.66 |
 
-The opponents of `channelize` and `channelize_scalar` at `sse2`, `sse4.2`, `avx2` and `avx512` are 3 to 9 % faster, and `xcorr_fft_n512`'s opponent at `simd128` is 0.7 % / 1.7 % faster. The method change alone would bring `fft_64` at `avx2-runtime` to the release limit, not below it. A change of the method needs the maintainer's decision, so it is IO12-1 and not part of the round. The rest of the gap is the spills of the standalone function. The safe way to shorten the call itself (Form 1) costs more than it saves. With `unsafe` (a token made without detection) about five instructions per call could be saved, and `level.rs` does not allow it.
+The opponents of `channelize` and `channelize_scalar` at `sse2`, `sse4.2`, `avx2` and `avx512` are 2 to 9 % faster (2.2 % on `alderlake` at `sse2` and `sse4.2`, 9.3 % for `channelize` on `alderlake` at `avx512`), and the opponent of `xcorr_fft_n512` and `xcorr_fft_n512_scalar` at `simd128` is 0.7 % / 1.7 % faster. The method change alone would bring `fft_64` at `avx2-runtime` to the release limit, not below it. A change of the method needs the maintainer's decision, so it is IO12-1 and not part of the round. The rest of the gap is the spills of the standalone function. The safe way to shorten the call itself (Form 1) costs more than it saves. A token detected once when the plan is made cannot be kept in the plan, since `sdrk-core` holds no `fearless_simd` type (R2). With `unsafe` (a token made without detection) about five instructions per call could be saved, and `level.rs` does not allow it.
 
 ## Other records
 

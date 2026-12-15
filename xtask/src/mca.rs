@@ -97,7 +97,8 @@ const MAX_EXPANSIONS: usize = 100_000;
 /// A unit outside every loop of its object that runs at least this many times per call of the
 /// measured entry is entered from a loop of a caller (a function called per sample or per
 /// item): it keeps the store-to-load pairs across its repetitions ([`Shape::Loop`]), since the
-/// state it keeps in its object from one call to the next is a real chain (open item IMEM-4).
+/// state it keeps in its object from one call to the next is a real chain (D3805, open item
+/// IMEM-4).
 /// Run fewer times, once per call of the entry, it is [`Shape::Straight`] (D3800).
 pub const ENTERED_FROM_LOOP: f64 = 2.0;
 

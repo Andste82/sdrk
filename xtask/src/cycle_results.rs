@@ -386,8 +386,9 @@ struct Probe {
     cpu: &'static str,
     /// The loop body, AT&T syntax on x86-64.
     asm: &'static str,
-    /// What the body is in a program: a loop body, or code outside every loop (D3800), whose
-    /// loads are not paired with the stores of the repetition before.
+    /// What the body is in a program: a loop body, or code outside every loop, whose loads are
+    /// paired with the stores of the repetition before only where a caller's loop enters it
+    /// (D3800, D3805: [`crate::mca::straight_shape`] of the counts of a profile).
     shape: Shape,
     /// The least and the most cycles per iteration of the corrected build.
     range: (f64, f64),
@@ -444,6 +445,15 @@ const MEMORY_CHAIN_PROBE: &str =
 /// cycles; about one cycle without the option.
 const MEMORY_CHAIN_PROBE_AARCH64: &str = "ldr s0, [x0]\nfmul s0, s0, s1\nstr s0, [x0]\n";
 
+/// The shape of code outside every loop that runs once per call of the measured entry: 1024
+/// runs in the 1024 counted calls of `fft_64` (D3801).
+const ONCE_PER_CALL: Shape = crate::mca::straight_shape(1024.0, 1024);
+
+/// The shape of code outside every loop that a caller's loop enters once per sample: 65 536
+/// runs in the 16 counted calls of 4096 samples of `squelch`, GNU Radio's `pwr_update_state`
+/// (D3806).
+const ONCE_PER_SAMPLE: Shape = crate::mca::straight_shape(65_536.0, 16);
+
 /// An in-place streaming loop (D3700): the load of the next iteration reads the next block,
 /// because the pointer moves after the store, so no load waits for a store and the loop takes
 /// about one cycle. A method that ordered every load after the stores (`-noalias=false`) takes
@@ -463,7 +473,7 @@ const IN_PLACE_PROBE: &str =
 const SPILL_PROBE: &str = "vmovss %xmm1, (%rsp)\nvmovss (%rsp), %xmm0\nvmulss %xmm2, %xmm0, %xmm0\nvmulss %xmm2, %xmm0, %xmm0\nvmulss %xmm2, %xmm0, %xmm0\nvmovss %xmm0, (%rdi)\naddq $4, %rdi\n";
 
 /// The checks of the corrected `llvm-mca`.
-const PROBES: [Probe; 18] = [
+const PROBES: [Probe; 21] = [
     Probe {
         decision: "D942",
         patch: SCHED_PATCH,
@@ -604,7 +614,7 @@ const PROBES: [Probe; 18] = [
         patch: MEMDEP_PATCH,
         cpu: "znver3",
         asm: MEMORY_CHAIN_PROBE,
-        shape: Shape::Straight,
+        shape: ONCE_PER_CALL,
         range: (0.0, 1.1),
         expect: "outside every loop the load does not wait for the store of the repetition before, 1.014 cycles per iteration (paired as a loop: 11.0)",
     },
@@ -613,7 +623,7 @@ const PROBES: [Probe; 18] = [
         patch: MEMDEP_PATCH,
         cpu: "alderlake",
         asm: MEMORY_CHAIN_PROBE,
-        shape: Shape::Straight,
+        shape: ONCE_PER_CALL,
         range: (0.0, 1.1),
         expect: "outside every loop the load does not wait for the store of the repetition before, 0.692 cycles per iteration (paired as a loop: 11.0)",
     },
@@ -622,9 +632,36 @@ const PROBES: [Probe; 18] = [
         patch: MEMDEP_PATCH,
         cpu: "cortex-a72",
         asm: MEMORY_CHAIN_PROBE_AARCH64,
-        shape: Shape::Straight,
+        shape: ONCE_PER_CALL,
         range: (0.0, 1.1),
         expect: "outside every loop the load does not wait for the store of the repetition before, 1.012 cycles per iteration (paired as a loop: 9.0)",
+    },
+    Probe {
+        decision: "D3806",
+        patch: MEMDEP_PATCH,
+        cpu: "znver3",
+        asm: MEMORY_CHAIN_PROBE,
+        shape: ONCE_PER_SAMPLE,
+        range: (10.9, 11.1),
+        expect: "outside every loop, entered once per sample, the load waits for the store of the call before, 11.0 cycles per iteration (as once per call: 1.01)",
+    },
+    Probe {
+        decision: "D3806",
+        patch: MEMDEP_PATCH,
+        cpu: "alderlake",
+        asm: MEMORY_CHAIN_PROBE,
+        shape: ONCE_PER_SAMPLE,
+        range: (10.9, 11.1),
+        expect: "outside every loop, entered once per sample, the load waits for the store of the call before, 11.0 cycles per iteration (as once per call: 0.69)",
+    },
+    Probe {
+        decision: "D3806",
+        patch: MEMDEP_PATCH,
+        cpu: "cortex-a72",
+        asm: MEMORY_CHAIN_PROBE_AARCH64,
+        shape: ONCE_PER_SAMPLE,
+        range: (8.9, 9.1),
+        expect: "outside every loop, entered once per sample, the load waits for the store of the call before, 9.0 cycles per iteration (as once per call: 1.01)",
     },
 ];
 
@@ -1299,7 +1336,7 @@ mod tests {
         assert!(
             PROBES
                 .iter()
-                .filter(|p| !matches!(p.decision, "D3680" | "D3682" | "D3700" | "D3801"))
+                .filter(|p| !matches!(p.decision, "D3680" | "D3682" | "D3700" | "D3801" | "D3806"))
                 .all(|p| p.patch == SCHED_PATCH)
         );
     }
@@ -1414,6 +1451,7 @@ mod tests {
         assert_eq!(straight.len(), 3);
         for (p, cycles) in straight.iter().zip([1.014, 0.692, 1.012]) {
             assert_eq!(p.shape, Shape::Straight);
+            assert_eq!(ONCE_PER_CALL, Shape::Straight);
             assert!(probe_passes(p, Some(cycles)), "{}", p.asm);
             assert!(!probe_passes(p, Some(9.004)), "{}", p.asm);
             assert!(!probe_passes(p, Some(11.004)), "{}", p.asm);
@@ -1430,6 +1468,35 @@ mod tests {
                 && q.cpu == p.cpu
                 && q.asm == p.asm
                 && q.shape == Shape::Loop));
+        }
+    }
+
+    /// The probes of code outside every loop that a caller's loop enters once per sample
+    /// (D3806, the rule of D3805): the counts of `pwr_update_state` give the shape of a loop,
+    /// and the chain of D3700 keeps its latency, as the loop probes of the same text; simulated
+    /// as once per call it takes about one cycle and fails them.
+    #[test]
+    fn the_probes_entered_per_sample_keep_the_pair_across_the_calls() {
+        let entered: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3806").collect();
+        assert_eq!(entered.len(), 3);
+        assert_eq!(ONCE_PER_SAMPLE, Shape::Loop);
+        for p in entered {
+            let aarch64 = p.cpu.starts_with("cortex-");
+            let chain = if aarch64 { 9.004 } else { 11.004 };
+            assert!(probe_passes(p, Some(chain)), "{}", p.asm);
+            assert!(!probe_passes(p, Some(1.014)), "{}", p.asm);
+            assert!(!probe_passes(p, Some(0.692)), "{}", p.asm);
+            assert!(!probe_passes(p, None), "{}", p.asm);
+            let lines: Vec<String> = p.asm.lines().map(ToString::to_string).collect();
+            assert_eq!(
+                crate::memdep::store_to_load(&lines, aarch64, p.shape),
+                [(2, 0)]
+            );
+            // The probe of the same text once per call is there and kept.
+            assert!(PROBES.iter().any(|q| q.decision == "D3801"
+                && q.cpu == p.cpu
+                && q.asm == p.asm
+                && q.shape == Shape::Straight));
         }
     }
 

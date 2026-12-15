@@ -20,6 +20,11 @@
 //!
 //! `irfft` is the scalar's `sdrk_core::kernels::fft::irfft_with`, compiled at the dispatched
 //! level, around the same complex FFT.
+//!
+//! Where the level is detected at run time (x86-64 with the feature `std`), each of the two is
+//! one function of its level (`level::dispatch_fn!`) that holds the whole transform, the complex
+//! FFT included, so that a call makes one call into the code of its level instead of a second
+//! dispatch for the complex FFT.
 
 use fearless_simd::Simd as SimdToken;
 #[cfg(any(
@@ -28,20 +33,23 @@ use fearless_simd::Simd as SimdToken;
     all(target_arch = "wasm32", target_feature = "simd128")
 ))]
 use fearless_simd::{f32x4, prelude::*};
-use sdrk_core::kernels::fft::{
-    Direction, Fft, FftPlan, FftScale, RealFft, RealFftPlan, Scaling, irfft_with,
-};
+use sdrk_core::kernels::fft::{Direction, FftScale, RealFft, RealFftPlan, Scaling};
+#[cfg(not(all(feature = "std", target_arch = "x86_64")))]
+use sdrk_core::kernels::fft::{Fft, FftPlan, irfft_with};
 use sdrk_core::{C32, Result};
 
 use super::c32;
 use crate::Simd;
+#[cfg(not(all(feature = "std", target_arch = "x86_64")))]
 use crate::level::dispatch;
 use crate::util::{check_len, internal};
 
 /// The inner complex transform: that of [`Simd`], through the transform of any size (see
 /// `c32::fft_c32`).
+#[cfg(not(all(feature = "std", target_arch = "x86_64")))]
 struct Inner;
 
+#[cfg(not(all(feature = "std", target_arch = "x86_64")))]
 impl Fft<C32> for Inner {
     fn fft<Tw: AsRef<[C32]>>(
         &self,
@@ -350,6 +358,15 @@ fn rfft_level<S: SimdToken, Tw: AsRef<[C32]>, Tw2: AsRef<[C32]>>(
     check_len(h + 1, output.len())?;
     check_len(h, scratch.len())?;
     pack(input, bytemuck::cast_slice_mut(scratch));
+    #[cfg(all(feature = "std", target_arch = "x86_64"))]
+    c32::fft_c32_at(
+        simd,
+        plan.inner(),
+        scratch,
+        Direction::Forward,
+        Scaling::Default,
+    )?;
+    #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
     c32::fft_c32(
         plan.inner(),
         scratch,
@@ -386,6 +403,89 @@ fn rfft_level<S: SimdToken, Tw: AsRef<[C32]>, Tw2: AsRef<[C32]>>(
     Ok(FftScale { exponent: 0 })
 }
 
+/// The functions of `rfft` and `irfft` where the level is detected at run time: one function of
+/// each level with the whole transform (`level::dispatch_fn!`), which takes the tables of the
+/// plan (the twiddles of the inner plan, whose stride is 1 in every real plan, and those of the
+/// post-processing) and borrows the plan from them again.
+#[cfg(all(feature = "std", target_arch = "x86_64"))]
+mod whole {
+    use fearless_simd::Simd as SimdToken;
+    use sdrk_core::kernels::fft::{
+        Direction, Fft, FftPlan, FftScale, RealFftPlan, Scaling, irfft_with,
+    };
+    use sdrk_core::{C32, Result};
+
+    use super::{c32, rfft_level};
+    use crate::level::dispatch_fn;
+
+    dispatch_fn!(
+        /// `rfft` with the tables of its plan.
+        pub(super) fn rfft(
+            input: &[f32],
+            output: &mut [C32],
+            scratch: &mut [C32],
+            inner: &[C32],
+            post: &[C32],
+        ) -> Result<FftScale> => rfft_of
+    );
+
+    dispatch_fn!(
+        /// `irfft` with the tables of its plan.
+        pub(super) fn irfft(
+            input: &[C32],
+            output: &mut [f32],
+            scratch: &mut [C32],
+            inner: &[C32],
+            post: &[C32],
+        ) -> Result<FftScale> => irfft_of
+    );
+
+    /// `rfft` at the level of `simd` with the tables of its plan.
+    #[inline(always)]
+    fn rfft_of<S: SimdToken>(
+        simd: S,
+        input: &[f32],
+        output: &mut [C32],
+        scratch: &mut [C32],
+        inner: &[C32],
+        post: &[C32],
+    ) -> Result<FftScale> {
+        let plan = RealFftPlan::from_twiddles(2 * post.len(), inner, post)?;
+        rfft_level(simd, &plan, input, output, scratch)
+    }
+
+    /// `irfft` at the level of `simd` with the tables of its plan: the scalar's code around the
+    /// complex FFT of the level, both inlined here.
+    #[inline(always)]
+    fn irfft_of<S: SimdToken>(
+        simd: S,
+        input: &[C32],
+        output: &mut [f32],
+        scratch: &mut [C32],
+        inner: &[C32],
+        post: &[C32],
+    ) -> Result<FftScale> {
+        let plan = RealFftPlan::from_twiddles(2 * post.len(), inner, post)?;
+        irfft_with(&At(simd), &plan, input, output, scratch)
+    }
+
+    /// The complex FFT at the level of the token (`c32::fft_c32_at`).
+    struct At<S>(S);
+
+    impl<S: SimdToken> Fft<C32> for At<S> {
+        #[inline(always)]
+        fn fft<Tw: AsRef<[C32]>>(
+            &self,
+            plan: &FftPlan<C32, Tw>,
+            data: &mut [C32],
+            dir: Direction,
+            scaling: Scaling,
+        ) -> Result<FftScale> {
+            c32::fft_c32_at(self.0, plan, data, dir, scaling)
+        }
+    }
+}
+
 impl RealFft for Simd {
     fn rfft<Tw: AsRef<[C32]>, Tw2: AsRef<[C32]>>(
         &self,
@@ -394,6 +494,17 @@ impl RealFft for Simd {
         output: &mut [C32],
         scratch: &mut [C32],
     ) -> Result<FftScale> {
+        #[cfg(all(feature = "std", target_arch = "x86_64"))]
+        {
+            whole::rfft(
+                input,
+                output,
+                scratch,
+                plan.inner().twiddles(),
+                plan.post_twiddles(),
+            )
+        }
+        #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
         dispatch!(simd => rfft_level(simd, plan, input, output, scratch))
     }
 
@@ -404,6 +515,17 @@ impl RealFft for Simd {
         output: &mut [f32],
         scratch: &mut [C32],
     ) -> Result<FftScale> {
+        #[cfg(all(feature = "std", target_arch = "x86_64"))]
+        {
+            whole::irfft(
+                input,
+                output,
+                scratch,
+                plan.inner().twiddles(),
+                plan.post_twiddles(),
+            )
+        }
+        #[cfg(not(all(feature = "std", target_arch = "x86_64")))]
         dispatch!(_simd => irfft_with(&Inner, plan, input, output, scratch))
     }
 }

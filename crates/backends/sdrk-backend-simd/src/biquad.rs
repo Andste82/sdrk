@@ -565,7 +565,7 @@ impl<S: SimdToken> PairF32<S> {
     /// O11, D3745): the compiler cannot look through a swizzle whose indices it does not know,
     /// and the vector stays in its register. Until O11 this was [`core::hint::black_box`] of the
     /// vector, which goes through the stack: the state was stored and loaded again once per block,
-    /// a chain through memory on the recursion (at AVX-512 lane by lane, open item IMEM-1).
+    /// a chain through memory on the recursion (at AVX-512 lane by lane; IMEM-1, closed by O11).
     /// Plain SSE2 has no byte swizzle (`fearless_simd` runs it lane by lane there); it takes a
     /// 64-bit shift right by the count [`PairF32::zero`] (one `psrlq`), opaque for the same
     /// reason. The value itself on the other targets.

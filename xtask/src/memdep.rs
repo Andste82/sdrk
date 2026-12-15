@@ -211,8 +211,10 @@ fn x86_address(operand: &str) -> Option<(String, BTreeSet<String>)> {
     ))
 }
 
-/// The mnemonics whose memory operand, as the last operand, is written only.
-const X86_STORES: [&str; 16] = [
+/// The mnemonics whose memory operand, as the last operand, is written only: the moves
+/// (also of mask registers, `kmovw %k1,0x10(%rsp)`), extractions and stores, and the x87
+/// stores, which have that operand alone (`fstps 0x8(%rsp)`, `fistpl`, `fnstcw`).
+const X86_STORES: [&str; 23] = [
     "mov",
     "vmov",
     "vextract",
@@ -229,7 +231,42 @@ const X86_STORES: [&str; 16] = [
     "set",
     "stmxcsr",
     "vstmxcsr",
+    "kmov",
+    "fst",
+    "fist",
+    "fnst",
+    "fbstp",
+    "fnsave",
+    "fsave",
 ];
+
+/// The stores whose memory destination `llvm-mca` 23.1.1 does not mark as written (the AVX-512
+/// extractions of 256 bits of 32-bit lanes and of 128 bits of 64-bit lanes without a mask,
+/// `vextracti32x8 $0x1,%zmm0,0x20(%rsp)`; with a mask they are stores): it simulates them
+/// without a store, so no load can be ordered after them, and a pair naming one would be
+/// refused. Their memory operand is not followed (a blind spot of `docs/performance.md`).
+const X86_STORES_UNSEEN_BY_MCA: [&str; 4] = [
+    "vextracti32x8",
+    "vextractf32x8",
+    "vextracti64x2",
+    "vextractf64x2",
+];
+
+/// The instructions with a single operand that read and write it (`incl (%rdi)`,
+/// `shll (%rdi)`, a shift or rotation by one).
+const X86_READ_MODIFY_WRITE_1: [&str; 12] = [
+    "inc", "dec", "neg", "not", "shl", "shr", "sal", "sar", "rol", "ror", "rcl", "rcr",
+];
+
+/// Whether an x86-64 instruction is a string instruction, which moves its address registers:
+/// `stos`, `lods`, `scas` and `cmps` with its size suffix (`cmpsb`, `cmpsl`; not the SSE
+/// compares `cmpss` and `cmpsd`, AT&T syntax writes the string compare of 32 bits `cmpsl`).
+fn x86_string(mnemonic: &str) -> bool {
+    ["stos", "lods", "scas"]
+        .iter()
+        .any(|m| mnemonic.starts_with(m))
+        || matches!(mnemonic, "cmpsb" | "cmpsw" | "cmpsl" | "cmpsq")
+}
 
 /// The mnemonic of an x86-64 instruction and the text of its operands, without the prefixes
 /// written as words of their own (`lock`, `rep`, `notrack`, `data16`, ...).
@@ -292,10 +329,7 @@ fn x86_implicit_writes(mnemonic: &str, operands: usize) -> &'static [&'static st
         .any(|m| mnemonic.starts_with(m))
     {
         &["rsp", "rbp"]
-    } else if ["stos", "lods", "scas", "cmps", "lahf", "xlat"]
-        .iter()
-        .any(|m| mnemonic.starts_with(m))
-    {
+    } else if x86_string(mnemonic) || ["lahf", "xlat"].iter().any(|m| mnemonic.starts_with(m)) {
         &["rax", "rcx", "rsi", "rdi"]
     } else if named || (mnemonic.starts_with("imul") && operands == 1) {
         &["rax", "rbx", "rcx", "rdx"]
@@ -321,7 +355,7 @@ fn x86_reads_only(mnemonic: &str) -> bool {
 /// How an x86-64 instruction with one memory operand, at `index` of `operands`, accesses it:
 /// a source is read; a destination (the last operand) is written by the moves, extractions and
 /// stores of [`X86_STORES`], read by the compares and single-operand reads, and read and
-/// written by the rest (`add %eax,0x8(%rdi)`, `incl (%rdi)`).
+/// written by the rest (`add %eax,0x8(%rdi)`, `incl (%rdi)`, `shll (%rdi)`).
 fn x86_access(mnemonic: &str, index: usize, operands: usize) -> Access {
     if index + 1 != operands {
         Access::Load
@@ -329,7 +363,7 @@ fn x86_access(mnemonic: &str, index: usize, operands: usize) -> Access {
         Access::Store
     } else if x86_reads_only(mnemonic)
         || operands == 1
-            && !["inc", "dec", "neg", "not"]
+            && !X86_READ_MODIFY_WRITE_1
                 .iter()
                 .any(|m| mnemonic.starts_with(m))
     {
@@ -376,6 +410,8 @@ fn x86_effect(text: &str) -> Effect {
     if ["lea", "nop", "prefetch", "clflush", "clwb", "j"]
         .iter()
         .any(|m| mnemonic.starts_with(m))
+        || X86_STORES_UNSEEN_BY_MCA.contains(&mnemonic)
+            && !operands.last().is_some_and(|o| o.contains("{%k"))
     {
         return effect;
     }
@@ -384,11 +420,7 @@ fn x86_effect(text: &str) -> Effect {
         .enumerate()
         .filter_map(|(i, o)| x86_address(o).map(|a| (i, a)))
         .collect();
-    if memories.len() > 1
-        || ["stos", "lods", "scas", "cmps"]
-            .iter()
-            .any(|m| mnemonic.starts_with(m))
-    {
+    if memories.len() > 1 || x86_string(mnemonic) {
         // A string instruction: it moves its address registers.
         effect
             .writes
@@ -690,5 +722,79 @@ mod tests {
             BTreeSet::from(["x3".to_string(), "x4".to_string(), "sp".to_string()])
         );
         assert_eq!(aarch64_effect("str x3, [sp, #16]").writes, BTreeSet::new());
+    }
+
+    /// The access of every form below is the one `llvm-mca` 23.1.1 gives the instruction
+    /// (its `MayLoad` and `MayStore` of `-instruction-info` on `sapphirerapids`): a load or store
+    /// that the simulation does not have would make the patched `llvm-mca` refuse the pair.
+    #[test]
+    fn the_access_is_the_one_of_llvm_mca() {
+        let m = |t: &str| x86_effect(t).memory.map(|m| m.access);
+        for store in [
+            "kmovw %k1,0x10(%rsp)",
+            "kmovq %k1,0x10(%rsp)",
+            "fstps 0x8(%rsp)",
+            "fstpl -0x80(%rbp)",
+            "fstpt 0x8(%rsp)",
+            "fistpl 0x8(%rsp)",
+            "fisttpl 0x8(%rsp)",
+            "fnstcw 0x8(%rsp)",
+            "fnstsw 0x8(%rsp)",
+            "fbstp 0x8(%rsp)",
+            "vextracti32x8 $0x1,%zmm0,0x20(%rsp){%k1}",
+            "vextracti64x4 $0x1,%zmm0,0x20(%rsp)",
+            "vpcompressd %zmm0,0x20(%rsp){%k1}",
+            "sete 0x8(%rsp)",
+        ] {
+            assert_eq!(m(store), Some(Access::Store), "{store}");
+        }
+        for load in [
+            "kmovw 0x10(%rsp),%k2",
+            "flds 0x8(%rsp)",
+            "fldcw 0x8(%rsp)",
+            "fadds 0x8(%rsp)",
+            "mull 0x8(%rsp)",
+            "cmpss $0x1,0x8(%rsp),%xmm0",
+            "cmpsd $0x1,0x8(%rsp),%xmm0",
+            "vpexpandd 0x20(%rsp),%zmm0{%k1}",
+        ] {
+            assert_eq!(m(load), Some(Access::Load), "{load}");
+        }
+        for both in [
+            "shll 0x8(%rsp)",
+            "sarl 0x8(%rsp)",
+            "rorl 0x8(%rsp)",
+            "rcll 0x8(%rsp)",
+            "incl 0x8(%rsp)",
+            "shll %cl,0x8(%rsp)",
+        ] {
+            assert_eq!(m(both), Some(Access::LoadStore), "{both}");
+        }
+        // Stores that `llvm-mca` simulates without a store: not followed.
+        assert_eq!(m("vextracti32x8 $0x1,%zmm0,0x20(%rsp)"), None);
+        assert_eq!(m("vextractf64x2 $0x1,%zmm0,0x20(%rsp)"), None);
+        // The SSE compares are no string instructions: they write no address register.
+        assert!(
+            !x86_effect("cmpss $0x1,0x8(%rsi),%xmm0")
+                .writes
+                .contains("rsi")
+        );
+        assert!(
+            x86_effect("cmpsb %es:(%rdi),%ds:(%rsi)")
+                .writes
+                .contains("rsi")
+        );
+        // A mask spill that the iteration reloads: one pair, no pair of the store with itself.
+        assert_eq!(
+            store_to_load(
+                &lines(&[
+                    "kmovw %k1,0x10(%rsp)",
+                    "kmovw 0x10(%rsp),%k2",
+                    "add $0x4,%rdi"
+                ]),
+                false
+            ),
+            [(0, 1)]
+        );
     }
 }

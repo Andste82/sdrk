@@ -1408,17 +1408,42 @@ pub fn simulate_block(text: &[String], triple: &str, cpu: &str) -> anyhow::Resul
         .write_all(source.as_bytes())?;
     let out = child.wait_with_output()?;
     if !out.status.success() {
-        bail!(
-            "llvm-mca rejected the block: {}",
-            String::from_utf8_lossy(&out.stderr)
-                .lines()
-                .next()
-                .unwrap_or_default()
-        );
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        let reason = stderr.lines().next().unwrap_or_default();
+        // The refusals of the patch (`-store-to-load: ...`); an `llvm-mca` without the patch
+        // names the option as unknown, which the probes of `cycle_results` report.
+        if reason.contains("-store-to-load:") || reason.contains("-store-to-load cannot") {
+            return Err(PairsRefused(format!(
+                "{reason}\n  the block (from line {first_line}):\n    {}",
+                text.join("\n    ")
+            ))
+            .into());
+        }
+        bail!("llvm-mca rejected the block: {reason}");
     }
     parse_mca(&String::from_utf8_lossy(&out.stdout))
         .ok_or_else(|| anyhow!("no summary in the output of llvm-mca"))
 }
+
+/// `llvm-mca` refused the store-to-load pairs of [`crate::memdep::store_to_load`]: a line the
+/// pairing takes for a store or a load is none for the simulation. This is a fault of the
+/// pairing, not of the unit, and fails the measurement: the unit must not be dropped from the
+/// simulation and its instructions extrapolated.
+#[derive(Debug)]
+pub struct PairsRefused(String);
+
+impl std::fmt::Display for PairsRefused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "llvm-mca refused the store-to-load pairs of xtask/src/memdep.rs (fix the access \
+             of the instruction there): {}",
+            self.0
+        )
+    }
+}
+
+impl std::error::Error for PairsRefused {}
 
 /// Simulates a loop path on `cpu`. On the models of [`MOVE_CHECK_MODELS`] a path with register
 /// moves is simulated twice: as compiled and with the moves written as `lea` (general
@@ -1507,7 +1532,8 @@ pub struct Simulation {
 /// Simulates the hot units of a profile on `cpu` and weights them by their executions.
 ///
 /// # Errors
-/// `llvm-mca` cannot run, or no unit could be simulated.
+/// `llvm-mca` cannot run, refuses the store-to-load pairs of a unit ([`PairsRefused`]), or no
+/// unit could be simulated.
 pub fn simulate(
     profile: &Profile,
     samples: u64,
@@ -1564,7 +1590,22 @@ pub fn simulate(
                 port += u.weight * t.port_bound;
                 simulated += 1;
             }
-            Err(e) => rejected.push(format!("{:#x}: {e:#}", u.address)),
+            Err(e) if e.downcast_ref::<PairsRefused>().is_some() => {
+                return Err(e.context(format!(
+                    "{} on {cpu}: the unit at {:#x}",
+                    profile.mode.name(),
+                    u.address
+                )));
+            }
+            Err(e) => {
+                eprintln!(
+                    "mca {cpu} {}: llvm-mca rejected the unit at {:#x}, its instructions are \
+                     extrapolated: {e:#}",
+                    profile.mode.name(),
+                    u.address
+                );
+                rejected.push(format!("{:#x}: {e:#}", u.address));
+            }
         }
     }
     if covered <= 0.0 {

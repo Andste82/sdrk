@@ -408,9 +408,12 @@ const IN_PLACE_PROBE: &str =
 /// A spill that the iteration reloads at once (D3700, the loop of `rotate_cq15` at `avx2`):
 /// the load reads the store before it, and the rest of the iteration (three multiplies, a
 /// store through a moving pointer) does not feed the next spill, so the iterations overlap
-/// and the loop takes 2.012 cycles on `znver3`, 1.532 on `alderlake`. A build whose paired store
-/// waits in order behind the older stores waits for the last store of the iteration before,
-/// that is for the whole chain: about 18 cycles.
+/// and the loop takes 2.012 cycles on `znver3`, 1.532 on `alderlake`: its port bound (`Block
+/// RThroughput`), 2.0 on `znver3`, whose one pipe for the data of vector stores (`Zn3FPSt`)
+/// takes both stores, and 1.5 on `alderlake`. A build whose paired store waits in order behind
+/// the older stores waits for the last store of the iteration before, that is for the whole
+/// chain: about 18 cycles. The probe has no lower bound: without the pairs the loop takes the
+/// same; a missing pairing is what the three chain probes detect.
 const SPILL_PROBE: &str = "vmovss %xmm1, (%rsp)\nvmovss (%rsp), %xmm0\nvmulss %xmm2, %xmm0, %xmm0\nvmulss %xmm2, %xmm0, %xmm0\nvmulss %xmm2, %xmm0, %xmm0\nvmovss %xmm0, (%rdi)\naddq $4, %rdi\n";
 
 /// The checks of the corrected `llvm-mca`.

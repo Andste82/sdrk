@@ -11,7 +11,8 @@
 //!
 //! **No foreign reference (A of issue #203).** Every kernel entry and level whose comparison is
 //! our own code (`comparison_kind` not `library`), so that the measurement order (D32, D2764)
-//! gives it no status. Kernels only ([`crate::bench::is_kernel_entry`]): blocks, composites,
+//! gives it no status, unless the foreign opponent of its `_scalar` entry judges it (check B,
+//! D3720). Kernels only ([`crate::bench::is_kernel_entry`]): blocks, composites,
 //! protocol coders and the workloads of own-kernel comparisons (`halfband_ref_*`) are left out.
 //! `avx2-runtime` is left out as well: it is judged through the library of its `avx2` record.
 #![allow(clippy::print_stdout)]
@@ -157,7 +158,9 @@ pub fn simd_shares(pairs: &[Pair], kernel: &dyn Fn(&str) -> bool) -> Vec<Share> 
 }
 
 /// The kernel entries (as `kernel` accepts them) whose comparison is not a foreign library, with
-/// their levels in plan order; `avx2-runtime` and records without a simulation are left out.
+/// their levels in plan order; `avx2-runtime` and records without a simulation are left out, and
+/// so are the SIMD entries judged against the foreign opponent of their `_scalar` entry (check B,
+/// D3720).
 #[must_use]
 pub fn without_library(
     results: &Results,
@@ -174,7 +177,10 @@ pub fn without_library(
     for (level, rows) in results {
         for (entry, r) in rows {
             if let Some(r) = r {
-                add(entry, level, r.comparison_kind);
+                // Judged against the foreign opponent of its `_scalar` entry (check B, D3720).
+                let kind = crate::cycle_gate::scalar_opponent(results, None, level, entry, r)
+                    .map_or(r.comparison_kind, |s| s.comparison_kind);
+                add(entry, level, kind);
             }
         }
     }
@@ -412,7 +418,8 @@ mod tests {
         assert_eq!(
             got,
             [
-                ("k", vec!["sse2", "avx2", "neon"]),
+                // At `sse2` the library of `k_scalar` judges `k` (check B, D3720).
+                ("k", vec!["avx2", "neon"]),
                 ("q", vec!["simd128"]),
                 ("q_scalar", vec!["simd128"]),
             ]

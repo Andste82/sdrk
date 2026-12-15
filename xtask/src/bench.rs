@@ -1584,6 +1584,29 @@ pub fn comparisons(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, Vec<Refer
     (gate, extras)
 }
 
+/// The comparison that judges `spec` at `plan`'s level, and the entry whose records hold its
+/// cycles (check B, D3720): the judged comparison of [`comparisons`] and `spec` itself, except
+/// for a SIMD entry whose judged comparison is our own scalar while its `<kernel>_scalar` entry
+/// at the level is judged against a foreign library. There that library judges the SIMD entry
+/// too, with the figures of the `_scalar` entry's record: the measurement binary of the level
+/// runs the same opponent code on the same workload for both entries (the SIMD entry's record
+/// keeps its comparison with our scalar, the side of rule 12). A level with a baseline is not
+/// resolved here: its entries are judged through the baseline level (D2764).
+#[must_use]
+pub fn judged_comparison(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, KernelSpec) {
+    let (gate, _) = comparisons(plan, spec);
+    if gate != Reference::Scalar || spec.family.is_scalar_entry() {
+        return (gate, *spec);
+    }
+    let scalar = format!("{}_scalar", spec.name);
+    KERNELS
+        .iter()
+        .find(|s| s.name == scalar && s.family.is_scalar_entry() && measured(plan, s))
+        .map(|s| (comparisons(plan, s).0, *s))
+        .filter(|(lib, _)| lib.kind() == ComparisonKind::Library)
+        .unwrap_or((gate, *spec))
+}
+
 /// The entries whose VOLK function runs a `generic` protokernel in VOLK's machine of `sse2`
 /// (`VOLK_SSE2_CONFIG`: the int8 conversions start at SSE4.1, the complex product and the complex
 /// dot product at SSE3, the base-2 logarithm at SSE4.1): at `sse2` KFR's element-wise expressions
@@ -4936,6 +4959,93 @@ mod tests {
             }
             assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
         }
+    }
+
+    #[test]
+    fn check_b_takes_the_foreign_opponent_of_the_scalar_entry_where_ours_is_the_comparison() {
+        // D3720: the SIMD entries whose judged comparison is our own scalar while their
+        // `_scalar` entry at the level has a foreign opponent, by level.
+        const EVERY_LEVEL: [&str; 33] = [
+            "am_mod",
+            "am_mod_cq15",
+            "biquad_cq15",
+            "biquad_real_q15",
+            "costas",
+            "costas_qam1024",
+            "costas_qam16",
+            "costas_qam256",
+            "costas_qam64",
+            "dot_cq15",
+            "dot_real_q15",
+            "equalize_qam1024",
+            "equalize_qam256",
+            "fir_cq15",
+            "fir_decimate_cq15",
+            "fir_interpolate_cq15",
+            "fir_interpolate_real_q15",
+            "fm_mod_cq15",
+            "halfband_decimate_cq15",
+            "halfband_decimate_real_q15",
+            "mag_sq_q15",
+            "mul_cq15",
+            "mul_real_q15",
+            "oscillate_cq15",
+            "power_db_q15",
+            "quad_demod_cq15",
+            "resample_cq15",
+            "resample_real_q15",
+            "rotate_cq15",
+            "scale_cq15",
+            "stereo_matrix_cq15",
+            "symbol_sync",
+            "window_cq15",
+        ];
+        const SIMD128_ONLY: [&str; 4] =
+            ["equalize", "equalize_qam16", "equalize_qam64", "oscillate"];
+        for plan in PLANS
+            .iter()
+            .filter(|p| p.role == LevelRole::Simd && p.baseline.is_none())
+        {
+            let mut resolved = Vec::new();
+            for spec in KERNELS.iter().filter(|s| measured(plan, s)) {
+                let (gate, opponent) = judged_comparison(plan, spec);
+                let (own, _) = comparisons(plan, spec);
+                if opponent.name == spec.name {
+                    assert_eq!(gate, own, "{} at {}", spec.name, plan.level);
+                    continue;
+                }
+                // The opponent is the judged library of the `_scalar` entry at the level.
+                assert_eq!(own, Reference::Scalar, "{} at {}", spec.name, plan.level);
+                assert_eq!(opponent.name, format!("{}_scalar", spec.name));
+                assert!(opponent.family.is_scalar_entry());
+                assert_eq!(gate, comparisons(plan, &opponent).0);
+                assert_eq!(gate.kind(), ComparisonKind::Library);
+                resolved.push(spec.name);
+            }
+            resolved.sort_unstable();
+            let mut want: Vec<&str> = EVERY_LEVEL.to_vec();
+            if plan.refs == "wasm32" {
+                want.extend(SIMD128_ONLY);
+            }
+            want.sort_unstable();
+            assert_eq!(resolved, want, "{}", plan.level);
+        }
+        // A level with a baseline is judged through the baseline (D2764), and a scalar entry
+        // keeps its own comparison.
+        let rt = PLANS.iter().find(|p| p.baseline.is_some()).unwrap();
+        let biquad = KERNELS.iter().find(|s| s.name == "biquad_cq15").unwrap();
+        assert!(matches!(
+            judged_comparison(rt, biquad).0,
+            Reference::OwnLevel(_)
+        ));
+        let scalar = KERNELS
+            .iter()
+            .find(|s| s.name == "biquad_cq15_scalar")
+            .unwrap();
+        assert_eq!(
+            judged_comparison(&PLANS[0], scalar),
+            (Reference::Cmsis, *scalar)
+        );
     }
 
     #[test]

@@ -348,6 +348,41 @@ class PageTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("page simd128 mag: data-unequal", out)
 
+    def test_check_b_shows_and_checks_the_opponent_of_the_scalar_entry(self):
+        # D3720: `dot_cq15` compares with our scalar, `dot_cq15_scalar` with CMSIS-DSP: the row of
+        # the SIMD entry shows CMSIS-DSP's cycles and SNR of the `_scalar` record, judged, and its
+        # ratio's tooltip keeps the comparison with our own scalar (rule 12).
+        cycles, wasm, limits = fixture()
+        cycles["levels"]["avx2"]["entries"].update({
+            "dot_cq15": record(0.5, 1.0, "sdrk scalar", snr=(82.0, 82.0), kind="own_scalar"),
+            "dot_cq15_scalar": record(1.0, 4.0, "CMSIS-DSP 1.18.0 arm_dot_prod_q15, generic C (-O3, avx2)",
+                                      snr=(82.0, 80.0))})
+        limits["dot_cq15"] = {"avx2": {"status": "release", "unequal": "CMSIS-DSP's generic C"}}
+        limits["dot_cq15_scalar"] = {"avx2": {"status": "info", "info_reason": "x"}}
+        repo = os.path.join(self.tmp.name, "repo-b")
+        page = os.path.join(self.tmp.name, "page-b.html")
+        write_repo(repo, cycles, wasm, limits)
+        with contextlib.redirect_stderr(io.StringIO()):
+            cp.main(["--repo", repo, page])
+        code, out = verify(repo, page)
+        self.assertEqual(code, 0, out)
+        with open(page, encoding="utf-8") as fh:
+            html = fh.read()
+        row = re.search(r'<tr class="[^"]*" data-level="avx2"[^>]*data-entry="dot_cq15"[^>]*>.*?</tr>', html).group(0)
+        c = re.findall(r"<td[^>]*>(.*?)</td>", row)
+        self.assertEqual(c[2], "0.50 / 0.50")
+        self.assertEqual(c[3], "4.00 / 4.00")
+        self.assertEqual(c[4], '<span class="v t-g">0.125</span> / <span class="v t-g">0.125</span>')
+        self.assertEqual(c[7], "CMSIS-DSP 1.18.0 arm_dot_prod_q15 (avx2)")
+        self.assertIn('data-judged="1"', row)
+        self.assertIn('title="SIMD / own scalar 0.50 / 0.50 (information)"', row)
+        # A page that shows our own scalar as the opponent of the row is a difference.
+        with open(page, "w", encoding="utf-8") as fh:
+            fh.write(html.replace(row, row.replace(">4.00 / 4.00<", ">1.00 / 1.00<")))
+        code, out = verify(repo, page)
+        self.assertEqual(code, 1)
+        self.assertIn("page avx2 dot_cq15: cycles opponent", out)
+
     def test_the_notes_list_only_the_real_gaps(self):
         notes = self.html.split('<ul id="notes"')[1].split("</ul>")[0]
         self.assertIn("<code>avx2</code> <code>mul</code>: not simulated: the run failed", notes)

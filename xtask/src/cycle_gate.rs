@@ -99,7 +99,8 @@ use serde_json::Value;
 
 use crate::bench::{
     ComparisonKind, KERNELS, KernelSpec, LevelPlan, PLANS, Reference, SimdLevel, comparisons,
-    measured_level, reference_level, volk_functions_of, volk_protokernel, volk_protokernel_level,
+    judged_comparison, measured_level, reference_level, volk_functions_of, volk_protokernel,
+    volk_protokernel_level,
 };
 use crate::count::{Caps, Limits, Status};
 use crate::scan::Finding;
@@ -1447,41 +1448,107 @@ pub struct Gate {
 /// # Errors
 /// The two records are simulated on other core models.
 pub fn against_library(rt: &Record, avx2: &Record) -> Result<Record, String> {
-    let model = |ours: &Model, lib: &Model| {
-        if ours.cpu == lib.cpu {
+    with_comparison_of(rt, avx2).map_err(|(lib, ours)| {
+        format!(
+            "the `{RUNTIME_LIBRARY_LEVEL}` record with the library's cycles is simulated on `{lib}`, the `{RUNTIME_LEVEL}` record on `{ours}`"
+        )
+    })
+}
+
+/// The record of a SIMD entry `simd` against the foreign opponent of its `_scalar` entry at the
+/// same level (check B, D3720): our cycles and SNR of `simd`, the opponent's of `scalar`, the
+/// record of `<entry>_scalar`, whose comparison the measurement binary of the level runs on the
+/// same workload as for the SIMD entry. The comparison of `simd` with our own scalar is the
+/// side of rule 12 (D321) and is not used here.
+///
+/// # Errors
+/// The two records are simulated on other core models.
+pub fn against_scalar_opponent(simd: &Record, scalar: &Record) -> Result<Record, String> {
+    with_comparison_of(simd, scalar).map_err(|(lib, ours)| {
+        format!(
+            "the `_scalar` record with the opponent's cycles is simulated on `{lib}`, the SIMD record on `{ours}`"
+        )
+    })
+}
+
+/// `ours`'s side with the comparison of `lib` (its name, kind, cycles and SNR); `Err` with the
+/// two CPUs where the models differ.
+fn with_comparison_of(ours: &Record, lib: &Record) -> Result<Record, (String, String)> {
+    let model = |o: &Model, l: &Model| {
+        if o.cpu == l.cpu {
             Ok(Model {
-                cpu: ours.cpu.clone(),
-                ours: ours.ours,
-                comparison: lib.comparison,
-                ratio: ours.ours / lib.comparison,
+                cpu: o.cpu.clone(),
+                ours: o.ours,
+                comparison: l.comparison,
+                ratio: o.ours / l.comparison,
             })
         } else {
-            Err(format!(
-                "the `{RUNTIME_LIBRARY_LEVEL}` record with the library's cycles is simulated on `{}`, the `{RUNTIME_LEVEL}` record on `{}`",
-                lib.cpu, ours.cpu
-            ))
+            Err((l.cpu.clone(), o.cpu.clone()))
         }
     };
     Ok(Record {
-        file: rt.file.clone(),
-        compared_with: avx2.compared_with.clone(),
-        comparison_kind: avx2.comparison_kind,
+        file: ours.file.clone(),
+        compared_with: lib.compared_with.clone(),
+        comparison_kind: lib.comparison_kind,
         judged_against: None,
-        reference: model(&rt.reference, &avx2.reference)?,
-        counter: model(&rt.counter, &avx2.counter)?,
-        snr: rt.snr.zip(avx2.snr).map(|(ours, lib)| Snr {
-            ours: ours.ours,
-            comparison: lib.comparison,
+        reference: model(&ours.reference, &lib.reference)?,
+        counter: model(&ours.counter, &lib.counter)?,
+        snr: ours.snr.zip(lib.snr).map(|(o, l)| Snr {
+            ours: o.ours,
+            comparison: l.comparison,
         }),
     })
 }
 
+/// The record of `<entry>_scalar` at `level` whose foreign opponent judges the SIMD record `r`
+/// of `entry` (check B, D3720): where `r` compares with our own scalar and the `_scalar` record
+/// with a foreign library; taken from `results`, else from `committed`. `None` otherwise.
+#[must_use]
+pub fn scalar_opponent<'a>(
+    results: &'a Results,
+    committed: Option<&'a Results>,
+    level: &str,
+    entry: &str,
+    r: &Record,
+) -> Option<&'a Record> {
+    if entry.ends_with(SCALAR) || r.comparison_kind != Some(ComparisonKind::OwnScalar) {
+        return None;
+    }
+    let name = format!("{entry}{SCALAR}");
+    [Some(results), committed]
+        .into_iter()
+        .flatten()
+        .find_map(|res| res.get(level)?.get(&name)?.as_ref())
+        .filter(|s| s.comparison_kind == Some(ComparisonKind::Library))
+}
+
+/// `r` of `entry` at `level` as check B judges it: against the opponent of its `_scalar` entry
+/// where [`scalar_opponent`] gives one, else `r` itself.
+fn through_scalar(
+    results: &Results,
+    committed: Option<&Results>,
+    level: &str,
+    entry: &str,
+    r: &Record,
+) -> Result<Record, String> {
+    match scalar_opponent(results, committed, level, entry, r) {
+        Some(s) => against_scalar_opponent(r, s),
+        None => Ok(r.clone()),
+    }
+}
+
 /// The record that the release gate judges for `entry` at `level`: `r` itself, or at
 /// `avx2-runtime` the record against the library of the `avx2` record (from `results`, else
-/// from `committed`), D2764. `Err` says why there is none; `None` for an `info` entry without
+/// from `committed`), D2764; a SIMD record compared with our own scalar whose `_scalar` entry
+/// has a foreign opponent is judged against that opponent ([`scalar_opponent`], check B, D3720),
+/// at `avx2-runtime` through the `avx2` record judged so. `Err` says why there is none; `None` for an `info` entry without
 /// one (it is not judged). A judged `avx2-runtime` entry needs a library at `avx2` and a judged
 /// status there (`info` at `avx2` is `info` at `avx2-runtime`, D2765), and its record must name
 /// that library in `judged_against` (D2767).
+#[allow(
+    clippy::large_stack_frames,
+    reason = "the judged records are built in place; xtask is a host tool"
+)]
 fn judged_record(
     results: &Results,
     committed: Option<&Results>,
@@ -1493,14 +1560,14 @@ fn judged_record(
     let limit = limits.get(entry, level);
     // Not listed: `judge_record` reports the missing entry.
     let (true, Some(limit)) = (level == RUNTIME_LEVEL, limit) else {
-        return Ok(Some(r.clone()));
+        return through_scalar(results, committed, level, entry, r).map(Some);
     };
     let judged = limit.status != Status::Info;
-    let avx2 = [Some(results), committed]
+    let measured = [Some(results), committed]
         .into_iter()
         .flatten()
         .find_map(|res| res.get(RUNTIME_LIBRARY_LEVEL)?.get(entry)?.as_ref());
-    let Some(avx2) = avx2 else {
+    let Some(measured) = measured else {
         return if judged {
             Err(format!(
                 "no simulated `{RUNTIME_LIBRARY_LEVEL}` record of the entry, whose library comparison judges `{RUNTIME_LEVEL}` (D2764)"
@@ -1509,6 +1576,9 @@ fn judged_record(
             Ok(None)
         };
     };
+    // The `avx2` record as check B judges it: against the opponent of its `_scalar` entry where
+    // it compares with our own scalar (D3720).
+    let avx2 = &through_scalar(results, committed, RUNTIME_LIBRARY_LEVEL, entry, measured)?;
     if judged {
         if let Some(why) = own_comparison(avx2) {
             return Err(format!(
@@ -1524,19 +1594,24 @@ fn judged_record(
                 base.map_or("not listed", |s| status_name(s))
             ));
         }
+        // The record names the comparison of the `avx2` record as measured: the library, or
+        // our scalar where check B takes the opponent of the `_scalar` entry (D3720).
         match &r.judged_against {
-            Some((name, Some(ComparisonKind::Library))) if *name == avx2.compared_with => {}
+            Some((name, kind))
+                if *name == measured.compared_with
+                    && *kind == measured.comparison_kind
+                    && kind.is_some() => {}
             Some((name, kind)) => {
                 return Err(format!(
                     "the record names `{name}` ({}) as the comparison it is judged against, the `{RUNTIME_LIBRARY_LEVEL}` record `{}`: measure it again (D2767)",
                     kind.map_or("no `comparison_kind`", ComparisonKind::name),
-                    avx2.compared_with
+                    measured.compared_with
                 ));
             }
             None => {
                 return Err(format!(
                     "the record does not name the library it is judged against (`judged_against`, the `{RUNTIME_LIBRARY_LEVEL}` record `{}`), so it reads as a comparison with our own build (D2767)",
-                    avx2.compared_with
+                    measured.compared_with
                 ));
             }
         }
@@ -1647,8 +1722,10 @@ pub fn judge_release(
 
 /// The static check of the measurement plan against `benches/limits.json`, independent of any
 /// results (D2767): for every level of [`PLANS`] and every entry of [`KERNELS`] measured there,
-/// a `release` or `dev` entry whose judged comparison ([`comparisons`]) is our own code (our
-/// scalar, our build of another level, our kernel) is a finding. A level with a baseline
+/// a `release` or `dev` entry whose judged comparison ([`judged_comparison`]: that of
+/// [`comparisons`], or for a SIMD entry compared with our scalar the foreign opponent of its
+/// `_scalar` entry, check B, D3720) is our own code (our scalar, our build of another level, our
+/// kernel) is a finding. A level with a baseline
 /// (`avx2-runtime`) is judged against the library of the baseline level's record (D2764): there
 /// the baseline level's judged comparison must be a library and the entry must be judged at
 /// the baseline level as well (an entry that is `info` at `avx2` is `info` at `avx2-runtime`,
@@ -1681,7 +1758,7 @@ pub fn check_comparisons(limits: &Limits) -> Vec<Finding> {
                 });
             };
             let Some(base) = plan.baseline else {
-                let (gate, _) = comparisons(plan, spec);
+                let (gate, _) = judged_comparison(plan, spec);
                 if gate.kind().is_own() {
                     fail(format!(
                         "its judged comparison is our own code (`{}`)",
@@ -1697,7 +1774,7 @@ pub fn check_comparisons(limits: &Limits) -> Vec<Finding> {
                 fail(format!("the platform has no baseline level `{base}`"));
                 continue;
             };
-            let (lib, _) = comparisons(base_plan, spec);
+            let (lib, _) = judged_comparison(base_plan, spec);
             let base_status = limits.get(spec.name, base).map(|l| l.status);
             if lib.kind().is_own() {
                 fail(format!(
@@ -1756,8 +1833,10 @@ fn check_reference_levels_with(
             if limit.status == Status::Info {
                 continue;
             }
-            let (gate, _) = comparisons(judged_plan, spec);
-            let Some(built) = level_of(gate, judged_plan, spec) else {
+            // The opponent of the `_scalar` entry judges a SIMD entry compared with our scalar
+            // (check B, D3720); its build is that entry's.
+            let (gate, opponent) = judged_comparison(judged_plan, spec);
+            let Some(built) = level_of(gate, judged_plan, &opponent) else {
                 continue;
             };
             let measured = measured_level(plan, spec);
@@ -3283,6 +3362,193 @@ mod tests {
         assert_eq!((g.judged, g.findings.len()), (0, 0));
     }
 
+    /// `k` compared with our own scalar (`ours` on both models, the scalar at 1.0) and `k_scalar`
+    /// with the library `lib` (the scalar at 1.0, the library at 2.0) at `level`.
+    fn with_scalar_opponent(level: &str, ours: (f64, f64), lib: &str) -> Results {
+        results(
+            &[
+                ("k", ours.0, 1.0, ours.1, 1.0, OWN_SCALAR),
+                ("k_scalar", 1.0, 2.0, 1.0, 2.0, lib),
+            ],
+            level,
+        )
+    }
+
+    #[test]
+    fn check_b_judges_a_simd_entry_against_the_opponent_of_its_scalar_entry() {
+        // D3720: `k` compares with our scalar; the library of `k_scalar` at the level judges it,
+        // with the cycles and the SNR of the `_scalar` record.
+        let lim = |status: &str| {
+            limits_with(&format!(
+                r#""k": {{"sse2": {{"status": {}}}}}, "k_scalar": {{"sse2": {{"status": {INFO}}}}}"#,
+                quoted(status)
+            ))
+        };
+        // 0.5 / 0.5 of the scalar, 0.25 / 0.25 of the library: release at the goal.
+        let r = with_scalar_opponent("sse2", (0.5, 0.5), "a library");
+        let g = gate(&r, &lim("release"));
+        assert_eq!(
+            (g.judged, g.goal, g.findings.len()),
+            (1, 1, 0),
+            "{:?}",
+            g.findings
+        );
+        let mut r = r;
+        let judged = judged_record(
+            &r,
+            None,
+            &Limits::parse(&lim("release")).unwrap(),
+            "k",
+            "sse2",
+            r["sse2"]["k"].as_ref().unwrap(),
+        )
+        .unwrap()
+        .unwrap();
+        assert_eq!(judged.compared_with, "a library");
+        assert_eq!(judged.comparison_kind, Some(ComparisonKind::Library));
+        assert_eq!(
+            (judged.reference.comparison, judged.reference.ratio),
+            (2.0, 0.25)
+        );
+        // Above the release limit of the library on one model fails and names the library: 2.4
+        // of the scalar's 1.0 is 1.20 of the library's 2.0.
+        r = with_scalar_opponent("sse2", (2.4, 0.5), "a library");
+        let g = gate(&r, &lim("release"));
+        assert_eq!(g.findings.len(), 1, "{:?}", g.findings);
+        let msg = &g.findings[0].message;
+        assert!(
+            msg.contains("`k` at `sse2`")
+                && msg.contains("`a library`")
+                && msg.contains("1.20 / 0.25"),
+            "{msg}"
+        );
+        // `dev` with the dev limit and its waiver; `info` is not judged.
+        let dev = limits_with(&format!(
+            r#""k": {{"sse2": {{"status": "dev", "waiver": "not faster yet, open item I30-9"}}}}, "k_scalar": {{"sse2": {{"status": {INFO}}}}}"#
+        ));
+        let g = gate(&r, &dev);
+        assert_eq!((g.judged, g.findings.len()), (1, 0), "{:?}", g.findings);
+        assert_eq!(gate(&r, &lim("info")).judged, 0);
+        // The accuracy of the library comes from the `_scalar` record too.
+        let r = with_snr(
+            with_snr(
+                with_scalar_opponent("sse2", (0.5, 0.5), "a library"),
+                "sse2",
+                "k",
+                Some((80.0, 80.0)),
+            ),
+            "sse2",
+            "k_scalar",
+            Some((80.0, 90.0)),
+        );
+        let g = gate(&r, &lim("release"));
+        assert_eq!(g.findings.len(), 1, "{:?}", g.findings);
+        assert!(
+            g.findings[0].message.contains("90.0 dB"),
+            "{}",
+            g.findings[0].message
+        );
+        // Without a library at the `_scalar` entry the comparison stays our own scalar, which
+        // never gives a status (rule 7).
+        let r = with_scalar_opponent("sse2", (0.5, 0.5), OWN_SCALAR);
+        let g = gate(&r, &lim("release"));
+        assert_eq!(g.findings.len(), 1, "{:?}", g.findings);
+        // Check A is unchanged: the pair compares the SIMD entry with its scalar's own cycles.
+        let r = with_scalar_opponent("sse2", (1.2, 0.5), "a library");
+        let pair = pairs(&r);
+        assert_eq!(pair.len(), 1);
+        assert!(!pair[0].holds() && !pair[0].delegated(), "{pair:?}");
+    }
+
+    #[test]
+    fn check_b_judges_the_run_time_level_through_the_avx2_record_judged_against_the_scalar_opponent()
+     {
+        let lim = |rt: &str| {
+            limits_with(&format!(
+                r#""k": {{"avx2": {{"status": "release"}}, "avx2-runtime": {{"status": {}}}}}, "k_scalar": {{"avx2": {{"status": {INFO}}}, "avx2-runtime": {{"status": {INFO}}}}}"#,
+                quoted(rt)
+            ))
+        };
+        let mut r = with_scalar_opponent("avx2", (0.5, 0.5), "a library");
+        let mut rt = results(
+            &[
+                ("k", 2.1, 0.5, 0.6, 0.5, "ours at avx2"),
+                ("k_scalar", 1.0, 1.0, 1.0, 1.0, "ours at avx2"),
+            ],
+            RUNTIME_LEVEL,
+        );
+        let named = |rt: &mut Results, name: &str, kind| {
+            if let Some(Some(k)) = rt.get_mut(RUNTIME_LEVEL).and_then(|rows| rows.get_mut("k")) {
+                k.judged_against = Some((name.to_string(), kind));
+            }
+        };
+        // The record names the comparison of the `avx2` record as measured, our scalar.
+        named(&mut rt, OWN_SCALAR, Some(ComparisonKind::OwnScalar));
+        r.extend(rt.clone());
+        // 2.1 / 0.6 against the library's 2.0 / 2.0: 1.05 / 0.30, release.
+        let g = gate(&r, &lim("release"));
+        assert_eq!((g.judged, g.findings.len()), (2, 0), "{:?}", g.findings);
+        // A record that names another comparison fails, as before.
+        named(&mut rt, "a library", Some(ComparisonKind::Library));
+        r.extend(rt);
+        let g = gate(&r, &lim("release"));
+        assert_eq!(g.findings.len(), 1, "{:?}", g.findings);
+        assert!(
+            g.findings[0].message.contains("measure it again"),
+            "{}",
+            g.findings[0].message
+        );
+        // Without a library at `k_scalar` of `avx2` the entry is judged against our own code.
+        let mut r = with_scalar_opponent("avx2", (0.5, 0.5), OWN_SCALAR);
+        let mut rt = results(&[("k", 1.0, 0.5, 0.6, 0.5, "ours at avx2")], RUNTIME_LEVEL);
+        named(&mut rt, OWN_SCALAR, Some(ComparisonKind::OwnScalar));
+        r.extend(rt);
+        let g = gate(&r, &lim("release"));
+        assert!(
+            g.findings
+                .iter()
+                .any(|f| f.message.contains("`k` at `avx2-runtime`")
+                    && f.message.contains("judged against our own code")),
+            "{:?}",
+            g.findings
+        );
+    }
+
+    #[test]
+    fn check_b_requires_the_unequal_mark_where_the_scalar_opponent_is_portable_c() {
+        // `biquad_cq15` compares with our scalar; `biquad_cq15_scalar` with CMSIS-DSP's generic
+        // C, built as scalar code: judged, the SIMD entry is an unequal comparison (D3690, D3720).
+        let plan = PLANS.iter().find(|p| p.level == "sse2").unwrap();
+        let spec = KERNELS.iter().find(|s| s.name == "biquad_cq15").unwrap();
+        assert_eq!(comparisons(plan, spec).0, Reference::Scalar);
+        let (gate, opponent) = judged_comparison(plan, spec);
+        assert_eq!(
+            (gate, opponent.name),
+            (Reference::Cmsis, "biquad_cq15_scalar")
+        );
+        let text = limits_text(&[
+            ("biquad_cq15", "sse2", "release"),
+            ("biquad_cq15", "avx2", "release+unequal"),
+            ("biquad_cq15", "avx2-runtime", "release"),
+        ]);
+        let f = check_reference_levels(&Limits::parse(&text).unwrap());
+        let messages: Vec<&str> = f.iter().map(|f| f.message.as_str()).collect();
+        assert_eq!(f.len(), 2, "{messages:#?}");
+        for level in ["sse2", "avx2-runtime"] {
+            assert!(
+                messages.iter().any(|m| m
+                    .starts_with(&format!("`biquad_cq15` at `{level}` is `release`"))
+                    && m.contains("(`cmsis`) is built for `scalar`")),
+                "{level}: {messages:#?}"
+            );
+        }
+        // No status against our own code: the static check accepts the judged entries.
+        assert_eq!(
+            check_comparisons(&Limits::parse(&text).unwrap()),
+            Vec::new()
+        );
+    }
+
     #[test]
     fn the_run_time_level_takes_the_avx2_record_from_the_committed_results() {
         let l = limits_with(
@@ -3820,7 +4086,7 @@ mod tests {
         );
     }
 
-    /// The entry of the table at `level`, with its judged comparison.
+    /// The entry of the table at `level`, with its judged comparison (check B included, D3720).
     fn plan_entry(
         level: &str,
         pick: impl Fn(&crate::bench::KernelSpec, crate::bench::Reference) -> bool,
@@ -3828,7 +4094,7 @@ mod tests {
         let plan = PLANS.iter().find(|p| p.level == level).unwrap();
         KERNELS
             .iter()
-            .find(|s| s.family.measured_at(plan) && pick(s, comparisons(plan, s).0))
+            .find(|s| s.family.measured_at(plan) && pick(s, judged_comparison(plan, s).0))
             .unwrap()
             .name
     }

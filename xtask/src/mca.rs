@@ -44,6 +44,8 @@ use std::process::{Command, Stdio};
 
 use anyhow::{Context, anyhow, bail};
 
+use crate::memdep::Shape;
+
 /// The execution counts of a profile.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Counts {
@@ -1189,6 +1191,10 @@ pub struct Unit {
     /// Whether the unit is a path of a loop body (whole-loop mode), whose register moves are
     /// checked on [`MOVE_CHECK_MODELS`] ([`simulate_region`]).
     pub loop_path: bool,
+    /// Whether the unit repeats as a loop or is code outside every loop (whole-loop mode),
+    /// which decides the store-to-load pairs across its repetitions
+    /// ([`crate::memdep::Shape`]).
+    pub shape: Shape,
 }
 
 impl Unit {
@@ -1207,6 +1213,7 @@ impl Unit {
             text: b.text,
             label: "block".to_string(),
             loop_path: false,
+            shape: Shape::Loop,
         }
     }
 }
@@ -1265,6 +1272,7 @@ fn loop_units(object: &str, g: &Cfg) -> (Vec<Unit>, usize) {
                 weight: iterations * p.share,
                 text,
                 loop_path: true,
+                shape: Shape::Loop,
                 label: format!(
                     "loop {:#x} path {}/{n} ({:.1} %, blocks {})",
                     g.node(l.header).address,
@@ -1290,7 +1298,11 @@ fn loop_units(object: &str, g: &Cfg) -> (Vec<Unit>, usize) {
     let rest: Vec<usize> = (0..g.nodes.len())
         .filter(|i| !in_loop.contains(i))
         .collect();
-    out.extend(blocks_apart(object, g, &rest));
+    // Outside every loop: code that runs once per call, with no back edge to pair across.
+    out.extend(blocks_apart(object, g, &rest).into_iter().map(|u| Unit {
+        shape: Shape::Straight,
+        ..u
+    }));
     (out, count)
 }
 
@@ -1419,17 +1431,23 @@ pub fn parse_mca(summary: &str) -> Option<BlockTiming> {
     })
 }
 
-/// Simulates one block on `cpu`, its CET markers written as `nop` ([`cet_markers_as_nop`]),
-/// each load that reads what a store of the block wrote ordered after that store
-/// ([`crate::memdep::store_to_load`], `-store-to-load` of
-/// `assets/llvm-mca-23.1.1-sdrk-memdep.patch`).
+/// Simulates one block of `shape` on `cpu`, its CET markers written as `nop`
+/// ([`cet_markers_as_nop`]), each load that reads what a store of the block wrote ordered after
+/// that store ([`crate::memdep::store_to_load`], `-store-to-load` of
+/// `assets/llvm-mca-23.1.1-sdrk-memdep.patch`; across the repetitions only for a
+/// [`Shape::Loop`]).
 ///
 /// # Errors
 /// `llvm-mca` cannot run or rejects the block.
-pub fn simulate_block(text: &[String], triple: &str, cpu: &str) -> anyhow::Result<BlockTiming> {
+pub fn simulate_block(
+    text: &[String],
+    triple: &str,
+    cpu: &str,
+    shape: Shape,
+) -> anyhow::Result<BlockTiming> {
     use std::io::Write as _;
     let (text, _) = cet_markers_as_nop(text);
-    let pairs = crate::memdep::store_to_load(&text, triple.starts_with("aarch64"));
+    let pairs = crate::memdep::store_to_load(&text, triple.starts_with("aarch64"), shape);
     let mut source = if triple.starts_with("aarch64") {
         format!("{AARCH64_TARGET}:\n")
     } else {
@@ -1521,7 +1539,7 @@ pub fn simulate_region(
     triple: &str,
     cpu: &str,
 ) -> anyhow::Result<(BlockTiming, bool)> {
-    let compiled = simulate_block(text, triple, cpu)?;
+    let compiled = simulate_block(text, triple, cpu, Shape::Loop)?;
     if !MOVE_CHECK_MODELS.contains(&cpu) {
         return Ok((compiled, false));
     }
@@ -1529,7 +1547,7 @@ pub fn simulate_region(
     if moves == 0 {
         return Ok((compiled, false));
     }
-    let lea = simulate_block(&rewritten, triple, cpu)?;
+    let lea = simulate_block(&rewritten, triple, cpu, Shape::Loop)?;
     Ok(choose_move_form(compiled, lea, moves))
 }
 
@@ -1618,7 +1636,7 @@ pub fn simulate(
         let timing = if u.loop_path {
             simulate_region(&u.text, triple, cpu)
         } else {
-            simulate_block(&u.text, triple, cpu).map(|t| (t, false))
+            simulate_block(&u.text, triple, cpu, u.shape).map(|t| (t, false))
         };
         if std::env::var_os("SDRK_MCA_DEBUG").is_some() {
             eprintln!(
@@ -2081,6 +2099,13 @@ jcnd=6/7 0x10 0
             ]
         );
         assert!((units[0].weight - 52.0).abs() < 1e-9);
+        // The paths repeat as the loop; the prologue and the epilogue run once per call and
+        // keep no store-to-load pair across their repetitions.
+        let shapes: Vec<Shape> = units.iter().map(|u| u.shape).collect();
+        assert_eq!(
+            shapes,
+            [Shape::Loop, Shape::Loop, Shape::Straight, Shape::Straight]
+        );
     }
 
     #[test]
@@ -2162,6 +2187,8 @@ jcnd=6/7 0x10 0
         let (units, n) = loop_units("o", &g);
         assert_eq!(n, 0);
         assert!(units.iter().all(|u| u.label == "block"));
+        // Its blocks lie in a loop: they keep the pairs across the back edge.
+        assert!(units.iter().all(|u| u.shape == Shape::Loop));
         let executed: f64 = units.iter().map(Unit::executed).sum();
         assert!((executed - (10.0 * (64.0 + 32.0 + 64.0) + 64.0)).abs() < 1e-9);
     }
@@ -2329,8 +2356,8 @@ jcnd=6/7 0x10 0
         let without = with[1..].to_vec();
         for cpu in ["znver3", "znver4", "alderlake"] {
             // As compiled, `endbr64` would take about 51 (`znver3`) and 34 (`znver4`) cycles.
-            let a = simulate_block(&with, "x86_64", cpu)?;
-            let b = simulate_block(&without, "x86_64", cpu)?;
+            let a = simulate_block(&with, "x86_64", cpu, Shape::Loop)?;
+            let b = simulate_block(&without, "x86_64", cpu, Shape::Loop)?;
             assert!((a.cycles - b.cycles).abs() < 0.1, "{cpu}: {a:?} {b:?}");
         }
         Ok(())

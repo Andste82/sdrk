@@ -8,7 +8,9 @@
 //! store of the same loop wrote, from the text of the loop: a store and a later load of the same
 //! address expression whose address registers no instruction in between writes, within one
 //! iteration and across the back edge (the text is simulated as a loop that repeats back to
-//! back). `assets/llvm-mca-23.1.1-sdrk-memdep.patch` adds the option `-store-to-load` to
+//! back). Code outside every loop of the program ([`Shape::Straight`]) is repeated back to back
+//! only to time it: one call of it has no back edge, so its pairs stay within one repetition.
+//! `assets/llvm-mca-23.1.1-sdrk-memdep.patch` adds the option `-store-to-load` to
 //! `llvm-mca`, which orders exactly these loads after their stores, as `-noalias=false` orders a
 //! load after a store, and leaves every other load free.
 //!
@@ -59,14 +61,30 @@ struct Effect {
     barrier: bool,
 }
 
-/// The store-to-load dependencies of `text`, simulated as a loop: `(store, load)` pairs of
-/// positions in `text`, each load with the latest store before it (in the same iteration or the
-/// iteration before) that writes the same address expression while no instruction in between
-/// writes one of its address registers. A load has at most one store; an instruction that reads
-/// and writes its memory operand can be both, and its own store of the iteration before (the
-/// pair `(i, i)`). `aarch64` selects the syntax of `objdump` for AArch64, else x86-64 AT&T.
+/// What a simulated unit is in the program, which decides whether its loads read the stores of
+/// the repetition before. `llvm-mca` repeats every unit back to back.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Shape {
+    /// A loop body, or a block that stands for one (the per-block mode, a body simulated block
+    /// by block): the repetitions are the iterations, and a load reads the stores of the
+    /// iteration before across the back edge.
+    Loop,
+    /// Code outside every loop of the program (the whole-loop mode): it runs once per call,
+    /// and each call works on new data, separated from the call before by the caller's code;
+    /// the repetitions only time it. A load reads only the stores before it in the same
+    /// repetition.
+    Straight,
+}
+
+/// The store-to-load dependencies of `text`, simulated as a unit of `shape`: `(store, load)`
+/// pairs of positions in `text`, each load with the latest store before it (in the same
+/// iteration, or for a [`Shape::Loop`] in the iteration before) that writes the same address
+/// expression while no instruction in between writes one of its address registers. A load has
+/// at most one store; in a loop an instruction that reads and writes its memory operand can be
+/// both, and its own store of the iteration before (the pair `(i, i)`). `aarch64` selects the
+/// syntax of `objdump` for AArch64, else x86-64 AT&T.
 #[must_use]
-pub fn store_to_load(text: &[String], aarch64: bool) -> Vec<(usize, usize)> {
+pub fn store_to_load(text: &[String], aarch64: bool, shape: Shape) -> Vec<(usize, usize)> {
     let effects: Vec<Effect> = text
         .iter()
         .map(|t| {
@@ -83,9 +101,14 @@ pub fn store_to_load(text: &[String], aarch64: bool) -> Vec<(usize, usize)> {
         let Some(m) = load.memory.as_ref().filter(|m| m.access.loads()) else {
             continue;
         };
-        // Backwards from the load: the instructions before it in this iteration, then those
-        // after it in the iteration before, then the load itself in the iteration before.
-        for step in 1..=n {
+        // Backwards from the load: the instructions before it in this iteration, then in a
+        // loop those after it in the iteration before, then the load itself in the iteration
+        // before.
+        let reach = match shape {
+            Shape::Loop => n,
+            Shape::Straight => l,
+        };
+        for step in 1..=reach {
             let p = (l + n - step) % n;
             let Some(e) = effects.get(p) else { break };
             if let Some(s) = e.memory.as_ref()
@@ -589,9 +612,9 @@ mod tests {
             "add $0x8,%ecx",
             "test %r9d,%r9d",
         ]);
-        assert_eq!(store_to_load(&text, false), [(23, 5)]);
+        assert_eq!(store_to_load(&text, false, Shape::Loop), [(23, 5)]);
         assert_eq!(
-            store_to_load_arg(&store_to_load(&text, false), 1).as_deref(),
+            store_to_load_arg(&store_to_load(&text, false, Shape::Loop), 1).as_deref(),
             Some("-store-to-load=24:6")
         );
     }
@@ -605,7 +628,7 @@ mod tests {
             "vmovups %ymm0,(%rdi)",
             "add $0x20,%rdi",
         ]);
-        assert_eq!(store_to_load(&in_place, false), NONE);
+        assert_eq!(store_to_load(&in_place, false, Shape::Loop), NONE);
         // Input and output through other bases.
         let apart = lines(&[
             "vmovups (%rsi,%rax,1),%ymm0",
@@ -613,7 +636,7 @@ mod tests {
             "vmovups %ymm0,(%rdx,%rax,1)",
             "add $0x20,%rax",
         ]);
-        assert_eq!(store_to_load(&apart, false), NONE);
+        assert_eq!(store_to_load(&apart, false, Shape::Loop), NONE);
         assert_eq!(store_to_load_arg(&[], 1), None);
         let a64 = lines(&[
             "ldr q0, [x0, x8]",
@@ -621,9 +644,9 @@ mod tests {
             "str q0, [x0, x8]",
             "add x8, x8, #0x10",
         ]);
-        assert_eq!(store_to_load(&a64, true), NONE);
+        assert_eq!(store_to_load(&a64, true, Shape::Loop), NONE);
         let post_index = lines(&["ldr s0, [x0]", "fmul s0, s0, s1", "str s0, [x0], #4"]);
-        assert_eq!(store_to_load(&post_index, true), NONE);
+        assert_eq!(store_to_load(&post_index, true, Shape::Loop), NONE);
     }
 
     #[test]
@@ -636,37 +659,73 @@ mod tests {
             "movss 0x10(%rsp),%xmm2",
             "cmp %rsp,%rax",
         ]);
-        assert_eq!(store_to_load(&x86, false), [(2, 0), (2, 3)]);
+        assert_eq!(store_to_load(&x86, false, Shape::Loop), [(2, 0), (2, 3)]);
         let a64 = lines(&[
             "ldr s0, [x0, #8]",
             "fmul s0, s0, s1",
             "str s0, [x0, #8]",
             "subs x9, x9, #0x1",
         ]);
-        assert_eq!(store_to_load(&a64, true), [(2, 0)]);
+        assert_eq!(store_to_load(&a64, true, Shape::Loop), [(2, 0)]);
         // A read-modify-write depends on itself in the iteration before.
         let rmw = lines(&["addl $0x1,0x8(%rdi)", "add $0x4,%rsi"]);
-        assert_eq!(store_to_load(&rmw, false), [(0, 0)]);
+        assert_eq!(store_to_load(&rmw, false, Shape::Loop), [(0, 0)]);
         // The latest store counts.
         let two = lines(&["mov %eax,(%rdi)", "mov %ecx,(%rdi)", "mov (%rdi),%edx"]);
-        assert_eq!(store_to_load(&two, false), [(1, 2)]);
+        assert_eq!(store_to_load(&two, false, Shape::Loop), [(1, 2)]);
+    }
+
+    /// Code outside every loop runs once per call: a load at its top does not read the store at
+    /// its end (that would be the call before, on other data), a load after a store of the same
+    /// call does. The same text as a loop keeps the pair across the back edge.
+    #[test]
+    fn a_straight_block_has_no_pair_across_its_repetitions() {
+        let x86 = lines(&[
+            "movss 0x10(%rsp),%xmm0",
+            "mulss %xmm1,%xmm0",
+            "movss %xmm0,0x10(%rsp)",
+            "movss 0x10(%rsp),%xmm2",
+            "cmp %rsp,%rax",
+        ]);
+        assert_eq!(store_to_load(&x86, false, Shape::Straight), [(2, 3)]);
+        assert_eq!(store_to_load(&x86, false, Shape::Loop), [(2, 0), (2, 3)]);
+        let a64 = lines(&[
+            "ldr s0, [x0, #8]",
+            "fmul s0, s0, s1",
+            "str s0, [x0, #8]",
+            "subs x9, x9, #0x1",
+        ]);
+        assert_eq!(store_to_load(&a64, true, Shape::Straight), NONE);
+        assert_eq!(store_to_load(&a64, true, Shape::Loop), [(2, 0)]);
+        // A read-modify-write does not read its own store of a call before.
+        let rmw = lines(&["addl $0x1,0x8(%rdi)", "add $0x4,%rsi"]);
+        assert_eq!(store_to_load(&rmw, false, Shape::Straight), NONE);
+        // The latest store before the load counts, as in a loop.
+        let two = lines(&[
+            "mov (%rdi),%edx",
+            "mov %eax,(%rdi)",
+            "mov %ecx,(%rdi)",
+            "mov (%rdi),%edx",
+        ]);
+        assert_eq!(store_to_load(&two, false, Shape::Straight), [(2, 3)]);
+        assert_eq!(store_to_load(&two, false, Shape::Loop), [(2, 0), (2, 3)]);
     }
 
     #[test]
     fn a_written_address_register_or_a_call_ends_the_search() {
         let x86 = lines(&["mov (%rdi),%eax", "mov %eax,(%rdi)", "mov 0x8(%rsi),%rdi"]);
-        assert_eq!(store_to_load(&x86, false), NONE);
+        assert_eq!(store_to_load(&x86, false, Shape::Loop), NONE);
         let partial = lines(&["mov (%rdi),%eax", "mov %eax,(%rdi)", "mov %cl,%dil"]);
-        assert_eq!(store_to_load(&partial, false), NONE);
+        assert_eq!(store_to_load(&partial, false, Shape::Loop), NONE);
         let call = lines(&["mov (%rbx),%eax", "mov %eax,(%rbx)", "call 0x1000"]);
-        assert_eq!(store_to_load(&call, false), NONE);
+        assert_eq!(store_to_load(&call, false, Shape::Loop), NONE);
         let a64 = lines(&["ldr w1, [x0]", "str w1, [x0]", "ldr x0, [x2]"]);
-        assert_eq!(store_to_load(&a64, true), NONE);
+        assert_eq!(store_to_load(&a64, true, Shape::Loop), NONE);
         // A compare reads its operands only; an address relative to %rip is not followed.
         let cmp = lines(&["mov (%rdi),%eax", "mov %eax,(%rdi)", "cmp %rsi,%rdi"]);
-        assert_eq!(store_to_load(&cmp, false), [(1, 0)]);
+        assert_eq!(store_to_load(&cmp, false, Shape::Loop), [(1, 0)]);
         let rip = lines(&["mov 0x10(%rip),%eax", "mov %eax,0x10(%rip)"]);
-        assert_eq!(store_to_load(&rip, false), NONE);
+        assert_eq!(store_to_load(&rip, false, Shape::Loop), NONE);
     }
 
     #[test]
@@ -792,7 +851,8 @@ mod tests {
                     "kmovw 0x10(%rsp),%k2",
                     "add $0x4,%rdi"
                 ]),
-                false
+                false,
+                Shape::Loop
             ),
             [(0, 1)]
         );

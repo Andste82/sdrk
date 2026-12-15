@@ -17,7 +17,9 @@ with our own code (`comparison_kind` other than `library`: our scalar, our build
 our kernel) is marked `own (information)` in the comparison column and is never `release` or `dev`
 (D2764, D2767): such a row, a simulated row without an entry in `benches/limits.json` and a record
 without `comparison_kind` fail the generation. An entry that could not be simulated is listed below
-its table with its note. Only the ratios mean something (D33, D68); the absolute cycles are no
+its table with its note, and so is an entry with units that `llvm-mca` rejected (`extrapolated` in
+the record, D3736): the share of the executed instructions of each side that is extrapolated at the
+cycles per instruction of the simulated units, on both models, and the reasons of `llvm-mca`. Only the ratios mean something (D33, D68); the absolute cycles are no
 hardware figures.
 
 The table of `avx2-runtime` compares, like every level, with the reference library (D2764): our
@@ -186,6 +188,26 @@ def against_library(v, lib):
     return out
 
 
+def extrapolated(v, comparison, ref_cpu, cnt_cpu):
+    """The note on the units that `llvm-mca` rejected in the record `v` (ours) and `comparison`
+    (the record that holds the comparison: `v`, or the `avx2` record at `avx2-runtime`), or None
+    when every unit was simulated (D3736)."""
+    parts, reasons = [], set()
+    for label, rec, key in (("ours", v, "ours"), ("comparison", comparison, "comparison")):
+        shares = []
+        for model in ("reference_model", "counter_model"):
+            e = (rec or {}).get(model, {}).get(key, {}).get("extrapolated")
+            shares.append(e["share"] if e else 0.0)
+            if e:
+                reasons.update(e["reasons"])
+        if any(shares):
+            parts.append(f"{label} {shares[0] * 100:.2f} % / {shares[1] * 100:.2f} %")
+    if not parts:
+        return None
+    return (f"units that `llvm-mca` rejects, extrapolated: {', '.join(parts)} of the executed instructions "
+            f"(`{ref_cpu}` / `{cnt_cpu}`); {'; '.join(sorted(reasons))}")
+
+
 def render(platform, level, lv, limits, library=None):
     """The text lines of one level of a results document; None when it has no entry. `library`
     (the entries of the `avx2` level) makes the table of `avx2-runtime` (D2764). The status comes
@@ -212,13 +234,16 @@ def render(platform, level, lv, limits, library=None):
             f"| comparison {cnt_cpu} (cycles/sample) | ratio {cnt_cpu} (ours/comparison) "
             f"| SNR (dB, ours / comparison) |{extra_head} status | comparison |",
             f"| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |{extra_rule} --- | --- |"]
-    failed, skipped = [], []
+    failed, skipped, rejected = [], [], []
     for name in sorted(entries, key=order):
         v = entries[name]
         if "reference_model" not in v:
             note = v.get("note") or "not simulated"
             (skipped if note.startswith(NOT_MEASURED) else failed).append((name, note))
             continue
+        note = extrapolated(v, library.get(name) if runtime else v, ref_cpu, cnt_cpu)
+        if note:
+            rejected.append((name, note))
         extra = ""
         if runtime:
             own = f"{fmt(v['reference_model']['ratio'])} / {fmt(v['counter_model']['ratio'])}"
@@ -243,7 +268,9 @@ def render(platform, level, lv, limits, library=None):
         out.append(f"- `{name}`: {note}.")
     if skipped:
         out.append("- Not measured at this level: " + ", ".join(f"`{n}`" for n, _ in skipped) + ".")
-    if failed or skipped:
+    for name, note in rejected:
+        out.append(f"- `{name}`: {note}.")
+    if failed or skipped or rejected:
         out.append("")
     return out
 

@@ -492,6 +492,7 @@ fn simulation_json(s: &crate::mca::Simulation) -> Value {
         "loops": s.loops,
         "moves_as_lea": s.moves_as_lea,
         "rejected_blocks": s.rejected,
+        "rejected_share": s.rejected_share,
     })
 }
 

@@ -79,6 +79,18 @@ class GenerateTest(unittest.TestCase):
         self.assertIn("- `broken`: not simulated: the run failed.", text)
         self.assertIn("- Not measured at this level: `airspy`.", text)
 
+    def test_extrapolated_units_are_listed_below_the_table(self):
+        mops = "instruction requires: mops (`cpyfp [x0]!, [x1]!, x2!`)"
+        rec = record(3.0, 4.0)
+        rec["reference_model"]["comparison"]["extrapolated"] = {"units": 2, "share": 0.0125, "reasons": [mops]}
+        rec["counter_model"]["comparison"]["extrapolated"] = {"units": 1, "share": 0.005, "reasons": [mops]}
+        docs = {"x86_64-avx512": results({"mag_sq": rec, "dot": record(1.0, 2.0)})}
+        text = ct.block(docs, limits_for(docs))
+        self.assertEqual(rows(text), ["mag_sq", "dot"])
+        self.assertIn("- `mag_sq`: units that `llvm-mca` rejects, extrapolated: comparison 1.25 % / 0.50 % of the "
+                      "executed instructions (`znver4` / `sapphirerapids`); " + mops + ".", text)
+        self.assertNotIn("- `dot`", text)
+
     def test_an_accuracy_trade_is_marked_and_a_record_without_snr_shows_a_dash(self):
         entries = {"mul_real_q15_scalar": record(1.3, 1.0, snr=(91.62, 85.59)), "mag_sq": record(1.0, 1.0)}
         del entries["mag_sq"]["snr_db"]

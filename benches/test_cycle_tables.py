@@ -139,6 +139,41 @@ class GenerateTest(unittest.TestCase):
         self.assertIn("| `agc` | 13.00 | 36.00 | 0.36 | 13.00 | 36.00 | 0.36 | 119.8 / 118.9 | release | GNU Radio agc_cc |",
                       avx2_part)
 
+    def test_check_b_judges_a_simd_entry_against_the_opponent_of_its_scalar_entry(self):
+        # D3720: `dot_cq15` compares with our scalar, `dot_cq15_scalar` with CMSIS-DSP: the table
+        # shows the SIMD entry against CMSIS-DSP's cycles and SNR of the `_scalar` record; an entry
+        # whose `_scalar` has no library keeps its own comparison.
+        avx2 = results({"dot_cq15": record(0.3, 1.0, "sdrk scalar", (82.2, 82.2)),
+                        "dot_cq15_scalar": record(1.0, 2.0, "CMSIS-DSP arm_dot_prod_q15", (82.2, 80.0)),
+                        "agc_cq15": record(0.5, 1.0, "sdrk scalar"),
+                        "agc_cq15_scalar": record(1.0, 1.0, "sdrk scalar")}, "avx2", "x86_64")
+        rt = results({"dot_cq15": record(0.4, 0.3, "ours at avx2", (82.2, 82.2))}, "avx2", "x86_64")
+        avx2["levels"]["avx2-runtime"] = rt["levels"]["avx2"]
+        docs = {"x86_64": avx2}
+        lim = limits_for(docs, over={("dot_cq15", "avx2"): {"status": "release", "unequal": "portable C"},
+                                  ("dot_cq15", "avx2-runtime"): {"status": "release", "unequal": "portable C"}})
+        text = ct.block(docs, lim)
+        avx2_part, rt_part = text[:text.index("`avx2-runtime`")], text[text.index("`avx2-runtime`"):]
+        self.assertIn("| `dot_cq15` | 0.30 | 2.00 | 0.15 | 0.30 | 2.00 | 0.15 | 82.2 / 80.0 | release (unequal) "
+                      "| CMSIS-DSP arm_dot_prod_q15 |", avx2_part)
+        # The run-time level through the `avx2` record judged so: 0.4 / 2.0, our avx2 build 1.33.
+        self.assertIn("| `dot_cq15` | 0.40 | 2.00 | 0.20 | 0.40 | 2.00 | 0.20 | 82.2 / 80.0 | 1.33 / 1.33 "
+                      "| release (unequal) | CMSIS-DSP arm_dot_prod_q15 |", rt_part)
+        # The scalar row and the entry without a foreign opponent are unchanged.
+        self.assertIn("| `dot_cq15_scalar` | 1.00 | 2.00 | 0.50 | 1.00 | 2.00 | 0.50 | 82.2 / 80.0 | release "
+                      "| CMSIS-DSP arm_dot_prod_q15 |", avx2_part)
+        self.assertIn("| `agc_cq15` | 0.50 | 1.00 | 0.50 | 0.50 | 1.00 | 0.50 | 120.0 / exact | info "
+                      "| own (information): sdrk scalar |", avx2_part)
+        # Judged, the SIMD entry is no longer a comparison with our own code; the page rows say so.
+        page, _ = ct.page_rows(docs, lim)
+        row = next(r for r in page if r["level"] == "avx2" and r["name"] == "dot_cq15")
+        self.assertEqual((row["kind"], row["judged"], row["comparison"]), ("library", True, (2.0, 2.0)))
+        self.assertEqual(row["scalar"], (1.0, 1.0))
+        # A `_scalar` record on other models is refused.
+        avx2["levels"]["avx2"]["entries"]["dot_cq15_scalar"]["counter_model"]["cpu"] = "znver2"
+        with self.assertRaises(ct.TableError):
+            ct.block(docs, lim)
+
     def test_simd128_is_a_level_of_the_tables_after_neon(self):
         # D3306: simd128 in cycles like every level, its table after the native levels.
         docs = {"x86_64-avx512": results({"k": record(1.0, 2.0)}),

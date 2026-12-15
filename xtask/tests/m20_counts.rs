@@ -130,14 +130,13 @@ fn the_limits_file_judges_agc_against_gnu_radio_marked_unequal_at_every_level() 
     // GNU Radio's `agc_cc` is a scalar loop with the generic flags: no like-with-like gate of the
     // SIMD path (D2769) and no SIMD reference at `simd128` (D2768). No SIMD library has an AGC, so
     // GNU Radio's loop, the best available opponent, judges `agc` at every level, marked
-    // `unequal` (D3690); `simd128` is `dev`, without the waiver of IUQ-1 since the method orders
-    // the gain that the opponent's wasm loop keeps in memory (D3700, D3705).
+    // `unequal` (D3690); `simd128` is `release` since the method orders the gain that the
+    // opponent's wasm loop keeps in memory (D3700, D3705, D3726).
     let limits = bench_file("limits.json");
     for level in LEVELS {
-        let want = if level == "simd128" { "dev" } else { "release" };
         assert_eq!(
             limits["agc"][level]["status"].as_str(),
-            Some(want),
+            Some("release"),
             "{level}"
         );
         assert!(

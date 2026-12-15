@@ -375,7 +375,7 @@ const MEMDEP_PATCH: &str = "assets/llvm-mca-23.1.1-sdrk-memdep.patch";
 /// [`MEMDEP_PATCH`]: a loop of `ITERATIONS` iterations whose simulated cycles per iteration tell
 /// the corrected build from one without the patch. The loop is simulated as `cargo measure`
 /// simulates a unit of its shape: with the store-to-load pairs of
-/// [`crate::memdep::store_to_load`], so the probes of D3700 and D3800 check the method as well
+/// [`crate::memdep::store_to_load`], so the probes of D3700 and D3801 check the method as well
 /// as the build.
 struct Probe {
     /// The decision of the correction.
@@ -600,7 +600,7 @@ const PROBES: [Probe; 18] = [
         expect: "the paired store does not wait for the older stores, at most 2.1 cycles per iteration (in order behind them: about 18)",
     },
     Probe {
-        decision: "D3800",
+        decision: "D3801",
         patch: MEMDEP_PATCH,
         cpu: "znver3",
         asm: MEMORY_CHAIN_PROBE,
@@ -609,7 +609,7 @@ const PROBES: [Probe; 18] = [
         expect: "outside every loop the load does not wait for the store of the repetition before, 1.014 cycles per iteration (paired as a loop: 11.0)",
     },
     Probe {
-        decision: "D3800",
+        decision: "D3801",
         patch: MEMDEP_PATCH,
         cpu: "alderlake",
         asm: MEMORY_CHAIN_PROBE,
@@ -618,7 +618,7 @@ const PROBES: [Probe; 18] = [
         expect: "outside every loop the load does not wait for the store of the repetition before, 0.692 cycles per iteration (paired as a loop: 11.0)",
     },
     Probe {
-        decision: "D3800",
+        decision: "D3801",
         patch: MEMDEP_PATCH,
         cpu: "cortex-a72",
         asm: MEMORY_CHAIN_PROBE_AARCH64,
@@ -1299,7 +1299,7 @@ mod tests {
         assert!(
             PROBES
                 .iter()
-                .filter(|p| !matches!(p.decision, "D3680" | "D3682" | "D3700" | "D3800"))
+                .filter(|p| !matches!(p.decision, "D3680" | "D3682" | "D3700" | "D3801"))
                 .all(|p| p.patch == SCHED_PATCH)
         );
     }
@@ -1403,14 +1403,14 @@ mod tests {
         );
     }
 
-    /// The probes of the code outside every loop (D3800): the chains of D3700 simulated as a
-    /// straight block keep no pair across their repetitions and take about one cycle
-    /// (1.014 / 0.692 / 1.012 on `znver3` / `alderlake` / `cortex-a72`, CI run 49634210426);
-    /// paired as a loop they take the latency of the chain and fail. The same text
-    /// as a loop keeps its pair (the probes of D3700).
+    /// The probes of the code outside every loop (D3801, the rule of D3800): the chains of
+    /// D3700 simulated as a straight block keep no pair across their repetitions and take about
+    /// one cycle (1.014 / 0.692 / 1.012 on `znver3` / `alderlake` / `cortex-a72`, CI run
+    /// 49634210426); paired as a loop they take the latency of the chain and fail. The same
+    /// text as a loop keeps its pair (the probes of D3700).
     #[test]
     fn the_straight_probes_have_no_pair_across_the_repetitions() {
-        let straight: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3800").collect();
+        let straight: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3801").collect();
         assert_eq!(straight.len(), 3);
         for (p, cycles) in straight.iter().zip([1.014, 0.692, 1.012]) {
             assert_eq!(p.shape, Shape::Straight);

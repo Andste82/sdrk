@@ -606,7 +606,7 @@ const PROBES: [Probe; 18] = [
         asm: MEMORY_CHAIN_PROBE,
         shape: Shape::Straight,
         range: (0.0, 1.1),
-        expect: "outside every loop the load does not wait for the store of the repetition before, 1.01 cycles per iteration (paired as a loop: 11.0)",
+        expect: "outside every loop the load does not wait for the store of the repetition before, 1.014 cycles per iteration (paired as a loop: 11.0)",
     },
     Probe {
         decision: "D3800",
@@ -615,7 +615,7 @@ const PROBES: [Probe; 18] = [
         asm: MEMORY_CHAIN_PROBE,
         shape: Shape::Straight,
         range: (0.0, 1.1),
-        expect: "outside every loop the load does not wait for the store of the repetition before, 0.69 cycles per iteration (paired as a loop: 11.0)",
+        expect: "outside every loop the load does not wait for the store of the repetition before, 0.692 cycles per iteration (paired as a loop: 11.0)",
     },
     Probe {
         decision: "D3800",
@@ -624,7 +624,7 @@ const PROBES: [Probe; 18] = [
         asm: MEMORY_CHAIN_PROBE_AARCH64,
         shape: Shape::Straight,
         range: (0.0, 1.1),
-        expect: "outside every loop the load does not wait for the store of the repetition before, 1.01 cycles per iteration (paired as a loop: 9.0)",
+        expect: "outside every loop the load does not wait for the store of the repetition before, 1.012 cycles per iteration (paired as a loop: 9.0)",
     },
 ];
 
@@ -1405,14 +1405,14 @@ mod tests {
 
     /// The probes of the code outside every loop (D3800): the chains of D3700 simulated as a
     /// straight block keep no pair across their repetitions and take about one cycle
-    /// (1.01 / 0.69 / 1.01 on `znver3` / `alderlake` / `cortex-a72` without the pairs, D3703);
+    /// (1.014 / 0.692 / 1.012 on `znver3` / `alderlake` / `cortex-a72`, CI run 49634210426);
     /// paired as a loop they take the latency of the chain and fail. The same text
     /// as a loop keeps its pair (the probes of D3700).
     #[test]
     fn the_straight_probes_have_no_pair_across_the_repetitions() {
         let straight: Vec<&Probe> = PROBES.iter().filter(|p| p.decision == "D3800").collect();
         assert_eq!(straight.len(), 3);
-        for (p, cycles) in straight.iter().zip([1.01, 0.69, 1.01]) {
+        for (p, cycles) in straight.iter().zip([1.014, 0.692, 1.012]) {
             assert_eq!(p.shape, Shape::Straight);
             assert!(probe_passes(p, Some(cycles)), "{}", p.asm);
             assert!(!probe_passes(p, Some(9.004)), "{}", p.asm);

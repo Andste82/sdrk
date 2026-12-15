@@ -8,12 +8,13 @@
 //! store of the same loop wrote, from the text of the loop: a store and a later load of the same
 //! address expression whose address registers no instruction in between writes, within one
 //! iteration and across the back edge (the text is simulated as a loop that repeats back to
-//! back). Code outside every loop of the graph of its object ([`Shape::Straight`]) is repeated
-//! back to back only to time it: one call of it has no back edge, so its pairs stay within one
-//! repetition. Calls are not edges of that graph, so a function called from a loop of its caller
-//! is such code too; a state that it keeps in its object from one call to the next (a load at
-//! its top of what its call before stored at its end) is therefore not followed (open item
-//! IMEM-4).
+//! back). Code outside every loop of the graph of its object that runs once per call of the
+//! measured entry ([`Shape::Straight`]) is repeated back to back only to time it: one call of
+//! it has no back edge, so its pairs stay within one repetition. Calls are not edges of that
+//! graph, so a function called from a loop of its caller lies outside every loop too; it runs
+//! many times per call of the entry, and the state it keeps in its object from one call to the
+//! next (a load at its top of what its call before stored at its end) is a chain: such code is
+//! a [`Shape::Loop`] (`crate::mca::straight_shape`, by the counts of the profile).
 //! `assets/llvm-mca-23.1.1-sdrk-memdep.patch` adds the option `-store-to-load` to
 //! `llvm-mca`, which orders exactly these loads after their stores, as `-noalias=false` orders a
 //! load after a store, and leaves every other load free.
@@ -70,14 +71,14 @@ struct Effect {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shape {
     /// A loop body, or a block that stands for one (the per-block mode, a body simulated block
-    /// by block): the repetitions are the iterations, and a load reads the stores of the
+    /// by block, code outside every loop of its object that a caller's loop enters per sample
+    /// or per item): the repetitions are the iterations, and a load reads the stores of the
     /// iteration before across the back edge.
     Loop,
-    /// Code outside every loop of the graph of its object (the whole-loop mode; calls are not
-    /// edges, so a function called from a loop of its caller is such code too): taken to run
-    /// once per call on new data, separated from the call before by the caller's code; the
-    /// repetitions only time it. A load reads only the stores before it in the same repetition,
-    /// so a state kept in the object from one call to the next is not followed (IMEM-4).
+    /// Code outside every loop of the graph of its object (the whole-loop mode) that runs once
+    /// per call of the measured entry, on new data, separated from the call before by the
+    /// caller's code; the repetitions only time it. A load reads only the stores before it in
+    /// the same repetition.
     Straight,
 }
 

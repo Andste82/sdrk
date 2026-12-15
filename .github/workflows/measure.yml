@@ -9,8 +9,8 @@
 #                 assets/llvm-mca-23.1.1-sdrk-move-elim.patch (D3680) and
 #                 assets/llvm-mca-23.1.1-sdrk-memdep.patch (D3700), cached by the three
 #                 patches, the LLVM version, the build recipe, the image and the snapshot
-#   reproduction  the checks of the corrections (the probes of D942, D3353, D3680, D3700 and
-#                 D3801 in `cargo xtask results repro`) and `costas` at `neon` 86.13 / 54.10 (D942, D2761)
+#   reproduction  the checks of the corrections (the probes of D942, D3353, D3680, D3700,
+#                 D3801 and D3806 in `cargo xtask results repro`) and `costas` at `neon` 86.13 / 54.10 (D942, D2761)
 #                 before anything else
 #   plan          the partitions: one job per level, the whole set split into `shards`
 #                 (`simd128` on the platform `wasm32`: the wasm compiled ahead of time by the
@@ -213,7 +213,8 @@ jobs:
     # ones idiom of `skylake`, 1.0 cycles per iteration, D3353; the moves of `znver3` that keep
     # their dependency, about 3.0 cycles per iteration, D3680; a chain through memory that keeps
     # its latency and an in-place streaming loop that does not wait for its stores, D3700; the
-    # same chain outside every loop, no pair across the repetitions, D3801)
+    # same chain outside every loop run once per call, no pair across the repetitions, D3801,
+    # and entered once per sample, the pair kept, D3806)
     # and give the committed `costas` at `neon` (86.13 / 54.10 on cortex-a72 / cortex-a76 since
     # the detector limit of D2554, D2761) before any result counts.
     name: reproduction

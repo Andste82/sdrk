@@ -1244,7 +1244,7 @@ pub struct Profile {
 /// times per call (entered from a loop of a caller), else [`Shape::Straight`]. The decision
 /// goes by the counts of the profile only, never by an entry or a library.
 #[must_use]
-pub fn straight_shape(weight: f64, calls: u64) -> Shape {
+pub const fn straight_shape(weight: f64, calls: u64) -> Shape {
     if calls > 0 && weight >= ENTERED_FROM_LOOP * calls as f64 {
         Shape::Loop
     } else {

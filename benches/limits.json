@@ -2015,7 +2015,7 @@
     },
     "scalar-a72": {
       "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_biquad_cascade_stereo_df2T_f32 (re and im as the two channels) 0.79 / 1.14 (25.27 vs 32.04 / 21.57 vs 18.91 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47784730250); the scalar code is one portable form for every target (O6b, D3407), its speed on the proxy is improved in a later round; open item IO6-7"
+      "waiver": "not as fast as the plain scalar C of the opponent on the counter model of the proxy: ours / CMSIS-DSP 1.18.0 arm_biquad_cascade_stereo_df2T_f32 (re and im as the two channels) 0.79 / 1.14 (25.27 vs 32.04 / 21.57 vs 18.91 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 49846285278): both are bound by the floating-point pipes of `cortex-a76` (the same 18 operations per sample), ours adds the flush of the contract; the forms of O14 did not help (D3853); open item IO14-2"
     }
   },
   "biquad_cq15_scalar": {
@@ -3105,8 +3105,7 @@
       "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
     },
     "scalar-a72": {
-      "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward 1.04 / 1.13 (21.07 vs 20.34 / 24.53 vs 21.65 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47784730250); the scalar code is one portable form for every target (O6b, D3407), its speed on the proxy is improved in a later round; open item IO6-7"
+      "status": "release"
     }
   },
   "convert_cs8_scalar": {
@@ -3601,8 +3600,7 @@
       "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321) and is judged on the microcontroller proxy `scalar-a72`)"
     },
     "scalar-a72": {
-      "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_dot_prod_f32 1.00 / 1.12 (4.03 vs 4.03 / 2.27 vs 2.02 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47784730250); the scalar code is one portable form for every target (O6b, D3407), its speed on the proxy is improved in a later round; open item IO6-7"
+      "status": "release"
     }
   },
   "dot_real_q15_scalar": {
@@ -6092,7 +6090,7 @@
     },
     "scalar-a72": {
       "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / GNU Radio linear_equalizer with adaptive_algorithm_nlms (linear_equalizer_impl.cc of gr-digital 1.55 / 1.56 (375.85 vs 242.77 / 458.03 vs 294.12 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47784730250); the scalar code is one portable form for every target (O6b, D3407), its speed on the proxy is improved in a later round; open item IO6-7; above the dev limit of 1.50x, awaiting the maintainer's decision"
+      "waiver": "not as fast as the plain scalar C of the opponent on the proxy yet: ours / GNU Radio linear_equalizer with adaptive_algorithm_nlms 1.40 / 1.36 (339.38 vs 242.77 / 400.43 vs 294.12 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 49846285278; 1.55 / 1.56 before O14): the weight update in quads with integer compares and the window powers eight side by side of O14 (D3850); the filter part in one pass over the window took the proxy to about 1.30 / 1.22 but made the vector code of other levels slower (D3851); open item IO14-1"
     }
   },
   "morse_encode_block": {
@@ -7176,7 +7174,7 @@
     },
     "scalar-a72": {
       "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 16-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital 1.52 / 1.55 (390.89 vs 256.35 / 468.06 vs 301.21 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47784730250); the scalar code is one portable form for every target (O6b, D3407), its speed on the proxy is improved in a later round; open item IO6-7; above the dev limit of 1.50x, awaiting the maintainer's decision"
+      "waiver": "not as fast as the plain scalar C of the opponent on the proxy yet: ours / GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 16-QAM 1.35 / 1.35 (345.35 vs 256.35 / 405.39 vs 301.21 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 49846285278; 1.48 / 1.53 before O14): the weight update in quads with integer compares and the window powers eight side by side of O14 (D3850); the filter part in one pass over the window took the proxy to about 1.30 / 1.22 but made the vector code of other levels slower (D3851); open item IO14-1"
     }
   },
   "costas_qam64": {
@@ -7303,7 +7301,7 @@
     },
     "scalar-a72": {
       "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital 1.57 / 1.54 (402.94 vs 256.35 / 463.02 vs 301.21 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47784730250); the scalar code is one portable form for every target (O6b, D3407), its speed on the proxy is improved in a later round; open item IO6-7; above the dev limit of 1.50x, awaiting the maintainer's decision"
+      "waiver": "not as fast as the plain scalar C of the opponent on the proxy yet: ours / GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 64-QAM 1.44 / 1.36 (368.51 vs 256.35 / 408.39 vs 301.21 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 49846285278; 1.57 / 1.54 before O14): the weight update in quads with integer compares and the window powers eight side by side of O14 (D3850); the filter part in one pass over the window took the proxy to about 1.30 / 1.22 but made the vector code of other levels slower (D3851); open item IO14-1"
     }
   },
   "costas_qam256": {
@@ -7493,7 +7491,7 @@
     },
     "scalar-a72": {
       "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 256-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital 1.54 / 1.52 (395.93 vs 256.35 / 459.04 vs 301.21 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47784730250); the scalar code is one portable form for every target (O6b, D3407), its speed on the proxy is improved in a later round; open item IO6-7; above the dev limit of 1.50x, awaiting the maintainer's decision"
+      "waiver": "not as fast as the plain scalar C of the opponent on the proxy yet: ours / GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 256-QAM 1.41 / 1.34 (362.49 vs 256.35 / 403.39 vs 301.21 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 49846285278; 1.54 / 1.52 before O14): the weight update in quads with integer compares and the window powers eight side by side of O14 (D3850); the filter part in one pass over the window took the proxy to about 1.30 / 1.22 but made the vector code of other levels slower (D3851); open item IO14-1"
     }
   },
   "equalize_qam1024": {
@@ -7557,7 +7555,7 @@
     },
     "scalar-a72": {
       "status": "dev",
-      "waiver": "not faster than the plain scalar C of the opponent on the proxy yet: ours / GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 1024-QAM (linear_equalizer_impl.cc and constellation.cc of gr-digital 1.54 / 1.52 (395.93 vs 256.35 / 459.04 vs 301.21 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47784730250); the scalar code is one portable form for every target (O6b, D3407), its speed on the proxy is improved in a later round; open item IO6-7; above the dev limit of 1.50x, awaiting the maintainer's decision"
+      "waiver": "not as fast as the plain scalar C of the opponent on the proxy yet: ours / GNU Radio linear_equalizer with adaptive_algorithm_nlms on constellation_rect 1024-QAM 1.41 / 1.34 (362.49 vs 256.35 / 403.39 vs 301.21 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 49846285278; 1.54 / 1.52 before O14): the weight update in quads with integer compares and the window powers eight side by side of O14 (D3850); the filter part in one pass over the window took the proxy to about 1.30 / 1.22 but made the vector code of other levels slower (D3851); open item IO14-1"
     }
   },
   "psk_mod_block": {

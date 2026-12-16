@@ -20,7 +20,8 @@ table of PAGE.html, and compares:
   tooltip (the entry and the CPUs), ours and the opponent on both models (at `avx2-runtime` the
   opponent of the `avx2` record), the ratio and its colour, the ratio's tooltip (the SIMD entry
   against its own scalar, at `avx2-runtime` against our own `avx2` build), the SNR difference,
-  its tooltip (both SNR values) and colour, the band, `data-judged` and `data-little` (a SIMD entry
+  its tooltip (both SNR values) and colour (on a judged row and on an `info` row whose accuracy is
+  judged, D3886), the band, `data-judged` and `data-little` (a SIMD entry
   above 0.80 of its scalar on a model), the opponent (the full `compared_with` as the tooltip, the
   library named, the VOLK protokernel of the level, the `own (information)` mark) and the
   justification texts; the vectorisation gain of a row of scalar code at `avx2` and `neon` (the
@@ -258,6 +259,8 @@ def expected(limits, cyc, ck, volk=({}, [])):
         if judged and own:
             ck.diff(f"results {level} {name}", "judged against our own code", kind, "library")
         jl = judged and not own
+        # The accuracy of an `info` entry with `"accuracy": "judged"` is judged (D3886).
+        al = (judged or e.get("accuracy") == "judged") and not own
         fb = name.endswith("_scalar")
         simd = name[: -len("_scalar")] if fb else name
         kernel = second.get(simd, simd)
@@ -275,7 +278,7 @@ def expected(limits, cyc, ck, volk=({}, [])):
             "ours_v": ours, "ours": " / ".join(f2(x) for x in ours), "opp": " / ".join(f2(x) for x in opp),
             "snr_title": delta(so, sc)[1], "delta": delta(so, sc)[0],
             "ratio": [f"{x:.3f}" for x in ratio], "ratio_classes": classes,
-            "snr_class": snr_colour(so, sc, jl), "band": max(classes, key=rank.index),
+            "snr_class": snr_colour(so, sc, al), "band": max(classes, key=rank.index),
             "judged": "1" if jl else "0", "own": own, "compared_with": cw,
             "protokernels": protokernels(cw, level, volk),
             "own_build": None if own_build is None else

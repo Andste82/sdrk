@@ -114,8 +114,8 @@ def write_repo(root, cycles, wasm, limits):
         json.dump(cycles, fh)
     with open(os.path.join(root, "benches", "results", "cycles", "wasm32.json"), "w") as fh:
         json.dump(wasm, fh)
-    # The proxy `scalar-a72` (aarch64): the scalar code against plain scalar C, reported, not judged
-    # (D3881).
+    # The proxy `scalar-a72` (aarch64): the scalar code against plain scalar C, its speed reported, not
+    # judged (D3881; its accuracy judged with `"accuracy": "judged"`, D3886).
     proxy = {"platform": "aarch64", "tools": {"llvm-mca": "LLVM 23.1.1 test"},
              "levels": {"scalar-a72": dict(level({"mag_scalar": record(1.5, 1.6, "CMSIS-DSP 1.0 arm_cmplx_mag_f32")}),
                                            reference_model="cortex-a72", counter_model="cortex-a76")}}
@@ -184,6 +184,30 @@ class PageTest(unittest.TestCase):
         code, out = self.broken('<span class="kn">mag </span>scalar-a72', '<span class="kn">mag </span>↳ scalar<span class="lv"> (scalar-a72)</span>')
         self.assertEqual(code, 1)
         self.assertIn("page scalar-a72 mag_scalar: level", out)
+
+    def test_the_snr_of_a_proxy_row_whose_accuracy_is_judged_is_coloured(self):
+        # D3886: the speed of a scalar row on the proxy is reported, its accuracy stays judged:
+        # `"accuracy": "judged"` colours its SNR delta (ours 120.0 dB against an exact opponent).
+        delta = lambda: re.search(r'<td class="n c-delta([^"]*)"', self.tr("scalar-a72", "mag_scalar")).group(1)
+        self.assertEqual(delta(), "")
+        with open(os.path.join(self.repo, "benches", "limits.json")) as fh:
+            limits = json.load(fh)
+        limits["mag_scalar"]["scalar-a72"]["accuracy"] = "judged"
+        with open(os.path.join(self.repo, "benches", "limits.json"), "w") as fh:
+            json.dump(limits, fh)
+        with contextlib.redirect_stderr(io.StringIO()):
+            cp.main(["--repo", self.repo, self.page])
+        with open(self.page, encoding="utf-8") as fh:
+            self.html = fh.read()
+        self.assertEqual(delta(), " r")
+        self.assertIn('<span class="st">info</span>', self.tr("scalar-a72", "mag_scalar"))
+        self.assertNotIn("t-r", self.tr("scalar-a72", "mag_scalar"))  # the ratio stays uncoloured
+        code, out = verify(self.repo, self.page)
+        self.assertEqual(code, 0, out)
+        old = self.tr("scalar-a72", "mag_scalar")
+        code, out = self.broken(old, old.replace('<td class="n c-delta r"', '<td class="n c-delta"'))
+        self.assertEqual(code, 1)
+        self.assertIn("page scalar-a72 mag_scalar: SNR colour", out)
 
     def test_columns_of_a_row(self):
         c = self.cells("avx2", "mag_scalar")

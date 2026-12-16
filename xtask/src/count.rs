@@ -96,6 +96,31 @@ pub struct Limit {
     /// and only there ([`crate::cycle_gate::check_reference_levels`],
     /// [`crate::cycle_gate::check_volk_protokernels`]); never on an `info` entry.
     pub unequal: Option<String>,
+    /// The accuracy of an `info` entry (D3886, the maintainer's order of 2026-12-16): `info`
+    /// drops the judgement of its cycles, `"accuracy": "judged"` keeps that of its SNR against
+    /// its opponent (rule 23, [`SNR_MARGIN_DB`], with its `accuracy_waiver` or `accuracy_trade`),
+    /// `"accuracy": "reported"` says that its opponent does other work, so its SNR is reported
+    /// only. Never on a `release` or `dev` entry, whose accuracy is always judged; which `info`
+    /// entries state it is [`crate::cycle_gate::check_scalar_information`]'s matter.
+    pub accuracy: Option<Accuracy>,
+}
+
+/// The accuracy of an `info` entry ([`Limit::accuracy`], D3886).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Accuracy {
+    /// Its SNR against its opponent is judged as for a `release` or `dev` entry (rule 23).
+    Judged,
+    /// Its opponent does other work: its SNR is reported, not judged.
+    Reported,
+}
+
+impl Limit {
+    /// Whether the accuracy of the entry is judged (rule 23): every `release` and `dev` entry,
+    /// and an `info` entry with `"accuracy": "judged"` (D3886).
+    #[must_use]
+    pub fn accuracy_judged(&self) -> bool {
+        self.status != Status::Info || self.accuracy == Some(Accuracy::Judged)
+    }
 }
 
 #[cfg(test)]
@@ -112,6 +137,7 @@ impl Limit {
             contract_trade: None,
             slower_because: None,
             unequal: None,
+            accuracy: None,
         }
     }
 }
@@ -159,6 +185,37 @@ fn check_unequal(
     }
 }
 
+/// The accuracy of an entry (D3886): `"accuracy"` is `"judged"` or `"reported"`, only on an `info`
+/// entry; an `accuracy_waiver` or an `accuracy_trade` on an `info` entry needs `"judged"`, since
+/// only a judged accuracy has something to waive or trade.
+fn check_accuracy(
+    kernel: &str,
+    level: &str,
+    status: Status,
+    accuracy: Option<&Value>,
+    waived_or_traded: bool,
+) -> anyhow::Result<Option<Accuracy>> {
+    let accuracy = match accuracy {
+        None => None,
+        Some(v) => match v.as_str() {
+            Some("judged") => Some(Accuracy::Judged),
+            Some("reported") => Some(Accuracy::Reported),
+            _ => bail!(
+                "limits.json: `{kernel}.{level}`: `accuracy` is `\"judged\"` or `\"reported\"`, not {v} (D3886)"
+            ),
+        },
+    };
+    match (status, accuracy) {
+        (Status::Release | Status::Dev, Some(_)) => bail!(
+            "limits.json: `{kernel}.{level}`: `accuracy` is only for an `info` entry; the accuracy of a `release` or `dev` entry is always judged (rule 23, D3886)"
+        ),
+        (Status::Info, None | Some(Accuracy::Reported)) if waived_or_traded => bail!(
+            "limits.json: `{kernel}.{level}`: an `info` entry has an `accuracy_waiver` or an `accuracy_trade` only with `\"accuracy\": \"judged\"`: an accuracy that is not judged has nothing to waive or trade (D3886)"
+        ),
+        _ => Ok(accuracy),
+    }
+}
+
 /// The parsed `benches/limits.json`: the caps, and the entries by kernel, then level.
 #[derive(Clone, Debug, Default)]
 pub struct Limits {
@@ -172,13 +229,20 @@ impl Limits {
     /// "status": "release" | "dev" | "info", "info_reason": "<text>", "waiver": "<text>",
     /// "accuracy_waiver": "<text>",
     /// "accuracy_trade": "<text>", "contract_trade": "<text>", "slower_because": "<kind>: <text>",
-    /// "unequal": "<text>" } } }`.
+    /// "unequal": "<text>", "accuracy": "judged" | "reported" } } }`.
     /// Other keys starting with `_` are comments.
     ///
     /// # Errors
     /// Invalid JSON, an unknown status, a cap that is not a positive number, an `info` entry
     /// without an `info_reason` or with a `waiver`, or an `info_reason` on a `release` or `dev`
-    /// entry (D3670); an `unequal` mark on an `info` entry or without a text (D3690).
+    /// entry (D3670); an `unequal` mark on an `info` entry or without a text (D3690); an
+    /// `accuracy` other than `judged` or `reported`, on a `release` or `dev` entry, or an
+    /// `accuracy_waiver` or `accuracy_trade` on an `info` entry without `"accuracy": "judged"`
+    /// (D3886).
+    #[allow(
+        clippy::large_stack_frames,
+        reason = "one `Limit` per entry is built in place; xtask is a host tool"
+    )]
     pub fn parse(text: &str) -> anyhow::Result<Limits> {
         let value: Value = serde_json::from_str(text).context("limits.json is not valid JSON")?;
         let Some(kernels) = value.as_object() else {
@@ -237,17 +301,27 @@ impl Limits {
                 )?;
                 let unequal = text("unequal");
                 check_unequal(kernel, level, status, unequal.as_deref())?;
+                let (accuracy_waiver, accuracy_trade) =
+                    (text("accuracy_waiver"), text("accuracy_trade"));
+                let accuracy = check_accuracy(
+                    kernel,
+                    level,
+                    status,
+                    entry.get("accuracy"),
+                    accuracy_waiver.is_some() || accuracy_trade.is_some(),
+                )?;
                 per_level.insert(
                     level.clone(),
                     Limit {
                         status,
                         info_reason,
                         waiver,
-                        accuracy_waiver: text("accuracy_waiver"),
-                        accuracy_trade: text("accuracy_trade"),
+                        accuracy_waiver,
+                        accuracy_trade,
                         contract_trade: text("contract_trade"),
                         slower_because: text("slower_because"),
                         unequal,
+                        accuracy,
                     },
                 );
             }

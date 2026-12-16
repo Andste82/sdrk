@@ -1117,8 +1117,9 @@ pub enum LevelRole {
     /// The microcontroller proxy `scalar-a72` (O6b): AArch64 without the vectorizers and
     /// `--cfg sdrk_scalar_only`, simulated on `cortex-a72`, against the scalar opponents built as
     /// plain scalar C (`-O3 -fno-tree-vectorize`, `-march=armv8-a+nosimd`). Only the entries whose
-    /// code is scalar ([`scalar_code`]) are measured. Measured and reported; only the code that
-    /// runs at every level is judged there (D3881, D3882).
+    /// code is scalar ([`scalar_code`]) are measured. Its speed is measured and reported, judged
+    /// only for the code that runs at every level (D3881, D3882); the accuracy of the scalar
+    /// entries against a foreign opponent is judged there (D3886).
     Proxy,
     /// The gain of the vectorisation (O6b): the entries whose code is scalar, built with LLVM's
     /// loop and SLP vectorizers off, against the same entries in the build of the named level
@@ -1404,8 +1405,8 @@ pub fn own_build_level(plan: &LevelPlan) -> Option<&'static str> {
 /// Whether the records of `level` are information that no gate judges: the levels of
 /// [`LevelRole::VectorizerOff`] (the gain of the vectorisation, a figure of the overview page).
 /// The proxy ([`LevelRole::Proxy`]) is judged by the release gate, but only the code that runs at
-/// every level is judged there; its other scalar entries are information (D3881, D3882,
-/// `cycle_gate::scalar_information`).
+/// every level is judged there; its other scalar entries are information, their accuracy
+/// judged (D3881, D3882, D3886, `cycle_gate::scalar_information`).
 #[must_use]
 pub fn information_level(level: &str) -> bool {
     PLANS

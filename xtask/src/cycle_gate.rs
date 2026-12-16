@@ -78,17 +78,26 @@
 //! ([`crate::bench::simd_level`]) a scalar entry (`<kernel>_scalar`,
 //! [`crate::bench::is_scalar_entry`]) against its library is measured and shown, but not judged.
 //! Its entry in `benches/limits.json` must be `info` there, with the reason as its `info_reason` and
-//! without an `accuracy_waiver` ([`check_scalar_information`]). The scalar code serves as the
+//! without an `accuracy`, `accuracy_waiver` or `accuracy_trade` ([`check_scalar_information`]):
+//! its accuracy is judged on the proxy. The scalar code serves as the
 //! gate of the SIMD paths there (D321, [`judge_scalars`], unchanged).
 //!
-//! **The microcontroller proxy is reported, not judged (D3880, D3881, the maintainer's order of
-//! 2026-12-16).** Every code is judged where it really runs: the SIMD paths against their
+//! **The speed on the microcontroller proxy is reported, not judged (D3880, D3881, the
+//! maintainer's order of 2026-12-16).** Every code is judged where it really runs: the SIMD paths against their
 //! opponents, the scalar code on the SIMD machines only as the bar of D321. On the proxy
 //! `scalar-a72` (AArch64 without the vectorizers on `cortex-a72` and `cortex-a76`, against the
 //! libraries built as plain scalar C) a scalar entry is therefore information too, by the same
 //! rule and check, until the microcontrollers have kernel variants of their own (open item
 //! IMCU-1). The levels with the vectorizers off (`avx2-novec`, `neon-novec`) stay information
 //! ([`crate::bench::information_level`]).
+//!
+//! **The accuracy of the scalar entries stays judged on the proxy (D3886, the maintainer's order
+//! of 2026-12-16).** Accuracy does not depend on the machine: only the speed of a scalar entry is
+//! reported. On the proxy, against its opponent built as plain scalar C, an `info` scalar entry
+//! whose opponent is a foreign library states `"accuracy": "judged"`, and its SNR is judged as for
+//! a judged entry (`judge_accuracy_only`, rule 23, with its `accuracy_waiver`; an
+//! `accuracy_trade` held to its accuracy part), or `"accuracy": "reported"` where the opponent
+//! does other work ([`check_scalar_information`]).
 //!
 //! **The code that runs everywhere stays judged (D3882).** The entries without a SIMD backend at
 //! any level ([`crate::bench::SCALAR_ENTRIES`], `squelch` and the protocol entries) are not
@@ -165,32 +174,73 @@ pub fn scalar_information(entry: &str, level: &str) -> bool {
                 && !crate::not_accelerated::runs_everywhere(entry)))
 }
 
+/// The decision that keeps the accuracy of the scalar entries judged on the proxy (rule 23).
+pub const PROXY_ACCURACY_DECISION: &str = "D3886";
+
+/// Whether the opponent of `entry` at `level` by the measurement plan ([`judged_comparison`]) is
+/// a foreign library; `None` where the level does not measure the entry.
+fn foreign_opponent(entry: &str, level: &str) -> Option<bool> {
+    let plan = PLANS.iter().find(|p| p.level == level)?;
+    let spec = KERNELS.iter().find(|s| s.name == entry)?;
+    crate::bench::measured(plan, spec).then(|| !judged_comparison(plan, spec).0.kind().is_own())
+}
+
 /// The static check of the rule of [`SCALAR_INFORMATION_DECISION`] and
-/// [`PROXY_INFORMATION_DECISION`] on `benches/limits.json`: every such scalar entry is `info` and
-/// carries no `accuracy_waiver` (an entry that is not judged has nothing to waive).
+/// [`PROXY_INFORMATION_DECISION`] on `benches/limits.json`: every such scalar entry is `info`.
+/// Its accuracy (rule 23, [`PROXY_ACCURACY_DECISION`]) is judged on the proxy, where its opponent
+/// is plain scalar C: there a scalar entry against a foreign library states `"accuracy":
+/// "judged"` (its `accuracy_waiver` or `accuracy_trade` beside it) or `"accuracy": "reported"`
+/// (the opponent does other work, the `info_reason` says why), and one against our own code
+/// states none. At the SIMD levels its accuracy is not judged again: no `accuracy`,
+/// `accuracy_waiver` or `accuracy_trade`. No other entry states `accuracy`.
 #[must_use]
 pub fn check_scalar_information(limits: &Limits) -> Vec<Finding> {
     let path = PathBuf::from("benches/limits.json");
     let mut out = Vec::new();
     for (entry, level, limit) in limits.iter() {
-        if !scalar_information(entry, level) {
-            continue;
-        }
         let mut wrong = Vec::new();
-        if limit.status != Status::Info {
-            wrong.push(format!("is `{}`", status_name(limit.status)));
+        if scalar_information(entry, level) {
+            if limit.status != Status::Info {
+                wrong.push(format!(
+                    "is `{}`: a scalar entry at a SIMD level or on the microcontroller proxy is information, its speed not judged ({SCALAR_INFORMATION_DECISION}, {PROXY_INFORMATION_DECISION}; only the code that runs at every level is judged on the proxy, D3882); make it `info` with the reason as its `info_reason` (D3670)",
+                    status_name(limit.status)
+                ));
+            }
+            // A `release` or `dev` entry has its accuracy judged and no `accuracy` (parse).
+            let info = limit.status == Status::Info;
+            if info && crate::bench::proxy_level(level) {
+                match (foreign_opponent(entry, level), limit.accuracy) {
+                    (Some(true), None) => wrong.push(format!(
+                        "states no `accuracy`: its opponent is a foreign library, so its accuracy is judged here (rule 23, {PROXY_ACCURACY_DECISION}): `\"accuracy\": \"judged\"`, or `\"accuracy\": \"reported\"` where the opponent does other work and the `info_reason` says so"
+                    )),
+                    (Some(false), Some(_)) => wrong.push(format!(
+                        "states `accuracy`, but its opponent is our own code: there is no accuracy to judge against ({PROXY_ACCURACY_DECISION})"
+                    )),
+                    _ => {}
+                }
+            } else if info {
+                for (field, set) in [
+                    ("accuracy", limit.accuracy.is_some()),
+                    ("accuracy_waiver", limit.accuracy_waiver.is_some()),
+                    ("accuracy_trade", limit.accuracy_trade.is_some()),
+                ] {
+                    if set {
+                        wrong.push(format!(
+                            "has an `{field}`: the accuracy of a scalar entry is judged on the microcontroller proxy `scalar-a72`, not at a SIMD level ({SCALAR_INFORMATION_DECISION}, {PROXY_ACCURACY_DECISION})"
+                        ));
+                    }
+                }
+            }
+        } else if limit.accuracy.is_some() {
+            wrong.push(format!(
+                "states `accuracy`, which only a scalar entry on the microcontroller proxy does ({PROXY_ACCURACY_DECISION}): the accuracy of a `release` or `dev` entry is judged anyway, and an `info` entry elsewhere is not judged"
+            ));
         }
-        if limit.accuracy_waiver.is_some() {
-            wrong.push("has an `accuracy_waiver`".to_string());
-        }
-        if !wrong.is_empty() {
+        for message in wrong {
             out.push(Finding {
                 path: path.clone(),
                 line: 0,
-                message: format!(
-                    "`{entry}` at `{level}` {}: a scalar entry at a SIMD level or on the microcontroller proxy is information, not judged ({SCALAR_INFORMATION_DECISION}, {PROXY_INFORMATION_DECISION}; only the code that runs at every level is judged on the proxy, D3882); make it `info` with the reason as its `info_reason` (D3670)",
-                    wrong.join(" and ")
-                ),
+                message: format!("`{entry}` at `{level}` {message}"),
             });
         }
     }
@@ -1282,9 +1332,11 @@ pub fn judge_record(
         return Verdict::Fail("no entry in benches/limits.json".into());
     };
     if let Some(t) = &limit.accuracy_trade {
-        if limit.status != Status::Release {
+        if limit.status != Status::Release
+            && !(limit.status == Status::Info && limit.accuracy_judged())
+        {
             return Verdict::Fail(format!(
-                "an `accuracy_trade` is only for a `release` entry against a comparison, not for a `{}` entry (accuracy trade: {t})",
+                "an `accuracy_trade` is only for a `release` entry against a comparison or an `info` entry with its accuracy judged (D3886), not for a `{}` entry (accuracy trade: {t})",
                 status_name(limit.status)
             ));
         }
@@ -1311,6 +1363,9 @@ pub fn judge_record(
         return Verdict::Fail(why);
     }
     let cap = match limit.status {
+        Status::Info if limit.accuracy_judged() => {
+            return judge_accuracy_only(limit, open_items, r);
+        }
         Status::Info => return Verdict::Info,
         Status::Release => caps.release,
         Status::Dev => caps.dev,
@@ -1440,6 +1495,17 @@ pub fn judge_record(
         }
     }
     judge_accuracy(limit, open_items, r, &mut failing, &mut waived, &mut notes);
+    verdict_of(failing, waived, traded, &notes)
+}
+
+/// The verdict of the parts of a judgement: failed if one part fails (the others named after
+/// it), else waived, else traded, else passed with or without remarks.
+fn verdict_of(
+    mut failing: Vec<String>,
+    mut waived: Vec<String>,
+    traded: Vec<String>,
+    notes: &[String],
+) -> Verdict {
     if !failing.is_empty() {
         failing.extend(traded);
         failing.extend(waived);
@@ -1457,6 +1523,47 @@ pub fn judge_record(
     } else {
         Verdict::Warn(notes.join("; "))
     }
+}
+
+/// Judges the accuracy of an `info` entry with `"accuracy": "judged"` (D3886, the maintainer's
+/// order of 2026-12-16): its cycles are reported, not judged (rule 8), its SNR is judged against
+/// its foreign opponent as for every judged entry (rule 23, [`judge_accuracy`], with its
+/// `accuracy_waiver`). An `accuracy_trade` there says that the entry keeps a slower form for its
+/// accuracy: the gate holds its accuracy part (at least [`TRADE_DB`] above an opponent below
+/// [`TRADE_SCARCE_DB`]), not its ratio.
+fn judge_accuracy_only(limit: &crate::count::Limit, open_items: &str, r: &Record) -> Verdict {
+    if let Some(why) = own_comparison(r) {
+        return Verdict::Fail(format!(
+            "its accuracy is judged (`\"accuracy\": \"judged\"`, D3886) but {why}: the accuracy is judged against a foreign opponent only"
+        ));
+    }
+    let (mut failing, mut waived, mut traded, mut notes) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    if let Some(t) = &limit.accuracy_trade {
+        let against = format!(
+            "ours / `{}` {} (the cycles reported, not judged, rule 8)",
+            r.compared_with,
+            ratios(r, TRADE_CAP)
+        );
+        match r.snr {
+            // `judge_accuracy` reports the missing accuracy.
+            None => {}
+            Some(snr) if snr.comparison >= TRADE_SCARCE_DB => failing.push(format!(
+                "{against}; the accuracy trade needs a comparison below {TRADE_SCARCE_DB:.0} dB, where accuracy is scarce: {} (D2760, D3886; accuracy trade: {t})",
+                snr.describe()
+            )),
+            Some(snr) if snr.advantage() < TRADE_DB => failing.push(format!(
+                "{against}; the accuracy trade needs an SNR at least {TRADE_DB:.0} dB above the comparison: {} (D2760, D3886; accuracy trade: {t})",
+                snr.describe()
+            )),
+            Some(snr) => traded.push(format!(
+                "{against}, traded for the accuracy: {} (D2760, D3886; accuracy trade: {t})",
+                snr.describe()
+            )),
+        }
+    }
+    judge_accuracy(limit, open_items, r, &mut failing, &mut waived, &mut notes);
+    verdict_of(failing, waived, traded, &notes)
 }
 
 /// `release`, `dev` or `info`.
@@ -1484,6 +1591,9 @@ pub struct Gate {
     pub judged: usize,
     /// How many of them are at or below `_limits.goal` on both models.
     pub goal: usize,
+    /// The number of `info` entries and levels whose accuracy alone is judged (D3886), not
+    /// counted in [`Gate::judged`].
+    pub accuracy_only: usize,
 }
 
 /// The record of `avx2-runtime` against the reference library (D2764): our cycles and SNR of the
@@ -1686,7 +1796,8 @@ pub fn judge_release(
     let path = PathBuf::from("benches/limits.json");
     for (level, rows) in results {
         // The levels with the vectorizers off are information; on the proxy the scalar entries
-        // are `info` (D3881), only the code that runs at every level is judged (D3882).
+        // are `info` (D3881) with their accuracy judged (D3886), only the code that runs at every
+        // level is judged in cycles (D3882).
         if crate::bench::information_level(level) {
             continue;
         }
@@ -1699,7 +1810,10 @@ pub fn judge_release(
                 Ok(None) => (Verdict::Info, None),
                 Err(t) => (Verdict::Fail(t), None),
             };
-            if verdict != Verdict::Info {
+            if verdict != Verdict::Info && limit.is_some_and(|l| l.status == Status::Info) {
+                // Only the accuracy is judged (D3886): the goal is a figure of the cycles.
+                out.accuracy_only += 1;
+            } else if verdict != Verdict::Info {
                 out.judged += 1;
                 // The goal is a figure against a library only (D2767).
                 if judged.is_some_and(|j| {
@@ -1723,7 +1837,7 @@ pub fn judge_release(
         }
     }
     for (entry, level, limit) in limits.iter() {
-        if limit.status == Status::Info || crate::mca::models(level).is_none() {
+        if !limit.accuracy_judged() || crate::mca::models(level).is_none() {
             continue;
         }
         // A level with a core model that the results lack as a whole (a lost results file or
@@ -1746,11 +1860,12 @@ pub fn judge_release(
                 path: path.clone(),
                 line: 0,
                 message: format!(
-                    "`{entry}` at `{level}` is `{}` but the cycle results have no simulation of it (its note says why)",
-                    if limit.status == Status::Release {
-                        "release"
+                    "`{entry}` at `{level}` is `{}`{} but the cycle results have no simulation of it (its note says why)",
+                    status_name(limit.status),
+                    if limit.status == Status::Info {
+                        " with its accuracy judged (D3886)"
                     } else {
-                        "dev"
+                        ""
                     }
                 ),
             }),
@@ -2270,10 +2385,11 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
     );
     print_scalars(&dir, &scalars, list_findings.len());
     println!(
-        "check cycles: {} entries and levels against their comparison: {} at the goal of {:.2}x, {} waived, {} accuracy and contract trades, {} with remarks, {} failed (D14 in cycles, the accuracy of D34)",
+        "check cycles: {} entries and levels against their comparison: {} at the goal of {:.2}x, and {} `info` entries and levels with their accuracy judged ({PROXY_ACCURACY_DECISION}); of all, {} waived, {} accuracy and contract trades, {} with remarks, {} failed (D14 in cycles, the accuracy of D34)",
         gate.judged,
         gate.goal,
         limits.caps.goal,
+        gate.accuracy_only,
         gate.waived.len(),
         gate.traded.len(),
         gate.warnings.len(),
@@ -2428,6 +2544,115 @@ mod tests {
     }
 
     #[test]
+    fn the_accuracy_of_a_scalar_entry_on_the_proxy_stays_judged_its_speed_never() {
+        // D3886: on the proxy the speed of a scalar entry is reported (D3881), its accuracy
+        // against its foreign opponent judged (rule 23).
+        let level = "scalar-a72";
+        let rec = |ratio: f64, snr: Option<(f64, f64)>| {
+            with_snr(
+                results(
+                    &[("mag_scalar", ratio, 1.0, ratio, 1.0, "CMSIS-DSP")],
+                    level,
+                ),
+                level,
+                "mag_scalar",
+                snr,
+            )
+        };
+        let l = |extra: &str| {
+            limits_with(&format!(
+                r#""mag_scalar": {{"{level}": {{"status": "info", "info_reason": "x", "accuracy": "judged"{extra}}}}}"#
+            ))
+        };
+        // Less accurate than its opponent without an accuracy waiver: fails, at any speed.
+        for ratio in [0.5, 1.0, 3.0] {
+            let g = gate(&rec(ratio, Some((130.0, 140.0))), &l(""));
+            assert_eq!(g.findings.len(), 1, "{ratio}: {:?}", g.findings);
+            assert!(g.findings[0].message.contains("below the comparison"));
+            assert_eq!((g.judged, g.accuracy_only), (0, 1));
+        }
+        // No accuracy in the record: fails.
+        let g = gate(&rec(1.0, None), &l(""));
+        assert!(
+            g.findings[0].message.contains("no accuracy"),
+            "{:?}",
+            g.findings
+        );
+        // With an accuracy waiver that names an existing open item: waived.
+        let g = gate(
+            &rec(1.0, Some((130.0, 140.0))),
+            &l(r#", "accuracy_waiver": "open item I30-9""#),
+        );
+        assert_eq!(
+            (g.findings.len(), g.waived.len()),
+            (0, 1),
+            "{:?}",
+            g.findings
+        );
+        let g = gate(
+            &rec(1.0, Some((130.0, 140.0))),
+            &l(r#", "accuracy_waiver": "open item I30-99""#),
+        );
+        assert_eq!(g.findings.len(), 1);
+        // The speed of the entry never fails, however slow, and is no remark.
+        for ratio in [1.11, 1.6, 10.0] {
+            let g = gate(&rec(ratio, Some((140.0, 140.5))), &l(""));
+            assert!(g.findings.is_empty(), "{ratio}: {:?}", g.findings);
+            assert!(g.warnings.is_empty(), "{ratio}: {:?}", g.warnings);
+            assert_eq!((g.judged, g.goal, g.accuracy_only), (0, 0, 1));
+        }
+        // An accuracy trade holds its accuracy part (3 dB above an opponent below 100 dB), not
+        // its ratio.
+        let trade = r#", "accuracy_trade": "exact against 82.2 dB""#;
+        for ratio in [1.15, 3.0] {
+            let g = gate(&rec(ratio, Some((999.0, 82.2))), &l(trade));
+            assert_eq!(
+                (g.findings.len(), g.traded.len()),
+                (0, 1),
+                "{:?}",
+                g.findings
+            );
+        }
+        let g = gate(&rec(1.0, Some((84.0, 82.2))), &l(trade));
+        assert!(g.findings[0].message.contains("at least 3 dB above"));
+        let g = gate(&rec(1.0, Some((999.0, 137.5))), &l(trade));
+        assert!(g.findings[0].message.contains("below 100 dB"));
+        // Against our own code there is nothing to judge against: fails.
+        let own = with_snr(
+            results(&[("mag_scalar", 1.0, 1.0, 1.0, 1.0, OWN_SCALAR)], level),
+            level,
+            "mag_scalar",
+            Some((140.0, 140.0)),
+        );
+        let g = gate(&own, &l(""));
+        assert_eq!(g.findings.len(), 1, "{:?}", g.findings);
+        // A listed entry whose accuracy is judged needs its record.
+        let other = results(&[("add_scalar", 1.0, 1.0, 1.0, 1.0, "CMSIS-DSP")], level);
+        let g = gate(
+            &other,
+            &limits_with(&format!(
+                r#""add_scalar": {{"{level}": {{"status": "info", "info_reason": "x", "accuracy": "judged"}}}}, "mag_scalar": {{"{level}": {{"status": "info", "info_reason": "x", "accuracy": "judged"}}}}"#
+            )),
+        );
+        assert!(
+            g.findings.iter().any(|f| f.message.contains("no record")),
+            "{:?}",
+            g.findings
+        );
+        // `"accuracy": "reported"` or none: neither speed nor accuracy judged.
+        for extra in [r#", "accuracy": "reported""#, ""] {
+            let g = gate(
+                &rec(3.0, Some((100.0, 140.0))),
+                &limits_with(&format!(
+                    r#""mag_scalar": {{"{level}": {{"status": "info", "info_reason": "x"{extra}}}}}"#
+                )),
+            );
+            assert!(g.findings.is_empty(), "{extra}: {:?}", g.findings);
+            assert_eq!((g.judged, g.accuracy_only), (0, 0));
+        }
+    }
+
+    #[test]
     fn a_scalar_entry_must_be_info_at_the_simd_levels_and_on_the_proxy() {
         let findings = |l: &str| check_scalar_information(&Limits::parse(&limits_with(l)).unwrap());
         // A scalar entry at a SIMD level: `release`, `dev` and an `accuracy_waiver` are findings.
@@ -2442,22 +2667,46 @@ mod tests {
             .len(),
             1
         );
+        // Its accuracy is judged on the proxy, not at a SIMD level (D3886).
         assert_eq!(
-            findings(r#""mag_scalar": {"neon": {"status": "info", "info_reason": "D3409", "accuracy_waiver": "x"}}"#).len(),
+            findings(r#""mag_scalar": {"neon": {"status": "info", "info_reason": "D3409", "accuracy": "judged", "accuracy_waiver": "x"}}"#).len(),
+            2
+        );
+        assert_eq!(
+            findings(r#""mag_scalar": {"neon": {"status": "info", "info_reason": "D3409", "accuracy": "reported"}}"#).len(),
             1
         );
-        // On the proxy as well (D3881): `release`, `dev` with its waiver and an `accuracy_trade`
-        // or `accuracy_waiver` beside `info` are findings.
+        // On the proxy as well (D3881): `release` and `dev` with its waiver are findings; an
+        // `info` entry against a foreign library states whether its accuracy is judged, one
+        // against our own code does not, and no other entry states it (D3886).
         for bad in [
             r#""mag_scalar": {"scalar-a72": {"status": "release"}}"#,
             r#""equalize_scalar": {"scalar-a72": {"status": "dev", "waiver": "open item I30-9"}}"#,
-            r#""fir_decimate_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881", "accuracy_waiver": "x"}}"#,
+            r#""mag_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881"}}"#,
+            r#""noise_blank_scalar": {"scalar-a72": {"status": "info", "info_reason": "x", "accuracy": "judged"}}"#,
+            r#""costas_scalar": {"scalar-a72": {"status": "info", "info_reason": "x", "accuracy": "judged"}}"#,
+            r#""mag": {"avx2": {"status": "info", "info_reason": "x", "accuracy": "judged"}}"#,
         ] {
             assert_eq!(findings(bad).len(), 1, "{bad}");
         }
+        // An accuracy waiver or trade without a judged accuracy, or `accuracy` on a judged entry,
+        // does not parse (D3886).
+        for bad in [
+            r#""fir_decimate_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881", "accuracy_waiver": "x"}}"#,
+            r#""fir_decimate_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881", "accuracy": "reported", "accuracy_waiver": "x"}}"#,
+            r#""fir_decimate_cq15_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881", "accuracy_trade": "x"}}"#,
+            r#""crc32": {"scalar-a72": {"status": "release", "accuracy": "judged"}}"#,
+            r#""mag_scalar": {"scalar-a72": {"status": "info", "info_reason": "x", "accuracy": "yes"}}"#,
+        ] {
+            assert!(Limits::parse(&limits_with(bad)).is_err(), "{bad}");
+        }
         for ok in [
             r#""mag_scalar": {"neon": {"status": "info", "info_reason": "D3409"}}"#,
-            r#""mag_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881"}}"#,
+            r#""mag_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881", "accuracy": "judged"}}"#,
+            r#""fir_decimate_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881", "accuracy": "judged", "accuracy_waiver": "x"}}"#,
+            r#""fir_decimate_cq15_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881", "accuracy": "judged", "accuracy_trade": "x"}}"#,
+            r#""power_db_q15_scalar": {"scalar-a72": {"status": "info", "info_reason": "other work", "accuracy": "reported"}}"#,
+            r#""noise_blank_scalar": {"scalar-a72": {"status": "info", "info_reason": "own"}}"#,
             r#""mag_q15": {"simd128": {"status": "release"}}"#,
             r#""crc32": {"avx2": {"status": "release"}}"#,
             // The code that runs at every level is judged on the proxy (D3882).
@@ -3885,8 +4134,8 @@ mod tests {
         // Only on a release entry, not with a waiver.
         let g = gate(&rec(1.3, Some((999.0, 82.6))), &l("dev", ""));
         assert!(g.findings[0].message.contains("only for a `release` entry"));
-        let g = gate(&rec(1.3, Some((999.0, 82.6))), &l("info", ""));
-        assert_eq!(g.findings.len(), 1);
+        // On an `info` entry only with its accuracy judged (D3886, parse).
+        assert!(Limits::parse(&l("info", "")).is_err());
         let g = gate(
             &rec(1.3, Some((999.0, 82.6))),
             &l("release", r#", "waiver": "open item I30-9""#),

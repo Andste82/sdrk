@@ -41,7 +41,7 @@ import sys
 
 EXACT = 999.0
 JUDGED = {"release", "dev"}
-# The proxy `scalar-a72` first, as a row of its own without the arrow (D3671).
+# The proxy `scalar-a72` first, as a row of its own without the arrow (D3671; reported, D3881).
 LEVELS = ["scalar-a72", "sse2", "sse4.2", "avx2", "avx2-runtime", "avx512", "neon", "simd128"]
 # The levels with LLVM's vectorizers off, by the level whose scalar rows show their gain (D3404).
 NOVEC = {"avx2-novec": "avx2", "neon-novec": "neon"}

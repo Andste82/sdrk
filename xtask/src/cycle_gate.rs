@@ -79,12 +79,23 @@
 //! [`crate::bench::is_scalar_entry`]) against its library is measured and shown, but not judged.
 //! Its entry in `benches/limits.json` must be `info` there, with the reason as its `info_reason` and
 //! without an `accuracy_waiver` ([`check_scalar_information`]). The scalar code serves as the
-//! gate of the SIMD paths there (D321, [`judge_scalars`], unchanged) and is judged on the
-//! microcontroller proxy `scalar-a72` (D3410): AArch64 without the vectorizers on `cortex-a72`
-//! and `cortex-a76`, against its libraries built as plain scalar C, by the release gate like
-//! every level. The entries without a SIMD backend at any level
-//! ([`crate::bench::SCALAR_ENTRIES`], `squelch` and the protocol entries) are not `_scalar`
-//! entries: their code is what runs at every level, and they stay judged there.
+//! gate of the SIMD paths there (D321, [`judge_scalars`], unchanged).
+//!
+//! **The microcontroller proxy is reported, not judged (D3880, D3881, the maintainer's order of
+//! 2026-12-16).** Every code is judged where it really runs: the SIMD paths against their
+//! opponents, the scalar code on the SIMD machines only as the bar of D321. On the proxy
+//! `scalar-a72` (AArch64 without the vectorizers on `cortex-a72` and `cortex-a76`, against the
+//! libraries built as plain scalar C) a scalar entry is therefore information too, by the same
+//! rule and check, until the microcontrollers have kernel variants of their own (open item
+//! IMCU-1). The levels with the vectorizers off (`avx2-novec`, `neon-novec`) stay information
+//! ([`crate::bench::information_level`]).
+//!
+//! **The code that runs everywhere stays judged (D3882).** The entries without a SIMD backend at
+//! any level ([`crate::bench::SCALAR_ENTRIES`], `squelch` and the protocol entries) are not
+//! `_scalar` entries, and the scalar entries of the kernels of
+//! [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED)
+//! ([`crate::not_accelerated::runs_everywhere`]) measure the code that runs at every level too:
+//! they are judged at every level where they are judged today, the proxy included.
 //!
 //! **Fixed point at `simd128` is judged (O6b, D3411, reverses D3352).** The `Q15` and `CQ15`
 //! SIMD entries at `simd128` are judged against their opponent and by D321 against their scalar
@@ -137,19 +148,26 @@ pub const CONTRACT_TRADE_PARTS: [&str; 3] = ["less work:", "gain:", "attempts:"]
 
 /// The decision that makes the scalar entries information at the SIMD levels (O6b).
 pub const SCALAR_INFORMATION_DECISION: &str = "D3409";
+/// The decision that makes the scalar entries information on the microcontroller proxy too.
+pub const PROXY_INFORMATION_DECISION: &str = "D3881";
 
-/// Whether `entry` at `level` is information by the rule of [`SCALAR_INFORMATION_DECISION`]: a
-/// scalar entry ([`crate::bench::is_scalar_entry`]) at a level that measures SIMD code
-/// ([`crate::bench::simd_level`]). It is measured and shown, but has no status against its
-/// library; it stays the scalar side of D321.
+/// Whether `entry` at `level` is information by the rule of [`SCALAR_INFORMATION_DECISION`] and
+/// [`PROXY_INFORMATION_DECISION`]: a scalar entry ([`crate::bench::is_scalar_entry`]) at a level
+/// that measures SIMD code ([`crate::bench::simd_level`]), or on the microcontroller proxy
+/// ([`crate::bench::proxy_level`]) unless its code runs at every level
+/// ([`crate::not_accelerated::runs_everywhere`], D3882). It is measured and shown, but has no
+/// status against its library; at the SIMD levels it stays the scalar side of D321.
 #[must_use]
 pub fn scalar_information(entry: &str, level: &str) -> bool {
-    crate::bench::simd_level(level) && crate::bench::is_scalar_entry(entry)
+    crate::bench::is_scalar_entry(entry)
+        && (crate::bench::simd_level(level)
+            || (crate::bench::proxy_level(level)
+                && !crate::not_accelerated::runs_everywhere(entry)))
 }
 
-/// The static check of the rule of [`SCALAR_INFORMATION_DECISION`] on `benches/limits.json`:
-/// every scalar entry at a SIMD level is `info` and carries no `accuracy_waiver` (its accuracy is
-/// judged on the proxy `scalar-a72`, D3410).
+/// The static check of the rule of [`SCALAR_INFORMATION_DECISION`] and
+/// [`PROXY_INFORMATION_DECISION`] on `benches/limits.json`: every such scalar entry is `info` and
+/// carries no `accuracy_waiver` (an entry that is not judged has nothing to waive).
 #[must_use]
 pub fn check_scalar_information(limits: &Limits) -> Vec<Finding> {
     let path = PathBuf::from("benches/limits.json");
@@ -170,7 +188,7 @@ pub fn check_scalar_information(limits: &Limits) -> Vec<Finding> {
                 path: path.clone(),
                 line: 0,
                 message: format!(
-                    "`{entry}` at `{level}` {}: a scalar entry at a SIMD level is information, not judged ({SCALAR_INFORMATION_DECISION}; it is judged on the proxy `scalar-a72`); make it `info` with the reason as its `info_reason` (D3670)",
+                    "`{entry}` at `{level}` {}: a scalar entry at a SIMD level or on the microcontroller proxy is information, not judged ({SCALAR_INFORMATION_DECISION}, {PROXY_INFORMATION_DECISION}; only the code that runs at every level is judged on the proxy, D3882); make it `info` with the reason as its `info_reason` (D3670)",
                     wrong.join(" and ")
                 ),
             });
@@ -876,6 +894,9 @@ pub fn check_not_accelerated_lists(
         }
     }
     for k in not_accelerated {
+        for message in scalar_entry_findings(k) {
+            finding(message);
+        }
         if k.reason.trim().is_empty() {
             finding(format!(
                 "`{}` `{}` in `NOT_ACCELERATED` states no reason",
@@ -903,6 +924,31 @@ pub fn check_not_accelerated_lists(
             finding(format!(
                 "`{}` `{}` in `SIMD_OWED` names the open item `{}`, which docs/open-items.md does not have",
                 k.kernel, k.sample_type, k.open_item
+            ));
+        }
+    }
+    out
+}
+
+/// The findings of the scalar entries of `k` (D3882): each a scalar entry of the benchmark table,
+/// and every `<entry>_scalar` of a listed SIMD entry among them, so that the proxy cannot judge or
+/// report one by a list that is out of step.
+fn scalar_entry_findings(k: &crate::not_accelerated::NotAccelerated) -> Vec<String> {
+    let mut out = Vec::new();
+    for &entry in k.scalar_entries {
+        if !crate::bench::is_scalar_entry(entry) {
+            out.push(format!(
+                "the scalar entry `{entry}` of `{}` `{}` is not a scalar entry of the benchmark table (xtask/src/bench.rs)",
+                k.kernel, k.sample_type
+            ));
+        }
+    }
+    for &entry in k.entries {
+        let scalar = format!("{entry}{SCALAR}");
+        if crate::bench::is_scalar_entry(&scalar) && !k.scalar_entries.contains(&&*scalar) {
+            out.push(format!(
+                "`{}` `{}` lists the SIMD entry `{entry}` but not its scalar entry `{scalar}` in `scalar_entries`",
+                k.kernel, k.sample_type
             ));
         }
     }
@@ -1639,7 +1685,8 @@ pub fn judge_release(
     let mut out = Gate::default();
     let path = PathBuf::from("benches/limits.json");
     for (level, rows) in results {
-        // The levels with the vectorizers off are information; the proxy is judged (D3410).
+        // The levels with the vectorizers off are information; on the proxy the scalar entries
+        // are `info` (D3881), only the code that runs at every level is judged (D3882).
         if crate::bench::information_level(level) {
             continue;
         }
@@ -2198,7 +2245,7 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
     level_findings.extend(check_volk_protokernels(&results, &limits));
     let scalar_findings = check_scalar_information(&limits);
     println!(
-        "check cycles: every scalar entry at a SIMD level is information, judged on the proxy `scalar-a72` ({SCALAR_INFORMATION_DECISION}): {} findings",
+        "check cycles: every scalar entry at a SIMD level and on the microcontroller proxy `scalar-a72` is information, only the code that runs at every level is judged there ({SCALAR_INFORMATION_DECISION}, {PROXY_INFORMATION_DECISION}, D3882): {} findings",
         scalar_findings.len()
     );
     println!(
@@ -2348,14 +2395,27 @@ mod tests {
     }
 
     #[test]
-    fn a_scalar_entry_is_information_at_the_simd_levels_only() {
-        // D3409: the scalar entries at the levels with SIMD code; the proxy judges them (D3410).
+    fn a_scalar_entry_is_information_at_the_simd_levels_and_on_the_proxy() {
+        // D3409: the scalar entries at the levels with SIMD code; D3881: on the proxy too, except
+        // the code that runs at every level (D3882).
         for (entry, level, info) in [
             ("mag_q15_scalar", "simd128", true),
             ("add_scalar", "sse2", true),
             ("add_scalar", "avx512", true),
             ("fft_cq15_1024_scalar", "neon", true),
-            ("add_scalar", "scalar-a72", false),
+            ("add_scalar", "scalar-a72", true),
+            ("equalize_scalar", "scalar-a72", true),
+            // The kernels of `NOT_ACCELERATED`: judged on the proxy, information at the SIMD
+            // levels (their SIMD entries are judged there).
+            ("costas_scalar", "scalar-a72", false),
+            ("costas_qam64_scalar", "scalar-a72", false),
+            ("stereo_pll_scalar", "scalar-a72", false),
+            ("symbol_sync_scalar", "scalar-a72", false),
+            ("costas_scalar", "neon", true),
+            // The levels with the vectorizers off have no statuses at all.
+            ("add_scalar", "avx2-novec", false),
+            ("squelch", "scalar-a72", false),
+            ("crc32", "scalar-a72", false),
             ("mag_q15", "simd128", false),
             ("mag", "avx2", false),
             // No SIMD backend at any level: its code runs at every level and is judged there.
@@ -2368,7 +2428,7 @@ mod tests {
     }
 
     #[test]
-    fn a_scalar_entry_must_be_info_at_the_simd_levels_and_is_judged_on_the_proxy() {
+    fn a_scalar_entry_must_be_info_at_the_simd_levels_and_on_the_proxy() {
         let findings = |l: &str| check_scalar_information(&Limits::parse(&limits_with(l)).unwrap());
         // A scalar entry at a SIMD level: `release`, `dev` and an `accuracy_waiver` are findings.
         assert_eq!(
@@ -2386,18 +2446,36 @@ mod tests {
             findings(r#""mag_scalar": {"neon": {"status": "info", "info_reason": "D3409", "accuracy_waiver": "x"}}"#).len(),
             1
         );
+        // On the proxy as well (D3881): `release`, `dev` with its waiver and an `accuracy_trade`
+        // or `accuracy_waiver` beside `info` are findings.
+        for bad in [
+            r#""mag_scalar": {"scalar-a72": {"status": "release"}}"#,
+            r#""equalize_scalar": {"scalar-a72": {"status": "dev", "waiver": "open item I30-9"}}"#,
+            r#""fir_decimate_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881", "accuracy_waiver": "x"}}"#,
+        ] {
+            assert_eq!(findings(bad).len(), 1, "{bad}");
+        }
         for ok in [
             r#""mag_scalar": {"neon": {"status": "info", "info_reason": "D3409"}}"#,
-            r#""mag_scalar": {"scalar-a72": {"status": "release"}}"#,
+            r#""mag_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881"}}"#,
             r#""mag_q15": {"simd128": {"status": "release"}}"#,
             r#""crc32": {"avx2": {"status": "release"}}"#,
+            // The code that runs at every level is judged on the proxy (D3882).
+            r#""crc32": {"scalar-a72": {"status": "release"}}"#,
+            r#""costas_scalar": {"scalar-a72": {"status": "release"}}"#,
+            r#""stereo_pll_scalar": {"scalar-a72": {"status": "dev", "waiver": "open item I30-9"}}"#,
         ] {
             let f = findings(ok);
             assert!(f.is_empty(), "{ok}: {f:?}");
         }
-        // The proxy and fixed point at `simd128` are judged by the release gate (D3410, D3411).
+        // The code that runs at every level on the proxy and fixed point at `simd128` are judged
+        // by the release gate (D3882, D3411).
         let slow = |entry: &str, level: &str| results(&[(entry, 1.3, 1.0, 1.0, 1.0, "lib")], level);
-        for (entry, level) in [("mag_scalar", "scalar-a72"), ("mag_q15", "simd128")] {
+        for (entry, level) in [
+            ("costas_scalar", "scalar-a72"),
+            ("squelch", "scalar-a72"),
+            ("mag_q15", "simd128"),
+        ] {
             let g = gate(
                 &slow(entry, level),
                 &limits_with(&format!(
@@ -2406,13 +2484,17 @@ mod tests {
             );
             assert_eq!(g.findings.len(), 1, "{entry} at {level}: {:?}", g.findings);
         }
-        // A scalar entry at a SIMD level is not judged.
-        let g = gate(
-            &slow("mag_scalar", "avx2"),
-            &limits_with(r#""mag_scalar": {"avx2": {"status": "info", "info_reason": "D3409"}}"#),
-        );
-        assert!(g.findings.is_empty(), "{:?}", g.findings);
-        assert_eq!(g.judged, 0);
+        // A scalar entry at a SIMD level or on the proxy is not judged (D3409, D3881).
+        for level in ["avx2", "scalar-a72"] {
+            let g = gate(
+                &slow("mag_scalar", level),
+                &limits_with(&format!(
+                    r#""mag_scalar": {{"{level}": {{"status": "info", "info_reason": "x"}}}}"#
+                )),
+            );
+            assert!(g.findings.is_empty(), "{level}: {:?}", g.findings);
+            assert_eq!(g.judged, 0, "{level}");
+        }
         // A proxy entry without an entry in benches/limits.json fails, as at every level.
         let g = gate(
             &slow("mag_scalar", "scalar-a72"),
@@ -2999,10 +3081,12 @@ mod tests {
         use crate::not_accelerated::{NotAccelerated, SimdOwed};
         const LOG: &str = "| 2026-10-31 | M24 | D110 (the maintainer): x | y |\n| 2026-11-05 | M40 | D608: x | y |\n";
         const ITEMS: &str = "| docs | IDOC-3: x | y | z |\n";
-        let na = |kernel, ty, entries, reason, decision| NotAccelerated {
+        const COSTAS: &[&str] = &["costas_scalar"];
+        let na = |kernel, ty, entries, scalar_entries, reason, decision| NotAccelerated {
             kernel,
             sample_type: ty,
             entries,
+            scalar_entries,
             reason,
             decision,
         };
@@ -3019,10 +3103,18 @@ mod tests {
                 "costas",
                 "C32",
                 &["costas", "costas_qam16"],
+                &["costas_scalar", "costas_qam16_scalar"],
                 "a recursion",
                 "D608",
             ),
-            na("stereo_pll", "f32", &[], "a recursion", "D110"),
+            na(
+                "stereo_pll",
+                "f32",
+                &[],
+                &["stereo_pll_scalar"],
+                "a recursion",
+                "D110",
+            ),
         ];
         let good_owed = [owed("rds_shape", "f32", &["rds_shape"], "IDOC-3")];
         assert!(
@@ -3031,24 +3123,47 @@ mod tests {
             check(&good, &good_owed)
         );
         for (bad, what) in [
-            (na("costas", "C32", &["costas"], "", "D608"), "no reason"),
-            (na("costas", "C32", &["costas"], "r", "D609"), "`D609`"),
-            (na("costas", "C32", &["costas"], "r", "608"), "`608`"),
             (
-                na("costas", "c32", &["costas"], "r", "D608"),
+                na("costas", "C32", &["costas"], COSTAS, "", "D608"),
+                "no reason",
+            ),
+            (
+                na("costas", "C32", &["costas"], COSTAS, "r", "D609"),
+                "`D609`",
+            ),
+            (
+                na("costas", "C32", &["costas"], COSTAS, "r", "608"),
+                "`608`",
+            ),
+            (
+                na("costas", "c32", &["costas"], COSTAS, "r", "D608"),
                 "unknown sample type",
             ),
             (
-                na("costas", "C32", &["costas_scalar"], "r", "D608"),
+                na("costas", "C32", &["costas_scalar"], COSTAS, "r", "D608"),
                 "not a SIMD entry",
             ),
             (
-                na("costas", "C32", &["no_such_entry"], "r", "D608"),
+                na("costas", "C32", &["no_such_entry"], &[], "r", "D608"),
                 "not a SIMD entry",
             ),
             (
-                na("costas", "C32", &["costas", "costas"], "r", "D608"),
+                na("costas", "C32", &["costas", "costas"], COSTAS, "r", "D608"),
                 "listed twice",
+            ),
+            // D3882: the scalar entries are scalar entries of the table, and a listed SIMD entry
+            // with a scalar entry names it.
+            (
+                na("costas", "C32", &[], &["costas"], "r", "D608"),
+                "not a scalar entry",
+            ),
+            (
+                na("costas", "C32", &[], &["no_such_scalar"], "r", "D608"),
+                "not a scalar entry",
+            ),
+            (
+                na("costas", "C32", &["costas"], &[], "r", "D608"),
+                "but not its scalar entry `costas_scalar`",
             ),
         ] {
             let f = check(&[bad], &[]);

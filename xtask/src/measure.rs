@@ -562,7 +562,7 @@ fn measure_cycles(root: &Path, o: &Options, entries: &[String]) -> Part {
                         crate::bench::LevelRole::Proxy => {
                             let _ = writeln!(
                                 part.table,
-                                "(the microcontroller proxy of O6b: the scalar code without the vectorizers against the plain scalar C of its opponents; judged on `{}`)",
+                                "(the microcontroller proxy of O6b: the scalar code without the vectorizers against the plain scalar C of its opponents, reference model `{}`; reported, not judged, except the code that runs at every level, D3881, D3882)",
                                 models.reference
                             );
                         }

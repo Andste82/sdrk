@@ -114,13 +114,14 @@ def write_repo(root, cycles, wasm, limits):
         json.dump(cycles, fh)
     with open(os.path.join(root, "benches", "results", "cycles", "wasm32.json"), "w") as fh:
         json.dump(wasm, fh)
-    # The proxy `scalar-a72` (aarch64): the scalar code judged against plain scalar C.
+    # The proxy `scalar-a72` (aarch64): the scalar code against plain scalar C, reported, not judged
+    # (D3881).
     proxy = {"platform": "aarch64", "tools": {"llvm-mca": "LLVM 23.1.1 test"},
              "levels": {"scalar-a72": dict(level({"mag_scalar": record(1.5, 1.6, "CMSIS-DSP 1.0 arm_cmplx_mag_f32")}),
                                            reference_model="cortex-a72", counter_model="cortex-a76")}}
     with open(os.path.join(root, "benches", "results", "cycles", "aarch64.json"), "w") as fh:
         json.dump(proxy, fh)
-    limits = dict(limits, mag_scalar=dict(limits.get("mag_scalar", {}), **{"scalar-a72": {"status": "release"}}))
+    limits = dict(limits, mag_scalar=dict(limits.get("mag_scalar", {}), **{"scalar-a72": {"status": "info", "info_reason": "the proxy reports the scalar code (D3881)"}}))
     with open(os.path.join(root, "benches", "limits.json"), "w") as fh:
         json.dump(limits, fh)
 
@@ -173,7 +174,7 @@ class PageTest(unittest.TestCase):
         self.assertIn("<code>sse2 / avx2 / avx2-runtime / simd128</code>: Zen 3 / Alder Lake", header)
 
     def test_the_proxy_is_a_level_of_its_own_before_sse2(self):
-        # The scalar code is judged on the proxy `scalar-a72`: its row has no arrow and leads the
+        # The scalar code is reported on the proxy `scalar-a72`: its row has no arrow and leads the
         # block (D3671); at the SIMD levels the scalar rows stay indented under their level.
         c = self.cells("scalar-a72", "mag_scalar")
         self.assertEqual(c[0], '<span class="kn">mag </span>scalar-a72')

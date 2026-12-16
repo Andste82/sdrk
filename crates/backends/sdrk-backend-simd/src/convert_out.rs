@@ -17,25 +17,26 @@
 //!   unchanged and moves exactly those tiny negative values to zero or above). The generic code
 //!   takes `g = floor(y)`, which is the value unless `y` is an integer, where it is the even one
 //!   of `y - 1` and `y`: `rint(g - 0.5)`. The level paths convert `y - C` with
-//!   `C = 0.5 - 2^-25` instead (AVX2 and the `Folded` and `Equal` vectors of SSE2/SSE4.2
-//!   `(y + 2^-47) - C`, which gives the same integers; AVX-512 and NEON form `x * 128 - C` with
-//!   one fused multiply-add, which rounds the same exact value once), which `f32` rounds to the
-//!   right integer for every `y` but the negative ones above `-2^-25` (they give 0 instead of
-//!   -1; with 0.5 instead of `C`, `y = -1 + 2^-24` would also round to the tie -1.5), and bound
-//!   the result by -1 where `y < -2^-47`, that is where `x < -2^-54` (exact: the factor 128 is a
-//!   power of two). On SSE2, SSE4.2, AVX2 and NEON that bound `b` is a byte per value, -1
-//!   (`0xFF`) there and 127 elsewhere, with the low 7 bits set on a sign byte: the signed pack
-//!   of the lane masks of `x < -2^-54` (the `Fresh` vectors of SSE2/SSE4.2; NEON narrows them)
-//!   or of the bits of `y + 2^-47` (AVX2 and the other vectors of SSE2/SSE4.2). On x86
-//!   `cvtps2dq` also gives `i32::MIN` (the byte -128) where `y - C >= 2^31`, so `b` is applied
-//!   twice there: as unsigned
-//!   minimum, which turns the negative bytes of the lanes with `b = 127` (where the value cannot
-//!   be negative otherwise) into 127, and as signed minimum (SSE2, which has no `pminsb`: the
-//!   unsigned minimum after flipping the sign bits of both). AVX-512 caps `x` at 1 before the
-//!   conversion instead and takes the signed minimum with -1 under the mask of `x < -2^-54`;
-//!   on 64 floats per step it does not cap and bounds the 64 bytes after the saturating packs:
-//!   the unsigned minimum with 127 outside the mask (the byte -128 of `i32::MIN`) and the signed
-//!   minimum with -1 under it.
+//!   `C = 0.5 - 2^-25` instead (AVX2 `(y + 2^-47) - C`, which gives the same integers; AVX-512
+//!   and NEON form `x * 128 - C` with one fused multiply-add, which rounds the same exact value
+//!   once), which `f32` rounds to the right integer for every `y` but the negative ones above
+//!   `-2^-25` (they give 0 instead of -1; with 0.5 instead of `C`, `y = -1 + 2^-24` would also
+//!   round to the tie -1.5), and bound the result by -1 where `y < -2^-47`, that is where
+//!   `x < -2^-54` (exact: the factor 128 is a power of two). On AVX2 and NEON that bound `b` is
+//!   a byte per value, -1 (`0xFF`) there and 127 elsewhere, with the low 7 bits set on a sign
+//!   byte: the signed pack of the lane masks of `x < -2^-54` (NEON narrows them) or of the bits
+//!   of `y + 2^-47` (AVX2). On x86 `cvtps2dq` also gives `i32::MIN` (the byte -128) where
+//!   `y - C >= 2^31`, so on AVX2 `b` is applied twice: as unsigned minimum, which turns the
+//!   negative bytes of the lanes with `b = 127` (where the value cannot be negative otherwise)
+//!   into 127, and as signed minimum. SSE2 and SSE4.2 pack the lane masks of `x < -2^-54` to a
+//!   byte `n` per value (`0xFF` or 0) and correct the two wrong bytes with one byte compare:
+//!   after the sign bit is flipped, a byte equal to `n & 0x80` is one of them (0x80 where the
+//!   value must be -1, 0x00 where `i32::MIN` stands for a value above the range) and is
+//!   decremented by adding the compare mask, which gives 0x7F and 0xFF (D3821). AVX-512 caps
+//!   `x` at 1 before the conversion instead and takes the signed minimum with -1 under the mask
+//!   of `x < -2^-54`; on 64 floats per step it does not cap and bounds the 64 bytes after the
+//!   saturating packs: the unsigned minimum with 127 outside the mask (the byte -128 of
+//!   `i32::MIN`) and the signed minimum with -1 under it.
 //!   Each form is checked against the `f64` formula for all 2^32 inputs. `rint(...) - 128` is
 //!   saturated to `i8` and turned into the offset binary byte by flipping the sign bit.
 //!
@@ -301,13 +302,13 @@ mod x86 {
     use core::arch::x86_64 as arch;
 
     use arch::{
-        __m128, __m128i, __m256, __m256i, __m512, __m512i, _CMP_LT_OQ, _CMP_ORD_Q, _mm_add_ps,
-        _mm_and_ps, _mm_castps_si128, _mm_cmpeq_ps, _mm_cmplt_ps, _mm_cmpord_ps, _mm_cvtps_epi32,
-        _mm_load_ps, _mm_min_epi8, _mm_min_epu8, _mm_min_ps, _mm_mul_ps, _mm_or_si128,
-        _mm_packs_epi16, _mm_packs_epi32, _mm_set1_epi8, _mm_set1_ps, _mm_sub_ps, _mm_xor_si128,
-        _mm256_and_ps, _mm256_and_si256, _mm256_castps_si256, _mm256_cmp_ps, _mm256_cvtps_epi32,
-        _mm256_fmadd_ps, _mm256_min_epi8, _mm256_min_epu8, _mm256_min_ps, _mm256_mul_ps,
-        _mm256_or_si256, _mm256_packs_epi16, _mm256_packs_epi32, _mm256_permute4x64_epi64,
+        __m128, __m128i, __m256, __m256i, __m512, __m512i, _CMP_LT_OQ, _CMP_ORD_Q, _mm_add_epi8,
+        _mm_and_ps, _mm_and_si128, _mm_castps_si128, _mm_cmpeq_epi8, _mm_cmpeq_ps, _mm_cmplt_ps,
+        _mm_cmpord_ps, _mm_cvtps_epi32, _mm_load_ps, _mm_min_ps, _mm_mul_ps, _mm_packs_epi16,
+        _mm_packs_epi32, _mm_set1_epi8, _mm_set1_ps, _mm_sub_ps, _mm_xor_si128, _mm256_and_ps,
+        _mm256_and_si256, _mm256_castps_si256, _mm256_cmp_ps, _mm256_cvtps_epi32, _mm256_fmadd_ps,
+        _mm256_min_epi8, _mm256_min_epu8, _mm256_min_ps, _mm256_mul_ps, _mm256_or_si256,
+        _mm256_packs_epi16, _mm256_packs_epi32, _mm256_permute4x64_epi64,
         _mm256_permutevar8x32_epi32, _mm256_set1_epi8, _mm256_set1_ps, _mm256_setr_epi32,
         _mm256_sub_ps, _mm256_xor_si256, _mm512_cmp_ps_mask, _mm512_cvtsepi32_epi8,
         _mm512_cvtsepi32_epi16, _mm512_fmadd_ps, _mm512_mask_cvtsepi32_storeu_epi8,
@@ -554,10 +555,9 @@ mod x86 {
     use Form::{Equal, Folded, Fresh};
 
     /// The 128-bit path, for a token of SSE2 or of SSE4.2, over whole vectors; returns the
-    /// number of floats done. `$bound` applies the signed minimum with the byte bound `b` of the
-    /// module documentation to the `CU8` bytes (the value minus 128, saturated) and flips their
-    /// sign bits: SSE4.1 has `pminsb`, SSE2 takes the unsigned minimum of the flipped
-    /// bytes.
+    /// number of floats done. Both levels run the same code: the `CU8` bytes (the value minus
+    /// 128, saturated) are corrected with a byte compare instead of the bound `b` of the module
+    /// documentation (D3821).
     ///
     /// The first values up to a 16-byte boundary of the input go through the scalar formulas.
     /// NaN is cleared from `x` with a compare and `andps`, which read `x` more than once; the
@@ -567,14 +567,13 @@ mod x86 {
     /// block take different [`Form`]s: `Folded` and `Equal` need the fewest instructions, the
     /// loads that `Fresh` and `Equal` issue early keep the instructions of the vector unit from
     /// waiting long in its scheduler (on Zen 2 it fills up with the `Folded` form only), and
-    /// `Fresh` keeps `x` for the compare `x < -2^-54` that bounds `CU8`; with `Folded` and
-    /// `Equal`, `CU8` takes the bound from the bits of `w = x * 128 + 2^-47` (and converts
-    /// `w - C` instead of `y - C`, which gives the same integers). The mix of each format is
-    /// the fastest in simulated cycles on both Skylake and Zen 2 that keeps the instruction
-    /// count within the gate against VOLK. `cvtps2dq` rounds to even, the upper side of `CS16`
+    /// `Fresh` keeps `x` for the compare `x < -2^-54` that `CU8` needs. `CS16` and `CS8` mix
+    /// the forms, `CU8` takes `Fresh` for all four vectors of a block (D3821). The forms of each
+    /// format are the fastest in simulated cycles on both Skylake and Zen 2 that keep the
+    /// instruction count within the gate against VOLK. `cvtps2dq` rounds to even, the upper side of `CS16`
     /// and `CS8` is capped before it (it gives `i32::MIN` there) and the packs saturate.
     macro_rules! sse {
-        ($name:ident, $token:ident, $bound:expr) => {
+        ($name:ident, $token:ident) => {
             fearless_simd::kernel!(
                 #[inline(always)]
                 pub(super) fn $name(t: $token, kind: Kind, input: &[f32], out: &mut [u8]) -> usize {
@@ -588,10 +587,8 @@ mod x86 {
                     let zero = black_box(0);
                     let s16 = _mm_set1_ps(S16);
                     let s8 = _mm_set1_ps(S8);
-                    let tiny = _mm_set1_ps(TINY);
                     let half_down = _mm_set1_ps(C);
                     let below = _mm_set1_ps(BELOW);
-                    let low = _mm_set1_epi8(i8::MAX);
                     let load = |x: &[f32]| -> __m128 { f32x4::from_slice(t, x).into() };
                     // A further read of the 4 floats of `x` (`k` = 1, 2 for the second and the
                     // third, which the compiler cannot merge either).
@@ -610,22 +607,13 @@ mod x86 {
                     let signed = |x: &[f32], s: __m128, form: Form| -> __m128i {
                         _mm_cvtps_epi32(_mm_min_ps(_mm_mul_ps(clean(load(x), x, form), s), s))
                     };
-                    // `rint(y - C)` of `y = x * 128` with NaN as 0, and a value whose sign
-                    // bit is set exactly where `x < -2^-54` (NaN: clear): with `Fresh` the mask
-                    // of `cmpltps` of `x`, else the bits of `w = y + 2^-47`.
-                    let offset = |x: &[f32], form: Form| -> (__m128i, __m128i) {
+                    // `rint(y - C)` of `y = x * 128` with NaN as 0 (the `Fresh` form), and the
+                    // mask of `cmpltps` of `x`, set exactly where `x < -2^-54` (NaN: clear).
+                    let offset = |x: &[f32]| -> (__m128i, __m128i) {
                         let v = load(x);
-                        let y = _mm_mul_ps(clean(v, x, form), s8);
-                        if form == Fresh {
-                            let r = _mm_cvtps_epi32(_mm_sub_ps(y, half_down));
-                            (r, _mm_castps_si128(_mm_cmplt_ps(v, below)))
-                        } else {
-                            let w = _mm_add_ps(y, tiny);
-                            (
-                                _mm_cvtps_epi32(_mm_sub_ps(w, half_down)),
-                                _mm_castps_si128(w),
-                            )
-                        }
+                        let y = _mm_mul_ps(clean(v, x, Fresh), s8);
+                        let r = _mm_cvtps_epi32(_mm_sub_ps(y, half_down));
+                        (r, _mm_castps_si128(_mm_cmplt_ps(v, below)))
                     };
                     let store = |o: &mut [u8], q: __m128i| {
                         let q: u8x16<_> = q.simd_into(t);
@@ -648,31 +636,26 @@ mod x86 {
                         // Bounded by -1 where `x < -2^-54` (see the module documentation).
                         Kind::U8 => run(input, out, 16, 16, 4, |i, o| {
                             let [a, b, c, d] = quarters(i);
-                            let [(a, na), (b, nb), (c, nc), (d, nd)] = [
-                                offset(a, Fresh),
-                                offset(b, Equal),
-                                offset(c, Fresh),
-                                offset(d, Fresh),
-                            ];
+                            let [(a, na), (b, nb), (c, nc), (d, nd)] =
+                                [offset(a), offset(b), offset(c), offset(d)];
                             let q = _mm_packs_epi16(_mm_packs_epi32(a, b), _mm_packs_epi32(c, d));
                             let n =
                                 _mm_packs_epi16(_mm_packs_epi32(na, nb), _mm_packs_epi32(nc, nd));
-                            let limit = _mm_or_si128(n, low);
-                            store(o, $bound(_mm_min_epu8(q, limit), limit));
+                            // The bytes with the sign bit flipped, minus 1 where they are wrong:
+                            // 0x80 under the mask (the 0 of a value that must be -1) and 0x00
+                            // outside it (the -128 of `i32::MIN`, which must be 127).
+                            let sign = _mm_set1_epi8(i8::MIN);
+                            let biased = _mm_xor_si128(q, sign);
+                            let wrong = _mm_cmpeq_epi8(biased, _mm_and_si128(n, sign));
+                            store(o, _mm_add_epi8(biased, wrong));
                         }),
                     }
                 }
             );
         };
     }
-    sse!(sse2, Sse2, |q: __m128i, b: __m128i| {
-        let sign = _mm_set1_epi8(i8::MIN);
-        _mm_min_epu8(_mm_xor_si128(q, sign), _mm_xor_si128(b, sign))
-    });
-    sse!(sse4_2, Sse4_2, |q: __m128i, b: __m128i| {
-        let sign = _mm_set1_epi8(i8::MIN);
-        _mm_xor_si128(_mm_min_epi8(q, b), sign)
-    });
+    sse!(sse2, Sse2);
+    sse!(sse4_2, Sse4_2);
 }
 
 #[cfg(target_arch = "aarch64")]

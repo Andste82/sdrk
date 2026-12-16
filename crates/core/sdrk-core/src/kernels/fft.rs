@@ -482,10 +482,17 @@ pub fn rfft_with<F: Fft<C32>, Tw: AsRef<[C32]>, Tw2: AsRef<[C32]>>(
     let n = plan.len();
     check_real_lengths(n, input.len(), output.len(), scratch.len())?;
     let h = n / 2;
-    for (z, pair) in scratch.iter_mut().zip(input.chunks_exact(2)) {
-        if let [re, im] = *pair {
+    // The samples as complex pairs, four pairs per step (a fixed block unrolls on a core without
+    // vectors: one loop counter per four pairs).
+    let (zb, zr) = scratch.as_chunks_mut::<4>();
+    let (xb, xr) = input.as_chunks::<8>();
+    for (z, x) in zb.iter_mut().zip(xb) {
+        for (z, &[re, im]) in z.iter_mut().zip(x.as_chunks::<2>().0) {
             *z = C32::new(re, im);
         }
+    }
+    for (z, &[re, im]) in zr.iter_mut().zip(xr.as_chunks::<2>().0) {
+        *z = C32::new(re, im);
     }
     Fft::<C32>::fft(
         fft,

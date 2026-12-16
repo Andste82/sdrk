@@ -72,16 +72,26 @@ fn bit_reverse_quarter<T>(data: &mut [T], log2n: u32) {
         bit_reverse(data, log2n);
         return;
     }
-    let half = n / 2;
+    // `half` as a power of two and both halves of length `half`: every index below is masked
+    // with `half - 1`, which changes none of them (`i + 1`, `j` and `j + 1` are below `half`) and
+    // lets the compiler drop the bounds checks.
+    let half = 1usize << (log2n - 1);
+    let mask = half - 1;
     let shift = usize::BITS - log2n;
+    let (lo, hi) = data.split_at_mut(half);
+    let Some(hi) = hi.get_mut(..half) else {
+        return;
+    };
     for u in 0..half / 2 {
-        let i = 2 * u;
-        let j = i.reverse_bits() >> shift;
+        let i = (2 * u) & mask;
+        let j = (i.reverse_bits() >> shift) & mask;
         if i < j {
-            data.swap(i, j);
-            data.swap(i + half + 1, j + half + 1);
+            lo.swap(i, j);
+            hi.swap((i + 1) & mask, (j + 1) & mask);
         }
-        data.swap(i + 1, j + half);
+        if let (Some(a), Some(b)) = (lo.get_mut((i + 1) & mask), hi.get_mut(j)) {
+            core::mem::swap(a, b);
+        }
     }
 }
 

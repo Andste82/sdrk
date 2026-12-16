@@ -28,9 +28,12 @@
 //! vectorised by SLP trees only). `CQ15` keeps the blocks of O6c: its runs of lanes were slower
 //! at `neon` and `simd128` and on the proxy (O6e, D3501).
 //!
-//! The `f32` sum of `dot_real` forms the products of eight samples first (independent, so the
-//! compiler computes them in one vector) and adds them to the chain in ascending order: the
-//! same roundings in the same order, fewer instructions.
+//! The `f32` sum of `dot_real` forms the products of a block of [`REAL_BLOCK`] samples first
+//! (independent, so the compiler computes them in vectors) and adds them to the chain in
+//! ascending order: the same roundings in the same order, fewer instructions. The chain of
+//! additions bounds the loop; a block of 32 samples spreads the overhead of an iteration over
+//! more additions than one of eight (O14: on `cortex-a76` the loop of eight took 17 cycles per
+//! block, one more than its chain).
 //!
 //! `dot_complex` `C32` keeps the eight partial sums of the contract per component in two arrays
 //! and adds the products of a block of eight samples to them element by element: the partial
@@ -235,14 +238,17 @@ impl Dot<CQ15> for Scalar {
     }
 }
 
+/// The samples of a block of the `f32` sum of `dot_real` (see the module documentation).
+const REAL_BLOCK: usize = 32;
+
 impl DotReal<f32> for Scalar {
     fn dot_real(&self, x: &[f32], taps: &[f32]) -> Result<f32> {
         check_len(x.len(), taps.len())?;
         let mut acc = 0.0f32;
-        let (xc, xr) = x.as_chunks::<8>();
-        let (tc, tr) = taps.as_chunks::<8>();
+        let (xc, xr) = x.as_chunks::<REAL_BLOCK>();
+        let (tc, tr) = taps.as_chunks::<REAL_BLOCK>();
         for (xs, ts) in xc.iter().zip(tc) {
-            let mut p = [0.0f32; 8];
+            let mut p = [0.0f32; REAL_BLOCK];
             for ((p, &s), &h) in p.iter_mut().zip(xs).zip(ts) {
                 *p = s * h;
             }

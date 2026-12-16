@@ -489,13 +489,13 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `convert_out_cs16_scalar` | 2.05 | 11.12 | 0.18 | 2.04 | 12.23 | 0.17 | 95.5 / 95.5 | info | VOLK 3.3.0 volk_32f_s32f_convert_16i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
 | `convert_out_cs8` | 1.02 | 1.02 | 1.00 | 1.03 | 0.96 | 1.08 | 47.3 / 47.3 | release | volk_32f_s32f_convert_8i |
 | `convert_out_cs8_scalar` | 6.93 | 11.72 | 0.59 | 7.23 | 14.21 | 0.51 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
-| `convert_out_cu8` | 1.59 | 1.27 | 1.25 | 1.55 | 1.27 | 1.23 | 47.3 / 47.3 | dev | volk_32f_s32f_x2_convert_8u |
+| `convert_out_cu8` | 1.52 | 1.27 | 1.20 | 1.49 | 1.27 | 1.18 | 47.3 / 47.3 | dev | volk_32f_s32f_x2_convert_8u |
 | `convert_out_cu8_scalar` | 12.27 | 12.29 | 1.00 | 12.26 | 14.25 | 0.86 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
 | `convert_out_real_rs16` | 0.56 | 0.52 | 1.07 | 0.53 | 0.52 | 1.02 | 95.5 / 95.5 | release | volk_32f_s32f_convert_16i |
 | `convert_out_real_rs16_scalar` | 1.03 | 5.56 | 0.19 | 1.03 | 6.12 | 0.17 | 95.5 / 95.5 | info | VOLK 3.3.0 volk_32f_s32f_convert_16i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
 | `convert_out_real_rs8` | 0.52 | 0.52 | 1.02 | 0.53 | 0.48 | 1.09 | 47.2 / 47.2 | release | volk_32f_s32f_convert_8i |
 | `convert_out_real_rs8_scalar` | 3.48 | 5.86 | 0.59 | 3.62 | 7.11 | 0.51 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
-| `convert_out_real_ru8` | 0.81 | 0.64 | 1.26 | 0.79 | 0.64 | 1.23 | 47.2 / 47.2 | dev | volk_32f_s32f_x2_convert_8u |
+| `convert_out_real_ru8` | 0.77 | 0.64 | 1.21 | 0.76 | 0.64 | 1.18 | 47.2 / 47.2 | dev | volk_32f_s32f_x2_convert_8u |
 | `convert_out_real_ru8_scalar` | 6.14 | 6.15 | 1.00 | 6.14 | 7.13 | 0.86 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2) |
 | `convert_real_rs16` | 0.28 | 0.59 | 0.47 | 0.31 | 0.72 | 0.44 | exact / exact | release | volk_16i_s32f_convert_32f |
 | `convert_real_rs16_scalar` | 0.40 | 0.39 | 1.02 | 0.40 | 0.48 | 0.82 | exact / exact | info | CMSIS-DSP 1.18.0 arm_q15_to_float, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
@@ -821,13 +821,13 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `convert_out_cs16_scalar` | 1.95 | 7.26 | 0.27 | 2.04 | 7.21 | 0.28 | 95.5 / 95.5 | info | VOLK 3.3.0 volk_32f_s32f_convert_16i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
 | `convert_out_cs8` | 1.02 | 1.02 | 1.00 | 1.03 | 0.96 | 1.08 | 47.3 / 47.3 | release | volk_32f_s32f_convert_8i |
 | `convert_out_cs8_scalar` | 6.62 | 2.77 | 2.39 | 6.54 | 2.52 | 2.60 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
-| `convert_out_cu8` | 1.57 | 1.33 | 1.18 | 1.52 | 1.39 | 1.09 | 47.3 / 47.3 (contract trade) | release | volk_32f_s32f_x2_convert_8u |
+| `convert_out_cu8` | 1.52 | 1.33 | 1.14 | 1.49 | 1.39 | 1.07 | 47.3 / 47.3 (contract trade) | release | volk_32f_s32f_x2_convert_8u |
 | `convert_out_cu8_scalar` | 8.32 | 2.83 | 2.94 | 8.07 | 2.72 | 2.97 | 47.3 / 47.3 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
 | `convert_out_real_rs16` | 0.56 | 0.52 | 1.07 | 0.53 | 0.52 | 1.02 | 95.5 / 95.5 | release | volk_32f_s32f_convert_16i |
 | `convert_out_real_rs16_scalar` | 0.98 | 3.63 | 0.27 | 1.02 | 3.61 | 0.28 | 95.5 / 95.5 | info | VOLK 3.3.0 volk_32f_s32f_convert_16i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
 | `convert_out_real_rs8` | 0.52 | 0.51 | 1.02 | 0.53 | 0.48 | 1.09 | 47.2 / 47.2 | release | volk_32f_s32f_convert_8i |
 | `convert_out_real_rs8_scalar` | 3.32 | 1.39 | 2.39 | 3.28 | 1.26 | 2.60 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_convert_8i_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
-| `convert_out_real_ru8` | 0.80 | 0.67 | 1.19 | 0.77 | 0.70 | 1.10 | 47.2 / 47.2 (contract trade) | release | volk_32f_s32f_x2_convert_8u |
+| `convert_out_real_ru8` | 0.77 | 0.67 | 1.15 | 0.76 | 0.70 | 1.08 | 47.2 / 47.2 (contract trade) | release | volk_32f_s32f_x2_convert_8u |
 | `convert_out_real_ru8_scalar` | 4.17 | 1.42 | 2.94 | 4.04 | 1.36 | 2.97 | 47.2 / 47.2 | info | VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2) |
 | `convert_real_rs16` | 0.27 | 0.39 | 0.68 | 0.27 | 0.49 | 0.55 | exact / exact | release | volk_16i_s32f_convert_32f |
 | `convert_real_rs16_scalar` | 0.28 | 0.39 | 0.71 | 0.27 | 0.42 | 0.65 | exact / exact | info | CMSIS-DSP 1.18.0 arm_q15_to_float, generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
@@ -2293,10 +2293,10 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `fft_4096_scalar` | 37.84 | 39.40 | 0.96 | 38.05 | 43.25 | 0.88 | 137.4 / 137.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `fft_64` | 10.62 | 13.02 | 0.82 | 8.89 | 10.68 | 0.83 | 141.7 / 142.3 | release | rustfft (FftPlanner, forward, in place) |
 | `fft_64_scalar` | 22.43 | 22.44 | 1.00 | 20.36 | 24.31 | 0.84 | 141.0 / 140.0 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
-| `fft_cq15_1024` | 11.35 | 8.94 | 1.27 | 10.12 | 10.01 | 1.01 | 65.5 / 44.8 | dev | Ne10 ne10_fft_c2c_1d_int16_neon (1/N scaling, out of place) |
-| `fft_cq15_1024_default` | 10.18 | 8.94 | 1.14 | 8.46 | 10.01 | 0.85 | 48.0 / 44.6 (accuracy trade) | release | Ne10 ne10_fft_c2c_1d_int16_neon (1/N scaling, out of place) |
+| `fft_cq15_1024` | 11.35 | 8.94 | 1.27 | 10.11 | 10.01 | 1.01 | 65.5 / 44.8 | dev | Ne10 ne10_fft_c2c_1d_int16_neon (1/N scaling, out of place) |
+| `fft_cq15_1024_default` | 9.90 | 8.94 | 1.11 | 8.18 | 10.01 | 0.82 | 48.0 / 44.6 (accuracy trade) | release | Ne10 ne10_fft_c2c_1d_int16_neon (1/N scaling, out of place) |
 | `fft_cq15_1024_default_scalar` | 50.87 | 64.42 | 0.79 | 51.01 | 52.33 | 0.97 | 46.1 / 41.6 | info | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
-| `fft_cq15_1024_full_scale` | 10.96 | 8.94 | 1.23 | 9.06 | 10.01 | 0.90 | 59.9 / 56.9 | dev | Ne10 ne10_fft_c2c_1d_int16_neon (1/N scaling, out of place) |
+| `fft_cq15_1024_full_scale` | 9.90 | 8.94 | 1.11 | 8.18 | 10.01 | 0.82 | 60.2 / 56.9 (contract trade) | release | Ne10 ne10_fft_c2c_1d_int16_neon (1/N scaling, out of place) |
 | `fft_cq15_1024_scalar` | 53.46 | 64.42 | 0.83 | 52.80 | 52.33 | 1.01 | 72.5 / 41.8 | info | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `rfft_1024` | 8.81 | 10.88 | 0.81 | 5.73 | 10.04 | 0.57 | 138.5 / 138.4 | release | realfft on rustfft (RealFftPlanner, forward, out of place) |
 | `rfft_1024_scalar` | 18.49 | 18.65 | 0.99 | 16.67 | 18.61 | 0.90 | 137.9 / 138.3 | info | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |

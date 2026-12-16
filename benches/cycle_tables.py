@@ -43,8 +43,8 @@ copies).
 Cranelift and simulated on the models of `avx2` (`benches/results/cycles/wasm32.json`). The
 microcontroller proxy `scalar-a72` (O6b, D3403) is the last table: the entries whose code is
 scalar, AArch64 without the vectorizers on `cortex-a72` and `cortex-a76`, against their opponents
-built as plain scalar C, measured and reported (the scalar entries `info`, D3881; the code that runs
-at every level judged, D3882). The levels with the vectorizers off (`avx2-novec`, `neon-novec`) have no
+built as plain scalar C, measured and reported (the scalar entries `info`, D3881, their accuracy
+judged, D3886; the code that runs at every level judged, D3882). The levels with the vectorizers off (`avx2-novec`, `neon-novec`) have no
 table; `gains` gives their ratios, the gain of the vectorisation, for the overview page.
 
 `page_rows` gives the rows of the standalone page of the cycles with the same rules (status from
@@ -356,7 +356,8 @@ def block(docs, limits):
 def page_rows(docs, limits):
     """The rows of the standalone page of the cycles, and the notes of the rows that have no
     numbers (nothing is dropped silently). A row: level, entry, status, comparison kind, `judged`
-    (release or dev against a library), ours and the comparison on both models, the ratios, the
+    (release or dev against a library), `accuracy_judged` (a judged entry, or an `info` entry with
+    `"accuracy": "judged"`, D3886), ours and the comparison on both models, the ratios, the
     comparison, the SNR, the accuracy trade, the ratios to our own `avx2` build at `avx2-runtime`
     and the cycles of the entry's scalar. A simulated row without a limit or a comparison kind,
     or with a status against our own code, raises TableError."""
@@ -392,6 +393,10 @@ def page_rows(docs, limits):
                 rows.append({
                     "level": level, "name": name, "status": status, "kind": kind,
                     "judged": status in JUDGED,
+                    # The accuracy of an `info` entry with `"accuracy": "judged"` stays judged
+                    # (rule 23, D3886); that of every `release` and `dev` entry is.
+                    "accuracy_judged": status in JUDGED
+                    or limits.get(name, {}).get(level, {}).get("accuracy") == "judged",
                     "ours": (r["ours"]["cycles_per_sample"], c["ours"]["cycles_per_sample"]),
                     "comparison": (r["comparison"]["cycles_per_sample"], c["comparison"]["cycles_per_sample"]),
                     "ratio": (r["ratio"], c["ratio"]),

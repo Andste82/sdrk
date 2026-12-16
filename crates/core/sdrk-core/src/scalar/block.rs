@@ -30,8 +30,10 @@
 /// block of `K L` samples is one block of `K`). Most `f32` and `C32` kernels keep it (D3483):
 /// in runs, the proxy loses the paired loads of consecutive `f32` values (`ldp`) and the
 /// immediate offsets of its loads and stores, and their vector code lost little in O6c (the
-/// runs of pairs of [`map_pairs`] and [`unzip_pairs`] keep the paired loads: `mag` `C32`,
-/// `deinterleave` `C32` and the conversions to `f32`, D3507, D3514, D3515, D3518).
+/// runs of pairs of [`map_pairs`] and [`unzip_pairs`] keep the paired loads: `mag` `C32` and
+/// the conversions to `f32`, D3507, D3514, D3515; `deinterleave` `C32` until O16, D3518).
+/// `interleave`, `deinterleave` and `mul` `C32` take runs of lanes since O16 (D3901): the
+/// vectorised levels come first (rule 27).
 pub(super) const CONSECUTIVE: usize = 1;
 
 /// `L` of 32 lanes: a multiple of the vector width of every level for 16-bit values (32 lanes at
@@ -191,6 +193,10 @@ pub(super) fn unzip<A: Copy, B: Copy, const K: usize, const L: usize>(
 /// runs of `L` lanes of two consecutive samples, so that the two samples of a lane are one
 /// paired load of the proxy (`ldp`) and the two values of each output one paired store (`stp`);
 /// the last sample of an odd length on its own.
+#[allow(
+    dead_code,
+    reason = "a block form of rule 27; since O16 no kernel takes it (`deinterleave` `C32` takes runs of lanes, D3901), its test keeps it"
+)]
 #[inline]
 pub(super) fn unzip_pairs<A: Copy, B: Copy, const K: usize, const L: usize>(
     input: &[A],

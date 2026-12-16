@@ -42266,7 +42266,7 @@
             },
             "ours": {
               "branches_per_sample": 0.036712646484375,
-              "mispredictions_per_sample": 0.00054931640625
+              "mispredictions_per_sample": 0.0005645751953125
             }
           },
           "compared_with": "volk_32f_s32f_x2_convert_8u",
@@ -42275,13 +42275,13 @@
             "counter_model": {
               "comparison": 1.2784196305274964,
               "cpu": "znver2",
-              "ours": 1.5636656530357982,
+              "ours": 1.50107623357783,
               "penalty": 16.0
             },
             "reference_model": {
               "comparison": 1.2808000016212464,
               "cpu": "skylake",
-              "ours": 1.5995298420366653,
+              "ours": 1.5341687141250182,
               "penalty": 20.0
             }
           },
@@ -42293,11 +42293,11 @@
             },
             "cpu": "znver2",
             "ours": {
-              "coverage": 0.9934030456351113,
-              "cycles_per_sample": 1.5548765905357982,
-              "efficiency": 0.8936643716531053
+              "coverage": 0.9934535133180002,
+              "cycles_per_sample": 1.49204303045283,
+              "efficiency": 0.9270349507527095
             },
-            "ratio": 1.2253754135037824
+            "ratio": 1.1758572072762064
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -42308,11 +42308,11 @@
             },
             "cpu": "skylake",
             "ours": {
-              "coverage": 0.9934030456351113,
-              "cycles_per_sample": 1.5885435139116653,
-              "efficiency": 0.8740746470701992
+              "coverage": 0.9934535133180002,
+              "cycles_per_sample": 1.5228772102187682,
+              "efficiency": 0.8704071571615993
             },
-            "ratio": 1.2519078215445307
+            "ratio": 1.2001571716661241
           },
           "samples": 65536,
           "snr_db": {
@@ -42328,7 +42328,7 @@
             },
             "ours": {
               "branches_per_sample": 0.083099365234375,
-              "mispredictions_per_sample": 0.0005035400390625
+              "mispredictions_per_sample": 0.0005340576171875
             }
           },
           "compared_with": "VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2)",
@@ -42337,13 +42337,13 @@
             "counter_model": {
               "comparison": 14.260086975097657,
               "cpu": "znver2",
-              "ours": 12.272502255331876,
+              "ours": 12.272990536581876,
               "penalty": 16.0
             },
             "reference_model": {
               "comparison": 12.301064953613281,
               "cpu": "skylake",
-              "ours": 12.276087893835559,
+              "ours": 12.276698245398059,
               "penalty": 20.0
             }
           },
@@ -42638,7 +42638,7 @@
             },
             "ours": {
               "branches_per_sample": 0.021331787109375,
-              "mispredictions_per_sample": 0.000579833984375
+              "mispredictions_per_sample": 0.0005340576171875
             }
           },
           "compared_with": "volk_32f_s32f_x2_convert_8u",
@@ -42647,13 +42647,13 @@
             "counter_model": {
               "comparison": 0.648037483027078,
               "cpu": "znver2",
-              "ours": 0.7986033120184999,
+              "ours": 0.7643840244578255,
               "penalty": 16.0
             },
             "reference_model": {
               "comparison": 0.6498918679709046,
               "cpu": "skylake",
-              "ours": 0.818008254059648,
+              "ours": 0.7826715114575312,
               "penalty": 20.0
             }
           },
@@ -42665,11 +42665,11 @@
             },
             "cpu": "znver2",
             "ours": {
-              "coverage": 0.9922460401554052,
-              "cycles_per_sample": 0.7893259682684999,
-              "efficiency": 0.8895857556553751
+              "coverage": 0.9900152476513698,
+              "cycles_per_sample": 0.7558391025828255,
+              "efficiency": 0.9245661915722813
             },
-            "ratio": 1.2333587444678438
+            "ratio": 1.1810339505568477
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -42680,11 +42680,11 @@
             },
             "cpu": "skylake",
             "ours": {
-              "coverage": 0.9922460401554052,
-              "cycles_per_sample": 0.806411574372148,
-              "efficiency": 0.8687241605516484
+              "coverage": 0.9900152476513698,
+              "cycles_per_sample": 0.7719903591137812,
+              "efficiency": 0.8668902731193101
             },
-            "ratio": 1.2603704625016872
+            "ratio": 1.2065722726271988
           },
           "samples": 65536,
           "snr_db": {
@@ -42696,26 +42696,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 3.002532958984375,
-              "mispredictions_per_sample": 0.00030517578125
+              "mispredictions_per_sample": 0.0002899169921875
             },
             "ours": {
               "branches_per_sample": 0.044525146484375,
-              "mispredictions_per_sample": 0.000518798828125
+              "mispredictions_per_sample": 0.000579833984375
             }
           },
           "compared_with": "VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse2)",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 7.133935852050781,
+              "comparison": 7.133691711425781,
               "cpu": "znver2",
-              "ours": 6.1509873682772955,
+              "ours": 6.1519639307772955,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 6.154599084472656,
+              "comparison": 6.154293908691406,
               "cpu": "skylake",
-              "ours": 6.153849643517403,
+              "ours": 6.155070346642403,
               "penalty": 20.0
             }
           },
@@ -46482,7 +46482,7 @@
             },
             "ours": {
               "branches_per_sample": 0.9267578125,
-              "mispredictions_per_sample": 0.0424346923828125
+              "mispredictions_per_sample": 0.04241943359375
             }
           },
           "compared_with": "KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place)",
@@ -46491,13 +46491,13 @@
             "counter_model": {
               "comparison": 66.08470488212507,
               "cpu": "znver2",
-              "ours": 10.830312331459773,
+              "ours": 10.830068190834773,
               "penalty": 16.0
             },
             "reference_model": {
               "comparison": 63.17284143453497,
               "cpu": "skylake",
-              "ours": 10.146210229957305,
+              "ours": 10.145905054176055,
               "penalty": 20.0
             }
           },
@@ -46602,26 +46602,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 1.8349609375,
-              "mispredictions_per_sample": 0.032623291015625
+              "mispredictions_per_sample": 0.031646728515625
             },
             "ours": {
               "branches_per_sample": 6.4443359375,
-              "mispredictions_per_sample": 0.15960693359375
+              "mispredictions_per_sample": 0.1596221923828125
             }
           },
           "compared_with": "CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2)",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 56.85650170170414,
+              "comparison": 56.84087670170414,
               "cpu": "znver2",
-              "ours": 61.67034999843162,
+              "ours": 61.67059413905662,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 46.67156663449009,
+              "comparison": 46.65203538449009,
               "cpu": "skylake",
-              "ours": 58.82140953048714,
+              "ours": 58.82171470626839,
               "penalty": 20.0
             }
           },
@@ -46726,7 +46726,7 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 1.8349609375,
-              "mispredictions_per_sample": 0.032623291015625
+              "mispredictions_per_sample": 0.031646728515625
             },
             "ours": {
               "branches_per_sample": 7.294921875,
@@ -46737,13 +46737,13 @@
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 56.85650170170414,
+              "comparison": 56.84087670170414,
               "cpu": "znver2",
               "ours": 55.95094107255949,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 46.67156663449009,
+              "comparison": 46.65203538449009,
               "cpu": "skylake",
               "ours": 54.129061055184394,
               "penalty": 20.0
@@ -62421,26 +62421,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 0.128509521484375,
-              "mispredictions_per_sample": 0.00054931640625
+              "mispredictions_per_sample": 0.0006256103515625
             },
             "ours": {
               "branches_per_sample": 0.036712646484375,
-              "mispredictions_per_sample": 0.0005035400390625
+              "mispredictions_per_sample": 0.000579833984375
             }
           },
           "compared_with": "volk_32f_s32f_x2_convert_8u",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 1.4017714252471927,
+              "comparison": 1.4029921283721927,
               "cpu": "znver2",
-              "ours": 1.5317084960440468,
+              "ours": 1.50132037420283,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 1.3449599742889407,
+              "comparison": 1.3464858531951907,
               "cpu": "skylake",
-              "ours": 1.5807662146875836,
+              "ours": 1.5344738899062682,
               "penalty": 20.0
             }
           },
@@ -62452,11 +62452,11 @@
             },
             "cpu": "znver2",
             "ours": {
-              "coverage": 0.9932512701261279,
-              "cycles_per_sample": 1.5236518554190468,
-              "efficiency": 0.8914686163039061
+              "coverage": 0.9934535133180002,
+              "cycles_per_sample": 1.49204303045283,
+              "efficiency": 0.9270349507527095
             },
-            "ratio": 1.0938055614818785
+            "ratio": 1.0711140861182717
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -62467,11 +62467,11 @@
             },
             "cpu": "skylake",
             "ours": {
-              "coverage": 0.9932512701261279,
-              "cycles_per_sample": 1.5706954139063336,
-              "efficiency": 0.8841419997965618
+              "coverage": 0.9934535133180002,
+              "cycles_per_sample": 1.5228772102187682,
+              "efficiency": 0.8704071571615993
             },
-            "ratio": 1.177456105241003
+            "ratio": 1.1416096671759977
           },
           "samples": 65536,
           "snr_db": {
@@ -62487,7 +62487,7 @@
             },
             "ours": {
               "branches_per_sample": 0.083099365234375,
-              "mispredictions_per_sample": 0.0005645751953125
+              "mispredictions_per_sample": 0.000518798828125
             }
           },
           "compared_with": "VOLK 3.3.0 volk_32f_s32f_x2_convert_8u_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, sse4.2)",
@@ -62496,13 +62496,13 @@
             "counter_model": {
               "comparison": 2.7256352010587364,
               "cpu": "znver2",
-              "ours": 8.078192248488918,
+              "ours": 8.077459826613918,
               "penalty": 16.0
             },
             "reference_model": {
               "comparison": 2.842059876976944,
               "cpu": "skylake",
-              "ours": 8.334884910583495,
+              "ours": 8.333969383239745,
               "penalty": 20.0
             }
           },
@@ -62793,26 +62793,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 0.066009521484375,
-              "mispredictions_per_sample": 0.0005035400390625
+              "mispredictions_per_sample": 0.00054931640625
             },
             "ours": {
               "branches_per_sample": 0.021331787109375,
-              "mispredictions_per_sample": 0.00054931640625
+              "mispredictions_per_sample": 0.0005645751953125
             }
           },
           "compared_with": "volk_32f_s32f_x2_convert_8u",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 0.7076015033721924,
+              "comparison": 0.7083339252471924,
               "cpu": "znver2",
-              "ours": 0.7817729131377154,
+              "ours": 0.7641390611292176,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 0.6799819469451904,
+              "comparison": 0.6808974742889404,
               "cpu": "skylake",
-              "ours": 0.8081291925264523,
+              "ours": 0.7829260375623213,
               "penalty": 20.0
             }
           },
@@ -62824,11 +62824,11 @@
             },
             "cpu": "znver2",
             "ours": {
-              "coverage": 0.9920638893059935,
-              "cycles_per_sample": 0.7729838506377154,
-              "efficiency": 0.8875474965894782
+              "coverage": 0.9900082580899202,
+              "cycles_per_sample": 0.7551058580042176,
+              "efficiency": 0.9248173585324673
             },
-            "ratio": 1.1049810981416113
+            "ratio": 1.07942449186008
           },
           "cycle_mode": "whole-loop",
           "reference_model": {
@@ -62839,11 +62839,11 @@
             },
             "cpu": "skylake",
             "ours": {
-              "coverage": 0.9920638893059935,
-              "cycles_per_sample": 0.7971428644014523,
-              "efficiency": 0.8785851996721397
+              "coverage": 0.9900082580899202,
+              "cycles_per_sample": 0.7716345336560713,
+              "efficiency": 0.8668806836612566
             },
-            "ratio": 1.1899232741029446
+            "ratio": 1.1518460889546642
           },
           "samples": 65536,
           "snr_db": {
@@ -62855,7 +62855,7 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 0.066009521484375,
-              "mispredictions_per_sample": 0.0003662109375
+              "mispredictions_per_sample": 0.0003814697265625
             },
             "ours": {
               "branches_per_sample": 0.044525146484375,
@@ -62866,13 +62866,13 @@
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 1.3676724801412443,
+              "comparison": 1.3679166207662443,
               "cpu": "znver2",
               "ours": 4.05242986390085,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 1.4265461693740473,
+              "comparison": 1.4268513451552973,
               "cpu": "skylake",
               "ours": 4.182130027770996,
               "penalty": 20.0
@@ -66637,26 +66637,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 3.921875,
-              "mispredictions_per_sample": 0.1945343017578125
+              "mispredictions_per_sample": 0.194427490234375
             },
             "ours": {
               "branches_per_sample": 0.90625,
-              "mispredictions_per_sample": 0.0425262451171875
+              "mispredictions_per_sample": 0.042449951171875
             }
           },
           "compared_with": "KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place)",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 66.08616972587507,
+              "comparison": 66.08446074150007,
               "cpu": "znver2",
-              "ours": 9.16322586044542,
+              "ours": 9.16200515732042,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 63.17467248922247,
+              "comparison": 63.17253625875372,
               "cpu": "skylake",
-              "ours": 8.453816308627696,
+              "ours": 8.452290429721446,
               "penalty": 20.0
             }
           },
@@ -66699,26 +66699,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 3.921875,
-              "mispredictions_per_sample": 0.1945343017578125
+              "mispredictions_per_sample": 0.194427490234375
             },
             "ours": {
               "branches_per_sample": 0.75,
-              "mispredictions_per_sample": 0.0414581298828125
+              "mispredictions_per_sample": 0.0423583984375
             }
           },
           "compared_with": "KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place)",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 66.08616972587507,
+              "comparison": 66.08446074150007,
               "cpu": "znver2",
-              "ours": 6.959374489068025,
+              "ours": 6.973778785943025,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 63.17467248922247,
+              "comparison": 63.17253625875372,
               "cpu": "skylake",
-              "ours": 6.2426381690906405,
+              "ours": 6.2606435401843905,
               "penalty": 20.0
             }
           },
@@ -66761,26 +66761,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 1.8349609375,
-              "mispredictions_per_sample": 0.033660888671875
+              "mispredictions_per_sample": 0.031646728515625
             },
             "ours": {
               "branches_per_sample": 6.4755859375,
-              "mispredictions_per_sample": 0.1567230224609375
+              "mispredictions_per_sample": 0.15679931640625
             }
           },
           "compared_with": "CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2)",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 56.87810783076342,
+              "comparison": 56.84588126826342,
               "cpu": "znver2",
-              "ours": 53.30775785080467,
+              "ours": 53.30897855392967,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 46.8449578676734,
+              "comparison": 46.8046746645484,
               "cpu": "skylake",
-              "ours": 52.120349031785025,
+              "ours": 52.121874910691275,
               "penalty": 20.0
             }
           },
@@ -66823,26 +66823,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 3.921875,
-              "mispredictions_per_sample": 0.1945343017578125
+              "mispredictions_per_sample": 0.194427490234375
             },
             "ours": {
               "branches_per_sample": 0.7763671875,
-              "mispredictions_per_sample": 0.041412353515625
+              "mispredictions_per_sample": 0.0414581298828125
             }
           },
           "compared_with": "KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place)",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 66.08616972587507,
+              "comparison": 66.08446074150007,
               "cpu": "znver2",
-              "ours": 6.93964787455627,
+              "ours": 6.94038029643127,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 63.17467248922247,
+              "comparison": 63.17253625875372,
               "cpu": "skylake",
-              "ours": 6.570999306358119,
+              "ours": 6.571914833701869,
               "penalty": 20.0
             }
           },
@@ -66885,26 +66885,26 @@
           "branches": {
             "comparison": {
               "branches_per_sample": 1.8349609375,
-              "mispredictions_per_sample": 0.033660888671875
+              "mispredictions_per_sample": 0.031646728515625
             },
             "ours": {
               "branches_per_sample": 7.294921875,
-              "mispredictions_per_sample": 0.1773681640625
+              "mispredictions_per_sample": 0.17730712890625
             }
           },
           "compared_with": "CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2)",
           "comparison_kind": "library",
           "cost": {
             "counter_model": {
-              "comparison": 56.87810783076342,
+              "comparison": 56.84588126826342,
               "cpu": "znver2",
-              "ours": 54.464870874544474,
+              "ours": 54.463894312044474,
               "penalty": 16.0
             },
             "reference_model": {
-              "comparison": 46.8449578676734,
+              "comparison": 46.8046746645484,
               "cpu": "skylake",
-              "ours": 51.98849624765585,
+              "ours": 51.98727554453085,
               "penalty": 20.0
             }
           },

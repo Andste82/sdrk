@@ -26,7 +26,7 @@ Four entries were `dev` above the release limit, each with a stated reason. They
 
 ## Result
 
-Cycles per sample, reference / counter model, CI run 49698075900 against the records of `main` `b97286b9`:
+Cycles per sample, reference / counter model, CI run 49744362171 against the records of `main` `72a3bc5c` (the same figures as CI run 49698075900 on `main` `b97286b9`, before the round was moved onto `72a3bc5c`):
 
 | Entry, level | main | O13 | Ratio to the opponent | Status |
 | --- | --- | --- | --- | --- |

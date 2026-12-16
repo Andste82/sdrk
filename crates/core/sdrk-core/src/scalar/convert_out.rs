@@ -103,7 +103,7 @@ fn int_raw(bits: u32, k: i32) -> i64 {
 /// in `f32` only and have no branches, so the compiler vectorizes them where the target can; the
 /// general encoder below forms every value in `f64`. Not where `f64` and `f32` are emulated in
 /// software ([`INTEGER_PATH`]): there the integer path of the general encoder stays.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum DirectOut {
     U8,
     I8,
@@ -186,10 +186,43 @@ fn u8_direct(x: f32) -> u8 {
     ((r.min(bound).max(-128)) ^ 0x80) as u8
 }
 
+/// `q / 2^8` rounded to the nearest integer with ties to even, branch-free (O16, D3900): adding
+/// `2^7 - 1` plus the lowest bit of the quotient before the shift rounds the remainders above
+/// `2^7` up, those below it down, and `2^7` exactly up only for an odd quotient. It is
+/// [`shift_even`] by 8 for every value of the two callers (the test `direct_q15_for_every_q15`).
+#[inline]
+fn q15_shift8_even(q: i32) -> i32 {
+    (q + 127 + ((q >> 8) & 1)) >> 8
+}
+
+/// The storage byte of a `Q15` value for `I8` ([`Enc::q15_raw`], power-of-two full scale, LSB
+/// aligned): `q / 2^8` rounded to even, saturated to `[-128, 127]`.
+#[inline]
+fn q15_i8(q: Q15) -> u8 {
+    q15_shift8_even(i32::from(q.0)).clamp(-128, 127) as u8
+}
+
+/// The storage byte of a `Q15` value for `U8` ([`Enc::q15_raw`]): `(q + 255 * 2^7) / 2^8`
+/// rounded to even, saturated to `[0, 255]`.
+#[inline]
+fn q15_u8(q: Q15) -> u8 {
+    q15_shift8_even(i32::from(q.0) + (255 << 7)).clamp(0, 255) as u8
+}
+
 impl DirectOut {
+    /// The direct form of the `f32` values ([`DirectOut::run`]); not where `f64` is emulated in
+    /// software ([`INTEGER_PATH`]), whose general form is the integer one.
     fn of(format: &SampleFormat) -> Option<Self> {
-        if INTEGER_PATH
-            || format.layout() == Layout::Planar
+        if INTEGER_PATH {
+            return None;
+        }
+        Self::of_format(format)
+    }
+
+    /// The direct form of a format, for the `Q15` values ([`DirectOut::run_q15`], integer
+    /// arithmetic on every target) and, through [`DirectOut::of`], for the `f32` ones.
+    fn of_format(format: &SampleFormat) -> Option<Self> {
+        if format.layout() == Layout::Planar
             || format.swap_iq()
             || format.full_scale() != FullScale::PowerOfTwo
             || format.align() != Align::Lsb
@@ -202,6 +235,31 @@ impl DirectOut {
             (Container::I16, 16, true) if format.endian() == Endian::Big => Some(Self::I16Be),
             (Container::I16, 16, true) => Some(Self::I16Le),
             _ => None,
+        }
+    }
+
+    /// Encodes the `Q15` values of `input` in stream order into `out` (as many as both hold):
+    /// the bytes [`Enc::q15_word`] gives (O16, D3900). The loops of [`DirectOut::run`], which
+    /// LLVM vectorises; the general encoder, with the match of its format per value and the
+    /// division of an explicit full scale, kept every loop of the `Q15` kernels scalar.
+    fn run_q15(self, input: &[Q15], out: &mut [u8]) {
+        match self {
+            Self::U8 => {
+                block::map::<_, _, U8_BLOCK, U8_LANES>(input, out, q15_u8);
+            }
+            Self::I8 => {
+                block::map::<_, _, I8_BLOCK, I8_LANES>(input, out, q15_i8);
+            }
+            Self::I16Le => {
+                for (o, &x) in out.as_chunks_mut::<2>().0.iter_mut().zip(input) {
+                    *o = x.0.to_le_bytes();
+                }
+            }
+            Self::I16Be => {
+                for (o, &x) in out.as_chunks_mut::<2>().0.iter_mut().zip(input) {
+                    *o = x.0.to_be_bytes();
+                }
+            }
         }
     }
 
@@ -512,6 +570,24 @@ fn encode<T: Copy>(
     Ok(bytes)
 }
 
+/// [`encode_direct`] for the `Q15` values of the samples in memory order (two per complex
+/// sample for `real == false`).
+fn encode_direct_q15(
+    direct: DirectOut,
+    format: &SampleFormat,
+    values: &[Q15],
+    output: &mut [u8],
+    real: bool,
+) -> Result<usize> {
+    let samples = if real { values.len() } else { values.len() / 2 };
+    let bytes = plan_out(format, samples, output.len(), real)?;
+    let out = output
+        .get_mut(..bytes)
+        .ok_or(Error::Internal("conversion index"))?;
+    direct.run_q15(values, out);
+    Ok(bytes)
+}
+
 /// [`encode`] for a [`DirectOut`] format: `values` are the `f32` values of the samples in
 /// memory order (two per complex sample for `real == false`), which is their stream order.
 fn encode_direct(
@@ -559,6 +635,9 @@ impl ConvertOut<CQ15> for Scalar {
         input: &[CQ15],
         output: &mut [u8],
     ) -> Result<usize> {
+        if let Some(direct) = DirectOut::of_format(format) {
+            return encode_direct_q15(direct, format, bytemuck::cast_slice(input), output, false);
+        }
         let enc = Enc::new(format);
         encode(format, input, output, false, |x, c| {
             enc.q15_word(if c == 0 { x.re } else { x.im })
@@ -592,6 +671,9 @@ impl ConvertOutReal<Q15> for Scalar {
         input: &[Q15],
         output: &mut [u8],
     ) -> Result<usize> {
+        if let Some(direct) = DirectOut::of_format(format) {
+            return encode_direct_q15(direct, format, input, output, true);
+        }
         let enc = Enc::new(format);
         encode(format, input, output, true, |x, _| enc.q15_word(x))
     }
@@ -921,6 +1003,47 @@ mod tests {
                 assert_eq!(out[..bytes], want[..], "{format:?}, n = {n}");
                 assert_eq!(out[bytes], 0xA5);
             }
+        }
+    }
+
+    #[test]
+    fn direct_q15_for_every_q15() {
+        // O16, D3900: the direct loops of the `Q15` values give the bytes of the general
+        // encoder for every value, in both orders of the bytes of `I16`.
+        let qs: std::vec::Vec<Q15> = (i16::MIN..=i16::MAX).map(Q15).collect();
+        for (format, direct) in [
+            (formats::CU8, DirectOut::U8),
+            (formats::CS8, DirectOut::I8),
+            (formats::CS16, DirectOut::I16Le),
+        ] {
+            assert_eq!(DirectOut::of_format(&format), Some(direct));
+            let enc = Enc::new(&format);
+            let width = enc.mask.count_ones() as usize / 8;
+            let mut out = std::vec![0u8; qs.len() * width];
+            direct.run_q15(&qs, &mut out);
+            for (k, &q) in qs.iter().enumerate() {
+                let w = enc.q15_word(q);
+                assert_eq!(
+                    out[k * width..(k + 1) * width],
+                    w.to_le_bytes()[..width],
+                    "{format:?} {q:?}"
+                );
+            }
+            if direct == DirectOut::I16Le {
+                let mut be = std::vec![0u8; qs.len() * 2];
+                DirectOut::I16Be.run_q15(&qs, &mut be);
+                for (k, &q) in qs.iter().enumerate() {
+                    let w = enc.q15_word(q) as u16;
+                    assert_eq!(be[2 * k..2 * k + 2], w.to_be_bytes(), "{q:?}");
+                }
+            }
+        }
+        for q in i32::from(i16::MIN)..=i32::from(i16::MAX) + (255 << 7) {
+            assert_eq!(
+                i64::from(q15_shift8_even(q)),
+                shift_even(i64::from(q), 8),
+                "{q}"
+            );
         }
     }
 

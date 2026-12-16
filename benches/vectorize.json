@@ -37,8 +37,8 @@
   "auto_notch": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-9",
-      "simd128": "open item IO6-9"
+      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "biquad C32": {
@@ -56,8 +56,8 @@
   "channelize C32": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-9",
-      "simd128": "open item IO6-9"
+      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "convert C32": {
@@ -70,20 +70,10 @@
     "expect": "vectorise"
   },
   "convert_out CQ15": {
-    "expect": "vectorise",
-    "open": {
-      "avx2": "open item IO6-3",
-      "neon": "open item IO6-3",
-      "simd128": "open item IO6-3"
-    }
+    "expect": "vectorise"
   },
   "convert_out_real Q15": {
-    "expect": "vectorise",
-    "open": {
-      "avx2": "open item IO6-3",
-      "neon": "open item IO6-3",
-      "simd128": "open item IO6-3"
-    }
+    "expect": "vectorise"
   },
   "convert_out_real f32": {
     "expect": "vectorise"
@@ -112,8 +102,8 @@
   "ddc C32": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-9",
-      "simd128": "open item IO6-9"
+      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "ddc CQ15": {
@@ -126,11 +116,7 @@
     "expect": "recursion"
   },
   "deinterleave C32": {
-    "expect": "vectorise",
-    "open": {
-      "neon": "open item IO6e-11 (closed, D3518: the maintainer accepted the runs of pairs, which the loop vectorizer does not take at this level, for the proxy's paired loads; the SIMD path runs here)",
-      "simd128": "open item IO6e-11 (closed, D3518: the maintainer accepted the runs of pairs, which the loop vectorizer does not take at this level, for the proxy's paired loads; the SIMD path runs here)"
-    }
+    "expect": "vectorise"
   },
   "deinterleave CQ15": {
     "expect": "vectorise"
@@ -138,22 +124,22 @@
   "dot C32": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-9",
-      "simd128": "open item IO6-9"
+      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "dot CQ15": {
     "expect": "vectorise",
     "open": {
-      "simd128": "open item IO6c-4"
+      "simd128": "open item IO16-1 (SLP trees only (the cost model); the runs of lanes that vectorise were slower at `neon`, `simd128` and on the proxy (D3501))"
     }
   },
   "dot_complex C32": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-9",
-      "simd128": "open item IO6-9",
-      "neon": "open item IO6c-4"
+      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "neon": "open item IO16-1 (SLP trees only, the gain of the vectorisation of `dot_complex_scalar` below 1.05 (1.03, CI run 49846285278): the eight partial sums of interleaved samples)"
     }
   },
   "dot_real Q15": {
@@ -162,17 +148,17 @@
   "dot_real f32": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-9",
-      "neon": "open item IO6-9",
-      "simd128": "open item IO6-9"
+      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "neon": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "duc C32": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-9",
-      "neon": "open item IO6-9",
-      "simd128": "open item IO6-9"
+      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "neon": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "duc CQ15": {
@@ -181,8 +167,8 @@
   "equalize": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-9",
-      "simd128": "open item IO6-9"
+      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "fft C32": {
@@ -194,8 +180,8 @@
   "fir C32": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-9",
-      "simd128": "open item IO6-9"
+      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "fir CQ15": {
@@ -209,22 +195,22 @@
   "fir_decimate C32": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-9",
-      "simd128": "open item IO6-9"
+      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "fir_decimate CQ15": {
     "expect": "vectorise",
     "open": {
-      "simd128": "open item IO6-10"
+      "simd128": "open item IO16-1 (SLP trees only: early exits and loads with a stride of the factor)"
     }
   },
   "fir_interpolate C32": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-9",
-      "neon": "open item IO6-9",
-      "simd128": "open item IO6-9"
+      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "neon": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "fir_interpolate CQ15": {
@@ -236,8 +222,8 @@
   "fir_interpolate_real Q15": {
     "expect": "vectorise",
     "open": {
-      "neon": "open item IO6-10",
-      "simd128": "open item IO6-10"
+      "neon": "open item IO16-1 (SLP trees only: the polyphase loops with a running phase)",
+      "simd128": "open item IO16-1 (no loop and no SLP tree: the polyphase loops with a running phase)"
     },
     "slp": {
       "avx2": "SLP trees carry the work: gain of `fir_interpolate_real_q15_scalar` 1.65 (`avx2`)"
@@ -258,33 +244,33 @@
   "gauss_noise C32": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-10",
-      "neon": "open item IO6-10",
-      "simd128": "open item IO6-10"
+      "avx2": "open item IO16-1 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)",
+      "neon": "open item IO16-1 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)",
+      "simd128": "open item IO16-1 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)"
     }
   },
   "gauss_noise CQ15": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-3",
-      "neon": "open item IO6-10",
-      "simd128": "open item IO6-3"
+      "avx2": "open item IO16-1 (no loop and no SLP tree: the generator chains and the table of the inverse CDF)",
+      "neon": "open item IO16-1 (SLP trees only: the generator chains and the table of the inverse CDF)",
+      "simd128": "open item IO16-1 (no loop and no SLP tree: the generator chains and the table of the inverse CDF)"
     }
   },
   "gauss_noise Q15": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-3",
-      "neon": "open item IO6-10",
-      "simd128": "open item IO6-3"
+      "avx2": "open item IO16-1 (no loop and no SLP tree: the generator chains and the table of the inverse CDF)",
+      "neon": "open item IO16-1 (SLP trees only: the generator chains and the table of the inverse CDF)",
+      "simd128": "open item IO16-1 (no loop and no SLP tree: the generator chains and the table of the inverse CDF)"
     }
   },
   "gauss_noise f32": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-10",
-      "neon": "open item IO6-10",
-      "simd128": "open item IO6-10"
+      "avx2": "open item IO16-1 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)",
+      "neon": "open item IO16-1 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)",
+      "simd128": "open item IO16-1 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)"
     }
   },
   "halfband_decimate C32": {
@@ -300,14 +286,7 @@
     "expect": "vectorise"
   },
   "interleave C32": {
-    "expect": "vectorise",
-    "open": {
-      "neon": "open item IO6c-1",
-      "simd128": "open item IO6c-1"
-    },
-    "slp": {
-      "avx2": "SLP trees carry the work: gain of `interleave_scalar` 3.93 (`avx2`)"
-    }
+    "expect": "vectorise"
   },
   "interleave CQ15": {
     "expect": "vectorise"
@@ -335,14 +314,7 @@
     }
   },
   "mul C32": {
-    "expect": "vectorise",
-    "open": {
-      "neon": "open item IO6c-1",
-      "simd128": "open item IO6c-1"
-    },
-    "slp": {
-      "avx2": "SLP trees carry the work: gain of `mul_scalar` 6.58 (`avx2`)"
-    }
+    "expect": "vectorise"
   },
   "mul CQ15": {
     "expect": "vectorise"
@@ -367,13 +339,13 @@
   "oscillate C32": {
     "expect": "vectorise",
     "open": {
-      "neon": "open item IO6-3"
+      "neon": "open item IO16-1 (no vector loop: the cost model (a table lookup per lane, no gather))"
     }
   },
   "oscillate CQ15": {
     "expect": "vectorise",
     "open": {
-      "neon": "open item IO6-3"
+      "neon": "open item IO16-1 (no vector loop: the cost model (a table lookup per lane, no gather))"
     }
   },
   "power_db Q15": {
@@ -397,25 +369,25 @@
   "quad_demod C32": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-10",
-      "neon": "open item IO6-3",
-      "simd128": "open item IO6-3"
+      "avx2": "open item IO16-1 (SLP trees only: the call of `libm::atan2f` and its branches)",
+      "neon": "open item IO16-1 (no vector loop: the call of `libm::atan2f` and its branches)",
+      "simd128": "open item IO16-1 (no vector loop: the call of `libm::atan2f` and its branches)"
     }
   },
   "quad_demod CQ15": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-3",
-      "neon": "open item IO6-3",
-      "simd128": "open item IO6-3"
+      "avx2": "open item IO16-1 (no vector loop: the call of `libm::atan2` and the branch of the zero product)",
+      "neon": "open item IO16-1 (no vector loop: the call of `libm::atan2` and the branch of the zero product)",
+      "simd128": "open item IO16-1 (no vector loop: the call of `libm::atan2` and the branch of the zero product)"
     }
   },
   "rds_shape": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-10",
-      "neon": "open item IO6-3",
-      "simd128": "open item IO6-10"
+      "avx2": "open item IO16-1 (SLP trees only: a call and control flow in the loop)",
+      "neon": "open item IO16-1 (no vector loop: a call and control flow in the loop)",
+      "simd128": "open item IO16-1 (SLP trees only: a call and control flow in the loop)"
     }
   },
   "real_to_complex C32": {
@@ -427,14 +399,14 @@
   "resample C32": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-9"
+      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "resample CQ15": {
     "expect": "vectorise",
     "open": {
-      "neon": "open item IO6-10",
-      "simd128": "open item IO6-10"
+      "neon": "open item IO16-1 (SLP trees only: the polyphase loops with a running phase)",
+      "simd128": "open item IO16-1 (SLP trees only: the polyphase loops with a running phase)"
     },
     "slp": {
       "avx2": "SLP trees carry the work: gain of `resample_cq15_scalar` 1.49 (`avx2`)"
@@ -443,15 +415,15 @@
   "resample_real Q15": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-10",
-      "neon": "open item IO6-10",
-      "simd128": "open item IO6-10"
+      "avx2": "open item IO16-1 (SLP trees only: the polyphase loops with a running phase)",
+      "neon": "open item IO16-1 (SLP trees only: the polyphase loops with a running phase)",
+      "simd128": "open item IO16-1 (SLP trees only: the polyphase loops with a running phase)"
     }
   },
   "resample_real f32": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-10"
+      "avx2": "open item IO16-1 (the polyphase loops with a running phase; a loop of an `f32` sum per output stays scalar)"
     }
   },
   "rfft": {
@@ -463,7 +435,7 @@
   "rotate CQ15": {
     "expect": "vectorise",
     "open": {
-      "neon": "open item IO6-3"
+      "neon": "open item IO16-1 (no vector loop: the cost model (a table lookup per lane, no gather))"
     }
   },
   "scale C32": {
@@ -492,13 +464,13 @@
   "stereo_encode": {
     "expect": "vectorise",
     "open": {
-      "neon": "open item IO6-10"
+      "neon": "open item IO16-1 (SLP trees only: the cost model (a pair of the sine table per lane))"
     }
   },
   "stereo_encode_rds": {
     "expect": "vectorise",
     "open": {
-      "neon": "open item IO6-10"
+      "neon": "open item IO16-1 (SLP trees only: the cost model (a pair of the sine table per lane))"
     }
   },
   "stereo_matrix C32": {

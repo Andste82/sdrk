@@ -6,7 +6,8 @@
 //! The samples per step `K` of each kernel are constants below, chosen by the cycles of both
 //! measures (D3450); the `Q15` and `CQ15` kernels take them in runs of `L` lanes, which LLVM's
 //! loop vectorizer takes (O6d, D3483), the `f32` and `C32` kernels keep the consecutive blocks
-//! of O6c ([`CONSECUTIVE`]) but `deinterleave` `C32`, which takes runs of pairs (O6e, D3518).
+//! of O6c ([`CONSECUTIVE`]) but `interleave`, `deinterleave` and `mul` `C32`, which take runs of
+//! lanes too since O16 (D3901).
 
 use super::block::{self, CONSECUTIVE, LANES_32};
 use crate::Scalar;
@@ -17,19 +18,22 @@ use crate::types::{C32, CQ15, ComplexSample, Q15, Sample};
 
 /// Samples per block of `add` `C32`, `add_real` and `mul_real` (`f32` and `Q15`).
 const BLOCK_16: usize = 16;
-/// Samples per block of `add` `CQ15`, `interleave` `CQ15`, `mul` `C32` and `mul` `CQ15`.
+/// Samples per block of `add` `CQ15`, `interleave` `CQ15` and `mul` `CQ15`.
 const BLOCK_8: usize = 8;
 /// Samples per step of `deinterleave` `CQ15` (four: two left the proxy above its limit on
 /// `cortex-a76`), in runs of [`DEINTERLEAVE_CQ15_LANES`] since O6d (D3483).
 const DEINTERLEAVE_CQ15_BLOCK: usize = 4;
-/// Pairs of samples per step of `deinterleave` `C32`: two, in runs of [`DEINTERLEAVE_C32_LANES`]
-/// pairs (O6e, D3518; two consecutive samples per block in O6c): the two samples of a lane are
-/// one paired load of the proxy (`ldp`), the two values of each output one paired store. The
-/// loop over the lanes is unrolled before the loop vectorizer, so the kernel has no vector code at
-/// `neon` and `simd128` (the maintainer's decision, D3518: the SIMD path runs there).
-const DEINTERLEAVE_C32_PAIRS: usize = 2;
-/// Lanes of `deinterleave` `C32`: 16 pairs, so that a block of the runs holds 64 samples.
-const DEINTERLEAVE_C32_LANES: usize = 16;
+/// Runs per block of the `C32` kernels `interleave`, `deinterleave` and `mul` (O16, D3901): two
+/// runs of [`C32_LANES`] samples. The forms of O6c and O6e (blocks of consecutive samples, and
+/// runs of pairs for `deinterleave`) served the paired loads of the microcontroller proxy; LLVM
+/// unrolled their blocks before the loop vectorizer saw them, so these kernels had no vector
+/// loop at `neon` and `simd128` (IO6c-1, IO6e-11). Since rule 27 the vectorised levels come
+/// first and the proxy is reported only.
+const C32_RUNS: usize = 2;
+/// Lanes of the runs of [`C32_RUNS`]: 64 samples, a multiple of the vector width of every level
+/// and long enough that LLVM keeps the loop over the lanes for the loop vectorizer (in runs of
+/// 16 it unrolled the loop of `deinterleave` `CQ15` first, D3483).
+const C32_LANES: usize = 64;
 /// Lanes of `interleave` `CQ15`: 64, so that a block of the runs holds 512 samples. The step
 /// from one block to the next costs the proxy about 4.6 cycles on `cortex-a72` (the exit of the
 /// loop over the lanes): 0.9 % in blocks of 256 samples (runs of 32, CI run 48045952038).
@@ -39,13 +43,6 @@ const INTERLEAVE_CQ15_LANES: usize = 64;
 /// `cortex-a76`, CI run 48046782962; in runs of 16 the loop over the lanes was unrolled before
 /// the loop vectorizer saw it and the kernel stayed scalar at `neon`, D3483).
 const DEINTERLEAVE_CQ15_LANES: usize = 128;
-/// Samples per block of `interleave` `C32` (eight, D3473): in blocks of two the proxy got
-/// slower than the plain loop on `cortex-a76` (the loads of single `f32` pairs fill the load
-/// pipes there); llvm-mca of the loop on `cortex-a72` / `cortex-a76`: 2.00 / 3.50 cycles per
-/// sample in blocks of two, 1.50 / 2.50 in four, 1.25 / 2.38 in eight. Consecutive: in runs the
-/// proxy took 2.00 / 2.64 (D3483); the vector code of the blocks is weaker than the plain
-/// loop's (open item IO6c-1).
-const INTERLEAVE_C32_BLOCK: usize = 8;
 
 fn check3<T>(a: &[T], b: &[T], out: &[T]) -> Result<()> {
     check_len(a.len(), b.len())?;
@@ -103,54 +100,20 @@ impl Mul<C32> for Scalar {
     }
 }
 
-/// The `C32` product in groups of eight samples, the four products of every sample before its
-/// two sums, one form on every target (O6b). Where both terms of the imaginary sum are NaN the
-/// result must be the NaN of `re·im'`, the first term, as the `Reference` fixes it (D2838,
-/// D2951): an addition commutes, and LLVM swapped the operands of the plain loop's
-/// `re·im' + im·re'` at AVX-512 (`sapphirerapids`: the NaN of `im·re'`, the M30 specials case
-/// under SDE), while the sum of the two product arrays keeps its written order on every target
-/// (the M30 case runs on every target of CI). The last samples are padded to a group, so that
-/// every sample takes the same form.
+/// The `C32` product in runs of lanes ([`block::zip`], [`C32_RUNS`] runs of [`C32_LANES`], O16,
+/// D3901), one form on every target: the four products of a sample first, then the sums
+/// `re·re' - im·im'` and `re·im' + im·re'` with the first written term on the left. Where both
+/// terms of the imaginary sum are NaN the result must be the NaN of `re·im'`, the first term, as
+/// the `Reference` fixes it (D2838, D2951; the M30 specials case runs on every target of CI).
+/// Before O16 the products were formed in groups of eight samples (D3451), whose loop LLVM
+/// unrolled before the loop vectorizer saw it: SLP trees only at `neon`, slower than the code
+/// without the vectorizers (IO6c-1), and no vector code at `simd128`.
 fn mul_c32(a: &[C32], b: &[C32], out: &mut [C32]) {
-    let (ac, ar) = a.as_chunks::<MUL_GROUP>();
-    let (bc, br) = b.as_chunks::<MUL_GROUP>();
-    let (oc, or) = out.as_chunks_mut::<MUL_GROUP>();
-    for ((o, x), y) in oc.iter_mut().zip(ac).zip(bc) {
-        *o = mul_group(x, y);
-    }
-    if !or.is_empty() {
-        let (mut x, mut y) = ([C32::default(); MUL_GROUP], [C32::default(); MUL_GROUP]);
-        for (d, s) in x.iter_mut().zip(ar) {
-            *d = *s;
-        }
-        for (d, s) in y.iter_mut().zip(br) {
-            *d = *s;
-        }
-        for (o, p) in or.iter_mut().zip(mul_group(&x, &y)) {
-            *o = p;
-        }
-    }
-}
-
-/// The samples per group of [`mul_c32`]: eight since O6c (D3451); four (D3416) vectorised
-/// badly (IO6-14) and took more cycles on the microcontroller proxy.
-const MUL_GROUP: usize = BLOCK_8;
-
-/// One group of [`mul_c32`]: the products `re·re'`, `re·im'` and `im·im'`, `im·re'` of every
-/// sample, then the sums `re·re' - im·im'` and `re·im' + im·re'`.
-#[inline]
-fn mul_group(a: &[C32; MUL_GROUP], b: &[C32; MUL_GROUP]) -> [C32; MUL_GROUP] {
-    let mut first = [C32::default(); MUL_GROUP];
-    let mut second = [C32::default(); MUL_GROUP];
-    for (((p, q), x), y) in first.iter_mut().zip(&mut second).zip(a).zip(b) {
-        *p = C32::new(x.re * y.re, x.re * y.im);
-        *q = C32::new(x.im * y.im, x.im * y.re);
-    }
-    let mut out = [C32::default(); MUL_GROUP];
-    for ((o, p), q) in out.iter_mut().zip(&first).zip(&second) {
-        *o = C32::new(p.re - q.re, p.im + q.im);
-    }
-    out
+    block::zip::<_, _, _, C32_RUNS, C32_LANES>(a, b, out, |x: C32, y: C32| {
+        let (rr, ri) = (x.re * y.re, x.re * y.im);
+        let (ii, ir) = (x.im * y.im, x.im * y.re);
+        C32::new(rr - ii, ri + ir)
+    });
 }
 
 /// The `Q15` product of the numeric conventions in `i32`: `|a·b| <= 2^30`, so the rounding term
@@ -273,7 +236,7 @@ fn deinterleave_impl<T: ComplexSample, const N: usize, const L: usize>(
 
 impl Interleave<C32> for Scalar {
     fn interleave(&self, re: &[f32], im: Option<&[f32]>, out: &mut [C32]) -> Result<()> {
-        interleave_impl::<C32, INTERLEAVE_C32_BLOCK, CONSECUTIVE>(re, im, out)
+        interleave_impl::<C32, C32_RUNS, C32_LANES>(re, im, out)
     }
 
     fn deinterleave(
@@ -282,32 +245,7 @@ impl Interleave<C32> for Scalar {
         re: Option<&mut [f32]>,
         im: Option<&mut [f32]>,
     ) -> Result<()> {
-        check_deinterleave(input, re.as_deref(), im.as_deref())?;
-        match (re, im) {
-            // One pass over the input for both outputs, as VOLK's `generic` protokernels.
-            (Some(re), Some(im)) => block::unzip_pairs::<
-                _,
-                _,
-                DEINTERLEAVE_C32_PAIRS,
-                DEINTERLEAVE_C32_LANES,
-            >(input, re, im, |x: C32| (x.re, x.im)),
-            (Some(re), None) => {
-                block::map_pairs::<_, _, DEINTERLEAVE_C32_PAIRS, DEINTERLEAVE_C32_LANES>(
-                    input,
-                    re,
-                    |x: C32| x.re,
-                );
-            }
-            (None, Some(im)) => {
-                block::map_pairs::<_, _, DEINTERLEAVE_C32_PAIRS, DEINTERLEAVE_C32_LANES>(
-                    input,
-                    im,
-                    |x: C32| x.im,
-                );
-            }
-            (None, None) => {}
-        }
-        Ok(())
+        deinterleave_impl::<C32, C32_RUNS, C32_LANES>(input, re, im)
     }
 }
 

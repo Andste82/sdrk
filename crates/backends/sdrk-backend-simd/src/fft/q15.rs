@@ -10,7 +10,9 @@
 //!   adds halves, except on x86 and wasm from 64 to [`SCALED_FIXED_MAX`] samples, where the
 //!   stages but the last one scale `x0` and the twiddles by `2^-2` instead; an input beyond full
 //!   scale (magnitude up to `sqrt 2`) scales the first stage by `2^-3` and gives the extra
-//!   halving back in a later stage (see [`fixed_fits`]). Every twiddle product rounds each part
+//!   halving back in a later stage (see [`fixed_fits`]). On NEON the first stage always halves
+//!   both levels and tracks its output, and the over-range plan starts at the second stage
+//!   when that output is beyond the range (D3820). Every twiddle product rounds each part
 //!   (`(c w + 2^14) >> 15`, `pmulhrsw`, `sqrdmulh`, `i16x8.q15mulr_sat_s`; plain SSE2 sums the
 //!   two products of a part with `pmaddwd` and rounds once);
 //! - block floating point (D3250) shifts every stage by the rule of the scalar ([`bfp_shift`],
@@ -786,7 +788,12 @@ fn plan(norm: Option<u64>, radix: u64, fixed: u8) -> (u8, u32) {
 /// inputs by `2^-3`, one halving more, so that its outputs stay below `sqrt 2 / 2` of full scale
 /// and the twiddle products of the next stage fit. The halving is owed until a later stage gives
 /// it back (see [`owed_stage`]), so the overall scale stays `1 / N`; the last stage saturates
-/// where the scalar's output saturates.
+/// where the scalar's output saturates. On NEON the test is made on the output of the first
+/// stage instead of the input: that stage halves both levels of its adds, which no input can take
+/// out of range (its outputs are averages of four samples), and tracks its output; an output
+/// beyond the limit takes the over-range plan from the second stage on, which scales `x0` and the
+/// twiddles by `2^-3` (its outputs stay below `sqrt 2 / 2` of full scale) and owes the halving in
+/// the same way (D3820).
 #[cfg(any(
     target_arch = "x86_64",
     target_arch = "aarch64",
@@ -3541,7 +3548,8 @@ mod neon {
         (u64::try_from(n).unwrap_or(0) + 2) << 16
     }
 
-    /// The norm (see [`norm`]) of the largest sample of `data`.
+    /// The norm (see [`norm`]) of the largest sample of `data`, from which block floating point
+    /// takes the shift of its first stage.
     #[target_feature(enable = "neon")]
     #[inline]
     fn input_norm(data: &[i16]) -> i16 {
@@ -3623,9 +3631,10 @@ mod neon {
 
     fearless_simd::kernel!(
         /// The transform of the samples in natural order, at least 64 (the tiles of the first
-        /// pass); returns the exponent. Fixed scaling of an input beyond
-        /// [`super::STAGE_LIMIT`] takes the over-range plan (see [`fixed_fits`]) in the same
-        /// loop. Unlike on x86 and wasm (see `radix4::transform`), a copy of the stages of its
+        /// pass); returns the exponent. Fixed scaling makes no pass over the input: the first
+        /// stage halves and tracks its output, and an output beyond [`super::STAGE_LIMIT`] takes
+        /// the over-range plan (see [`fixed_fits`]) from the second stage on, in the same loop
+        /// (D3820). Unlike on x86 and wasm (see `radix4::transform`), a copy of the stages of its
         /// own does not pay here: next to the stages in range it makes the compiler move the
         /// stage functions out of line (3 % more instructions for every plan), and out of line
         /// it costs the over-range plan 7 % more.
@@ -3640,24 +3649,24 @@ mod neon {
             block_float: bool,
         ) -> i32 {
             let n = 1usize << log2n;
-            let input = norm_bound(input_norm(data));
             if block_float {
+                let input = norm_bound(input_norm(data));
                 return stages_bfp(data, tw, log2n, stride, inverse, input);
             }
-            // Fixed scaling over range owes a halving after the first stage (see
-            // `fixed_fits`).
-            let mut owed = !fixed_fits(input);
             // Fixed scaling halves the adds (`srhadd`, `shsub` cost what the saturating adds
-            // cost).
+            // cost). The first stage halves both levels, which no input can take out of range,
+            // and tracks its output: an output beyond the range of the halving stages (see
+            // `fixed_fits`) takes the over-range plan from the second stage on, which scales by
+            // `2^-3` and owes a halving until a later stage gives it back.
             let fixed = HALVING;
-            // The largest squared magnitude of the stage input while the over-range plan owes
-            // the halving.
-            let mut bound = input;
-            let mut exponent = 0i32;
-            let mut h = 1;
+            // The largest squared magnitude of the stage input while it is tracked.
+            let mut bound = norm_bound(first_pass::<HALVING, true>(data, log2n, inverse, 2));
+            let mut owed = !fixed_fits(bound);
+            let mut exponent = 2i32;
+            let mut h = 4;
             while 4 * h <= n {
                 let last = 4 * h == n;
-                let (kind, shift) = if owed && h == 1 {
+                let (kind, shift) = if owed && h == 4 {
                     (SCALED, 3)
                 } else if owed {
                     let (shift, still) = owed_stage(bound, last);
@@ -3669,19 +3678,10 @@ mod neon {
                 let step = n / (4 * h) * stride;
                 let track = owed && !last;
                 let d = &mut *data;
-                macro_rules! run {
-                    ($kind:ident, $track:literal) => {
-                        if h == 1 {
-                            first_pass::<$kind, $track>(d, log2n, inverse, shift)
-                        } else {
-                            stage::<$kind, $track>(d, tw, h, step, inverse, shift)
-                        }
-                    };
-                }
                 let m = match (kind, track) {
-                    (HALVING, _) => run!(HALVING, false),
-                    (_, false) => run!(SCALED, false),
-                    (_, true) => run!(SCALED, true),
+                    (HALVING, _) => stage::<HALVING, false>(d, tw, h, step, inverse, shift),
+                    (_, false) => stage::<SCALED, false>(d, tw, h, step, inverse, shift),
+                    (_, true) => stage::<SCALED, true>(d, tw, h, step, inverse, shift),
                 };
                 if track {
                     bound = norm_bound(m);

@@ -1,8 +1,8 @@
 # O14 — the scalar code on the microcontroller proxy
 
-> Plan: the eight scalar entries below · Decisions D3850 to D3879 (used: D3850 to D3854) · Open items IO14-n (used: IO14-1, IO14-2)
+> Plan: the eight scalar entries below · Decisions D3850 to D3879 (used: D3850 to D3855) · Open items IO14-n (used: IO14-1, IO14-2)
 
-> **Status: done, awaiting review (2026-12-16)**, the maintainer's order of 2026-12-16 ("go") to the plan of rounds O14 and O15. Two of the eight entries reached the release limit: `dot_real_scalar` (0.999 / 1.026, D3852) and `rfft_1024_scalar` (0.989 / 1.076, D3853). The five `equalize` entries went from 1.48 to 1.57 down to 1.34 to 1.44 and stay `dev` (D3850; a faster form for the proxy costs the vector levels, the maintainer's choice, IO14-1). `biquad_scalar` stays at 0.79 / 1.14 (IO14-2). None reached the goal of 1.00 on both models.
+> **Status: done, awaiting review (2026-12-16)**, the maintainer's order of 2026-12-16 ("go") to the plan of rounds O14 and O15. Two of the eight entries reached the release limit: `dot_real_scalar` (0.999 / 1.026, D3852) and `rfft_1024_scalar` (0.989 / 1.076, D3853). The five `equalize` entries went from 1.48 to 1.57 down to 1.34 to 1.44 and stay `dev` (D3850; a faster form for the proxy costs the vector levels, the maintainer's choice, IO14-1). `biquad_scalar` stays at 0.79 / 1.14 (D3855, IO14-2). None reached the goal of 1.00 on both models.
 
 ## Goal
 
@@ -64,7 +64,7 @@ Accuracy: every entry keeps its output bit for bit (`equalize`, `dot_real`, the 
 
 The weight update runs in quads of fixed length with the flush and the finite test as integer compares on the bits (on `cortex-a72` the floating-point compares and their flags made the update 12 cycles per weight), and the window powers of a run are computed eight windows side by side. The best proxy figure of the round, 1.30 / 1.22, came with the filter part in one pass over the window; it made the vector code of the scalar up to 29 % slower (`equalize_qam16_scalar` at `sse2`, `neon`, `avx2-runtime`, `simd128`) and would fail rule 12 for `equalize_qam1024` and `equalize_qam256` at `neon`, so it is not taken and goes to the maintainer (IO14-1).
 
-The trade of the form taken, at the levels where the scalar code is vectorised (rule 28, more than 1 %): faster at `avx2` (-6 % to -17 %), `avx512` (-5 % to -17 %) and `neon` (up to -3 %); slower on the counter models of `simd128` (`alderlake` +4.9 % to +14.4 %, `znver3` +0.9 % to +3.7 %), `avx2-runtime` (`alderlake` +4.4 % to +10.1 %), `sse2` (`znver2` up to +5.8 %) and `sse4.2` (up to +2.1 %). The SIMD entries of `equalize` keep rule 12 at every level. This trade is the maintainer's to accept (IO14-1).
+The trade of the form taken, at the levels where the scalar code is vectorised (rule 28, more than 1 %): faster at `avx2` (-6 % to -17 %), `avx512` (-5 % to -17 %) and `neon` (up to -3 %); slower on the counter models of `simd128` (`alderlake` +4.9 % to +14.4 %, `znver3` +0.9 % to +3.7 %), `avx2-runtime` (`alderlake` +4.4 % to +10.1 %), `sse2` (`znver2` up to +5.8 %) and `sse4.2` (up to +2.1 %). Without the vectorizers, at `avx2-novec` (the gain of the vectorisation, rule 16), the five entries are faster on `znver3` (-5.1 % to -7.2 %) and slower on `alderlake` (+11.8 % to +16.5 %: `equalize_scalar` 179.48 -> 201.77, `equalize_qam16_scalar` 184.51 -> 206.32, `equalize_qam64_scalar` 201.23 -> 234.41, `equalize_qam256_scalar` and `equalize_qam1024_scalar` 195.08 -> 224.35), the largest loss of the round outside the proxy. The SIMD entries of `equalize` keep rule 12 at every level. This trade is the maintainer's to accept (IO14-1).
 
 ### `dot_real_scalar` (D3852)
 
@@ -74,7 +74,7 @@ The products of 32 samples per block before the chain of additions (eight before
 
 The packing of the samples four pairs per step and the bit reversal without bounds checks; `release` on the proxy, the vector levels within 1 % or faster. The post-processing in pairs of bins was faster on the proxy (19.56 / 23.02) but 4 % to 25 % slower at every vector level; not taken.
 
-### `biquad_scalar` (D3853)
+### `biquad_scalar` (D3855)
 
 Both it and CMSIS-DSP are bound by the floating-point pipes of `cortex-a76`; two forms gave nothing there. It stays `dev` (IO14-2).
 

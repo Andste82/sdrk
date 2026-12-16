@@ -5,7 +5,7 @@
 //! reference library are `release`; the two Q15 SIMD entries, measured against our own scalar,
 //! which is no fair gate for a SIMD branch (D21), are judged against CMSIS-DSP, the opponent of
 //! their scalar entries (check B, D3720, D3721): `release`, marked `unequal`; the scalar entries are information at the SIMD
-//! levels and judged on the proxy `scalar-a72` (D3409, D3410). `benches/limits.json` must carry the entries at every
+//! levels and on the proxy `scalar-a72` (D3409, D3881). `benches/limits.json` must carry the entries at every
 //! level, and the cycle records of `simd128` compare with those comparisons (every level is
 //! measured in cycles since O4, D3306; `biquad_real` was `dev` there, D3307, and is `release`
 //! since its SIMD128 pair, D3360).

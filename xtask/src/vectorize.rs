@@ -37,8 +37,9 @@
 //! loop of the kernel vectorises.
 //!
 //! `benches/vectorize.json` states per kernel what is expected: `vectorise`, or `recursion` (the
-//! kernel is a recursion over its samples, "not vectorisable: recursion"; judged by its speed on
-//! the microcontroller proxy `scalar-a72` only). `--check` fails when a kernel that is expected to
+//! kernel is a recursion over its samples, "not vectorisable: recursion"; its scalar code is the
+//! bar of D321 at the SIMD levels, and where the kernel has no SIMD path at any level its code is
+//! judged at every level, D3882). `--check` fails when a kernel that is expected to
 //! vectorise is `scalar`, is `slp` without an `slp` entry, or has a loop of an ordered `f32` sum at
 //! a level without an `open` entry naming its open item, when an `open` or `slp` entry is stale,
 //! when a kernel of the build has no expectation, or when an expectation names no kernel of the

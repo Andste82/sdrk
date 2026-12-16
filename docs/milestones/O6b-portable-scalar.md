@@ -256,7 +256,7 @@ Vectorisation (`cargo xtask vectorize`): `avx2` 69 kernels with a vectorised loo
 
 Open items: IO6-1 and IO6-6 closed; I13.1-10, IO2-17, IO2-29, IO4-4, IO4-5, IO4-7 and I229-1 closed (their scalar entries are information), I23-1 updated; IO6-7 and IO6-8 new. The xtask tests of the limits file follow the rules (`m19`, `m20`, `m22`, `m25`, `m33`, `bench::tests`).
 
-The full measurement of every entry at every level on the head of step 4 (`441c14b5`, CI run 47807016763) is merged: the cycles are those of CI run 47784730250 (the largest change 0.008 %, `real_to_complex_cq15` at `avx2`) and `cargo xtask check cycles` passes; they are in [performance.md](../performance.md#the-scalar-code-one-portable-form-judged-on-the-proxy-o6b).
+The full measurement of every entry at every level on the head of step 4 (`441c14b5`, CI run 47807016763) is merged: the cycles are those of CI run 47784730250 (the largest change 0.008 %, `real_to_complex_cq15` at `avx2`) and `cargo xtask check cycles` passes; they are in [performance.md](../performance.md#the-scalar-code-one-portable-form-o6b-reported-on-the-proxy).
 
 ## Step 5: docs and page (2026-12-07, D3412)
 

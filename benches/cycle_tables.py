@@ -41,9 +41,10 @@ copies).
 
 `simd128` is a level like the others since round O4 (D3306): the wasm compiled ahead of time by
 Cranelift and simulated on the models of `avx2` (`benches/results/cycles/wasm32.json`). The
-microcontroller proxy `scalar-a72` (O6b, D3403, D3410) is the last table: the entries whose code is
+microcontroller proxy `scalar-a72` (O6b, D3403) is the last table: the entries whose code is
 scalar, AArch64 without the vectorizers on `cortex-a72` and `cortex-a76`, against their opponents
-built as plain scalar C. The levels with the vectorizers off (`avx2-novec`, `neon-novec`) have no
+built as plain scalar C, measured and reported (the scalar entries `info`, D3881; the code that runs
+at every level judged, D3882). The levels with the vectorizers off (`avx2-novec`, `neon-novec`) have no
 table; `gains` gives their ratios, the gain of the vectorisation, for the overview page.
 
 `page_rows` gives the rows of the standalone page of the cycles with the same rules (status from
@@ -116,7 +117,8 @@ def comparison_cell(name, kind):
 # each record is the scalar code built without the vectorizers against the same entry with them, so
 # its ratio is the gain of the vectorisation (cycles off / on). They are no table of their own: the
 # gain is a column of the scalar rows of the overview page (`gains`). The proxy `scalar-a72`
-# (D3403, judged since step 4 of O6b, D3410) is a level of the tables like the others.
+# (D3403; reported since D3881, only the code that runs at every level judged, D3882) is a level
+# of the tables like the others.
 VECTORIZER_OFF = {"avx2-novec": "avx2", "neon-novec": "neon"}
 
 

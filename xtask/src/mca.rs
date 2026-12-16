@@ -193,8 +193,8 @@ pub const MODELS: [Models; 10] = [
         counter: "alderlake",
     },
     // O6b (D3403, D3404): the levels with the vectorizers off use the models of their level;
-    // the microcontroller proxy is judged on `cortex-a72`, `cortex-a76` is the counter-model as
-    // at `neon`.
+    // the microcontroller proxy takes `cortex-a72` as its reference model, `cortex-a76` is the
+    // counter-model as at `neon`.
     Models {
         level: "avx2-novec",
         triple: "x86_64",

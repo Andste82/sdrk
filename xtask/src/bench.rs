@@ -1117,7 +1117,8 @@ pub enum LevelRole {
     /// The microcontroller proxy `scalar-a72` (O6b): AArch64 without the vectorizers and
     /// `--cfg sdrk_scalar_only`, simulated on `cortex-a72`, against the scalar opponents built as
     /// plain scalar C (`-O3 -fno-tree-vectorize`, `-march=armv8-a+nosimd`). Only the entries whose
-    /// code is scalar ([`scalar_code`]) are measured.
+    /// code is scalar ([`scalar_code`]) are measured. Measured and reported; only the code that
+    /// runs at every level is judged there (D3881, D3882).
     Proxy,
     /// The gain of the vectorisation (O6b): the entries whose code is scalar, built with LLVM's
     /// loop and SLP vectorizers off, against the same entries in the build of the named level
@@ -1402,12 +1403,22 @@ pub fn own_build_level(plan: &LevelPlan) -> Option<&'static str> {
 
 /// Whether the records of `level` are information that no gate judges: the levels of
 /// [`LevelRole::VectorizerOff`] (the gain of the vectorisation, a figure of the overview page).
-/// The proxy ([`LevelRole::Proxy`]) is judged like a SIMD level since step 4 of O6b (D3410).
+/// The proxy ([`LevelRole::Proxy`]) is judged by the release gate, but only the code that runs at
+/// every level is judged there; its other scalar entries are information (D3881, D3882,
+/// `cycle_gate::scalar_information`).
 #[must_use]
 pub fn information_level(level: &str) -> bool {
     PLANS
         .iter()
         .any(|p| p.level == level && matches!(p.role, LevelRole::VectorizerOff(_)))
+}
+
+/// Whether `level` is the microcontroller proxy of [`PLANS`] ([`LevelRole::Proxy`], `scalar-a72`).
+#[must_use]
+pub fn proxy_level(level: &str) -> bool {
+    PLANS
+        .iter()
+        .any(|p| p.level == level && p.role == LevelRole::Proxy)
 }
 
 /// Whether `level` is a level of [`PLANS`] that measures SIMD code ([`LevelRole::Simd`]): `sse2`
@@ -4519,26 +4530,27 @@ mod tests {
                 "b1 scalar at {level}"
             );
         }
-        // The scalar entries are information at the SIMD levels and judged on the proxy (D3409,
-        // D3410). Where VOLK runs its `generic` protokernel (`simd128`, `b8` at `sse2`) KFR's
+        // The scalar entries are information at the SIMD levels and on the proxy (D3409,
+        // D3881). Where VOLK runs its `generic` protokernel (`simd128`, `b8` at `sse2`) KFR's
         // build of the level is the SIMD opponent and judges, so no entry is `unequal` (D3695).
         let simd = ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"];
+        let scalar = [
+            "sse2",
+            "sse4.2",
+            "avx2",
+            "avx512",
+            "neon",
+            "simd128",
+            "scalar-a72",
+        ];
         for (name, info, unequal) in [
             ("scramble_c32_b1", &[][..], &[][..]),
             ("scramble_c32_b8", &[][..], &[][..]),
-            ("scramble_c32_b1_scalar", &simd[..], &[][..]),
-            ("scramble_c32_b8_scalar", &simd[..], &[][..]),
+            ("scramble_c32_b1_scalar", &scalar[..], &[][..]),
+            ("scramble_c32_b8_scalar", &scalar[..], &[][..]),
         ] {
             let levels: &[&str] = if name.ends_with("_scalar") {
-                &[
-                    "sse2",
-                    "sse4.2",
-                    "avx2",
-                    "avx512",
-                    "neon",
-                    "simd128",
-                    "scalar-a72",
-                ]
+                &scalar
             } else {
                 &simd
             };

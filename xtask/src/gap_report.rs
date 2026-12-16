@@ -9,6 +9,14 @@
 //! in cycles like every level since round O4 (D3306). D321 fails only a SIMD path that is slower than its scalar; this report names the
 //! paths that are faster by less than a fifth.
 //!
+//! **The classes of the rows (O16, D3903).** A row is marked with the class its records give, so
+//! that a share near 1.00 that is the bound of the work does not read as a weak SIMD path:
+//! [`Class::Bound`], the memory or port bound streaming kernel (its scalar gains more than
+//! [`BOUND_GAIN`] by the vectorisation, the levels with the vectorizers off, and the entry is at
+//! or below its library on both models), and [`Class::Recursion`], a kernel whose scalar
+//! `benches/vectorize.json` expects as a recursion (the chain from sample to sample bounds both
+//! paths).
+//!
 //! **No foreign reference (A of issue #203).** Every kernel entry and level whose comparison is
 //! our own code (`comparison_kind` not `library`), so that the measurement order (D32, D2764)
 //! gives it no status, unless the foreign opponent of its `_scalar` entry judges it (check B,
@@ -50,6 +58,111 @@ pub const EXPLICIT_FORM: [(&str, &str); 11] = [
     ("stereo_matrix", "neon"),
     ("stereo_matrix_cq15", "neon"),
 ];
+
+/// The gain of the vectorisation of a scalar entry (its cycles per sample on the reference model
+/// with the vectorizers off over those with them on) above which a row is [`Class::Bound`]
+/// (O16, D3903).
+pub const BOUND_GAIN: f64 = 2.0;
+
+/// The class of a row of the report that the records give (O16, D3903).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Class {
+    /// Memory or port bound: the scalar is vectorised by LLVM to the same work (its gain of the
+    /// vectorisation, the field, above [`BOUND_GAIN`]) and the entry is at or below its library
+    /// on both models, so both paths sit at the bound of the loads, stores or shuffles.
+    Bound(f64),
+    /// The scalar kernel is a recursion over its samples (`benches/vectorize.json`).
+    Recursion,
+}
+
+impl Class {
+    /// The mark of the class in the report.
+    #[must_use]
+    pub fn describe(self) -> String {
+        match self {
+            Self::Bound(gain) => {
+                format!("memory or port bound: scalar gain {gain:.2}, at or below its library")
+            }
+            Self::Recursion => "recursion".into(),
+        }
+    }
+}
+
+/// The levels with the vectorizers off and on whose gain stands for the vectorisation of the
+/// scalar code at `level`: the `avx2` pair for the x86-64 levels, the `neon` pair for `neon`,
+/// both for `simd128` (the smaller counts, as for the `slp` entries of `benches/vectorize.json`).
+fn gain_levels(level: &str) -> &'static [&'static str] {
+    match level {
+        "sse2" | "sse4.2" | "avx2" | "avx2-runtime" | "avx512" => &["avx2-novec"],
+        "neon" => &["neon-novec"],
+        "simd128" => &["avx2-novec", "neon-novec"],
+        _ => &[],
+    }
+}
+
+/// The gain of the vectorisation of `<entry>_scalar` for `level` on the reference model (the
+/// ratio of its record at a level with the vectorizers off: cycles off / on), the smaller where
+/// two pairs stand for the level; `None` where a record is missing.
+fn scalar_gain(results: &Results, entry: &str, level: &str) -> Option<f64> {
+    let scalar = format!("{entry}_scalar");
+    let levels = gain_levels(level);
+    if levels.is_empty() {
+        return None;
+    }
+    levels
+        .iter()
+        .map(|l| {
+            results
+                .get(*l)?
+                .get(&scalar)?
+                .as_ref()
+                .map(|r| r.reference.ratio)
+        })
+        .try_fold(f64::INFINITY, |m, g| g.map(|g| m.min(g)))
+}
+
+/// The keys of `benches/vectorize.json` that the kernel of a measured `entry` can have: the type
+/// from the suffix (`_cq15`, `_q15`), else `C32`, `f32` or none.
+fn vectorize_keys(entry: &str) -> Vec<String> {
+    if let Some(base) = entry.strip_suffix("_cq15") {
+        vec![format!("{base} CQ15")]
+    } else if let Some(base) = entry.strip_suffix("_q15") {
+        vec![format!("{base} Q15")]
+    } else {
+        vec![
+            format!("{entry} C32"),
+            format!("{entry} f32"),
+            entry.to_string(),
+        ]
+    }
+}
+
+/// Marks the rows of `shares` with the class their records give ([`Class`]): `results` with the
+/// levels with the vectorizers off, `recursion(key)` whether the kernel of a key of
+/// `benches/vectorize.json` is expected to be a recursion.
+pub fn classify(shares: &mut [Share], results: &Results, recursion: &dyn Fn(&str) -> bool) {
+    for s in shares.iter_mut() {
+        if vectorize_keys(&s.entry).iter().any(|k| recursion(k)) {
+            s.class = Some(Class::Recursion);
+            continue;
+        }
+        let at_library = results
+            .get(&s.level)
+            .and_then(|rows| rows.get(&s.entry))
+            .and_then(Option::as_ref)
+            .is_some_and(|r| {
+                r.comparison_kind == Some(ComparisonKind::Library)
+                    && hundredths(r.reference.ratio) <= 100
+                    && hundredths(r.counter.ratio) <= 100
+            });
+        if at_library
+            && let Some(gain) = scalar_gain(results, &s.entry, &s.level)
+            && gain > BOUND_GAIN
+        {
+            s.class = Some(Class::Bound(gain));
+        }
+    }
+}
 
 /// The mark of an entry of [`EXPLICIT_FORM`] in the report.
 pub const ACCEPTED: &str = "accepted: explicit form, compiler-independent";
@@ -108,6 +221,8 @@ pub struct Share {
     pub counter: f64,
     /// The level runs the scalar (comparison `sdrk scalar`, both ratios 1.00).
     pub delegated: bool,
+    /// The class of the row ([`classify`]; `None` until then or where the records give none).
+    pub class: Option<Class>,
 }
 
 impl Share {
@@ -126,6 +241,10 @@ impl Share {
             s.push(')');
         } else if self.delegated {
             s.push_str(" (runs the scalar)");
+        } else if let Some(c) = self.class {
+            s.push_str(" (");
+            s.push_str(&c.describe());
+            s.push(')');
         }
         s
     }
@@ -148,6 +267,7 @@ pub fn simd_shares(pairs: &[Pair], kernel: &dyn Fn(&str) -> bool) -> Vec<Share> 
                 reference: r.unwrap_or(f64::NAN),
                 counter: c.unwrap_or(f64::NAN),
                 delegated: p.delegated(),
+                class: None,
             });
         }
     }
@@ -191,6 +311,30 @@ pub fn without_library(
     out
 }
 
+/// Both reports of `cargo xtask check cycles` on `reported` (the results without the levels
+/// with the vectorizers off), the rows of the first marked with their classes ([`classify`],
+/// O16, D3903) from all `results` and the recursions of `benches/vectorize.json` under `root`.
+///
+/// # Errors
+/// `benches/vectorize.json` cannot be read or parsed.
+pub fn report(
+    root: &std::path::Path,
+    results: &Results,
+    reported: &Results,
+    kernel: &dyn Fn(&str) -> bool,
+) -> anyhow::Result<()> {
+    use anyhow::Context as _;
+    let path = root.join(crate::vectorize::EXPECTATIONS);
+    let expectations = crate::vectorize::parse_expectations(
+        &std::fs::read_to_string(&path).with_context(|| path.display().to_string())?,
+    )?;
+    let recursion = |k: &str| expectations.get(k).is_some_and(|e| e.expect == "recursion");
+    let mut shares = simd_shares(&crate::cycle_gate::pairs(reported), kernel);
+    classify(&mut shares, results, &recursion);
+    print(&shares, &without_library(reported, kernel));
+    Ok(())
+}
+
 /// Prints both reports (the `check cycles` lines of O2 group 5).
 pub fn print(shares: &[Share], unreferenced: &BTreeMap<String, Vec<String>>) {
     let entries = |v: &[Share]| {
@@ -206,8 +350,17 @@ pub fn print(shares: &[Share], unreferenced: &BTreeMap<String, Vec<String>>) {
         .iter()
         .filter(|s| s.delegated && !accepted(&s.entry, &s.level))
         .count();
+    let marked = |f: fn(Class) -> bool| {
+        shares
+            .iter()
+            .filter(|s| !s.delegated && !accepted(&s.entry, &s.level))
+            .filter(|s| s.class.is_some_and(f))
+            .count()
+    };
+    let bound = marked(|c| matches!(c, Class::Bound(_)));
+    let recursion = marked(|c| c == Class::Recursion);
     println!(
-        "check cycles (report, no failure): {} SIMD entries at {} levels need more than {SIMD_SHARE:.2} of the cycles per sample of their own scalar on a model ({delegated} of the levels run the scalar, {explicit} are marked `{ACCEPTED}` (D3019)); share of the scalar, reference / counter model (O2 group 5, issue #203 B)",
+        "check cycles (report, no failure): {} SIMD entries at {} levels need more than {SIMD_SHARE:.2} of the cycles per sample of their own scalar on a model ({delegated} of the levels run the scalar, {explicit} are marked `{ACCEPTED}` (D3019), {bound} memory or port bound and {recursion} recursions (D3903)); share of the scalar, reference / counter model (O2 group 5, issue #203 B)",
         entries(shares),
         shares.len(),
     );
@@ -360,6 +513,66 @@ mod tests {
                 "{entry} at {level}"
             );
         }
+    }
+
+    #[test]
+    fn the_rows_are_marked_bound_or_recursion_from_the_records() {
+        // O16, D3903: `a` at or below its library with a scalar gain of 7.8 at `avx2` is bound,
+        // at `sse2` too (the `avx2` pair stands for the x86-64 levels); `b` above its library is
+        // not; `c` with a gain of 1.5 is not; `agc` is a recursion; at `simd128` the smaller of
+        // both gains counts (`a`: 1.9 at `neon`, not bound).
+        let mut r = results(
+            "avx2",
+            vec![
+                ("a", lib((0.95, 0.90))),
+                ("a_scalar", lib((1.00, 1.00))),
+                ("b", lib((1.20, 0.90))),
+                ("b_scalar", lib((1.25, 1.00))),
+                ("c", lib((0.95, 0.90))),
+                ("c_scalar", lib((1.00, 1.00))),
+                ("agc", lib((0.95, 0.90))),
+                ("agc_scalar", lib((1.00, 1.00))),
+            ],
+        );
+        r.extend(results(
+            "sse2",
+            vec![("a", lib((0.95, 0.90))), ("a_scalar", lib((1.00, 1.00)))],
+        ));
+        r.extend(results(
+            "simd128",
+            vec![("a", lib((0.95, 0.90))), ("a_scalar", lib((1.00, 1.00)))],
+        ));
+        let gain = |g: f64| Some(record((g, g), ComparisonKind::OwnBuild, "ours", (1.0, 1.0)));
+        r.extend(results(
+            "avx2-novec",
+            vec![
+                ("a_scalar", gain(7.8)),
+                ("b_scalar", gain(7.8)),
+                ("c_scalar", gain(1.5)),
+            ],
+        ));
+        r.extend(results("neon-novec", vec![("a_scalar", gain(1.9))]));
+        let mut s = simd_shares(&pairs(&r), &any);
+        classify(&mut s, &r, &|k: &str| k == "agc C32");
+        let got: Vec<(&str, &str, Option<Class>)> = s
+            .iter()
+            .map(|s| (s.entry.as_str(), s.level.as_str(), s.class))
+            .collect();
+        assert_eq!(
+            got,
+            [
+                ("a", "sse2", Some(Class::Bound(7.8))),
+                ("a", "avx2", Some(Class::Bound(7.8))),
+                ("a", "simd128", None),
+                ("agc", "avx2", Some(Class::Recursion)),
+                ("b", "avx2", None),
+                ("c", "avx2", None),
+            ]
+        );
+        assert!(s[0].describe().contains("memory or port bound"));
+        assert!(s[3].describe().contains("recursion"));
+        assert_eq!(vectorize_keys("biquad_real_q15"), ["biquad_real Q15"]);
+        assert_eq!(vectorize_keys("agc_cq15"), ["agc CQ15"]);
     }
 
     #[test]

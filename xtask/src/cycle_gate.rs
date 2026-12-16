@@ -2409,10 +2409,7 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
     let kernel = |e: &str| crate::bench::is_kernel_entry(e);
     let mut reported = results.clone();
     reported.retain(|level, _| !crate::bench::information_level(level));
-    crate::gap_report::print(
-        &crate::gap_report::simd_shares(&pairs(&reported), &kernel),
-        &crate::gap_report::without_library(&reported, &kernel),
-    );
+    crate::gap_report::report(root, &results, &reported, &kernel)?;
     // The report of rule 12b (D3652): `avx2-runtime` against the committed records of main;
     // never a finding.
     crate::runtime_report::report(

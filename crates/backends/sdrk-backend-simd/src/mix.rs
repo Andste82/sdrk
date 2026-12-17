@@ -897,7 +897,7 @@ fn rotate_q15<S: SimdToken>(simd: S, phase: u32, inc: u32, input: &[i16], out: &
     if let Some(t) = level.as_neon() {
         return neon_q15::rotate_neon(t, phase, inc, input, out);
     }
-    // SIMD128 also without the static tables, which wasm32 builds leave out by default.
+    // SIMD128 also without the static tables (the backend built without the facade).
     #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
     if let Some(t) = level.as_wasm_simd128() {
         return wasm_q15::rotate_simd128(t, phase, inc, input, out);
@@ -1277,7 +1277,7 @@ mod neon_q15 {
 
 /// The `CQ15` path of SIMD128: the `pmaddwd` form of the x86 paths with `i32x4.dot_i16x8_s`
 /// and the saturating `i16x8.narrow_i32x4_s`. The oscillator comes from the entry table with
-/// `nco-tables` and from `COS_Q15` itself without (the default of wasm32 builds).
+/// `nco-tables` and from `COS_Q15` itself without (the backend built without the facade).
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 #[cfg_attr(not(feature = "nco-tables"), allow(unsafe_code))]
 mod wasm_q15 {

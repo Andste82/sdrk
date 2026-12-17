@@ -2916,7 +2916,8 @@ mod osc_neon {
 }
 
 /// The SIMD128 paths of the oscillator (see [`osc_x86`]): `C32` and `CQ15`, four samples per
-/// step on the phases kept in a register. Without the entry tables (the default on wasm32) the
+/// step on the phases kept in a register. Without the entry tables (the backend built without
+/// the facade, which enables them on wasm32 too) the
 /// `C32` path reads the table points `C` and `S` of each lane from `COS_F32` at byte offsets
 /// computed from the phases of the lanes in general-purpose registers (O17, D3957):
 /// `(q >> 18) & 0x3FFC` for `C` and the same of the phase a quarter turn back for `S`, with no

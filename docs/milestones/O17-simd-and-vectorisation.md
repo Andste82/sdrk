@@ -90,12 +90,12 @@ The order of 2026-12-17, verbatim "ja, so machen ... die anderen punkte bei dene
 | `oscillate_scalar` | `simd128` | 5.27 / 5.85 | 3.23 / 3.22 | -38.8 % / -45.1 % |
 | `oscillate` | `neon` | 7.31 / 3.79 | 5.31 / 3.55 | -27.4 % / -6.4 % |
 | `oscillate` | `simd128` | 4.29 / 4.34 | 3.55 / 3.45 | -17.3 % / -20.3 % |
-| `resample_real_q15_scalar` | `sse2`, `sse4.2` | 93.75 / 133.37 | 103.73 / 109.27 | +10.6 % / -18.1 % (accepted) |
+| `resample_real_q15_scalar` | `sse2`, `sse4.2` | 93.75 / 133.37 | 103.66 / 109.29 | +10.6 % / -18.1 % (accepted) |
 | `resample_real_q15_scalar` | `avx2` | 85.42 / 83.59 | 73.35 / 68.23 | -14.1 % / -18.4 % |
 | `resample_real_q15_scalar` | `avx2-runtime` | 86.37 / 83.96 | 92.62 / 91.35 | +7.2 % / +8.8 % (accepted) |
 | `resample_real_q15_scalar` | `avx512` | 67.38 / 87.42 | 55.56 / 54.34 | -17.5 % / -37.8 % |
-| `resample_real_q15_scalar` | `neon` | 116.46 / 102.65 | 101.36 / 95.26 | -13.0 % / -7.2 % |
-| `resample_real_q15_scalar` | `simd128` | 159.52 / 152.51 | 148.69 / 135.47 | -6.8 % / -11.2 % |
+| `resample_real_q15_scalar` | `neon` | 116.46 / 102.65 | 101.37 / 95.26 | -13.0 % / -7.2 % |
+| `resample_real_q15_scalar` | `simd128` | 159.52 / 152.51 | 148.72 / 135.51 | -6.8 % / -11.1 % |
 
 Reported only (rule 28): `oscillate_scalar` at `avx2-novec` 4.19 / 5.13 -> 6.27 / 7.17 (+49.7 % / +39.8 %), at `neon-novec` and on the proxy `scalar-a72` 7.33 / 8.55 -> 10.66 / 13.06 (+45.4 % / +52.8 %); `resample_real_q15_scalar` at `avx2-novec` 86.36 / 83.96 -> 92.62 / 91.28 (+7.2 % / +8.7 %), at `neon-novec` and on `scalar-a72` 117.1 / 104.2 -> 153.7 / 110.1 (+31.3 % / +5.7 %).
 

@@ -25,8 +25,9 @@ pub(super) trait FbMac: Copy {
     /// windows one sample apart load the samples of every output for each tap (the integer
     /// types).
     const STEP: usize = 0;
-    /// Whether the branches with taps `l > 1` apart ([`group_rows`], [`group_strided`]) take
-    /// [`branch_dots`]: each output the dot product of a chunk of gathered taps with its
+    /// Whether the groups other than taps and windows both one apart (`(l, s) != (1, 1)`:
+    /// [`group_rows`], taps `l > 1` apart, and [`group_strided`], windows `s > 1` apart for
+    /// every `l`, so pure decimation by the polyphase engine too) take [`branch_dots`]: each output the dot product of a chunk of gathered taps with its
     /// consecutive samples, instead of the products of one tap with the samples of every output
     /// (O17, D3956: faster for `Q15`, whose outputs take one exact `i64` sum each; slower for
     /// `CQ15`, CI run 50021949250).
@@ -1644,5 +1645,35 @@ mod tests {
     fn q15_batches_equal_the_definition_bit_for_bit() {
         all::<Q15>(false);
         all::<Q15>(true);
+    }
+
+    /// `Q15` branches of several chunks of [`DOT_CHUNK`] taps (200 taps: up to seven chunks
+    /// per branch): decimation, and resampling with taps or windows more than one apart
+    /// (`L = 1`, `M > 1` included).
+    #[test]
+    fn q15_branches_of_several_chunks_equal_the_definition_bit_for_bit() {
+        let n_taps = 200;
+        for extreme in [false, true] {
+            for m in [2, 3, 5] {
+                check::<Q15>(2000 + m as u32, n_taps, Kind::Decimate(m), extreme);
+            }
+            for (l, m) in [
+                (1, 2),
+                (1, 5),
+                (2, 1),
+                (3, 1),
+                (3, 2),
+                (2, 3),
+                (4, 3),
+                (7, 5),
+            ] {
+                check::<Q15>(
+                    3000 + 7 * l as u32 + m as u32,
+                    n_taps,
+                    Kind::Resample(l, m),
+                    extreme,
+                );
+            }
+        }
     }
 }

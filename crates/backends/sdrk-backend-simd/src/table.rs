@@ -847,8 +847,8 @@ pub(crate) mod neon {
 }
 
 /// The level-specific lookups of SIMD128 (see [`x86`]). The f32 lookup also exists without the
-/// entry table (the default on wasm32): it then reads the two neighbour pairs of `COS_F32` of
-/// each sample with two 8-byte loads.
+/// entry table (the backend built without the facade): it then reads the two neighbour pairs of
+/// `COS_F32` of each sample with two 8-byte loads.
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 pub(crate) mod wasm {
     #[cfg(feature = "nco-tables")]

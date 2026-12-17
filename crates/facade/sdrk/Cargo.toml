@@ -12,14 +12,11 @@ sdrk-core = { path = "../../core/sdrk-core" }
 sdrk-device = { path = "../../core/sdrk-device" }
 
 # The backend has nothing to offer on targets without SIMD instructions (a Cortex-M) and is not
-# built for 32-bit x86; there the facade uses the scalar and does not build it.
+# built for 32-bit x86; there the facade uses the scalar and does not build it. Where it is built
+# it gets its static tables: the twiddle tables of the C32 FFT (41 KiB, 81 KiB on x86-64) and the
+# NCO tables (96 KiB). They are left out only where flash is scarce, on the microcontrollers,
+# which do not build the backend.
 [target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64", target_arch = "wasm32"))'.dependencies]
-sdrk-backend-simd = { path = "../../backends/sdrk-backend-simd", optional = true }
-
-# The static twiddle tables of the C32 FFT (41 KiB, 81 KiB on x86-64) and the static NCO tables
-# (96 KiB) on x86-64 and AArch64, where memory is not scarce; on wasm32 both are opt-in (features
-# `fft-tables` and `nco-tables`).
-[target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64"))'.dependencies]
 sdrk-backend-simd = { path = "../../backends/sdrk-backend-simd", optional = true, features = ["fft-tables", "nco-tables"] }
 
 [features]
@@ -32,11 +29,11 @@ std = ["sdrk-core/std", "sdrk-backend-simd?/std"]
 # Relaxed SIMD multiply-add in the C32 kernels on wasm32 with the target feature
 # `relaxed-simd`; a no-op elsewhere.
 relaxed-simd = ["sdrk-backend-simd?/relaxed-simd"]
-# The static twiddle tables of the C32 FFT on every target (they are on by default on x86-64 and
-# AArch64).
+# The static twiddle tables of the C32 FFT (on by default on every target that builds the
+# backend: x86-64, AArch64 and wasm32).
 fft-tables = ["sdrk-backend-simd?/fft-tables"]
-# The static NCO interpolation tables on every target (they are on by default on x86-64 and
-# AArch64).
+# The static NCO interpolation tables (on by default on every target that builds the backend:
+# x86-64, AArch64 and wasm32).
 nco-tables = ["sdrk-backend-simd?/nco-tables"]
 
 [lints]

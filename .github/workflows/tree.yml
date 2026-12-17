@@ -589,11 +589,12 @@ jobs:
             level: simd128
             rustflags: "-C target-feature=+simd128,+relaxed-simd"
             args: -p sdrk-device -p sdrk-core -p sdrk-backend-simd -p sdrk -p sdrk-blocks --features sdrk/relaxed-simd
-          - variant: tables
-            # The static tables, with their own SIMD128 code.
+          - variant: notables
+            # The backend without its static tables (its own default build): without `-p sdrk`
+            # the facade, which enables them on wasm32, does not switch them on.
             level: simd128
             rustflags: "-C target-feature=+simd128"
-            args: -p sdrk-device -p sdrk-core -p sdrk-backend-simd -p sdrk -p sdrk-blocks --features sdrk/nco-tables,sdrk/fft-tables
+            args: -p sdrk-backend-simd
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/rust

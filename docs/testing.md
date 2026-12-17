@@ -177,7 +177,7 @@ check                              gate: fmt · deny · clippy (x86-64, wasm32-w
 │   ├── test_arm64_linux           the suite from the archive, two partitions, SDRK_EXPECT_LEVEL=neon         [pr]
 │   ├── test_arm64_linux_scalar  --cfg sdrk_scalar_only                                                   [pr]
 │   └── test_arm64_linux_fixed_arch  neon without std, with and without the tables                            [pr]
-├── test_wasm32                    WASI under wasmtime, one job each: scalar, simd128, relaxed SIMD, the static tables
+├── test_wasm32                    WASI under wasmtime, one job each: scalar, simd128, relaxed SIMD, the backend without its tables
 ├── test_wasm_web                  the package in Node, Chrome and Firefox, JavaScript tests on the tarball
 ├── build_wasm_pkg                 the package on arm64_linux and x64_win
 ├── build_m4_qemu                  the suite on the Cortex-M4F, quick profile (paused: input `embedded`, D3350)
@@ -218,7 +218,7 @@ RUSTFLAGS="-C target-feature=+simd128" CARGO_TARGET_WASM32_WASIP1_RUNNER="wasmti
 RUSTFLAGS="-C target-feature=+simd128,+relaxed-simd" CARGO_TARGET_WASM32_WASIP1_RUNNER="wasmtime run --dir=$PWD --" \
     cargo test --target wasm32-wasip1 -p sdrk-core -p sdrk-backend-simd -p sdrk -p sdrk-blocks --features sdrk/relaxed-simd
 RUSTFLAGS="-C target-feature=+simd128" CARGO_TARGET_WASM32_WASIP1_RUNNER="wasmtime run --dir=$PWD --" \
-    cargo test --target wasm32-wasip1 -p sdrk-core -p sdrk-backend-simd -p sdrk -p sdrk-blocks --features sdrk/nco-tables,sdrk/fft-tables
+    cargo test --target wasm32-wasip1 -p sdrk-backend-simd --target-dir target/wasm-no-tables
 cargo xtask wasm-pkg --relaxed && cargo xtask wasm-test --env node --variant all
 node --test "bindings/wasm/js-tests/*.test.mjs"
 ```

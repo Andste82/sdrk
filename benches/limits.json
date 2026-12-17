@@ -5347,8 +5347,7 @@
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_sin_cos_f32` per sample (SLEEF, the SIMD opponent of `oscillate` at the other levels, D2903, has no WebAssembly build) is portable C compiled for the level, the opponent of `oscillate_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)",
-      "cycle_waiver": "`oscillate` at `simd128` 3.55 / 3.45 against `oscillate_scalar` 3.23 / 3.22 cycles per sample on `znver3` / `alderlake` (CI run 50054416092): since O17 the scalar reads the table points of a run of sixteen lanes apart from its Taylor step (D3955), and LLVM compiles it to the same scalar reads and lane inserts as the SIMD path; the explicit path (the offsets of the lanes in general-purpose registers, D3957) is 17 % / 20 % faster than before but not faster than the scalar yet, every form tried in O17 compiled to the scalar's code or slower (open item IO17-4)"
+      "unequal": "CMSIS-DSP's `arm_sin_cos_f32` per sample (SLEEF, the SIMD opponent of `oscillate` at the other levels, D2903, has no WebAssembly build) is portable C compiled for the level, the opponent of `oscillate_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
     }
   },
   "oscillate_cq15": {

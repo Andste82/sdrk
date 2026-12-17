@@ -2,7 +2,7 @@
 
 > Plan: the four parts below · Decisions D3900 to D3949 · Open items IO16-n
 
-> **Status: specified (2026-12-16)**, the maintainer's order of 2026-12-16 ("ja, o16 umschreiben", and "ja" to start O16 after pull request #294). Branch `o16-vectorisable-scalar`.
+> **Status: done, awaiting review (2026-12-17)**, the maintainer's order of 2026-12-16 ("ja, o16 umschreiben", and "ja" to start O16 after pull request #294). Branch `o16-vectorisable-scalar`, pull request #295; D3900 to D3907; IO16-1 to IO16-4. Part 1: of the 35 kernels four vectorise at every level now, twelve are proven (the order of the `f32` sums of their contracts), 19 stay open (IO16-1). Part 2: `dot_complex` at `neon` 3.67 -> 3.17 cycles per sample on `cortex-a72`, 0.90 of VOLK. Part 3: not reached, a trade for the maintainer (IO16-2). Part 4: done. Two SIMD paths fail rule 12 against the faster scalar (IO16-3), and the trade of the faster scalar forms goes to the maintainer (IO16-4).
 
 ## Goal
 
@@ -37,4 +37,117 @@ The round has four parts.
 
 ## Result
 
-(open)
+Records: CI run 49930177098 (every entry at every level, head `5cf96709`), and for `mul` and its entries CI run 49940767207 (head `0bbe5f61`, after `mul` `C32` went back to its form, D3901). Experiments: `o16-exp-eq-upd-only` (CI run 49926563503) and `o16-exp-eq-pow-only` (CI run 49926568526), both from `main` `54fc1156`. Cycles per sample, reference / counter model.
+
+### Part 1: the 35 kernels (D3900, D3901, D3904, D3905)
+
+| Outcome | Kernels |
+| --- | --- |
+| vectorise at `avx2`, `neon` and `simd128`, `open` entry removed | `convert_out` `CQ15` and `convert_out_real` `Q15` (direct loops of the `Q15` values for `CU8`, `CS8`, `CS16`, D3900), `interleave` `C32` and `deinterleave` `C32` (runs of 64 lanes, D3901) |
+| proven: the loop left is one `f32` sum in the order of the contract, which LLVM vectorises only as an in-order reduction, on AArch64 alone (D3904; the entries name IO6-9 with the proof) | `auto_notch`, `channelize` `C32`, `ddc` `C32`, `dot` `C32`, `dot_real` `f32`, `duc` `C32`, `equalize`, `fir` `C32`, `fir_decimate` `C32`, `fir_interpolate` `C32`, `resample` `C32`, `resample_real` `f32` (at `avx2`), and `dot_complex` `C32` at `avx2` and `simd128` |
+| open, IO16-1 (D3905; each entry names its cause from LLVM's remarks) | `dot_complex` `C32` at `neon`, `dot` `CQ15`, `fir_decimate` `CQ15`, `fir_interpolate_real` `Q15`, `gauss_noise` `C32`, `CQ15`, `Q15`, `f32`, `mul` `C32`, `oscillate` `C32` and `CQ15`, `quad_demod` `C32` and `CQ15`, `rds_shape`, `resample` `CQ15`, `resample_real` `Q15`, `rotate` `CQ15`, `stereo_encode`, `stereo_encode_rds` |
+
+Forms tried and not kept: `mul` `C32` in the runs of lanes of `interleave` (the four products of a sample before its two sums). It vectorised at every level and was faster at `sse2` (4.54 / 3.05 -> 1.53 / 1.47), `neon` (4.27 / 2.76 -> 3.44 / 2.17), `simd128` (5.27 / 4.59 -> 1.21 / 1.16) and `avx2-runtime` (2.76 / 3.85 -> 1.03 / 1.16), but 2x slower at `avx2` (0.51 / 0.52 -> 1.03 / 1.15) and 41 % slower on `znver4`, and at `avx512` under SDE it gave the NaN of the other term of the imaginary sum (the M30 specials of the tree, CI run 49930177873), so it is not kept (D3901). `dot` `CQ15` in runs of lanes was measured in O6e (slower at `neon`, `simd128` and on the proxy, D3501) and not repeated.
+
+The faster scalar forms raise the bar of rule 12: `interleave` at `avx2` (0.26 / 0.51 against `interleave_scalar` 0.26 / 0.49) and `deinterleave` at `neon` (1.05 / 1.12 against 1.04 / 1.05) fail it now and carry a `cycle_waiver` (IO16-3, D3907). The trade of the two forms at the vectorised levels (IO16-4): gains of 31 % to 78 % at `sse2`, `sse4.2`, `avx2`, `avx2-runtime`, `avx512` (`interleave`), `neon` and `simd128`; losses at `avx512` for `deinterleave_scalar` (0.20 / 0.13 -> 0.26 / 0.26) and for `interleave_scalar` at `sse2` and `sse4.2` (+3.9 % / +4.7 %) and `avx2-runtime` (+2.8 % / +1.7 %), larger than the 1 % of rule 28, so for the maintainer.
+
+### Part 2: `dot_complex` at `neon` (D3902)
+
+`ld2` of the samples and of the weights: 3.67 / 1.77 -> 3.17 / 1.78 cycles per sample on `cortex-a72` / `cortex-a76` (the survey's probe: about 3.0 / 1.76), against VOLK 1.03 / 0.87 -> 0.896 / 0.879, bit-exact. The NEON filter of `equalize` keeps its form: its working copy holds the real and imaginary parts apart already and has no `uzp` to replace.
+
+### Part 3: `equalize*_scalar` (D3906, IO16-2)
+
+Not reached. The two parts of the form of O14, measured apart against the forms of `main` (O14) and of before O14 (`main` `8565dfd2`):
+
+| Entry | Level | before O14 | O14 (`main`) | update of O14 only | window powers of O14 only |
+| --- | --- | --- | --- | --- | --- |
+| `equalize_scalar` | `sse2` | 165.54 / 165.26 | 158.31 / 174.83 | 156.50 / 170.01 | 163.39 / 163.26 |
+| `equalize_scalar` | `sse4.2` | 141.45 / 138.81 | 134.90 / 141.06 | 140.62 / 141.74 | 143.10 / 144.24 |
+| `equalize_scalar` | `avx2` | 115.98 / 118.67 | 104.71 / 98.17 | 102.57 / 91.71 | 122.80 / 133.15 |
+| `equalize_scalar` | `avx2-runtime` | 122.25 / 107.27 | 118.92 / 111.99 | 118.22 / 111.95 | 112.44 / 114.33 |
+| `equalize_scalar` | `avx512` | 104.01 / 110.71 | 93.21 / 92.15 | 80.09 / 88.64 | 105.04 / 107.78 |
+| `equalize_scalar` | `neon` | 216.21 / 183.98 | 216.91 / 178.68 | 215.07 / 181.94 | 218.00 / 179.66 |
+| `equalize_scalar` | `simd128` | 125.74 / 112.14 | 126.82 / 117.76 | 128.72 / 118.45 | 123.53 / 110.55 |
+| `equalize_scalar` | `avx2-novec` | 205.50 / 179.48 | 193.35 / 201.77 | 204.25 / 205.57 | 194.57 / 178.85 |
+| `equalize_scalar` | `neon-novec` | 375.85 / 458.03 | 339.38 / 400.43 | 348.68 / 430.60 | 361.38 / 426.82 |
+| `equalize_scalar` | `scalar-a72` | 375.85 / 458.03 | 339.38 / 400.43 | 348.68 / 430.60 | 361.38 / 426.82 |
+| `equalize_qam16_scalar` | `sse2` | 170.45 / 168.17 | 167.31 / 169.77 | 168.48 / 171.26 | 181.49 / 171.37 |
+| `equalize_qam16_scalar` | `sse4.2` | 149.09 / 146.32 | 143.17 / 144.40 | 145.68 / 145.26 | 149.80 / 145.84 |
+| `equalize_qam16_scalar` | `avx2` | 122.03 / 125.05 | 110.82 / 103.04 | 106.30 / 95.08 | 122.48 / 123.83 |
+| `equalize_qam16_scalar` | `avx2-runtime` | 121.95 / 113.09 | 116.90 / 118.93 | 117.66 / 118.83 | 121.49 / 115.88 |
+| `equalize_qam16_scalar` | `avx512` | 110.35 / 121.85 | 101.14 / 97.30 | 87.19 / 92.74 | 111.59 / 123.04 |
+| `equalize_qam16_scalar` | `neon` | 221.29 / 184.09 | 220.96 / 178.71 | 219.16 / 181.12 | 224.13 / 180.81 |
+| `equalize_qam16_scalar` | `simd128` | 128.94 / 113.58 | 133.70 / 125.78 | 131.88 / 127.27 | 128.16 / 111.56 |
+| `equalize_qam16_scalar` | `avx2-novec` | 211.53 / 184.51 | 196.39 / 206.32 | 206.30 / 210.68 | 197.58 / 182.86 |
+| `equalize_qam16_scalar` | `neon-novec` | 378.85 / 460.02 | 345.35 / 405.39 | 351.89 / 435.73 | 367.41 / 430.84 |
+| `equalize_qam16_scalar` | `scalar-a72` | 378.85 / 460.02 | 345.35 / 405.39 | 351.89 / 435.73 | 367.41 / 430.84 |
+| `equalize_qam64_scalar` | `sse2` | 190.62 / 180.29 | 182.42 / 178.82 | 182.62 / 178.31 | 196.18 / 187.19 |
+| `equalize_qam64_scalar` | `sse4.2` | 167.15 / 157.84 | 169.58 / 160.77 | 164.71 / 158.79 | 173.13 / 165.93 |
+| `equalize_qam64_scalar` | `avx2` | 146.07 / 139.12 | 134.95 / 118.15 | 131.43 / 114.46 | 146.82 / 148.27 |
+| `equalize_qam64_scalar` | `avx2-runtime` | 140.07 / 123.58 | 135.02 / 136.06 | 135.51 / 131.96 | 141.56 / 133.95 |
+| `equalize_qam64_scalar` | `avx512` | 124.34 / 135.92 | 118.21 / 124.54 | 102.22 / 118.82 | 126.65 / 143.16 |
+| `equalize_qam64_scalar` | `neon` | 244.37 / 189.01 | 244.03 / 181.68 | 242.24 / 184.01 | 247.18 / 184.73 |
+| `equalize_qam64_scalar` | `simd128` | 150.16 / 135.25 | 153.77 / 145.57 | 152.07 / 147.56 | 147.22 / 133.47 |
+| `equalize_qam64_scalar` | `avx2-novec` | 237.71 / 201.23 | 225.51 / 234.41 | 233.48 / 237.85 | 226.68 / 199.73 |
+| `equalize_qam64_scalar` | `neon-novec` | 402.94 / 463.02 | 368.51 / 408.39 | 376.01 / 437.74 | 390.55 / 432.84 |
+| `equalize_qam64_scalar` | `scalar-a72` | 402.94 / 463.02 | 368.51 / 408.39 | 376.01 / 437.74 | 390.55 / 432.84 |
+| `equalize_qam256_scalar` | `sse2` | 182.45 / 177.05 | 180.36 / 180.82 | 176.61 / 177.99 | 184.17 / 178.90 |
+| `equalize_qam256_scalar` | `sse4.2` | 159.18 / 158.86 | 162.55 / 162.21 | 159.70 / 158.83 | 160.27 / 157.92 |
+| `equalize_qam256_scalar` | `avx2` | 141.06 / 135.16 | 132.94 / 117.12 | 129.45 / 116.44 | 144.77 / 139.24 |
+| `equalize_qam256_scalar` | `avx2-runtime` | 142.37 / 120.83 | 140.03 / 129.04 | 139.80 / 129.01 | 142.58 / 122.43 |
+| `equalize_qam256_scalar` | `avx512` | 125.30 / 132.91 | 114.16 / 113.44 | 102.24 / 114.80 | 128.66 / 138.09 |
+| `equalize_qam256_scalar` | `neon` | 252.46 / 186.09 | 251.12 / 179.70 | 249.35 / 184.00 | 254.28 / 182.77 |
+| `equalize_qam256_scalar` | `simd128` | 149.03 / 126.62 | 153.77 / 144.83 | 152.94 / 144.44 | 148.24 / 125.05 |
+| `equalize_qam256_scalar` | `avx2-novec` | 229.64 / 195.08 | 217.47 / 224.35 | 225.42 / 228.69 | 219.65 / 191.27 |
+| `equalize_qam256_scalar` | `neon-novec` | 395.93 / 459.04 | 362.49 / 403.39 | 368.98 / 432.73 | 384.54 / 430.86 |
+| `equalize_qam256_scalar` | `scalar-a72` | 395.93 / 459.04 | 362.49 / 403.39 | 368.98 / 432.73 | 384.54 / 430.86 |
+| `equalize_qam1024_scalar` | `sse2` | 182.45 / 177.05 | 180.36 / 180.82 | 176.61 / 177.99 | 184.17 / 178.90 |
+| `equalize_qam1024_scalar` | `sse4.2` | 159.18 / 158.86 | 162.55 / 162.21 | 159.70 / 158.83 | 160.27 / 157.92 |
+| `equalize_qam1024_scalar` | `avx2` | 141.06 / 135.16 | 132.94 / 117.12 | 129.45 / 116.44 | 144.77 / 139.24 |
+| `equalize_qam1024_scalar` | `avx2-runtime` | 142.37 / 120.83 | 140.03 / 129.04 | 139.80 / 129.01 | 142.58 / 122.43 |
+| `equalize_qam1024_scalar` | `avx512` | 125.30 / 132.91 | 114.16 / 113.44 | 102.24 / 114.80 | 128.66 / 138.09 |
+| `equalize_qam1024_scalar` | `neon` | 252.46 / 186.09 | 251.12 / 179.70 | 249.35 / 184.00 | 254.28 / 182.77 |
+| `equalize_qam1024_scalar` | `simd128` | 149.03 / 126.62 | 153.77 / 144.83 | 152.94 / 144.44 | 148.24 / 125.05 |
+| `equalize_qam1024_scalar` | `avx2-novec` | 229.64 / 195.08 | 217.47 / 224.35 | 225.42 / 228.69 | 219.65 / 191.27 |
+| `equalize_qam1024_scalar` | `neon-novec` | 395.93 / 459.04 | 362.49 / 403.39 | 368.98 / 432.73 | 384.54 / 430.86 |
+| `equalize_qam1024_scalar` | `scalar-a72` | 395.93 / 459.04 | 362.49 / 403.39 | 368.98 / 432.73 | 384.54 / 430.86 |
+
+The weight update of O14 gives the gains at `avx2` and `avx512` and the losses on `alderlake` at `simd128` and `avx2-runtime`; the window powers side by side cost `avx2` and `avx512`. No combination is at least as fast as the better of O14 and before O14 at every vectorised level; `equalize_scalar` keeps the form of O14, and the trade of the update of O14 with the window powers of before O14 against O14 (gains at `avx2` and `avx512`, losses up to +4.2 % at `sse4.2` and +2.4 % at `neon`) goes to the maintainer.
+
+### Part 4: the share report (D3903)
+
+`cargo xtask check cycles` marks 82 of the 279 levels above 0.80 as `memory or port bound` and 21 as `recursion` (the records of this branch).
+
+### Every value that moved by more than 1 %
+
+Against the records of `main` `54fc1156` (every entry at every level; `ours` and `comparison` per record; the `mul` entries are back within 1 % of `main`):
+
+| Entry | Level | Side | `main` | O16 | Change |
+| --- | --- | --- | --- | --- | --- |
+| `deinterleave_scalar` | `avx2-novec` | ours | 2.05 / 1.10 | 2.04 / 1.07 | -0.7 % / -3.0 % |
+| `deinterleave_scalar` | `avx2-runtime` | ours | 1.30 / 1.54 | 0.51 / 0.35 | -60.9 % / -77.6 % |
+| `deinterleave_scalar` | `avx512` | ours | 0.20 / 0.13 | 0.26 / 0.26 | +31.0 % / +93.2 % |
+| `deinterleave_scalar` | `neon` | ours | 1.51 / 2.57 | 1.04 / 1.05 | -31.4 % / -59.2 % |
+| `deinterleave_scalar` | `neon-novec` | ours | 1.51 / 2.57 | 3.06 / 4.06 | +102.5 % / +57.9 % |
+| `deinterleave_scalar` | `neon-novec` | comparison | 1.51 / 2.57 | 1.04 / 1.05 | -31.4 % / -59.2 % |
+| `deinterleave_scalar` | `scalar-a72` | ours | 1.51 / 2.57 | 3.06 / 4.06 | +102.5 % / +57.9 % |
+| `deinterleave_scalar` | `simd128` | ours | 2.17 / 2.05 | 0.59 / 0.59 | -72.7 % / -71.0 % |
+| `deinterleave_scalar` | `sse2` | ours | 1.55 / 1.16 | 0.51 / 0.51 | -67.0 % / -55.7 % |
+| `deinterleave_scalar` | `sse4.2` | ours | 1.52 / 0.85 | 0.51 / 0.51 | -66.3 % / -39.5 % |
+| `dot_complex` | `neon` | ours | 3.67 / 1.77 | 3.17 / 1.78 | -13.4 % / +0.6 % |
+| `equalize` | `avx2` | comparison | 1075.00 / 288.35 | 1076.93 / 285.33 | +0.2 % / -1.0 % |
+| `interleave_scalar` | `avx2` | ours | 0.51 / 0.51 | 0.26 / 0.49 | -49.4 % / -3.9 % |
+| `interleave_scalar` | `avx2-novec` | ours | 2.02 / 1.06 | 2.04 / 1.07 | +1.0 % / +0.8 % |
+| `interleave_scalar` | `avx2-novec` | comparison | 0.51 / 0.51 | 0.26 / 0.49 | -49.4 % / -3.9 % |
+| `interleave_scalar` | `avx2-runtime` | ours | 0.76 / 0.52 | 0.78 / 0.53 | +2.8 % / +1.7 % |
+| `interleave_scalar` | `avx2-runtime` | comparison | 0.51 / 0.51 | 0.26 / 0.49 | -49.4 % / -3.9 % |
+| `interleave_scalar` | `avx512` | ours | 0.51 / 0.26 | 0.26 / 0.13 | -49.2 % / -49.2 % |
+| `interleave_scalar` | `neon` | ours | 1.52 / 1.52 | 1.04 / 0.90 | -32.1 % / -40.7 % |
+| `interleave_scalar` | `neon-novec` | ours | 1.26 / 2.40 | 3.56 / 3.06 | +181.9 % / +27.6 % |
+| `interleave_scalar` | `neon-novec` | comparison | 1.52 / 1.52 | 1.04 / 0.90 | -32.1 % / -40.7 % |
+| `interleave_scalar` | `scalar-a72` | ours | 1.26 / 2.40 | 3.56 / 3.06 | +181.9 % / +27.6 % |
+| `interleave_scalar` | `simd128` | ours | 2.02 / 1.90 | 0.59 / 0.59 | -70.7 % / -68.6 % |
+| `interleave_scalar` | `sse2` | ours | 0.51 / 0.61 | 0.53 / 0.64 | +3.9 % / +4.7 % |
+| `interleave_scalar` | `sse4.2` | ours | 0.51 / 0.61 | 0.53 / 0.64 | +3.9 % / +4.7 % |
+
+Verdicts: the two rule-12 failures above (now waived); no status of `benches/limits.json` changed.

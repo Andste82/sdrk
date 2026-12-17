@@ -314,7 +314,14 @@
     }
   },
   "mul C32": {
-    "expect": "vectorise"
+    "expect": "vectorise",
+    "open": {
+      "neon": "open item IO16-1 (SLP trees only, slower than the code without the vectorizers: the groups of eight samples of D3451, which keep the NaN of the `Reference` at `avx512`; the runs of lanes vectorise but gave the NaN of the other term there, D3901)",
+      "simd128": "open item IO16-1 (no vector loop and no SLP tree: the groups of eight samples of D3451, which keep the NaN of the `Reference` at `avx512`; the runs of lanes vectorise but gave the NaN of the other term there, D3901)"
+    },
+    "slp": {
+      "avx2": "SLP trees carry the work: gain of `mul_scalar` 6.58 (`avx2`)"
+    }
   },
   "mul CQ15": {
     "expect": "vectorise"
@@ -423,7 +430,7 @@
   "resample_real f32": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO16-1 (the polyphase loops with a running phase; a loop of an `f32` sum per output stays scalar)"
+      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "rfft": {

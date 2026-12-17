@@ -1460,10 +1460,11 @@ macro_rules! whole_deint {
 /// same instructions (0.99 to 1.01 of it, O2, D2971); they stay as the explicit form, which
 /// keeps the speed independent of the compiler's auto-vectorisation (D3019, restored by D3020).
 /// The AVX2 path of `interleave` `f32` takes one `vpermps` per four samples since O17 (D3952).
-/// The `f32` paths of AVX2 and AVX-512 are `#[inline]` (O17): where the level is fixed at
-/// compile time, the call into them and its frame go away (a few cycles per call; the loops
-/// of `interleave` at `avx512` and of `deinterleave` at `avx2` run at the bound of the stores
-/// of their core models, where the scalar's vectorised loop runs too).
+/// The `f32` paths of AVX2 and AVX-512 are `#[inline]` (O17; `interleave` at AVX2 only without
+/// the run-time detection): where the level is fixed at compile time, the call into them and
+/// its frame go away (a few cycles per call; the loops of `interleave` at `avx512` and of
+/// `deinterleave` at `avx2` run at the bound of the stores of their core models, where the
+/// scalar's vectorised loop runs too).
 #[cfg(target_arch = "x86_64")]
 mod split_x86 {
     use core::arch::x86_64::{
@@ -1493,7 +1494,11 @@ mod split_x86 {
         const ZIP: [i32; 8] = [0, 4, 1, 5, 2, 6, 3, 7];
 
         fearless_simd::kernel!(
-            #[inline]
+            // Inline only where the level is fixed at compile time: inlined into the dispatch of
+            // the run-time detection (`std`), the same loop measured 0.52 cycles per sample on
+            // `znver3` against 0.26 as a function of its own (CI runs 50007877847 and
+            // 50011901819, O17).
+            #[cfg_attr(not(feature = "std"), inline)]
             pub(crate) fn avx2(t: Avx2, re: &[f32], im: &[f32], out: &mut [f32]) {
                 // Per four samples one vector of the four real parts and, inserted from memory
                 // into its high half (`vinsertf128` with a memory operand: a load and an
@@ -2013,7 +2018,15 @@ mod split_neon {
     fearless_simd::kernel!(
         pub(super) fn deint_f32(_t: Neon, input: &[f32], re: &mut [f32], im: &mut [f32]) {
             // Sixteen samples per step: four `ld2`, and the parts stored as `stp` of two `q`
-            // registers (`vst1q_f32` of neighbouring addresses), in groups of eight steps.
+            // registers (`vst1q_f32` of neighbouring addresses), in groups of eight steps (128
+            // samples per pass, the pass of the scalar's vectorised loop; the steps of four
+            // samples until O17 took 1.05 / 1.12 cycles per sample against 1.04 / 1.05 of the
+            // scalar). The `cortex-a72` model stores 16 bytes per two cycles, so the loop is
+            // bound at 1.0 cycles per sample there in every form; `cortex-a76` dispatches the
+            // micro-ops of the `ld2` and the `stp` at its limit. `ldp` with `uzp1` / `uzp2`
+            // (three micro-ops per `uzp` on `cortex-a72`) and `st1` of two registers (two `mov`
+            // per eight samples to pair the parts of two `ld2`) were slower in `llvm-mca`
+            // (O17, IO16-3).
             whole_deint!(
                 input,
                 re,

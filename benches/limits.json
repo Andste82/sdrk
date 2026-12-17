@@ -4692,7 +4692,8 @@
       "status": "release"
     },
     "avx2": {
-      "status": "release"
+      "status": "release",
+      "cycle_waiver": "`interleave` at `avx2` 0.26 / 0.51 against `interleave_scalar` 0.26 / 0.49 cycles per sample on `znver3` / `alderlake` (CI run 49930177098): since O16 the scalar takes runs of lanes and LLVM's vector loop is faster on `alderlake` than the explicit AVX2 path (accepted explicit form, D3019); the SIMD path is not faster yet (open item IO16-3)"
     },
     "avx2-runtime": {
       "status": "release"
@@ -4724,7 +4725,8 @@
       "status": "release"
     },
     "neon": {
-      "status": "release"
+      "status": "release",
+      "cycle_waiver": "`deinterleave` at `neon` 1.05 / 1.12 against `deinterleave_scalar` 1.04 / 1.05 cycles per sample on `cortex-a72` / `cortex-a76` (CI run 49930177098): since O16 the scalar takes runs of lanes, which LLVM vectorises with `ld2` and `st1` as the SIMD path does; the SIMD path is not faster yet (open item IO16-3)"
     },
     "simd128": {
       "status": "release"

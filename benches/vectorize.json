@@ -344,10 +344,7 @@
     "expect": "recursion"
   },
   "oscillate C32": {
-    "expect": "vectorise",
-    "open": {
-      "neon": "open item IO16-1 (no vector loop: the cost model (a table lookup per lane, no gather))"
-    }
+    "expect": "vectorise"
   },
   "oscillate CQ15": {
     "expect": "vectorise",

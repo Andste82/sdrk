@@ -174,6 +174,55 @@ Moving the files is not the work. The work is that the scalar code is woven into
 | 6 | Full CI measurement; every loss against step 1 fixed (inlining) | no entry slower than step 1 |
 | 7 | Independent review; PR | the maintainer merges |
 
+## After the code: the documents (the maintainer's order of 2026-12-17)
+
+Order agreed: (1) finish round O17; (2) the restructure of the code above; (3) the restructure of the documents below; (4) release v0.2.0 with clean release notes. The documents come after the code because the code moves paths that the documents name.
+
+**Principles.**
+
+1. One truth per topic: the rules only in `docs/rules.md`, the knowledge of a kernel only in its own file, the method only in `docs/method.md`.
+2. The valid state, not the history: the history is in Git; a document says what holds now.
+3. Generated apart from written: tables come only from scripts, guarded by a check.
+4. No references to things that will go: no decision numbers and no milestone names in the documents, the code, `benches/limits.json` or `benches/vectorize.json`, guarded by `cargo xtask check docs`.
+
+**Target structure.**
+
+```
+AGENTS.md                 entry for agents (reading order)
+CONTRIBUTING.md           code rules R1-R9, versioning
+CHANGELOG.md              releases only
+docs/
+  rules.md                every binding rule (no decision numbers)
+  method.md               how we measure and judge: the profile, llvm-mca and its patches,
+                          the levels and models, the opponents' builds, the accuracy,
+                          the CI runs, the known blind spots (from performance.md, valid state only)
+  architecture.md         crates, layers, backends (after the restructure)
+  kernels/
+    README.md             overview of every kernel, with links
+    <kernel>.md           one file per kernel (not per variant): contract, opponents, accuracy,
+                          accepted trades, forms tried with figures and their outcome, open items
+  blocks/
+    README.md, <block>.md the same for the blocks (from blocks.md)
+  pipeline.md, testing.md
+  open-items.md           open items only, each linking its kernel file
+  roadmap/                the milestones not yet done and BACKLOG.md
+benches/
+  limits.json             status and a short reason pointing to the kernel file
+  results/...             unchanged (from CI)
+```
+
+**What goes (after its content is harvested).**
+
+| Today | Where its content goes |
+| --- | --- |
+| `docs/decisions-log.md`, `decisions-obsolete.md`, `decisions-history.md` | binding rules to `rules.md`; kernel knowledge (contracts, trades, forms tried) to `docs/kernels/<kernel>.md`; reasons of the code to code comments; then deleted |
+| the milestone files of finished rounds (M and O) | kernel knowledge to the kernel files; then deleted. Milestones not yet done move to `docs/roadmap/` |
+| the closed items of `open-items.md` | the kernel files; then removed |
+| the history and the generated tables of `performance.md` | history deleted; tables to a generated file or the page only; the valid method to `method.md` |
+| the decision numbers in the code (about 260), `limits.json` and `vectorize.json` | rule numbers or links to the kernel files |
+| constants kept only as a record of a decision in `xtask` | removed |
+| the detail of every round in `CHANGELOG.md` | condensed to release notes before v0.2.0 |
+
 ## Open questions for the maintainer
 
 1. Go for the plan as a whole, after the optimisation rounds?

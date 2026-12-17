@@ -30,8 +30,8 @@
 /// block of `K L` samples is one block of `K`). Most `f32` and `C32` kernels keep it (D3483):
 /// in runs, the proxy loses the paired loads of consecutive `f32` values (`ldp`) and the
 /// immediate offsets of its loads and stores, and their vector code lost little in O6c (the
-/// runs of pairs of [`map_pairs`] and [`unzip_pairs`] keep the paired loads: `mag` `C32` and
-/// the conversions to `f32`, D3507, D3514, D3515; `deinterleave` `C32` until O16, D3518).
+/// runs of pairs of [`map_pairs`] keep the paired loads: `mag` `C32` and the conversions to
+/// `f32`, D3507, D3514, D3515; `deinterleave` `C32` took runs of pairs until O16, D3518).
 /// `interleave` and `deinterleave` `C32` take runs of lanes since O16 (D3901): the vectorised
 /// levels come first (rule 27).
 pub(super) const CONSECUTIVE: usize = 1;
@@ -189,44 +189,6 @@ pub(super) fn unzip<A: Copy, B: Copy, const K: usize, const L: usize>(
     unzip_with::<_, _, K, L>(input, first, second, |p, q, &x| (*p, *q) = f(x));
 }
 
-/// [`unzip`] over pairs of consecutive samples (O6e, D3518), as [`map_pairs`]: a block is `K`
-/// runs of `L` lanes of two consecutive samples, so that the two samples of a lane are one
-/// paired load of the proxy (`ldp`) and the two values of each output one paired store (`stp`);
-/// the last sample of an odd length on its own.
-#[allow(
-    dead_code,
-    reason = "a block form of rule 27; since O16 no kernel takes it (`deinterleave` `C32` takes runs of lanes, D3901), its test keeps it"
-)]
-#[inline]
-pub(super) fn unzip_pairs<A: Copy, B: Copy, const K: usize, const L: usize>(
-    input: &[A],
-    first: &mut [B],
-    second: &mut [B],
-    f: impl Fn(A) -> (B, B),
-) {
-    let n = input.len().min(first.len()).min(second.len());
-    let (Some(input), Some(first), Some(second)) =
-        (input.get(..n), first.get_mut(..n), second.get_mut(..n))
-    else {
-        return;
-    };
-    let (pairs, tail) = input.as_chunks::<2>();
-    let (first_pairs, first_tail) = first.as_chunks_mut::<2>();
-    let (second_pairs, second_tail) = second.as_chunks_mut::<2>();
-    unzip_with::<_, _, K, L>(
-        pairs,
-        first_pairs,
-        second_pairs,
-        |[p0, p1], [q0, q1], &[x0, x1]| {
-            (*p0, *q0) = f(x0);
-            (*p1, *q1) = f(x1);
-        },
-    );
-    for ((p, q), &x) in first_tail.iter_mut().zip(second_tail).zip(tail) {
-        (*p, *q) = f(x);
-    }
-}
-
 /// The loops of [`unzip`]: `g(&mut first[i], &mut second[i], &input[i])`.
 #[inline]
 fn unzip_with<A, B, const K: usize, const L: usize>(
@@ -336,8 +298,8 @@ mod tests {
     use super::*;
     use std::vec::Vec;
 
-    /// [`map`], [`map_pairs`], [`zip`], [`unzip`] and [`unzip_pairs`] with `K` samples (or pairs)
-    /// per step and `L` lanes, at every length up to three blocks of pairs of `2 K L` and a rest
+    /// [`map`], [`map_pairs`], [`zip`] and [`unzip`] with `K` samples (or pairs) per step and `L`
+    /// lanes, at every length up to three blocks of pairs of `2 K L` and a rest
     /// of blocks of `K` pairs, single pairs and an odd last sample, with longer and shorter
     /// outputs.
     fn check<const K: usize, const L: usize>() {
@@ -375,29 +337,6 @@ mod tests {
                 map_pairs::<_, _, K, L>(&a, &mut out, |x| x + 2);
                 assert!(out.iter().zip(&a).all(|(o, x)| *o == x + 2));
             }
-            for (extra_first, extra_second) in [(0usize, 0usize), (1, 0), (0, 3), (3, 1)] {
-                let mut p = std::vec![u32::MAX; n + extra_first];
-                let mut q = std::vec![u32::MAX; n + extra_second];
-                unzip_pairs::<_, _, K, L>(&a, &mut p, &mut q, |x| (x + 5, 2 * x));
-                assert!(p[..n].iter().zip(&a).all(|(o, x)| *o == x + 5));
-                assert!(q[..n].iter().zip(&a).all(|(o, x)| *o == 2 * x));
-                assert!(p[n..].iter().all(|&o| o == u32::MAX));
-                assert!(q[n..].iter().all(|&o| o == u32::MAX));
-            }
-            // A shorter first or second output: the samples beyond the shortest are not read
-            // and not written.
-            if n > 0 {
-                for (short_first, short_second) in [(1usize, 0usize), (0, 1), (1, 2)] {
-                    let done = n.saturating_sub(short_first.max(short_second));
-                    let mut p = std::vec![u32::MAX; n - short_first.min(n)];
-                    let mut q = std::vec![u32::MAX; n - short_second.min(n)];
-                    unzip_pairs::<_, _, K, L>(&a, &mut p, &mut q, |x| (x + 5, 2 * x));
-                    assert!(p[..done].iter().zip(&a).all(|(o, x)| *o == x + 5));
-                    assert!(q[..done].iter().zip(&a).all(|(o, x)| *o == 2 * x));
-                    assert!(p[done..].iter().all(|&o| o == u32::MAX));
-                    assert!(q[done..].iter().all(|&o| o == u32::MAX));
-                }
-            }
             // A shorter output: the input's samples beyond it are not read.
             if n > 0 {
                 let mut out = std::vec![0u32; n - 1];
@@ -414,8 +353,7 @@ mod tests {
         check::<4, 8>();
         check::<8, 4>();
         check::<8, 16>();
-        // The shapes of the pair helpers in use: deinterleave and mag C32 (2, 16), convert
-        // F32 (4, 16).
+        // The shapes of the pair helper in use: mag C32 (2, 16), convert F32 (4, 16).
         check::<2, 16>();
         check::<4, 16>();
     }

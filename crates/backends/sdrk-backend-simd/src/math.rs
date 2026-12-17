@@ -1456,23 +1456,28 @@ macro_rules! whole_deint {
 /// `deinterleave`); on AVX-512 one two-source permutation per output vector (`vpermt2ps`,
 /// `vpermt2w`). Each function does the whole call ([`whole_int`], [`whole_deint`]); a level
 /// without a function here runs the generic code of the token. The AVX2 paths of `interleave`
-/// (`f32`, `i16`) and `deinterleave` (`f32`) tie the scalar's loop, which LLVM vectorizes
-/// with the same instructions (0.99 to 1.01 of it, O2, D2971); they stay as the explicit form,
-/// which keeps the speed independent of the compiler's auto-vectorisation (D3019, restored by
-/// D3020).
+/// (`i16`) and `deinterleave` (`f32`) tie the scalar's loop, which LLVM vectorizes with the
+/// same instructions (0.99 to 1.01 of it, O2, D2971); they stay as the explicit form, which
+/// keeps the speed independent of the compiler's auto-vectorisation (D3019, restored by D3020).
+/// The AVX2 path of `interleave` `f32` takes one `vpermps` per four samples since O17 (D3952).
+/// The `f32` paths of AVX2 and AVX-512 are `#[inline]` (O17): where the level is fixed at
+/// compile time, the call into them and its frame go away (a few cycles per call; the loops
+/// of `interleave` at `avx512` and of `deinterleave` at `avx2` run at the bound of the stores
+/// of their core models, where the scalar's vectorised loop runs too).
 #[cfg(target_arch = "x86_64")]
 mod split_x86 {
     use core::arch::x86_64::{
-        __m128i, _mm_madd_epi16, _mm_packs_epi32, _mm_set1_epi32, _mm_setr_epi8, _mm_shuffle_epi8,
-        _mm_shuffle_ps, _mm_srai_epi32, _mm_unpackhi_epi16, _mm_unpackhi_epi64, _mm_unpackhi_ps,
-        _mm_unpacklo_epi16, _mm_unpacklo_epi64, _mm_unpacklo_ps, _mm256_blend_epi32,
-        _mm256_castpd_ps, _mm256_castps_pd, _mm256_permute2f128_ps, _mm256_permute2x128_si256,
-        _mm256_permute4x64_epi64, _mm256_permute4x64_pd, _mm256_setr_epi8, _mm256_shuffle_epi8,
-        _mm256_shuffle_ps, _mm256_unpackhi_epi16, _mm256_unpackhi_ps, _mm256_unpacklo_epi16,
-        _mm256_unpacklo_ps, _mm512_permutex2var_epi16, _mm512_permutex2var_ps,
+        __m128, __m128i, _mm_madd_epi16, _mm_packs_epi32, _mm_set1_epi32, _mm_setr_epi8,
+        _mm_shuffle_epi8, _mm_shuffle_ps, _mm_srai_epi32, _mm_unpackhi_epi16, _mm_unpackhi_epi64,
+        _mm_unpackhi_ps, _mm_unpacklo_epi16, _mm_unpacklo_epi64, _mm_unpacklo_ps,
+        _mm256_blend_epi32, _mm256_castpd_ps, _mm256_castps_pd, _mm256_castps128_ps256,
+        _mm256_insertf128_ps, _mm256_permute2x128_si256, _mm256_permute4x64_epi64,
+        _mm256_permute4x64_pd, _mm256_permutevar8x32_ps, _mm256_setr_epi8, _mm256_shuffle_epi8,
+        _mm256_shuffle_ps, _mm256_unpackhi_epi16, _mm256_unpacklo_epi16, _mm512_permutex2var_epi16,
+        _mm512_permutex2var_ps,
     };
     use fearless_simd::prelude::*;
-    use fearless_simd::{f32x4, f32x8, f32x16, i16x8, i16x16, i16x32, i32x16};
+    use fearless_simd::{f32x4, f32x8, f32x16, i16x8, i16x16, i16x32, i32x8, i32x16};
 
     use super::split_scalar;
 
@@ -1483,8 +1488,24 @@ mod split_x86 {
         )]
         use super::*;
 
+        // `vpermps` indices: the real parts in the low half, the imaginary parts in the high
+        // half (index 4 + k is `i[k]`), in the order `r0, i0, r1, i1, ...`.
+        const ZIP: [i32; 8] = [0, 4, 1, 5, 2, 6, 3, 7];
+
         fearless_simd::kernel!(
+            #[inline]
             pub(crate) fn avx2(t: Avx2, re: &[f32], im: &[f32], out: &mut [f32]) {
+                // Per four samples one vector of the four real parts and, inserted from memory
+                // into its high half (`vinsertf128` with a memory operand: a load and an
+                // operation of any vector port), the four imaginary parts; one `vpermps` puts
+                // them in order. One shuffle of port 5 per four samples, where the in-lane
+                // unpacks and the lane permutations of two sources (the form until O17, and the
+                // scalar's vectorised loop) took four per eight samples: `alderlake` runs every
+                // shuffle on port 5 (O17, IO16-3). The indices pass through
+                // `core::hint::black_box` once per call: with them known, LLVM turns the insert
+                // and the permutation into a broadcast of each half, two in-lane permutations
+                // (`vpermilps`, port 5) and a blend, two shuffles per four samples.
+                let zip = i32x8::from_slice(t, &core::hint::black_box(ZIP)).into();
                 whole_int!(
                     re,
                     im,
@@ -1492,15 +1513,16 @@ mod split_x86 {
                     8,
                     16,
                     |r: &[f32; 8], i: &[f32; 8], o: &mut [f32; 16]| {
-                        let r = f32x8::from_slice(t, r).into();
-                        let i = f32x8::from_slice(t, i).into();
-                        // The in-lane unpacks give samples 0, 1 | 4, 5 and 2, 3 | 6, 7; the lane
-                        // permutation of two sources puts them in order (`vperm2f128`, which the
-                        // `znver3` model runs faster than a `vpermpd` of each input).
-                        let (lo, hi) = (_mm256_unpacklo_ps(r, i), _mm256_unpackhi_ps(r, i));
+                        let ((r0, r1), (i0, i1)) = (r.split_at(4), i.split_at(4));
                         let (o0, o1) = o.split_at_mut(8);
-                        f32x8::simd_from(t, _mm256_permute2f128_ps::<0x20>(lo, hi)).store_slice(o0);
-                        f32x8::simd_from(t, _mm256_permute2f128_ps::<0x31>(lo, hi)).store_slice(o1);
+                        let half = |r: &[f32], i: &[f32]| {
+                            let r: __m128 = f32x4::from_slice(t, r).into();
+                            let i: __m128 = f32x4::from_slice(t, i).into();
+                            let ri = _mm256_insertf128_ps::<1>(_mm256_castps128_ps256(r), i);
+                            f32x8::simd_from(t, _mm256_permutevar8x32_ps(ri, zip))
+                        };
+                        half(r0, i0).store_slice(o0);
+                        half(r1, i1).store_slice(o1);
                     }
                 );
             }
@@ -1543,6 +1565,7 @@ mod split_x86 {
                 reason = "the lint counts the 64-byte temporaries of the eight inlined steps before \
                           optimization; the loop keeps them in registers"
             )]
+            #[inline]
             pub(crate) fn avx512(t: Avx512, re: &[f32], im: &[f32], out: &mut [f32]) {
                 // One two-source permutation per output vector (`vpermt2ps`): the AVX2 unpacks
                 // and lane permutations compiled for AVX-512 become `vpmovzxdq` and a 256-bit
@@ -1710,6 +1733,7 @@ mod split_x86 {
         use super::*;
 
         fearless_simd::kernel!(
+            #[inline]
             pub(crate) fn avx2(t: Avx2, input: &[f32], re: &mut [f32], im: &mut [f32]) {
                 whole_deint!(
                     input,
@@ -1988,19 +2012,23 @@ mod split_neon {
 
     fearless_simd::kernel!(
         pub(super) fn deint_f32(_t: Neon, input: &[f32], re: &mut [f32], im: &mut [f32]) {
+            // Sixteen samples per step: four `ld2`, and the parts stored as `stp` of two `q`
+            // registers (`vst1q_f32` of neighbouring addresses), in groups of eight steps.
             whole_deint!(
                 input,
                 re,
                 im,
-                4,
-                8,
-                |c: &[f32; 8], r: &mut [f32; 4], i: &mut [f32; 4]| {
-                    // SAFETY: `c` is the 8 values that `vld2q_f32` reads, `r` and `i` the 4 that
-                    // `vst1q_f32` writes.
+                16,
+                32,
+                |c: &[f32; 32], r: &mut [f32; 16], i: &mut [f32; 16]| {
+                    // SAFETY: `c` is the 32 values that the four `vld2q_f32` read, `r` and `i`
+                    // the 16 that the four `vst1q_f32` of each write.
                     unsafe {
-                        let v = vld2q_f32(c.as_ptr());
-                        vst1q_f32(r.as_mut_ptr(), v.0);
-                        vst1q_f32(i.as_mut_ptr(), v.1);
+                        for k in 0..4 {
+                            let v = vld2q_f32(c.as_ptr().add(8 * k));
+                            vst1q_f32(r.as_mut_ptr().add(4 * k), v.0);
+                            vst1q_f32(i.as_mut_ptr().add(4 * k), v.1);
+                        }
                     }
                 }
             );

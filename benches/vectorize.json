@@ -137,8 +137,8 @@
   "dot_complex C32": {
     "expect": "vectorise",
     "open": {
-      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "simd128": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "avx2": "open item IO6-9 (the eight partial sums are independent chains, which SLP vectorises at this level; proven by D3904 for the loop over the blocks only: each partial is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "open item IO6-9 (the eight partial sums are independent chains, which SLP vectorises at this level; proven by D3904 for the loop over the blocks only: each partial is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
       "neon": "open item IO16-1 (SLP trees only, the gain of the vectorisation of `dot_complex_scalar` below 1.05 (1.03, CI run 49846285278): the eight partial sums of interleaved samples)"
     }
   },

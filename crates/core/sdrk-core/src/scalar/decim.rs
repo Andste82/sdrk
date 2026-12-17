@@ -25,6 +25,12 @@ pub(super) trait FbMac: Copy {
     /// windows one sample apart load the samples of every output for each tap (the integer
     /// types).
     const STEP: usize = 0;
+    /// Whether the branches with taps `l > 1` apart ([`group_rows`], [`group_strided`]) take
+    /// [`branch_dots`]: each output the dot product of a chunk of gathered taps with its
+    /// consecutive samples, instead of the products of one tap with the samples of every output
+    /// (O17, D3956: faster for `Q15`, whose outputs take one exact `i64` sum each; slower for
+    /// `CQ15`, CI run 50021949250).
+    const BRANCH_DOTS: bool = false;
     fn zero() -> Self::Acc;
     fn mac(acc: &mut Self::Acc, h: Self::Tap, x: Self);
     /// [`FbMac::mac`] where the caller guarantees that the sum cannot saturate (fewer than
@@ -142,6 +148,7 @@ impl FbMac for f32 {
 
 impl FbMac for Q15 {
     const WIDE: bool = true;
+    const BRANCH_DOTS: bool = true;
     type Tap = Q15;
     type Acc = Acc64;
     #[inline]
@@ -429,6 +436,9 @@ fn group_rows_loop<T: FbMac, const G: usize>(
     w: &[T],
 ) -> Result<[T; G]> {
     let internal = || Error::Internal("filter group");
+    if T::BRANCH_DOTS {
+        return branch_dots::<T, G>(branch, l, len, w, 1);
+    }
     if T::STEP == 8 && G.is_multiple_of(8) {
         return tap_blocks::<T, G, TAP_BLOCK, 8>(len, w, |c| {
             block::strided_taps::<_, TAP_BLOCK>(branch, l, c)
@@ -505,6 +515,9 @@ fn group_strided_loop<T: FbMac, const G: usize>(
     s: usize,
 ) -> Result<[T; G]> {
     let internal = || Error::Internal("filter group");
+    if T::BRANCH_DOTS {
+        return branch_dots::<T, G>(branch, l, len, w, s);
+    }
     let mut acc = [T::zero(); G];
     let rows = branch.chunks_exact(l);
     let last = rows.remainder().first();
@@ -544,6 +557,55 @@ fn group_strided_loop<T: FbMac, const G: usize>(
 
 /// Taps per block of [`group_strided_loop`].
 const STRIDED_BLOCK: usize = 4;
+
+/// Taps per chunk of [`branch_dots`].
+const DOT_CHUNK: usize = 32;
+
+/// The `G` outputs of a branch (tap `i` at `branch[i l]`, `len` taps) with the windows
+/// `w[t s..t s + len]` of a type whose sums are exact ([`FbMac::BRANCH_DOTS`]; their order is
+/// free): the taps of a chunk of [`DOT_CHUNK`] gathered once in reverse order, then each output
+/// takes the dot product of the chunk with its consecutive samples.
+#[allow(
+    clippy::inline_always,
+    reason = "the group size and the strides must be constants in the hot loops"
+)]
+#[inline(always)]
+fn branch_dots<T: FbMac, const G: usize>(
+    branch: &[T::Tap],
+    l: usize,
+    len: usize,
+    w: &[T],
+    s: usize,
+) -> Result<[T; G]> {
+    let internal = || Error::Internal("filter group");
+    let mut acc = [T::zero(); G];
+    let mut win: [&[T]; G] = [&[]; G];
+    for (t, v) in win.iter_mut().enumerate() {
+        *v = w.get(t * s..t * s + len).ok_or_else(internal)?;
+    }
+    let chunks = len / DOT_CHUNK;
+    for c in 0..chunks {
+        let mut hs = block::strided_taps::<_, DOT_CHUNK>(branch, l, c);
+        hs.reverse();
+        let lo = len - (c + 1) * DOT_CHUNK;
+        for (a, v) in acc.iter_mut().zip(&win) {
+            let xs: &[T; DOT_CHUNK] = v
+                .get(lo..lo + DOT_CHUNK)
+                .and_then(|x| x.try_into().ok())
+                .ok_or_else(internal)?;
+            for (h, x) in hs.iter().zip(xs) {
+                T::mac_exact(a, *h, *x);
+            }
+        }
+    }
+    for i in chunks * DOT_CHUNK..len {
+        let h = *branch.get(i * l).ok_or_else(internal)?;
+        for (a, v) in acc.iter_mut().zip(&win) {
+            T::mac_exact(a, h, *v.get(len - 1 - i).ok_or_else(internal)?);
+        }
+    }
+    Ok(acc.map(T::finish))
+}
 
 /// `G` accumulators plus the products of the tap `h` with the samples `back` of the windows
 /// `win` (inlined: as a closure the compiler kept it out of line, one call per tap).

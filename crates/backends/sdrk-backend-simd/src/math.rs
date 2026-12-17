@@ -2887,12 +2887,14 @@ mod osc_x86 {
     );
 }
 
-/// The NEON path of the `C32` oscillator (see [`osc_x86`]).
+/// The NEON path of the `C32` oscillator (see [`osc_x86`]): the cosines and the sines of four
+/// samples planar from the pairs of the table, stored interleaved by `st2` (O17, D3957).
 #[cfg(all(feature = "nco-tables", target_arch = "aarch64"))]
+#[allow(unsafe_code)]
 mod osc_neon {
-    use core::arch::aarch64::{uint32x4_t, vaddq_u32, vdupq_n_u32};
+    use core::arch::aarch64::{float32x4x2_t, uint32x4_t, vaddq_u32, vdupq_n_u32, vst2q_f32};
 
-    use fearless_simd::{f32x4, prelude::*, u32x4};
+    use fearless_simd::{prelude::*, u32x4};
 
     use crate::table::neon::nco_f32_x4;
 
@@ -2903,10 +2905,9 @@ mod osc_neon {
             let inc = vdupq_n_u32(step.wrapping_mul(4));
             let (vectors, _) = out.as_chunks_mut::<8>();
             for y in vectors.iter_mut() {
-                let (o0, o1) = nco_f32_x4(t, p);
-                let (d0, d1) = y.split_at_mut(4);
-                f32x4::simd_from(t, o0).store_slice(d0);
-                f32x4::simd_from(t, o1).store_slice(d1);
+                let (cos, sin) = nco_f32_x4(t, p);
+                // SAFETY: `y` is a chunk of exactly 8 floats, which `vst2q_f32` writes.
+                unsafe { vst2q_f32(y.as_mut_ptr(), float32x4x2_t(cos, sin)) };
                 p = vaddq_u32(p, inc);
             }
             vectors.len() * 4
@@ -2915,15 +2916,25 @@ mod osc_neon {
 }
 
 /// The SIMD128 paths of the oscillator (see [`osc_x86`]): `C32` and `CQ15`, four samples per
-/// step on the phases kept in a register.
+/// step on the phases kept in a register. Without the entry tables (the default on wasm32) the
+/// `C32` path reads the table points `C` and `S` of each lane from `COS_F32` at byte offsets
+/// computed from the phases of the lanes in general-purpose registers (O17, D3957):
+/// `(q >> 18) & 0x3FFC` for `C` and the same of the phase a quarter turn back for `S`, with no
+/// shift for the address and no move of a lane out of the vector (two micro-operations each in
+/// the native code of Cranelift); the Taylor step runs on the four lanes. It stays slower than
+/// the scalar since O17 (open item IO17-4).
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 mod osc_wasm {
     use core::arch::wasm32::{i32x4_add, u32x4, u32x4_splat};
 
     use fearless_simd::{f32x4, i16x8, prelude::*};
 
+    #[cfg(not(feature = "nco-tables"))]
+    use sdrk_core::tables::COS_F32;
+
     use crate::table::wasm::{cos_sin_q15_x4, nco_f32_x4};
 
+    #[cfg(feature = "nco-tables")]
     fearless_simd::kernel!(
         pub(super) fn f32(t: WasmSimd128, phase: u32, step: u32, out: &mut [f32]) -> usize {
             let s = |k: u32| phase.wrapping_add(k.wrapping_mul(step));
@@ -2931,10 +2942,41 @@ mod osc_wasm {
             let inc = u32x4_splat(step.wrapping_mul(4));
             let (vectors, _) = out.as_chunks_mut::<8>();
             for y in vectors.iter_mut() {
-                #[cfg(feature = "nco-tables")]
                 let (o0, o1) = nco_f32_x4(t, p);
-                #[cfg(not(feature = "nco-tables"))]
-                let (o0, o1) = nco_f32_x4(p);
+                let (d0, d1) = y.split_at_mut(4);
+                f32x4::simd_from(t, o0).store_slice(d0);
+                f32x4::simd_from(t, o1).store_slice(d1);
+                p = i32x4_add(p, inc);
+            }
+            vectors.len() * 4
+        }
+    );
+
+    #[cfg(not(feature = "nco-tables"))]
+    fearless_simd::kernel!(
+        pub(super) fn f32(t: WasmSimd128, phase: u32, step: u32, out: &mut [f32]) -> usize {
+            let s = |k: u32| phase.wrapping_add(k.wrapping_mul(step));
+            let mut p = u32x4(s(0), s(1), s(2), s(3));
+            let inc = u32x4_splat(step.wrapping_mul(4));
+            let mut q = phase;
+            // The table point at the byte offset `o` (a multiple of 4 below 4 * 4096, inside the
+            // 4097 entries of the table).
+            let at = |o: u32| COS_F32.get((o / 4) as usize).copied().unwrap_or(0.0);
+            let (vectors, _) = out.as_chunks_mut::<8>();
+            for y in vectors.iter_mut() {
+                // The phases of the four lanes one after the other (a chain of additions, which
+                // LLVM's SLP vectorizer leaves in general-purpose registers), the byte offsets
+                // of their cosine points and of their sine points, those of the phases a quarter
+                // turn back (`(i + 3072) mod 4096`).
+                let (mut co, mut so) = ([0u32; 4], [0u32; 4]);
+                for (c, s) in co.iter_mut().zip(&mut so) {
+                    *c = (q >> 18) & 0x3FFC;
+                    *s = (q.wrapping_sub(1 << 30) >> 18) & 0x3FFC;
+                    q = q.wrapping_add(step);
+                }
+                let c = f32x4::simd_from(t, co.map(at)).into();
+                let s = f32x4::simd_from(t, so.map(at)).into();
+                let (o0, o1) = nco_f32_x4(p, c, s);
                 let (d0, d1) = y.split_at_mut(4);
                 f32x4::simd_from(t, o0).store_slice(d0);
                 f32x4::simd_from(t, o1).store_slice(d1);

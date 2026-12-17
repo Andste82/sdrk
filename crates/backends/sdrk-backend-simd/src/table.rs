@@ -31,12 +31,14 @@
 //! The scalar of these two kernels does not interpolate linearly: it takes the second-order
 //! Taylor step `cos(a + d) = C - d (S + C h)`, `sin(a + d) = S + d (C - S h)` from the table
 //! point `a` below the phase (`C = cos a`, `S = sin a`, `d = (p & 0xF_FFFF) * PHASE_UNIT_F32`,
-//! `h = d / 2`; `nco_f32` of `sdrk-core`). [`NCO_F32`] keeps `[C, S, S, -C]` per index (64 KiB,
+//! `h = d / 2`; `nco_f32` of `sdrk-core`). `NCO_F32` keeps `[C, S, S, -C]` per index (64 KiB,
 //! feature `nco-tables`): the low half of an entry is `V = (C, S)`, the high half
 //! `W = (S, -C)`, and `V - D (W + V H)` with `D = (d, d)` and `H = (h, h)` is the interleaved
 //! output pair. Its sine lane `S - d (-C + S h)` is the scalar's `S + d (C - S h)` bit for bit:
 //! the negations are exact and the rounding to nearest is symmetric (a zero of `C - S h`
 //! may change its sign, but it is multiplied by `d` and added to `S`, which is not zero then).
+//! The NEON path takes the pairs `(C, S)` of [`NCO_PAIRS_F32`] instead and computes the two
+//! lanes of the scalar planar (O17, D3957); `NCO_F32` is built for x86-64 and SIMD128.
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
 use sdrk_core::tables::{COS_F32, COS_Q15, PHASE_UNIT_F32};
@@ -90,7 +92,13 @@ pub(crate) static COS_SIN_F32: CosSinF32 = {
 
 /// The entry table of the `C32` oscillator: `[C, S, S, -C]` per index (see the module
 /// documentation), built at compile time from `COS_F32`.
-#[cfg(feature = "nco-tables")]
+#[cfg(all(
+    feature = "nco-tables",
+    any(
+        target_arch = "x86_64",
+        all(target_arch = "wasm32", target_feature = "simd128")
+    )
+))]
 #[allow(
     clippy::large_stack_arrays,
     clippy::indexing_slicing,
@@ -151,7 +159,13 @@ pub(crate) fn entry_f32_at(o: u32) -> [f32; 4] {
 }
 
 /// The entry of [`NCO_F32`] of the table index `i` (below 4096).
-#[cfg(feature = "nco-tables")]
+#[cfg(all(
+    feature = "nco-tables",
+    any(
+        target_arch = "x86_64",
+        all(target_arch = "wasm32", target_feature = "simd128")
+    )
+))]
 #[inline(always)]
 pub(crate) fn nco_entry_f32(i: u32) -> [f32; 4] {
     NCO_F32.0.get(i as usize).copied().unwrap_or_default()
@@ -736,18 +750,19 @@ pub(crate) mod x86 {
 pub(crate) mod neon {
     use core::arch::aarch64::{
         float32x4_t, float64x2_t, uint32x4_t, vaddq_f32, vaddq_s16, vandq_u32, vcombine_s16,
-        vcreate_s16, vcvtq_f32_u32, vdupq_n_u32, vgetq_lane_u32, vmulq_f32, vqrdmulhq_s16,
-        vreinterpretq_f32_f64, vreinterpretq_f64_f32, vreinterpretq_s16_u32, vreinterpretq_u32_s16,
-        vshrq_n_u32, vsliq_n_u32, vuzp1q_u32, vuzp2q_u32, vzip1q_f32, vzip1q_f64, vzip2q_f32,
-        vzip2q_f64,
+        vcreate_s16, vcvtq_f32_u32, vdupq_n_u32, vgetq_lane_u32, vgetq_lane_u64, vmulq_f32,
+        vqrdmulhq_s16, vreinterpretq_f32_f64, vreinterpretq_f32_u64, vreinterpretq_f64_f32,
+        vreinterpretq_s16_u32, vreinterpretq_u32_s16, vreinterpretq_u64_u32, vshrq_n_u32,
+        vsliq_n_u32, vuzp1q_f32, vuzp1q_u32, vuzp2q_f32, vuzp2q_u32, vzip1q_f32, vzip1q_f64,
+        vzip2q_f32, vzip2q_f64,
     };
 
     use core::arch::aarch64::{vdupq_n_f32, vsubq_f32};
 
-    use fearless_simd::{Neon, f32x4, prelude::*};
+    use fearless_simd::{Neon, f32x4, prelude::*, u64x2};
     use sdrk_core::tables::PHASE_UNIT_F32;
 
-    use super::{entry_f32, entry_q15, nco_entry_f32};
+    use super::{entry_f32, entry_q15};
 
     /// The interpolation fractions `p & 0xF_FFFF` of four phases (the weights of the scaled
     /// differences).
@@ -779,28 +794,31 @@ pub(crate) mod neon {
         )
     }
 
-    /// Interleaved `(cos, sin)` of the `C32` oscillator (`nco_f32` of the scalar) of four
-    /// phases: samples 0 and 1, samples 2 and 3 (see the module documentation).
+    /// The cosines and the sines of the `C32` oscillator (`nco_f32` of the scalar) of four
+    /// phases `p`, planar (O17, D3957): the table points `(C, S)` of each lane are one 64-bit
+    /// word of [`super::NCO_PAIRS_F32`] at the index `p >> 20`, taken from the two 64-bit halves
+    /// of `p` in general-purpose registers (two moves instead of one per lane), two unzips give
+    /// `C` and `S` of the four lanes, and the lanes take the scalar's `C - d (S + C h)` and
+    /// `S + d (C - S h)` themselves. Against the entries of `NCO_F32` in output order this saves
+    /// the zips of the entries and of `d`, which `cortex-a72` executes in three micro-operations
+    /// each; the caller stores the two vectors interleaved with `st2`.
     #[target_feature(enable = "neon")]
     #[inline]
     pub(crate) fn nco_f32_x4(simd: Neon, p: uint32x4_t) -> (float32x4_t, float32x4_t) {
         let d = vmulq_f32(fraction_x4(p), vdupq_n_f32(PHASE_UNIT_F32));
-        let i = vshrq_n_u32::<20>(p);
-        let load = |i: u32| vreinterpretq_f64_f32(f32x4::simd_from(simd, nco_entry_f32(i)).into());
-        let e0 = load(vgetq_lane_u32::<0>(i));
-        let e1 = load(vgetq_lane_u32::<1>(i));
-        let e2 = load(vgetq_lane_u32::<2>(i));
-        let e3 = load(vgetq_lane_u32::<3>(i));
-        let taylor = |e0: float64x2_t, e1: float64x2_t, d: float32x4_t| {
-            let v = vreinterpretq_f32_f64(vzip1q_f64(e0, e1));
-            let w = vreinterpretq_f32_f64(vzip2q_f64(e0, e1));
-            let h = vmulq_f32(d, vdupq_n_f32(0.5));
-            vsubq_f32(v, vmulq_f32(d, vaddq_f32(w, vmulq_f32(v, h))))
-        };
-        (
-            taylor(e0, e1, vzip1q_f32(d, d)),
-            taylor(e2, e3, vzip2q_f32(d, d)),
-        )
+        let h = vmulq_f32(d, vdupq_n_f32(0.5));
+        let halves = vreinterpretq_u64_u32(p);
+        let (a, b) = (vgetq_lane_u64::<0>(halves), vgetq_lane_u64::<1>(halves));
+        // The table index of the phase in bits 20 to 31 of a lane: below 4096 = the entries.
+        let word = |i: u64| super::NCO_PAIRS_F32.get(i as usize).copied().unwrap_or(0);
+        let lo = [word(u64::from(a as u32 >> 20)), word(a >> 52)];
+        let hi = [word(u64::from(b as u32 >> 20)), word(b >> 52)];
+        let lo = vreinterpretq_f32_u64(u64x2::simd_from(simd, lo).into());
+        let hi = vreinterpretq_f32_u64(u64x2::simd_from(simd, hi).into());
+        let (c, s) = (vuzp1q_f32(lo, hi), vuzp2q_f32(lo, hi));
+        let cos = vsubq_f32(c, vmulq_f32(d, vaddq_f32(s, vmulq_f32(c, h))));
+        let sin = vaddq_f32(s, vmulq_f32(d, vsubq_f32(c, vmulq_f32(s, h))));
+        (cos, sin)
     }
 
     /// `(cos, sin)` as a `CQ15` pair per lane of four phases, with `sqrdmulh`.
@@ -835,14 +853,14 @@ pub(crate) mod neon {
 pub(crate) mod wasm {
     #[cfg(feature = "nco-tables")]
     use core::arch::wasm32::i64x2_shuffle;
-    #[cfg(not(feature = "nco-tables"))]
-    use core::arch::wasm32::{f32x4, i16x8_shuffle, i16x8_sub, i32x4_sub, u32x4};
     use core::arch::wasm32::{
         f32x4_add, f32x4_convert_i32x4, f32x4_mul, i32x4_shuffle, u32x4_extract_lane, u32x4_shr,
         u32x4_splat, u64x2, v128, v128_and,
     };
     use core::arch::wasm32::{f32x4_splat, f32x4_sub};
     use core::arch::wasm32::{i16x8_add, i16x8_q15mulr_sat, i32x4_shl, v128_or};
+    #[cfg(not(feature = "nco-tables"))]
+    use core::arch::wasm32::{i16x8_shuffle, i16x8_sub, i32x4_sub, u32x4};
 
     #[cfg(feature = "nco-tables")]
     use fearless_simd::{WasmSimd128, f32x4, prelude::*};
@@ -914,33 +932,16 @@ pub(crate) mod wasm {
         )
     }
 
-    /// [`nco_f32_x4`] from `COS_F32` itself, planar: `C` and `S` of the four samples in a
-    /// vector each (eight scalar reads at byte offsets computed in the vector), the scalar's
-    /// `C - d (S + C h)` and `S + d (C - S h)` on the four lanes, then two shuffles into output
-    /// order. No negation is needed, so every lane is the scalar's expression itself.
+    /// [`nco_f32_x4`] from `COS_F32` itself, planar: the table points `C` and `S` of the four
+    /// samples of the phases `p` in a vector each (read by the caller, O17, D3957), the
+    /// scalar's `C - d (S + C h)` and `S + d (C - S h)` on the four lanes, then two shuffles
+    /// into output order. No negation is needed, so every lane is the scalar's expression
+    /// itself.
     #[cfg(not(feature = "nco-tables"))]
     #[inline(always)]
-    pub(crate) fn nco_f32_x4(p: v128) -> (v128, v128) {
+    pub(crate) fn nco_f32_x4(p: v128, c: v128, s: v128) -> (v128, v128) {
         let d = f32x4_mul(fraction_x4(p), f32x4_splat(PHASE_UNIT_F32));
         let h = f32x4_mul(d, f32x4_splat(0.5));
-        // The byte offsets `4 i` of the table points of the phase and of the phase minus a
-        // quarter turn; the index is at most 4095, inside the 4097 entries of the table.
-        let offsets = |p: v128| v128_and(u32x4_shr(p, 18), u32x4_splat(0x3FFC));
-        let co = offsets(p);
-        let so = offsets(i32x4_sub(p, u32x4_splat(1 << 30)));
-        let at = |o: u32| COS_F32.get((o / 4) as usize).copied().unwrap_or(0.0);
-        let c = f32x4(
-            at(u32x4_extract_lane::<0>(co)),
-            at(u32x4_extract_lane::<1>(co)),
-            at(u32x4_extract_lane::<2>(co)),
-            at(u32x4_extract_lane::<3>(co)),
-        );
-        let s = f32x4(
-            at(u32x4_extract_lane::<0>(so)),
-            at(u32x4_extract_lane::<1>(so)),
-            at(u32x4_extract_lane::<2>(so)),
-            at(u32x4_extract_lane::<3>(so)),
-        );
         let cos = f32x4_sub(c, f32x4_mul(d, f32x4_add(s, f32x4_mul(c, h))));
         let sin = f32x4_add(s, f32x4_mul(d, f32x4_sub(c, f32x4_mul(s, h))));
         (

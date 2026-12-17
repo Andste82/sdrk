@@ -8,11 +8,11 @@ use crate::types::{C32, CQ15, Q15};
 
 const QUARTER: u32 = 1 << 30;
 
-/// Samples per pass of the `C32` oscillator of `oscillate`, on every target (O6b): two samples
-/// of one pass share the phase and the loop overhead (CI runs 46068881482 and 46062107651:
-/// 7.33 / 8.55 cycles per sample on `cortex-a72` / `cortex-a76`, against 8.17 / 9.11 with one
-/// sample per pass). Every sample has the bits of [`nco_f32`] at its own phase.
-const OSC_GROUP: usize = 2;
+/// Lanes of the table lookups of `oscillate` `C32` (O17, D3955): a run of the lanes reads the
+/// table points of its samples into two arrays first, then computes the Taylor step of
+/// [`nco_f32`] from them in a loop of its own, which the loop vectorizer takes on every level
+/// (CI run 50011932517). Every sample has the bits of [`nco_f32`] at its own phase.
+const OSC_LANES: usize = 16;
 
 fn table_error() -> Error {
     Error::Internal("cosine table index")
@@ -182,14 +182,23 @@ impl Oscillate<C32> for Scalar {
         // of its own.
         let step = nco.increment().wrapping_mul(harmonic);
         let mut phase = nco.phase().wrapping_mul(harmonic);
-        let (groups, rest) = out.as_chunks_mut::<OSC_GROUP>();
-        for g in groups.iter_mut() {
-            for (k, o) in g.iter_mut().enumerate() {
-                let (c, s) = nco_f32(phase.wrapping_add(step.wrapping_mul(k as u32)))
-                    .ok_or_else(table_error)?;
-                *o = C32::new(c, s);
+        let (runs, rest) = out.as_chunks_mut::<OSC_LANES>();
+        for run in runs.iter_mut() {
+            // The table points of [`nco_f32`] of every lane, then its Taylor step.
+            let mut cos_a = [0.0f32; OSC_LANES];
+            let mut sin_a = [0.0f32; OSC_LANES];
+            for (k, (ca, sa)) in cos_a.iter_mut().zip(sin_a.iter_mut()).enumerate() {
+                let idx = (phase.wrapping_add(step.wrapping_mul(k as u32)) >> 20) as usize;
+                *ca = *COS_F32.get(idx).ok_or_else(table_error)?;
+                *sa = *COS_F32.get((idx + 3072) & 4095).ok_or_else(table_error)?;
             }
-            phase = phase.wrapping_add(step.wrapping_mul(OSC_GROUP as u32));
+            for (k, ((o, &c), &s)) in run.iter_mut().zip(&cos_a).zip(&sin_a).enumerate() {
+                let d = (phase.wrapping_add(step.wrapping_mul(k as u32)) & 0xF_FFFF) as f32
+                    * PHASE_UNIT_F32;
+                let h = d * 0.5;
+                *o = C32::new(c - d * (s + c * h), s + d * (c - s * h));
+            }
+            phase = phase.wrapping_add(step.wrapping_mul(OSC_LANES as u32));
         }
         for o in rest.iter_mut() {
             let (c, s) = nco_f32(phase).ok_or_else(table_error)?;

@@ -211,6 +211,13 @@ benches/
   results/...             unchanged (from CI)
 ```
 
+**`AGENTS.md` gets the map of the project** (the maintainer's order of 2026-12-17), so that no agent puts things in places of its own:
+
+- **Project map:** folder by folder what lives there, one or two lines each, linking `docs/architecture.md` for the detail.
+- **Where things go:** short checklists for the common tasks: a new kernel or variant (contract, scalar code, SIMD paths, bench entry, `limits.json`, `vectorize.json`, golden vectors, tests, kernel file), a new block, a new opponent, an optimisation round, a new document.
+- **The rule:** no new top-level folder, crate or document outside the map without the maintainer's consent; `cargo xtask check docs` refuses a file under `docs/` that no index names.
+- The stray documents of today (`docs/PLAN.md`, `signal-analysis-notes.md`, `tetra-decoder-gaps.md`, `wire-format.md` and others) are sorted into the structure or removed.
+
 **What goes (after its content is harvested).**
 
 | Today | Where its content goes |

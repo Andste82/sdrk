@@ -2916,14 +2916,14 @@ mod osc_neon {
 }
 
 /// The SIMD128 paths of the oscillator (see [`osc_x86`]): `C32` and `CQ15`, four samples per
-/// step on the phases kept in a register. Without the entry tables (the backend built without
-/// the facade, which enables them on wasm32 too) the
-/// `C32` path reads the table points `C` and `S` of each lane from `COS_F32` at byte offsets
-/// computed from the phases of the lanes in general-purpose registers (O17, D3957):
-/// `(q >> 18) & 0x3FFC` for `C` and the same of the phase a quarter turn back for `S`, with no
-/// shift for the address and no move of a lane out of the vector (two micro-operations each in
-/// the native code of Cranelift); the Taylor step runs on the four lanes. It stays slower than
-/// the scalar since O17 (open item IO17-4).
+/// step on the phases kept in a register. With the entry tables (`nco-tables`, which the facade
+/// enables on wasm32 too, D4000) the `C32` path reads one entry per sample (`nco_f32_x4`), faster
+/// than the scalar (D4001). Without them (the backend built without the facade) it reads the
+/// table points `C` and `S` of each lane from `COS_F32` at byte offsets computed from the phases
+/// of the lanes in general-purpose registers (O17, D3957): `(q >> 18) & 0x3FFC` for `C` and the
+/// same of the phase a quarter turn back for `S`, with no shift for the address and no move of a
+/// lane out of the vector (two micro-operations each in the native code of Cranelift); the
+/// Taylor step runs on the four lanes.
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 mod osc_wasm {
     use core::arch::wasm32::{i32x4_add, u32x4, u32x4_splat};

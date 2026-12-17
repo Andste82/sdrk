@@ -2923,7 +2923,9 @@ mod osc_neon {
 /// of the lanes in general-purpose registers (O17, D3957): `(q >> 18) & 0x3FFC` for `C` and the
 /// same of the phase a quarter turn back for `S`, with no shift for the address and no move of a
 /// lane out of the vector (two micro-operations each in the native code of Cranelift); the
-/// Taylor step runs on the four lanes.
+/// Taylor step runs on the four lanes. That form stays slower than the scalar (3.55 / 3.45
+/// against 3.23 / 3.22 cycles per sample, CI run 50054416092); it is not the judged
+/// configuration.
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 mod osc_wasm {
     use core::arch::wasm32::{i32x4_add, u32x4, u32x4_splat};

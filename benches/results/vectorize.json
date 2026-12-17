@@ -3859,8 +3859,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:110:19",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:230:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:248:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:264:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:282:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -3874,8 +3874,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:268:24",
               "crates/core/sdrk-core/src/scalar/block.rs:189:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:224:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:248:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:258:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:282:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -3889,8 +3889,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:110:19",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:227:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:248:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:261:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:282:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -3964,8 +3964,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:110:19",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:230:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:263:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:264:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:297:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -3991,8 +3991,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:110:19",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:227:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:263:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:261:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:297:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -9490,8 +9490,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:110:19",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:193:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:239:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:227:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:273:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -9505,8 +9505,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:166:24",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:190:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:239:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:224:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:273:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -9594,8 +9594,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:96:18",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:193:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:254:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:227:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:288:9"
             ],
             "vectorised": true,
             "width": "16"
@@ -9609,8 +9609,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:149:18",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:190:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:254:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:224:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:288:9"
             ],
             "vectorised": true,
             "width": "16"
@@ -9746,36 +9746,51 @@
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Mul<num_complex::Complex<f32>>>::mul",
             "index": 1,
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "role": "remainder",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
             "source": [
-              "crates/core/sdrk-core/src/scalar/block.rs:166:24",
-              "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:112:5",
+              "crates/core/sdrk-core/src/scalar/math.rs:115:24",
               "crates/core/sdrk-core/src/scalar/math.rs:98:9"
             ],
-            "vectorised": true,
-            "width": "8"
+            "vectorised": false
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Mul<num_complex::Complex<f32>>>::mul",
-            "index": 1,
-            "interleave": 1,
-            "location": "library/core/src/iter/range.rs:1100:12",
-            "role": "block",
+            "index": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
             "source": [
-              "crates/core/sdrk-core/src/scalar/block.rs:149:18",
-              "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:112:5",
+              "crates/core/sdrk-core/src/scalar/math.rs:120:23",
               "crates/core/sdrk-core/src/scalar/math.rs:98:9"
             ],
-            "vectorised": true,
-            "width": "8"
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Mul<num_complex::Complex<f32>>>::mul",
+            "index": 3,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/core/sdrk-core/src/scalar/math.rs:123:23",
+              "crates/core/sdrk-core/src/scalar/math.rs:98:9"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 2,
-        "status": "vectorised"
+        "slp_trees": 11,
+        "status": "slp"
       },
       "mul CQ15": {
         "loops": [
@@ -9788,8 +9803,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:166:24",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:153:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:130:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:187:5",
+              "crates/core/sdrk-core/src/scalar/math.rs:164:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -9815,8 +9830,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:149:18",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:153:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:130:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:187:5",
+              "crates/core/sdrk-core/src/scalar/math.rs:164:9"
             ],
             "vectorised": true,
             "width": "16"
@@ -9861,7 +9876,7 @@
               "crates/core/sdrk-core/src/scalar/block.rs:149:18",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
               "crates/core/sdrk-core/src/scalar/math.rs:92:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:175:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:209:9"
             ],
             "vectorised": true,
             "width": "16"
@@ -9884,7 +9899,7 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:147:24",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:167:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:201:9"
             ],
             "vectorised": false
           },
@@ -9897,7 +9912,7 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:175:24",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:167:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:201:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -16808,8 +16823,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:110:19",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:230:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:248:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:264:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:282:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -16823,8 +16838,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:268:24",
               "crates/core/sdrk-core/src/scalar/block.rs:189:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:224:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:248:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:258:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:282:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -16838,8 +16853,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:110:19",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:227:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:248:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:261:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:282:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -16889,8 +16904,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:110:19",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:230:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:263:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:264:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:297:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -16916,8 +16931,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:268:24",
               "crates/core/sdrk-core/src/scalar/block.rs:189:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:224:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:263:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:258:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:297:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -16943,8 +16958,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:110:19",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:227:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:263:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:261:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:297:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -16970,8 +16985,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:96:18",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:230:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:263:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:264:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:297:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -16985,8 +17000,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:249:18",
               "crates/core/sdrk-core/src/scalar/block.rs:189:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:224:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:263:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:258:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:297:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -17000,8 +17015,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:96:18",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:227:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:263:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:261:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:297:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -22369,8 +22384,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:110:19",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:193:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:239:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:227:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:273:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -22384,8 +22399,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:166:24",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:190:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:239:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:224:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:273:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -22615,36 +22630,51 @@
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Mul<num_complex::Complex<f32>>>::mul",
             "index": 1,
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "role": "remainder",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
             "source": [
-              "crates/core/sdrk-core/src/scalar/block.rs:166:24",
-              "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:112:5",
+              "crates/core/sdrk-core/src/scalar/math.rs:115:24",
               "crates/core/sdrk-core/src/scalar/math.rs:98:9"
             ],
-            "vectorised": true,
-            "width": "4"
+            "vectorised": false
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Mul<num_complex::Complex<f32>>>::mul",
-            "index": 1,
-            "interleave": 1,
-            "location": "library/core/src/iter/range.rs:1100:12",
-            "role": "block",
+            "index": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
             "source": [
-              "crates/core/sdrk-core/src/scalar/block.rs:149:18",
-              "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:112:5",
+              "crates/core/sdrk-core/src/scalar/math.rs:120:23",
               "crates/core/sdrk-core/src/scalar/math.rs:98:9"
             ],
-            "vectorised": true,
-            "width": "4"
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Mul<num_complex::Complex<f32>>>::mul",
+            "index": 3,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/core/sdrk-core/src/scalar/math.rs:123:23",
+              "crates/core/sdrk-core/src/scalar/math.rs:98:9"
+            ],
+            "vectorised": false
           }
         ],
-        "slp_trees": 2,
-        "status": "vectorised"
+        "slp_trees": 13,
+        "status": "slp"
       },
       "mul CQ15": {
         "loops": [
@@ -22681,8 +22711,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:149:18",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:153:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:130:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:187:5",
+              "crates/core/sdrk-core/src/scalar/math.rs:164:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -22727,7 +22757,7 @@
               "crates/core/sdrk-core/src/scalar/block.rs:149:18",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
               "crates/core/sdrk-core/src/scalar/math.rs:92:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:175:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:209:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -22750,7 +22780,7 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:147:24",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:167:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:201:9"
             ],
             "vectorised": false
           },
@@ -22766,7 +22796,7 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:175:24",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:167:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:201:9"
             ],
             "vectorised": false
           }
@@ -29792,8 +29822,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:110:19",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:230:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:248:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:264:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:282:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -29807,8 +29837,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:110:19",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:227:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:248:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:261:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:282:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -29822,8 +29852,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:96:18",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:230:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:248:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:264:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:282:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -29837,8 +29867,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:249:18",
               "crates/core/sdrk-core/src/scalar/block.rs:189:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:224:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:248:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:258:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:282:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -29852,8 +29882,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:96:18",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:227:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:248:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:261:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:282:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -29945,8 +29975,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:96:18",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:230:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:263:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:264:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:297:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -29960,8 +29990,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:249:18",
               "crates/core/sdrk-core/src/scalar/block.rs:189:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:224:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:263:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:258:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:297:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -29975,8 +30005,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:96:18",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:227:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:263:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:261:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:297:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -35733,8 +35763,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:96:18",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:193:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:239:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:227:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:273:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -35748,8 +35778,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:149:18",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:190:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:239:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:224:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:273:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -35817,8 +35847,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:96:18",
               "crates/core/sdrk-core/src/scalar/block.rs:52:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:193:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:254:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:227:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:288:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -35832,8 +35862,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:149:18",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:190:13",
-              "crates/core/sdrk-core/src/scalar/math.rs:254:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:224:13",
+              "crates/core/sdrk-core/src/scalar/math.rs:288:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -35973,36 +36003,51 @@
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Mul<num_complex::Complex<f32>>>::mul",
             "index": 1,
-            "interleave": 1,
             "location": "library/core/src/iter/adapters/zip.rs:300:12",
-            "role": "remainder",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
             "source": [
-              "crates/core/sdrk-core/src/scalar/block.rs:166:24",
-              "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:112:5",
+              "crates/core/sdrk-core/src/scalar/math.rs:115:24",
               "crates/core/sdrk-core/src/scalar/math.rs:98:9"
             ],
-            "vectorised": true,
-            "width": "4"
+            "vectorised": false
           },
           {
             "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Mul<num_complex::Complex<f32>>>::mul",
-            "index": 1,
-            "interleave": 1,
-            "location": "library/core/src/iter/range.rs:1100:12",
-            "role": "block",
+            "index": 2,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
             "source": [
-              "crates/core/sdrk-core/src/scalar/block.rs:149:18",
-              "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:112:5",
+              "crates/core/sdrk-core/src/scalar/math.rs:120:23",
               "crates/core/sdrk-core/src/scalar/math.rs:98:9"
             ],
-            "vectorised": true,
-            "width": "4"
+            "vectorised": false
+          },
+          {
+            "function": "<sdrk_core::scalar::Scalar as sdrk_core::kernels::math::Mul<num_complex::Complex<f32>>>::mul",
+            "index": 3,
+            "location": "library/core/src/iter/adapters/zip.rs:300:12",
+            "reasons": [
+              "the cost-model indicates that interleaving is not beneficial",
+              "the cost-model indicates that vectorization is not beneficial"
+            ],
+            "role": "loop",
+            "source": [
+              "crates/core/sdrk-core/src/scalar/math.rs:123:23",
+              "crates/core/sdrk-core/src/scalar/math.rs:98:9"
+            ],
+            "vectorised": false
           }
         ],
         "slp_trees": 0,
-        "status": "vectorised"
+        "status": "scalar"
       },
       "mul CQ15": {
         "loops": [
@@ -36015,8 +36060,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:166:24",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:153:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:130:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:187:5",
+              "crates/core/sdrk-core/src/scalar/math.rs:164:9"
             ],
             "vectorised": true,
             "width": "4"
@@ -36042,8 +36087,8 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:149:18",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:153:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:130:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:187:5",
+              "crates/core/sdrk-core/src/scalar/math.rs:164:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -36088,7 +36133,7 @@
               "crates/core/sdrk-core/src/scalar/block.rs:149:18",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
               "crates/core/sdrk-core/src/scalar/math.rs:92:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:175:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:209:9"
             ],
             "vectorised": true,
             "width": "8"
@@ -36111,7 +36156,7 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:147:24",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:167:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:201:9"
             ],
             "vectorised": false
           },
@@ -36127,7 +36172,7 @@
             "source": [
               "crates/core/sdrk-core/src/scalar/block.rs:175:24",
               "crates/core/sdrk-core/src/scalar/block.rs:129:5",
-              "crates/core/sdrk-core/src/scalar/math.rs:167:9"
+              "crates/core/sdrk-core/src/scalar/math.rs:201:9"
             ],
             "vectorised": false
           }

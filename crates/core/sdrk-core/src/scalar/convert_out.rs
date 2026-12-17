@@ -1009,33 +1009,27 @@ mod tests {
     #[test]
     fn direct_q15_for_every_q15() {
         // O16, D3900: the direct loops of the `Q15` values give the bytes of the general
-        // encoder for every value, in both orders of the bytes of `I16`.
+        // encoder for every value, in every direct format (both orders of the bytes of `I16`,
+        // the real and the interleaved layouts), each found through `of_format`.
         let qs: std::vec::Vec<Q15> = (i16::MIN..=i16::MAX).map(Q15).collect();
-        for (format, direct) in [
-            (formats::CU8, DirectOut::U8),
-            (formats::CS8, DirectOut::I8),
-            (formats::CS16, DirectOut::I16Le),
-        ] {
-            assert_eq!(DirectOut::of_format(&format), Some(direct));
+        for (format, direct) in direct_formats() {
+            assert_eq!(DirectOut::of_format(&format), Some(direct), "{format:?}");
             let enc = Enc::new(&format);
             let width = enc.mask.count_ones() as usize / 8;
             let mut out = std::vec![0u8; qs.len() * width];
             direct.run_q15(&qs, &mut out);
             for (k, &q) in qs.iter().enumerate() {
                 let w = enc.q15_word(q);
+                let want = match direct {
+                    DirectOut::U8 | DirectOut::I8 => std::vec![w as u8],
+                    DirectOut::I16Le => (w as u16).to_le_bytes().to_vec(),
+                    DirectOut::I16Be => (w as u16).to_be_bytes().to_vec(),
+                };
                 assert_eq!(
                     out[k * width..(k + 1) * width],
-                    w.to_le_bytes()[..width],
+                    want[..],
                     "{format:?} {q:?}"
                 );
-            }
-            if direct == DirectOut::I16Le {
-                let mut be = std::vec![0u8; qs.len() * 2];
-                DirectOut::I16Be.run_q15(&qs, &mut be);
-                for (k, &q) in qs.iter().enumerate() {
-                    let w = enc.q15_word(q) as u16;
-                    assert_eq!(be[2 * k..2 * k + 2], w.to_be_bytes(), "{q:?}");
-                }
             }
         }
         for q in i32::from(i16::MIN)..=i32::from(i16::MAX) + (255 << 7) {

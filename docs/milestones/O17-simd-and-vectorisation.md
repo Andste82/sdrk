@@ -2,7 +2,7 @@
 
 > Plan: the three parts below · Decisions D3950 to D3999 · Open items IO17-n
 
-> **Status: done, awaiting review (2026-12-17)**, the maintainer's order of 2026-12-17 to the six points of the review of O16, verbatim "1 behalten; 2 simd verbessern; 3 so lassen erstaml; 4 ausprobieren, wo simd sinn macht: umsetzen; 5 unused code kann weg; 6 ja" ("1 keep; 2 improve the SIMD; 3 leave it for now; 4 try where SIMD makes sense: implement; 5 unused code can go; 6 yes"). Point 1: the runs of lanes of `interleave` and `deinterleave` `C32` stay (IO16-4). Point 3: `equalize*_scalar` keeps the form of O14 for now (IO16-2). Branch `o17`, pull request #296; D3950 to D3953; IO17-1. Part 1: every SIMD entry of `interleave` and `deinterleave` `C32` at or below its scalar, IO16-3 closed, its waivers removed. Part 2: forms tried for nine kernels, none taken (one trade for the maintainer, IO17-1); the reasons of the others recorded. Part 3: `block::unzip_pairs` removed.
+> **Status: done, awaiting review (2026-12-17)**, the maintainer's order of 2026-12-17 to the six points of the review of O16, verbatim "1 behalten; 2 simd verbessern; 3 so lassen erstaml; 4 ausprobieren, wo simd sinn macht: umsetzen; 5 unused code kann weg; 6 ja" ("1 keep; 2 improve the SIMD; 3 leave it for now; 4 try where SIMD makes sense: implement; 5 unused code can go; 6 yes"). Point 1: the runs of lanes of `interleave` and `deinterleave` `C32` stay (IO16-4). Point 3: `equalize*_scalar` keeps the form of O14 for now (IO16-2). Branch `o17`, pull request #296; D3950 to D3954; IO17-1 to IO17-3. Part 1: every SIMD entry of `interleave` and `deinterleave` `C32` at or below its scalar, IO16-3 closed, its waivers removed; `deinterleave` ties with its scalar at `sse2`, `sse4.2`, `avx2` (the store bound) and on `cortex-a76`, short of the goal "clearly faster" (IO17-3). Part 2: every one of the 19 kernels has a form tried and measured in CI or a proven reason why none is possible; none taken, the trades above 1 % go to the maintainer (IO17-1, IO17-2); IO16-1 stays open. Part 3: `block::unzip_pairs` removed.
 
 ## Goal
 
@@ -32,7 +32,7 @@ Round O16 made the scalar code (`<kernel>_scalar`) vectorise better, which raise
 
 ## Result
 
-Records: CI run 50014951352 (`interleave` and `deinterleave` at every level, head `ad406950`, merged). Experiments: `o17-exp-int-noinline` (CI run 50011901819, `interleave` at `avx2` without `#[inline]`) and `o17-exp-scalar-forms` (CI run 50011932517, the scalar forms of part 2 at every level). Cycles per sample, reference / counter model.
+Records: CI run 50014951352 (`interleave` and `deinterleave` at every level, head `ad406950`, merged). Experiments: `o17-exp-int-noinline` (CI run 50011901819, `interleave` at `avx2` without `#[inline]`), `o17-exp-scalar-forms` (CI run 50011932517, the first scalar forms of part 2 at every level) and `o17-exp-forms2` (CI run 50021949250, the second, after the review of the pull request). Cycles per sample, reference / counter model.
 
 ### Part 1: the SIMD paths of `interleave` and `deinterleave` `C32` (D3952)
 
@@ -44,27 +44,36 @@ Records: CI run 50014951352 (`interleave` and `deinterleave` at every level, hea
 | `deinterleave` | `neon` | 1.054 / 1.118 | 1.037 / 1.048 | 1.038 / 1.047 |
 | `deinterleave` | `avx2` | 0.260 / 0.258 | 0.258 / 0.257 | 0.259 / 0.258 |
 
-The other levels are unchanged within 1 % and below their scalar (`sse2`, `sse4.2`: 0.511 / 0.512 against 0.531 / 0.635 for `interleave`, 0.511 / 0.512 against 0.511 / 0.512 for `deinterleave`; `neon` `interleave` 1.017 / 0.830 against 1.036 / 0.904; `simd128` 0.532 / 0.534 and 0.577 / 0.591 against 0.591 / 0.595 and 0.591 / 0.594; `avx512` `deinterleave` 0.198 / 0.134 against 0.260 / 0.258). Where the margin is small, both forms run at the bound of the core model: the stores of `znver3` (0.25 at `avx2`), of `sapphirerapids` (0.125 at `avx512`) and of `cortex-a72` (1.0 for `deinterleave` at `neon`); `deinterleave` at `neon` on `cortex-a76` ties (1.048 against 1.047, 1.05 in the hundredths of the gate). Forms probed and not kept: in D3952.
+The other levels are unchanged within 1 % and below their scalar (`sse2`, `sse4.2`: 0.511 / 0.512 against 0.531 / 0.635 for `interleave`, 0.511 / 0.512 against 0.511 / 0.512 for `deinterleave`; `neon` `interleave` 1.017 / 0.830 against 1.036 / 0.904; `simd128` 0.532 / 0.534 and 0.577 / 0.591 against 0.591 / 0.595 and 0.591 / 0.594; `avx512` `deinterleave` 0.198 / 0.134 against 0.260 / 0.258). Where the margin is small, both forms run at the bound of the core model: the stores of `znver3` (0.25 at `avx2`), of `sapphirerapids` (0.125 at `avx512`) and of `cortex-a72` (1.0 for `deinterleave` at `neon`); `deinterleave` at `neon` on `cortex-a76` ties (1.048 against 1.047, 1.05 in the hundredths of the gate). The goal "clearly faster" is therefore not met for `deinterleave` at `sse2`, `sse4.2`, `avx2` (ties at the store bound) and at `neon` on `cortex-a76`; `interleave` `CQ15` at `avx512` on `sapphirerapids` (0.1336 against 0.1320, unchanged since O16) ties the same way. Rule 12 holds for all; they stay open as IO17-3. At `neon` the steps of sixteen samples send calls of 4 to 15 samples to the scalar copy too (before: below 4). Forms probed and not kept: in D3952.
 
-### Part 2: the scalar forms that vectorise (D3953)
+### Part 2: the scalar forms that vectorise (D3953, D3954)
 
-| Kernel | Tried | Taken | Why |
+Ours of the `_scalar` entries against `main`, reference / counter model, at the vectorised levels (the proxy `scalar-a72` reported). Every form keeps the bits. "Trade" means gains and losses above 1 % at the vectorised levels: for the maintainer (rule 28).
+
+| Kernel | Form tried (CI run) | Figures | Taken |
 | --- | --- | --- | --- |
-| `gauss_noise` `f32`, `C32`, `Q15`, `CQ15` | blocks of 32 draws as affine maps of the state at the start of the block; vectorises at `avx2`, `simd128` (and `neon` for `f32`, `C32`) | no | slower at `sse2` (+20 %), `sse4.2` (+23 %), `avx2-runtime` (+21 %), `neon` (+17 %), `simd128` (+96 %, `Q15` +136 %); faster at `avx512` (-43 %) |
-| `oscillate` `C32` | the lookups of a run of 16 lanes apart; vectorises at `neon` | no, IO17-1 | faster at every vectorised level (-22 % to -56 %) but `avx512` +6.7 % / +2.8 %: a trade for the maintainer; the SIMD `oscillate` would then fail rule 12 at `neon` and `simd128` |
-| `oscillate` `CQ15` | the same | no | slower at `avx2` (+33 %), `neon` (+23 %), `sse2` (+36 %); no vector loop at `simd128` any more |
-| `rotate` `CQ15` | the same | no | `neon` -11 % / -9 %, but `simd128` +93 % / +39 %, `sse2` +43 %, `avx2-runtime` +25 % |
-| `stereo_encode` | the same | no | `avx2` -20 %, `simd128` -36 %, but `neon` +13 % and `sse2` / `sse4.2` +22 % on the counter model, `avx2-runtime` +12 % |
-| `stereo_encode_rds` | the same | no | slower at every level but `avx512` |
-| `quad_demod` `C32`, `CQ15` | — | not possible | the contracts name `libm::atan2f` / `libm::atan2` (a call with branches per sample); another `atan2` is a contract change (rule 24) |
-| `rds_shape` | — | not possible | the bits come from a callback inside the loop, in the order of the interface |
-| `mul` `C32` | runs of lanes (O16, D3901) | no | the NaN of the other term at `avx512`, 2x slower at `avx2`; not repeated |
-| `dot` `CQ15` | runs of lanes (O6e, D3501) | no | slower at `neon`, `simd128` and on the proxy; not repeated |
-| `dot_complex` `C32` (`neon`) | — | — | not tried in O17; its NEON path runs there (D3902) |
-| `resample` `CQ15`, `resample_real` `Q15`, `fir_interpolate_real` `Q15`, `fir_decimate` `CQ15` | — | — | not tried in O17 (the polyphase and strided loops), IO16-1 |
-| `resample` `C32` | — | proven | the order of its `f32` sums (D3904, IO6-9) |
+| `gauss_noise` `f32`, `C32` | blocks of 32 draws as affine maps of the state at the start of the block (50011932517) | `sse2` +20 % / +9 %, `sse4.2` +23 % / +12 %, `avx2` -1 % / -8 %, `avx2-runtime` +21 % / +7 %, `avx512` -43 % / -58 %, `neon` +17 % / +11 %, `simd128` +96 % / +106 %; proxy +29 % / +18 % (`C32` the same within 1 %) | no, trade (IO17-2) |
+| `gauss_noise` `Q15` | the same | `sse2`, `sse4.2` +21 % / +18 %, `avx2` +46 % / +33 %, `avx2-runtime` +18 % / +10 %, `avx512` -54 % / -35 %, `neon` +34 % / +14 %, `simd128` +136 % / +265 % | no, trade (IO17-2) |
+| `gauss_noise` `CQ15` | the same | no cycle entry (the kernel is not in the benchmark set) | no, with `Q15` |
+| `oscillate` `C32` | the lookups of a run of 16 lanes apart (50011932517) | `sse2` -49 % / -34 %, `sse4.2` -36 % / -35 %, `avx2` -36 % / -22 %, `avx2-runtime` -43 % / -56 %, `avx512` +7 % / +3 %, `neon` -3 % / -36 %, `simd128` -39 % / -45 %; proxy +45 % / +53 % | no, trade (IO17-1) |
+| `oscillate` `CQ15` | the same | `sse2` +36 % / +10 %, `sse4.2` -20 % / -10 %, `avx2` +32 % / +3 %, `avx2-runtime` +21 % / +26 %, `avx512` -1 % / -26 %, `neon` +23 % / +15 %, `simd128` +29 % / -0 %; proxy +115 % / +88 % | no, trade (IO17-2) |
+| `rotate` `CQ15` | the same | `sse2` +43 % / +39 %, `sse4.2` -20 % / -23 %, `avx2` +6 % / +5 %, `avx2-runtime` +25 % / +26 %, `avx512` -7 % / -18 %, `neon` -11 % / -9 %, `simd128` +93 % / +39 %; proxy +62 % / +54 % | no, trade (IO17-2) |
+| `stereo_encode` | the same | `sse2` -1 % / +21 %, `sse4.2` -2 % / +23 %, `avx2` -20 % / -19 %, `avx2-runtime` +12 % / +12 %, `avx512` -35 % / +2 %, `neon` +3 % / +13 %, `simd128` -36 % / -19 %; proxy +30 % / +39 % | no, trade (IO17-2) |
+| `stereo_encode_rds` | the same | `sse2` +89 % / +116 %, `sse4.2` +119 % / +162 %, `avx2` +36 % / +9 %, `avx2-runtime` +97 % / +76 %, `avx512` -32 % / -7 %, `neon` +25 % / +72 %, `simd128` +36 % / +34 %; proxy +77 % / +86 % | no, trade (IO17-2) |
+| `resample_real` `Q15` | the strided branches as dot products per output: chunks of 32 taps gathered in reverse, each output an exact `i64` sum of a chunk with its consecutive samples (50021949250) | `sse2`, `sse4.2` +11 % / -18 %, `avx2` -14 % / -18 %, `avx2-runtime` +7 % / +9 %, `avx512` -18 % / -38 %, `neon` -13 % / -7 %, `simd128` -7 % / -11 %; proxy +31 % / +6 % | no, trade (IO17-2) |
+| `resample` `CQ15` | the same | `sse2`, `sse4.2` -2 % / -15 %, `avx2` +65 % / +91 %, `avx2-runtime` +4 % / +5 %, `avx512` +65 % / +60 %, `neon` +15 % / +3 %, `simd128` +8 % / +21 %; proxy +14 % / +3 % | no, slower at most levels |
+| `fir_interpolate_real` `Q15` | each output of a group the dot product of the contiguous branch taps with its window read backwards (50021949250) | `sse2`, `sse4.2` +34 % / +19 %, `avx2` +22 % / +8 %, `avx2-runtime` +16 % / +42 %, `avx512` +116 % / +37 %, `neon` -21 % / -22 %, `simd128` +533 % / +627 %; proxy +177 % / +173 % (`fir_interpolate` `CQ15`, the same groups: `neon` -27 % / -36 %, `avx2` -3 % / -12 %, else +5 % to +149 %) | no, slower at most levels |
+| `fir_decimate` `CQ15` | the generic groups with the dot products of `resample_real` instead of its exact lanes and groups of seven (50021949250) | `sse2`, `sse4.2` +8 % / +16 %, `avx2` +6 % / +15 %, `avx2-runtime` +7 % / +12 %, `avx512` +74 % / +39 %, `neon` +166 % / +121 %, `simd128` +65 % / +8 %; proxy -3 % / -11 % | no, slower at every vectorised level |
+| `dot` `CQ15` | two plain `i64` sums instead of the blocks of two samples (50021949250; the runs of lanes of D3501 before) | `sse2` +8 % / -17 %, `sse4.2` -33 % / -0 %, `avx2` -51 % / -57 %, `avx2-runtime` -13 % / -1 %, `avx512` -46 % / -55 %, `neon` -7 % / -7 %, `simd128` +229 % / +179 %; proxy +1 % / +29 % | no, trade (IO17-2) |
+| `mul` `C32` | groups of 16 samples, components and products in planar arrays (50021949250; the runs of lanes of D3901 before) | `sse2` +5 % / +39 %, `sse4.2` -0 % / -4 %, `avx2` -1 % / -2 %, `avx2-runtime` +87 % / -2 %, `avx512` +5 % / +3 %, `neon` -9 % / -0 %, `simd128` +20 % / +14 %; proxy +9 % / +19 % | no, trade (IO17-2) |
+| `dot_complex` `C32` (`neon`) | the components of a pass apart (planar) before the products (50021949250) | 0.0 % at every vectorised level (the same code); proxy +3 % / -4 % | no, no effect |
+| `quad_demod` `C32`, `CQ15` | — | the contracts name `libm::atan2f` / `libm::atan2` (a call with branches per sample); another `atan2` is a contract change (rule 24) | not possible |
+| `rds_shape` | — | the bits come from a callback inside the loop, in the order of the interface | not possible |
+| `resample` `C32` | — | the order of its `f32` sums (D3904, IO6-9) | proven |
 
-No scalar code changed; `benches/vectorize.json` is unchanged (`cargo xtask vectorize --check` passes). The order names `resample` `C32`, whose entry is proven (D3904); the list of IO16-1 in `benches/vectorize.json` has `dot_complex` `C32` at `neon` in its place.
+`cargo xtask vectorize` of `o17-exp-forms2` (`avx2` / `neon` / `simd128`): the forms of `dot` `CQ15` and `fir_interpolate_real` `Q15` vectorise at all three, that of `mul` `C32` at `simd128` only; `resample` `CQ15`, `resample_real` `Q15` (the loop of a chunk of 32 is unrolled before the loop vectorizer), `fir_decimate` `CQ15` and `dot_complex` `C32` keep SLP trees only. 
+
+No scalar code changed; `benches/vectorize.json` is unchanged (`cargo xtask vectorize --check` passes). The order names `resample` `C32`, whose entry is proven (D3904); the list of IO16-1 in `benches/vectorize.json` has `dot_complex` `C32` at `neon` in its place, so both are listed. IO16-1 stays open: no form vectorises without a loss above 1 % at some vectorised level.
 
 ### Part 3: the code without a user (D3950)
 
@@ -72,4 +81,4 @@ No scalar code changed; `benches/vectorize.json` is unchanged (`cargo xtask vect
 
 ### Every value that moved by more than 1 %
 
-Against the records of `main` `ef8938e2`: `interleave` at `avx2` ours 0.260 / 0.510 -> 0.259 / 0.265 (-0.5 % / -48.1 %), at `avx512` 0.198 / 0.1334 -> 0.195 / 0.1308 (-1.4 % / -2.0 %); `deinterleave` at `neon` 1.054 / 1.118 -> 1.037 / 1.048 (-1.5 % / -6.3 %); the comparison of `interleave` at `avx2-runtime` (ours at `avx2`) 0.260 / 0.510 -> 0.259 / 0.265. Verdicts: the two rule-12 waivers of IO16-3 removed; no status of `benches/limits.json` changed.
+Against the records of `main` `ef8938e2`: `interleave` at `avx2` ours 0.260 / 0.510 -> 0.259 / 0.265 (-0.5 % / -48.1 %), at `avx512` 0.198 / 0.1334 -> 0.195 / 0.1308 (-1.4 % / -2.0 %); `deinterleave` at `neon` 1.054 / 1.118 -> 1.037 / 1.048 (-1.5 % / -6.3 %); `interleave` at `avx2-runtime` ours 0.264 / 0.512 -> 0.264 / 0.269 (-0.0 % / -47.5 %), and its comparison (ours at `avx2`) 0.260 / 0.510 -> 0.259 / 0.265. Verdicts: the two rule-12 waivers of IO16-3 removed; no status of `benches/limits.json` changed.

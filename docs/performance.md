@@ -1284,7 +1284,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `mul_real_q15_scalar` | 0.28 | 0.30 | 0.93 | 0.38 | 0.31 | 1.24 | 91.6 / 85.6 | info | CMSIS-DSP 1.18.0 arm_mult_q15 (truncating), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `mul_real_scalar` | 0.20 | 0.20 | 0.98 | 0.13 | 0.18 | 0.75 | 151.8 / 151.8 | info | CMSIS-DSP 1.18.0 arm_mult_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `mul_scalar` | 0.51 | 0.53 | 0.98 | 0.52 | 0.79 | 0.66 | 148.5 / 148.5 | info | CMSIS-DSP 1.18.0 arm_cmplx_mult_cmplx_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
-| `interleave` | 0.26 | 0.27 | 0.97 | 0.51 | 0.52 | 0.97 | exact / exact | release | volk_32f_x2_interleave_32fc |
+| `interleave` | 0.26 | 0.27 | 0.97 | 0.26 | 0.52 | 0.51 | exact / exact | release | volk_32f_x2_interleave_32fc |
 | `interleave_cq15` | 0.14 | 11.78 | 0.01 | 0.13 | 13.06 | 0.01 | exact / exact | release | KFR 7.2.0 make_complex(re, im) on int16_t (benches/refs/kfr-ops.cpp, avx2, -ffp-contract=off) |
 | `interleave_cq15_scalar` | 0.14 | 0.14 | 1.01 | 0.13 | 0.14 | 0.97 | exact / exact | info | VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic on int16 (VOLK has no 16-bit interleave), benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
 | `interleave_scalar` | 0.26 | 0.27 | 0.97 | 0.49 | 0.52 | 0.94 | exact / exact | info | VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
@@ -1618,11 +1618,11 @@ Judged like every level against the reference library: the comparison is the one
 | `mul_real_q15_scalar` | 0.66 | 0.30 | 2.22 | 0.81 | 0.31 | 2.61 | 91.6 / 85.6 | 2.38 / 2.10 | info | CMSIS-DSP 1.18.0 arm_mult_q15 (truncating), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `mul_real_scalar` | 0.39 | 0.20 | 1.92 | 0.26 | 0.18 | 1.47 | 151.8 / 151.8 | 1.96 / 1.96 | info | CMSIS-DSP 1.18.0 arm_mult_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `mul_scalar` | 2.76 | 0.53 | 5.24 | 3.85 | 0.79 | 4.86 | 148.5 / 148.5 | 5.36 / 7.38 | info | CMSIS-DSP 1.18.0 arm_cmplx_mult_cmplx_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
-| `interleave` | 0.26 | 0.27 | 0.98 | 0.51 | 0.52 | 0.98 | exact / exact | 1.01 / 1.00 | release | volk_32f_x2_interleave_32fc |
+| `interleave` | 0.26 | 0.27 | 0.98 | 0.27 | 0.52 | 0.51 | exact / exact | 1.02 / 1.02 | release | volk_32f_x2_interleave_32fc |
 | `interleave_cq15` | 0.14 | 11.78 | 0.01 | 0.13 | 13.06 | 0.01 | exact / exact | 1.01 / 1.01 | release | KFR 7.2.0 make_complex(re, im) on int16_t (benches/refs/kfr-ops.cpp, avx2, -ffp-contract=off) |
 | `interleave_cq15_scalar` | 0.39 | 0.14 | 2.84 | 0.26 | 0.14 | 1.89 | exact / exact | 2.81 / 1.94 | info | VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic on int16 (VOLK has no 16-bit interleave), benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
 | `interleave_scalar` | 0.78 | 0.27 | 2.94 | 0.53 | 0.52 | 1.01 | exact / exact | 3.02 / 1.07 | info | VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
-| `deinterleave` | 0.26 | 0.39 | 0.67 | 0.26 | 0.40 | 0.65 | exact / exact | 1.01 / 1.00 | release | volk_32fc_deinterleave_32f_x2 |
+| `deinterleave` | 0.26 | 0.39 | 0.67 | 0.26 | 0.40 | 0.65 | exact / exact | 1.01 / 1.01 | release | volk_32fc_deinterleave_32f_x2 |
 | `deinterleave_cq15` | 0.17 | 0.27 | 0.63 | 0.20 | 0.26 | 0.75 | exact / exact | 1.01 / 1.01 | release | volk_16ic_deinterleave_16i_x2 |
 | `deinterleave_cq15_scalar` | 0.89 | 0.20 | 4.44 | 0.89 | 0.26 | 3.38 | exact / exact | 3.82 / 3.88 | info | VOLK 3.3.0 volk_16ic_deinterleave_16i_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
 | `deinterleave_scalar` | 0.51 | 1.02 | 0.50 | 0.35 | 0.52 | 0.66 | exact / exact | 1.97 / 1.34 | info | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx2) |
@@ -1944,7 +1944,7 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `mul_real_q15_scalar` | 0.24 | 0.27 | 0.89 | 0.26 | 0.39 | 0.66 | 91.6 / 85.6 | info | CMSIS-DSP 1.18.0 arm_mult_q15 (truncating), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `mul_real_scalar` | 0.20 | 0.20 | 1.00 | 1.14 | 0.18 | 6.39 | 151.8 / 151.8 | info | CMSIS-DSP 1.18.0 arm_mult_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `mul_scalar` | 0.54 | 0.53 | 1.02 | 2.55 | 0.79 | 3.21 | 148.5 / 148.5 | info | CMSIS-DSP 1.18.0 arm_cmplx_mult_cmplx_f32, generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
-| `interleave` | 0.20 | 1.27 | 0.16 | 0.13 | 1.78 | 0.07 | exact / exact | release | KFR 7.2.0 make_complex(re, im) on float (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off) |
+| `interleave` | 0.20 | 1.27 | 0.15 | 0.13 | 1.78 | 0.07 | exact / exact | release | KFR 7.2.0 make_complex(re, im) on float (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off) |
 | `interleave_cq15` | 0.10 | 8.80 | 0.01 | 0.13 | 7.26 | 0.02 | exact / exact | release | KFR 7.2.0 make_complex(re, im) on int16_t (benches/refs/kfr-ops.cpp, avx512, -ffp-contract=off) |
 | `interleave_cq15_scalar` | 0.13 | 0.14 | 0.98 | 0.13 | 0.26 | 0.50 | exact / exact | info | VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic on int16 (VOLK has no 16-bit interleave), benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
 | `interleave_scalar` | 0.26 | 0.27 | 0.98 | 0.13 | 0.27 | 0.49 | exact / exact | info | VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, avx512) |
@@ -2281,7 +2281,7 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `interleave_cq15` | 0.51 | 4.09 | 0.13 | 0.42 | 4.08 | 0.10 | exact / exact | release | KFR 7.2.0 make_complex(re, im) on int16_t (benches/refs/kfr-ops.cpp, neon64, -ffp-contract=off) |
 | `interleave_cq15_scalar` | 0.53 | 0.65 | 0.82 | 0.45 | 0.52 | 0.86 | exact / exact | info | VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic on int16 (VOLK has no 16-bit interleave), benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon) |
 | `interleave_scalar` | 1.04 | 1.28 | 0.81 | 0.90 | 1.03 | 0.88 | exact / exact | info | VOLK 3.3.0 volk_32f_x2_interleave_32fc_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon) |
-| `deinterleave` | 1.05 | 1.28 | 0.82 | 1.12 | 1.40 | 0.80 | exact / exact | release | volk_32fc_deinterleave_32f_x2 |
+| `deinterleave` | 1.04 | 1.28 | 0.81 | 1.05 | 1.40 | 0.75 | exact / exact | release | volk_32fc_deinterleave_32f_x2 |
 | `deinterleave_cq15` | 0.53 | 0.65 | 0.82 | 0.57 | 0.71 | 0.80 | exact / exact | release | volk_16ic_deinterleave_16i_x2 |
 | `deinterleave_cq15_scalar` | 0.62 | 0.65 | 0.96 | 0.81 | 0.90 | 0.90 | exact / exact | info | VOLK 3.3.0 volk_16ic_deinterleave_16i_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon) |
 | `deinterleave_scalar` | 1.04 | 1.28 | 0.81 | 1.05 | 1.78 | 0.59 | exact / exact | info | VOLK 3.3.0 volk_32fc_deinterleave_32f_x2_generic, benches/refs/volk-generic.c (-O3 -ffp-contract=off, neon) |

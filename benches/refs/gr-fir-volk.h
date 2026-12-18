@@ -78,14 +78,21 @@ static inline void fv_update_tap(lv_32fc_t* copies, unsigned int ntaps, unsigned
     }
 }
 
-/* The attribute of a result that a dispatched VOLK call writes to the stack (`gr_complex dp` of
- * `adaptive_algorithm_nlms::update_taps`). VOLK's dispatcher runs the aligned implementation only
- * when every pointer argument is aligned, the result's included; a local of eight bytes made the
- * choice depend on where the stack of the process starts, which moves with the size of its
- * environment, so the comparison changed by about 1 % from one CI job to the next (issue #230).
- * Aligned to 64 bytes, the largest alignment of VOLK (AVX-512), the choice follows the input
- * alone, as with the aligned result buffer of the Rust callers of VOLK. */
-#define FV_RESULT_ALIGNED __attribute__((aligned(64)))
+/* Where a dispatched VOLK call writes the result that GNU Radio keeps in a local (`gr_complex dp`
+ * of `adaptive_algorithm_nlms::update_taps`). VOLK's dispatcher runs the aligned implementation
+ * only when every pointer argument is aligned, the result's included; a local of eight bytes made
+ * the choice depend on where the stack of the process starts, which moves with the size of its
+ * environment and with the frames of the callers, so the comparison changed by about 1 % from one
+ * CI job to the next (issue #230). This slot is aligned to 64 bytes, the largest alignment of
+ * VOLK (AVX-512), so the choice follows the input alone, as with the aligned result buffer of the
+ * Rust callers of VOLK. Thread-local, because the tests call the references from several
+ * threads; not an over-aligned local, whose realignment of the stack frame cost the reference up
+ * to 20 cycles per sample. */
+static inline lv_32fc_t* fv_result(void)
+{
+    static _Thread_local lv_32fc_t result __attribute__((aligned(64)));
+    return &result;
+}
 
 /* fir_filter::filter */
 static inline lv_32fc_t fv_filter(const lv_32fc_t* copies, unsigned int ntaps, const lv_32fc_t* input)

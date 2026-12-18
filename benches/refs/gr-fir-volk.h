@@ -78,6 +78,15 @@ static inline void fv_update_tap(lv_32fc_t* copies, unsigned int ntaps, unsigned
     }
 }
 
+/* The attribute of a result that a dispatched VOLK call writes to the stack (`gr_complex dp` of
+ * `adaptive_algorithm_nlms::update_taps`). VOLK's dispatcher runs the aligned implementation only
+ * when every pointer argument is aligned, the result's included; a local of eight bytes made the
+ * choice depend on where the stack of the process starts, which moves with the size of its
+ * environment, so the comparison changed by about 1 % from one CI job to the next (issue #230).
+ * Aligned to 64 bytes, the largest alignment of VOLK (AVX-512), the choice follows the input
+ * alone, as with the aligned result buffer of the Rust callers of VOLK. */
+#define FV_RESULT_ALIGNED __attribute__((aligned(64)))
+
 /* fir_filter::filter */
 static inline lv_32fc_t fv_filter(const lv_32fc_t* copies, unsigned int ntaps, const lv_32fc_t* input)
 {

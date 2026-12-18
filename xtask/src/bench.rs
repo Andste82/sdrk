@@ -1853,6 +1853,7 @@ volk_32f_s32f_multiply_32f a_sse u_sse
 volk_32f_s32f_add_32f a_sse u_sse
 volk_32f_x2_dot_prod_32f a_sse u_sse
 volk_32fc_x2_dot_prod_32fc generic generic
+volk_32fc_x2_conjugate_dot_prod_32fc generic generic
 volk_32fc_deinterleave_32f_x2 a_sse generic
 volk_32f_x2_add_32f a_sse u_sse
 volk_32f_x2_subtract_32f a_sse generic
@@ -1885,6 +1886,7 @@ volk_32f_s32f_multiply_32f a_sse u_sse
 volk_32f_s32f_add_32f a_sse u_sse
 volk_32f_x2_dot_prod_32f a_sse4_1 u_sse4_1
 volk_32fc_x2_dot_prod_32fc a_sse3 u_sse3
+volk_32fc_x2_conjugate_dot_prod_32fc a_sse3 u_sse3
 volk_32fc_deinterleave_32f_x2 a_sse generic
 volk_32f_x2_add_32f a_sse u_sse
 volk_32f_x2_subtract_32f a_sse generic
@@ -1921,6 +1923,7 @@ volk_32f_s32f_multiply_32f a_avx u_avx
 volk_32f_s32f_add_32f a_avx u_avx
 volk_32f_x2_dot_prod_32f a_avx2_fma u_avx2_fma
 volk_32fc_x2_dot_prod_32fc a_avx_fma u_avx_fma
+volk_32fc_x2_conjugate_dot_prod_32fc a_avx u_avx
 volk_32fc_deinterleave_32f_x2 a_avx u_avx
 volk_32f_x2_add_32f a_avx u_avx
 volk_32f_x2_subtract_32f a_avx u_avx
@@ -1957,6 +1960,7 @@ volk_32f_s32f_multiply_32f neonv8 neonv8
 volk_32f_s32f_add_32f neonv8 neonv8
 volk_32f_x2_dot_prod_32f neonv8 neonv8
 volk_32fc_x2_dot_prod_32fc neonv8 neonv8
+volk_32fc_x2_conjugate_dot_prod_32fc neonv8 neonv8
 volk_32fc_deinterleave_32f_x2 neonv8 neonv8
 volk_32f_x2_add_32f neonv8 neonv8
 volk_32f_x2_subtract_32f neonv8 neonv8
@@ -2000,6 +2004,7 @@ volk_32f_s32f_multiply_32f a_avx u_avx
 volk_32f_s32f_add_32f a_avx u_avx
 volk_32f_x2_dot_prod_32f a_avx512f u_avx512f
 volk_32fc_x2_dot_prod_32fc a_avx_fma u_avx_fma
+volk_32fc_x2_conjugate_dot_prod_32fc a_avx512dq u_avx512dq
 volk_32fc_deinterleave_32f_x2 a_avx512f u_avx512f
 volk_32f_x2_add_32f a_avx512f u_avx512f
 volk_32f_x2_subtract_32f a_avx512f u_avx512f
@@ -2087,7 +2092,7 @@ pub fn volk_functions_of(compared_with: &str) -> Vec<(&'static str, bool)> {
 /// The VOLK functions whose names VOLK reads as environment variables to override its
 /// dispatch (`volk_rank_archs`); the measured processes run without them and without
 /// `VOLK_GENERIC`.
-pub const VOLK_FUNCTIONS: [&str; 28] = [
+pub const VOLK_FUNCTIONS: [&str; 29] = [
     "volk_8i_s32f_convert_32f",
     "volk_16i_s32f_convert_32f",
     "volk_8i_convert_16i",
@@ -2107,6 +2112,7 @@ pub const VOLK_FUNCTIONS: [&str; 28] = [
     "volk_32f_s32f_add_32f",
     "volk_32f_x2_dot_prod_32f",
     "volk_32fc_x2_dot_prod_32fc",
+    "volk_32fc_x2_conjugate_dot_prod_32fc",
     "volk_32fc_deinterleave_32f_x2",
     "volk_32f_x2_add_32f",
     "volk_32f_x2_subtract_32f",

@@ -1,6 +1,6 @@
 # Plan: the restructuring of the crates
 
-> **Status: draft (2026-12-12).** This plan collects the maintainer's discussion of 2026-12-12. The maintainer decides it after all optimisation rounds are done, and a round specification follows only on the maintainer's go (rule 36 of [rules.md](../rules.md)). Nothing here is decided yet.
+> **Status: decided (2026-12-18).** The maintainer's order of 2026-12-18: go for the plan as a whole; first the round specification, then the maintainer's go before any implementation (rule 36 of [rules.md](../rules.md)). The five open questions are answered below (D4050). The round specification is [R1-restructure.md](R1-restructure.md); where it differs from this plan (`benches/` stays, the channel impairments stay in `sdrk-testkit`, the npm name `sdrk`), the specification holds. This plan collects the maintainer's discussion of 2026-12-12.
 
 ## Goal
 
@@ -233,8 +233,10 @@ benches/
 
 ## Open questions for the maintainer
 
-1. Go for the plan as a whole, after the optimisation rounds?
-2. `sdrk-core` or `sdrk-kernels-core`?
-3. The line between `sdrk-io-virtual` and `sdrk-testkit`: do the channel impairments belong to the virtual device or to the test tools?
-4. `bench/` instead of `benches/`? This is a matter of taste.
-5. The npm name of `sdrk-js`.
+Answered on 2026-12-18 (D4050), verbatim "1 ja, 2 sdrk-core, 3 testkit, 4 benches behalten, 5 sdrk" (in English "1 yes, 2 sdrk-core, 3 testkit, 4 keep benches, 5 sdrk"):
+
+1. Go for the plan as a whole, after the optimisation rounds? **Yes**; first the round specification ([R1-restructure.md](R1-restructure.md)), then the maintainer's go before any implementation.
+2. `sdrk-core` or `sdrk-kernels-core`? **`sdrk-core`**: the crate of types and traits keeps its name.
+3. The line between `sdrk-io-virtual` and `sdrk-testkit`: do the channel impairments belong to the virtual device or to the test tools? **The test tools**: the impairments belong to `sdrk-testkit`; `sdrk-io-virtual` holds the virtual receiver and transmitter and the `Loopback` channel.
+4. `bench/` instead of `benches/`? **No**: `benches/` stays.
+5. The npm name of `sdrk-js`. **`sdrk`** (free on npm on 2026-12-18).

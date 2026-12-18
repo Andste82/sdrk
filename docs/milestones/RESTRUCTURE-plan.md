@@ -160,6 +160,7 @@ Moving the files is not the work. The work is that the scalar code is woven into
 - **Paths are everywhere:** the CI workflows, `xtask`, the doc links, `benches/refs/build.sh`, the results files and the overview page. This is a large but mechanical change, followed by a full measurement that must show no change.
 - **Rename `sdrk-device` to `sdrk-io` before its 1.0.** After 1.0 a new name would be expensive.
 - **`sdrk-js`** keeps its npm name or gets a new one; to be decided with the rename.
+- **The facade features `fft-tables` and `nco-tables` go** (the maintainer's order of 2026-12-17, verbatim "3 ja", in English "3 yes"): since D4000 the backend's tables are on by default on every target that builds the backend, so the two facade features add nothing there; the restructure removes them from the facade, with the docs that name them; until then they stay.
 - **The documents** that name crates or paths need updating: `rules.md` (rule 26 names `sdrk-core`), `CONTRIBUTING.md` (R2, R3, the publishing order), `architecture.md`, `backends.md` and `performance.md`.
 
 ## Steps (proposal, for the specification)

@@ -24,9 +24,6 @@ const USAGE_TEST: &str =
 /// The Rust target of the package.
 pub const WASM_TARGET: &str = "wasm32-unknown-unknown";
 
-/// Soft size limit of a variant after `wasm-opt`, in bytes.
-pub const SOFT_SIZE_LIMIT: u64 = 3 * 512 * 1024;
-
 /// One build of the bindings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Variant {
@@ -312,12 +309,7 @@ pub fn wasm_pkg(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
     for variant in variants(relaxed) {
         let file = out.join(format!("sdrk_{}.wasm", variant.name));
         let size = std::fs::metadata(&file)?.len();
-        let warn = if size > SOFT_SIZE_LIMIT {
-            "  (WARNING: above the soft limit of 1.5 MiB)"
-        } else {
-            ""
-        };
-        println!("  {}: {size} bytes{warn}", file.display());
+        println!("  {}: {size} bytes", file.display());
     }
     if pack {
         if available(npm()) {

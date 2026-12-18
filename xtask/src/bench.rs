@@ -2235,9 +2235,9 @@ pub(crate) struct Run<'a> {
 }
 
 impl Session {
-    /// The command for `program` with the environment of the measured process: the pinned
-    /// `volk_config`, the library path of the references, and without the variables that
-    /// override VOLK's dispatch.
+    /// The command for `program` with the environment of the measured process: nothing of the
+    /// caller's environment but `PATH` and `HOME` ([`fixed_environment`]), the pinned
+    /// `volk_config` and the library path of the references.
     pub(crate) fn command(&self, program: impl AsRef<std::ffi::OsStr>, run: &Run<'_>) -> Command {
         let mut cmd = if fixed_layout() {
             let mut c = Command::new("setarch");
@@ -2246,23 +2246,10 @@ impl Session {
         } else {
             Command::new(program)
         };
-        cmd.env("VOLK_CONFIGPATH", run.volk_config)
-            .env_remove("VOLK_GENERIC");
-        for f in VOLK_FUNCTIONS {
-            cmd.env_remove(f);
-        }
+        fixed_environment(&mut cmd);
+        cmd.env("VOLK_CONFIGPATH", run.volk_config);
         if matches!(self.plan.runner, Runner::Host | Runner::Sde(_)) {
             cmd.env("LD_LIBRARY_PATH", &self.refs_lib);
-        }
-        if matches!(self.plan.runner, Runner::Qemu) {
-            // qemu-user reads every `QEMU_<OPTION>` variable as a command-line option
-            // (`QEMU_VERSION` is `-version`, which prints the version and runs nothing), so
-            // none may reach it from the caller's environment.
-            for (name, _) in std::env::vars_os() {
-                if is_qemu_option_variable(&name) {
-                    cmd.env_remove(name);
-                }
-            }
         }
         cmd
     }
@@ -2754,9 +2741,25 @@ impl Variant {
     }
 }
 
-/// Whether `name` is a variable that qemu-user would read as one of its options.
-fn is_qemu_option_variable(name: &std::ffi::OsStr) -> bool {
-    name.to_str().is_some_and(|n| n.starts_with("QEMU_"))
+/// The environment of a measured process: the caller's is cleared, only `PATH` (to find the
+/// emulator, Valgrind and wasmtime) and `HOME` are kept; [`Session::command`] adds its own
+/// variables. The environment lies at the top of the stack of the process, so its size decides
+/// where the stack starts even under `setarch -R`: with the variables of a CI job (the run id,
+/// the tokens, the inputs `KERNELS` and `SHARD`) the stack moved from one job to the next, and so
+/// did every path that depends on the address of a local (VOLK's dispatcher, which runs the
+/// aligned implementation only when every pointer argument is aligned, the result's included;
+/// issue #230). Cleared, nothing of the caller decides it. It also keeps out what would change
+/// the measured process: `VOLK_GENERIC` and the variables named after VOLK's functions, which
+/// override its dispatch, and the `QEMU_<OPTION>` variables, which qemu-user reads as
+/// command-line options (`QEMU_VERSION` is `-version`, which prints the version and runs
+/// nothing).
+fn fixed_environment(cmd: &mut Command) {
+    cmd.env_clear();
+    for name in ["PATH", "HOME"] {
+        if let Some(value) = std::env::var_os(name) {
+            cmd.env(name, value);
+        }
+    }
 }
 
 fn sde() -> PathBuf {
@@ -3324,23 +3327,15 @@ mod tests {
     }
 
     #[test]
-    fn qemu_option_variables_are_recognised() {
-        for name in ["QEMU_VERSION", "QEMU_LD_PREFIX", "QEMU_"] {
-            assert!(
-                is_qemu_option_variable(std::ffi::OsStr::new(name)),
-                "{name}"
-            );
-        }
-        for name in [
-            "SDRK_QEMU_AARCH64",
-            "QEMU",
-            "qemu_version",
-            "LD_LIBRARY_PATH",
-        ] {
-            assert!(
-                !is_qemu_option_variable(std::ffi::OsStr::new(name)),
-                "{name}"
-            );
+    fn a_measured_process_sees_only_path_and_home() {
+        let mut cmd = Command::new("env");
+        fixed_environment(&mut cmd);
+        let out = cmd.output().expect("env");
+        assert!(out.status.success());
+        let text = String::from_utf8(out.stdout).expect("utf-8");
+        for line in text.lines() {
+            let name = line.split('=').next().unwrap_or_default();
+            assert!(matches!(name, "PATH" | "HOME"), "{line}");
         }
     }
 

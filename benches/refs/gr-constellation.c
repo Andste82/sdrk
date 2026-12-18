@@ -364,10 +364,11 @@ static lv_32fc_t error_dd(sdrk_gr_linear_equalizer_rect* self, lv_32fc_t wu, lv_
 static void update_taps(sdrk_gr_linear_equalizer_rect* self, lv_32fc_t* taps, const lv_32fc_t* in, lv_32fc_t error,
                         unsigned int num_taps)
 {
-    lv_32fc_t dp;
 #ifdef SDRK_GR_VOLK
+    lv_32fc_t dp FV_RESULT_ALIGNED; /* the dispatch follows `in` alone (gr-fir-volk.h) */
     volk_32fc_x2_conjugate_dot_prod_32fc(&dp, in, in, num_taps);
 #else
+    lv_32fc_t dp;
     volk_32fc_x2_conjugate_dot_prod_32fc_generic(&dp, in, in, num_taps);
 #endif
     float magsq = lv_creal(dp);

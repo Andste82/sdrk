@@ -1,6 +1,6 @@
 # Plan: the restructuring of the crates
 
-> **Status: decided (2026-12-18).** The maintainer's order of 2026-12-18: go for the plan as a whole; first the round specification, then the maintainer's go before any implementation (rule 36 of [rules.md](../rules.md)). The five open questions are answered below (D4050). The round specification is [R1-restructure.md](R1-restructure.md); where it differs from this plan (`benches/` stays, the channel impairments stay in `sdrk-testkit`, the npm name `sdrk`), the specification holds. This plan collects the maintainer's discussion of 2026-12-12.
+> **Status: decided (2026-12-18).** The maintainer's order of 2026-12-18: go for the plan as a whole; first the round specification, then the maintainer's go before any implementation (rule 36 of [rules.md](../rules.md)). The five open questions are answered below (D4050). The round specification is [R1-restructure.md](R1-restructure.md); wherever the two differ, the specification holds (among others: `benches/` stays, the channel impairments stay in `sdrk-testkit`, the npm name `sdrk`, `sdrk-io-virtual` above `sdrk-testkit` instead of beside `sdrk-kernels`, `sdrk-testkit` without the kernels, and the order and number of the steps). This plan collects the maintainer's discussion of 2026-12-12.
 
 ## Goal
 

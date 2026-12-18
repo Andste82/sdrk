@@ -501,31 +501,37 @@ jobs:
       - uses: ./.github/actions/rust
         with:
           cache-key: x64-linux-check
+      # The partitions and their merge live outside `target`: the rust cache restores `target`
+      # of main, and a nightly run on main once saved its partitions and merged results in it
+      # (`target/parts`, the 28 partitions of a full run). Downloaded into them, the 4 partitions
+      # of a `measure_only` selection counted as 28 ("28 of 4", runs 50021949250, 50054416092,
+      # 50090118184), and stale results would have been merged with fresh ones. The count is the
+      # plan's: the partitions of the selection, every partition of a full run.
       - uses: actions/download-artifact@v4
         with:
           pattern: cycles-*
-          path: target/parts
+          path: ${{ runner.temp }}/parts
       - name: Merge the partitions
         id: merge
         env:
           PARTITIONS: ${{ needs.plan.outputs.count }}
         run: |
-          found=$(find target/parts -mindepth 1 -maxdepth 1 -type d -name 'cycles-*' | wc -l)
+          found=$(find "$RUNNER_TEMP/parts" -mindepth 1 -maxdepth 1 -type d -name 'cycles-*' | wc -l)
           echo "partitions: $found of $PARTITIONS"
           if [ "$found" != "$PARTITIONS" ]; then
             echo "::error::$found partition results of $PARTITIONS were downloaded"
             exit 1
           fi
-          cargo xtask results merge --into target/cycle-results target/parts/*
+          cargo xtask results merge --into "$RUNNER_TEMP/cycle-results" "$RUNNER_TEMP"/parts/*
       - name: Keep the merged results
         uses: actions/upload-artifact@v4
         with:
           name: cycle-results
-          path: target/cycle-results
+          path: ${{ runner.temp }}/cycle-results
           retention-days: 30
       - name: Drift against the committed results (fails above 1 % on either model)
         # A complete run (every entry at every level) also names the committed records it lacks.
-        run: cargo xtask results compare benches/results/cycles target/cycle-results ${{ needs.plan.outputs.partial == 'false' && '--complete' || '' }}
+        run: cargo xtask results compare benches/results/cycles "$RUNNER_TEMP/cycle-results" ${{ needs.plan.outputs.partial == 'false' && '--complete' || '' }}
       - name: The committed records of main for the report of avx2-runtime
         if: (success() || failure()) && steps.merge.outcome == 'success'
         # The report of rule 12b (D3652) compares avx2-runtime with the committed records of
@@ -535,4 +541,4 @@ jobs:
       - name: Gates in cycles on the fresh results (D321, the release gate)
         if: (success() || failure()) && steps.merge.outcome == 'success'
         run: |
-          cargo xtask check cycles --results target/cycle-results ${{ needs.plan.outputs.partial == 'true' && '--partial' || '' }}
+          cargo xtask check cycles --results "$RUNNER_TEMP/cycle-results" ${{ needs.plan.outputs.partial == 'true' && '--partial' || '' }}

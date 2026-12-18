@@ -193,7 +193,7 @@ sdrk_simd.js/.wasm    # wasm-bindgen output, built with +simd128
 sdrk_scalar.js/.wasm  # without SIMD, built with RUSTFLAGS="--cfg sdrk_scalar_only" (backends() reports only "scalar")
 README.md             # usage, worker pattern, cross-origin isolation, relaxed-SIMD note
 ```
-`cargo xtask wasm-pkg [--relaxed]` builds both variants (and `sdrk_relaxed.wasm` with `--relaxed`, selectable only explicitly via `init({ variant: "relaxed" })`), assembles the package, runs `npm pack` if npm exists. Report the `.wasm` sizes in `docs/wasm.md`; soft limit 1.5 MiB per variant after `wasm-opt` (warn above).
+`cargo xtask wasm-pkg [--relaxed]` builds both variants (and `sdrk_relaxed.wasm` with `--relaxed`, selectable only explicitly via `init({ variant: "relaxed" })`), assembles the package, runs `npm pack` if npm exists. Report the `.wasm` sizes in `docs/wasm.md`; soft limit 1.5 MiB per variant after `wasm-opt` (warn above; removed on 2026-12-18 by D4021, no size limit).
 
 ### 4. Tests
 
@@ -225,7 +225,7 @@ R1.2 commands; `cargo xtask wasm-pkg`; Node, Chrome and Firefox tests pass; the 
 
 - [x] `sdrk-wasm` crate with the API above (every function and method of §2, plus `chunkSize`, `dropped` and `BlockFlags`; `SdrkError` with `kind`, `code`, `path`, `diagnostics`; the feature `relaxed-simd` in `sdrk-backend-simd`, `sdrk` and `sdrk-wasm`; no `unsafe`; engine/wasm split so that the data path is tested on the host, see [wasm.md](../wasm.md))
 - [x] Loader with SIMD detection, builder, TypeScript declarations, README (`bindings/wasm/pkg-template`: `index.js`, `builder.js`, `index.d.ts`, `builder.d.ts`, `README.md`; the Worker pattern and cross-origin isolation are in the README and in `docs/wasm.md`)
-- [x] `cargo xtask wasm-pkg` (+ relaxed variant): checks the `wasm-bindgen-cli` version against the pinned one, builds the variants with their flags, `wasm-opt -O3` when present, assembles `target/wasm-pkg`, `npm pack`; sizes 0.95 MiB per variant (soft limit 1.5 MiB); additionally `cargo xtask wasm-test`
+- [x] `cargo xtask wasm-pkg` (+ relaxed variant): checks the `wasm-bindgen-cli` version against the pinned one, builds the variants with their flags, `wasm-opt -O3` when present, assembles `target/wasm-pkg`, `npm pack`; sizes 0.95 MiB per variant (soft limit 1.5 MiB, removed by D4021); additionally `cargo xtask wasm-test`
 - [x] wasm-bindgen tests (Node/Chrome/Firefox), JS tests, fixtures (13 `wasm-bindgen-test` tests pass for `simd`, `scalar` and `relaxed` in Node 24.22, headless Chrome 155 and headless Firefox 158; 24 JS tests on the installed tarball; 15 engine tests and 4 receive tests on the host; the scalar build reproduces the fixture checksum bit for bit in all three engines and through the JS loader)
 - [x] CI job, `docs/wasm.md`, CHANGELOG, decisions log (jobs `wasm-bindings`, `wasm-package`, a relaxed entry of `wasm-wasmtime`; the job `wasm-bindings` is green)
 - [ ] npm publication and the reservation of the name: **not done** (open item M14-1; `sdrk-wasm` was free on 2026-10-19)

@@ -9,12 +9,12 @@
     clippy::large_stack_frames
 )]
 
-use sdrk_pipeline::{Packet, PacketFlags};
-use sdrk_testkit::Pcg32;
-use sdrk_wasm::engine::{
+use sdrk_js::engine::{
     Dtype, Dyn, Engine, Lanes, LanesMut, Layout, MAX_PACKET_CHUNK, OutLayout, SourceBuf, WasmError,
     packet_dyn, packet_from,
 };
+use sdrk_pipeline::{Packet, PacketFlags};
+use sdrk_testkit::Pcg32;
 use serde_json::json;
 
 const FRAME_LOOP: &str = include_str!("../../../examples/flows/frame_loop.json");
@@ -244,8 +244,8 @@ fn the_jsonl_limit_is_the_packet_capacity() {
 /// engine: the table of `sdrk_proto::rds`, the charsets and the counts.
 #[test]
 fn rds_helpers_use_the_rds_character_set() {
+    use sdrk_js::engine::{RdsDecoder, charset, rds_decode_text, rds_encode_text};
     use sdrk_proto::rds::{Charset, Group};
-    use sdrk_wasm::engine::{RdsDecoder, charset, rds_decode_text, rds_encode_text};
 
     assert_eq!(
         rds_decode_text(b"W\x99rttemberg", Charset::Rds),

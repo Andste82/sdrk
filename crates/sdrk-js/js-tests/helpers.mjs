@@ -18,9 +18,9 @@ export const FIXTURE = JSON.parse(
   readFileSync(join(here, "..", "tests", "fixtures", "fm_receiver.json"), "utf8"),
 );
 
-/** The tarball made by `cargo xtask wasm-pkg` (or the one named by `SDRK_WASM_TGZ`). */
+/** The tarball made by `cargo xtask wasm-pkg` (or the one named by `SDRK_JS_TGZ`). */
 export function tarballPath() {
-  if (process.env.SDRK_WASM_TGZ) return resolve(process.env.SDRK_WASM_TGZ);
+  if (process.env.SDRK_JS_TGZ) return resolve(process.env.SDRK_JS_TGZ);
   const dir = join(root, "target", "wasm-pkg-tgz");
   const files = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".tgz")) : [];
   if (files.length === 0) {
@@ -38,10 +38,10 @@ let installed;
 export async function installedPackage() {
   if (!installed) {
     installed = (async () => {
-      const dir = mkdtempSync(join(tmpdir(), "sdrk-wasm-test-"));
+      const dir = mkdtempSync(join(tmpdir(), "sdrk-js-test-"));
       writeFileSync(
         join(dir, "package.json"),
-        JSON.stringify({ name: "sdrk-wasm-consumer", private: true, type: "module" }),
+        JSON.stringify({ name: "sdrk-js-consumer", private: true, type: "module" }),
       );
       const npm = process.platform === "win32" ? "npm.cmd" : "npm";
       execFileSync(
@@ -49,7 +49,7 @@ export async function installedPackage() {
         ["install", "--no-audit", "--no-fund", "--no-progress", tarballPath()],
         { cwd: dir, stdio: "pipe", shell: process.platform === "win32" },
       );
-      const entry = join(dir, "node_modules", "sdrk-wasm", "index.js");
+      const entry = join(dir, "node_modules", "sdrk", "index.js");
       return { dir, entry, module: await import(pathToFileURL(entry).href) };
     })();
   }
@@ -59,7 +59,7 @@ export async function installedPackage() {
 /** True if the installed package contains the file (for example `sdrk_relaxed.wasm`). */
 export async function hasFile(name) {
   const { dir } = await installedPackage();
-  return existsSync(join(dir, "node_modules", "sdrk-wasm", name));
+  return existsSync(join(dir, "node_modules", "sdrk", name));
 }
 
 export function sha256(bytes) {

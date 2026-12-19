@@ -152,11 +152,11 @@ The pipeline is available to JavaScript and TypeScript, in browsers and in Node.
 
 ```sh
 cargo install wasm-bindgen-cli --version 0.2.129 --locked
-cargo xtask wasm-pkg          # builds the npm package sdrk-wasm
+cargo xtask wasm-pkg          # builds the npm package sdrk
 ```
 
 ```js
-import { init, Pipeline } from "sdrk-wasm";
+import { init, Pipeline } from "sdrk";
 
 await init();                                  // SIMD build where available
 const pipeline = Pipeline.fromJson(flowJson);  // the same JSON flow as in Rust

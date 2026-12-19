@@ -39,7 +39,7 @@ pub struct Inputs {
     pub limits_json: String,
     /// `docs/open-items.md`.
     pub open_items: String,
-    /// `crates/sdrk-wasm/pkg-template/package.json`.
+    /// `crates/sdrk-js/pkg-template/package.json`.
     pub package_json: String,
     /// Every tracked text file outside the records, lock files and test fixtures: `(path, text)`.
     pub files: Vec<(String, String)>,
@@ -222,7 +222,7 @@ fn version_problems(inputs: &Inputs, version: &str, problems: &mut Vec<String>) 
     }
     if !inputs.package_json.contains("\"version\": \"__VERSION__\"") {
         problems.push(
-            "crates/sdrk-wasm/pkg-template/package.json must keep `\"version\": \"__VERSION__\"`"
+            "crates/sdrk-js/pkg-template/package.json must keep `\"version\": \"__VERSION__\"`"
                 .into(),
         );
     }
@@ -320,7 +320,7 @@ impl Inputs {
                 .is_file(),
             limits_json: read("benches/limits.json")?,
             open_items: read("docs/open-items.md")?,
-            package_json: read("crates/sdrk-wasm/pkg-template/package.json")?,
+            package_json: read("crates/sdrk-js/pkg-template/package.json")?,
             files,
         })
     }
@@ -391,7 +391,7 @@ mod tests {
             release_notes: true,
             limits_json: LIMITS.into(),
             open_items: "| Milestone | Item |\n| --- | --- |\n| #20 | I20-1: FIR scalars |\n".into(),
-            package_json: "{\n  \"name\": \"sdrk-wasm\",\n  \"version\": \"__VERSION__\"\n}\n".into(),
+            package_json: "{\n  \"name\": \"sdrk\",\n  \"version\": \"__VERSION__\"\n}\n".into(),
             files: vec![("README.md".into(), "The workspace version is 0.1.0.\n".into())],
         }
     }

@@ -17,7 +17,7 @@ mod common;
 use common::{
     FM_RECEIVER, PUSH_SAMPLES, SIGNAL_SECONDS, audio_sinad, fixture, fm_rx_cu8, sha256_hex,
 };
-use sdrk_wasm::engine::{Engine, Lanes};
+use sdrk_js::engine::{Engine, Lanes};
 
 /// Pushes the CU8 signal through `fm_receiver.json` and returns the audio.
 fn receive(cu8: &[u8]) -> Vec<f32> {

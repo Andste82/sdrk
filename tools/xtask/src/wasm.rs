@@ -1,5 +1,5 @@
 //! `cargo xtask wasm-pkg` and `cargo xtask wasm-test`: the WebAssembly package of
-//! `crates/sdrk-wasm` and its tests.
+//! `crates/sdrk-js` and its tests.
 //!
 //! No `wasm-pack` (its upstream organisation was archived): the package is built by calling
 //! `cargo build --target wasm32-unknown-unknown --release` and `wasm-bindgen --target web`
@@ -31,7 +31,7 @@ pub struct Variant {
     pub name: &'static str,
     /// Value of `RUSTFLAGS`.
     pub rustflags: &'static str,
-    /// Cargo features of `sdrk-wasm`.
+    /// Cargo features of `sdrk-js`.
     pub features: &'static [&'static str],
 }
 
@@ -65,7 +65,7 @@ pub fn variants(relaxed: bool) -> Vec<Variant> {
     all
 }
 
-/// The version `x.y.z` of the line `wasm-bindgen = "=x.y.z"` in the manifest of `sdrk-wasm`.
+/// The version `x.y.z` of the line `wasm-bindgen = "=x.y.z"` in the manifest of `sdrk-js`.
 pub fn pinned_bindgen_version(manifest: &str) -> Option<String> {
     manifest.lines().find_map(|line| {
         let rest = line.trim().strip_prefix("wasm-bindgen")?.trim_start();
@@ -102,11 +102,10 @@ pub fn workspace_version(manifest: &str) -> Option<String> {
 
 /// Fails if `wasm-bindgen-cli` differs from the pinned library version.
 fn check_bindgen_version(root: &Path) -> anyhow::Result<()> {
-    let manifest =
-        std::fs::read_to_string(root.join("crates").join("sdrk-wasm").join("Cargo.toml"))
-            .context("cannot read crates/sdrk-wasm/Cargo.toml")?;
+    let manifest = std::fs::read_to_string(root.join("crates").join("sdrk-js").join("Cargo.toml"))
+        .context("cannot read crates/sdrk-js/Cargo.toml")?;
     let pinned = pinned_bindgen_version(&manifest)
-        .context("crates/sdrk-wasm/Cargo.toml must pin wasm-bindgen as `=x.y.z`")?;
+        .context("crates/sdrk-js/Cargo.toml must pin wasm-bindgen as `=x.y.z`")?;
     let output = Command::new("wasm-bindgen")
         .arg("--version")
         .output()
@@ -161,7 +160,7 @@ pub fn tarball_dir(root: &Path) -> PathBuf {
     root.join("target").join("wasm-pkg-tgz")
 }
 
-/// Builds the module of `variant` with cargo; returns the path of `sdrk_wasm.wasm`.
+/// Builds the module of `variant` with cargo; returns the path of `sdrk_js.wasm`.
 fn cargo_build(root: &Path, variant: Variant) -> anyhow::Result<Option<PathBuf>> {
     let target_dir = root
         .join("target")
@@ -172,7 +171,7 @@ fn cargo_build(root: &Path, variant: Variant) -> anyhow::Result<Option<PathBuf>>
         .args([
             "build",
             "-p",
-            "sdrk-wasm",
+            "sdrk-js",
             "--release",
             "--target",
             WASM_TARGET,
@@ -183,7 +182,7 @@ fn cargo_build(root: &Path, variant: Variant) -> anyhow::Result<Option<PathBuf>>
     if !variant.features.is_empty() {
         build.arg("--features").arg(variant.features.join(","));
     }
-    let label = format!("cargo build -p sdrk-wasm --release ({})", variant.name);
+    let label = format!("cargo build -p sdrk-js --release ({})", variant.name);
     if !run(&label, &mut build, root)? {
         return Ok(None);
     }
@@ -191,7 +190,7 @@ fn cargo_build(root: &Path, variant: Variant) -> anyhow::Result<Option<PathBuf>>
         target_dir
             .join(WASM_TARGET)
             .join("release")
-            .join("sdrk_wasm.wasm"),
+            .join("sdrk_js.wasm"),
     ))
 }
 
@@ -257,7 +256,7 @@ fn build_variant(root: &Path, variant: Variant, out: &Path, wanted: bool) -> any
     reason = "std::process::Command and the Windows file system calls are large; xtask is a host tool"
 )]
 fn copy_template(root: &Path, out: &Path) -> anyhow::Result<()> {
-    let template = root.join("crates").join("sdrk-wasm").join("pkg-template");
+    let template = root.join("crates").join("sdrk-js").join("pkg-template");
     let version = workspace_version(&std::fs::read_to_string(root.join("Cargo.toml"))?)
         .context("no version in [workspace.package]")?;
     for entry in std::fs::read_dir(&template)
@@ -403,7 +402,7 @@ pub fn variant_named(name: &str) -> Option<Variant> {
     [SIMD, SCALAR, RELAXED].into_iter().find(|v| v.name == name)
 }
 
-/// `wasm-test`: runs `tests/wasm.rs` of `sdrk-wasm` under `wasm-bindgen-test-runner`.
+/// `wasm-test`: runs `tests/wasm.rs` of `sdrk-js` under `wasm-bindgen-test-runner`.
 ///
 /// # Errors
 /// Fails on bad arguments or if a tool cannot be run.
@@ -436,7 +435,7 @@ pub fn wasm_test(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
         cmd.args([
             "test",
             "-p",
-            "sdrk-wasm",
+            "sdrk-js",
             "--release",
             "--test",
             "wasm",

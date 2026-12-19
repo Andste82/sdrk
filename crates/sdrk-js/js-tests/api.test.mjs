@@ -18,7 +18,7 @@ async function api() {
 test("version() and schema()", async () => {
   const { version, schema } = await api();
   const { module } = await installedPackage();
-  const pkg = JSON.parse(readFileSync(join((await installedPackage()).dir, "node_modules", "sdrk-wasm", "package.json"), "utf8"));
+  const pkg = JSON.parse(readFileSync(join((await installedPackage()).dir, "node_modules", "sdrk", "package.json"), "utf8"));
   assert.equal(version(), pkg.version);
   const parsed = JSON.parse(schema());
   assert.match(parsed.$schema, /json-schema\.org/);
@@ -197,7 +197,7 @@ test("a Q15 flow takes and gives Int16Array with interleaved complex samples", a
 test("index.d.ts declares every export and every method", async () => {
   const { module, dir } = await installedPackage();
   const api = await module.init();
-  const text = readFileSync(join(dir, "node_modules", "sdrk-wasm", "index.d.ts"), "utf8");
+  const text = readFileSync(join(dir, "node_modules", "sdrk", "index.d.ts"), "utf8");
   for (const name of Object.keys(module)) {
     assert.match(text, new RegExp(`export (declare )?(class|function|const|type|interface) ${name}\\b|export \\{[^}]*\\b${name}\\b`), `export ${name}`);
   }

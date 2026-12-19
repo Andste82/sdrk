@@ -1,5 +1,5 @@
 [package]
-name = "sdrk-wasm"
+name = "sdrk-js"
 description = "SDRk WebAssembly bindings: the pipeline API for JavaScript (browsers and Node)."
 version.workspace = true
 edition.workspace = true

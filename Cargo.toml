@@ -11,7 +11,7 @@ members = [
     "crates/sdrk-io-files",
     "crates/sdrk-io-rtlsdr",
     "crates/sdrk-io-hackrf",
-    "crates/sdrk-wasm",
+    "crates/sdrk-js",
     "examples/fm-receiver",
     "examples/fm-transmitter",
     "tests/system",

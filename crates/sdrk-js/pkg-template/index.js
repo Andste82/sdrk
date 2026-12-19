@@ -1,6 +1,6 @@
 // Loader of the SDRk WebAssembly package.
 //
-//   import { init, Pipeline, FlowBuilder } from "sdrk-wasm";
+//   import { init, Pipeline, FlowBuilder } from "sdrk";
 //   await init();                       // picks the SIMD128 build where the engine has it
 //   const pipeline = Pipeline.fromJson(flowJson);
 //

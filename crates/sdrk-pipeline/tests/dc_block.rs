@@ -19,8 +19,8 @@ mod common;
 
 use sdrk_blocks::{Block, DcBlockConfig, DcBlockRealBlock};
 use sdrk_kernels::{Delay, Q15, Rate};
+use sdrk_pipeline::VecStorage;
 use sdrk_pipeline::{BuildOptions, InputData, Registry};
-use sdrk_testkit::VecStorage;
 use serde_json::json;
 
 use common::{build, same_audio};

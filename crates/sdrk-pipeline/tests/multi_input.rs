@@ -30,7 +30,7 @@ use sdrk_pipeline::{
     BuildOptions, DiagCode, EventKind, InputData, Pipeline, PipelineSpec, PullError, PullSource,
     Registry, split_by_groups,
 };
-use sdrk_testkit::e2e_stereo::{StereoSignal, StereoSource};
+use sdrk_suite::e2e_stereo::{StereoSignal, StereoSource};
 use sdrk_testkit::{ChunkPlan, Pcg32};
 use serde_json::{Value, json};
 

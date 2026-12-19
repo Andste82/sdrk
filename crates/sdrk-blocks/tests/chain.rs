@@ -21,6 +21,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{Aligned, rate, signal};
 use sdrk_blocks::{
     ArenaStorage, Block, BlockDescription, BlockTiming, Chain, ChainEnd, ConvertBlock,
@@ -29,7 +30,7 @@ use sdrk_blocks::{
     SpectrumBlock, SpectrumConfig, StreamElem, Two, chain,
 };
 use sdrk_kernels::{C32, CQ15, Delay, Progress, Rate, Ratio, RatioKind};
-use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
+use sdrk_testkit::{ChunkPlan, Pcg32};
 
 type Vs = VecStorage;
 

@@ -3,7 +3,7 @@
 //! The input is the reference signal re-synthesized by `sdrk_testkit::rds::RdsReference` (the
 //! Rust model of `tests/golden/sdrk_golden/cases/rds.py`, cross-checked against the committed
 //! case `rds/reference_short`, D663) with complex white Gaussian noise from
-//! `sdrk_testkit::channel::Awgn`, rounded to `cs16` at 480 kHz and pushed in pieces of 4096
+//! `sdrk_testkit::impair::Awgn`, rounded to `cs16` at 480 kHz and pushed in pieces of 4096
 //! samples. The SNR is per sample over the 480 kHz band, `0.25 / (2 sigma^2)` (D666).
 //!
 //! What is measured (D681 to D683):
@@ -47,7 +47,7 @@ use num_complex::Complex64;
 use sdrk_kernels::{C32, Rate};
 use sdrk_pipeline::{BuildOptions, InputData, Packet, PacketFlags, Pipeline, Registry};
 use sdrk_proto::rds::{Group, RdsState};
-use sdrk_testkit::channel::{Awgn, ChannelChain, ClockDrift, FrequencyOffset, Impairment};
+use sdrk_testkit::impair::{Awgn, ChannelChain, ClockDrift, FrequencyOffset, Impairment};
 use sdrk_testkit::meters::MultitoneAccumulator;
 use sdrk_testkit::rds::{RDS_LEVEL, RF_RATE_HZ, RdsReference, TABLE_LEN, carousel_group, to_cs16};
 use serde_json::Value;

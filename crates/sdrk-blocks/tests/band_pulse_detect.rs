@@ -47,6 +47,9 @@
     clippy::type_complexity
 )]
 
+mod common;
+
+use common::VecStorage;
 use sdrk_blocks::{
     BAND_PULSE_WARMUP, BandPulseDetectBlock, BandPulseDetectConfig, Block, ChannelizeBlock,
     ChannelizeConfig, DdcBlock, DdcConfig, Error, LanesMut, LanesRef, Packet, ParamValue,
@@ -55,7 +58,7 @@ use sdrk_blocks::{
 use sdrk_kernels::{C32, Delay, Rate, Ratio, RatioKind};
 use sdrk_proto::pulses::{self, Assembler, CONTINUED, Header, Modulation, Pair};
 use sdrk_testkit::ism::{Coding, Interferer, Level, Placed, Scene, Transmission};
-use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
+use sdrk_testkit::{ChunkPlan, Pcg32};
 
 const SEED_FREQUENCIES: u64 = 629;
 const SEED_CHUNKS: u64 = 635;

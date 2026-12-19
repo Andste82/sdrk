@@ -22,6 +22,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_exact_storage, rate};
 use num_complex::Complex64;
 use sdrk_blocks::{Block, CorrelateBlock, CorrelateConfig, Error, ParamValue, correlate_fft_size};
@@ -29,8 +30,8 @@ use sdrk_core::kernels::fft::FftPlan;
 use sdrk_core::kernels::xcorr::{XcorrFft, XcorrFftState};
 use sdrk_kernels::{C32, Delay, Ratio, RatioKind, Sdrk};
 use sdrk_proto::prbs::{Poly, Prbs};
-use sdrk_testkit::channel::{Awgn, Impairment};
-use sdrk_testkit::{Pcg32, VecStorage};
+use sdrk_testkit::Pcg32;
+use sdrk_testkit::impair::{Awgn, Impairment};
 
 /// Seed of the signals, the chunk plans and the noise (M50 range 700 to 709; test 7 of the
 /// block takes 706).

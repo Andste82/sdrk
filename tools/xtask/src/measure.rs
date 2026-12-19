@@ -7,7 +7,7 @@
 //! ([`crate::bench::KERNELS`]) and the golden cases of
 //! `tests/golden/vectors/biquad_real`; `biquad` also selects those of `biquad_real`.
 //!
-//! - **Golden cases:** the golden tests of `sdrk-testkit` run with the report of
+//! - **Golden cases:** the golden tests of `sdrk-suite` run with the report of
 //!   `sdrk_testkit::golden::assert_matches`; per case the contract floor, the measured SNR (the
 //!   lowest of all comparisons of the case), the achievable optimum (the expected values rounded
 //!   once to the output format: the sample type, or for a block-floating-point `CQ15` output a
@@ -408,7 +408,7 @@ pub fn golden_table(cases: &[GoldenCase]) -> String {
     s
 }
 
-/// Runs the golden tests of `sdrk-testkit` with the report written to `report`.
+/// Runs the golden tests of `sdrk-suite` with the report written to `report`.
 fn run_golden(root: &Path, report: &Path) -> anyhow::Result<String> {
     match std::fs::remove_file(report) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
@@ -416,13 +416,13 @@ fn run_golden(root: &Path, report: &Path) -> anyhow::Result<String> {
         }
         _ => {}
     }
-    println!("==> golden tests of sdrk-testkit (run-time detection of the host's level)");
+    println!("==> golden tests of sdrk-suite (run-time detection of the host's level)");
     let out = Command::new(std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into()))
         .args([
             "test",
             "-q",
             "-p",
-            "sdrk-testkit",
+            "sdrk-suite",
             "--features",
             "std",
             "--test",
@@ -1029,7 +1029,7 @@ fn measure_golden(root: &Path, report: &Path, golden: &[String]) -> anyhow::Resu
     );
     table.push_str(&golden_table(&cases));
     let doc = json!({
-        "build": "host, run-time detection of the level (cargo test -p sdrk-testkit --features std)",
+        "build": "host, run-time detection of the level (cargo test -p sdrk-suite --features std)",
         "cases": cases.iter().map(|c| json!({
             "case": c.case,
             "type": c.sample_type,

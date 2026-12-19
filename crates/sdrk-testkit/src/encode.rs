@@ -17,7 +17,7 @@
 use num_complex::Complex64;
 use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat};
 
-use crate::suite::Failure;
+use crate::failure::Failure;
 
 const CASE: &str = "encode";
 

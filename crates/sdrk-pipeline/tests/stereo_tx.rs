@@ -25,9 +25,10 @@ use sdrk_blocks::{
     Block, FmStereoModBlock, FmStereoModConfig, PreemphLimitBlock, PreemphLimitConfig,
 };
 use sdrk_kernels::{C32, Delay, Rate};
+use sdrk_pipeline::VecStorage;
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Pipeline, PullError, PullSource, Registry};
+use sdrk_testkit::Pcg32;
 use sdrk_testkit::meters::MultitoneAccumulator;
-use sdrk_testkit::{Pcg32, VecStorage};
 use serde_json::{Value, json};
 
 use common::{bits, build, flow};

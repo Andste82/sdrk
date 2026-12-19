@@ -21,6 +21,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_exact_storage, plans, rate, real_signal, run_block, signal};
 use num_complex::Complex64;
 use sdrk_blocks::design::{BiquadResponse, biquad_coefs};
@@ -37,8 +38,8 @@ use sdrk_core::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
 use sdrk_core::kernels::mix::{Nco, Oscillate};
 use sdrk_core::kernels::stereo::{StereoMatrix, StereoPll, StereoPllState};
 use sdrk_kernels::{C32, CQ15, ComplexSample, Q15, Sdrk};
+use sdrk_testkit::ChunkPlan;
 use sdrk_testkit::fm::{fm_multitone_baseband, stereo_mpx_tones};
-use sdrk_testkit::{ChunkPlan, VecStorage};
 
 fn bytes<T: StreamElem>(v: &[T]) -> &[u8] {
     bytemuck::cast_slice(v)

@@ -19,6 +19,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_exact_storage, rate, run_block, signal};
 use num_complex::Complex64;
 use sdrk_blocks::{
@@ -29,7 +30,7 @@ use sdrk_core::kernels::decim::{ResampleReal, ResampleRealState};
 use sdrk_core::kernels::demod::{DcBlockReal, DcBlockRealState};
 use sdrk_core::kernels::spectrum::Mag;
 use sdrk_kernels::{C32, CQ15, ComplexSample, Ratio, RatioKind, RealSample, Sample, Sdrk};
-use sdrk_testkit::{ChunkPlan, VecStorage};
+use sdrk_testkit::ChunkPlan;
 
 const FS: u64 = 48_000;
 

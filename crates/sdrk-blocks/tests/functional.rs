@@ -25,6 +25,7 @@ mod common;
 
 use std::f64::consts::TAU;
 
+use common::VecStorage;
 use common::{arg, norm, rate, run_block, run_frames};
 use num_complex::Complex64;
 use sdrk_blocks::{
@@ -41,7 +42,6 @@ use sdrk_core::kernels::{
     modulate::FmMod,
 };
 use sdrk_kernels::{C32, CQ15, ComplexSample, Q15, RealSample, Sdrk};
-use sdrk_testkit::VecStorage;
 use sdrk_testkit::meters::{ToneMeter, sinad_db};
 
 fn tone<T: ComplexSample>(n: usize, freq_hz: f64, rate_hz: f64, amp: f64) -> Vec<T> {

@@ -27,6 +27,7 @@ mod common;
 
 use std::collections::VecDeque;
 
+use common::VecStorage;
 use common::{Aligned, check_exact_storage, rate, same_bits, twenty_plans};
 use num_complex::Complex64;
 use sdrk_blocks::{
@@ -39,7 +40,7 @@ use sdrk_kernels::{C32, CQ15, Delay, Q15, Ratio, RatioKind, Sdrk};
 use sdrk_proto::rds::RAW_QUEUE;
 use sdrk_testkit::golden::{self, Array, Tolerance};
 use sdrk_testkit::rds::{OFFSET_WORDS, checkword, data_bit};
-use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
+use sdrk_testkit::{ChunkPlan, Pcg32};
 
 /// Seed of the spectrum test (test 2).
 const SPECTRUM_SEED: u64 = 582;

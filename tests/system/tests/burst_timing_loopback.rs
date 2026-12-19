@@ -22,10 +22,10 @@
 use num_complex::Complex64;
 use sdrk_io::RxStream;
 use sdrk_io::{BlockFlags, BlockMeta, Rate, TxStream, formats};
+use sdrk_io_virtual::loopback::{Loopback, LoopbackParams};
 use sdrk_kernels::C32;
 use sdrk_pipeline::{EdgeSpec, FormatName, InputData, OutputSpec, OutputType};
 use sdrk_system_tests::{IF_RATE, build, drain_events, encode_bytes, flow, set_input_format};
-use sdrk_testkit::channel::{Loopback, LoopbackParams};
 
 const T0_NS: i64 = 1_700_000_000_000_000_000;
 const DELAY_SAMPLES: f64 = 1234.37;

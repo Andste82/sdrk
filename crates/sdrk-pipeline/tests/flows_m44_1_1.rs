@@ -24,8 +24,8 @@ mod common;
 
 use sdrk_kernels::C32;
 use sdrk_pipeline::{BuildOptions, InputData, PipelineSpec, Registry};
+use sdrk_suite::baseline::{self, Baseline, Digest};
 use sdrk_testkit::Pcg32;
-use sdrk_testkit::baseline::{self, Baseline, Digest};
 use serde_json::{Map, Value, json};
 
 use common::{flow, workspace_file};

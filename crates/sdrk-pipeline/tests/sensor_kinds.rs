@@ -33,13 +33,14 @@ use sdrk_blocks::{
 };
 use sdrk_io::{BlockMeta, SampleIndex};
 use sdrk_kernels::{C32, Rate};
+use sdrk_pipeline::VecStorage;
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Pipeline, Registry, Report};
 use sdrk_proto::PacketFlags;
 use sdrk_proto::pulses::{self, Header, Modulation, Pair};
 use sdrk_proto::sensors;
+use sdrk_testkit::ChunkPlan;
 use sdrk_testkit::ism::{Coding, Placed, Scene, Transmission};
 use sdrk_testkit::rng::Pcg32;
-use sdrk_testkit::{ChunkPlan, VecStorage};
 use serde_json::{Value, json};
 
 /// The seed of the chunk plans (test 6 of M46).

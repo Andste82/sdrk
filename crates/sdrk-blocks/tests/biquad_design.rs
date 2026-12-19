@@ -1,5 +1,5 @@
 //! The biquad design functions: closed forms, the Butterworth gain at the cutoff, and the
-//! error cases (the `SciPy` comparison is a golden test in `sdrk-testkit`).
+//! error cases (the `SciPy` comparison is a golden test in `sdrk-suite`).
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,

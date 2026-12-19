@@ -24,8 +24,9 @@ use sdrk_blocks::{
     RdsEncodeBlock, RdsEncodeConfig,
 };
 use sdrk_kernels::{C32, Delay, Rate};
+use sdrk_pipeline::VecStorage;
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Registry};
-use sdrk_testkit::{Pcg32, VecStorage};
+use sdrk_testkit::Pcg32;
 use serde_json::{Value, json};
 
 use common::{bits, build};

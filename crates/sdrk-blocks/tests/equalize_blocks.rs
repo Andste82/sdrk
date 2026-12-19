@@ -17,6 +17,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_block, check_exact_storage, rate, run_block, same_bits};
 use sdrk_blocks::SymbolMapConstellation;
 use sdrk_blocks::{
@@ -25,7 +26,7 @@ use sdrk_blocks::{
 };
 use sdrk_core::kernels::equalize::{EqParams, Equalize, EqualizeState};
 use sdrk_kernels::{C32, Delay, Ratio, RatioKind, Sdrk};
-use sdrk_testkit::{Pcg32, VecStorage};
+use sdrk_testkit::Pcg32;
 
 type A<'a> = ArenaStorage<'a>;
 

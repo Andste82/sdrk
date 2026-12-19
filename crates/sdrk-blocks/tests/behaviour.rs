@@ -23,6 +23,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{plans, rate, real_signal, run_block, run_frames, signal};
 use sdrk_blocks::{
     Block, BlockSample, ConvertBlock, ConvertConfig, ConvertOutBlock, ConvertOutConfig,
@@ -42,7 +43,6 @@ use sdrk_core::kernels::{
 };
 use sdrk_io::formats;
 use sdrk_kernels::{C32, CQ15, Q15, Sdrk};
-use sdrk_testkit::VecStorage;
 
 fn same_bits<T: bytemuck::Pod>(a: &[T], b: &[T]) -> bool {
     bytemuck::cast_slice::<T, u8>(a) == bytemuck::cast_slice::<T, u8>(b)

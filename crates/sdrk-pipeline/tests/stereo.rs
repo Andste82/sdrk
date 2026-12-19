@@ -30,7 +30,7 @@ use sdrk_blocks::{
 use sdrk_io::formats;
 use sdrk_kernels::{C32, CQ15, Delay, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Pipeline, Registry, VecStorage};
-use sdrk_testkit::e2e_stereo::{StereoSignal, StereoSource};
+use sdrk_suite::e2e_stereo::{StereoSignal, StereoSource};
 use sdrk_testkit::meters::MultitoneAccumulator;
 use serde_json::{Value, json};
 
@@ -289,7 +289,7 @@ fn separation(audio: &[C32], skip: usize, rate: f64) -> (f64, f64, f64, f64) {
 
 #[test]
 fn the_flow_receives_the_stereo_signal_like_the_hand_wired_blocks() {
-    let samples = 600_000; // 0.25 s; the full thresholds are measured by the testkit
+    let samples = 600_000; // 0.25 s; the full thresholds are measured by the suite
     let doc = stereo_flow();
     let report = validate(&doc);
     assert!(report.is_ok(), "{}", report.to_json());

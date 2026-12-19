@@ -1,4 +1,4 @@
-# The testkit suite on a RISC-V rv32imac in QEMU (machine virt), nightly.
+# The suite on a RISC-V rv32imac in QEMU (machine virt), nightly.
 [package]
 name = "sdrk-target-qemu-riscv32"
 description = "SDRk on-target suite for QEMU virt (RISC-V rv32imac)."
@@ -17,7 +17,7 @@ layer = "app"
 
 [dependencies]
 sdrk-target-common = { path = "../common" }
-sdrk-testkit = { path = "../../crates/sdrk-testkit" }
+sdrk-suite = { path = "../../tests/suite" }
 sdrk-blocks = { path = "../../crates/sdrk-blocks" }
 
 riscv-rt = { version = "0.18.0", features = ["single-hart"] }

@@ -20,6 +20,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_exact_storage, norm, rate, run_block, same_bits, twenty_plans};
 use num_complex::Complex64;
 use sdrk_blocks::{
@@ -30,8 +31,8 @@ use sdrk_core::kernels::filter::Fir;
 use sdrk_core::kernels::math::Interleave;
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_kernels::{C32, CQ15, Q15, Ratio, RatioKind, RealSample, Sample, Sdrk};
+use sdrk_testkit::Pcg32;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
-use sdrk_testkit::{Pcg32, VecStorage};
 
 type A<'a> = ArenaStorage<'a>;
 

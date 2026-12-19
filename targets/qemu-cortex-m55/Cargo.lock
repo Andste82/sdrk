@@ -249,6 +249,18 @@ name = "sdrk-io"
 version = "0.1.0"
 
 [[package]]
+name = "sdrk-io-virtual"
+version = "0.1.0"
+dependencies = [
+ "heapless",
+ "libm",
+ "num-complex",
+ "sdrk-core",
+ "sdrk-io",
+ "sdrk-testkit",
+]
+
+[[package]]
 name = "sdrk-kernels"
 version = "0.1.0"
 dependencies = [
@@ -278,9 +290,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdrk-suite"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "libm",
+ "num-complex",
+ "sdrk-blocks",
+ "sdrk-core",
+ "sdrk-io",
+ "sdrk-io-virtual",
+ "sdrk-kernels",
+ "sdrk-testkit",
+]
+
+[[package]]
 name = "sdrk-target-common"
 version = "0.1.0"
 dependencies = [
+ "sdrk-suite",
  "sdrk-testkit",
 ]
 
@@ -292,8 +320,8 @@ dependencies = [
  "cortex-m-rt",
  "cortex-m-semihosting",
  "sdrk-blocks",
+ "sdrk-suite",
  "sdrk-target-common",
- "sdrk-testkit",
 ]
 
 [[package]]
@@ -304,10 +332,8 @@ dependencies = [
  "heapless",
  "libm",
  "num-complex",
- "sdrk-blocks",
  "sdrk-core",
  "sdrk-io",
- "sdrk-kernels",
  "sdrk-proto",
 ]
 

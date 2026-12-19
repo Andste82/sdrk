@@ -21,6 +21,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{plans, rate, run_block};
 use num_complex::Complex64;
 use sdrk_blocks::design::{BiquadResponse, biquad_coefs};
@@ -34,9 +35,9 @@ use sdrk_core::kernels::decim::{FirDecimState, FirDecimate};
 use sdrk_core::kernels::demod::{QuadDemod, QuadDemodState};
 use sdrk_core::kernels::stereo::{StereoMatrix, StereoPll, StereoPllState};
 use sdrk_kernels::{C32, CQ15, ComplexSample, Ratio, RatioKind, Sdrk};
+use sdrk_testkit::ChunkPlan;
 use sdrk_testkit::fm::{fm_multitone_baseband, stereo_mpx_tones};
 use sdrk_testkit::meters::MultitoneAccumulator;
-use sdrk_testkit::{ChunkPlan, VecStorage};
 
 const FS: u64 = 480_000;
 

@@ -12,7 +12,7 @@
 use bytemuck::Pod;
 use core::mem::{align_of, size_of};
 
-use crate::suite::Failure;
+use crate::failure::Failure;
 
 /// Bump allocator over a caller buffer.
 ///

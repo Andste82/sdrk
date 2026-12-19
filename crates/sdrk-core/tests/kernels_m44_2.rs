@@ -6,7 +6,7 @@
 //! feature `reference` the `Reference` against the `f64` definition and the scalar against
 //! that optimum. The points, the decision at every boundary, `R2` and the rotation map of every
 //! symbol are tested in the unit tests of `kernels::constellation`; the bit identity of 16-QAM
-//! and 64-QAM with M44 in the baselines of `sdrk-testkit` (`qam_kernels_baseline_m44_2`). Seed
+//! and 64-QAM with M44 in the baselines of `sdrk-suite` (`qam_kernels_baseline_m44_2`). Seed
 //! 820 of M44.2 (streams 0 and up).
 
 #![allow(

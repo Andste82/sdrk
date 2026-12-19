@@ -11,7 +11,7 @@
 //! random on the air, on which the blind equalizer of 256-QAM converges (without it, it does not:
 //! D1523). The `cs16` samples go through `Multipath::mild` (at 40 samples per symbol), a carrier
 //! offset of 1 kHz (0.04 cycles per symbol at 25 kBd) and white Gaussian noise at [`EBN0_DB`]
-//! (all from `sdrk_testkit::channel`), then are scaled and rounded to the `cs16` input of the
+//! (all from `sdrk_testkit::impair`), then are scaled and rounded to the `cs16` input of the
 //! receiver, on the seeds 834, 835 and 836 (payloads: stream 71 of the seed; noise: the `Awgn` of
 //! the seed). The receiver flow is equivariant to a rotation of its input by 90 degrees, and the
 //! descrambler runs over whole symbols so that the quarter turns pass through it (D1530): every
@@ -40,7 +40,7 @@ use sdrk_pipeline::{
 };
 use sdrk_proto::frame::rotation_of;
 use sdrk_testkit::Pcg32;
-use sdrk_testkit::channel::{Awgn, ChannelChain, FrequencyOffset, Impairment, Multipath};
+use sdrk_testkit::impair::{Awgn, ChannelChain, FrequencyOffset, Impairment, Multipath};
 
 use common::{build, flow};
 

@@ -23,9 +23,9 @@
 mod common;
 
 use common::Aligned;
+use common::VecStorage;
 use sdrk_blocks::{ARENA_ALIGN, AlignedBytes, ArenaStorage, Error, Storage};
 use sdrk_core::{C32, CQ15};
-use sdrk_testkit::VecStorage;
 
 #[test]
 fn the_arena_hands_out_zeroed_aligned_buffers_in_order() {

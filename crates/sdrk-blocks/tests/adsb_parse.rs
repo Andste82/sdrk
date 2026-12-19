@@ -11,12 +11,14 @@
     clippy::precedence
 )]
 
+mod common;
+
+use common::VecStorage;
 use sdrk_blocks::{
     ADSB_PARSE_AIRCRAFT, AdsbParseBlock, AdsbParseConfig, ArenaStorage, Block, Packet,
 };
 use sdrk_proto::PacketFlags;
 use sdrk_proto::crc::crc24_adsb;
-use sdrk_testkit::VecStorage;
 
 const IDENT: &str = "8D4840D6202CC371C32CE0576098";
 const EVEN: &str = "8D40621D58C382D690C8AC2863A7";

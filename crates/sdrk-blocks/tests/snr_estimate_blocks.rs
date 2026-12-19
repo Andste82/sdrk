@@ -18,6 +18,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{rate, run_block, twenty_plans};
 use num_complex::Complex64;
 use sdrk_blocks::{
@@ -26,8 +27,8 @@ use sdrk_blocks::{
 };
 use sdrk_core::kernels::constellation::Qam;
 use sdrk_kernels::C32;
-use sdrk_testkit::channel::{Impairment, Multipath};
-use sdrk_testkit::{Pcg32, VecStorage};
+use sdrk_testkit::Pcg32;
+use sdrk_testkit::impair::{Impairment, Multipath};
 
 /// The seed of test 1 (bias and spread).
 const SEED: u64 = 900;

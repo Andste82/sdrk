@@ -1,4 +1,4 @@
-# The testkit suite on a Cortex-M4F in QEMU (machine mps2-an386), every commit.
+# The suite on a Cortex-M4F in QEMU (machine mps2-an386), every commit.
 [package]
 name = "sdrk-target-qemu-cortex-m4"
 description = "SDRk on-target suite for QEMU mps2-an386 (Cortex-M4F)."
@@ -17,6 +17,7 @@ layer = "app"
 
 [dependencies]
 sdrk-target-common = { path = "../common" }
+sdrk-suite = { path = "../../tests/suite" }
 sdrk-testkit = { path = "../../crates/sdrk-testkit" }
 sdrk-blocks = { path = "../../crates/sdrk-blocks" }
 sdrk-kernels = { path = "../../crates/sdrk-kernels" }

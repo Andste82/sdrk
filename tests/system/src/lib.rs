@@ -20,11 +20,11 @@ use std::path::PathBuf;
 
 use num_complex::Complex64;
 use sdrk_io::{BlockMeta, RxStream, formats};
+use sdrk_io_virtual::loopback::LoopbackRx;
 use sdrk_pipeline::{
     BuildOptions, Event, FormatName, FormatSpec, InputData, Pipeline, PipelineSpec, Precision,
     PullError, PullSource, Registry, UnderrunPolicy,
 };
-use sdrk_testkit::channel::LoopbackRx;
 use sdrk_testkit::encode::{decode_reference, encode};
 use sdrk_testkit::fm::fm_baseband;
 

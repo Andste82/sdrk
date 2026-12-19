@@ -5,7 +5,7 @@
 //! output `rf` has its origin in `audio`, the encoder takes its clock from it).
 //!
 //! The loop (D768): the flow without `duc`, the FM signal (`c32`, amplitude 1) at 192 kHz, plus
-//! complex white Gaussian noise (`sdrk_testkit::channel::Awgn`; the SNR is per sample over the
+//! complex white Gaussian noise (`sdrk_testkit::impair::Awgn`; the SNR is per sample over the
 //! 192 kHz band, `1 / (2 sigma^2)`), into the receiver chain of `fm_rds_receiver` with its `ddc`
 //! replaced by a `resample` to 240 kHz: `quad_demod` -> `rds_demod` -> `rds_decode`, and
 //! `fm_stereo_demod` for the audio. The station name and the radiotext are pushed as packets
@@ -46,7 +46,7 @@ use sdrk_pipeline::{
 };
 use sdrk_proto::rds::{Carousel, Group, RdsState};
 use sdrk_testkit::Pcg32;
-use sdrk_testkit::channel::{Awgn, Impairment};
+use sdrk_testkit::impair::{Awgn, Impairment};
 use sdrk_testkit::meters::MultitoneAccumulator;
 use serde_json::{Value, json};
 

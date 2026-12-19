@@ -22,6 +22,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{
     check_block, check_block_with, rate, real_signal, run_block, same_bits, signal, twenty_plans,
 };
@@ -50,7 +51,7 @@ use sdrk_core::kernels::preemph_limit::{PreemphLimitStereo, PreemphLimitStereoSt
 use sdrk_core::kernels::stereo::{StereoEncode, StereoEncodeState};
 use sdrk_io::{SampleFormat, formats};
 use sdrk_kernels::{C32, CQ15, Q15, RealSample, Sample, SampleType, Sdrk};
-use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
+use sdrk_testkit::{ChunkPlan, Pcg32};
 
 /// Seed of the cut plans of M32 (seed table of docs/milestones/README.md).
 const SEED: u64 = 470;

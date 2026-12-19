@@ -14,7 +14,7 @@
 //! the idle preamble 0x55 did not (D1218: filler packets before I44-5; D1408, D1410). The
 //! `cs16` samples are read as complex samples, passed through `Multipath::mild` (at 40 samples
 //! per symbol), shifted by 1 kHz (0.04 cycles per symbol at 25 kBd) and given white Gaussian
-//! noise at Eb/N0 = 16 dB (all from `sdrk_testkit::channel`, seed 606), then scaled and rounded
+//! noise at Eb/N0 = 16 dB (all from `sdrk_testkit::impair`, seed 606), then scaled and rounded
 //! to the `cs16` input of the receiver.
 //!
 //! Coherent 16-QAM leaves a carrier phase ambiguity of 90 degrees, which `frame_decode` with
@@ -28,7 +28,7 @@
 //! test does not assert it, because a decision exactly on a boundary takes the upper level,
 //! D1202, which breaks the symmetry in rare cases).
 //!
-//! The baseline (M44.1 spec §5, test 5; `sdrk_testkit::baseline`, table `qam_loop` of
+//! The baseline (M44.1 spec §5, test 5; `sdrk_suite::baseline`, table `qam_loop` of
 //! `tests/baseline/m44_1`, recorded again in M44.2 from the flows with the scrambler, D1540, and
 //! the soft bits in M44.3 from the receiver flow with the `agc` at `reference_db` -3, D2423): the
 //! `cs16` bytes of the transmitter and the soft bits of the `qam_demod` node of the receiver flow
@@ -54,9 +54,9 @@ use sdrk_pipeline::{
     BuildOptions, InputData, Packet, PacketFlags, Pipeline, PullError, PullSource, Registry,
 };
 use sdrk_proto::frame::rotation_of;
+use sdrk_suite::baseline::{self, Baseline, Digest};
 use sdrk_testkit::Pcg32;
-use sdrk_testkit::baseline::{self, Baseline, Digest};
-use sdrk_testkit::channel::{Awgn, ChannelChain, FrequencyOffset, Impairment, Multipath};
+use sdrk_testkit::impair::{Awgn, ChannelChain, FrequencyOffset, Impairment, Multipath};
 
 use common::{build, flow};
 

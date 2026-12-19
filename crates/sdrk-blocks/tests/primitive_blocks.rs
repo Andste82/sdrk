@@ -21,6 +21,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{
     check_block, check_block_with, check_exact_storage, rate, real_signal, run_block, same_bits,
     signal, taps_for,
@@ -41,7 +42,6 @@ use sdrk_core::kernels::interp::{
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::kernels::spectrum::Mag;
 use sdrk_kernels::{C32, CQ15, Delay, Q15, Rate, Ratio, RatioKind, Sample, Sdrk};
-use sdrk_testkit::VecStorage;
 
 type A<'a> = ArenaStorage<'a>;
 

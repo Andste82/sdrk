@@ -32,8 +32,8 @@ use sdrk_blocks::design::halfband_len;
 use sdrk_io::formats;
 use sdrk_kernels::{Delay, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Pipeline, Registry};
-use sdrk_testkit::e2e::{AUDIO_HZ, DEVIATION_HZ};
-use sdrk_testkit::e2e_real::{REAL_IF_HZ, REAL_NOISE_SIGMA, REAL_RATE_HZ, REAL_SIGNAL_AMPLITUDE};
+use sdrk_suite::e2e::{AUDIO_HZ, DEVIATION_HZ};
+use sdrk_suite::e2e_real::{REAL_IF_HZ, REAL_NOISE_SIGMA, REAL_RATE_HZ, REAL_SIGNAL_AMPLITUDE};
 use sdrk_testkit::meters::sinad_db;
 use sdrk_testkit::{Pcg32, encode::encode, fm::fm_baseband};
 use serde_json::{Value, json};
@@ -222,7 +222,7 @@ fn a_real_stream_cannot_feed_a_complex_block() {
     );
 }
 
-/// RS16 bytes of the E2E-REAL signal (the same as the testkit case).
+/// RS16 bytes of the E2E-REAL signal (the same as the suite case).
 fn rs16_recording(samples: usize) -> Vec<u8> {
     let chunk = 1000usize;
     let mut rng = Pcg32::new(2300, 1);

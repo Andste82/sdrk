@@ -5,7 +5,7 @@
 //! `f32` samples; this equals the integer rules of the specification for every format
 //! (all intermediate values are exact in f64).
 
-use sdrk_device::{Align, Container, Endian, Layout, SampleFormat};
+use sdrk_io::{Align, Container, Endian, Layout, SampleFormat};
 
 use crate::Reference;
 use crate::error::{Error, Result};

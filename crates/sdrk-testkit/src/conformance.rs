@@ -16,9 +16,7 @@
 //! samples, never more than offered, makes progress, keeps format and rate and reports only
 //! well-formed statuses.
 
-use sdrk_device::{
-    BlockFlags, BlockMeta, RxStream, SampleFormat, SampleIndex, TimeAnchor, TxStream,
-};
+use sdrk_io::{BlockFlags, BlockMeta, RxStream, SampleFormat, SampleIndex, TimeAnchor, TxStream};
 
 use crate::suite::Failure;
 
@@ -68,7 +66,7 @@ fn granule_bytes(format: &SampleFormat) -> Option<usize> {
 ///
 /// ```
 /// use num_complex::Complex64;
-/// use sdrk_device::{formats, Rate};
+/// use sdrk_io::{formats, Rate};
 /// use sdrk_testkit::{conformance, ChunkPlan, ToneSource, VirtualRx};
 /// let mut scratch = [Complex64::new(0.0, 0.0); 64];
 /// let src = ToneSource { freq: 0.1, amp: 0.5, phase: 0.0 };
@@ -193,7 +191,7 @@ pub fn check_rx_with<S: RxStream>(
 /// to whole samples, at most [`MAX_BUF`]) of zeros.
 ///
 /// ```
-/// use sdrk_device::{formats, Rate};
+/// use sdrk_io::{formats, Rate};
 /// use sdrk_testkit::{conformance, VirtualTx};
 /// let mut storage = [0u8; 1024];
 /// let mut tx = VirtualTx::new(formats::CS16, Rate::hz(48_000)?, &mut storage, &[])?;

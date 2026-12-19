@@ -19,7 +19,7 @@ use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::num::q15_from_f64;
 use sdrk_core::{C32, CQ15, Progress, Q15, Sample};
-use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
+use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
 use sdrk_testkit::encode::{decode_reference, encode};
 use sdrk_testkit::{ChunkPlan, Pcg32, bit_exact, check_block_invariance};
 

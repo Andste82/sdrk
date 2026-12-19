@@ -8,7 +8,7 @@ use std::ops::Range;
 
 use sdrk::{C32, CQ15, Delay, Progress, Q15, Rate, Sample, SampleType};
 use sdrk_blocks::{FrameMeta, Packet, ParamValue, PortType};
-use sdrk_device::TimeAnchor;
+use sdrk_io::TimeAnchor;
 use serde_json::Value;
 
 use crate::error::{Error, Result};

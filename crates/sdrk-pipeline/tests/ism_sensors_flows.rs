@@ -29,7 +29,7 @@
 mod common;
 
 use num_complex::{Complex32, Complex64};
-use sdrk_device::formats;
+use sdrk_io::formats;
 use sdrk_pipeline::{InputData, Pipeline};
 use sdrk_proto::Packet;
 use sdrk_proto::pulses::{Header, Pair};

@@ -30,7 +30,7 @@ mod common;
 use num_complex::Complex64;
 use sdrk::{Delay, Rate};
 use sdrk_blocks::design::halfband_len;
-use sdrk_device::formats;
+use sdrk_io::formats;
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Pipeline, Registry};
 use sdrk_testkit::e2e::{AUDIO_HZ, DEVIATION_HZ};
 use sdrk_testkit::e2e_real::{REAL_IF_HZ, REAL_NOISE_SIGMA, REAL_RATE_HZ, REAL_SIGNAL_AMPLITUDE};

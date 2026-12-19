@@ -1,6 +1,6 @@
 //! Frequency mixing with a numerically controlled oscillator.
 
-use sdrk_device::Ratio;
+use sdrk_io::Ratio;
 
 use crate::error::{Error, Result};
 use crate::timing::{Delay, Rate, Timing};

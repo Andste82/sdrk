@@ -214,7 +214,7 @@ use num_complex::Complex64;
 use sdrk::Sdrk;
 use sdrk_core::kernels::basic::Scale;
 use sdrk_core::{C32, CQ15, ComplexSample, Progress, Q15, Reference, Scalar};
-use sdrk_device::{FullScale, SampleFormat, formats};
+use sdrk_io::{FullScale, SampleFormat, formats};
 
 use crate::arena::Arena;
 use crate::encode::{decode_reference, encode};
@@ -1375,7 +1375,7 @@ fn all_formats() -> [SampleFormat; 12] {
 
 /// Largest allowed round-trip error: half an LSB (f32 containers: rounding of f32).
 fn half_lsb(f: &SampleFormat) -> f64 {
-    if f.container() == sdrk_device::Container::F32 {
+    if f.container() == sdrk_io::Container::F32 {
         return 1e-7;
     }
     let fs = match f.full_scale() {
@@ -1399,7 +1399,7 @@ fn encode_decode_roundtrip_all_formats(arena: &mut Arena<'_>) -> Result<(), Fail
         *s = Complex64::new(re, im);
     }
     for (i, format) in all_formats().iter().enumerate() {
-        let real = format.layout() == sdrk_device::Layout::Real;
+        let real = format.layout() == sdrk_io::Layout::Real;
         let written = encode(format, samples, bytes)?;
         let used = bytes.get(..written).unwrap_or_default();
         let count = decode_reference(format, used, decoded)?;

@@ -13,7 +13,7 @@
 use sdrk_core::kernels::dot::{Dot, DotReal};
 use sdrk_core::num::{round_shift, sat16};
 use sdrk_core::{C32, CQ15, Error, Q15, Scalar};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 fn lcg(state: &mut u64) -> u32 {
     *state = state

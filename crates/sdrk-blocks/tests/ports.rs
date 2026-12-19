@@ -7,7 +7,7 @@ use sdrk_blocks::{
     Block, BlockDescription, BlockTiming, Error, Frame, FrameMeta, FrameOut, ParamValue, Ports,
     Result, StreamElem, Two,
 };
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 static DESC: BlockDescription = BlockDescription {
     kind: "test",

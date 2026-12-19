@@ -3,12 +3,12 @@
 
 #![allow(clippy::unwrap_used)]
 
-use sdrk_device::{
+use sdrk_hackrf::fake::{FakeBoard, FakeCall, FakeDriver};
+use sdrk_hackrf::{Driver, HackRf, StreamOptions, TransceiverMode};
+use sdrk_io::{
     BandwidthControl, BlockFlags, BlockMeta, Device, Direction, ErrorKind, GainControl, Rate,
     RateControl, RxStream, SdrkError, Tuner, TxStream, formats,
 };
-use sdrk_hackrf::fake::{FakeBoard, FakeCall, FakeDriver};
-use sdrk_hackrf::{Driver, HackRf, StreamOptions, TransceiverMode};
 use sdrk_testkit::conformance;
 use std::time::Duration;
 

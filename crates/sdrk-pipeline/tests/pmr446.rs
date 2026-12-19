@@ -35,7 +35,7 @@
 mod common;
 
 use num_complex::Complex64;
-use sdrk_device::formats;
+use sdrk_io::formats;
 use sdrk_pipeline::{BuildOptions, InputData, Pipeline, Registry};
 use sdrk_testkit::nfm::{Audio, ChannelScene, SceneChannel};
 use sdrk_testkit::{ChunkPlan, encode::encode, meters::sinad_db};

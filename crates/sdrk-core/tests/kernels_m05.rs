@@ -19,7 +19,7 @@ use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::timing::{Delay, RatioKind, Timing};
 use sdrk_core::{C32, CQ15, Error, Q15, Rate, Sample, Scalar};
-use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat, SdrkError, formats};
+use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat, SdrkError, formats};
 
 fn lcg(state: &mut u64) -> u32 {
     *state = state
@@ -289,7 +289,7 @@ fn convert_error_cases() {
         Err(Error::InvalidParameter(_))
     ));
     // Error classification.
-    assert_eq!(e.kind(), sdrk_device::ErrorKind::BufferTooSmall);
+    assert_eq!(e.kind(), sdrk_io::ErrorKind::BufferTooSmall);
     // Empty input is fine and a larger output only gets the decoded prefix.
     assert_eq!(Scalar.convert(&formats::CS16, &[], &mut out).unwrap(), 0);
     out = [C32::new(9.0, 9.0); 4];
@@ -353,7 +353,7 @@ fn nco_state_handling() {
     assert_eq!((nco.phase(), nco.increment()), (0, 3 << 30));
     assert_eq!(Nco::from_increment(7).increment(), 7);
     assert_eq!(Nco::default(), Nco::from_increment(0));
-    assert_eq!(nco.ratio(), sdrk_device::Ratio::ONE);
+    assert_eq!(nco.ratio(), sdrk_io::Ratio::ONE);
     assert_eq!(nco.ratio_kind(), RatioKind::Constant);
     assert_eq!(nco.group_delay(), Delay::ZERO);
 }
@@ -546,7 +546,7 @@ fn fir_state_validation() {
 #[test]
 fn fir_timing() {
     let s = FirState::<C32, _, _>::new([0.0f32; 64], [C32::ZERO; 63]).unwrap();
-    assert_eq!(s.ratio(), sdrk_device::Ratio::ONE);
+    assert_eq!(s.ratio(), sdrk_io::Ratio::ONE);
     assert_eq!(s.ratio_kind(), RatioKind::Constant);
     assert_eq!(s.group_delay(), Delay::new(63, 2).unwrap());
     assert_eq!(s.group_delay().as_f64(), 31.5);

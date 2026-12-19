@@ -2,7 +2,7 @@
 
 use core::fmt;
 
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 use crate::validate::Report;
 

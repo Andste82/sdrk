@@ -18,7 +18,7 @@
 
 use sdrk_core::kernels::costas::{Costas, CostasConstellation, CostasGains, CostasState};
 use sdrk_core::{C32, Delay, Error, Ratio, RatioKind, Scalar, Timing};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 #[allow(
     clippy::approx_constant,

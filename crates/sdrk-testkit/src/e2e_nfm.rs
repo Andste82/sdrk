@@ -39,7 +39,7 @@ use sdrk_core::kernels::demod::QuadDemod;
 use sdrk_core::kernels::fused::{Ddc, FmDemod};
 use sdrk_core::kernels::squelch::Squelch;
 use sdrk_core::{ComplexSample, Rate, RealSample};
-use sdrk_device::formats;
+use sdrk_io::formats;
 
 use crate::arena::{Arena, Carver};
 use crate::e2e::{CHUNK, E2eSample, IF_RATE_HZ};

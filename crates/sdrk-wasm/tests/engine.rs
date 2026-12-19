@@ -10,7 +10,7 @@
     clippy::large_stack_frames
 )]
 
-use sdrk_device::{BlockFlags, BlockMeta, SampleIndex, TimeAnchor, TimeSource};
+use sdrk_io::{BlockFlags, BlockMeta, SampleIndex, TimeAnchor, TimeSource};
 use sdrk_pipeline::ParamTime;
 use sdrk_wasm::engine::{
     Dtype, Dyn, Engine, Lanes, LanesMut, Layout, OutLayout, SourceBuf, WasmError, flags_from,

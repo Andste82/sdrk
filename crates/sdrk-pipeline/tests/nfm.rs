@@ -27,7 +27,7 @@
 mod common;
 
 use num_complex::Complex64;
-use sdrk_device::formats;
+use sdrk_io::formats;
 use sdrk_pipeline::{BuildOptions, InputData, Pipeline, Registry};
 use sdrk_testkit::{Pcg32, encode::encode, fm::fm_baseband, meters::sinad_db};
 use serde_json::json;

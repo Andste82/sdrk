@@ -3,7 +3,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 use sdrk_proto::frame::{Decoder, FrameBits, RotatingDecoder, Whitening};
 use sdrk_proto::whiten::Pn9;
 use sdrk_proto::{Error, MAX_PACKET_BYTES, Packet, PacketFlags, ProtoError};

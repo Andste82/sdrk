@@ -20,7 +20,7 @@
 
 use std::io::Cursor;
 
-use sdrk_device::{
+use sdrk_io::{
     BlockFlags, BlockMeta, ErrorKind, Rate, RxStream, SampleFormat, SampleIndex, SdrkError,
     TimeAnchor, TimeSource, TxStream, formats,
 };
@@ -69,7 +69,7 @@ fn errors_have_kinds_and_lowercase_messages() {
         Error::InvalidArgument("x".into()).kind(),
         ErrorKind::InvalidArgument
     );
-    let dev: Error = sdrk_device::Error::Overflow("x").into();
+    let dev: Error = sdrk_io::Error::Overflow("x").into();
     assert_eq!(dev.kind(), ErrorKind::OutOfRange);
     assert!(std::error::Error::source(&dev).is_some());
     assert!(std::error::Error::source(&io).is_none());

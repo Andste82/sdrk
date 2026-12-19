@@ -17,7 +17,7 @@
 mod common;
 
 use sdrk_blocks::PortType;
-use sdrk_device::BlockFlags;
+use sdrk_io::BlockFlags;
 use sdrk_pipeline::{
     BuildOptions, DiagCode, Error, InputData, Packet, PacketFlags, PipelineSpec, PortKind,
     PullError, PullSource, Registry, Report,
@@ -493,7 +493,7 @@ fn wrong_calls_on_packet_ports() {
         ),
         "{err}"
     );
-    let meta = sdrk_device::BlockMeta::default();
+    let meta = sdrk_io::BlockMeta::default();
     let err = p
         .push_with_meta("msg", InputData::Packets(&[]), &meta)
         .unwrap_err();

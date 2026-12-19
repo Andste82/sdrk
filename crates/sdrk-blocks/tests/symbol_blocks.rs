@@ -25,7 +25,7 @@ use sdrk_blocks::{
     SymbolDemapConstellation, SymbolSyncBlock, SymbolSyncConfig, Ted,
 };
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState};
-use sdrk_device::Rate;
+use sdrk_io::Rate;
 use sdrk_testkit::r#gen::{Psk, psk_test};
 use sdrk_testkit::{Pcg32, VecStorage};
 

@@ -20,7 +20,7 @@
 )]
 
 use num_complex::Complex64;
-use sdrk_device::formats;
+use sdrk_io::formats;
 use sdrk_pipeline::{EdgeSpec, FormatName, InputData, NodeSpec, OutputSpec, OutputType};
 use sdrk_system_tests::{AUDIO_RATE, build, encode_bytes, flow, fm_station, set_input_format};
 use sdrk_testkit::meters::{ToneMeter, sinad_db};

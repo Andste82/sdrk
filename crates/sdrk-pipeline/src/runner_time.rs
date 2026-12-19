@@ -2,7 +2,7 @@
 
 use sdrk::Delay;
 use sdrk_blocks::{Mutability, ParamValue, PortType};
-use sdrk_device::{BlockFlags, BlockMeta, Rate, SampleIndex, TimeAnchor};
+use sdrk_io::{BlockFlags, BlockMeta, Rate, SampleIndex, TimeAnchor};
 use serde_json::Value;
 
 use crate::error::{Error, Result};
@@ -262,7 +262,7 @@ impl Pipeline {
     /// its arrival.
     ///
     /// ```
-    /// use sdrk_device::{BlockMeta, SampleIndex, TimeAnchor, TimeSource};
+    /// use sdrk_io::{BlockMeta, SampleIndex, TimeAnchor, TimeSource};
     /// use sdrk_pipeline::{BuildOptions, InputData, Registry};
     /// let mut p = Registry::standard().build_json(
     ///     include_str!("../../../examples/flows/fm_receiver.json"),
@@ -363,7 +363,7 @@ impl Pipeline {
     /// positions of every reachable output. Raw data must hold whole packing groups.
     ///
     /// ```
-    /// use sdrk_device::{BlockFlags, BlockMeta, SampleIndex};
+    /// use sdrk_io::{BlockFlags, BlockMeta, SampleIndex};
     /// use sdrk_pipeline::{BuildOptions, EventKind, InputData, Registry};
     /// let mut p = Registry::standard().build_json(
     ///     include_str!("../../../examples/flows/fm_receiver.json"),
@@ -561,7 +561,7 @@ impl Pipeline {
     /// the output.
     ///
     /// ```
-    /// use sdrk_device::{BlockFlags, BlockMeta, SampleIndex};
+    /// use sdrk_io::{BlockFlags, BlockMeta, SampleIndex};
     /// use sdrk_pipeline::{BuildOptions, EventKind, Registry};
     /// let mut p = Registry::standard().build_json(
     ///     include_str!("../../../examples/flows/fm_transmitter.json"),

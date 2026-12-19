@@ -1,7 +1,7 @@
 //! The uniform block interface.
 
 use sdrk::{Delay, Progress, Ratio, RatioKind};
-use sdrk_device::SampleFormat;
+use sdrk_io::SampleFormat;
 
 use crate::describe::BlockDescription;
 use crate::error::{Error, Result};

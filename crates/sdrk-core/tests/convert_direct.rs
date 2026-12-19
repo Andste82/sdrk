@@ -7,7 +7,7 @@
 
 use sdrk_core::kernels::convert::{Convert, ConvertReal};
 use sdrk_core::{C32, CQ15, Q15, Reference, Scalar};
-use sdrk_device::{Align, Container, Endian, Layout, SampleFormat, formats};
+use sdrk_io::{Align, Container, Endian, Layout, SampleFormat, formats};
 
 /// Written beyond the converted samples.
 const SENTINEL: f32 = 1234.5;

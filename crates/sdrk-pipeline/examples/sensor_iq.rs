@@ -25,7 +25,7 @@ use std::error::Error;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
-use sdrk_device::{BlockMeta, SampleIndex};
+use sdrk_io::{BlockMeta, SampleIndex};
 use sdrk_pipeline::{BuildOptions, InputData, Packet, PacketFlags, Pipeline, Registry};
 use sdrk_proto::pulses::{Modulation, Pair};
 use sdrk_proto::sensors::{ENCODERS, Extra, MAX_TRAIN_PAIRS, Reading, SensorEncoder, TrainSink};

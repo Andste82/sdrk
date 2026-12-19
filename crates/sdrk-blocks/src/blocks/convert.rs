@@ -4,7 +4,7 @@ use core::marker::PhantomData;
 
 use sdrk::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::kernels::convert::{Convert, ConvertReal};
-use sdrk_device::{Container, Layout, SampleFormat, formats};
+use sdrk_io::{Container, Layout, SampleFormat, formats};
 
 use super::{head, head_mut, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -259,7 +259,7 @@ where
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, ConvertConfig, ConvertRealBlock};
 /// use sdrk::{Q15, Rate};
-/// use sdrk_device::formats;
+/// use sdrk_io::formats;
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let cfg = ConvertConfig { format: formats::RS16 };
 /// let mut block = ConvertRealBlock::<Q15, _>::new(&cfg, Rate::hz(4_800_000)?, &mut arena)?;

@@ -16,7 +16,7 @@
 use sdrk_core::kernels::auto_notch::{AutoNotch, AutoNotchState};
 use sdrk_core::kernels::noise_blank::{NoiseBlank, NoiseBlankState};
 use sdrk_core::{C32, CQ15, ComplexSample, Delay, Error, Q15, Rate, Ratio, Sample, Scalar, Timing};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 const FS: u64 = 48_000;
 

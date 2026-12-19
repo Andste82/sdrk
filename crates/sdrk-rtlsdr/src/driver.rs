@@ -6,7 +6,7 @@
 //! hardware in tests.
 
 pub use rtl_sdr_rs::CancelHandle as Cancel;
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 /// One RTL-SDR on the USB bus.
 #[derive(Debug, Clone, PartialEq, Eq)]

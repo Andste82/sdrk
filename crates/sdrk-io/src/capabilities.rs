@@ -7,7 +7,7 @@ use crate::SampleFormat;
 /// bandwidths.
 ///
 /// ```
-/// use sdrk_device::Range;
+/// use sdrk_io::Range;
 /// let r = Range { min: 24e6, max: 1.766e9, step: 0.0 };
 /// assert!(r.contains(100e6));
 /// assert!(!r.contains(10e6));
@@ -57,7 +57,7 @@ fn round_half_away(x: f64) -> f64 {
 /// The direction of a channel from the host's point of view.
 ///
 /// ```
-/// use sdrk_device::Direction;
+/// use sdrk_io::Direction;
 /// assert_ne!(Direction::Rx, Direction::Tx);
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -71,7 +71,7 @@ pub enum Direction {
 /// What a device offers. Drivers build one from `static` data and return it by reference.
 ///
 /// ```
-/// use sdrk_device::{formats, Capabilities, SampleFormat};
+/// use sdrk_io::{formats, Capabilities, SampleFormat};
 /// static FORMATS: [SampleFormat; 1] = [formats::CU8];
 /// let caps = Capabilities {
 ///     rx_channels: 1,

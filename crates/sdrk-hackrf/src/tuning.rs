@@ -2,7 +2,7 @@
 //! and gain stages, and the mapping of requested values to the values the
 //! hardware takes.
 
-use sdrk_device::{Range, Rate};
+use sdrk_io::{Range, Rate};
 
 /// Lowest centre frequency declared.
 pub const MIN_FREQ_HZ: u64 = 1_000_000;
@@ -171,7 +171,7 @@ impl HwRate {
     ///
     /// # Errors
     /// `InvalidRate` for a zero `freq_hz`.
-    pub fn rate(self) -> sdrk_device::Result<Rate> {
+    pub fn rate(self) -> sdrk_io::Result<Rate> {
         Rate::new(u64::from(self.freq_hz), u64::from(self.divider.max(1)))
     }
 }

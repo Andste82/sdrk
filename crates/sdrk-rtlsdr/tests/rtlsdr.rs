@@ -3,7 +3,7 @@
 
 #![allow(clippy::unwrap_used)]
 
-use sdrk_device::{
+use sdrk_io::{
     BlockFlags, Device, Direction, ErrorKind, GainControl, Rate, RateControl, RxStream, SdrkError,
     Tuner, formats,
 };

@@ -68,14 +68,14 @@ fn write(root: &Path, rel: &str, content: &str) {
     fs::write(path, content).expect("write");
 }
 
-const DEVICE: &str = "crates/sdrk-device";
+const DEVICE: &str = "crates/sdrk-io";
 const CORE: &str = "crates/sdrk-core";
 
 fn device(deps: &str) -> Krate<'_> {
     Krate {
         dir: DEVICE,
-        name: "sdrk-device",
-        layer: "device",
+        name: "sdrk-io",
+        layer: "io",
         deps,
         lib: "#![no_std]\n",
     }
@@ -95,10 +95,7 @@ fn core<'a>(deps: &'a str, lib: &'a str) -> Krate<'a> {
 fn layers_accepts_correct_direction() {
     let ws = workspace(&[
         device(""),
-        core(
-            "sdrk-device = { path = \"../sdrk-device\" }",
-            "#![no_std]\n",
-        ),
+        core("sdrk-io = { path = \"../sdrk-io\" }", "#![no_std]\n"),
     ]);
     assert_eq!(check_layers(ws.path()).expect("run"), []);
 }
@@ -111,7 +108,7 @@ fn layers_rejects_device_depending_on_core() {
     ]);
     let findings = check_layers(ws.path()).expect("run");
     assert_eq!(findings.len(), 1, "{findings:?}");
-    assert!(findings[0].message.contains("sdrk-device"));
+    assert!(findings[0].message.contains("sdrk-io"));
 }
 
 fn proto(deps: &str) -> Krate<'_> {
@@ -126,10 +123,7 @@ fn proto(deps: &str) -> Krate<'_> {
 
 #[test]
 fn layers_accepts_proto_on_device() {
-    let ws = workspace(&[
-        device(""),
-        proto("sdrk-device = { path = \"../sdrk-device\" }"),
-    ]);
+    let ws = workspace(&[device(""), proto("sdrk-io = { path = \"../sdrk-io\" }")]);
     assert_eq!(check_layers(ws.path()).expect("run"), []);
 }
 
@@ -138,10 +132,10 @@ fn layers_rejects_core_depending_on_proto() {
     let ws = workspace(&[
         device(""),
         core(
-            "sdrk-device = { path = \"../sdrk-device\" }\nsdrk-proto = { path = \"../sdrk-proto\" }",
+            "sdrk-io = { path = \"../sdrk-io\" }\nsdrk-proto = { path = \"../sdrk-proto\" }",
             "#![no_std]\n",
         ),
-        proto("sdrk-device = { path = \"../sdrk-device\" }"),
+        proto("sdrk-io = { path = \"../sdrk-io\" }"),
     ]);
     let findings = check_layers(ws.path()).expect("run");
     assert_eq!(findings.len(), 1, "{findings:?}");
@@ -155,14 +149,10 @@ fn layers_rejects_io_depending_on_proto() {
         dir: "crates/sdrk-io-files",
         name: "sdrk-io-files",
         layer: "io-impl",
-        deps: "sdrk-device = { path = \"../sdrk-device\" }\nsdrk-proto = { path = \"../sdrk-proto\" }",
+        deps: "sdrk-io = { path = \"../sdrk-io\" }\nsdrk-proto = { path = \"../sdrk-proto\" }",
         lib: "",
     };
-    let ws = workspace(&[
-        device(""),
-        proto("sdrk-device = { path = \"../sdrk-device\" }"),
-        io,
-    ]);
+    let ws = workspace(&[device(""), proto("sdrk-io = { path = \"../sdrk-io\" }"), io]);
     let findings = check_layers(ws.path()).expect("run");
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert!(findings[0].message.contains("sdrk-io-files"));
@@ -173,10 +163,7 @@ fn layers_rejects_io_depending_on_proto() {
 fn layers_rejects_proto_depending_on_core() {
     let ws = workspace(&[
         device(""),
-        core(
-            "sdrk-device = { path = \"../sdrk-device\" }",
-            "#![no_std]\n",
-        ),
+        core("sdrk-io = { path = \"../sdrk-io\" }", "#![no_std]\n"),
         proto("sdrk-core = { path = \"../sdrk-core\" }"),
     ]);
     let findings = check_layers(ws.path()).expect("run");
@@ -212,16 +199,16 @@ fn layers_reads_the_manifest_not_the_folder() {
     // A device crate in a folder of its own below another one, and a crate of the layer `core`
     // that depends on it: the manifest decides, the edge is allowed.
     let moved = Krate {
-        dir: "crates/elsewhere/sdrk-device",
-        name: "sdrk-device",
-        layer: "device",
+        dir: "crates/elsewhere/sdrk-io",
+        name: "sdrk-io",
+        layer: "io",
         deps: "",
         lib: "#![no_std]\n",
     };
     let ws = workspace(&[
         moved,
         core(
-            "sdrk-device = { path = \"../elsewhere/sdrk-device\" }",
+            "sdrk-io = { path = \"../elsewhere/sdrk-io\" }",
             "#![no_std]\n",
         ),
     ]);
@@ -234,7 +221,7 @@ fn layers_rejects_a_crate_without_a_layer() {
     write(
         ws.path(),
         &format!("{DEVICE}/Cargo.toml"),
-        "[package]\nname = \"sdrk-device\"\nversion = \"0.0.1\"\nedition = \"2024\"\n",
+        "[package]\nname = \"sdrk-io\"\nversion = \"0.0.1\"\nedition = \"2024\"\n",
     );
     let findings = check_layers(ws.path()).expect("run");
     assert_eq!(findings.len(), 1, "{findings:?}");

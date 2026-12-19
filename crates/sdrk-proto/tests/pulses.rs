@@ -3,7 +3,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)]
 
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 use sdrk_proto::pulses::{
     self, Assembler, CONTINUED, HEADER_BYTES, Header, MAX_PAIRS, Modulation, PAIR_BYTES, Pair,
     VERSION,

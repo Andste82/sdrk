@@ -31,7 +31,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 
 use sdrk::C32;
 use sdrk_blocks::FrameMeta;
-use sdrk_device::{BlockFlags, BlockMeta, SampleIndex, TimeAnchor, TimeSource};
+use sdrk_io::{BlockFlags, BlockMeta, SampleIndex, TimeAnchor, TimeSource};
 use sdrk_pipeline::wire::{Hello, Message, MessageType, decode_stream, encode};
 use sdrk_pipeline::{
     BuildOptions, Event, EventKind, InputData, Pipeline, PipelineSpec, Registry, split_by_groups,

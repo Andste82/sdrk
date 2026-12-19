@@ -16,7 +16,7 @@ layer = "app"
 num-complex.workspace = true
 sdrk = { path = "../../crates/sdrk", features = ["std"] }
 sdrk-blocks = { path = "../../crates/sdrk-blocks" }
-sdrk-device = { path = "../../crates/sdrk-device" }
+sdrk-io = { path = "../../crates/sdrk-io" }
 sdrk-io-files = { path = "../../crates/sdrk-io-files" }
 sdrk-pipeline = { path = "../../crates/sdrk-pipeline" }
 sdrk-testkit = { path = "../../crates/sdrk-testkit", features = ["std"] }

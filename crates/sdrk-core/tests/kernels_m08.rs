@@ -30,7 +30,7 @@ use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::kernels::modulate::{FmMod, FmModState};
 use sdrk_core::timing::{Delay, RatioKind, Timing};
 use sdrk_core::{C32, CQ15, Error, Progress, Q15, Rate, Ratio, Sample, Scalar};
-use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat, SdrkError, formats};
+use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat, SdrkError, formats};
 
 fn lcg(state: &mut u64) -> u32 {
     *state = state
@@ -363,7 +363,7 @@ fn convert_out_errors() {
             got: 11
         }
     );
-    assert_eq!(e.kind(), sdrk_device::ErrorKind::BufferTooSmall);
+    assert_eq!(e.kind(), sdrk_io::ErrorKind::BufferTooSmall);
     // Exactly enough is fine; a larger buffer is only written as far as needed.
     assert_eq!(Scalar.convert_out(&formats::CS16, &x, &mut out), Ok(12));
     let mut big = [0xAAu8; 16];

@@ -17,7 +17,7 @@ use sdrk_core::kernels::stereo::{StereoMatrix, StereoPll, StereoPllState};
 use sdrk_core::{
     C32, CQ15, ComplexSample, Delay, Error, Q15, Rate, Ratio, RealSample, Sample, Scalar, Timing,
 };
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 const FS: u64 = 480_000;
 

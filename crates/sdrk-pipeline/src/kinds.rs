@@ -47,7 +47,7 @@ use sdrk_blocks::{
     SymbolDemapConstellation, SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation,
     SymbolSyncBlock, SymbolSyncConfig, ToComplexBlock,
 };
-use sdrk_device::Layout;
+use sdrk_io::Layout;
 use serde_json::{Map, Value};
 
 use crate::model::Precision;
@@ -350,7 +350,7 @@ fn delay_half(taps: usize) -> Delay {
 }
 
 /// Samples and bytes of the smallest packing group of a streaming format.
-fn packing_group(format: &sdrk_device::SampleFormat) -> (usize, usize) {
+fn packing_group(format: &sdrk_io::SampleFormat) -> (usize, usize) {
     (1..=64usize)
         .find_map(|n| format.bytes_for_samples(n).ok().map(|b| (n, b)))
         .unwrap_or((1, 1))

@@ -29,7 +29,7 @@ mod common;
 use num_complex::Complex64;
 use sdrk::{C32, Rate};
 use sdrk_blocks::SsbDemodConfig;
-use sdrk_device::formats;
+use sdrk_io::formats;
 use sdrk_pipeline::{BuildOptions, InputData, Pipeline, Registry};
 use sdrk_testkit::{
     Pcg32,

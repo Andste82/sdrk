@@ -17,7 +17,7 @@ mod common;
 
 use num_complex::Complex64;
 use sdrk::{Delay, Rate};
-use sdrk_device::formats;
+use sdrk_io::formats;
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Registry};
 use sdrk_testkit::{Pcg32, encode::encode};
 use serde_json::{Value, json};

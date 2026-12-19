@@ -19,7 +19,7 @@
     clippy::unreadable_literal
 )]
 
-use sdrk_device::{
+use sdrk_io::{
     BlockFlags, BlockMeta, Rate, RxStream, SampleIndex, TimeAnchor, TimeSource, TxStream, formats,
 };
 use sdrk_io_files::{Annotation, SigmfReader, SigmfWriter};

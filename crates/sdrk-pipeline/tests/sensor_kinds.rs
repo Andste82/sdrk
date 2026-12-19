@@ -32,7 +32,7 @@ use sdrk_blocks::{
     BandPulseDetectBlock, BandPulseDetectConfig, Block, ChannelizeBlock, ChannelizeConfig,
     LanesMut, LanesRef, Packet, SensorDecodeBlock, SensorDecodeConfig,
 };
-use sdrk_device::{BlockMeta, SampleIndex};
+use sdrk_io::{BlockMeta, SampleIndex};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Pipeline, Registry, Report};
 use sdrk_proto::PacketFlags;
 use sdrk_proto::pulses::{self, Header, Modulation, Pair};

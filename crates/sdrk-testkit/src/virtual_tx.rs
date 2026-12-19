@@ -1,7 +1,7 @@
 //! A virtual transmitter: records what is written and injects device statuses.
 
 use sdrk_core::Error;
-use sdrk_device::{BlockFlags, BlockMeta, Rate, SampleFormat, SampleIndex, TxStream};
+use sdrk_io::{BlockFlags, BlockMeta, Rate, SampleFormat, SampleIndex, TxStream};
 
 /// Maximum number of recorded writes.
 pub const MAX_RECORDS: usize = 64;
@@ -33,7 +33,7 @@ pub struct TxRecord {
 ///   block with `start = sample_index` and the given flags (`UNDERRUN`, `LATE`, ...).
 ///
 /// ```
-/// use sdrk_device::{formats, BlockFlags, BlockMeta, Rate, TxStream};
+/// use sdrk_io::{formats, BlockFlags, BlockMeta, Rate, TxStream};
 /// use sdrk_testkit::VirtualTx;
 /// let mut storage = [0u8; 32];
 /// let statuses = [(2u64, BlockFlags::UNDERRUN)];

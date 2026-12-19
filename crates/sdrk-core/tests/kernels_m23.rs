@@ -25,7 +25,7 @@ use sdrk_core::kernels::halfband::{
     RealToComplex, RealToComplexParts, RealToComplexState,
 };
 use sdrk_core::{C32, CQ15, Delay, Error, Progress, Q15, Ratio, Sample, Scalar, Timing};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 /// A small deterministic generator (no dependency on the testkit, R8.7).
 struct Lcg(u64);

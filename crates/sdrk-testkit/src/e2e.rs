@@ -36,7 +36,7 @@ use sdrk_core::kernels::interp::{FirInterpRealState, FirInterpState, FirInterpol
 use sdrk_core::kernels::mix::Nco;
 use sdrk_core::kernels::modulate::{FmMod, FmModState};
 use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, RealSample};
-use sdrk_device::SampleFormat;
+use sdrk_io::SampleFormat;
 
 use crate::arena::{Arena, Carver};
 use crate::design_helpers::lowpass_hann;
@@ -138,7 +138,7 @@ pub type ByteSource<'a> = dyn FnMut(u64, &mut [u8]) -> Result<(), Failure> + 'a;
 ///
 /// ```
 /// use num_complex::Complex64;
-/// use sdrk_device::formats;
+/// use sdrk_io::formats;
 /// let mut scratch = [Complex64::new(0.0, 0.0); sdrk_testkit::e2e::CHUNK];
 /// let mut source = sdrk_testkit::e2e::fm_source(&mut scratch, formats::CU8);
 /// let mut bytes = [0u8; 2 * sdrk_testkit::e2e::CHUNK];
@@ -373,10 +373,10 @@ where
     let skip = total_audio / 2;
     let audio = c.take::<f64>(total_audio - skip)?;
     let scratch = c.take::<Complex64>(CHUNK)?;
-    let mut source = fm_source(scratch, sdrk_device::formats::CU8);
+    let mut source = fm_source(scratch, sdrk_io::formats::CU8);
     let produced = fm_rx_blocks::<T>(
         &mut c,
-        &sdrk_device::formats::CU8,
+        &sdrk_io::formats::CU8,
         &mut source,
         samples,
         skip,
@@ -529,11 +529,11 @@ pub fn measure_rx<T: E2eSample, K: RxKernels<T>>(
     let skip = total_audio / 2;
     let audio = c.take::<f64>(total_audio - skip)?;
     let scratch = c.take::<Complex64>(CHUNK)?;
-    let mut source = fm_source(scratch, sdrk_device::formats::CU8);
+    let mut source = fm_source(scratch, sdrk_io::formats::CU8);
     let produced = fm_rx::<T, K>(
         k,
         &mut c,
-        &sdrk_device::formats::CU8,
+        &sdrk_io::formats::CU8,
         &mut source,
         samples,
         skip,
@@ -553,12 +553,12 @@ pub fn measure_txrx<T: E2eSample, K: TxKernels<T>>(
     let total_audio = samples / 50;
     let skip = total_audio / 2;
     let audio = c.take::<f64>(total_audio - skip)?;
-    let mut tx = FmTx::<T, K>::new(k, &mut c, sdrk_device::formats::CS8, 1.0)?;
+    let mut tx = FmTx::<T, K>::new(k, &mut c, sdrk_io::formats::CS8, 1.0)?;
     let mut source = |start: u64, bytes: &mut [u8]| tx.fill(start, bytes);
     let produced = fm_rx::<T, K>(
         k,
         &mut c,
-        &sdrk_device::formats::CS8,
+        &sdrk_io::formats::CS8,
         &mut source,
         samples,
         skip,

@@ -32,7 +32,7 @@ use sdrk::kernels::modulate::{FmMod, FmModState};
 use sdrk::kernels::noise::{GaussNoise, GaussNoiseState};
 use sdrk::kernels::spectrum::MagSq;
 use sdrk::{C32, CQ15, Q15, Rate, Scalar};
-use sdrk_device::formats;
+use sdrk_io::formats;
 
 /// Samples per call of the streaming kernels.
 const N: usize = 1024;

@@ -42,7 +42,7 @@ use sdrk_core::kernels::noise_blank::NoiseBlank;
 use sdrk_core::kernels::spectrum::Mag;
 use sdrk_core::kernels::squelch::Squelch;
 use sdrk_core::{C32, CQ15, ComplexSample, RealSample};
-use sdrk_device::formats;
+use sdrk_io::formats;
 use sdrk_testkit::encode::encode;
 use sdrk_testkit::meters::ToneAccumulator;
 use sdrk_testkit::{Pcg32, VecStorage};

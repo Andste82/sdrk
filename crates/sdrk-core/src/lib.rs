@@ -1,7 +1,7 @@
 //! Core of SDRk: sample types, kernel traits and the reference and scalar
 //! implementations.
 //!
-//! Layer `core`, heap-free; depends only on `sdrk-device`.
+//! Layer `core`, heap-free; depends only on `sdrk-io`.
 //!
 //! ```
 //! use sdrk_core::{num::q15_mul, Q15};

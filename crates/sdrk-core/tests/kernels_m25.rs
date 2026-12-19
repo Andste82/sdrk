@@ -20,7 +20,7 @@
 
 use sdrk_core::kernels::preemph_limit::{PreemphLimit, PreemphLimitState};
 use sdrk_core::{Delay, Error, Q15, Rate, Ratio, RealSample, Scalar, Timing};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 const PASS: [f64; 3] = [1.0, 0.0, 0.0];
 

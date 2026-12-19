@@ -3,7 +3,7 @@
 
 use num_complex::Complex64;
 use sdrk_core::Error;
-use sdrk_device::{BlockFlags, BlockMeta, Rate, RxStream, SampleFormat, SampleIndex, TimeAnchor};
+use sdrk_io::{BlockFlags, BlockMeta, Rate, RxStream, SampleFormat, SampleIndex, TimeAnchor};
 
 use crate::encode::encode;
 use crate::r#gen;
@@ -92,7 +92,7 @@ impl<A: SignalSource, B: SignalSource> SignalSource for SumSource<A, B> {
 /// - The first block carries the configured anchor.
 ///
 /// ```
-/// use sdrk_device::{formats, Rate, RxStream};
+/// use sdrk_io::{formats, Rate, RxStream};
 /// use sdrk_testkit::{ChunkPlan, ToneSource, VirtualRx};
 /// use num_complex::Complex64;
 /// let mut scratch = [Complex64::new(0.0, 0.0); 16];

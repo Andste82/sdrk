@@ -2,7 +2,7 @@
 //! the exact sample rates of the resampler and the frequency correction.
 
 use crate::driver::{DirectSampling, TunerKind};
-use sdrk_device::{Range, Rate};
+use sdrk_io::{Range, Rate};
 
 /// The reference crystal of the RTL2832U.
 pub const XTAL_HZ: u64 = 28_800_000;

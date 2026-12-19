@@ -8,7 +8,7 @@
 //! and its index jumps by the samples the pause took (at least one).
 
 use crate::driver::{Cancel, DriverError, DriverErrorKind, Radio};
-use sdrk_device::{
+use sdrk_io::{
     BlockFlags, BlockMeta, Rate as SdrkRate, RxStream, SampleFormat, SampleIndex, TimeAnchor,
     TimeSource, formats,
 };

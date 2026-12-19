@@ -45,7 +45,7 @@ impl ErrorKind {
     /// The `snake_case` name of the kind.
     ///
     /// ```
-    /// use sdrk_device::ErrorKind;
+    /// use sdrk_io::ErrorKind;
     /// assert_eq!(ErrorKind::BufferTooSmall.as_str(), "buffer_too_small");
     /// ```
     pub const fn as_str(&self) -> &'static str {
@@ -81,7 +81,7 @@ pub trait SdrkError: core::error::Error {
     fn kind(&self) -> ErrorKind;
 }
 
-/// Errors of the `sdrk-device` crate.
+/// Errors of the `sdrk-io` crate.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Error {

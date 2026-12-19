@@ -9,7 +9,7 @@
 //! control requests (tuning, gains) work while the bulk transfers run, as with
 //! libhackrf, so every method takes `&self`.
 
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 

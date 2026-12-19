@@ -41,7 +41,7 @@ use sdrk_core::kernels::{
     fused::{Ddc, Duc, FmDemod},
     modulate::FmMod,
 };
-use sdrk_device::formats;
+use sdrk_io::formats;
 use sdrk_testkit::VecStorage;
 
 fn same_bits<T: bytemuck::Pod>(a: &[T], b: &[T]) -> bool {

@@ -18,7 +18,7 @@
 use sdrk_core::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
 use sdrk_core::kernels::mix::{Nco, Oscillate, Rotate};
 use sdrk_core::{C32, CQ15, ComplexSample, Error, Q15, Reference, Sample, Scalar};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 struct Rng(u64);
 

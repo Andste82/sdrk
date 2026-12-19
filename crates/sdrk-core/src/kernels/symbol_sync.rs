@@ -7,7 +7,7 @@
 //! sample at the fractional position `t`. The arithmetic is fixed (float32 model, see
 //! [`SymbolSync`] and `docs/kernels.md`), so `Scalar` and `Reference` are bit-identical.
 
-use sdrk_device::Ratio;
+use sdrk_io::Ratio;
 
 use crate::error::{Error, Result};
 use crate::timing::{Delay, Progress, RatioKind, Timing};

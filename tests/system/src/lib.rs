@@ -19,7 +19,7 @@
 use std::path::PathBuf;
 
 use num_complex::Complex64;
-use sdrk_device::{BlockMeta, RxStream, formats};
+use sdrk_io::{BlockMeta, RxStream, formats};
 use sdrk_pipeline::{
     BuildOptions, Event, FormatName, FormatSpec, InputData, Pipeline, PipelineSpec, Precision,
     PullError, PullSource, Registry, UnderrunPolicy,
@@ -230,7 +230,7 @@ pub fn fm_station(
 }
 
 /// Encodes complex samples into the raw bytes of `format`.
-pub fn encode_bytes(format: &sdrk_device::SampleFormat, iq: &[Complex64]) -> Vec<u8> {
+pub fn encode_bytes(format: &sdrk_io::SampleFormat, iq: &[Complex64]) -> Vec<u8> {
     let mut bytes = vec![0u8; iq.len() * format.bytes_for_samples(1).unwrap()];
     encode(format, iq, &mut bytes).unwrap();
     bytes

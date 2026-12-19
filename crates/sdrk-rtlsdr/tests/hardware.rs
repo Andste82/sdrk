@@ -4,7 +4,7 @@
 #![cfg(feature = "hw-tests")]
 #![allow(clippy::unwrap_used)]
 
-use sdrk_device::{Direction, Tuner};
+use sdrk_io::{Direction, Tuner};
 use sdrk_rtlsdr::{Driver, RtlSdr, StreamOptions, UsbDriver};
 use sdrk_testkit::conformance;
 

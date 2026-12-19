@@ -9,7 +9,7 @@
 
 use std::io::{BufReader, Cursor};
 
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 use sdrk_io_files::Error;
 use sdrk_io_files::packets::{
     MAX_DATA_BYTES, PacketRecord, from_hex, read_jsonl, to_hex, write_jsonl,

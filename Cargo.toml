@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/sdrk-device",
+    "crates/sdrk-io",
     "crates/sdrk-core",
     "crates/sdrk-backend-simd",
     "crates/sdrk",

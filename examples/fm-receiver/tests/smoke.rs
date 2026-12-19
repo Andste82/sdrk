@@ -12,7 +12,7 @@ use std::path::Path;
 use std::process::{Command, Output};
 
 use num_complex::Complex64;
-use sdrk_device::{BlockMeta, Rate, RxStream, SampleIndex, TxStream, formats};
+use sdrk_io::{BlockMeta, Rate, RxStream, SampleIndex, TxStream, formats};
 use sdrk_io_files::{Annotation, SigmfWriter, WavReader};
 use sdrk_testkit::encode::encode;
 use sdrk_testkit::fm::fm_baseband;
@@ -38,7 +38,7 @@ fn station_cu8(offset_hz: f64, samples: usize) -> Vec<u8> {
     station(&formats::CU8, offset_hz, samples)
 }
 
-fn station(format: &sdrk_device::SampleFormat, offset_hz: f64, samples: usize) -> Vec<u8> {
+fn station(format: &sdrk_io::SampleFormat, offset_hz: f64, samples: usize) -> Vec<u8> {
     let mut iq = vec![Complex64::new(0.0, 0.0); samples];
     fm_baseband(&mut iq, RATE as f64, offset_hz, 75_000.0, 1000.0, 1.0, 0);
     for v in &mut iq {

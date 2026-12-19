@@ -47,7 +47,7 @@ use sdrk_core::kernels::stereo::{
 };
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState};
 use sdrk_core::kernels::xcorr::{XcorrFft, XcorrFftState};
-use sdrk_device::SampleFormat;
+use sdrk_io::SampleFormat;
 
 // The implementation of the accelerated kernels: the SIMD backend, or the scalar when the
 // feature `simd` is off, the build sets `--cfg sdrk_scalar_only` (RUSTFLAGS), or the target has

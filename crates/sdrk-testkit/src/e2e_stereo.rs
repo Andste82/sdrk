@@ -36,7 +36,7 @@ use sdrk_core::kernels::demod::QuadDemod;
 use sdrk_core::kernels::fused::Ddc;
 use sdrk_core::kernels::stereo::{StereoMatrix, StereoPll};
 use sdrk_core::{ComplexSample, Rate, RealSample};
-use sdrk_device::formats;
+use sdrk_io::formats;
 
 use crate::arena::Arena;
 pub use crate::e2e::CHUNK;

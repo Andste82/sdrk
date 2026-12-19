@@ -13,7 +13,7 @@ use common::{LENGTHS, Rng, bits};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::convert::{Convert, ConvertOut};
 use sdrk_core::{C32, CQ15, Q15, Scalar};
-use sdrk_device::{SampleFormat, formats};
+use sdrk_io::{SampleFormat, formats};
 
 const FAST: [SampleFormat; 3] = [formats::CU8, formats::CS8, formats::CS16];
 

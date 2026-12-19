@@ -1,7 +1,7 @@
 //! Error type of `sdrk-core`.
 
 use core::fmt;
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 /// Errors of the `sdrk-core` crate. All variants are allocation-free.
 #[derive(Debug, Clone, PartialEq)]
@@ -29,7 +29,7 @@ pub enum Error {
     /// the previous call of a state that fixes its type (kind: `InvalidState`).
     InvalidState(&'static str),
     /// An error of the device layer (kind forwarded).
-    Device(sdrk_device::Error),
+    Device(sdrk_io::Error),
     /// An internal invariant was violated (kind: `Internal`).
     Internal(&'static str),
 }
@@ -78,8 +78,8 @@ impl SdrkError for Error {
     }
 }
 
-impl From<sdrk_device::Error> for Error {
-    fn from(e: sdrk_device::Error) -> Self {
+impl From<sdrk_io::Error> for Error {
+    fn from(e: sdrk_io::Error) -> Self {
         Self::Device(e)
     }
 }

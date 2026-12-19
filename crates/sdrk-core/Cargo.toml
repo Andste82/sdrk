@@ -12,7 +12,7 @@ repository.workspace = true
 layer = "core"
 
 [dependencies]
-sdrk-device = { path = "../sdrk-device" }
+sdrk-io = { path = "../sdrk-io" }
 num-complex.workspace = true
 bytemuck.workspace = true
 libm.workspace = true

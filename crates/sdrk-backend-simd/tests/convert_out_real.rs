@@ -15,7 +15,7 @@ use common::Rng;
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::convert::{ConvertOut, ConvertOutReal};
 use sdrk_core::{C32, CQ15, Q15, Scalar};
-use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
+use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
 
 fn real(
     container: Container,

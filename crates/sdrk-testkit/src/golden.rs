@@ -20,7 +20,7 @@
 use core::fmt;
 use num_complex::Complex64;
 use sdrk_core::{C32, CQ15, Q15, Sample, SampleType};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::format;

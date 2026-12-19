@@ -32,7 +32,7 @@ use sdrk_core::kernels::spectrum::{MagSq, PowerDb, Window};
 use sdrk_core::timing::{Delay, RatioKind, Timing};
 use sdrk_core::window::{Symmetry, bessel_i0, blackman_harris, hann, kaiser, window_gain};
 use sdrk_core::{C32, CQ15, Error, Progress, Q15, Rate, Ratio, Sample, Scalar};
-use sdrk_device::SdrkError;
+use sdrk_io::SdrkError;
 
 fn lcg(state: &mut u64) -> u32 {
     *state = state
@@ -113,7 +113,7 @@ fn fir_decimate_state_validation_and_timing() {
     ] {
         let e = bad.unwrap_err();
         assert!(matches!(e, Error::InvalidParameter(_)));
-        assert_eq!(e.kind(), sdrk_device::ErrorKind::InvalidArgument);
+        assert_eq!(e.kind(), sdrk_io::ErrorKind::InvalidArgument);
     }
 }
 

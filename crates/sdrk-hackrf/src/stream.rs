@@ -23,7 +23,7 @@
 //!   of the firmware are two reports, never one.
 
 use crate::driver::{Cancel, DriverError, DriverErrorKind, Radio, TransceiverMode, TxSource};
-use sdrk_device::{
+use sdrk_io::{
     BlockFlags, BlockMeta, Rate as SdrkRate, RxStream, SampleFormat, SampleIndex, TimeAnchor,
     TimeSource, TxStream, formats,
 };

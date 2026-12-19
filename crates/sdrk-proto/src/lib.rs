@@ -6,7 +6,7 @@
 //! pulse trains of short-range devices (`pulses`: the payload of `band_pulse_detect`), the
 //! slicers that cut them into rows of bits (`slicers`) and the sensor readings (`sensors`).
 //!
-//! Layer `proto`, heap-free; depends on `sdrk-device` only. Digital modes end in bytes:
+//! Layer `proto`, heap-free; depends on `sdrk-io` only. Digital modes end in bytes:
 //! a decoder turns bits into [`Packet`]s, an encoder turns packets back into bits. The blocks
 //! of `sdrk-blocks` and the pipeline carry these packets on packet ports.
 //!

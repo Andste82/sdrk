@@ -6,7 +6,7 @@
 //! A *capture* segment of the metadata becomes one or more blocks; a block never spans two
 //! segments. For a capture with `core:sample_start` `s` and `core:global_index` `g` (default
 //! `s`), the sample at data position `p` has the stream index `g + (p - s)`, and that is
-//! [`BlockMeta::start`](sdrk_device::BlockMeta). A capture whose `g` lies above the end of the
+//! [`BlockMeta::start`](sdrk_io::BlockMeta). A capture whose `g` lies above the end of the
 //! previous capture starts a gap: its first block carries `GAP_BEFORE`. A changed
 //! `core:frequency` sets `RETUNED`. `core:datetime` becomes a [`TimeAnchor`] with
 //! `index = g` and source `Host` on the first block of the capture.
@@ -23,7 +23,7 @@ use std::fs::File;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 
-use sdrk_device::{
+use sdrk_io::{
     BlockFlags, BlockMeta, Rate, RxStream, SampleFormat, SampleIndex, TimeAnchor, TimeSource,
     TxStream, formats,
 };
@@ -51,7 +51,7 @@ const DATATYPES: [(&str, SampleFormat); 6] = [
 /// The format for a `core:datatype`.
 ///
 /// ```
-/// use sdrk_device::formats;
+/// use sdrk_io::formats;
 /// assert_eq!(sdrk_io_files::format_of_datatype("ci8")?, formats::CS8);
 /// assert!(sdrk_io_files::format_of_datatype("cf32_be").is_err());
 /// # Ok::<(), sdrk_io_files::Error>(())
@@ -72,7 +72,7 @@ pub fn format_of_datatype(datatype: &str) -> Result<SampleFormat> {
 /// The `core:datatype` for a format.
 ///
 /// ```
-/// use sdrk_device::formats;
+/// use sdrk_io::formats;
 /// assert_eq!(sdrk_io_files::datatype_of_format(&formats::CS16)?, "ci16_le");
 /// # Ok::<(), sdrk_io_files::Error>(())
 /// ```
@@ -338,7 +338,7 @@ fn parse_annotations(root: &Map<String, Value>, name: &str) -> Result<Vec<Annota
 /// Reads a SigMF recording as an RX stream. The data can come from any reader.
 ///
 /// ```
-/// use sdrk_device::{formats, BlockFlags, RxStream};
+/// use sdrk_io::{formats, BlockFlags, RxStream};
 /// use sdrk_io_files::SigmfReader;
 /// let meta = r#"{
 ///   "global": { "core:datatype": "cu8", "core:sample_rate": 2000000, "core:version": "1.0.0" },
@@ -523,9 +523,11 @@ impl<R: Read> RxStream for SigmfReader<R> {
             self.seg += 1;
             self.seg_started = false;
         }
-        let cap = self.captures.get(self.seg).cloned().ok_or(Error::Device(
-            sdrk_device::Error::InvalidFormat("no capture"),
-        ))?;
+        let cap = self
+            .captures
+            .get(self.seg)
+            .cloned()
+            .ok_or(Error::Device(sdrk_io::Error::InvalidFormat("no capture")))?;
         let start_index = cap.global_index.saturating_add(self.pos - cap.sample_start);
         let mut want = buf.len().min(self.chunk_bytes);
         if let Some(next) = self.captures.get(self.seg + 1) {
@@ -537,7 +539,7 @@ impl<R: Read> RxStream for SigmfReader<R> {
         }
         want -= want % self.sample_bytes;
         if want == 0 {
-            return Err(Error::Device(sdrk_device::Error::BufferTooSmall {
+            return Err(Error::Device(sdrk_io::Error::BufferTooSmall {
                 needed: self.sample_bytes,
                 got: buf.len(),
             }));
@@ -605,7 +607,7 @@ impl<R: Read> RxStream for SigmfReader<R> {
 /// transmitter.
 ///
 /// ```
-/// use sdrk_device::{formats, BlockMeta, Rate, SampleIndex, TxStream};
+/// use sdrk_io::{formats, BlockMeta, Rate, SampleIndex, TxStream};
 /// use sdrk_io_files::{Annotation, SigmfWriter};
 /// let mut w = SigmfWriter::new(Vec::new(), formats::CU8, Rate::hz(2_000_000)?)?;
 /// w.write(&[1, 2, 3, 4], &BlockMeta::default())?;

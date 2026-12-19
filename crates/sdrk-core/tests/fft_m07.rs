@@ -23,7 +23,7 @@ use core::f64::consts::PI;
 use num_complex::Complex64;
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, FftScale, RealFft, RealFftPlan, Scaling};
 use sdrk_core::{C32, CQ15, ComplexSample, Error, Q15, Scalar};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 const FWD: Direction = Direction::Forward;
 const INV: Direction = Direction::Inverse;

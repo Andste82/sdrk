@@ -1,6 +1,6 @@
 //! Scalar implementation of the `convert` kernels.
 
-use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat};
+use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat};
 
 use super::block::{self, CONSECUTIVE};
 use crate::Scalar;
@@ -398,7 +398,7 @@ impl ConvertReal<Q15> for Scalar {
 #[allow(clippy::indexing_slicing, clippy::unwrap_used)]
 mod tests {
     use super::*;
-    use sdrk_device::formats;
+    use sdrk_io::formats;
 
     /// A `cu8` to `f32` loop.
     type U8Form = fn(&[u8], &mut [f32]);

@@ -1223,7 +1223,7 @@ version = "0.1.0"
 dependencies = [
  "sdrk-backend-simd",
  "sdrk-core",
- "sdrk-device",
+ "sdrk-io",
 ]
 
 [[package]]
@@ -1234,7 +1234,7 @@ dependencies = [
  "fearless_simd",
  "libm",
  "sdrk-core",
- "sdrk-device",
+ "sdrk-io",
 ]
 
 [[package]]
@@ -1246,7 +1246,8 @@ dependencies = [
  "libm",
  "sdrk",
  "sdrk-core",
- "sdrk-device",
+ "sdrk-io",
+ "sdrk-proto",
 ]
 
 [[package]]
@@ -1256,12 +1257,21 @@ dependencies = [
  "bytemuck",
  "libm",
  "num-complex",
- "sdrk-device",
+ "sdrk-io",
 ]
 
 [[package]]
-name = "sdrk-device"
+name = "sdrk-io"
 version = "0.1.0"
+
+[[package]]
+name = "sdrk-proto"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "libm",
+ "sdrk-io",
+]
 
 [[package]]
 name = "sdrk-target-common"
@@ -1293,7 +1303,8 @@ dependencies = [
  "sdrk",
  "sdrk-blocks",
  "sdrk-core",
- "sdrk-device",
+ "sdrk-io",
+ "sdrk-proto",
 ]
 
 [[package]]

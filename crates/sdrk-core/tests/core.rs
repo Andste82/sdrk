@@ -11,7 +11,7 @@ use sdrk_core::num::{
 };
 use sdrk_core::timing::{Delay, Progress, RatioKind, Timing};
 use sdrk_core::{C32, CQ15, ComplexSample, Error, Q15, RealSample, Result, Sample, SampleType};
-use sdrk_device::{ErrorKind, Ratio, SdrkError};
+use sdrk_io::{ErrorKind, Ratio, SdrkError};
 
 struct XorShift64(u64);
 impl XorShift64 {
@@ -339,7 +339,7 @@ fn error_kinds_and_display() {
             "internal error: z",
         ),
         (
-            Error::Device(sdrk_device::Error::Overflow("o")),
+            Error::Device(sdrk_io::Error::Overflow("o")),
             ErrorKind::OutOfRange,
             "device error: arithmetic overflow: o",
         ),
@@ -348,7 +348,7 @@ fn error_kinds_and_display() {
         assert_eq!(e.kind(), k);
         assert_eq!(format!("{e}"), s);
     }
-    let wrapped: Error = sdrk_device::Error::Overflow("o").into();
+    let wrapped: Error = sdrk_io::Error::Overflow("o").into();
     assert!(core::error::Error::source(&wrapped).is_some());
     assert!(core::error::Error::source(&Error::Internal("z")).is_none());
 }

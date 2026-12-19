@@ -1,6 +1,6 @@
 //! Scalar implementation of the `convert_out` kernels.
 
-use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat};
+use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat};
 
 use super::block;
 use crate::Scalar;
@@ -683,7 +683,7 @@ impl ConvertOutReal<Q15> for Scalar {
 #[allow(clippy::unwrap_used, clippy::indexing_slicing)]
 mod tests {
     use super::*;
-    use sdrk_device::formats;
+    use sdrk_io::formats;
 
     /// `x * 2^k` rounded to the nearest integer with ties to even, saturated to `±2^24`.
     fn f64_raw(x: f32, k: i32) -> i64 {

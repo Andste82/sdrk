@@ -29,7 +29,7 @@ fn reduce(num: u128, den: u128, what: &'static str) -> Result<(u64, u64)> {
 /// Index of a sample in a stream, counted from the start of the stream.
 ///
 /// ```
-/// use sdrk_device::SampleIndex;
+/// use sdrk_io::SampleIndex;
 /// assert_eq!(SampleIndex(5).checked_add(3), Some(SampleIndex(8)));
 /// assert_eq!(SampleIndex(5).checked_sub(SampleIndex(7)), None);
 /// ```
@@ -61,10 +61,10 @@ impl SampleIndex {
 /// `num > 0` and `den > 0`.
 ///
 /// ```
-/// use sdrk_device::{Rate, Ratio};
+/// use sdrk_io::{Rate, Ratio};
 /// let r = Rate::hz(2_400_000)?.scale(Ratio::new(1, 10)?)?;
 /// assert_eq!(r, Rate::hz(240_000)?);
-/// # Ok::<(), sdrk_device::Error>(())
+/// # Ok::<(), sdrk_io::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Rate {
@@ -130,10 +130,10 @@ impl Rate {
 /// decimation by 10. Always reduced, both parts non-zero.
 ///
 /// ```
-/// use sdrk_device::Ratio;
+/// use sdrk_io::Ratio;
 /// let r = Ratio::new(1, 10)?.mul(Ratio::new(1, 5)?)?;
 /// assert_eq!((r.num(), r.den()), (1, 50));
-/// # Ok::<(), sdrk_device::Error>(())
+/// # Ok::<(), sdrk_io::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Ratio {
@@ -206,10 +206,10 @@ pub enum TimeSource {
 /// "Sample `index` was taken at `unix_ns` nanoseconds since 1970-01-01T00:00:00Z."
 ///
 /// ```
-/// use sdrk_device::{Rate, SampleIndex, TimeAnchor, TimeSource};
+/// use sdrk_io::{Rate, SampleIndex, TimeAnchor, TimeSource};
 /// let a = TimeAnchor { index: SampleIndex(0), unix_ns: 1_000, source: TimeSource::Host };
 /// assert_eq!(a.time_of(SampleIndex(1_000_000), Rate::hz(1_000_000)?)?, 1_000_001_000);
-/// # Ok::<(), sdrk_device::Error>(())
+/// # Ok::<(), sdrk_io::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct TimeAnchor {

@@ -1,12 +1,12 @@
 //! Error type of `sdrk-io-files`.
 
 use core::fmt;
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 /// Errors of the `sdrk-io-files` crate.
 ///
 /// ```
-/// use sdrk_device::{ErrorKind, SdrkError};
+/// use sdrk_io::{ErrorKind, SdrkError};
 /// let e = sdrk_io_files::Error::Parse { file: "rec.sigmf-meta".into(), reason: "no captures".into() };
 /// assert_eq!(e.kind(), ErrorKind::Parse);
 /// assert_eq!(e.to_string(), "cannot parse rec.sigmf-meta: no captures");
@@ -28,7 +28,7 @@ pub enum Error {
     /// An argument is invalid (kind: `InvalidArgument`).
     InvalidArgument(String),
     /// An error of the device layer (kind forwarded).
-    Device(sdrk_device::Error),
+    Device(sdrk_io::Error),
 }
 
 /// Result alias of this crate.
@@ -86,8 +86,8 @@ impl From<std::io::Error> for Error {
     }
 }
 
-impl From<sdrk_device::Error> for Error {
-    fn from(e: sdrk_device::Error) -> Self {
+impl From<sdrk_io::Error> for Error {
+    fn from(e: sdrk_io::Error) -> Self {
         Self::Device(e)
     }
 }

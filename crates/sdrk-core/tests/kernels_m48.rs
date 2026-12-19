@@ -27,7 +27,7 @@ use sdrk_core::kernels::noise::{
 };
 use sdrk_core::num::q15_from_f64;
 use sdrk_core::{C32, CQ15, Delay, Error, Q15, Ratio, SampleType, Scalar, Timing};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 /// The generator seed of these tests (M48 range 680 to 689).
 const SEED: u64 = 680;

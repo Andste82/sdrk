@@ -18,8 +18,8 @@ mod common;
 use proptest::prelude::*;
 use sdrk::{C32, CQ15, Q15};
 use sdrk_blocks::{FrameMeta, ParamValue};
-use sdrk_device::{BlockFlags, SampleIndex, TimeAnchor, TimeSource};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{BlockFlags, SampleIndex, TimeAnchor, TimeSource};
+use sdrk_io::{ErrorKind, SdrkError};
 use sdrk_pipeline::wire::{
     Decoded, HEADER_LEN, Hello, MAGIC, Message, MessageType, OwnedData, PayloadType, VERSION,
     WireAnchor, WireEvent, WireEventKind, WireParamAck, WireParamSet, WireParamTime, decode,
@@ -379,7 +379,7 @@ fn events_round_trip_through_the_mirror_types() {
         EventKind::ParamApplied {
             node,
             param: 0,
-            value: ParamValue::Format(sdrk_device::formats::CS16),
+            value: ParamValue::Format(sdrk_io::formats::CS16),
             late: false,
         },
         EventKind::EventsLost { count: 4 },

@@ -33,7 +33,7 @@ use sdrk_core::kernels::demod::DcBlockReal;
 use sdrk_core::kernels::fused::Ddc;
 use sdrk_core::kernels::spectrum::Mag;
 use sdrk_core::{C32, ComplexSample, Rate, RealSample};
-use sdrk_device::formats;
+use sdrk_io::formats;
 
 use crate::arena::Arena;
 use crate::e2e::{E2eSample, IF_RATE_HZ};

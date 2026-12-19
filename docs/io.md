@@ -1,8 +1,8 @@
 # File I/O (`sdrk-io-files`)
 
-The crate `sdrk-io-files` (layer `io-impl`, std, depends on `sdrk-device` and `serde_json`) reads and writes sample files as streams: readers implement `RxStream`, writers implement `TxStream`. They plug into the pipeline (`push_with_meta`, `pull`) and into the driver conformance checks like a device does ([device.md](device.md#conformance-checks)). Packet files (JSON Lines) are read and written as a whole by `sdrk_io_files::packets`.
+The crate `sdrk-io-files` (layer `io-impl`, std, depends on `sdrk-io` and `serde_json`) reads and writes sample files as streams: readers implement `RxStream`, writers implement `TxStream`. They plug into the pipeline (`push_with_meta`, `pull`) and into the driver conformance checks like a device does ([device.md](device.md#conformance-checks)). Packet files (JSON Lines) are read and written as a whole by `sdrk_io_files::packets`.
 
-Errors: `sdrk_io_files::Error` is `Io(String)` (kind `Io`), `Parse { file, reason }` (kind `Parse`), `Unsupported(&'static str)` (kind `Unsupported`), `InvalidArgument(String)` and `Device(sdrk_device::Error)` (kind forwarded).
+Errors: `sdrk_io_files::Error` is `Io(String)` (kind `Io`), `Parse { file, reason }` (kind `Parse`), `Unsupported(&'static str)` (kind `Unsupported`), `InvalidArgument(String)` and `Device(sdrk_io::Error)` (kind forwarded).
 
 ## Raw files
 

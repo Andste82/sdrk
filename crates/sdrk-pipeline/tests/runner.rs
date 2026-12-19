@@ -27,7 +27,7 @@ mod common;
 
 use sdrk::{C32, CQ15, Q15};
 use sdrk_blocks::{FrameMeta, ParamValue};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 use sdrk_pipeline::{DropPolicy, Error, InputData, Pipeline, PipelineSpec};
 use serde_json::{Value, json};
 
@@ -365,14 +365,14 @@ fn a_real_raw_output_carries_pcm_bytes() {
         let n = if precision == "f32" {
             ConvertOutReal::<f32>::convert_out_real(
                 &sdrk::Sdrk,
-                &sdrk_device::formats::RS16,
+                &sdrk_io::formats::RS16,
                 &audio,
                 &mut want,
             )
         } else {
             ConvertOutReal::<Q15>::convert_out_real(
                 &sdrk::Sdrk,
-                &sdrk_device::formats::RS16,
+                &sdrk_io::formats::RS16,
                 &q,
                 &mut want,
             )

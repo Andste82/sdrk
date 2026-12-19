@@ -5,7 +5,7 @@
 //! pipeline that run on different threads, cores, devices or machines.
 //!
 //! ```
-//! use sdrk_device::BlockFlags;
+//! use sdrk_io::BlockFlags;
 //! use sdrk_pipeline::wire::{Decoded, Message, decode, encode};
 //!
 //! let msg = Message::samples_f32(7, 1000, BlockFlags::empty(), &[0.5, -0.5]);
@@ -24,7 +24,7 @@
 
 use sdrk::{C32, CQ15, Q15};
 use sdrk_blocks::{FrameMeta, ParamValue};
-use sdrk_device::{BlockFlags, SampleIndex, TimeAnchor, TimeSource};
+use sdrk_io::{BlockFlags, SampleIndex, TimeAnchor, TimeSource};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -161,7 +161,7 @@ impl PayloadType {
 /// One message.
 ///
 /// ```
-/// use sdrk_device::BlockFlags;
+/// use sdrk_io::BlockFlags;
 /// use sdrk_pipeline::wire::{MessageType, PayloadType, Message};
 /// let m = Message::samples_q15(1, 0, BlockFlags::empty(), &[sdrk::Q15(1), sdrk::Q15(-1)]);
 /// assert_eq!((m.kind, m.payload_type, m.count), (MessageType::Samples, PayloadType::Q15, 2));
@@ -357,7 +357,7 @@ impl Message {
     /// reads events with this instead of [`Message::to_event`].
     ///
     /// ```
-    /// use sdrk_device::BlockFlags;
+    /// use sdrk_io::BlockFlags;
     /// use sdrk_pipeline::wire::{Message, MessageType, PayloadType, WireEventKind};
     /// let payload = br#"{"index":7,"kind":{"type":"paused","reason":"tx"}}"#.to_vec();
     /// let m = Message { kind: MessageType::Event, flags: BlockFlags::empty(), stream: 1,
@@ -484,7 +484,7 @@ impl OwnedData {
 /// Appends the encoding of `msg` to `out`.
 ///
 /// ```
-/// use sdrk_device::BlockFlags;
+/// use sdrk_io::BlockFlags;
 /// use sdrk_pipeline::wire::{HEADER_LEN, Message, encode};
 /// let mut out = Vec::new();
 /// encode(&Message::samples_f32(1, 0, BlockFlags::empty(), &[1.0]), &mut out);
@@ -621,7 +621,7 @@ pub fn decode(buf: &[u8]) -> Result<Decoded> {
 /// the number of bytes consumed. The bytes of an incomplete last message are not consumed.
 ///
 /// ```
-/// use sdrk_device::BlockFlags;
+/// use sdrk_io::BlockFlags;
 /// use sdrk_pipeline::wire::{Message, decode_stream, encode};
 /// let mut bytes = Vec::new();
 /// encode(&Message::samples_f32(1, 0, BlockFlags::empty(), &[1.0]), &mut bytes);
@@ -656,7 +656,7 @@ pub fn decode_stream(buf: &[u8]) -> Result<(Vec<Message>, usize)> {
 /// A time anchor on the wire.
 ///
 /// ```
-/// use sdrk_device::{SampleIndex, TimeAnchor, TimeSource};
+/// use sdrk_io::{SampleIndex, TimeAnchor, TimeSource};
 /// use sdrk_pipeline::wire::WireAnchor;
 /// let a = TimeAnchor { index: SampleIndex(5), unix_ns: 9, source: TimeSource::Gps };
 /// assert_eq!(TimeAnchor::try_from(WireAnchor::from(a)).unwrap(), a);

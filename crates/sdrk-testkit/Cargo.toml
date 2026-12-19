@@ -15,7 +15,7 @@ layer = "testing"
 sdrk = { path = "../sdrk" }
 sdrk-blocks = { path = "../sdrk-blocks" }
 sdrk-core = { path = "../sdrk-core", features = ["reference"] }
-sdrk-device = { path = "../sdrk-device" }
+sdrk-io = { path = "../sdrk-io" }
 sdrk-proto = { path = "../sdrk-proto" }
 num-complex.workspace = true
 libm.workspace = true

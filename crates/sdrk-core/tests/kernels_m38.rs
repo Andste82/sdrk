@@ -19,7 +19,7 @@
 
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncGains, SymbolSyncState, Ted};
 use sdrk_core::{C32, CQ15, Delay, Error, Progress, Q15, Ratio, RatioKind, Scalar, Timing};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 const DAMP: f64 = core::f64::consts::FRAC_1_SQRT_2;
 

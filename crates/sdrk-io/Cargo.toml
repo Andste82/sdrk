@@ -1,5 +1,5 @@
 [package]
-name = "sdrk-device"
+name = "sdrk-io"
 description = "SDRk device interface: sample formats, time types and stream traits (stable, heap-free)."
 version.workspace = true
 edition.workspace = true
@@ -9,7 +9,7 @@ repository.workspace = true
 
 # The layer of the crate (R2); `cargo xtask check layers` reads it.
 [package.metadata.sdrk]
-layer = "device"
+layer = "io"
 
 [lints]
 workspace = true

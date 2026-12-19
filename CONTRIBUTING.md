@@ -20,7 +20,7 @@ Every kernel change follows [docs/rules.md](docs/rules.md): the measure (simulat
 
 ## Versioning
 
-`sdrk-device` aims at 1.0 early; all other crates stay 0.x until phase 9. While a crate is below 1.0, a breaking change bumps the minor version.
+`sdrk-io` aims at 1.0 early; all other crates stay 0.x until phase 9. While a crate is below 1.0, a breaking change bumps the minor version.
 
 ## Changelog
 
@@ -34,4 +34,4 @@ Every kernel change follows [docs/rules.md](docs/rules.md): the measure (simulat
 
 ## Publishing order
 
-`sdrk-device`, `sdrk-core`, the backends, `sdrk`, `sdrk-blocks`, `sdrk-io-files`, `sdrk-pipeline`, `sdrk-testkit`, the drivers (`sdrk-rtlsdr`, `sdrk-hackrf`).
+`sdrk-io`, `sdrk-core`, the backends, `sdrk`, `sdrk-blocks`, `sdrk-io-files`, `sdrk-pipeline`, `sdrk-testkit`, the drivers (`sdrk-rtlsdr`, `sdrk-hackrf`).

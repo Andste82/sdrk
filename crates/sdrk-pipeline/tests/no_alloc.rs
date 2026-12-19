@@ -32,7 +32,7 @@ mod common;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
-use sdrk_device::{BlockFlags, BlockMeta, SampleIndex, TimeAnchor, TimeSource};
+use sdrk_io::{BlockFlags, BlockMeta, SampleIndex, TimeAnchor, TimeSource};
 use sdrk_pipeline::{EventKind, InputData, ParamTime, PullError, PullSource};
 use serde_json::json;
 

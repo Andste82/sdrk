@@ -17,7 +17,7 @@ layer = "driver"
 hw-tests = []
 
 [dependencies]
-sdrk-device = { path = "../sdrk-device" }
+sdrk-io = { path = "../sdrk-io" }
 # Pure-Rust RTL2832U/R82xx driver over nusb (no librtlsdr, no libusb); MPL-2.0, used
 # unmodified (D1709).
 rtl-sdr-rs = "0.4.3"

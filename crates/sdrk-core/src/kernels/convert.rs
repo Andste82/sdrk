@@ -6,7 +6,7 @@
 //! and the scalar (see `docs/kernels.md`).
 
 use bytemuck::try_cast_slice;
-use sdrk_device::{Container, Endian, FullScale, Layout, SampleFormat};
+use sdrk_io::{Container, Endian, FullScale, Layout, SampleFormat};
 
 use crate::error::{Error, Result};
 use crate::types::{C32, CQ15, ComplexSample, RealSample};
@@ -15,7 +15,7 @@ use crate::types::{C32, CQ15, ComplexSample, RealSample};
 ///
 /// ```
 /// use sdrk_core::{kernels::convert::Convert, Scalar, CQ15, Q15};
-/// use sdrk_device::formats;
+/// use sdrk_io::formats;
 ///
 /// // One CU8 sample: I = 255, Q = 0 (zero is at 127.5).
 /// let mut out = [CQ15::default()];
@@ -39,7 +39,7 @@ pub trait Convert<T: ComplexSample> {
 ///
 /// ```
 /// use sdrk_core::{kernels::convert::ConvertReal, Scalar, Q15};
-/// use sdrk_device::formats;
+/// use sdrk_io::formats;
 ///
 /// let mut out = [Q15(0); 2];
 /// let n = Scalar.convert_real(&formats::RS16, &[0x00, 0x40, 0x00, 0xC0], &mut out)?;
@@ -59,7 +59,7 @@ pub trait ConvertReal<T: RealSample> {
 ///
 /// ```
 /// use sdrk_core::{kernels::convert::view_cq15, CQ15, Q15};
-/// use sdrk_device::formats;
+/// use sdrk_io::formats;
 ///
 /// let samples = [CQ15 { re: Q15(1), im: Q15(-2) }];
 /// let bytes: &[u8] = bytemuck::cast_slice(&samples);
@@ -89,7 +89,7 @@ pub fn view_cq15<'a>(format: &SampleFormat, bytes: &'a [u8]) -> Option<&'a [CQ15
 ///
 /// ```
 /// use sdrk_core::{kernels::convert::view_c32, C32};
-/// use sdrk_device::formats;
+/// use sdrk_io::formats;
 ///
 /// let samples = [C32::new(0.5, -1.0)];
 /// let bytes: &[u8] = bytemuck::cast_slice(&samples);
@@ -146,7 +146,7 @@ pub(crate) fn plan(
 ///
 /// ```
 /// use sdrk_core::{kernels::convert::ConvertOut, Scalar, C32};
-/// use sdrk_device::formats;
+/// use sdrk_io::formats;
 ///
 /// // Zero is at 127.5 for `U8`: 0.0 rounds to the even neighbour 128, -1.0 gives 0.
 /// let mut bytes = [0u8; 2];
@@ -174,7 +174,7 @@ pub trait ConvertOut<T: ComplexSample> {
 ///
 /// ```
 /// use sdrk_core::{kernels::convert::ConvertOutReal, Scalar, Q15};
-/// use sdrk_device::formats;
+/// use sdrk_io::formats;
 ///
 /// let mut bytes = [0u8; 4];
 /// let n = Scalar.convert_out_real(&formats::RS16, &[Q15(16384), Q15(-16384)], &mut bytes)?;

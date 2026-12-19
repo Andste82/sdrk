@@ -1,7 +1,7 @@
 //! Reference implementation of the `convert` kernels: bit-by-bit decoding and
 //! f64 / exact integer mapping, written from `docs/device.md`.
 
-use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat};
+use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat};
 
 use crate::Reference;
 use crate::error::{Error, Result};

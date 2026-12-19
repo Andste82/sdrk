@@ -4,7 +4,7 @@
 use bytemuck::Pod;
 use sdrk::Sample;
 use sdrk_blocks::PortType;
-use sdrk_device::{BlockFlags, BlockMeta, SampleIndex};
+use sdrk_io::{BlockFlags, BlockMeta, SampleIndex};
 
 use crate::error::{Error, Result};
 use crate::latency::ceil_delay;
@@ -531,7 +531,7 @@ impl Pipeline {
     /// output.
     ///
     /// ```
-    /// use sdrk_device::BlockFlags;
+    /// use sdrk_io::BlockFlags;
     /// use sdrk_pipeline::{BuildOptions, InputData, PullError, PullSource, Registry};
     /// struct Tone {
     ///     left: usize,

@@ -23,7 +23,7 @@ use sdrk_core::{
     C32, CQ15, ComplexSample, Delay, Progress, Q15, Rate, Ratio, RealSample, Reference, Scalar,
     Timing,
 };
-use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
+use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
 
 use super::m05::{FORMATS, random_c32, random_cq15};
 use super::m06::{flat, hand_out, min_snr, same_rate};

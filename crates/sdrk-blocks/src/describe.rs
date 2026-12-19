@@ -71,7 +71,7 @@ pub enum PortType {
     F32,
     /// Real Q15.
     Q15,
-    /// Bytes in a [`SampleFormat`](sdrk_device::SampleFormat).
+    /// Bytes in a [`SampleFormat`](sdrk_io::SampleFormat).
     Raw,
     /// A frame of `f32` values whose length is the value of the named parameter.
     Frame {
@@ -338,7 +338,7 @@ pub enum ParamKind {
         /// Index of the default.
         default: u16,
     },
-    /// A [`SampleFormat`](sdrk_device::SampleFormat) given by name (e.g. `"cu8"`); there is no default.
+    /// A [`SampleFormat`](sdrk_io::SampleFormat) given by name (e.g. `"cu8"`); there is no default.
     Format,
 }
 

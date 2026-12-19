@@ -19,7 +19,7 @@
     clippy::unreadable_literal
 )]
 
-use sdrk_device::{Rate, TxStream, formats};
+use sdrk_io::{Rate, TxStream, formats};
 use sdrk_pipeline::{FormatName, Precision};
 use sdrk_system_tests::{
     AUDIO_RATE, IF_RATE, ToneAudio, build, cs8_power, flow, run_receiver, set_input_format,

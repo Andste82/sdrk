@@ -23,7 +23,7 @@
 use num_complex::Complex32;
 use sdrk::{C32, Rate};
 use sdrk_blocks::{Block, FmDemodBlock, FmDemodConfig, ResampleBlock, ResampleConfig};
-use sdrk_device::{BlockMeta, SampleIndex, TimeAnchor, TimeSource};
+use sdrk_io::{BlockMeta, SampleIndex, TimeAnchor, TimeSource};
 use sdrk_pipeline::{EventKind, InputData, PipelineSpec, VecStorage};
 use sdrk_system_tests::{build, drain_events};
 

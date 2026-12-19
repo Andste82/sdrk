@@ -120,7 +120,7 @@ fn m05_kernels_agree_with_the_scalar() -> Result<()> {
     use sdrk::kernels::convert::{Convert, ConvertReal};
     use sdrk::kernels::filter::{Fir, FirState};
     use sdrk::kernels::mix::{Nco, Rotate};
-    use sdrk_device::formats;
+    use sdrk_io::formats;
 
     let mut s = 4u64;
     let bytes: Vec<u8> = (0..256).map(|_| (lcg(&mut s) >> 24) as u8).collect();

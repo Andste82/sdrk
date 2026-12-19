@@ -133,6 +133,13 @@ impl VolkRotator {
     }
 }
 
+/// The polyphase stage of the `duc` opponent, kept out of line as its records were measured
+/// (round O18), with its own copy of the loop so that `PolyK` keeps its inlined one.
+#[inline(never)]
+fn duc_interpolate(poly: &mut GrPoly, x: &Aligned<C32>, up: &mut [C32]) {
+    poly.filter::<{ GrPoly::SITE_DUC }>(x, up);
+}
+
 /// The `alpha` of the `deemphasis` state of the entries.
 fn deemph_alpha() -> f32 {
     DeemphasisState::<f32>::new(DEEMPH_TAU, Rate::hz(DEEMPH_FS as u64).expect("rate"))
@@ -212,7 +219,7 @@ impl FusedSample for C32 {
         let mut rot = VolkRotator::new();
         Some(Box::new(move |x: &Aligned<C32>, y: &mut [C32]| {
             let n = y.len().min(outputs);
-            poly.filter(x, &mut up[..n]);
+            duc_interpolate(&mut poly, x, &mut up[..n]);
             // SAFETY: `up` and `y` hold at least `n` samples.
             unsafe { rot.rotate(y.as_mut_ptr(), up.as_ptr(), n) };
         }))

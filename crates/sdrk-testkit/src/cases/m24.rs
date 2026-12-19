@@ -12,7 +12,6 @@
     clippy::too_many_lines
 )]
 
-use sdrk::Sdrk;
 use sdrk_blocks::{BiquadElem, BlockSample};
 use sdrk_core::kernels::biquad::{Biquad, BiquadReal};
 use sdrk_core::kernels::convert::Convert;
@@ -23,6 +22,7 @@ use sdrk_core::kernels::stereo::{StereoMatrix, StereoPll, StereoPllState};
 use sdrk_core::{
     C32, CQ15, ComplexSample, Error, Q15, Rate, RealSample, Reference, SampleType, Scalar,
 };
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use super::m05::{random_c32, random_cq15};

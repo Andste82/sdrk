@@ -234,9 +234,9 @@ fn pull_samples_serves_typed_outputs() {
     assert!(n > 0 && n <= 3000);
     assert_eq!(meta.start, SampleIndex(0));
     // The wrong type and the wrong function are errors.
-    let mut c = vec![sdrk::C32::default(); 4];
+    let mut c = vec![sdrk_kernels::C32::default(); 4];
     assert!(matches!(
-        p.pull_samples::<sdrk::C32>(out_name, &mut c, &mut src),
+        p.pull_samples::<sdrk_kernels::C32>(out_name, &mut c, &mut src),
         Err(Error::WrongType { .. })
     ));
     let mut bytes = [0u8; 4];

@@ -4,13 +4,13 @@
 //! `quad_demod`, `biquad_real` band-pass at 19 kHz, `stereo_pll`, `fir_decimate` with the audio
 //! low-pass, `stereo_matrix`, and the optional de-emphasis `biquad`.
 
-use sdrk::{Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::ComplexSample;
 use sdrk_core::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadSample, BiquadState};
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate};
 use sdrk_core::kernels::demod::{QuadDemod, QuadDemodState};
 use sdrk_core::kernels::stereo::{StereoMatrix, StereoPll, StereoPllState};
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Ratio, RatioKind, Sdrk};
 
 use super::biquad::BiquadElem;
 use super::{HZ_LIMIT, check_count, divide_rate, head, head_mut, hz, tail, tail_mut, unknown};
@@ -158,9 +158,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::FmStereoDemodConfig;
 /// let cfg = FmStereoDemodConfig::default();
-/// assert!(cfg.validate(sdrk::Rate::hz(480_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(480_000)?).is_ok());
 /// // The multiplex signal does not fit into a lower rate.
-/// assert!(cfg.validate(sdrk::Rate::hz(96_000)?).is_err());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(96_000)?).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -302,7 +302,7 @@ fn dec_len(decimation: usize) -> usize {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, FmStereoDemodBlock, FmStereoDemodConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let cfg = FmStereoDemodConfig::default();
 /// let rate = Rate::hz(480_000)?;
 /// let bytes = FmStereoDemodBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;

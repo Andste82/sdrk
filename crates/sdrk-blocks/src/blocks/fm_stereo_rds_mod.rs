@@ -3,8 +3,8 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{C32, Progress, Rate, Sdrk};
 use sdrk_core::kernels::stereo::{StereoEncodeRds, StereoEncodeRdsState};
+use sdrk_kernels::{C32, Progress, Rate, Sdrk};
 
 use super::{head, head_mut, hz, lockstep, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -116,9 +116,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// use sdrk_blocks::FmStereoRdsModConfig;
 /// let cfg = FmStereoRdsModConfig::default();
 /// assert_eq!((cfg.pilot_hz, cfg.main, cfg.pilot, cfg.rds), (19_000.0, 0.87, 0.09, 0.04));
-/// assert!(cfg.validate(sdrk::Rate::hz(192_000)?).is_ok());
-/// assert!(cfg.validate(sdrk::Rate::hz(96_000)?).is_err());
-/// # Ok::<(), sdrk::Error>(())
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(192_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(96_000)?).is_err());
+/// # Ok::<(), sdrk_kernels::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FmStereoRdsModConfig {
@@ -213,7 +213,7 @@ impl FmStereoRdsModConfig {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, FmStereoRdsModBlock, FmStereoRdsModConfig, ParamValue};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let cfg = FmStereoRdsModConfig::default();
 /// let mut block = FmStereoRdsModBlock::<_>::new(&cfg, Rate::hz(192_000)?, &mut arena)?;

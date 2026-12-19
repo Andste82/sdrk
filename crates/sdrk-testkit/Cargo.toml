@@ -12,7 +12,7 @@ repository.workspace = true
 layer = "testing"
 
 [dependencies]
-sdrk = { path = "../sdrk" }
+sdrk-kernels = { path = "../sdrk-kernels" }
 sdrk-blocks = { path = "../sdrk-blocks" }
 sdrk-core = { path = "../sdrk-core", features = ["reference"] }
 sdrk-io = { path = "../sdrk-io" }
@@ -34,7 +34,7 @@ sha2 = "0.10.9"
 sdrk-kernels-simd = { path = "../sdrk-kernels-simd", features = ["std"] }
 
 [features]
-std = ["dep:serde", "dep:serde_json", "sdrk/std"]
+std = ["dep:serde", "dep:serde_json", "sdrk-kernels/std"]
 
 [lints]
 workspace = true

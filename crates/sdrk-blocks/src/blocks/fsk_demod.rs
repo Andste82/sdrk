@@ -2,11 +2,11 @@
 //! Gardner symbol timing, slicer), built from the kernels `quad_demod`, `resample_real` and
 //! `symbol_sync`.
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::decim::{ResampleReal, ResampleRealState};
 use sdrk_core::kernels::demod::{QuadDemod, QuadDemodState};
 use sdrk_core::kernels::symbol_sync::SymbolSync;
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 
 use super::fsk_mod::bits_per_symbol;
 use super::symbol_demap::fsk4_bits;
@@ -136,8 +136,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::FskDemodConfig;
 /// let cfg = FskDemodConfig { symbol_rate_hz: 50_000.0, deviation_hz: 25_000.0, ..FskDemodConfig::default() };
-/// assert!(cfg.validate(sdrk::Rate::hz(200_000)?).is_ok()); // 4 samples per symbol
-/// assert!(cfg.validate(sdrk::Rate::hz(150_000)?).is_err()); // 3 are too few
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(200_000)?).is_ok()); // 4 samples per symbol
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(150_000)?).is_err()); // 3 are too few
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -230,7 +230,7 @@ impl FskDemodConfig {
     /// ```
     /// use sdrk_blocks::FskDemodConfig;
     /// let cfg = FskDemodConfig { symbol_rate_hz: 4_800.0, deviation_hz: 2_400.0, ..FskDemodConfig::default() };
-    /// assert_eq!(cfg.num_taps(sdrk::Rate::hz(48_000)?)?, 10);
+    /// assert_eq!(cfg.num_taps(sdrk_kernels::Rate::hz(48_000)?)?, 10);
     /// # Ok::<(), sdrk_blocks::Error>(())
     /// ```
     ///
@@ -307,7 +307,7 @@ impl FskDemodConfig {
 /// input samples (discriminator, filter, interpolator).
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ArenaStorage, Block, FskDemodBlock, FskDemodConfig};
 /// let cfg = FskDemodConfig { symbol_rate_hz: 1000.0, deviation_hz: 500.0, ..FskDemodConfig::default() };
 /// let rate = Rate::hz(8000)?;

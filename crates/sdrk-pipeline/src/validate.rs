@@ -1,6 +1,6 @@
 //! Diagnostics and the validation report.
 
-use sdrk::{Delay, Rate};
+use sdrk_kernels::{Delay, Rate};
 use serde::{Serialize, Serializer};
 
 /// Machine-readable class of a problem. Serializes as `snake_case`.

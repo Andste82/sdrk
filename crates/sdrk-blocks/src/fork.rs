@@ -1,6 +1,6 @@
 //! `Fork`: one input, two branches, a pair of streams out, with automatic delay alignment.
 
-use sdrk::{Delay, Progress, RatioKind};
+use sdrk_kernels::{Delay, Progress, RatioKind};
 
 use crate::block::{Block, BlockTiming, ParamValue};
 use crate::blocks::lockstep;
@@ -52,7 +52,7 @@ pub static FORK_DESCRIPTION: BlockDescription = BlockDescription {
 /// number of pairs. The output does not depend on how the caller cuts input and output.
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{AlignedBytes, ArenaStorage, Block, DelayConfig, DelayRealBlock, Fork};
 /// let rate = Rate::hz(48_000)?;
 /// let mut mem = AlignedBytes([0u8; 4096]);
@@ -234,7 +234,7 @@ where
     /// sample"`); `Storage` if the storage cannot provide the buffers.
     ///
     /// ```
-    /// use sdrk::Rate;
+    /// use sdrk_kernels::Rate;
     /// use sdrk_blocks::{
     ///     AlignedBytes, ArenaStorage, DecimateConfig, DecimateRealBlock, DelayConfig,
     ///     DelayRealBlock, Error, Fork,
@@ -288,7 +288,7 @@ where
     /// The errors of [`Fork::new`] except `Storage`.
     ///
     /// ```
-    /// use sdrk::Rate;
+    /// use sdrk_kernels::Rate;
     /// use sdrk_blocks::{AlignedBytes, ArenaStorage, DelayConfig, DelayRealBlock, Fork};
     /// let rate = Rate::hz(48_000)?;
     /// let mut mem = AlignedBytes([0u8; 4096]);

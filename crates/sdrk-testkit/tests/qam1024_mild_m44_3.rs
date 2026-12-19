@@ -23,12 +23,12 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Rate;
 use sdrk_blocks::{
     Block, QamDemodBlock, QamDemodConfig, QamModBlock, QamModConfig, SymbolMapConstellation,
 };
 use sdrk_core::C32;
 use sdrk_core::kernels::constellation::{Qam, rotate_symbol};
+use sdrk_kernels::Rate;
 use sdrk_testkit::channel::{Awgn, Impairment, Multipath};
 use sdrk_testkit::{Pcg32, VecStorage};
 

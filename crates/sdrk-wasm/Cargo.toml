@@ -19,10 +19,10 @@ crate-type = ["cdylib", "rlib"]
 default = []
 # Relaxed SIMD multiply-add in the C32 kernels; takes effect only when the build also sets the
 # target feature `relaxed-simd` (the `relaxed` variant of `cargo xtask wasm-pkg --relaxed`).
-relaxed-simd = ["sdrk/relaxed-simd"]
+relaxed-simd = ["sdrk-kernels/relaxed-simd"]
 
 [dependencies]
-sdrk = { path = "../sdrk", features = ["std"] }
+sdrk-kernels = { path = "../sdrk-kernels", features = ["std"] }
 sdrk-blocks = { path = "../sdrk-blocks" }
 sdrk-io = { path = "../sdrk-io" }
 # Only for the hex form of packets (`sdrk_io_files::packets::{to_hex, from_hex}`), shared with the

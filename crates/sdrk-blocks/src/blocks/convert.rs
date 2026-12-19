@@ -2,9 +2,9 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::kernels::convert::{Convert, ConvertReal};
 use sdrk_io::{Container, Layout, SampleFormat, formats};
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 
 use super::{head, head_mut, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -52,8 +52,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::ConvertConfig;
 /// let cfg = ConvertConfig::default();
-/// assert!(cfg.validate(sdrk::Rate::hz(2_400_000)?).is_ok());
-/// # Ok::<(), sdrk::Error>(())
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(2_400_000)?).is_ok());
+/// # Ok::<(), sdrk_kernels::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ConvertConfig {
@@ -139,7 +139,7 @@ impl ConvertConfig {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, ConvertBlock, ConvertConfig};
-/// use sdrk::{Rate, CQ15};
+/// use sdrk_kernels::{Rate, CQ15};
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let cfg = ConvertConfig::default(); // cu8
 /// let mut block = ConvertBlock::<CQ15, _>::new(&cfg, Rate::hz(2_400_000)?, &mut arena)?;
@@ -258,7 +258,7 @@ where
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, ConvertConfig, ConvertRealBlock};
-/// use sdrk::{Q15, Rate};
+/// use sdrk_kernels::{Q15, Rate};
 /// use sdrk_io::formats;
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let cfg = ConvertConfig { format: formats::RS16 };

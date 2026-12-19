@@ -750,7 +750,7 @@ fn the_block_also_runs_from_an_arena_and_reset_forgets_the_copies() {
     let t = b.timing();
     assert_eq!(
         t.kind,
-        sdrk::RatioKind::Packets {
+        sdrk_kernels::RatioKind::Packets {
             max_per_input: t.ratio
         }
     );

@@ -27,8 +27,8 @@
 
 mod common;
 
-use sdrk::{Delay, Rate};
 use sdrk_blocks::{DecimateConfig, InterpolateConfig};
+use sdrk_kernels::{Delay, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Registry};
 use serde_json::{Value, json};
 
@@ -303,7 +303,7 @@ fn the_primitive_chain_equals_fm_receiver() {
 
 #[test]
 fn rotate_frequency_changes_at_run_time_with_continuous_phase() {
-    use sdrk::C32;
+    use sdrk_kernels::C32;
     let mut p = build(&single("rotate", "c32", "f32", json!({ "frequency_hz": 4800 })).to_string());
     let ones = vec![C32::new(1.0, 0.0); 100];
     let mut out = vec![C32::new(0.0, 0.0); 256];

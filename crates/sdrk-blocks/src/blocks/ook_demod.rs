@@ -2,11 +2,11 @@
 //! normalization, Gardner symbol timing, decision-directed level trackers after `rtl_433`), built
 //! from the kernels `mag`, `resample_real` and `symbol_sync`.
 
-use sdrk::{Delay, Progress, Rate, RatioKind, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::decim::{ResampleReal, ResampleRealState};
 use sdrk_core::kernels::spectrum::Mag;
 use sdrk_core::kernels::symbol_sync::SymbolSync;
+use sdrk_kernels::{Delay, Progress, Rate, RatioKind, Sdrk};
 
 use super::symbol_sync::SymbolSyncBlock;
 use super::{HZ_LIMIT, check_count, head, head_mut, hz, tail, tail_mut, unknown};
@@ -146,8 +146,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// use sdrk_blocks::OokDemodConfig;
 /// let cfg = OokDemodConfig { symbol_rate_hz: 2_000.0, ..OokDemodConfig::default() };
 /// assert_eq!(cfg.track_symbols, 32);
-/// assert!(cfg.validate(sdrk::Rate::hz(250_000)?).is_ok()); // 125 samples per symbol
-/// assert!(cfg.validate(sdrk::Rate::hz(6_000)?).is_err()); // 3 are too few
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(250_000)?).is_ok()); // 125 samples per symbol
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(6_000)?).is_err()); // 3 are too few
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -304,7 +304,7 @@ impl OokDemodConfig {
 /// `symbol_rate / fs`, delay `(round(sps) + 1) / 2` input samples (filter and interpolator).
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ArenaStorage, Block, OokDemodBlock, OokDemodConfig};
 /// let cfg = OokDemodConfig { symbol_rate_hz: 1_000.0, ..OokDemodConfig::default() };
 /// let rate = Rate::hz(8_000)?;

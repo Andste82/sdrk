@@ -12,10 +12,10 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_core::kernels::auto_notch::{AutoNotch, AutoNotchState};
 use sdrk_core::kernels::noise_blank::{NoiseBlank, NoiseBlankState};
 use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, Reference, Scalar};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use super::m05::random_c32;

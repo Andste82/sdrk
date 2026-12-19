@@ -15,15 +15,15 @@
 //! naming the open item), the list only lets the facade test and `cargo xtask check docs` tell
 //! them from an unknown switch.
 //!
-//! This file has no dependencies: the facade test `crates/sdrk/tests/facade.rs` includes
-//! it (`#[path]`) and compares `sdrk::backend_table()` with both lists, and
+//! This file has no dependencies: the facade test `crates/sdrk-kernels/tests/facade.rs` includes
+//! it (`#[path]`) and compares `sdrk_kernels::backend_table()` with both lists, and
 //! `cargo xtask check docs` compares them with the lines "Not accelerated" and "Without a SIMD
 //! path yet" of `docs/backends.md`.
 
 /// One kernel and sample type without a SIMD path at any level.
 #[derive(Clone, Copy, Debug)]
 pub struct NotAccelerated {
-    /// The kernel as `sdrk::backend_for` names it.
+    /// The kernel as `sdrk_kernels::backend_for` names it.
     pub kernel: &'static str,
     /// The sample type as the docs name it: `f32`, `Q15`, `C32` or `CQ15`.
     pub sample_type: &'static str,
@@ -45,7 +45,7 @@ pub struct NotAccelerated {
 /// not exempt from D321, tracked by an open item.
 #[derive(Clone, Copy, Debug)]
 pub struct SimdOwed {
-    /// The kernel as `sdrk::backend_for` names it.
+    /// The kernel as `sdrk_kernels::backend_for` names it.
     pub kernel: &'static str,
     /// The sample type as the docs name it.
     pub sample_type: &'static str,

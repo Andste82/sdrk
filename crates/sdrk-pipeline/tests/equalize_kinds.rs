@@ -21,11 +21,11 @@
 
 mod common;
 
-use sdrk::{C32, Delay, Rate};
 use sdrk_blocks::{
     Block, EqConstellation, EqualizeBlock, EqualizeConfig, PskDemodBlock, PskDemodConfig,
     PskModBlock, PskModConfig,
 };
+use sdrk_kernels::{C32, Delay, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Pipeline, Registry, VecStorage};
 use sdrk_testkit::Pcg32;
 use serde_json::{Value, json};
@@ -59,7 +59,7 @@ fn first_error(doc: &Value) -> (String, DiagCode) {
 
 /// Pushes `input` in pieces of 1 to 1024 samples (seed 595, stream `stream`) and reads the
 /// stream output `out` after every push.
-fn push_all<O: Copy + Default + sdrk::Sample>(
+fn push_all<O: Copy + Default + sdrk_kernels::Sample>(
     p: &mut Pipeline,
     input: &[C32],
     stream: u64,

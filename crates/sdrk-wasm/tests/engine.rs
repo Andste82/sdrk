@@ -260,13 +260,21 @@ fn validate_schema_and_backends() {
     // O9 (D3644): `stereo_encode` has SIMD paths at every SIMD level.
     assert_eq!(
         backend("stereo_encode"),
-        if sdrk::SIMD_BACKEND { "simd" } else { "scalar" }
+        if sdrk_kernels::SIMD_BACKEND {
+            "simd"
+        } else {
+            "scalar"
+        }
     );
     assert_eq!(backend("symbol_sync"), "scalar");
     assert_eq!(backend("costas"), "scalar");
     assert_eq!(
         backend("rotate"),
-        if sdrk::SIMD_BACKEND { "simd" } else { "scalar" }
+        if sdrk_kernels::SIMD_BACKEND {
+            "simd"
+        } else {
+            "scalar"
+        }
     );
     #[cfg(sdrk_scalar_only)]
     assert!(backends.iter().all(|(_, b)| *b != "simd"));

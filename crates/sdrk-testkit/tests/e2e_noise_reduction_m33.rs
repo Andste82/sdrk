@@ -27,7 +27,6 @@
 use core::f64::consts::PI;
 
 use num_complex::Complex64;
-use sdrk::{Rate, Sdrk};
 use sdrk_blocks::{
     AgcBlock, AgcConfig, AmDemodBlock, AmDemodConfig, AutoNotchConfig, AutoNotchRealBlock, Block,
     BlockSample, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig, NoiseBlankBlock,
@@ -43,6 +42,7 @@ use sdrk_core::kernels::spectrum::Mag;
 use sdrk_core::kernels::squelch::Squelch;
 use sdrk_core::{C32, CQ15, ComplexSample, RealSample};
 use sdrk_io::formats;
+use sdrk_kernels::{Rate, Sdrk};
 use sdrk_testkit::encode::encode;
 use sdrk_testkit::meters::ToneAccumulator;
 use sdrk_testkit::{Pcg32, VecStorage};

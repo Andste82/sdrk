@@ -18,13 +18,13 @@
 mod common;
 
 use common::{check_block, check_exact_storage, rate, run_block, same_bits};
-use sdrk::{C32, Delay, Ratio, RatioKind, Sdrk};
 use sdrk_blocks::SymbolMapConstellation;
 use sdrk_blocks::{
     ArenaStorage, Block, EqConstellation, EqMode, EqualizeBlock, EqualizeConfig, Error, ParamValue,
     PskDemodBlock, PskDemodConfig, PskVariant,
 };
 use sdrk_core::kernels::equalize::{EqParams, Equalize, EqualizeState};
+use sdrk_kernels::{C32, Delay, Ratio, RatioKind, Sdrk};
 use sdrk_testkit::{Pcg32, VecStorage};
 
 type A<'a> = ArenaStorage<'a>;

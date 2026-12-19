@@ -13,7 +13,7 @@ layer = "app"
 
 [dependencies]
 libfuzzer-sys = "0.4"
-sdrk = { path = "../../sdrk" }
+sdrk-kernels = { path = "../../sdrk-kernels" }
 sdrk-pipeline = { path = ".." }
 
 [[bin]]

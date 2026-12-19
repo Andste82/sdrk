@@ -1,10 +1,10 @@
 //! Type-erased nodes: object-safe wrappers around the generic blocks.
 
-use sdrk::{C32, CQ15, Progress, Q15};
 use sdrk_blocks::{
     Block, BlockDescription, BlockTiming, Clocked, Error as BlockError, Frame, FrameMeta, FrameOut,
     Lanes, LanesMut, LanesRef, Packet, Packets, ParamValue, Ports, StreamElem, Two,
 };
+use sdrk_kernels::{C32, CQ15, Progress, Q15};
 
 /// One typed, borrowed stream: the data of one input port of a node.
 ///
@@ -231,7 +231,7 @@ pub trait Node: Send {
 /// A [`Node`] around a [`Block`].
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ScaleBlock, ScaleConfig};
 /// use sdrk_pipeline::{Node, NodeInput, NodeOutput, StreamNode, VecStorage};
 /// let block = ScaleBlock::<C32, _>::new(&ScaleConfig::default(), Rate::hz(1000)?, &mut VecStorage)?;
@@ -309,7 +309,7 @@ where
 /// two-input kind. The runner passes both ports in [`NodeInput::Two`].
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{AddBlock};
 /// use sdrk_pipeline::{Node, NodeElem, NodeInput, NodeOutput, PairNode, VecStorage};
 /// let block = AddBlock::<C32, _>::new(Rate::hz(1000)?, &mut VecStorage)?;
@@ -393,7 +393,7 @@ where
 /// A [`Node`] around a [`Block`] with `Out = Frame`.
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{SpectrumBlock, SpectrumConfig};
 /// use sdrk_pipeline::{FrameNode, Node, NodeInput, NodeOutput, VecStorage};
 /// let cfg = SpectrumConfig { fft_size: 16, ..SpectrumConfig::default() };
@@ -511,7 +511,7 @@ macro_rules! forward_node {
 /// its idle signal (pull mode).
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{FrameEncodeBlock, FrameEncodeConfig, Packet, PacketFlags};
 /// use sdrk_pipeline::{Node, NodeInput, NodeOutput, PacketInNode, VecStorage};
 /// let block = FrameEncodeBlock::new(&FrameEncodeConfig::default(), Rate::hz(9600)?, &mut VecStorage)?;
@@ -566,7 +566,7 @@ where
 /// the runner does not move it again (`NodeRt::packets_in`).
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{FrameDecodeBlock, FrameDecodeConfig, Packet};
 /// use sdrk_pipeline::{Node, NodeInput, NodeOutput, PacketOutNode, VecStorage};
 /// let block = FrameDecodeBlock::new(&FrameDecodeConfig::default(), Rate::hz(9600)?, &mut VecStorage)?;
@@ -668,7 +668,7 @@ where
 /// `Progress` counts time steps on a lane port.
 ///
 /// ```
-/// use sdrk::{C32, Delay, Progress, Ratio, RatioKind};
+/// use sdrk_kernels::{C32, Delay, Progress, Ratio, RatioKind};
 /// use sdrk_blocks::{all_descriptions, Block, BlockDescription, BlockTiming, Lanes, LanesRef, ParamValue};
 /// use sdrk_pipeline::{LanesNode, Node, NodeInput, NodeOutput};
 ///

@@ -10,10 +10,10 @@
 // Signal-processing code with the usual one-letter names (x, e, p, k, ...).
 #![allow(clippy::many_single_char_names)]
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::spectrum::Mag;
 use sdrk_core::num::flush_denormal;
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_proto::pulses::{CONTINUED, Header, MAX_PAIRS, Modulation, Pair};
 use sdrk_proto::{Packet, PacketFlags};
 
@@ -353,8 +353,8 @@ impl PulseModulation {
 /// use sdrk_blocks::{BandPulseDetectConfig, PulseModulation};
 /// let cfg = BandPulseDetectConfig::default();
 /// assert_eq!(cfg.modulation, PulseModulation::Auto);
-/// assert!(cfg.validate(sdrk::Rate::hz(250_000)?).is_ok());
-/// assert!(cfg.validate(sdrk::Rate::hz(50_000)?).is_err()); // below 100 kHz
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(250_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(50_000)?).is_err()); // below 100 kHz
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -1827,7 +1827,7 @@ impl Lane {
 /// buffers), no delay.
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ArenaStorage, BandPulseDetectBlock, BandPulseDetectConfig, Block, LanesRef, Packet};
 /// let cfg = BandPulseDetectConfig::default();
 /// let rate = Rate::hz(250_000)?; // the step rate of a 16-channel channelizer at 2 MHz

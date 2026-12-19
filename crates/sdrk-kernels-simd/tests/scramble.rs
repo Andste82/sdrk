@@ -428,7 +428,7 @@ fn the_parameter_rules_hold() {
 }
 
 /// The level the kernels run at, when the run names one (`SDRK_EXPECT_LEVEL`, as in `api.rs`):
-/// the facade reports `simd` for `scramble` there (`sdrk/tests/facade.rs`), and this is the
+/// the facade reports `simd` for `scramble` there (`sdrk-kernels/tests/facade.rs`), and this is the
 /// level behind it.
 #[test]
 fn the_level_is_the_expected_one() {

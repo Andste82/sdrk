@@ -1,10 +1,10 @@
 //! `afc`: automatic frequency control, a closed loop of the kernels `rotate` and `quad_demod`
 //! that measures the carrier offset and removes it.
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::demod::{QuadDemod, QuadDemodState};
 use sdrk_core::kernels::mix::{Nco, Rotate};
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{HZ_LIMIT, head, head_mut, hz, tail, tail_mut, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -108,9 +108,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::AfcConfig;
 /// let cfg = AfcConfig { max_offset_hz: 20_000.0, ..AfcConfig::default() };
-/// assert!(cfg.validate(sdrk::Rate::hz(200_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(200_000)?).is_ok());
 /// // the limit must stay below half the sample rate
-/// assert!(AfcConfig { max_offset_hz: 100_000.0, ..cfg }.validate(sdrk::Rate::hz(200_000)?).is_err());
+/// assert!(AfcConfig { max_offset_hz: 100_000.0, ..cfg }.validate(sdrk_kernels::Rate::hz(200_000)?).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -180,9 +180,9 @@ impl AfcConfig {
     ///
     /// ```
     /// use sdrk_blocks::AfcConfig;
-    /// let k = AfcConfig::default().gain(sdrk::Rate::hz(512)?); // one piece per 0.5 s
+    /// let k = AfcConfig::default().gain(sdrk_kernels::Rate::hz(512)?); // one piece per 0.5 s
     /// assert!((k - (1.0 - (-1.0f64).exp())).abs() < 1e-15);
-    /// # Ok::<(), sdrk::Error>(())
+    /// # Ok::<(), sdrk_kernels::Error>(())
     /// ```
     pub fn gain(&self, rate_in: Rate) -> f64 {
         1.0 - libm::exp(-(AFC_PIECE as f64) / (hz(rate_in) * self.time_constant_s))
@@ -229,7 +229,7 @@ impl AfcConfig {
 /// partial sum. Timing: ratio 1, delay 0. The work buffer holds one piece of `f32`.
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{AfcBlock, AfcConfig, ArenaStorage, Block, ParamValue};
 /// let cfg = AfcConfig { max_offset_hz: 5_000.0, time_constant_s: 0.01, carrier_hz: 100e6, ..AfcConfig::default() };
 /// let rate = Rate::hz(48_000)?;

@@ -3,7 +3,7 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind};
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_proto::Packet;
 use sdrk_proto::frame::{MAX_PAYLOAD, Whitening, encode_bytes, frame_bits};
 use sdrk_proto::whiten::{PN9_PERIOD, pn9_byte};
@@ -248,7 +248,7 @@ impl FrameEncodeConfig {
 /// a call; after other packets, the call stops before it (and returns them as consumed).
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{ArenaStorage, Block, FrameEncodeBlock, FrameEncodeConfig, Packet};
 /// use sdrk_proto::PacketFlags;
 /// let mut arena = ArenaStorage::new(&mut []);
@@ -327,7 +327,7 @@ impl<S: Storage> FrameEncodeBlock<S> {
     /// ```
     /// use sdrk_blocks::{ArenaStorage, FrameEncodeBlock, FrameEncodeConfig};
     /// let mut arena = ArenaStorage::new(&mut []);
-    /// let enc = FrameEncodeBlock::new(&FrameEncodeConfig::default(), sdrk::Rate::hz(9600)?, &mut arena)?;
+    /// let enc = FrameEncodeBlock::new(&FrameEncodeConfig::default(), sdrk_kernels::Rate::hz(9600)?, &mut arena)?;
     /// assert_eq!(enc.frame_samples(0), 88);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```

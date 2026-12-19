@@ -14,7 +14,6 @@
     clippy::cast_lossless
 )]
 
-use sdrk::Sdrk;
 use sdrk_blocks::design::{DesignWindow, firwin_lowpass, kaiserord};
 use sdrk_blocks::{
     AmDemodBlock, AmDemodConfig, Block, DdcBlock, DdcConfig, FmDemodBlock, FmDemodConfig, Frame,
@@ -23,6 +22,7 @@ use sdrk_blocks::{
 };
 use sdrk_core::kernels::dot::{Dot, DotReal};
 use sdrk_core::{C32, CQ15, Q15, Rate, Reference, Sample};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 use sdrk_testkit::{ChunkPlan, VecStorage, bit_exact};
 
@@ -550,7 +550,7 @@ fn rational_resampler_matches_upfirdn() {
     let block = ResampleBlock::<C32, VecStorage>::new(&cfg, rate, &mut VecStorage).unwrap();
     assert_eq!(
         block.timing().ratio,
-        sdrk::Ratio::new(
+        sdrk_kernels::Ratio::new(
             case.param_u64("up").unwrap(),
             case.param_u64("down").unwrap()
         )

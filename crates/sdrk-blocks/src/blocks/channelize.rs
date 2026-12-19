@@ -1,10 +1,10 @@
 //! `channelize`: the polyphase channelizer (M45 §4), `C32` to a lane stream of `channels`
 //! channels.
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::channelize::{Channelize, ChannelizeState, history_len};
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{check_count, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -257,7 +257,7 @@ type State<S> = ChannelizeState<
 ///
 /// ```
 /// use sdrk_blocks::{AlignedBytes, ArenaStorage, Block, ChannelizeBlock, ChannelizeConfig, LanesMut};
-/// use sdrk::C32;
+/// use sdrk_kernels::C32;
 /// let cfg = ChannelizeConfig::default(); // 16 channels
 /// let mut mem = AlignedBytes([0u8; 4096]);
 /// let bytes = ChannelizeBlock::<ArenaStorage<'_>>::storage_bytes(&cfg)?;
@@ -338,7 +338,7 @@ impl<S: Storage> ChannelizeBlock<S> {
     /// The errors of [`ChannelizeConfig::validate`].
     pub fn rate_out(config: &ChannelizeConfig, rate_in: Rate) -> Result<Rate> {
         config.validate()?;
-        Ok(rate_in.scale(sdrk::Ratio::new(2, config.channels as u64)?)?)
+        Ok(rate_in.scale(sdrk_kernels::Ratio::new(2, config.channels as u64)?)?)
     }
 
     /// Number of channels (lanes) `M`.

@@ -22,13 +22,13 @@ mod common;
 
 use common::{plans, rate, run_block};
 use num_complex::Complex64;
-use sdrk::{C32, CQ15, Q15, RealSample, Sdrk};
 use sdrk_blocks::design::{BiquadResponse, butterworth_sos, to_f32_sos, to_q14};
 use sdrk_blocks::{
     BiquadBlock, BiquadConfig, BiquadElem, BiquadRealBlock, Block, BlockReal, BlockSample, Error,
     Mutability, ParamValue, all_descriptions,
 };
 use sdrk_core::kernels::biquad::{BiquadReal, BiquadRealState};
+use sdrk_kernels::{C32, CQ15, Q15, RealSample, Sdrk};
 use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
 
 const FS: u64 = 48_000;

@@ -3,8 +3,8 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::rds::{RDS_TABLE_LEN, RdsShape, RdsShapeState, rds_pulse_table};
+use sdrk_kernels::{Progress, Rate, Sdrk};
 use sdrk_proto::Packet;
 use sdrk_proto::rds::{BLOCK_BITS, Carousel, GROUP_BITS, Group, PS_LEN, RT_LEN, group_blocks26};
 
@@ -114,11 +114,11 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// use sdrk_blocks::RdsEncodeConfig;
 /// let cfg = RdsEncodeConfig { pi: 0xD123, ..RdsEncodeConfig::default() };
 /// assert_eq!((cfg.pty, cfg.tp), (0, false));
-/// assert!(cfg.validate(sdrk::Rate::hz(192_000)?).is_ok());
-/// assert!(RdsEncodeConfig { pty: 32, ..cfg }.validate(sdrk::Rate::hz(192_000)?).is_err());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(192_000)?).is_ok());
+/// assert!(RdsEncodeConfig { pty: 32, ..cfg }.validate(sdrk_kernels::Rate::hz(192_000)?).is_err());
 /// // Below 4750 Hz the pulse does not fit the rate.
-/// assert!(cfg.validate(sdrk::Rate::hz(4_000)?).is_err());
-/// # Ok::<(), sdrk::Error>(())
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(4_000)?).is_err());
+/// # Ok::<(), sdrk_kernels::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct RdsEncodeConfig {
@@ -285,7 +285,7 @@ impl Control {
 /// clock is cut into calls, as long as each packet reaches the block at the same clock sample.
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{ArenaStorage, AlignedBytes, Block, Packet, PacketFlags, RdsEncodeBlock, RdsEncodeConfig};
 /// let cfg = RdsEncodeConfig { pi: 0xD123, pty: 10, tp: false };
 /// let rate = Rate::hz(192_000)?;

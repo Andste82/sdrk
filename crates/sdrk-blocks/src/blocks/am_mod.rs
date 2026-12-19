@@ -2,8 +2,8 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::modulate::AmMod;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{head, head_mut, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -150,7 +150,7 @@ impl AmModConfig {
 ///
 /// ```
 /// use sdrk_blocks::{AmModBlock, AmModConfig, ArenaStorage, Block};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let mut block = AmModBlock::<C32, _>::new(&AmModConfig::default(), Rate::hz(48_000)?, &mut arena)?;
 /// let mut out = [C32::default(); 3];

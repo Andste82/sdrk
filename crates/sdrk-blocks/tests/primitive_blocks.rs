@@ -25,7 +25,6 @@ use common::{
     check_block, check_block_with, check_exact_storage, rate, real_signal, run_block, same_bits,
     signal, taps_for,
 };
-use sdrk::{C32, CQ15, Delay, Q15, Rate, Ratio, RatioKind, Sample, Sdrk};
 use sdrk_blocks::{
     AmDemodBlock, AmDemodConfig, ArenaStorage, BiquadElem, Block, BlockReal, BlockSample, DdcBlock,
     DdcConfig, DecimateBlock, DecimateConfig, DecimateRealBlock, DeemphasisBlock, DeemphasisConfig,
@@ -41,6 +40,7 @@ use sdrk_core::kernels::interp::{
 };
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::kernels::spectrum::Mag;
+use sdrk_kernels::{C32, CQ15, Delay, Q15, Rate, Ratio, RatioKind, Sample, Sdrk};
 use sdrk_testkit::VecStorage;
 
 type A<'a> = ArenaStorage<'a>;
@@ -94,7 +94,7 @@ where
         seed,
         || DeemphasisRealBlock::<R, _>::new(&cfg, rate(48_000), &mut VecStorage).unwrap(),
         "deemphasis",
-        R::TYPE != sdrk::SampleType::F32,
+        R::TYPE != sdrk_kernels::SampleType::F32,
     );
 }
 

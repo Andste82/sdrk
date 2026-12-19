@@ -8,7 +8,6 @@
     clippy::print_stderr
 )]
 
-use sdrk::Sdrk;
 use sdrk_blocks::{BlockReal, BlockSample};
 use sdrk_core::kernels::convert::ConvertReal;
 use sdrk_core::kernels::decim::ResampleReal;
@@ -16,6 +15,7 @@ use sdrk_core::kernels::demod::QuadDemod;
 use sdrk_core::kernels::fused::{Ddc, FmDemod};
 use sdrk_core::kernels::halfband::RealToComplex;
 use sdrk_core::{C32, CQ15, ComplexSample};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::e2e::{AUDIO_HZ, E2eSample, Measurement};
 use sdrk_testkit::e2e_real::{
     REAL_FULL_SAMPLES, REAL_MIN_SINAD_F32_DB, REAL_MIN_SINAD_Q15_DB, REAL_QUICK_SAMPLES,

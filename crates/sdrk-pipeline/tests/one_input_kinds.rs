@@ -13,7 +13,7 @@
 
 mod common;
 
-use sdrk::{C32, CQ15, Q15, Rate};
+use sdrk_kernels::{C32, CQ15, Q15, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Registry};
 use serde_json::{Value, json};
 

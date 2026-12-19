@@ -38,10 +38,10 @@ use cref_sys::cmsis_dsp::{
     CmsisFirDecimateF32, CmsisFirDecimateQ15, CmsisFirF32, CmsisFirInterpolateF32,
     CmsisFirInterpolateQ15, CmsisFirQ15,
 };
-use sdrk::kernels::decim::{FirDecimState, ResampleRealState, ResampleState};
-use sdrk::kernels::filter::FirState;
-use sdrk::kernels::interp::{FirInterpRealState, FirInterpState};
-use sdrk::{C32, CQ15, Q15, Scalar, Sdrk};
+use sdrk_kernels::kernels::decim::{FirDecimState, ResampleRealState, ResampleState};
+use sdrk_kernels::kernels::filter::FirState;
+use sdrk_kernels::kernels::interp::{FirInterpRealState, FirInterpState};
+use sdrk_kernels::{C32, CQ15, Q15, Scalar, Sdrk};
 use sdrk_core::Reference;
 use sdrk_core::kernels::decim::{Resample, ResampleReal};
 
@@ -235,7 +235,7 @@ pub(crate) trait FamSample: Copy + Default + 'static {
 }
 
 /// Our complex states.
-pub(crate) enum CxState<T: sdrk::ComplexSample> {
+pub(crate) enum CxState<T: sdrk_kernels::ComplexSample> {
     Fir(FirState<T, Vec<T::Real>, Vec<T>>),
     Decimate(FirDecimState<T, Vec<T::Real>, Vec<T>>),
     Interpolate(FirInterpState<T, Vec<T::Real>, Vec<T>>),

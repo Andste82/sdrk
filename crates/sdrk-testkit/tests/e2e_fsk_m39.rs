@@ -42,11 +42,11 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::{C32, Rate};
 use sdrk_blocks::{
     AfcBlock, AfcConfig, Block, DdcBlock, DdcConfig, FskDemodBlock, FskDemodConfig, FskModBlock,
     FskModConfig, ParamValue,
 };
+use sdrk_kernels::{C32, Rate};
 use sdrk_proto::frame::{self, Decoder, Whitening};
 use sdrk_proto::prbs::{Poly, Prbs};
 use sdrk_proto::{Packet, PacketFlags};

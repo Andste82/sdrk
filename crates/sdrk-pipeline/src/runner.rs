@@ -6,9 +6,9 @@
 use std::collections::BTreeMap;
 use std::ops::Range;
 
-use sdrk::{C32, CQ15, Delay, Progress, Q15, Rate, Sample, SampleType};
 use sdrk_blocks::{FrameMeta, Packet, ParamValue, PortType};
 use sdrk_io::TimeAnchor;
+use sdrk_kernels::{C32, CQ15, Delay, Progress, Q15, Rate, Sample, SampleType};
 use serde_json::Value;
 
 use crate::error::{Error, Result};
@@ -24,7 +24,7 @@ use crate::validate::Report;
 /// inputs with a `type`, `Packets` for packet inputs (see also [`Pipeline::push_packets`]).
 ///
 /// ```
-/// use sdrk::C32;
+/// use sdrk_kernels::C32;
 /// use sdrk_pipeline::InputData;
 /// let samples = [C32::new(1.0, 0.0); 3];
 /// assert_eq!(InputData::C32(&samples).len(), 3);
@@ -842,7 +842,7 @@ pub(crate) struct InRt {
 /// A built pipeline: owns every buffer and block; processing does not allocate.
 ///
 /// ```
-/// use sdrk::C32;
+/// use sdrk_kernels::C32;
 /// use sdrk_pipeline::{BuildOptions, InputData, PipelineSpec, Registry};
 ///
 /// let spec = PipelineSpec::from_json(r#"{

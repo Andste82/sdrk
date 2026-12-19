@@ -2,7 +2,6 @@
 //! recovery or differential detection, soft bits), with the QPSK variants pi/4-DQPSK and
 //! offset QPSK.
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::constellation::Qam;
 use sdrk_core::kernels::costas::{Costas, CostasGains, CostasState};
@@ -11,6 +10,7 @@ use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState};
 use sdrk_core::num::flush_denormal;
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 
 use super::costas::{
     DEFAULT_DAMPING, DEFAULT_LOOP_BW, DEFAULT_MAX_OFFSET, MAX_LOOP_BW, MAX_OFFSET_LIMIT,
@@ -232,9 +232,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 ///     symbol_rate_hz: 25_000.0,
 ///     ..PskDemodConfig::default()
 /// };
-/// assert_eq!(cfg.samples_per_symbol(sdrk::Rate::hz(200_000)?)?, 8);
+/// assert_eq!(cfg.samples_per_symbol(sdrk_kernels::Rate::hz(200_000)?)?, 8);
 /// // 7.5 samples per symbol is not within 1 % of an integer
-/// assert!(cfg.validate(sdrk::Rate::hz(187_500)?).is_err());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(187_500)?).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -505,7 +505,7 @@ impl PskDemodConfig {
 /// `(t - 1) / 2` symbols to the delay; with `equalizer_taps` 0 the block is unchanged.
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{
 ///     ArenaStorage, Block, PskDemodBlock, PskDemodConfig, PskModBlock, PskModConfig,
 /// };

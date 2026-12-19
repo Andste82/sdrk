@@ -142,11 +142,11 @@ fn rates_are_exact_and_reduced() {
     let parse = |s: &str| serde_json::from_str::<RateHz>(s);
     assert_eq!(
         parse("2400000").unwrap().0,
-        sdrk::Rate::hz(2_400_000).unwrap()
+        sdrk_kernels::Rate::hz(2_400_000).unwrap()
     );
     assert_eq!(
         parse("\"96000/2\"").unwrap().0,
-        sdrk::Rate::hz(48_000).unwrap()
+        sdrk_kernels::Rate::hz(48_000).unwrap()
     );
     let third = parse("\"1000/3\"").unwrap();
     assert_eq!((third.0.num(), third.0.den()), (1000, 3));

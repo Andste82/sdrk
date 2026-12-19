@@ -5,9 +5,9 @@
 
 use std::collections::VecDeque;
 
-use sdrk::Delay;
 use sdrk_blocks::ParamValue;
 use sdrk_io::TimeAnchor;
+use sdrk_kernels::Delay;
 
 /// Identifies a node of a built pipeline (an index; automatic nodes included).
 ///

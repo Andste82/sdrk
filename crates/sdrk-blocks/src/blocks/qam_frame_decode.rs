@@ -2,8 +2,8 @@
 //! framing, the composite `qam_demod` -> `bit_descramble` -> `frame_decode` with a watch at frame
 //! level (M44.1 §7; the descrambler since M44.2, the maintainer's decision on I44.2-6).
 
-use sdrk::{Progress, Rate, Ratio, RatioKind};
 use sdrk_core::C32;
+use sdrk_kernels::{Progress, Rate, Ratio, RatioKind};
 use sdrk_proto::frame::frame_bits;
 use sdrk_proto::{Packet, PacketFlags};
 
@@ -175,7 +175,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// cfg.set("frame_timeout", ParamValue::I64(0))?;
 /// assert_eq!((cfg.demod.symbol_rate_hz, cfg.frame.max_sync_errors), (25_000.0, 2));
 /// assert_eq!(cfg.get("frame_timeout")?, ParamValue::I64(0));
-/// assert!(cfg.validate(sdrk::Rate::hz(200_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(200_000)?).is_ok());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -344,7 +344,7 @@ fn buffer_len(bps: usize) -> usize {
 /// `256 bits` `f32`.
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{
 ///     ArenaStorage, Block, Packet, QamFrameDecodeBlock, QamFrameDecodeConfig,
 ///     QamFrameEncodeBlock, QamFrameEncodeConfig, FrameIdle,

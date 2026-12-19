@@ -2,8 +2,8 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::scramble::Scramble;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 use sdrk_proto::prbs::{Poly, Prbs};
 
 use super::{PRBS_OPTIONS, PRBS_POLYS, head, head_mut, prbs_choice, unit_timing, unknown};
@@ -104,7 +104,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::ScrambleConfig;
 /// use sdrk_proto::prbs::Poly;
-/// let rate = sdrk::Rate::hz(48_000)?;
+/// let rate = sdrk_kernels::Rate::hz(48_000)?;
 /// let cfg = ScrambleConfig { bits: 2, ..ScrambleConfig::default() };
 /// assert!(cfg.validate(rate).is_ok());
 /// assert!(ScrambleConfig { bits: 9, ..cfg }.validate(rate).is_err());
@@ -223,7 +223,7 @@ impl ScrambleConfig {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, ScrambleBlock, ScrambleConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let rate = Rate::hz(48_000)?;
 /// let tx_cfg = ScrambleConfig { bits: 2, ..ScrambleConfig::default() };
 /// let rx_cfg = ScrambleConfig { inverse: true, ..tx_cfg };

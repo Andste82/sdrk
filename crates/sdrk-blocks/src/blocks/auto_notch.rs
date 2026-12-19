@@ -1,8 +1,8 @@
 //! `auto_notch`: adaptive filter that removes steady tones from real audio.
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::auto_notch::{AutoNotch, AutoNotchState};
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{check_count, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -92,8 +92,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// use sdrk_blocks::AutoNotchConfig;
 /// let cfg = AutoNotchConfig::default();
 /// assert_eq!((cfg.taps, cfg.delay, cfg.mu), (32, 8, 0.01));
-/// assert!(cfg.validate(sdrk::Rate::hz(8_000)?).is_ok());
-/// assert!(AutoNotchConfig { taps: 4, ..cfg }.validate(sdrk::Rate::hz(8_000)?).is_err());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(8_000)?).is_ok());
+/// assert!(AutoNotchConfig { taps: 4, ..cfg }.validate(sdrk_kernels::Rate::hz(8_000)?).is_err());
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -165,7 +165,7 @@ impl AutoNotchConfig {
 ///
 /// ```
 /// use sdrk_blocks::{AlignedBytes, ArenaStorage, AutoNotchConfig, AutoNotchRealBlock, Block};
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// let cfg = AutoNotchConfig { mu: 0.05, ..AutoNotchConfig::default() };
 /// let rate = Rate::hz(8_000)?;
 /// let bytes = AutoNotchRealBlock::<ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;

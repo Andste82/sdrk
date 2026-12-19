@@ -1,10 +1,10 @@
 //! `ook_mod`: on-off keying modulator, built from the kernels `fir_interpolate_real` and
 //! `interleave`.
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::interp::{FirInterpRealState, FirInterpolateReal};
 use sdrk_core::kernels::math::Interleave;
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 
 use super::{check_count, head, head_mut, tail, tail_mut, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -77,7 +77,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// use sdrk_blocks::OokModConfig;
 /// let cfg = OokModConfig { samples_per_symbol: 500, ..OokModConfig::default() };
 /// assert_eq!(cfg.level, 0.9);
-/// assert_eq!(cfg.rate_out(sdrk::Rate::hz(2_000)?)?, sdrk::Rate::hz(1_000_000)?);
+/// assert_eq!(cfg.rate_out(sdrk_kernels::Rate::hz(2_000)?)?, sdrk_kernels::Rate::hz(1_000_000)?);
 /// assert!(OokModConfig { level: 1.5, ..cfg }.validate().is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
@@ -171,7 +171,7 @@ impl OokModConfig {
 /// input bits.
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ArenaStorage, Block, OokModBlock, OokModConfig};
 /// let cfg = OokModConfig { samples_per_symbol: 4, level: 0.5 };
 /// let rate = Rate::hz(1_000)?;

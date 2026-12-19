@@ -15,10 +15,10 @@
     clippy::many_single_char_names
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::constellation::Qam;
 use sdrk_core::kernels::costas::{Costas, CostasConstellation, CostasState};
 use sdrk_core::{C32, Reference, Scalar};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use crate::arena::Arena;

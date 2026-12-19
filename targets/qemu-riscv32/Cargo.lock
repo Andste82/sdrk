@@ -181,24 +181,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d3f2ad9f15a07f4a0e1677124f9120ce7e83ab7e1ca7186af0ca9da529b62e80"
 
 [[package]]
-name = "sdrk"
-version = "0.1.0"
-dependencies = [
- "sdrk-core",
- "sdrk-io",
- "sdrk-kernels-simd",
-]
-
-[[package]]
 name = "sdrk-blocks"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
  "heapless",
  "libm",
- "sdrk",
  "sdrk-core",
  "sdrk-io",
+ "sdrk-kernels",
  "sdrk-proto",
 ]
 
@@ -215,6 +206,15 @@ dependencies = [
 [[package]]
 name = "sdrk-io"
 version = "0.1.0"
+
+[[package]]
+name = "sdrk-kernels"
+version = "0.1.0"
+dependencies = [
+ "sdrk-core",
+ "sdrk-io",
+ "sdrk-kernels-simd",
+]
 
 [[package]]
 name = "sdrk-kernels-simd"
@@ -262,10 +262,10 @@ dependencies = [
  "heapless",
  "libm",
  "num-complex",
- "sdrk",
  "sdrk-blocks",
  "sdrk-core",
  "sdrk-io",
+ "sdrk-kernels",
  "sdrk-proto",
 ]
 

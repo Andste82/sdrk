@@ -1,8 +1,8 @@
 //! `resample`: rational polyphase resampler and ppm-tunable polyphase resampler.
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::kernels::decim::{Resample, ResampleReal, ResampleRealState, ResampleState};
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 
 use super::fir::MAX_TAPS_LIMIT;
 use super::{HZ_LIMIT, check_symmetric, hz, unknown};
@@ -139,7 +139,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::ResampleConfig;
 /// let cfg = ResampleConfig { rate_out_hz: 8_000.0, ..ResampleConfig::default() };
-/// assert!(cfg.validate(sdrk::Rate::hz(48_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(48_000)?).is_ok());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -281,13 +281,13 @@ impl ResampleConfig {
     ///
     /// ```
     /// use sdrk_blocks::ResampleConfig;
-    /// let rate = sdrk::Rate::hz(48_000)?;
+    /// let rate = sdrk_kernels::Rate::hz(48_000)?;
     /// // 44100 / 48000 = 147 / 160 needs more than the default 1023 taps in the rational mode.
     /// let cfg = ResampleConfig { rate_out_hz: 44_100.0, ..ResampleConfig::default() };
     /// assert!(cfg.validate(rate).is_err());
     /// assert!(ResampleConfig { max_taps: 8192, ..cfg }.validate(rate).is_ok());
     /// assert!(ResampleConfig { tunable: true, ..cfg }.validate(rate).is_ok());
-    /// # Ok::<(), sdrk::Error>(())
+    /// # Ok::<(), sdrk_kernels::Error>(())
     /// ```
     pub fn validate(&self, rate_in: Rate) -> Result<()> {
         self.plan(rate_in).map(|_| ())
@@ -545,7 +545,7 @@ fn tuned_delay(k: usize) -> Delay {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, ResampleBlock, ResampleConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let cfg = ResampleConfig { rate_out_hz: 2_000.0, ..ResampleConfig::default() };
 /// let rate = Rate::hz(1_000)?;
 /// let bytes = ResampleBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;
@@ -702,7 +702,7 @@ where
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, ResampleConfig, ResampleRealBlock};
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// let cfg = ResampleConfig { rate_out_hz: 1_000.0, ..ResampleConfig::default() };
 /// let rate = Rate::hz(2_000)?;
 /// let bytes = ResampleRealBlock::<f32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;

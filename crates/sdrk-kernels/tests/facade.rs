@@ -6,8 +6,8 @@
     clippy::items_after_statements,
     clippy::too_many_lines
 )]
-use sdrk::kernels::basic::Scale;
-use sdrk::{C32, CQ15, Error, Q15, Result, SampleType, Scalar, Sdrk, backend_for};
+use sdrk_kernels::kernels::basic::Scale;
+use sdrk_kernels::{C32, CQ15, Error, Q15, Result, SampleType, Scalar, Sdrk, backend_for};
 
 /// The kernels without a SIMD path at any level, shared with the gate D321 of
 /// `cargo xtask check cycles` (IDOC-2, D3624).
@@ -16,7 +16,11 @@ use sdrk::{C32, CQ15, Error, Q15, Result, SampleType, Scalar, Sdrk, backend_for}
 mod not_accelerated;
 
 /// The name `backend_for` reports for the accelerated kernels.
-const ACCEL: &str = if sdrk::SIMD_BACKEND { "simd" } else { "scalar" };
+const ACCEL: &str = if sdrk_kernels::SIMD_BACKEND {
+    "simd"
+} else {
+    "scalar"
+};
 
 /// The two results agree to within `1e-5` of the largest magnitude (float kernels whose
 /// accelerated variant forms its sums in a different order).
@@ -117,10 +121,10 @@ fn backend_table_lists_the_m05_kernels() {
 
 #[test]
 fn m05_kernels_agree_with_the_scalar() -> Result<()> {
-    use sdrk::kernels::convert::{Convert, ConvertReal};
-    use sdrk::kernels::filter::{Fir, FirState};
-    use sdrk::kernels::mix::{Nco, Rotate};
     use sdrk_io::formats;
+    use sdrk_kernels::kernels::convert::{Convert, ConvertReal};
+    use sdrk_kernels::kernels::filter::{Fir, FirState};
+    use sdrk_kernels::kernels::mix::{Nco, Rotate};
 
     let mut s = 4u64;
     let bytes: Vec<u8> = (0..256).map(|_| (lcg(&mut s) >> 24) as u8).collect();
@@ -330,7 +334,7 @@ fn backend_table_lists_the_m48_kernels() {
 
 #[test]
 fn m48_kernels_give_the_bits_of_the_scalar() -> Result<()> {
-    use sdrk::kernels::noise::{GaussNoise, GaussNoiseState};
+    use sdrk_kernels::kernels::noise::{GaussNoise, GaussNoiseState};
 
     let mut a = GaussNoiseState::new(680, 1, 0.5)?;
     let mut b = a;
@@ -387,7 +391,7 @@ fn backend_table_lists_the_m49_kernels() {
 
 #[test]
 fn m49_kernels_give_the_bits_of_the_scalar() -> Result<()> {
-    use sdrk::kernels::scramble::Scramble;
+    use sdrk_kernels::kernels::scramble::Scramble;
 
     let x: Vec<C32> = (0..1000)
         .map(|i| C32::new((i as f32 * 0.37).sin(), (i as f32 * 0.11).cos()))
@@ -429,8 +433,8 @@ fn backend_table_lists_the_m50_kernels() {
 
 #[test]
 fn m50_xcorr_fft_agrees_with_the_scalar() -> Result<()> {
-    use sdrk::kernels::fft::FftPlan;
-    use sdrk::kernels::xcorr::{XcorrFft, XcorrFftState};
+    use sdrk_kernels::kernels::fft::FftPlan;
+    use sdrk_kernels::kernels::xcorr::{XcorrFft, XcorrFftState};
 
     let taps: Vec<C32> = (0..100)
         .map(|i| C32::new((i as f32 * 0.21).cos(), (i as f32 * 0.17).sin()))
@@ -471,7 +475,7 @@ fn backend_table_lists_the_m40_kernels() {
 
 #[test]
 fn m40_kernels_give_the_bits_of_the_scalar() -> Result<()> {
-    use sdrk::kernels::costas::{Costas, CostasConstellation, CostasState};
+    use sdrk_kernels::kernels::costas::{Costas, CostasConstellation, CostasState};
 
     let mut seed = 559u64;
     // QPSK symbols with a carrier offset of 0.003 cycles per symbol, a start phase and noise.
@@ -505,7 +509,7 @@ fn m40_kernels_give_the_bits_of_the_scalar() -> Result<()> {
 
 #[test]
 fn m38_kernels_give_the_bits_of_the_scalar() -> Result<()> {
-    use sdrk::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
+    use sdrk_kernels::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
 
     let mut seed = 38u64;
     let mut next = move || {
@@ -567,9 +571,9 @@ fn m38_kernels_give_the_bits_of_the_scalar() -> Result<()> {
 
 #[test]
 fn m33_kernels_give_the_bits_of_the_scalar() -> Result<()> {
-    use sdrk::Rate;
-    use sdrk::kernels::auto_notch::{AutoNotch, AutoNotchState};
-    use sdrk::kernels::noise_blank::{NoiseBlank, NoiseBlankState};
+    use sdrk_kernels::Rate;
+    use sdrk_kernels::kernels::auto_notch::{AutoNotch, AutoNotchState};
+    use sdrk_kernels::kernels::noise_blank::{NoiseBlank, NoiseBlankState};
 
     let mut seed = 33u64;
     let mut next = move || {
@@ -611,14 +615,14 @@ fn m33_kernels_give_the_bits_of_the_scalar() -> Result<()> {
 
 #[test]
 fn m06_kernels_agree_with_the_scalar() -> Result<()> {
-    use sdrk::Rate;
-    use sdrk::kernels::decim::{
+    use sdrk_kernels::Rate;
+    use sdrk_kernels::kernels::decim::{
         FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
     };
-    use sdrk::kernels::demod::{
+    use sdrk_kernels::kernels::demod::{
         DcBlock, DcBlockState, Deemphasis, DeemphasisState, QuadDemod, QuadDemodState,
     };
-    use sdrk::kernels::spectrum::{MagSq, PowerDb, Window};
+    use sdrk_kernels::kernels::spectrum::{MagSq, PowerDb, Window};
 
     let mut s = 8u64;
     let c32: Vec<C32> = (0..200)
@@ -793,7 +797,7 @@ fn m06_kernels_agree_with_the_scalar() -> Result<()> {
 
 #[test]
 fn m09_dot_kernels_delegate_to_the_accelerated_backend() -> Result<()> {
-    use sdrk::kernels::dot::{Dot, DotReal};
+    use sdrk_kernels::kernels::dot::{Dot, DotReal};
     for (kernel, ty) in [
         ("dot", SampleType::C32),
         ("dot", SampleType::CQ15),
@@ -871,10 +875,10 @@ fn m13_every_accelerated_kernel_reports_the_simd_backend() {
 
 #[test]
 fn m20_kernels_agree_with_the_scalar() -> Result<()> {
-    use sdrk::Rate;
-    use sdrk::kernels::agc::{Agc, AgcState};
-    use sdrk::kernels::demod::{DcBlockReal, DcBlockRealState};
-    use sdrk::kernels::spectrum::Mag;
+    use sdrk_kernels::Rate;
+    use sdrk_kernels::kernels::agc::{Agc, AgcState};
+    use sdrk_kernels::kernels::demod::{DcBlockReal, DcBlockRealState};
+    use sdrk_kernels::kernels::spectrum::Mag;
 
     let mut s = 20u64;
     let c32: Vec<C32> = (0..300)
@@ -941,7 +945,7 @@ fn m20_kernels_agree_with_the_scalar() -> Result<()> {
 
 #[test]
 fn m22_kernels_agree_with_the_scalar() -> Result<()> {
-    use sdrk::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadState};
+    use sdrk_kernels::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadState};
     let mut s = 0x2222_u32;
     let lcg = |s: &mut u32| {
         *s = s.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
@@ -1005,8 +1009,8 @@ fn m22_kernels_agree_with_the_scalar() -> Result<()> {
 
 #[test]
 fn backend_table_lists_the_m30_kernels() {
-    use sdrk::kernels::math::{Add, Interleave, Mul};
-    use sdrk::kernels::mix::{Nco, Oscillate};
+    use sdrk_kernels::kernels::math::{Add, Interleave, Mul};
+    use sdrk_kernels::kernels::mix::{Nco, Oscillate};
     for ty in [SampleType::C32, SampleType::CQ15] {
         for kernel in ["add", "mul", "interleave", "deinterleave"] {
             assert_eq!(backend_for(kernel, ty), ACCEL, "{kernel} {ty:?}");
@@ -1044,7 +1048,7 @@ fn backend_table_lists_the_m30_kernels() {
 
 #[test]
 fn backend_table_lists_am_mod_and_the_facade_gives_the_scalar_bits() {
-    use sdrk::kernels::modulate::AmMod;
+    use sdrk_kernels::kernels::modulate::AmMod;
     for ty in [SampleType::C32, SampleType::CQ15] {
         assert_eq!(backend_for("am_mod", ty), ACCEL, "am_mod {ty:?}");
     }
@@ -1090,9 +1094,9 @@ fn backend_table_lists_the_m36_kernels() {
 
 #[test]
 fn m36_kernels_give_the_bits_of_the_scalar() -> Result<()> {
-    use sdrk::Rate;
-    use sdrk::kernels::preemph_limit::{PreemphLimitStereo, PreemphLimitStereoState};
-    use sdrk::kernels::stereo::{StereoEncode, StereoEncodeState};
+    use sdrk_kernels::Rate;
+    use sdrk_kernels::kernels::preemph_limit::{PreemphLimitStereo, PreemphLimitStereoState};
+    use sdrk_kernels::kernels::stereo::{StereoEncode, StereoEncodeState};
 
     let mut seed = 36u64;
     let input: Vec<C32> = (0..3000)
@@ -1125,8 +1129,8 @@ fn m36_kernels_give_the_bits_of_the_scalar() -> Result<()> {
 
 #[test]
 fn m43_kernels_give_the_bits_of_the_scalar() -> Result<()> {
-    use sdrk::kernels::dot::DotComplex;
-    use sdrk::kernels::equalize::{EqParams, Equalize, EqualizeState};
+    use sdrk_kernels::kernels::dot::DotComplex;
+    use sdrk_kernels::kernels::equalize::{EqParams, Equalize, EqualizeState};
 
     assert_eq!(backend_for("dot_complex", SampleType::C32), ACCEL);
     assert_eq!(backend_for("equalize", SampleType::C32), ACCEL);
@@ -1172,9 +1176,9 @@ fn backend_table_lists_the_m42_kernels() {
 
 #[test]
 fn m42_kernels_give_the_bits_of_the_scalar() -> Result<()> {
-    use sdrk::Rate;
-    use sdrk::kernels::rds::{RDS_TABLE_LEN, RdsShape, RdsShapeState, rds_pulse_table};
-    use sdrk::kernels::stereo::{StereoEncodeRds, StereoEncodeRdsState};
+    use sdrk_kernels::Rate;
+    use sdrk_kernels::kernels::rds::{RDS_TABLE_LEN, RdsShape, RdsShapeState, rds_pulse_table};
+    use sdrk_kernels::kernels::stereo::{StereoEncodeRds, StereoEncodeRdsState};
 
     let mut seed = 582u64;
     let input: Vec<C32> = (0..3000)
@@ -1207,7 +1211,7 @@ fn m42_kernels_give_the_bits_of_the_scalar() -> Result<()> {
 
 #[test]
 fn m45_channelize_agrees_with_the_scalar() -> Result<()> {
-    use sdrk::kernels::channelize::{Channelize, ChannelizeState, history_len};
+    use sdrk_kernels::kernels::channelize::{Channelize, ChannelizeState, history_len};
 
     assert_eq!(backend_for("channelize", SampleType::C32), ACCEL);
     assert_eq!(backend_for("channelize", SampleType::CQ15), "none");
@@ -1245,7 +1249,7 @@ fn m45_channelize_agrees_with_the_scalar() -> Result<()> {
 
 #[test]
 fn m44_qam_soft_bits_give_the_bits_of_the_scalar() -> Result<()> {
-    use sdrk::kernels::constellation::{Qam, QamSoftBits};
+    use sdrk_kernels::kernels::constellation::{Qam, QamSoftBits};
 
     assert_eq!(backend_for("qam_soft_bits", SampleType::C32), ACCEL);
     assert_eq!(backend_for("qam_soft_bits", SampleType::CQ15), "none");
@@ -1313,11 +1317,11 @@ fn the_kernels_that_run_the_scalar_are_exactly_the_listed_ones() {
             "{kernel} {ty:?} is in {list} but does not run the scalar: remove it from the list"
         );
     }
-    assert_ne!(sdrk::backend_table().len(), 0);
-    for &(kernel, ty, backend) in sdrk::backend_table() {
+    assert_ne!(sdrk_kernels::backend_table().len(), 0);
+    for &(kernel, ty, backend) in sdrk_kernels::backend_table() {
         assert_eq!(backend_for(kernel, ty), backend, "{kernel} {ty:?}");
         let on_a_list = listed.iter().any(|&(k, t, _)| k == kernel && t == ty);
-        if sdrk::SIMD_BACKEND {
+        if sdrk_kernels::SIMD_BACKEND {
             assert_eq!(
                 backend == "scalar",
                 on_a_list,

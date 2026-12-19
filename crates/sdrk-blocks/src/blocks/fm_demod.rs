@@ -1,11 +1,11 @@
 //! `fm_demod`: FM discriminator, de-emphasis and audio decimation.
 
-use sdrk::{Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::ComplexSample;
 use sdrk_core::kernels::decim::{ResampleReal, ResampleRealState};
 use sdrk_core::kernels::demod::{DeemphasisState, QuadDemod, QuadDemodState};
 use sdrk_core::kernels::fused::FmDemod;
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Ratio, RatioKind, Sdrk};
 
 use super::{HZ_LIMIT, check_count, divide_rate, head, head_mut, hz, tail, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -112,7 +112,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::FmDemodConfig;
 /// let cfg = FmDemodConfig { audio_decimation: 5, ..FmDemodConfig::default() };
-/// assert!(cfg.validate(sdrk::Rate::hz(240_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(240_000)?).is_ok());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -219,7 +219,7 @@ impl FmDemodConfig {
 ///
 /// ```
 /// use sdrk_blocks::{AlignedBytes, ArenaStorage, Block, FmDemodBlock, FmDemodConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let cfg = FmDemodConfig { deemphasis_us: 0.0, ..FmDemodConfig::default() };
 /// let rate = Rate::hz(240_000)?;
 /// let bytes = FmDemodBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;

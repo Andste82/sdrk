@@ -2,10 +2,10 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::biquad::{Biquad, BiquadSample, BiquadState};
 use sdrk_core::kernels::demod::{Deemphasis, DeemphasisState};
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::biquad::BiquadElem;
 use super::fm_stereo_demod::deemphasis_section;
@@ -64,8 +64,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::DeemphasisConfig;
 /// let cfg = DeemphasisConfig { tau_us: 75.0 };
-/// assert!(cfg.validate(sdrk::Rate::hz(48_000)?).is_ok());
-/// assert!(DeemphasisConfig { tau_us: 0.0 }.validate(sdrk::Rate::hz(48_000)?).is_err());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(48_000)?).is_ok());
+/// assert!(DeemphasisConfig { tau_us: 0.0 }.validate(sdrk_kernels::Rate::hz(48_000)?).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -121,7 +121,7 @@ impl DeemphasisConfig {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, DeemphasisConfig, DeemphasisRealBlock};
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// let rate = Rate::hz(48_000)?;
 /// let cfg = DeemphasisConfig::default();
 /// let mut arena = ArenaStorage::new(&mut []);
@@ -229,7 +229,7 @@ type SectionState<T, S> =
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, DeemphasisBlock, DeemphasisConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let rate = Rate::hz(48_000)?;
 /// let cfg = DeemphasisConfig::default();
 /// let bytes = DeemphasisBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;

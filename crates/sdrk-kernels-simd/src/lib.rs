@@ -2,7 +2,7 @@
 //! FMA, AVX-512), AArch64 (NEON) and wasm32 (SIMD128).
 //!
 //! Layer `kernels-simd`, heap-free; depends on `sdrk-core`, `sdrk-io` and
-//! `fearless_simd`. Only the facade `sdrk` knows this crate.
+//! `fearless_simd`. Only `sdrk-kernels` knows this crate.
 //!
 //! # Dispatch
 //!

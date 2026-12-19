@@ -13,10 +13,10 @@
     clippy::print_stderr
 )]
 
-use sdrk::Sdrk;
 use sdrk_blocks::design::{BiquadResponse, butterworth_sos, to_q14};
 use sdrk_core::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadState};
 use sdrk_core::{CQ15, Progress, Q15, Reference};
+use sdrk_kernels::Sdrk;
 #[cfg(feature = "std")]
 use sdrk_testkit::{Arena, StdReporter, Tier, all_cases, run_suite};
 use sdrk_testkit::{ChunkPlan, Pcg32, bit_exact, check_block_invariance};

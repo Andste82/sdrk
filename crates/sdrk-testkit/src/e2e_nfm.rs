@@ -26,7 +26,6 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_blocks::{
     ARENA_ALIGN, ArenaStorage, BiquadConfig, BiquadElem, BiquadRealBlock, BiquadResponse, Block,
     BlockReal, BlockSample, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig, FmDemodBlock,
@@ -40,6 +39,7 @@ use sdrk_core::kernels::fused::{Ddc, FmDemod};
 use sdrk_core::kernels::squelch::Squelch;
 use sdrk_core::{ComplexSample, Rate, RealSample};
 use sdrk_io::formats;
+use sdrk_kernels::Sdrk;
 
 use crate::arena::{Arena, Carver};
 use crate::e2e::{CHUNK, E2eSample, IF_RATE_HZ};

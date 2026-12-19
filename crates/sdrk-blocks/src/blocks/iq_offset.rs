@@ -1,8 +1,8 @@
 //! `iq_offset`: delays one part of a complex signal (the imaginary or the real part) against
 //! the other by half a symbol, the offset of OQPSK on both sides of a link.
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_core::C32;
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
 
 use super::{check_count, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -197,7 +197,7 @@ fn check_even(sps: usize) -> Result<()> {
 /// ring.
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ArenaStorage, Block, IqOffsetBlock, IqOffsetConfig, IqPart};
 /// let cfg = IqOffsetConfig { samples_per_symbol: 4, part: IqPart::Imag };
 /// let rate = Rate::hz(9600)?;
@@ -278,7 +278,7 @@ impl<S: Storage> IqOffsetBlock<S> {
     /// and output (the call of a composite on its own output, `psk_mod` with `offset`).
     ///
     /// ```
-    /// use sdrk::{Rate, C32};
+    /// use sdrk_kernels::{Rate, C32};
     /// use sdrk_blocks::{ArenaStorage, IqOffsetBlock, IqOffsetConfig, IqPart};
     /// let cfg = IqOffsetConfig { samples_per_symbol: 2, part: IqPart::Real };
     /// let mut mem = [0u8; 8];

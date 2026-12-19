@@ -324,8 +324,8 @@ fn nodes_with_two_inputs_do_not_allocate() {
             .iter()
             .any(|n| n.name == "sum__align")
     );
-    let input = vec![sdrk::C32::new(0.25, -0.5); 4096];
-    let mut out = vec![sdrk::C32::default(); 8192];
+    let input = vec![sdrk_kernels::C32::new(0.25, -0.5); 4096];
+    let mut out = vec![sdrk_kernels::C32::default(); 8192];
     pipeline.push("x", InputData::C32(&input[..100])).unwrap();
     let (produced, allocations) = count_allocations(|| {
         let mut produced = 0usize;

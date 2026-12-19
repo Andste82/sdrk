@@ -1,10 +1,10 @@
 //! `halfband_decimate`: halfband low-pass filter and decimation by 2 (complex and real).
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::halfband::{
     HalfbandDecimate, HalfbandDecimateReal, HalfbandRealState, HalfbandState,
 };
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::fir::MAX_TAPS_LIMIT;
 use super::{HZ_LIMIT, divide_rate, unknown};
@@ -90,7 +90,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::HalfbandDecimateConfig;
 /// let cfg = HalfbandDecimateConfig::default();
-/// let rate = sdrk::Rate::hz(48_000)?;
+/// let rate = sdrk_kernels::Rate::hz(48_000)?;
 /// assert_eq!(cfg.num_taps(rate)? % 4, 3);
 /// assert!(HalfbandDecimateConfig { transition_hz: Some(30_000.0), ..cfg }.validate(rate).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
@@ -243,7 +243,7 @@ pub(crate) fn timing_of<S: Timing>(state: &S) -> BlockTiming {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, HalfbandDecimateBlock, HalfbandDecimateConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let cfg = HalfbandDecimateConfig::default();
 /// let rate = Rate::hz(48_000)?;
 /// let mut mem = vec![0u8; HalfbandDecimateBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)? + 16];
@@ -344,7 +344,7 @@ where
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, HalfbandDecimateConfig, HalfbandDecimateRealBlock};
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// let cfg = HalfbandDecimateConfig::default();
 /// let rate = Rate::hz(48_000)?;
 /// let mut mem = vec![0u8; HalfbandDecimateRealBlock::<f32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)? + 16];

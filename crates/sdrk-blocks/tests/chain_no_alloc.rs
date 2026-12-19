@@ -16,11 +16,11 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
 use common::{Aligned, rate};
-use sdrk::{C32, CQ15};
 use sdrk_blocks::{
     ArenaStorage, Block, Chain, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig, FmDemodBlock,
     FmDemodConfig, FrameOut, ParamValue, SpectrumBlock, SpectrumConfig, chain,
 };
+use sdrk_kernels::{C32, CQ15};
 
 thread_local! {
     static COUNT: Cell<usize> = const { Cell::new(0) };

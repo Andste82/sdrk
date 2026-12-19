@@ -21,7 +21,6 @@ mod common;
 
 use common::{check_exact_storage, rate, run_block, signal};
 use num_complex::Complex64;
-use sdrk::{C32, CQ15, ComplexSample, Ratio, RatioKind, RealSample, Sample, Sdrk};
 use sdrk_blocks::{
     AmDemodBlock, AmDemodConfig, ArenaStorage, Block, BlockSample, DesignSpec, Error, ParamValue,
     TunedElem,
@@ -29,6 +28,7 @@ use sdrk_blocks::{
 use sdrk_core::kernels::decim::{ResampleReal, ResampleRealState};
 use sdrk_core::kernels::demod::{DcBlockReal, DcBlockRealState};
 use sdrk_core::kernels::spectrum::Mag;
+use sdrk_kernels::{C32, CQ15, ComplexSample, Ratio, RatioKind, RealSample, Sample, Sdrk};
 use sdrk_testkit::{ChunkPlan, VecStorage};
 
 const FS: u64 = 48_000;
@@ -109,7 +109,7 @@ fn same_or_close<R: RealSample + PartialEq>(want: &[R], got: &[R]) -> bool {
         sig += w.to_f64() * w.to_f64();
         err += (w.to_f64() - g.to_f64()).powi(2);
     }
-    R::TYPE == sdrk::SampleType::F32
+    R::TYPE == sdrk_kernels::SampleType::F32
         && want.len() == got.len()
         && 10.0 * (sig / err).log10() >= 120.0
 }
@@ -304,7 +304,7 @@ fn rate_storage_and_timing() {
     let t = block.timing();
     assert_eq!(t.ratio, Ratio::ONE);
     assert_eq!(t.kind, RatioKind::Constant);
-    assert_eq!(t.delay, sdrk::Delay::ZERO);
+    assert_eq!(t.delay, sdrk_kernels::Delay::ZERO);
     assert_eq!(block.min_input(), 1);
     assert_eq!(block.description().kind, "am_demod");
 
@@ -313,7 +313,7 @@ fn rate_storage_and_timing() {
     assert_eq!(t.ratio, Ratio::new(1, 4).unwrap());
     assert_eq!(
         t.delay,
-        sdrk::Delay::new(taps as u64 - 1, 2).unwrap(),
+        sdrk_kernels::Delay::new(taps as u64 - 1, 2).unwrap(),
         "(N - 1) / 2 input samples"
     );
     assert_eq!(block.min_input(), 4);

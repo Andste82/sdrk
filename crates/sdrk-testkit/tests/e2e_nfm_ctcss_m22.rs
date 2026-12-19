@@ -7,7 +7,6 @@
     clippy::result_large_err
 )]
 
-use sdrk::Sdrk;
 use sdrk_blocks::{BiquadElem, BlockReal, BlockSample};
 use sdrk_core::kernels::biquad::BiquadReal;
 use sdrk_core::kernels::convert::Convert;
@@ -16,6 +15,7 @@ use sdrk_core::kernels::demod::QuadDemod;
 use sdrk_core::kernels::fused::{Ddc, FmDemod};
 use sdrk_core::kernels::squelch::Squelch;
 use sdrk_core::{C32, CQ15, ComplexSample};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::e2e::E2eSample;
 use sdrk_testkit::e2e_nfm::{
     NFM_MAX_SINAD_LOSS_DB_F32, NFM_MAX_SINAD_LOSS_DB_Q15, NFM_MIN_SUBTONE_DB_F32,

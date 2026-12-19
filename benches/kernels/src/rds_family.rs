@@ -22,7 +22,7 @@
 use std::f64::consts::PI;
 use std::hint::black_box;
 
-use sdrk::Rate;
+use sdrk_kernels::Rate;
 use sdrk_blocks::{
     ArenaStorage, Block, Packet, PacketFlags, RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock,
     RdsDemodConfig,

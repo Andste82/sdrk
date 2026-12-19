@@ -14,10 +14,10 @@
 
 mod common;
 
-use sdrk::{C32, CQ15, Delay, Q15, RealSample};
 use sdrk_blocks::{
     AmModBlock, AmModConfig, Block, BlockSample, SsbModBlock, SsbModConfig, SsbSideband,
 };
+use sdrk_kernels::{C32, CQ15, Delay, Q15, RealSample};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Registry};
 use sdrk_testkit::{Pcg32, VecStorage};
 use serde_json::{Value, json};
@@ -72,7 +72,7 @@ fn costs_delays_and_memory_follow_the_table() {
                     transition_hz: 1_000.0,
                     ..SsbModConfig::default()
                 }
-                .num_taps(sdrk::Rate::hz(48_000).unwrap())
+                .num_taps(sdrk_kernels::Rate::hz(48_000).unwrap())
                 .unwrap() as u64,
             ),
         ] {
@@ -148,7 +148,7 @@ fn runtime_parameters_can_be_set_on_the_pipeline() {
 
 /// Pushes audio in pieces into a one-node pipeline and reads the baseband; the result equals
 /// the block run on the whole audio.
-fn push_equals_block<T: BlockSample + sdrk::Sample + PartialEq + core::fmt::Debug, B>(
+fn push_equals_block<T: BlockSample + sdrk_kernels::Sample + PartialEq + core::fmt::Debug, B>(
     kind: &str,
     params: Value,
     precision: &str,
@@ -192,7 +192,7 @@ fn push_equals_block<T: BlockSample + sdrk::Sample + PartialEq + core::fmt::Debu
 
 #[test]
 fn a_push_run_equals_the_block() {
-    let r = sdrk::Rate::hz(48_000).unwrap();
+    let r = sdrk_kernels::Rate::hz(48_000).unwrap();
     push_equals_block::<C32, _>(
         "am_mod",
         json!({ "depth": 0.9 }),

@@ -16,11 +16,11 @@
 mod common;
 
 use common::{check_exact_storage, rate};
-use sdrk::{Delay, Progress, Ratio, RatioKind};
 use sdrk_blocks::{
     ArenaStorage, Block, BlockDescription, BlockTiming, DecimateConfig, DecimateRealBlock,
     DelayConfig, DelayRealBlock, Error, FORK_DESCRIPTION, Fork, ParamValue, all_descriptions,
 };
+use sdrk_kernels::{Delay, Progress, Ratio, RatioKind};
 use sdrk_testkit::VecStorage;
 
 type Vs = VecStorage;

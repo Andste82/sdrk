@@ -21,11 +21,11 @@
 mod common;
 
 use common::{check_exact_storage, rate, same_bits, twenty_plans};
-use sdrk::{Delay, RatioKind};
 use sdrk_blocks::{
     ArenaStorage, Block, Error, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock,
     MorseEncodeConfig, Packet, PacketFlags, Packets, ParamValue, StreamElem,
 };
+use sdrk_kernels::{Delay, RatioKind};
 use sdrk_proto::morse::Encoder;
 use sdrk_testkit::{ChunkPlan, Pcg32};
 

@@ -24,10 +24,10 @@ mod common;
 
 use common::{check_exact_storage, rate};
 use num_complex::Complex64;
-use sdrk::{C32, Delay, Ratio, RatioKind, Sdrk};
 use sdrk_blocks::{Block, CorrelateBlock, CorrelateConfig, Error, ParamValue, correlate_fft_size};
 use sdrk_core::kernels::fft::FftPlan;
 use sdrk_core::kernels::xcorr::{XcorrFft, XcorrFftState};
+use sdrk_kernels::{C32, Delay, Ratio, RatioKind, Sdrk};
 use sdrk_proto::prbs::{Poly, Prbs};
 use sdrk_testkit::channel::{Awgn, Impairment};
 use sdrk_testkit::{Pcg32, VecStorage};

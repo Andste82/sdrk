@@ -3,9 +3,9 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::costas::{Costas, CostasConstellation, CostasState};
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -256,7 +256,7 @@ impl CostasConfig {
 /// the facade. Timing: ratio 1, delay 0. The block needs no storage.
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ArenaStorage, Block, CostasBlock, CostasConfig, CostasConstellation};
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let cfg = CostasConfig { constellation: CostasConstellation::Bpsk, ..CostasConfig::default() };
@@ -339,7 +339,7 @@ impl<S: Storage> CostasBlock<S> {
     /// stay. Forwards to `CostasState::set_frequency`.
     ///
     /// ```
-    /// use sdrk::Rate;
+    /// use sdrk_kernels::Rate;
     /// use sdrk_blocks::{ArenaStorage, CostasBlock, CostasConfig};
     /// let mut costas = CostasBlock::new(&CostasConfig::default(), Rate::hz(1000)?, &mut ArenaStorage::new(&mut []))?;
     /// costas.set_frequency(0.01);

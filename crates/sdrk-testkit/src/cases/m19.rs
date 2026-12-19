@@ -4,13 +4,13 @@
 #![allow(clippy::many_single_char_names, clippy::too_many_lines)]
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_blocks::{ArenaStorage, Block, BlockSample, ParamValue, SquelchBlock, SquelchConfig};
 use sdrk_core::kernels::demod::QuadDemod;
 use sdrk_core::kernels::fused::{Ddc, FmDemod};
 use sdrk_core::kernels::squelch::{Squelch, SquelchState};
 use sdrk_core::kernels::{convert::Convert, decim::ResampleReal};
 use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, RealSample, Reference, SampleType, Scalar};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use super::m05::{random_c32, random_cq15};

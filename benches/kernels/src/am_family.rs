@@ -37,8 +37,8 @@ use std::hint::black_box;
 
 use cref_sys::LiquidAmpmodem;
 use cref_sys::cmsis_dsp;
-use sdrk::kernels::modulate::AmMod;
-use sdrk::{C32, CQ15, ComplexSample, Q15, Scalar, Sdrk};
+use sdrk_kernels::kernels::modulate::AmMod;
+use sdrk_kernels::{C32, CQ15, ComplexSample, Q15, Scalar, Sdrk};
 
 use super::{
     Aligned, BiquadEntry, Impl, Kernel, Layout, Pcg32, c32s, cq15s, describe_cmsis, snr_db,

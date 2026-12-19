@@ -47,12 +47,12 @@
     clippy::type_complexity
 )]
 
-use sdrk::{C32, Delay, Rate, Ratio, RatioKind};
 use sdrk_blocks::{
     BAND_PULSE_WARMUP, BandPulseDetectBlock, BandPulseDetectConfig, Block, ChannelizeBlock,
     ChannelizeConfig, DdcBlock, DdcConfig, Error, LanesMut, LanesRef, Packet, ParamValue,
     PulseModulation,
 };
+use sdrk_kernels::{C32, Delay, Rate, Ratio, RatioKind};
 use sdrk_proto::pulses::{self, Assembler, CONTINUED, Header, Modulation, Pair};
 use sdrk_testkit::ism::{Coding, Interferer, Level, Placed, Scene, Transmission};
 use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};

@@ -23,7 +23,6 @@
 use core::f64::consts::PI;
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_blocks::{
     ARENA_ALIGN, ArenaStorage, Block, BlockSample, ConvertBlock, ConvertConfig, DdcBlock,
     DdcConfig, FmDemodBlock, FmDemodConfig,
@@ -37,6 +36,7 @@ use sdrk_core::kernels::mix::Nco;
 use sdrk_core::kernels::modulate::{FmMod, FmModState};
 use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, RealSample};
 use sdrk_io::SampleFormat;
+use sdrk_kernels::Sdrk;
 
 use crate::arena::{Arena, Carver};
 use crate::design_helpers::lowpass_hann;

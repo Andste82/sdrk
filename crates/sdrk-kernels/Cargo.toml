@@ -1,5 +1,5 @@
 [package]
-name = "sdrk"
+name = "sdrk-kernels"
 description = "SDRk facade: picks the fastest available backend per kernel and platform (heap-free)."
 version.workspace = true
 edition.workspace = true
@@ -9,7 +9,7 @@ repository.workspace = true
 
 # The layer of the crate (R2); `cargo xtask check layers` reads it.
 [package.metadata.sdrk]
-layer = "facade"
+layer = "kernels"
 
 [dependencies]
 sdrk-core = { path = "../sdrk-core" }

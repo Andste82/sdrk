@@ -12,13 +12,13 @@ repository.workspace = true
 layer = "blocks"
 
 [features]
-# Forwards `sdrk/std`: run-time CPU detection in the SIMD backend (and the standard-library square
+# Forwards `sdrk-kernels/std`: run-time CPU detection in the SIMD backend (and the standard-library square
 # roots of the scalar, D67) for a crate that depends on `sdrk-blocks` alone. The crate itself
 # stays `no_std`; the feature only forwards (D3163).
-std = ["sdrk/std"]
+std = ["sdrk-kernels/std"]
 
 [dependencies]
-sdrk = { path = "../sdrk" }
+sdrk-kernels = { path = "../sdrk-kernels" }
 sdrk-core = { path = "../sdrk-core" }
 sdrk-io = { path = "../sdrk-io" }
 sdrk-proto = { path = "../sdrk-proto" }

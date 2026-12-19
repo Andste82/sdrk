@@ -44,11 +44,11 @@
     clippy::approx_constant
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::constellation::{Qam, QamSoftBits, rotate_symbol};
 use sdrk_core::kernels::costas::{Costas, CostasConstellation, CostasState};
 use sdrk_core::kernels::equalize::{EqConstellation, EqMode, EqParams, Equalize, EqualizeState};
 use sdrk_core::{C32, Scalar};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::Pcg32;
 use sdrk_testkit::baseline::{self, Baseline, Digest};
 

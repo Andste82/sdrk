@@ -2,9 +2,9 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::RealSample;
 use sdrk_core::kernels::basic::Scale;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{head, head_mut, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -104,7 +104,7 @@ impl ScaleConfig {
 ///
 /// ```
 /// use sdrk_blocks::{AlignedBytes, ArenaStorage, Block, ScaleBlock, ScaleConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let mut mem = AlignedBytes([0u8; 0]);
 /// let mut arena = ArenaStorage::new(&mut mem.0);
 /// let cfg = ScaleConfig { gain_db: -6.020599913279624 };

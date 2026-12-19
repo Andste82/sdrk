@@ -9,7 +9,6 @@
     clippy::print_stderr
 )]
 
-use sdrk::Sdrk;
 use sdrk_blocks::{BlockSample, SsbSideband};
 use sdrk_core::kernels::agc::Agc;
 use sdrk_core::kernels::convert::Convert;
@@ -18,6 +17,7 @@ use sdrk_core::kernels::fused::Ddc;
 use sdrk_core::kernels::mix::Rotate;
 use sdrk_core::kernels::squelch::Squelch;
 use sdrk_core::{C32, CQ15};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::e2e::E2eSample;
 use sdrk_testkit::e2e_ssb::{
     SSB_AMPLITUDE, SSB_FULL_SAMPLES, SSB_MIN_REJECTION_F32_DB, SSB_MIN_REJECTION_Q15_DB,

@@ -28,12 +28,12 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_blocks::design::{rrc, rrc_len};
 use sdrk_core::kernels::constellation::Qam;
 use sdrk_core::kernels::costas::{Costas, CostasConstellation, CostasState};
 use sdrk_core::tables::COS_F32;
 use sdrk_core::{C32, Reference, Scalar};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 use sha2::{Digest, Sha256};

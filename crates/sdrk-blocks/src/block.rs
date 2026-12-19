@@ -1,7 +1,7 @@
 //! The uniform block interface.
 
-use sdrk::{Delay, Progress, Ratio, RatioKind};
 use sdrk_io::SampleFormat;
+use sdrk_kernels::{Delay, Progress, Ratio, RatioKind};
 
 use crate::describe::BlockDescription;
 use crate::error::{Error, Result};
@@ -17,10 +17,10 @@ use crate::ports::Ports;
 ///
 /// ```
 /// use sdrk_blocks::BlockTiming;
-/// use sdrk::{Delay, Ratio, RatioKind};
+/// use sdrk_kernels::{Delay, Ratio, RatioKind};
 /// let t = BlockTiming { ratio: Ratio::new(1, 10)?, kind: RatioKind::Constant, delay: Delay::new(126, 2)? };
 /// assert_eq!(t.delay.reduced().num(), 63);
-/// # Ok::<(), sdrk::Error>(())
+/// # Ok::<(), sdrk_kernels::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BlockTiming {
@@ -189,7 +189,7 @@ pub trait Block: Send {
     /// `UnknownParameter`, `ReadOnlyParameter`, `WrongParamType`, `OutOfRange`.
     ///
     /// ```
-    /// use sdrk::{Rate, C32};
+    /// use sdrk_kernels::{Rate, C32};
     /// use sdrk_blocks::{ArenaStorage, Block, Error, ParamValue, ScaleBlock, ScaleConfig};
     /// let mut arena = ArenaStorage::new(&mut []);
     /// let b = ScaleBlock::<C32, _>::new(&ScaleConfig::default(), Rate::hz(1000)?, &mut arena)?;
@@ -237,7 +237,7 @@ pub trait Block: Send {
     /// into its statistics after every call. The default has none.
     ///
     /// ```
-    /// use sdrk::{Rate, C32};
+    /// use sdrk_kernels::{Rate, C32};
     /// use sdrk_blocks::{ArenaStorage, Block, ScaleBlock, ScaleConfig};
     /// let mut arena = ArenaStorage::new(&mut []);
     /// let block = ScaleBlock::<C32, _>::new(&ScaleConfig::default(), Rate::hz(1000)?, &mut arena)?;

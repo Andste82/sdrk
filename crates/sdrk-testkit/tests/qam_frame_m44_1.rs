@@ -28,7 +28,6 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Rate;
 use sdrk_blocks::SymbolMapConstellation;
 use sdrk_blocks::{
     Block, FrameDecodeBlock, FrameIdle, Packet, QAM_FRAME_TIMEOUT, QAM_FRAME_WATCH_LAG,
@@ -36,6 +35,7 @@ use sdrk_blocks::{
     QamFrameEncodeConfig,
 };
 use sdrk_core::C32;
+use sdrk_kernels::Rate;
 use sdrk_proto::PacketFlags;
 use sdrk_testkit::channel::{Awgn, Impairment};
 use sdrk_testkit::{Pcg32, VecStorage};

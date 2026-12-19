@@ -1,13 +1,13 @@
 //! `rds_demod`: the 57 kHz RDS subcarrier of an FM multiplex to soft data bits (mixing,
 //! filtering, chip timing, BPSK carrier loop, biphase and differential decoding).
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::costas::{Costas, CostasConstellation, CostasState};
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate};
 use sdrk_core::kernels::math::Interleave;
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState};
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 
 use super::costas::{DEFAULT_DAMPING, DEFAULT_MAX_OFFSET, MAX_LOOP_BW, MIN_LOOP_BW, check_f64};
 use super::fir::MAX_TAPS_LIMIT;
@@ -122,8 +122,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// use sdrk_blocks::RdsDemodConfig;
 /// let cfg = RdsDemodConfig::default();
 /// assert_eq!((cfg.sync_bw, cfg.carrier_bw), (0.01, 0.01));
-/// assert_eq!(cfg.decimation(sdrk::Rate::hz(240_000)?)?, 12);
-/// assert!(cfg.validate(sdrk::Rate::hz(96_000)?).is_err()); // below 128 kHz
+/// assert_eq!(cfg.decimation(sdrk_kernels::Rate::hz(240_000)?)?, 12);
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(96_000)?).is_err()); // below 128 kHz
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -187,7 +187,7 @@ impl RdsDemodConfig {
     ///
     /// ```
     /// use sdrk_blocks::RdsDemodConfig;
-    /// assert_eq!(RdsDemodConfig::default().num_taps(sdrk::Rate::hz(240_000)?)?, 583);
+    /// assert_eq!(RdsDemodConfig::default().num_taps(sdrk_kernels::Rate::hz(240_000)?)?, 583);
     /// # Ok::<(), sdrk_blocks::Error>(())
     /// ```
     ///
@@ -334,7 +334,7 @@ impl Biphase {
 /// history, two complex work buffers of [`RDS_DEMOD_CHUNK`] samples and the waiting soft bits.
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{ArenaStorage, Block, RdsDemodBlock, RdsDemodConfig};
 /// let rate = Rate::hz(240_000)?;
 /// let cfg = RdsDemodConfig::default();

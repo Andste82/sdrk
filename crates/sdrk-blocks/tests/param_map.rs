@@ -3,11 +3,11 @@
 
 #![allow(clippy::unwrap_used)]
 
-use sdrk::{C32, Progress, Rate};
 use sdrk_blocks::{
     Block, BlockDescription, BlockTiming, Chain, Error, ParamMap, ParamPaths, ParamValue,
     ScaleBlock, ScaleConfig,
 };
+use sdrk_kernels::{C32, Progress, Rate};
 use sdrk_testkit::VecStorage;
 
 type Vs = VecStorage;

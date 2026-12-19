@@ -23,7 +23,6 @@ mod common;
 
 use common::{plans, rate, run_block};
 use num_complex::Complex64;
-use sdrk::{C32, CQ15, ComplexSample, Ratio, RatioKind, Sdrk};
 use sdrk_blocks::design::{BiquadResponse, biquad_coefs};
 use sdrk_blocks::{
     BiquadElem, Block, BlockSample, Error, FmStereoDemodBlock, FmStereoDemodConfig, ParamValue,
@@ -34,6 +33,7 @@ use sdrk_core::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadStat
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate};
 use sdrk_core::kernels::demod::{QuadDemod, QuadDemodState};
 use sdrk_core::kernels::stereo::{StereoMatrix, StereoPll, StereoPllState};
+use sdrk_kernels::{C32, CQ15, ComplexSample, Ratio, RatioKind, Sdrk};
 use sdrk_testkit::fm::{fm_multitone_baseband, stereo_mpx_tones};
 use sdrk_testkit::meters::MultitoneAccumulator;
 use sdrk_testkit::{ChunkPlan, VecStorage};
@@ -204,9 +204,9 @@ fn timing_is_the_decimation_and_the_filter_delay() {
     let taps = b.num_taps() as u64;
     assert_eq!(
         t.delay,
-        sdrk::Delay::new(taps - 1, 2)
+        sdrk_kernels::Delay::new(taps - 1, 2)
             .unwrap()
-            .add(sdrk::Delay::new(1, 2).unwrap())
+            .add(sdrk_kernels::Delay::new(1, 2).unwrap())
             .unwrap()
     );
     assert_eq!(b.min_input(), 10);
@@ -420,9 +420,9 @@ fn extreme_inputs_do_not_panic() {
     let mut outq = vec![CQ15::default(); 4096];
     let corners: Vec<CQ15> = (0..2000)
         .map(|i| match i % 3 {
-            0 => CQ15::new(sdrk::Q15(-32768), sdrk::Q15(-32768)),
-            1 => CQ15::new(sdrk::Q15(32767), sdrk::Q15(-32768)),
-            _ => CQ15::new(sdrk::Q15(0), sdrk::Q15(32767)),
+            0 => CQ15::new(sdrk_kernels::Q15(-32768), sdrk_kernels::Q15(-32768)),
+            1 => CQ15::new(sdrk_kernels::Q15(32767), sdrk_kernels::Q15(-32768)),
+            _ => CQ15::new(sdrk_kernels::Q15(0), sdrk_kernels::Q15(32767)),
         })
         .collect();
     let p = q.process(&corners, &mut outq).unwrap();

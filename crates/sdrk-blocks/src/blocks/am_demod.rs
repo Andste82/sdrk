@@ -2,12 +2,12 @@
 
 use core::f64::consts::PI;
 
-use sdrk::{Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::kernels::decim::{ResampleReal, ResampleRealState};
 use sdrk_core::kernels::demod::{DcBlockReal, DcBlockRealState};
 use sdrk_core::kernels::spectrum::Mag;
 use sdrk_core::timing::Timing;
 use sdrk_core::{ComplexSample, Q15, RealSample};
+use sdrk_kernels::{Progress, Rate, Ratio, RatioKind, Sdrk};
 
 use super::{HZ_LIMIT, check_count, divide_rate, head, head_mut, hz, tail, tail_mut, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -110,9 +110,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::AmDemodConfig;
 /// let cfg = AmDemodConfig { audio_decimation: 6, audio_cutoff_hz: 2_500.0, ..AmDemodConfig::default() };
-/// assert!(cfg.validate(sdrk::Rate::hz(48_000)?).is_ok());
-/// assert!(AmDemodConfig { dc_cutoff_hz: 30_000.0, ..cfg }.validate(sdrk::Rate::hz(48_000)?).is_err());
-/// # Ok::<(), sdrk::Error>(())
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(48_000)?).is_ok());
+/// assert!(AmDemodConfig { dc_cutoff_hz: 30_000.0, ..cfg }.validate(sdrk_kernels::Rate::hz(48_000)?).is_err());
+/// # Ok::<(), sdrk_kernels::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AmDemodConfig {
@@ -231,7 +231,7 @@ impl AmDemodConfig {
 ///
 /// ```
 /// use sdrk_blocks::{AlignedBytes, AmDemodBlock, AmDemodConfig, ArenaStorage, Block};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let cfg = AmDemodConfig { dc_cutoff_hz: 0.0, ..AmDemodConfig::default() };
 /// let rate = Rate::hz(48_000)?;
 /// let bytes = AmDemodBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;
@@ -448,7 +448,7 @@ where
         let ratio = Ratio::new(1, self.config.audio_decimation as u64).unwrap_or(Ratio::ONE);
         let delay = match &self.audio {
             Some(a) => a.group_delay(),
-            None => sdrk::Delay::ZERO,
+            None => sdrk_kernels::Delay::ZERO,
         };
         BlockTiming {
             ratio,

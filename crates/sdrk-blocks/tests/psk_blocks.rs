@@ -26,7 +26,6 @@
 mod common;
 
 use common::{check_block, rate, run_block, same_bits};
-use sdrk::{C32, Delay, Ratio, RatioKind, Sdrk};
 use sdrk_blocks::SymbolMapConstellation;
 use sdrk_blocks::design::{rrc, rrc_len};
 use sdrk_blocks::{
@@ -41,6 +40,7 @@ use sdrk_core::kernels::interp::{FirInterpState, FirInterpolate};
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
 use sdrk_io::Rate;
+use sdrk_kernels::{C32, Delay, Ratio, RatioKind, Sdrk};
 use sdrk_testkit::{Pcg32, VecStorage};
 
 /// Seed of the chunk-invariance tests of M40 (test 6) and of the random signals of this file.

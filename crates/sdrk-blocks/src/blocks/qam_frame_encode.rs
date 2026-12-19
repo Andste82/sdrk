@@ -2,8 +2,8 @@
 //! `frame_encode` -> `bit_scramble` -> `qam_mod` (M44.1 §7; the scrambler since M44.2, the
 //! maintainer's decision on I44.2-6).
 
-use sdrk::{Progress, Rate, Ratio, RatioKind};
 use sdrk_core::C32;
+use sdrk_kernels::{Progress, Rate, Ratio, RatioKind};
 use sdrk_proto::Packet;
 use sdrk_proto::frame::{MAX_PAYLOAD, frame_bits};
 
@@ -226,7 +226,7 @@ fn buffer_len(bps: usize) -> usize {
 /// default polynomial), that of `qam_mod` and the buffer of `256 bits` `f32`.
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ArenaStorage, Block, Packet, QamFrameEncodeBlock, QamFrameEncodeConfig};
 /// use sdrk_proto::PacketFlags;
 /// let mut cfg = QamFrameEncodeConfig::default();

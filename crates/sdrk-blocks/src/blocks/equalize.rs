@@ -1,10 +1,10 @@
 //! `equalize`: adaptive equalizer on PSK and QAM symbols (CMA, then decision-directed, normalized
 //! LMS; optional decision feedback; a decision-directed phase tracker on the output).
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::equalize::{EqConstellation, EqMode, EqParams, Equalize, EqualizeState};
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{check_count, head, head_mut, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -454,7 +454,7 @@ impl EqualizeConfig {
 /// `taps + feedback_taps` weights, then the joint history of as many values (`C32`).
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{AlignedBytes, ArenaStorage, Block, EqConstellation, EqualizeBlock,
 ///     EqualizeConfig};
 /// let cfg = EqualizeConfig { constellation: EqConstellation::Bpsk, ..EqualizeConfig::default() };
@@ -574,7 +574,7 @@ impl<S: Storage> EqualizeBlock<S> {
     /// `EqualizeState::set_frequency`.
     ///
     /// ```
-    /// use sdrk::Rate;
+    /// use sdrk_kernels::Rate;
     /// use sdrk_blocks::{AlignedBytes, ArenaStorage, EqualizeBlock, EqualizeConfig};
     /// let mut mem = AlignedBytes([0u8; 176]);
     /// let mut arena = ArenaStorage::new(&mut mem.0);

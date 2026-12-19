@@ -40,7 +40,7 @@ macro_rules! delegate {
         /// or `"none"` for an unknown combination.
         ///
         /// ```
-        /// use sdrk::{backend_for, SampleType};
+        /// use sdrk_kernels::{backend_for, SampleType};
         /// assert_eq!(backend_for("deemphasis", SampleType::Q15), "scalar");
         /// assert_eq!(backend_for("nope", SampleType::C32), "none");
         /// ```
@@ -57,7 +57,7 @@ macro_rules! delegate {
         /// uses (`"simd"`, `"scalar"` or `"chained"`), as [`backend_for`] reports it.
         ///
         /// ```
-        /// use sdrk::{backend_for, backend_table};
+        /// use sdrk_kernels::{backend_for, backend_table};
         /// for &(kernel, ty, backend) in backend_table() {
         ///     assert_eq!(backend_for(kernel, ty), backend);
         /// }

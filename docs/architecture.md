@@ -16,10 +16,10 @@ layer = "<layer>"
 | `io` | `crates/sdrk-io` | `sdrk-io` | — | yes |
 | `core` | `crates/sdrk-core` | `sdrk-core` | `io` | yes |
 | `kernels-simd` | `crates/sdrk-kernels-simd` | `sdrk-kernels-simd` | `io`, `core` | yes |
-| `facade` | `crates/sdrk` | `sdrk` | `io`, `core`, `kernels-simd` | yes |
+| `kernels` | `crates/sdrk-kernels` | `sdrk-kernels` | `io`, `core`, `kernels-simd` | yes |
 | `proto` | `crates/sdrk-proto` | `sdrk-proto` | `io` | yes |
-| `blocks` | `crates/sdrk-blocks` | `sdrk-blocks` | `io`, `core`, `kernels-simd`, `facade`, `proto` | yes |
-| `pipeline` | `crates/sdrk-pipeline` | `sdrk-pipeline` | `io`, `core`, `kernels-simd`, `facade`, `proto`, `blocks` | no |
+| `blocks` | `crates/sdrk-blocks` | `sdrk-blocks` | `io`, `core`, `kernels-simd`, `kernels`, `proto` | yes |
+| `pipeline` | `crates/sdrk-pipeline` | `sdrk-pipeline` | `io`, `core`, `kernels-simd`, `kernels`, `proto`, `blocks` | no |
 | `io-impl` | `crates/sdrk-io-files`, `crates/sdrk-io-rtlsdr`, `crates/sdrk-io-hackrf` | `sdrk-io-files`, `sdrk-io-rtlsdr`, `sdrk-io-hackrf` | `io` | no (`std`; the drivers USB) |
 | `testing` | `crates/sdrk-testkit` | `sdrk-testkit` | every layer but `testing` and `app` | `no_std` by default, feature `std` |
 | `app` | `crates/sdrk-wasm`, `examples/*`, `tests/system`, `targets/*`, `benches/*`, `tools/xtask`, the fuzz crate of `sdrk-pipeline` | — | anything | no |

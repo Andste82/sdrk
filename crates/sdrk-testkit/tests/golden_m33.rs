@@ -20,10 +20,10 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_core::kernels::auto_notch::{AutoNotch, AutoNotchState};
 use sdrk_core::kernels::noise_blank::{NoiseBlank, NoiseBlankState};
 use sdrk_core::{C32, CQ15, ComplexSample, Rate, Reference, Scalar};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 

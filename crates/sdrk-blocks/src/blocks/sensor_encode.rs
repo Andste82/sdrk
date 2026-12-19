@@ -4,7 +4,7 @@
 //! from [`sdrk_proto::sensors::ENCODERS`] and writes the pulse train of the device as packets of
 //! [`sdrk_proto::pulses`] (a long train is cut into packets with the continued flag).
 
-use sdrk::{Delay, Progress, Ratio, RatioKind};
+use sdrk_kernels::{Delay, Progress, Ratio, RatioKind};
 use sdrk_proto::pulses::{self, MAX_PAIRS, Pair};
 use sdrk_proto::sensors::{EncodeError, MAX_TRAIN_PAIRS, Reading, TrainSink, encoder_by_model};
 use sdrk_proto::{Packet, PacketFlags};

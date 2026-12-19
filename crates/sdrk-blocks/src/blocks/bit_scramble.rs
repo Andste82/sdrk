@@ -4,7 +4,7 @@
 //! The register and the polynomials are shared with `bit_descramble`
 //! ([`BitScrambleConfig`], [`BitPolynomial`]).
 
-use sdrk::{Progress, Rate};
+use sdrk_kernels::{Progress, Rate};
 
 use super::symbol_map::{CONSTELLATION_OPTIONS, SymbolMapConstellation};
 use super::{unit_timing, unknown};
@@ -460,7 +460,7 @@ impl<B: AsRef<[f32]> + AsMut<[f32]>> Register<B> {
 /// 1, delay 0. Storage: the ring, `A` `f32` (at most 580).
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{ArenaStorage, BitDescrambleBlock, BitScrambleBlock, BitScrambleConfig, Block};
 /// let cfg = BitScrambleConfig::default();
 /// let rate = Rate::hz(9600)?;
@@ -531,7 +531,7 @@ impl<S: Storage> BitScrambleBlock<S> {
     /// (the call of `qam_frame_encode` on the bits between its stages).
     ///
     /// ```
-    /// use sdrk::Rate;
+    /// use sdrk_kernels::Rate;
     /// use sdrk_blocks::{ArenaStorage, BitScrambleBlock, BitScrambleConfig, Block};
     /// let cfg = BitScrambleConfig::default();
     /// let rate = Rate::hz(9600)?;

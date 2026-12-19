@@ -21,13 +21,13 @@
     clippy::print_stderr
 )]
 
-use sdrk::Sdrk;
 use sdrk_blocks::design::{halfband_len, halfband_taps, kaiser_beta};
 use sdrk_core::kernels::halfband::{
     HalfbandDecimate, HalfbandDecimateReal, HalfbandRealState, HalfbandState, RealToComplex,
     RealToComplexState,
 };
 use sdrk_core::{C32, CQ15, Progress, Q15, Sample, Scalar};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 

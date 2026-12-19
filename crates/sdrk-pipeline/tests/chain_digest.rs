@@ -5,7 +5,7 @@
 
 mod common;
 
-use sdrk::Q15;
+use sdrk_kernels::Q15;
 use sdrk_pipeline::InputData;
 use sdrk_testkit::{
     CHAIN_FM_RECEIVER_AUDIO, CHAIN_FM_RECEIVER_DIGEST, CHAIN_FM_RECEIVER_SAMPLES, DIGEST_START,

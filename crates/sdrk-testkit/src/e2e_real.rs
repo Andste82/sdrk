@@ -15,7 +15,6 @@
 #![allow(clippy::large_stack_frames, clippy::too_many_lines)]
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_blocks::{
     ARENA_ALIGN, ArenaStorage, Block, BlockReal, BlockSample, ConvertConfig, ConvertRealBlock,
     DdcBlock, DdcConfig, FmDemodBlock, FmDemodConfig, HalfbandDecimateConfig, RealToIqBlock,
@@ -27,6 +26,7 @@ use sdrk_core::kernels::fused::{Ddc, FmDemod};
 use sdrk_core::kernels::halfband::RealToComplex;
 use sdrk_core::{ComplexSample, Rate, RealSample};
 use sdrk_io::formats;
+use sdrk_kernels::Sdrk;
 
 use crate::arena::Arena;
 use crate::e2e::{AUDIO_HZ, DEEMPHASIS_TAU_S, DEVIATION_HZ, E2eSample, Measurement, measure_audio};

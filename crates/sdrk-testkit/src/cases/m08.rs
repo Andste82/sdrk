@@ -8,7 +8,6 @@
 #![allow(clippy::many_single_char_names, clippy::too_many_lines)]
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_core::kernels::convert::{Convert, ConvertOut, ConvertOutReal, ConvertReal};
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate};
 use sdrk_core::kernels::demod::{Deemphasis, DeemphasisState, QuadDemod, QuadDemodState};
@@ -24,6 +23,7 @@ use sdrk_core::{
     Timing,
 };
 use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
+use sdrk_kernels::Sdrk;
 
 use super::m05::{FORMATS, random_c32, random_cq15};
 use super::m06::{flat, hand_out, min_snr, same_rate};

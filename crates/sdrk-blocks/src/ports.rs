@@ -7,7 +7,7 @@
 
 use core::mem::{align_of, size_of};
 
-use sdrk::{C32, CQ15, Q15};
+use sdrk_kernels::{C32, CQ15, Q15};
 use sdrk_proto::Packet;
 
 use crate::block::FrameMeta;
@@ -99,7 +99,7 @@ macro_rules! stream_elem {
 /// only.
 ///
 /// ```
-/// use sdrk::C32;
+/// use sdrk_kernels::C32;
 /// use sdrk_blocks::{PortType, StreamElem};
 /// assert_eq!(<C32 as StreamElem>::PORT_TYPE, PortType::C32);
 /// assert_eq!(<u8 as StreamElem>::PORT_TYPE, PortType::Raw);
@@ -146,7 +146,7 @@ stream_elem!(C32 => C32, CQ15 => CQ15, f32 => F32, Q15 => Q15, u8 => Raw);
 /// in lockstep (the rule of [`Two`]).
 ///
 /// ```
-/// use sdrk::C32;
+/// use sdrk_kernels::C32;
 /// use sdrk_blocks::{ChainItem, Two};
 /// fn passable<T: ChainItem>() {}
 /// passable::<C32>();
@@ -208,7 +208,7 @@ impl<T: StreamElem> ChainItem for T {}
 /// encoder or ends with a decoder (the pipeline connects those blocks).
 ///
 /// ```
-/// use sdrk::C32;
+/// use sdrk_kernels::C32;
 /// use sdrk_blocks::{ChainEnd, Frame, Two};
 /// fn end<T: ChainEnd>() {}
 /// end::<C32>();
@@ -275,7 +275,7 @@ impl<X: StreamElem, Y: StreamElem> ChainItem for Two<X, Y> {}
 /// A stream element `T` is its own port type: the input is `&[T]`, the output `&mut [T]`.
 ///
 /// ```
-/// use sdrk::C32;
+/// use sdrk_kernels::C32;
 /// use sdrk_blocks::{Frame, Ports, Two};
 /// assert_eq!(<C32 as Ports>::COUNT, 1);
 /// assert_eq!(<Two<f32, f32> as Ports>::COUNT, 2);
@@ -496,7 +496,7 @@ impl Ports for Packets {
 /// and [`Ports::mut_skip`] count and skip whole steps.
 ///
 /// ```
-/// use sdrk::C32;
+/// use sdrk_kernels::C32;
 /// use sdrk_blocks::{Lanes, LanesRef, Ports};
 /// assert_eq!(<Lanes<C32> as Ports>::COUNT, 1);
 /// let data = [C32::new(1.0, 0.0); 12];
@@ -510,14 +510,14 @@ impl Ports for Packets {
 /// A lane stream is not a stream element: a block or a chain that needs a stream rejects it.
 ///
 /// ```compile_fail,E0277
-/// use sdrk::C32;
+/// use sdrk_kernels::C32;
 /// use sdrk_blocks::{Lanes, StreamElem};
 /// fn needs_stream<T: StreamElem>() {}
 /// needs_stream::<Lanes<C32>>();
 /// ```
 ///
 /// ```compile_fail,E0277
-/// use sdrk::C32;
+/// use sdrk_kernels::C32;
 /// use sdrk_blocks::{ChainItem, Lanes};
 /// fn passable<T: ChainItem>() {}
 /// passable::<Lanes<C32>>();
@@ -550,7 +550,7 @@ fn lane_range(i: usize, width: usize) -> Option<core::ops::Range<usize>> {
 /// The read-only view of a [`Lanes`] port: whole time steps of `width` values each, step-major.
 ///
 /// ```
-/// use sdrk::C32;
+/// use sdrk_kernels::C32;
 /// use sdrk_blocks::LanesRef;
 /// let data: Vec<C32> = (0..8).map(|i| C32::new(i as f32, 0.0)).collect();
 /// let view = LanesRef::new(&data, 4)?;
@@ -603,7 +603,7 @@ impl<'a, T> LanesRef<'a, T> {
 /// The writable view of a [`Lanes`] port: room for whole time steps of `width` values each.
 ///
 /// ```
-/// use sdrk::C32;
+/// use sdrk_kernels::C32;
 /// use sdrk_blocks::LanesMut;
 /// let mut data = [C32::default(); 8];
 /// let mut view = LanesMut::new(&mut data, 4)?;

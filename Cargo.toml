@@ -4,7 +4,7 @@ members = [
     "crates/sdrk-io",
     "crates/sdrk-core",
     "crates/sdrk-kernels-simd",
-    "crates/sdrk",
+    "crates/sdrk-kernels",
     "crates/sdrk-proto",
     "crates/sdrk-blocks",
     "crates/sdrk-pipeline",

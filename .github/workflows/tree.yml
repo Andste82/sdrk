@@ -91,13 +91,13 @@ jobs:
           RUSTFLAGS: "-C target-feature=+simd128"
         run: >
           cargo clippy --target wasm32-wasip1 --target-dir target/wasm-clippy --all-targets
-          -p sdrk-io -p sdrk-core -p sdrk-kernels-simd -p sdrk -p sdrk-proto -p sdrk-blocks -- -D warnings
+          -p sdrk-io -p sdrk-core -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-proto -p sdrk-blocks -- -D warnings
       - name: Clippy (sdrk-wasm on wasm32-unknown-unknown, tests included)
         run: cargo clippy -p sdrk-wasm --all-targets --target wasm32-unknown-unknown -- -D warnings
       - name: Clippy (thumbv7em-none-eabihf, the heap-free crates)
         run: >
           cargo clippy --target thumbv7em-none-eabihf --no-default-features
-          -p sdrk-io -p sdrk-core -p sdrk -p sdrk-proto -p sdrk-blocks -p sdrk-testkit -- -D warnings
+          -p sdrk-io -p sdrk-core -p sdrk-kernels -p sdrk-proto -p sdrk-blocks -p sdrk-testkit -- -D warnings
       # The report of rule 12b (D3652) in `check cycles` reads the committed cycle records of main.
       # A report, never a failure (D3652): without the revision the report says it is not made.
       - name: The committed records of main for the report of avx2-runtime
@@ -299,9 +299,9 @@ jobs:
         with:
           cache-key: x64-linux-fixed-${{ matrix.cpu }}
       - name: Backend and facade with the static tables
-        run: cargo test -p sdrk-kernels-simd -p sdrk
+        run: cargo test -p sdrk-kernels-simd -p sdrk-kernels
       - name: Backend without its static tables (its own default build)
-        # Without `-p sdrk` the facade does not switch the tables on.
+        # Without `-p sdrk-kernels` the facade does not switch the tables on.
         if: matrix.notables
         run: cargo test -p sdrk-kernels-simd
 
@@ -553,7 +553,7 @@ jobs:
         with:
           cache-key: arm64-linux-fixed
       - name: Backend and facade with the static tables (no std, level fixed)
-        run: cargo test -p sdrk-kernels-simd -p sdrk
+        run: cargo test -p sdrk-kernels-simd -p sdrk-kernels
       - name: Backend without its static tables (its own default build)
         run: cargo test -p sdrk-kernels-simd
 
@@ -579,18 +579,18 @@ jobs:
             rustflags: ""
             # The crates that need `proptest` or the file system of a host do not build for
             # WASI; sdrk-proto is tested in this variant only.
-            args: -p sdrk-io -p sdrk-core -p sdrk-kernels-simd -p sdrk -p sdrk-proto -p sdrk-blocks
+            args: -p sdrk-io -p sdrk-core -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-proto -p sdrk-blocks
           - variant: simd128
             level: simd128
             rustflags: "-C target-feature=+simd128"
-            args: -p sdrk-io -p sdrk-core -p sdrk-kernels-simd -p sdrk -p sdrk-blocks
+            args: -p sdrk-io -p sdrk-core -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-blocks
           - variant: relaxed-simd
             # M14; the contracts must still hold.
             level: simd128
             rustflags: "-C target-feature=+simd128,+relaxed-simd"
-            args: -p sdrk-io -p sdrk-core -p sdrk-kernels-simd -p sdrk -p sdrk-blocks --features sdrk/relaxed-simd
+            args: -p sdrk-io -p sdrk-core -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-blocks --features sdrk-kernels/relaxed-simd
           - variant: notables
-            # The backend without its static tables (its own default build): without `-p sdrk`
+            # The backend without its static tables (its own default build): without `-p sdrk-kernels`
             # the facade, which enables them on wasm32, does not switch them on.
             level: simd128
             rustflags: "-C target-feature=+simd128"

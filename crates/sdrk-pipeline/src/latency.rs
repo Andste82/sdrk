@@ -1,6 +1,6 @@
 //! Latency arithmetic: delays and buffering along a path, exact in rational numbers.
 
-use sdrk::{Delay, Rate};
+use sdrk_kernels::{Delay, Rate};
 
 /// What a node on a path contributes: the rate at its input, its group delay in its input
 /// samples and the smallest input count it needs to produce anything.

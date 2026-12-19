@@ -1,6 +1,6 @@
 # Blocks
 
-`sdrk-blocks` (layer `blocks`, `no_std`, no heap) turns kernels into blocks that think in parameters with units ("DDC to 600 kHz, decimate by 10, cutoff 100 kHz") and describe themselves. A block translates its parameters into kernel states, owns no memory of its own and calls the facade `sdrk::Sdrk` for every kernel, so backends speed up the blocks automatically. The pipeline ([pipeline.md](pipeline.md)) builds blocks from JSON with the same names and ranges that are written down here.
+`sdrk-blocks` (layer `blocks`, `no_std`, no heap) turns kernels into blocks that think in parameters with units ("DDC to 600 kHz, decimate by 10, cutoff 100 kHz") and describe themselves. A block translates its parameters into kernel states, owns no memory of its own and calls the facade `sdrk_kernels::Sdrk` for every kernel, so backends speed up the blocks automatically. The pipeline ([pipeline.md](pipeline.md)) builds blocks from JSON with the same names and ranges that are written down here.
 
 ## The block interface
 
@@ -103,7 +103,7 @@ pub trait Storage {
 - All big data lives in the storage; the block structs themselves hold a few slices and counters and are at most 512 bytes (tested). The limit follows the stack limit of 4 KiB of R3 (clippy `large_stack_frames`), within which `chain!` holds up to 8 blocks inline (8 x 512 bytes). A composite block, a block that holds other blocks inline (`qam_mod`, `psk_mod`, `qam_demod`, `qam_frame_encode`, `qam_frame_decode`, `fsk_demod` and `ook_demod`, the explicit list of `construction.rs`), may be up to 2048 bytes: it holds its building blocks and a controller, and splitting it to fit 512 bytes would move configuration and state that belong to the building blocks into the storage (the maintainer's decision on I44.1-1, D1573). `construction.rs` checks every primitive block against 512 bytes (`MorseDecodeBlock` keeps its word of up to 256 characters in the storage since D3161, I44.1-6).
 
 ```rust
-use sdrk::{Rate, C32};
+use sdrk_kernels::{Rate, C32};
 use sdrk_blocks::{AlignedBytes, ArenaStorage, Block, FirBlock, FirConfig};
 
 let cfg = FirConfig { cutoff_hz: 4_000.0, transition_hz: 2_000.0, ..FirConfig::default() };
@@ -122,7 +122,7 @@ fir.process(&[C32::new(1.0, 0.0)], &mut out)?;
 `Chain<A, B, S>` (M27, module `chain.rs`) is two blocks in a row, itself a `Block`, so chains nest. It needs no pipeline, no JSON and no heap: the intermediate buffer (two for a pair of streams) comes from the same `Storage` as the blocks. It is for programs that know their chain at compile time, a microcontroller receiver above all.
 
 ```rust
-use sdrk::{Rate, C32};
+use sdrk_kernels::{Rate, C32};
 use sdrk_blocks::{
     chain, AlignedBytes, ArenaStorage, Block, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig,
     FmDemodBlock, FmDemodConfig,

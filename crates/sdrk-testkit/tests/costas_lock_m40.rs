@@ -22,9 +22,9 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_core::C32;
 use sdrk_core::kernels::costas::{Costas, CostasConstellation, CostasState};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::Pcg32;
 use sdrk_testkit::channel::{Awgn, FrequencyOffset, Impairment};
 

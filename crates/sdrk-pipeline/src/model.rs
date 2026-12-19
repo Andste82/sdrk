@@ -12,8 +12,8 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use schemars::{JsonSchema, Schema, SchemaGenerator};
-use sdrk::Rate;
 use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
+use sdrk_kernels::Rate;
 use serde::de::{self, Visitor};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;

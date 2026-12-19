@@ -24,10 +24,10 @@
 mod common;
 
 use common::rate;
-use sdrk::{C32, CQ15, Q15};
 use sdrk_blocks::{
     Block, ParamValue, ResampleBlock, ResampleConfig, ResampleRealBlock, StreamElem,
 };
+use sdrk_kernels::{C32, CQ15, Q15};
 use sdrk_testkit::VecStorage;
 
 /// Pushes `n` samples of a constant through the block in pieces of 4000 and counts the outputs.
@@ -79,7 +79,7 @@ fn the_ppm_set_later_gives_the_same_count_as_the_ppm_of_the_config() {
     let mut block_a = ResampleBlock::<CQ15, _>::new(&a, rate(48_000), &mut VecStorage).unwrap();
     let mut block_b = ResampleBlock::<CQ15, _>::new(&b, rate(48_000), &mut VecStorage).unwrap();
     block_b.set_param("ppm", ParamValue::F64(-250.0)).unwrap();
-    let s = sdrk::CQ15 {
+    let s = sdrk_kernels::CQ15 {
         re: Q15(1000),
         im: Q15(-1000),
     };

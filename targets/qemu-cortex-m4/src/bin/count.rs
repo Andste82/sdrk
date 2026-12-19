@@ -20,18 +20,18 @@ use core::panic::PanicInfo;
 use cortex_m_rt::entry;
 use cortex_m_semihosting::debug::{self, EXIT_FAILURE, EXIT_SUCCESS};
 use cortex_m_semihosting::{hio, nr, syscall1};
-use sdrk::kernels::agc::{Agc, AgcState};
-use sdrk::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadSample, BiquadState};
-use sdrk::kernels::convert::{Convert, ConvertOut};
-use sdrk::kernels::decim::{FirDecimState, FirDecimate};
-use sdrk::kernels::demod::{DcBlockReal, DcBlockRealState, QuadDemod, QuadDemodState};
-use sdrk::kernels::fft::{Direction, Fft, FftPlan, Scaling};
-use sdrk::kernels::filter::{Fir, FirState};
-use sdrk::kernels::mix::{Nco, Rotate};
-use sdrk::kernels::modulate::{FmMod, FmModState};
-use sdrk::kernels::noise::{GaussNoise, GaussNoiseState};
-use sdrk::kernels::spectrum::MagSq;
-use sdrk::{C32, CQ15, Q15, Rate, Scalar};
+use sdrk_kernels::kernels::agc::{Agc, AgcState};
+use sdrk_kernels::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadSample, BiquadState};
+use sdrk_kernels::kernels::convert::{Convert, ConvertOut};
+use sdrk_kernels::kernels::decim::{FirDecimState, FirDecimate};
+use sdrk_kernels::kernels::demod::{DcBlockReal, DcBlockRealState, QuadDemod, QuadDemodState};
+use sdrk_kernels::kernels::fft::{Direction, Fft, FftPlan, Scaling};
+use sdrk_kernels::kernels::filter::{Fir, FirState};
+use sdrk_kernels::kernels::mix::{Nco, Rotate};
+use sdrk_kernels::kernels::modulate::{FmMod, FmModState};
+use sdrk_kernels::kernels::noise::{GaussNoise, GaussNoiseState};
+use sdrk_kernels::kernels::spectrum::MagSq;
+use sdrk_kernels::{C32, CQ15, Q15, Rate, Scalar};
 use sdrk_io::formats;
 
 /// Samples per call of the streaming kernels.
@@ -95,7 +95,7 @@ fn agc_amplitude(i: usize) -> f32 {
 
 /// The `agc` parameters of `benches/kernels`: reference 0.5, attack 0.005, decay 0.05, gain
 /// limits -20 and 60 dB, initial gain 0 dB, 48 kHz.
-fn agc_state<T: sdrk::ComplexSample>() -> Option<AgcState<T>> {
+fn agc_state<T: sdrk_kernels::ComplexSample>() -> Option<AgcState<T>> {
     AgcState::new(0.5, 0.005, 0.05, -20.0, 60.0, 0.0, Rate::hz(48_000).ok()?).ok()
 }
 
@@ -393,7 +393,7 @@ fn run_dc_block_real_q15(rng: &mut Lcg, k: usize) -> bool {
 
 /// One call of `gauss_noise` in a function of its own that is never inlined, as on the host.
 #[inline(never)]
-fn gauss_noise_call<T: sdrk::Sample>(state: &mut GaussNoiseState, out: &mut [T])
+fn gauss_noise_call<T: sdrk_kernels::Sample>(state: &mut GaussNoiseState, out: &mut [T])
 where
     Scalar: GaussNoise<T>,
 {
@@ -401,7 +401,7 @@ where
 }
 
 #[inline(never)]
-fn run_gauss_noise<T: sdrk::Sample + Default + Copy>(rng: &mut Lcg, k: usize) -> bool
+fn run_gauss_noise<T: sdrk_kernels::Sample + Default + Copy>(rng: &mut Lcg, k: usize) -> bool
 where
     Scalar: GaussNoise<T>,
 {
@@ -534,7 +534,7 @@ fn coefs_q14() -> [[f64; 5]; 2] {
 /// Which implementation a biquad run counts.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Impl {
-    /// Our scalar (`sdrk::Scalar`).
+    /// Our scalar (`sdrk_kernels::Scalar`).
     Ours,
     /// CMSIS-DSP 1.18.0 (`<kernel>@cmsis`).
     Cmsis,
@@ -649,7 +649,7 @@ type RealState<T> = BiquadRealState<T, [[<T as BiquadSample>::Coef; 5]; 2], [T; 
 /// (`benches/kernels`); with the coefficients behind `black_box` when the state is made, the
 /// compiler cannot fold them into the loop (CMSIS-DSP, a library, sees them at run time too).
 #[inline(never)]
-fn biquad_call<T: sdrk::ComplexSample + BiquadSample>(
+fn biquad_call<T: sdrk_kernels::ComplexSample + BiquadSample>(
     state: &mut State<T>,
     input: &[T],
     out: &mut [T],
@@ -661,7 +661,7 @@ fn biquad_call<T: sdrk::ComplexSample + BiquadSample>(
 
 /// The same for `biquad_real`.
 #[inline(never)]
-fn biquad_real_call<T: sdrk::RealSample + BiquadSample>(
+fn biquad_real_call<T: sdrk_kernels::RealSample + BiquadSample>(
     state: &mut RealState<T>,
     input: &[T],
     out: &mut [T],

@@ -1,8 +1,8 @@
 //! `Chain`: two blocks in a row with an intermediate buffer (two for a pair) from caller
 //! storage.
 
-use sdrk::{Progress, Ratio, RatioKind};
 use sdrk_core::timing::ceil_div;
+use sdrk_kernels::{Progress, Ratio, RatioKind};
 
 use crate::block::{Block, BlockTiming, ParamValue};
 use crate::describe::BlockDescription;
@@ -46,7 +46,7 @@ pub static CHAIN_DESCRIPTION: BlockDescription = BlockDescription {
 /// [`Clocked`](crate::Clocked)) do not compile at either end of a chain:
 ///
 /// ```compile_fail,E0277
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{
 ///     AlignedBytes, ArenaStorage, Chain, DelayConfig, DelayRealBlock, FrameDecodeBlock,
 ///     FrameDecodeConfig,
@@ -64,7 +64,7 @@ pub static CHAIN_DESCRIPTION: BlockDescription = BlockDescription {
 /// output does not depend on how the caller cuts input and output.
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{
 ///     AlignedBytes, ArenaStorage, Block, Chain, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig,
 /// };
@@ -86,7 +86,7 @@ pub static CHAIN_DESCRIPTION: BlockDescription = BlockDescription {
 /// for the example) feeds [`MakeComplexBlock`](crate::MakeComplexBlock).
 ///
 /// ```
-/// use sdrk::{Delay, Progress, Rate, Ratio, RatioKind, C32};
+/// use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, C32};
 /// use sdrk_blocks::{
 ///     AlignedBytes, ArenaStorage, Block, BlockDescription, BlockTiming, Chain, Error,
 ///     MakeComplexBlock, ParamValue, Two, CHAIN_DESCRIPTION,
@@ -196,7 +196,7 @@ where
     /// does not fit the exact arithmetic.
     ///
     /// ```
-    /// use sdrk::{Rate, C32};
+    /// use sdrk_kernels::{Rate, C32};
     /// use sdrk_blocks::{
     ///     AlignedBytes, ArenaStorage, Chain, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig, Error,
     /// };
@@ -236,7 +236,7 @@ where
     /// otherwise `new` raises it and takes more.
     ///
     /// ```
-    /// use sdrk::{CQ15, C32};
+    /// use sdrk_kernels::{CQ15, C32};
     /// use sdrk_blocks::{ArenaStorage, Chain, ConvertBlock, DdcBlock};
     /// type A = ConvertBlock<C32, ArenaStorage<'static>>;
     /// type B = DdcBlock<C32, ArenaStorage<'static>>;
@@ -440,7 +440,7 @@ where
 /// error type can be made from [`Error`](crate::Error).
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{
 ///     chain, AlignedBytes, ArenaStorage, Block, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig,
 ///     FmDemodBlock, FmDemodConfig, ParamValue,

@@ -21,13 +21,13 @@ mod common;
 
 use common::{check_exact_storage, rate, run_block};
 use num_complex::Complex64;
-use sdrk::{C32, CQ15, ComplexSample, Ratio, RatioKind, RealSample, Sdrk};
 use sdrk_blocks::{
     ArenaStorage, Block, BlockSample, Error, ParamValue, SsbDemodBlock, SsbDemodConfig,
     SsbSideband, TunedElem,
 };
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate};
 use sdrk_core::kernels::mix::{Nco, Rotate};
+use sdrk_kernels::{C32, CQ15, ComplexSample, Ratio, RatioKind, RealSample, Sdrk};
 use sdrk_testkit::r#gen::{Sideband, ssb_tone};
 use sdrk_testkit::meters::{ToneMeter, fit_frequency};
 use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
@@ -519,7 +519,7 @@ fn rate_storage_and_timing() {
     assert_eq!(t.kind, RatioKind::Constant);
     assert_eq!(
         t.delay,
-        sdrk::Delay::new(taps as u64 - 1, 2).unwrap(),
+        sdrk_kernels::Delay::new(taps as u64 - 1, 2).unwrap(),
         "(N - 1) / 2 input samples"
     );
     assert_eq!(block.min_input(), 4);
@@ -552,8 +552,8 @@ fn silence_and_extreme_input() {
     // Full scale in Q15: the constant input is outside the band and never panics.
     let full = vec![
         CQ15 {
-            re: sdrk::Q15(32767),
-            im: sdrk::Q15(-32768),
+            re: sdrk_kernels::Q15(32767),
+            im: sdrk_kernels::Q15(-32768),
         };
         3000
     ];

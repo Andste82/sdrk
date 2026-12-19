@@ -2,9 +2,9 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::demod::{QuadDemod, QuadDemodState};
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{HZ_LIMIT, head, head_mut, hz, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -58,8 +58,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::QuadDemodConfig;
 /// let cfg = QuadDemodConfig { deviation_hz: 5_000.0 };
-/// assert!(cfg.validate(sdrk::Rate::hz(48_000)?).is_ok());
-/// assert!(QuadDemodConfig { deviation_hz: 0.0 }.validate(sdrk::Rate::hz(48_000)?).is_err());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(48_000)?).is_ok());
+/// assert!(QuadDemodConfig { deviation_hz: 0.0 }.validate(sdrk_kernels::Rate::hz(48_000)?).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -116,7 +116,7 @@ impl QuadDemodConfig {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, QuadDemodBlock, QuadDemodConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let rate = Rate::hz(240_000)?;
 /// let cfg = QuadDemodConfig::default();
 /// assert_eq!(QuadDemodBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?, 0);

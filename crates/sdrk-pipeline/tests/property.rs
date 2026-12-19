@@ -26,7 +26,7 @@
 mod common;
 
 use proptest::prelude::*;
-use sdrk::{C32, CQ15, Q15};
+use sdrk_kernels::{C32, CQ15, Q15};
 use sdrk_pipeline::{BuildOptions, InputData, PipelineSpec, Registry};
 use sdrk_testkit::Pcg32;
 use serde_json::{Map, Value, json};

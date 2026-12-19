@@ -1,9 +1,9 @@
 //! `noise_blank`: removes short impulses from a complex signal by setting them to zero.
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::noise_blank::{NoiseBlank, NoiseBlankState};
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -104,7 +104,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// use sdrk_blocks::NoiseBlankConfig;
 /// let cfg = NoiseBlankConfig::default();
 /// assert_eq!(cfg.threshold_db, 15.0);
-/// let rate = sdrk::Rate::hz(192_000)?;
+/// let rate = sdrk_kernels::Rate::hz(192_000)?;
 /// assert_eq!(cfg.lookahead_samples(rate)?, 2);
 /// assert!(NoiseBlankConfig { threshold_db: 5.0, ..cfg }.validate(rate).is_err());
 /// # Ok::<(), Box<dyn std::error::Error>>(())
@@ -201,7 +201,7 @@ impl NoiseBlankConfig {
 ///
 /// ```
 /// use sdrk_blocks::{AlignedBytes, ArenaStorage, Block, NoiseBlankBlock, NoiseBlankConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// // Lookahead 2 samples and hold 1 sample at 48 kHz.
 /// let cfg = NoiseBlankConfig { hold_s: 1.0 / 48_000.0, lookahead_s: 2.0 / 48_000.0, ..NoiseBlankConfig::default() };
 /// let rate = Rate::hz(48_000)?;
@@ -256,7 +256,7 @@ impl<T: BlockSample, S: Storage> NoiseBlankBlock<T, S> {
     ///
     /// ```
     /// use sdrk_blocks::{ArenaStorage, NoiseBlankBlock, NoiseBlankConfig};
-    /// use sdrk::{Rate, C32, CQ15};
+    /// use sdrk_kernels::{Rate, C32, CQ15};
     /// let cfg = NoiseBlankConfig::default();
     /// let rate = Rate::hz(192_000)?; // D = 2
     /// assert_eq!(NoiseBlankBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?, 16);

@@ -19,10 +19,10 @@
 
 mod common;
 
-use sdrk::{C32, CQ15, Delay, Q15, Rate};
 use sdrk_blocks::{
     Block, NcoConfig, NcoRealBlock, NoiseBlock, NoiseConfig, NoiseRealBlock, ParamValue,
 };
+use sdrk_kernels::{C32, CQ15, Delay, Q15, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Registry, VecStorage};
 use sdrk_testkit::Pcg32;
 use serde_json::{Value, json};
@@ -62,16 +62,19 @@ fn the_kind_is_registered_with_its_kernel() {
     assert_eq!(registry.descriptions().count(), 85);
     for kernel in f.kernels() {
         for ty in [
-            sdrk::SampleType::C32,
-            sdrk::SampleType::CQ15,
-            sdrk::SampleType::F32,
-            sdrk::SampleType::Q15,
+            sdrk_kernels::SampleType::C32,
+            sdrk_kernels::SampleType::CQ15,
+            sdrk_kernels::SampleType::F32,
+            sdrk_kernels::SampleType::Q15,
         ] {
             // The level that runs the kernel is pinned by the facade test; here it only has
             // to be a real implementation, the same for every type.
-            let level = sdrk::backend_for(kernel, ty);
+            let level = sdrk_kernels::backend_for(kernel, ty);
             assert!(matches!(level, "simd" | "scalar"), "{ty:?}: {level}");
-            assert_eq!(level, sdrk::backend_for(kernel, sdrk::SampleType::C32));
+            assert_eq!(
+                level,
+                sdrk_kernels::backend_for(kernel, sdrk_kernels::SampleType::C32)
+            );
         }
     }
 }

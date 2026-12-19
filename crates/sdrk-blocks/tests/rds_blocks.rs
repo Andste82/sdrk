@@ -24,7 +24,6 @@
 mod common;
 
 use common::{check_block, check_exact_storage, rate, run_block, same_bits, twenty_plans};
-use sdrk::{C32, Delay, Ratio, RatioKind, Sdrk};
 use sdrk_blocks::{
     ArenaStorage, Block, DesignSpec, Error, Packet, PacketFlags, ParamValue, RdsDecodeBlock,
     RdsDecodeConfig, RdsDemodBlock, RdsDemodConfig, SymbolSyncConfig,
@@ -35,6 +34,7 @@ use sdrk_core::kernels::math::Interleave;
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
 use sdrk_io::Rate;
+use sdrk_kernels::{C32, Delay, Ratio, RatioKind, Sdrk};
 use sdrk_proto::rds::{self, Group, Offset, RdsState, VERSION_B};
 use sdrk_testkit::rds::{RdsReference, TABLE_LEN, carousel_group, data_bit};
 use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};

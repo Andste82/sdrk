@@ -22,7 +22,7 @@
 use std::f64::consts::TAU;
 use std::hint::black_box;
 
-use sdrk::{C32, Rate};
+use sdrk_kernels::{C32, Rate};
 use sdrk_blocks::{
     ArenaStorage, BandPulseDetectBlock, BandPulseDetectConfig, Block, ChannelizeBlock,
     ChannelizeConfig, LanesMut, LanesRef, Packet,

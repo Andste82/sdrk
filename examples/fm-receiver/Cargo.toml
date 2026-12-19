@@ -13,7 +13,7 @@ publish = false
 layer = "app"
 
 [dependencies]
-sdrk = { path = "../../crates/sdrk" }
+sdrk-kernels = { path = "../../crates/sdrk-kernels" }
 sdrk-blocks = { path = "../../crates/sdrk-blocks" }
 sdrk-io = { path = "../../crates/sdrk-io" }
 sdrk-io-files = { path = "../../crates/sdrk-io-files" }

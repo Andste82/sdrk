@@ -1,9 +1,9 @@
 //! `pulse_shape`: root-raised-cosine pulse shaping of a transmitter (symbols in, samples out).
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::interp::{FirInterpState, FirInterpolate};
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::costas::check_f64;
 use super::{check_count, multiply_rate, unknown};
@@ -182,7 +182,7 @@ impl PulseShapeConfig {
 /// `psk_mod` (M44.1.1 §3.1).
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ArenaStorage, Block, PulseShapeBlock, PulseShapeConfig};
 /// let cfg = PulseShapeConfig { samples_per_symbol: 4, ..PulseShapeConfig::default() };
 /// let rate = Rate::hz(2400)?;

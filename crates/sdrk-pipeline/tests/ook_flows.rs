@@ -26,8 +26,8 @@
 mod common;
 
 use num_complex::Complex64;
-use sdrk::C32;
 use sdrk_io::formats;
+use sdrk_kernels::C32;
 use sdrk_pipeline::{
     BuildOptions, InputData, Packet, PacketFlags, Pipeline, PullError, PullSource, Registry,
 };

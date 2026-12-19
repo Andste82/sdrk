@@ -17,12 +17,12 @@
 mod common;
 
 use common::{check_exact_storage, rate};
-use sdrk::{Delay, Progress, Ratio, RatioKind};
 use sdrk_blocks::{
     ArenaStorage, Block, BlockDescription, BlockTiming, Clocked, Error, FrameDecodeBlock,
     FrameDecodeConfig, FrameEncodeBlock, FrameEncodeConfig, FrameIdle, Packet, PacketFlags,
     Packets, ParamValue, PortType, Ports, all_descriptions,
 };
+use sdrk_kernels::{Delay, Progress, Ratio, RatioKind};
 use sdrk_proto::frame::{self, MAX_PAYLOAD, Whitening};
 use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
 

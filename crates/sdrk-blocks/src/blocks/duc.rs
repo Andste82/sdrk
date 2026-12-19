@@ -1,10 +1,10 @@
 //! `duc`: digital up-converter (interpolation, low-pass and mixer in one block).
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::fused::Duc;
 use sdrk_core::kernels::interp::FirInterpState;
 use sdrk_core::kernels::mix::Nco;
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::fir::MAX_TAPS_LIMIT;
 use super::{HZ_LIMIT, check_count, check_symmetric, multiply_rate, tail, tail_mut, unknown};
@@ -139,7 +139,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::DucConfig;
 /// let cfg = DucConfig { frequency_hz: 600e3, interpolation: 10, ..DucConfig::default() };
-/// assert!(cfg.validate(sdrk::Rate::hz(240_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(240_000)?).is_ok());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -179,9 +179,9 @@ impl DucConfig {
     ///
     /// ```
     /// use sdrk_blocks::DucConfig;
-    /// let spec = DucConfig::default().design_spec(sdrk::Rate::hz(240_000)?);
+    /// let spec = DucConfig::default().design_spec(sdrk_kernels::Rate::hz(240_000)?);
     /// assert_eq!((spec.cutoff_hz, spec.transition_hz), (96_000.0, 24_000.0));
-    /// # Ok::<(), sdrk::Error>(())
+    /// # Ok::<(), sdrk_kernels::Error>(())
     /// ```
     pub fn design_spec(&self, rate_in: Rate) -> DesignSpec {
         let fin = super::hz(rate_in);
@@ -257,7 +257,7 @@ impl DucConfig {
 ///
 /// ```
 /// use sdrk_blocks::{AlignedBytes, ArenaStorage, Block, DucBlock, DucConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let cfg = DucConfig { interpolation: 4, max_chunk: 64, ..DucConfig::default() };
 /// let rate = Rate::hz(12_000)?;
 /// let bytes = DucBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;

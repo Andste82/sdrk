@@ -6,11 +6,11 @@
 #![cfg(feature = "std")]
 #![allow(clippy::unwrap_used, clippy::panic, clippy::cast_possible_truncation)]
 
-use sdrk::Rate;
 use sdrk_blocks::{
     BitDescrambleBlock, BitPolynomial, BitScrambleBlock, BitScrambleConfig, Block,
     SymbolMapConstellation,
 };
+use sdrk_kernels::Rate;
 use sdrk_testkit::golden::{self, Array, Tolerance};
 use sdrk_testkit::{VecStorage, bit_exact};
 

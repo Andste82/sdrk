@@ -1,10 +1,10 @@
 //! `biquad`: Butterworth and RBJ cookbook IIR filters as cascaded second-order sections.
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::biquad::{
     Biquad, BiquadReal, BiquadRealState, BiquadSample, BiquadState, MAX_SECTIONS,
 };
 use sdrk_core::{Q15, Sample};
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{HZ_LIMIT, head, head_mut, hz, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -119,11 +119,11 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// use sdrk_blocks::{BiquadConfig, BiquadResponse};
 /// let cfg = BiquadConfig { response: BiquadResponse::Highpass, order: 4, cutoff_hz: 300.0, ..BiquadConfig::default() };
 /// assert_eq!(cfg.sections(), 2);
-/// assert!(cfg.validate(sdrk::Rate::hz(8_000)?, false).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(8_000)?, false).is_ok());
 /// // Q15 rejects a cutoff below fs / 500 (16 Hz at 8 kHz).
 /// let low = BiquadConfig { cutoff_hz: 10.0, ..cfg };
-/// assert!(low.validate(sdrk::Rate::hz(8_000)?, true).is_err());
-/// # Ok::<(), sdrk::Error>(())
+/// assert!(low.validate(sdrk_kernels::Rate::hz(8_000)?, true).is_err());
+/// # Ok::<(), sdrk_kernels::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BiquadConfig {
@@ -287,9 +287,9 @@ macro_rules! biquad_elem {
     };
 }
 
-biquad_elem!(sdrk::C32, false, to_f32_sos);
+biquad_elem!(sdrk_kernels::C32, false, to_f32_sos);
 biquad_elem!(f32, false, to_f32_sos);
-biquad_elem!(sdrk::CQ15, true, to_q14);
+biquad_elem!(sdrk_kernels::CQ15, true, to_q14);
 biquad_elem!(Q15, true, to_q14);
 
 /// Converts the designed sections of `config` to the coefficients of `E`.
@@ -437,7 +437,7 @@ biquad_block! {
     ///
     /// ```
     /// use sdrk_blocks::{ArenaStorage, Block, BiquadBlock, BiquadConfig, ParamValue};
-    /// use sdrk::{Rate, C32};
+    /// use sdrk_kernels::{Rate, C32};
     /// let cfg = BiquadConfig { cutoff_hz: 1_000.0, order: 4, ..BiquadConfig::default() };
     /// let rate = Rate::hz(48_000)?;
     /// let mut mem = vec![0u8; BiquadBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)? + 16];
@@ -458,7 +458,7 @@ biquad_block! {
     ///
     /// ```
     /// use sdrk_blocks::{ArenaStorage, Block, BiquadRealBlock, BiquadConfig, BiquadResponse};
-    /// use sdrk::Rate;
+    /// use sdrk_kernels::Rate;
     /// let cfg = BiquadConfig { response: BiquadResponse::Notch, cutoff_hz: 1_000.0, q: 10.0, ..BiquadConfig::default() };
     /// let rate = Rate::hz(48_000)?;
     /// let mut mem = vec![0u8; BiquadRealBlock::<f32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)? + 16];

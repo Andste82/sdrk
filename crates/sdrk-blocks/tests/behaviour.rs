@@ -24,7 +24,6 @@
 mod common;
 
 use common::{plans, rate, real_signal, run_block, run_frames, signal};
-use sdrk::{C32, CQ15, Q15, Sdrk};
 use sdrk_blocks::{
     Block, BlockSample, ConvertBlock, ConvertConfig, ConvertOutBlock, ConvertOutConfig,
     DcBlockBlock, DcBlockConfig, DcBlockRealBlock, DdcBlock, DdcConfig, DucBlock, DucConfig,
@@ -42,6 +41,7 @@ use sdrk_core::kernels::{
     modulate::FmMod,
 };
 use sdrk_io::formats;
+use sdrk_kernels::{C32, CQ15, Q15, Sdrk};
 use sdrk_testkit::VecStorage;
 
 fn same_bits<T: bytemuck::Pod>(a: &[T], b: &[T]) -> bool {
@@ -250,7 +250,7 @@ fn complex_blocks_are_invariant_and_reset_cq15() {
     complex_blocks::<CQ15>(2);
 }
 
-fn real_resample_blocks<R: sdrk_blocks::BlockReal + sdrk::Sample>(seed: u64)
+fn real_resample_blocks<R: sdrk_blocks::BlockReal + sdrk_kernels::Sample>(seed: u64)
 where
     Sdrk: sdrk_core::kernels::decim::ResampleReal<R>,
 {
@@ -268,7 +268,7 @@ where
     }
 }
 
-fn real_dc_blocks<R: sdrk_blocks::BlockReal + sdrk::Sample + bytemuck::Pod>(seed: u64)
+fn real_dc_blocks<R: sdrk_blocks::BlockReal + sdrk_kernels::Sample + bytemuck::Pod>(seed: u64)
 where
     Sdrk: sdrk_core::kernels::demod::DcBlockReal<R>,
 {
@@ -357,7 +357,7 @@ fn convert_only_takes_whole_groups() {
     assert_eq!((p.consumed, p.produced), (5, 2));
     assert_eq!(
         block.timing().ratio,
-        sdrk::Ratio::new(2, 5).unwrap(),
+        sdrk_kernels::Ratio::new(2, 5).unwrap(),
         "samples per byte"
     );
     // A planar-free format with one sample per group.
@@ -380,7 +380,10 @@ fn convert_only_takes_whole_groups() {
     )
     .unwrap();
     assert_eq!(out_block.min_input(), 2);
-    assert_eq!(out_block.timing().ratio, sdrk::Ratio::new(5, 2).unwrap());
+    assert_eq!(
+        out_block.timing().ratio,
+        sdrk_kernels::Ratio::new(5, 2).unwrap()
+    );
     let mut raw = [0u8; 20];
     let samples = [CQ15::default(); 7];
     let p = out_block.process(&samples, &mut raw[..4]).unwrap();

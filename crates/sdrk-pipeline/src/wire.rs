@@ -22,9 +22,9 @@
 //! # Ok::<(), sdrk_pipeline::Error>(())
 //! ```
 
-use sdrk::{C32, CQ15, Q15};
 use sdrk_blocks::{FrameMeta, ParamValue};
 use sdrk_io::{BlockFlags, SampleIndex, TimeAnchor, TimeSource};
+use sdrk_kernels::{C32, CQ15, Q15};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -163,7 +163,7 @@ impl PayloadType {
 /// ```
 /// use sdrk_io::BlockFlags;
 /// use sdrk_pipeline::wire::{MessageType, PayloadType, Message};
-/// let m = Message::samples_q15(1, 0, BlockFlags::empty(), &[sdrk::Q15(1), sdrk::Q15(-1)]);
+/// let m = Message::samples_q15(1, 0, BlockFlags::empty(), &[sdrk_kernels::Q15(1), sdrk_kernels::Q15(-1)]);
 /// assert_eq!((m.kind, m.payload_type, m.count), (MessageType::Samples, PayloadType::Q15, 2));
 /// assert_eq!(m.payload, [1, 0, 255, 255]);
 /// ```

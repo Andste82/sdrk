@@ -17,7 +17,6 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_blocks::design::{halfband_taps, kaiser_beta, to_f32, to_q15};
 use sdrk_blocks::{
     ARENA_ALIGN, ArenaStorage, Block, BlockReal, BlockSample, HalfbandDecimateBlock,
@@ -34,6 +33,7 @@ use sdrk_core::kernels::halfband::{
 use sdrk_core::{
     C32, CQ15, ComplexSample, Q15, Rate, RealSample, Reference, Sample, Scalar, Timing,
 };
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use super::m05::{random_c32, random_cq15};

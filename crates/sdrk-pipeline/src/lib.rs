@@ -24,7 +24,7 @@
 //! assert!(report.is_ok(), "{}", report.to_json());
 //! let mut pipeline = registry.build_json(json, &BuildOptions::default())?;
 //! pipeline.push("rf", InputData::Raw(&[255, 128, 255, 128]))?;
-//! let mut out = [sdrk::C32::default(); 4];
+//! let mut out = [sdrk_kernels::C32::default(); 4];
 //! assert_eq!(pipeline.read_stream("out", &mut out)?, 2);
 //! # Ok::<(), sdrk_pipeline::Error>(())
 //! ```

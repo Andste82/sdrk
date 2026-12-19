@@ -11,12 +11,12 @@
 
 use core::f64::consts::PI;
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::halfband::{
     HalfbandDecimate, HalfbandDecimateReal, HalfbandRealState, HalfbandState, RealToComplex,
     RealToComplexState,
 };
 use sdrk_core::{C32, CQ15, Q15, Reference, Scalar};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use super::m05::{random_c32, random_cq15};

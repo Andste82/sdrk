@@ -27,9 +27,9 @@
 mod common;
 
 use num_complex::Complex64;
-use sdrk::{C32, Rate};
 use sdrk_blocks::SsbDemodConfig;
 use sdrk_io::formats;
+use sdrk_kernels::{C32, Rate};
 use sdrk_pipeline::{BuildOptions, InputData, Pipeline, Registry};
 use sdrk_testkit::{
     Pcg32,
@@ -135,7 +135,7 @@ fn run(p: &mut Pipeline, bytes: &[u8], chunk: usize) -> Vec<f32> {
 /// Like `run` for a `q15` flow: the audio as `f32` in [-1, 1).
 fn run_q15(p: &mut Pipeline, bytes: &[u8], chunk: usize) -> Vec<f32> {
     let mut audio = Vec::new();
-    let mut buf = vec![sdrk::Q15(0); 4096];
+    let mut buf = vec![sdrk_kernels::Q15(0); 4096];
     for piece in bytes.chunks(chunk) {
         p.push("rf", InputData::Raw(piece)).unwrap();
         loop {
@@ -218,7 +218,9 @@ fn the_plan_follows_the_cost_formula() {
             );
             assert_eq!(
                 report.nodes[0].delay_samples_in.reduced(),
-                sdrk::Delay::new(taps as u64 - 1, 2).unwrap().reduced()
+                sdrk_kernels::Delay::new(taps as u64 - 1, 2)
+                    .unwrap()
+                    .reduced()
             );
         }
     }

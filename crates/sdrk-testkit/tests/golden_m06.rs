@@ -17,7 +17,6 @@
     clippy::type_complexity
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::decim::{
     FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
 };
@@ -27,6 +26,7 @@ use sdrk_core::kernels::demod::{
 use sdrk_core::kernels::spectrum::{MagSq, PowerDb, Window};
 use sdrk_core::window::{Symmetry, blackman_harris, hann, kaiser};
 use sdrk_core::{C32, CQ15, Progress, Q15, Rate, Sample};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 

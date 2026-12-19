@@ -2,7 +2,7 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind};
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_proto::Packet;
 use sdrk_proto::hdlc::{self, Decoder};
 use sdrk_proto::nrzi;
@@ -141,7 +141,7 @@ impl HdlcDecodeConfig {
 /// with no output room consumes nothing.
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{ArenaStorage, Block, HdlcDecodeBlock, HdlcDecodeConfig, Packet};
 /// use sdrk_proto::{hdlc, PacketFlags};
 /// let mut arena = ArenaStorage::new(&mut []);

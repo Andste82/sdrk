@@ -34,8 +34,8 @@ use std::hint::black_box;
 
 use cref_sys::LiquidNcoPll;
 use cref_sys::cmsis_dsp::{self, add_f32, add_q15, sub_f32, sub_q15};
-use sdrk::kernels::stereo::{StereoMatrix, StereoPll, StereoPllState};
-use sdrk::{C32, CQ15, Q15, Rate, Scalar, Sdrk};
+use sdrk_kernels::kernels::stereo::{StereoMatrix, StereoPll, StereoPllState};
+use sdrk_kernels::{C32, CQ15, Q15, Rate, Scalar, Sdrk};
 use sdrk_core::RealSample;
 use volk_sys::lv_32fc_t;
 

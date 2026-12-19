@@ -21,9 +21,9 @@
 
 use std::hint::black_box;
 
-use sdrk::kernels::rds::{RDS_TABLE_LEN, RdsShape, RdsShapeState, rds_pulse_table};
-use sdrk::kernels::stereo::{StereoEncodeRds, StereoEncodeRdsState};
-use sdrk::{C32, Rate, Scalar, Sdrk};
+use sdrk_kernels::kernels::rds::{RDS_TABLE_LEN, RdsShape, RdsShapeState, rds_pulse_table};
+use sdrk_kernels::kernels::stereo::{StereoEncodeRds, StereoEncodeRdsState};
+use sdrk_kernels::{C32, Rate, Scalar, Sdrk};
 use sdrk_core::Reference;
 
 use super::{Aligned, Impl, Kernel, Layout, Pcg32, f32s, snr_db};

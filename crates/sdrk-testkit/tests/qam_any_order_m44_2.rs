@@ -53,11 +53,11 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Rate;
 use sdrk_blocks::SymbolMapConstellation;
 use sdrk_blocks::{Block, QamDemodBlock, QamDemodConfig, QamModBlock, QamModConfig};
 use sdrk_core::C32;
 use sdrk_core::kernels::constellation::rotate_symbol;
+use sdrk_kernels::Rate;
 use sdrk_testkit::channel::{Awgn, ClockDrift, FrequencyOffset, Impairment, Multipath};
 use sdrk_testkit::{Pcg32, VecStorage};
 

@@ -434,7 +434,7 @@ fn test8(name: &str, center: f64, spread: f64, carrier: f64, rate: f64) {
     assert!(report.warnings.is_empty(), "{}", report.to_json());
     let det = report.nodes.iter().find(|n| n.name == "det").unwrap();
     assert_eq!(det.kind, "band_pulse_detect");
-    assert_eq!(det.rate_in, sdrk::Rate::hz(rate as u64).unwrap());
+    assert_eq!(det.rate_in, sdrk_kernels::Rate::hz(rate as u64).unwrap());
     // The RF centre of the JSON form comes from the flow, the build parameter `center_hz` of
     // `det` (D976).
     let center_hz = PipelineSpec::from_json(&text).unwrap().nodes["det"].params["center_hz"]

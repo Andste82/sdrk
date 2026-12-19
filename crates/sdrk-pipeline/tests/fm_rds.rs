@@ -44,7 +44,7 @@ mod common;
 use std::collections::BTreeSet;
 
 use num_complex::Complex64;
-use sdrk::{C32, Rate};
+use sdrk_kernels::{C32, Rate};
 use sdrk_pipeline::{BuildOptions, InputData, Packet, PacketFlags, Pipeline, Registry};
 use sdrk_proto::rds::{Group, RdsState};
 use sdrk_testkit::channel::{Awgn, ChannelChain, ClockDrift, FrequencyOffset, Impairment};

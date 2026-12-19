@@ -1,8 +1,8 @@
 //! `decimate`: low-pass filter and decimation by an integer factor (complex and real).
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate, ResampleReal, ResampleRealState};
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::fir::MAX_TAPS_LIMIT;
 use super::{HZ_LIMIT, check_count, divide_rate, unknown};
@@ -124,10 +124,10 @@ pub(crate) fn unset(name: &str) -> Error {
 /// ```
 /// use sdrk_blocks::DecimateConfig;
 /// let cfg = DecimateConfig { factor: 10, ..DecimateConfig::default() };
-/// assert_eq!(cfg.num_taps(sdrk::Rate::hz(2_400_000)?)?, 365);
+/// assert_eq!(cfg.num_taps(sdrk_kernels::Rate::hz(2_400_000)?)?, 365);
 /// // A stop band above the output Nyquist frequency is rejected.
 /// let wide = DecimateConfig { cutoff_hz: Some(130e3), ..cfg };
-/// assert!(wide.validate(sdrk::Rate::hz(2_400_000)?).is_err());
+/// assert!(wide.validate(sdrk_kernels::Rate::hz(2_400_000)?).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -161,9 +161,9 @@ impl DecimateConfig {
     ///
     /// ```
     /// use sdrk_blocks::DecimateConfig;
-    /// let spec = DecimateConfig::default().design_spec(sdrk::Rate::hz(2_400_000)?);
+    /// let spec = DecimateConfig::default().design_spec(sdrk_kernels::Rate::hz(2_400_000)?);
     /// assert_eq!((spec.cutoff_hz, spec.transition_hz), (96_000.0, 24_000.0));
-    /// # Ok::<(), sdrk::Error>(())
+    /// # Ok::<(), sdrk_kernels::Error>(())
     /// ```
     pub fn design_spec(&self, rate_in: Rate) -> DesignSpec {
         let out = super::hz(rate_in) / self.factor.max(1) as f64;
@@ -248,7 +248,7 @@ impl DecimateConfig {
 ///
 /// ```
 /// use sdrk_blocks::{AlignedBytes, ArenaStorage, Block, DecimateBlock, DecimateConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let cfg = DecimateConfig { factor: 4, ..DecimateConfig::default() };
 /// let rate = Rate::hz(48_000)?;
 /// let bytes = DecimateBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;
@@ -368,7 +368,7 @@ where
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, DecimateConfig, DecimateRealBlock};
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// let cfg = DecimateConfig { factor: 4, ..DecimateConfig::default() };
 /// let rate = Rate::hz(48_000)?;
 /// let bytes = DecimateRealBlock::<f32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;

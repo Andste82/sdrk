@@ -22,8 +22,8 @@
 use std::hint::black_box;
 
 use cref_sys::GrCostasLoopCc;
-use sdrk::kernels::costas::{Costas, CostasConstellation, CostasState};
-use sdrk::{C32, Scalar, Sdrk};
+use sdrk_kernels::kernels::costas::{Costas, CostasConstellation, CostasState};
+use sdrk_kernels::{C32, Scalar, Sdrk};
 use sdrk_core::Reference;
 
 use super::{Aligned, Impl, Kernel, Layout, Pcg32, c32_pairs, c32_pairs_ref, c32s, snr_db};

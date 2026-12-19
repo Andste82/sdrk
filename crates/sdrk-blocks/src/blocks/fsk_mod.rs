@@ -1,10 +1,10 @@
 //! `fsk_mod`: 2-FSK and 4-FSK modulator with an optional Gaussian pulse (GFSK, GMSK), built from
 //! the kernels `fir_interpolate_real` and `fm_mod`.
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::interp::{FirInterpRealState, FirInterpolateReal};
 use sdrk_core::kernels::modulate::{FmMod, FmModState};
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 
 use super::{HZ_LIMIT, check_count, head, head_mut, hz, tail, tail_mut, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -125,10 +125,10 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::FskModConfig;
 /// let cfg = FskModConfig { samples_per_symbol: 4, deviation_hz: 25_000.0, bt: 0.5, ..FskModConfig::default() };
-/// let rate = sdrk::Rate::hz(50_000)?; // the bit rate
+/// let rate = sdrk_kernels::Rate::hz(50_000)?; // the bit rate
 /// assert!(cfg.validate(rate).is_ok());
 /// assert_eq!(cfg.num_taps()?, 20); // (span + 1) samples_per_symbol
-/// assert_eq!(cfg.rate_out(rate)?, sdrk::Rate::hz(200_000)?);
+/// assert_eq!(cfg.rate_out(rate)?, sdrk_kernels::Rate::hz(200_000)?);
 /// // 3 levels and a bt between 0 and 0.2 are rejected
 /// assert!(FskModConfig { levels: 3, ..cfg }.validate(rate).is_err());
 /// assert!(FskModConfig { bt: 0.1, ..cfg }.validate(rate).is_err());
@@ -324,7 +324,7 @@ fn pulse_taps(cfg: &FskModConfig, taps: &mut [f32]) -> Result<()> {
 /// input bits.
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ArenaStorage, Block, FskModBlock, FskModConfig};
 /// let cfg = FskModConfig { samples_per_symbol: 8, deviation_hz: 1_000.0, ..FskModConfig::default() };
 /// let rate = Rate::hz(2_000)?; // 2000 bit/s, 16 kHz out

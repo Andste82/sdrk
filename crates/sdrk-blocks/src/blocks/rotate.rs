@@ -2,8 +2,8 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::mix::{Nco, Rotate};
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{HZ_LIMIT, head, head_mut, hz, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -56,8 +56,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::RotateConfig;
 /// let cfg = RotateConfig { frequency_hz: -600e3 };
-/// assert!(cfg.validate(sdrk::Rate::hz(2_400_000)?).is_ok());
-/// assert!(RotateConfig { frequency_hz: 1_200e3 }.validate(sdrk::Rate::hz(2_400_000)?).is_err());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(2_400_000)?).is_ok());
+/// assert!(RotateConfig { frequency_hz: 1_200e3 }.validate(sdrk_kernels::Rate::hz(2_400_000)?).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -111,7 +111,7 @@ impl RotateConfig {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, RotateBlock, RotateConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let rate = Rate::hz(8)?;
 /// let mut arena = ArenaStorage::new(&mut []);
 /// // A quarter of the sample rate turns a constant 1 into 1, j, -1, -j.

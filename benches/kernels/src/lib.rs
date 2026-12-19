@@ -15,29 +15,29 @@ use cref_sys::{
 };
 use rustfft::FftPlanner;
 use rustfft::num_complex::Complex32;
-use sdrk::kernels::agc::{Agc, AgcState};
-use sdrk::kernels::basic::Scale;
-use sdrk::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadSample, BiquadState};
-use sdrk::kernels::convert::{Convert, ConvertOut, ConvertOutReal, ConvertReal};
-use sdrk::kernels::decim::{
+use sdrk_kernels::kernels::agc::{Agc, AgcState};
+use sdrk_kernels::kernels::basic::Scale;
+use sdrk_kernels::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadSample, BiquadState};
+use sdrk_kernels::kernels::convert::{Convert, ConvertOut, ConvertOutReal, ConvertReal};
+use sdrk_kernels::kernels::decim::{
     FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
 };
-use sdrk::kernels::demod::{
+use sdrk_kernels::kernels::demod::{
     DcBlock, DcBlockReal, DcBlockRealState, DcBlockState, Deemphasis, DeemphasisState, QuadDemod,
     QuadDemodState,
 };
-use sdrk::kernels::dot::{Dot, DotReal};
-use sdrk::kernels::fft::{Direction, Fft, FftPlan, RealFft, RealFftPlan, Scaling};
-use sdrk::kernels::filter::{Fir, FirState};
-use sdrk::kernels::interp::{
+use sdrk_kernels::kernels::dot::{Dot, DotReal};
+use sdrk_kernels::kernels::fft::{Direction, Fft, FftPlan, RealFft, RealFftPlan, Scaling};
+use sdrk_kernels::kernels::filter::{Fir, FirState};
+use sdrk_kernels::kernels::interp::{
     FirInterpRealState, FirInterpState, FirInterpolate, FirInterpolateReal,
 };
-use sdrk::kernels::mix::{Nco, Rotate};
-use sdrk::kernels::modulate::{FmMod, FmModState};
-use sdrk::kernels::preemph_limit::{PreemphLimit, PreemphLimitState};
-use sdrk::kernels::spectrum::{Mag, MagSq, PowerDb, Window};
-use sdrk::kernels::squelch::{Squelch, SquelchState};
-use sdrk::{C32, CQ15, ComplexSample, Q15, Rate, Scalar, Sdrk};
+use sdrk_kernels::kernels::mix::{Nco, Rotate};
+use sdrk_kernels::kernels::modulate::{FmMod, FmModState};
+use sdrk_kernels::kernels::preemph_limit::{PreemphLimit, PreemphLimitState};
+use sdrk_kernels::kernels::spectrum::{Mag, MagSq, PowerDb, Window};
+use sdrk_kernels::kernels::squelch::{Squelch, SquelchState};
+use sdrk_kernels::{C32, CQ15, ComplexSample, Q15, Rate, Scalar, Sdrk};
 use sdrk_core::Reference;
 use sdrk_io::{Align, Container, Endian, Layout as DataLayout, SampleFormat, formats};
 use volk_sys::{lv_16sc_t, lv_32fc_t};
@@ -4956,7 +4956,7 @@ impl Kernel for WindowQ15K {
 }
 
 #[inline(never)]
-fn power_db<T: sdrk::RealSample, B: PowerDb<T>>(backend: &B, input: &[T], out: &mut [f32]) {
+fn power_db<T: sdrk_kernels::RealSample, B: PowerDb<T>>(backend: &B, input: &[T], out: &mut [f32]) {
     let _ = black_box(backend.power_db(black_box(input), out, black_box(POWER_DB_OFFSET)));
 }
 

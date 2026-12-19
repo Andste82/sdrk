@@ -26,9 +26,9 @@
 
 mod common;
 
-use sdrk::{C32, Rate};
 use sdrk_blocks::{Block, ConvertBlock, ConvertConfig, FrameOut, SpectrumBlock, SpectrumConfig};
 use sdrk_io::formats;
+use sdrk_kernels::{C32, Rate};
 use sdrk_pipeline::VecStorage;
 use sdrk_testkit::ChunkPlan;
 use serde_json::json;

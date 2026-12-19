@@ -2,9 +2,9 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::kernels::convert::{ConvertOut, ConvertOutReal};
 use sdrk_io::{Layout, SampleFormat, formats};
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 
 use super::convert::{packing_group, stream_group};
 use super::{head, head_mut, unknown};
@@ -52,8 +52,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 ///
 /// ```
 /// use sdrk_blocks::ConvertOutConfig;
-/// assert!(ConvertOutConfig::default().validate(sdrk::Rate::hz(1_000_000)?).is_ok());
-/// # Ok::<(), sdrk::Error>(())
+/// assert!(ConvertOutConfig::default().validate(sdrk_kernels::Rate::hz(1_000_000)?).is_ok());
+/// # Ok::<(), sdrk_kernels::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ConvertOutConfig {
@@ -101,7 +101,7 @@ impl ConvertOutConfig {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, ConvertOutBlock, ConvertOutConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let cfg = ConvertOutConfig::default(); // cs8
 /// let mut block = ConvertOutBlock::<C32, _>::new(&cfg, Rate::hz(1_000_000)?, &mut arena)?;
@@ -222,7 +222,7 @@ where
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, ConvertOutConfig, ConvertOutRealBlock};
-/// use sdrk::{Q15, Rate};
+/// use sdrk_kernels::{Q15, Rate};
 /// use sdrk_io::formats;
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let cfg = ConvertOutConfig { format: formats::RS16 };

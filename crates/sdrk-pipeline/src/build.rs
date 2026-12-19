@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use sdrk_blocks::{FrameMeta, ParamValue, PortType};
 
-use sdrk::{Delay, Rate};
+use sdrk_kernels::{Delay, Rate};
 
 use crate::analysis::{
     OutPath, OutSource, Plan, PlanDst, PlanInput, PlanNode, PlanOutput, PlanStream, chain_to,
@@ -528,11 +528,11 @@ fn silence_group(
     let mut meta = None;
     let progress = match streams.get(pn.src).map(|s| s.ty) {
         Some(PortType::C32) => {
-            let zeros = vec![sdrk::C32::default(); samples];
+            let zeros = vec![sdrk_kernels::C32::default(); samples];
             node.process(NodeInput::C32(&zeros), NodeOutput::Raw(&mut out), &mut meta)
         }
         Some(PortType::CQ15) => {
-            let zeros = vec![sdrk::CQ15::default(); samples];
+            let zeros = vec![sdrk_kernels::CQ15::default(); samples];
             node.process(
                 NodeInput::CQ15(&zeros),
                 NodeOutput::Raw(&mut out),

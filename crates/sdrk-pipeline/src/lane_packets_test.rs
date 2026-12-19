@@ -22,12 +22,12 @@
     clippy::cast_possible_truncation
 )]
 
-use sdrk::{C32, Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_blocks::{
     Block, BlockDescription, BlockTiming, LaneElem, Lanes, LanesMut, LanesRef, Mutability, Packet,
     PacketFlags, Packets, ParamDesc, ParamKind, ParamValue, PortDesc, PortType, Unit,
 };
 use sdrk_io::{BlockMeta, SampleIndex};
+use sdrk_kernels::{C32, Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_testkit::{ChunkPlan, Pcg32};
 use serde_json::{Value, json};
 

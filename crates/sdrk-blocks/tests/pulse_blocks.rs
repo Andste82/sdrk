@@ -22,13 +22,13 @@
 mod common;
 
 use common::{check_block, rate, run_block, same_bits};
-use sdrk::{C32, Delay, Ratio, RatioKind};
 use sdrk_blocks::design::rrc;
 use sdrk_blocks::{
     Block, Error, IqOffsetBlock, ParamValue, PskModBlock, PskModConfig, PskVariant,
     PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig, QamModBlock,
     QamModConfig, SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation, SymbolMapVariant,
 };
+use sdrk_kernels::{C32, Delay, Ratio, RatioKind};
 use sdrk_testkit::{Pcg32, VecStorage};
 
 /// The seed of test 2.
@@ -122,7 +122,7 @@ fn the_taps_of_pulse_shape_are_the_design_times_sqrt_sps() {
             assert_eq!(b.param("span"), Ok(ParamValue::I64(span as i64)));
             assert_eq!(
                 PulseShapeBlock::<VecStorage>::rate_out(&cfg, rate(9600)),
-                Ok(sdrk::Rate::hz(9600 * sps as u64).unwrap())
+                Ok(sdrk_kernels::Rate::hz(9600 * sps as u64).unwrap())
             );
         }
     }

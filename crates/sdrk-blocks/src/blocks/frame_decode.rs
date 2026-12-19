@@ -2,7 +2,7 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind};
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_proto::Packet;
 use sdrk_proto::frame::{Decoder, MAX_SYNC_ERRORS, RotatingDecoder, Whitening, frame_bits};
 
@@ -331,7 +331,7 @@ impl Hunt {
 /// for want of room; a call with no output room consumes nothing.
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{ArenaStorage, Block, FrameDecodeBlock, FrameDecodeConfig, Packet};
 /// use sdrk_proto::{frame, PacketFlags};
 /// let mut arena = ArenaStorage::new(&mut []);

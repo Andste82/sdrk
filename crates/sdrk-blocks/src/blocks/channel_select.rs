@@ -1,7 +1,7 @@
 //! `channel_select`: one lane of a lane stream as an ordinary stream (M45 §5).
 
-use sdrk::Progress;
 use sdrk_core::C32;
+use sdrk_kernels::Progress;
 
 use super::{unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -129,7 +129,7 @@ impl ChannelSelectConfig {
 ///     AlignedBytes, ArenaStorage, Block, ChannelSelectBlock, ChannelSelectConfig,
 ///     ChannelizeBlock, ChannelizeConfig, LanesMut, LanesRef,
 /// };
-/// use sdrk::C32;
+/// use sdrk_kernels::C32;
 /// let cfg = ChannelizeConfig::default(); // 16 channels
 /// let mut mem = AlignedBytes([0u8; 4096]);
 /// let mut arena = ArenaStorage::new(&mut mem.0);

@@ -15,7 +15,6 @@
     clippy::too_many_lines
 )]
 
-use sdrk::{C32, Rate};
 use sdrk_blocks::SymbolMapConstellation;
 use sdrk_blocks::{
     BitScrambleBlock, Block, Error, FrameEncodeBlock, FrameEncodeConfig, FrameIdle, FrameWatch,
@@ -23,6 +22,7 @@ use sdrk_blocks::{
     QamFrameDecodeConfig, QamFrameEncodeBlock, QamFrameEncodeConfig, QamModBlock, QamModConfig,
     Scrambler,
 };
+use sdrk_kernels::{C32, Rate};
 use sdrk_proto::PacketFlags;
 use sdrk_proto::frame::Whitening;
 use sdrk_testkit::{Pcg32, VecStorage};

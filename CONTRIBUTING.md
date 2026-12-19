@@ -34,4 +34,4 @@ Every kernel change follows [docs/rules.md](docs/rules.md): the measure (simulat
 
 ## Publishing order
 
-`sdrk-io`, `sdrk-core`, the backends, `sdrk`, `sdrk-blocks`, `sdrk-io-files`, `sdrk-pipeline`, `sdrk-testkit`, the drivers (`sdrk-io-rtlsdr`, `sdrk-io-hackrf`).
+`sdrk-io`, `sdrk-core`, the backends, `sdrk-kernels`, `sdrk-blocks`, `sdrk-io-files`, `sdrk-pipeline`, `sdrk-testkit`, the drivers (`sdrk-io-rtlsdr`, `sdrk-io-hackrf`).

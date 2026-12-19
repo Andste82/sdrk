@@ -1,10 +1,10 @@
 //! `spectrum`: windowed, averaged power spectrum in dB relative to full scale.
 
-use sdrk::{C32, CQ15, Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::RealSample;
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
 use sdrk_core::kernels::spectrum::{MagSq, PowerDb, Window};
 use sdrk_core::window::{Symmetry, blackman_harris, hann, kaiser};
+use sdrk_kernels::{C32, CQ15, Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 
 use super::{check_count, head, tail, unknown};
 use crate::block::{Block, BlockTiming, FrameMeta, ParamValue, runtime_param};
@@ -162,7 +162,7 @@ impl SpectrumWindow {
 /// ```
 /// use sdrk_blocks::SpectrumConfig;
 /// let cfg = SpectrumConfig { fft_size: 4096, averaging: 4, ..SpectrumConfig::default() };
-/// assert!(cfg.validate(sdrk::Rate::hz(2_400_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(2_400_000)?).is_ok());
 /// assert_eq!(cfg.interval(), 4096);
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
@@ -305,7 +305,7 @@ impl SpectrumSample for CQ15 {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, FrameOut, SpectrumBlock, SpectrumConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let cfg = SpectrumConfig { fft_size: 16, ..SpectrumConfig::default() };
 /// let rate = Rate::hz(16_000)?;
 /// let bytes = SpectrumBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;

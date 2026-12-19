@@ -28,7 +28,7 @@
 use std::hint::black_box;
 
 use cref_sys::{GrCostasLoopCc, GrFirFilterCcf, GrSymbolSyncCc, gr_constellation_decoder_qpsk};
-use sdrk::C32;
+use sdrk_kernels::C32;
 use sdrk_blocks::{
     ArenaStorage, Block, PskDemodBlock, PskDemodConfig, PskModBlock, PskModConfig,
     SymbolMapConstellation,

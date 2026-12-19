@@ -24,12 +24,12 @@
 mod common;
 
 use common::{check_exact_storage, rate, run_block, twenty_plans};
-use sdrk::{C32, CQ15, Delay, Q15, Ratio, RatioKind, Sdrk};
 use sdrk_blocks::{
     ArenaStorage, Block, Error, Mutability, ParamKind, ParamValue, PortType, SCRAMBLE_CHUNK,
     ScrambleBlock, ScrambleConfig, Unit, all_descriptions,
 };
 use sdrk_core::kernels::scramble::Scramble;
+use sdrk_kernels::{C32, CQ15, Delay, Q15, Ratio, RatioKind, Sdrk};
 use sdrk_proto::prbs::{Poly, Prbs};
 use sdrk_testkit::{Pcg32, VecStorage};
 

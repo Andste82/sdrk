@@ -9,7 +9,6 @@
 use core::f64::consts::TAU;
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_blocks::design::DesignSpec;
 use sdrk_blocks::{
     ARENA_ALIGN, ArenaStorage, Block, BlockSample, DdcBlock, DdcConfig, FrameOut, ResampleBlock,
@@ -19,6 +18,7 @@ use sdrk_core::kernels::decim::{FirDecimState, FirDecimate};
 use sdrk_core::kernels::dot::{Dot, DotReal};
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, Reference, Scalar};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use super::m05::{random_c32, random_cq15};

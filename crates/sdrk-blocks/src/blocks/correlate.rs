@@ -1,13 +1,13 @@
 //! `correlate`: the sliding correlation of a complex stream with a PRBS code or a caller
 //! reference (M50 §6), around the kernel `xcorr_fft`.
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::fft::FftPlan;
 use sdrk_core::kernels::xcorr::{
     MAX_FFT_SIZE, MIN_FFT_SIZE, XcorrFft, XcorrFftState, xcorr_spectrum,
 };
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 use sdrk_proto::prbs::{Poly, Prbs};
 
 use super::{PRBS_OPTIONS, PRBS_POLYS, prbs_choice, unknown};
@@ -176,7 +176,7 @@ pub fn correlate_fft_size(reference_len: usize, fft_size: usize) -> Result<usize
 /// ```
 /// use sdrk_blocks::CorrelateConfig;
 /// use sdrk_proto::prbs::Poly;
-/// let rate = sdrk::Rate::hz(48_000)?;
+/// let rate = sdrk_kernels::Rate::hz(48_000)?;
 /// let cfg = CorrelateConfig::default(); // prbs7, seed 1, one sample per chip, automatic N
 /// assert_eq!((cfg.reference_len()?, cfg.resolved_fft_size()?), (127, 512));
 /// let oversampled = CorrelateConfig { code: Poly::Prbs10, samples_per_chip: 2, ..cfg };
@@ -367,7 +367,7 @@ fn taps_from_reference(reference: &[C32], taps: &mut [C32]) {
 ///
 /// ```
 /// use sdrk_blocks::{AlignedBytes, ArenaStorage, Block, CorrelateBlock, CorrelateConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let rate = Rate::hz(48_000)?;
 /// let cfg = CorrelateConfig::default(); // prbs7: L 127, N 512, B 386
 /// let mut mem = AlignedBytes([0u8; 12_288]);
@@ -490,7 +490,7 @@ impl<S: Storage> CorrelateBlock<S> {
     ///
     /// ```
     /// use sdrk_blocks::{ArenaStorage, CorrelateBlock, CorrelateConfig};
-    /// let rate = sdrk::Rate::hz(48_000)?;
+    /// let rate = sdrk_kernels::Rate::hz(48_000)?;
     /// let bytes = CorrelateBlock::<ArenaStorage<'_>>::storage_bytes(&CorrelateConfig::default(), rate)?;
     /// assert_eq!(bytes, (512 + 126 + 512 + 256) * 8);
     /// # Ok::<(), sdrk_blocks::Error>(())

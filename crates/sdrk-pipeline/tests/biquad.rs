@@ -18,7 +18,7 @@
 
 mod common;
 
-use sdrk::{Delay, Q15, Rate};
+use sdrk_kernels::{Delay, Q15, Rate};
 use sdrk_pipeline::{BuildOptions, InputData, Registry};
 use serde_json::json;
 

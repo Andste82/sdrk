@@ -25,9 +25,9 @@
 
 mod common;
 
-use sdrk::C32;
 use sdrk_blocks::{Block, DdcBlock, DdcConfig, FrameMeta, ParamValue};
 use sdrk_io::{BlockFlags, BlockMeta, SampleIndex, TimeAnchor, TimeSource};
+use sdrk_kernels::C32;
 use sdrk_pipeline::{
     BuildOptions, Error, Event, EventKind, InputData, ParamTime, Pipeline, PipelineSpec, Registry,
 };
@@ -425,7 +425,7 @@ fn manual_split(decimation: usize, input: &[C32], at: usize, new_hz: f64) -> Vec
     };
     let mut block = DdcBlock::<C32, _>::new(
         &cfg,
-        sdrk::Rate::hz(2_400_000).unwrap(),
+        sdrk_kernels::Rate::hz(2_400_000).unwrap(),
         &mut sdrk_pipeline::VecStorage,
     )
     .unwrap();

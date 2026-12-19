@@ -20,12 +20,12 @@ use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
 use common::{Aligned, rate, real_signal};
-use sdrk::C32;
 use sdrk_blocks::design::BiquadResponse;
 use sdrk_blocks::{
     ArenaStorage, BiquadConfig, BiquadRealBlock, Block, DelayConfig, DelayRealBlock, Error, Fork,
     ParamMap, ParamValue, StereoPllBlock, StereoPllConfig, chain,
 };
+use sdrk_kernels::C32;
 
 thread_local! {
     static COUNT: Cell<usize> = const { Cell::new(0) };

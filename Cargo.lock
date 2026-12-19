@@ -429,10 +429,10 @@ name = "fm-receiver"
 version = "0.1.0"
 dependencies = [
  "num-complex",
- "sdrk",
  "sdrk-blocks",
  "sdrk-io",
  "sdrk-io-files",
+ "sdrk-kernels",
  "sdrk-pipeline",
  "sdrk-proto",
  "sdrk-testkit",
@@ -1386,15 +1386,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
-name = "sdrk"
-version = "0.1.0"
-dependencies = [
- "sdrk-core",
- "sdrk-io",
- "sdrk-kernels-simd",
-]
-
-[[package]]
 name = "sdrk-blocks"
 version = "0.1.0"
 dependencies = [
@@ -1402,9 +1393,9 @@ dependencies = [
  "heapless",
  "libm",
  "num-complex",
- "sdrk",
  "sdrk-core",
  "sdrk-io",
+ "sdrk-kernels",
  "sdrk-proto",
  "sdrk-testkit",
 ]
@@ -1453,6 +1444,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdrk-kernels"
+version = "0.1.0"
+dependencies = [
+ "sdrk-core",
+ "sdrk-io",
+ "sdrk-kernels-simd",
+]
+
+[[package]]
 name = "sdrk-kernels-simd"
 version = "0.1.0"
 dependencies = [
@@ -1472,11 +1472,11 @@ dependencies = [
  "num-complex",
  "proptest",
  "schemars",
- "sdrk",
  "sdrk-blocks",
  "sdrk-core",
  "sdrk-io",
  "sdrk-io-files",
+ "sdrk-kernels",
  "sdrk-kernels-simd",
  "sdrk-proto",
  "sdrk-testkit",
@@ -1500,10 +1500,10 @@ name = "sdrk-system-tests"
 version = "0.1.0"
 dependencies = [
  "num-complex",
- "sdrk",
  "sdrk-blocks",
  "sdrk-io",
  "sdrk-io-files",
+ "sdrk-kernels",
  "sdrk-pipeline",
  "sdrk-testkit",
  "serde_json",
@@ -1519,10 +1519,10 @@ dependencies = [
  "libm",
  "num-complex",
  "proptest",
- "sdrk",
  "sdrk-blocks",
  "sdrk-core",
  "sdrk-io",
+ "sdrk-kernels",
  "sdrk-kernels-simd",
  "sdrk-proto",
  "serde",
@@ -1538,10 +1538,10 @@ dependencies = [
  "console_error_panic_hook",
  "js-sys",
  "num-complex",
- "sdrk",
  "sdrk-blocks",
  "sdrk-io",
  "sdrk-io-files",
+ "sdrk-kernels",
  "sdrk-pipeline",
  "sdrk-proto",
  "sdrk-testkit",

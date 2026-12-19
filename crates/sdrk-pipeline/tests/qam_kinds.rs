@@ -21,8 +21,8 @@
 
 mod common;
 
-use sdrk::{C32, Delay, Rate};
 use sdrk_blocks::{Block, QamDemodBlock, QamDemodConfig, QamModBlock, QamModConfig};
+use sdrk_kernels::{C32, Delay, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Pipeline, Registry, VecStorage};
 use sdrk_testkit::Pcg32;
 use serde_json::{Value, json};
@@ -323,7 +323,7 @@ fn frame_decode_four_costs_4() {
 
 /// Pushes `input` in pieces of 1 to 1024 samples (seed 607, stream `stream`) and reads the
 /// stream output `out` after every push.
-fn push_all<I, O: Copy + Default + sdrk::Sample>(
+fn push_all<I, O: Copy + Default + sdrk_kernels::Sample>(
     p: &mut Pipeline,
     input: &[I],
     wrap: for<'a> fn(&'a [I]) -> InputData<'a>,

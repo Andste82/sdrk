@@ -24,7 +24,6 @@ mod common;
 
 use common::{check_exact_storage, rate, real_signal, run_block, signal};
 use num_complex::Complex64;
-use sdrk::{C32, CQ15, ComplexSample, Delay, Q15, Sdrk};
 use sdrk_blocks::design::{halfband_len, halfband_taps, kaiser_beta};
 use sdrk_blocks::{
     ArenaStorage, Block, BlockReal, BlockSample, ConvertBlock, ConvertConfig, ConvertRealBlock,
@@ -34,6 +33,7 @@ use sdrk_blocks::{
 use sdrk_core::kernels::convert::ConvertReal;
 use sdrk_core::kernels::halfband::{HalfbandDecimate, HalfbandDecimateReal, RealToComplex};
 use sdrk_io::formats;
+use sdrk_kernels::{C32, CQ15, ComplexSample, Delay, Q15, Sdrk};
 use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
 
 type A<'a> = ArenaStorage<'a>;
@@ -130,7 +130,7 @@ fn the_q15_blocks_keep_the_zero_taps_exactly_zero() {
 
 fn timing_checks<B: Block>(block: &B, taps: usize) {
     let t = block.timing();
-    assert_eq!(t.ratio, sdrk::Ratio::new(1, 2).unwrap());
+    assert_eq!(t.ratio, sdrk_kernels::Ratio::new(1, 2).unwrap());
     assert_eq!(
         t.delay.reduced(),
         Delay::new((taps - 1) as u64, 2).unwrap().reduced()
@@ -567,7 +567,7 @@ fn convert_with_rs16_equals_convert_real() {
     let mut g = ConvertRealBlock::<Q15, _>::new(&c, r, &mut VecStorage).unwrap();
     let got = run_block(&mut g, &bytes, Some(ChunkPlan::new(3, 9)));
     assert_eq!(got, want);
-    assert_eq!(q.timing().ratio, sdrk::Ratio::new(1, 2).unwrap());
+    assert_eq!(q.timing().ratio, sdrk_kernels::Ratio::new(1, 2).unwrap());
     assert_eq!(q.min_input(), 2);
     assert_eq!(ConvertRealBlock::<Q15, A<'_>>::storage_bytes(&c, r), Ok(0));
     assert_eq!(ConvertRealBlock::<Q15, A<'_>>::rate_out(&c, r), Ok(r));

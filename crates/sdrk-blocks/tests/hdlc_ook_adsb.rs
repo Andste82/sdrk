@@ -28,13 +28,13 @@
 mod common;
 
 use common::{check_exact_storage, rate, run_block, same_bits, twenty_plans};
-use sdrk::{C32, Delay, Ratio, RatioKind};
 use sdrk_blocks::{
     ADSB_ADDRESS_PARITY, AdsbDecodeBlock, AdsbDecodeConfig, ArenaStorage, Block, Error,
     HdlcDecodeBlock, HdlcDecodeConfig, HdlcEncodeBlock, HdlcEncodeConfig, OOK_LOW_RATIO,
     OOK_THRESHOLD, OokDemodBlock, OokDemodConfig, OokModBlock, OokModConfig, Packet, PacketFlags,
     Packets, ParamValue, StreamElem, TED_GAIN_OOK,
 };
+use sdrk_kernels::{C32, Delay, Ratio, RatioKind};
 use sdrk_proto::crc::crc24_adsb;
 use sdrk_proto::hdlc;
 use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};

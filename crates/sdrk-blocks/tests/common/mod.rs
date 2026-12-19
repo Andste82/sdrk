@@ -22,10 +22,10 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::{ComplexSample, Rate};
 use sdrk_blocks::{
     ArenaStorage, Block, DesignSpec, Error, Frame, FrameMeta, FrameOut, StreamElem, TunedElem,
 };
+use sdrk_kernels::{ComplexSample, Rate};
 use sdrk_testkit::{ChunkPlan, Pcg32};
 
 pub fn rate(hz: u64) -> Rate {
@@ -45,7 +45,11 @@ pub fn signal<T: ComplexSample>(n: usize, seed: u64, tone_cycles_per_sample: f64
 }
 
 /// A real test signal: a tone plus noise.
-pub fn real_signal<R: sdrk::RealSample>(n: usize, seed: u64, cycles_per_sample: f64) -> Vec<R> {
+pub fn real_signal<R: sdrk_kernels::RealSample>(
+    n: usize,
+    seed: u64,
+    cycles_per_sample: f64,
+) -> Vec<R> {
     let mut rng = Pcg32::new(seed, 9);
     (0..n)
         .map(|i| {

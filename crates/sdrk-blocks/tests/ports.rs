@@ -2,12 +2,12 @@
 //! trait, the lockstep rule of `Two` and the blanket implementation for the stream elements.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 
-use sdrk::{C32, CQ15, Delay, Progress, Q15, Ratio, RatioKind};
 use sdrk_blocks::{
     Block, BlockDescription, BlockTiming, Error, Frame, FrameMeta, FrameOut, ParamValue, Ports,
     Result, StreamElem, Two,
 };
 use sdrk_io::{ErrorKind, SdrkError};
+use sdrk_kernels::{C32, CQ15, Delay, Progress, Q15, Ratio, RatioKind};
 
 static DESC: BlockDescription = BlockDescription {
     kind: "test",

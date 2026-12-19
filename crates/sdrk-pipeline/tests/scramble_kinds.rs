@@ -19,8 +19,8 @@
 
 mod common;
 
-use sdrk::{C32, CQ15, Delay, Q15, Rate};
 use sdrk_blocks::{Block, ScrambleBlock, ScrambleConfig};
+use sdrk_kernels::{C32, CQ15, Delay, Q15, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Registry, VecStorage};
 use sdrk_proto::prbs::Poly;
 use sdrk_testkit::Pcg32;
@@ -82,9 +82,12 @@ fn the_kind_is_registered_with_its_kernel() {
     assert_eq!(registry.descriptions().count(), 85);
     // The level is pinned by the facade test; here it only has to be a real implementation,
     // the same for both types.
-    let level = sdrk::backend_for("scramble", sdrk::SampleType::C32);
+    let level = sdrk_kernels::backend_for("scramble", sdrk_kernels::SampleType::C32);
     assert!(matches!(level, "simd" | "scalar"), "{level}");
-    assert_eq!(sdrk::backend_for("scramble", sdrk::SampleType::CQ15), level);
+    assert_eq!(
+        sdrk_kernels::backend_for("scramble", sdrk_kernels::SampleType::CQ15),
+        level
+    );
 }
 
 #[test]
@@ -207,7 +210,7 @@ fn push<T, F>(
     rng: &mut Pcg32,
 ) -> (Vec<T>, Vec<T>)
 where
-    T: Copy + Default + sdrk::Sample,
+    T: Copy + Default + sdrk_kernels::Sample,
     F: for<'a> Fn(&'a [T]) -> InputData<'a>,
 {
     let (mut mid, mut out) = (Vec::new(), Vec::new());
@@ -229,7 +232,7 @@ where
 fn blocks<T>(cfg: &ScrambleConfig, input: &[T]) -> (Vec<T>, Vec<T>)
 where
     T: sdrk_blocks::BlockSample + Copy + Default,
-    sdrk::Sdrk: sdrk_core::kernels::scramble::Scramble<T>,
+    sdrk_kernels::Sdrk: sdrk_core::kernels::scramble::Scramble<T>,
 {
     let r = Rate::hz(48_000).unwrap();
     let mut tx = ScrambleBlock::<T, VecStorage>::new(cfg, r, &mut VecStorage).unwrap();

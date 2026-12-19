@@ -14,12 +14,12 @@
 mod common;
 
 use common::{check_block, check_exact_storage, rate, same_bits};
-use sdrk::{C32, CQ15, Delay, Q15, Ratio, RatioKind, Sdrk};
 use sdrk_blocks::{
     ArenaStorage, Block, Error, Mutability, NoiseBlock, NoiseConfig, NoiseRealBlock, ParamKind,
     ParamValue, PortType, Unit, all_descriptions,
 };
 use sdrk_core::kernels::noise::{GaussNoise, GaussNoiseState};
+use sdrk_kernels::{C32, CQ15, Delay, Q15, Ratio, RatioKind, Sdrk};
 use sdrk_testkit::VecStorage;
 
 /// Seed of the chunk plans and of the generator of these tests (M48 range 680 to 689).

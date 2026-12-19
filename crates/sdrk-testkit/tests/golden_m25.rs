@@ -18,10 +18,10 @@
     clippy::cast_possible_truncation
 )]
 
-use sdrk::Sdrk;
 use sdrk_blocks::design::preemphasis_coefs;
 use sdrk_core::kernels::preemph_limit::{PreemphLimit, PreemphLimitState};
 use sdrk_core::{Q15, Rate, RealSample, Reference, Scalar};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 

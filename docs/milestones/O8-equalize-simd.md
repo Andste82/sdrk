@@ -6,7 +6,7 @@
 
 ## Goal
 
-`equalize`, `equalize_qam16` and `equalize_qam64` have no SIMD path of their own: at every SIMD level `Simd` runs the scalar's loop (`<sdrk_core::Scalar as Equalize>::equalize`, `crates/sdrk-backend-simd/src/equalize.rs`), and the facade delegates to `Scalar` (D841 of M43, 2026-11-06: a dispatched `dot_complex` call per symbol cost more than the scalar's filter loop). That is a switch of SIMD entries to the scalar code, which the maintainer forbade on 2026-12-05; the rule postdates D841.
+`equalize`, `equalize_qam16` and `equalize_qam64` have no SIMD path of their own: at every SIMD level `Simd` runs the scalar's loop (`<sdrk_core::Scalar as Equalize>::equalize`, `crates/sdrk-kernels-simd/src/equalize.rs`), and the facade delegates to `Scalar` (D841 of M43, 2026-11-06: a dispatched `dot_complex` call per symbol cost more than the scalar's filter loop). That is a switch of SIMD entries to the scalar code, which the maintainer forbade on 2026-12-05; the rule postdates D841.
 
 It also ties every level to the scalar form. When O6b removed the x86 forms of the QAM decision from the scalar code (D1602 and D1614, reversed by D3408), `equalize_qam64` at `avx2` went from 123.9 / 138.1 to 147.1 / 139.1 cycles per symbol, because it is the same code as `equalize_qam64_scalar`.
 
@@ -14,7 +14,7 @@ O8 gives `equalize*` **a real SIMD path at every SIMD level**, faster than its s
 
 ## Rules
 
-- **Real SIMD code** in `crates/sdrk-backend-simd`, per level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`).
+- **Real SIMD code** in `crates/sdrk-kernels-simd`, per level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`).
   - **Forbidden:**
     - calling the scalar's loop or a scalar step function for the main work of a symbol;
     - making the scalar code slower;
@@ -153,7 +153,7 @@ Remarks:
 
 ## Plan of the SIMD form (step 1, D3571)
 
-The SIMD path is its own code in `crates/sdrk-backend-simd/src/equalize.rs`: the linear path (`M = 0`) in runs of 64 symbols on a split working copy as the scalar (the same arithmetic per symbol, so the same bits), the joint path (`M > 0`) and the blind start of the square grids. The scalar code stays as it is; from `sdrk-core` only shared helpers are exposed with their code unchanged (the table pair of the tracker `interp_f32_pair` or its table, `integrate`, `phase_step_f32`, `not_finite`, `flush_denormal`, `Qam` levels and thresholds, the constants), never `step`, `step_mma`, `update_split`, `dot_split`, the loops or `Equalize for Scalar`. Every form is checked bit for bit against the scalar and `Reference` at every level (natively, `neon` under QEMU, `simd128` under wasmtime, `avx512` under SDE).
+The SIMD path is its own code in `crates/sdrk-kernels-simd/src/equalize.rs`: the linear path (`M = 0`) in runs of 64 symbols on a split working copy as the scalar (the same arithmetic per symbol, so the same bits), the joint path (`M > 0`) and the blind start of the square grids. The scalar code stays as it is; from `sdrk-core` only shared helpers are exposed with their code unchanged (the table pair of the tracker `interp_f32_pair` or its table, `integrate`, `phase_step_f32`, `not_finite`, `flush_denormal`, `Qam` levels and thresholds, the constants), never `step`, `step_mma`, `update_split`, `dot_split`, the loops or `Equalize for Scalar`. Every form is checked bit for bit against the scalar and `Reference` at every level (natively, `neon` under QEMU, `simd128` under wasmtime, `avx512` under SDE).
 
 **The common form (every level):**
 

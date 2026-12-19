@@ -54,7 +54,7 @@ The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] la
 | --- | --- | --- | --- |
 | `io`, `crates/sdrk-io` (lowest) | `sdrk-io` | — | yes |
 | `core`, `crates/sdrk-core` | `sdrk-core` | `sdrk-io` | yes |
-| `backend`, `crates/sdrk-backend-*` | `sdrk-backend-*` | `sdrk-core`, `sdrk-io` | yes |
+| `kernels-simd`, `crates/sdrk-kernels-simd`, `crates/sdrk-backend-*` | `sdrk-kernels-simd`, `sdrk-backend-*` | `sdrk-core`, `sdrk-io` | yes |
 | `facade`, `crates/sdrk` | `sdrk` | core, backends | yes |
 | `proto`, `crates/sdrk-proto` | `sdrk-proto` | `sdrk-io` | yes |
 | `blocks`, `crates/sdrk-blocks` | `sdrk-blocks` | facade, core, proto | yes |
@@ -157,7 +157,7 @@ Additional rules:
 
 ## Scope
 
-**In:** kernel `pilot_equalize` (`C32`) in `sdrk_core::kernels::ofdm_eq` with `PilotEqualizeState`, Scalar, Reference, facade delegation, contract, `docs/kernels.md`; SIMD paths in `sdrk-backend-simd` on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`), bit-identical to the scalar (shared conventions §D, §6), with `docs/backends.md`; golden cases; unit, invariance, extreme and SIMD tests; suite cases; `cargo measure` entries with the reference rows of §6; CHANGELOG, decisions log, `docs/performance.md`; the block `PilotEqualizeBlock` and the pipeline kind `pilot_equalize` (§7) with `docs/blocks.md`, `docs/pipeline.md`, `docs/timing.md`, the schema and the WASM kind list.
+**In:** kernel `pilot_equalize` (`C32`) in `sdrk_core::kernels::ofdm_eq` with `PilotEqualizeState`, Scalar, Reference, facade delegation, contract, `docs/kernels.md`; SIMD paths in `sdrk-kernels-simd` on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`), bit-identical to the scalar (shared conventions §D, §6), with `docs/backends.md`; golden cases; unit, invariance, extreme and SIMD tests; suite cases; `cargo measure` entries with the reference rows of §6; CHANGELOG, decisions log, `docs/performance.md`; the block `PilotEqualizeBlock` and the pipeline kind `pilot_equalize` (§7) with `docs/blocks.md`, `docs/pipeline.md`, `docs/timing.md`, the schema and the WASM kind list.
 
 **Out:** the composite `ofdm_demod` and the lane kinds `fft`, `to_lanes`, `subcarrier_demap` (later milestone; names reserved); the FFT and guard removal (`to_lanes`, `fft` on lanes — later milestone); decision-feedback updating from data decisions (the `simpledfe` data path; backlog, because it needs the constellation and couples to the slicer); superimposed-pilot estimation (backlog); `CQ15` (backlog, OFDM dynamic range: a per-carrier division in `Q15` needs a block exponent or a normalized reciprocal; until then a `CQ15` FFT output is converted with `convert`, and a later `CQ15` variant would carry a per-symbol block exponent). Carried in: the LS pilot estimate, frequency interpolation, time smoothing, one-tap equalization, common-phase correction against the previous estimate — the pieces a basic OFDM receiver needs.
 
@@ -265,7 +265,7 @@ New file `tests/golden/sdrk_golden/cases/ofdm_eq.py`, the float32 model.
 
 **Division count.** Per data carrier one f32 division (the first draft: two or three, the interpolation fraction plus one or two in the complex division). On a Cortex-M4F `VDIV.F32` takes 14 cycles and does not pipeline, so the review estimated about 70 cycles per carrier for the old form and about 40 for this one (estimate, to be confirmed by `cargo measure`). On x86 and NEON, vector division throughput is several times lower than multiplication, so the reciprocal form also helps the SIMD paths.
 
-**SIMD plan (`sdrk-backend-simd`; shared conventions §D).** SIMD follows the shared conventions §D (maintainer rule 2026-11-17): every lane-parallel part of the kernel gets a path on every level in this milestone, bit-identical to the scalar through the fixed element-wise formula or reduction order of the contract; D321 is a quality gate (a slower path is improved, not removed; a level is never switched to the scalar, rule 29 of [rules.md](../rules.md#8-the-simd-paths-kernel-at-a-level); if a real SIMD form cannot beat its scalar after an honest attempt, the best real form stays with a `cycle_waiver` and an open item, rule 30); cycles per sample with `cargo measure` against the scalar and the fair reference (D32), unfair rows marked.
+**SIMD plan (`sdrk-kernels-simd`; shared conventions §D).** SIMD follows the shared conventions §D (maintainer rule 2026-11-17): every lane-parallel part of the kernel gets a path on every level in this milestone, bit-identical to the scalar through the fixed element-wise formula or reduction order of the contract; D321 is a quality gate (a slower path is improved, not removed; a level is never switched to the scalar, rule 29 of [rules.md](../rules.md#8-the-simd-paths-kernel-at-a-level); if a real SIMD form cannot beat its scalar after an honest attempt, the best real form stays with a `cycle_waiver` and an open item, rule 30); cycles per sample with `cargo measure` against the scalar and the fair reference (D32), unfair rows marked.
 
 | Part | Lanes | Notes |
 | --- | --- | --- |
@@ -314,7 +314,7 @@ Seeds 750 … 759.
 4. Extremes: all-zero symbol (outputs 0, `degenerate` = data len, `Hs` stays 0); full scale; NaN/∞ on a data carrier (that output non-finite, the other outputs and the state unchanged); NaN/∞ on a pilot carrier (the pilot skipped and counted, `Hs` finite); inputs near `f32::MAX` (an overflowing `Hs` component is stored as 0); the largest `N` (65536) with a sparse pilot set; `cpe` on with a zero CPE sum (factor inactive, `φ = 0`).
 5. Suite cases `pilot_equalize_c32` and `extremes_m55`.
 6. **Block and kind** (`sdrk-blocks/tests/pilot_equalize_blocks.rs`, `sdrk-pipeline/tests/pilot_equalize_kinds.rs`; seeds 754, 755): the block equals the kernel bit for bit over a sequence of symbols, in 20 cuts of the lane steps into calls; the layout from the parameters for `N` = 64 and 256; the description rules of M09, exact storage, struct at most 512 bytes, validation errors at their parameter; a pipeline flow `channelize` (as a lane source of width `N`) → `pilot_equalize` → `channel_select` equals the blocks wired by hand; `cargo xtask schema --check` and the WASM kind list include `pilot_equalize`.
-7. **SIMD** (`sdrk-backend-simd/tests/pilot_equalize.rs`; seeds 757, 758): every level equals `Scalar` bit for bit in the outputs, `Hs` and `degenerate` after each call (an output that is NaN is compared by class, D296; `Hs` is always finite through `clean`):
+7. **SIMD** (`sdrk-kernels-simd/tests/pilot_equalize.rs`; seeds 757, 758): every level equals `Scalar` bit for bit in the outputs, `Hs` and `degenerate` after each call (an output that is NaN is compared by class, D296; `Hs` is always finite through `clean`):
    - data lists of lengths 0 … 67 and 4096 (contiguous runs, random orders, repeated indices) and `N` = 16, 64, 256, 4096, 65536;
    - pilot segment lengths 1 … 67 (vector tails inside a segment, the edge holds), pilot counts 1 … 20 (across the eight partial sums), invalid pilots at every position modulo 8;
    - special values: `±0`, subnormals, the threshold neighbours of `T`, NaN, `±∞`, `f32::MAX`; `cpe` on and off; `α` 0 and 0.5;
@@ -322,7 +322,7 @@ Seeds 750 … 759.
 
 ## Acceptance
 
-R1.2 commands (`cargo xtask check` includes `cargo xtask check cycles`, D321); `python tests/golden/generate.py --check`; `cargo test -p sdrk-core --all-features`; `cargo test -p sdrk --all-features`; `cargo test -p sdrk-backend-simd --all-features`; `cargo test -p sdrk-testkit --features std`; `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo xtask schema --check`; `cargo xtask count --platform wasm32` (the `simd128` instructions of the entries of §6 and `pilot_equalize_block`); `cargo measure` (the same entries, every level with a core model).
+R1.2 commands (`cargo xtask check` includes `cargo xtask check cycles`, D321); `python tests/golden/generate.py --check`; `cargo test -p sdrk-core --all-features`; `cargo test -p sdrk --all-features`; `cargo test -p sdrk-kernels-simd --all-features`; `cargo test -p sdrk-testkit --features std`; `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo xtask schema --check`; `cargo xtask count --platform wasm32` (the `simd128` instructions of the entries of §6 and `pilot_equalize_block`); `cargo measure` (the same entries, every level with a core model).
 
 ## Deliverables checklist
 

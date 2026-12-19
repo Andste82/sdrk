@@ -73,7 +73,7 @@ fn baseline_table() -> Baseline {
     Baseline::load(
         "m44_1",
         "qam_ber",
-        baseline::level(sdrk_backend_simd::level_name()),
+        baseline::level(sdrk_kernels_simd::level_name()),
     )
     .unwrap()
 }

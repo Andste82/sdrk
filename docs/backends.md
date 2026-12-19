@@ -2,9 +2,9 @@
 
 A backend implements kernel traits of `sdrk-core` for the variants it accelerates. The facade `sdrk` picks, per kernel and sample type, the implementation that runs ([kernels.md](kernels.md)); `sdrk::backend_for(kernel, sample_type)` reports its name (`"simd"`, `"scalar"` or `"chained"`). Backends depend only on `sdrk-core` and `sdrk-io`, never on each other.
 
-Today there is one backend, `sdrk-backend-simd` (layer `backend`, `no_std`, no heap). The embedded backends come in later milestones.
+Today there is one backend, `sdrk-kernels-simd` (layer `kernels-simd`, `no_std`, no heap). The embedded backends come in later milestones.
 
-## `sdrk-backend-simd`
+## `sdrk-kernels-simd`
 
 `pub struct Simd;` implements the kernel traits for the variants of the table below. Everything else (the other kernels, formats and filter shapes the vector code does not cover) is delegated by the backend itself to `sdrk_core::Scalar`, so a call that the vector path cannot take returns exactly the result and the errors of the scalar.
 
@@ -24,7 +24,7 @@ The vector code is written once against the `Simd` trait of [`fearless_simd`](ht
 - `--cfg sdrk_scalar_only` (set through `RUSTFLAGS`, **not** a cargo feature, because `cargo test --all-features` would switch a feature on and silently disable the backend) makes the facade use the scalar everywhere. `sdrk::SIMD_BACKEND` tells whether the accelerated kernels run on the backend in this build.
 - The facade feature `simd` (default) can be switched off to drop the backend.
 
-`sdrk_backend_simd::level_name()` returns the name of the level the kernels run at.
+`sdrk_kernels_simd::level_name()` returns the name of the level the kernels run at.
 
 ### Kernels and their contract
 
@@ -182,7 +182,7 @@ Helpers called from a level path must be `#[inline(always)]` functions or local 
 
 ### Relaxed SIMD (wasm32)
 
-The cargo feature `relaxed-simd` of `sdrk-backend-simd` (forwarded by the facade `sdrk` and by `sdrk-wasm`) is for builds with `RUSTFLAGS="-C target-feature=+simd128,+relaxed-simd"`. In such a build the `C32` variants of `fir`, `fir_decimate` and `fir_interpolate` (`resample`) and the `f32` variants of `fir_interpolate_real` (`resample_real`) accumulate with the relaxed multiply-add (`f32x4.relaxed_madd`), and `rotate` and the `C32` FFT, which use `mul_add` on every level, get it from `fearless_simd` (it uses the relaxed instruction for `mul_add` whenever the target feature is on). `mag_sq` uses no multiply-add, so it stays bit-exact in the relaxed build too. The engine may fuse the multiplication and the addition or not, whichever is faster on its hardware: the results are **not bit-exact** and differ between hosts, but stay within the contracts of the table (the tolerance kernels). On every other target, and on wasm32 without the target feature, the feature changes nothing. The block-size invariance of the `fir` family holds in the relaxed build as well, because every path through the window uses the same instruction.
+The cargo feature `relaxed-simd` of `sdrk-kernels-simd` (forwarded by the facade `sdrk` and by `sdrk-wasm`) is for builds with `RUSTFLAGS="-C target-feature=+simd128,+relaxed-simd"`. In such a build the `C32` variants of `fir`, `fir_decimate` and `fir_interpolate` (`resample`) and the `f32` variants of `fir_interpolate_real` (`resample_real`) accumulate with the relaxed multiply-add (`f32x4.relaxed_madd`), and `rotate` and the `C32` FFT, which use `mul_add` on every level, get it from `fearless_simd` (it uses the relaxed instruction for `mul_add` whenever the target feature is on). `mag_sq` uses no multiply-add, so it stays bit-exact in the relaxed build too. The engine may fuse the multiplication and the addition or not, whichever is faster on its hardware: the results are **not bit-exact** and differ between hosts, but stay within the contracts of the table (the tolerance kernels). On every other target, and on wasm32 without the target feature, the feature changes nothing. The block-size invariance of the `fir` family holds in the relaxed build as well, because every path through the window uses the same instruction.
 
 `cargo xtask wasm-pkg --relaxed` builds this variant as `sdrk_relaxed.wasm`; it is never selected automatically ([wasm.md](wasm.md)). The CI job `test_wasm32` runs the tests of the backend, the facade and the blocks with it under wasmtime.
 

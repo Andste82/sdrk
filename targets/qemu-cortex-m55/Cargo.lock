@@ -225,20 +225,9 @@ dependencies = [
 name = "sdrk"
 version = "0.1.0"
 dependencies = [
- "sdrk-backend-simd",
  "sdrk-core",
  "sdrk-io",
-]
-
-[[package]]
-name = "sdrk-backend-simd"
-version = "0.1.0"
-dependencies = [
- "bytemuck",
- "fearless_simd",
- "libm",
- "sdrk-core",
- "sdrk-io",
+ "sdrk-kernels-simd",
 ]
 
 [[package]]
@@ -267,6 +256,17 @@ dependencies = [
 [[package]]
 name = "sdrk-io"
 version = "0.1.0"
+
+[[package]]
+name = "sdrk-kernels-simd"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "fearless_simd",
+ "libm",
+ "sdrk-core",
+ "sdrk-io",
+]
 
 [[package]]
 name = "sdrk-proto"

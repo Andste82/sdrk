@@ -7,7 +7,7 @@
 //! FFTW, the biquad references (KFR, CMSIS-DSP), the other CMSIS-DSP references and the halfband references
 //! (liquid-dsp, libairspy) exist once per SIMD
 //! level (`libfftw3f-<level>.a`, `libkfrbq-<level>.a`, `libcmsisbq-<level>.a`, `libcmsisdsp-<level>.a`, `libliquidhb-<level>.a`, `libairspy-<level>.a`): the level is the one the target features of this build select (on AArch64 with `--cfg sdrk_scalar_only` the proxy `scalar-a72` of O6b), the
-//! same rule as `sdrk-backend-simd` uses for our kernels, so that both sides of a comparison are
+//! same rule as `sdrk-kernels-simd` uses for our kernels, so that both sides of a comparison are
 //! compiled for the same instruction set. The level is exported as `SDRK_BIQUAD_REF_LEVEL`.
 
 use std::path::PathBuf;

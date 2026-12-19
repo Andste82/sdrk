@@ -43,7 +43,7 @@ The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] la
 | --- | --- | --- | --- |
 | `io`, `crates/sdrk-io` (lowest) | `sdrk-io` | — | yes |
 | `core`, `crates/sdrk-core` | `sdrk-core` | `sdrk-io` | yes |
-| `backend`, `crates/sdrk-backend-*` | `sdrk-backend-*` | `sdrk-core`, `sdrk-io` | yes |
+| `kernels-simd`, `crates/sdrk-kernels-simd`, `crates/sdrk-backend-*` | `sdrk-kernels-simd`, `sdrk-backend-*` | `sdrk-core`, `sdrk-io` | yes |
 | `facade`, `crates/sdrk` | `sdrk` | core, backends | yes |
 | `proto`, `crates/sdrk-proto` | `sdrk-proto` | `sdrk-io` | yes |
 | `blocks`, `crates/sdrk-blocks` | `sdrk-blocks` | facade, core, proto | yes |
@@ -252,7 +252,7 @@ General rules of M19 and M29 apply. New kernels follow the shared conventions §
 Seeds 930 … 939.
 
 1. **Golden cases** (`tests/golden/sdrk_golden/cases/ofdm.py`, seeds 930 to 933): `differential_detect` (stream, lag 1 and 2048; lanes, lag 1 with frame reset), `moving_sum` (`f32` and `C32`, L 504 and 2656, 10^5 samples, the drift bound of the schedule), `subcarrier_demap/dab_mode1` (the index table), `ofdm_demod/dab_mode1` (model frames to soft bits), `symbol_demap` `planar`; through the facade, `Scalar` and `Reference`, `==`, in 20 block orders.
-2. **SIMD** (`sdrk-backend-simd/tests/ofdm.rs`, seed 934): every level equals the scalar bit for bit, including NaN, ±∞ and subnormal inputs.
+2. **SIMD** (`sdrk-kernels-simd/tests/ofdm.rs`, seed 934): every level equals the scalar bit for bit, including NaN, ±∞ and subnormal inputs.
 3. **Receive chain on model frames** (seed 935): the Python model writes 10 DAB mode I frames from random bits (time-domain samples, stored as a golden case); `to_lanes` → `fft` → `differential_demod` → `subcarrier_demap` → `symbol_demap`: the hard decisions equal the bits; the step tags count 0 … 75 per frame with the frame-start bit on step 0. (The loop with the sdrk transmitter is a test of M58.1.)
 4. **DQPSK in noise** (seed 936): the frames of test 3 with AWGN of the testkit at Es/N0 4 to 12 dB: the bit error rate within 1.1 times the theory of differentially detected QPSK; `window_offset` of −guard/2 changes nothing without a channel.
 5. **Chunk invariance** (seed 937): tests 3 and 4 in 20 chunk plans equal the whole run (R6.2).
@@ -260,7 +260,7 @@ Seeds 930 … 939.
 
 ## Acceptance
 
-R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-core --all-features`; `cargo test -p sdrk-backend-simd --all-features`; `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo test -p sdrk-proto --all-features`; `cargo xtask schema --check`; `cargo xtask check` (names, cycles); `cargo measure` for the entries of §9.
+R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-core --all-features`; `cargo test -p sdrk-kernels-simd --all-features`; `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo test -p sdrk-proto --all-features`; `cargo xtask schema --check`; `cargo xtask check` (names, cycles); `cargo measure` for the entries of §9.
 
 ## Deliverables checklist
 

@@ -1,7 +1,7 @@
 //! SDRk driver for RTL-SDR dongles: an RTL2832U with an R820T, R820T2 or
 //! R828D tuner, receive only, one channel `rx0` in the native format `cu8`.
 //!
-//! Layer `driver` (std, heap allowed); depends on `sdrk-io` only.
+//! Layer `io-impl` (std, heap allowed); depends on `sdrk-io` only.
 //! The USB driver is `rtl-sdr-rs`, a pure-Rust port of librtlsdr over `nusb`:
 //! no C library and no libusb are needed (D1708, D1709).
 //!

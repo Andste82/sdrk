@@ -1,7 +1,7 @@
 //! SDRk driver for the HackRF One: half duplex, one channel `rx0` and one
 //! channel `tx0` in the native format `cs8`, which share the RF path.
 //!
-//! Layer `driver` (std, heap allowed); depends on `sdrk-io` only.
+//! Layer `io-impl` (std, heap allowed); depends on `sdrk-io` only.
 //! The driver speaks the USB protocol of the HackRF firmware (the vendor
 //! requests of libhackrf) directly over `nusb`: no libhackrf and no libusb
 //! are needed (D1708, D1710). Raw `cs8` samples are passed through

@@ -376,7 +376,7 @@ pub trait Kernel {
 /// are appended; a `<kernel>_scalar`, `<kernel>_airspy`, `<kernel>_fastnoise`,
 /// `<kernel>_ziggurat`, `<kernel>_dvbs2`, `<kernel>_svr`, `<kernel>_liquid` or `<kernel>_lut` entry takes the seed of `<kernel>`, so
 /// that both entries filter the same input.
-pub const KERNELS: [&str; 325] = [
+pub const KERNELS: [&str; 331] = [
     "convert_cs8",
     "convert_cs16",
     "convert_out_cs16",
@@ -702,6 +702,13 @@ pub const KERNELS: [&str; 325] = [
     "rds_shape_scalar",
     "stereo_encode_scalar",
     "stereo_encode_rds_scalar",
+    // O18 (D4070): the SIMD entries of the fused kernels, measured as the facade runs them.
+    "ddc",
+    "ddc_cq15",
+    "duc",
+    "duc_cq15",
+    "fm_demod",
+    "fm_demod_cq15",
 ];
 
 /// The library of a soft-bit entry by its name: `_lut` GNU Radio's look-up table, `_liquid`
@@ -891,12 +898,20 @@ pub fn prepare(name: &str, layout: Layout) -> Option<Box<dyn Kernel>> {
             Box::new(noise_family::NoiseBlankK::<CQ15>::new(rng, layout))
         }
         "auto_notch" | "auto_notch_scalar" => Box::new(noise_family::AutoNotchK::new(rng, layout)),
-        "ddc_scalar" => Box::new(fused_family::DdcK::<C32>::new(rng, layout)),
-        "ddc_cq15_scalar" => Box::new(fused_family::DdcK::<CQ15>::new(rng, layout)),
-        "duc_scalar" => Box::new(fused_family::DucK::<C32>::new(rng, layout)),
-        "duc_cq15_scalar" => Box::new(fused_family::DucK::<CQ15>::new(rng, layout)),
-        "fm_demod_scalar" => Box::new(fused_family::FmDemodK::<C32>::new(rng, layout)),
-        "fm_demod_cq15_scalar" => Box::new(fused_family::FmDemodK::<CQ15>::new(rng, layout)),
+        "ddc" | "ddc_scalar" => Box::new(fused_family::DdcK::<C32>::new(rng, layout, entry)),
+        "ddc_cq15" | "ddc_cq15_scalar" => {
+            Box::new(fused_family::DdcK::<CQ15>::new(rng, layout, entry))
+        }
+        "duc" | "duc_scalar" => Box::new(fused_family::DucK::<C32>::new(rng, layout, entry)),
+        "duc_cq15" | "duc_cq15_scalar" => {
+            Box::new(fused_family::DucK::<CQ15>::new(rng, layout, entry))
+        }
+        "fm_demod" | "fm_demod_scalar" => {
+            Box::new(fused_family::FmDemodK::<C32>::new(rng, layout, entry))
+        }
+        "fm_demod_cq15" | "fm_demod_cq15_scalar" => {
+            Box::new(fused_family::FmDemodK::<CQ15>::new(rng, layout, entry))
+        }
         "am_mod" | "am_mod_scalar" => Box::new(am_family::AmModC32K::new(rng, layout, entry)),
         "am_mod_cq15" | "am_mod_cq15_scalar" => {
             Box::new(am_family::AmModCq15K::new(rng, layout, entry))

@@ -574,7 +574,7 @@ pub fn is_block_entry(entry: &str) -> bool {
 }
 
 /// The kernels of the benchmark table, in report order.
-pub static KERNELS: [KernelSpec; 325] = [
+pub static KERNELS: [KernelSpec; 331] = [
     spec("convert_cs8", Family::Volk),
     spec("convert_cs16", Family::Volk),
     spec("convert_cu8", Family::VolkAndOwn),
@@ -926,6 +926,18 @@ pub static KERNELS: [KernelSpec; 325] = [
     spec("rds_shape_scalar", Family::ScalarOwn),
     spec("stereo_encode_scalar", Family::ScalarOwn),
     spec("stereo_encode_rds_scalar", Family::ScalarOwn),
+    // The SIMD entries of the fused kernels (O18, D4070): the chain as the facade runs it. The
+    // `C32` chains against the composition of the judged opponents of their parts at the level
+    // (D4071: VOLK as GNU Radio calls it for `ddc` and `duc`; for `fm_demod` the opponent of
+    // `quad_demod` of the level, SLEEF at `sse2` and `sse4.2` and KFR at `avx512` and
+    // `simd128`, then KFR's `iir` of `deemphasis`); the `CQ15` chains against our scalar, judged
+    // by check B against the opponent of their `_scalar` entry where it is a library.
+    spec("ddc", Family::Volk),
+    spec("ddc_cq15", Family::Own),
+    spec("duc", Family::Volk),
+    spec("duc_cq15", Family::Own),
+    spec("fm_demod", Family::Volk),
+    spec("fm_demod_cq15", Family::Own),
 ];
 
 /// The CPU Intel SDE emulates.
@@ -1544,8 +1556,10 @@ pub fn reference_level(
 /// element-wise expression of KFR. `scramble_c32_b1`, `scramble_c32_b2`, `scramble_c32_b8`
 /// (the lookup with KFR's complex and complex-by-real products) and `quad_demod` (KFR's `carg` of
 /// the conjugate product) joined by D3695: KFR is the SIMD opponent of the level, so VOLK's
-/// `generic` build no longer judges them as an unequal comparison (D3690).
-pub const KFR_AT_SIMD128: [&str; 28] = [
+/// `generic` build no longer judges them as an unequal comparison (D3690). `fm_demod` joined by
+/// D4071: its composed opponent is that of its parts, KFR's `carg` of `quad_demod`, then KFR's
+/// `iir` of `deemphasis` (the opponent of `deemphasis` at every level).
+pub const KFR_AT_SIMD128: [&str; 29] = [
     "convert_cs8",
     "convert_cs16",
     "convert_cu8",
@@ -1574,6 +1588,7 @@ pub const KFR_AT_SIMD128: [&str; 28] = [
     "scramble_c32_b2",
     "scramble_c32_b8",
     "quad_demod",
+    "fm_demod",
 ];
 
 /// The judged comparison of a kernel on a level and the informational ones.
@@ -1651,7 +1666,9 @@ pub const KFR_AT_SSE2: [&str; 9] = [
 /// expressions compiled for the level are the judged comparison, VOLK information (the
 /// maintainer's order of 2026-11-24, D2900). `convert_out_cu8` and `convert_out_real_ru8` left
 /// the list by D3014: VOLK's AVX2 protokernel is judged for them ([`VOLK_BELOW_LEVEL_JUDGED`]).
-pub const KFR_AT_AVX512: [&str; 18] = [
+/// `fm_demod` joined by D4071: the composition of the opponents of its parts, KFR's `carg` of
+/// `quad_demod` (VOLK's conjugate product is AVX at `avx512`), then KFR's `iir` of `deemphasis`.
+pub const KFR_AT_AVX512: [&str; 19] = [
     "add",
     "add_cq15",
     "add_real_q15",
@@ -1659,6 +1676,7 @@ pub const KFR_AT_AVX512: [&str; 18] = [
     "convert_cq15_cu8",
     "deinterleave_cq15",
     "dot_complex",
+    "fm_demod",
     "interleave",
     "mag_q15",
     "mag_sq",
@@ -1700,7 +1718,9 @@ pub const VOLK_BELOW_LEVEL_JUDGED: [(&str, &str); 2] = [
 ///   `2 d` before the sum, ours the exact `s +- 2 d` once: other bits, D2907);
 /// - `power_db` at `sse4.2`, `avx2`, `avx512` and `neon`, `quad_demod` at `sse2` and `sse4.2`
 ///   and `oscillate` at every level but `simd128`: SLEEF's `_u10` functions of the level (D2903),
-///   VOLK (or our scalar for `oscillate`) as information;
+///   VOLK (or our scalar for `oscillate`) as information; `fm_demod` at `sse2` and `sse4.2`:
+///   the composition of the opponents of its parts, that of `quad_demod` with SLEEF's
+///   `atan2f_u10`, then KFR's `iir` (D4071), VOLK's composition as information;
 ///
 /// and the same-work comparisons of the optimisation round O2 (group 1, the maintainer's rule:
 /// where the library does less work, a library or a composition that does the same work is
@@ -1740,7 +1760,7 @@ fn audit_comparisons(plan: &LevelPlan, spec: &KernelSpec) -> Option<(Reference, 
         "power_db" if matches!(plan.level, "sse4.2" | "avx2" | "avx512" | "neon") => {
             (Reference::Sleef, vec![Reference::Volk])
         }
-        "quad_demod" if matches!(plan.level, "sse2" | "sse4.2") => {
+        "quad_demod" | "fm_demod" if matches!(plan.level, "sse2" | "sse4.2") => {
             (Reference::Sleef, vec![Reference::Volk])
         }
         "oscillate" if !wasm => (Reference::Sleef, vec![Reference::Scalar]),

@@ -52,25 +52,25 @@ These rules apply to every line of code in this repository. They are repeated in
 
 ### R2 — Layers and dependencies
 
-The folder of a crate is its layer. A crate may depend only on crates in **lower** layers (or, for the testkit, on any library layer). `cargo xtask check` enforces this by reading `cargo metadata` and the crate paths.
+The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] layer`). A crate may depend only on crates in **lower** layers (or, for the testkit, on any library layer). `cargo xtask check` enforces this by reading `cargo metadata`.
 
-| Layer (folder) | Crates | May depend on (workspace crates) | `no_std`, no heap |
+| Layer, folder | Crates | May depend on (workspace crates) | `no_std`, no heap |
 | --- | --- | --- | --- |
-| `crates/core` (lowest) | `sdrk-device` | — | yes |
-| `crates/core` | `sdrk-core` | `sdrk-device` | yes |
-| `crates/backends` | `sdrk-backend-*` | `sdrk-core`, `sdrk-device` | yes |
-| `crates/facade` | `sdrk` | core, backends | yes |
-| `crates/proto` | `sdrk-proto` | `sdrk-device` | yes |
-| `crates/blocks` | `sdrk-blocks` | facade, core, proto | yes |
-| `crates/pipeline` | `sdrk-pipeline` | blocks, proto, facade, core | no (std/alloc allowed) |
-| `crates/io` | `sdrk-io` | core (types only) | no |
-| `crates/testing` | `sdrk-testkit` | any library crate above | `no_std` by default; feature `std` adds file I/O and proptest helpers |
-| `bindings/*`, `examples/*`, `targets/*`, `benches/*`, `xtask` | — | anything | no |
+| `device`, `crates/sdrk-device` (lowest) | `sdrk-device` | — | yes |
+| `core`, `crates/sdrk-core` | `sdrk-core` | `sdrk-device` | yes |
+| `backend`, `crates/sdrk-backend-*` | `sdrk-backend-*` | `sdrk-core`, `sdrk-device` | yes |
+| `facade`, `crates/sdrk` | `sdrk` | core, backends | yes |
+| `proto`, `crates/sdrk-proto` | `sdrk-proto` | `sdrk-device` | yes |
+| `blocks`, `crates/sdrk-blocks` | `sdrk-blocks` | facade, core, proto | yes |
+| `pipeline`, `crates/sdrk-pipeline` | `sdrk-pipeline` | blocks, proto, facade, core | no (std/alloc allowed) |
+| `io`, `crates/sdrk-io` | `sdrk-io` | core (types only) | no |
+| `testing`, `crates/sdrk-testkit` | `sdrk-testkit` | any library crate above | `no_std` by default; feature `std` adds file I/O and proptest helpers |
+| `app`: `crates/sdrk-wasm`, `examples/*`, `targets/*`, `benches/*`, `tools/xtask` | — | anything | no |
 
 Additional rules:
-- Within `crates/core` the rank is by crate name: `sdrk-device` (rank 0) < `sdrk-core` (rank 1); `sdrk-core → sdrk-device` is allowed, the reverse is not. All other layers are one rank per folder.
+- The layer `device` is below the layer `core`: `sdrk-core → sdrk-device` is allowed, the reverse is not. Every other layer is one rank of the table.
 - Backends never depend on each other. Only the facade `sdrk` knows the backends.
-- `sdrk-proto` (from M37 on) holds protocol logic without signal processing (bit and byte framing, checksums, packet types); it depends on `sdrk-device` only, and nothing below `crates/blocks` depends on it.
+- `sdrk-proto` (from M37 on) holds protocol logic without signal processing (bit and byte framing, checksums, packet types); it depends on `sdrk-device` only, and nothing below `sdrk-blocks` depends on it.
 - Only `sdrk-testkit` and test code use the `reference` feature of `sdrk-core`.
 - External crates allowed in heap-free crates: `num-complex` (default-features = false, features = ["bytemuck"]), `libm`, `bytemuck`, `heapless`, `fearless_simd` (backends only). Anything else needs a line in `docs/decisions-log.md` and must pass `cargo deny`.
 
@@ -146,7 +146,7 @@ Additional rules:
 4. Rust tests load cases with `sdrk_testkit::golden::load("<kernel>", "<case>")` (feature `std`). Tolerances live in the case JSON, not in Rust code.
 5. Signal metric used everywhere: `SNR_dB = 10·log10( Σ|ref|² / Σ|ref − out|² )` over samples `skip..len` (`skip` stored per case; `+∞` when the error is zero). Bit-exact comparisons use `==` on raw bits. Tolerance classes (M04): `bit_exact`, `tolerance` (minimum SNR), `max_abs_err` (largest absolute error, optionally only where the reference is above a level).
 6. Each case (JSON + all its `.bin` arrays) stays at or below 512 KiB; all vectors together at or below 32 MiB. Prefer N ≤ 4096 samples; use longer inputs only when the kernel needs them (long filters, decimation).
-7. Tests that use `sdrk-testkit` live in integration tests (`<crate>/tests/*.rs`) or in `crates/testing/sdrk-testkit/tests/`, never in `#[cfg(test)]` unit modules of a crate the testkit itself depends on (a dev-dependency cycle would compile two copies of that crate and produce confusing trait errors).
+7. Tests that use `sdrk-testkit` live in integration tests (`<crate>/tests/*.rs`) or in `crates/sdrk-testkit/tests/`, never in `#[cfg(test)]` unit modules of a crate the testkit itself depends on (a dev-dependency cycle would compile two copies of that crate and produce confusing trait errors).
 
 ### R9 — Definition of done (every milestone)
 

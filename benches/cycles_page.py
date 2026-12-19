@@ -4,7 +4,7 @@ Usage: python3 -I benches/cycles_page.py [--repo DIR] OUT.html
 
 Reads the committed results of the repository DIR (default: the checkout of this script):
 `benches/results/cycles/<platform>.json`, `benches/limits.json`, and
-the VOLK dispatch tables of `xtask/src/bench.rs` (which protokernel VOLK runs at a level), and
+the VOLK dispatch tables of `tools/xtask/src/bench.rs` (which protokernel VOLK runs at a level), and
 writes one HTML file with inline CSS and JavaScript and no external resource. Nothing is uploaded
 and nothing is fetched. The header names the commit (from git, when DIR is a checkout) and the
 tools that the results files record.
@@ -250,9 +250,9 @@ def is_own(kind, compared_with):
 
 def volk_tables(repo):
     """{level: {function: (aligned, unaligned)}} and the dispatch names of VOLK, from the tables of
-    `xtask/src/bench.rs` (the pinned `volk_config` of each level, VOLK's default dispatch at
+    `tools/xtask/src/bench.rs` (the pinned `volk_config` of each level, VOLK's default dispatch at
     `avx512`, only `generic` at `simd128`); empty when the file is missing."""
-    path = os.path.join(repo, "xtask", "src", "bench.rs")
+    path = os.path.join(repo, "tools", "xtask", "src", "bench.rs")
     if not os.path.exists(path):
         return {}, []
     with open(path, encoding="utf-8") as fh:

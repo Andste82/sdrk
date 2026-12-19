@@ -23,17 +23,17 @@ path = "src/bin/psk_ber.rs"
 # The kernels as users call them: through the facade. The feature `std` selects the SIMD level
 # at run time (the level `avx2-runtime`); without it the level is fixed at compile time by
 # `-C target-cpu`.
-sdrk = { path = "../../crates/facade/sdrk" }
+sdrk = { path = "../../crates/sdrk" }
 # `std` on every level: the binary links the standard library, so the scalar takes its square
 # roots from it as on every host build with `std` (`sdrk_core::num::sqrt_f32`); the `no_std`
 # form (`libm`) is counted by the embedded suites.
-sdrk-core = { path = "../../crates/core/sdrk-core", features = ["reference", "std"] }
-sdrk-device = { path = "../../crates/core/sdrk-device" }
+sdrk-core = { path = "../../crates/sdrk-core", features = ["reference", "std"] }
+sdrk-device = { path = "../../crates/sdrk-device" }
 # The halfband taps of the M23 workloads (`halfband_taps`).
-sdrk-blocks = { path = "../../crates/blocks/sdrk-blocks" }
-sdrk-backend-simd = { path = "../../crates/backends/sdrk-backend-simd" }
+sdrk-blocks = { path = "../../crates/sdrk-blocks" }
+sdrk-backend-simd = { path = "../../crates/sdrk-backend-simd" }
 # The CRCs and the frame decoder of M37 (no backends: `ours` and `scalar` are the same code).
-sdrk-proto = { path = "../../crates/proto/sdrk-proto" }
+sdrk-proto = { path = "../../crates/sdrk-proto" }
 rustfft = "6.4"
 # The real-input FFT on top of rustfft (its author's `RealFftPlanner`), the reference of `rfft`.
 realfft = "3.5"

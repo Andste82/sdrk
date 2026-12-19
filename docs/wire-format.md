@@ -90,7 +90,7 @@ An edge between two groups is a stream. The producer sends a hello, then samples
 
 ## Examples
 
-The committed files `crates/pipeline/sdrk-pipeline/tests/wire/*.bin` contain one message of each type; the test `the_committed_bytes_are_the_examples` encodes the same messages and compares. They are written by `tests/wire/generate.py`, an independent implementation of the header in Python (`python3 generate.py --check` verifies the files).
+The committed files `crates/sdrk-pipeline/tests/wire/*.bin` contain one message of each type; the test `the_committed_bytes_are_the_examples` encodes the same messages and compares. They are written by `tests/wire/generate.py`, an independent implementation of the header in Python (`python3 generate.py --check` verifies the files).
 
 Samples, two `c32` samples (1 - 2i, 0.5 + 0.25i), stream 3, start 1000, flag `OVERFLOW` (48 bytes):
 

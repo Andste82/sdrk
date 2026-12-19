@@ -33,22 +33,22 @@ These rules apply to every line of code in this repository. They are repeated in
 
 ### R2 — Layers and dependencies
 
-The folder of a crate is its layer. A crate may depend only on crates in **lower** layers (or, for the testkit, on any library layer). `cargo xtask check` enforces this by reading `cargo metadata` and the crate paths.
+The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] layer`). A crate may depend only on crates in **lower** layers (or, for the testkit, on any library layer). `cargo xtask check` enforces this by reading `cargo metadata`.
 
-| Layer (folder) | Crates | May depend on (workspace crates) | `no_std`, no heap |
+| Layer, folder | Crates | May depend on (workspace crates) | `no_std`, no heap |
 | --- | --- | --- | --- |
-| `crates/core` (lowest) | `sdrk-device` | — | yes |
-| `crates/core` | `sdrk-core` | `sdrk-device` | yes |
-| `crates/backends` | `sdrk-backend-*` | `sdrk-core`, `sdrk-device` | yes |
-| `crates/facade` | `sdrk` | core, backends | yes |
-| `crates/blocks` | `sdrk-blocks` | facade, core | yes |
-| `crates/pipeline` | `sdrk-pipeline` | blocks, facade, core | no (std/alloc allowed) |
-| `crates/io` | `sdrk-io` | core (types only) | no |
-| `crates/testing` | `sdrk-testkit` | any library crate above | `no_std` by default; feature `std` adds file I/O and proptest helpers |
-| `bindings/*`, `examples/*`, `targets/*`, `benches/*`, `xtask` | — | anything | no |
+| `device`, `crates/sdrk-device` (lowest) | `sdrk-device` | — | yes |
+| `core`, `crates/sdrk-core` | `sdrk-core` | `sdrk-device` | yes |
+| `backend`, `crates/sdrk-backend-*` | `sdrk-backend-*` | `sdrk-core`, `sdrk-device` | yes |
+| `facade`, `crates/sdrk` | `sdrk` | core, backends | yes |
+| `blocks`, `crates/sdrk-blocks` | `sdrk-blocks` | facade, core | yes |
+| `pipeline`, `crates/sdrk-pipeline` | `sdrk-pipeline` | blocks, facade, core | no (std/alloc allowed) |
+| `io`, `crates/sdrk-io` | `sdrk-io` | core (types only) | no |
+| `testing`, `crates/sdrk-testkit` | `sdrk-testkit` | any library crate above | `no_std` by default; feature `std` adds file I/O and proptest helpers |
+| `app`: `crates/sdrk-wasm`, `examples/*`, `targets/*`, `benches/*`, `tools/xtask` | — | anything | no |
 
 Additional rules:
-- Within `crates/core` the rank is by crate name: `sdrk-device` (rank 0) < `sdrk-core` (rank 1); `sdrk-core → sdrk-device` is allowed, the reverse is not. All other layers are one rank per folder.
+- The layer `device` is below the layer `core`: `sdrk-core → sdrk-device` is allowed, the reverse is not. Every other layer is one rank of the table.
 - Backends never depend on each other. Only the facade `sdrk` knows the backends.
 - Only `sdrk-testkit` and test code use the `reference` feature of `sdrk-core`.
 - External crates allowed in heap-free crates: `num-complex` (default-features = false, features = ["bytemuck"]), `libm`, `bytemuck`, `heapless`, `fearless_simd` (backends only). Anything else needs a line in `docs/decisions-log.md` and must pass `cargo deny`.
@@ -125,7 +125,7 @@ Additional rules:
 4. Rust tests load cases with `sdrk_testkit::golden::load("<kernel>", "<case>")` (feature `std`). Tolerances live in the case JSON, not in Rust code.
 5. Signal metric used everywhere: `SNR_dB = 10·log10( Σ|ref|² / Σ|ref − out|² )` over samples `skip..len` (`skip` stored per case; `+∞` when the error is zero). Bit-exact comparisons use `==` on raw bits. Tolerance classes (M04): `bit_exact`, `tolerance` (minimum SNR), `max_abs_err` (largest absolute error, optionally only where the reference is above a level).
 6. Each case (JSON + all its `.bin` arrays) stays at or below 512 KiB; all vectors together at or below 32 MiB. Prefer N ≤ 4096 samples; use longer inputs only when the kernel needs them (long filters, decimation).
-7. Tests that use `sdrk-testkit` live in integration tests (`<crate>/tests/*.rs`) or in `crates/testing/sdrk-testkit/tests/`, never in `#[cfg(test)]` unit modules of a crate the testkit itself depends on (a dev-dependency cycle would compile two copies of that crate and produce confusing trait errors).
+7. Tests that use `sdrk-testkit` live in integration tests (`<crate>/tests/*.rs`) or in `crates/sdrk-testkit/tests/`, never in `#[cfg(test)]` unit modules of a crate the testkit itself depends on (a dev-dependency cycle would compile two copies of that crate and produce confusing trait errors).
 
 ### R9 — Definition of done (every milestone)
 
@@ -151,7 +151,7 @@ Before writing any kernel, prove the toolchain on the host with a 10-line exampl
 
 ### 1. Crate, toolchain and unsafe policy
 
-- `crates/backends/sdrk-backend-rvv`, `#![no_std]`, depends on `sdrk-core`; its code is compiled only for `target_arch = "riscv64"` (on every other target the crate is empty so that `cargo build --workspace` on x86_64, arm64 and Windows hosts still works).
+- `crates/sdrk-backend-rvv`, `#![no_std]`, depends on `sdrk-core`; its code is compiled only for `target_arch = "riscv64"` (on every other target the crate is empty so that `cargo build --workspace` on x86_64, arm64 and Windows hosts still works).
 - **No stable vector intrinsics exist** (`core::arch::riscv` has no vector types on stable; verify for the pinned toolchain and log the finding; if they are stable at implementation time they may be used instead, with the same VLEN-agnostic rules). Therefore every kernel's loop is a **whole function written in `global_asm!`** with the C ABI of the RISC-V psABI, called from a safe Rust wrapper that validates lengths and arguments first. Each function body starts with `.option push` / `.option arch, +v` and ends with `.option pop`, so the assembler accepts vector instructions although the crate is compiled **without** the `v` target feature (the compiler therefore never touches vector registers itself and no clobber lists are needed). Do not build this crate with `-C target-feature=+v`; nightly is not needed.
 - Functions follow the psABI: vector registers, `vl`, `vtype` and `vstart` are caller-saved. `vxrm` (fixed-point rounding mode) and `frm` (floating-point rounding mode) are changed by some kernels: a function that changes one saves the old value (`csrrwi`/`csrr`) on entry and restores it before returning; no function assumes a value of either CSR on entry (verify the psABI wording and cite it in `docs/backends.md`).
 - Local labels of the inner loops are named `.Lsdrk_rvv_<kernel>_inner` (used by `xtask count`).
@@ -193,7 +193,7 @@ Kernels that need a feature the running hardware lacks, an unsupported format, o
 
 - Devcontainer and CI install: Rust targets `riscv64gc-unknown-linux-gnu` (user mode) and `riscv64gc-unknown-none-elf` (system mode), the package `gcc-riscv64-linux-gnu` (linker) and `qemu-user`/`qemu-system-misc` from Ubuntu 24.04 (QEMU 8.2, which supports RVV 1.0 with `v=true,vlen=<bits>`; record the exact version used in `docs/backends.md`). Add the missing pieces to `.devcontainer/Dockerfile`.
 - `cargo xtask rvv-matrix`: builds the workspace tests for `riscv64gc-unknown-linux-gnu` with `--features rvv` and runs them (`cargo test --workspace --features rvv --target riscv64gc-unknown-linux-gnu`, runner `qemu-riscv64 -L /usr/riscv64-linux-gnu -cpu rv64,v=true,vlen=<V>,elen=64,vext_spec=v1.0`) for **V = 128, 256, 512 and 1024**, and once with `-cpu rv64,v=false` (the scalar path; `backend_for` must report `"scalar"`). It sets `SDRK_DIGEST_OUT=target/rvv/digest-<V>.txt` for each run (see below), then compares the digest files of the four vector lengths line by line and fails if any line differs. Missing `qemu-riscv64` is an error with an install hint (`--skip-missing` turns it into a skip, for Windows hosts).
-- **Digest test** (`crates/backends/sdrk-backend-rvv/tests/vlen_invariance.rs`, uses the testkit as an integration test per R8.7): runs every accelerated kernel through the facade on PCG32 inputs (seeds 500–519 as listed in the table of the milestones README) with lengths from the list in §6, computes a 64-bit FNV-1a hash over the **output bits** of each case, and — if `SDRK_DIGEST_OUT` is set — appends `<case> <hex>` lines to that file (sorted by case name). The test also compares every case with the scalar under the kernel's contract (bit-exact or SNR against the reference), so it is meaningful on its own.
+- **Digest test** (`crates/sdrk-backend-rvv/tests/vlen_invariance.rs`, uses the testkit as an integration test per R8.7): runs every accelerated kernel through the facade on PCG32 inputs (seeds 500–519 as listed in the table of the milestones README) with lengths from the list in §6, computes a 64-bit FNV-1a hash over the **output bits** of each case, and — if `SDRK_DIGEST_OUT` is set — appends `<case> <hex>` lines to that file (sorted by case name). The test also compares every case with the scalar under the kernel's contract (bit-exact or SNR against the reference), so it is meaningful on its own.
 - System-mode target `targets/qemu-riscv64-rvv` (tier 2, built as in M15 §1): Rust target `riscv64gc-unknown-none-elf`, `RUSTFLAGS` including `--cfg sdrk_rvv_always`, machine `qemu-system-riscv64 -machine virt -cpu rv64,v=true,vlen=<V>,elen=64 -nographic -bios none -semihosting-config enable=on,target=native -kernel <elf>`, output and exit by semihosting as the other RISC-V target. The start-up code must enable the vector unit before the suite runs: set `mstatus.VS` to Initial (`csrs mstatus, 0x200`) — without it the first vector instruction traps; document the sequence in `docs/embedded.md`. `xtask emu` gets the option `--vlen <bits>` (only valid for this target, default 256).
 
 ### 6. Verification
@@ -205,11 +205,11 @@ Kernels that need a feature the running hardware lacks, an unsupported format, o
 
 ### 7. `xtask check rvv`
 
-Part of `cargo xtask check`. It scans the source text of `crates/backends/sdrk-backend-rvv` (comments and Rust string contents excluded except inside `global_asm!`/`asm!` literals) and reports:
+Part of `cargo xtask check`. It scans the source text of `crates/sdrk-backend-rvv` (comments and Rust string contents excluded except inside `global_asm!`/`asm!` literals) and reports:
 1. any use of `vlenb` (rule 2),
 2. any vector mnemonic (`v…` instruction) in a `global_asm!` function body before the first `vsetvli`/`vsetivli` of that function,
 3. a `global_asm!` function without `.option push` … `.option pop` around its body.
-The check does nothing if the crate does not exist yet. Negative tests as in M00 (`xtask/tests/`): a fake crate with `csrr a0, vlenb` fails, one with a vector instruction before `vsetvli` fails, a correct one passes.
+The check does nothing if the crate does not exist yet. Negative tests as in M00 (`tools/xtask/tests/`): a fake crate with `csrr a0, vlenb` fails, one with a vector instruction before `vsetvli` fails, a correct one passes.
 
 ### 8. Instruction counting
 
@@ -223,7 +223,7 @@ The check does nothing if the crate does not exist yet. Negative tests as in M00
 | --- | --- | --- |
 | `rvv-qemu` | every push/PR (ubuntu-24.04) | `cargo xtask rvv-matrix` |
 | `test_emu` (nightly, `tree.yml`) | nightly | now also `xtask emu --target qemu-riscv64-rvv --vlen 128`, `256`, `512` (quick) and `--full` at 256 |
-| `count-rvv` | PRs touching `crates/backends/sdrk-backend-rvv` or `sdrk-core`: V = 256; nightly: `--vlen all` | `cargo xtask count --platform riscv64-rvv` |
+| `count-rvv` | PRs touching `crates/sdrk-backend-rvv` or `sdrk-core`: V = 256; nightly: `--vlen all` | `cargo xtask count --platform riscv64-rvv` |
 
 The existing jobs `check`, `build_x64_win` and `build_arm64_linux` run `cargo xtask check` (including `check rvv`) on all three hosts; the crate is empty there, so nothing else changes.
 

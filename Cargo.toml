@@ -1,25 +1,25 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/core/sdrk-device",
-    "crates/core/sdrk-core",
-    "crates/backends/sdrk-backend-simd",
-    "crates/facade/sdrk",
-    "crates/proto/sdrk-proto",
-    "crates/blocks/sdrk-blocks",
-    "crates/pipeline/sdrk-pipeline",
-    "crates/io/sdrk-io",
-    "crates/drivers/sdrk-rtlsdr",
-    "crates/drivers/sdrk-hackrf",
-    "bindings/wasm",
+    "crates/sdrk-device",
+    "crates/sdrk-core",
+    "crates/sdrk-backend-simd",
+    "crates/sdrk",
+    "crates/sdrk-proto",
+    "crates/sdrk-blocks",
+    "crates/sdrk-pipeline",
+    "crates/sdrk-io",
+    "crates/sdrk-rtlsdr",
+    "crates/sdrk-hackrf",
+    "crates/sdrk-wasm",
     "examples/fm-receiver",
     "examples/fm-transmitter",
     "tests/system",
-    "crates/testing/sdrk-testkit",
-    "xtask",
+    "crates/sdrk-testkit",
+    "tools/xtask",
 ]
 
-exclude = ["crates/pipeline/sdrk-pipeline/fuzz", "benches", "targets/*"]
+exclude = ["crates/sdrk-pipeline/fuzz", "benches", "targets/*"]
 
 [workspace.package]
 edition = "2024"

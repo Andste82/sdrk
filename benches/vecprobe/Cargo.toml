@@ -16,4 +16,4 @@ path = "src/lib.rs"
 
 [dependencies]
 # `std` as in the measurement binary: the scalar takes its square roots from it (D67).
-sdrk-core = { path = "../../crates/core/sdrk-core", features = ["std"] }
+sdrk-core = { path = "../../crates/sdrk-core", features = ["std"] }

@@ -1,0 +1,44 @@
+[package]
+name = "sdrk-pipeline"
+description = "SDRk pipeline: JSON-described signal-processing graphs, validation, build and push-mode runner."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# The layer of the crate (R2); `cargo xtask check layers` reads it.
+[package.metadata.sdrk]
+layer = "pipeline"
+
+[features]
+default = ["yaml"]
+# YAML input (`PipelineSpec::from_yaml`); the WASM binding disables it.
+yaml = ["dep:serde-saphyr"]
+
+[dependencies]
+sdrk = { path = "../sdrk", features = ["std"] }
+sdrk-blocks = { path = "../sdrk-blocks" }
+sdrk-core = { path = "../sdrk-core" }
+sdrk-device = { path = "../sdrk-device" }
+bytemuck.workspace = true
+schemars = "1.2.3"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+serde-saphyr = { version = "=2.0.0", default-features = false, features = ["deserialize"], optional = true }
+
+[dev-dependencies]
+jsonschema = { version = "0.59.0", default-features = false }
+num-complex.workspace = true
+proptest = "1.11.0"
+sdrk-io = { path = "../sdrk-io" }
+sdrk-proto = { path = "../sdrk-proto" }
+sdrk-testkit = { path = "../sdrk-testkit", features = ["std"] }
+
+# The name of the SIMD level for the baselines of M44.1 (`sdrk_testkit::baseline`); only the
+# facade and test code may depend on a backend.
+[target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64"))'.dev-dependencies]
+sdrk-backend-simd = { path = "../sdrk-backend-simd", features = ["std"] }
+
+[lints]
+workspace = true

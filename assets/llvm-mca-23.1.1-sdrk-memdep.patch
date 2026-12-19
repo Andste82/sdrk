@@ -65,10 +65,10 @@ instructions (`-skip-unsupported-instructions`).
 Without the option the simulation is that of the build without this patch.
 
 Which loads read which store is decided by the caller from the text of the loop: SDRk's
-`xtask/src/memdep.rs` pairs a load with the latest store before it (in the iteration or
+`tools/xtask/src/memdep.rs` pairs a load with the latest store before it (in the iteration or
 across the back edge) to the same address expression while no instruction in between
 writes one of its address registers, and passes the pairs to every simulation
-(`simulate_block` in xtask/src/mca.rs).
+(`simulate_block` in tools/xtask/src/mca.rs).
 
 Evidence (CI run 49408879806, the three patches, 1000 iterations, cycles per iteration):
 `vmovss (%rdi),%xmm0; vmulss %xmm1,%xmm0,%xmm0; vmovss %xmm0,(%rdi)` with
@@ -81,10 +81,10 @@ addq $32,%rdi`, which has no pair, 1.014 on `znver3` and 1.026 on `alderlake` (w
 `-noalias=false` 12.0 and 24.0).
 
 Guard: `cargo measure` and `cargo xtask results repro` refuse a build that fails a probe
-(xtask/src/cycle_results.rs): these loops and a spill that the iteration reloads at once
+(tools/xtask/src/cycle_results.rs): these loops and a spill that the iteration reloads at once
 (`vmovss %xmm1,(%rsp); vmovss (%rsp),%xmm0`, three multiplies, a store through a moving
 pointer: at most 2.1 cycles per iteration; 2.012 on `znver3`, 1.532 on `alderlake`), through the pairing of
-xtask/src/memdep.rs. A build without this patch rejects the option and fails the three
+tools/xtask/src/memdep.rs. A build without this patch rejects the option and fails the three
 chains with the name of this file.
 
 --- a/llvm/include/llvm/MCA/Instruction.h

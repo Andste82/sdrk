@@ -82,7 +82,7 @@ def fixture():
     return cycles, wasm, limits
 
 
-# The VOLK tables of xtask/src/bench.rs in the form of the real file.
+# The VOLK tables of tools/xtask/src/bench.rs in the form of the real file.
 BENCH_RS = r'''
         level: "avx2",
         refs: "x86_64",
@@ -107,8 +107,8 @@ pub const VOLK_FUNCTIONS: [&str; 1] = [
 def write_repo(root, cycles, wasm, limits):
     """`wasm` is the cycle results document of wasm32 (`simd128`)."""
     os.makedirs(os.path.join(root, "benches", "results", "cycles"), exist_ok=True)
-    os.makedirs(os.path.join(root, "xtask", "src"), exist_ok=True)
-    with open(os.path.join(root, "xtask", "src", "bench.rs"), "w") as fh:
+    os.makedirs(os.path.join(root, "tools", "xtask", "src"), exist_ok=True)
+    with open(os.path.join(root, "tools", "xtask", "src", "bench.rs"), "w") as fh:
         fh.write(BENCH_RS)
     with open(os.path.join(root, "benches", "results", "cycles", "x86_64.json"), "w") as fh:
         json.dump(cycles, fh)

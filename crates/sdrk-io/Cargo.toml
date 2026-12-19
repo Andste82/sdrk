@@ -1,0 +1,23 @@
+[package]
+name = "sdrk-io"
+description = "SDRk file I/O: raw, SigMF (with captures and annotations) and WAV as RX/TX streams; JSON Lines packet files."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# The layer of the crate (R2); `cargo xtask check layers` reads it.
+[package.metadata.sdrk]
+layer = "io"
+
+[dependencies]
+sdrk-device = { path = "../sdrk-device" }
+serde_json = "1.0.154"
+
+[dev-dependencies]
+sdrk-testkit = { path = "../sdrk-testkit", features = ["std"] }
+tempfile = "3.27.0"
+
+[lints]
+workspace = true

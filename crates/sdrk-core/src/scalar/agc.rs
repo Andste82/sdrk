@@ -99,7 +99,7 @@ impl Agc<C32> for Scalar {
     }
 }
 
-// The recursion of the `C32` gain alone, for the SIMD backend (`sdrk-backend-simd`, `agc.rs`),
+// The recursion of the `C32` gain alone, for the SIMD backend (`sdrk-kernels-simd`, `agc.rs`),
 // which computes the magnitudes and the products in vectors around it. The scalar does not
 // use it; it computes the same values (tests `c32_scalar_matches_the_model_*` below and
 // `tests/agc.rs` of the backend).

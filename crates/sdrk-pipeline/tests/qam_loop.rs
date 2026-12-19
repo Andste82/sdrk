@@ -457,7 +457,7 @@ fn the_qam16_flows_keep_their_baseline() {
     let table = Baseline::load(
         "m44_1",
         "qam_loop",
-        baseline::level(sdrk_backend_simd::level_name()),
+        baseline::level(sdrk_kernels_simd::level_name()),
     )
     .unwrap();
     let packets = random_packets();

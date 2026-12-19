@@ -5,7 +5,7 @@
 //!
 //! The accelerated kernels (`convert`, `convert_out`, `rotate`, `fir`, `fir_decimate`,
 //! `fir_interpolate`, `resample`, `mag_sq`, `quad_demod`, `fm_mod`, `fft`) run on the SIMD
-//! backend (`sdrk-backend-simd`, feature `simd`, default) on x86-64, AArch64 and wasm32 with
+//! backend (`sdrk-kernels-simd`, feature `simd`, default) on x86-64, AArch64 and wasm32 with
 //! `simd128`, everything else on `Scalar`. The feature `std` selects the SIMD level at run
 //! time; without it the level is fixed by the target features of the build. Building with
 //! `RUSTFLAGS="--cfg sdrk_scalar_only"` forces the scalar everywhere (see
@@ -61,7 +61,7 @@ impl BackendName for Scalar {
         all(target_arch = "wasm32", target_feature = "simd128")
     )
 ))]
-impl BackendName for sdrk_backend_simd::Simd {
+impl BackendName for sdrk_kernels_simd::Simd {
     const NAME: &'static str = "simd";
 }
 

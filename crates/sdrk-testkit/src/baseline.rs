@@ -151,7 +151,7 @@ impl core::error::Error for BaselineError {}
 /// The level of a baseline line for the kernels of this build: `scalar` when the facade runs
 /// the `C32` `fir_interpolate` on the scalar (`--cfg sdrk_scalar_only`, or a target without
 /// the SIMD backend), otherwise `simd_level`, the name of the level of the SIMD backend
-/// (`sdrk_backend_simd::level_name()`, which the caller passes because only the facade and test
+/// (`sdrk_kernels_simd::level_name()`, which the caller passes because only the facade and test
 /// code may depend on a backend).
 ///
 /// ```

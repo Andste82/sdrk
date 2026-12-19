@@ -21,18 +21,18 @@ sdrk-io = { path = "../sdrk-io" }
 # NCO tables (96 KiB). They are left out only where flash is scarce, on the microcontrollers,
 # which do not build the backend.
 [target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64", target_arch = "wasm32"))'.dependencies]
-sdrk-backend-simd = { path = "../sdrk-backend-simd", optional = true, features = ["fft-tables", "nco-tables"] }
+sdrk-kernels-simd = { path = "../sdrk-kernels-simd", optional = true, features = ["fft-tables", "nco-tables"] }
 
 [features]
 default = ["simd"]
 # The SIMD backend for the accelerated kernels (compile-time level selection).
-simd = ["dep:sdrk-backend-simd"]
+simd = ["dep:sdrk-kernels-simd"]
 # Runtime CPU-feature detection in the SIMD backend, and the square roots of the scalar from
 # the standard library (`sdrk-core/std`).
-std = ["sdrk-core/std", "sdrk-backend-simd?/std"]
+std = ["sdrk-core/std", "sdrk-kernels-simd?/std"]
 # Relaxed SIMD multiply-add in the C32 kernels on wasm32 with the target feature
 # `relaxed-simd`; a no-op elsewhere.
-relaxed-simd = ["sdrk-backend-simd?/relaxed-simd"]
+relaxed-simd = ["sdrk-kernels-simd?/relaxed-simd"]
 
 [lints]
 workspace = true

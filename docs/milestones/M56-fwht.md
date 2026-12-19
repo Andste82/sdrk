@@ -58,7 +58,7 @@ The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] la
 | --- | --- | --- | --- |
 | `io`, `crates/sdrk-io` (lowest) | `sdrk-io` | — | yes |
 | `core`, `crates/sdrk-core` | `sdrk-core` | `sdrk-io` | yes |
-| `backend`, `crates/sdrk-backend-*` | `sdrk-backend-*` | `sdrk-core`, `sdrk-io` | yes |
+| `kernels-simd`, `crates/sdrk-kernels-simd`, `crates/sdrk-backend-*` | `sdrk-kernels-simd`, `sdrk-backend-*` | `sdrk-core`, `sdrk-io` | yes |
 | `facade`, `crates/sdrk` | `sdrk` | core, backends | yes |
 | `proto`, `crates/sdrk-proto` | `sdrk-proto` | `sdrk-io` | yes |
 | `blocks`, `crates/sdrk-blocks` | `sdrk-blocks` | facade, core, proto | yes |
@@ -163,7 +163,7 @@ Additional rules:
 
 **In:**
 - the kernel `fwht` (`C32`, `CQ15`) in `sdrk_core::kernels::fwht` with `Fwht<T>`, the enum `Scaling`, Scalar, Reference (the butterfly model, D111 rule), facade delegation, contract, `docs/kernels.md` (with the full text of shared conventions §C.2);
-- SIMD paths in `sdrk-backend-simd` on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`) for both types and every scaling, bit-identical to the scalar (maintainer rule 2026-11-17, §5), and `docs/backends.md`;
+- SIMD paths in `sdrk-kernels-simd` on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`) for both types and every scaling, bit-identical to the scalar (maintainer rule 2026-11-17, §5), and `docs/backends.md`;
 - golden cases; unit, extreme and SIMD tests; suite cases;
 - `cargo measure` entries with the reference rows of §5, including FFHT in `benches/refs`;
 - CHANGELOG, decisions log;
@@ -314,7 +314,7 @@ Numbers go into `docs/performance.md`.
 - The transform is far cheaper than an FFT of the same length; the `fft` of the same length is shown as information.
 - Without blocking, a large `C32` transform makes `log2(N)` passes over `8N` bytes and is memory-bound. With blocking in L1 (for example `B` = 2048 elements = 16 KiB), `N = 65536` needs one pass for the 11 inner stages and the 5 outer stages on top (to be confirmed; a second blocking level for L2 is allowed).
 
-**SIMD plan (`sdrk-backend-simd`, new module `fwht`).** The paths are written once against `fearless_simd`, with level paths only where the portable operations are not enough (D1). Bit identity follows from §2: every lane computes the same butterfly from the same operands.
+**SIMD plan (`sdrk-kernels-simd`, new module `fwht`).** The paths are written once against `fearless_simd`, with level paths only where the portable operations are not enough (D1). Bit identity follows from §2: every lane computes the same butterfly from the same operands.
 - **Stages with `len` of at least one vector** (`C32`: 2 elements per 128-bit vector, 4 at `avx2`, 8 at `avx512`; `CQ15`: 4, 8, 16): plain lane-wise add and subtract of the vectors at `i + j` and `i + j + len`.
 - **Small stages:** in-register shuffles, fused into one radix-4 or radix-8 pass over a group of vectors. A `C32` element is a 64-bit unit (`shufpd`, `vperm2f128`, NEON `zip`/`ext`), a `CQ15` element a 32-bit unit (`pshufd`, `vrev64`, `i32x4.shuffle`).
 - **`C32`:** `add`/`sub` of `f32` lanes, never FMA. `Fixed` multiplies by `1.0/N` in the last pass. NaN outputs are compared by class (D296).
@@ -383,7 +383,7 @@ Seeds 760 … 769.
    - the description rules of M09, no storage, the struct at most 512 bytes, validation errors at `params.size` and `params.scaling`;
    - a pipeline flow equals the block;
    - `cargo xtask schema --check` and the WASM kind list include `fwht`.
-6. **SIMD** (`sdrk-backend-simd/tests/fwht.rs`, seed 769; pattern of M48 test 9). Every level that has a path equals `Scalar` bit for bit (NaN by class, D296), for both types and every scaling:
+6. **SIMD** (`sdrk-kernels-simd/tests/fwht.rs`, seed 769; pattern of M48 test 9). Every level that has a path equals `Scalar` bit for bit (NaN by class, D296), for both types and every scaling:
    - every power of two from 2 to 65536, so that every small-stage shuffle, every fused group and the cache-blocking seam (`N` below, at and above `B`) are covered;
    - the lengths 0 to 67 and 4095: the valid ones as above, the invalid ones give the same error as the scalar with the data unchanged;
    - special values: `CQ15` full scale, −32768 everywhere, the pairs `(32767, −32768)`, and the `BlockFloat` thresholds ±16383, ±16384; `C32` ±0, ±∞, NaN and subnormals;
@@ -392,7 +392,7 @@ Seeds 760 … 769.
 
 ## Acceptance
 
-R1.2 commands (`cargo xtask check` includes `cargo xtask check cycles`, D321); `python tests/golden/generate.py --check`; `cargo test -p sdrk-core --all-features`; `cargo test -p sdrk --all-features`; `cargo test -p sdrk-backend-simd --all-features`; `cargo test -p sdrk-testkit --features std`; `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo xtask schema --check`; `cargo xtask count --platform wasm32` (the `simd128` instructions of the entries of §5 and `fwht_block`); `cargo measure` (the same entries, every level with a core model, with the FFHT rows at the x86 levels).
+R1.2 commands (`cargo xtask check` includes `cargo xtask check cycles`, D321); `python tests/golden/generate.py --check`; `cargo test -p sdrk-core --all-features`; `cargo test -p sdrk --all-features`; `cargo test -p sdrk-kernels-simd --all-features`; `cargo test -p sdrk-testkit --features std`; `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo xtask schema --check`; `cargo xtask count --platform wasm32` (the `simd128` instructions of the entries of §5 and `fwht_block`); `cargo measure` (the same entries, every level with a core model, with the FFHT rows at the x86 levels).
 
 ## Deliverables checklist
 

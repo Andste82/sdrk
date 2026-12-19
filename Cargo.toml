@@ -3,7 +3,7 @@ resolver = "3"
 members = [
     "crates/sdrk-io",
     "crates/sdrk-core",
-    "crates/sdrk-backend-simd",
+    "crates/sdrk-kernels-simd",
     "crates/sdrk",
     "crates/sdrk-proto",
     "crates/sdrk-blocks",
@@ -75,7 +75,7 @@ overflow-checks = true
 # it and the vector library are optimised in the dev and test profiles as well.
 [profile.dev.package.fearless_simd]
 opt-level = 3
-[profile.dev.package.sdrk-backend-simd]
+[profile.dev.package.sdrk-kernels-simd]
 opt-level = 3
 
 [profile.test]

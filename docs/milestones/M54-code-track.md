@@ -56,7 +56,7 @@ The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] la
 | --- | --- | --- | --- |
 | `io`, `crates/sdrk-io` (lowest) | `sdrk-io` | — | yes |
 | `core`, `crates/sdrk-core` | `sdrk-core` | `sdrk-io` | yes |
-| `backend`, `crates/sdrk-backend-*` | `sdrk-backend-*` | `sdrk-core`, `sdrk-io` | yes |
+| `kernels-simd`, `crates/sdrk-kernels-simd`, `crates/sdrk-backend-*` | `sdrk-kernels-simd`, `sdrk-backend-*` | `sdrk-core`, `sdrk-io` | yes |
 | `facade`, `crates/sdrk` | `sdrk` | core, backends | yes |
 | `proto`, `crates/sdrk-proto` | `sdrk-proto` | `sdrk-io` | yes |
 | `blocks`, `crates/sdrk-blocks` | `sdrk-blocks` | facade, core, proto | yes |
@@ -159,7 +159,7 @@ Additional rules:
 
 ## Scope
 
-**In:** kernel `code_track` (`C32`) in `sdrk_core::kernels::code_track` with `CodeTrackState`, Scalar, Reference, SIMD paths in `sdrk-backend-simd` on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`; §6, *rev. 2026-11-17*), facade delegation, `backend_for`, contract, `docs/kernels.md`; golden cases; unit, lock, invariance, extreme and SIMD tests; suite cases; `cargo measure` entries; CHANGELOG, decisions log; the block `CodeTrackBlock` and the pipeline kind `code_track` (§7) with `docs/blocks.md`, `docs/pipeline.md`, `docs/timing.md`, the schema and the WASM kind list.
+**In:** kernel `code_track` (`C32`) in `sdrk_core::kernels::code_track` with `CodeTrackState`, Scalar, Reference, SIMD paths in `sdrk-kernels-simd` on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`; §6, *rev. 2026-11-17*), facade delegation, `backend_for`, contract, `docs/kernels.md`; golden cases; unit, lock, invariance, extreme and SIMD tests; suite cases; `cargo measure` entries; CHANGELOG, decisions log; the block `CodeTrackBlock` and the pipeline kind `code_track` (§7) with `docs/blocks.md`, `docs/pipeline.md`, `docs/timing.md`, the schema and the WASM kind list.
 
 **Out:** the carrier loop (that stays in `costas`, M40, placed after `code_track` as for PSK); acquisition (`code_search`, M53); the composite `dsss_demod` and the carrier-aiding input of the block (later milestone; name reserved); a second (data-aided) discriminator (backlog); the replica-resampling correlator form of GNSS-SDR (a nearest-chip replica from a code NCO; it has a dead zone from the code-phase quantisation at `samples_per_chip` 1 and at commensurate rates, so it is not used; logged). Carrier-aiding of the code position (feeding the carrier Doppler into the code rate) is in as an optional kernel input, because without it a long integration slips.
 
@@ -287,16 +287,16 @@ Seeds 740 … 749.
 6. Extremes: silence (no lock, no panic); full scale; NaN/∞ in one chip (`e = 0` in the periods whose windows contain it, then recovers; *rev. 2026-11-17*: the lock level stays finite and equals the value with those periods' updates skipped, §2); `samples_per_chip = 1` with `δ` = 0.1; `samples_per_chip = 1024` with `δ` = 0.9 (the largest storage); the largest `sf`; a code length that is not a multiple of 32.
 7. Suite cases `code_track_c32` and `extremes_m54`.
 8. **Block and kind** (`sdrk-blocks/tests/code_track_blocks.rs`, `sdrk-pipeline/tests/code_track_kinds.rs`; seeds 746, 747): the block equals the kernel bit for bit on whole buffers and in 20 chunk plans; `spread` (block) → channel → `code_track` (block) locks from `initial_code_phase` 0.3 chips off; the description rules of M09, exact storage, struct at most 512 bytes, validation errors at their parameter; a pipeline flow `code_track` → `costas` equals the blocks; `cargo xtask schema --check` and the WASM kind list include `code_track`.
-9. **SIMD** *(new 2026-11-17)* (`sdrk-backend-simd/tests/code_track.rs`, seed 749; the pattern of M48 test 9): every level equals `Scalar` bit for bit (NaN sign and payload excepted, D296: NaN lanes compared by class) on input lengths 0 to 67 and 4096 and on the special values (NaN, ±∞, ±0, full scale); the seams: period starts, calls ending at every `n mod 8`, the code period seam with a length that is not a multiple of 32, word boundaries, the history wrap, the vector tail; both code forms; `spc` 1, 2, 4 and 1024; the state after each call; the golden cases through each level.
+9. **SIMD** *(new 2026-11-17)* (`sdrk-kernels-simd/tests/code_track.rs`, seed 749; the pattern of M48 test 9): every level equals `Scalar` bit for bit (NaN sign and payload excepted, D296: NaN lanes compared by class) on input lengths 0 to 67 and 4096 and on the special values (NaN, ±∞, ±0, full scale); the seams: period starts, calls ending at every `n mod 8`, the code period seam with a length that is not a multiple of 32, word boundaries, the history wrap, the vector tail; both code forms; `spc` 1, 2, 4 and 1024; the state after each call; the golden cases through each level.
 
 ## Acceptance
 
-R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-core --all-features`; `cargo test -p sdrk --all-features`; `cargo test -p sdrk-backend-simd --all-features`; `cargo test -p sdrk-testkit --features std`; `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo xtask schema --check`; `cargo xtask check cycles`; `cargo xtask count --platform wasm32` (the `simd128` instructions of the entries of §6 and `code_track_block`); `cargo measure` (the same entries and the reference row of §6, every level with a core model).
+R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-core --all-features`; `cargo test -p sdrk --all-features`; `cargo test -p sdrk-kernels-simd --all-features`; `cargo test -p sdrk-testkit --features std`; `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo xtask schema --check`; `cargo xtask check cycles`; `cargo xtask count --platform wasm32` (the `simd128` instructions of the entries of §6 and `code_track_block`); `cargo measure` (the same entries and the reference row of §6, every level with a core model).
 
 ## Deliverables checklist
 
 - [ ] Kernel `code_track` (`C32`): `CodeTrackState` (Q32.32 position, lag accumulators and history in caller storage, `storage_len`, `lag_count`), `CodeTrackGains`, trait, Scalar, Reference, facade delegation, `backend_for` (the SIMD level)
-- [ ] SIMD paths in `sdrk-backend-simd` on every level (lag sums, per-period combination), bit-identical to the scalar (NaN sign and payload excepted, D296)
+- [ ] SIMD paths in `sdrk-kernels-simd` on every level (lag sums, per-period combination), bit-identical to the scalar (NaN sign and payload excepted, D296)
 - [ ] Contract row and section in `docs/kernels.md` (correlate-then-interpolate with the lag sums and the accepted intra-period approximation, the E−L discriminator with `1 − δ`, the loop, the reuse of the M38 formula, the `despread` identity and its `−0` exception, the GNSS-SDR citation for the discriminator, the measured discriminator slopes)
 - [ ] Golden cases (seeds 740–742, 748) and the float32 Python model with the f64 guard
 - [ ] Tests 1–9 (seeds 740–749); suite cases

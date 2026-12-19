@@ -502,7 +502,7 @@ mod tests {
 
     /// The `CQ15` matrix and the saturating chains equal the clamp of the exact `i32` sum for
     /// every `d` and every 97th `s` plus the corners (the exhaustive sweep of all 2^32 pairs is
-    /// `crates/sdrk-backend-simd/tests/stereo_matrix_sweep.rs`).
+    /// `crates/sdrk-kernels-simd/tests/stereo_matrix_sweep.rs`).
     #[test]
     fn the_saturating_chain_equals_the_clamp_of_the_exact_sum() {
         let corners = [i16::MIN, i16::MIN + 1, -1, 0, 1, i16::MAX - 1, i16::MAX];

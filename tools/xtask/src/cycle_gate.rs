@@ -4954,7 +4954,7 @@ mod tests {
     #[test]
     fn the_scalar_entries_have_no_simd_backend() {
         let root = &crate::repo_root();
-        let mut dirs = vec![root.join("crates/sdrk-backend-simd/src")];
+        let mut dirs = vec![root.join("crates/sdrk-kernels-simd/src")];
         let mut text = String::new();
         while let Some(dir) = dirs.pop() {
             for e in std::fs::read_dir(&dir).unwrap() {

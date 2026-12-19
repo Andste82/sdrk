@@ -73,7 +73,7 @@ fn main() {
                 .collect();
             print(&json!({
                 "kernel": name,
-                "level": sdrk_backend_simd::level_name(),
+                "level": sdrk_kernels_simd::level_name(),
                 "impls": impls,
                 "volk_functions": kernel.volk_functions(),
             }));

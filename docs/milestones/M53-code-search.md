@@ -12,7 +12,7 @@
 >
 >    The GLRT is normalised by the code energy `E_c` (`L` for a binary code); it replaces `2·K·S_max/P_in`, whose scaling did not match the normalised M07 inverse (§1). The golden case `doppler_511_2x` already used `K = 2048`, which contradicted the old block rule. All cases now follow one rule (§4).
 > 2. **Doppler by bin shift.** A Doppler of `m·fs/K` is an exact circular shift of `FFT_K{x}` by `m` bins. A dwell therefore needs one forward FFT (after one wipe-off by `f_center`, only when it is not 0). Each bin then needs only the product with a shifted index, one inverse FFT and the grid update: `1 + D` FFTs per dwell instead of `2·D`. The Doppler step is `step_bins · fs/K`, an integer multiple of `fs/K` (§1, §2, §6). The wipe-off phase is no longer referenced to the absolute dwell start: a constant phase per bin and dwell cancels in `|R|²` (§1).
-> 3. **SIMD in scope** (shared conventions §D and §D.3, maintainer rule 2026-11-17). `sdrk-backend-simd` gets a path on every level: the scalar's driver compiled at the level, with the backend `fft` and `rotate` of that level, as for `channelize` (D918). The spectral product, the grid update, the row maxima and sums and `P_in` follow fixed formulas and orders, so they give the scalar bits on every level. `backend_for` reports the SIMD level. The old sentence "`backend_for` reports `fallback` (the backend FFT is used inside)" was impossible under R2 (the `Scalar` in `sdrk-core` cannot call a backend) and is removed (§3, §5, test 7).
+> 3. **SIMD in scope** (shared conventions §D and §D.3, maintainer rule 2026-11-17). `sdrk-kernels-simd` gets a path on every level: the scalar's driver compiled at the level, with the backend `fft` and `rotate` of that level, as for `channelize` (D918). The spectral product, the grid update, the row maxima and sums and `P_in` follow fixed formulas and orders, so they give the scalar bits on every level. `backend_for` reports the SIMD level. The old sentence "`backend_for` reports `fallback` (the backend FFT is used inside)" was impossible under R2 (the `Scalar` in `sdrk-core` cannot call a backend) and is removed (§3, §5, test 7).
 > 4. **Code format** (shared conventions §B, introduced in M51). The constructor takes a `Code<'_, C32>` and builds the code spectrum once with the `Scalar` FFT. The block generates its PRBS with `Prbs::fill_words`. The Depends line is now M07 and M51. M50 is removed from it: this kernel computes its own circular correlation and does not call `xcorr_fft` (Order, §2, §6).
 > 5. **Smaller grid and a grid-less single dwell.** The grid holds `D·L` cells (the valid lags only) instead of `D·K`. Without grid storage, a call is a self-contained single-dwell search that keeps only the running maximum and the sums (§2). The block uses this mode for `dwells = 1`.
 > 6. **Corrections and precisions:**
@@ -68,7 +68,7 @@ The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] la
 | --- | --- | --- | --- |
 | `io`, `crates/sdrk-io` (lowest) | `sdrk-io` | — | yes |
 | `core`, `crates/sdrk-core` | `sdrk-core` | `sdrk-io` | yes |
-| `backend`, `crates/sdrk-backend-*` | `sdrk-backend-*` | `sdrk-core`, `sdrk-io` | yes |
+| `kernels-simd`, `crates/sdrk-kernels-simd`, `crates/sdrk-backend-*` | `sdrk-kernels-simd`, `sdrk-backend-*` | `sdrk-core`, `sdrk-io` | yes |
 | `facade`, `crates/sdrk` | `sdrk` | core, backends | yes |
 | `proto`, `crates/sdrk-proto` | `sdrk-proto` | `sdrk-io` | yes |
 | `blocks`, `crates/sdrk-blocks` | `sdrk-blocks` | facade, core, proto | yes |
@@ -172,7 +172,7 @@ Additional rules:
 ## Scope
 
 **In:**
-- The kernel `code_search` (`C32`) in `sdrk_core::kernels::acquire`, with `CodeSearchState`, Scalar, Reference, the SIMD paths in `sdrk-backend-simd` on every level (shared conventions §D, §D.3), facade delegation, the contract and `docs/kernels.md`.
+- The kernel `code_search` (`C32`) in `sdrk_core::kernels::acquire`, with `CodeSearchState`, Scalar, Reference, the SIMD paths in `sdrk-kernels-simd` on every level (shared conventions §D, §D.3), facade delegation, the contract and `docs/kernels.md`.
 - Golden cases; unit, statistic, SIMD and extreme tests; suite cases.
 - `cargo measure` and, for `simd128`, `cargo xtask count --platform wasm32`; CHANGELOG and decisions log.
 - The block `CodeSearchBlock` and the pipeline kind `code_search` (§6), with `docs/blocks.md`, `docs/pipeline.md`, `docs/timing.md`, the schema and the WASM kind list.
@@ -332,7 +332,7 @@ Each SIMD entry is compared with its `_scalar` entry (D321) on every level. Reco
 - **Comparison with the old method:** in the `5·N·log2 N` model, the new dwell is about 1.15× the work of the old one, for a dwell twice as long. The double block without the bin shift would run 42 FFTs of 2048 points, about 2.2× the old work (the review's figure).
 - **Per input sample:** about `(D + 1) · 2.5 · log2 K + D · (4 + 2·L/K)` multiply-accumulates, ≈ 710 at `K = 2048`, `D = 21` (the pipeline cost unit, §6).
 
-**SIMD plan (`sdrk-backend-simd`, shared conventions §D.3).** SIMD follows the shared conventions §D (maintainer rule 2026-11-17): every lane-parallel part of the kernel gets a path on every level in this milestone, bit-identical to the scalar through the fixed element-wise formula or reduction order of the contract; D321 is a quality gate (a slower path is improved, not removed; a level is never switched to the scalar, rule 29 of [rules.md](../rules.md#8-the-simd-paths-kernel-at-a-level); if a real SIMD form cannot beat its scalar after an honest attempt, the best real form stays with a `cycle_waiver` and an open item, rule 30); cycles per sample with `cargo measure` against the scalar and the fair reference (D32), unfair rows marked. For this tolerance composition, bit identity with the scalar holds for the fixed-formula parts; the composed `fft` is tolerance at some levels, so the whole kernel is bit-identical per backend and level and within the SNR floor against the reference (§3, shared conventions §D.3). The paths are on every level: `sse2`, `sse4.2`, `avx2`, `avx512`, `neon` and `simd128`.
+**SIMD plan (`sdrk-kernels-simd`, shared conventions §D.3).** SIMD follows the shared conventions §D (maintainer rule 2026-11-17): every lane-parallel part of the kernel gets a path on every level in this milestone, bit-identical to the scalar through the fixed element-wise formula or reduction order of the contract; D321 is a quality gate (a slower path is improved, not removed; a level is never switched to the scalar, rule 29 of [rules.md](../rules.md#8-the-simd-paths-kernel-at-a-level); if a real SIMD form cannot beat its scalar after an honest attempt, the best real form stays with a `cycle_waiver` and an open item, rule 30); cycles per sample with `cargo measure` against the scalar and the fair reference (D32), unfair rows marked. For this tolerance composition, bit identity with the scalar holds for the fixed-formula parts; the composed `fft` is tolerance at some levels, so the whole kernel is bit-identical per backend and level and within the SNR floor against the reference (§3, shared conventions §D.3). The paths are on every level: `sse2`, `sse4.2`, `avx2`, `avx512`, `neon` and `simd128`.
 - **Driver:** the scalar driver (`code_search_with`) compiled at the dispatched level, calling the backend `C32` `fft` (forward and inverse) and the backend `rotate` at that level, as `channelize` does (D918).
 - **Shifted spectral product:** the two runs of `X` times `C`, with the fixed formula of step 3 (no FMA on any level).
 - **Grid update and row reductions:** one pass over `R_d[0 … L − 1]` computes `re·re + im·im` (no FMA) and the grid update. In the same pass it finds the row maximum, with the index carried per lane and the lanes reduced by value and then lower index (the tie rule of §1), and it forms the row sum in f64 lanes in the eight-partial order (`cvtps2pd`, `vcvt_f64_f32`, `f64x2.promote_low_f32x4`).
@@ -395,7 +395,7 @@ Seeds 730 … 739.
    - **Parameter mapping:** `doppler_step_hz` maps to `step_bins` (a request below one bin, at one bin, and between two multiples), and `D` is odd and centred. With `dwells = 1` the block runs without a grid, and its storage holds none.
    - **Block rules:** the description rules of M09, exact storage, a struct of at most 512 bytes, and validation errors at their parameter (`samples_per_chip`, `doppler_max_hz`, `doppler_step_hz`).
    - **Pipeline:** a pipeline flow with a packets output equals the block. `cargo xtask schema --check` and the WASM kind list include `code_search`.
-7. **SIMD** (`sdrk-backend-simd/tests/code_search.rs`, seed 737; shared conventions §D.1, item 6):
+7. **SIMD** (`sdrk-kernels-simd/tests/code_search.rs`, seed 737; shared conventions §D.1, item 6):
    - **Helpers:** on every level of the build, the element-wise helpers and reductions equal the scalar helpers bit for bit. These are the shifted spectral product (`m_d` negative, 0 and positive, and at the wrap), the grid update with the row maximum and row sum, and the `P_in` sum. They are checked on lengths 0 to 67 and 4096 and on special values (NaN, ±∞, −0, subnormals, equal maxima in different lanes for the tie rule); NaN lanes are compared by class (D296), every other lane by `to_bits()`.
    - **Whole kernel:** against `Scalar` and `Reference` within the 90 dB floor with exact indices, on the golden cases and on random cases (`L` from 1 to 1023, `D` from 1 to 41, `step_bins` 1 to 3, `f_center` 0 and not 0).
    - **Determinism:** two runs give `==` results, and the block's packets give `==` results in 20 chunk plans. `P_in` and the dwell count equal the scalar bit for bit after every call.
@@ -405,7 +405,7 @@ Seeds 730 … 739.
 
 - The R1.2 commands.
 - `python tests/golden/generate.py --check`.
-- `cargo test -p sdrk-core --all-features`, `cargo test -p sdrk --all-features`, `cargo test -p sdrk-backend-simd --all-features`, `cargo test -p sdrk-testkit --features std`, `cargo test -p sdrk-blocks --all-features` and `cargo test -p sdrk-pipeline --all-features`.
+- `cargo test -p sdrk-core --all-features`, `cargo test -p sdrk --all-features`, `cargo test -p sdrk-kernels-simd --all-features`, `cargo test -p sdrk-testkit --features std`, `cargo test -p sdrk-blocks --all-features` and `cargo test -p sdrk-pipeline --all-features`.
 - `cargo xtask schema --check`.
 - `cargo xtask count --platform wasm32`: the `simd128` instructions of the entries of §5 and `code_search_block`.
 - `cargo measure`: the same entries and their `_scalar` entries, on every level with a core model.
@@ -414,7 +414,7 @@ Seeds 730 … 739.
 ## Deliverables checklist
 
 - [ ] Kernel `code_search` (`C32`): `CodeSearchState` (grid and grid-less mode), `CodeSearchResult`, trait, Scalar (double block, bin shift), Reference (explicit wipe-off), facade delegation, `backend_for`
-- [ ] SIMD paths in `sdrk-backend-simd` on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`): the driver with the backend `fft` and `rotate` of the level, the fixed-formula product, grid update and reductions (shared conventions §D.3)
+- [ ] SIMD paths in `sdrk-kernels-simd` on every level (`sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`): the driver with the backend `fft` and `rotate` of the level, the fixed-formula product, grid update and reductions (shared conventions §D.3)
 - [ ] Contract row and section in `docs/kernels.md` (the double block and the valid lags, the bin shift, both statistics and their normalisation, the guard window, the tie and NaN rules, the summation orders, the Doppler grid, the GNSS-SDR cross-check)
 - [ ] Golden cases (seeds 730–732, 736) and the Python model
 - [ ] Tests 1–7 (seeds 730–737); suite cases

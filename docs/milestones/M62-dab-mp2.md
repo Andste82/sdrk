@@ -43,7 +43,7 @@ The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] la
 | --- | --- | --- | --- |
 | `io`, `crates/sdrk-io` (lowest) | `sdrk-io` | — | yes |
 | `core`, `crates/sdrk-core` | `sdrk-core` | `sdrk-io` | yes |
-| `backend`, `crates/sdrk-backend-*` | `sdrk-backend-*` | `sdrk-core`, `sdrk-io` | yes |
+| `kernels-simd`, `crates/sdrk-kernels-simd`, `crates/sdrk-backend-*` | `sdrk-kernels-simd`, `sdrk-backend-*` | `sdrk-core`, `sdrk-io` | yes |
 | `facade`, `crates/sdrk` | `sdrk` | core, backends | yes |
 | `proto`, `crates/sdrk-proto` | `sdrk-proto` | `sdrk-io` | yes |
 | `blocks`, `crates/sdrk-blocks` | `sdrk-blocks` | facade, core, proto | yes |
@@ -213,7 +213,7 @@ Seeds 970 … 979.
 
 ## Acceptance
 
-R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-core --all-features`; `cargo test -p sdrk-backend-simd --all-features`; `cargo test -p sdrk-proto --all-features`; `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo xtask schema --check`; `cargo xtask check`; `cargo measure` for `mpa_synthesis` (with `_scalar`) and the block entry `dab_decode` at 128 kbit/s. By hand: a real MP2 service (where one is receivable) is audible and its dynamic label shown.
+R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-core --all-features`; `cargo test -p sdrk-kernels-simd --all-features`; `cargo test -p sdrk-proto --all-features`; `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo xtask schema --check`; `cargo xtask check`; `cargo measure` for `mpa_synthesis` (with `_scalar`) and the block entry `dab_decode` at 128 kbit/s. By hand: a real MP2 service (where one is receivable) is audible and its dynamic label shown.
 
 ## Deliverables checklist
 

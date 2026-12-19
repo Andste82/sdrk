@@ -1389,20 +1389,9 @@ checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 name = "sdrk"
 version = "0.1.0"
 dependencies = [
- "sdrk-backend-simd",
  "sdrk-core",
  "sdrk-io",
-]
-
-[[package]]
-name = "sdrk-backend-simd"
-version = "0.1.0"
-dependencies = [
- "bytemuck",
- "fearless_simd",
- "libm",
- "sdrk-core",
- "sdrk-io",
+ "sdrk-kernels-simd",
 ]
 
 [[package]]
@@ -1464,6 +1453,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdrk-kernels-simd"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "fearless_simd",
+ "libm",
+ "sdrk-core",
+ "sdrk-io",
+]
+
+[[package]]
 name = "sdrk-pipeline"
 version = "0.1.0"
 dependencies = [
@@ -1473,11 +1473,11 @@ dependencies = [
  "proptest",
  "schemars",
  "sdrk",
- "sdrk-backend-simd",
  "sdrk-blocks",
  "sdrk-core",
  "sdrk-io",
  "sdrk-io-files",
+ "sdrk-kernels-simd",
  "sdrk-proto",
  "sdrk-testkit",
  "serde",
@@ -1520,10 +1520,10 @@ dependencies = [
  "num-complex",
  "proptest",
  "sdrk",
- "sdrk-backend-simd",
  "sdrk-blocks",
  "sdrk-core",
  "sdrk-io",
+ "sdrk-kernels-simd",
  "sdrk-proto",
  "serde",
  "serde_json",

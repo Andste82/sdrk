@@ -75,7 +75,7 @@ const MOD_SYMBOLS: usize = 700;
 const VECTOR_SYMBOLS: usize = 128;
 
 fn level() -> &'static str {
-    baseline::level(sdrk_backend_simd::level_name())
+    baseline::level(sdrk_kernels_simd::level_name())
 }
 
 fn table(name: &str) -> Baseline {

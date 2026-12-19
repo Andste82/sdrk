@@ -71,7 +71,7 @@ use crate::Scalar as Fast;
         all(target_arch = "wasm32", target_feature = "simd128")
     )
 ))]
-use sdrk_backend_simd::Simd as Fast;
+use sdrk_kernels_simd::Simd as Fast;
 
 crate::delegate! {
     Scale<C32>::scale(&self, input: &[C32], output: &mut [C32], gain: f32) -> Result<()> => Fast;

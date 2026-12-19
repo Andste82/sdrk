@@ -177,7 +177,7 @@ fn run_node(kind: &str, params: &Map<String, Value>, bits: &[f32], stream: u64) 
 
 #[test]
 fn the_modulators_of_the_flows_give_the_output_of_m44_1() {
-    let level = baseline::level(sdrk_backend_simd::level_name());
+    let level = baseline::level(sdrk_kernels_simd::level_name());
     let psk = Baseline::load("m44_1", "psk_mod", level).unwrap();
     let qam = Baseline::load("m44_1", "qam_mod", level).unwrap();
     for (i, ext) in exts().iter().enumerate() {

@@ -31,7 +31,7 @@ sdrk-core = { path = "../../crates/sdrk-core", features = ["reference", "std"] }
 sdrk-io = { path = "../../crates/sdrk-io" }
 # The halfband taps of the M23 workloads (`halfband_taps`).
 sdrk-blocks = { path = "../../crates/sdrk-blocks" }
-sdrk-backend-simd = { path = "../../crates/sdrk-backend-simd" }
+sdrk-kernels-simd = { path = "../../crates/sdrk-kernels-simd" }
 # The CRCs and the frame decoder of M37 (no backends: `ours` and `scalar` are the same code).
 sdrk-proto = { path = "../../crates/sdrk-proto" }
 rustfft = "6.4"

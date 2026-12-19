@@ -299,7 +299,7 @@ jobs:
         with:
           cache-key: x64-linux-fixed-${{ matrix.cpu }}
       - name: Backend and facade with the static tables
-        run: cargo test -p sdrk-backend-simd -p sdrk --features sdrk/fft-tables,sdrk/nco-tables
+        run: cargo test -p sdrk-backend-simd -p sdrk
       - name: Backend without its static tables (its own default build)
         # Without `-p sdrk` the facade does not switch the tables on.
         if: matrix.notables
@@ -553,7 +553,7 @@ jobs:
         with:
           cache-key: arm64-linux-fixed
       - name: Backend and facade with the static tables (no std, level fixed)
-        run: cargo test -p sdrk-backend-simd -p sdrk --features sdrk/fft-tables,sdrk/nco-tables
+        run: cargo test -p sdrk-backend-simd -p sdrk
       - name: Backend without its static tables (its own default build)
         run: cargo test -p sdrk-backend-simd
 

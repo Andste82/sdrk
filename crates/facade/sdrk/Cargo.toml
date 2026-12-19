@@ -29,12 +29,6 @@ std = ["sdrk-core/std", "sdrk-backend-simd?/std"]
 # Relaxed SIMD multiply-add in the C32 kernels on wasm32 with the target feature
 # `relaxed-simd`; a no-op elsewhere.
 relaxed-simd = ["sdrk-backend-simd?/relaxed-simd"]
-# The static twiddle tables of the C32 FFT (on by default on every target that builds the
-# backend: x86-64, AArch64 and wasm32).
-fft-tables = ["sdrk-backend-simd?/fft-tables"]
-# The static NCO interpolation tables (on by default on every target that builds the backend:
-# x86-64, AArch64 and wasm32).
-nco-tables = ["sdrk-backend-simd?/nco-tables"]
 
 [lints]
 workspace = true

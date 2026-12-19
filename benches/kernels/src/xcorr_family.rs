@@ -10,7 +10,7 @@
 //!
 //! A call takes the whole transform blocks that fit the layout's samples (10 blocks, 3860
 //! samples, at `N` 512; one block, 3074 samples, at `N` 4096; the sample counts of the entries in
-//! `xtask/src/count.rs`), so every call consumes its whole input; the state is carried across
+//! `tools/xtask/src/count.rs`), so every call consumes its whole input; the state is carried across
 //! the calls. The scalar entries are the pairs of the D321 cycle gate.
 //!
 //! The reference (M50 §5, D32): liquid's `fftfilt_cccf` (`benches/refs/liquid-fftfilt.c`) does

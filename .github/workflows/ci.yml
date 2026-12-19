@@ -83,9 +83,9 @@ jobs:
           docs_only=true
           if grep -vE '\.md$' changed.txt | grep -q . || has "$tested_md"; then docs_only=false; fi
           code_or_ci='^(\.github/|Cargo\.lock$|rust-toolchain\.toml$|deny\.toml$)'
-          run_bench=false; has "^(crates/(core|backends|facade)/|benches/|xtask/)" && run_bench=true; has "$code_or_ci" && run_bench=true
+          run_bench=false; has "^(crates/(sdrk-device|sdrk-core|sdrk-backend-simd|sdrk)/|benches/|tools/xtask/)" && run_bench=true; has "$code_or_ci" && run_bench=true
           run_golden=false; has '^tests/golden/' && run_golden=true; has '^\.github/' && run_golden=true
-          run_selfcheck=false; has '^(xtask/|targets/|\.github/)' && run_selfcheck=true
+          run_selfcheck=false; has '^(tools/xtask/|targets/|\.github/)' && run_selfcheck=true
           {
             echo "scope=pr"
             echo "docs_only=$docs_only"

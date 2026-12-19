@@ -16,7 +16,7 @@ layer = "app"
 [workspace]
 
 [dependencies]
-sdrk-testkit = { path = "../../crates/testing/sdrk-testkit" }
+sdrk-testkit = { path = "../../crates/sdrk-testkit" }
 
 [features]
 # Run every case (the default is the quick tier).

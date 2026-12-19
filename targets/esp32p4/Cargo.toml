@@ -17,8 +17,8 @@ layer = "app"
 
 [dependencies]
 sdrk-target-common = { path = "../common" }
-sdrk-testkit = { path = "../../crates/testing/sdrk-testkit" }
-sdrk-blocks = { path = "../../crates/blocks/sdrk-blocks" }
+sdrk-testkit = { path = "../../crates/sdrk-testkit" }
+sdrk-blocks = { path = "../../crates/sdrk-blocks" }
 
 esp-hal = { version = "=1.2.2", features = ["esp32p4"] }
 esp-println = { version = "=0.18.0", default-features = false, features = ["esp32p4", "uart"] }

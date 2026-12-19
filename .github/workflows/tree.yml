@@ -636,7 +636,7 @@ jobs:
       - name: wasm-bindgen version the crate pins
         id: bindgen
         shell: bash
-        run: echo "version=$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' bindings/wasm/Cargo.toml)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' crates/sdrk-wasm/Cargo.toml)" >> "$GITHUB_OUTPUT"
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
@@ -681,7 +681,7 @@ jobs:
           WASM_BINDGEN_TEST_TIMEOUT: 120
         run: cargo xtask wasm-test --env firefox --variant all
       - name: JavaScript tests on the packed tarball
-        run: node --test "bindings/wasm/js-tests/*.test.mjs"
+        run: node --test "crates/sdrk-wasm/js-tests/*.test.mjs"
 
   build_wasm_pkg:
     # R1.3: the package builds on every host; the browsers run on Linux x86-64 (test_wasm_web).
@@ -707,7 +707,7 @@ jobs:
       - name: wasm-bindgen version the crate pins
         id: bindgen
         shell: bash
-        run: echo "version=$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' bindings/wasm/Cargo.toml)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' crates/sdrk-wasm/Cargo.toml)" >> "$GITHUB_OUTPUT"
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
@@ -1076,7 +1076,7 @@ jobs:
       - name: Install cargo-fuzz
         run: cargo install cargo-fuzz --locked
       - name: Fuzz from_json, validate and build for five minutes
-        working-directory: crates/pipeline/sdrk-pipeline
+        working-directory: crates/sdrk-pipeline
         run: cargo +nightly fuzz run pipeline_json -- -max_total_time=300
 
   soak:

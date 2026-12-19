@@ -48,25 +48,25 @@ These rules apply to every line of code in this repository. They are repeated in
 
 ### R2 — Layers and dependencies
 
-The folder of a crate is its layer. A crate may depend only on crates in **lower** layers (or, for the testkit, on any library layer). `cargo xtask check` enforces this by reading `cargo metadata` and the crate paths.
+The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] layer`). A crate may depend only on crates in **lower** layers (or, for the testkit, on any library layer). `cargo xtask check` enforces this by reading `cargo metadata`.
 
-| Layer (folder) | Crates | May depend on (workspace crates) | `no_std`, no heap |
+| Layer, folder | Crates | May depend on (workspace crates) | `no_std`, no heap |
 | --- | --- | --- | --- |
-| `crates/core` (lowest) | `sdrk-device` | — | yes |
-| `crates/core` | `sdrk-core` | `sdrk-device` | yes |
-| `crates/backends` | `sdrk-backend-*` | `sdrk-core`, `sdrk-device` | yes |
-| `crates/facade` | `sdrk` | core, backends | yes |
-| `crates/proto` | `sdrk-proto` | `sdrk-device` | yes |
-| `crates/blocks` | `sdrk-blocks` | facade, core, proto | yes |
-| `crates/pipeline` | `sdrk-pipeline` | blocks, proto, facade, core | no (std/alloc allowed) |
-| `crates/io` | `sdrk-io` | core (types only) | no |
-| `crates/testing` | `sdrk-testkit` | any library crate above | `no_std` by default; feature `std` adds file I/O and proptest helpers |
-| `bindings/*`, `examples/*`, `targets/*`, `benches/*`, `xtask` | — | anything | no |
+| `device`, `crates/sdrk-device` (lowest) | `sdrk-device` | — | yes |
+| `core`, `crates/sdrk-core` | `sdrk-core` | `sdrk-device` | yes |
+| `backend`, `crates/sdrk-backend-*` | `sdrk-backend-*` | `sdrk-core`, `sdrk-device` | yes |
+| `facade`, `crates/sdrk` | `sdrk` | core, backends | yes |
+| `proto`, `crates/sdrk-proto` | `sdrk-proto` | `sdrk-device` | yes |
+| `blocks`, `crates/sdrk-blocks` | `sdrk-blocks` | facade, core, proto | yes |
+| `pipeline`, `crates/sdrk-pipeline` | `sdrk-pipeline` | blocks, proto, facade, core | no (std/alloc allowed) |
+| `io`, `crates/sdrk-io` | `sdrk-io` | core (types only) | no |
+| `testing`, `crates/sdrk-testkit` | `sdrk-testkit` | any library crate above | `no_std` by default; feature `std` adds file I/O and proptest helpers |
+| `app`: `crates/sdrk-wasm`, `examples/*`, `targets/*`, `benches/*`, `tools/xtask` | — | anything | no |
 
 Additional rules:
-- Within `crates/core` the rank is by crate name: `sdrk-device` (rank 0) < `sdrk-core` (rank 1); `sdrk-core → sdrk-device` is allowed, the reverse is not. All other layers are one rank per folder.
+- The layer `device` is below the layer `core`: `sdrk-core → sdrk-device` is allowed, the reverse is not. Every other layer is one rank of the table.
 - Backends never depend on each other. Only the facade `sdrk` knows the backends.
-- `sdrk-proto` (from M37 on) holds protocol logic without signal processing (bit and byte framing, checksums, packet types); it depends on `sdrk-device` only, and nothing below `crates/blocks` depends on it.
+- `sdrk-proto` (from M37 on) holds protocol logic without signal processing (bit and byte framing, checksums, packet types); it depends on `sdrk-device` only, and nothing below `sdrk-blocks` depends on it.
 - Only `sdrk-testkit` and test code use the `reference` feature of `sdrk-core`.
 - External crates allowed in heap-free crates: `num-complex` (default-features = false, features = ["bytemuck"]), `libm`, `bytemuck`, `heapless`, `fearless_simd` (backends only). Anything else needs a line in `docs/decisions-log.md` and must pass `cargo deny`.
 
@@ -142,7 +142,7 @@ Additional rules:
 4. Rust tests load cases with `sdrk_testkit::golden::load("<kernel>", "<case>")` (feature `std`). Tolerances live in the case JSON, not in Rust code.
 5. Signal metric used everywhere: `SNR_dB = 10·log10( Σ|ref|² / Σ|ref − out|² )` over samples `skip..len` (`skip` stored per case; `+∞` when the error is zero). Bit-exact comparisons use `==` on raw bits. Tolerance classes (M04): `bit_exact`, `tolerance` (minimum SNR), `max_abs_err` (largest absolute error, optionally only where the reference is above a level).
 6. Each case (JSON + all its `.bin` arrays) stays at or below 512 KiB; all vectors together at or below 32 MiB. Prefer N ≤ 4096 samples; use longer inputs only when the kernel needs them (long filters, decimation).
-7. Tests that use `sdrk-testkit` live in integration tests (`<crate>/tests/*.rs`) or in `crates/testing/sdrk-testkit/tests/`, never in `#[cfg(test)]` unit modules of a crate the testkit itself depends on (a dev-dependency cycle would compile two copies of that crate and produce confusing trait errors).
+7. Tests that use `sdrk-testkit` live in integration tests (`<crate>/tests/*.rs`) or in `crates/sdrk-testkit/tests/`, never in `#[cfg(test)]` unit modules of a crate the testkit itself depends on (a dev-dependency cycle would compile two copies of that crate and produce confusing trait errors).
 
 ### R9 — Definition of done (every milestone)
 
@@ -160,7 +160,7 @@ Additional rules:
 - the public kind `sync_detect` with the domains `crc` and `sync_word` over bytes (§2); the domains `samples`, `soft_bits` and `phase_steps` of the backlog stay there;
 - the kind `packet_split` (§3);
 - the composite `dab_plus_decode` (§3) and the AudioSpecificConfig (§4);
-- the codec `aac` of `audio_decode` as a **codec hook** in `sdrk-pipeline` (a trait an application registers) and the binding crate `bindings/fdk-aac` that implements it with FDK AAC (§5);
+- the codec `aac` of `audio_decode` as a **codec hook** in `sdrk-pipeline` (a trait an application registers) and the binding crate `crates/sdrk-fdk-aac` that implements it with FDK AAC (§5);
 - PAD from the data stream element of the access units into `pad_decode` (M62);
 - the flow `dab_receiver` extended to DAB+ services;
 - golden cases, tests, docs, schema, WASM kind list, CHANGELOG, decisions log.
@@ -193,7 +193,7 @@ Built from the superframe header (ISO/IEC 14496-3 §1.6.2.1, TS 102 563): audio 
 ### 5. Codec `aac`: hook and FDK binding
 
 - `sdrk-pipeline` gets a trait `AudioCodec` (std): `configure(asc: &[u8])`, `decode(au: &[u8], out: &mut [C32]) -> Result<usize>`, `conceal(out)`; `audio_decode` with `codec: aac` calls the codec registered for the name `aac` on the pipeline builder; without one the flow is rejected (`codec_missing`).
-- `bindings/fdk-aac` (layer `bindings/*`: may depend on anything, R2) implements it with FDK AAC (raw transport with the ASC, 960-sample frames, SBR and PS on). The crate is optional and not a default member of the workspace build; `cargo deny` gets an exception for the FDK licence (decision 1).
+- `crates/sdrk-fdk-aac` (layer `app`: may depend on anything, R2) implements it with FDK AAC (raw transport with the ASC, 960-sample frames, SBR and PS on). The crate is optional and not a default member of the workspace build; `cargo deny` gets an exception for the FDK licence (decision 1).
 - No SIMD or golden vectors for the codec (foreign code); the tests check the integration (§Tests 4, 5).
 
 ### 6. Error handling and concealment
@@ -216,21 +216,21 @@ Seeds 980 … 989.
 2. **Reed-Solomon** (seed 982): every pattern of up to t errors (and 2t erasures) corrected on 10^4 random words per preset; t + 1 errors detected or miscorrected at the rate theory allows (recorded); the word unchanged on failure.
 3. **Superframe** (seed 983): `sync_detect` locks within 2 superframes on every alignment; `packet_split` gives the AUs of the model; a corrupted AU is flagged, its neighbours pass.
 4. **End to end with a codec stub** (seed 984): `FrameSource` with a DAB+ service whose AUs are known bytes → `dab_receiver` with a test codec that records the AUs and the ASC: they equal the sent ones after the interleaver fill; a header change gives a new ASC at the right superframe.
-5. **FDK integration** (`bindings/fdk-aac/tests`, seed 985, not in the default CI run): AUs of a reference HE-AAC v2 960 stream (encoded with FDK in the test from a generated signal) decode to PCM whose spectrum matches the source (SNR above a recorded limit); mono, stereo and PS cases.
+5. **FDK integration** (`crates/sdrk-fdk-aac/tests`, seed 985, not in the default CI run): AUs of a reference HE-AAC v2 960 stream (encoded with FDK in the test from a generated signal) decode to PCM whose spectrum matches the source (SNR above a recorded limit); mono, stereo and PS cases.
 6. **Noise** (seed 986): Es/N0 6 to 12 dB: RS corrections and AU CRC failures recorded; at 10 dB at most 1 % failed AUs.
 7. **Chunk invariance** (seed 987), **kinds and flow** (seeds 988, 989).
 8. **A real DAB+ service** (by hand, `#[ignore]`): a German multiplex is audible; AU CRC OK rate and RS corrections recorded in the decisions log.
 
 ## Acceptance
 
-R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-proto --all-features`; `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo xtask schema --check`; `cargo xtask check`; `cargo deny check`; `cargo measure` for `rs_decode_120_110` (per codeword) and the block entry `dab_plus_decode` at 96 kbit/s. Test 5 runs in a separate CI job that builds `bindings/fdk-aac`; test 8 by hand.
+R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-proto --all-features`; `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo xtask schema --check`; `cargo xtask check`; `cargo deny check`; `cargo measure` for `rs_decode_120_110` (per codeword) and the block entry `dab_plus_decode` at 96 kbit/s. Test 5 runs in a separate CI job that builds `crates/sdrk-fdk-aac`; test 8 by hand.
 
 ## Deliverables checklist
 
 - [ ] `sdrk_proto::fec::ReedSolomon` with presets; kinds `rs_decode`, `rs_encode`
 - [ ] Public kind `sync_detect` (domains `crc`, `sync_word`); `docs/blocks.md` (the reserved name becomes an entry; the other domains stay in the backlog)
 - [ ] Kind `packet_split`; composite `dab_plus_decode`; the ASC builder
-- [ ] `AudioCodec` hook and `codec: aac` of `audio_decode`; crate `bindings/fdk-aac`; `deny.toml` exception with its reason
+- [ ] `AudioCodec` hook and `codec: aac` of `audio_decode`; crate `crates/sdrk-fdk-aac`; `deny.toml` exception with its reason
 - [ ] `pad_decode` fed from the AU data stream element
 - [ ] Flow `dab_receiver` for DAB+ services
 - [ ] Golden cases (seeds 980, 981), tests 1 to 7; tests 5 and 8 as described

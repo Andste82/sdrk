@@ -316,6 +316,28 @@ The last full measurement before round O18 (run 50427149231, head `d8b1591e`) ga
 
 The facade `sdrk` has no features `fft-tables` and `nco-tables` any more (D4064, amends D13, D3773 and D4000); it enables the backend features of the same names through its target-specific dependency, as before. The CI jobs `test_x64_linux_fixed_arch` and `test_arm64_linux_fixed_arch` run `cargo test -p sdrk-backend-simd -p sdrk` without the flag; `docs/backends.md`, `docs/testing.md` and `CHANGELOG.md` follow; `docs/kernels.md` and `docs/wasm.md` name only the backend features and stay. Bit-exact by construction: `cargo tree -e features -i sdrk-backend-simd` resolves the same features of the backend before and after for `sdrk` on x86-64, AArch64, wasm32 and `thumbv7em-none-eabihf`, for the workspace and for the wasm package (`bindings/wasm`), so every target, the wasm modules of `cargo xtask wasm-pkg` included, builds the same code.
 
+### Step 4: the flat folders (2026-12-19)
+
+The maintainer's order of 2026-12-19, verbatim "ja, Schritt 4 und 5 starten". Pure moves with `git mv`, no package renamed, no layer value changed, no code changed but paths:
+
+| Today | New |
+| --- | --- |
+| `crates/core/sdrk-device` | `crates/sdrk-device` |
+| `crates/core/sdrk-core` | `crates/sdrk-core` |
+| `crates/backends/sdrk-backend-simd` | `crates/sdrk-backend-simd` |
+| `crates/facade/sdrk` | `crates/sdrk` |
+| `crates/proto/sdrk-proto` | `crates/sdrk-proto` |
+| `crates/blocks/sdrk-blocks` | `crates/sdrk-blocks` |
+| `crates/pipeline/sdrk-pipeline` (with `fuzz/`) | `crates/sdrk-pipeline` |
+| `crates/io/sdrk-io` | `crates/sdrk-io` |
+| `crates/drivers/sdrk-rtlsdr` | `crates/sdrk-rtlsdr` |
+| `crates/drivers/sdrk-hackrf` | `crates/sdrk-hackrf` |
+| `crates/testing/sdrk-testkit` | `crates/sdrk-testkit` |
+| `bindings/wasm` | `crates/sdrk-wasm` |
+| `xtask` | `tools/xtask` |
+
+The paths of [The paths by depth](#the-paths-by-depth) follow: `xtask` takes the repository root from one function, `xtask::repo_root()`, in every command and test, with the test `the_repository_root_holds_the_root_workspace_manifest`; `tools/xtask/...` in `bench.rs` (the QEMU plugin), `cycle_gate.rs`, `release.rs` and the cycles page scripts; one `../` less in the `include_str!` of the doctests of `sdrk-pipeline`, its `tests/common`, the golden lookups of the SIMD crate's tests (`noise`, `scramble`, `xcorr`), `describe` of `sdrk-blocks`, `e2e_noise_reduction_m33` of the test kit and the `#[path]` of the facade test to `not_accelerated.rs`; `.gitignore` and the root `exclude` name `crates/sdrk-pipeline/fuzz`. The tests `table_matches_the_folder_rule_on_every_pair` and `metadata_matches_the_folder_rule_on_todays_tree` of `tools/xtask/src/layers.rs` (the folder rule of step 2) are removed; no other test is removed, renamed or moved between crates. The ground rules of the milestone files not yet done name the layer and the folder of each crate instead of the layer folders; three crates that planned files name for later get their folder under `crates/` (`crates/sdrk-fdk-aac` of M63, `crates/sdrk-c` and `crates/sdrk-python` of the backlog).
+
 ## Decisions and items
 
 Decisions D4050 to D4069 are reserved for the round. D4050 (2026-12-18) records the maintainer's go for the plan and the five answers. D4051 to D4061 (2026-12-19) record the maintainer's answers to this specification: the go for the implementation (D4051), the items IR1-1 to IR1-9 (D4052 to D4058), step 9 of the first draft removed (D4059), IO18-2 parked (D4060) and the wording of rule 26 (D4061). D4062 (2026-12-19) leaves the Cortex-M4 counts out of step 10; D4063 (2026-12-19) records the cause and the fix of the nine comparison records of step 1; D4064 (step 3) removes the facade features `fft-tables` and `nco-tables` and carries the amended notes of D13, D3773 and D4000. The others are taken as the steps need them (the layer table, the amended notes of D4000 and D2602, the measurements of steps 1, 7 (d) and 10).

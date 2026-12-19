@@ -81,7 +81,7 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
     && rustup toolchain install nightly --profile minimal --component miri --component rust-src
 
 # Cargo tools. Pin versions with --version when a milestone fixes them:
-# wasm-bindgen-cli must equal the `wasm-bindgen = "=..."` of bindings/wasm (M14),
+# wasm-bindgen-cli must equal the `wasm-bindgen = "=..."` of crates/sdrk-wasm (M14),
 # cargo-nextest the NEXTEST_VERSION of .github/workflows/tree.yml (the test
 # commands of docs/testing.md use it); cargo-fuzz runs the nightly fuzz job.
 ARG WASM_BINDGEN_VERSION=0.2.129
@@ -92,7 +92,7 @@ RUN cargo install --locked cargo-deny cbindgen iai-callgrind-runner cargo-fuzz \
     && rm -rf /usr/local/cargo/registry /usr/local/cargo/git
 
 # wasmtime, pinned to the release binary and checksum of .github/workflows/measure.yml (D3300):
-# its Cranelift translates the wasm of `simd128` for the simulated cycles (xtask/src/cranelift.rs
+# its Cranelift translates the wasm of `simd128` for the simulated cycles (tools/xtask/src/cranelift.rs
 # checks the version), and the libcalls of this binary are counted, so the binary is the pin.
 ARG WASMTIME_VERSION=v50.0.1
 ARG WASMTIME_SHA256=685466455dd42a14774a86c36c8f2e45cbb9bd6d92a850139315df60a75498a5

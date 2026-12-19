@@ -1,0 +1,38 @@
+[package]
+name = "sdrk"
+description = "SDRk facade: picks the fastest available backend per kernel and platform (heap-free)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# The layer of the crate (R2); `cargo xtask check layers` reads it.
+[package.metadata.sdrk]
+layer = "facade"
+
+[dependencies]
+sdrk-core = { path = "../sdrk-core" }
+sdrk-device = { path = "../sdrk-device" }
+
+# The backend has nothing to offer on targets without SIMD instructions (a Cortex-M) and is not
+# built for 32-bit x86; there the facade uses the scalar and does not build it. Where it is built
+# it gets its static tables: the twiddle tables of the C32 FFT (41 KiB, 81 KiB on x86-64) and the
+# NCO tables (96 KiB). They are left out only where flash is scarce, on the microcontrollers,
+# which do not build the backend.
+[target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64", target_arch = "wasm32"))'.dependencies]
+sdrk-backend-simd = { path = "../sdrk-backend-simd", optional = true, features = ["fft-tables", "nco-tables"] }
+
+[features]
+default = ["simd"]
+# The SIMD backend for the accelerated kernels (compile-time level selection).
+simd = ["dep:sdrk-backend-simd"]
+# Runtime CPU-feature detection in the SIMD backend, and the square roots of the scalar from
+# the standard library (`sdrk-core/std`).
+std = ["sdrk-core/std", "sdrk-backend-simd?/std"]
+# Relaxed SIMD multiply-add in the C32 kernels on wasm32 with the target feature
+# `relaxed-simd`; a no-op elsewhere.
+relaxed-simd = ["sdrk-backend-simd?/relaxed-simd"]
+
+[lints]
+workspace = true

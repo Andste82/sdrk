@@ -67,11 +67,11 @@ Loops that write the source of a move only through the move itself, as
 all three builds.
 
 Guard: `cargo measure` and `cargo xtask results repro` refuse a build that fails a probe
-(xtask/src/cycle_results.rs): the `movaps` loop and the `movq` loop above on `znver3`,
+(tools/xtask/src/cycle_results.rs): the `movaps` loop and the `movq` loop above on `znver3`,
 about 3.0 cycles per iteration over 1000 iterations (0.51 and 1.01 without this patch),
 and the two loops of the partial writes above must end within 120 s (D3682).
 The rewrite of the moves in loop paths on `znver3` and `znver4` (`keep_move_dependencies`
-in xtask/src/mca.rs, D42, D52, D3660) stays as a check: with this patch the form as
+in tools/xtask/src/mca.rs, D42, D52, D3660) stays as a check: with this patch the form as
 compiled lies in its range and is taken.
 
 Upstream: LLVM's main branch has no such change and no issue reports the fault (checked

@@ -2,24 +2,32 @@
 
 ## Layers
 
-The folder of a crate is its layer. A crate may depend only on crates in lower layers; `cargo xtask check layers` enforces this.
+The `layer` of the manifest of a crate is its layer: every crate, in the workspace and outside it, carries
 
-| Layer (folder) | Crates | May depend on | `no_std`, no heap |
-| --- | --- | --- | --- |
-| `crates/core` | `sdrk-device` (rank 0), `sdrk-core` (rank 1) | lower rank | yes |
-| `crates/backends` | `sdrk-backend-*` | `sdrk-core`, `sdrk-device` | yes |
-| `crates/facade` | `sdrk` | core, backends | yes |
-| `crates/proto` | `sdrk-proto` | `sdrk-device` | yes |
-| `crates/blocks` | `sdrk-blocks` | facade, core, proto | yes |
-| `crates/pipeline` | `sdrk-pipeline` | blocks, proto, facade, core | no |
-| `crates/io` | `sdrk-io` | core (types only) | no |
-| `crates/drivers` | `sdrk-rtlsdr`, `sdrk-hackrf` | `sdrk-device` only | no (`std`, USB) |
-| `crates/testing` | `sdrk-testkit` | any library crate | `no_std` by default, feature `std` |
-| `bindings/*`, `examples/*`, `targets/*`, `benches/*`, `xtask` | — | anything | no |
+```toml
+[package.metadata.sdrk]
+layer = "<layer>"
+```
 
-`sdrk-proto` (M37) holds protocol logic without signal processing: the packet type `Packet` with its flags, table-driven CRCs (CRC-16/CCITT-FALSE, CRC-16/X-25, CRC-32/ISO-HDLC, the Mode S CRC-24) and the test framing `frame`. It depends on `sdrk-device` only, and nothing below `crates/blocks` depends on it: `cargo xtask check layers` ranks the folder above the facade and below the blocks and allows it the device crate alone. It is heap-free, so `cargo xtask bare-metal` builds it for `thumbv7em-none-eabihf`. `sdrk-io` does not use it: its JSON Lines packet files have their own record type ([io.md](io.md#packet-files-json-lines)), and `check layers` allows `crates/io` the crates of `crates/core` only.
+`cargo xtask check layers` reads it with `cargo metadata` (offline, `--no-deps`): the root workspace, and the manifests outside it, `benches/Cargo.toml` (all its members), every `targets/*/Cargo.toml` and `crates/pipeline/sdrk-pipeline/fuzz/Cargo.toml`, whose crates must have the layer `app`. A crate without the key, or with a value outside the table, fails the check, and so does a normal or build dependency on a layer that the table does not allow (dev-dependencies are free). `heap`, `global-state` and `cargo xtask bare-metal` take the layer from the same key. The folder of a crate decides nothing; the folders still group the crates by layer.
 
-`crates/drivers` (D1708) holds the hardware drivers: each implements the traits of `sdrk-device` for one family of devices over USB (`nusb`, pure Rust, no C libraries) and depends on `sdrk-device` alone, so a driver never pulls in the kernels and never another driver. The folder ranks with `crates/io` and `crates/pipeline`; only the top layer (applications, examples, `tests/system`) and hosts outside this repository such as sdrk-remote use the drivers. Keeping them in this workspace means that the traits and their implementations change in one pull request and that a host pins one revision for both. Each driver separates its logic from the transport (`Driver`/`Radio` traits) and has a simulated bus (`fake`) for tests without hardware; tests that need the device are behind the feature `hw-tests` and `#[ignore]`.
+| Layer | Folder today | Crates | May depend on | `no_std`, no heap |
+| --- | --- | --- | --- | --- |
+| `device` | `crates/core` | `sdrk-device` | — | yes |
+| `core` | `crates/core` | `sdrk-core` | `device` | yes |
+| `backend` | `crates/backends` | `sdrk-backend-simd` | `device`, `core` | yes |
+| `facade` | `crates/facade` | `sdrk` | `device`, `core`, `backend` | yes |
+| `proto` | `crates/proto` | `sdrk-proto` | `device` | yes |
+| `blocks` | `crates/blocks` | `sdrk-blocks` | `device`, `core`, `backend`, `facade`, `proto` | yes |
+| `pipeline` | `crates/pipeline` | `sdrk-pipeline` | `device`, `core`, `backend`, `facade`, `proto`, `blocks` | no |
+| `io` | `crates/io` | `sdrk-io` | `device`, `core` (types only) | no |
+| `driver` | `crates/drivers` | `sdrk-rtlsdr`, `sdrk-hackrf` | `device` | no (`std`, USB) |
+| `testing` | `crates/testing` | `sdrk-testkit` | every layer but `testing` and `app` | `no_std` by default, feature `std` |
+| `app` | `bindings/*`, `examples/*`, `tests/system`, `targets/*`, `benches/*`, `xtask`, the fuzz crate of `sdrk-pipeline` | — | anything | no |
+
+`sdrk-proto` (M37) holds protocol logic without signal processing: the packet type `Packet` with its flags, table-driven CRCs (CRC-16/CCITT-FALSE, CRC-16/X-25, CRC-32/ISO-HDLC, the Mode S CRC-24) and the test framing `frame`. It depends on `sdrk-device` only, and nothing below `crates/blocks` depends on it: `cargo xtask check layers` allows the layer `proto` the device crate alone and only `blocks`, `pipeline`, `testing` and `app` to use it. It is heap-free, so `cargo xtask bare-metal` builds it for `thumbv7em-none-eabihf`. `sdrk-io` does not use it: its JSON Lines packet files have their own record type ([io.md](io.md#packet-files-json-lines)), and `check layers` allows the layer `io` the layers `device` and `core` only.
+
+`crates/drivers` (D1708) holds the hardware drivers: each implements the traits of `sdrk-device` for one family of devices over USB (`nusb`, pure Rust, no C libraries) and depends on `sdrk-device` alone, so a driver never pulls in the kernels and never another driver. The layer `driver` uses the layer `device` alone; only the top layer (applications, examples, `tests/system`) and hosts outside this repository such as sdrk-remote use the drivers. Keeping them in this workspace means that the traits and their implementations change in one pull request and that a host pins one revision for both. Each driver separates its logic from the transport (`Driver`/`Radio` traits) and has a simulated bus (`fake`) for tests without hardware; tests that need the device are behind the feature `hw-tests` and `#[ignore]`.
 
 ## Principles
 

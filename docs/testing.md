@@ -1,6 +1,6 @@
 # Testing with virtual devices and the loopback channel
 
-The testkit (`sdrk-testkit`, layer `crates/testing`) has virtual devices for the stream traits and a channel simulator. Unit tests of the crates, the driver conformance checks ([device.md](device.md#conformance-checks)) and the system tests of phase 3 use them.
+The testkit (`sdrk-testkit`, layer `testing`, folder `crates/testing`) has virtual devices for the stream traits and a channel simulator. Unit tests of the crates, the driver conformance checks ([device.md](device.md#conformance-checks)) and the system tests of phase 3 use them.
 
 ## Virtual devices
 

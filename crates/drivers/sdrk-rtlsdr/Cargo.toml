@@ -7,6 +7,10 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
+# The layer of the crate (R2); `cargo xtask check layers` reads it.
+[package.metadata.sdrk]
+layer = "driver"
+
 [features]
 # Tests that need an RTL-SDR on the USB bus; they are also #[ignore]d:
 # cargo test -p sdrk-rtlsdr --features hw-tests -- --ignored

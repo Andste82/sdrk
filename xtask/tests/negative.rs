@@ -8,15 +8,43 @@ use std::path::Path;
 use tempfile::TempDir;
 use xtask::layers::{check_global_state, check_heap, check_layers};
 
-/// One crate of a fake workspace: (directory, name, dependencies as `name = { path = ... }` lines, lib.rs).
+/// One crate of a fake workspace: (directory, name, layer of its manifest, dependencies as
+/// `name = { path = ... }` lines, lib.rs).
 struct Krate<'a> {
     dir: &'a str,
     name: &'a str,
+    layer: &'a str,
     deps: &'a str,
     lib: &'a str,
 }
 
+/// A fake workspace of `crates`, with the manifests outside the workspace that `check layers`
+/// reads (an empty `benches` workspace, the fuzz crate, an empty `targets/`).
 fn workspace(crates: &[Krate<'_>]) -> TempDir {
+    let tmp = bare_workspace(crates);
+    write(
+        tmp.path(),
+        "benches/Cargo.toml",
+        "[workspace]\nresolver = \"3\"\nmembers = []\n",
+    );
+    write(
+        tmp.path(),
+        FUZZ,
+        "[package]\nname = \"fuzz\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[package.metadata.sdrk]\nlayer = \"app\"\n\n[workspace]\n",
+    );
+    write(
+        tmp.path(),
+        "crates/pipeline/sdrk-pipeline/fuzz/src/lib.rs",
+        "",
+    );
+    fs::create_dir_all(tmp.path().join("targets")).expect("mkdir");
+    tmp
+}
+
+const FUZZ: &str = "crates/pipeline/sdrk-pipeline/fuzz/Cargo.toml";
+
+/// The workspace of `crates` alone.
+fn bare_workspace(crates: &[Krate<'_>]) -> TempDir {
     let tmp = TempDir::new().expect("tempdir");
     let members: Vec<String> = crates.iter().map(|c| format!("\"{}\"", c.dir)).collect();
     write(
@@ -29,8 +57,8 @@ fn workspace(crates: &[Krate<'_>]) -> TempDir {
     );
     for c in crates {
         let manifest = format!(
-            "[package]\nname = \"{}\"\nversion = \"0.0.1\"\nedition = \"2024\"\n\n[dependencies]\n{}\n",
-            c.name, c.deps
+            "[package]\nname = \"{}\"\nversion = \"0.0.1\"\nedition = \"2024\"\n\n[package.metadata.sdrk]\nlayer = \"{}\"\n\n[dependencies]\n{}\n",
+            c.name, c.layer, c.deps
         );
         write(tmp.path(), &format!("{}/Cargo.toml", c.dir), &manifest);
         write(tmp.path(), &format!("{}/src/lib.rs", c.dir), c.lib);
@@ -51,6 +79,7 @@ fn device(deps: &str) -> Krate<'_> {
     Krate {
         dir: DEVICE,
         name: "sdrk-device",
+        layer: "device",
         deps,
         lib: "#![no_std]\n",
     }
@@ -60,6 +89,7 @@ fn core<'a>(deps: &'a str, lib: &'a str) -> Krate<'a> {
     Krate {
         dir: CORE,
         name: "sdrk-core",
+        layer: "core",
         deps,
         lib,
     }
@@ -92,6 +122,7 @@ fn proto(deps: &str) -> Krate<'_> {
     Krate {
         dir: "crates/proto/sdrk-proto",
         name: "sdrk-proto",
+        layer: "proto",
         deps,
         lib: "#![no_std]\n",
     }
@@ -127,6 +158,7 @@ fn layers_rejects_io_depending_on_proto() {
     let io = Krate {
         dir: "crates/io/sdrk-io",
         name: "sdrk-io",
+        layer: "io",
         deps: "sdrk-device = { path = \"../../core/sdrk-device\" }\nsdrk-proto = { path = \"../../proto/sdrk-proto\" }",
         lib: "",
     };
@@ -161,12 +193,14 @@ fn layers_rejects_reference_feature_in_library_crates() {
     let facade = Krate {
         dir: "crates/facade/sdrk",
         name: "sdrk",
+        layer: "facade",
         deps: "sdrk-core = { path = \"../../core/sdrk-core\", features = [\"reference\"] }",
         lib: "#![no_std]\n",
     };
     let core_with_feature = Krate {
         dir: CORE,
         name: "sdrk-core",
+        layer: "core",
         deps: "",
         lib: "#![no_std]\n",
     };
@@ -175,6 +209,87 @@ fn layers_rejects_reference_feature_in_library_crates() {
     let findings = check_layers(ws.path()).expect("run");
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert!(findings[0].message.contains("reference"));
+}
+
+#[test]
+fn layers_reads_the_manifest_not_the_folder() {
+    // A device crate in the folder of the proto layer, and a crate of the layer `core` in the
+    // folder `crates/core` that depends on it: the manifest decides, the edge is allowed.
+    let moved = Krate {
+        dir: "crates/proto/sdrk-device",
+        name: "sdrk-device",
+        layer: "device",
+        deps: "",
+        lib: "#![no_std]\n",
+    };
+    let ws = workspace(&[
+        moved,
+        core(
+            "sdrk-device = { path = \"../../proto/sdrk-device\" }",
+            "#![no_std]\n",
+        ),
+    ]);
+    assert_eq!(check_layers(ws.path()).expect("run"), []);
+}
+
+#[test]
+fn layers_rejects_a_crate_without_a_layer() {
+    let ws = workspace(&[device("")]);
+    write(
+        ws.path(),
+        &format!("{DEVICE}/Cargo.toml"),
+        "[package]\nname = \"sdrk-device\"\nversion = \"0.0.1\"\nedition = \"2024\"\n",
+    );
+    let findings = check_layers(ws.path()).expect("run");
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert!(
+        findings[0]
+            .message
+            .contains("has no `[package.metadata.sdrk] layer`")
+    );
+    // The other checks cannot take a layer from it either.
+    assert!(check_heap(ws.path()).is_err());
+    assert!(check_global_state(ws.path()).is_err());
+}
+
+#[test]
+fn layers_rejects_an_unknown_layer() {
+    let mut krate = device("");
+    krate.layer = "kernels";
+    let ws = workspace(&[krate]);
+    let findings = check_layers(ws.path()).expect("run");
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert!(findings[0].message.contains("layer = \"kernels\""));
+}
+
+#[test]
+fn layers_reads_the_manifests_outside_the_workspace() {
+    // The fuzz crate outside the workspace must be `app`.
+    let ws = workspace(&[device("")]);
+    write(
+        ws.path(),
+        FUZZ,
+        "[package]\nname = \"fuzz\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[package.metadata.sdrk]\nlayer = \"core\"\n\n[workspace]\n",
+    );
+    let findings = check_layers(ws.path()).expect("run");
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert!(findings[0].message.contains("only `app` is allowed there"));
+    // A target crate without the key.
+    let ws = workspace(&[device("")]);
+    write(
+        ws.path(),
+        "targets/board/Cargo.toml",
+        "[package]\nname = \"board\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n[workspace]\n",
+    );
+    write(ws.path(), "targets/board/src/lib.rs", "");
+    let findings = check_layers(ws.path()).expect("run");
+    assert_eq!(findings.len(), 1, "{findings:?}");
+    assert!(findings[0].message.contains("crate `board` has no"));
+    // A listed manifest that is missing.
+    let ws = bare_workspace(&[device("")]);
+    fs::create_dir_all(ws.path().join("targets")).expect("mkdir");
+    let findings = check_layers(ws.path()).expect("run");
+    assert_eq!(findings.len(), 2, "{findings:?}");
 }
 
 #[test]
@@ -207,6 +322,7 @@ fn heap_allows_vec_in_pipeline_crate() {
     let pipeline = Krate {
         dir: "crates/pipeline/sdrk-pipeline",
         name: "sdrk-pipeline",
+        layer: "pipeline",
         deps: "",
         lib: "pub fn f() { let v: Vec<u8> = Vec::new(); drop(v); }\n",
     };

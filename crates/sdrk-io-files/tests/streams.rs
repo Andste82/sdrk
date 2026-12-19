@@ -24,7 +24,7 @@ use sdrk_device::{
     BlockFlags, BlockMeta, ErrorKind, Rate, RxStream, SampleFormat, SampleIndex, SdrkError,
     TimeAnchor, TimeSource, TxStream, formats,
 };
-use sdrk_io::{
+use sdrk_io_files::{
     Annotation, Error, RawReader, RawWriter, SigmfReader, SigmfWriter, WavReader, WavWriter,
 };
 use sdrk_testkit::conformance;
@@ -92,8 +92,8 @@ fn public_types_are_send() {
     send::<WavReader<std::fs::File>>();
     send::<WavWriter<Cursor<Vec<u8>>>>();
     send::<Annotation>();
-    send::<sdrk_io::Capture>();
-    send::<sdrk_io::FlagCounts>();
+    send::<sdrk_io_files::Capture>();
+    send::<sdrk_io_files::FlagCounts>();
 }
 
 // ---------------------------------------------------------------------------------------- raw
@@ -467,13 +467,13 @@ fn sigmf_datatypes() {
         ("ri16_le", formats::RS16),
         ("rf32_le", formats::RF32),
     ] {
-        assert_eq!(sdrk_io::format_of_datatype(name).unwrap(), format);
-        assert_eq!(sdrk_io::datatype_of_format(&format).unwrap(), name);
+        assert_eq!(sdrk_io_files::format_of_datatype(name).unwrap(), format);
+        assert_eq!(sdrk_io_files::datatype_of_format(&format).unwrap(), name);
     }
     for name in [
         "cf32_be", "ci16_be", "ru8", "ri8", "ci32_le", "cf64_le", "", "CU8",
     ] {
-        let e = sdrk_io::format_of_datatype(name).unwrap_err();
+        let e = sdrk_io_files::format_of_datatype(name).unwrap_err();
         assert_eq!(e.kind(), ErrorKind::Unsupported, "{name}");
     }
     for format in [
@@ -482,7 +482,7 @@ fn sigmf_datatypes() {
         formats::CS16_PLANAR,
         formats::I2S32_MSB,
     ] {
-        assert!(sdrk_io::datatype_of_format(&format).is_err());
+        assert!(sdrk_io_files::datatype_of_format(&format).is_err());
         assert!(SigmfWriter::new(Vec::new(), format, rate(1)).is_err());
     }
 }

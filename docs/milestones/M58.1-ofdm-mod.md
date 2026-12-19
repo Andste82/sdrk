@@ -61,7 +61,7 @@ The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] la
 | `proto`, `crates/sdrk-proto` | `sdrk-proto` | `sdrk-device` | yes |
 | `blocks`, `crates/sdrk-blocks` | `sdrk-blocks` | facade, core, proto | yes |
 | `pipeline`, `crates/sdrk-pipeline` | `sdrk-pipeline` | blocks, proto, facade, core | no (std/alloc allowed) |
-| `io`, `crates/sdrk-io` | `sdrk-io` | core (types only) | no |
+| `io-impl`, `crates/sdrk-io-files` | `sdrk-io-files` | `sdrk-device` | no |
 | `testing`, `crates/sdrk-testkit` | `sdrk-testkit` | any library crate above | `no_std` by default; feature `std` adds file I/O and proptest helpers |
 | `app`: `crates/sdrk-wasm`, `examples/*`, `targets/*`, `benches/*`, `tools/xtask` | — | anything | no |
 

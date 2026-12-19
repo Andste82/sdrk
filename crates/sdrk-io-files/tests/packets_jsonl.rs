@@ -10,8 +10,10 @@
 use std::io::{BufReader, Cursor};
 
 use sdrk_device::{ErrorKind, SdrkError};
-use sdrk_io::Error;
-use sdrk_io::packets::{MAX_DATA_BYTES, PacketRecord, from_hex, read_jsonl, to_hex, write_jsonl};
+use sdrk_io_files::Error;
+use sdrk_io_files::packets::{
+    MAX_DATA_BYTES, PacketRecord, from_hex, read_jsonl, to_hex, write_jsonl,
+};
 use sdrk_testkit::Pcg32;
 
 fn written(packets: &[PacketRecord]) -> String {

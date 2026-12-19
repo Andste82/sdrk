@@ -14,7 +14,7 @@ use std::path::Path;
 use std::process::{Command, Output};
 
 use sdrk_device::{BlockMeta, Rate, RxStream, TxStream, formats};
-use sdrk_io::{SigmfReader, WavWriter};
+use sdrk_io_files::{SigmfReader, WavWriter};
 use sdrk_pipeline::{BuildOptions, InputData, Registry};
 use sdrk_testkit::meters::sinad_db;
 

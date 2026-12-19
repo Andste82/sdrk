@@ -22,7 +22,7 @@
 use sdrk_device::{
     BlockFlags, BlockMeta, Rate, RxStream, SampleIndex, TimeAnchor, TimeSource, TxStream, formats,
 };
-use sdrk_io::{Annotation, SigmfReader, SigmfWriter};
+use sdrk_io_files::{Annotation, SigmfReader, SigmfWriter};
 use sdrk_pipeline::{Event, InputData, Pipeline};
 use sdrk_system_tests::{AUDIO_RATE, IF_RATE, build, drain_events, encode_bytes, flow, fm_station};
 use sdrk_testkit::meters::sinad_db;

@@ -7,7 +7,7 @@
 //!   is emitted once as FSK with its bit transitions within one step.
 //! - **Test 8 (flows, seed 634):** both flows validate without warnings, build and run on a `cu8`
 //!   scene file of the generator, and their packets written as JSON Lines
-//!   (`sdrk_io::packets::write_jsonl`) read back (`read_jsonl`) to the same packets, whose trains
+//!   (`sdrk_io_files::packets::write_jsonl`) read back (`read_jsonl`) to the same packets, whose trains
 //!   are the transmissions of the scene. The chunk invariance of the block with 20 plans (seed
 //!   635) is in `sdrk-blocks/tests/band_pulse_detect.rs`; the YAML twins in `yaml.rs`.
 #![allow(
@@ -451,15 +451,16 @@ fn test8(name: &str, center: f64, spread: f64, carrier: f64, rate: f64) {
     let packets = run(&mut build(&text), &bytes);
 
     // JSON Lines out and back.
-    let records: Vec<sdrk_io::packets::PacketRecord> = packets
+    let records: Vec<sdrk_io_files::packets::PacketRecord> = packets
         .iter()
         .map(|p| {
-            sdrk_io::packets::PacketRecord::new(p.index, p.flags.bits(), p.data().to_vec()).unwrap()
+            sdrk_io_files::packets::PacketRecord::new(p.index, p.flags.bits(), p.data().to_vec())
+                .unwrap()
         })
         .collect();
     let jsonl = dir.join("pulses.jsonl");
-    sdrk_io::packets::write_jsonl(std::fs::File::create(&jsonl).unwrap(), &records).unwrap();
-    let back = sdrk_io::packets::read_jsonl(std::io::BufReader::new(
+    sdrk_io_files::packets::write_jsonl(std::fs::File::create(&jsonl).unwrap(), &records).unwrap();
+    let back = sdrk_io_files::packets::read_jsonl(std::io::BufReader::new(
         std::fs::File::open(&jsonl).unwrap(),
     ))
     .unwrap();

@@ -19,7 +19,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use sdrk_device::{BlockMeta, RxStream, TxStream};
-use sdrk_io::{RawWriter, SigmfWriter, WavReader};
+use sdrk_io_files::{RawWriter, SigmfWriter, WavReader};
 use sdrk_pipeline::{
     BuildOptions, InputData, PullError, PullSource, RateHz, Registry, UnderrunPolicy,
 };
@@ -147,7 +147,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
     };
 
     let sigmf = output_path.ends_with(".sigmf-meta") || output_path.ends_with(".sigmf-data");
-    let mut sink: Box<dyn TxStream<Error = sdrk_io::Error>>;
+    let mut sink: Box<dyn TxStream<Error = sdrk_io_files::Error>>;
     let mut sigmf_writer = None;
     if sigmf {
         sigmf_writer = Some(SigmfWriter::create(

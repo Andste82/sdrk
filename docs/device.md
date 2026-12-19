@@ -93,7 +93,7 @@ A driver implements only what its hardware can do; every trait is optional, `no_
 - `check_rx(stream, n_blocks, buf_size)` reads `n_blocks` blocks and checks: whole samples (whole packing groups) that fit the buffer; `start` equals the previous `start` plus its sample count, or lies strictly above with `GAP_BEFORE`; the time that the anchors give for the block start (`TimeAnchor::time_of`) never decreases; `format()` and `sample_rate()` stay the same unless the block carries `RETUNED`. A read that returns no bytes ends the run (end of a file); `Report::ended` says so.
 - `check_tx(stream, n_blocks, buf_size)` writes zero samples in whole-sample blocks and checks: no more bytes accepted than offered, whole samples, progress on every call, stable format and rate, and that `poll_status` returns only blocks with flags.
 - The internal buffer of both is `buf_size` bytes on the stack, at most `MAX_BUF` (2048 bytes); `check_rx_with` takes a caller-provided buffer of any size.
-- `VirtualRx` and `VirtualTx` (records the bytes and the metadata of up to 64 writes, injects `UNDERRUN` and `LATE` statuses at configured sample indices) pass the checks, and so do the readers and writers of [`sdrk-io`](io.md).
+- `VirtualRx` and `VirtualTx` (records the bytes and the metadata of up to 64 writes, injects `UNDERRUN` and `LATE` statuses at configured sample indices) pass the checks, and so do the readers and writers of [`sdrk-io-files`](io.md).
 
 ## SoapySDR mapping
 

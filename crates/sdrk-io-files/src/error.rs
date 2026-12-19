@@ -1,13 +1,13 @@
-//! Error type of `sdrk-io`.
+//! Error type of `sdrk-io-files`.
 
 use core::fmt;
 use sdrk_device::{ErrorKind, SdrkError};
 
-/// Errors of the `sdrk-io` crate.
+/// Errors of the `sdrk-io-files` crate.
 ///
 /// ```
 /// use sdrk_device::{ErrorKind, SdrkError};
-/// let e = sdrk_io::Error::Parse { file: "rec.sigmf-meta".into(), reason: "no captures".into() };
+/// let e = sdrk_io_files::Error::Parse { file: "rec.sigmf-meta".into(), reason: "no captures".into() };
 /// assert_eq!(e.kind(), ErrorKind::Parse);
 /// assert_eq!(e.to_string(), "cannot parse rec.sigmf-meta: no captures");
 /// ```

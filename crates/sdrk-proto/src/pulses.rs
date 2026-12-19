@@ -32,7 +32,7 @@
 //! # JSON
 //!
 //! [`write_json`] writes a train as one JSON object, the human-readable form next to the
-//! packet files of `sdrk_io` (whose lines carry the binary payload as hex):
+//! packet files of `sdrk_io_files` (whose lines carry the binary payload as hex):
 //! `{"mod":"ook","freq_hz":433920000,"rssi_db":-12.5,"noise_db":-40.0,"channel":0,"rate_hz":250000,"pulses":[[p,g],…]}`.
 //!
 //! ```

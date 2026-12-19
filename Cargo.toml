@@ -8,7 +8,7 @@ members = [
     "crates/sdrk-proto",
     "crates/sdrk-blocks",
     "crates/sdrk-pipeline",
-    "crates/sdrk-io",
+    "crates/sdrk-io-files",
     "crates/sdrk-rtlsdr",
     "crates/sdrk-hackrf",
     "crates/sdrk-wasm",

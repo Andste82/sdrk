@@ -1,8 +1,8 @@
-# File I/O (`sdrk-io`)
+# File I/O (`sdrk-io-files`)
 
-The crate `sdrk-io` (layer `io`, std, depends on `sdrk-device` and `serde_json`) reads and writes sample files as streams: readers implement `RxStream`, writers implement `TxStream`. They plug into the pipeline (`push_with_meta`, `pull`) and into the driver conformance checks like a device does ([device.md](device.md#conformance-checks)). Packet files (JSON Lines) are read and written as a whole by `sdrk_io::packets`.
+The crate `sdrk-io-files` (layer `io-impl`, std, depends on `sdrk-device` and `serde_json`) reads and writes sample files as streams: readers implement `RxStream`, writers implement `TxStream`. They plug into the pipeline (`push_with_meta`, `pull`) and into the driver conformance checks like a device does ([device.md](device.md#conformance-checks)). Packet files (JSON Lines) are read and written as a whole by `sdrk_io_files::packets`.
 
-Errors: `sdrk_io::Error` is `Io(String)` (kind `Io`), `Parse { file, reason }` (kind `Parse`), `Unsupported(&'static str)` (kind `Unsupported`), `InvalidArgument(String)` and `Device(sdrk_device::Error)` (kind forwarded).
+Errors: `sdrk_io_files::Error` is `Io(String)` (kind `Io`), `Parse { file, reason }` (kind `Parse`), `Unsupported(&'static str)` (kind `Unsupported`), `InvalidArgument(String)` and `Device(sdrk_device::Error)` (kind forwarded).
 
 ## Raw files
 
@@ -39,7 +39,7 @@ Every other datatype (big-endian, 32-bit integer, 64-bit float, `ru8`, ...) is `
 
 ## Packet files (JSON Lines)
 
-`sdrk_io::packets::write_jsonl(writer, &records)` writes one `PacketRecord` per line and `read_jsonl(reader)` reads them back (any `BufRead`), for the packet inputs and outputs of the pipeline ([pipeline.md](pipeline.md)). A `PacketRecord` holds the three fields of a line (`index`, `flags`, `data`); `sdrk-io` stays on the core types (R2) and does not know the packet type `Packet` of `sdrk-proto`, so the caller converts, for example `Packet::new(r.index(), PacketFlags::from_bits(r.flags()), r.data())`:
+`sdrk_io_files::packets::write_jsonl(writer, &records)` writes one `PacketRecord` per line and `read_jsonl(reader)` reads them back (any `BufRead`), for the packet inputs and outputs of the pipeline ([pipeline.md](pipeline.md)). A `PacketRecord` holds the three fields of a line (`index`, `flags`, `data`); `sdrk-io-files` stays on the core types (R2) and does not know the packet type `Packet` of `sdrk-proto`, so the caller converts, for example `Packet::new(r.index(), PacketFlags::from_bits(r.flags()), r.data())`:
 
 ```text
 {"index":123,"flags":1,"data":"1acf"}

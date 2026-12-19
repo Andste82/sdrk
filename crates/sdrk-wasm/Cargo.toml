@@ -25,9 +25,9 @@ relaxed-simd = ["sdrk/relaxed-simd"]
 sdrk = { path = "../sdrk", features = ["std"] }
 sdrk-blocks = { path = "../sdrk-blocks" }
 sdrk-device = { path = "../sdrk-device" }
-# Only for the hex form of packets (`sdrk_io::packets::{to_hex, from_hex}`), shared with the
+# Only for the hex form of packets (`sdrk_io_files::packets::{to_hex, from_hex}`), shared with the
 # JSON Lines files.
-sdrk-io = { path = "../sdrk-io" }
+sdrk-io-files = { path = "../sdrk-io-files" }
 sdrk-pipeline = { path = "../sdrk-pipeline", default-features = false }
 # The RDS helpers of the package (`RdsDecoder`, `rdsDecodeText`, `rdsEncodeText`).
 sdrk-proto = { path = "../sdrk-proto" }

@@ -14,7 +14,7 @@ layer = "app"
 
 [dependencies]
 sdrk-device = { path = "../../crates/sdrk-device" }
-sdrk-io = { path = "../../crates/sdrk-io" }
+sdrk-io-files = { path = "../../crates/sdrk-io-files" }
 sdrk-pipeline = { path = "../../crates/sdrk-pipeline" }
 serde_json = "1.0.154"
 

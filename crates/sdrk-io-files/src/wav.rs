@@ -71,7 +71,7 @@ fn skip<R: Read>(r: &mut R, mut n: u64) -> Result<()> {
 ///
 /// ```
 /// use sdrk_device::{formats, RxStream};
-/// use sdrk_io::{WavReader, WavWriter};
+/// use sdrk_io_files::{WavReader, WavWriter};
 /// let mut w = WavWriter::new(std::io::Cursor::new(Vec::new()), formats::RS16, sdrk_device::Rate::hz(8000)?)?;
 /// sdrk_device::TxStream::write(&mut w, &[1, 0, 2, 0], &Default::default())?;
 /// let bytes = w.finish()?.into_inner();
@@ -79,7 +79,7 @@ fn skip<R: Read>(r: &mut R, mut n: u64) -> Result<()> {
 /// assert_eq!(r.format(), formats::RS16);
 /// let mut buf = [0u8; 8];
 /// assert_eq!(r.read(&mut buf)?.0, 4);
-/// # Ok::<(), sdrk_io::Error>(())
+/// # Ok::<(), sdrk_io_files::Error>(())
 /// ```
 #[derive(Debug)]
 pub struct WavReader<R: Read> {
@@ -218,13 +218,13 @@ impl<R: Read> RxStream for WavReader<R> {
 ///
 /// ```
 /// use sdrk_device::{formats, Rate, TxStream};
-/// use sdrk_io::WavWriter;
+/// use sdrk_io_files::WavWriter;
 /// let mut w = WavWriter::new(std::io::Cursor::new(Vec::new()), formats::CF32, Rate::hz(48_000)?)?;
 /// w.write(&[0u8; 16], &Default::default())?;
 /// let bytes = w.finish()?.into_inner();
 /// assert_eq!(bytes.len(), 44 + 16);
 /// assert_eq!(&bytes[..4], b"RIFF");
-/// # Ok::<(), sdrk_io::Error>(())
+/// # Ok::<(), sdrk_io_files::Error>(())
 /// ```
 #[derive(Debug)]
 pub struct WavWriter<W: Write + Seek> {

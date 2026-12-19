@@ -9889,5 +9889,170 @@
       "status": "info",
       "info_reason": "The scalar of `stereo_encode_rds` (M42), measured against itself: no library has this stereo multiplex encoder with RDS, so the comparison is the same scalar (ratio 1). Information, not a gap to close: the entry gives the scalar code its gain of the vectorisation (`avx2-novec`, `neon-novec`) and its cycles on the proxy (O6c step 3, IO6-11, D3466), and it is the pair of `stereo_encode_rds` for the D321 cycle gate (`cargo xtask check cycles`: the SIMD path of every level must not be slower than this scalar on either core model)"
     }
+  },
+  "ddc": {
+    "sse2": {
+      "status": "release",
+      "unequal": "VOLK has no SSE implementation of `rotator2`, the opponent of `rotate` in the composition of the parts: the dispatcher of its `sse2_64_mmx` machine runs the scalar `generic` protokernel, and no other SIMD library has a rotator of the level: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    },
+    "sse4.2": {
+      "status": "release",
+      "unequal": "VOLK has no SSE implementation of `rotator2`, the opponent of `rotate` in the composition of the parts: the dispatcher of its `sse4_2_64_mmx` machine runs the scalar `generic` protokernel, and no other SIMD library has a rotator of the level: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    },
+    "avx2": {
+      "status": "release"
+    },
+    "avx2-runtime": {
+      "status": "release"
+    },
+    "avx512": {
+      "status": "release"
+    },
+    "neon": {
+      "status": "release"
+    },
+    "simd128": {
+      "status": "release",
+      "unequal": "VOLK's wasm32 build holds only its portable `generic` protokernels, compiled with `-msimd128` (D12), and the measurement plan has no SIMD opponent of the level for the rotation and the filter of this chain: the best available opponent, the composition of the opponents of the parts, judges our SIMD path of the level (D3690, D4071)"
+    }
+  },
+  "ddc_cq15": {
+    "sse2": {
+      "status": "release",
+      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    },
+    "sse4.2": {
+      "status": "release",
+      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    },
+    "avx2": {
+      "status": "release",
+      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    },
+    "avx2-runtime": {
+      "status": "release",
+      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    },
+    "avx512": {
+      "status": "release",
+      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    },
+    "neon": {
+      "status": "release",
+      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    },
+    "simd128": {
+      "status": "release",
+      "unequal": "CMSIS-DSP's rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), then `arm_fir_decimate_q15` per channel, is portable C compiled for the level, the opponent of `ddc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    }
+  },
+  "duc": {
+    "sse2": {
+      "status": "release",
+      "unequal": "VOLK has no SSE implementation of `rotator2`, the opponent of `rotate` in the composition of the parts: the dispatcher of its `sse2_64_mmx` machine runs the scalar `generic` protokernel, and no other SIMD library has a rotator of the level: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    },
+    "sse4.2": {
+      "status": "release",
+      "unequal": "VOLK has no SSE implementation of `rotator2`, the opponent of `rotate` in the composition of the parts: the dispatcher of its `sse4_2_64_mmx` machine runs the scalar `generic` protokernel, and no other SIMD library has a rotator of the level: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    },
+    "avx2": {
+      "status": "release"
+    },
+    "avx2-runtime": {
+      "status": "release"
+    },
+    "avx512": {
+      "status": "release"
+    },
+    "neon": {
+      "status": "release"
+    },
+    "simd128": {
+      "status": "release",
+      "unequal": "VOLK's wasm32 build holds only its portable `generic` protokernels, compiled with `-msimd128` (D12), and the measurement plan has no SIMD opponent of the level for the rotation and the filter of this chain: the best available opponent, the composition of the opponents of the parts, judges our SIMD path of the level (D3690, D4071)"
+    }
+  },
+  "duc_cq15": {
+    "sse2": {
+      "status": "release",
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    },
+    "sse4.2": {
+      "status": "release",
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    },
+    "avx2": {
+      "status": "release",
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    },
+    "avx2-runtime": {
+      "status": "release",
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    },
+    "avx512": {
+      "status": "release",
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    },
+    "neon": {
+      "status": "release",
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    },
+    "simd128": {
+      "status": "release",
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` per channel, then the rotation of `rotate_cq15_scalar` (`arm_cos_q15`, `arm_sin_q15`, `arm_cmplx_mult_cmplx_q15`), is portable C compiled for the level, the opponent of `duc_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690, D4071)"
+    }
+  },
+  "fm_demod": {
+    "sse2": {
+      "status": "release"
+    },
+    "sse4.2": {
+      "status": "release"
+    },
+    "avx2": {
+      "status": "release"
+    },
+    "avx2-runtime": {
+      "status": "release"
+    },
+    "avx512": {
+      "status": "release"
+    },
+    "neon": {
+      "status": "release"
+    },
+    "simd128": {
+      "status": "release"
+    }
+  },
+  "fm_demod_cq15": {
+    "sse2": {
+      "status": "info",
+      "info_reason": "no library has a `Q15` de-emphasis, so the chain has no foreign opponent (its `_scalar` entry is compared with itself, D3489): the comparison is our own scalar, reported as information (D4071)"
+    },
+    "sse4.2": {
+      "status": "info",
+      "info_reason": "no library has a `Q15` de-emphasis, so the chain has no foreign opponent (its `_scalar` entry is compared with itself, D3489): the comparison is our own scalar, reported as information (D4071)"
+    },
+    "avx2": {
+      "status": "info",
+      "info_reason": "no library has a `Q15` de-emphasis, so the chain has no foreign opponent (its `_scalar` entry is compared with itself, D3489): the comparison is our own scalar, reported as information (D4071)"
+    },
+    "avx2-runtime": {
+      "status": "info",
+      "info_reason": "no reference library at `avx2`: the comparison of the `avx2` record is our own scalar, so the entry is information at `avx2-runtime` as at `avx2` and judged by its efficiency (D32, D2764); its cycles against our fixed `avx2` build are information as well. The reason at `avx2`: no library has a `Q15` de-emphasis, so the chain has no foreign opponent (its `_scalar` entry is compared with itself, D3489): the comparison is our own scalar, reported as information (D4071)"
+    },
+    "avx512": {
+      "status": "info",
+      "info_reason": "no library has a `Q15` de-emphasis, so the chain has no foreign opponent (its `_scalar` entry is compared with itself, D3489): the comparison is our own scalar, reported as information (D4071)"
+    },
+    "neon": {
+      "status": "info",
+      "info_reason": "no library has a `Q15` de-emphasis, so the chain has no foreign opponent (its `_scalar` entry is compared with itself, D3489): the comparison is our own scalar, reported as information (D4071)"
+    },
+    "simd128": {
+      "status": "info",
+      "info_reason": "no library has a `Q15` de-emphasis, so the chain has no foreign opponent (its `_scalar` entry is compared with itself, D3489): the comparison is our own scalar, reported as information (D4071)"
+    }
   }
 }

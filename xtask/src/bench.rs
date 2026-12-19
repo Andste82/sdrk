@@ -3332,6 +3332,9 @@ mod tests {
         assert!(!is_kernel_entry("no_such_entry"));
     }
 
+    // The measurement runs on Linux; on Windows `env` is a program of MSYS, which adds its own
+    // variables (`TERM`).
+    #[cfg(target_os = "linux")]
     #[test]
     fn a_measured_process_sees_only_path_and_home() {
         let mut cmd = Command::new("env");

@@ -219,6 +219,10 @@ const OUTSIDE_MANIFESTS: [&str; 2] = [
     "crates/pipeline/sdrk-pipeline/fuzz/Cargo.toml",
 ];
 
+#[allow(
+    clippy::large_stack_frames,
+    reason = "std::fs::ReadDir is large on Windows; xtask is a host tool"
+)]
 fn outside_manifests(root: &Path) -> anyhow::Result<Vec<PathBuf>> {
     let mut out: Vec<PathBuf> = OUTSIDE_MANIFESTS.iter().map(|m| root.join(m)).collect();
     let targets = root.join("targets");

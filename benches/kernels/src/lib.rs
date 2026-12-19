@@ -2559,6 +2559,11 @@ struct GrPoly {
 }
 
 impl GrPoly {
+    /// The copy of [`GrPoly::filter`] that `PolyK` calls.
+    const SITE_POLY: u8 = 0;
+    /// The copy of [`GrPoly::filter`] that the opponent of `duc` calls.
+    const SITE_DUC: u8 = 1;
+
     fn new(taps: &[f32], up: usize, down: usize) -> Self {
         assert_eq!(
             taps.len() % up,
@@ -2580,12 +2585,12 @@ impl GrPoly {
     /// # Panics
     /// If `input` is too short, or VOLK is not available.
     ///
-    /// Always inlined: the loop is part of the measured opponent, so its code must not depend
-    /// on how many entries call it. With one caller (`PolyK`) the compiler inlined it; a second
-    /// caller (the opponent of `duc`) made it an outlined function and moved the comparison of
-    /// `fir_interpolate`, `fir_interpolate_short` and `resample` by up to 11 %.
-    #[inline(always)]
-    fn filter(&mut self, input: &Aligned<C32>, out: &mut [C32]) {
+    /// `SITE` gives every caller its own copy ([`GrPoly::SITE_POLY`], [`GrPoly::SITE_DUC`]):
+    /// the loop is part of the measured opponent, and its code must not depend on how many
+    /// entries call it. A copy with one caller is inlined into it; a copy shared by `PolyK` and
+    /// the opponent of `duc` was not, which moved the comparison of `fir_interpolate`,
+    /// `fir_interpolate_short` and `resample` by up to 11 % (round O18).
+    fn filter<const SITE: u8>(&mut self, input: &Aligned<C32>, out: &mut [C32]) {
         let ntaps = self.branches[0].ntaps;
         let last = (out.len().saturating_sub(1) * self.down) / self.up;
         assert!(
@@ -2905,7 +2910,7 @@ impl Kernel for PolyK {
                 }
                 (Impl::Ours, PolyState::Resample(s)) => resample(&Sdrk, s, input, out),
                 (Impl::Scalar, PolyState::Resample(s)) => resample(&Scalar, s, input, out),
-                (Impl::Volk, _) => self.gr.filter(&self.buf, out),
+                (Impl::Volk, _) => self.gr.filter::<{ GrPoly::SITE_POLY }>(&self.buf, out),
                 (other, _) => unreachable!("the polyphase filters have no {other:?}"),
             }
             black_box(&self.out);

@@ -39,7 +39,7 @@ These rules apply to every line of code in this repository. They are repeated in
 
 ### R2 — Layers and dependencies
 
-The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] layer`). A crate may depend only on crates in **lower** layers (or, for the testkit, on any library layer). `cargo xtask check` enforces this by reading `cargo metadata`.
+The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] layer`). A crate may depend only on crates in **lower** layers (or, for the suite, on any library layer but the pipeline and the files crate). `cargo xtask check` enforces this by reading `cargo metadata`.
 
 | Layer, folder | Crates | May depend on (workspace crates) | `no_std`, no heap |
 | --- | --- | --- | --- |
@@ -51,14 +51,16 @@ The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] la
 | `blocks`, `crates/sdrk-blocks` | `sdrk-blocks` | kernels, core, proto | yes |
 | `pipeline`, `crates/sdrk-pipeline` | `sdrk-pipeline` | blocks, proto, kernels, core | no (std/alloc allowed) |
 | `io-impl`, `crates/sdrk-io-files` | `sdrk-io-files` | `sdrk-io` | no |
-| `testing`, `crates/sdrk-testkit` | `sdrk-testkit` | any library crate above | `no_std` by default; feature `std` adds file I/O and proptest helpers |
+| `testkit`, `crates/sdrk-testkit` | `sdrk-testkit` | `sdrk-io`, `sdrk-core`, `sdrk-proto` | `no_std` by default; feature `std` adds file I/O |
+| `io-virtual`, `crates/sdrk-io-virtual` | `sdrk-io-virtual` | `sdrk-testkit`, `sdrk-core`, `sdrk-io` | `no_std` by default; feature `std` adds the `Loopback` |
+| `suite`, `tests/suite` | `sdrk-suite` | any library crate above but `sdrk-pipeline` and `sdrk-io-files` | `no_std` by default; feature `std` adds file I/O |
 | `app`: `crates/sdrk-js`, `examples/*`, `targets/*`, `benches/*`, `tools/xtask` | — | anything | no |
 
 Additional rules:
 - The layer `io` is below the layer `core`: `sdrk-core → sdrk-io` is allowed, the reverse is not. Every other layer is one rank of the table.
 - Backends never depend on each other. Only `sdrk-kernels` knows the backends.
 - `sdrk-proto` (from M37 on) holds protocol logic without signal processing (bit and byte framing, checksums, packet types); it depends on `sdrk-io` only, and nothing below `sdrk-blocks` depends on it.
-- Only `sdrk-testkit` and test code use the `reference` feature of `sdrk-core`.
+- Only `sdrk-suite` and test code use the `reference` feature of `sdrk-core`.
 - External crates allowed in heap-free crates: `num-complex` (default-features = false, features = ["bytemuck"]), `libm`, `bytemuck`, `heapless`, `fearless_simd` (backends only). Anything else needs a line in `docs/decisions-log.md` and must pass `cargo deny`.
 
 ### R3 — `no_std` and no heap (applies to every crate marked "yes" above)
@@ -133,13 +135,13 @@ Additional rules:
 4. Rust tests load cases with `sdrk_testkit::golden::load("<kernel>", "<case>")` (feature `std`). Tolerances live in the case JSON, not in Rust code.
 5. Signal metric used everywhere: `SNR_dB = 10·log10( Σ|ref|² / Σ|ref − out|² )` over samples `skip..len` (`skip` stored per case; `+∞` when the error is zero). Bit-exact comparisons use `==` on raw bits. Tolerance classes (M04): `bit_exact`, `tolerance` (minimum SNR), `max_abs_err` (largest absolute error, optionally only where the reference is above a level).
 6. Each case (JSON + all its `.bin` arrays) stays at or below 512 KiB; all vectors together at or below 32 MiB. Prefer N ≤ 4096 samples; use longer inputs only when the kernel needs them (long filters, decimation).
-7. Tests that use `sdrk-testkit` live in integration tests (`<crate>/tests/*.rs`) or in `crates/sdrk-testkit/tests/`, never in `#[cfg(test)]` unit modules of a crate the testkit itself depends on (a dev-dependency cycle would compile two copies of that crate and produce confusing trait errors).
+7. Tests that use `sdrk-testkit` live in integration tests (`<crate>/tests/*.rs`) or in `tests/suite/tests/`, never in `#[cfg(test)]` unit modules of a crate the testkit itself depends on (a dev-dependency cycle would compile two copies of that crate and produce confusing trait errors).
 
 ### R9 — Definition of done (every milestone)
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the suite (`sdrk-suite`).
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
@@ -152,7 +154,7 @@ Additional rules:
 - `sdrk_proto::tetra` (§1, §4): the facts of EN 300 392-2 needed here as constants with their clause, the BSCH chain as bit functions, the SYNC PDU and D-MLE-SYNC parser with JSON;
 - the composite block `TetraBschDecodeBlock` and the kind `tetra_bsch_decode` (§5), the block `TetraParseBlock` and the kind `tetra_parse` (§6), with `docs/blocks.md`, `docs/pipeline.md`, `docs/timing.md`, the schema and the WASM kind list;
 - the flow `tetra_bsch_receiver` (§7);
-- the TETRA synchronization burst transmitter of the testkit (§8), golden cases (§9), tests 1 to 10, `cargo measure` entries (cycles, M13.1) with the reference rows of §10, CHANGELOG, decisions log.
+- the TETRA synchronization burst transmitter of the suite (§8), golden cases (§9), tests 1 to 10, `cargo measure` entries (cycles, M13.1) with the reference rows of §10, CHANGELOG, decisions log.
 
 **Out:** tail-biting and streaming termination of `viterbi` (backlog, needed by LTE and DAB/DVB streams); the periodic puncturing patterns of DVB, 802.11 and DAB; the public kind `sync_detect` and its other domains (the phase-step template of §5 is a crate-internal building block here; the name stays reserved); `frame_clock`; Reed-Solomon, `block_code` and the Reed-Muller code of the AACH; the colour-code scrambling, the normal bursts, the AACH, the BNCH/SYSINFO, the upper MAC, LLC and MLE (the next TETRA milestone, backlog); `CQ15`/`Q15` variants of the composite (the digital blocks are `C32`/`f32` only, D529); speech (EN 300 395-2), encryption, uplink bursts, pi/8-D8PSK and TEDS.
 
@@ -174,7 +176,7 @@ All bit sequences are bits of the modulation B(m) (clause 5.4), 0 or 1, the firs
 | `TRAINING_N`, `TRAINING_P`, `TRAINING_Q` | the three 22-bit normal training sequences, formulas 9.4 to 9.6 | 9.4.4.3.2 |
 | `TRAINING_Y` | the 38-bit synchronization training sequence, formula 9.11 | 9.4.4.3.4 |
 | `SYNC_BURST` | the field table of the synchronization continuous downlink burst (table 9.9): 1 to 12 q11..q22, 13 to 14 phase adjustment hc, 15 to 94 frequency correction, 95 to 214 sb(1..120), 215 to 252 y, 253 to 282 bb(1..30), 283 to 498 bkn2(1..216), 499 to 500 phase adjustment hd, 501 to 510 q1..q10 | 9.4.4.2.6 |
-| `NORMAL_BURST` | the field table of the normal continuous downlink burst (table 9.7), for the next milestone and for the testkit | 9.4.4.2.5 |
+| `NORMAL_BURST` | the field table of the normal continuous downlink burst (table 9.7), for the next milestone and for the suite | 9.4.4.2.5 |
 | `PHASE_ADJUST_SB` | hc: n1 = 8, n2 = 108; hd: n1 = 109, n2 = 249 (table 9.15) | 9.4.4.3.6 |
 | `SCRAMBLER_TAPS` | c(x) with c_i = 1 for i = 0, 1, 2, 4, 5, 7, 8, 10, 11, 12, 16, 22, 23, 26, 32 | 8.2.5.2 |
 | `BSCH` | K1 = 60, (76,60) CRC, 4 zero tail bits, RCPC 2/3 (t = 3, P = 1, 2, 5), interleaver (120, 11), scrambled with e(1..30) = 0 | 8.3.1.2, 8.2.5.2 |
@@ -235,7 +237,7 @@ Errors: `BufferTooSmall` for short `decisions` or `out`, `InvalidParameter` for 
 
 ### 4. The BSCH chain (`sdrk_proto::tetra` bit functions, the decoder in `sdrk-blocks`)
 
-Transmit side (`sdrk_proto::tetra::bsch_encode(pdu: &[u8; 60]) -> [u8; 120]`, used by the testkit): CRC (76 bits), 4 zero tail bits (80 type-2 bits), `convolutional_encode` with `ConvCode::TETRA` (320 mother bits), `IndexPuncture` rate 2/3 (120 type-3 bits), `MultiplicativeInterleaver { 120, 11 }`, additive scrambling with e(1..30) = 0 (p(-31) = p(-30) = 1, p(-29..0) = 0). Since `sdrk-proto` cannot call the kernel (R2), `bsch_encode` takes the encoder as a function argument; the testkit passes the facade's `convolutional_encode`.
+Transmit side (`sdrk_proto::tetra::bsch_encode(pdu: &[u8; 60]) -> [u8; 120]`, used by the suite): CRC (76 bits), 4 zero tail bits (80 type-2 bits), `convolutional_encode` with `ConvCode::TETRA` (320 mother bits), `IndexPuncture` rate 2/3 (120 type-3 bits), `MultiplicativeInterleaver { 120, 11 }`, additive scrambling with e(1..30) = 0 (p(-31) = p(-30) = 1, p(-29..0) = 0). Since `sdrk-proto` cannot call the kernel (R2), `bsch_encode` takes the encoder as a function argument; the suite passes the facade's `convolutional_encode`.
 
 Receive side (`sdrk_blocks::tetra::BschDecoder`, crate-internal): 120 soft values of sb(1..120) -> `additive_descramble_soft` -> `deinterleave` -> `depuncture` (320 values, 200 erasures) -> `viterbi_quantize` with `soft_scale` -> `viterbi_zero_tail` (80 steps) -> drop the tail -> `crc_bits` over the 76 bits -> on a match the 60 bits. The number of corrected bits is counted by re-encoding the decoded 80 bits and comparing with the hard decisions of the received 120 (an erasure is not counted).
 
@@ -261,9 +263,9 @@ One JSON text packet per input packet with `CRC_OK` (others are dropped and coun
 
 `examples/flows/tetra_bsch_receiver.json` and `.yaml`: input `cu8` at 1 152 000 S/s (16 times 72 kS/s, an RTL-SDR rate), `ddc` (`decimation` 16, `frequency_hz` the carrier offset, cutoff 13 kHz, transition 6 kHz) to 72 kS/s (4 samples per symbol), `tetra_bsch_decode`, `tetra_parse`, a packet output `sync`. Validates without warnings.
 
-### 8. Testkit: synchronization burst transmitter (`sdrk_testkit::tetra`)
+### 8. Suite: synchronization burst transmitter (`sdrk_suite::tetra`)
 
-`SyncBurstStream` produces a continuous downlink in which every slot is a synchronization burst: given SYNC PDUs (or random ones from a seed), random bits for bb(1..30) and bkn2(1..216), the field table of §1, the phase adjustment bits hc and hd by formula 9.14 with table 9.15, the pi/4-DQPSK mapping of table 5.1 continued across slots (S(0) = 1, formula 5.1), the RRC pulse 0.35 through `psk_mod` (`variant` `pi4`, `differential`) at a chosen number of samples per symbol, then the channel of `sdrk_testkit::channel` (carrier offset, AWGN by Es/N0, optionally `Multipath::mild`). It returns the samples and, per burst, the PDU and the sample index of the first field symbol.
+`SyncBurstStream` produces a continuous downlink in which every slot is a synchronization burst: given SYNC PDUs (or random ones from a seed), random bits for bb(1..30) and bkn2(1..216), the field table of §1, the phase adjustment bits hc and hd by formula 9.14 with table 9.15, the pi/4-DQPSK mapping of table 5.1 continued across slots (S(0) = 1, formula 5.1), the RRC pulse 0.35 through `psk_mod` (`variant` `pi4`, `differential`) at a chosen number of samples per symbol, then the impairments of `sdrk_testkit::impair` (carrier offset, AWGN by Es/N0, optionally `Multipath::mild`). It returns the samples and, per burst, the PDU and the sample index of the first field symbol.
 
 ### 9. Golden vectors
 
@@ -311,7 +313,7 @@ Tolerance: `exact` (integers) for every case. The Rust golden tests also run eac
 
 Seeds 910 … 929.
 
-1. **Golden cases** of §9 through the facade, `Scalar` and `Reference` (`sdrk-testkit/tests/golden_m57.rs`), `==`, in 20 block orders.
+1. **Golden cases** of §9 through the facade, `Scalar` and `Reference` (`tests/suite/tests/golden_m57.rs`), `==`, in 20 block orders.
 2. **Unit tests of `viterbi`** (`sdrk-core/tests/kernels_m57.rs`, seed 916): `ConvCode::new` rejects K outside 3 to 9, fewer than 2 or more than 4 generators, a generator without bit 0 or bit k - 1; buffer and length errors; for every preset and 1000 random blocks without noise the output equals the input; an all-erasure input decodes to all zeros (the tie rule) with `margin` 0; the start metric -B of §2 makes the decoder equal to an exhaustive zero-start maximum-likelihood search on 1000 short random blocks (12 steps, all 2^12 inputs tried); the free distance `d_free` of every preset is computed in the test by a search, and every pattern of up to `floor((d_free - 1) / 2)` hard errors (soft ±127 flipped) at random positions in a block of 80 steps is corrected (1000 patterns per preset); the modulo comparison equals the `i64` comparison on 10^6 random metric pairs within the spread bound; `viterbi_quantize` rounds half to even, clamps to ±127 and maps NaN to 0.
 3. **SIMD** (`sdrk-kernels-simd/tests/conv.rs`, seed 918): every level equals the scalar bit for bit (decisions, output, `margin`) for every preset and K = 3 to 9 on random soft input, including all-erasure and ±127 inputs; `viterbi_quantize` on every level equals the scalar including ±∞ and NaN.
 4. **`sdrk-proto` helpers** (`sdrk-proto/tests/fec.rs`, `lfsr.rs`, `crc_bits.rs`, `tetra.rs`; seed 917): `crc_bits` with the presets of the byte CRCs equals them on random messages; `CrcSpec::TETRA` equals the literal model of formulas 8.14 to 8.18; `MultiplicativeInterleaver { 120, 11 }`, `{ 216, 101 }` and `{ 432, 103 }` are permutations, `deinterleave(interleave(x)) == x`, and `new` rejects `gcd(a, K) != 1`; `depuncture(puncture(v))` restores every kept value and erases the others; `Lfsr` with the TETRA taps and e = 0 equals the golden 432 bits; `Lfsr` with the taps of `Prbs5` to `Prbs11` and their seeds gives the bits of `Prbs::next_bit`; `bsch_encode` equals the golden chain; the field tables of §1 cover 510 bits without gaps or overlaps and match tables 9.7 and 9.9 (asserted positions).
@@ -320,11 +322,11 @@ Seeds 910 … 929.
 7. **False alarms** (seed 923): 60 s of complex Gaussian noise and 60 s of a random pi/4-DQPSK signal without synchronization bursts (normal bursts only): no packet with `CRC_OK`; the number of candidates that pass `min_score` and `max_y_errors` is recorded. `min_score` is fixed from tests 6 and 7 together.
 8. **Chunk invariance** (seed 924): the packets of test 5 in 20 chunk plans equal the whole run bit for bit (R6.2).
 9. **Kinds and flow** (`sdrk-pipeline/tests/tetra_kinds.rs`, seeds 925, 926): both kinds validate, reject wrong input types and rates outside the rule of `pulse_match`; `tetra_parse` gives the JSON of §6 for golden PDUs (every field at its minimum, maximum and a reserved value); `tetra_bsch_receiver` validates without warnings and decodes a `cu8` rendering of test 5 at 1.152 MS/s; schema and descriptions are in sync.
-10. **The recording** (`sdrk-testkit/tests/tetra_recording.rs`, `#[ignore]`, §12 item 2): `ddc` and `resample` from 1.024 MS/s to 72 kS/s for each of the three carriers of the analysis; recorded: synchronization bursts found, CRC OK count, carrier error. Pass: at least one SYNC PDU with `CRC_OK` per carrier; every `CRC_OK` PDU of a carrier has the same MCC, MNC and colour code; timeslot, frame and multiframe numbers advance consistently with the sample distance of the bursts (one slot per 255 symbols, modulo 4, 18, 60). Recorded, not a condition: whether the three carriers carry the same MCC, MNC and colour code (one cell) or not.
+10. **The recording** (`tests/suite/tests/tetra_recording.rs`, `#[ignore]`, §12 item 2): `ddc` and `resample` from 1.024 MS/s to 72 kS/s for each of the three carriers of the analysis; recorded: synchronization bursts found, CRC OK count, carrier error. Pass: at least one SYNC PDU with `CRC_OK` per carrier; every `CRC_OK` PDU of a carrier has the same MCC, MNC and colour code; timeslot, frame and multiframe numbers advance consistently with the sample distance of the bursts (one slot per 255 symbols, modulo 4, 18, 60). Recorded, not a condition: whether the three carriers carry the same MCC, MNC and colour code (one cell) or not.
 
 ## Acceptance
 
-R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-core --all-features`; `cargo test -p sdrk-kernels --all-features`; `cargo test -p sdrk-proto --all-features`; `cargo test -p sdrk-testkit --features std`; `cargo test -p sdrk-kernels-simd --all-features` (test 3 on the levels of the build host; CI runs every level); `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo xtask schema --check`; `cargo xtask check cycles` (D321) and `cargo measure` for the entries of §10; `cargo xtask count --platform wasm32` for `simd128`, which has no core model. Test 10 is run by hand with the recording and its numbers are recorded; it is not part of CI.
+R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-core --all-features`; `cargo test -p sdrk-kernels --all-features`; `cargo test -p sdrk-proto --all-features`; `cargo test -p sdrk-suite --features std`; `cargo test -p sdrk-kernels-simd --all-features` (test 3 on the levels of the build host; CI runs every level); `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo xtask schema --check`; `cargo xtask check cycles` (D321) and `cargo measure` for the entries of §10; `cargo xtask count --platform wasm32` for `simd128`, which has no core model. Test 10 is run by hand with the recording and its numbers are recorded; it is not part of CI.
 
 ## Deliverables checklist
 
@@ -336,7 +338,7 @@ R1.2 commands; `python tests/golden/generate.py --check`; `cargo test -p sdrk-co
 - [ ] `sdrk_proto::tetra`: the constants of §1 with their clauses, `bsch_encode`, the SYNC PDU and D-MLE-SYNC parser with JSON
 - [ ] Composite `TetraBschDecodeBlock` and kind `tetra_bsch_decode`; `TetraParseBlock` and kind `tetra_parse`; `docs/blocks.md` (entries; `sync_detect` stays a reserved name), `docs/pipeline.md`, `docs/timing.md`, schema, WASM kind list
 - [ ] Flow `tetra_bsch_receiver` (JSON and YAML)
-- [ ] `sdrk_testkit::tetra::SyncBurstStream`
+- [ ] `sdrk_suite::tetra::SyncBurstStream`
 - [ ] Golden cases (seeds 910 to 915, 917) and the Python models `conv.py`, `tetra.py`
 - [ ] Tests 1 to 9 (seeds 910 to 926); test 10 run by hand with its numbers in the decisions log
 - [ ] Cycle entries (`cargo measure`; `cargo xtask count --platform wasm32` for `simd128`) with their `_scalar` entries, `docs/performance.md`; the reference rows against VOLK `volk_8u_x4_conv_k7_r2_8u` and GNU Radio `cc_decoder` (`benches/refs/gr-cc-decoder.c`)

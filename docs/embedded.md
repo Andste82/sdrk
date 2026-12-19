@@ -1,6 +1,6 @@
 # Embedded test targets
 
-The heap-free promise is only real if the code runs on microcontrollers. The testkit suite (`sdrk_testkit::suite`, see [testing.md](testing.md)) is `no_std` and works on a caller-provided arena, so the same cases that run on the host with `cargo test` run bare-metal in emulators. Everything is driven by `cargo xtask emu`; `cargo xtask test-all` includes the tier 1 target.
+The heap-free promise is only real if the code runs on microcontrollers. The suite (`sdrk-suite`, module `sdrk_suite::suite`, see [testing.md](testing.md)) is `no_std` and works on a caller-provided arena, so the same cases that run on the host with `cargo test` run bare-metal in emulators. Everything is driven by `cargo xtask emu`; `cargo xtask test-all` includes the tier 1 target.
 
 ## Targets
 
@@ -18,13 +18,13 @@ Tier 1 runs on every push and pull request (quick profile), tier 2 nightly (quic
 
 `targets/` is excluded from the main workspace (`exclude = ["targets/*", ...]` in the root `Cargo.toml`). Every target is a small Cargo project of its own with `.cargo/config.toml` (target triple, linker arguments), its own `Cargo.lock` and the build profile `emu` (`inherits = "release"`, `overflow-checks`, `debug-assertions`, `lto`, `codegen-units = 1`, `panic = "abort"`). `cargo test --all-features` of the workspace never sees them.
 
-- `targets/common` (`sdrk-target-common`) holds what is the same everywhere: the arena size (`ARENA_SIZE`, 256 KiB), the tier switch (feature `full`, default quick), `run()` (the testkit's `run_suite` with a `WriteReporter` over any `core::fmt::Write`) and `report_panic()` (the `SDRK-PANIC <message>` line).
+- `targets/common` (`sdrk-target-common`) holds what is the same everywhere: the arena size (`ARENA_SIZE`, 256 KiB), the tier switch (feature `full`, default quick), `run()` (the suite's `run_suite` with a `WriteReporter` over any `core::fmt::Write`) and `report_panic()` (the `SDRK-PANIC <message>` line).
 - Each target has its own `main`: it sets up the platform minimally (no heap, no allocator), places the 256 KiB `static` arena **in the target crate** (targets are applications; R6 applies to library crates), runs `run_suite(all_cases(), tier, ...)`, prints the protocol lines and signals the exit status. The panic handler prints `SDRK-PANIC <message>` and exits with failure; any panic is a bug.
 - `qemu-cortex-m4` has the feature `inject-failure` (one more, always failing case defined in the target) and a second binary, `count` (see "Instruction counts").
 
 ### The protocol
 
-The suite prints (see the module documentation of `sdrk_testkit::suite`)
+The suite prints (see the module documentation of `sdrk_suite::suite`)
 
 ```text
 SDRK-SUITE START <n>
@@ -38,9 +38,9 @@ The host decides pass or fail from these lines only (`xtask::emu::judge`; the ex
 
 ### Memory
 
-Every case works in a 256 KiB arena (quick cases in 80 KiB); a case that needs more fails with `CapacityExceeded`, reported as `FAIL`. Two host tests catch oversizing before the emulator: `full_suite_passes_with_a_256_kib_arena` and `quick_suite_passes_with_an_80_kib_arena` (`crates/sdrk-testkit/tests/suite.rs`).
+Every case works in a 256 KiB arena (quick cases in 80 KiB); a case that needs more fails with `CapacityExceeded`, reported as `FAIL`. Two host tests catch oversizing before the emulator: `full_suite_passes_with_a_256_kib_arena` and `quick_suite_passes_with_an_80_kib_arena` (`tests/suite/tests/suite.rs`).
 
-The suite on the MCUs is the whole testkit suite: kernels in both directions, fused kernels, blocks with `ArenaStorage` and the end-to-end FM chains (`e2e_fm_rx_*`, `e2e_fm_txrx_*`; 0.1 s in the quick profile, 1 s in the full profile), NFM (`e2e_nfm_rx_*`; 2 s variants in the full profile) AM (`e2e_am_rx_*`; 0.2 s quick, 1 s full) and SSB (`e2e_ssb_rx_*`; 0.2 s quick, 1 s full, both sidebands; the `f32` chain needs about 75 KiB, which set the quick arena to 80 KiB) and FM stereo (`e2e_fm_stereo_*`: 0.5 s of a 2.4 MS/s stereo broadcast in the quick profile for `f32` and Q15, the mono, 2 s and switching variants in the full profile; the quick profile of the Cortex-M4 takes about 646 of its 900 s with the 127 cases of M27 (measured in CI; the case `chain_fm_receiver` of M27 runs a `convert`, `ddc`, `fm_demod` chain built with `chain!` and compares its output with the pipeline by digest), RISC-V took 711 of 900 s and the Cortex-M55 1111 of 1500 s with the cases of M25, D128, D197, not measured again since). The `C32` cases run with the hardware FPU on the Cortex-M4F, Cortex-M55, ESP32-P4 and ESP32-S3 and in soft float on RISC-V `imac`. The `f64` of the references is software floating point on every target but the Cortex-M55 (the P4 and the M4F have single-precision FPUs only), which dominates the run times.
+The suite on the MCUs is the whole suite of `sdrk-suite`: kernels in both directions, fused kernels, blocks with `ArenaStorage` and the end-to-end FM chains (`e2e_fm_rx_*`, `e2e_fm_txrx_*`; 0.1 s in the quick profile, 1 s in the full profile), NFM (`e2e_nfm_rx_*`; 2 s variants in the full profile) AM (`e2e_am_rx_*`; 0.2 s quick, 1 s full) and SSB (`e2e_ssb_rx_*`; 0.2 s quick, 1 s full, both sidebands; the `f32` chain needs about 75 KiB, which set the quick arena to 80 KiB) and FM stereo (`e2e_fm_stereo_*`: 0.5 s of a 2.4 MS/s stereo broadcast in the quick profile for `f32` and Q15, the mono, 2 s and switching variants in the full profile; the quick profile of the Cortex-M4 takes about 646 of its 900 s with the 127 cases of M27 (measured in CI; the case `chain_fm_receiver` of M27 runs a `convert`, `ddc`, `fm_demod` chain built with `chain!` and compares its output with the pipeline by digest), RISC-V took 711 of 900 s and the Cortex-M55 1111 of 1500 s with the cases of M25, D128, D197, not measured again since). The `C32` cases run with the hardware FPU on the Cortex-M4F, Cortex-M55, ESP32-P4 and ESP32-S3 and in soft float on RISC-V `imac`. The `f64` of the references is software floating point on every target but the Cortex-M55 (the P4 and the M4F have single-precision FPUs only), which dominates the run times.
 
 ## Sizing the arena of a chain
 
@@ -61,7 +61,7 @@ A fork (`Fork`, M31; [blocks.md](blocks.md#composite-blocks)) takes, after the b
 | Target | Code | Data and stack | Source |
 | --- | --- | --- | --- |
 | `qemu-cortex-m4` | 4 MiB SRAM at `0x00000000` | 4 MiB SRAM at `0x20000000` | QEMU documentation "Arm MPS2 and MPS3 boards"; `hw/arm/mps2.c` (AN386) |
-| `qemu-cortex-m55` | 512 KiB ITCM at `0x00000000` (the reset vectors are read from address 0; vector table, library code and constants) and 2 MiB code SRAM at `0x01000000` (the code of the test cases, section `.text.testkit`) | 4 MiB SRAM at `0x21000000` | QEMU 10.2.1 `info mtree` of `mps3-an547` (secure alias); `hw/arm/mps2-tz.c` |
+| `qemu-cortex-m55` | 512 KiB ITCM at `0x00000000` (the reset vectors are read from address 0; vector table, library code and constants) and 2 MiB code SRAM at `0x01000000` (the code of the test cases and the test kit, section `.text.testkit`) | 4 MiB SRAM at `0x21000000` | QEMU 10.2.1 `info mtree` of `mps3-an547` (secure alias); `hw/arm/mps2-tz.c` |
 | `qemu-riscv32` | RAM at `0x80000000` (16 MiB used of the default 128 MiB) | same RAM, stack at the top | QEMU documentation "RISC-V Generic Virtual Platform"; `hw/riscv/virt.c` |
 | `esp32p4`, `esp32s3` | the linker scripts of `esp-hal` (`linkall.x`) | | `esp-hal` 1.2.2 |
 

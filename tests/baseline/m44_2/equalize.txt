@@ -1,4 +1,4 @@
-# Baseline of M44.2, table equalize (sdrk_testkit::baseline): <case> <level> <bytes> <FNV-1a 64>; level all: the kernels are bit-exact on every level
+# Baseline of M44.2, table equalize (sdrk_suite::baseline): <case> <level> <bytes> <FNV-1a 64>; level all: the kernels are bit-exact on every level
 qam16_linear_multipath_out all 64000 d43a0bd509cdf6b5
 qam16_linear_multipath_state all 192 a5c630617f240fec
 qam16_linear_turned_out all 48000 3c1b1a11d4995418

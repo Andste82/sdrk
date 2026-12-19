@@ -48,7 +48,7 @@ These rules apply to every line of code in this repository. They are repeated in
 
 ### R2 — Layers and dependencies
 
-The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] layer`). A crate may depend only on crates in **lower** layers (or, for the testkit, on any library layer). `cargo xtask check` enforces this by reading `cargo metadata`.
+The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] layer`). A crate may depend only on crates in **lower** layers (or, for the suite, on any library layer but the pipeline and the files crate). `cargo xtask check` enforces this by reading `cargo metadata`.
 
 | Layer, folder | Crates | May depend on (workspace crates) | `no_std`, no heap |
 | --- | --- | --- | --- |
@@ -60,14 +60,16 @@ The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] la
 | `blocks`, `crates/sdrk-blocks` | `sdrk-blocks` | kernels, core, proto | yes |
 | `pipeline`, `crates/sdrk-pipeline` | `sdrk-pipeline` | blocks, proto, kernels, core | no (std/alloc allowed) |
 | `io-impl`, `crates/sdrk-io-files` | `sdrk-io-files` | `sdrk-io` | no |
-| `testing`, `crates/sdrk-testkit` | `sdrk-testkit` | any library crate above | `no_std` by default; feature `std` adds file I/O and proptest helpers |
+| `testkit`, `crates/sdrk-testkit` | `sdrk-testkit` | `sdrk-io`, `sdrk-core`, `sdrk-proto` | `no_std` by default; feature `std` adds file I/O |
+| `io-virtual`, `crates/sdrk-io-virtual` | `sdrk-io-virtual` | `sdrk-testkit`, `sdrk-core`, `sdrk-io` | `no_std` by default; feature `std` adds the `Loopback` |
+| `suite`, `tests/suite` | `sdrk-suite` | any library crate above but `sdrk-pipeline` and `sdrk-io-files` | `no_std` by default; feature `std` adds file I/O |
 | `app`: `crates/sdrk-js`, `examples/*`, `targets/*`, `benches/*`, `tools/xtask` | — | anything | no |
 
 Additional rules:
 - The layer `io` is below the layer `core`: `sdrk-core → sdrk-io` is allowed, the reverse is not. Every other layer is one rank of the table.
 - Backends never depend on each other. Only `sdrk-kernels` knows the backends.
 - `sdrk-proto` (from M37 on) holds protocol logic without signal processing (bit and byte framing, checksums, packet types); it depends on `sdrk-io` only, and nothing below `sdrk-blocks` depends on it.
-- Only `sdrk-testkit` and test code use the `reference` feature of `sdrk-core`.
+- Only `sdrk-suite` and test code use the `reference` feature of `sdrk-core`.
 - External crates allowed in heap-free crates: `num-complex` (default-features = false, features = ["bytemuck"]), `libm`, `bytemuck`, `heapless`, `fearless_simd` (backends only). Anything else needs a line in `docs/decisions-log.md` and must pass `cargo deny`.
 
 ### R3 — `no_std` and no heap (applies to every crate marked "yes" above)
@@ -142,13 +144,13 @@ Additional rules:
 4. Rust tests load cases with `sdrk_testkit::golden::load("<kernel>", "<case>")` (feature `std`). Tolerances live in the case JSON, not in Rust code.
 5. Signal metric used everywhere: `SNR_dB = 10·log10( Σ|ref|² / Σ|ref − out|² )` over samples `skip..len` (`skip` stored per case; `+∞` when the error is zero). Bit-exact comparisons use `==` on raw bits. Tolerance classes (M04): `bit_exact`, `tolerance` (minimum SNR), `max_abs_err` (largest absolute error, optionally only where the reference is above a level).
 6. Each case (JSON + all its `.bin` arrays) stays at or below 512 KiB; all vectors together at or below 32 MiB. Prefer N ≤ 4096 samples; use longer inputs only when the kernel needs them (long filters, decimation).
-7. Tests that use `sdrk-testkit` live in integration tests (`<crate>/tests/*.rs`) or in `crates/sdrk-testkit/tests/`, never in `#[cfg(test)]` unit modules of a crate the testkit itself depends on (a dev-dependency cycle would compile two copies of that crate and produce confusing trait errors).
+7. Tests that use `sdrk-testkit` live in integration tests (`<crate>/tests/*.rs`) or in `tests/suite/tests/`, never in `#[cfg(test)]` unit modules of a crate the testkit itself depends on (a dev-dependency cycle would compile two copies of that crate and produce confusing trait errors).
 
 ### R9 — Definition of done (every milestone)
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the suite (`sdrk-suite`).
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
@@ -301,7 +303,7 @@ New file `tests/golden/sdrk_golden/cases/ofdm_eq.py`, the float32 model.
 
 Seeds 750 … 759.
 
-1. Golden cases of §5 through facade, `Scalar`, `Reference` (`sdrk-testkit/tests/golden_m55.rs`), with the f64 guard; through every SIMD level in test 7.
+1. Golden cases of §5 through facade, `Scalar`, `Reference` (`tests/suite/tests/golden_m55.rs`), with the f64 guard; through every SIMD level in test 7.
 2. Unit tests (`sdrk-core/tests/kernels_m55.rs`):
    - construction/range rules (bad `N`, α ≥ 1, α NaN, empty pilots, index ≥ N, non-increasing pilots, length mismatches, `seed_taps` with a wrong length);
    - a flat channel estimate equals the gain; the interpolation is exact on a linear channel with a power-of-two pilot spacing and dyadic values; for other spacings and values each component is within an absolute error of 8 ulp of `max(|Hp_a|, |Hp_b|)` (that component) of the exact value `Hp_a + (Hp_b − Hp_a)·(k − p_a)/(p_b − p_a)` (a relative bound per component does not hold: where a component crosses zero inside the segment, `Hp_a + Δ·t` cancels; a NumPy float32 check gave 25206 ulp of the result at spacing 26, `k − p_a = 14`, `Hp_a = 0.17005178`, `Hp_b = −0.1457473`, result `6.109e-06` against the exact `6.121e-06`; a float32 emulation of the formula on 300000 random segments, spacings 2 … 300, stayed below 3.5 ulp of the larger endpoint); single-pilot gives a constant `H`; time smoothing converges (a static channel reaches the true H within tolerance after several symbols);
@@ -322,7 +324,7 @@ Seeds 750 … 759.
 
 ## Acceptance
 
-R1.2 commands (`cargo xtask check` includes `cargo xtask check cycles`, D321); `python tests/golden/generate.py --check`; `cargo test -p sdrk-core --all-features`; `cargo test -p sdrk-kernels --all-features`; `cargo test -p sdrk-kernels-simd --all-features`; `cargo test -p sdrk-testkit --features std`; `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo xtask schema --check`; `cargo xtask count --platform wasm32` (the `simd128` instructions of the entries of §6 and `pilot_equalize_block`); `cargo measure` (the same entries, every level with a core model).
+R1.2 commands (`cargo xtask check` includes `cargo xtask check cycles`, D321); `python tests/golden/generate.py --check`; `cargo test -p sdrk-core --all-features`; `cargo test -p sdrk-kernels --all-features`; `cargo test -p sdrk-kernels-simd --all-features`; `cargo test -p sdrk-suite --features std`; `cargo test -p sdrk-blocks --all-features`; `cargo test -p sdrk-pipeline --all-features`; `cargo xtask schema --check`; `cargo xtask count --platform wasm32` (the `simd128` instructions of the entries of §6 and `pilot_equalize_block`); `cargo measure` (the same entries, every level with a core model).
 
 ## Deliverables checklist
 

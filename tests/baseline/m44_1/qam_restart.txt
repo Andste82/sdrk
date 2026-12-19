@@ -1,4 +1,4 @@
-# Baseline of M44.1, table qam_restart (sdrk_testkit::baseline): <case> <level> <bytes> <FNV-1a 64>
+# Baseline of M44.1, table qam_restart (sdrk_suite::baseline): <case> <level> <bytes> <FNV-1a 64>
 edge_offset0.12497 scalar 640000 62262a07eac0570b
 edge_offset0.12497 avx2 640000 66f532087c95282e
 edge_offset0.12497 avx512 640000 66f532087c95282e

@@ -1,11 +1,11 @@
 //! Tests with a real dongle on the USB bus:
-//! `cargo test -p sdrk-rtlsdr --features hw-tests -- --ignored`.
+//! `cargo test -p sdrk-io-rtlsdr --features hw-tests -- --ignored`.
 
 #![cfg(feature = "hw-tests")]
 #![allow(clippy::unwrap_used)]
 
 use sdrk_io::{Direction, Tuner};
-use sdrk_rtlsdr::{Driver, RtlSdr, StreamOptions, UsbDriver};
+use sdrk_io_rtlsdr::{Driver, RtlSdr, StreamOptions, UsbDriver};
 use sdrk_testkit::conformance;
 
 #[test]

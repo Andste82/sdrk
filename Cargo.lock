@@ -1431,15 +1431,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sdrk-hackrf"
-version = "0.1.0"
-dependencies = [
- "nusb",
- "sdrk-io",
- "sdrk-testkit",
-]
-
-[[package]]
 name = "sdrk-io"
 version = "0.1.0"
 
@@ -1451,6 +1442,25 @@ dependencies = [
  "sdrk-testkit",
  "serde_json",
  "tempfile",
+]
+
+[[package]]
+name = "sdrk-io-hackrf"
+version = "0.1.0"
+dependencies = [
+ "nusb",
+ "sdrk-io",
+ "sdrk-testkit",
+]
+
+[[package]]
+name = "sdrk-io-rtlsdr"
+version = "0.1.0"
+dependencies = [
+ "nusb",
+ "rtl-sdr-rs",
+ "sdrk-io",
+ "sdrk-testkit",
 ]
 
 [[package]]
@@ -1481,16 +1491,6 @@ version = "0.1.0"
 dependencies = [
  "bytemuck",
  "libm",
- "sdrk-io",
- "sdrk-testkit",
-]
-
-[[package]]
-name = "sdrk-rtlsdr"
-version = "0.1.0"
-dependencies = [
- "nusb",
- "rtl-sdr-rs",
  "sdrk-io",
  "sdrk-testkit",
 ]

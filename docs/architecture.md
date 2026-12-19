@@ -20,14 +20,13 @@ layer = "<layer>"
 | `proto` | `crates/sdrk-proto` | `sdrk-proto` | `io` | yes |
 | `blocks` | `crates/sdrk-blocks` | `sdrk-blocks` | `io`, `core`, `backend`, `facade`, `proto` | yes |
 | `pipeline` | `crates/sdrk-pipeline` | `sdrk-pipeline` | `io`, `core`, `backend`, `facade`, `proto`, `blocks` | no |
-| `io-impl` | `crates/sdrk-io-files` | `sdrk-io-files` | `io` | no |
-| `driver` | `crates/sdrk-rtlsdr`, `crates/sdrk-hackrf` | `sdrk-rtlsdr`, `sdrk-hackrf` | `io` | no (`std`, USB) |
+| `io-impl` | `crates/sdrk-io-files`, `crates/sdrk-io-rtlsdr`, `crates/sdrk-io-hackrf` | `sdrk-io-files`, `sdrk-io-rtlsdr`, `sdrk-io-hackrf` | `io` | no (`std`; the drivers USB) |
 | `testing` | `crates/sdrk-testkit` | `sdrk-testkit` | every layer but `testing` and `app` | `no_std` by default, feature `std` |
 | `app` | `crates/sdrk-wasm`, `examples/*`, `tests/system`, `targets/*`, `benches/*`, `tools/xtask`, the fuzz crate of `sdrk-pipeline` | — | anything | no |
 
 `sdrk-proto` (M37) holds protocol logic without signal processing: the packet type `Packet` with its flags, table-driven CRCs (CRC-16/CCITT-FALSE, CRC-16/X-25, CRC-32/ISO-HDLC, the Mode S CRC-24) and the test framing `frame`. It depends on `sdrk-io` only, and nothing below `sdrk-blocks` depends on it: `cargo xtask check layers` allows the layer `proto` the device crate alone and only `blocks`, `pipeline`, `testing` and `app` to use it. It is heap-free, so `cargo xtask bare-metal` builds it for `thumbv7em-none-eabihf`. `sdrk-io-files` does not use it: its JSON Lines packet files have their own record type ([io.md](io.md#packet-files-json-lines)), and `check layers` allows the layer `io-impl` the layer `io` only.
 
-The layer `driver` (D1708) holds the hardware drivers: each implements the traits of `sdrk-io` for one family of devices over USB (`nusb`, pure Rust, no C libraries) and depends on `sdrk-io` alone, so a driver never pulls in the kernels and never another driver. The layer `driver` uses the layer `io` alone; only the top layer (applications, examples, `tests/system`) and hosts outside this repository such as sdrk-remote use the drivers. Keeping them in this workspace means that the traits and their implementations change in one pull request and that a host pins one revision for both. Each driver separates its logic from the transport (`Driver`/`Radio` traits) and has a simulated bus (`fake`) for tests without hardware; tests that need the device are behind the feature `hw-tests` and `#[ignore]`.
+The hardware drivers (D1708) are in the layer `io-impl`, with the files crate: each implements the traits of `sdrk-io` for one family of devices over USB (`nusb`, pure Rust, no C libraries) and depends on `sdrk-io` alone, so a driver never pulls in the kernels and never another driver. The layer `io-impl` uses the layer `io` alone; only the top layer (applications, examples, `tests/system`) and hosts outside this repository such as sdrk-remote use the drivers. Keeping them in this workspace means that the traits and their implementations change in one pull request and that a host pins one revision for both. Each driver separates its logic from the transport (`Driver`/`Radio` traits) and has a simulated bus (`fake`) for tests without hardware; tests that need the device are behind the feature `hw-tests` and `#[ignore]`.
 
 ## Principles
 

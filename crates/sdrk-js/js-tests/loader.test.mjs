@@ -98,7 +98,7 @@ test("an unknown variant is rejected and the wasm file can be given explicitly",
   await assert.rejects(() => module.init({ variant: "fast" }), TypeError);
   const { readFile } = await import("node:fs/promises");
   const { join } = await import("node:path");
-  const bytes = await readFile(join(dir, "node_modules", "sdrk-wasm", "sdrk_scalar.wasm"));
+  const bytes = await readFile(join(dir, "node_modules", "sdrk", "sdrk_scalar.wasm"));
   const api = await module.init({ variant: "scalar", wasm: bytes });
   assert.equal(api.variant, "scalar");
 });

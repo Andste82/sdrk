@@ -1,4 +1,4 @@
-# sdrk-wasm
+# sdrk
 
 SDRk for JavaScript. Describe a software-defined-radio signal chain as JSON (or with the
 `FlowBuilder`), build it, push samples in and read samples, frames and events out. All the signal
@@ -6,7 +6,7 @@ processing runs in WebAssembly built from Rust; JavaScript only configures and m
 data (one copy per block).
 
 ```js
-import { init, Pipeline } from "sdrk-wasm";
+import { init, Pipeline } from "sdrk";
 
 await init(); // loads the SIMD128 build where the engine has it, the scalar build otherwise
 

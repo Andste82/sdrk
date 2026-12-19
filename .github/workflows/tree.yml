@@ -92,8 +92,8 @@ jobs:
         run: >
           cargo clippy --target wasm32-wasip1 --target-dir target/wasm-clippy --all-targets
           -p sdrk-io -p sdrk-core -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-proto -p sdrk-blocks -- -D warnings
-      - name: Clippy (sdrk-wasm on wasm32-unknown-unknown, tests included)
-        run: cargo clippy -p sdrk-wasm --all-targets --target wasm32-unknown-unknown -- -D warnings
+      - name: Clippy (sdrk-js on wasm32-unknown-unknown, tests included)
+        run: cargo clippy -p sdrk-js --all-targets --target wasm32-unknown-unknown -- -D warnings
       - name: Clippy (thumbv7em-none-eabihf, the heap-free crates)
         run: >
           cargo clippy --target thumbv7em-none-eabihf --no-default-features
@@ -636,7 +636,7 @@ jobs:
       - name: wasm-bindgen version the crate pins
         id: bindgen
         shell: bash
-        run: echo "version=$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' crates/sdrk-wasm/Cargo.toml)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' crates/sdrk-js/Cargo.toml)" >> "$GITHUB_OUTPUT"
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
@@ -681,7 +681,7 @@ jobs:
           WASM_BINDGEN_TEST_TIMEOUT: 120
         run: cargo xtask wasm-test --env firefox --variant all
       - name: JavaScript tests on the packed tarball
-        run: node --test "crates/sdrk-wasm/js-tests/*.test.mjs"
+        run: node --test "crates/sdrk-js/js-tests/*.test.mjs"
 
   build_wasm_pkg:
     # R1.3: the package builds on every host; the browsers run on Linux x86-64 (test_wasm_web).
@@ -707,7 +707,7 @@ jobs:
       - name: wasm-bindgen version the crate pins
         id: bindgen
         shell: bash
-        run: echo "version=$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' crates/sdrk-wasm/Cargo.toml)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(sed -n 's/^wasm-bindgen = "=\(.*\)"/\1/p' crates/sdrk-js/Cargo.toml)" >> "$GITHUB_OUTPUT"
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}

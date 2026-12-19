@@ -231,6 +231,6 @@ fn wasm_package_tests(root: &Path) -> anyhow::Result<bool> {
         return Ok(false);
     }
     let mut cmd = Command::new(node);
-    cmd.args(["--test", "crates/sdrk-wasm/js-tests/*.test.mjs"]);
-    run_step("node --test crates/sdrk-wasm/js-tests", cmd, root)
+    cmd.args(["--test", "crates/sdrk-js/js-tests/*.test.mjs"]);
+    run_step("node --test crates/sdrk-js/js-tests", cmd, root)
 }

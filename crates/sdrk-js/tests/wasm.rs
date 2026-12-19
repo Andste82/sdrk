@@ -18,7 +18,7 @@ mod common;
 
 use common::{FM_RECEIVER, PUSH_SAMPLES, audio_sinad, f32_bytes, fixture, fm_rx_cu8, sha256_hex};
 use js_sys::{BigInt, Float32Array, Function, Int16Array, JSON, Object, Reflect, Uint8Array};
-use sdrk_wasm::{Pipeline, backends, error_class, schema, validate, version};
+use sdrk_js::{Pipeline, backends, error_class, schema, validate, version};
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_test::wasm_bindgen_test;
 

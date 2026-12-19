@@ -1,5 +1,5 @@
 {
-  "name": "sdrk-wasm",
+  "name": "sdrk",
   "version": "__VERSION__",
   "description": "SDRk for JavaScript: describe a software-defined-radio signal chain as JSON and run it in WebAssembly (browsers and Node).",
   "keywords": ["sdr", "dsp", "radio", "webassembly", "wasm", "fm", "rtl-sdr"],

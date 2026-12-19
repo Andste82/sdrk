@@ -11,11 +11,11 @@
 )]
 
 use sdrk_io::{BlockFlags, BlockMeta, SampleIndex, TimeAnchor, TimeSource};
-use sdrk_pipeline::ParamTime;
-use sdrk_wasm::engine::{
+use sdrk_js::engine::{
     Dtype, Dyn, Engine, Lanes, LanesMut, Layout, OutLayout, SourceBuf, WasmError, flags_from,
     meta_dyn, time_source_from, wrong_dtype,
 };
+use sdrk_pipeline::ParamTime;
 use serde_json::json;
 
 const FM_RECEIVER: &str = include_str!("../../../examples/flows/fm_receiver.json");
@@ -609,11 +609,11 @@ fn public_types_are_send() {
     assert_send::<Engine>();
     assert_send::<WasmError>();
     assert_send::<Dyn>();
-    assert_send::<sdrk_wasm::engine::Diag>();
+    assert_send::<sdrk_js::engine::Diag>();
     assert_send::<Dtype>();
     assert_send::<Layout>();
     assert_send::<OutLayout>();
-    assert_send::<sdrk_wasm::Pipeline>();
+    assert_send::<sdrk_js::Pipeline>();
 }
 
 #[test]

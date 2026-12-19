@@ -154,7 +154,7 @@ The branch protection of `main` requires one check, `result` of `ci.yml`: it is 
 The tree, with `[pr]` for every run and `[full]` for nightly and manual runs. The SIMD variants that depend only on the CPU architecture (fixed levels, without the static tables, scalar only) run on one host per architecture: x86-64 on Linux, AArch64 on Linux arm64. Build, the whole test suite, `xtask` and the golden generator run on all three hosts (R1.3).
 
 ```text
-check                              gate: fmt · deny · clippy (x86-64, wasm32-wasip1 with SIMD128, sdrk-wasm on
+check                              gate: fmt · deny · clippy (x86-64, wasm32-wasip1 with SIMD128, sdrk-js on
 │                                  wasm32-unknown-unknown, thumbv7em) · xtask check (with cargo doc -D warnings) ·
 │                                  schema · golden (pr: when tests/golden/ changed) · the benches workspace
 │                                  builds (pr: when kernels, benches, xtask or the toolchain changed)
@@ -220,7 +220,7 @@ RUSTFLAGS="-C target-feature=+simd128,+relaxed-simd" CARGO_TARGET_WASM32_WASIP1_
 RUSTFLAGS="-C target-feature=+simd128" CARGO_TARGET_WASM32_WASIP1_RUNNER="wasmtime run --dir=$PWD --" \
     cargo test --target wasm32-wasip1 -p sdrk-kernels-simd --target-dir target/wasm-no-tables
 cargo xtask wasm-pkg --relaxed && cargo xtask wasm-test --env node --variant all
-node --test "crates/sdrk-wasm/js-tests/*.test.mjs"
+node --test "crates/sdrk-js/js-tests/*.test.mjs"
 ```
 
 ## The suite on microcontrollers

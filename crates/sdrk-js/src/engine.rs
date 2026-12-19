@@ -56,7 +56,7 @@ impl WasmError {
     ///
     /// ```
     /// use sdrk_io::ErrorKind;
-    /// let error = sdrk_wasm::engine::WasmError::new(ErrorKind::InvalidState, "no burst");
+    /// let error = sdrk_js::engine::WasmError::new(ErrorKind::InvalidState, "no burst");
     /// assert_eq!((error.kind.as_str(), error.code), ("InvalidState", None));
     /// assert_eq!(error.to_string(), "InvalidState: no burst");
     /// ```
@@ -317,7 +317,7 @@ impl Dyn {
     /// The field `key` of an object.
     ///
     /// ```
-    /// use sdrk_wasm::engine::Dyn;
+    /// use sdrk_js::engine::Dyn;
     /// let value = Dyn::Obj(vec![("index", Dyn::U64(7))]);
     /// assert_eq!(value.get("index"), Some(&Dyn::U64(7)));
     /// assert_eq!(value.get("other"), None);
@@ -343,8 +343,8 @@ fn time_source_name(source: TimeSource) -> &'static str {
 ///
 /// ```
 /// use sdrk_io::TimeSource;
-/// assert_eq!(sdrk_wasm::engine::time_source_from("gps"), Some(TimeSource::Gps));
-/// assert_eq!(sdrk_wasm::engine::time_source_from("moon"), None);
+/// assert_eq!(sdrk_js::engine::time_source_from("gps"), Some(TimeSource::Gps));
+/// assert_eq!(sdrk_js::engine::time_source_from("moon"), None);
 /// ```
 pub fn time_source_from(name: &str) -> Option<TimeSource> {
     Some(match name {
@@ -368,7 +368,7 @@ fn anchor_dyn(a: &TimeAnchor) -> Dyn {
 ///
 /// ```
 /// use sdrk_io::{BlockMeta, SampleIndex};
-/// use sdrk_wasm::engine::{meta_dyn, Dyn};
+/// use sdrk_js::engine::{meta_dyn, Dyn};
 /// let meta = BlockMeta { start: SampleIndex(5), ..BlockMeta::default() };
 /// assert_eq!(meta_dyn(&meta).get("start"), Some(&Dyn::U64(5)));
 /// ```
@@ -389,7 +389,7 @@ pub fn meta_dyn(meta: &BlockMeta) -> Dyn {
 /// The `BlockFlags` of a JavaScript number (unknown bits are dropped).
 ///
 /// ```
-/// assert_eq!(sdrk_wasm::engine::flags_from(0xFFFF).bits(), 0x7F);
+/// assert_eq!(sdrk_js::engine::flags_from(0xFFFF).bits(), 0x7F);
 /// ```
 pub fn flags_from(bits: u16) -> BlockFlags {
     BlockFlags::from_bits_truncate(bits)
@@ -599,12 +599,12 @@ impl Engine {
     /// Builds a pipeline from a JSON description and allocates the buffers of the data path.
     ///
     /// ```
-    /// use sdrk_wasm::engine::Engine;
+    /// use sdrk_js::engine::Engine;
     /// let flow = include_str!("../../../examples/flows/fm_receiver.json");
     /// let engine = Engine::from_json(flow)?;
     /// assert_eq!(engine.chunk("audio")?, 4096);
     /// assert_eq!(Engine::from_json("{").unwrap_err().kind, "Validation");
-    /// # Ok::<(), sdrk_wasm::engine::WasmError>(())
+    /// # Ok::<(), sdrk_js::engine::WasmError>(())
     /// ```
     ///
     /// # Errors
@@ -637,7 +637,7 @@ impl Engine {
     /// Validates a description; never fails (syntax errors become diagnostics).
     ///
     /// ```
-    /// use sdrk_wasm::engine::Engine;
+    /// use sdrk_js::engine::Engine;
     /// assert!(Engine::validate(include_str!("../../../examples/flows/fm_receiver.json")).is_ok());
     /// assert_eq!(Engine::validate("{").errors[0].code.as_str(), "syntax");
     /// ```
@@ -648,7 +648,7 @@ impl Engine {
     /// The JSON Schema of the description, as text.
     ///
     /// ```
-    /// let schema: serde_json::Value = serde_json::from_str(&sdrk_wasm::engine::Engine::schema())?;
+    /// let schema: serde_json::Value = serde_json::from_str(&sdrk_js::engine::Engine::schema())?;
     /// assert!(schema["properties"].is_object());
     /// # Ok::<(), serde_json::Error>(())
     /// ```
@@ -659,7 +659,7 @@ impl Engine {
     /// The backend of every kernel in this build, sorted by kernel name.
     ///
     /// ```
-    /// let backends = sdrk_wasm::engine::Engine::backends();
+    /// let backends = sdrk_js::engine::Engine::backends();
     /// assert!(backends.contains(&("ddc", "chained")));
     /// assert!(backends.iter().any(|(kernel, _)| *kernel == "rotate"));
     /// ```
@@ -757,14 +757,14 @@ impl Engine {
     /// [`Engine::push_staged`]. This is the one copy of the data path: no allocation.
     ///
     /// ```
-    /// use sdrk_wasm::engine::{Engine, LanesMut};
+    /// use sdrk_js::engine::{Engine, LanesMut};
     /// let mut engine = Engine::from_json(include_str!("../../../examples/flows/fm_receiver.json"))?;
     /// if let LanesMut::U8(bytes) = engine.stage("rf", 4)? {
     ///     bytes.copy_from_slice(&[128, 128, 128, 128]); // the one copy of the data path
     /// }
     /// engine.push_staged("rf", None)?;
     /// assert_eq!(engine.input_index("rf")?, 2);
-    /// # Ok::<(), sdrk_wasm::engine::WasmError>(())
+    /// # Ok::<(), sdrk_js::engine::WasmError>(())
     /// ```
     ///
     /// # Errors
@@ -820,12 +820,12 @@ impl Engine {
     /// Copies `data` (raw bytes) into the input buffer and pushes it.
     ///
     /// ```
-    /// use sdrk_wasm::engine::Engine;
+    /// use sdrk_js::engine::Engine;
     /// let mut engine = Engine::from_json(include_str!("../../../examples/flows/fm_receiver.json"))?;
     /// engine.push_u8("rf", &[128; 4000], None)?;
     /// assert!(engine.available("audio")? > 0);
     /// assert_eq!(engine.push_f32("rf", &[0.0; 2], None).unwrap_err().kind, "InvalidArgument");
-    /// # Ok::<(), sdrk_wasm::engine::WasmError>(())
+    /// # Ok::<(), sdrk_js::engine::WasmError>(())
     /// ```
     ///
     /// # Errors
@@ -873,15 +873,15 @@ impl Engine {
     ///
     /// ```
     /// use sdrk_pipeline::{Packet, PacketFlags};
-    /// use sdrk_wasm::engine::Engine;
+    /// use sdrk_js::engine::Engine;
     /// let mut engine = Engine::from_json(include_str!("../../../examples/flows/frame_loop.json"))?;
-    /// let msg = sdrk_wasm::engine::packet_from(0, 0, "68656c6c6f")?; // "hello"
+    /// let msg = sdrk_js::engine::packet_from(0, 0, "68656c6c6f")?; // "hello"
     /// engine.push_packets("msg", &[msg])?;
     /// let got = engine.read_packets("out", 16)?;
     /// assert_eq!(got.len(), 1);
     /// assert_eq!((got[0].data(), got[0].index), (&b"hello"[..], 32));
     /// assert!(got[0].flags.contains(PacketFlags::CRC_OK));
-    /// # Ok::<(), sdrk_wasm::engine::WasmError>(())
+    /// # Ok::<(), sdrk_js::engine::WasmError>(())
     /// ```
     ///
     /// # Errors
@@ -933,13 +933,13 @@ impl Engine {
     /// most one buffer full per call).
     ///
     /// ```
-    /// use sdrk_wasm::engine::{Engine, Lanes};
+    /// use sdrk_js::engine::{Engine, Lanes};
     /// let mut engine = Engine::from_json(include_str!("../../../examples/flows/fm_receiver.json"))?;
     /// engine.push_u8("rf", &[128; 8192], None)?;
     /// engine.push_u8("rf", &[128; 8192], None)?;
     /// let Lanes::F32(audio) = engine.read_chunk("audio", 100)? else { unreachable!() };
     /// assert_eq!(audio.len(), 100);
-    /// # Ok::<(), sdrk_wasm::engine::WasmError>(())
+    /// # Ok::<(), sdrk_js::engine::WasmError>(())
     /// ```
     ///
     /// # Errors
@@ -965,7 +965,7 @@ impl Engine {
     /// Reads the oldest frame of a frames output.
     ///
     /// ```
-    /// use sdrk_wasm::engine::Engine;
+    /// use sdrk_js::engine::Engine;
     /// let mut engine = Engine::from_json(include_str!("../../../examples/flows/fm_receiver.json"))?;
     /// assert!(engine.read_frame("spectrum")?.is_none());
     /// for _ in 0..2 {
@@ -973,7 +973,7 @@ impl Engine {
     /// }
     /// let frame = engine.read_frame("spectrum")?.expect("a frame");
     /// assert_eq!(frame.data.len(), 1024);
-    /// # Ok::<(), sdrk_wasm::engine::WasmError>(())
+    /// # Ok::<(), sdrk_js::engine::WasmError>(())
     /// ```
     ///
     /// # Errors
@@ -1009,9 +1009,9 @@ impl Engine {
     /// calling `source` for input data (see `Pipeline::pull`). At most one buffer full per call.
     ///
     /// ```
-    /// use sdrk_wasm::engine::{Engine, Lanes, LanesMut};
+    /// use sdrk_js::engine::{Engine, Lanes, LanesMut};
     /// let mut engine = Engine::from_json(include_str!("../../../examples/flows/fm_transmitter.json"))?;
-    /// let mut silence = |_input: &str, buf: sdrk_wasm::engine::SourceBuf<'_>| {
+    /// let mut silence = |_input: &str, buf: sdrk_js::engine::SourceBuf<'_>| {
     ///     if let LanesMut::F32(samples) = buf.lanes {
     ///         samples.fill(0.0);
     ///     }
@@ -1020,7 +1020,7 @@ impl Engine {
     /// let pulled = engine.pull("rf", 1000, &mut silence)?;
     /// assert_eq!(pulled.samples, 1000);
     /// assert!(matches!(pulled.data, Lanes::U8(bytes) if bytes.len() == 1000));
-    /// # Ok::<(), sdrk_wasm::engine::WasmError>(())
+    /// # Ok::<(), sdrk_js::engine::WasmError>(())
     /// ```
     ///
     /// # Errors
@@ -1096,7 +1096,7 @@ impl Engine {
     ///
     /// ```
     /// use sdrk_pipeline::ParamTime;
-    /// use sdrk_wasm::engine::{Dyn, Engine};
+    /// use sdrk_js::engine::{Dyn, Engine};
     /// let mut engine = Engine::from_json(include_str!("../../../examples/flows/fm_receiver.json"))?;
     /// let at = ParamTime::InputIndex { input: "rf".into(), index: 1000 };
     /// engine.set_param("tune", "frequency_hz", serde_json::json!(610_000.0), at)?;
@@ -1104,7 +1104,7 @@ impl Engine {
     /// let event = engine.poll_event().expect("the change took effect");
     /// assert_eq!(event.get("type"), Some(&Dyn::Str("paramApplied".into())));
     /// assert_eq!(event.get("index"), Some(&Dyn::U64(20)));
-    /// # Ok::<(), sdrk_wasm::engine::WasmError>(())
+    /// # Ok::<(), sdrk_js::engine::WasmError>(())
     /// ```
     ///
     /// # Errors
@@ -1215,10 +1215,10 @@ impl Engine {
     /// `(group delay in samples of the output, worst-case buffered samples)`.
     ///
     /// ```
-    /// let engine = sdrk_wasm::engine::Engine::from_json(include_str!("../../../examples/flows/fm_receiver.json"))?;
+    /// let engine = sdrk_js::engine::Engine::from_json(include_str!("../../../examples/flows/fm_receiver.json"))?;
     /// let (delay, buffered) = engine.latency("audio")?;
     /// assert!(delay > 0.0 && buffered > 0);
-    /// # Ok::<(), sdrk_wasm::engine::WasmError>(())
+    /// # Ok::<(), sdrk_js::engine::WasmError>(())
     /// ```
     ///
     /// # Errors
@@ -1272,7 +1272,7 @@ impl Engine {
 /// The error for a typed array of the wrong type.
 ///
 /// ```
-/// use sdrk_wasm::engine::{wrong_dtype, Dtype};
+/// use sdrk_js::engine::{wrong_dtype, Dtype};
 /// assert!(wrong_dtype("rf", Dtype::U8).message.contains("Uint8Array"));
 /// ```
 pub fn wrong_dtype(name: &str, expected: Dtype) -> WasmError {
@@ -1294,7 +1294,7 @@ pub fn wrong_dtype(name: &str, expected: Dtype) -> WasmError {
 ///
 /// ```
 /// use sdrk_pipeline::{Packet, PacketFlags};
-/// use sdrk_wasm::engine::{packet_dyn, Dyn};
+/// use sdrk_js::engine::{packet_dyn, Dyn};
 /// let p = Packet::new(32, PacketFlags::CRC_OK, &[0x1a, 0xcf]).map_err(|e| e.to_string())?;
 /// let d = packet_dyn(&p);
 /// assert_eq!(d.get("index"), Some(&Dyn::U64(32)));
@@ -1317,10 +1317,10 @@ pub fn packet_dyn(packet: &Packet) -> Dyn {
 /// 256 bytes.
 ///
 /// ```
-/// let p = sdrk_wasm::engine::packet_from(5, 2, "ff")?;
+/// let p = sdrk_js::engine::packet_from(5, 2, "ff")?;
 /// assert_eq!((p.index, p.flags.bits(), p.data()), (5, 2, &[0xff][..]));
-/// assert_eq!(sdrk_wasm::engine::packet_from(0, 0, "FF").unwrap_err().kind, "InvalidArgument");
-/// # Ok::<(), sdrk_wasm::engine::WasmError>(())
+/// assert_eq!(sdrk_js::engine::packet_from(0, 0, "FF").unwrap_err().kind, "InvalidArgument");
+/// # Ok::<(), sdrk_js::engine::WasmError>(())
 /// ```
 ///
 /// # Errors
@@ -1341,10 +1341,10 @@ pub fn packet_from(index: u64, flags: u32, data: &str) -> Result<Packet> {
 ///
 /// ```
 /// use sdrk_proto::rds::Charset;
-/// assert_eq!(sdrk_wasm::engine::charset(None)?, Charset::Rds);
-/// assert_eq!(sdrk_wasm::engine::charset(Some("auto"))?, Charset::Auto);
-/// assert!(sdrk_wasm::engine::charset(Some("latin1")).is_err());
-/// # Ok::<(), sdrk_wasm::engine::WasmError>(())
+/// assert_eq!(sdrk_js::engine::charset(None)?, Charset::Rds);
+/// assert_eq!(sdrk_js::engine::charset(Some("auto"))?, Charset::Auto);
+/// assert!(sdrk_js::engine::charset(Some("latin1")).is_err());
+/// # Ok::<(), sdrk_js::engine::WasmError>(())
 /// ```
 ///
 /// # Errors
@@ -1364,7 +1364,7 @@ pub fn charset(name: Option<&str>) -> Result<Charset> {
 ///
 /// ```
 /// use sdrk_proto::rds::Charset;
-/// let t = sdrk_wasm::engine::rds_decode_text(b"W\x99rttemberg", Charset::Rds);
+/// let t = sdrk_js::engine::rds_decode_text(b"W\x99rttemberg", Charset::Rds);
 /// assert_eq!(t, "Württemberg");
 /// ```
 #[must_use]
@@ -1375,9 +1375,9 @@ pub fn rds_decode_text(bytes: &[u8], charset: Charset) -> String {
 /// Text as RDS bytes (`rdsEncodeText` of the package).
 ///
 /// ```
-/// assert_eq!(sdrk_wasm::engine::rds_encode_text("Württemberg")?, b"W\x99rttemberg");
-/// assert!(sdrk_wasm::engine::rds_encode_text("~").is_err());
-/// # Ok::<(), sdrk_wasm::engine::WasmError>(())
+/// assert_eq!(sdrk_js::engine::rds_encode_text("Württemberg")?, b"W\x99rttemberg");
+/// assert!(sdrk_js::engine::rds_encode_text("~").is_err());
+/// # Ok::<(), sdrk_js::engine::WasmError>(())
 /// ```
 ///
 /// # Errors
@@ -1396,7 +1396,7 @@ pub fn rds_encode_text(text: &str) -> Result<Vec<u8>> {
 ///
 /// ```
 /// use sdrk_proto::rds::{Charset, Group};
-/// let mut d = sdrk_wasm::engine::RdsDecoder::default();
+/// let mut d = sdrk_js::engine::RdsDecoder::default();
 /// for (a, pair) in [*b"SW", *b"R1", *b"  ", *b"  "].into_iter().enumerate() {
 ///     d.push(&Group::new([0xD3C2, 0x0548 | a as u16, 0xE0E0, u16::from_be_bytes(pair)]).to_packet(0)?);
 /// }

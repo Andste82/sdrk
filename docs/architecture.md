@@ -22,7 +22,7 @@ layer = "<layer>"
 | `pipeline` | `crates/sdrk-pipeline` | `sdrk-pipeline` | `io`, `core`, `kernels-simd`, `kernels`, `proto`, `blocks` | no |
 | `io-impl` | `crates/sdrk-io-files`, `crates/sdrk-io-rtlsdr`, `crates/sdrk-io-hackrf` | `sdrk-io-files`, `sdrk-io-rtlsdr`, `sdrk-io-hackrf` | `io` | no (`std`; the drivers USB) |
 | `testing` | `crates/sdrk-testkit` | `sdrk-testkit` | every layer but `testing` and `app` | `no_std` by default, feature `std` |
-| `app` | `crates/sdrk-wasm`, `examples/*`, `tests/system`, `targets/*`, `benches/*`, `tools/xtask`, the fuzz crate of `sdrk-pipeline` | — | anything | no |
+| `app` | `crates/sdrk-js`, `examples/*`, `tests/system`, `targets/*`, `benches/*`, `tools/xtask`, the fuzz crate of `sdrk-pipeline` | — | anything | no |
 
 `sdrk-proto` (M37) holds protocol logic without signal processing: the packet type `Packet` with its flags, table-driven CRCs (CRC-16/CCITT-FALSE, CRC-16/X-25, CRC-32/ISO-HDLC, the Mode S CRC-24) and the test framing `frame`. It depends on `sdrk-io` only, and nothing below `sdrk-blocks` depends on it: `cargo xtask check layers` allows the layer `proto` the device crate alone and only `blocks`, `pipeline`, `testing` and `app` to use it. It is heap-free, so `cargo xtask bare-metal` builds it for `thumbv7em-none-eabihf`. `sdrk-io-files` does not use it: its JSON Lines packet files have their own record type ([io.md](io.md#packet-files-json-lines)), and `check layers` allows the layer `io-impl` the layer `io` only.
 
@@ -37,7 +37,7 @@ The hardware drivers (D1708) are in the layer `io-impl`, with the files crate: e
 5. Receive and transmit are equal citizens.
 6. The sample index is the time base; the pipeline never reads a clock.
 7. Deterministic: same backend, bit-identical output regardless of block size or partitioning.
-8. Bindings configure, Rust processes. The WebAssembly bindings (`crates/sdrk-wasm`) are the first: see [wasm.md](wasm.md).
+8. Bindings configure, Rust processes. The WebAssembly bindings (`crates/sdrk-js`) are the first: see [wasm.md](wasm.md).
 
 Port types: the input and the output of a block are not sample types but port types (`Ports` in `sdrk-blocks`, see [blocks.md](blocks.md#the-block-interface)). They are resolved at compile time: a stream of one sample type (`StreamElem`: `C32`, `CQ15`, `f32`, `Q15`, `u8`), a pair of streams that advance together (`Two<A, B>`) and frames of `f32` values (`Frame`). One `Block` trait therefore covers stream blocks, blocks with two inputs or outputs (M30, M33) and the spectrum; a later milestone adds packets as a further port type (`Packets`, M38).
 

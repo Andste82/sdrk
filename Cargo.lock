@@ -1444,6 +1444,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdrk-js"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "console_error_panic_hook",
+ "js-sys",
+ "num-complex",
+ "sdrk-blocks",
+ "sdrk-io",
+ "sdrk-io-files",
+ "sdrk-kernels",
+ "sdrk-pipeline",
+ "sdrk-proto",
+ "sdrk-testkit",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-test",
+]
+
+[[package]]
 name = "sdrk-kernels"
 version = "0.1.0"
 dependencies = [
@@ -1528,26 +1548,6 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
-]
-
-[[package]]
-name = "sdrk-wasm"
-version = "0.1.0"
-dependencies = [
- "bytemuck",
- "console_error_panic_hook",
- "js-sys",
- "num-complex",
- "sdrk-blocks",
- "sdrk-io",
- "sdrk-io-files",
- "sdrk-kernels",
- "sdrk-pipeline",
- "sdrk-proto",
- "sdrk-testkit",
- "serde_json",
- "wasm-bindgen",
- "wasm-bindgen-test",
 ]
 
 [[package]]

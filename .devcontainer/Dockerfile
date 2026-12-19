@@ -81,7 +81,7 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
     && rustup toolchain install nightly --profile minimal --component miri --component rust-src
 
 # Cargo tools. Pin versions with --version when a milestone fixes them:
-# wasm-bindgen-cli must equal the `wasm-bindgen = "=..."` of crates/sdrk-wasm (M14),
+# wasm-bindgen-cli must equal the `wasm-bindgen = "=..."` of crates/sdrk-js (M14),
 # cargo-nextest the NEXTEST_VERSION of .github/workflows/tree.yml (the test
 # commands of docs/testing.md use it); cargo-fuzz runs the nightly fuzz job.
 ARG WASM_BINDGEN_VERSION=0.2.129

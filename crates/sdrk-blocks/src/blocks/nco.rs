@@ -2,8 +2,8 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::mix::{Nco, Oscillate};
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{HZ_LIMIT, check_count, head_mut, hz, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -88,9 +88,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::NcoConfig;
 /// let cfg = NcoConfig { frequency_hz: 19_000.0, ..NcoConfig::default() };
-/// assert!(cfg.validate(sdrk::Rate::hz(192_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(192_000)?).is_ok());
 /// // The frequency must be below half the sample rate.
-/// assert!(cfg.validate(sdrk::Rate::hz(38_000)?).is_err());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(38_000)?).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -234,7 +234,7 @@ impl NcoCore {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, NcoBlock, NcoConfig, ParamValue};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let rate = Rate::hz(48_000)?;
 /// let cfg = NcoConfig { frequency_hz: 12_000.0, ..NcoConfig::default() }; // a quarter turn per sample
 /// let mut arena = ArenaStorage::new(&mut []);
@@ -317,7 +317,7 @@ where
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, NcoConfig, NcoRealBlock};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let rate = Rate::hz(48_000)?;
 /// let cfg = NcoConfig { frequency_hz: 12_000.0, ..NcoConfig::default() };
 /// let mut arena = ArenaStorage::new(&mut []);

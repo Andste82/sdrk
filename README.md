@@ -50,7 +50,7 @@ SDRk is not published on crates.io yet. Use it as a Git dependency:
 [dependencies]
 sdrk-pipeline = { git = "https://github.com/Andste82/sdrk" }   # JSON / YAML flows
 sdrk-blocks   = { git = "https://github.com/Andste82/sdrk" }   # blocks and chains in Rust
-sdrk          = { git = "https://github.com/Andste82/sdrk" }   # the kernels, with SIMD dispatch
+sdrk-kernels  = { git = "https://github.com/Andste82/sdrk" }   # the kernels, with SIMD dispatch
 ```
 
 Pin a `rev` or `tag` for reproducible builds. The crates are dual-licensed under MIT or Apache-2.0.
@@ -124,7 +124,7 @@ Beyond this, a running pipeline gives you:
 When you do not need JSON, connect blocks directly. `chain!` puts blocks in a row and is itself a block, so chains nest. It needs no heap: every buffer comes from an arena you provide, which is how SDRk runs on a microcontroller.
 
 ```rust
-use sdrk::{Rate, C32};
+use sdrk_kernels::{Rate, C32};
 use sdrk_blocks::{
     chain, AlignedBytes, ArenaStorage, Block, ConvertBlock, ConvertConfig,
     DdcBlock, DdcConfig, FmDemodBlock, FmDemodConfig, ParamValue,

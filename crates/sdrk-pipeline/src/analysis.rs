@@ -9,9 +9,9 @@
 use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
-use sdrk::{Delay, Rate};
 use sdrk_blocks::PortType;
 use sdrk_io::{Layout, SampleFormat};
+use sdrk_kernels::{Delay, Rate};
 use serde_json::{Map, Value};
 
 use crate::latency::{
@@ -1730,8 +1730,11 @@ impl<'a> Stage2<'a> {
     /// list and is not judged itself.
     fn check_backend(&mut self, path: &str, kernels: &[&'static str], backend: &BackendSpec) {
         let (complex, real) = match self.spec.settings.precision {
-            Precision::F32 => (sdrk::SampleType::C32, sdrk::SampleType::F32),
-            Precision::Q15 => (sdrk::SampleType::CQ15, sdrk::SampleType::Q15),
+            Precision::F32 => (sdrk_kernels::SampleType::C32, sdrk_kernels::SampleType::F32),
+            Precision::Q15 => (
+                sdrk_kernels::SampleType::CQ15,
+                sdrk_kernels::SampleType::Q15,
+            ),
         };
         for (wanted, required) in [(&backend.require, true), (&backend.prefer, false)] {
             let Some(wanted) = wanted else {
@@ -1740,9 +1743,9 @@ impl<'a> Stage2<'a> {
             let missing: Vec<String> = kernels
                 .iter()
                 .filter_map(|k| {
-                    let c = sdrk::backend_for(k, complex);
+                    let c = sdrk_kernels::backend_for(k, complex);
                     let actual = if c == "none" {
-                        sdrk::backend_for(k, real)
+                        sdrk_kernels::backend_for(k, real)
                     } else {
                         c
                     };

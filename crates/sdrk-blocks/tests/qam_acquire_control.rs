@@ -20,7 +20,6 @@
 mod common;
 
 use common::{check_block, rate, run_block, same_bits};
-use sdrk::{C32, Sdrk};
 use sdrk_blocks::{
     AcquireWindow, Block, CostasBlock, CostasConfig, CostasConstellation, EqConstellation,
     EqualizeBlock, EqualizeConfig, LockAction, LockCheck, LockPolicy, LockState, LockTransition,
@@ -33,6 +32,7 @@ use sdrk_core::kernels::equalize::{EqParams, Equalize, EqualizeState};
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
 use sdrk_core::num::flush_denormal;
+use sdrk_kernels::{C32, Sdrk};
 use sdrk_testkit::{Pcg32, VecStorage};
 
 /// The seed of test 3, of test 4 and of the cut plans of test 11.
@@ -345,8 +345,8 @@ fn qam_acquire_is_chunk_invariant() {
 #[test]
 fn qam_acquire_timing_and_parameters() {
     let b = acquire(true);
-    assert_eq!(b.timing().ratio, sdrk::Ratio::ONE);
-    assert_eq!(b.timing().delay, sdrk::Delay::ZERO);
+    assert_eq!(b.timing().ratio, sdrk_kernels::Ratio::ONE);
+    assert_eq!(b.timing().delay, sdrk_kernels::Delay::ZERO);
     assert_eq!(b.min_input(), 1);
     assert_eq!(b.config(), QamAcquireConfig { correct: true });
     assert_eq!(

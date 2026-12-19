@@ -24,10 +24,10 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_core::kernels::fft::FftPlan;
 use sdrk_core::kernels::xcorr::{XcorrFft, XcorrFftState};
 use sdrk_core::{C32, Reference, Scalar};
+use sdrk_kernels::Sdrk;
 use sdrk_proto::prbs::{Poly, Prbs};
 use sdrk_testkit::ChunkPlan;
 use sdrk_testkit::channel::{Awgn, Impairment};

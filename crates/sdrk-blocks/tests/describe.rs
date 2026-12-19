@@ -29,7 +29,6 @@ use std::fmt::Write as _;
 use std::path::PathBuf;
 
 use common::rate;
-use sdrk::{C32, CQ15};
 use sdrk_blocks::SymbolMapConstellation;
 use sdrk_blocks::{
     AddBlock, AddRealBlock, AdsbDecodeBlock, AdsbDecodeConfig, AdsbParseBlock, AdsbParseConfig,
@@ -63,6 +62,7 @@ use sdrk_blocks::{
 };
 use sdrk_blocks::{CorrelateBlock, CorrelateConfig, ScrambleBlock, ScrambleConfig};
 use sdrk_blocks::{PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig};
+use sdrk_kernels::{C32, CQ15};
 use sdrk_testkit::VecStorage;
 
 fn is_snake_case(s: &str) -> bool {
@@ -643,8 +643,12 @@ fn blocks_accept_and_report_every_described_parameter() {
     );
     check_block_params(
         "preemph_limit",
-        &mut PreemphLimitBlock::<sdrk::Q15, _>::new(&PreemphLimitConfig::default(), r, &mut s)
-            .unwrap(),
+        &mut PreemphLimitBlock::<sdrk_kernels::Q15, _>::new(
+            &PreemphLimitConfig::default(),
+            r,
+            &mut s,
+        )
+        .unwrap(),
     );
     check_block_params(
         "preemph_limit",
@@ -710,7 +714,8 @@ fn blocks_accept_and_report_every_described_parameter() {
     );
     check_block_params(
         "noise",
-        &mut NoiseRealBlock::<sdrk::Q15, _>::new(&NoiseConfig::default(), r, &mut s).unwrap(),
+        &mut NoiseRealBlock::<sdrk_kernels::Q15, _>::new(&NoiseConfig::default(), r, &mut s)
+            .unwrap(),
     );
     check_block_params(
         "scramble",
@@ -734,7 +739,7 @@ fn blocks_accept_and_report_every_described_parameter() {
     check_block_params("mul", &mut MulBlock::<CQ15, _>::new(r, &mut s).unwrap());
     check_block_params(
         "mul",
-        &mut MulRealBlock::<sdrk::Q15, _>::new(r, &mut s).unwrap(),
+        &mut MulRealBlock::<sdrk_kernels::Q15, _>::new(r, &mut s).unwrap(),
     );
     check_block_params(
         "make_complex",
@@ -779,7 +784,8 @@ fn blocks_accept_and_report_every_described_parameter() {
     );
     check_block_params(
         "dc_block",
-        &mut DcBlockRealBlock::<sdrk::Q15, _>::new(&DcBlockConfig::default(), r, &mut s).unwrap(),
+        &mut DcBlockRealBlock::<sdrk_kernels::Q15, _>::new(&DcBlockConfig::default(), r, &mut s)
+            .unwrap(),
     );
     let fir = FirConfig {
         cutoff_hz: 10e3,

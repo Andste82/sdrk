@@ -8,7 +8,6 @@
 use std::any::Any;
 use std::marker::PhantomData;
 
-use sdrk::{C32, CQ15, Delay, Q15, Rate, Ratio};
 use sdrk_blocks::design::kaiserord;
 use sdrk_blocks::{
     AddBlock, AddRealBlock, AdsbDecodeBlock, AdsbDecodeConfig, AdsbParseBlock, AdsbParseConfig,
@@ -48,6 +47,7 @@ use sdrk_blocks::{
     SymbolSyncBlock, SymbolSyncConfig, ToComplexBlock,
 };
 use sdrk_io::Layout;
+use sdrk_kernels::{C32, CQ15, Delay, Q15, Rate, Ratio};
 use serde_json::{Map, Value};
 
 use crate::model::Precision;
@@ -4499,7 +4499,7 @@ impl Kind for QamFrameDecodeKind {
         let demod = QamDemodKind::plan(&cfg.demod, input, rate, p)?;
         let sps = rate.as_f64() / cfg.demod.symbol_rate_hz;
         Ok(Figures {
-            rate_out: demod.rate_out.scale(sdrk::Ratio::new(1, 56)?)?,
+            rate_out: demod.rate_out.scale(sdrk_kernels::Ratio::new(1, 56)?)?,
             memory_bytes,
             // The costs of the chain: `qam_demod`, `bit_descramble` (when it is there) and
             // `frame_decode` with the rotations `four`, 4 per soft bit (D1213), `bits / sps` soft

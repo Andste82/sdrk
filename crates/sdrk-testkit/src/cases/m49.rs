@@ -20,10 +20,10 @@
     clippy::too_many_arguments
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::scramble::{Scramble, phase_index, split_index};
 use sdrk_core::num::{c32_quadrant, cq15_quadrant};
 use sdrk_core::{C32, CQ15, ComplexSample, Error, Q15, Reference, Scalar};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use crate::arena::Arena;

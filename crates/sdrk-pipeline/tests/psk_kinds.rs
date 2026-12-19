@@ -23,8 +23,8 @@
 
 mod common;
 
-use sdrk::{C32, Delay, Rate};
 use sdrk_blocks::{Block, PskDemodBlock, PskDemodConfig, PskModBlock, PskModConfig, PskVariant};
+use sdrk_kernels::{C32, Delay, Rate};
 use sdrk_pipeline::{
     BuildOptions, DiagCode, InputData, Packet, PacketFlags, Pipeline, Registry, VecStorage,
 };
@@ -150,10 +150,10 @@ fn psk_demod_offset_backend_check_uses_rotate_not_costas() {
     }
 
     let params = json!({ "constellation": "qpsk", "symbol_rate_hz": 25_000, "variant": "offset" });
-    let rotate = sdrk::backend_for("rotate", sdrk::SampleType::C32);
+    let rotate = sdrk_kernels::backend_for("rotate", sdrk_kernels::SampleType::C32);
     for key in ["require", "prefer"] {
         // Requiring the backend of `costas` reports `rotate` whenever `rotate` runs elsewhere.
-        let costas = sdrk::backend_for("costas", sdrk::SampleType::C32);
+        let costas = sdrk_kernels::backend_for("costas", sdrk_kernels::SampleType::C32);
         let messages = backend_messages(&psk_demod_with_backend(
             params.clone(),
             json!({ key: costas }),
@@ -173,7 +173,7 @@ fn psk_demod_offset_backend_check_uses_rotate_not_costas() {
         }
     }
     // Plain QPSK still reports `costas` when another backend is required.
-    let other = if sdrk::backend_for("costas", sdrk::SampleType::C32) == "simd" {
+    let other = if sdrk_kernels::backend_for("costas", sdrk_kernels::SampleType::C32) == "simd" {
         "scalar"
     } else {
         "simd"
@@ -421,7 +421,7 @@ fn frame_decode_has_the_rotations_choice() {
 
 /// Pushes `input` in pieces of 1 to 1024 samples (seed 559, stream `stream`) and reads the
 /// stream output `out` after every push.
-fn push_all<I, O: Copy + Default + sdrk::Sample>(
+fn push_all<I, O: Copy + Default + sdrk_kernels::Sample>(
     p: &mut Pipeline,
     input: &[I],
     wrap: for<'a> fn(&'a [I]) -> InputData<'a>,
@@ -431,7 +431,7 @@ fn push_all<I, O: Copy + Default + sdrk::Sample>(
 }
 
 /// As `push_all` with the seed of the piece sizes.
-fn push_all_seed<I, O: Copy + Default + sdrk::Sample>(
+fn push_all_seed<I, O: Copy + Default + sdrk_kernels::Sample>(
     p: &mut Pipeline,
     input: &[I],
     wrap: for<'a> fn(&'a [I]) -> InputData<'a>,

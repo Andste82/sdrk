@@ -3,9 +3,9 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::Sample;
 use sdrk_core::kernels::symbol_sync::{MAX_SPS, MIN_SPS, SymbolSync, SymbolSyncState, Ted};
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 
 use super::{HZ_LIMIT, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -144,9 +144,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// use sdrk_blocks::{SymbolSyncConfig, Ted};
 /// let cfg = SymbolSyncConfig { symbol_rate_hz: 2375.0, ..SymbolSyncConfig::default() };
 /// assert_eq!(cfg.ted, Ted::Gardner);
-/// assert!(cfg.validate(sdrk::Rate::hz(19_000)?).is_ok()); // 8 samples per symbol
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(19_000)?).is_ok()); // 8 samples per symbol
 /// // fewer than 2 samples per symbol are rejected
-/// assert!(cfg.validate(sdrk::Rate::hz(4_000)?).is_err());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(4_000)?).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -264,7 +264,7 @@ impl SymbolSyncConfig {
     /// ```
     /// use sdrk_blocks::SymbolSyncConfig;
     /// let cfg = SymbolSyncConfig { symbol_rate_hz: 1187.5, ..SymbolSyncConfig::default() };
-    /// assert_eq!(cfg.sps(sdrk::Rate::hz(19_000)?)?, 16.0);
+    /// assert_eq!(cfg.sps(sdrk_kernels::Rate::hz(19_000)?)?, 16.0);
     /// # Ok::<(), sdrk_blocks::Error>(())
     /// ```
     ///
@@ -338,7 +338,7 @@ fn gcd(mut a: u128, mut b: u128) -> u128 {
 /// unconsumed input. The block needs no storage.
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{ArenaStorage, Block, SymbolSyncBlock, SymbolSyncConfig};
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let cfg = SymbolSyncConfig { symbol_rate_hz: 1000.0, ..SymbolSyncConfig::default() };
@@ -350,7 +350,7 @@ fn gcd(mut a: u128, mut b: u128) -> u128 {
 /// assert_eq!(p.consumed, 4000);
 /// assert!((995..=1005).contains(&p.produced));
 /// assert!(out[p.produced - 100..p.produced].iter().all(|y| y.abs() == 1.0));
-/// assert_eq!(sync.timing().ratio, sdrk::Ratio::new(1, 4)?);
+/// assert_eq!(sync.timing().ratio, sdrk_kernels::Ratio::new(1, 4)?);
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 #[derive(Debug)]
@@ -433,7 +433,7 @@ impl<T: Sample, S: Storage> SymbolSyncBlock<T, S> {
     /// Forwards to `SymbolSyncState::reset`.
     ///
     /// ```
-    /// use sdrk::Rate;
+    /// use sdrk_kernels::Rate;
     /// use sdrk_blocks::{ArenaStorage, Block, SymbolSyncBlock, SymbolSyncConfig};
     /// let cfg = SymbolSyncConfig { symbol_rate_hz: 1000.0, ..SymbolSyncConfig::default() };
     /// let mut sync = SymbolSyncBlock::<f32, _>::new(&cfg, Rate::hz(4000)?, &mut ArenaStorage::new(&mut []))?;

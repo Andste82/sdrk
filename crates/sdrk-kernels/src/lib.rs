@@ -1,7 +1,7 @@
 //! SDRk facade: per kernel, picks the fastest available backend for the
 //! platform.
 //!
-//! Layer `facade`, heap-free; depends on `sdrk-core` and the backends.
+//! Layer `kernels`, heap-free; depends on `sdrk-core` and the backends.
 //!
 //! The accelerated kernels (`convert`, `convert_out`, `rotate`, `fir`, `fir_decimate`,
 //! `fir_interpolate`, `resample`, `mag_sq`, `quad_demod`, `fm_mod`, `fft`) run on the SIMD
@@ -12,11 +12,11 @@
 //! [`SIMD_BACKEND`]).
 //!
 //! ```
-//! use sdrk::{kernels::basic::Scale, Sdrk, C32};
+//! use sdrk_kernels::{kernels::basic::Scale, Sdrk, C32};
 //! let mut out = [C32::default()];
 //! Sdrk.scale(&[C32::new(2.0, 4.0)], &mut out, 0.5)?;
 //! assert_eq!(out[0], C32::new(1.0, 2.0));
-//! # Ok::<(), sdrk::Error>(())
+//! # Ok::<(), sdrk_kernels::Error>(())
 //! ```
 #![no_std]
 #![forbid(unsafe_code)]
@@ -82,8 +82,8 @@ pub use delegations::{backend_for, backend_table};
 ///
 /// ```
 /// // `backend_for` reports the backend the constant announces.
-/// let name = sdrk::backend_for("rotate", sdrk::SampleType::C32);
-/// assert_eq!(name, if sdrk::SIMD_BACKEND { "simd" } else { "scalar" });
+/// let name = sdrk_kernels::backend_for("rotate", sdrk_kernels::SampleType::C32);
+/// assert_eq!(name, if sdrk_kernels::SIMD_BACKEND { "simd" } else { "scalar" });
 /// ```
 pub const SIMD_BACKEND: bool = cfg!(all(
     feature = "simd",

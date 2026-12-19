@@ -1,9 +1,9 @@
 //! `ssb_demod`: single-sideband demodulator (shift, low-pass with decimation, shift back).
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate};
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::fir::MAX_TAPS_LIMIT;
 use super::{HZ_LIMIT, check_count, divide_rate, head, head_mut, hz, tail, tail_mut, unknown};
@@ -181,10 +181,10 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::SsbDemodConfig;
 /// let cfg = SsbDemodConfig::default();
-/// assert!(cfg.validate(sdrk::Rate::hz(48_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(48_000)?).is_ok());
 /// // The band must fit below half the output rate.
-/// assert!(SsbDemodConfig { high_hz: 23_950.0, ..cfg }.validate(sdrk::Rate::hz(48_000)?).is_err());
-/// # Ok::<(), sdrk::Error>(())
+/// assert!(SsbDemodConfig { high_hz: 23_950.0, ..cfg }.validate(sdrk_kernels::Rate::hz(48_000)?).is_err());
+/// # Ok::<(), sdrk_kernels::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SsbDemodConfig {
@@ -352,7 +352,7 @@ impl SsbDemodConfig {
 ///
 /// ```
 /// use sdrk_blocks::{AlignedBytes, ArenaStorage, Block, SsbDemodBlock, SsbDemodConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let cfg = SsbDemodConfig::default();
 /// let rate = Rate::hz(48_000)?;
 /// let bytes = SsbDemodBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;

@@ -10,8 +10,8 @@
     clippy::cast_possible_truncation
 )]
 
-use sdrk::{C32, Rate};
 use sdrk_blocks::{Block, SnrEstimateBlock, SnrEstimateConfig, SymbolMapConstellation};
+use sdrk_kernels::{C32, Rate};
 use sdrk_testkit::VecStorage;
 use sdrk_testkit::golden::{self, Array, Tolerance};
 

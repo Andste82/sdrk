@@ -16,9 +16,9 @@
     clippy::cast_possible_truncation
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::constellation::{Qam, QamSoftBits};
 use sdrk_core::{C32, Reference, Scalar};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::ChunkPlan;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 

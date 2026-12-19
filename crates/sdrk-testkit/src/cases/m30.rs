@@ -18,7 +18,6 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::{Rate, Sdrk};
 use sdrk_blocks::BlockSample;
 use sdrk_blocks::{
     ArenaStorage, Block, ImagPartBlock, MakeComplexBlock, NcoBlock, NcoConfig, RealPartBlock,
@@ -28,6 +27,7 @@ use sdrk_core::kernels::mix::{Nco, Oscillate, Rotate};
 use sdrk_core::{
     C32, CQ15, ComplexSample, Error, Q15, Reference, Result as CoreResult, Sample, Scalar,
 };
+use sdrk_kernels::{Rate, Sdrk};
 
 use super::ensure;
 use super::m05::{random_c32, random_cq15};

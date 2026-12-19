@@ -25,7 +25,6 @@
 use core::f64::consts::PI;
 
 use num_complex::Complex64;
-use sdrk::{Rate, Sdrk};
 use sdrk_blocks::{
     AmDemodBlock, AmDemodConfig, AmModBlock, AmModConfig, Block, BlockSample, SsbDemodBlock,
     SsbDemodConfig, SsbModBlock, SsbModConfig, SsbSideband, StreamElem,
@@ -38,6 +37,7 @@ use sdrk_core::kernels::mix::Rotate;
 use sdrk_core::kernels::modulate::AmMod;
 use sdrk_core::kernels::spectrum::Mag;
 use sdrk_core::{C32, CQ15, RealSample};
+use sdrk_kernels::{Rate, Sdrk};
 use sdrk_testkit::VecStorage;
 use sdrk_testkit::meters::ToneAccumulator;
 

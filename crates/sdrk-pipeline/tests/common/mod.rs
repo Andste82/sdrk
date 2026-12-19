@@ -27,11 +27,11 @@
 use std::path::PathBuf;
 
 use num_complex::Complex64;
-use sdrk::{C32, Rate};
 use sdrk_blocks::{
     Block, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig, FmDemodBlock, FmDemodConfig,
 };
 use sdrk_io::formats;
+use sdrk_kernels::{C32, Rate};
 use sdrk_pipeline::{BuildOptions, InputData, Pipeline, Registry, VecStorage};
 use sdrk_testkit::e2e::{
     AUDIO_HZ, CARRIER_OFFSET_HZ, CHUNK, DEVIATION_HZ, IF_RATE_HZ, RX_SIGNAL_AMPLITUDE,

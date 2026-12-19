@@ -1,11 +1,11 @@
 //! `interpolate`: zero insertion and image-rejection filter by an integer factor (complex and
 //! real).
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::interp::{
     FirInterpRealState, FirInterpState, FirInterpolate, FirInterpolateReal,
 };
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::decimate::unset;
 use super::fir::MAX_TAPS_LIMIT;
@@ -114,9 +114,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::InterpolateConfig;
 /// let cfg = InterpolateConfig { factor: 10, ..InterpolateConfig::default() };
-/// assert!(cfg.validate(sdrk::Rate::hz(240_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(240_000)?).is_ok());
 /// let wide = InterpolateConfig { cutoff_hz: Some(120e3), ..cfg };
-/// assert!(wide.validate(sdrk::Rate::hz(240_000)?).is_err());
+/// assert!(wide.validate(sdrk_kernels::Rate::hz(240_000)?).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -150,9 +150,9 @@ impl InterpolateConfig {
     ///
     /// ```
     /// use sdrk_blocks::InterpolateConfig;
-    /// let spec = InterpolateConfig::default().design_spec(sdrk::Rate::hz(240_000)?);
+    /// let spec = InterpolateConfig::default().design_spec(sdrk_kernels::Rate::hz(240_000)?);
     /// assert_eq!((spec.cutoff_hz, spec.transition_hz), (96_000.0, 24_000.0));
-    /// # Ok::<(), sdrk::Error>(())
+    /// # Ok::<(), sdrk_kernels::Error>(())
     /// ```
     pub fn design_spec(&self, rate_in: Rate) -> DesignSpec {
         let fin = super::hz(rate_in);
@@ -236,7 +236,7 @@ impl InterpolateConfig {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, InterpolateBlock, InterpolateConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let cfg = InterpolateConfig { factor: 4, ..InterpolateConfig::default() };
 /// let rate = Rate::hz(12_000)?;
 /// let bytes = InterpolateBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;
@@ -357,7 +357,7 @@ where
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, InterpolateConfig, InterpolateRealBlock};
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// let cfg = InterpolateConfig { factor: 4, ..InterpolateConfig::default() };
 /// let rate = Rate::hz(12_000)?;
 /// let bytes = InterpolateRealBlock::<f32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;

@@ -13,11 +13,11 @@
 mod common;
 
 use common::{Aligned, check_exact_storage, rate, signal};
-use sdrk::{C32, Delay, Progress, Ratio, RatioKind};
 use sdrk_blocks::{
     ArenaStorage, Block, BlockDescription, BlockTiming, CHAIN_DESCRIPTION, Chain, ChainItem, Error,
     MakeComplexBlock, ParamValue, Ports, ScaleBlock, ScaleConfig, StreamElem, Two, chain,
 };
+use sdrk_kernels::{C32, Delay, Progress, Ratio, RatioKind};
 use sdrk_testkit::{ChunkPlan, VecStorage};
 
 type Vs = VecStorage;
@@ -323,7 +323,7 @@ fn pairs_of_stream_elements_are_chain_items() {
     }
     assert_eq!(item::<C32>(), 1);
     assert_eq!(item::<Two<f32, C32>>(), 2);
-    assert_eq!(item::<Two<u8, sdrk::Q15>>(), 2);
+    assert_eq!(item::<Two<u8, sdrk_kernels::Q15>>(), 2);
 }
 
 #[test]

@@ -4,9 +4,9 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Progress, Rate};
 use sdrk_core::C32;
 use sdrk_core::kernels::constellation::Qam;
+use sdrk_kernels::{Progress, Rate};
 
 use super::qam_mod::{QAM_CONSTELLATION_PARAM, qam_constellation_of_value, qam_of};
 use super::symbol_map::SymbolMapConstellation;
@@ -416,7 +416,7 @@ fn groups(l: &mut Lanes, x: &[C32], k: f32, half: f32, top: f32) {
 /// measurements are in D2500 to D2503.
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ArenaStorage, Block, SnrEstimateBlock, SnrEstimateConfig};
 /// use sdrk_core::kernels::constellation::Qam;
 /// let cfg = SnrEstimateConfig { window: 1024, ..SnrEstimateConfig::default() };

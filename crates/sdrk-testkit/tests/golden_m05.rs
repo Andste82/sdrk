@@ -12,12 +12,12 @@
     clippy::too_many_lines
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::convert::{Convert, ConvertReal};
 use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::{C32, CQ15, Q15, Rate, Sample};
 use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 

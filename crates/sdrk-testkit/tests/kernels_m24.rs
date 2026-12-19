@@ -10,9 +10,9 @@
     clippy::large_stack_frames
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::stereo::{StereoMatrix, StereoPll, StereoPllState};
 use sdrk_core::{C32, CQ15, Progress, Q15, Rate, RealSample, Reference, Sample, Scalar};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::{ChunkPlan, Pcg32, bit_exact, check_block_invariance};
 
 const N: usize = 6000;

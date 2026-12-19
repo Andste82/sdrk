@@ -1,6 +1,6 @@
 # Backends
 
-A backend implements kernel traits of `sdrk-core` for the variants it accelerates. The facade `sdrk` picks, per kernel and sample type, the implementation that runs ([kernels.md](kernels.md)); `sdrk::backend_for(kernel, sample_type)` reports its name (`"simd"`, `"scalar"` or `"chained"`). Backends depend only on `sdrk-core` and `sdrk-io`, never on each other.
+A backend implements kernel traits of `sdrk-core` for the variants it accelerates. The crate `sdrk-kernels` picks, per kernel and sample type, the implementation that runs ([kernels.md](kernels.md)); `sdrk_kernels::backend_for(kernel, sample_type)` reports its name (`"simd"`, `"scalar"` or `"chained"`). Backends depend only on `sdrk-core` and `sdrk-io`, never on each other.
 
 Today there is one backend, `sdrk-kernels-simd` (layer `kernels-simd`, `no_std`, no heap). The embedded backends come in later milestones.
 
@@ -21,7 +21,7 @@ The vector code is written once against the `Simd` trait of [`fearless_simd`](ht
 
 - **Without the feature `std`** the level is fixed at compile time by the target features: `-C target-cpu=x86-64-v2` gives SSE4.2, `-C target-cpu=x86-64-v3` AVX2, `-C target-cpu=sapphirerapids` AVX-512, the default build SSE2. No detection code runs.
 - **With the feature `std`** (enabled by the facade's `std`, which `sdrk-pipeline`, the examples and the testkit's `std` feature turn on) every kernel entry asks `fearless_simd::Level::new()` for the level of the running CPU. The answer is cached by the standard library inside `fearless_simd`, so it is not global state of SDRk; the per-call cost is one load and one branch. The instruction counts before M13.1 showed it: the levels `avx2` (fixed at compile time) and `avx2-runtime` (detected at run time) differed by at most 2 % for every accelerated kernel but `fft` `C32` at N = 64 (7 %, 6.28 against 5.84 instructions per sample: about 28 instructions more per call, 18 of them in `level::dispatch_fn!`). Today `avx2-runtime` is a level of its own in cycles, judged against the library of the `avx2` record (D2764, [performance.md](performance.md)); the ratio to the fixed `avx2` build is information.
-- `--cfg sdrk_scalar_only` (set through `RUSTFLAGS`, **not** a cargo feature, because `cargo test --all-features` would switch a feature on and silently disable the backend) makes the facade use the scalar everywhere. `sdrk::SIMD_BACKEND` tells whether the accelerated kernels run on the backend in this build.
+- `--cfg sdrk_scalar_only` (set through `RUSTFLAGS`, **not** a cargo feature, because `cargo test --all-features` would switch a feature on and silently disable the backend) makes the facade use the scalar everywhere. `sdrk_kernels::SIMD_BACKEND` tells whether the accelerated kernels run on the backend in this build.
 - The facade feature `simd` (default) can be switched off to drop the backend.
 
 `sdrk_kernels_simd::level_name()` returns the name of the level the kernels run at.
@@ -182,7 +182,7 @@ Helpers called from a level path must be `#[inline(always)]` functions or local 
 
 ### Relaxed SIMD (wasm32)
 
-The cargo feature `relaxed-simd` of `sdrk-kernels-simd` (forwarded by the facade `sdrk` and by `sdrk-wasm`) is for builds with `RUSTFLAGS="-C target-feature=+simd128,+relaxed-simd"`. In such a build the `C32` variants of `fir`, `fir_decimate` and `fir_interpolate` (`resample`) and the `f32` variants of `fir_interpolate_real` (`resample_real`) accumulate with the relaxed multiply-add (`f32x4.relaxed_madd`), and `rotate` and the `C32` FFT, which use `mul_add` on every level, get it from `fearless_simd` (it uses the relaxed instruction for `mul_add` whenever the target feature is on). `mag_sq` uses no multiply-add, so it stays bit-exact in the relaxed build too. The engine may fuse the multiplication and the addition or not, whichever is faster on its hardware: the results are **not bit-exact** and differ between hosts, but stay within the contracts of the table (the tolerance kernels). On every other target, and on wasm32 without the target feature, the feature changes nothing. The block-size invariance of the `fir` family holds in the relaxed build as well, because every path through the window uses the same instruction.
+The cargo feature `relaxed-simd` of `sdrk-kernels-simd` (forwarded by `sdrk-kernels` and by `sdrk-wasm`) is for builds with `RUSTFLAGS="-C target-feature=+simd128,+relaxed-simd"`. In such a build the `C32` variants of `fir`, `fir_decimate` and `fir_interpolate` (`resample`) and the `f32` variants of `fir_interpolate_real` (`resample_real`) accumulate with the relaxed multiply-add (`f32x4.relaxed_madd`), and `rotate` and the `C32` FFT, which use `mul_add` on every level, get it from `fearless_simd` (it uses the relaxed instruction for `mul_add` whenever the target feature is on). `mag_sq` uses no multiply-add, so it stays bit-exact in the relaxed build too. The engine may fuse the multiplication and the addition or not, whichever is faster on its hardware: the results are **not bit-exact** and differ between hosts, but stay within the contracts of the table (the tolerance kernels). On every other target, and on wasm32 without the target feature, the feature changes nothing. The block-size invariance of the `fir` family holds in the relaxed build as well, because every path through the window uses the same instruction.
 
 `cargo xtask wasm-pkg --relaxed` builds this variant as `sdrk_relaxed.wasm`; it is never selected automatically ([wasm.md](wasm.md)). The CI job `test_wasm32` runs the tests of the backend, the facade and the blocks with it under wasmtime.
 
@@ -196,6 +196,6 @@ The cargo feature `relaxed-simd` of `sdrk-kernels-simd` (forwarded by the facade
 ## How to add a backend
 
 1. A crate `crates/sdrk-backend-<name>` that depends on `sdrk-core` (and `sdrk-io`), `#![no_std]`, implementing the traits for the variants it accelerates with `pub struct <Name>;`.
-2. In the facade: `impl BackendName for <Name>` with the name, and the entries of `crates/sdrk/src/delegations.rs` for the accelerated kernels (`=> <Name>`, guarded by `#[cfg(...)]`).
+2. In the facade: `impl BackendName for <Name>` with the name, and the entries of `crates/sdrk-kernels/src/delegations.rs` for the accelerated kernels (`=> <Name>`, guarded by `#[cfg(...)]`).
 3. Cases `backend_vs_scalar_*` of the suite apply to the facade, so they exercise the backend automatically; add the platform to `cargo measure` (its profiler and core models) or, without a core model, to `cargo xtask count`, and to the CI matrix.
 4. Unsafe code: only in a separate module per architecture with `#[allow(unsafe_code)]` locally, `// SAFETY:` on every block (enforced by `clippy::undocumented_unsafe_blocks`) and a line in the decisions log.

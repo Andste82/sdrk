@@ -60,7 +60,7 @@ I169-2 (issue #169 §D, `psk_demod` against GNU Radio's chain on the BER) is clo
 
 I169-3 (issue #169 §D, what is not compared) is closed on 2026-11-24 by the maintainer's decision D2555: differential QPSK and 8PSK, `pi4`, `offset` and the receiver with the equalizer stay without a GNU Radio comparison, with the reason of D2551.
 
-M13-7 is closed on 2026-11-28 by D3163 (the maintainer's order of the same day): `sdrk-blocks` has the cargo feature `std`, which only forwards to `sdrk/std` (run-time CPU detection in the SIMD backend); the crate stays `no_std`.
+M13-7 is closed on 2026-11-28 by D3163 (the maintainer's order of the same day): `sdrk-blocks` has the cargo feature `std`, which only forwards to `sdrk-kernels/std` (run-time CPU detection in the SIMD backend); the crate stays `no_std`.
 
 I44.1-6 is closed on 2026-11-28 by D3161 (the maintainer's order of the same day): `MorseDecodeBlock` keeps its word in progress (`MAX_PACKET_BYTES`, 256 bytes) in the storage instead of inline, so it is within the 512 bytes of a primitive block (D1573), and `construction.rs` checks it with every other primitive block; the exception is gone.
 

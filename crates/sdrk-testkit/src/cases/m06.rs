@@ -8,7 +8,6 @@
 
 use core::f64::consts::PI;
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::decim::{
     FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
 };
@@ -19,6 +18,7 @@ use sdrk_core::kernels::spectrum::{MagSq, PowerDb, Window};
 use sdrk_core::num::{q15_from_f64, q15_mul};
 use sdrk_core::window::{Symmetry, blackman_harris, hann, kaiser, window_gain};
 use sdrk_core::{C32, CQ15, Progress, Q15, Rate, Reference, Sample, Scalar, Timing};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use super::m05::{random_c32, random_cq15};

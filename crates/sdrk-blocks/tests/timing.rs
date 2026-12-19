@@ -26,7 +26,6 @@ mod common;
 
 use common::{norm, rate, run_block, signal};
 use num_complex::Complex64;
-use sdrk::{C32, CQ15, ComplexSample, Delay, Q15, Ratio, RatioKind, Sdrk};
 use sdrk_blocks::{
     Block, BlockSample, ConvertBlock, ConvertConfig, ConvertOutBlock, ConvertOutConfig,
     DcBlockBlock, DcBlockConfig, DcBlockRealBlock, DdcBlock, DdcConfig, DucBlock, DucConfig,
@@ -39,6 +38,7 @@ use sdrk_core::kernels::{
     fused::{Ddc, Duc},
 };
 use sdrk_io::formats;
+use sdrk_kernels::{C32, CQ15, ComplexSample, Delay, Q15, Ratio, RatioKind, Sdrk};
 use sdrk_testkit::VecStorage;
 
 /// The group delay of the block in input samples as a float.

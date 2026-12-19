@@ -18,9 +18,9 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
 use sdrk_core::{C32, Reference, Sample, Scalar};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use crate::arena::Arena;

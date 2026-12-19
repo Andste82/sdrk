@@ -1,6 +1,6 @@
 //! `delay`: a fixed delay of whole samples.
 
-use sdrk::{Delay, Progress, Rate};
+use sdrk_kernels::{Delay, Progress, Rate};
 
 use super::{head, head_mut, tail, tail_mut, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -56,8 +56,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::DelayConfig;
 /// let cfg = DelayConfig { samples: 63 };
-/// assert!(cfg.validate(sdrk::Rate::hz(48_000)?).is_ok());
-/// assert!(DelayConfig { samples: 65_537 }.validate(sdrk::Rate::hz(48_000)?).is_err());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(48_000)?).is_ok());
+/// assert!(DelayConfig { samples: 65_537 }.validate(sdrk_kernels::Rate::hz(48_000)?).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -243,7 +243,7 @@ delay_block!(
     ///
     /// ```
     /// use sdrk_blocks::{AlignedBytes, ArenaStorage, Block, DelayBlock, DelayConfig};
-    /// use sdrk::{Rate, C32};
+    /// use sdrk_kernels::{Rate, C32};
     /// let cfg = DelayConfig { samples: 2 };
     /// let rate = Rate::hz(48_000)?;
     /// let bytes = DelayBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;
@@ -265,7 +265,7 @@ delay_block!(
     ///
     /// ```
     /// use sdrk_blocks::{AlignedBytes, ArenaStorage, Block, DelayConfig, DelayRealBlock};
-    /// use sdrk::Rate;
+    /// use sdrk_kernels::Rate;
     /// let cfg = DelayConfig { samples: 1 };
     /// let rate = Rate::hz(48_000)?;
     /// let bytes = DelayRealBlock::<f32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;

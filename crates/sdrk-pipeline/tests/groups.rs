@@ -131,7 +131,7 @@ fn a_required_backend_that_is_not_available_fails() {
         "fm_transmitter",
     ] {
         let mut v: Value = serde_json::from_str(&flow(name)).unwrap();
-        let key = if sdrk::SIMD_BACKEND {
+        let key = if sdrk_kernels::SIMD_BACKEND {
             "prefer"
         } else {
             "require"
@@ -141,7 +141,7 @@ fn a_required_backend_that_is_not_available_fails() {
         }
         let report = validate(&v);
         assert!(report.is_ok(), "{name}: {}", report.to_json());
-        if !sdrk::SIMD_BACKEND {
+        if !sdrk_kernels::SIMD_BACKEND {
             assert!(report.warnings.is_empty(), "{name}: {}", report.to_json());
         }
     }
@@ -159,7 +159,7 @@ fn the_simd_backend_is_available_unless_the_build_forces_the_scalar() {
     let mut v = grouped();
     v["nodes"]["tune"]["backend"] = json!({ "require": "simd" });
     let report = validate(&v);
-    if sdrk::SIMD_BACKEND {
+    if sdrk_kernels::SIMD_BACKEND {
         assert!(report.is_ok(), "{}", report.to_json());
     } else {
         assert_eq!(report.errors.len(), 1, "{}", report.to_json());
@@ -293,7 +293,7 @@ fn the_parts_chained_by_hand_give_the_result_of_the_whole() {
     let bytes = cu8_recording(40_000);
     let (mut a, mut b) = (Vec::new(), Vec::new());
     let mut buf = vec![0f32; 4096];
-    let mut edge = vec![sdrk::C32::default(); 4096];
+    let mut edge = vec![sdrk_kernels::C32::default(); 4096];
     for chunk in bytes.chunks(6000) {
         whole.push("rf", InputData::Raw(chunk)).unwrap();
         let n = whole.read_stream("audio", &mut buf).unwrap();

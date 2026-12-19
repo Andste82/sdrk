@@ -36,13 +36,13 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::{Rate, Sdrk};
 use sdrk_blocks::{
     Block, SymbolDemapBlock, SymbolDemapConfig, SymbolDemapConstellation, SymbolSyncBlock,
     SymbolSyncConfig, Ted,
 };
 use sdrk_core::C32;
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState};
+use sdrk_kernels::{Rate, Sdrk};
 use sdrk_proto::prbs::{Poly, Prbs};
 use sdrk_testkit::VecStorage;
 use sdrk_testkit::ber::BerMeter;

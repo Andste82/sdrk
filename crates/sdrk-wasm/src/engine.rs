@@ -8,9 +8,9 @@
 
 use std::collections::BTreeMap;
 
-use sdrk::{C32, CQ15, Q15};
 use sdrk_blocks::{FrameMeta, ParamKind, ParamValue, PortType};
 use sdrk_io::{BlockFlags, BlockMeta, ErrorKind, SdrkError, TimeAnchor, TimeSource};
+use sdrk_kernels::{C32, CQ15, Q15};
 use sdrk_pipeline::{
     BuildOptions, Event, EventKind, InputData, Packet, PacketFlags, ParamTime, Pipeline, PortKind,
     PullSource, Registry, Report,
@@ -664,8 +664,8 @@ impl Engine {
     /// assert!(backends.iter().any(|(kernel, _)| *kernel == "rotate"));
     /// ```
     pub fn backends() -> Vec<(&'static str, &'static str)> {
-        use sdrk::SampleType::{C32, F32};
-        const KERNELS: &[(&str, sdrk::SampleType)] = &[
+        use sdrk_kernels::SampleType::{C32, F32};
+        const KERNELS: &[(&str, sdrk_kernels::SampleType)] = &[
             ("agc", C32),
             ("am_mod", C32),
             ("auto_notch", F32),
@@ -719,7 +719,7 @@ impl Engine {
         ];
         KERNELS
             .iter()
-            .map(|&(kernel, ty)| (kernel, sdrk::backend_for(kernel, ty)))
+            .map(|&(kernel, ty)| (kernel, sdrk_kernels::backend_for(kernel, ty)))
             .collect()
     }
 

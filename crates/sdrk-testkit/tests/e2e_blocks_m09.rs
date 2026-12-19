@@ -6,8 +6,8 @@
     clippy::result_large_err
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::{C32, CQ15};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::Arena;
 use sdrk_testkit::e2e::{Measurement, measure_rx, measure_rx_blocks};
 

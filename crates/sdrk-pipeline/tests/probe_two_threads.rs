@@ -29,9 +29,9 @@ mod common;
 use std::collections::VecDeque;
 use std::sync::mpsc::{Receiver, Sender, channel};
 
-use sdrk::C32;
 use sdrk_blocks::FrameMeta;
 use sdrk_io::{BlockFlags, BlockMeta, SampleIndex, TimeAnchor, TimeSource};
+use sdrk_kernels::C32;
 use sdrk_pipeline::wire::{Hello, Message, MessageType, decode_stream, encode};
 use sdrk_pipeline::{
     BuildOptions, Event, EventKind, InputData, Pipeline, PipelineSpec, Registry, split_by_groups,

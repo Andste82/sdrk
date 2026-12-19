@@ -23,7 +23,7 @@ path = "src/bin/psk_ber.rs"
 # The kernels as users call them: through the facade. The feature `std` selects the SIMD level
 # at run time (the level `avx2-runtime`); without it the level is fixed at compile time by
 # `-C target-cpu`.
-sdrk = { path = "../../crates/sdrk" }
+sdrk-kernels = { path = "../../crates/sdrk-kernels" }
 # `std` on every level: the binary links the standard library, so the scalar takes its square
 # roots from it as on every host build with `std` (`sdrk_core::num::sqrt_f32`); the `no_std`
 # form (`libm`) is counted by the embedded suites.
@@ -51,4 +51,4 @@ rustfft = { version = "6.4", features = ["wasm_simd"] }
 
 [features]
 default = []
-std = ["sdrk/std"]
+std = ["sdrk-kernels/std"]

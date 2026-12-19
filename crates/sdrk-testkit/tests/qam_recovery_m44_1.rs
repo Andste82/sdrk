@@ -38,12 +38,12 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Rate;
 use sdrk_blocks::SymbolMapConstellation;
 use sdrk_blocks::{Block, LockState, QamDemodBlock, QamDemodConfig, QamModBlock, QamModConfig};
 use sdrk_core::C32;
 use sdrk_core::kernels::constellation::rotate_symbol;
 use sdrk_core::kernels::equalize::EqMode;
+use sdrk_kernels::Rate;
 use sdrk_testkit::channel::{Awgn, Impairment};
 use sdrk_testkit::{Pcg32, VecStorage};
 

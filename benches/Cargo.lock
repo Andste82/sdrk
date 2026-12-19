@@ -81,10 +81,10 @@ dependencies = [
  "rand_distr",
  "realfft",
  "rustfft",
- "sdrk",
  "sdrk-blocks",
  "sdrk-core",
  "sdrk-io",
+ "sdrk-kernels",
  "sdrk-kernels-simd",
  "sdrk-proto",
  "serde_json",
@@ -214,24 +214,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "sdrk"
-version = "0.1.0"
-dependencies = [
- "sdrk-core",
- "sdrk-io",
- "sdrk-kernels-simd",
-]
-
-[[package]]
 name = "sdrk-blocks"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
  "heapless",
  "libm",
- "sdrk",
  "sdrk-core",
  "sdrk-io",
+ "sdrk-kernels",
  "sdrk-proto",
 ]
 
@@ -248,6 +239,15 @@ dependencies = [
 [[package]]
 name = "sdrk-io"
 version = "0.1.0"
+
+[[package]]
+name = "sdrk-kernels"
+version = "0.1.0"
+dependencies = [
+ "sdrk-core",
+ "sdrk-io",
+ "sdrk-kernels-simd",
+]
 
 [[package]]
 name = "sdrk-kernels-simd"

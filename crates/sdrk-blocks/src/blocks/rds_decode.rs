@@ -2,7 +2,7 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind};
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_proto::rds::{BLOCK_BITS, GENERATOR, GROUP_BITS, Offset, VALID_SHIFT, VERSION_B};
 use sdrk_proto::{Packet, PacketFlags};
 
@@ -397,7 +397,7 @@ impl Decoder {
 /// a call with no output room consumes nothing.
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{ArenaStorage, Block, Packet, RdsDecodeBlock, RdsDecodeConfig};
 /// use sdrk_proto::PacketFlags;
 /// use sdrk_proto::rds::{self, Group, Offset};

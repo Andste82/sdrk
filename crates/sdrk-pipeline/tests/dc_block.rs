@@ -17,8 +17,8 @@
 
 mod common;
 
-use sdrk::{Delay, Q15, Rate};
 use sdrk_blocks::{Block, DcBlockConfig, DcBlockRealBlock};
+use sdrk_kernels::{Delay, Q15, Rate};
 use sdrk_pipeline::{BuildOptions, InputData, Registry};
 use sdrk_testkit::VecStorage;
 use serde_json::json;
@@ -44,7 +44,7 @@ fn offset_tone(n: usize) -> Vec<f32> {
 }
 
 /// Pushes `input` in pieces of 1000 samples and reads the stream output.
-fn run<T: sdrk::Sample + Default>(
+fn run<T: sdrk_kernels::Sample + Default>(
     p: &mut sdrk_pipeline::Pipeline,
     input: &[T],
     data: impl Fn(&[T]) -> InputData<'_>,

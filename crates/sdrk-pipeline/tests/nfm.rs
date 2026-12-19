@@ -230,7 +230,7 @@ fn q15_flow_silence(limit_lsb: i32) {
 
     let bytes = recording();
     let (mut audio, mut raw) = (Vec::new(), Vec::new());
-    let mut buf = vec![sdrk::Q15(0); 4096];
+    let mut buf = vec![sdrk_kernels::Q15(0); 4096];
     for piece in bytes.chunks(8192) {
         p.push("rf", InputData::Raw(piece)).unwrap();
         for (name, sink) in [("audio", &mut audio), ("raw", &mut raw)] {

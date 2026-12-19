@@ -3,10 +3,10 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{C32, Progress, Rate, Sdrk};
 use sdrk_core::kernels::preemph_limit::{
     PreemphLimit, PreemphLimitState, PreemphLimitStereo, PreemphLimitStereoState,
 };
+use sdrk_kernels::{C32, Progress, Rate, Sdrk};
 
 use super::{head, head_mut, hz, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -113,11 +113,11 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// use sdrk_blocks::PreemphLimitConfig;
 /// let cfg = PreemphLimitConfig::default();
 /// assert_eq!(cfg.preemphasis_us, 50.0);
-/// assert!(cfg.validate(sdrk::Rate::hz(240_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(240_000)?).is_ok());
 /// // A pre-emphasis needs at least 40 kHz; without it any rate is fine.
-/// assert!(cfg.validate(sdrk::Rate::hz(32_000)?).is_err());
-/// assert!(PreemphLimitConfig { preemphasis_us: 0.0, ..cfg }.validate(sdrk::Rate::hz(8_000)?).is_ok());
-/// # Ok::<(), sdrk::Error>(())
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(32_000)?).is_err());
+/// assert!(PreemphLimitConfig { preemphasis_us: 0.0, ..cfg }.validate(sdrk_kernels::Rate::hz(8_000)?).is_ok());
+/// # Ok::<(), sdrk_kernels::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PreemphLimitConfig {
@@ -186,7 +186,7 @@ impl PreemphLimitConfig {
             self.release_s,
             rate_in,
         )?;
-        PreemphLimitState::<sdrk::Q15>::new(
+        PreemphLimitState::<sdrk_kernels::Q15>::new(
             self.coefs(rate_in)?,
             self.limit,
             self.hold_s,
@@ -237,13 +237,13 @@ impl PreemphLimitConfig {
 ///
 /// ```
 /// use sdrk_blocks::PreemphLimitElem;
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let mut st = <C32 as PreemphLimitElem>::new_state([1.0, 0.0, 0.0], 0.5, 0.0, 0.2, Rate::hz(48_000)?)?;
 /// let mut out = [C32::default(); 1];
 /// C32::run(&mut st, &[C32::new(1.0, 0.25)], &mut out)?;
 /// assert_eq!(out[0], C32::new(0.5, 0.125)); // one gain for both channels
 /// assert_eq!(C32::gain(&st), 0.5);
-/// # Ok::<(), sdrk::Error>(())
+/// # Ok::<(), sdrk_kernels::Error>(())
 /// ```
 pub trait PreemphLimitElem: StreamElem {
     /// The kernel state.
@@ -259,19 +259,23 @@ pub trait PreemphLimitElem: StreamElem {
         hold_s: f64,
         release_s: f64,
         rate: Rate,
-    ) -> sdrk::Result<Self::State>;
+    ) -> sdrk_kernels::Result<Self::State>;
 
     /// Runs the kernel through the facade over equal-length slices.
     ///
     /// # Errors
     /// `LengthMismatch` when the lengths differ.
-    fn run(state: &mut Self::State, input: &[Self], output: &mut [Self]) -> sdrk::Result<()>;
+    fn run(
+        state: &mut Self::State,
+        input: &[Self],
+        output: &mut [Self],
+    ) -> sdrk_kernels::Result<()>;
 
     /// Changes the limit from the next sample.
     ///
     /// # Errors
     /// `InvalidParameter` for a limit outside `(0, 1]`.
-    fn set_limit(state: &mut Self::State, limit: f64) -> sdrk::Result<()>;
+    fn set_limit(state: &mut Self::State, limit: f64) -> sdrk_kernels::Result<()>;
 
     /// The current gain reduction (1.0 while idle).
     fn gain(state: &Self::State) -> f64;
@@ -292,15 +296,19 @@ where
         hold_s: f64,
         release_s: f64,
         rate: Rate,
-    ) -> sdrk::Result<PreemphLimitState<T>> {
+    ) -> sdrk_kernels::Result<PreemphLimitState<T>> {
         PreemphLimitState::new(coefs, limit, hold_s, release_s, rate)
     }
 
-    fn run(state: &mut PreemphLimitState<T>, input: &[T], output: &mut [T]) -> sdrk::Result<()> {
+    fn run(
+        state: &mut PreemphLimitState<T>,
+        input: &[T],
+        output: &mut [T],
+    ) -> sdrk_kernels::Result<()> {
         <Sdrk as PreemphLimit<T>>::preemph_limit(&Sdrk, state, input, output)
     }
 
-    fn set_limit(state: &mut PreemphLimitState<T>, limit: f64) -> sdrk::Result<()> {
+    fn set_limit(state: &mut PreemphLimitState<T>, limit: f64) -> sdrk_kernels::Result<()> {
         state.set_limit(limit)
     }
 
@@ -322,7 +330,7 @@ impl PreemphLimitElem for C32 {
         hold_s: f64,
         release_s: f64,
         rate: Rate,
-    ) -> sdrk::Result<PreemphLimitStereoState> {
+    ) -> sdrk_kernels::Result<PreemphLimitStereoState> {
         PreemphLimitStereoState::new(coefs, limit, hold_s, release_s, rate)
     }
 
@@ -330,11 +338,11 @@ impl PreemphLimitElem for C32 {
         state: &mut PreemphLimitStereoState,
         input: &[C32],
         output: &mut [C32],
-    ) -> sdrk::Result<()> {
+    ) -> sdrk_kernels::Result<()> {
         <Sdrk as PreemphLimitStereo>::preemph_limit_stereo(&Sdrk, state, input, output)
     }
 
-    fn set_limit(state: &mut PreemphLimitStereoState, limit: f64) -> sdrk::Result<()> {
+    fn set_limit(state: &mut PreemphLimitStereoState, limit: f64) -> sdrk_kernels::Result<()> {
         state.set_limit(limit)
     }
 
@@ -351,7 +359,7 @@ impl PreemphLimitElem for C32 {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, ParamValue, PreemphLimitBlock, PreemphLimitConfig};
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let cfg = PreemphLimitConfig { preemphasis_us: 0.0, ..PreemphLimitConfig::default() };
 /// let mut block = PreemphLimitBlock::<f32, _>::new(&cfg, Rate::hz(240_000)?, &mut arena)?;
@@ -365,10 +373,10 @@ impl PreemphLimitElem for C32 {
 /// assert!(out.iter().all(|v| v.abs() <= 0.5));
 ///
 /// // Stereo: a loud left channel lowers the right channel by the same factor.
-/// let mut stereo = PreemphLimitBlock::<sdrk::C32, _>::new(&cfg, Rate::hz(240_000)?, &mut arena)?;
-/// let mut out = [sdrk::C32::default(); 1];
-/// stereo.process(&[sdrk::C32::new(2.0, 0.5)], &mut out)?;
-/// assert_eq!(out[0], sdrk::C32::new(1.0, 0.25)); // both channels times 1 / 2
+/// let mut stereo = PreemphLimitBlock::<sdrk_kernels::C32, _>::new(&cfg, Rate::hz(240_000)?, &mut arena)?;
+/// let mut out = [sdrk_kernels::C32::default(); 1];
+/// stereo.process(&[sdrk_kernels::C32::new(2.0, 0.5)], &mut out)?;
+/// assert_eq!(out[0], sdrk_kernels::C32::new(1.0, 0.25)); // both channels times 1 / 2
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 #[derive(Debug)]

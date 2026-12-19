@@ -16,9 +16,9 @@
     clippy::too_many_lines
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::channelize::{Channelize, ChannelizeState};
 use sdrk_core::{C32, Error, Reference, Scalar};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use crate::arena::{Arena, Carver};

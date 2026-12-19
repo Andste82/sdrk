@@ -32,7 +32,7 @@ use std::string::String;
 use std::vec;
 use std::vec::Vec;
 
-use sdrk::Rate;
+use sdrk_kernels::Rate;
 
 use super::bit_scramble::{BitPolynomial, SCRAMBLER_PARAM, Scrambler};
 use super::frame_decode::FrameRotations;

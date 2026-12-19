@@ -4,9 +4,9 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::constellation::{Qam, QamSoftBits};
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 
 use super::{multiply_rate, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -345,7 +345,7 @@ impl SymbolDemapConfig {
 ///
 /// ```
 /// use sdrk_blocks::SymbolDemapElem;
-/// use sdrk::C32;
+/// use sdrk_kernels::C32;
 /// assert_eq!(C32::new(0.5, -2.0).parts(), (0.5, -2.0));
 /// assert_eq!(0.25f32.parts(), (0.25, 0.0));
 /// ```
@@ -394,7 +394,7 @@ pub(crate) fn soft_bits<T: SymbolDemapElem>(scale: f32, input: &[T], output: &mu
 /// ratio `bits_per_symbol / 1`, delay 0. The block needs no storage.
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{
 ///     ArenaStorage, Block, ParamValue, SymbolDemapBlock, SymbolDemapConfig, SymbolDemapConstellation,
 /// };

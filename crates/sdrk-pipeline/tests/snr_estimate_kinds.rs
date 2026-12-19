@@ -16,9 +16,9 @@
 
 mod common;
 
-use sdrk::{C32, Delay, Rate};
 use sdrk_blocks::{Block, SnrEstimateBlock, SnrEstimateConfig, SymbolMapConstellation};
 use sdrk_core::kernels::constellation::Qam;
+use sdrk_kernels::{C32, Delay, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Registry, VecStorage};
 use sdrk_testkit::Pcg32;
 use serde_json::{Value, json};

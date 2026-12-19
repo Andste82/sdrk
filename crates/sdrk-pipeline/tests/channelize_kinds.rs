@@ -27,12 +27,12 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 
-use sdrk::{C32, Delay, Rate};
 use sdrk_blocks::design::channelizer_taps_per_branch;
 use sdrk_blocks::{
     Block, ChannelSelectBlock, ChannelSelectConfig, ChannelizeBlock, ChannelizeConfig, LanesMut,
     LanesRef,
 };
+use sdrk_kernels::{C32, Delay, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Pipeline, Registry, Report};
 use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
 use serde_json::{Value, json};

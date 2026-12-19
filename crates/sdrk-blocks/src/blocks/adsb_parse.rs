@@ -5,7 +5,7 @@
 
 use core::fmt::Write as _;
 
-use sdrk::{Delay, Progress, Ratio, RatioKind};
+use sdrk_kernels::{Delay, Progress, Ratio, RatioKind};
 use sdrk_proto::adsb::{self, Body, Horizontal, Message, TargetState, Velocity};
 use sdrk_proto::sensors::JsonBuf;
 use sdrk_proto::{Packet, PacketFlags};

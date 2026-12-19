@@ -1218,24 +1218,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "sdrk"
-version = "0.1.0"
-dependencies = [
- "sdrk-core",
- "sdrk-io",
- "sdrk-kernels-simd",
-]
-
-[[package]]
 name = "sdrk-blocks"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
  "heapless 0.9.4",
  "libm",
- "sdrk",
  "sdrk-core",
  "sdrk-io",
+ "sdrk-kernels",
  "sdrk-proto",
 ]
 
@@ -1252,6 +1243,15 @@ dependencies = [
 [[package]]
 name = "sdrk-io"
 version = "0.1.0"
+
+[[package]]
+name = "sdrk-kernels"
+version = "0.1.0"
+dependencies = [
+ "sdrk-core",
+ "sdrk-io",
+ "sdrk-kernels-simd",
+]
 
 [[package]]
 name = "sdrk-kernels-simd"
@@ -1300,10 +1300,10 @@ dependencies = [
  "heapless 0.9.4",
  "libm",
  "num-complex",
- "sdrk",
  "sdrk-blocks",
  "sdrk-core",
  "sdrk-io",
+ "sdrk-kernels",
  "sdrk-proto",
 ]
 

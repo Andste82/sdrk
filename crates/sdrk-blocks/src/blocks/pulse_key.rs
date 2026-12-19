@@ -4,7 +4,7 @@
 //! `sensor_encode` arrive at port b, the output is the envelope for `ook_mod` (mode `ook`) or
 //! the soft bits for `fsk_mod` (mode `fsk`, D1146).
 
-use sdrk::{Progress, Rate};
+use sdrk_kernels::{Progress, Rate};
 use sdrk_proto::Packet;
 use sdrk_proto::pulses::{self, CONTINUED, Modulation, Pair};
 
@@ -249,7 +249,7 @@ struct Play {
 /// the envelope (`f32`, +1 on and -1 off, one sample per clock sample) out.
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{ArenaStorage, Block, PulseKeyBlock, PulseKeyConfig};
 /// use sdrk_proto::PacketFlags;
 /// use sdrk_proto::pulses::{self, Header, Modulation, Pair};

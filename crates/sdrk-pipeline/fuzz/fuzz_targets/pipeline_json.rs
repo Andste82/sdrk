@@ -71,7 +71,7 @@ fn exercise(text: &str) {
         if let Ok(mut pipeline) = registry.build_json(text, &opts) {
             let names: Vec<String> = pipeline.config().inputs.keys().cloned().collect();
             for name in names {
-                let _ = pipeline.push(&name, InputData::C32(&[sdrk::C32::new(0.5, -0.5); 64]));
+                let _ = pipeline.push(&name, InputData::C32(&[sdrk_kernels::C32::new(0.5, -0.5); 64]));
                 let _ = pipeline.push(&name, InputData::F32(&[0.25; 64]));
             }
         }
@@ -95,7 +95,7 @@ fuzz_target!(|data: &[u8]| {
             let names: Vec<String> = pipeline.config().inputs.keys().cloned().collect();
             for name in names {
                 let _ = pipeline.push(&name, InputData::Raw(&[0, 1, 2, 3, 4, 5, 6, 7]));
-                let _ = pipeline.push(&name, InputData::C32(&[sdrk::C32::new(0.5, -0.5); 8]));
+                let _ = pipeline.push(&name, InputData::C32(&[sdrk_kernels::C32::new(0.5, -0.5); 8]));
             }
         }
     }

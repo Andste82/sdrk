@@ -18,13 +18,13 @@
     clippy::many_single_char_names
 )]
 
-use sdrk::{C32, Delay, Ratio, RatioKind, Sdrk};
 use sdrk_blocks::design::{channelizer_prototype, channelizer_taps_per_branch};
 use sdrk_blocks::{
     Block, ChannelSelectBlock, ChannelSelectConfig, ChannelizeBlock, ChannelizeConfig, Error,
     LanesMut, LanesRef, ParamValue,
 };
 use sdrk_core::kernels::channelize::{Channelize, ChannelizeState, history_len};
+use sdrk_kernels::{C32, Delay, Ratio, RatioKind, Sdrk};
 use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
 
 const SEED_CHANNELIZE: u64 = 664;
@@ -153,10 +153,10 @@ fn the_timing_is_that_of_the_kernel() {
     assert_eq!(t.kind, RatioKind::Constant);
     assert_eq!(t.delay, Delay::new(127, 2).unwrap());
     assert_eq!(block.min_input(), 8);
-    let rate = sdrk::Rate::hz(200_000).unwrap();
+    let rate = sdrk_kernels::Rate::hz(200_000).unwrap();
     assert_eq!(
         ChannelizeBlock::<VecStorage>::rate_out(&cfg, rate).unwrap(),
-        sdrk::Rate::hz(25_000).unwrap()
+        sdrk_kernels::Rate::hz(25_000).unwrap()
     );
 }
 

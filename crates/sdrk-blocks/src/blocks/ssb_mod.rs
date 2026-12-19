@@ -1,10 +1,10 @@
 //! `ssb_mod`: single-sideband modulator (the Weaver chain of `ssb_demod` mirrored).
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::kernels::math::Interleave;
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::fir::MAX_TAPS_LIMIT;
 use super::ssb_demod::{band_centre_hz, band_spec, check_band};
@@ -139,10 +139,10 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::SsbModConfig;
 /// let cfg = SsbModConfig::default();
-/// assert!(cfg.validate(sdrk::Rate::hz(48_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(48_000)?).is_ok());
 /// // The band must fit below half the sample rate.
-/// assert!(SsbModConfig { high_hz: 23_950.0, ..cfg }.validate(sdrk::Rate::hz(48_000)?).is_err());
-/// # Ok::<(), sdrk::Error>(())
+/// assert!(SsbModConfig { high_hz: 23_950.0, ..cfg }.validate(sdrk_kernels::Rate::hz(48_000)?).is_err());
+/// # Ok::<(), sdrk_kernels::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SsbModConfig {
@@ -194,7 +194,7 @@ impl SsbModConfig {
     ///
     /// ```
     /// use sdrk_blocks::SsbModConfig;
-    /// assert_eq!(SsbModConfig::default().num_taps(sdrk::Rate::hz(48_000)?)?, 873);
+    /// assert_eq!(SsbModConfig::default().num_taps(sdrk_kernels::Rate::hz(48_000)?)?, 873);
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn num_taps(&self, rate_in: Rate) -> Result<usize> {
@@ -258,7 +258,7 @@ impl SsbModConfig {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, SsbModBlock, SsbModConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let cfg = SsbModConfig::default();
 /// let rate = Rate::hz(48_000)?;
 /// let bytes = SsbModBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;

@@ -56,7 +56,10 @@ fn the_kinds_are_registered_without_kernels() {
         ));
         assert!(report.is_ok(), "{}", report.to_json());
         assert_eq!(report.cost_per_input_sample, 2.0, "{kind}");
-        assert_eq!(report.nodes[0].rate_out, sdrk::Rate::hz(9600).unwrap());
+        assert_eq!(
+            report.nodes[0].rate_out,
+            sdrk_kernels::Rate::hz(9600).unwrap()
+        );
         // `f32` soft bits only
         let report = validate(&one(kind, "c32", json!({})));
         assert_eq!(report.errors[0].code, DiagCode::TypeMismatch, "{kind}");

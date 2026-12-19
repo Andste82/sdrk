@@ -15,7 +15,6 @@
     clippy::type_complexity
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::convert::{ConvertOut, ConvertOutReal};
 use sdrk_core::kernels::interp::{
     FirInterpRealState, FirInterpState, FirInterpolate, FirInterpolateReal,
@@ -23,6 +22,7 @@ use sdrk_core::kernels::interp::{
 use sdrk_core::kernels::modulate::{FmMod, FmModState};
 use sdrk_core::{C32, CQ15, Progress, Q15, Rate, Reference, Sample, SampleType};
 use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 

@@ -192,8 +192,10 @@ pub fn read_audio(
                 k
             }
             Precision::Q15 => {
-                let mut raw = vec![sdrk::Q15::default(); scratch.len()];
-                let k = p.read_stream::<sdrk::Q15>(output, &mut raw).expect("read");
+                let mut raw = vec![sdrk_kernels::Q15::default(); scratch.len()];
+                let k = p
+                    .read_stream::<sdrk_kernels::Q15>(output, &mut raw)
+                    .expect("read");
                 audio.extend(raw[..k].iter().map(|q| f32::from(q.0) / 32768.0));
                 k
             }
@@ -292,7 +294,7 @@ pub struct VecAudio {
     data: Vec<f32>,
     pos: usize,
     q15: bool,
-    buf_q15: Vec<sdrk::Q15>,
+    buf_q15: Vec<sdrk_kernels::Q15>,
 }
 
 impl VecAudio {
@@ -315,7 +317,7 @@ impl PullSource for VecAudio {
         if self.q15 {
             self.buf_q15.clear();
             self.buf_q15.extend(part.iter().map(|v| {
-                sdrk::Q15(
+                sdrk_kernels::Q15(
                     (f64::from(*v) * 32768.0 + 0.5)
                         .floor()
                         .clamp(-32768.0, 32767.0) as i16,

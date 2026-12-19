@@ -23,12 +23,12 @@
 mod common;
 
 use num_complex::Complex64;
-use sdrk::{C32, CQ15, Delay, Rate};
 use sdrk_blocks::{
     Block, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig, FmStereoDemodBlock,
     FmStereoDemodConfig,
 };
 use sdrk_io::formats;
+use sdrk_kernels::{C32, CQ15, Delay, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Pipeline, Registry, VecStorage};
 use sdrk_testkit::e2e_stereo::{StereoSignal, StereoSource};
 use sdrk_testkit::meters::MultitoneAccumulator;
@@ -215,7 +215,7 @@ fn hand_wired<T>(signal: StereoSignal, samples: usize) -> Vec<T>
 where
     T: sdrk_blocks::BlockSample + sdrk_blocks::BiquadElem,
     T::Real: sdrk_blocks::BiquadElem,
-    sdrk::Sdrk: sdrk_core::kernels::convert::Convert<T>
+    sdrk_kernels::Sdrk: sdrk_core::kernels::convert::Convert<T>
         + sdrk_core::kernels::fused::Ddc<T>
         + sdrk_core::kernels::demod::QuadDemod<T>
         + sdrk_core::kernels::biquad::BiquadReal<T::Real>

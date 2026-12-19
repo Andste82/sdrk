@@ -26,11 +26,11 @@ mod common;
 
 use common::{arg, norm, rate, run_block, run_frames};
 use num_complex::Complex64;
-use sdrk::{C32, CQ15, ComplexSample};
 use sdrk_blocks::{
     Block, DdcBlock, DdcConfig, DucBlock, DucConfig, Error, FmModBlock, FmModConfig, ParamValue,
     ResampleBlock, ResampleConfig, ScaleBlock, ScaleConfig, SpectrumBlock, SpectrumConfig,
 };
+use sdrk_kernels::{C32, CQ15, ComplexSample};
 use sdrk_testkit::VecStorage;
 
 /// Mean phase advance per sample (radians) of a complex signal.
@@ -115,7 +115,7 @@ fn scale_limits_depend_on_the_sample_type() {
 
 fn ddc_tone_and_retune<T: ComplexSample>()
 where
-    sdrk::Sdrk: sdrk_core::kernels::fused::Ddc<T>,
+    sdrk_kernels::Sdrk: sdrk_core::kernels::fused::Ddc<T>,
     T: sdrk_blocks::BlockSample,
 {
     // A tone at 6 kHz at 48 kHz, decimation 4 (output rate 12 kHz).

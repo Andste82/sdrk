@@ -26,7 +26,6 @@
 mod common;
 
 use common::{check_exact_storage, rate};
-use sdrk::{C32, CQ15, Q15, Rate};
 use sdrk_blocks::{
     AgcBlock, AgcConfig, AlignedBytes, AmDemodBlock, AmDemodConfig, ArenaStorage, BiquadBlock,
     BiquadConfig, BiquadElem, BiquadRealBlock, BiquadResponse, Block, BlockSample, ConvertBlock,
@@ -50,12 +49,13 @@ use sdrk_blocks::{
     SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation, SymbolMapVariant,
 };
 use sdrk_io::{SdrkError, formats};
+use sdrk_kernels::{C32, CQ15, Q15, Rate};
 
 type A<'a> = ArenaStorage<'a>;
 
 fn convert_exact<T: BlockSample>()
 where
-    sdrk::Sdrk: sdrk_core::kernels::convert::Convert<T>,
+    sdrk_kernels::Sdrk: sdrk_core::kernels::convert::Convert<T>,
 {
     for format in [
         formats::CU8,
@@ -73,7 +73,7 @@ where
 
 fn convert_out_exact<T: BlockSample>()
 where
-    sdrk::Sdrk: sdrk_core::kernels::convert::ConvertOut<T>,
+    sdrk_kernels::Sdrk: sdrk_core::kernels::convert::ConvertOut<T>,
 {
     for format in [
         formats::CS8,
@@ -260,7 +260,7 @@ fn resample_blocks_exact<T: BlockSample>() {
 
 fn spectrum_exact<T: SpectrumSample>()
 where
-    sdrk::Sdrk: sdrk_core::kernels::spectrum::Window<T>
+    sdrk_kernels::Sdrk: sdrk_core::kernels::spectrum::Window<T>
         + sdrk_core::kernels::fft::Fft<T>
         + sdrk_core::kernels::spectrum::PowerDb<f32>,
 {

@@ -1,9 +1,9 @@
 //! `qam_mod`: square QAM modulator, 4-QAM (`qpsk`) to 1024-QAM (soft bits to root-raised-cosine
 //! shaped symbols).
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_core::C32;
 use sdrk_core::kernels::constellation::Qam;
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
 
 use super::pulse_shape::{
     PulseShapeBlock, PulseShapeConfig, ROLLOFF_PARAM, SAMPLES_PER_SYMBOL_PARAM, SPAN_PARAM,
@@ -244,7 +244,7 @@ pub const QAM_MOD_PARAMS: ParamMap = ParamMap::new(&[
 /// its building blocks through [`QAM_MOD_PARAMS`] (M44.1.1 §4).
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ArenaStorage, Block, ParamValue, QamModBlock, QamModConfig};
 /// let cfg = QamModConfig { samples_per_symbol: 4, ..QamModConfig::default() };
 /// let rate = Rate::hz(40_000)?;

@@ -3,8 +3,8 @@
 use std::any::Any;
 use std::collections::BTreeMap;
 
-use sdrk::{Delay, Rate};
 use sdrk_blocks::{BlockDescription, LaneElem, PortType, all_descriptions};
+use sdrk_kernels::{Delay, Rate};
 use serde_json::{Map, Value};
 
 use crate::analysis;
@@ -114,7 +114,7 @@ pub struct PortInfo {
 /// parsed configuration (opaque).
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::PortType;
 /// use sdrk_pipeline::{PortKind, Precision, Registry};
 /// let registry = Registry::standard();
@@ -126,7 +126,7 @@ pub struct PortInfo {
 ///     .unwrap();
 /// assert_eq!(checked.rate_out, Rate::hz(240_000)?);
 /// assert!(checked.cost > 0.0);
-/// # Ok::<(), sdrk::Error>(())
+/// # Ok::<(), sdrk_kernels::Error>(())
 /// ```
 pub struct Checked {
     /// Output rate of the node.

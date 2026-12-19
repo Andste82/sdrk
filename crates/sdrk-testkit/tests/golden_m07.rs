@@ -12,9 +12,9 @@
     clippy::too_many_lines
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, RealFft, RealFftPlan, Scaling};
 use sdrk_core::{C32, CQ15};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 
 fn n_of(case: &GoldenCase) -> usize {

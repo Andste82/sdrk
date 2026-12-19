@@ -24,7 +24,7 @@
 mod common;
 
 use num_complex::Complex64;
-use sdrk::C32;
+use sdrk_kernels::C32;
 use sdrk_pipeline::{InputData, Packet, PacketFlags, Pipeline};
 use sdrk_testkit::Pcg32;
 use sdrk_testkit::channel::{Awgn, ChannelChain, ClockDrift, Impairment};

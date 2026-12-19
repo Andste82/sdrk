@@ -7,10 +7,10 @@
     clippy::panic
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::basic::Scale;
 use sdrk_core::num::{cq15_mul, q15_from_f32, q15_mul};
 use sdrk_core::{C32, CQ15, Q15, Reference};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 
 fn q15s(case: &GoldenCase, name: &str) -> Vec<Q15> {

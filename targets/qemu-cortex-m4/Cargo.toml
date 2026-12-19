@@ -19,7 +19,7 @@ layer = "app"
 sdrk-target-common = { path = "../common" }
 sdrk-testkit = { path = "../../crates/sdrk-testkit" }
 sdrk-blocks = { path = "../../crates/sdrk-blocks" }
-sdrk = { path = "../../crates/sdrk" }
+sdrk-kernels = { path = "../../crates/sdrk-kernels" }
 sdrk-io = { path = "../../crates/sdrk-io" }
 cortex-m = "0.7.7"
 cortex-m-rt = "0.7.5"

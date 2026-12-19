@@ -17,10 +17,10 @@
     clippy::too_many_lines
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::dot::DotComplex;
 use sdrk_core::kernels::equalize::{EqConstellation, EqMode, EqParams, Equalize, EqualizeState};
 use sdrk_core::{C32, Reference, Scalar};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use crate::arena::Arena;

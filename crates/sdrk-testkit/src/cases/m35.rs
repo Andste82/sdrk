@@ -7,9 +7,9 @@
 
 #![allow(clippy::cast_possible_truncation, clippy::too_many_lines)]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::modulate::AmMod;
 use sdrk_core::{C32, CQ15, ComplexSample, Error, Q15, Reference, Sample, Scalar};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use crate::arena::Arena;

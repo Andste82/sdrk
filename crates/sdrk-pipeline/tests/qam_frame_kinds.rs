@@ -15,8 +15,8 @@
 
 mod common;
 
-use sdrk::{C32, Rate};
 use sdrk_blocks::{Block, FrameIdle, QamFrameEncodeBlock, QamFrameEncodeConfig};
+use sdrk_kernels::{C32, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Packet, PacketFlags, Registry, VecStorage};
 use serde_json::{Value, json};
 

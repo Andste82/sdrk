@@ -2,9 +2,9 @@
 //! times.
 
 use bytemuck::Pod;
-use sdrk::Sample;
 use sdrk_blocks::PortType;
 use sdrk_io::{BlockFlags, BlockMeta, SampleIndex};
+use sdrk_kernels::Sample;
 
 use crate::error::{Error, Result};
 use crate::latency::ceil_delay;
@@ -56,10 +56,10 @@ struct Delivered {
 
 pub(crate) fn zero_input(ty: PortType, samples: usize) -> ZeroInput {
     match ty {
-        PortType::C32 => ZeroInput::C32(vec![sdrk::C32::default(); samples]),
-        PortType::CQ15 => ZeroInput::CQ15(vec![sdrk::CQ15::default(); samples]),
+        PortType::C32 => ZeroInput::C32(vec![sdrk_kernels::C32::default(); samples]),
+        PortType::CQ15 => ZeroInput::CQ15(vec![sdrk_kernels::CQ15::default(); samples]),
         PortType::F32 => ZeroInput::F32(vec![0.0; samples]),
-        PortType::Q15 => ZeroInput::Q15(vec![sdrk::Q15::default(); samples]),
+        PortType::Q15 => ZeroInput::Q15(vec![sdrk_kernels::Q15::default(); samples]),
         // A packet input is never fed zeros: its encoder sends the idle signal instead.
         PortType::Packets => ZeroInput::Packets,
         _ => ZeroInput::Raw(vec![0; samples]),
@@ -68,10 +68,10 @@ pub(crate) fn zero_input(ty: PortType, samples: usize) -> ZeroInput {
 
 pub(crate) enum ZeroInput {
     Raw(Vec<u8>),
-    C32(Vec<sdrk::C32>),
-    CQ15(Vec<sdrk::CQ15>),
+    C32(Vec<sdrk_kernels::C32>),
+    CQ15(Vec<sdrk_kernels::CQ15>),
     F32(Vec<f32>),
-    Q15(Vec<sdrk::Q15>),
+    Q15(Vec<sdrk_kernels::Q15>),
     Packets,
 }
 
@@ -636,8 +636,8 @@ impl Pipeline {
     fn end_packet_burst(
         &mut self,
         oi: usize,
-        lead: sdrk::Delay,
-        lead_in: sdrk::Delay,
+        lead: sdrk_kernels::Delay,
+        lead_in: sdrk_kernels::Delay,
     ) -> Result<()> {
         // Only the encoder index is read up front; the rest of the path is borrowed after the
         // loop, so no copy of the path is made (processing does not allocate, R3.6).

@@ -3,9 +3,9 @@
 //! kernel `mag`. The preamble test, the phase correction and the address cache follow the 2 MHz
 //! demodulator of dump1090 (`demod_2000.c`, `mode_s.c`, `icao_filter.c`; D721 to D723).
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::spectrum::Mag;
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_proto::adsb::{self, LONG_FRAME_BYTES, SHORT_FRAME_BYTES};
 use sdrk_proto::crc::crc24_adsb;
 use sdrk_proto::{Packet, PacketFlags};
@@ -156,8 +156,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// use sdrk_blocks::AdsbDecodeConfig;
 /// let cfg = AdsbDecodeConfig::default();
 /// assert_eq!(cfg.min_snr_db, 6.0);
-/// assert!(cfg.validate(sdrk::Rate::hz(2_000_000)?).is_ok());
-/// assert!(cfg.validate(sdrk::Rate::hz(2_400_000)?).is_err());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(2_000_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(2_400_000)?).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -541,7 +541,7 @@ fn decode<B: AsRef<[u32]> + AsMut<[u32]>>(
 /// searched in the next call, also when it brings no input.
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{AdsbDecodeBlock, AdsbDecodeConfig, ArenaStorage, Block, Packet};
 /// use sdrk_proto::PacketFlags;
 /// let rate = Rate::hz(2_000_000)?;

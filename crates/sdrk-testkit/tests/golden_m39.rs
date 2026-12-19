@@ -17,13 +17,13 @@
     clippy::cast_possible_truncation
 )]
 
-use sdrk::Rate;
 use sdrk_blocks::design::gaussian;
 use sdrk_blocks::{
     Block, FskDemodBlock, FskDemodConfig, FskModBlock, FskModConfig, StreamElem, TED_GAIN_2FSK,
 };
 use sdrk_core::kernels::symbol_sync::{SymbolSyncState, Ted};
 use sdrk_core::{C32, Sample};
+use sdrk_kernels::Rate;
 use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 use sdrk_testkit::{ChunkPlan, VecStorage, bit_exact};
 

@@ -27,7 +27,6 @@
 mod common;
 
 use common::{check_block, rate, run_block, same_bits, twenty_plans};
-use sdrk::{C32, Delay, Ratio, RatioKind, Sdrk};
 use sdrk_blocks::SymbolMapConstellation;
 use sdrk_blocks::design::{rrc, rrc_len};
 use sdrk_blocks::{
@@ -44,6 +43,7 @@ use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
 use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::kernels::interp::{FirInterpState, FirInterpolate};
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
+use sdrk_kernels::{C32, Delay, Ratio, RatioKind, Sdrk};
 use sdrk_proto::frame::{ROTATION_SHIFT, Whitening, encode, frame_bits, rotate_group, rotation_of};
 use sdrk_testkit::{Pcg32, VecStorage};
 
@@ -691,7 +691,7 @@ fn acquire_kernels(x: &[C32]) -> Option<(usize, f64)> {
 /// the equalizer's outputs `z` of the symbols 1744 to 1999 from the estimate on summed in `f32` in
 /// their order, and before the decision mode the tracker's phase turned by
 /// `round(atan2(-sum.im, -sum.re) / (8 pi) 2^32)` units of `2^-32` turn.
-fn demod_kernels(cfg: &QamDemodConfig, fs: sdrk::Rate, input: &[C32]) -> Vec<f32> {
+fn demod_kernels(cfg: &QamDemodConfig, fs: sdrk_kernels::Rate, input: &[C32]) -> Vec<f32> {
     let q = if order_of(cfg.constellation) == 16 {
         Qam::Qam16
     } else {

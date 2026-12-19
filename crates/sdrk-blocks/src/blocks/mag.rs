@@ -2,8 +2,8 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::spectrum::Mag;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{head, head_mut, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -40,7 +40,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 ///
 /// ```
 /// use sdrk_blocks::MagConfig;
-/// assert!(MagConfig.validate(sdrk::Rate::hz(48_000)?).is_ok());
+/// assert!(MagConfig.validate(sdrk_kernels::Rate::hz(48_000)?).is_ok());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -67,7 +67,7 @@ impl MagConfig {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, MagBlock, MagConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let mut block = MagBlock::<C32, _>::new(&MagConfig, Rate::hz(48_000)?, &mut arena)?;
 /// let mut out = [0.0f32; 1];

@@ -11,7 +11,6 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_blocks::{
     ArenaStorage, Block, BlockSample, ParamValue, SsbDemodBlock, SsbDemodConfig, SsbSideband,
 };
@@ -22,6 +21,7 @@ use sdrk_core::kernels::fused::Ddc;
 use sdrk_core::kernels::mix::Rotate;
 use sdrk_core::kernels::squelch::Squelch;
 use sdrk_core::{C32, CQ15, ComplexSample, Rate, RealSample};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use crate::arena::Arena;

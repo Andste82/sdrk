@@ -18,8 +18,8 @@
 
 mod common;
 
-use sdrk::{C32, Delay, Rate};
 use sdrk_blocks::{Block, CorrelateBlock, CorrelateConfig};
+use sdrk_kernels::{C32, Delay, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Registry, VecStorage};
 use sdrk_proto::prbs::Poly;
 use sdrk_testkit::Pcg32;
@@ -59,7 +59,7 @@ fn the_kind_is_registered_with_its_kernel() {
     assert_eq!(f.kernels(), ["xcorr_fft"]);
     assert_eq!(f.description().kind, "correlate");
     assert_eq!(registry.descriptions().count(), 85);
-    let level = sdrk::backend_for("xcorr_fft", sdrk::SampleType::C32);
+    let level = sdrk_kernels::backend_for("xcorr_fft", sdrk_kernels::SampleType::C32);
     assert!(matches!(level, "simd" | "scalar"), "{level}");
 }
 

@@ -23,7 +23,6 @@ mod common;
 
 use common::{check_exact_storage, plans, rate, real_signal, run_block, signal};
 use num_complex::Complex64;
-use sdrk::{C32, CQ15, ComplexSample, Q15, Sdrk};
 use sdrk_blocks::design::{BiquadResponse, biquad_coefs};
 use sdrk_blocks::{
     AddBlock, AddRealBlock, BiquadElem, Block, BlockReal, BlockSample, DesignSpec, Error,
@@ -37,6 +36,7 @@ use sdrk_core::kernels::demod::{QuadDemod, QuadDemodState};
 use sdrk_core::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
 use sdrk_core::kernels::mix::{Nco, Oscillate};
 use sdrk_core::kernels::stereo::{StereoMatrix, StereoPll, StereoPllState};
+use sdrk_kernels::{C32, CQ15, ComplexSample, Q15, Sdrk};
 use sdrk_testkit::fm::{fm_multitone_baseband, stereo_mpx_tones};
 use sdrk_testkit::{ChunkPlan, VecStorage};
 
@@ -493,7 +493,7 @@ fn the_nco_validates_its_parameters() {
     );
     assert_eq!(b.param("harmonic"), Ok(ParamValue::I64(1)));
     assert_eq!(b.min_input(), 1);
-    assert_eq!(b.timing().ratio, sdrk::Ratio::ONE);
+    assert_eq!(b.timing().ratio, sdrk_kernels::Ratio::ONE);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -769,8 +769,8 @@ fn the_blocks_have_ratio_one_and_no_delay_and_are_send_and_sync() {
     assert_send::<StereoPllConfig>();
     let b = AddBlock::<C32, _>::new(rate(1), &mut VecStorage).unwrap();
     let t = b.timing();
-    assert_eq!(t.ratio, sdrk::Ratio::ONE);
-    assert_eq!(t.delay, sdrk::Delay::ZERO);
+    assert_eq!(t.ratio, sdrk_kernels::Ratio::ONE);
+    assert_eq!(t.delay, sdrk_kernels::Delay::ZERO);
     assert_eq!(b.min_input(), 1);
     assert_eq!(b.description().kind, "add");
     assert_eq!(b.param("x"), Err(Error::UnknownParameter));

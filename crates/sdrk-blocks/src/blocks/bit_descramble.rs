@@ -1,7 +1,7 @@
 //! `bit_descramble`: the self-synchronizing (multiplicative) descrambler of a soft-bit stream, the
 //! receive side of `bit_scramble` (M44.2, the maintainer's decision on I44.2-6).
 
-use sdrk::{Progress, Rate};
+use sdrk_kernels::{Progress, Rate};
 
 use super::bit_scramble::{
     BitScrambleConfig, POLYNOMIAL_PARAM, Register, SCRAMBLE_CONSTELLATION_PARAM,
@@ -56,7 +56,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// Storage: the ring, `A` `f32` (at most 580).
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{ArenaStorage, BitDescrambleBlock, BitScrambleConfig, Block};
 /// let cfg = BitScrambleConfig::default();
 /// let mut mem = [0u8; 4096];
@@ -123,7 +123,7 @@ impl<S: Storage> BitDescrambleBlock<S> {
     /// output (the call of `qam_frame_decode` on the soft bits between its stages).
     ///
     /// ```
-    /// use sdrk::Rate;
+    /// use sdrk_kernels::Rate;
     /// use sdrk_blocks::{ArenaStorage, BitDescrambleBlock, BitScrambleConfig, Block};
     /// let cfg = BitScrambleConfig::default();
     /// let rate = Rate::hz(9600)?;

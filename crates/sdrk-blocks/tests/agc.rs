@@ -20,9 +20,9 @@ mod common;
 
 use common::{rate, run_block, signal};
 use num_complex::Complex64;
-use sdrk::{C32, CQ15, ComplexSample, Ratio, RatioKind, Sdrk};
 use sdrk_blocks::{AgcBlock, AgcConfig, ArenaStorage, Block, BlockSample, Error, ParamValue};
 use sdrk_core::kernels::agc::{Agc, AgcState};
+use sdrk_kernels::{C32, CQ15, ComplexSample, Ratio, RatioKind, Sdrk};
 use sdrk_testkit::{ChunkPlan, VecStorage};
 
 const FS: u64 = 48_000;
@@ -334,7 +334,7 @@ fn rate_storage_and_timing() {
     let t = block.timing();
     assert_eq!(t.ratio, Ratio::ONE);
     assert_eq!(t.kind, RatioKind::Constant);
-    assert_eq!(t.delay, sdrk::Delay::ZERO);
+    assert_eq!(t.delay, sdrk_kernels::Delay::ZERO);
     assert_eq!(block.min_input(), 1);
     assert_eq!(block.description().kind, "agc");
 }

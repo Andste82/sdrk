@@ -18,7 +18,6 @@
     clippy::too_many_lines
 )]
 
-use sdrk::{Rate, Sdrk};
 use sdrk_blocks::design::preemphasis_coefs;
 use sdrk_blocks::{
     AddRealBlock, ArenaStorage, Block, ImagPartBlock, MulRealBlock, NcoBlock, NcoConfig,
@@ -28,6 +27,7 @@ use sdrk_core::kernels::preemph_limit::{
 };
 use sdrk_core::kernels::stereo::{StereoEncode, StereoEncodeState};
 use sdrk_core::{C32, Reference, Scalar};
+use sdrk_kernels::{Rate, Sdrk};
 
 use super::ensure;
 use crate::arena::Arena;

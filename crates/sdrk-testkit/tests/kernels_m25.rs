@@ -10,10 +10,10 @@
     clippy::large_stack_frames
 )]
 
-use sdrk::Sdrk;
 use sdrk_blocks::design::preemphasis_coefs;
 use sdrk_core::kernels::preemph_limit::{PreemphLimit, PreemphLimitState};
 use sdrk_core::{Progress, Q15, Rate, RealSample, Reference, Scalar};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::{ChunkPlan, Pcg32, bit_exact, check_block_invariance};
 
 const N: usize = 6000;

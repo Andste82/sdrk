@@ -18,11 +18,11 @@
 
 mod common;
 
-use sdrk::{Delay, Rate};
 use sdrk_blocks::{
     ArenaStorage, Block, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock, MorseEncodeConfig,
     Packet, PacketFlags,
 };
+use sdrk_kernels::{Delay, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, Registry};
 use serde_json::{Value, json};
 

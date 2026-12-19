@@ -19,13 +19,13 @@ mod common;
 
 use common::{check_block, check_exact_storage, rate, run_block};
 use num_complex::Complex64;
-use sdrk::{C32, CQ15, Delay, Ratio, RatioKind, Sample, Sdrk};
 use sdrk_blocks::{
     ArenaStorage, Block, Error, ParamValue, StreamElem, SymbolDemapBlock, SymbolDemapConfig,
     SymbolDemapConstellation, SymbolSyncBlock, SymbolSyncConfig, Ted,
 };
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState};
 use sdrk_io::Rate;
+use sdrk_kernels::{C32, CQ15, Delay, Ratio, RatioKind, Sample, Sdrk};
 use sdrk_testkit::r#gen::{Psk, psk_test};
 use sdrk_testkit::{Pcg32, VecStorage};
 
@@ -316,7 +316,7 @@ fn symbol_sync_needs_two_samples_per_symbol_and_no_storage() {
     // No Q15 variant (D529).
     assert!(matches!(
         SymbolSyncBlock::<CQ15, VecStorage>::new(&base, rate(8000), &mut VecStorage),
-        Err(Error::Core(sdrk::Error::Unsupported(_)))
+        Err(Error::Core(sdrk_kernels::Error::Unsupported(_)))
     ));
     for (sym, fs) in [(1000.0, 4100), (24_000.0, 48_000)] {
         let cfg = ok(sym);

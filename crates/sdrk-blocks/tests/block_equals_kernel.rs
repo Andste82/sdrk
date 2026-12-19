@@ -26,7 +26,6 @@ use common::{
     check_block, check_block_with, rate, real_signal, run_block, same_bits, signal, twenty_plans,
 };
 use num_complex::Complex64;
-use sdrk::{C32, CQ15, Q15, RealSample, Sample, SampleType, Sdrk};
 use sdrk_blocks::design::{
     BiquadResponse, biquad_coefs, butterworth_sos, halfband_len, halfband_taps, kaiser_beta,
     preemphasis_coefs, to_f32_sos, to_q14,
@@ -50,6 +49,7 @@ use sdrk_core::kernels::noise_blank::{NoiseBlank, NoiseBlankState};
 use sdrk_core::kernels::preemph_limit::{PreemphLimitStereo, PreemphLimitStereoState};
 use sdrk_core::kernels::stereo::{StereoEncode, StereoEncodeState};
 use sdrk_io::{SampleFormat, formats};
+use sdrk_kernels::{C32, CQ15, Q15, RealSample, Sample, SampleType, Sdrk};
 use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
 
 /// Seed of the cut plans of M32 (seed table of docs/milestones/README.md).
@@ -85,7 +85,7 @@ where
         SEED,
         || DcBlockRealBlock::<R, _>::new(&cfg, rate(fs), &mut VecStorage).unwrap(),
         &format!("dc_block_real {cutoff_hz} Hz at {fs} Hz"),
-        R::TYPE != sdrk::SampleType::F32,
+        R::TYPE != sdrk_kernels::SampleType::F32,
     );
 }
 

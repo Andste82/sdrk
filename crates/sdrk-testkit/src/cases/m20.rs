@@ -12,7 +12,6 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_blocks::{AgcBlock, AgcConfig, ArenaStorage, Block, BlockSample, ParamValue};
 use sdrk_core::kernels::agc::{Agc, AgcState};
 use sdrk_core::kernels::convert::Convert;
@@ -21,6 +20,7 @@ use sdrk_core::kernels::demod::{DcBlockReal, DcBlockRealState};
 use sdrk_core::kernels::fused::Ddc;
 use sdrk_core::kernels::spectrum::Mag;
 use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, RealSample, Reference, Sample, Scalar};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use super::m05::{random_c32, random_cq15};

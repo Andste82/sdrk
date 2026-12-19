@@ -13,13 +13,13 @@
     clippy::too_many_lines
 )]
 
-use sdrk::Sdrk;
 use sdrk_blocks::design::preemphasis_coefs;
 use sdrk_blocks::{
     ARENA_ALIGN, ArenaStorage, Block, BlockReal, ParamValue, PreemphLimitBlock, PreemphLimitConfig,
 };
 use sdrk_core::kernels::preemph_limit::{PreemphLimit, PreemphLimitState};
 use sdrk_core::{Q15, Rate, RealSample, Reference, SampleType, Scalar};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use crate::arena::Arena;

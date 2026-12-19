@@ -21,12 +21,12 @@
 mod common;
 
 use common::{check_block, rate, run_block, same_bits};
-use sdrk::{C32, Delay, Ratio, RatioKind};
 use sdrk_blocks::{
     Block, Error, IqOffsetBlock, IqOffsetConfig, IqPart, PSK8_GRAY, SymbolMapBlock,
     SymbolMapConfig, SymbolMapConstellation, SymbolMapVariant,
 };
 use sdrk_core::kernels::constellation::Qam;
+use sdrk_kernels::{C32, Delay, Ratio, RatioKind};
 use sdrk_testkit::{Pcg32, VecStorage};
 
 /// The seed of test 1 and of test 11.
@@ -295,7 +295,7 @@ fn symbol_map_timing_and_whole_symbols() {
                 rate(9600)
             )
             .unwrap(),
-            sdrk::Rate::new(9600, bits as u64).unwrap()
+            sdrk_kernels::Rate::new(9600, bits as u64).unwrap()
         );
     }
     // 8PSK: 7 bits are two symbols, the seventh waits; one output sample takes one symbol.

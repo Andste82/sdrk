@@ -7,9 +7,9 @@
 use core::f64::consts::PI;
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, FftScale, RealFft, RealFftPlan, Scaling};
 use sdrk_core::{C32, CQ15, ComplexSample, Error, Q15, Reference, Scalar};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use crate::arena::Arena;

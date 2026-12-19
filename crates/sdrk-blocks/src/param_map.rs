@@ -17,7 +17,7 @@ use crate::error::{Error, Result};
 /// checks every path first and then writes every path; [`ParamMap::get`] reads the first.
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{
 ///     AlignedBytes, ArenaStorage, DelayConfig, DelayRealBlock, Error, Fork, ParamMap, ParamValue,
 /// };
@@ -97,7 +97,7 @@ impl ParamMap {
     /// block, unchanged.
     ///
     /// ```
-    /// use sdrk::{Rate, C32};
+    /// use sdrk_kernels::{Rate, C32};
     /// use sdrk_blocks::{
     ///     AlignedBytes, ArenaStorage, Chain, Error, ParamMap, ParamValue, ScaleBlock, ScaleConfig,
     /// };
@@ -143,7 +143,7 @@ impl ParamMap {
     /// block, unchanged.
     ///
     /// ```
-    /// use sdrk::{Rate, C32};
+    /// use sdrk_kernels::{Rate, C32};
     /// use sdrk_blocks::{
     ///     AlignedBytes, ArenaStorage, Chain, Error, ParamMap, ParamValue, ScaleBlock, ScaleConfig,
     /// };
@@ -189,7 +189,7 @@ impl ParamMap {
     /// block, unchanged.
     ///
     /// ```
-    /// use sdrk::{Rate, C32};
+    /// use sdrk_kernels::{Rate, C32};
     /// use sdrk_blocks::{AlignedBytes, ArenaStorage, Chain, ParamMap, ParamValue, ScaleBlock, ScaleConfig};
     /// const MAP: ParamMap = ParamMap::new(&[("first_gain_db", "0.gain_db")]);
     /// let rate = Rate::hz(48_000)?;

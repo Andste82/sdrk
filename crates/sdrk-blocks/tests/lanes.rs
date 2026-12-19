@@ -10,11 +10,11 @@
     clippy::cast_precision_loss
 )]
 
-use sdrk::{C32, Delay, Progress, Ratio, RatioKind};
 use sdrk_blocks::{
     Block, BlockDescription, BlockTiming, Error, LaneElem, Lanes, LanesMut, LanesRef, ParamValue,
     PortDesc, PortType, Ports,
 };
+use sdrk_kernels::{C32, Delay, Progress, Ratio, RatioKind};
 
 type L = Lanes<C32>;
 

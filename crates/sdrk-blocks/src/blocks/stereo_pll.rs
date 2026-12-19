@@ -3,8 +3,8 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::stereo::{StereoPll, StereoPllState};
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{HZ_LIMIT, head, head_mut, lockstep, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -113,9 +113,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::StereoPllConfig;
 /// let cfg = StereoPllConfig::default();
-/// assert!(cfg.validate(sdrk::Rate::hz(192_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(192_000)?).is_ok());
 /// // The pilot must be below a quarter of the sample rate.
-/// assert!(cfg.validate(sdrk::Rate::hz(48_000)?).is_err());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(48_000)?).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -197,7 +197,7 @@ impl StereoPllConfig {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, StereoPllBlock, StereoPllConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let rate = Rate::hz(192_000)?;
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let mut block = StereoPllBlock::<C32, _>::new(&StereoPllConfig::default(), rate, &mut arena)?;

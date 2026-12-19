@@ -1,9 +1,9 @@
 //! `pulse_match`: the root-raised-cosine matched filter of a receiver, at the input rate.
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::costas::check_f64;
 use super::psk_demod::{MIN_SYMBOL_RATE_HZ, SPS_TOLERANCE};
@@ -92,7 +92,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// Configuration of [`PulseMatchBlock`].
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::PulseMatchConfig;
 /// let cfg = PulseMatchConfig { symbol_rate_hz: 25_000.0, ..PulseMatchConfig::default() };
 /// assert_eq!(cfg.samples_per_symbol(Rate::hz(200_000)?)?, 8);
@@ -198,7 +198,7 @@ impl PulseMatchConfig {
 /// samples. The building block of `qam_demod` (M44.1.1 §3.2).
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ArenaStorage, Block, PulseMatchBlock, PulseMatchConfig};
 /// let cfg = PulseMatchConfig { symbol_rate_hz: 2400.0, ..PulseMatchConfig::default() };
 /// let rate = Rate::hz(9600)?;

@@ -17,7 +17,7 @@ default = ["yaml"]
 yaml = ["dep:serde-saphyr"]
 
 [dependencies]
-sdrk = { path = "../sdrk", features = ["std"] }
+sdrk-kernels = { path = "../sdrk-kernels", features = ["std"] }
 sdrk-blocks = { path = "../sdrk-blocks" }
 sdrk-core = { path = "../sdrk-core" }
 sdrk-io = { path = "../sdrk-io" }

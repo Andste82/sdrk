@@ -12,7 +12,7 @@
 
 mod common;
 
-use sdrk::Q15;
+use sdrk_kernels::Q15;
 use sdrk_pipeline::{BuildOptions, InputData, PullError, PullSource, Registry};
 use serde_json::{Value, json};
 
@@ -87,7 +87,7 @@ fn both_transmitters_validate_without_warnings() {
         assert!(report.cost_per_input_sample > 0.0);
         // 48 kHz audio, 2.4 MS/s at the output.
         let duc = report.nodes.iter().find(|n| n.name == "duc").unwrap();
-        assert_eq!(duc.rate_out, sdrk::Rate::hz(2_400_000).unwrap());
+        assert_eq!(duc.rate_out, sdrk_kernels::Rate::hz(2_400_000).unwrap());
     }
 }
 

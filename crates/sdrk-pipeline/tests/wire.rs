@@ -16,10 +16,10 @@
 mod common;
 
 use proptest::prelude::*;
-use sdrk::{C32, CQ15, Q15};
 use sdrk_blocks::{FrameMeta, ParamValue};
 use sdrk_io::{BlockFlags, SampleIndex, TimeAnchor, TimeSource};
 use sdrk_io::{ErrorKind, SdrkError};
+use sdrk_kernels::{C32, CQ15, Q15};
 use sdrk_pipeline::wire::{
     Decoded, HEADER_LEN, Hello, MAGIC, Message, MessageType, OwnedData, PayloadType, VERSION,
     WireAnchor, WireEvent, WireEventKind, WireParamAck, WireParamSet, WireParamTime, decode,

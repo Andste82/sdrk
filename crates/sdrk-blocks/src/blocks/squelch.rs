@@ -2,9 +2,9 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::squelch::{Squelch, SquelchState};
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{head, head_mut, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -89,9 +89,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// use sdrk_blocks::SquelchConfig;
 /// let cfg = SquelchConfig::default();
 /// assert_eq!(cfg.threshold_db, -40.0);
-/// assert!(cfg.validate(sdrk::Rate::hz(48_000)?).is_ok());
-/// assert!(SquelchConfig { threshold_db: 3.0, ..cfg }.validate(sdrk::Rate::hz(48_000)?).is_err());
-/// # Ok::<(), sdrk::Error>(())
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(48_000)?).is_ok());
+/// assert!(SquelchConfig { threshold_db: 3.0, ..cfg }.validate(sdrk_kernels::Rate::hz(48_000)?).is_err());
+/// # Ok::<(), sdrk_kernels::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct SquelchConfig {
@@ -165,7 +165,7 @@ impl SquelchConfig {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, SquelchBlock, SquelchConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let cfg = SquelchConfig { tau_s: 0.001, ..SquelchConfig::default() };
 /// let mut block = SquelchBlock::<C32, _>::new(&cfg, Rate::hz(48_000)?, &mut arena)?;

@@ -3,7 +3,7 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind};
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_proto::hdlc::{self, Encoder};
 use sdrk_proto::{Packet, nrzi};
 
@@ -167,7 +167,7 @@ impl HdlcEncodeConfig {
 /// other packets, the call stops before it (and returns them as consumed).
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{ArenaStorage, Block, HdlcEncodeBlock, HdlcEncodeConfig, Packet};
 /// use sdrk_proto::PacketFlags;
 /// let mut arena = ArenaStorage::new(&mut []);

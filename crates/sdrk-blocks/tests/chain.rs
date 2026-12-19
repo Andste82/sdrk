@@ -22,13 +22,13 @@
 mod common;
 
 use common::{Aligned, rate, signal};
-use sdrk::{C32, CQ15, Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_blocks::{
     ArenaStorage, Block, BlockDescription, BlockTiming, Chain, ChainEnd, ConvertBlock,
     ConvertConfig, DdcBlock, DdcConfig, Error, FirBlock, FirConfig, FmDemodBlock, FmDemodConfig,
     Frame, FrameOut, ParamValue, ResampleBlock, ResampleConfig, ScaleBlock, ScaleConfig,
     SpectrumBlock, SpectrumConfig, StreamElem, Two, chain,
 };
+use sdrk_kernels::{C32, CQ15, Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
 
 type Vs = VecStorage;

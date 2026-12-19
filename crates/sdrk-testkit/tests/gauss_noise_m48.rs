@@ -36,9 +36,9 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_core::kernels::noise::{GaussNoise, GaussNoiseState, PCG32_MULT};
 use sdrk_core::{C32, CQ15, Progress, Q15, Reference, Sample, Scalar};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::channel::{Awgn, Impairment};
 use sdrk_testkit::rng::Pcg32;
 use sdrk_testkit::{ChunkPlan, check_block_invariance};

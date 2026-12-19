@@ -38,9 +38,9 @@
 use std::hint::black_box;
 
 use cref_sys::{GrLinearEqualizer, cmsis_dsp};
-use sdrk::kernels::dot::DotComplex;
-use sdrk::kernels::equalize::{EqParams, Equalize, EqualizeState};
-use sdrk::{C32, Scalar, Sdrk};
+use sdrk_kernels::kernels::dot::DotComplex;
+use sdrk_kernels::kernels::equalize::{EqParams, Equalize, EqualizeState};
+use sdrk_kernels::{C32, Scalar, Sdrk};
 use sdrk_core::Reference;
 
 use super::{

@@ -2,8 +2,8 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::math::Interleave;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{head, head_mut, lockstep, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -51,7 +51,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, MakeComplexBlock};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let mut block = MakeComplexBlock::<C32, _>::new(Rate::hz(48_000)?, &mut arena)?;
 /// let mut out = [C32::default(); 2];

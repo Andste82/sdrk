@@ -11,9 +11,9 @@
     clippy::too_many_lines
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::squelch::{Squelch, SquelchState};
 use sdrk_core::{C32, CQ15, Progress, Q15, Rate, Reference, Sample, Scalar};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::{ChunkPlan, Pcg32, bit_exact, check_block_invariance};
 
 const FS: u64 = 48_000;

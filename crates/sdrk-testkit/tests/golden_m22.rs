@@ -14,10 +14,10 @@
     clippy::type_complexity
 )]
 
-use sdrk::Sdrk;
 use sdrk_blocks::design::{BiquadResponse, biquad_coefs, butterworth_sos, to_f32_sos, to_q14};
 use sdrk_core::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadState};
 use sdrk_core::{C32, CQ15, Q15, Reference, Sample};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 

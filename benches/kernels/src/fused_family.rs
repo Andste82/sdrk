@@ -18,7 +18,7 @@
 //! | `fm_demod_cq15_scalar` | our scalar | our scalar (`info`, ratio 1) |
 //!
 //! The fused kernels are chains of single kernels (`rotate` and `fir_decimate`, `fir_interpolate`
-//! and `rotate`, `quad_demod` and `deemphasis`; [`sdrk::fused`]); no library has the fused
+//! and `rotate`, `quad_demod` and `deemphasis`; [`sdrk_kernels::fused`]); no library has the fused
 //! chain as one function. The opponents are composed of the opponents of the parts on the
 //! microcontroller proxy `scalar-a72` (the gates of `rotate_scalar`, `rotate_cq15_scalar`,
 //! `fir_decimate_scalar`, `fir_decimate_cq15_scalar`, `fir_interpolate_scalar`,
@@ -43,12 +43,12 @@
 
 use std::hint::black_box;
 
-use sdrk::kernels::decim::FirDecimState;
-use sdrk::kernels::demod::{DeemphasisState, QuadDemodState};
-use sdrk::kernels::fused::{Ddc, Duc, FmDemod};
-use sdrk::kernels::interp::FirInterpState;
-use sdrk::kernels::mix::Nco;
-use sdrk::{C32, CQ15, ComplexSample, Q15, Rate, Scalar, Sdrk};
+use sdrk_kernels::kernels::decim::FirDecimState;
+use sdrk_kernels::kernels::demod::{DeemphasisState, QuadDemodState};
+use sdrk_kernels::kernels::fused::{Ddc, Duc, FmDemod};
+use sdrk_kernels::kernels::interp::FirInterpState;
+use sdrk_kernels::kernels::mix::Nco;
+use sdrk_kernels::{C32, CQ15, ComplexSample, Q15, Rate, Scalar, Sdrk};
 use sdrk_core::Reference;
 
 use cref_sys::cmsis_dsp;

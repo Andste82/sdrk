@@ -3,8 +3,8 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{C32, Progress, Rate, Sdrk};
 use sdrk_core::kernels::stereo::{StereoEncode, StereoEncodeState};
+use sdrk_kernels::{C32, Progress, Rate, Sdrk};
 
 use super::{head, head_mut, hz, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -90,10 +90,10 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// use sdrk_blocks::FmStereoModConfig;
 /// let cfg = FmStereoModConfig::default();
 /// assert_eq!((cfg.pilot_hz, cfg.main, cfg.pilot), (19_000.0, 0.9, 0.09));
-/// assert!(cfg.validate(sdrk::Rate::hz(192_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(192_000)?).is_ok());
 /// // The difference band reaches 53 kHz: the rate must be at least 120 kHz.
-/// assert!(cfg.validate(sdrk::Rate::hz(96_000)?).is_err());
-/// # Ok::<(), sdrk::Error>(())
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(96_000)?).is_err());
+/// # Ok::<(), sdrk_kernels::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FmStereoModConfig {
@@ -172,7 +172,7 @@ impl FmStereoModConfig {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, FmStereoModBlock, FmStereoModConfig, ParamValue};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let cfg = FmStereoModConfig::default();
 /// let mut block = FmStereoModBlock::<_>::new(&cfg, Rate::hz(192_000)?, &mut arena)?;

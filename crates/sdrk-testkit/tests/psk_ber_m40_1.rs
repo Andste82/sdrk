@@ -47,12 +47,12 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Rate;
 use sdrk_blocks::SymbolMapConstellation;
 use sdrk_blocks::{
     Block, PSK8_GRAY, PskDemodBlock, PskDemodConfig, PskModBlock, PskModConfig, PskVariant,
 };
 use sdrk_core::C32;
+use sdrk_kernels::Rate;
 use sdrk_proto::prbs::{Poly, Prbs};
 use sdrk_testkit::VecStorage;
 use sdrk_testkit::ber::BerMeter;

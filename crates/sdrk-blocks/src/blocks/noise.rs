@@ -2,9 +2,9 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::noise::{GaussNoise, GaussNoiseState};
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{head_mut, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -105,9 +105,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::NoiseConfig;
 /// let cfg = NoiseConfig { sigma: 0.25, ..NoiseConfig::default() };
-/// assert!(cfg.validate(sdrk::Rate::hz(48_000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(48_000)?).is_ok());
 /// // sigma is at most 16.
-/// assert!(NoiseConfig { sigma: 16.5, ..cfg }.validate(sdrk::Rate::hz(48_000)?).is_err());
+/// assert!(NoiseConfig { sigma: 16.5, ..cfg }.validate(sdrk_kernels::Rate::hz(48_000)?).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -243,7 +243,7 @@ impl NoiseCore {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, NoiseBlock, NoiseConfig, ParamValue};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let cfg = NoiseConfig { sigma: 0.5, seed: 7, stream: 1 };
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let mut block = NoiseBlock::<C32, _>::new(&cfg, Rate::hz(48_000)?, &mut arena)?;
@@ -331,7 +331,7 @@ where
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, NoiseConfig, NoiseRealBlock};
-/// use sdrk::{Rate, Q15};
+/// use sdrk_kernels::{Rate, Q15};
 /// let cfg = NoiseConfig { sigma: 0.25, ..NoiseConfig::default() };
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let mut block = NoiseRealBlock::<Q15, _>::new(&cfg, Rate::hz(8_000)?, &mut arena)?;

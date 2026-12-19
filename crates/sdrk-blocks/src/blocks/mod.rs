@@ -88,7 +88,7 @@ pub mod symbol_map;
 pub mod symbol_sync;
 pub mod to_complex;
 
-use sdrk::{Delay, Rate, Ratio, RatioKind};
+use sdrk_kernels::{Delay, Rate, Ratio, RatioKind};
 
 use crate::block::BlockTiming;
 use crate::error::{Error, Result};

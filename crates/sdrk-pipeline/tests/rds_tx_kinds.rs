@@ -19,11 +19,11 @@
 
 mod common;
 
-use sdrk::{C32, Delay, Rate};
 use sdrk_blocks::{
     Block, FmStereoRdsModBlock, FmStereoRdsModConfig, Packet, PacketFlags, ParamValue,
     RdsEncodeBlock, RdsEncodeConfig,
 };
+use sdrk_kernels::{C32, Delay, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Registry};
 use sdrk_testkit::{Pcg32, VecStorage};
 use serde_json::{Value, json};

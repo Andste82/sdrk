@@ -29,13 +29,13 @@ use std::collections::VecDeque;
 
 use common::{Aligned, check_exact_storage, rate, same_bits, twenty_plans};
 use num_complex::Complex64;
-use sdrk::{C32, CQ15, Delay, Q15, Ratio, RatioKind, Sdrk};
 use sdrk_blocks::{
     ArenaStorage, Block, Error, FmStereoRdsModBlock, FmStereoRdsModConfig, Packet, PacketFlags,
     ParamValue, RdsEncodeBlock, RdsEncodeConfig, StreamElem,
 };
 use sdrk_core::kernels::rds::{RDS_TABLE_LEN, RdsShape, RdsShapeState, rds_pulse_table};
 use sdrk_core::kernels::stereo::{StereoEncodeRds, StereoEncodeRdsState};
+use sdrk_kernels::{C32, CQ15, Delay, Q15, Ratio, RatioKind, Sdrk};
 use sdrk_proto::rds::RAW_QUEUE;
 use sdrk_testkit::golden::{self, Array, Tolerance};
 use sdrk_testkit::rds::{OFFSET_WORDS, checkword, data_bit};

@@ -3,9 +3,9 @@
 use core::f64::consts::PI;
 use core::marker::PhantomData;
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::RealSample;
 use sdrk_core::kernels::demod::{DcBlock, DcBlockReal, DcBlockRealState, DcBlockState};
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{HZ_LIMIT, head, head_mut, hz, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -63,9 +63,9 @@ fn dc_pole(cutoff_hz: f64, fs: f64) -> f64 {
 /// use sdrk_blocks::DcBlockConfig;
 /// let cfg = DcBlockConfig::default();
 /// assert_eq!(cfg.cutoff_hz, 10.0);
-/// assert!(cfg.validate(sdrk::Rate::hz(48_000)?).is_ok());
-/// assert!(DcBlockConfig { cutoff_hz: 30_000.0 }.validate(sdrk::Rate::hz(48_000)?).is_err());
-/// # Ok::<(), sdrk::Error>(())
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(48_000)?).is_ok());
+/// assert!(DcBlockConfig { cutoff_hz: 30_000.0 }.validate(sdrk_kernels::Rate::hz(48_000)?).is_err());
+/// # Ok::<(), sdrk_kernels::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct DcBlockConfig {
@@ -119,7 +119,7 @@ impl DcBlockConfig {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, DcBlockBlock, DcBlockConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let cfg = DcBlockConfig { cutoff_hz: 100.0 };
 /// let mut block = DcBlockBlock::<C32, _>::new(&cfg, Rate::hz(48_000)?, &mut arena)?;
@@ -216,7 +216,7 @@ where
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, DcBlockConfig, DcBlockRealBlock};
-/// use sdrk::{Q15, Rate};
+/// use sdrk_kernels::{Q15, Rate};
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let cfg = DcBlockConfig { cutoff_hz: 100.0 };
 /// let mut block = DcBlockRealBlock::<f32, _>::new(&cfg, Rate::hz(48_000)?, &mut arena)?;

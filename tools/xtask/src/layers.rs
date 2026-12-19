@@ -20,8 +20,8 @@ pub enum Layer {
     Core,
     /// `kernels-simd`: `sdrk-kernels-simd`, the SIMD paths.
     KernelsSimd,
-    /// `facade`: `sdrk`.
-    Facade,
+    /// `kernels`: `sdrk-kernels`, the choice of path per kernel.
+    Kernels,
     /// `proto`: protocol logic without signal processing; depends on the device crate only
     /// (M37).
     Proto,
@@ -46,7 +46,7 @@ impl Layer {
         Layer::Io,
         Layer::Core,
         Layer::KernelsSimd,
-        Layer::Facade,
+        Layer::Kernels,
         Layer::Proto,
         Layer::Blocks,
         Layer::Pipeline,
@@ -62,7 +62,7 @@ impl Layer {
             Layer::Io => "io",
             Layer::Core => "core",
             Layer::KernelsSimd => "kernels-simd",
-            Layer::Facade => "facade",
+            Layer::Kernels => "kernels",
             Layer::Proto => "proto",
             Layer::Blocks => "blocks",
             Layer::Pipeline => "pipeline",
@@ -82,19 +82,19 @@ impl Layer {
     /// (dev-dependencies are free). `App` may use anything.
     #[must_use]
     pub fn allowed(self) -> &'static [Layer] {
-        use Layer::{Blocks, Core, Facade, Io, IoImpl, KernelsSimd, Pipeline, Proto};
+        use Layer::{Blocks, Core, Io, IoImpl, Kernels, KernelsSimd, Pipeline, Proto};
         match self {
             Layer::Io => &[],
             Layer::Core | Layer::Proto | Layer::IoImpl => &[Io],
             Layer::KernelsSimd => &[Io, Core],
-            Layer::Facade => &[Io, Core, KernelsSimd],
-            Layer::Blocks => &[Io, Core, KernelsSimd, Facade, Proto],
-            Layer::Pipeline => &[Io, Core, KernelsSimd, Facade, Proto, Blocks],
+            Layer::Kernels => &[Io, Core, KernelsSimd],
+            Layer::Blocks => &[Io, Core, KernelsSimd, Kernels, Proto],
+            Layer::Pipeline => &[Io, Core, KernelsSimd, Kernels, Proto, Blocks],
             Layer::Testing => &[
                 Io,
                 Core,
                 KernelsSimd,
-                Facade,
+                Kernels,
                 Proto,
                 Blocks,
                 Pipeline,
@@ -112,7 +112,7 @@ impl Layer {
             Layer::Io
                 | Layer::Core
                 | Layer::KernelsSimd
-                | Layer::Facade
+                | Layer::Kernels
                 | Layer::Proto
                 | Layer::Blocks
                 | Layer::Testing
@@ -499,13 +499,13 @@ mod tests {
             &dir.path().join("Cargo.toml"),
             "[workspace]\nresolver = \"3\"\nmembers = [\"a\"]\n",
         );
-        crate_at(dir.path(), "a", Some("kernels"), &[]);
+        crate_at(dir.path(), "a", Some("backend"), &[]);
         let findings = check_workspace(&dir.path().join("Cargo.toml")).unwrap();
         assert_eq!(findings.len(), 1);
         assert!(
             findings[0]
                 .message
-                .starts_with("crate `a` has `layer = \"kernels\"`, not one of"),
+                .starts_with("crate `a` has `layer = \"backend\"`, not one of"),
             "{findings:?}"
         );
     }
@@ -552,7 +552,7 @@ mod tests {
         for l in Layer::ALL {
             assert_eq!(Layer::from_name(l.name()), Some(l));
         }
-        assert_eq!(Layer::from_name("kernels"), None);
+        assert_eq!(Layer::from_name("backend"), None);
         assert_eq!(Layer::from_name("Core"), None);
     }
 
@@ -562,7 +562,7 @@ mod tests {
         assert_eq!(Layer::Core.std_policy(), StdPolicy::ArchOnly);
         assert_eq!(Layer::KernelsSimd.std_policy(), StdPolicy::ArchOnly);
         assert_eq!(Layer::Io.std_policy(), StdPolicy::Forbidden);
-        assert_eq!(Layer::Facade.std_policy(), StdPolicy::Forbidden);
+        assert_eq!(Layer::Kernels.std_policy(), StdPolicy::Forbidden);
         assert_eq!(Layer::Blocks.std_policy(), StdPolicy::Forbidden);
         assert_eq!(Layer::Proto.std_policy(), StdPolicy::Forbidden);
     }
@@ -572,15 +572,15 @@ mod tests {
         assert!(!Layer::Io.may_depend_on(Layer::Core));
         assert!(!Layer::Core.may_depend_on(Layer::Core));
         assert!(!Layer::KernelsSimd.may_depend_on(Layer::KernelsSimd));
-        assert!(Layer::Facade.may_depend_on(Layer::KernelsSimd));
-        assert!(!Layer::KernelsSimd.may_depend_on(Layer::Facade));
+        assert!(Layer::Kernels.may_depend_on(Layer::KernelsSimd));
+        assert!(!Layer::KernelsSimd.may_depend_on(Layer::Kernels));
         assert!(Layer::Pipeline.may_depend_on(Layer::Blocks));
         assert!(!Layer::Pipeline.may_depend_on(Layer::IoImpl));
         assert!(Layer::IoImpl.may_depend_on(Layer::Io));
         assert!(!Layer::IoImpl.may_depend_on(Layer::Core));
         assert!(!Layer::IoImpl.may_depend_on(Layer::Proto));
         assert!(!Layer::IoImpl.may_depend_on(Layer::Blocks));
-        assert!(!Layer::IoImpl.may_depend_on(Layer::Facade));
+        assert!(!Layer::IoImpl.may_depend_on(Layer::Kernels));
         assert!(!Layer::IoImpl.may_depend_on(Layer::Pipeline));
         // `io-impl`: the device crate only; the top layer may use them.
         assert!(Layer::IoImpl.may_depend_on(Layer::Io));
@@ -595,13 +595,18 @@ mod tests {
         // `proto` (M37): depends on the device crate only; blocks, pipeline, testkit and the
         // top layer may use it, nothing below the blocks and not `sdrk-io-files` (R2).
         assert!(Layer::Proto.may_depend_on(Layer::Io));
-        for lower in [Layer::Core, Layer::KernelsSimd, Layer::Facade, Layer::Proto] {
+        for lower in [
+            Layer::Core,
+            Layer::KernelsSimd,
+            Layer::Kernels,
+            Layer::Proto,
+        ] {
             assert!(!Layer::Proto.may_depend_on(lower), "{lower:?}");
         }
         for upper in [Layer::Blocks, Layer::Pipeline, Layer::Testing, Layer::App] {
             assert!(upper.may_depend_on(Layer::Proto), "{upper:?}");
         }
-        for below in [Layer::Io, Layer::Core, Layer::KernelsSimd, Layer::Facade] {
+        for below in [Layer::Io, Layer::Core, Layer::KernelsSimd, Layer::Kernels] {
             assert!(!below.may_depend_on(Layer::Proto), "{below:?}");
         }
     }

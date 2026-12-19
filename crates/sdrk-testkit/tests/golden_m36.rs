@@ -20,11 +20,11 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_core::kernels::preemph_limit::{PreemphLimitStereo, PreemphLimitStereoState};
 use sdrk_core::kernels::stereo::{StereoEncode, StereoEncodeState};
 use sdrk_core::tables::COS_F32;
 use sdrk_core::{C32, Rate, Reference, Scalar};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 use sha2::{Digest, Sha256};

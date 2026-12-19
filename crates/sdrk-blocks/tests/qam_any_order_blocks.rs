@@ -19,7 +19,6 @@
 mod common;
 
 use common::{check_block, rate, run_block, same_bits};
-use sdrk::{C32, Sdrk};
 use sdrk_blocks::{
     Block, CostasBlock, CostasConfig, CostasConstellation, EqConstellation, EqualizeBlock,
     EqualizeConfig, FrameDecodeBlock, FrameDecodeConfig, FrameRotations, Packet, PacketFlags,
@@ -30,6 +29,7 @@ use sdrk_blocks::{
 use sdrk_core::kernels::constellation::Qam;
 use sdrk_core::kernels::costas::{Costas, CostasState};
 use sdrk_core::kernels::equalize::{EqParams, Equalize, EqualizeState};
+use sdrk_kernels::{C32, Sdrk};
 use sdrk_proto::frame::{Whitening, encode, frame_bits, rotation_of};
 use sdrk_testkit::{Pcg32, VecStorage};
 

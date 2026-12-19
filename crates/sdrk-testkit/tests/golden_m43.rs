@@ -28,13 +28,13 @@
     clippy::many_single_char_names
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::constellation::Qam;
 use sdrk_core::kernels::dot::{DOT_COMPLEX_PARTIALS, DotComplex};
 use sdrk_core::kernels::equalize::{
     EqBlind, EqConstellation, EqMode, EqParams, Equalize, EqualizeState,
 };
 use sdrk_core::{C32, Reference, Scalar};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 

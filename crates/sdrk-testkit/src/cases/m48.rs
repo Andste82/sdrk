@@ -18,9 +18,9 @@
     clippy::too_many_lines
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::noise::{GaussNoise, GaussNoiseState};
 use sdrk_core::{C32, CQ15, Error, Q15, Reference, Sample, Scalar};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use crate::arena::Arena;

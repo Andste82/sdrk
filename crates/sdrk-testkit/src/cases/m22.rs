@@ -12,7 +12,6 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_blocks::design::{BiquadResponse, biquad_coefs, butterworth_sos, to_f32_sos, to_q14};
 use sdrk_blocks::{
     ARENA_ALIGN, ArenaStorage, BiquadBlock, BiquadConfig, BiquadElem, BiquadRealBlock, Block,
@@ -27,6 +26,7 @@ use sdrk_core::kernels::demod::QuadDemod;
 use sdrk_core::kernels::fused::{Ddc, FmDemod};
 use sdrk_core::kernels::squelch::Squelch;
 use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, RealSample, Reference, Sample, Scalar};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use super::m05::{random_c32, random_cq15};

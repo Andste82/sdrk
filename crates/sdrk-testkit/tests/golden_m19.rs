@@ -12,9 +12,9 @@
     clippy::too_many_lines
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::squelch::{Squelch, SquelchState};
 use sdrk_core::{C32, CQ15, ComplexSample, Rate};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 

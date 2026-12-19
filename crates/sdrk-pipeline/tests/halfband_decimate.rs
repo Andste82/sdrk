@@ -28,9 +28,9 @@
 mod common;
 
 use num_complex::Complex64;
-use sdrk::{Delay, Rate};
 use sdrk_blocks::design::halfband_len;
 use sdrk_io::formats;
+use sdrk_kernels::{Delay, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Pipeline, Registry};
 use sdrk_testkit::e2e::{AUDIO_HZ, DEVIATION_HZ};
 use sdrk_testkit::e2e_real::{REAL_IF_HZ, REAL_NOISE_SIGMA, REAL_RATE_HZ, REAL_SIGNAL_AMPLITUDE};
@@ -258,7 +258,11 @@ fn rs16_recording(samples: usize) -> Vec<u8> {
 }
 
 /// Pushes `bytes` in pieces and collects the audio as `f64` (`T` is the audio sample type).
-fn run_audio<T: sdrk::RealSample>(p: &mut Pipeline, bytes: &[u8], piece: usize) -> Vec<f64> {
+fn run_audio<T: sdrk_kernels::RealSample>(
+    p: &mut Pipeline,
+    bytes: &[u8],
+    piece: usize,
+) -> Vec<f64> {
     let mut audio = Vec::new();
     let mut buf = vec![T::default(); 4096];
     for part in bytes.chunks(piece) {
@@ -283,7 +287,8 @@ fn the_real_flow_receives_the_e2e_real_signal() {
     let samples = 480_000; // 0.1 s
     let bytes = rs16_recording(samples);
     let f32_audio = run_audio::<f32>(&mut build(&real_flow("f32").to_string()), &bytes, 8192);
-    let q15_audio = run_audio::<sdrk::Q15>(&mut build(&real_flow("q15").to_string()), &bytes, 8192);
+    let q15_audio =
+        run_audio::<sdrk_kernels::Q15>(&mut build(&real_flow("q15").to_string()), &bytes, 8192);
     for (precision, audio, min_db) in [("f32", f32_audio, 40.0), ("q15", q15_audio, 35.0)] {
         assert_eq!(audio.len(), samples / 100, "{precision}");
         let db = sinad_of(&audio);
@@ -297,11 +302,11 @@ fn the_real_flow_is_independent_of_the_push_size() {
     let bytes = rs16_recording(samples);
     let doc = real_flow("q15").to_string();
     // 4096 samples (8192 bytes) is the largest push (`max_chunk`).
-    let whole = run_audio::<sdrk::Q15>(&mut build(&doc), &bytes, 8192);
+    let whole = run_audio::<sdrk_kernels::Q15>(&mut build(&doc), &bytes, 8192);
     // Odd byte counts split the 16-bit samples: the pipeline carries the partial packing group
     // of the real convert node over to the next push.
     for piece in [1, 2, 3, 999, 1000, 1002, 4097, 4098, 8191] {
-        let got = run_audio::<sdrk::Q15>(&mut build(&doc), &bytes, piece);
+        let got = run_audio::<sdrk_kernels::Q15>(&mut build(&doc), &bytes, piece);
         assert_eq!(got, whole, "piece {piece}");
     }
 }

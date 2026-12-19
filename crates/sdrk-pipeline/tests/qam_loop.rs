@@ -49,7 +49,7 @@
 mod common;
 
 use num_complex::Complex64;
-use sdrk::Rate;
+use sdrk_kernels::Rate;
 use sdrk_pipeline::{
     BuildOptions, InputData, Packet, PacketFlags, Pipeline, PullError, PullSource, Registry,
 };

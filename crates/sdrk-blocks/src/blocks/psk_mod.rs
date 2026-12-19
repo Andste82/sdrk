@@ -1,8 +1,8 @@
 //! `psk_mod`: BPSK, QPSK and 8PSK modulator (soft bits to root-raised-cosine shaped symbols),
 //! coherent or differential, with the QPSK variants pi/4-DQPSK and offset QPSK.
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_core::C32;
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
 
 use super::head_mut;
 use super::iq_offset::{IqOffsetBlock, IqOffsetConfig, IqPart};
@@ -381,7 +381,7 @@ type PskModStages<S> = Chain<SymbolMapBlock<S>, PulseShapeBlock<S>, S>;
 /// `variant` `offset` is the presence of the `iq_offset` stage, D1823).
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ArenaStorage, Block, PskModBlock, PskModConfig};
 /// use sdrk_blocks::SymbolMapConstellation;
 /// let cfg = PskModConfig {

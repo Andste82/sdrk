@@ -30,8 +30,8 @@ use std::hint::black_box;
 
 use cref_sys::cmsis_dsp::{self, add_f32, add_q15, cmplx_mult_cmplx_f32, cmplx_mult_cmplx_q15};
 use cref_sys::volk_generic;
-use sdrk::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
-use sdrk::{C32, CQ15, ComplexSample, Q15, Scalar, Sdrk};
+use sdrk_kernels::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
+use sdrk_kernels::{C32, CQ15, ComplexSample, Q15, Scalar, Sdrk};
 use sdrk_core::RealSample;
 use volk_sys::{lv_16sc_t, lv_32fc_t};
 
@@ -978,7 +978,7 @@ impl Kernel for SplitCq15K {
 // ---------------------------------------------------------------------------------------------
 // oscillate
 
-use sdrk::kernels::mix::{Nco, Oscillate};
+use sdrk_kernels::kernels::mix::{Nco, Oscillate};
 
 /// The workload of `oscillate`: 19 kHz at 192 kHz, harmonic 1, from phase 0 on every run.
 const OSC_INC: u32 = ((19_000u64 << 32) / 192_000) as u32;

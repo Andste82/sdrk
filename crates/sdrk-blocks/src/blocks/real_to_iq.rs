@@ -1,7 +1,7 @@
 //! `real_to_iq`: shift by fs/4 and halfband decimation of a real signal.
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::halfband::{RealToComplex, RealToComplexState};
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::divide_rate;
 use super::halfband_decimate::{HalfbandDecimateConfig, PARAMS, timing_of};
@@ -44,7 +44,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, HalfbandDecimateConfig, RealToIqBlock};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let cfg = HalfbandDecimateConfig::default();
 /// let rate = Rate::hz(48_000)?;
 /// let mut mem = vec![0u8; RealToIqBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)? + 16];

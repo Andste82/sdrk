@@ -3,11 +3,11 @@
 //! building blocks `pulse_match`, `symbol_sync`, `qam_acquire`, `equalize`, `costas` and `symbol_demap`
 //! with the lock state machine `LockWatch` (M44.1 §5).
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_core::C32;
 use sdrk_core::kernels::constellation::Qam;
 use sdrk_core::kernels::costas::CostasConstellation;
 use sdrk_core::kernels::equalize::{EqConstellation, EqualizeState};
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
 
 use super::costas::{
     CostasBlock, CostasConfig, DEFAULT_DAMPING, DEFAULT_MAX_OFFSET, MAX_LOOP_BW, MIN_LOOP_BW,
@@ -210,10 +210,10 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::QamDemodConfig;
 /// let cfg = QamDemodConfig { symbol_rate_hz: 25_000.0, ..QamDemodConfig::default() };
-/// assert_eq!(cfg.samples_per_symbol(sdrk::Rate::hz(200_000)?)?, 8);
+/// assert_eq!(cfg.samples_per_symbol(sdrk_kernels::Rate::hz(200_000)?)?, 8);
 /// assert_eq!((cfg.equalizer_taps, cfg.carrier_bw), (11, 0.0025));
 /// // 7.5 samples per symbol is not within 1 % of an integer
-/// assert!(cfg.validate(sdrk::Rate::hz(187_500)?).is_err());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(187_500)?).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -703,7 +703,7 @@ impl HandOver {
 /// FFT and its 512 twiddles.
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ArenaStorage, Block, LockState, QamDemodBlock, QamDemodConfig, QamModBlock,
 ///     QamModConfig};
 /// let rate = Rate::hz(4000)?; // 1000 symbols per second, 4 samples per symbol
@@ -956,7 +956,7 @@ impl<S: Storage> QamDemodBlock<S> {
     /// over `reset`.
     ///
     /// ```
-    /// use sdrk::Rate;
+    /// use sdrk_kernels::Rate;
     /// use sdrk_blocks::{ArenaStorage, QamDemodBlock, QamDemodConfig};
     /// let cfg = QamDemodConfig { symbol_rate_hz: 1000.0, ..QamDemodConfig::default() };
     /// let mut mem = vec![0u8; 1 << 16];
@@ -989,7 +989,7 @@ impl<S: Storage> QamDemodBlock<S> {
     /// The frame watch of `qam_frame_decode` (M44.1 §7) uses it.
     ///
     /// ```
-    /// use sdrk::Rate;
+    /// use sdrk_kernels::Rate;
     /// use sdrk_blocks::{ArenaStorage, LockState, QamDemodBlock, QamDemodConfig};
     /// let cfg = QamDemodConfig { symbol_rate_hz: 1000.0, ..QamDemodConfig::default() };
     /// let mut mem = vec![0u8; 1 << 16];

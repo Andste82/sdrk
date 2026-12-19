@@ -4,9 +4,9 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_core::C32;
 use sdrk_core::kernels::constellation::{Qam, level_of_code};
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
 
 use sdrk_core::kernels::costas::CostasConstellation;
 use sdrk_core::kernels::equalize::EqConstellation;
@@ -481,7 +481,7 @@ fn map_dense(c: SymbolMapConstellation, bits: &[f32], out: &mut [C32]) {
 /// storage.
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ArenaStorage, Block, SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation};
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let cfg = SymbolMapConfig {

@@ -8,7 +8,6 @@
     clippy::print_stderr
 )]
 
-use sdrk::Sdrk;
 use sdrk_blocks::BlockSample;
 use sdrk_core::kernels::agc::Agc;
 use sdrk_core::kernels::convert::Convert;
@@ -17,6 +16,7 @@ use sdrk_core::kernels::demod::DcBlockReal;
 use sdrk_core::kernels::fused::Ddc;
 use sdrk_core::kernels::spectrum::Mag;
 use sdrk_core::{C32, CQ15, ComplexSample};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::e2e::E2eSample;
 use sdrk_testkit::e2e_am::{
     AM_FULL_SAMPLES, AM_MAX_LEVEL_ERROR_DB, AM_MIN_SINAD_F32_DB, AM_MIN_SINAD_Q15_DB,

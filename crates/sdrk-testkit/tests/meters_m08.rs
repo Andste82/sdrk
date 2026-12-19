@@ -367,6 +367,6 @@ fn public_types_are_send_and_sync() {
     assert_send::<sdrk_testkit::meters::MaskViolation>();
     assert_sync::<sdrk_testkit::meters::MaskViolation>();
     assert_send::<sdrk_testkit::e2e::Measurement>();
-    assert_send::<sdrk_testkit::e2e::FmTx<'static, sdrk_core::C32, sdrk::Sdrk>>();
-    assert_send::<sdrk_testkit::e2e::FmTx<'static, sdrk_core::CQ15, sdrk::Sdrk>>();
+    assert_send::<sdrk_testkit::e2e::FmTx<'static, sdrk_core::C32, sdrk_kernels::Sdrk>>();
+    assert_send::<sdrk_testkit::e2e::FmTx<'static, sdrk_core::CQ15, sdrk_kernels::Sdrk>>();
 }

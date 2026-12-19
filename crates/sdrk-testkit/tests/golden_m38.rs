@@ -23,9 +23,9 @@
     clippy::many_single_char_names
 )]
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
 use sdrk_core::{C32, Reference, Sample, Scalar};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 

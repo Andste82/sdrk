@@ -1,7 +1,7 @@
 //! `morse_decode`: the envelope of a keyed carrier or tone to text packets, with an adaptive
 //! threshold and a decoder that estimates the speed.
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind};
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_proto::morse::{Decoder, Emit};
 use sdrk_proto::{MAX_PACKET_BYTES, Packet, PacketFlags};
 
@@ -138,9 +138,9 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// use sdrk_blocks::MorseDecodeConfig;
 /// let cfg = MorseDecodeConfig::default();
 /// assert_eq!((cfg.wpm, cfg.wpm_max, cfg.threshold), (20.0, 40.0, 0.0));
-/// assert!(cfg.validate(sdrk::Rate::hz(8000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(8000)?).is_ok());
 /// // 40 wpm at 200 Hz is 5 samples per unit: too few.
-/// assert!(cfg.validate(sdrk::Rate::hz(200)?).is_err());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(200)?).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -229,7 +229,7 @@ impl MorseDecodeConfig {
 /// within the 512 bytes of a primitive block (D1573).
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{ArenaStorage, Block, MorseDecodeBlock, MorseDecodeConfig, Packet};
 /// let cfg = MorseDecodeConfig::default();
 /// let mut mem = vec![0u8; MorseDecodeBlock::<ArenaStorage<'_>>::storage_bytes(&cfg, Rate::hz(1000)?)?];

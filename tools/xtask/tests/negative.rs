@@ -174,9 +174,9 @@ fn layers_rejects_proto_depending_on_core() {
 #[test]
 fn layers_rejects_reference_feature_in_library_crates() {
     let facade = Krate {
-        dir: "crates/sdrk",
-        name: "sdrk",
-        layer: "facade",
+        dir: "crates/sdrk-kernels",
+        name: "sdrk-kernels",
+        layer: "kernels",
         deps: "sdrk-core = { path = \"../sdrk-core\", features = [\"reference\"] }",
         lib: "#![no_std]\n",
     };
@@ -238,11 +238,11 @@ fn layers_rejects_a_crate_without_a_layer() {
 #[test]
 fn layers_rejects_an_unknown_layer() {
     let mut krate = device("");
-    krate.layer = "kernels";
+    krate.layer = "backend";
     let ws = workspace(&[krate]);
     let findings = check_layers(ws.path()).expect("run");
     assert_eq!(findings.len(), 1, "{findings:?}");
-    assert!(findings[0].message.contains("layer = \"kernels\""));
+    assert!(findings[0].message.contains("layer = \"backend\""));
 }
 
 #[test]

@@ -23,9 +23,9 @@
 mod common;
 
 use num_complex::Complex64;
-use sdrk::{C32, Q15};
 use sdrk_blocks::{AddBlock, ArenaStorage, Block};
 use sdrk_io::BlockFlags;
+use sdrk_kernels::{C32, Q15};
 use sdrk_pipeline::{
     BuildOptions, DiagCode, EventKind, InputData, Pipeline, PipelineSpec, PullError, PullSource,
     Registry, split_by_groups,
@@ -736,7 +736,8 @@ fn add_of_two_paths_equals_the_kernel_on_the_same_samples() {
     assert_eq!(y.len(), x.len());
     let mut want = vec![C32::default(); x.len()];
     let mut arena = ArenaStorage::new(&mut []);
-    let mut block = AddBlock::<C32, _>::new(sdrk::Rate::hz(48_000).unwrap(), &mut arena).unwrap();
+    let mut block =
+        AddBlock::<C32, _>::new(sdrk_kernels::Rate::hz(48_000).unwrap(), &mut arena).unwrap();
     block.process((&x, &y), &mut want).unwrap();
     let got = push_all(
         &mut build(&add_flow(vec![]).to_string()),
@@ -795,7 +796,8 @@ fn the_output_does_not_depend_on_the_chunk_sizes_with_an_automatic_delay() {
     );
     let mut want = vec![C32::default(); x.len()];
     let mut arena = ArenaStorage::new(&mut []);
-    let mut block = AddBlock::<C32, _>::new(sdrk::Rate::hz(48_000).unwrap(), &mut arena).unwrap();
+    let mut block =
+        AddBlock::<C32, _>::new(sdrk_kernels::Rate::hz(48_000).unwrap(), &mut arena).unwrap();
     block.process((&a, &b), &mut want).unwrap();
     assert!(reference == want, "delay(x, 15) + fir(x)");
     // The first 15 samples of the delayed path are zero: the output starts with the filter.

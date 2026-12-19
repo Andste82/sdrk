@@ -16,7 +16,7 @@
 //! - The golden cases of M50 §4 (`tests/golden/vectors/xcorr_fft`): the SNR floor and the
 //!   regression guard of each case.
 //!
-//! `backend_for("xcorr_fft", ..)` is checked by the facade (`sdrk/tests/facade.rs`), which knows
+//! `backend_for("xcorr_fft", ..)` is checked by the facade (`sdrk-kernels/tests/facade.rs`), which knows
 //! the backends. Signals, taps and special values: seed 708.
 #![allow(
     clippy::indexing_slicing,

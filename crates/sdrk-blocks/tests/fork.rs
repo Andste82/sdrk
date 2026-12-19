@@ -17,7 +17,6 @@
 mod common;
 
 use common::{rate, real_signal, run_block, signal};
-use sdrk::{C32, Delay, Progress, Ratio, RatioKind};
 use sdrk_blocks::design::BiquadResponse;
 use sdrk_blocks::{
     BiquadConfig, BiquadRealBlock, Block, BlockDescription, BlockTiming, Chain, DecimateConfig,
@@ -25,6 +24,7 @@ use sdrk_blocks::{
     FirConfig, Fork, ParamMap, ParamValue, ResampleConfig, ResampleRealBlock, RotateBlock,
     RotateConfig, StreamElem, Two,
 };
+use sdrk_kernels::{C32, Delay, Progress, Ratio, RatioKind};
 use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
 
 type Vs = VecStorage;

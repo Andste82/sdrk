@@ -19,8 +19,8 @@
 
 mod common;
 
-use sdrk::{Delay, Rate};
 use sdrk_blocks::{Block, RdsDecodeBlock, RdsDecodeConfig, RdsDemodBlock, RdsDemodConfig};
+use sdrk_kernels::{Delay, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Packet, PacketFlags, Registry, VecStorage};
 use sdrk_proto::rds::Group;
 use sdrk_testkit::Pcg32;

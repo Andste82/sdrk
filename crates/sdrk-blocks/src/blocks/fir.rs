@@ -1,8 +1,8 @@
 //! `fir`: low-pass FIR filter designed from a cutoff, a transition width and an attenuation.
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{HZ_LIMIT, head, head_mut, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -96,8 +96,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::FirConfig;
 /// let cfg = FirConfig { cutoff_hz: 15_000.0, transition_hz: 3_000.0, ..FirConfig::default() };
-/// assert!(cfg.validate(sdrk::Rate::hz(240_000)?).is_ok());
-/// # Ok::<(), sdrk::Error>(())
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(240_000)?).is_ok());
+/// # Ok::<(), sdrk_kernels::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FirConfig {
@@ -136,9 +136,9 @@ impl FirConfig {
     /// ```
     /// use sdrk_blocks::FirConfig;
     /// let cfg = FirConfig { cutoff_hz: 4_000.0, transition_hz: 2_000.0, ..FirConfig::default() };
-    /// let taps = cfg.num_taps(sdrk::Rate::hz(48_000)?)?;
+    /// let taps = cfg.num_taps(sdrk_kernels::Rate::hz(48_000)?)?;
     /// assert_eq!(taps % 2, 1);
-    /// assert!(FirConfig { max_taps: 10, ..cfg }.num_taps(sdrk::Rate::hz(48_000)?).is_err());
+    /// assert!(FirConfig { max_taps: 10, ..cfg }.num_taps(sdrk_kernels::Rate::hz(48_000)?).is_err());
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     pub fn num_taps(&self, rate_in: Rate) -> Result<usize> {
@@ -180,7 +180,7 @@ impl FirConfig {
 ///
 /// ```
 /// use sdrk_blocks::{AlignedBytes, ArenaStorage, Block, FirBlock, FirConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let cfg = FirConfig { cutoff_hz: 4_000.0, transition_hz: 2_000.0, ..FirConfig::default() };
 /// let rate = Rate::hz(48_000)?;
 /// let mut mem = AlignedBytes([0u8; 2048]);
@@ -226,7 +226,7 @@ impl<T: BlockSample, S: Storage> FirBlock<T, S> {
     ///
     /// ```
     /// use sdrk_blocks::{ArenaStorage, FirBlock, FirConfig};
-    /// use sdrk::{Rate, C32, CQ15};
+    /// use sdrk_kernels::{Rate, C32, CQ15};
     /// let cfg = FirConfig { cutoff_hz: 4_000.0, transition_hz: 2_000.0, ..FirConfig::default() };
     /// let rate = Rate::hz(48_000)?;
     /// let c32 = FirBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;

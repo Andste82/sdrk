@@ -159,7 +159,7 @@ impl core::error::Error for BaselineError {}
 /// assert!(level == "avx2" || level == "scalar");
 /// ```
 pub fn level(simd_level: &'static str) -> &'static str {
-    if sdrk::backend_for("fir_interpolate", sdrk::SampleType::C32) == "scalar" {
+    if sdrk_kernels::backend_for("fir_interpolate", sdrk_kernels::SampleType::C32) == "scalar" {
         "scalar"
     } else {
         simd_level

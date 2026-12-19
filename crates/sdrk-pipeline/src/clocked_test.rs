@@ -12,11 +12,11 @@
     clippy::needless_pass_by_value
 )]
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_blocks::{
     Block, BlockDescription, BlockTiming, Clocked, Packet, PacketFlags, Packets, ParamValue,
     PortDesc, PortType,
 };
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
 use serde_json::{Value, json};
 
 use crate::kinds::{Factory, Figures, Kind};

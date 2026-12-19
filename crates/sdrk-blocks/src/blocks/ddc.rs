@@ -1,10 +1,10 @@
 //! `ddc`: digital down-converter (mixer, low-pass and decimation in one block).
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::decim::FirDecimState;
 use sdrk_core::kernels::fused::Ddc;
 use sdrk_core::kernels::mix::Nco;
 use sdrk_core::timing::Timing;
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::fir::MAX_TAPS_LIMIT;
 use super::{HZ_LIMIT, check_count, check_symmetric, divide_rate, tail, tail_mut, unknown};
@@ -139,8 +139,8 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// ```
 /// use sdrk_blocks::DdcConfig;
 /// let cfg = DdcConfig { frequency_hz: 600e3, decimation: 10, ..DdcConfig::default() };
-/// assert!(cfg.validate(sdrk::Rate::hz(2_400_000)?).is_ok());
-/// assert_eq!(cfg.num_taps(sdrk::Rate::hz(2_400_000)?)?, 365);
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(2_400_000)?).is_ok());
+/// assert_eq!(cfg.num_taps(sdrk_kernels::Rate::hz(2_400_000)?)?, 365);
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -180,9 +180,9 @@ impl DdcConfig {
     ///
     /// ```
     /// use sdrk_blocks::DdcConfig;
-    /// let spec = DdcConfig::default().design_spec(sdrk::Rate::hz(2_400_000)?);
+    /// let spec = DdcConfig::default().design_spec(sdrk_kernels::Rate::hz(2_400_000)?);
     /// assert_eq!((spec.cutoff_hz, spec.transition_hz), (96_000.0, 24_000.0));
-    /// # Ok::<(), sdrk::Error>(())
+    /// # Ok::<(), sdrk_kernels::Error>(())
     /// ```
     pub fn design_spec(&self, rate_in: Rate) -> DesignSpec {
         let out = super::hz(rate_in) / self.decimation.max(1) as f64;
@@ -271,7 +271,7 @@ impl DdcConfig {
 ///
 /// ```
 /// use sdrk_blocks::{AlignedBytes, ArenaStorage, Block, DdcBlock, DdcConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let cfg = DdcConfig { decimation: 4, max_chunk: 64, ..DdcConfig::default() };
 /// let rate = Rate::hz(48_000)?;
 /// let bytes = DdcBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;

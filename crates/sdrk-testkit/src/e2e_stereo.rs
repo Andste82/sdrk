@@ -24,7 +24,6 @@
 use core::f64::consts::PI;
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_blocks::{
     ARENA_ALIGN, ArenaStorage, BiquadElem, Block, BlockSample, ConvertBlock, ConvertConfig,
     DdcBlock, DdcConfig, FmStereoDemodBlock, FmStereoDemodConfig,
@@ -37,6 +36,7 @@ use sdrk_core::kernels::fused::Ddc;
 use sdrk_core::kernels::stereo::{StereoMatrix, StereoPll};
 use sdrk_core::{ComplexSample, Rate, RealSample};
 use sdrk_io::formats;
+use sdrk_kernels::Sdrk;
 
 use crate::arena::Arena;
 pub use crate::e2e::CHUNK;

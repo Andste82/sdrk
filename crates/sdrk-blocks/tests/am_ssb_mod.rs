@@ -22,7 +22,6 @@ mod common;
 
 use common::{check_exact_storage, norm, rate, run_block, same_bits, twenty_plans};
 use num_complex::Complex64;
-use sdrk::{C32, CQ15, Q15, Ratio, RatioKind, RealSample, Sample, Sdrk};
 use sdrk_blocks::{
     AmModBlock, AmModConfig, ArenaStorage, Block, BlockSample, DesignSpec, Error, ParamValue,
     SSB_MOD_CHUNK, SsbModBlock, SsbModConfig, SsbSideband, StreamElem, TunedElem,
@@ -30,6 +29,7 @@ use sdrk_blocks::{
 use sdrk_core::kernels::filter::Fir;
 use sdrk_core::kernels::math::Interleave;
 use sdrk_core::kernels::mix::{Nco, Rotate};
+use sdrk_kernels::{C32, CQ15, Q15, Ratio, RatioKind, RealSample, Sample, Sdrk};
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{Pcg32, VecStorage};
 
@@ -57,11 +57,11 @@ fn new_ssb<T: BlockSample>(cfg: &SsbModConfig) -> SsbModBlock<T, VecStorage> {
 fn to_c64<T: Sample>(v: &[T]) -> Vec<Complex64> {
     let bytes: &[u8] = bytemuck::cast_slice(v);
     match T::TYPE {
-        sdrk::SampleType::C32 => bytemuck::cast_slice::<u8, f32>(bytes)
+        sdrk_kernels::SampleType::C32 => bytemuck::cast_slice::<u8, f32>(bytes)
             .chunks_exact(2)
             .map(|c| Complex64::new(f64::from(c[0]), f64::from(c[1])))
             .collect(),
-        sdrk::SampleType::CQ15 => bytemuck::cast_slice::<u8, i16>(bytes)
+        sdrk_kernels::SampleType::CQ15 => bytemuck::cast_slice::<u8, i16>(bytes)
             .chunks_exact(2)
             .map(|c| Complex64::new(f64::from(c[0]) / 32768.0, f64::from(c[1]) / 32768.0))
             .collect(),
@@ -114,7 +114,7 @@ fn am_mod_rate_storage_timing_and_validation() {
     let block = AmModBlock::<CQ15, _>::new(&cfg, r, &mut VecStorage).unwrap();
     let t = block.timing();
     assert_eq!((t.ratio, t.kind), (Ratio::ONE, RatioKind::Constant));
-    assert_eq!(t.delay, sdrk::Delay::ZERO);
+    assert_eq!(t.delay, sdrk_kernels::Delay::ZERO);
     assert_eq!(block.min_input(), 1);
     assert_eq!(block.description().kind, "am_mod");
 
@@ -236,7 +236,7 @@ fn ssb_mod_rate_storage_and_timing() {
     assert_eq!((t.ratio, t.kind), (Ratio::ONE, RatioKind::Constant));
     assert_eq!(
         t.delay,
-        sdrk::Delay::new(taps as u64 - 1, 2).unwrap(),
+        sdrk_kernels::Delay::new(taps as u64 - 1, 2).unwrap(),
         "(taps - 1) / 2 samples"
     );
     assert_eq!(block.num_taps(), taps);

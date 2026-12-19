@@ -3,7 +3,7 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind};
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind};
 use sdrk_proto::Packet;
 use sdrk_proto::morse::{Encoder, MAX_CHAR_UNITS};
 
@@ -105,10 +105,10 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// use sdrk_blocks::MorseEncodeConfig;
 /// let cfg = MorseEncodeConfig::default();
 /// assert_eq!((cfg.wpm, cfg.char_wpm, cfg.rise_ms), (20.0, 0.0, 5.0));
-/// assert!(cfg.validate(sdrk::Rate::hz(8000)?).is_ok());
+/// assert!(cfg.validate(sdrk_kernels::Rate::hz(8000)?).is_ok());
 /// // 60 wpm at 300 Hz is 6 samples per unit: too few.
 /// let fast = MorseEncodeConfig { wpm: 60.0, ..cfg };
-/// assert!(fast.validate(sdrk::Rate::hz(300)?).is_err());
+/// assert!(fast.validate(sdrk_kernels::Rate::hz(300)?).is_err());
 /// # Ok::<(), sdrk_blocks::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -223,7 +223,7 @@ impl MorseEncodeConfig {
 /// after the last gap, an empty input is idle and outputs key up.
 ///
 /// ```
-/// use sdrk::Rate;
+/// use sdrk_kernels::Rate;
 /// use sdrk_blocks::{ArenaStorage, Block, MorseEncodeBlock, MorseEncodeConfig, Packet};
 /// use sdrk_proto::PacketFlags;
 /// let mut arena = ArenaStorage::new(&mut []);

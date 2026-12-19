@@ -6,7 +6,7 @@
 
 use core::fmt::Write as _;
 
-use sdrk::{Delay, Progress, Ratio, RatioKind};
+use sdrk_kernels::{Delay, Progress, Ratio, RatioKind};
 use sdrk_proto::pulses::{self, CONTINUED, HEADER_BYTES, PAIR_BYTES};
 use sdrk_proto::sensors::{
     DECODERS, JsonBuf, MAX_READINGS, Mic, Reading, ReadingSink, SensorDecoder,

@@ -6,10 +6,10 @@
 
 use core::f64::consts::PI;
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::dot::{Dot, DotReal};
 use sdrk_core::num::{round_shift, sat16};
 use sdrk_core::{C32, CQ15, ComplexSample, Q15, RealSample, Sample};
+use sdrk_kernels::Sdrk;
 
 use crate::design::q15_tap;
 use crate::error::Result;

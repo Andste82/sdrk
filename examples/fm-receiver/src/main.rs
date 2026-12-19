@@ -34,10 +34,10 @@ use std::fs::File;
 use std::path::Path;
 use std::process::ExitCode;
 
-use sdrk::C32;
 use sdrk_blocks::PortType;
 use sdrk_io::{BlockMeta, Rate, RxStream, SampleIndex, formats};
 use sdrk_io_files::{RawReader, SigmfReader, WavWriter, sigmf_paths};
+use sdrk_kernels::C32;
 use sdrk_pipeline::{
     BuildOptions, EventKind, InputData, Packet, PacketFlags, Pipeline, PortKind, RateHz, Registry,
 };

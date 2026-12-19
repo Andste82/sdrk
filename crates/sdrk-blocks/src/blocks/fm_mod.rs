@@ -2,8 +2,8 @@
 
 use core::marker::PhantomData;
 
-use sdrk::{Progress, Rate, Sdrk};
 use sdrk_core::kernels::modulate::{FmMod, FmModState};
+use sdrk_kernels::{Progress, Rate, Sdrk};
 
 use super::{HZ_LIMIT, head, head_mut, hz, unit_timing, unknown};
 use crate::block::{Block, BlockTiming, ParamValue, runtime_param};
@@ -110,7 +110,7 @@ impl FmModConfig {
 ///
 /// ```
 /// use sdrk_blocks::{ArenaStorage, Block, FmModBlock, FmModConfig};
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// let mut arena = ArenaStorage::new(&mut []);
 /// let cfg = FmModConfig { deviation_hz: 1_000.0 };
 /// let mut block = FmModBlock::<C32, _>::new(&cfg, Rate::hz(8_000)?, &mut arena)?;

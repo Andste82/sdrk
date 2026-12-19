@@ -1,10 +1,10 @@
 //! `qam_acquire`: the frequency acquisition of square QAM by the fourth power (the estimate of
 //! the carrier offset of `qam_demod`, M44.1 §2.2), with an optional correction of the offset.
 
-use sdrk::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 use sdrk_core::C32;
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
 use sdrk_core::num::flush_denormal;
+use sdrk_kernels::{Delay, Progress, Rate, Ratio, RatioKind, Sdrk};
 
 use super::{head, head_mut, unknown};
 use crate::block::{Block, BlockTiming, ParamValue};
@@ -168,7 +168,7 @@ enum Mode {
 /// Timing: constant ratio 1, delay 0. Storage: the 1024 `C32` of the FFT and its 512 twiddles.
 ///
 /// ```
-/// use sdrk::{Rate, C32};
+/// use sdrk_kernels::{Rate, C32};
 /// use sdrk_blocks::{ArenaStorage, Block, QamAcquireBlock, QamAcquireConfig};
 /// let rate = Rate::hz(1000)?;
 /// let cfg = QamAcquireConfig::default();

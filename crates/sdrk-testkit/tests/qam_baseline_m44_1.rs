@@ -46,7 +46,6 @@
     clippy::useless_vec
 )]
 
-use sdrk::{Rate, Sdrk};
 use sdrk_blocks::SymbolMapConstellation;
 use sdrk_blocks::design::{rrc, rrc_len};
 use sdrk_blocks::{
@@ -57,6 +56,7 @@ use sdrk_blocks::{
 };
 use sdrk_core::C32;
 use sdrk_core::kernels::filter::{Fir, FirState};
+use sdrk_kernels::{Rate, Sdrk};
 use sdrk_proto::frame::{Whitening, encode, frame_bits};
 use sdrk_proto::{Packet, PacketFlags};
 use sdrk_testkit::baseline::{self, Baseline, Digest};

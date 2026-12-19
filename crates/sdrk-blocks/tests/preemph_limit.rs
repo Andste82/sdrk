@@ -16,13 +16,13 @@
 mod common;
 
 use common::{plans, rate, run_block};
-use sdrk::{Q15, Ratio, RatioKind, RealSample, Sdrk};
 use sdrk_blocks::design::preemphasis_coefs;
 use sdrk_blocks::{
     ArenaStorage, Block, BlockReal, Error, Mutability, ParamValue, PreemphLimitBlock,
     PreemphLimitConfig, all_descriptions,
 };
 use sdrk_core::kernels::preemph_limit::{PreemphLimit, PreemphLimitState};
+use sdrk_kernels::{Q15, Ratio, RatioKind, RealSample, Sdrk};
 use sdrk_testkit::{Pcg32, VecStorage};
 
 const FS: u64 = 240_000;

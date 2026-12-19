@@ -28,9 +28,9 @@
 use std::hint::black_box;
 
 use cref_sys::{FftfiltBuild, LiquidFftfilt};
-use sdrk::kernels::fft::FftPlan;
-use sdrk::kernels::xcorr::{XcorrFft, XcorrFftState};
-use sdrk::{C32, Scalar, Sdrk};
+use sdrk_kernels::kernels::fft::FftPlan;
+use sdrk_kernels::kernels::xcorr::{XcorrFft, XcorrFftState};
+use sdrk_kernels::{C32, Scalar, Sdrk};
 use sdrk_blocks::{ArenaStorage, Block, CorrelateBlock, CorrelateConfig};
 use sdrk_core::Reference;
 
@@ -220,7 +220,7 @@ pub(crate) struct CorrelateBlockK {
 
 /// The block over storage that lives as long as the measurement (leaked once per entry).
 fn correlate_block() -> CorrelateBlock<ArenaStorage<'static>> {
-    let rate = sdrk::Rate::hz(48_000).expect("rate");
+    let rate = sdrk_kernels::Rate::hz(48_000).expect("rate");
     let cfg = CorrelateConfig::default();
     let bytes = CorrelateBlock::<ArenaStorage<'static>>::storage_bytes(&cfg, rate)
         .expect("correlate storage");

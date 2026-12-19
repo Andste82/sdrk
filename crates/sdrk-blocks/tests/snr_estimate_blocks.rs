@@ -20,12 +20,12 @@ mod common;
 
 use common::{rate, run_block, twenty_plans};
 use num_complex::Complex64;
-use sdrk::C32;
 use sdrk_blocks::{
     Block, ParamValue, PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig,
     SNR_ESTIMATE_FLOOR_DB, SnrEstimateBlock, SnrEstimateConfig, SymbolMapConstellation,
 };
 use sdrk_core::kernels::constellation::Qam;
+use sdrk_kernels::C32;
 use sdrk_testkit::channel::{Impairment, Multipath};
 use sdrk_testkit::{Pcg32, VecStorage};
 

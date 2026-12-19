@@ -6,9 +6,9 @@
 //! in `s` and `d`. The case uses no files, so it also runs on the emulators of the
 //! microcontroller targets, where the facade is the scalar.
 
-use sdrk::Sdrk;
 use sdrk_core::kernels::stereo::StereoMatrix;
 use sdrk_core::{C32, CQ15, Q15, Scalar};
+use sdrk_kernels::Sdrk;
 
 use super::ensure;
 use super::m05::{random_c32, random_cq15};

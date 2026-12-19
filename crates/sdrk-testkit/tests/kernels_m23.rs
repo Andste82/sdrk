@@ -19,7 +19,6 @@
 )]
 
 use num_complex::Complex64;
-use sdrk::Sdrk;
 use sdrk_blocks::design::{halfband_len, halfband_taps, kaiser_beta, to_f32, to_q15};
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate};
 use sdrk_core::kernels::halfband::{
@@ -27,6 +26,7 @@ use sdrk_core::kernels::halfband::{
     RealToComplexState,
 };
 use sdrk_core::{C32, CQ15, Q15, Reference, Sample, Scalar};
+use sdrk_kernels::Sdrk;
 use sdrk_testkit::meters::estimate_frequency;
 use sdrk_testkit::{ChunkPlan, Pcg32, bit_exact, check_block_invariance};
 

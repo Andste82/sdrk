@@ -1,8 +1,8 @@
 //! Index domains, metadata input, events, timed parameters and latency of the runner.
 
-use sdrk::Delay;
 use sdrk_blocks::{Mutability, ParamValue, PortType};
 use sdrk_io::{BlockFlags, BlockMeta, Rate, SampleIndex, TimeAnchor};
+use sdrk_kernels::Delay;
 use serde_json::Value;
 
 use crate::error::{Error, Result};

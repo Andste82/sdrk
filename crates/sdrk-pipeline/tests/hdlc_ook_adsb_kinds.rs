@@ -21,12 +21,12 @@
 
 mod common;
 
-use sdrk::{C32, Delay, Rate};
 use sdrk_blocks::{
     AdsbDecodeBlock, AdsbDecodeConfig, Block, FrameDecodeBlock, FrameDecodeConfig,
     FrameEncodeBlock, FrameEncodeConfig, OokDemodBlock, OokDemodConfig, OokModBlock, OokModConfig,
     Packet, PacketFlags,
 };
+use sdrk_kernels::{C32, Delay, Rate};
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Registry, VecStorage};
 use sdrk_testkit::Pcg32;
 use serde_json::{Value, json};

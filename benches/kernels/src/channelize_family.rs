@@ -39,17 +39,17 @@
 use std::hint::black_box;
 
 use cref_sys::{Firpfbch2Build, LiquidFirpfbch2};
+use sdrk_blocks::{
+    ArenaStorage, Block, ChannelSelectBlock, ChannelSelectConfig, ChannelizeBlock,
+    ChannelizeConfig, DdcBlock, DdcConfig, LanesMut, LanesRef,
+};
+use sdrk_core::Reference;
 use sdrk_kernels::Rate;
 use sdrk_kernels::kernels::channelize::{Channelize, ChannelizeState, history_len};
 use sdrk_kernels::kernels::decim::FirDecimState;
 use sdrk_kernels::kernels::fused::Ddc;
 use sdrk_kernels::kernels::mix::Nco;
 use sdrk_kernels::{C32, Scalar, Sdrk};
-use sdrk_blocks::{
-    ArenaStorage, Block, ChannelSelectBlock, ChannelSelectConfig, ChannelizeBlock,
-    ChannelizeConfig, DdcBlock, DdcConfig, LanesMut, LanesRef,
-};
-use sdrk_core::Reference;
 
 use super::{Aligned, Impl, Kernel, Layout, Pcg32, c32_pairs, c32s, noise_c32, snr_db};
 

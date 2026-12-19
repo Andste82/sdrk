@@ -23,9 +23,9 @@
 use std::hint::black_box;
 
 use cref_sys::GrMpskSnrEstCc;
-use sdrk_kernels::{C32, Rate};
 use sdrk_blocks::{ArenaStorage, Block, SnrEstimateBlock, SnrEstimateConfig};
 use sdrk_core::kernels::constellation::Qam;
+use sdrk_kernels::{C32, Rate};
 
 use super::{Impl, Kernel, Layout, Pcg32};
 

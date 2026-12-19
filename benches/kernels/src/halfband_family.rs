@@ -35,13 +35,13 @@ use std::rc::Rc;
 
 use cref_sys::cmsis_dsp::{CmsisFirQ15, add_q15, scale_q15};
 use cref_sys::{AirspyFloat, AirspyInt16, LiquidFirhilbf, LiquidResamp2Crcf, LiquidResamp2Rrrf};
+use sdrk_core::{RealSample, Reference};
 use sdrk_kernels::kernels::decim::{FirDecimState, FirDecimate};
 use sdrk_kernels::kernels::halfband::{
     HalfbandDecimate, HalfbandDecimateReal, HalfbandRealState, HalfbandState, RealToComplex,
     RealToComplexState,
 };
 use sdrk_kernels::{C32, CQ15, ComplexSample, Q15, Scalar, Sdrk};
-use sdrk_core::{RealSample, Reference};
 
 use super::{
     Aligned, BiquadEntry, Impl, Kernel, Layout, Pcg32, RealNoise, SquelchSample, describe_cmsis,

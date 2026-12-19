@@ -1,6 +1,6 @@
 [package]
 name = "sdrk-kernels"
-description = "SDRk facade: picks the fastest available backend per kernel and platform (heap-free)."
+description = "SDRk kernels: picks the fastest available implementation per kernel and platform (heap-free)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

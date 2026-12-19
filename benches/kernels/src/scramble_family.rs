@@ -35,10 +35,10 @@ use std::hint::black_box;
 
 use cref_sys::cmsis_dsp;
 use cref_sys::{gr_dvbs2, volk_generic, volk_nofma};
-use sdrk_kernels::kernels::scramble::Scramble;
-use sdrk_kernels::{C32, CQ15, ComplexSample, Rate, Scalar, Sdrk};
 use sdrk_blocks::{ArenaStorage, Block, ScrambleBlock, ScrambleConfig};
 use sdrk_core::tables::{COS_F32, COS_Q15};
+use sdrk_kernels::kernels::scramble::Scramble;
+use sdrk_kernels::{C32, CQ15, ComplexSample, Rate, Scalar, Sdrk};
 use volk_sys::lv_32fc_t;
 
 use super::{

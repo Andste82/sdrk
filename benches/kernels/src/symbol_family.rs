@@ -25,9 +25,9 @@
 use std::hint::black_box;
 
 use cref_sys::{GR_MMSE_STEPS, GrSymbolSyncCc};
+use sdrk_core::Reference;
 use sdrk_kernels::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
 use sdrk_kernels::{C32, Sample, Scalar, Sdrk};
-use sdrk_core::Reference;
 
 use super::{Aligned, Impl, Kernel, Layout, Pcg32, c32_pairs, c32_pairs_ref, c32s, f32s, snr_db};
 

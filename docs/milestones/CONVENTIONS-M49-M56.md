@@ -11,7 +11,7 @@ Measured facts from the review (NumPy checks during the review) that motivate th
 
 | Item | Introduced in | Used by (reference only) | Code home |
 | --- | --- | --- | --- |
-| §A exact `±1`/`±j` operations | **M49** (`scramble`, `b ≤ 2` and the quadrant part of `b ≥ 3`) | M51 (binary chips), M52 (binary chips in the sum), M54 (lag sums) | `sdrk_core::num` (scalar), `sdrk-backend-simd` module `sign` (vector helpers) |
+| §A exact `±1`/`±j` operations | **M49** (`scramble`, `b ≤ 2` and the quadrant part of `b ≥ 3`) | M51 (binary chips), M52 (binary chips in the sum), M54 (lag sums) | `sdrk_core::num` (scalar), `sdrk-kernels-simd` module `sign` (vector helpers) |
 | §B bit-packed code format | **M51** (`spread`) | M52, M53 (kernel constructor and block), M54; M50 uses only §B.1 (chip order and mapping), not the type | `sdrk_core::kernels::code` (type), `sdrk_proto::prbs` (generator into words) |
 | §C.1 accumulation output shift | **M52** (`despread`) | M54 (a later `CQ15` variant, backlog), M50 (backlog note) | `DespreadState` |
 | §C.2 per-stage transform shift | **M56** (`fwht`), taken over from M07 (`fft` `CQ15`) | the M50 and M53 backlog notes (`CQ15` via the M07 block-floating-point FFT) | `kernels::fwht` |
@@ -66,7 +66,7 @@ pub fn cq15_chip(x: CQ15, b: u32) -> CQ15;      // chip value 1 - 2(b & 1)
 pub fn c32_chip(x: C32, b: u32) -> C32;
 ```
 
-All of them are in `sdrk_core::num`. The vector helpers go into `sdrk-backend-simd`, module `sign`, written once against `fearless_simd`, with level paths only where the portable operations are not enough (D1).
+All of them are in `sdrk_core::num`. The vector helpers go into `sdrk-kernels-simd`, module `sign`, written once against `fearless_simd`, with level paths only where the portable operations are not enough (D1).
 
 ### A.4 How M49 uses §A (for reference by the other specs)
 
@@ -186,7 +186,7 @@ The same pieces exist for a `CQ15` `code_search` (`rotate` `CQ15`, the block-flo
 ### D.1 The rule
 
 1. **SIMD wherever it is algorithmically feasible.** A well-made SIMD path is always at least as good as the scalar. Every kernel of M49 to M56 whose algorithm allows lane-parallel work gets SIMD paths **in its own milestone** (in scope, not "allowed later").
-   - The paths are in `sdrk-backend-simd` on every level: `sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`.
+   - The paths are in `sdrk-kernels-simd` on every level: `sse2`, `sse4.2`, `avx2`, `avx512`, `neon`, `simd128`.
    - Each path is **bit-identical to the scalar**, and `backend_for` reports the SIMD level.
 2. **Contracts give SIMD the scalar bits.** Each contract fixes an element-wise formula or a fixed reduction order (§D.2), so that bit identity follows from the arithmetic and does not depend on luck.
 3. **Not feasible means a stated reason.** Where SIMD is genuinely not algorithmically feasible, the spec states the concrete reason (for example, a strictly serial recursion with no lane-parallel part). The lane-parallel parts of the same kernel still get SIMD. "Not accelerated" without a reason is not allowed.
@@ -198,7 +198,7 @@ The same pieces exist for a `CQ15` `code_search` (`rotate` `CQ15`, the block-flo
    - Each SIMD entry `<k>` is compared with its own `<k>_scalar` (the D321 floor) and with the **fair reference** of D32 at the same level (same work and algorithm class). A library row that does different or less work is marked so ("reference does different work", "reference does less work"), as in M48 §5, and is information, not a gap.
    - Cycles are the only speed measure on every level with a core model, `simd128` included since round O4 (M13.1, D2700, D3306; rules 1 to 3 of [rules.md](../rules.md#1-the-measure)): `cargo measure` gives them, `cargo xtask count --platform cortex-m4` the Cortex-M report; instruction counts stand only where no core model exists.
    - Numbers go into `docs/performance.md`. Estimates in the specs are marked "(to be confirmed)".
-6. **Tests** (`sdrk-backend-simd/tests/<kernel>.rs`; pattern of M48 test 9):
+6. **Tests** (`sdrk-kernels-simd/tests/<kernel>.rs`; pattern of M48 test 9):
    - every level with a path equals `Scalar` bit for bit, on lengths 0 to 67 and 4096 and on the special values of the kernel;
    - the seams of the kernel: the period seam of a code (§B.3), word boundaries, symbol and call boundaries, the vector tail;
    - the state after each call;

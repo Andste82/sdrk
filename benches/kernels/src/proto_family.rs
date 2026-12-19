@@ -33,10 +33,10 @@
 
 use std::hint::black_box;
 
-use sdrk_kernels::Rate;
 use sdrk_blocks::{
     ArenaStorage, Block, FrameDecodeBlock, FrameDecodeConfig, FrameEncodeBlock, FrameEncodeConfig,
 };
+use sdrk_kernels::Rate;
 use sdrk_proto::crc;
 use sdrk_proto::frame::{self, Decoder, Whitening};
 use sdrk_proto::{MAX_PACKET_BYTES, Packet, PacketFlags};

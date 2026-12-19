@@ -20,8 +20,11 @@ use core::panic::PanicInfo;
 use cortex_m_rt::entry;
 use cortex_m_semihosting::debug::{self, EXIT_FAILURE, EXIT_SUCCESS};
 use cortex_m_semihosting::{hio, nr, syscall1};
+use sdrk_io::formats;
 use sdrk_kernels::kernels::agc::{Agc, AgcState};
-use sdrk_kernels::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadSample, BiquadState};
+use sdrk_kernels::kernels::biquad::{
+    Biquad, BiquadReal, BiquadRealState, BiquadSample, BiquadState,
+};
 use sdrk_kernels::kernels::convert::{Convert, ConvertOut};
 use sdrk_kernels::kernels::decim::{FirDecimState, FirDecimate};
 use sdrk_kernels::kernels::demod::{DcBlockReal, DcBlockRealState, QuadDemod, QuadDemodState};
@@ -32,7 +35,6 @@ use sdrk_kernels::kernels::modulate::{FmMod, FmModState};
 use sdrk_kernels::kernels::noise::{GaussNoise, GaussNoiseState};
 use sdrk_kernels::kernels::spectrum::MagSq;
 use sdrk_kernels::{C32, CQ15, Q15, Rate, Scalar};
-use sdrk_io::formats;
 
 /// Samples per call of the streaming kernels.
 const N: usize = 1024;

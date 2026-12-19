@@ -38,10 +38,10 @@
 use std::hint::black_box;
 
 use cref_sys::{GrLinearEqualizer, cmsis_dsp};
+use sdrk_core::Reference;
 use sdrk_kernels::kernels::dot::DotComplex;
 use sdrk_kernels::kernels::equalize::{EqParams, Equalize, EqualizeState};
 use sdrk_kernels::{C32, Scalar, Sdrk};
-use sdrk_core::Reference;
 
 use super::{
     Aligned, BiquadEntry, Impl, Kernel, Layout, Pcg32, c32_pairs, c32_pairs_ref, c32s,

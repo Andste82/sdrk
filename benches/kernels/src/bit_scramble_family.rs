@@ -24,8 +24,8 @@
 use std::hint::black_box;
 
 use cref_sys::GrScrambler;
-use sdrk_kernels::Rate;
 use sdrk_blocks::{ArenaStorage, BitDescrambleBlock, BitScrambleBlock, BitScrambleConfig, Block};
+use sdrk_kernels::Rate;
 
 use super::{Impl, Kernel, Layout, Pcg32};
 

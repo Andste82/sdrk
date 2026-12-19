@@ -38,12 +38,12 @@ use cref_sys::cmsis_dsp::{
     CmsisFirDecimateF32, CmsisFirDecimateQ15, CmsisFirF32, CmsisFirInterpolateF32,
     CmsisFirInterpolateQ15, CmsisFirQ15,
 };
+use sdrk_core::Reference;
+use sdrk_core::kernels::decim::{Resample, ResampleReal};
 use sdrk_kernels::kernels::decim::{FirDecimState, ResampleRealState, ResampleState};
 use sdrk_kernels::kernels::filter::FirState;
 use sdrk_kernels::kernels::interp::{FirInterpRealState, FirInterpState};
 use sdrk_kernels::{C32, CQ15, Q15, Scalar, Sdrk};
-use sdrk_core::Reference;
-use sdrk_core::kernels::decim::{Resample, ResampleReal};
 
 use super::{
     Aligned, DECIM, DECIM_TAPS, FIR_TAPS, INTERP, INTERP_SHORT, INTERP_SHORT_TAPS, INTERP_TAPS,

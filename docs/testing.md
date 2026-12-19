@@ -201,7 +201,7 @@ The jobs under SDE use the profile `emulated` (optimised like release but withou
 cargo nextest run --workspace --all-features && cargo test --workspace --all-features --doc
 RUSTFLAGS="--cfg sdrk_scalar_only" cargo test --workspace --all-features --target-dir target/scalar-only
 SDRK_EXPECT_LEVEL=sse4.2 RUSTFLAGS="-C target-cpu=x86-64-v2" cargo test -p sdrk-backend-simd -p sdrk \
-    --features sdrk/fft-tables,sdrk/nco-tables --target-dir target/static-x86-64-v2
+    --target-dir target/static-x86-64-v2
 SDRK_EXPECT_LEVEL=avx2 RUSTFLAGS="-C target-cpu=x86-64-v3" cargo test -p sdrk-backend-simd \
     --target-dir target/backend-no-tables-x86-64-v3
 cargo xtask sde-cpuid sse2 "$PWD/target/cpuid-sse2.def"

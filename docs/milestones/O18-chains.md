@@ -2,7 +2,7 @@
 
 > Plan: the two parts below · Decisions D4070 to D4099 · Open items IO18-n
 
-> **Status: done, awaiting review (2026-12-19)**: part 1 reached, the six chains measured at every level, all `release` (`fm_demod_cq15` `info`), every one below its `_scalar` and its opponent; part 2 not taken (a trade, IO18-2). Branch `o18-chains`, pull request #303; D4070 to D4074; IO18-1, IO18-2. The maintainer's order of 2026-12-18, verbatim "ja, Schritt 9 raus aus R1, eigene Runde DAVOR" ("yes, step 9 out of R1, a round of its own BEFORE it"), given on the remark that the chains have no clean benchmark yet. Step 9 of the restructure R1 moves here; R1 waits until this round is merged. The blocks (one dispatch per block) are not part of this round (a later round, the maintainer's decision 5a).
+> **Status: done, awaiting review (2026-12-19)**: part 1 reached, the six chains measured at every level, all `release` (`fm_demod_cq15` `info`), every one below its `_scalar` and its opponent; part 2 not taken (a trade, IO18-2). Branch `o18-chains-2` (`o18-chains` rebased onto `main`), pull request #304 (replaces #303); D4070 to D4074; IO18-1, IO18-2. The maintainer's order of 2026-12-18, verbatim "ja, Schritt 9 raus aus R1, eigene Runde DAVOR" ("yes, step 9 out of R1, a round of its own BEFORE it"), given on the remark that the chains have no clean benchmark yet. Step 9 of the restructure R1 moves here; R1 waits until this round is merged. The blocks (one dispatch per block) are not part of this round (a later round, the maintainer's decision 5a).
 
 ## Goal
 

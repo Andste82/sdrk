@@ -77,30 +77,30 @@ Records: CI run 50418470352 (head `788b7b05`, the six entries and their `_scalar
 | --- | --- | --- | --- | --- | --- | --- |
 | `ddc` | `sse2` | 8.95 / 8.07 | 28.25 / 29.51 | 0.317 / 0.273 | 18.53 / 19.07 | release, `unequal` |
 | `ddc` | `sse4.2` | 8.94 / 8.05 | 30.08 / 30.56 | 0.297 / 0.263 | 24.71 / 25.34 | release, `unequal` |
-| `ddc` | `avx2` | 3.08 / 2.65 | 64.76 / 19.24 | 0.048 / 0.138 | 12.90 / 15.65 | release |
-| `ddc` | `avx2-runtime` | 3.10 / 2.67 | 64.76 / 19.24 | 0.048 / 0.139 | 13.40 / 13.97 | release |
-| `ddc` | `avx512` | 2.76 / 2.00 | 64.96 / 22.84 | 0.042 / 0.088 | 11.70 / 12.59 | release |
+| `ddc` | `avx2` | 3.08 / 2.65 | 64.76 / 19.24 | 0.048 / 0.138 (flagged, IO18-1) | 12.90 / 15.65 | release |
+| `ddc` | `avx2-runtime` | 3.10 / 2.67 | 64.76 / 19.24 | 0.048 / 0.139 (flagged, IO18-1) | 13.40 / 13.97 | release |
+| `ddc` | `avx512` | 2.76 / 2.00 | 64.96 / 22.84 | 0.042 / 0.088 (flagged, IO18-1) | 11.70 / 12.59 | release |
 | `ddc` | `neon` | 12.63 / 11.05 | 25.19 / 20.62 | 0.501 / 0.536 | 39.11 / 28.86 | release |
 | `ddc` | `simd128` | 13.49 / 10.56 | 67.83 / 63.59 | 0.199 / 0.166 | 26.44 / 26.36 | release, `unequal` |
 | `duc` | `sse2` | 38.47 / 36.25 | 102.37 / 105.22 | 0.376 / 0.344 | 50.81 / 55.49 | release, `unequal` |
 | `duc` | `sse4.2` | 38.47 / 36.25 | 111.24 / 115.00 | 0.346 / 0.315 | 56.99 / 61.76 | release, `unequal` |
-| `duc` | `avx2` | 13.32 / 12.16 | 123.16 / 82.68 | 0.108 / 0.147 | 21.13 / 20.16 | release |
-| `duc` | `avx2-runtime` | 13.31 / 12.16 | 123.16 / 82.68 | 0.108 / 0.147 | 43.49 / 38.56 | release |
-| `duc` | `avx512` | 12.00 / 8.08 | 124.68 / 108.50 | 0.096 / 0.074 | 21.25 / 18.13 | release |
+| `duc` | `avx2` | 13.32 / 12.16 | 123.16 / 82.68 | 0.108 / 0.147 (flagged, IO18-1) | 21.13 / 20.16 | release |
+| `duc` | `avx2-runtime` | 13.31 / 12.16 | 123.16 / 82.68 | 0.108 / 0.147 (flagged, IO18-1) | 43.49 / 38.56 | release |
+| `duc` | `avx512` | 12.00 / 8.08 | 124.68 / 108.50 | 0.096 / 0.074 (flagged, IO18-1) | 21.25 / 18.13 | release |
 | `duc` | `neon` | 45.58 / 30.68 | 143.49 / 117.35 | 0.318 / 0.261 | 116.71 / 76.12 | release |
 | `duc` | `simd128` | 41.44 / 33.84 | 267.64 / 243.76 | 0.155 / 0.139 | 63.20 / 57.85 | release, `unequal` |
 | `fm_demod` | `sse2` | 13.66 / 15.01 | 80.23 / 68.64 | 0.170 / 0.219 | 74.26 / 66.30 | release |
 | `fm_demod` | `sse4.2` | 12.28 / 13.54 | 80.28 / 67.09 | 0.153 / 0.202 | 70.66 / 63.21 | release |
-| `fm_demod` | `avx2` | 4.89 / 4.00 | 93.24 / 24.66 | 0.052 / 0.162 | 55.43 / 51.60 | release |
-| `fm_demod` | `avx2-runtime` | 4.94 / 3.99 | 93.24 / 24.66 | 0.053 / 0.162 | 55.09 / 56.43 | release |
-| `fm_demod` | `avx512` | 3.84 / 3.43 | 89.34 / 17.91 | 0.043 / 0.191 | 58.90 / 61.62 | release |
+| `fm_demod` | `avx2` | 4.89 / 4.00 | 93.24 / 24.66 | 0.052 / 0.162 (flagged, IO18-1) | 55.43 / 51.60 | release |
+| `fm_demod` | `avx2-runtime` | 4.94 / 3.99 | 93.24 / 24.66 | 0.053 / 0.162 (flagged, IO18-1) | 55.09 / 56.43 | release |
+| `fm_demod` | `avx512` | 3.84 / 3.43 | 89.34 / 17.91 | 0.043 / 0.191 (flagged, IO18-1) | 58.90 / 61.62 | release |
 | `fm_demod` | `neon` | 20.54 / 10.00 | 22.37 / 16.96 | 0.918 / 0.590 | 92.31 / 87.44 | release |
-| `fm_demod` | `simd128` | 12.19 / 11.77 | 98.52 / 29.76 | 0.124 / 0.395 | 89.42 / 76.28 | release |
+| `fm_demod` | `simd128` | 12.19 / 11.77 | 98.52 / 29.76 | 0.124 / 0.395 (flagged, IO18-1) | 89.42 / 76.28 | release |
 | `ddc_cq15` | `sse2` | 10.66 / 11.12 | 63.19 / 61.62 | 0.169 / 0.180 | 40.75 / 46.04 | release, `unequal` |
 | `ddc_cq15` | `sse4.2` | 7.47 / 8.38 | 63.63 / 56.94 | 0.117 / 0.147 | 38.31 / 43.97 | release, `unequal` |
-| `ddc_cq15` | `avx2` | 3.57 / 4.31 | 96.58 / 45.34 | 0.037 / 0.095 | 29.37 / 29.77 | release, `unequal` |
-| `ddc_cq15` | `avx2-runtime` | 3.73 / 4.47 | 96.58 / 45.34 | 0.039 / 0.098 | 38.20 / 36.50 | release, `unequal` |
-| `ddc_cq15` | `avx512` | 2.80 / 3.28 | 89.38 / 48.37 | 0.031 / 0.068 | 20.75 / 26.72 | release, `unequal` |
+| `ddc_cq15` | `avx2` | 3.57 / 4.31 | 96.58 / 45.34 | 0.037 / 0.095 (flagged, IO18-1) | 29.37 / 29.77 | release, `unequal` |
+| `ddc_cq15` | `avx2-runtime` | 3.73 / 4.47 | 96.58 / 45.34 | 0.039 / 0.098 (flagged, IO18-1) | 38.20 / 36.50 | release, `unequal` |
+| `ddc_cq15` | `avx512` | 2.80 / 3.28 | 89.38 / 48.37 | 0.031 / 0.068 (flagged, IO18-1) | 20.75 / 26.72 | release, `unequal` |
 | `ddc_cq15` | `neon` | 19.54 / 15.71 | 95.99 / 90.16 | 0.204 / 0.174 | 29.23 / 29.88 | release, `unequal` |
 | `ddc_cq15` | `simd128` | 9.90 / 10.14 | 87.06 / 84.91 | 0.114 / 0.119 | 39.42 / 58.20 | release, `unequal` |
 | `duc_cq15` | `sse2` | 41.11 / 46.48 | 175.29 / 200.21 | 0.235 / 0.232 | 150.22 / 220.32 | release, `unequal` |
@@ -120,9 +120,9 @@ Records: CI run 50418470352 (head `788b7b05`, the six entries and their `_scalar
 
 At `avx2-runtime` the judged opponent is that of the `avx2` record (rule 13); for `ddc_cq15` and `duc_cq15` it is the CMSIS-DSP composition of the `_scalar` entry of the level (check B). Every chain is below its `_scalar` on both models of every level (rules 12 and 12a) and below its opponent; the highest ratio is `fm_demod` at `neon` (0.918 / 0.590). Ours of a `C32` chain is the sum of the records of its parts within about 1 % (at `avx2` on `znver3`: `ddc` 3.08 against `rotate` 0.66 plus `fir_decimate` 2.42, `duc` 13.32 against 13.22, `fm_demod` 4.89 against 4.89). The accuracy of every chain is that of its `_scalar` entry or better (`ddc` 138.7 to 139.9 dB against the opponent's 108.1 to 115.6 dB).
 
-The composed opponents at `avx2` and `avx512` take several times the sum of their parts on `znver3` and `znver4` (`ddc` at `avx2` 64.76 against 12.70), and somewhat more on the Intel models; at the other levels they match the sums. The cause is open (IO18-1); no verdict depends on it.
+The composed opponents of `ddc`, `duc` and `fm_demod` at `avx2` and `avx512`, and of `fm_demod` at `simd128`, take far more than the sum of the opponents of their parts on `znver3` and `znver4` (`ddc` at `avx2` 64.76 against 12.69, 5.1x; `fm_demod` at `avx512` 89.34 against 13.75, 6.5x; `duc` 1.7x; `fm_demod` at `simd128` 98.52 against 22.90, 4.3x), and somewhat more on the Intel models (1.04x to 1.51x); at `sse2`, `sse4.2` and `neon`, and for `ddc` and `duc` at `simd128`, they match the sums within 1 %. The compositions of the `_scalar` entries show it much more weakly and only for `ddc_scalar` (1.50x to 1.56x on the AMD models, 1.07x to 1.09x on the Intel models) and `ddc_cq15_scalar` (1.36x / 1.40x and 1.05x at `avx2` / `avx512`); `duc_scalar` and `duc_cq15_scalar` match their sums. The composition of `ddc_cq15_scalar` is the judged opponent of `ddc_cq15` (check B), so the ratios of `ddc_cq15` at `avx2`, `avx2-runtime` and `avx512` are flattered too (0.037 / 0.095 of record at `avx2` against 0.050 / 0.100 of the sum of the parts). **These ratios are flagged: they are not clean figures while the cause is open (IO18-1)**: `ddc` and `duc` at `avx2`, `avx2-runtime` and `avx512`, `fm_demod` at `avx2`, `avx2-runtime`, `avx512` and `simd128`, `ddc_cq15` at `avx2`, `avx2-runtime` and `avx512`, on both models. No verdict depends on them: against the sums of the opponents of the parts ours is at most 0.29 at `avx2` and `avx512` and 0.53 / 0.50 for `fm_demod` at `simd128`.
 
-The new seed of the `_scalar` entries (the rule of the bench list) moves `fm_demod_scalar` and `fm_demod_cq15_scalar` by up to 9 % on a model (their `atan2` depends on the values), the others stay within 1 % (D4072 lists every value). No verdict changes: the `_scalar` entries are `info` at the SIMD levels.
+The new seed of the `_scalar` entries (the rule of the bench list) moves `fm_demod_scalar` and `fm_demod_cq15_scalar` (their `atan2` depends on the values): the largest move is +20.6 %, `fm_demod_cq15_scalar` at `avx2-runtime` on `alderlake` 64.99 -> 78.40; the others move by -3.7 % to +8.9 % (`fm_demod_cq15_scalar` at `sse2` on `skylake` 94.15 -> 102.56); `ddc_scalar`, `ddc_cq15_scalar`, `duc_scalar` and `duc_cq15_scalar` stay within 1 % (D4072 lists every value). No verdict changes: the `_scalar` entries are `info` at the SIMD levels.
 
 ### Part 2: one dispatch per call (D4073, D4074)
 
@@ -188,5 +188,5 @@ The saved dispatch is small against the loops of the parts (4096 samples per cal
 
 ### Open items
 
-- IO18-1: the composed opponents on the AMD models of `avx2` and `avx512`.
+- IO18-1: the composed opponents on the AMD models of `avx2` and `avx512`, and of `fm_demod` at `simd128`; their ratios are flagged.
 - IO18-2: one dispatch per call, a trade for the maintainer.

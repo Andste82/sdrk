@@ -1,7 +1,7 @@
 //! File I/O of SDRk: raw sample files, SigMF recordings and WAV files as RX and TX streams,
 //! and packet files in the JSON Lines format ([`packets`]).
 //!
-//! Layer `io` (std, heap allowed); depends on `sdrk-io` and, for the packet type,
+//! Layer `io-impl` (std, heap allowed); depends on `sdrk-io` and, for the packet type,
 //! on `sdrk-proto`. Readers implement [`sdrk_io::RxStream`], writers implement
 //! [`sdrk_io::TxStream`], so they plug into the pipeline and the driver conformance suite
 //! like a device.

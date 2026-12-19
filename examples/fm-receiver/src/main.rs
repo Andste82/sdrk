@@ -37,7 +37,7 @@ use std::process::ExitCode;
 use sdrk::C32;
 use sdrk_blocks::PortType;
 use sdrk_device::{BlockMeta, Rate, RxStream, SampleIndex, formats};
-use sdrk_io::{RawReader, SigmfReader, WavWriter, sigmf_paths};
+use sdrk_io_files::{RawReader, SigmfReader, WavWriter, sigmf_paths};
 use sdrk_pipeline::{
     BuildOptions, EventKind, InputData, Packet, PacketFlags, Pipeline, PortKind, RateHz, Registry,
 };
@@ -266,7 +266,7 @@ impl Rds {
     }
 }
 
-type Input = Box<dyn RxStream<Error = sdrk_io::Error>>;
+type Input = Box<dyn RxStream<Error = sdrk_io_files::Error>>;
 
 fn open_input(o: &Options, path: &str, chunk: usize) -> Result<Input, Failure> {
     if path.ends_with(".sigmf-meta") || path.ends_with(".sigmf-data") {

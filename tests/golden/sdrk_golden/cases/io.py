@@ -1,4 +1,4 @@
-"""Cases for the file I/O of ``sdrk-io``: SigMF metadata, WAV files and ISO 8601 timestamps.
+"""Cases for the file I/O of ``sdrk-io-files``: SigMF metadata, WAV files and ISO 8601 timestamps.
 
 Everything here uses only the Python standard library (``json``, ``wave``, ``struct``,
 ``datetime``) for the expected bytes; NumPy only draws the sample values. The Rust writers must

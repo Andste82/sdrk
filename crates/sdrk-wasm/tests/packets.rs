@@ -225,11 +225,11 @@ fn reset_discards_queued_packets() {
     assert_eq!(e.read_packets("out", 8).unwrap().len(), 0);
 }
 
-/// The payload limit of the JSON Lines files (`sdrk-io`, which does not depend on
+/// The payload limit of the JSON Lines files (`sdrk-io-files`, which does not depend on
 /// `sdrk-proto`) is the capacity of a packet.
 #[test]
 fn the_jsonl_limit_is_the_packet_capacity() {
-    let max = sdrk_io::packets::MAX_DATA_BYTES;
+    let max = sdrk_io_files::packets::MAX_DATA_BYTES;
     assert!(Packet::new(0, PacketFlags::NONE, &vec![0; max]).is_ok());
     assert!(Packet::new(0, PacketFlags::NONE, &vec![0; max + 1]).is_err());
     let hex = "ab".repeat(max);

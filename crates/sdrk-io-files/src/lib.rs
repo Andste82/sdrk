@@ -8,13 +8,13 @@
 //!
 //! ```
 //! use sdrk_device::{formats, Rate, RxStream, SampleIndex};
-//! use sdrk_io::RawReader;
+//! use sdrk_io_files::RawReader;
 //! let bytes = [128u8, 128, 255, 0];
 //! let mut rx = RawReader::new(&bytes[..], formats::CU8, Rate::hz(2_400_000)?, SampleIndex(0), 1024)?;
 //! let mut buf = [0u8; 16];
 //! let (n, meta) = rx.read(&mut buf)?;
 //! assert_eq!((n, meta.start.0), (4, 0));
-//! # Ok::<(), sdrk_io::Error>(())
+//! # Ok::<(), sdrk_io_files::Error>(())
 //! ```
 #![forbid(unsafe_code)]
 #![deny(

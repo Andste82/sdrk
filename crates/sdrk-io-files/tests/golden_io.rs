@@ -23,7 +23,7 @@ use std::io::Cursor;
 use sdrk_device::{
     BlockFlags, BlockMeta, Rate, RxStream, SampleIndex, TimeAnchor, TimeSource, TxStream, formats,
 };
-use sdrk_io::{
+use sdrk_io_files::{
     Annotation, SigmfReader, SigmfWriter, WavReader, WavWriter, format_iso8601_ns, parse_iso8601_ns,
 };
 use sdrk_testkit::golden::{self, Array, GoldenCase};
@@ -59,7 +59,7 @@ fn run_sigmf_case(name: &str) {
     let case = golden::load("io", name).unwrap();
     let p = &case.params;
     let datatype = p["datatype"].as_str().unwrap();
-    let format = sdrk_io::format_of_datatype(datatype).unwrap();
+    let format = sdrk_io_files::format_of_datatype(datatype).unwrap();
     let rate = Rate::new(
         p["rate_num"].as_u64().unwrap(),
         p["rate_den"].as_u64().unwrap(),

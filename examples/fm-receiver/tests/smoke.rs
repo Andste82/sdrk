@@ -13,7 +13,7 @@ use std::process::{Command, Output};
 
 use num_complex::Complex64;
 use sdrk_device::{BlockMeta, Rate, RxStream, SampleIndex, TxStream, formats};
-use sdrk_io::{Annotation, SigmfWriter, WavReader};
+use sdrk_io_files::{Annotation, SigmfWriter, WavReader};
 use sdrk_testkit::encode::encode;
 use sdrk_testkit::fm::fm_baseband;
 use sdrk_testkit::meters::sinad_db;

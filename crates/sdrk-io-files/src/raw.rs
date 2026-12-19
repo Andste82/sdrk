@@ -46,7 +46,7 @@ pub(crate) fn read_full<R: Read>(reader: &mut R, buf: &mut [u8]) -> Result<usize
 ///
 /// ```
 /// use sdrk_device::{formats, Rate, RxStream, SampleIndex};
-/// use sdrk_io::RawReader;
+/// use sdrk_io_files::RawReader;
 /// let data = [1u8, 2, 3, 4, 5, 6];
 /// let mut r = RawReader::new(&data[..], formats::CU8, Rate::hz(1000)?, SampleIndex(100), 2)?;
 /// let mut buf = [0u8; 16];
@@ -55,7 +55,7 @@ pub(crate) fn read_full<R: Read>(reader: &mut R, buf: &mut [u8]) -> Result<usize
 /// let (n, meta) = r.read(&mut buf)?;
 /// assert_eq!((n, meta.start.0), (2, 102));
 /// assert_eq!(r.read(&mut buf)?.0, 0);
-/// # Ok::<(), sdrk_io::Error>(())
+/// # Ok::<(), sdrk_io_files::Error>(())
 /// ```
 #[derive(Debug)]
 pub struct RawReader<R: Read> {
@@ -165,7 +165,7 @@ impl<R: Read> RxStream for RawReader<R> {
 /// How often each flag was seen by a writer.
 ///
 /// ```
-/// use sdrk_io::FlagCounts;
+/// use sdrk_io_files::FlagCounts;
 /// assert_eq!(FlagCounts::default().gap_before, 0);
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -209,13 +209,13 @@ impl FlagCounts {
 ///
 /// ```
 /// use sdrk_device::{formats, BlockFlags, BlockMeta, Rate, TxStream};
-/// use sdrk_io::RawWriter;
+/// use sdrk_io_files::RawWriter;
 /// let mut w = RawWriter::new(Vec::new(), formats::CS8, Rate::hz(1000)?);
 /// let meta = BlockMeta { flags: BlockFlags::BURST_START, ..BlockMeta::default() };
 /// assert_eq!(w.write(&[1, 2, 3, 4], &meta)?, 4);
 /// assert_eq!(w.flag_counts().burst_start, 1);
 /// assert_eq!(w.into_inner(), vec![1, 2, 3, 4]);
-/// # Ok::<(), sdrk_io::Error>(())
+/// # Ok::<(), sdrk_io_files::Error>(())
 /// ```
 #[derive(Debug)]
 pub struct RawWriter<W: Write> {

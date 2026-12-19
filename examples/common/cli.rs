@@ -21,8 +21,8 @@ pub enum Failure {
     Run(String),
 }
 
-impl From<sdrk_io::Error> for Failure {
-    fn from(e: sdrk_io::Error) -> Self {
+impl From<sdrk_io_files::Error> for Failure {
+    fn from(e: sdrk_io_files::Error) -> Self {
         Self::Run(e.to_string())
     }
 }

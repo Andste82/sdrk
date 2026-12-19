@@ -16,7 +16,7 @@ layer = "app"
 sdrk = { path = "../../crates/sdrk" }
 sdrk-blocks = { path = "../../crates/sdrk-blocks" }
 sdrk-device = { path = "../../crates/sdrk-device" }
-sdrk-io = { path = "../../crates/sdrk-io" }
+sdrk-io-files = { path = "../../crates/sdrk-io-files" }
 sdrk-pipeline = { path = "../../crates/sdrk-pipeline" }
 sdrk-proto = { path = "../../crates/sdrk-proto" }
 serde_json = "1.0.154"

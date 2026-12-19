@@ -52,9 +52,9 @@ const DATATYPES: [(&str, SampleFormat); 6] = [
 ///
 /// ```
 /// use sdrk_device::formats;
-/// assert_eq!(sdrk_io::format_of_datatype("ci8")?, formats::CS8);
-/// assert!(sdrk_io::format_of_datatype("cf32_be").is_err());
-/// # Ok::<(), sdrk_io::Error>(())
+/// assert_eq!(sdrk_io_files::format_of_datatype("ci8")?, formats::CS8);
+/// assert!(sdrk_io_files::format_of_datatype("cf32_be").is_err());
+/// # Ok::<(), sdrk_io_files::Error>(())
 /// ```
 ///
 /// # Errors
@@ -73,8 +73,8 @@ pub fn format_of_datatype(datatype: &str) -> Result<SampleFormat> {
 ///
 /// ```
 /// use sdrk_device::formats;
-/// assert_eq!(sdrk_io::datatype_of_format(&formats::CS16)?, "ci16_le");
-/// # Ok::<(), sdrk_io::Error>(())
+/// assert_eq!(sdrk_io_files::datatype_of_format(&formats::CS16)?, "ci16_le");
+/// # Ok::<(), sdrk_io_files::Error>(())
 /// ```
 ///
 /// # Errors
@@ -90,7 +90,7 @@ pub fn datatype_of_format(format: &SampleFormat) -> Result<&'static str> {
 /// A region of interest in the data file.
 ///
 /// ```
-/// use sdrk_io::Annotation;
+/// use sdrk_io_files::Annotation;
 /// let a = Annotation { sample_start: 10, sample_count: 5, label: Some("burst".into()), ..Annotation::default() };
 /// assert_eq!(a.freq_lower_edge, None);
 /// ```
@@ -113,7 +113,7 @@ pub struct Annotation {
 /// One entry of the `captures` array.
 ///
 /// ```
-/// use sdrk_io::Capture;
+/// use sdrk_io_files::Capture;
 /// let c = Capture { sample_start: 0, global_index: 0, datetime_ns: None, frequency_hz: Some(1e8) };
 /// assert_eq!(c.global_index, 0);
 /// ```
@@ -339,7 +339,7 @@ fn parse_annotations(root: &Map<String, Value>, name: &str) -> Result<Vec<Annota
 ///
 /// ```
 /// use sdrk_device::{formats, BlockFlags, RxStream};
-/// use sdrk_io::SigmfReader;
+/// use sdrk_io_files::SigmfReader;
 /// let meta = r#"{
 ///   "global": { "core:datatype": "cu8", "core:sample_rate": 2000000, "core:version": "1.0.0" },
 ///   "captures": [
@@ -357,7 +357,7 @@ fn parse_annotations(root: &Map<String, Value>, name: &str) -> Result<Vec<Annota
 /// let (n, second) = r.read(&mut buf)?;
 /// assert_eq!((n, second.start.0), (4, 12));
 /// assert!(second.flags.contains(BlockFlags::GAP_BEFORE));
-/// # Ok::<(), sdrk_io::Error>(())
+/// # Ok::<(), sdrk_io_files::Error>(())
 /// ```
 #[derive(Debug)]
 pub struct SigmfReader<R: Read = File> {
@@ -606,7 +606,7 @@ impl<R: Read> RxStream for SigmfReader<R> {
 ///
 /// ```
 /// use sdrk_device::{formats, BlockMeta, Rate, SampleIndex, TxStream};
-/// use sdrk_io::{Annotation, SigmfWriter};
+/// use sdrk_io_files::{Annotation, SigmfWriter};
 /// let mut w = SigmfWriter::new(Vec::new(), formats::CU8, Rate::hz(2_000_000)?)?;
 /// w.write(&[1, 2, 3, 4], &BlockMeta::default())?;
 /// let gap = BlockMeta { start: SampleIndex(10), ..BlockMeta::default() };
@@ -615,7 +615,7 @@ impl<R: Read> RxStream for SigmfReader<R> {
 /// let (data, meta) = w.finish()?;
 /// assert_eq!(data, [1, 2, 3, 4, 5, 6]);
 /// assert!(meta.contains("\"core:global_index\": 10"));
-/// # Ok::<(), sdrk_io::Error>(())
+/// # Ok::<(), sdrk_io_files::Error>(())
 /// ```
 #[derive(Debug)]
 pub struct SigmfWriter<W: Write = File> {

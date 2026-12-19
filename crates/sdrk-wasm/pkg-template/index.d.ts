@@ -178,7 +178,7 @@ export const PacketFlags: {
 
 /**
  * A packet: a byte message with a sample index and flags, as in the JSON Lines packet files of
- * `sdrk-io`.
+ * `sdrk-io-files`.
  */
 export interface Packet {
   /** Sample index where the packet starts (decoders); a transmitting encoder ignores it. */

@@ -31,7 +31,7 @@ serde-saphyr = { version = "=2.0.0", default-features = false, features = ["dese
 jsonschema = { version = "0.59.0", default-features = false }
 num-complex.workspace = true
 proptest = "1.11.0"
-sdrk-io = { path = "../sdrk-io" }
+sdrk-io-files = { path = "../sdrk-io-files" }
 sdrk-proto = { path = "../sdrk-proto" }
 sdrk-testkit = { path = "../sdrk-testkit", features = ["std"] }
 

@@ -1290,7 +1290,7 @@ pub fn wrong_dtype(name: &str, expected: Dtype) -> WasmError {
 
 /// A packet as the object JavaScript receives: `{ index, flags, data }` with `index` a
 /// `bigint`, `flags` a `number` and `data` the payload as lower-case hex (the representation of
-/// the JSON Lines packet files of `sdrk-io`).
+/// the JSON Lines packet files of `sdrk-io-files`).
 ///
 /// ```
 /// use sdrk_pipeline::{Packet, PacketFlags};
@@ -1306,7 +1306,10 @@ pub fn packet_dyn(packet: &Packet) -> Dyn {
     Dyn::Obj(vec![
         ("index", Dyn::U64(packet.index)),
         ("flags", Dyn::Num(f64::from(packet.flags.bits()))),
-        ("data", Dyn::Str(sdrk_io::packets::to_hex(packet.data()))),
+        (
+            "data",
+            Dyn::Str(sdrk_io_files::packets::to_hex(packet.data())),
+        ),
     ])
 }
 
@@ -1324,7 +1327,7 @@ pub fn packet_dyn(packet: &Packet) -> Dyn {
 /// `InvalidArgument` for hex that is not lower case, has an odd number of digits or more than
 /// 256 bytes.
 pub fn packet_from(index: u64, flags: u32, data: &str) -> Result<Packet> {
-    let bytes = sdrk_io::packets::from_hex(data)
+    let bytes = sdrk_io_files::packets::from_hex(data)
         .map_err(|e| WasmError::invalid(format!("packet data: {e}")))?;
     Packet::new(index, PacketFlags::from_bits(flags), &bytes)
         .map_err(|e| WasmError::invalid(format!("packet data: {e}")))

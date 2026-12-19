@@ -75,11 +75,11 @@ fn expect(b: &[u8], at: usize, c: u8) -> Result<()> {
 /// be 0001 to 9999 and the result must fit an `i64` (years 1677 to 2262).
 ///
 /// ```
-/// use sdrk_io::parse_iso8601_ns;
+/// use sdrk_io_files::parse_iso8601_ns;
 /// assert_eq!(parse_iso8601_ns("1970-01-01T00:00:00Z")?, 0);
 /// assert_eq!(parse_iso8601_ns("2000-02-29T12:00:00.5Z")?, 951_825_600_500_000_000);
 /// assert!(parse_iso8601_ns("2001-02-29T00:00:00Z").is_err());
-/// # Ok::<(), sdrk_io::Error>(())
+/// # Ok::<(), sdrk_io_files::Error>(())
 /// ```
 ///
 /// # Errors
@@ -141,7 +141,7 @@ pub fn parse_iso8601_ns(s: &str) -> Result<i64> {
 /// omitted when zero and otherwise written without trailing zeros.
 ///
 /// ```
-/// use sdrk_io::format_iso8601_ns;
+/// use sdrk_io_files::format_iso8601_ns;
 /// assert_eq!(format_iso8601_ns(0), "1970-01-01T00:00:00Z");
 /// assert_eq!(format_iso8601_ns(1_500_000_000), "1970-01-01T00:00:01.5Z");
 /// ```

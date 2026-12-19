@@ -14,7 +14,7 @@
 //! number of digits, or a payload longer than [`MAX_DATA_BYTES`] bytes is a
 //! [`Error::Parse`] that names the line number (counted from 1).
 //!
-//! The module works on its own record type [`PacketRecord`], so `sdrk-io` stays on the core
+//! The module works on its own record type [`PacketRecord`], so `sdrk-io-files` stays on the core
 //! types (layer rule R2): the packet type `Packet` of `sdrk-proto` is converted by the caller,
 //! for example `Packet::new(r.index, PacketFlags::from_bits(r.flags), &r.data)`.
 
@@ -32,11 +32,11 @@ pub const MAX_DATA_BYTES: usize = 256;
 /// One packet of a JSON Lines file: the fields of a line.
 ///
 /// ```
-/// use sdrk_io::packets::PacketRecord;
+/// use sdrk_io_files::packets::PacketRecord;
 /// let r = PacketRecord::new(123, 1, vec![0x1a, 0xcf])?;
 /// assert_eq!((r.index(), r.flags(), r.data()), (123, 1, &[0x1a, 0xcf][..]));
 /// assert!(PacketRecord::new(0, 0, vec![0; 257]).is_err());
-/// # Ok::<(), sdrk_io::Error>(())
+/// # Ok::<(), sdrk_io_files::Error>(())
 /// ```
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PacketRecord {
@@ -85,8 +85,8 @@ fn too_long(len: usize) -> Error {
 /// The payload `data` as lower-case hex, two digits per byte.
 ///
 /// ```
-/// assert_eq!(sdrk_io::packets::to_hex(&[0x1a, 0xcf, 0x00]), "1acf00");
-/// assert_eq!(sdrk_io::packets::to_hex(&[]), "");
+/// assert_eq!(sdrk_io_files::packets::to_hex(&[0x1a, 0xcf, 0x00]), "1acf00");
+/// assert_eq!(sdrk_io_files::packets::to_hex(&[]), "");
 /// ```
 #[must_use]
 pub fn to_hex(data: &[u8]) -> String {
@@ -113,12 +113,12 @@ fn hex_digit(c: u8) -> Option<u8> {
 /// of the WebAssembly binding).
 ///
 /// ```
-/// use sdrk_io::packets::from_hex;
+/// use sdrk_io_files::packets::from_hex;
 /// assert_eq!(from_hex("1acf")?, [0x1a, 0xcf]);
 /// assert!(from_hex("1ACF").is_err()); // upper case
 /// assert!(from_hex("1ac").is_err()); // odd number of digits
 /// assert!(from_hex(&"00".repeat(257)).is_err()); // 257 bytes
-/// # Ok::<(), sdrk_io::Error>(())
+/// # Ok::<(), sdrk_io_files::Error>(())
 /// ```
 ///
 /// # Errors
@@ -153,10 +153,10 @@ pub fn from_hex(hex: &str) -> Result<Vec<u8>> {
 /// Writes `packets` as JSON Lines, one line per packet.
 ///
 /// ```
-/// use sdrk_io::packets::PacketRecord;
+/// use sdrk_io_files::packets::PacketRecord;
 /// let packets = [PacketRecord::new(123, 1, vec![0x1a, 0xcf])?];
 /// let mut out = Vec::new();
-/// sdrk_io::packets::write_jsonl(&mut out, &packets)?;
+/// sdrk_io_files::packets::write_jsonl(&mut out, &packets)?;
 /// assert_eq!(out, b"{\"index\":123,\"flags\":1,\"data\":\"1acf\"}\n");
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
@@ -181,12 +181,12 @@ pub fn write_jsonl<W: Write>(mut w: W, packets: &[PacketRecord]) -> Result<()> {
 ///
 /// ```
 /// let text = "{\"index\":123,\"flags\":1,\"data\":\"1acf\"}\n\n{\"index\":9,\"flags\":0,\"data\":\"\"}\n";
-/// let packets = sdrk_io::packets::read_jsonl(text.as_bytes())?;
+/// let packets = sdrk_io_files::packets::read_jsonl(text.as_bytes())?;
 /// assert_eq!(packets.len(), 2);
 /// assert_eq!((packets[0].index(), packets[0].data()), (123, &[0x1a, 0xcf][..]));
-/// let bad = sdrk_io::packets::read_jsonl("{\"index\":1,\"flags\":0,\"data\":\"\",\"x\":1}".as_bytes());
+/// let bad = sdrk_io_files::packets::read_jsonl("{\"index\":1,\"flags\":0,\"data\":\"\",\"x\":1}".as_bytes());
 /// assert_eq!(bad.unwrap_err().to_string(), "cannot parse line 1: unknown field `x`");
-/// # Ok::<(), sdrk_io::Error>(())
+/// # Ok::<(), sdrk_io_files::Error>(())
 /// ```
 ///
 /// # Errors

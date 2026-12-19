@@ -152,9 +152,9 @@ fn layers_rejects_core_depending_on_proto() {
 #[test]
 fn layers_rejects_io_depending_on_proto() {
     let io = Krate {
-        dir: "crates/sdrk-io",
-        name: "sdrk-io",
-        layer: "io",
+        dir: "crates/sdrk-io-files",
+        name: "sdrk-io-files",
+        layer: "io-impl",
         deps: "sdrk-device = { path = \"../sdrk-device\" }\nsdrk-proto = { path = \"../sdrk-proto\" }",
         lib: "",
     };
@@ -165,7 +165,7 @@ fn layers_rejects_io_depending_on_proto() {
     ]);
     let findings = check_layers(ws.path()).expect("run");
     assert_eq!(findings.len(), 1, "{findings:?}");
-    assert!(findings[0].message.contains("sdrk-io"));
+    assert!(findings[0].message.contains("sdrk-io-files"));
     assert!(findings[0].message.contains("sdrk-proto"));
 }
 

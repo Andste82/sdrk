@@ -33,22 +33,22 @@ These rules apply to every line of code in this repository. They are repeated in
 
 ### R2 — Layers and dependencies
 
-The folder of a crate is its layer. A crate may depend only on crates in **lower** layers (or, for the testkit, on any library layer). `cargo xtask check` enforces this by reading `cargo metadata` and the crate paths.
+The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] layer`). A crate may depend only on crates in **lower** layers (or, for the testkit, on any library layer). `cargo xtask check` enforces this by reading `cargo metadata`.
 
-| Layer (folder) | Crates | May depend on (workspace crates) | `no_std`, no heap |
+| Layer, folder | Crates | May depend on (workspace crates) | `no_std`, no heap |
 | --- | --- | --- | --- |
-| `crates/core` (lowest) | `sdrk-device` | — | yes |
-| `crates/core` | `sdrk-core` | `sdrk-device` | yes |
-| `crates/backends` | `sdrk-backend-*` | `sdrk-core`, `sdrk-device` | yes |
-| `crates/facade` | `sdrk` | core, backends | yes |
-| `crates/blocks` | `sdrk-blocks` | facade, core | yes |
-| `crates/pipeline` | `sdrk-pipeline` | blocks, facade, core | no (std/alloc allowed) |
-| `crates/io` | `sdrk-io` | core (types only) | no |
-| `crates/testing` | `sdrk-testkit` | any library crate above | `no_std` by default; feature `std` adds file I/O and proptest helpers |
-| `bindings/*`, `examples/*`, `targets/*`, `benches/*`, `xtask` | — | anything | no |
+| `device`, `crates/sdrk-device` (lowest) | `sdrk-device` | — | yes |
+| `core`, `crates/sdrk-core` | `sdrk-core` | `sdrk-device` | yes |
+| `backend`, `crates/sdrk-backend-*` | `sdrk-backend-*` | `sdrk-core`, `sdrk-device` | yes |
+| `facade`, `crates/sdrk` | `sdrk` | core, backends | yes |
+| `blocks`, `crates/sdrk-blocks` | `sdrk-blocks` | facade, core | yes |
+| `pipeline`, `crates/sdrk-pipeline` | `sdrk-pipeline` | blocks, facade, core | no (std/alloc allowed) |
+| `io`, `crates/sdrk-io` | `sdrk-io` | core (types only) | no |
+| `testing`, `crates/sdrk-testkit` | `sdrk-testkit` | any library crate above | `no_std` by default; feature `std` adds file I/O and proptest helpers |
+| `app`: `crates/sdrk-wasm`, `examples/*`, `targets/*`, `benches/*`, `tools/xtask` | — | anything | no |
 
 Additional rules:
-- Within `crates/core` the rank is by crate name: `sdrk-device` (rank 0) < `sdrk-core` (rank 1); `sdrk-core → sdrk-device` is allowed, the reverse is not. All other layers are one rank per folder.
+- The layer `device` is below the layer `core`: `sdrk-core → sdrk-device` is allowed, the reverse is not. Every other layer is one rank of the table.
 - Backends never depend on each other. Only the facade `sdrk` knows the backends.
 - Only `sdrk-testkit` and test code use the `reference` feature of `sdrk-core`.
 - External crates allowed in heap-free crates: `num-complex` (default-features = false, features = ["bytemuck"]), `libm`, `bytemuck`, `heapless`, `fearless_simd` (backends only). Anything else needs a line in `docs/decisions-log.md` and must pass `cargo deny`.
@@ -125,7 +125,7 @@ Additional rules:
 4. Rust tests load cases with `sdrk_testkit::golden::load("<kernel>", "<case>")` (feature `std`). Tolerances live in the case JSON, not in Rust code.
 5. Signal metric used everywhere: `SNR_dB = 10·log10( Σ|ref|² / Σ|ref − out|² )` over samples `skip..len` (`skip` stored per case; `+∞` when the error is zero). Bit-exact comparisons use `==` on raw bits. Tolerance classes (M04): `bit_exact`, `tolerance` (minimum SNR), `max_abs_err` (largest absolute error, optionally only where the reference is above a level).
 6. Each case (JSON + all its `.bin` arrays) stays at or below 512 KiB; all vectors together at or below 32 MiB. Prefer N ≤ 4096 samples; use longer inputs only when the kernel needs them (long filters, decimation).
-7. Tests that use `sdrk-testkit` live in integration tests (`<crate>/tests/*.rs`) or in `crates/testing/sdrk-testkit/tests/`, never in `#[cfg(test)]` unit modules of a crate the testkit itself depends on (a dev-dependency cycle would compile two copies of that crate and produce confusing trait errors).
+7. Tests that use `sdrk-testkit` live in integration tests (`<crate>/tests/*.rs`) or in `crates/sdrk-testkit/tests/`, never in `#[cfg(test)]` unit modules of a crate the testkit itself depends on (a dev-dependency cycle would compile two copies of that crate and produce confusing trait errors).
 
 ### R9 — Definition of done (every milestone)
 
@@ -147,7 +147,7 @@ Additional rules:
 ### 1. Instruction encodings without a special toolchain
 
 - The PIE instructions (`esp.*` mnemonics) are not known to LLVM. Normal builds must not need the Espressif toolchain. Therefore:
-  - `xtask pie-encode` (run manually by a developer who has the Espressif GCC toolchain `riscv32-esp-elf-as`/`objdump` installed, or inside the pinned ESP-IDF Docker image) assembles a list of mnemonic templates from `crates/backends/sdrk-backend-esp-pie/pie/instructions.txt` with every register combination used, and writes `src/encodings.rs`: a `macro_rules!` set that emits `.insn 4, 0x…` (or `.word 0x…`) lines for `core::arch::asm!`/`global_asm!`.
+  - `xtask pie-encode` (run manually by a developer who has the Espressif GCC toolchain `riscv32-esp-elf-as`/`objdump` installed, or inside the pinned ESP-IDF Docker image) assembles a list of mnemonic templates from `crates/sdrk-backend-esp-pie/pie/instructions.txt` with every register combination used, and writes `src/encodings.rs`: a `macro_rules!` set that emits `.insn 4, 0x…` (or `.word 0x…`) lines for `core::arch::asm!`/`global_asm!`.
   - `src/encodings.rs` is committed; a CI nightly job regenerates it in the ESP-IDF image and fails on differences.
 - Source of truth for semantics: the ESP32-P4 Technical Reference Manual (PIE chapter) and ESP-DSP's P4 assembly sources (`*_arp4.S`); cite the exact documents and versions in `docs/backends.md`. Where documentation is missing, determine behaviour by experiment in esp-emulator with a small test program and record the finding in the decisions log.
 - `unsafe` policy as in M13 (`#[allow(unsafe_code)]` locally, `// SAFETY:` comments, `undocumented_unsafe_blocks` denied). Every `asm!` block documents clobbered registers and PIE state (vector registers, accumulators) and leaves the PIE state as the ABI expects (verify whether PIE registers are caller- or callee-saved under the ESP-IDF ABI; bare-metal code here has no other users, but document it).
@@ -156,7 +156,7 @@ Additional rules:
 
 ### 2. Crate and facade
 
-- `crates/backends/sdrk-backend-esp-pie`, `#![no_std]`, compiled only for `target_arch = "riscv32"` (on other targets the crate is empty so that `cargo build --workspace` on hosts still works; `cfg(all(target_arch = "riscv32", feature = "esp32p4"))` guards the code).
+- `crates/sdrk-backend-esp-pie`, `#![no_std]`, compiled only for `target_arch = "riscv32"` (on other targets the crate is empty so that `cargo build --workspace` on hosts still works; `cfg(all(target_arch = "riscv32", feature = "esp32p4"))` guards the code).
 - `pub struct EspPie;` implements: `Fir<CQ15>`, `FirDecimate<CQ15>`, `Dot<CQ15>`, `MagSq<CQ15>`, `Convert<CQ15>` (CU8, CS8, CS16 interleaved), `Fft<CQ15>`.
 - Facade feature `esp-pie` → `delegate!(… => EspPie)` for those kernels under the cfg above; `backend_for` returns `"esp-pie"`.
 - Alignment: PIE 128-bit loads need 16-byte alignment; kernels handle unaligned heads/tails with the scalar for the remainder, or require aligned storage through state constructors (document per kernel; `ArenaStorage` can align to 16 when requested — add `alloc_aligned::<T>(len, align)` to the `Storage` trait with a default implementation; log the API addition). `storage_bytes` of every block that uses `alloc_aligned` includes that padding (deterministic for a 16-byte aligned arena), so M09 test 3 still passes.

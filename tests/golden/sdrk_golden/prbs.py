@@ -5,7 +5,7 @@ The register holds the last ``n`` output bits (bit ``k`` of the state is stage `
 output bit and becomes the new stage 1. The seed is the initial register content (only the low
 ``n`` bits are used) and must be non-zero after masking.
 
-Written from the description of the register in ``crates/proto/sdrk-proto/src/prbs.rs`` (M38 §4)
+Written from the description of the register in ``crates/sdrk-proto/src/prbs.rs`` (M38 §4)
 and the polynomials of M49 §6; it does not run any code of the repository.
 """
 

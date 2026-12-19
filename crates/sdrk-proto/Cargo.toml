@@ -1,0 +1,23 @@
+[package]
+name = "sdrk-proto"
+description = "SDRk protocol logic without signal processing: packets, CRCs and a test framing (heap-free)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# The layer of the crate (R2); `cargo xtask check layers` reads it.
+[package.metadata.sdrk]
+layer = "proto"
+
+[dependencies]
+sdrk-device = { path = "../sdrk-device" }
+bytemuck.workspace = true
+libm.workspace = true
+
+[dev-dependencies]
+sdrk-testkit = { path = "../sdrk-testkit", features = ["std"] }
+
+[lints]
+workspace = true

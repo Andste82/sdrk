@@ -4,7 +4,7 @@ benches/cycles_page.py and benches/cycle_tables.py.
 Usage: python3 -I benches/verify_cycles_page.py [--repo DIR] [--doc] PAGE.html
 
 Reads `benches/results/cycles/*.json`, `benches/limits.json` and the
-VOLK dispatch tables of `xtask/src/bench.rs` of DIR (default: the checkout of this script) and the
+VOLK dispatch tables of `tools/xtask/src/bench.rs` of DIR (default: the checkout of this script) and the
 table of PAGE.html, and compares:
 
 - one block per kernel, sorted by name, its header row the kernel name; in a block the levels in
@@ -183,8 +183,8 @@ def second_map(cyc):
 
 def volk_of(repo):
     """{level: {function: (aligned, unaligned)}} and the VOLK dispatch names, read from the tables
-    of `xtask/src/bench.rs` (the pinned `volk_config` per level)."""
-    path = os.path.join(repo, "xtask", "src", "bench.rs")
+    of `tools/xtask/src/bench.rs` (the pinned `volk_config` per level)."""
+    path = os.path.join(repo, "tools", "xtask", "src", "bench.rs")
     if not os.path.exists(path):
         return {}, []
     with open(path, encoding="utf-8") as fh:

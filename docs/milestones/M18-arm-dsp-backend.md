@@ -33,22 +33,22 @@ These rules apply to every line of code in this repository. They are repeated in
 
 ### R2 — Layers and dependencies
 
-The folder of a crate is its layer. A crate may depend only on crates in **lower** layers (or, for the testkit, on any library layer). `cargo xtask check` enforces this by reading `cargo metadata` and the crate paths.
+The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] layer`). A crate may depend only on crates in **lower** layers (or, for the testkit, on any library layer). `cargo xtask check` enforces this by reading `cargo metadata`.
 
-| Layer (folder) | Crates | May depend on (workspace crates) | `no_std`, no heap |
+| Layer, folder | Crates | May depend on (workspace crates) | `no_std`, no heap |
 | --- | --- | --- | --- |
-| `crates/core` (lowest) | `sdrk-device` | — | yes |
-| `crates/core` | `sdrk-core` | `sdrk-device` | yes |
-| `crates/backends` | `sdrk-backend-*` | `sdrk-core`, `sdrk-device` | yes |
-| `crates/facade` | `sdrk` | core, backends | yes |
-| `crates/blocks` | `sdrk-blocks` | facade, core | yes |
-| `crates/pipeline` | `sdrk-pipeline` | blocks, facade, core | no (std/alloc allowed) |
-| `crates/io` | `sdrk-io` | core (types only) | no |
-| `crates/testing` | `sdrk-testkit` | any library crate above | `no_std` by default; feature `std` adds file I/O and proptest helpers |
-| `bindings/*`, `examples/*`, `targets/*`, `benches/*`, `xtask` | — | anything | no |
+| `device`, `crates/sdrk-device` (lowest) | `sdrk-device` | — | yes |
+| `core`, `crates/sdrk-core` | `sdrk-core` | `sdrk-device` | yes |
+| `backend`, `crates/sdrk-backend-*` | `sdrk-backend-*` | `sdrk-core`, `sdrk-device` | yes |
+| `facade`, `crates/sdrk` | `sdrk` | core, backends | yes |
+| `blocks`, `crates/sdrk-blocks` | `sdrk-blocks` | facade, core | yes |
+| `pipeline`, `crates/sdrk-pipeline` | `sdrk-pipeline` | blocks, facade, core | no (std/alloc allowed) |
+| `io`, `crates/sdrk-io` | `sdrk-io` | core (types only) | no |
+| `testing`, `crates/sdrk-testkit` | `sdrk-testkit` | any library crate above | `no_std` by default; feature `std` adds file I/O and proptest helpers |
+| `app`: `crates/sdrk-wasm`, `examples/*`, `targets/*`, `benches/*`, `tools/xtask` | — | anything | no |
 
 Additional rules:
-- Within `crates/core` the rank is by crate name: `sdrk-device` (rank 0) < `sdrk-core` (rank 1); `sdrk-core → sdrk-device` is allowed, the reverse is not. All other layers are one rank per folder.
+- The layer `device` is below the layer `core`: `sdrk-core → sdrk-device` is allowed, the reverse is not. Every other layer is one rank of the table.
 - Backends never depend on each other. Only the facade `sdrk` knows the backends.
 - Only `sdrk-testkit` and test code use the `reference` feature of `sdrk-core`.
 - External crates allowed in heap-free crates: `num-complex` (default-features = false, features = ["bytemuck"]), `libm`, `bytemuck`, `heapless`, `fearless_simd` (backends only). Anything else needs a line in `docs/decisions-log.md` and must pass `cargo deny`.
@@ -125,7 +125,7 @@ Additional rules:
 4. Rust tests load cases with `sdrk_testkit::golden::load("<kernel>", "<case>")` (feature `std`). Tolerances live in the case JSON, not in Rust code.
 5. Signal metric used everywhere: `SNR_dB = 10·log10( Σ|ref|² / Σ|ref − out|² )` over samples `skip..len` (`skip` stored per case; `+∞` when the error is zero). Bit-exact comparisons use `==` on raw bits. Tolerance classes (M04): `bit_exact`, `tolerance` (minimum SNR), `max_abs_err` (largest absolute error, optionally only where the reference is above a level).
 6. Each case (JSON + all its `.bin` arrays) stays at or below 512 KiB; all vectors together at or below 32 MiB. Prefer N ≤ 4096 samples; use longer inputs only when the kernel needs them (long filters, decimation).
-7. Tests that use `sdrk-testkit` live in integration tests (`<crate>/tests/*.rs`) or in `crates/testing/sdrk-testkit/tests/`, never in `#[cfg(test)]` unit modules of a crate the testkit itself depends on (a dev-dependency cycle would compile two copies of that crate and produce confusing trait errors).
+7. Tests that use `sdrk-testkit` live in integration tests (`<crate>/tests/*.rs`) or in `crates/sdrk-testkit/tests/`, never in `#[cfg(test)]` unit modules of a crate the testkit itself depends on (a dev-dependency cycle would compile two copies of that crate and produce confusing trait errors).
 
 ### R9 — Definition of done (every milestone)
 
@@ -151,7 +151,7 @@ Before writing kernels, prove the toolchain and the emulator with a 20-line targ
 
 ### 1. Crate, toolchain and unsafe policy
 
-- `crates/backends/sdrk-backend-arm-dsp`, `#![no_std]`, depends on `sdrk-core`. Compiled only when the DSP instructions exist: `#[cfg(all(target_arch = "arm", <dsp condition>))]`; on every other target the crate is empty (hosts, M0, RISC-V, … keep building). `<dsp condition>`: use `target_feature = "dsp"` if the pinned stable rustc exposes it for `thumbv7em-none-eabihf` and `thumbv8m.main-none-eabihf` (verify); otherwise the `RUSTFLAGS` cfg `sdrk_arm_dsp` (a cfg, **not** a cargo feature, for the reason given in M13 and M17), set by the `.cargo/config.toml` of the M4/M7/M33 targets and by `xtask bare-metal` for this crate, so that the assembly is also assembled in the bare-metal CI step. Declare the cfg in the workspace lints (`unexpected_cfgs`).
+- `crates/sdrk-backend-arm-dsp`, `#![no_std]`, depends on `sdrk-core`. Compiled only when the DSP instructions exist: `#[cfg(all(target_arch = "arm", <dsp condition>))]`; on every other target the crate is empty (hosts, M0, RISC-V, … keep building). `<dsp condition>`: use `target_feature = "dsp"` if the pinned stable rustc exposes it for `thumbv7em-none-eabihf` and `thumbv8m.main-none-eabihf` (verify); otherwise the `RUSTFLAGS` cfg `sdrk_arm_dsp` (a cfg, **not** a cargo feature, for the reason given in M13 and M17), set by the `.cargo/config.toml` of the M4/M7/M33 targets and by `xtask bare-metal` for this crate, so that the assembly is also assembled in the bare-metal CI step. Declare the cfg in the workspace lints (`unexpected_cfgs`).
 - `core::arch::arm` DSP intrinsics are not stable (verify and log; if they are, they may replace assembly where they generate the same instructions). Every kernel loop is therefore a **whole function in `global_asm!`** with the AAPCS (`.syntax unified`, `.thumb`, `push {r4-r11, lr}` / `pop`, stack kept 8-byte aligned; the compiler reserves `r7`/`r9` for itself in `asm!` operands, which whole functions avoid), called from a safe wrapper that validates lengths and arguments. Inner-loop labels: `.Lsdrk_armdsp_<kernel>_inner`.
 - `unsafe` policy as in M13 (`#[allow(unsafe_code)]` only in the module declaring and calling the asm functions, `// SAFETY:` on every block, `#![deny(clippy::undocumented_unsafe_blocks)]`). The wrapper guarantees valid pointers/lengths and non-aliasing input/output (`&`/`&mut`).
 - **Alignment:** `CQ15` slices are only 2-byte aligned. Use single-word `LDR`/`STR` (allowed unaligned on M4/M7/M33 unless the core traps unaligned access, which this crate requires to be off — set `UNALIGN_TRP = 0`, check in the M7/M33 start-up code); `LDM`/`LDRD`/`STM`/`STRD` fault on unaligned addresses regardless, so they are used only after the wrapper has proven 4-byte alignment (otherwise a single-word loop). The stress cases of §4 include slices offset by one sample.
@@ -203,7 +203,7 @@ Machine and CPU names are the expected ones for QEMU 8.2; check them with `qemu-
 | --- | --- | --- |
 | `build_m4_qemu` (`tree.yml`) | every pull request | additionally `xtask emu --target qemu-cortex-m4 --features arm-dsp` (quick) |
 | `test_emu` (`tree.yml`) | nightly | additionally M7 and M33 targets with `arm-dsp` (quick) and the M4 target with `--full` |
-| `count-arm-dsp` | PRs touching `crates/backends/sdrk-backend-arm-dsp` or `sdrk-core`; nightly always | `cargo xtask count --platform cortex-m4` with the CMSIS comparison |
+| `count-arm-dsp` | PRs touching `crates/sdrk-backend-arm-dsp` or `sdrk-core`; nightly always | `cargo xtask count --platform cortex-m4` with the CMSIS comparison |
 
 Install in CI and devcontainer: `gcc-arm-none-eabi`, `libnewlib-arm-none-eabi` (the devcontainer already has the compiler), the QEMU packages of M15. `xtask bare-metal` now also builds this crate for `thumbv7em-none-eabihf` (it is a heap-free crate; with the cfg of §1 the assembly is assembled).
 

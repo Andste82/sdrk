@@ -1,0 +1,78 @@
+//! M25: `preemph_limit` is not accelerated (both recursions run per sample). Both variants
+//! (`f32` and `Q15`) are counted through the facade, which is the scalar, against our own
+//! scalar as information at every level, including `avx2-runtime`; no library has a peak
+//! limiter of this kind. The committed cycle records of `simd128` compare with the scalar (every
+//! level is measured in cycles since O4, D3306).
+
+#![allow(clippy::expect_used, clippy::indexing_slicing)]
+
+use std::fs;
+
+use serde_json::Value;
+
+const KERNELS: [&str; 2] = ["preemph_limit", "preemph_limit_q15"];
+
+const LEVELS: [&str; 7] = [
+    "sse2",
+    "sse4.2",
+    "avx2",
+    "avx2-runtime",
+    "avx512",
+    "neon",
+    "simd128",
+];
+
+fn bench_file(name: &str) -> Value {
+    let path = xtask::repo_root().join("benches").join(name);
+    let text = fs::read_to_string(&path).expect("read the bench file");
+    serde_json::from_str(&text).expect("parse the bench file")
+}
+
+#[test]
+fn the_limits_file_lists_preemph_limit_as_information_at_every_level() {
+    let limits = bench_file("limits.json");
+    for kernel in KERNELS {
+        for level in LEVELS {
+            let entry = &limits[kernel][level];
+            assert_eq!(entry["status"].as_str(), Some("info"), "{kernel}/{level}");
+            assert!(
+                entry["info_reason"]
+                    .as_str()
+                    .is_some_and(|w| w.contains("not accelerated")),
+                "{kernel}/{level} has no info_reason"
+            );
+        }
+    }
+}
+
+/// The cycle record of `kernel` at `simd128` (`benches/results/cycles/wasm32.json`; `simd128` is
+/// measured in cycles since round O4, D3306).
+fn simd128_record(kernel: &str) -> Value {
+    bench_file("results/cycles/wasm32.json")["levels"]["simd128"]["entries"][kernel].clone()
+}
+
+/// Whether a cycle record holds both models.
+fn simulated(record: &Value) -> bool {
+    ["reference_model", "counter_model"].iter().all(|m| {
+        record[*m]["ours"]["cycles_per_sample"]
+            .as_f64()
+            .is_some_and(|v| v > 0.0)
+            && record[*m]["comparison"]["cycles_per_sample"]
+                .as_f64()
+                .is_some_and(|v| v > 0.0)
+    })
+}
+
+#[test]
+fn the_simd128_records_compare_preemph_limit_with_the_scalar() {
+    for kernel in KERNELS {
+        let record = simd128_record(kernel);
+        assert!(simulated(&record), "simd128/{kernel}: {record}");
+        assert_eq!(
+            record["compared_with"].as_str(),
+            Some("sdrk scalar"),
+            "simd128/{kernel}"
+        );
+        assert_eq!(record["comparison_kind"].as_str(), Some("own_scalar"));
+    }
+}

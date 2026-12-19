@@ -1,4 +1,4 @@
-# Baseline of M44.1, table qam_demod (sdrk_testkit::baseline): <case> <level> <bytes> <FNV-1a 64>
+# Baseline of M44.1, table qam_demod (sdrk_suite::baseline): <case> <level> <bytes> <FNV-1a 64>
 link3_qam64_sps4_offset0.04 scalar 144000 d0480b18dccddf28
 link3_qam64_sps4_offset0.04 avx2 144000 7825af1a9c50cd49
 link3_qam64_sps4_offset0.04 avx512 144000 7825af1a9c50cd49

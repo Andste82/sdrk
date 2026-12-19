@@ -1,4 +1,4 @@
-# Baseline of M44.2, table qam_soft_bits (sdrk_testkit::baseline): <case> <level> <bytes> <FNV-1a 64>; level all: the kernels are bit-exact on every level
+# Baseline of M44.2, table qam_soft_bits (sdrk_suite::baseline): <case> <level> <bytes> <FNV-1a 64>; level all: the kernels are bit-exact on every level
 qam16_scale0 all 143968 4293d006f55a977b
 qam16_scale1 all 143968 ef9c5c054dd0b6c7
 qam16_scale2 all 143968 79228312754ba99f

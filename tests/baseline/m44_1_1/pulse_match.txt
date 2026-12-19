@@ -1,4 +1,4 @@
-# Baseline of M44.1.1, table pulse_match (sdrk_testkit::baseline): <case> <level> <bytes> <FNV-1a 64>
+# Baseline of M44.1.1, table pulse_match (sdrk_suite::baseline): <case> <level> <bytes> <FNV-1a 64>
 kernels0_qam16_sps4_taps11 scalar 96000 c9fe5ff7c217dcaf
 kernels0_qam16_sps4_taps11 avx2 96000 73a538d321263842
 kernels0_qam16_sps4_taps11 avx512 96000 73a538d321263842

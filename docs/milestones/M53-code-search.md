@@ -62,7 +62,7 @@ These rules apply to every line of code in this repository. They are repeated in
 
 ### R2 — Layers and dependencies
 
-The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] layer`). A crate may depend only on crates in **lower** layers (or, for the testkit, on any library layer). `cargo xtask check` enforces this by reading `cargo metadata`.
+The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] layer`). A crate may depend only on crates in **lower** layers (or, for the suite, on any library layer but the pipeline and the files crate). `cargo xtask check` enforces this by reading `cargo metadata`.
 
 | Layer, folder | Crates | May depend on (workspace crates) | `no_std`, no heap |
 | --- | --- | --- | --- |
@@ -74,14 +74,16 @@ The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] la
 | `blocks`, `crates/sdrk-blocks` | `sdrk-blocks` | kernels, core, proto | yes |
 | `pipeline`, `crates/sdrk-pipeline` | `sdrk-pipeline` | blocks, proto, kernels, core | no (std/alloc allowed) |
 | `io-impl`, `crates/sdrk-io-files` | `sdrk-io-files` | `sdrk-io` | no |
-| `testing`, `crates/sdrk-testkit` | `sdrk-testkit` | any library crate above | `no_std` by default; feature `std` adds file I/O and proptest helpers |
+| `testkit`, `crates/sdrk-testkit` | `sdrk-testkit` | `sdrk-io`, `sdrk-core`, `sdrk-proto` | `no_std` by default; feature `std` adds file I/O |
+| `io-virtual`, `crates/sdrk-io-virtual` | `sdrk-io-virtual` | `sdrk-testkit`, `sdrk-core`, `sdrk-io` | `no_std` by default; feature `std` adds the `Loopback` |
+| `suite`, `tests/suite` | `sdrk-suite` | any library crate above but `sdrk-pipeline` and `sdrk-io-files` | `no_std` by default; feature `std` adds file I/O |
 | `app`: `crates/sdrk-js`, `examples/*`, `targets/*`, `benches/*`, `tools/xtask` | — | anything | no |
 
 Additional rules:
 - The layer `io` is below the layer `core`: `sdrk-core → sdrk-io` is allowed, the reverse is not. Every other layer is one rank of the table.
 - Backends never depend on each other. Only `sdrk-kernels` knows the backends.
 - `sdrk-proto` (from M37 on) holds protocol logic without signal processing (bit and byte framing, checksums, packet types); it depends on `sdrk-io` only, and nothing below `sdrk-blocks` depends on it.
-- Only `sdrk-testkit` and test code use the `reference` feature of `sdrk-core`.
+- Only `sdrk-suite` and test code use the `reference` feature of `sdrk-core`.
 - External crates allowed in heap-free crates: `num-complex` (default-features = false, features = ["bytemuck"]), `libm`, `bytemuck`, `heapless`, `fearless_simd` (backends only). Anything else needs a line in `docs/decisions-log.md` and must pass `cargo deny`.
 
 ### R3 — `no_std` and no heap (applies to every crate marked "yes" above)
@@ -156,13 +158,13 @@ Additional rules:
 4. Rust tests load cases with `sdrk_testkit::golden::load("<kernel>", "<case>")` (feature `std`). Tolerances live in the case JSON, not in Rust code.
 5. Signal metric used everywhere: `SNR_dB = 10·log10( Σ|ref|² / Σ|ref − out|² )` over samples `skip..len` (`skip` stored per case; `+∞` when the error is zero). Bit-exact comparisons use `==` on raw bits. Tolerance classes (M04): `bit_exact`, `tolerance` (minimum SNR), `max_abs_err` (largest absolute error, optionally only where the reference is above a level).
 6. Each case (JSON + all its `.bin` arrays) stays at or below 512 KiB; all vectors together at or below 32 MiB. Prefer N ≤ 4096 samples; use longer inputs only when the kernel needs them (long filters, decimation).
-7. Tests that use `sdrk-testkit` live in integration tests (`<crate>/tests/*.rs`) or in `crates/sdrk-testkit/tests/`, never in `#[cfg(test)]` unit modules of a crate the testkit itself depends on (a dev-dependency cycle would compile two copies of that crate and produce confusing trait errors).
+7. Tests that use `sdrk-testkit` live in integration tests (`<crate>/tests/*.rs`) or in `tests/suite/tests/`, never in `#[cfg(test)]` unit modules of a crate the testkit itself depends on (a dev-dependency cycle would compile two copies of that crate and produce confusing trait errors).
 
 ### R9 — Definition of done (every milestone)
 
 - All commands in R1.2 and the milestone's *Acceptance* section pass locally.
 - Every new public item is documented with an example; `docs/` files named in the milestone are updated.
-- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the testkit suite.
+- New kernels have: a reference, a scalar, a facade delegation, golden cases, a block-size-invariance test (if stateful), extreme-input tests (silence, full scale, NaN/∞ for f32 inputs) and an entry in the suite (`sdrk-suite`).
 - `CHANGELOG.md` has an entry under "Unreleased" for every user-visible change.
 - `docs/decisions-log.md` lists every judgement call made during the milestone.
 
@@ -372,14 +374,14 @@ Each SIMD entry is compared with its `_scalar` entry (D321) on every level. Reco
 
 Seeds 730 … 739.
 
-1. Golden cases of §4 through the facade, `Scalar`, `Reference` and every SIMD level of the build (`sdrk-testkit/tests/golden_m53.rs`): grid within 90 dB, exact indices, statistics within tolerance.
+1. Golden cases of §4 through the facade, `Scalar`, `Reference` and every SIMD level of the build (`tests/suite/tests/golden_m53.rs`): grid within 90 dB, exact indices, statistics within tolerance.
 2. Unit tests (`sdrk-core/tests/kernels_m53.rs`):
    - **Construction:** the `new` rules (`samples_per_chip` 0, `L > 32768`, `D = 0`, `step_bins = 0`, `(D − 1)·step_bins ≥ K`, bad `fs`, non-finite `f_center`, a `Code::Complex` with a non-finite chip or zero energy, wrong storage lengths, an FFT plan of another size). `K` is the smallest power of two ≥ `max(2L, 16)` for `L` = 1, 7, 8, 1022, 1023 and 32768.
    - **Peak position:** a clean code at `τ = 0` and 0 Hz peaks at (centre bin, 0) with the value `a² · E_c²` for amplitude `a`. A delay of the input by `s` samples moves `τ*` to `s mod L` with the same peak value, for every `s` in `0 … L − 1` at `L = 127` and for `s` = `L/4`, `L/2`, `3L/4` and `L − 1` at `L = 1023` (the lags where the old single block failed). A Doppler of one step moves `d*` by one.
    - **Bin shift and wipe-off:** the bin shift equals the explicit time-domain wipe-off within 90 dB, for `m_d` of both signs and across the wrap of `X`. With `f_center = 0` no product runs: the spectrum `X` equals the `Scalar` `fft` of the raw dwell bit for bit. With `f_center ≠ 0` the wipe-off runs.
    - **Dwells and modes:** `reset` clears the grid, the dwell count and `P_in`. Two dwells accumulate: the grid doubles for a static signal and `P_in` is averaged. The grid-less mode equals the grid mode bit for bit for one dwell (every result field) and restarts at every call.
    - **Edge rules:** `LengthMismatch` on a wrong dwell length. The tie rule: two equal cells give the lower `d`, then the lower `τ`. A `Code::Complex` of `(±1, 0)` chips gives the binary result within the tolerance for finite input.
-3. Statistic behaviour (`sdrk-testkit/tests/code_search_m53.rs`, seed 733; noise from the testkit channel model `Awgn`, used only statistically):
+3. Statistic behaviour (`tests/suite/tests/code_search_m53.rs`, seed 733; noise from the testkit channel model `Awgn`, used only statistically):
    - Over 200 noise-only searches, the cell statistic `2·v / (E_c · P_in)` exceeds the χ² threshold with `2·dwells` degrees of freedom for a per-cell false-alarm probability of 10⁻² at a rate within a factor of 2 of 10⁻², for 1 and 4 dwells.
    - With a signal at −20 dB chip SNR, Γ after 8 dwells exceeds the threshold of a search false-alarm probability of 10⁻² (the χ² threshold for `D·L` cells treated as independent) in most of 50 searches (the rate to be confirmed in this milestone and recorded).
    - This is a small ROC sanity check; full ROC tooling is a later testkit milestone.
@@ -405,7 +407,7 @@ Seeds 730 … 739.
 
 - The R1.2 commands.
 - `python tests/golden/generate.py --check`.
-- `cargo test -p sdrk-core --all-features`, `cargo test -p sdrk-kernels --all-features`, `cargo test -p sdrk-kernels-simd --all-features`, `cargo test -p sdrk-testkit --features std`, `cargo test -p sdrk-blocks --all-features` and `cargo test -p sdrk-pipeline --all-features`.
+- `cargo test -p sdrk-core --all-features`, `cargo test -p sdrk-kernels --all-features`, `cargo test -p sdrk-kernels-simd --all-features`, `cargo test -p sdrk-suite --features std`, `cargo test -p sdrk-blocks --all-features` and `cargo test -p sdrk-pipeline --all-features`.
 - `cargo xtask schema --check`.
 - `cargo xtask count --platform wasm32`: the `simd128` instructions of the entries of §5 and `code_search_block`.
 - `cargo measure`: the same entries and their `_scalar` entries, on every level with a core model.

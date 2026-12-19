@@ -1,4 +1,4 @@
-# Baseline of M44.1, table qam_loop (sdrk_testkit::baseline): <case> <level> <bytes> <FNV-1a 64>
+# Baseline of M44.1, table qam_loop (sdrk_suite::baseline): <case> <level> <bytes> <FNV-1a 64>
 # Recorded again in M44.2 from the flows with the scrambler (the maintainer's decision on I44.2-7, D1540).
 # The soft bits recorded again in M44.3 from the receiver flow with the agc at reference_db -3 (the maintainer's decision on I44.3-3, D2423, D2426).
 tx_cs16 scalar 17232000 f72ccd81259e5624

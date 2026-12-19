@@ -1,7 +1,7 @@
 # Embedded test targets
 
 Each directory is a small Cargo project of its own (outside the main workspace) that runs the
-`sdrk-testkit` suite bare-metal in an emulator:
+`sdrk-suite` bare-metal in an emulator:
 
 | Directory | Tier | Emulator |
 | --- | --- | --- |

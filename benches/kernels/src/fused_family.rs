@@ -43,13 +43,13 @@
 
 use std::hint::black_box;
 
+use sdrk_core::Reference;
 use sdrk_kernels::kernels::decim::FirDecimState;
 use sdrk_kernels::kernels::demod::{DeemphasisState, QuadDemodState};
 use sdrk_kernels::kernels::fused::{Ddc, Duc, FmDemod};
 use sdrk_kernels::kernels::interp::FirInterpState;
 use sdrk_kernels::kernels::mix::Nco;
 use sdrk_kernels::{C32, CQ15, ComplexSample, Q15, Rate, Scalar, Sdrk};
-use sdrk_core::Reference;
 
 use cref_sys::cmsis_dsp;
 

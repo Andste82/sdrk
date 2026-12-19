@@ -52,10 +52,10 @@ use cref_sys::{GR_FASTNOISE_POOL, GrFastnoiseSourceC, GrFastnoiseSourceF, Liquid
 use rand::SeedableRng;
 use rand::rngs::SmallRng;
 use rand_distr::{Distribution, StandardNormal};
-use sdrk_kernels::kernels::noise::{GaussNoise, GaussNoiseState};
-use sdrk_kernels::{C32, Q15, Rate, Sample, Scalar, Sdrk};
 use sdrk_blocks::{ArenaStorage, Block, NoiseBlock, NoiseConfig};
 use sdrk_core::Reference;
+use sdrk_kernels::kernels::noise::{GaussNoise, GaussNoiseState};
+use sdrk_kernels::{C32, Q15, Rate, Sample, Scalar, Sdrk};
 
 use super::{Aligned, Impl, Kernel, Layout, Pcg32, c32s, f32s, snr_db};
 

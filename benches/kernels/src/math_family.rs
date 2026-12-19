@@ -30,9 +30,9 @@ use std::hint::black_box;
 
 use cref_sys::cmsis_dsp::{self, add_f32, add_q15, cmplx_mult_cmplx_f32, cmplx_mult_cmplx_q15};
 use cref_sys::volk_generic;
+use sdrk_core::RealSample;
 use sdrk_kernels::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
 use sdrk_kernels::{C32, CQ15, ComplexSample, Q15, Scalar, Sdrk};
-use sdrk_core::RealSample;
 use volk_sys::{lv_16sc_t, lv_32fc_t};
 
 use super::{

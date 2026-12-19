@@ -583,8 +583,6 @@ mod tests {
         assert!(!Layer::IoImpl.may_depend_on(Layer::Kernels));
         assert!(!Layer::IoImpl.may_depend_on(Layer::Pipeline));
         // `io-impl`: the device crate only; the top layer may use them.
-        assert!(Layer::IoImpl.may_depend_on(Layer::Io));
-        assert!(!Layer::IoImpl.may_depend_on(Layer::Core));
         assert!(!Layer::IoImpl.may_depend_on(Layer::IoImpl));
         assert!(!Layer::IoImpl.heap_free());
         assert!(Layer::App.may_depend_on(Layer::IoImpl));

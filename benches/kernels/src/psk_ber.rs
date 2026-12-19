@@ -19,11 +19,11 @@
 //! the input ends) are not counted.
 
 use cref_sys::GrCostasLoopCc;
-use sdrk_kernels::C32;
 use sdrk_blocks::{
     ArenaStorage, Block, PskDemodBlock, PskDemodConfig, PskModBlock, PskModConfig,
     SymbolMapConstellation,
 };
+use sdrk_kernels::C32;
 
 use super::Pcg32;
 use super::psk_family::GrFront;

@@ -15,9 +15,13 @@ use cref_sys::{
 };
 use rustfft::FftPlanner;
 use rustfft::num_complex::Complex32;
+use sdrk_core::Reference;
+use sdrk_io::{Align, Container, Endian, Layout as DataLayout, SampleFormat, formats};
 use sdrk_kernels::kernels::agc::{Agc, AgcState};
 use sdrk_kernels::kernels::basic::Scale;
-use sdrk_kernels::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadSample, BiquadState};
+use sdrk_kernels::kernels::biquad::{
+    Biquad, BiquadReal, BiquadRealState, BiquadSample, BiquadState,
+};
 use sdrk_kernels::kernels::convert::{Convert, ConvertOut, ConvertOutReal, ConvertReal};
 use sdrk_kernels::kernels::decim::{
     FirDecimState, FirDecimate, Resample, ResampleReal, ResampleRealState, ResampleState,
@@ -38,8 +42,6 @@ use sdrk_kernels::kernels::preemph_limit::{PreemphLimit, PreemphLimitState};
 use sdrk_kernels::kernels::spectrum::{Mag, MagSq, PowerDb, Window};
 use sdrk_kernels::kernels::squelch::{Squelch, SquelchState};
 use sdrk_kernels::{C32, CQ15, ComplexSample, Q15, Rate, Scalar, Sdrk};
-use sdrk_core::Reference;
-use sdrk_io::{Align, Container, Endian, Layout as DataLayout, SampleFormat, formats};
 use volk_sys::{lv_16sc_t, lv_32fc_t};
 
 mod am_family;

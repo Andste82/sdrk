@@ -28,11 +28,11 @@
 use std::hint::black_box;
 
 use cref_sys::{FftfiltBuild, LiquidFftfilt};
+use sdrk_blocks::{ArenaStorage, Block, CorrelateBlock, CorrelateConfig};
+use sdrk_core::Reference;
 use sdrk_kernels::kernels::fft::FftPlan;
 use sdrk_kernels::kernels::xcorr::{XcorrFft, XcorrFftState};
 use sdrk_kernels::{C32, Scalar, Sdrk};
-use sdrk_blocks::{ArenaStorage, Block, CorrelateBlock, CorrelateConfig};
-use sdrk_core::Reference;
 
 use super::{Aligned, Impl, Kernel, Layout, Pcg32, c32_pairs, c32s, noise_c32, snr_db};
 

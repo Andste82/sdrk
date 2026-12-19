@@ -152,9 +152,6 @@ use cref_sys::{
 };
 
 use super::psk_family::GrFront;
-use sdrk_kernels::kernels::costas::{Costas, CostasConstellation, CostasState};
-use sdrk_kernels::kernels::equalize::{EqConstellation, EqParams, Equalize, EqualizeState};
-use sdrk_kernels::{C32, Rate, Scalar, Sdrk};
 use sdrk_blocks::{
     ArenaStorage, Block, FrameDecodeBlock, FrameDecodeConfig, FrameEncodeConfig, FrameRotations,
     IqOffsetBlock, IqOffsetConfig, IqPart, Packet, PacketFlags, PskModBlock, PskModConfig,
@@ -166,6 +163,9 @@ use sdrk_blocks::{
 };
 use sdrk_core::Reference;
 use sdrk_core::kernels::constellation::{Qam, QamSoftBits};
+use sdrk_kernels::kernels::costas::{Costas, CostasConstellation, CostasState};
+use sdrk_kernels::kernels::equalize::{EqConstellation, EqParams, Equalize, EqualizeState};
+use sdrk_kernels::{C32, Rate, Scalar, Sdrk};
 use sdrk_proto::frame::{self, Whitening};
 
 use super::{Aligned, Impl, Kernel, Layout, Pcg32, c32_pairs, c32_pairs_ref, c32s, snr_db};

@@ -28,11 +28,11 @@
 use std::hint::black_box;
 
 use cref_sys::{GrCostasLoopCc, GrFirFilterCcf, GrSymbolSyncCc, gr_constellation_decoder_qpsk};
-use sdrk_kernels::C32;
 use sdrk_blocks::{
     ArenaStorage, Block, PskDemodBlock, PskDemodConfig, PskModBlock, PskModConfig,
     SymbolMapConstellation,
 };
+use sdrk_kernels::C32;
 
 use super::qam_family::{BLOCK_SPS, block_rate, leaked_arena};
 use super::{Impl, Kernel, Layout, Pcg32, c32_pairs_ref};

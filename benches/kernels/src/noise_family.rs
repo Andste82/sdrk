@@ -24,10 +24,10 @@
 
 use std::hint::black_box;
 
+use sdrk_core::Reference;
 use sdrk_kernels::kernels::auto_notch::{AutoNotch, AutoNotchState};
 use sdrk_kernels::kernels::noise_blank::{NoiseBlank, NoiseBlankState};
 use sdrk_kernels::{C32, CQ15, ComplexSample, Q15, Rate, Scalar, Sdrk};
-use sdrk_core::Reference;
 
 use super::{Aligned, Impl, Kernel, Layout, Pcg32, c32s, cq15s, f32s, snr_db};
 

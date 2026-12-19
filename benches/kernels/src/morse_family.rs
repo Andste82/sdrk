@@ -19,11 +19,11 @@
 
 use std::hint::black_box;
 
-use sdrk_kernels::Rate;
 use sdrk_blocks::{
     ArenaStorage, Block, MorseDecodeBlock, MorseDecodeConfig, MorseEncodeBlock, MorseEncodeConfig,
     Packet, PacketFlags,
 };
+use sdrk_kernels::Rate;
 
 use super::{Impl, Kernel, Layout, Pcg32};
 

@@ -1,8 +1,8 @@
-//! Table-driven tests of the `sdrk-device` public API.
+//! Table-driven tests of the `sdrk-io` public API.
 #![allow(clippy::unwrap_used)]
 
-use sdrk_device::formats;
-use sdrk_device::*;
+use sdrk_io::formats;
+use sdrk_io::*;
 
 fn send_sync<T: Send + Sync>() {}
 

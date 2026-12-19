@@ -15,7 +15,7 @@ use sdrk_blocks::{
     FmDemodBlock, FmDemodConfig, chain,
 };
 use sdrk_core::{CQ15, Q15, Rate};
-use sdrk_device::formats;
+use sdrk_io::formats;
 
 use super::ensure;
 use crate::arena::Arena;

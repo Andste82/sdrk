@@ -4,7 +4,7 @@
 
 use std::collections::BTreeMap;
 
-use sdrk_device::SampleFormat;
+use sdrk_io::SampleFormat;
 use sdrk_pipeline::{
     BuildOptions, FORMAT_NAMES, FormatName, FormatSpec, PipelineSpec, Registry, Report, Settings,
 };
@@ -27,8 +27,8 @@ impl From<sdrk_io_files::Error> for Failure {
     }
 }
 
-impl From<sdrk_device::Error> for Failure {
-    fn from(e: sdrk_device::Error) -> Self {
+impl From<sdrk_io::Error> for Failure {
+    fn from(e: sdrk_io::Error) -> Self {
         Self::Run(e.to_string())
     }
 }

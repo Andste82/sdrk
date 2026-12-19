@@ -469,7 +469,7 @@ fn config_round_trip(
             ),
             ParamKind::Bool { default } => ParamValue::Bool(!default),
             ParamKind::Choice { options, .. } => ParamValue::Choice(options.len() as u16 - 1),
-            ParamKind::Format => ParamValue::Format(sdrk_device::formats::CS16),
+            ParamKind::Format => ParamValue::Format(sdrk_io::formats::CS16),
             _ => unreachable!(),
         });
         set(p.name, sample).unwrap_or_else(|e| panic!("{kind}.{}: {e}", p.name));

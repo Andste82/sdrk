@@ -36,7 +36,7 @@ use std::process::ExitCode;
 
 use sdrk::C32;
 use sdrk_blocks::PortType;
-use sdrk_device::{BlockMeta, Rate, RxStream, SampleIndex, formats};
+use sdrk_io::{BlockMeta, Rate, RxStream, SampleIndex, formats};
 use sdrk_io_files::{RawReader, SigmfReader, WavWriter, sigmf_paths};
 use sdrk_pipeline::{
     BuildOptions, EventKind, InputData, Packet, PacketFlags, Pipeline, PortKind, RateHz, Registry,
@@ -328,7 +328,7 @@ fn drain(
     wav: &mut WavWriter<std::io::BufWriter<File>>,
     stats: &mut Stats,
 ) -> Result<(), Failure> {
-    use sdrk_device::TxStream;
+    use sdrk_io::TxStream;
     loop {
         let mut bytes = Vec::new();
         let n = if scratch.is_stereo {

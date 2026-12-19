@@ -5,7 +5,7 @@
 //! not, so the prediction error, which is the output, keeps the noise and the speech and loses
 //! the tones. The filter follows a tone whose frequency drifts.
 
-use sdrk_device::Ratio;
+use sdrk_io::Ratio;
 
 use crate::error::{Error, Result};
 use crate::timing::{Delay, Timing};

@@ -1,6 +1,6 @@
 //! Demodulation and conditioning kernels: FM discriminator, de-emphasis, DC blocker.
 
-use sdrk_device::Ratio;
+use sdrk_io::Ratio;
 
 use crate::error::{Error, Result};
 use crate::timing::{Delay, Rate, Timing};

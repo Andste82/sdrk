@@ -10,8 +10,8 @@ use core::future::Future;
 use core::pin::pin;
 use core::task::{Context, Poll, Waker};
 
-use sdrk_device::formats;
-use sdrk_device::*;
+use sdrk_io::formats;
+use sdrk_io::*;
 
 fn assert_send<T: Send>() {}
 fn assert_send_sync<T: Send + Sync>() {}

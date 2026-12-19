@@ -533,10 +533,7 @@ fn encoder_rejects_a_payload_above_253_bytes() {
             &mut [0.0; 4],
         )
         .unwrap_err();
-    assert_eq!(
-        sdrk_device::SdrkError::kind(&e),
-        sdrk_device::ErrorKind::OutOfRange
-    );
+    assert_eq!(sdrk_io::SdrkError::kind(&e), sdrk_io::ErrorKind::OutOfRange);
 }
 
 #[test]

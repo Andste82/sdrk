@@ -8,7 +8,7 @@
 )]
 
 use sdrk_core::{C32, CQ15, Q15};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 use sdrk_testkit::golden::{self, Array, GoldenError, RefUnit, Tolerance};
 use std::fs;
 use std::path::PathBuf;

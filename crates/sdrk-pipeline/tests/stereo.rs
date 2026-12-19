@@ -28,7 +28,7 @@ use sdrk_blocks::{
     Block, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig, FmStereoDemodBlock,
     FmStereoDemodConfig,
 };
-use sdrk_device::formats;
+use sdrk_io::formats;
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Pipeline, Registry, VecStorage};
 use sdrk_testkit::e2e_stereo::{StereoSignal, StereoSource};
 use sdrk_testkit::meters::MultitoneAccumulator;

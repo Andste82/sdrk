@@ -2,7 +2,7 @@
 
 use std::io::{ErrorKind as IoErrorKind, Read, Write};
 
-use sdrk_device::{
+use sdrk_io::{
     BlockFlags, BlockMeta, Rate, RxStream, SampleFormat, SampleIndex, TimeAnchor, TxStream,
 };
 
@@ -45,7 +45,7 @@ pub(crate) fn read_full<R: Read>(reader: &mut R, buf: &mut [u8]) -> Result<usize
 /// [`RawReader::with_anchor`], if any.
 ///
 /// ```
-/// use sdrk_device::{formats, Rate, RxStream, SampleIndex};
+/// use sdrk_io::{formats, Rate, RxStream, SampleIndex};
 /// use sdrk_io_files::RawReader;
 /// let data = [1u8, 2, 3, 4, 5, 6];
 /// let mut r = RawReader::new(&data[..], formats::CU8, Rate::hz(1000)?, SampleIndex(100), 2)?;
@@ -134,7 +134,7 @@ impl<R: Read> RxStream for RawReader<R> {
         let want = buf.len().min(self.chunk_bytes);
         let want = want - want % self.granule_bytes;
         if want == 0 {
-            return Err(Error::Device(sdrk_device::Error::BufferTooSmall {
+            return Err(Error::Device(sdrk_io::Error::BufferTooSmall {
                 needed: self.granule_bytes,
                 got: buf.len(),
             }));
@@ -208,7 +208,7 @@ impl FlagCounts {
 /// Writes raw samples to any writer. Timing is ignored; the flags of the blocks are counted.
 ///
 /// ```
-/// use sdrk_device::{formats, BlockFlags, BlockMeta, Rate, TxStream};
+/// use sdrk_io::{formats, BlockFlags, BlockMeta, Rate, TxStream};
 /// use sdrk_io_files::RawWriter;
 /// let mut w = RawWriter::new(Vec::new(), formats::CS8, Rate::hz(1000)?);
 /// let meta = BlockMeta { flags: BlockFlags::BURST_START, ..BlockMeta::default() };

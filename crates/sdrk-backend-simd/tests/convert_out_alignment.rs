@@ -10,7 +10,7 @@ use common::Rng;
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::convert::ConvertOut;
 use sdrk_core::{C32, Scalar};
-use sdrk_device::formats;
+use sdrk_io::formats;
 
 #[test]
 fn convert_out_at_every_input_and_output_offset() {

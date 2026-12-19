@@ -1,6 +1,6 @@
-# Device API (`sdrk-device`)
+# Device API (`sdrk-io`)
 
-`sdrk-device` is the lowest crate of SDRk. It is `no_std`, heap-free and has no dependencies. Drivers depend only on this crate; the drivers of this repository are `crates/sdrk-rtlsdr` and `crates/sdrk-hackrf` ([Drivers](#drivers)). It defines the shared error classification, raw sample formats, exact time types, the synchronous and asynchronous RX/TX stream traits and the optional control capabilities. The conformance checks that drivers run against these traits are in `sdrk-testkit` (see [Conformance checks](#conformance-checks)); sample conversion (`convert`, `view_cq15`, `view_c32`) is in `sdrk-core` since M05, see `docs/kernels.md`.
+`sdrk-io` is the lowest crate of SDRk. It is `no_std`, heap-free and has no dependencies. Drivers depend only on this crate; the drivers of this repository are `crates/sdrk-rtlsdr` and `crates/sdrk-hackrf` ([Drivers](#drivers)). It defines the shared error classification, raw sample formats, exact time types, the synchronous and asynchronous RX/TX stream traits and the optional control capabilities. The conformance checks that drivers run against these traits are in `sdrk-testkit` (see [Conformance checks](#conformance-checks)); sample conversion (`convert`, `view_cq15`, `view_c32`) is in `sdrk-core` since M05, see `docs/kernels.md`.
 
 ## Errors
 
@@ -141,7 +141,7 @@ The device API was checked against the SoapySDR `Device.hpp` and `Constants.h` (
 
 ## Drivers
 
-The drivers `sdrk-rtlsdr` and `sdrk-hackrf` (D1708) implement these traits for real hardware. They need `std` and USB access and depend on `sdrk-device` alone.
+The drivers `sdrk-rtlsdr` and `sdrk-hackrf` (D1708) implement these traits for real hardware. They need `std` and USB access and depend on `sdrk-io` alone.
 
 | Crate | Device | USB driver | Traits | Own methods |
 | --- | --- | --- | --- | --- |

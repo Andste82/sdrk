@@ -25,7 +25,7 @@
 
 mod common;
 
-use sdrk_device::formats;
+use sdrk_io::formats;
 use sdrk_pipeline::{
     DropPolicy, Error, FORMAT_NAMES, FormatName, FormatSpec, PipelineSpec, Precision, RateHz,
     is_valid_name,

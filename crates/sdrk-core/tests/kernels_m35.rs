@@ -12,7 +12,7 @@
 
 use sdrk_core::kernels::modulate::AmMod;
 use sdrk_core::{C32, CQ15, Error, Q15, Reference, Scalar};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 struct Rng(u64);
 

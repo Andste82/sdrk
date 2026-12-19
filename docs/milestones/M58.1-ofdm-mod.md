@@ -54,21 +54,21 @@ The `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] la
 
 | Layer, folder | Crates | May depend on (workspace crates) | `no_std`, no heap |
 | --- | --- | --- | --- |
-| `device`, `crates/sdrk-device` (lowest) | `sdrk-device` | — | yes |
-| `core`, `crates/sdrk-core` | `sdrk-core` | `sdrk-device` | yes |
-| `backend`, `crates/sdrk-backend-*` | `sdrk-backend-*` | `sdrk-core`, `sdrk-device` | yes |
+| `io`, `crates/sdrk-io` (lowest) | `sdrk-io` | — | yes |
+| `core`, `crates/sdrk-core` | `sdrk-core` | `sdrk-io` | yes |
+| `backend`, `crates/sdrk-backend-*` | `sdrk-backend-*` | `sdrk-core`, `sdrk-io` | yes |
 | `facade`, `crates/sdrk` | `sdrk` | core, backends | yes |
-| `proto`, `crates/sdrk-proto` | `sdrk-proto` | `sdrk-device` | yes |
+| `proto`, `crates/sdrk-proto` | `sdrk-proto` | `sdrk-io` | yes |
 | `blocks`, `crates/sdrk-blocks` | `sdrk-blocks` | facade, core, proto | yes |
 | `pipeline`, `crates/sdrk-pipeline` | `sdrk-pipeline` | blocks, proto, facade, core | no (std/alloc allowed) |
-| `io-impl`, `crates/sdrk-io-files` | `sdrk-io-files` | `sdrk-device` | no |
+| `io-impl`, `crates/sdrk-io-files` | `sdrk-io-files` | `sdrk-io` | no |
 | `testing`, `crates/sdrk-testkit` | `sdrk-testkit` | any library crate above | `no_std` by default; feature `std` adds file I/O and proptest helpers |
 | `app`: `crates/sdrk-wasm`, `examples/*`, `targets/*`, `benches/*`, `tools/xtask` | — | anything | no |
 
 Additional rules:
-- The layer `device` is below the layer `core`: `sdrk-core → sdrk-device` is allowed, the reverse is not. Every other layer is one rank of the table.
+- The layer `io` is below the layer `core`: `sdrk-core → sdrk-io` is allowed, the reverse is not. Every other layer is one rank of the table.
 - Backends never depend on each other. Only the facade `sdrk` knows the backends.
-- `sdrk-proto` (from M37 on) holds protocol logic without signal processing (bit and byte framing, checksums, packet types); it depends on `sdrk-device` only, and nothing below `sdrk-blocks` depends on it.
+- `sdrk-proto` (from M37 on) holds protocol logic without signal processing (bit and byte framing, checksums, packet types); it depends on `sdrk-io` only, and nothing below `sdrk-blocks` depends on it.
 - Only `sdrk-testkit` and test code use the `reference` feature of `sdrk-core`.
 - External crates allowed in heap-free crates: `num-complex` (default-features = false, features = ["bytemuck"]), `libm`, `bytemuck`, `heapless`, `fearless_simd` (backends only). Anything else needs a line in `docs/decisions-log.md` and must pass `cargo deny`.
 
@@ -92,7 +92,7 @@ Additional rules:
 
 ### R5 — One error-handling scheme for the whole workspace
 
-1. The lowest crate `sdrk-device` defines the shared classification:
+1. The lowest crate `sdrk-io` defines the shared classification:
    ```rust
    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
    #[non_exhaustive]
@@ -119,7 +119,7 @@ Additional rules:
 3. No reliance on CPU floating-point modes (flush-to-zero, rounding modes). Feedback states are flushed explicitly: `sdrk_core::num::flush_denormal(x)` returns 0.0 when `|x| < 1e-30`.
 4. No hash-map iteration order in any output; use `BTreeMap` or ordered `Vec`s in upper layers.
 5. Fused multiply-add is used only where the numeric contract allows it; the reference and the scalar never use FMA.
-6. Little-endian only: `sdrk-device` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
+6. Little-endian only: `sdrk-io` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.
 
 ### R7 — Numeric conventions (from the plan's Decisions table)
 

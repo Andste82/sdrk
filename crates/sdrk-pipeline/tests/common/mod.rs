@@ -31,7 +31,7 @@ use sdrk::{C32, Rate};
 use sdrk_blocks::{
     Block, ConvertBlock, ConvertConfig, DdcBlock, DdcConfig, FmDemodBlock, FmDemodConfig,
 };
-use sdrk_device::formats;
+use sdrk_io::formats;
 use sdrk_pipeline::{BuildOptions, InputData, Pipeline, Registry, VecStorage};
 use sdrk_testkit::e2e::{
     AUDIO_HZ, CARRIER_OFFSET_HZ, CHUNK, DEVIATION_HZ, IF_RATE_HZ, RX_SIGNAL_AMPLITUDE,

@@ -39,7 +39,7 @@ use sdrk::kernels::spectrum::{Mag, MagSq, PowerDb, Window};
 use sdrk::kernels::squelch::{Squelch, SquelchState};
 use sdrk::{C32, CQ15, ComplexSample, Q15, Rate, Scalar, Sdrk};
 use sdrk_core::Reference;
-use sdrk_device::{Align, Container, Endian, Layout as DataLayout, SampleFormat, formats};
+use sdrk_io::{Align, Container, Endian, Layout as DataLayout, SampleFormat, formats};
 use volk_sys::{lv_16sc_t, lv_32fc_t};
 
 mod am_family;

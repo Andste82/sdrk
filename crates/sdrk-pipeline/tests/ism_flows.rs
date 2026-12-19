@@ -28,7 +28,7 @@
 mod common;
 
 use num_complex::{Complex32, Complex64};
-use sdrk_device::formats;
+use sdrk_io::formats;
 use sdrk_pipeline::{BuildOptions, InputData, Pipeline, PipelineSpec, Registry};
 use sdrk_proto::pulses::{self, Assembler, Header, Modulation, Pair};
 use sdrk_proto::{Packet, PacketFlags};

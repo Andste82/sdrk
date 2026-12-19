@@ -7,7 +7,7 @@ use std::collections::VecDeque;
 
 use sdrk::Delay;
 use sdrk_blocks::ParamValue;
-use sdrk_device::TimeAnchor;
+use sdrk_io::TimeAnchor;
 
 /// Identifies a node of a built pipeline (an index; automatic nodes included).
 ///
@@ -110,7 +110,7 @@ pub enum EventKind {
 ///
 /// ```
 /// use sdrk_pipeline::{BuildOptions, Event, EventKind, InputData, Registry};
-/// use sdrk_device::{BlockMeta, SampleIndex};
+/// use sdrk_io::{BlockMeta, SampleIndex};
 /// let mut p = Registry::standard().build_json(
 ///     r#"{ "sdrk": 1, "name": "t",
 ///          "inputs": { "iq": { "type": "c32", "rate_hz": 1000 } },

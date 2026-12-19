@@ -1,4 +1,4 @@
-//! [`RtlSdr`]: one open dongle with the device traits of `sdrk-device`.
+//! [`RtlSdr`]: one open dongle with the device traits of `sdrk-io`.
 
 use crate::driver::{
     DirectSampling, Driver, DriverError, DriverErrorKind, Radio, TunerKind, UsbInfo,
@@ -8,7 +8,7 @@ use crate::tuner::{
     GAIN_STAGE, PPM_LIMIT, RATE_RANGES, exact_rate, freq_range, gain_range, nearest_gain,
     nearest_hz,
 };
-use sdrk_device::{
+use sdrk_io::{
     Capabilities, Direction, GainControl, Range, Rate, RateControl, SampleFormat, Tuner, formats,
 };
 use std::sync::Arc;
@@ -85,7 +85,7 @@ fn check_rx(dir: Direction, ch: u8) -> Result<(), DriverError> {
 /// least one), so the index stays continuous.
 ///
 /// ```
-/// use sdrk_device::{Direction, RxStream, Tuner};
+/// use sdrk_io::{Direction, RxStream, Tuner};
 /// use sdrk_rtlsdr::fake::{FakeDongle, FakeDriver};
 /// use sdrk_rtlsdr::{Driver, RtlSdr, StreamOptions};
 ///
@@ -492,7 +492,7 @@ impl Drop for RtlSdr {
     }
 }
 
-impl sdrk_device::Device for RtlSdr {
+impl sdrk_io::Device for RtlSdr {
     type Error = DriverError;
 
     fn capabilities(&self) -> &Capabilities {

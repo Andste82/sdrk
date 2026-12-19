@@ -15,7 +15,7 @@
 //! containers pack their values LSB-first. `F32` is stored unscaled.
 
 use num_complex::Complex64;
-use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat};
+use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat};
 
 use crate::suite::Failure;
 
@@ -174,7 +174,7 @@ fn quantize(spec: &Spec, x: f64) -> i64 {
 ///
 /// ```
 /// use num_complex::Complex64;
-/// use sdrk_device::formats;
+/// use sdrk_io::formats;
 /// let mut out = [0u8; 2];
 /// let n = sdrk_testkit::encode::encode(
 ///     &formats::CU8,
@@ -269,7 +269,7 @@ fn encode_inner(
 ///
 /// ```
 /// use num_complex::Complex64;
-/// use sdrk_device::formats;
+/// use sdrk_io::formats;
 /// let mut out = [Complex64::new(0.0, 0.0); 1];
 /// sdrk_testkit::encode::decode_reference(&formats::CS16, &[0, 64, 0, 192], &mut out)?;
 /// assert_eq!(out[0], Complex64::new(0.5, -0.5));

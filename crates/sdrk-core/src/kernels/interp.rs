@@ -1,6 +1,6 @@
 //! Interpolating FIR kernels (transmit side): zero stuffing by `L` followed by a low-pass.
 
-use sdrk_device::Ratio;
+use sdrk_io::Ratio;
 
 use crate::error::Result;
 use crate::kernels::decim::{ResampleRealState, ResampleState};

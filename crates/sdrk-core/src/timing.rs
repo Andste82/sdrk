@@ -1,6 +1,6 @@
 //! Timing declarations of kernels and blocks.
 
-pub use sdrk_device::{Rate, Ratio, SampleIndex};
+pub use sdrk_io::{Rate, Ratio, SampleIndex};
 
 use crate::error::{Error, Result};
 

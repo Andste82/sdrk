@@ -38,7 +38,7 @@ use sdrk_core::kernels::{
     filter::Fir,
     fused::{Ddc, Duc},
 };
-use sdrk_device::formats;
+use sdrk_io::formats;
 use sdrk_testkit::VecStorage;
 
 /// The group delay of the block in input samples as a float.

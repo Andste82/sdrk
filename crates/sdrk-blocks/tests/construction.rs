@@ -49,7 +49,7 @@ use sdrk_blocks::{
     RdsDecodeConfig, RdsDemodBlock, RdsDemodConfig, SnrEstimateBlock, SnrEstimateConfig,
     SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation, SymbolMapVariant,
 };
-use sdrk_device::{SdrkError, formats};
+use sdrk_io::{SdrkError, formats};
 
 type A<'a> = ArenaStorage<'a>;
 
@@ -603,7 +603,7 @@ fn the_error_is_a_storage_error_of_kind_capacity_exceeded() {
     let mut arena = ArenaStorage::new(&mut tiny.0);
     let e = FirBlock::<C32, _>::new(&cfg, r, &mut arena).unwrap_err();
     assert!(matches!(e, Error::Storage { .. }));
-    assert_eq!(e.kind(), sdrk_device::ErrorKind::CapacityExceeded);
+    assert_eq!(e.kind(), sdrk_io::ErrorKind::CapacityExceeded);
 }
 
 /// The limit of a primitive block in bytes: all big data lives in the storage, the structs hold

@@ -7,7 +7,7 @@
 
 use num_complex::Complex64;
 use sdrk_core::Error;
-use sdrk_device::{
+use sdrk_io::{
     BlockFlags, BlockMeta, Rate, RxStream, SampleFormat, SampleIndex, TimeAnchor, TimeSource,
     TxStream, formats,
 };

@@ -98,7 +98,7 @@
     },
     "CustomFormat": {
       "additionalProperties": false,
-      "description": "A custom raw format, mapped to `sdrk_device::SampleFormat`.",
+      "description": "A custom raw format, mapped to `sdrk_io::SampleFormat`.",
       "properties": {
         "align": {
           "$ref": "#/$defs/AlignSpec",
@@ -292,7 +292,7 @@
           "description": "A custom format."
         }
       ],
-      "description": "A raw sample format in the model: a name (`\"cu8\"`) or a [`CustomFormat`].\n\n```\nuse sdrk_pipeline::FormatSpec;\nlet f: FormatSpec = serde_json::from_str(\"\\\"cs16\\\"\")?;\nassert_eq!(f.to_format().unwrap(), sdrk_device::formats::CS16);\n# Ok::<(), serde_json::Error>(())\n```"
+      "description": "A raw sample format in the model: a name (`\"cu8\"`) or a [`CustomFormat`].\n\n```\nuse sdrk_pipeline::FormatSpec;\nlet f: FormatSpec = serde_json::from_str(\"\\\"cs16\\\"\")?;\nassert_eq!(f.to_format().unwrap(), sdrk_io::formats::CS16);\n# Ok::<(), serde_json::Error>(())\n```"
     },
     "FullScaleSpec": {
       "description": "What raw value corresponds to amplitude 1.0.",

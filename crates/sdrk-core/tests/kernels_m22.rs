@@ -16,7 +16,7 @@ use sdrk_core::kernels::biquad::{
 };
 use sdrk_core::num::q14_from_f64;
 use sdrk_core::{C32, CQ15, Delay, Error, Q15, Ratio, Scalar, Timing};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 const IDENTITY_F: [f32; 5] = [1.0, 0.0, 0.0, 0.0, 0.0];
 const IDENTITY_Q: [i16; 5] = [16384, 0, 0, 0, 0];

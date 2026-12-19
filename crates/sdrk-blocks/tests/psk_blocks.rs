@@ -40,7 +40,7 @@ use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::kernels::interp::{FirInterpState, FirInterpolate};
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
-use sdrk_device::Rate;
+use sdrk_io::Rate;
 use sdrk_testkit::{Pcg32, VecStorage};
 
 /// Seed of the chunk-invariance tests of M40 (test 6) and of the random signals of this file.

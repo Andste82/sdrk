@@ -28,7 +28,7 @@ sdrk = { path = "../../crates/sdrk" }
 # roots from it as on every host build with `std` (`sdrk_core::num::sqrt_f32`); the `no_std`
 # form (`libm`) is counted by the embedded suites.
 sdrk-core = { path = "../../crates/sdrk-core", features = ["reference", "std"] }
-sdrk-device = { path = "../../crates/sdrk-device" }
+sdrk-io = { path = "../../crates/sdrk-io" }
 # The halfband taps of the M23 workloads (`halfband_taps`).
 sdrk-blocks = { path = "../../crates/sdrk-blocks" }
 sdrk-backend-simd = { path = "../../crates/sdrk-backend-simd" }

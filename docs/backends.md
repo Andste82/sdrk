@@ -1,6 +1,6 @@
 # Backends
 
-A backend implements kernel traits of `sdrk-core` for the variants it accelerates. The facade `sdrk` picks, per kernel and sample type, the implementation that runs ([kernels.md](kernels.md)); `sdrk::backend_for(kernel, sample_type)` reports its name (`"simd"`, `"scalar"` or `"chained"`). Backends depend only on `sdrk-core` and `sdrk-device`, never on each other.
+A backend implements kernel traits of `sdrk-core` for the variants it accelerates. The facade `sdrk` picks, per kernel and sample type, the implementation that runs ([kernels.md](kernels.md)); `sdrk::backend_for(kernel, sample_type)` reports its name (`"simd"`, `"scalar"` or `"chained"`). Backends depend only on `sdrk-core` and `sdrk-io`, never on each other.
 
 Today there is one backend, `sdrk-backend-simd` (layer `backend`, `no_std`, no heap). The embedded backends come in later milestones.
 
@@ -195,7 +195,7 @@ The cargo feature `relaxed-simd` of `sdrk-backend-simd` (forwarded by the facade
 
 ## How to add a backend
 
-1. A crate `crates/sdrk-backend-<name>` that depends on `sdrk-core` (and `sdrk-device`), `#![no_std]`, implementing the traits for the variants it accelerates with `pub struct <Name>;`.
+1. A crate `crates/sdrk-backend-<name>` that depends on `sdrk-core` (and `sdrk-io`), `#![no_std]`, implementing the traits for the variants it accelerates with `pub struct <Name>;`.
 2. In the facade: `impl BackendName for <Name>` with the name, and the entries of `crates/sdrk/src/delegations.rs` for the accelerated kernels (`=> <Name>`, guarded by `#[cfg(...)]`).
 3. Cases `backend_vs_scalar_*` of the suite apply to the facade, so they exercise the backend automatically; add the platform to `cargo measure` (its profiler and core models) or, without a core model, to `cargo xtask count`, and to the CI matrix.
 4. Unsafe code: only in a separate module per architecture with `#[allow(unsafe_code)]` locally, `// SAFETY:` on every block (enforced by `clippy::undocumented_unsafe_blocks`) and a line in the decisions log.

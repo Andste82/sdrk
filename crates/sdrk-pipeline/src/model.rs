@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 
 use schemars::{JsonSchema, Schema, SchemaGenerator};
 use sdrk::Rate;
-use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
+use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
 use serde::de::{self, Visitor};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::Value;
@@ -320,7 +320,7 @@ pub enum FullScaleSpec {
     Explicit(u32),
 }
 
-/// A custom raw format, mapped to `sdrk_device::SampleFormat`.
+/// A custom raw format, mapped to `sdrk_io::SampleFormat`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CustomFormat {
@@ -347,7 +347,7 @@ pub struct CustomFormat {
 /// ```
 /// use sdrk_pipeline::FormatSpec;
 /// let f: FormatSpec = serde_json::from_str("\"cs16\"")?;
-/// assert_eq!(f.to_format().unwrap(), sdrk_device::formats::CS16);
+/// assert_eq!(f.to_format().unwrap(), sdrk_io::formats::CS16);
 /// # Ok::<(), serde_json::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -434,7 +434,7 @@ impl FormatName {
         })
     }
 
-    /// The format constant of `sdrk-device`.
+    /// The format constant of `sdrk-io`.
     pub fn format(self) -> SampleFormat {
         match self {
             Self::Cu8 => formats::CU8,
@@ -457,7 +457,7 @@ impl FormatSpec {
     /// Maps the model entry to a validated `SampleFormat`.
     ///
     /// # Errors
-    /// The text of the `sdrk-device` error if the custom format is inconsistent.
+    /// The text of the `sdrk-io` error if the custom format is inconsistent.
     pub fn to_format(&self) -> core::result::Result<SampleFormat, String> {
         match self {
             Self::Name(n) => Ok(n.format()),

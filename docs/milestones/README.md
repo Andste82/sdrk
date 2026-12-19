@@ -15,7 +15,7 @@ Up to M25.1 the milestones are strictly sequential: each depends on all previous
 | # | File | Plan phase | Delivers |
 | --- | --- | --- | --- |
 | M00 | [M00-workspace-foundation.md](M00-workspace-foundation.md) | 0 | Workspace, layer folders, `xtask` checks (layers, heap, global state, docs, bare-metal), lints, `cargo deny`, CI on Linux x86_64/arm64 and Windows x86_64, docs skeleton |
-| M01 | [M01-device-foundations.md](M01-device-foundations.md) | 1 | `sdrk-device`: error scheme, `SampleFormat` + device constants, time types, stream traits and block metadata |
+| M01 | [M01-device-foundations.md](M01-device-foundations.md) | 1 | `sdrk-io`: error scheme, `SampleFormat` + device constants, time types, stream traits and block metadata |
 | M02 | [M02-core-foundations.md](M02-core-foundations.md) | 1 | `sdrk-core`: sample types, Q15 arithmetic, timing, kernel pattern, facade `Sdrk`, `delegate!`, example kernel `scale` |
 | M03 | [M03-testkit-foundations.md](M03-testkit-foundations.md) | 1 | `sdrk-testkit`: PCG32, generators, metrics, arena, encode oracle, `VirtualRx`, `no_std` suite and protocol |
 | M04 | [M04-golden-vectors.md](M04-golden-vectors.md) | 1 | Golden-vector pipeline (Python 3.12 + NumPy/SciPy), file format, Q15 model, Rust loader, first cases |

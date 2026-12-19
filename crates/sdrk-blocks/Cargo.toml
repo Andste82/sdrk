@@ -20,7 +20,7 @@ std = ["sdrk/std"]
 [dependencies]
 sdrk = { path = "../sdrk" }
 sdrk-core = { path = "../sdrk-core" }
-sdrk-device = { path = "../sdrk-device" }
+sdrk-io = { path = "../sdrk-io" }
 sdrk-proto = { path = "../sdrk-proto" }
 libm.workspace = true
 bytemuck.workspace = true

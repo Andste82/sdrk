@@ -12,7 +12,7 @@ use sdrk_core::kernels::agc::AgcState;
 use sdrk_core::kernels::demod::DcBlockRealState;
 use sdrk_core::num::isqrt_u64;
 use sdrk_core::{C32, CQ15, Delay, Error, Q15, Rate, Ratio, Timing};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 fn rate() -> Rate {
     Rate::hz(48_000).unwrap()

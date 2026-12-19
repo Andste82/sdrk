@@ -12,7 +12,7 @@ repository.workspace = true
 layer = "io-impl"
 
 [dependencies]
-sdrk-device = { path = "../sdrk-device" }
+sdrk-io = { path = "../sdrk-io" }
 serde_json = "1.0.154"
 
 [dev-dependencies]

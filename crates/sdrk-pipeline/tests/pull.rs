@@ -25,7 +25,7 @@
 
 mod common;
 
-use sdrk_device::{BlockFlags, BlockMeta, SampleIndex};
+use sdrk_io::{BlockFlags, BlockMeta, SampleIndex};
 use sdrk_pipeline::{
     BuildOptions, Error, EventKind, InputData, Pipeline, PullError, PullSource, Registry,
 };

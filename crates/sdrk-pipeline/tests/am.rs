@@ -30,7 +30,7 @@ mod common;
 
 use num_complex::Complex64;
 use sdrk::{C32, Rate};
-use sdrk_device::formats;
+use sdrk_io::formats;
 use sdrk_pipeline::{BuildOptions, InputData, Pipeline, Registry};
 use sdrk_testkit::e2e_am::{
     AM_AUDIO_HZ, AM_CARRIER, AM_INDEX, AM_MAX_LEVEL_ERROR_DB, AM_MIN_SINAD_F32_DB, AM_NOISE_SIGMA,

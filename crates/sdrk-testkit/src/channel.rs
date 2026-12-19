@@ -49,7 +49,7 @@ use std::vec::Vec;
 
 use num_complex::Complex64;
 use sdrk_core::Error;
-use sdrk_device::{
+use sdrk_io::{
     BlockFlags, BlockMeta, Rate, RxStream, SampleFormat, SampleIndex, TimeAnchor, TimeSource,
     TxStream,
 };
@@ -72,11 +72,11 @@ const DRAWS_PER_SAMPLE: u64 = 8;
 /// Parameters of the channel.
 ///
 /// ```
-/// use sdrk_device::{formats, Rate};
+/// use sdrk_io::{formats, Rate};
 /// use sdrk_testkit::channel::LoopbackParams;
 /// let p = LoopbackParams::new(Rate::hz(240_000)?, formats::CS8);
 /// assert_eq!(p.delay_samples, 0.0);
-/// # Ok::<(), sdrk_device::Error>(())
+/// # Ok::<(), sdrk_io::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct LoopbackParams {
@@ -161,7 +161,7 @@ pub struct LoopbackRx {
 /// A loopback channel; see the module documentation for the model.
 ///
 /// ```
-/// use sdrk_device::{formats, BlockMeta, Rate, RxStream, TxStream};
+/// use sdrk_io::{formats, BlockMeta, Rate, RxStream, TxStream};
 /// use sdrk_testkit::channel::{Loopback, LoopbackParams};
 /// let mut p = LoopbackParams::new(Rate::hz(1000)?, formats::CS8);
 /// p.delay_samples = 2.0;

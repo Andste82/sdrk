@@ -8,7 +8,7 @@
     clippy::many_single_char_names
 )]
 
-use sdrk_device::{BlockFlags, BlockMeta, Rate, RxStream, SampleIndex, TxStream, formats};
+use sdrk_io::{BlockFlags, BlockMeta, Rate, RxStream, SampleIndex, TxStream, formats};
 use sdrk_testkit::channel::{Loopback, LoopbackParams, LoopbackRx, LoopbackTx};
 use sdrk_testkit::encode::{decode_reference, encode};
 use sdrk_testkit::r#gen;

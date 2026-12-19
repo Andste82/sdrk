@@ -22,7 +22,7 @@ use sdrk_core::kernels::equalize::{
     EqBlind, EqConstellation, EqMode, EqParams, Equalize, EqualizeState,
 };
 use sdrk_core::{C32, Delay, Error, Ratio, Scalar, Timing};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 /// The seed of the `dot_complex` tests (the M43 seeds of the new kernel, 596 and 597).
 const SEED_DOT: u64 = 596;

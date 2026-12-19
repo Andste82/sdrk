@@ -12,7 +12,7 @@ use common::{Rng, bits};
 use sdrk_backend_simd::Simd;
 use sdrk_core::kernels::convert::{Convert, ConvertReal};
 use sdrk_core::{C32, CQ15, Q15, Scalar};
-use sdrk_device::{Align, Container, Endian, Layout, SampleFormat, formats};
+use sdrk_io::{Align, Container, Endian, Layout, SampleFormat, formats};
 
 /// Bytes before the converted input, so that its start takes every alignment that matters.
 const STARTS: usize = 8;
@@ -150,7 +150,7 @@ fn the_8_bit_formats_with_a_big_endian_tag_take_the_same_path() {
             format.signed(),
             format.layout(),
             format.align(),
-            sdrk_device::Endian::Big,
+            sdrk_io::Endian::Big,
         )
         .unwrap();
         check(&big, &input, "big-endian tag");

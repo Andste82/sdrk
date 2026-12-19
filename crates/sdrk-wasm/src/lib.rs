@@ -26,7 +26,7 @@ pub mod engine;
 use js_sys::{
     Array, BigInt, Float32Array, Function, Int16Array, JSON, Object, Reflect, Uint8Array,
 };
-use sdrk_device::{BlockMeta, ErrorKind, SampleIndex, TimeAnchor};
+use sdrk_io::{BlockMeta, ErrorKind, SampleIndex, TimeAnchor};
 use sdrk_pipeline::{Packet, ParamTime};
 use serde_json::Value;
 use wasm_bindgen::prelude::*;
@@ -184,7 +184,7 @@ fn parse_meta(value: &JsValue) -> Result<Option<(BlockMeta, bool)>, JsValue> {
                 .and_then(|s| engine::time_source_from(&s))
                 .ok_or_else(|| invalid("meta.anchor.source must be device, host, gps or unknown"))?
         } else {
-            sdrk_device::TimeSource::Unknown
+            sdrk_io::TimeSource::Unknown
         };
         meta.anchor = Some(TimeAnchor {
             index: SampleIndex(to_u64(&get(&anchor, "index"), "meta.anchor.index")?),

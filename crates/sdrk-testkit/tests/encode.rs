@@ -15,7 +15,7 @@
 
 use num_complex::Complex64;
 use proptest::prelude::*;
-use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
+use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
 use sdrk_testkit::encode::{decode_reference, encode};
 use sdrk_testkit::rng::Pcg32;
 

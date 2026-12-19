@@ -16,7 +16,7 @@
 use num_complex::Complex64;
 use sdrk::Sdrk;
 use sdrk_core::{C32, CQ15};
-use sdrk_device::formats;
+use sdrk_io::formats;
 use sdrk_testkit::e2e::{
     CHUNK, E2eSample, FmTx, IF_RATE_HZ, Measurement, RxKernels, TxKernels, fm_rx, measure_rx,
     measure_txrx,

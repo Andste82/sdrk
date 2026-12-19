@@ -34,7 +34,7 @@ use sdrk_core::kernels::decim::{FirDecimState, FirDecimate};
 use sdrk_core::kernels::math::Interleave;
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
-use sdrk_device::Rate;
+use sdrk_io::Rate;
 use sdrk_proto::rds::{self, Group, Offset, RdsState, VERSION_B};
 use sdrk_testkit::rds::{RdsReference, TABLE_LEN, carousel_group, data_bit};
 use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};

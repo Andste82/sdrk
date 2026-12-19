@@ -18,7 +18,7 @@
 
 #![allow(clippy::many_single_char_names)]
 
-use sdrk_device::Ratio;
+use sdrk_io::Ratio;
 
 use crate::error::{Error, Result};
 use crate::kernels::check_len;

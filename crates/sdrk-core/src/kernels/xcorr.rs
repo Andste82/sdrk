@@ -24,7 +24,7 @@
 
 use core::marker::PhantomData;
 
-use sdrk_device::Ratio;
+use sdrk_io::Ratio;
 
 use crate::Scalar;
 use crate::error::{Error, Result};

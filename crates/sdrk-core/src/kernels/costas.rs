@@ -17,7 +17,7 @@
 
 use core::f64::consts::TAU;
 
-use sdrk_device::Ratio;
+use sdrk_io::Ratio;
 
 use crate::error::{Error, Result};
 use crate::kernels::constellation::Qam;

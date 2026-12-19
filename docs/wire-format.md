@@ -55,7 +55,7 @@ An event of a kind this version does not know decodes as `WireEventKind::Other` 
 
 **Param ack (6).** `{"node":"tune","name":"frequency_hz","index":100,"late":false}`; the header `start` repeats `index`.
 
-The JSON of events, hello and parameter messages is produced by serde mirror types of the pipeline (`WireEvent`, `WireAnchor`, `WireParamValue`, `Hello`, `WireParamSet`, `WireParamAck`) with `From` conversions; `sdrk-device` and `sdrk-blocks` stay free of `serde`.
+The JSON of events, hello and parameter messages is produced by serde mirror types of the pipeline (`WireEvent`, `WireAnchor`, `WireParamValue`, `Hello`, `WireParamSet`, `WireParamAck`) with `From` conversions; `sdrk-io` and `sdrk-blocks` stay free of `serde`.
 
 ## API
 

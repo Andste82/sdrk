@@ -22,7 +22,7 @@ use sdrk_core::kernels::interp::{
 };
 use sdrk_core::kernels::modulate::{FmMod, FmModState};
 use sdrk_core::{C32, CQ15, Progress, Q15, Rate, Reference, Sample, SampleType};
-use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat};
+use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat};
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 

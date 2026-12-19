@@ -47,7 +47,7 @@
 use fearless_simd::{Simd as SimdToken, prelude::*};
 use sdrk_core::kernels::convert::{ConvertOut, ConvertOutReal};
 use sdrk_core::{C32, CQ15, Q15, Result, Scalar};
-use sdrk_device::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
+use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
 
 use crate::Simd;
 use crate::convert::{Kind, fast_kind};

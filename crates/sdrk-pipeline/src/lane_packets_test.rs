@@ -27,7 +27,7 @@ use sdrk_blocks::{
     Block, BlockDescription, BlockTiming, LaneElem, Lanes, LanesMut, LanesRef, Mutability, Packet,
     PacketFlags, Packets, ParamDesc, ParamKind, ParamValue, PortDesc, PortType, Unit,
 };
-use sdrk_device::{BlockMeta, SampleIndex};
+use sdrk_io::{BlockMeta, SampleIndex};
 use sdrk_testkit::{ChunkPlan, Pcg32};
 use serde_json::{Value, json};
 

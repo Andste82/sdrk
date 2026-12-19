@@ -77,9 +77,9 @@ pub enum FullScale {
 ///   the input data; the host is always little-endian.
 ///
 /// ```
-/// use sdrk_device::formats;
+/// use sdrk_io::formats;
 /// assert_eq!(formats::CS16.bytes_for_samples(1000)?, 4000);
-/// # Ok::<(), sdrk_device::Error>(())
+/// # Ok::<(), sdrk_io::Error>(())
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SampleFormat {
@@ -237,10 +237,10 @@ impl SampleFormat {
     /// result does not fit `usize`.
     ///
     /// ```
-    /// use sdrk_device::formats;
+    /// use sdrk_io::formats;
     /// assert_eq!(formats::PACKED12.bytes_for_samples(1000)?, 3000);
     /// assert!(formats::PACKED10.bytes_for_samples(999).is_err());
-    /// # Ok::<(), sdrk_device::Error>(())
+    /// # Ok::<(), sdrk_io::Error>(())
     /// ```
     pub fn bytes_for_samples(&self, n: usize) -> Result<usize> {
         let values = n
@@ -260,7 +260,7 @@ impl SampleFormat {
     /// Number of whole samples contained in `bytes`.
     ///
     /// ```
-    /// use sdrk_device::formats;
+    /// use sdrk_io::formats;
     /// assert_eq!(formats::CU8.samples_in_bytes(2001), 1000);
     /// ```
     pub fn samples_in_bytes(&self, bytes: usize) -> usize {

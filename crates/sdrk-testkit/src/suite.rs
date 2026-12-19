@@ -106,8 +106,8 @@ impl From<sdrk_blocks::Error> for Failure {
     }
 }
 
-impl From<sdrk_device::Error> for Failure {
-    fn from(e: sdrk_device::Error) -> Self {
+impl From<sdrk_io::Error> for Failure {
+    fn from(e: sdrk_io::Error) -> Self {
         Failure::new("", "device error").detail(format_args!("{e}"))
     }
 }

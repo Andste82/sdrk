@@ -25,7 +25,7 @@ use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::kernels::modulate::{FmMod, FmModState};
 use sdrk_core::kernels::spectrum::{Mag, MagSq};
 use sdrk_core::{C32, CQ15, Q15, Rate, Reference, Scalar};
-use sdrk_device::{SampleFormat, formats};
+use sdrk_io::{SampleFormat, formats};
 
 use super::ensure;
 use super::m05::{random_c32, random_cq15};

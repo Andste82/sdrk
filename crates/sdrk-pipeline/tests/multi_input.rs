@@ -25,7 +25,7 @@ mod common;
 use num_complex::Complex64;
 use sdrk::{C32, Q15};
 use sdrk_blocks::{AddBlock, ArenaStorage, Block};
-use sdrk_device::BlockFlags;
+use sdrk_io::BlockFlags;
 use sdrk_pipeline::{
     BuildOptions, DiagCode, EventKind, InputData, Pipeline, PipelineSpec, PullError, PullSource,
     Registry, split_by_groups,

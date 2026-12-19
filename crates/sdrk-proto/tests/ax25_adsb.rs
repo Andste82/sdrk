@@ -7,7 +7,7 @@
     clippy::panic
 )]
 
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 use sdrk_proto::ax25::{Address, Header, MAX_DIGIPEATERS};
 use sdrk_proto::crc::crc16_x25;
 use sdrk_proto::{Error, Packet, PacketFlags, adsb, hdlc};

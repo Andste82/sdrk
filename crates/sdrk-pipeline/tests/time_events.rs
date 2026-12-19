@@ -27,7 +27,7 @@ mod common;
 
 use sdrk::C32;
 use sdrk_blocks::{Block, DdcBlock, DdcConfig, FrameMeta, ParamValue};
-use sdrk_device::{BlockFlags, BlockMeta, SampleIndex, TimeAnchor, TimeSource};
+use sdrk_io::{BlockFlags, BlockMeta, SampleIndex, TimeAnchor, TimeSource};
 use sdrk_pipeline::{
     BuildOptions, Error, Event, EventKind, InputData, ParamTime, Pipeline, PipelineSpec, Registry,
 };

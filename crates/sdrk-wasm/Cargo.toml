@@ -24,7 +24,7 @@ relaxed-simd = ["sdrk/relaxed-simd"]
 [dependencies]
 sdrk = { path = "../sdrk", features = ["std"] }
 sdrk-blocks = { path = "../sdrk-blocks" }
-sdrk-device = { path = "../sdrk-device" }
+sdrk-io = { path = "../sdrk-io" }
 # Only for the hex form of packets (`sdrk_io_files::packets::{to_hex, from_hex}`), shared with the
 # JSON Lines files.
 sdrk-io-files = { path = "../sdrk-io-files" }

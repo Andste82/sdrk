@@ -13,7 +13,7 @@ use crate::{BlockMeta, Rate, SampleFormat, SdrkError};
 /// An asynchronous receive stream.
 ///
 /// ```
-/// use sdrk_device::{formats, AsyncRxStream, BlockMeta, Error, Rate, SampleFormat};
+/// use sdrk_io::{formats, AsyncRxStream, BlockMeta, Error, Rate, SampleFormat};
 /// struct Silent;
 /// impl AsyncRxStream for Silent {
 ///     type Error = Error;

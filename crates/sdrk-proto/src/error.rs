@@ -1,7 +1,7 @@
 //! Error type of `sdrk-proto`.
 
 use core::fmt;
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 /// Errors of the `sdrk-proto` crate. All variants are allocation-free.
 #[derive(Debug, Clone, PartialEq, Eq)]

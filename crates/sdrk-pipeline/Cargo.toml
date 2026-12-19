@@ -20,7 +20,7 @@ yaml = ["dep:serde-saphyr"]
 sdrk = { path = "../sdrk", features = ["std"] }
 sdrk-blocks = { path = "../sdrk-blocks" }
 sdrk-core = { path = "../sdrk-core" }
-sdrk-device = { path = "../sdrk-device" }
+sdrk-io = { path = "../sdrk-io" }
 bytemuck.workspace = true
 schemars = "1.2.3"
 serde = { version = "1.0.229", features = ["derive"] }

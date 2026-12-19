@@ -17,7 +17,7 @@ layer = "driver"
 hw-tests = []
 
 [dependencies]
-sdrk-device = { path = "../sdrk-device" }
+sdrk-io = { path = "../sdrk-io" }
 nusb = "0.2"
 
 [dev-dependencies]

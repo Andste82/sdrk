@@ -5,7 +5,7 @@ use crate::{Rate, SampleFormat, SampleIndex, SdrkError, TimeAnchor};
 /// Bit flags describing a block of samples.
 ///
 /// ```
-/// use sdrk_device::BlockFlags;
+/// use sdrk_io::BlockFlags;
 /// let f = BlockFlags::GAP_BEFORE.union(BlockFlags::OVERFLOW);
 /// assert!(f.contains(BlockFlags::OVERFLOW));
 /// assert!(!f.contains(BlockFlags::LATE));

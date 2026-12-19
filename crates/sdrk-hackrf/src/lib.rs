@@ -1,18 +1,18 @@
 //! SDRk driver for the HackRF One: half duplex, one channel `rx0` and one
 //! channel `tx0` in the native format `cs8`, which share the RF path.
 //!
-//! Layer `driver` (std, heap allowed); depends on `sdrk-device` only.
+//! Layer `driver` (std, heap allowed); depends on `sdrk-io` only.
 //! The driver speaks the USB protocol of the HackRF firmware (the vendor
 //! requests of libhackrf) directly over `nusb`: no libhackrf and no libusb
 //! are needed (D1708, D1710). Raw `cs8` samples are passed through
 //! unconverted.
 //!
-//! - [`HackRf`] is one open board. It implements [`sdrk_device::Device`],
-//!   [`sdrk_device::Tuner`], [`sdrk_device::RateControl`],
-//!   [`sdrk_device::BandwidthControl`] and [`sdrk_device::GainControl`]; the
+//! - [`HackRf`] is one open board. It implements [`sdrk_io::Device`],
+//!   [`sdrk_io::Tuner`], [`sdrk_io::RateControl`],
+//!   [`sdrk_io::BandwidthControl`] and [`sdrk_io::GainControl`]; the
 //!   antenna power (bias tee) and the clock output are methods of its own.
-//!   [`HackRf::start_rx`] returns a [`HackRx`] ([`sdrk_device::RxStream`]),
-//!   [`HackRf::start_tx`] a [`HackTx`] ([`sdrk_device::TxStream`]).
+//!   [`HackRf::start_rx`] returns a [`HackRx`] ([`sdrk_io::RxStream`]),
+//!   [`HackRf::start_tx`] a [`HackTx`] ([`sdrk_io::TxStream`]).
 //! - 1 MHz to 6 GHz; 2 to 20 MS/s, set as `freq_hz / divider` with a divider
 //!   up to 31 (the nearest such fraction); the 16 baseband filters of the
 //!   MAX2837 (without one the filter follows the rate as in libhackrf); the

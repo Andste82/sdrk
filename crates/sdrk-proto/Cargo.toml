@@ -12,7 +12,7 @@ repository.workspace = true
 layer = "proto"
 
 [dependencies]
-sdrk-device = { path = "../sdrk-device" }
+sdrk-io = { path = "../sdrk-io" }
 bytemuck.workspace = true
 libm.workspace = true
 

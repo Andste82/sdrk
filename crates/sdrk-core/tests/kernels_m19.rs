@@ -5,7 +5,7 @@
 
 use sdrk_core::kernels::squelch::SquelchState;
 use sdrk_core::{C32, CQ15, Delay, Error, Rate, Ratio, Timing};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 fn rate() -> Rate {
     Rate::hz(48_000).unwrap()

@@ -33,7 +33,7 @@ use sdrk_blocks::{
 };
 use sdrk_core::kernels::convert::ConvertReal;
 use sdrk_core::kernels::halfband::{HalfbandDecimate, HalfbandDecimateReal, RealToComplex};
-use sdrk_device::formats;
+use sdrk_io::formats;
 use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
 
 type A<'a> = ArenaStorage<'a>;

@@ -7,7 +7,7 @@
 
 use std::io::{Read, Seek, SeekFrom, Take, Write};
 
-use sdrk_device::{BlockMeta, Rate, RxStream, SampleFormat, TxStream, formats};
+use sdrk_io::{BlockMeta, Rate, RxStream, SampleFormat, TxStream, formats};
 
 use crate::error::{Error, Result};
 use crate::raw::{FlagCounts, RawReader, check_whole, read_full};
@@ -70,10 +70,10 @@ fn skip<R: Read>(r: &mut R, mut n: u64) -> Result<()> {
 /// A data size of `0xFFFFFFFF` (streamed files) reads to the end of the input.
 ///
 /// ```
-/// use sdrk_device::{formats, RxStream};
+/// use sdrk_io::{formats, RxStream};
 /// use sdrk_io_files::{WavReader, WavWriter};
-/// let mut w = WavWriter::new(std::io::Cursor::new(Vec::new()), formats::RS16, sdrk_device::Rate::hz(8000)?)?;
-/// sdrk_device::TxStream::write(&mut w, &[1, 0, 2, 0], &Default::default())?;
+/// let mut w = WavWriter::new(std::io::Cursor::new(Vec::new()), formats::RS16, sdrk_io::Rate::hz(8000)?)?;
+/// sdrk_io::TxStream::write(&mut w, &[1, 0, 2, 0], &Default::default())?;
 /// let bytes = w.finish()?.into_inner();
 /// let mut r = WavReader::new(&bytes[..], false, 1024)?;
 /// assert_eq!(r.format(), formats::RS16);
@@ -186,7 +186,7 @@ impl<R: Read> WavReader<R> {
             inner.take(limit),
             format,
             rate,
-            sdrk_device::SampleIndex(0),
+            sdrk_io::SampleIndex(0),
             chunk_samples,
         )?;
         Ok(Self { raw })
@@ -217,7 +217,7 @@ impl<R: Read> RxStream for WavReader<R> {
 /// Timing is ignored; the flags of the blocks are counted.
 ///
 /// ```
-/// use sdrk_device::{formats, Rate, TxStream};
+/// use sdrk_io::{formats, Rate, TxStream};
 /// use sdrk_io_files::WavWriter;
 /// let mut w = WavWriter::new(std::io::Cursor::new(Vec::new()), formats::CF32, Rate::hz(48_000)?)?;
 /// w.write(&[0u8; 16], &Default::default())?;

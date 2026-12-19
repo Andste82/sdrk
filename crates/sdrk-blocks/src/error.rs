@@ -1,7 +1,7 @@
 //! Error type of `sdrk-blocks`.
 
 use core::fmt;
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 /// Errors of the `sdrk-blocks` crate. All variants are allocation-free.
 #[derive(Debug, Clone, PartialEq)]
@@ -109,8 +109,8 @@ impl From<sdrk_core::Error> for Error {
     }
 }
 
-impl From<sdrk_device::Error> for Error {
-    fn from(e: sdrk_device::Error) -> Self {
+impl From<sdrk_io::Error> for Error {
+    fn from(e: sdrk_io::Error) -> Self {
         Self::Core(sdrk_core::Error::Device(e))
     }
 }

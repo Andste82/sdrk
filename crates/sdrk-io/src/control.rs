@@ -11,7 +11,7 @@ use crate::{Direction, Range, Rate, SampleIndex, SdrkError, TimeAnchor};
 /// Identification of a device.
 ///
 /// ```
-/// use sdrk_device::{formats, Capabilities, Device, Error, SampleFormat};
+/// use sdrk_io::{formats, Capabilities, Device, Error, SampleFormat};
 /// static FORMATS: [SampleFormat; 1] = [formats::CU8];
 /// static CAPS: Capabilities = Capabilities {
 ///     rx_channels: 1, tx_channels: 0, full_duplex: false,
@@ -100,7 +100,7 @@ pub trait HardwareTime {
 /// A control command that can be scheduled.
 ///
 /// ```
-/// use sdrk_device::{Command, Direction};
+/// use sdrk_io::{Command, Direction};
 /// let c = Command::Gain { dir: Direction::Tx, ch: 0, db: 20.0 };
 /// assert_eq!(c, c);
 /// ```
@@ -130,7 +130,7 @@ pub enum Command {
 /// When a scheduled command takes effect.
 ///
 /// ```
-/// use sdrk_device::{CommandTime, SampleIndex};
+/// use sdrk_io::{CommandTime, SampleIndex};
 /// assert_ne!(CommandTime::Index(SampleIndex(5)), CommandTime::UnixNs(5));
 /// ```
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

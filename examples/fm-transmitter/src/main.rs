@@ -18,7 +18,7 @@ use std::fs::File;
 use std::path::Path;
 use std::process::ExitCode;
 
-use sdrk_device::{BlockMeta, RxStream, TxStream};
+use sdrk_io::{BlockMeta, RxStream, TxStream};
 use sdrk_io_files::{RawWriter, SigmfWriter, WavReader};
 use sdrk_pipeline::{
     BuildOptions, InputData, PullError, PullSource, RateHz, Registry, UnderrunPolicy,
@@ -118,7 +118,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
     let reader = WavReader::new(std::io::BufReader::new(file), false, chunk)?;
     let wav_format = reader.format();
     let wav_rate = reader.sample_rate();
-    let pcm16 = wav_format == sdrk_device::formats::RS16;
+    let pcm16 = wav_format == sdrk_io::formats::RS16;
     let entry = spec
         .inputs
         .get_mut(&input_name)

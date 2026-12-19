@@ -20,7 +20,7 @@
 
 use std::io::Cursor;
 
-use sdrk_device::{
+use sdrk_io::{
     BlockFlags, BlockMeta, Rate, RxStream, SampleIndex, TimeAnchor, TimeSource, TxStream, formats,
 };
 use sdrk_io_files::{
@@ -288,7 +288,7 @@ fn wav_float32_stereo_matches_python() {
     wav_writer_case("wav_float32_stereo");
 }
 
-fn wav_reader_case(name: &str, format: sdrk_device::SampleFormat) {
+fn wav_reader_case(name: &str, format: sdrk_io::SampleFormat) {
     let case = golden::load("io", name).unwrap();
     let file = bytes_of(&case, "file");
     let payload: Vec<u8> = match case.array("samples").unwrap() {

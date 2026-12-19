@@ -19,7 +19,7 @@
 use sdrk_core::kernels::channelize::{Channelize, ChannelizeState, history_len};
 use sdrk_core::kernels::fft::FftPlan;
 use sdrk_core::{C32, Delay, Error, Progress, Ratio, Scalar, Timing};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 /// The seed of the chunk plans (M45: chunk invariance of the kernel); plan `k` uses
 /// `SEED_PLANS * 100 + k`.

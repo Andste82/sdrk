@@ -26,7 +26,7 @@ use sdrk_core::kernels::xcorr::{
     xcorr_spectrum,
 };
 use sdrk_core::{C32, Delay, Error, Progress, Ratio, Scalar, Timing};
-use sdrk_device::{ErrorKind, SdrkError};
+use sdrk_io::{ErrorKind, SdrkError};
 
 /// The seed of the chunk plans (M50 test 4); plan `k` uses `SEED_PLANS * 100 + k`.
 const SEED_PLANS: u64 = 705;

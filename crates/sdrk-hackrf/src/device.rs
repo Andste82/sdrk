@@ -1,4 +1,4 @@
-//! [`HackRf`]: one open board with the device traits of `sdrk-device`.
+//! [`HackRf`]: one open board with the device traits of `sdrk-io`.
 
 use crate::driver::{
     BoardInfo, Driver, DriverError, DriverErrorKind, Radio, TransceiverMode, UsbInfo,
@@ -9,7 +9,7 @@ use crate::tuning::{
     AMP_DB, BANDWIDTHS_HZ, FREQ_RANGE, GainMapping, HwRate, LNA, MAX_FREQ_HZ, MIN_FREQ_HZ,
     RATE_RANGE, VGA, auto_bandwidth, gain_stages, map_gain, map_rate, nearest_bandwidth,
 };
-use sdrk_device::{
+use sdrk_io::{
     BandwidthControl, Capabilities, Direction, GainControl, Range, Rate, RateControl, SampleFormat,
     Tuner, formats,
 };
@@ -236,7 +236,7 @@ pub fn transmitter_off(r: &dyn Radio) -> Result<(), DriverError> {
 /// alone (TX). The amplifier is only switched by its own stage `amp`.
 ///
 /// ```
-/// use sdrk_device::{Direction, GainControl, RxStream, Tuner};
+/// use sdrk_io::{Direction, GainControl, RxStream, Tuner};
 /// use sdrk_hackrf::fake::{FakeBoard, FakeDriver};
 /// use sdrk_hackrf::{Driver, HackRf, StreamOptions};
 ///
@@ -756,7 +756,7 @@ impl Drop for HackRf {
     }
 }
 
-impl sdrk_device::Device for HackRf {
+impl sdrk_io::Device for HackRf {
     type Error = DriverError;
 
     fn capabilities(&self) -> &Capabilities {

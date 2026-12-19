@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use sdrk::{Delay, Rate};
 use sdrk_blocks::PortType;
-use sdrk_device::{Layout, SampleFormat};
+use sdrk_io::{Layout, SampleFormat};
 use serde_json::{Map, Value};
 
 use crate::latency::{

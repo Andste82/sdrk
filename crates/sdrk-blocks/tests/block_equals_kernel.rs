@@ -49,7 +49,7 @@ use sdrk_core::kernels::modulate::{AmMod, FmMod, FmModState};
 use sdrk_core::kernels::noise_blank::{NoiseBlank, NoiseBlankState};
 use sdrk_core::kernels::preemph_limit::{PreemphLimitStereo, PreemphLimitStereoState};
 use sdrk_core::kernels::stereo::{StereoEncode, StereoEncodeState};
-use sdrk_device::{SampleFormat, formats};
+use sdrk_io::{SampleFormat, formats};
 use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
 
 /// Seed of the cut plans of M32 (seed table of docs/milestones/README.md).

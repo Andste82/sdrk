@@ -16,7 +16,7 @@
 
 use num_complex::Complex64;
 use sdrk_core::{C32, Progress};
-use sdrk_device::{BlockFlags, Rate, RxStream, SampleIndex, TimeAnchor, TimeSource, formats};
+use sdrk_io::{BlockFlags, Rate, RxStream, SampleIndex, TimeAnchor, TimeSource, formats};
 use sdrk_testkit::encode::decode_reference;
 use sdrk_testkit::{
     Arena, ChunkPlan, Failure, NoiseSource, Reporter, SumSource, Summary, TestCase, Tier,
@@ -294,7 +294,7 @@ fn carver_hands_out_disjoint_slices_and_releases_on_drop() {
     assert_eq!(arena.remaining(), 128);
 }
 
-fn rx_format_cs16() -> sdrk_device::SampleFormat {
+fn rx_format_cs16() -> sdrk_io::SampleFormat {
     formats::CS16
 }
 

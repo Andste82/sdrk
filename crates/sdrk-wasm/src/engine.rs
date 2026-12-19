@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 
 use sdrk::{C32, CQ15, Q15};
 use sdrk_blocks::{FrameMeta, ParamKind, ParamValue, PortType};
-use sdrk_device::{BlockFlags, BlockMeta, ErrorKind, SdrkError, TimeAnchor, TimeSource};
+use sdrk_io::{BlockFlags, BlockMeta, ErrorKind, SdrkError, TimeAnchor, TimeSource};
 use sdrk_pipeline::{
     BuildOptions, Event, EventKind, InputData, Packet, PacketFlags, ParamTime, Pipeline, PortKind,
     PullSource, Registry, Report,
@@ -55,7 +55,7 @@ impl WasmError {
     /// An error of the given kind without diagnostics.
     ///
     /// ```
-    /// use sdrk_device::ErrorKind;
+    /// use sdrk_io::ErrorKind;
     /// let error = sdrk_wasm::engine::WasmError::new(ErrorKind::InvalidState, "no burst");
     /// assert_eq!((error.kind.as_str(), error.code), ("InvalidState", None));
     /// assert_eq!(error.to_string(), "InvalidState: no burst");
@@ -342,7 +342,7 @@ fn time_source_name(source: TimeSource) -> &'static str {
 /// The time source named `name` (`"device"`, `"host"`, `"gps"` or `"unknown"`).
 ///
 /// ```
-/// use sdrk_device::TimeSource;
+/// use sdrk_io::TimeSource;
 /// assert_eq!(sdrk_wasm::engine::time_source_from("gps"), Some(TimeSource::Gps));
 /// assert_eq!(sdrk_wasm::engine::time_source_from("moon"), None);
 /// ```
@@ -367,7 +367,7 @@ fn anchor_dyn(a: &TimeAnchor) -> Dyn {
 /// A `BlockMeta` as the JavaScript object `{ start, flags, anchor?, txTimeNs? }`.
 ///
 /// ```
-/// use sdrk_device::{BlockMeta, SampleIndex};
+/// use sdrk_io::{BlockMeta, SampleIndex};
 /// use sdrk_wasm::engine::{meta_dyn, Dyn};
 /// let meta = BlockMeta { start: SampleIndex(5), ..BlockMeta::default() };
 /// assert_eq!(meta_dyn(&meta).get("start"), Some(&Dyn::U64(5)));

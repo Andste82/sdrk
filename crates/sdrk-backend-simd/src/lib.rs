@@ -1,7 +1,7 @@
 //! SDRk SIMD backend: vectorised implementations of the hot kernels for x86-64 (SSE2, AVX2 with
 //! FMA, AVX-512), AArch64 (NEON) and wasm32 (SIMD128).
 //!
-//! Layer `backend`, heap-free; depends on `sdrk-core`, `sdrk-device` and
+//! Layer `backend`, heap-free; depends on `sdrk-core`, `sdrk-io` and
 //! `fearless_simd`. Only the facade `sdrk` knows this crate.
 //!
 //! # Dispatch

@@ -282,6 +282,34 @@ The documents' restructure (after this round) needs from the code:
 6. **The current documents path-correct**, the history untouched: the documents' restructure harvests the history files with their old paths; this specification's moves table is the key to read them.
 7. **`cargo xtask check docs`** unchanged in scope by this round; the documents' restructure extends it (the index check, the decision numbers).
 
+## Progress
+
+### Step 1: the baseline (done 2026-12-19)
+
+**The run of record.** CI run 50477900676 (`nightly.yml` on `main`, head `74d8d827`, `measure_only`, `kernels=all`, `levels=all`, 4 partitions per level): the 40 partitions (`sse2`, `sse4.2`, `avx2`, `avx2-runtime`, `avx2-novec`, `avx512`, `neon`, `neon-novec`, `scalar-a72`, `simd128`), the `reproduction` job and the `llvm_mca` job all succeeded; the job `results` merged the partitions with `cargo xtask results merge`. The merged records of the baseline are the artifact `cycle-results` of that run (`aarch64.json`, `wasm32.json`, `x86_64.json`, `x86_64-avx512.json`); the artifact expires on 2027-01-18, so step 10 runs before that date or the four files are kept by then.
+
+**Reproduced.** The scheduled nightly run 50470209452 measured the same head `74d8d827` with every partition: the largest difference of a value of ours between the two runs is 0.0013 % (`fft_4096` at `neon`, reference model), and `results compare` reports the same nine records (below).
+
+**Against the committed records** (`cargo xtask results compare benches/results/cycles <run 50477900676> --complete`): no value of ours more than 1 % off on any model of any level, so the acceptance of the step holds and the records of `main` need no update for our values. Nine records differ by more than 1 % in the comparison (the foreign opponent) only, reference / counter model as printed:
+
+| Platform | Level | Entry | Model | Comparison, committed → run 50477900676 |
+| --- | --- | --- | --- | --- |
+| `wasm32` | `simd128` | `fir_interpolate` | `znver3` | 251.84 → 242.30 (−3.79 %) |
+| `wasm32` | `simd128` | `fir_interpolate_short` | `znver3` | 88.94 → 79.10 (−11.06 %) |
+| `wasm32` | `simd128` | `resample` | `znver3` | 252.00 → 242.63 (−3.72 %) |
+| `x86_64` | `avx2` | `fir_interpolate` | `znver3` | 67.59 → 69.93 (+3.47 %) |
+| `x86_64` | `avx2` | `fir_interpolate_short` | `znver3` | 65.65 → 69.20 (+5.41 %) |
+| `x86_64` | `avx2` | `resample` | `znver3` | 68.98 → 70.79 (+2.62 %) |
+| `x86_64` | `sse2` | `fir_interpolate_short` | `skylake`, `znver2` | 49.49 → 50.11 (+1.25 %), 58.82 → 59.60 (+1.33 %) |
+| `x86_64` | `sse2` | `resample` | `znver2` | 89.05 → 89.96 (+1.02 %) |
+| `x86_64` | `sse4.2` | `fir_interpolate_short` | `skylake`, `znver2` | 49.96 → 50.58 (+1.24 %), 61.82 → 62.60 (+1.26 %) |
+
+The last full measurement before round O18 (run 50427149231, head `d8b1591e`) gave no difference above 1 %; between the two heads no library code changed, only the bench harness and its plan (`benches/kernels/src/fused_family.rs`, `benches/kernels/src/lib.rs`, `xtask/src/bench.rs`: the chain entries of O18) and the records of the six chain entries; the committed records of the nine entries above are unchanged since they were written, and the O18 run of record measured the six chain entries only. The likely cause is the build of the shared interpolator opponents in the bench binary after that change. Until these nine comparison records are brought current from the artifact of run 50477900676 (a pull request of its own), the job `results` of every complete nightly measurement on `main` fails on them. None of them is a value of ours, and none changes a verdict of step 10, which compares with this run and not with the committed records.
+
+**Not part of the run.** `cargo xtask vectorize --check` passed on the same head in the job `tree / vectorize` of run 50470209452. The Cortex-M4 counts (`count_m4_qemu`) are paused with the other embedded emulator jobs and run only with the input `embedded` of `nightly.yml`; step 1 has no Cortex-M4 baseline, and step 10 compares the Cortex-M4 counts only if one is taken before the first step that changes code.
+
+**How step 10 compares.** The final run's merged records against those of this run, per platform file: `cargo xtask results compare <the cycle-results of run 50477900676> <the cycle-results of the final run> --complete`; every value of ours more than 1 % above its baseline on any model of any level is fixed in step 10, and every value that moved by more than 1 % either way is listed in its pull request. Step 7 (d) compares the same way.
+
 ## Decisions and items
 
 Decisions D4050 to D4069 are reserved for the round. D4050 (2026-12-18) records the maintainer's go for the plan and the five answers. D4051 to D4061 (2026-12-19) record the maintainer's answers to this specification: the go for the implementation (D4051), the items IR1-1 to IR1-9 (D4052 to D4058), step 9 of the first draft removed (D4059), IO18-2 parked (D4060) and the wording of rule 26 (D4061). The others are taken as the steps need them (the layer table, the amended notes of D4000 and D2602, the measurements of steps 1, 7 (d) and 10).

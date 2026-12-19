@@ -2579,6 +2579,12 @@ impl GrPoly {
     ///
     /// # Panics
     /// If `input` is too short, or VOLK is not available.
+    ///
+    /// Always inlined: the loop is part of the measured opponent, so its code must not depend
+    /// on how many entries call it. With one caller (`PolyK`) the compiler inlined it; a second
+    /// caller (the opponent of `duc`) made it an outlined function and moved the comparison of
+    /// `fir_interpolate`, `fir_interpolate_short` and `resample` by up to 11 %.
+    #[inline(always)]
     fn filter(&mut self, input: &Aligned<C32>, out: &mut [C32]) {
         let ntaps = self.branches[0].ntaps;
         let last = (out.len().saturating_sub(1) * self.down) / self.up;

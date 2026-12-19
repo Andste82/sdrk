@@ -19,6 +19,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_exact_storage, rate, run_block};
 use num_complex::Complex64;
 use sdrk_blocks::{
@@ -30,7 +31,7 @@ use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_kernels::{C32, CQ15, ComplexSample, Ratio, RatioKind, RealSample, Sdrk};
 use sdrk_testkit::r#gen::{Sideband, ssb_tone};
 use sdrk_testkit::meters::{ToneMeter, fit_frequency};
-use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
+use sdrk_testkit::{ChunkPlan, Pcg32};
 
 const FS: u64 = 48_000;
 

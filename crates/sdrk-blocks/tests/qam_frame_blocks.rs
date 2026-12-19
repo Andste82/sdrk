@@ -15,6 +15,9 @@
     clippy::too_many_lines
 )]
 
+mod common;
+
+use common::VecStorage;
 use sdrk_blocks::SymbolMapConstellation;
 use sdrk_blocks::{
     BitScrambleBlock, Block, Error, FrameEncodeBlock, FrameEncodeConfig, FrameIdle, FrameWatch,
@@ -25,7 +28,7 @@ use sdrk_blocks::{
 use sdrk_kernels::{C32, Rate};
 use sdrk_proto::PacketFlags;
 use sdrk_proto::frame::Whitening;
-use sdrk_testkit::{Pcg32, VecStorage};
+use sdrk_testkit::Pcg32;
 
 /// One step of a transmission: packets, or an idle call for `n` output samples.
 #[derive(Clone, Debug)]

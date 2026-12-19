@@ -22,7 +22,7 @@
 //! - The model: the output equals a one-bit-at-a-time model of the register (soft bits: the sign
 //!   flips where the parity of the register is 1), including 0 and NaN inputs (seed 838). The
 //!   golden cases of the Python model are `blocks/bit_scramble_*` (seeds 880 and 881,
-//!   `sdrk-testkit` `golden_m44_2`).
+//!   `sdrk-suite` `golden_m44_2`).
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
@@ -36,13 +36,14 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_block, check_exact_storage, rate, run_block, same_bits};
 use sdrk_blocks::{
     ArenaStorage, BitDescrambleBlock, BitPolynomial, BitScrambleBlock, BitScrambleConfig, Block,
     ParamValue, Scrambler, SymbolMapConstellation,
 };
 use sdrk_proto::frame::rotate_group;
-use sdrk_testkit::{Pcg32, VecStorage};
+use sdrk_testkit::Pcg32;
 
 const POLYNOMIALS: [BitPolynomial; 4] = [
     BitPolynomial::X23X18,

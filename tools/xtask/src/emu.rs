@@ -1,12 +1,12 @@
 //! `cargo xtask emu`: builds the embedded test targets in `targets/`, runs them in an emulator
-//! and decides pass or fail from the line protocol of the testkit suite.
+//! and decides pass or fail from the line protocol of the suite (`sdrk-suite`).
 //!
 //! ```text
 //! cargo xtask emu [--target <name>]... [--tier 1|2] [--all] [--full]
 //!                 [--features a,b] [--build-only] [--timeout <s>] [--skip-missing] [--install] [--list]
 //! ```
 //!
-//! The protocol (see `sdrk_testkit::suite`) is
+//! The protocol (see `sdrk_suite::suite`) is
 //!
 //! ```text
 //! SDRK-SUITE START <n>

@@ -33,8 +33,14 @@ pub enum Layer {
     /// hardware drivers over USB `sdrk-io-rtlsdr` and `sdrk-io-hackrf` (heap and `std`
     /// allowed); they depend on the device crate only.
     IoImpl,
-    /// `testing`: `sdrk-testkit`; may depend on any library layer.
-    Testing,
+    /// `testkit`: `sdrk-testkit`, the published test tools; depends on the device crate, the
+    /// core and the protocol crate only.
+    Testkit,
+    /// `io-virtual`: `sdrk-io-virtual`, the virtual devices; above the test kit.
+    IoVirtual,
+    /// `suite`: `sdrk-suite`, our own test cases and their runner (not published); may depend
+    /// on every library layer but `pipeline` and `io-impl`.
+    Suite,
     /// `app`: everything else (bindings, examples, targets, benches, xtask, the system tests,
     /// the fuzz crate).
     App,
@@ -42,7 +48,7 @@ pub enum Layer {
 
 impl Layer {
     /// Every layer, in the order of the table.
-    pub const ALL: [Layer; 10] = [
+    pub const ALL: [Layer; 12] = [
         Layer::Io,
         Layer::Core,
         Layer::KernelsSimd,
@@ -51,7 +57,9 @@ impl Layer {
         Layer::Blocks,
         Layer::Pipeline,
         Layer::IoImpl,
-        Layer::Testing,
+        Layer::Testkit,
+        Layer::IoVirtual,
+        Layer::Suite,
         Layer::App,
     ];
 
@@ -67,7 +75,9 @@ impl Layer {
             Layer::Blocks => "blocks",
             Layer::Pipeline => "pipeline",
             Layer::IoImpl => "io-impl",
-            Layer::Testing => "testing",
+            Layer::Testkit => "testkit",
+            Layer::IoVirtual => "io-virtual",
+            Layer::Suite => "suite",
             Layer::App => "app",
         }
     }
@@ -82,7 +92,7 @@ impl Layer {
     /// (dev-dependencies are free). `App` may use anything.
     #[must_use]
     pub fn allowed(self) -> &'static [Layer] {
-        use Layer::{Blocks, Core, Io, IoImpl, Kernels, KernelsSimd, Pipeline, Proto};
+        use Layer::{Blocks, Core, Io, IoVirtual, Kernels, KernelsSimd, Proto, Testkit};
         match self {
             Layer::Io => &[],
             Layer::Core | Layer::Proto | Layer::IoImpl => &[Io],
@@ -90,15 +100,17 @@ impl Layer {
             Layer::Kernels => &[Io, Core, KernelsSimd],
             Layer::Blocks => &[Io, Core, KernelsSimd, Kernels, Proto],
             Layer::Pipeline => &[Io, Core, KernelsSimd, Kernels, Proto, Blocks],
-            Layer::Testing => &[
+            Layer::Testkit => &[Io, Core, Proto],
+            Layer::IoVirtual => &[Io, Core, Testkit],
+            Layer::Suite => &[
                 Io,
                 Core,
                 KernelsSimd,
                 Kernels,
                 Proto,
                 Blocks,
-                Pipeline,
-                IoImpl,
+                Testkit,
+                IoVirtual,
             ],
             Layer::App => &Layer::ALL,
         }
@@ -115,7 +127,9 @@ impl Layer {
                 | Layer::Kernels
                 | Layer::Proto
                 | Layer::Blocks
-                | Layer::Testing
+                | Layer::Testkit
+                | Layer::IoVirtual
+                | Layer::Suite
         )
     }
 
@@ -126,7 +140,7 @@ impl Layer {
     #[must_use]
     pub fn std_policy(self) -> StdPolicy {
         match self {
-            Layer::Testing => StdPolicy::Full,
+            Layer::Testkit | Layer::IoVirtual | Layer::Suite => StdPolicy::Full,
             Layer::Core | Layer::KernelsSimd => StdPolicy::ArchOnly,
             _ => StdPolicy::Forbidden,
         }
@@ -135,8 +149,8 @@ impl Layer {
     /// Whether a crate of this layer may use a normal or build dependency on `to` (the table
     /// of [`Layer::allowed`]).
     ///
-    /// `proto` uses the device crate only, and only `blocks`, `pipeline`, `testing` and `app`
-    /// use it; `io-impl` uses the device crate only (R2).
+    /// `proto` uses the device crate only, and only `blocks`, `pipeline`, `testkit`, `suite` and
+    /// `app` use it; `io-impl` uses the device crate only (R2).
     #[must_use]
     pub fn may_depend_on(self, to: Layer) -> bool {
         self.allowed().contains(&to)
@@ -241,7 +255,7 @@ fn outside_manifests(root: &Path) -> anyhow::Result<Vec<PathBuf>> {
 }
 
 /// `check layers`: every crate of the root workspace and outside it carries a valid layer, the
-/// dependency direction between layers holds, and only the testkit and the top layer enable
+/// dependency direction between layers holds, and only the suite and the top layer enable
 /// `sdrk-core/reference`.
 ///
 /// # Errors
@@ -333,7 +347,7 @@ fn check_workspace(manifest: &Path) -> anyhow::Result<Vec<Finding>> {
                     ),
                 });
             }
-            let reference_user_ok = matches!(layer, Layer::Testing | Layer::App);
+            let reference_user_ok = matches!(layer, Layer::Suite | Layer::App);
             if dep.name == "sdrk-core"
                 && dep.features.iter().any(|f| f == "reference")
                 && !reference_user_ok
@@ -341,11 +355,11 @@ fn check_workspace(manifest: &Path) -> anyhow::Result<Vec<Finding>> {
                 findings.push(Finding {
                     path: manifest.clone(),
                     line: 0,
-                    message: format!("crate `{name}` enables `sdrk-core/reference`; only the testkit and test code may"),
+                    message: format!("crate `{name}` enables `sdrk-core/reference`; only the suite and test code may"),
                 });
             }
         }
-        if !matches!(layer, Layer::Testing | Layer::App) {
+        if !matches!(layer, Layer::Suite | Layer::App) {
             for (feature, values) in &package.features {
                 if values
                     .iter()
@@ -558,7 +572,9 @@ mod tests {
 
     #[test]
     fn std_policies() {
-        assert_eq!(Layer::Testing.std_policy(), StdPolicy::Full);
+        assert_eq!(Layer::Testkit.std_policy(), StdPolicy::Full);
+        assert_eq!(Layer::IoVirtual.std_policy(), StdPolicy::Full);
+        assert_eq!(Layer::Suite.std_policy(), StdPolicy::Full);
         assert_eq!(Layer::Core.std_policy(), StdPolicy::ArchOnly);
         assert_eq!(Layer::KernelsSimd.std_policy(), StdPolicy::ArchOnly);
         assert_eq!(Layer::Io.std_policy(), StdPolicy::Forbidden);
@@ -587,9 +603,46 @@ mod tests {
         assert!(!Layer::IoImpl.heap_free());
         assert!(Layer::App.may_depend_on(Layer::IoImpl));
         assert!(!Layer::Blocks.may_depend_on(Layer::IoImpl));
-        assert!(Layer::Testing.may_depend_on(Layer::Pipeline));
-        assert!(!Layer::Pipeline.may_depend_on(Layer::Testing));
-        assert!(Layer::App.may_depend_on(Layer::Testing));
+        // The test kit below the kernels and the blocks, the virtual devices above it, the suite
+        // above both, below the pipeline and the files crate.
+        for lower in [Layer::Io, Layer::Core, Layer::Proto] {
+            assert!(Layer::Testkit.may_depend_on(lower), "{lower:?}");
+        }
+        for upper in [
+            Layer::KernelsSimd,
+            Layer::Kernels,
+            Layer::Blocks,
+            Layer::Pipeline,
+            Layer::IoImpl,
+            Layer::IoVirtual,
+            Layer::Suite,
+        ] {
+            assert!(!Layer::Testkit.may_depend_on(upper), "{upper:?}");
+        }
+        assert!(Layer::IoVirtual.may_depend_on(Layer::Testkit));
+        assert!(!Layer::IoVirtual.may_depend_on(Layer::Kernels));
+        assert!(!Layer::IoVirtual.may_depend_on(Layer::Blocks));
+        assert!(!Layer::IoVirtual.may_depend_on(Layer::Suite));
+        assert!(Layer::Suite.may_depend_on(Layer::Blocks));
+        assert!(Layer::Suite.may_depend_on(Layer::KernelsSimd));
+        assert!(Layer::Suite.may_depend_on(Layer::IoVirtual));
+        assert!(!Layer::Suite.may_depend_on(Layer::Pipeline));
+        assert!(!Layer::Suite.may_depend_on(Layer::IoImpl));
+        for below in [
+            Layer::Io,
+            Layer::Core,
+            Layer::KernelsSimd,
+            Layer::Kernels,
+            Layer::Proto,
+            Layer::Blocks,
+            Layer::Pipeline,
+            Layer::IoImpl,
+        ] {
+            for test_layer in [Layer::Testkit, Layer::IoVirtual, Layer::Suite] {
+                assert!(!below.may_depend_on(test_layer), "{below:?} {test_layer:?}");
+            }
+        }
+        assert!(Layer::App.may_depend_on(Layer::Suite));
         // `proto` (M37): depends on the device crate only; blocks, pipeline, testkit and the
         // top layer may use it, nothing below the blocks and not `sdrk-io-files` (R2).
         assert!(Layer::Proto.may_depend_on(Layer::Io));
@@ -601,7 +654,13 @@ mod tests {
         ] {
             assert!(!Layer::Proto.may_depend_on(lower), "{lower:?}");
         }
-        for upper in [Layer::Blocks, Layer::Pipeline, Layer::Testing, Layer::App] {
+        for upper in [
+            Layer::Blocks,
+            Layer::Pipeline,
+            Layer::Testkit,
+            Layer::Suite,
+            Layer::App,
+        ] {
             assert!(upper.may_depend_on(Layer::Proto), "{upper:?}");
         }
         for below in [Layer::Io, Layer::Core, Layer::KernelsSimd, Layer::Kernels] {
@@ -613,7 +672,9 @@ mod tests {
     fn heap_free_layers() {
         assert!(Layer::Blocks.heap_free());
         assert!(Layer::Proto.heap_free());
-        assert!(Layer::Testing.heap_free());
+        assert!(Layer::Testkit.heap_free());
+        assert!(Layer::IoVirtual.heap_free());
+        assert!(Layer::Suite.heap_free());
         assert!(!Layer::Pipeline.heap_free());
         assert!(!Layer::IoImpl.heap_free());
         assert!(!Layer::App.heap_free());

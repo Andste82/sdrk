@@ -19,6 +19,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_block, rate, run_block, same_bits};
 use sdrk_blocks::{
     AcquireWindow, Block, CostasBlock, CostasConfig, CostasConstellation, EqConstellation,
@@ -33,7 +34,7 @@ use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
 use sdrk_core::num::flush_denormal;
 use sdrk_kernels::{C32, Sdrk};
-use sdrk_testkit::{Pcg32, VecStorage};
+use sdrk_testkit::Pcg32;
 
 /// The seed of test 3, of test 4 and of the cut plans of test 11.
 const SEED: u64 = 842;

@@ -13,6 +13,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_exact_storage, rate, run_block};
 use num_complex::Complex64;
 use sdrk_blocks::{
@@ -21,7 +22,7 @@ use sdrk_blocks::{
 };
 use sdrk_core::kernels::noise_blank::NoiseBlank;
 use sdrk_kernels::{C32, CQ15, Delay, Ratio, RatioKind, Sdrk};
-use sdrk_testkit::{Pcg32, VecStorage};
+use sdrk_testkit::Pcg32;
 
 type A<'a> = ArenaStorage<'a>;
 

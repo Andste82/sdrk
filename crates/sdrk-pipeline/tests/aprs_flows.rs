@@ -32,8 +32,8 @@ use sdrk_pipeline::{
     BuildOptions, InputData, Packet, PacketFlags, Pipeline, PullError, PullSource, Registry,
 };
 use sdrk_testkit::Pcg32;
-use sdrk_testkit::channel::{Awgn, ChannelChain, ClockDrift, Impairment};
 use sdrk_testkit::golden::{self, Array};
+use sdrk_testkit::impair::{Awgn, ChannelChain, ClockDrift, Impairment};
 use serde_json::Value;
 
 use common::{build, flow};

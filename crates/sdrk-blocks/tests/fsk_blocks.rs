@@ -20,6 +20,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_exact_storage, rate, run_block, same_bits, twenty_plans};
 use sdrk_blocks::{
     AFC_PIECE, AfcBlock, AfcConfig, ArenaStorage, Block, Error, FmModBlock, FmModConfig,
@@ -27,7 +28,7 @@ use sdrk_blocks::{
     SymbolDemapConfig, SymbolDemapConstellation, TED_GAIN_2FSK, TED_GAIN_4FSK,
 };
 use sdrk_kernels::{C32, Delay, Ratio, RatioKind};
-use sdrk_testkit::{Pcg32, VecStorage};
+use sdrk_testkit::Pcg32;
 
 /// Seed of the chunk plans of M39 (test 6; seed table of docs/milestones/README.md).
 const SEED: u64 = 537;

@@ -6,7 +6,7 @@
 //! [`TAIL_SYMBOLS`] symbols after the last call (the frames still queued in the transmitter
 //! and the delay of the receiver). The `cs8` bytes are read as
 //! complex samples, shifted by 2 kHz and given white Gaussian noise at Eb/N0 = 10 dB (both
-//! from `sdrk_testkit::channel`, seed 558), scaled and rounded to the `cs16` input of the
+//! from `sdrk_testkit::impair`, seed 558), scaled and rounded to the `cs16` input of the
 //! receiver.
 //!
 //! Coherent QPSK leaves a carrier phase ambiguity of 90 degrees; `frame_decode` with
@@ -36,7 +36,7 @@ use sdrk_pipeline::{
     BuildOptions, InputData, Packet, PacketFlags, Pipeline, PullError, PullSource, Registry,
 };
 use sdrk_testkit::Pcg32;
-use sdrk_testkit::channel::{Awgn, ChannelChain, FrequencyOffset, Impairment};
+use sdrk_testkit::impair::{Awgn, ChannelChain, FrequencyOffset, Impairment};
 
 use common::{build, flow};
 

@@ -624,8 +624,8 @@ fn no_block_is_larger_than_512_bytes() {
         ($($b:ident),*) => {$(
             check::<$b<C32, A<'static>>>(concat!(stringify!($b), "<C32>"));
             check::<$b<CQ15, A<'static>>>(concat!(stringify!($b), "<CQ15>"));
-            check::<$b<C32, sdrk_testkit::VecStorage>>(concat!(stringify!($b), "<C32, Vec>"));
-            check::<$b<CQ15, sdrk_testkit::VecStorage>>(concat!(stringify!($b), "<CQ15, Vec>"));
+            check::<$b<C32, common::VecStorage>>(concat!(stringify!($b), "<C32, Vec>"));
+            check::<$b<CQ15, common::VecStorage>>(concat!(stringify!($b), "<CQ15, Vec>"));
         )*};
     }
     both!(
@@ -650,37 +650,37 @@ fn no_block_is_larger_than_512_bytes() {
     );
     check::<PreemphLimitBlock<f32, A<'static>>>("PreemphLimitBlock<f32>");
     check::<PreemphLimitBlock<Q15, A<'static>>>("PreemphLimitBlock<Q15>");
-    check::<PreemphLimitBlock<Q15, sdrk_testkit::VecStorage>>("PreemphLimitBlock<Q15, Vec>");
+    check::<PreemphLimitBlock<Q15, common::VecStorage>>("PreemphLimitBlock<Q15, Vec>");
     check::<PreemphLimitBlock<C32, A<'static>>>("PreemphLimitBlock<C32>");
     check::<FmStereoModBlock<A<'static>>>("FmStereoModBlock");
     check::<SymbolSyncBlock<C32, A<'static>>>("SymbolSyncBlock<C32>");
-    check::<SymbolSyncBlock<f32, sdrk_testkit::VecStorage>>("SymbolSyncBlock<f32, Vec>");
+    check::<SymbolSyncBlock<f32, common::VecStorage>>("SymbolSyncBlock<f32, Vec>");
     check::<SymbolDemapBlock<C32, A<'static>>>("SymbolDemapBlock<C32>");
-    check::<SymbolDemapBlock<f32, sdrk_testkit::VecStorage>>("SymbolDemapBlock<f32, Vec>");
+    check::<SymbolDemapBlock<f32, common::VecStorage>>("SymbolDemapBlock<f32, Vec>");
     check::<CostasBlock<A<'static>>>("CostasBlock");
     check::<PskDemodBlock<A<'static>>>("PskDemodBlock");
-    check::<PskDemodBlock<sdrk_testkit::VecStorage>>("PskDemodBlock<Vec>");
+    check::<PskDemodBlock<common::VecStorage>>("PskDemodBlock<Vec>");
     check::<SymbolMapBlock<A<'static>>>("SymbolMapBlock");
-    check::<SymbolMapBlock<sdrk_testkit::VecStorage>>("SymbolMapBlock<Vec>");
+    check::<SymbolMapBlock<common::VecStorage>>("SymbolMapBlock<Vec>");
     check::<IqOffsetBlock<A<'static>>>("IqOffsetBlock");
-    check::<IqOffsetBlock<sdrk_testkit::VecStorage>>("IqOffsetBlock<Vec>");
+    check::<IqOffsetBlock<common::VecStorage>>("IqOffsetBlock<Vec>");
     check::<PulseShapeBlock<A<'static>>>("PulseShapeBlock");
-    check::<PulseShapeBlock<sdrk_testkit::VecStorage>>("PulseShapeBlock<Vec>");
+    check::<PulseShapeBlock<common::VecStorage>>("PulseShapeBlock<Vec>");
     check::<PulseMatchBlock<A<'static>>>("PulseMatchBlock");
-    check::<PulseMatchBlock<sdrk_testkit::VecStorage>>("PulseMatchBlock<Vec>");
+    check::<PulseMatchBlock<common::VecStorage>>("PulseMatchBlock<Vec>");
     check::<QamAcquireBlock<A<'static>>>("QamAcquireBlock");
-    check::<QamAcquireBlock<sdrk_testkit::VecStorage>>("QamAcquireBlock<Vec>");
+    check::<QamAcquireBlock<common::VecStorage>>("QamAcquireBlock<Vec>");
     check::<SnrEstimateBlock<A<'static>>>("SnrEstimateBlock");
-    check::<SnrEstimateBlock<sdrk_testkit::VecStorage>>("SnrEstimateBlock<Vec>");
+    check::<SnrEstimateBlock<common::VecStorage>>("SnrEstimateBlock<Vec>");
     check::<DcBlockRealBlock<f32, A<'static>>>("DcBlockRealBlock<f32>");
-    check::<DcBlockRealBlock<Q15, sdrk_testkit::VecStorage>>("DcBlockRealBlock<Q15, Vec>");
+    check::<DcBlockRealBlock<Q15, common::VecStorage>>("DcBlockRealBlock<Q15, Vec>");
     check::<BiquadRealBlock<f32, A<'static>>>("BiquadRealBlock<f32>");
     check::<BiquadRealBlock<Q15, A<'static>>>("BiquadRealBlock<Q15>");
-    check::<BiquadRealBlock<f32, sdrk_testkit::VecStorage>>("BiquadRealBlock<f32, Vec>");
-    check::<BiquadRealBlock<Q15, sdrk_testkit::VecStorage>>("BiquadRealBlock<Q15, Vec>");
+    check::<BiquadRealBlock<f32, common::VecStorage>>("BiquadRealBlock<f32, Vec>");
+    check::<BiquadRealBlock<Q15, common::VecStorage>>("BiquadRealBlock<Q15, Vec>");
     check::<ResampleRealBlock<f32, A<'static>>>("ResampleRealBlock<f32>");
     check::<ResampleRealBlock<Q15, A<'static>>>("ResampleRealBlock<Q15>");
-    check::<ResampleRealBlock<Q15, sdrk_testkit::VecStorage>>("ResampleRealBlock<Q15, Vec>");
+    check::<ResampleRealBlock<Q15, common::VecStorage>>("ResampleRealBlock<Q15, Vec>");
     // Every other primitive block (the building blocks of the composites among them: `equalize`,
     // `interpolate`, `frame_encode`, `frame_decode`, `bit_scramble`, `bit_descramble`).
     macro_rules! complex {
@@ -698,7 +698,7 @@ fn no_block_is_larger_than_512_bytes() {
     macro_rules! plain {
         ($($b:ident),*) => {$(
             check::<sdrk_blocks::$b<A<'static>>>(stringify!($b));
-            check::<sdrk_blocks::$b<sdrk_testkit::VecStorage>>(concat!(stringify!($b), "<Vec>"));
+            check::<sdrk_blocks::$b<common::VecStorage>>(concat!(stringify!($b), "<Vec>"));
         )*};
     }
     complex!(
@@ -780,7 +780,7 @@ fn no_composite_block_is_larger_than_2048_bytes() {
     macro_rules! composites {
         ($($b:ident),*) => {$(
             check::<$b<A<'static>>>(stringify!($b));
-            check::<$b<sdrk_testkit::VecStorage>>(concat!(stringify!($b), "<Vec>"));
+            check::<$b<common::VecStorage>>(concat!(stringify!($b), "<Vec>"));
         )*};
     }
     composites!(
@@ -814,7 +814,7 @@ fn public_types_are_send() {
         ($($b:ident),*) => {$(
             assert_send::<$b<C32, A<'static>>>();
             assert_send::<$b<CQ15, A<'static>>>();
-            assert_send::<$b<CQ15, sdrk_testkit::VecStorage>>();
+            assert_send::<$b<CQ15, common::VecStorage>>();
             assert_sync::<$b<C32, A<'static>>>();
         )*};
     }
@@ -837,76 +837,76 @@ fn public_types_are_send() {
         BiquadBlock
     );
     assert_send::<PreemphLimitBlock<f32, A<'static>>>();
-    assert_send::<PreemphLimitBlock<Q15, sdrk_testkit::VecStorage>>();
+    assert_send::<PreemphLimitBlock<Q15, common::VecStorage>>();
     assert_sync::<PreemphLimitBlock<Q15, A<'static>>>();
     assert_send::<PreemphLimitConfig>();
-    assert_send::<PreemphLimitBlock<C32, sdrk_testkit::VecStorage>>();
+    assert_send::<PreemphLimitBlock<C32, common::VecStorage>>();
     assert_sync::<PreemphLimitBlock<C32, A<'static>>>();
     assert_send::<FmStereoModBlock<A<'static>>>();
-    assert_send::<FmStereoModBlock<sdrk_testkit::VecStorage>>();
+    assert_send::<FmStereoModBlock<common::VecStorage>>();
     assert_sync::<FmStereoModBlock<A<'static>>>();
     assert_send::<FmStereoModConfig>();
     assert_sync::<FmStereoModConfig>();
     assert_send::<SymbolSyncBlock<C32, A<'static>>>();
-    assert_send::<SymbolSyncBlock<f32, sdrk_testkit::VecStorage>>();
+    assert_send::<SymbolSyncBlock<f32, common::VecStorage>>();
     assert_sync::<SymbolSyncBlock<C32, A<'static>>>();
     assert_sync::<SymbolSyncBlock<f32, A<'static>>>();
     assert_send::<SymbolSyncConfig>();
     assert_sync::<SymbolSyncConfig>();
     assert_send::<Ted>();
     assert_send::<SymbolDemapBlock<C32, A<'static>>>();
-    assert_send::<SymbolDemapBlock<f32, sdrk_testkit::VecStorage>>();
+    assert_send::<SymbolDemapBlock<f32, common::VecStorage>>();
     assert_sync::<SymbolDemapBlock<C32, A<'static>>>();
     assert_sync::<SymbolDemapBlock<f32, A<'static>>>();
     assert_send::<SymbolDemapConfig>();
     assert_send::<CostasBlock<A<'static>>>();
-    assert_sync::<CostasBlock<sdrk_testkit::VecStorage>>();
+    assert_sync::<CostasBlock<common::VecStorage>>();
     assert_send::<CostasConfig>();
     assert_sync::<CostasConfig>();
     assert_send::<PskModBlock<A<'static>>>();
-    assert_send::<PskModBlock<sdrk_testkit::VecStorage>>();
+    assert_send::<PskModBlock<common::VecStorage>>();
     assert_sync::<PskModBlock<A<'static>>>();
     assert_send::<PskModConfig>();
     assert_sync::<PskModConfig>();
     assert_send::<PskDemodBlock<A<'static>>>();
-    assert_send::<PskDemodBlock<sdrk_testkit::VecStorage>>();
+    assert_send::<PskDemodBlock<common::VecStorage>>();
     assert_sync::<PskDemodBlock<A<'static>>>();
     assert_send::<PskDemodConfig>();
     assert_sync::<PskDemodConfig>();
     assert_send::<PskVariant>();
     assert_send::<QamModBlock<A<'static>>>();
-    assert_send::<QamModBlock<sdrk_testkit::VecStorage>>();
+    assert_send::<QamModBlock<common::VecStorage>>();
     assert_sync::<QamModBlock<A<'static>>>();
     assert_send::<QamModConfig>();
     assert_sync::<QamModConfig>();
     assert_send::<QamDemodBlock<A<'static>>>();
-    assert_send::<QamDemodBlock<sdrk_testkit::VecStorage>>();
+    assert_send::<QamDemodBlock<common::VecStorage>>();
     assert_sync::<QamDemodBlock<A<'static>>>();
     assert_send::<QamDemodConfig>();
     assert_sync::<QamDemodConfig>();
     assert_send::<QamFrameEncodeBlock<A<'static>>>();
-    assert_sync::<QamFrameEncodeBlock<sdrk_testkit::VecStorage>>();
+    assert_sync::<QamFrameEncodeBlock<common::VecStorage>>();
     assert_send::<QamFrameEncodeConfig>();
     assert_send::<QamFrameDecodeBlock<A<'static>>>();
-    assert_sync::<QamFrameDecodeBlock<sdrk_testkit::VecStorage>>();
+    assert_sync::<QamFrameDecodeBlock<common::VecStorage>>();
     assert_send::<QamFrameDecodeConfig>();
     assert_send::<sdrk_blocks::FrameWatch>();
     assert_sync::<sdrk_blocks::FrameWatch>();
     assert_send::<RdsDemodBlock<A<'static>>>();
-    assert_send::<RdsDemodBlock<sdrk_testkit::VecStorage>>();
+    assert_send::<RdsDemodBlock<common::VecStorage>>();
     assert_sync::<RdsDemodBlock<A<'static>>>();
     assert_send::<RdsDemodConfig>();
     assert_sync::<RdsDemodConfig>();
     assert_send::<RdsDecodeBlock<A<'static>>>();
-    assert_send::<RdsDecodeBlock<sdrk_testkit::VecStorage>>();
+    assert_send::<RdsDecodeBlock<common::VecStorage>>();
     assert_sync::<RdsDecodeBlock<A<'static>>>();
     assert_send::<RdsDecodeConfig>();
     assert_sync::<RdsDecodeConfig>();
     assert_send::<MorseEncodeBlock<A<'static>>>();
-    assert_send::<MorseEncodeBlock<sdrk_testkit::VecStorage>>();
+    assert_send::<MorseEncodeBlock<common::VecStorage>>();
     assert_sync::<MorseEncodeBlock<A<'static>>>();
     assert_send::<MorseDecodeBlock<A<'static>>>();
-    assert_send::<MorseDecodeBlock<sdrk_testkit::VecStorage>>();
+    assert_send::<MorseDecodeBlock<common::VecStorage>>();
     assert_sync::<MorseDecodeBlock<A<'static>>>();
     assert_send::<MorseEncodeConfig>();
     assert_sync::<MorseEncodeConfig>();
@@ -917,30 +917,30 @@ fn public_types_are_send() {
     assert_sync::<FrameRotations>();
     assert_sync::<SymbolDemapConfig>();
     assert_send::<SymbolMapBlock<A<'static>>>();
-    assert_send::<SymbolMapBlock<sdrk_testkit::VecStorage>>();
+    assert_send::<SymbolMapBlock<common::VecStorage>>();
     assert_sync::<SymbolMapBlock<A<'static>>>();
     assert_send::<SymbolMapConfig>();
     assert_sync::<SymbolMapConstellation>();
     assert_sync::<SymbolMapVariant>();
     assert_send::<IqOffsetBlock<A<'static>>>();
-    assert_send::<IqOffsetBlock<sdrk_testkit::VecStorage>>();
+    assert_send::<IqOffsetBlock<common::VecStorage>>();
     assert_sync::<IqOffsetBlock<A<'static>>>();
     assert_sync::<IqOffsetConfig>();
     assert_send::<PulseShapeBlock<A<'static>>>();
-    assert_send::<PulseShapeBlock<sdrk_testkit::VecStorage>>();
+    assert_send::<PulseShapeBlock<common::VecStorage>>();
     assert_sync::<PulseShapeBlock<A<'static>>>();
     assert_sync::<PulseShapeConfig>();
     assert_send::<PulseMatchBlock<A<'static>>>();
-    assert_send::<PulseMatchBlock<sdrk_testkit::VecStorage>>();
+    assert_send::<PulseMatchBlock<common::VecStorage>>();
     assert_sync::<PulseMatchBlock<A<'static>>>();
     assert_sync::<PulseMatchConfig>();
     assert_send::<QamAcquireBlock<A<'static>>>();
-    assert_send::<QamAcquireBlock<sdrk_testkit::VecStorage>>();
+    assert_send::<QamAcquireBlock<common::VecStorage>>();
     assert_sync::<QamAcquireBlock<A<'static>>>();
     assert_send::<QamAcquireConfig>();
     assert_sync::<QamAcquireConfig>();
     assert_send::<SnrEstimateBlock<A<'static>>>();
-    assert_send::<SnrEstimateBlock<sdrk_testkit::VecStorage>>();
+    assert_send::<SnrEstimateBlock<common::VecStorage>>();
     assert_sync::<SnrEstimateBlock<A<'static>>>();
     assert_send::<SnrEstimateConfig>();
     assert_sync::<SnrEstimateConfig>();
@@ -955,14 +955,14 @@ fn public_types_are_send() {
     symbol_demap_elem::<f32>();
     symbol_demap_elem::<C32>();
     assert_send::<DcBlockRealBlock<f32, A<'static>>>();
-    assert_send::<DcBlockRealBlock<Q15, sdrk_testkit::VecStorage>>();
+    assert_send::<DcBlockRealBlock<Q15, common::VecStorage>>();
     assert_sync::<DcBlockRealBlock<Q15, A<'static>>>();
     assert_send::<BiquadRealBlock<f32, A<'static>>>();
-    assert_send::<BiquadRealBlock<Q15, sdrk_testkit::VecStorage>>();
+    assert_send::<BiquadRealBlock<Q15, common::VecStorage>>();
     assert_sync::<BiquadRealBlock<Q15, A<'static>>>();
     assert_send::<BiquadConfig>();
     assert_send::<ResampleRealBlock<f32, A<'static>>>();
-    assert_send::<ResampleRealBlock<Q15, sdrk_testkit::VecStorage>>();
+    assert_send::<ResampleRealBlock<Q15, common::VecStorage>>();
     assert_send::<ConvertConfig>();
     assert_send::<ConvertOutConfig>();
     assert_send::<ScaleConfig>();

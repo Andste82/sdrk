@@ -24,6 +24,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{norm, rate, run_block, signal};
 use num_complex::Complex64;
 use sdrk_blocks::{
@@ -39,7 +40,6 @@ use sdrk_core::kernels::{
 };
 use sdrk_io::formats;
 use sdrk_kernels::{C32, CQ15, ComplexSample, Delay, Q15, Ratio, RatioKind, Sdrk};
-use sdrk_testkit::VecStorage;
 
 /// The group delay of the block in input samples as a float.
 fn declared<B: Block>(b: &B) -> f64 {

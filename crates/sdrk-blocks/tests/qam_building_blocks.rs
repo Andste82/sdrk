@@ -20,6 +20,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_block, rate, run_block, same_bits};
 use sdrk_blocks::{
     Block, Error, IqOffsetBlock, IqOffsetConfig, IqPart, PSK8_GRAY, SymbolMapBlock,
@@ -27,7 +28,7 @@ use sdrk_blocks::{
 };
 use sdrk_core::kernels::constellation::Qam;
 use sdrk_kernels::{C32, Delay, Ratio, RatioKind};
-use sdrk_testkit::{Pcg32, VecStorage};
+use sdrk_testkit::Pcg32;
 
 /// The seed of test 1 and of test 11.
 const SEED: u64 = 840;

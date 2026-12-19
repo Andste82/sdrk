@@ -21,7 +21,7 @@
 //!    of `sin(2 pi r / 240)`.
 //! 6. FM with 75 kHz per unit: the multiplex held for two samples at 480 kHz, the phase
 //!    accumulated from 0 with the increment `2 pi 75000 / 480000 mpx`, the output
-//!    `0.5 exp(j phase)`. Noise is added by the caller (`channel::Awgn`), [`to_cs16`] rounds
+//!    `0.5 exp(j phase)`. Noise is added by the caller (`impair::Awgn`), [`to_cs16`] rounds
 //!    with the R7 rule.
 //!
 //! The only differences to the Python files come from `libm` against the C library in the

@@ -17,6 +17,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_block, check_exact_storage, rate, run_block};
 use num_complex::Complex64;
 use sdrk_blocks::{
@@ -26,8 +27,8 @@ use sdrk_blocks::{
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState};
 use sdrk_io::Rate;
 use sdrk_kernels::{C32, CQ15, Delay, Ratio, RatioKind, Sample, Sdrk};
+use sdrk_testkit::Pcg32;
 use sdrk_testkit::r#gen::{Psk, psk_test};
-use sdrk_testkit::{Pcg32, VecStorage};
 
 /// Seed of the cut plans of M38 (seed table of docs/milestones/README.md, test 1).
 const SEED: u64 = 493;

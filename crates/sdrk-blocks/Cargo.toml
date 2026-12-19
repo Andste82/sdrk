@@ -29,6 +29,9 @@ heapless.workspace = true
 [dev-dependencies]
 num-complex.workspace = true
 sdrk-testkit = { path = "../sdrk-testkit", features = ["std"] }
+# Run-time CPU detection in the SIMD backend for the tests, as for every other crate that
+# depends on the blocks with `std`.
+sdrk-kernels = { path = "../sdrk-kernels", features = ["std"] }
 
 [lints]
 workspace = true

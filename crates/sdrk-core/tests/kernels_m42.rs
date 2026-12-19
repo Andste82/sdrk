@@ -1,7 +1,7 @@
 //! Tests of the M42 kernels of `sdrk-core`: `rds_shape` and `stereo_encode_rds`. The pulse table
 //! (odd, peak 1, the end point), the construction rules, timing, length checks, the timing of the
 //! bit requests, the single pulse, the RDS term of the encoder and the thread-safety of the
-//! public types. The comparison with `Reference` and the golden cases are in the testkit
+//! public types. The comparison with `Reference` and the golden cases are in the suite
 //! (`golden_m42.rs`, suite cases `rds_shape_f32`, `stereo_encode_rds_c32`, `extremes_m42`).
 
 #![allow(

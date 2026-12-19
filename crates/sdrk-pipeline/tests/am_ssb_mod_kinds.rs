@@ -18,8 +18,9 @@ use sdrk_blocks::{
     AmModBlock, AmModConfig, Block, BlockSample, SsbModBlock, SsbModConfig, SsbSideband,
 };
 use sdrk_kernels::{C32, CQ15, Delay, Q15, RealSample};
+use sdrk_pipeline::VecStorage;
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Registry};
-use sdrk_testkit::{Pcg32, VecStorage};
+use sdrk_testkit::Pcg32;
 use serde_json::{Value, json};
 
 use common::build;

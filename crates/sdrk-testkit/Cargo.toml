@@ -1,6 +1,6 @@
 [package]
 name = "sdrk-testkit"
-description = "SDRk testkit: generators, virtual devices, loopback and the on-target test suite."
+description = "SDRk testkit: signal generators, meters, channel impairments and the conformance checks of the device interface."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,12 +9,10 @@ repository.workspace = true
 
 # The layer of the crate (R2); `cargo xtask check layers` reads it.
 [package.metadata.sdrk]
-layer = "testing"
+layer = "testkit"
 
 [dependencies]
-sdrk-kernels = { path = "../sdrk-kernels" }
-sdrk-blocks = { path = "../sdrk-blocks" }
-sdrk-core = { path = "../sdrk-core", features = ["reference"] }
+sdrk-core = { path = "../sdrk-core" }
 sdrk-io = { path = "../sdrk-io" }
 sdrk-proto = { path = "../sdrk-proto" }
 num-complex.workspace = true
@@ -24,17 +22,8 @@ heapless.workspace = true
 serde = { version = "1", features = ["derive"], optional = true }
 serde_json = { version = "1", optional = true }
 
-[dev-dependencies]
-proptest = "1"
-sha2 = "0.10.9"
-
-# The name of the SIMD level for the baselines of M44.1 (`sdrk_testkit::baseline`); only the
-# facade and test code may depend on a backend.
-[target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64"))'.dev-dependencies]
-sdrk-kernels-simd = { path = "../sdrk-kernels-simd", features = ["std"] }
-
 [features]
-std = ["dep:serde", "dep:serde_json", "sdrk-kernels/std"]
+std = ["dep:serde", "dep:serde_json"]
 
 [lints]
 workspace = true

@@ -8,8 +8,8 @@
 use core::panic::PanicInfo;
 
 use esp_println::Printer;
+use sdrk_suite::all_cases;
 use sdrk_target_common::{ARENA_SIZE, report_panic, run};
-use sdrk_testkit::all_cases;
 
 // The application descriptor that the ESP-IDF second stage bootloader expects.
 esp_bootloader_esp_idf::esp_app_desc!();

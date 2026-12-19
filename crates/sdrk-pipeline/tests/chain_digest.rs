@@ -7,7 +7,7 @@ mod common;
 
 use sdrk_kernels::Q15;
 use sdrk_pipeline::InputData;
-use sdrk_testkit::{
+use sdrk_suite::{
     CHAIN_FM_RECEIVER_AUDIO, CHAIN_FM_RECEIVER_DIGEST, CHAIN_FM_RECEIVER_SAMPLES, DIGEST_START,
     digest_q15,
 };
@@ -55,7 +55,7 @@ fn the_pipeline_audio_has_the_digest_of_the_suite_case() {
     assert_eq!(count, CHAIN_FM_RECEIVER_AUDIO);
     assert_eq!(
         hash, CHAIN_FM_RECEIVER_DIGEST,
-        "digest {hash:#018x}; update CHAIN_FM_RECEIVER_DIGEST in the testkit"
+        "digest {hash:#018x}; update CHAIN_FM_RECEIVER_DIGEST in the suite"
     );
 }
 

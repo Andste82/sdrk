@@ -26,6 +26,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{plans, rate, run_block, signal};
 use num_complex::Complex64;
 use sdrk_blocks::{
@@ -34,7 +35,6 @@ use sdrk_blocks::{
 use sdrk_core::SampleType;
 use sdrk_core::kernels::squelch::{Squelch, SquelchState};
 use sdrk_kernels::{C32, CQ15, ComplexSample, Ratio, RatioKind, Sdrk};
-use sdrk_testkit::VecStorage;
 
 const FS: u64 = 48_000;
 

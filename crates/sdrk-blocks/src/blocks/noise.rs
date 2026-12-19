@@ -92,7 +92,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
 /// Configuration of [`NoiseBlock`] and [`NoiseRealBlock`].
 ///
 /// `sigma` is the standard deviation of each real component (power `N0 = 2 sigma²` per complex
-/// sample), as in `sdrk_testkit::channel::Awgn`. GNU Radio's `noise_source_c` with amplitude `A`
+/// sample), as in `sdrk_testkit::impair::Awgn`. GNU Radio's `noise_source_c` with amplitude `A`
 /// corresponds to `sigma = A / sqrt(2)` (its `noise_source_f` to `sigma = A`), liquid-dsp's
 /// `cawgn` with `nstd` to `sigma = nstd / sqrt(2)`. Their generators differ from ours, so only
 /// the statistics agree, not the samples; the same holds for the testkit's `Awgn`.

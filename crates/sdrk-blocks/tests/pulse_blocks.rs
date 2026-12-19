@@ -7,7 +7,7 @@
 //! `pulse_shape` (then `iq_offset` for OQPSK) bit for bit, whole and in the 20 cut plans of seed
 //! 861; both blocks are chunk invariant in the 20 cut plans of seed 861. The outputs against the
 //! recorded baselines of M44.1 (the modulators and the matched filter of `qam_demod`) are checked
-//! in `sdrk-testkit/tests/qam_baseline_m44_1.rs`.
+//! in `tests/suite/tests/qam_baseline_m44_1.rs`.
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
@@ -21,6 +21,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_block, rate, run_block, same_bits};
 use sdrk_blocks::design::rrc;
 use sdrk_blocks::{
@@ -29,7 +30,7 @@ use sdrk_blocks::{
     QamModConfig, SymbolMapBlock, SymbolMapConfig, SymbolMapConstellation, SymbolMapVariant,
 };
 use sdrk_kernels::{C32, Delay, Ratio, RatioKind};
-use sdrk_testkit::{Pcg32, VecStorage};
+use sdrk_testkit::Pcg32;
 
 /// The seed of test 2.
 const SEED: u64 = 861;

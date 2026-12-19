@@ -12,13 +12,14 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{Aligned, check_exact_storage, rate, signal};
 use sdrk_blocks::{
     ArenaStorage, Block, BlockDescription, BlockTiming, CHAIN_DESCRIPTION, Chain, ChainItem, Error,
     MakeComplexBlock, ParamValue, Ports, ScaleBlock, ScaleConfig, StreamElem, Two, chain,
 };
 use sdrk_kernels::{C32, Delay, Progress, Ratio, RatioKind};
-use sdrk_testkit::{ChunkPlan, VecStorage};
+use sdrk_testkit::ChunkPlan;
 
 type Vs = VecStorage;
 

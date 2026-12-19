@@ -23,12 +23,12 @@
 
 mod common;
 
+use common::VecStorage;
 use common::rate;
 use sdrk_blocks::{
     Block, ParamValue, ResampleBlock, ResampleConfig, ResampleRealBlock, StreamElem,
 };
 use sdrk_kernels::{C32, CQ15, Q15};
-use sdrk_testkit::VecStorage;
 
 /// Pushes `n` samples of a constant through the block in pieces of 4000 and counts the outputs.
 fn count_outputs<I: StreamElem, O: StreamElem + Default, B: Block<In = I, Out = O>>(

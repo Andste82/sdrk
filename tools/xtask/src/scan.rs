@@ -35,7 +35,7 @@ impl std::fmt::Display for Finding {
 pub enum StdPolicy {
     /// Never (device, facade, blocks).
     Forbidden,
-    /// Anything (the testkit's `std` feature).
+    /// Anything (the `std` feature of the test kit, the virtual devices and the suite).
     Full,
     /// `extern crate std` and no path but `std::arch` (runtime CPU detection in backends, the
     /// inherent `f32::sqrt` of the core).

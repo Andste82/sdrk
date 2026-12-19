@@ -23,6 +23,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_exact_storage, rate, run_block, twenty_plans};
 use sdrk_blocks::{
     ArenaStorage, Block, Error, Mutability, ParamKind, ParamValue, PortType, SCRAMBLE_CHUNK,
@@ -31,7 +32,7 @@ use sdrk_blocks::{
 use sdrk_core::kernels::scramble::Scramble;
 use sdrk_kernels::{C32, CQ15, Delay, Q15, Ratio, RatioKind, Sdrk};
 use sdrk_proto::prbs::{Poly, Prbs};
-use sdrk_testkit::{Pcg32, VecStorage};
+use sdrk_testkit::Pcg32;
 
 /// Seed of the signals and of the chunk plans (M49 range 690 to 699; test 6 takes 696, 697).
 const SEED: u64 = 696;

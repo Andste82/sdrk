@@ -29,11 +29,12 @@ use sdrk_blocks::{
     Block, Packet, PulseKeyBlock, PulseKeyConfig, SensorEncodeBlock, SensorEncodeConfig,
 };
 use sdrk_kernels::{C32, Rate};
+use sdrk_pipeline::VecStorage;
 use sdrk_pipeline::{
     BuildOptions, DiagCode, InputData, Pipeline, PullError, PullSource, Registry, Report,
 };
 use sdrk_proto::PacketFlags;
-use sdrk_testkit::{ChunkPlan, VecStorage};
+use sdrk_testkit::ChunkPlan;
 use serde_json::{Value, json};
 
 /// The seed of the chunk plans.

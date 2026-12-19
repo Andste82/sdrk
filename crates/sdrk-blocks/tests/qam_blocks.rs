@@ -26,6 +26,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_block, rate, run_block, same_bits, twenty_plans};
 use sdrk_blocks::SymbolMapConstellation;
 use sdrk_blocks::design::{rrc, rrc_len};
@@ -45,7 +46,7 @@ use sdrk_core::kernels::interp::{FirInterpState, FirInterpolate};
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
 use sdrk_kernels::{C32, Delay, Ratio, RatioKind, Sdrk};
 use sdrk_proto::frame::{ROTATION_SHIFT, Whitening, encode, frame_bits, rotate_group, rotation_of};
-use sdrk_testkit::{Pcg32, VecStorage};
+use sdrk_testkit::Pcg32;
 
 /// The seed of the cut plans and signals of M44 (test 8).
 const SEED: u64 = 607;

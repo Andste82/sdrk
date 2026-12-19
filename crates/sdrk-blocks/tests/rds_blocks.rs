@@ -23,6 +23,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_block, check_exact_storage, rate, run_block, same_bits, twenty_plans};
 use sdrk_blocks::{
     ArenaStorage, Block, DesignSpec, Error, Packet, PacketFlags, ParamValue, RdsDecodeBlock,
@@ -37,7 +38,7 @@ use sdrk_io::Rate;
 use sdrk_kernels::{C32, Delay, Ratio, RatioKind, Sdrk};
 use sdrk_proto::rds::{self, Group, Offset, RdsState, VERSION_B};
 use sdrk_testkit::rds::{RdsReference, TABLE_LEN, carousel_group, data_bit};
-use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
+use sdrk_testkit::{ChunkPlan, Pcg32};
 
 /// Seed of the chunk-invariance tests of M41 (test 5) and of their noise.
 const CHUNK_SEED: u64 = 575;

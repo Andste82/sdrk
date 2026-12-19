@@ -17,6 +17,7 @@
 
 mod common;
 
+use common::VecStorage;
 use sdrk_blocks::{
     Block, Error, Packet, ParamValue, SENSOR_ENCODE_PACKETS, SensorDecodeBlock, SensorDecodeConfig,
     SensorEncodeBlock, SensorEncodeConfig,
@@ -24,7 +25,6 @@ use sdrk_blocks::{
 use sdrk_proto::PacketFlags;
 use sdrk_proto::pulses::{self, CONTINUED, MAX_PAIRS, Pair};
 use sdrk_proto::sensors::{Reading, TrainSink, encoder_by_model};
-use sdrk_testkit::VecStorage;
 
 /// The seed of the chunk plans (the block and the kind of M46's encoder extension).
 const SEED_CHUNKS: u64 = 774;

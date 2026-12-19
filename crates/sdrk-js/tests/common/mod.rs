@@ -11,7 +11,7 @@ use std::fmt::Write;
 
 use num_complex::Complex64;
 use sdrk_io::formats;
-use sdrk_testkit::e2e::{CHUNK, fm_source};
+use sdrk_suite::e2e::{CHUNK, fm_source};
 use sdrk_testkit::meters::sinad_db;
 
 /// The receiver flow of the examples.

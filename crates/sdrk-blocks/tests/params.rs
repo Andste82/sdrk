@@ -24,6 +24,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{arg, norm, rate, run_block, run_frames};
 use num_complex::Complex64;
 use sdrk_blocks::{
@@ -31,7 +32,6 @@ use sdrk_blocks::{
     ResampleBlock, ResampleConfig, ScaleBlock, ScaleConfig, SpectrumBlock, SpectrumConfig,
 };
 use sdrk_kernels::{C32, CQ15, ComplexSample};
-use sdrk_testkit::VecStorage;
 
 /// Mean phase advance per sample (radians) of a complex signal.
 fn phase_step<T: ComplexSample>(y: &[T]) -> f64 {

@@ -16,6 +16,9 @@
     clippy::items_after_statements
 )]
 
+mod common;
+
+use common::VecStorage;
 use sdrk_blocks::{
     AlignedBytes, ArenaStorage, Block, Error, Packet, ParamValue, SENSOR_ALL_DECODERS,
     SENSOR_TRAIN_PAIRS, SensorDecodeBlock, SensorDecodeConfig,
@@ -23,8 +26,8 @@ use sdrk_blocks::{
 use sdrk_proto::PacketFlags;
 use sdrk_proto::pulses::{self, Header, Modulation, Pair};
 use sdrk_proto::sensors::{self, DECODERS, ReadingSink};
+use sdrk_testkit::ChunkPlan;
 use sdrk_testkit::rng::Pcg32;
-use sdrk_testkit::{ChunkPlan, VecStorage};
 
 const RATE: u32 = 250_000;
 const SEED_UNKNOWN: u64 = 642;

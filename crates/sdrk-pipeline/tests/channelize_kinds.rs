@@ -33,8 +33,9 @@ use sdrk_blocks::{
     LanesRef,
 };
 use sdrk_kernels::{C32, Delay, Rate};
+use sdrk_pipeline::VecStorage;
 use sdrk_pipeline::{BuildOptions, DiagCode, InputData, Pipeline, Registry, Report};
-use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
+use sdrk_testkit::{ChunkPlan, Pcg32};
 use serde_json::{Value, json};
 
 const SEED: u64 = 666;

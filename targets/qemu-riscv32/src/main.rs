@@ -9,8 +9,8 @@ use core::panic::PanicInfo;
 use riscv_rt::entry;
 use riscv_semihosting::debug::{self, EXIT_FAILURE, EXIT_SUCCESS};
 use riscv_semihosting::hio;
+use sdrk_suite::all_cases;
 use sdrk_target_common::{ARENA_SIZE, report_panic, run};
-use sdrk_testkit::all_cases;
 
 /// The arena of the suite (256 KiB). A target is an application, so a static buffer is fine.
 static mut ARENA: [u8; ARENA_SIZE] = [0; ARENA_SIZE];

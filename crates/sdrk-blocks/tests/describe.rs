@@ -28,6 +28,7 @@ use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::path::PathBuf;
 
+use common::VecStorage;
 use common::rate;
 use sdrk_blocks::SymbolMapConstellation;
 use sdrk_blocks::{
@@ -63,7 +64,6 @@ use sdrk_blocks::{
 use sdrk_blocks::{CorrelateBlock, CorrelateConfig, ScrambleBlock, ScrambleConfig};
 use sdrk_blocks::{PulseMatchBlock, PulseMatchConfig, PulseShapeBlock, PulseShapeConfig};
 use sdrk_kernels::{C32, CQ15};
-use sdrk_testkit::VecStorage;
 
 fn is_snake_case(s: &str) -> bool {
     !s.is_empty()

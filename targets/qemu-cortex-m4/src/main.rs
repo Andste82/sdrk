@@ -8,8 +8,8 @@ use core::panic::PanicInfo;
 use cortex_m_rt::entry;
 use cortex_m_semihosting::debug::{self, EXIT_FAILURE, EXIT_SUCCESS};
 use cortex_m_semihosting::hio;
+use sdrk_suite::all_cases;
 use sdrk_target_common::{ARENA_SIZE, report_panic, run};
-use sdrk_testkit::all_cases;
 
 /// The arena of the suite (256 KiB). A target is an application, so a static buffer is fine.
 static mut ARENA: [u8; ARENA_SIZE] = [0; ARENA_SIZE];
@@ -53,11 +53,11 @@ fn main() -> ! {
     };
     #[cfg(feature = "inject-failure")]
     let ok = {
-        let mut cases: heapless::Vec<sdrk_testkit::TestCase, 256> = heapless::Vec::new();
+        let mut cases: heapless::Vec<sdrk_suite::TestCase, 256> = heapless::Vec::new();
         let _ = cases.extend_from_slice(all_cases());
-        let _ = cases.push(sdrk_testkit::TestCase {
+        let _ = cases.push(sdrk_suite::TestCase {
             name: "injected_failure",
-            tier: sdrk_testkit::Tier::Quick,
+            tier: sdrk_suite::Tier::Quick,
             run: injected_failure,
         });
         run(console, arena, &cases)

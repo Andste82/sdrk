@@ -16,6 +16,7 @@ layer = "app"
 [workspace]
 
 [dependencies]
+sdrk-suite = { path = "../../tests/suite" }
 sdrk-testkit = { path = "../../crates/sdrk-testkit" }
 
 [features]

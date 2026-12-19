@@ -28,6 +28,23 @@ use sdrk_blocks::{
 use sdrk_kernels::{ComplexSample, Rate};
 use sdrk_testkit::{ChunkPlan, Pcg32};
 
+/// A [`sdrk_blocks::Storage`] that hands out boxed slices (`Box<[T]>`): a buffer never changes
+/// its length, so the capacity of a `Vec` would only add 8 bytes to every buffer handle of a
+/// block. The harness of these tests, the same code as the `VecStorage` of the suite.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct VecStorage;
+
+impl sdrk_blocks::Storage for VecStorage {
+    type Buf<T: bytemuck::Pod + Default + Send> = Box<[T]>;
+
+    fn alloc<T: bytemuck::Pod + Default + Send>(
+        &mut self,
+        len: usize,
+    ) -> sdrk_blocks::Result<Box<[T]>> {
+        Ok(vec![T::default(); len].into_boxed_slice())
+    }
+}
+
 pub fn rate(hz: u64) -> Rate {
     Rate::hz(hz).unwrap()
 }

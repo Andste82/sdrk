@@ -17,12 +17,13 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{rate, run_block};
 use sdrk_blocks::{
     AfcBlock, AfcConfig, Block, FskDemodBlock, FskDemodConfig, FskModBlock, FskModConfig,
 };
 use sdrk_kernels::C32;
-use sdrk_testkit::{Pcg32, VecStorage};
+use sdrk_testkit::Pcg32;
 
 /// Seed of M39 test 6 (seed table of docs/milestones/README.md).
 const SEED: u64 = 537;

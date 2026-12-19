@@ -97,7 +97,8 @@ jobs:
       - name: Clippy (thumbv7em-none-eabihf, the heap-free crates)
         run: >
           cargo clippy --target thumbv7em-none-eabihf --no-default-features
-          -p sdrk-io -p sdrk-core -p sdrk-kernels -p sdrk-proto -p sdrk-blocks -p sdrk-testkit -- -D warnings
+          -p sdrk-io -p sdrk-core -p sdrk-kernels -p sdrk-proto -p sdrk-blocks -p sdrk-testkit
+          -p sdrk-io-virtual -p sdrk-suite -- -D warnings
       # The report of rule 12b (D3652) in `check cycles` reads the committed cycle records of main.
       # A report, never a failure (D3652): without the revision the report says it is not made.
       - name: The committed records of main for the report of avx2-runtime
@@ -274,7 +275,7 @@ jobs:
         run: cargo nextest run --workspace --all-features --no-fail-fast
 
   test_x64_linux_fixed_arch:
-    # The workspace tests enable `std` of the backend (through the pipeline, the testkit and
+    # The workspace tests enable `std` of the backend (through the pipeline, the suite and
     # the system tests), which switches it to run-time detection. Tested alone, the backend
     # and the facade keep the level fixed at compile time. `SDRK_EXPECT_LEVEL` makes the tests
     # of the backend check that they run at that level.

@@ -18,6 +18,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_block, rate, run_block, same_bits};
 use sdrk_blocks::{
     Block, CostasBlock, CostasConfig, CostasConstellation, EqConstellation, EqualizeBlock,
@@ -31,7 +32,7 @@ use sdrk_core::kernels::costas::{Costas, CostasState};
 use sdrk_core::kernels::equalize::{EqParams, Equalize, EqualizeState};
 use sdrk_kernels::{C32, Sdrk};
 use sdrk_proto::frame::{Whitening, encode, frame_bits, rotation_of};
-use sdrk_testkit::{Pcg32, VecStorage};
+use sdrk_testkit::Pcg32;
 
 /// The seed of M44.2 for these tests.
 const SEED: u64 = 839;

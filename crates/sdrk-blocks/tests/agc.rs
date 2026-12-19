@@ -18,12 +18,13 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{rate, run_block, signal};
 use num_complex::Complex64;
 use sdrk_blocks::{AgcBlock, AgcConfig, ArenaStorage, Block, BlockSample, Error, ParamValue};
 use sdrk_core::kernels::agc::{Agc, AgcState};
 use sdrk_kernels::{C32, CQ15, ComplexSample, Ratio, RatioKind, Sdrk};
-use sdrk_testkit::{ChunkPlan, VecStorage};
+use sdrk_testkit::ChunkPlan;
 
 const FS: u64 = 48_000;
 

@@ -22,6 +22,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{check_exact_storage, rate, real_signal, run_block, signal};
 use num_complex::Complex64;
 use sdrk_blocks::design::{halfband_len, halfband_taps, kaiser_beta};
@@ -34,7 +35,7 @@ use sdrk_core::kernels::convert::ConvertReal;
 use sdrk_core::kernels::halfband::{HalfbandDecimate, HalfbandDecimateReal, RealToComplex};
 use sdrk_io::formats;
 use sdrk_kernels::{C32, CQ15, ComplexSample, Delay, Q15, Sdrk};
-use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
+use sdrk_testkit::{ChunkPlan, Pcg32};
 
 type A<'a> = ArenaStorage<'a>;
 

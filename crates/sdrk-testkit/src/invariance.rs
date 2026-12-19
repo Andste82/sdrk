@@ -7,9 +7,9 @@
 
 use sdrk_core::Progress;
 
+use crate::failure::Failure;
 use crate::metrics::bit_exact;
 use crate::rng::Pcg32;
-use crate::suite::Failure;
 use sdrk_core::Sample;
 
 const CASE: &str = "block_invariance";

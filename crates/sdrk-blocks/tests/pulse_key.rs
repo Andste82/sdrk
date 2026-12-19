@@ -19,6 +19,7 @@
 
 mod common;
 
+use common::VecStorage;
 use sdrk_blocks::{
     Block, Error, PULSE_KEY_PAIRS, PULSE_KEY_QUEUE, Packet, ParamValue, PulseKeyBlock,
     PulseKeyConfig, PulseKeyMode,
@@ -26,7 +27,6 @@ use sdrk_blocks::{
 use sdrk_kernels::Rate;
 use sdrk_proto::PacketFlags;
 use sdrk_proto::pulses::{self, CONTINUED, Header, Modulation, Pair};
-use sdrk_testkit::VecStorage;
 
 const SEED_CHUNKS: u64 = 774;
 const SEED_FSK: u64 = 778;

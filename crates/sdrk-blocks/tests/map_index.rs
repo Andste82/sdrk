@@ -18,13 +18,13 @@
 
 mod common;
 
+use common::VecStorage;
 use common::rate;
 use sdrk_blocks::{
     Block, DdcBlock, DdcConfig, DucBlock, DucConfig, ResampleBlock, ResampleConfig,
     ResampleRealBlock, ScaleBlock, ScaleConfig, StreamElem,
 };
 use sdrk_kernels::C32;
-use sdrk_testkit::VecStorage;
 
 /// Feeds `n` samples in pieces of 777 and counts the outputs.
 fn produced<I: StreamElem, O: StreamElem + Default, B: Block<In = I, Out = O>>(

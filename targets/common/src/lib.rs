@@ -7,7 +7,8 @@
 
 use core::fmt::Write;
 
-use sdrk_testkit::{Arena, TestCase, Tier, WriteReporter, run_suite};
+use sdrk_suite::{TestCase, Tier, WriteReporter, run_suite};
+use sdrk_testkit::Arena;
 
 /// Size of the arena every target places in its own static memory (256 KiB).
 pub const ARENA_SIZE: usize = 256 * 1024;

@@ -1444,6 +1444,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdrk-io-virtual"
+version = "0.1.0"
+dependencies = [
+ "heapless",
+ "libm",
+ "num-complex",
+ "sdrk-core",
+ "sdrk-io",
+ "sdrk-testkit",
+]
+
+[[package]]
 name = "sdrk-js"
 version = "0.1.0"
 dependencies = [
@@ -1457,6 +1469,7 @@ dependencies = [
  "sdrk-kernels",
  "sdrk-pipeline",
  "sdrk-proto",
+ "sdrk-suite",
  "sdrk-testkit",
  "serde_json",
  "wasm-bindgen",
@@ -1499,6 +1512,7 @@ dependencies = [
  "sdrk-kernels",
  "sdrk-kernels-simd",
  "sdrk-proto",
+ "sdrk-suite",
  "sdrk-testkit",
  "serde",
  "serde-saphyr",
@@ -1516,6 +1530,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "sdrk-suite"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "libm",
+ "num-complex",
+ "proptest",
+ "sdrk-blocks",
+ "sdrk-core",
+ "sdrk-io",
+ "sdrk-io-virtual",
+ "sdrk-kernels",
+ "sdrk-kernels-simd",
+ "sdrk-proto",
+ "sdrk-testkit",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "sdrk-system-tests"
 version = "0.1.0"
 dependencies = [
@@ -1523,6 +1557,7 @@ dependencies = [
  "sdrk-blocks",
  "sdrk-io",
  "sdrk-io-files",
+ "sdrk-io-virtual",
  "sdrk-kernels",
  "sdrk-pipeline",
  "sdrk-testkit",
@@ -1538,16 +1573,11 @@ dependencies = [
  "heapless",
  "libm",
  "num-complex",
- "proptest",
- "sdrk-blocks",
  "sdrk-core",
  "sdrk-io",
- "sdrk-kernels",
- "sdrk-kernels-simd",
  "sdrk-proto",
  "serde",
  "serde_json",
- "sha2",
 ]
 
 [[package]]

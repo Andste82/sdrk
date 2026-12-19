@@ -41,6 +41,7 @@ console_error_panic_hook = "0.1.7"
 
 [dev-dependencies]
 sdrk-testkit = { path = "../sdrk-testkit", features = ["std"] }
+sdrk-suite = { path = "../../tests/suite", features = ["std"] }
 num-complex.workspace = true
 wasm-bindgen-test = "0.3.79"
 

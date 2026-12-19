@@ -27,8 +27,8 @@ use num_complex::Complex64;
 use sdrk_kernels::C32;
 use sdrk_pipeline::{InputData, Packet, PacketFlags, Pipeline};
 use sdrk_testkit::Pcg32;
-use sdrk_testkit::channel::{Awgn, ChannelChain, ClockDrift, Impairment};
 use sdrk_testkit::r#gen::{Psk, PskTest};
+use sdrk_testkit::impair::{Awgn, ChannelChain, ClockDrift, Impairment};
 use serde_json::json;
 
 use common::{build, workspace_file};

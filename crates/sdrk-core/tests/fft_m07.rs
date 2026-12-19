@@ -1,6 +1,6 @@
 //! Tests of the FFT kernels of `sdrk-core` (M07): plans, conventions, scaling modes, the real
 //! FFT, the reference DFT and the static twiddle tables. Tests that need the testkit
-//! (golden vectors, suite) live in `sdrk-testkit`.
+//! (golden vectors, suite) live in `sdrk-suite`.
 
 #![allow(
     clippy::unwrap_used,

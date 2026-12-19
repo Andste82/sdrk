@@ -1,4 +1,4 @@
-# The testkit suite on a Cortex-M55 in QEMU (machine mps3-an547), nightly.
+# The suite on a Cortex-M55 in QEMU (machine mps3-an547), nightly.
 [package]
 name = "sdrk-target-qemu-cortex-m55"
 description = "SDRk on-target suite for QEMU mps3-an547 (Cortex-M55)."
@@ -17,7 +17,7 @@ layer = "app"
 
 [dependencies]
 sdrk-target-common = { path = "../common" }
-sdrk-testkit = { path = "../../crates/sdrk-testkit" }
+sdrk-suite = { path = "../../tests/suite" }
 sdrk-blocks = { path = "../../crates/sdrk-blocks" }
 cortex-m = "0.7.7"
 cortex-m-rt = "0.7.5"

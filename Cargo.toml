@@ -16,6 +16,8 @@ members = [
     "examples/fm-transmitter",
     "tests/system",
     "crates/sdrk-testkit",
+    "crates/sdrk-io-virtual",
+    "tests/suite",
     "tools/xtask",
 ]
 

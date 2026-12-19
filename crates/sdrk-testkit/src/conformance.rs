@@ -18,7 +18,7 @@
 
 use sdrk_io::{BlockFlags, BlockMeta, RxStream, SampleFormat, SampleIndex, TimeAnchor, TxStream};
 
-use crate::suite::Failure;
+use crate::failure::Failure;
 
 /// Largest buffer that `check_rx` and `check_tx` put on the stack. Use `check_rx_with` for
 /// larger buffers.
@@ -64,21 +64,7 @@ fn granule_bytes(format: &SampleFormat) -> Option<usize> {
 /// Checks the receive contract with an internal buffer of `buf_size` bytes (at most
 /// [`MAX_BUF`]).
 ///
-/// ```
-/// use num_complex::Complex64;
-/// use sdrk_io::{formats, Rate};
-/// use sdrk_testkit::{conformance, ChunkPlan, ToneSource, VirtualRx};
-/// let mut scratch = [Complex64::new(0.0, 0.0); 64];
-/// let src = ToneSource { freq: 0.1, amp: 0.5, phase: 0.0 };
-/// let gaps = [(128u64, 64u64)];
-/// let mut rx = VirtualRx::new(
-///     formats::CS16, Rate::hz(48_000)?, src, &mut scratch, ChunkPlan::new(1, 32), &gaps, None,
-/// )?;
-/// let report = conformance::check_rx(&mut rx, 20, 256)?;
-/// assert_eq!(report.blocks, 20);
-/// assert_eq!(report.gaps, 1);
-/// # Ok::<(), Box<dyn std::error::Error>>(())
-/// ```
+/// `sdrk-io-virtual` runs it on its virtual receiver in its documentation.
 ///
 /// # Errors
 /// A [`Failure`] naming the first violation.
@@ -190,15 +176,7 @@ pub fn check_rx_with<S: RxStream>(
 /// Checks the transmit contract: writes `n_blocks` blocks of `buf_size` bytes (rounded down
 /// to whole samples, at most [`MAX_BUF`]) of zeros.
 ///
-/// ```
-/// use sdrk_io::{formats, Rate};
-/// use sdrk_testkit::{conformance, VirtualTx};
-/// let mut storage = [0u8; 1024];
-/// let mut tx = VirtualTx::new(formats::CS16, Rate::hz(48_000)?, &mut storage, &[])?;
-/// let report = conformance::check_tx(&mut tx, 4, 64)?;
-/// assert_eq!((report.blocks, report.samples), (4, 64));
-/// # Ok::<(), Box<dyn std::error::Error>>(())
-/// ```
+/// `sdrk-io-virtual` runs it on its virtual transmitter in its documentation.
 ///
 /// # Errors
 /// A [`Failure`] naming the first violation.

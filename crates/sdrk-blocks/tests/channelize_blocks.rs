@@ -18,6 +18,9 @@
     clippy::many_single_char_names
 )]
 
+mod common;
+
+use common::VecStorage;
 use sdrk_blocks::design::{channelizer_prototype, channelizer_taps_per_branch};
 use sdrk_blocks::{
     Block, ChannelSelectBlock, ChannelSelectConfig, ChannelizeBlock, ChannelizeConfig, Error,
@@ -25,7 +28,7 @@ use sdrk_blocks::{
 };
 use sdrk_core::kernels::channelize::{Channelize, ChannelizeState, history_len};
 use sdrk_kernels::{C32, Delay, Ratio, RatioKind, Sdrk};
-use sdrk_testkit::{ChunkPlan, Pcg32, VecStorage};
+use sdrk_testkit::{ChunkPlan, Pcg32};
 
 const SEED_CHANNELIZE: u64 = 664;
 const SEED_SELECT: u64 = 665;

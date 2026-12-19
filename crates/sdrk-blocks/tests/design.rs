@@ -1,5 +1,5 @@
 //! Filter design: properties, closed forms, error cases (the SciPy comparison is a golden test
-//! in `sdrk-testkit`).
+//! in `sdrk-suite`).
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,

@@ -21,13 +21,15 @@
     clippy::large_stack_frames
 )]
 
+mod common;
+
+use common::VecStorage;
 use sdrk_blocks::{
     BandPulseDetectBlock, BandPulseDetectConfig, Block, ChannelizeBlock, ChannelizeConfig,
     LanesMut, LanesRef, Packet,
 };
 use sdrk_kernels::{C32, Rate};
 use sdrk_proto::pulses::{Assembler, Header, Pair};
-use sdrk_testkit::VecStorage;
 use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 
 fn f64s(c: &GoldenCase, name: &str) -> Vec<f64> {

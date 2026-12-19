@@ -15,6 +15,7 @@
 
 mod common;
 
+use common::VecStorage;
 use common::{plans, rate, run_block};
 use sdrk_blocks::design::preemphasis_coefs;
 use sdrk_blocks::{
@@ -23,7 +24,7 @@ use sdrk_blocks::{
 };
 use sdrk_core::kernels::preemph_limit::{PreemphLimit, PreemphLimitState};
 use sdrk_kernels::{Q15, Ratio, RatioKind, RealSample, Sdrk};
-use sdrk_testkit::{Pcg32, VecStorage};
+use sdrk_testkit::Pcg32;
 
 const FS: u64 = 240_000;
 

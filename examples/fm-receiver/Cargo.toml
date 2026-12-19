@@ -8,6 +8,10 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
+# The layer of the crate (R2); `cargo xtask check layers` reads it.
+[package.metadata.sdrk]
+layer = "app"
+
 [dependencies]
 sdrk = { path = "../../crates/facade/sdrk" }
 sdrk-blocks = { path = "../../crates/blocks/sdrk-blocks" }

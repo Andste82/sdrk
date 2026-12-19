@@ -9,5 +9,9 @@ publish.workspace = true
 links = "volk"
 build = "build.rs"
 
+# The layer of the crate (R2); `cargo xtask check layers` reads it.
+[package.metadata.sdrk]
+layer = "app"
+
 [build-dependencies]
 pkg-config = "0.3"

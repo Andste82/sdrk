@@ -8,3 +8,7 @@ license.workspace = true
 publish.workspace = true
 links = "cref"
 build = "build.rs"
+
+# The layer of the crate (R2); `cargo xtask check layers` reads it.
+[package.metadata.sdrk]
+layer = "app"

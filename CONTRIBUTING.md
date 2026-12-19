@@ -5,7 +5,7 @@ Read [docs/rules.md](docs/rules.md) first: it is the single source of the rules 
 ## Ground rules
 
 - **R1 Work order:** milestones in numeric order up to M25.1, from M26 on in the order of their *Depends on* line (R1.1), one branch and one pull request per milestone or round. Every milestone leaves `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo test --workspace --all-features`, `cargo xtask check` and `cargo xtask bare-metal` green on Linux x86_64, Linux arm64 and Windows x86_64. Tools are Rust, no shell scripts. Judgement calls go into `docs/decisions-log.md`. Write **SDRk** only in prose, comments and docs; code uses lowercase `sdrk`.
-- **R2 Layers:** the folder of a crate is its layer; a crate depends only on lower layers (`cargo xtask check layers`). Backends never depend on each other; only the facade knows them.
+- **R2 Layers:** the `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] layer`); a crate depends only on the layers its layer may use (`cargo xtask check layers`). Backends never depend on each other; only the facade knows them.
 - **R3 `no_std`, no heap:** every crate up to and including `blocks` is `no_std` and allocation-free, memory comes from the caller, math from `libm`, at most 4 KiB stack per function.
 - **R4 Clean interfaces:** small documented public API, `#[non_exhaustive]` for growing enums, validating constructors, one trait per kernel, no allocation, clock, randomness or printing in kernels, rustdoc with examples, all public types `Send`.
 - **R5 Errors:** one scheme (`ErrorKind` / `SdrkError`), no panics in library code.

@@ -29,12 +29,10 @@ pub enum Layer {
     Blocks,
     /// `pipeline`: `sdrk-pipeline` (heap allowed).
     Pipeline,
-    /// `io-impl`: `sdrk-io-files`, the devices over files (heap and `std` allowed); depends on
-    /// the device crate only.
+    /// `io-impl`: the implementations of the device traits, `sdrk-io-files` (files) and the
+    /// hardware drivers over USB `sdrk-io-rtlsdr` and `sdrk-io-hackrf` (heap and `std`
+    /// allowed); they depend on the device crate only.
     IoImpl,
-    /// `driver`: hardware drivers that implement the device traits over USB (heap and `std`
-    /// allowed); depend on the device crate only.
-    Driver,
     /// `testing`: `sdrk-testkit`; may depend on any library layer.
     Testing,
     /// `app`: everything else (bindings, examples, targets, benches, xtask, the system tests,
@@ -44,7 +42,7 @@ pub enum Layer {
 
 impl Layer {
     /// Every layer, in the order of the table.
-    pub const ALL: [Layer; 11] = [
+    pub const ALL: [Layer; 10] = [
         Layer::Io,
         Layer::Core,
         Layer::Backend,
@@ -53,7 +51,6 @@ impl Layer {
         Layer::Blocks,
         Layer::Pipeline,
         Layer::IoImpl,
-        Layer::Driver,
         Layer::Testing,
         Layer::App,
     ];
@@ -70,7 +67,6 @@ impl Layer {
             Layer::Blocks => "blocks",
             Layer::Pipeline => "pipeline",
             Layer::IoImpl => "io-impl",
-            Layer::Driver => "driver",
             Layer::Testing => "testing",
             Layer::App => "app",
         }
@@ -86,17 +82,15 @@ impl Layer {
     /// (dev-dependencies are free). `App` may use anything.
     #[must_use]
     pub fn allowed(self) -> &'static [Layer] {
-        use Layer::{Backend, Blocks, Core, Driver, Facade, Io, IoImpl, Pipeline, Proto};
+        use Layer::{Backend, Blocks, Core, Facade, Io, IoImpl, Pipeline, Proto};
         match self {
             Layer::Io => &[],
-            Layer::Core | Layer::Proto | Layer::Driver | Layer::IoImpl => &[Io],
+            Layer::Core | Layer::Proto | Layer::IoImpl => &[Io],
             Layer::Backend => &[Io, Core],
             Layer::Facade => &[Io, Core, Backend],
             Layer::Blocks => &[Io, Core, Backend, Facade, Proto],
             Layer::Pipeline => &[Io, Core, Backend, Facade, Proto, Blocks],
-            Layer::Testing => &[
-                Io, Core, Backend, Facade, Proto, Blocks, Pipeline, IoImpl, Driver,
-            ],
+            Layer::Testing => &[Io, Core, Backend, Facade, Proto, Blocks, Pipeline, IoImpl],
             Layer::App => &Layer::ALL,
         }
     }
@@ -133,7 +127,7 @@ impl Layer {
     /// of [`Layer::allowed`]).
     ///
     /// `proto` uses the device crate only, and only `blocks`, `pipeline`, `testing` and `app`
-    /// use it; `io-impl` and `driver` use the device crate only (R2).
+    /// use it; `io-impl` uses the device crate only (R2).
     #[must_use]
     pub fn may_depend_on(self, to: Layer) -> bool {
         self.allowed().contains(&to)
@@ -516,12 +510,12 @@ mod tests {
         );
         crate_at(dir.path(), "dev", Some("io"), &[]);
         crate_at(dir.path(), "cor", Some("core"), &["dev"]);
-        // The driver layer uses the device crate only; the device crate uses nothing.
-        crate_at(dir.path(), "drv", Some("driver"), &["cor"]);
+        // The layer `io-impl` uses the device crate only; the device crate uses nothing.
+        crate_at(dir.path(), "drv", Some("io-impl"), &["cor"]);
         let findings = check_workspace(&dir.path().join("Cargo.toml")).unwrap();
         assert_eq!(
             messages(&findings),
-            ["crate `drv` (layer `driver`) must not depend on `cor` (layer `core`)"]
+            ["crate `drv` (layer `io-impl`) must not depend on `cor` (layer `core`)"]
         );
     }
 
@@ -579,13 +573,13 @@ mod tests {
         assert!(!Layer::IoImpl.may_depend_on(Layer::Blocks));
         assert!(!Layer::IoImpl.may_depend_on(Layer::Facade));
         assert!(!Layer::IoImpl.may_depend_on(Layer::Pipeline));
-        // `driver`: the device crate only; the top layer may use them.
-        assert!(Layer::Driver.may_depend_on(Layer::Io));
-        assert!(!Layer::Driver.may_depend_on(Layer::Core));
-        assert!(!Layer::Driver.may_depend_on(Layer::Driver));
-        assert!(!Layer::Driver.heap_free());
-        assert!(Layer::App.may_depend_on(Layer::Driver));
-        assert!(!Layer::Blocks.may_depend_on(Layer::Driver));
+        // `io-impl`: the device crate only; the top layer may use them.
+        assert!(Layer::IoImpl.may_depend_on(Layer::Io));
+        assert!(!Layer::IoImpl.may_depend_on(Layer::Core));
+        assert!(!Layer::IoImpl.may_depend_on(Layer::IoImpl));
+        assert!(!Layer::IoImpl.heap_free());
+        assert!(Layer::App.may_depend_on(Layer::IoImpl));
+        assert!(!Layer::Blocks.may_depend_on(Layer::IoImpl));
         assert!(Layer::Testing.may_depend_on(Layer::Pipeline));
         assert!(!Layer::Pipeline.may_depend_on(Layer::Testing));
         assert!(Layer::App.may_depend_on(Layer::Testing));

@@ -1,5 +1,5 @@
 [package]
-name = "sdrk-rtlsdr"
+name = "sdrk-io-rtlsdr"
 description = "SDRk driver for RTL-SDR dongles (RTL2832U with R820T, R820T2, R828D): the device traits over the pure-Rust rtl-sdr-rs USB driver."
 version.workspace = true
 edition.workspace = true
@@ -9,11 +9,11 @@ repository.workspace = true
 
 # The layer of the crate (R2); `cargo xtask check layers` reads it.
 [package.metadata.sdrk]
-layer = "driver"
+layer = "io-impl"
 
 [features]
 # Tests that need an RTL-SDR on the USB bus; they are also #[ignore]d:
-# cargo test -p sdrk-rtlsdr --features hw-tests -- --ignored
+# cargo test -p sdrk-io-rtlsdr --features hw-tests -- --ignored
 hw-tests = []
 
 [dependencies]

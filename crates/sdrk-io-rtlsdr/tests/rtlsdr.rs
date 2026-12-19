@@ -7,8 +7,8 @@ use sdrk_io::{
     BlockFlags, Device, Direction, ErrorKind, GainControl, Rate, RateControl, RxStream, SdrkError,
     Tuner, formats,
 };
-use sdrk_rtlsdr::fake::{FakeDongle, FakeDriver};
-use sdrk_rtlsdr::{DirectSampling, Driver, RtlSdr, StreamOptions};
+use sdrk_io_rtlsdr::fake::{FakeDongle, FakeDriver};
+use sdrk_io_rtlsdr::{DirectSampling, Driver, RtlSdr, StreamOptions};
 use sdrk_testkit::conformance;
 use std::time::Duration;
 

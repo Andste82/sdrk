@@ -86,8 +86,8 @@ fn check_rx(dir: Direction, ch: u8) -> Result<(), DriverError> {
 ///
 /// ```
 /// use sdrk_io::{Direction, RxStream, Tuner};
-/// use sdrk_rtlsdr::fake::{FakeDongle, FakeDriver};
-/// use sdrk_rtlsdr::{Driver, RtlSdr, StreamOptions};
+/// use sdrk_io_rtlsdr::fake::{FakeDongle, FakeDriver};
+/// use sdrk_io_rtlsdr::{Driver, RtlSdr, StreamOptions};
 ///
 /// let bus = FakeDriver::new(vec![FakeDongle::r820t(0, Some("00000001"), 1)]);
 /// let info = bus.list()?.remove(0);
@@ -99,7 +99,7 @@ fn check_rx(dir: Direction, ch: u8) -> Result<(), DriverError> {
 /// let (n, meta) = rx.read(&mut buf)?;
 /// assert_eq!((n, meta.start.0), (4096, 0));
 /// sdr.stop_rx();
-/// # Ok::<(), sdrk_rtlsdr::DriverError>(())
+/// # Ok::<(), sdrk_io_rtlsdr::DriverError>(())
 /// ```
 pub struct RtlSdr {
     serial: Option<String>,

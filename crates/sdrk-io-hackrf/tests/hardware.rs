@@ -1,12 +1,12 @@
 //! Tests with a real HackRF One on the USB bus:
-//! `cargo test -p sdrk-hackrf --features hw-tests -- --ignored --test-threads 1`.
+//! `cargo test -p sdrk-io-hackrf --features hw-tests -- --ignored --test-threads 1`.
 //! They receive only; nothing is transmitted.
 
 #![cfg(feature = "hw-tests")]
 #![allow(clippy::unwrap_used)]
 
-use sdrk_hackrf::{Driver, HackRf, StreamOptions, UsbDriver};
 use sdrk_io::{Direction, Tuner};
+use sdrk_io_hackrf::{Driver, HackRf, StreamOptions, UsbDriver};
 use sdrk_testkit::conformance;
 
 #[test]

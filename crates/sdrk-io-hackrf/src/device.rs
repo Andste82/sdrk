@@ -237,8 +237,8 @@ pub fn transmitter_off(r: &dyn Radio) -> Result<(), DriverError> {
 ///
 /// ```
 /// use sdrk_io::{Direction, GainControl, RxStream, Tuner};
-/// use sdrk_hackrf::fake::{FakeBoard, FakeDriver};
-/// use sdrk_hackrf::{Driver, HackRf, StreamOptions};
+/// use sdrk_io_hackrf::fake::{FakeBoard, FakeDriver};
+/// use sdrk_io_hackrf::{Driver, HackRf, StreamOptions};
 ///
 /// let bus = FakeDriver::new(vec![FakeBoard::example()]);
 /// let info = bus.list()?.remove(0);
@@ -251,7 +251,7 @@ pub fn transmitter_off(r: &dyn Radio) -> Result<(), DriverError> {
 /// let (n, meta) = rx.read(&mut buf)?;
 /// assert_eq!((n, meta.start.0), (4096, 0));
 /// sdr.stop()?;
-/// # Ok::<(), sdrk_hackrf::DriverError>(())
+/// # Ok::<(), sdrk_io_hackrf::DriverError>(())
 /// ```
 pub struct HackRf {
     radio: Arc<dyn Radio>,

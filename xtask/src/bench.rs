@@ -5007,7 +5007,7 @@ mod tests {
     fn check_b_takes_the_foreign_opponent_of_the_scalar_entry_where_ours_is_the_comparison() {
         // D3720: the SIMD entries whose judged comparison is our own scalar while their
         // `_scalar` entry at the level has a foreign opponent, by level.
-        const EVERY_LEVEL: [&str; 33] = [
+        const EVERY_LEVEL: [&str; 35] = [
             "am_mod",
             "am_mod_cq15",
             "biquad_cq15",
@@ -5017,8 +5017,10 @@ mod tests {
             "costas_qam16",
             "costas_qam256",
             "costas_qam64",
+            "ddc_cq15",
             "dot_cq15",
             "dot_real_q15",
+            "duc_cq15",
             "equalize_qam1024",
             "equalize_qam256",
             "fir_cq15",

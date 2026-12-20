@@ -498,6 +498,81 @@ With the records of `main` (D4067), 36 values of ours were more than 1 % above s
 
 The moves of the comparisons: the nine records of D4063 (`fir_interpolate`, `fir_interpolate_short` and `resample` at `simd128`, `avx2`, `sse2` and `sse4.2`) differ from run 50477900676 by the artefact that D4063 fixed, and the run gives the committed records there exactly; every other moved comparison is our own code at another level (`comparison_kind` `own_build`: the `_scalar` entries of `avx2` in the records of `avx2-novec` and `avx2-runtime`, those of `neon` in `neon-novec`, the `fft_64` of `avx2` in `avx2-runtime`), the values above. No foreign opponent moved otherwise.
 
+**Against `main`** (the committed records of `f67f13fa`, which carry the measurement of step 7 (b), D4067): 5422 values of ours, none new or missing; 25 are more than 1 % slower and 34 more than 1 % faster (cycles per sample, the model named). Every value more than 1 % slower than `main` was faster than step 1 in the records of `main` (by 0.2 % to 4.1 %: step 7 (b) put the stages into the one out-of-line `Scalar::fft`, which the shorter transforms gained from, IR1-10) and is now within 1 % of step 1 or faster, apart from three on the list above (`channelize_scalar` at `avx2` on `alderlake`, `fft_64_scalar` at `avx2-runtime` on `alderlake` and at `sse2` on `skylake`). Of the values more than 1 % faster than `main`, the `_scalar` entries of the FFT and of `xcorr_fft` (at `avx2`, `avx2-runtime`, `avx512` on `znver4`, `sse2` and `sse4.2` on `znver2` and `neon` on `cortex-a76`) and `channelize_scalar` at `avx512` were slower than step 1 in the records of `main` (step 7 (b)) and are back at step 1 or within the list above; the `convert` entries at `neon`, `scramble_c32_b2` and `scramble_c32_b2_dvbs2` at `simd128` and `gauss_noise_q15` at `sse4.2` were at step 1 in the records of `main` and are the gains against step 1 named above.
+
+Slower than `main` by more than 1 %:
+
+| Platform | Level | Entry | Model | `main` → run 50624839638 |
+| --- | --- | --- | --- | --- |
+| `x86_64` | `avx2` | `channelize_scalar` | `alderlake` | 33.15 → 33.72 (+1.73 %) |
+| `x86_64` | `avx2-novec` | `channelize_scalar` | `znver3` | 75.33 → 76.44 (+1.46 %) |
+| `x86_64` | `avx2-novec` | `fft_64_scalar` | `znver3` | 15.29 → 15.46 (+1.12 %) |
+| `x86_64` | `avx2-runtime` | `channelize_scalar` | `alderlake` | 39.28 → 39.98 (+1.80 %) |
+| `x86_64` | `avx2-runtime` | `fft_64_scalar` | `alderlake` | 11.78 → 11.93 (+1.25 %) |
+| `x86_64` | `avx2-runtime` | `fft_64_scalar` | `znver3` | 12.41 → 12.62 (+1.71 %) |
+| `x86_64` | `sse2` | `channelize_scalar` | `skylake` | 55.21 → 55.86 (+1.19 %) |
+| `x86_64` | `sse2` | `channelize_scalar` | `znver2` | 61.08 → 61.81 (+1.21 %) |
+| `x86_64` | `sse2` | `fft_64_scalar` | `skylake` | 16.09 → 16.93 (+5.18 %) |
+| `x86_64` | `sse2` | `fft_64_scalar` | `znver2` | 16.07 → 16.42 (+2.15 %) |
+| `x86_64` | `sse4.2` | `channelize_scalar` | `skylake` | 54.74 → 55.56 (+1.49 %) |
+| `x86_64` | `sse4.2` | `channelize_scalar` | `znver2` | 59.90 → 60.53 (+1.06 %) |
+| `x86_64` | `sse4.2` | `fft_64_scalar` | `skylake` | 14.38 → 15.00 (+4.29 %) |
+| `x86_64` | `sse4.2` | `fft_64_scalar` | `znver2` | 15.60 → 15.83 (+1.49 %) |
+| `x86_64-avx512` | `avx512` | `fft_4096_scalar` | `sapphirerapids` | 20.38 → 20.62 (+1.16 %) |
+| `x86_64-avx512` | `avx512` | `fft_64_scalar` | `sapphirerapids` | 10.05 → 10.22 (+1.70 %) |
+| `x86_64-avx512` | `avx512` | `rfft_1024_scalar` | `sapphirerapids` | 8.19 → 8.28 (+1.00 %) |
+| `x86_64-avx512` | `avx512` | `xcorr_fft_n4096_scalar` | `sapphirerapids` | 55.32 → 56.40 (+1.95 %) |
+| `x86_64-avx512` | `avx512` | `xcorr_fft_n512_scalar` | `sapphirerapids` | 40.67 → 41.39 (+1.77 %) |
+| `aarch64` | `neon` | `fft_1024_scalar` | `cortex-a72` | 33.01 → 33.35 (+1.03 %) |
+| `aarch64` | `neon` | `fft_4096_scalar` | `cortex-a72` | 37.14 → 37.60 (+1.25 %) |
+| `aarch64` | `neon` | `fft_64_scalar` | `cortex-a72` | 21.52 → 22.21 (+3.20 %) |
+| `aarch64` | `neon` | `rfft_1024_scalar` | `cortex-a72` | 18.40 → 18.60 (+1.08 %) |
+| `aarch64` | `neon-novec` | `fft_64_scalar` | `cortex-a72` | 20.81 → 21.13 (+1.56 %) |
+| `aarch64` | `neon-novec` | `fft_64_scalar` | `cortex-a76` | 23.20 → 23.47 (+1.14 %) |
+
+Faster than `main` by more than 1 %:
+
+| Platform | Level | Entry | Model | `main` → run 50624839638 |
+| --- | --- | --- | --- | --- |
+| `x86_64` | `avx2` | `fft_1024_scalar` | `alderlake` | 19.04 → 18.79 (-1.29 %) |
+| `x86_64` | `avx2` | `fft_1024_scalar` | `znver3` | 19.75 → 19.32 (-2.19 %) |
+| `x86_64` | `avx2` | `fft_4096_scalar` | `alderlake` | 21.78 → 21.40 (-1.75 %) |
+| `x86_64` | `avx2` | `fft_4096_scalar` | `znver3` | 23.50 → 22.89 (-2.61 %) |
+| `x86_64` | `avx2` | `rfft_1024_scalar` | `alderlake` | 9.19 → 9.07 (-1.30 %) |
+| `x86_64` | `avx2` | `rfft_1024_scalar` | `znver3` | 9.60 → 9.40 (-2.13 %) |
+| `x86_64` | `avx2` | `xcorr_fft_n4096_scalar` | `alderlake` | 60.26 → 59.27 (-1.64 %) |
+| `x86_64` | `avx2` | `xcorr_fft_n4096_scalar` | `znver3` | 65.00 → 63.28 (-2.63 %) |
+| `x86_64` | `avx2` | `xcorr_fft_n512_scalar` | `alderlake` | 45.83 → 45.19 (-1.40 %) |
+| `x86_64` | `avx2` | `xcorr_fft_n512_scalar` | `znver3` | 48.31 → 47.17 (-2.37 %) |
+| `x86_64` | `avx2-runtime` | `xcorr_fft_n4096_scalar` | `znver3` | 67.22 → 65.75 (-2.19 %) |
+| `x86_64` | `avx2-runtime` | `xcorr_fft_n512_scalar` | `znver3` | 50.71 → 49.73 (-1.92 %) |
+| `x86_64` | `sse2` | `fft_4096_scalar` | `znver2` | 31.84 → 31.51 (-1.05 %) |
+| `x86_64` | `sse4.2` | `fft_4096_scalar` | `znver2` | 30.41 → 30.10 (-1.04 %) |
+| `x86_64` | `sse4.2` | `gauss_noise_q15` | `znver2` | 10.12 → 9.90 (-2.14 %) |
+| `x86_64-avx512` | `avx512` | `channelize_scalar` | `sapphirerapids` | 30.84 → 30.31 (-1.73 %) |
+| `x86_64-avx512` | `avx512` | `channelize_scalar` | `znver4` | 35.72 → 35.31 (-1.16 %) |
+| `x86_64-avx512` | `avx512` | `fft_1024_scalar` | `znver4` | 18.25 → 18.00 (-1.35 %) |
+| `x86_64-avx512` | `avx512` | `fft_4096_scalar` | `znver4` | 22.39 → 22.00 (-1.74 %) |
+| `x86_64-avx512` | `avx512` | `rfft_1024_scalar` | `znver4` | 8.77 → 8.64 (-1.43 %) |
+| `x86_64-avx512` | `avx512` | `xcorr_fft_n4096_scalar` | `znver4` | 61.22 → 60.21 (-1.64 %) |
+| `x86_64-avx512` | `avx512` | `xcorr_fft_n512_scalar` | `znver4` | 43.57 → 42.96 (-1.42 %) |
+| `aarch64` | `neon` | `convert_cq15_cs8_scalar` | `cortex-a72` | 0.54 → 0.53 (-1.58 %) |
+| `aarch64` | `neon` | `convert_cq15_cs8_scalar` | `cortex-a76` | 0.53 → 0.53 (-1.58 %) |
+| `aarch64` | `neon` | `convert_cs8_scalar` | `cortex-a76` | 1.21 → 1.19 (-1.07 %) |
+| `aarch64` | `neon` | `convert_real_rs16_scalar` | `cortex-a72` | 0.68 → 0.67 (-1.68 %) |
+| `aarch64` | `neon` | `convert_real_rs16_scalar` | `cortex-a76` | 0.62 → 0.60 (-2.35 %) |
+| `aarch64` | `neon` | `fft_1024_scalar` | `cortex-a76` | 34.31 → 33.58 (-2.13 %) |
+| `aarch64` | `neon` | `fft_4096_scalar` | `cortex-a76` | 38.68 → 37.56 (-2.88 %) |
+| `aarch64` | `neon` | `rfft_1024_scalar` | `cortex-a76` | 16.94 → 16.61 (-1.96 %) |
+| `aarch64` | `neon` | `xcorr_fft_n4096_scalar` | `cortex-a76` | 113.12 → 110.47 (-2.34 %) |
+| `aarch64` | `neon` | `xcorr_fft_n512_scalar` | `cortex-a76` | 85.56 → 83.86 (-1.99 %) |
+| `wasm32` | `simd128` | `scramble_c32_b2` | `znver3` | 1.95 → 1.91 (-2.14 %) |
+| `wasm32` | `simd128` | `scramble_c32_b2_dvbs2` | `znver3` | 1.95 → 1.91 (-2.14 %) |
+
+**The cost** (cycles plus mispredictions times the penalty; information only, the judged number is the cycle ratio, [performance.md](../performance.md)): against step 1 the cost of ours moved by more than 1 % in records that are not on the list above: `sse2` `channelize_scalar` +8.75 % (`skylake`) and +6.62 % (`znver2`), `sse2` `fft_64_scalar` +3.23 % / +1.80 %, `sse2` `resample_real_scalar` +2.66 % / +2.42 %, `avx2` `duc` +2.63 % (`alderlake`) / +1.64 %, `avx2` `add_real_q15_scalar` +2.58 % (`alderlake`), `avx2` `add_cq15` +2.35 % (`alderlake`), `sse4.2` `fir_decimate_scalar` +1.74 % / +1.38 %, `avx2` `noise_blank` and `noise_blank_scalar` +1.6 % (`alderlake`), `avx2` `mul_real_scalar` +1.50 % (`alderlake`), and below +1.3 % `xcorr_fft_n512_scalar` and `xcorr_fft_n4096_scalar` at `avx2` on `znver3`, `fft_4096_scalar` at `sse4.2` on `znver2`, `add_real_q15_scalar` at `sse2` and `sse4.2`, `convert_cq15_cu8`, `convert_real_rs16` and `stereo_matrix_cq15` at `avx2`, `ddc_scalar` and `rfft_1024` at `sse4.2` on `skylake`; lower by more than 1 % are among others `convert_out_cu8_scalar` and `convert_out_real_ru8_scalar` at `avx2` (-3.9 % to -10.4 %) and `fir_interpolate_real_q15` and `resample_real_q15` at `sse4.2` (-9.1 % to -12.9 %).
+
+**Why run 50624839638 is red.** Its job `measure_nightly / results` fails only at the step `results compare` against the committed records (54 records differ by more than 1 %, 45 of them in the cost), as every measurement run does whose records differ from those of `main` and are then merged; `check cycles` passes, every partition is uploaded and the artifact `cycle-results` is complete. The committed records of this step are byte-identical to that artifact.
+
 **Why 11 values stay above 1 %.** Local measurements with the units of `llvm-mca` (`SDRK_MCA_DEBUG=1`, the same figures as CI) show code generation, not a lost inlining: at `avx2` the main loop of the inverse triple stages of `xcorr_fft_n512_scalar` takes 49.64 cycles per iteration as a function of its own and took 48.15 inlined into `xcorr_fft` at step 1 (220 against 216 instructions, more loads of slice pointers from the stack; the forward stages, out of line in both, take the same 49.64); at `sse2` `fft_64_scalar` spends 1.3 % more in the stage function and 6 % more in the bit reversal than at step 1, both out of line in both, now compiled as exported functions (`#[inline(never)]` makes the instantiations external, step 1 had them local to the binary). `fft_64` at `avx2-runtime` is unchanged since step 7 (b) (D4067): its 64-point kernel is the same code, the dispatch of the facade around it is compiled differently. Tried and not taken: `#[inline(always)]` on `Scalar::fft` without the other attributes gives the inlining structure of step 1 at `avx2` and `scalar-a72` (the inverse stages inline in `xcorr_fft` again) but other registers: `xcorr_fft_n512_scalar` 47.62 / 45.46 and `xcorr_fft_n4096_scalar` 64.09 / 59.73 at `avx2`, worse than above; `#[inline(never)]` without `#[inline]` on `Scalar::fft` gives the same exported functions. The code of step 1 itself comes back only with a second instantiation of `Scalar::fft` in the binary (D4067: the block over `Scalar`), a remedy of the harness that steers the inliner for the measurement and not for a program with one instantiation. The maintainer decides (IR1-10).
 
 ## Decisions and items

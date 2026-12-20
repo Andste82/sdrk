@@ -20,7 +20,7 @@ Every kernel change follows [docs/rules.md](docs/rules.md): the measure (simulat
 
 ## Versioning
 
-Every crate has its own version. `sdrk-io`, the device interface that drivers and hosts implement, aims at 1.0 early; all other crates, the facade `sdrk` included, stay 0.x until phase 9. While a crate is below 1.0, a breaking change bumps the minor version.
+Today all crates share the workspace version (`version.workspace = true`; `cargo xtask release-check` enforces it). `sdrk-io`, the device interface that drivers and hosts implement, aims at 1.0 early, which will give it a version of its own; all other crates, the facade `sdrk` included, stay 0.x until phase 9. While a crate is below 1.0, a breaking change bumps the minor version.
 
 ## Changelog
 

@@ -22,7 +22,7 @@
 //! A run is summed in four independent `i64` sums (four runs of `Q15` samples; blocks of two
 //! `CQ15` samples, one sum per component and sample) that are added at the end of the run
 //! (O6c, D3456): four multiply-add chains instead of one or two, the same exact value. The
-//! `Q15` runs are the runs of lanes of `scalar/block.rs` (O6e): one step takes sample `i` of
+//! `Q15` runs are the runs of lanes of `src/block.rs` (O6e): one step takes sample `i` of
 //! every run, so the loop over the lanes is a loop of consecutive samples that the loop
 //! vectorizer takes (the blocks of four consecutive samples of O6c were unrolled before it and
 //! vectorised by SLP trees only). `CQ15` keeps the blocks of O6c: its runs of lanes were slower
@@ -167,7 +167,7 @@ fn run_cq15(x: &[CQ15], taps: &[Q15]) -> (i64, i64) {
 }
 
 /// The exact sum `sum x * h` of one run, in blocks of [`Q15_RUNS`] runs of [`LANES`] samples
-/// (the runs of lanes of `scalar/block.rs`, O6e): one step takes sample `i` of every run, four
+/// (the runs of lanes of `src/block.rs`, O6e): one step takes sample `i` of every run, four
 /// independent sums per step, and the loop over the lanes is a loop of consecutive samples that
 /// LLVM's loop vectorizer takes. The samples after the whole blocks take blocks of four samples
 /// with the same four sums, then the last ones one by one. The sums are exact integers, so

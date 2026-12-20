@@ -15,27 +15,27 @@
 //! `sdrk-kernels-scalar` and `sdrk-core` (or of the probe) that its method reaches through calls
 //! in the IR; functions of `core`, `alloc` and `std` are not its code. Per loop the report gives
 //! whether it was vectorised, the vectorization factor and the interleave count, or the reasons
-//! LLVM gives why not; per kernel also the number of SLP-vectorised trees. The status of a kernel: `vectorised` (at least one
-//! loop that carries work, that is outside the copy of the filter history,
-//! [`HOUSEKEEPING`], and no remainder loop), `slp` (no such loop, but SLP trees), `scalar`
-//! (neither).
+//! LLVM gives why not; per kernel also the number of SLP-vectorised trees. The status of a
+//! kernel: `vectorised` (at least one loop that carries work, that is outside the copy of the
+//! filter history, [`HOUSEKEEPING`], and no remainder loop), `slp` (no such loop, but SLP
+//! trees), `scalar` (neither).
 //!
 //! Every loop is reported apart (O6d, D3481). The loop vectorizer's remarks of one loop end with
 //! its verdict (`remark_loops`); their location is the innermost frame, often the `next` of an
 //! iterator in `core`, the same for the block loop of a block form (`block.rs` of
-//! `sdrk-kernels-scalar`) and its remainder loop. The IR tells them apart: the debug locations of its branches carry the frames
-//! the code was inlined through, and the blocks of a vector body are named `vector.body`
-//! ([`ir_loops`]). A vectorised loop takes the frames of a vector body at its location, a loop
-//! that is not the frames of the other branches there (`attribute`). A loop whose innermost own
-//! frame is a `for` over the samples after the last whole block (named `tail` or `rest`,
-//! [`remainder_line`]) is a remainder loop: vectorised, it carries no work of the kernel. Which loop is the
-//! hot one the report cannot tell in general; two rules keep a scalar hot loop from passing
-//! silently (D3413): an `slp` status passes only with an `slp` entry that states why the SLP
-//! trees carry the work at the level (the gain of the vectorisation, cycles with the vectorizers
-//! off / on of the levels `avx2-novec` and `neon-novec`, at least 1.05 on the reference model),
-//! and a loop left scalar because LLVM may not reorder its floating-point operations (an `f32`
-//! sum in order, [`ORDERED_SUM`]) needs an `open` entry naming its open item even when another
-//! loop of the kernel vectorises.
+//! `sdrk-kernels-scalar`) and its remainder loop. The IR tells them apart: the debug locations
+//! of its branches carry the frames the code was inlined through, and the blocks of a vector
+//! body are named `vector.body` ([`ir_loops`]). A vectorised loop takes the frames of a vector
+//! body at its location, a loop that is not the frames of the other branches there
+//! (`attribute`). A loop whose innermost own frame is a `for` over the samples after the last
+//! whole block (named `tail` or `rest`, [`remainder_line`]) is a remainder loop: vectorised, it
+//! carries no work of the kernel. Which loop is the hot one the report cannot tell in general;
+//! two rules keep a scalar hot loop from passing silently (D3413): an `slp` status passes only
+//! with an `slp` entry that states why the SLP trees carry the work at the level (the gain of
+//! the vectorisation, cycles with the vectorizers off / on of the levels `avx2-novec` and
+//! `neon-novec`, at least 1.05 on the reference model), and a loop left scalar because LLVM may
+//! not reorder its floating-point operations (an `f32` sum in order, [`ORDERED_SUM`]) needs an
+//! `open` entry naming its open item even when another loop of the kernel vectorises.
 //!
 //! `benches/vectorize.json` states per kernel what is expected: `vectorise`, or `recursion` (the
 //! kernel is a recursion over its samples, "not vectorisable: recursion"; its scalar code is the

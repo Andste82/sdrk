@@ -1,4 +1,4 @@
-//! The level-specific paths of SIMD128 (see [`x86`]).
+//! The level-specific paths of SIMD128 (see `crate::x86::modulate`).
 
 use core::arch::wasm32::{
     f64x2_add, f64x2_floor, f64x2_mul, f64x2_promote_low_f32x4, f64x2_splat, i32x4_add, i32x4_gt,

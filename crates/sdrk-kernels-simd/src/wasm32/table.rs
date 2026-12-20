@@ -1,6 +1,6 @@
-//! The level-specific lookups of SIMD128 (see [`x86`]). The f32 lookup also exists without the
-//! entry table (the backend built without the facade): it then reads the two neighbour pairs of
-//! `COS_F32` of each sample with two 8-byte loads.
+//! The level-specific lookups of SIMD128 (see `crate::x86::table`). The f32 lookup also exists
+//! without the entry table (the backend built without the facade): it then reads the two neighbour
+//! pairs of `COS_F32` of each sample with two 8-byte loads.
 
 #[cfg(feature = "nco-tables")]
 use core::arch::wasm32::i64x2_shuffle;

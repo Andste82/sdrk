@@ -1,8 +1,8 @@
 # R1 — the restructure of the crates
 
-> Plan: [RESTRUCTURE-plan.md](RESTRUCTURE-plan.md) · Decisions D4050 to D4069 · Items IR1-n
+> Plan: [RESTRUCTURE-plan.md](RESTRUCTURE-plan.md) · Decisions D4050 to D4069 and D4100 to D4129 · Items IR1-n
 
-> **Status: specified, decided, go given (2026-12-19).** The maintainer's order of 2026-12-18: go for the restructure plan as a whole; first this specification, then the maintainer's go before any implementation (rule 36 of [rules.md](../rules.md)). The answers to the five open questions of the plan, verbatim "1 ja, 2 sdrk-core, 3 testkit, 4 benches behalten, 5 sdrk" (in English "1 yes, 2 sdrk-core, 3 testkit, 4 keep benches, 5 sdrk"), are recorded in D4050. The maintainer's answers to the questions of this specification (2026-12-18 and 2026-12-19, verbatim "2: lösung a!", "3 wie SIMD-Kernels! merke", "4b, die FFT der gewählten Stufe auch für H", "erst Schritt 9 abwarten, Blöcke später", "ja, Schritt 9 raus aus R1, eigene Runde DAVOR" and "alles a, Entscheidungen in #301 einarbeiten und mergen") are recorded in D4051 to D4061 and in the items at the end; every item IR1-n is decided. The go for the implementation (D4051): after this specification is merged, starting with steps 1 to 3 (the baseline, the layer in the manifest, the facade features `fft-tables` and `nco-tables` removed). No code is changed and no crate is moved by this specification. Progress: step 1 done (the baseline, [below](#step-1-the-baseline-done-2026-12-19)); steps 4 and 5 (the flat folders, the renames) [below](#step-4-the-flat-folders-2026-12-19); step 6 (the split of the test kit) [below](#step-6-the-split-of-the-test-kit-2026-12-19); the nine comparison records it found off are an artefact of the harness, fixed without a change of any record (D4063); step 10 compares no Cortex-M4 counts (D4062). Step 7 (a) [below](#step-7-a-the-scalar-code-reaches-the-states-through-public-accessors-2026-12-20); step 7 (b) [below](#step-7-b-xcorr_fft-and-correlate-with-the-fft-of-the-chosen-level-2026-12-20), with open item IR1-10 (accepted for now, fixed in step 7 (d)); step 7 (c) [below](#step-7-c-the-crate-sdrk-kernels-scalar-2026-12-20); step 7 (d) [below](#step-7-d-the-simd-crate-on-the-scalar-crate-the-inline-audit-and-the-measurement-2026-12-20), stopped before the merge with open item IR1-10 (11 values of ours more than 1 % above step 1, the maintainer decides).
+> **Status: specified, decided, go given (2026-12-19).** The maintainer's order of 2026-12-18: go for the restructure plan as a whole; first this specification, then the maintainer's go before any implementation (rule 36 of [rules.md](../rules.md)). The answers to the five open questions of the plan, verbatim "1 ja, 2 sdrk-core, 3 testkit, 4 benches behalten, 5 sdrk" (in English "1 yes, 2 sdrk-core, 3 testkit, 4 keep benches, 5 sdrk"), are recorded in D4050. The maintainer's answers to the questions of this specification (2026-12-18 and 2026-12-19, verbatim "2: lösung a!", "3 wie SIMD-Kernels! merke", "4b, die FFT der gewählten Stufe auch für H", "erst Schritt 9 abwarten, Blöcke später", "ja, Schritt 9 raus aus R1, eigene Runde DAVOR" and "alles a, Entscheidungen in #301 einarbeiten und mergen") are recorded in D4051 to D4061 and in the items at the end; every item IR1-n is decided. The go for the implementation (D4051): after this specification is merged, starting with steps 1 to 3 (the baseline, the layer in the manifest, the facade features `fft-tables` and `nco-tables` removed). No code is changed and no crate is moved by this specification. Progress: step 1 done (the baseline, [below](#step-1-the-baseline-done-2026-12-19)); steps 4 and 5 (the flat folders, the renames) [below](#step-4-the-flat-folders-2026-12-19); step 6 (the split of the test kit) [below](#step-6-the-split-of-the-test-kit-2026-12-19); the nine comparison records it found off are an artefact of the harness, fixed without a change of any record (D4063); step 10 compares no Cortex-M4 counts (D4062). Step 7 (a) [below](#step-7-a-the-scalar-code-reaches-the-states-through-public-accessors-2026-12-20); step 7 (b) [below](#step-7-b-xcorr_fft-and-correlate-with-the-fft-of-the-chosen-level-2026-12-20), with open item IR1-10 (accepted for now, fixed in step 7 (d)); step 7 (c) [below](#step-7-c-the-crate-sdrk-kernels-scalar-2026-12-20); step 7 (d) [below](#step-7-d-the-simd-crate-on-the-scalar-crate-the-inline-audit-and-the-measurement-2026-12-20), merged after the maintainer's decision on IR1-10 (D4100: the 11 values of ours more than 1 % above step 1 accepted, IR1-10 closed); step 8 (the SIMD crate by architecture) [below](#step-8-the-simd-crate-by-architecture-2026-12-20).
 
 ## Goal
 
@@ -466,7 +466,7 @@ The gates `#[cfg(feature = "reference")]` and `#[cfg(feature = "static-twiddles"
 
 ### Step 7 (d): the SIMD crate on the scalar crate, the inline audit and the measurement (2026-12-20)
 
-The maintainer's orders of 2026-12-19 and 2026-12-20, verbatim "mach danach selbstständig weiter bis R1 fertig ist" and "alles a". **Status: stopped before the merge, awaiting the maintainer's decision on IR1-10** (11 values of ours remain more than 1 % above step 1, below).
+The maintainer's orders of 2026-12-19 and 2026-12-20, verbatim "mach danach selbstständig weiter bis R1 fertig ist" and "alles a". **Status: merged** (pull request #318) after the maintainer's decision of 2026-12-20 on IR1-10, verbatim "ja, so machen und #318 mergen" ("yes, do it so and merge #318"), on the proposal of option (a) (D4100): the 11 values of ours that remain more than 1 % above step 1 (below) are accepted, the scalar entries as the deterministic structure of the scalar `C32` FFT and `fft_64` at `avx2-runtime` as the known cost of the dispatch per call of that level; no per-caller copies that steer the inliner go into library code; the copy of `not_finite` in `sdrk-kernels-scalar` stays; the later round of dispatch once per block call (IR1-4) also re-checks `fft_64` at `avx2-runtime`. IR1-10 is closed.
 
 **The edges.** `sdrk-kernels-simd` takes `sdrk-kernels-scalar` as a normal dependency, which its 19 files of `src/` and its 37 test files that compare with `Scalar` use (a test target sees the normal dependencies of its crate, so no dev-dependency of its own is needed); its feature `std` forwards to `sdrk-kernels-scalar/std`. `sdrk-kernels` depends on it and re-exports `Scalar`; `tests/suite` and `benches/vecprobe` depend on it; the bench harness and the targets use `sdrk_kernels::Scalar`, and the test of `sdrk-js` names no `Scalar` (one comment). Nothing changed here since step 7 (c).
 
@@ -575,9 +575,89 @@ Faster than `main` by more than 1 %:
 
 **Why 11 values stay above 1 %.** Local measurements with the units of `llvm-mca` (`SDRK_MCA_DEBUG=1`, the same figures as CI) show code generation, not a lost inlining: at `avx2` the main loop of the inverse triple stages of `xcorr_fft_n512_scalar` takes 49.64 cycles per iteration as a function of its own and took 48.15 inlined into `xcorr_fft` at step 1 (220 against 216 instructions, more loads of slice pointers from the stack; the forward stages, out of line in both, take the same 49.64); at `sse2` `fft_64_scalar` spends 1.3 % more in the stage function and 6 % more in the bit reversal than at step 1, both out of line in both, now compiled as exported functions (`#[inline(never)]` makes the instantiations external, step 1 had them local to the binary). `fft_64` at `avx2-runtime` is unchanged since step 7 (b) (D4067): its 64-point kernel is the same code, the dispatch of the facade around it is compiled differently. Tried and not taken: `#[inline(always)]` on `Scalar::fft` without the other attributes gives the inlining structure of step 1 at `avx2` and `scalar-a72` (the inverse stages inline in `xcorr_fft` again) but other registers: `xcorr_fft_n512_scalar` 47.62 / 45.46 and `xcorr_fft_n4096_scalar` 64.09 / 59.73 at `avx2`, worse than above; `#[inline(never)]` without `#[inline]` on `Scalar::fft` gives the same exported functions. The code of step 1 itself comes back only with a second instantiation of `Scalar::fft` in the binary (D4067: the block over `Scalar`), a remedy of the harness that steers the inliner for the measurement and not for a program with one instantiation. The maintainer decides (IR1-10).
 
+### Step 8: the SIMD crate by architecture (2026-12-20)
+
+The maintainer's orders of 2026-12-19 and 2026-12-20, verbatim "mach danach selbstständig weiter bis R1 fertig ist" and "ja, so machen und #318 mergen" (D4101). **Status: implemented, awaiting review and the merge.**
+
+**The layout.** `src/generic/` holds the code written against the `Simd` trait of `fearless_simd`: every kernel file of the crate as it was (`git mv`, 32 files with `fft/` and `equalize/eq.rs`), without its modules of one architecture, which went to `src/x86/` (21 files), `src/aarch64/` (20) and `src/wasm32/` (15), one file per kernel per folder with the kernel's name, the FFT in `fft/` below each folder. `lib.rs`, `level.rs` and `util.rs` stay at the top. `lib.rs` declares `x86` under `cfg(target_arch = "x86_64")`, `aarch64` under `cfg(target_arch = "aarch64")` and `wasm32` under `cfg(all(target_arch = "wasm32", target_feature = "simd128"))`, the `cfg` that every one of the moved modules had; the further attributes of a module (`#[allow(unsafe_code)]`, `cfg(feature = "nco-tables")`, the `cfg_attr` of `wasm_q15`) are on the declaration of its file in the `mod.rs` of the folder, its outer documentation is the inner documentation of the file. The modules that stay in `generic/` are those of several architectures (`biquad::int`, `fir::prog`, `fft::q15::radix4`, `math::split_scalar`), the modules without an architecture (`fft::c32::{tables, grid, sized}`) and the unit tests (also those under the `cfg` of one architecture, `biquad::tests`, `fir::tests`). The moves, the modules of one architecture into the folders:
+
+| Before | After |
+| --- | --- |
+| `src/agc.rs`, module `kept_asm` | `src/aarch64/agc.rs` |
+| `src/am_mod.rs`, module `x86` | `src/x86/am_mod.rs` |
+| `src/am_mod.rs`, module `neon` | `src/aarch64/am_mod.rs` |
+| `src/am_mod.rs`, module `wasm` | `src/wasm32/am_mod.rs` |
+| `src/biquad.rs`, module `f32_neon` | `src/aarch64/biquad.rs` |
+| `src/biquad.rs`, module `sse2_int` | `src/x86/biquad.rs` |
+| `src/channelize.rs`, module `x86` | `src/x86/channelize.rs` |
+| `src/convert.rs`, module `x86` | `src/x86/convert.rs` |
+| `src/convert.rs`, module `arm` | `src/aarch64/convert.rs` |
+| `src/convert.rs`, module `wasm` | `src/wasm32/convert.rs` |
+| `src/convert_out.rs`, module `x86` | `src/x86/convert_out.rs` |
+| `src/convert_out.rs`, module `arm` | `src/aarch64/convert_out.rs` |
+| `src/convert_out.rs`, module `wasm` | `src/wasm32/convert_out.rs` |
+| `src/demod.rs`, module `x86` | `src/x86/demod.rs` |
+| `src/demod.rs`, module `neon` | `src/aarch64/demod.rs` |
+| `src/dot.rs`, module `x86` | `src/x86/dot.rs` |
+| `src/dot.rs`, module `neon` | `src/aarch64/dot.rs` |
+| `src/dot.rs`, module `wasm` | `src/wasm32/dot.rs` |
+| `src/equalize.rs`, module `x86` | `src/x86/equalize.rs` |
+| `src/equalize.rs`, module `neon` | `src/aarch64/equalize.rs` |
+| `src/fft/c32.rs`, module `x86` | `src/x86/fft/c32.rs` |
+| `src/fft/c32.rs`, module `neon` | `src/aarch64/fft/c32.rs` |
+| `src/fft/q15.rs`, module `x86` | `src/x86/fft/q15.rs` |
+| `src/fft/q15.rs`, module `wasm` | `src/wasm32/fft/q15.rs` |
+| `src/fft/q15.rs`, module `neon` | `src/aarch64/fft/q15.rs` |
+| `src/fft/real.rs`, module `x86` | `src/x86/fft/real.rs` |
+| `src/math.rs`, module `zip_neon` | `src/aarch64/math.rs`, module `zip_neon` |
+| `src/math.rs`, module `x86` | `src/x86/math.rs` |
+| `src/math.rs`, module `neon` | `src/aarch64/math.rs` |
+| `src/math.rs`, module `wasm` | `src/wasm32/math.rs` |
+| `src/math.rs`, module `split_x86` | `src/x86/math.rs`, module `split_x86` |
+| `src/math.rs`, module `split_neon` | `src/aarch64/math.rs`, module `split_neon` |
+| `src/math.rs`, module `split_wasm` | `src/wasm32/math.rs`, module `split_wasm` |
+| `src/math.rs`, module `osc_x86` | `src/x86/math.rs`, module `osc_x86` |
+| `src/math.rs`, module `osc_neon` | `src/aarch64/math.rs`, module `osc_neon` |
+| `src/math.rs`, module `osc_wasm` | `src/wasm32/math.rs`, module `osc_wasm` |
+| `src/mix.rs`, module `x86` | `src/x86/mix.rs` |
+| `src/mix.rs`, module `neon` | `src/aarch64/mix.rs` |
+| `src/mix.rs`, module `x86_q15` | `src/x86/mix.rs`, module `x86_q15` |
+| `src/mix.rs`, module `neon_q15` | `src/aarch64/mix.rs`, module `neon_q15` |
+| `src/mix.rs`, module `wasm_q15` | `src/wasm32/mix.rs` |
+| `src/modulate.rs`, module `x86` | `src/x86/modulate.rs` |
+| `src/modulate.rs`, module `neon` | `src/aarch64/modulate.rs` |
+| `src/modulate.rs`, module `wasm` | `src/wasm32/modulate.rs` |
+| `src/noise.rs`, module `x86` | `src/x86/noise.rs` |
+| `src/noise.rs`, module `neon` | `src/aarch64/noise.rs` |
+| `src/noise.rs`, module `wasm` | `src/wasm32/noise.rs` |
+| `src/qam.rs`, module `x86` | `src/x86/qam.rs` |
+| `src/qam.rs`, module `neon` | `src/aarch64/qam.rs` |
+| `src/qam.rs`, module `wasm` | `src/wasm32/qam.rs` |
+| `src/scale.rs`, module `x86` | `src/x86/scale.rs` |
+| `src/scale.rs`, module `neon` | `src/aarch64/scale.rs` |
+| `src/scale.rs`, module `wasm` | `src/wasm32/scale.rs` |
+| `src/scramble.rs`, module `x86` | `src/x86/scramble.rs` |
+| `src/scramble.rs`, module `neon` | `src/aarch64/scramble.rs` |
+| `src/scramble.rs`, module `wasm` | `src/wasm32/scramble.rs` |
+| `src/spectrum.rs`, module `x86` | `src/x86/spectrum.rs` |
+| `src/spectrum.rs`, module `neon` | `src/aarch64/spectrum.rs` |
+| `src/spectrum.rs`, module `wasm` | `src/wasm32/spectrum.rs` |
+| `src/stereo.rs`, module `x86` | `src/x86/stereo.rs` |
+| `src/stereo.rs`, module `neon` | `src/aarch64/stereo.rs` |
+| `src/stereo.rs`, module `wasm` | `src/wasm32/stereo.rs` |
+| `src/table.rs`, module `x86` | `src/x86/table.rs` |
+| `src/table.rs`, module `neon` | `src/aarch64/table.rs` |
+| `src/table.rs`, module `wasm` | `src/wasm32/table.rs` |
+
+**What the move needs, and nothing else.** No code of a function changes. The paths change: the generic code names a path by its full path (`x86::am_c32_avx2(…)` is `crate::x86::am_mod::am_c32_avx2(…)`), the paths name the shared items of their kernel by `crate::generic::<kernel>::…` instead of `super::…`, and the paths of one kernel file to the modules of another (`crate::table::x86::…`, `crate::mix::neon::Ld2`) are `crate::x86::table::…` and `crate::aarch64::mix::Ld2`. The items, fields and methods that a moved module used from its parent were visible to it as a child; they are `pub(crate)` now, and the `pub(super)` items of the moved modules are `pub(crate)` (the list is the diff: constants, helper functions, the fields of `scramble::Plan`, `noise::{Lanes, Q15Shift}`, `dot::Partial` and `spectrum::Split`, among others). The `macro_rules!` of a kernel file that a moved module invokes (`blocks!`, `pairs!`, `steps!`, `window_steps!`, `blocks3!`, `blocks3m!`, `whole_int!`, `whole_deint!`, `method!`) reached it by the textual scope of the file; each is exported to the crate with `pub(crate) use` under the `cfg` of its users and imported where it is invoked. The public modules `sign` and `xcorr` keep their paths: `pub use generic::{sign, xcorr}` at the crate root. Comments that named a moved module (`x86::InLane`) name its new path. `level.rs` describes the places (the rules for level-specific code), and `docs/backends.md`, `docs/architecture.md` and `docs/kernels.md` follow.
+
+**The tests.** The number and the names of the integration tests are unchanged. The unit tests of the kernel files moved with their files: `<kernel>::tests::…` is `generic::<kernel>::tests::…` (`fft::c32::tests::…` is `generic::fft::c32::tests::…`); those of `level.rs` and `util.rs` keep their names. No test is changed.
+
+**The machine code** (local, against `3b48c08b`, the code of step 7 (d)). The crate itself, built as the measurement builds it (release, one codegen unit, without link-time optimisation, `--emit=asm`) with the static tables at `sse2`, `sse4.2` (`x86-64-v2`), `avx2` (`x86-64-v3`), `avx512` (`sapphirerapids`), run-time detection (`std`), `neon` and `simd128`, and without the tables at `sse2`, `neon` and `simd128`: every function the same instruction for instruction (104 to 385 functions per build), apart from symbol names, the numbering of labels and the order of functions; the panic locations carry the new file names. The generic kernels (over their storage) are compiled in the program that instantiates them, so the same comparison ran on the integration tests `fir`, `fir_blocked`, `fir_real`, `biquad`, `halfband`, `channelize`, `equalize`, `xcorr`, `agc`, `mix`, `rx`, `fft`, `rfft`, `spectrum_mag`, `noise`, `fm_mod_paths` and `dot` at `avx2` and `neon`: the same code, apart from the `fir` family: at `avx2` one `incq` two instructions earlier in `<Simd as Fir<C32>>::fir`, at `neon` two 16-byte stack slots exchanged in `fir` `C32`, `fir_decimate` `C32`, `resample` `C32` and `Q15` and `resample_real` `f32` (the same instructions and loads otherwise). The source of those functions is unchanged; the order the compiler meets the items in follows the module tree. Since the code differs there, the step takes the full CI measurement of its row: MEASUREMENT.
+
 ## Decisions and items
 
-Decisions D4050 to D4069 are reserved for the round. D4050 (2026-12-18) records the maintainer's go for the plan and the five answers. D4051 to D4061 (2026-12-19) record the maintainer's answers to this specification: the go for the implementation (D4051), the items IR1-1 to IR1-9 (D4052 to D4058), step 9 of the first draft removed (D4059), IO18-2 parked (D4060) and the wording of rule 26 (D4061). D4062 (2026-12-19) leaves the Cortex-M4 counts out of step 10; D4063 (2026-12-19) records the cause and the fix of the nine comparison records of step 1; D4064 (step 3) removes the facade features `fft-tables` and `nco-tables` and carries the amended notes of D13, D3773 and D4000. D4065 (step 7 (a)) gives the shared math of the kernels its home in `sdrk_core::num`. D4066 (step 7 (b)) gives `xcorr_fft` and `correlate` the FFT of the chosen level for `H` and carries the amended notes of D2602 and D2612; D4067 (history) records its measurement. D4068 (step 7 (c)) records how the scalar crate takes its tests and examples and why the users of `Scalar` change their path in that step. D4069 (step 7 (d)) records the `#[inline]` audit, the out-of-line stages of the scalar `C32` FFT, the copy of `not_finite` in the scalar crate and the measurement of step 7 (d); with it the reserved range is used up. The others are taken as the steps need them (the layer table, the amended notes of D4000 and D2602, the measurements of steps 1, 7 (d) and 10).
+Decisions D4050 to D4069 and, since those are used up, D4100 to D4129 (D4100) are reserved for the round. D4050 (2026-12-18) records the maintainer's go for the plan and the five answers. D4051 to D4061 (2026-12-19) record the maintainer's answers to this specification: the go for the implementation (D4051), the items IR1-1 to IR1-9 (D4052 to D4058), step 9 of the first draft removed (D4059), IO18-2 parked (D4060) and the wording of rule 26 (D4061). D4062 (2026-12-19) leaves the Cortex-M4 counts out of step 10; D4063 (2026-12-19) records the cause and the fix of the nine comparison records of step 1; D4064 (step 3) removes the facade features `fft-tables` and `nco-tables` and carries the amended notes of D13, D3773 and D4000. D4065 (step 7 (a)) gives the shared math of the kernels its home in `sdrk_core::num`. D4066 (step 7 (b)) gives `xcorr_fft` and `correlate` the FFT of the chosen level for `H` and carries the amended notes of D2602 and D2612; D4067 (history) records its measurement. D4068 (step 7 (c)) records how the scalar crate takes its tests and examples and why the users of `Scalar` change their path in that step. D4069 (step 7 (d)) records the `#[inline]` audit, the out-of-line stages of the scalar `C32` FFT, the copy of `not_finite` in the scalar crate and the measurement of step 7 (d); with it the first range is used up. D4100 (2026-12-20) records the maintainer's decision on IR1-10 and the second range; D4101 (step 8) the layout of `sdrk-kernels-simd` by architecture. The others are taken as the steps need them (the layer table, the amended notes of D4000 and D2602, the measurements of steps 1, 7 (d) and 10).
 
 Items of the round, all decided (2026-12-18 and 2026-12-19). The maintainer answered a numbered list of the questions; the answers, verbatim: "2: lösung a!" ("2: option a!"), "3 wie SIMD-Kernels! merke" ("3 like the SIMD kernels! remember it"), "4b, die FFT der gewählten Stufe auch für H" ("4b, the FFT of the chosen level for H too"), "erst Schritt 9 abwarten, Blöcke später" ("wait for step 9 first, the blocks later"), "ja, Schritt 9 raus aus R1, eigene Runde DAVOR" ("yes, step 9 out of R1, a round of its own BEFORE it") and "alles a, Entscheidungen in #301 einarbeiten und mergen" ("everything a, work the decisions into #301 and merge"). None of them enters [open-items.md](../open-items.md).
 

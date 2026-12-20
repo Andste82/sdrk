@@ -31,6 +31,8 @@ layer = "<layer>"
 
 The hardware drivers (D1708) are in the layer `io-impl`, with the files crate: each implements the traits of `sdrk-io` for one family of devices over USB (`nusb`, pure Rust, no C libraries) and depends on `sdrk-io` alone, so a driver never pulls in the kernels and never another driver. The layer `io-impl` uses the layer `io` alone; only the top layer (applications, examples, `tests/system`) and hosts outside this repository such as sdrk-remote use the drivers. Keeping them in this workspace means that the traits and their implementations change in one pull request and that a host pins one revision for both. Each driver separates its logic from the transport (`Driver`/`Radio` traits) and has a simulated bus (`fake`) for tests without hardware; tests that need the device are behind the feature `hw-tests` and `#[ignore]`.
 
+`sdrk-kernels-simd` is sorted by architecture inside its `src/`: `generic/` holds the code written once against the `Simd` trait of `fearless_simd` (every kernel, and the fallback of every level-specific path), `x86/`, `aarch64/` and `wasm32/` the paths of one architecture with the intrinsics of `core::arch`, each folder compiled only for its target; one file per kernel per folder, with the kernel's name (the FFT in `fft/` below each folder). `lib.rs`, `level.rs` (the dispatch and the rules for level-specific code) and `util.rs` stay at the top. [backends.md](backends.md#level-specific-paths-d1) lists the paths.
+
 ## Principles
 
 1. Kernels, not a SIMD abstraction: a reference, a scalar and optional protokernels per backend.

@@ -65,34 +65,81 @@ const COEF_LIMIT: f64 = 16_384.0;
 /// Largest hold time in samples.
 const MAX_HOLD: f64 = 2_147_483_648.0;
 
-/// Saturation of the `Q15` pre-emphasized value in Q30 (`2^62`).
-pub(crate) const V_LIMIT: i64 = 1 << 62;
+/// Saturation of the `Q15` pre-emphasized value in Q30 (`2^62`). Public for backend crates and
+/// tests.
+pub const V_LIMIT: i64 = 1 << 62;
 
 /// Largest absolute `f32` input (`2^10`, 60 dB above full scale): a finite input beyond it is
-/// clamped to `+-INPUT_LIMIT`.
-pub(crate) const INPUT_LIMIT: f32 = 1024.0;
+/// clamped to `+-INPUT_LIMIT`. Public for backend crates and tests.
+pub const INPUT_LIMIT: f32 = 1024.0;
 
-/// Mutable view of the numeric fields, used by the kernel implementations of this crate.
-pub(crate) struct PreemphLimitParts<'a> {
-    pub(crate) b0_f: f32,
-    pub(crate) b1_f: f32,
-    pub(crate) a1_f: f32,
-    pub(crate) r_f: f32,
-    pub(crate) t_f: f32,
-    pub(crate) x1_f: &'a mut f32,
-    pub(crate) v1_f: &'a mut f32,
-    pub(crate) env_f: &'a mut f32,
-    pub(crate) b0_q: i64,
-    pub(crate) b1_q: i64,
-    pub(crate) a1_q: i64,
-    pub(crate) r_q: i64,
-    pub(crate) t_q30: i64,
-    pub(crate) t_q15: i64,
-    pub(crate) x1_q: &'a mut i64,
-    pub(crate) v1_q: &'a mut i64,
-    pub(crate) env_q: &'a mut i64,
-    pub(crate) hold_len: u32,
-    pub(crate) hold: &'a mut u32,
+/// Mutable view of the numeric fields, used by the kernel implementations of this crate and of
+/// the backend crates ([`PreemphLimitState::parts_mut`]). The `_f` fields serve `f32`, the `_q`
+/// fields `Q15`.
+pub struct PreemphLimitParts<'a> {
+    /// The coefficient `b0`.
+    pub b0_f: f32,
+    /// The coefficient `b1`.
+    pub b1_f: f32,
+    /// The coefficient `a1`.
+    pub a1_f: f32,
+    /// The release factor per sample.
+    pub r_f: f32,
+    /// The limit `T`.
+    pub t_f: f32,
+    /// The previous input.
+    pub x1_f: &'a mut f32,
+    /// The previous pre-emphasized value.
+    pub v1_f: &'a mut f32,
+    /// The envelope.
+    pub env_f: &'a mut f32,
+    /// The coefficient `b0` in Q24.
+    pub b0_q: i64,
+    /// The coefficient `b1` in Q24.
+    pub b1_q: i64,
+    /// The coefficient `a1` in Q24.
+    pub a1_q: i64,
+    /// The release factor in Q31.
+    pub r_q: i64,
+    /// The limit in Q30.
+    pub t_q30: i64,
+    /// The limit in Q15.
+    pub t_q15: i64,
+    /// The previous input of `Q15`.
+    pub x1_q: &'a mut i64,
+    /// The previous pre-emphasized value of `Q15` in Q30.
+    pub v1_q: &'a mut i64,
+    /// The envelope of `Q15` in Q30.
+    pub env_q: &'a mut i64,
+    /// The hold time in samples.
+    pub hold_len: u32,
+    /// The hold counter.
+    pub hold: &'a mut u32,
+}
+
+/// Mutable view of a [`PreemphLimitStereoState`], used by the kernel implementations of this
+/// crate and of the backend crates ([`PreemphLimitStereoState::parts_mut`]).
+pub struct PreemphLimitStereoParts<'a> {
+    /// The coefficient `b0`.
+    pub b0: f32,
+    /// The coefficient `b1`.
+    pub b1: f32,
+    /// The coefficient `a1`.
+    pub a1: f32,
+    /// The release factor per sample.
+    pub r: f32,
+    /// The limit `T`.
+    pub t: f32,
+    /// The hold time in samples.
+    pub hold_len: u32,
+    /// The previous input of each channel (left in `re`, right in `im`).
+    pub x1: &'a mut C32,
+    /// The previous pre-emphasized value of each channel.
+    pub v1: &'a mut C32,
+    /// The envelope of both channels.
+    pub env: &'a mut f32,
+    /// The hold counter of both channels.
+    pub hold: &'a mut u32,
 }
 
 /// State of the pre-emphasis and limiter: coefficients, the previous input and pre-emphasized
@@ -320,7 +367,8 @@ impl<T: RealSample> PreemphLimitState<T> {
         self.hold = 0;
     }
 
-    pub(crate) fn parts_mut(&mut self) -> PreemphLimitParts<'_> {
+    /// The borrowed parts of the state, for kernel implementations in backend crates.
+    pub fn parts_mut(&mut self) -> PreemphLimitParts<'_> {
         PreemphLimitParts {
             b0_f: self.b0_f,
             b1_f: self.b1_f,
@@ -525,6 +573,22 @@ impl PreemphLimitStereoState {
         self.v1 = C32::new(0.0, 0.0);
         self.env = 0.0;
         self.hold = 0;
+    }
+
+    /// The borrowed parts of the state, for kernel implementations in backend crates.
+    pub fn parts_mut(&mut self) -> PreemphLimitStereoParts<'_> {
+        PreemphLimitStereoParts {
+            b0: self.b0,
+            b1: self.b1,
+            a1: self.a1,
+            r: self.r,
+            t: self.t,
+            hold_len: self.hold_len,
+            x1: &mut self.x1,
+            v1: &mut self.v1,
+            env: &mut self.env,
+            hold: &mut self.hold,
+        }
     }
 }
 

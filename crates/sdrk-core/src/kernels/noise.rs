@@ -212,12 +212,9 @@ impl Pcg32 {
     }
 
     /// [`fill_interleaved`](Self::fill_interleaved) with the map `f` applied to every draw.
+    /// Public for kernel implementations in backend crates.
     #[inline]
-    pub(crate) fn map_interleaved<const K: usize, O>(
-        &mut self,
-        out: &mut [O],
-        f: impl Fn(u32) -> O,
-    ) {
+    pub fn map_interleaved<const K: usize, O>(&mut self, out: &mut [O], f: impl Fn(u32) -> O) {
         const { assert!(K <= Self::MAX_CHAINS, "at most `Pcg32::MAX_CHAINS` chains") };
         if K <= 1 {
             for o in out.iter_mut() {

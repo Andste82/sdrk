@@ -127,8 +127,9 @@ pub trait AmMod<T: ComplexSample> {
     fn am_mod(&self, carrier: f32, depth: f32, input: &[T::Real], output: &mut [T]) -> Result<()>;
 }
 
-/// `Ok` when `carrier` and `depth` both lie in `0 ..= 1`, else `InvalidParameter`.
-pub(crate) fn check_am_params(carrier: f32, depth: f32) -> Result<()> {
+/// `Ok` when `carrier` and `depth` both lie in `0 ..= 1`, else `InvalidParameter`. Public for
+/// kernel implementations in backend crates.
+pub fn check_am_params(carrier: f32, depth: f32) -> Result<()> {
     if !(0.0..=1.0).contains(&carrier) {
         return Err(Error::InvalidParameter("carrier must be 0 to 1"));
     }

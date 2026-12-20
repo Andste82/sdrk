@@ -21,19 +21,30 @@ const Q16: f64 = 65_536.0;
 /// Largest lookahead in seconds.
 const MAX_LOOKAHEAD_S: f64 = 0.001;
 
-/// Mutable view of the numeric fields, used by the kernel implementations of this crate.
-pub(crate) struct NoiseBlankParts<'a, T> {
-    pub(crate) hist: &'a mut [T],
-    pub(crate) alpha_f: f32,
-    pub(crate) k_f: f32,
-    pub(crate) alpha_q: i64,
-    pub(crate) k_q: i64,
+/// Mutable view of the numeric fields, used by the kernel implementations of this crate and of
+/// the backend crates ([`NoiseBlankState::parts_mut`]). The `_f` fields serve `C32`, the `_q`
+/// fields `CQ15`.
+pub struct NoiseBlankParts<'a, T> {
+    /// The delay line of `D` samples.
+    pub hist: &'a mut [T],
+    /// The averaging coefficient `alpha`.
+    pub alpha_f: f32,
+    /// The threshold factor `k`.
+    pub k_f: f32,
+    /// The averaging coefficient in Q31.
+    pub alpha_q: i64,
+    /// The threshold factor in Q16.
+    pub k_q: i64,
     /// `D + H + 1`: the counter value an impulse sets.
-    pub(crate) span: u64,
-    pub(crate) p_f: &'a mut f32,
-    pub(crate) p_q: &'a mut i64,
-    pub(crate) count: &'a mut u64,
-    pub(crate) blanked: &'a mut u64,
+    pub span: u64,
+    /// The average power `p`.
+    pub p_f: &'a mut f32,
+    /// The average power in Q61.
+    pub p_q: &'a mut i64,
+    /// The blanking counter `c`.
+    pub count: &'a mut u64,
+    /// The number of samples blanked so far ([`NoiseBlankState::blanked`]).
+    pub blanked: &'a mut u64,
 }
 
 /// State of the noise blanker: the delay line of `D` samples, the average power `p`, the
@@ -226,7 +237,8 @@ impl<T: ComplexSample, Hist: AsRef<[T]> + AsMut<[T]>> NoiseBlankState<T, Hist> {
         }
     }
 
-    pub(crate) fn parts_mut(&mut self) -> NoiseBlankParts<'_, T> {
+    /// The borrowed parts of the state, for kernel implementations in backend crates.
+    pub fn parts_mut(&mut self) -> NoiseBlankParts<'_, T> {
         let d = self.hist.as_ref().len() as u64;
         NoiseBlankParts {
             span: d.saturating_add(self.hold).saturating_add(1),

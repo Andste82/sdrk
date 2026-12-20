@@ -15,12 +15,17 @@ const TAPS: core::ops::RangeInclusive<usize> = 8..=256;
 /// Smallest and largest delay in samples.
 const DELAY: core::ops::RangeInclusive<usize> = 1..=64;
 
-/// Mutable view of the state, used by the kernel implementations of this crate.
-pub(crate) struct AutoNotchParts<'a> {
-    pub(crate) weights: &'a mut [f32],
-    pub(crate) hist: &'a mut [f32],
-    pub(crate) pos: &'a mut usize,
-    pub(crate) mu: f32,
+/// Mutable view of the state, used by the kernel implementations of this crate and of the
+/// backend crates ([`AutoNotchState::parts_mut`]).
+pub struct AutoNotchParts<'a> {
+    /// The weights `w[0..L]` ([`AutoNotchState::weights`]).
+    pub weights: &'a mut [f32],
+    /// The ring of the last `L + delay` input samples.
+    pub hist: &'a mut [f32],
+    /// The position of the next write in the ring.
+    pub pos: &'a mut usize,
+    /// The step size.
+    pub mu: f32,
 }
 
 /// State of the automatic notch: `L` weights, a ring of the last `L + delay` input samples
@@ -135,7 +140,8 @@ impl<W: AsRef<[f32]> + AsMut<[f32]>, X: AsRef<[f32]> + AsMut<[f32]>> AutoNotchSt
         self.weights.as_ref()
     }
 
-    pub(crate) fn parts_mut(&mut self) -> AutoNotchParts<'_> {
+    /// The borrowed parts of the state, for kernel implementations in backend crates.
+    pub fn parts_mut(&mut self) -> AutoNotchParts<'_> {
         AutoNotchParts {
             weights: self.weights.as_mut(),
             hist: self.hist.as_mut(),

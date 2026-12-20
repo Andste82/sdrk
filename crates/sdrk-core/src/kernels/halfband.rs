@@ -14,8 +14,10 @@ use crate::timing::{Delay, Progress, Timing};
 use crate::types::{ComplexSample, Q15, RealSample, Sample};
 
 /// Negation of a real sample as the shift of [`RealToComplex`] needs it: `f32` flips the sign,
-/// `Q15` saturates (`-(-32768) = 32767`).
-pub(crate) trait ShiftNeg: Sample {
+/// `Q15` saturates (`-(-32768) = 32767`). Public for kernel implementations in backend crates.
+pub trait ShiftNeg: Sample {
+    /// The negated sample.
+    #[must_use]
     fn shift_neg(self) -> Self;
 }
 
@@ -34,8 +36,9 @@ impl ShiftNeg for Q15 {
 }
 
 /// `u[n] = x[n] (-j)^n` for the phase `n mod 4`: `(x, 0)`, `(0, -x)`, `(-x, 0)`, `(0, x)`.
+/// Public for kernel implementations in backend crates.
 #[inline]
-pub(crate) fn shifted<T: ComplexSample>(x: T::Real, n4: usize) -> T
+pub fn shifted<T: ComplexSample>(x: T::Real, n4: usize) -> T
 where
     T::Real: ShiftNeg,
 {

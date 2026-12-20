@@ -25,10 +25,9 @@ use crate::kernels::check_len;
 use crate::kernels::constellation::{Grid, QAM16_HALF_SQRT_E, QAM16_LEVELS, Qam};
 use crate::kernels::costas::{derotate, loop_gains, octant_point};
 use crate::kernels::dot::{DOT_COMPLEX_PARTIALS, DotComplex};
-use crate::num::flush_denormal;
-use crate::scalar::costas::{integrate, not_finite, phase_step_f32};
-use crate::scalar::dot::dot_complex_tree;
-use crate::scalar::mix::interp_f32_pair;
+use crate::num::{
+    dot_complex_tree, flush_denormal, integrate, interp_f32_pair, not_finite, phase_step_f32,
+};
 use crate::timing::{Delay, Timing};
 use crate::types::C32;
 

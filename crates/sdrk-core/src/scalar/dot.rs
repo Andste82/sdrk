@@ -47,7 +47,7 @@ use crate::Scalar;
 use crate::error::Result;
 use crate::kernels::check_len;
 use crate::kernels::dot::{DOT_COMPLEX_PARTIALS, Dot, DotComplex, DotReal};
-use crate::num::Acc64;
+use crate::num::{Acc64, dot_complex_tree};
 use crate::types::{C32, CQ15, Q15};
 
 /// Samples per run of plain `i64` additions (see the module documentation): `2^31 * 2^30`
@@ -79,14 +79,6 @@ fn dot_complex_block(
         *r += a.re * b.re - a.im * b.im;
         *i += a.re * b.im + a.im * b.re;
     }
-}
-
-/// The final sum of the eight partial sums of `dot_complex` (the tree of the contract).
-#[inline]
-pub(crate) fn dot_complex_tree(a: [f32; DOT_COMPLEX_PARTIALS]) -> f32 {
-    let [a0, a1, a2, a3, a4, a5, a6, a7] = a;
-    let (s0, s1, s2, s3) = (a0 + a4, a1 + a5, a2 + a6, a3 + a7);
-    (s0 + s2) + (s1 + s3)
 }
 
 /// The partial sums of one pass of [`dot_complex_c32`]: half of [`DOT_COMPLEX_PARTIALS`].

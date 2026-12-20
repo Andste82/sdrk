@@ -111,8 +111,9 @@ pub trait Fir<T: ComplexSample> {
         Hist: AsRef<[T]> + AsMut<[T]>;
 }
 
-/// Sets the history to the last `hist.len()` samples of (old history ++ `input`).
-pub(crate) fn update_history<T: Copy>(hist: &mut [T], input: &[T]) -> Result<()> {
+/// Sets the history to the last `hist.len()` samples of (old history ++ `input`). Public for
+/// kernel implementations in backend crates.
+pub fn update_history<T: Copy>(hist: &mut [T], input: &[T]) -> Result<()> {
     let internal = || Error::Internal("history update");
     let keep = hist.len();
     if input.len() >= keep {

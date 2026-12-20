@@ -98,8 +98,9 @@ impl Nco {
         self.phase = 0;
     }
 
-    /// Advances the phase by `n` samples (wrapping). Used by kernels after a call.
-    pub(crate) const fn advance(&mut self, n: usize) {
+    /// Advances the phase by `n` samples (wrapping). Used by kernels after a call, in this crate
+    /// and in backend crates.
+    pub const fn advance(&mut self, n: usize) {
         self.phase = self.phase.wrapping_add(self.inc.wrapping_mul(n as u32));
     }
 }
@@ -159,8 +160,9 @@ pub trait Oscillate<T: ComplexSample> {
     fn oscillate(&self, nco: &mut Nco, harmonic: u32, out: &mut [T]) -> Result<()>;
 }
 
-/// `Ok` for a harmonic of 1 … 8, else `InvalidParameter`.
-pub(crate) fn check_harmonic(harmonic: u32) -> Result<()> {
+/// `Ok` for a harmonic of 1 … 8, else `InvalidParameter`. Public for kernel implementations in
+/// backend crates.
+pub fn check_harmonic(harmonic: u32) -> Result<()> {
     if (1..=8).contains(&harmonic) {
         Ok(())
     } else {

@@ -18,17 +18,28 @@ const Q31: f64 = 2_147_483_648.0;
 /// power of `2^-30` (-90.3 dBFS), so lower levels cannot work.
 pub const CQ15_MIN_CLOSE_DB: f64 = -90.0;
 
-/// Mutable view of the numeric fields, used by the kernel implementations of this crate.
-pub(crate) struct SquelchParts<'a> {
-    pub(crate) alpha_f: f32,
-    pub(crate) open_f: f32,
-    pub(crate) close_f: f32,
-    pub(crate) p_f: &'a mut f32,
-    pub(crate) alpha_q: i64,
-    pub(crate) open_q: i64,
-    pub(crate) close_q: i64,
-    pub(crate) p_q: &'a mut i64,
-    pub(crate) open: &'a mut bool,
+/// Mutable view of the numeric fields, used by the kernel implementations of this crate and of
+/// the backend crates ([`SquelchState::parts_mut`]). The `_f` fields serve `C32`, the `_q`
+/// fields `CQ15`.
+pub struct SquelchParts<'a> {
+    /// The smoothing coefficient `alpha`.
+    pub alpha_f: f32,
+    /// The open level (linear power).
+    pub open_f: f32,
+    /// The close level (linear power).
+    pub close_f: f32,
+    /// The average power `p`.
+    pub p_f: &'a mut f32,
+    /// The smoothing coefficient in Q31.
+    pub alpha_q: i64,
+    /// The open level in Q61.
+    pub open_q: i64,
+    /// The close level in Q61.
+    pub close_q: i64,
+    /// The average power in Q61.
+    pub p_q: &'a mut i64,
+    /// The gate ([`SquelchState::is_open`]).
+    pub open: &'a mut bool,
 }
 
 /// State of the power squelch: smoothing coefficient, average power `p`, the open and
@@ -194,7 +205,8 @@ impl<T: ComplexSample> SquelchState<T> {
         }
     }
 
-    pub(crate) fn parts_mut(&mut self) -> SquelchParts<'_> {
+    /// The borrowed parts of the state, for kernel implementations in backend crates.
+    pub fn parts_mut(&mut self) -> SquelchParts<'_> {
         SquelchParts {
             alpha_f: self.alpha_f,
             open_f: self.open_f,

@@ -79,15 +79,15 @@ fn run<T: SyncSample>(
 ) -> Result<Progress> {
     let n = input.len();
     let len = n + HIST;
+    let s = s.parts_mut();
     let gardner = s.ted == Ted::Gardner;
     // The state of the recursion in locals, written back once: the strobe loop is one chain
     // from symbol to symbol, and the state in registers keeps stores and loads off it.
-    let hist = s.hist;
-    let (sps, kp, ki, lim) = (s.sps, s.kp, s.ki, s.lim);
+    let (hist, sps, kp, ki, lim) = (*s.hist, s.sps, s.kp, s.ki, s.lim);
     let q_min = (sps + (-lim)) * 0.25;
-    let (mut i, mut mu, mut omega, mut integ) = (s.i, s.mu, s.omega, s.integ);
-    let (mut y_prev, mut d_prev, mut mid) = (s.y_prev, s.d_prev, s.mid);
-    let (mut mid_ready, mut started) = (s.mid_ready, s.started);
+    let (mut i, mut mu, mut omega, mut integ) = (*s.i, *s.mu, *s.omega, *s.integ);
+    let (mut y_prev, mut d_prev, mut mid) = (*s.y_prev, *s.d_prev, *s.mid);
+    let (mut mid_ready, mut started) = (*s.mid_ready, *s.started);
     let mut produced = 0usize;
     for o in output.iter_mut() {
         if gardner && started && !mid_ready {
@@ -168,20 +168,20 @@ fn run<T: SyncSample>(
         i
     };
     let k = pending.checked_sub(1).ok_or_else(internal)?.min(n);
-    s.hist = [
+    *s.hist = [
         at(&hist, input, k)?,
         at(&hist, input, k + 1)?,
         at(&hist, input, k + 2)?,
     ];
-    s.i = i - k;
-    s.mu = mu;
-    s.omega = omega;
-    s.integ = integ;
-    s.y_prev = y_prev;
-    s.d_prev = d_prev;
-    s.mid = mid;
-    s.mid_ready = mid_ready;
-    s.started = started;
+    *s.i = i - k;
+    *s.mu = mu;
+    *s.omega = omega;
+    *s.integ = integ;
+    *s.y_prev = y_prev;
+    *s.d_prev = d_prev;
+    *s.mid = mid;
+    *s.mid_ready = mid_ready;
+    *s.started = started;
     Ok(Progress {
         consumed: k,
         produced,

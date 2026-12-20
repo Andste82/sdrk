@@ -1218,10 +1218,10 @@ pub(crate) fn fft_cq15_counted<const COUNT: bool, Tw: AsRef<[CQ15]>>(
     dir: Direction,
     scaling: Scaling,
 ) -> Result<(FftScale, usize)> {
-    check_len(plan.n, data.len())?;
-    let tw = plan.twiddles.as_ref();
-    bit_reverse(data, plan.log2n);
-    let (n, log2n, stride) = (plan.n, plan.log2n, plan.tw_stride);
+    check_len(plan.len(), data.len())?;
+    let tw = plan.twiddles();
+    bit_reverse(data, plan.log2_len());
+    let (n, log2n, stride) = (plan.len(), plan.log2_len(), plan.twiddle_stride());
     let (exponent, clamped) = if dir == Direction::Inverse {
         stages_q15::<true, COUNT>(data, tw, n, log2n, stride, scaling)?
     } else {
@@ -1243,19 +1243,19 @@ impl Fft<C32> for Scalar {
                 "block floating point is not available for c32",
             ));
         }
-        check_len(plan.n, data.len())?;
-        let tw = plan.twiddles.as_ref();
+        check_len(plan.len(), data.len())?;
+        let tw = plan.twiddles();
         let inverse = dir == Direction::Inverse;
-        let (n, log2n, stride) = (plan.n, plan.log2n, plan.tw_stride);
-        bit_reverse_quarter(data, plan.log2n);
+        let (n, log2n, stride) = (plan.len(), plan.log2_len(), plan.twiddle_stride());
+        bit_reverse_quarter(data, plan.log2_len());
         if inverse {
             stages_c32::<true>(data, tw, n, log2n, stride)?;
-            let g = 1.0 / plan.n as f32;
+            let g = 1.0 / plan.len() as f32;
             for x in data.iter_mut() {
                 *x = C32::new(x.re * g, x.im * g);
             }
             Ok(FftScale {
-                exponent: plan.log2n as i32,
+                exponent: plan.log2_len() as i32,
             })
         } else {
             stages_c32::<false>(data, tw, n, log2n, stride)?;
@@ -1404,10 +1404,10 @@ mod tests {
         dir: Direction,
         scaling: Scaling,
     ) -> (i32, usize) {
-        let tw = plan.twiddles.as_ref();
-        bit_reverse(data, plan.log2n);
+        let tw = plan.twiddles();
+        bit_reverse(data, plan.log2_len());
         let (mut exponent, mut clamped) = (0, 0);
-        for s in 1..=plan.log2n {
+        for s in 1..=plan.log2_len() {
             let shift = if scaling == Scaling::BlockFloat {
                 let m = data
                     .iter()
@@ -1423,7 +1423,7 @@ mod tests {
                 1
             };
             let half = 1usize << (s - 1);
-            let step = (plan.n >> s) * plan.tw_stride;
+            let step = (plan.len() >> s) * plan.twiddle_stride();
             let inverse = dir == Direction::Inverse;
             clamped += stage_q15_formula(data, tw, half, step, inverse, shift);
             exponent += shift as i32;
@@ -1447,8 +1447,8 @@ mod tests {
         data: &mut [CQ15],
         dir: Direction,
     ) -> i32 {
-        let tw = plan.twiddles.as_ref();
-        let (n, stride) = (plan.n, plan.tw_stride);
+        let tw = plan.twiddles();
+        let (n, stride) = (plan.len(), plan.twiddle_stride());
         let inverse = dir == Direction::Inverse;
         let half_table = n / 2 * stride;
         let twiddle = |i: usize| -> (i64, i64) {
@@ -1492,7 +1492,7 @@ mod tests {
             let r = (v + (1 << (sh - 1))).div_euclid(1 << sh);
             Q15(i16::try_from(r).unwrap())
         };
-        bit_reverse_by_bits(data, plan.log2n);
+        bit_reverse_by_bits(data, plan.log2_len());
         let mut exponent = 0;
         let mut h = 1;
         while 4 * h <= n {
@@ -1560,7 +1560,7 @@ mod tests {
         // before D3200.
         let mut s = 29u64;
         for n in sizes() {
-            let mut table = plan(n).twiddles;
+            let mut table = plan(n).twiddles().to_vec();
             table[n / 4 + 1] = CQ15 {
                 re: Q15(-32768),
                 im: Q15(-32768),
@@ -1587,12 +1587,12 @@ mod tests {
         data: &mut [C32],
         dir: Direction,
     ) {
-        let tw = plan.twiddles.as_ref();
+        let tw = plan.twiddles();
         let inverse = dir == Direction::Inverse;
-        bit_reverse_by_bits(data, plan.log2n);
-        for s in 1..=plan.log2n {
+        bit_reverse_by_bits(data, plan.log2_len());
+        for s in 1..=plan.log2_len() {
             let half = 1usize << (s - 1);
-            let step = (plan.n >> s) * plan.tw_stride;
+            let step = (plan.len() >> s) * plan.twiddle_stride();
             for block in data.chunks_exact_mut(2 * half) {
                 let (lo, hi) = block.split_at_mut(half);
                 for (k, (a, c)) in lo.iter_mut().zip(hi.iter_mut()).enumerate() {
@@ -1607,7 +1607,7 @@ mod tests {
             }
         }
         if inverse {
-            let g = 1.0 / plan.n as f32;
+            let g = 1.0 / plan.len() as f32;
             for x in data.iter_mut() {
                 *x = C32::new(x.re * g, x.im * g);
             }
@@ -1634,8 +1634,8 @@ mod tests {
         plan: &FftPlan<C32, Tw>,
         data: &[C32],
     ) -> [std::vec::Vec<C32>; 2] {
-        let tw = plan.twiddles.as_ref();
-        let (n, log2n, stride) = (plan.n, plan.log2n, plan.tw_stride);
+        let tw = plan.twiddles();
+        let (n, log2n, stride) = (plan.len(), plan.log2_len(), plan.twiddle_stride());
         let mut pairs = data.to_vec();
         bit_reverse_quarter(&mut pairs, log2n);
         let mut triples = pairs.clone();

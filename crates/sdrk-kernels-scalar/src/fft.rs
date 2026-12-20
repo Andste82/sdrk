@@ -65,7 +65,9 @@ fn bit_reverse_by_bits<T>(data: &mut [T], log2n: u32) {
 /// 1` with `j + N/2 + 1`; the pair of `i + N/2` is that of `i' + 1` for `i' = j`. Every pair is
 /// swapped once, so the permutation is that of [`bit_reverse`].
 ///
-/// `j` is `reverse_bits` (one form on every target since O6b).
+/// `j` is `reverse_bits` (one form on every target since O6b). Out of line, as the stages of
+/// [`stages_c32_by`] (D4069).
+#[inline(never)]
 fn bit_reverse_quarter<T>(data: &mut [T], log2n: u32) {
     let n = data.len();
     if log2n < 2 || n != 1 << log2n {
@@ -385,6 +387,12 @@ fn stages_c32<const INV: bool>(
 /// (cheaper than a single stage first followed by a triple of half block length 2, whose
 /// blocks of 16 samples hold two groups of eight). Without: one radix-2 stage first if
 /// `log2 N` is odd, then pairs of stages. Every grouping gives the same bits.
+///
+/// Out of line, with [`bit_reverse_quarter`], and the transform of [`Fft`] inline at its caller
+/// (D4069): the code of the transform is then the same whichever other code of a program
+/// instantiates it. Left to the inliner, the stages went into the transform where it had one
+/// instantiation only, and the transform out of line with them (IR1-10).
+#[inline(never)]
 fn stages_c32_by<const INV: bool, const TRIPLES: bool>(
     data: &mut [C32],
     tw: &[C32],
@@ -1231,6 +1239,8 @@ pub(crate) fn fft_cq15_counted<const COUNT: bool, Tw: AsRef<[CQ15]>>(
 }
 
 impl Fft<C32> for Scalar {
+    /// Inline at the caller, the bit reversal and the stages out of line (D4069).
+    #[inline]
     fn fft<Tw: AsRef<[C32]>>(
         &self,
         plan: &FftPlan<C32, Tw>,

@@ -1,7 +1,8 @@
 //! Golden tests of the M50 kernel `xcorr_fft` (test 1) and its use as a correlator (test 3).
 //!
 //! Test 1: every case of `tests/golden/vectors/xcorr_fft` (seeds 700 to 703) runs through the
-//! facade `Sdrk`, `Scalar` and `Reference` in one piece and through the facade and `Scalar`
+//! facade `Sdrk` (`H` from the FFT of `Sdrk`, the chosen level), `Scalar` and `Reference` (`H`
+//! from the FFT of `Scalar`) in one piece and through the facade and `Scalar`
 //! in 20 chunk plans (seed 705, chunks of 1 to 1000 samples; the samples a call does not consume
 //! are resubmitted with the next chunk). Every whole run must reach the SNR floor of the case
 //! (100 dB against the exact f64 convolution) and its regression guard, and every chunked run must
@@ -24,7 +25,7 @@
 )]
 
 use num_complex::Complex64;
-use sdrk_core::kernels::fft::FftPlan;
+use sdrk_core::kernels::fft::{Fft, FftPlan};
 use sdrk_core::kernels::xcorr::{XcorrFft, XcorrFftState};
 use sdrk_core::{C32, Reference, Scalar};
 use sdrk_kernels::Sdrk;
@@ -51,9 +52,11 @@ const CASES: [&str; 4] = [
 
 type State = XcorrFftState<C32, Vec<C32>, Vec<C32>, Vec<C32>, Vec<C32>>;
 
-fn state(taps: &[C32], n: usize) -> State {
+/// A state whose `H` is the forward FFT `fft` of the padded taps.
+fn state(fft: &impl Fft<C32>, taps: &[C32], n: usize) -> State {
     let plan = FftPlan::new(n, vec![C32::default(); n / 2]).unwrap();
     XcorrFftState::new(
+        fft,
         taps,
         vec![C32::default(); n],
         vec![C32::default(); taps.len() - 1],
@@ -78,16 +81,19 @@ fn bits(x: &[C32]) -> Vec<(u32, u32)> {
     x.iter().map(|c| (c.re.to_bits(), c.im.to_bits())).collect()
 }
 
-/// Output and history of one run: the whole input in one call, or the chunks of plan `k`
-/// (received samples that a call does not consume are resubmitted with the next chunk).
+/// Output and history of one run of `kernel` over a state whose `H` comes from `fft` (the FFT of
+/// the kernel: `Sdrk` for the facade, `Scalar` for the scalar and for `Reference`): the whole
+/// input in one call, or the chunks of plan `k` (received samples that a call does not consume
+/// are resubmitted with the next chunk).
 fn run<K: XcorrFft<C32>>(
     kernel: &K,
+    fft: &impl Fft<C32>,
     taps: &[C32],
     n: usize,
     input: &[C32],
     plan: Option<u64>,
 ) -> (Vec<C32>, Vec<C32>) {
-    let mut st = state(taps, n);
+    let mut st = state(fft, taps, n);
     let b = st.block_size();
     let mut out = vec![C32::default(); input.len()];
     match plan {
@@ -157,9 +163,9 @@ fn xcorr_fft_matches_the_golden_cases() {
                 assert_eq!(t.im, 0.0, "{name}");
             }
         }
-        let (facade, facade_hist) = run(&Sdrk, &taps, n, &input, None);
-        let (scalar, scalar_hist) = run(&Scalar, &taps, n, &input, None);
-        let (reference, _) = run(&Reference, &taps, n, &input, None);
+        let (facade, facade_hist) = run(&Sdrk, &Sdrk, &taps, n, &input, None);
+        let (scalar, scalar_hist) = run(&Scalar, &Scalar, &taps, n, &input, None);
+        let (reference, _) = run(&Reference, &Scalar, &taps, n, &input, None);
         for (who, out) in [
             ("facade", &facade),
             ("scalar", &scalar),
@@ -181,10 +187,10 @@ fn xcorr_fft_matches_the_golden_cases() {
             assert_eq!(peak, offset + l as u64 - 1, "{name}");
         }
         for k in 0..PLANS {
-            let (f, fh) = run(&Scalar, &taps, n, &input, Some(k));
+            let (f, fh) = run(&Scalar, &Scalar, &taps, n, &input, Some(k));
             assert_eq!(bits(&f), bits(&scalar), "{name} scalar plan {k}");
             assert_eq!(bits(&fh), bits(&scalar_hist), "{name} scalar plan {k}");
-            let (s, sh) = run(&Sdrk, &taps, n, &input, Some(k));
+            let (s, sh) = run(&Sdrk, &Sdrk, &taps, n, &input, Some(k));
             assert_eq!(bits(&s), bits(&facade), "{name} facade plan {k}");
             assert_eq!(bits(&sh), bits(&facade_hist), "{name} facade plan {k}");
         }
@@ -216,9 +222,9 @@ fn a_code_in_noise_peaks_at_its_start_plus_l_minus_1() {
             .collect();
         for who in ["facade", "scalar"] {
             let (out, _) = if who == "facade" {
-                run(&Sdrk, &taps, n, &input, None)
+                run(&Sdrk, &Sdrk, &taps, n, &input, None)
             } else {
-                run(&Scalar, &taps, n, &input, None)
+                run(&Scalar, &Scalar, &taps, n, &input, None)
             };
             let mags: Vec<f64> = out.iter().map(|v| f64::from(v.norm_sqr()).sqrt()).collect();
             let (best, peak) = mags

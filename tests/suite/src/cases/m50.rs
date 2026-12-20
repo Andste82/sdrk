@@ -1,7 +1,8 @@
 //! Suite cases of M50: the kernel `xcorr_fft` and its extreme inputs (test 6 of the milestone).
 //!
 //! `xcorr_fft_c32` compares `Scalar` and the facade with `Reference` (the f64 direct
-//! convolution, SNR at least 100 dB, the contract) for `L`/`N` of 1/16, 8/16, 65/256 and
+//! convolution, SNR at least 100 dB, the contract; each implementation over a state whose `H` is
+//! its own FFT, `Sdrk` for the facade, `Scalar` for the scalar and for `Reference`) for `L`/`N` of 1/16, 8/16, 65/256 and
 //! 127/512 with complex Gaussian taps and input (seed 705), and runs both in 20 chunk plans
 //! (seed 705, chunks of 1 to 300 samples received per call, the samples a call does not consume
 //! resubmitted, an output room of 0 to 3 blocks per call); every chunked run must give the bits of
@@ -18,7 +19,7 @@
     clippy::too_many_lines
 )]
 
-use sdrk_core::kernels::fft::FftPlan;
+use sdrk_core::kernels::fft::{Fft, FftPlan};
 use sdrk_core::kernels::xcorr::{XcorrFft, XcorrFftState};
 use sdrk_core::{C32, Error, Reference, Scalar};
 use sdrk_kernels::Sdrk;
@@ -69,14 +70,40 @@ fn normals(rng: &mut Pcg32, x: &mut [C32], sigma: f64) {
     }
 }
 
-/// A state over storage carved from `c` for the `taps` and the FFT size `n`.
-fn state<'a>(c: &mut Carver<'a>, taps: &[C32], n: usize) -> Result<St<'a>, Failure> {
-    let h = c.take::<C32>(n)?;
-    let hist = c.take::<C32>(taps.len().saturating_sub(1))?;
-    let scratch = c.take::<C32>(n)?;
-    let tw = c.take::<C32>(n / 2)?;
-    let plan = FftPlan::new(n, tw)?;
-    Ok(XcorrFftState::new(taps, h, hist, scratch, plan)?)
+/// The storage of a state (spectrum, history, scratch, twiddles), carved once and reused by the
+/// states of every implementation.
+struct Store<'a> {
+    h: &'a mut [C32],
+    hist: &'a mut [C32],
+    scratch: &'a mut [C32],
+    tw: &'a mut [C32],
+}
+
+impl<'a> Store<'a> {
+    /// Storage carved from `c` for `l` taps and the FFT size `n`.
+    fn new(c: &mut Carver<'a>, l: usize, n: usize) -> Result<Self, Failure> {
+        Ok(Store {
+            h: c.take::<C32>(n)?,
+            hist: c.take::<C32>(l.saturating_sub(1))?,
+            scratch: c.take::<C32>(n)?,
+            tw: c.take::<C32>(n / 2)?,
+        })
+    }
+
+    /// A new state over this storage for the `taps`, with `H` from the forward FFT `fft`: the
+    /// FFT of the implementation that runs it (`Sdrk` for the facade, `Scalar` for the scalar
+    /// and for `Reference`).
+    fn state(&mut self, fft: &impl Fft<C32>, taps: &[C32]) -> Result<St<'_>, Failure> {
+        let plan = FftPlan::new(self.h.len(), &mut *self.tw)?;
+        Ok(XcorrFftState::new(
+            fft,
+            taps,
+            &mut *self.h,
+            &mut *self.hist,
+            &mut *self.scratch,
+            plan,
+        )?)
+    }
 }
 
 /// The whole input (a multiple of `B`) in one call.
@@ -164,12 +191,12 @@ pub(super) fn xcorr_fft_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
         let f = c.take::<C32>(len)?;
         let s = c.take::<C32>(len)?;
         let k = c.take::<C32>(len)?;
-        let mut st = state(&mut c, taps, n)?;
+        let mut store = Store::new(&mut c, l, n)?;
+        let mut st = store.state(&Scalar, taps)?;
         whole(&Reference, &mut st, input, r)?;
         st.reset();
         whole(&Scalar, &mut st, input, f)?;
-        st.reset();
-        whole(&Sdrk, &mut st, input, s)?;
+        whole(&Sdrk, &mut store.state(&Sdrk, taps)?, input, s)?;
         for (who, out) in [("scalar", &*f), ("facade", &*s)] {
             let snr = snr_db(r, out);
             ensure(snr >= FLOOR_DB, || {
@@ -180,14 +207,15 @@ pub(super) fn xcorr_fft_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
         for plan in 0..PLANS {
             let seed = SEED * 1000 + 100 * j as u64 + plan;
             for (who, want) in [("scalar", &*f), ("facade", &*s)] {
-                st.reset();
                 k.fill(C32::default());
                 let mut room = Pcg32::new(seed, 2);
                 let plan = ChunkPlan::new(seed, MAX_CHUNK);
-                let got = if who == "scalar" {
-                    chunked(&Scalar, &mut st, input, k, plan, &mut room)?
+                let (got, st) = if who == "scalar" {
+                    let mut st = store.state(&Scalar, taps)?;
+                    (chunked(&Scalar, &mut st, input, k, plan, &mut room)?, st)
                 } else {
-                    chunked(&Sdrk, &mut st, input, k, plan, &mut room)?
+                    let mut st = store.state(&Sdrk, taps)?;
+                    (chunked(&Sdrk, &mut st, input, k, plan, &mut room)?, st)
                 };
                 ensure(got == len && same(want, k), || {
                     Failure::new(CASE, "a chunk plan changes the output")
@@ -217,10 +245,11 @@ pub(super) fn extremes_m50(arena: &mut Arena<'_>) -> Result<(), Failure> {
         let input = c.take::<C32>(len)?;
         let out = c.take::<C32>(len)?;
         let clean = c.take::<C32>(len)?;
-        let mut st = state(&mut c, taps, n)?;
+        let mut store = Store::new(&mut c, l, n)?;
+        // Every scalar run below starts from a new state of the scalar's `H`.
         // Silence gives exact zeros.
         input.fill(C32::default());
-        whole(&Scalar, &mut st, input, out)?;
+        whole(&Scalar, &mut store.state(&Scalar, taps)?, input, out)?;
         ensure(out.iter().all(|v| v.re == 0.0 && v.im == 0.0), || {
             Failure::new(CASE, "silence gives a non-zero output").detail(format_args!("L {l}"))
         })?;
@@ -230,8 +259,7 @@ pub(super) fn extremes_m50(arena: &mut Arena<'_>) -> Result<(), Failure> {
         if let Some(x) = input.get_mut(b) {
             *x = imp;
         }
-        st.reset();
-        whole(&Scalar, &mut st, input, out)?;
+        whole(&Scalar, &mut store.state(&Scalar, taps)?, input, out)?;
         clean.fill(C32::default());
         for (w, t) in get_mut(clean, b, b + l)?.iter_mut().zip(taps.iter()) {
             *w = C32::new(t.re * imp.re - t.im * imp.im, t.re * imp.im + t.im * imp.re);
@@ -244,8 +272,7 @@ pub(super) fn extremes_m50(arena: &mut Arena<'_>) -> Result<(), Failure> {
         // NaN and the infinities at one sample: in the middle of block 1 and among its last
         // L - 1 samples (then the history carries it into block 2).
         normals(&mut rng, input, core::f64::consts::FRAC_1_SQRT_2);
-        st.reset();
-        whole(&Scalar, &mut st, input, clean)?;
+        whole(&Scalar, &mut store.state(&Scalar, taps)?, input, clean)?;
         for at in [b + b / 2, 2 * b - 1] {
             for v in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
                 let keep = *get(input, at, at + 1)?
@@ -254,8 +281,7 @@ pub(super) fn extremes_m50(arena: &mut Arena<'_>) -> Result<(), Failure> {
                 if let Some(x) = input.get_mut(at) {
                     *x = C32::new(v, 0.5);
                 }
-                st.reset();
-                whole(&Scalar, &mut st, input, out)?;
+                whole(&Scalar, &mut store.state(&Scalar, taps)?, input, out)?;
                 let first = at / b;
                 let last = if at % b + l > b { first + 1 } else { first };
                 for (blk, (o, k)) in out.chunks_exact(b).zip(clean.chunks_exact(b)).enumerate() {
@@ -269,9 +295,8 @@ pub(super) fn extremes_m50(arena: &mut Arena<'_>) -> Result<(), Failure> {
                             .detail(format_args!("L {l}, value {v}, at {at}, block {blk}"))
                     })?;
                 }
-                // The facade on the same input keeps going too.
-                st.reset();
-                whole(&Sdrk, &mut st, input, out)?;
+                // The facade on the same input (over its own `H`) keeps going too.
+                whole(&Sdrk, &mut store.state(&Sdrk, taps)?, input, out)?;
                 if let Some(x) = input.get_mut(at) {
                     *x = keep;
                 }
@@ -298,7 +323,7 @@ pub(super) fn extremes_m50(arena: &mut Arena<'_>) -> Result<(), Failure> {
         let sc = c.take::<C32>(scr)?;
         let tw = c.take::<C32>(32)?;
         let plan = FftPlan::new(64, tw)?;
-        bad(XcorrFftState::new(t, hs, hi, sc, plan), msg)?;
+        bad(XcorrFftState::new(&Scalar, t, hs, hi, sc, plan), msg)?;
     }
     for (n, msg) in [
         (24usize, "a plan of 24 points accepted"),

@@ -1,5 +1,5 @@
 //! The block of M50: `CorrelateBlock` of the kind `correlate` (M50 §6, test 7; seed 706):
-//! equality with the kernel `xcorr_fft` (through `Sdrk`) with the conjugated, reversed PRBS
+//! equality with the kernel `xcorr_fft` (through `Sdrk`, `H` from the FFT of `Sdrk`) with the conjugated, reversed PRBS
 //! taps (chip `i` the `i`-th `Prbs::next_bit`, chip value `1 - 2b`, shared conventions §B.1)
 //! bit for bit on whole buffers, for every code and several samples per chip and FFT sizes;
 //! `with_reference` with any complex reference; bit-exact chunk invariance against the block's
@@ -71,8 +71,8 @@ fn prbs_reference(cfg: &CorrelateConfig) -> Vec<C32> {
     r
 }
 
-/// The kernel through `Sdrk` with the taps `conj(r[L - 1 - k])` (built with `new`), over the
-/// whole input in one call.
+/// The kernel through `Sdrk` with the taps `conj(r[L - 1 - k])` (built with `new` over the FFT
+/// of `Sdrk`, as the block builds its `H`, D4066), over the whole input in one call.
 fn kernel_output(reference: &[C32], n: usize, x: &[C32]) -> Vec<C32> {
     let l = reference.len();
     let taps: Vec<C32> = reference
@@ -82,6 +82,7 @@ fn kernel_output(reference: &[C32], n: usize, x: &[C32]) -> Vec<C32> {
         .collect();
     let plan = FftPlan::new(n, vec![C32::default(); n / 2]).unwrap();
     let mut s = XcorrFftState::new(
+        &Sdrk,
         &taps,
         vec![C32::default(); n],
         vec![C32::default(); l - 1],

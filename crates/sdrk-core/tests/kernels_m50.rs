@@ -75,7 +75,7 @@ fn z(n: usize) -> Vec<C32> {
 }
 
 fn state(taps: &[C32], n: usize) -> State {
-    XcorrFftState::new(taps, z(n), z(taps.len() - 1), z(n), plan(n)).unwrap()
+    XcorrFftState::new(&Scalar, taps, z(n), z(taps.len() - 1), z(n), plan(n)).unwrap()
 }
 
 /// The whole input (a multiple of `B`) in one call.
@@ -166,7 +166,7 @@ fn new_and_from_spectrum_reject_invalid_sizes_and_storage() {
     let table = z(64);
     // L = 0.
     assert!(matches!(
-        XcorrFftState::new(&taps(0), z(64), z(0), z(64), plan(64)),
+        XcorrFftState::new(&Scalar, &taps(0), z(64), z(0), z(64), plan(64)),
         Err(Error::InvalidParameter(_))
     ));
     assert_eq!(
@@ -181,7 +181,14 @@ fn new_and_from_spectrum_reject_invalid_sizes_and_storage() {
     );
     // N < 2 L.
     assert_eq!(
-        kind(XcorrFftState::new(&taps(33), z(64), z(32), z(64), plan(64))),
+        kind(XcorrFftState::new(
+            &Scalar,
+            &taps(33),
+            z(64),
+            z(32),
+            z(64),
+            plan(64)
+        )),
         ErrorKind::InvalidArgument
     );
     assert_eq!(
@@ -195,7 +202,7 @@ fn new_and_from_spectrum_reject_invalid_sizes_and_storage() {
         ErrorKind::InvalidArgument
     );
     // N = 2 L is the smallest valid size.
-    assert!(XcorrFftState::new(&taps(32), z(64), z(31), z(64), plan(64)).is_ok());
+    assert!(XcorrFftState::new(&Scalar, &taps(32), z(64), z(31), z(64), plan(64)).is_ok());
     assert!(XcorrFftState::from_spectrum(&table[..], 32, z(31), z(64), plan(64)).is_ok());
     // N not a power of two or outside 16 ..= 65536: no plan, so no state.
     for n in [24usize, 100, 8, 4, 131_072] {
@@ -216,7 +223,7 @@ fn new_and_from_spectrum_reject_invalid_sizes_and_storage() {
     ] {
         assert!(
             matches!(
-                XcorrFftState::new(&taps(10), z(h), z(hist), z(scr), plan(64)),
+                XcorrFftState::new(&Scalar, &taps(10), z(h), z(hist), z(scr), plan(64)),
                 Err(Error::LengthMismatch { .. })
             ),
             "{h} {hist} {scr}"
@@ -232,10 +239,10 @@ fn new_and_from_spectrum_reject_invalid_sizes_and_storage() {
     }
     // xcorr_spectrum: the same rules.
     let mut h = z(64);
-    assert!(xcorr_spectrum(&taps(0), &mut h, &plan(64)).is_err());
-    assert!(xcorr_spectrum(&taps(33), &mut h, &plan(64)).is_err());
+    assert!(xcorr_spectrum(&Scalar, &taps(0), &mut h, &plan(64)).is_err());
+    assert!(xcorr_spectrum(&Scalar, &taps(33), &mut h, &plan(64)).is_err());
     assert!(matches!(
-        xcorr_spectrum(&taps(10), &mut z(32), &plan(64)),
+        xcorr_spectrum(&Scalar, &taps(10), &mut z(32), &plan(64)),
         Err(Error::LengthMismatch {
             expected: 64,
             got: 32
@@ -279,7 +286,7 @@ fn the_spectrum_is_the_scalar_fft_and_from_spectrum_equals_new() {
         let taps = noise(&mut rng, l, 1.0);
         let mut st = state(&taps, n);
         let mut h = z(n);
-        xcorr_spectrum(&taps, &mut h, &plan(n)).unwrap();
+        xcorr_spectrum(&Scalar, &taps, &mut h, &plan(n)).unwrap();
         assert_eq!(bits(&h), bits(st.spectrum()), "L {l}, N {n}");
         // The same spectrum by hand: the taps padded, the scalar forward FFT.
         let mut manual = z(n);
@@ -414,7 +421,7 @@ fn the_scalar_agrees_with_the_reference() {
         assert_eq!(bits(a.history()), bits(r.history()));
         // A reference state from a spectrum gives the same values as one from `new`.
         let mut h = z(n);
-        xcorr_spectrum(&taps, &mut h, &plan(n)).unwrap();
+        xcorr_spectrum(&Scalar, &taps, &mut h, &plan(n)).unwrap();
         let mut fs = XcorrFftState::from_spectrum(&h[..], l, z(l - 1), z(n), plan(n)).unwrap();
         let mut out = z(x.len());
         Reference.xcorr_fft(&mut fs, &x, &mut out).unwrap();

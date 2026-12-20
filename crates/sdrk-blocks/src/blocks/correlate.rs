@@ -348,7 +348,8 @@ fn taps_from_reference(reference: &[C32], taps: &mut [C32]) {
 /// `samples_per_chip` times. [`with_reference`](Self::with_reference) takes any `C32` reference
 /// from the caller (Rust API only; the pipeline has no list parameters). The block builds the
 /// taps `h[k] = conj(r[L - 1 - k])` once, writes their spectrum with
-/// `xcorr_spectrum` (the `Scalar` FFT) and keeps no reference. A reference that starts at
+/// `xcorr_spectrum` over the FFT of the facade `Sdrk` (the FFT of the chosen level, the same FFT
+/// that transforms every block) and keeps no reference. A reference that starts at
 /// input index `m` peaks at output index `m + L - 1`.
 ///
 /// Each `process` calls the kernel through the facade `Sdrk` once: it runs the whole transform
@@ -410,7 +411,7 @@ impl<S: Storage> core::fmt::Debug for CorrelateBlock<S> {
 impl<S: Storage> CorrelateBlock<S> {
     /// Builds the state for a reference of `l` samples and an `n`-point FFT: `fill` writes the
     /// taps into the first `l` values of the scratch (it may use the next `l` as room), their
-    /// spectrum goes into the spectrum buffer.
+    /// spectrum (the FFT of `Sdrk`) goes into the spectrum buffer.
     fn build(
         l: usize,
         n: usize,
@@ -428,7 +429,7 @@ impl<S: Storage> CorrelateBlock<S> {
                 .split_at_mut_checked(l)
                 .ok_or(Error::Core(sdrk_core::Error::Internal("correlate scratch")))?;
             fill(taps, rest);
-            xcorr_spectrum(taps, spectrum.as_mut(), &plan)?;
+            xcorr_spectrum(&Sdrk, taps, spectrum.as_mut(), &plan)?;
         }
         Ok(XcorrFftState::from_spectrum(
             spectrum, l, history, scratch, plan,

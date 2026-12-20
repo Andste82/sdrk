@@ -21,16 +21,18 @@
 //! samples per call as ours; the wrapper carries the partial block to the next call (D2619).
 //!
 //! The accuracy is the SNR of one call from a fresh state against the f64 direct convolution of
-//! `Reference` (liquid: over the outputs of its whole blocks, from the call's input repeated
+//! `Reference`; the state of ours takes `H` from the FFT of `Sdrk`, that of the scalar and of
+//! `Reference` from the FFT of `Scalar` (liquid: over the outputs of its whole blocks, from the call's input repeated
 //! until liquid completes two blocks); `correlate_block` is 999 when one
-//! call from a new block equals the kernel with the conjugated, reversed PRBS taps bit for bit.
+//! call from a new block equals the kernel through `Sdrk` with the conjugated, reversed PRBS taps
+//! bit for bit.
 
 use std::hint::black_box;
 
 use cref_sys::{FftfiltBuild, LiquidFftfilt};
 use sdrk_blocks::{ArenaStorage, Block, CorrelateBlock, CorrelateConfig};
 use sdrk_core::Reference;
-use sdrk_kernels::kernels::fft::FftPlan;
+use sdrk_kernels::kernels::fft::{Fft, FftPlan};
 use sdrk_kernels::kernels::xcorr::{XcorrFft, XcorrFftState};
 use sdrk_kernels::{C32, Scalar, Sdrk};
 
@@ -38,9 +40,12 @@ use super::{Aligned, Impl, Kernel, Layout, Pcg32, c32_pairs, c32s, noise_c32, sn
 
 type State = XcorrFftState<C32, Vec<C32>, Vec<C32>, Vec<C32>, Vec<C32>>;
 
-fn state(taps: &[C32], n: usize) -> State {
+/// A state whose `H` is the forward FFT `fft` of the padded taps: the FFT of the implementation
+/// that runs it (`Sdrk` for ours, `Scalar` for the scalar and for `Reference`).
+fn state(fft: &impl Fft<C32>, taps: &[C32], n: usize) -> State {
     let plan = FftPlan::new(n, vec![C32::default(); n / 2]).expect("fft plan");
     XcorrFftState::new(
+        fft,
         taps,
         vec![C32::default(); n],
         vec![C32::default(); taps.len() - 1],
@@ -114,7 +119,12 @@ impl XcorrK {
             .collect();
         XcorrK {
             out: Aligned::skewed(samples, skew),
-            state: state(&taps, n),
+            // The state of the counted calls: `H` from the FFT of the entry's implementation.
+            state: if scalar_entry {
+                state(&Scalar, &taps, n)
+            } else {
+                state(&Sdrk, &taps, n)
+            },
             liquid: liquid(&taps, liquid_block, scalar_entry),
             liquid_out: vec![C32::default(); samples + liquid_block],
             liquid_block,
@@ -154,7 +164,12 @@ impl Kernel for XcorrK {
         }
         let mut got = vec![C32::default(); self.input.len()];
         match which {
-            Impl::Ours => xcorr(&Sdrk, &mut state(&self.taps, self.n), &self.input, &mut got),
+            Impl::Ours => xcorr(
+                &Sdrk,
+                &mut state(&Sdrk, &self.taps, self.n),
+                &self.input,
+                &mut got,
+            ),
             Impl::Liquid => {
                 let Some(mut q) = liquid(&self.taps, self.liquid_block, self.scalar_entry) else {
                     return 0.0;
@@ -168,18 +183,23 @@ impl Kernel for XcorrK {
                 let mut out = vec![C32::default(); input.len() + self.liquid_block];
                 let produced = q.execute(c32_pairs(&mut input), c32_pairs(&mut out));
                 let mut want = vec![C32::default(); input.len()];
-                let _ = Reference.xcorr_fft(&mut state(&self.taps, self.n), &input, &mut want);
+                let _ =
+                    Reference.xcorr_fft(&mut state(&Scalar, &self.taps, self.n), &input, &mut want);
                 return snr_db(&c32s(&want[..produced]), &c32s(&out[..produced]));
             }
             _ => xcorr(
                 &Scalar,
-                &mut state(&self.taps, self.n),
+                &mut state(&Scalar, &self.taps, self.n),
                 &self.input,
                 &mut got,
             ),
         }
         let mut want = vec![C32::default(); self.input.len()];
-        let _ = Reference.xcorr_fft(&mut state(&self.taps, self.n), &self.input, &mut want);
+        let _ = Reference.xcorr_fft(
+            &mut state(&Scalar, &self.taps, self.n),
+            &self.input,
+            &mut want,
+        );
         snr_db(&c32s(&want), &c32s(&got))
     }
 
@@ -266,8 +286,9 @@ impl Kernel for CorrelateBlockK {
         }
     }
 
-    /// 999 when one call from a new block equals the kernel with the taps
-    /// `conj(r[L - 1 - k])` of the PRBS reference `r` (chip value `1 - 2b`), 0 otherwise.
+    /// 999 when one call from a new block equals the kernel through `Sdrk` (`H` from the FFT
+    /// of `Sdrk`, as the block builds it) with the taps `conj(r[L - 1 - k])` of the PRBS
+    /// reference `r` (chip value `1 - 2b`), 0 otherwise.
     fn accuracy(&mut self, which: Impl) -> f64 {
         if !self.supports(which) {
             return 0.0;
@@ -281,7 +302,7 @@ impl Kernel for CorrelateBlockK {
             .collect();
         let taps: Vec<C32> = reference.iter().rev().map(|v| v.conj()).collect();
         let mut want = vec![C32::default(); self.input.len()];
-        xcorr(&Sdrk, &mut state(&taps, 512), &self.input, &mut want);
+        xcorr(&Sdrk, &mut state(&Sdrk, &taps, 512), &self.input, &mut want);
         let mut got = vec![C32::default(); self.input.len()];
         correlate_call(&mut correlate_block(), &self.input, &mut got);
         let same = want

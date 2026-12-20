@@ -61,13 +61,13 @@ fn has_fma<S: SimdToken>(simd: S) -> bool {
 
 /// `a b + c`, fused where `FMA`.
 #[inline(always)]
-fn madd<S: SimdToken, const FMA: bool>(a: S::f32s, b: S::f32s, c: S::f32s) -> S::f32s {
+pub(crate) fn madd<S: SimdToken, const FMA: bool>(a: S::f32s, b: S::f32s, c: S::f32s) -> S::f32s {
     if FMA { a.mul_add(b, c) } else { a * b + c }
 }
 
 /// `c - a b`, fused where `FMA` (`vfnmadd`, `fmls`).
 #[inline(always)]
-fn nmadd<S: SimdToken, const FMA: bool>(a: S::f32s, b: S::f32s, c: S::f32s) -> S::f32s {
+pub(crate) fn nmadd<S: SimdToken, const FMA: bool>(a: S::f32s, b: S::f32s, c: S::f32s) -> S::f32s {
     if FMA { (-a).mul_add(b, c) } else { c - a * b }
 }
 
@@ -182,7 +182,7 @@ fn atan2_q15<S: SimdToken>(simd: S, y: S::f32s, x: S::f32s) -> S::f32s {
 
 /// `gain * arg(re + j im)` for one vector.
 #[inline(always)]
-fn discriminator<S: SimdToken, const FMA: bool>(
+pub(crate) fn discriminator<S: SimdToken, const FMA: bool>(
     simd: S,
     re: S::f32s,
     im: S::f32s,
@@ -207,18 +207,18 @@ fn discriminate_vectors<S: SimdToken, const FMA: bool>(
         let level = simd.level();
         if level.as_avx512().is_none() {
             if let Some(t) = level.as_avx2() {
-                x86::discriminate_avx2(t, x, p, out, gain);
+                crate::x86::demod::discriminate_avx2(t, x, p, out, gain);
                 return;
             }
             if let Some(t) = level.as_sse4_2() {
-                x86::discriminate_sse4_2(t, x, p, out, gain);
+                crate::x86::demod::discriminate_sse4_2(t, x, p, out, gain);
                 return;
             }
         }
     }
     #[cfg(target_arch = "aarch64")]
     if let Some(t) = simd.level().as_neon() {
-        neon::discriminate_neon(t, x, p, out, gain);
+        crate::aarch64::demod::discriminate_neon(t, x, p, out, gain);
         return;
     }
     discriminate_generic::<S, FMA>(simd, x, p, out, gain);
@@ -247,126 +247,6 @@ fn discriminate_generic<S: SimdToken, const FMA: bool>(
         let im = nmadd::<S, FMA>(xr, pi, xi * pr);
         discriminator::<S, FMA>(simd, re, im, gain).store_slice(o);
     }
-}
-
-/// The paths of SSE4.2 and AVX2. SSE4.2 (no FMA): the products stay interleaved, `x * p` gives
-/// `(xr pr, xi pi)` and `swap(x) * p` gives `(xi pr, xr pi)` per sample, and the horizontal sum
-/// and difference of the pairs are `re` and `im`, in the order of operations of the scalar.
-/// AVX2 (FMA): an in-lane shuffle deinterleaves both streams in the lane order of the horizontal
-/// operations, and `re = fma(xr, pr, xi pi)`, `im = fnma(xr, pi, xi pr)`.
-#[cfg(target_arch = "x86_64")]
-mod x86 {
-    #[cfg(target_arch = "x86_64")]
-    use core::arch::x86_64::{
-        __m128, __m256, _mm_hadd_ps, _mm_hsub_ps, _mm_mul_ps, _mm_shuffle_ps, _mm256_castpd_ps,
-        _mm256_castps_pd, _mm256_fmadd_ps, _mm256_fnmadd_ps, _mm256_mul_ps, _mm256_permute4x64_pd,
-        _mm256_shuffle_ps,
-    };
-    use fearless_simd::prelude::*;
-    use fearless_simd::{f32x4, f32x8};
-
-    use super::discriminator;
-
-    /// Lane order `1, 0, 3, 2`: the two floats of every sample swapped.
-    const SWAP: i32 = 0b10_11_00_01;
-    /// Lanes `0, 2` of the first and `0, 2` of the second operand (the real parts).
-    const EVEN: i32 = 0b10_00_10_00;
-    /// Lanes `1, 3` of the first and `1, 3` of the second operand (the imaginary parts).
-    const ODD: i32 = 0b11_01_11_01;
-
-    fearless_simd::kernel!(
-        pub(super) fn discriminate_avx2(t: Avx2, x: &[f32], p: &[f32], out: &mut [f32], gain: f32) {
-            for ((x, p), o) in x
-                .chunks_exact(16)
-                .zip(p.chunks_exact(16))
-                .zip(out.chunks_exact_mut(8))
-            {
-                let ((x0, x1), (p0, p1)) = (x.split_at(8), p.split_at(8));
-                let x0: __m256 = f32x8::from_slice(t, x0).into();
-                let x1: __m256 = f32x8::from_slice(t, x1).into();
-                let p0: __m256 = f32x8::from_slice(t, p0).into();
-                let p1: __m256 = f32x8::from_slice(t, p1).into();
-                // Within each 128-bit half: samples 0, 1 of `x0`, then 0, 1 of `x1` (low
-                // half), 2, 3 of `x0`, then 2, 3 of `x1` (high half).
-                let (xr, xi) = (
-                    _mm256_shuffle_ps::<EVEN>(x0, x1),
-                    _mm256_shuffle_ps::<ODD>(x0, x1),
-                );
-                let (pr, pi) = (
-                    _mm256_shuffle_ps::<EVEN>(p0, p1),
-                    _mm256_shuffle_ps::<ODD>(p0, p1),
-                );
-                let re = _mm256_fmadd_ps(xr, pr, _mm256_mul_ps(xi, pi));
-                let im = _mm256_fnmadd_ps(xr, pi, _mm256_mul_ps(xi, pr));
-                let r: __m256 =
-                    discriminator::<_, true>(t, re.simd_into(t), im.simd_into(t), gain).into();
-                // Back to sample order: swap the middle two 64-bit quarters.
-                let r =
-                    _mm256_castpd_ps(_mm256_permute4x64_pd::<0b11_01_10_00>(_mm256_castps_pd(r)));
-                f32x8::simd_from(t, r).store_slice(o);
-            }
-        }
-    );
-
-    fearless_simd::kernel!(
-        pub(super) fn discriminate_sse4_2(
-            t: Sse4_2,
-            x: &[f32],
-            p: &[f32],
-            out: &mut [f32],
-            gain: f32,
-        ) {
-            for ((x, p), o) in x
-                .chunks_exact(8)
-                .zip(p.chunks_exact(8))
-                .zip(out.chunks_exact_mut(4))
-            {
-                let ((x0, x1), (p0, p1)) = (x.split_at(4), p.split_at(4));
-                let x0: __m128 = f32x4::from_slice(t, x0).into();
-                let x1: __m128 = f32x4::from_slice(t, x1).into();
-                let p0: __m128 = f32x4::from_slice(t, p0).into();
-                let p1: __m128 = f32x4::from_slice(t, p1).into();
-                let re = _mm_hadd_ps(_mm_mul_ps(x0, p0), _mm_mul_ps(x1, p1));
-                let im = _mm_hsub_ps(
-                    _mm_mul_ps(_mm_shuffle_ps::<SWAP>(x0, x0), p0),
-                    _mm_mul_ps(_mm_shuffle_ps::<SWAP>(x1, x1), p1),
-                );
-                discriminator::<_, false>(t, re.simd_into(t), im.simd_into(t), gain).store_slice(o);
-            }
-        }
-    );
-}
-
-/// The path of NEON: `ld2` loads and deinterleaves two vectors in one instruction; the product
-/// is fused (`fmla`, `fmls`).
-#[cfg(target_arch = "aarch64")]
-#[allow(unsafe_code)]
-mod neon {
-    use core::arch::aarch64::{float32x4x2_t, vld2q_f32};
-    use fearless_simd::prelude::*;
-    use fearless_simd::{Neon, f32x4};
-
-    use super::{discriminator, madd, nmadd};
-
-    fearless_simd::kernel!(
-        pub(super) fn discriminate_neon(t: Neon, x: &[f32], p: &[f32], out: &mut [f32], gain: f32) {
-            for ((x, p), o) in x
-                .chunks_exact(8)
-                .zip(p.chunks_exact(8))
-                .zip(out.chunks_exact_mut(4))
-            {
-                // SAFETY: `vld2q_f32` reads 8 floats from the pointer, and `x` and `p` are
-                // chunks of exactly 8 floats.
-                let (float32x4x2_t(xr, xi), float32x4x2_t(pr, pi)) =
-                    unsafe { (vld2q_f32(x.as_ptr()), vld2q_f32(p.as_ptr())) };
-                let (xr, xi) = (f32x4::simd_from(t, xr), f32x4::simd_from(t, xi));
-                let (pr, pi) = (f32x4::simd_from(t, pr), f32x4::simd_from(t, pi));
-                let re = madd::<Neon, true>(xr, pr, xi * pi);
-                let im = nmadd::<Neon, true>(xr, pi, xi * pr);
-                discriminator::<_, true>(t, re, im, gain).store_slice(o);
-            }
-        }
-    );
 }
 
 /// The argument of `x[n] * conj(x[n-1])`, scaled by `gain`, for all samples of `input`

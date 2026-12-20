@@ -13,19 +13,26 @@
 //!   (the feature `std`). Helpers called from the body are `#[inline(always)]`, otherwise they
 //!   are compiled without those features. The exceptions are the large helpers of the `C32`
 //!   FFT and the stage loop of the `CQ15` FFT, which are `#[inline(always)]` only without debug
-//!   assertions, so that unoptimised builds keep small stack frames (see `fft::c32`); with debug
-//!   assertions they are correct but slower.
+//!   assertions, so that unoptimised builds keep small stack frames (see `generic::fft::c32`);
+//!   with debug assertions they are correct but slower.
 //! - The generic kernel picks the path from the token it was dispatched with:
 //!   `simd.level().as_avx512()`, `as_avx2()`, `as_sse4_2()`, [`sse2_only`] on x86,
 //!   `as_neon()` on AArch64 and `as_wasm_simd128()` on wasm32 with `simd128`, each under the
 //!   `#[cfg]` of its target. The accessors of a weaker level also answer for a stronger one
 //!   (`as_avx2()` is `Some` at AVX-512), so the strongest level is asked first. Every other
 //!   level runs the generic code, which stays as the fallback of every level-specific path.
-//! - The paths of one kernel live in a module per architecture in the kernel's file. `unsafe`
-//!   is allowed there only for small helpers that the safe intrinsics cannot express (pointer
-//!   loads and stores, interleaving loads and stores such as `ld2`/`st2`, masked loads,
-//!   gathers), with `#[allow(unsafe_code)]` on that module and a `// SAFETY:` comment on every
-//!   block that names the bounds that make it sound. No new `asm!` block is added (rule 33 of
+//! - The crate is sorted by architecture, one file per kernel per folder with the kernel's
+//!   name: the generic code of a kernel in `src/generic/<kernel>.rs`, its paths in
+//!   `src/x86/<kernel>.rs`, `src/aarch64/<kernel>.rs` and `src/wasm32/<kernel>.rs` (the FFT in
+//!   `fft/` below each folder), each folder compiled only for its target (`wasm32` with
+//!   `simd128`). The generic kernel calls a path by its full path, such as
+//!   `crate::x86::am_mod::am_c32_avx2`, and a path reaches the shared code of its kernel the
+//!   same way (`crate::generic::am_mod::...`). `unsafe` is allowed in the files of the
+//!   architecture folders only for small helpers that the safe intrinsics cannot express
+//!   (pointer loads and stores, interleaving loads and stores such as `ld2`/`st2`, masked
+//!   loads, gathers), with `#[allow(unsafe_code)]` on the declaration of that file in the
+//!   `mod.rs` of its folder and a `// SAFETY:` comment on every block that names the bounds that
+//!   make it sound. No new `asm!` block is added (rule 33 of
 //!   docs/rules.md); O9 replaced the old ones by normal code except the mask unpacking of
 //!   `convert_out` `CU8` at AVX-512 (D3647, open item IDOC-1).
 //! - Every path has a test that compares it with the generic code (bit-exact, or within the
@@ -36,7 +43,8 @@
 //!   under wasmtime (with and without `simd128`, with relaxed SIMD and with the static tables);
 //!   see `docs/testing.md`.
 //!
-//! The test at the end of this file is the smallest example of the pattern.
+//! The test at the end of this file is the smallest example of the pattern, with the modules of
+//! its architectures in the one file.
 
 use fearless_simd::Level;
 #[cfg(target_arch = "x86_64")]

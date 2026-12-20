@@ -57,7 +57,7 @@ fn emit(src: &mut String, doc: &str, name: &str, len: usize, w: impl Fn(usize) -
     src.push_str("];\n\n");
 }
 
-/// The lane order of the in-lane shuffles of AVX2 (`IN_LANE` of `fft::c32`).
+/// The lane order of the in-lane shuffles of AVX2 (`IN_LANE` of `generic::fft::c32`).
 const IN_LANE: [usize; 8] = [0, 1, 4, 5, 2, 3, 6, 7];
 
 /// The 8-lane passes of AVX2 (x86-64 only) keep their blocks with the lanes in the order
@@ -139,7 +139,7 @@ fn main() {
             .unwrap();
             span *= 2;
         }
-        // The lane order of the 8-lane codelet on AVX2 (`IN_LANE` of `fft::c32`).
+        // The lane order of the 8-lane codelet on AVX2 (`IN_LANE` of `generic::fft::c32`).
         let in_lane = [0, 1, 4, 5, 2, 3, 6, 7];
         let natural: [usize; 8] = core::array::from_fn(|k| k);
         for (name, n, order) in [

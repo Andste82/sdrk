@@ -254,10 +254,10 @@ impl DotReal<f32> for Simd {
 /// The exact sums of a level-specific path: the samples done and their sums (`re`, `im`; the
 /// real `dot_real` uses `re`).
 #[derive(Clone, Copy, Default)]
-struct Partial {
-    done: usize,
-    re: i64,
-    im: i64,
+pub(crate) struct Partial {
+    pub(crate) done: usize,
+    pub(crate) re: i64,
+    pub(crate) im: i64,
 }
 
 /// The level-specific path of `dot` `CQ15` (`x`: `2 n` interleaved values, `taps`: `n`), if the
@@ -268,25 +268,25 @@ fn dot_cq15_level<S: SimdToken>(simd: S, x: &[i16], taps: &[i16]) -> Option<Part
     #[cfg(target_arch = "x86_64")]
     {
         if let Some(t) = level.as_avx512() {
-            return Some(x86::dot_cq15_avx512(t, x, taps));
+            return Some(crate::x86::dot::dot_cq15_avx512(t, x, taps));
         }
         if let Some(t) = level.as_avx2() {
-            return Some(x86::dot_cq15_avx2(t, x, taps));
+            return Some(crate::x86::dot::dot_cq15_avx2(t, x, taps));
         }
         if let Some(t) = level.as_sse4_2() {
-            return Some(x86::dot_cq15_sse4_2(t, x, taps));
+            return Some(crate::x86::dot::dot_cq15_sse4_2(t, x, taps));
         }
         if let Some(t) = crate::level::sse2_only(level) {
-            return Some(x86::dot_cq15_sse2(t, x, taps));
+            return Some(crate::x86::dot::dot_cq15_sse2(t, x, taps));
         }
     }
     #[cfg(target_arch = "aarch64")]
     if let Some(t) = level.as_neon() {
-        return Some(neon::dot_cq15(t, x, taps));
+        return Some(crate::aarch64::dot::dot_cq15(t, x, taps));
     }
     #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
     if let Some(t) = level.as_wasm_simd128() {
-        return Some(wasm::dot_cq15(t, x, taps));
+        return Some(crate::wasm32::dot::dot_cq15(t, x, taps));
     }
     let _ = (level, x, taps);
     None
@@ -299,22 +299,22 @@ fn dot_q15_level<S: SimdToken>(simd: S, x: &[i16], taps: &[i16]) -> Option<Parti
     #[cfg(target_arch = "x86_64")]
     {
         if let Some(t) = level.as_avx2() {
-            return Some(x86::dot_q15_avx2(t, x, taps));
+            return Some(crate::x86::dot::dot_q15_avx2(t, x, taps));
         }
         if let Some(t) = level.as_sse4_2() {
-            return Some(x86::dot_q15_sse4_2(t, x, taps));
+            return Some(crate::x86::dot::dot_q15_sse4_2(t, x, taps));
         }
         if let Some(t) = crate::level::sse2_only(level) {
-            return Some(x86::dot_q15_sse2(t, x, taps));
+            return Some(crate::x86::dot::dot_q15_sse2(t, x, taps));
         }
     }
     #[cfg(target_arch = "aarch64")]
     if let Some(t) = level.as_neon() {
-        return Some(neon::dot_q15(t, x, taps));
+        return Some(crate::aarch64::dot::dot_q15(t, x, taps));
     }
     #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
     if let Some(t) = level.as_wasm_simd128() {
-        return Some(wasm::dot_q15(t, x, taps));
+        return Some(crate::wasm32::dot::dot_q15(t, x, taps));
     }
     let _ = (level, x, taps);
     None
@@ -391,7 +391,7 @@ impl DotReal<Q15> for Simd {
     target_arch = "x86_64",
     all(target_arch = "wasm32", target_feature = "simd128")
 ))]
-const FLUSH: usize = 64;
+pub(crate) const FLUSH: usize = 64;
 
 /// `$body` with `$xv: &[i16; $xs]` and `$tv: &[i16; $ts]`, the corresponding blocks of `$x` and
 /// `$t`: in groups of four (unrolled) first, then one at a time. A macro, not a function with a
@@ -425,6 +425,12 @@ macro_rules! pairs {
         }
     }};
 }
+#[cfg(any(
+    target_arch = "x86_64",
+    target_arch = "aarch64",
+    all(target_arch = "wasm32", target_feature = "simd128")
+))]
+pub(crate) use pairs;
 
 /// The sum of the 32-bit lanes of `v` at the even positions and at the odd positions.
 #[cfg(any(
@@ -432,7 +438,7 @@ macro_rules! pairs {
     all(target_arch = "wasm32", target_feature = "simd128")
 ))]
 #[inline(always)]
-fn lane_sums(v: &[i32]) -> (i64, i64) {
+pub(crate) fn lane_sums(v: &[i32]) -> (i64, i64) {
     let (mut even, mut odd) = (0i64, 0i64);
     for pair in v.chunks_exact(2) {
         if let [a, b] = *pair {
@@ -441,440 +447,6 @@ fn lane_sums(v: &[i32]) -> (i64, i64) {
         }
     }
     (even, odd)
-}
-
-#[cfg(target_arch = "x86_64")]
-mod x86 {
-    //! `pmaddwd` multiplies 16-bit lanes and adds adjacent products into 32-bit lanes. A pair of
-    //! full-range products does not fit (`2 * 2^30`), so every sample is split into its high
-    //! byte (signed, `x >> 8`) and its low byte (unsigned, `x & 0xff`), `x = 256 h + l`: a pair
-    //! of products with a byte is below `2^24` in magnitude, so [`FLUSH`] vectors of them sum in
-    //! 32-bit lanes without overflow before the lanes are added to the `i64` sums as `256 h + l`.
-    //!
-    //! `CQ15` pairs two consecutive samples of the same component: the samples are reordered
-    //! within each 64-bit group (`re0 re1 im0 im1`) and the taps are duplicated per pair of
-    //! taps (`h0 h1 h0 h1`), so the 32-bit lanes alternate between the real and the imaginary
-    //! sums.
-    //!
-    //! The constants pass through `core::hint::black_box`: in the build with run-time detection
-    //! (generic tuning) the compiler otherwise splits the byte shuffle into two word shuffles and
-    //! the lane permutation into two, and reloads the mask in the loop (`dot` `CQ15` at AVX2:
-    //! 1.77 instead of 1.65 instructions per sample).
-
-    use core::arch::x86_64::{
-        __m128i, __m256i, __m512i, _mm_add_epi32, _mm_and_si128, _mm_madd_epi16, _mm_set1_epi16,
-        _mm_setr_epi8, _mm_setzero_si128, _mm_shuffle_epi8, _mm_shuffle_epi32, _mm_shufflehi_epi16,
-        _mm_shufflelo_epi16, _mm_srai_epi16, _mm256_add_epi32, _mm256_and_si256,
-        _mm256_castsi128_si256, _mm256_madd_epi16, _mm256_permutevar8x32_epi32, _mm256_set1_epi16,
-        _mm256_setr_epi8, _mm256_setr_epi32, _mm256_setzero_si256, _mm256_shuffle_epi8,
-        _mm256_srai_epi16, _mm512_add_epi32, _mm512_and_si512, _mm512_broadcast_i32x4,
-        _mm512_castsi256_si512, _mm512_madd_epi16, _mm512_permutexvar_epi32, _mm512_set1_epi16,
-        _mm512_setr_epi32, _mm512_setzero_si512, _mm512_shuffle_epi8, _mm512_srai_epi16,
-    };
-    use core::hint::black_box;
-    use fearless_simd::prelude::*;
-    use fearless_simd::{i16x8, i16x16, i16x32, i32x4, i32x8, i32x16};
-
-    use super::{FLUSH, Partial, lane_sums};
-
-    /// Adds the lanes of the high-byte sums `hi` and the low-byte sums `lo` to `p`: the even
-    /// lanes to `re`, the odd lanes to `im` (for `dot_real` both belong to `re`).
-    #[inline(always)]
-    fn add_lanes(p: &mut Partial, hi: &[i32], lo: &[i32]) {
-        let (he, ho) = lane_sums(hi);
-        let (le, lo) = lane_sums(lo);
-        p.re += 256 * he + le;
-        p.im += 256 * ho + lo;
-    }
-
-    /// `dot_real` with 128-bit vectors (SSE2 and SSE4.2 alike).
-    macro_rules! q15_sse {
-        ($name:ident, $token:ident) => {
-            fearless_simd::kernel!(
-                pub(super) fn $name(t: $token, x: &[i16], taps: &[i16]) -> Partial {
-                    let mut p = Partial::default();
-                    let whole = x.len().min(taps.len()) / 8 * 8;
-                    let (xw, tw) = (
-                        x.get(..whole).unwrap_or(&[]),
-                        taps.get(..whole).unwrap_or(&[]),
-                    );
-                    let mask = black_box(_mm_set1_epi16(0xff));
-                    for (xc, tc) in xw.chunks(8 * FLUSH).zip(tw.chunks(8 * FLUSH)) {
-                        let (mut hi, mut lo) = (_mm_setzero_si128(), _mm_setzero_si128());
-                        pairs!(xc, tc, 8, 8, |xv, tv| {
-                            let xv: __m128i = i16x8::from_slice(t, xv).into();
-                            let tv: __m128i = i16x8::from_slice(t, tv).into();
-                            hi = _mm_add_epi32(hi, _mm_madd_epi16(_mm_srai_epi16::<8>(xv), tv));
-                            lo = _mm_add_epi32(lo, _mm_madd_epi16(_mm_and_si128(xv, mask), tv));
-                        });
-                        add_lanes(
-                            &mut p,
-                            i32x4::simd_from(t, hi).as_slice(),
-                            i32x4::simd_from(t, lo).as_slice(),
-                        );
-                    }
-                    p.re += p.im;
-                    p.im = 0;
-                    p.done = whole;
-                    p
-                }
-            );
-        };
-    }
-    q15_sse!(dot_q15_sse2, Sse2);
-    q15_sse!(dot_q15_sse4_2, Sse4_2);
-
-    fearless_simd::kernel!(
-        pub(super) fn dot_q15_avx2(t: Avx2, x: &[i16], taps: &[i16]) -> Partial {
-            let mut p = Partial::default();
-            let whole = x.len().min(taps.len()) / 16 * 16;
-            let (xw, tw) = (
-                x.get(..whole).unwrap_or(&[]),
-                taps.get(..whole).unwrap_or(&[]),
-            );
-            let mask = black_box(_mm256_set1_epi16(0xff));
-            for (xc, tc) in xw.chunks(16 * FLUSH).zip(tw.chunks(16 * FLUSH)) {
-                let (mut hi, mut lo) = (_mm256_setzero_si256(), _mm256_setzero_si256());
-                pairs!(xc, tc, 16, 16, |xv, tv| {
-                    let xv: __m256i = i16x16::from_slice(t, xv).into();
-                    let tv: __m256i = i16x16::from_slice(t, tv).into();
-                    hi = _mm256_add_epi32(hi, _mm256_madd_epi16(_mm256_srai_epi16::<8>(xv), tv));
-                    lo = _mm256_add_epi32(lo, _mm256_madd_epi16(_mm256_and_si256(xv, mask), tv));
-                });
-                add_lanes(
-                    &mut p,
-                    i32x8::simd_from(t, hi).as_slice(),
-                    i32x8::simd_from(t, lo).as_slice(),
-                );
-            }
-            p.re += p.im;
-            p.im = 0;
-            p.done = whole;
-            p
-        }
-    );
-
-    /// `dot` `CQ15` with 128-bit vectors: steps of 8 samples (two vectors of samples, one of
-    /// taps), each vector with its own sums. `$pair` reorders a vector of samples to
-    /// `re0 re1 im0 im1 re2 re3 im2 im3`.
-    macro_rules! cq15_sse {
-        ($name:ident, $token:ident, |$v:ident, $order:ident| $pair:expr) => {
-            fearless_simd::kernel!(
-                pub(super) fn $name(t: $token, x: &[i16], taps: &[i16]) -> Partial {
-                    let mut p = Partial::default();
-                    let whole = (x.len() / 2).min(taps.len()) / 8 * 8;
-                    let (xw, tw) = (
-                        x.get(..2 * whole).unwrap_or(&[]),
-                        taps.get(..whole).unwrap_or(&[]),
-                    );
-                    let mask = black_box(_mm_set1_epi16(0xff));
-                    let $order = black_box(_mm_setr_epi8(
-                        0, 1, 4, 5, 2, 3, 6, 7, 8, 9, 12, 13, 10, 11, 14, 15,
-                    ));
-                    let pair = |$v: __m128i| -> __m128i { $pair };
-                    let zero = _mm_setzero_si128();
-                    for (xc, tc) in xw.chunks(16 * FLUSH).zip(tw.chunks(8 * FLUSH)) {
-                        let mut acc = [zero; 4];
-                        pairs!(xc, tc, 16, 8, |xv, tv| {
-                            let (x0, x1) = xv.split_at(8);
-                            let x0 = pair(i16x8::from_slice(t, x0).into());
-                            let x1 = pair(i16x8::from_slice(t, x1).into());
-                            let tv: __m128i = i16x8::from_slice(t, tv).into();
-                            // `[d0 d0 d1 d1]` and `[d2 d2 d3 d3]`, `d_j` the taps `2j, 2j + 1`.
-                            let t0 = _mm_shuffle_epi32::<0b01_01_00_00>(tv);
-                            let t1 = _mm_shuffle_epi32::<0b11_11_10_10>(tv);
-                            let [h0, l0, h1, l1] = &mut acc;
-                            *h0 = _mm_add_epi32(*h0, _mm_madd_epi16(_mm_srai_epi16::<8>(x0), t0));
-                            *l0 = _mm_add_epi32(*l0, _mm_madd_epi16(_mm_and_si128(x0, mask), t0));
-                            *h1 = _mm_add_epi32(*h1, _mm_madd_epi16(_mm_srai_epi16::<8>(x1), t1));
-                            *l1 = _mm_add_epi32(*l1, _mm_madd_epi16(_mm_and_si128(x1, mask), t1));
-                        });
-                        let [h0, l0, h1, l1] = acc;
-                        add_lanes(
-                            &mut p,
-                            i32x4::simd_from(t, h0).as_slice(),
-                            i32x4::simd_from(t, l0).as_slice(),
-                        );
-                        add_lanes(
-                            &mut p,
-                            i32x4::simd_from(t, h1).as_slice(),
-                            i32x4::simd_from(t, l1).as_slice(),
-                        );
-                    }
-                    p.done = whole;
-                    p
-                }
-            );
-        };
-    }
-    // SSE2 has no byte shuffle: the two middle words of each half swap with two word shuffles.
-    cq15_sse!(dot_cq15_sse2, Sse2, |v, _order| _mm_shufflehi_epi16::<
-        0b11_01_10_00,
-    >(
-        _mm_shufflelo_epi16::<
-        0b11_01_10_00,
-    >(v)
-    ));
-    cq15_sse!(dot_cq15_sse4_2, Sse4_2, |v, order| _mm_shuffle_epi8(
-        v, order
-    ));
-
-    fearless_simd::kernel!(
-        pub(super) fn dot_cq15_avx2(t: Avx2, x: &[i16], taps: &[i16]) -> Partial {
-            let mut p = Partial::default();
-            let whole = (x.len() / 2).min(taps.len()) / 8 * 8;
-            let (xw, tw) = (
-                x.get(..2 * whole).unwrap_or(&[]),
-                taps.get(..whole).unwrap_or(&[]),
-            );
-            let mask = black_box(_mm256_set1_epi16(0xff));
-            let order = black_box(_mm256_setr_epi8(
-                0, 1, 4, 5, 2, 3, 6, 7, 8, 9, 12, 13, 10, 11, 14, 15, 0, 1, 4, 5, 2, 3, 6, 7, 8, 9,
-                12, 13, 10, 11, 14, 15,
-            ));
-            // `[d0 d0 d1 d1 d2 d2 d3 d3]`, `d_j` the taps `2j, 2j + 1`.
-            let dup = black_box(_mm256_setr_epi32(0, 0, 1, 1, 2, 2, 3, 3));
-            for (xc, tc) in xw.chunks(16 * FLUSH).zip(tw.chunks(8 * FLUSH)) {
-                let (mut hi, mut lo) = (_mm256_setzero_si256(), _mm256_setzero_si256());
-                pairs!(xc, tc, 16, 8, |xv, tv| {
-                    let xv: __m256i = i16x16::from_slice(t, xv).into();
-                    let xv = _mm256_shuffle_epi8(xv, order);
-                    let tv: __m128i = i16x8::from_slice(t, tv).into();
-                    let tv = _mm256_permutevar8x32_epi32(_mm256_castsi128_si256(tv), dup);
-                    hi = _mm256_add_epi32(hi, _mm256_madd_epi16(_mm256_srai_epi16::<8>(xv), tv));
-                    lo = _mm256_add_epi32(lo, _mm256_madd_epi16(_mm256_and_si256(xv, mask), tv));
-                });
-                add_lanes(
-                    &mut p,
-                    i32x8::simd_from(t, hi).as_slice(),
-                    i32x8::simd_from(t, lo).as_slice(),
-                );
-            }
-            p.done = whole;
-            p
-        }
-    );
-    fearless_simd::kernel!(
-        pub(super) fn dot_cq15_avx512(t: Avx512, x: &[i16], taps: &[i16]) -> Partial {
-            let mut p = Partial::default();
-            let whole = (x.len() / 2).min(taps.len()) / 16 * 16;
-            let (xw, tw) = (
-                x.get(..2 * whole).unwrap_or(&[]),
-                taps.get(..whole).unwrap_or(&[]),
-            );
-            let mask = black_box(_mm512_set1_epi16(0xff));
-            let order = black_box(_mm512_broadcast_i32x4(_mm_setr_epi8(
-                0, 1, 4, 5, 2, 3, 6, 7, 8, 9, 12, 13, 10, 11, 14, 15,
-            )));
-            // `[d0 d0 d1 d1 ... d7 d7]`, `d_j` the taps `2j, 2j + 1`.
-            let dup = black_box(_mm512_setr_epi32(
-                0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7,
-            ));
-            for (xc, tc) in xw.chunks(32 * FLUSH).zip(tw.chunks(16 * FLUSH)) {
-                let (mut hi, mut lo) = (_mm512_setzero_si512(), _mm512_setzero_si512());
-                pairs!(xc, tc, 32, 16, |xv, tv| {
-                    let xv: __m512i = i16x32::from_slice(t, xv).into();
-                    let xv = _mm512_shuffle_epi8(xv, order);
-                    let tv: __m256i = i16x16::from_slice(t, tv).into();
-                    let tv = _mm512_permutexvar_epi32(dup, _mm512_castsi256_si512(tv));
-                    hi = _mm512_add_epi32(hi, _mm512_madd_epi16(_mm512_srai_epi16::<8>(xv), tv));
-                    lo = _mm512_add_epi32(lo, _mm512_madd_epi16(_mm512_and_si512(xv, mask), tv));
-                });
-                add_lanes(
-                    &mut p,
-                    i32x16::simd_from(t, hi).as_slice(),
-                    i32x16::simd_from(t, lo).as_slice(),
-                );
-            }
-            p.done = whole;
-            p
-        }
-    );
-}
-
-#[cfg(target_arch = "aarch64")]
-mod neon {
-    //! `dot_real` `Q15` and `dot` `CQ15`: `smull` multiplies four 16-bit lanes into exact 32-bit
-    //! products, and `sadalp` adds adjacent pairs of them to two 64-bit sums, so no product is
-    //! ever rounded or limited.
-    #![allow(unsafe_code)]
-
-    use core::arch::aarch64::{
-        int16x8_t, int64x2_t, vaddq_s64, vdupq_n_s64, vget_low_s16, vgetq_lane_s64, vld2q_s16,
-        vmull_high_s16, vmull_s16, vpadalq_s32,
-    };
-    use fearless_simd::i16x8;
-    use fearless_simd::prelude::*;
-
-    use super::Partial;
-
-    /// `acc + (x * t)` for the eight lanes, as two pairwise `i64` sums. Macros, not functions:
-    /// the intrinsics must be called inside the `#[target_feature]` function of the path.
-    macro_rules! mac {
-        ($acc:expr, $x:expr, $t:expr $(,)?) => {{
-            let [a, b] = $acc;
-            let (x, t): (int16x8_t, int16x8_t) = ($x, $t);
-            [
-                vpadalq_s32(a, vmull_s16(vget_low_s16(x), vget_low_s16(t))),
-                vpadalq_s32(b, vmull_high_s16(x, t)),
-            ]
-        }};
-    }
-
-    macro_rules! total {
-        ($acc:expr) => {{
-            let [a, b]: [int64x2_t; 2] = $acc;
-            let s = vaddq_s64(a, b);
-            vgetq_lane_s64::<0>(s) + vgetq_lane_s64::<1>(s)
-        }};
-    }
-
-    fearless_simd::kernel!(
-        /// `dot` `CQ15`: steps of eight samples, `ld2` splits the 16 values into the real and the
-        /// imaginary parts (one load; `uzp1` / `uzp2` of two loaded vectors are three micro-ops
-        /// each on `cortex-a72`), each multiplied by the eight taps as in [`dot_q15`] (two
-        /// `smull` and two `sadalp` per part). The multiplies (`smull`) and the pairwise sums
-        /// (`sadalp`) go to the two vector pipes of both cores in equal numbers.
-        pub(super) fn dot_cq15(t: Neon, x: &[i16], taps: &[i16]) -> Partial {
-            let whole = (x.len() / 2).min(taps.len()) / 8 * 8;
-            let (xw, tw) = (
-                x.get(..2 * whole).unwrap_or(&[]),
-                taps.get(..whole).unwrap_or(&[]),
-            );
-            let zero = vdupq_n_s64(0);
-            let (mut re, mut im) = ([zero; 2], [zero; 2]);
-            pairs!(xw, tw, 16, 8, |xv, tv| {
-                // SAFETY: `xv` holds the 16 values that `vld2q_s16` reads.
-                let v = unsafe { vld2q_s16(xv.as_ptr()) };
-                let h: int16x8_t = i16x8::from_slice(t, tv).into();
-                re = mac!(re, v.0, h);
-                im = mac!(im, v.1, h);
-            });
-            Partial {
-                done: whole,
-                re: total!(re),
-                im: total!(im),
-            }
-        }
-    );
-
-    fearless_simd::kernel!(
-        pub(super) fn dot_q15(t: Neon, x: &[i16], taps: &[i16]) -> Partial {
-            let whole = x.len().min(taps.len()) / 16 * 16;
-            let (xw, tw) = (
-                x.get(..whole).unwrap_or(&[]),
-                taps.get(..whole).unwrap_or(&[]),
-            );
-            let zero = vdupq_n_s64(0);
-            let (mut a, mut b) = ([zero; 2], [zero; 2]);
-            pairs!(xw, tw, 16, 16, |xv, tv| {
-                let (x0, x1) = xv.split_at(8);
-                let (t0, t1) = tv.split_at(8);
-                a = mac!(
-                    a,
-                    i16x8::from_slice(t, x0).into(),
-                    i16x8::from_slice(t, t0).into(),
-                );
-                b = mac!(
-                    b,
-                    i16x8::from_slice(t, x1).into(),
-                    i16x8::from_slice(t, t1).into(),
-                );
-            });
-            Partial {
-                done: whole,
-                re: total!(a) + total!(b),
-                im: 0,
-            }
-        }
-    );
-}
-
-#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
-mod wasm {
-    //! `i32x4.dot_i16x8_s` is `pmaddwd`: the paths of `x86` with 128-bit vectors (the split into
-    //! bytes, the reordering of `CQ15` with one byte shuffle).
-
-    use core::arch::wasm32::{
-        i8x16_shuffle, i16x8_shr, i16x8_splat, i32x4_add, i32x4_dot_i16x8, i32x4_shuffle,
-        u32x4_splat, v128, v128_and,
-    };
-    use fearless_simd::prelude::*;
-    use fearless_simd::{WasmSimd128, i16x8, i32x4};
-
-    use super::{FLUSH, Partial, lane_sums};
-
-    #[inline(always)]
-    fn add_lanes(p: &mut Partial, t: WasmSimd128, hi: v128, lo: v128) {
-        let (he, ho) = lane_sums(i32x4::simd_from(t, hi).as_slice());
-        let (le, lo) = lane_sums(i32x4::simd_from(t, lo).as_slice());
-        p.re += 256 * he + le;
-        p.im += 256 * ho + lo;
-    }
-
-    fearless_simd::kernel!(
-        pub(super) fn dot_q15(t: WasmSimd128, x: &[i16], taps: &[i16]) -> Partial {
-            let mut p = Partial::default();
-            let whole = x.len().min(taps.len()) / 8 * 8;
-            let (xw, tw) = (
-                x.get(..whole).unwrap_or(&[]),
-                taps.get(..whole).unwrap_or(&[]),
-            );
-            let mask = i16x8_splat(0xff);
-            let zero = u32x4_splat(0);
-            for (xc, tc) in xw.chunks(8 * FLUSH).zip(tw.chunks(8 * FLUSH)) {
-                let (mut hi, mut lo) = (zero, zero);
-                pairs!(xc, tc, 8, 8, |xv, tv| {
-                    let xv: v128 = i16x8::from_slice(t, xv).into();
-                    let tv: v128 = i16x8::from_slice(t, tv).into();
-                    hi = i32x4_add(hi, i32x4_dot_i16x8(i16x8_shr(xv, 8), tv));
-                    lo = i32x4_add(lo, i32x4_dot_i16x8(v128_and(xv, mask), tv));
-                });
-                add_lanes(&mut p, t, hi, lo);
-            }
-            p.re += p.im;
-            p.im = 0;
-            p.done = whole;
-            p
-        }
-    );
-
-    fearless_simd::kernel!(
-        pub(super) fn dot_cq15(t: WasmSimd128, x: &[i16], taps: &[i16]) -> Partial {
-            let mut p = Partial::default();
-            let whole = (x.len() / 2).min(taps.len()) / 8 * 8;
-            let (xw, tw) = (
-                x.get(..2 * whole).unwrap_or(&[]),
-                taps.get(..whole).unwrap_or(&[]),
-            );
-            let mask = i16x8_splat(0xff);
-            let zero = u32x4_splat(0);
-            let pair = |v: v128| -> v128 {
-                i8x16_shuffle::<0, 1, 4, 5, 2, 3, 6, 7, 8, 9, 12, 13, 10, 11, 14, 15>(v, v)
-            };
-            for (xc, tc) in xw.chunks(16 * FLUSH).zip(tw.chunks(8 * FLUSH)) {
-                let mut acc = [zero; 4];
-                pairs!(xc, tc, 16, 8, |xv, tv| {
-                    let (x0, x1) = xv.split_at(8);
-                    let x0 = pair(i16x8::from_slice(t, x0).into());
-                    let x1 = pair(i16x8::from_slice(t, x1).into());
-                    let tv: v128 = i16x8::from_slice(t, tv).into();
-                    let t0 = i32x4_shuffle::<0, 0, 1, 1>(tv, tv);
-                    let t1 = i32x4_shuffle::<2, 2, 3, 3>(tv, tv);
-                    let [h0, l0, h1, l1] = &mut acc;
-                    *h0 = i32x4_add(*h0, i32x4_dot_i16x8(i16x8_shr(x0, 8), t0));
-                    *l0 = i32x4_add(*l0, i32x4_dot_i16x8(v128_and(x0, mask), t0));
-                    *h1 = i32x4_add(*h1, i32x4_dot_i16x8(i16x8_shr(x1, 8), t1));
-                    *l1 = i32x4_add(*l1, i32x4_dot_i16x8(v128_and(x1, mask), t1));
-                });
-                let [h0, l0, h1, l1] = acc;
-                add_lanes(&mut p, t, h0, l0);
-                add_lanes(&mut p, t, h1, l1);
-            }
-            p.done = whole;
-            p
-        }
-    );
 }
 
 #[cfg(test)]

@@ -50,9 +50,15 @@
     clippy::undocumented_unsafe_blocks
 )]
 
+#[cfg(target_arch = "aarch64")]
+mod aarch64;
 mod generic;
 mod level;
 mod util;
+#[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
+mod wasm32;
+#[cfg(target_arch = "x86_64")]
+mod x86;
 
 pub use generic::{sign, xcorr};
 

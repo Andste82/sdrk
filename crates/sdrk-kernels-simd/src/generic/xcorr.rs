@@ -105,15 +105,15 @@ fn product_at<S: SimdToken>(simd: S, w: &mut [C32], h: &[C32]) {
     #[cfg(target_arch = "x86_64")]
     {
         if let Some(t) = level.as_avx512() {
-            return product_split(t, crate::generic::mix::x86::InLane, w, h);
+            return product_split(t, crate::x86::mix::InLane, w, h);
         }
         if let Some(t) = level.as_avx2() {
-            return product_split(t, crate::generic::mix::x86::InLane, w, h);
+            return product_split(t, crate::x86::mix::InLane, w, h);
         }
     }
     #[cfg(target_arch = "aarch64")]
     if let Some(t) = level.as_neon() {
-        return product_split(t, crate::generic::mix::neon::Ld2, w, h);
+        return product_split(t, crate::aarch64::mix::Ld2, w, h);
     }
     let _ = level;
     product_split(simd, Portable, w, h);

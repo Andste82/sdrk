@@ -35,9 +35,9 @@ use sdrk_core::timing::Progress;
 use sdrk_core::{C32, Result};
 
 use crate::Simd;
-use crate::fft::{forward_at, inverse_at};
+use crate::generic::fft::{forward_at, inverse_at};
+use crate::generic::mix::{Portable, Split};
 use crate::level::dispatch;
-use crate::mix::{Portable, Split};
 use crate::util::{check_len, internal};
 
 /// The error of a violated length invariant of a block (the state checks the lengths).
@@ -105,15 +105,15 @@ fn product_at<S: SimdToken>(simd: S, w: &mut [C32], h: &[C32]) {
     #[cfg(target_arch = "x86_64")]
     {
         if let Some(t) = level.as_avx512() {
-            return product_split(t, crate::mix::x86::InLane, w, h);
+            return product_split(t, crate::generic::mix::x86::InLane, w, h);
         }
         if let Some(t) = level.as_avx2() {
-            return product_split(t, crate::mix::x86::InLane, w, h);
+            return product_split(t, crate::generic::mix::x86::InLane, w, h);
         }
     }
     #[cfg(target_arch = "aarch64")]
     if let Some(t) = level.as_neon() {
-        return product_split(t, crate::mix::neon::Ld2, w, h);
+        return product_split(t, crate::generic::mix::neon::Ld2, w, h);
     }
     let _ = level;
     product_split(simd, Portable, w, h);

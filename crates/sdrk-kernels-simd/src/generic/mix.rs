@@ -29,8 +29,8 @@ use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::{C32, CQ15, Result};
 
 use crate::Simd;
+use crate::generic::table::cos_sin_q15;
 use crate::level::dispatch;
-use crate::table::cos_sin_q15;
 use crate::util::check_len;
 
 /// Coefficients of `sin(pi/2 x) = x (S0 + S1 z + ... + S5 z^5)`, `z = x^2`, on `[-1, 1]`
@@ -957,8 +957,8 @@ mod x86_q15 {
     use fearless_simd::{SimdFrom, i16x8, i16x16, i16x32, prelude::*, u32x4, u32x8, u32x16};
 
     use super::{q15_vectors, ramp};
-    use crate::table::COS_SIN_Q15;
-    use crate::table::x86::cos_sin_q15_x16;
+    use crate::generic::table::COS_SIN_Q15;
+    use crate::generic::table::x86::cos_sin_q15_x16;
 
     /// `!0xFFFF`: the mask that turns `(c, s)` into `(c, !s)`.
     const NOT_SIN: i32 = !0xFFFF;
@@ -1239,7 +1239,7 @@ mod neon_q15 {
     };
 
     use super::{q15_vectors, ramp};
-    use crate::table::neon::cos_sin_q15_x4;
+    use crate::generic::table::neon::cos_sin_q15_x4;
 
     fearless_simd::kernel!(
         pub(super) fn rotate_neon(_t: Neon, phase: u32, inc: u32, x: &[i16], y: &mut [i16]) {
@@ -1295,7 +1295,7 @@ mod wasm_q15 {
 
     use super::{q15_vectors, ramp};
     #[cfg(feature = "nco-tables")]
-    use crate::table::wasm::cos_sin_q15_x4;
+    use crate::generic::table::wasm::cos_sin_q15_x4;
     #[cfg(not(feature = "nco-tables"))]
     use sdrk_core::tables::COS_Q15;
 

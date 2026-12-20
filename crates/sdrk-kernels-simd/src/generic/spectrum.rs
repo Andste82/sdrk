@@ -184,9 +184,9 @@ macro_rules! window_steps {
         let (input, _) = $input.split_at(2 * $v * n);
         let (out, _) = $out.split_at_mut(2 * $v * n);
         let (w, _) = $w.split_at($v * n);
-        let (bi, input) = input.as_chunks::<{ 2 * $v * $crate::spectrum::WINDOW_UNROLL }>();
-        let (bo, out) = out.as_chunks_mut::<{ 2 * $v * $crate::spectrum::WINDOW_UNROLL }>();
-        let (bw, w) = w.as_chunks::<{ $v * $crate::spectrum::WINDOW_UNROLL }>();
+        let (bi, input) = input.as_chunks::<{ 2 * $v * $crate::generic::spectrum::WINDOW_UNROLL }>();
+        let (bo, out) = out.as_chunks_mut::<{ 2 * $v * $crate::generic::spectrum::WINDOW_UNROLL }>();
+        let (bw, w) = w.as_chunks::<{ $v * $crate::generic::spectrum::WINDOW_UNROLL }>();
         for ((i, o), w) in bi.iter().zip(bo).zip(bw) {
             let (i, _) = i.as_chunks::<{ 2 * $v }>();
             let (o, _) = o.as_chunks_mut::<{ 2 * $v }>();

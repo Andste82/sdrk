@@ -44,7 +44,7 @@ use sdrk_core::{C32, CQ15, Progress, Q15, Result};
 use sdrk_kernels_scalar::Scalar;
 
 use crate::Simd;
-use crate::fir::update_history;
+use crate::generic::fir::update_history;
 use crate::level::dispatch;
 use crate::util::internal;
 

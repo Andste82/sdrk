@@ -55,7 +55,7 @@ type Phases = [u32; 16];
 fn table_points<S: SimdToken>(simd: S, p: S::u32s, q: &Phases, k: u32) -> (S::f32s, S::f32s) {
     #[cfg(feature = "nco-tables")]
     if S::f32s::LEN == 4 || S::f32s::LEN == 8 {
-        let pairs = &crate::table::NCO_PAIRS_F32;
+        let pairs = &crate::generic::table::NCO_PAIRS_F32;
         let h = S::u64s::LEN;
         let word = |l: usize| {
             let i = q.get(l).copied().unwrap_or(0).wrapping_mul(k) >> 20;

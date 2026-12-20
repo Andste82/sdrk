@@ -43,8 +43,8 @@ use sdrk_core::{C32, CQ15, Q15, Result};
 use sdrk_kernels_scalar::Scalar;
 
 use crate::Simd;
+use crate::generic::table::{cos_sin_f32, cos_sin_q15};
 use crate::level::{dispatch, is_sse2_baseline};
-use crate::table::{cos_sin_f32, cos_sin_q15};
 use crate::util::{check_len, internal};
 
 /// `1.5 * 2^52`: adding it to an integer-valued `f64` of magnitude below `2^51` leaves the
@@ -370,10 +370,10 @@ mod x86 {
     };
 
     use super::{BLOCK, MAGIC, blocks};
-    use crate::table::x86::{
+    use crate::generic::table::x86::{
         cos_sin_f32_x4, cos_sin_f32_x16, cos_sin_q15_x4, cos_sin_q15_x4_sse2, cos_sin_q15_x16,
     };
-    use crate::table::{entry_f32_at, entry_q15_at};
+    use crate::generic::table::{entry_f32_at, entry_q15_at};
 
     /// The running maximum of the input test on SSE2, which has no 32-bit maximum: the 16-bit
     /// maximum of the high halves of the absolute values (the low halves are cleared).
@@ -980,7 +980,7 @@ mod neon {
     use fearless_simd::{f32x4, i16x8, prelude::*};
 
     use super::blocks;
-    use crate::table::neon::{cos_sin_f32_x4, cos_sin_q15_x4};
+    use crate::generic::table::neon::{cos_sin_f32_x4, cos_sin_q15_x4};
 
     /// The wrapped steps `(floor(x * k + 0.5) as i64) as u32` of four values with
     /// `|x * k| <= 2^50`: `fcvtms` converts with the floor, then the low words of the `i64`.
@@ -1090,9 +1090,9 @@ mod wasm {
     use fearless_simd::{f32x4, prelude::*};
 
     use super::{MAGIC, blocks};
-    use crate::table::wasm::cos_sin_f32_x4;
+    use crate::generic::table::wasm::cos_sin_f32_x4;
     #[cfg(feature = "nco-tables")]
-    use crate::table::wasm::cos_sin_q15_x4;
+    use crate::generic::table::wasm::cos_sin_q15_x4;
 
     /// The wrapped steps of `v = lo | hi` (four values of magnitude below `2^51`).
     #[inline(always)]

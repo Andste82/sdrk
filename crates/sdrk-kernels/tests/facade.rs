@@ -433,8 +433,21 @@ fn backend_table_lists_the_m50_kernels() {
 
 #[test]
 fn m50_xcorr_fft_agrees_with_the_scalar() -> Result<()> {
-    use sdrk_kernels::kernels::fft::FftPlan;
+    use sdrk_kernels::kernels::fft::{Direction, Fft, FftPlan, Scaling};
     use sdrk_kernels::kernels::xcorr::{XcorrFft, XcorrFftState};
+
+    type State = XcorrFftState<C32, Vec<C32>, Vec<C32>, Vec<C32>, Vec<C32>>;
+    /// A state whose `H` comes from `fft`, the FFT of the implementation that runs it (D4066).
+    fn state(fft: &impl Fft<C32>, taps: &[C32]) -> Result<State> {
+        XcorrFftState::new(
+            fft,
+            taps,
+            vec![C32::default(); 256],
+            vec![C32::default(); 99],
+            vec![C32::default(); 256],
+            FftPlan::new(256, vec![C32::default(); 128])?,
+        )
+    }
 
     let taps: Vec<C32> = (0..100)
         .map(|i| C32::new((i as f32 * 0.21).cos(), (i as f32 * 0.17).sin()))
@@ -442,23 +455,25 @@ fn m50_xcorr_fft_agrees_with_the_scalar() -> Result<()> {
     let x: Vec<C32> = (0..1000)
         .map(|i| C32::new((i as f32 * 0.37).sin(), (i as f32 * 0.11).cos()))
         .collect();
-    let state = || -> Result<_> {
-        XcorrFftState::new(
-            &taps,
-            vec![C32::default(); 256],
-            vec![C32::default(); 99],
-            vec![C32::default(); 256],
-            FftPlan::new(256, vec![C32::default(); 128])?,
-        )
-    };
-    let (mut a, mut b) = (state()?, state()?);
+    let (mut a, mut b) = (state(&Sdrk, &taps)?, state(&Scalar, &taps)?);
+    // `H` of the facade's state is the facade's forward FFT of the padded taps bit for bit.
+    let mut h = vec![C32::default(); 256];
+    h[..100].copy_from_slice(&taps);
+    Sdrk.fft(
+        &FftPlan::new(256, vec![C32::default(); 128])?,
+        &mut h,
+        Direction::Forward,
+        Scaling::Default,
+    )?;
+    let bits = |x: &[C32]| flat(x).iter().map(|v| v.to_bits()).collect::<Vec<_>>();
+    assert_eq!(bits(a.spectrum()), bits(&h));
     let (mut ya, mut yb) = (vec![C32::default(); 1000], vec![C32::default(); 1000]);
     let pa = Sdrk.xcorr_fft(&mut a, &x, &mut ya)?;
     let pb = Scalar.xcorr_fft(&mut b, &x, &mut yb)?;
     assert_eq!(pa, pb);
     assert_eq!(pa.consumed, 157 * 6);
-    // Tolerance: the FFT of the SIMD level differs from the scalar's (M50 §3); the history
-    // is a copy of input samples on every backend.
+    // Tolerance: the FFT of the SIMD level differs from the scalar's (M50 §3), in `H` and in
+    // every block; the history is a copy of input samples on every backend.
     assert_close(&flat(&yb), &flat(&ya));
     assert_eq!(flat(a.history()), flat(b.history()));
     Ok(())

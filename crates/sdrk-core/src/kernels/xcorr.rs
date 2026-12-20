@@ -26,7 +26,6 @@ use core::marker::PhantomData;
 
 use sdrk_io::Ratio;
 
-use crate::Scalar;
 use crate::error::{Error, Result};
 use crate::kernels::fft::{Direction, Fft, FftPlan, Scaling, log2_of};
 use crate::timing::{Delay, Progress, Timing};
@@ -65,32 +64,35 @@ fn check_len(expected: usize, got: usize) -> Result<()> {
     }
 }
 
-/// Writes `H = FFT_N{taps padded to N}` into `spectrum` with the `Scalar` forward FFT of the
-/// plan, exactly as [`XcorrFftState::new`] does (for build scripts and offline tools that
-/// generate a table for [`XcorrFftState::from_spectrum`]).
+/// Writes `H = FFT_N{taps padded to N}` into `spectrum` with the forward FFT `fft` over the
+/// plan, exactly as [`XcorrFftState::new`] does with the same FFT (for build scripts and offline
+/// tools that generate a table for [`XcorrFftState::from_spectrum`]). `fft` is the FFT of the
+/// backend and level that will run the kernel (the facade `Sdrk` for the kernel through the
+/// facade), so `H` and the transforms of every block come from the same FFT.
 ///
 /// # Errors
 /// `InvalidParameter` for no taps or more than `N / 2` taps; `LengthMismatch` if
-/// `spectrum.len()` is not `N`.
+/// `spectrum.len()` is not `N`; the errors of `fft`.
 ///
 /// ```
 /// use sdrk_core::kernels::fft::FftPlan;
 /// use sdrk_core::kernels::xcorr::xcorr_spectrum;
-/// use sdrk_core::C32;
+/// use sdrk_core::{C32, Scalar};
 /// let plan = FftPlan::<C32, _>::new(16, [C32::default(); 8])?;
 /// let mut h = [C32::default(); 16];
 /// // One tap 1 at index 0: a flat spectrum.
-/// xcorr_spectrum(&[C32::new(1.0, 0.0)], &mut h, &plan)?;
+/// xcorr_spectrum(&Scalar, &[C32::new(1.0, 0.0)], &mut h, &plan)?;
 /// assert!(h.iter().all(|v| *v == C32::new(1.0, 0.0)));
-/// assert!(xcorr_spectrum(&[C32::default(); 9], &mut h, &plan).is_err());
+/// assert!(xcorr_spectrum(&Scalar, &[C32::default(); 9], &mut h, &plan).is_err());
 /// # Ok::<(), sdrk_core::Error>(())
 /// ```
 pub fn xcorr_spectrum<Tw: AsRef<[C32]>>(
+    fft: &impl Fft<C32>,
     taps: &[C32],
     spectrum: &mut [C32],
-    fft: &FftPlan<C32, Tw>,
+    plan: &FftPlan<C32, Tw>,
 ) -> Result<()> {
-    let n = fft.len();
+    let n = plan.len();
     check_sizes(taps.len(), n)?;
     check_len(n, spectrum.len())?;
     let (head, tail) = spectrum
@@ -98,7 +100,7 @@ pub fn xcorr_spectrum<Tw: AsRef<[C32]>>(
         .ok_or_else(internal)?;
     head.copy_from_slice(taps);
     tail.fill(C32::ZERO);
-    Scalar.fft(fft, spectrum, Direction::Forward, Scaling::Default)?;
+    fft.fft(plan, spectrum, Direction::Forward, Scaling::Default)?;
     Ok(())
 }
 
@@ -118,7 +120,7 @@ pub fn xcorr_spectrum<Tw: AsRef<[C32]>>(
 /// // A two-tap filter h = [1, 0.5] with a 16-point FFT: B = 15 outputs per block.
 /// let plan = FftPlan::<C32, _>::new(16, vec![C32::default(); 8])?;
 /// let taps = [C32::new(1.0, 0.0), C32::new(0.5, 0.0)];
-/// let mut state = XcorrFftState::new(&taps, vec![C32::default(); 16], vec![C32::default(); 1], vec![C32::default(); 16], plan)?;
+/// let mut state = XcorrFftState::new(&Scalar, &taps, vec![C32::default(); 16], vec![C32::default(); 1], vec![C32::default(); 16], plan)?;
 /// assert_eq!(state.block_size(), 15);
 /// let mut input = [C32::default(); 30];
 /// input[3] = C32::new(1.0, 0.0); // an impulse at index 3
@@ -169,34 +171,36 @@ where
     Tw: AsRef<[C32]>,
 {
     /// Creates a state from the `L` filter `taps` (already reversed and conjugated for a
-    /// correlation): `fft` is a plan of size `N` with `N >= 2 L`; `h_store` (`N` values) is
-    /// filled with `H = FFT_N{taps padded to N}` by the `Scalar` forward FFT (so `H` has the
-    /// same bits on every backend), the `history` (`L - 1` values) is zeroed and the `scratch`
-    /// takes `N` values.
+    /// correlation): `plan` is a plan of size `N` with `N >= 2 L`; `h_store` (`N` values) is
+    /// filled with `H = FFT_N{taps padded to N}` by the forward FFT `fft` ([`xcorr_spectrum`]),
+    /// the `history` (`L - 1` values) is zeroed and the `scratch` takes `N` values. `fft` is the
+    /// FFT of the backend and level that runs the kernel (the facade `Sdrk` for the kernel
+    /// through the facade), so `H` and the transforms of every block come from the same FFT.
     ///
     /// # Errors
     /// `InvalidParameter` for no taps or `N < 2 L`; `LengthMismatch` for storage of another
-    /// length.
+    /// length; the errors of `fft`.
     ///
     /// ```
     /// use sdrk_core::kernels::fft::FftPlan;
     /// use sdrk_core::kernels::xcorr::XcorrFftState;
-    /// use sdrk_core::C32;
+    /// use sdrk_core::{C32, Scalar};
     /// let plan = || FftPlan::<C32, _>::new(64, vec![C32::default(); 32]).unwrap();
     /// let z = |n: usize| vec![C32::default(); n];
-    /// assert!(XcorrFftState::new(&z(32), z(64), z(31), z(64), plan()).is_ok());
+    /// assert!(XcorrFftState::new(&Scalar, &z(32), z(64), z(31), z(64), plan()).is_ok());
     /// // 33 taps need at least 66 points; a history of 30 values is too short.
-    /// assert!(XcorrFftState::new(&z(33), z(64), z(32), z(64), plan()).is_err());
-    /// assert!(XcorrFftState::new(&z(32), z(64), z(30), z(64), plan()).is_err());
+    /// assert!(XcorrFftState::new(&Scalar, &z(33), z(64), z(32), z(64), plan()).is_err());
+    /// assert!(XcorrFftState::new(&Scalar, &z(32), z(64), z(30), z(64), plan()).is_err());
     /// ```
     pub fn new(
+        fft: &impl Fft<C32>,
         taps: &[C32],
         mut h_store: S,
         mut history: Sh,
         scratch: Sc,
-        fft: FftPlan<C32, Tw>,
+        plan: FftPlan<C32, Tw>,
     ) -> Result<Self> {
-        let n = fft.len();
+        let n = plan.len();
         check_storage(
             taps.len(),
             n,
@@ -204,13 +208,13 @@ where
             history.as_ref().len(),
             scratch.as_ref().len(),
         )?;
-        xcorr_spectrum(taps, h_store.as_mut(), &fft)?;
+        xcorr_spectrum(fft, taps, h_store.as_mut(), &plan)?;
         history.as_mut().fill(C32::ZERO);
         Ok(Self {
             spectrum: h_store,
             history,
             scratch,
-            plan: fft,
+            plan,
             taps_len: taps.len(),
             _t: PhantomData,
         })
@@ -226,7 +230,8 @@ where
 {
     /// Creates a state from a precomputed spectrum `H` of `N` values (read-only, for example a
     /// `static` table in flash), the spectrum that [`xcorr_spectrum`] (or [`new`](Self::new))
-    /// gives for the same taps and `N`; `taps_len` is `L`. The spectrum is not checked against
+    /// gives for the same taps and `N` with the FFT of the backend and level that runs the
+    /// kernel; `taps_len` is `L`. The spectrum is not checked against
     /// any taps (it cannot be). The `history` (`L - 1` values) is zeroed.
     ///
     /// # Errors
@@ -236,10 +241,10 @@ where
     /// ```
     /// use sdrk_core::kernels::fft::FftPlan;
     /// use sdrk_core::kernels::xcorr::{xcorr_spectrum, XcorrFftState};
-    /// use sdrk_core::C32;
+    /// use sdrk_core::{C32, Scalar};
     /// let plan = FftPlan::<C32, _>::new(16, [C32::default(); 8])?;
     /// let mut table = [C32::default(); 16];
-    /// xcorr_spectrum(&[C32::new(0.5, 0.0); 3], &mut table, &plan)?;
+    /// xcorr_spectrum(&Scalar, &[C32::new(0.5, 0.0); 3], &mut table, &plan)?;
     /// let state = XcorrFftState::from_spectrum(&table[..], 3, [C32::default(); 2], [C32::default(); 16], plan)?;
     /// assert_eq!((state.taps_len(), state.block_size()), (3, 14));
     /// # Ok::<(), sdrk_core::Error>(())
@@ -349,7 +354,8 @@ where
 ///
 /// `C32`: the class is *tolerance* (SNR >= 100 dB against the f64 direct convolution of
 /// `Reference`): one forward FFT, the spectral product of [`spectral_product`] (no FMA) and one
-/// inverse FFT per block, `H` from the `Scalar` FFT of the taps on every backend.
+/// inverse FFT per block, `H` from the forward FFT that the state was built with (the FFT of the
+/// backend and level that runs the kernel: one FFT for `H` and every block).
 pub trait XcorrFft<T: ComplexSample> {
     /// Convolves `input` with the taps of the state (see the trait documentation).
     ///

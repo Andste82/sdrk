@@ -5,6 +5,9 @@
 //!   and other NaN-producing products may differ in NaN sign and payload), on every length from
 //!   0 to 67 and 4096, at every start offset within a vector, on random values and on the special
 //!   values (`±0`, `±∞`, NaN, `f32::MAX`, subnormals).
+//! - `H` is the FFT of this level: a state of `new` with `Simd` holds the forward FFT of `Simd`
+//!   of the padded taps bit for bit (D4066); every state of the level's runs is built so, the
+//!   states of the scalar's runs and of `Reference` with `Scalar`.
 //! - The kernel against `Reference` and `Scalar`: at least 100 dB (the contract floor) for the
 //!   `L`, `N` of the golden cases and at `N` 16 and 65536 (at `N` 65536 with `L` 32768 against
 //!   the scalar only: the f64 reference of a whole block is `N L` complex products); the
@@ -33,7 +36,7 @@ mod common;
 use std::path::PathBuf;
 
 use common::{Rng, c32_noise, snr_db};
-use sdrk_core::kernels::fft::FftPlan;
+use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
 use sdrk_core::kernels::xcorr::{XcorrFft, XcorrFftState, spectral_product_one};
 use sdrk_core::{C32, Error, Reference, Scalar};
 use sdrk_kernels_simd::Simd;
@@ -52,9 +55,12 @@ fn z(n: usize) -> Vec<C32> {
     vec![C32::default(); n]
 }
 
-fn state(taps: &[C32], n: usize) -> State {
+/// A state whose `H` is the forward FFT `fft` of the padded taps: `Simd` for the runs of this
+/// level, `Scalar` for the scalar's runs and for `Reference` (the yardstick does not depend on
+/// the level).
+fn state(fft: &impl Fft<C32>, taps: &[C32], n: usize) -> State {
     let plan = FftPlan::new(n, z(n / 2)).unwrap();
-    XcorrFftState::new(taps, z(n), z(taps.len() - 1), z(n), plan).unwrap()
+    XcorrFftState::new(fft, taps, z(n), z(taps.len() - 1), z(n), plan).unwrap()
 }
 
 fn same_f32(a: f32, b: f32) -> bool {
@@ -174,6 +180,36 @@ fn the_spectral_product_rejects_unequal_lengths() {
     ));
 }
 
+/// `H` is the FFT of this level (D4066): the spectrum of a state of `new` with `Simd` is the
+/// forward `C32` FFT of `Simd` of the padded taps bit for bit, the FFT that also transforms
+/// every block, at the golden sizes and at the smallest and the largest `N`.
+#[test]
+fn the_spectrum_is_the_fft_of_this_level() {
+    let mut rng = Rng::new(SEED + 5);
+    for (l, n) in [
+        (127usize, 512usize),
+        (1023, 4096),
+        (65, 256),
+        (300, 1024),
+        (1, 16),
+        (8, 16),
+        (300, 65_536),
+    ] {
+        let taps = c32_noise(&mut rng, l, 1.0 / (l as f32).sqrt());
+        let st = state(&Simd, &taps, n);
+        let mut want = z(n);
+        want[..l].copy_from_slice(&taps);
+        Simd.fft(
+            &FftPlan::new(n, z(n / 2)).unwrap(),
+            &mut want,
+            Direction::Forward,
+            Scaling::Default,
+        )
+        .unwrap();
+        assert_eq!(bits(st.spectrum()), bits(&want), "L {l} N {n}");
+    }
+}
+
 /// The whole input in one call with room for every block.
 fn run_whole<K: XcorrFft<C32>>(k: &K, st: &mut State, input: &[C32]) -> Vec<C32> {
     let mut out = z(input.len());
@@ -201,11 +237,11 @@ fn the_kernel_reaches_the_floor_against_the_reference_and_the_scalar() {
     ] {
         let taps = c32_noise(&mut rng, l, 1.0 / (l as f32).sqrt());
         let input = c32_noise(&mut rng, blocks * (n - l + 1) + 7, 0.9);
-        let mut simd_state = state(&taps, n);
-        let mut scalar_state = state(&taps, n);
+        let mut simd_state = state(&Simd, &taps, n);
+        let mut scalar_state = state(&Scalar, &taps, n);
         let simd = run_whole(&Simd, &mut simd_state, &input);
         let scalar = run_whole(&Scalar, &mut scalar_state, &input);
-        let reference = run_whole(&Reference, &mut state(&taps, n), &input);
+        let reference = run_whole(&Reference, &mut state(&Scalar, &taps, n), &input);
         let vs_reference = snr_db(&reference, &simd);
         let vs_scalar = snr_db(&scalar, &simd);
         assert!(
@@ -230,8 +266,8 @@ fn the_largest_size_agrees_with_the_scalar() {
     let (l, n) = (32_768usize, 65_536usize);
     let taps = c32_noise(&mut rng, l, 1.0 / (l as f32).sqrt());
     let input = c32_noise(&mut rng, 2 * (n - l + 1), 0.9);
-    let mut simd_state = state(&taps, n);
-    let mut scalar_state = state(&taps, n);
+    let mut simd_state = state(&Simd, &taps, n);
+    let mut scalar_state = state(&Scalar, &taps, n);
     let simd = run_whole(&Simd, &mut simd_state, &input);
     let scalar = run_whole(&Scalar, &mut scalar_state, &input);
     let db = snr_db(&scalar, &simd);
@@ -243,8 +279,8 @@ fn the_largest_size_agrees_with_the_scalar() {
 /// `Simd` and `Scalar` side by side: the outputs and, after every call, the histories of both
 /// (equal bit for bit) and of `Simd` (returned for the comparison with the whole run).
 fn run_chunked(taps: &[C32], n: usize, input: &[C32], k: u64) -> (Vec<C32>, Vec<Vec<C32>>) {
-    let mut s = state(taps, n);
-    let mut f = state(taps, n);
+    let mut s = state(&Simd, taps, n);
+    let mut f = state(&Scalar, taps, n);
     let b = s.block_size();
     let mut plan = Rng::new(SEED_PLANS * 100 + k);
     let mut out = Vec::new();
@@ -283,10 +319,10 @@ fn the_output_does_not_depend_on_the_chunking() {
         let taps = c32_noise(&mut rng, l, 1.0 / (l as f32).sqrt());
         let b = n - l + 1;
         let input = c32_noise(&mut rng, 9 * b + 3, 0.8);
-        let whole = run_whole(&Simd, &mut state(&taps, n), &input);
+        let whole = run_whole(&Simd, &mut state(&Simd, &taps, n), &input);
         // The history after every whole block of the whole run.
         let mut block_history = Vec::new();
-        let mut st = state(&taps, n);
+        let mut st = state(&Simd, &taps, n);
         for x in input.chunks_exact(b) {
             let mut y = z(b);
             Simd.xcorr_fft(&mut st, x, &mut y).unwrap();
@@ -318,17 +354,17 @@ fn silence_and_non_finite_samples() {
     let b = n - l + 1;
     let taps = c32_noise(&mut rng, l, 0.1);
     // Silence: exact zeros.
-    let silence = run_whole(&Simd, &mut state(&taps, n), &z(5 * b));
+    let silence = run_whole(&Simd, &mut state(&Simd, &taps, n), &z(5 * b));
     assert!(silence.iter().all(|v| v.re == 0.0 && v.im == 0.0));
     // One bad sample in block 1 near its end (also in the window of block 2 through the
     // history) or at its start (block 1 only).
     let clean = c32_noise(&mut rng, 6 * b, 0.9);
-    let want = run_whole(&Simd, &mut state(&taps, n), &clean);
+    let want = run_whole(&Simd, &mut state(&Simd, &taps, n), &clean);
     for bad in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
         for (at, spoiled) in [(2 * b - 5, 2usize), (b, 1)] {
             let mut x = clean.clone();
             x[at].re = bad;
-            let got = run_whole(&Simd, &mut state(&taps, n), &x);
+            let got = run_whole(&Simd, &mut state(&Simd, &taps, n), &x);
             assert_eq!(bits(&got[..b]), bits(&want[..b]), "{bad} at {at}: block 0");
             for v in &got[b..(1 + spoiled) * b] {
                 assert!(!v.re.is_finite() || !v.im.is_finite(), "{bad} at {at}");
@@ -416,7 +452,7 @@ fn the_golden_cases_hold_at_this_level() {
         let taps = c32s(&golden(&format!("{name}.taps.bin")));
         let input = c32s(&golden(&format!("{name}.input.bin")));
         let expected = f64s(&golden(&format!("{name}.expected.bin")));
-        let got = run_whole(&Simd, &mut state(&taps, n), &input);
+        let got = run_whole(&Simd, &mut state(&Simd, &taps, n), &input);
         assert_eq!(2 * got.len(), expected.len(), "{name}");
         let db = snr_exact(&expected, &got);
         eprintln!("{name}: {db:.2} dB");

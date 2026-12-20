@@ -7,7 +7,7 @@
 //! for `k < L` in f64 (the twiddle of `j k mod N` from `libm::cos`/`libm::sin`) and keeps them in
 //! the scratch as two `C32` parts, `hi = round(h)` in `scratch[..L]` and `lo = round(h - hi)` in
 //! `scratch[L..2 L]` (`N >= 2 L`), so the taps keep about 48 bits. For a state of `new` they are
-//! the taps up to the `f32` error of the scalar FFT of `H`. Each output is then the f64 sum of
+//! the taps up to the `f32` error of the FFT that computed `H`. Each output is then the f64 sum of
 //! `(hi + lo) w` over the `L` window samples, rounded once to `C32`. Cost: `L N` for the taps per
 //! call and `L` per output (clarity over speed; the reference serves a few thousand outputs per
 //! case).

@@ -150,17 +150,11 @@ impl PreemphLimitStereo for Scalar {
         output: &mut [C32],
     ) -> Result<()> {
         check_len(input.len(), output.len())?;
-        let (b0, b1, a1, r, t, hold_len) = (
-            state.b0,
-            state.b1,
-            state.a1,
-            state.r,
-            state.t,
-            state.hold_len,
-        );
-        let (mut xl1, mut xr1) = (state.x1.re, state.x1.im);
-        let (mut vl1, mut vr1) = (state.v1.re, state.v1.im);
-        let (mut env, mut hold) = (state.env, state.hold);
+        let p = state.parts_mut();
+        let (b0, b1, a1, r, t, hold_len) = (p.b0, p.b1, p.a1, p.r, p.t, p.hold_len);
+        let (mut xl1, mut xr1) = (p.x1.re, p.x1.im);
+        let (mut vl1, mut vr1) = (p.v1.re, p.v1.im);
+        let (mut env, mut hold) = (*p.env, *p.hold);
         for (o, s) in output.iter_mut().zip(input) {
             let xl = sanitize(s.re);
             let xr = sanitize(s.im);
@@ -190,10 +184,10 @@ impl PreemphLimitStereo for Scalar {
             let yr = if yr > t { t } else { yr };
             *o = C32::new(if yl < -t { -t } else { yl }, if yr < -t { -t } else { yr });
         }
-        state.x1 = C32::new(xl1, xr1);
-        state.v1 = C32::new(vl1, vr1);
-        state.env = env;
-        state.hold = hold;
+        *p.x1 = C32::new(xl1, xr1);
+        *p.v1 = C32::new(vl1, vr1);
+        *p.env = env;
+        *p.hold = hold;
         Ok(())
     }
 }

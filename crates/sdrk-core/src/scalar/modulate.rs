@@ -4,50 +4,9 @@ use crate::Scalar;
 use crate::error::Result;
 use crate::kernels::check_len;
 use crate::kernels::modulate::{AmMod, FmMod, FmModState, check_am_params};
+use crate::num::{phase_step, phase_step_fast};
 use crate::scalar::mix::{cos_sin_f32, cos_sin_q15};
 use crate::types::{C32, CQ15, Q15, RealSample};
-
-/// `1.5 * 2^52`: adding it to an `f64` of magnitude below `2^51` rounds to the nearest integer
-/// and leaves that integer in two's complement in the low mantissa bits.
-const MAGIC: f64 = 6_755_399_441_055_744.0;
-/// `2^51`, the magnitude below which [`MAGIC`] gives the integer exactly.
-const MAGIC_RANGE: f64 = 2_251_799_813_685_248.0;
-
-/// The phase step `floor(x * k + 0.5)` as `i64`, wrapped into `u32`.
-///
-/// For `|v| < 2^51` (every finite step of an ordinary signal) the floor is taken without
-/// `libm::floor`, whose portable bit manipulation has several data-dependent branches, and
-/// without the saturating `f64` to `i64` conversion: `v + MAGIC` rounds to the nearest integer
-/// `n`, whose low 32 bits are the wrapped step; where that rounded up (`n > v`) one is
-/// subtracted. The result equals `(libm::floor(v) as i64) as u32` bit for bit; larger
-/// magnitudes, the infinities and NaN take that formula.
-#[inline]
-pub(crate) fn phase_step(x: f64, k: f64) -> u32 {
-    match phase_step_fast(x, k) {
-        (step, true) => step,
-        (_, false) => phase_step_wide(x * k + 0.5),
-    }
-}
-
-/// The fast path of [`phase_step`] without a branch: the step and whether `|x k + 0.5|` lies in
-/// its range (`false` for NaN); outside the range the step is meaningless.
-#[inline]
-fn phase_step_fast(x: f64, k: f64) -> (u32, bool) {
-    let v = x * k + 0.5;
-    let m = v + MAGIC;
-    let up = u32::from(m - MAGIC > v);
-    (
-        (m.to_bits() as u32).wrapping_sub(up),
-        libm::fabs(v) < MAGIC_RANGE,
-    )
-}
-
-/// [`phase_step`] of `v = x * k + 0.5` outside the range of the fast path.
-#[cold]
-#[inline(never)]
-fn phase_step_wide(v: f64) -> u32 {
-    (libm::floor(v) as i64) as u32
-}
 
 /// Samples per run of [`modulate`].
 const RUN: usize = 64;
@@ -120,7 +79,7 @@ mod tests {
     use std::vec;
     use std::vec::Vec;
 
-    use super::{MAGIC_RANGE, RUN, phase_step};
+    use super::RUN;
     use crate::Scalar;
     use crate::kernels::modulate::{FmMod, FmModState};
     use crate::scalar::mix::{cos_sin_f32, cos_sin_q15};
@@ -130,73 +89,6 @@ mod tests {
     /// The formula of the contract, `(floor(x * k + 0.5) as i64) as u32`.
     fn exact(x: f64, k: f64) -> u32 {
         (libm::floor(x * k + 0.5) as i64) as u32
-    }
-
-    #[test]
-    fn phase_step_equals_the_floor_formula() {
-        let mut values = vec![
-            0.0,
-            -0.0,
-            0.5,
-            -0.5,
-            1.0,
-            -1.0,
-            1.5,
-            -1.5,
-            2.5,
-            -2.5,
-            0.499_999_999_999_999_9,
-            -0.499_999_999_999_999_9,
-            MAGIC_RANGE,
-            -MAGIC_RANGE,
-            MAGIC_RANGE - 0.5,
-            -MAGIC_RANGE + 0.5,
-            MAGIC_RANGE - 1.0,
-            -MAGIC_RANGE + 1.0,
-            MAGIC_RANGE * 2.0,
-            -MAGIC_RANGE * 2.0,
-            4_294_967_295.5,
-            -4_294_967_296.5,
-            9.3e18,
-            -9.3e18,
-            1e300,
-            -1e300,
-            f64::MAX,
-            f64::MIN,
-            f64::MIN_POSITIVE,
-            -f64::MIN_POSITIVE,
-            5e-324,
-            -5e-324,
-            f64::INFINITY,
-            f64::NEG_INFINITY,
-            f64::NAN,
-        ];
-        // The neighbours of integers and half integers over the magnitudes of the fast path and
-        // at its bound.
-        for base in [1.0, 3.0, 1e6, 1.34e9, 4.3e9, 1e15, 2.2e15, MAGIC_RANGE] {
-            for d in [-1.0f64, -0.5, 0.0, 0.5, 1.0] {
-                let v: f64 = base + d;
-                for w in [v, -v] {
-                    values.extend([w, w.next_up(), w.next_down()]);
-                }
-            }
-        }
-        // A pseudo-random sweep over many magnitudes, with fractions.
-        let mut s = 0x2545_f491_4f6c_dd1d_u64;
-        for _ in 0..200_000 {
-            s ^= s << 13;
-            s ^= s >> 7;
-            s ^= s << 17;
-            let e = (s >> 58) as i32 - 8;
-            let m = (s >> 11) as f64 / (1u64 << 53) as f64 * 2.0 - 1.0;
-            values.push(m * libm::exp2(f64::from(e)));
-        }
-        for x in values {
-            // `k = 1`: the step of `x` itself; `k = 0.5`; the scale of 75 kHz at 240 kHz.
-            for k in [1.0, 0.5, 1_342_177_280.0] {
-                assert_eq!(phase_step(x, k), exact(x, k), "x = {x:e}, k = {k}");
-            }
-        }
     }
 
     /// The modulator one sample at a time with the formula of the contract.

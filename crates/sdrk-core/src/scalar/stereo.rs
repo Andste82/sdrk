@@ -19,10 +19,10 @@ use crate::kernels::stereo::{
     StereoEncode, StereoEncodeRds, StereoEncodeRdsState, StereoEncodeState, StereoMatrix,
     StereoPll, StereoPllState,
 };
-use crate::num::flush_denormal;
+use crate::num::{
+    flush_denormal, interp_f32, interp_f32_pair, interp_q15, nco_sin_f32, phase_step,
+};
 use crate::scalar::block;
-use crate::scalar::mix::{interp_f32, interp_f32_pair, interp_q15, nco_sin_f32};
-use crate::scalar::modulate::phase_step;
 use crate::types::{C32, CQ15, Q15};
 
 const QUARTER: u32 = 1 << 30;
@@ -333,8 +333,8 @@ impl StereoEncode for Scalar {
         output: &mut [f32],
     ) -> Result<()> {
         check_len(input.len(), output.len())?;
-        let (main, pilot, inc) = (state.main, state.pilot, state.nco.increment());
-        let mut phase = state.nco.phase();
+        let (main, pilot, inc) = (state.main(), state.pilot(), state.increment());
+        let mut phase = state.phase();
         let (groups, rest) = output.as_chunks_mut::<ENC_GROUP>();
         let (inputs, rest_in) = input.as_chunks::<ENC_GROUP>();
         for (g, xs) in groups.iter_mut().zip(inputs) {
@@ -348,7 +348,7 @@ impl StereoEncode for Scalar {
             *o = encode_sample(x, main, pilot, phase).ok_or_else(table_error)?;
             phase = phase.wrapping_add(inc);
         }
-        state.nco.set_phase(phase);
+        state.set_phase(phase);
         Ok(())
     }
 }
@@ -363,9 +363,9 @@ impl StereoEncodeRds for Scalar {
     ) -> Result<()> {
         check_len(input.len(), rds.len())?;
         check_len(input.len(), output.len())?;
-        let enc = &mut state.enc;
-        let (main, pilot, level, inc) = (enc.main, enc.pilot, state.rds, enc.nco.increment());
-        let mut phase = enc.nco.phase();
+        let (main, pilot, level, inc) =
+            (state.main(), state.pilot(), state.rds(), state.increment());
+        let mut phase = state.phase();
         let (groups, rest) = output.as_chunks_mut::<ENC_GROUP>();
         let (inputs, rest_in) = input.as_chunks::<ENC_GROUP>();
         let (bits, rest_rds) = rds.as_chunks::<ENC_GROUP>();
@@ -380,7 +380,7 @@ impl StereoEncodeRds for Scalar {
             *o = encode_rds_sample(x, b, main, pilot, level, phase).ok_or_else(table_error)?;
             phase = phase.wrapping_add(inc);
         }
-        enc.nco.set_phase(phase);
+        state.set_phase(phase);
         Ok(())
     }
 }

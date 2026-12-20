@@ -173,9 +173,10 @@ const fn sine_index(i: usize) -> usize {
 }
 
 /// The `C32` table phasor `(COS_F32[i], COS_F32[(i + 3072) & 4095])`, `i = k << (12 − bits)`,
-/// of the index `k` (masked to `bits` bits): the phasor of the kernel for `bits ≥ 3`.
+/// of the index `k` (masked to `bits` bits): the phasor of the kernel for `bits ≥ 3`. For
+/// backend crates and tests.
 #[inline]
-pub(crate) fn phasor_c32(k: u32, bits: u32) -> (f32, f32) {
+pub fn phasor_c32(k: u32, bits: u32) -> (f32, f32) {
     let i = table_index(k, bits);
     (
         COS_F32.get(i).copied().unwrap_or(0.0),
@@ -183,9 +184,10 @@ pub(crate) fn phasor_c32(k: u32, bits: u32) -> (f32, f32) {
     )
 }
 
-/// The `CQ15` table phasor of the index `k`, as [`phasor_c32`] from `COS_Q15`.
+/// The `CQ15` table phasor of the index `k`, as [`phasor_c32`] from `COS_Q15`. For backend
+/// crates and tests.
 #[inline]
-pub(crate) fn phasor_q15(k: u32, bits: u32) -> (i16, i16) {
+pub fn phasor_q15(k: u32, bits: u32) -> (i16, i16) {
     let i = table_index(k, bits);
     (
         COS_Q15.get(i).copied().unwrap_or(0),
@@ -230,16 +232,18 @@ pub fn residual_q15(r: u32, bits: u32) -> Option<(i16, i16)> {
     Some((*COS_Q15.get(i)?, *COS_Q15.get(i + SINE_OFFSET)?))
 }
 
-/// The `rotate` `C32` product `(re c − im s, re s + im c)` in `f32` without FMA.
+/// The `rotate` `C32` product `(re c − im s, re s + im c)` in `f32` without FMA. For backend
+/// crates and tests.
 #[inline]
-pub(crate) fn product_c32(x: C32, c: f32, s: f32) -> C32 {
+pub fn product_c32(x: C32, c: f32, s: f32) -> C32 {
     C32::new(x.re * c - x.im * s, x.re * s + x.im * c)
 }
 
 /// The `rotate` `CQ15` product `cq15_mul(x, (c, s))` in `i32`, exact: a table phasor has
 /// `|c| + |s| ≤ 46341` (at most `32768 · √2`), so `|xr c − xi s| ≤ 32768 · 46341 < 2^31 − 2^14`.
+/// For backend crates and tests.
 #[inline]
-pub(crate) fn product_cq15(x: CQ15, c: i16, s: i16) -> CQ15 {
+pub fn product_cq15(x: CQ15, c: i16, s: i16) -> CQ15 {
     let (xr, xi) = (i32::from(x.re.0), i32::from(x.im.0));
     let (c, s) = (i32::from(c), i32::from(s));
     let narrow = |v: i32| ((v + (1 << 14)) >> 15).clamp(-32768, 32767) as i16;

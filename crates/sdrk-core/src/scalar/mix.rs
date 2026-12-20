@@ -3,7 +3,8 @@
 use crate::Scalar;
 use crate::error::{Error, Result};
 use crate::kernels::mix::{Nco, Oscillate, Rotate, check_harmonic};
-use crate::tables::{COS_F32, COS_Q15, PHASE_UNIT_F32};
+use crate::num::{interp_f32, interp_q15, nco_f32};
+use crate::tables::{COS_F32, PHASE_UNIT_F32};
 use crate::types::{C32, CQ15, Q15};
 
 const QUARTER: u32 = 1 << 30;
@@ -24,85 +25,6 @@ pub(super) fn cos_sin_f32(phase: u32) -> Result<(f32, f32)> {
     let c = interp_f32(phase).ok_or_else(table_error)?;
     let s = interp_f32(phase.wrapping_sub(QUARTER)).ok_or_else(table_error)?;
     Ok((c, s))
-}
-
-/// The cosine of the phase `p` from `COS_F32` with linear interpolation, in f32 without FMA.
-#[inline]
-pub(super) fn interp_f32(p: u32) -> Option<f32> {
-    let idx = (p >> 20) as usize;
-    let f = (p & 0xF_FFFF) as f32 * (1.0 / 1_048_576.0);
-    let a = *COS_F32.get(idx)?;
-    let b = *COS_F32.get(idx + 1)?;
-    Some(a + (b - a) * f)
-}
-
-/// `(cos, sin)` of the phase `p` as [`interp_f32`] gives them for `p` and `p - QUARTER`, with
-/// the fraction computed once: `p - QUARTER` has the same low 20 bits and the table index
-/// `(idx + 3072) mod 4096` of the top 12 bits.
-#[inline]
-pub(crate) fn interp_f32_pair(p: u32) -> Option<(f32, f32)> {
-    let idx = (p >> 20) as usize;
-    let sidx = (idx + 3072) & 4095;
-    let f = (p & 0xF_FFFF) as f32 * (1.0 / 1_048_576.0);
-    let a = *COS_F32.get(idx)?;
-    let b = *COS_F32.get(idx + 1)?;
-    let sa = *COS_F32.get(sidx)?;
-    let sb = *COS_F32.get(sidx + 1)?;
-    Some((a + (b - a) * f, sa + (sb - sa) * f))
-}
-
-/// `(cos, sin)` of the phase for the `C32` oscillator of `rotate` and `oscillate`: the
-/// second-order Taylor step from the table point below the phase, in f32 without FMA.
-///
-/// With `C = COS_F32[i]` and `S = COS_F32[(i + 3072) mod 4096]` (`cos a`, `sin a` of the table
-/// point `a` of the top 12 bits `i` of the phase) and `d` the angle of the low 20 bits
-/// (`(phase & 0xF_FFFF) * PHASE_UNIT_F32`, at most `2 pi / 4096`), `h = d / 2`:
-///
-/// `cos(a + d) = C - d (S + C h)`, `sin(a + d) = S + d (C - S h)`
-///
-/// up to the third-order terms `d^3 / 6` (below `6e-10`). The table values and the final
-/// rounding limit the error (about 150 dB against the exact phasor, against 133 dB of the
-/// linear interpolation [`interp_f32_pair`]), and two table reads replace four.
-#[inline]
-pub(crate) fn nco_f32(phase: u32) -> Option<(f32, f32)> {
-    let idx = (phase >> 20) as usize;
-    let sidx = (idx + 3072) & 4095;
-    let d = (phase & 0xF_FFFF) as f32 * PHASE_UNIT_F32;
-    let h = d * 0.5;
-    let c = *COS_F32.get(idx)?;
-    let s = *COS_F32.get(sidx)?;
-    Some((c - d * (s + c * h), s + d * (c - s * h)))
-}
-
-/// The sine of [`nco_f32`] alone (the imaginary part of `oscillate`, bit for bit): the encoders
-/// of `stereo_encode` and `stereo_encode_rds` need no cosine.
-#[inline]
-pub(crate) fn nco_sin_f32(phase: u32) -> Option<f32> {
-    let idx = (phase >> 20) as usize;
-    let sidx = (idx + 3072) & 4095;
-    let d = (phase & 0xF_FFFF) as f32 * PHASE_UNIT_F32;
-    let h = d * 0.5;
-    let c = *COS_F32.get(idx)?;
-    let s = *COS_F32.get(sidx)?;
-    Some(s + d * (c - s * h))
-}
-
-/// The cosine of the phase `p` from `COS_Q15`, `sat16(a + round_shift((b - a) f15, 15))` of the
-/// contract, in `i32`: the product cannot overflow (`|b - a| < 2^16`, `f15 < 2^15`), and the
-/// result lies between `a` and `b`, so the saturation never acts. This avoids the 64-bit
-/// multiplications on 32-bit targets and the sign extensions and the two comparisons of the
-/// saturation (data-dependent branches on x86-64) on 64-bit targets.
-#[inline]
-pub(super) fn interp_q15(p: u32) -> Option<i32> {
-    let idx = (p >> 20) as usize;
-    let f15 = ((p >> 5) & 0x7FFF) as i32;
-    match COS_Q15.get(idx..idx + 2) {
-        Some(&[a, b]) => {
-            let (a, b) = (i32::from(a), i32::from(b));
-            Some(a + (((b - a) * f15 + (1 << 14)) >> 15))
-        }
-        _ => None,
-    }
 }
 
 /// `(cos, sin)` of the phase as Q15 with linear interpolation (see [`interp_q15`]).

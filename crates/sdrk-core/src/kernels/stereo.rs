@@ -66,28 +66,50 @@ pub struct StereoPllCoefficients {
     pub step0: u32,
 }
 
-/// Mutable view of the numeric fields, used by the kernel implementations of this crate.
-pub(crate) struct StereoParts<'a> {
-    pub(crate) kp: f32,
-    pub(crate) ki: f32,
-    pub(crate) imax: f32,
-    pub(crate) beta: f32,
-    pub(crate) on: f32,
-    pub(crate) off: f32,
-    pub(crate) kp_q: i64,
-    pub(crate) ki_q: i64,
-    pub(crate) imax_q: i64,
-    pub(crate) beta_q31: i64,
-    pub(crate) on_q61: i64,
-    pub(crate) off_q61: i64,
-    pub(crate) step0: u32,
-    pub(crate) enabled: bool,
-    pub(crate) phase: &'a mut u32,
-    pub(crate) integ: &'a mut f32,
-    pub(crate) level: &'a mut f32,
-    pub(crate) integ_q: &'a mut i64,
-    pub(crate) level_q61: &'a mut i64,
-    pub(crate) stereo: &'a mut bool,
+/// Mutable view of the numeric fields, used by the kernel implementations of this crate and of
+/// the backend crates ([`StereoPllState::parts_mut`]). The `f32` fields serve `f32`, the `i64`
+/// fields `Q15` (the coefficients of [`StereoPllCoefficients`] in the formats of their names).
+pub struct StereoParts<'a> {
+    /// The proportional gain.
+    pub kp: f32,
+    /// The integral gain.
+    pub ki: f32,
+    /// The integrator limit.
+    pub imax: f32,
+    /// The smoothing coefficient of the lock detector.
+    pub beta: f32,
+    /// The level at or above which the stereo decision switches on.
+    pub on: f32,
+    /// The level below which the stereo decision switches off.
+    pub off: f32,
+    /// The proportional gain in Q34.
+    pub kp_q: i64,
+    /// The integral gain in Q34.
+    pub ki_q: i64,
+    /// The integrator limit in Q64.
+    pub imax_q: i64,
+    /// The smoothing coefficient in Q31.
+    pub beta_q31: i64,
+    /// The switch-on level in Q61.
+    pub on_q61: i64,
+    /// The switch-off level in Q61.
+    pub off_q61: i64,
+    /// The nominal phase increment in units of `2^-32` turn.
+    pub step0: u32,
+    /// The enable flag ([`StereoPllState::is_enabled`]).
+    pub enabled: bool,
+    /// The 32-bit phase.
+    pub phase: &'a mut u32,
+    /// The integrator.
+    pub integ: &'a mut f32,
+    /// The lock level.
+    pub level: &'a mut f32,
+    /// The integrator of `Q15` in Q64.
+    pub integ_q: &'a mut i64,
+    /// The lock level of `Q15` in Q61.
+    pub level_q61: &'a mut i64,
+    /// The stereo decision ([`StereoPllState::is_stereo`]).
+    pub stereo: &'a mut bool,
 }
 
 /// State of the stereo pilot loop: the 32-bit phase, the integrator, the lock level, the
@@ -351,7 +373,8 @@ impl<T: RealSample> StereoPllState<T> {
         }
     }
 
-    pub(crate) fn parts_mut(&mut self) -> StereoParts<'_> {
+    /// The borrowed parts of the state, for kernel implementations in backend crates.
+    pub fn parts_mut(&mut self) -> StereoParts<'_> {
         StereoParts {
             kp: self.kp,
             ki: self.ki,

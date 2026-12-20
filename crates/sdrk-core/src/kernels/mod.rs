@@ -31,8 +31,9 @@ pub mod stereo;
 pub mod symbol_sync;
 pub mod xcorr;
 
-/// `Ok` when both lengths are equal, else `LengthMismatch { expected, got }`.
-pub(crate) fn check_len(expected: usize, got: usize) -> crate::error::Result<()> {
+/// `Ok` when both lengths are equal, else `LengthMismatch { expected, got }`. Public for kernel
+/// implementations in backend crates.
+pub fn check_len(expected: usize, got: usize) -> crate::error::Result<()> {
     if expected == got {
         Ok(())
     } else {

@@ -152,7 +152,9 @@ impl<T: RealSample> DeemphasisState<T> {
         self.y = y;
     }
 
-    pub(crate) fn parts_mut(&mut self) -> (T, &mut T) {
+    /// The coefficient `alpha` and the last output, borrowed, for kernel implementations in
+    /// backend crates.
+    pub fn parts_mut(&mut self) -> (T, &mut T) {
         (self.alpha, &mut self.y)
     }
 }
@@ -249,7 +251,9 @@ impl<T: ComplexSample> DcBlockState<T> {
         self.y_prev = y_prev;
     }
 
-    pub(crate) fn parts_mut(&mut self) -> (T::Real, &mut T, &mut T) {
+    /// The pole `r`, the previous input and the previous output, borrowed, for kernel
+    /// implementations in backend crates.
+    pub fn parts_mut(&mut self) -> (T::Real, &mut T, &mut T) {
         (self.r, &mut self.x_prev, &mut self.y_prev)
     }
 }
@@ -343,7 +347,9 @@ impl<T: RealSample> DcBlockRealState<T> {
         self.y_prev = y_prev;
     }
 
-    pub(crate) fn parts_mut(&mut self) -> (T, &mut T, &mut T) {
+    /// The pole `r`, the previous input and the previous output, borrowed, for kernel
+    /// implementations in backend crates.
+    pub fn parts_mut(&mut self) -> (T, &mut T, &mut T) {
         (self.r, &mut self.x_prev, &mut self.y_prev)
     }
 }

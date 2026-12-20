@@ -112,8 +112,9 @@ pub fn view_c32<'a>(format: &SampleFormat, bytes: &'a [u8]) -> Option<&'a [C32]>
 
 /// Shared argument checks of the conversion kernels; returns the sample count.
 ///
-/// Order: wrong layout, `Bits1`, partial samples, output size.
-pub(crate) fn plan(
+/// Order: wrong layout, `Bits1`, partial samples, output size. Public for kernel
+/// implementations in backend crates.
+pub fn plan(
     format: &SampleFormat,
     input_len: usize,
     output_len: usize,
@@ -193,8 +194,9 @@ pub trait ConvertOutReal<T: RealSample> {
 
 /// Shared argument checks of the encoding kernels; returns the number of bytes to write.
 ///
-/// Order: wrong layout, `Bits1`, incomplete packing group, output size.
-pub(crate) fn plan_out(
+/// Order: wrong layout, `Bits1`, incomplete packing group, output size. Public for kernel
+/// implementations in backend crates.
+pub fn plan_out(
     format: &SampleFormat,
     samples: usize,
     output_len: usize,

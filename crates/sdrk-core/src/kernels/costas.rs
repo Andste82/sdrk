@@ -26,11 +26,11 @@ use crate::timing::{Delay, Timing};
 use crate::types::C32;
 
 /// The smoothing factor of the lock detector, `l = l + LOCK_ALPHA (c - l)`.
-pub(crate) const LOCK_ALPHA: f32 = 0.01;
+pub const LOCK_ALPHA: f32 = 0.01;
 /// The lock detector turns on above this level.
-pub(crate) const LOCK_ON: f32 = 0.5;
+pub const LOCK_ON: f32 = 0.5;
 /// The lock detector turns off below this level.
-pub(crate) const LOCK_OFF: f32 = 0.3;
+pub const LOCK_OFF: f32 = 0.3;
 /// `cos(pi / 8)` rounded once to `f32`: the larger part of the 8PSK points.
 #[allow(
     clippy::excessive_precision,
@@ -325,6 +325,38 @@ impl CostasState {
             max_offset: self.max,
         }
     }
+
+    /// The borrowed parts of the state, for kernel implementations in backend crates.
+    pub fn parts_mut(&mut self) -> CostasParts<'_> {
+        CostasParts {
+            kp: self.kp,
+            ki: self.ki,
+            max: self.max,
+            phase: &mut self.phase,
+            freq: &mut self.freq,
+            level: &mut self.level,
+            locked: &mut self.locked,
+        }
+    }
+}
+
+/// Mutable view of the loop of a [`CostasState`], used by the kernel implementations of this
+/// crate and of the backend crates ([`CostasState::parts_mut`]).
+pub struct CostasParts<'a> {
+    /// The proportional gain.
+    pub kp: f32,
+    /// The integral gain.
+    pub ki: f32,
+    /// The limit of the frequency integrator in cycles per symbol.
+    pub max: f32,
+    /// The NCO phase before the next symbol, in units of `2^-32` turn.
+    pub phase: &'a mut u32,
+    /// The frequency integrator in cycles per symbol.
+    pub freq: &'a mut f32,
+    /// The smoothed lock metric.
+    pub level: &'a mut f32,
+    /// The lock decision.
+    pub locked: &'a mut bool,
 }
 
 impl Timing for CostasState {
@@ -393,25 +425,26 @@ pub fn octant_point(y: C32) -> (f32, f32) {
 }
 
 /// The detector and lock-metric codes of [`CostasConstellation`], the const parameter of the
-/// scalar's loop.
-pub(crate) const BPSK: u8 = 0;
+/// scalar's loop. Public for backend crates and tests, as the constants and the functions of
+/// the loop below.
+pub const BPSK: u8 = 0;
 /// See [`BPSK`].
-pub(crate) const QPSK: u8 = 1;
+pub const QPSK: u8 = 1;
 /// See [`BPSK`].
-pub(crate) const PSK8: u8 = 2;
+pub const PSK8: u8 = 2;
 /// See [`BPSK`].
-pub(crate) const QAM16: u8 = 3;
+pub const QAM16: u8 = 3;
 /// See [`BPSK`].
-pub(crate) const QAM64: u8 = 4;
+pub const QAM64: u8 = 4;
 /// See [`BPSK`].
-pub(crate) const QAM256: u8 = 5;
+pub const QAM256: u8 = 5;
 /// See [`BPSK`].
-pub(crate) const QAM1024: u8 = 6;
+pub const QAM1024: u8 = 6;
 
 impl CostasConstellation {
     /// The code of the detector and the lock metric.
     #[inline]
-    pub(crate) const fn code(self) -> u8 {
+    pub const fn code(self) -> u8 {
         match self {
             Self::Bpsk => BPSK,
             Self::Qpsk => QPSK,
@@ -426,7 +459,7 @@ impl CostasConstellation {
 
 /// The QAM of a code ([`QAM16`], [`QAM64`], [`QAM256`] or [`QAM1024`]).
 #[inline]
-pub(crate) const fn qam_of(code: u8) -> Qam {
+pub const fn qam_of(code: u8) -> Qam {
     match code {
         QAM64 => Qam::Qam64,
         QAM256 => Qam::Qam256,
@@ -439,7 +472,7 @@ pub(crate) const fn qam_of(code: u8) -> Qam {
 /// and `i = y.im d.re - y.re d.im`.
 #[allow(clippy::many_single_char_names)]
 #[inline]
-pub(crate) fn qam_product(q: Qam, y: C32) -> (f32, f32) {
+pub fn qam_product(q: Qam, y: C32) -> (f32, f32) {
     let d = q.decide(y);
     let r = y.re * d.re + y.im * d.im;
     let i = y.im * d.re - y.re * d.im;
@@ -448,7 +481,7 @@ pub(crate) fn qam_product(q: Qam, y: C32) -> (f32, f32) {
 
 /// The phase detector of the contract; a non-finite value counts as 0 (D603).
 #[inline]
-pub(crate) fn detector(code: u8, y: C32) -> f32 {
+pub fn detector(code: u8, y: C32) -> f32 {
     let e = match code {
         BPSK => y.re * y.im,
         QPSK => sign(y.re) * y.im - sign(y.im) * y.re,
@@ -467,11 +500,11 @@ pub(crate) fn detector(code: u8, y: C32) -> f32 {
 /// The lock metric `c` of the contract (BPSK: `cos(2 arg y)`, QPSK: `-cos(4 arg y)`, D601;
 /// 8PSK: `cos(8 err)` as `((8 w) (w - 1)) + 1` with `w = u u` and
 /// `u = ((r r) / p) 2 - 1 = cos(2 err)`, `r = re(y conj d)` against the octant point `d`,
-/// D640, D659; QAM the decision error of [`qam_lock_metric`], D1400); `None` when it is not
+/// D640, D659; QAM the decision error of `qam_lock_metric`, D1400); `None` when it is not
 /// finite (`y = 0`, NaN, overflow), and the detector keeps its level (D603).
 #[allow(clippy::many_single_char_names)]
 #[inline]
-pub(crate) fn lock_metric(code: u8, y: C32) -> Option<f32> {
+pub fn lock_metric(code: u8, y: C32) -> Option<f32> {
     let a = y.re * y.re;
     let b = y.im * y.im;
     let p = a + b;

@@ -22,8 +22,8 @@ pub const MAX_SPS: f64 = 1_000_000.0;
 /// history: the three zero samples of the history come first, so 4 is the input sample 1, the
 /// first position with a full interpolation window `x[0] .. x[3]`.
 pub(crate) const START: usize = 4;
-/// The samples the history keeps between calls.
-pub(crate) const HIST: usize = 3;
+/// The samples the history keeps between calls. Public for backend crates and tests.
+pub const HIST: usize = 3;
 
 /// `1/3`, `1/2` and `1/6` as `f32`, each rounded once.
 pub(crate) const THIRD: f32 = 1.0 / 3.0;
@@ -302,6 +302,62 @@ impl<T: Sample> SymbolSyncState<T> {
             max_integ: self.lim,
         }
     }
+
+    /// The borrowed parts of the state, for kernel implementations in backend crates.
+    pub fn parts_mut(&mut self) -> SymbolSyncParts<'_, T> {
+        SymbolSyncParts {
+            sps: self.sps,
+            ted: self.ted,
+            kp: self.kp,
+            ki: self.ki,
+            lim: self.lim,
+            hist: &mut self.hist,
+            i: &mut self.i,
+            mu: &mut self.mu,
+            omega: &mut self.omega,
+            integ: &mut self.integ,
+            y_prev: &mut self.y_prev,
+            d_prev: &mut self.d_prev,
+            mid: &mut self.mid,
+            mid_ready: &mut self.mid_ready,
+            started: &mut self.started,
+        }
+    }
+}
+
+/// Mutable view of a [`SymbolSyncState`], used by the kernel implementations of this crate and
+/// of the backend crates ([`SymbolSyncState::parts_mut`]).
+pub struct SymbolSyncParts<'a, T> {
+    /// The nominal samples per symbol.
+    pub sps: f64,
+    /// The timing error detector.
+    pub ted: Ted,
+    /// The proportional gain.
+    pub kp: f64,
+    /// The integral gain.
+    pub ki: f64,
+    /// The limit of the integrator.
+    pub lim: f64,
+    /// The last [`HIST`] samples, oldest first; index 0 of the strobe positions.
+    pub hist: &'a mut [T; HIST],
+    /// The integer part of the next strobe position.
+    pub i: &'a mut usize,
+    /// The fraction of the next strobe position, `0 <= mu < 1`.
+    pub mu: &'a mut f64,
+    /// The current samples per symbol, `sps + integ`.
+    pub omega: &'a mut f64,
+    /// The integrator of the loop filter.
+    pub integ: &'a mut f64,
+    /// The previous strobe.
+    pub y_prev: &'a mut T,
+    /// The decision of the previous strobe (Mueller–Müller).
+    pub d_prev: &'a mut T,
+    /// The mid sample of the next strobe, valid when `mid_ready` (Gardner).
+    pub mid: &'a mut T,
+    /// Whether `mid` holds the mid sample of the next strobe.
+    pub mid_ready: &'a mut bool,
+    /// False until the first strobe after construction or `reset` (which uses `e = 0`).
+    pub started: &'a mut bool,
 }
 
 impl<T: Sample> Timing for SymbolSyncState<T> {
@@ -325,8 +381,9 @@ impl<T: Sample> Timing for SymbolSyncState<T> {
 }
 
 /// The per-sample arithmetic of the float32 model, implemented for `f32` and `C32` (used by
-/// `Scalar`; `Reference` writes the same formulas out on its own).
-pub(crate) trait SyncSample: Sample {
+/// `Scalar`; `Reference` writes the same formulas out on its own). Public for backend crates
+/// and tests.
+pub trait SyncSample: Sample {
     /// Cubic Lagrange interpolation at `i + mu` from `x[i-1], x[i], x[i+1], x[i+2]`.
     fn interp(w: &[Self; 4], mu: f32) -> Self;
     /// The Gardner error `re((y_prev - y) conj(m))`.

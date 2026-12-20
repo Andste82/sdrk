@@ -1,5 +1,7 @@
 //! Q15 arithmetic and numeric helpers. All rules are exact (see the numeric conventions).
 
+use crate::kernels::dot::DOT_COMPLEX_PARTIALS;
+use crate::tables::{COS_F32, COS_Q15, PHASE_UNIT_F32};
 use crate::types::{C32, CQ15, Q15};
 
 /// Clamps `x` to `[-32768, 32767]`.
@@ -260,9 +262,8 @@ pub fn isqrt_u64(x: u64) -> u64 {
 /// The square root of `s >= 0` rounded to the nearest integer (a tie is impossible for
 /// integers): `r = isqrt(s)`, then `r + 1` when `s - r^2 > r`. Not saturated. The rule of
 /// `mag` `CQ15` as written in the contract; the kernels compute it in faster forms with the same
-/// results, and their tests compare them with it.
-#[cfg(test)]
-pub(crate) fn round_sqrt(s: i64) -> i64 {
+/// results, and their tests compare them with it. Public for backend crates and tests.
+pub fn round_sqrt(s: i64) -> i64 {
     let s = s.max(0) as u64;
     let r = isqrt_u64(s);
     let rem = s - r * r;
@@ -413,12 +414,388 @@ pub fn flush_denormal_f64(x: f64) -> f64 {
     if libm::fabs(x) < 1e-30 { 0.0 } else { x }
 }
 
+// The shared math of the kernels: the helpers that the public part of the core (`equalize`)
+// and the scalar kernels both use, and the table lookups of the oscillators, one home each
+// (R1 step 7).
+
+/// `1.5 * 2^52`: adding it to an `f64` of magnitude below `2^51` rounds to the nearest integer
+/// and leaves that integer in two's complement in the low mantissa bits.
+const MAGIC: f64 = 6_755_399_441_055_744.0;
+
+/// `2^51`, the magnitude below which [`MAGIC`] gives the integer exactly.
+const MAGIC_RANGE: f64 = 2_251_799_813_685_248.0;
+
+/// The phase step `floor(x * k + 0.5)` as `i64`, wrapped into `u32`.
+///
+/// For `|v| < 2^51` (every finite step of an ordinary signal) the floor is taken without
+/// `libm::floor`, whose portable bit manipulation has several data-dependent branches, and
+/// without the saturating `f64` to `i64` conversion: `v + MAGIC` rounds to the nearest integer
+/// `n`, whose low 32 bits are the wrapped step; where that rounded up (`n > v`) one is
+/// subtracted. The result equals `(libm::floor(v) as i64) as u32` bit for bit; larger
+/// magnitudes, the infinities and NaN take that formula. Public for backend crates and tests.
+#[inline]
+pub fn phase_step(x: f64, k: f64) -> u32 {
+    match phase_step_fast(x, k) {
+        (step, true) => step,
+        (_, false) => phase_step_wide(x * k + 0.5),
+    }
+}
+
+/// The fast path of [`phase_step`] without a branch: the step and whether `|x k + 0.5|` lies in
+/// its range (`false` for NaN); outside the range the step is meaningless. Public for backend
+/// crates (the runs of `fm_mod` take it for a whole run without a branch) and tests.
+#[inline]
+pub fn phase_step_fast(x: f64, k: f64) -> (u32, bool) {
+    let v = x * k + 0.5;
+    let m = v + MAGIC;
+    let up = u32::from(m - MAGIC > v);
+    (
+        (m.to_bits() as u32).wrapping_sub(up),
+        libm::fabs(v) < MAGIC_RANGE,
+    )
+}
+
+/// [`phase_step`] of `v = x * k + 0.5` outside the range of the fast path.
+#[cold]
+#[inline(never)]
+fn phase_step_wide(v: f64) -> u32 {
+    (libm::floor(v) as i64) as u32
+}
+
+/// One turn of the `u32` phase, `2^32`.
+const TURN: f64 = 4_294_967_296.0;
+
+/// `v.clamp(-limit, limit)` for a limit that is not negative, as two selects (a NaN cannot
+/// occur: `freq` and `ki e` are finite).
+#[inline]
+fn clamp_f32(v: f32, limit: f32) -> f32 {
+    let v = if v > limit { limit } else { v };
+    if v < -limit { -limit } else { v }
+}
+
+/// `clamp_f32(flush_denormal(t), limit)` with the test of the flush beside the clamp instead
+/// of before it: a flushed `t` is 0, and the clamp of 0 is 0 for every limit that is not
+/// negative, so `flush ? 0 : clamp(t)` is the same value, one select after the clamp on the
+/// chain from symbol to symbol instead of the whole flush (D1100).
+#[inline]
+fn flush_clamp(t: f32, limit: f32) -> f32 {
+    let flushed = flush_denormal(t) == 0.0;
+    let c = clamp_f32(t, limit);
+    if flushed { 0.0 } else { c }
+}
+
+/// The integrator `clamp_f32(flush_denormal(t), limit)`: inside the limit and above the flush
+/// threshold (the case of a running loop) it is `t` itself, so the common case takes `t` after
+/// one well-predicted branch and the selects of `flush_clamp` leave the chain from symbol to
+/// symbol (D1100). The integrators of `costas` and of the phase loop of `equalize`. Public for
+/// backend crates and tests.
+#[inline]
+pub fn integrate(t: f32, limit: f32) -> f32 {
+    let a = libm::fabsf(t);
+    if a <= limit && a >= 1e-30 {
+        t
+    } else {
+        flush_clamp(t, limit)
+    }
+}
+
+/// The detector value of a non-finite `e` (D603), out of line: the phase detectors of `costas`
+/// and `equalize`. Public for backend crates and tests.
+#[cold]
+#[inline(never)]
+pub fn not_finite() -> f32 {
+    0.0
+}
+
+/// The phase step `(floor(f64(v) 2^32 + 0.5) as i64) as u32` of the contract, from the bits of
+/// the `f32` `v` with integer operations (D1100). `v = +-m 2^(exp - 150)` with the 24-bit
+/// significand `m`, so `X = v 2^32 = S 2^-(157 - exp)` with `S = +-(m << 39)` (`|S| < 2^63`);
+/// `X` and `X + 0.5` are exact in `f64` wherever the step can be other than 0 (`X + 0.5` loses
+/// bits only for `X < 2^-30`). With the arithmetic shift, `q = S >> (156 - exp)` is
+/// `floor(2 X)` for both signs, and `floor(X + 0.5) = floor((2 X + 1) / 2) = (q + 1) >> 1`. The
+/// shift is capped at 63: for `exp < 94` (`|X| < 0.5`, zero and the subnormals with their
+/// wrong leading bit included) `q` is 0 or -1 and the step 0, as the formula gives. Exponents
+/// above 140 (`|v| >= 2^14`, where `X` reaches `2^46`), the infinities and NaN take
+/// [`phase_step`]. One form on every target (O6b; wasm32 took the `f64` form of
+/// [`phase_step`]). Public for backend crates and tests.
+#[inline]
+pub fn phase_step_f32(v: f32) -> u32 {
+    let bits = v.to_bits();
+    let exp = (bits >> 23) & 0xFF;
+    if exp > 140 {
+        return phase_step(f64::from(v), TURN);
+    }
+    let m = (i64::from((bits & 0x7F_FFFF) | 0x80_0000)) << 39;
+    let s = if bits >> 31 == 0 { m } else { -m };
+    let q = s >> (156 - exp).min(63);
+    ((q + 1) >> 1) as u32
+}
+
+/// The final sum of the eight partial sums of `dot_complex` (the tree of the contract), also
+/// that of the filter of `equalize`. Public for backend crates and tests.
+#[inline]
+pub fn dot_complex_tree(a: [f32; DOT_COMPLEX_PARTIALS]) -> f32 {
+    let [a0, a1, a2, a3, a4, a5, a6, a7] = a;
+    let (s0, s1, s2, s3) = (a0 + a4, a1 + a5, a2 + a6, a3 + a7);
+    (s0 + s2) + (s1 + s3)
+}
+
+/// The cosine of the phase `p` from [`COS_F32`] with linear interpolation, in f32 without FMA.
+/// `None` never occurs (the index is at most 4095 and the table has 4097 entries). Public for
+/// backend crates and tests.
+#[inline]
+pub fn interp_f32(p: u32) -> Option<f32> {
+    let idx = (p >> 20) as usize;
+    let f = (p & 0xF_FFFF) as f32 * (1.0 / 1_048_576.0);
+    let a = *COS_F32.get(idx)?;
+    let b = *COS_F32.get(idx + 1)?;
+    Some(a + (b - a) * f)
+}
+
+/// `(cos, sin)` of the phase `p` as [`interp_f32`] gives them for `p` and `p - 2^30` (a
+/// quarter turn), with the fraction computed once: `p - 2^30` has the same low 20 bits and the
+/// table index `(idx + 3072) mod 4096` of the top 12 bits. Public for backend crates and tests.
+#[inline]
+pub fn interp_f32_pair(p: u32) -> Option<(f32, f32)> {
+    let idx = (p >> 20) as usize;
+    let sidx = (idx + 3072) & 4095;
+    let f = (p & 0xF_FFFF) as f32 * (1.0 / 1_048_576.0);
+    let a = *COS_F32.get(idx)?;
+    let b = *COS_F32.get(idx + 1)?;
+    let sa = *COS_F32.get(sidx)?;
+    let sb = *COS_F32.get(sidx + 1)?;
+    Some((a + (b - a) * f, sa + (sb - sa) * f))
+}
+
+/// `(cos, sin)` of the phase for the `C32` oscillator of `rotate` and `oscillate`: the
+/// second-order Taylor step from the table point below the phase, in f32 without FMA.
+///
+/// With `C = COS_F32[i]` and `S = COS_F32[(i + 3072) mod 4096]` (`cos a`, `sin a` of the table
+/// point `a` of the top 12 bits `i` of the phase) and `d` the angle of the low 20 bits
+/// (`(phase & 0xF_FFFF) * PHASE_UNIT_F32`, at most `2 pi / 4096`), `h = d / 2`:
+///
+/// `cos(a + d) = C - d (S + C h)`, `sin(a + d) = S + d (C - S h)`
+///
+/// up to the third-order terms `d^3 / 6` (below `6e-10`). The table values and the final
+/// rounding limit the error (about 150 dB against the exact phasor, against 133 dB of the
+/// linear interpolation [`interp_f32_pair`]), and two table reads replace four. Public for
+/// backend crates and tests.
+#[inline]
+pub fn nco_f32(phase: u32) -> Option<(f32, f32)> {
+    let idx = (phase >> 20) as usize;
+    let sidx = (idx + 3072) & 4095;
+    let d = (phase & 0xF_FFFF) as f32 * PHASE_UNIT_F32;
+    let h = d * 0.5;
+    let c = *COS_F32.get(idx)?;
+    let s = *COS_F32.get(sidx)?;
+    Some((c - d * (s + c * h), s + d * (c - s * h)))
+}
+
+/// The sine of [`nco_f32`] alone (the imaginary part of `oscillate`, bit for bit): the encoders
+/// of `stereo_encode` and `stereo_encode_rds` need no cosine. Public for backend crates and
+/// tests.
+#[inline]
+pub fn nco_sin_f32(phase: u32) -> Option<f32> {
+    let idx = (phase >> 20) as usize;
+    let sidx = (idx + 3072) & 4095;
+    let d = (phase & 0xF_FFFF) as f32 * PHASE_UNIT_F32;
+    let h = d * 0.5;
+    let c = *COS_F32.get(idx)?;
+    let s = *COS_F32.get(sidx)?;
+    Some(s + d * (c - s * h))
+}
+
+/// The cosine of the phase `p` from [`COS_Q15`], `sat16(a + round_shift((b - a) f15, 15))` of the
+/// contract, in `i32`: the product cannot overflow (`|b - a| < 2^16`, `f15 < 2^15`), and the
+/// result lies between `a` and `b`, so the saturation never acts. This avoids the 64-bit
+/// multiplications on 32-bit targets and the sign extensions and the two comparisons of the
+/// saturation (data-dependent branches on x86-64) on 64-bit targets. Public for backend crates
+/// and tests.
+#[inline]
+pub fn interp_q15(p: u32) -> Option<i32> {
+    let idx = (p >> 20) as usize;
+    let f15 = ((p >> 5) & 0x7FFF) as i32;
+    match COS_Q15.get(idx..idx + 2) {
+        Some(&[a, b]) => {
+            let (a, b) = (i32::from(a), i32::from(b));
+            Some(a + (((b - a) * f15 + (1 << 14)) >> 15))
+        }
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::indexing_slicing)]
 
-    use super::{floor_f64, sqrt_f32, sqrt_f64};
+    use super::{
+        MAGIC_RANGE, TURN, clamp_f32, floor_f64, flush_clamp, flush_denormal, integrate,
+        phase_step, phase_step_f32, sqrt_f32, sqrt_f64,
+    };
+    use std::vec;
     use std::vec::Vec;
+
+    /// The formula of the contract, `(floor(x * k + 0.5) as i64) as u32`.
+    fn exact(x: f64, k: f64) -> u32 {
+        (libm::floor(x * k + 0.5) as i64) as u32
+    }
+
+    /// Special values and boundaries of `f32`.
+    fn specials() -> Vec<f32> {
+        let mut v = std::vec![
+            0.0,
+            -0.0,
+            f32::MIN_POSITIVE,
+            -f32::MIN_POSITIVE,
+            f32::from_bits(1),
+            f32::from_bits(0x8000_0001),
+            1e-30,
+            -1e-30,
+            0.999_999_9e-30,
+            f32::EPSILON,
+            0.5,
+            -0.5,
+            1.0,
+            -1.0,
+            0.05,
+            -0.05,
+            0.25,
+            f32::MAX,
+            f32::MIN,
+            f32::INFINITY,
+            f32::NEG_INFINITY,
+            f32::NAN,
+        ];
+        // Ties of the phase step (X = v 2^32 = k + 0.5) and their neighbours.
+        for k in [0u32, 1, 2, 3, 1000, 1 << 20, (1 << 23) - 1] {
+            for s in [1.0f64, -1.0] {
+                let f = ((s * (f64::from(k) + 0.5)) / TURN) as f32;
+                v.extend([
+                    f,
+                    f32::from_bits(f.to_bits() + 1),
+                    f32::from_bits(f.to_bits() - 1),
+                ]);
+            }
+        }
+        v
+    }
+
+    #[test]
+    fn phase_step_equals_the_floor_formula() {
+        let mut values = vec![
+            0.0,
+            -0.0,
+            0.5,
+            -0.5,
+            1.0,
+            -1.0,
+            1.5,
+            -1.5,
+            2.5,
+            -2.5,
+            0.499_999_999_999_999_9,
+            -0.499_999_999_999_999_9,
+            MAGIC_RANGE,
+            -MAGIC_RANGE,
+            MAGIC_RANGE - 0.5,
+            -MAGIC_RANGE + 0.5,
+            MAGIC_RANGE - 1.0,
+            -MAGIC_RANGE + 1.0,
+            MAGIC_RANGE * 2.0,
+            -MAGIC_RANGE * 2.0,
+            4_294_967_295.5,
+            -4_294_967_296.5,
+            9.3e18,
+            -9.3e18,
+            1e300,
+            -1e300,
+            f64::MAX,
+            f64::MIN,
+            f64::MIN_POSITIVE,
+            -f64::MIN_POSITIVE,
+            5e-324,
+            -5e-324,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NAN,
+        ];
+        // The neighbours of integers and half integers over the magnitudes of the fast path and
+        // at its bound.
+        for base in [1.0, 3.0, 1e6, 1.34e9, 4.3e9, 1e15, 2.2e15, MAGIC_RANGE] {
+            for d in [-1.0f64, -0.5, 0.0, 0.5, 1.0] {
+                let v: f64 = base + d;
+                for w in [v, -v] {
+                    values.extend([w, w.next_up(), w.next_down()]);
+                }
+            }
+        }
+        // A pseudo-random sweep over many magnitudes, with fractions.
+        let mut s = 0x2545_f491_4f6c_dd1d_u64;
+        for _ in 0..200_000 {
+            s ^= s << 13;
+            s ^= s >> 7;
+            s ^= s << 17;
+            let e = (s >> 58) as i32 - 8;
+            let m = (s >> 11) as f64 / (1u64 << 53) as f64 * 2.0 - 1.0;
+            values.push(m * libm::exp2(f64::from(e)));
+        }
+        for x in values {
+            // `k = 1`: the step of `x` itself; `k = 0.5`; the scale of 75 kHz at 240 kHz.
+            for k in [1.0, 0.5, 1_342_177_280.0] {
+                assert_eq!(phase_step(x, k), exact(x, k), "x = {x:e}, k = {k}");
+            }
+        }
+    }
+
+    #[test]
+    fn phase_step_from_the_bits_equals_the_f64_formula() {
+        let mut values = specials();
+        // Every exponent and both signs, with low, high, shifted and random significands.
+        let mut seed = 0x9E37_79B9_7F4A_7C15u64;
+        for exp in 0u32..=255 {
+            for sign in [0u32, 1] {
+                let top = (sign << 31) | (exp << 23);
+                for low in 0u32..4096 {
+                    seed ^= seed << 13;
+                    seed ^= seed >> 7;
+                    seed ^= seed << 17;
+                    values.extend([
+                        f32::from_bits(top | low),
+                        f32::from_bits(top | (0x7F_FFFF - low)),
+                        f32::from_bits(top | (low << 11)),
+                        f32::from_bits(top | (seed as u32 & 0x7F_FFFF)),
+                    ]);
+                }
+            }
+        }
+        for v in values {
+            assert_eq!(
+                phase_step_f32(v),
+                phase_step(f64::from(v), TURN),
+                "{v:e} ({:#010x})",
+                v.to_bits()
+            );
+        }
+    }
+
+    #[test]
+    fn flush_beside_the_clamp_equals_flush_then_clamp() {
+        for t in specials().into_iter().filter(|t| t.is_finite()) {
+            for limit in [0.0f32, 1e-31, 1e-30, 0.05, 0.25, t.abs(), f32::MAX] {
+                let want = clamp_f32(flush_denormal(t), limit);
+                assert_eq!(
+                    flush_clamp(t, limit).to_bits(),
+                    want.to_bits(),
+                    "{t:e} {limit:e}"
+                );
+                assert_eq!(
+                    integrate(t, limit).to_bits(),
+                    want.to_bits(),
+                    "{t:e} {limit:e}"
+                );
+            }
+        }
+    }
 
     /// The roots of `x` through a loop over a slice (the form that vectorizes, as in `mag`), each
     /// compared with `libm` and with the standard library: the same bits, or a NaN for all.

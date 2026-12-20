@@ -18,9 +18,9 @@ use std::fs::File;
 use std::path::Path;
 use std::process::ExitCode;
 
-use sdrk_io::{BlockMeta, RxStream, TxStream};
-use sdrk_io_files::{RawWriter, SigmfWriter, WavReader};
-use sdrk_pipeline::{
+use sdrk::io::{BlockMeta, RxStream, TxStream};
+use sdrk::io_files::{RawWriter, SigmfWriter, WavReader};
+use sdrk::pipeline::{
     BuildOptions, InputData, PullError, PullSource, RateHz, Registry, UnderrunPolicy,
 };
 
@@ -118,7 +118,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
     let reader = WavReader::new(std::io::BufReader::new(file), false, chunk)?;
     let wav_format = reader.format();
     let wav_rate = reader.sample_rate();
-    let pcm16 = wav_format == sdrk_io::formats::RS16;
+    let pcm16 = wav_format == sdrk::io::formats::RS16;
     let entry = spec
         .inputs
         .get_mut(&input_name)
@@ -147,7 +147,7 @@ fn run(args: &[String]) -> Result<(), Failure> {
     };
 
     let sigmf = output_path.ends_with(".sigmf-meta") || output_path.ends_with(".sigmf-data");
-    let mut sink: Box<dyn TxStream<Error = sdrk_io_files::Error>>;
+    let mut sink: Box<dyn TxStream<Error = sdrk::io_files::Error>>;
     let mut sigmf_writer = None;
     if sigmf {
         sigmf_writer = Some(SigmfWriter::create(

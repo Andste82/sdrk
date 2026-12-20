@@ -19,13 +19,13 @@
     clippy::unreadable_literal
 )]
 
-use sdrk_io::{
+use sdrk::io::{
     BlockFlags, BlockMeta, Rate, RxStream, SampleIndex, TimeAnchor, TimeSource, TxStream, formats,
 };
-use sdrk_io_files::{Annotation, SigmfReader, SigmfWriter};
-use sdrk_pipeline::{Event, InputData, Pipeline};
+use sdrk::io_files::{Annotation, SigmfReader, SigmfWriter};
+use sdrk::pipeline::{Event, InputData, Pipeline};
+use sdrk::testkit::meters::sinad_db;
 use sdrk_system_tests::{AUDIO_RATE, IF_RATE, build, drain_events, encode_bytes, flow, fm_station};
-use sdrk_testkit::meters::sinad_db;
 
 const CHUNK: usize = 4096;
 const T0_NS: i64 = 1_700_000_000_000_000_000;

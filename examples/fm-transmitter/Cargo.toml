@@ -13,13 +13,11 @@ publish = false
 layer = "app"
 
 [dependencies]
-sdrk-io = { path = "../../crates/sdrk-io" }
-sdrk-io-files = { path = "../../crates/sdrk-io-files" }
-sdrk-pipeline = { path = "../../crates/sdrk-pipeline" }
+sdrk = { path = "../../crates/sdrk", features = ["pipeline", "files"] }
 serde_json = "1.0.154"
 
 [dev-dependencies]
-sdrk-testkit = { path = "../../crates/sdrk-testkit", features = ["std"] }
+sdrk = { path = "../../crates/sdrk", features = ["testkit", "std"] }
 tempfile = "3.27.0"
 
 [lints]

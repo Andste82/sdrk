@@ -44,16 +44,14 @@ The `examples/flows` folder holds ready-made receivers and transmitters as JSON,
 
 ### Using SDRk in your project
 
-SDRk is not published on crates.io yet. Use it as a Git dependency:
+SDRk is not published on crates.io yet. Use the crate `sdrk` as a Git dependency and switch on what you need by feature:
 
 ```toml
 [dependencies]
-sdrk-pipeline = { git = "https://github.com/Andste82/sdrk" }   # JSON / YAML flows
-sdrk-blocks   = { git = "https://github.com/Andste82/sdrk" }   # blocks and chains in Rust
-sdrk-kernels  = { git = "https://github.com/Andste82/sdrk" }   # the kernels, with SIMD dispatch
+sdrk = { git = "https://github.com/Andste82/sdrk", features = ["pipeline", "files"] }
 ```
 
-Pin a `rev` or `tag` for reproducible builds. The crates are dual-licensed under MIT or Apache-2.0.
+Without features you get the kernels with SIMD dispatch (`sdrk::Sdrk`) and the device interface (`sdrk::io`), `no_std` for microcontrollers. `blocks` adds the blocks and chains in Rust (`sdrk::blocks`, `sdrk::proto`), `pipeline` the JSON / YAML flows (`sdrk::pipeline`), `files` raw, SigMF and WAV files (`sdrk::io_files`), `rtlsdr` and `hackrf` the drivers, `testkit` and `virtual` the test tools and the virtual devices; `std` turns on the run-time detection of the SIMD level. Pin a `rev` or `tag` for reproducible builds. The crates are dual-licensed under MIT or Apache-2.0.
 
 ## Flows: SDR as JSON
 
@@ -99,7 +97,7 @@ Raw samples go straight into a flow, in the format the hardware delivers; the in
 Running it in Rust:
 
 ```rust
-use sdrk_pipeline::{BuildOptions, InputData, Registry};
+use sdrk::pipeline::{BuildOptions, InputData, Registry};
 
 let flow = std::fs::read_to_string("examples/flows/fm_receiver.json")?;
 let mut pipeline = Registry::standard().build_json(&flow, &BuildOptions::default())?;
@@ -124,8 +122,8 @@ Beyond this, a running pipeline gives you:
 When you do not need JSON, connect blocks directly. `chain!` puts blocks in a row and is itself a block, so chains nest. It needs no heap: every buffer comes from an arena you provide, which is how SDRk runs on a microcontroller.
 
 ```rust
-use sdrk_kernels::{Rate, C32};
-use sdrk_blocks::{
+use sdrk::{Rate, C32};
+use sdrk::blocks::{
     chain, AlignedBytes, ArenaStorage, Block, ConvertBlock, ConvertConfig,
     DdcBlock, DdcConfig, FmDemodBlock, FmDemodConfig, ParamValue,
 };

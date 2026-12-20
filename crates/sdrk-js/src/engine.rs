@@ -8,14 +8,14 @@
 
 use std::collections::BTreeMap;
 
-use sdrk_blocks::{FrameMeta, ParamKind, ParamValue, PortType};
-use sdrk_io::{BlockFlags, BlockMeta, ErrorKind, SdrkError, TimeAnchor, TimeSource};
-use sdrk_kernels::{C32, CQ15, Q15};
+use sdrk::blocks::{FrameMeta, ParamKind, ParamValue, PortType};
+use sdrk::io::{BlockFlags, BlockMeta, ErrorKind, SdrkError, TimeAnchor, TimeSource};
+use sdrk::proto::rds::{Charset, Group, RdsState, RdsText};
+use sdrk::{C32, CQ15, Q15};
 use sdrk_pipeline::{
     BuildOptions, Event, EventKind, InputData, Packet, PacketFlags, ParamTime, Pipeline, PortKind,
     PullSource, Registry, Report,
 };
-use sdrk_proto::rds::{Charset, Group, RdsState, RdsText};
 use serde_json::Value;
 
 /// Largest number of elements one `readStream` or `pull` call moves through the output buffer.
@@ -55,7 +55,7 @@ impl WasmError {
     /// An error of the given kind without diagnostics.
     ///
     /// ```
-    /// use sdrk_io::ErrorKind;
+    /// use sdrk::io::ErrorKind;
     /// let error = sdrk_js::engine::WasmError::new(ErrorKind::InvalidState, "no burst");
     /// assert_eq!((error.kind.as_str(), error.code), ("InvalidState", None));
     /// assert_eq!(error.to_string(), "InvalidState: no burst");
@@ -342,7 +342,7 @@ fn time_source_name(source: TimeSource) -> &'static str {
 /// The time source named `name` (`"device"`, `"host"`, `"gps"` or `"unknown"`).
 ///
 /// ```
-/// use sdrk_io::TimeSource;
+/// use sdrk::io::TimeSource;
 /// assert_eq!(sdrk_js::engine::time_source_from("gps"), Some(TimeSource::Gps));
 /// assert_eq!(sdrk_js::engine::time_source_from("moon"), None);
 /// ```
@@ -367,7 +367,7 @@ fn anchor_dyn(a: &TimeAnchor) -> Dyn {
 /// A `BlockMeta` as the JavaScript object `{ start, flags, anchor?, txTimeNs? }`.
 ///
 /// ```
-/// use sdrk_io::{BlockMeta, SampleIndex};
+/// use sdrk::io::{BlockMeta, SampleIndex};
 /// use sdrk_js::engine::{meta_dyn, Dyn};
 /// let meta = BlockMeta { start: SampleIndex(5), ..BlockMeta::default() };
 /// assert_eq!(meta_dyn(&meta).get("start"), Some(&Dyn::U64(5)));
@@ -664,8 +664,8 @@ impl Engine {
     /// assert!(backends.iter().any(|(kernel, _)| *kernel == "rotate"));
     /// ```
     pub fn backends() -> Vec<(&'static str, &'static str)> {
-        use sdrk_kernels::SampleType::{C32, F32};
-        const KERNELS: &[(&str, sdrk_kernels::SampleType)] = &[
+        use sdrk::SampleType::{C32, F32};
+        const KERNELS: &[(&str, sdrk::SampleType)] = &[
             ("agc", C32),
             ("am_mod", C32),
             ("auto_notch", F32),
@@ -719,7 +719,7 @@ impl Engine {
         ];
         KERNELS
             .iter()
-            .map(|&(kernel, ty)| (kernel, sdrk_kernels::backend_for(kernel, ty)))
+            .map(|&(kernel, ty)| (kernel, sdrk::backend_for(kernel, ty)))
             .collect()
     }
 
@@ -1308,7 +1308,7 @@ pub fn packet_dyn(packet: &Packet) -> Dyn {
         ("flags", Dyn::Num(f64::from(packet.flags.bits()))),
         (
             "data",
-            Dyn::Str(sdrk_io_files::packets::to_hex(packet.data())),
+            Dyn::Str(sdrk::io_files::packets::to_hex(packet.data())),
         ),
     ])
 }
@@ -1327,7 +1327,7 @@ pub fn packet_dyn(packet: &Packet) -> Dyn {
 /// `InvalidArgument` for hex that is not lower case, has an odd number of digits or more than
 /// 256 bytes.
 pub fn packet_from(index: u64, flags: u32, data: &str) -> Result<Packet> {
-    let bytes = sdrk_io_files::packets::from_hex(data)
+    let bytes = sdrk::io_files::packets::from_hex(data)
         .map_err(|e| WasmError::invalid(format!("packet data: {e}")))?;
     Packet::new(index, PacketFlags::from_bits(flags), &bytes)
         .map_err(|e| WasmError::invalid(format!("packet data: {e}")))
@@ -1337,10 +1337,10 @@ pub fn packet_from(index: u64, flags: u32, data: &str) -> Result<Packet> {
 
 /// The character set of a text of the JavaScript RDS helpers: `"rds"` (the RDS table of IEC
 /// 62106, the default), `"utf8"` or `"auto"` (UTF-8 when the bytes are valid UTF-8 with a
-/// multi-byte sequence, else the RDS table; see `sdrk_proto::rds::Charset`).
+/// multi-byte sequence, else the RDS table; see `sdrk::proto::rds::Charset`).
 ///
 /// ```
-/// use sdrk_proto::rds::Charset;
+/// use sdrk::proto::rds::Charset;
 /// assert_eq!(sdrk_js::engine::charset(None)?, Charset::Rds);
 /// assert_eq!(sdrk_js::engine::charset(Some("auto"))?, Charset::Auto);
 /// assert!(sdrk_js::engine::charset(Some("latin1")).is_err());
@@ -1363,7 +1363,7 @@ pub fn charset(name: Option<&str>) -> Result<Charset> {
 /// RDS bytes as text in the given character set (`rdsDecodeText` of the package).
 ///
 /// ```
-/// use sdrk_proto::rds::Charset;
+/// use sdrk::proto::rds::Charset;
 /// let t = sdrk_js::engine::rds_decode_text(b"W\x99rttemberg", Charset::Rds);
 /// assert_eq!(t, "Württemberg");
 /// ```
@@ -1385,17 +1385,17 @@ pub fn rds_decode_text(bytes: &[u8], charset: Charset) -> String {
 pub fn rds_encode_text(text: &str) -> Result<Vec<u8>> {
     // Every RDS code is one byte and every character at least one UTF-8 byte.
     let mut out = vec![0u8; text.len()];
-    let n = sdrk_proto::rds::encode_text(text, &mut out)
+    let n = sdrk::proto::rds::encode_text(text, &mut out)
         .map_err(|e| WasmError::invalid(format!("rds text: {e}")))?;
     out.truncate(n);
     Ok(out)
 }
 
-/// The station data of RDS groups (`RdsDecoder` of the package): `sdrk_proto::rds::RdsState`
+/// The station data of RDS groups (`RdsDecoder` of the package): `sdrk::proto::rds::RdsState`
 /// plus the count of groups and of groups with `CRC_OK`.
 ///
 /// ```
-/// use sdrk_proto::rds::{Charset, Group};
+/// use sdrk::proto::rds::{Charset, Group};
 /// let mut d = sdrk_js::engine::RdsDecoder::default();
 /// for (a, pair) in [*b"SW", *b"R1", *b"  ", *b"  "].into_iter().enumerate() {
 ///     d.push(&Group::new([0xD3C2, 0x0548 | a as u16, 0xE0E0, u16::from_be_bytes(pair)]).to_packet(0)?);
@@ -1428,7 +1428,7 @@ impl RdsDecoder {
         *self = Self::default();
     }
 
-    /// The state of `sdrk_proto::rds`.
+    /// The state of `sdrk::proto::rds`.
     #[must_use]
     pub fn state(&self) -> &RdsState {
         &self.state

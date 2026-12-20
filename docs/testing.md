@@ -167,7 +167,7 @@ check                              gate: fmt · deny · clippy (x86-64, wasm32-w
 ├── check_msrv                     cargo +<rust-version> check --workspace                                    [pr]
 ├── golden_x64_win, golden_arm64_linux   the golden generator runs on the other hosts; the byte comparison
 │                                  is information, the vectors are generated on Linux x86-64          [full]
-├── build_x64_linux                bare-metal · nextest archive · unit tests · doc tests · pipeline without YAML
+├── build_x64_linux                bare-metal · the facade features · nextest archive · unit tests · doc tests · pipeline without YAML
 │   ├── test_x64_linux             the whole suite from the archive                                           [pr]
 │   ├── test_x64_linux_scalar    --cfg sdrk_scalar_only                                                   [pr]
 │   ├── test_x64_linux_fixed_arch  sse2 | sse4.2 | avx2 fixed at compile time; without the tables at sse2, avx2 [pr]

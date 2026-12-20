@@ -20,11 +20,11 @@
 )]
 
 use num_complex::Complex64;
-use sdrk_io::RxStream;
-use sdrk_io::{BlockFlags, BlockMeta, Rate, TxStream, formats};
-use sdrk_io_virtual::loopback::{Loopback, LoopbackParams};
-use sdrk_kernels::C32;
-use sdrk_pipeline::{EdgeSpec, FormatName, InputData, OutputSpec, OutputType};
+use sdrk::C32;
+use sdrk::io::RxStream;
+use sdrk::io::{BlockFlags, BlockMeta, Rate, TxStream, formats};
+use sdrk::io_virtual::loopback::{Loopback, LoopbackParams};
+use sdrk::pipeline::{EdgeSpec, FormatName, InputData, OutputSpec, OutputType};
 use sdrk_system_tests::{IF_RATE, build, drain_events, encode_bytes, flow, set_input_format};
 
 const T0_NS: i64 = 1_700_000_000_000_000_000;

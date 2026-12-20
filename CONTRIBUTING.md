@@ -4,9 +4,9 @@ Read [docs/rules.md](docs/rules.md) first: it is the single source of the rules 
 
 ## Ground rules
 
-- **R1 Work order:** milestones in numeric order up to M25.1, from M26 on in the order of their *Depends on* line (R1.1), one branch and one pull request per milestone or round. Every milestone leaves `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo test --workspace --all-features`, `cargo xtask check` and `cargo xtask bare-metal` green on Linux x86_64, Linux arm64 and Windows x86_64. Tools are Rust, no shell scripts. Judgement calls go into `docs/decisions-log.md`. Write **SDRk** only in prose, comments and docs; code uses lowercase `sdrk`.
-- **R2 Layers:** the `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] layer`); a crate depends only on the layers its layer may use (`cargo xtask check layers`). Backends never depend on each other; only the facade knows them.
-- **R3 `no_std`, no heap:** every crate up to and including `blocks` is `no_std` and allocation-free, memory comes from the caller, math from `libm`, at most 4 KiB stack per function.
+- **R1 Work order:** milestones in numeric order up to M25.1, from M26 on in the order of their *Depends on* line (R1.1), one branch and one pull request per milestone or round. Every milestone leaves `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets --all-features -- -D warnings`, `cargo test --workspace --all-features`, `cargo xtask check`, `cargo xtask bare-metal` and `cargo xtask features` green on Linux x86_64, Linux arm64 and Windows x86_64. Tools are Rust, no shell scripts. Judgement calls go into `docs/decisions-log.md`. Write **SDRk** only in prose, comments and docs; code uses lowercase `sdrk`.
+- **R2 Layers:** the `layer` of the manifest of a crate is its layer (`[package.metadata.sdrk] layer`); a crate depends only on the layers its layer may use (`cargo xtask check layers`). Backends never depend on each other; only the choice of path (`sdrk-kernels`) knows them. The facade `sdrk` is the one dependency of users: it re-exports the crates by feature and has no code of its own.
+- **R3 `no_std`, no heap:** every crate up to and including `blocks` is `no_std` and allocation-free, and so are `sdrk-testkit` and `sdrk-io-virtual` by default (without their feature `std`) and the facade `sdrk` with its default features; memory comes from the caller, math from `libm`, at most 4 KiB stack per function.
 - **R4 Clean interfaces:** small documented public API, `#[non_exhaustive]` for growing enums, validating constructors, one trait per kernel, no allocation, clock, randomness or printing in kernels, rustdoc with examples, all public types `Send`.
 - **R5 Errors:** one scheme (`ErrorKind` / `SdrkError`), no panics in library code.
 - **R6 Determinism:** no global mutable state, same backend and input give bit-identical output independent of block size, denormals flushed below 1e-30, little-endian only.
@@ -20,7 +20,7 @@ Every kernel change follows [docs/rules.md](docs/rules.md): the measure (simulat
 
 ## Versioning
 
-`sdrk-io` aims at 1.0 early; all other crates stay 0.x until phase 9. While a crate is below 1.0, a breaking change bumps the minor version.
+Every crate has its own version. `sdrk-io`, the device interface that drivers and hosts implement, aims at 1.0 early; all other crates, the facade `sdrk` included, stay 0.x until phase 9. While a crate is below 1.0, a breaking change bumps the minor version.
 
 ## Changelog
 
@@ -34,4 +34,21 @@ Every kernel change follows [docs/rules.md](docs/rules.md): the measure (simulat
 
 ## Publishing order
 
-`sdrk-io`, `sdrk-core`, `sdrk-kernels-scalar`, the backends, `sdrk-kernels`, `sdrk-blocks`, `sdrk-io-files`, `sdrk-pipeline`, `sdrk-testkit`, `sdrk-io-virtual`, the drivers (`sdrk-io-rtlsdr`, `sdrk-io-hackrf`).
+A crate is published after every crate it depends on, the facade last:
+
+1. `sdrk-io`
+2. `sdrk-core`
+3. `sdrk-kernels-scalar`
+4. `sdrk-kernels-simd`
+5. `sdrk-kernels`
+6. `sdrk-proto`
+7. `sdrk-blocks`
+8. `sdrk-io-files`
+9. `sdrk-pipeline`
+10. `sdrk-testkit`
+11. `sdrk-io-virtual`
+12. `sdrk-io-rtlsdr`
+13. `sdrk-io-hackrf`
+14. `sdrk`
+
+`sdrk-suite`, `sdrk-js` (on npm only, as the package `sdrk`), the examples, `sdrk-system-tests`, `xtask` and the crates of `benches/` and `targets/` are not published on crates.io.

@@ -25,7 +25,7 @@ use sdrk_core::kernels::costas::{
     BPSK, Costas, CostasState, LOCK_ALPHA, LOCK_OFF, LOCK_ON, PSK8, QAM16, QAM64, QAM256, QAM1024,
     QPSK, derotate, detector, lock_metric, qam_of, qam_product,
 };
-use sdrk_core::num::{flush_denormal, integrate, interp_f32_pair, not_finite, phase_step_f32};
+use sdrk_core::num::{flush_denormal, integrate, interp_f32_pair, phase_step_f32};
 use sdrk_core::{Error, Result};
 
 #[cold]
@@ -61,6 +61,17 @@ fn sign_times(x: f32, y: f32) -> f32 {
     let turned = f32::from_bits(y.to_bits() ^ (x.to_bits() & SIGN));
     let zero = 0.0 * y;
     if libm::fabsf(x) > 0.0 { turned } else { zero }
+}
+
+/// The detector value of a non-finite `e` (D603), out of line: the value of
+/// `sdrk_core::num::not_finite`, in a copy of this crate (D4069). The compiler then knows the
+/// value at the calls in this crate, as it did while the scalar was part of `sdrk-core`, and
+/// the loops of `costas` keep their code of before the crate boundary; a call of the function
+/// of `sdrk-core` would stay in the loops (a test checks that both give the same value).
+#[cold]
+#[inline(never)]
+fn not_finite() -> f32 {
+    0.0
 }
 
 /// The order-4 detector `sign(y.re) y.im - sign(y.im) y.re` of `detector` with [`sign_times`];
@@ -211,9 +222,18 @@ mod tests {
 
     use std::vec::Vec;
 
-    use super::{atan2f_inline, detector_qam, detector4, limit_error};
+    use super::{atan2f_inline, detector_qam, detector4, limit_error, not_finite};
     use sdrk_core::C32;
     use sdrk_core::kernels::costas::{QAM16, QAM64, QAM256, QAM1024, QPSK, detector};
+
+    /// The copy of this crate gives the value of `sdrk_core::num::not_finite` (D4069).
+    #[test]
+    fn the_non_finite_value_is_that_of_the_core() {
+        assert_eq!(
+            not_finite().to_bits(),
+            sdrk_core::num::not_finite().to_bits()
+        );
+    }
 
     /// One turn of the `u32` phase, `2^32`.
     const TURN: f64 = 4_294_967_296.0;

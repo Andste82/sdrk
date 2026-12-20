@@ -4,7 +4,7 @@
 //! convolution, SNR at least 100 dB, the contract; each implementation over a state whose `H` is
 //! its own FFT, `Sdrk` for the facade, `Scalar` for the scalar and for `Reference`) for `L`/`N` of 1/16, 8/16, 65/256 and
 //! 127/512 with complex Gaussian taps and input (seed 705), and runs both in 20 chunk plans
-//! (seed 705, chunks of 1 to 300 samples received per call, the samples a call does not consume
+//! (one state per implementation, reset before every plan; seed 705, chunks of 1 to 300 samples received per call, the samples a call does not consume
 //! resubmitted, an output room of 0 to 3 blocks per call); every chunked run must give the bits of
 //! the run in one call, and the history after it the last `L - 1` input samples.
 //! `extremes_m50` feeds silence (exact zeros), a full-scale impulse (the taps within 100 dB),
@@ -204,18 +204,23 @@ pub(super) fn xcorr_fft_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
                     .detail(format_args!("{who}, L {l}, N {n}: {snr:.1} dB"))
             })?;
         }
-        for plan in 0..PLANS {
-            let seed = SEED * 1000 + 100 * j as u64 + plan;
-            for (who, want) in [("scalar", &*f), ("facade", &*s)] {
+        // One state per implementation (over its own `H`), reset before every chunk plan.
+        for (who, want) in [("scalar", &*f), ("facade", &*s)] {
+            let mut st = if who == "scalar" {
+                store.state(&Scalar, taps)?
+            } else {
+                store.state(&Sdrk, taps)?
+            };
+            for plan in 0..PLANS {
+                let seed = SEED * 1000 + 100 * j as u64 + plan;
+                st.reset();
                 k.fill(C32::default());
                 let mut room = Pcg32::new(seed, 2);
                 let plan = ChunkPlan::new(seed, MAX_CHUNK);
-                let (got, st) = if who == "scalar" {
-                    let mut st = store.state(&Scalar, taps)?;
-                    (chunked(&Scalar, &mut st, input, k, plan, &mut room)?, st)
+                let got = if who == "scalar" {
+                    chunked(&Scalar, &mut st, input, k, plan, &mut room)?
                 } else {
-                    let mut st = store.state(&Sdrk, taps)?;
-                    (chunked(&Sdrk, &mut st, input, k, plan, &mut room)?, st)
+                    chunked(&Sdrk, &mut st, input, k, plan, &mut room)?
                 };
                 ensure(got == len && same(want, k), || {
                     Failure::new(CASE, "a chunk plan changes the output")

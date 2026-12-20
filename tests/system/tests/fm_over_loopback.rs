@@ -19,14 +19,14 @@
     clippy::unreadable_literal
 )]
 
-use sdrk_io::{Rate, TxStream, formats};
-use sdrk_io_virtual::loopback::{Loopback, LoopbackParams};
-use sdrk_pipeline::{FormatName, Precision};
+use sdrk::io::{Rate, TxStream, formats};
+use sdrk::io_virtual::loopback::{Loopback, LoopbackParams};
+use sdrk::pipeline::{FormatName, Precision};
+use sdrk::testkit::meters::sinad_db;
 use sdrk_system_tests::{
     AUDIO_RATE, IF_RATE, ToneAudio, build, cs8_power, flow, run_receiver, set_input_format,
     transmit,
 };
-use sdrk_testkit::meters::sinad_db;
 
 const DELAY_SAMPLES: f64 = 1234.37;
 const ATTENUATION_DB: f64 = 6.0;

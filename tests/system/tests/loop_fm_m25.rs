@@ -20,12 +20,12 @@
     clippy::cast_precision_loss
 )]
 
-use sdrk_pipeline::{FormatName, Precision};
+use sdrk::pipeline::{FormatName, Precision};
+use sdrk::testkit::meters::{ToneMeter, sinad_db};
 use sdrk_system_tests::{
     AUDIO_RATE, band_limited_noise, build, flow_value, peak_deviation, receive_bytes, remove_node,
     set_input_format, set_precision, spec_from_value, transmit_bytes,
 };
-use sdrk_testkit::meters::{ToneMeter, sinad_db};
 use serde_json::json;
 
 /// Seconds of one tone of TX-FLAT.

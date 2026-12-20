@@ -19,14 +19,14 @@
 use std::path::PathBuf;
 
 use num_complex::Complex64;
-use sdrk_io::{BlockMeta, RxStream, formats};
-use sdrk_io_virtual::loopback::LoopbackRx;
-use sdrk_pipeline::{
+use sdrk::io::{BlockMeta, RxStream, formats};
+use sdrk::io_virtual::loopback::LoopbackRx;
+use sdrk::pipeline::{
     BuildOptions, Event, FormatName, FormatSpec, InputData, Pipeline, PipelineSpec, Precision,
     PullError, PullSource, Registry, UnderrunPolicy,
 };
-use sdrk_testkit::encode::{decode_reference, encode};
-use sdrk_testkit::fm::fm_baseband;
+use sdrk::testkit::encode::{decode_reference, encode};
+use sdrk::testkit::fm::fm_baseband;
 
 /// Sample rate of the intermediate frequency in the FM flows.
 pub const IF_RATE: u64 = 2_400_000;
@@ -192,10 +192,8 @@ pub fn read_audio(
                 k
             }
             Precision::Q15 => {
-                let mut raw = vec![sdrk_kernels::Q15::default(); scratch.len()];
-                let k = p
-                    .read_stream::<sdrk_kernels::Q15>(output, &mut raw)
-                    .expect("read");
+                let mut raw = vec![sdrk::Q15::default(); scratch.len()];
+                let k = p.read_stream::<sdrk::Q15>(output, &mut raw).expect("read");
                 audio.extend(raw[..k].iter().map(|q| f32::from(q.0) / 32768.0));
                 k
             }
@@ -232,7 +230,7 @@ pub fn fm_station(
 }
 
 /// Encodes complex samples into the raw bytes of `format`.
-pub fn encode_bytes(format: &sdrk_io::SampleFormat, iq: &[Complex64]) -> Vec<u8> {
+pub fn encode_bytes(format: &sdrk::io::SampleFormat, iq: &[Complex64]) -> Vec<u8> {
     let mut bytes = vec![0u8; iq.len() * format.bytes_for_samples(1).unwrap()];
     encode(format, iq, &mut bytes).unwrap();
     bytes
@@ -294,7 +292,7 @@ pub struct VecAudio {
     data: Vec<f32>,
     pos: usize,
     q15: bool,
-    buf_q15: Vec<sdrk_kernels::Q15>,
+    buf_q15: Vec<sdrk::Q15>,
 }
 
 impl VecAudio {
@@ -317,7 +315,7 @@ impl PullSource for VecAudio {
         if self.q15 {
             self.buf_q15.clear();
             self.buf_q15.extend(part.iter().map(|v| {
-                sdrk_kernels::Q15(
+                sdrk::Q15(
                     (f64::from(*v) * 32768.0 + 0.5)
                         .floor()
                         .clamp(-32768.0, 32767.0) as i16,
@@ -401,7 +399,7 @@ pub fn band_limited_noise(
     cutoff_hz: f64,
     sigma: f64,
 ) -> Vec<f32> {
-    let mut rng = sdrk_testkit::Pcg32::new(seed, 1);
+    let mut rng = sdrk::testkit::Pcg32::new(seed, 1);
     let mut x: Vec<f64> = (0..samples).map(|_| rng.normal()).collect();
     let w0 = 2.0 * std::f64::consts::PI * cutoff_hz / rate;
     // Q of the two sections of a fourth-order Butterworth filter: 1 / (2 cos(k pi / 8)), k = 1, 3.

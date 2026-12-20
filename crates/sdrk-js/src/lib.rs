@@ -26,7 +26,7 @@ pub mod engine;
 use js_sys::{
     Array, BigInt, Float32Array, Function, Int16Array, JSON, Object, Reflect, Uint8Array,
 };
-use sdrk_io::{BlockMeta, ErrorKind, SampleIndex, TimeAnchor};
+use sdrk::io::{BlockMeta, ErrorKind, SampleIndex, TimeAnchor};
 use sdrk_pipeline::{Packet, ParamTime};
 use serde_json::Value;
 use wasm_bindgen::prelude::*;
@@ -184,7 +184,7 @@ fn parse_meta(value: &JsValue) -> Result<Option<(BlockMeta, bool)>, JsValue> {
                 .and_then(|s| engine::time_source_from(&s))
                 .ok_or_else(|| invalid("meta.anchor.source must be device, host, gps or unknown"))?
         } else {
-            sdrk_io::TimeSource::Unknown
+            sdrk::io::TimeSource::Unknown
         };
         meta.anchor = Some(TimeAnchor {
             index: SampleIndex(to_u64(&get(&anchor, "index"), "meta.anchor.index")?),
@@ -811,7 +811,7 @@ fn copy_in_prefix(src: &JsValue, dst: LanesMut<'_>, len: usize) {
 }
 
 /// Character set argument of the RDS helpers: `"rds"` (default), `"utf8"` or `"auto"`.
-fn rds_charset(name: Option<&str>) -> Result<sdrk_proto::rds::Charset, JsValue> {
+fn rds_charset(name: Option<&str>) -> Result<sdrk::proto::rds::Charset, JsValue> {
     engine::charset(name).map_err(|e| fail(&e))
 }
 
@@ -843,7 +843,7 @@ pub fn rds_encode_text(text: &str) -> Result<Vec<u8>, JsValue> {
     engine::rds_encode_text(text).map_err(|e| fail(&e))
 }
 
-/// Station data from the RDS groups of an `rds_decode` output: `sdrk_proto::rds::RdsState`
+/// Station data from the RDS groups of an `rds_decode` output: `sdrk::proto::rds::RdsState`
 /// (PI, PTY, TP, the programme service name and the radiotext once complete).
 ///
 /// ```js

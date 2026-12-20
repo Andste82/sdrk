@@ -10,7 +10,7 @@
     clippy::large_stack_frames
 )]
 
-use sdrk_io::{BlockFlags, BlockMeta, SampleIndex, TimeAnchor, TimeSource};
+use sdrk::io::{BlockFlags, BlockMeta, SampleIndex, TimeAnchor, TimeSource};
 use sdrk_js::engine::{
     Dtype, Dyn, Engine, Lanes, LanesMut, Layout, OutLayout, SourceBuf, WasmError, flags_from,
     meta_dyn, time_source_from, wrong_dtype,
@@ -260,21 +260,13 @@ fn validate_schema_and_backends() {
     // O9 (D3644): `stereo_encode` has SIMD paths at every SIMD level.
     assert_eq!(
         backend("stereo_encode"),
-        if sdrk_kernels::SIMD_BACKEND {
-            "simd"
-        } else {
-            "scalar"
-        }
+        if sdrk::SIMD_BACKEND { "simd" } else { "scalar" }
     );
     assert_eq!(backend("symbol_sync"), "scalar");
     assert_eq!(backend("costas"), "scalar");
     assert_eq!(
         backend("rotate"),
-        if sdrk_kernels::SIMD_BACKEND {
-            "simd"
-        } else {
-            "scalar"
-        }
+        if sdrk::SIMD_BACKEND { "simd" } else { "scalar" }
     );
     #[cfg(sdrk_scalar_only)]
     assert!(backends.iter().all(|(_, b)| *b != "simd"));

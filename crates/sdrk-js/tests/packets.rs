@@ -9,12 +9,12 @@
     clippy::large_stack_frames
 )]
 
+use sdrk::testkit::Pcg32;
 use sdrk_js::engine::{
     Dtype, Dyn, Engine, Lanes, LanesMut, Layout, MAX_PACKET_CHUNK, OutLayout, SourceBuf, WasmError,
     packet_dyn, packet_from,
 };
 use sdrk_pipeline::{Packet, PacketFlags};
-use sdrk_testkit::Pcg32;
 use serde_json::json;
 
 const FRAME_LOOP: &str = include_str!("../../../examples/flows/frame_loop.json");
@@ -229,7 +229,7 @@ fn reset_discards_queued_packets() {
 /// `sdrk-proto`) is the capacity of a packet.
 #[test]
 fn the_jsonl_limit_is_the_packet_capacity() {
-    let max = sdrk_io_files::packets::MAX_DATA_BYTES;
+    let max = sdrk::io_files::packets::MAX_DATA_BYTES;
     assert!(Packet::new(0, PacketFlags::NONE, &vec![0; max]).is_ok());
     assert!(Packet::new(0, PacketFlags::NONE, &vec![0; max + 1]).is_err());
     let hex = "ab".repeat(max);
@@ -241,11 +241,11 @@ fn the_jsonl_limit_is_the_packet_capacity() {
 }
 
 /// The RDS helpers of the package (`RdsDecoder`, `rdsDecodeText`, `rdsEncodeText`) through the
-/// engine: the table of `sdrk_proto::rds`, the charsets and the counts.
+/// engine: the table of `sdrk::proto::rds`, the charsets and the counts.
 #[test]
 fn rds_helpers_use_the_rds_character_set() {
+    use sdrk::proto::rds::{Charset, Group};
     use sdrk_js::engine::{RdsDecoder, charset, rds_decode_text, rds_encode_text};
-    use sdrk_proto::rds::{Charset, Group};
 
     assert_eq!(
         rds_decode_text(b"W\x99rttemberg", Charset::Rds),

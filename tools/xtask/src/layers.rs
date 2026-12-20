@@ -40,6 +40,9 @@ pub enum Layer {
     Testkit,
     /// `io-virtual`: `sdrk-io-virtual`, the virtual devices; above the test kit.
     IoVirtual,
+    /// `facade`: `sdrk`, the one dependency of users: re-exports only, by feature; may depend
+    /// on every library layer but `suite`.
+    Facade,
     /// `suite`: `sdrk-suite`, our own test cases and their runner (not published); may depend
     /// on every library layer but `pipeline` and `io-impl`.
     Suite,
@@ -50,7 +53,7 @@ pub enum Layer {
 
 impl Layer {
     /// Every layer, in the order of the table.
-    pub const ALL: [Layer; 13] = [
+    pub const ALL: [Layer; 14] = [
         Layer::Io,
         Layer::Core,
         Layer::KernelsScalar,
@@ -62,6 +65,7 @@ impl Layer {
         Layer::IoImpl,
         Layer::Testkit,
         Layer::IoVirtual,
+        Layer::Facade,
         Layer::Suite,
         Layer::App,
     ];
@@ -81,6 +85,7 @@ impl Layer {
             Layer::IoImpl => "io-impl",
             Layer::Testkit => "testkit",
             Layer::IoVirtual => "io-virtual",
+            Layer::Facade => "facade",
             Layer::Suite => "suite",
             Layer::App => "app",
         }
@@ -97,7 +102,8 @@ impl Layer {
     #[must_use]
     pub fn allowed(self) -> &'static [Layer] {
         use Layer::{
-            Blocks, Core, Io, IoVirtual, Kernels, KernelsScalar, KernelsSimd, Proto, Testkit,
+            Blocks, Core, Io, IoImpl, IoVirtual, Kernels, KernelsScalar, KernelsSimd, Pipeline,
+            Proto, Testkit,
         };
         match self {
             Layer::Io => &[],
@@ -109,6 +115,19 @@ impl Layer {
             Layer::Pipeline => &[Io, Core, KernelsSimd, Kernels, Proto, Blocks],
             Layer::Testkit => &[Io, Core, Proto],
             Layer::IoVirtual => &[Io, Core, Testkit],
+            Layer::Facade => &[
+                Io,
+                Core,
+                KernelsScalar,
+                KernelsSimd,
+                Kernels,
+                Proto,
+                Blocks,
+                Pipeline,
+                IoImpl,
+                Testkit,
+                IoVirtual,
+            ],
             Layer::Suite => &[
                 Io,
                 Core,
@@ -124,7 +143,8 @@ impl Layer {
         }
     }
 
-    /// Whether crates of this layer must be `no_std` without heap.
+    /// Whether crates of this layer must be `no_std` without heap (the facade with its default
+    /// features; its other features pull in what they name).
     #[must_use]
     pub fn heap_free(self) -> bool {
         matches!(
@@ -138,6 +158,7 @@ impl Layer {
                 | Layer::Blocks
                 | Layer::Testkit
                 | Layer::IoVirtual
+                | Layer::Facade
                 | Layer::Suite
         )
     }
@@ -402,6 +423,37 @@ pub fn heap_free_crates(root: &Path) -> anyhow::Result<Vec<String>> {
         .collect())
 }
 
+/// Names of the crates of the layer `facade`.
+///
+/// # Errors
+/// Fails if `cargo metadata` fails.
+pub fn facade_crates(root: &Path) -> anyhow::Result<Vec<String>> {
+    Ok(facade_features(root)?.into_iter().map(|(n, _)| n).collect())
+}
+
+/// The crates of the layer `facade` with their features, `default` left out, in the order of
+/// the manifest's table (sorted by name).
+///
+/// # Errors
+/// Fails if `cargo metadata` fails.
+pub fn facade_features(root: &Path) -> anyhow::Result<Vec<(String, Vec<String>)>> {
+    Ok(members(root)?
+        .1
+        .into_iter()
+        .filter(|m| m.layer == Layer::Facade)
+        .map(|m| {
+            let features = m
+                .package
+                .features
+                .keys()
+                .filter(|f| f.as_str() != "default")
+                .cloned()
+                .collect();
+            (m.package.name.to_string(), features)
+        })
+        .collect())
+}
+
 /// `check heap`: forbidden allocation and `std` use in heap-free crates.
 ///
 /// # Errors
@@ -462,6 +514,29 @@ mod tests {
     fn todays_tree_passes() {
         let findings = check_layers(&crate::repo_root()).unwrap();
         assert!(findings.is_empty(), "{findings:?}");
+    }
+
+    #[test]
+    fn the_facade_and_its_features_are_found() {
+        let found = facade_features(&crate::repo_root()).unwrap();
+        assert_eq!(found.len(), 1);
+        let (name, features) = &found[0];
+        assert_eq!(name, "sdrk");
+        assert_eq!(
+            features,
+            &[
+                "blocks",
+                "files",
+                "hackrf",
+                "pipeline",
+                "relaxed-simd",
+                "rtlsdr",
+                "simd",
+                "std",
+                "testkit",
+                "virtual"
+            ]
+        );
     }
 
     #[test]
@@ -698,12 +773,31 @@ mod tests {
     }
 
     #[test]
+    fn the_facade_uses_every_library_layer_but_the_suite() {
+        for layer in Layer::ALL {
+            let library = !matches!(layer, Layer::Facade | Layer::Suite | Layer::App);
+            assert_eq!(Layer::Facade.may_depend_on(layer), library, "{layer:?}");
+        }
+        // Only the top layer uses the facade.
+        for layer in Layer::ALL {
+            assert_eq!(
+                layer.may_depend_on(Layer::Facade),
+                layer == Layer::App,
+                "{layer:?}"
+            );
+        }
+        assert_eq!(Layer::Facade.std_policy(), StdPolicy::Forbidden);
+        assert_eq!(Layer::from_name("facade"), Some(Layer::Facade));
+    }
+
+    #[test]
     fn heap_free_layers() {
         assert!(Layer::Blocks.heap_free());
         assert!(Layer::Proto.heap_free());
         assert!(Layer::Testkit.heap_free());
         assert!(Layer::IoVirtual.heap_free());
         assert!(Layer::Suite.heap_free());
+        assert!(Layer::Facade.heap_free());
         assert!(!Layer::Pipeline.heap_free());
         assert!(!Layer::IoImpl.heap_free());
         assert!(!Layer::App.heap_free());

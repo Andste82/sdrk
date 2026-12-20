@@ -12,11 +12,11 @@ use std::path::Path;
 use std::process::{Command, Output};
 
 use num_complex::Complex64;
-use sdrk_io::{BlockMeta, Rate, RxStream, SampleIndex, TxStream, formats};
-use sdrk_io_files::{Annotation, SigmfWriter, WavReader};
-use sdrk_testkit::encode::encode;
-use sdrk_testkit::fm::fm_baseband;
-use sdrk_testkit::meters::sinad_db;
+use sdrk::io::{BlockMeta, Rate, RxStream, SampleIndex, TxStream, formats};
+use sdrk::io_files::{Annotation, SigmfWriter, WavReader};
+use sdrk::testkit::encode::encode;
+use sdrk::testkit::fm::fm_baseband;
+use sdrk::testkit::meters::sinad_db;
 
 const BIN: &str = env!("CARGO_BIN_EXE_fm-receiver");
 const RATE: u64 = 2_400_000;
@@ -38,7 +38,7 @@ fn station_cu8(offset_hz: f64, samples: usize) -> Vec<u8> {
     station(&formats::CU8, offset_hz, samples)
 }
 
-fn station(format: &sdrk_io::SampleFormat, offset_hz: f64, samples: usize) -> Vec<u8> {
+fn station(format: &sdrk::io::SampleFormat, offset_hz: f64, samples: usize) -> Vec<u8> {
     let mut iq = vec![Complex64::new(0.0, 0.0); samples];
     fm_baseband(&mut iq, RATE as f64, offset_hz, 75_000.0, 1000.0, 1.0, 0);
     for v in &mut iq {
@@ -389,7 +389,7 @@ fn run_errors_exit_with_one() {
 
 /// CU8 bytes of one stereo station at `offset_hz` (L 1 kHz, R 3 kHz, pilot 0.1, amplitude 0.9).
 fn stereo_station_cu8(offset_hz: f64, samples: usize) -> Vec<u8> {
-    use sdrk_testkit::fm::{fm_multitone_baseband, stereo_mpx_tones};
+    use sdrk::testkit::fm::{fm_multitone_baseband, stereo_mpx_tones};
     let mut iq = vec![Complex64::new(0.0, 0.0); samples];
     let tones = stereo_mpx_tones((1.0, 1000.0), (1.0, 3000.0), 0.1);
     fm_multitone_baseband(&mut iq, RATE as f64, offset_hz, 75_000.0, &tones, 0).unwrap();
@@ -435,7 +435,7 @@ fn wav_channels(path: &Path) -> u16 {
 
 #[test]
 fn the_stereo_flow_writes_a_two_channel_file() {
-    use sdrk_testkit::meters::MultitoneAccumulator;
+    use sdrk::testkit::meters::MultitoneAccumulator;
     let dir = tempfile::tempdir().unwrap();
     let rec = dir.path().join("stereo.cu8");
     let samples = 1_200_000;
@@ -515,7 +515,7 @@ fn the_mono_flow_still_writes_one_channel() {
 
 /// `cs16` bytes of the RDS reference signal of M41 (480 kHz, no noise), `samples` long.
 fn rds_reference_cs16(samples: usize) -> Vec<u8> {
-    use sdrk_testkit::rds::{RDS_LEVEL, RdsReference, TABLE_LEN, to_cs16};
+    use sdrk::testkit::rds::{RDS_LEVEL, RdsReference, TABLE_LEN, to_cs16};
     let mut sig = RdsReference::new(vec![0.0; TABLE_LEN], RDS_LEVEL).unwrap();
     let mut iq = vec![Complex64::new(0.0, 0.0); samples];
     sig.fill(0, &mut iq).unwrap();

@@ -21,10 +21,10 @@
 )]
 
 use num_complex::Complex32;
-use sdrk_blocks::{Block, FmDemodBlock, FmDemodConfig, ResampleBlock, ResampleConfig};
-use sdrk_io::{BlockMeta, SampleIndex, TimeAnchor, TimeSource};
-use sdrk_kernels::{C32, Rate};
-use sdrk_pipeline::{EventKind, InputData, PipelineSpec, VecStorage};
+use sdrk::blocks::{Block, FmDemodBlock, FmDemodConfig, ResampleBlock, ResampleConfig};
+use sdrk::io::{BlockMeta, SampleIndex, TimeAnchor, TimeSource};
+use sdrk::pipeline::{EventKind, InputData, PipelineSpec, VecStorage};
+use sdrk::{C32, Rate};
 use sdrk_system_tests::{build, drain_events};
 
 const START: u64 = 1 << 50;

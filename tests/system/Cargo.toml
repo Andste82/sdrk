@@ -14,13 +14,7 @@ layer = "app"
 
 [dependencies]
 num-complex.workspace = true
-sdrk-kernels = { path = "../../crates/sdrk-kernels", features = ["std"] }
-sdrk-blocks = { path = "../../crates/sdrk-blocks" }
-sdrk-io = { path = "../../crates/sdrk-io" }
-sdrk-io-files = { path = "../../crates/sdrk-io-files" }
-sdrk-pipeline = { path = "../../crates/sdrk-pipeline" }
-sdrk-testkit = { path = "../../crates/sdrk-testkit", features = ["std"] }
-sdrk-io-virtual = { path = "../../crates/sdrk-io-virtual", features = ["std"] }
+sdrk = { path = "../../crates/sdrk", features = ["std", "pipeline", "files", "virtual"] }
 serde_json = "1.0.154"
 tempfile = "3.27.0"
 

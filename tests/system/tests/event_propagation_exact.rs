@@ -20,10 +20,10 @@
     clippy::unreadable_literal
 )]
 
-use sdrk_io::{BlockFlags, BlockMeta, SampleIndex, TimeAnchor, TimeSource, formats};
-use sdrk_pipeline::{EventKind, InputData, NodeStats};
+use sdrk::io::{BlockFlags, BlockMeta, SampleIndex, TimeAnchor, TimeSource, formats};
+use sdrk::pipeline::{EventKind, InputData, NodeStats};
+use sdrk::testkit::Pcg32;
 use sdrk_system_tests::{build, encode_bytes, flow, fm_station};
-use sdrk_testkit::Pcg32;
 
 const SAMPLES: usize = 1_200_000;
 const MAX_CHUNK: usize = 4096;

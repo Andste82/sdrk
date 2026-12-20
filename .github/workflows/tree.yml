@@ -91,14 +91,14 @@ jobs:
           RUSTFLAGS: "-C target-feature=+simd128"
         run: >
           cargo clippy --target wasm32-wasip1 --target-dir target/wasm-clippy --all-targets
-          -p sdrk-io -p sdrk-core -p sdrk-kernels-scalar -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-proto -p sdrk-blocks -- -D warnings
+          -p sdrk-io -p sdrk-core -p sdrk-kernels-scalar -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-proto -p sdrk-blocks -p sdrk -- -D warnings
       - name: Clippy (sdrk-js on wasm32-unknown-unknown, tests included)
         run: cargo clippy -p sdrk-js --all-targets --target wasm32-unknown-unknown -- -D warnings
       - name: Clippy (thumbv7em-none-eabihf, the heap-free crates)
         run: >
           cargo clippy --target thumbv7em-none-eabihf --no-default-features
           -p sdrk-io -p sdrk-core -p sdrk-kernels-scalar -p sdrk-kernels -p sdrk-proto -p sdrk-blocks -p sdrk-testkit
-          -p sdrk-io-virtual -p sdrk-suite -- -D warnings
+          -p sdrk-io-virtual -p sdrk-suite -p sdrk -- -D warnings
       # The report of rule 12b (D3652) in `check cycles` reads the committed cycle records of main.
       # A report, never a failure (D3652): without the revision the report says it is not made.
       - name: The committed records of main for the report of avx2-runtime
@@ -224,6 +224,8 @@ jobs:
           tool: nextest@${{ env.NEXTEST_VERSION }}
       - name: Bare-metal build
         run: cargo xtask bare-metal
+      - name: The facade with each of its features alone
+        run: cargo xtask features
       - name: Build the test programs into an archive
         run: cargo nextest archive --workspace --all-features --archive-file nextest.tar.zst
       - name: Quick test (unit tests of the libraries)

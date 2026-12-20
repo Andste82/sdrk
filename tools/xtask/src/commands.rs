@@ -9,7 +9,7 @@ use anyhow::{Context, bail};
 use crate::layers;
 use crate::scan::Finding;
 
-const USAGE: &str = "usage: cargo xtask <check [layers|heap|global-state|names|cycles [--results DIR] [--partial]|own-code|docs] | bare-metal | schema [--check] | release-check <version> | test-all | emu [options] | count --platform cortex-m4 | measure <kernel> [options] | vectorize [--level L]... [--check] [--write] [--reuse] | results <merge|compare|repro> ... | sde-cpuid <sse2|sse4.2> <file> | wasm-pkg [--relaxed] | wasm-test [--env e] [--variant v]>";
+const USAGE: &str = "usage: cargo xtask <check [layers|heap|global-state|names|cycles [--results DIR] [--partial]|own-code|docs] | bare-metal | features | schema [--check] | release-check <version> | test-all | emu [options] | count --platform cortex-m4 | measure <kernel> [options] | vectorize [--level L]... [--check] [--write] [--reuse] | results <merge|compare|repro> ... | sde-cpuid <sse2|sse4.2> <file> | wasm-pkg [--relaxed] | wasm-test [--env e] [--variant v]>";
 
 /// The bare-metal target used to prove that heap-free crates need no allocator.
 pub const BARE_METAL_TARGET: &str = "thumbv7em-none-eabihf";
@@ -36,6 +36,7 @@ pub fn run(root: &Path, args: &[String]) -> anyhow::Result<bool> {
         ["check", "docs"] => check_docs(root),
         ["check", "own-code"] => Ok(print_findings("own-code", &crate::own_code::check(root)?)),
         ["bare-metal"] => bare_metal(root),
+        ["features"] => facade_features(root),
         ["schema"] => schema(root, false),
         ["schema", "--check"] => schema(root, true),
         ["release-check", rest @ ..] => crate::release::run(root, rest),
@@ -150,30 +151,50 @@ fn check_docs(root: &Path) -> anyhow::Result<bool> {
     Ok(lists && rules && doc)
 }
 
+/// `bare-metal`: every heap-free crate without its default features, and the facade with its
+/// default features, for [`BARE_METAL_TARGET`].
 fn bare_metal(root: &Path) -> anyhow::Result<bool> {
     let crates = layers::heap_free_crates(root)?;
     let mut ok = true;
     for name in crates {
-        let mut cmd = cargo();
-        cmd.args([
-            "build",
-            "--target",
-            BARE_METAL_TARGET,
-            "-p",
-            &name,
-            "--no-default-features",
-        ]);
-        let passed = run_step(
-            &format!("cargo build --target {BARE_METAL_TARGET} -p {name} --no-default-features"),
-            cmd,
-            root,
-        )?;
-        if !passed {
-            eprintln!(
-                "xtask: if the target is missing, run `rustup target add {BARE_METAL_TARGET}`"
-            );
+        ok &= bare_metal_build(root, &name, &["--no-default-features"])?;
+    }
+    for name in layers::facade_crates(root)? {
+        ok &= bare_metal_build(root, &name, &[])?;
+    }
+    Ok(ok)
+}
+
+fn bare_metal_build(root: &Path, name: &str, flags: &[&str]) -> anyhow::Result<bool> {
+    let mut cmd = cargo();
+    cmd.args(["build", "--target", BARE_METAL_TARGET, "-p", name])
+        .args(flags);
+    let label = format!(
+        "cargo build --target {BARE_METAL_TARGET} -p {name} {}",
+        flags.join(" ")
+    );
+    let passed = run_step(label.trim_end(), cmd, root)?;
+    if !passed {
+        eprintln!("xtask: if the target is missing, run `rustup target add {BARE_METAL_TARGET}`");
+    }
+    Ok(passed)
+}
+
+/// `features`: the facade builds with every one of its features alone (without the default
+/// features), without any feature and with its default features, for the host.
+fn facade_features(root: &Path) -> anyhow::Result<bool> {
+    let mut ok = true;
+    for (name, features) in layers::facade_features(root)? {
+        let mut sets: Vec<Vec<&str>> = vec![vec!["--no-default-features"], vec![]];
+        for feature in &features {
+            sets.push(vec!["--no-default-features", "--features", feature]);
         }
-        ok &= passed;
+        for flags in sets {
+            let mut cmd = cargo();
+            cmd.args(["build", "-p", &name]).args(&flags);
+            let label = format!("cargo build -p {name} {}", flags.join(" "));
+            ok &= run_step(label.trim_end(), cmd, root)?;
+        }
     }
     Ok(ok)
 }
@@ -211,6 +232,7 @@ fn test_all(root: &Path) -> anyhow::Result<bool> {
     }
     ok &= check_all(root)?;
     ok &= bare_metal(root)?;
+    ok &= facade_features(root)?;
     ok &= wasm_package_tests(root)?;
     println!("==> cargo xtask emu --tier 1");
     ok &= crate::emu::run(root, &["--tier", "1"])?;

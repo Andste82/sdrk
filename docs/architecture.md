@@ -11,21 +11,24 @@ layer = "<layer>"
 
 `cargo xtask check layers` reads it with `cargo metadata` (offline, `--no-deps`): the root workspace, and the manifests outside it, `benches/Cargo.toml` (all its members), every `targets/*/Cargo.toml` and `crates/sdrk-pipeline/fuzz/Cargo.toml`, whose crates must have the layer `app`. A crate without the key, or with a value outside the table, fails the check, and so does a normal or build dependency on a layer that the table does not allow (dev-dependencies are free). `heap`, `global-state` and `cargo xtask bare-metal` take the layer from the same key. The folder of a crate decides nothing: every crate has its folder directly under `crates/`, named as the crate.
 
-| Layer | Folder | Crates | May depend on | `no_std`, no heap |
-| --- | --- | --- | --- | --- |
-| `io` | `crates/sdrk-io` | `sdrk-io` | — | yes |
-| `core` | `crates/sdrk-core` | `sdrk-core` | `io` | yes |
-| `kernels-scalar` | `crates/sdrk-kernels-scalar` | `sdrk-kernels-scalar` | `io`, `core` | yes |
-| `kernels-simd` | `crates/sdrk-kernels-simd` | `sdrk-kernels-simd` | `io`, `core`, `kernels-scalar` | yes |
-| `kernels` | `crates/sdrk-kernels` | `sdrk-kernels` | `io`, `core`, `kernels-scalar`, `kernels-simd` | yes |
-| `proto` | `crates/sdrk-proto` | `sdrk-proto` | `io` | yes |
-| `blocks` | `crates/sdrk-blocks` | `sdrk-blocks` | `io`, `core`, `kernels-simd`, `kernels`, `proto` | yes |
-| `pipeline` | `crates/sdrk-pipeline` | `sdrk-pipeline` | `io`, `core`, `kernels-simd`, `kernels`, `proto`, `blocks` | no |
-| `io-impl` | `crates/sdrk-io-files`, `crates/sdrk-io-rtlsdr`, `crates/sdrk-io-hackrf` | `sdrk-io-files`, `sdrk-io-rtlsdr`, `sdrk-io-hackrf` | `io` | no (`std`; the drivers USB) |
-| `testkit` | `crates/sdrk-testkit` | `sdrk-testkit` | `io`, `core`, `proto` | `no_std` by default, feature `std` |
-| `io-virtual` | `crates/sdrk-io-virtual` | `sdrk-io-virtual` | `io`, `core`, `testkit` | `no_std` by default, feature `std` (the `Loopback`) |
-| `suite` | `tests/suite` | `sdrk-suite` | `io`, `core`, `kernels-scalar`, `kernels-simd`, `kernels`, `proto`, `blocks`, `testkit`, `io-virtual` | `no_std` by default, feature `std` |
-| `app` | `crates/sdrk-js`, `examples/*`, `tests/system`, `targets/*`, `benches/*`, `tools/xtask`, the fuzz crate of `sdrk-pipeline` | — | anything | no |
+| Layer | Folder | Crates | May depend on | `no_std`, no heap | Published |
+| --- | --- | --- | --- | --- | --- |
+| `io` | `crates/sdrk-io` | `sdrk-io` | — | yes | yes |
+| `core` | `crates/sdrk-core` | `sdrk-core` | `io` | yes | yes |
+| `kernels-scalar` | `crates/sdrk-kernels-scalar` | `sdrk-kernels-scalar` | `io`, `core` | yes | yes |
+| `kernels-simd` | `crates/sdrk-kernels-simd` | `sdrk-kernels-simd` | `io`, `core`, `kernels-scalar` | yes | yes |
+| `kernels` | `crates/sdrk-kernels` | `sdrk-kernels` | `io`, `core`, `kernels-scalar`, `kernels-simd` | yes | yes |
+| `proto` | `crates/sdrk-proto` | `sdrk-proto` | `io` | yes | yes |
+| `blocks` | `crates/sdrk-blocks` | `sdrk-blocks` | `io`, `core`, `kernels-simd`, `kernels`, `proto` | yes | yes |
+| `pipeline` | `crates/sdrk-pipeline` | `sdrk-pipeline` | `io`, `core`, `kernels-simd`, `kernels`, `proto`, `blocks` | no | yes |
+| `io-impl` | `crates/sdrk-io-files`, `crates/sdrk-io-rtlsdr`, `crates/sdrk-io-hackrf` | `sdrk-io-files`, `sdrk-io-rtlsdr`, `sdrk-io-hackrf` | `io` | no (`std`; the drivers USB) | yes |
+| `testkit` | `crates/sdrk-testkit` | `sdrk-testkit` | `io`, `core`, `proto` | `no_std` by default, feature `std` | yes |
+| `io-virtual` | `crates/sdrk-io-virtual` | `sdrk-io-virtual` | `io`, `core`, `testkit` | `no_std` by default, feature `std` (the `Loopback`) | yes |
+| `facade` | `crates/sdrk` | `sdrk` | `io`, `core`, `kernels-scalar`, `kernels-simd`, `kernels`, `proto`, `blocks`, `pipeline`, `io-impl`, `testkit`, `io-virtual` (every library layer but `suite`) | yes with its default features; the features pull in what they name | yes |
+| `suite` | `tests/suite` | `sdrk-suite` | `io`, `core`, `kernels-scalar`, `kernels-simd`, `kernels`, `proto`, `blocks`, `testkit`, `io-virtual` | `no_std` by default, feature `std` | no |
+| `app` | `crates/sdrk-js`, `examples/*`, `tests/system`, `targets/*`, `benches/*`, `tools/xtask`, the fuzz crate of `sdrk-pipeline` | — | anything | no | no (`sdrk-js` on npm only) |
+
+The facade `sdrk` is the one dependency of users: it re-exports the crates and has no code of its own. The kernels of `sdrk-kernels` are at its root (`sdrk::Sdrk`, `sdrk::kernels`, the sample types, `backend_for`, `SIMD_BACKEND`), the device interface is `sdrk::io`, and every other crate is a module under its name without the prefix `sdrk-`, pulled in by a feature: `simd` (default) and `relaxed-simd` forward to `sdrk-kernels`; `std` switches on the run-time detection of the SIMD level and the `std` parts of the crates the other features pull in; `blocks` gives `sdrk::blocks` and `sdrk::proto`, `pipeline` gives `sdrk::pipeline` with the blocks, `files` `sdrk::io_files`, `rtlsdr` `sdrk::io_rtlsdr`, `hackrf` `sdrk::io_hackrf`, `testkit` `sdrk::testkit`, and `virtual` `sdrk::io_virtual` with the test tools. With its default features it is `no_std` and heap-free, and `cargo xtask bare-metal` builds it so for `thumbv7em-none-eabihf`; `cargo xtask features` builds it with every feature alone. Only the top layer uses it: the examples, `sdrk-system-tests` and `sdrk-js` depend on it (`sdrk-js` takes the pipeline directly, without its default feature `yaml`).
 
 `sdrk-proto` (M37) holds protocol logic without signal processing: the packet type `Packet` with its flags, table-driven CRCs (CRC-16/CCITT-FALSE, CRC-16/X-25, CRC-32/ISO-HDLC, the Mode S CRC-24) and the test framing `frame`. It depends on `sdrk-io` only, and nothing below `sdrk-blocks` depends on it: `cargo xtask check layers` allows the layer `proto` the device crate alone and only `blocks`, `pipeline`, `testkit`, `suite` and `app` to use it. It is heap-free, so `cargo xtask bare-metal` builds it for `thumbv7em-none-eabihf`. `sdrk-io-files` does not use it: its JSON Lines packet files have their own record type ([io.md](io.md#packet-files-json-lines)), and `check layers` allows the layer `io-impl` the layer `io` only.
 
@@ -38,7 +41,7 @@ The hardware drivers (D1708) are in the layer `io-impl`, with the files crate: e
 1. Kernels, not a SIMD abstraction: a reference, a scalar and optional protokernels per backend.
 2. Four internal sample types: `C32`, `CQ15`, `f32`, `Q15`; conversion only at the edges.
 3. Everything up to and including `blocks` is `no_std` and heap-free; states are generic over their storage.
-4. Traits per sample type; the facade composes per kernel which backend runs it.
+4. Traits per sample type; `sdrk-kernels` (the type `Sdrk`) composes per kernel which backend runs it.
 5. Receive and transmit are equal citizens.
 6. The sample index is the time base; the pipeline never reads a clock.
 7. Deterministic: same backend, bit-identical output regardless of block size or partitioning.
@@ -72,4 +75,4 @@ In both cases the changes are on the *outside* of the model: a new runner for a 
 
 ## Automatic checks
 
-`cargo xtask check` runs `layers`, `heap`, `global-state`, `names` (the block names of `docs/blocks.md`, section "Names"), `cycles` (the gates of [rules.md](rules.md) on the committed cycle results), `own-code` (no status against our own code in the documents, D2767) and `docs` (`cargo doc` with warnings as errors, the two lists of `docs/backends.md` against `tools/xtask/src/not_accelerated.rs`, and no decision number in `docs/rules.md`; each can be run alone as `cargo xtask check <name>`); `heap` also rejects every use of `std` in the core layer and in `kernels-scalar` but the two square roots of `sdrk_core::num` behind the feature `std` (D67: a new one needs a maintainer decision), and every `unsafe` in both; `cargo xtask bare-metal` builds every heap-free crate for `thumbv7em-none-eabihf`. `cargo xtask schema` writes the JSON Schema of the pipeline description from the block descriptions (`schema/sdrk-pipeline-v1.json`); `cargo xtask schema --check` fails if the committed file is out of date. `cargo measure` (alias of `cargo xtask measure`) simulates the cycles per sample of every kernel and level with a core model against the comparison libraries and writes `benches/results/cycles`; `cargo xtask check cycles` judges them with `benches/limits.json` ([performance.md](performance.md)); `cargo xtask count --platform cortex-m4` counts instructions per sample where no core model exists (the Cortex-M4; `simd128` is measured in cycles since O4, D3306); `cargo xtask wasm-pkg` and `cargo xtask wasm-test` build and test the WebAssembly package ([wasm.md](wasm.md)).
+`cargo xtask check` runs `layers`, `heap`, `global-state`, `names` (the block names of `docs/blocks.md`, section "Names"), `cycles` (the gates of [rules.md](rules.md) on the committed cycle results), `own-code` (no status against our own code in the documents, D2767) and `docs` (`cargo doc` with warnings as errors, the two lists of `docs/backends.md` against `tools/xtask/src/not_accelerated.rs`, and no decision number in `docs/rules.md`; each can be run alone as `cargo xtask check <name>`); `heap` also rejects every use of `std` in the core layer and in `kernels-scalar` but the two square roots of `sdrk_core::num` behind the feature `std` (D67: a new one needs a maintainer decision), and every `unsafe` in both; `cargo xtask bare-metal` builds every heap-free crate without its default features, and the facade `sdrk` with its default features, for `thumbv7em-none-eabihf`; `cargo xtask features` builds the facade for the host with each of its features alone, without features and with its default features. `cargo xtask schema` writes the JSON Schema of the pipeline description from the block descriptions (`schema/sdrk-pipeline-v1.json`); `cargo xtask schema --check` fails if the committed file is out of date. `cargo measure` (alias of `cargo xtask measure`) simulates the cycles per sample of every kernel and level with a core model against the comparison libraries and writes `benches/results/cycles`; `cargo xtask check cycles` judges them with `benches/limits.json` ([performance.md](performance.md)); `cargo xtask count --platform cortex-m4` counts instructions per sample where no core model exists (the Cortex-M4; `simd128` is measured in cycles since O4, D3306); `cargo xtask wasm-pkg` and `cargo xtask wasm-test` build and test the WebAssembly package ([wasm.md](wasm.md)).

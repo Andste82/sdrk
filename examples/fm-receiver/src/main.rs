@@ -12,7 +12,7 @@
 //! right channel in `im`, as in `fm_stereo_receiver.json`) a two-channel WAV file.
 //!
 //! RDS (M41): when the flow has a packets output `rds` (as in `fm_rds_receiver.json`; another
-//! name with `--rds-output`), its groups go through `sdrk_proto::rds::RdsState`, and the
+//! name with `--rds-output`), its groups go through `sdrk::proto::rds::RdsState`, and the
 //! programme service name and the radiotext are printed to standard error once they are
 //! complete and whenever they change:
 //!
@@ -34,14 +34,14 @@ use std::fs::File;
 use std::path::Path;
 use std::process::ExitCode;
 
-use sdrk_blocks::PortType;
-use sdrk_io::{BlockMeta, Rate, RxStream, SampleIndex, formats};
-use sdrk_io_files::{RawReader, SigmfReader, WavWriter, sigmf_paths};
-use sdrk_kernels::C32;
-use sdrk_pipeline::{
+use sdrk::C32;
+use sdrk::blocks::PortType;
+use sdrk::io::{BlockMeta, Rate, RxStream, SampleIndex, formats};
+use sdrk::io_files::{RawReader, SigmfReader, WavWriter, sigmf_paths};
+use sdrk::pipeline::{
     BuildOptions, EventKind, InputData, Packet, PacketFlags, Pipeline, PortKind, RateHz, Registry,
 };
-use sdrk_proto::rds::{Group, RdsState};
+use sdrk::proto::rds::{Group, RdsState};
 
 use cli::{Failure, Options};
 
@@ -266,7 +266,7 @@ impl Rds {
     }
 }
 
-type Input = Box<dyn RxStream<Error = sdrk_io_files::Error>>;
+type Input = Box<dyn RxStream<Error = sdrk::io_files::Error>>;
 
 fn open_input(o: &Options, path: &str, chunk: usize) -> Result<Input, Failure> {
     if path.ends_with(".sigmf-meta") || path.ends_with(".sigmf-data") {
@@ -286,7 +286,7 @@ fn open_sigmf(path: &str, chunk: usize) -> Result<Input, Failure> {
 #[inline(never)]
 fn open_raw(o: &Options, path: &str, chunk: usize) -> Result<Input, Failure> {
     let name = o.required("format")?;
-    let format = sdrk_pipeline::FormatName::from_name(name)
+    let format = sdrk::pipeline::FormatName::from_name(name)
         .ok_or_else(|| Failure::Usage(format!("unknown format `{name}`")))?
         .format();
     let hz: u64 = o
@@ -328,7 +328,7 @@ fn drain(
     wav: &mut WavWriter<std::io::BufWriter<File>>,
     stats: &mut Stats,
 ) -> Result<(), Failure> {
-    use sdrk_io::TxStream;
+    use sdrk::io::TxStream;
     loop {
         let mut bytes = Vec::new();
         let n = if scratch.is_stereo {

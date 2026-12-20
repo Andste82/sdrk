@@ -429,13 +429,7 @@ name = "fm-receiver"
 version = "0.1.0"
 dependencies = [
  "num-complex",
- "sdrk-blocks",
- "sdrk-io",
- "sdrk-io-files",
- "sdrk-kernels",
- "sdrk-pipeline",
- "sdrk-proto",
- "sdrk-testkit",
+ "sdrk",
  "serde_json",
  "tempfile",
 ]
@@ -444,10 +438,7 @@ dependencies = [
 name = "fm-transmitter"
 version = "0.1.0"
 dependencies = [
- "sdrk-io",
- "sdrk-io-files",
- "sdrk-pipeline",
- "sdrk-testkit",
+ "sdrk",
  "serde_json",
  "tempfile",
 ]
@@ -1386,6 +1377,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
 
 [[package]]
+name = "sdrk"
+version = "0.1.0"
+dependencies = [
+ "sdrk-blocks",
+ "sdrk-io",
+ "sdrk-io-files",
+ "sdrk-io-hackrf",
+ "sdrk-io-rtlsdr",
+ "sdrk-io-virtual",
+ "sdrk-kernels",
+ "sdrk-pipeline",
+ "sdrk-proto",
+ "sdrk-testkit",
+]
+
+[[package]]
 name = "sdrk-blocks"
 version = "0.1.0"
 dependencies = [
@@ -1463,14 +1470,9 @@ dependencies = [
  "console_error_panic_hook",
  "js-sys",
  "num-complex",
- "sdrk-blocks",
- "sdrk-io",
- "sdrk-io-files",
- "sdrk-kernels",
+ "sdrk",
  "sdrk-pipeline",
- "sdrk-proto",
  "sdrk-suite",
- "sdrk-testkit",
  "serde_json",
  "wasm-bindgen",
  "wasm-bindgen-test",
@@ -1568,13 +1570,7 @@ name = "sdrk-system-tests"
 version = "0.1.0"
 dependencies = [
  "num-complex",
- "sdrk-blocks",
- "sdrk-io",
- "sdrk-io-files",
- "sdrk-io-virtual",
- "sdrk-kernels",
- "sdrk-pipeline",
- "sdrk-testkit",
+ "sdrk",
  "serde_json",
  "tempfile",
 ]

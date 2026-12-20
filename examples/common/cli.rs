@@ -4,8 +4,8 @@
 
 use std::collections::BTreeMap;
 
-use sdrk_io::SampleFormat;
-use sdrk_pipeline::{
+use sdrk::io::SampleFormat;
+use sdrk::pipeline::{
     BuildOptions, FORMAT_NAMES, FormatName, FormatSpec, PipelineSpec, Registry, Report, Settings,
 };
 use serde_json::Value;
@@ -21,22 +21,22 @@ pub enum Failure {
     Run(String),
 }
 
-impl From<sdrk_io_files::Error> for Failure {
-    fn from(e: sdrk_io_files::Error) -> Self {
+impl From<sdrk::io_files::Error> for Failure {
+    fn from(e: sdrk::io_files::Error) -> Self {
         Self::Run(e.to_string())
     }
 }
 
-impl From<sdrk_io::Error> for Failure {
-    fn from(e: sdrk_io::Error) -> Self {
+impl From<sdrk::io::Error> for Failure {
+    fn from(e: sdrk::io::Error) -> Self {
         Self::Run(e.to_string())
     }
 }
 
-impl From<sdrk_pipeline::Error> for Failure {
-    fn from(e: sdrk_pipeline::Error) -> Self {
+impl From<sdrk::pipeline::Error> for Failure {
+    fn from(e: sdrk::pipeline::Error) -> Self {
         match e {
-            sdrk_pipeline::Error::Build(report) => Self::Flow(report.to_json()),
+            sdrk::pipeline::Error::Build(report) => Self::Flow(report.to_json()),
             other => Self::Run(other.to_string()),
         }
     }
@@ -140,7 +140,7 @@ pub fn build(
     registry: &Registry,
     spec: &PipelineSpec,
     opts: &BuildOptions,
-) -> Result<sdrk_pipeline::Pipeline, Failure> {
+) -> Result<sdrk::pipeline::Pipeline, Failure> {
     registry
         .build(spec, opts)
         .map_err(|report: Report| Failure::Flow(report.to_json()))

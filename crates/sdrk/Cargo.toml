@@ -1,0 +1,61 @@
+[package]
+name = "sdrk"
+description = "SDRk: software-defined radio kernels, blocks and pipelines for desktops, browsers and microcontrollers (the one dependency for users)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# The layer of the crate (R2); `cargo xtask check layers` reads it.
+[package.metadata.sdrk]
+layer = "facade"
+
+# Re-exports only: every crate below is pulled in by the feature that names it. Without
+# features the facade is the kernels (`sdrk-kernels`) and the device interface (`sdrk-io`),
+# `no_std` and heap-free.
+[dependencies]
+sdrk-io = { path = "../sdrk-io" }
+sdrk-kernels = { path = "../sdrk-kernels", default-features = false }
+sdrk-proto = { path = "../sdrk-proto", optional = true }
+sdrk-blocks = { path = "../sdrk-blocks", optional = true }
+sdrk-pipeline = { path = "../sdrk-pipeline", optional = true }
+sdrk-io-files = { path = "../sdrk-io-files", optional = true }
+sdrk-io-rtlsdr = { path = "../sdrk-io-rtlsdr", optional = true }
+sdrk-io-hackrf = { path = "../sdrk-io-hackrf", optional = true }
+sdrk-testkit = { path = "../sdrk-testkit", optional = true }
+sdrk-io-virtual = { path = "../sdrk-io-virtual", optional = true }
+
+[features]
+default = ["simd"]
+# The SIMD paths of the kernels (`sdrk-kernels/simd`) on x86-64, AArch64 and wasm32.
+simd = ["sdrk-kernels/simd"]
+# Relaxed SIMD multiply-add in the C32 kernels on wasm32 with the target feature
+# `relaxed-simd` (`sdrk-kernels/relaxed-simd`); a no-op elsewhere.
+relaxed-simd = ["sdrk-kernels/relaxed-simd"]
+# The standard library: run-time CPU detection of the SIMD level, the square roots of the
+# standard library, and the `std` parts of the crates the other features pull in.
+std = [
+    "sdrk-kernels/std",
+    "sdrk-blocks?/std",
+    "sdrk-testkit?/std",
+    "sdrk-io-virtual?/std",
+]
+# The blocks (`sdrk-blocks`) and the protocol crate they use (`sdrk-proto`).
+blocks = ["dep:sdrk-blocks", "dep:sdrk-proto"]
+# The pipeline of JSON and YAML flows (`sdrk-pipeline`), with the blocks.
+pipeline = ["blocks", "dep:sdrk-pipeline"]
+# Raw, SigMF, WAV and packet files as a device (`sdrk-io-files`).
+files = ["dep:sdrk-io-files"]
+# The RTL-SDR driver (`sdrk-io-rtlsdr`).
+rtlsdr = ["dep:sdrk-io-rtlsdr"]
+# The HackRF driver (`sdrk-io-hackrf`).
+hackrf = ["dep:sdrk-io-hackrf"]
+# The test tools (`sdrk-testkit`).
+testkit = ["dep:sdrk-testkit"]
+# The virtual devices and the `Loopback` channel with `std` (`sdrk-io-virtual`), with the test
+# tools whose generators, chunk plans and random numbers they take.
+virtual = ["testkit", "dep:sdrk-io-virtual"]
+
+[lints]
+workspace = true

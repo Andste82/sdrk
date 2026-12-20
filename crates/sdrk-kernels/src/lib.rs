@@ -1,4 +1,4 @@
-//! SDRk facade: per kernel, picks the fastest available backend for the
+//! SDRk kernels: per kernel, picks the fastest available backend for the
 //! platform.
 //!
 //! Layer `kernels`, heap-free; depends on `sdrk-core` and the backends.

@@ -20,10 +20,10 @@
 )]
 
 use num_complex::Complex64;
-use sdrk_io::formats;
-use sdrk_pipeline::{EdgeSpec, FormatName, InputData, NodeSpec, OutputSpec, OutputType};
+use sdrk::io::formats;
+use sdrk::pipeline::{EdgeSpec, FormatName, InputData, NodeSpec, OutputSpec, OutputType};
+use sdrk::testkit::meters::{ToneMeter, sinad_db};
 use sdrk_system_tests::{AUDIO_RATE, build, encode_bytes, flow, fm_station, set_input_format};
-use sdrk_testkit::meters::{ToneMeter, sinad_db};
 use serde_json::json;
 
 const STATIONS: [(f64, f64); 2] = [(-400_000.0, 1000.0), (400_000.0, 1700.0)];

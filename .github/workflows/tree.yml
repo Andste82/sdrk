@@ -91,13 +91,13 @@ jobs:
           RUSTFLAGS: "-C target-feature=+simd128"
         run: >
           cargo clippy --target wasm32-wasip1 --target-dir target/wasm-clippy --all-targets
-          -p sdrk-io -p sdrk-core -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-proto -p sdrk-blocks -- -D warnings
+          -p sdrk-io -p sdrk-core -p sdrk-kernels-scalar -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-proto -p sdrk-blocks -- -D warnings
       - name: Clippy (sdrk-js on wasm32-unknown-unknown, tests included)
         run: cargo clippy -p sdrk-js --all-targets --target wasm32-unknown-unknown -- -D warnings
       - name: Clippy (thumbv7em-none-eabihf, the heap-free crates)
         run: >
           cargo clippy --target thumbv7em-none-eabihf --no-default-features
-          -p sdrk-io -p sdrk-core -p sdrk-kernels -p sdrk-proto -p sdrk-blocks -p sdrk-testkit
+          -p sdrk-io -p sdrk-core -p sdrk-kernels-scalar -p sdrk-kernels -p sdrk-proto -p sdrk-blocks -p sdrk-testkit
           -p sdrk-io-virtual -p sdrk-suite -- -D warnings
       # The report of rule 12b (D3652) in `check cycles` reads the committed cycle records of main.
       # A report, never a failure (D3652): without the revision the report says it is not made.
@@ -135,7 +135,7 @@ jobs:
         run: cargo check --manifest-path benches/Cargo.toml --workspace --all-targets
 
   vectorize:
-    # The vectorisation report of the scalar kernels (O6b, D3402): sdrk-core and the probe
+    # The vectorisation report of the scalar kernels (O6b, D3402): sdrk-kernels-scalar, sdrk-core and the probe
     # benches/vecprobe compiled for avx2, neon and simd128 with LLVM's optimisation remarks; a
     # kernel that benches/vectorize.json expects to vectorise must, unless it names its open item.
     if: inputs.run_bench
@@ -580,16 +580,16 @@ jobs:
             rustflags: ""
             # The crates that need `proptest` or the file system of a host do not build for
             # WASI; sdrk-proto is tested in this variant only.
-            args: -p sdrk-io -p sdrk-core -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-proto -p sdrk-blocks
+            args: -p sdrk-io -p sdrk-core -p sdrk-kernels-scalar -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-proto -p sdrk-blocks
           - variant: simd128
             level: simd128
             rustflags: "-C target-feature=+simd128"
-            args: -p sdrk-io -p sdrk-core -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-blocks
+            args: -p sdrk-io -p sdrk-core -p sdrk-kernels-scalar -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-blocks
           - variant: relaxed-simd
             # M14; the contracts must still hold.
             level: simd128
             rustflags: "-C target-feature=+simd128,+relaxed-simd"
-            args: -p sdrk-io -p sdrk-core -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-blocks --features sdrk-kernels/relaxed-simd
+            args: -p sdrk-io -p sdrk-core -p sdrk-kernels-scalar -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-blocks --features sdrk-kernels/relaxed-simd
           - variant: notables
             # The backend without its static tables (its own default build): without `-p sdrk-kernels`
             # the facade, which enables them on wasm32, does not switch them on.
@@ -1061,7 +1061,7 @@ jobs:
         # The path is only compiled in on bare-metal Arm and RISC-V; its equality with the f64
         # formula does not depend on the target, so one native run covers it.
         if: matrix.setup == 'int'
-        run: cargo test --release -p sdrk-core --lib integer_path_for_every_f32 -- --ignored
+        run: cargo test --release -p sdrk-kernels-scalar --lib integer_path_for_every_f32 -- --ignored
 
   fuzz:
     # Five minutes on Linux x86-64: fuzzing is not required on Windows and arm64.

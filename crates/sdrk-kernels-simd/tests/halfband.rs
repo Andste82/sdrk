@@ -24,7 +24,8 @@ use sdrk_core::kernels::halfband::{
     HalfbandDecimate, HalfbandDecimateReal, HalfbandRealState, HalfbandState, RealToComplex,
     RealToComplexState,
 };
-use sdrk_core::{C32, CQ15, Progress, Q15, Scalar};
+use sdrk_core::{C32, CQ15, Progress, Q15};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 /// Filter lengths: the shortest, the vector remainders, the typical ones, around the longest

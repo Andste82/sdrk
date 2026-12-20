@@ -11,7 +11,8 @@ mod common;
 
 use common::{Rng, c32_noise, cq15_noise, cq15_plan, snr_db_exact as snr_db};
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
-use sdrk_core::{C32, CQ15, Q15, Scalar};
+use sdrk_core::{C32, CQ15, Q15};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 /// Exact DFT in f64 (direct sum, small sizes only).

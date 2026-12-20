@@ -640,18 +640,6 @@ impl Qam {
 /// Every implementation gives the bits of the scalar (the class is bit-exact against this
 /// `f32` form); the `Reference` evaluates the same definition in `f64` with the exact `√E`
 /// and rounds once, the achievable optimum (D1413).
-///
-/// ```
-/// use sdrk_core::kernels::constellation::{Qam, QamSoftBits};
-/// use sdrk_core::{Scalar, C32};
-/// let q = Qam::Qam16;
-/// let mut bits = [0.0f32; 4];
-/// // The point of symbol 0b1110: in-phase level +1 (bits 11), quadrature level +3 (bits 10).
-/// Scalar.qam_soft_bits(q, &[q.point(0b1110)], &mut bits, 1.0)?;
-/// assert_eq!(bits.map(|b| b > 0.0), [true, true, true, false]);
-/// assert!(Scalar.qam_soft_bits(q, &[q.point(0)], &mut [0.0; 3], 1.0).is_err());
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait QamSoftBits<T: ComplexSample> {
     /// The soft bits of every symbol of `input` (see the trait). `output.len()` must be
     /// `input.len() * qam.bits_per_symbol()`, otherwise `LengthMismatch` with that length as

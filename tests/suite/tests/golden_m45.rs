@@ -32,8 +32,9 @@
 use sdrk_blocks::Error as BlockError;
 use sdrk_blocks::design::{channelizer_prototype, channelizer_taps, channelizer_taps_per_branch};
 use sdrk_core::kernels::channelize::{Channelize, ChannelizeState, history_len};
-use sdrk_core::{C32, Reference, Scalar};
+use sdrk_core::{C32, Reference};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::ChunkPlan;
 use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 

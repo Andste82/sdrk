@@ -39,19 +39,6 @@ macro_rules! interp_state_api {
 /// The output is `scipy.signal.upfirdn(h, x, up=L, down=1)` restricted to the outputs that
 /// depend on received input: every input sample yields exactly `L` outputs. It is the
 /// [`Resample`](crate::kernels::decim::Resample) kernel with `up = L` and `down = 1`.
-///
-/// ```
-/// use sdrk_core::{kernels::interp::{FirInterpolate, FirInterpState}, Scalar, C32};
-/// // Zero-order hold by 3: three taps of 1.
-/// let mut state = FirInterpState::<C32, _, _>::new([1.0f32; 3], [C32::default(); 1], 3)?;
-/// let input = [C32::new(1.0, 0.0), C32::new(2.0, 0.0)];
-/// let mut output = [C32::default(); 6];
-/// let p = Scalar.fir_interpolate(&mut state, &input, &mut output)?;
-/// assert_eq!((p.consumed, p.produced), (2, 6));
-/// assert_eq!(output.map(|s| s.re), [1.0, 1.0, 1.0, 2.0, 2.0, 2.0]);
-/// assert_eq!(state.factor(), 3);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 #[derive(Debug, Clone)]
 pub struct FirInterpState<T: ComplexSample, Taps: AsRef<[T::Real]>, Hist: AsRef<[T]> + AsMut<[T]>> {
     inner: ResampleState<T, Taps, Hist>,
@@ -133,16 +120,6 @@ pub trait FirInterpolate<T: ComplexSample> {
 /// State of the interpolating FIR for real signals (`f32` or `Q15` samples and taps).
 ///
 /// The definition is the one of [`FirInterpState`].
-///
-/// ```
-/// use sdrk_core::{kernels::interp::{FirInterpolateReal, FirInterpRealState}, Scalar};
-/// let mut state = FirInterpRealState::<f32, _, _>::new([1.0f32, 1.0], [0.0f32; 1], 2)?;
-/// let mut output = [0.0f32; 4];
-/// let p = Scalar.fir_interpolate_real(&mut state, &[3.0, 4.0], &mut output)?;
-/// assert_eq!((p.consumed, p.produced), (2, 4));
-/// assert_eq!(output, [3.0, 3.0, 4.0, 4.0]);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 #[derive(Debug, Clone)]
 pub struct FirInterpRealState<T: RealSample, Taps: AsRef<[T]>, Hist: AsRef<[T]> + AsMut<[T]>> {
     inner: ResampleRealState<T, Taps, Hist>,

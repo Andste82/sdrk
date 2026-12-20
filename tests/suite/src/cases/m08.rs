@@ -19,11 +19,11 @@ use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::kernels::modulate::{FmMod, FmModState};
 use sdrk_core::num::q15_from_f64;
 use sdrk_core::{
-    C32, CQ15, ComplexSample, Delay, Progress, Q15, Rate, Ratio, RealSample, Reference, Scalar,
-    Timing,
+    C32, CQ15, ComplexSample, Delay, Progress, Q15, Rate, Ratio, RealSample, Reference, Timing,
 };
 use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::arena::{Arena, Carver};
 use sdrk_testkit::encode::{decode_reference, encode};
 use sdrk_testkit::failure::Failure;

@@ -85,17 +85,6 @@ pub(crate) fn twiddle_f64(k: usize, n: usize) -> Complex64 {
 ///
 /// The twiddles live in caller-provided storage (`[T; N/2]`, `&mut [T]`, `Vec<T>` or a
 /// `static`). A plan is read-only after construction, so one plan can serve many calls.
-///
-/// ```
-/// use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
-/// use sdrk_core::{Scalar, C32};
-/// let plan = FftPlan::<C32, _>::new(16, [C32::default(); 8])?;
-/// let mut data = [C32::default(); 16];
-/// data[0] = C32::new(1.0, 0.0);
-/// Scalar.fft(&plan, &mut data, Direction::Forward, Scaling::Default)?;
-/// assert!(data.iter().all(|x| (x.re - 1.0).abs() < 1e-6 && x.im.abs() < 1e-6));
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 #[derive(Clone, Debug)]
 pub struct FftPlan<T: ComplexSample, Tw: AsRef<[T]>> {
     pub(crate) n: usize,
@@ -278,19 +267,6 @@ impl FftPlan<CQ15, &'static [CQ15]> {
 /// | `C32` | Inverse | `(1/N) sum X e^(+j..)` (like `numpy.fft.ifft`) | `log2 N` |
 /// | `CQ15` | both, `Default` | the same, divided by `N` (halved after every stage) | `log2 N` |
 /// | `CQ15` | both, `BlockFloat` | transform divided by `2^e` | `e` (sum of the stage shifts) |
-///
-/// ```
-/// use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
-/// use sdrk_core::{Scalar, CQ15, Q15};
-/// let plan = FftPlan::<CQ15, _>::new(16, [CQ15::default(); 8])?;
-/// let mut data = [CQ15::default(); 16];
-/// data[1] = CQ15 { re: Q15(16384), im: Q15(0) };
-/// let scale = Scalar.fft(&plan, &mut data, Direction::Forward, Scaling::BlockFloat)?;
-/// // The impulse (value 0.5 at n = 1) has a flat spectrum of magnitude 0.5; BlockFloat did
-/// // not have to shrink it much.
-/// assert!(scale.exponent <= 4);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait Fft<T: ComplexSample> {
     /// Transforms `data` in place. `data.len()` must equal `plan.len()` (`LengthMismatch`).
     /// `Scaling::BlockFloat` with `C32` is `Unsupported`. Returns the scale of the result.
@@ -386,19 +362,6 @@ impl<Tw: AsRef<[C32]>, Tw2: AsRef<[C32]>> RealFftPlan<Tw, Tw2> {
 }
 
 /// The real-input FFT of `f32` data and its inverse.
-///
-/// ```
-/// use sdrk_core::kernels::fft::{RealFft, RealFftPlan};
-/// use sdrk_core::{Scalar, C32};
-/// let plan = RealFftPlan::new(32, [C32::default(); 8], [C32::default(); 16])?;
-/// let x: Vec<f32> = (0..32).map(|n| (n % 2) as f32).collect(); // alternating 0, 1
-/// let mut bins = [C32::default(); 17];
-/// let mut scratch = [C32::default(); 16];
-/// Scalar.rfft(&plan, &x, &mut bins, &mut scratch)?;
-/// assert!((bins[0].re - 16.0).abs() < 1e-4); // DC = sum
-/// assert!((bins[16].re + 16.0).abs() < 1e-4); // Nyquist = -sum of the odd samples
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait RealFft {
     /// Forward. `input`: `N` real samples; `output`: `N / 2 + 1` complex bins
     /// (`numpy.fft.rfft`); `scratch`: `N / 2` complex. Exponent 0. Wrong lengths give

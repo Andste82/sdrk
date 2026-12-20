@@ -42,7 +42,8 @@ use sdrk_core::kernels::demod::{
     DcBlock, DcBlockReal, DcBlockRealState, DcBlockState, Deemphasis, DeemphasisState,
 };
 use sdrk_core::num::flush_denormal;
-use sdrk_core::{C32, Result, Scalar};
+use sdrk_core::{C32, Result};
+use sdrk_kernels_scalar::Scalar;
 
 use crate::Simd;
 use crate::level::dispatch;
@@ -480,7 +481,8 @@ mod tests {
     use sdrk_core::kernels::demod::{
         DcBlock, DcBlockReal, DcBlockRealState, DcBlockState, Deemphasis, DeemphasisState,
     };
-    use sdrk_core::{C32, Rate, Scalar};
+    use sdrk_core::{C32, Rate};
+    use sdrk_kernels_scalar::Scalar;
 
     use crate::Simd;
 

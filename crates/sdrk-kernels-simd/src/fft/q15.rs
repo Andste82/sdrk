@@ -47,7 +47,8 @@
 use fearless_simd::{Bytes, Simd as SimdToken, prelude::*};
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, FftScale, Scaling};
 use sdrk_core::num::{round_shift, sat16};
-use sdrk_core::{CQ15, Q15, Result, Scalar};
+use sdrk_core::{CQ15, Q15, Result};
+use sdrk_kernels_scalar::Scalar;
 
 use crate::Simd;
 use crate::level::dispatch;

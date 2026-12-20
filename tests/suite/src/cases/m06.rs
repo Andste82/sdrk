@@ -17,8 +17,9 @@ use sdrk_core::kernels::demod::{
 use sdrk_core::kernels::spectrum::{MagSq, PowerDb, Window};
 use sdrk_core::num::{q15_from_f64, q15_mul};
 use sdrk_core::window::{Symmetry, blackman_harris, hann, kaiser, window_gain};
-use sdrk_core::{C32, CQ15, Progress, Q15, Rate, Reference, Sample, Scalar, Timing};
+use sdrk_core::{C32, CQ15, Progress, Q15, Rate, Reference, Sample, Timing};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::arena::Arena;
 use sdrk_testkit::failure::Failure;
 use sdrk_testkit::r#gen;

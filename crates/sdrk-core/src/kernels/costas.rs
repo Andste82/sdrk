@@ -221,18 +221,6 @@ impl CostasState {
 
     /// Returns to the state after construction: phase 0, zero frequency integrator, lock
     /// detector at 0 and unlocked (the parameters are kept).
-    ///
-    /// ```
-    /// use sdrk_core::{kernels::costas::{Costas, CostasConstellation, CostasState}, Scalar, C32};
-    /// let mut st = CostasState::new(CostasConstellation::Bpsk, 0.05, 0.7071, 0.05)?;
-    /// let input = [C32::new(0.6, 0.8); 64];
-    /// let mut out = [C32::default(); 64];
-    /// Scalar.costas(&mut st, &input, &mut out)?;
-    /// assert_ne!(st.phase(), 0);
-    /// st.reset();
-    /// assert_eq!(st, CostasState::new(CostasConstellation::Bpsk, 0.05, 0.7071, 0.05)?);
-    /// # Ok::<(), sdrk_core::Error>(())
-    /// ```
     pub fn reset(&mut self) {
         self.phase = 0;
         self.freq = 0.0;
@@ -554,40 +542,6 @@ pub(crate) fn qam_lock_metric(q: Qam, y: C32) -> Option<f32> {
 }
 
 /// Carrier recovery with a Costas loop, one sample per symbol.
-///
-/// ```
-/// use sdrk_core::{kernels::costas::{Costas, CostasConstellation, CostasState}, Scalar, C32};
-/// // QPSK symbols rotated by 30 degrees: the loop turns them back onto the diagonals.
-/// let (s, c) = (0.5f32, 0.75f32.sqrt());
-/// let input: Vec<C32> = (0..2000)
-///     .map(|k| {
-///         let p = [(1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0)][(k * 7 % 11) % 4];
-///         let (re, im) = (p.0 * 0.7071f32, p.1 * 0.7071f32);
-///         C32::new(re * c - im * s, re * s + im * c)
-///     })
-///     .collect();
-/// let mut st = CostasState::new(CostasConstellation::Qpsk, 0.02, 0.7071, 0.05)?;
-/// let mut out = vec![C32::default(); input.len()];
-/// Scalar.costas(&mut st, &input, &mut out)?;
-/// assert!(st.locked());
-/// let y = out[1999];
-/// assert!((y.re.abs() - 0.7071).abs() < 1e-3 && (y.im.abs() - 0.7071).abs() < 1e-3);
-///
-/// // 16-QAM turned by 0.3 rad: the decision-directed loop turns it back onto the grid.
-/// use sdrk_core::kernels::constellation::Qam;
-/// let (s, c) = (0.3f32.sin(), 0.3f32.cos());
-/// let input: Vec<C32> = (0u32..3000)
-///     .map(|k| Qam::Qam16.point(k.wrapping_mul(2_654_435_761) >> 28))
-///     .map(|p| C32::new(p.re * c - p.im * s, p.re * s + p.im * c))
-///     .collect();
-/// let mut st = CostasState::new(CostasConstellation::Qam16, 0.02, 0.7071, 0.05)?;
-/// let mut out = vec![C32::default(); input.len()];
-/// Scalar.costas(&mut st, &input, &mut out)?;
-/// assert!(st.locked());
-/// let (y, d) = (out[2999], Qam::Qam16.decide(out[2999]));
-/// assert!((y - d).norm_sqr() < 1e-6);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait Costas {
     /// Per symbol, in f32 without FMA, with `phi` the NCO phase before the symbol:
     ///

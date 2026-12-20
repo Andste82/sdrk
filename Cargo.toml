@@ -3,6 +3,7 @@ resolver = "3"
 members = [
     "crates/sdrk-io",
     "crates/sdrk-core",
+    "crates/sdrk-kernels-scalar",
     "crates/sdrk-kernels-simd",
     "crates/sdrk-kernels",
     "crates/sdrk-proto",

@@ -10,8 +10,9 @@
 #![allow(clippy::unwrap_used, clippy::panic, clippy::indexing_slicing)]
 
 use sdrk_core::kernels::scramble::Scramble;
-use sdrk_core::{C32, CQ15, ComplexSample, Reference, Scalar};
+use sdrk_core::{C32, CQ15, ComplexSample, Reference};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::ChunkPlan;
 use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 

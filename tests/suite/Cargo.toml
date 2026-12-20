@@ -18,6 +18,7 @@ sdrk-io-virtual = { path = "../../crates/sdrk-io-virtual" }
 sdrk-kernels = { path = "../../crates/sdrk-kernels" }
 sdrk-blocks = { path = "../../crates/sdrk-blocks" }
 sdrk-core = { path = "../../crates/sdrk-core", features = ["reference"] }
+sdrk-kernels-scalar = { path = "../../crates/sdrk-kernels-scalar" }
 sdrk-io = { path = "../../crates/sdrk-io" }
 num-complex.workspace = true
 libm.workspace = true

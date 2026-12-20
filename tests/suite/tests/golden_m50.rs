@@ -27,8 +27,9 @@
 use num_complex::Complex64;
 use sdrk_core::kernels::fft::{Fft, FftPlan};
 use sdrk_core::kernels::xcorr::{XcorrFft, XcorrFftState};
-use sdrk_core::{C32, Reference, Scalar};
+use sdrk_core::{C32, Reference};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_proto::prbs::{Poly, Prbs};
 use sdrk_testkit::ChunkPlan;
 use sdrk_testkit::golden::{self, Array, GoldenCase};

@@ -13,22 +13,6 @@
 //! interval), divided by the largest magnitude on that grid. [`RdsShape`] sums the pulses of the
 //! (at most four) bits that cover each output sample, with linear interpolation in the table.
 //! Bit `k` is centred at `t = k Tb`, the first bit at the first output sample.
-//!
-//! ```
-//! use sdrk_core::kernels::rds::{rds_pulse_table, RdsShape, RdsShapeState, RDS_TABLE_LEN};
-//! use sdrk_core::{Scalar, Rate};
-//! let mut table = [0.0f32; RDS_TABLE_LEN];
-//! rds_pulse_table(&mut table)?;
-//! let mut st = RdsShapeState::new(table, Rate::hz(192_000)?)?;
-//! // A steady stream of ones: the bits alternate in sign after the differential coding.
-//! let mut t = 0i8;
-//! let mut bits = || { t ^= 1; 2 * t - 1 };
-//! let mut out = [0.0f32; 1024];
-//! Scalar.rds_shape(&mut st, &mut bits, &mut out)?;
-//! assert!(out.iter().all(|y| y.abs() <= 2.0));
-//! assert_eq!(st.position(), 1024);
-//! # Ok::<(), sdrk_core::Error>(())
-//! ```
 
 use sdrk_io::Ratio;
 
@@ -195,19 +179,6 @@ impl<Tab: AsRef<[f32]>> RdsShapeState<Tab> {
     }
 
     /// Back to sample 0 with no bit fetched (the next call starts again with bit 0).
-    ///
-    /// ```
-    /// use sdrk_core::kernels::rds::{rds_pulse_table, RdsShape, RdsShapeState, RDS_TABLE_LEN};
-    /// use sdrk_core::{Scalar, Rate};
-    /// let mut table = [0.0f32; RDS_TABLE_LEN];
-    /// rds_pulse_table(&mut table)?;
-    /// let mut st = RdsShapeState::new(table, Rate::hz(48_000)?)?;
-    /// let mut out = [0.0f32; 100];
-    /// Scalar.rds_shape(&mut st, &mut || 1, &mut out)?;
-    /// st.reset();
-    /// assert_eq!((st.position(), st.next_bit()), (0, 0));
-    /// # Ok::<(), sdrk_core::Error>(())
-    /// ```
     pub fn reset(&mut self) {
         self.n = 0;
         self.fifo = [0.0; 4];
@@ -259,23 +230,6 @@ impl<Tab: AsRef<[f32]>> Timing for RdsShapeState<Tab> {
 }
 
 /// The RDS pulse shaper: bit amplitudes to the shaped biphase baseband.
-///
-/// ```
-/// use sdrk_core::kernels::rds::{rds_pulse_table, RdsShape, RdsShapeState, RDS_TABLE_LEN};
-/// use sdrk_core::{Scalar, Rate};
-/// let mut table = [0.0f32; RDS_TABLE_LEN];
-/// rds_pulse_table(&mut table)?;
-/// let mut st = RdsShapeState::new(table, Rate::hz(192_000)?)?;
-/// // Bit 0 alone (+1), all others 0: the output is the pulse from its centre on.
-/// let mut k = 0;
-/// let mut bits = || { k += 1; if k == 1 { 1 } else { 0 } };
-/// let mut out = [0.0f32; 400];
-/// Scalar.rds_shape(&mut st, &mut bits, &mut out)?;
-/// assert_eq!(out[0], 0.0);
-/// // Samples 1..40 lie in the second chip of the bit, which is negative.
-/// assert!(out[1..40].iter().all(|&y| y < 0.0));
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait RdsShape {
     /// Fills `output` with the next samples of the baseband. `bits` gives the amplitude of the
     /// next bit (normally `+-1`) and is called whenever a new bit enters the window: bit `k` as

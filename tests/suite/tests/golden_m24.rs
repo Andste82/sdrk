@@ -21,8 +21,9 @@
 
 use sdrk_core::kernels::stereo::{StereoMatrix, StereoPll, StereoPllState};
 use sdrk_core::tables::{COS_F32, COS_Q15};
-use sdrk_core::{C32, CQ15, Q15, Rate, RealSample, Reference, Scalar};
+use sdrk_core::{C32, CQ15, Q15, Rate, RealSample, Reference};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 use sha2::{Digest, Sha256};

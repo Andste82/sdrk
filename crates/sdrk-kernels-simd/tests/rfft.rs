@@ -6,7 +6,8 @@ mod common;
 
 use common::{Rng, snr_db};
 use sdrk_core::kernels::fft::{RealFft, RealFftPlan};
-use sdrk_core::{C32, Error, Scalar};
+use sdrk_core::{C32, Error};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 fn plan(n: usize) -> RealFftPlan<Vec<C32>, Vec<C32>> {

@@ -26,7 +26,8 @@ use sdrk_core::kernels::stereo::{
     StereoEncode, StereoEncodeRds, StereoEncodeRdsState, StereoEncodeState,
 };
 use sdrk_core::tables::{COS_F32, PHASE_UNIT_F32};
-use sdrk_core::{C32, Result, Scalar};
+use sdrk_core::{C32, Result};
+use sdrk_kernels_scalar::Scalar;
 
 use crate::Simd;
 use crate::level::dispatch_fn;

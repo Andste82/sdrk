@@ -48,7 +48,8 @@
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
 use sdrk_core::kernels::rds::{RDS_BIT_RATE_HZ, RDS_TABLE_LEN, RdsShape, RdsShapeState};
-use sdrk_core::{Error, Result, Scalar};
+use sdrk_core::{Error, Result};
+use sdrk_kernels_scalar::Scalar;
 
 use crate::Simd;
 use crate::level::dispatch_fn;

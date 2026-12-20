@@ -33,7 +33,8 @@ use sdrk_core::kernels::mix::Nco;
 use sdrk_core::kernels::noise_blank::{NoiseBlank, NoiseBlankState};
 use sdrk_core::kernels::rds::{RdsShape, RdsShapeState};
 use sdrk_core::kernels::xcorr::{XcorrFft, XcorrFftState};
-use sdrk_core::{C32, CQ15, Progress, Q15, Result, Scalar};
+use sdrk_core::{C32, CQ15, Progress, Q15, Result};
+use sdrk_kernels_scalar::Scalar;
 
 /// One probe per kernel and sample type: `$name(state, input, output)` calls
 /// `Scalar.$method`.

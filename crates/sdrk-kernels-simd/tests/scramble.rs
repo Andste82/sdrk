@@ -22,7 +22,8 @@ use std::path::PathBuf;
 
 use common::{Rng, chunks};
 use sdrk_core::kernels::scramble::{Scramble, phase_index, scramble_one_c32, split_index};
-use sdrk_core::{C32, CQ15, Error, Q15, Scalar};
+use sdrk_core::{C32, CQ15, Error, Q15};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 /// The seeds of the inputs (the golden seeds of M49 §4).

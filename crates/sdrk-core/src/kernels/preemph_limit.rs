@@ -331,16 +331,6 @@ impl<T: RealSample> PreemphLimitState<T> {
     /// otherwise `limit / envelope` computed from the stored values (the `f32` values widened, or
     /// `T_q30 / envelope` for `Q15`). The samples after a release can be scaled by a larger gain
     /// than a peak needs; the output clamp keeps them within the limit.
-    ///
-    /// ```
-    /// use sdrk_core::{kernels::preemph_limit::{PreemphLimit, PreemphLimitState}, Scalar, Rate};
-    /// let mut state = PreemphLimitState::<f32>::new([1.0, 0.0, 0.0], 0.5, 0.0, 0.2, Rate::hz(48_000)?)?;
-    /// let mut out = [0.0f32; 1];
-    /// Scalar.preemph_limit(&mut state, &[1.0], &mut out)?;
-    /// assert_eq!(out[0], 0.5);
-    /// assert_eq!(state.gain(), 0.5);
-    /// # Ok::<(), sdrk_core::Error>(())
-    /// ```
     pub fn gain(&self) -> f64 {
         if T::TYPE == SampleType::Q15 {
             if self.env_q > self.t_q30 {
@@ -406,19 +396,6 @@ impl<T: RealSample> Timing for PreemphLimitState<T> {
 }
 
 /// Pre-emphasis and peak limiter.
-///
-/// ```
-/// use sdrk_core::{kernels::preemph_limit::{PreemphLimit, PreemphLimitState}, Scalar, Rate};
-/// let mut state = PreemphLimitState::<f32>::new([1.0, 0.0, 0.0], 0.5, 0.02, 0.2, Rate::hz(48_000)?)?;
-/// let input = [0.25, -2.0, 0.25, 0.0];
-/// let mut output = [0.0f32; 4];
-/// Scalar.preemph_limit(&mut state, &input, &mut output)?;
-/// assert_eq!(output[0], 0.25);
-/// assert_eq!(output[1], -0.5);
-/// // The gain stays down for the hold time.
-/// assert_eq!(output[2], 0.0625);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait PreemphLimit<T: RealSample> {
     /// Pre-emphasizes `input` and limits the peaks, see the module documentation for the
     /// arithmetic. The lengths must be equal.
@@ -538,16 +515,6 @@ impl PreemphLimitStereoState {
 
     /// The current gain reduction of both channels for meters: `1.0` while the envelope is at or
     /// below the limit, otherwise `limit / envelope` from the stored `f32` values, widened.
-    ///
-    /// ```
-    /// use sdrk_core::{kernels::preemph_limit::{PreemphLimitStereo, PreemphLimitStereoState}, Scalar, Rate, C32};
-    /// let mut state = PreemphLimitStereoState::new([1.0, 0.0, 0.0], 0.5, 0.0, 0.2, Rate::hz(48_000)?)?;
-    /// let mut out = [C32::new(0.0, 0.0); 1];
-    /// Scalar.preemph_limit_stereo(&mut state, &[C32::new(1.0, 0.25)], &mut out)?;
-    /// assert_eq!(out[0], C32::new(0.5, 0.125));
-    /// assert_eq!(state.gain(), 0.5);
-    /// # Ok::<(), sdrk_core::Error>(())
-    /// ```
     pub fn gain(&self) -> f64 {
         if self.env > self.t {
             f64::from(self.t) / f64::from(self.env)
@@ -558,16 +525,6 @@ impl PreemphLimitStereoState {
 
     /// Sets the previous inputs and pre-emphasized values, the envelope and the hold counter
     /// back to zero (coefficients, limit and times are kept).
-    ///
-    /// ```
-    /// use sdrk_core::{kernels::preemph_limit::{PreemphLimitStereo, PreemphLimitStereoState}, Scalar, Rate, C32};
-    /// let mut state = PreemphLimitStereoState::new([1.0, 0.0, 0.0], 0.5, 0.0, 0.2, Rate::hz(48_000)?)?;
-    /// let mut out = [C32::new(0.0, 0.0); 1];
-    /// Scalar.preemph_limit_stereo(&mut state, &[C32::new(1.0, 1.0)], &mut out)?;
-    /// state.reset();
-    /// assert_eq!(state.gain(), 1.0);
-    /// # Ok::<(), sdrk_core::Error>(())
-    /// ```
     pub fn reset(&mut self) {
         self.x1 = C32::new(0.0, 0.0);
         self.v1 = C32::new(0.0, 0.0);
@@ -604,19 +561,6 @@ impl Timing for PreemphLimitStereoState {
 }
 
 /// Pre-emphasis and peak limiter for stereo audio with one gain for both channels.
-///
-/// ```
-/// use sdrk_core::{kernels::preemph_limit::{PreemphLimitStereo, PreemphLimitStereoState}, Scalar, Rate, C32};
-/// let mut state = PreemphLimitStereoState::new([1.0, 0.0, 0.0], 0.5, 0.02, 0.2, Rate::hz(48_000)?)?;
-/// let input = [C32::new(0.25, 0.25), C32::new(-2.0, 0.5), C32::new(0.25, 0.0)];
-/// let mut output = [C32::new(0.0, 0.0); 3];
-/// Scalar.preemph_limit_stereo(&mut state, &input, &mut output)?;
-/// assert_eq!(output[0], C32::new(0.25, 0.25));
-/// // The loud left channel lowers the right channel by the same factor 1/4.
-/// assert_eq!(output[1], C32::new(-0.5, 0.125));
-/// assert_eq!(output[2], C32::new(0.0625, 0.0));
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait PreemphLimitStereo {
     /// Pre-emphasizes both channels of `input` (`re` left, `im` right) and limits the peaks
     /// with one gain for both. The lengths must be equal, otherwise `LengthMismatch` and nothing

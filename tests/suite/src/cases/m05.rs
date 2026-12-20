@@ -8,9 +8,10 @@ use sdrk_core::kernels::convert::{Convert, ConvertReal};
 use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::num::q15_from_f64;
-use sdrk_core::{C32, CQ15, ComplexSample, Progress, Q15, Rate, Reference, Sample, Scalar, Timing};
+use sdrk_core::{C32, CQ15, ComplexSample, Progress, Q15, Rate, Reference, Sample, Timing};
 use sdrk_io::{Layout, SampleFormat, formats};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 
 use sdrk_testkit::arena::Arena;
 use sdrk_testkit::encode::{decode_reference, encode};

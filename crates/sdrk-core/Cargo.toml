@@ -1,6 +1,6 @@
 [package]
 name = "sdrk-core"
-description = "SDRk core: sample types, kernel traits, reference and scalar kernels (heap-free)."
+description = "SDRk core: sample types, kernel traits, kernel states and the reference kernels (heap-free)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

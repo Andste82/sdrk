@@ -18,7 +18,8 @@ mod common;
 
 use common::{Rng, c32_noise};
 use sdrk_core::kernels::channelize::{Channelize, ChannelizeState, history_len};
-use sdrk_core::{C32, Error, Reference, Scalar};
+use sdrk_core::{C32, Error, Reference};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 /// The seed of the signals and taps of these tests.

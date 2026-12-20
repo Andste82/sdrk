@@ -18,6 +18,8 @@ pub enum Layer {
     Io,
     /// `core`: `sdrk-core`.
     Core,
+    /// `kernels-scalar`: `sdrk-kernels-scalar`, the scalar code, the base below the SIMD paths.
+    KernelsScalar,
     /// `kernels-simd`: `sdrk-kernels-simd`, the SIMD paths.
     KernelsSimd,
     /// `kernels`: `sdrk-kernels`, the choice of path per kernel.
@@ -48,9 +50,10 @@ pub enum Layer {
 
 impl Layer {
     /// Every layer, in the order of the table.
-    pub const ALL: [Layer; 12] = [
+    pub const ALL: [Layer; 13] = [
         Layer::Io,
         Layer::Core,
+        Layer::KernelsScalar,
         Layer::KernelsSimd,
         Layer::Kernels,
         Layer::Proto,
@@ -69,6 +72,7 @@ impl Layer {
         match self {
             Layer::Io => "io",
             Layer::Core => "core",
+            Layer::KernelsScalar => "kernels-scalar",
             Layer::KernelsSimd => "kernels-simd",
             Layer::Kernels => "kernels",
             Layer::Proto => "proto",
@@ -92,12 +96,15 @@ impl Layer {
     /// (dev-dependencies are free). `App` may use anything.
     #[must_use]
     pub fn allowed(self) -> &'static [Layer] {
-        use Layer::{Blocks, Core, Io, IoVirtual, Kernels, KernelsSimd, Proto, Testkit};
+        use Layer::{
+            Blocks, Core, Io, IoVirtual, Kernels, KernelsScalar, KernelsSimd, Proto, Testkit,
+        };
         match self {
             Layer::Io => &[],
             Layer::Core | Layer::Proto | Layer::IoImpl => &[Io],
-            Layer::KernelsSimd => &[Io, Core],
-            Layer::Kernels => &[Io, Core, KernelsSimd],
+            Layer::KernelsScalar => &[Io, Core],
+            Layer::KernelsSimd => &[Io, Core, KernelsScalar],
+            Layer::Kernels => &[Io, Core, KernelsScalar, KernelsSimd],
             Layer::Blocks => &[Io, Core, KernelsSimd, Kernels, Proto],
             Layer::Pipeline => &[Io, Core, KernelsSimd, Kernels, Proto, Blocks],
             Layer::Testkit => &[Io, Core, Proto],
@@ -105,6 +112,7 @@ impl Layer {
             Layer::Suite => &[
                 Io,
                 Core,
+                KernelsScalar,
                 KernelsSimd,
                 Kernels,
                 Proto,
@@ -123,6 +131,7 @@ impl Layer {
             self,
             Layer::Io
                 | Layer::Core
+                | Layer::KernelsScalar
                 | Layer::KernelsSimd
                 | Layer::Kernels
                 | Layer::Proto
@@ -135,13 +144,14 @@ impl Layer {
 
     /// Policy for `std` inside `#[cfg(feature = "std")]` items of this layer. The core may link
     /// `std` like a backend: the `std` feature of `sdrk-core` takes the square roots from
-    /// `f32::sqrt` / `f64::sqrt`, which need no `std::` path. That is the only use (D67): the
-    /// stricter `scan_core_std` rejects every other one in the core layer.
+    /// `f32::sqrt` / `f64::sqrt`, which need no `std::` path. That is the only use (D67, rule
+    /// 26): the stricter `scan_core_std` rejects every other one in the core layer and in
+    /// `kernels-scalar`, whose feature `std` only forwards to `sdrk-core/std`.
     #[must_use]
     pub fn std_policy(self) -> StdPolicy {
         match self {
             Layer::Testkit | Layer::IoVirtual | Layer::Suite => StdPolicy::Full,
-            Layer::Core | Layer::KernelsSimd => StdPolicy::ArchOnly,
+            Layer::Core | Layer::KernelsScalar | Layer::KernelsSimd => StdPolicy::ArchOnly,
             _ => StdPolicy::Forbidden,
         }
     }
@@ -409,7 +419,7 @@ pub fn check_heap(root: &Path) -> anyhow::Result<Vec<Finding>> {
             .join("src");
         if src.is_dir() {
             findings.extend(scan_crate(&src, Scan::Heap(m.layer.std_policy()))?);
-            if m.layer == Layer::Core {
+            if matches!(m.layer, Layer::Core | Layer::KernelsScalar) {
                 findings.extend(scan_core_std_crate(
                     &src,
                     m.package.name.as_str() == "sdrk-core",
@@ -576,6 +586,7 @@ mod tests {
         assert_eq!(Layer::IoVirtual.std_policy(), StdPolicy::Full);
         assert_eq!(Layer::Suite.std_policy(), StdPolicy::Full);
         assert_eq!(Layer::Core.std_policy(), StdPolicy::ArchOnly);
+        assert_eq!(Layer::KernelsScalar.std_policy(), StdPolicy::ArchOnly);
         assert_eq!(Layer::KernelsSimd.std_policy(), StdPolicy::ArchOnly);
         assert_eq!(Layer::Io.std_policy(), StdPolicy::Forbidden);
         assert_eq!(Layer::Kernels.std_policy(), StdPolicy::Forbidden);
@@ -590,6 +601,15 @@ mod tests {
         assert!(!Layer::KernelsSimd.may_depend_on(Layer::KernelsSimd));
         assert!(Layer::Kernels.may_depend_on(Layer::KernelsSimd));
         assert!(!Layer::KernelsSimd.may_depend_on(Layer::Kernels));
+        // `kernels-scalar`: the base below the SIMD paths, on the core only.
+        assert!(Layer::KernelsScalar.may_depend_on(Layer::Core));
+        assert!(Layer::KernelsScalar.may_depend_on(Layer::Io));
+        assert!(Layer::KernelsSimd.may_depend_on(Layer::KernelsScalar));
+        assert!(Layer::Kernels.may_depend_on(Layer::KernelsScalar));
+        assert!(!Layer::Core.may_depend_on(Layer::KernelsScalar));
+        assert!(!Layer::KernelsScalar.may_depend_on(Layer::KernelsScalar));
+        assert!(!Layer::KernelsScalar.may_depend_on(Layer::KernelsSimd));
+        assert!(!Layer::KernelsScalar.may_depend_on(Layer::Kernels));
         assert!(Layer::Pipeline.may_depend_on(Layer::Blocks));
         assert!(!Layer::Pipeline.may_depend_on(Layer::IoImpl));
         assert!(Layer::IoImpl.may_depend_on(Layer::Io));
@@ -609,6 +629,7 @@ mod tests {
             assert!(Layer::Testkit.may_depend_on(lower), "{lower:?}");
         }
         for upper in [
+            Layer::KernelsScalar,
             Layer::KernelsSimd,
             Layer::Kernels,
             Layer::Blocks,
@@ -631,6 +652,7 @@ mod tests {
         for below in [
             Layer::Io,
             Layer::Core,
+            Layer::KernelsScalar,
             Layer::KernelsSimd,
             Layer::Kernels,
             Layer::Proto,
@@ -648,6 +670,7 @@ mod tests {
         assert!(Layer::Proto.may_depend_on(Layer::Io));
         for lower in [
             Layer::Core,
+            Layer::KernelsScalar,
             Layer::KernelsSimd,
             Layer::Kernels,
             Layer::Proto,
@@ -663,7 +686,13 @@ mod tests {
         ] {
             assert!(upper.may_depend_on(Layer::Proto), "{upper:?}");
         }
-        for below in [Layer::Io, Layer::Core, Layer::KernelsSimd, Layer::Kernels] {
+        for below in [
+            Layer::Io,
+            Layer::Core,
+            Layer::KernelsScalar,
+            Layer::KernelsSimd,
+            Layer::Kernels,
+        ] {
             assert!(!below.may_depend_on(Layer::Proto), "{below:?}");
         }
     }

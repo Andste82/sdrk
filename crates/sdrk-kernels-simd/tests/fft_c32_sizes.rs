@@ -13,8 +13,9 @@
 mod common;
 
 use common::{Rng, c32_noise, db, powers_exact, snr_db_exact as snr_db};
+use sdrk_core::C32;
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
-use sdrk_core::{C32, Scalar};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 /// The sizes of the plans: every power of two from 16 to 65 536.

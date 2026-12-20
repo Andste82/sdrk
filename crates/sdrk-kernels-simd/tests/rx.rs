@@ -12,7 +12,8 @@ mod common;
 use common::{LENGTHS, Rng, c32_noise, chunks, cq15_noise};
 use sdrk_core::kernels::demod::{QuadDemod, QuadDemodState};
 use sdrk_core::kernels::spectrum::MagSq;
-use sdrk_core::{C32, CQ15, Q15, Scalar};
+use sdrk_core::{C32, CQ15, Q15};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 #[test]

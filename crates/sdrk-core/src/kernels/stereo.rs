@@ -412,19 +412,6 @@ impl<T: RealSample> Timing for StereoPllState<T> {
 }
 
 /// Pilot phase-locked loop and 38 kHz demodulation.
-///
-/// ```
-/// use sdrk_core::{kernels::stereo::{StereoPll, StereoPllState}, Scalar, Rate, C32};
-/// let mut st = StereoPllState::<f32>::new(19_000.0, 20.0, 0.1, Rate::hz(480_000)?)?;
-/// let mpx = [0.5_f32; 64];
-/// let pilot = [0.0_f32; 64];
-/// let mut out = [C32::new(9.0, 9.0); 64];
-/// Scalar.stereo_pll(&mut st, &mpx, &pilot, &mut out)?;
-/// // no pilot: not stereo, the difference channel is zero
-/// assert_eq!(out[63], C32::new(0.5, 0.0));
-/// assert!(!st.is_stereo());
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait StereoPll<T: RealSample> {
     /// `mpx` is the multiplex signal, `pilot` the same signal through the pilot band-pass;
     /// `output[n] = (mpx[n], mpx[n] sin(2 theta))` while the loop is in the stereo state and
@@ -449,15 +436,6 @@ pub trait StereoPll<T: RealSample> {
 }
 
 /// Sum and difference to left and right.
-///
-/// ```
-/// use sdrk_core::{kernels::stereo::StereoMatrix, Scalar, C32};
-/// let input = [C32::new(0.5, 0.125)];
-/// let mut output = [C32::new(0.0, 0.0)];
-/// Scalar.stereo_matrix(&input, &mut output)?;
-/// assert_eq!(output[0], C32::new(0.75, 0.25));
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait StereoMatrix<T: ComplexSample> {
     /// `input`: `re` = S (sum), `im` = D (difference after demodulation); `output`: `re` =
     /// S + 2D (left), `im` = S - 2D (right). Stateless; equal lengths, otherwise
@@ -607,17 +585,6 @@ impl Timing for StereoEncodeState {
 }
 
 /// Stereo encoder: stereo audio (`re` left, `im` right) to the FM multiplex signal.
-///
-/// ```
-/// use sdrk_core::{kernels::stereo::{StereoEncode, StereoEncodeState}, Scalar, Rate, C32};
-/// let mut st = StereoEncodeState::new(19_000.0, 0.9, 0.0, Rate::hz(192_000)?)?;
-/// // Mono audio (L = R) without pilot is the sum signal alone.
-/// let input = [C32::new(0.5, 0.5); 8];
-/// let mut out = [0.0f32; 8];
-/// Scalar.stereo_encode(&mut st, &input, &mut out)?;
-/// assert!(out.iter().all(|&y| y == 0.45));
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait StereoEncode {
     /// Per sample (f32, no FMA), with `phi` the pilot phase before the sample:
     /// `s1 = sin(phi)` and `s2 = sin(2 phi)`, the sines of the `C32` oscillator of `oscillate`
@@ -752,23 +719,6 @@ impl Timing for StereoEncodeRdsState {
 }
 
 /// Stereo encoder with RDS: stereo audio and the RDS baseband to the FM multiplex signal.
-///
-/// ```
-/// use sdrk_core::kernels::stereo::{StereoEncode, StereoEncodeRds, StereoEncodeRdsState};
-/// use sdrk_core::{Scalar, Rate, C32};
-/// let mut st = StereoEncodeRdsState::new(19_000.0, 0.87, 0.09, 0.0, Rate::hz(192_000)?)?;
-/// let input = [C32::new(0.5, -0.25); 64];
-/// let rds = [1.0f32; 64];
-/// let mut out = [0.0f32; 64];
-/// Scalar.stereo_encode_rds(&mut st, &input, &rds, &mut out)?;
-/// // With the RDS level 0 the output is that of `stereo_encode`.
-/// let mut plain = *st.encoder();
-/// plain.reset();
-/// let mut want = [0.0f32; 64];
-/// Scalar.stereo_encode(&mut plain, &input, &mut want)?;
-/// assert_eq!(out, want);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait StereoEncodeRds {
     /// The multiplex of [`StereoEncode::stereo_encode`] plus the RDS subcarrier, added last:
     /// `mpx = stereo_encode + (rds_level b) s3` with `b = rds[n]` and `s3 = sin(3 phi)` from

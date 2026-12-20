@@ -9,7 +9,8 @@ mod common;
 
 use common::{Rng, c32_noise, cq15_noise};
 use sdrk_core::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
-use sdrk_core::{C32, CQ15, Error, Q15, Scalar};
+use sdrk_core::{C32, CQ15, Error, Q15};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::{Simd, level_name};
 
 const MAX_LEN: usize = 300;
@@ -377,7 +378,8 @@ fn unequal_lengths_are_errors_and_change_nothing() {
 
 mod oscillate {
     use sdrk_core::kernels::mix::{Nco, Oscillate};
-    use sdrk_core::{C32, CQ15, Error, Scalar};
+    use sdrk_core::{C32, CQ15, Error};
+    use sdrk_kernels_scalar::Scalar;
     use sdrk_kernels_simd::Simd;
 
     const INCS: [u32; 6] = [

@@ -442,20 +442,6 @@ impl<W: AsRef<[C32]> + AsMut<[C32]>, H: AsRef<[C32]> + AsMut<[C32]>> EqualizeSta
     /// Returns to the state after construction: the start weights, a zero history, the start
     /// mode with the symbol counter at 0, `mse` at 1 and the tracker at phase and frequency 0
     /// (the parameters and step sizes are kept).
-    ///
-    /// ```
-    /// use sdrk_core::{kernels::equalize::{EqConstellation, EqMode, EqParams, Equalize,
-    ///     EqualizeState}, Scalar, C32};
-    /// let p = EqParams { constellation: EqConstellation::Bpsk, cma_symbols: 4, ..EqParams::default() };
-    /// let mut st = EqualizeState::new([C32::default(); 3], [C32::default(); 3], p)?;
-    /// let mut out = [C32::default(); 8];
-    /// Scalar.equalize(&mut st, &[C32::new(0.5, 0.0); 8], &mut out)?;
-    /// assert_eq!(st.mode(), EqMode::Decision);
-    /// st.reset();
-    /// assert_eq!((st.mode(), st.mse(), st.weights()[1]), (EqMode::Cma, 1.0, C32::new(1.0, 0.0)));
-    /// assert_eq!((st.phase(), st.frequency()), (0, 0.0));
-    /// # Ok::<(), sdrk_core::Error>(())
-    /// ```
     pub fn reset(&mut self) {
         let taps = self.taps();
         start_weights(self.weights.as_mut(), taps);
@@ -803,19 +789,6 @@ fn step<K: Decide>(
 /// the filter part `y = Σ w[i] x[i]` over the joint vector of forward history and fed-back
 /// decisions is computed by `dot` (any implementation of [`DotComplex`] `C32`, all of them
 /// bit-identical). `Scalar` runs it with `Scalar`; the SIMD backend has a loop of its own (O8).
-///
-/// ```
-/// use sdrk_core::{kernels::equalize::{equalize_with, EqParams, EqualizeState}, Scalar, C32};
-/// let p = EqParams { cma_symbols: 0, mu_dd: 1e-5, phase_bw: 0.0, ..EqParams::default() };
-/// let mut st = EqualizeState::new([C32::default(); 3], [C32::default(); 3], p)?;
-/// let mut out = [C32::default(); 3];
-/// let x = C32::new(0.5, 0.5);
-/// equalize_with(&Scalar, &mut st, &[x; 3], &mut out)?;
-/// // The centre tap delays by one symbol.
-/// assert_eq!(out[0], C32::new(0.0, 0.0));
-/// assert!((out[1] - x).norm_sqr() < 1e-6);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub fn equalize_with<D, W, H>(
     dot: &D,
     s: &mut EqualizeState<W, H>,
@@ -1709,29 +1682,6 @@ fn step_mma<K: Decide>(
 }
 
 /// Adaptive equalizer on one sample per symbol (`C32`).
-///
-/// ```
-/// use sdrk_core::{kernels::equalize::{EqMode, EqParams, Equalize, EqualizeState}, Scalar, C32};
-/// // QPSK through the channel 1 + 0.4 z^-1, turned by 0.5 rad: CMA, then decisions with the
-/// // phase tracker, remove the echo and the phase.
-/// let h = core::f32::consts::FRAC_1_SQRT_2;
-/// let sym: Vec<C32> = (0u32..6000)
-///     .map(|k| {
-///         let b = k.wrapping_mul(2_654_435_761) >> 30;
-///         C32::new(if b & 1 == 0 { h } else { -h }, if b & 2 == 0 { h } else { -h })
-///     })
-///     .collect();
-/// let turn = C32::new(0.5f32.cos(), 0.5f32.sin());
-/// let input: Vec<C32> = (0..sym.len())
-///     .map(|k| (if k == 0 { sym[0] } else { sym[k] + sym[k - 1] * 0.4 }) * turn)
-///     .collect();
-/// let mut st = EqualizeState::new([C32::default(); 11], [C32::default(); 11], EqParams::default())?;
-/// let mut out = vec![C32::default(); input.len()];
-/// Scalar.equalize(&mut st, &input, &mut out)?;
-/// assert_eq!(st.mode(), EqMode::Decision);
-/// assert!(st.mse() < 1e-3);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait Equalize {
     /// Per symbol `x`, in f32 without FMA, with `N` forward and `M` feedback taps and the joint
     /// vector `h` (the forward history `h[0..N]`, then the fed-back decisions `h[N..N + M]`):

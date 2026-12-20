@@ -165,18 +165,6 @@ impl<W: AsRef<[f32]> + AsMut<[f32]>, X: AsRef<[f32]> + AsMut<[f32]>> Timing
 }
 
 /// Automatic notch (`f32` audio).
-///
-/// ```
-/// use sdrk_core::{kernels::auto_notch::{AutoNotch, AutoNotchState}, Scalar};
-/// let mut state = AutoNotchState::new([0.0f32; 32], [0.0f32; 40], 8, 0.05)?;
-/// let input: Vec<f32> =
-///     (0..8000).map(|n| 0.5 * libm::sinf(2.0 * core::f32::consts::PI * 0.125 * n as f32)).collect();
-/// let mut output = vec![0.0f32; 8000];
-/// Scalar.auto_notch(&mut state, &input, &mut output)?;
-/// // After the adaptation the tone is gone.
-/// assert!(output[7000..].iter().all(|y| y.abs() < 0.01));
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait AutoNotch {
     /// Per sample `x[n]`: the reference vector `u = (x[n - Δ], ..., x[n - Δ - L + 1])` (zero
     /// before the first sample), the prediction `y = Σ w[i] u[i]` and the power

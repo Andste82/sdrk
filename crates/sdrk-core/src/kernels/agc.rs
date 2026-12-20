@@ -463,21 +463,6 @@ impl AgcState<C32> {
     /// input sample (IEEE operations, the square root correctly rounded, so a vector computes
     /// the same values). With `y = gains[i] * x` as the output this gives the values of
     /// `Scalar` bit for bit. The lengths must be equal.
-    ///
-    /// ```
-    /// use sdrk_core::{kernels::agc::{Agc, AgcState}, Scalar, Rate, C32};
-    /// let rate = Rate::hz(48_000)?;
-    /// let mut a = AgcState::<C32>::new(0.5, 0.001, 0.01, -20.0, 60.0, 0.0, rate)?;
-    /// let mut b = a;
-    /// let x = [C32::new(0.3, 0.4), C32::new(0.0, 0.0), C32::new(-1.2, 0.5)];
-    /// let mut y = [C32::default(); 3];
-    /// Scalar.agc(&mut a, &x, &mut y)?;
-    /// let mut gains = [0.0; 3];
-    /// b.gains(&[0.5, 0.0, 1.3], &mut gains)?;
-    /// assert_eq!(a, b);
-    /// assert_eq!(y[2], x[2] * gains[2]);
-    /// # Ok::<(), sdrk_core::Error>(())
-    /// ```
     pub fn gains(&mut self, mag: &[f32], gains: &mut [f32]) -> Result<()> {
         self.gains_with(mag, gains, false, true, min_f32, max_f32)
     }
@@ -586,18 +571,6 @@ run_gains!(run_gains8, 8, 0 1 2 3 4 5 6 7);
 run_gains!(run_gains4, 4, 0 1 2 3);
 
 /// Automatic gain control.
-///
-/// ```
-/// use sdrk_core::{kernels::agc::{Agc, AgcState}, Scalar, Rate, C32};
-/// let mut state = AgcState::<C32>::new(0.5, 0.001, 0.01, -20.0, 60.0, 0.0, Rate::hz(48_000)?)?;
-/// let input = [C32::new(0.01, 0.0); 4800];
-/// let mut output = [C32::default(); 4800];
-/// Scalar.agc(&mut state, &input, &mut output)?;
-/// // A weak signal is amplified towards the reference amplitude.
-/// assert!(output[4799].re > 0.4);
-/// assert!(state.gain_db() > 30.0);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait Agc<T: ComplexSample> {
     /// Per sample: write `y = g * x`, measure `m = |y|`, then update the gain with the
     /// error `e = reference - m` (`u = m / reference`) and clamp it to the gain limits:

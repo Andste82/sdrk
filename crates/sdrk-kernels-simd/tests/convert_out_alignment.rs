@@ -7,9 +7,10 @@
 mod common;
 
 use common::Rng;
+use sdrk_core::C32;
 use sdrk_core::kernels::convert::ConvertOut;
-use sdrk_core::{C32, Scalar};
 use sdrk_io::formats;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 #[test]

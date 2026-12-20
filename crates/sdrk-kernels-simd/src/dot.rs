@@ -17,7 +17,8 @@
 use fearless_simd::{Simd as SimdToken, f32x4, f32x8, f32x16, prelude::*};
 use sdrk_core::kernels::dot::{Dot, DotReal};
 use sdrk_core::num::Acc64;
-use sdrk_core::{C32, CQ15, Q15, Result, Scalar};
+use sdrk_core::{C32, CQ15, Q15, Result};
+use sdrk_kernels_scalar::Scalar;
 
 use crate::Simd;
 use crate::level::dispatch_fn;

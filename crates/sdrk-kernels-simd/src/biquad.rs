@@ -4333,7 +4333,8 @@ mod tests {
 
     use core::arch::x86_64::{__m128i, __m256i};
     use sdrk_core::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadState};
-    use sdrk_core::{CQ15, Q15, Scalar};
+    use sdrk_core::{CQ15, Q15};
+    use sdrk_kernels_scalar::Scalar;
 
     use super::int;
 

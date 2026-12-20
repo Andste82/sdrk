@@ -8,8 +8,9 @@ use core::f64::consts::PI;
 
 use num_complex::Complex64;
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, FftScale, RealFft, RealFftPlan, Scaling};
-use sdrk_core::{C32, CQ15, ComplexSample, Error, Q15, Reference, Scalar};
+use sdrk_core::{C32, CQ15, ComplexSample, Error, Q15, Reference};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::arena::Arena;
 use sdrk_testkit::failure::Failure;
 use sdrk_testkit::rng::Pcg32;

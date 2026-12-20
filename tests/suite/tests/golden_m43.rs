@@ -33,8 +33,9 @@ use sdrk_core::kernels::dot::{DOT_COMPLEX_PARTIALS, DotComplex};
 use sdrk_core::kernels::equalize::{
     EqBlind, EqConstellation, EqMode, EqParams, Equalize, EqualizeState,
 };
-use sdrk_core::{C32, Reference, Scalar};
+use sdrk_core::{C32, Reference};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 

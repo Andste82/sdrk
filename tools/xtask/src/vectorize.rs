@@ -2,27 +2,28 @@
 //!
 //! The scalar code of every kernel is one portable implementation that a compiler should
 //! vectorise where the kernel is not a recursion (docs/milestones/O6b-portable-scalar.md). This
-//! command asks LLVM: it compiles `sdrk-core` and the instantiations of its generic scalar
+//! command asks LLVM: it compiles `sdrk-kernels-scalar`, `sdrk-core` (whose public part the
+//! scalar calls, for example `update_history`) and the instantiations of the generic scalar
 //! kernels (`benches/vecprobe`) for the levels `avx2`, `neon` and `simd128` (the target and the
 //! flags of the level's measurement build, [`crate::bench::PLANS`]) with the optimisation remarks
 //! of the loop vectorizer and the SLP vectorizer, written as YAML (`-Z remark-dir`, which needs
-//! `RUSTC_BOOTSTRAP=1`; the flags change no code), and with the LLVM IR of both crates
+//! `RUSTC_BOOTSTRAP=1`; the flags change no code), and with the LLVM IR of the three crates
 //! (`--emit=llvm-ir`), whose calls give the functions a kernel reaches.
 //!
 //! A kernel is a scalar implementation: a method of `Scalar` for one sample type (`fir C32`),
-//! keyed by the method and the type. Its loops are the loops of every function of `sdrk-core`
-//! (or of the probe) that its method reaches through calls in the IR; functions of `core`,
-//! `alloc` and `std` are not its code. Per loop the report gives whether it was vectorised, the
-//! vectorization factor and the interleave count, or the reasons LLVM gives why not; per kernel
-//! also the number of SLP-vectorised trees. The status of a kernel: `vectorised` (at least one
+//! keyed by the method and the type. Its loops are the loops of every function of
+//! `sdrk-kernels-scalar` and `sdrk-core` (or of the probe) that its method reaches through calls
+//! in the IR; functions of `core`, `alloc` and `std` are not its code. Per loop the report gives
+//! whether it was vectorised, the vectorization factor and the interleave count, or the reasons
+//! LLVM gives why not; per kernel also the number of SLP-vectorised trees. The status of a kernel: `vectorised` (at least one
 //! loop that carries work, that is outside the copy of the filter history,
 //! [`HOUSEKEEPING`], and no remainder loop), `slp` (no such loop, but SLP trees), `scalar`
 //! (neither).
 //!
 //! Every loop is reported apart (O6d, D3481). The loop vectorizer's remarks of one loop end with
 //! its verdict (`remark_loops`); their location is the innermost frame, often the `next` of an
-//! iterator in `core`, the same for the block loop of a block form (`scalar/block.rs`) and its
-//! remainder loop. The IR tells them apart: the debug locations of its branches carry the frames
+//! iterator in `core`, the same for the block loop of a block form (`block.rs` of
+//! `sdrk-kernels-scalar`) and its remainder loop. The IR tells them apart: the debug locations of its branches carry the frames
 //! the code was inlined through, and the blocks of a vector body are named `vector.body`
 //! ([`ir_loops`]). A vectorised loop takes the frames of a vector body at its location, a loop
 //! that is not the frames of the other branches there (`attribute`). A loop whose innermost own
@@ -333,7 +334,7 @@ fn sample_type(t: &str) -> Option<&'static str> {
 }
 
 /// The kernel key of a demangled function: `vecprobe::fir__C32` is `fir C32`, and
-/// `<sdrk_core::scalar::Scalar as sdrk_core::kernels::filter::Fir<num_complex::Complex<f32>>>::fir`
+/// `<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::filter::Fir<num_complex::Complex<f32>>>::fir`
 /// (with or without generic arguments of the method) is `fir C32` too; `None` for every other
 /// function.
 #[must_use]
@@ -341,7 +342,7 @@ pub fn kernel_key(demangled: &str) -> Option<String> {
     if let Some(name) = demangled.strip_prefix("vecprobe::") {
         return Some(name.replace("__", " "));
     }
-    let rest = demangled.strip_prefix("<sdrk_core::scalar::Scalar as ")?;
+    let rest = demangled.strip_prefix("<sdrk_kernels_scalar::Scalar as ")?;
     // The trait path ends at the `>::` that closes the qualified path.
     let close = matching_close(rest)?;
     let trait_path = &rest[..close];
@@ -378,12 +379,28 @@ fn matching_close(s: &str) -> Option<usize> {
     None
 }
 
-/// Whether a demangled function is code of `sdrk-core` or of the probe (not of `core`, `alloc`
-/// or `std`).
+/// Whether a demangled function is code of `sdrk-kernels-scalar`, `sdrk-core` or the probe (not
+/// of `core`, `alloc` or `std`).
 fn own_code(demangled: &str) -> bool {
     let head = demangled.trim_start_matches('<');
-    head.starts_with("sdrk_core::") || head.starts_with("vecprobe::")
+    OWN_CRATES
+        .iter()
+        .any(|c| head.starts_with(&format!("{c}::")))
 }
+
+/// The crates of the report, as their names appear in symbols and in the files of the remarks
+/// and the IR.
+const OWN_CRATES: [&str; 3] = ["sdrk_kernels_scalar", "sdrk_core", "vecprobe"];
+
+/// The source folders of [`OWN_CRATES`], relative to the work tree.
+const OWN_DIRS: [&str; 3] = [
+    "crates/sdrk-kernels-scalar/",
+    "crates/sdrk-core/",
+    "benches/vecprobe/",
+];
+
+/// The file of the block forms: a loop whose innermost own frame is in it is a block loop.
+const BLOCK_FILE: &str = "crates/sdrk-kernels-scalar/src/block.rs";
 
 /// The functions whose loops do no work per sample: the copy of the last inputs into the history
 /// of a filter (once per call, of the length of the filter). A vectorised loop there does not
@@ -412,7 +429,8 @@ pub struct Loop {
     /// The number of the loop among the loops of its function at the same location (1, 2, ...),
     /// in the order of the remarks.
     pub index: u32,
-    /// The frames of `sdrk-core` and of the probe that the loop was inlined through, innermost
+    /// The frames of `sdrk-kernels-scalar`, `sdrk-core` and the probe that the loop was inlined
+    /// through, innermost
     /// first (from the debug locations of the IR, [`ir_loops`]); empty where the IR does not
     /// tell (D3481).
     pub source: Vec<(String, u32, u32)>,
@@ -437,11 +455,7 @@ impl Loop {
     fn role(&self) -> &'static str {
         if self.remainder {
             "remainder"
-        } else if self
-            .source
-            .first()
-            .is_some_and(|(f, _, _)| f.ends_with("scalar/block.rs"))
-        {
+        } else if self.source.first().is_some_and(|(f, _, _)| f == BLOCK_FILE) {
             "block"
         } else {
             "loop"
@@ -522,7 +536,7 @@ impl KernelReport {
 
 /// The path of a source file relative to the work tree or the toolchain.
 fn short_path(file: &str) -> String {
-    for marker in ["/library/", "crates/sdrk-core/", "benches/vecprobe/"] {
+    for marker in std::iter::once("/library/").chain(OWN_DIRS) {
         if let Some(i) = file.find(marker) {
             let tail = &file[i + marker.len()..];
             return if marker == "/library/" {
@@ -674,9 +688,9 @@ pub fn ir_loops(ir: &str) -> BTreeMap<String, Vec<IrBranch>> {
     out
 }
 
-/// Whether a frame is code of `sdrk-core` or of the probe.
+/// Whether a frame is code of `sdrk-kernels-scalar`, `sdrk-core` or the probe.
 fn own_frame(f: &Frame) -> bool {
-    f.0.starts_with("crates/sdrk-core/") || f.0.starts_with("benches/vecprobe/")
+    OWN_DIRS.iter().any(|d| f.0.starts_with(d))
 }
 
 /// Whether a line of source is the head of a remainder loop of a block form: a `for` over the
@@ -921,8 +935,8 @@ pub fn kernels(
     out
 }
 
-/// Builds `sdrk-core` and the probe for `level` with the remarks and the IR, and returns the
-/// kernels' reports.
+/// Builds `sdrk-kernels-scalar`, `sdrk-core` and the probe for `level` with the remarks and the
+/// IR, and returns the kernels' reports.
 #[allow(
     clippy::large_stack_frames,
     clippy::too_many_lines,
@@ -970,12 +984,14 @@ fn build_level(
                 cmd.args(["--target", t]);
             }
         };
-        // The remarks are written only when a crate compiles: both crates are compiled anew.
+        // The remarks are written only when a crate compiles: the three crates are compiled anew.
         let mut clean = Command::new(&cargo);
         clean
             .args([
                 "clean",
                 "--release",
+                "-p",
+                "sdrk-kernels-scalar",
                 "-p",
                 "sdrk-core",
                 "-p",
@@ -1028,7 +1044,7 @@ fn build_level(
             .stdout(log_file.try_clone()?)
             .stderr(log_file);
         println!(
-            "==> {level}: building sdrk-core and benches/vecprobe with the remarks (log {})",
+            "==> {level}: building sdrk-kernels-scalar, sdrk-core and benches/vecprobe with the remarks (log {})",
             log.display()
         );
         let status = cmd.status().context("cannot run cargo build")?;
@@ -1046,7 +1062,9 @@ fn build_level(
             .file_name()
             .and_then(|n| n.to_str())
             .unwrap_or_default();
-        if (name.starts_with("sdrk_core.") || name.starts_with("vecprobe."))
+        if OWN_CRATES
+            .iter()
+            .any(|c| name.starts_with(&format!("{c}.")))
             && name.ends_with(".opt.yaml")
         {
             remarks.extend(parse_remarks(&std::fs::read_to_string(&path)?));
@@ -1054,7 +1072,7 @@ fn build_level(
     }
     let mut graph = BTreeMap::new();
     let mut branches = BTreeMap::new();
-    for krate in ["sdrk_core", "vecprobe"] {
+    for krate in OWN_CRATES {
         let ir = newest(&profile_dir, &format!("{krate}-"), ".ll").with_context(|| {
             // The end of the build log, so that a CI run shows why the build left no IR.
             let text = std::fs::read_to_string(&log).unwrap_or_default();
@@ -1360,7 +1378,7 @@ pub fn report_json(report: &BTreeMap<String, BTreeMap<String, KernelReport>>) ->
         levels.insert(level.clone(), Value::Object(m));
     }
     json!({
-        "description": "The vectorisation report of the scalar kernels (cargo xtask vectorize, O6b, D3402; per loop since O6d, D3481): per level and kernel the loops of its functions in sdrk-core, each loop apart (index: its number among the loops of its function at the same location of LLVM's remarks; source: the frames of sdrk-core it was inlined through, innermost first, from the debug locations of the IR, empty where the IR does not tell; role: block, remainder (the samples after the last whole block, which does not make a kernel vectorised) or loop), vectorised (width, interleave count) or not (LLVM's reasons), and the SLP-vectorised trees.",
+        "description": "The vectorisation report of the scalar kernels (cargo xtask vectorize, O6b, D3402; per loop since O6d, D3481): per level and kernel the loops of its functions in sdrk-kernels-scalar and sdrk-core, each loop apart (index: its number among the loops of its function at the same location of LLVM's remarks; source: the frames of sdrk-kernels-scalar and sdrk-core it was inlined through, innermost first, from the debug locations of the IR, empty where the IR does not tell; role: block, remainder (the samples after the last whole block, which does not make a kernel vectorised) or loop), vectorised (width, interleave count) or not (LLVM's reasons), and the SLP-vectorised trees.",
         "levels": Value::Object(levels),
     })
 }
@@ -1498,19 +1516,21 @@ Args:
             Some("equalize")
         );
         assert_eq!(
-            kernel_key("<sdrk_core::scalar::Scalar as sdrk_core::kernels::filter::Fir<num_complex::Complex<f32>>>::fir::<alloc::vec::Vec<f32>, alloc::vec::Vec<num_complex::Complex<f32>>>").as_deref(),
+            kernel_key("<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::filter::Fir<num_complex::Complex<f32>>>::fir::<alloc::vec::Vec<f32>, alloc::vec::Vec<num_complex::Complex<f32>>>").as_deref(),
             Some("fir C32")
         );
         assert_eq!(
-            kernel_key("<sdrk_core::scalar::Scalar as sdrk_core::kernels::costas::Costas>::costas")
-                .as_deref(),
+            kernel_key(
+                "<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::costas::Costas>::costas"
+            )
+            .as_deref(),
             Some("costas")
         );
         assert_eq!(
-            kernel_key("<sdrk_core::scalar::Scalar as sdrk_core::kernels::spectrum::PowerDb<sdrk_core::types::Q15>>::power_db").as_deref(),
+            kernel_key("<sdrk_kernels_scalar::Scalar as sdrk_core::kernels::spectrum::PowerDb<sdrk_core::types::Q15>>::power_db").as_deref(),
             Some("power_db Q15")
         );
-        assert_eq!(kernel_key("sdrk_core::scalar::fft::bfp_shift"), None);
+        assert_eq!(kernel_key("sdrk_kernels_scalar::fft::bfp_shift"), None);
         assert_eq!(kernel_key("core::ptr::drop_in_place::<x>"), None);
     }
 
@@ -1637,7 +1657,7 @@ Args:
 Pass:            loop-vectorize
 Name:            InterleavingNotBeneficial
 DebugLoc:        { File: '/t/library/core/src/iter/adapters/zip.rs', Line: 300, Column: 12 }
-Function:        _RNvCs1_9sdrk_core3add
+Function:        _RNvCs1_19sdrk_kernels_scalar3add
 Args:
   - String:          the cost-model indicates that interleaving is not beneficial
 ...
@@ -1645,7 +1665,7 @@ Args:
 Pass:            loop-vectorize
 Name:            Vectorized
 DebugLoc:        { File: '/t/library/core/src/iter/adapters/zip.rs', Line: 300, Column: 12 }
-Function:        _RNvCs1_9sdrk_core3add
+Function:        _RNvCs1_19sdrk_kernels_scalar3add
 Args:
   - String:          'vectorized loop (vectorization width: '
   - VectorizationFactor: '8'
@@ -1656,7 +1676,7 @@ Args:
 Pass:            loop-vectorize
 Name:            VectorizationNotBeneficial
 DebugLoc:        { File: '/t/library/core/src/iter/adapters/zip.rs', Line: 300, Column: 12 }
-Function:        _RNvCs1_9sdrk_core3add
+Function:        _RNvCs1_19sdrk_kernels_scalar3add
 Args:
   - String:          the cost-model indicates that vectorization is not beneficial
 ...
@@ -1664,7 +1684,7 @@ Args:
 Pass:            loop-vectorize
 Name:            InterleavingNotBeneficial
 DebugLoc:        { File: '/t/library/core/src/iter/adapters/zip.rs', Line: 300, Column: 12 }
-Function:        _RNvCs1_9sdrk_core3add
+Function:        _RNvCs1_19sdrk_kernels_scalar3add
 Args:
   - String:          the cost-model indicates that interleaving is not beneficial
 ...
@@ -1676,7 +1696,7 @@ Args:
     fn two_loops_ir(swap: bool) -> String {
         let (v, s) = if swap { ("21", "11") } else { ("11", "21") };
         format!(
-            "define void @_RNvCs1_9sdrk_core3add(ptr %a) !dbg !5 {{
+            "define void @_RNvCs1_19sdrk_kernels_scalar3add(ptr %a) !dbg !5 {{
 start:
   br label %vector.body, !dbg !{v}
 vector.body:                                      ; preds = %vector.body, %start
@@ -1688,8 +1708,8 @@ end:
   ret void
 }}
 !1 = !DIFile(filename: \"/t/library/core/src/iter/adapters/zip.rs\", directory: \"\")
-!2 = !DIFile(filename: \"src/scalar/block.rs\", directory: \"/w/crates/sdrk-core\")
-!3 = !DIFile(filename: \"src/scalar/math.rs\", directory: \"/w/crates/sdrk-core\")
+!2 = !DIFile(filename: \"src/block.rs\", directory: \"/w/crates/sdrk-kernels-scalar\")
+!3 = !DIFile(filename: \"src/math.rs\", directory: \"/w/crates/sdrk-kernels-scalar\")
 !4 = distinct !DISubprogram(name: \"next<a, b>\", scope: !9, file: !1, line: 290)
 !5 = distinct !DISubprogram(name: \"add\", scope: !9, file: !3, line: 40)
 !6 = distinct !DISubprogram(name: \"zip<x>\", scope: !9, file: !2, line: 40)
@@ -1724,14 +1744,14 @@ end:
     #[test]
     fn the_ir_gives_each_branch_its_frames_and_marks_the_vector_bodies() {
         let b = ir_loops(&two_loops_ir(false));
-        let b = &b["_RNvCs1_9sdrk_core3add"];
+        let b = &b["_RNvCs1_19sdrk_kernels_scalar3add"];
         assert_eq!(b.len(), 3);
         assert_eq!(
             b[1].frames,
             vec![
                 ("library/core/src/iter/adapters/zip.rs".into(), 300, 12),
-                ("crates/sdrk-core/src/scalar/block.rs".into(), 54, 24),
-                ("crates/sdrk-core/src/scalar/math.rs".into(), 51, 9),
+                ("crates/sdrk-kernels-scalar/src/block.rs".into(), 54, 24),
+                ("crates/sdrk-kernels-scalar/src/math.rs".into(), 51, 9),
             ]
         );
         assert!(b[1].vector_body);
@@ -1742,9 +1762,9 @@ end:
         let ir = two_loops_ir(false)
             .replace("vector.body:   ", "vector.body.1:   ")
             .replace("label %vector.body,", "label %end,");
-        assert!(ir_loops(&ir)["_RNvCs1_9sdrk_core3add"][1].vector_body);
+        assert!(ir_loops(&ir)["_RNvCs1_19sdrk_kernels_scalar3add"][1].vector_body);
         let ir = two_loops_ir(false).replace("vector.body", "bb7");
-        assert!(!ir_loops(&ir)["_RNvCs1_9sdrk_core3add"][1].vector_body);
+        assert!(!ir_loops(&ir)["_RNvCs1_19sdrk_kernels_scalar3add"][1].vector_body);
     }
 
     #[test]
@@ -1767,17 +1787,20 @@ end:
     #[test]
     fn a_block_loop_and_its_remainder_loop_are_reported_apart() {
         let remarks = parse_remarks(TWO_LOOPS);
-        let graph = BTreeMap::from([("_RNvCs1_9sdrk_core3add".to_string(), BTreeSet::new())]);
+        let graph = BTreeMap::from([(
+            "_RNvCs1_19sdrk_kernels_scalar3add".to_string(),
+            BTreeSet::new(),
+        )]);
         // A kernel key for the function: the probe's name.
         let graph: BTreeMap<String, BTreeSet<String>> = graph
             .into_iter()
             .chain([(
                 "_RNvCs1_8vecprobe8add__C32".to_string(),
-                BTreeSet::from(["_RNvCs1_9sdrk_core3add".to_string()]),
+                BTreeSet::from(["_RNvCs1_19sdrk_kernels_scalar3add".to_string()]),
             )])
             .collect();
         let source = |file: &str, line: u32| {
-            (file == "crates/sdrk-core/src/scalar/block.rs").then(|| {
+            (file == "crates/sdrk-kernels-scalar/src/block.rs").then(|| {
                 if line == 59 {
                     "    for ((o, &x), &y) in out_tail.iter_mut().zip(a_tail).zip(b_tail) {"
                 } else {

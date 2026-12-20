@@ -12,18 +12,6 @@ use crate::error::{Error, Result};
 use crate::types::{C32, CQ15, ComplexSample, RealSample};
 
 /// Decodes complex samples from raw bytes (layout `Interleaved` or `Planar`).
-///
-/// ```
-/// use sdrk_core::{kernels::convert::Convert, Scalar, CQ15, Q15};
-/// use sdrk_io::formats;
-///
-/// // One CU8 sample: I = 255, Q = 0 (zero is at 127.5).
-/// let mut out = [CQ15::default()];
-/// let n = Scalar.convert(&formats::CU8, &[255, 0], &mut out)?;
-/// assert_eq!(n, 1);
-/// assert_eq!(out[0], CQ15 { re: Q15(32640), im: Q15(-32640) });
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait Convert<T: ComplexSample> {
     /// Decode whole samples from `input` (layout Interleaved or Planar) into `output`.
     /// Returns the number of samples written.
@@ -36,16 +24,6 @@ pub trait Convert<T: ComplexSample> {
 }
 
 /// Decodes real samples from raw bytes (layout `Real`).
-///
-/// ```
-/// use sdrk_core::{kernels::convert::ConvertReal, Scalar, Q15};
-/// use sdrk_io::formats;
-///
-/// let mut out = [Q15(0); 2];
-/// let n = Scalar.convert_real(&formats::RS16, &[0x00, 0x40, 0x00, 0xC0], &mut out)?;
-/// assert_eq!((n, out), (2, [Q15(16384), Q15(-16384)]));
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait ConvertReal<T: RealSample> {
     /// Same as [`Convert::convert`] for `Layout::Real`.
     fn convert_real(&self, format: &SampleFormat, input: &[u8], output: &mut [T]) -> Result<usize>;
@@ -114,6 +92,7 @@ pub fn view_c32<'a>(format: &SampleFormat, bytes: &'a [u8]) -> Option<&'a [C32]>
 ///
 /// Order: wrong layout, `Bits1`, partial samples, output size. Public for kernel
 /// implementations in backend crates.
+#[inline]
 pub fn plan(
     format: &SampleFormat,
     input_len: usize,
@@ -144,17 +123,6 @@ pub fn plan(
 }
 
 /// Encodes complex samples into raw bytes of a device format (the inverse of [`Convert`]).
-///
-/// ```
-/// use sdrk_core::{kernels::convert::ConvertOut, Scalar, C32};
-/// use sdrk_io::formats;
-///
-/// // Zero is at 127.5 for `U8`: 0.0 rounds to the even neighbour 128, -1.0 gives 0.
-/// let mut bytes = [0u8; 2];
-/// let n = Scalar.convert_out(&formats::CU8, &[C32::new(0.0, -1.0)], &mut bytes)?;
-/// assert_eq!((n, bytes), (2, [128, 0]));
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait ConvertOut<T: ComplexSample> {
     /// Encode `input` into the raw bytes of `format` (layout Interleaved or Planar) and return
     /// the number of bytes written.
@@ -172,16 +140,6 @@ pub trait ConvertOut<T: ComplexSample> {
 }
 
 /// Encodes real samples into raw bytes (layout `Real`).
-///
-/// ```
-/// use sdrk_core::{kernels::convert::ConvertOutReal, Scalar, Q15};
-/// use sdrk_io::formats;
-///
-/// let mut bytes = [0u8; 4];
-/// let n = Scalar.convert_out_real(&formats::RS16, &[Q15(16384), Q15(-16384)], &mut bytes)?;
-/// assert_eq!((n, bytes), (4, [0x00, 0x40, 0x00, 0xC0]));
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait ConvertOutReal<T: RealSample> {
     /// Same as [`ConvertOut::convert_out`] for `Layout::Real`.
     fn convert_out_real(
@@ -196,6 +154,7 @@ pub trait ConvertOutReal<T: RealSample> {
 ///
 /// Order: wrong layout, `Bits1`, incomplete packing group, output size. Public for kernel
 /// implementations in backend crates.
+#[inline]
 pub fn plan_out(
     format: &SampleFormat,
     samples: usize,

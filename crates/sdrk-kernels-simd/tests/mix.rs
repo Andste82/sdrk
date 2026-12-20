@@ -12,7 +12,8 @@ mod common;
 use common::{LENGTHS, Rng, bits, c32_noise, chunks, cq15_noise, snr_db};
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::kernels::modulate::{FmMod, FmModState};
-use sdrk_core::{C32, CQ15, Q15, Rate, Reference, Scalar};
+use sdrk_core::{C32, CQ15, Q15, Rate, Reference};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 #[test]

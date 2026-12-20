@@ -24,7 +24,8 @@ mod common;
 
 use common::{Rng, c32_noise, cq, cq15_noise};
 use sdrk_core::kernels::biquad::{Biquad, BiquadReal, BiquadRealState, BiquadState};
-use sdrk_core::{C32, CQ15, Q15, Scalar};
+use sdrk_core::{C32, CQ15, Q15};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 const MAX_LEN: usize = 300;

@@ -602,7 +602,8 @@ mod tests {
     use fearless_simd::Simd as SimdToken;
 
     use sdrk_core::kernels::demod::{QuadDemod, QuadDemodState};
-    use sdrk_core::{CQ15, Q15, Scalar};
+    use sdrk_core::{CQ15, Q15};
+    use sdrk_kernels_scalar::Scalar;
 
     use super::{discriminate_generic, discriminate_vectors, has_fma};
     use crate::Simd;

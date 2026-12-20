@@ -12,7 +12,8 @@ mod common;
 
 use common::{Rng, c32_noise, cq15_noise};
 use sdrk_core::kernels::dot::{Dot, DotReal};
-use sdrk_core::{C32, CQ15, Error, Q15, Scalar};
+use sdrk_core::{C32, CQ15, Error, Q15};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 /// Every length up to this one is tested, then [`LONG`].

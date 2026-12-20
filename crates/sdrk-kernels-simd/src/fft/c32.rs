@@ -2174,8 +2174,9 @@ mod tests {
 
     use std::vec::Vec;
 
+    use sdrk_core::C32;
     use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
-    use sdrk_core::{C32, Scalar};
+    use sdrk_kernels_scalar::Scalar;
 
     use super::{ROOTS_16, fft_c32_of};
     use crate::level::dispatch;

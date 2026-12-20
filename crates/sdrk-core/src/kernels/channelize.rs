@@ -71,29 +71,6 @@ fn check_channels(channels: usize) -> Result<()> {
 /// the current hop; it is written in place and moved to its start only when it is full, so a
 /// longer history moves less often (`2 N` moves `N - D` samples every `(N + D) / D` hops; the
 /// values do not depend on its length).
-///
-/// ```
-/// use sdrk_core::kernels::channelize::{Channelize, ChannelizeState};
-/// use sdrk_core::{C32, Scalar};
-/// // 4 channels with 4 taps per branch: a prototype of 16 taps (here a plain average).
-/// let mut state =
-///     ChannelizeState::<C32, _, _, _>::new([1.0f32 / 16.0; 16], 4, [C32::default(); 32], [C32::default(); 2])?;
-/// // A tone exactly on channel 1 (fs / 4).
-/// let input: Vec<C32> = (0..64)
-///     .map(|n| {
-///         let p = core::f32::consts::FRAC_PI_2 * (n % 4) as f32;
-///         C32::new(p.cos(), p.sin())
-///     })
-///     .collect();
-/// let mut output = vec![C32::default(); 4 * 32];
-/// let p = Scalar.channelize(&mut state, &input, &mut output)?;
-/// assert_eq!((p.consumed, p.produced), (64, 128)); // 32 steps of 4 channels
-/// let last = &output[124..128];
-/// assert!(last[0].norm_sqr() < 1e-12 && last[2].norm_sqr() < 1e-12 && last[3].norm_sqr() < 1e-12);
-/// // The averaging prototype has gain 1 at DC; the mixer of channel 1 removes the tone.
-/// assert!((last[1].norm_sqr() - 1.0).abs() < 1e-5);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 #[derive(Debug, Clone)]
 pub struct ChannelizeState<T, Taps, Hist, Tw>
 where

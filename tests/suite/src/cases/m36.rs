@@ -26,8 +26,9 @@ use sdrk_core::kernels::preemph_limit::{
     PreemphLimit, PreemphLimitState, PreemphLimitStereo, PreemphLimitStereoState,
 };
 use sdrk_core::kernels::stereo::{StereoEncode, StereoEncodeState};
-use sdrk_core::{C32, Reference, Scalar};
+use sdrk_core::{C32, Reference};
 use sdrk_kernels::{Rate, Sdrk};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::arena::Arena;
 use sdrk_testkit::failure::Failure;
 use sdrk_testkit::invariance::ChunkPlan;

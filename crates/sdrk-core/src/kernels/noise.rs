@@ -16,24 +16,6 @@
 //! `-Φ⁻¹(q)`, and `|z| ≤ 830729 · 2^-17 = 6.337959` sigma: the two-sided mass beyond it is
 //! 2.33e-10 and the tail probabilities `P(Z > t)` are exact only to about 1.2e-10. The noise is
 //! therefore **not for BER or false-alarm studies below about 1e-8**.
-//!
-//! ```
-//! use sdrk_core::kernels::noise::{normal_q17, GaussNoise, GaussNoiseState};
-//! use sdrk_core::Scalar;
-//!
-//! // The largest magnitude: draw 0 (and its mirror 0x8000_0000) maps to the first knot.
-//! assert_eq!(normal_q17(0), 830_729);
-//! assert_eq!(normal_q17(0x8000_0000), -830_729);
-//! let zmax = 830_729.0 * (-17.0f64).exp2();
-//! assert!((zmax - 6.337_959).abs() < 1e-6);
-//!
-//! // So no output exceeds 6.338 sigma.
-//! let mut state = GaussNoiseState::new(1, 1, 0.5)?;
-//! let mut out = [0.0f32; 4096];
-//! Scalar.gauss_noise(&mut state, &mut out)?;
-//! assert!(out.iter().all(|x| x.abs() <= 0.5 * 6.338));
-//! # Ok::<(), sdrk_core::Error>(())
-//! ```
 
 use sdrk_io::Ratio;
 
@@ -182,6 +164,7 @@ impl Pcg32 {
     /// assert_eq!(*rb, start);
     /// # Ok::<(), sdrk_core::Error>(())
     /// ```
+    #[inline]
     pub fn advance(&mut self, delta: u64) {
         let (mult, plus) = self.jump(delta);
         self.state = mult.wrapping_mul(self.state).wrapping_add(plus);
@@ -457,21 +440,6 @@ impl GaussScale {
 ///
 /// This noise and the testkit's channel model `Awgn` are different sequences with the same
 /// statistics.
-///
-/// ```
-/// use sdrk_core::{kernels::noise::{GaussNoise, GaussNoiseState}, Scalar, C32};
-/// let mut state = GaussNoiseState::new(680, 1, 0.5)?;
-/// let mut whole = [C32::default(); 8];
-/// Scalar.gauss_noise(&mut state, &mut whole)?;
-/// assert_eq!(state.index(), 8);
-///
-/// // Random access: sample 5 on its own.
-/// state.seek(5);
-/// let mut one = [C32::default(); 1];
-/// Scalar.gauss_noise(&mut state, &mut one)?;
-/// assert_eq!(one[0], whole[5]);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct GaussNoiseState {
     /// The generator. While `ty` is `None` it stands at draw 0 of `new(seed, stream)` and
@@ -591,17 +559,6 @@ impl GaussNoiseState {
     /// clears the sample type. The next call advances the generator by `index` times its draws
     /// per sample (2 for complex, 1 for real samples, wrapping at the period 2^64) in
     /// `O(log index)` steps before it generates.
-    ///
-    /// ```
-    /// use sdrk_core::{kernels::noise::{GaussNoise, GaussNoiseState}, Scalar};
-    /// let mut state = GaussNoiseState::new(7, 3, 1.0)?;
-    /// state.seek(1 << 40);
-    /// assert_eq!(state.index(), 1 << 40);
-    /// let mut out = [0.0f32; 4];
-    /// Scalar.gauss_noise(&mut state, &mut out)?;
-    /// assert_eq!(state.index(), (1 << 40) + 4);
-    /// # Ok::<(), sdrk_core::Error>(())
-    /// ```
     pub fn seek(&mut self, index: u64) {
         self.rng = Pcg32::new(self.seed, self.stream);
         self.index = index;
@@ -632,6 +589,7 @@ impl GaussNoiseState {
     /// assert_eq!(state.index(), 2);
     /// # Ok::<(), sdrk_core::Error>(())
     /// ```
+    #[inline]
     pub fn begin(
         &mut self,
         ty: SampleType,
@@ -686,17 +644,6 @@ impl Timing for GaussNoiseState {
 /// values clip; `sigma` 0.6: 9.56e-2). `sigma_e = 0` gives `+0.0` (or 0) in every sample and
 /// still advances the generator. An empty output changes nothing. A call with another sample
 /// type than the previous one is `InvalidState`, and nothing changes.
-///
-/// ```
-/// use sdrk_core::{kernels::noise::{GaussNoise, GaussNoiseState}, Scalar, Q15};
-/// let mut state = GaussNoiseState::new(684, 3, 0.6)?;
-/// let mut out = [Q15(0); 256];
-/// Scalar.gauss_noise(&mut state, &mut out)?;
-/// assert!(out.iter().any(|q| *q == Q15::MAX || *q == Q15::MIN)); // sigma 0.6 clips
-/// // The type is fixed now.
-/// assert!(Scalar.gauss_noise(&mut state, &mut [0.0f32; 4]).is_err());
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait GaussNoise<T: Sample> {
     /// Writes the next `output.len()` samples of the sequence and advances the state.
     fn gauss_noise(&self, state: &mut GaussNoiseState, output: &mut [T]) -> Result<()>;

@@ -13,18 +13,6 @@ const TWO_POW_32: f64 = 4_294_967_296.0;
 ///
 /// `k = deviation_hz / sample_rate * 2^32`, so an input of amplitude 1.0 advances the phase
 /// by `deviation_hz / sample_rate` turns per sample.
-///
-/// ```
-/// use sdrk_core::{kernels::modulate::{FmMod, FmModState}, Scalar, Rate, C32};
-/// // Deviation of a quarter of the sample rate: an input of 1.0 turns 90 degrees per sample.
-/// let mut state = FmModState::new(250.0, Rate::hz(1000)?)?;
-/// let mut output = [C32::default(); 2];
-/// Scalar.fm_mod(&mut state, &[1.0f32, 1.0], &mut output)?;
-/// assert!((output[0].im - 1.0).abs() < 1e-6);
-/// assert!((output[1].re + 1.0).abs() < 1e-6);
-/// assert_eq!(state.phase(), 1 << 31);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FmModState {
     phase: u32,
@@ -106,22 +94,6 @@ pub trait FmMod<T: ComplexSample> {
 /// `carrier` and `depth` must lie in `0 ..= 1` (NaN and the infinities are outside), else
 /// `InvalidParameter`; unequal lengths give `LengthMismatch`. The parameters are checked
 /// first, and nothing is written on an error. Stateless, ratio 1, delay 0, bit-exact class.
-///
-/// ```
-/// use sdrk_core::{kernels::modulate::AmMod, Scalar, C32, CQ15, Q15};
-/// let mut out = [C32::default(); 3];
-/// Scalar.am_mod(0.5, 0.8, &[1.0, -1.0, f32::NAN], &mut out)?;
-/// assert_eq!(out[0], C32::new(0.5 * (1.0 + 0.8), 0.0));
-/// assert_eq!(out[1], C32::new(0.5 * (1.0 - 0.8), 0.0));
-/// assert_eq!(out[2], C32::new(0.5, 0.0)); // NaN counts as 0: the bare carrier
-///
-/// let mut out = [CQ15::default(); 2];
-/// Scalar.am_mod(1.0, 1.0, &[Q15::MIN, Q15::MAX], &mut out)?;
-/// assert_eq!(out[0].re, Q15(1)); // the envelope touches 0 up to one LSB
-/// assert_eq!(out[1].re, Q15::MAX); // saturated
-/// assert!(Scalar.am_mod(1.5, 0.8, &[Q15(0)], &mut out[..1]).is_err());
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait AmMod<T: ComplexSample> {
     /// `out[n] = (c·(1 + m·x[n]), 0)` with `x` clamped to `[−1, 1]`.
     fn am_mod(&self, carrier: f32, depth: f32, input: &[T::Real], output: &mut [T]) -> Result<()>;
@@ -129,6 +101,7 @@ pub trait AmMod<T: ComplexSample> {
 
 /// `Ok` when `carrier` and `depth` both lie in `0 ..= 1`, else `InvalidParameter`. Public for
 /// kernel implementations in backend crates.
+#[inline]
 pub fn check_am_params(carrier: f32, depth: f32) -> Result<()> {
     if !(0.0..=1.0).contains(&carrier) {
         return Err(Error::InvalidParameter("carrier must be 0 to 1"));

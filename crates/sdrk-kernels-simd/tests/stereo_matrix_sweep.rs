@@ -11,7 +11,8 @@
 )]
 
 use sdrk_core::kernels::stereo::StereoMatrix;
-use sdrk_core::{CQ15, Q15, Scalar};
+use sdrk_core::{CQ15, Q15};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 fn rule(s: i16, d: i16) -> (i16, i16) {

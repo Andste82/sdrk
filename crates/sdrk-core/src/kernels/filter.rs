@@ -86,16 +86,6 @@ impl<T: ComplexSample, Taps: AsRef<[T::Real]>, Hist: AsRef<[T]> + AsMut<[T]>> Ti
 }
 
 /// Complex FIR filter with real taps.
-///
-/// ```
-/// use sdrk_core::{kernels::filter::{Fir, FirState}, Scalar, C32};
-/// let mut state = FirState::<C32, _, _>::new([0.5f32, 0.5], [C32::default(); 1])?;
-/// let input = [C32::new(2.0, 0.0), C32::new(4.0, 2.0)];
-/// let mut output = [C32::default(); 2];
-/// Scalar.fir(&mut state, &input, &mut output)?;
-/// assert_eq!(output, [C32::new(1.0, 0.0), C32::new(3.0, 1.0)]);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait Fir<T: ComplexSample> {
     /// `y[n] = Σ_{k=0}^{N−1} h[k] · x[n−k]`, where `x[n−k]` for `n−k < 0` comes from the history.
     /// The lengths must be equal. After the call the history holds the last `N−1` samples of

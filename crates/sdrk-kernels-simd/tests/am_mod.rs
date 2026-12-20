@@ -8,7 +8,8 @@ mod common;
 
 use common::{LENGTHS, Rng};
 use sdrk_core::kernels::modulate::AmMod;
-use sdrk_core::{C32, CQ15, Q15, Scalar};
+use sdrk_core::{C32, CQ15, Q15};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 const OFFSETS: [usize; 4] = [0, 1, 2, 3];

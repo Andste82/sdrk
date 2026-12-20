@@ -116,18 +116,6 @@ impl Timing for Nco {
 }
 
 /// Multiplies a complex signal by `e^{j·phase}` of an oscillator (frequency shift).
-///
-/// ```
-/// use sdrk_core::{kernels::mix::{Nco, Rotate}, Scalar, C32};
-/// // A quarter turn per sample: 1 -> 1, j, -1, -j (up to table rounding).
-/// let mut nco = Nco::from_increment(1 << 30);
-/// let input = [C32::new(1.0, 0.0); 4];
-/// let mut output = [C32::default(); 4];
-/// Scalar.rotate(&mut nco, &input, &mut output)?;
-/// assert!((output[1].im - 1.0).abs() < 1e-6);
-/// assert!((output[2].re + 1.0).abs() < 1e-6);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait Rotate<T: ComplexSample> {
     /// `output[n] = input[n] · e^{j·2π·phase_n / 2^32}`; `phase_{n+1} = phase_n + inc` (wrapping).
     /// Positive frequency moves the spectrum up; to bring a signal at +f to 0 Hz use −f.
@@ -140,18 +128,6 @@ pub trait Rotate<T: ComplexSample> {
 /// The phase model and the oscillator are those of [`Rotate`]. With `harmonic` 1 the output is
 /// what `rotate` makes of the constant input `(1, 0)` (`C32` bit for bit), so the oscillator and
 /// the mixer agree.
-///
-/// ```
-/// use sdrk_core::{kernels::mix::{Nco, Oscillate}, Scalar, C32};
-/// // A quarter turn per sample: 1, j, -1, -j (up to table rounding).
-/// let mut nco = Nco::from_increment(1 << 30);
-/// let mut out = [C32::default(); 4];
-/// Scalar.oscillate(&mut nco, 1, &mut out)?;
-/// assert!((out[1].im - 1.0).abs() < 1e-6);
-/// assert!((out[2].re + 1.0).abs() < 1e-6);
-/// assert!(Scalar.oscillate(&mut nco, 0, &mut out).is_err());
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait Oscillate<T: ComplexSample> {
     /// `out[n] = exp(j·2π·(k·phase_n)/2^32)` with `phase_n` the oscillator phase before sample
     /// `n` and `k = harmonic` (the product is a wrapping `u32` multiply). The oscillator
@@ -162,6 +138,7 @@ pub trait Oscillate<T: ComplexSample> {
 
 /// `Ok` for a harmonic of 1 … 8, else `InvalidParameter`. Public for kernel implementations in
 /// backend crates.
+#[inline]
 pub fn check_harmonic(harmonic: u32) -> Result<()> {
     if (1..=8).contains(&harmonic) {
         Ok(())

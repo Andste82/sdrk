@@ -10,8 +10,9 @@ mod common;
 
 use common::{Rng, bits};
 use sdrk_core::kernels::convert::{Convert, ConvertReal};
-use sdrk_core::{C32, CQ15, Q15, Scalar};
+use sdrk_core::{C32, CQ15, Q15};
 use sdrk_io::{Align, Container, Endian, Layout, SampleFormat, formats};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 /// Bytes before the converted input, so that its start takes every alignment that matters.

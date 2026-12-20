@@ -16,10 +16,11 @@
 mod common;
 
 use common::{Rng, bits, c32_noise, chunks, snr_db, taps_f32};
+use sdrk_core::C32;
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate, Resample, ResampleState};
 use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::kernels::interp::{FirInterpState, FirInterpolate};
-use sdrk_core::{C32, Scalar};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 /// Tap counts with every remainder modulo 2, 4, 8 and 16 complex lanes, around the tap block of

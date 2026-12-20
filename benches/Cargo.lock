@@ -246,7 +246,19 @@ version = "0.1.0"
 dependencies = [
  "sdrk-core",
  "sdrk-io",
+ "sdrk-kernels-scalar",
  "sdrk-kernels-simd",
+]
+
+[[package]]
+name = "sdrk-kernels-scalar"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "libm",
+ "num-complex",
+ "sdrk-core",
+ "sdrk-io",
 ]
 
 [[package]]
@@ -258,6 +270,7 @@ dependencies = [
  "libm",
  "sdrk-core",
  "sdrk-io",
+ "sdrk-kernels-scalar",
 ]
 
 [[package]]
@@ -355,6 +368,7 @@ name = "vecprobe"
 version = "0.0.0"
 dependencies = [
  "sdrk-core",
+ "sdrk-kernels-scalar",
 ]
 
 [[package]]

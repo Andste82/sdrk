@@ -122,32 +122,11 @@ fn kept(v: f32) -> f32 {
     }
     #[cfg(target_arch = "aarch64")]
     {
-        kept_asm::keep(v)
+        crate::aarch64::agc::keep(v)
     }
     #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
     {
         v
-    }
-}
-
-#[cfg(target_arch = "aarch64")]
-#[allow(unsafe_code)]
-mod kept_asm {
-    use core::arch::asm;
-
-    /// `v` through an empty `asm!` block in a `v` register.
-    #[inline(always)]
-    pub(super) fn keep(v: f32) -> f32 {
-        let mut r = v;
-        // SAFETY: an empty block: no instruction, no memory, stack or flags.
-        unsafe {
-            asm!(
-                "/* {r:s} */",
-                r = inout(vreg) r,
-                options(nomem, nostack, preserves_flags)
-            );
-        };
-        r
     }
 }
 

@@ -26,8 +26,8 @@
 //! level, at AVX2 and AVX-512), `irfft` is the scalar's code
 //! (`sdrk_core::kernels::fft::irfft_with`) compiled at the dispatched level (see `real`).
 
-mod c32;
+pub(crate) mod c32;
 
 pub(crate) use c32::{forward_at, inverse_at};
-mod q15;
-mod real;
+pub(crate) mod q15;
+pub(crate) mod real;

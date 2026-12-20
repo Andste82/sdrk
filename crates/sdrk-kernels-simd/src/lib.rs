@@ -50,35 +50,11 @@
     clippy::undocumented_unsafe_blocks
 )]
 
-mod agc;
-mod am_mod;
-mod biquad;
-mod channelize;
-mod convert;
-mod convert_out;
-mod demod;
-mod dot;
-mod encode;
-mod equalize;
-mod fft;
-mod fir;
-mod halfband;
+mod generic;
 mod level;
-mod math;
-mod mix;
-mod modulate;
-mod noise;
-mod qam;
-mod rds;
-mod recursion;
-mod scale;
-mod scramble;
-pub mod sign;
-mod spectrum;
-mod stereo;
-mod table;
 mod util;
-pub mod xcorr;
+
+pub use generic::{sign, xcorr};
 
 /// The SIMD implementation of the accelerated kernels.
 ///

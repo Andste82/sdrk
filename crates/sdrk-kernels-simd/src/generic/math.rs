@@ -64,9 +64,9 @@ use sdrk_core::{C32, CQ15, Q15, Result};
 use sdrk_kernels_scalar::Scalar;
 
 use crate::Simd;
+use crate::generic::mix::{Portable, Split};
+use crate::generic::table::nco_f32;
 use crate::level::dispatch_fn;
-use crate::mix::{Portable, Split};
-use crate::table::nco_f32;
 use crate::util::check_len;
 
 /// The three lengths of an element-wise call must be equal.
@@ -532,7 +532,7 @@ const MAX_STEP: usize = 32;
 /// `(ar + j ai) (br + j bi)` for one vector of each part. Without `FMA` (SSE2, SSE4.2,
 /// SIMD128) `re = ar br - ai bi` and `im = ar bi + ai br`: the products and the difference or
 /// sum of the scalar, one rounding each. With `FMA` (AVX2, AVX-512 and NEON, D326) the complex
-/// product of `rotate` ([`crate::mix::cmul`]): on `x86_64` `re = fms(ar, br, ai bi)` and
+/// product of `rotate` ([`crate::generic::mix::cmul`]): on `x86_64` `re = fms(ar, br, ai bi)` and
 /// `im = fma(ar, bi, ai br)`, the lanes of `vfmaddsub` in [`x86::mul_c32_avx2`]; on AArch64
 /// `re = fnma(ai, bi, ar br)` (`fmls`).
 #[inline(always)]
@@ -545,7 +545,7 @@ fn cmul<S: SimdToken, const FMA: bool>(
 ) -> (S::f32s, S::f32s) {
     let _ = simd;
     if FMA {
-        crate::mix::cmul::<S>(ar, ai, br, bi)
+        crate::generic::mix::cmul::<S>(ar, ai, br, bi)
     } else {
         (ar * br - ai * bi, ar * bi + ai * br)
     }
@@ -846,11 +846,11 @@ fn mul_c32<S: SimdToken>(simd: S, a: &[f32], b: &[f32], out: &mut [f32]) {
     {
         if let Some(t) = level.as_avx512() {
             let k = x86::mul_c32_avx512(t, a, b, out);
-            return mul_rest::<_, _, true>(t, crate::mix::x86::InLane, k, a, b, out);
+            return mul_rest::<_, _, true>(t, crate::generic::mix::x86::InLane, k, a, b, out);
         }
         if let Some(t) = level.as_avx2() {
             let k = x86::mul_c32_avx2(t, a, b, out);
-            return mul_rest::<_, _, true>(t, crate::mix::x86::InLane, k, a, b, out);
+            return mul_rest::<_, _, true>(t, crate::generic::mix::x86::InLane, k, a, b, out);
         }
         if let Some(t) = level.as_sse4_2() {
             let k = x86::mul_c32_sse4_2(t, a, b, out);
@@ -859,8 +859,8 @@ fn mul_c32<S: SimdToken>(simd: S, a: &[f32], b: &[f32], out: &mut [f32]) {
     }
     #[cfg(target_arch = "aarch64")]
     if let Some(t) = level.as_neon() {
-        let k = mul_split_blocks!(t, crate::mix::neon::Ld2, 8, a, b, out);
-        return mul_rest::<_, _, true>(t, crate::mix::neon::Ld2, k, a, b, out);
+        let k = mul_split_blocks!(t, crate::generic::mix::neon::Ld2, 8, a, b, out);
+        return mul_rest::<_, _, true>(t, crate::generic::mix::neon::Ld2, k, a, b, out);
     }
     // SIMD128: four steps of two vectors per iteration in the loop of `groups3`, whose offsets
     // fold into the loads and stores, then the rest by `mul_split`.
@@ -2635,10 +2635,10 @@ fn osc_q15<S: SimdToken>(simd: S, phase: u32, step: u32, out: &mut [i16], done: 
     for y in out.chunks_exact_mut(2 * h) {
         let p = S::u32s::splat(simd, base) + ramp;
         #[cfg(feature = "nco-tables")]
-        let packed: S::i32s = crate::table::cos_sin_q15_packed(simd, p).bitcast();
+        let packed: S::i32s = crate::generic::table::cos_sin_q15_packed(simd, p).bitcast();
         #[cfg(not(feature = "nco-tables"))]
         let packed: S::i32s = {
-            let (c, s) = crate::table::cos_sin_q15(simd, p);
+            let (c, s) = crate::generic::table::cos_sin_q15(simd, p);
             (c & 0xFFFFi32) | (s << 16u32)
         };
         packed.bitcast::<S::i16s>().store_slice(y);
@@ -2731,8 +2731,8 @@ mod osc_x86 {
     use fearless_simd::{Simd as SimdToken, f32x4, f32x8, f32x16, prelude::*};
     use sdrk_core::tables::PHASE_UNIT_F32;
 
-    use crate::table::nco_entry_f32_at;
-    use crate::table::x86::{nco_f32_x4, nco_f32_x16};
+    use crate::generic::table::nco_entry_f32_at;
+    use crate::generic::table::x86::{nco_f32_x4, nco_f32_x16};
 
     /// The phases `phase + k step` of the lanes `k = 0..4` and the step of one vector.
     #[target_feature(enable = "sse2")]
@@ -2897,7 +2897,7 @@ mod osc_neon {
 
     use fearless_simd::{prelude::*, u32x4};
 
-    use crate::table::neon::nco_f32_x4;
+    use crate::generic::table::neon::nco_f32_x4;
 
     fearless_simd::kernel!(
         pub(super) fn f32(t: Neon, phase: u32, step: u32, out: &mut [f32]) -> usize {
@@ -2936,7 +2936,7 @@ mod osc_wasm {
     #[cfg(not(feature = "nco-tables"))]
     use sdrk_core::tables::COS_F32;
 
-    use crate::table::wasm::{cos_sin_q15_x4, nco_f32_x4};
+    use crate::generic::table::wasm::{cos_sin_q15_x4, nco_f32_x4};
 
     #[cfg(feature = "nco-tables")]
     fearless_simd::kernel!(

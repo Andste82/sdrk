@@ -301,7 +301,7 @@ fn c32_level<S: SimdToken>(simd: S, x: &[f32], p: &[u8], y: &mut [f32], plan: &P
         return wasm::c32(t, x, p, y, plan);
     }
     if plan.bits == 1 {
-        return crate::sign::c32_chip_level(
+        return crate::generic::sign::c32_chip_level(
             simd,
             bytemuck::cast_slice(x),
             p,

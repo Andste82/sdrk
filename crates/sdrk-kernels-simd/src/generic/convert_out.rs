@@ -51,7 +51,7 @@ use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats
 use sdrk_kernels_scalar::Scalar;
 
 use crate::Simd;
-use crate::convert::{Kind, fast_kind};
+use crate::generic::convert::{Kind, fast_kind};
 use crate::level::dispatch;
 use crate::util;
 

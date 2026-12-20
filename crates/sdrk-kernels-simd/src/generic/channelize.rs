@@ -40,7 +40,7 @@ use sdrk_core::timing::Progress;
 use sdrk_core::{C32, Result};
 
 use crate::Simd;
-use crate::fft::forward_at;
+use crate::generic::fft::forward_at;
 use crate::level::dispatch;
 use crate::util::internal;
 

@@ -1,4 +1,4 @@
-//! The level-specific lookups of NEON (see [`x86`]).
+//! The level-specific lookups of NEON (see `crate::x86::table`).
 
 use core::arch::aarch64::{
     float32x4_t, float64x2_t, uint32x4_t, vaddq_f32, vaddq_s16, vandq_u32, vcombine_s16,

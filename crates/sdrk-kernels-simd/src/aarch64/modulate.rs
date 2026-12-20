@@ -1,4 +1,4 @@
-//! The level-specific paths of NEON (see [`x86`]).
+//! The level-specific paths of NEON (see `crate::x86::modulate`).
 
 use core::arch::aarch64::{
     float32x4_t, float64x2_t, int16x8_t, uint32x4_t, vaddq_f64, vaddq_u32, vandq_u32, vcaleq_f32,

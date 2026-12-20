@@ -634,18 +634,18 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `oscillate_cq15_scalar` | 5.34 | 21.81 | 0.24 | 6.82 | 19.33 | 0.35 | 97.8 / 75.5 | info | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample (512-entry table, linear interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `oscillate_scalar` | 3.96 | 56.29 | 0.07 | 4.21 | 51.64 | 0.08 | 150.6 / 140.8 | info | CMSIS-DSP 1.18.0 arm_sin_cos_f32 of the angle in degrees per sample (512-entry sine table, cubic Hermite interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `fft_1024` | 7.19 | 6.89 | 1.04 | 6.33 | 6.78 | 0.93 | 138.7 / 137.9 | release | FFTW (fftwf_plan_dft_1d, FFTW_ESTIMATE, forward, out of place) |
-| `fft_1024_scalar` | 26.14 | 26.22 | 1.00 | 27.26 | 29.24 | 0.93 | 138.0 / 138.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
+| `fft_1024_scalar` | 26.02 | 26.22 | 0.99 | 27.46 | 29.24 | 0.94 | 138.0 / 138.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `fft_4096` | 8.14 | 10.51 | 0.77 | 7.28 | 8.82 | 0.83 | 137.8 / 137.2 | release | FFTW (fftwf_plan_dft_1d, FFTW_ESTIMATE, forward, out of place) |
-| `fft_4096_scalar` | 30.89 | 30.58 | 1.01 | 31.51 | 33.24 | 0.95 | 137.4 / 137.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
-| `fft_64` | 4.57 | 5.86 | 0.78 | 4.03 | 5.51 | 0.73 | 142.1 / 140.2 | release | FFTW (fftwf_plan_dft_1d, FFTW_ESTIMATE, forward, out of place) |
-| `fft_64_scalar` | 16.62 | 14.98 | 1.11 | 16.34 | 17.77 | 0.92 | 141.0 / 140.0 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
+| `fft_4096_scalar` | 30.78 | 30.58 | 1.01 | 31.84 | 33.24 | 0.96 | 137.4 / 137.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
+| `fft_64` | 4.47 | 5.86 | 0.76 | 3.94 | 5.51 | 0.71 | 142.1 / 140.2 | release | FFTW (fftwf_plan_dft_1d, FFTW_ESTIMATE, forward, out of place) |
+| `fft_64_scalar` | 16.09 | 14.98 | 1.07 | 16.07 | 17.77 | 0.90 | 141.0 / 140.0 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `fft_cq15_1024` | 9.30 | 59.28 | 0.16 | 10.15 | 62.97 | 0.16 | 67.2 / 43.7 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default` | 7.67 | 59.28 | 0.13 | 7.83 | 62.97 | 0.12 | 47.9 / 43.5 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default_scalar` | 55.63 | 46.02 | 1.21 | 59.12 | 56.33 | 1.05 | 46.1 / 41.6 | info | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `fft_cq15_1024_full_scale` | 7.92 | 59.28 | 0.13 | 8.10 | 62.97 | 0.13 | 60.0 / 55.1 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_scalar` | 50.54 | 46.02 | 1.10 | 53.08 | 56.33 | 0.94 | 72.5 / 41.8 | info | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `rfft_1024` | 4.72 | 5.63 | 0.84 | 4.40 | 4.59 | 0.96 | 138.6 / 138.5 | release | FFTW (fftwf_plan_dft_r2c_1d, FFTW_ESTIMATE, forward, out of place) |
-| `rfft_1024_scalar` | 13.18 | 14.28 | 0.92 | 13.39 | 15.21 | 0.88 | 137.9 / 138.3 | info | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
+| `rfft_1024_scalar` | 13.11 | 14.28 | 0.92 | 13.47 | 15.21 | 0.89 | 137.9 / 138.3 | info | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `am_mod` | 1.02 | 2.94 | 0.35 | 0.98 | 3.20 | 0.31 | 150.8 / 150.8 | release (unequal) | CMSIS-DSP 1.18.0 arm_clip_f32 to [-1, 1], arm_scale_f32 by depth and arm_offset_f32 by 1 in place, and a plain loop to (carrier u, 0) (a composition: CMSIS-DSP has no AM modulator; a NaN passes the clip), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `am_mod_cq15` | 2.08 | 4.17 | 0.50 | 2.09 | 4.64 | 0.45 | 92.7 / 89.7 | release (unequal) | CMSIS-DSP 1.18.0 arm_scale_q15 by round(c m 32768) (truncating), arm_offset_q15 by c in place and a plain loop to (re, 0) (a composition: CMSIS-DSP has no AM modulator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
 | `am_mod_cq15_scalar` | 2.62 | 4.17 | 0.63 | 3.12 | 4.64 | 0.67 | 92.7 / 89.7 | info | CMSIS-DSP 1.18.0 arm_scale_q15 by round(c m 32768) (truncating), arm_offset_q15 by c in place and a plain loop to (re, 0) (a composition: CMSIS-DSP has no AM modulator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse2) |
@@ -662,7 +662,7 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `channel_select_block` | 0.60 | 0.60 | 1.00 | 0.77 | 0.77 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `channelize` | 25.93 | 178.83 | 0.14 | 27.90 | 180.18 | 0.15 | 140.9 / 141.2 | release | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), the SIMD dot products of the level, FFTW 3.3.10 |
 | `channelize_block` | 27.49 | 27.49 | 1.00 | 28.52 | 28.52 | 1.00 | 140.8 / 140.8 | info | own (information): sdrk scalar |
-| `channelize_scalar` | 55.60 | 175.02 | 0.32 | 61.47 | 186.76 | 0.33 | 140.7 / 140.8 | info | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), portable dot products, liquid's own FFT |
+| `channelize_scalar` | 55.21 | 175.02 | 0.32 | 61.08 | 186.76 | 0.33 | 140.7 / 140.8 | info | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), portable dot products, liquid's own FFT |
 | `correlate_block` | 21.79 | 21.79 | 1.00 | 20.30 | 20.30 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `costas` | 75.17 | 86.26 | 0.87 | 62.68 | 80.13 | 0.78 | exact / 129.5 | release (unequal) | GNU Radio costas_loop_cc (costas_loop_cc_impl.cc of gr-digital, generic compiler flags) |
 | `costas_qam1024` | 156.82 | 287.35 | 0.55 | 140.66 | 247.46 | 0.57 | exact / 128.4 | release (unequal) | GNU Radio constellation_receiver_cb with constellation_rect 1024-QAM (constellation_receiver_cb_impl.cc and constellation.cc of gr-digital, generic compiler flags) |
@@ -806,10 +806,10 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `symbol_sync` | 38.58 | 57.99 | 0.67 | 30.05 | 57.78 | 0.52 | exact / 61.4 | release (unequal) | GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) |
 | `symbol_sync_real` | 19.03 | 19.03 | 1.00 | 14.53 | 14.53 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `symbol_sync_scalar` | 38.58 | 57.99 | 0.67 | 30.05 | 57.78 | 0.52 | exact / 61.4 | info | GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) |
-| `xcorr_fft_n4096` | 25.47 | 68.48 | 0.37 | 23.94 | 66.29 | 0.36 | 133.7 / 132.1 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
-| `xcorr_fft_n4096_scalar` | 85.50 | 363.01 | 0.24 | 88.02 | 397.92 | 0.22 | 133.1 / 131.6 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
-| `xcorr_fft_n512` | 21.79 | 45.83 | 0.48 | 20.30 | 50.32 | 0.40 | 134.6 / 132.7 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
-| `xcorr_fft_n512_scalar` | 64.89 | 251.90 | 0.26 | 65.94 | 279.47 | 0.24 | 134.1 / 132.9 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
+| `xcorr_fft_n4096` | 25.47 | 68.48 | 0.37 | 23.94 | 66.29 | 0.36 | 133.4 / 132.1 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
+| `xcorr_fft_n4096_scalar` | 85.19 | 363.01 | 0.23 | 88.91 | 397.92 | 0.22 | 133.1 / 131.6 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
+| `xcorr_fft_n512` | 21.79 | 45.83 | 0.48 | 20.30 | 50.32 | 0.40 | 134.4 / 132.7 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
+| `xcorr_fft_n512_scalar` | 64.53 | 251.90 | 0.26 | 66.41 | 279.47 | 0.24 | 134.1 / 132.9 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
 
 #### Simulated cycles at `sse4.2` (`x86_64`)
 
@@ -972,18 +972,18 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `oscillate_cq15_scalar` | 8.08 | 21.81 | 0.37 | 7.08 | 19.33 | 0.37 | 97.8 / 75.5 | info | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample (512-entry table, linear interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `oscillate_scalar` | 3.46 | 51.98 | 0.07 | 3.36 | 50.82 | 0.07 | 150.6 / 140.8 | info | CMSIS-DSP 1.18.0 arm_sin_cos_f32 of the angle in degrees per sample (512-entry sine table, cubic Hermite interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `fft_1024` | 7.19 | 9.39 | 0.77 | 6.33 | 9.64 | 0.66 | 138.7 / 138.7 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_1024_scalar` | 22.92 | 25.85 | 0.89 | 26.03 | 28.93 | 0.90 | 138.0 / 138.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
+| `fft_1024_scalar` | 22.73 | 25.85 | 0.88 | 26.42 | 28.93 | 0.91 | 138.0 / 138.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `fft_4096` | 8.14 | 10.76 | 0.76 | 7.28 | 10.86 | 0.67 | 137.8 / 137.8 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_4096_scalar` | 26.10 | 30.58 | 0.85 | 29.72 | 33.24 | 0.89 | 137.4 / 137.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
-| `fft_64` | 4.57 | 9.25 | 0.49 | 4.03 | 8.15 | 0.49 | 142.1 / 142.1 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_64_scalar` | 14.99 | 15.00 | 1.00 | 15.69 | 17.80 | 0.88 | 141.0 / 140.0 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
+| `fft_4096_scalar` | 25.99 | 30.58 | 0.85 | 30.41 | 33.24 | 0.91 | 137.4 / 137.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
+| `fft_64` | 4.47 | 9.25 | 0.48 | 3.94 | 8.15 | 0.48 | 142.1 / 142.1 | release | rustfft (FftPlanner, forward, in place) |
+| `fft_64_scalar` | 14.38 | 15.00 | 0.96 | 15.60 | 17.80 | 0.88 | 141.0 / 140.0 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `fft_cq15_1024` | 7.60 | 59.28 | 0.13 | 8.48 | 62.97 | 0.13 | 65.5 / 43.7 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default` | 5.41 | 59.28 | 0.09 | 6.30 | 62.97 | 0.10 | 46.7 / 43.5 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default_scalar` | 48.99 | 46.17 | 1.06 | 50.80 | 56.34 | 0.90 | 46.1 / 41.6 | info | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `fft_cq15_1024_full_scale` | 5.74 | 59.28 | 0.10 | 6.28 | 62.97 | 0.10 | 58.9 / 55.1 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_scalar` | 48.44 | 46.17 | 1.05 | 51.63 | 56.34 | 0.92 | 72.5 / 41.8 | info | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `rfft_1024` | 4.72 | 5.68 | 0.83 | 4.40 | 4.56 | 0.97 | 138.6 / 138.5 | release | FFTW (fftwf_plan_dft_r2c_1d, FFTW_ESTIMATE, forward, out of place) |
-| `rfft_1024_scalar` | 11.54 | 13.42 | 0.86 | 12.76 | 14.75 | 0.87 | 137.9 / 138.3 | info | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
+| `rfft_1024_scalar` | 11.49 | 13.42 | 0.86 | 12.99 | 14.75 | 0.88 | 137.9 / 138.3 | info | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `am_mod` | 1.02 | 2.51 | 0.40 | 0.98 | 2.76 | 0.36 | 150.8 / 150.8 | release (unequal) | CMSIS-DSP 1.18.0 arm_clip_f32 to [-1, 1], arm_scale_f32 by depth and arm_offset_f32 by 1 in place, and a plain loop to (carrier u, 0) (a composition: CMSIS-DSP has no AM modulator; a NaN passes the clip), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `am_mod_cq15` | 0.31 | 3.17 | 0.10 | 0.37 | 3.60 | 0.10 | 92.7 / 89.7 | release (unequal) | CMSIS-DSP 1.18.0 arm_scale_q15 by round(c m 32768) (truncating), arm_offset_q15 by c in place and a plain loop to (re, 0) (a composition: CMSIS-DSP has no AM modulator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
 | `am_mod_cq15_scalar` | 1.23 | 3.17 | 0.39 | 1.15 | 3.60 | 0.32 | 92.7 / 89.7 | info | CMSIS-DSP 1.18.0 arm_scale_q15 by round(c m 32768) (truncating), arm_offset_q15 by c in place and a plain loop to (re, 0) (a composition: CMSIS-DSP has no AM modulator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, sse4.2) |
@@ -1000,7 +1000,7 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `channel_select_block` | 0.60 | 0.60 | 1.00 | 0.77 | 0.77 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `channelize` | 21.47 | 178.82 | 0.12 | 28.26 | 180.17 | 0.16 | 140.9 / 141.2 | release | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), the SIMD dot products of the level, FFTW 3.3.10 |
 | `channelize_block` | 26.54 | 26.54 | 1.00 | 28.38 | 28.38 | 1.00 | 140.8 / 140.8 | info | own (information): sdrk scalar |
-| `channelize_scalar` | 55.21 | 174.91 | 0.32 | 60.25 | 186.37 | 0.32 | 140.7 / 140.8 | info | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), portable dot products, liquid's own FFT |
+| `channelize_scalar` | 54.74 | 174.91 | 0.31 | 59.90 | 186.37 | 0.32 | 140.7 / 140.8 | info | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), portable dot products, liquid's own FFT |
 | `correlate_block` | 21.67 | 21.67 | 1.00 | 20.37 | 20.37 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `costas` | 73.67 | 86.26 | 0.85 | 61.19 | 80.13 | 0.76 | exact / 129.5 | release (unequal) | GNU Radio costas_loop_cc (costas_loop_cc_impl.cc of gr-digital, generic compiler flags) |
 | `costas_qam1024` | 156.82 | 287.35 | 0.55 | 140.66 | 247.46 | 0.57 | exact / 128.4 | release (unequal) | GNU Radio constellation_receiver_cb with constellation_rect 1024-QAM (constellation_receiver_cb_impl.cc and constellation.cc of gr-digital, generic compiler flags) |
@@ -1143,10 +1143,10 @@ Reference model `skylake`, counter-model `znver2`, mode `whole-loop`; execution 
 | `symbol_sync` | 38.82 | 57.99 | 0.67 | 30.04 | 57.78 | 0.52 | exact / 61.4 | release (unequal) | GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) |
 | `symbol_sync_real` | 19.03 | 19.03 | 1.00 | 14.53 | 14.53 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `symbol_sync_scalar` | 38.82 | 57.99 | 0.67 | 30.04 | 57.78 | 0.52 | exact / 61.4 | info | GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) |
-| `xcorr_fft_n4096` | 25.43 | 67.08 | 0.38 | 24.00 | 64.30 | 0.37 | 133.7 / 132.1 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
-| `xcorr_fft_n4096_scalar` | 77.60 | 372.76 | 0.21 | 88.97 | 393.87 | 0.23 | 133.1 / 131.6 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
-| `xcorr_fft_n512` | 21.67 | 45.62 | 0.47 | 20.38 | 48.73 | 0.42 | 134.6 / 132.7 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
-| `xcorr_fft_n512_scalar` | 59.32 | 259.18 | 0.23 | 66.18 | 277.18 | 0.24 | 134.1 / 132.9 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
+| `xcorr_fft_n4096` | 25.43 | 67.08 | 0.38 | 24.00 | 64.30 | 0.37 | 133.4 / 132.1 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
+| `xcorr_fft_n4096_scalar` | 77.32 | 372.76 | 0.21 | 89.37 | 393.87 | 0.23 | 133.1 / 131.6 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
+| `xcorr_fft_n512` | 21.67 | 45.62 | 0.47 | 20.38 | 48.73 | 0.42 | 134.4 / 132.7 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
+| `xcorr_fft_n512_scalar` | 59.08 | 259.18 | 0.23 | 66.46 | 277.18 | 0.24 | 134.1 / 132.9 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
 
 - Not measured at this level: `real_to_complex_airspy`.
 
@@ -1310,19 +1310,19 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `oscillate_cq15` | 1.90 | 16.77 | 0.11 | 1.49 | 16.78 | 0.09 | 97.8 / 75.5 | release (unequal) | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample (512-entry table, linear interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `oscillate_cq15_scalar` | 4.51 | 16.77 | 0.27 | 4.80 | 16.78 | 0.29 | 97.8 / 75.5 | info | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample (512-entry table, linear interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `oscillate_scalar` | 1.79 | 30.76 | 0.06 | 2.65 | 31.40 | 0.08 | 150.6 / 140.8 | info | CMSIS-DSP 1.18.0 arm_sin_cos_f32 of the angle in degrees per sample (512-entry sine table, cubic Hermite interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
-| `fft_1024` | 2.44 | 2.73 | 0.89 | 2.23 | 3.38 | 0.66 | 139.1 / 139.1 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_1024_scalar` | 19.32 | 19.75 | 0.98 | 18.79 | 19.55 | 0.96 | 138.0 / 138.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
+| `fft_1024` | 2.43 | 2.73 | 0.89 | 2.23 | 3.38 | 0.66 | 139.1 / 139.1 | release | rustfft (FftPlanner, forward, in place) |
+| `fft_1024_scalar` | 19.75 | 19.75 | 1.00 | 19.04 | 19.55 | 0.97 | 138.0 / 138.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fft_4096` | 2.69 | 3.35 | 0.80 | 2.49 | 3.81 | 0.65 | 138.2 / 137.9 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_4096_scalar` | 22.89 | 23.01 | 0.99 | 21.40 | 22.33 | 0.96 | 137.4 / 137.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
-| `fft_64` | 1.80 | 1.89 | 0.96 | 1.92 | 1.89 | 1.02 | 140.7 / 141.4 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_64_scalar` | 11.73 | 12.90 | 0.91 | 11.64 | 12.49 | 0.93 | 141.0 / 140.0 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
+| `fft_4096_scalar` | 23.50 | 23.01 | 1.02 | 21.78 | 22.33 | 0.98 | 137.4 / 137.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
+| `fft_64` | 1.77 | 1.89 | 0.94 | 1.90 | 1.89 | 1.01 | 140.7 / 141.4 | release | rustfft (FftPlanner, forward, in place) |
+| `fft_64_scalar` | 11.75 | 12.90 | 0.91 | 11.59 | 12.49 | 0.93 | 141.0 / 140.0 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fft_cq15_1024` | 2.80 | 47.05 | 0.06 | 3.04 | 48.57 | 0.06 | 65.5 / 43.7 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default` | 2.30 | 47.05 | 0.05 | 2.32 | 48.57 | 0.05 | 46.7 / 43.5 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default_scalar` | 31.40 | 37.18 | 0.84 | 35.39 | 38.63 | 0.92 | 46.1 / 41.6 | info | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fft_cq15_1024_full_scale` | 2.42 | 47.05 | 0.05 | 2.45 | 48.57 | 0.05 | 58.9 / 55.1 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_scalar` | 35.62 | 37.18 | 0.96 | 39.61 | 38.63 | 1.03 | 72.5 / 41.8 | info | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `rfft_1024` | 2.16 | 2.70 | 0.80 | 2.07 | 2.82 | 0.74 | 138.7 / 138.1 | release | realfft on rustfft (RealFftPlanner, forward, out of place) |
-| `rfft_1024_scalar` | 9.40 | 9.63 | 0.98 | 9.07 | 9.84 | 0.92 | 137.9 / 138.3 | info | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
+| `rfft_1024_scalar` | 9.60 | 9.63 | 1.00 | 9.19 | 9.84 | 0.93 | 137.9 / 138.3 | info | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `am_mod` | 0.51 | 1.74 | 0.29 | 0.42 | 1.58 | 0.27 | 150.8 / 150.8 | release (unequal) | CMSIS-DSP 1.18.0 arm_clip_f32 to [-1, 1], arm_scale_f32 by depth and arm_offset_f32 by 1 in place, and a plain loop to (carrier u, 0) (a composition: CMSIS-DSP has no AM modulator; a NaN passes the clip), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `am_mod_cq15` | 0.20 | 2.91 | 0.07 | 0.21 | 2.30 | 0.09 | 92.7 / 89.7 | release (unequal) | CMSIS-DSP 1.18.0 arm_scale_q15 by round(c m 32768) (truncating), arm_offset_q15 by c in place and a plain loop to (re, 0) (a composition: CMSIS-DSP has no AM modulator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `am_mod_cq15_scalar` | 0.43 | 2.91 | 0.15 | 0.56 | 2.30 | 0.24 | 92.7 / 89.7 | info | CMSIS-DSP 1.18.0 arm_scale_q15 by round(c m 32768) (truncating), arm_offset_q15 by c in place and a plain loop to (re, 0) (a composition: CMSIS-DSP has no AM modulator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
@@ -1339,7 +1339,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `channel_select_block` | 0.76 | 0.76 | 1.00 | 0.52 | 0.52 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `channelize` | 11.48 | 124.06 | 0.09 | 12.74 | 104.26 | 0.12 | 141.2 / 141.8 | release | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), the SIMD dot products of the level, FFTW 3.3.10 |
 | `channelize_block` | 11.61 | 11.61 | 1.00 | 12.81 | 12.81 | 1.00 | 141.2 / 141.2 | info | own (information): sdrk scalar |
-| `channelize_scalar` | 37.07 | 155.78 | 0.24 | 33.38 | 134.61 | 0.25 | 140.7 / 140.8 | info | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), portable dot products, liquid's own FFT |
+| `channelize_scalar` | 37.14 | 155.78 | 0.24 | 33.15 | 134.61 | 0.25 | 140.7 / 140.8 | info | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), portable dot products, liquid's own FFT |
 | `correlate_block` | 7.71 | 7.71 | 1.00 | 7.13 | 7.13 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `costas` | 57.69 | 76.46 | 0.75 | 69.65 | 65.46 | 1.06 | exact / 129.5 | release (unequal) | GNU Radio costas_loop_cc (costas_loop_cc_impl.cc of gr-digital, generic compiler flags) |
 | `costas_qam1024` | 129.37 | 210.07 | 0.62 | 151.09 | 253.58 | 0.60 | exact / 128.4 | release (unequal) | GNU Radio constellation_receiver_cb with constellation_rect 1024-QAM (constellation_receiver_cb_impl.cc and constellation.cc of gr-digital, generic compiler flags) |
@@ -1482,10 +1482,10 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `symbol_sync` | 29.31 | 43.67 | 0.67 | 32.97 | 36.32 | 0.91 | exact / 61.4 | release (unequal) | GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) |
 | `symbol_sync_real` | 14.41 | 14.41 | 1.00 | 16.28 | 16.28 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `symbol_sync_scalar` | 29.31 | 43.67 | 0.67 | 32.97 | 36.32 | 0.91 | exact / 61.4 | info | GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) |
-| `xcorr_fft_n4096` | 8.77 | 846.39 | 0.01 | 8.00 | 105.60 | 0.08 | 133.9 / 132.4 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
-| `xcorr_fft_n4096_scalar` | 62.62 | 4331.54 | 0.01 | 59.27 | 600.99 | 0.10 | 133.1 / 131.6 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
-| `xcorr_fft_n512` | 7.71 | 32.56 | 0.24 | 7.13 | 32.97 | 0.22 | 134.8 / 133.3 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
-| `xcorr_fft_n512_scalar` | 46.64 | 213.63 | 0.22 | 45.17 | 198.17 | 0.23 | 134.1 / 132.9 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
+| `xcorr_fft_n4096` | 8.77 | 846.39 | 0.01 | 8.00 | 105.60 | 0.08 | 133.6 / 132.4 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
+| `xcorr_fft_n4096_scalar` | 65.00 | 4331.54 | 0.02 | 60.26 | 600.99 | 0.10 | 133.1 / 131.6 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
+| `xcorr_fft_n512` | 7.71 | 32.56 | 0.24 | 7.13 | 32.97 | 0.22 | 134.7 / 133.3 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
+| `xcorr_fft_n512_scalar` | 48.31 | 213.63 | 0.23 | 45.83 | 198.17 | 0.23 | 134.1 / 132.9 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
 
 - Not measured at this level: `real_to_complex_airspy`.
 
@@ -1651,18 +1651,18 @@ Judged like every level against the reference library: the comparison is the one
 | `oscillate_cq15_scalar` | 4.59 | 16.77 | 0.27 | 4.81 | 16.78 | 0.29 | 97.8 / 75.5 | 1.02 / 1.00 | info | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample (512-entry table, linear interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `oscillate_scalar` | 2.52 | 30.76 | 0.08 | 2.46 | 31.40 | 0.08 | 150.6 / 140.8 | 1.41 / 0.93 | info | CMSIS-DSP 1.18.0 arm_sin_cos_f32 of the angle in degrees per sample (512-entry sine table, cubic Hermite interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fft_1024` | 2.46 | 2.73 | 0.90 | 2.23 | 3.38 | 0.66 | 139.1 / 139.1 | 1.01 / 1.00 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_1024_scalar` | 20.60 | 19.75 | 1.04 | 18.74 | 19.55 | 0.96 | 138.0 / 138.7 | 1.07 / 1.00 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
+| `fft_1024_scalar` | 20.59 | 19.75 | 1.04 | 18.98 | 19.55 | 0.97 | 138.0 / 138.7 | 1.04 / 1.00 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fft_4096` | 2.72 | 3.35 | 0.81 | 2.49 | 3.81 | 0.65 | 138.2 / 137.9 | 1.01 / 1.00 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_4096_scalar` | 24.13 | 23.01 | 1.05 | 21.45 | 22.33 | 0.96 | 137.4 / 137.7 | 1.05 / 1.00 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
-| `fft_64` | 2.08 | 1.89 | 1.10 | 2.07 | 1.89 | 1.10 | 140.7 / 141.4 | 1.15 / 1.08 | dev | rustfft (FftPlanner, forward, in place) |
-| `fft_64_scalar` | 12.58 | 12.90 | 0.97 | 11.81 | 12.49 | 0.95 | 141.0 / 140.0 | 1.07 / 1.01 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
+| `fft_4096_scalar` | 24.12 | 23.01 | 1.05 | 21.82 | 22.33 | 0.98 | 137.4 / 137.7 | 1.03 / 1.00 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
+| `fft_64` | 2.11 | 1.89 | 1.12 | 2.10 | 1.89 | 1.11 | 140.7 / 141.4 | 1.19 / 1.10 | dev | rustfft (FftPlanner, forward, in place) |
+| `fft_64_scalar` | 12.41 | 12.90 | 0.96 | 11.78 | 12.49 | 0.94 | 141.0 / 140.0 | 1.06 / 1.02 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fft_cq15_1024` | 2.80 | 47.05 | 0.06 | 3.04 | 48.57 | 0.06 | 65.5 / 43.7 | 1.00 / 1.00 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default` | 2.32 | 47.05 | 0.05 | 2.33 | 48.57 | 0.05 | 46.7 / 43.5 | 1.01 / 1.00 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default_scalar` | 43.73 | 37.18 | 1.18 | 43.93 | 38.63 | 1.14 | 46.1 / 41.6 | 1.39 / 1.24 | info | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `fft_cq15_1024_full_scale` | 2.36 | 47.05 | 0.05 | 2.45 | 48.57 | 0.05 | 58.9 / 55.1 | 0.98 / 1.00 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_scalar` | 40.56 | 37.18 | 1.09 | 40.36 | 38.63 | 1.04 | 72.5 / 41.8 | 1.14 / 1.02 | info | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `rfft_1024` | 2.21 | 2.70 | 0.82 | 2.10 | 2.82 | 0.74 | 138.3 / 138.1 | 1.02 / 1.01 | release | realfft on rustfft (RealFftPlanner, forward, out of place) |
-| `rfft_1024_scalar` | 10.17 | 9.63 | 1.06 | 9.41 | 9.84 | 0.96 | 137.9 / 138.3 | 1.08 / 1.04 | info | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
+| `rfft_1024_scalar` | 10.16 | 9.63 | 1.06 | 9.52 | 9.84 | 0.97 | 137.9 / 138.3 | 1.06 / 1.04 | info | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `am_mod` | 0.52 | 1.74 | 0.30 | 0.43 | 1.58 | 0.27 | 150.8 / 150.8 | 1.01 / 1.01 | release (unequal) | CMSIS-DSP 1.18.0 arm_clip_f32 to [-1, 1], arm_scale_f32 by depth and arm_offset_f32 by 1 in place, and a plain loop to (carrier u, 0) (a composition: CMSIS-DSP has no AM modulator; a NaN passes the clip), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `am_mod_cq15` | 0.20 | 2.91 | 0.07 | 0.20 | 2.30 | 0.09 | 92.7 / 89.7 | 1.02 / 0.98 | release (unequal) | CMSIS-DSP 1.18.0 arm_scale_q15 by round(c m 32768) (truncating), arm_offset_q15 by c in place and a plain loop to (re, 0) (a composition: CMSIS-DSP has no AM modulator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
 | `am_mod_cq15_scalar` | 2.04 | 2.91 | 0.70 | 2.10 | 2.30 | 0.91 | 92.7 / 89.7 | 4.79 / 3.75 | info | CMSIS-DSP 1.18.0 arm_scale_q15 by round(c m 32768) (truncating), arm_offset_q15 by c in place and a plain loop to (re, 0) (a composition: CMSIS-DSP has no AM modulator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx2) |
@@ -1679,7 +1679,7 @@ Judged like every level against the reference library: the comparison is the one
 | `channel_select_block` | 0.77 | 0.76 | 1.00 | 0.59 | 0.52 | 1.15 | exact / exact | 1.00 / 1.15 | info | own (information): sdrk scalar |
 | `channelize` | 11.60 | 124.06 | 0.09 | 12.63 | 104.26 | 0.12 | 141.2 / 141.8 | 1.01 / 0.99 | release | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), the SIMD dot products of the level, FFTW 3.3.10 |
 | `channelize_block` | 11.60 | 11.61 | 1.00 | 12.86 | 12.81 | 1.00 | 141.2 / 141.2 | 1.00 / 1.00 | info | own (information): sdrk scalar |
-| `channelize_scalar` | 41.26 | 155.78 | 0.26 | 39.62 | 134.61 | 0.29 | 140.7 / 140.8 | 1.11 / 1.19 | info | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), portable dot products, liquid's own FFT |
+| `channelize_scalar` | 41.76 | 155.78 | 0.27 | 39.28 | 134.61 | 0.29 | 140.7 / 140.8 | 1.12 / 1.18 | info | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), portable dot products, liquid's own FFT |
 | `correlate_block` | 7.90 | 7.71 | 1.02 | 7.11 | 7.13 | 1.00 | exact / exact | 1.02 / 1.00 | info | own (information): sdrk scalar |
 | `costas` | 60.19 | 76.46 | 0.79 | 70.16 | 65.46 | 1.07 | exact / 129.5 | 1.04 / 1.01 | release (unequal) | GNU Radio costas_loop_cc (costas_loop_cc_impl.cc of gr-digital, generic compiler flags) |
 | `costas_qam1024` | 129.33 | 210.07 | 0.62 | 158.52 | 253.58 | 0.63 | exact / 128.4 | 1.00 / 1.05 | release (unequal) | GNU Radio constellation_receiver_cb with constellation_rect 1024-QAM (constellation_receiver_cb_impl.cc and constellation.cc of gr-digital, generic compiler flags) |
@@ -1815,10 +1815,10 @@ Judged like every level against the reference library: the comparison is the one
 | `symbol_sync` | 27.35 | 43.67 | 0.63 | 32.23 | 36.32 | 0.89 | exact / 61.4 | 0.93 / 0.98 | release (unequal) | GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) |
 | `symbol_sync_real` | 13.53 | 14.41 | 0.94 | 15.78 | 16.28 | 0.97 | exact / exact | 0.94 / 0.97 | info | own (information): sdrk scalar |
 | `symbol_sync_scalar` | 27.35 | 43.67 | 0.63 | 32.23 | 36.32 | 0.89 | exact / 61.4 | 0.93 / 0.98 | info | GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) |
-| `xcorr_fft_n4096` | 8.91 | 846.39 | 0.01 | 7.98 | 105.60 | 0.08 | 133.9 / 132.4 | 1.02 / 1.00 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
-| `xcorr_fft_n4096_scalar` | 65.75 | 4331.54 | 0.02 | 60.66 | 600.99 | 0.10 | 133.1 / 131.6 | 1.05 / 1.02 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
-| `xcorr_fft_n512` | 7.90 | 32.56 | 0.24 | 7.11 | 32.97 | 0.22 | 134.6 / 133.3 | 1.02 / 1.00 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
-| `xcorr_fft_n512_scalar` | 49.69 | 213.63 | 0.23 | 46.34 | 198.17 | 0.23 | 134.1 / 132.9 | 1.07 / 1.03 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
+| `xcorr_fft_n4096` | 8.91 | 846.39 | 0.01 | 7.98 | 105.60 | 0.08 | 133.6 / 132.4 | 1.02 / 1.00 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
+| `xcorr_fft_n4096_scalar` | 67.22 | 4331.54 | 0.02 | 61.13 | 600.99 | 0.10 | 133.1 / 131.6 | 1.03 / 1.01 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
+| `xcorr_fft_n512` | 7.90 | 32.56 | 0.24 | 7.11 | 32.97 | 0.22 | 134.5 / 133.3 | 1.02 / 1.00 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
+| `xcorr_fft_n512_scalar` | 50.71 | 213.63 | 0.24 | 46.59 | 198.17 | 0.24 | 134.1 / 132.9 | 1.05 / 1.02 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
 
 - Not measured at this level: `scramble_c32_b2_dvbs2`, `gauss_noise_c32_fastnoise`, `gauss_noise_f32_fastnoise`, `gauss_noise_f32_ziggurat`, `halfband_ref_fir_decimate`, `halfband_ref_fir_decimate_cq15`, `halfband_ref_shifted`, `halfband_ref_shifted_cq15`, `real_to_complex_airspy`.
 
@@ -1983,18 +1983,18 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `oscillate_cq15_scalar` | 4.22 | 15.95 | 0.26 | 5.40 | 16.78 | 0.32 | 97.8 / 75.5 | info | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample (512-entry table, linear interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `oscillate_scalar` | 0.85 | 77.52 | 0.01 | 1.19 | 89.18 | 0.01 | 150.6 / 140.8 | info | CMSIS-DSP 1.18.0 arm_sin_cos_f32 of the angle in degrees per sample (512-entry sine table, cubic Hermite interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `fft_1024` | 2.45 | 2.63 | 0.93 | 1.80 | 3.27 | 0.55 | 139.1 / 139.1 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_1024_scalar` | 18.00 | 18.08 | 1.00 | 17.63 | 18.53 | 0.95 | 138.0 / 138.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
+| `fft_1024_scalar` | 18.25 | 18.08 | 1.01 | 17.46 | 18.53 | 0.94 | 138.0 / 138.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `fft_4096` | 2.70 | 3.03 | 0.89 | 1.93 | 3.71 | 0.52 | 138.2 / 137.9 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_4096_scalar` | 22.01 | 20.94 | 1.05 | 20.62 | 21.21 | 0.97 | 137.4 / 137.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
-| `fft_64` | 1.64 | 1.82 | 0.90 | 1.66 | 1.82 | 0.91 | 140.7 / 141.4 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_64_scalar` | 9.56 | 11.66 | 0.82 | 10.19 | 11.41 | 0.89 | 141.0 / 140.0 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
+| `fft_4096_scalar` | 22.39 | 20.94 | 1.07 | 20.38 | 21.21 | 0.96 | 137.4 / 137.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
+| `fft_64` | 1.61 | 1.82 | 0.88 | 1.63 | 1.82 | 0.90 | 140.7 / 141.4 | release | rustfft (FftPlanner, forward, in place) |
+| `fft_64_scalar` | 9.61 | 11.66 | 0.82 | 10.05 | 11.41 | 0.88 | 141.0 / 140.0 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `fft_cq15_1024` | 2.56 | 45.41 | 0.06 | 2.70 | 48.57 | 0.06 | 65.5 / 43.7 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default` | 2.07 | 45.41 | 0.05 | 2.33 | 48.57 | 0.05 | 46.7 / 43.5 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default_scalar` | 28.74 | 37.34 | 0.77 | 31.01 | 39.49 | 0.79 | 46.1 / 41.6 | info | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `fft_cq15_1024_full_scale` | 2.17 | 45.41 | 0.05 | 2.42 | 48.57 | 0.05 | 58.9 / 55.1 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_scalar` | 29.51 | 37.34 | 0.79 | 32.62 | 39.49 | 0.83 | 72.5 / 41.8 | info | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `rfft_1024` | 1.94 | 2.57 | 0.76 | 1.61 | 2.83 | 0.57 | 138.3 / 138.1 | release | realfft on rustfft (RealFftPlanner, forward, out of place) |
-| `rfft_1024_scalar` | 8.64 | 8.76 | 0.99 | 8.28 | 9.33 | 0.89 | 137.9 / 138.3 | info | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
+| `rfft_1024_scalar` | 8.77 | 8.76 | 1.00 | 8.19 | 9.33 | 0.88 | 137.9 / 138.3 | info | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `am_mod` | 0.32 | 1.47 | 0.22 | 0.23 | 1.25 | 0.18 | 150.8 / 150.8 | release (unequal) | CMSIS-DSP 1.18.0 arm_clip_f32 to [-1, 1], arm_scale_f32 by depth and arm_offset_f32 by 1 in place, and a plain loop to (carrier u, 0) (a composition: CMSIS-DSP has no AM modulator; a NaN passes the clip), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `am_mod_cq15` | 0.14 | 2.81 | 0.05 | 0.20 | 2.37 | 0.09 | 92.7 / 89.7 | release (unequal) | CMSIS-DSP 1.18.0 arm_scale_q15 by round(c m 32768) (truncating), arm_offset_q15 by c in place and a plain loop to (re, 0) (a composition: CMSIS-DSP has no AM modulator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
 | `am_mod_cq15_scalar` | 0.32 | 2.81 | 0.11 | 0.48 | 2.37 | 0.20 | 92.7 / 89.7 | info | CMSIS-DSP 1.18.0 arm_scale_q15 by round(c m 32768) (truncating), arm_offset_q15 by c in place and a plain loop to (re, 0) (a composition: CMSIS-DSP has no AM modulator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, avx512) |
@@ -2011,7 +2011,7 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `channel_select_block` | 0.29 | 0.29 | 1.00 | 0.65 | 0.65 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `channelize` | 15.00 | 105.57 | 0.14 | 16.03 | 86.31 | 0.19 | 141.2 / 141.6 | release | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), the SIMD dot products of the level, FFTW 3.3.10 |
 | `channelize_block` | 15.13 | 15.13 | 1.00 | 16.16 | 16.16 | 1.00 | 141.2 / 141.2 | info | own (information): sdrk scalar |
-| `channelize_scalar` | 35.02 | 107.71 | 0.33 | 29.88 | 93.45 | 0.32 | 140.7 / 140.8 | info | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), portable dot products, liquid's own FFT |
+| `channelize_scalar` | 35.72 | 107.71 | 0.33 | 30.84 | 93.45 | 0.33 | 140.7 / 140.8 | info | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), portable dot products, liquid's own FFT |
 | `correlate_block` | 7.62 | 7.62 | 1.00 | 5.49 | 5.49 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `costas` | 55.10 | 68.68 | 0.80 | 68.07 | 65.61 | 1.04 | exact / 129.5 | release (unequal) | GNU Radio costas_loop_cc (costas_loop_cc_impl.cc of gr-digital, generic compiler flags) |
 | `costas_qam1024` | 132.14 | 207.83 | 0.64 | 153.10 | 253.58 | 0.60 | exact / 128.4 | release (unequal) | GNU Radio constellation_receiver_cb with constellation_rect 1024-QAM (constellation_receiver_cb_impl.cc and constellation.cc of gr-digital, generic compiler flags) |
@@ -2154,10 +2154,10 @@ Reference model `znver4`, counter-model `sapphirerapids`, mode `whole-loop`; exe
 | `symbol_sync` | 23.21 | 37.97 | 0.61 | 27.84 | 36.32 | 0.77 | exact / 61.4 | release (unequal) | GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) |
 | `symbol_sync_real` | 11.28 | 11.28 | 1.00 | 13.66 | 13.66 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `symbol_sync_scalar` | 23.21 | 37.97 | 0.61 | 27.84 | 36.32 | 0.77 | exact / 61.4 | info | GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) |
-| `xcorr_fft_n4096` | 9.11 | 833.07 | 0.01 | 6.21 | 97.12 | 0.06 | 133.9 / 132.4 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
-| `xcorr_fft_n4096_scalar` | 60.25 | 7488.31 | 0.01 | 56.44 | 859.80 | 0.07 | 133.1 / 131.6 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
-| `xcorr_fft_n512` | 7.61 | 825.35 | 0.01 | 5.49 | 89.54 | 0.06 | 134.6 / 133.3 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
-| `xcorr_fft_n512_scalar` | 42.93 | 4207.73 | 0.01 | 41.35 | 521.66 | 0.08 | 134.1 / 132.9 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
+| `xcorr_fft_n4096` | 9.11 | 833.07 | 0.01 | 6.21 | 97.12 | 0.06 | 133.6 / 132.4 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
+| `xcorr_fft_n4096_scalar` | 61.22 | 7488.31 | 0.01 | 55.32 | 859.80 | 0.06 | 133.1 / 131.6 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
+| `xcorr_fft_n512` | 7.61 | 825.35 | 0.01 | 5.49 | 89.54 | 0.06 | 134.5 / 133.3 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
+| `xcorr_fft_n512_scalar` | 43.57 | 4207.73 | 0.01 | 40.67 | 521.66 | 0.08 | 134.1 / 132.9 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
 
 - Not measured at this level: `real_to_complex_airspy`.
 
@@ -2322,18 +2322,18 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `oscillate_cq15_scalar` | 7.74 | 51.51 | 0.15 | 9.05 | 45.00 | 0.20 | 97.8 / 75.5 | info | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample (512-entry table, linear interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `oscillate_scalar` | 7.09 | 52.62 | 0.13 | 5.46 | 46.15 | 0.12 | 150.6 / 140.8 | info | CMSIS-DSP 1.18.0 arm_sin_cos_f32 of the angle in degrees per sample (512-entry sine table, cubic Hermite interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `fft_1024` | 12.82 | 17.22 | 0.74 | 8.54 | 13.55 | 0.63 | 138.8 / 139.1 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_1024_scalar` | 33.35 | 38.54 | 0.87 | 33.58 | 39.16 | 0.86 | 138.0 / 138.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
+| `fft_1024_scalar` | 33.01 | 38.54 | 0.86 | 34.31 | 39.16 | 0.88 | 138.0 / 138.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `fft_4096` | 15.05 | 20.37 | 0.74 | 10.02 | 16.16 | 0.62 | 138.0 / 138.3 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_4096_scalar` | 37.60 | 39.40 | 0.95 | 37.56 | 43.25 | 0.87 | 137.4 / 137.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
+| `fft_4096_scalar` | 37.14 | 39.40 | 0.94 | 38.68 | 43.25 | 0.89 | 137.4 / 137.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `fft_64` | 10.62 | 13.02 | 0.82 | 8.89 | 10.68 | 0.83 | 141.7 / 142.3 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_64_scalar` | 22.21 | 22.44 | 0.99 | 19.96 | 24.31 | 0.82 | 141.0 / 140.0 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
+| `fft_64_scalar` | 21.52 | 22.44 | 0.96 | 19.92 | 24.31 | 0.82 | 141.0 / 140.0 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `fft_cq15_1024` | 11.35 | 8.94 | 1.27 | 10.11 | 10.01 | 1.01 | 65.5 / 44.8 | dev | Ne10 ne10_fft_c2c_1d_int16_neon (1/N scaling, out of place) |
 | `fft_cq15_1024_default` | 9.90 | 8.94 | 1.11 | 8.18 | 10.01 | 0.82 | 48.0 / 44.6 (accuracy trade) | release | Ne10 ne10_fft_c2c_1d_int16_neon (1/N scaling, out of place) |
 | `fft_cq15_1024_default_scalar` | 50.87 | 64.42 | 0.79 | 51.01 | 52.33 | 0.97 | 46.1 / 41.6 | info | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `fft_cq15_1024_full_scale` | 9.90 | 8.94 | 1.11 | 8.18 | 10.01 | 0.82 | 60.2 / 56.9 (contract trade) | release | Ne10 ne10_fft_c2c_1d_int16_neon (1/N scaling, out of place) |
 | `fft_cq15_1024_scalar` | 53.46 | 64.42 | 0.83 | 52.80 | 52.33 | 1.01 | 72.5 / 41.8 | info | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `rfft_1024` | 8.81 | 10.88 | 0.81 | 5.73 | 10.04 | 0.57 | 138.5 / 138.4 | release | realfft on rustfft (RealFftPlanner, forward, out of place) |
-| `rfft_1024_scalar` | 18.60 | 18.65 | 1.00 | 16.61 | 18.61 | 0.89 | 137.9 / 138.3 | info | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
+| `rfft_1024_scalar` | 18.40 | 18.65 | 0.99 | 16.94 | 18.61 | 0.91 | 137.9 / 138.3 | info | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `am_mod` | 2.53 | 5.41 | 0.47 | 1.40 | 5.19 | 0.27 | 150.8 / 150.8 | release (unequal) | CMSIS-DSP 1.18.0 arm_clip_f32 to [-1, 1], arm_scale_f32 by depth and arm_offset_f32 by 1 in place, and a plain loop to (carrier u, 0) (a composition: CMSIS-DSP has no AM modulator; a NaN passes the clip), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `am_mod_cq15` | 0.90 | 4.30 | 0.21 | 0.77 | 4.49 | 0.17 | 92.7 / 89.7 | release (unequal) | CMSIS-DSP 1.18.0 arm_scale_q15 by round(c m 32768) (truncating), arm_offset_q15 by c in place and a plain loop to (re, 0) (a composition: CMSIS-DSP has no AM modulator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
 | `am_mod_cq15_scalar` | 1.72 | 4.30 | 0.40 | 1.33 | 4.49 | 0.30 | 92.7 / 89.7 | info | CMSIS-DSP 1.18.0 arm_scale_q15 by round(c m 32768) (truncating), arm_offset_q15 by c in place and a plain loop to (re, 0) (a composition: CMSIS-DSP has no AM modulator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, neon) |
@@ -2350,7 +2350,7 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `channel_select_block` | 1.27 | 1.27 | 1.00 | 1.27 | 1.27 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `channelize` | 30.92 | 294.07 | 0.11 | 22.58 | 240.53 | 0.09 | 141.2 / 141.4 | release | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), the SIMD dot products of the level, FFTW 3.3.10 |
 | `channelize_block` | 30.98 | 30.98 | 1.00 | 22.71 | 22.71 | 1.00 | 141.3 / 141.3 | info | own (information): sdrk scalar |
-| `channelize_scalar` | 97.44 | 221.93 | 0.44 | 80.05 | 165.45 | 0.48 | 140.7 / 140.8 | info | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), portable dot products, liquid's own FFT |
+| `channelize_scalar` | 96.82 | 221.93 | 0.44 | 80.59 | 165.45 | 0.49 | 140.7 / 140.8 | info | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), portable dot products, liquid's own FFT |
 | `correlate_block` | 44.05 | 44.05 | 1.00 | 30.56 | 30.56 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `costas` | 86.13 | 82.06 | 1.05 | 54.10 | 74.73 | 0.72 | exact / 129.3 | release (unequal) | GNU Radio costas_loop_cc (costas_loop_cc_impl.cc of gr-digital, generic compiler flags) |
 | `costas_qam1024` | 163.08 | 268.24 | 0.61 | 109.88 | 256.78 | 0.43 | exact / 128.2 | release (unequal) | GNU Radio constellation_receiver_cb with constellation_rect 1024-QAM (constellation_receiver_cb_impl.cc and constellation.cc of gr-digital, generic compiler flags) |
@@ -2493,10 +2493,10 @@ Reference model `cortex-a72`, counter-model `cortex-a76`, mode `whole-loop`; exe
 | `symbol_sync` | 35.91 | 37.10 | 0.97 | 22.00 | 29.01 | 0.76 | exact / 61.7 | release (unequal) | GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) |
 | `symbol_sync_real` | 17.29 | 17.29 | 1.00 | 10.16 | 10.16 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `symbol_sync_scalar` | 35.91 | 37.10 | 0.97 | 22.00 | 29.01 | 0.76 | exact / 61.7 | info | GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) |
-| `xcorr_fft_n4096` | 51.90 | 144.73 | 0.36 | 35.61 | 112.25 | 0.32 | 133.7 / 132.2 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
-| `xcorr_fft_n4096_scalar` | 112.66 | 451.32 | 0.25 | 111.11 | 482.83 | 0.23 | 133.1 / 131.6 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
-| `xcorr_fft_n512` | 44.05 | 113.11 | 0.39 | 30.56 | 96.13 | 0.32 | 134.8 / 132.9 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
-| `xcorr_fft_n512_scalar` | 89.01 | 319.42 | 0.28 | 84.15 | 339.49 | 0.25 | 134.1 / 132.9 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
+| `xcorr_fft_n4096` | 51.90 | 144.73 | 0.36 | 35.61 | 112.25 | 0.32 | 133.2 / 132.2 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
+| `xcorr_fft_n4096_scalar` | 111.60 | 451.32 | 0.25 | 113.12 | 482.83 | 0.23 | 133.1 / 131.6 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
+| `xcorr_fft_n512` | 44.05 | 113.11 | 0.39 | 30.56 | 96.13 | 0.32 | 134.5 / 132.9 | release | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), FFTW 3.3.10 |
+| `xcorr_fft_n512_scalar` | 88.35 | 319.42 | 0.28 | 85.56 | 339.49 | 0.25 | 134.1 / 132.9 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
 
 - Not measured at this level: `real_to_complex_airspy`.
 - `resample_real_q15`: units that `llvm-mca` rejects, extrapolated: ours 0.29 % / 0.29 % of the executed instructions (`cortex-a72` / `cortex-a76`); instruction requires: mops (`cpyfp [x3]!, [x1]!, x2!`).
@@ -2684,18 +2684,18 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `oscillate_cq15_scalar` | 7.46 | 24.41 | 0.31 | 7.49 | 24.87 | 0.30 | 97.8 / 75.5 | info | CMSIS-DSP 1.18.0 arm_cos_q15 + arm_sin_q15 per sample (512-entry table, linear interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `oscillate_scalar` | 3.23 | 80.43 | 0.04 | 3.22 | 100.43 | 0.03 | 150.6 / 140.8 | info | CMSIS-DSP 1.18.0 arm_sin_cos_f32 of the angle in degrees per sample (512-entry sine table, cubic Hermite interpolation), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `fft_1024` | 7.44 | 10.88 | 0.68 | 6.89 | 10.70 | 0.64 | 138.3 / 138.9 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_1024_scalar` | 34.09 | 25.44 | 1.34 | 30.22 | 22.67 | 1.33 | 138.0 / 138.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
+| `fft_1024_scalar` | 34.24 | 25.44 | 1.35 | 30.31 | 22.67 | 1.34 | 138.0 / 138.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `fft_4096` | 8.33 | 815.97 | 0.01 | 7.79 | 76.36 | 0.10 | 137.7 / 137.7 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_4096_scalar` | 41.08 | 29.50 | 1.39 | 36.30 | 25.32 | 1.43 | 137.4 / 137.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
-| `fft_64` | 3.66 | 9.83 | 0.37 | 3.43 | 8.31 | 0.41 | 142.1 / 141.6 | release | rustfft (FftPlanner, forward, in place) |
-| `fft_64_scalar` | 21.98 | 15.56 | 1.41 | 18.89 | 13.60 | 1.39 | 141.0 / 140.0 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
+| `fft_4096_scalar` | 41.23 | 29.50 | 1.40 | 36.40 | 25.32 | 1.44 | 137.4 / 137.7 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
+| `fft_64` | 3.63 | 9.83 | 0.37 | 3.41 | 8.31 | 0.41 | 142.1 / 141.6 | release | rustfft (FftPlanner, forward, in place) |
+| `fft_64_scalar` | 22.00 | 15.56 | 1.41 | 18.77 | 13.60 | 1.38 | 141.0 / 140.0 | info | CMSIS-DSP 1.18.0 arm_cfft_f32 (forward, in place, bit reversal), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `fft_cq15_1024` | 11.76 | 66.81 | 0.18 | 12.56 | 65.70 | 0.19 | 65.5 / 43.7 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default` | 6.98 | 66.81 | 0.10 | 6.91 | 65.70 | 0.11 | 46.7 / 43.5 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_default_scalar` | 64.25 | 39.68 | 1.62 | 59.72 | 39.28 | 1.52 | 46.1 / 41.6 | info | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `fft_cq15_1024_full_scale` | 7.54 | 66.81 | 0.11 | 7.51 | 65.70 | 0.11 | 58.9 / 55.1 | release (unequal) | KissFFT FIXED_POINT=16 (kiss_fft, 1/N scaling, out of place) |
 | `fft_cq15_1024_scalar` | 59.97 | 39.68 | 1.51 | 59.70 | 39.28 | 1.52 | 72.5 / 41.8 | info | CMSIS-DSP 1.18.0 arm_cfft_q15 (forward, in place, bit reversal, 1/N scaling with truncating shifts), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `rfft_1024` | 4.30 | 6.90 | 0.62 | 4.08 | 6.75 | 0.60 | 138.1 / 138.5 | release | realfft on rustfft (RealFftPlanner, forward, out of place) |
-| `rfft_1024_scalar` | 16.72 | 12.54 | 1.33 | 14.95 | 11.55 | 1.29 | 137.9 / 138.3 | info | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
+| `rfft_1024_scalar` | 16.83 | 12.54 | 1.34 | 14.99 | 11.55 | 1.30 | 137.9 / 138.3 | info | CMSIS-DSP 1.18.0 arm_rfft_fast_f32 (forward, packed output), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `am_mod` | 0.78 | 5.83 | 0.13 | 0.85 | 8.11 | 0.11 | 150.8 / 150.8 | release (unequal) | CMSIS-DSP 1.18.0 arm_clip_f32 to [-1, 1], arm_scale_f32 by depth and arm_offset_f32 by 1 in place, and a plain loop to (carrier u, 0) (a composition: CMSIS-DSP has no AM modulator; a NaN passes the clip), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `am_mod_cq15` | 0.52 | 2.81 | 0.18 | 0.57 | 3.42 | 0.17 | 92.7 / 89.7 | release (unequal) | CMSIS-DSP 1.18.0 arm_scale_q15 by round(c m 32768) (truncating), arm_offset_q15 by c in place and a plain loop to (re, 0) (a composition: CMSIS-DSP has no AM modulator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
 | `am_mod_cq15_scalar` | 1.11 | 2.81 | 0.40 | 1.41 | 3.42 | 0.41 | 92.7 / 89.7 | info | CMSIS-DSP 1.18.0 arm_scale_q15 by round(c m 32768) (truncating), arm_offset_q15 by c in place and a plain loop to (re, 0) (a composition: CMSIS-DSP has no AM modulator), generic C (-O3 -ffp-contract=off, LOOPUNROLL, simd128) |
@@ -2712,7 +2712,7 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `channel_select_block` | 1.29 | 1.29 | 1.00 | 1.19 | 1.19 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `channelize` | 24.69 | 244.31 | 0.10 | 22.03 | 207.54 | 0.11 | 140.9 / 140.8 | release (unequal) | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), portable dot products, liquid's own FFT |
 | `channelize_block` | 24.69 | 24.69 | 1.00 | 22.03 | 22.03 | 1.00 | 140.8 / 140.8 | info | own (information): sdrk scalar |
-| `channelize_scalar` | 61.26 | 244.31 | 0.25 | 53.03 | 207.54 | 0.26 | 140.7 / 140.8 | info | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), portable dot products, liquid's own FFT |
+| `channelize_scalar` | 61.58 | 244.31 | 0.25 | 53.05 | 207.54 | 0.26 | 140.7 / 140.8 | info | liquid-dsp 1.8.3 firpfbch2_crcf analyzer (benches/refs/liquid-channelizer.c), portable dot products, liquid's own FFT |
 | `correlate_block` | 20.51 | 20.51 | 1.00 | 19.45 | 19.45 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `costas` | 58.22 | 131.75 | 0.44 | 74.14 | 133.38 | 0.56 | exact / 129.5 | release (unequal) | GNU Radio costas_loop_cc (costas_loop_cc_impl.cc of gr-digital, generic compiler flags) |
 | `costas_qam1024` | 133.48 | 275.87 | 0.48 | 159.30 | 285.13 | 0.56 | exact / 128.4 | release (unequal) | GNU Radio constellation_receiver_cb with constellation_rect 1024-QAM (constellation_receiver_cb_impl.cc and constellation.cc of gr-digital, generic compiler flags) |
@@ -2855,10 +2855,10 @@ Reference model `znver3`, counter-model `alderlake`, mode `whole-loop`; executio
 | `symbol_sync` | 26.62 | 40.44 | 0.66 | 32.01 | 39.06 | 0.82 | exact / 61.4 | release (unequal) | GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) |
 | `symbol_sync_real` | 12.03 | 12.03 | 1.00 | 14.54 | 14.54 | 1.00 | exact / exact | info | own (information): sdrk scalar |
 | `symbol_sync_scalar` | 26.62 | 40.44 | 0.66 | 32.01 | 39.06 | 0.82 | exact / 61.4 | info | GNU Radio symbol_sync_cc (symbol_sync_cc_impl.cc of gr-digital, TED_GARDNER, IR_MMSE_8TAP, generic compiler flags; its 8-tap MMSE interpolator does more work than our 4-point Lagrange polynomial) |
-| `xcorr_fft_n4096` | 25.30 | 4489.61 | 0.01 | 23.33 | 698.51 | 0.03 | 133.6 / 131.7 | release (unequal) | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
-| `xcorr_fft_n4096_scalar` | 111.73 | 4486.07 | 0.02 | 100.34 | 698.23 | 0.14 | 133.1 / 131.7 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
-| `xcorr_fft_n512` | 20.51 | 311.60 | 0.07 | 19.45 | 257.96 | 0.08 | 134.5 / 133.0 | release (unequal) | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
-| `xcorr_fft_n512_scalar` | 84.84 | 311.60 | 0.27 | 75.37 | 257.96 | 0.29 | 134.1 / 133.0 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
+| `xcorr_fft_n4096` | 25.30 | 4489.61 | 0.01 | 23.33 | 698.51 | 0.03 | 133.1 / 131.7 | release (unequal) | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
+| `xcorr_fft_n4096_scalar` | 112.36 | 4486.07 | 0.03 | 100.92 | 698.23 | 0.14 | 133.1 / 131.7 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
+| `xcorr_fft_n512` | 20.51 | 311.60 | 0.07 | 19.45 | 257.96 | 0.08 | 134.2 / 133.0 | release (unequal) | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
+| `xcorr_fft_n512_scalar` | 85.16 | 311.60 | 0.27 | 75.79 | 257.96 | 0.29 | 134.1 / 133.0 | info | liquid-dsp 1.8.3 fftfilt_cccf (benches/refs/liquid-fftfilt.c), liquid's own FFT |
 
 - Not measured at this level: `real_to_complex_airspy`.
 

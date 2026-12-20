@@ -2422,6 +2422,42 @@ mod tests {
         }
     }
 
+    /// The transforms of an already dispatched caller (`forward_at` and `inverse_at`, the
+    /// transforms of every block of `xcorr_fft`) are those of `Fft::fft` of the level bit for
+    /// bit, at every size from 16 to 4096 points (the sized transforms of 32 to 256 points of
+    /// `fft` against the transform of any size of `forward_at`): `H` from `Simd.fft` is the
+    /// spectrum of the FFT that transforms the blocks.
+    #[test]
+    fn the_transforms_at_the_level_are_those_of_fft_bit_for_bit() {
+        use super::{forward_at, inverse_at};
+        use crate::Simd;
+
+        let bits = |v: &[C32]| {
+            v.iter()
+                .map(|x| (x.re.to_bits(), x.im.to_bits()))
+                .collect::<Vec<_>>()
+        };
+        for log2 in 4..=12 {
+            let n = 1usize << log2;
+            let plan = FftPlan::<C32, _>::new(n, std::vec![C32::default(); n / 2]).unwrap();
+            let x: Vec<C32> = noise(31 + log2, 2 * n)
+                .chunks_exact(2)
+                .map(|v| C32::new(v[0], v[1]))
+                .collect();
+            for dir in [Direction::Forward, Direction::Inverse] {
+                let mut want = x.clone();
+                Simd.fft(&plan, &mut want, dir, Scaling::Default).unwrap();
+                let mut got = x.clone();
+                if dir == Direction::Forward {
+                    dispatch!(simd => forward_at(simd, &plan, &mut got)).unwrap();
+                } else {
+                    dispatch!(simd => inverse_at(simd, &plan, &mut got)).unwrap();
+                }
+                assert!(bits(&want) == bits(&got), "n={n} {dir:?}");
+            }
+        }
+    }
+
     /// The SNR of `got` against `want` in dB.
     fn snr_db(want: &[C32], got: &[C32]) -> f64 {
         let (mut sig, mut err) = (0f64, 0f64);

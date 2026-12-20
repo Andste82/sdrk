@@ -1,6 +1,6 @@
 //! Scalar implementation of `fir_interpolate`: the polyphase resampler with `down = 1`.
 //!
-//! `C32` and `f32` call the engine of `resample` (`scalar/decim.rs`). `Q15` and `CQ15` have
+//! `C32` and `f32` call the engine of `resample` (`src/decim.rs`). `Q15` and `CQ15` have
 //! their own loop over the outputs of a branch, after the scalar FIR filters of CMSIS-DSP
 //! (`arm_fir_interpolate_q15`): a few outputs together with their samples in a ring of
 //! registers, two loads and one product per output for each tap ([`sums_contiguous`]). The

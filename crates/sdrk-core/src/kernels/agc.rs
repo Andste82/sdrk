@@ -58,8 +58,8 @@ pub struct AgcParts<'a> {
 }
 
 /// The constants of the `C32` update in the forms that the scalar evaluates (the same
-/// function as the specification, see `scalar/agc.rs`), each the f64 value computed from the
-/// f64 values of the f32 constants, rounded once to f32.
+/// function as the specification, see `src/agc.rs` of `sdrk-kernels-scalar`), each the f64
+/// value computed from the f64 values of the f32 constants, rounded once to f32.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Derived {
     /// `r_r ref`: release from `lo`, `g + (r_r ref / |x| - r_r g)`.
@@ -357,7 +357,7 @@ impl<T: ComplexSample> Timing for AgcState<T> {
 // The recursion of the `C32` gain alone, for the SIMD backend (`sdrk-kernels-simd`, `agc.rs`),
 // which computes the magnitudes and the products in vectors around it. The scalar does not
 // use it; it computes the same values (tests `c32_scalar_matches_the_model_*` of
-// `scalar/agc.rs` and `tests/agc.rs` of the backend).
+// `src/agc.rs` of `sdrk-kernels-scalar` and `tests/agc.rs` of the backend).
 
 /// The smaller of `a` and `b` as a compare and a select, for operands that are never NaN and
 /// never two zeros. `f32::min` costs more on wasm32 and at the baseline of x86-64 (its NaN
@@ -386,7 +386,7 @@ fn max_f32(a: f32, b: f32) -> f32 {
 
 /// One step of the recursion: the gain after a sample of magnitude `m = |x|` (output level
 /// `level = gain * m`), with `min` and `max` for operands that are never NaN or two zeros. The
-/// same function as the step of `sample_c32` of the scalar (`scalar/agc.rs`), written for the
+/// same function as the step of `sample_c32` of `sdrk-kernels-scalar` (`src/agc.rs`), for the
 /// backend: the minimum and the maximum of the caller and the optional test of the hold.
 ///
 /// The update of the specification in the form with the fewest operations per range of the

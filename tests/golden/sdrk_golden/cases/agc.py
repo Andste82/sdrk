@@ -68,7 +68,7 @@ def agc_f64(x):
 
 
 def agc_f32(x):
-    """Float32 model of the arithmetic of the Rust scalar (``scalar/agc.rs``).
+    """Float32 model of the arithmetic of the Rust scalar (``sdrk-kernels-scalar/src/agc.rs``).
 
     The output level is ``g * |x|`` and the release is evaluated in the two rearranged forms of
     the scalar, with the constants ``c = r_r ref`` and ``b = r_r / lo`` computed in f64 from

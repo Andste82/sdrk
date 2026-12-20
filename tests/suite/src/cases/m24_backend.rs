@@ -7,8 +7,9 @@
 //! microcontroller targets, where the facade is the scalar.
 
 use sdrk_core::kernels::stereo::StereoMatrix;
-use sdrk_core::{C32, CQ15, Q15, Scalar};
+use sdrk_core::{C32, CQ15, Q15};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::arena::Arena;
 use sdrk_testkit::failure::Failure;
 use sdrk_testkit::metrics::bit_exact;

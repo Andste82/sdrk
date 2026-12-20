@@ -25,8 +25,9 @@ use sdrk_core::kernels::halfband::{
     HalfbandDecimate, HalfbandDecimateReal, HalfbandRealState, HalfbandState, RealToComplex,
     RealToComplexState,
 };
-use sdrk_core::{C32, CQ15, Q15, Reference, Sample, Scalar};
+use sdrk_core::{C32, CQ15, Q15, Reference, Sample};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::meters::estimate_frequency;
 use sdrk_testkit::{ChunkPlan, Pcg32, bit_exact, check_block_invariance};
 

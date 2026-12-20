@@ -18,7 +18,8 @@ mod common;
 
 use common::{Rng, c32_noise};
 use sdrk_core::kernels::agc::{Agc, AgcState};
-use sdrk_core::{C32, Rate, Scalar};
+use sdrk_core::{C32, Rate};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 /// The longest length; every length up to it is tested.

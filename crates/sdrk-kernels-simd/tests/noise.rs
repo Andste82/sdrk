@@ -17,7 +17,8 @@ use std::path::PathBuf;
 
 use common::{Rng, chunks};
 use sdrk_core::kernels::noise::{GaussNoise, GaussNoiseState, PCG32_MULT, normal_q17};
-use sdrk_core::{C32, CQ15, Error, Q15, Sample, SampleType, Scalar};
+use sdrk_core::{C32, CQ15, Error, Q15, Sample, SampleType};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 /// The seed of the generators of this file (M48 range).

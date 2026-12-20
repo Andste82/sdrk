@@ -267,24 +267,6 @@ impl<T: ComplexSample, Hist: AsRef<[T]> + AsMut<[T]>> Timing for NoiseBlankState
 }
 
 /// Noise blanker.
-///
-/// ```
-/// use sdrk_core::{kernels::noise_blank::{NoiseBlank, NoiseBlankState}, Scalar, Rate, C32};
-/// let rate = Rate::hz(48_000)?;
-/// let mut state = NoiseBlankState::<C32, _>::new(15.0, 0.01, 0.0, [C32::default(); 2], rate)?;
-/// let mut input = [C32::new(0.01, 0.0); 1000];
-/// input[500] = C32::new(1.0, 0.0);
-/// let mut output = [C32::default(); 1000];
-/// Scalar.noise_blank(&mut state, &input, &mut output)?;
-/// // The output is the input delayed by D = 2; the impulse and the D samples before it
-/// // are zero.
-/// assert_eq!(output[1], C32::default());
-/// assert_eq!(output[2], C32::new(0.01, 0.0));
-/// assert!(output[500..503].iter().all(|y| *y == C32::default()));
-/// assert_eq!(output[503], C32::new(0.01, 0.0));
-/// assert_eq!(state.blanked(), 3);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait NoiseBlank<T: ComplexSample> {
     /// Per sample `x`, in this order: (1) the power `q`; (2) when `q` is not finite, or when
     /// the average `p` is positive and `q > k p`, the sample is an impulse: the counter

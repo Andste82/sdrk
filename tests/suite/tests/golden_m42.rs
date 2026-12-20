@@ -24,8 +24,9 @@ use sdrk_core::kernels::rds::{
     RDS_TABLE_LEN, RdsShape, RdsShapeState, rds_pulse_peak, rds_pulse_table, rds_pulse_table_f64,
 };
 use sdrk_core::kernels::stereo::{StereoEncodeRds, StereoEncodeRdsState};
-use sdrk_core::{C32, Rate, Reference, Scalar};
+use sdrk_core::{C32, Rate, Reference};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 

@@ -18,8 +18,9 @@ use sdrk_blocks::{
     ARENA_ALIGN, ArenaStorage, Block, BlockReal, ParamValue, PreemphLimitBlock, PreemphLimitConfig,
 };
 use sdrk_core::kernels::preemph_limit::{PreemphLimit, PreemphLimitState};
-use sdrk_core::{Q15, Rate, RealSample, Reference, SampleType, Scalar};
+use sdrk_core::{Q15, Rate, RealSample, Reference, SampleType};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::arena::Arena;
 use sdrk_testkit::failure::Failure;
 use sdrk_testkit::invariance::ChunkPlan;

@@ -25,8 +25,9 @@
 
 use num_complex::Complex64;
 use sdrk_core::kernels::noise::{GaussNoise, GaussNoiseState, gauss_icdf_table};
-use sdrk_core::{C32, CQ15, Q15, Reference, Sample, Scalar};
+use sdrk_core::{C32, CQ15, Q15, Reference, Sample};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 

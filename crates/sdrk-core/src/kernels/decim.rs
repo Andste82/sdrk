@@ -18,18 +18,6 @@ const MAX_FACTOR: usize = i32::MAX as usize;
 /// With `y_full[n] = sum h[k] x[n-k]` over the whole stream (zero history at the
 /// start and after `reset`), the outputs are `y[m] = y_full[m * M]`: the first
 /// input sample after a reset produces the first output.
-///
-/// ```
-/// use sdrk_core::{kernels::decim::{FirDecimate, FirDecimState}, Scalar, C32};
-/// let mut state = FirDecimState::<C32, _, _>::new([1.0f32, 1.0], [C32::default(); 1], 2)?;
-/// let input: Vec<C32> = (1..=6).map(|v| C32::new(v as f32, 0.0)).collect();
-/// let mut output = [C32::default(); 3];
-/// let p = Scalar.fir_decimate(&mut state, &input, &mut output)?;
-/// assert_eq!((p.consumed, p.produced), (6, 3));
-/// assert_eq!(output.map(|s| s.re), [1.0, 5.0, 9.0]);
-/// assert_eq!(state.factor(), 2);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 #[derive(Debug, Clone)]
 pub struct FirDecimState<T: ComplexSample, Taps: AsRef<[T::Real]>, Hist: AsRef<[T]> + AsMut<[T]>> {
     taps: Taps,
@@ -294,18 +282,6 @@ macro_rules! resample_state_api {
 /// `i mod L == 0` and 0 otherwise. Output `j` is produced as soon as input sample
 /// `floor(j M / L)` has been received. For `n` input samples after a reset the kernel
 /// produces `K = floor((n L - 1) / M) + 1` outputs.
-///
-/// ```
-/// use sdrk_core::{kernels::decim::{Resample, ResampleState}, Scalar, C32};
-/// // Zero-order hold by 2: two taps of 1.
-/// let mut state = ResampleState::<C32, _, _>::new([1.0f32, 1.0], [C32::default(); 1], 2, 1)?;
-/// let input = [C32::new(1.0, 0.0), C32::new(2.0, 0.0)];
-/// let mut output = [C32::default(); 4];
-/// let p = Scalar.resample(&mut state, &input, &mut output)?;
-/// assert_eq!((p.consumed, p.produced), (2, 4));
-/// assert_eq!(output.map(|s| s.re), [1.0, 1.0, 2.0, 2.0]);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 #[derive(Debug, Clone)]
 pub struct ResampleState<T: ComplexSample, Taps: AsRef<[T::Real]>, Hist: AsRef<[T]> + AsMut<[T]>> {
     core: ResampleCore<T, T::Real, Taps, Hist>,
@@ -369,16 +345,6 @@ pub trait Resample<T: ComplexSample> {
 /// State of the rational resampler for real signals (`f32` or `Q15` samples and taps).
 ///
 /// The definition is the one of [`ResampleState`].
-///
-/// ```
-/// use sdrk_core::{kernels::decim::{ResampleReal, ResampleRealState}, Scalar};
-/// let mut state = ResampleRealState::<f32, _, _>::new([1.0f32], [0.0f32; 1], 1, 2)?;
-/// let mut output = [0.0f32; 2];
-/// let p = Scalar.resample_real(&mut state, &[1.0, 2.0, 3.0, 4.0], &mut output)?;
-/// assert_eq!((p.consumed, p.produced), (4, 2));
-/// assert_eq!(output, [1.0, 3.0]);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 #[derive(Debug, Clone)]
 pub struct ResampleRealState<T: RealSample, Taps: AsRef<[T]>, Hist: AsRef<[T]> + AsMut<[T]>> {
     core: ResampleCore<T, T, Taps, Hist>,

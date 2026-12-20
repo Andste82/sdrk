@@ -40,7 +40,8 @@ use sdrk_core::kernels::halfband::{
     HalfbandDecimate, HalfbandDecimateReal, HalfbandRealState, HalfbandState, RealToComplex,
     RealToComplexState,
 };
-use sdrk_core::{C32, CQ15, Progress, Q15, Result, Scalar};
+use sdrk_core::{C32, CQ15, Progress, Q15, Result};
+use sdrk_kernels_scalar::Scalar;
 
 use crate::Simd;
 use crate::fir::update_history;

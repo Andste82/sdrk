@@ -168,20 +168,6 @@ pub struct RealToComplexParts<'a, P, T> {
 /// `y_full[n] = sum h[k] x[n-k]` over the whole stream (zero history at the start and after
 /// `reset`), the outputs are `y[m] = y_full[2 m]`; the first input sample after a reset produces
 /// the first output. The group delay is `(N - 1) / 2` input samples.
-///
-/// ```
-/// use sdrk_core::{kernels::halfband::{HalfbandDecimate, HalfbandState}, Scalar, C32};
-/// // N = 3: h = [0.25, 0.5, 0.25] (the taps at the even offsets from the centre vanish only for i >= 1).
-/// let mut state = HalfbandState::<C32, _, _>::new([0.25f32, 0.5, 0.25], [C32::default(); 2])?;
-/// let input: Vec<C32> = (1..=6).map(|v| C32::new(v as f32, 0.0)).collect();
-/// let mut output = [C32::default(); 3];
-/// let p = Scalar.halfband_decimate(&mut state, &input, &mut output)?;
-/// assert_eq!((p.consumed, p.produced), (6, 3));
-/// assert_eq!(output.map(|s| s.re), [0.25, 2.0, 4.0]);
-/// // Taps with a non-zero tap at an even offset from the centre are rejected.
-/// assert!(HalfbandState::<C32, _, _>::new([0.1f32, 0.2, 0.4, 0.2, 0.1, 0.0, 0.0], [C32::default(); 6]).is_err());
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 #[derive(Debug, Clone)]
 pub struct HalfbandState<T: ComplexSample, Taps: AsRef<[T::Real]>, Hist: AsRef<[T]> + AsMut<[T]>> {
     core: Core<T::Real, T, Taps, Hist>,
@@ -265,16 +251,6 @@ pub trait HalfbandDecimate<T: ComplexSample> {
 
 /// State of the real halfband decimator (`f32` or `Q15` samples and taps). The definition is the
 /// one of [`HalfbandState`].
-///
-/// ```
-/// use sdrk_core::{kernels::halfband::{HalfbandDecimateReal, HalfbandRealState}, Scalar};
-/// let mut state = HalfbandRealState::<f32, _, _>::new([0.25f32, 0.5, 0.25], [0.0f32; 2])?;
-/// let mut output = [0.0f32; 2];
-/// let p = Scalar.halfband_decimate_real(&mut state, &[4.0, 4.0, 4.0, 4.0], &mut output)?;
-/// assert_eq!((p.consumed, p.produced), (4, 2));
-/// assert_eq!(output, [1.0, 4.0]);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 #[derive(Debug, Clone)]
 pub struct HalfbandRealState<T: RealSample, Taps: AsRef<[T]>, Hist: AsRef<[T]> + AsMut<[T]>> {
     core: Core<T, T, Taps, Hist>,
@@ -359,18 +335,6 @@ pub trait HalfbandDecimateReal<T: RealSample> {
 /// `f` (0 to fs/2) appears at `f - fs/4` in the complex output (rate fs/2; the output frequency
 /// 0 is the input frequency fs/4); the mirror component at `-f` lands outside the pass band and
 /// is removed. The group delay is `(N - 1) / 2` input samples.
-///
-/// ```
-/// use sdrk_core::{kernels::halfband::{RealToComplex, RealToComplexState}, Scalar, C32};
-/// let mut state = RealToComplexState::<C32, _, _>::new([0.25f32, 0.5, 0.25], [C32::default(); 2])?;
-/// let mut output = [C32::default(); 2];
-/// let p = Scalar.real_to_complex(&mut state, &[1.0, 2.0, 3.0, 4.0], &mut output)?;
-/// assert_eq!((p.consumed, p.produced), (4, 2));
-/// // y[0] = 0.25 u[0] = 0.25; y[1] = 0.25 u[2] + 0.5 u[1] + 0.25 u[0] = -0.75 - 1.0j + 0.25.
-/// assert_eq!(output, [C32::new(0.25, 0.0), C32::new(-0.5, -1.0)]);
-/// assert_eq!(state.n_mod_4(), 0);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 #[derive(Debug, Clone)]
 pub struct RealToComplexState<
     T: ComplexSample,

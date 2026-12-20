@@ -17,8 +17,9 @@ use sdrk_blocks::{
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate};
 use sdrk_core::kernels::dot::{Dot, DotReal};
 use sdrk_core::kernels::mix::{Nco, Rotate};
-use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, Reference, Scalar};
+use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, Reference};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::arena::{Arena, Carver};
 use sdrk_testkit::failure::Failure;
 use sdrk_testkit::metrics::bit_exact;

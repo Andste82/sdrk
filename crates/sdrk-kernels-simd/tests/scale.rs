@@ -7,7 +7,8 @@ mod common;
 
 use common::{Rng, cq15_noise};
 use sdrk_core::kernels::basic::Scale;
-use sdrk_core::{CQ15, Error, Q15, Scalar};
+use sdrk_core::{CQ15, Error, Q15};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 const MAX_LEN: usize = 1100;

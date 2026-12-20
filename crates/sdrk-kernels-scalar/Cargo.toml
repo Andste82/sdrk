@@ -1,0 +1,31 @@
+[package]
+name = "sdrk-kernels-scalar"
+description = "SDRk scalar kernels: the portable implementation of every kernel (heap-free, microcontrollers included)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# The layer of the crate (R2); `cargo xtask check layers` reads it.
+[package.metadata.sdrk]
+layer = "kernels-scalar"
+
+[dependencies]
+sdrk-core = { path = "../sdrk-core" }
+sdrk-io = { path = "../sdrk-io" }
+num-complex.workspace = true
+bytemuck.workspace = true
+libm.workspace = true
+
+[dev-dependencies]
+sdrk-core = { path = "../sdrk-core", features = ["reference", "static-twiddles"] }
+
+[features]
+default = []
+# The square roots of `sdrk_core::num::sqrt_f32` / `sqrt_f64` from the standard library
+# (`sdrk-core/std`); nothing in this crate uses `std` (rule 26).
+std = ["sdrk-core/std"]
+
+[lints]
+workspace = true

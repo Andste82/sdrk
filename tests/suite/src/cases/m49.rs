@@ -22,8 +22,9 @@
 
 use sdrk_core::kernels::scramble::{Scramble, phase_index, split_index};
 use sdrk_core::num::{c32_quadrant, cq15_quadrant};
-use sdrk_core::{C32, CQ15, ComplexSample, Error, Q15, Reference, Scalar};
+use sdrk_core::{C32, CQ15, ComplexSample, Error, Q15, Reference};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::arena::Arena;
 use sdrk_testkit::failure::Failure;
 use sdrk_testkit::invariance::ChunkPlan;

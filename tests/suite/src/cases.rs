@@ -212,9 +212,10 @@ use core::f64::consts::PI;
 
 use num_complex::Complex64;
 use sdrk_core::kernels::basic::Scale;
-use sdrk_core::{C32, CQ15, ComplexSample, Progress, Q15, Reference, Scalar};
+use sdrk_core::{C32, CQ15, ComplexSample, Progress, Q15, Reference};
 use sdrk_io::{FullScale, SampleFormat, formats};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::arena::Arena;
 use sdrk_testkit::encode::{decode_reference, encode};
 use sdrk_testkit::failure::Failure;

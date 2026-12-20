@@ -8,8 +8,9 @@
 mod common;
 
 use common::Rng;
+use sdrk_core::Rate;
 use sdrk_core::kernels::rds::{RDS_TABLE_LEN, RdsShape, RdsShapeState, rds_pulse_table};
-use sdrk_core::{Rate, Scalar};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 const RATES: [u64; 7] = [4_750, 9_501, 48_000, 171_000, 192_000, 228_000, 1_000_003];

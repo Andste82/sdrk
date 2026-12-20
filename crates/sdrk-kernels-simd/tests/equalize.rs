@@ -17,7 +17,8 @@ use common::{Rng, c32_noise};
 use sdrk_core::kernels::constellation::Qam;
 use sdrk_core::kernels::dot::DotComplex;
 use sdrk_core::kernels::equalize::{EqConstellation, EqParams, Equalize, EqualizeState};
-use sdrk_core::{C32, Error, Reference, Scalar};
+use sdrk_core::{C32, Error, Reference};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 /// Start offsets in samples: the kernels must not depend on the alignment of the buffers.

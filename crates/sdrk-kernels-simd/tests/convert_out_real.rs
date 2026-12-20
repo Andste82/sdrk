@@ -13,8 +13,9 @@ mod common;
 
 use common::Rng;
 use sdrk_core::kernels::convert::{ConvertOut, ConvertOutReal};
-use sdrk_core::{C32, CQ15, Q15, Scalar};
+use sdrk_core::{C32, CQ15, Q15};
 use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat, formats};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 fn real(

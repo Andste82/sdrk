@@ -13,8 +13,9 @@
 mod common;
 
 use common::{Rng, cq, cq15_noise, cq15_plan as plan};
+use sdrk_core::CQ15;
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
-use sdrk_core::{CQ15, Scalar};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 /// The sizes below this one run the generic code at the level of this build: the level-specific

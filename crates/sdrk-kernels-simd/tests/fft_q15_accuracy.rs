@@ -18,7 +18,8 @@ mod common;
 
 use common::{Rng, cq15_plan as plan, db};
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
-use sdrk_core::{CQ15, Q15, Scalar};
+use sdrk_core::{CQ15, Q15};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 use std::f64::consts::PI;
 

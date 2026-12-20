@@ -18,8 +18,9 @@ use sdrk_core::kernels::decim::{
 use sdrk_core::kernels::demod::{
     DcBlock, DcBlockState, Deemphasis, DeemphasisState, QuadDemod, QuadDemodState,
 };
-use sdrk_core::{C32, CQ15, Progress, Q15, Rate, Reference, Sample, Scalar};
+use sdrk_core::{C32, CQ15, Progress, Q15, Rate, Reference, Sample};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::{ChunkPlan, Pcg32, bit_exact, check_block_invariance, check_block_tolerance};
 
 const N: usize = 2500;

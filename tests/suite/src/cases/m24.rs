@@ -19,10 +19,9 @@ use sdrk_core::kernels::decim::FirDecimate;
 use sdrk_core::kernels::demod::QuadDemod;
 use sdrk_core::kernels::fused::Ddc;
 use sdrk_core::kernels::stereo::{StereoMatrix, StereoPll, StereoPllState};
-use sdrk_core::{
-    C32, CQ15, ComplexSample, Error, Q15, Rate, RealSample, Reference, SampleType, Scalar,
-};
+use sdrk_core::{C32, CQ15, ComplexSample, Error, Q15, Rate, RealSample, Reference, SampleType};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::arena::Arena;
 use sdrk_testkit::failure::Failure;
 use sdrk_testkit::invariance::ChunkPlan;

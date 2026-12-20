@@ -16,8 +16,9 @@
 use sdrk_core::kernels::agc::{Agc, AgcState};
 use sdrk_core::kernels::demod::{DcBlockReal, DcBlockRealState};
 use sdrk_core::kernels::spectrum::Mag;
-use sdrk_core::{C32, CQ15, Progress, Q15, Rate, Reference, Sample, Scalar};
+use sdrk_core::{C32, CQ15, Progress, Q15, Rate, Reference, Sample};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::{ChunkPlan, Pcg32, bit_exact, check_block_invariance, check_block_tolerance};
 
 const FS: u64 = 48_000;

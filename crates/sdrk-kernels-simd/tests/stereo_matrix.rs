@@ -11,7 +11,8 @@ mod common;
 
 use common::{Rng, c32_noise, cq, cq15_noise};
 use sdrk_core::kernels::stereo::StereoMatrix;
-use sdrk_core::{C32, CQ15, Error, Scalar};
+use sdrk_core::{C32, CQ15, Error};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 const MAX_LEN: usize = 130;

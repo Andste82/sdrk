@@ -239,18 +239,6 @@ biquad_state! {
 }
 
 /// Cascaded second-order sections on a complex signal.
-///
-/// ```
-/// use sdrk_core::{kernels::biquad::{Biquad, BiquadState}, Scalar, C32};
-/// // b = [0.5, 0.5, 0], a = [0, 0]: a two-point average.
-/// let coefs = [[0.5f32, 0.5, 0.0, 0.0, 0.0]];
-/// let mut state = BiquadState::<C32, _, _>::new(coefs, [C32::default(); 4])?;
-/// let input = [C32::new(2.0, 0.0), C32::new(4.0, 2.0)];
-/// let mut output = [C32::default(); 2];
-/// Scalar.biquad(&mut state, &input, &mut output)?;
-/// assert_eq!(output, [C32::new(1.0, 0.0), C32::new(3.0, 1.0)]);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait Biquad<T: ComplexSample + BiquadSample> {
     /// Filters `re` and `im` independently with the same coefficients. Per section
     /// `H(z) = (b0 + b1 z^-1 + b2 z^-2) / (1 + a1 z^-1 + a2 z^-2)`; the output of section `k`
@@ -278,16 +266,6 @@ pub trait Biquad<T: ComplexSample + BiquadSample> {
 }
 
 /// Cascaded second-order sections on a real signal.
-///
-/// ```
-/// use sdrk_core::{kernels::biquad::{BiquadReal, BiquadRealState}, Scalar};
-/// let coefs = [[0.5f32, 0.5, 0.0, 0.0, 0.0]];
-/// let mut state = BiquadRealState::<f32, _, _>::new(coefs, [0.0f32; 4])?;
-/// let mut output = [0.0f32; 3];
-/// Scalar.biquad_real(&mut state, &[2.0, 4.0, 6.0], &mut output)?;
-/// assert_eq!(output, [1.0, 3.0, 5.0]);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait BiquadReal<T: RealSample + BiquadSample> {
     /// The real variant of [`Biquad::biquad`]: the same recursions on a real signal (`f32`:
     /// transposed direct form II, `Q15`: direct form I, bit-exact between `Scalar` and

@@ -233,19 +233,6 @@ impl<T: ComplexSample> Timing for SquelchState<T> {
 }
 
 /// Power squelch.
-///
-/// ```
-/// use sdrk_core::{kernels::squelch::{Squelch, SquelchState}, Scalar, Rate, C32};
-/// let mut state = SquelchState::<C32>::new(-20.0, 3.0, 0.001, Rate::hz(48_000)?)?;
-/// let mut input = [C32::new(0.0, 0.0); 1000];
-/// input[100..300].fill(C32::new(0.5, 0.5));
-/// let mut output = [C32::new(9.0, 9.0); 1000];
-/// Scalar.squelch(&mut state, &input, &mut output)?;
-/// assert_eq!(output[0], C32::new(0.0, 0.0));
-/// assert_eq!(output[299], C32::new(0.5, 0.5));
-/// assert!(!state.is_open());
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait Squelch<T: ComplexSample> {
     /// Per sample: update the average power, then the gate (open when `p >= P_open`,
     /// closed when `p < P_close`, otherwise unchanged), then write `input[n]` when the

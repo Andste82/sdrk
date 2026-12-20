@@ -16,7 +16,8 @@ mod common;
 use common::{LENGTHS, Rng, chunks, db, taps_f32};
 use sdrk_core::kernels::decim::{ResampleReal, ResampleRealState};
 use sdrk_core::kernels::interp::{FirInterpRealState, FirInterpolateReal};
-use sdrk_core::{Progress, Q15, Scalar};
+use sdrk_core::{Progress, Q15};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 /// The ratios: interpolators (`M = 1`, the transposed form), decimators and rational ratios

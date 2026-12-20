@@ -73,19 +73,6 @@ fn check_len(expected: usize, got: usize) -> Result<()> {
 /// # Errors
 /// `InvalidParameter` for no taps or more than `N / 2` taps; `LengthMismatch` if
 /// `spectrum.len()` is not `N`; the errors of `fft`.
-///
-/// ```
-/// use sdrk_core::kernels::fft::FftPlan;
-/// use sdrk_core::kernels::xcorr::xcorr_spectrum;
-/// use sdrk_core::{C32, Scalar};
-/// let plan = FftPlan::<C32, _>::new(16, [C32::default(); 8])?;
-/// let mut h = [C32::default(); 16];
-/// // One tap 1 at index 0: a flat spectrum.
-/// xcorr_spectrum(&Scalar, &[C32::new(1.0, 0.0)], &mut h, &plan)?;
-/// assert!(h.iter().all(|v| *v == C32::new(1.0, 0.0)));
-/// assert!(xcorr_spectrum(&Scalar, &[C32::default(); 9], &mut h, &plan).is_err());
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub fn xcorr_spectrum<Tw: AsRef<[C32]>>(
     fft: &impl Fft<C32>,
     taps: &[C32],
@@ -112,26 +99,6 @@ pub fn xcorr_spectrum<Tw: AsRef<[C32]>>(
 /// twiddles. With `from_spectrum` and a plan over `FftPlan::from_static_4096` (feature
 /// `static-twiddles`, `N <= 4096`) `H` and the twiddles can be `static` tables, so only the
 /// history and the scratch need RAM.
-///
-/// ```
-/// use sdrk_core::kernels::fft::FftPlan;
-/// use sdrk_core::kernels::xcorr::{XcorrFft, XcorrFftState};
-/// use sdrk_core::{C32, Scalar};
-/// // A two-tap filter h = [1, 0.5] with a 16-point FFT: B = 15 outputs per block.
-/// let plan = FftPlan::<C32, _>::new(16, vec![C32::default(); 8])?;
-/// let taps = [C32::new(1.0, 0.0), C32::new(0.5, 0.0)];
-/// let mut state = XcorrFftState::new(&Scalar, &taps, vec![C32::default(); 16], vec![C32::default(); 1], vec![C32::default(); 16], plan)?;
-/// assert_eq!(state.block_size(), 15);
-/// let mut input = [C32::default(); 30];
-/// input[3] = C32::new(1.0, 0.0); // an impulse at index 3
-/// let mut output = [C32::default(); 30];
-/// let p = Scalar.xcorr_fft(&mut state, &input, &mut output)?;
-/// assert_eq!((p.consumed, p.produced), (30, 30));
-/// // The impulse reproduces the taps at outputs 3 and 4 (within the FFT error).
-/// assert!((output[3].re - 1.0).abs() < 1e-6 && (output[4].re - 0.5).abs() < 1e-6);
-/// assert!(output[5].norm_sqr() < 1e-12);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 #[derive(Debug, Clone)]
 pub struct XcorrFftState<T, S, Sh, Sc, Tw>
 where
@@ -180,18 +147,6 @@ where
     /// # Errors
     /// `InvalidParameter` for no taps or `N < 2 L`; `LengthMismatch` for storage of another
     /// length; the errors of `fft`.
-    ///
-    /// ```
-    /// use sdrk_core::kernels::fft::FftPlan;
-    /// use sdrk_core::kernels::xcorr::XcorrFftState;
-    /// use sdrk_core::{C32, Scalar};
-    /// let plan = || FftPlan::<C32, _>::new(64, vec![C32::default(); 32]).unwrap();
-    /// let z = |n: usize| vec![C32::default(); n];
-    /// assert!(XcorrFftState::new(&Scalar, &z(32), z(64), z(31), z(64), plan()).is_ok());
-    /// // 33 taps need at least 66 points; a history of 30 values is too short.
-    /// assert!(XcorrFftState::new(&Scalar, &z(33), z(64), z(32), z(64), plan()).is_err());
-    /// assert!(XcorrFftState::new(&Scalar, &z(32), z(64), z(30), z(64), plan()).is_err());
-    /// ```
     pub fn new(
         fft: &impl Fft<C32>,
         taps: &[C32],
@@ -237,18 +192,6 @@ where
     /// # Errors
     /// The rules of [`new`](Self::new): `InvalidParameter` for `taps_len` 0 or `N < 2 L`;
     /// `LengthMismatch` for a spectrum other than `N` values or other storage of another length.
-    ///
-    /// ```
-    /// use sdrk_core::kernels::fft::FftPlan;
-    /// use sdrk_core::kernels::xcorr::{xcorr_spectrum, XcorrFftState};
-    /// use sdrk_core::{C32, Scalar};
-    /// let plan = FftPlan::<C32, _>::new(16, [C32::default(); 8])?;
-    /// let mut table = [C32::default(); 16];
-    /// xcorr_spectrum(&Scalar, &[C32::new(0.5, 0.0); 3], &mut table, &plan)?;
-    /// let state = XcorrFftState::from_spectrum(&table[..], 3, [C32::default(); 2], [C32::default(); 16], plan)?;
-    /// assert_eq!((state.taps_len(), state.block_size()), (3, 14));
-    /// # Ok::<(), sdrk_core::Error>(())
-    /// ```
     pub fn from_spectrum(
         spectrum: S,
         taps_len: usize,

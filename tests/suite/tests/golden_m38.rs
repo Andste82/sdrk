@@ -24,8 +24,9 @@
 )]
 
 use sdrk_core::kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted};
-use sdrk_core::{C32, Reference, Sample, Scalar};
+use sdrk_core::{C32, Reference, Sample};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 

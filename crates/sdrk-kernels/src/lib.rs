@@ -34,8 +34,9 @@ mod delegations;
 
 pub use sdrk_core::{
     C32, CQ15, ComplexSample, Delay, Error, Progress, Q15, Rate, Ratio, RatioKind, RealSample,
-    Result, Sample, SampleIndex, SampleType, Scalar, Timing, fused, kernels, num,
+    Result, Sample, SampleIndex, SampleType, Timing, fused, kernels, num,
 };
+pub use sdrk_kernels_scalar::Scalar;
 
 /// The facade: implements every kernel trait for every supported sample type by
 /// delegating to the best available implementation.

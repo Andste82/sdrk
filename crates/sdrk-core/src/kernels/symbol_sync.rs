@@ -216,17 +216,6 @@ impl<T: Sample> SymbolSyncState<T> {
     /// Returns to the state after construction: zero history, the first strobe at the next
     /// input sample 1, `omega = sps`, zero integrator, and `e = 0` for the next strobe (the
     /// parameters are kept).
-    ///
-    /// ```
-    /// use sdrk_core::{kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted}, Scalar};
-    /// let mut st = SymbolSyncState::<f32>::new(4.0, Ted::Gardner, 0.05, 0.7071, 0.05, 1.0)?;
-    /// let input: Vec<f32> = (0..400).map(|n| if (n / 4) % 2 == 0 { 1.0 } else { -1.0 }).collect();
-    /// let mut out = [0.0f32; 128];
-    /// Scalar.symbol_sync(&mut st, &input, &mut out)?;
-    /// st.reset();
-    /// assert_eq!(st, SymbolSyncState::<f32>::new(4.0, Ted::Gardner, 0.05, 0.7071, 0.05, 1.0)?);
-    /// # Ok::<(), sdrk_core::Error>(())
-    /// ```
     pub fn reset(&mut self) {
         self.hist = [T::ZERO; HIST];
         self.i = START;
@@ -248,18 +237,6 @@ impl<T: Sample> SymbolSyncState<T> {
     /// The position of the next strobe in input samples, counted from the first sample of the
     /// next call's input (`i - 3 + mu`; it can be negative while the strobe lies in the history).
     /// A test that adds the input consumed so far gets the absolute strobe position (D556).
-    ///
-    /// ```
-    /// use sdrk_core::{kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted}, Scalar};
-    /// let mut st = SymbolSyncState::<f32>::new(4.0, Ted::Gardner, 0.01, 0.7071, 0.005, 1.0)?;
-    /// assert_eq!(st.next_strobe(), 1.0); // input sample 1, the first full window
-    /// let mut out = [0.0f32; 4];
-    /// let p = Scalar.symbol_sync(&mut st, &[0.0; 4], &mut out)?;
-    /// // The strobe at sample 1 is out (e = 0 on the first strobe), the next one is at 1 + sps.
-    /// assert_eq!((p.consumed, p.produced), (4, 1));
-    /// assert_eq!(p.consumed as f64 + st.next_strobe(), 5.0);
-    /// # Ok::<(), sdrk_core::Error>(())
-    /// ```
     pub fn next_strobe(&self) -> f64 {
         (self.i as f64 - HIST as f64) + self.mu
     }
@@ -463,21 +440,6 @@ impl SyncSample for C32 {
 }
 
 /// Symbol timing recovery.
-///
-/// ```
-/// use sdrk_core::{kernels::symbol_sync::{SymbolSync, SymbolSyncState, Ted}, Scalar};
-/// // Alternating symbols +1, -1 with 4 samples each (a square wave of period 8 samples).
-/// let input: Vec<f32> = (0..4000).map(|n| if (n / 4) % 2 == 0 { 1.0 } else { -1.0 }).collect();
-/// let mut st = SymbolSyncState::<f32>::new(4.0, Ted::Gardner, 0.01, 0.7071, 0.005, 1.0)?;
-/// let mut out = vec![0.0f32; 1100];
-/// let p = Scalar.symbol_sync(&mut st, &input, &mut out)?;
-/// // All input is taken (the last 3 samples stay in the state), about one output per 4.
-/// assert_eq!(p.consumed, 4000);
-/// assert!((995..=1005).contains(&p.produced));
-/// // The strobes settle in the middle of the symbols.
-/// assert!(out[p.produced - 100..p.produced].iter().all(|y| y.abs() == 1.0));
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait SymbolSync<T: Sample> {
     /// Interpolates one output per symbol and adjusts the strobes; returns the input consumed
     /// and the outputs produced.

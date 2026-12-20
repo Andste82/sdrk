@@ -14,8 +14,9 @@
 use num_complex::Complex64;
 use sdrk_core::kernels::auto_notch::{AutoNotch, AutoNotchState};
 use sdrk_core::kernels::noise_blank::{NoiseBlank, NoiseBlankState};
-use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, Reference, Scalar};
+use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, Reference};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::arena::Arena;
 use sdrk_testkit::failure::Failure;
 use sdrk_testkit::r#gen::extreme;

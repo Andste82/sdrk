@@ -46,18 +46,6 @@ const SINE_OFFSET: usize = 3072;
 ///   pattern `j^{R_n}`), both without a multiplication; `k = 0` is the identity there.
 /// - `b ≥ 3` multiplies every sample by the table phasor of `k` (the `rotate` product, also for
 ///   `k = 0`).
-///
-/// ```
-/// use sdrk_core::{kernels::scramble::Scramble, Scalar, C32};
-/// let x = [C32::new(1.0, 2.0); 4];
-/// let mut y = [C32::default(); 4];
-/// Scalar.scramble(&x, &[0, 1, 2, 3], 2, false, &mut y)?;
-/// assert_eq!(y, [C32::new(1.0, 2.0), C32::new(-2.0, 1.0), C32::new(-1.0, -2.0), C32::new(2.0, -1.0)]);
-/// let mut back = [C32::default(); 4];
-/// Scalar.scramble(&y, &[0, 1, 2, 3], 2, true, &mut back)?;
-/// assert_eq!(back, x);
-/// # Ok::<(), sdrk_core::Error>(())
-/// ```
 pub trait Scramble<T: ComplexSample> {
     /// `output[n] = input[n] · exp(± j 2π p[n] / 2^bits)` (`−` for `inverse`): the exact
     /// quadrant map for `bits ≤ 2`, the `rotate` product with the table phasor for `bits ≥ 3`, as
@@ -79,6 +67,7 @@ pub trait Scramble<T: ComplexSample> {
 /// assert!(check_bits(8).is_ok());
 /// assert!(check_bits(0).is_err() && check_bits(9).is_err());
 /// ```
+#[inline]
 pub fn check_bits(bits: u32) -> Result<()> {
     if (SCRAMBLE_BITS_MIN..=SCRAMBLE_BITS_MAX).contains(&bits) {
         Ok(())
@@ -96,6 +85,7 @@ pub fn check_bits(bits: u32) -> Result<()> {
 /// assert!(check_args(2, 4, 3, 4).is_err());
 /// assert!(check_args(9, 4, 4, 4).is_err());
 /// ```
+#[inline]
 pub fn check_args(bits: u32, input: usize, phase: usize, output: usize) -> Result<()> {
     check_bits(bits)?;
     super::check_len(input, phase)?;

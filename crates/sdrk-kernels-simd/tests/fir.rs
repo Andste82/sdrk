@@ -17,7 +17,8 @@ use common::{Rng, bits, c32_noise, chunks, cq, cq15_noise, snr_db, taps_f32};
 use sdrk_core::kernels::decim::{FirDecimState, FirDecimate, Resample, ResampleState};
 use sdrk_core::kernels::filter::{Fir, FirState};
 use sdrk_core::kernels::interp::{FirInterpState, FirInterpolate};
-use sdrk_core::{C32, CQ15, Q15, Scalar};
+use sdrk_core::{C32, CQ15, Q15};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 const TAP_COUNTS: [usize; 9] = [1, 2, 3, 8, 31, 64, 127, 256, 300];

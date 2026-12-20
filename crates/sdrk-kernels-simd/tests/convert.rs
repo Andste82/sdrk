@@ -11,8 +11,9 @@ mod common;
 
 use common::{LENGTHS, Rng, bits};
 use sdrk_core::kernels::convert::{Convert, ConvertOut};
-use sdrk_core::{C32, CQ15, Q15, Scalar};
+use sdrk_core::{C32, CQ15, Q15};
 use sdrk_io::{SampleFormat, formats};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 const FAST: [SampleFormat; 3] = [formats::CU8, formats::CS8, formats::CS16];

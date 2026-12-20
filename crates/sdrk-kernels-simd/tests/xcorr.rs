@@ -38,7 +38,8 @@ use std::path::PathBuf;
 use common::{Rng, c32_noise, snr_db};
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
 use sdrk_core::kernels::xcorr::{XcorrFft, XcorrFftState, spectral_product_one};
-use sdrk_core::{C32, Error, Reference, Scalar};
+use sdrk_core::{C32, Error, Reference};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 use sdrk_kernels_simd::xcorr::spectral_product;
 

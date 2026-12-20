@@ -142,7 +142,7 @@ README.md, LICENSE-*
 
 | Variant | Instructions | Results |
 | --- | --- | --- |
-| `scalar` | no SIMD; the portable scalar of `sdrk-core` everywhere | identical bits on every platform and engine (tested in Node, Chrome and Firefox) |
+| `scalar` | no SIMD; the portable scalar of `sdrk-kernels-scalar` everywhere | identical bits on every platform and engine (tested in Node, Chrome and Firefox) |
 | `simd` | WebAssembly SIMD128 | meets the numeric contracts of [kernels.md](kernels.md); bits differ from the scalar build in the tolerance kernels |
 | `relaxed` | SIMD128 and relaxed SIMD | as `simd`, but the multiply-adds of the `C32` kernels may be fused or not depending on the host CPU, so the last bits differ between hosts, see [backends.md](backends.md) |
 

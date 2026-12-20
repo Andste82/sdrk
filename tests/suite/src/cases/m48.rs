@@ -19,8 +19,9 @@
 )]
 
 use sdrk_core::kernels::noise::{GaussNoise, GaussNoiseState};
-use sdrk_core::{C32, CQ15, Error, Q15, Reference, Sample, Scalar};
+use sdrk_core::{C32, CQ15, Error, Q15, Reference, Sample};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::arena::Arena;
 use sdrk_testkit::failure::Failure;
 use sdrk_testkit::invariance::ChunkPlan;

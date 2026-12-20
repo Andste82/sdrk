@@ -9,7 +9,8 @@ mod common;
 
 use common::Rng;
 use sdrk_core::kernels::constellation::{Qam, QamSoftBits};
-use sdrk_core::{C32, Error, Scalar};
+use sdrk_core::{C32, Error};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 const ALL: [Qam; 5] = Qam::ALL;

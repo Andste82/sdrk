@@ -50,7 +50,8 @@ use sdrk_core::kernels::interp::{
     short_branches,
 };
 use sdrk_core::num::Acc64;
-use sdrk_core::{C32, CQ15, Progress, Q15, Result, Scalar};
+use sdrk_core::{C32, CQ15, Progress, Q15, Result};
+use sdrk_kernels_scalar::Scalar;
 
 use crate::Simd;
 use crate::level::dispatch;
@@ -3845,7 +3846,8 @@ mod tests {
     use sdrk_core::kernels::interp::{
         FirInterpRealState, FirInterpState, FirInterpolate, FirInterpolateReal,
     };
-    use sdrk_core::{CQ15, Q15, Scalar};
+    use sdrk_core::{CQ15, Q15};
+    use sdrk_kernels_scalar::Scalar;
 
     use crate::Simd;
 

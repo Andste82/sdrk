@@ -15,7 +15,8 @@ use common::{Rng, c32_noise};
 use sdrk_core::kernels::stereo::{
     StereoEncode, StereoEncodeRds, StereoEncodeRdsState, StereoEncodeState,
 };
-use sdrk_core::{C32, Error, Rate, Scalar};
+use sdrk_core::{C32, Error, Rate};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 const MAX_LEN: usize = 130;

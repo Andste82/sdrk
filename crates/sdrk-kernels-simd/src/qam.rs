@@ -67,7 +67,8 @@
 
 use fearless_simd::Simd as SimdToken;
 use sdrk_core::kernels::constellation::{Qam, QamSoftBits, check_soft_bits_len};
-use sdrk_core::{C32, Result, Scalar};
+use sdrk_core::{C32, Result};
+use sdrk_kernels_scalar::Scalar;
 
 use crate::Simd;
 use crate::level::dispatch_fn;

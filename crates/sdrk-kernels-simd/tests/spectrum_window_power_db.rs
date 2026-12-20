@@ -9,7 +9,8 @@ mod common;
 
 use common::{Rng, c32_noise, cq15_noise};
 use sdrk_core::kernels::spectrum::{PowerDb, Window};
-use sdrk_core::{C32, CQ15, Error, Q15, Scalar};
+use sdrk_core::{C32, CQ15, Error, Q15};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
 /// The longest length; every length up to it is tested.

@@ -24,10 +24,9 @@ use sdrk_blocks::{
 };
 use sdrk_core::kernels::math::{Add, AddReal, Interleave, Mul, MulReal};
 use sdrk_core::kernels::mix::{Nco, Oscillate, Rotate};
-use sdrk_core::{
-    C32, CQ15, ComplexSample, Error, Q15, Reference, Result as CoreResult, Sample, Scalar,
-};
+use sdrk_core::{C32, CQ15, ComplexSample, Error, Q15, Reference, Result as CoreResult, Sample};
 use sdrk_kernels::{Rate, Sdrk};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::arena::Arena;
 use sdrk_testkit::failure::Failure;
 use sdrk_testkit::invariance::ChunkPlan;

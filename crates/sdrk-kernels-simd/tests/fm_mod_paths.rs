@@ -13,7 +13,8 @@ mod common;
 use common::{Rng, bits, chunks, cq15_noise};
 use sdrk_core::kernels::mix::{Nco, Rotate};
 use sdrk_core::kernels::modulate::{FmMod, FmModState};
-use sdrk_core::{C32, CQ15, Q15, Rate, Scalar};
+use sdrk_core::{C32, CQ15, Q15, Rate};
+use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::{Simd, level_name};
 
 /// The bound `2^50` on `|x * k|` of the vector path.

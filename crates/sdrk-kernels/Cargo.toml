@@ -13,6 +13,7 @@ layer = "kernels"
 
 [dependencies]
 sdrk-core = { path = "../sdrk-core" }
+sdrk-kernels-scalar = { path = "../sdrk-kernels-scalar" }
 sdrk-io = { path = "../sdrk-io" }
 
 # The backend has nothing to offer on targets without SIMD instructions (a Cortex-M) and is not
@@ -29,7 +30,7 @@ default = ["simd"]
 simd = ["dep:sdrk-kernels-simd"]
 # Runtime CPU-feature detection in the SIMD backend, and the square roots of the scalar from
 # the standard library (`sdrk-core/std`).
-std = ["sdrk-core/std", "sdrk-kernels-simd?/std"]
+std = ["sdrk-core/std", "sdrk-kernels-scalar/std", "sdrk-kernels-simd?/std"]
 # Relaxed SIMD multiply-add in the C32 kernels on wasm32 with the target feature
 # `relaxed-simd`; a no-op elsewhere.
 relaxed-simd = ["sdrk-kernels-simd?/relaxed-simd"]

@@ -30,10 +30,9 @@ use sdrk_core::kernels::halfband::{
     HalfbandDecimate, HalfbandDecimateReal, HalfbandRealState, HalfbandState, RealToComplex,
     RealToComplexState,
 };
-use sdrk_core::{
-    C32, CQ15, ComplexSample, Q15, Rate, RealSample, Reference, Sample, Scalar, Timing,
-};
+use sdrk_core::{C32, CQ15, ComplexSample, Q15, Rate, RealSample, Reference, Sample, Timing};
 use sdrk_kernels::Sdrk;
+use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::arena::Arena;
 use sdrk_testkit::failure::Failure;
 use sdrk_testkit::r#gen::extreme;

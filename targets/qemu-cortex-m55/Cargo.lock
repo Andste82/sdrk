@@ -266,7 +266,19 @@ version = "0.1.0"
 dependencies = [
  "sdrk-core",
  "sdrk-io",
+ "sdrk-kernels-scalar",
  "sdrk-kernels-simd",
+]
+
+[[package]]
+name = "sdrk-kernels-scalar"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "libm",
+ "num-complex",
+ "sdrk-core",
+ "sdrk-io",
 ]
 
 [[package]]
@@ -278,6 +290,7 @@ dependencies = [
  "libm",
  "sdrk-core",
  "sdrk-io",
+ "sdrk-kernels-scalar",
 ]
 
 [[package]]
@@ -301,6 +314,7 @@ dependencies = [
  "sdrk-io",
  "sdrk-io-virtual",
  "sdrk-kernels",
+ "sdrk-kernels-scalar",
  "sdrk-testkit",
 ]
 

@@ -1,5 +1,6 @@
-//! Core of SDRk: sample types, kernel traits and the reference and scalar
-//! implementations.
+//! Core of SDRk: sample types, kernel traits, the states and the shared math of the kernels,
+//! and the reference implementation (feature `reference`). The scalar implementation `Scalar`
+//! is in `sdrk-kernels-scalar`.
 //!
 //! Layer `core`, heap-free; depends only on `sdrk-io`.
 //!
@@ -31,7 +32,6 @@ mod macros;
 pub mod num;
 #[cfg(feature = "reference")]
 mod reference;
-mod scalar;
 pub mod tables;
 pub mod timing;
 mod types;
@@ -40,6 +40,5 @@ pub mod window;
 pub use error::{Error, Result};
 #[cfg(feature = "reference")]
 pub use reference::{REFERENCE_IN_PLACE_MAX, Reference};
-pub use scalar::Scalar;
 pub use timing::*;
 pub use types::*;

@@ -281,7 +281,7 @@ pub fn check_links(files: &[(String, String)], tracked: &BTreeSet<String>) -> Ve
     out
 }
 
-/// The index part: `docs/README.md` names every other file under `docs/` but the kernel and
+/// The index part: `docs/README.md` links to every other file under `docs/` but the kernel and
 /// block files; those are named after a kernel (an entry of `kernels` or a family of them) or a
 /// block kind of `blocks`.
 #[must_use]
@@ -292,6 +292,20 @@ pub fn check_index(
     blocks: &BTreeSet<String>,
 ) -> Vec<Finding> {
     let mut out = Vec::new();
+    // The files the index links to, relative to `docs/`.
+    let named: BTreeSet<&str> = index
+        .map(|i| {
+            INLINE_LINK
+                .captures_iter(i)
+                .filter_map(|c| c.get(1))
+                .map(|m| {
+                    let t = m.as_str();
+                    let t = t.split('#').next().unwrap_or(t);
+                    t.strip_prefix("./").unwrap_or(t)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
     for path in tracked.iter().filter(|p| p.starts_with("docs/")) {
         let rel = &path["docs/".len()..];
         if let Some(name) = rel.strip_prefix("kernels/") {
@@ -315,10 +329,7 @@ pub fn check_index(
                     "a block file is named after a block kind: `docs/blocks/<kind>.md`".into(),
                 ));
             }
-        } else if path != INDEX
-            && let Some(index) = index
-            && !index.contains(rel)
-        {
+        } else if path != INDEX && index.is_some() && !named.contains(rel) {
             out.push(finding(path, 0, format!("{INDEX} does not name this file")));
         }
     }
@@ -525,6 +536,7 @@ mod tests {
             s(b"docs/README.md"),
             s(b"docs/rules.md"),
             s(b"docs/method.md"),
+            s(b"docs/io.md"),
             s(b"docs/archive/PLAN.md"),
             s(b"docs/kernels/add.md"),
             s(b"docs/kernels/fft.md"),
@@ -534,12 +546,16 @@ mod tests {
         ]);
         let kernels = set(&[s(b"add_real_q15"), s(b"fft_64")]);
         let blocks = set(&[s(b"agc")]);
-        let index = s(b"- [rules.md](rules.md)\n- [archive/PLAN.md](archive/PLAN.md)\n");
+        // `audio.md` and the text `io.md` name no link to `io.md`.
+        let index = s(
+            b"- [rules.md](./rules.md#top)\n- [archive/PLAN.md](archive/PLAN.md)\n- [audio.md](audio.md) io.md\n",
+        );
         let f = check_index(&tracked, Some(index), &kernels, &blocks);
         assert_eq!(
             lines(&f),
             vec![
                 (s(b"docs/blocks/noblock.md").into(), 0),
+                (s(b"docs/io.md").into(), 0),
                 (s(b"docs/kernels/nokernel.md").into(), 0),
                 (s(b"docs/method.md").into(), 0),
             ],

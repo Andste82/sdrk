@@ -567,7 +567,6 @@ pub fn check_rows(
         message,
     };
     let unit_ids: BTreeSet<&str> = units.iter().map(|u| u.id.as_str()).collect();
-    let unit_files: BTreeSet<&str> = units.iter().map(Unit::path).collect();
     let mut by_unit: BTreeMap<&str, Vec<&Row>> = BTreeMap::new();
     for r in rows {
         by_unit.entry(r.unit.as_str()).or_default().push(r);
@@ -595,8 +594,7 @@ pub fn check_rows(
                 format!("the unit `{}` has more than one row", r.unit),
             ));
         }
-        let file = location(&r.unit).0;
-        if unit_files.contains(file) && !unit_ids.contains(r.unit.as_str()) {
+        if !unit_ids.contains(r.unit.as_str()) {
             out.push(at(r.line, format!("`{}` is no unit", r.unit)));
         }
         let class = r.class.as_str();
@@ -924,8 +922,8 @@ pub fn ground_report(files: &[(String, String)]) -> String {
     s
 }
 
-/// The test functions of a source file whose name holds a milestone or round name: line and
-/// name.
+/// The test functions of a source file whose name holds a milestone or round name or a decision
+/// number: line and name.
 #[must_use]
 pub fn named_tests(path: &str, text: &str) -> Vec<(usize, String)> {
     let lines: Vec<&str> = text.lines().collect();
@@ -977,7 +975,7 @@ pub fn named_tests(path: &str, text: &str) -> Vec<(usize, String)> {
             .collect();
         if refs::scan_line(&ident)
             .iter()
-            .any(|r| matches!(r.kind, Kind::Milestone | Kind::Round))
+            .any(|r| matches!(r.kind, Kind::Milestone | Kind::Round | Kind::Decision))
         {
             out.push((i + 1, ident));
         }
@@ -1094,7 +1092,11 @@ pub fn refs_report(root: &Path, counts: bool) -> anyhow::Result<String> {
     for (path, line, kind, text) in &found {
         let named: Vec<String> = match kind.as_str() {
             "decision" | "open-item" => by_label
-                .get(text)
+                .get(
+                    &text
+                        .strip_prefix('d')
+                        .map_or_else(|| text.clone(), |n| format!("D{n}")),
+                )
                 .map(|v| v.iter().map(|u| u.id.clone()).collect())
                 .unwrap_or_default(),
             "ground-rule" => by_label
@@ -1572,6 +1574,11 @@ mod tests {
                 16,
                 [s(b"docs/a.md:14"), s(b"history"), s(b""), s(b""), s(b"x")],
             ),
+            // A row in a file without units (a typo of the path) is no unit either.
+            row(
+                17,
+                [s(b"docs/b.md:5"), s(b"history"), s(b""), s(b""), s(b"x")],
+            ),
         ];
         let f = checked(&units, &rows, None);
         let has = |at: &str, text: &str| {
@@ -1607,7 +1614,8 @@ mod tests {
         has(&format!("{LEDGER}:14 "), s(b"is no unit"));
         has(&format!("{LEDGER}:15 "), s(b"has no line 7"));
         has(&format!("{LEDGER}:16 "), s(b"more than one row"));
-        assert_eq!(f.len(), 17, "{f:#?}");
+        has(&format!("{LEDGER}:17 "), s(b"is no unit"));
+        assert_eq!(f.len(), 18, "{f:#?}");
     }
 
     #[test]

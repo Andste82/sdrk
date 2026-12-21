@@ -72,7 +72,7 @@ fn prbs_reference(cfg: &CorrelateConfig) -> Vec<C32> {
 }
 
 /// The kernel through `Sdrk` with the taps `conj(r[L - 1 - k])` (built with `new` over the FFT
-/// of `Sdrk`, as the block builds its `H`, D4066), over the whole input in one call.
+/// of `Sdrk`, as the block builds its `H`), over the whole input in one call.
 fn kernel_output(reference: &[C32], n: usize, x: &[C32]) -> Vec<C32> {
     let l = reference.len();
     let taps: Vec<C32> = reference

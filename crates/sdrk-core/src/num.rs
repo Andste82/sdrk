@@ -415,8 +415,7 @@ pub fn flush_denormal_f64(x: f64) -> f64 {
 }
 
 // The shared math of the kernels: the helpers that the public part of the core (`equalize`)
-// and the scalar kernels both use, and the table lookups of the oscillators, one home each
-// (R1 step 7).
+// and the scalar kernels both use, and the table lookups of the oscillators, one home each.
 
 /// `1.5 * 2^52`: adding it to an `f64` of magnitude below `2^51` rounds to the nearest integer
 /// and leaves that integer in two's complement in the low mantissa bits.

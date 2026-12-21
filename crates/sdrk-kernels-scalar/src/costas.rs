@@ -63,8 +63,8 @@ fn sign_times(x: f32, y: f32) -> f32 {
     if libm::fabsf(x) > 0.0 { turned } else { zero }
 }
 
-/// The detector value of a non-finite `e` (D603), out of line: the value of
-/// `sdrk_core::num::not_finite`, in a copy of this crate (D4069). The compiler then knows the
+/// The detector value of a non-finite `e`, out of line: the value of
+/// `sdrk_core::num::not_finite`, in a copy of this crate. The compiler then knows the
 /// value at the calls in this crate, as it did while the scalar was part of `sdrk-core`, and
 /// the loops of `costas` keep their code of before the crate boundary; a call of the function
 /// of `sdrk-core` would stay in the loops (a test checks that both give the same value).
@@ -226,7 +226,7 @@ mod tests {
     use sdrk_core::C32;
     use sdrk_core::kernels::costas::{QAM16, QAM64, QAM256, QAM1024, QPSK, detector};
 
-    /// The copy of this crate gives the value of `sdrk_core::num::not_finite` (D4069).
+    /// The copy of this crate gives the value of `sdrk_core::num::not_finite`.
     #[test]
     fn the_non_finite_value_is_that_of_the_core() {
         assert_eq!(

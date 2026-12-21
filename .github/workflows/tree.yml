@@ -279,7 +279,7 @@ jobs:
   test_x64_linux_fixed_arch:
     # The workspace tests enable `std` of the backend (through the pipeline, the suite and
     # the system tests), which switches it to run-time detection. Tested alone, the backend
-    # and the facade keep the level fixed at compile time. `SDRK_EXPECT_LEVEL` makes the tests
+    # and `sdrk-kernels` keep the level fixed at compile time. `SDRK_EXPECT_LEVEL` makes the tests
     # of the backend check that they run at that level.
     name: test_x64_linux_fixed_arch (${{ matrix.level }})
     needs: build_x64_linux
@@ -301,10 +301,10 @@ jobs:
       - uses: ./.github/actions/rust
         with:
           cache-key: x64-linux-fixed-${{ matrix.cpu }}
-      - name: Backend and facade with the static tables
+      - name: Backend and sdrk-kernels with the static tables
         run: cargo test -p sdrk-kernels-simd -p sdrk-kernels
       - name: Backend without its static tables (its own default build)
-        # Without `-p sdrk-kernels` the facade does not switch the tables on.
+        # Without `-p sdrk-kernels` nothing switches the tables on.
         if: matrix.notables
         run: cargo test -p sdrk-kernels-simd
 
@@ -555,7 +555,7 @@ jobs:
       - uses: ./.github/actions/rust
         with:
           cache-key: arm64-linux-fixed
-      - name: Backend and facade with the static tables (no std, level fixed)
+      - name: Backend and sdrk-kernels with the static tables (no std, level fixed)
         run: cargo test -p sdrk-kernels-simd -p sdrk-kernels
       - name: Backend without its static tables (its own default build)
         run: cargo test -p sdrk-kernels-simd
@@ -594,7 +594,7 @@ jobs:
             args: -p sdrk-io -p sdrk-core -p sdrk-kernels-scalar -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-blocks --features sdrk-kernels/relaxed-simd
           - variant: notables
             # The backend without its static tables (its own default build): without `-p sdrk-kernels`
-            # the facade, which enables them on wasm32, does not switch them on.
+            # nothing switches them on (`sdrk-kernels` enables them on wasm32).
             level: simd128
             rustflags: "-C target-feature=+simd128"
             args: -p sdrk-kernels-simd

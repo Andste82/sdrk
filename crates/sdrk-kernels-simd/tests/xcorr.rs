@@ -6,7 +6,7 @@
 //!   0 to 67 and 4096, at every start offset within a vector, on random values and on the special
 //!   values (`±0`, `±∞`, NaN, `f32::MAX`, subnormals).
 //! - `H` is the FFT of this level: a state of `new` with `Simd` holds the forward FFT of `Simd`
-//!   of the padded taps bit for bit (D4066); every state of the level's runs is built so, the
+//!   of the padded taps bit for bit; every state of the level's runs is built so, the
 //!   states of the scalar's runs and of `Reference` with `Scalar`.
 //! - The kernel against `Reference` and `Scalar`: at least 100 dB (the contract floor) for the
 //!   `L`, `N` of the golden cases and at `N` 16 and 65536 (at `N` 65536 with `L` 32768 against
@@ -19,8 +19,8 @@
 //! - The golden cases of M50 §4 (`tests/golden/vectors/xcorr_fft`): the SNR floor and the
 //!   regression guard of each case.
 //!
-//! `backend_for("xcorr_fft", ..)` is checked by the facade (`sdrk-kernels/tests/facade.rs`), which knows
-//! the backends. Signals, taps and special values: seed 708.
+//! `backend_for("xcorr_fft", ..)` is checked by the tests of `sdrk-kernels`
+//! (`sdrk-kernels/tests/facade.rs`), which knows the backends. Signals, taps and special values: seed 708.
 #![allow(
     clippy::indexing_slicing,
     clippy::unwrap_used,
@@ -181,7 +181,7 @@ fn the_spectral_product_rejects_unequal_lengths() {
     ));
 }
 
-/// `H` is the FFT of this level (D4066): the spectrum of a state of `new` with `Simd` is the
+/// `H` is the FFT of this level: the spectrum of a state of `new` with `Simd` is the
 /// forward `C32` FFT of `Simd` of the padded taps bit for bit, the FFT that also transforms
 /// every block, at the golden sizes and at the smallest and the largest `N`.
 #[test]

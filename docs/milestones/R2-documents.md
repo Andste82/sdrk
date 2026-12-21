@@ -1,188 +1,160 @@
 # R2 — the restructure of the documents
 
-> Plan: [RESTRUCTURE-plan.md](RESTRUCTURE-plan.md#after-the-code-the-documents-the-maintainers-order-of-2026-12-17) · Follows [R1](R1-restructure.md) · Items IR2-n (below)
+> Plan: [RESTRUCTURE-plan.md](RESTRUCTURE-plan.md#after-the-code-the-documents-the-maintainers-order-of-2026-12-17) · Follows [R1](R1-restructure.md)
 
-> **Status: specified, awaiting the maintainer's go (2026-12-21).** The maintainer's orders of 2026-12-21: "ja, r1-step9-rebased löschen und Doku-Spec schreiben" and, after his principles of the same day ([Decisions and items](#decisions-and-items)), "ja, Spec so umbauen lassen". This file is the specification only: nothing is moved or deleted by it. The implementation starts after the answers to the [open questions](#open-questions-for-the-maintainer) and an explicit go (rule 36 of [rules.md](../rules.md#10-process)).
+> **Status: specified, all questions answered, not started (2026-12-21).** The maintainer's orders of 2026-12-21: "ja, r1-step9-rebased löschen und Doku-Spec schreiben", "ja, Spec so umbauen lassen" and, after his answers ([Decisions](#decisions)), "ja, Antworten in die Spec einarbeiten und mergen ... noch nicht starten!" (work the answers into the spec and merge it; do not start yet). The implementation starts on his explicit go (rule 36 of [rules.md](../rules.md#10-process)).
 
 ## Goal
 
 Slim the documents down: much less text, small specific files, nothing said twice.
 
-1. **Each fact once.** What holds project-wide stands in exactly one generic document (`rules.md`, `method.md`, `CONTRIBUTING.md`, `architecture.md`, …) and is not explained again anywhere. A kernel or block file holds only what exists for that kernel or block.
-2. **Small files, no monoliths.** No document that grows without bound; specific content is split into the file of its kernel or block.
+1. **Each fact once.** What holds project-wide stands in exactly one generic place and is not explained again. A kernel or block file holds only what exists for that kernel or block.
+2. **Small files, no monoliths.** Specific content goes into the file of its kernel, block or crate.
 3. **The valid state, not the history.** Git keeps the history.
-4. **Measurements are data.** Results live in the JSON records under `benches/`; the HTML page is generated from them. No Markdown holds measured figures.
-5. **Two kinds of decision.** A decision about one kernel or block goes into its file with its reason; a project-wide decision goes into `rules.md` (a rule, by the maintainer) or the one generic document of its topic. No decision log.
-6. **Open items are GitHub issues**, labelled `kernel:<name>`, `block:<name>` or `project`. No document lists issues.
-7. **No references to things that go.** No decision number anywhere, no milestone name outside the roadmap; guarded by `cargo xtask check docs`.
+4. **Measurements are data.** Results live in the JSON records; the HTML page is generated from them. No Markdown holds measured figures.
+5. **Two kinds of decision.** A rule (`R###`, project-wide, in `rules.md`) or a kernel or block decision (`K-…`, `B-…`, in its file). No decision log, no new `D` number ever.
+6. **Open work is a GitHub issue.** No document lists issues.
+
+## Identifiers
+
+| Kind | Form | Where | Numbering |
+| --- | --- | --- | --- |
+| Rule | `R###` (`R001`, …) | `docs/rules.md`, the only rule file | fixed, never reused: today's rules 1 to 43 in order (6a gets its own number), then the ground rules R1 to R9 with their sub-rules; the ledger maps every old number |
+| Kernel decision | `K-<kernel>-<n>` (`K-fft-1`) | `docs/kernels/<kernel>.md` | per file, from 1, never reused |
+| Block decision | `B-<block>-<n>` | `docs/blocks/<block>.md` | per file, from 1, never reused |
+| Open work | `#<n>` | GitHub issue | by GitHub |
+
+- **Code** (Rust sources and comments, `tools/`, CI files, manifests, scripts) names only `R###`, `K-…`, `B-…`.
+- **An issue is named only by a waiver**: a waiver of `limits.json` and an open entry of `vectorize.json` (which counts as a waiver). A waiver means "accepted for now, must be fixed" and always names an open issue. A case accepted for good is no waiver: it cites its `K-` or `B-` decision (the accuracy waivers of `fir_decimate_scalar`, `deemphasis_scalar` and `fm_demod_scalar`, `fft_64` at `avx2-runtime`, the entries of `vectorize.json` decided as not possible or rejected). `vectorize.json` gets a category for decided cases, citing the decision instead of an issue. No figure, limit or verdict changes.
+- **After R2** `cargo xtask check docs` rejects `D<digits>`, open-item identifiers (`I<nn>…`), milestone and round names (`M<nn>…`, `O<n>…`, `R<n>` as a round) and the old rule forms (`R<n>`, `R<n>.<m>`, `rule <n>`), except in the exempt files and a fixed list of non-references by context (`Cortex-M<n>`, `-O<n>`, `Airspy R2`, the CMA radius `R2`, the llvm-mca operands `R32`/`R64`, the golden file channel counts `m<n>_`, byte strings), each with a test. `R###`, `K-…` and `B-…` must resolve to their definition; `#<n>` is checked for its form offline and for an open issue with `gh` in CI.
+- **Exempt** from the reference check: `docs/archive/`, the released sections of `CHANGELOG.md`, `docs/releases/`.
+- **Round specifications** from now on live in the round's GitHub issue, not in a file; rounds are named by topic.
 
 ## Scope
 
-In scope: the harvest and deletion of the decision files, the files of finished milestones and rounds and `open-items.md`; the new structure ([The target tree](#the-target-tree)); the current documents reduced to the valid state; `AGENTS.md`, `CONTRIBUTING.md`, `CHANGELOG.md`; the references to decision numbers, milestone names and open-item identifiers in code comments, manifests, CI files, scripts and the JSON data; the tools that read the moved files; the extended `check docs`.
+In scope: the harvest and deletion of the decision files, `open-items.md`, `docs/milestones/` and the documents listed below; the target tree; `AGENTS.md`, `CONTRIBUTING.md`, `CHANGELOG.md`; the references in code, manifests, CI files, scripts and the JSON data; the tools that read moved files; the extended `check docs`; the 21 issues.
 
 Out of scope:
 
-- **The JSON data** (`benches/limits.json`, `benches/vectorize.json`, `benches/results/*`) is not documentation. Its structure, fields, statuses, figures and texts stay; the only change is that a reference to a decision number, a milestone name or an open item is replaced (by a rule number, a kernel or block file, or an issue number) or removed.
-- No change of code behaviour, kernel, contract, test, limit, gate or record. Where a document and the code disagree, the code is not changed: the difference becomes an issue.
-- No new rule without the maintainer (rules.md: "A rule is changed by the maintainer only").
-- `README.md` beyond its links, `docs/releases/0.1.0.md`, the content of the cycles page (`benches/cycles_page.py`).
-- No release; v0.2.0 follows this round.
+- **The JSON data** (`benches/limits.json`, `benches/vectorize.json`, `benches/results/*`) is not documentation: structure, figures and statuses stay. Changed only: references (replaced by `R###`, `K-…`, `B-…` or an issue, or removed), the waivers accepted for good (to their decision) and the decided category of `vectorize.json`.
+- No change of code behaviour, kernel, contract, test, limit or gate. Where a document and the code disagree, the code holds and the difference becomes an issue.
+- `README.md` beyond its links, the cycles page generator, any release (v0.2.0 follows).
 
 ## Method
 
-- **Nothing binding is lost.** Every unit of a harvested or reduced file gets a row in the harvest ledger with its class and target; the harvest check proves the target holds it; the independent review of each step reads every binding row against its target (rule 37). A unit is dropped only with a class that says why.
-- **No duplication.** A unit whose content a generic document already states is classed `superseded` with that place as target, not copied. The review of every step checks that the step's files restate nothing of a generic document or of each other.
-- **Less text.** Every step reports the size of the written Markdown it touches before and after (`cargo xtask harvest size`); the net is clearly shorter.
-- **The code is the truth** of what the code does; a decision that describes the code is checked against it before it is written into a kernel file.
-- **The answers to this specification** are recorded in this file, without decision numbers.
-- **Replaces over tracked files only**, by hand per kernel or block group with the list of changed references in the pull request.
-- **Locally only the short checks**; CI runs the rest. No step measures anything.
-- **One pull request per step**, branch cut from `origin/main` (`--no-track`), independent review, rebase merge by the maintainer (rules 37, 38). Nothing is deleted without the maintainer's approval of the list (rule 39).
+- **Nothing binding is lost.** Every unit of a harvested file gets a row in the ledger with class and target; `harvest check` proves the target holds it; the review of each step reads every binding row against its target (rule 37).
+- **No duplication.** A unit already stated by its generic place is classed `superseded`, not copied; the review checks every step for restatements.
+- **Less text.** Every step reports the size of the Markdown it touches before and after (`cargo xtask harvest size`); the net is clearly shorter.
+- **The code is the truth.** A decision describing code is checked against it before it is written.
+- **Deletion after review.** When the review of a step confirms that a file migrated cleanly, the original is deleted in that step (Git keeps it); no separate approval per list.
+- **No other rounds** while R2 steps run.
+- Replaces over tracked files only, by hand per group, the changed references listed in the pull request; locally only the short checks, CI the rest; nothing measured.
+- One pull request per step, branch cut from `origin/main` (`--no-track`), independent review, rebase merge by the maintainer (rules 37, 38).
 
-## Inventory today
+## Where everything goes
 
-On `main` `d799f1c6`, size in kB; step 1 makes the counts exact.
+On `main` `d799f1c6`, size in kB.
 
-| File | kB | Target |
+| Source | kB | Target |
 | --- | ---: | --- |
-| `docs/decisions-log.md` | 1742 | harvested (1482 rows), deleted |
-| `docs/decisions-obsolete.md` | 368 | harvested (305 rows, `superseded` or `history`), deleted |
-| `docs/decisions-history.md` | 302 | mined for the forms tried, deleted |
-| `docs/performance.md` | 784 | the cycle tables (542 kB) dropped (the page has them); the valid method to `method.md`; per-kernel parts to the kernel files; deleted |
-| `docs/blocks.md` | 326 | general part to `docs/blocks/README.md` with the generated description table; clock drift to `timing.md`; specific parts to block files; deleted |
-| `docs/open-items.md` | 304 | open and parked items to issues; closed items harvested; parameter tables of composites to the block files; deleted |
-| `docs/kernels.md` | 248 | general contract to `docs/kernels/README.md`; specific parts to kernel files; deleted |
-| `docs/backends.md` | 114 | description of `sdrk-kernels-simd` to `architecture.md`; the lists "Not accelerated" and "Without a SIMD path yet" dropped (`NOT_ACCELERATED`, `SIMD_OWED` in `not_accelerated.rs` are the source) with `check_backends_doc`; deleted |
-| `docs/pipeline.md`, `testing.md`, `timing.md`, `wire-format.md`, `architecture.md` | 161, 70, 23, 9, 15 | stay, reduced to the valid state; the per-kind cost formulas of `pipeline.md` dropped (the factories compute them), its clock drift to `timing.md` |
-| `docs/embedded.md` | 19 | merged into `testing.md` |
-| `docs/device.md`, `io.md`, `wasm.md` | 16, 7, 21 | renamed by crate: `io.md`, `io-files.md`, `js.md` (IR2-10) |
-| `docs/PLAN.md` | 32 | open phases to `docs/roadmap/README.md`; deleted (IR2-6) |
-| `docs/signal-analysis-notes.md`, `tetra-decoder-gaps.md` | 19, 18 | to `docs/roadmap/` as planning input (IR2-6) |
-| `docs/rules.md` | 18 | stays; takes the accepted rule candidates; rules 36 and 40 rewritten by the maintainer |
-| `docs/milestones/`: 85 files of finished milestones and rounds, `RESTRUCTURE-plan.md`, `README.md` | ~3400 | harvested, deleted |
-| `docs/milestones/`: 17 milestones not done | — | moved to `docs/roadmap/`; their copies of the ground rules replaced by a link |
-| `docs/milestones/BACKLOG.md` | — | every open or parked item to an issue; deleted |
-| `docs/milestones/CONVENTIONS-M49-M56.md` | — | harvested: project-wide conventions to their generic document; deleted |
-| ground rules: 77 copies in milestone files, 11 versions | ~15 each | the newest version, diffed against the older, to `CONTRIBUTING.md` with the sub-rule numbers (IR2-12) |
-| `CONTRIBUTING.md` | 5 | how to contribute and the ground rules; release how-to to `docs/releasing.md` (IR2-9) |
-| `CHANGELOG.md` | 316 | `[Unreleased]` condensed to release notes; `[0.1.0]` unchanged |
-| `AGENTS.md` | 1 | the reading order, the project map, where things go |
+| `docs/decisions-log.md`, `-obsolete.md`, `-history.md` | 1742, 368, 302 | in force → rules, K-/B- decisions, or `superseded` by code or JSON; forms tried → kernel files; deleted |
+| `docs/milestones/`: 85 finished milestone and round files, `README.md`, `RESTRUCTURE-plan.md`, `CONVENTIONS-M49-M56.md` | ~3400 | harvested, deleted |
+| `docs/milestones/`: 15 milestones not done | — | one issue each (labelled `milestone`), deleted |
+| ground rules: 77 copies in milestone files | ~15 each | the newest copy, every older difference checked, to `rules.md` as `R###`; copies deleted |
+| `docs/milestones/BACKLOG.md`, the follow-ups | — | 55 ideas → `docs/archive/ideas.md`; deleted |
+| `docs/open-items.md` | 304 | open work → the 6 issues; decided → K-/B- decisions; ideas → archive; dropped as listed in [Issues](#issues); composite parameter tables → block files; deleted |
+| `docs/PLAN.md` | 32 | `docs/archive/PLAN.md` |
+| `docs/signal-analysis-notes.md`, `tetra-decoder-gaps.md` | 19, 18 | their to-dos → issues or archive; deleted |
+| `docs/performance.md` | 784 | method → `method.md` (nothing kernel-specific); rules → `rules.md`; kernel cases → kernel or block files; tables and history dropped; deleted |
+| `docs/kernels.md` | 248 | generic → `rules.md` or `method.md`; specific → `docs/kernels/<kernel>.md`; deleted |
+| `docs/blocks.md` | 326 | generic → `crates/sdrk-blocks/README.md` (with the generated description table, guarded by `describe.rs`); specific → `docs/blocks/<block>.md`; deleted |
+| `docs/backends.md` | 114 | `crates/sdrk-kernels-simd/README.md`; kernel specifics → kernel files; the lists dropped (`NOT_ACCELERATED`, `SIMD_OWED` are the source) with `check_backends_doc`; deleted |
+| `docs/pipeline.md`, `wire-format.md` | 161, 9 | essentials → `crates/sdrk-pipeline/README.md`, details → rustdoc of the types; per-kind cost formulas dropped (the factories); deleted |
+| `docs/device.md`, `io.md`, `wasm.md` | 16, 7, 21 | `crates/sdrk-io/README.md`, `crates/sdrk-io-files/README.md`, `crates/sdrk-js/README.md` (also the npm README); deleted |
+| `docs/timing.md` | 23 | into `architecture.md`; deleted |
+| `docs/embedded.md` | 19 | into `testing.md`; deleted |
+| `docs/architecture.md`, `testing.md`, `rules.md` | 15, 70, 18 | stay, slimmed |
+| `CONTRIBUTING.md` | 5 | how to contribute; points to `rules.md`; release how-to → `docs/releasing.md` |
+| `CHANGELOG.md` | 316 | `[Unreleased]` condensed to release notes; released sections unchanged |
+| `AGENTS.md` | 1 | reading order, project map, where things go |
 
-References outside `docs/` (counts from `git grep`, with false positives such as `-O3`): Rust about 2324 decision numbers, 1630 milestone names, 233 open-item identifiers; `limits.json` 5563 decision numbers in 140 distinct texts; `vectorize.json` 37; `benches/results/` a few; Python 223 and 116; CI and manifests 134; about 200 file names with milestone names (IR2-5); 42 references to ground sub-rules (`R8.3`, `R6.2`, …) and about 140 bare `R<n>` of mixed meaning (IR2-13).
+References outside `docs/` (from `git grep`, with false positives): Rust about 2324 decision numbers, 1630 milestone names, 233 open-item identifiers; `limits.json` 5563 decision numbers in 140 distinct texts; `vectorize.json` 37; Python 223 and 116; CI and manifests 134; 42 ground sub-rule references; about 140 bare `R<n>`; about 200 file names with milestone names (renamed by topic, test function names unchanged).
 
 ## The target tree
 
 ```
-AGENTS.md            reading order, project map, where things go
-CONTRIBUTING.md      how to contribute, ground rules R1-R9 with sub-rules
-CHANGELOG.md         releases only
+AGENTS.md  CONTRIBUTING.md  CHANGELOG.md
 docs/
-  README.md          index of docs/, one line per file (checked)
-  rules.md           every binding project-wide rule
-  method.md          how we measure and judge (no results)
-  architecture.md    crates, layers (generated table), the SIMD crate
-  pipeline.md  wire-format.md  timing.md  testing.md
-  io.md  io-files.md  js.md  releasing.md
-  kernels/
-    README.md        the general contract, the index
-    <kernel>.md      only where the kernel has specific content
-  blocks/
-    README.md        the block interface, chains, composites, names, the generated
-                     description table, the index
-    <block>.md       only where the block has specific content
-  roadmap/
-    README.md        what is not done, in order; how to work on a round
-    M16-… … M63-…, planning notes
-  releases/0.1.0.md  unchanged
-tests/golden/README.md   how golden vectors are made (seeds and recipes stay in the case code)
+  README.md        index, one line per file (checked)
+  rules.md         every rule, R###
+  method.md        how we measure and judge (no results, nothing kernel-specific)
+  architecture.md  crates, layers, timing
+  testing.md       tests, golden vectors, embedded
+  releasing.md
+  kernels/<kernel>.md  only where specific content exists
+  blocks/<block>.md    only where specific content exists
+  archive/         PLAN.md, ideas.md (exempt)
+  releases/0.1.0.md
+crates/<crate>/README.md   every crate: what, features, one example
+tests/golden/README.md     how golden vectors are made (seeds and recipes stay in the case code)
 ```
 
-### One owner per topic
+Every crate README is the crate's rustdoc front page (`#![doc = include_str!("../README.md")]`) and its crates.io page (`readme = "README.md"`). A file under `docs/kernels/` or `docs/blocks/` must be named after a kernel or block kind (checked); `docs/README.md` names every other file.
 
-| Topic | Owner | Not restated in |
-| --- | --- | --- |
-| what is judged and gated, per level | `rules.md` | every other file |
-| how it is measured | `method.md` | kernel files, `testing.md` |
-| SIMD levels, dispatch, the SIMD crate | `architecture.md` | `kernels/README.md`, `method.md` |
-| kernels not accelerated, SIMD owed | `NOT_ACCELERATED`, `SIMD_OWED` (code) | any document |
-| the general kernel contract | `kernels/README.md` | kernel files |
-| block interface, chains, composites, names | `blocks/README.md` | `pipeline.md` (links) |
-| graph model, validation, build limits, cost model, runner | `pipeline.md` | block files |
-| cost of a block kind | its factory (code) | any document |
-| clock drift, latency, sample timing | `timing.md` | `pipeline.md`, `blocks/README.md` |
-| golden vectors | `tests/golden/README.md`; seeds and recipes in `sdrk_golden/cases/` | kernel files |
+### A kernel or block file
 
-### A kernel file
+One per kernel with its twins (`add.md` for `add` and `add_real`), one per block kind; only where there is specific content; at most three sections, each left out when empty:
 
-One file per kernel with its twins (IR2-1), only if the kernel has something specific to say. At most three sections, each left out when empty:
+1. **Contract**: only what differs from or adds to the generic contract (rounding, scaling, state); for a block also what it composes and the conversion of its public parameters.
+2. **Decisions**: `K-<kernel>-<n>` or `B-<block>-<n>`, one or two sentences with the reason and the rule applied. A reason that `limits.json` or `NOT_ACCELERATED` already holds stays there.
+3. **Forms tried**: a short list without figures: form, level, CI run or commit, why not taken. The file shows the current state and what was tried, so that no one tries it again.
 
-1. **Contract**: only the points that differ from or add to the general contract of `docs/kernels/README.md` (rounding, scaling, state).
-2. **Decisions**: only a decision in force with no home in the JSON data or the code (a scalar form or SIMD structure chosen, a contract point settled), in one or two sentences with its reason, naming the rule it applies. A reason that `limits.json` already holds (`contract_trade`, `accuracy_trade`, `slower_because`, `unequal`, `info_reason`) or `NOT_ACCELERATED` holds stays there; the ledger classes it `superseded` with that entry as target.
-3. **Forms tried**: as IR2-14 decides.
-
-Not in a kernel file: links to the code, the opponents per level, accuracy floors (in the tests and `limits.json`), measured accuracy, limits or statuses, issues, history.
-
-### A block file
-
-Only for a block kind with specific content: what it composes where the description does not say it, the conversion of its public parameters (today in `open-items.md`), its decisions as for a kernel file. The descriptions stay generated in the one table of `docs/blocks/README.md`, guarded by `describe.rs`.
+Not in a kernel or block file: links to code, opponents, accuracy floors, measured figures, limits, statuses, issues, history.
 
 ## The harvest
 
-### The ledger
+`docs/milestones/R2-ledger.tsv` (deleted with the tooling) has one row per unit (a decision row, an open item, a ground sub-rule and each difference of an older copy, a `##`/`###` section). Columns: `unit`, `class`, `target`, `key` (a short verbatim phrase of the target), `note`. Classes: `rule`, `kernel`, `block`, `crate`, `method`, `code` (a comment at `path:line`), `issue`, `archive`, `done` (the test or code that implements it), `superseded` (where it is already stated), `history` (dropped; `note` says why).
 
-`docs/milestones/R2-ledger.tsv` (a working file, deleted with the round's tooling) has one row per unit: a decision row, an open item, a ground sub-rule (and each difference of an older copy), or a `##`/`###` section of a harvested or reduced file. Columns: `unit`, `class`, `target`, `key` (a short verbatim phrase of the target), `note`.
+`cargo xtask harvest` (removed in step 13): `list` writes the units; `check` fails on a unit without a row, a target or `key` not found, a `superseded` chain ending in nothing, a `done` path that does not exist, a `history` row without `note`; `refs` lists every reference with its row; `size` reports the bytes per Markdown file.
 
-| Class | Target |
-| --- | --- |
-| `project` | `rules.md` (after the maintainer's acceptance) or the generic document of the topic |
-| `kernel`, `block` | the section of the kernel or block file |
-| `code` | a comment at `path:line` |
-| `issue` | a GitHub issue (number after step 10) |
-| `roadmap` | `docs/roadmap/…` |
-| `done` | the test or code that implements it |
-| `superseded` | the unit, document, code or JSON entry that already states it |
-| `history` | none; `note` says why |
+The review reads in full every binding row and every row of a source in force (`decisions-log.md`, `open-items.md`, the ground rules, the current documents); of the records (`decisions-obsolete.md`, `decisions-history.md`, finished milestones, `PLAN.md`) one in five non-binding rows and every one naming a figure, a contract or a parked item; a wrong class in a sample means that source is read in full.
 
-### The checks
+## Issues
 
-`cargo xtask harvest` (removed in step 13): `list` writes the units of the sources; `check` fails on a unit without a row, a target or `key` not found, a `superseded` chain that ends in nothing, a `done` path that does not exist, a `history` row without `note`; `refs` lists every reference outside the sources with the row it points to; `size` reports the bytes of written Markdown per file.
+Exactly 21, reviewed by the maintainer; the list with problem and solution of each is attached to the pull request of this specification as a comment. Created in step 10 after his final OK.
 
-The review reads in full every row of a binding class and every row of a source in force (`decisions-log.md`, `open-items.md`, the ground rules, the current documents), whatever its class; of the records (`decisions-obsolete.md`, `decisions-history.md`, finished milestone and round files, `PLAN.md`) it samples one in five non-binding rows and every one that names a figure, a contract or a parked item; a wrong class in a sample means that source is read in full.
+| # | Title | Label |
+| --- | --- | --- |
+| 1 | Embedded: CI, MCU kernel variants and targets | `project` |
+| 2 | FFT tables cost up to 4 % at simd128 for the large sizes | `kernel:fft` |
+| 3 | Measurement method: composed opponents, cycle shares per function, A76 penalty | `project` |
+| 4 | Scalar polyphase loops do not vectorise (resample, fir_interpolate_real, fir_decimate) | `project` |
+| 5 | dot_complex C32 scalar at neon: vectorisation gain below 1.05 | `kernel:dot_complex` |
+| 6 | Dispatch the SIMD level once per block call | `project` |
+| 7–21 | the milestones not done: spread, despread, code_search, code_track, pilot_equalize, fwht, TETRA downlink sync, OFDM demod, OFDM mod, OFDM sync, channel coding part 2, DAB FIC, DAB MP2, DAB+, Release v0.2.0 | `milestone` and `kernel:<name>` or `project` |
 
-## The reference check
-
-`cargo xtask check docs` gets, besides today's parts:
-
-1. **Links**: every relative link and anchor of a tracked Markdown file resolves.
-2. **Index**: every file under `docs/` is named by its index (`docs/README.md`, `kernels/README.md`, `blocks/README.md`, `roadmap/README.md`).
-3. **References**: no decision number (`D<digits>`) and no milestone name (`M<nn>…`, `O<n>…`) as a word in tracked text files. `R<n>` and `R<n>.<m>` pass only if `CONTRIBUTING.md` defines that rule or a listed context matches. Exempt from milestone names only: the roadmap files and names of files there; exempt from both: the released sections of `CHANGELOG.md` and `docs/releases/` (IR2-7), and a fixed list of non-references by context (`Cortex-M<n>`, `-O<n>`, `Airspy R2`, the CMA radius `R2`, the llvm-mca operands `R32`/`R64`, the golden file channel counts `m<n>_`, byte strings), each with a test.
-
-Report only until step 13, then hard; links hard from step 1 for the files a step touches.
-
-## Open items to issues
-
-Step 2 proposes the list of issues: one per open or parked item of `open-items.md` and `BACKLOG.md`, with title, label (`kernel:<name>`, `block:<name>`, `project`; `parked` for parked items, IR2-3) and a short body. Creating issues is outward-facing: step 10 opens them only after the maintainer approves the list. Then every reference to an old identifier (the waivers of `limits.json`, the open entries of `vectorize.json`, `SIMD_OWED`, code comments) becomes `#<n>`, the tools that check identifiers against `open-items.md` (`cycle_gate.rs`, `vectorize.rs`, `release.rs`, `own_code.rs`, `not_accelerated.rs`, `count.rs`) check issue references instead (IR2-2), each `SIMD_OWED` entry names its issue, and `open-items.md` and `BACKLOG.md` are deleted.
+Every issue states the problem and, if known, the solution. #191 exists already. Not issues: everything decided (→ K-/B- decisions); the loose and parked ideas and follow-ups (→ `docs/archive/ideas.md`); the platform difference of golden vectors (last bit on Windows and arm64), a fact for `method.md`. Dropped entirely: publishing crates and npm, `sdrk-io` 1.0 conformance, SoapySDR gaps, `bresser_3ch`, sensor whole-chain and recordings, QAM equalizer restart, the harness-helper audit.
 
 ## Steps
 
-Every step's acceptance includes: `check docs` green with the parts hard at that step and `harvest check` green for its units; no decision number or milestone name in the files it creates or rewrites; the independent review (rule 37): nothing binding lost, **no duplication**, no number or status changed, no test re-pointed or loosened; a file deleted only on the maintainer's approval of the step's list (rule 39, IR2-8); **the size of its written Markdown before and after in the pull request, net clearly shorter**; full CI green.
+Every step's acceptance includes: `check docs` green with the parts hard at that step and `harvest check` green for its units; no old identifier in the files it creates or rewrites; the independent review (rule 37): nothing binding lost, **no duplication**, no figure or status changed, no test re-pointed or loosened; the originals deleted once the review confirms the migration; **size before and after, net clearly shorter**; full CI green.
 
 | # | Step | Acceptance (in addition) |
 | --- | --- | --- |
-| 1 | **Tools**: `harvest list`, `check`, `refs`, `size`; the new parts of `check docs`; the exact inventory; the newest ground rules named and the older diffed; every bare `R<n>` classified. No document changed. | unit tests with a negative case for each check and each exemption |
-| 2 | **Ledger**: every unit classified with its target; the rule candidates with proposed text; the proposed issue list; the conflicts between documents and code. No document changed. | a row for every unit; the review as [The checks](#the-checks); the maintainer answers the rule candidates and approves the issue list |
-| 3 | **Skeleton and moves**: `docs/README.md`, `kernels/README.md`, `blocks/README.md` with the general parts of `kernels.md`, `blocks.md`, `backends.md` (the generated block table, `describe.rs`, `ci.yml` and `check_docs` re-pointed; `cycle_gate::check_backends_doc` removed); the round specifications not done to `docs/roadmap/` by `git mv`; `tests/golden/README.md` reduced to the method; the renames; `embedded.md` into `testing.md` (deleted). | no tool reads `backends.md`; the index part hard for the new folders |
-| 4 | **Rules and contributing**: the accepted rule candidates and rules 36 and 40 as the maintainer words them; `CONTRIBUTING.md` with the ground rules (IR2-12), the roadmap copies replaced by a link; `docs/releasing.md`. | every `project` row of the step at its target; every `R<n>.<m>` reference resolves |
-| 5 | **Method**: `method.md` from the written parts of `performance.md`; the generated tables dropped with their generator and its test (`cycle_tables.py`, `test_cycle_tables.py`, the `--doc` mode of `verify_cycles_page.py`, `tree.yml`, `own_code.rs` re-pointed). | the page still generated from the records; no tool reads `performance.md`'s tables |
-| 6 | **Kernel files**, one pull request per kernel family of `kernels/README.md`, in parallel: the files, the references in the family's code and its JSON entries replaced. The last removes `kernels.md`, `backends.md`, `performance.md`. | every `kernel` and `code` row of the family at its target; the JSON diff shows only replaced references |
+| 1 | **Tools**: `harvest list`, `check`, `refs`, `size`; the new parts of `check docs` (links, index, references, report only); the exact inventory; the newest ground rules named, the older diffed; every bare `R<n>` classified. | a negative test for each check and each exemption |
+| 2 | **Ledger**: every unit classified with its target; the old-to-`R###` map; the conflicts between documents and code. | a row for every unit; review as [The harvest](#the-harvest) |
+| 3 | **Skeleton**: `docs/README.md`, `docs/archive/` (`PLAN.md`, `ideas.md`), the crate READMEs with `include_str!` and `readme`, `embedded.md` into `testing.md`, `timing.md` into `architecture.md`; the generated block table, `describe.rs`, `ci.yml`, `check_docs` re-pointed; `check_backends_doc` removed. | no tool reads `backends.md`; every crate has a README in its rustdoc |
+| 4 | **Rules**: all rules into `rules.md` as `R###` (ground rules from the newest copy); every rule reference rewritten; `CONTRIBUTING.md` points to them; `docs/releasing.md`. | every old rule number maps to an `R###` that resolves |
+| 5 | **Method**: `method.md` from `performance.md` and the generic parts of `kernels.md`; the generated tables dropped with their generator and test (`cycle_tables.py`, `test_cycle_tables.py`, the `--doc` mode of `verify_cycles_page.py`, `tree.yml`, `own_code.rs` re-pointed). | the page still generated; no tool reads the tables |
+| 6 | **Kernel files**, one pull request per kernel family, in parallel: the files, the references in the family's code and JSON entries, the waivers accepted for good to their `K-` decision, the decided category of `vectorize.json`. The last removes `kernels.md`, `backends.md`, `performance.md`. | every `kernel` and `code` row at its target; the JSON diff shows only references and the decided cases |
 | 7 | **Block files**, the same per block family; the last removes `blocks.md`. | every `block` row at its target; the description table unchanged |
-| 8 | **The other documents and code**: `architecture.md`, `pipeline.md`, `testing.md`, `timing.md`, `wire-format.md`, `io.md`, `io-files.md`, `js.md` reduced; the references in the remaining crates, tools, tests, examples, CI and the decision numbers in the roadmap; `cycle_gate.rs` (`NOT_ACCELERATED`) and `release.rs` no longer read decision files. | no tool reads a file step 13 deletes |
-| 9 | **File names** (if IR2-5 (a)): tests and baselines renamed by topic. | `cargo nextest list` differs only in binary names |
-| 10 | **Issues**: the approved issues opened; references replaced; the tools switched (IR2-2); `open-items.md` and `BACKLOG.md` deleted. | gates pass; every open and parked item has its issue |
-| 11 | **`AGENTS.md`**: reading order, project map, where things go (new kernel, block, opponent, round, document); no new top-level folder, crate or document outside the map without the maintainer. | every top-level folder and crate named by the map (checked) |
+| 8 | **Crates and the rest**: the crate READMEs and rustdoc from `pipeline.md`, `wire-format.md`, `device.md`, `io.md`, `wasm.md`, `backends.md`; `architecture.md`, `testing.md` slimmed; the references in the remaining crates, tools, tests, examples, CI; `cycle_gate.rs` and `release.rs` no longer read decision files; the moved documents deleted. | no tool reads a file step 13 deletes |
+| 9 | **File names**: tests and baselines renamed by topic. | `cargo nextest list` differs only in binary names |
+| 10 | **Issues**: the 21 issues created after the maintainer's final OK of the list; every waiver names its issue; the tools check `#<n>` (form offline, open issue in CI) instead of `open-items.md`; `open-items.md`, `BACKLOG.md`, the milestone files not done, `signal-analysis-notes.md`, `tetra-decoder-gaps.md` deleted. | every waiver names an open issue |
+| 11 | **`AGENTS.md`**: reading order, project map, where things go (kernel, block, opponent, round as an issue, document); nothing new outside the map without the maintainer. | every top-level folder and crate named by the map (checked) |
 | 12 | **`CHANGELOG.md`**: `[Unreleased]` as grouped release notes. | every user-visible change of the old section is in the new one |
-| 13 | **Deletion**: the decision files, the finished milestone and round files, `docs/milestones/`, `PLAN.md`, `CONVENTIONS-M49-M56.md`, the ledger and `harvest`; all parts of `check docs` hard. | `harvest check` green on the parent commit; no deleted file named anywhere |
-| 14 | **Round review** (rule 37): 50 random binding units found at their targets; ten kernels and five blocks read against the code; then this file deleted with the maintainer's approval (IR2-4). | 50 of 50; findings fixed or opened as issues |
+| 13 | **Deletion**: the decision files, `docs/milestones/` but this file, the ledger and `harvest`; all parts of `check docs` hard. | `harvest check` green on the parent commit; no deleted file named anywhere |
+| 14 | **Round review** (rule 37): 50 random binding units at their targets; ten kernels and five blocks read against the code; then this file deleted. | 50 of 50; findings fixed or opened as issues |
 
 Order: 1 to 5 in sequence; 6, 7, 8 in parallel; 9 after 3; 10 after 6 and 7; 11, 12 after 8; 13 after all; 14 last.
 
@@ -190,40 +162,26 @@ Order: 1 to 5 in sequence; 6, 7, 8 in parallel; 9 after 3; 10 after 6 and 7; 11,
 
 | Risk | Handling |
 | --- | --- |
-| A binding unit lost | ledger, check, full review of binding rows; every deletion on the maintainer's approval of the step's list |
-| Text duplicated or regrown | the kernel and block templates; the review checks duplication; size reported per step |
+| A binding unit lost | ledger, check, full review of binding rows before any deletion |
+| Text duplicated or regrown | the file templates; review for duplication; size per step |
 | Documents and code disagree | the code holds; the difference becomes an issue |
-| Other rounds add references meanwhile | IR2-11 |
 | A tool reads a moved file | re-pointed in the step that moves it; step 8 proves none reads a deleted file |
-| A number or status changes in the JSON data | the diff per step shows only replaced references; gates in CI |
+| A figure or status changes in the JSON data | the per-step diff shows only references and the decided cases; gates in CI |
 
-## Open questions for the maintainer
+## Decisions
 
-1. **IR2-1 Kernel file granularity.** (a) One file per kernel with its `_real`, stereo and format twins (`add.md` for `add` and `add_real`), only where there is specific content; (b) one per kernel trait; (c) one per scalar source file. **Recommendation: (a)**: the twins share their specifics.
-2. **IR2-2 Checking issue references in the data and tools** (today the gates check identifiers against `open-items.md`). (a) Offline only the form `#<n>`; a CI job checks with `gh` that every named issue exists and is open; (b) the form only; (c) a committed list of open issues. **Recommendation: (a)**: (c) is a duplicate that goes stale, (b) misses closed issues.
-3. **IR2-3 Parked items.** (a) Issues with the label `parked` besides their kernel, block or project label; (b) a section in the kernel file. **Recommendation: (a)**: files list no issues.
-4. **IR2-4 Round specifications after this one.** (a) In `docs/roadmap/` while the round runs; its last step moves what is specific into kernel and block files and deletes it; (b) kept in an archive folder. **Recommendation: (a)**: Git keeps them.
-5. **IR2-5 File names with milestone names** (about 200, `kernels_m19.rs`, `tests/baseline/m44_1/`, …). (a) Renamed by topic (step 9), test functions unchanged; (b) kept, the check ignores file names. **Recommendation: (a)**.
-6. **IR2-6 Stray documents.** `PLAN.md` deleted after its open phases go to the roadmap, its external link to the 2026-10-18 plan dropped; `signal-analysis-notes.md` and `tetra-decoder-gaps.md` to `docs/roadmap/` (alternative: deleted); `embedded.md` into `testing.md`. **Recommendation: as listed.**
-7. **IR2-7 Released records.** (a) The released sections of `CHANGELOG.md` and `docs/releases/` stay as shipped and are exempt from the check; (b) rewritten. **Recommendation: (a)**.
-8. **IR2-8 Approval of the deletions.** Steps 3, 6, 7, 10 and 13 delete files. (a) The go for this specification approves them all; (b) a separate approval of each step's list before its pull request is merged. **Recommendation: (b)** (rule 39).
-9. **IR2-9 Release how-to.** (a) `docs/releasing.md`, `CONTRIBUTING.md` points to it; (b) stays in `CONTRIBUTING.md`. **Recommendation: (a)**: only the maintainer releases.
-10. **IR2-10 Crate document names.** (a) By crate: `device.md` → `io.md`, `io.md` → `io-files.md`, `wasm.md` → `js.md`; (b) as today. **Recommendation: (a)**: today's names mislead after R1.
-11. **IR2-11 Other rounds during R2.** (a) None while steps 2 to 13 run; (b) allowed, writing in the new form from step 4. **Recommendation: (a)**: the sources do not move under the ledger.
-12. **IR2-12 The ground rules.** The sub-rules (`R1.1` to `R9.x`) exist only as copies in the milestone files and are cited 42 times. (a) `CONTRIBUTING.md` takes them with their numbers, linking instead of repeating what `rules.md` or `architecture.md` states; (b) into `rules.md` as numbered rules, references rewritten; (c) spread over the topic documents. **Recommendation: (a)**: the references stay valid.
-13. **IR2-13 Round names.** `R<n>` names both the ground rules and the rounds R1, R2. (a) Later rounds are named by topic; (b) the ground rules renamed (`C1` to `C9`); (c) both stay, the check uses context only. **Recommendation: (a)**.
-14. **IR2-14 Forms tried in a kernel file.** Measurement results need no Markdown, yet a form not taken without a note invites trying it again. (a) No list; (b) a short list without figures: form, level, the CI run or commit that measured it, why not taken; (c) the same with figures (cycles per sample). **Recommendation: (b)**: the reason is a kernel decision, the figure stays in the record the run names.
-
-## Decisions and items
-
-The maintainer's answers are recorded here, verbatim with a translation; no decision numbers.
+The maintainer's answers, verbatim with a translation where he wrote in German.
 
 | Item | Decision |
 | --- | --- |
-| Principles (2026-12-21) | "wir müssen bei der ganzen umstrukturierung den fokus auf 'entschlacken' legen! […] was wir auf keinem fall wollen ist dopplung -- generisches bleibt in einer generischen beschreibung. […] messergebnisse brauchen kein markdown, diese liegen in machinenlesbarem json hier und daraus generieren wie eine html seite, mehr nicht! entscheidungen müssen in zukunft in zwei kategorieren unterteilt werden: eine entscheidung für einen bestimmten kernel/block oder für das ganze projekt. […] open-items sollen mehr nach github issues wandern." (Slim down; no duplication, the generic stays in one generic description; measurement results need no Markdown, they stay in JSON with a generated HTML page; decisions in two categories, per kernel or block or project-wide; open items to GitHub issues.) This settles the former questions on block files (only where needed), the cycle tables (no Markdown), the decision log (none), where answers are recorded (here) and new open-item identifiers (issue numbers instead). |
-| JSON data (2026-12-21) | "die limits.json ist keine dokumentation! diese hält den gemessen IST-Zustand fest und dient zur generiereung von HTML seiten. die struktur der datei ist kein thema für eine doku optimierung -- ausgenommen verlinkte nummern müssen weg/angepasst werden" (`limits.json` is not documentation but the measured state for the HTML pages; its structure is not a topic of this round, except that linked numbers are removed or adjusted.) |
-| IR2-1 to IR2-14 | open |
+| Principles (2026-12-21) | "wir müssen bei der ganzen umstrukturierung den fokus auf 'entschlacken' legen! […] was wir auf keinem fall wollen ist dopplung -- generisches bleibt in einer generischen beschreibung. […] messergebnisse brauchen kein markdown, diese liegen in machinenlesbarem json hier und daraus generieren wie eine html seite, mehr nicht! entscheidungen müssen in zukunft in zwei kategorieren unterteilt werden: eine entscheidung für einen bestimmten kernel/block oder für das ganze projekt. […] open-items sollen mehr nach github issues wandern." (Slim down; no duplication, the generic stays in one generic description; measurements need no Markdown, only JSON and a generated HTML page; decisions per kernel or block or project-wide; open items to GitHub issues.) |
+| JSON data (2026-12-21) | "die limits.json ist keine dokumentation! diese hält den gemessen IST-Zustand fest und dient zur generiereung von HTML seiten. die struktur der datei ist kein thema für eine doku optimierung -- ausgenommen verlinkte nummern müssen weg/angepasst werden" (`limits.json` is not documentation but the measured state for the HTML pages; its structure is not a topic, except that linked numbers are removed or adjusted.) |
+| Decided and planned (2026-12-21) | "Entschiedenes als K-Entscheidungen! geplantes wird zu issues (analog zu den milestones)!" (What is decided becomes K- decisions; what is planned becomes issues, like the milestones.) |
+| The issue list (2026-12-21) | "vergiss 47, 54, 55, 50, 51, 52, 19! 53 ist eine tatsache, sollte nach methods.md […] 2 und 3 ein genauigketswaiver ist kein offener punkt mehr; embedded zu einem einzelnen issue machen! 17 ein isse + den rest von messung und werkzeige zu einem einzelnen issue machen; optimierung: 8,9,10 in einem issue + rest in je einem issue" and "nur die milestones als issues ... den rest ins archiv zum PLAN.md schieben" (Drop seven items; the golden-vector platform difference is a fact for `method.md`; an accuracy waiver accepted for good is no open item; embedded as one issue; the FFT tables one issue, the rest of measurement and tools one issue; the three polyphase items one issue, each other optimisation one; besides these only the milestones as issues; the rest to the archive next to `PLAN.md`.) Result: the 21 issues of [Issues](#issues). |
+| Identifiers and references (2026-12-21) | Rules get a fixed `R###`, all in `rules.md` (the ground rules R1 to R9 with their sub-rules included; `CONTRIBUTING.md` points to them); kernel and block decisions `K-<kernel>-<n>`, `B-<block>-<n>`, numbered per file; no new `D` numbers; code names only `R###`, `K-…`, `B-…`; issues only in waivers, a waiver always names an open issue (checked with `gh` in CI, the form offline); cases accepted for good cite their decision; every issue states problem and, if known, solution; round specifications live in the round's issue, rounds named by topic. ([Identifiers](#identifiers)) |
+| Documents (2026-12-21) | As [Where everything goes](#where-everything-goes): crate documents into crate READMEs that are also the rustdoc and crates.io page; `PLAN.md` to the archive; `timing.md` into `architecture.md`; `embedded.md` into `testing.md`; one file per kernel (twins share) and per block, only with specific content; forms tried as a short list without figures; milestone names removed everywhere (file names renamed by topic, test function names unchanged); released records exempt. |
+| Process (2026-12-21) | No other rounds while R2 steps run. Deletions: "wenn du nach dem review einer stufe sicher bist, dass alles sauber migriert wurde, kannst du die original datei löschen" (when, after the review of a step, you are sure everything migrated cleanly, you may delete the original file). Creating the 21 issues is outward-facing: in step 10, after his final OK of the list. |
 
 ## Progress
 
-Not started. The specification awaits the maintainer's answers and go.
+Not started. The specification awaits the maintainer's go.

@@ -17,7 +17,7 @@ sdrk-kernels-scalar = { path = "../sdrk-kernels-scalar" }
 sdrk-io = { path = "../sdrk-io" }
 
 # The backend has nothing to offer on targets without SIMD instructions (a Cortex-M) and is not
-# built for 32-bit x86; there the facade uses the scalar and does not build it. Where it is built
+# built for 32-bit x86; there `Sdrk` uses the scalar and does not build it. Where it is built
 # it gets its static tables: the twiddle tables of the C32 FFT (41 KiB, 81 KiB on x86-64) and the
 # NCO tables (96 KiB). They are left out only where flash is scarce, on the microcontrollers,
 # which do not build the backend.

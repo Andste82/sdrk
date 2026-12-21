@@ -37,11 +37,11 @@ std = ["fearless_simd/std", "sdrk-core/std", "sdrk-kernels-scalar/std"]
 relaxed-simd = []
 # Static per-span twiddle tables of the C32 FFT (spans 8 to 4096, 41 KiB of read-only data; on
 # x86-64 81 KiB with the copy in the lane order of the AVX2 passes): no twiddle gathers or
-# products in the passes, exact `W^3k`. The facade enables it on x86-64, AArch64 and wasm32; without it
+# products in the passes, exact `W^3k`. `sdrk-kernels` enables it on x86-64, AArch64 and wasm32; without it
 # the passes take every twiddle from the plan.
 fft-tables = []
 # Static interpolation tables of the NCO lookups (64 KiB f32, 32 KiB Q15 of read-only data): one
-# load per sample in `fm_mod` and in the CQ15 `rotate`. The facade enables it on x86-64, AArch64
+# load per sample in `fm_mod` and in the CQ15 `rotate`. `sdrk-kernels` enables it on x86-64, AArch64
 # and wasm32; without it the lookups read the cosine tables of `sdrk-core`.
 nco-tables = []
 

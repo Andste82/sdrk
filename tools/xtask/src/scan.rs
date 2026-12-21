@@ -33,7 +33,7 @@ impl std::fmt::Display for Finding {
 /// How `std` may be used in a heap-free crate inside `#[cfg(feature = "std")]` items.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StdPolicy {
-    /// Never (device, facade, blocks).
+    /// Never (`io`, `kernels`, `proto`, `blocks`, `facade` and every other layer not named below).
     Forbidden,
     /// Anything (the `std` feature of the test kit, the virtual devices and the suite).
     Full,

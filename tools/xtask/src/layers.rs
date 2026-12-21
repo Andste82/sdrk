@@ -111,8 +111,8 @@ impl Layer {
             Layer::KernelsScalar => &[Io, Core],
             Layer::KernelsSimd => &[Io, Core, KernelsScalar],
             Layer::Kernels => &[Io, Core, KernelsScalar, KernelsSimd],
-            Layer::Blocks => &[Io, Core, KernelsSimd, Kernels, Proto],
-            Layer::Pipeline => &[Io, Core, KernelsSimd, Kernels, Proto, Blocks],
+            Layer::Blocks => &[Io, Core, Kernels, Proto],
+            Layer::Pipeline => &[Io, Core, Kernels, Proto, Blocks],
             Layer::Testkit => &[Io, Core, Proto],
             Layer::IoVirtual => &[Io, Core, Testkit],
             Layer::Facade => &[
@@ -180,8 +180,10 @@ impl Layer {
     /// Whether a crate of this layer may use a normal or build dependency on `to` (the table
     /// of [`Layer::allowed`]).
     ///
-    /// `proto` uses the device crate only, and only `blocks`, `pipeline`, `testkit`, `suite` and
-    /// `app` use it; `io-impl` uses the device crate only (R2).
+    /// `proto` uses the device crate only, and only `blocks`, `pipeline`, `testkit`, `facade`,
+    /// `suite` and `app` use it; `io-impl` uses the device crate only (R2). Only `kernels`,
+    /// `facade`, `suite` and `app` use `kernels-simd`: `blocks` and `pipeline` reach every
+    /// kernel through `sdrk-kernels` (R2: only the choice of path knows the backends).
     #[must_use]
     pub fn may_depend_on(self, to: Layer) -> bool {
         self.allowed().contains(&to)
@@ -687,6 +689,12 @@ mod tests {
         assert!(!Layer::KernelsScalar.may_depend_on(Layer::Kernels));
         assert!(Layer::Pipeline.may_depend_on(Layer::Blocks));
         assert!(!Layer::Pipeline.may_depend_on(Layer::IoImpl));
+        // `blocks` and `pipeline` reach the kernels through `kernels` only, never a backend.
+        for upper in [Layer::Blocks, Layer::Pipeline] {
+            assert!(upper.may_depend_on(Layer::Kernels), "{upper:?}");
+            assert!(!upper.may_depend_on(Layer::KernelsSimd), "{upper:?}");
+            assert!(!upper.may_depend_on(Layer::KernelsScalar), "{upper:?}");
+        }
         assert!(Layer::IoImpl.may_depend_on(Layer::Io));
         assert!(!Layer::IoImpl.may_depend_on(Layer::Core));
         assert!(!Layer::IoImpl.may_depend_on(Layer::Proto));

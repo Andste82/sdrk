@@ -2,8 +2,8 @@
 //! blocks for the receive and transmit chains and for spectra.
 //!
 //! Layer `blocks`, heap-free. A block is built from a config, the input sample rate and
-//! a [`Storage`]; it uses the facade [`sdrk_kernels::Sdrk`] for every kernel call, so backends speed
-//! up the blocks automatically. Every block kind has a machine-readable
+//! a [`Storage`]; it uses [`sdrk_kernels::Sdrk`], the choice of path, for every kernel call, so
+//! backends speed up the blocks automatically. Every block kind has a machine-readable
 //! [`BlockDescription`] (see [`all_descriptions`]). Packet ports ([`Packets`], [`Clocked`])
 //! carry the [`Packet`]s of `sdrk-proto` (re-exported here).
 //!

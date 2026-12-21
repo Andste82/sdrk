@@ -437,7 +437,7 @@ fn m50_xcorr_fft_agrees_with_the_scalar() -> Result<()> {
     use sdrk_kernels::kernels::xcorr::{XcorrFft, XcorrFftState};
 
     type State = XcorrFftState<C32, Vec<C32>, Vec<C32>, Vec<C32>, Vec<C32>>;
-    /// A state whose `H` comes from `fft`, the FFT of the implementation that runs it (D4066).
+    /// A state whose `H` comes from `fft`, the FFT of the implementation that runs it.
     fn state(fft: &impl Fft<C32>, taps: &[C32]) -> Result<State> {
         XcorrFftState::new(
             fft,

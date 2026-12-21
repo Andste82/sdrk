@@ -171,6 +171,54 @@ fn layers_rejects_proto_depending_on_core() {
     assert!(findings[0].message.contains("crate `sdrk-proto`"));
 }
 
+/// A crate of `layer` in `crates/<name>` with the dependencies `deps`.
+fn krate<'a>(name: &'a str, layer: &'a str, deps: &'a str) -> Krate<'a> {
+    Krate {
+        dir: match name {
+            "sdrk-kernels" => "crates/sdrk-kernels",
+            "sdrk-kernels-simd" => "crates/sdrk-kernels-simd",
+            "sdrk-blocks" => "crates/sdrk-blocks",
+            "sdrk-pipeline" => "crates/sdrk-pipeline",
+            _ => unreachable!("{name}"),
+        },
+        name,
+        layer,
+        deps,
+        lib: "#![no_std]\n",
+    }
+}
+
+#[test]
+fn layers_rejects_blocks_and_pipeline_depending_on_the_simd_crate() {
+    const SIMD: &str = "sdrk-kernels-simd = { path = \"../sdrk-kernels-simd\" }";
+    const KERNELS: &str = "sdrk-kernels = { path = \"../sdrk-kernels\" }";
+    let through_kernels = workspace(&[
+        krate("sdrk-kernels-simd", "kernels-simd", ""),
+        krate("sdrk-kernels", "kernels", SIMD),
+        krate("sdrk-blocks", "blocks", KERNELS),
+        krate("sdrk-pipeline", "pipeline", KERNELS),
+    ]);
+    assert_eq!(check_layers(through_kernels.path()).expect("run"), []);
+    for (name, layer) in [("sdrk-blocks", "blocks"), ("sdrk-pipeline", "pipeline")] {
+        let mut crates = vec![
+            krate("sdrk-kernels-simd", "kernels-simd", ""),
+            krate("sdrk-kernels", "kernels", SIMD),
+        ];
+        crates.push(krate(name, layer, SIMD));
+        let ws = workspace(&crates);
+        let findings = check_layers(ws.path()).expect("run");
+        assert_eq!(findings.len(), 1, "{findings:?}");
+        assert!(
+            findings[0].message.contains(&format!("crate `{name}`")),
+            "{findings:?}"
+        );
+        assert!(
+            findings[0].message.contains("sdrk-kernels-simd"),
+            "{findings:?}"
+        );
+    }
+}
+
 #[test]
 fn layers_rejects_reference_feature_in_library_crates() {
     let facade = Krate {

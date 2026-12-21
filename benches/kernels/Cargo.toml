@@ -20,7 +20,7 @@ name = "psk_ber"
 path = "src/bin/psk_ber.rs"
 
 [dependencies]
-# The kernels as users call them: through the facade. The feature `std` selects the SIMD level
+# The kernels as users call them: through `Sdrk` of `sdrk-kernels`. The feature `std` selects the SIMD level
 # at run time (the level `avx2-runtime`); without it the level is fixed at compile time by
 # `-C target-cpu`.
 sdrk-kernels = { path = "../../crates/sdrk-kernels" }

@@ -38,7 +38,7 @@ pub use sdrk_core::{
 };
 pub use sdrk_kernels_scalar::Scalar;
 
-/// The facade: implements every kernel trait for every supported sample type by
+/// The choice of path: implements every kernel trait for every supported sample type by
 /// delegating to the best available implementation.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Sdrk;
@@ -66,7 +66,7 @@ impl BackendName for sdrk_kernels_simd::Simd {
     const NAME: &'static str = "simd";
 }
 
-/// Marker of the fused kernels (`ddc`, `duc`, `fm_demod`), which the facade builds by chaining
+/// Marker of the fused kernels (`ddc`, `duc`, `fm_demod`), which `Sdrk` builds by chaining
 /// its own single kernels; reported by [`backend_for`] as `"chained"`.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Chained;

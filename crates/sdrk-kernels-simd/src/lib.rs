@@ -11,7 +11,8 @@
 //! every kernel entry asks `fearless_simd` for the best level of the running CPU; the answer
 //! is cached by the standard library, so the cost per call is one load and one branch.
 //! Targets without a SIMD level (for example Cortex-M) run the portable `fearless_simd`
-//! fallback level, which is correct but not fast; the facade uses `sdrk_kernels_scalar::Scalar` there.
+//! fallback level, which is correct but not fast; `sdrk-kernels` uses
+//! `sdrk_kernels_scalar::Scalar` there.
 //!
 //! # Contract
 //!
@@ -65,8 +66,8 @@ pub use generic::{sign, xcorr};
 /// The SIMD implementation of the accelerated kernels.
 ///
 /// A unit struct, like [`sdrk_kernels_scalar::Scalar`]; it implements the kernel traits of
-/// `sdrk-core` for the variants it accelerates. Everything else stays with the scalar in the
-/// facade.
+/// `sdrk-core` for the variants it accelerates. Everything else stays with the scalar in
+/// `sdrk_kernels::Sdrk`.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Simd;
 

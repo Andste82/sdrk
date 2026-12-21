@@ -1,0 +1,51 @@
+name: binaryen
+description: >
+  Restores wasm-opt of binaryen (the official release BINARYEN_VERSION, checksum verified)
+  from the cache or downloads it, and puts it in PATH. Linux x86-64, Linux AArch64 and
+  Windows x86-64. Not the binaryen of the runner's apt (version 108 on Ubuntu 24.04), which
+  cannot parse the modules of the wasm package (`table.fill`; relaxed SIMD).
+runs:
+  using: composite
+  steps:
+    - name: binaryen asset of the runner
+      id: asset
+      shell: bash
+      run: |
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64) platform=x86_64-linux; sha="$BINARYEN_SHA256_X64_LINUX"; exe=wasm-opt ;;
+          Linux-ARM64) platform=aarch64-linux; sha="$BINARYEN_SHA256_ARM64_LINUX"; exe=wasm-opt ;;
+          Windows-X64) platform=x86_64-windows; sha="$BINARYEN_SHA256_X64_WINDOWS"; exe=wasm-opt.exe ;;
+          *) echo "no pinned binaryen for $RUNNER_OS-$RUNNER_ARCH" >&2; exit 1 ;;
+        esac
+        {
+          echo "name=binaryen-$BINARYEN_VERSION-$platform"
+          echo "sha=$sha"
+          echo "exe=$exe"
+        } >> "$GITHUB_OUTPUT"
+    - name: Cache wasm-opt
+      id: cache
+      uses: actions/cache@v4
+      with:
+        path: ~/binaryen
+        key: ${{ steps.asset.outputs.name }}-${{ steps.asset.outputs.sha }}
+    - name: Download binaryen (pinned)
+      if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        NAME: ${{ steps.asset.outputs.name }}
+        SHA: ${{ steps.asset.outputs.sha }}
+        EXE: ${{ steps.asset.outputs.exe }}
+      run: |
+        curl -fsSL "https://github.com/WebAssembly/binaryen/releases/download/$BINARYEN_VERSION/$NAME.tar.gz" -o ~/binaryen.tar.gz
+        echo "$SHA  $HOME/binaryen.tar.gz" | sha256sum -c -
+        mkdir -p ~/binaryen
+        cd ~/binaryen
+        tar -xzf ../binaryen.tar.gz --strip-components=2 "binaryen-$BINARYEN_VERSION/bin/$EXE"
+        rm ../binaryen.tar.gz
+    - name: Use wasm-opt
+      shell: bash
+      run: |
+        dir="$HOME/binaryen"
+        if [ "$RUNNER_OS" = Windows ]; then dir="$(cygpath -w "$dir")"; fi
+        echo "$dir" >> "$GITHUB_PATH"
+        "$HOME/binaryen/${{ steps.asset.outputs.exe }}" --version

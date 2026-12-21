@@ -9,7 +9,7 @@ use anyhow::{Context, bail};
 use crate::layers;
 use crate::scan::Finding;
 
-const USAGE: &str = "usage: cargo xtask <check [layers|heap|global-state|names|cycles [--results DIR] [--partial]|own-code|docs] | bare-metal | features | schema [--check] | release-check <version> | test-all | emu [options] | count --platform cortex-m4 | measure <kernel> [options] | vectorize [--level L]... [--check] [--write] [--reuse] | results <merge|compare|repro> ... | sde-cpuid <sse2|sse4.2> <file> | wasm-pkg [--relaxed] | wasm-test [--env e] [--variant v]>";
+const USAGE: &str = "usage: cargo xtask <check [layers|heap|global-state|names|cycles [--results DIR] [--partial]|own-code|docs] | bare-metal | features | schema [--check] | release-check <version> | test-all | emu [options] | count --platform cortex-m4 | measure <kernel> [options] | vectorize [--level L]... [--check] [--write] [--reuse] | results <merge|compare|repro> ... | sde-cpuid <sse2|sse4.2> <file> | wasm-pkg [--relaxed] | wasm-test [--env e] [--variant v] | harvest <list|check|refs|size> ...>";
 
 /// The bare-metal target used to prove that heap-free crates need no allocator.
 pub const BARE_METAL_TARGET: &str = "thumbv7em-none-eabihf";
@@ -50,6 +50,7 @@ pub fn run(root: &Path, args: &[String]) -> anyhow::Result<bool> {
         ["sde-cpuid", level, path] => crate::bench::write_cpuid(level, Path::new(path)),
         ["wasm-pkg", rest @ ..] => crate::wasm::wasm_pkg(root, rest),
         ["wasm-test", rest @ ..] => crate::wasm::wasm_test(root, rest),
+        ["harvest", rest @ ..] => crate::harvest::run(root, rest),
         _ => bail!("{USAGE}"),
     }
 }
@@ -66,6 +67,32 @@ pub fn print_findings(name: &str, findings: &[Finding]) -> bool {
         eprintln!("check {name}: {} violation(s)", findings.len());
     }
     findings.is_empty()
+}
+
+/// Prints the findings of a part that reports only: links and the index in full, the
+/// references (thousands until the restructure has rewritten them) by kind; `cargo xtask
+/// harvest refs` lists them.
+fn report_only(part: &str, findings: &[Finding]) {
+    if part == "references" {
+        let mut by_kind: std::collections::BTreeMap<String, usize> =
+            std::collections::BTreeMap::new();
+        for f in findings {
+            let kind = f.message.rsplit_once(" (").map_or("", |(_, k)| k);
+            let kind = kind.split(')').next().unwrap_or("");
+            *by_kind.entry(kind.to_string()).or_default() += 1;
+        }
+        for (kind, n) in by_kind {
+            println!("docs ({part}, report only): {n} x {kind}");
+        }
+    } else {
+        for finding in findings {
+            println!("{finding}");
+        }
+    }
+    println!(
+        "check docs ({part}, report only): {} finding(s)",
+        findings.len()
+    );
 }
 
 fn check_all(root: &Path) -> anyhow::Result<bool> {
@@ -140,6 +167,11 @@ fn check_docs(root: &Path) -> anyhow::Result<bool> {
     );
     // docs/rules.md names no decision: each rule states its whole content.
     let rules = print_findings("docs (rules)", &crate::rules_doc::check(root)?);
+    // The parts of the restructure of the documents, report only until its last step: their
+    // findings do not fail.
+    for (part, findings) in crate::docs_check::check(root)? {
+        report_only(part, &findings);
+    }
     let mut cmd = cargo();
     cmd.args(["doc", "--workspace", "--no-deps"])
         .env("RUSTDOCFLAGS", "-D warnings");

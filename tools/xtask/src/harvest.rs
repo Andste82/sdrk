@@ -11,7 +11,8 @@
 //!   row, a row of no unit, a class unknown, a target or `key` not found, an issue target not of
 //!   the form `#<n>` (with `--issues` not an open issue whose body holds the key, via `gh`), a
 //!   `superseded` chain ending in nothing, a `done` path that does not exist, a `history` row
-//!   without `note`. `--structure` checks the rows before their targets exist: the place of a
+//!   without `note`, a unit with a `history` row among several, a target and key twice for one
+//!   unit (a unit carries its parts to several targets with one row each). `--structure` checks the rows before their targets exist: the place of a
 //!   target by its class and a key, but not that the target holds it; an issue target may be the
 //!   placeholder `#I<n>`, the n-th issue of the specification until the issues are created.
 //!   `SOURCE` limits the check to the units of those files or folders.
@@ -709,11 +710,31 @@ pub fn check_rows(
     };
     let row_of = |unit: &str| by_unit.get(unit).and_then(|v| v.first().copied());
     for r in rows.iter().filter(|r| selected(location(&r.unit).0)) {
-        if by_unit.get(r.unit.as_str()).is_some_and(|v| v.len() > 1) {
-            out.push(at(
-                r.line,
-                format!("the unit `{}` has more than one row", r.unit),
-            ));
+        // A unit may carry its parts to several targets, one row each (a decision on several
+        // kernels, a section whose parts go to different files); a dropped unit drops all of it.
+        let siblings = by_unit.get(r.unit.as_str()).map_or(&[][..], Vec::as_slice);
+        if siblings.len() > 1 {
+            if siblings.iter().any(|o| o.class == "history") {
+                out.push(at(
+                    r.line,
+                    format!(
+                        "the unit `{}` has more than one row and one is `history`: a dropped \
+                         unit has one row",
+                        r.unit
+                    ),
+                ));
+            } else if siblings
+                .iter()
+                .any(|o| o.line != r.line && o.target == r.target && o.key == r.key)
+            {
+                out.push(at(
+                    r.line,
+                    format!(
+                        "the unit `{}` has more than one row with the target `{}` and the key `{}`",
+                        r.unit, r.target, r.key
+                    ),
+                ));
+            }
         }
         if !unit_ids.contains(r.unit.as_str()) {
             out.push(at(r.line, format!("`{}` is no unit", r.unit)));
@@ -1757,7 +1778,7 @@ mod tests {
 
     #[test]
     fn good_rows_pass() {
-        let units: Vec<Unit> = (1..=9)
+        let units: Vec<Unit> = (1..=10)
             .map(|i| unit_at(&format!("docs/a.md:{i}")))
             .collect();
         let rows = vec![
@@ -1845,13 +1866,34 @@ mod tests {
                     s(b""),
                 ],
             ),
+            // A unit on two kernels: one row per target.
+            row(
+                10,
+                [
+                    s(b"docs/a.md:10"),
+                    s(b"kernel"),
+                    s(b"docs/kernels/fft.md"),
+                    s(b"the tables stay"),
+                    s(b""),
+                ],
+            ),
+            row(
+                11,
+                [
+                    s(b"docs/a.md:10"),
+                    s(b"done"),
+                    s(b"tests/suite/tests/flush.rs"),
+                    s(b""),
+                    s(b""),
+                ],
+            ),
         ];
         assert_eq!(checked(&units, &rows, None), Vec::<String>::new());
     }
 
     #[test]
     fn each_failure_of_the_ledger_is_a_finding() {
-        let units: Vec<Unit> = (1..=14)
+        let units: Vec<Unit> = (1..=15)
             .map(|i| unit_at(&format!("docs/a.md:{i}")))
             .collect();
         let rows = vec![
@@ -1981,6 +2023,27 @@ mod tests {
                 17,
                 [s(b"docs/b.md:5"), s(b"history"), s(b""), s(b""), s(b"x")],
             ),
+            // Two rows of one unit with the same target and key.
+            row(
+                18,
+                [
+                    s(b"docs/a.md:15"),
+                    s(b"kernel"),
+                    s(b"docs/kernels/fft.md"),
+                    s(b"the tables stay"),
+                    s(b""),
+                ],
+            ),
+            row(
+                19,
+                [
+                    s(b"docs/a.md:15"),
+                    s(b"kernel"),
+                    s(b"docs/kernels/fft.md"),
+                    s(b"the tables stay"),
+                    s(b""),
+                ],
+            ),
         ];
         let f = checked(&units, &rows, None);
         let has = |at: &str, text: &str| {
@@ -2015,9 +2078,18 @@ mod tests {
         has(&format!("{LEDGER}:12 "), s(b"returns to"));
         has(&format!("{LEDGER}:14 "), s(b"is no unit"));
         has(&format!("{LEDGER}:15 "), s(b"has no line 7"));
-        has(&format!("{LEDGER}:16 "), s(b"more than one row"));
+        has(&format!("{LEDGER}:15 "), s(b"one is `history`"));
+        has(&format!("{LEDGER}:16 "), s(b"one is `history`"));
+        has(
+            &format!("{LEDGER}:18 "),
+            s(b"more than one row with the target `docs/kernels/fft.md` and the key `the tables stay`"),
+        );
+        has(
+            &format!("{LEDGER}:19 "),
+            s(b"more than one row with the target"),
+        );
         has(&format!("{LEDGER}:17 "), s(b"is no unit"));
-        assert_eq!(f.len(), 18, "{f:#?}");
+        assert_eq!(f.len(), 20, "{f:#?}");
     }
 
     #[test]

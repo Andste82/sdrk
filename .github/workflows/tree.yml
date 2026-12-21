@@ -62,6 +62,11 @@ env:
   # container (D3300, D3308).
   WASMTIME_VERSION: v50.0.1
   WASMTIME_SHA256: 685466455dd42a14774a86c36c8f2e45cbb9bd6d92a850139315df60a75498a5
+  # The wasm-opt of the wasm package (.github/actions/binaryen), the official release per host.
+  BINARYEN_VERSION: version_134.a
+  BINARYEN_SHA256_X64_LINUX: 1d36402f83ccef82f7d53ed5cc4a1f55b73b4e9e141e469397cdcdc33d46f6dd
+  BINARYEN_SHA256_ARM64_LINUX: 9dee1c7735f4aaff2a18bd62b6087147f49dff66e709de436ffa7560a208c4df
+  BINARYEN_SHA256_X64_WINDOWS: ef0abc38c2ff255e767709ee8796597bfb728f3eb5715eed9041b6398ac7ed16
   # Not QEMU_VERSION: qemu-user and qemu-system read QEMU_<OPTION> variables as options
   # (QEMU_VERSION is -version). The QEMU of count_m4_qemu; measure.yml pins the same.
   CI_QEMU_VERSION: 10.2.1
@@ -643,8 +648,7 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
-      - name: wasm-opt
-        run: sudo apt-get update && sudo apt-get install -y binaryen
+      - uses: ./.github/actions/binaryen
       - uses: browser-actions/setup-chrome@v1
         id: chrome
         with:
@@ -664,7 +668,7 @@ jobs:
         with:
           firefox-version: latest
       - name: Build the package (SIMD128, scalar and relaxed variants) and pack it
-        run: cargo xtask wasm-pkg --relaxed
+        run: cargo xtask wasm-pkg --relaxed --require-opt
       - name: wasm-bindgen-test in Node
         run: cargo xtask wasm-test --env node --variant all
       - name: Point wasm-bindgen-test at the Chrome that matches the chromedriver
@@ -714,8 +718,9 @@ jobs:
       - uses: taiki-e/install-action@v2
         with:
           tool: wasm-bindgen@${{ steps.bindgen.outputs.version }}
+      - uses: ./.github/actions/binaryen
       - name: Build the package
-        run: cargo xtask wasm-pkg --relaxed
+        run: cargo xtask wasm-pkg --relaxed --require-opt
 
   # ---------------------------------------------------------------------------------------
   # Embedded targets in emulators. The Cortex-M4F runs its quick profile on every pull

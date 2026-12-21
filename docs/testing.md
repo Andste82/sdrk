@@ -184,8 +184,9 @@ check                              gate: fmt · deny · clippy (x86-64, wasm32-w
 │   ├── test_arm64_linux_scalar  --cfg sdrk_scalar_only                                                   [pr]
 │   └── test_arm64_linux_fixed_arch  neon without std, with and without the tables                            [pr]
 ├── test_wasm32                    WASI under wasmtime, one job each: scalar, simd128, relaxed SIMD, the backend without its tables
-├── test_wasm_web                  the package in Node, Chrome and Firefox, JavaScript tests on the tarball
-├── build_wasm_pkg                 the package on arm64_linux and x64_win
+├── test_wasm_web                  the package (optimised by the pinned wasm-opt) in Node, Chrome and Firefox,
+│                                  JavaScript tests on the tarball
+├── build_wasm_pkg                 the package (optimised by the pinned wasm-opt) on arm64_linux and x64_win
 ├── build_m4_qemu                  the suite on the Cortex-M4F, quick profile (paused: input `embedded`, D3350)
 │   └── test_m4_qemu_selfcheck     a failing case must fail the run (pr: when tools/xtask/ or targets/ changed) [pr]
 ├── build_m55_qemu, build_rv32_qemu (emulator image; paused: input `embedded`, D3350; the ESP32 targets are paused in CI, D201)
@@ -196,6 +197,8 @@ check                              gate: fmt · deny · clippy (x86-64, wasm32-w
 ```
 
 `nightly.yml` also runs `measure_nightly` (`measure.yml`, D2709): the cycles per sample of every entry and level with a core model, the gates in cycles and the drift against `benches/results/cycles`; `measure_only` runs it alone for a selection (`kernels`, `levels`).
+
+The jobs `test_wasm_web` and `build_wasm_pkg` take `wasm-opt` from the official binaryen release pinned in `tree.yml` (`BINARYEN_VERSION`, a SHA-256 per host, cached; `.github/actions/binaryen`) and build the package with `cargo xtask wasm-pkg --relaxed --require-opt`, so a missing or failing `wasm-opt` fails the job and the sizes printed are those of the optimised modules (D4105). The binaryen of the runner's apt (version 108 on Ubuntu 24.04) cannot parse the modules.
 
 The test programs are built once per platform. The build job packs them with `cargo nextest archive`; the test job of the same platform downloads the archive, extracts it into its checkout (the same path, so the paths the tests compiled in stay valid) and runs it without building. nextest does not run doc tests, so `build_x64_linux` runs them with `cargo test --doc`. The jobs that need other flags (fixed levels, the scalar, the sweeps in release) build themselves; their cargo caches are separate.
 
@@ -225,7 +228,7 @@ RUSTFLAGS="-C target-feature=+simd128,+relaxed-simd" CARGO_TARGET_WASM32_WASIP1_
     cargo test --target wasm32-wasip1 -p sdrk-core -p sdrk-kernels-scalar -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-blocks --features sdrk-kernels/relaxed-simd
 RUSTFLAGS="-C target-feature=+simd128" CARGO_TARGET_WASM32_WASIP1_RUNNER="wasmtime run --dir=$PWD --" \
     cargo test --target wasm32-wasip1 -p sdrk-kernels-simd --target-dir target/wasm-no-tables
-cargo xtask wasm-pkg --relaxed && cargo xtask wasm-test --env node --variant all
+cargo xtask wasm-pkg --relaxed --require-opt && cargo xtask wasm-test --env node --variant all
 node --test "crates/sdrk-js/js-tests/*.test.mjs"
 ```
 

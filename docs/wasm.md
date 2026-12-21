@@ -150,10 +150,12 @@ README.md, LICENSE-*
 
 ```sh
 cargo install wasm-bindgen-cli --version 0.2.129 --locked   # must equal the pinned wasm-bindgen
-cargo xtask wasm-pkg [--relaxed] [--no-opt] [--no-pack]
+cargo xtask wasm-pkg [--relaxed] [--no-opt] [--require-opt] [--no-pack]
 ```
 
-`wasm-pkg` checks that `wasm-bindgen --version` equals the version pinned (`=x.y.z`) in `crates/sdrk-js/Cargo.toml`, builds the variants with their `RUSTFLAGS` in `target/wasm-pkg-build/<variant>`, runs `wasm-bindgen --target web`, runs `wasm-opt -O3` if it is in `PATH` (skipped otherwise, with a message), assembles `target/wasm-pkg/` and runs `npm pack` (tarball in `target/wasm-pkg-tgz/`) if `npm` exists. It prints the sizes of the modules; there is no size limit (D4021).
+`wasm-pkg` checks that `wasm-bindgen --version` equals the version pinned (`=x.y.z`) in `crates/sdrk-js/Cargo.toml`, builds the variants with their `RUSTFLAGS` in `target/wasm-pkg-build/<variant>`, runs `wasm-bindgen --target web`, runs `wasm-opt -O3 --all-features` if it is in `PATH` (skipped otherwise, with a message; `--require-opt` fails instead, `--no-opt` skips it), assembles `target/wasm-pkg/` and runs `npm pack` (tarball in `target/wasm-pkg-tgz/`) if `npm` exists. It prints the sizes of the modules; there is no size limit (D4021). If `wasm-opt` fails on a module, `wasm-pkg` fails: it never keeps an unoptimised module in place of an optimised one (D4105).
+
+`wasm-opt` must know the features the modules use: the Rust toolchain emits reference types (`table.fill`, opcode `0xFC 17`), bulk memory, the non-trapping float-to-int conversions, sign extension and multi-value, the `simd` and `relaxed` builds SIMD128 and the `relaxed` build relaxed SIMD. binaryen 108 (the apt package of Ubuntu 24.04) rejects all three modules with `error parsing wasm` (`invalid code after misc prefix: 17`, and `invalid code after SIMD prefix: 267` for `relaxed`); binaryen 120 (the development container) and 134 (the release pinned in CI, `BINARYEN_VERSION` in `tree.yml`) parse and optimise them.
 
 The `simd` and `relaxed` builds carry the static tables of the SIMD backend, as the builds for x86-64 and AArch64 do: the twiddle tables of the `C32` FFT (41 KiB) and the NCO tables (96 KiB) of `fm_mod`, `oscillate`, `rotate` `CQ15` and the stereo encoders (`sdrk-kernels` enables the backend features `fft-tables` and `nco-tables` on every target that builds the backend, D4000). The tables are left out only on the microcontrollers, where flash is scarce; for a page the module is loaded once and then comes from the cache of the browser. Sizes of the modules with `wasm-opt -O3` (2026-12-17): `sdrk_simd.wasm` 3 291 533, `sdrk_scalar.wasm` 2 420 571 and `sdrk_relaxed.wasm` 3 290 300 bytes. The tables add about 137 KiB to the `simd` and `relaxed` modules; the growth since 0.1.0 (999 832, 976 342 and 999 900 bytes then) is the code added since, the `scalar` module, which has no tables, grew too.
 

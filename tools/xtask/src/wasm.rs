@@ -17,7 +17,8 @@ use std::process::Command;
 
 use anyhow::{Context, bail};
 
-const USAGE_PKG: &str = "usage: cargo xtask wasm-pkg [--relaxed] [--no-opt] [--no-pack]";
+const USAGE_PKG: &str =
+    "usage: cargo xtask wasm-pkg [--relaxed] [--no-opt] [--require-opt] [--no-pack]";
 const USAGE_TEST: &str =
     "usage: cargo xtask wasm-test [--env node|chrome|firefox] [--variant simd|scalar|relaxed|all]";
 
@@ -206,23 +207,46 @@ fn bindgen(root: &Path, variant: Variant, wasm: &Path, out: &Path) -> anyhow::Re
     run(&format!("wasm-bindgen ({})", variant.name), &mut cmd, root)
 }
 
-/// Optimises `from` into `to` with `wasm-opt -O3` if it is in PATH, else copies it.
+/// Optimises `from` into `to` with `wasm-opt -O3` if `wanted`, else moves it.
+///
+/// # Errors
+/// Fails if `wasm-opt` fails: the package never silently keeps an unoptimised module.
 fn optimise(root: &Path, name: &str, from: &Path, to: &Path, wanted: bool) -> anyhow::Result<()> {
-    if wanted && available("wasm-opt") {
+    if wanted {
         let mut cmd = Command::new("wasm-opt");
         cmd.args(["-O3", "--all-features"])
             .arg(from)
             .arg("-o")
             .arg(to);
-        if run(&format!("wasm-opt -O3 ({name})"), &mut cmd, root)? {
-            std::fs::remove_file(from).ok();
-            return Ok(());
+        if !run(&format!("wasm-opt -O3 ({name})"), &mut cmd, root)? {
+            bail!(
+                "wasm-opt failed on the module `{name}` (binaryen older than the features of \
+                 the module? see docs/wasm.md); --no-opt builds without it"
+            );
         }
-        eprintln!("xtask: wasm-opt failed; keeping the unoptimised module");
-    } else if wanted {
-        println!("wasm-opt is not in PATH: the module is not optimised");
+        std::fs::remove_file(from).ok();
+        return Ok(());
     }
     std::fs::rename(from, to).with_context(|| format!("cannot move {}", from.display()))
+}
+
+/// Whether the modules are optimised: `wasm-opt` is used when it is in PATH (its version is
+/// printed); without it the build goes on unoptimised, or fails if `required`.
+fn use_wasm_opt(wanted: bool, required: bool) -> anyhow::Result<bool> {
+    if !wanted {
+        return Ok(false);
+    }
+    match Command::new("wasm-opt").arg("--version").output() {
+        Ok(o) if o.status.success() => {
+            print!("{}", String::from_utf8_lossy(&o.stdout));
+            Ok(true)
+        }
+        _ if required => bail!("--require-opt: wasm-opt is not in PATH or does not run"),
+        _ => {
+            println!("wasm-opt is not in PATH or does not run: the modules are not optimised");
+            Ok(false)
+        }
+    }
 }
 
 fn build_variant(root: &Path, variant: Variant, out: &Path, wanted: bool) -> anyhow::Result<bool> {
@@ -281,18 +305,24 @@ fn copy_template(root: &Path, out: &Path) -> anyhow::Result<()> {
 /// `wasm-pkg`: builds the variants, assembles `target/wasm-pkg` and packs it with `npm pack`.
 ///
 /// # Errors
-/// Fails if a tool is missing or the `wasm-bindgen-cli` version differs from the library.
+/// Fails if a tool is missing, the `wasm-bindgen-cli` version differs from the library or
+/// `wasm-opt` fails.
 pub fn wasm_pkg(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
-    let (mut relaxed, mut optimise, mut pack) = (false, true, true);
+    let (mut relaxed, mut optimise, mut required, mut pack) = (false, true, false, true);
     for arg in args {
         match *arg {
             "--relaxed" => relaxed = true,
             "--no-opt" => optimise = false,
+            "--require-opt" => required = true,
             "--no-pack" => pack = false,
             _ => bail!("{USAGE_PKG}"),
         }
     }
+    if required && !optimise {
+        bail!("--require-opt and --no-opt exclude each other\n{USAGE_PKG}");
+    }
     check_bindgen_version(root)?;
+    let optimise = use_wasm_opt(optimise, required)?;
     let out = package_dir(root);
     if out.exists() {
         std::fs::remove_dir_all(&out)?;

@@ -12,7 +12,9 @@
 //!   the form `#<n>` (with `--issues` not an open issue whose body holds the key, via `gh`), a
 //!   `superseded` chain ending in nothing, a `done` path that does not exist, a `history` row
 //!   without `note`, a unit with a `history` row among several, a target and key twice for one
-//!   unit (a unit carries its parts to several targets with one row each). `--structure` checks the rows before their targets exist: the place of a
+//!   unit (a unit carries its parts to several targets with one row each), one key for the rows
+//!   of a unit to several kernel or block files (each file a phrase of its own part, a section
+//!   name exempt). `--structure` checks the rows before their targets exist: the place of a
 //!   target by its class and a key, but not that the target holds it; an issue target may be the
 //!   placeholder `#I<n>`, the n-th issue of the specification until the issues are created.
 //!   `SOURCE` limits the check to the units of those files or folders.
@@ -661,6 +663,21 @@ fn kind_place(r: &Row, kinds: &Kinds, kernel: bool) -> Result<(), String> {
     Ok(())
 }
 
+/// The sections a `kernel` or `block` row may name as its key (see [`kind_place`]).
+const SECTION_KEYS: [&str; 3] = ["Contract", "Decisions", "Forms tried"];
+
+/// Whether the `kernel` or `block` row `r` shares its key with a row of the same unit to another
+/// kernel or block file: then the check cannot tell that each file received its own part. A
+/// section name as the key is exempt.
+fn shared_key(r: &Row, siblings: &[&Row]) -> bool {
+    let kind = |c: &str| c == "kernel" || c == "block";
+    kind(&r.class)
+        && !SECTION_KEYS.contains(&r.key.as_str())
+        && siblings
+            .iter()
+            .any(|o| o.line != r.line && kind(&o.class) && o.target != r.target && o.key == r.key)
+}
+
 /// The findings of the ledger `rows` against `units`.
 ///
 /// - `read` gives the text of a file of the working tree (`None` if it does not exist);
@@ -732,6 +749,15 @@ pub fn check_rows(
                     format!(
                         "the unit `{}` has more than one row with the target `{}` and the key `{}`",
                         r.unit, r.target, r.key
+                    ),
+                ));
+            } else if shared_key(r, siblings) {
+                out.push(at(
+                    r.line,
+                    format!(
+                        "the unit `{}` gives the key `{}` to more than one kernel or block file: \
+                         each file a phrase of its own part, or the shared part in one file",
+                        r.unit, r.key
                     ),
                 ));
             }
@@ -1774,6 +1800,48 @@ mod tests {
                 .collect::<Vec<_>>(),
             expected
         );
+    }
+
+    #[test]
+    fn a_unit_gives_each_kernel_or_block_file_a_key_of_its_own() {
+        let units = vec![unit_at(s(b"docs/a.md:1")), unit_at(s(b"docs/a.md:2"))];
+        let r = |line: usize, unit: &'static [u8], target: &'static [u8], key: &'static [u8]| {
+            row(line, [s(unit), s(b"kernel"), s(target), s(key), s(b"")])
+        };
+        let rows = vec![
+            // One phrase for two kernel files: the check cannot tell that each got its part.
+            r(
+                1,
+                b"docs/a.md:1",
+                b"docs/kernels/fft.md",
+                b"the shared loop",
+            ),
+            r(
+                2,
+                b"docs/a.md:1",
+                b"docs/kernels/mag.md",
+                b"the shared loop",
+            ),
+            // A phrase of its own per file, and a section name as the key, pass.
+            r(3, b"docs/a.md:1", b"docs/kernels/fft.md", b"the tables"),
+            r(
+                4,
+                b"docs/a.md:1",
+                b"docs/kernels/mag.md",
+                b"the square root",
+            ),
+            r(5, b"docs/a.md:2", b"docs/kernels/fft.md", b"Forms tried"),
+            r(6, b"docs/a.md:2", b"docs/kernels/mag.md", b"Forms tried"),
+        ];
+        let found = checked_as(&units, &rows, None, true);
+        let expected = [1, 2].map(|l| {
+            format!(
+                "{LEDGER}:{l} the unit `docs/a.md:1` gives the key `the shared loop` to more than \
+                 one kernel or block file: each file a phrase of its own part, or the shared part \
+                 in one file"
+            )
+        });
+        assert_eq!(found, expected);
     }
 
     #[test]

@@ -3,17 +3,18 @@
 //! One scanner serves the reference part of `cargo xtask check docs` and `cargo xtask harvest
 //! refs`. It finds, by line:
 //! - the old identifiers, which the restructure of the documents removes: decision numbers
-//!   (`D<n>`), open items (`I<nn>-<n>`, `IO<n><x>-<n>`, `I<WORD>-<n>`), milestone names (`M<nn>`
-//!   with its point releases, and `m<nn>_<n>` in file and function names), round names
-//!   (`O<n><x>`, and `R<n>` as a round), the ground rules (`R<n>`, `R<n>.<m>`) and the numbered
-//!   rules (`rule <n>`);
+//!   (`D<n>`, and `d<n>` in names and anchors), open items (`I<nn>-<n>`, `IO<n><x>-<n>`,
+//!   `I<WORD>-<n>`), milestone names (`M<nn>` with its point releases, and `m<nn>_<n>` in file
+//!   and function names), round names (`O<n><x>`, `o<n><x>` in names, and `R<n>` as a round),
+//!   the ground rules (`R<n>`, `R<n>.<m>`) and the numbered rules (`rule <n>`);
 //! - the new identifiers, which must resolve: rules `R###`, kernel decisions `K-<kernel>-<n>`,
 //!   block decisions `B-<block>-<n>`;
 //! - the forms that look like an old identifier but are none by their context ([`NON_REFS`]):
-//!   a Cortex-M core, a compiler flag `-O<n>`, the Airspy device, the CMA radius, the operands of
+//!   a Cortex-M core, a compiler flag `-O<n>`, the Airspy device, the CMA radius (in the files
+//!   of the equalizer, or near a word of the radius), the register and memory operands of
 //!   llvm-mca, the channel counts of golden cases, byte strings. They are returned as
-//!   [`Kind::NonRef`], so that every bare `R<n>` is classified. Test data written as byte strings
-//!   is no reference either.
+//!   [`Kind::NonRef`], so that every bare `R<n>` is classified. Test data written as byte
+//!   strings is no reference either.
 
 use std::path::Path;
 use std::process::Command;
@@ -25,13 +26,13 @@ use regex::Regex;
 /// The kind of a reference.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Kind {
-    /// A decision number, `D<n>`.
+    /// A decision number, `D<n>` or `d<n>` in a name.
     Decision,
     /// An open item, `I<nn>-<n>`, `IO<n><x>-<n>`, `I<WORD>-<n>`.
     OpenItem,
     /// A milestone name, `M<nn>.<n>` or `m<nn>_<n>`.
     Milestone,
-    /// A round name, `O<n><x>` (also in a function name) or `R<n>` as a round.
+    /// A round name, `O<n><x>`, `o<n><x>` in a name, or `R<n>` as a round.
     Round,
     /// A ground rule of the old form, `R<n>` or `R<n>.<m>`.
     OldRule,
@@ -93,6 +94,31 @@ pub const fn text(bytes: &'static [u8]) -> &'static str {
 /// The name of the radius of the constant-modulus cost in the code of the equalizer.
 const CMA_RADIUS: &str = text(b"R2");
 
+/// The files of the equalizer and its constellations, in which [`CMA_RADIUS`] names the radius
+/// of the constant-modulus cost (the constant and its uses).
+const CMA_FILES: [&str; 4] = [
+    "crates/sdrk-core/src/kernels/constellation.rs",
+    "crates/sdrk-core/src/kernels/equalize.rs",
+    "crates/sdrk-kernels-simd/src/generic/equalize/eq.rs",
+    "tests/golden/sdrk_golden/cases/equalize.py",
+];
+
+/// The words that make a line, or one of the three lines before it, a context of the CMA radius.
+const CMA_WORDS: [&str; 4] = ["radius", "cma", "godard", "e|s|"];
+
+/// The words of the constellations that make a line, or one of the three lines before it, a
+/// context of the CMA radius when its name stands alone in backticks.
+const CONSTELLATION_WORDS: [&str; 3] = ["constellation", "qam", "equaliz"];
+
+/// How many lines before a line are its context for the CMA radius.
+const CMA_LINES_BEFORE: usize = 3;
+
+/// The Cortex-M cores whose names have the form of a milestone name.
+const CORES: [&str; 4] = [text(b"M23"), text(b"M33"), text(b"M55"), text(b"M85")];
+
+/// The llvm-mca operands that have the form of a ground rule.
+const RULE_OPERANDS: [&str; 2] = [text(b"R32"), text(b"R64")];
+
 /// The non-references by context, the names [`Kind::NonRef`] carries.
 pub const NON_REFS: [&str; 7] = [
     "non-ref: Cortex-M<n>",
@@ -121,18 +147,20 @@ fn re(pattern: &str) -> Regex {
 }
 
 static DECISION: LazyLock<Regex> = LazyLock::new(|| re(r"D[0-9]+"));
+static DECISION_LOWER: LazyLock<Regex> = LazyLock::new(|| re(r"d[0-9]{3,}"));
 static OPEN_ITEM: LazyLock<Regex> = LazyLock::new(|| {
     re(r"I(?:[0-9]+(?:\.[0-9]+)*|O[0-9]+[a-z]?|R[0-9]+|DOC|MCU|MEM|RT|UQ|MCA|WT|HA)-[0-9]+")
 });
 static MILESTONE: LazyLock<Regex> = LazyLock::new(|| re(r"M[0-9]{2}(?:\.[0-9]+)*(?:-[0-9]+)?"));
 static MILESTONE_LOWER: LazyLock<Regex> = LazyLock::new(|| re(r"m[0-9]{2}(?:_[0-9]+)*"));
 static ROUND: LazyLock<Regex> = LazyLock::new(|| re(r"O[0-9]+[a-z]?"));
-static ROUND_LOWER: LazyLock<Regex> = LazyLock::new(|| re(r"_o[0-9]+[a-z]?_"));
+static ROUND_LOWER: LazyLock<Regex> = LazyLock::new(|| re(r"o[0-9]+[a-z]?"));
 static RULE: LazyLock<Regex> = LazyLock::new(|| re(r"R[0-9]+(?:\.[0-9]+)?"));
 static RULE_NUMBER: LazyLock<Regex> = LazyLock::new(|| re(r"[Rr]ules? [0-9]+[a-z]?"));
 static KB_DECISION: LazyLock<Regex> = LazyLock::new(|| re(r"[KB]-[a-z][a-z0-9_]*-[0-9]+"));
 static CORTEX: LazyLock<Regex> =
     LazyLock::new(|| re(r"(?i)cortex[-_]m[0-9]+[a-z]*(?:/m[0-9]+[a-z]*)*"));
+static CORE_AT_END: LazyLock<Regex> = LazyLock::new(|| re(r"M[0-9]+[A-Z+]*$"));
 static BYTE_STRING: LazyLock<Regex> =
     LazyLock::new(|| re(r#"b"(?:[^"\\]|\\.)*"|b'(?:[^'\\]|\\.)'"#));
 
@@ -156,13 +184,48 @@ fn bounded(line: &str, start: usize, end: usize, dash_ok: bool) -> bool {
     b && a
 }
 
-/// The references of `line`, in the order of their offset.
+/// The context of the CMA radius that `lines` give: [`Cma::Radius`] if one names the radius by
+/// one of [`CMA_WORDS`], else [`Cma::Constellation`] if one names a constellation.
+fn cma_context<'a>(lines: impl IntoIterator<Item = &'a str>) -> Cma {
+    let mut out = Cma::None;
+    for line in lines {
+        let lower = line.to_ascii_lowercase();
+        if CMA_WORDS.iter().any(|w| lower.contains(w)) {
+            return Cma::Radius;
+        }
+        if CONSTELLATION_WORDS.iter().any(|w| lower.contains(w)) {
+            out = Cma::Constellation;
+        }
+    }
+    out
+}
+
+/// The context of the CMA radius of a line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cma {
+    /// No context: [`CMA_RADIUS`] is a ground rule or a round.
+    None,
+    /// A constellation is named: [`CMA_RADIUS`] alone in backticks is the radius.
+    Constellation,
+    /// The radius is named, or the file is one of the equalizer: [`CMA_RADIUS`] is the radius.
+    Radius,
+}
+
+/// The references of `line`, in the order of their offset; the context of the CMA radius is
+/// the line itself.
+#[must_use]
+pub fn scan_line(line: &str) -> Vec<Ref> {
+    scan_line_in(line, cma_context([line]))
+}
+
+/// The references of `line`, in the order of their offset; `cma` is the context of the CMA
+/// radius of the line (its file, the line and the lines before).
 #[must_use]
 #[allow(
     clippy::large_stack_frames,
     reason = "the regex iterators are large; xtask is a host tool"
 )]
-pub fn scan_line(line: &str) -> Vec<Ref> {
+pub fn scan_line_in(line: &str, cma: Cma) -> Vec<Ref> {
     let spans = |r: &Regex| -> Vec<(usize, usize)> {
         r.find_iter(line).map(|m| (m.start(), m.end())).collect()
     };
@@ -171,9 +234,9 @@ pub fn scan_line(line: &str) -> Vec<Ref> {
     let inside = |s: &[(usize, usize)], at: usize| s.iter().any(|&(a, b)| a <= at && at < b);
     let mut out = Vec::new();
     let mut push = |kind: Kind, start: usize, end: usize| {
-        let byte_string = Kind::NonRef(NON_REFS[6]);
-        let kind = if inside(&bytes, start) {
-            byte_string
+        let byte_string = inside(&bytes, start);
+        let kind = if byte_string {
+            Kind::NonRef(NON_REFS[6])
         } else {
             kind
         };
@@ -188,6 +251,9 @@ pub fn scan_line(line: &str) -> Vec<Ref> {
             push(Kind::Decision, m.start(), m.end());
         }
     }
+    for (kind, start, end) in lower_names(line) {
+        push(kind, start, end);
+    }
     for m in OPEN_ITEM.find_iter(line) {
         if bounded(line, m.start(), m.end(), true) {
             push(Kind::OpenItem, m.start(), m.end());
@@ -198,10 +264,7 @@ pub fn scan_line(line: &str) -> Vec<Ref> {
         if !bounded(line, m.start(), m.end(), false) {
             continue;
         }
-        let pair = line[m.end()..].starts_with("/M")
-            || line[..m.start()].ends_with('/')
-                && line[..m.start() - 1].ends_with(|c: char| c.is_ascii_digit());
-        let kind = if inside(&cortex, m.start()) || pair {
+        let kind = if inside(&cortex, m.start()) || core(line, m.start(), m.end()) {
             Kind::NonRef(NON_REFS[0])
         } else if operand(line, m.start(), m.end()) {
             Kind::NonRef(NON_REFS[4])
@@ -234,9 +297,6 @@ pub fn scan_line(line: &str) -> Vec<Ref> {
             push(Kind::Round, m.start(), m.end());
         }
     }
-    for m in ROUND_LOWER.find_iter(line) {
-        push(Kind::Round, m.start() + 1, m.end() - 1);
-    }
     for m in RULE.find_iter(line) {
         if !bounded(line, m.start(), m.end(), false) {
             continue;
@@ -245,7 +305,7 @@ pub fn scan_line(line: &str) -> Vec<Ref> {
         let kind = if digits.len() == 3 && digits.bytes().all(|b| b.is_ascii_digit()) {
             Kind::NewRule
         } else {
-            classify_r(line, m.start(), m.end())
+            classify_r(line, m.start(), m.end(), cma)
         };
         push(kind, m.start(), m.end());
     }
@@ -262,6 +322,93 @@ pub fn scan_line(line: &str) -> Vec<Ref> {
     }
     out.sort_by_key(|r| r.col);
     out
+}
+
+/// A Cortex-M core with the form of a milestone name: one of [`CORES`] (at `start..end`) in a
+/// list of cores that a Cortex-M core or a core of one digit starts (`Cortex-M<a>, M<b> and
+/// M<cc>`, `M<a>F/M<b>/M<cc>`), in a pair of cores on a line that names Cortex, Helium or MVE
+/// (`(M<cc>/M<dd>, …)`), or followed by the word machine, core or target (`the M<cc> machine`).
+fn core(line: &str, start: usize, end: usize) -> bool {
+    let token = &line[start..end];
+    if !CORES.contains(&token) {
+        return false;
+    }
+    let rest = &line[end..];
+    if [" machine", " core", " target"]
+        .iter()
+        .any(|w| rest.starts_with(w))
+    {
+        return true;
+    }
+    let lower = line.to_ascii_lowercase();
+    let named = ["cortex", "helium", "mve"]
+        .iter()
+        .any(|w| lower.contains(w));
+    let paired = |t: &str| CORES.iter().any(|c| t.starts_with(c));
+    if named && rest.strip_prefix('/').is_some_and(paired) {
+        return true;
+    }
+    // Back along the list: separators and cores.
+    let mut head = &line[..start];
+    loop {
+        let Some(h) = ["/", ", ", " and ", " or "]
+            .iter()
+            .find_map(|sep| head.strip_suffix(sep))
+        else {
+            return false;
+        };
+        let Some(m) = CORE_AT_END.find(h) else {
+            return false;
+        };
+        if before(h, m.start()).is_some_and(is_word) {
+            return false;
+        }
+        let element = m.as_str();
+        let digits = element[1..].trim_end_matches(|c: char| !c.is_ascii_digit());
+        if digits.len() == 1
+            || h[..m.start()].to_ascii_lowercase().ends_with("cortex-")
+            || named && CORES.contains(&element)
+        {
+            return true;
+        }
+        head = &h[..m.start()];
+    }
+}
+
+/// The decision numbers and round names in lower case of `line`: kind and span.
+fn lower_names(line: &str) -> Vec<(Kind, usize, usize)> {
+    let mut out = Vec::new();
+    // A decision number in lower case of three digits or more: a part of a function or file
+    // name (`d<n>_judges`, `of_d<n>`), an anchor (`#…-d<n>`), or a word of four digits or more
+    // (`by d<nnnn>`); a variable of three digits such as `d<nnn>` alone is none.
+    for m in DECISION_LOWER.find_iter(line) {
+        if name_part(line, m.start(), m.end(), true) || m.len() >= 5 && word(line, &m) {
+            out.push((Kind::Decision, m.start(), m.end()));
+        }
+    }
+    // A round name in lower case as a part of a function or file name: `_o<n><x>_`,
+    // `levels_o<n><x>`, `o<n><x>_levels`; a word `o<n>` alone is none.
+    for m in ROUND_LOWER.find_iter(line) {
+        if name_part(line, m.start(), m.end(), false) {
+            out.push((Kind::Round, m.start(), m.end()));
+        }
+    }
+    out
+}
+
+/// Whether the match is a whole word: no letter or digit around it.
+fn word(line: &str, m: &regex::Match<'_>) -> bool {
+    !before(line, m.start()).is_some_and(char::is_alphanumeric)
+        && !after(line, m.end()).is_some_and(char::is_alphanumeric)
+}
+
+/// Whether `start..end` is a part of a name: no letter or digit around it and `_` on one side
+/// (or, with `anchor`, `-` before it).
+fn name_part(line: &str, start: usize, end: usize, anchor: bool) -> bool {
+    let b = before(line, start);
+    let a = after(line, end);
+    let alone = !b.is_some_and(char::is_alphanumeric) && !a.is_some_and(char::is_alphanumeric);
+    alone && (b == Some('_') || a == Some('_') || anchor && b == Some('-'))
 }
 
 /// A kernel or a block decision by its first letter.
@@ -282,8 +429,9 @@ fn channel_count(rest: &str) -> bool {
         && chars.next().is_some_and(|c| c.is_ascii_digit())
 }
 
-/// An operand of an instruction form of llvm-mca or uops.info: a memory operand `M<n>` in a
-/// list in parentheses of operand names of which one names a register or an immediate.
+/// An operand of an instruction form of llvm-mca or uops.info: an operand `M<n>` or one of
+/// [`RULE_OPERANDS`] in a list in parentheses of operand names of which one names a register or
+/// an immediate, or one of [`RULE_OPERANDS`] alone in parentheses after an instruction name.
 fn operand(line: &str, start: usize, end: usize) -> bool {
     let Some(open) = line[..start].rfind('(') else {
         return false;
@@ -292,6 +440,18 @@ fn operand(line: &str, start: usize, end: usize) -> bool {
         return false;
     };
     let items: Vec<&str> = line[open + 1..close].split(", ").collect();
+    // A single register after an instruction form: `LEA_B_I_D8 (R<nn>)`.
+    if let [one] = items[..] {
+        let mnemonic = line[..open]
+            .strip_suffix(' ')
+            .and_then(|h| h.rsplit(' ').next())
+            .unwrap_or("");
+        return RULE_OPERANDS.contains(&one)
+            && mnemonic.starts_with(|c: char| c.is_ascii_uppercase())
+            && mnemonic
+                .chars()
+                .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_');
+    }
     let name = |s: &str| {
         let letters = s.trim_end_matches(|c: char| c.is_ascii_digit());
         !letters.is_empty() && letters.chars().all(|c| c.is_ascii_uppercase())
@@ -307,7 +467,7 @@ fn operand(line: &str, start: usize, end: usize) -> bool {
 }
 
 /// A bare `R<n>` (or `R<n>.<m>`): an old ground rule, a round, or no reference.
-fn classify_r(line: &str, start: usize, end: usize) -> Kind {
+fn classify_r(line: &str, start: usize, end: usize, cma: Cma) -> Kind {
     let token = &line[start..end];
     let number: u32 = token[1..]
         .split('.')
@@ -316,13 +476,14 @@ fn classify_r(line: &str, start: usize, end: usize) -> Kind {
         .unwrap_or(0);
     let head = &line[..start];
     let rest = &line[end..];
-    if number > 9 {
+    if RULE_OPERANDS.contains(&token) && operand(line, start, end) {
         return Kind::NonRef(NON_REFS[4]);
     }
     if head.ends_with("Airspy ") {
         return Kind::NonRef(NON_REFS[2]);
     }
-    if token == CMA_RADIUS && cma_radius(line, head, rest) {
+    let quoted = head.ends_with('`') && rest.starts_with('`');
+    if token == CMA_RADIUS && (cma == Cma::Radius || cma == Cma::Constellation && quoted) {
         return Kind::NonRef(NON_REFS[3]);
     }
     if token.contains('.') {
@@ -333,18 +494,6 @@ fn classify_r(line: &str, start: usize, end: usize) -> Kind {
         return Kind::Round;
     }
     Kind::OldRule
-}
-
-fn cma_radius(line: &str, head: &str, rest: &str) -> bool {
-    let lower = line.to_ascii_lowercase();
-    lower.contains("radius")
-        || lower.contains("cma")
-        || line.trim() == CMA_RADIUS
-        || (head.ends_with('`') && rest.starts_with('`'))
-        || head.ends_with("const ")
-        || head.ends_with(" in ")
-        || rest.trim_start().starts_with('=')
-        || rest.starts_with('[')
 }
 
 fn round_context(line: &str, head: &str, rest: &str) -> bool {
@@ -452,11 +601,19 @@ pub fn scan_files(files: &[(String, String)]) -> Vec<Found> {
         } else {
             usize::MAX
         };
-        for (i, line) in text.lines().enumerate() {
+        let cma_file = CMA_FILES.contains(&path.as_str());
+        let lines: Vec<&str> = text.lines().collect();
+        for (i, line) in lines.iter().enumerate() {
             if i + 1 >= released {
                 break;
             }
-            for reference in scan_line(line) {
+            let cma = if cma_file {
+                Cma::Radius
+            } else {
+                let near = lines.get(i.saturating_sub(CMA_LINES_BEFORE)..=i);
+                cma_context(near.unwrap_or_default().iter().copied())
+            };
+            for reference in scan_line_in(line, cma) {
                 out.push(Found {
                     path: path.clone(),
                     line: i + 1,
@@ -576,18 +733,26 @@ mod tests {
         let cases = [
             (s(b"Cortex-M55/M85 MVE"), NON_REFS[0]),
             (s(b"`helium` (M55/M85, small)"), NON_REFS[0]),
+            (s(b"Cortex-M4, M7 and M33 with DSP"), NON_REFS[0]),
+            (s(b"the FPU of M4F/M7/M33"), NON_REFS[0]),
+            (s(b"Cortex-M0/M0+/M23 (no DSP)"), NON_REFS[0]),
+            (s(b"on M4, M55, riscv"), NON_REFS[0]),
+            (s(b"the generic M33 machine"), NON_REFS[0]),
             (s(b"build_m55_qemu"), NON_REFS[0]),
             (s(b"-O3 -fno-tree-vectorize"), NON_REFS[1]),
             (s(b"devices such as the Airspy R2 and Mini"), NON_REFS[2]),
             (s(b"The CMA radius `R2 = E|s|^4`"), NON_REFS[3]),
-            (s(b"        const R2: f32 = 1.0;"), NON_REFS[3]),
-            (s(b"        R2"), NON_REFS[3]),
+            (s(b"the Godard error y (|y|^2 - R2)"), NON_REFS[3]),
             (
                 s(b"uops.info ZEN2 MOV (M64, R64), XOR_31 (R32, R32)"),
                 NON_REFS[4],
             ),
             (
                 s(b"VPMOVSXBD (YMM, M64), VPINSRW (XMM, XMM, M16, I8)"),
+                NON_REFS[4],
+            ),
+            (
+                s(b"uops.info EMR LEA_B_IS (R64), LEA_B_I_D8 (R32)"),
                 NON_REFS[4],
             ),
             (
@@ -603,6 +768,97 @@ mod tests {
                 found.iter().all(|(k, _)| *k == Kind::NonRef(why)),
                 "{line}: {found:?}"
             );
+        }
+    }
+
+    /// The exemptions by context are narrow: the same forms in another context stay references.
+    #[test]
+    fn the_exemptions_by_context_do_not_reach_the_references() {
+        let cases = [
+            // A ground rule in the words of the CMA radius check of before.
+            (
+                s(b"runs the architecture checks in R2\xe2\x80\x93R6"),
+                Kind::OldRule,
+            ),
+            (s(b"using the table in R2;"), Kind::OldRule),
+            (s(b"see rule `R2`"), Kind::OldRule),
+            (s(b"the layering of R2 = strict"), Kind::OldRule),
+            (s(b"R2"), Kind::OldRule),
+            (s(b"        const R2: f32 = 1.0;"), Kind::OldRule),
+            // A pair of milestones is no pair of cores.
+            (s(b"amends M19/M22"), Kind::Milestone),
+            (s(b"(M13/M15: the targets)"), Kind::Milestone),
+            (s(b"on main after M33 and M34"), Kind::Milestone),
+            (s(b"the tests of M19, M20 and M33"), Kind::Milestone),
+            (s(b"| M55 `pilot_equalize` | Cortex |"), Kind::Milestone),
+            // A rule of two digits or more outside an operand list.
+            (s(b"see R12 and R10 here"), Kind::OldRule),
+            (s(b"R1234"), Kind::OldRule),
+            (s(b"R64 and the rule (R64)"), Kind::OldRule),
+        ];
+        for (line, kind) in cases {
+            let found = kinds(line);
+            assert!(!found.is_empty(), "{line}");
+            assert!(found.iter().all(|(k, _)| *k == kind), "{line}: {found:?}");
+        }
+    }
+
+    /// The CMA radius by the file of the equalizer or by the lines before; a constellation alone
+    /// makes only [`CMA_RADIUS`] in backticks the radius.
+    #[test]
+    fn the_cma_radius_needs_its_file_or_its_words_nearby() {
+        let code = s(b"        const R2: f32 = 1.0;\n        R2\n");
+        let prose = s(b"The CMA error.\nx\n`R2` of the cost\nx\nx\nx\nsee R2 here\n");
+        let qam = s(b"the 16-QAM points\n`R2` of `Qam`\nsee R2 here\n");
+        let files = vec![
+            (CMA_FILES[2].to_string(), code.to_string()),
+            (s(b"crates/x/src/lib.rs").to_string(), code.to_string()),
+            (s(b"docs/a.md").to_string(), prose.to_string()),
+            (s(b"docs/b.md").to_string(), qam.to_string()),
+        ];
+        let found: Vec<(String, usize, Kind)> = scan_files(&files)
+            .into_iter()
+            .map(|f| (f.path, f.line, f.reference.kind))
+            .collect();
+        let radius = Kind::NonRef(NON_REFS[3]);
+        assert_eq!(
+            found,
+            [
+                (CMA_FILES[2], 1, radius),
+                (CMA_FILES[2], 2, radius),
+                (s(b"crates/x/src/lib.rs"), 1, Kind::OldRule),
+                (s(b"crates/x/src/lib.rs"), 2, Kind::OldRule),
+                (s(b"docs/a.md"), 3, radius),
+                (s(b"docs/a.md"), 7, Kind::OldRule),
+                (s(b"docs/b.md"), 2, radius),
+                (s(b"docs/b.md"), 3, Kind::OldRule),
+            ]
+            .map(|(p, l, k)| (p.to_string(), l, k))
+        );
+    }
+
+    /// Decision numbers and round names in lower case, as parts of names.
+    #[test]
+    fn lower_case_identifiers_in_names_are_found() {
+        let cases = [
+            (s(b"fn d321_judges_a_pair()"), vec![Kind::Decision]),
+            (
+                s(b"fn the_references_of_d108_to_d111()"),
+                vec![Kind::Decision, Kind::Decision],
+            ),
+            (s(b"l.contains(\"amended by d2764\")"), vec![Kind::Decision]),
+            (
+                s(b"[the close](O6e.md#the-close-d3519)"),
+                vec![Kind::Round, Kind::Decision],
+            ),
+            (s(b"fn levels_o6b()"), vec![Kind::Round]),
+            (s(b"fn o3a_levels()"), vec![Kind::Round]),
+            (s(b"let d128 = u128::from(d); let d2 = x_d3;"), vec![]),
+            (s(b"o1 = x, the o6b form"), vec![]),
+        ];
+        for (line, want) in cases {
+            let got: Vec<Kind> = kinds(line).into_iter().map(|(k, _)| k).collect();
+            assert_eq!(got, want, "{line}");
         }
     }
 

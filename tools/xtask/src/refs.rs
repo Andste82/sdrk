@@ -203,11 +203,12 @@ fn cma_context<'a>(lines: impl IntoIterator<Item = &'a str>) -> Cma {
 /// The context of the CMA radius of a line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Cma {
-    /// No context: [`CMA_RADIUS`] is a ground rule or a round.
+    /// No context: the name of the radius is a ground rule or a round.
     None,
-    /// A constellation is named: [`CMA_RADIUS`] alone in backticks is the radius.
+    /// A constellation is named: the name of the radius alone in backticks is the radius.
     Constellation,
-    /// The radius is named, or the file is one of the equalizer: [`CMA_RADIUS`] is the radius.
+    /// The radius is named, or the file is one of the equalizer: the name of the radius is the
+    /// radius.
     Radius,
 }
 

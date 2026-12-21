@@ -209,15 +209,16 @@ fn bindgen(root: &Path, variant: Variant, wasm: &Path, out: &Path) -> anyhow::Re
 
 /// Optimises `from` into `to` with `wasm-opt -O3` if `wanted`, else moves it.
 ///
+/// No `--all-features`: `wasm-opt` takes the features from the `target_features` section of
+/// the module, the ones the toolchain enabled. With every feature on, a recent binaryen may
+/// write encodings that the engines reject (binaryen 134: `unknown import kind 0x7f` in Node).
+///
 /// # Errors
 /// Fails if `wasm-opt` fails: the package never silently keeps an unoptimised module.
 fn optimise(root: &Path, name: &str, from: &Path, to: &Path, wanted: bool) -> anyhow::Result<()> {
     if wanted {
         let mut cmd = Command::new("wasm-opt");
-        cmd.args(["-O3", "--all-features"])
-            .arg(from)
-            .arg("-o")
-            .arg(to);
+        cmd.arg("-O3").arg(from).arg("-o").arg(to);
         if !run(&format!("wasm-opt -O3 ({name})"), &mut cmd, root)? {
             bail!(
                 "wasm-opt failed on the module `{name}` (binaryen older than the features of \

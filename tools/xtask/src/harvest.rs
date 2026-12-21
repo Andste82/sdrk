@@ -6,12 +6,15 @@
 //!   the newest copy of the ground rules and each difference of an older copy, and every `#`,
 //!   `##` and `###` section. A unit is named `path:line`. `--diff` prints the differences of the
 //!   older ground-rule copies in full.
-//! - `check [--issues] [SOURCE...]` checks the ledger [`LEDGER`] against the units (of the files
-//!   at the `# base: REV` the ledger names, or of the working tree): a unit without a row, a row
-//!   of no unit, a class unknown, a target or `key` not found, an issue target not of the form
-//!   `#<n>` (with `--issues` not an open issue whose body holds the key, via `gh`), a
+//! - `check [--issues | --structure] [SOURCE...]` checks the ledger [`LEDGER`] against the units
+//!   (of the files at the `# base: REV` the ledger names, or of the working tree): a unit without a
+//!   row, a row of no unit, a class unknown, a target or `key` not found, an issue target not of
+//!   the form `#<n>` (with `--issues` not an open issue whose body holds the key, via `gh`), a
 //!   `superseded` chain ending in nothing, a `done` path that does not exist, a `history` row
-//!   without `note`. `SOURCE` limits the check to the units of those files or folders.
+//!   without `note`. `--structure` checks the rows before their targets exist: the place of a
+//!   target by its class and a key, but not that the target holds it; an issue target may be the
+//!   placeholder `#I<n>`, the n-th issue of the specification until the issues are created.
+//!   `SOURCE` limits the check to the units of those files or folders.
 //! - `refs [--counts]` lists every reference to an old or new identifier outside the exempt files
 //!   (see [`crate::refs`]), the file names and the test functions with a milestone or round
 //!   name included, with the units or ledger rows it names; `--counts` prints the inventory: the
@@ -75,12 +78,13 @@ pub const DOCUMENTS: [&str; 23] = [
 ];
 
 /// The classes of a ledger row.
-pub const CLASSES: [&str; 11] = [
+pub const CLASSES: [&str; 12] = [
     "rule",
     "kernel",
     "block",
     "crate",
     "method",
+    "doc",
     "code",
     "issue",
     "archive",
@@ -89,7 +93,21 @@ pub const CLASSES: [&str; 11] = [
     "history",
 ];
 
-const USAGE: &str = "usage: cargo xtask harvest <list [--base REV] [--diff] | check [--issues] [SOURCE...] | refs [--counts] | size [PATH...]>";
+/// The documents a `doc` row may target: the documents that stay or are written by the round,
+/// besides `rules.md`, `method.md`, the kernel, block and crate files and the archive.
+pub const DOCS: [&str; 9] = [
+    "AGENTS.md",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md",
+    "README.md",
+    "docs/README.md",
+    "docs/architecture.md",
+    "docs/testing.md",
+    "docs/releasing.md",
+    "tests/golden/README.md",
+];
+
+const USAGE: &str = "usage: cargo xtask harvest <list [--base REV] [--diff] | check [--issues | --structure] [SOURCE...] | refs [--counts] | size [PATH...]>";
 
 /// Whether `path` is a harvested file.
 #[must_use]
@@ -545,12 +563,23 @@ fn location(target: &str) -> (&str, Option<usize>) {
 /// The open issue `#<n>` with its body, for `check --issues`.
 pub type IssueLookup<'a> = dyn FnMut(u64) -> anyhow::Result<Option<(bool, String)>> + 'a;
 
+/// The placeholder `#I<n>` of an issue not yet created: its number `n`.
+fn placeholder(target: &str) -> Option<u64> {
+    target
+        .strip_prefix("#I")
+        .filter(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+        .and_then(|n| n.parse().ok())
+        .filter(|n| *n > 0)
+}
+
 /// The findings of the ledger `rows` against `units`.
 ///
 /// - `read` gives the text of a file of the working tree (`None` if it does not exist);
 /// - `selected` limits the check to the units and rows of some files;
 /// - `issue` gives the state (open or not) and body of an issue, or `None` offline (then only the
-///   form `#<n>` is checked).
+///   form `#<n>` is checked);
+/// - `structure` checks the rows before their targets exist: the place of a target and a key,
+///   not that the target holds the key; an issue target may be the placeholder `#I<n>`.
 ///
 /// # Errors
 /// If `issue` fails.
@@ -560,6 +589,7 @@ pub fn check_rows(
     read: &dyn Fn(&str) -> Option<String>,
     selected: &dyn Fn(&str) -> bool,
     issue: &mut IssueLookup<'_>,
+    structure: bool,
 ) -> anyhow::Result<Vec<Finding>> {
     let at = |line: usize, message: String| Finding {
         path: PathBuf::from(LEDGER),
@@ -603,6 +633,18 @@ pub fn check_rows(
             "history" => {
                 if r.note.is_empty() {
                     Err("a `history` row says why in its note".to_string())
+                } else {
+                    Ok(())
+                }
+            }
+            "issue" if placeholder(&r.target).is_some() => {
+                if !structure {
+                    Err(format!(
+                        "the issue target `{}` is a placeholder; the issue is not created yet",
+                        r.target
+                    ))
+                } else if r.key.is_empty() {
+                    Err("the row has no key".into())
                 } else {
                     Ok(())
                 }
@@ -669,7 +711,7 @@ pub fn check_rows(
                     }
                 }
             }
-            "rule" | "kernel" | "block" | "crate" | "method" | "code" | "archive"
+            "rule" | "kernel" | "block" | "crate" | "method" | "doc" | "code" | "archive"
             | "superseded" => {
                 let place = match class {
                     "rule" => (r.target == crate::docs_check::RULES)
@@ -690,6 +732,10 @@ pub fn check_rows(
                     "archive" => prefix_ok("docs/archive/")
                         .then_some(())
                         .ok_or("a file under `docs/archive/`"),
+                    "doc" => DOCS
+                        .contains(&r.target.as_str())
+                        .then_some(())
+                        .ok_or("one of the documents that stay"),
                     "code" => location(&r.target).1.map(|_| ()).ok_or("`path:line`"),
                     _ => Ok(()),
                 };
@@ -698,6 +744,15 @@ pub fn check_rows(
                         "a `{class}` row targets {want}, not `{}`",
                         r.target
                     )),
+                    Ok(()) if structure => {
+                        if r.key.is_empty() && !(class == "superseded" && r.target.is_empty()) {
+                            Err("the row has no key".into())
+                        } else if class == "superseded" && r.target.is_empty() {
+                            Err("a `superseded` row names where it is stated".into())
+                        } else {
+                            Ok(())
+                        }
+                    }
                     Ok(()) => tree.holds(&r.target, &r.key),
                 }
             }
@@ -849,7 +904,15 @@ pub fn run(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
         }
         ["check", rest @ ..] => {
             let online = rest.contains(&"--issues");
-            let sources: Vec<&str> = rest.iter().copied().filter(|a| *a != "--issues").collect();
+            let structure = rest.contains(&"--structure");
+            if online && structure {
+                bail!("{USAGE}");
+            }
+            let sources: Vec<&str> = rest
+                .iter()
+                .copied()
+                .filter(|a| *a != "--issues" && *a != "--structure")
+                .collect();
             let ledger = std::fs::read_to_string(root.join(LEDGER))
                 .with_context(|| format!("cannot read {LEDGER}"))?;
             let (base, rows) = parse_ledger(&ledger);
@@ -862,7 +925,7 @@ pub fn run(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
                         .any(|s| p == *s || p.starts_with(&format!("{}/", s.trim_end_matches('/'))))
             };
             let mut issue = |n: u64| if online { gh_issue(n) } else { Ok(None) };
-            let findings = check_rows(&units, &rows, &read, &selected, &mut issue)?;
+            let findings = check_rows(&units, &rows, &read, &selected, &mut issue, structure)?;
             Ok(crate::commands::print_findings("harvest", &findings))
         }
         ["refs", rest @ ..] => {
@@ -1328,6 +1391,15 @@ mod tests {
     }
 
     fn checked(units: &[Unit], rows: &[Row], online: Option<(bool, &str)>) -> Vec<String> {
+        checked_as(units, rows, online, false)
+    }
+
+    fn checked_as(
+        units: &[Unit],
+        rows: &[Row],
+        online: Option<(bool, &str)>,
+        structure: bool,
+    ) -> Vec<String> {
         let tree: BTreeMap<&str, &str> = BTreeMap::from([
             (
                 s(b"docs/rules.md"),
@@ -1346,11 +1418,148 @@ mod tests {
         ]);
         let read = |p: &str| tree.get(p).map(|t| (*t).to_string());
         let mut issue = |_n: u64| Ok(online.map(|(open, body)| (open, body.to_string())));
-        check_rows(units, rows, &read, &|_| true, &mut issue)
+        check_rows(units, rows, &read, &|_| true, &mut issue, structure)
             .unwrap()
             .into_iter()
             .map(|f| format!("{}:{} {}", f.path.display(), f.line, f.message))
             .collect()
+    }
+
+    /// The rows of the structure tests: targets of later steps, a placeholder issue, a `doc`
+    /// target, and the failures the structure still finds.
+    fn structure_rows() -> (Vec<Unit>, Vec<Row>) {
+        let units: Vec<Unit> = (1..=10)
+            .map(|i| unit_at(&format!("docs/a.md:{i}")))
+            .collect();
+        let rows = vec![
+            row(
+                1,
+                [
+                    s(b"docs/a.md:1"),
+                    s(b"kernel"),
+                    s(b"docs/kernels/mag.md"),
+                    s(b"K-mag-1"),
+                    s(b""),
+                ],
+            ),
+            row(
+                2,
+                [
+                    s(b"docs/a.md:2"),
+                    s(b"issue"),
+                    s(b"#I7"),
+                    s(b"Goal"),
+                    s(b""),
+                ],
+            ),
+            row(
+                3,
+                [
+                    s(b"docs/a.md:3"),
+                    s(b"doc"),
+                    s(b"docs/testing.md"),
+                    s(b"The suite"),
+                    s(b""),
+                ],
+            ),
+            row(
+                4,
+                [
+                    s(b"docs/a.md:4"),
+                    s(b"method"),
+                    s(b"docs/method.md"),
+                    s(b"Gates"),
+                    s(b""),
+                ],
+            ),
+            // the failures: no key, a wrong place, a placeholder without a number, a `doc`
+            // target that is no kept document, a `done` path that does not exist, a
+            // `superseded` row that names nothing.
+            row(
+                5,
+                [
+                    s(b"docs/a.md:5"),
+                    s(b"block"),
+                    s(b"docs/blocks/agc.md"),
+                    s(b""),
+                    s(b""),
+                ],
+            ),
+            row(
+                6,
+                [
+                    s(b"docs/a.md:6"),
+                    s(b"kernel"),
+                    s(b"docs/kernel/mag.md"),
+                    s(b"K-mag-2"),
+                    s(b""),
+                ],
+            ),
+            row(
+                7,
+                [s(b"docs/a.md:7"), s(b"issue"), s(b"#I"), s(b"x"), s(b"")],
+            ),
+            row(
+                8,
+                [
+                    s(b"docs/a.md:8"),
+                    s(b"doc"),
+                    s(b"docs/pipeline.md"),
+                    s(b"Model"),
+                    s(b""),
+                ],
+            ),
+            row(
+                9,
+                [
+                    s(b"docs/a.md:9"),
+                    s(b"done"),
+                    s(b"tests/none.rs"),
+                    s(b""),
+                    s(b""),
+                ],
+            ),
+            row(
+                10,
+                [s(b"docs/a.md:10"), s(b"superseded"), s(b""), s(b""), s(b"")],
+            ),
+        ];
+        (units, rows)
+    }
+
+    #[test]
+    fn the_structure_check_takes_targets_of_later_steps() {
+        let (units, rows) = structure_rows();
+        let found = checked_as(&units, &rows, None, true);
+        let expected = [
+            s(b"docs/milestones/R2-ledger.tsv:5 the row has no key"),
+            s(b"docs/milestones/R2-ledger.tsv:6 a `kernel` row targets `docs/kernels/<kernel>.md`, not `docs/kernel/mag.md`"),
+            s(b"docs/milestones/R2-ledger.tsv:7 the issue target `#I` is not of the form `#<n>`"),
+            s(b"docs/milestones/R2-ledger.tsv:8 a `doc` row targets one of the documents that stay, not `docs/pipeline.md`"),
+            s(b"docs/milestones/R2-ledger.tsv:9 the `done` path `tests/none.rs` does not exist"),
+            s(b"docs/milestones/R2-ledger.tsv:10 a `superseded` row names where it is stated"),
+        ];
+        assert_eq!(found, expected);
+    }
+
+    #[test]
+    fn the_full_check_wants_the_targets_and_no_placeholder() {
+        let (units, rows) = structure_rows();
+        let found = checked_as(&units, &rows[..4], None, false);
+        let expected = [
+            s(b"docs/milestones/R2-ledger.tsv:1 the target `docs/kernels/mag.md` does not exist"),
+            s(b"docs/milestones/R2-ledger.tsv:2 the issue target `#I7` is a placeholder; the issue is not created yet"),
+            s(b"docs/milestones/R2-ledger.tsv:3 the target `docs/testing.md` does not exist"),
+            s(b"docs/milestones/R2-ledger.tsv:4 the target `docs/method.md` does not exist"),
+        ];
+        assert_eq!(
+            found
+                .iter()
+                .filter(|f| f.starts_with(s(b"docs/milestones/R2-ledger.tsv")))
+                .map(String::as_str)
+                .collect::<Vec<_>>(),
+            expected
+        );
     }
 
     #[test]

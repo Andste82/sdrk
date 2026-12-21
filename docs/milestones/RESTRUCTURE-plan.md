@@ -1,6 +1,6 @@
 # Plan: the restructuring of the crates
 
-> **Status: decided (2026-12-18).** The maintainer's order of 2026-12-18: go for the plan as a whole; first the round specification, then the maintainer's go before any implementation (rule 36 of [rules.md](../rules.md)). The five open questions are answered below (D4050). The round specification is [R1-restructure.md](R1-restructure.md); wherever the two differ, the specification holds (among others: `benches/` stays, the channel impairments stay in `sdrk-testkit`, the npm name `sdrk`, `sdrk-io-virtual` above `sdrk-testkit` instead of beside `sdrk-kernels`, `sdrk-testkit` without the kernels, and the order and number of the steps). The specification is decided and the go for its implementation is given (2026-12-19, D4051 to D4061): R1 is a pure restructure; the step of the first draft that dispatched the fused chains once was taken out of R1 (D4059) and done before it as round O18 ([O18-chains.md](O18-chains.md)), whose form with one dispatch per call was not taken (D4073, D4060). This plan collects the maintainer's discussion of 2026-12-12.
+> **Status: decided (2026-12-18).** The maintainer's order of 2026-12-18: go for the plan as a whole; first the round specification, then the maintainer's go before any implementation (rule 36 of [rules.md](../rules.md)). The five open questions are answered below (D4050). The round specification is [R1-restructure.md](R1-restructure.md); wherever the two differ, the specification holds (among others: `benches/` stays, the channel impairments stay in `sdrk-testkit`, the npm name `sdrk`, `sdrk-io-virtual` above `sdrk-testkit` instead of beside `sdrk-kernels`, `sdrk-testkit` without the kernels, and the order and number of the steps). The specification is decided and the go for its implementation is given (2026-12-19, D4051 to D4061): R1 is a pure restructure; the step of the first draft that dispatched the fused chains once was taken out of R1 (D4059) and done before it as round O18 ([O18-chains.md](O18-chains.md)), whose form with one dispatch per call was not taken (D4073, D4060). This plan collects the maintainer's discussion of 2026-12-12. The documents' part ([After the code: the documents](#after-the-code-the-documents-the-maintainers-order-of-2026-12-17)) is specified by round R2, [R2-documents.md](R2-documents.md) (2026-12-21, awaiting the maintainer's go); wherever the two differ, the specification holds.
 
 ## Goal
 
@@ -176,6 +176,8 @@ Moving the files is not the work. The work is that the scalar code is woven into
 | 7 | Independent review; PR | the maintainer merges |
 
 ## After the code: the documents (the maintainer's order of 2026-12-17)
+
+The round specification of this part is [R2-documents.md](R2-documents.md).
 
 Order agreed: (1) finish round O17; (2) the restructure of the code above; (3) the restructure of the documents below; (4) release v0.2.0 with clean release notes. The documents come after the code because the code moves paths that the documents name.
 

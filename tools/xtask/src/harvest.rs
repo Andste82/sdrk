@@ -3,8 +3,8 @@
 //!
 //! - `list [--base REV] [--diff]` writes the units of the harvested files, one per line: the
 //!   rows of the decision files, the open items, the rules of `docs/rules.md`, the sub-rules of
-//!   the newest copy of the ground rules and each difference of an older copy, and every `#`,
-//!   `##` and `###` section. A unit is named `path:line`. `--diff` prints the differences of the
+//!   the newest copy of the ground rules and each difference of an older copy, the top-level
+//!   bullets of [`BACKLOG`], and every `#`, `##` and `###` section. A unit is named `path:line`. `--diff` prints the differences of the
 //!   older ground-rule copies in full.
 //! - `check [--issues | --structure] [SOURCE...]` checks the ledger [`LEDGER`] against the units
 //!   (of the files at the `# base: REV` the ledger names, or of the working tree): a unit without a
@@ -46,6 +46,10 @@ use crate::scan::Finding;
 
 /// The ledger of the harvest.
 pub const LEDGER: &str = crate::refs::text(b"docs/milestones/R2-ledger.tsv");
+
+/// The backlog: its top-level bullets are units of their own, since one section holds ideas,
+/// open work and dropped items side by side.
+pub const BACKLOG: &str = crate::refs::text(b"docs/milestones/BACKLOG.md");
 
 /// The specification of the restructure, no source of the harvest.
 pub const SPEC: &str = crate::refs::text(b"docs/milestones/R2-documents.md");
@@ -200,6 +204,18 @@ fn leading_item(text: &str) -> Option<String> {
     (r.col == 0
         && (r.kind == Kind::OpenItem || (r.kind == Kind::Milestone && r.text.contains('-'))))
     .then_some(r.text)
+}
+
+/// The label of a bullet of the backlog: its bold lead, else its first eight words.
+fn bullet_label(text: &str) -> String {
+    let lead = text
+        .strip_prefix("**")
+        .and_then(|r| r.split_once("**"))
+        .map_or(text, |(b, _)| b);
+    lead.split_whitespace()
+        .take(8)
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// The ground rules section of a milestone file: the line of its heading and its lines after
@@ -460,6 +476,13 @@ pub fn units(files: &[(String, String)]) -> Vec<Unit> {
                 previous_blank = l.trim().is_empty();
             }
         }
+        if path == BACKLOG {
+            for (line, l) in prose_lines(text) {
+                if let Some(rest) = l.strip_prefix("- ") {
+                    out.push(unit(path, line, "item", bullet_label(rest), l));
+                }
+            }
+        }
         if path == "docs/rules.md" {
             for (line, l) in prose_lines(text) {
                 let c = cells(l);
@@ -563,13 +586,78 @@ fn location(target: &str) -> (&str, Option<usize>) {
 /// The open issue `#<n>` with its body, for `check --issues`.
 pub type IssueLookup<'a> = dyn FnMut(u64) -> anyhow::Result<Option<(bool, String)>> + 'a;
 
-/// The placeholder `#I<n>` of an issue not yet created: its number `n`.
+/// The number of issues of the specification, the range of the placeholders `#I1` to `#I21`.
+pub const ISSUES: u64 = 21;
+
+/// The placeholder `#I<n>` of an issue not yet created: its number `n`, 1 to [`ISSUES`].
 fn placeholder(target: &str) -> Option<u64> {
     target
         .strip_prefix("#I")
         .filter(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
         .and_then(|n| n.parse().ok())
-        .filter(|n| *n > 0)
+        .filter(|n| (1..=ISSUES).contains(n))
+}
+
+/// The names a kernel or block file may take: the kernels (the entries of `benches/limits.json`)
+/// and the block kinds, as `check docs` names the files under `docs/kernels/` and `docs/blocks/`.
+#[derive(Debug, Default)]
+pub struct Kinds {
+    /// The kernel entries.
+    pub kernels: BTreeSet<String>,
+    /// The block kinds.
+    pub blocks: BTreeSet<String>,
+}
+
+impl Kinds {
+    /// Whether `stem` names a kernel or a family of them (`fft` for `fft_64`), the rule of
+    /// [`crate::docs_check::check_index`].
+    fn kernel(&self, stem: &str) -> bool {
+        self.kernels
+            .iter()
+            .any(|k| k == stem || k.strip_prefix(stem).is_some_and(|r| r.starts_with('_')))
+    }
+}
+
+/// The place of a `kernel` or `block` row: a file named after a kernel or a block kind, and a
+/// `K-<kernel>-<n>` or `B-<block>-<n>` key that names that file, unless the key is a section
+/// such as `Forms tried`.
+fn kind_place(r: &Row, kinds: &Kinds, kernel: bool) -> Result<(), String> {
+    let (dir, mark, what) = if kernel {
+        ("docs/kernels/", "K-", "kernel")
+    } else {
+        ("docs/blocks/", "B-", "block kind")
+    };
+    let Some(stem) = r
+        .target
+        .strip_prefix(dir)
+        .and_then(|n| n.strip_suffix(".md"))
+        .filter(|n| !n.is_empty() && !n.contains('/'))
+    else {
+        return Err(format!(
+            "a `{}` row targets `{dir}<name>.md`, not `{}`",
+            r.class, r.target
+        ));
+    };
+    let known = if kernel {
+        kinds.kernel(stem)
+    } else {
+        kinds.blocks.contains(stem)
+    };
+    if !known {
+        return Err(format!("`{}` is named after no {what}", r.target));
+    }
+    if let Some(rest) = r.key.strip_prefix(mark) {
+        let named = rest.rsplit_once('-').filter(|(name, n)| {
+            *name == stem && !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit())
+        });
+        if named.is_none() {
+            return Err(format!(
+                "the key `{}` is not of the form `{mark}{stem}-<n>` of its file",
+                r.key
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// The findings of the ledger `rows` against `units`.
@@ -579,7 +667,9 @@ fn placeholder(target: &str) -> Option<u64> {
 /// - `issue` gives the state (open or not) and body of an issue, or `None` offline (then only the
 ///   form `#<n>` is checked);
 /// - `structure` checks the rows before their targets exist: the place of a target and a key,
-///   not that the target holds the key; an issue target may be the placeholder `#I<n>`.
+///   not that the target holds the key; an issue target may be the placeholder `#I<n>`;
+/// - `kinds` names the kernels and block kinds a `kernel` or `block` row may target (`None`: not
+///   checked).
 ///
 /// # Errors
 /// If `issue` fails.
@@ -590,6 +680,7 @@ pub fn check_rows(
     selected: &dyn Fn(&str) -> bool,
     issue: &mut IssueLookup<'_>,
     structure: bool,
+    kinds: Option<&Kinds>,
 ) -> anyhow::Result<Vec<Finding>> {
     let at = |line: usize, message: String| Finding {
         path: PathBuf::from(LEDGER),
@@ -739,11 +830,18 @@ pub fn check_rows(
                     "code" => location(&r.target).1.map(|_| ()).ok_or("`path:line`"),
                     _ => Ok(()),
                 };
+                let named = match (class, kinds) {
+                    ("kernel" | "block", Some(k)) if place.is_ok() => {
+                        kind_place(r, k, class == "kernel")
+                    }
+                    _ => Ok(()),
+                };
                 match place {
                     Err(want) => Err(format!(
                         "a `{class}` row targets {want}, not `{}`",
                         r.target
                     )),
+                    Ok(()) if named.is_err() => named,
                     Ok(()) if structure => {
                         if r.key.is_empty() && !(class == "superseded" && r.target.is_empty()) {
                             Err("the row has no key".into())
@@ -925,7 +1023,19 @@ pub fn run(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
                         .any(|s| p == *s || p.starts_with(&format!("{}/", s.trim_end_matches('/'))))
             };
             let mut issue = |n: u64| if online { gh_issue(n) } else { Ok(None) };
-            let findings = check_rows(&units, &rows, &read, &selected, &mut issue, structure)?;
+            let kinds = Kinds {
+                kernels: crate::docs_check::kernel_names(root)?,
+                blocks: crate::docs_check::block_kinds(),
+            };
+            let findings = check_rows(
+                &units,
+                &rows,
+                &read,
+                &selected,
+                &mut issue,
+                structure,
+                Some(&kinds),
+            )?;
             Ok(crate::commands::print_findings("harvest", &findings))
         }
         ["refs", rest @ ..] => {
@@ -1307,6 +1417,33 @@ mod tests {
     }
 
     #[test]
+    fn the_bullets_of_the_backlog_are_units() {
+        let fs = files(&[
+            (
+                BACKLOG,
+                s(b"# Backlog\n\n## Later\n\n- **An idea:** text\n  - nested, no unit\n- plain bullet with more than eight words in its text here\n\n```\n- code, no unit\n```\n"),
+            ),
+            (s(b"docs/architecture.md"), s(b"# A\n\n- a bullet elsewhere is no unit\n")),
+        ]);
+        let us = units(&fs);
+        let items: Vec<(&str, &str)> = us
+            .iter()
+            .filter(|u| u.kind == s(b"item"))
+            .map(|u| (u.id.as_str(), u.label.as_str()))
+            .collect();
+        assert_eq!(
+            items,
+            vec![
+                (s(b"docs/milestones/BACKLOG.md:5"), s(b"An idea:")),
+                (
+                    s(b"docs/milestones/BACKLOG.md:7"),
+                    s(b"plain bullet with more than eight words in")
+                ),
+            ]
+        );
+    }
+
+    #[test]
     fn the_units_cover_sections_rows_items_rules_and_ground_rules() {
         let mut fs = milestones();
         fs.extend(files(&[
@@ -1418,17 +1555,33 @@ mod tests {
         ]);
         let read = |p: &str| tree.get(p).map(|t| (*t).to_string());
         let mut issue = |_n: u64| Ok(online.map(|(open, body)| (open, body.to_string())));
-        check_rows(units, rows, &read, &|_| true, &mut issue, structure)
-            .unwrap()
-            .into_iter()
-            .map(|f| format!("{}:{} {}", f.path.display(), f.line, f.message))
-            .collect()
+        let kinds = Kinds {
+            kernels: BTreeSet::from([
+                s(b"fft_64").to_string(),
+                s(b"add_real_q15").to_string(),
+                s(b"mag").to_string(),
+            ]),
+            blocks: BTreeSet::from([s(b"agc").to_string()]),
+        };
+        check_rows(
+            units,
+            rows,
+            &read,
+            &|_| true,
+            &mut issue,
+            structure,
+            Some(&kinds),
+        )
+        .unwrap()
+        .into_iter()
+        .map(|f| format!("{}:{} {}", f.path.display(), f.line, f.message))
+        .collect()
     }
 
     /// The rows of the structure tests: targets of later steps, a placeholder issue, a `doc`
     /// target, and the failures the structure still finds.
     fn structure_rows() -> (Vec<Unit>, Vec<Row>) {
-        let units: Vec<Unit> = (1..=10)
+        let units: Vec<Unit> = (1..=14)
             .map(|i| unit_at(&format!("docs/a.md:{i}")))
             .collect();
         let rows = vec![
@@ -1523,6 +1676,42 @@ mod tests {
                 10,
                 [s(b"docs/a.md:10"), s(b"superseded"), s(b""), s(b""), s(b"")],
             ),
+            // a kernel file named after no kernel, a key of another file, a block file named
+            // after no block kind, a placeholder beyond the issues of the specification.
+            row(
+                11,
+                [
+                    s(b"docs/a.md:11"),
+                    s(b"kernel"),
+                    s(b"docs/kernels/crc.md"),
+                    s(b"K-crc-1"),
+                    s(b""),
+                ],
+            ),
+            row(
+                12,
+                [
+                    s(b"docs/a.md:12"),
+                    s(b"kernel"),
+                    s(b"docs/kernels/mag.md"),
+                    s(b"K-fft-3"),
+                    s(b""),
+                ],
+            ),
+            row(
+                13,
+                [
+                    s(b"docs/a.md:13"),
+                    s(b"block"),
+                    s(b"docs/blocks/nope.md"),
+                    s(b"B-nope-1"),
+                    s(b""),
+                ],
+            ),
+            row(
+                14,
+                [s(b"docs/a.md:14"), s(b"issue"), s(b"#I22"), s(b"x"), s(b"")],
+            ),
         ];
         (units, rows)
     }
@@ -1538,6 +1727,10 @@ mod tests {
             s(b"docs/milestones/R2-ledger.tsv:8 a `doc` row targets one of the documents that stay, not `docs/pipeline.md`"),
             s(b"docs/milestones/R2-ledger.tsv:9 the `done` path `tests/none.rs` does not exist"),
             s(b"docs/milestones/R2-ledger.tsv:10 a `superseded` row names where it is stated"),
+            s(b"docs/milestones/R2-ledger.tsv:11 `docs/kernels/crc.md` is named after no kernel"),
+            s(b"docs/milestones/R2-ledger.tsv:12 the key `K-fft-3` is not of the form `K-mag-<n>` of its file"),
+            s(b"docs/milestones/R2-ledger.tsv:13 `docs/blocks/nope.md` is named after no block kind"),
+            s(b"docs/milestones/R2-ledger.tsv:14 the issue target `#I22` is not of the form `#<n>`"),
         ];
         assert_eq!(found, expected);
     }
@@ -1736,7 +1929,7 @@ mod tests {
                 [
                     s(b"docs/a.md:10"),
                     s(b"kernel"),
-                    s(b"docs/kernels/none.md"),
+                    s(b"docs/kernels/add.md"),
                     s(b"x"),
                     s(b""),
                 ],
@@ -1816,7 +2009,7 @@ mod tests {
         has(&format!("{LEDGER}:9 "), s(b"says why in its note"));
         has(
             &format!("{LEDGER}:10 "),
-            s(b"the target `docs/kernels/none.md` does not exist"),
+            s(b"the target `docs/kernels/add.md` does not exist"),
         );
         has(&format!("{LEDGER}:11 "), s(b"the class `guess` is none of"));
         has(&format!("{LEDGER}:12 "), s(b"returns to"));

@@ -20,7 +20,7 @@ nodes:
   # the level down on every outer point) would distort the constellation. The gain of an AGC
   # with 20 ms wanders by about 1.8 % (up to 5 %) over a few hundred symbols, faster than the
   # decision-directed equalizer follows, which costs packets of the dense grid (B-qam_frame_decode-9);
-  # with 100 ms (2500 symbols) the first packet after the 30000 idle symbols of test 7 still
+  # with 100 ms (2500 symbols) the first packet after the 30000 idle symbols of the flow test
   # decodes. The equalizer of the demodulator sets the exact scale.
   agc:
     kind: agc

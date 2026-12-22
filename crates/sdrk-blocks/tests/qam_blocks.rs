@@ -410,7 +410,7 @@ fn equalize_block_with_qam_equals_the_kernel_whole_and_in_cut_plans() {
     }
 }
 
-// ---- qam_mod, qam_demod (test 8) -------------------------------------------------
+// ---- qam_mod, qam_demod ----------------------------------------------------------
 
 /// Random soft bits `+-1` (stream `stream` of seed 607).
 fn random_bits(n: usize, stream: u64) -> Vec<f32> {
@@ -420,9 +420,9 @@ fn random_bits(n: usize, stream: u64) -> Vec<f32> {
         .collect()
 }
 
-/// The point of the bits `b` (above 0 is a 1) written out from the Gray mapping in `f64` and rounded once:
-/// the first half the in-phase level index by its Gray code, the second half the quadrature one,
-/// the level `2 i - (m - 1)` over `sqrt(2 (M - 1) / 3)`.
+/// The point of the bits `b` (above 0 is a 1) written out from the Gray mapping in `f64` and
+/// rounded once: the first half the in-phase level index by its Gray code, the second half the
+/// quadrature one, the level `2 i - (m - 1)` over `sqrt(2 (M - 1) / 3)`.
 fn point_of_bits(b: &[f32]) -> C32 {
     let half = b.len() / 2;
     let m = 1usize << half;
@@ -608,8 +608,8 @@ const ACQ_SKIP: usize = 256;
 const ACQ_SYMBOLS: usize = 512;
 const ACQ_FFT: usize = 1024;
 /// The blind symbols of the equalizer of `qam_demod` for 16-QAM and 64-QAM (the multi-modulus
-/// start, K-equalize-31), and the last of them over which the hand-over to the decision mode measures the
-/// phase of its output.
+/// start, K-equalize-31), and the last of them over which the hand-over to the decision mode
+/// measures the phase of its output.
 const BLIND: usize = 2000;
 const HANDOVER: usize = 256;
 
@@ -679,19 +679,18 @@ fn acquire_kernels(x: &[C32]) -> Option<(usize, f64)> {
     None
 }
 
-/// `qam_demod` composed from the kernels: the matched filter, `symbol_sync` (Gardner at the
-/// exact samples per symbol), `equalize` (the QAM constellation, no feedback, `mu_cma` 0.05,
-/// `mu_dd` 0.005, 2000 blind symbols of the multi-modulus start (K-equalize-31), the tracker at the
-/// pull-in bandwidth 0.005 of B-qam_demod-12: the
-/// input ends before the first check), `costas` with the QAM constellation, and the soft bits
-/// in `f32` ([`axis_bits`]); the equalizer and the carrier loop run in two calls split
-/// after the symbol at which the frequency acquisition ([`acquire_kernels`]) used its estimate
-/// `f`, which then goes to the equalizer's tracker (and the carrier loop's frequency to 0), or
-/// without the equalizer to the carrier loop; and the hand-over of the equalizer to the decision
-/// mode (B-qam_demod-15): the calls split after the 2000th symbol as well, the fourth powers `(z^2)^2` of
-/// the equalizer's outputs `z` of the symbols 1744 to 1999 from the estimate on summed in `f32` in
-/// their order, and before the decision mode the tracker's phase turned by
-/// `round(atan2(-sum.im, -sum.re) / (8 pi) 2^32)` units of `2^-32` turn.
+/// `qam_demod` composed from the kernels: the matched filter, `symbol_sync` (Gardner at the exact
+/// samples per symbol), `equalize` (the QAM constellation, no feedback, `mu_cma` 0.05, `mu_dd`
+/// 0.005, 2000 blind symbols of the multi-modulus start (K-equalize-31), the tracker at the pull-in
+/// bandwidth 0.005 of B-qam_demod-12: the input ends before the first check), `costas` with the QAM
+/// constellation, and the soft bits in `f32` ([`axis_bits`]); the equalizer and the carrier loop
+/// run in two calls split after the symbol at which the frequency acquisition ([`acquire_kernels`])
+/// used its estimate `f`, which then goes to the equalizer's tracker (and the carrier loop's
+/// frequency to 0), or without the equalizer to the carrier loop; and the hand-over of the
+/// equalizer to the decision mode (B-qam_demod-15): the calls split after the 2000th symbol as
+/// well, the fourth powers `(z^2)^2` of the equalizer's outputs `z` of the symbols 1744 to 1999
+/// from the estimate on summed in `f32` in their order, and before the decision mode the tracker's
+/// phase turned by `round(atan2(-sum.im, -sum.re) / (8 pi) 2^32)` units of `2^-32` turn.
 fn demod_kernels(cfg: &QamDemodConfig, fs: sdrk_kernels::Rate, input: &[C32]) -> Vec<f32> {
     let q = if order_of(cfg.constellation) == 16 {
         Qam::Qam16
@@ -990,9 +989,9 @@ fn best_match(sent: &[f32], soft: &[f32], k: usize, n: usize) -> (u32, usize, us
 
 #[test]
 fn qam_mod_to_qam_demod_with_little_noise_is_error_free() {
-    // (order, samples per symbol, carrier offset in cycles per symbol): the frequency
-    // acquisition brings 64-QAM the offsets of 16-QAM (before it, 64-QAM pulled in 0.0001 but
-    // not 0.0005 here, B-qam_demod-3) and both orders offsets up to the edge of its range of +-0.125
+    // (order, samples per symbol, carrier offset in cycles per symbol): the frequency acquisition
+    // brings 64-QAM the offsets of 16-QAM (before it, 64-QAM pulled in 0.0001 but not 0.0005 here,
+    // B-qam_demod-3) and both orders offsets up to the edge of its range of +-0.125
     for (i, (order, sps, offset)) in [
         (16u32, 4usize, 0.0005),
         (64, 4, 0.0005),
@@ -1295,14 +1294,14 @@ fn qam_demod_lock_and_verify_are_independent_of_the_cut_plan() {
 
 #[test]
 fn qam_demod_searches_again_when_the_loop_does_not_lock() {
-    // B-qam_demod-7: an estimate taken before the signal (here
-    // from a carrier at 0.06 cycles per symbol, whose fourth power is a clear peak, and from
-    // Gaussian noise for 40 windows) does not hold the receiver off the signal: after each check
-    // without lock (every `QAM_ACQUISITION_CHECK` symbols) a verify window is taken, the first
-    // on the signal shows it away from the loops (B-qam_demod-10), and the acquisition searches again and
-    // finds the signal; after the noise lead without an estimate the equalizer, adapted to the
-    // noise, starts again at the estimate (B-qam_demod-11) (16-QAM at 4 samples per symbol, offset 0.001 cycles per symbol, the block
-    // defaults with `carrier_bw` 0.0025).
+    // B-qam_demod-7: an estimate taken before the signal (here from a carrier at 0.06 cycles per
+    // symbol, whose fourth power is a clear peak, and from Gaussian noise for 40 windows) does not
+    // hold the receiver off the signal: after each check without lock (every
+    // `QAM_ACQUISITION_CHECK` symbols) a verify window is taken, the first on the signal shows it
+    // away from the loops (B-qam_demod-10), and the acquisition searches again and finds the
+    // signal; after the noise lead without an estimate the equalizer, adapted to the noise, starts
+    // again at the estimate (B-qam_demod-11) (16-QAM at 4 samples per symbol, offset 0.001 cycles
+    // per symbol, the block defaults with `carrier_bw` 0.0025).
     assert_eq!(QAM_ACQUISITION_CHECK, 4096);
     let fs = rate(38_400);
     let n_sig = 12_000;
@@ -1359,7 +1358,7 @@ fn qam_demod_searches_again_when_the_loop_does_not_lock() {
     }
 }
 
-// ---- frame_decode rotations four (test 1) ----------------------------------------
+// ---- frame_decode rotations four -------------------------------------------------
 
 /// The frame of `data` (4 preamble bytes) after `lead` random bits, as bits `0`/`1`, padded with
 /// random bits to whole symbols of `k` bits and 4 symbols more.

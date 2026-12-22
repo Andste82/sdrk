@@ -297,12 +297,12 @@ fn soft_of(cfg: &PskDemodConfig, y: Vec<C32>) -> Vec<f32> {
     bits
 }
 
-/// The OQPSK receiver of `psk_demod` (B-psk_demod-5, B-psk_demod-6) one sample at a time: `rotate` of the
-/// sample with the oscillator `(phase, -freq / sps)`, the ring of `n / 2` samples, the
+/// The OQPSK receiver of `psk_demod` (B-psk_demod-5, B-psk_demod-6) one sample at a time: `rotate`
+/// of the sample with the oscillator `(phase, -freq / sps)`, the ring of `n / 2` samples, the
 /// realigned sample `(re r_(n-h), im r_n)` into `symbol_sync`, and after each strobe the phase
 /// error `sign(y.re) z.im - sign(y.im) z.re` with `z` the cubic interpolation of the last four
-/// `(re r_n, im r_(n-h))` at the strobe's `mu`, the loop filter with the gains of `costas`
-/// order 4 and the jump `-kp e` of the phase. Returns the realigned symbols.
+/// `(re r_n, im r_(n-h))` at the strobe's `mu`, the loop filter with the gains of `costas` order 4
+/// and the jump `-kp e` of the phase. Returns the realigned symbols.
 fn offset_kernels(
     cfg: &PskDemodConfig,
     n: usize,
@@ -910,10 +910,11 @@ fn psk_mod_to_psk_demod_without_noise_is_error_free() {
         // intersymbol interference of the truncated pulse and the timing jitter (8PSK soft
         // bits are distance differences, not amplitudes)
         // OQPSK: 0.2, for the phase jitter of its detector, whose terms at the other rail's
-        // transition carry data (B-psk_demod-6; measured 0.57 to 0.77 for H = 0.707 over 10^4 symbols)
+        // transition carry data (B-psk_demod-6; measured 0.57 to 0.77 for H = 0.707 over 10^4
+        // symbols)
         let tail = &soft[soft.len() - 200..];
-        // QPSK in the 4-QAM grid units: the points (+-H, +-H) give +-1 (K-qam_soft_bits-6); pi/4-DQPSK
-        // keeps the parts of z_k, +-H.
+        // QPSK in the 4-QAM grid units: the points (+-H, +-H) give +-1 (K-qam_soft_bits-6);
+        // pi/4-DQPSK keeps the parts of z_k, +-H.
         let want = if order == 4 && variant == PskVariant::Pi4 {
             H
         } else {
@@ -1606,11 +1607,11 @@ fn psk_demod_8psk_keeps_soft_bits_that_do_not_fit() {
 
 #[test]
 fn oqpsk_chain_delay_counts_the_half_symbol_once() {
-    // The delays that psk_mod and psk_demod report, summed as the pipeline sums a path, against
-    // the lag of the soft bits behind the sent bits over the chain (B-psk_mod-5). The quadrature part
-    // is delayed in the transmitter and the in-phase part in the receiver, so OQPSK reports
-    // exactly half a symbol (one bit) more than plain QPSK, and both sums stay within one
-    // symbol of the measured lag (counting the half symbol in both blocks would not).
+    // The delays that psk_mod and psk_demod report, summed as the pipeline sums a path, against the
+    // lag of the soft bits behind the sent bits over the chain (B-psk_mod-5). The quadrature part
+    // is delayed in the transmitter and the in-phase part in the receiver, so OQPSK reports exactly
+    // half a symbol (one bit) more than plain QPSK, and both sums stay within one symbol of the
+    // measured lag (counting the half symbol in both blocks would not).
     for sps in [4usize, 8] {
         let mut sums = Vec::new();
         for variant in [PskVariant::Plain, PskVariant::Offset] {
@@ -1693,9 +1694,9 @@ fn psk_demod_with_equalizer_taps_0_is_unchanged() {
     }
 }
 
-/// With `equalizer_taps` the block equals the kernel chain with `equalize` before
-/// `costas` (B-psk_demod-9; for `offset` after its loop, for `differential` before the product in CMA
-/// only), whole and in 20 cut plans of seed 595, and again after `reset`.
+/// With `equalizer_taps` the block equals the kernel chain with `equalize` before `costas`
+/// (B-psk_demod-9; for `offset` after its loop, for `differential` before the product in CMA only),
+/// whole and in 20 cut plans of seed 595, and again after `reset`.
 #[test]
 fn psk_demod_with_equalizer_equals_the_kernels_whole_and_in_twenty_plans() {
     for (i, (order, differential, variant, sps, (taps, feedback))) in [

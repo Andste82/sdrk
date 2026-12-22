@@ -582,9 +582,8 @@ impl<S: Storage> Block for PskModBlock<S> {
     }
 
     fn timing(&self) -> BlockTiming {
-        // The figures of the block before its building blocks, as it reported them: the delay of the chain plus,
-        // with `offset`, the half symbol (one bit) of the quadrature part, which `iq_offset`
-        // does not report.
+        // Reported unreduced (B-psk_mod-6): the delay of the chain plus, with `offset`, the half
+        // symbol (one bit) of the quadrature part, which `iq_offset` does not report.
         let bits = self.bps;
         let offset = usize::from(self.offset.is_some());
         let pulse = self.stages.second().config();

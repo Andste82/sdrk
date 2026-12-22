@@ -8,4 +8,4 @@
 ## Decisions
 
 - **B-costas-1 The parameters are those of the kernel.** `constellation`, `loop_bw`, `damping` and `max_offset`, all build parameters, with the names and ranges of `CostasState::new`; the default `damping` is the literal 0.7071 of B-symbol_sync-3.
-- **B-costas-2 The constellations of `symbol_map`.** Its `constellation` takes the list of `symbol_map`, one constant: names and indices cannot drift; `qam256` and `qam1024` at 5 and 6.
+- **B-costas-2 The constellations of `symbol_map`**, as B-symbol_map-4.

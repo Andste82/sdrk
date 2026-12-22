@@ -361,14 +361,13 @@ fn version_line(program: &Path, args: &[&str], needle: &str, root: &Path) -> Opt
         .map(|l| l.split_whitespace().collect::<Vec<_>>().join(" "))
 }
 
-/// The patch of the corrections of the scheduling models (D942, D3353).
+/// The patch of the corrections of the scheduling models.
 const SCHED_PATCH: &str = "assets/llvm-mca-23.1.1-sched.patch";
 
-/// The patch of the register-move elimination (D3680), applied after [`SCHED_PATCH`].
+/// The patch of the register-move elimination, applied after [`SCHED_PATCH`].
 const MOVE_ELIM_PATCH: &str = "assets/llvm-mca-23.1.1-move-elim.patch";
 
-/// The patch of the store-to-load dependencies through memory (D3700, the option
-/// `-store-to-load`), applied after [`MOVE_ELIM_PATCH`].
+/// The patch of the store-to-load dependencies through memory (the option `-store-to-load`), applied after [`MOVE_ELIM_PATCH`].
 const MEMDEP_PATCH: &str = "assets/llvm-mca-23.1.1-memdep.patch";
 
 /// One check of the corrections of `llvm-mca` in [`SCHED_PATCH`], [`MOVE_ELIM_PATCH`] and

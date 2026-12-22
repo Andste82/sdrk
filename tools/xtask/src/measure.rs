@@ -12,9 +12,9 @@
 //!   lowest of all comparisons of the case), the achievable optimum (the expected values rounded
 //!   once to the output format: the sample type, or for a block-floating-point `CQ15` output a
 //!   Q15 mantissa with the block exponent the expected values need) and the distance to it
-//!   (`docs/kernels.md#accuracy-policy`).
+//!   (`docs/method.md#accuracy`).
 //! - **Simulated cycles (level 2):** on every level with a core model (`sse2`, `sse4.2`,
-//!   `avx2`, `avx512`, `neon`; D68), the execution counts per instruction of ours and of the
+//!   `avx2`, `avx512`, `neon`), the execution counts per instruction of ours and of the
 //!   judged comparison, taken by the profiler of the level in the environment its binary runs
 //!   in ([`crate::bench`]: callgrind; Intel SDE `-dcfg`, [`crate::blockcount`]; QEMU with the
 //!   plugin `tools/xtask/plugins/bbcount.c`), simulated by `llvm-mca` on the reference model and the
@@ -36,11 +36,11 @@
 //! The result is printed as tables and written to `target/measure/<kernel>.json`
 //! (`target/measure/all.json` with `--all`, which selects every entry and golden kernel).
 //!
-//! **Committed results** (D2704): `--merge` writes the records of the measured entries into
+//! **Committed results**: `--merge` writes the records of the measured entries into
 //! `benches/results/cycles/<platform>.json` and keeps every other record of the file; `--all`
 //! without `--level` writes the files of the measured platforms anew. Both measure the branches
 //! too (`--branches`), only in the judged mode `whole-loop` and with the counts of the profiler
-//! of each level, and refuse an `llvm-mca` without the corrections of D942, D3353, D3680 and D3700
+//! of each level, and refuse an `llvm-mca` without the corrections of its three patches
 //! ([`crate::cycle_results`]). `benches/cycles_page.py` writes the overview page of the cycles
 //! from these files.
 #![allow(clippy::print_stdout, clippy::print_stderr)]

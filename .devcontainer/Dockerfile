@@ -91,7 +91,7 @@ RUN cargo install --locked cargo-deny cbindgen iai-callgrind-runner cargo-fuzz \
     && cargo install --locked cargo-nextest --version $NEXTEST_VERSION \
     && rm -rf /usr/local/cargo/registry /usr/local/cargo/git
 
-# wasmtime, pinned to the release binary and checksum of .github/workflows/measure.yml (D3300):
+# wasmtime, pinned to the release binary and checksum of .github/workflows/measure.yml:
 # its Cranelift translates the wasm of `simd128` for the simulated cycles (tools/xtask/src/cranelift.rs
 # checks the version), and the libcalls of this binary are counted, so the binary is the pin.
 ARG WASMTIME_VERSION=v50.0.1
@@ -181,7 +181,7 @@ RUN curl -sfL -o /tmp/llvm.tar.xz \
 ENV SDRK_LLVM_MCA=/opt/llvm-mca-23.1.1/bin/llvm-mca
 ENV SDRK_LLVM_MCA_UPSTREAM=/opt/llvm-mca-23.1.1-upstream/bin/llvm-mca
 
-# - Second opinions where a decision depends on a single result (D33): OSACA
+# - Second opinions where a decision depends on a single result (docs/method.md): OSACA
 #   (AGPL-3.0; Zen, Intel, Neoverse N1/V2, Cortex-A72) from PyPI, and uiCA
 #   (AGPL-3.0; Intel cores) at a pinned commit. Both are development tools that
 #   only read assembly; nothing of them is linked into SDRk. uiCA's setup

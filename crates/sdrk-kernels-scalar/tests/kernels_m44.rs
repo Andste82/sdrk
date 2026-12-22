@@ -274,8 +274,7 @@ fn qam_lock_levels_on_the_signal_and_on_noise() {
 }
 
 /// K-costas-10: at the lowest Eb/N0 of the BER tests (16-QAM 12 dB, 64-QAM 18 dB, Gaussian noise)
-/// the
-/// loop locks within 1000 symbols and stays locked; the smoothed level is near the expected
+/// the loop locks within 1000 symbols and stays locked; the smoothed level is near the expected
 /// `1 - 1.5 E N0` of the metric.
 #[test]
 #[allow(
@@ -437,10 +436,9 @@ fn the_equalizer_decides_on_the_grid() {
 }
 
 /// QAM through a symbol-spaced channel with a carrier phase: the multi-modulus start
-/// (K-equalize-11), then the
-/// decisions on the grid with the phase tracker; after convergence every decision is the
-/// transmitted symbol (delayed by the centre tap, turned by the quarter turn of the blind
-/// start), and the blocks cut the input in any way without changing a bit.
+/// (K-equalize-11), then the decisions on the grid with the phase tracker; after convergence every
+/// decision is the transmitted symbol (delayed by the centre tap, turned by the quarter turn of the
+/// blind start), and the blocks cut the input in any way without changing a bit.
 #[test]
 fn the_equalizer_converges_on_qam_through_a_channel() {
     for (q, e, cma_symbols, noise) in [
@@ -501,8 +499,7 @@ fn the_equalizer_converges_on_qam_through_a_channel() {
 // qam_soft_bits
 // --------------------------------------------------------------------------------------------
 
-/// The `f32` form of the contract written out per component: `v = x √E`, then `s v`,
-/// `s (2 - |v|)`
+/// The `f32` form of the contract written out per component: `v = x √E`, then `s v`, `s (2 - |v|)`
 /// or `s v`, `s (4 - |v|)`, `s (2 - ||v| - 4|)`.
 fn soft_bits_f32(q: Qam, x: &[C32], s: f32) -> Vec<f32> {
     let c = q.sqrt_energy();

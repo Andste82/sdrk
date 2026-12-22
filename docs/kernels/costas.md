@@ -23,7 +23,7 @@
 - **K-costas-1 The QPSK lock metric is `-cos(4 arg y)`.** The order-4 detector settles on the QPSK points at 45 degrees, where `cos(4 arg y)` is -1, so with that sign the lock detector could never turn on; turned, it is +1 on the points and keeps the thresholds 0.5 and 0.3.
 - **K-costas-2 The trait has no sample-type parameter.** Only `C32` exists; `Sdrk` implements `Costas` by hand, delegating to `Scalar`, and registers it for `backend_for`.
 - **K-costas-3 The arithmetic rules.** Every loop value is `f32`; `sign(0) = sign(NaN) = 0`; a non-finite detector value counts as 0 and a non-finite lock metric (silence `0 / 0`, NaN, overflow) leaves the level and the flag, so a burst of bad symbols does not move the loop and silence does not pull the level to NaN. The detector gain stays 1 for every constellation, so the QPSK loop, whose detector has the slope `sqrt 2` per radian, is `sqrt 2` wider than `loop_bw`.
-- **K-costas-4 Not accelerated.** A bit-exact recursion over the symbols (`NOT_ACCELERATED`); the scalar keeps the state in locals and has one loop per constellation, so the detector and the metric have no branch on it.
+- **K-costas-4 One loop per constellation.** The scalar keeps the state in locals and has one loop per constellation, so the detector and the metric have no branch on it.
 - **K-costas-5 The integrator limit is flushed.** `max` is flushed like the state it bounds: with the clamp after the flush a subnormal limit would keep the integrator subnormal (R077).
 - **K-costas-6 A constellation instead of an order.** `CostasState::new` takes `CostasConstellation`, the type of the block's choice, a hard break without an alias (R038); an enum of its own, not `EqConstellation`.
 - **K-costas-7 The 8PSK lock metric is `T4(cos(2 err)) = cos(8 err)`.** It is 1 on the points, -1 halfway between them and about 0 on noise, so the loop stays unlocked on noise and turns off when the signal goes; `cos(2 err)` alone settles high on noise. `(8 w) (w - 1) + 1` is exact where `w` is near 1.
@@ -33,10 +33,7 @@
 - **K-costas-11 QPSK keeps the PSK loop.** `Qpsk` keeps the PSK detector and metric everywhere, also behind `qam_demod`: it locks on the same points with the same ambiguity and never on noise; the decision-directed QAM loop serves the square grids from 16-QAM on.
 - **K-costas-12 The PSK detectors are limited to `[-1, 1]`.** As GNU Radio's `costas_loop_cc` (`branchless_clip`): a noise sample far from the points moves the loop at most as much as a phase error of about one radian, which lowers the slips at low SNR. The scalar passes `e` after one well-predicted branch within the limit and takes `copysignf(1, e)` out of line beyond it. The QAM detector, an angle, is not limited.
 - **K-costas-13 The QAM loops are functions of their own.** 16-QAM and 64-QAM run in `run_qam`, 256-QAM and 1024-QAM in `run_dense`, each loop specialized for its constellation, and 64-QAM has count entries of its own: shared loops made LLVM compile the PSK loops and the 64-QAM loop slower.
-- **K-costas-14 The grid decision.** The detector and the metric take `Qam::decide`: the select tree for 16-QAM and 64-QAM (`Qam::decide_m44`, written out so that LLVM keeps the loops around it scalar), the index form for 256-QAM and 1024-QAM, one form on every target (R029).
 
 ## Forms tried
 
-- The 64-QAM decision by the index and by the table at `avx2` and `avx512`, and with `core::hint::select_unpredictable` on AArch64 (LLVM then vectorizes the two axes): slower.
-- The select tree of 256-QAM and 1024-QAM (15 and 31 selects per axis): slower than the index form; their table form: its bound check stays a jump and splits the loop.
 - The selects of the decision tree and the sign of the inline arctangent as branch-free forms of x86 (`core::hint::select_unpredictable`, the sign bit or-ed in): a form of one instruction set in the scalar code (R029, R034).

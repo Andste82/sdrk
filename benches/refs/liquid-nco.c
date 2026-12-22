@@ -1,4 +1,8 @@
 /*
+ * The opponent of `stereo_pll_scalar`, because no library has a pilot PLL with a lock detector:
+ * liquid-dsp is the closest in work (32-bit phase accumulator, interpolated sine table,
+ * multiplying real detector).
+ *
  * The numerically controlled oscillator of liquid-dsp v1.8.3 in its `LIQUID_VCO_INTERP` form,
  * `nco_crcf` (T = float) of src/nco/src/nco.proto.c, with the code the stereo pilot loop runs
  * per sample: the interpolated sine table of `nco_crcf_create`, `_fp_sin`, `_reset`,

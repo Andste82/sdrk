@@ -8,12 +8,10 @@
 //! output at `n`, so the two passes give the samples of the per-sample rule.
 //!
 //! A call runs in sections of `SECTION` samples. One `memcpy` of a large call becomes
-//! `rep movsb` in glibc, which the simulated cycles cost per byte (811 cycles per sample on
-//! `znver3` at `avx2` for 4096 samples, D424); a section of 1 KiB stays below glibc's threshold
-//! for it, and the delay line is copied once more per section. One pass that reads the delayed
-//! sample in the loop needs no copy, but costs `neon` 3 cycles per sample more (`cortex-a72`
-//! 20.12 against 17.14); copying in fixed chunks does not help, the compiler joins them into one
-//! `memcpy`.
+//! `rep movsb` in glibc, which the simulated cycles cost per byte (K-noise_blank-6); a section
+//! of 1 KiB stays below glibc's threshold for it, and the delay line is copied once more per
+//! section. One pass that reads the delayed sample in the loop needs no copy, but is slower at
+//! `neon`; copying in fixed chunks does not help, the compiler joins them into one `memcpy`.
 //!
 //! `CQ15`: the impulse test `q 2^16 > k_q p30` is evaluated in `i64` instead of `i128`. Both
 //! sides are exact there: `q <= 2^31`, so `q 2^16 <= 2^47`; `k_q <= 10^4 2^16 < 2^30`, and the

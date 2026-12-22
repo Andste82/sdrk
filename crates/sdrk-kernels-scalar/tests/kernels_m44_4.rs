@@ -1,6 +1,6 @@
-//! Tests of the M44.4 §3 blind start of `equalize` for the square grids (seed 907): 16-QAM to
+//! Tests of the blind start of `equalize` for the square grids (seed 907): 16-QAM to
 //! 1024-QAM start with the multi-modulus cost (`EqBlind::Mma`, the radius `Qam::mma_r2` of one
-//! axis; 16-QAM and 64-QAM since D2530), the PSK constellations keep the constant-modulus cost;
+//! axis; K-equalize-11), the PSK constellations keep the constant-modulus cost;
 //! the multi-modulus start turns the output onto the axes of the grid without the phase tracker,
 //! which the constant-modulus start, blind to the phase, cannot; the split of a call at the
 //! switch to the decision mode (the blind symbols in
@@ -28,7 +28,7 @@ use sdrk_kernels_scalar::Scalar;
 const SEED: u64 = 907;
 
 /// The square grids, which start with the multi-modulus cost (256-QAM and 1024-QAM first, so
-/// that their signals keep the streams of M44.4).
+/// that their signals keep their streams).
 const SQUARE: [(Qam, EqConstellation); 4] = [
     (Qam::Qam256, EqConstellation::Qam256),
     (Qam::Qam1024, EqConstellation::Qam1024),
@@ -183,7 +183,7 @@ fn the_square_grids_start_with_the_multi_modulus_cost() {
 fn the_multi_modulus_start_turns_the_output_onto_the_axes() {
     // Without the phase tracker: the multi-modulus start of 1024-QAM takes out the turn of
     // 0.3 rad (modulo a quarter turn) and the decision mode settles on the grid; so does that
-    // of 64-QAM through the same channel, which with the constant-modulus start of M44.3 (blind
+    // of 64-QAM through the same channel, which with the constant-modulus start (blind
     // to the phase) kept the turn, more than a tenth of its last 10000 decisions wrong.
     let n = 30_000;
     let mut rng = Rng::new(1);

@@ -1,6 +1,6 @@
-//! Tests of the M40 kernel of `sdrk-core`: `costas` (with 8PSK of M40.1). The construction
+//! Tests of the kernel of `sdrk-core`: `costas` (with 8PSK). The construction
 //! rules, the loop constants, timing, the length check, lock and frequency tracking on clean
-//! BPSK, QPSK and 8PSK, the lock detector on and off (for 8PSK too, D659), block-size
+//! BPSK, QPSK and 8PSK, the lock detector on and off (for 8PSK too, K-costas-7), block-size
 //! invariance (pieces of 1 to N symbols), `reset`, silence, full scale and beyond, non-finite
 //! input and the thread-safety of the public types. The comparison of `Scalar` with
 //! `Reference` runs only with the feature `reference`.
@@ -26,9 +26,9 @@ use sdrk_kernels_scalar::Scalar;
     reason = "the damping of the block defaults, written as in the spec"
 )]
 const DAMP: f64 = 0.7071;
-/// The seed of the randomized tests (M40 seeds 550 to 559); every signal mixes in a stream.
+/// The seed of the randomized tests (seeds 550 to 559); every signal mixes in a stream.
 const SEED: u64 = 559;
-/// The seed of the randomized order-8 tests of M40.1 (seeds 560 to 564, D646).
+/// The seed of the randomized order-8 tests (seeds 560 to 564).
 const SEED8: u64 = 564;
 
 /// Deterministic generator (xorshift64*), uniform in [-1, 1).
@@ -56,7 +56,7 @@ fn point8(k: u32) -> C32 {
 
 /// Symbols of `order` (BPSK `+-1`, QPSK `(+-1 +-j) / sqrt 2`, 8PSK `exp(j (2k + 1) pi / 8)`)
 /// rotated by `phase0 + 2 pi offset k` (radians, cycles per symbol), plus uniform noise of
-/// `noise`. The order-8 signals draw from the seed of M40.1.
+/// `noise`. The order-8 signals draw from the order-8 seed.
 fn symbols(seed: u64, n: usize, order: u32, phase0: f64, offset: f64, noise: f32) -> Vec<C32> {
     let base = if order == 8 { SEED8 } else { SEED };
     let mut rng = Rng(base * 1000 + seed);
@@ -108,7 +108,7 @@ fn bits(x: &[C32]) -> Vec<(u32, u32)> {
 fn construction_rules() {
     assert!(CostasState::new(CostasConstellation::Bpsk, 0.02, DAMP, 0.05).is_ok());
     assert!(CostasState::new(CostasConstellation::Qpsk, 0.02, DAMP, 0.05).is_ok());
-    // 8PSK since M40.1, 16-QAM and 64-QAM since M44.
+    // 8PSK, 16-QAM and 64-QAM.
     for c in [
         CostasConstellation::Psk8,
         CostasConstellation::Qam16,
@@ -279,7 +279,7 @@ fn psk8_detector_and_metric_follow_the_octants() {
             run(&mut st, &[x]);
             let step = st.phase() as i32;
             assert_eq!(step > 0, forward, "octant {k}, delta {delta}: {step}");
-            // The metric is cos(8 delta) (D659): one step of the lock detector from 0.
+            // The metric is cos(8 delta) (K-costas-7): one step of the lock detector from 0.
             let want = 0.01 * (8.0 * delta).cos();
             assert!(
                 (f64::from(st.lock_level()) - want).abs() < 1e-6,
@@ -316,10 +316,10 @@ fn psk8_detector_and_metric_follow_the_octants() {
 #[test]
 #[allow(
     clippy::print_stdout,
-    reason = "the measured lock levels of the order-8 metric (D659)"
+    reason = "the measured lock levels of the order-8 metric (K-costas-7)"
 )]
 fn psk8_locks_on_8psk_and_unlocks_on_noise() {
-    // D659 (maintainer decision on I40.1-1): the order-8 metric is cos(8 err) against the
+    // K-costas-7: the order-8 metric is cos(8 err) against the
     // nearest point, 1 on the points and about 0 on noise, so the order-8 detector behaves as
     // orders 2 and 4: it locks on noisy 8PSK and turns off on noise.
     let mut st = CostasState::new(CostasConstellation::Psk8, 0.02, DAMP, 0.05).unwrap();
@@ -576,7 +576,7 @@ mod against_the_reference {
     }
 }
 
-/// The PSK detectors are limited to `[-1, 1]` before the loop filter (D2554): one outlier
+/// The PSK detectors are limited to `[-1, 1]` before the loop filter (K-costas-12): one outlier
 /// from a fresh loop moves the integrator by exactly `ki` and the phase by `ki + kp` with the
 /// sign of the detector, however large the sample.
 fn outlier_step<B: Costas>(backend: &B) {

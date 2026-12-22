@@ -1,4 +1,7 @@
 /*
+ * The opponent of `equalize_scalar`; liquid-dsp's `eqlms_cccf` is a different algorithm (a
+ * blind mode that projects onto the unit circle instead of the CMA error, conjugated weights).
+ *
  * The loop of GNU Radio's `linear_equalizer` with the normalized LMS of `adaptive_algorithm_nlms`
  * (GNU Radio main at ec1bf15), translated from C++ to C:
  *

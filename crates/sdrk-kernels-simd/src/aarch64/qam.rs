@@ -50,7 +50,7 @@ fearless_simd::kernel!(
         let (sv, cv, two) = (vdupq_n_f32(s), vdupq_n_f32(c), vdupq_n_f32(2.0));
         macro_rules! run {
             ($unit:tt) => {
-                // Four steps per iteration (O7, D3537): with two, the loop was the
+                // Four steps per iteration (K-qam_soft_bits-4): with two, the loop was the
                 // scalar's own vectorised loop, as fast on both models.
                 blocks!(x, out, 4, 8, 4, |i, o| {
                     let xv: float32x4_t = f32x4::from_slice(t, i).into();
@@ -79,7 +79,7 @@ macro_rules! store {
     }};
 }
 
-/// The generic instance of `$b` bits per axis (M44.2 §2): the recursion per component lane
+/// The generic instance of `$b` bits per axis: the recursion per component lane
 /// (`t_0 = x c`, `t_i = 2^(B - i) - |t_(i - 1)|`), the products with the scale, and the
 /// interleaved store of [`store!`].
 macro_rules! generic {
@@ -122,9 +122,9 @@ macro_rules! step {
 /// `v`, unchanged, as a value the compiler cannot look into (an empty `asm!` block in the
 /// vector register, no instruction), for 1024-QAM: a step's output passes through here
 /// before its absolute value is taken, so that it stays `fsub` and `fabs` (see
-/// [`step_and!`] for the fold it prevents). The block stays for 1024-QAM (open item IDOC-1,
-/// D3647): with [`step_and!`] in its place the loop took 4.51 against 4.39 cycles per eight
-/// symbols on `cortex-a76` in `llvm-mca` (CI run 49164156615: 9.03 against 8.78 cycles per
+/// [`step_and!`] for the fold it prevents). The block stays for 1024-QAM (R036): with
+/// [`step_and!`] in its place the loop took 4.51 against 4.39 cycles per eight symbols on
+/// `cortex-a76` in `llvm-mca` (CI run 49164156615: 9.03 against 8.78 cycles per
 /// symbol, +2.8 %; `cortex-a72` the same), and the `bic` with the sign bit, the mask for
 /// the first step too and the folded `fabd` for the last step were no better (`fabd` costs
 /// `cortex-a72` 5.5 %). 256-QAM takes [`step_and!`] at no cost.
@@ -149,8 +149,7 @@ fn kept(v: float32x4_t) -> float32x4_t {
 /// folded form is an `fsub` and an `fabd` per step instead of an `fsub` and an `fabs`. With
 /// a mask the compiler does not see as the sign mask, the absolute value is an `and` (one
 /// cycle, as `fabs`) that it cannot fold. The same bits as `fabs`, which clears the sign
-/// bit only. (Until O9 the step's output of 256-QAM passed through the empty `asm!` block of
-/// [`kept`], as that of 1024-QAM still does; D3647.)
+/// bit only.
 macro_rules! step_and {
     ($k:expr, $v:expr, $abs:expr) => {
         vsubq_f32(

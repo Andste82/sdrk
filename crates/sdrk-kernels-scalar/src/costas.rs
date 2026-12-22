@@ -5,16 +5,17 @@
 //! vectorized; per symbol it costs one interpolated table pair, a complex rotation, the
 //! detector, the loop filter and the lock metric (one division; 8PSK adds the octant
 //! decision of the 8PSK point to the detector and the metric, and the three products of
-//! `T4` to the metric, D659; 16-QAM and 64-QAM the grid decision, `libm::atan2f` and the
-//! decision error of the metric, D1400, without a division). The loop keeps the state in locals and is specialized for the constellation, so
+//! `T4` to the metric, K-costas-7; 16-QAM and 64-QAM the grid decision, `libm::atan2f` and the
+//! decision error of the metric, K-costas-10, without a division). The loop keeps the state in
+//! locals and is specialized for the constellation, so
 //! the detector and the metric have no branch on it. The time is the chain from one symbol's
-//! phase to the next, which the forms of D1100 keep short with the same bits: `phase_step_f32`
+//! phase to the next, which the forms of K-costas-8 keep short with the same bits: `phase_step_f32`
 //! takes `floor(v 2^32 + 0.5) as i64 as u32` from the bits of the `f32` with one arithmetic
 //! shift (the `phase_step` of `fm_mod` in `f64` on `wasm32` and for large values), `detector4`
 //! (QPSK) turns sign bits instead of multiplying, `integrate` takes the integrator inside its
 //! limit after one well-predicted branch, and a non-finite detector value is handled out of
 //! line. The QAM detector takes `libm::atan2f` inline for the quotients of a loop near lock,
-//! with the bits of the call (`atan2f_inline`, D1418).
+//! with the bits of the call (`atan2f_inline`, K-costas-9).
 
 #![allow(clippy::many_single_char_names)]
 
@@ -33,7 +34,7 @@ fn table_error() -> Error {
     Error::Internal("cosine table index")
 }
 
-/// The limit of the PSK detectors, `e.clamp(-1, 1)` for a finite `e` (D2554): within the
+/// The limit of the PSK detectors, `e.clamp(-1, 1)` for a finite `e` (K-costas-12): within the
 /// limit (a running loop, and every `-0.0`) it is `e` after one well-predicted branch, so the
 /// limit stays off the chain from symbol to symbol; beyond it the sign of `e` with magnitude 1,
 /// out of line.
@@ -54,7 +55,7 @@ fn limit_cold(e: f32) -> f32 {
 
 /// `sign(x) * y` of the order-4 detector without the multiplication on the chain: `1 y` is `y`
 /// and `-1 y` is `-y`, the sign of `y` turned by the sign bit of `x`; `0 y` (zero and NaN `x`)
-/// is computed as `0.0 * y` beside it; one comparison `|x| > 0` selects (D1100).
+/// is computed as `0.0 * y` beside it; one comparison `|x| > 0` selects (K-costas-8).
 #[inline]
 fn sign_times(x: f32, y: f32) -> f32 {
     const SIGN: u32 = 0x8000_0000;
@@ -77,7 +78,7 @@ fn not_finite() -> f32 {
 /// The order-4 detector `sign(y.re) y.im - sign(y.im) y.re` of `detector` with [`sign_times`];
 /// a non-finite value counts as 0, as there. The 0 comes from a cold call, so the compiler
 /// takes a well-predicted branch instead of a select whose test (on AArch64 a move of `e` to
-/// a general register) would lie on the chain from symbol to symbol (D1100).
+/// a general register) would lie on the chain from symbol to symbol (K-costas-8).
 #[inline]
 fn detector4(y: C32) -> f32 {
     let e = sign_times(y.re, y.im) - sign_times(y.im, y.re);
@@ -86,7 +87,7 @@ fn detector4(y: C32) -> f32 {
 
 /// The QAM detector `atan2f(im(y conj d), re(y conj d))` of `detector`, a non-finite value
 /// counting as 0 as there, with the 0 from the cold call of [`detector4`], so that the test
-/// leaves the chain from symbol to symbol (D1418).
+/// leaves the chain from symbol to symbol (K-costas-9).
 #[inline]
 fn detector_qam(code: u8, y: C32) -> f32 {
     let (r, i) = qam_product(qam_of(code), y);
@@ -94,7 +95,7 @@ fn detector_qam(code: u8, y: C32) -> f32 {
     if e.is_finite() { e } else { not_finite() }
 }
 
-/// `libm::atan2f(y, x)` bit for bit, with the case of a loop near lock inline (D1418): for
+/// `libm::atan2f(y, x)` bit for bit, with the case of a loop near lock inline (K-costas-9): for
 /// `x > 0` finite and `t = |y| / x` in `[2^-12, 7/16)` msun's `atan2f` is `±atanf(t)` (the sign
 /// of `y`; `|y / x|` and `|y| / x` are the same quotient), and its `atanf` takes no argument
 /// reduction there: `t - t (s1 + s2)` with the polynomial of `atanf` in the same order. Every
@@ -135,8 +136,7 @@ pub(crate) fn atan2f_inline(y: f32, x: f32) -> f32 {
 /// `-a` for a `y` with the sign bit set, else `a`, for the arctangent `a > 0` of
 /// [`atan2f_inline`] (`t >= 2^-12` and `t (s1 + s2) < t`, so `a` is positive with the sign bit
 /// clear and `-a` is `a` with it set): a select, which AArch64 (`fcsel`) and `wasm32`
-/// (`f32.select`) compile without a jump. One form on every target (O6b; x86 or-ed the sign bit
-/// of `y` into `a`, D1611, D1614).
+/// (`f32.select`) compile without a jump. One form on every target (R029).
 #[inline]
 fn with_sign_of(a: f32, y: f32) -> f32 {
     if y.is_sign_negative() { -a } else { a }
@@ -196,8 +196,8 @@ impl Costas for Scalar {
     }
 }
 
-/// The loops of 16-QAM and 64-QAM, a function of their own, so that the PSK loops keep the code
-/// of M40.1.
+/// The loops of 16-QAM and 64-QAM, a function of their own, so that the PSK loops keep their code
+/// (K-costas-13).
 #[inline(never)]
 fn run_qam(code: u8, s: &mut CostasState, input: &[C32], output: &mut [C32]) -> Result<()> {
     if code == QAM16 {
@@ -207,9 +207,9 @@ fn run_qam(code: u8, s: &mut CostasState, input: &[C32], output: &mut [C32]) -> 
     }
 }
 
-/// The loop of 256-QAM or 1024-QAM (M44.2), a function of its own, so that the loops of 16-QAM
-/// and 64-QAM in [`run_qam`] keep the code of M44 (with all four loops in [`run_qam`] the 64-QAM
-/// loop simulated 7.6 % slower on `cortex-a72`, D1525).
+/// The loop of 256-QAM or 1024-QAM, a function of its own, so that the loops of 16-QAM and
+/// 64-QAM in [`run_qam`] keep their code (with all four loops in [`run_qam`] the 64-QAM loop
+/// simulated slower on `cortex-a72`, K-costas-13).
 #[inline(never)]
 fn run_dense<const CODE: u8>(s: &mut CostasState, input: &[C32], output: &mut [C32]) -> Result<()> {
     run::<CODE>(s, input, output)
@@ -217,7 +217,7 @@ fn run_dense<const CODE: u8>(s: &mut CostasState, input: &[C32], output: &mut [C
 
 #[cfg(test)]
 mod tests {
-    //! The forms of D1100 must equal the formulas of the contract bit for bit (NaN payloads
+    //! The forms of K-costas-8 must equal the formulas of the contract bit for bit (NaN payloads
     //! aside, which are not part of it).
 
     use std::vec::Vec;

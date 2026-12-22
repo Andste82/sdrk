@@ -503,10 +503,10 @@ enum Avx2Form {
 }
 
 /// The form of AVX2 at `b ≥ 3`, chosen by the simulated cycles (K-scramble-13): the gather
-/// form (`vpgatherdd`/`vgatherdps` from the static tables) simulated 0.80 / 3.93 (`C32`) and 0.66 / 4.81 (`CQ15`) cycles per sample at
-/// `b = 8` (`znver3` / `alderlake`), slower than the scalar on `alderlake`; the
-/// per-sample loads 1.84 / 1.73 and 1.78 / 1.67, since [`words8`] 1.31 / 1.17 and
-/// 1.21 / 1.13.
+/// form (`vpgatherdd`/`vgatherdps` from the static tables) simulated 0.80 / 3.93 (`C32`) and
+/// 0.66 / 4.81 (`CQ15`) cycles per sample at `b = 8` (`znver3` / `alderlake`), slower than
+/// the scalar on `alderlake`; the per-sample loads 1.84 / 1.73 and 1.78 / 1.67, since
+/// [`words8`] 1.31 / 1.17 and 1.21 / 1.13.
 #[inline(always)]
 fn avx2_form(plan: &Plan) -> Avx2Form {
     if plan.entries() <= 16 {

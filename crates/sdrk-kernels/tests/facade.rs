@@ -424,7 +424,7 @@ fn m49_kernels_give_the_bits_of_the_scalar() -> Result<()> {
 
 #[test]
 fn backend_table_lists_the_m50_kernels() {
-    // `xcorr_fft` (`C32` only) runs on the SIMD backend where the build has it (M50 §5).
+    // `xcorr_fft` (`C32` only) runs on the SIMD backend where the build has it (K-xcorr_fft-6).
     assert_eq!(backend_for("xcorr_fft", SampleType::C32), ACCEL);
     for ty in [SampleType::CQ15, SampleType::F32, SampleType::Q15] {
         assert_eq!(backend_for("xcorr_fft", ty), "none", "{ty:?}");
@@ -472,7 +472,7 @@ fn m50_xcorr_fft_agrees_with_the_scalar() -> Result<()> {
     let pb = Scalar.xcorr_fft(&mut b, &x, &mut yb)?;
     assert_eq!(pa, pb);
     assert_eq!(pa.consumed, 157 * 6);
-    // Tolerance: the FFT of the SIMD level differs from the scalar's (M50 §3), in `H` and in
+    // Tolerance: the FFT of the SIMD level differs from the scalar's, in `H` and in
     // every block; the history is a copy of input samples on every backend.
     assert_close(&flat(&yb), &flat(&ya));
     assert_eq!(flat(a.history()), flat(b.history()));

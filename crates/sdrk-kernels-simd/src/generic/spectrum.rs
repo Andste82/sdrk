@@ -358,7 +358,7 @@ fn mag_sq_q15_level<S: SimdToken>(simd: S, input: &[i16], out: &mut [i16]) -> us
 // The entry, one function per level (see `dispatch_fn!`): with the level detected at run time,
 // `dispatch!` ran 102 instructions per call around the loop at AVX2 against 67 in the build
 // with the level fixed (the same loop), 1.024 / 1.020 times its cycles per sample at 4096
-// samples per call (I13.1-3).
+// samples per call.
 dispatch_fn!(
     fn run_mag_sq_q15(x: &[i16], y: &mut [i16]) => mag_sq_q15
 );
@@ -827,7 +827,7 @@ fn log10_finish<S: SimdToken>((s, f, dk): (S::f32s, S::f32s, S::f32s), offset: S
 }
 
 /// How `power_db` runs the whole vectors of a level (simulated with `cargo measure power_db`,
-/// cycles per sample on the two core models of each level; see `docs/backends.md`).
+/// cycles per sample on the two core models of each level; K-power_db-4).
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Plan {
     /// Every vector in one pass (the targets without a plan of their own).
@@ -839,7 +839,7 @@ enum Plan {
     /// more instruction per vector (register moves), above the release limit against VOLK.
     TwoStage,
     /// Blocks of [`PASS_VECS`] vectors in three passes (`f32` at SSE2 and AVX2, `Q15` at SSE2,
-    /// SSE4.2 and AVX2, `f32` at SIMD128 since O5: 22.5 / 16.8 against 25.1 / 17.4 cycles per
+    /// SSE4.2 and AVX2, `f32` at SIMD128: 22.5 / 16.8 against 25.1 / 17.4 cycles per
     /// vector of [`Plan::OnePass`] and 23.8 / 17.0 of [`Plan::TwoStage`] in Cranelift's code on
     /// `znver3` / `alderlake`).
     Passes,
@@ -1133,7 +1133,7 @@ mod tests {
     /// the level has none.
     fn steps(level: &str) -> (usize, usize) {
         match level {
-            // `C32` at AVX-512 since O7 (D3523): the 256-bit form of `mag_sq_f32_avx512`.
+            // `C32` at AVX-512 (K-mag_sq-4): the 256-bit form of `mag_sq_f32_avx512`.
             "avx512" | "avx2" | "neon" => (8, 16),
             "sse4.2" | "sse2" => (0, 8),
             "simd128" => (4, 8),

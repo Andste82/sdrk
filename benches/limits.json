@@ -799,31 +799,31 @@
   "mag_sq_q15": {
     "sse2": {
       "status": "info",
-      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`, D3450, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`, D3450, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`, D3450, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well (D2765); its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`, D3450, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well; its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`, D3450, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`, D3450, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`, D3450, IO6c-2); so it does not judge the entry, which is information (check B, D3720, D3722; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `mag_sq_q15_scalar`, CMSIS-DSP's `arm_cmplx_mag_squared_q15`, does other work: it truncates to a Q3.13 result without the rounding and saturation to Q15 of `sat16(round_shift(re^2 + im^2, 15))` that the contract requires (the reason of the waiver of `mag_sq_q15_scalar`); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     }
   },
   "window": {
@@ -852,31 +852,31 @@
   "window_cq15": {
     "sse2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, D3720), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "CMSIS-DSP's `arm_cmplx_mult_real_q15` is portable C compiled for the level, the opponent of `window_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "power_db": {
@@ -905,310 +905,310 @@
   "power_db_q15": {
     "sse2": {
       "status": "info",
-      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, D3720; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, D3720; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, D3720; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well (D2765); its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, D3720; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "information at `avx2`, whose comparison judges `avx2-runtime`, so information here as well; its cycles against our fixed `avx2` build are information too. The reason at `avx2`: the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, D3720; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, D3720; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, D3720; the comparison shown is that opponent, R013 compares the entry with its scalar)"
+      "info_reason": "the opponent of `power_db_q15_scalar`, CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` and `arm_scale_f32`, does other work: `arm_vlog_f32` is a polynomial of another accuracy class (no library converts Q15 powers to decibels; information at `scalar-a72` as well); so it does not judge the entry, which is information (check B, R009; the comparison shown is that opponent, R013 compares the entry with its scalar)"
     }
   },
   "mag_sq_scalar": {
     "sse2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of D321 there (R014, D3650)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (D3880, D3881, R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026, D3886). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents (open item IMCU-1). The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (D3882).",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged"
     }
   },
   "mag_sq_q15_scalar": {
     "sse2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of D321 there (R014, D3650)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (D3880, D3881, R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026, D3886). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents (open item IMCU-1). The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (D3882). Before D3881 the entry was `dev` with the waiver: “not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_cmplx_mag_squared_q15 (Q3.13, truncating) 1.15 / 1.07 (3.09 vs 2.69 / 3.51 vs 3.27 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47906534228; 1.88 / 1.55 before O6c): the rounding and saturation of the contract against the opponent's truncation (D3450); open item IO6c-2”.",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009). Before R009 the entry was `dev` with the waiver: “not faster than the plain scalar C of the opponent on the proxy yet: ours / CMSIS-DSP 1.18.0 arm_cmplx_mag_squared_q15 (Q3.13, truncating) 1.15 / 1.07 (3.09 vs 2.69 / 3.51 vs 3.27 cycles per sample on `cortex-a72` / `cortex-a76`, CI run 47906534228; 1.88 / 1.55 before the blocks of the scalar): the rounding and saturation of the contract against the opponent's truncation”.",
       "accuracy": "judged"
     }
   },
   "mag_scalar": {
     "sse2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of D321 there (R014, D3650)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (D3880, D3881, R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026, D3886). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents (open item IMCU-1). The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (D3882).",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged"
     }
   },
   "mag_q15_scalar": {
     "sse2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of D321 there (R014, D3650)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (D3880, D3881, R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026, D3886). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents (open item IMCU-1). The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (D3882).",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged"
     }
   },
   "window_scalar": {
     "sse2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of D321 there (R014, D3650)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (D3880, D3881, R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026, D3886). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents (open item IMCU-1). The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (D3882).",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged"
     }
   },
   "window_cq15_scalar": {
     "sse2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of D321 there (R014, D3650)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (D3880, D3881, R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026, D3886). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents (open item IMCU-1). The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (D3882).",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged"
     }
   },
   "power_db_scalar": {
     "sse2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of D321 there (R014, D3650)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (D3880, D3881, R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026, D3886). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents (open item IMCU-1). The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (D3882).",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged"
     }
   },
   "power_db_q15_scalar": {
     "sse2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of D321 there (R014, D3650)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "no library converts Q15 powers to decibels; the comparison is CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` (a polynomial of another accuracy class: 144.0 dB against 149.9 dB of ours, which is bit-exact with `libm::log10f`) and `arm_scale_f32`, as information. Our scalar is faster than it at every level; simulated in CI (D2745, whole-loop): 14.39 / 6.66 cycles per sample against 60.25 / 40.77 of the comparison on `cortex-a72` / `cortex-a76` (0.24 / 0.16)",
+      "info_reason": "no library converts Q15 powers to decibels; the comparison is CMSIS-DSP's `arm_q15_to_float`, `arm_vlog_f32` (a polynomial of another accuracy class: 144.0 dB against 149.9 dB of ours, which is bit-exact with `libm::log10f`) and `arm_scale_f32`, as information. Our scalar is faster than it at every level; simulated in CI (whole-loop): 14.39 / 6.66 cycles per sample against 60.25 / 40.77 of the comparison on `cortex-a72` / `cortex-a76` (0.24 / 0.16)",
       "accuracy": "reported"
     }
   },
@@ -1407,7 +1407,7 @@
     },
     "avx2-runtime": {
       "status": "dev",
-      "waiver": "open item IMEM-2, accepted by the maintainer on 2026-12-15 (D3803): no `unsafe` token made without detection. At `avx2-runtime` the 64-point transform is a function of the level of its own, entered through the token detected per call; its register allocation spills more than the inlined `avx2` build (35 stack stores and 29 loads against 19 and 19, D3783). With the method of D3800 it takes 2.08 / 2.07 cycles per sample on `znver3` / `alderlake`, 1.101 / 1.098 of rustfft's 1.89 / 1.89, just above the release limit of 1.10x on `znver3` (CI run 49634210426, unchanged in CI run 49655497013)"
+      "waiver": "accepted by the maintainer (K-fft-20): no `unsafe` token made without detection. At `avx2-runtime` the 64-point transform is a function of the level of its own, entered through the token detected per call; its register allocation spills more than the inlined `avx2` build (35 stack stores and 29 loads against 19 and 19). With the `whole-loop` method it takes 2.08 / 2.07 cycles per sample on `znver3` / `alderlake`, 1.101 / 1.098 of rustfft's 1.89 / 1.89, just above the release limit of 1.10x on `znver3` (CI run 49634210426, unchanged in CI run 49655497013)"
     },
     "avx512": {
       "status": "release"
@@ -1468,91 +1468,91 @@
   "fft_cq15_1024": {
     "sse2": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "dev",
-      "slower_because": "more accurate: block floating point (a range check per stage and the shift chosen by it, the first and the last stage exact, D3250), 65.47 dB against 44.79 dB of Ne10's `ne10_fft_c2c_1d_int16_neon` (20.68 dB more); 11.35 / 10.12 against 8.94 / 10.01 cycles per sample on `cortex-a72` / `cortex-a76` (the records of CI run 49489530879, 1.270 / 1.010; 11.35 / 10.12 against 8.91 / 10.01 in CI run 46291682479; 11.77 / 10.10 and 63.54 dB before O3c), above the 1.20 of the accuracy trade of D2760, so `dev`; judged against Ne10 since D2781. Tried in O3b (D3201): a range bound without multiplications (`a + b / 2` of the part magnitudes) gave 11.85 / 10.09 and 62.88 dB (CI run 46199213472), the tracking maximum as a tree 11.80 / 10.18 (local `llvm-mca`), in CI with the store-to-load dependencies 11.33 / 10.10 in O11 (CI run 49548348211, D3748, not taken); `cortex-a72` is bound by the latency of the stages (fixed scaling, without tracking, is 10.17 there), not by the tracking; tried in O13 (D3823, not taken): the direction of the transform as a constant of the stage code gave 11.25 / 10.16 (CI run 49687867034); the two parts of the tracking each cost about 5 % on `cortex-a72` (probes without them, CI runs 49688172415 and 49688211373: 10.76 / 9.08 without the tracking of the middle stages, 10.75 / 9.52 without the pass over the input), but both decide the shifts and cannot go; open items I13.1-12 and IO2-27"
+      "slower_because": "more accurate: block floating point (a range check per stage and the shift chosen by it, the first and the last stage exact, K-fft-14), 65.47 dB against 44.79 dB of Ne10's `ne10_fft_c2c_1d_int16_neon` (20.68 dB more); 11.35 / 10.12 against 8.94 / 10.01 cycles per sample on `cortex-a72` / `cortex-a76` (the records of CI run 49489530879, 1.270 / 1.010; 11.35 / 10.12 against 8.91 / 10.01 in CI run 46291682479; 11.77 / 10.10 and 63.54 dB before the form of K-fft-14), above the 1.20 of the accuracy trade of R023, so `dev`, accepted by the maintainer (K-fft-17); judged against Ne10. Tried: a range bound without multiplications (`a + b / 2` of the part magnitudes) gave 11.85 / 10.09 and 62.88 dB (CI run 46199213472), the tracking maximum as a tree 11.80 / 10.18 (local `llvm-mca`), in CI with the store-to-load dependencies 11.33 / 10.10 (CI run 49548348211, not taken); `cortex-a72` is bound by the latency of the stages (fixed scaling, without tracking, is 10.17 there), not by the tracking; tried (not taken): the direction of the transform as a constant of the stage code gave 11.25 / 10.16 (CI run 49687867034); the two parts of the tracking each cost about 5 % on `cortex-a72` (probes without them, CI runs 49688172415 and 49688211373: 10.76 / 9.08 without the tracking of the middle stages, 10.75 / 9.52 without the pass over the input), but both decide the shifts and cannot go"
     },
     "simd128": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is portable scalar C compiled with `-msimd128` and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is portable scalar C compiled with `-msimd128` and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "fft_cq15_1024_default": {
     "sse2": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "accuracy_trade": "SNR 47.98 dB against 44.64 dB of Ne10 ne10_fft_c2c_1d_int16_neon (3.34 dB more accurate, the comparison below 100 dB) at 1.108 / 0.817 of its cycles (9.90 / 8.18 against 8.94 / 10.01 cycles per sample on cortex-a72 / cortex-a76, CI run 49744362171; 1.142 / 0.847 in CI run 45456013770 before the first stage tracked its output instead of a pass over the input, D3820); release by the accuracy trade of D2760, judged against Ne10 since D2781 (D2783)"
+      "accuracy_trade": "SNR 47.98 dB against 44.64 dB of Ne10 ne10_fft_c2c_1d_int16_neon (3.34 dB more accurate, the comparison below 100 dB) at 1.108 / 0.817 of its cycles (9.90 / 8.18 against 8.94 / 10.01 cycles per sample on cortex-a72 / cortex-a76, CI run 49744362171; 1.142 / 0.847 in CI run 45456013770 before the first stage tracked its output instead of a pass over the input, K-fft-21); release by the accuracy trade of R023, judged against Ne10"
     },
     "simd128": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is portable scalar C compiled with `-msimd128` and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is portable scalar C compiled with `-msimd128` and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "fft_cq15_1024_full_scale": {
     "sse2": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is scalar C and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "contract_trade": "ours / Ne10 1.108 / 0.817 on `cortex-a72` / `cortex-a76` (9.90 / 8.18 against 8.94 / 10.01 cycles per sample, CI run 49744362171), within 1.20 on both models; less work: Ne10's `ne10_fft_c2c_1d_int16_neon` (the judged opponent since D2781) neither checks the range of its input nor saturates, so an input beyond full scale (magnitude up to `sqrt 2`, a corner such as `(-1, 1)`) overflows its `int16` stages; the full-scale contract of ours tracks the largest output of the first stage (two `sqdmulh` per 8 samples) and takes the over-range plan from the second stage on where it is beyond the range of the halving stages, and the last stage saturates; gain: every input of the `CQ15` range, corners included, gives the scaled transform within the tests' bounds instead of wrapped values; 60.18 dB against 56.90 dB of Ne10 on the workload (3.28 dB); attempts: the range bound without multiplications (`a + b / 2`) gave 11.21 / 9.42 (O3b, D3201, not taken); the pass over the input before the first stage (10.96 / 9.06 in the records before O13) replaced by the tracking of the first stage, 9.6 % / 9.7 % faster (O13, D3820); the direction of the transform as a constant of the stage code made it 0.6 % slower on `cortex-a72` (O13, D3823, not taken)"
+      "contract_trade": "ours / Ne10 1.108 / 0.817 on `cortex-a72` / `cortex-a76` (9.90 / 8.18 against 8.94 / 10.01 cycles per sample, CI run 49744362171), within 1.20 on both models; less work: Ne10's `ne10_fft_c2c_1d_int16_neon` (the judged opponent) neither checks the range of its input nor saturates, so an input beyond full scale (magnitude up to `sqrt 2`, a corner such as `(-1, 1)`) overflows its `int16` stages; the full-scale contract of ours tracks the largest output of the first stage (two `sqdmulh` per 8 samples) and takes the over-range plan from the second stage on where it is beyond the range of the halving stages, and the last stage saturates; gain: every input of the `CQ15` range, corners included, gives the scaled transform within the tests' bounds instead of wrapped values; 60.18 dB against 56.90 dB of Ne10 on the workload (3.28 dB); attempts: the range bound without multiplications (`a + b / 2`) gave 11.21 / 9.42 (not taken); the pass over the input before the first stage (10.96 / 9.06 in the records before K-fft-21) replaced by the tracking of the first stage, 9.6 % / 9.7 % faster (K-fft-21); the direction of the transform as a constant of the stage code made it 0.6 % slower on `cortex-a72` (not taken)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "KissFFT (`FIXED_POINT=16`) is portable scalar C compiled with `-msimd128` and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "KissFFT (`FIXED_POINT=16`) is portable scalar C compiled with `-msimd128` and no SIMD library has a `CQ15` FFT of the level: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "rfft_1024": {
@@ -1678,7 +1678,7 @@
     },
     "simd128": {
       "status": "release",
-      "unequal": "VOLK's wasm32 build holds only its portable `generic` protokernels, compiled with `-msimd128` (D12), and KFR's `int16_t` magnitude (`sdrk_kfr_mag_i16`, the opponent of the work at `avx512`) is no SIMD form of the level: it rounds a `float` to `int32_t`, which Emscripten's SSE headers convert one lane at a time (`i32.trunc_sat_f32_s` per lane, D2850); so VOLK's generic build is the best available opponent and judges our SIMD path of the level (D3690, D3695)"
+      "unequal": "VOLK's wasm32 build holds only its portable `generic` protokernels, compiled with `-msimd128`, and KFR's `int16_t` magnitude (`sdrk_kfr_mag_i16`, the opponent of the work at `avx512`) is no SIMD form of the level: it rounds a `float` to `int32_t`, which Emscripten's SSE headers convert one lane at a time (`i32.trunc_sat_f32_s` per lane); so VOLK's generic build is the best available opponent and judges our SIMD path of the level (R007)"
     }
   },
   "agc": {
@@ -2976,210 +2976,210 @@
   "fft_64_scalar": {
     "sse2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of D321 there (R014, D3650)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (D3880, D3881, R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026, D3886). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents (open item IMCU-1). The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (D3882).",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged"
     }
   },
   "fft_1024_scalar": {
     "sse2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of D321 there (R014, D3650)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (D3880, D3881, R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026, D3886). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents (open item IMCU-1). The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (D3882).",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged"
     }
   },
   "fft_4096_scalar": {
     "sse2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of D321 there (R014, D3650)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (D3880, D3881, R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026, D3886). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents (open item IMCU-1). The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (D3882).",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged"
     }
   },
   "fft_cq15_1024_scalar": {
     "sse2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of D321 there (R014, D3650)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (D3880, D3881, R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026, D3886). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents (open item IMCU-1). The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (D3882).",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged"
     }
   },
   "fft_cq15_1024_default_scalar": {
     "sse2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of D321 there (R014, D3650)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (D3880, D3881, R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026, D3886). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents (open item IMCU-1). The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (D3882).",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged"
     }
   },
   "rfft_1024_scalar": {
     "sse2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of D321 there (R014, D3650)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (D3880, D3881, R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026, D3886). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents (open item IMCU-1). The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (D3882).",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged"
     }
   },
@@ -9021,7 +9021,7 @@
     },
     "simd128": {
       "status": "release",
-      "unequal": "liquid-dsp's `fftfilt_cccf` over its own FFT is portable C compiled with `-msimd128` (FFTW has no WebAssembly code) and the measurement plan has no SIMD opponent of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "liquid-dsp's `fftfilt_cccf` over its own FFT is portable C compiled with `-msimd128` (FFTW has no WebAssembly code) and the measurement plan has no SIMD opponent of the level: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "xcorr_fft_n4096": {
@@ -9045,76 +9045,76 @@
     },
     "simd128": {
       "status": "release",
-      "unequal": "liquid-dsp's `fftfilt_cccf` over its own FFT is portable C compiled with `-msimd128` (FFTW has no WebAssembly code) and the measurement plan has no SIMD opponent of the level: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "liquid-dsp's `fftfilt_cccf` over its own FFT is portable C compiled with `-msimd128` (FFTW has no WebAssembly code) and the measurement plan has no SIMD opponent of the level: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "xcorr_fft_n512_scalar": {
     "sse2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of D321 there (R014, D3650)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (D3880, D3881, R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026, D3886). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents (open item IMCU-1). The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (D3882).",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged"
     }
   },
   "xcorr_fft_n4096_scalar": {
     "sse2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of D321 there (R014, D3650)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, R009, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (D3880, D3881, R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026, D3886). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents (open item IMCU-1). The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (D3882).",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged"
     }
   },

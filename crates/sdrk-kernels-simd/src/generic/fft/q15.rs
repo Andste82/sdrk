@@ -12,11 +12,11 @@
 //!   scale (magnitude up to `sqrt 2`) scales the first stage by `2^-3` and gives the extra
 //!   halving back in a later stage (see [`fixed_fits`]). On NEON the first stage always halves
 //!   both levels and tracks its output, and the over-range plan starts at the second stage
-//!   when that output is beyond the range (D3820). Every twiddle product rounds each part
+//!   when that output is beyond the range (K-fft-21). Every twiddle product rounds each part
 //!   (`(c w + 2^14) >> 15`, `pmulhrsw`, `sqrdmulh`, `i16x8.q15mulr_sat_s`; plain SSE2 sums the
 //!   two products of a part with `pmaddwd` and rounds once);
-//! - block floating point (D3250) shifts every stage by the rule of the scalar ([`bfp_shift`],
-//!   D3200) from the largest `re^2 + im^2` of its input, which the previous stage tracks, and
+//! - block floating point (K-fft-14) shifts every stage by the rule of the scalar ([`bfp_shift`],
+//!   K-fft-13) from the largest `re^2 + im^2` of its input, which the previous stage tracks, and
 //!   computes the first and the last stage in the form of the scalar ([`EXACT`]): the
 //!   twiddle products in `i32` without rounding (`pmaddwd`, `i32x4.dot_i16x8_s`,
 //!   `smull`/`smlal`), the four terms of an output summed in `i32` and rounded once to the
@@ -28,7 +28,7 @@
 //!   of a stage follows from its place and its shift, never from the input otherwise
 //!   ([`bfp_plan`]).
 //!
-//! The result is within the contract of `docs/kernels.md` (tolerance), not bit-identical with the
+//! The result is within the contract (tolerance), not bit-identical with the
 //! scalar, and its exponent may differ from the scalar's (the output times `2^exponent` is
 //! what the contract compares). Different levels give different bits within the tolerance.
 //!
@@ -42,7 +42,7 @@
 //! products and sums fit `i32` because the twiddles are those of `FftPlan::new`
 //! (or the static tables, which hold the same values): `|wr| + |wi| <= 46341`, so
 //! `|wr cr - wi ci| <= 46341 * 32768 < 2^31`. Block floating point without a level-specific
-//! path is the scalar itself (its radix-4 stages, D3200).
+//! path is the scalar itself (its radix-4 stages, K-fft-13).
 
 use fearless_simd::{Bytes, Simd as SimdToken, prelude::*};
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, FftScale, Scaling};
@@ -658,8 +658,8 @@ pub(crate) const SCALED: u8 = 1;
     all(target_arch = "wasm32", target_feature = "simd128")
 ))]
 pub(crate) const PLAIN: u8 = 2;
-/// The first and the last stage of block floating point (D3250), in the form of the scalar
-/// (D3200): the twiddle products in `i32` without rounding, the four terms of an output summed
+/// The first and the last stage of block floating point (K-fft-14), in the form of the scalar
+/// (K-fft-13): the twiddle products in `i32` without rounding, the four terms of an output summed
 /// in `i32` and rounded once to the output; the shift comes from [`bfp_shift`], so no output
 /// saturates. Unlike the scalar, `w^3k` is the rounded product of `w^k` and `w^2k`, and the
 /// products are floored far below the LSB of the output before the rounding. On x86 and wasm the products are shifted down
@@ -675,7 +675,7 @@ pub(crate) const PLAIN: u8 = 2;
 pub(crate) const EXACT: u8 = 3;
 
 /// The block-floating-point shift of a radix-`radix` stage (4 or 2) whose input has the largest
-/// squared magnitude at most `norm`: the rule of the scalar (D3200), the smallest `s` (at most 3,
+/// squared magnitude at most `norm`: the rule of the scalar (K-fft-13), the smallest `s` (at most 3,
 /// at most 2 for radix 2) with `radix^2 norm (1 + 2^-13) <= (32766 * 2^s)^2`, so that no output
 /// leaves the range of `Q15` (an output is below `radix M (1 + 2^-14) / 2^s + 0.51` in modulus,
 /// the twiddles derived by a rounded product included; a corner of magnitude `sqrt 2` fits with
@@ -731,7 +731,7 @@ pub(crate) const fn table_w2(kind: u8) -> bool {
 }
 
 /// The kind and the shift of a stage of block floating point whose input has the largest
-/// squared magnitude at most `norm` (D3250): the shift by the rule of the scalar
+/// squared magnitude at most `norm` (K-fft-14): the shift by the rule of the scalar
 /// ([`bfp_shift`]) for every stage; [`EXACT`] for the first and the last stage (`exact`), the
 /// stages between them in the `i16` form: [`PLAIN`] without a shift, else [`SCALED`].
 #[cfg(any(
@@ -794,7 +794,7 @@ pub(crate) fn plan(norm: Option<u64>, radix: u64, fixed: u8) -> (u8, u32) {
 /// out of range (its outputs are averages of four samples), and tracks its output; an output
 /// beyond the limit takes the over-range plan from the second stage on, which scales `x0` and the
 /// twiddles by `2^-3` (its outputs stay below `sqrt 2 / 2` of full scale) and owes the halving in
-/// the same way (D3820).
+/// the same way (K-fft-21).
 #[cfg(any(
     target_arch = "x86_64",
     target_arch = "aarch64",

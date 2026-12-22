@@ -1,7 +1,7 @@
-//! `xcorr_fft` (M50 test 8) at the level of the running build (CI runs every level).
+//! `xcorr_fft` at the level of the running build (CI runs every level).
 //!
 //! - The spectral-product helper against the scalar formula of `sdrk_core::kernels::xcorr`
-//!   (`spectral_product_one`): every lane by `to_bits()`, a NaN result by class (D296: `∞ · 0`
+//!   (`spectral_product_one`): every lane by `to_bits()`, a NaN result by class (R090: `∞ · 0`
 //!   and other NaN-producing products may differ in NaN sign and payload), on every length from
 //!   0 to 67 and 4096, at every start offset within a vector, on random values and on the special
 //!   values (`±0`, `±∞`, NaN, `f32::MAX`, subnormals).
@@ -16,7 +16,7 @@
 //!   the output and the history after every call equal to the whole run bit for bit.
 //! - The extremes: silence gives exact zeros; NaN or infinity in one sample spoils at most the
 //!   two blocks whose windows hold it, every later block equals the clean run bit for bit.
-//! - The golden cases of M50 §4 (`tests/golden/vectors/xcorr_fft`): the SNR floor and the
+//! - The golden cases (`tests/golden/vectors/xcorr_fft`): the SNR floor and the
 //!   regression guard of each case.
 //!
 //! `backend_for("xcorr_fft", ..)` is checked by the tests of `sdrk-kernels`
@@ -45,7 +45,7 @@ use sdrk_kernels_simd::xcorr::spectral_product;
 
 /// The seed of the signals, taps and special values of these tests.
 const SEED: u64 = 708;
-/// The seed of the chunk plans (M50 test 4); plan `k` uses `SEED_PLANS * 100 + k`.
+/// The seed of the chunk plans; plan `k` uses `SEED_PLANS * 100 + k`.
 const SEED_PLANS: u64 = 705;
 /// The contract floor in dB.
 const FLOOR_DB: f64 = 100.0;
@@ -377,7 +377,7 @@ fn silence_and_non_finite_samples() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The golden cases of M50 §4.
+// The golden cases.
 
 fn golden(file: &str) -> Vec<u8> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

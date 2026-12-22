@@ -19,12 +19,12 @@ use crate::storage::{Plan, Storage};
 
 /// The names of the `constellation` choice, in index order: the constellations of `symbol_map`,
 /// `costas` and `equalize` at their indices (the names and values of the `constellation` of every
-/// block, M44.1.1 §1), then the real alphabets `real` and `fsk4` that only `symbol_demap` has.
+/// block), then the real alphabets `real` and `fsk4` that only `symbol_demap` has.
 const CONSTELLATION_OPTIONS: &[&str] = &[
     "bpsk", "qpsk", "8psk", "qam16", "qam64", "qam256", "qam1024", "real", "fsk4",
 ];
 
-/// The Gray mapping of 8PSK (M40.1 §1): entry `g = b0 4 + b1 2 + b2` (bit 0 first, the most
+/// The Gray mapping of 8PSK: entry `g = b0 4 + b1 2 + b2` (bit 0 first, the most
 /// significant) is the symbol index `k` of the point `exp(j (2 pi k / 8 + pi / 8))`: `000 -> 0, 001
 /// -> 1, 011 -> 2, 010 -> 3, 110 -> 4, 111 -> 5, 101 -> 6, 100 -> 7`, so neighbouring points differ
 /// in one bit. Shared by `symbol_demap` (`8psk`), `psk_mod` and the tests.
@@ -76,9 +76,9 @@ pub(crate) const PSK8_POINTS: [(f32, f32); 8] = [
 /// of 4-FSK.
 const TWO_THIRDS: f32 = 2.0 / 3.0;
 
-/// Smallest `scale` (D553).
+/// Smallest `scale` (B-symbol_demap-2).
 const MIN_SCALE: f64 = 1e-9;
-/// Largest `scale` (D553).
+/// Largest `scale` (B-symbol_demap-2).
 const MAX_SCALE: f64 = 1e9;
 
 /// Description of the `symbol_demap` block.
@@ -168,33 +168,33 @@ pub enum SymbolDemapConstellation {
     /// QPSK (`C32` input), two bits (Gray), the 4-QAM grid
     /// [`sdrk_core::kernels::constellation::Qam::Qpsk`] in the grid units of every square QAM
     /// (`v = component √2`): `scale v` of the in-phase part (bit 0), then of the quadrature part
-    /// (bit 1), so a point `(±1/√2, ±1/√2)` gives `±scale` (M44.2 §2, D1515).
+    /// (bit 1), so a point `(±1/√2, ±1/√2)` gives `±scale` (K-qam_soft_bits-6).
     Qpsk,
     /// 4-FSK levels `+1, +1/3, -1/3, -1` (`f32` input), two bits: `scale (-v)` (bit 0, 1 for
     /// the negative levels), `scale (|v| - 2/3)` (bit 1, 1 for the outer levels).
     Fsk4,
     /// 8PSK (`C32` input), three bits `b0 b1 b2` of the Gray code [`PSK8_GRAY`], max-log:
     /// `scale ((m0 - m1) / 4)` with `m0`, `m1` the smallest squared distance to the points
-    /// whose bit is 0 and 1 (M40.1).
+    /// whose bit is 0 and 1.
     Psk8,
     /// 16-QAM (`C32` input), four bits: the Gray code of the in-phase level (`b0 b1`), then of
     /// the quadrature level (`b2 b3`) of [`sdrk_core::kernels::constellation::Qam::Qam16`]; per
-    /// axis with `v = component √10`: `scale v`, `scale (2 - |v|)` (M44 §2).
+    /// axis with `v = component √10`: `scale v`, `scale (2 - |v|)`.
     Qam16,
     /// 64-QAM (`C32` input), six bits: the Gray code of the in-phase level (`b0 b1 b2`), then
     /// of the quadrature level (`b3 b4 b5`) of
     /// [`sdrk_core::kernels::constellation::Qam::Qam64`]; per axis with `v = component √42`:
-    /// `scale v`, `scale (4 - |v|)`, `scale (2 - ||v| - 4|)` (M44 §2).
+    /// `scale v`, `scale (4 - |v|)`, `scale (2 - ||v| - 4|)`.
     Qam64,
     /// 256-QAM (`C32` input), eight bits: the Gray code of the in-phase level (`b0 .. b3`),
     /// then of the quadrature level (`b4 .. b7`) of
     /// [`sdrk_core::kernels::constellation::Qam::Qam256`]; per axis with `v = component √170`:
-    /// `t0 = v`, `ti = 2^(4 - i) - |t(i - 1)|`, the soft bits `scale ti` (M44.2 §2).
+    /// `t0 = v`, `ti = 2^(4 - i) - |t(i - 1)|`, the soft bits `scale ti`.
     Qam256,
     /// 1024-QAM (`C32` input), ten bits: the Gray code of the in-phase level (`b0 .. b4`), then
     /// of the quadrature level (`b5 .. b9`) of
     /// [`sdrk_core::kernels::constellation::Qam::Qam1024`]; per axis with `v = component √682`:
-    /// `t0 = v`, `ti = 2^(5 - i) - |t(i - 1)|`, the soft bits `scale ti` (M44.2 §2).
+    /// `t0 = v`, `ti = 2^(5 - i) - |t(i - 1)|`, the soft bits `scale ti`.
     Qam1024,
 }
 
@@ -371,7 +371,7 @@ impl SymbolDemapElem for C32 {
 /// The soft bits of the symbols in `input`, `scale * component` (the real part) each, one per
 /// symbol. Takes `min(input.len(), output.len())` symbols and returns that count (shared by
 /// `symbol_demap` and `psk_demod`; QPSK goes through [`qam_soft_bits`], the grid units of every
-/// square QAM, D1515).
+/// square QAM, K-qam_soft_bits-6).
 pub(crate) fn soft_bits<T: SymbolDemapElem>(scale: f32, input: &[T], output: &mut [f32]) -> usize {
     for (o, &x) in output.iter_mut().zip(input) {
         *o = scale * x.parts().0;
@@ -552,11 +552,11 @@ pub(crate) fn fsk4_bits(s: f32, v: f32) -> (f32, f32) {
 }
 
 /// The three max-log soft bits `b0, b1, b2` of the 8PSK symbol `(re, im)` with the factor `s`
-/// (M40.1 §1): for bit `i`, `s ((m0 - m1) * 0.25)` with `m0` (`m1`) the smallest squared
+///: for bit `i`, `s ((m0 - m1) * 0.25)` with `m0` (`m1`) the smallest squared
 /// distance `dr dr + di di` (`dr = re - p.re`, `di = im - p.im`) to the points whose Gray bit
 /// `i` is 0 (1). Each minimum starts at the first point of its set in index order and takes a
 /// later point only when it is strictly nearer (`d < m`), so a tie keeps the lower index and a
-/// NaN distance propagates; an infinite input gives `inf - inf`, a NaN soft bit (D642). Shared
+/// NaN distance propagates; an infinite input gives `inf - inf`, a NaN soft bit (B-symbol_demap-3). Shared
 /// by `symbol_demap` (`8psk`) and `psk_demod`.
 #[inline]
 pub(crate) fn psk8_bits(s: f32, re: f32, im: f32) -> [f32; 3] {
@@ -588,7 +588,7 @@ pub(crate) fn psk8_bits(s: f32, re: f32, im: f32) -> [f32; 3] {
     out
 }
 
-/// The QAM soft bits (M44 §2) of the symbols in `input` with the factor `s`, by the kernel
+/// The QAM soft bits of the symbols in `input` with the factor `s`, by the kernel
 /// `qam_soft_bits` of the facade (the SIMD backend where the build has it): takes `min(input.len(),
 /// output.len() / bits)` symbols and returns that count (shared by `symbol_demap` and `qam_demod`).
 ///

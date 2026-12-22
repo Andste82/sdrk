@@ -27,7 +27,7 @@ pub const QAM_MOD_CHUNK: usize = 256;
 /// The `constellation` parameter of `qam_mod`, `qam_demod`, `qam_frame_encode` and
 /// `qam_frame_decode`: the choice of `symbol_map` (the same names at the same indices in
 /// `costas`, `equalize` and `symbol_demap`), of which these blocks take the square orders `qpsk`
-/// (4-QAM), `qam16`, `qam64`, `qam256` and `qam1024` (M44.1.1 §2, M44.2 §4).
+/// (4-QAM), `qam16`, `qam64`, `qam256` and `qam1024`.
 pub(crate) const QAM_CONSTELLATION_PARAM: ParamDesc = ParamDesc {
     name: "constellation",
     unit: Unit::None,
@@ -43,7 +43,7 @@ pub(crate) const QAM_CONSTELLATION_PARAM: ParamDesc = ParamDesc {
         psk_mod and psk_demod.",
 };
 
-/// The square QAM of a constellation: `qpsk` (4-QAM, M44.2), `qam16`, `qam64`, `qam256` or
+/// The square QAM of a constellation: `qpsk` (4-QAM), `qam16`, `qam64`, `qam256` or
 /// `qam1024`, otherwise `InvalidParameter` of `constellation` (`bpsk` and `8psk` are in the
 /// choice but not square QAM).
 pub(crate) fn qam_of(c: SymbolMapConstellation) -> Result<Qam> {
@@ -221,7 +221,7 @@ impl QamModConfig {
 /// The stages of `qam_mod`: `symbol_map` then `pulse_shape`.
 type QamModStages<S> = Chain<SymbolMapBlock<S>, PulseShapeBlock<S>, S>;
 
-/// The flat parameter names of `qam_mod` and the building blocks they reach (M44.1.1 §4): `0` is
+/// The flat parameter names of `qam_mod` and the building blocks they reach: `0` is
 /// `symbol_map`, `1` `pulse_shape`.
 pub const QAM_MOD_PARAMS: ParamMap = ParamMap::new(&[
     ("constellation", "0.constellation"),
@@ -233,15 +233,15 @@ pub const QAM_MOD_PARAMS: ParamMap = ParamMap::new(&[
 /// Square QAM modulator (4-QAM to 1024-QAM): `f32` soft bits in (one per sample), `C32` out at
 /// `samples_per_symbol` samples per symbol.
 ///
-/// A composite block (M44.1 §4, M44.1.1 §3.3): [`SymbolMapBlock`] (the `constellation` `qpsk`,
+/// A composite block: [`SymbolMapBlock`] (the `constellation` `qpsk`,
 /// `qam16`, `qam64`, `qam256` or `qam1024`, the `f32` points of
-/// `sdrk_core::kernels::constellation::Qam`, M44 §1, M44.2 §1) then
+/// `sdrk_core::kernels::constellation::Qam`) then
 /// [`PulseShapeBlock`] (the taps `rrc(rolloff, sps, span) sqrt(sps)` as `f32`, the kernel
 /// `fir_interpolate` through the facade, as in `psk_mod`), as a [`Chain`] whose buffer holds
 /// [`QAM_MOD_CHUNK`] symbols. A call takes `min(input / bits, output / sps)` whole
 /// symbols. Timing: constant ratio `sps / bits`, delay `span bits / 2` input samples. Storage:
 /// the taps, the filter history and the buffer of the chain. Its parameters are answered by
-/// its building blocks through [`QAM_MOD_PARAMS`] (M44.1.1 §4).
+/// its building blocks through [`QAM_MOD_PARAMS`].
 ///
 /// ```
 /// use sdrk_kernels::{Rate, C32};
@@ -385,7 +385,7 @@ impl<S: Storage> Block for QamModBlock<S> {
     }
 
     fn timing(&self) -> BlockTiming {
-        // The figures of the block of M44, as it reported them (the delay of the chain is the
+        // The figures of the block before its building blocks, as it reported them (the delay of the chain is the
         // same value, `span / 2` symbols of the interpolation).
         BlockTiming {
             ratio: self.ratio,

@@ -1,10 +1,10 @@
-//! The blocks of M40 (test 6 and the block rules): `CostasBlock` (the kernel `costas` through
+//! The PSK blocks (the block rules): `CostasBlock` (the kernel `costas` through
 //! the facade), `PskModBlock` (the Gray points, the differential phase, the pulse through
 //! `fir_interpolate`) and `PskDemodBlock` (the composition `fir` -> `symbol_sync` -> `costas`
 //! or the differential product -> soft bits), each equal to its kernels whole and in 20 cut
 //! plans of seed 559; the timing, rates and parameter checks; the extremes (NaN, infinity,
 //! silence, full scale); the loop `psk_mod` -> `psk_demod` without noise is error-free for
-//! BPSK and QPSK, coherent and differential; `frame_decode` with `rotations` both. M40.1: the
+//! BPSK and QPSK, coherent and differential; `frame_decode` with `rotations` both. Then the
 //! `costas` constellation `8psk`, the 8PSK and pi/4-DQPSK symbol tables, the `variant` combinations, the
 //! timing of 8PSK and OQPSK, the new options equal to their kernel chains whole and in 20 cut
 //! plans of seed 564, the noiseless loop and the extremes for 8PSK, pi/4-DQPSK and OQPSK.
@@ -44,15 +44,15 @@ use sdrk_io::Rate;
 use sdrk_kernels::{C32, Delay, Ratio, RatioKind, Sdrk};
 use sdrk_testkit::Pcg32;
 
-/// Seed of the chunk-invariance tests of M40 (test 6) and of the random signals of this file.
+/// Seed of the chunk-invariance tests of BPSK and QPSK and of the random signals of this file.
 const SEED: u64 = 559;
 
-/// Seed of the chunk-invariance tests of M40.1 (test 5) and of the random signals of its new
-/// options.
-const M40_1_SEED: u64 = 564;
+/// Seed of the chunk-invariance tests of 8PSK, pi/4-DQPSK and OQPSK and of their random
+/// signals.
+const VARIANT_SEED: u64 = 564;
 
 const H: f32 = core::f32::consts::FRAC_1_SQRT_2;
-/// `sqrt 2` in `f32`: the factor of the 4-QAM grid units of the QPSK soft bits (D1515).
+/// `sqrt 2` in `f32`: the factor of the 4-QAM grid units of the QPSK soft bits (K-qam_soft_bits-6).
 const SQRT2: f32 = core::f32::consts::SQRT_2;
 
 /// Random soft bits `+-1` (stream `stream` of the seed).
@@ -82,13 +82,13 @@ fn point(k: u8) -> C32 {
     ][usize::from(k & 7)]
 }
 
-/// The symbols of §3, written out independently: Gray mapping, the differential phase in
+/// The symbols of BPSK and QPSK, written out independently: Gray mapping, the differential phase in
 /// units of 45 degrees.
 fn symbols(bits: &[f32], order: u32, differential: bool) -> Vec<C32> {
     symbols_v(bits, order, differential, PskVariant::Plain)
 }
 
-/// The point at `k pi / 8` (M40.1): the even ones are `point`, the odd ones the `f64` values
+/// The point at `k pi / 8`: the even ones are `point`, the odd ones the `f64` values
 /// rounded once.
 fn point16(k: u8) -> C32 {
     if k.is_multiple_of(2) {
@@ -99,7 +99,7 @@ fn point16(k: u8) -> C32 {
     }
 }
 
-/// The symbol index `k` of the 8PSK Gray code `g = b0 4 + b1 2 + b2`, the table of M40.1 §1.
+/// The symbol index `k` of the 8PSK Gray code `g = b0 4 + b1 2 + b2`, the table `PSK8_GRAY`.
 fn psk8_index(g: usize) -> u8 {
     match g {
         0b000 => 0,
@@ -113,7 +113,7 @@ fn psk8_index(g: usize) -> u8 {
     }
 }
 
-/// The symbols of M40 §3 and M40.1 §1 and §2 in units of 22.5 degrees: BPSK and QPSK as M40,
+/// The symbols in units of 22.5 degrees: BPSK and QPSK as above,
 /// 8PSK `(2 k + 1) pi / 8`, pi/4-DQPSK the increments `00 -> +pi/4`, `01 -> +3 pi/4`,
 /// `11 -> -3 pi/4`, `10 -> -pi/4`.
 fn symbols_v(bits: &[f32], order: u32, differential: bool, variant: PskVariant) -> Vec<C32> {
@@ -229,7 +229,7 @@ fn demod_kernels(cfg: &PskDemodConfig, fs: Rate, input: &[C32]) -> Vec<f32> {
             prev = s;
         }
     } else {
-        // The equalizer before the carrier loop (D825).
+        // The equalizer before the carrier loop (B-psk_demod-9).
         let syms = eq_kernel(cfg, syms);
         let mut st = CostasState::new(
             psk(order_of(cfg.constellation)),
@@ -243,7 +243,7 @@ fn demod_kernels(cfg: &PskDemodConfig, fs: Rate, input: &[C32]) -> Vec<f32> {
     soft_of(cfg, y)
 }
 
-/// The equalizer of `psk_demod` (M43 §3) as one kernel call: nothing for `equalizer_taps` 0,
+/// The equalizer of `psk_demod` as one kernel call: nothing for `equalizer_taps` 0,
 /// otherwise `equalize` with `equalizer_feedback_taps`, the constellation of the order,
 /// `mu_cma` 0.05, `mu_dd` 0.02, 1000 CMA symbols and the phase tracker at `carrier_bw` (CMA
 /// only, `u32::MAX`, and no tracker with `differential`).
@@ -289,7 +289,7 @@ fn soft_of(cfg: &PskDemodConfig, y: Vec<C32>) -> Vec<f32> {
         match (order_of(cfg.constellation), cfg.variant) {
             (8, _) => bits.extend_from_slice(&psk8_reference(1.0, s)),
             (4, PskVariant::Pi4) => bits.extend_from_slice(&[-s.im, -s.re]),
-            // The 4-QAM grid units of `symbol_demap` `qpsk` (M44.2, D1515).
+            // The 4-QAM grid units of `symbol_demap` `qpsk` (K-qam_soft_bits-6).
             (4, _) => bits.extend_from_slice(&[s.re * SQRT2, s.im * SQRT2]),
             _ => bits.push(s.re),
         }
@@ -297,7 +297,7 @@ fn soft_of(cfg: &PskDemodConfig, y: Vec<C32>) -> Vec<f32> {
     bits
 }
 
-/// The OQPSK receiver of `psk_demod` (D686, D687) one sample at a time: `rotate` of the
+/// The OQPSK receiver of `psk_demod` (B-psk_demod-5, B-psk_demod-6) one sample at a time: `rotate` of the
 /// sample with the oscillator `(phase, -freq / sps)`, the ring of `n / 2` samples, the
 /// realigned sample `(re r_(n-h), im r_n)` into `symbol_sync`, and after each strobe the phase
 /// error `sign(y.re) z.im - sign(y.im) z.re` with `z` the cubic interpolation of the last four
@@ -766,7 +766,7 @@ fn psk_demod_timing_rates_and_parameters() {
     let b = PskDemodBlock::<VecStorage>::new(&near, fs, &mut VecStorage).unwrap();
     assert_eq!(b.samples_per_symbol(), 8);
     assert!((b.sps_estimate() - 8.07).abs() < 1e-6);
-    // 2 and 2.01 samples per symbol are the lowest rates accepted (D625)
+    // 2 and 2.01 samples per symbol are the lowest rates accepted (B-psk_demod-2)
     for sps in [2.0, 2.01] {
         let low = PskDemodConfig {
             symbol_rate_hz: 200_000.0 / sps,
@@ -779,7 +779,7 @@ fn psk_demod_timing_rates_and_parameters() {
         200_000.0 / 7.5,
         200_000.0 / 1.5,
         // within 1 % of 2 but below 2 samples per symbol: the timing loop needs at least 2,
-        // reported by the same rate error (D625)
+        // reported by the same rate error (B-psk_demod-2)
         200_000.0 / 1.99,
         200_000.0 / 1.981,
         150_000.0,
@@ -859,7 +859,7 @@ fn best_lag(sent: &[f32], soft: &[f32]) -> (usize, usize) {
 
 #[test]
 fn psk_mod_to_psk_demod_without_noise_is_error_free() {
-    // M40, then the orders and variants of M40.1 (8PSK coherent and differential,
+    // BPSK and QPSK, then the orders and variants (8PSK coherent and differential,
     // pi/4-DQPSK, OQPSK)
     for (order, differential, variant) in [
         (2u32, false, PskVariant::Plain),
@@ -891,7 +891,7 @@ fn psk_mod_to_psk_demod_without_noise_is_error_free() {
         } else {
             soft_bits_seed(
                 6000,
-                M40_1_SEED,
+                VARIANT_SEED,
                 70 + u64::from(order) + u64::from(differential),
             )
         };
@@ -910,9 +910,9 @@ fn psk_mod_to_psk_demod_without_noise_is_error_free() {
         // intersymbol interference of the truncated pulse and the timing jitter (8PSK soft
         // bits are distance differences, not amplitudes)
         // OQPSK: 0.2, for the phase jitter of its detector, whose terms at the other rail's
-        // transition carry data (D687; measured 0.57 to 0.77 for H = 0.707 over 10^4 symbols)
+        // transition carry data (B-psk_demod-6; measured 0.57 to 0.77 for H = 0.707 over 10^4 symbols)
         let tail = &soft[soft.len() - 200..];
-        // QPSK in the 4-QAM grid units: the points (+-H, +-H) give +-1 (D1515); pi/4-DQPSK
+        // QPSK in the 4-QAM grid units: the points (+-H, +-H) give +-1 (K-qam_soft_bits-6); pi/4-DQPSK
         // keeps the parts of z_k, +-H.
         let want = if order == 4 && variant == PskVariant::Pi4 {
             H
@@ -997,7 +997,7 @@ fn extremes_nan_infinity_silence_and_full_scale() {
         let bits = if variant == PskVariant::Plain && order != 8 {
             soft_bits(8000, 80 + u64::from(order))
         } else {
-            soft_bits_seed(8000, M40_1_SEED, 80 + u64::from(order))
+            soft_bits_seed(8000, VARIANT_SEED, 80 + u64::from(order))
         };
         let mut tx = PskModBlock::<VecStorage>::new(&m, rate(1000), &mut VecStorage).unwrap();
         let mut sig = run_block(&mut tx, &bits, None);
@@ -1076,7 +1076,7 @@ fn frame_decode_with_rotations_both_reads_inverted_frames() {
     assert!(got.iter().all(|p| p.data() == b"polarity"));
 }
 
-/// The max-log soft bits of M40.1 §1 written out independently: the points from `f64` rounded
+/// The max-log soft bits of 8PSK written out independently: the points from `f64` rounded
 /// once, the Gray code of each point from `PSK8_GRAY`, the minima in index order with `d < m`.
 fn psk8_reference(scale: f32, y: C32) -> [f32; 3] {
     let mut code = [0u8; 8];
@@ -1157,14 +1157,14 @@ fn symbol_demap_8psk_gives_max_log_soft_bits() {
         SymbolDemapBlock::<C32, VecStorage>::rate_out(&cfg, rate(1200)).unwrap(),
         rate(3600)
     );
-    // 8psk at the index of symbol_map, costas and equalize (M44.1.1 §1)
+    // 8psk at the index of symbol_map, costas and equalize
     let mut c = SymbolDemapConfig::default();
     c.set("constellation", ParamValue::Choice(2)).unwrap();
     assert_eq!(c.constellation, SymbolDemapConstellation::Psk8);
     assert_eq!(c.get("constellation"), Ok(ParamValue::Choice(2)));
 }
 
-// ---- M40.1: 8PSK, pi/4-DQPSK and OQPSK ---------------------------------------------------
+// ---- 8PSK, pi/4-DQPSK and OQPSK --------------------------------------------------------
 
 #[test]
 fn costas_block_takes_order_8() {
@@ -1175,8 +1175,8 @@ fn costas_block_takes_order_8() {
     };
     assert!(cfg.validate().is_ok());
     // one sample per symbol: 8PSK symbols turned by 0.2 rad plus 0.002 rad per symbol, noisy
-    let bits = soft_bits_seed(9000, M40_1_SEED, 1);
-    let mut rng = Pcg32::new(M40_1_SEED, 2);
+    let bits = soft_bits_seed(9000, VARIANT_SEED, 1);
+    let mut rng = Pcg32::new(VARIANT_SEED, 2);
     let input: Vec<C32> = symbols_v(&bits, 8, false, PskVariant::Plain)
         .iter()
         .enumerate()
@@ -1194,7 +1194,7 @@ fn costas_block_takes_order_8() {
     check_block(
         &want,
         &input,
-        M40_1_SEED,
+        VARIANT_SEED,
         || CostasBlock::<VecStorage>::new(&cfg, rate(1000), &mut VecStorage).unwrap(),
         "costas 8psk",
     );
@@ -1244,7 +1244,7 @@ fn costas_block_takes_order_8() {
 }
 
 /// The combinations of the constellation (by its order), `differential`, `variant` and the
-/// samples per symbol (M40.1 §4, D648): `true` where the configuration is valid; otherwise it
+/// samples per symbol (B-psk_mod-2): `true` where the configuration is valid; otherwise it
 /// must be `InvalidParameter` of `variant` (the constellations are all valid ones).
 const COMBINATIONS: &[(u32, bool, PskVariant, usize, bool)] = &[
     (2, false, PskVariant::Plain, 4, true),
@@ -1375,7 +1375,7 @@ fn psk_mod_maps_8psk_and_pi4_symbols() {
         samples_per_symbol: 8,
         ..PskModConfig::default()
     };
-    // 8PSK: g -> k by the table of §1, the point exp(j (2 pi k / 8 + pi / 8))
+    // 8PSK: g -> k by the table `PSK8_GRAY`, the point exp(j (2 pi k / 8 + pi / 8))
     for (g, k) in [
         (0b000, 0u32),
         (0b001, 1),
@@ -1453,12 +1453,12 @@ fn psk_mod_variants_equal_the_reference_whole_and_in_twenty_plans() {
             variant,
             ..PskModConfig::default()
         };
-        let bits = soft_bits_seed(6000, M40_1_SEED, 10 + i as u64);
+        let bits = soft_bits_seed(6000, VARIANT_SEED, 10 + i as u64);
         let want = mod_kernels(&cfg, &bits);
         check_block(
             &want,
             &bits,
-            M40_1_SEED,
+            VARIANT_SEED,
             || PskModBlock::<VecStorage>::new(&cfg, rate(9600), &mut VecStorage).unwrap(),
             &format!("psk_mod {order} {differential} {variant:?} {sps}"),
         );
@@ -1505,7 +1505,7 @@ fn psk_variant_timing_and_rates() {
     };
     let b = PskModBlock::<VecStorage>::new(&pi4, rate(9600), &mut VecStorage).unwrap();
     assert_eq!(b.timing().delay, Delay::new(20, 2).unwrap());
-    // psk_demod: 8PSK gives 3 bits per symbol; OQPSK has the delay of plain QPSK (D658).
+    // psk_demod: 8PSK gives 3 bits per symbol; OQPSK has the delay of plain QPSK (B-psk_mod-5).
     let fs = rate(200_000);
     let d8 = PskDemodConfig {
         constellation: SymbolMapConstellation::Psk8,
@@ -1527,7 +1527,7 @@ fn psk_variant_timing_and_rates() {
     };
     let b = PskDemodBlock::<VecStorage>::new(&doq, fs, &mut VecStorage).unwrap();
     assert_eq!(b.timing().ratio, Ratio::new(1, 4).unwrap());
-    assert_eq!(b.timing().delay, Delay::new(82, 2).unwrap()); // as plain QPSK (D658)
+    assert_eq!(b.timing().delay, Delay::new(82, 2).unwrap()); // as plain QPSK (B-psk_mod-5)
 }
 
 #[test]
@@ -1556,7 +1556,7 @@ fn psk_demod_variants_equal_the_kernels_whole_and_in_twenty_plans() {
             variant,
             sps,
             3000,
-            M40_1_SEED,
+            VARIANT_SEED,
             20 + i as u64,
         );
         let want = demod_kernels(&cfg, fs, &input);
@@ -1564,7 +1564,7 @@ fn psk_demod_variants_equal_the_kernels_whole_and_in_twenty_plans() {
         check_block(
             &want,
             &input,
-            M40_1_SEED,
+            VARIANT_SEED,
             || PskDemodBlock::<VecStorage>::new(&cfg, fs, &mut VecStorage).unwrap(),
             &format!("psk_demod {order} {differential} {variant:?} {sps}"),
         );
@@ -1583,7 +1583,7 @@ fn psk_demod_8psk_keeps_soft_bits_that_do_not_fit() {
         symbol_rate_hz: 9600.0,
         ..PskDemodConfig::default()
     };
-    let input = received_v(8, false, PskVariant::Plain, 4, 2000, M40_1_SEED, 30);
+    let input = received_v(8, false, PskVariant::Plain, 4, 2000, VARIANT_SEED, 30);
     let want = demod_kernels(&cfg, fs, &input);
     let mut block = PskDemodBlock::<VecStorage>::new(&cfg, fs, &mut VecStorage).unwrap();
     for room_len in [1usize, 2, 4, 7] {
@@ -1607,7 +1607,7 @@ fn psk_demod_8psk_keeps_soft_bits_that_do_not_fit() {
 #[test]
 fn oqpsk_chain_delay_counts_the_half_symbol_once() {
     // The delays that psk_mod and psk_demod report, summed as the pipeline sums a path, against
-    // the lag of the soft bits behind the sent bits over the chain (D658). The quadrature part
+    // the lag of the soft bits behind the sent bits over the chain (B-psk_mod-5). The quadrature part
     // is delayed in the transmitter and the in-phase part in the receiver, so OQPSK reports
     // exactly half a symbol (one bit) more than plain QPSK, and both sums stay within one
     // symbol of the measured lag (counting the half symbol in both blocks would not).
@@ -1626,7 +1626,7 @@ fn oqpsk_chain_delay_counts_the_half_symbol_once() {
                 variant,
                 ..PskDemodConfig::default()
             };
-            let bits = soft_bits_seed(6000, M40_1_SEED, 74);
+            let bits = soft_bits_seed(6000, VARIANT_SEED, 74);
             let mut tx = PskModBlock::<VecStorage>::new(&m, rate(2000), &mut VecStorage).unwrap();
             let mut rx =
                 PskDemodBlock::<VecStorage>::new(&d, rate(1000 * sps as u64), &mut VecStorage)
@@ -1648,13 +1648,13 @@ fn oqpsk_chain_delay_counts_the_half_symbol_once() {
     }
 }
 
-// ---- M43: the option `equalizer_taps` of `psk_demod` -------------------------------------
+// ---- The option `equalizer_taps` of `psk_demod` -----------------------------------------
 
-/// Seed of the chunk plans and the random signals of the M43 tests (test 6).
-const M43_SEED: u64 = 595;
+/// Seed of the chunk plans and the random signals of the equalizer tests.
+const EQ_SEED: u64 = 595;
 
-/// M43 §3: `equalizer_taps` 0 (the default) leaves `psk_demod` bit-identical to the chain of
-/// M40 and M40.1 (`demod_kernels` without the equalizer), with the same timing and storage.
+/// `equalizer_taps` 0 (the default) leaves `psk_demod` bit-identical to the chain without the
+/// equalizer (`demod_kernels` without the equalizer), with the same timing and storage.
 #[test]
 fn psk_demod_with_equalizer_taps_0_is_unchanged() {
     for (i, (order, differential, variant, sps)) in [
@@ -1678,7 +1678,7 @@ fn psk_demod_with_equalizer_taps_0_is_unchanged() {
         };
         assert_eq!(base.equalizer_taps, 0);
         assert!(base.equalizer().is_none());
-        let input = received_v(order, differential, variant, sps, 2000, M43_SEED, i as u64);
+        let input = received_v(order, differential, variant, sps, 2000, EQ_SEED, i as u64);
         let want = demod_kernels(&base, fs, &input);
         let mut b = PskDemodBlock::<VecStorage>::new(&base, fs, &mut VecStorage).unwrap();
         same_bits(
@@ -1687,14 +1687,14 @@ fn psk_demod_with_equalizer_taps_0_is_unchanged() {
             &format!("case {i}"),
         );
         assert!(b.equalizer().is_none());
-        // the timing of M40 and M40.1 (`offset` as plain QPSK, D658)
+        // the timing without the equalizer (`offset` as plain QPSK, B-psk_mod-5)
         let delay = (base.span * sps + 2) as u64;
         assert_eq!(b.timing().delay, Delay::new(delay, 2).unwrap(), "case {i}");
     }
 }
 
-/// M43 §3: with `equalizer_taps` the block equals the kernel chain with `equalize` before
-/// `costas` (D825; for `offset` after its loop, for `differential` before the product in CMA
+/// With `equalizer_taps` the block equals the kernel chain with `equalize` before
+/// `costas` (B-psk_demod-9; for `offset` after its loop, for `differential` before the product in CMA
 /// only), whole and in 20 cut plans of seed 595, and again after `reset`.
 #[test]
 fn psk_demod_with_equalizer_equals_the_kernels_whole_and_in_twenty_plans() {
@@ -1725,7 +1725,7 @@ fn psk_demod_with_equalizer_equals_the_kernels_whole_and_in_twenty_plans() {
             variant,
             sps,
             3000,
-            M43_SEED,
+            EQ_SEED,
             10 + i as u64,
         );
         let want = demod_kernels(&cfg, fs, &input);
@@ -1734,7 +1734,7 @@ fn psk_demod_with_equalizer_equals_the_kernels_whole_and_in_twenty_plans() {
         check_block(
             &want,
             &input,
-            M43_SEED,
+            EQ_SEED,
             || PskDemodBlock::<VecStorage>::new(&cfg, fs, &mut VecStorage).unwrap(),
             &what,
         );
@@ -1765,7 +1765,7 @@ fn psk_demod_with_equalizer_equals_the_kernels_whole_and_in_twenty_plans() {
     }
 }
 
-/// M43 §3: with the equalizer on a clean signal `psk_demod` still decodes without errors, and
+/// With the equalizer on a clean signal `psk_demod` still decodes without errors, and
 /// the reported delay of `psk_mod` -> `psk_demod` stays within one symbol of the measured lag.
 #[test]
 fn psk_demod_with_equalizer_decodes_a_clean_signal() {
@@ -1797,7 +1797,7 @@ fn psk_demod_with_equalizer_decodes_a_clean_signal() {
         };
         let bits = soft_bits_seed(
             9000,
-            M43_SEED,
+            EQ_SEED,
             40 + u64::from(order) + u64::from(differential),
         );
         let bit_rate = rate(1000 * m.bits_per_symbol() as u64);

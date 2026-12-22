@@ -1,4 +1,4 @@
-//! The building block `snr_estimate` (M44.4 §1): bias and spread against the truth per
+//! The building block `snr_estimate`: bias and spread against the truth per
 //! constellation and Es/N0, over white Gaussian noise and through `Multipath::mild` after an
 //! equalizer (seed 900, test 1); the estimate independent of the cut of the input with 20 cut
 //! plans (seed 902); extreme inputs; the amplitude does not matter.
@@ -110,7 +110,7 @@ fn mean_sd(v: &[f64]) -> (f64, f64) {
 /// The bound of test 1 on the spread (standard deviation) of the estimates of one window of
 /// 4096 symbols, in dB: 0.5 dB where the constellation works and its decisions are reliable,
 /// 1 dB where the reading of the decisions is flat and its inverse spreads (256-QAM at 15 to 20
-/// dB, 1024-QAM at 15 to 25 dB, D2501).
+/// dB, 1024-QAM at 15 to 25 dB).
 fn spread_bound(q: Qam, es_n0: f64) -> f64 {
     match q {
         Qam::Qam256 if (15.0..=20.0).contains(&es_n0) => 1.0,
@@ -121,7 +121,7 @@ fn spread_bound(q: Qam, es_n0: f64) -> f64 {
 
 /// The bound of test 1 on the bias (the mean of the estimates less the truth) in dB: 0.25 dB,
 /// and 0.6 dB where the spread may reach 1 dB (three standard errors of the mean of 24
-/// estimates, D2501).
+/// estimates).
 fn bias_bound(q: Qam, es_n0: f64) -> f64 {
     if spread_bound(q, es_n0) > 0.5 {
         0.6
@@ -515,7 +515,7 @@ fn reset_parameters_and_reading() {
 
 /// When the signal gives way to noise of the same power, the estimate falls to the floor region
 /// within two windows (the amplitude of a poor estimate comes from the moments, not from the
-/// estimate before, D2502).
+/// estimate before, B-snr_estimate-2).
 #[test]
 fn a_lost_signal_reads_low_at_once() {
     for (stream, q) in [(5u64, Qam::Qam64), (6, Qam::Qam256), (7, Qam::Qam1024)] {

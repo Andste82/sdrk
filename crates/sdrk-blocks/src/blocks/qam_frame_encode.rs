@@ -1,6 +1,6 @@
 //! `qam_frame_encode`: packets to square QAM baseband (4-QAM to 1024-QAM), the composite
-//! `frame_encode` -> `bit_scramble` -> `qam_mod` (M44.1 §7; the scrambler since M44.2, the
-//! maintainer's decision on I44.2-6).
+//! `frame_encode` -> `bit_scramble` -> `qam_mod` (the scrambler on by default,
+//! B-qam_frame_encode-4).
 
 use sdrk_core::C32;
 use sdrk_kernels::{Progress, Rate, Ratio, RatioKind};
@@ -29,7 +29,7 @@ use crate::storage::{Plan, Storage};
 /// The flat parameter names of `qam_frame_encode` and the stages they stand for: `0` is
 /// `frame_encode`, `1` is `qam_mod`, `2` is `bit_scramble` (left out for `scrambler` `none`; its
 /// values are then those of the configuration) and `3` the structure of the composite, the
-/// choice `scrambler` (D1823). `constellation` reaches `qam_mod` and `bit_scramble`.
+/// choice `scrambler` (B-psk_mod-8). `constellation` reaches `qam_mod` and `bit_scramble`.
 pub const QAM_FRAME_ENCODE_PARAMS: ParamMap = ParamMap::new(&[
     ("preamble_bytes", "0.preamble_bytes"),
     ("idle", "0.idle"),
@@ -158,7 +158,7 @@ impl QamFrameEncodeConfig {
     /// `UnknownParameter`, `WrongParamType`, `OutOfRange`; `InvalidParameter` for a
     /// constellation that is not a square QAM (`bpsk`, `8psk`).
     pub fn set(&mut self, name: &str, value: ParamValue) -> Result<()> {
-        // Every path on a copy, kept only if all of them took the value (all or none, §4).
+        // Every path on a copy, kept only if all of them took the value (all or none).
         let mut next = *self;
         let mut any = false;
         for path in QAM_FRAME_ENCODE_PARAMS.paths(name) {
@@ -209,7 +209,7 @@ fn buffer_len(bps: usize) -> usize {
 }
 
 /// Packets to square QAM baseband (`qpsk` to `qam1024`): [`Packets`] in, `C32` out at `samples_per_symbol`
-/// samples per symbol (M44.1 §7).
+/// samples per symbol.
 ///
 /// A composite block: [`FrameEncodeBlock`] writes the bits of the frames (and the idle signal)
 /// into a buffer of [`QAM_MOD_CHUNK`] symbols, [`BitScrambleBlock`] scrambles them there in place

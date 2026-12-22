@@ -220,7 +220,7 @@ impl AfcConfig {
     }
 }
 
-/// Automatic frequency control for `C32` (no Q15 variant, D529).
+/// Automatic frequency control for `C32` (no Q15 variant, K-symbol_sync-1).
 ///
 /// Per piece of [`AFC_PIECE`] samples (counted from construction or `reset`, so the result
 /// does not depend on how the input is split) the block calls `rotate` and `quad_demod`

@@ -49,7 +49,7 @@ pub(super) const SYNC_MAX_DEVIATION: f64 = 0.005;
 const TURN: f64 = 4_294_967_296.0;
 /// The smoothing factor of the `offset` lock detector (that of `costas`).
 const LOCK_ALPHA: f32 = 0.01;
-/// The default `sync_bw` (D2553, issue #169 I169-2): at 0.01 the timing loop cost coherent BPSK
+/// The default `sync_bw` (B-psk_demod-12): at 0.01 the timing loop cost coherent BPSK
 /// 23 to 80 % more bit errors than GNU Radio's chain at Eb/N0 2 to 8 dB and 8.8 alignment
 /// changes per 1e5 symbols at 2 dB; at 0.005 the BER is 2 to 11 % above the chain's and the loop
 /// still settles within 353 symbols (the chain within 2400), the value `qam_demod` uses for
@@ -255,9 +255,9 @@ pub struct PskDemodConfig {
     pub carrier_bw: f64,
     /// Limit of the frequency integrator in cycles per symbol (0 to 0.25).
     pub max_offset: f64,
-    /// The variant: plain, pi/4-DQPSK or offset QPSK (M40.1).
+    /// The variant: plain, pi/4-DQPSK or offset QPSK.
     pub variant: PskVariant,
-    /// Forward taps of the equalizer between the timing loop and the carrier loop (M43): 0
+    /// Forward taps of the equalizer between the timing loop and the carrier loop: 0
     /// (off) or odd from 3 to 63.
     pub equalizer_taps: usize,
     /// Feedback taps of the equalizer (0 to 63; 0 = linear); only with `equalizer_taps` above
@@ -334,7 +334,7 @@ impl PskDemodConfig {
     /// The configuration of the equalizer (`None` for `equalizer_taps` 0): the forward and
     /// feedback taps, the constellation, the step sizes and CMA symbols of the
     /// `equalize` defaults and the phase tracker at `carrier_bw`; with `differential` CMA only
-    /// (`cma_symbols` `u32::MAX`, D815) and without the tracker (`phase_bw` 0, D827).
+    /// (`cma_symbols` `u32::MAX`, B-psk_demod-7) and without the tracker (`phase_bw` 0, K-equalize-9).
     pub fn equalizer(&self) -> Option<EqualizeConfig> {
         (self.equalizer_taps != 0).then(|| EqualizeConfig {
             taps: self.equalizer_taps,
@@ -483,21 +483,21 @@ impl PskDemodConfig {
 /// with `y_(-1) = 1` (`f32`: `(y.re p.re + y.im p.im, y.im p.re - y.re p.im)`), and the
 /// soft bits of `symbol_demap` (scale 1: BPSK `re`, QPSK the 4-QAM grid units `re √2` then `im √2`, 8PSK the max-log bits of
 /// `8psk`; the variant `pi4` gives `-im` then `-re`). The variant `offset` replaces `costas` by a carrier loop at the sample
-/// rate before the timing loop (D686 to D688): between two strobes the matched-filter
+/// rate before the timing loop (B-psk_demod-5, B-psk_demod-6): between two strobes the matched-filter
 /// output is derotated with the kernel `rotate`, the in-phase part is delayed by `n / 2`
 /// samples, `symbol_sync` takes the samples up to the next strobe, and the OQPSK phase error
 /// of that symbol updates the loop before the next sample (see [`PskDemodBlock::locked`]).
 /// Soft bits that do not fit into the output wait in a buffer and are written first by the
 /// next call (which then consumes no input). Timing: variable ratio
 /// `symbol_rate bits / fs`, delay `span n / 2 + 1` input samples (also for `offset`: the
-/// in-phase delay realigns the early in-phase part with the quadrature part, D658).
+/// in-phase delay realigns the early in-phase part with the quadrature part, B-psk_mod-5).
 /// Storage: the taps, the filter history, one work buffer of `512 + 128 bits` `C32` (filter
 /// output, symbols, waiting soft bits as `f32`), for `offset` one buffer of `4 + n / 2 + PSK_DEMOD_CHUNK` `C32`
 /// (the interpolation window, the ring of the in-phase delay and the derotated run) and for
 /// `equalizer_taps` `t > 0` the `t + f` weights and the `t + f` history values of the equalizer
 /// (`f` = `equalizer_feedback_taps`).
 ///
-/// With `equalizer_taps` above 0 (M43 §3 as amended, D825) the kernel `equalize` (the
+/// With `equalizer_taps` above 0 (B-psk_demod-9) the kernel `equalize` (the
 /// constellation, `equalizer_feedback_taps` feedback taps, `mu_cma` 0.05, `mu_dd`
 /// 0.02, 1000 CMA symbols, its phase tracker at `carrier_bw`) runs on the symbols of
 /// `symbol_sync` before `costas`; for `offset` after its loop; with `differential` before the
@@ -526,14 +526,14 @@ impl PskDemodConfig {
 /// let q = d.process(&sig, &mut soft)?;
 /// assert_eq!(q.consumed, 16_000);
 /// assert!((7980..=8000).contains(&q.produced));
-/// // QPSK soft bits in the 4-QAM grid units: the points give +-1 (D1515).
+/// // QPSK soft bits in the 4-QAM grid units: the points give +-1 (K-qam_soft_bits-6).
 /// assert!(soft[q.produced - 100..q.produced].iter().all(|s| (s.abs() - 1.0).abs() < 0.07));
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 pub struct PskDemodBlock<S: Storage> {
     config: PskDemodConfig,
     /// Bits per symbol and the rounded samples per symbol (`u32`, and `min_input` computed
-    /// from the timing loop, keep the block within 512 bytes with the equalizer, D817).
+    /// from the timing loop, keep the block within 512 bytes with the equalizer, B-psk_demod-8).
     bps: u32,
     sps: u32,
     ratio: Ratio,
@@ -675,7 +675,7 @@ impl<S: Storage> PskDemodBlock<S> {
     ///
     /// For `offset` the lock detector of the sample-rate loop smooths the order-4 metric of
     /// `costas`, `-cos(4 arg y)` of the realigned symbol `y`, with the factor 0.01 and the
-    /// thresholds 0.5 (on) and 0.3 (off) of `costas` (D687).
+    /// thresholds 0.5 (on) and 0.3 (off) of `costas` (B-psk_demod-6).
     pub fn locked(&self) -> bool {
         if self.config.differential {
             false
@@ -801,7 +801,7 @@ impl<S: Storage> Carrier<'_, S> {
             *self.prev = prev;
             Ok((ns, false))
         } else if let Some(eq) = self.eq {
-            // The equalizer before the carrier loop (D825): `b` -> `a` -> `b`.
+            // The equalizer before the carrier loop (B-psk_demod-9): `b` -> `a` -> `b`.
             <Sdrk as Equalize>::equalize(&Sdrk, eq, syms, out)?;
             <Sdrk as Costas>::costas(&Sdrk, self.costas, head(a, ns)?, head_mut(b, ns)?)?;
             Ok((ns, true))
@@ -854,7 +854,7 @@ impl<S: Storage> Block for PskDemodBlock<S> {
             kind: RatioKind::Variable,
             // `offset` adds nothing: the in-phase delay only realigns the in-phase part, which
             // is half a symbol early, with the quadrature part, the reference of the delay that
-            // `psk_mod` reports (D658).
+            // `psk_mod` reports (B-psk_mod-5).
             // The equalizer adds `(taps - 1) / 2` symbols of `sps` input samples.
             delay: Delay::new(
                 (self.config.span * self.sps as usize
@@ -906,7 +906,7 @@ enum SoftMap {
     /// `re` (BPSK).
     Bpsk,
     /// The 4-QAM soft bits of `symbol_demap` `qpsk` in grid units, `re sqrt 2`, then
-    /// `im sqrt 2` (QPSK, plain and offset; D1515).
+    /// `im sqrt 2` (QPSK, plain and offset; K-qam_soft_bits-6).
     Qpsk,
     /// `-im`, then `-re`: the quadrants of `z_k` back to the bit pairs of pi/4-DQPSK
     /// (`+pi/4` is `00`, `+3 pi/4` `01`, `-3 pi/4` `11`, `-pi/4` `10`).
@@ -1000,7 +1000,7 @@ fn interp1(xm1: f32, x0: f32, x1: f32, x2: f32, mu: f32) -> f32 {
     ((c3 * mu + c2) * mu + c1) * mu + x0
 }
 
-/// The carrier loop of the variant `offset` (D686 to D688): an oscillator at the sample rate
+/// The carrier loop of the variant `offset` (B-psk_demod-5, B-psk_demod-6): an oscillator at the sample rate
 /// that derotates the matched-filter output before the in-phase delay, a proportional-integral
 /// loop filter per symbol with the gains of `costas` `qpsk` and the lock detector of `costas`
 /// `qpsk` on the realigned symbols.
@@ -1202,7 +1202,7 @@ mod tests {
     use super::{SoftMap, demod_bits};
     use sdrk_core::C32;
 
-    /// M40.1 §2: every bit pair of pi/4-DQPSK steps the phase by its increment in the
+    /// Every bit pair of pi/4-DQPSK steps the phase by its increment in the
     /// transmitter, and the receiver maps the quadrant of `z_k` (the increment itself) back
     /// to the same pair, for any previous phase.
     #[test]

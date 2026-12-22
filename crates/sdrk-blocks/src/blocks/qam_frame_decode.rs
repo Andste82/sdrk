@@ -1,6 +1,6 @@
 //! `qam_frame_decode`: square QAM baseband (4-QAM to 1024-QAM) to the packets of the test
 //! framing, the composite `qam_demod` -> `bit_descramble` -> `frame_decode` with a watch at frame
-//! level (M44.1 §7; the descrambler since M44.2, the maintainer's decision on I44.2-6).
+//! level (the descrambler on by default, B-qam_frame_decode-6).
 
 use sdrk_core::C32;
 use sdrk_kernels::{Progress, Rate, Ratio, RatioKind};
@@ -36,12 +36,12 @@ use crate::ports::Packets;
 use crate::storage::{Plan, Storage};
 
 /// The default `frame_timeout` of `qam_frame_decode` in symbols for `qpsk` to `qam64`: four
-/// checks of `qam_demod` (D1575; [`qam_frame_timeout`] for every constellation).
+/// checks of `qam_demod` (B-qam_frame_decode-1; [`qam_frame_timeout`] for every constellation).
 pub const QAM_FRAME_TIMEOUT: usize = 16_384;
 
 /// The default `frame_timeout` of `qam_frame_decode` for a constellation: four checks of the
-/// controller of `qam_demod` ([`qam_acquisition_check`], D1575, D1517; derived in the building
-/// block, D1537): 16384 symbols for `qpsk` to `qam64`, 49152 for `qam256`
+/// controller of `qam_demod` ([`qam_acquisition_check`], B-qam_frame_decode-1, B-qam_demod-33; derived in the building
+/// block, B-qam_frame_decode-8): 16384 symbols for `qpsk` to `qam64`, 49152 for `qam256`
 /// and 81920 for `qam1024`.
 ///
 /// ```
@@ -63,7 +63,7 @@ const MAX_FRAME_TIMEOUT: usize = 1 << 20;
 /// again: the most symbols the loops of `qam_demod` can run ahead of the frame decoder (one
 /// piece of [`QAM_DEMOD_CHUNK`] input samples yields at most about 129 symbols at 2 samples per
 /// symbol), so that every frame that ends within the timeout is decoded before the restart,
-/// however the input is cut (D1576).
+/// however the input is cut (B-qam_frame_decode-2).
 pub const QAM_FRAME_WATCH_LAG: u64 = QAM_DEMOD_CHUNK as u64;
 
 /// The `frame_timeout` parameter.
@@ -90,7 +90,7 @@ pub(crate) const FRAME_TIMEOUT_PARAM: ParamDesc = ParamDesc {
 /// bits per symbol follow from its `constellation`), `2` the frame watch (`FrameWatch`, a
 /// crate-internal building block), `3` is `bit_descramble` (left out for `scrambler` `none`; its
 /// values are then those of the configuration) and `4` the structure of the composite, the
-/// choice `scrambler` (D1823). `constellation` reaches `qam_demod`, `frame_decode` and
+/// choice `scrambler` (B-psk_mod-8). `constellation` reaches `qam_demod`, `frame_decode` and
 /// `bit_descramble`.
 pub const QAM_FRAME_DECODE_PARAMS: ParamMap = ParamMap::new(&[
     ("constellation", "0.constellation"),
@@ -186,7 +186,7 @@ pub struct QamFrameDecodeConfig {
     /// `four` and `constellation` by the one field `demod.constellation`).
     pub frame: FrameDecodeConfig,
     /// Symbols without a frame with `CRC_OK` after which the demodulator starts again (0 to
-    /// 1048576; 0 = off); `None` takes that of the constellation ([`qam_frame_timeout`], D1537).
+    /// 1048576; 0 = off); `None` takes that of the constellation ([`qam_frame_timeout`], B-qam_frame_decode-8).
     pub frame_timeout: Option<usize>,
     /// Whether the stage `bit_descramble` is there (`scrambler`, default `multiplicative`).
     pub scrambler: Scrambler,
@@ -267,7 +267,7 @@ impl QamFrameDecodeConfig {
     /// `UnknownParameter`, `WrongParamType`, `OutOfRange`; `InvalidParameter` as
     /// [`QamDemodConfig::set`].
     pub fn set(&mut self, name: &str, value: ParamValue) -> Result<()> {
-        // Every path on a copy, kept only if all of them took the value (all or none, §4).
+        // Every path on a copy, kept only if all of them took the value (all or none).
         let mut next = *self;
         let mut any = false;
         for path in QAM_FRAME_DECODE_PARAMS.paths(name) {
@@ -322,7 +322,7 @@ fn buffer_len(bps: usize) -> usize {
     QAM_DEMOD_CHUNK * bps
 }
 
-/// Square QAM receiver (`qpsk` to `qam1024`) of the test framing: `C32` in, [`Packets`] out (M44.1 §7).
+/// Square QAM receiver (`qpsk` to `qam1024`) of the test framing: `C32` in, [`Packets`] out.
 ///
 /// A composite block: [`QamDemodBlock`] writes the soft bits of each piece of at most
 /// [`QAM_DEMOD_CHUNK`] input samples into a buffer, [`BitDescrambleBlock`] descrambles them there
@@ -386,7 +386,7 @@ pub struct QamFrameDecodeBlock<S: Storage> {
     at: u16,
     len: u16,
     watch: FrameWatch,
-    /// Whether `frame_timeout` was set (`false`: the default of the constellation, D1537).
+    /// Whether `frame_timeout` was set (`false`: the default of the constellation, B-qam_frame_decode-8).
     frame_timeout_set: bool,
     /// The exact input samples per symbol and the delay of the demodulator in input samples (the
     /// packet index).

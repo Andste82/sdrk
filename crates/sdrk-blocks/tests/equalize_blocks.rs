@@ -1,5 +1,5 @@
-//! The block of M43 §2: `EqualizeBlock` (the kernel `equalize` through the facade) equal to the
-//! kernel whole and in 20 cut plans of seed 595 (test 6) for every constellation and mode, the
+//! The block `EqualizeBlock` (the kernel `equalize` through the facade) equal to the
+//! kernel whole and in 20 cut plans of seed 595 for every constellation and mode, the
 //! final state, the timing (ratio 1, delay `(taps - 1) / 2` symbols), the exact storage (also
 //! of `psk_demod` with `equalizer_taps` and `equalizer_feedback_taps`), the runtime parameters
 //! `mu_cma` and `mu_dd` (applied from the next symbol), the build parameters (`feedback_taps`,
@@ -30,7 +30,7 @@ use sdrk_testkit::Pcg32;
 
 type A<'a> = ArenaStorage<'a>;
 
-/// Seed of the chunk plans and the random signals of M43 (test 6).
+/// Seed of the chunk plans and the random signals.
 const SEED: u64 = 595;
 
 const H: f32 = core::f32::consts::FRAC_1_SQRT_2;

@@ -14,11 +14,11 @@ inputs:
 nodes:
   # Automatic gain control to the unit average power that qam_demod expects (reference -3 dB:
   # the AGC settles the amplitude of the samples, and the pulse-shaped 16-QAM signal at
-  # amplitude 1 has an average power of about 1.9; M44.3, D2423) with equal attack and release
+  # amplitude 1 has an average power of about 1.9) with equal attack and release
   # time constants of 20 ms (500 symbols): the amplitude of 16-QAM changes from symbol to
   # symbol, and an AGC that followed it (the default attack of 5 ms against a release of
   # 200 ms pulls the level down on every outer point) would distort the constellation; 100 ms
-  # as in qam256_receiver lost 16 packets of the flow test in one burst (D2426). The equalizer
+  # as in qam256_receiver lost 16 packets of the flow test in one burst. The equalizer
   # of the demodulator sets the exact scale.
   agc:
     kind: agc
@@ -27,13 +27,13 @@ nodes:
       reference_db: -3
       release_s: 0.02
   # Demodulator, descrambler and decoder in one block (qam_frame_decode = qam_demod ->
-  # bit_descramble -> frame_decode, M44.1, the descrambler since M44.2). Demodulator:
+  # bit_descramble -> frame_decode). Demodulator:
   # root-raised-cosine matched filter (roll-off 0.35, span 10, as the transmitter), Gardner
   # symbol timing, the frequency acquisition (a fourth-power estimate of
   # the carrier offset, up to +-0.125 cycles per symbol = +-3.1 kHz at 25 kBd), the blind
   # equalizer (1000 CMA symbols, then decision-directed with mu_dd 0.005 and a narrow phase
   # tracker) and the decision-directed carrier loop of 16-QAM with the default carrier_bw
-  # 0.0025 (D1618, D1622): the acquisition hands the offset to the loops, so they need no wide
+  # 0.0025 (B-qam_demod-10, B-qam_demod-12): the acquisition hands the offset to the loops, so they need no wide
   # bandwidth for a carrier 1 kHz off. The values that differ from the defaults:
   # - equalizer_taps 15 (default 11): the multipath of the test channel reaches 2.7 symbols.
   # - sync_bw 0.002 (default 0.005 for 16-QAM): less timing jitter on 16-QAM.

@@ -1,7 +1,7 @@
-//! M44.1 §7: the composites `qam_frame_encode` and `qam_frame_decode` and the frame watch.
+//! The composites `qam_frame_encode` and `qam_frame_decode` and the frame watch.
 //!
 //! - `qam_frame_encode` equals the pair `frame_encode` -> `qam_mod` bit for bit with `scrambler`
-//!   `none`, and the chain `frame_encode` -> `bit_scramble` -> `qam_mod` with the scrambler (M44.2),
+//!   `none`, and the chain `frame_encode` -> `bit_scramble` -> `qam_mod` with the scrambler,
 //!   whole and in 20 cut plans of packets, idle calls and output room (seed 851), for 16-QAM and
 //!   64-QAM (and 256-QAM with the scrambler), every `idle` and both whitenings.
 //! - The flat parameters of both composites through their `ParamMap`, read-only at run time.
@@ -287,7 +287,7 @@ fn the_flat_parameters_go_through_the_param_maps() {
         cfg.set(name, value).unwrap();
         assert_eq!(cfg.get(name).unwrap(), value, "{name}");
     }
-    // since M44.1.1 the frame watch is stage 2 of the map (D1805)
+    // the frame watch is stage 2 of the map
     assert_eq!(
         QAM_FRAME_DECODE_PARAMS.path("frame_timeout"),
         Some("2.frame_timeout")
@@ -304,8 +304,8 @@ fn the_flat_parameters_go_through_the_param_maps() {
         cfg.set("frame_timeout", ParamValue::I64(-1)),
         Err(Error::OutOfRange { .. })
     ));
-    // `constellation` reaches the demodulator and the decoder (M44.1.1, D1824) and the
-    // descrambler (M44.2, D1531)
+    // `constellation` reaches the demodulator and the decoder (B-frame_decode-6) and the
+    // descrambler (B-qam_frame_decode-6)
     assert_eq!(
         QAM_FRAME_DECODE_PARAMS
             .paths("constellation")
@@ -390,9 +390,9 @@ fn c_of(order: u32) -> SymbolMapConstellation {
     }
 }
 
-/// D1537 (review of M44.2): the default `frame_timeout` is four checks of the demodulator of the
+/// B-qam_frame_decode-8: the default `frame_timeout` is four checks of the demodulator of the
 /// constellation (`qam_frame_timeout`), derived in the block; a set value wins, and the
-/// configuration of the block keeps the default unset. The same for `sync_bw` (D1527) and the
+/// configuration of the block keeps the default unset. The same for `sync_bw` (B-qam_demod-36) and the
 /// polynomial, the one field of the descrambler stage (its constellation is the demodulator's).
 #[test]
 fn frame_timeout_and_sync_bw_follow_the_constellation() {

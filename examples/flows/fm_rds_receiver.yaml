@@ -7,7 +7,7 @@ description: "Receive one FM broadcast station in stereo with its RDS groups: 48
 settings:
   precision: f32
   max_chunk: 4096
-# Signed 16-bit IQ at 480 kHz with the station at 0 Hz (the RDS reference signal of M41). For
+# Signed 16-bit IQ at 480 kHz with the station at 0 Hz (the RDS reference signal). For
 # a recording at another rate or format, change the input and the decimation of the tuner so
 # that the tuner output stays at 240 kHz or more (rds_demod needs at least 128 kHz).
 inputs:

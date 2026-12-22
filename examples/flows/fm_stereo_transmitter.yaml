@@ -44,7 +44,7 @@ nodes:
   # fm_transmitter, the limiter runs after the resampler, at 192 kHz: a limiter at 48 kHz bounds
   # only the 48 kHz samples, and the resampler would rebuild the peaks between them and ring
   # when the gain drops (a full-scale 15 kHz burst reached 1.11 times full scale, 83 kHz
-  # deviation); here the multiplex stays within 0.99 (D487). The limit can be changed while the
+  # deviation); here the multiplex stays within 0.99. The limit can be changed while the
   # flow runs (set_param); hold_s 0.02 and release_s 0.2 are the defaults.
   pre:
     kind: preemph_limit

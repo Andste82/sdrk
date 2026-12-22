@@ -225,7 +225,7 @@ impl Collect {
     }
 }
 
-/// The block synchronization of §3 of M41.
+/// The block synchronization, private to the block (B-rds_decode-1).
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Decoder {
     emit_bad: bool,

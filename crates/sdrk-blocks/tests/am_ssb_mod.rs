@@ -1,4 +1,4 @@
-//! Blocks `am_mod` and `ssb_mod` (M35): exact arena, rate and timing, validation, runtime
+//! Blocks `am_mod` and `ssb_mod`: exact arena, rate and timing, validation, runtime
 //! parameters, the golden cases `blocks/ssb_mod_*` whole and in 20 chunk plans (seed 483) and
 //! the phase-continuous sideband switch (seed 484).
 #![allow(
@@ -38,7 +38,7 @@ type A<'a> = ArenaStorage<'a>;
 
 const FS: u64 = 48_000;
 
-/// Seed of the chunk plans of the golden tests (seed table of docs/milestones/README.md).
+/// Seed of the chunk plans of the golden tests.
 const CHUNK_SEED: u64 = 483;
 
 /// Seed of the sideband-switch test.

@@ -148,14 +148,14 @@ docs/blocks.md:185	block	docs/blocks/qam_demod.md	`QAM_DEMOD_PARAMS`	its paramet
 docs/blocks.md:185	block	docs/blocks/qam_frame_encode.md	`QAM_FRAME_ENCODE_PARAMS`	its parameter map: the stages and the parameters they reach; line 197
 docs/blocks.md:185	block	docs/blocks/qam_frame_decode.md	`QAM_FRAME_DECODE_PARAMS`	its parameter map: the stages and the parameters they reach; line 197
 docs/blocks.md:199	crate	crates/sdrk-blocks/README.md	Storage of compositions	
-docs/blocks.md:208	block	docs/blocks/fm_stereo_demod.md	The stereo decoder of `fm_stereo_demod`	
+docs/blocks.md:208	superseded	examples/flows/fm_stereo_receiver_primitives.yaml	The kind fm_stereo_demod does the same inside one block	the illustration of the decoder as a chain of primitive blocks: the flow builds it and a test compares it with the block bit for bit
 docs/blocks.md:232	crate	crates/sdrk-blocks/README.md	bit for bit independent of the piece size	the generic part: the piece invariance, the tap design and quantization; one row per block for its part
 docs/blocks.md:232	block	docs/blocks/ddc.md	Nco::new(-frequency_hz, fs)	the kernels it calls in order, the derived parameters, the piece size of its calls; the bullet at line 236
 docs/blocks.md:232	block	docs/blocks/duc.md	Nco::new(frequency_hz, fs_out)	the kernels it calls in order, the derived parameters, the piece size of its calls; the bullet at line 237
 docs/blocks.md:232	block	docs/blocks/fm_demod.md	DeemphasisState::new(deemphasis_us * 1e-6, fs)	the kernels it calls in order, the derived parameters, the piece size of its calls; the bullet at line 238
 docs/blocks.md:232	block	docs/blocks/am_demod.md	r = exp(-2 pi dc_cutoff_hz / fs)	the kernels it calls in order, the derived parameters, the piece size of its calls; the bullet at line 239
 docs/blocks.md:232	block	docs/blocks/ssb_demod.md	c = (low_hz + high_hz) / 2	the kernels it calls in order, the derived parameters, the piece size of its calls; the bullet at line 240
-docs/blocks.md:232	block	docs/blocks/ssb_mod.md	(high_hz - low_hz) / 2	the kernels it calls in order, the derived parameters, the piece size of its calls; the bullet at line 241
+docs/blocks.md:232	block	docs/blocks/ssb_mod.md	every tap is multiplied by 2 before the quantization	the kernels it calls in order, the derived parameters, the piece size of its calls; the bullet at line 241
 docs/blocks.md:232	block	docs/blocks/fm_stereo_demod.md	alpha = 1 - exp(-1 / (fs_audio * deemphasis_us * 1e-6))	the kernels it calls in order, the derived parameters, the piece size of its calls; the bullet at line 242
 docs/blocks.md:232	block	docs/blocks/fsk_mod.md	design::gaussian(bt, sps, span)	the kernels it calls in order, the derived parameters, the piece size of its calls; the bullet at line 243
 docs/blocks.md:232	block	docs/blocks/fsk_demod.md	fs / (2 pi deviation_hz)	the kernels it calls in order, the derived parameters, the piece size of its calls; the bullet at line 244
@@ -193,8 +193,8 @@ docs/blocks.md:766	block	docs/blocks/ssb_demod.md	high_hz + transition_hz / 2 <=
 docs/blocks.md:766	block	docs/blocks/biquad.md	cutoff_hz < fs / 500	the contract: composition, derived parameters, state; the bullet at line 781
 docs/blocks.md:766	block	docs/blocks/halfband_decimate.md	halfband_len(transition_hz, attenuation_db, fs)	the contract: composition, derived parameters, state; the bullet at line 782
 docs/blocks.md:766	block	docs/blocks/real_to_iq.md	attenuation_db - 3	the contract: composition, derived parameters, state; the bullet at line 783
-docs/blocks.md:766	block	docs/blocks/fm_stereo_demod.md	2 * audio_cutoff_hz + audio_cutoff_hz / 4	the contract: composition, derived parameters, state; the bullet at line 784
-docs/blocks.md:766	block	docs/blocks/fm_stereo_mod.md	mpx = main (L + R) / 2 + main (L - R) / 2 sin(2 phi) + pilot sin(phi)	the contract: composition, derived parameters, state; the bullet at line 785
+docs/blocks.md:766	block	docs/blocks/fm_stereo_demod.md	the products of the loop 91 kHz	the contract: composition, derived parameters, state; the bullet at line 784
+docs/blocks.md:766	block	docs/blocks/fm_stereo_mod.md	StereoEncodeState::new(pilot_hz, main as f32, pilot as f32, fs)	the contract: composition, derived parameters, state; the bullet at line 785
 docs/blocks.md:766	block	docs/blocks/quad_demod.md	fs / (2 pi deviation_hz)	the contract: composition, derived parameters, state; the bullet at line 786
 docs/blocks.md:766	block	docs/blocks/deemphasis.md	DeemphasisState::new(tau_us * 1e-6, fs)	the contract: composition, derived parameters, state; the bullet at line 787
 docs/blocks.md:766	block	docs/blocks/rotate.md	Nco::new(frequency_hz, fs)	the contract: composition, derived parameters, state; the bullet at line 788
@@ -210,11 +210,11 @@ docs/blocks.md:766	block	docs/blocks/nco.md	exp(j 2 pi k phase)	the contract: co
 docs/blocks.md:766	block	docs/blocks/noise.md	GaussNoiseState::new(seed, stream, sigma)	the contract: composition, derived parameters, state; the bullet at line 796
 docs/blocks.md:766	block	docs/blocks/scramble.md	sdrk_proto::prbs::Prbs::new(key, seed)	the contract: composition, derived parameters, state; the bullet at line 797
 docs/blocks.md:766	block	docs/blocks/correlate.md	CorrelateBlock::with_reference(&reference, fft_size, storage)	the contract: composition, derived parameters, state; the bullet at line 798
-docs/blocks.md:766	block	docs/blocks/stereo_pll.md	StereoPllBlock<T>	the contract: composition, derived parameters, state; the bullet at line 799
-docs/blocks.md:766	block	docs/blocks/stereo_matrix.md	StereoMatrixBlock<T>	the contract: composition, derived parameters, state; the bullet at line 800
+docs/blocks.md:766	block	docs/blocks/stereo_pll.md	equals the loop inside `fm_stereo_demod` bit for bit	the contract: composition, derived parameters, state; the bullet at line 799
+docs/blocks.md:766	superseded	crates/sdrk-blocks/src/blocks/stereo_matrix.rs	L = S + 2 D, R = S - 2 D	the block wraps the kernel without a contract point of its own; its description states it, no block file
 docs/blocks.md:766	block	docs/blocks/noise_blank.md	NoiseBlankState::new(threshold_db, tau_s, hold_s, history, fs)	the contract: composition, derived parameters, state; the bullet at line 801
 docs/blocks.md:766	block	docs/blocks/auto_notch.md	AutoNotchState::new(weights, history, delay, mu as f32)	the contract: composition, derived parameters, state; the bullet at line 802
-docs/blocks.md:766	block	docs/blocks/am_mod.md	out = (carrier (1 + depth x), 0)	the contract: composition, derived parameters, state; the bullet at line 803
+docs/blocks.md:766	block	docs/blocks/am_mod.md	go to the kernel as `f32` on every call	the contract: composition, derived parameters, state; the bullet at line 803
 docs/blocks.md:766	block	docs/blocks/ssb_mod.md	high_hz + transition_hz / 2 <= fs / 2	the contract: composition, derived parameters, state; the bullet at line 804
 docs/blocks.md:766	block	docs/blocks/frame_encode.md	8 (preamble_bytes + 260)	the contract: composition, derived parameters, state; the bullets at line 805, 816
 docs/blocks.md:766	block	docs/blocks/frame_decode.md	Packets { max_per_input: 1/56 }	the contract: composition, derived parameters, state; the bullets at line 806, 817
@@ -4884,9 +4884,9 @@ docs/pipeline.md:192	crate	crates/sdrk-pipeline/src/validate.rs	the diagnostic c
 docs/pipeline.md:224	crate	crates/sdrk-pipeline/src/registry.rs	validates first and returns the report as the error	details to the rustdoc of the types
 docs/pipeline.md:236	crate	crates/sdrk-pipeline/src/registry.rs	the default limits	details to the rustdoc of the types
 docs/pipeline.md:247	crate	crates/sdrk-pipeline/README.md	A stereo audio stream is a stream of the complex sample type of the precision	the generic part (lines 249 to 254); the kinds that make or take stereo audio to their block files
-docs/pipeline.md:247	block	docs/blocks/fm_stereo_demod.md	produces such a stream from a complex FM signal	its pipeline kind on stereo audio; line 256
-docs/pipeline.md:247	block	docs/blocks/preemph_limit.md	`preemph_limit` takes a `c32` stereo stream (one gain for both channels)	its pipeline kind on stereo audio; line 256
-docs/pipeline.md:247	block	docs/blocks/fm_stereo_mod.md	turns it into the real multiplex signal for `fm_mod`	its pipeline kind on stereo audio; line 256
+docs/pipeline.md:247	block	docs/blocks/fm_stereo_demod.md	The input rate is at least 120 kHz	its pipeline kind on stereo audio; line 256
+docs/pipeline.md:247	block	docs/blocks/preemph_limit.md	one envelope and one gain for both channels	its pipeline kind on stereo audio; line 256
+docs/pipeline.md:247	block	docs/blocks/fm_stereo_mod.md	turns the stereo audio into the real multiplex for `fm_mod`	its pipeline kind on stereo audio; line 256
 docs/pipeline.md:258	crate	crates/sdrk-pipeline/README.md	their factories name the kernels they call	the generic part: a composite kind names the kernels it calls; one row per kind for its part
 docs/pipeline.md:258	block	docs/blocks/symbol_sync.md	its output stream has the nominal rate `symbol_rate_hz`	its pipeline kind: ports, rates, timing, parameters; line 260
 docs/pipeline.md:258	block	docs/blocks/fsk_mod.md	samples_per_symbol / bits_per_symbol	its pipeline kind: ports, rates, timing, parameters; line 262
@@ -4906,15 +4906,15 @@ docs/pipeline.md:258	block	docs/blocks/qam_acquire.md	`qam_acquire` estimates th
 docs/pipeline.md:258	block	docs/blocks/bit_scramble.md	`bit_scramble` and `bit_descramble` take `f32` soft bits and	its pipeline kind: ports, rates, timing, parameters; line 271
 docs/pipeline.md:258	block	docs/blocks/bit_descramble.md	`bit_descramble` take `f32` soft bits and give `f32` soft	its pipeline kind: ports, rates, timing, parameters; line 271
 docs/pipeline.md:258	block	docs/blocks/snr_estimate.md	`snr_estimate` takes `c32` symbols	its pipeline kind: ports, rates, timing, parameters; line 273
-docs/pipeline.md:258	block	docs/blocks/rds_demod.md	`rds_demod` turns the real `f32` multiplex of `quad_demod`	its pipeline kind: ports, rates, timing, parameters; line 275
-docs/pipeline.md:258	block	docs/blocks/rds_decode.md	`rds_decode` is a packet decoder like `frame_decode`	its pipeline kind: ports, rates, timing, parameters; line 275
+docs/pipeline.md:258	block	docs/blocks/rds_demod.md	exact nominal ratio `1187.5 / rate_in`	its pipeline kind: ports, rates, timing, parameters; line 275
+docs/pipeline.md:258	block	docs/blocks/rds_decode.md	is a packet decoder like `frame_decode`	its pipeline kind: ports, rates, timing, parameters; line 275
 docs/pipeline.md:258	block	docs/blocks/hdlc_encode.md	`hdlc_encode` and `hdlc_decode` call no kernel	its pipeline kind: ports, rates, timing, parameters; line 277
 docs/pipeline.md:258	block	docs/blocks/hdlc_decode.md	`hdlc_decode` call no kernel	its pipeline kind: ports, rates, timing, parameters; line 277
 docs/pipeline.md:258	block	docs/blocks/ook_mod.md	`ook_mod` names `fir_interpolate_real` and `interleave`	its pipeline kind: ports, rates, timing, parameters; line 277
 docs/pipeline.md:258	block	docs/blocks/ook_demod.md	`ook_demod` names `mag`, `resample_real` and `symbol_sync`	its pipeline kind: ports, rates, timing, parameters; line 277
 docs/pipeline.md:258	block	docs/blocks/adsb_decode.md	`adsb_decode` takes `c32` at exactly 2 MHz	its pipeline kind: ports, rates, timing, parameters; line 277
-docs/pipeline.md:258	block	docs/blocks/rds_encode.md	`rds_encode` is a clocked encoder	its pipeline kind: ports, rates, timing, parameters; line 278
-docs/pipeline.md:258	block	docs/blocks/fm_stereo_rds_mod.md	`fm_stereo_rds_mod` takes the stereo audio	its pipeline kind: ports, rates, timing, parameters; line 278
+docs/pipeline.md:258	block	docs/blocks/rds_encode.md	is a clocked encoder (a `ClockedNode`)	its pipeline kind: ports, rates, timing, parameters; line 278
+docs/pipeline.md:258	block	docs/blocks/fm_stereo_rds_mod.md	from the same clock domain	its pipeline kind: ports, rates, timing, parameters; line 278
 docs/pipeline.md:258	block	docs/blocks/morse_encode.md	`morse_encode` and `morse_decode` call no kernel	its pipeline kind: ports, rates, timing, parameters; line 280
 docs/pipeline.md:258	block	docs/blocks/morse_decode.md	rate / (6 * glitch)	its pipeline kind: ports, rates, timing, parameters; line 280
 docs/pipeline.md:258	block	docs/blocks/channelize.md	`channelize` takes `c32` only	its pipeline kind: ports, rates, timing, parameters; line 282

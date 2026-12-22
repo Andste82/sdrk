@@ -399,7 +399,7 @@ where
                 let sb =
                     SsbSideband::from_index(value.as_choice()?).ok_or(Error::WrongParamType)?;
                 let s = sb.sign();
-                // Both oscillators change sign (decision D431); their phases continue.
+                // Both oscillators change sign (B-ssb_mod-1); their phases continue.
                 self.nco_in
                     .set_frequency(-s * self.centre_hz, self.rate_in)?;
                 self.nco_out

@@ -36,7 +36,7 @@ const SUBCARRIER_HZ: f64 = 57_000.0;
 const DECIMATION_HZ: u128 = 19_000;
 /// The chip rate of the biphase signal (twice the bit rate 1187.5 bit/s) in Hz.
 const CHIP_RATE_HZ: f64 = 2375.0;
-/// The channel filter of §2 of M41: cutoff, transition, stop-band attenuation.
+/// The channel filter: cutoff, transition, stop-band attenuation.
 const FILTER: DesignSpec = DesignSpec {
     cutoff_hz: 2400.0,
     transition_hz: 1500.0,
@@ -44,7 +44,7 @@ const FILTER: DesignSpec = DesignSpec {
 };
 /// DC gain of the channel filter: the multiplex `0.04 b sin(3 phi)` of a 4 % subcarrier gives
 /// the complex baseband `0.02 b` after the mixer, so the chips of the nominal level reach
-/// about 1, the level the loops of `symbol_sync` and `costas` are designed for (D670).
+/// about 1, the level the loops of `symbol_sync` and `costas` are designed for (B-rds_demod-2).
 const FILTER_GAIN: f64 = 50.0;
 /// The largest deviation of the chip clock the timing loop follows.
 const SYNC_MAX_DEVIATION: f64 = 0.005;
@@ -52,7 +52,7 @@ const SYNC_MAX_DEVIATION: f64 = 0.005;
 const PAIRING_RATE: f32 = 1.0 / 32.0;
 /// The other pairing is taken when its average exceeds the current one by this factor.
 const PAIRING_HYSTERESIS: f32 = 1.2;
-/// Default loop bandwidth of the timing and the carrier loop (§2 of M41).
+/// Default loop bandwidth of the timing and the carrier loop.
 const DEFAULT_BW: f64 = 0.01;
 
 /// Description of the `rds_demod` block.
@@ -263,7 +263,7 @@ struct Pairing {
     level: f32,
 }
 
-/// The biphase and differential decoder of §2 of M41 (steps 5 and 6) at the chip rate.
+/// The biphase and differential decoder at the chip rate (B-rds_demod-1, B-rds_demod-3).
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 struct Biphase {
     /// The real part of the previous chip.

@@ -1,4 +1,4 @@
-//! The blocks `bit_scramble` and `bit_descramble` (M44.2, the maintainer's decision on I44.2-6):
+//! The blocks `bit_scramble` and `bit_descramble` (B-bit_scramble-1, B-bit_descramble-1):
 //! the self-synchronizing scrambler of a soft-bit stream and its descrambler, for every
 //! polynomial and constellation.
 //!
@@ -16,7 +16,7 @@
 //! - Quarter turns (seed 883, stream 1): for every square constellation, a rotation of the scrambled
 //!   symbols by 90 degrees (Gray code per axis, `sdrk_proto::frame::rotate_group`) descrambles to
 //!   the same rotation of the plain symbols, after the register has filled.
-//! - Construction (review of M44.2, D1536): both blocks build in an arena of exactly
+//! - Construction: both blocks build in an arena of exactly
 //!   `storage_bytes` for every polynomial and constellation (and fail with one byte less), and
 //!   the public types are `Send` and `Sync` (R069).
 //! - The model: the output equals a one-bit-at-a-time model of the register (soft bits: the sign

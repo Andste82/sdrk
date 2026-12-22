@@ -1,5 +1,5 @@
 //! `band_pulse_detect`: the pulse trains of every short-range transmission in a band, from the
-//! lanes of a channelizer (M45.1 §3). Per lane: the magnitude (kernel `mag`, one call over all
+//! lanes of a channelizer. Per lane: the magnitude (kernel `mag`, one call over all
 //! lanes of a piece), a first-order low-pass of the envelope, and a pulse detector after the
 //! method of `rtl_433`'s `pulse_detect_package` (implemented from its description, clean room):
 //! noise and signal level tracking, a threshold midway with hysteresis, a lead-in, glitch
@@ -26,7 +26,7 @@ use crate::error::{Error, Result};
 use crate::ports::{Lanes, LanesRef, Packets};
 use crate::storage::{Plan, Storage};
 
-/// The smallest step rate of the input in Hz (`rate_unsupported` below; spec §3).
+/// The smallest step rate of the input in Hz (`rate_unsupported` below).
 pub const BAND_PULSE_MIN_RATE_HZ: f64 = 100_000.0;
 
 /// Time steps per call of the magnitude kernel at most (the size of the envelope buffer is
@@ -34,13 +34,13 @@ pub const BAND_PULSE_MIN_RATE_HZ: f64 = 100_000.0;
 pub const BAND_PULSE_CHUNK: usize = 64;
 
 /// Steps of the lead-in of a burst: after a lane triggers, the envelope of this many steps
-/// sets the signal level before the first pulse is measured (D957). With `min_pulse_us`
+/// sets the signal level before the first pulse is measured (B-band_pulse_detect-2). With `min_pulse_us`
 /// shorter than 5 steps the lead-in is `4 min_steps - 1` steps, so that its replay finishes at
-/// most one FSK frame and one OOK train (D971).
+/// most one FSK frame and one OOK train (B-band_pulse_detect-10).
 pub const BAND_PULSE_LEAD: usize = 16;
 
 /// Steps after construction or reset in which every lane only learns its noise level (a
-/// running mean) and no burst starts (D957).
+/// running mean) and no burst starts (B-band_pulse_detect-2).
 pub const BAND_PULSE_WARMUP: u64 = 1024;
 
 /// The most lanes of the input.
@@ -49,18 +49,18 @@ pub const BAND_PULSE_MAX_LANES: usize = 1024;
 /// Largest `max_pulses`.
 const MAX_PULSES: usize = 65_536;
 
-/// Cutoff of the envelope low-pass as a fraction of the step rate (D956).
+/// Cutoff of the envelope low-pass as a fraction of the step rate (B-band_pulse_detect-1).
 const ENV_CUTOFF: f64 = 1.0 / 8.0;
 
-/// Step of the noise level per idle sample (`rtl_433`'s rate, spec §3).
+/// Step of the noise level per idle sample (`rtl_433`'s rate).
 const NOISE_RATIO: f32 = 1.0 / 1024.0;
 
-/// Step of the signal level per pulse sample (spec §3).
+/// Step of the signal level per pulse sample (B-band_pulse_detect-1).
 const HIGH_RATIO: f32 = 1.0 / 64.0;
 
 /// Half width of the hysteresis as a fraction of the threshold: a pulse starts above
 /// `t (1 + 1/8)` and ends below `t (1 - 1/8)`, `t` midway between the noise and the signal
-/// level (D956).
+/// level (B-band_pulse_detect-1).
 const HYSTERESIS: f32 = 1.0 / 8.0;
 
 /// The noise level never falls below this envelope (-140 dBFS).
@@ -72,30 +72,30 @@ const LEVEL_LIMIT: f32 = 1e18;
 /// The smallest envelope that is not flushed to 0 (R077).
 const FLUSH: f32 = 1e-30;
 
-/// A pulse longer than this (seconds) is a carrier, not a pulse (D958).
+/// A pulse longer than this (seconds) is a carrier, not a pulse (B-band_pulse_detect-3).
 const LONG_PULSE_S: f64 = 0.1;
 
 /// The first frequency transition of an FSK frame: the instantaneous frequency leaves the
-/// mean of the first run by more than this many cycles per step (D959).
+/// mean of the first run by more than this many cycles per step (B-band_pulse_detect-4).
 const FSK_DELTA_CYCLES: f32 = 0.03;
 
 /// The two tracked FSK levels of an FSK frame are at least this many cycles per step apart
-/// (D959).
+/// (B-band_pulse_detect-4).
 const FSK_SPLIT_CYCLES: f32 = 0.06;
 
-/// Step of the two FSK levels per sample (D959).
+/// Step of the two FSK levels per sample (B-band_pulse_detect-4).
 const FSK_RATIO: f32 = 1.0 / 16.0;
 
 /// Half width of the hysteresis of the FSK slicer as a fraction of the distance of the two
 /// levels: the same 1/16 of the swing as the envelope threshold, so both edges of a frequency
-/// run are delayed by the low-pass as much as the edges of the envelope (D959).
+/// run are delayed by the low-pass as much as the edges of the envelope (B-band_pulse_detect-4).
 const FSK_HYSTERESIS: f32 = 1.0 / 16.0;
 
-/// Fewest frequency runs of an FSK frame in `auto` (D959).
+/// Fewest frequency runs of an FSK frame in `auto` (B-band_pulse_detect-4).
 const FSK_MIN_RUNS: u32 = 4;
 
 /// The envelope edge (midpoint) replaces the presence edge of an FSK frame when it is at most
-/// this many steps inside the frame (D959).
+/// this many steps inside the frame (B-band_pulse_detect-4).
 const EDGE_WINDOW: f64 = 4.0;
 
 /// The most samples a frequency run needs to count (and the length of the candidate buffer
@@ -103,44 +103,44 @@ const EDGE_WINDOW: f64 = 4.0;
 const FSK_CAND: usize = 8;
 
 /// Raw magnitudes kept per busy lane for the second stage of the envelope edges (a power of 2,
-/// at least `BAND_PULSE_LEAD + HIST`; D1023). An edge is refined at most `RING - REFINE_BACK`
+/// at least `BAND_PULSE_LEAD + HIST`; B-band_pulse_detect-14). An edge is refined at most `RING - REFINE_BACK`
 /// samples after its envelope crossing, so the window still holds the samples before it
-/// (D1031).
+/// (B-band_pulse_detect-19).
 const RING: usize = 32;
 
 /// Steps of raw magnitudes before the current one that the block keeps for every lane (the
 /// rows before a piece in the magnitude buffer), so a lane that triggers knows the samples
-/// before its lead-in (D1023).
+/// before its lead-in (B-band_pulse_detect-14).
 const HIST: usize = 8;
 
 /// The level of the second stage of an edge is the magnitude of half the signal amplitude
 /// over the noise: `sqrt(high^2 / 4 + (3/4) (4/pi) noise^2)`, with `high^2` the power of the
 /// plateau (signal and noise) and `(4/pi) noise^2` the noise power (`noise` is the mean
 /// magnitude of the noise, Rayleigh); so the midpoint of a pulse edge is not biased towards
-/// the plateau at low levels (D1023).
+/// the plateau at low levels (B-band_pulse_detect-14).
 const NOISE_POWER: f32 = 0.75 * 4.0 / core::f32::consts::PI;
 
-/// Samples before the envelope crossing of an edge in which the raw edge is searched (D1023).
+/// Samples before the envelope crossing of an edge in which the raw edge is searched (B-band_pulse_detect-14).
 const REFINE_BACK: u64 = 6;
 
-/// The length of a block of the wideband rule in seconds (D1029): every block of this many
+/// The length of a block of the wideband rule in seconds (B-band_pulse_detect-18): every block of this many
 /// steps (at least `WIDE_MIN_BLOCK`) is classified as wideband or not when it ends.
 const WIDE_BLOCK_S: f64 = 100e-6;
 const WIDE_MIN_BLOCK: u32 = 8;
 
 /// A lane is active in a block when its envelope is above the trigger level (`min_snr_db`
-/// above its noise) in at least this share of the steps of the block (D1029).
+/// above its noise) in at least this share of the steps of the block (B-band_pulse_detect-18).
 const WIDE_ACTIVE_SHARE: u32 = 4;
 
-/// The fewest lanes for wideband events (D1029, D1031): with fewer lanes the rule is off.
+/// The fewest lanes for wideband events (B-band_pulse_detect-18, B-band_pulse_detect-19): with fewer lanes the rule is off.
 /// While all 8 or more lanes can hear a block, a wideband block needs at least 7 active lanes,
 /// more than two narrowband transmissions (at most 3 lanes each) can lift, so two
-/// transmissions two spacings apart are never one wideband event (spec §3).
+/// transmissions two spacings apart are never one wideband event (B-band_pulse_detect-19).
 const WIDE_MIN_WIDTH: usize = 8;
 
-/// The fewest lanes that must be active in, and able to hear, a wideband block (D1029): lanes
+/// The fewest lanes that must be active in, and able to hear, a wideband block (B-band_pulse_detect-18): lanes
 /// that learned a carrier as their noise cannot hear, so fewer than `WIDE_MIN_WIDTH` may decide
-/// (the margin of spec §3 is then smaller, accepted by D3166, I45.1-8).
+/// (the margin is then smaller, accepted by B-band_pulse_detect-22).
 const WIDE_MIN_HEAR: usize = 4;
 
 /// The names of the `modulation` choice, in index order.
@@ -372,7 +372,7 @@ pub struct BandPulseDetectConfig {
     /// Most pairs of a train.
     pub max_pulses: usize,
     /// RF centre of the band in Hz: metadata of the flow, it does not change the packets (a tool
-    /// reads it from the flow and passes it to `pulses::write_json`, D976).
+    /// reads it from the flow and passes it to `pulses::write_json`, B-band_pulse_detect-12).
     pub center_hz: f64,
 }
 
@@ -510,17 +510,17 @@ struct Params {
     /// The trigger factor `10^(min_snr_db / 20)` (runtime; a lane copies it when it
     /// triggers).
     factor: f32,
-    /// Steps of the lead-in: `BAND_PULSE_LEAD`, at most `4 min_steps - 1` (D971).
+    /// Steps of the lead-in: `BAND_PULSE_LEAD`, at most `4 min_steps - 1` (B-band_pulse_detect-10).
     lead_len: u32,
     /// The run length at which an edge is refined: `min_steps`, at most `RING - REFINE_BACK`
-    /// (D1023, D1031).
+    /// (B-band_pulse_detect-14, B-band_pulse_detect-19).
     refine_at: u32,
     /// Steps of a block of the wideband rule (100 us, at most half of `pre_timeout`, at least
-    /// `WIDE_MIN_BLOCK`), and the active steps that make a lane active in it (D1029, D1031).
+    /// `WIDE_MIN_BLOCK`), and the active steps that make a lane active in it (B-band_pulse_detect-18, B-band_pulse_detect-19).
     wide_block: u32,
     wide_active: u32,
     /// The longest distance of two wideband blocks of one event: 100 us, at least a block
-    /// (D1031).
+    /// (B-band_pulse_detect-19).
     wide_join: u32,
 }
 
@@ -533,7 +533,7 @@ impl Params {
         let pre = steps(config.gap_ratio * f64::from(min_steps)).min(gap_steps);
         let fsk_min = (min_steps / 2).clamp(2, FSK_CAND as u32);
         // A block closes at most half of the shortest burst timeout after it starts, so a
-        // fragment of a wideband burst is decided after a wideband block of it (D1031).
+        // fragment of a wideband burst is decided after a wideband block of it (B-band_pulse_detect-19).
         let wide_block = steps(WIDE_BLOCK_S * fs).min(pre / 2).max(WIDE_MIN_BLOCK);
         let tau = core::f64::consts::TAU;
         Ok(Self {
@@ -559,7 +559,7 @@ impl Params {
     }
 }
 
-/// The steps of the lead-in for the shortest run `min_steps` (D971): a finished FSK frame
+/// The steps of the lead-in for the shortest run `min_steps` (B-band_pulse_detect-10): a finished FSK frame
 /// needs a presence and an absence of `min_steps` each, so two of them (or two OOK trains cut by
 /// them) need `4 min_steps` steps and a lead-in of `4 min_steps - 1` steps finishes at most one
 /// of each kind in its replay; its decision follows the replay.
@@ -611,7 +611,7 @@ struct Lane {
     out: [Out; 2],
     /// The last FSK frame this lane emitted: an OOK train of a neighbour that shows one tone
     /// of it is decided when its burst ends, which may be after the next transmission
-    /// (D1026).
+    /// (B-band_pulse_detect-16).
     frame: Emitted,
     /// Step of the first lead-in sample.
     lead_at: u64,
@@ -631,7 +631,7 @@ struct Lane {
     /// The envelope crossings (first stage) of the current and of the previous run: the
     /// positions of the bursts (the packet index, the spans of the merging) and the FSK frames
     /// keep these, delayed by the low-pass as much as the frequency runs; only the widths come
-    /// from the refined edges (D1023).
+    /// from the refined edges (B-band_pulse_detect-14).
     c_run: f64,
     c_prev: f64,
     /// Times of the start of the current and of the previous presence run.
@@ -641,10 +641,10 @@ struct Lane {
     ft_run: f64,
     ft_prev: f64,
     /// The start of the first committed frequency run of the frame (the origin of the run
-    /// ends kept in the FSK pairs until the frame ends) and the end of the last one (D1025).
+    /// ends kept in the FSK pairs until the frame ends) and the end of the last one (B-band_pulse_detect-15).
     f_origin: f64,
     f_last: f64,
-    /// The time of the last restart of the first level of a frame (D1025).
+    /// The time of the last restart of the first level of a frame (B-band_pulse_detect-15).
     t_early: f64,
     /// The last burst decided in this lane: level, frequency (Hz).
     sum_level: f32,
@@ -658,7 +658,7 @@ struct Lane {
     high: f32,
     e_prev: f32,
     /// The trigger factor of the presence machine, copied when the lane triggered (a runtime
-    /// change of `min_snr_db` applies to the next burst, D972).
+    /// change of `min_snr_db` applies to the next burst, B-band_pulse_detect-11).
     p_factor: f32,
     /// Whether the edge of the current envelope run waits for its refinement.
     ref_pending: u32,
@@ -694,7 +694,7 @@ struct Lane {
     f_prev: f32,
     cand_before: f32,
     /// The mean frequency before the last restart of the first level, and whether there was
-    /// one: a first run too short to set the first level (D1025).
+    /// one: a first run too short to set the first level (B-band_pulse_detect-15).
     f_early: f32,
     early: u32,
     /// 0 before the first transition, 1 after.
@@ -715,7 +715,7 @@ struct Lane {
     /// Frequencies of the candidate samples of the first transition.
     cand_f: [f32; FSK_CAND],
     /// The raw magnitudes of the last `RING` samples of a burst and of the `HIST - 1` before
-    /// its lead-in (`ring[idx % RING]`), for the refinement of the envelope edges (D1023).
+    /// its lead-in (`ring[idx % RING]`), for the refinement of the envelope edges (B-band_pulse_detect-14).
     ring: [f32; RING],
     /// The envelope of the lead-in and its samples (`lead_x[0]` the sample before).
     lead_e: [f32; BAND_PULSE_LEAD],
@@ -762,7 +762,7 @@ fn cross(prev: f32, cur: f32, thr: f32) -> f64 {
 
 /// `atan2(y, x)` to about 1e-5 rad (a minimax polynomial of `atan` on `[0, 1]` after the
 /// octant reduction), for the frequency of every sample of a frame; 0 for `(0, 0)`, NaN for a
-/// NaN input. The frequency resolution the slicer needs is about 1e-2 rad (D959).
+/// NaN input. The frequency resolution the slicer needs is about 1e-2 rad (B-band_pulse_detect-4).
 fn atan2_fast(y: f32, x: f32) -> f32 {
     let (ax, ay) = (x.abs(), y.abs());
     let (mn, mx) = if ax < ay { (ax, ay) } else { (ay, ax) };
@@ -808,14 +808,14 @@ fn whole(r: f64) -> u32 {
 }
 
 /// The width of an envelope run from `a` to `b`: `b - a` rounded, so every width is within
-/// half a step of the measured one (D956).
+/// half a step of the measured one (B-band_pulse_detect-1).
 fn width(a: f64, b: f64) -> u32 {
     whole(b - a)
 }
 
 /// The width of a frequency run from `a` to `b`: the difference of the two rounded times, so
 /// the sum of consecutive widths is the distance of the rounded first and last time and the
-/// transitions do not drift (D959).
+/// transitions do not drift (B-band_pulse_detect-4).
 fn fsk_width(a: f64, b: f64) -> u32 {
     whole(libm::round(b) - libm::round(a))
 }
@@ -823,12 +823,12 @@ fn fsk_width(a: f64, b: f64) -> u32 {
 /// The AGC of the frequency slicer equalises envelopes down to this fraction of the signal
 /// level (12 dB): a tone that the channel filter attenuates up to that much weighs as much as
 /// the other, while the edges of an OOK pulse, far below the signal level, do not outweigh
-/// its plateau (D1025).
+/// its plateau (B-band_pulse_detect-15).
 const AGC_FLOOR: f32 = 0.25;
 
 /// The gain of the AGC of the frequency slicer for the envelope `e`: `1 / e^2` rounded up to
 /// a power of two (`e^2 g` lies in `[1, 2)`; the exponent bits only, no division in the
-/// per-sample path), 0 for an envelope of 0 (D1025).
+/// per-sample path), 0 for an envelope of 0 (B-band_pulse_detect-15).
 fn a_gain(e: f32) -> f32 {
     let q = e * e;
     if q > FLUSH {
@@ -839,14 +839,14 @@ fn a_gain(e: f32) -> f32 {
     }
 }
 
-/// A short first run of a frame (D1025): its mean frequency lies within this fraction of the
+/// A short first run of a frame (B-band_pulse_detect-15): its mean frequency lies within this fraction of the
 /// distance of the two levels from the other level than the run after it, and it lasts at
 /// least `EARLY_MIN` steps (the frequency of the first samples of a frame, while the channel
 /// filter rises, lies anywhere).
 const EARLY_TOL: f32 = 0.3;
 const EARLY_MIN: f64 = 2.0;
 
-/// The resolution of the run ends kept during an FSK frame: `1 / RUN_FIX` steps (D1025).
+/// The resolution of the run ends kept during an FSK frame: `1 / RUN_FIX` steps (B-band_pulse_detect-15).
 const RUN_FIX: f64 = 64.0;
 
 /// A time after the origin of a frame in `1 / RUN_FIX` steps (saturating, at least 0).
@@ -862,18 +862,18 @@ fn run_fix(t: f64) -> u32 {
 }
 
 /// The largest distance of a transition from the grid of the symbol clock of a frame, and of
-/// the length of a run from its whole number of symbols, as fractions of the symbol (D1025;
+/// the length of a run from its whole number of symbols, as fractions of the symbol (B-band_pulse_detect-15;
 /// the slicer delays the two kinds of transition in opposite directions, so a run is off by
 /// up to twice as much as a transition).
 const GRID_TOL: f64 = 0.25;
 const RUN_TOL: f64 = 0.4;
 
-/// The fewest transitions of a frame for its symbol grid (D1025): with fewer, a grid fits
+/// The fewest transitions of a frame for its symbol grid (B-band_pulse_detect-15): with fewer, a grid fits
 /// almost any runs.
 const GRID_MIN: u32 = 5;
 
 /// The runs of one symbol whose lengths are tried as the symbol of the grid, besides their
-/// mean (D1025).
+/// mean (B-band_pulse_detect-15).
 const GRID_CAND: usize = 8;
 
 /// The transitions of a frame whose slots hold the ends of its runs (`fix` steps after the
@@ -953,7 +953,7 @@ fn grid_fit(slots: &[u32], guess: f64) -> Option<(f64, f64, f64)> {
 }
 
 /// Turns the run ends of a finished frame (`slots`, times after the start of its first run,
-/// `fsk_commit`) into widths in whole steps (D1025). The bit clock of a transmitter is steady,
+/// `fsk_commit`) into widths in whole steps (B-band_pulse_detect-15). The bit clock of a transmitter is steady,
 /// so the transitions are fitted with the grid `a + k t` of their symbol clock (least squares;
 /// the guesses of the symbol `t` are the runs between two transitions shorter than 1.5 times
 /// the shortest, the runs of one symbol, and their mean; the grid of the smallest distances
@@ -1224,7 +1224,7 @@ impl Lane {
     /// Commits a frequency run from the time `a` to `b`. Until the frame ends, its slot of the
     /// FSK pairs holds the end of the run (`b`) after the origin of the frame in `1 / RUN_FIX`
     /// steps (an empty slot the end of the run before); `end_frame` turns them into widths
-    /// (D1025).
+    /// (B-band_pulse_detect-15).
     fn fsk_commit(&mut self, p: &Params, pairs: &mut LanePairs<'_>, upper: bool, a: f64, b: f64) {
         if self.fsk_full == 1 || fsk_width(a, b) == 0 {
             return;
@@ -1261,7 +1261,7 @@ impl Lane {
     fn fsk_sample(&mut self, p: &Params, pairs: &mut LanePairs<'_>, d: [f32; 2], e: f32, idx: u64) {
         // The product scaled by the envelope squared (an AGC before the low-pass): a tone that
         // the channel filter attenuates weighs as much as the other one, so the low-passed
-        // frequency leaves the stronger tone as fast as the weaker (D1025).
+        // frequency leaves the stronger tone as fast as the weaker (B-band_pulse_detect-15).
         let g = a_gain(e.max(AGC_FLOOR * self.high));
         let a = p.alpha;
         self.fm[0] = flush_denormal(self.fm[0] + a * (g * d[0] - self.fm[0]));
@@ -1293,7 +1293,7 @@ impl Lane {
                         // Too few samples before the candidates to know the first level (the
                         // start of the pulse): the mean starts over from here. The samples
                         // before may be a short first run: their mean and the time of the
-                        // change are kept for the first transition (D1025).
+                        // change are kept for the first transition (B-band_pulse_detect-15).
                         if self.fsk_cnt > 0 {
                             let first = (idx + 1).saturating_sub(u64::from(self.fsk_cand));
                             let at = self.cand_f.first().copied().unwrap_or(f);
@@ -1370,7 +1370,7 @@ impl Lane {
         self.fsk_phase = 1;
         self.fsk_level = u32::from(!first_upper);
         // A short first run before the last restart at the other level is the first run of
-        // the frame (D1025).
+        // the frame (B-band_pulse_detect-15).
         let rel = (self.f_early - lo) / (hi - lo);
         let other = if first_upper { rel } else { 1.0 - rel };
         if self.early == 1 && other.abs() <= EARLY_TOL && self.t_early - self.ft_run >= EARLY_MIN {
@@ -1664,7 +1664,7 @@ impl Lane {
             self.begin_run(edge(idx, cross(ep, e, thr)), idx, on);
         }
         // The edge of a run is refined when the run is confirmed, so a glitch is not refined,
-        // or earlier for long `min_steps`, while the ring holds the samples before it (D1031).
+        // or earlier for long `min_steps`, while the ring holds the samples before it (B-band_pulse_detect-19).
         if self.ref_pending == 1 && self.run_len >= p.refine_at {
             self.ref_pending = 0;
             self.t_run = self.refine(p, noise, on, idx);
@@ -1737,7 +1737,7 @@ impl Lane {
     }
 
     /// A new envelope run (`on` a pulse) after a confirmed one, its edge (first stage) at `tc`
-    /// detected at sample `idx`; the edge waits for its refinement (D1023).
+    /// detected at sample `idx`; the edge waits for its refinement (B-band_pulse_detect-14).
     #[inline]
     fn begin_run(&mut self, tc: f64, idx: u64, on: bool) {
         self.prev_len = self.run_len;
@@ -1766,7 +1766,7 @@ impl Lane {
         }
     }
 
-    /// The second stage of an envelope edge (D1023): the edge whose envelope crossing (at
+    /// The second stage of an envelope edge (B-band_pulse_detect-14): the edge whose envelope crossing (at
     /// `t_run`, detected at sample `ref_idx`) is delayed by the low-pass is found again in the
     /// raw magnitudes of the ring, from `REFINE_BACK` samples before that sample to the current
     /// one `idx`, at the level `t` of half the signal amplitude over the noise (`NOISE_POWER`):
@@ -1820,7 +1820,7 @@ impl Lane {
 /// Per piece of at most [`BAND_PULSE_CHUNK`] steps the block calls `mag` once over all lanes,
 /// then per step a loop over the lanes (the envelope low-pass, the noise level of the idle
 /// lanes and the trigger, plain Rust over the lanes of a step) and the detector of every lane
-/// that is not idle (see `docs/blocks.md` and the block description). The packets of a burst are written
+/// that is not idle (see B-band_pulse_detect-5 and the block description). The packets of a burst are written
 /// at the step where it is decided; when the output is full the block stops after that step
 /// and writes the rest first in the next call, so the packets do not depend on the chunking.
 /// Timing: `RatioKind::Packets` with at most `M / 16` packets per step (a bound for the
@@ -1864,7 +1864,7 @@ pub struct BandPulseDetectBlock<S: Storage> {
     active: usize,
     /// Per lane: the low-passed envelope, the noise level, the noise step (0 while not idle,
     /// so an idle lane is one with a step above 0), the steps of the current wideband block
-    /// with the envelope above the trigger level (D1029).
+    /// with the envelope above the trigger level (B-band_pulse_detect-18).
     lp: S::Buf<f32>,
     noise: S::Buf<f32>,
     gain: S::Buf<f32>,
@@ -1884,10 +1884,10 @@ pub struct BandPulseDetectBlock<S: Storage> {
     fsk: S::Buf<u32>,
     /// Whether an output record waits for its packets.
     pending: bool,
-    /// Steps of the current block of the wideband rule (D1029).
+    /// Steps of the current block of the wideband rule (B-band_pulse_detect-18).
     blk_n: u32,
     /// The span of the last wideband event (start, end; steps of its wideband blocks) and
-    /// whether a burst of it was emitted (D1029).
+    /// whether a burst of it was emitted (B-band_pulse_detect-18).
     wide: (u64, u64),
     wide_emitted: bool,
 }
@@ -2047,7 +2047,7 @@ impl<S: Storage> BandPulseDetectBlock<S> {
     /// `rad` per step. The lane of channel `-M/2` (from 2 lanes on) is centred on the edge of
     /// the input band, minus and plus half the input rate: a negative rotation there lies
     /// below `-fs/2`, which is the upper end of the band, so its offset is taken there (`M`
-    /// spacings up, D964).
+    /// spacings up, B-band_pulse_detect-8).
     fn offset_hz(&self, k: usize, rad: f32) -> f64 {
         let c = self.channel(k);
         let w = self.width as i64;
@@ -2062,7 +2062,7 @@ impl<S: Storage> BandPulseDetectBlock<S> {
 
     /// The two neighbours of lane `k` (signed channels `c - 1` and `c + 1`). The lane of
     /// channel `-M/2` is centred on the edge of the input band (plus and minus half the input
-    /// rate) and also borders channel `M/2 - 1`, so from 4 lanes on the two wrap (D964).
+    /// rate) and also borders channel `M/2 - 1`, so from 4 lanes on the two wrap (B-band_pulse_detect-8).
     fn neighbours(&self, k: usize) -> [Option<usize>; 2] {
         let c = self.channel(k);
         let w = self.width as i64;
@@ -2089,7 +2089,7 @@ impl<S: Storage> BandPulseDetectBlock<S> {
 
     /// Whether two bursts are one transmission: they overlap by more than half of the shorter
     /// one and their frequencies are less than a spacing apart (modulo the input rate, which
-    /// is `M` spacings: the band wraps at its edge, D964).
+    /// is `M` spacings: the band wraps at its edge, B-band_pulse_detect-8).
     fn same(&self, a: (u64, u64, f64), b: (u64, u64, f64)) -> bool {
         let band = self.width as f64 * self.spacing();
         let mut d = (a.2 - b.2) % band;
@@ -2143,17 +2143,17 @@ impl<S: Storage> BandPulseDetectBlock<S> {
         ]
     }
 
-    /// The end of a block of the wideband rule (D1029): the block is wideband when all lanes
+    /// The end of a block of the wideband rule (B-band_pulse_detect-18): the block is wideband when all lanes
     /// that can hear it but at most `max(1, L / 8)` were active in it (above the trigger level
     /// in at least a quarter of its steps; the rule needs at least 8 lanes, `L` the lanes that
     /// can hear, at least 4 and half of the lanes). A lane cannot hear when it was not active
     /// and its noise level is more than the trigger factor above the mean noise level of the
     /// active lanes (it learned a carrier as its noise). A narrowband transmission lifts one or
     /// two lanes (three for a wide FSK deviation): while `L` is at least 8 a wideband block
-    /// needs 7 active lanes, so two transmissions (spec §3) are never wideband, and with 16
+    /// needs 7 active lanes, so two transmissions are never wideband, and with 16
     /// lanes (14 of 16) four are not; with fewer hearing lanes (carriers in the band) the
-    /// margin is smaller (I45.1-8, D3166). Noise over the band lifts every lane at once (spec test 7).
-    /// Wideband blocks at most 100 us (at least one block) apart form one event (D1029, D1031).
+    /// margin is smaller (B-band_pulse_detect-22). Noise over the band lifts every lane at once.
+    /// Wideband blocks at most 100 us (at least one block) apart form one event (B-band_pulse_detect-18, B-band_pulse_detect-19).
     #[inline(never)]
     fn close_block(&mut self) {
         let n = u64::from(self.blk_n);
@@ -2193,7 +2193,7 @@ impl<S: Storage> BandPulseDetectBlock<S> {
         }
     }
 
-    /// The wideband rule (D1029) for the burst `mine`: `Some(true)` when it is part of the
+    /// The wideband rule (B-band_pulse_detect-18) for the burst `mine`: `Some(true)` when it is part of the
     /// last wideband event and a burst of that event was emitted already (it is dropped),
     /// `Some(false)` when it is the first burst of the event (it is emitted for the event),
     /// `None` when it is no part of an event. A burst is part of the event when more than half
@@ -2225,7 +2225,7 @@ impl<S: Storage> BandPulseDetectBlock<S> {
         let wide = self.wideband((mine.0, mine.1));
         let mut emit = wide != Some(true);
         // The end of the last frame this lane emitted on the same frequency: the part of a
-        // neighbour's train before it belongs to that frame (an earlier copy, D1026).
+        // neighbour's train before it belongs to that frame (an earlier copy, B-band_pulse_detect-16).
         let own = lanes.get(k).map(|l| l.frame).unwrap_or_default();
         let before = if own.valid == 1 && (f64::from(own.freq) - mine.2).abs() < self.spacing() {
             own.end
@@ -2236,7 +2236,7 @@ impl<S: Storage> BandPulseDetectBlock<S> {
             let n = lanes.get(j).ok_or_else(internal)?;
             // An FSK frame that spans the transmission describes it completely, an OOK train
             // in a neighbour only one of its tones: such a frame is not dropped for a train,
-            // and a train is dropped for it (D966). A frame that spans less than half of the
+            // and a train is dropped for it (B-band_pulse_detect-9). A frame that spans less than half of the
             // train (a frequency jump inside a pulse) counts by its level as before.
             let span = |a: u64, b: u64| b.saturating_sub(a);
             let covers = |frame: u64, train: u64| 2 * frame >= train;
@@ -2249,7 +2249,7 @@ impl<S: Storage> BandPulseDetectBlock<S> {
                     emit = false;
                 }
             }
-            // The last frame the neighbour emitted (D1026).
+            // The last frame the neighbour emitted (B-band_pulse_detect-16).
             let e = n.frame;
             if !fsk && e.valid == 1 && self.same(mine, (e.start, e.end, f64::from(e.freq))) {
                 emit = false;
@@ -2385,7 +2385,7 @@ impl<S: Storage> BandPulseDetectBlock<S> {
 
     /// The magnitudes of the `n` steps of `data` into the rows from `HIST` on of `env`, after
     /// the last `HIST` steps before them moved to the front (the history of a lane that
-    /// triggers, D1023; a forward copy, so overlapping rows are fine).
+    /// triggers, B-band_pulse_detect-14; a forward copy, so overlapping rows are fine).
     #[inline(never)]
     fn magnitudes(&mut self, data: &[C32], n: usize) -> Result<()>
     where
@@ -2492,7 +2492,7 @@ impl<S: Storage> BandPulseDetectBlock<S> {
         let idx = self.pos;
         let w = self.width;
         // Row `HIST + i` of the magnitudes is this step, the `HIST` rows before it the steps
-        // before (D1023).
+        // before (B-band_pulse_detect-14).
         let env = self.env.as_ref();
         let m = env.get((HIST + i) * w + k).copied().unwrap_or(0.0);
         let mut pairs = LanePairs {
@@ -2556,7 +2556,7 @@ impl<S: Storage> BandPulseDetectBlock<S> {
 }
 
 /// Copies the raw magnitudes of the `HIST - 1` steps before `idx` of a lane that triggers
-/// into its ring (`at` the index of step `idx` in `env`, `w` the stride of a step; D1023).
+/// into its ring (`at` the index of step `idx` in `env`, `w` the stride of a step; B-band_pulse_detect-14).
 #[inline(never)]
 fn history(lane: &mut Lane, env: &[f32], at: usize, w: usize, idx: u64) {
     for back in 1..HIST {
@@ -2626,7 +2626,7 @@ fn envelope(
         let n = (*nz + g * (e - *nz)).max(NOISE_FLOOR);
         *nz = n;
         // Above the trigger level: an idle lane triggers, and every lane counts the step as
-        // active in the wideband block (D1029).
+        // active in the wideband block (B-band_pulse_detect-18).
         let above = e > n * factor;
         *a += u32::from(above);
         hit |= u32::from(above) & u32::from(g > 0.0);

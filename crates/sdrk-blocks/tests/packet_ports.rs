@@ -1,7 +1,7 @@
-//! Packet ports of M37: `Packets`, `Clocked<S, Packets>`, the timing kinds `Packets` and
+//! Packet ports: `Packets`, `Clocked<S, Packets>`, the timing kinds `Packets` and
 //! `Source`, and the blocks `frame_encode` and `frame_decode` (descriptions, exact storage,
 //! chunk invariance with 20 chunk plans, resumption, idle signals, errors), and the option
-//! `whitening` of M39.
+//! `whitening`.
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
@@ -187,7 +187,7 @@ fn descriptions_name_packet_ports() {
     assert!(m.check(&ParamValue::I64(5)).is_err());
     let b = dec.param("emit_bad").unwrap();
     assert_eq!(b.default_value(), Some(ParamValue::Bool(false)));
-    // M39: `whitening` none / pn9 on both blocks.
+    // `whitening` none / pn9 on both blocks.
     for d in [enc, dec] {
         let w = d.param("whitening").unwrap();
         assert_eq!(w.default_value(), Some(ParamValue::Choice(0)));
@@ -440,7 +440,7 @@ fn pn9_idle_reference(n: usize) -> Vec<f32> {
 
 #[test]
 fn encoder_idle_pn9() {
-    // M44 (I44-5): the bits of PN9 (FF E1 1D 9A ...), most significant bit first, continued
+    // B-frame_encode-5: the bits of PN9 (FF E1 1D 9A ...), most significant bit first, continued
     // across calls of every length, over more than two periods of 4088 bits.
     let cfg = FrameEncodeConfig {
         idle: FrameIdle::Pn9,
@@ -773,7 +773,7 @@ fn whitening_pn9_round_trip_through_the_blocks() {
         })
         .collect();
     assert_eq!(soft, want);
-    // `none` is unchanged: the frames of M37.
+    // `none` is unchanged: the frames without whitening.
     let plain = run_encoder(
         &mut encoder(&FrameEncodeConfig::default()),
         &packets,

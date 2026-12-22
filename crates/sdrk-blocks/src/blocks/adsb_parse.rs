@@ -329,8 +329,7 @@ impl<S: Storage> AdsbParseBlock<S> {
 
     /// Stores the position frame (CPR coordinates `cpr` of the format `odd`) and returns the
     /// latitude and longitude when they can be decoded. Airborne frames decode globally from a
-    /// pair, else locally with the reference; surface frames need the reference in both cases
-    /// (D1433).
+    /// pair, else locally with the reference; surface frames need the reference in both cases.
     fn locate(
         &mut self,
         m: &Message,

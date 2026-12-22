@@ -1,9 +1,9 @@
-//! Extreme inputs of the M39 blocks (test 6): `fsk_mod`, `fsk_demod` and `afc` get a stretch of
+//! Extreme inputs of the FSK blocks (test 6): `fsk_mod`, `fsk_demod` and `afc` get a stretch of
 //! silence, of full-scale values and of NaN and infinities in the middle of a normal signal.
 //! No call may fail or panic, and after the stretch every block works again: `fsk_mod` gives
 //! exactly the deviation of the following bits, `fsk_demod` decodes every following bit after
 //! the loop has locked again, `afc` returns to the offset of the signal and its output is finite.
-//! The random bits come from `Pcg32` with the M39 seed 537.
+//! The random bits come from `Pcg32` with the seed 537.
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
@@ -25,7 +25,7 @@ use sdrk_blocks::{
 use sdrk_kernels::C32;
 use sdrk_testkit::Pcg32;
 
-/// Seed of M39 test 6 (seed table of docs/milestones/README.md).
+/// Seed of test 6 of the FSK blocks.
 const SEED: u64 = 537;
 
 /// The three kinds of extreme input.

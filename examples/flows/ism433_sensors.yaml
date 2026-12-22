@@ -47,7 +47,7 @@ nodes:
   # CRC or checksum and plausible values; copies of the same reading within 2 s are one reading
   # with `repeats` (merge_s). center_hz is the RF centre of the band: freq_MHz in the JSON is
   # the absolute frequency. `decoders` (a bit mask, default all) and `emit_unknown` are build
-  # parameters, see docs/blocks.md.
+  # parameters, see the block description.
   dec:
     kind: sensor_decode
     params:

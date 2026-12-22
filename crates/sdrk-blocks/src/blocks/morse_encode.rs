@@ -16,7 +16,7 @@ use crate::error::{Error, Result};
 use crate::ports::Packets;
 use crate::storage::{Plan, Storage};
 
-/// Fewest output samples per unit (`OutOfRange` of `wpm` below; D900).
+/// Fewest output samples per unit (`OutOfRange` of `wpm` below; B-morse_decode-1).
 const MIN_SAMPLES_PER_UNIT: f64 = 8.0;
 
 /// Largest `rise_ms`.

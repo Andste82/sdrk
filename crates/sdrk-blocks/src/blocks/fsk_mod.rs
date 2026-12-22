@@ -314,7 +314,7 @@ fn pulse_taps(cfg: &FskModConfig, taps: &mut [f32]) -> Result<()> {
     Ok(())
 }
 
-/// FSK modulator: `f32` soft bits in, `C32` out (no Q15 variant, D529).
+/// FSK modulator: `f32` soft bits in, `C32` out (no Q15 variant, K-symbol_sync-1).
 ///
 /// Per piece of at most [`FSK_MOD_CHUNK`] output samples the block maps the bits to levels
 /// (in Rust), calls `fir_interpolate_real` once (the pulse filter, factor

@@ -214,7 +214,7 @@ impl ScrambleConfig {
 /// the same configuration (but `inverse`) agree when both start at the same sample; there is
 /// no key synchronisation.
 ///
-/// The indices are produced word-parallel (M49.1 §4): the key bits come up to 32 at a time from
+/// The indices are produced word-parallel (B-scramble-4): the key bits come up to 32 at a time from
 /// a 64-bit window of the key sequence with one shift and one XOR (the recurrence of the
 /// polynomial stretched by a power of two), and are split into the indices of four samples at a
 /// time with constant shifts; the bits and indices that a call does not use are kept for the
@@ -252,7 +252,7 @@ pub struct ScrambleBlock<T: BlockSample, S: Storage> {
 /// The samples of one index group: the indices are split from the key bits four at a time.
 const GROUP: usize = 4;
 
-/// Word-parallel production of the phase indices of a PRBS key (M49.1 §4).
+/// Word-parallel production of the phase indices of a PRBS key (B-scramble-4).
 ///
 /// The key sequence `s` of `x^n + x^t + 1` satisfies `s[i] = s[i − n] ^ s[i − t]` and therefore
 /// (squaring the polynomial over GF(2)) also `s[i] = s[i − L] ^ s[i − T]` with `L = 2^j n`,

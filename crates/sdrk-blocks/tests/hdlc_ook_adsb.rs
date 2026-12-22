@@ -1,4 +1,4 @@
-//! The blocks of M39.1: `HdlcEncodeBlock` and `HdlcDecodeBlock` (the round trip of frames with
+//! The HDLC, OOK and ADS-B blocks: `HdlcEncodeBlock` and `HdlcDecodeBlock` (the round trip of frames with
 //! stuffing corner cases, NRZI and its polarity, idle flags, `emit_bad`, the packet index,
 //! resumed frames, full outputs), `OokModBlock` (an exact burst, timing, storage),
 //! `OokDemodBlock` (the loop back from `ook_mod` with a carrier offset, the level trackers,
@@ -40,7 +40,7 @@ use sdrk_proto::crc::crc24_adsb;
 use sdrk_proto::hdlc;
 use sdrk_testkit::{ChunkPlan, Pcg32};
 
-/// Seed of M39.1 test 6 (seed table of docs/milestones/README.md).
+/// Seed of test 6 of the HDLC, OOK and ADS-B blocks.
 const SEED: u64 = 546;
 
 type Enc = HdlcEncodeBlock<VecStorage>;
@@ -562,7 +562,7 @@ fn ook_demod_recovers_the_bits_of_ook_mod_with_a_carrier_offset() {
 fn ook_demod_soft_bits_follow_the_threshold_rule() {
     // Without noise and with the loop locked, alternating symbols 0.8 and 0 give the mean
     // levels hi = 0.8 and lo = 0, the threshold lo + OOK_THRESHOLD (hi - lo) = 0.36 and soft
-    // bits of 0.44 and -0.36 times the gain 1 / 0.8: 0.55 and -0.45 (D720, D727).
+    // bits of 0.44 and -0.36 times the gain 1 / 0.8: 0.55 and -0.45 (B-ook_demod-3, B-ook_demod-4).
     let bits: Vec<f32> = (0..2000)
         .map(|k| if k % 2 == 0 { 1.0 } else { -1.0 })
         .collect();
@@ -668,7 +668,7 @@ fn ook_demod_trackers_recover_when_the_off_level_rises_above_the_threshold() {
 /// The timing loop locks within the 32 alternating preamble bits of the test framing of
 /// `frame_encode` at the rates of `ook_receiver` (2000 bit/s, 125 samples per symbol): a burst
 /// after silence at 16 start phases over one symbol, every bit from the sync word on (bit 32
-/// of the burst) is right (D727: with the loop bandwidth 0.01 the last wrong bit is bit 17 at
+/// of the burst) is right (B-ook_demod-4: with the loop bandwidth 0.01 the last wrong bit is bit 17 at
 /// the worst phase; 0.003 leaves 21 wrong bits after the sync word at phase 0).
 #[test]
 #[allow(clippy::print_stderr)]
@@ -877,7 +877,7 @@ fn adsb_drops_a_damaged_frame_and_checks_addresses_in_the_cache() {
     let mut bad = DF17;
     bad[6] ^= 0x04;
     assert!(decode_frames(&[&bad]).is_empty());
-    // Address/parity frames of an address not seen before are dropped (D722).
+    // Address/parity frames of an address not seen before are dropped (B-adsb_decode-4).
     let addr = 0x48_40D6;
     let df4 = with_parity(&[0x20, 0x00, 0x17, 0x30], addr);
     let df11 = with_parity(&[0x5D, 0x48, 0x40, 0xD6], addr);

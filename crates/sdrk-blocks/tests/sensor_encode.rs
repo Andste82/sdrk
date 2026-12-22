@@ -1,4 +1,4 @@
-//! `SensorEncodeBlock` (M46 extension): the block equals the proto path (JSON, encoder, packets)
+//! `SensorEncodeBlock`: the block equals the proto path (JSON, encoder, packets)
 //! on whole buffers and over 20 chunk plans (seed 774), writes a reading whole or not at all,
 //! counts what it cannot send, honours `repeats`, round-trips every device through
 //! `SensorDecodeBlock`, and has the exact arena size.
@@ -26,7 +26,7 @@ use sdrk_proto::PacketFlags;
 use sdrk_proto::pulses::{self, CONTINUED, MAX_PAIRS, Pair};
 use sdrk_proto::sensors::{Reading, TrainSink, encoder_by_model};
 
-/// The seed of the chunk plans (the block and the kind of M46's encoder extension).
+/// The seed of the chunk plans (the block and the kind `sensor_encode`).
 const SEED_CHUNKS: u64 = 774;
 
 /// One reading per model of the registry, as the JSON text of `sensor_decode`.

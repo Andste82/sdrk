@@ -1,5 +1,5 @@
 //! `sensor_decode`: the pulse trains of `band_pulse_detect` to sensor readings as JSON text
-//! packets (M46 §4). The block joins the trains that came in several packets, offers every
+//! packets. The block joins the trains that came in several packets, offers every
 //! train to the enabled device decoders of [`sdrk_proto::sensors`], drops copies of a reading
 //! that were already seen (repeats of the sender, the same burst on two neighbouring channels)
 //! and writes one packet of JSON text per reading.
@@ -23,14 +23,14 @@ use crate::ports::Packets;
 use crate::storage::{Plan, Storage};
 
 /// Pairs of the longest train the block joins; more pairs are dropped and the train is
-/// decoded as far as it goes (D1113).
+/// decoded as far as it goes (B-sensor_decode-1, B-sensor_decode-5).
 pub const SENSOR_TRAIN_PAIRS: usize = 1200;
 
-/// Readings the block remembers for the removal of copies (D1114).
+/// Readings the block remembers for the removal of copies (B-sensor_decode-2).
 pub const SENSOR_SEEN: usize = 32;
 
 /// The time within which the same reading on another channel is the same transmission, in
-/// seconds (D1114).
+/// seconds (B-sensor_decode-2).
 pub const SENSOR_CROSS_CHANNEL_S: f64 = 0.5;
 
 /// The bit mask of all built-in decoders: bit `i` selects the decoder `i` of

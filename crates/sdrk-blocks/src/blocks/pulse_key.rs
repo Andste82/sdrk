@@ -1,8 +1,8 @@
 //! `pulse_key`: pulse train packets to the on-off keying envelope at the rate of a clock
-//! stream (M46 extension, D1124): the keying of a transmitter. The clock (port a) only paces
+//! stream: the keying of a transmitter. The clock (port a) only paces
 //! the block (its rate and its sample count matter, as with `rds_encode`), the trains of
 //! `sensor_encode` arrive at port b, the output is the envelope for `ook_mod` (mode `ook`) or
-//! the soft bits for `fsk_mod` (mode `fsk`, D1146).
+//! the soft bits for `fsk_mod` (mode `fsk`, B-pulse_key-5).
 
 use sdrk_kernels::{Progress, Rate};
 use sdrk_proto::Packet;
@@ -17,7 +17,7 @@ use crate::error::{Error, Result};
 use crate::ports::{Clocked, Packets};
 use crate::storage::{Plan, Storage};
 
-/// Trains the block holds at once, the one being sent included (D1129).
+/// Trains the block holds at once, the one being sent included (B-pulse_key-1).
 pub const PULSE_KEY_QUEUE: usize = 4;
 
 /// Pairs of the longest train (the capacity of `sensor_decode` and `sensor_encode`); a longer
@@ -27,13 +27,13 @@ pub const PULSE_KEY_PAIRS: usize = 1200;
 /// The envelope while the carrier is on.
 pub const PULSE_KEY_ON: f32 = 1.0;
 /// The envelope while the carrier is off (bipolar: `ook_mod` keys at a value above 0, and a
-/// resampler behind it rings at a step from 0, D1129).
+/// resampler behind it rings at a step from 0, B-pulse_key-1).
 pub const PULSE_KEY_OFF: f32 = -1.0;
 
 /// The names of the `mode` choice, in index order.
 const MODE_OPTIONS: &[&str] = &["ook", "fsk"];
 
-/// What the block keys (D1146).
+/// What the block keys (B-pulse_key-5).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum PulseKeyMode {
     /// On-off keying trains: +1 on a pulse, -1 on a gap and outside a train (for `ook_mod`).

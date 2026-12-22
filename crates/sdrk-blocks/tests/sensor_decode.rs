@@ -1,4 +1,4 @@
-//! `SensorDecodeBlock` (M46 §4): the block equals the decoders on whole buffers (trains made by the encoders
+//! `SensorDecodeBlock`: the block equals the decoders on whole buffers (trains made by the encoders
 //! of the Python encoders), is chunk invariant with 20 plans (test 6, seed 643), merges the copies
 //! of a reading (same radio channel within `merge_s`, another channel within 0.5 s), writes the
 //! unknown trains with `emit_unknown` (test 5, seed 642), joins trains of several packets, and

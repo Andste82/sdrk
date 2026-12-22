@@ -1,32 +1,31 @@
-//! The block `BandPulseDetectBlock` of M45.1 (section 3), wired to a `ChannelizeBlock` by hand
+//! The block `BandPulseDetectBlock`, wired to a `ChannelizeBlock` by hand
 //! (the flow gives the same packets, `sdrk-pipeline/tests/ism_kinds.rs`), on scenes of
-//! `sdrk_testkit::ism` at 2 MHz (D968).
+//! `sdrk_testkit::ism` at 2 MHz.
 //!
 //! - Spec test 3 (seed 629): 300 PWM transmissions of 40 bits one at a time in the 433 MHz band
 //!   (2 MHz around 433.92 MHz, 16 channels), 20 on the 14 channel boundaries inside the band and
 //!   20 at the band edges,
 //!   levels 10 to 40 dB above the noise in a channel spacing: every one emitted once with the
-//!   frequency within 10 kHz; the statistical width criterion of D1020 per 2 dB (rms width
+//!   frequency within 10 kHz; the statistical width criterion per 2 dB (rms width
 //!   error at most 0.5 steps, 99 % of the widths within 1.5 steps) from `STAT_SNR` on, guards
-//!   from 12 dB to `STAT_SNR` (open item I45.1-1), every width within one step from
+//!   from 12 dB to `STAT_SNR`, every width within one step from
 //!   `WIDTH_SNR` on.
 //! - Spec test 4 (seed 630): 100 scenes of 2 or 3 overlapping OOK and FSK transmissions at least
 //!   250 kHz apart: every OOK transmission emitted with its own train (the spec), guards on the
-//!   FSK shares and the widths (I45.1-3).
-//! - Spec §3 through the 8 lanes of `ism868_pulses` (seed 630, stream 3): 60 groups of 2 or 3
+//!   FSK shares and the widths.
+//! - Separate transmissions through the 8 lanes of `ism868_pulses` (seed 630, stream 3): 60 groups of 2 or 3
 //!   overlapping OOK transmissions pairwise two spacings apart are each emitted with their own
-//!   train (the wideband blocks of D1029 keep them apart).
+//!   train (the wideband blocks of B-band_pulse_detect-18 keep them apart).
 //! - Spec test 6 (seed 632): the detection levels through the channelizer and through a `ddc`
 //!   with the same detector on a lane view of width 1 agree within 1 dB.
 //! - Spec test 7 (seed 633): noise, a carrier and wideband bursts give at most one train per
 //!   burst and nothing else, through the 16 lanes of the 433 MHz flow and the 8 lanes of the
-//!   868 MHz flow (4 s; the 60 s of the spec in an ignored test that the CI job `soak` runs,
-//!   D974).
+//!   868 MHz flow (4 s; the 60 s of the spec in an ignored test that the CI job `soak` runs).
 //! - Chunk invariance of the block with 20 plans of input chunks and output room (seed 635, the
 //!   block part of test 8), on a scene with overlapping OOK and FSK transmissions.
-//! - Spec §3 through 4 lanes (two FSK frames two spacings apart with the same timing are both
+//! - Separate transmissions through 4 lanes (two FSK frames two spacings apart with the same timing are both
 //!   emitted, the wideband rule is off below 8 lanes), test 7 with burst timeouts of 16 steps
-//!   (one train per burst), the refined edges with `min_pulse_us` of 50 steps (D1031).
+//!   (one train per burst), the refined edges with `min_pulse_us` of 50 steps (B-band_pulse_detect-19).
 //! - Two transmissions two channel spacings apart that overlap in time are both emitted; an FSK
 //!   transmission is emitted as FSK with its transitions within 1 step; the checks of the
 //!   configuration, the runtime parameter, the split of long trains and reset (no seed of the
@@ -228,24 +227,24 @@ const NOISE_DB: f64 = -30.0;
 /// channel spacing).
 const MIN_SNR: f64 = 12.0;
 
-/// The level from which every width of test 3 is within one step (D1020: the level the
-/// measurement reaches, at most 28 dB; measured from 22 dB with the edges of D1023, from 26 dB
+/// The level from which every width of test 3 is within one step (the level the
+/// measurement reaches, at most 28 dB; measured from 22 dB with the edges of B-band_pulse_detect-14, from 26 dB
 /// before).
 const WIDTH_SNR: f64 = 22.0;
 
-/// The level from which the statistical criterion of D1020 is met per 2 dB (measured: from
-/// 14 dB; open item I45.1-1 for 12 to 14 dB).
+/// The level from which the statistical criterion is met per 2 dB (measured: from
+/// 14 dB).
 const STAT_SNR: f64 = 14.0;
 
-/// Regression guards between `MIN_SNR` and `STAT_SNR` (measured with D1023: rms 0.584 steps,
+/// Regression guards between `MIN_SNR` and `STAT_SNR` (measured with B-band_pulse_detect-14: rms 0.584 steps,
 /// 0.9892 within 1.5 steps).
 const GUARD_RMS_WIDTH: f64 = 0.62;
 const GUARD_P99_SHARE: f64 = 0.985;
 
-/// The largest rms width error in steps per 2 dB of level from `MIN_SNR` on (D1020).
+/// The largest rms width error in steps per 2 dB of level from `MIN_SNR` on.
 const MAX_RMS_WIDTH: f64 = 0.5;
 
-/// The share of the widths within `P99_TOLERANCE` steps per 2 dB from `MIN_SNR` on (D1020).
+/// The share of the widths within `P99_TOLERANCE` steps per 2 dB from `MIN_SNR` on.
 const MIN_P99_SHARE: f64 = 0.99;
 const P99_TOLERANCE: f64 = 1.5;
 
@@ -424,19 +423,19 @@ fn width_stats(e: &[f64]) -> (f64, f64, f64) {
     (rms, within(1.0), within(P99_TOLERANCE))
 }
 
-/// Spec test 3 (seed 629, D1020): 300 PWM transmissions of 40 bits one at a time over the
+/// Spec test 3 (seed 629): 300 PWM transmissions of 40 bits one at a time over the
 /// 433 MHz band (2 MHz around 433.92 MHz, 16 channels), 20 on the 14 channel boundaries inside
 /// the band (-812.5 to +812.5 kHz) and 20 at the band edges, levels 10 to 40 dB above the noise
 /// in a channel spacing. Every one at 12 dB or more is emitted once with the right number of
 /// pairs and the frequency within 10 kHz, below 12 dB at most one train each; per 2 dB of level
 /// from `STAT_SNR` the rms width error is at most `MAX_RMS_WIDTH` steps and `MIN_P99_SHARE` of
 /// the widths are within `P99_TOLERANCE` steps (from 12 dB to `STAT_SNR` the guards
-/// `GUARD_RMS_WIDTH` and `GUARD_P99_SHARE`, I45.1-1); from `WIDTH_SNR` on every width is within
+/// `GUARD_RMS_WIDTH` and `GUARD_P99_SHARE`); from `WIDTH_SNR` on every width is within
 /// 1 step.
 #[test]
 #[cfg_attr(
     target_family = "wasm",
-    ignore = "statistical acceptance test, about 7 minutes per wasm variant under wasmtime; runs on the native hosts (D979)"
+    ignore = "statistical acceptance test, about 7 minutes per wasm variant under wasmtime; runs on the native hosts"
 )]
 fn every_frequency_is_received() {
     let txs = test3_transmissions();
@@ -623,11 +622,11 @@ const TEST4_TOL: f64 = 1.0;
 /// The shares of the OOK and of the FSK transmissions of test 4 emitted once with their own
 /// train, and of those with every width (OOK) or transition (FSK) within 1 and 3 steps: the
 /// spec for the OOK trains (measured 128 of 128), regression guards on the measured shares
-/// elsewhere (OOK widths 0.992 and 1.000; FSK with the symbol grid of D1025 0.947, 0.924 and
-/// 0.924, I45.1-3); the trains of no transmission (measured 5, D1027: three single pulses in
-/// far lanes, which D1027 allows (two in the lane of -1 MHz next to strong OOK transmissions,
+/// elsewhere (OOK widths 0.992 and 1.000; FSK with the symbol grid of B-band_pulse_detect-15 0.947, 0.924 and
+/// 0.924); the trains of no transmission (measured 5, B-band_pulse_detect-17: three single pulses in
+/// far lanes, which B-band_pulse_detect-17 allows (two in the lane of -1 MHz next to strong OOK transmissions,
 /// one 11 steps long and 19 dB below a Manchester transmission in the neighbour lane), and two
-/// OOK trains of FSK transmissions in a neighbour lane, part of I45.1-3).
+/// OOK trains of FSK transmissions in a neighbour lane).
 const TEST4_MIN_OOK: [f64; 3] = [1.0, 0.97, 0.97];
 const TEST4_MIN_FSK: [f64; 3] = [0.94, 0.92, 0.92];
 const TEST4_MAX_STRAYS: usize = 5;
@@ -814,7 +813,7 @@ fn test4_scene(txs: &[Test4Tx], first: usize) -> (Vec<(Result<(), String>, f64)>
 #[test]
 #[cfg_attr(
     target_family = "wasm",
-    ignore = "statistical acceptance test, about 7 minutes per wasm variant under wasmtime; runs on the native hosts (D979)"
+    ignore = "statistical acceptance test, about 7 minutes per wasm variant under wasmtime; runs on the native hosts"
 )]
 fn simultaneous_transmissions_are_each_emitted() {
     let txs = test4_transmissions();
@@ -886,8 +885,8 @@ fn simultaneous_transmissions_are_each_emitted() {
     }
     println!("test 4: {strays} trains of no transmission");
     // The spec asks for every transmission with its own train: asserted for the OOK trains,
-    // which all have it; the detector does not reach it for every FSK transmission (open item
-    // I45.1-3), and the widths are not part of the spec's criterion (one Manchester transmission
+    // which all have it; the detector does not reach it for every FSK transmission,
+    // and the widths are not part of the spec's criterion (one Manchester transmission
     // has a width 2.5 steps off): regression guards on the measured shares.
     for (m, min) in [TEST4_MIN_OOK, TEST4_MIN_FSK].iter().enumerate() {
         for (got, want) in shares[m].iter().zip(min) {
@@ -1028,17 +1027,17 @@ fn overlap_868_scene(txs: &[Overlap868Tx], first: usize) -> (Vec<Result<(), Stri
     (results, strays)
 }
 
-/// Spec §3 through the 8 lanes of `ism868_pulses` (250 kHz apart): 60 groups of 2 or 3 OOK
+/// Separate transmissions through the 8 lanes of `ism868_pulses` (250 kHz apart): 60 groups of 2 or 3 OOK
 /// transmissions (PWM, PPM, Manchester; 30 to 40 dB above the noise in a channel spacing) that
 /// overlap in time on frequencies pairwise two spacings apart, anywhere in the band, are each
 /// emitted once with their own train (the modulation, the number of pairs, the frequency within
-/// 10 kHz); the wideband blocks (D1029) do not merge them: they lift at most 6 of the 8 lanes
+/// 10 kHz); the wideband blocks (B-band_pulse_detect-18) do not merge them: they lift at most 6 of the 8 lanes
 /// in a block of 100 us, a wideband block needs 7 (measured; a count of the lanes with bursts at
-/// the same time lost 46 of the 150 transmissions, D975).
+/// the same time lost 46 of the 150 transmissions).
 #[test]
 #[cfg_attr(
     target_family = "wasm",
-    ignore = "statistical acceptance test, about 7 minutes per wasm variant under wasmtime; runs on the native hosts (D979)"
+    ignore = "statistical acceptance test, about 7 minutes per wasm variant under wasmtime; runs on the native hosts"
 )]
 fn overlapping_transmissions_through_8_lanes_are_each_emitted() {
     let txs = overlap_868_transmissions();
@@ -1214,7 +1213,7 @@ fn level_at(p: &[f64], q: f64) -> f64 {
 #[test]
 #[cfg_attr(
     target_family = "wasm",
-    ignore = "statistical acceptance test, about 7 minutes per wasm variant under wasmtime; runs on the native hosts (D979)"
+    ignore = "statistical acceptance test, about 7 minutes per wasm variant under wasmtime; runs on the native hosts"
 )]
 fn the_channelizer_costs_no_sensitivity() {
     let counts: Vec<(usize, usize)> = par_map((0..TEST6_LEVELS.len()).collect(), test6_level);
@@ -1322,8 +1321,8 @@ fn noise_a_carrier_and_bursts_give_no_false_alarms() {
 
 /// Spec test 7 (seed 633) over the 60 s of the spec (15 bursts) through the 16 lanes of the
 /// 433 MHz flow and the 8 lanes of the 868 MHz flow: nothing outside the bursts, nothing from the
-/// carrier and at most one train per burst (the wideband blocks of D1029); minutes in a debug
-/// build, so it is ignored by default and runs in the CI job `soak` (D974):
+/// carrier and at most one train per burst (the wideband blocks of B-band_pulse_detect-18); minutes in a debug
+/// build, so it is ignored by default and runs in the CI job `soak`:
 /// `cargo test --profile emulated -p sdrk-blocks --test band_pulse_detect -- --ignored`.
 #[test]
 #[ignore = "60 s of 2 MS/s; run with --profile emulated -- --ignored"]
@@ -1339,7 +1338,7 @@ fn sixty_seconds_of_noise_give_no_false_alarms() {
 }
 
 /// Spec test 7 (seed 633, the first 2 s: the carrier and one burst) with the shortest burst
-/// timeouts for which the wideband rule sees every burst (D1031): `gap_ratio` 1.6 makes the
+/// timeouts for which the wideband rule sees every burst (B-band_pulse_detect-19): `gap_ratio` 1.6 makes the
 /// timeout of a burst without a pulse 16 steps, and the block of the rule shrinks to 8 steps,
 /// so no fragment of a wideband burst is decided before a wideband block of it has closed;
 /// wideband blocks up to 100 us apart stay one event.
@@ -1487,9 +1486,9 @@ fn overlapping_transmissions_two_spacings_apart_are_both_emitted() {
     }
 }
 
-/// Spec §3 through 4 lanes (500 kHz apart, 1 MHz steps): two FSK transmissions two spacings
+/// Separate transmissions through 4 lanes (500 kHz apart, 1 MHz steps): two FSK transmissions two spacings
 /// apart, each between two lane centres and with the same timing, keep all 4 lanes above their
-/// trigger level for the whole frame; the wideband rule is off below 8 lanes (D1031), so both
+/// trigger level for the whole frame; the wideband rule is off below 8 lanes (B-band_pulse_detect-19), so both
 /// are emitted (with the rule from 4 lanes on, the second frame was taken as part of a wideband
 /// event).
 #[test]
@@ -1541,7 +1540,7 @@ fn overlapping_transmissions_through_4_lanes_are_both_emitted() {
 
 /// Pulses with `min_pulse_us` of 200 (50 steps, longer than the ring of 32 raw magnitudes):
 /// the second stage of every edge runs at most 26 samples after the envelope crossing, while
-/// the ring still holds the samples before it (D1031), so the widths are as good as with the
+/// the ring still holds the samples before it (B-band_pulse_detect-19), so the widths are as good as with the
 /// default `min_pulse_us` of 40 (refined at the confirmation, 10 steps) on the same scene at
 /// 14 dB: 8 PWM transmissions of 24 bits (400 / 800 us pulses), the rms width error at most
 /// 0.05 steps above. A refinement at the confirmation lost the samples before the crossing and
@@ -1607,7 +1606,7 @@ fn long_minimum_pulses_keep_their_refined_edges() {
 
 /// The lane of channel -8 is centred on the edge of the input band (plus and minus 1 MHz): a
 /// transmission at +960 kHz or -960 kHz, nearer to that lane than to channel 7 or -7, is
-/// emitted once from the lane of channel -8 with its offset on its own side of the band (D964).
+/// emitted once from the lane of channel -8 with its offset on its own side of the band (B-band_pulse_detect-8).
 #[test]
 fn a_transmission_at_the_edge_of_the_input_band_keeps_its_side() {
     let bits = [
@@ -1896,7 +1895,7 @@ fn carrier_lane(frames: usize, on: usize, period: usize, amplitude: f32) -> Vec<
         .collect()
 }
 
-/// D971: with `min_pulse_us` of one step (4 us at 250 kHz) FSK frames of 2 steps every 8 steps
+/// B-band_pulse_detect-10: with `min_pulse_us` of one step (4 us at 250 kHz) FSK frames of 2 steps every 8 steps
 /// finish two frames inside 16 steps; the lead-in is then `4 min_steps - 1` steps, so its replay
 /// finishes at most one frame and no frame is overwritten before its decision: every frame
 /// comes out.

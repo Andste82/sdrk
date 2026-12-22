@@ -1,5 +1,5 @@
 //! `bit_scramble`: the self-synchronizing (multiplicative) scrambler of a soft-bit stream, the
-//! transmit side of `bit_descramble` (M44.2, the maintainer's decision on I44.2-6).
+//! transmit side of `bit_descramble` (B-bit_scramble-1).
 //!
 //! The register and the polynomials are shared with `bit_descramble`
 //! ([`BitScrambleConfig`], [`BitPolynomial`]).
@@ -58,7 +58,7 @@ pub(crate) const SCRAMBLE_CONSTELLATION_PARAM: ParamDesc = ParamDesc {
 const SCRAMBLER_OPTIONS: &[&str] = &["multiplicative", "none"];
 
 /// The `scrambler` parameter of `qam_frame_encode` and `qam_frame_decode`: whether the composite
-/// holds the stage `bit_scramble` / `bit_descramble` (a parameter of the structure, D1823).
+/// holds the stage `bit_scramble` / `bit_descramble` (a parameter of the structure, B-psk_mod-8).
 pub(crate) const SCRAMBLER_PARAM: ParamDesc = ParamDesc {
     name: "scrambler",
     unit: Unit::None,
@@ -274,7 +274,7 @@ const PIECE: usize = 256;
 /// the scrambler, the input bits of the descrambler) in a ring from the storage, the oldest at
 /// `pos`, zero at the start and after a reset. A call reads the ring for its first `A` bits and
 /// its own bits after them, so that the bulk of a call is one element-wise loop over slices
-/// (the hard bits as sign bits: a comparison, two `xor` per bit, D1532).
+/// (the hard bits as sign bits: a comparison, two `xor` per bit, B-bit_scramble-3).
 pub(crate) struct Register<B> {
     ring: B,
     pos: u16,
@@ -348,7 +348,7 @@ impl<B: AsRef<[f32]> + AsMut<[f32]>> Register<B> {
     }
 
     /// Scrambles `x` into `y` (the same length), without a copy of `x` into `y` first (a copy of
-    /// a whole call is a `memcpy`, D1532).
+    /// a whole call is a `memcpy`, B-bit_scramble-3).
     pub(crate) fn scramble(&mut self, x: &[f32], y: &mut [f32]) {
         self.scramble_with::<false>(x, y);
     }

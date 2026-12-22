@@ -22,8 +22,8 @@ pub(crate) const MIN_FRAME_BITS: usize = frame_bits(0, 0);
 /// The names of the `rotations` choice, in index order.
 const ROTATIONS_OPTIONS: &[&str] = &["normal", "both", "four"];
 
-/// The sync-word rotations a [`FrameDecodeBlock`] accepts (parameter `rotations`, M44; `Normal`
-/// and `Both` are the former `polarity` of M40).
+/// The sync-word rotations a [`FrameDecodeBlock`] accepts (parameter `rotations`,
+/// B-frame_decode-3, B-frame_decode-4).
 ///
 /// ```
 /// use sdrk_blocks::FrameRotations;
@@ -200,12 +200,11 @@ pub struct FrameDecodeConfig {
     pub emit_bad: bool,
     /// The whitening of length, payload and CRC that the sender applied.
     pub whitening: Whitening,
-    /// The accepted sync-word rotations (M44; `Both` is the former polarity `both` of M40).
+    /// The accepted sync-word rotations.
     pub rotations: FrameRotations,
     /// The constellation of the soft bits, whose bits per symbol the rotations
     /// [`FrameRotations::Four`] use (`qpsk`, `qam16`, `qam64`, `qam256` or `qam1024` for
-    /// `Four`; M44.1.1, before
-    /// `bits_per_symbol`).
+    /// `Four`; B-frame_decode-6).
     pub constellation: SymbolMapConstellation,
 }
 

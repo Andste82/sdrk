@@ -213,7 +213,7 @@ fn timing_is_the_decimation_and_the_filter_delay() {
     assert_eq!(b.min_input(), 10);
 }
 
-/// The chain of the milestone wired by hand from the kernels.
+/// The chain of the block wired by hand from the kernels.
 fn hand_chain<T>(cfg: &FmStereoDemodConfig, input: &[T]) -> Vec<T>
 where
     T: BlockSample + BiquadElem,

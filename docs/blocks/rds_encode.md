@@ -1,0 +1,13 @@
+# `rds_encode`
+
+## Contract
+
+- A `sdrk_proto::rds::Carousel`, the bits of the group being sent and the differential coder `t_k = t_{k-1} xor d_k` from 0, then the kernel `rds_shape` with the pulse table of `rds_pulse_table` in the block storage (1025 `f32`). Each group is four blocks of 26 bits, most significant bit first, at 1187.5 bit/s; the first bit is centred at the first clock sample.
+- The pipeline kind is a clocked encoder (a `ClockedNode`): any sample stream at port `a` gives the clock and is never read, control packets arrive at port `b`, and the `f32` baseband leaves at the clock rate.
+
+## Decisions
+
+- **B-rds_encode-1 The control packets and their order.** `0x01` with exactly 8 bytes sets the name, `0x02` with 0 to 64 bytes the radiotext (none stops the groups 2A), `0x03` with exactly 8 bytes queues a raw group (A, B, C, D big-endian; the validity flags of the packet are ignored); any other packet is consumed and counted (`ignored_packets()`, saturating `u64`). Packets are taken in order at the start of every call and again before every new group; a raw group that finds the queue of 16 full stops the consumption, and it and the packets after it wait. The carousel reads texts and queue only when it gives a group, so the output does not depend on the cut of the clock into calls when every packet reaches the block at the same clock sample.
+- **B-rds_encode-2 Ratio 1, delay 0, any clock.** The timing is ratio 1, `RatioKind::Constant`, delay 0: the pulse reaches 2 bits back, so the data are not delayed by 0, but that does not matter against the audio, and a fractional delay would block the alignment of the paths. Port `a` takes `c32`, `cq15`, `f32` or `q15` (not `raw`); the output is `f32` in every precision; the clock rate is at least 4750 Hz, the limit of `rds_shape`. `pi` has no default in the description, so a flow must give it (`RdsEncodeConfig::default()` has 0).
+- **B-rds_encode-3 `reset` keeps the texts.** `reset` restarts the bit stream (the shaper at sample 0, the coder at 0, the group being sent dropped, the carousel at group 0A segment 0 by `Carousel::restart`, the ignored count 0) and keeps the name, the radiotext with its A/B flag and the queued raw groups: the texts arrive as packets but act like configuration, and a gap in the pipeline must not silence the station name.
+- **B-rds_encode-4 No count entry of its own.** The block is one call of the counted kernel `rds_shape` per piece; the work around it is the coder (one call per about 162 samples at 192 kHz) and the packet parsing, so an entry of the block would repeat the kernel's figures.

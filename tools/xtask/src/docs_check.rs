@@ -608,6 +608,7 @@ mod tests {
             (s(b"docs/releases/0.1.0.md"), s(b"D2\n")),
             (s(b"docs/milestones/R2-documents.md"), s(b"D3\n")),
             (crate::harvest::LEDGER, s(b"D4\n")),
+            (s(b"assets/llvm-mca-23.1.1-memdep.patch"), s(b"D8 M13 R1\n")),
             (s(b"CHANGELOG.md"), s(b"## [Unreleased]\n## [0.1.0] - 2026-11-02\n- D5\n")),
         ]);
         assert_eq!(check_references(&fs), Vec::new());

@@ -15,11 +15,11 @@
 //! many times per call of the entry, and the state it keeps in its object from one call to the
 //! next (a load at its top of what its call before stored at its end) is a chain: such code is
 //! a [`Shape::Loop`] (`crate::mca::straight_shape`, by the counts of the profile).
-//! `assets/llvm-mca-23.1.1-sdrk-memdep.patch` adds the option `-store-to-load` to
+//! `assets/llvm-mca-23.1.1-memdep.patch` adds the option `-store-to-load` to
 //! `llvm-mca`, which orders exactly these loads after their stores, as `-noalias=false` orders a
 //! load after a store, and leaves every other load free.
 //!
-//! What it does not see (the remaining blind spot of `docs/performance.md`): the same address
+//! What it does not see (the remaining blind spot of `docs/method.md`): the same address
 //! written as two different expressions (another base register with the same value, another
 //! displacement that overlaps), and addresses relative to the instruction pointer.
 
@@ -273,7 +273,7 @@ const X86_STORES: [&str; 23] = [
 /// extractions of 256 bits of 32-bit lanes and of 128 bits of 64-bit lanes without a mask,
 /// `vextracti32x8 $0x1,%zmm0,0x20(%rsp)`; with a mask they are stores): it simulates them
 /// without a store, so no load can be ordered after them, and a pair naming one would be
-/// refused. Their memory operand is not followed (a blind spot of `docs/performance.md`).
+/// refused. Their memory operand is not followed (a blind spot of `docs/method.md`).
 const X86_STORES_UNSEEN_BY_MCA: [&str; 4] = [
     "vextracti32x8",
     "vextractf32x8",

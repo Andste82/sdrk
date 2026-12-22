@@ -113,9 +113,6 @@ jobs:
         run: cargo xtask check
       - name: Pipeline schema is up to date
         run: cargo xtask schema --check
-      # The cycle tables of docs/performance.md are generated from benches/results/cycles (D2706).
-      - name: Cycle tables are generated from the committed cycle results
-        run: python3 -I benches/test_cycle_tables.py
       # The overview page of the cycles and its checker (D3050), on a fixture and on the committed results.
       - name: Cycles overview page and its checker
         run: python3 -I benches/test_cycles_page.py

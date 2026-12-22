@@ -5,7 +5,7 @@
 //! per sample are counted with Valgrind's `cachegrind --branch-sim=yes` on the benchmark
 //! workload of the entry (the differential method of [`crate::bench`]: a run with the
 //! measured calls minus a run without them), on the x86-64 build of each level, and the penalty
-//! is fixed per core model ([`penalty`], `docs/performance.md`, "Branches (D1611)").
+//! is fixed per core model ([`penalty`], `docs/method.md`, "Data-dependent branches").
 //!
 //! Cachegrind's predictor is a simple model (a table of 2-bit counters indexed by the address
 //! and a global history for the conditional branches, a table of the last target for the

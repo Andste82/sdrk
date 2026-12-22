@@ -543,11 +543,14 @@ pub fn rule_across(line: &str, next: &str) -> Option<Ref> {
 }
 
 /// Whether `path` (relative to the root, with `/`) is exempt from the reference check: the
-/// archive, the release notes, the specification of the restructure and its ledger.
+/// archive, the release notes, the patches of `llvm-mca` in `assets/` (no project text), the
+/// specification of the restructure and its ledger.
 #[must_use]
 pub fn exempt_path(path: &str) -> bool {
     path.starts_with("docs/archive/")
         || path.starts_with("docs/releases/")
+        || (path.starts_with("assets/")
+            && Path::new(path).extension().is_some_and(|e| e == "patch"))
         || path == crate::harvest::SPEC
         || path == crate::harvest::LEDGER
 }
@@ -923,6 +926,14 @@ mod tests {
             ),
             (crate::harvest::LEDGER.to_string(), s(b"D4").to_string()),
             (
+                s(b"assets/llvm-mca-23.1.1-sched.patch").to_string(),
+                s(b"D8 M13").to_string(),
+            ),
+            // Only the patches of `assets/` are exempt: its other files and a patch elsewhere
+            // are scanned.
+            (s(b"assets/README.md").to_string(), s(b"D9").to_string()),
+            (s(b"tools/x.patch").to_string(), s(b"D10").to_string()),
+            (
                 s(b"CHANGELOG.md").to_string(),
                 s(b"# Changelog\n## [Unreleased]\n- D5\n## [0.1.0] - 2026-11-02\n- D6\n")
                     .to_string(),
@@ -937,6 +948,8 @@ mod tests {
         assert_eq!(
             texts,
             vec![
+                (s(b"assets/README.md"), 1, s(b"D9")),
+                (s(b"tools/x.patch"), 1, s(b"D10")),
                 (s(b"CHANGELOG.md"), 3, s(b"D5")),
                 (s(b"docs/rules.md"), 1, s(b"D7"))
             ]

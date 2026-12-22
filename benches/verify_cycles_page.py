@@ -1,7 +1,7 @@
 """Checks the overview page of the kernel cycles against the committed results, independently of
-benches/cycles_page.py and benches/cycle_tables.py.
+benches/cycles_page.py.
 
-Usage: python3 -I benches/verify_cycles_page.py [--repo DIR] [--doc] PAGE.html
+Usage: python3 -I benches/verify_cycles_page.py [--repo DIR] PAGE.html
 
 Reads `benches/results/cycles/*.json`, `benches/limits.json` and the
 VOLK dispatch tables of `tools/xtask/src/bench.rs` of DIR (default: the checkout of this script) and the
@@ -31,7 +31,6 @@ table of PAGE.html, and compares:
 - the notes list exactly the entries without numbers at a level that the plan measures;
 - the header names the tools of the results files and no placeholder.
 
-`--doc` also checks the cycle tables of docs/performance.md.
 Prints every difference and the total; exits 1 on any difference.
 """
 import html.parser
@@ -58,7 +57,7 @@ REASONS = [("accuracy_trade", "accuracy trade"), ("contract_trade", "contract tr
 class Checker:
     def __init__(self):
         self.diffs = []
-        self.checked = {"rows": 0, "values": 0, "doc_rows": 0, "doc_values": 0}
+        self.checked = {"rows": 0, "values": 0}
 
     def diff(self, where, what, got, want):
         g, w = repr(got), repr(want)
@@ -501,88 +500,23 @@ def check_page(page_path, limits, cyc, ck, volk=({}, []), tools=()):
         ck.diff(f"notes {key[0]} {key[1]}", "listed", key in shown, key in notes)
 
 
-def snr_cell(snr, trade):
-    if not snr:
-        return "-"
-    cell = f"{db(snr['ours'])} / {db(snr.get('comparison', snr.get('other')))}"
-    return cell + f" ({trade})" if trade else cell
-
-
-def check_doc(repo, limits, cyc, ck):
-    """The cycle tables of docs/performance.md."""
-    exp, _ = expected(limits, cyc, Checker())
-    cyc, _ = split_novec(cyc)
-    with open(os.path.join(repo, "docs", "performance.md")) as fh:
-        text = fh.read()
-    blk = text[text.index("<!-- cycle-tables:begin -->"):text.index("<!-- cycle-tables:end -->")]
-    sections = re.split(r"^#### Simulated cycles at `([^`]+)` \(`[^`]+`\)$", blk, flags=re.M)
-    tables = {sections[i]: sections[i + 1] for i in range(1, len(sections), 2)}
-    for level in sorted(cyc):
-        if level not in tables:
-            ck.diff("performance.md", "level table", None, level)
-            continue
-        shown = {}
-        for line in tables[level].split("\n"):
-            m = re.match(r"^\| `([^`]+)` \|(.*)\|$", line)
-            if m:
-                if m.group(1) in shown:
-                    ck.diff(f"performance.md {level}", "duplicate row", m.group(1), "one row")
-                shown[m.group(1)] = [c.strip() for c in re.split(r"(?<!\\)\|", m.group(2))]
-        want_rows = {n for (lvl, n) in exp if lvl == level}
-        for name in sorted(want_rows ^ set(shown)):
-            ck.diff(f"performance.md {level}", "row present", name in shown, name in want_rows)
-        for name in sorted(want_rows & set(shown)):
-            e, cells = exp[(level, name)], shown[name]
-            ck.checked["doc_rows"] += 1
-            cw = e["compared_with"].replace("|", "\\|")
-            cmp_cell = f"own (information): {cw}" if e["own"] else cw
-            o, c = e["ours"].split(" / "), e["opp"].split(" / ")
-            lv = cyc[level]["entries"][name]
-            if level == "avx2-runtime":
-                a = cyc["avx2"]["entries"]
-                a = opponent_record(a, name, a[name])
-            else:
-                a = opponent_record(cyc[level]["entries"], name, lv)
-            if a is lv:
-                rr = (lv["reference_model"]["ratio"], lv["counter_model"]["ratio"])
-                snr = lv.get("snr_db")
-            else:
-                rr = (lv["reference_model"]["ours"]["cycles_per_sample"] / a["reference_model"]["comparison"]["cycles_per_sample"],
-                      lv["counter_model"]["ours"]["cycles_per_sample"] / a["counter_model"]["comparison"]["cycles_per_sample"])
-                s, ls = lv.get("snr_db"), a.get("snr_db")
-                snr = {"ours": s["ours"], "comparison": ls.get("comparison", ls.get("other"))} if s and ls else None
-            want = [o[0], c[0], f2(rr[0]), o[1], c[1], f2(rr[1]), snr_cell(snr, e["trade"])]
-            if level == "avx2-runtime":
-                want.append(f"{f2(lv['reference_model']['ratio'])} / {f2(lv['counter_model']['ratio'])}")
-            want += [e["status"] + (" (unequal)" if e["unequal"] else ""), cmp_cell]
-            if len(cells) != len(want):
-                ck.diff(f"performance.md {level} {name}", "cells", len(cells), len(want))
-                continue
-            for j, (g, w) in enumerate(zip(cells, want)):
-                ck.same(f"performance.md {level} {name}", f"column {j + 2}", g, w, key="doc_values")
-
-
 def main(argv=None):
     args = list(sys.argv[1:] if argv is None else argv)
     repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    page, doc = None, False
+    page = None
     while args:
         a = args.pop(0)
         if a == "--repo" and args:
             repo = args.pop(0)
-        elif a == "--doc":
-            doc = True
         elif page is None and not a.startswith("--"):
             page = a
         else:
-            sys.exit(f"unknown argument {a!r}; usage: verify_cycles_page.py [--repo DIR] [--doc] PAGE.html")
+            sys.exit(f"unknown argument {a!r}; usage: verify_cycles_page.py [--repo DIR] PAGE.html")
     if page is None:
-        sys.exit("usage: verify_cycles_page.py [--repo DIR] [--doc] PAGE.html")
+        sys.exit("usage: verify_cycles_page.py [--repo DIR] PAGE.html")
     ck = Checker()
     limits, cyc, tools = load(repo)
     check_page(page, limits, cyc, ck, volk_of(repo), tools)
-    if doc:
-        check_doc(repo, limits, cyc, ck)
     for d in ck.diffs:
         print(d)
     print(f"checked: {ck.checked}")

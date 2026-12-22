@@ -963,7 +963,7 @@ docs/decisions-log.md:258	kernel	docs/kernels/fir_interpolate.md	K-fir_interpola
 docs/decisions-log.md:259	kernel	docs/kernels/rotate.md	K-rotate-5	
 docs/decisions-log.md:260	kernel	docs/kernels/fm_mod.md	K-fm_mod-5	
 docs/decisions-log.md:261	kernel	docs/kernels/dot.md	K-dot-2	
-docs/decisions-log.md:262	method	docs/method.md	libcmsisdsp-<level>.a	
+docs/decisions-log.md:262	method	docs/method.md	Every opponent is compiled once per level with the instruction set of the level	
 docs/decisions-log.md:263	method	docs/method.md	cargo measure	
 docs/decisions-log.md:264	kernel	docs/kernels/dc_block.md	K-dc_block-3	D53: the f32/C32 SIMD dc_block and dc_block_real are tolerance kernels with an f64 block scan; Q15/CQ15 and the scalar bit-exact
 docs/decisions-log.md:264	kernel	docs/kernels/deemphasis.md	K-deemphasis-2	D53: the f32 SIMD deemphasis is a tolerance kernel with an f64 block scan; Q15 and the scalar bit-exact
@@ -1014,11 +1014,11 @@ docs/decisions-log.md:287	kernel	docs/kernels/halfband_decimate.md	K-halfband_de
 docs/decisions-log.md:288	kernel	docs/kernels/halfband_decimate.md	K-halfband_decimate-3	
 docs/decisions-log.md:289	crate	crates/sdrk-kernels-simd/README.md	the SNR checks of the	
 docs/decisions-log.md:290	done	benches/refs/liquid-halfband.c	The file is a translation unit of liquid	liquid built from the pinned tarball, not vendored
-docs/decisions-log.md:291	method	docs/method.md	dotprod_crcf	
+docs/decisions-log.md:291	method	docs/method.md	the wrapper fixes it per level	
 docs/decisions-log.md:292	done	benches/cref-sys/tests/halfband_refs.rs		the tap mappings of liquid and libairspy, verified against f64
 docs/decisions-log.md:293	done	benches/refs/airspy-iqconv.c	remove_dc	the libairspy wrapper and its workarounds
 docs/decisions-log.md:294	done	benches/kernels/src/halfband_family.rs	halfband	the CMSIS-DSP halfband composition
-docs/decisions-log.md:295	method	docs/method.md	Reference::OwnKernel(kernel)	
+docs/decisions-log.md:295	method	docs/method.md	`Reference::OwnKernel`	
 docs/decisions-log.md:296	kernel	docs/kernels/halfband_decimate.md	K-halfband_decimate-4	
 docs/decisions-log.md:297	done	tools/xtask/src/bench.rs	A workload of an own-kernel comparison	Family::Workload
 docs/decisions-log.md:298	kernel	docs/kernels/halfband_decimate.md	K-halfband_decimate-5	
@@ -1766,7 +1766,7 @@ docs/decisions-log.md:983	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-20
 docs/decisions-log.md:984	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-21	
 docs/decisions-log.md:985	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-22	
 docs/decisions-log.md:986	done	tools/xtask/src/bench.rs	spec("gauss_noise_q15_scalar", Family::ScalarOwn)	
-docs/decisions-log.md:987	method	docs/method.md	randnf	
+docs/decisions-log.md:987	method	docs/method.md	an opponent that does other work leaves the entry `info` with its `info_reason`	
 docs/decisions-log.md:988	done	benches/refs/gr-fastnoise.c	fastnoise_source_f	
 docs/decisions-log.md:989	done	crates/sdrk-pipeline/src/kinds.rs	"noise"	
 docs/decisions-log.md:990	done	crates/sdrk-pipeline/tests/noise_kinds.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
@@ -1934,7 +1934,7 @@ docs/decisions-log.md:1127	done	benches/kernels/src/psk_family.rs	GrFront	the GN
 docs/decisions-log.md:1127	done	tools/xtask/src/bench.rs	proto("qam_demod_block", Family::GnuRadio)	
 docs/decisions-log.md:1128	done	benches/refs/gr-fir.c	interp_fir_filter_ccf	
 docs/decisions-log.md:1128	done	benches/refs/liquid-fir.c	firinterp	
-docs/decisions-log.md:1129	method	docs/method.md	qam_frame_encode_block	
+docs/decisions-log.md:1129	method	docs/method.md	An entry without a foreign opponent is judged by its efficiency	
 docs/decisions-log.md:1130	done	benches/refs/gr-chunks.c	chunks_to_symbols_bc	
 docs/decisions-log.md:1130	done	benches/refs/liquid-modem.c	modemcf_create_arbitrary	
 docs/decisions-log.md:1131	done	benches/refs/gr-softdec.c	calc_soft_dec	
@@ -1960,14 +1960,14 @@ docs/decisions-log.md:1147	method	docs/method.md	avx2-runtime
 docs/decisions-log.md:1148	history			the restructuring of performance.md, which R2 replaces
 docs/decisions-log.md:1149	history			bookkeeping of older decisions, which R2 replaces
 docs/decisions-log.md:1150	method	docs/method.md	cargo measure	
-docs/decisions-log.md:1151	method	docs/method.md	the difference of two cachegrind	
+docs/decisions-log.md:1151	method	docs/method.md	A difference that would be negative saturates at zero	
 docs/decisions-log.md:1152	history			a measurement of its day; benches/results hold the state
 docs/decisions-log.md:1153	history			a re-judgement of its day; limits.json holds the statuses
 docs/decisions-log.md:1154	method	docs/method.md	cargo measure	
 docs/decisions-log.md:1155	superseded	docs/rules.md:58		stated by the rule
 docs/decisions-log.md:1156	history			a measurement of its day; benches/results hold the state
 docs/decisions-log.md:1157	method	docs/method.md	cargo measure	
-docs/decisions-log.md:1158	method	docs/method.md	_limits.runtime	
+docs/decisions-log.md:1158	method	docs/method.md	Only the ratio ours / opponent with the same tool, the same core model and the same counter is used	
 docs/decisions-log.md:1159	history			a re-judgement of its day; limits.json holds the statuses
 docs/decisions-log.md:1160	method	docs/method.md	avx2-runtime	
 docs/decisions-log.md:1161	method	docs/method.md	simd128	
@@ -1976,7 +1976,7 @@ docs/decisions-log.md:1163	done	tools/xtask/src/measure.rs	comparison_kind
 docs/decisions-log.md:1164	history			the generated tables are dropped with their generator in step 5
 docs/decisions-log.md:1165	done	tools/xtask/src/own_code.rs	_limits	
 docs/decisions-log.md:1166	superseded	docs/rules.md:57		stated by the rule
-docs/decisions-log.md:1167	method	docs/method.md	libfftw3f-<level>.a	
+docs/decisions-log.md:1167	method	docs/method.md	FFTW is built per x86-64 level with the codelets it has up to the level	
 docs/decisions-log.md:1168	done	tools/xtask/src/bench.rs	Ne10	Ne10 int16 NEON judges the CQ15 FFT at neon
 docs/decisions-log.md:1169	method	docs/method.md	simd_level	
 docs/decisions-log.md:1170	doc	docs/testing.md	Swatinem/rust-cache	
@@ -2002,7 +2002,7 @@ docs/decisions-log.md:1183	kernel	docs/kernels/mul.md	Forms tried	D2823: mul at 
 docs/decisions-log.md:1184	kernel	docs/kernels/fir_decimate.md	K-fir_decimate-5	
 docs/decisions-log.md:1185	kernel	docs/kernels/stereo_pll.md	K-stereo_pll-9	
 docs/decisions-log.md:1186	crate	crates/sdrk-kernels-simd/README.md	sdrk-backend-simd	
-docs/decisions-log.md:1187	method	docs/method.md	count_wasm32	
+docs/decisions-log.md:1187	method	docs/method.md	the judged opponent is the stronger of KFR's wasm32 build	
 docs/decisions-log.md:1188	superseded	docs/rules.md:57		stated by the rule
 docs/decisions-log.md:1189	kernel	docs/kernels/mul.md	K-mul-9	
 docs/decisions-log.md:1190	method	docs/method.md	simd128	
@@ -2015,7 +2015,7 @@ docs/decisions-log.md:1193	kernel	docs/kernels/equalize.md	K-equalize-34	D2973: 
 docs/decisions-log.md:1194	kernel	docs/kernels/mul.md	K-mul-11	
 docs/decisions-log.md:1195	done	tools/xtask/src/gap_report.rs	comparison_kind	
 docs/decisions-log.md:1196	superseded	docs/rules.md:59		stated by the rule
-docs/decisions-log.md:1197	method	docs/method.md	convert_out_cu8	
+docs/decisions-log.md:1197	method	docs/method.md	With several opponents of the same work the faster one judges and the others are information; the differences in work are always stated	
 docs/decisions-log.md:1198	kernel	docs/kernels/deemphasis.md	K-deemphasis-3	D3002: the scalar keeps its contract (y += alpha (x - y) without FMA); the gap to GNU Radio accepted
 docs/decisions-log.md:1198	kernel	docs/kernels/fir_decimate.md	K-fir_decimate-6	D3002: the scalar keeps the ascending summation in one f32 accumulator; the gap to CMSIS-DSP accepted
 docs/decisions-log.md:1199	kernel	docs/kernels/am_mod.md	K-am_mod-6	D3003: am_mod on x86 the compiled scalar loop, accepted
@@ -2073,7 +2073,7 @@ docs/decisions-log.md:1243	done	tools/xtask/src/cranelift.rs	opt_level
 docs/decisions-log.md:1244	method	docs/method.md	simd128	
 docs/decisions-log.md:1245	doc	docs/testing.md	build_m4_qemu	
 docs/decisions-log.md:1246	kernel	docs/kernels/dc_block.md	K-dc_block-4	
-docs/decisions-log.md:1247	method	docs/method.md	assets/llvm-mca-23.1.1-sdrk-sched.patch	
+docs/decisions-log.md:1247	method	docs/method.md	`llvm-mca-23.1.1-sched.patch`	
 docs/decisions-log.md:1248	kernel	docs/kernels/add.md	K-add-3	D3354: on wasm32 the whole-vector loops run in util::groups2/groups3 (offset folding)
 docs/decisions-log.md:1248	kernel	docs/kernels/mul.md	K-mul-14	D3354: the same for mul and mul_real
 docs/decisions-log.md:1248	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-5	D3354: the same for stereo_matrix C32
@@ -2108,7 +2108,7 @@ docs/decisions-log.md:1273	superseded	docs/rules.md:48		stated by the rule
 docs/decisions-log.md:1274	history			the tables are dropped in step 5; the page generator holds the rest
 docs/decisions-log.md:1275	done	tools/xtask/src/vectorize.rs	HOUSEKEEPING	
 docs/decisions-log.md:1276	kernel	docs/kernels/mul.md	K-mul-15	
-docs/decisions-log.md:1277	method	docs/method.md	chunks_exact	
+docs/decisions-log.md:1277	done	crates/sdrk-kernels-scalar/src/block.rs	in blocks of `K L` samples	the form is stated by the code that holds it (block.rs); R030 names the block forms; the per-kernel figures are history
 docs/decisions-log.md:1278	kernel	docs/kernels/mul.md	K-mul-16	
 docs/decisions-log.md:1279	kernel	docs/kernels/convert.md	Forms tried	D3452 form tried
 docs/decisions-log.md:1280	done	tools/xtask/src/vectorize.rs	slp	
@@ -2132,7 +2132,7 @@ docs/decisions-log.md:1295	kernel	docs/kernels/mul.md	K-mul-18	D3476: mul CQ15 a
 docs/decisions-log.md:1295	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-7	D3476: stereo_matrix CQ15 at simd128 has a path of its own
 docs/decisions-log.md:1296	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-8	
 docs/decisions-log.md:1297	done	tools/xtask/src/vectorize.rs	loop	
-docs/decisions-log.md:1298	method	docs/method.md	max-interleave-group-factor	
+docs/decisions-log.md:1298	done	crates/sdrk-kernels-scalar/src/block.rs	max-interleave-group-factor	the cause of the runs is stated by the code that holds it (block.rs); the per-kernel figures are history
 docs/decisions-log.md:1299	method	docs/method.md	scalar-a72	
 docs/decisions-log.md:1300	kernel	docs/kernels/mag.md	Forms tried	D3485: mag C32 in runs of 16 (the proxy slower)
 docs/decisions-log.md:1300	kernel	docs/kernels/deinterleave.md	Forms tried	D3485: deinterleave C32 in runs of 32 and 64
@@ -2142,7 +2142,7 @@ docs/decisions-log.md:1301	kernel	docs/kernels/equalize.md	K-equalize-35
 docs/decisions-log.md:1302	kernel	docs/kernels/halfband_decimate.md	K-halfband_decimate-7	
 docs/decisions-log.md:1303	done	benches/kernels/src/fused_family.rs	arm_fir_decimate_f32	the composed plain-C opponents of the fused scalars
 docs/decisions-log.md:1304	kernel	docs/kernels/duc.md	K-duc-2	
-docs/decisions-log.md:1305	method	docs/method.md	atan2	
+docs/decisions-log.md:1305	method	docs/method.md	LLVM's loop and SLP remarks per scalar kernel	
 docs/decisions-log.md:1306	kernel	docs/kernels/scramble.md	K-scramble-31	
 docs/decisions-log.md:1307	kernel	docs/kernels/equalize.md	K-equalize-36	
 docs/decisions-log.md:1308	kernel	docs/kernels/fir.md	K-fir-9	
@@ -2216,7 +2216,7 @@ docs/decisions-log.md:1364	superseded	docs/rules.md:44		stated by the rule
 docs/decisions-log.md:1365	superseded	docs/rules.md:44		stated by the rule
 docs/decisions-log.md:1366	superseded	docs/rules.md:45		stated by the rule
 docs/decisions-log.md:1367	history			a measurement of its day; benches/results hold the state
-docs/decisions-log.md:1368	method	docs/method.md	dot_real_scalar	
+docs/decisions-log.md:1368	method	docs/method.md	the only simulated models that eliminate register moves	
 docs/decisions-log.md:1369	done	tools/xtask/src/bench.rs	spec("qam_soft_bits_qpsk_scalar", Family::ScalarOwn)	
 docs/decisions-log.md:1370	kernel	docs/kernels/stereo_encode.md	K-stereo_encode-6	
 docs/decisions-log.md:1371	kernel	docs/kernels/biquad.md	K-biquad-16	
@@ -2226,7 +2226,7 @@ docs/decisions-log.md:1374	method	docs/method.md	info
 docs/decisions-log.md:1375	done	benches/cycles_page.py	Justification	
 docs/decisions-log.md:1376	method	docs/method.md	llvm-mca	
 docs/decisions-log.md:1377	done	tools/xtask/src/mca.rs	keep_move_dependencies	
-docs/decisions-log.md:1378	method	docs/method.md	WriteState	
+docs/decisions-log.md:1378	done	assets/llvm-mca-23.1.1-move-elim.patch	WriteState	an internal of the patch, stated by its header
 docs/decisions-log.md:1379	superseded	docs/rules.md:25		stated by the rule
 docs/decisions-log.md:1380	history			per-entry decisions of their day; limits.json holds the statuses
 docs/decisions-log.md:1381	superseded	benches/limits.json	does less work than the `gauss_noise` contract	the fastnoise rows stay info
@@ -2242,7 +2242,7 @@ docs/decisions-log.md:1389	method	docs/method.md	cycle_results
 docs/decisions-log.md:1390	superseded	docs/decisions-log.md:1401		
 docs/decisions-log.md:1391	superseded	docs/decisions-log.md:1420		fft_64 at avx2-runtime: accepted by D3803 (K-fft)
 docs/decisions-log.md:1392	done	tools/xtask/src/memdep.rs	MayLoad	
-docs/decisions-log.md:1393	method	docs/method.md	power_db	
+docs/decisions-log.md:1393	done	assets/llvm-mca-23.1.1-memdep.patch	A store with a tag issues once its data and its address are ready	an internal of the patch, stated by its header; the figures are history
 docs/decisions-log.md:1394	history			a measurement of its day; benches/results hold the state
 docs/decisions-log.md:1395	superseded	docs/rules.md:27		stated by the rule
 docs/decisions-log.md:1396	history			per-entry decisions of their day; limits.json holds the statuses
@@ -2266,12 +2266,12 @@ docs/decisions-log.md:1412	kernel	docs/kernels/fft.md	Forms tried	fft_64 at avx2
 docs/decisions-log.md:1413	kernel	docs/kernels/fft.md	K-fft-20	
 docs/decisions-log.md:1414	kernel	docs/kernels/fft.md	K-fft-21	
 docs/decisions-log.md:1415	kernel	docs/kernels/fft.md	K-fft-22	
-docs/decisions-log.md:1416	method	docs/method.md	o12-exp-straight-pairs	
+docs/decisions-log.md:1416	method	docs/method.md	Code outside every loop of the graph of its object is paired by the counts of the profile	
 docs/decisions-log.md:1417	kernel	docs/kernels/fft.md	K-fft-23	
 docs/decisions-log.md:1418	method	docs/method.md	whole-loop	
 docs/decisions-log.md:1419	done	tools/xtask/src/cycle_results.rs	fft_64	
 docs/decisions-log.md:1420	kernel	docs/kernels/fft.md	K-fft-24	
-docs/decisions-log.md:1421	method	docs/method.md	pwr_update_state	
+docs/decisions-log.md:1421	method	docs/method.md	run at least twice per call, a caller's loop enters it	
 docs/decisions-log.md:1422	method	docs/method.md	whole-loop	
 docs/decisions-log.md:1423	done	tools/xtask/src/cycle_results.rs	pwr_update_state	
 docs/decisions-log.md:1424	kernel	docs/kernels/fft.md	K-fft-25	
@@ -2359,7 +2359,7 @@ docs/decisions-log.md:1476	history			the plan of a finished round; done
 docs/decisions-log.md:1477	kernel	docs/kernels/ddc.md	Forms tried	D4060 form tried
 docs/decisions-log.md:1478	superseded	docs/rules.md:74		stated by the rule
 docs/decisions-log.md:1479	history			the plan of a finished round
-docs/decisions-log.md:1480	method	docs/method.md	fir_interpolate	
+docs/decisions-log.md:1480	method	docs/method.md	such a helper has one copy per measured caller	
 docs/decisions-log.md:1481	crate	crates/sdrk/README.md	no switch for the tables	the facade has no features fft-tables and nco-tables
 docs/decisions-log.md:1482	crate	crates/sdrk-core/README.md	the shared math of the kernels lives in `sdrk_core::num`	
 docs/decisions-log.md:1483	kernel	docs/kernels/xcorr_fft.md	K-xcorr_fft-9	
@@ -2377,7 +2377,7 @@ docs/decisions-log.md:1489	history			a measurement of its day; benches/results h
 docs/decisions-log.md:1490	done	tools/xtask/src/layers.rs	kernels-simd	
 docs/decisions-log.md:1491	done	.github/workflows/tree.yml	BINARYEN_VERSION	
 docs/decisions-log.md:1492	done	tools/xtask/src/bench.rs	spec("ddc", Family::Volk)	the SIMD entries of the fused kernels
-docs/decisions-log.md:1493	method	docs/method.md	volk_32fc_s32fc_x2_rotator2_32fc	
+docs/decisions-log.md:1493	method	docs/method.md	is the composition of the judged opponents of its parts at that level	
 docs/decisions-log.md:1494	kernel	docs/kernels/ddc.md	Forms tried	D4073: one dispatch per call of the fused kernel
 docs/decisions-log.md:1494	kernel	docs/kernels/duc.md	Forms tried	D4073: one dispatch per call
 docs/decisions-log.md:1494	kernel	docs/kernels/fm_demod.md	Forms tried	D4073: one dispatch per call
@@ -2817,7 +2817,7 @@ docs/kernels.md:642	doc	docs/testing.md	How kernels are tested
 docs/kernels.md:652	method	docs/method.md	Accuracy	the accuracy method; rules 22 to 25
 docs/kernels.md:673	doc	docs/testing.md	The suite	
 docs/kernels.md:686	doc	tests/golden/README.md	Golden vectors	the platform fact (last bit on Windows and arm64) to method.md
-docs/kernels.md:690	method	docs/method.md	Backends and the numeric contract	the classes; the per-kernel exceptions to their files
+docs/kernels.md:690	method	docs/method.md	Backends and the contract	the classes; the per-kernel exceptions to their files
 docs/milestones/BACKLOG.md:1	history			the title of the backlog
 docs/milestones/BACKLOG.md:7	issue	#I1	kernel variants of their own	Helium, ESP32-S3 PIE, RISC-V Vector, DSSS embedded paths
 docs/milestones/BACKLOG.md:17	archive	docs/archive/ideas.md	Phase 8	the heading; its bullets are units of their own
@@ -4838,24 +4838,24 @@ docs/open-items.md:299	superseded	docs/decisions-log.md:1395		closed by D3720
 docs/open-items.md:300	issue	#I1	kernel variants of their own	open work
 docs/open-items.md:302	history			the heading of a harvested record file
 docs/open-items.md:342	history			the heading of a harvested record file
-docs/performance.md:1	method	docs/method.md	Performance	the preface
-docs/performance.md:9	method	docs/method.md	Measurement policy	
-docs/performance.md:41	method	docs/method.md	Three questions	
-docs/performance.md:51	method	docs/method.md	What is compared with what	
+docs/performance.md:1	method	docs/method.md	How SDRk measures speed and accuracy	the preface
+docs/performance.md:9	method	docs/method.md	The measures	
+docs/performance.md:41	method	docs/method.md	| How fast is it in the core? |	
+docs/performance.md:51	method	docs/method.md	Which code steers which form	
 docs/performance.md:66	method	docs/method.md	simulated cycles per sample	
-docs/performance.md:97	method	docs/method.md	Gates	
+docs/performance.md:97	method	docs/method.md	The gates	
 docs/performance.md:119	rule	docs/rules.md	R030 | **Vectorisable first.** Priority one of the form is	the working rule: rules 27 and 28
 docs/performance.md:131	method	docs/method.md	How the cycles are simulated	
-docs/performance.md:167	method	docs/method.md	Branches	
+docs/performance.md:167	method	docs/method.md	Data-dependent branches	
 docs/performance.md:187	method	docs/method.md	Efficiency	
 docs/performance.md:202	superseded	docs/kernels.md:652		the accuracy policy, kernels.md
 docs/performance.md:209	method	docs/method.md	Determinism and the reference environment	
 docs/performance.md:217	history			the status of the policy of its day
 docs/performance.md:232	method	docs/method.md	Method	
-docs/performance.md:254	method	docs/method.md	References	the generic part: the libraries only in the measurement binary, the flags per level
+docs/performance.md:254	method	docs/method.md	The opponents	the generic part: the libraries only in the measurement binary, the flags per level
 docs/performance.md:254	done	benches/refs/build.sh	| Library | Version | License | Platforms | Use |	the table of references with versions, licences and use; what each kernel is compared with is the bench code
 docs/performance.md:431	history			the library audit of its day
-docs/performance.md:446	method	docs/method.md	`info` entries are reported with their numbers and never judged	the generic part (lines 452, 464)
+docs/performance.md:446	method	docs/method.md	an `info` entry is reported with its numbers and never judged	the generic part (lines 452, 464)
 docs/performance.md:446	done	tools/xtask/src/bench.rs	Family::GnuRadio	the opponent and the workload of each kernel are the measurement plan; not in a kernel file (no opponents there)
 docs/performance.md:446	superseded	benches/limits.json	info_reason	the reason of each `info` and `unequal` entry without a fair reference is its text in limits.json
 docs/performance.md:467	history			the tables of record: dropped, the records and the page hold them

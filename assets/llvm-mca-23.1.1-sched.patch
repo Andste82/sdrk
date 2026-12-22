@@ -1,41 +1,46 @@
-SDRk corrections of the llvm-mca 23.1.1 scheduling models (decision D942, 2026-11-08).
+Corrections of the scheduling models of llvm-mca 23.1.1.
 
-Apply in the root of llvm-project-23.1.1.src with `patch -p1`. Only numbers of the
-models that SDRk's cycle simulation uses are changed, from measured or documented values:
+Apply in the root of llvm-project-23.1.1.src with `patch -p1`.
 
-- x86 (skylake, znver2, znver3, alderlake, znver4, sapphirerapids): uops.info
-  instructions.xml of 2026-03-29, SHA-256
+What it changes, only in the models skylake, znver2, znver3, alderlake, znver4,
+sapphirerapids, cortex-a72 (simulated with the Cortex-A57 model) and cortex-a76 (simulated
+with the Neoverse N1 model):
+
+- numbers of existing scheduling definitions, and per-opcode definitions (InstRW) for the
+  instruction forms whose throughput or latency differed clearly from the source; memory
+  forms keep the latency of the model (uops.info gives only upper bounds for memory
+  operands), register forms take the measured latency, data-dependent latencies and
+  throughputs (divide, square root) the slowest value of the source;
+- two resources the models lacked to express a measured limit: one store resource in the
+  Znver2 model (as Znver3 and Znver4 have) and one FP divider in the Alder Lake P and
+  Sapphire Rapids models (as the Skylake model has);
+- the zero idioms of the Alder Lake P and Sapphire Rapids models, as the Skylake and Ice
+  Lake models have them (IsZeroIdiomFunction and ZeroIdiomPredicate variants of zero
+  latency without a port): XOR, SUB, XORPS, XORPD, PXOR, PSUB* and PCMPGT* of a register
+  with itself in the SSE and VEX forms, for sapphirerapids also the EVEX forms of XORPS,
+  XORPD, PXORD, PXORQ and PSUB*. The idiom forms that the models had in an instregex group
+  (XOR32rr, XOR64rr, PSUB*rr, PCMPGTQ*rr) leave the group; with two different registers
+  they keep its write;
+- the ones idioms of all three Intel models: PCMPEQ* of a register with itself breaks the
+  dependency (IsDepBreakingFunction) and keeps its uop.
+
+SUBPS / SUBPD of a register with itself are no zero idioms here: uops.info measures no
+same-register difference on ADL-P, EMR and SKL, and x - x is NaN for a NaN or an infinity.
+
+Sources, named in a comment at every changed or added definition:
+
+- x86: uops.info instructions.xml of 2026-03-29, SHA-256
   e5e702caaf04c4fc1f75192a9bbe4d8554b3e174f7933a14d124cc33ca677ab3 (sapphirerapids
-  takes the values of EMR, the closest core uops.info measures).
-- cortex-a72 (simulated with the A57 model): Arm Cortex-A72 Software Optimization
-  Guide, ARM UAN 0016A, SHA-256
+  takes the values of EMR, the closest core uops.info measures); for the idioms also the
+  Intel 64 and IA-32 Architectures Optimization Reference Manual (248966-049, 3.5.1.7,
+  "Clearing Registers and Dependency Breaking Idioms") and Agner Fog's microarchitecture
+  guide, chapters 11 to 13 (the ones idioms).
+- cortex-a72: Arm Cortex-A72 Software Optimization Guide, ARM UAN 0016A, SHA-256
   b74576514a8e4ee3be567cc5d9884cc9a70ae59e4411542da2c77375c7c40c4c.
-- cortex-a76 (simulated with the Neoverse N1 model): Arm Neoverse N1 Software
-  Optimization Guide, PJDOC-466751330-9707 issue 4.0, SHA-256
-  275bc255ed5b33874531bc4aa626fd3ad72d9066ac571bd43c3158de970edf7f.
+- cortex-a76: Arm Neoverse N1 Software Optimization Guide, PJDOC-466751330-9707 issue
+  4.0, SHA-256 275bc255ed5b33874531bc4aa626fd3ad72d9066ac571bd43c3158de970edf7f.
 
-Every changed or added definition carries an `SDRk:` comment with its source. Until
-D3353 the only additions beyond numbers were one store resource in the Znver2 model (as
-Znver3 and Znver4 have) and one FP divider resource in the Alder Lake P and Sapphire
-Rapids models (as the Skylake model has); D3353 adds the idioms below.
-
-Since decision D3353 (2026-12-02, extended on 2026-12-03 and 2026-12-04 by the
-maintainer's decisions): the zero idioms of the Alder Lake P and Sapphire Rapids
-models, as the Skylake and Ice Lake models have them (IsZeroIdiomFunction and
-ZeroIdiomPredicate variants of zero latency without a port): XOR, SUB, XORPS, XORPD,
-PXOR, PSUB* and PCMPGT* of a register with itself in the SSE and VEX forms, for
-sapphirerapids also the EVEX forms of XORPS, XORPD, PXORD, PXORQ and PSUB*. All three
-Intel models (Skylake too) get the ones idioms: PCMPEQ* of a register with itself
-breaks the dependency (IsDepBreakingFunction) and keeps its uop. Sources: the Intel 64
-and IA-32 Architectures Optimization Reference Manual (Intel 248966-049, 3.5.1.7,
-"Clearing Registers and Dependency Breaking Idioms"), the same-register measurements of uops.info (ADL-P,
-EMR) in the file above (the zero idioms) and Agner Fog's microarchitecture guide,
-chapters 11 to 13 (the ones idioms). SUBPS / SUBPD of a register with itself are no
-zero idioms here: uops.info measures no same-register difference on ADL-P, EMR and
-SKL, and x - x is NaN for a NaN or an infinity. LLVM's main branch has no such change
-(checked 2026-12-02). The idiom forms that the models had in an instregex group
-(XOR32rr, XOR64rr, PSUB*rr, PCMPGTQ*rr) leave the group; with two different
-registers they keep its write.
+LLVM's main branch has no such change (checked 2026-12-02).
 
 --- a/llvm/lib/Target/X86/X86ScheduleZnver2.td
 +++ b/llvm/lib/Target/X86/X86ScheduleZnver2.td

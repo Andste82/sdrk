@@ -19,7 +19,7 @@
 //! Valgrind, the Rust compiler); a merge with other tools is refused, because the records of one file
 //! must be comparable.
 //!
-//! `benches/cycle_tables.py` writes the cycle tables of `docs/performance.md` from these files.
+//! `benches/cycles_page.py` writes the overview page of the cycles from these files.
 #![allow(clippy::print_stdout, clippy::print_stderr)]
 
 use std::path::{Path, PathBuf};
@@ -362,14 +362,14 @@ fn version_line(program: &Path, args: &[&str], needle: &str, root: &Path) -> Opt
 }
 
 /// The patch of the corrections of the scheduling models (D942, D3353).
-const SCHED_PATCH: &str = "assets/llvm-mca-23.1.1-sdrk-sched.patch";
+const SCHED_PATCH: &str = "assets/llvm-mca-23.1.1-sched.patch";
 
 /// The patch of the register-move elimination (D3680), applied after [`SCHED_PATCH`].
-const MOVE_ELIM_PATCH: &str = "assets/llvm-mca-23.1.1-sdrk-move-elim.patch";
+const MOVE_ELIM_PATCH: &str = "assets/llvm-mca-23.1.1-move-elim.patch";
 
 /// The patch of the store-to-load dependencies through memory (D3700, the option
 /// `-store-to-load`), applied after [`MOVE_ELIM_PATCH`].
-const MEMDEP_PATCH: &str = "assets/llvm-mca-23.1.1-sdrk-memdep.patch";
+const MEMDEP_PATCH: &str = "assets/llvm-mca-23.1.1-memdep.patch";
 
 /// One check of the corrections of `llvm-mca` in [`SCHED_PATCH`], [`MOVE_ELIM_PATCH`] and
 /// [`MEMDEP_PATCH`]: a loop of `ITERATIONS` iterations whose simulated cycles per iteration tell
@@ -1350,14 +1350,14 @@ mod tests {
             .map(|(p, got)| missing_correction(p, Some(got)))
             .collect();
         assert!(missing[0].starts_with(
-            "D3680 (assets/llvm-mca-23.1.1-sdrk-move-elim.patch) on `znver3`: 0.513 cycles per iteration"
+            "D3680 (assets/llvm-mca-23.1.1-move-elim.patch) on `znver3`: 0.513 cycles per iteration"
         ));
         let patches = missing_patches(moves.iter().copied());
         assert_eq!(patches, [MOVE_ELIM_PATCH]);
         let e = lacks_corrections(Path::new("/opt/llvm-mca"), &missing, &patches);
         assert!(
             e.starts_with(
-                "/opt/llvm-mca lacks corrections of llvm-mca (assets/llvm-mca-23.1.1-sdrk-move-elim.patch):"
+                "/opt/llvm-mca lacks corrections of llvm-mca (assets/llvm-mca-23.1.1-move-elim.patch):"
             ),
             "{e}"
         );
@@ -1372,7 +1372,7 @@ mod tests {
         }
         assert!(
             missing_correction(partial[0], None).starts_with(
-                "D3682 (assets/llvm-mca-23.1.1-sdrk-move-elim.patch) on `znver3`: no result (no end within 120 s, or llvm-mca failed),"
+                "D3682 (assets/llvm-mca-23.1.1-move-elim.patch) on `znver3`: no result (no end within 120 s, or llvm-mca failed),"
             ),
             "{}",
             missing_correction(partial[0], None)
@@ -1434,7 +1434,7 @@ mod tests {
         );
         assert!(
             e.starts_with(
-                "/opt/llvm-mca lacks corrections of llvm-mca (assets/llvm-mca-23.1.1-sdrk-memdep.patch):"
+                "/opt/llvm-mca lacks corrections of llvm-mca (assets/llvm-mca-23.1.1-memdep.patch):"
             ),
             "{e}"
         );

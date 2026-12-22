@@ -1,5 +1,5 @@
 //! `cargo xtask measure <kernel>` (alias `cargo measure <kernel>`): every measurement of the
-//! measurement policy (`docs/performance.md#measurement-policy`) for one kernel, in one table.
+//! method (`docs/method.md`) for one kernel, in one table.
 //!
 //! The kernel name selects every entry whose name is the name or starts with the name and `_`:
 //! `biquad_real` selects the count entries `biquad_real`, `biquad_real_q15`,
@@ -41,8 +41,8 @@
 //! without `--level` writes the files of the measured platforms anew. Both measure the branches
 //! too (`--branches`), only in the judged mode `whole-loop` and with the counts of the profiler
 //! of each level, and refuse an `llvm-mca` without the corrections of D942, D3353, D3680 and D3700
-//! ([`crate::cycle_results`]). `benches/cycle_tables.py` writes the cycle tables of
-//! `docs/performance.md` from these files.
+//! ([`crate::cycle_results`]). `benches/cycles_page.py` writes the overview page of the cycles
+//! from these files.
 #![allow(clippy::print_stdout, clippy::print_stderr)]
 
 use std::collections::BTreeMap;

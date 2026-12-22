@@ -288,7 +288,7 @@ def spectrum_cq15(rng):
 
 
 # ---------------------------------------------------------------------------------------------
-# am_demod (M20): mag -> dc_block_real -> (no audio filter at audio_decimation 1)
+# am_demod: mag -> dc_block_real -> (no audio filter at audio_decimation 1)
 
 AM_RATE = 48000.0
 AM_N = 16000
@@ -360,7 +360,7 @@ def am_demod_cq15(rng):
 
 
 # ---------------------------------------------------------------------------------------------
-# am_demod with the audio filter (M20): mag -> dc_block_real -> upfirdn / resample_real
+# am_demod with the audio filter: mag -> dc_block_real -> upfirdn / resample_real
 
 AMD_DECIMATION = 4
 AMD_AUDIO_CUTOFF_HZ = 2500.0
@@ -455,7 +455,7 @@ def am_demod_cq15_dec4_gap(rng):
 
 
 # ---------------------------------------------------------------------------------------------
-# ssb_demod (M21): rotate -> low-pass with decimation -> rotate back -> real part
+# ssb_demod: rotate -> low-pass with decimation -> rotate back -> real part
 
 SSB_RATE = 48000.0
 SSB_N = 16000

@@ -1,4 +1,4 @@
-"""Cases for the ssb_mod block (M35 section 3): the Weaver chain of ssb_demod mirrored.
+"""Cases for the ssb_mod block: the Weaver chain of ssb_demod mirrored.
 
 Per sample the block computes ``interleave(re = x)`` (the real audio as a complex signal),
 ``rotate`` by ``-s c`` (NCO 1), the complex low-pass ``fir`` with cutoff ``b`` and the taps
@@ -6,7 +6,7 @@ multiplied by 2 before quantization, and ``rotate`` by ``+s c`` (NCO 2), with
 ``c = (low_hz + high_hz) / 2``, ``b = (high_hz - low_hz) / 2`` and ``s = +1`` (USB) or ``-1``
 (LSB). Both oscillators run at the audio rate and start at phase 0.
 
-The sideband flips the sign of both oscillators, as in ``ssb_demod`` (decision D431): with NCO 1
+The sideband flips the sign of both oscillators, as in ``ssb_demod`` (B-ssb_mod-1): with NCO 1
 fixed at ``-c`` an LSB tone at ``f`` would come out at ``f - 2 c`` instead of ``-f``, and the LSB
 output is the complex conjugate of the USB output. The block works in pieces of
 256 samples, which changes nothing in the result (the oscillator phases and the filter history
@@ -127,7 +127,7 @@ def ssb_mod_lsb_c32(rng):
         -1,
         "lsb",
         "the input and the chain of ssb_mod_usb_c32 with sideband lsb: NCO 1 at +1650 Hz and NCO 2 at "
-        "-1650 Hz (both signs flip, D431), so the tones come out at -700 and -1900 Hz",
+        "-1650 Hz (both signs flip, B-ssb_mod-1), so the tones come out at -700 and -1900 Hz",
     )
 
 

@@ -1,4 +1,4 @@
-//! The RDS blocks (milestone M41): `rds_demod_block` and `rds_decode_block`.
+//! The RDS blocks: `rds_demod_block` and `rds_decode_block`.
 //!
 //! | entry | measured | gate | unit of a "sample" |
 //! | --- | --- | --- | --- |
@@ -178,7 +178,7 @@ impl Kernel for RdsDemodBlockK {
     }
 
     /// 999 when the whole buffer, from a reset, gives the data bits without an error after the
-    /// first 100 bits (at the bit lag 0, D669), otherwise 0.
+    /// first 100 bits (at the bit lag 0, B-rds_demod-1), otherwise 0.
     fn accuracy(&mut self, which: Impl) -> f64 {
         if !self.supports(which) {
             return 0.0;
@@ -320,7 +320,7 @@ mod tests {
     use super::super::{Impl, Kernel, Layout, Pcg32};
     use super::{RdsDecodeBlockK, RdsDemodBlockK};
 
-    /// Both entries decode their workloads (seeds 575 and 574 of the M41 range).
+    /// Both entries decode their workloads (seeds 575 and 574).
     #[test]
     fn the_rds_entries_decode_their_workloads() {
         let layout = Layout {

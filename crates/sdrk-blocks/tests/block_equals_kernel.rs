@@ -1,7 +1,7 @@
-//! Block equals kernel (M32): each block computes exactly what its kernel computes with the
+//! Block equals kernel: each block computes exactly what its kernel computes with the
 //! parameters the block derives from its configuration, in one piece and over 20 cut plans of
-//! seed 470. Later milestones add their blocks here (M33 `noise_blank`, `auto_notch`; M36 the
-//! stereo `preemph_limit` and `fm_stereo_mod`).
+//! seed 470, among them `noise_blank`, `auto_notch`, the stereo `preemph_limit` and
+//! `fm_stereo_mod`.
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
@@ -724,7 +724,7 @@ fn fm_mod_equals_the_kernel() {
     }
 }
 
-// ---- am_mod (M35) ----------------------------------------------------------------------
+// ---- am_mod -----------------------------------------------------------------------------
 
 /// `AmModBlock` equals `am_mod` with `carrier` and `depth` of the configuration converted once
 /// to `f32`; a runtime change of `depth` applies from the next call on. The input holds a tone
@@ -1006,7 +1006,7 @@ fn auto_notch_equals_the_kernel() {
     );
 }
 
-// ---- preemph_limit stereo and fm_stereo_mod (M36) ---------------------------------------
+// ---- preemph_limit stereo and fm_stereo_mod ---------------------------------------------
 
 /// Stereo audio that drives the limiter from either channel: left a 1 kHz tone of 0.4 with
 /// bursts of 2.5 times full scale, right noise of sigma 0.2 with a loud stretch of its own, and

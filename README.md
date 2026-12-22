@@ -184,7 +184,7 @@ SDRk includes drivers for RTL-SDR dongles and the HackRF One, behind a common de
 - [Architecture](docs/architecture.md): the layers and their rules
 - [Pipeline and flows](docs/pipeline.md): the JSON model, validation, runtime, YAML and the JSON Schema
 - [Blocks](docs/blocks.md): the block interface, chains, composite blocks and parameters
-- [Backends and SIMD](docs/backends.md) and [performance](docs/performance.md): how speed is measured and compared
+- [Backends and SIMD](docs/backends.md) and [the method](docs/method.md): how speed is measured and compared
 - [WebAssembly](docs/wasm.md) and [embedded targets](docs/testing.md#the-suite-on-microcontrollers)
 - [Devices](docs/device.md), [file I/O](docs/io.md) and [testing](docs/testing.md)
 - [Examples](examples/README.md), [contributing](CONTRIBUTING.md) and [the rules](docs/rules.md): how kernels are measured, judged and developed, and how work reaches `main`

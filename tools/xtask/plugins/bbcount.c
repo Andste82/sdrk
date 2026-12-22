@@ -1,6 +1,6 @@
 /*
  * Execution counts of the translation blocks of a user-mode QEMU run, for the simulated cycles
- * of `cargo xtask measure` (tools/xtask/src/mca.rs, docs/performance.md#simulated-cycles).
+ * of `cargo xtask measure` (tools/xtask/src/mca.rs, docs/method.md).
  *
  * xtask builds this plugin against the `qemu-plugin.h` of the pinned QEMU release
  * (tools/xtask/src/count.rs, `qemu_plugin`). It assumes one vCPU (the measurement binary has one

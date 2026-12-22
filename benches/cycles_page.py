@@ -34,7 +34,7 @@ legend maps the levels to their CPUs); `simd128` is in cycles like every level s
 - Vectorisation gain (O6b, D3404): for a row of scalar code at `avx2` and `neon` (the scalar rows
   and the entries without a SIMD backend, such as `squelch` and the CRCs), the cycles of the code
   built with LLVM's vectorizers off divided by those with them on (the records of `avx2-novec` and
-  `neon-novec`, `cycle_tables.gains`), per model; `–` elsewhere.
+  `neon-novec`, `gains`), per model; `–` elsewhere.
 - Opponent: the library and function of `compared_with`, with the VOLK protokernel that runs at the
   level or the build level of the reference; the full text is the tooltip. Our own code is marked
   `own (information)`.
@@ -63,14 +63,224 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
-import cycle_tables as ct  # noqa: E402
+
+# The records of `benches/results/cycles`: loaded, judged by `benches/limits.json` and turned into
+# the rows of the page, with the rules of the gates (a status needs a limit and a foreign opponent).
+EXACT = 999.0
+# Levels in the order of the page, with their platform.
+LEVELS = [("x86_64", "sse2"), ("x86_64", "sse4.2"), ("x86_64", "avx2"), ("x86_64", "avx2-runtime"),
+          ("x86_64-avx512", "avx512"), ("aarch64", "neon"), ("wasm32", "simd128"), ("aarch64", "scalar-a72")]
+# The kernel prefixes that name the families of the page.
+PREFIXES = ["convert", "rotate", "scramble", "fir", "resample", "mag", "quad_demod", "fm_mod", "squelch",
+            "window", "power_db", "agc", "dc_block", "deemphasis", "biquad", "dot", "scale",
+            "add", "mul", "interleave", "deinterleave", "oscillate", "fft", "rfft"]
+# The level judged against the comparison of another level's record (R016), and that level.
+RUNTIME, RUNTIME_LIBRARY = "avx2-runtime", "avx2"
+# The comparison kinds of the records; every kind but `library` is our own code (R008).
+LIBRARY = "library"
+KINDS = {LIBRARY, "own_scalar", "own_build", "own_kernel"}
+JUDGED = {"release", "dev"}
+
+
+class TableError(Exception):
+    """A row that the page refuses: no limit, no comparison kind, a status against our own code."""
+
+
+def status_of(limits, name, level):
+    """The status of `name` at `level` in `benches/limits.json`; a missing entry is an error."""
+    entry = limits.get(name, {}).get(level)
+    if not isinstance(entry, dict) or "status" not in entry:
+        raise TableError(f"`{name}` at `{level}` has no entry in benches/limits.json")
+    return entry["status"]
+
+
+def kind_of(v, name, level):
+    """The `comparison_kind` of a record; a missing or unknown kind is an error."""
+    kind = v.get("comparison_kind")
+    if kind not in KINDS:
+        raise TableError(f"`{name}` at `{level}`: the record has no valid `comparison_kind` ({kind!r}, R008)")
+    return kind
+
+
+def judged_kind(status, kind, name, level):
+    """The kind, after the rule that no status is decided by our own code (R008)."""
+    if status in JUDGED and kind != LIBRARY:
+        raise TableError(f"`{name}` at `{level}` is `{status}` against our own code (`{kind}`): "
+                         f"a comparison with our own code is information only (R008)")
+    return kind
+
+
+# The levels with LLVM's vectorizers off (R002), by the level whose build they compare with:
+# each record is the scalar code built without the vectorizers against the same entry with them, so
+# its ratio is the gain of the vectorisation (cycles off / on). They are no rows of their own: the
+# gain is a column of the scalar rows of the overview page (`gains`). The proxy `scalar-a72`
+# (R009) is a level of the page like the others.
+VECTORIZER_OFF = {"avx2-novec": "avx2", "neon-novec": "neon"}
+
+
+def load(results_dir):
+    """The results documents of the directory, by platform (without the levels with the vectorizers
+    off, see `gains`)."""
+    docs = {}
+    for f in sorted(os.listdir(results_dir)):
+        if f.endswith(".json"):
+            with open(os.path.join(results_dir, f)) as fh:
+                d = json.load(fh)
+            d["levels"] = {k: v for k, v in d.get("levels", {}).items() if k not in VECTORIZER_OFF}
+            docs[d["platform"]] = d
+    return docs
+
+
+def gains(results_dir):
+    """The gain of the vectorisation of the scalar code (R002): {(level, entry): (reference,
+    counter)}, cycles of the entry with LLVM's vectorizers off divided by those with them on, the
+    ratios of the records of the levels of VECTORIZER_OFF, keyed by the level they compare with."""
+    out = {}
+    for f in sorted(os.listdir(results_dir)):
+        if f.endswith(".json"):
+            with open(os.path.join(results_dir, f)) as fh:
+                d = json.load(fh)
+            for level, base in VECTORIZER_OFF.items():
+                for name, v in d.get("levels", {}).get(level, {}).get("entries", {}).items():
+                    if "reference_model" in v:
+                        out[(base, name)] = (v["reference_model"]["ratio"], v["counter_model"]["ratio"])
+    return out
+
+
+def scalar_opponent(entries, name, v):
+    """The record of `<name>_scalar` in `entries` whose foreign opponent judges the SIMD record `v`
+    (R007): where `v` compares with our own scalar and the `_scalar` record with a
+    library (the measurement binary of the level runs that opponent on the same workload for both
+    entries). None otherwise."""
+    if name.endswith("_scalar") or v.get("comparison_kind") != "own_scalar":
+        return None
+    s = entries.get(name + "_scalar")
+    if s and "reference_model" in s and s.get("comparison_kind") == LIBRARY:
+        return s
+    return None
+
+
+def through_scalar(entries, name, v):
+    """The record `v` of `name` as check B judges it (R007): our figures of `v` against the
+    opponent's of its `_scalar` record where `scalar_opponent` gives one, else `v` itself. The
+    comparison of `v` with our own scalar stays the side of R013 (the scalar's own figures)."""
+    s = scalar_opponent(entries, name, v)
+    if s is None:
+        return v
+    def m(key):
+        if v[key]["cpu"] != s[key]["cpu"]:
+            raise TableError(f"`{name}`: the `_scalar` record is simulated on `{s[key]['cpu']}`, "
+                             f"the SIMD record on `{v[key]['cpu']}`")
+        o, c = v[key]["ours"]["cycles_per_sample"], s[key]["comparison"]["cycles_per_sample"]
+        return {"cpu": v[key]["cpu"], "ours": {"cycles_per_sample": o},
+                "comparison": {"cycles_per_sample": c}, "ratio": o / c}
+    out = {"compared_with": s.get("compared_with", ""), "comparison_kind": s.get("comparison_kind"),
+           "reference_model": m("reference_model"), "counter_model": m("counter_model")}
+    snr, ssnr = v.get("snr_db"), s.get("snr_db")
+    if snr and ssnr:
+        out["snr_db"] = {"ours": snr["ours"], "comparison": ssnr.get("comparison", ssnr.get("other"))}
+    return out
+
+
+def against_library(v, lib):
+    """The record `v` of `avx2-runtime` against the comparison of the `avx2` record `lib` (R016):
+    the models and the SNR with the comparison's figures of `lib`, the comparison's name, and the
+    ratios to our own `avx2` build as information; None without `lib`."""
+    if not lib or "reference_model" not in lib:
+        return None
+    def m(key):
+        o, c = v[key]["ours"]["cycles_per_sample"], lib[key]["comparison"]["cycles_per_sample"]
+        return {"cpu": v[key]["cpu"], "ours": {"cycles_per_sample": o},
+                "comparison": {"cycles_per_sample": c}, "ratio": o / c}
+    out = {"compared_with": lib.get("compared_with", ""), "comparison_kind": lib.get("comparison_kind"),
+           "reference_model": m("reference_model"),
+           "counter_model": m("counter_model"),
+           "own": (v["reference_model"]["ratio"], v["counter_model"]["ratio"])}
+    snr, lsnr = v.get("snr_db"), lib.get("snr_db")
+    if snr and lsnr:
+        out["snr_db"] = {"ours": snr["ours"], "comparison": lsnr.get("comparison", lsnr.get("other"))}
+    return out
+
+
+def trades_of(limits):
+    """The (entry, level) pairs of `benches/limits.json` with an `accuracy_trade` (R023) or a
+    `contract_trade` (R024), each with the kind of its trade."""
+    out = {}
+    for k, levels in limits.items():
+        if k.startswith("_"):
+            continue
+        for l, e in levels.items():
+            if not isinstance(e, dict):
+                continue
+            if "accuracy_trade" in e:
+                out[(k, l)] = "accuracy trade"
+            elif "contract_trade" in e:
+                out[(k, l)] = "contract trade"
+    return out
+
+
+def page_rows(docs, limits):
+    """The rows of the standalone page of the cycles, and the notes of the rows that have no
+    numbers (nothing is dropped silently). A row: level, entry, status, comparison kind, `judged`
+    (release or dev against a library), `accuracy_judged` (a judged entry, or an `info` entry with
+    `"accuracy": "judged"`, R026), ours and the comparison on both models, the ratios, the
+    comparison, the SNR, the accuracy trade, the ratios to our own `avx2` build at `avx2-runtime`
+    and the cycles of the entry's scalar. A simulated row without a limit or a comparison kind,
+    or with a status against our own code, raises TableError."""
+    trades = trades_of(limits)
+    rows, notes = [], []
+    for platform, d in docs.items():
+        levels = d.get("levels", {})
+        for level, lv in levels.items():
+            if level in VECTORIZER_OFF:
+                continue
+            ents = lv.get("entries", {})
+            library = levels.get(RUNTIME_LIBRARY, {}).get("entries", {}) if level == RUNTIME else None
+            for name, v in ents.items():
+                if "reference_model" not in v:
+                    notes.append((level, name, v.get("note") or "not simulated"))
+                    continue
+                own = None
+                if library is not None:
+                    lib = library.get(name)
+                    judged = against_library(v, lib and "reference_model" in lib and through_scalar(library, name, lib))
+                    if judged is None:
+                        notes.append((level, name, f"no `{RUNTIME_LIBRARY}` record with the comparison"))
+                        continue
+                    own, v = judged["own"], judged
+                else:
+                    v = through_scalar(ents, name, v)
+                status = status_of(limits, name, level)
+                kind = judged_kind(status, kind_of(v, name, level), name, level)
+                fb = None if name.endswith("_scalar") else ents.get(name + "_scalar")
+                fb = fb if fb and "reference_model" in fb else None
+                r, c = v["reference_model"], v["counter_model"]
+                snr = v.get("snr_db") or {}
+                rows.append({
+                    "level": level, "name": name, "status": status, "kind": kind,
+                    "judged": status in JUDGED,
+                    # The accuracy of an `info` entry with `"accuracy": "judged"` stays judged
+                    # (R026); that of every `release` and `dev` entry is.
+                    "accuracy_judged": status in JUDGED
+                    or limits.get(name, {}).get(level, {}).get("accuracy") == "judged",
+                    "ours": (r["ours"]["cycles_per_sample"], c["ours"]["cycles_per_sample"]),
+                    "comparison": (r["comparison"]["cycles_per_sample"], c["comparison"]["cycles_per_sample"]),
+                    "ratio": (r["ratio"], c["ratio"]),
+                    "compared_with": v.get("compared_with", ""),
+                    "snr": (snr.get("ours"), snr.get("comparison", snr.get("other"))),
+                    "trade": (name, level) in trades,
+                    "own_build": own,
+                    "scalar": (fb["reference_model"]["ours"]["cycles_per_sample"],
+                                 fb["counter_model"]["ours"]["cycles_per_sample"]) if fb else None,
+                })
+    return rows, notes
+
 
 SCALAR = "_scalar"
 # The proxy `scalar-a72` comes first, a row of its own (D3671); it reports the speed of the scalar
 # code (D3881) and judges its accuracy (D3886).
 PROXY = "scalar-a72"
-LEVEL_ORDER = [PROXY] + [lvl for _, lvl in ct.LEVELS if lvl != PROXY]
+LEVEL_ORDER = [PROXY] + [lvl for _, lvl in LEVELS if lvl != PROXY]
 # The texts of benches/limits.json that justify a row, in the order shown: why it is light blue or
 # why a red row is let through. The `info_reason` of an `info` entry is not shown (D3671).
 REASONS = [("accuracy_trade", "accuracy trade"), ("contract_trade", "contract trade"),
@@ -94,7 +304,7 @@ def family(kernel):
     """The family chip of a kernel name: `blocks` for blocks, else the longest known prefix."""
     if kernel.endswith("_block"):
         return "blocks"
-    m = [p for p in ct.PREFIXES if kernel == p or kernel.startswith(p + "_")]
+    m = [p for p in PREFIXES if kernel == p or kernel.startswith(p + "_")]
     return max(m, key=len) if m else kernel.split("_")[0]
 
 
@@ -192,7 +402,7 @@ BIT_EXACT = "bit-exact: output identical to the f64 reference, no error"
 
 def db(x):
     """An SNR for the tooltip: `∞` for a bit-exact result (999 in the records), else dB."""
-    return "–" if x is None else ("∞" if x >= ct.EXACT else f"{x:.1f} dB")
+    return "–" if x is None else ("∞" if x >= EXACT else f"{x:.1f} dB")
 
 
 def snr_delta(ours, opp):
@@ -200,11 +410,11 @@ def snr_delta(ours, opp):
     is bit-exact, `−∞` when only the opponent is, `0` when both are."""
     if ours is None or opp is None:
         return "–", None, "no SNR"
-    if ours >= ct.EXACT and opp >= ct.EXACT:
+    if ours >= EXACT and opp >= EXACT:
         return "0", 0.0, f"both bit-exact ({BIT_EXACT})"
-    if ours >= ct.EXACT:
+    if ours >= EXACT:
         return "+∞", "Infinity", f"SNR ours ∞ ({BIT_EXACT}) / opponent {db(opp)}"
-    if opp >= ct.EXACT:
+    if opp >= EXACT:
         return "−∞", "-Infinity", f"SNR ours {db(ours)} / opponent ∞ ({BIT_EXACT})"
     d = round(ours - opp, 1)
     return ("0.0" if d == 0 else f"{d:+.1f}"), d, f"SNR ours {db(ours)} / opponent {db(opp)}"
@@ -243,7 +453,7 @@ def unequal_of(limits, name, level):
 
 def is_own(kind, compared_with):
     n = compared_with.lower()
-    return kind != ct.LIBRARY or n.startswith("sdrk") or n.startswith("ours")
+    return kind != LIBRARY or n.startswith("sdrk") or n.startswith("ours")
 
 
 # VOLK: which protokernel runs at a level.
@@ -356,15 +566,15 @@ def short_opponent(compared_with, level, volk, functions):
 
 def rows_of(docs, limits, volk=({}, []), gains=None):
     """The rows of the page in the block order and the notes of the real gaps. `gains` is the gain
-    of the vectorisation of the scalar rows by (level, entry) (`cycle_tables.gains`)."""
+    of the vectorisation of the scalar rows by (level, entry) (`gains`)."""
     gains = gains or {}
     levels = []
     for d in docs.values():
         for level, lv in d.get("levels", {}).items():
             levels.append(lv.get("entries", {}))
     second = second_opponents(levels)
-    trades = ct.trades_of(limits)
-    page, notes = ct.page_rows(docs, limits)
+    trades = trades_of(limits)
+    page, notes = page_rows(docs, limits)
     rows = []
     for r in page:
         rows.append(dict(level=r["level"], name=r["name"], status=r["status"], kind=r["kind"],
@@ -380,7 +590,7 @@ def rows_of(docs, limits, volk=({}, []), gains=None):
         r["unequal"] = unequal_of(limits, r["name"], r["level"])
         r["own"] = is_own(r["kind"], r["compared_with"])
         if r["judged"] and r["own"]:
-            raise ct.TableError(f"`{r['name']}` at `{r['level']}` is `{r['status']}` against our own code")
+            raise TableError(f"`{r['name']}` at `{r['level']}` is `{r['status']}` against our own code")
         judged = r["judged"] and not r["own"]
         r["classes"] = [ratio_class(x, judged, justified(limits, r["name"], r["level"])) for x in r["ratio"]]
         r["band"] = band_of(r["classes"])
@@ -566,10 +776,10 @@ def legend_cpus(models):
 
 def page(repo):
     results = os.path.join(repo, "benches", "results", "cycles")
-    docs = ct.load(results)
+    docs = load(results)
     with open(os.path.join(repo, "benches", "limits.json")) as fh:
         limits = json.load(fh)
-    rows, notes, planned = rows_of(docs, limits, volk_tables(repo), ct.gains(results))
+    rows, notes, planned = rows_of(docs, limits, volk_tables(repo), gains(results))
     models = models_of(docs)
     levels = [lvl for lvl in LEVEL_ORDER if any(r["level"] == lvl for r in rows)]
     levels += sorted({r["level"] for r in rows} - set(levels))
@@ -602,7 +812,7 @@ def main(argv=None):
         sys.exit("usage: cycles_page.py [--repo DIR] OUT.html")
     try:
         text, rows, notes = page(repo)
-    except ct.TableError as e:
+    except TableError as e:
         sys.exit(f"cycles page: {e}")
     with open(out, "w", encoding="utf-8") as fh:
         fh.write(text)

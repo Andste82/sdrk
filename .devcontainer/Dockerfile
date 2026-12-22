@@ -103,7 +103,7 @@ RUN curl -sfL -o /tmp/wasmtime.tar.xz \
     && ln -s /opt/wasmtime-$WASMTIME_VERSION-x86_64-linux/wasmtime /usr/local/bin/wasmtime \
     && rm /tmp/wasmtime.tar.xz
 
-# Instruction counting (cargo xtask count, docs/performance.md), pinned to the
+# Instruction counting (cargo xtask count, docs/method.md), pinned to the
 # versions and checksums of .github/workflows/tree.yml:
 # - Intel SDE for the x86_64 levels sse2, sse4.2 and avx512 (proprietary
 #   freeware of Intel, downloaded at build time, not part of the repository).
@@ -144,27 +144,19 @@ RUN curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR=/usr/local/b
     && chmod +x /usr/local/bin/python3.12 \
     && rm /tmp/golden-requirements.txt
 
-# Simulated cycles per sample (level 2 of the measurement policy, D33 in
-# docs/decisions-log.md, docs/performance.md#measurement-policy):
-# - llvm-mca of LLVM 23.1.1 (the LLVM of the Rust toolchain at the time of the
-#   decision), built from the release source with the X86 and AArch64 targets
-#   only; the Ubuntu llvm package has another version and must not be used for
-#   the published ratios. The checksum is the one of the release attestation.
-#   SDRk's corrections of the scheduling models (assets/llvm-mca-23.1.1-sdrk-sched.patch,
-#   D942: numbers from uops.info and the Arm optimization guides; D3353: the zero
-#   idioms of the alderlake and sapphirerapids models, as the skylake model has them,
-#   and in all three the pcmpeq ones idioms) and SDRk's fix of the register-move
-#   elimination (assets/llvm-mca-23.1.1-sdrk-move-elim.patch, D3680: engine code, the
-#   eliminated moves of znver3 and znver4 keep their dependencies) and SDRk's option for
-#   store-to-load dependencies through memory (assets/llvm-mca-23.1.1-sdrk-memdep.patch,
-#   D3700: engine and tool code, -store-to-load), in this order, are
-#   applied after a first build: the unpatched tool stays next to the patched one for comparisons
-#   (SDRK_LLVM_MCA_UPSTREAM); the patched one is the default (SDRK_LLVM_MCA).
+# Simulated cycles per sample (R001, docs/method.md):
+# - llvm-mca of LLVM 23.1.1, built from the release source with the X86 and AArch64 targets
+#   only; the Ubuntu llvm package has another version and must not be used for the published
+#   ratios. The checksum is the one of the release attestation. The three patches of assets/
+#   (the scheduling models, the register-move elimination, the store-to-load dependencies
+#   through memory) are applied in this order after a first build: the unpatched tool stays
+#   next to the patched one for comparisons (SDRK_LLVM_MCA_UPSTREAM); the patched one is the
+#   default (SDRK_LLVM_MCA).
 ARG LLVM_MCA_VERSION=23.1.1
 ARG LLVM_MCA_SHA256=ebe9be46fe8756d58c5b198ffad0fa2a766257add81a4dc52179bfacc7888ee6
-COPY assets/llvm-mca-23.1.1-sdrk-sched.patch /tmp/llvm-mca-sdrk-sched.patch
-COPY assets/llvm-mca-23.1.1-sdrk-move-elim.patch /tmp/llvm-mca-sdrk-move-elim.patch
-COPY assets/llvm-mca-23.1.1-sdrk-memdep.patch /tmp/llvm-mca-sdrk-memdep.patch
+COPY assets/llvm-mca-23.1.1-sched.patch /tmp/llvm-mca-sched.patch
+COPY assets/llvm-mca-23.1.1-move-elim.patch /tmp/llvm-mca-move-elim.patch
+COPY assets/llvm-mca-23.1.1-memdep.patch /tmp/llvm-mca-memdep.patch
 RUN curl -sfL -o /tmp/llvm.tar.xz \
        https://github.com/llvm/llvm-project/releases/download/llvmorg-$LLVM_MCA_VERSION/llvm-project-$LLVM_MCA_VERSION.src.tar.xz \
     && echo "$LLVM_MCA_SHA256  /tmp/llvm.tar.xz" | sha256sum -c - \
@@ -180,12 +172,12 @@ RUN curl -sfL -o /tmp/llvm.tar.xz \
        -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ -DLLVM_USE_LINKER=lld \
     && ninja -C /tmp/llvm-build llvm-mca \
     && install -D /tmp/llvm-build/bin/llvm-mca /opt/llvm-mca-$LLVM_MCA_VERSION-upstream/bin/llvm-mca \
-    && patch -p1 --forward --batch -d /tmp/llvm-project-$LLVM_MCA_VERSION.src < /tmp/llvm-mca-sdrk-sched.patch \
-    && patch -p1 --forward --batch -d /tmp/llvm-project-$LLVM_MCA_VERSION.src < /tmp/llvm-mca-sdrk-move-elim.patch \
-    && patch -p1 --forward --batch -d /tmp/llvm-project-$LLVM_MCA_VERSION.src < /tmp/llvm-mca-sdrk-memdep.patch \
+    && patch -p1 --forward --batch -d /tmp/llvm-project-$LLVM_MCA_VERSION.src < /tmp/llvm-mca-sched.patch \
+    && patch -p1 --forward --batch -d /tmp/llvm-project-$LLVM_MCA_VERSION.src < /tmp/llvm-mca-move-elim.patch \
+    && patch -p1 --forward --batch -d /tmp/llvm-project-$LLVM_MCA_VERSION.src < /tmp/llvm-mca-memdep.patch \
     && ninja -C /tmp/llvm-build llvm-mca \
     && install -D /tmp/llvm-build/bin/llvm-mca /opt/llvm-mca-$LLVM_MCA_VERSION/bin/llvm-mca \
-    && rm -rf /tmp/llvm.tar.xz /tmp/llvm-project-$LLVM_MCA_VERSION.src /tmp/llvm-build /tmp/llvm-mca-sdrk-sched.patch /tmp/llvm-mca-sdrk-move-elim.patch /tmp/llvm-mca-sdrk-memdep.patch
+    && rm -rf /tmp/llvm.tar.xz /tmp/llvm-project-$LLVM_MCA_VERSION.src /tmp/llvm-build /tmp/llvm-mca-sched.patch /tmp/llvm-mca-move-elim.patch /tmp/llvm-mca-memdep.patch
 ENV SDRK_LLVM_MCA=/opt/llvm-mca-23.1.1/bin/llvm-mca
 ENV SDRK_LLVM_MCA_UPSTREAM=/opt/llvm-mca-23.1.1-upstream/bin/llvm-mca
 

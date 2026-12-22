@@ -8,7 +8,7 @@ hand and never generate them with code from this repository.
 The golden of a tolerance case is the mathematical optimum: the result computed in `f64`, treated as
 exact (except `squelch`, `stereo_pll` and `preemph_limit`, whose cases come from an exact float32 or integer model, see `docs/kernels.md`). It is the
 first accuracy target of a kernel, not only a pass/fail check. The `snr_db_min` stored in a case is the contract
-floor; the accuracy policy in [`docs/kernels.md`](../../docs/kernels.md#accuracy-policy) adds the
+floor; the accuracy method in [`docs/method.md`](../../docs/method.md#accuracy) adds the
 achievable optimum and a regression guard close to the measured SNR. A bit-exact Q15 case proves agreement
 with our own integer model, not closeness to the optimum; the policy adds an SNR check against an `f64`
 golden for those kernels.
@@ -17,7 +17,7 @@ golden for those kernels.
 `sdrk_testkit::golden::assert_matches` appends one JSON line to it: the case, the sample type, the class,
 the floor, the achieved SNR, the achievable optimum (the expected values rounded once to the sample type) and
 whether it passed. `assert_matches_block_float` does the same for a block-floating-point `CQ15` output; its
-optimum is the expected values rounded to a Q15 mantissa with the block exponent they need. `cargo measure <kernel>` uses it (`docs/performance.md`).
+optimum is the expected values rounded to a Q15 mantissa with the block exponent they need. `cargo measure <kernel>` uses it (`docs/method.md`).
 
 ## Setup
 

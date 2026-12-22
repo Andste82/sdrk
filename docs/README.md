@@ -6,7 +6,8 @@ The crates document themselves: each has a `README.md` that is its rustdoc front
 - [architecture.md](architecture.md): layers, principles, partitioning, timing, automatic checks
 - [testing.md](testing.md): test tools, system tests, CI, the suite on microcontrollers
 - [releasing.md](releasing.md): versioning, the changelog and how a release is made
-- [performance.md](performance.md): how speed and accuracy are measured
+- [method.md](method.md): how speed and accuracy are measured and judged
+- [performance.md](performance.md): the record of the opponents per kernel, deleted with the decision files
 - [kernels.md](kernels.md): the kernels and their numeric contracts
 - [backends.md](backends.md): the SIMD backend per kernel and level
 - [blocks.md](blocks.md): the block interface, compositions and the blocks

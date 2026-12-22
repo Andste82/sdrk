@@ -24,7 +24,7 @@
 //!
 //! Under SDE only the region between two SSC markers of the binary is profiled. The C references
 //! are built by `benches/refs/build.sh` (pinned tarballs) into `benches/target/refs/<platform>`.
-//! See `docs/performance.md`.
+//! See `docs/method.md`.
 #![allow(clippy::print_stdout, clippy::print_stderr)]
 
 use std::path::{Path, PathBuf};
@@ -2793,7 +2793,7 @@ fn sde() -> PathBuf {
 }
 
 /// The QEMU of the `neon` runs (a build with plugins) and the sysroot of the target libc. See
-/// `docs/performance.md` for how to set them up.
+/// `docs/method.md` for how to set them up.
 fn qemu_tools() -> (PathBuf, PathBuf) {
     let qemu = std::env::var_os("SDRK_QEMU_AARCH64")
         .map_or_else(|| PathBuf::from("qemu-aarch64"), PathBuf::from);

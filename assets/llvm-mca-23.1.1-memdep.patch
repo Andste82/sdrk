@@ -1,35 +1,20 @@
-SDRk option of llvm-mca 23.1.1 for store-to-load dependencies through memory (decision
-D3700, 2026-12-14).
+Option of llvm-mca 23.1.1 for store-to-load dependencies through memory.
 
 Apply in the root of llvm-project-23.1.1.src with `patch -p1`, after
-assets/llvm-mca-23.1.1-sdrk-sched.patch and assets/llvm-mca-23.1.1-sdrk-move-elim.patch
-(the order of .devcontainer/Dockerfile and .github/workflows/measure.yml). It also applies
-to the release alone: it touches `InstructionBase` in llvm/include/llvm/MCA/Instruction.h,
-away from the accessor that the second patch adds there, the load/store unit
+llvm-mca-23.1.1-sched.patch and llvm-mca-23.1.1-move-elim.patch. It also applies to the
+release alone: it touches `InstructionBase` in llvm/include/llvm/MCA/Instruction.h, away
+from the accessor that the move-elimination patch adds there, the load/store unit
 (llvm/lib/MCA/HardwareUnits/LSUnit.cpp and its header) and the tool
-(llvm/tools/llvm-mca/llvm-mca.cpp). No scheduling model is changed. It is kept apart from
-the other two patches so that each can go upstream as a change of its own.
+(llvm/tools/llvm-mca/llvm-mca.cpp). No scheduling model is changed.
 
 The fault. `llvm-mca` has no addresses. With its default `-noalias=true` a load never
 waits for a store, so a value that a loop carries through memory loses its chain: a state
 kept in a stack slot or in the linear memory of a wasm module, a spilled loop-carried
-register. GNU Radio's `agc_cc` built for wasm32 (`-msimd128`) and compiled by Cranelift
-keeps its gain in linear memory, loads it at the top of every sample and stores it at the
-end; simulated, its loop has no recursion and takes 7.2 / 5.7 cycles per iteration on
-`znver3` / `alderlake`, while the same C code with the gain in a register takes about 36
-at `avx2`. With `-noalias=false` every load waits until every older store has executed,
-which serializes the input loads of every streaming loop behind its output stores:
-cycles per iteration of the release (with the first patch), `-noalias=true` /
-`-noalias=false`, none of these loops carrying anything through memory:
-
-| loop | first model | second model |
-| --- | --- | --- |
-| VOLK `volk_32f_x2_add_32f_u_avx` | `alderlake` 1.14 / 25.02 | `znver3` 1.55 / 12.02 |
-| CMSIS-DSP `arm_biquad_cascade_df2T_f32` (`avx2` build) | `alderlake` 160.1 / 416.0 | `znver3` 144.1 / 240.0 |
-| GNU Radio `agc_cc` (gcc, `avx2` build, gain in a register) | `alderlake` 39.1 / 67.0 | `znver3` 36.1 / 44.0 |
-| VOLK `volk_32f_x2_add_32f_u_neon` | `cortex-a72` 7.03 / 8.03 | `cortex-a76` 5.04 / 9.02 |
-| GNU Radio `agc_cc` (`neon` build) | `cortex-a72` 39.1 / 48.0 | `cortex-a76` 27.1 / 37.0 |
-| GNU Radio `agc_cc` (wasm32, Cranelift; the gain in memory) | `alderlake` 5.72 / 46.0 | `znver3` 7.21 / 17.7 |
+register. With `-noalias=false` every load waits until every older store has executed,
+which serializes the input loads of every streaming loop behind its output stores, and
+puts the latency of the store (the write to the cache; 12 for a store of `xmm` on
+alderlake and sapphirerapids) on a chain that real hardware forwards in about a load
+latency.
 
 The fix. The option `-store-to-load=<store>:<load>,...` names pairs of line numbers of
 the input (from 1): the load on the second line reads what the latest store on the first
@@ -37,55 +22,30 @@ line wrote, in the same iteration or, across the back edge, in the iteration bef
 load-and-store may name itself). Lines, not instruction positions, because a line can
 hold more than one instruction (`data16 cs nopw 0x0(%rax,%rax,1)` is three) or none (a
 label); of a line, the last instruction that may store is the store, the last that may
-load is the load. The tool gives the store a tag and the load the same
-tag (`InstructionBase::StoreTag`, `LoadTag`; every dispatched copy of the instruction
-keeps them). The load/store unit keeps the memory group of the latest dispatched store of
-every tag; a load with a tag gets a group of its own, which may not issue before that
-store has issued, and no other load joins that group, so no independent load waits with
-it. This is store-to-load forwarding: the store issues when its data is ready, the load
-issues after it and delivers the value after its own latency, so the chain through memory
-costs the load latency of the model. The latency of the store is not on that path: on
-`alderlake` and `sapphirerapids` a store of `xmm` has latency 12 in the release (the write
-to the cache), which `-noalias=false` puts on the chain (`vmovss (%rdi),%xmm0; vmulss
-%xmm1,%xmm0,%xmm0; vmovss %xmm0,(%rdi)` takes 23.0 cycles per iteration there with
-`-noalias=false`, 12.0 on `znver3`); real hardware forwards a stored value in about a load
-latency. A store that has issued already delays nothing. A store with a tag issues once
-its data and its address are ready: it does not wait in order behind older loads and
-stores (rules 3 and 4 of the unit), only behind barriers. In hardware the data and the
-address of a store are computed out of order and only the write to the cache is in order,
-which the forwarded load does not wait for; with the order of the release, the load would
-wait for every older store of the loop to have its data, a chain through the whole
-iteration that hardware does not have (the loop of `rotate_cq15` at `avx2` spills a vector
-of indices, `vmovdqa %ymm8,(%rsp)`, and reloads a lane, `mov (%rsp),%r11d`; with the order
-of the release its last store, which waits for the whole iteration, held back the spill of
-the next one: 3.8 cycles per sample on `znver3`, 1.18 without the pairs). With `-noalias=false` the option
-changes nothing. The tool refuses a pair it cannot read, a line without an instruction of the
-region that stores or loads as its pair says, a load with two stores, and skipped
-instructions (`-skip-unsupported-instructions`).
+load is the load. The tool gives the store a tag and the load the same tag
+(`InstructionBase::StoreTag`, `LoadTag`; every dispatched copy of the instruction keeps
+them). The load/store unit keeps the memory group of the latest dispatched store of every
+tag; a load with a tag gets a group of its own, which may not issue before that store has
+issued, and no other load joins that group, so no independent load waits with it. This is
+store-to-load forwarding: the store issues when its data is ready, the load issues after
+it and delivers the value after its own latency, so the chain through memory costs the
+load latency of the model. A store that has issued already delays nothing. A store with a
+tag issues once its data and its address are ready: it does not wait in order behind
+older loads and stores (rules 3 and 4 of the unit), only behind barriers, because in
+hardware only the write to the cache is in order, which the forwarded load does not wait
+for. With `-noalias=false` the option changes nothing. The tool refuses a pair it cannot
+read, a line without an instruction of the region that stores or loads as its pair says,
+a load with two stores, and skipped instructions (`-skip-unsupported-instructions`).
 Without the option the simulation is that of the build without this patch.
 
-Which loads read which store is decided by the caller from the text of the loop: SDRk's
-`tools/xtask/src/memdep.rs` pairs a load with the latest store before it (in the iteration or
-across the back edge) to the same address expression while no instruction in between
-writes one of its address registers, and passes the pairs to every simulation
-(`simulate_block` in tools/xtask/src/mca.rs).
-
-Evidence (CI run 49408879806, the three patches, 1000 iterations, cycles per iteration):
-`vmovss (%rdi),%xmm0; vmulss %xmm1,%xmm0,%xmm0; vmovss %xmm0,(%rdi)` with
-`-store-to-load=3:1` takes 11.004 on `znver3` and 11.015 on `alderlake` (the latencies of the
-load and the multiply, 8 + 3 and 7 + 4; without the option 1.01 and 0.69, with
-`-noalias=false` 12.0 and 23.0); `ldr s0, [x0]; fmul s0, s0, s1; str s0, [x0]` with
-`-store-to-load=3:1` 9.004 on `cortex-a72` (5 + 4; without the option 1.01); the in-place
-streaming loop `vmovups (%rdi),%ymm0; vmulps %ymm1,%ymm0,%ymm0; vmovups %ymm0,(%rdi);
-addq $32,%rdi`, which has no pair, 1.014 on `znver3` and 1.026 on `alderlake` (with
-`-noalias=false` 12.0 and 24.0).
-
-Guard: `cargo measure` and `cargo xtask results repro` refuse a build that fails a probe
-(tools/xtask/src/cycle_results.rs): these loops and a spill that the iteration reloads at once
-(`vmovss %xmm1,(%rsp); vmovss (%rsp),%xmm0`, three multiplies, a store through a moving
-pointer: at most 2.1 cycles per iteration; 2.012 on `znver3`, 1.532 on `alderlake`), through the pairing of
-tools/xtask/src/memdep.rs. A build without this patch rejects the option and fails the three
-chains with the name of this file.
+Evidence (1000 iterations, cycles per iteration): `vmovss (%rdi),%xmm0; vmulss
+%xmm1,%xmm0,%xmm0; vmovss %xmm0,(%rdi)` with `-store-to-load=3:1` takes 11.004 on
+`znver3` and 11.015 on `alderlake` (the latencies of the load and the multiply, 8 + 3 and
+7 + 4; without the option 1.01 and 0.69, with `-noalias=false` 12.0 and 23.0); `ldr s0,
+[x0]; fmul s0, s0, s1; str s0, [x0]` with `-store-to-load=3:1` 9.004 on `cortex-a72` (5 +
+4; without the option 1.01); the in-place streaming loop `vmovups (%rdi),%ymm0; vmulps
+%ymm1,%ymm0,%ymm0; vmovups %ymm0,(%rdi); addq $32,%rdi`, which has no pair, 1.014 on
+`znver3` and 1.026 on `alderlake` (with `-noalias=false` 12.0 and 24.0).
 
 --- a/llvm/include/llvm/MCA/Instruction.h
 +++ b/llvm/include/llvm/MCA/Instruction.h

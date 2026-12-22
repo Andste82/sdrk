@@ -1,10 +1,10 @@
 //! `cargo xtask check own-code`: the documents must not state a status, a limit or a judgement
-//! that compares our code with our own code (the maintainer's measurement order, D32, D2764,
-//! D2767). Comparisons of our code with our own code are information only; the text that
-//! described the removed own-build judgement of `avx2-runtime` (`_limits.runtime`, 1.02 × our
-//! fixed `avx2` build, D2702) is stale wherever it still reads as current.
+//! that compares our code with our own code (R008, R016). Comparisons of our code with our own
+//! code are information only; the text that described the removed own-build judgement of
+//! `avx2-runtime` (`_limits.runtime`, 1.02 × our fixed `avx2` build) is stale wherever it still
+//! reads as current.
 //!
-//! Checked: `docs/performance.md`, `CHANGELOG.md` (a line that says it is superseded, or that the
+//! Checked: `docs/method.md`, `CHANGELOG.md` (a line that says it is superseded, or that the
 //! limit was removed, is history) and the status sections of `docs/milestones/*.md` (from a
 //! heading with `Status` to the next heading of the same or a higher level). Besides, a row of
 //! `docs/open-items.md` that says a waiver kind of `benches/limits.json` names the item (`a
@@ -73,7 +73,7 @@ pub fn lint_text(path: &Path, text: &str, status_only: bool) -> Vec<Finding> {
                     path: path.to_path_buf(),
                     line: n + 1,
                     message: format!(
-                        "`{phrase}`: the own-build judgement of `avx2-runtime` was removed (D2764); a comparison of our code with our own code is information only (D2767). Rewrite it, or mark the line superseded"
+                        "`{phrase}`: the own-build judgement of `avx2-runtime` was removed (R016); a comparison of our code with our own code is information only (R008). Rewrite it, or mark the line superseded"
                     ),
                 });
             }
@@ -147,7 +147,7 @@ pub fn lint_open_items(open_items: &str, limits_json: &str) -> anyhow::Result<Ve
                     path: PathBuf::from("docs/open-items.md"),
                     line: n + 1,
                     message: format!(
-                        "{id} says a `{kind}` names it, but no entry of benches/limits.json has a `{kind}` naming `{needle}`: close or correct the item (D2767)"
+                        "{id} says a `{kind}` names it, but no entry of benches/limits.json has a `{kind}` naming `{needle}`: close or correct the item (R008)"
                     ),
                 });
             }
@@ -188,8 +188,8 @@ pub fn check(root: &Path) -> anyhow::Result<Vec<Finding>> {
             .with_context(|| format!("cannot read {}", p.display()))
     };
     let mut out = Vec::new();
-    let performance = PathBuf::from("docs/performance.md");
-    out.extend(lint_text(&performance, &read(&performance)?, false));
+    let method = PathBuf::from("docs/method.md");
+    out.extend(lint_text(&method, &read(&method)?, false));
     let changelog = PathBuf::from("CHANGELOG.md");
     let text = read(&changelog)?;
     let range = unreleased(&text);
@@ -235,9 +235,9 @@ The column `ours / avx2 build` is ours against our own fixed `avx2` build, infor
 Comparisons of our code with our own code are information and checks, never a status.
 `fft_64` 1.07 of the same kernel at compile-time `avx2`, limit 1.02.
 ";
-        let f = lint_text(Path::new("docs/performance.md"), text, false);
+        let f = lint_text(Path::new("docs/method.md"), text, false);
         assert_eq!(lines(&f), vec![1, 2, 7], "{f:?}");
-        assert!(f[0].message.contains("D2764"));
+        assert!(f[0].message.contains("R016"));
     }
 
     #[test]

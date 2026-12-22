@@ -371,7 +371,7 @@ fn discriminate<S: SimdToken>(
     let re = (xr * pr).to_float::<S::f32s>() + (xi * pi).to_float::<S::f32s>();
     let im = (xi * pr).to_float::<S::f32s>() - (xr * pi).to_float::<S::f32s>();
     // The single division of `atan2_c32` is faster at every level but AVX-512, where the two
-    // divisions of `atan2_q15` simulate 4 % faster on `znver4` (issue #20).
+    // divisions of `atan2_q15` simulate 4 % faster on `znver4`.
     let arg = if S::f32s::LEN == 16 {
         atan2_q15(simd, im, re)
     } else {

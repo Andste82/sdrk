@@ -1,12 +1,11 @@
-//! Tests of the kernel `scramble` and the exact `±1`/`±j` helpers of `sdrk_core::num`
-//! (milestone M49, tests 2 to 4, revised by M49.1 test 2): parameters and the index mask, the
-//! helpers of §1.1 by brute force over every `Q15` value, `k = 0` (the identity for `bits ≤ 2`,
-//! the table phasor of angle 0 for `bits ≥ 3`), `bits` 1 and 2 as exact quadrant maps and their
-//! round trips (unchanged by M49.1), the direct table lookup against the `rotate` interpolation
-//! (through the public `Rotate` kernel) for every index, one `rotate` step at the full phase for
-//! every index at `bits` 3 to 8, the `inverse` index and the measured round-trip bounds at `bits`
-//! 3 to 8, `Scalar` against `Reference` with special inputs, the per-sample helpers,
-//! block-size invariance (seed 695) and the extremes.
+//! Tests of the kernel `scramble` and the exact `±1`/`±j` helpers of `sdrk_core::num`:
+//! parameters and the index mask, the helpers by brute force over every `Q15` value, `k = 0`
+//! (the identity for `bits ≤ 2`, the table phasor of angle 0 for `bits ≥ 3`), `bits` 1 and 2 as
+//! exact quadrant maps and their round trips, the direct table lookup against the `rotate`
+//! interpolation (through the public `Rotate` kernel) for every index, one `rotate` step at the
+//! full phase for every index at `bits` 3 to 8, the `inverse` index and the measured round-trip
+//! bounds at `bits` 3 to 8, `Scalar` against `Reference` with special inputs, the per-sample
+//! helpers, block-size invariance (seed 695) and the extremes.
 
 #![allow(
     clippy::unwrap_used,
@@ -31,7 +30,7 @@ use sdrk_core::tables::{COS_F32, COS_Q15};
 use sdrk_core::{C32, CQ15, Error, Q15, Reference};
 use sdrk_kernels_scalar::Scalar;
 
-/// Seed of the random inputs of the unit tests (M49 seeds 690 to 699).
+/// Seed of the random inputs of the unit tests (the seeds 690 to 699 of `scramble`).
 const SEED: u64 = 690;
 /// Seed of the chunk plans (test 3).
 const PLAN_SEED: u64 = 695;
@@ -108,7 +107,7 @@ fn bits_of(x: C32) -> (u32, u32) {
     (x.re.to_bits(), x.im.to_bits())
 }
 
-/// The table of §1.1 written out, with the negation `neg`.
+/// The table of the quadrant map written out, with the negation `neg`.
 fn quadrant_table<T: Copy>(re: T, im: T, q: u32, neg: impl Fn(T) -> T) -> (T, T) {
     match q & 3 {
         0 => (re, im),
@@ -174,7 +173,7 @@ fn rotate_cq15(x: CQ15, phase: u32) -> CQ15 {
     y[0]
 }
 
-/// The cosine-table index of the index `k` at `bits` and that of its sine (M49.1 §1).
+/// The cosine-table index of the index `k` at `bits` and that of its sine.
 fn table_indices(k: u32, bits: u32) -> (usize, usize) {
     let i = (k << (12 - bits)) as usize;
     (i, (i + 3072) & 4095)
@@ -356,7 +355,7 @@ fn the_index_helpers_do_not_panic_outside_the_bits_range() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The helpers of §1.1.
+// The helpers of the exact `±1` and `±j` operations.
 
 #[test]
 fn q15_neg_sat_negates_every_value_and_saturates_only_minus_one() {
@@ -506,7 +505,7 @@ fn index_0_is_the_identity_at_bits_1_and_2_and_the_table_phasor_of_angle_0_above
                     assert_eq!(yq, xq);
                     assert_eq!(rq, xq);
                 } else {
-                    // M49.1 §1: the product with the table phasor of angle 0, no exception.
+                    // The product with the table phasor of angle 0, no exception.
                     for (a, b) in x.iter().zip(&y) {
                         let want = C32::new(a.re * 1.0 - a.im * s0, a.re * s0 + a.im * 1.0);
                         assert_eq_nan_by_class(*b, want, bits, 0);
@@ -667,7 +666,7 @@ fn the_direct_lookup_equals_the_rotate_interpolation_for_every_index() {
     assert_eq!(residual_q15(1, 9), None);
 }
 
-/// M49.1 §1: for every `k` at `bits` 3 to 8 the output equals one `rotate` step at the constant
+/// For every `k` at `bits` 3 to 8 the output equals one `rotate` step at the constant
 /// phase `k << (32 − bits)` bit for bit (a zero-increment `Nco`), both types, the special
 /// `C32` values included (a NaN by class).
 #[test]
@@ -736,9 +735,9 @@ fn the_inverse_index_is_minus_k_mod_2_pow_bits() {
     }
 }
 
-/// The measured `CQ15` round-trip bound at `bits` 3 to 8 for `|x| ≤ 1` (M49.1 §2): the largest
+/// The measured `CQ15` round-trip bound at `bits` 3 to 8 for `|x| ≤ 1`: the largest
 /// difference per component between the input and `scramble` then `scramble` with `inverse`,
-/// over every index `k` and the input patterns of the M49 unit tests (every `Q15` value in each
+/// over every index `k` and the input patterns of these unit tests (every `Q15` value in each
 /// component with the other component 0, −1, 777, −32768 or 32767, the `Q15` corners and random
 /// samples in the unit disk), restricted to `|x| ≤ 1`.
 const CQ15_ROUND_TRIP_LSB: i32 = 2;
@@ -806,7 +805,7 @@ fn the_round_trip_at_bits_3_to_8_stays_within_the_measured_bound_and_120_db() {
 // ---------------------------------------------------------------------------------------------
 // Scalar against Reference, the per-sample helpers.
 
-/// `a` equals `b` by `to_bits()` per component, except that a NaN is compared by class (D296).
+/// `a` equals `b` by `to_bits()` per component, except that a NaN is compared by class (R090).
 #[inline(never)]
 fn assert_eq_nan_by_class(a: C32, b: C32, bits: u32, i: usize) {
     for (a, b) in [(a.re, b.re), (a.im, b.im)] {
@@ -830,7 +829,7 @@ fn scalar_vs_reference(x: &[C32], xq: &[CQ15], p: &[u8]) {
             let (mut wf, mut wr, mut wfq, mut wrq) = (vec![], vec![], vec![], vec![]);
             for i in 0..x.len() {
                 let k = phase_index(p[i], bits, inverse);
-                // Exact (no product) only for bits <= 2 since M49.1.
+                // Exact (no product) only for bits <= 2.
                 let exact = bits <= 2;
                 if exact {
                     assert_eq_nan_by_class(f[i], r[i], bits, i);
@@ -847,7 +846,7 @@ fn scalar_vs_reference(x: &[C32], xq: &[CQ15], p: &[u8]) {
                 }
                 // The per-sample helpers equal the kernel: by `to_bits()` at `bits <= 2` (pure sign
                 // and swap operations), with a NaN of the product compared by class at
-                // `bits >= 3` (D296: the compiler may order the loop's operations differently
+                // `bits >= 3` (R090: the compiler may order the loop's operations differently
                 // from the helper's, which changes the sign and payload of a NaN).
                 let one = scramble_one_c32(x[i], k, bits).unwrap();
                 if exact {
@@ -1065,7 +1064,7 @@ fn infinities_stay_infinite_at_bits_1_and_2_and_follow_ieee_above() {
                         "bits {bits}, k {k}"
                     );
                 } else if a.re.is_infinite() && a.im.is_infinite() {
-                    // Two infinite components may give NaN through ∞ − ∞ (M49.1 §1).
+                    // Two infinite components may give NaN through ∞ − ∞.
                     assert!(!b.re.is_finite() && !b.im.is_finite(), "bits {bits}, k {k}");
                 } else if a.re.is_nan() {
                     assert!(b.re.is_nan() && b.im.is_nan());

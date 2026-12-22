@@ -381,7 +381,7 @@ fn m48_kernels_give_the_bits_of_the_scalar() -> Result<()> {
 
 #[test]
 fn backend_table_lists_the_m49_kernels() {
-    // `scramble` has SIMD paths on every level (M49 §5).
+    // `scramble` has SIMD paths on every level.
     for ty in [SampleType::C32, SampleType::CQ15] {
         assert_eq!(backend_for("scramble", ty), ACCEL, "{ty:?}");
     }

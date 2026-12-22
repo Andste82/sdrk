@@ -62,8 +62,8 @@ docs/backends.md:29	kernel	docs/kernels/convert.md	u * 2^-7 - 255/256	the backen
 docs/backends.md:29	kernel	docs/kernels/convert_out.md	y = x * 128 + 2^-47	the backend form and the formats of its vector paths; lines 36, 191
 docs/backends.md:29	kernel	docs/kernels/rotate.md	E = e^{j 2 pi h inc / 2^32}	the backend form; lines 37, 38
 docs/backends.md:29	kernel	docs/kernels/add.md	one float operation per component (no fused operation)	the backend form; line 39
-docs/backends.md:29	kernel	docs/kernels/gauss_noise.md	lane-parallel PCG32 and the integer inverse CDF	the backend form; line 40
-docs/backends.md:29	kernel	docs/kernels/scramble.md	s = COS[((k << (12 − b)) + 3072) & 4095]	the backend form; line 41
+docs/backends.md:29	kernel	docs/kernels/gauss_noise.md	A lane-parallel path on every level for all four types	the backend form; line 40
+docs/backends.md:29	kernel	docs/kernels/scramble.md	K-scramble-10	the backend form; line 41
 docs/backends.md:29	kernel	docs/kernels/mul.md	re = fnma(ai, bi, ar br)	the backend form; lines 42, 43, 44
 docs/backends.md:29	kernel	docs/kernels/interleave.md	groups of eight steps, then single steps	the backend form; line 45; the text is shared with deinterleave: once, in interleave.md
 docs/backends.md:29	kernel	docs/kernels/oscillate.md	k phase + n k inc	the backend form; lines 46, 47
@@ -120,7 +120,7 @@ docs/backends.md:152	kernel	docs/kernels/xcorr_fft.md	the public `xcorr::spectra
 docs/backends.md:152	kernel	docs/kernels/dot_complex.md	`dot_complex` with one path for AVX2	its level path; line 166
 docs/backends.md:152	kernel	docs/kernels/equalize.md	generic code on every level, tested bit for bit against the scalar and `Reference`	its generic code on every level; line 166
 docs/backends.md:152	kernel	docs/kernels/qam_soft_bits.md	the empty `asm!` block `kept` of 1024-QAM	its level paths and the asm! block of 1024-QAM; line 167
-docs/backends.md:152	kernel	docs/kernels/scramble.md	the static phasor tables of `b ≥ 3`	its level paths and the static phasor tables; line 168
+docs/backends.md:152	kernel	docs/kernels/scramble.md	K-scramble-12	its level paths and the static phasor tables; line 168
 docs/backends.md:152	kernel	docs/kernels/fft.md	the reversed loads and stores of the post-processing	the level paths of rfft; line 169
 docs/backends.md:173	crate	crates/sdrk-kernels-simd/README.md	`fft-tables`: the static per-span twiddle tables	the features fft-tables and nco-tables; the historical wasm counts dropped
 docs/backends.md:183	crate	crates/sdrk-kernels-simd/README.md	`f32x4.relaxed_madd`	
@@ -1742,47 +1742,47 @@ docs/decisions-log.md:960	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-1
 docs/decisions-log.md:961	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-2	
 docs/decisions-log.md:962	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-3	
 docs/decisions-log.md:963	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-4	D2003, D3152: Q15 and CQ15 keep the exact rounding of the defined value (round half up, saturate) from the 24-bit significand of sigma; accuracy first
-docs/decisions-log.md:963	kernel	docs/kernels/gauss_noise.md	Forms tried	D2003: the SMMULR + SSAT form
+docs/decisions-log.md:963	kernel	docs/kernels/gauss_noise.md	`Q15`/`CQ15` output by `SMMULR` + `SSAT` (Cortex-M4)	D2003: the SMMULR + SSAT form
 docs/decisions-log.md:964	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-5	
 docs/decisions-log.md:965	done	tools/xtask/src/bench.rs	spec("gauss_noise_f32_ziggurat", Family::GaussNoiseZiggurat)	
 docs/decisions-log.md:966	superseded	docs/rules.md:43		stated by the rule
 docs/decisions-log.md:967	done	tests/suite/tests/gauss_noise_m48.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:968	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-6	
-docs/decisions-log.md:969	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-7	
-docs/decisions-log.md:970	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-8	
-docs/decisions-log.md:971	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-9	
-docs/decisions-log.md:972	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-10	
-docs/decisions-log.md:973	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-11	
-docs/decisions-log.md:974	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-12	
-docs/decisions-log.md:975	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-13	
-docs/decisions-log.md:976	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-14	
+docs/decisions-log.md:969	kernel	docs/kernels/gauss_noise.md	the midpoint of one of `2^31` equiprobable cells of `(0, 1/2)`	
+docs/decisions-log.md:970	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-7	
+docs/decisions-log.md:971	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-8	
+docs/decisions-log.md:972	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-9	
+docs/decisions-log.md:973	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-10	
+docs/decisions-log.md:974	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-11	
+docs/decisions-log.md:975	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-12	
+docs/decisions-log.md:976	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-13	
 docs/decisions-log.md:977	done	tests/golden/sdrk_golden/cases/gauss_noise.py		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
-docs/decisions-log.md:978	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-15	
-docs/decisions-log.md:979	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-16	
-docs/decisions-log.md:980	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-17	
-docs/decisions-log.md:981	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-18	
-docs/decisions-log.md:982	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-19	
-docs/decisions-log.md:983	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-20	
-docs/decisions-log.md:984	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-21	
-docs/decisions-log.md:985	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-22	
+docs/decisions-log.md:978	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-14	
+docs/decisions-log.md:979	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-15	
+docs/decisions-log.md:980	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-16	
+docs/decisions-log.md:981	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-17	
+docs/decisions-log.md:982	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-18	
+docs/decisions-log.md:983	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-19	
+docs/decisions-log.md:984	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-20	
+docs/decisions-log.md:985	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-21	
 docs/decisions-log.md:986	done	tools/xtask/src/bench.rs	spec("gauss_noise_q15_scalar", Family::ScalarOwn)	
 docs/decisions-log.md:987	method	docs/method.md	randnf	
 docs/decisions-log.md:988	done	benches/refs/gr-fastnoise.c	fastnoise_source_f	
 docs/decisions-log.md:989	done	crates/sdrk-pipeline/src/kinds.rs	"noise"	
 docs/decisions-log.md:990	done	crates/sdrk-pipeline/tests/noise_kinds.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:991	kernel	docs/kernels/scramble.md	K-scramble-1	
-docs/decisions-log.md:992	kernel	docs/kernels/scramble.md	K-scramble-2	
-docs/decisions-log.md:993	kernel	docs/kernels/scramble.md	K-scramble-3	
-docs/decisions-log.md:994	kernel	docs/kernels/scramble.md	K-scramble-4	
-docs/decisions-log.md:995	kernel	docs/kernels/scramble.md	K-scramble-5	
-docs/decisions-log.md:996	kernel	docs/kernels/scramble.md	K-scramble-6	
-docs/decisions-log.md:997	kernel	docs/kernels/scramble.md	K-scramble-7	
-docs/decisions-log.md:998	kernel	docs/kernels/scramble.md	K-scramble-8	
-docs/decisions-log.md:999	kernel	docs/kernels/scramble.md	K-scramble-9	
-docs/decisions-log.md:1000	kernel	docs/kernels/scramble.md	K-scramble-10	
-docs/decisions-log.md:1001	kernel	docs/kernels/scramble.md	K-scramble-11	
-docs/decisions-log.md:1002	kernel	docs/kernels/scramble.md	K-scramble-12	
-docs/decisions-log.md:1003	kernel	docs/kernels/scramble.md	K-scramble-13	
+docs/decisions-log.md:992	kernel	docs/kernels/scramble.md	`inverse` replaces `k` by `(−k) & (2^b − 1)`	
+docs/decisions-log.md:993	kernel	docs/kernels/scramble.md	K-scramble-2	
+docs/decisions-log.md:994	kernel	docs/kernels/scramble.md	K-scramble-3	
+docs/decisions-log.md:995	kernel	docs/kernels/scramble.md	K-scramble-4	
+docs/decisions-log.md:996	kernel	docs/kernels/scramble.md	For backend crates and tests.	
+docs/decisions-log.md:997	kernel	docs/kernels/scramble.md	K-scramble-5	
+docs/decisions-log.md:998	kernel	docs/kernels/scramble.md	`bits` is checked first, then the length of `phase`, then of `output`	
+docs/decisions-log.md:999	kernel	docs/kernels/scramble.md	K-scramble-6	
+docs/decisions-log.md:1000	kernel	docs/kernels/scramble.md	K-scramble-7	
+docs/decisions-log.md:1001	kernel	docs/kernels/scramble.md	K-scramble-8	
+docs/decisions-log.md:1002	kernel	docs/kernels/scramble.md	K-scramble-9	
+docs/decisions-log.md:1003	kernel	docs/kernels/scramble.md	K-scramble-10	
 docs/decisions-log.md:1004	crate	crates/sdrk-proto/README.md	sdrk_proto::prbs	
 docs/decisions-log.md:1005	block	docs/blocks/scramble.md	B-scramble-1	
 docs/decisions-log.md:1006	block	docs/blocks/scramble.md	B-scramble-2	
@@ -1793,28 +1793,28 @@ docs/decisions-log.md:1009	done	tools/xtask/src/bench.rs	spec("scramble_cq15_b2"
 docs/decisions-log.md:1010	done	benches/kernels/src/scramble_family.rs	256	the compositions: the phasor lookup into a buffer of 256 samples, then the library product
 docs/decisions-log.md:1011	done	benches/refs/gr-dvbs2-plscramble.c	VLSNR_OFF	
 docs/decisions-log.md:1012	done	tools/xtask/src/bench.rs	proto("scramble_block", Family::Own)	measured at b = 8, key prbs15
-docs/decisions-log.md:1013	kernel	docs/kernels/scramble.md	K-scramble-14	
-docs/decisions-log.md:1014	kernel	docs/kernels/scramble.md	K-scramble-15	
+docs/decisions-log.md:1013	kernel	docs/kernels/scramble.md	eight samples per step with the swap and sign masks from two shifts	
+docs/decisions-log.md:1014	kernel	docs/kernels/scramble.md	K-scramble-14	
 docs/decisions-log.md:1015	superseded	docs/decisions-log.md:1028		C32 b8 fair again (D2109)
 docs/decisions-log.md:1015	superseded	benches/limits.json	does less work than the `scramble` contract at `bits = 8`	the CQ15 b8 rows
-docs/decisions-log.md:1016	kernel	docs/kernels/scramble.md	K-scramble-16	
-docs/decisions-log.md:1017	kernel	docs/kernels/scramble.md	K-scramble-17	
-docs/decisions-log.md:1018	kernel	docs/kernels/scramble.md	K-scramble-18	
-docs/decisions-log.md:1019	kernel	docs/kernels/scramble.md	K-scramble-19	
-docs/decisions-log.md:1020	kernel	docs/kernels/scramble.md	K-scramble-20	
-docs/decisions-log.md:1021	kernel	docs/kernels/scramble.md	K-scramble-21	
-docs/decisions-log.md:1022	kernel	docs/kernels/scramble.md	K-scramble-22	
-docs/decisions-log.md:1023	kernel	docs/kernels/scramble.md	K-scramble-23	
-docs/decisions-log.md:1024	kernel	docs/kernels/scramble.md	K-scramble-24	
-docs/decisions-log.md:1025	kernel	docs/kernels/scramble.md	K-scramble-25	
+docs/decisions-log.md:1016	kernel	docs/kernels/scramble.md	one table phasor of the whole index at `b ≥ 3`	
+docs/decisions-log.md:1017	kernel	docs/kernels/scramble.md	the golden files of `b ≤ 2` stayed byte-identical	
+docs/decisions-log.md:1018	kernel	docs/kernels/scramble.md	K-scramble-12	
+docs/decisions-log.md:1019	kernel	docs/kernels/scramble.md	K-scramble-11	
+docs/decisions-log.md:1020	kernel	docs/kernels/scramble.md	AVX2 `vpermd`/`vpermps` for 8 and 16 phasors	
+docs/decisions-log.md:1021	kernel	docs/kernels/scramble.md	two 16-lane `vpgatherdd` (`CQ15`)	
+docs/decisions-log.md:1022	kernel	docs/kernels/scramble.md	NEON `tbl` up to 16 (`C32`) or 64 (`CQ15`) phasors	
+docs/decisions-log.md:1023	kernel	docs/kernels/scramble.md	The thresholds for `b` 3 to 7 keep the table-size limits	
+docs/decisions-log.md:1024	kernel	docs/kernels/scramble.md	(the first-quadrant phasors, unused by the kernel)	
+docs/decisions-log.md:1025	kernel	docs/kernels/scramble.md	`CQ15` within 2 LSB per component for `|x| ≤ 1`	
 docs/decisions-log.md:1026	block	docs/blocks/scramble.md	B-scramble-4	
 docs/decisions-log.md:1027	block	docs/blocks/scramble.md	B-scramble-5	
 docs/decisions-log.md:1028	done	tools/xtask/src/bench.rs	spec("scramble_c32_b8", Family::VolkNoFmaGate)	
 docs/decisions-log.md:1029	done	tools/xtask/src/bench.rs	spec("scramble_c32_b1", Family::Volk)	
 docs/decisions-log.md:1029	done	benches/refs/volk-generic.c	volk_32fc_32f_multiply_32fc	
-docs/decisions-log.md:1030	kernel	docs/kernels/scramble.md	K-scramble-26	
-docs/decisions-log.md:1031	kernel	docs/kernels/scramble.md	K-scramble-27	
-docs/decisions-log.md:1032	kernel	docs/kernels/scramble.md	K-scramble-28	
+docs/decisions-log.md:1030	kernel	docs/kernels/scramble.md	one sign mask `(p & 1) << 31`	
+docs/decisions-log.md:1031	kernel	docs/kernels/scramble.md	K-scramble-15	
+docs/decisions-log.md:1032	kernel	docs/kernels/scramble.md	one `u64` split by two `i32x4.shuffle`	
 docs/decisions-log.md:1033	done	crates/sdrk-pipeline/src/kinds.rs	"scramble"	
 docs/decisions-log.md:1034	crate	crates/sdrk-core/README.md	Qpsk	
 docs/decisions-log.md:1035	kernel	docs/kernels/qam_soft_bits.md	K-qam_soft_bits-4	
@@ -2042,7 +2042,7 @@ docs/decisions-log.md:1213	done	benches/cycles_page.py	colour
 docs/decisions-log.md:1214	history			bookkeeping of open-items.md, which R2 replaces
 docs/decisions-log.md:1215	crate	crates/sdrk-proto/README.md	repeats	
 docs/decisions-log.md:1216	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-4	D3152 closes the question of D2003: the exact rounding stays
-docs/decisions-log.md:1216	kernel	docs/kernels/gauss_noise.md	Forms tried	D3152: the SMMULR + SSAT form not taken
+docs/decisions-log.md:1216	kernel	docs/kernels/gauss_noise.md	rounds differently (K-gauss_noise-4)	D3152: the SMMULR + SSAT form not taken
 docs/decisions-log.md:1217	crate	crates/sdrk-blocks/README.md	sdrk-blocks	
 docs/decisions-log.md:1218	block	docs/blocks/morse_decode.md	B-morse_decode-5	
 docs/decisions-log.md:1219	block	docs/blocks/convert_out.md	B-convert_out-2	
@@ -2078,7 +2078,7 @@ docs/decisions-log.md:1248	kernel	docs/kernels/add.md	K-add-3	D3354: on wasm32 t
 docs/decisions-log.md:1248	kernel	docs/kernels/mul.md	K-mul-14	D3354: the same for mul and mul_real
 docs/decisions-log.md:1248	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-5	D3354: the same for stereo_matrix C32
 docs/decisions-log.md:1248	kernel	docs/kernels/am_mod.md	K-am_mod-7	D3354: the same for am_mod C32
-docs/decisions-log.md:1248	kernel	docs/kernels/scramble.md	K-scramble-29	D3354: the same for scramble C32 with b = 1
+docs/decisions-log.md:1248	kernel	docs/kernels/scramble.md	K-scramble-16	D3354: the same for scramble C32 with b = 1
 docs/decisions-log.md:1249	kernel	docs/kernels/dot_complex.md	Forms tried	D3355 form tried
 docs/decisions-log.md:1250	kernel	docs/kernels/convert_out.md	K-convert_out-14	
 docs/decisions-log.md:1251	kernel	docs/kernels/power_db.md	K-power_db-4	
@@ -2116,7 +2116,7 @@ docs/decisions-log.md:1281	kernel	docs/kernels/dot.md	K-dot-5
 docs/decisions-log.md:1282	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-6	
 docs/decisions-log.md:1283	kernel	docs/kernels/halfband_decimate.md	Forms tried	D3458: the ring of D3455 for the narrow Q15/CQ15 sums
 docs/decisions-log.md:1283	kernel	docs/kernels/real_to_complex.md	Forms tried	D3458: the ring of D3455 for the narrow CQ15 sums
-docs/decisions-log.md:1284	kernel	docs/kernels/scramble.md	K-scramble-30	
+docs/decisions-log.md:1284	kernel	docs/kernels/scramble.md	`CQ15` runs blocks of four samples (`block::zip`)	
 docs/decisions-log.md:1285	kernel	docs/kernels/resample.md	K-resample-4	
 docs/decisions-log.md:1286	kernel	docs/kernels/fir_interpolate.md	K-fir_interpolate-3	
 docs/decisions-log.md:1287	kernel	docs/kernels/dot_complex.md	K-dot_complex-4	
@@ -2137,13 +2137,13 @@ docs/decisions-log.md:1299	method	docs/method.md	scalar-a72
 docs/decisions-log.md:1300	kernel	docs/kernels/mag.md	Forms tried	D3485: mag C32 in runs of 16 (the proxy slower)
 docs/decisions-log.md:1300	kernel	docs/kernels/deinterleave.md	Forms tried	D3485: deinterleave C32 in runs of 32 and 64
 docs/decisions-log.md:1300	kernel	docs/kernels/mag_sq.md	Forms tried	D3485: mag_sq CQ15 in runs of 32
-docs/decisions-log.md:1300	kernel	docs/kernels/scramble.md	Forms tried	D3485: scramble CQ15 of more than two bits in runs of 32
+docs/decisions-log.md:1300	kernel	docs/kernels/scramble.md	Scalar `CQ15` at `b ≥ 3` in runs of 32 lanes	D3485: scramble CQ15 of more than two bits in runs of 32
 docs/decisions-log.md:1301	kernel	docs/kernels/equalize.md	K-equalize-35	
 docs/decisions-log.md:1302	kernel	docs/kernels/halfband_decimate.md	K-halfband_decimate-7	
 docs/decisions-log.md:1303	done	benches/kernels/src/fused_family.rs	arm_fir_decimate_f32	the composed plain-C opponents of the fused scalars
 docs/decisions-log.md:1304	kernel	docs/kernels/duc.md	K-duc-2	
 docs/decisions-log.md:1305	method	docs/method.md	atan2	
-docs/decisions-log.md:1306	kernel	docs/kernels/scramble.md	K-scramble-31	
+docs/decisions-log.md:1306	kernel	docs/kernels/scramble.md	two `vgatherdps` (`C32`, by the intrinsic)	
 docs/decisions-log.md:1307	kernel	docs/kernels/equalize.md	K-equalize-36	
 docs/decisions-log.md:1308	kernel	docs/kernels/fir.md	K-fir-9	
 docs/decisions-log.md:1309	kernel	docs/kernels/dot.md	Forms tried	D3501 form tried
@@ -2171,7 +2171,7 @@ docs/decisions-log.md:1327	kernel	docs/kernels/mag.md	K-mag-11
 docs/decisions-log.md:1328	kernel	docs/kernels/deinterleave.md	K-deinterleave-8	
 docs/decisions-log.md:1329	kernel	docs/kernels/add.md	K-add-6	
 docs/decisions-log.md:1330	kernel	docs/kernels/rotate.md	K-rotate-8	
-docs/decisions-log.md:1331	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-23	
+docs/decisions-log.md:1331	kernel	docs/kernels/gauss_noise.md	Cranelift emulates `i64x2.shr_s` on x86	
 docs/decisions-log.md:1332	kernel	docs/kernels/convert.md	K-convert-10	
 docs/decisions-log.md:1333	kernel	docs/kernels/add.md	K-add-7	
 docs/decisions-log.md:1334	kernel	docs/kernels/equalize.md	K-equalize-37	D3531: the 16-QAM loop takes Qam16Decide, three comparisons with the thresholds QAM16_T1 to QAM16_T3 found at build time; the same bits as Qam::decide
@@ -2309,7 +2309,7 @@ docs/decisions-log.md:1450	kernel	docs/kernels/deinterleave.md	K-deinterleave-11
 docs/decisions-log.md:1451	kernel	docs/kernels/interleave.md	K-interleave-12	interleave C32 at avx2: vinsertf128 with a memory operand and one vpermps (indices through black_box once per call); the f32 paths of AVX2 and AVX-512 #[inline], interleave at AVX2 only without run-time detection
 docs/decisions-log.md:1451	kernel	docs/kernels/deinterleave.md	K-deinterleave-12	deinterleave C32 at neon: steps of sixteen samples (four ld2, stp of two q) in groups of eight; the scalar copy for calls of 4 to 15 samples
 docs/decisions-log.md:1451	kernel	docs/kernels/deinterleave.md	Forms tried	neon: ldp with uzp1/uzp2; ld2 with st1 of two registers; steps of eight samples
-docs/decisions-log.md:1452	kernel	docs/kernels/gauss_noise.md	Forms tried	D3953 (a): the draws in blocks of 32 of affine maps of the state, rejected by the maintainer (D3958)
+docs/decisions-log.md:1452	kernel	docs/kernels/gauss_noise.md	blocks of 32 draws whose states are affine maps of the state at the block start	D3953 (a): the draws in blocks of 32 of affine maps of the state, rejected by the maintainer (D3958)
 docs/decisions-log.md:1452	kernel	docs/kernels/oscillate.md	Forms tried	D3953 (b): the table lookups of a run of 16 lanes first, for oscillate C32 and CQ15
 docs/decisions-log.md:1452	kernel	docs/kernels/rotate.md	Forms tried	D3953 (b): the table lookups of a run first, rotate CQ15
 docs/decisions-log.md:1452	kernel	docs/kernels/stereo_encode.md	Forms tried	D3953 (b): the table lookups of a run first, stereo_encode and stereo_encode_rds
@@ -2324,7 +2324,7 @@ docs/decisions-log.md:1453	kernel	docs/kernels/dot_complex.md	Forms tried	D3954 
 docs/decisions-log.md:1454	kernel	docs/kernels/oscillate.md	K-oscillate-8	
 docs/decisions-log.md:1455	kernel	docs/kernels/resample.md	K-resample-6	
 docs/decisions-log.md:1456	kernel	docs/kernels/oscillate.md	K-oscillate-9	
-docs/decisions-log.md:1457	kernel	docs/kernels/gauss_noise.md	Forms tried	D3958: rejected by the maintainer, the record of the attempt
+docs/decisions-log.md:1457	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-22	D3958: rejected by the maintainer, the record of the attempt
 docs/decisions-log.md:1457	kernel	docs/kernels/oscillate.md	Forms tried	D3958: oscillate CQ15 rejected by the maintainer
 docs/decisions-log.md:1457	kernel	docs/kernels/rotate.md	Forms tried	D3958: rotate CQ15 rejected by the maintainer
 docs/decisions-log.md:1457	kernel	docs/kernels/stereo_encode.md	Forms tried	D3958: stereo_encode and stereo_encode_rds rejected by the maintainer
@@ -2759,8 +2759,8 @@ docs/kernels.md:28	kernel	docs/kernels/fm_mod.md	1 - 2^-15	its rows of the contr
 docs/kernels.md:28	kernel	docs/kernels/am_mod.md	x' = clamp(x, -1, 1)	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 112, 113
 docs/kernels.md:28	kernel	docs/kernels/dot.md	round_shift(.., 15)	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 115, 116, 117, 118
 docs/kernels.md:28	kernel	docs/kernels/dot_complex.md	sum x[i] w[i]	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 119
-docs/kernels.md:28	kernel	docs/kernels/gauss_noise.md	v = zq 2^-17 sigma	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 120
-docs/kernels.md:28	kernel	docs/kernels/scramble.md	s = COS_F32[(i + 3072) & 4095]	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 121, 122
+docs/kernels.md:28	kernel	docs/kernels/gauss_noise.md	the exact value `v = zq 2^-17 sigma_e` is rounded once	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 120
+docs/kernels.md:28	kernel	docs/kernels/scramble.md	`s = COS[(i + 3072) & 4095]`	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 121, 122
 docs/kernels.md:28	kernel	docs/kernels/xcorr_fft.md	re = Wr Hr - Wi Hi	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 123
 docs/kernels.md:28	kernel	docs/kernels/qam_soft_bits.md	t_0 = x sqrt E	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 124
 docs/kernels.md:126	kernel	docs/kernels/convert.md	`Convert<T>::convert(&format, input_bytes, output) -> Result<usize>`	

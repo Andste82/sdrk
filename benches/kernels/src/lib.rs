@@ -124,7 +124,7 @@ pub enum Impl {
     /// libairspy 1.0.10's real-to-complex converters (`iqconverter_float`, `iqconverter_int16`).
     Airspy,
     /// rand_distr's `StandardNormal` (the Ziggurat method) over rand's `SmallRng`: the
-    /// informational Ziggurat row of `gauss_noise` (M48).
+    /// informational Ziggurat row of `gauss_noise`.
     RandDistr,
     /// SLEEF 3.9.0's vectorized `log10f`, `atan2f` and `sincosf` of the level (D2903).
     Sleef,

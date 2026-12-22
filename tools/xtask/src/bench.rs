@@ -92,7 +92,7 @@ pub enum Reference {
     /// conversion only).
     Libairspy,
     /// `rand_distr`'s `StandardNormal` (Ziggurat) over rand's `SmallRng`, the informational
-    /// Ziggurat row of `gauss_noise` (M48 §5, `gauss_noise_f32_ziggurat`).
+    /// Ziggurat row of `gauss_noise` (`gauss_noise_f32_ziggurat`).
     RandDistr,
     /// SLEEF 3.9.0's vectorized `log10f`, `atan2f` and `sincosf` (`_u10`) of the level, built per
     /// level (`benches/refs/sleef-ops.c`, D2903).
@@ -292,10 +292,10 @@ pub enum Family {
     /// (`xcorr_fft_n512_scalar`, `xcorr_fft_n4096_scalar`).
     ScalarVsLiquid,
     /// A scalar entry whose kernel has no library that does the same work
-    /// (`gauss_noise_q15_scalar`, M48: no library makes `Q15` Gaussian noise): the measured
+    /// (`gauss_noise_q15_scalar`: no library makes `Q15` Gaussian noise): the measured
     /// side is our scalar, compiled for the level, and the comparison is the same scalar
-    /// (ratio 1, information only). The entry exists so that the D321 cycle gate pairs the SIMD
-    /// entry of [`Family::Own`] with it; measured at a level with run-time detection too (D3650).
+    /// (ratio 1, information only). The entry exists so that the R013 cycle gate pairs the SIMD
+    /// entry of [`Family::Own`] with it; measured at a level with run-time detection too (R014).
     ScalarOwn,
     /// The halfband decimators of the float types (`halfband_decimate`,
     /// `halfband_decimate_real`): liquid-dsp's `resamp2` with its SIMD dot product of the level
@@ -309,26 +309,26 @@ pub enum Family {
     /// own FFT on wasm32, which has no FFTW build; information there), our scalar as
     /// information.
     XcorrLiquid,
-    /// `gauss_noise` (M48): liquid-dsp's `crandnf` and `randnf` over libc `rand()`
+    /// `gauss_noise`: liquid-dsp's `crandnf` and `randnf` over libc `rand()`
     /// (`benches/refs/liquid-randn.c`), which do other work than the contract (`f32` Box–Muller,
     /// no PCG32, no random access, no bit-exact sequence): the comparison as information (`info`
     /// with the `info_reason` "reference does different work" at every level), our scalar beside it.
     LiquidDifferentWork,
-    /// `gauss_noise_c32_fastnoise`, `gauss_noise_f32_fastnoise` (M48): our `gauss_noise` against
+    /// `gauss_noise_c32_fastnoise`, `gauss_noise_f32_fastnoise`: our `gauss_noise` against
     /// the work loop of GNU Radio's `fastnoise_source_c` / `_f` (`benches/refs/gr-fastnoise.c`),
     /// which copies one value of a precomputed pool per sample (`info` with the `info_reason` "reference
     /// does less work" at every level). Not measured at a level with run-time detection, whose
     /// kernel entry is judged against the fixed level.
     GaussNoiseFastnoise,
-    /// `gauss_noise_f32_ziggurat` (M48): our `gauss_noise` against `rand_distr`'s `StandardNormal`
+    /// `gauss_noise_f32_ziggurat`: our `gauss_noise` against `rand_distr`'s `StandardNormal`
     /// (Ziggurat, rejection sampling) as `f32` (`info` with the `info_reason` "reference does different
     /// work" at every level); not measured at a level with run-time detection.
     GaussNoiseZiggurat,
-    /// `scramble_cq15_b2`, `scramble_cq15_b8` (M49 §5): our kernel through the facade against the
+    /// `scramble_cq15_b2`, `scramble_cq15_b8`: our kernel through the facade against the
     /// phasor looked up into a buffer plus CMSIS-DSP's `arm_cmplx_mult_cmplx_q15` (generic C
     /// compiled for the level, Q3.13 output), our scalar as information.
     ScrambleCmsis,
-    /// `scramble_c32_b2_dvbs2` (M49 §5): our `scramble` at `bits = 2` against the per-symbol
+    /// `scramble_c32_b2_dvbs2`: our `scramble` at `bits = 2` against the per-symbol
     /// switch on `R_n` of GNU Radio's `dvbs2_physical_cc` (`benches/refs/gr-dvbs2-plscramble.c`;
     /// `info` with the `info_reason` "reference does different work" at every level). Not measured at a
     /// level with run-time detection, whose kernel entry is judged against the fixed level.
@@ -4539,12 +4539,12 @@ mod tests {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         let limits = Limits::parse(include_str!("../../../benches/limits.json")).unwrap();
-        // `bits = 1` (M49.1 §5): the `±1.0` sequence plus VOLK's `volk_32fc_32f_multiply_32fc`
+        // `bits = 1`: the `±1.0` sequence plus VOLK's `volk_32fc_32f_multiply_32fc`
         // through the dispatcher on every level (no FMA in it), the scalar against its generic
         // protokernel. With `scramble_c32_b8` the rows are fair and gated at every level with a
-        // SIMD reference (D2092 revised).
-        // At `avx512` VOLK's best protokernel is AVX: KFR gates there (D2900); at `simd128`,
-        // where VOLK's wasm32 build is `generic` (D12), KFR's Emscripten build gates (D3695).
+        // SIMD reference.
+        // At `avx512` VOLK's best protokernel is AVX: KFR gates there; at `simd128`, where
+        // VOLK's wasm32 build is `generic`, KFR's Emscripten build gates.
         let b1 = kernel("scramble_c32_b1");
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
             let want = if matches!(level, "avx512" | "simd128") {
@@ -4559,9 +4559,9 @@ mod tests {
                 "b1 scalar at {level}"
             );
         }
-        // The scalar entries are information at the SIMD levels and on the proxy (D3409,
-        // D3881). Where VOLK runs its `generic` protokernel (`simd128`, `b8` at `sse2`) KFR's
-        // build of the level is the SIMD opponent and judges, so no entry is `unequal` (D3695).
+        // The scalar entries are information at the SIMD levels and on the proxy (R009). Where
+        // VOLK runs its `generic` protokernel (`simd128`, `b8` at `sse2`) KFR's build of the
+        // level is the SIMD opponent and judges, so no entry is `unequal`.
         let simd = ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"];
         let scalar = [
             "sse2",
@@ -4585,8 +4585,7 @@ mod tests {
             };
             for &level in levels {
                 let limit = limits.get(name, level).unwrap();
-                // `scramble_c32_b8` at `avx512` is `release` again since D2820 (it was `dev` in
-                // cycles by D2746).
+                // `scramble_c32_b8` is `release` at `avx512` too.
                 let want = if info.contains(&level) {
                     Status::Info
                 } else {
@@ -4608,8 +4607,8 @@ mod tests {
                 );
             }
         }
-        // `CQ15` at `bits = 8` stays information: CMSIS-DSP truncates to Q3.13 (D2092), on the
-        // proxy as well; the scalar entry at the SIMD levels is information by D3409, which its
+        // `CQ15` at `bits = 8` stays information: CMSIS-DSP truncates to Q3.13, on the proxy as
+        // well; the scalar entry at the SIMD levels is information by R009, which its
         // `info_reason` names.
         for name in ["scramble_cq15_b8", "scramble_cq15_b8_scalar"] {
             for level in [
@@ -4627,7 +4626,7 @@ mod tests {
                 };
                 assert_eq!(limit.status, Status::Info, "{name} at {level}");
                 let reason = if name.ends_with("_scalar") && level != "scalar-a72" {
-                    "D3409"
+                    "R009"
                 } else {
                     "reference does less work"
                 };
@@ -4670,7 +4669,7 @@ mod tests {
                 "gauss_noise_q15 at {level}"
             );
         }
-        // Its scalar entry, the pair of the D321 cycle gate, compares the scalar with
+        // Its scalar entry, the pair of the R013 cycle gate, compares the scalar with
         // itself.
         let spec = kernel("gauss_noise_q15_scalar");
         assert_eq!(spec.family.measured(), "scalar");

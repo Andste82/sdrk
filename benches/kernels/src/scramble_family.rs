@@ -1,11 +1,10 @@
-//! The entries of the `scramble` kernel and the `scramble` block (milestones M49 §5 and M49.1
-//! §5): `n` samples per call, each multiplied by `exp(j 2π p / 2^bits)` for its phase byte `p`
+//! The entries of the `scramble` kernel and the `scramble` block: `n` samples per call, each multiplied by `exp(j 2π p / 2^bits)` for its phase byte `p`
 //! (the exact sign map for `bits = 1`, the quadrant map for `bits = 2`, one table phasor and one
 //! `rotate` product for `bits = 8`).
 //!
 //! | entry | measured | comparison | information |
 //! | --- | --- | --- | --- |
-//! | `scramble_c32_b1` | facade (the SIMD path of the level) | a `±1.0` `f32` sequence formed from the index bits into a buffer + VOLK `volk_32fc_32f_multiply_32fc` through VOLK's dispatcher (no FMA in it at any level; its `generic` protokernel at `simd128`, D12): the form of srsRAN's `srsran_scrambling_c` | |
+//! | `scramble_c32_b1` | facade (the SIMD path of the level) | a `±1.0` `f32` sequence formed from the index bits into a buffer + VOLK `volk_32fc_32f_multiply_32fc` through VOLK's dispatcher (no FMA in it at any level; its `generic` protokernel at `simd128`): the form of srsRAN's `srsran_scrambling_c` | |
 //! | `scramble_c32_b1_scalar` | our scalar | the same sequence + VOLK's `generic` protokernel (`volk-generic.c`) | |
 //! | `scramble_c32_b2`, `scramble_c32_b8` | facade (the SIMD path of the level) | the phasor looked up into a buffer + VOLK `volk_32fc_x2_multiply_32fc` without FMA (`volk-nofma.c`) at `avx2`, `avx512`, `neon`; VOLK's dispatcher elsewhere (no FMA there) | VOLK's dispatcher at the FMA levels |
 //! | `scramble_c32_b2_scalar`, `scramble_c32_b8_scalar` | our scalar | the same lookup + VOLK's `generic` protokernel (`volk-generic.c`) | |
@@ -14,13 +13,13 @@
 //! | `scramble_c32_b2_dvbs2` | facade | GNU Radio `dvbs2_physical_cc`'s per-symbol switch on `R_n` (`info`, reference does different work) | |
 //! | `scramble_block` | `sdrk_blocks::ScrambleBlock<C32>`, `bits = 8`, key `prbs15` | none (`info`) | |
 //!
-//! The library composition (M49 §5, D32): a user without a scrambling kernel looks the phasor
+//! The library composition: a user without a scrambling kernel looks the phasor
 //! `exp(j 2π p / 2^bits)` of each sample up in a table of `2^bits` entries (built once from the
 //! same cosine table `COS_F32` / `COS_Q15` as the kernel) into a buffer of [`RUN`] samples and
 //! multiplies the input by it with the library's complex product. At `bits = 2` our kernel does
 //! less work by design (the quadrant map has no multiplication); the gap shows the gain of the
-//! quadrant form. At `bits = 8` the kernel does the same work in one pass (M49.1: one table
-//! phasor and one product), so the `C32` rows are fair. At `bits = 1` (M49.1 §5) the
+//! quadrant form. At `bits = 8` the kernel does the same work in one pass (one table
+//! phasor and one product), so the `C32` rows are fair. At `bits = 1` the
 //! composition is that of srsRAN's `srsran_scrambling_c` (which calls `srsran_vec_prod_cfc`
 //! with a real `±1` sequence): the sign `1 − 2 (p & 1)` of each sample looked up from a table
 //! of two `f32` into a buffer of [`RUN`] values, then VOLK's complex-by-real product. CMSIS-DSP's product writes Q3.13 (each partial product shifted by 17), a
@@ -133,7 +132,7 @@ enum VolkKind {
     NoFma,
     /// `volk-generic.c`.
     Generic,
-    /// KFR's complex product of the level (`kfr-ops.cpp`, D2900, D2901), in the place of VOLK's.
+    /// KFR's complex product of the level (`kfr-ops.cpp`), in the place of VOLK's.
     Kfr,
 }
 

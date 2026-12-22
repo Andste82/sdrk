@@ -1,9 +1,9 @@
-//! `scramble` (M49 §5, revised by M49.1 §3): keyed phase scrambling, bit-identical to the
+//! `scramble`: keyed phase scrambling, bit-identical to the
 //! scalar on every level.
 //!
 //! Every lane runs the element formula of the scalar, so the bits follow from the arithmetic.
 //!
-//! **`b ≤ 2`: the exact quadrant map** (unchanged since M49).
+//! **`b ≤ 2`: the exact quadrant map**.
 //!
 //! 1. *Indices.* The phase bytes are widened to one lane per sample (`pmovzxbd`/`pmovzxbq`,
 //!    unpacks on SSE2, `u32x4.extend` on SIMD128) or kept as bytes (NEON); `k = ±p` (`psignd`,
@@ -16,7 +16,7 @@
 //!    sign bit in `C32`. The masks come from a table of the four quadrants (`vpermd`, `pshufb`,
 //!    `tbl`, `i8x16.swizzle`) or from shifts of `q`.
 //!
-//! **`b ≥ 3`: one table phasor and one product per sample** (M49.1; no quadrant map, no
+//! **`b ≥ 3`: one table phasor and one product per sample** (no quadrant map, no
 //! selection).
 //!
 //! 1. *Index.* `k = (±p) & (2^b − 1)`.
@@ -24,7 +24,7 @@
 //!    built at compile time from `COS_F32`/`COS_Q15` of `sdrk-core` (`c = COS[k << (12 − b)]`,
 //!    `s = COS[((k << (12 − b)) + 3072) & 4095]`, the entries of the scalar; 512 entries per
 //!    table, entries 0 to 7 unused). The per-sample `(c, s)` come, by level and `b` (the forms
-//!    chosen by simulated cycles, M49.1 §3, `docs/performance.md`): from an in-register permute
+//!    chosen by simulated cycles, K-scramble-13): from an in-register permute
 //!    of the `2^b` entries (`vpermd`/`vpermps` up to 8 entries, two and a blend up to 16 on AVX2;
 //!    `vpermd`, `vpermi2d`, `vpermq`, `vpermi2q` and blends up to 64 on AVX-512; `tbl`/`tbx` on
 //!    NEON up to 16 `C32` and 64 `CQ15` entries), from gathers (AVX-512 above 64 entries; `C32`
@@ -39,7 +39,7 @@
 //!    scalar, exact in `i32`. `C32`: `(re c − im s, re s + im c)` by two products and one sum
 //!    per component in the order of the scalar (planar on every level but AVX-512, which forms
 //!    the components as `re c + im (−s)` and `im c + re s`, the same values for every non-NaN
-//!    result; NaN by class, D296), no fused multiply-add.
+//!    result; NaN by class, R090), no fused multiply-add.
 //!
 //! A remainder shorter than one vector step runs `scramble_one_c32`/`scramble_one_cq15`.
 // The helpers of the level paths are unused on a target without one.
@@ -67,7 +67,7 @@ use crate::level::dispatch_fn;
 pub(crate) const ENTRIES: usize = 512;
 
 /// The cosine-table indices `(i, (i + 3072) & 4095)` of the entry `e = 2^b + k` (`e ≥ 8`):
-/// `i = k << (12 − b)`, the cosine and the sine of the phasor of `k` (M49.1 §1).
+/// `i = k << (12 − b)`, the cosine and the sine of the phasor of `k`.
 const fn table_indices(e: usize) -> (usize, usize) {
     let bits = (usize::BITS - 1 - e.leading_zeros()) as usize;
     let i = (e - (1 << bits)) << (12 - bits);
@@ -272,9 +272,9 @@ fn cq15_level<S: SimdToken>(simd: S, x: &[i16], p: &[u8], y: &mut [i16], plan: &
 #[inline(always)]
 fn c32_level<S: SimdToken>(simd: S, x: &[f32], p: &[u8], y: &mut [f32], plan: &Plan) -> usize {
     let level = simd.level();
-    // `b = 1`: `k = p & 1` in both directions, the binary chip of the shared conventions §A.1
-    // (both sign bits flipped where `p & 1`, the bits of the quadrant map with `q = 2 k`; M49.1
-    // §5, `scramble_c32_b1`). SSE2, SSE4.2, AVX2, NEON and SIMD128 have a path of their own;
+    // `b = 1`: `k = p & 1` in both directions, the binary chip `c32_chip`
+    // (both sign bits flipped where `p & 1`, the bits of the quadrant map with `q = 2 k`;
+    // K-scramble-15). SSE2, SSE4.2, AVX2, NEON and SIMD128 have a path of their own;
     // AVX-512 takes the lane-mask helper of `sign.rs` at its native width.
     #[cfg(target_arch = "x86_64")]
     if plan.bits == 1 && level.as_avx512().is_none() {

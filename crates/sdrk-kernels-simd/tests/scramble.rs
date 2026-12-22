@@ -1,4 +1,4 @@
-//! `scramble` (M49 test 7, revised by M49.1 test 3) against the scalar at the level of the
+//! `scramble` against the scalar at the level of the
 //! running build: both types, every `bits` 1 to 8, both directions, every length from 0 to 67
 //! and 4096, unaligned input and output slices, every phase byte 0 to 255 at every lane
 //! position, the special values (`CQ15` components −32768 and 32767; `C32` `±0`, `±∞`,
@@ -6,7 +6,7 @@
 //!
 //! A `C32` sample at `bits` 1 and 2 (pure sign and swap operations) is compared by `to_bits()`
 //! with NaN payloads included; a sample at `bits ≥ 3` (the product with the table phasor) by
-//! `to_bits()` except that a NaN result is compared by class (D296). `CQ15` is compared bit for
+//! `to_bits()` except that a NaN result is compared by class (R090). `CQ15` is compared bit for
 //! bit everywhere.
 #![allow(
     clippy::indexing_slicing,
@@ -26,7 +26,7 @@ use sdrk_core::{C32, CQ15, Error, Q15};
 use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
-/// The seeds of the inputs (the golden seeds of M49 §4).
+/// The seeds of the inputs (the golden seeds of `scramble`).
 const SEEDS: [u64; 7] = [690, 691, 692, 693, 694, 698, 699];
 
 /// `C32` special values: signed zeros, infinities, subnormals, NaN payloads of both signs,
@@ -111,7 +111,7 @@ fn phases(seed: u64, n: usize) -> Vec<u8> {
 /// `got` equals `want` under the rule of the module documentation.
 fn assert_c32(want: &[C32], got: &[C32], p: &[u8], bits: u32, what: &str) {
     assert_eq!(want.len(), got.len(), "{what}");
-    // Exact (no product) only at bits 1 and 2 since M49.1.
+    // Exact (no product) only at bits 1 and 2.
     let exact = bits <= 2;
     for (n, ((w, g), &pv)) in want.iter().zip(got).zip(p).enumerate() {
         for (a, b) in [(w.re, g.re), (w.im, g.im)] {
@@ -292,7 +292,7 @@ fn every_phase_byte_at_every_lane_position() {
 }
 
 /// At `bits` 1 and 2 every sample equals the scalar quadrant map exactly, NaN payloads included,
-/// and `±∞` stays `±∞` (shared conventions §A.2): checked on the SIMD output directly. At
+/// and `±∞` stays `±∞` (the contract of `scramble`): checked on the SIMD output directly. At
 /// `bits ≥ 3` the samples equal `scramble_one_c32` (NaN by class).
 #[test]
 fn c32_samples_keep_every_bit_and_infinity_at_bits_1_and_2() {
@@ -445,7 +445,7 @@ fn the_level_is_the_expected_one() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The golden cases of M49 §4.
+// The golden cases.
 
 fn golden(file: &str) -> Vec<u8> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

@@ -1,4 +1,4 @@
-//! The vector helpers of the module `sign` (M49 §1.1, test 7) against the scalar helpers of
+//! The vector helpers of the module `sign` (K-scramble-6) against the scalar helpers of
 //! `sdrk_core::num` at the level of the running build: every `Q15` value in each component,
 //! every quadrant 0 to 7 and every chip bit, at lengths that cover every vector tail; `C32` by
 //! `to_bits()` with `±0`, `±∞`, subnormals and NaN payloads.

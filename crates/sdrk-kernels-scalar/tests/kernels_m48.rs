@@ -1,11 +1,11 @@
-//! Tests of the M48 kernel `gauss_noise` of `sdrk-core` (tests 2 and 6 of the milestone): the
+//! Tests of the kernel `gauss_noise` of `sdrk-core`: the
 //! construction rules of `GaussNoiseState`, `set_sigma`, the index after calls, `seek` against
 //! generating and discarding (indices 0, 1, 4095 and 2^32 + 3, draws per sample 1 and 2),
 //! `reset`, an empty output, the `InvalidState` of a type change, the PCG32 known answer and the
 //! interleaved chains, the properties of the inverse-CDF table and of `normal_q17` (continuity,
 //! monotonicity, symmetry), the output formats against the exact `f64` value, chunk invariance
 //! (seed 687), the extremes (`sigma` 0, 1e-30, 9e-31, 16, the index `u64::MAX`), timing and the
-//! thread-safety of the public types. Seeds 680 to 689 belong to M48; these tests use the
+//! thread-safety of the public types. Seeds 680 to 689 belong to `gauss_noise`; these tests use the
 //! generator seed 680 and the chunk-plan seed 687. The comparison of `Scalar` with `Reference`
 //! for every type runs only with the feature `reference`.
 
@@ -30,7 +30,7 @@ use sdrk_core::{C32, CQ15, Delay, Error, Q15, Ratio, SampleType, Timing};
 use sdrk_io::{ErrorKind, SdrkError};
 use sdrk_kernels_scalar::Scalar;
 
-/// The generator seed of these tests (M48 range 680 to 689).
+/// The generator seed of these tests (the range 680 to 689 of `gauss_noise`).
 const SEED: u64 = 680;
 /// The stream of these tests.
 const STREAM: u64 = 1;
@@ -520,8 +520,8 @@ fn values_match_the_model_for_every_type() {
 }
 
 /// The first values of four golden cases, computed by an independent Python model (PCG32 with
-/// integers masked to 64 bits, the table from `scipy.special.ndtri`, §2.1 in integers), pin the
-/// kernel to an implementation outside this repository's Rust code.
+/// integers masked to 64 bits, the table from `scipy.special.ndtri`, the inverse CDF in
+/// integers), pin the kernel to an implementation outside this repository's Rust code.
 #[test]
 fn first_values_match_the_python_model() {
     let mut c = [C32::default(); 2];

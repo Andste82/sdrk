@@ -1,8 +1,8 @@
-//! The exact `±1` and `±j` operations of the shared conventions §A (M49 §1.1) as vector helpers,
-//! written once against `fearless_simd` (the portable lane-mask form).
+//! The exact `±1` and `±j` operations (`docs/kernels/scramble.md`, K-scramble-6) as vector
+//! helpers, written once against `fearless_simd` (the portable lane-mask form).
 //!
-//! `±1` and `±j` are applied by the exact sign and swap operations of the shared conventions §A
-//! (`q15_neg_sat`, `cq15_quadrant`, `c32_quadrant`, introduced in M49), never by a product. In
+//! `±1` and `±j` are applied by the exact sign and swap operations
+//! (`q15_neg_sat`, `cq15_quadrant`, `c32_quadrant`), never by a product. In
 //! `CQ15` a stored negation saturates (`−(−32768) = 32767`); inside a wide accumulation it is
 //! plain integer negation.
 //!

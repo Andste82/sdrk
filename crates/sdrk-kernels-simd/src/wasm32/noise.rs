@@ -102,7 +102,7 @@ fearless_simd::kernel!(
             let (a, c) = (i64x2_splat(l.a as i64), i64x2_splat(l.c as i64));
             let (mut e, mut o) = states(l);
             // `floor((zq · ms + half) / 2^sh)` as `((zq + 2^20) · ms + k1) >> sh - k2` with
-            // unsigned products and the logical shift (O7, D3528, see `Q15Shift`):
+            // unsigned products and the logical shift (K-gauss_noise-16, see `Q15Shift`):
             // Cranelift has no arithmetic 64-bit shift on x86 below AVX-512 and lowers
             // `i64x2.shr_s` to a sequence of five instructions.
             let mut block = || {

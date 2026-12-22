@@ -1,4 +1,4 @@
-//! The kinds of M47: `morse_encode` and `morse_decode` (registration without kernels, the
+//! The kinds: `morse_encode` and `morse_decode` (registration without kernels, the
 //! costs, rates, type checks, the parameter ranges, `rate_unsupported` below 8 samples per
 //! unit) and a Morse loop of packets through both kinds in push mode that equals the blocks.
 #![allow(
@@ -28,7 +28,7 @@ use serde_json::{Value, json};
 
 use common::build;
 
-/// The costs of the two kinds in operations per sample (D909).
+/// The costs of the two kinds in operations per sample.
 const ENCODE_COST: f64 = 20.0;
 const DECODE_COST: f64 = 69.0;
 

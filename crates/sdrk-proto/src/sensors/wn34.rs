@@ -2,7 +2,7 @@
 //! Froggit `DP150` and `DP35`; FSK, 58 us per bit).
 //!
 //! Source: protocol facts from the maintainer-provided fact document about the `rtl_433`
-//! decoders (written by a third party, nothing copied; decision D1155), checked against what
+//! decoders (written by a third party, nothing copied), checked against what
 //! `rtl_433` prints. The message has nine bytes after the sync word: the family byte 0x34, a
 //! 24 bit id, a byte with the subtype in the high nibble (4: the `WN34D`) and the high four bits
 //! of a 12 bit two's complement temperature in the low nibble, the low byte of the temperature

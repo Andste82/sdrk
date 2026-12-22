@@ -1,11 +1,11 @@
-//! The baselines of M44.2 (spec §2 and §3, test 1): the outputs of the 16-QAM and 64-QAM
+//! The baselines (test 1): the outputs of the 16-QAM and 64-QAM
 //! kernels as they are before the soft bits and the grid decision become one generic
 //! implementation over the bits per axis, recorded from the unchanged code in
 //! `tests/baseline/m44_2/` (`sdrk_suite::baseline`). The same checks then hold the generic
 //! instances for two and three bits per axis to the same bits.
 //!
 //! - **`constants`:** the levels, `sqrt E`, `E`, the point tables and `R2` of `Qam` (also
-//!   rounded to `f32`, the radius `EqConstellation::cma_r2` gave until D2536), and the rotation
+//!   rounded to `f32`, the radius `EqConstellation::cma_r2` gave), and the rotation
 //!   map of every symbol by 0 to 3 quarter turns.
 //! - **`qam_soft_bits`:** the soft bits through the facade `Sdrk` and through `Scalar` at the
 //!   scales 1, 0.5, -2, 7.25, 1e-30, 3e30 and 0, on the axis values of [`axis_values`] (a fine
@@ -53,7 +53,7 @@ use sdrk_kernels_scalar::Scalar;
 use sdrk_suite::baseline::{self, Baseline, Digest};
 use sdrk_testkit::Pcg32;
 
-/// The baseline set of M44.2.
+/// The baseline set.
 const SET: &str = "m44_2";
 /// The level of every line: the kernels are bit-exact on every level.
 const LEVEL: &str = "all";
@@ -197,7 +197,7 @@ fn the_constants_keep_their_baseline() {
         d.bytes(&q.cma_r2().to_bits().to_le_bytes());
         d.c32s(q.point_table());
         // The `f32` CMA radius that `EqConstellation::cma_r2` gave before the square grids took
-        // the multi-modulus start (D2536): `Qam::cma_r2` rounded once, the same bits.
+        // the multi-modulus start: `Qam::cma_r2` rounded once, the same bits.
         d.f32s(&[q.cma_r2() as f32]);
         let b = q.bits_per_axis() as u32;
         for s in 0..q.points() as u32 {

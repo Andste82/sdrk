@@ -1,4 +1,4 @@
-//! Tests of the two-clock simulation (M28).
+//! Tests of the two-clock simulation.
 use sdrk_testkit::TwoClockSim;
 
 #[test]

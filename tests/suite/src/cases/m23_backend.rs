@@ -1,4 +1,4 @@
-//! Suite cases of the SIMD backend for the M23 kernels, run through the facade:
+//! Suite cases of the SIMD backend for the kernels, run through the facade:
 //! `backend_vs_scalar_halfband` and `backend_vs_scalar_real_to_complex`.
 //!
 //! The same matrix as `m13`: the lengths 0 to 4096 that fit the arena, full-scale corners for

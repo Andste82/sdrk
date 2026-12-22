@@ -40,7 +40,7 @@ use crate::e2e::{self, E2eSample, RxKernels, TxKernels, design};
 // convert_out
 // ---------------------------------------------------------------------------------------
 
-/// Formats beyond the constants of `docs/device.md`: byte order, alignment and I/Q order.
+/// Formats beyond the constants of `sdrk_io::SampleFormat`: byte order, alignment and I/Q order.
 fn extra_formats() -> [SampleFormat; 4] {
     let make = |c, bits, layout, align, endian| {
         SampleFormat::new(c, bits, c != Container::U8, layout, align, endian)

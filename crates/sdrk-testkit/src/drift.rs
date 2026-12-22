@@ -1,4 +1,4 @@
-//! Two-clock buffer simulation for the clock drift tests (M28).
+//! Two-clock buffer simulation for the clock drift tests.
 //!
 //! A producer (the `resample` node, running at `rate_hz` corrected by the
 //! drift and the applied ppm) fills a buffer, and a consumer (a sound card)

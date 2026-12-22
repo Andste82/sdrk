@@ -1,27 +1,27 @@
-//! M39 tests 2, 3 and 4: loops through the blocks `fsk_mod` -> channel -> `fsk_demod`, and the
+//! loops through the blocks `fsk_mod` -> channel -> `fsk_demod`, and the
 //! automatic frequency control `afc`. The measured values are printed (run with `--nocapture`
 //! to see them).
 //!
 //! - **Test 2 (`fsk_loop_ber`):** 2-FSK with the modulation index 1 (9600 Bd, deviation
 //!   4800 Hz, 8 samples per symbol), PRBS-15 data, white Gaussian noise at Eb/N0 10 and 12 dB,
 //!   then the channel filter of the receiver (`ddc` without decimation, cutoff = the symbol
-//!   rate, D580) and `fsk_demod`; 10^6 bits counted per point by the `BerMeter`. Plain FSK
+//!   rate) and `fsk_demod`; 10^6 bits counted per point by the `BerMeter`. Plain FSK
 //!   (`bt` 0, seed 532) must be within a factor 2 of the non-coherent theory
 //!   `0.5 exp(-Eb / (2 N0))`; GFSK with `bt` 0.5 (seed 533) at most 1.5 dB worse than that
-//!   theory (D581).
-//! - **Test 3:** 4-FSK (4800 Bd, outer deviation 2400 Hz: the M17 levels +-2400 and +-800 Hz,
+//!   theory.
+//! - **Test 3:** 4-FSK (4800 Bd, outer deviation 2400 Hz: the levels +-2400 and +-800 Hz,
 //!   8 samples per symbol), random symbols, Eb/N0 14 dB, channel filter cutoff 1.3 times the
-//!   symbol rate (D580, D583); symbol error rate over 10^5 symbols below 1e-3 (seed
+//!   symbol rate; symbol error rate over 10^5 symbols below 1e-3 (seed
 //!   534).
 //! - **Test 4 (AFC):** GFSK (`bt` 0.5, 50 kBd, deviation 25 kHz, 8 samples per symbol) with a
-//!   carrier offset of 5 kHz that drifts by 20 ppm of 868 MHz (17.36 kHz) over 10 s (a ramp,
-//!   D579). The receiver: a wide `ddc` (cutoff 80 kHz, it passes the uncorrected signal), `afc`
+//!   carrier offset of 5 kHz that drifts by 20 ppm of 868 MHz (17.36 kHz) over 10 s (a ramp).
+//!   The receiver: a wide `ddc` (cutoff 80 kHz, it passes the uncorrected signal), `afc`
 //!   (time constant 0.01 s, `max_offset_hz` 30 kHz, `carrier_hz` 868 MHz), the channel `ddc`
 //!   (cutoff 45 kHz), `fsk_demod`, and the PN9-whitened frame decoder. On the idle preamble of
 //!   the framing (the alternating bits of 0x55) the estimate is within 50 Hz of the true offset
 //!   from 1 s on and the reading `offset_ppm` within 0.1 ppm; `hold` freezes the estimate and
 //!   after the release it converges again within 1 s. Packets at Eb/N0 12 dB decode with
-//!   PER < 1 % with the AFC and mostly fail without it (seed 535; D582).
+//!   PER < 1 % with the AFC and mostly fail without it (seed 535).
 //!
 //! The file needs the feature `std` (for the channel models and `VecStorage`).
 
@@ -297,9 +297,9 @@ fn gfsk_loop_ber_at_most_1_5_db_worse() {
 
 // ---- test 3: 4-FSK -----------------------------------------------------------------------
 
-/// Symbol rate of test 3 (M17).
+/// Symbol rate of test 3.
 const SER_SYMBOL_RATE: u64 = 4_800;
-/// Outer deviation of test 3 (M17: +-2400 Hz and +-800 Hz).
+/// Outer deviation of test 3 (+-2400 Hz and +-800 Hz).
 const SER_DEVIATION_HZ: f64 = 2_400.0;
 /// Symbols counted.
 const SER_SYMBOLS: usize = 100_000;
@@ -376,7 +376,7 @@ fn four_fsk_symbol_error_rate_below_1e_3_at_14_db() {
         })
         .sum::<usize>();
     eprintln!(
-        "4-FSK (M17 levels, {SER_SYMBOL_RATE} Bd, sps {SPS}) Eb/N0 {ebn0_db} dB: SER {ser:.4e} \
+        "4-FSK (levels, {SER_SYMBOL_RATE} Bd, sps {SPS}) Eb/N0 {ebn0_db} dB: SER {ser:.4e} \
          ({errors} of {SER_SYMBOLS} symbols), BER {:.4e}, delay {delay} symbols, sps estimate \
          {:.4}",
         bit_errors as f64 / (2 * SER_SYMBOLS) as f64,

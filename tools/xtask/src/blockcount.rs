@@ -1,5 +1,5 @@
 //! Execution counts per instruction from the emulators of [`crate::bench`], for the
-//! simulated cycles of the levels that callgrind cannot run (D68 in `docs/decisions-log.md`).
+//! simulated cycles of the levels that callgrind cannot run (R001).
 //!
 //! - **Intel SDE** (`sse2`, `sse4.2`, `avx512`): the dynamic control-flow graph of `-dcfg`
 //!   ([`parse_dcfg`]): the execution count of every basic block of every image of the process

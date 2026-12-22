@@ -1,4 +1,4 @@
-//! M38 tests 5 and 6: the PRBS bit error rate meter (injected errors, slip; seed 497), the
+//! the PRBS bit error rate meter (injected errors, slip; seed 497), the
 //! channel impairments (`Awgn::from_ebn0` over 10^6 samples, seed 498; `FrequencyOffset` and
 //! `ClockDrift` against analytic tones, seed 499) and the BPSK/QPSK test signal.
 #![cfg(feature = "std")]

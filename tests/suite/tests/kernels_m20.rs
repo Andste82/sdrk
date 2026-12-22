@@ -1,4 +1,4 @@
-//! Tests of the M20 kernels `mag`, `dc_block_real` and `agc` that need the testkit:
+//! Tests of the kernels `mag`, `dc_block_real` and `agc` that need the testkit:
 //! block-size invariance over 20 chunk plans, `Scalar`, `Reference` and facade agreement,
 //! the behaviour of the AGC loop, the `mag` sweeps and extreme inputs.
 #![allow(

@@ -1,6 +1,6 @@
 //! Digests of block outputs recorded before a refactoring, for the bit-identity tests after it.
 //!
-//! A refactoring that must not change a single output bit (M44.1: `qam_mod`, `psk_mod` and
+//! A refactoring that must not change a single output bit (`qam_mod`, `psk_mod` and
 //! `qam_demod` rebuilt as composite blocks) cannot compare with the old code once it is gone.
 //! The outputs of the old blocks are therefore recorded first, from the unchanged code, as
 //! *baselines* in `tests/baseline/<set>/` of the workspace:
@@ -17,7 +17,7 @@
 //! level is the caller's: the facade's backend for the kernels of the block, or `scalar`.
 //! The outputs of bit-exact kernels are the same on every level, so their tables can have one
 //! line per case at the level `all`, against which every level is checked (the kernels of
-//! M44.2 in `tests/baseline/m44_2/`).
+//! in `tests/baseline/m44_2/`).
 //!
 //! These files are not golden vectors (those come from the Python generator only, R091): they are
 //! the outputs of this repository's own code at one commit, written by the tests themselves in

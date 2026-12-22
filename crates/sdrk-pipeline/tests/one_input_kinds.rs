@@ -56,7 +56,7 @@ fn the_kinds_are_registered_with_their_kernels() {
         assert_eq!(f.kernels(), kernels, "{kind}");
         assert_eq!(f.description().kind, kind);
     }
-    // The blocks with two inputs (M34) have a port `b`; the others have only `a`.
+    // The blocks with two inputs have a port `b`; the others have only `a`.
     for kind in ["add", "mul", "make_complex", "stereo_pll"] {
         assert_eq!(registry.factory(kind).unwrap().inputs().len(), 2, "{kind}");
     }

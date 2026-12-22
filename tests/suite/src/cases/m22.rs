@@ -1,4 +1,4 @@
-//! Suite cases of M22: the kernels `biquad` and `biquad_real` and their extreme inputs.
+//! Suite cases: the kernels `biquad` and `biquad_real` and their extreme inputs.
 //!
 //! Every kernel case compares `Scalar` (and the facade) with `Reference`, runs the facade in
 //! 20 chunk plans and checks one property of the design; no files are read, so the cases run
@@ -792,7 +792,7 @@ where
 }
 
 pub(super) fn block_biquad_response(arena: &mut Arena<'_>) -> Result<(), Failure> {
-    // Notch depth: 40 dB for f32, 34 dB for Q15 (the separate Q15 threshold of decision D23;
+    // Notch depth: 40 dB for f32, 34 dB for Q15 (the separate Q15 threshold;
     // the Q2.14 coefficients limit the Q15 notch to 34.9 dB).
     real_block_for::<f32>(arena, 40.0)?;
     real_block_for::<Q15>(arena, 34.0)?;
@@ -860,7 +860,7 @@ pub(super) fn e2e_nfm_ctcss_f32(arena: &mut Arena<'_>) -> Result<(), Failure> {
     )
 }
 
-/// Q15 has its own SINAD threshold of 1.1 dB (decision D23; measured 1.07 dB).
+/// Q15 has its own SINAD threshold of 1.1 dB (measured 1.07 dB).
 pub(super) fn e2e_nfm_ctcss_q15(arena: &mut Arena<'_>) -> Result<(), Failure> {
     ctcss_case::<CQ15>(
         "e2e_nfm_ctcss_q15",

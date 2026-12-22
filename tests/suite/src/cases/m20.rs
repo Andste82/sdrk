@@ -1,4 +1,4 @@
-//! Suite cases of M20: the kernels `mag`, `dc_block_real` and `agc`, their extreme inputs, the
+//! Suite cases: the kernels `mag`, `dc_block_real` and `agc`, their extreme inputs, the
 //! `agc` block and the end-to-end AM receive.
 //!
 //! Every kernel case compares `Scalar` (and the facade) with `Reference`; no files are read,

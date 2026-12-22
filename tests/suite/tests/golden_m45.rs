@@ -1,5 +1,5 @@
-//! Golden and response tests of the M45 kernel `channelize` and the design
-//! `channelizer_prototype` (tests 1 and 2 of M45).
+//! Golden and response tests of the kernel `channelize` and the design
+//! `channelizer_prototype` (tests 1 and 2).
 //!
 //! `channelize`: every case (seeds 660 and 661: 16 and 64 channels, a tone per channel and noise,
 //! edges 0.5 / 1.0) runs through the facade `Sdrk`, `Scalar` and `Reference` in one piece and
@@ -38,7 +38,7 @@ use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::ChunkPlan;
 use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 
-/// The seed of the chunk plans (M45 test 1); plan `k` uses `PLAN_SEED * 100 + k`.
+/// The seed of the chunk plans; plan `k` uses `PLAN_SEED * 100 + k`.
 const PLAN_SEED: u64 = 662;
 /// Chunk plans per case.
 const PLANS: u64 = 20;
@@ -347,7 +347,7 @@ fn the_tap_estimate_equals_kaiserord() {
         let l = channelizer_taps_per_branch(m, p, s, a).unwrap();
         assert_eq!(l, usize::try_from(per_branch[i]).unwrap(), "row {i}");
     }
-    // The examples of M45 section 4 (16 channels, 60 dB).
+    // The examples (16 channels, 60 dB).
     assert_eq!(channelizer_taps_per_branch(16, 0.5, 1.0, 60.0).unwrap(), 8);
     assert_eq!(channelizer_taps_per_branch(16, 0.4, 0.6, 60.0).unwrap(), 19);
 }

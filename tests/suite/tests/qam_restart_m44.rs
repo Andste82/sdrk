@@ -1,6 +1,5 @@
-//! The restart of the frequency acquisition of `qam_demod` below the lock level (I44-9, the
-//! maintainer's decision D1604, implemented by D1605; decided by frequency since the maintainer's
-//! decision D1618): `qam_mod` -> carrier offset 0.001 cycles
+//! The restart of the frequency acquisition of `qam_demod` below the lock level, decided
+//! by frequency: `qam_mod` -> carrier offset 0.001 cycles
 //! per symbol -> noise -> `qam_demod` with its defaults (`equalizer_taps` 11, `carrier_bw` 0.0025)
 //! and without the equalizer.
 //!
@@ -11,7 +10,7 @@
 //!   alignment with the sent ones (every window of 2000 symbols has its fewest bit errors at the
 //!   rotation and lag of the first 400 counted symbols, among the four rotations and that lag
 //!   +-3 symbols: no lost symbol, no new rotation), and the BER is at most the Gray
-//!   approximation of `qam_ber_m44` at Es/N0 1.5 dB lower. Before D1605 the check of D1421 restarted these receivers every 4864
+//!   approximation of `qam_ber_m44` at Es/N0 1.5 dB lower. An earlier check restarted these receivers every 4864
 //!   symbols (61 restarts in 300000 symbols, BER 0.12 to 0.24 measured per window of 2000
 //!   symbols at the best alignment).
 //! - **A wrong estimate is dropped** (seed 781): a carrier at 0.06 cycles per symbol (its
@@ -21,21 +20,21 @@
 //!   the receiver restarts at least once, ends with the estimate within 1e-4 of the offset, and
 //!   the last 20000 symbols keep one alignment within the BER bound above (64-QAM with the
 //!   equalizer after the carrier alone needs a second restart: its loops do not converge on the
-//!   first estimate, and the verify window of D1623 finds them away from it).
-//! - **A weak signal the loops hold is not restarted** (seeds 810 to 815, D1618): 16-QAM at
+//!   first estimate, and the verify window finds them away from it).
+//! - **A weak signal the loops hold is not restarted** (seeds 810 to 815): 16-QAM at
 //!   Es/N0 9, 10 and 11 dB and 64-QAM at 15, 16 and 17 dB, with and without the equalizer, over
 //!   200000 symbols (48 checks): the estimate is within 1e-4 of the offset. At these levels the lock level of a correctly derotated signal is that of noise,
-//!   and the check of D1605 by the mean level restarted the receiver up to 34 times in 310000
-//!   symbols; the check by frequency of D1618 restarts only on a clear verify window away from
-//!   the loops. The receivers whose loops hold the signal with the loop constants of D1618 and
-//!   D1622 (all without the equalizer, and with it 16-QAM at 11 dB and 64-QAM at 17 dB) keep one
+//!   and the check by the mean level restarted the receiver up to 34 times in 310000
+//!   symbols; the check by frequency restarts only on a clear verify window away from
+//!   the loops. The receivers whose loops hold the signal with the loop constants
+//!   (all without the equalizer, and with it 16-QAM at 11 dB and 64-QAM at 17 dB) keep one
 //!   alignment over the run and never restart; the others (with the equalizer at 16-QAM 9 and
-//!   10 dB and 64-QAM 15 and 16 dB) slip and may be restarted, which is printed (I44-17).
-//! - **An estimate at the edge of the range is kept** (seeds 782 and 783, D1608): 16-QAM at
+//!   10 dB and 64-QAM 15 and 16 dB) slip and may be restarted, which is printed.
+//! - **An estimate at the edge of the range is kept** (seeds 782 and 783): 16-QAM at
 //!   Es/N0 12 dB with the equalizer at +-0.12497 cycles per symbol, where the estimate of a
 //!   verify window can wrap to the other edge of `[-0.125, 0.125)`: no restart over 40000
 //!   symbols, the estimate within 1e-4 modulo a quarter cycle per symbol.
-//! - **A signal back after a gap is received again** (seed 816, F3 of the review of I44-13):
+//! - **A signal back after a gap is received again** (seed 816, F3 of the review):
 //!   16-QAM at Es/N0 24 dB and 64-QAM at 30 dB, with and without the equalizer, for 20000
 //!   symbols, then a gap of five check intervals (20480 symbols) of Gaussian noise at the
 //!   signal's noise floor or at its power (an AGC that turned the noise up), then the same
@@ -44,25 +43,25 @@
 //!   receiver is locked and keeps one alignment within the BER bound above. The equalizer of
 //!   64-QAM at 30 dB adapted to the gap at the signal's power does not converge on the signal
 //!   again and no check restarts it (the verify window agrees with the loops); that case is
-//!   printed, not asserted (I44-17).
-//! - **The decision mode starts at the phase of the output** (seed 817, I44-17): 64-QAM at
+//!   printed, not asserted.
+//! - **The decision mode starts at the phase of the output** (seed 817): 64-QAM at
 //!   Es/N0 18 and 19 dB, 0.0005 cycles per symbol and 20 ppm of clock drift (the signals of the
-//!   comparison with GNU Radio of D1618), with 11 equalizer taps and with 15 taps and `sync_bw`
+//!   comparison with GNU Radio), with 11 equalizer taps and with 15 taps and `sync_bw`
 //!   0.002, over 60000 symbols: from symbol 10000 on one alignment, no restart, and the BER at
 //!   most the Gray approximation at Es/N0 1 dB lower. Before the hand-over of the equalizer to the
-//!   decision mode turned its tracker by the fourth-power phase of its output (D1700), all four
+//!   decision mode turned its tracker by the fourth-power phase of its output, all four
 //!   receivers slipped (18 to 23 of the 25 windows off the first alignment, BER 0.38 to 0.44):
 //!   the decision mode, started up to 40 degrees off, pulled the tracker's frequency into a false
 //!   state that `costas` behind it hid from the verify window. And 16-QAM with 11 taps at Es/N0
-//!   20 and 23 dB and 0.001 cycles per symbol without drift (the receivers of D1627 that
+//!   20 and 23 dB and 0.001 cycles per symbol without drift (the receivers that
 //!   converged after their CMA symbols on a false state, MSE 0.06 and the weights' energy 0.54):
 //!   the same assertions.
 //!
-//! The soft bits of every receiver with the recovery of M44.1 §6 off (`set_recovery(false)`, the
-//! receiver of step 1) keep the bits of the baseline of M44.1 (spec §5, test 5;
+//! The soft bits of every receiver with the recovery off (`set_recovery(false)`, the
+//! receiver of step 1) keep the bits of the baseline (test 5;
 //! `sdrk_suite::baseline`, table `qam_restart` of `tests/baseline/m44_1`), per SIMD level; the
-//! assertions above hold for the receivers with the recovery on, as `qam_demod` is built (M44.1
-//! test 8). The signals use the logarithms, powers, sines and cosines of `libm`, so that they are
+//! assertions above hold for the receivers with the recovery on, as `qam_demod` is built
+//! (test 8). The signals use the logarithms, powers, sines and cosines of `libm`, so that they are
 //! the same bits on every host.
 //!
 //! The measured values are printed (run with `--nocapture`).
@@ -89,7 +88,7 @@ use sdrk_suite::baseline::{self, Baseline, Digest};
 use sdrk_testkit::Pcg32;
 use sdrk_testkit::impair::{Awgn, ClockDrift, FrequencyOffset, Impairment};
 
-/// The table of the baseline of M44.1 at the SIMD level of this build.
+/// The table of the baseline at the SIMD level of this build.
 fn baseline_table() -> Baseline {
     Baseline::load(
         "m44_1",
@@ -125,7 +124,7 @@ fn q(x: f64) -> f64 {
     0.5 * libm::erfc(x / core::f64::consts::SQRT_2)
 }
 
-/// The Gray-coded approximation of M44 test 3 at `Es/N0` in dB:
+/// The Gray-coded approximation of test 3 at `Es/N0` in dB:
 /// `(4/k) (1 - 1/sqrt(M)) Q(sqrt(3/(M-1) Es/N0))`.
 fn theory(order: u32, esn0_db: f64) -> f64 {
     let m = f64::from(order);
@@ -149,8 +148,8 @@ fn demod(order: u32, taps: usize) -> QamDemodBlock<VecStorage> {
     .unwrap()
 }
 
-/// Runs `input` through `block` with the recovery of M44.1 §6 off (the receiver of step 1,
-/// `set_recovery(false)`) and checks its soft bits against the baseline of `case` (M44.1 test 5).
+/// Runs `input` through `block` with the recovery off (the receiver of step 1,
+/// `set_recovery(false)`) and checks its soft bits against the baseline of `case`.
 fn check_step_one(
     table: &Baseline,
     case: &str,
@@ -328,8 +327,8 @@ fn a_correct_estimate_below_the_lock_level_is_kept() {
 #[test]
 fn a_weak_signal_the_loops_hold_is_not_restarted() {
     // (order, Es/N0 in dB, seed, the equalizer_taps whose loops hold the signal with the loop
-    // constants of D1618 and D1622: one alignment over the run); the others, with the equalizer
-    // at the lower levels, slip, and the verify window may restart them (I44-17)
+    // constants: one alignment over the run); the others, with the equalizer
+    // at the lower levels, slip, and the verify window may restart them
     let cases: [(u32, f64, u64, &[usize]); 6] = [
         (16, 9.0, 810, &[0]),
         (16, 10.0, 811, &[0]),
@@ -452,7 +451,7 @@ fn a_wrong_estimate_is_dropped_before_a_weak_signal() {
 
 #[test]
 fn an_estimate_at_the_edge_of_the_range_is_kept() {
-    // F3 of the review of I44-9 (D1608): the fourth power cannot tell offsets 0.25 cycles per
+    // F3 of the review: the fourth power cannot tell offsets 0.25 cycles per
     // symbol apart, so the estimate wraps into [-0.125, 0.125). For an offset just inside the
     // edge the estimate of a verify window can fall on either side while the loops hold the
     // first one; the verify step compares modulo a quarter cycle and keeps the estimate. A weak
@@ -482,12 +481,12 @@ fn an_estimate_at_the_edge_of_the_range_is_kept() {
 
 #[test]
 fn a_signal_back_after_a_gap_is_received_again() {
-    // F3 of the review of I44-13: the check by frequency keeps the estimate over noise after a
+    // F3 of the review: the check by frequency keeps the estimate over noise after a
     // transmission ends (the verify windows find no clear peak), and the equalizer goes on
     // adapting to the noise in the decision mode. The same signal on the same frequency after
     // the gap must be received again. (order, Es/N0 in dB, the gap at the signal's power (an
     // AGC that turned the noise up) or at its noise floor, the equalizer_taps whose receivers
-    // take the signal again; the others are printed, I44-17)
+    // take the signal again; the others are printed)
     let cases: [(u32, f64, bool, &[usize]); 4] = [
         (16, 24.0, false, &[11, 0]),
         (16, 24.0, true, &[11, 0]),
@@ -567,7 +566,7 @@ fn a_signal_back_after_a_gap_is_received_again() {
 
 /// `n` random symbols of the seed through `qam_mod`, turned by `offset` (cycles per symbol), its
 /// clock stretched by `ppm`, with Gaussian noise at `esn0_db` (the measured mean power after the
-/// ramp of the filter): the signals of the comparison of D1618. The samples and the sent symbols.
+/// ramp of the filter): the signals of the comparison. The samples and the sent symbols.
 fn drifting_signal(
     order: u32,
     n: usize,

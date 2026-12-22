@@ -1,4 +1,4 @@
-//! The flows `ism433_sensors` and `ism868_sensors` of M46 §5 on generated scenes: a light
+//! The flows `ism433_sensors` and `ism868_sensors` on generated scenes: a light
 //! end-to-end test per flow (the heavy test 3 of the milestone, 200 transmissions per band, is not
 //! part of it).
 //!
@@ -40,7 +40,7 @@ use sdrk_testkit::ism::{Coding, Placed, Scene, Transmission};
 
 use common::{build, flow};
 
-/// The seed of the scenes (decision D1143, the reserve of the block 775 to 779).
+/// The seed of the scenes (the reserve of the block 775 to 779).
 const SEED: u64 = 779;
 const FS: f64 = 2e6;
 const NOISE_DB: f64 = -35.0;

@@ -1,11 +1,11 @@
-//! Suite cases of M40: the kernel `costas` (with 8PSK of M40.1 and the QAM constellations of M44)
+//! Suite cases: the kernel `costas` (with 8PSK.1 and the QAM constellations)
 //! and its extreme inputs.
 //!
 //! The kernel is bit-exact (the float32 model) and not accelerated (the facade is the
 //! scalar). The kernel case compares `Scalar` with `Reference` (output and final state) and
 //! the facade with `Scalar`, and runs the facade in 20 chunk plans (seed 559, chunks of 1 to
-//! 300 symbols; seed 564 for the 8PSK configurations of M40.1, 607 for the QAM configurations of
-//! M44); every run must give the outputs and the final state of the run in one call. The signals
+//! 300 symbols; seed 564 for the 8PSK configurations, 607 for the QAM configurations);
+//! every run must give the outputs and the final state of the run in one call. The signals
 //! are BPSK, QPSK, 8PSK, 16-QAM and 64-QAM symbols from `Pcg32`, one sample per symbol, turned by a start phase and a carrier offset,
 //! plus noise; no files are read, so the cases run on microcontrollers too.
 
@@ -31,12 +31,12 @@ use super::ensure;
 const N: usize = 2048;
 /// Chunk plans per configuration.
 const PLANS: u64 = 20;
-/// The seed of the chunk plans (test 6 of M40); plan `k` of configuration `j` uses
+/// The seed of the chunk plans (test 6); plan `k` of configuration `j` uses
 /// `PLAN_SEED * 1000 + 100 j + k`.
 const PLAN_SEED: u64 = 559;
-/// The seed of the chunk plans and the signals of order 8 (test 5 of M40.1, D646).
+/// The seed of the chunk plans and the signals of order 8 (test 5).
 const PLAN_SEED_8PSK: u64 = 564;
-/// The seed of the chunk plans and the signals of the QAM constellations (M44, seed 607).
+/// The seed of the chunk plans and the signals of the QAM constellations (seed 607).
 const PLAN_SEED_QAM: u64 = 607;
 /// Largest chunk of the plans.
 const MAX_CHUNK: usize = 300;
@@ -78,7 +78,7 @@ fn seed_of(order: u32) -> u64 {
 }
 
 /// Symbols of `order` (BPSK `+-1`, QPSK `(+-1 +-j) / sqrt 2`, 8PSK `exp(j (2m + 1) pi / 8)`,
-/// 16 and 64 the points of 16-QAM and 64-QAM of M44) turned by `phase0 + 2 pi offset k`
+/// 16 and 64 the points of 16-QAM and 64-QAM) turned by `phase0 + 2 pi offset k`
 /// (radians, cycles per symbol), plus normal noise of `sigma` per component, from the PCG32
 /// stream `stream` of the seed of [`seed_of`].
 fn psk_symbols(x: &mut [C32], order: u32, phase0: f64, offset: f64, sigma: f64, stream: u64) {
@@ -287,7 +287,7 @@ pub(super) fn extremes_m40(arena: &mut Arena<'_>) -> Result<(), Failure> {
         })?;
 
         // Far beyond full scale: the products overflow to infinities and NaN; a non-finite
-        // error counts as 0 and a non-finite lock metric is skipped (D603).
+        // error counts as 0 and a non-finite lock metric is skipped.
         for v in x.iter_mut() {
             *v = C32::new(v.re * f32::MAX, v.im * f32::MAX);
         }

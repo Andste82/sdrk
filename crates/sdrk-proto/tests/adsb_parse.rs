@@ -1,4 +1,4 @@
-//! The message field of the extended squitter: `adsb::parse`, the CPR decoding (M39.1 extension).
+//! The message field of the extended squitter: `adsb::parse`, the CPR decoding (extension).
 //!
 //! The vectors are the frames printed in "The 1090 MHz Riddle" (J. Sun, mode-s.org) with the
 //! values the book gives; the CPR grid test encodes with a small encoder written from the

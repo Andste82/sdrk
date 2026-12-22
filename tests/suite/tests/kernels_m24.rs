@@ -1,4 +1,4 @@
-//! Tests of the M24 stereo kernels that need the testkit: `Scalar` against `Reference` for
+//! Tests of the stereo kernels that need the testkit: `Scalar` against `Reference` for
 //! several parameter sets and signals, and block-size invariance over 20 chunk plans for both
 //! kernels in both types.
 #![allow(

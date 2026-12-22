@@ -1,4 +1,4 @@
-//! End-to-end FM stereo receive (M24, E2E-STEREO): the numbers behind the suite cases
+//! End-to-end FM stereo receive (E2E-STEREO): the numbers behind the suite cases
 //! `e2e_fm_stereo_*`, for 0.5 s (quick) and 2.0 s (full) of signal in `f32` and Q15, the
 //! switching of the pilot and the mono transmissions.
 #![cfg(feature = "std")]
@@ -78,7 +78,7 @@ fn noise_without_a_carrier_never_reports_stereo() {
     check_mono("e2e_fm_stereo_noise", &m).unwrap();
 }
 
-/// Open item I24-2 (D3160): the noise seeds that reached the old threshold `on = 0.4 kd` within
+/// The noise seeds that reached the old threshold `on = 0.4 kd` within
 /// 1.0 s (in `f32` or Q15; the largest lock level 0.475 kd, the longest run above 0.4 kd
 /// 16.7 ms) never report stereo with `on = 0.6 kd`.
 #[test]

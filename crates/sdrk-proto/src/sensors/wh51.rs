@@ -1,14 +1,14 @@
 //! Fine Offset / Ecowitt `WH51` soil moisture sensor, also the `WN31` (FSK, 58 us per bit).
 //!
 //! Source: protocol facts from the maintainer-provided fact document about the `rtl_433`
-//! decoders (written by a third party, nothing copied; decision D1154), checked against what
+//! decoders (written by a third party, nothing copied), checked against what
 //! `rtl_433` prints. The message has 14 bytes after the sync word: the family byte 0x51, a
 //! 24 bit id (`rtl_433` prints it as a hexadecimal string, here it is a number), a byte with
 //! the send counter `boost` in bits 7 to 5 and the battery in 100 mV in bits 4 to 0, an unused
 //! byte, the moisture in percent, a byte and a byte with the raw A/D value (nine bits), three
 //! unused bytes, a CRC-8 and the sum byte. The battery level that `rtl_433` prints is
 //! `(mV - 700) / 900`, not limited to 1 (the document's table of steps differs; the output of
-//! `rtl_433` is followed, decision D1154).
+//! `rtl_433` is followed).
 
 use super::encoder::{self, Carries, EncodeError, TrainSink};
 use super::fineoffset::{self, Frame, milli};

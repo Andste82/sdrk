@@ -1,9 +1,9 @@
-//! Suite case of M27: the block `Chain` on the target.
+//! Suite case: the block `Chain` on the target.
 //!
 //! `chain_fm_receiver` runs the `fm_receiver` flow of the examples (`convert` from `cu8`, `ddc`
 //! at +600 kHz with 100 kHz cutoff and decimation 10, `fm_demod` with 75 kHz deviation, 50 us
 //! de-emphasis and audio decimation 5) as one `Chain` (`chain!` written out) in `Q15` precision on 0.05 s of the FM
-//! test signal of M08 and compares a digest of the audio with [`CHAIN_FM_RECEIVER_DIGEST`], the
+//! test signal and compares a digest of the audio with [`CHAIN_FM_RECEIVER_DIGEST`], the
 //! digest of the same flow run by the pipeline on the host
 //! (`crates/sdrk-pipeline/tests/chain_digest.rs`).
 

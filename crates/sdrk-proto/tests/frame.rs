@@ -1,4 +1,4 @@
-//! The test framing of `sdrk-proto` (M37 §3, Tests 1): round trip of every length, sync search
+//! The test framing of `sdrk-proto` (Tests 1): round trip of every length, sync search
 //! after arbitrary bits and with sync-word errors, the property "a corrupted frame never gives
 //! `CRC_OK` unless the corruption is in the preamble", and the golden frames of
 //! `tests/golden/generate.py`. Random data uses seed 479.
@@ -455,7 +455,7 @@ fn encode_bytes_packs_the_bits_of_encode() {
     ));
 }
 
-/// M44, M44.2: `RotatingDecoder::new` checks `bits_per_symbol` (2, 4, 6, 8 or 10); a frame turned by a
+/// `RotatingDecoder::new` checks `bits_per_symbol` (2, 4, 6, 8 or 10); a frame turned by a
 /// quarter turn (16-QAM symbols of 4 bits) is found and reports the turn, the plain decoder does
 /// not find it, and `reset` drops a partial symbol.
 #[test]
@@ -515,7 +515,7 @@ fn rotating_decoder_checks_bits_per_symbol_and_reset_drops_a_partial_symbol() {
     assert!(d.is_hunting());
 }
 
-/// M44.2 §4: the rotation map of M44 §1 for symbol groups of up to 10 bits. For every even
+/// the rotation map for symbol groups of up to 10 bits. For every even
 /// `bits_per_symbol` from 2 to 10 (QPSK to 1024-QAM) and every quarter turn, a frame whose
 /// symbols are turned by `rotate_group` is found by the rotating decoder, which reports the turn
 /// and reads the payload under the inverse rotation; the frame is padded with zero bits to

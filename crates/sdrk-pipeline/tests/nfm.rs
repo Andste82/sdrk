@@ -111,7 +111,7 @@ fn the_squelch_gates_the_transmission() {
     assert!(audio[..from].iter().all(|v| *v == 0.0), "silence before");
     // After the transmission the gate closes within about 85 ms and the `ctcss` filter (f32,
     // DF2T) lets its state decay to zero and flushes it: from 0.2 s (9600 samples) after the
-    // end of the transmission the audio is exactly zero (amends M19 test 7, M22 section 4).
+    // end of the transmission the audio is exactly zero (amends test 7).
     assert!(audio.len() > to + 9600);
     assert!(
         audio[to + 9600..].iter().all(|v| *v == 0.0),
@@ -122,8 +122,7 @@ fn the_squelch_gates_the_transmission() {
     let on = tone_power(mid, 1000.0, AUDIO_RATE);
     let off = tone_power(mid, 3300.0, AUDIO_RATE);
     assert!(on > 1000.0 * off, "1 kHz tone: {on} vs {off}");
-    // The 530 us de-emphasis lowers a 1 kHz tone by about 11 dB: peak 0.286 measured (0.5
-    // before M25, when the demodulator did not de-emphasise); decision D187.
+    // The 530 us de-emphasis lowers a 1 kHz tone by about 11 dB: peak about 0.29.
     assert!(mid.iter().any(|v| v.abs() > 0.2));
 
     // Opening: the first non-zero audio sample comes at most 1 ms (48 samples) plus the
@@ -170,8 +169,8 @@ fn chunking_does_not_change_the_output() {
     let other = run(&mut receiver(), &bytes, 4097);
     // The f32 `deemphasis` of the SIMD backend is a tolerance kernel whose bits depend on the
     // split (docs/kernels.md, decision of 2026-10-29), so since the demodulator de-emphasises
-    // (M25) the chunked run is compared by SNR (97 dB measured, at least 90 dB required) and by
-    // the positions of the exact zeros, which must be identical (decision D187).
+    // the chunked run is compared by SNR (97 dB measured, at least 90 dB required) and by
+    // the positions of the exact zeros, which must be identical.
     assert_eq!(whole.len(), other.len());
     let zeros = |x: &[f32]| x.iter().map(|v| *v == 0.0).collect::<Vec<_>>();
     assert_eq!(zeros(&whole), zeros(&other));
@@ -201,12 +200,12 @@ fn the_threshold_can_be_moved_while_running() {
 /// after the squelch closed, in LSB. Measured: a constant DC rest of 321 LSB (about -40 dBFS,
 /// inaudible), not a cycle. The 16 LSB of test 6 hold for the low-pass `butter4_lp` at 0.1 fs;
 /// the rounding of a high-pass with a cutoff of fs / 160 is amplified by `1 / |1 + a1 + a2|`.
-/// The maintainer approved the measured value as the Q15 bound (decision D22, M22 section 4);
+/// The maintainer approved the measured value as the Q15 bound;
 /// the `f32` flow stays exactly zero (`the_squelch_gates_the_transmission`).
 const CTCSS_Q15_MAX_REST_LSB: i32 = 321;
 
 /// The bound for the output of the Q15 `fm_demod` (with the 530 us `deemphasis`) after the
-/// squelch closed, in LSB (M25 section 4). The dead band of the Q15 `deemphasis` keeps the
+/// squelch closed, in LSB. The dead band of the Q15 `deemphasis` keeps the
 /// output at a small constant: -12 LSB measured.
 const Q15_DEMOD_MAX_REST_LSB: i32 = 16;
 
@@ -249,7 +248,7 @@ fn q15_flow_silence(limit_lsb: i32) {
     assert!(audio.len() > to + 9600);
     // Before the transmission the demodulator output is exactly zero (the squelch writes
     // zeros); from 0.2 s after its end the Q15 `deemphasis` (530 us) sits in its dead band at a
-    // constant of at most 16 LSB (amends M19/M22, decision D187; -12 LSB measured, analytically
+    // constant of at most 16 LSB (-12 LSB measured, analytically
     // +-12 LSB for alpha_q15 = 1265, docs/kernels.md) ...
     assert!(raw[..from].iter().all(|v| *v == 0), "demod silence before");
     let demod_rest = raw[to + 9600..]
@@ -261,7 +260,7 @@ fn q15_flow_silence(limit_lsb: i32) {
         demod_rest <= Q15_DEMOD_MAX_REST_LSB,
         "demod rest {demod_rest} LSB"
     );
-    // ... and the output of `ctcss` (Q15, DF1) stays within the approved DC rest (D22).
+    // ... and the output of `ctcss` (Q15, DF1) stays within the approved DC rest.
     let worst = |x: &[i16]| x.iter().map(|v| i32::from(*v).abs()).max().unwrap();
     assert_eq!(worst(&audio[..from]), 0, "before");
     let after = worst(&audio[to + 9600..]);
@@ -270,6 +269,6 @@ fn q15_flow_silence(limit_lsb: i32) {
     // The transmission is audible.
     let peak = worst(&audio[from + 1200..to - 1200]);
     // 1 kHz at full deviation reads 2000 LSB after the 530 us de-emphasis (1967 at the
-    // demodulator; 4000 or more before M25), decision D187.
+    // demodulator).
     assert!(peak > 1500, "peak {peak}");
 }

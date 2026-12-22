@@ -1,8 +1,8 @@
-//! The sensor encoders (M46 extension, D1123 to D1127): `decode(encode(x)) == x` for every
+//! The sensor encoders (extension): `decode(encode(x)) == x` for every
 //! device over its whole range, through the JSON form and through packets, the recorded
 //! messages of the Bresser sensor, rejected readings, small buffers and `Reading::from_json`.
 //! Seeds 770 (random readings), 771 (the raw values of the Bresser sensor), 773 (`from_json`),
-//! 776 (the corrected protocols: the ranges of D1137 to D1141) and 777 (the frames of the
+//! 776 (the corrected protocols: the ranges) and 777 (the frames of the
 //! `nexus` that pass the Rubicson check).
 
 #![allow(
@@ -192,7 +192,7 @@ fn hundredths(raw: i32) -> i32 {
     (f64::from(raw - 1220) * 100.0 / 18.0).round() as i32
 }
 
-/// The wind directions of the wh1080 in whole degrees (the fact document, D1140).
+/// The wind directions of the wh1080 in whole degrees (the fact document).
 const WH1080_DIRECTIONS: [u16; 16] = [
     0, 23, 45, 68, 90, 113, 135, 158, 180, 203, 225, 248, 270, 293, 315, 338,
 ];

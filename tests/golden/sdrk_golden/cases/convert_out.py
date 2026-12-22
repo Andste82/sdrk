@@ -7,7 +7,7 @@ Q15 rules, written here as exact integer divisions rounded to the nearest intege
 U8 ``(q + 255 * 2^(15 - bits)) / 2^(16 - bits)``, signed power-of-two full scale with at most
 16 bits ``q / 2^(16 - bits)``, more than 16 bits ``q << (bits - 16)`` and an explicit full scale
 ``n``: ``q n / 32768`` (U8: ``(q n + 255 * 16384) / 32768``). Alignment, packing, swap, planar and
-byte order reuse the packing code of ``convert.py``, which is written from ``docs/device.md``.
+byte order reuse the packing code of ``convert.py``, which is written from the formats of ``sdrk-io``.
 """
 
 import numpy as np
@@ -142,7 +142,7 @@ def build_c32(rng, spec):
         params=params_of(spec, N),
         arrays={"input": arr, "expected": Array("u8", np.frombuffer(encode(vals, spec), dtype=np.uint8))},
         tolerance={"class": "bit_exact"},
-        notes="float path: x * full_scale + offset in float64 rounded to nearest, ties to even, NaN as 0, saturated; bytes as in docs/device.md",
+        notes="float path: x * full_scale + offset in float64 rounded to nearest, ties to even, NaN as 0, saturated; bytes as in the formats of sdrk-io",
     )
 
 

@@ -67,7 +67,7 @@ fn the_plan_has_cost_6_no_delay_and_the_rate_of_the_input() {
 
 #[test]
 fn cq15_input_is_rejected_and_the_parameters_are_checked() {
-    // `c32` is the stereo variant (M36); `cq15` is not supported.
+    // `c32` is the stereo variant; `cq15` is not supported.
     assert!(validate(&single("c32", "f32", 240_000, json!({}))).is_ok());
     assert!(!validate(&single("cq15", "q15", 240_000, json!({}))).is_ok());
     // A pre-emphasis below 40 kHz is rejected; without it any rate works.

@@ -1,4 +1,4 @@
-//! Morse code of `sdrk-proto` (M47 Tests 1, 2, 4, 6 and 7): the table against an independent
+//! Morse code of `sdrk-proto`: the table against an independent
 //! copy of ITU-R M.1677-1, the exact units of the encoder (PARIS is 50 units, Farnsworth), and
 //! the decoder on keyed samples at 5 to 40 words per minute, with speed drift, sloppy keying,
 //! a change of speed after an idle gap and the cases it must count (unknown, overflow).

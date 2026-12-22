@@ -15,6 +15,8 @@ Software-defined radio kernels, blocks and pipelines for desktops, browsers and 
 | `testkit` | `testkit` | `sdrk-testkit` |
 | `virtual` | `io_virtual` (and `testkit`) | `sdrk-io-virtual` |
 
+The static tables of the SIMD backend (`fft-tables`, `nco-tables`) have no switch here: `sdrk-kernels` enables them on every target that builds the backend.
+
 With its default features the crate is `no_std` and heap-free and builds for microcontrollers; `blocks`, `testkit` and `virtual` keep it so, `pipeline`, `files` and the drivers need the standard library.
 
 ```rust

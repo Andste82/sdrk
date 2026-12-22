@@ -1,4 +1,4 @@
-//! Test 4 of M44.1.1: `constellation` instead of `order` in `qam_mod`, `qam_demod`,
+//! Test 4: `constellation` instead of `order` in `qam_mod`, `qam_demod`,
 //! `qam_frame_encode`, `qam_frame_decode`, `psk_mod` and `psk_demod`: every valid and invalid
 //! value of the six kinds, the combinations with `differential` and `variant`, and
 //! `unknown_param` for the old name `order` in a flow.
@@ -120,8 +120,8 @@ fn every_value_of_the_constellation_of_the_six_kinds() {
 
 #[test]
 fn the_constellation_combines_with_differential_and_variant() {
-    // (constellation, differential, variant, samples per symbol, valid): the rules of M40.1 §4
-    // (D648) on the constellation instead of the order.
+    // (constellation, differential, variant, samples per symbol, valid): the rules
+    // on the constellation instead of the order.
     for (c, differential, variant, sps, ok) in [
         ("bpsk", false, "plain", 8, true),
         ("bpsk", true, "plain", 8, true),

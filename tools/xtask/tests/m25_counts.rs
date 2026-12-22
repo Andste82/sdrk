@@ -1,8 +1,8 @@
-//! M25: `preemph_limit` is not accelerated (both recursions run per sample). Both variants
+//! `preemph_limit` is not accelerated (both recursions run per sample). Both variants
 //! (`f32` and `Q15`) are counted through the facade, which is the scalar, against our own
 //! scalar as information at every level, including `avx2-runtime`; no library has a peak
 //! limiter of this kind. The committed cycle records of `simd128` compare with the scalar (every
-//! level is measured in cycles since O4, D3306).
+//! level is measured in cycles).
 
 #![allow(clippy::expect_used, clippy::indexing_slicing)]
 
@@ -46,7 +46,7 @@ fn the_limits_file_lists_preemph_limit_as_information_at_every_level() {
 }
 
 /// The cycle record of `kernel` at `simd128` (`benches/results/cycles/wasm32.json`; `simd128` is
-/// measured in cycles since round O4, D3306).
+/// measured in cycles).
 fn simd128_record(kernel: &str) -> Value {
     bench_file("results/cycles/wasm32.json")["levels"]["simd128"]["entries"][kernel].clone()
 }

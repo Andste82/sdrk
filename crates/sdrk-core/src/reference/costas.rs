@@ -144,7 +144,7 @@ fn phase_error(c: CostasConstellation, y: C32) -> f32 {
     if e.is_finite() { e } else { 0.0 }
 }
 
-/// The PSK detectors are limited to `[-1, 1]` before the loop filter (D2554, the
+/// The PSK detectors are limited to `[-1, 1]` before the loop filter (the
 /// `branchless_clip(error, 1.0)` of GNU Radio's `costas_loop_cc`); the QAM detector, an angle in
 /// radians, is not.
 fn limit_error(c: CostasConstellation, e: f32) -> f32 {
@@ -161,7 +161,7 @@ fn metric(c: CostasConstellation, y: C32) -> f32 {
     let power = re2 + im2;
     let diff = re2 - im2;
     if let Some(q) = c.qam() {
-        // The decision error `1 - g |y - d|^2` with `g = 6 / delta^2 = 1.5 E` (D1400), at least
+        // The decision error `1 - g |y - d|^2` with `g = 6 / delta^2 = 1.5 E`, at least
         // -1; silence has no metric (NaN, which the caller skips).
         if y.re == 0.0 && y.im == 0.0 {
             return f32::NAN;

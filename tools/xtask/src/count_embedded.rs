@@ -33,7 +33,7 @@ pub const SAMPLES_PER_CALL: u64 = 1024;
 
 /// The CPU the workload is compiled for (`-C target-cpu`, set in
 /// `targets/qemu-cortex-m4/.cargo/config.toml`): the CPU of the QEMU machine and the
-/// `-mcpu` of the CMSIS-DSP reference, so that both sides are tuned for the same core (D30).
+/// `-mcpu` of the CMSIS-DSP reference, so that both sides are tuned for the same core.
 pub const TARGET_CPU: &str = "cortex-m4";
 
 /// Samples per call of the biquad kernels: those of the host counts (`benches/kernels`).

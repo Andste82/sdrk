@@ -1,4 +1,4 @@
-# Deletes the outdated Rust caches of main (D2784). Swatinem/rust-cache keys a cache as
+# Deletes the outdated Rust caches of main. Swatinem/rust-cache keys a cache as
 # `<restore key>-<lock hash>`, the restore key being its prefix, the shared key and the hash of
 # the environment; a new Cargo.lock saves a new cache beside the old one, so the 10 GB of the
 # repository filled with copies per lock hash. Called after a successful run on main (ci.yml,

@@ -1,4 +1,4 @@
-//! Golden tests of M22: the design functions `biquad_coefs` and `butterworth_sos` and the
+//! Golden tests: the design functions `biquad_coefs` and `butterworth_sos` and the
 //! kernels `biquad` and `biquad_real` through the facade `Sdrk`.
 //!
 //! Every kernel case is run in one piece and in chunks of random size (the plan seed is the

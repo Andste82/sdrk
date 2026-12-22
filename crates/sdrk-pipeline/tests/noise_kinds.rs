@@ -1,4 +1,4 @@
-//! The kind `noise` (M48 §6): registration with the kernel `gauss_noise`, the costs 12 per real
+//! The kind `noise`: registration with the kernel `gauss_noise`, the costs 12 per real
 //! component (24 complex, four times `nco` as measured), the rates and delay 0, the output type equal to the input type,
 //! `out_of_range` and `wrong_type` at the parameter, the schema, and push-mode flows (an `nco`
 //! clock into `noise`, a real input straight into `noise`, a runtime change of `sigma`) that

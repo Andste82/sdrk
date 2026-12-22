@@ -1,25 +1,25 @@
-//! M44.2 §5: the example flows `qam256_transmitter` and `qam256_receiver` validate without
-//! warnings, with the rates of 256-QAM at 25 kBd (200 kbit/s), and test 7 of M44.2: the flows
+//! the example flows `qam256_transmitter` and `qam256_receiver` validate without
+//! warnings, with the rates of 256-QAM at 25 kBd (200 kbit/s), and test 7: the flows
 //! `qam256_transmitter` -> channel -> `qam256_receiver`.
 //!
-//! As the 16-QAM loop of M44 (`qam_loop.rs`): the transmitter runs in pull mode, the packet
+//! As the 16-QAM loop (`qam_loop.rs`): the transmitter runs in pull mode, the packet
 //! source is idle for the first [`LEAD_SYMBOLS`] symbols (the encoder sends the PN9 idle
 //! signal), then hands over the [`PACKETS`] packets, three per call, and is idle again for
 //! [`TAIL_SYMBOLS`] symbols. Both flows use the scrambler of the QAM frame composites
-//! (`scrambler` `multiplicative`, `polynomial` `x23_x18`, the maintainer's decision on I44.2-6):
+//! (`scrambler` `multiplicative`, `polynomial` `x23_x18`):
 //! the whole bit stream, the PN9 idle signal, the preamble and the sync word included, looks
-//! random on the air, on which the blind equalizer of 256-QAM converges (without it, it does not:
-//! D1523). The `cs16` samples go through `Multipath::mild` (at 40 samples per symbol), a carrier
+//! random on the air, on which the blind equalizer of 256-QAM converges (without it, it does not).
+//! The `cs16` samples go through `Multipath::mild` (at 40 samples per symbol), a carrier
 //! offset of 1 kHz (0.04 cycles per symbol at 25 kBd) and white Gaussian noise at [`EBN0_DB`]
 //! (all from `sdrk_testkit::impair`), then are scaled and rounded to the `cs16` input of the
 //! receiver, on the seeds 834, 835 and 836 (payloads: stream 71 of the seed; noise: the `Awgn` of
 //! the seed). The receiver flow is equivariant to a rotation of its input by 90 degrees, and the
-//! descrambler runs over whole symbols so that the quarter turns pass through it (D1530): every
+//! descrambler runs over whole symbols so that the quarter turns pass through it: every
 //! seed runs at the four rotations, and each of the 12 receivers delivers at least [`REQUIRED`]
-//! of the 1000 packets with `CRC_OK` and their payload unchanged. Test 7 is the acceptance test
-//! of M44.3 (D1541); it passes since the `agc` of `qam256_receiver` holds the unit power that
-//! `qam_demod` expects with time constants of 100 ms (D2413: 999, 1000 and 999 packets on the
-//! three seeds at every rotation; 930, 933 and 954 with the `agc` of M44.2).
+//! of the 1000 packets with `CRC_OK` and their payload unchanged. Test 7 is the acceptance test;
+//! it passes since the `agc` of `qam256_receiver` holds the unit power that
+//! `qam_demod` expects with time constants of 100 ms (999, 1000 and 999 packets on the
+//! three seeds at every rotation; 930, 933 and 954 with the `agc`).
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
@@ -44,11 +44,11 @@ use sdrk_testkit::impair::{Awgn, ChannelChain, FrequencyOffset, Impairment, Mult
 
 use common::{build, flow};
 
-/// The seeds of the test (M44.2 test 7).
+/// The seeds of the test.
 const SEEDS: [u64; 3] = [834, 835, 836];
 /// Packets counted.
 const PACKETS: usize = 1000;
-/// Packets that must arrive with `CRC_OK` and the payload unchanged (M44.2 test 7).
+/// Packets that must arrive with `CRC_OK` and the payload unchanged.
 const REQUIRED: usize = 990;
 /// Sample rate of the transmitter output and of the receiver input in Hz.
 const FS: f64 = 1_000_000.0;
@@ -58,7 +58,7 @@ const SPS: usize = 40;
 const BITS_PER_SYMBOL: usize = 8;
 /// Carrier offset of the channel in Hz (0.04 cycles per symbol).
 const OFFSET_HZ: f64 = 1000.0;
-/// Eb/N0 of the channel in dB (M44.2 test 7, D1522).
+/// Eb/N0 of the channel in dB.
 const EBN0_DB: f64 = 26.0;
 /// Idle symbols before the first packet: the frequency acquisition, the 8000 blind symbols of the
 /// equalizer of 256-QAM, its decision mode and the first check at 12288 symbols after the
@@ -182,7 +182,7 @@ struct Received {
     /// Packets out (with `CRC_OK` or not).
     out: usize,
     /// The longest interval in symbols between the sync words of two successive packets with
-    /// `CRC_OK` after the first (the measure of the default `frame_timeout`, D1575).
+    /// `CRC_OK` after the first (the measure of the default `frame_timeout`).
     longest: u64,
 }
 

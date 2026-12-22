@@ -1,4 +1,4 @@
-//! The kinds `qam_frame_encode` and `qam_frame_decode` (M44.1 §7): registration with the kernels
+//! The kinds `qam_frame_encode` and `qam_frame_decode`: registration with the kernels
 //! of `qam_mod` and `qam_demod`, the flat parameters, the costs of the pairs, the rates, the type
 //! checks, `invalid_value` and `rate_unsupported` from the inner blocks, and a push-mode flow
 //! `qam_frame_encode` -> `qam_frame_decode` that delivers its packets.
@@ -73,10 +73,10 @@ fn qam_frame_encode_plans_as_the_pair() {
     assert!(report.is_ok(), "{}", report.to_json());
     let node = &report.nodes[0];
     assert_eq!(node.rate_out, Rate::hz(200_000).unwrap());
-    // `frame_encode` 1, `bit_scramble` 2 (the default `scrambler`, M44.2) and `qam_mod` 4 span
+    // `frame_encode` 1, `bit_scramble` 2 (the default `scrambler`) and `qam_mod` 4 span
     // per bit
     assert_eq!(report.cost_per_input_sample, 43.0);
-    // without the scrambler, the pair of M44.1
+    // without the scrambler, the pair
     let report = validate(&encoder(
         json!({ "constellation": "qam16", "samples_per_symbol": 8, "scrambler": "none" }),
     ));
@@ -115,7 +115,7 @@ fn qam_frame_decode_plans_as_the_pair() {
     let report = validate(&decoder("c32", params.clone()));
     assert!(report.is_ok(), "{}", report.to_json());
     let mut pair = decoder("c32", json!({}));
-    // the chain of M44.2: the demodulator, the descrambler (the default `scrambler`) and the
+    // the chain: the demodulator, the descrambler (the default `scrambler`) and the
     // decoder
     pair["nodes"] = json!({
         "d": { "kind": "qam_demod", "params": params },

@@ -1,4 +1,4 @@
-//! End-to-end kernel chains of M08: FM receive from raw bytes and FM transmit then receive,
+//! End-to-end kernel chains: FM receive from raw bytes and FM transmit then receive,
 //! in `f32` and Q15, for 0.1 s (quick) and 1.0 s (full) of signal.
 //!
 //! The same chains run as suite cases (`e2e_fm_*`); these tests add the numbers (thresholds,

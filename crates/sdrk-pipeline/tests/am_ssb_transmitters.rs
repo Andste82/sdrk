@@ -1,4 +1,4 @@
-//! The flows `am_transmitter` and `ssb_transmitter` (M35, Test 6): they validate without
+//! The flows `am_transmitter` and `ssb_transmitter` (Test 6): they validate without
 //! warnings, build in `f32` and Q15, a pull of 10^6 bytes gives the same bytes as a push run of
 //! the same audio (in two push sizes), and the parameters of the flows are those of the spec.
 #![allow(

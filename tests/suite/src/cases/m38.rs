@@ -1,4 +1,4 @@
-//! Suite cases of M38: the kernel `symbol_sync` and its extreme inputs.
+//! Suite cases: the kernel `symbol_sync` and its extreme inputs.
 //!
 //! The kernel is bit-exact (the float32 model) and not accelerated (the facade is the
 //! scalar). The kernel cases compare `Scalar` with `Reference` (output and final state) and
@@ -397,7 +397,7 @@ pub(super) fn extremes_m38(arena: &mut Arena<'_>) -> Result<(), Failure> {
         })?;
 
         // Far beyond full scale: the interpolation and the detector overflow to infinities and
-        // NaN; a non-finite error counts as 0 (D533), so the loop stays within its limits.
+        // NaN; a non-finite error counts as 0, so the loop stays within its limits.
         for (i, v) in r.iter_mut().enumerate() {
             *v = square(i, 4, f32::MAX);
         }

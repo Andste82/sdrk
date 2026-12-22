@@ -1,4 +1,4 @@
-//! Slicers (M46 §1): pulse trains of `band_pulse_detect` cut into rows of bits.
+//! Slicers: pulse trains of `band_pulse_detect` cut into rows of bits.
 //!
 //! A slicer has a configuration in microseconds and a [`Tolerance`] (default 20 percent of the
 //! nominal width, at least 2 samples). It reads a [`PulseTrain`] and writes [`Rows`]: a gap

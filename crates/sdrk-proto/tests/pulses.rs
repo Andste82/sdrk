@@ -1,4 +1,4 @@
-//! `sdrk_proto::pulses` (M45.1 spec test 2): the round trip of the payload, the version and
+//! `sdrk_proto::pulses`: the round trip of the payload, the version and
 //! length errors, long trains over several packets and the JSON form.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)]

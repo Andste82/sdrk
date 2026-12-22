@@ -1,4 +1,4 @@
-//! Golden tests of the FFT kernels of M07 (`fft`, `rfft`, `irfft`) through the facade `Sdrk`.
+//! Golden tests of the FFT kernels (`fft`, `rfft`, `irfft`) through the facade `Sdrk`.
 //!
 //! The `Q15` block-floating-point cases are compared after the output has been multiplied by
 //! `2^exponent`, the fixed cases directly (their stored expectation is already divided by `N`).

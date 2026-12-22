@@ -1,4 +1,4 @@
-//! The flow `pmr446_monitor` (M45 tests 7 to 10) on NFM channel scenes of the testkit
+//! The flow `pmr446_monitor` on NFM channel scenes of the testkit
 //! (`sdrk_testkit::nfm::ChannelScene`).
 //!
 //! - **Test 7 (adjacent-channel rejection, seed 667):** a 1 kHz tone at full deviation on
@@ -10,8 +10,7 @@
 //!   noise only the audio is exactly silent (no squelch opens).
 //! - **Test 9 (cost):** one `channelize` node with eight `channel_select` readers against eight
 //!   `ddc` nodes for the same channels, both from 200 kS/s: the report cost of both (the cycles
-//!   per sample are the count entries `channel_bank_channelize` and `channel_bank_ddc`,
-//!   `docs/performance.md`).
+//!   per sample are the count entries `channel_bank_channelize` and `channel_bank_ddc`).
 //! - **Test 10 (flow, seeds 670 and 671):** the flow validates, builds and runs on a scene file;
 //!   the YAML twin parses to the same spec; chunk invariance with 20 plans.
 #![allow(
@@ -542,7 +541,7 @@ fn the_flow_is_chunk_invariant_with_20_plans() {
         let got = run(&mut monitor(), &bytes, &mut plan.sizes(), &["audio"]).remove(0);
         assert_eq!(got.len(), whole.len(), "chunk plan {k}");
         // The f32 de-emphasis of the SIMD backend is a tolerance kernel whose bits depend on
-        // the split (as in nfm.rs, D187): the runs agree within 90 dB and in the positions of
+        // the split (as in nfm.rs): the runs agree within 90 dB and in the positions of
         // the exact zeros.
         assert_eq!(zeros(&got), zeros(&whole), "chunk plan {k}");
         let (mut signal, mut error) = (0f64, 0f64);

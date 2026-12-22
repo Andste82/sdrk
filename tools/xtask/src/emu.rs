@@ -249,11 +249,8 @@ pub const TARGETS: [Target; 5] = [
             machine: "mps2-an386",
             cpu: Some("cortex-m4"),
         },
-        // 110 s measured on a quiet machine, 300 s on a loaded one (software `f64` in the references);
-        // 627 s since M21 (both E2E-SSB chains in the quick profile), 728 s since M24 (the
-        // stereo cases, D128). The full profile ran past 3600 s with the stereo cases of M24
-        // (3490 s for 149 of 152 cases in the nightly of 2026-11-01, about 4700 s in all), so it
-        // gets twice the default.
+        // The quick profile takes up to about 730 s (software `f64` in the references), the full
+        // profile about 4700 s, so they get three and two times the default.
         quick_s: 3 * QUICK_TIMEOUT_S,
         full_s: 2 * FULL_TIMEOUT_S,
     },
@@ -265,11 +262,9 @@ pub const TARGETS: [Target; 5] = [
             machine: "mps3-an547",
             cpu: None,
         },
-        // 200 s measured for the quick profile (the code must fit the 512 KiB ITCM: opt-level `z`
-        // since M21, `s` before). 1093 s since M24 (the stereo cases, D161), so the quick profile
-        // gets five times the default. The full profile took about 58 minutes at M21 and ran past
-        // 3600 s with the cases of M22 (nightly of 2026-10-28), so it got twice the default; that
-        // ran out on a slow runner in the nightly of 2026-11-01 (D203), so it gets three times.
+        // The code must fit the 512 KiB ITCM (opt-level `z`). The quick profile takes about
+        // 1100 s, the full profile more than 3600 s on a slow runner: five and three times the
+        // default.
         quick_s: 5 * QUICK_TIMEOUT_S,
         full_s: 3 * FULL_TIMEOUT_S,
     },
@@ -278,9 +273,8 @@ pub const TARGETS: [Target; 5] = [
         tier: 2,
         triple: "riscv32imac-unknown-none-elf",
         runner: Runner::QemuRiscv32,
-        // Soft-float `C32` kernels: about 200 s measured before M23, 680 s since M24 (D161). The
-        // full profile took about 2700 s in the nightly of 2026-11-01 and ran past 3600 s after
-        // 150 of 156 cases in the nightly of 2026-11-02 (D203), so it gets twice the default.
+        // Soft-float `C32` kernels: the quick profile takes about 680 s, the full profile about
+        // 2700 s and more than 3600 s on a slow runner: three and two times the default.
         quick_s: 3 * QUICK_TIMEOUT_S,
         full_s: 2 * FULL_TIMEOUT_S,
     },

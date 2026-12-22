@@ -1,4 +1,4 @@
-//! Closed-loop tests of `DriftController` against `TwoClockSim` (M28 tests 1 to 3).
+//! Closed-loop tests of `DriftController` against `TwoClockSim`.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -160,7 +160,7 @@ fn run_limits() -> (f64, f64, f64, u64) {
 }
 
 /// Spec test 1. The jitter of the consumer call times moves the fill by up to 96 samples on
-/// its own and the output ripples around its mean (D310), so after `5 tau` the means must
+/// its own and the output ripples around its mean, so after `5 tau` the means must
 /// be exact (fill within 0.002 fs, output within 1 ppm of `-drift`) and the peaks bounded.
 #[test]
 fn converges_for_every_drift() {

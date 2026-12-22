@@ -1,6 +1,6 @@
 #![doc = include_str!("../README.md")]
 #![no_std]
-// No unsafe code (O6b, D3406: the x86 intrinsics of the scalar, D3005 and D3017, are gone).
+// No unsafe code (R029: the x86 intrinsics of the scalar, are gone).
 #![forbid(unsafe_code)]
 #![deny(
     clippy::unwrap_used,

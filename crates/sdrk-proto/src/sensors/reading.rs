@@ -27,8 +27,8 @@ impl Mic {
     }
 }
 
-/// The values that only some devices report, with the JSON names and decimals of `rtl_433`
-/// (decision D1150). They live in [`Reading::extras`] and are written after `pressure_hPa` in
+/// The values that only some devices report, with the JSON names and decimals of `rtl_433`.
+/// They live in [`Reading::extras`] and are written after `pressure_hPa` in
 /// the order of this enum.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
@@ -175,8 +175,8 @@ pub struct Reading {
     /// decimals.
     pub temperature_c: Option<f32>,
     /// The decimals of `temperature_C` in the JSON form: 1 for every device except
-    /// `Bresser-3CH`, whose steps of 0.1 degree Fahrenheit (0.0556 degrees Celsius) need 2
-    /// (decision D1123). It is a function of the model, not part of the content.
+    /// `Bresser-3CH`, whose steps of 0.1 degree Fahrenheit (0.0556 degrees Celsius) need 2.
+    /// It is a function of the model, not part of the content.
     pub temp_decimals: u8,
     /// Relative humidity in percent (written as an integer).
     pub humidity: Option<f32>,

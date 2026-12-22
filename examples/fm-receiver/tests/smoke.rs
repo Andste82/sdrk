@@ -513,7 +513,7 @@ fn the_mono_flow_still_writes_one_channel() {
     assert!(!stderr(&o).contains("rds"), "{}", stderr(&o));
 }
 
-/// `cs16` bytes of the RDS reference signal of M41 (480 kHz, no noise), `samples` long.
+/// `cs16` bytes of the RDS reference signal (480 kHz, no noise), `samples` long.
 fn rds_reference_cs16(samples: usize) -> Vec<u8> {
     use sdrk::testkit::rds::{RDS_LEVEL, RdsReference, TABLE_LEN, to_cs16};
     let mut sig = RdsReference::new(vec![0.0; TABLE_LEN], RDS_LEVEL).unwrap();

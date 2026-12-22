@@ -1,4 +1,4 @@
-//! Golden tests of the transmit kernels of M08 (`convert_out`, `fir_interpolate`, `fm_mod`)
+//! Golden tests of the transmit kernels (`convert_out`, `fir_interpolate`, `fm_mod`)
 //! through the facade `Sdrk`, and of the same cases through `Reference` where it applies.
 //!
 //! Every case is run in one piece and in chunks of random size (the interpolators with a small

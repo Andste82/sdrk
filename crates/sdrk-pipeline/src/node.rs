@@ -107,7 +107,7 @@ pub trait NodeSlice: StreamElem {
 /// How the port views of a block are taken out of a [`NodeInput`] or [`NodeOutput`]: the slices
 /// of a stream element (every [`NodeSlice`]) or the views of a lane stream (`Lanes<C32>`).
 /// The trait of the ports of [`LanesNode`] and of the input of [`PacketOutNode`] (also
-/// [`Packets`], the input of a packet to packet block such as `sensor_decode`, M46).
+/// [`Packets`], the input of a packet to packet block such as `sensor_decode`).
 pub trait NodePort: Ports {
     /// The read-only view of this port type, if the input has the matching variant.
     fn input(i: NodeInput<'_>) -> Option<Self::Ref<'_>>;
@@ -558,7 +558,7 @@ where
 
 /// A [`Node`] around a [`Block`] with a packet output (`Out = Packets`): the node of a
 /// decoder such as `frame_decode` (a stream input) or `band_pulse_detect` (a lane input,
-/// [`Lanes<C32>`](Lanes), M45.1); the input is taken out of the [`NodeInput`] by [`NodePort`].
+/// [`Lanes<C32>`](Lanes)); the input is taken out of the [`NodeInput`] by [`NodePort`].
 /// The packet indices are those of the block (counted from its construction or reset, in
 /// samples of a stream input or time steps of a lane input); the runner moves them into the
 /// index domain of the node's input. A block with a [`Packets`] input (`sensor_decode`) copies

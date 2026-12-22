@@ -1,4 +1,4 @@
-//! Suite cases of M48: the kernel `gauss_noise` and its extremes (test 7 of the milestone).
+//! Suite cases: the kernel `gauss_noise` and its extremes (test 7 of the milestone).
 //!
 //! `gauss_noise_c32` (`C32` and `CQ15`) and `gauss_noise_q15` (`Q15` and `f32`) compare
 //! `Scalar` with `Reference` and the facade with `Scalar` bit for bit, from the start and
@@ -29,7 +29,7 @@ use sdrk_testkit::metrics::bit_exact;
 
 use super::ensure;
 
-/// The seed of the chunk plans (M48 test 5); plan `k` of type `j` uses `SEED * 1000 + 100 j + k`.
+/// The seed of the chunk plans; plan `k` of type `j` uses `SEED * 1000 + 100 j + k`.
 const SEED: u64 = 687;
 /// Chunk plans per type.
 const PLANS: u64 = 20;

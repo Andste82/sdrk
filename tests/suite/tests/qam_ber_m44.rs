@@ -1,4 +1,4 @@
-//! M44 tests 3 to 6: `qam_mod` -> channel -> noise -> `qam_demod` (RRC matched filter,
+//! `qam_mod` -> channel -> noise -> `qam_demod` (RRC matched filter,
 //! `symbol_sync`, `equalize`, `costas` with the QAM constellation, the soft bits of
 //! `symbol_demap`).
 //!
@@ -13,16 +13,16 @@
 //!   symbol and a clock drift of 20 ppm at Eb/N0 14 dB: the receiver acquires within 5000
 //!   symbols (the carrier loop reports lock at symbol 5000, and from there the BER over 10^6
 //!   bits is within 1 dB of the formula of test 3 without slips).
-//! - **Test 6 for 64-QAM and large offsets** (I44-3, D1403; seeds 770 to 774): 64-QAM with 0.001
+//! - **Test 6 for 64-QAM and large offsets** (seeds 770 to 774): 64-QAM with 0.001
 //!   cycles per symbol and 20 ppm at Eb/N0 18 dB within 1.5 dB, and both orders with 0.04 and
 //!   -0.1 cycles per symbol and 20 ppm within the windows of tests 6 and 4; the frequency
 //!   acquisition of `qam_demod` finds every offset within 1e-4 cycles per symbol.
 //!
-//! "Within x dB" (as D818 of M43): the measured BER is at most the formula at `Eb/N0 - x dB`
+//! "Within x dB": the measured BER is at most the formula at `Eb/N0 - x dB`
 //! over the counted bits, with no slip of the meter; there is no lower edge (the formula at
 //! `Eb/N0 + x dB` expects too few errors in 10^6 bits to bound the BER from below).
 //!
-//! The chain (D1217): random bits (`Pcg32` of the test's seed, stream 1) as soft bits `+-1` ->
+//! The chain: random bits (`Pcg32` of the test's seed, stream 1) as soft bits `+-1` ->
 //! `QamModBlock` (4 samples per symbol, roll-off 0.35, span 10) -> the channel of the test
 //! (`FrequencyOffset` and `ClockDrift`, or `Multipath::mild(4.0)`, or nothing) ->
 //! `Awgn::from_ebn0` (the test's seed) with the measured mean power of the signal after the
@@ -30,8 +30,8 @@
 //! `equalizer_taps` of the test. The symbols of the first 3000 symbols (tests 3 to 5: the 1000
 //! CMA symbols and 2000 in decision mode) or 5000 symbols (test 6) are skipped; the next 400
 //! received symbols fix the alignment with the sent symbols (the lag of 0 to 79 symbols and the
-//! rotation, the received symbol turned back by 0 to 3 quarter turns with the rotation map of
-//! M44 §1, with the fewest bit errors), and the bit errors are counted over the next 10^6 bits
+//! rotation, the received symbol turned back by 0 to 3 quarter turns with the rotation map,
+//! with the fewest bit errors), and the bit errors are counted over the next 10^6 bits
 //! at that alignment. A window of 2000 symbols with more than 5 % symbol errors counts as a
 //! slip (a lost symbol or a new rotation). Random bits instead of the PRBS-15 of the PSK tests:
 //! six or four consecutive bits of PRBS-15 are linearly dependent on bits a few symbols earlier,
@@ -39,7 +39,7 @@
 //! solution on them (64-QAM at 18 dB: `mse` 0.016 instead of 0.003). The 90 degree ambiguity is
 //! resolved by the alignment here and by `frame_decode` `four` in a flow.
 //!
-//! The soft bits of every receiver keep the bits of the baseline of M44.1 (spec §5, test 5;
+//! The soft bits of every receiver keep the bits of the baseline (test 5;
 //! `sdrk_suite::baseline`, table `qam_ber` of `tests/baseline/m44_1`): a digest of all its soft
 //! bits up to the last counted symbol, per SIMD level.
 //!
@@ -69,7 +69,7 @@ use sdrk_suite::baseline::{self, Baseline, Digest};
 use sdrk_testkit::Pcg32;
 use sdrk_testkit::impair::{Awgn, ClockDrift, FrequencyOffset, Impairment, Multipath};
 
-/// The table of the baseline of M44.1 at the SIMD level of this build.
+/// The table of the baseline at the SIMD level of this build.
 fn baseline_table() -> Baseline {
     Baseline::load(
         "m44_1",
@@ -107,7 +107,7 @@ fn lin(db: f64) -> f64 {
     10f64.powf(db / 10.0)
 }
 
-/// The Gray-coded approximation of M44 test 3 for square `M`-QAM:
+/// The Gray-coded approximation test 3 for square `M`-QAM:
 /// `(4/k) (1 - 1/sqrt(M)) Q(sqrt(3k/(M-1) Eb/N0))`.
 fn qam_theory(order: u32, ebn0_db: f64) -> f64 {
     let m = f64::from(order);
@@ -272,7 +272,7 @@ struct Receiver {
     noisy: Vec<Complex64>,
     input: Vec<C32>,
     soft: Vec<f32>,
-    /// The digest of every soft bit out until the receiver is done (the baseline of M44.1).
+    /// The digest of every soft bit out until the receiver is done (the baseline).
     digest: Digest,
 }
 
@@ -556,7 +556,7 @@ fn qam16_offset_and_drift_acquire_within_5000_symbols() {
 }
 
 /// The largest error of the offset found by the frequency acquisition of `qam_demod` in these
-/// tests (measured: at most 5.6e-5 cycles per symbol, D1406).
+/// tests (measured: at most 5.6e-5 cycles per symbol).
 const ACQUIRED_TOLERANCE: f64 = 1e-4;
 
 /// Asserts that the frequency acquisition found `offset` within [`ACQUIRED_TOLERANCE`].
@@ -571,7 +571,7 @@ fn assert_acquired(o: &Outcome, offset: f64) {
 /// The Eb/N0 of the 64-QAM acquisition tests (the lower point of test 4).
 const QAM64_IMPAIRED_EBN0: f64 = 18.0;
 
-/// Test 6 for 64-QAM (I44-3, seed 770): 0.001 cycles per symbol and 20 ppm at Eb/N0 18 dB
+/// Test 6 for 64-QAM (seed 770): 0.001 cycles per symbol and 20 ppm at Eb/N0 18 dB
 /// acquire within 5000 symbols: lock at symbol 5000, and the BER from there within 1.5 dB of
 /// the formula (the window of test 4) without slips.
 #[test]
@@ -594,7 +594,7 @@ fn qam64_offset_and_drift_acquire_within_5000_symbols() {
     assert_acquired(&r[0], OFFSET);
 }
 
-/// Large offsets (I44-3, I44-4; seeds 771 to 774): 16-QAM at Eb/N0 14 dB and 64-QAM at 18 dB
+/// Large offsets (seeds 771 to 774): 16-QAM at Eb/N0 14 dB and 64-QAM at 18 dB
 /// with 0.04 cycles per symbol (the 1 kHz of test 7) and -0.1 (near the edge of the range of
 /// +-0.125 of the fourth power) and 20 ppm drift acquire within 5000 symbols with the block
 /// defaults (`carrier_bw` 0.0025): lock at symbol 5000 and the windows of tests 6 and 4.

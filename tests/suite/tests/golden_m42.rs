@@ -1,4 +1,4 @@
-//! Golden tests of the M42 kernels `rds_shape` and `stereo_encode_rds` through the facade `Sdrk`,
+//! Golden tests of the kernels `rds_shape` and `stereo_encode_rds` through the facade `Sdrk`,
 //! `Scalar` and `Reference`.
 //!
 //! Every case is run in one piece and in 20 chunk plans of random size (seeds derived from the
@@ -6,7 +6,7 @@
 //! leave the same final state. `rds_shape` runs on the stored table rounded to `f32`, and the
 //! table of `sdrk-core` must equal the stored f64 table within 1e-12 (and give the same `f32`
 //! values). `stereo_encode_rds` checks its `snr_db_guard` against the float64 formula with exact
-//! sines (D34).
+//! sines (R025).
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,
@@ -173,7 +173,7 @@ fn rds_shape_golden() {
     rds_pulse_table(&mut own).unwrap();
     let ours = shape_check(&Sdrk, &case, &own);
     assert_eq!(bit_exact(&facade, &ours), None);
-    // The distance from the exact baseband is recorded in the case (D771).
+    // The distance from the exact baseband is recorded in the case.
     let err = case.param_f64("closed_form_max_abs_err").unwrap();
     assert!(err > 1e-5 && err < 1e-4, "{err:e}");
 }
@@ -239,7 +239,7 @@ fn stereo_encode_rds_golden() {
     let reference = encoder_check(&Reference, &case);
     assert_eq!(bit_exact(&facade, &scalar), None);
     assert_eq!(bit_exact(&facade, &reference), None);
-    // The accuracy guard (D34): the float64 formula with exact sines of the exact phase.
+    // The accuracy guard (R025): the float64 formula with exact sines of the exact phase.
     let main = f64::from(case.param_f64("main").unwrap() as f32);
     let pilot = f64::from(case.param_f64("pilot").unwrap() as f32);
     let level = f64::from(case.param_f64("rds").unwrap() as f32);

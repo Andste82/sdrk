@@ -1,4 +1,4 @@
-//! Golden tests of the M35 kernel `am_mod` through the facade `Sdrk`, `Scalar` and `Reference`.
+//! Golden tests of the kernel `am_mod` through the facade `Sdrk`, `Scalar` and `Reference`.
 //!
 //! Every case is run in one piece and in chunks of random size (the plan seed is the case seed);
 //! both runs must match the golden file bit for bit. The tests also check that the inputs hold

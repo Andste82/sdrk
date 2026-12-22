@@ -1,4 +1,4 @@
-//! Loop tests of the M35 transmitters, built from blocks: LOOP-AM (`am_mod` into `am_demod`)
+//! Loop tests of the transmitters, built from blocks: LOOP-AM (`am_mod` into `am_demod`)
 //! and LOOP-SSB (`ssb_mod` into `ssb_demod`), in `f32` and Q15. The measured values are
 //! printed (run with `--nocapture` to see them).
 //!

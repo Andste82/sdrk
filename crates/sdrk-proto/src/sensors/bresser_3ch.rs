@@ -5,7 +5,7 @@
 //! the layout independently (including the Fahrenheit scale from two points); a reader pass over
 //! the `rtl_433` device description (facts only, nothing copied) then identified the protocol as
 //! the Bresser 3CH family and confirmed the temperature scale, the flag bits of byte 1, the id
-//! behaviour and the sanity limits (decision D1119). The product name of the maintainer's sensor
+//! behaviour and the sanity limits. The product name of the maintainer's sensor
 //! is not confirmed, only its protocol.
 //!
 //! A frame is a preamble of 3 to 5 pairs of a pulse and a gap of about 735 us each followed by 40
@@ -27,7 +27,7 @@
 //! `C = (T - 1220) / 18`. A step of the sensor is 0.0556 degrees Celsius, so one decimal would
 //! lose information (raw 1626 is 22.556 C): the reading carries **two decimals**, the exact
 //! fraction `(T - 1220) * 100 / 18` rounded to hundredths in integers, half away from zero (the
-//! fractions are multiples of 1/9, so no tie occurs; decision D1123), and is written with two
+//! fractions are multiples of 1/9, so no tie occurs), and is written with two
 //! decimals (`"temperature_C":22.56`). A humidity above 100 or a temperature below -20 or above
 //! 160 degrees Fahrenheit (-28.89 to 71.11 C) rejects the frame. A frame with a valid
 //! sum is a reading (the sum is the integrity check, as for the other checksum decoders); equal

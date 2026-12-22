@@ -1,11 +1,11 @@
-//! Suite cases of M30: the kernels `add`, `add_real`, `mul`, `mul_real`, `oscillate`,
+//! Suite cases: the kernels `add`, `add_real`, `mul`, `mul_real`, `oscillate`,
 //! `interleave` and `deinterleave` and their extreme inputs.
 //!
 //! Every kernel case compares `Scalar` with `Reference`, the facade with `Scalar` and runs
 //! the facade in 20 chunk plans; no files are read, so the cases run on microcontrollers too.
 //! All kernels are bit-exact in both types except the `C32` oscillator, which is judged by its
 //! SNR against the float64 `exp` (at least 120 dB, like `rotate`), and the facade's `C32`
-//! product, which the SIMD backend fuses on AVX2, AVX-512 and NEON (D326: at least 140 dB
+//! product, which the SIMD backend fuses on AVX2, AVX-512 and NEON (at least 140 dB
 //! against the scalar, and the same bits whatever the block size). The block cases
 //! `block_nco_phase_lock` and `block_make_complex_roundtrip` run the blocks of the milestone.
 
@@ -212,7 +212,7 @@ pub(super) fn mul_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
             scalar: |a, b, o| Mul::<C32>::mul(&Scalar, a, b, o),
             reference: |a, b, o| Mul::<C32>::mul(&Reference, a, b, o),
             facade: |a, b, o| Mul::<C32>::mul(&Sdrk, a, b, o),
-            // The SIMD backend fuses the product on AVX2, AVX-512 and NEON (D326).
+            // The SIMD backend fuses the product on AVX2, AVX-512 and NEON.
             close: Some(|fb, fac| snr_db_c32(fb, fac) >= 140.0),
         },
     )
@@ -553,7 +553,7 @@ fn corner(i: usize) -> Q15 {
 }
 
 /// Bit equality, or both NaN (which payload an operation on two NaNs returns is a property of
-/// the instruction, see D157).
+/// the instruction).
 fn same_or_nan(a: f32, b: f32) -> bool {
     a.to_bits() == b.to_bits() || (a.is_nan() && b.is_nan())
 }

@@ -1,4 +1,4 @@
-//! Suite cases of M09: the `dot` kernels and the blocks (`ddc`, `fm_demod`, `spectrum`,
+//! Suite cases: the `dot` kernels and the blocks (`ddc`, `fm_demod`, `spectrum`,
 //! `resample`).
 //!
 //! The blocks get their memory from the suite arena through `ArenaStorage`, so the cases run on
@@ -75,7 +75,7 @@ pub(super) fn dot_c32_vs_reference(arena: &mut Arena<'_>) -> Result<(), Failure>
             flat(got),
             120.0,
         )?;
-        // The SIMD backend sums in another order (a tolerance kernel, `docs/backends.md`).
+        // The SIMD backend sums in another order (a tolerance kernel).
         min_snr(
             CASE,
             "facade differs from the reference",
@@ -317,7 +317,7 @@ pub(super) fn block_ddc_vs_chain(arena: &mut Arena<'_>) -> Result<(), Failure> {
     ddc_vs_chain_for::<CQ15>(arena, 911)
 }
 
-/// Thresholds of the block-based receive chain: the same as the kernel-based chain of M08.
+/// Thresholds of the block-based receive chain: the same as the kernel-based chain.
 const RX_MIN_DB: [f64; 2] = [40.0, 35.0];
 /// 0.1 s of signal at 2.4 MHz.
 const RX_SAMPLES: usize = 240_000;

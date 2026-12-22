@@ -1,4 +1,4 @@
-//! The FM receive chain built from blocks (M09), compared with the kernel chain of M08.
+//! The FM receive chain built from blocks, compared with the kernel chain.
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,

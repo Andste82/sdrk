@@ -37,7 +37,7 @@ sdrk-proto = { path = "../sdrk-proto" }
 sdrk-testkit = { path = "../sdrk-testkit", features = ["std"] }
 sdrk-suite = { path = "../../tests/suite", features = ["std"] }
 
-# The name of the SIMD level for the baselines of M44.1 (`sdrk_suite::baseline`); only
+# The name of the SIMD level for the baselines (`sdrk_suite::baseline`); only
 # `sdrk-kernels`, the facade `sdrk` and test code may depend on a backend.
 [target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64"))'.dev-dependencies]
 sdrk-kernels-simd = { path = "../sdrk-kernels-simd", features = ["std"] }

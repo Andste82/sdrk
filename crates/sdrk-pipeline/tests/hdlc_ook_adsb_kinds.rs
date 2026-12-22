@@ -1,4 +1,4 @@
-//! The kinds of M39.1: `hdlc_encode`, `hdlc_decode`, `ook_mod`, `ook_demod` and `adsb_decode`
+//! The kinds: `hdlc_encode`, `hdlc_decode`, `ook_mod`, `ook_demod` and `adsb_decode`
 //! (registration with their kernels, the costs 2, 2, `1 + 2 sps`, `5 + round(sps) + 28 / sps`
 //! and 10, rates and delays, required parameters, type checks, `rate_unsupported` below 4
 //! samples per symbol and away from 2 MHz), an HDLC loop of packets through the pipeline in
@@ -33,7 +33,7 @@ use serde_json::{Value, json};
 
 use common::build;
 
-/// Seed of M39.1 test 6 (seed table of docs/milestones/README.md).
+/// Seed test 6 (seed table of docs/milestones/README.md).
 const SEED: u64 = 546;
 
 /// A one-node flow of `kind` on an input of type `ty` at `rate` Hz; `out` is a stream or

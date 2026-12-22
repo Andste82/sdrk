@@ -1,8 +1,8 @@
 //! The JavaScript API, called from Rust under `wasm-bindgen-test` in Node, Chrome and Firefox.
 //!
-//! Build and run: `cargo xtask wasm-test` (see `docs/wasm.md`). The test build decides what the
-//! receive test checks: with `--cfg sdrk_scalar_only` (the scalar build) the audio must match
-//! the committed fixture bit for bit, otherwise the SINAD must stay within 0.5 dB of it.
+//! Build and run: `cargo xtask wasm-test` (see the crate documentation). The test build decides
+//! what the receive test checks: with `--cfg sdrk_scalar_only` (the scalar build) the audio must
+//! match the committed fixture bit for bit, otherwise the SINAD must stay within 0.5 dB of it.
 #![cfg(target_arch = "wasm32")]
 #![allow(
     clippy::unwrap_used,

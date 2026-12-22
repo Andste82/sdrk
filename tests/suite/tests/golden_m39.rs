@@ -1,4 +1,4 @@
-//! Golden tests of M39: the Gaussian pulse of `design::gaussian` and the blocks `fsk_mod` and
+//! Golden tests: the Gaussian pulse of `design::gaussian` and the blocks `fsk_mod` and
 //! `fsk_demod` (test 1).
 //!
 //! The block cases are run in one piece (one call with room for every output) and in 20 chunk

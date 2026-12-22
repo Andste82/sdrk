@@ -1,5 +1,5 @@
-//! Packet inputs, outputs and edges (M37): validation, push and pull mode, drop policies, the
-//! proof flow `frame_loop` (also with the PN9 whitening of M39).
+//! Packet inputs, outputs and edges: validation, push and pull mode, drop policies, the
+//! proof flow `frame_loop` (also with the PN9 whitening).
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -27,7 +27,7 @@ use serde_json::{Value, json};
 
 use common::flow;
 
-/// The one seed of M37.
+/// The one seed.
 const SEED: u64 = 479;
 
 /// Preamble bytes of the encoder in `frame_loop`.
@@ -162,7 +162,7 @@ fn frame_loop_exact() {
     assert_eq!(stats[1].samples_out, 1000);
 }
 
-/// `frame_loop` with the `whitening` of the encoder and the decoder set (M39).
+/// `frame_loop` with the `whitening` of the encoder and the decoder set.
 fn frame_loop_whitened(enc: &str, dec: &str) -> Value {
     let mut spec: Value = serde_json::from_str(&flow("frame_loop")).unwrap();
     spec["nodes"]["enc"]["params"]["whitening"] = json!(enc);
@@ -614,7 +614,7 @@ fn packet_edges_connect_only_packet_ports() {
 #[test]
 fn an_encoder_reads_packets_only_from_a_packet_input() {
     // A relay: the decoder's packets have a nominal sizing rate and the clock of `bits`, so
-    // they cannot give the encoder its output rate (D526).
+    // they cannot give the encoder its output rate.
     let spec = json!({
         "sdrk": 1, "name": "relay",
         "inputs": { "bits": { "type": "f32", "rate_hz": 48000 } },

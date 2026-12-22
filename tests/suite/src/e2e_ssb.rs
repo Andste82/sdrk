@@ -1,4 +1,4 @@
-//! End-to-end SSB receive (E2E-SSB of M21), built from blocks.
+//! End-to-end SSB receive (E2E-SSB), built from blocks.
 //!
 //! The signal at 2.4 MS/s holds two equally strong tones (amplitude 0.3) on both sides of a
 //! suppressed carrier at an offset of +300 kHz: one 1 kHz above the carrier (upper sideband) and

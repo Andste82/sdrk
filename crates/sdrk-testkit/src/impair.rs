@@ -1,6 +1,6 @@
-//! The sample-stream impairments of the digital-mode tests (M38).
+//! The sample-stream impairments of the digital-mode tests.
 //!
-//! [`Awgn`], [`FrequencyOffset`], [`ClockDrift`] and [`Multipath`] (M43) work on `Complex64`
+//! [`Awgn`], [`FrequencyOffset`], [`ClockDrift`] and [`Multipath`] work on `Complex64`
 //! sample streams through the trait [`Impairment`]; [`ChannelChain`] applies a list of them in
 //! order. Each keeps its state between calls, so a stream processed in chunks gives the same
 //! samples as processed at once, and all randomness comes from a seeded [`Pcg32`]. A real
@@ -15,7 +15,7 @@ use sdrk_core::Error;
 
 use crate::rng::Pcg32;
 
-/// A sample-stream impairment of a test channel (M38).
+/// A sample-stream impairment of a test channel.
 pub trait Impairment: Send {
     /// Processes `input` and appends the resulting samples to `output` (the same number of
     /// samples, except for [`ClockDrift`], which resamples, and [`Multipath`], whose first
@@ -289,7 +289,7 @@ fn sinc_rotations() -> Vec<[(f64, f64); 3]> {
     rot
 }
 
-/// The 64 taps of the windowed-sinc interpolator of M38 (shared by [`ClockDrift`] and
+/// The 64 taps of the windowed-sinc interpolator (shared by [`ClockDrift`] and
 /// [`Multipath`]) for the fractional position `mu` in `[0, 1)`: tap `k` weights the input
 /// `floor(p) - 31 + k`, at the distance `u = k - 31 - mu`; `rot` is [`sinc_rotations`].
 fn sinc_taps(rot: &[[(f64, f64); 3]], mu: f64) -> [f64; DRIFT_TAPS] {
@@ -374,7 +374,7 @@ fn polar(m: f64, ph: f64) -> Complex64 {
 /// Largest delay of a [`Multipath`] tap, in samples.
 pub const MULTIPATH_MAX_DELAY: f64 = 65_536.0;
 
-/// A static multipath channel (M43): the output is the sum of delayed and weighted copies of
+/// A static multipath channel: the output is the sum of delayed and weighted copies of
 /// the input, `y[n] = sum_t g_t x(n - d_t)` over the taps `(d_t, g_t)` (the delay in samples,
 /// `0 <= d_t <=` [`MULTIPATH_MAX_DELAY`], the complex gain). Input samples before index 0 are
 /// zero. An integer delay shifts the index exactly; a fractional delay is applied with the
@@ -412,11 +412,11 @@ pub struct Multipath {
 }
 
 impl Multipath {
-    /// The preset `mild` of M43 section 4: `(delay in symbols, magnitude, phase in radians)` of
+    /// The preset `mild`: `(delay in symbols, magnitude, phase in radians)` of
     /// each tap, `1`, `0.3 e^(j1)` after 1.3 symbols and `0.1 e^(-j2)` after 2.7 symbols.
     pub const MILD: [(f64, f64, f64); 3] = [(0.0, 1.0, 0.0), (1.3, 0.3, 1.0), (2.7, 0.1, -2.0)];
 
-    /// The preset `severe` of M43 section 4: `1`, `0.6 e^(j0.5)` after 0.8 symbols,
+    /// The preset `severe`: `1`, `0.6 e^(j0.5)` after 0.8 symbols,
     /// `0.4 e^(-j1.5)` after 2.1 symbols and `0.2` after 4 symbols.
     pub const SEVERE: [(f64, f64, f64); 4] = [
         (0.0, 1.0, 0.0),

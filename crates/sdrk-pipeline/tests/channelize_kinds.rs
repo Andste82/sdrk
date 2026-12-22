@@ -1,4 +1,4 @@
-//! The kinds of M45: `channelize` and `channel_select` (spec test 6 and the pipeline parts of
+//! The kinds: `channelize` and `channel_select` (spec test 6 and the pipeline parts of
 //! tests 4 and 5).
 //!
 //! A `channelize` node with four `channel_select` readers builds and validates, the readers

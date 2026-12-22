@@ -1,9 +1,9 @@
 //! Ecowitt `WH53` / `WH0280` / `WH0281A` outdoor thermometer (433 MHz, on-off keying).
 //!
 //! Source: protocol facts from the maintainer-provided fact document about the `rtl_433`
-//! decoders (written by a third party, nothing copied; decision D1151). Pulse-width coding: a 1
+//! decoders (written by a third party, nothing copied). Pulse-width coding: a 1
 //! is a pulse of 500 us, a 0 one of 1480 us, every pulse is followed by a gap of 1000 us (the document names 1500 us as the longest gap inside a row,
-//! not the nominal one: an assumption, decision D1151). A
+//! not the nominal one: an assumption). A
 //! message has 55 bits, MSB first: seven 1 bits (the head, unstable on the air), the model code
 //! 0x53, an 8 bit id, two 0 bits, the channel minus one in two bits, two 0 bits, the
 //! temperature as ten bits, the byte 0xFF and a CRC-8 (polynomial 0x31, init 0, MSB first) over
@@ -26,7 +26,7 @@ const MODEL: &str = "Ecowitt-WH53";
 const BITS: usize = 55;
 /// The gap after every pulse: the document gives 1500 us as the longest gap inside a row (the
 /// row end is 2000 us) and no nominal gap, so the 1000 us of the other devices of the maker is
-/// used (decision D1151).
+/// used.
 const GAP_US: u32 = 1000;
 /// The pause between two copies of a message in a train.
 const REPEAT_GAP_US: u32 = 8000;

@@ -1,4 +1,4 @@
-//! Golden tests of the M50 kernel `xcorr_fft` (test 1) and its use as a correlator (test 3).
+//! Golden tests of the kernel `xcorr_fft` (test 1) and its use as a correlator (test 3).
 //!
 //! Test 1: every case of `tests/golden/vectors/xcorr_fft` (seeds 700 to 703) runs through the
 //! facade `Sdrk` (`H` from the FFT of `Sdrk`, the chosen level), `Scalar` and `Reference` (`H`
@@ -35,9 +35,9 @@ use sdrk_testkit::ChunkPlan;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::impair::{Awgn, Impairment};
 
-/// The seed of the correlation test (M50 test 3).
+/// The seed of the correlation test.
 const CORR_SEED: u64 = 704;
-/// The seed of the chunk plans (M50 tests 1 and 4); plan `k` uses `PLAN_SEED * 100 + k`.
+/// The seed of the chunk plans; plan `k` uses `PLAN_SEED * 100 + k`.
 const PLAN_SEED: u64 = 705;
 /// Chunk plans per case and implementation.
 const PLANS: u64 = 20;

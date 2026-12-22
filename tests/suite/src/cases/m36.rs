@@ -1,11 +1,11 @@
-//! Suite cases of M36: the kernels `preemph_limit_stereo` and `stereo_encode` and their extreme
+//! Suite cases: the kernels `preemph_limit_stereo` and `stereo_encode` and their extreme
 //! inputs.
 //!
 //! Both kernels are bit-exact and not accelerated (the facade is the scalar). The kernel cases
 //! compare `Scalar` with `Reference` (output and final state) and the facade with `Scalar`,
 //! and run the facade in 20 chunk plans; `preemph_limit_stereo_c32` also checks the linked gain
-//! (test 3 of the milestone) and the mono kernel of M25 on equal channels, and
-//! `stereo_encode_c32` the composition of the M30 blocks `nco` (harmonics 1 and 2),
+//! (test 3 of the milestone) and the mono kernel on equal channels, and
+//! `stereo_encode_c32` the composition of the blocks `nco` (harmonics 1 and 2),
 //! `imag_part`, `mul` and `add` (test 4). No files are read, so the cases run on
 //! microcontrollers too.
 
@@ -77,7 +77,7 @@ const PL_FS: u64 = 48_000;
 const PL_N: usize = 2048;
 /// Output peak of the limiter cases.
 const PL_LIMIT: f64 = 0.5;
-/// Hold and release as the M25 suite cases: the signal attacks, holds, releases and ends idle.
+/// Hold and release as the suite cases: the signal attacks, holds, releases and ends idle.
 const PL_HOLD_S: f64 = 0.01;
 const PL_RELEASE_S: f64 = 0.005;
 
@@ -162,7 +162,7 @@ fn pre_emphasized(input: &[C32], out: &mut [C32]) -> Result<(), Failure> {
 
 /// Scalar and Reference agree bit for bit (output and state), the limiter attacked and
 /// released, no output exceeds the limit, the gain is linked (test 3), equal channels give the
-/// mono kernel of M25, and the facade output does not depend on the block size (20 plans).
+/// mono kernel, and the facade output does not depend on the block size (20 plans).
 pub(super) fn preemph_limit_stereo_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
     const CASE: &str = "preemph_limit_stereo_c32";
     let fail = |msg: &'static str| Failure::new(CASE, msg);
@@ -223,7 +223,7 @@ pub(super) fn preemph_limit_stereo_c32(arena: &mut Arena<'_>) -> Result<(), Fail
         fail("facade differs from the scalar")
     })?;
 
-    // Equal channels give the mono kernel of M25 in both channels, bit for bit.
+    // Equal channels give the mono kernel in both channels, bit for bit.
     let mono_in = c.take::<f32>(PL_N)?;
     let mono_out = c.take::<f32>(PL_N)?;
     for (m, x) in mono_in.iter_mut().zip(input.iter_mut()) {
@@ -323,7 +323,7 @@ fn nco_sine(
 
 /// Scalar and Reference agree bit for bit (output and phase), the facade equals the scalar
 /// in 20 chunk plans, the peak stays within `main + pilot`, and the output equals the
-/// composition of the M30 blocks within 1e-6 (test 4).
+/// composition of the blocks within 1e-6 (test 4).
 pub(super) fn stereo_encode_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
     const CASE: &str = "stereo_encode_c32";
     let fail = |msg: &'static str| Failure::new(CASE, msg);
@@ -391,7 +391,7 @@ pub(super) fn stereo_encode_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
         .map(|(x, y)| (x - y).abs())
         .fold(0.0f32, f32::max);
     ensure(worst <= 1e-6, || {
-        fail("the encoder differs from the composition of the M30 blocks")
+        fail("the encoder differs from the composition of the  blocks")
             .detail(format_args!("largest difference {worst}"))
     })
 }

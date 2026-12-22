@@ -1,4 +1,4 @@
-//! Tests of the M22 kernels `biquad` and `biquad_real` that need the testkit: the suite cases
+//! Tests of the kernels `biquad` and `biquad_real` that need the testkit: the suite cases
 //! one by one, the Q15 limit cycle at silence, and block-size invariance of the reference.
 #![allow(
     clippy::unwrap_used,

@@ -1,4 +1,4 @@
-//! Loop tests of M25: the transmitter flows into the receiver flows without a channel (the
+//! Loop tests: the transmitter flows into the receiver flows without a channel (the
 //! `cs8` bytes of `pull` are pushed into the receiver). They check the frequency response of
 //! the pre-emphasis (TX-FLAT), the peak deviation of the limiter (TX-PEAK) and the narrow-band
 //! chain (NFM), in `f32` and Q15 precision.
@@ -32,7 +32,7 @@ use serde_json::json;
 const TONE_SECONDS: f64 = 0.3;
 /// Frequencies of TX-FLAT in hertz.
 const FLAT_TONES: [f64; 5] = [100.0, 1000.0, 5000.0, 10_000.0, 12_000.0];
-/// Seed of the noise of TX-PEAK and of the NFM peak test (milestone M25, section 6).
+/// Seed of the noise of TX-PEAK and of the NFM peak test.
 const NOISE_SEED: u64 = 450;
 /// The largest allowed instantaneous frequency of TX-PEAK (75 kHz plus 2 percent).
 const PEAK_LIMIT: f64 = 1.02;
@@ -156,7 +156,7 @@ fn loop_fm_peak(precision: Precision) {
         // The Q15 audio input saturates at full scale, so without the shape node the deviation
         // cannot exceed 1.0 plus the overshoot of the filters: the control of the milestone
         // (more than 1.5) cannot hold in Q15. The measured value is recorded (1.043) and the
-        // threshold is not changed for f32; open item I25-2, decision D191.
+        // threshold is not changed for f32.
         assert!(
             (0.9..1.1).contains(&without),
             "{precision:?}: without shape {without:.4}"

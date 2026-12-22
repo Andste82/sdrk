@@ -1,4 +1,4 @@
-//! M43 section 4: the multipath channel `impair::Multipath` (a single tap at delay 0 is the
+//! the multipath channel `impair::Multipath` (a single tap at delay 0 is the
 //! identity, whole delays shift exactly, a fractional delay of a tone gives the analytic phase,
 //! the presets, the processing lag and chunk invariance). The signals are fixed tones; no
 //! random numbers are drawn.
@@ -109,7 +109,7 @@ fn a_fractional_delay_of_a_tone_gives_the_analytic_phase() {
             let diff = (rel - target + PI).rem_euclid(2.0 * PI) - PI;
             worst_phase = worst_phase.max(diff.abs());
         }
-        // The windowed sinc of M38 (32 taps per side, 4-term Blackman-Harris): below 1e-5 up to
+        // The windowed sinc (32 taps per side, 4-term Blackman-Harris): below 1e-5 up to
         // 0.3 cycles per sample, as for ClockDrift.
         assert!(worst < 1e-5, "f {f}, d {d}: max error {worst}");
         assert!(

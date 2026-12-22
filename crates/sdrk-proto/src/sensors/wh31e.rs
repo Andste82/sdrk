@@ -2,7 +2,7 @@
 //! Ecowitt `WH40` rain gauge (FSK, 56 us per bit).
 //!
 //! Source: protocol facts from the maintainer-provided fact document about the `rtl_433`
-//! decoders (written by a third party, nothing copied; decision D1156), checked against what
+//! decoders (written by a third party, nothing copied), checked against what
 //! `rtl_433` prints. After six bytes 0xAA and the sync word the message starts with a type byte
 //! and ends with a CRC-8 and the sum byte. The `WH31E` (type 0x30) and the `WH31B` (0x37) have
 //! seven bytes: the id, a byte with the channel minus one (bits 6 to 4), the low battery flag

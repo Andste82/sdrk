@@ -14,7 +14,7 @@
   "case": "ssb_mod_lsb_c32",
   "format_version": 1,
   "kernel": "blocks",
-  "notes": "the input and the chain of ssb_mod_usb_c32 with sideband lsb: NCO 1 at +1650 Hz and NCO 2 at -1650 Hz (both signs flip, D431), so the tones come out at -700 and -1900 Hz",
+  "notes": "the input and the chain of ssb_mod_usb_c32 with sideband lsb: NCO 1 at +1650 Hz and NCO 2 at -1650 Hz (both signs flip, B-ssb_mod-1), so the tones come out at -700 and -1900 Hz",
   "params": {
     "attenuation_db": 60.0,
     "delay": 436,

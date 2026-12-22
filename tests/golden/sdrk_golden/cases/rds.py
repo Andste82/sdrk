@@ -1,6 +1,6 @@
-"""The RDS reference signal of M41 section 5: an independent NumPy model of an RDS modulator.
+"""The RDS reference signal: an independent NumPy model of an RDS modulator.
 
-The chain follows IEC 62106 and the conventions that M42 fixes for the transmitter:
+The chain follows IEC 62106 and the conventions of the RDS transmitter ``rds_encode``:
 
 1. **Groups** (``carousel``): PI ``0xD123``, PTY 10, TP 0, alternately one group 0A (programme
    service name ``SDRK TST``, segments 0 to 3 in turn; block B with TA 0, M/S 1, DI 0, block C
@@ -23,7 +23,7 @@ The chain follows IEC 62106 and the conventions that M42 fixes for the transmitt
    ``k Tb`` (the first bit at ``t = 0``): ``b(t) = sum_k a_k p(t - k Tb)``.
 5. **Multiplex** (``multiplex``) at 240 kHz: ``0.45 (L + R) + 0.45 (L - R) sin(2 phi)
    + 0.1 sin(phi) + 0.04 b sin(3 phi)`` with ``L = sin(2 pi 1000 t)``, ``R = sin(2 pi 2000 t)`` and
-   the pilot phase ``phi = 2 pi 19000 t`` (the levels of M24; the RDS carrier is locked to three
+   the pilot phase ``phi = 2 pi 19000 t`` (the RDS carrier is locked to three
    times the pilot phase, 4 % of the multiplex; the peak is 1.04).
 6. **FM** (``FmModulator``): 75 kHz per unit of the multiplex; the multiplex is held for two
    output samples (zero-order hold to 480 kHz) and the phase is accumulated at 480 kHz,
@@ -38,7 +38,8 @@ Every transcendental value comes from a table filled with the scalar ``math`` fu
 exactly reduced integer arguments (``cos(2 pi r / D)``, ``sin(2 pi r / 240)``) or from the
 scalar ``math.cos``/``math.sin`` of the accumulated phase, so the files are byte-identical on
 every CPU and a Rust model with ``libm`` can follow the same operations (testkit
-``sdrk_testkit::rds``). The functions are pure, so the RDS transmitter of M42 can reuse them.
+``sdrk_testkit::rds``). The functions are pure, so the cross-check of ``rds_encode``
+(``cases/rds_encode.py``) reuses them.
 """
 
 import json
@@ -331,7 +332,7 @@ def reference_short(rng):
             "mpx_late": Array("f32", mpx_late),
         },
         tolerance={"class": "max_abs_err", "max_abs_err": 1e-6, "skip": 0},
-        notes="the RDS reference signal of M41 section 5 (module docstring of cases/rds.py), no "
+        notes="the RDS reference signal (module docstring of cases/rds.py), no "
         "noise; blocks and checkwords: the 32 groups of one carousel period, 4 words per group "
         "(bit-exact); data_bits and tx_bits: their 3328 bits before and after the differential "
         "coding (bit-exact); baseband and mpx: samples 0..4095 at 240 kHz, baseband_late and "

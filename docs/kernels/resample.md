@@ -5,7 +5,7 @@
 ## Contract
 
 - `ResampleState<T, Taps, Hist>` (`ResampleRealState` for real signals) holds the taps designed at the upsampled rate (the caller includes the gain `L`), `up = L`, `down = M` and a history of `ceil(N / L)` input samples. The definition is `scipy.signal.upfirdn(h, x, L, M)` restricted to the outputs that depend only on received input, evaluated as a polyphase filter: `y[j] = sum_{p + i L < N} h[p + i L] x[b - i]` with `t = j M`, `p = t mod L`, `b = t div L`.
-- The scalar runs the engine of `fir` (K-fir-4): polyphase, `f32` ascending, no FMA. `CQ15` and `Q15`: `Acc64` per component over the polyphase branch.
+- The scalar runs the engine of `fir` (K-fir-4): polyphase, `f32` ascending, no FMA. `CQ15` and `Q15`: `Acc64` per component over the polyphase branch; their taps cannot hold a gain `L` above 1, which the caller restores after the kernel.
 
 ## Decisions
 

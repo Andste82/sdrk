@@ -29,7 +29,7 @@
 //! # Numerics
 //!
 //! `f32` sums use the symmetry of the taps (`h[2 i] (s[a] + s[b])`, K-halfband_decimate-1), FMA
-//! on the levels that have it (K-fir-3), and several chains per vector; the result is within the
+//! on the levels that have it, and several chains per vector; the result is within the
 //! 110 dB contract, not bit-identical with the scalar. A filter with non-symmetric taps runs on the
 //! scalar. `Q15` sums are exact integers in `i32` (the bound on the sum of the absolute taps
 //! below makes overflow impossible, else the scalar runs) rounded as `Acc64::finish`:
@@ -100,7 +100,7 @@ trait Plane: Copy + Default {
     fn centre(prep: &Prep<'_, Self>, o: &[Self], out: &mut [Self], nb: usize);
 }
 
-/// Whether the level has fused multiply-add for the float sums (K-fir-3).
+/// Whether the level has fused multiply-add for the float sums.
 #[inline(always)]
 fn has_fma<S: SimdToken>(simd: S) -> bool {
     let level = simd.level();

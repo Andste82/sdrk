@@ -14,7 +14,7 @@
 //!   reference of the `C32` `squelch`.
 //! - [`KfrBiquad`]: the biquad cascade of KFR 7 (`kfr::iir`, GPL-2.0-or-later), the SIMD
 //!   reference of `biquad` and `biquad_real`; [`KfrIir1`]: its one-section form, the SIMD
-//!   reference of `dc_block`, `dc_block_real` and `deemphasis` (D2902).
+//!   reference of `dc_block`, `dc_block_real` and `deemphasis`.
 //! - [`kfr_ops`]: KFR's element-wise expressions, compiled for the level (D2785, D2900, D2901).
 //! - [`sleef`]: SLEEF 3.9.0's vectorized `log10f`, `atan2f` and `sincosf` of the level
 //!   (BSL-1.0, D2903).
@@ -59,7 +59,7 @@
 //!   protokernels, its float-to-integer conversions and the conjugate product and `atan2f` of
 //!   `quad_demod`, compiled with `-O3 -ffp-contract=off` for every level (LGPL-3.0-or-later).
 //! - [`LiquidRresampCrcf`], [`LiquidRresampRrrf`]: liquid-dsp's rational-rate resamplers with
-//!   the portable dot product (MIT), the scalar references of the resample scalars (D2904).
+//!   the portable dot product (MIT), the scalar references of the resample scalars.
 //!
 //! `benches/refs/build.sh` builds the static libraries; `build.rs` links the ones it finds. A
 //! constructor returns `None` when its library is not linked. All of them use the interleaved

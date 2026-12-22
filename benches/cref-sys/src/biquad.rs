@@ -100,7 +100,7 @@ impl Drop for KfrBiquad {
     }
 }
 
-/// KFR's `iir` with one section (`iir_state<float, 1>`, D2902): one real channel, a first-order
+/// KFR's `iir` with one section (`iir_state<float, 1>`): one real channel, a first-order
 /// recursion written as a biquad section with the unused taps zero (the DC blocker, the
 /// de-emphasis). Consecutive calls continue the stream.
 pub struct KfrIir1 {

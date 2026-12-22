@@ -3,7 +3,7 @@
 //!
 //! One rule defines the scale of every result: the unnormalised sum
 //! `sum x[n] e^(-+j 2 pi k n / N)` equals `output * 2^exponent`, where `exponent` is the
-//! [`FftScale`] returned by the call. See `docs/kernels.md` for the conventions table.
+//! [`FftScale`] returned by the call. See `docs/kernels/fft.md` for the contract.
 
 use core::marker::PhantomData;
 

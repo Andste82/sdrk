@@ -1,4 +1,4 @@
-//! The FFT fast convolution `xcorr_fft` (M50): a `C32` stream convolved with a fixed complex
+//! The FFT fast convolution `xcorr_fft`: a `C32` stream convolved with a fixed complex
 //! filter of up to `N / 2` taps by the overlap-save method, the engine of a long matched filter
 //! (a preamble or spreading-code correlator).
 //!
@@ -384,7 +384,7 @@ where
 }
 
 /// Copies `src` to `dst` sample by sample (equal lengths; exact). An element loop instead of
-/// `copy_from_slice`, as the history copy of `channelize` (D920): `copy_from_slice` of a
+/// `copy_from_slice`, as the history copy of `channelize`: `copy_from_slice` of a
 /// variable length is a call of `memcpy`, which glibc does with `rep movsb` for the copies of
 /// thousands of samples, counted once per byte by the counters of the cycle simulation.
 #[allow(

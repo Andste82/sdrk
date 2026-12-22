@@ -3298,7 +3298,7 @@ impl Kernel for MagSqK {
                     c32_pairs_ref(&self.input),
                     &mut self.out,
                 ),
-                // KFR's `cabssqr` of the level (D2900).
+                // KFR's `cabssqr` of the level.
                 Impl::Kfr => cref_sys::kfr_ops::mag_sq(c32_floats(&self.input), &mut self.out),
                 other => unreachable!("mag_sq has no {other:?}"),
             }
@@ -4601,7 +4601,7 @@ impl Kernel for FftQ15K {
 }
 
 // ---------------------------------------------------------------------------------------------
-// mag (M20)
+// mag
 
 #[inline(never)]
 fn mag<T: ComplexSample, B: Mag<T>>(backend: &B, input: &[T], out: &mut [T::Real]) {
@@ -4643,7 +4643,7 @@ impl Kernel for MagK {
                 Impl::Cmsis => {
                     cref_sys::cmsis_dsp::cmplx_mag_f32(c32_pairs_ref(&self.input), &mut self.out);
                 }
-                // KFR's `cabs(x)` (D2850).
+                // KFR's `cabs(x)`.
                 Impl::Kfr => {
                     cref_sys::kfr_ops::mag(
                         c32_pairs_ref(&self.input).as_flattened(),
@@ -4727,7 +4727,7 @@ impl Kernel for MagQ15K {
                     cq15_pairs(&self.input),
                     q15_raw_mut(&mut self.out),
                 ),
-                // KFR's `round(sqrt(re^2 + im^2))` in `float` of the level (D2900).
+                // KFR's `round(sqrt(re^2 + im^2))` in `float` of the level.
                 Impl::Kfr => {
                     cref_sys::kfr_ops::mag_i16(cq15_shorts(&self.input), q15_raw_mut(&mut self.out))
                 }
@@ -4834,7 +4834,7 @@ impl Kernel for WindowK {
                     &self.w,
                     c32_pairs(&mut self.out),
                 ),
-                // KFR's complex-by-real product of the level (D2900).
+                // KFR's complex-by-real product of the level.
                 Impl::Kfr => cref_sys::kfr_ops::complex_mul_real(
                     c32_floats(&self.input),
                     &self.w,
@@ -5045,11 +5045,11 @@ impl Kernel for PowerDbK {
                     );
                     volk_sys::native::volk_32f_s32f_add_32f(out, out, POWER_DB_OFFSET, n);
                 },
-                // KFR's `10 log10(x) + offset` of the level (D2785).
+                // KFR's `10 log10(x) + offset` of the level.
                 Impl::Kfr => {
                     cref_sys::kfr_ops::power_db(&self.input, &mut self.out, POWER_DB_OFFSET)
                 }
-                // SLEEF's `log10f` of the level (D2903).
+                // SLEEF's `log10f` of the level.
                 Impl::Sleef => {
                     cref_sys::sleef::power_db(&self.input, &mut self.out, POWER_DB_OFFSET)
                 }

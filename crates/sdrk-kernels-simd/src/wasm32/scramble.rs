@@ -70,7 +70,7 @@ fearless_simd::kernel!(
 /// The steps run in the loop of [`crate::util::groups3`], whose offsets fold into the loads
 /// and stores. Returns the number of samples done.
 ///
-/// O5: the index repeats the byte of the sample instead of 255 (a zero byte) in the upper
+/// The index repeats the byte of the sample instead of 255 (a zero byte) in the upper
 /// bytes of a lane, which the shift discards: with 255 LLVM turns the swizzle into a shuffle
 /// with a zero vector, two `vpshufb` and a `vpor` in Cranelift's code, one `vpshufb` here.
 #[inline(always)]

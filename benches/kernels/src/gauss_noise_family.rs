@@ -1,4 +1,4 @@
-//! The entries of the `gauss_noise` kernel and the `noise` block (milestone M48): `n` samples of
+//! The entries of the `gauss_noise` kernel and the `noise` block: `n` samples of
 //! Gaussian noise per call, PCG32 with one draw per real value and the inverse CDF of the
 //! 1024-entry Q17 table, scaled by `sigma` per real component.
 //!
@@ -7,7 +7,7 @@
 //! | `gauss_noise_c32` | facade (the SIMD path of the level) | liquid-dsp 1.8.3 `crandnf` times `sigma` (`info`, reference does different work) | our scalar |
 //! | `gauss_noise_f32` | facade (the SIMD path of the level) | liquid-dsp 1.8.3 `randnf` times `sigma` (`info`, reference does different work) | our scalar |
 //! | `gauss_noise_q15` | facade (the SIMD path of the level) | our scalar (`info`; no library makes `Q15` noise) | |
-//! | `gauss_noise_q15_scalar` | our scalar | our scalar (`info`, ratio 1; the pair of `gauss_noise_q15` for the D321 cycle gate) | |
+//! | `gauss_noise_q15_scalar` | our scalar | our scalar (`info`, ratio 1; the pair of `gauss_noise_q15` for the R013 cycle gate) | |
 //! | `noise_block` | `sdrk_blocks::NoiseBlock<C32>` | none (`info`) | |
 //! | `gauss_noise_c32_fastnoise` | facade | GNU Radio `fastnoise_source_c` (`info`, reference does less work) | |
 //! | `gauss_noise_f32_fastnoise` | facade | GNU Radio `fastnoise_source_f` (`info`, reference does less work) | |
@@ -17,8 +17,7 @@
 //! x86_64 and aarch64, wasi-libc's generator on wasm32) and evaluates Box–Muller in single
 //! precision (`sqrtf`, `logf`, `sinf` for `randnf`, `cexpf` for `crandnf`), without random access
 //! and with a sequence that depends on the platform's libc; ours runs PCG32 and the inverse CDF
-//! in integers with the same bits on every target. The rows are information, not a gap to close
-//! (M48 §5).
+//! in integers with the same bits on every target. The rows are information, not a gap to close.
 //!
 //! GNU Radio's `fastnoise_source` (`benches/refs/gr-fastnoise.c`, the work loop of GNU Radio
 //! main at ec1bf15) draws one xoroshiro128+ value per sample and copies the entry of a pool of
@@ -26,13 +25,12 @@
 //! per sample, values that repeat, a tail that ends at the largest pool value, no random access.
 //! It does less work and shows the floor of what a noise sample can cost. The pool is filled at
 //! construction, outside the counted calls. `fastnoise_source_c` divides its amplitude by
-//! `sqrt(2)`, so it gets `sigma * sqrt(2)` (GNU Radio's power convention, M48 §3).
+//! `sqrt(2)`, so it gets `sigma * sqrt(2)` (GNU Radio's power convention).
 //!
 //! The Ziggurat row is rand_distr's `StandardNormal` (sampled as `f32`: the `f64` Ziggurat
 //! rounded to `f32`) over rand's `SmallRng` (xoshiro256++ on the 64-bit targets, xoshiro128++
 //! on wasm32), times `sigma`: rejection sampling with a variable number of draws per value, no
-//! random access and no result that is the same across platforms and versions; different work
-//! (maintainer decision 2026-11-17, M48 §5).
+//! random access and no result that is the same across platforms and versions; different work.
 //!
 //! Accuracy: ours and the scalar against `sdrk_core::Reference` at the same position (999 when
 //! bit-exact). liquid's sequence is another one, so an SNR against ours means nothing: its

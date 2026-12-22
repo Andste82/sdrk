@@ -1,5 +1,5 @@
-//! `gauss_noise` (M48 §5), bit-exact with the scalar (the contract of the kernel is bit-exact,
-//! `docs/kernels.md`).
+//! `gauss_noise`, bit-exact with the scalar (the contract of the kernel is bit-exact,
+//! `docs/kernels/gauss_noise.md`).
 //!
 //! Every lane runs the integer formula of the contract, so the bits follow from the arithmetic:
 //!

@@ -111,7 +111,7 @@ docs/backends.md:152	kernel	docs/kernels/quad_demod.md	AVX2 deinterleaves the pr
 docs/backends.md:152	kernel	docs/kernels/agc.md	through an empty `asm!` block on AArch64	its level paths, the black_box and asm! limits of the recursion; line 159
 docs/backends.md:152	kernel	docs/kernels/biquad.md	the indices and the count through `black_box`	its level paths, opaque and the asm! block per step; line 160
 docs/backends.md:152	kernel	docs/kernels/mag_sq.md	K-mag_sq-5	its level paths; line 161; shared with mag: once, in mag_sq.md
-docs/backends.md:152	kernel	docs/kernels/fm_mod.md	Level paths on every level	its level paths; line 161
+docs/backends.md:152	kernel	docs/kernels/fm_mod.md	level paths on every level, whose lookups read	its level paths; line 161
 docs/backends.md:152	kernel	docs/kernels/am_mod.md	paths at SSE2, SSE4.2, AVX2 (also run at AVX-512), NEON and SIMD128	its level paths; line 162
 docs/backends.md:152	kernel	docs/kernels/dot.md	`dot_real` runs the AVX2 path there	its level paths; line 163
 docs/backends.md:152	kernel	docs/kernels/scale.md	K-scale-1	its level paths; line 163

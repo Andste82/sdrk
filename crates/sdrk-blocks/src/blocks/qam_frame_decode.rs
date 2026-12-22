@@ -41,7 +41,7 @@ pub const QAM_FRAME_TIMEOUT: usize = 16_384;
 
 /// The default `frame_timeout` of `qam_frame_decode` for a constellation: four checks of the
 /// controller of `qam_demod` ([`qam_acquisition_check`], D1575, D1517; derived in the building
-/// block, rule 4 of M44.1.1, D1537): 16384 symbols for `qpsk` to `qam64`, 49152 for `qam256`
+/// block, D1537): 16384 symbols for `qpsk` to `qam64`, 49152 for `qam256`
 /// and 81920 for `qam1024`.
 ///
 /// ```

@@ -312,7 +312,7 @@ impl Default for EqualizeConfig {
 impl EqualizeConfig {
     /// The blind start of the equalizer for a constellation, `(mu_cma, cma_symbols)`: the defaults
     /// of the two parameters (the maintainer's decision on I44.2-3, D1517; derived in the block,
-    /// rule 4 of M44.1.1, D1536). The denser grids need a smaller blind step and more blind
+    /// D1536). The denser grids need a smaller blind step and more blind
     /// symbols (D1511: at `mu_cma` 0.05 the CMA output stops improving near 18 dB SINR, below what
     /// 1024-QAM needs for its decisions). BPSK, QPSK and 8PSK: CMA, 0.05 over 1000 symbols (D828);
     /// the square grids start with the multi-modulus algorithm of the kernel

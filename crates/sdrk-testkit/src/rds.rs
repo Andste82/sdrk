@@ -22,7 +22,7 @@
 //! 6. FM with 75 kHz per unit: the multiplex held for two samples at 480 kHz, the phase
 //!    accumulated from 0 with the increment `2 pi 75000 / 480000 mpx`, the output
 //!    `0.5 exp(j phase)`. Noise is added by the caller (`impair::Awgn`), [`to_cs16`] rounds
-//!    with the R7 rule.
+//!    by R086.
 //!
 //! The only differences to the Python files come from `libm` against the C library in the
 //! table values and the FM phase (an ulp now and then): the test `golden_m41` compares the
@@ -360,7 +360,7 @@ impl<S: AsRef<[f64]> + AsMut<[f64]>> RdsReference<S> {
     }
 }
 
-/// One component rounded with the R7 rule: `floor(32768 v + 0.5)` clamped, NaN 0.
+/// One component rounded by R086: `floor(32768 v + 0.5)` clamped, NaN 0.
 fn q15_of(v: f64) -> Q15 {
     if v.is_nan() {
         return Q15(0);
@@ -368,7 +368,7 @@ fn q15_of(v: f64) -> Q15 {
     Q15(libm::floor(v * 32768.0 + 0.5).clamp(-32768.0, 32767.0) as i16)
 }
 
-/// A sample rounded to `cs16` with the R7 rule (the rounding of `rds.py`).
+/// A sample rounded to `cs16` by R086 (the rounding of `rds.py`).
 ///
 /// ```
 /// use num_complex::Complex64;

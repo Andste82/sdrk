@@ -300,7 +300,7 @@ def q15_scale(sigma32):
 
 
 def q15_value(zq, ms, sh):
-    """The R7 value ``sat16(floor(zq 2^-17 sigma 32768 + 1/2))`` in integers."""
+    """The R086 value ``sat16(floor(zq 2^-17 sigma 32768 + 1/2))`` in integers."""
     a = abs(zq) * ms
     half = 1 << (sh - 1)
     v = (a + half) >> sh if zq >= 0 else -((a + half - 1) >> sh)

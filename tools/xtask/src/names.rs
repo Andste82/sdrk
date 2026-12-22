@@ -34,7 +34,7 @@ const EXCEPTIONS: &[(&str, &str)] = &[
 pub const MAX_KIND_LEN: usize = 32;
 
 /// Whether `kind` matches `^[a-z][a-z0-9]*(_[a-z0-9]+)*$` and has at most
-/// [`MAX_KIND_LEN`] characters (rule 1).
+/// [`MAX_KIND_LEN`] characters (R113).
 #[must_use]
 pub fn is_valid_kind(kind: &str) -> bool {
     kind.len() <= MAX_KIND_LEN
@@ -49,7 +49,7 @@ pub fn is_valid_kind(kind: &str) -> bool {
         })
 }
 
-/// The kind in `UpperCamelCase` (rule 9): `fm_stereo_demod` -> `FmStereoDemod`.
+/// The kind in `UpperCamelCase` (R121): `fm_stereo_demod` -> `FmStereoDemod`.
 #[must_use]
 pub fn upper_camel(kind: &str) -> String {
     kind.split('_')
@@ -123,23 +123,27 @@ fn block_problems(stem: &str, text: &str) -> Vec<(usize, String)> {
     for (line, kind) in description_kinds(text) {
         if !is_valid_kind(&kind) {
             out.push((line, format!(
-                "kind `{kind}` breaks rule 1 of the naming scheme: lowercase ASCII words joined by `_`, at most {MAX_KIND_LEN} characters"
+                "kind `{kind}` breaks R113: lowercase ASCII words joined by `_`, at most {MAX_KIND_LEN} characters"
             )));
         }
         if is_exception(&kind) {
             continue;
         }
         if kind != stem {
-            out.push((line, format!(
-                "kind `{kind}` is described in `{stem}.rs`; rule 9 of the naming scheme puts it in `blocks/{kind}.rs`"
-            )));
+            out.push((
+                line,
+                format!(
+                    "kind `{kind}` is described in `{stem}.rs`; R121 puts it in `blocks/{kind}.rs`"
+                ),
+            ));
         }
         let block = format!("{}Block", upper_camel(&kind));
         let real_block = format!("{}RealBlock", upper_camel(&kind));
         if !defines_type(text, &block) && !defines_type(text, &real_block) {
-            out.push((line, format!(
-                "kind `{kind}`: `{stem}.rs` does not define `{block}` (rule 9 of the naming scheme)"
-            )));
+            out.push((
+                line,
+                format!("kind `{kind}`: `{stem}.rs` does not define `{block}` (R121)"),
+            ));
         }
     }
     out
@@ -152,9 +156,10 @@ fn pipeline_problems(kinds_rs: &str, described: &BTreeSet<String>) -> Vec<(usize
     for (line, ty, kind) in pipeline_kinds(kinds_rs) {
         let want = format!("{}Kind", upper_camel(&kind));
         if ty != want && !is_exception(&kind) {
-            out.push((line, format!(
-                "the pipeline kind `{kind}` is the type `{ty}`; rule 9 of the naming scheme names it `{want}`"
-            )));
+            out.push((
+                line,
+                format!("the pipeline kind `{kind}` is the type `{ty}`; R121 names it `{want}`"),
+            ));
         }
         if !described.contains(&kind) {
             out.push((
@@ -320,7 +325,7 @@ mod tests {
             "FmDemodKind",
         ));
         assert!(
-            m.iter().any(|m| m.contains("kind `FmDemod` breaks rule 1")),
+            m.iter().any(|m| m.contains("kind `FmDemod` breaks R113")),
             "{m:?}"
         );
     }
@@ -335,9 +340,7 @@ mod tests {
         ));
         assert_eq!(
             m,
-            [
-                "kind `resample`: `resample.rs` does not define `ResampleBlock` (rule 9 of the naming scheme)"
-            ]
+            ["kind `resample`: `resample.rs` does not define `ResampleBlock` (R121)"]
         );
     }
 

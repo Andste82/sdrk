@@ -344,7 +344,7 @@ pub fn check_index(
 }
 
 /// The references part: every old identifier in `files` (outside the exempt files) is a
-/// finding; every `R###` must be defined in `docs/rules.md` (as a word of its text), every
+/// finding; every `R###` must be defined in `docs/rules.md` (as the number of a rule row), every
 /// `K-<kernel>-<n>` in `docs/kernels/<kernel>.md` (or the file of its twin family), every
 /// `B-<block>-<n>` in `docs/blocks/<block>.md`.
 #[must_use]
@@ -355,13 +355,7 @@ pub fn check_references(files: &[(String, String)]) -> Vec<Finding> {
         .collect();
     let rules: BTreeSet<String> = texts
         .get(RULES)
-        .map(|t| {
-            t.lines()
-                .flat_map(refs::scan_line)
-                .filter(|r| r.kind == Kind::NewRule)
-                .map(|r| r.text)
-                .collect()
-        })
+        .map(|t| crate::rules_doc::defined(t).into_iter().collect())
         .unwrap_or_default();
     let defined = |dir: &str, id: &str| {
         // `K-<twin>-<n>` lives in `<twin>.md` or in the file of its family: `add.md` holds the
@@ -569,12 +563,15 @@ mod tests {
     #[test]
     fn old_identifiers_are_findings_and_new_ones_must_resolve() {
         let fs = files(&[
-            (s(b"docs/rules.md"), s(b"| R001 | the first rule |\n")),
+            (
+                s(b"docs/rules.md"),
+                s(b"| # | Rule |\n| --- | --- |\n| R001 | the first rule |\n\nR003 is only named.\n"),
+            ),
             (s(b"docs/kernels/add.md"), s(b"## Decisions\n- K-add-1: twins share.\n- K-add_real-1: y\n")),
             (s(b"docs/blocks/agc.md"), s(b"- B-agc-1: x\n")),
             (
                 s(b"crates/x/src/lib.rs"),
-                s(b"// R001 K-add-1 K-add_real-1 B-agc-1\n// R002 K-fft-1 B-agc-2\n// D321 M44 rule 12\n"),
+                s(b"// R001 K-add-1 K-add_real-1 B-agc-1\n// R002 K-fft-1 B-agc-2\n// D321 M44 rule 12\n// R003\n"),
             ),
             (s(b"docs/archive/PLAN.md"), s(b"D1 R002\n")),
         ]);
@@ -582,18 +579,22 @@ mod tests {
         assert_eq!(
             lines(&f),
             vec![
+                (s(b"docs/rules.md").into(), 5),
                 (s(b"crates/x/src/lib.rs").into(), 2),
                 (s(b"crates/x/src/lib.rs").into(), 2),
                 (s(b"crates/x/src/lib.rs").into(), 2),
                 (s(b"crates/x/src/lib.rs").into(), 3),
                 (s(b"crates/x/src/lib.rs").into(), 3),
                 (s(b"crates/x/src/lib.rs").into(), 3),
+                (s(b"crates/x/src/lib.rs").into(), 4),
             ],
             "{f:?}"
         );
-        assert!(f[0].message.contains(s(b"R002")));
-        assert!(f[1].message.contains(s(b"K-fft-1")));
-        assert!(f[2].message.contains(s(b"B-agc-2")));
+        // A rule named in the text of the rules but in no rule row is not defined.
+        assert!(f[0].message.contains(s(b"R003")) && f[7].message.contains(s(b"R003")));
+        assert!(f[1].message.contains(s(b"R002")));
+        assert!(f[2].message.contains(s(b"K-fft-1")));
+        assert!(f[3].message.contains(s(b"B-agc-2")));
     }
 
     #[test]

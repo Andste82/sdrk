@@ -33,7 +33,7 @@
 /// runs of pairs of [`map_pairs`] keep the paired loads: `mag` `C32` and the conversions to
 /// `f32`, D3507, D3514, D3515; `deinterleave` `C32` took runs of pairs until O16, D3518).
 /// `interleave` and `deinterleave` `C32` take runs of lanes since O16 (D3901): the vectorised
-/// levels come first (rule 27).
+/// levels come first (R030).
 pub(super) const CONSECUTIVE: usize = 1;
 
 /// `L` of 32 lanes: a multiple of the vector width of every level for 16-bit values (32 lanes at

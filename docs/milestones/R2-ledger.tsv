@@ -175,7 +175,7 @@ docs/blocks.md:232	block	docs/blocks/sensor_encode.md	Reading::from_json	the ker
 docs/blocks.md:232	block	docs/blocks/pulse_key.md	Clocked<f32, Packets>	the kernels it calls in order, the derived parameters, the piece size of its calls; the bullet at line 259
 docs/blocks.md:261	crate	crates/sdrk-blocks/README.md	Filter design	
 docs/blocks.md:281	done	crates/sdrk-blocks/src/describe.rs		the generated description table, guarded by describe.rs
-docs/blocks.md:674	rule	docs/rules.md	Names	the naming of the block kinds: a project rule
+docs/blocks.md:674	rule	docs/rules.md	A *kind* is the name that a flow file uses for a block	the naming of the block kinds: a project rule
 docs/blocks.md:766	block	docs/blocks/convert.md	ConvertRealBlock<T>	the contract: composition, derived parameters, state; the bullet at line 768
 docs/blocks.md:766	block	docs/blocks/convert_out.md	ConvertOutRealBlock<T>	the contract: composition, derived parameters, state; the bullet at line 768
 docs/blocks.md:766	block	docs/blocks/scale.md	`gain_db` (runtime) as a real gain	the contract: composition, derived parameters, state; the bullet at line 769
@@ -699,7 +699,7 @@ docs/decisions-history.md:442	history			record of its day; git keeps it
 docs/decisions-log.md:1	history			the heading of a harvested record file
 docs/decisions-log.md:12	done	tools/xtask/src/scan.rs	l.exempt != Exempt::Test && inherited != Exempt::Test	the global-state scan skips the lines of #[cfg(test)] items
 docs/decisions-log.md:13	done	tools/xtask/src/scan.rs	propagating exemptions of out-of-line modules	an out-of-line module inherits the exemption of its declaration
-docs/decisions-log.md:14	rule	docs/rules.md	R049	the exception of .devcontainer/start.sh from ground rule R1.3 (no shell scripts); conflict 3 of the pull request
+docs/decisions-log.md:14	rule	docs/rules.md	`.devcontainer/start.sh` starts or attaches to the development container on Linux hosts, outside build and test	the exception of .devcontainer/start.sh from ground rule R1.3 (no shell scripts); conflict 3 of the pull request
 docs/decisions-log.md:15	done	crates/sdrk-io/src/time.rs	Rate	
 docs/decisions-log.md:16	done	crates/sdrk-io/src/format.rs	SampleFormat	
 docs/decisions-log.md:17	done	crates/sdrk-io/src/stream.rs	from_bits_truncate	
@@ -2366,7 +2366,7 @@ docs/decisions-log.md:1483	kernel	docs/kernels/xcorr_fft.md	K-xcorr_fft-9
 docs/decisions-log.md:1484	doc	docs/architecture.md	`Scalar` lives in `sdrk-kernels-scalar`	
 docs/decisions-log.md:1485	kernel	docs/kernels/fft.md	K-fft-30	the scalar C32 FFT: the stages and the bit reversal #[inline(never)], the transform #[inline] at its caller, so every program has the same structure whatever other code instantiates it
 docs/decisions-log.md:1485	kernel	docs/kernels/costas.md	K-costas-24	the scalar crate has its own copy of not_finite (#[cold], #[inline(never)], the value of the core's, a test pins them equal), so the compiler knows its value in the loops of costas across the crate boundary
-docs/decisions-log.md:1486	rule	docs/rules.md	Library code gets no per-caller copies or other means that steer the inliner for a measurement	new rule candidate (D4100)
+docs/decisions-log.md:1486	rule	docs/rules.md	R110 | **No tuning of the inliner for a measurement.** Library code gets no per-caller copies or other means that steer the inliner for a measurement	new rule candidate (D4100)
 docs/decisions-log.md:1486	kernel	docs/kernels/fft.md	K-fft-24	D4100 adds to the acceptance of fft_64 at avx2-runtime: the cost of the dispatch per call around the unchanged 64-point kernel
 docs/decisions-log.md:1486	kernel	docs/kernels/fft.md	K-fft-30	D4100 accepts the scalar entries as the deterministic structure of the scalar C32 FFT (D4069)
 docs/decisions-log.md:1486	kernel	docs/kernels/costas.md	K-costas-24	D4100: the copy of not_finite in the scalar crate stays
@@ -2719,7 +2719,7 @@ docs/io.md:40	crate	crates/sdrk-io-files/README.md	Packet files (JSON Lines)
 docs/io.md:54	crate	crates/sdrk-io-files/README.md	Command-line examples	
 docs/kernels.md:1	history			the title of the contract file, split into docs/kernels/
 docs/kernels.md:5	superseded	docs/milestones/M63-dab-plus.md:88		ground rule R4.3; the pattern details are the rustdoc of sdrk-core
-docs/kernels.md:28	rule	docs/rules.md	a kernel whose output depends on a discrete decision or a feedback loop	the generic contract (line 30): the classes and the exception of the loops; one row per kernel for its rows of the table; the fused kernels bit-exact to the chain of the single kernels (line 114) are generic
+docs/kernels.md:28	rule	docs/rules.md	A kernel whose output depends on a discrete decision or a feedback loop	the generic contract (line 30): the classes and the exception of the loops; one row per kernel for its rows of the table; the fused kernels bit-exact to the chain of the single kernels (line 114) are generic
 docs/kernels.md:28	kernel	docs/kernels/scale.md	plain f32 multiply per component, no FMA	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 34, 35
 docs/kernels.md:28	kernel	docs/kernels/convert.md	exact mapping rules below	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 36, 37
 docs/kernels.md:28	kernel	docs/kernels/rotate.md	the second-order Taylor step of `oscillate` from `COS_F32`	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 38, 39
@@ -4185,84 +4185,84 @@ docs/milestones/M63-dab-plus.md:11	issue	#I20	Why
 docs/milestones/M63-dab-plus.md:15	issue	#I20	What "DAB+ variants" means here	
 docs/milestones/M63-dab-plus.md:26	issue	#I20	Order	
 docs/milestones/M63-dab-plus.md:34	rule	docs/rules.md	Work order and scope	ground rule R1: a section of rules.md
-docs/milestones/M63-dab-plus.md:36	rule	docs/rules.md	R047	ground rule R1.1; reworded: issues, not milestone files
-docs/milestones/M63-dab-plus.md:37	rule	docs/rules.md	R048	ground rule R1.2; reworded: commands of today
-docs/milestones/M63-dab-plus.md:44	rule	docs/rules.md	R049	ground rule R1.3
-docs/milestones/M63-dab-plus.md:45	rule	docs/rules.md	R050	ground rule R1.4
-docs/milestones/M63-dab-plus.md:46	rule	docs/rules.md	R051	ground rule R1.5
+docs/milestones/M63-dab-plus.md:36	rule	docs/rules.md	R047 | Work starts when every issue it depends on is done	ground rule R1.1; reworded: issues, not milestone files
+docs/milestones/M63-dab-plus.md:37	rule	docs/rules.md	R048 | Every change leaves the repository in a state where	ground rule R1.2; reworded: commands of today
+docs/milestones/M63-dab-plus.md:44	rule	docs/rules.md	R049 | **Host platforms:** everything (build, tests, `xtask`	ground rule R1.3
+docs/milestones/M63-dab-plus.md:45	rule	docs/rules.md	R050 | When something is ambiguous, choose the simplest solution	ground rule R1.4
+docs/milestones/M63-dab-plus.md:46	rule	docs/rules.md	R051 | Naming: write **SDRk** only in prose, code comments	ground rule R1.5
 docs/milestones/M63-dab-plus.md:47	history			ground rule R1.6: the link to the old plan; the plan goes to docs/archive/PLAN.md
 docs/milestones/M63-dab-plus.md:49	rule	docs/rules.md	Layers and dependencies	ground rule R2: a section of rules.md
-docs/milestones/M63-dab-plus.md:51	rule	docs/rules.md	R052	ground rule R2.a; reworded: layer table as the code (kernels-scalar, facade, io drivers)
-docs/milestones/M63-dab-plus.md:55	rule	docs/rules.md	R052	ground rule R2.b: a row of the layer table of R052
-docs/milestones/M63-dab-plus.md:56	rule	docs/rules.md	R052	ground rule R2.c: a row of the layer table of R052
-docs/milestones/M63-dab-plus.md:57	rule	docs/rules.md	R052	ground rule R2.d: a row of the layer table of R052
-docs/milestones/M63-dab-plus.md:58	rule	docs/rules.md	R052	ground rule R2.e: a row of the layer table of R052
-docs/milestones/M63-dab-plus.md:59	rule	docs/rules.md	R052	ground rule R2.f: a row of the layer table of R052
-docs/milestones/M63-dab-plus.md:60	rule	docs/rules.md	R052	ground rule R2.g: a row of the layer table of R052
-docs/milestones/M63-dab-plus.md:61	rule	docs/rules.md	R052	ground rule R2.h: a row of the layer table of R052
-docs/milestones/M63-dab-plus.md:62	rule	docs/rules.md	R052	ground rule R2.i: a row of the layer table of R052
-docs/milestones/M63-dab-plus.md:63	rule	docs/rules.md	R052	ground rule R2.j: a row of the layer table of R052
-docs/milestones/M63-dab-plus.md:64	rule	docs/rules.md	R052	ground rule R2.k: a row of the layer table of R052
-docs/milestones/M63-dab-plus.md:65	rule	docs/rules.md	R052	ground rule R2.l: a row of the layer table of R052
-docs/milestones/M63-dab-plus.md:66	rule	docs/rules.md	R052	ground rule R2.m: a row of the layer table of R052
+docs/milestones/M63-dab-plus.md:51	rule	docs/rules.md	R052 | The layer of a crate is the `layer` key of `[package.metadata.sdrk]` in its manifest	ground rule R2.a; reworded: layer table as the code (kernels-scalar, facade, io drivers)
+docs/milestones/M63-dab-plus.md:55	rule	docs/rules.md	| `io` | `sdrk-io` | — | yes |	ground rule R2.b: a row of the layer table of R052
+docs/milestones/M63-dab-plus.md:56	rule	docs/rules.md	| `core` | `sdrk-core` | `io` | yes |	ground rule R2.c: a row of the layer table of R052
+docs/milestones/M63-dab-plus.md:57	rule	docs/rules.md	| `kernels-simd` | `sdrk-kernels-simd` | `io`, `core`, `kernels-scalar` | yes |	ground rule R2.d: a row of the layer table of R052
+docs/milestones/M63-dab-plus.md:58	rule	docs/rules.md	| `kernels` | `sdrk-kernels` | `io`, `core`, `kernels-scalar`, `kernels-simd` | yes |	ground rule R2.e: a row of the layer table of R052
+docs/milestones/M63-dab-plus.md:59	rule	docs/rules.md	| `proto` | `sdrk-proto` | `io` | yes |	ground rule R2.f: a row of the layer table of R052
+docs/milestones/M63-dab-plus.md:60	rule	docs/rules.md	| `blocks` | `sdrk-blocks` | `io`, `core`, `kernels`, `proto` | yes |	ground rule R2.g: a row of the layer table of R052
+docs/milestones/M63-dab-plus.md:61	rule	docs/rules.md	| `pipeline` | `sdrk-pipeline` |	ground rule R2.h: a row of the layer table of R052
+docs/milestones/M63-dab-plus.md:62	rule	docs/rules.md	| `io-impl` | `sdrk-io-files`, `sdrk-io-rtlsdr`, `sdrk-io-hackrf` | `io` | no |	ground rule R2.i: a row of the layer table of R052
+docs/milestones/M63-dab-plus.md:63	rule	docs/rules.md	| `testkit` | `sdrk-testkit` | `io`, `core`, `proto` |	ground rule R2.j: a row of the layer table of R052
+docs/milestones/M63-dab-plus.md:64	rule	docs/rules.md	| `io-virtual` | `sdrk-io-virtual` | `io`, `core`, `testkit` |	ground rule R2.k: a row of the layer table of R052
+docs/milestones/M63-dab-plus.md:65	rule	docs/rules.md	| `suite` | `sdrk-suite` (`tests/suite`) |	ground rule R2.l: a row of the layer table of R052
+docs/milestones/M63-dab-plus.md:66	rule	docs/rules.md	| `app` | `sdrk-js`, `examples/*`, `targets/*`, `benches/*`, `tools/xtask`, `tests/system`, the fuzz crate | anything | no |	ground rule R2.m: a row of the layer table of R052
 docs/milestones/M63-dab-plus.md:68	superseded	docs/milestones/M63-dab-plus.md:51		a label of the list, no rule
-docs/milestones/M63-dab-plus.md:69	rule	docs/rules.md	R053	ground rule R2.o
-docs/milestones/M63-dab-plus.md:70	rule	docs/rules.md	R054	ground rule R2.p
-docs/milestones/M63-dab-plus.md:71	rule	docs/rules.md	R055	ground rule R2.q; reworded: without "from M37 on"
-docs/milestones/M63-dab-plus.md:72	rule	docs/rules.md	R056	ground rule R2.r
-docs/milestones/M63-dab-plus.md:73	rule	docs/rules.md	R057	ground rule R2.s
+docs/milestones/M63-dab-plus.md:69	rule	docs/rules.md	R053 | The layer `io` is below the layer `core`: `sdrk-core → sdrk-io`	ground rule R2.o
+docs/milestones/M63-dab-plus.md:70	rule	docs/rules.md	R054 | The SIMD paths build on the scalar code: `sdrk-kernels-simd`	ground rule R2.p
+docs/milestones/M63-dab-plus.md:71	rule	docs/rules.md	R055 | `sdrk-proto` holds protocol logic without signal processing	ground rule R2.q; reworded: without "from M37 on"
+docs/milestones/M63-dab-plus.md:72	rule	docs/rules.md	R056 | Only `sdrk-suite` and test code use the `reference`	ground rule R2.r
+docs/milestones/M63-dab-plus.md:73	rule	docs/rules.md	R057 | External crates allowed in heap-free crates: `num-complex`	ground rule R2.s
 docs/milestones/M63-dab-plus.md:75	rule	docs/rules.md	`no_std` and no heap	ground rule R3: a section of rules.md
-docs/milestones/M63-dab-plus.md:77	rule	docs/rules.md	R058	ground rule R3.1
-docs/milestones/M63-dab-plus.md:78	rule	docs/rules.md	R059	ground rule R3.2
-docs/milestones/M63-dab-plus.md:79	rule	docs/rules.md	R060	ground rule R3.3
-docs/milestones/M63-dab-plus.md:80	rule	docs/rules.md	R061	ground rule R3.4
-docs/milestones/M63-dab-plus.md:81	rule	docs/rules.md	R062	ground rule R3.5
-docs/milestones/M63-dab-plus.md:82	rule	docs/rules.md	R063	ground rule R3.6
+docs/milestones/M63-dab-plus.md:77	rule	docs/rules.md	R058 | The crate root starts with `#![no_std]`. The crate	ground rule R3.1
+docs/milestones/M63-dab-plus.md:78	rule	docs/rules.md	R059 | Memory is provided by the caller. State types are generic	ground rule R3.2
+docs/milestones/M63-dab-plus.md:79	rule	docs/rules.md	R060 | Fixed-capacity containers come from `heapless` when	ground rule R3.3
+docs/milestones/M63-dab-plus.md:80	rule	docs/rules.md	R061 | No function may keep more than 4 KiB on its stack (WASM	ground rule R3.4
+docs/milestones/M63-dab-plus.md:81	rule	docs/rules.md	R062 | Math functions come from `libm` (e.g. `libm::sinf`	ground rule R3.5
+docs/milestones/M63-dab-plus.md:82	rule	docs/rules.md	R063 | Upper layers (`pipeline`, `io`, `bindings`, `examples`	ground rule R3.6
 docs/milestones/M63-dab-plus.md:84	rule	docs/rules.md	Clean interfaces	ground rule R4: a section of rules.md
-docs/milestones/M63-dab-plus.md:86	rule	docs/rules.md	R064	ground rule R4.1
-docs/milestones/M63-dab-plus.md:87	rule	docs/rules.md	R065	ground rule R4.2
-docs/milestones/M63-dab-plus.md:88	rule	docs/rules.md	R066	ground rule R4.3; reworded: Scalar in sdrk-kernels-scalar; without "defined in M02"
-docs/milestones/M63-dab-plus.md:89	rule	docs/rules.md	R067	ground rule R4.4
-docs/milestones/M63-dab-plus.md:90	rule	docs/rules.md	R068	ground rule R4.5
-docs/milestones/M63-dab-plus.md:91	rule	docs/rules.md	R069	ground rule R4.6
+docs/milestones/M63-dab-plus.md:86	rule	docs/rules.md	R064 | Each crate exposes a small, documented public API through	ground rule R4.1
+docs/milestones/M63-dab-plus.md:87	rule	docs/rules.md	R065 | Public enums that may grow are `#[non_exhaustive]`.	ground rule R4.2
+docs/milestones/M63-dab-plus.md:88	rule	docs/rules.md	R066 | Kernels follow the **one trait per kernel** pattern	ground rule R4.3; reworded: Scalar in sdrk-kernels-scalar; without "defined in M02"
+docs/milestones/M63-dab-plus.md:89	rule	docs/rules.md	R067 | Kernel calls never allocate, never block, never read	ground rule R4.4
+docs/milestones/M63-dab-plus.md:90	rule	docs/rules.md	R068 | Every public item has a rustdoc comment; every public	ground rule R4.5
+docs/milestones/M63-dab-plus.md:91	rule	docs/rules.md	R069 | All public types are `Send`; state types and blocks	ground rule R4.6
 docs/milestones/M63-dab-plus.md:93	rule	docs/rules.md	One error-handling scheme	ground rule R5: a section of rules.md
-docs/milestones/M63-dab-plus.md:95	rule	docs/rules.md	R070	ground rule R5.1
-docs/milestones/M63-dab-plus.md:108	rule	docs/rules.md	R071	ground rule R5.2
-docs/milestones/M63-dab-plus.md:109	rule	docs/rules.md	R072	ground rule R5.3
-docs/milestones/M63-dab-plus.md:110	rule	docs/rules.md	R073	ground rule R5.4
-docs/milestones/M63-dab-plus.md:113	rule	docs/rules.md	R074	ground rule R5.5
+docs/milestones/M63-dab-plus.md:95	rule	docs/rules.md	R070 | The lowest crate `sdrk-io` defines the shared classification	ground rule R5.1
+docs/milestones/M63-dab-plus.md:108	rule	docs/rules.md	R071 | Every library crate defines **its own** `pub enum Error`	ground rule R5.2
+docs/milestones/M63-dab-plus.md:109	rule	docs/rules.md	R072 | Wrapping: an upper crate's error has a variant like	ground rule R5.3
+docs/milestones/M63-dab-plus.md:110	rule	docs/rules.md	R073 | **No panics in library code for any input that can reach a public API.**	ground rule R5.4
+docs/milestones/M63-dab-plus.md:113	rule	docs/rules.md	R074 | Integer arithmetic that may overflow is written explicitly	ground rule R5.5
 docs/milestones/M63-dab-plus.md:115	rule	docs/rules.md	Determinism and global state	ground rule R6: a section of rules.md
-docs/milestones/M63-dab-plus.md:117	rule	docs/rules.md	R075	ground rule R6.1
-docs/milestones/M63-dab-plus.md:118	rule	docs/rules.md	R076	ground rule R6.2
-docs/milestones/M63-dab-plus.md:119	rule	docs/rules.md	R077	ground rule R6.3
-docs/milestones/M63-dab-plus.md:120	rule	docs/rules.md	R078	ground rule R6.4
-docs/milestones/M63-dab-plus.md:121	rule	docs/rules.md	R079	ground rule R6.5
-docs/milestones/M63-dab-plus.md:122	rule	docs/rules.md	R080	ground rule R6.6
+docs/milestones/M63-dab-plus.md:117	rule	docs/rules.md	R075 | No global mutable state: no `static mut`, no `static`	ground rule R6.1
+docs/milestones/M63-dab-plus.md:118	rule	docs/rules.md	R076 | Same backend + same input = bit-identical output, independent	ground rule R6.2
+docs/milestones/M63-dab-plus.md:119	rule	docs/rules.md	R077 | No reliance on CPU floating-point modes (flush-to-zero	ground rule R6.3
+docs/milestones/M63-dab-plus.md:120	rule	docs/rules.md	R078 | No hash-map iteration order in any output; use `BTreeMap`	ground rule R6.4
+docs/milestones/M63-dab-plus.md:121	rule	docs/rules.md	R079 | Fused multiply-add is used only where the numeric contract	ground rule R6.5
+docs/milestones/M63-dab-plus.md:122	rule	docs/rules.md	R080 | Little-endian only: `sdrk-io` contains `#[cfg(target_endian = "big")] compile_error!("sdrk supports little-endian targets only");`.	ground rule R6.6
 docs/milestones/M63-dab-plus.md:124	rule	docs/rules.md	Numeric conventions	ground rule R7: a section of rules.md
-docs/milestones/M63-dab-plus.md:128	rule	docs/rules.md	R081	ground rule R7.a
-docs/milestones/M63-dab-plus.md:129	rule	docs/rules.md	R082	ground rule R7.b
-docs/milestones/M63-dab-plus.md:130	rule	docs/rules.md	R083	ground rule R7.c
-docs/milestones/M63-dab-plus.md:131	rule	docs/rules.md	R084	ground rule R7.d
-docs/milestones/M63-dab-plus.md:132	rule	docs/rules.md	R085	ground rule R7.e
-docs/milestones/M63-dab-plus.md:133	rule	docs/rules.md	R086	ground rule R7.f
-docs/milestones/M63-dab-plus.md:134	rule	docs/rules.md	R087	ground rule R7.g
-docs/milestones/M63-dab-plus.md:135	rule	docs/rules.md	R088	ground rule R7.h
-docs/milestones/M63-dab-plus.md:136	rule	docs/rules.md	R089	ground rule R7.i
-docs/milestones/M63-dab-plus.md:137	rule	docs/rules.md	R090	ground rule R7.j
+docs/milestones/M63-dab-plus.md:128	rule	docs/rules.md	R081 | **Q15 format:** `Q15(i16)`, value = raw / 32768, range	ground rule R7.a
+docs/milestones/M63-dab-plus.md:129	rule	docs/rules.md	R082 | **Rounding:** round half up: add ½ LSB, then arithmetic	ground rule R7.b
+docs/milestones/M63-dab-plus.md:130	rule	docs/rules.md	R083 | **Overflow:** always saturate to `[-32768, 32767]`	ground rule R7.c
+docs/milestones/M63-dab-plus.md:131	rule	docs/rules.md	R084 | **Multiply:** `sat16((a as i32 * b as i32 + (1 << 14)) >> 15)`	ground rule R7.d
+docs/milestones/M63-dab-plus.md:132	rule	docs/rules.md	R085 | **Accumulation:** reference and scalar accumulate Q30	ground rule R7.e
+docs/milestones/M63-dab-plus.md:133	rule	docs/rules.md	R086 | **f32 → Q15:** computed in **f64**: `v = (x as f64) * 32768.0`	ground rule R7.f
+docs/milestones/M63-dab-plus.md:134	rule	docs/rules.md	R087 | **Q15 → f32:** `raw as f32 / 32768.0` (exact).	ground rule R7.g
+docs/milestones/M63-dab-plus.md:135	rule	docs/rules.md	R088 | **Complex Q15:** `CQ15 { re: Q15, im: Q15 }`, `#[repr(C)]`	ground rule R7.h
+docs/milestones/M63-dab-plus.md:136	rule	docs/rules.md	R089 | **Denormals:** flush feedback state to 0.0 below 1e-30	ground rule R7.i
+docs/milestones/M63-dab-plus.md:137	rule	docs/rules.md	R090 | **Kernel classes:** *bit-exact* kernels: scalar output	ground rule R7.j
 docs/milestones/M63-dab-plus.md:139	rule	docs/rules.md	Test vectors and golden samples	ground rule R8: a section of rules.md
-docs/milestones/M63-dab-plus.md:141	rule	docs/rules.md	R091	ground rule R8.1
-docs/milestones/M63-dab-plus.md:142	rule	docs/rules.md	R092	ground rule R8.2
-docs/milestones/M63-dab-plus.md:143	rule	docs/rules.md	R093	ground rule R8.3
-docs/milestones/M63-dab-plus.md:144	rule	docs/rules.md	R094	ground rule R8.4; reworded: paths of today
-docs/milestones/M63-dab-plus.md:145	rule	docs/rules.md	R095	ground rule R8.5
-docs/milestones/M63-dab-plus.md:146	rule	docs/rules.md	R096	ground rule R8.6
-docs/milestones/M63-dab-plus.md:147	rule	docs/rules.md	R097	ground rule R8.7
+docs/milestones/M63-dab-plus.md:141	rule	docs/rules.md	R091 | Golden samples live in `tests/golden/vectors/<kernel>/<case>.json`	ground rule R8.1
+docs/milestones/M63-dab-plus.md:142	rule	docs/rules.md	R092 | Every case is deterministic: fixed seed via `numpy.random.default_rng(seed)`	ground rule R8.2
+docs/milestones/M63-dab-plus.md:143	rule	docs/rules.md	R093 | Expected values are computed in float64 (`cf64`/`f64`).	ground rule R8.3
+docs/milestones/M63-dab-plus.md:144	rule	docs/rules.md	R094 | Rust tests load cases with `sdrk_testkit::golden::load("<kernel>", "<case>")`	ground rule R8.4; reworded: paths of today
+docs/milestones/M63-dab-plus.md:145	rule	docs/rules.md	R095 | Signal metric used everywhere: `SNR_dB = 10·log10( Σ\|ref\|² / Σ\|ref − out\|² )`	ground rule R8.5
+docs/milestones/M63-dab-plus.md:146	rule	docs/rules.md	R096 | Each case (JSON + all its `.bin` arrays) stays at or	ground rule R8.6
+docs/milestones/M63-dab-plus.md:147	rule	docs/rules.md	R097 | Tests that use `sdrk-testkit` live in integration tests	ground rule R8.7
 docs/milestones/M63-dab-plus.md:149	rule	docs/rules.md	Definition of done	ground rule R9: a section of rules.md
-docs/milestones/M63-dab-plus.md:151	rule	docs/rules.md	R098	ground rule R9.a; reworded: a round, not a milestone
-docs/milestones/M63-dab-plus.md:152	rule	docs/rules.md	R099	ground rule R9.b; reworded: docs named by the issue
-docs/milestones/M63-dab-plus.md:153	rule	docs/rules.md	R100	ground rule R9.c
-docs/milestones/M63-dab-plus.md:154	rule	docs/rules.md	R101	ground rule R9.d
-docs/milestones/M63-dab-plus.md:155	rule	docs/rules.md	R102	ground rule R9.e; reworded: every judgement call as R###/K-/B- (merged with rule 40)
+docs/milestones/M63-dab-plus.md:151	rule	docs/rules.md	R098 | All commands of R048 and of the round's acceptance	ground rule R9.a; reworded: a round, not a milestone
+docs/milestones/M63-dab-plus.md:152	rule	docs/rules.md	R099 | Every new public item is documented with an example	ground rule R9.b; reworded: docs named by the issue
+docs/milestones/M63-dab-plus.md:153	rule	docs/rules.md	R100 | New kernels have: a reference, a scalar, a facade delegation	ground rule R9.c
+docs/milestones/M63-dab-plus.md:154	rule	docs/rules.md	R101 | `CHANGELOG.md` has an entry under "Unreleased" for	ground rule R9.d
+docs/milestones/M63-dab-plus.md:155	rule	docs/rules.md	R102 | Every judgement call of the round is recorded (R043).	ground rule R9.e; reworded: every judgement call as R###/K-/B- (merged with rule 40)
 docs/milestones/M63-dab-plus.md:157	issue	#I20	Scope	
 docs/milestones/M63-dab-plus.md:172	issue	#I20	Specification	
 docs/milestones/M63-dab-plus.md:174	issue	#I20	1. `ReedSolomon` and the kinds `rs_decode`/`rs_encode`	
@@ -4596,7 +4596,7 @@ docs/milestones/R1-restructure.md:413	history			round R1, done: the code holds i
 docs/milestones/R1-restructure.md:447	history			round R1, done: the code holds it
 docs/milestones/R1-restructure.md:471	kernel	docs/kernels/fft.md	K-fft-30	the scalar C32 FFT structure of step 7 (d), the same decision as D4069
 docs/milestones/R1-restructure.md:471	kernel	docs/kernels/costas.md	K-costas-24	the copy of not_finite in the scalar crate, the same decision as D4069
-docs/milestones/R1-restructure.md:471	rule	docs/rules.md	Library code gets no per-caller copies or other means that steer the inliner for a measurement	D4100, recorded in step 7 (d)
+docs/milestones/R1-restructure.md:471	rule	docs/rules.md	R110 | **No tuning of the inliner for a measurement.** Library code gets no per-caller copies or other means that steer the inliner for a measurement	D4100, recorded in step 7 (d)
 docs/milestones/R1-restructure.md:471	issue	#I6	re-checks `fft_64` at `avx2-runtime`	
 docs/milestones/R1-restructure.md:582	history			round R1, done: the code holds it
 docs/milestones/R1-restructure.md:662	history			round R1, done: the code holds it
@@ -4605,7 +4605,7 @@ docs/milestones/R1-restructure.md:735	history			round R1, done: the code holds i
 docs/milestones/R1-restructure.md:753	issue	#I6	once per block call	IR1-4; the other items of R1 are decided and done
 docs/milestones/README.md:1	history			the index of the milestone files, deleted with them
 docs/milestones/README.md:7	history			the order of the milestones; open milestones are issues #I7 to #I21
-docs/milestones/README.md:187	rule	docs/rules.md	R039	how a round works: rule 36, reworded (round spec in its issue)
+docs/milestones/README.md:187	rule	docs/rules.md	R039 | A round starts with a specification in its GitHub issue	how a round works: rule 36, reworded (round spec in its issue)
 docs/milestones/README.md:199	done	tests/golden/generate.py		the seeds stay in the case code
 docs/milestones/README.md:284	history			the list of the milestone files
 docs/milestones/RESTRUCTURE-plan.md:1	history			the plan of round R1, done
@@ -4844,7 +4844,7 @@ docs/performance.md:41	method	docs/method.md	Three questions
 docs/performance.md:51	method	docs/method.md	What is compared with what	
 docs/performance.md:66	method	docs/method.md	simulated cycles per sample	
 docs/performance.md:97	method	docs/method.md	Gates	
-docs/performance.md:119	rule	docs/rules.md	R030	the working rule: rules 27 and 28
+docs/performance.md:119	rule	docs/rules.md	R030 | **Vectorisable first.** Priority one of the form is	the working rule: rules 27 and 28
 docs/performance.md:131	method	docs/method.md	How the cycles are simulated	
 docs/performance.md:167	method	docs/method.md	Branches	
 docs/performance.md:187	method	docs/method.md	Efficiency	
@@ -4940,62 +4940,62 @@ docs/pipeline.md:528	crate	crates/sdrk-pipeline/README.md	Examples
 docs/pipeline.md:575	doc	docs/testing.md	pipeline	the tests of the pipeline
 docs/rules.md:1	rule	docs/rules.md	The rules of SDRk	the title and the preface
 docs/rules.md:10	rule	docs/rules.md	The measure	a section of rules.md
-docs/rules.md:14	rule	docs/rules.md	R001	rule 1; reworded: method link to method.md
-docs/rules.md:15	rule	docs/rules.md	R002	rule 2
-docs/rules.md:16	rule	docs/rules.md	R003	rule 3; reworded: refers to R### and issue
-docs/rules.md:17	rule	docs/rules.md	R004	rule 4
-docs/rules.md:18	rule	docs/rules.md	R005	rule 5
+docs/rules.md:14	rule	docs/rules.md	R001 | Speed is **simulated cycles per sample**: `llvm-mca`	rule 1; reworded: method link to method.md
+docs/rules.md:15	rule	docs/rules.md	R002 | Every level is judged on **both** of its core models	rule 2
+docs/rules.md:16	rule	docs/rules.md	R003 | Instructions per sample only where no core model exists	rule 3; reworded: refers to R### and issue
+docs/rules.md:17	rule	docs/rules.md	R004 | A data-dependent branch on the hot path costs `cycles + mispredictions × penalty`.	rule 4
+docs/rules.md:18	rule	docs/rules.md	R005 | Measurements of record run in CI (`nightly.yml`, `measure_only`)	rule 5
 docs/rules.md:20	rule	docs/rules.md	The opponents	a section of rules.md
-docs/rules.md:24	rule	docs/rules.md	R006	rule 6
-docs/rules.md:25	rule	docs/rules.md	R007	rule 6a
-docs/rules.md:26	rule	docs/rules.md	R008	rule 7
-docs/rules.md:27	rule	docs/rules.md	R009	rule 8
+docs/rules.md:24	rule	docs/rules.md	R006 | **Like with like.** The opponent is an established	rule 6
+docs/rules.md:25	rule	docs/rules.md	R007 | **Without a SIMD opponent, the best available one.**	rule 6a
+docs/rules.md:26	rule	docs/rules.md	R008 | **Never a status against our own code.** A `release`	rule 7
+docs/rules.md:27	rule	docs/rules.md	R009 | **Every code is judged where it really runs.** The	rule 8
 docs/rules.md:29	rule	docs/rules.md	Caps and colours	a section of rules.md
-docs/rules.md:35	rule	docs/rules.md	R010	rule 9
-docs/rules.md:36	rule	docs/rules.md	R011	rule 10
-docs/rules.md:37	rule	docs/rules.md	R012	rule 11
+docs/rules.md:35	rule	docs/rules.md	R010 | `goal` **≤ 1.00** (green). `release` **≤ 1.10**: a	rule 9
+docs/rules.md:36	rule	docs/rules.md	R011 | **Red**: above 1.10 without a valid reason. Red means	rule 10
+docs/rules.md:37	rule	docs/rules.md	R012 | **Light blue**: above 1.10 for a stated reason. The	rule 11
 docs/rules.md:39	rule	docs/rules.md	The gates	a section of rules.md
-docs/rules.md:43	rule	docs/rules.md	R013	rule 12
-docs/rules.md:44	rule	docs/rules.md	R014	rule 12a
-docs/rules.md:45	rule	docs/rules.md	R015	rule 12b
-docs/rules.md:46	rule	docs/rules.md	R016	rule 13
-docs/rules.md:47	rule	docs/rules.md	R017	rule 14
-docs/rules.md:48	rule	docs/rules.md	R018	rule 15
-docs/rules.md:49	rule	docs/rules.md	R019	rule 16; reworded: names an open issue, not an open item
-docs/rules.md:50	rule	docs/rules.md	R020	rule 17
+docs/rules.md:43	rule	docs/rules.md	R013 | **SIMD not slower than its scalar, and not the scalar.**	rule 12
+docs/rules.md:44	rule	docs/rules.md	R014 | **R013 at `avx2-runtime` too.** The build with run-time	rule 12a
+docs/rules.md:45	rule	docs/rules.md	R015 | **The run-time report.** Every entry that is more than	rule 12b
+docs/rules.md:46	rule	docs/rules.md	R016 | `avx2-runtime` (run-time detection) is judged like	rule 13
+docs/rules.md:47	rule	docs/rules.md	R017 | Every judged row above 1.10 says why, with one of	rule 14
+docs/rules.md:48	rule	docs/rules.md	R018 | Fixed point (`Q15`, `CQ15`) at `simd128` is judged	rule 15
+docs/rules.md:49	rule	docs/rules.md	R019 | A scalar kernel that `benches/vectorize.json` expects	rule 16; reworded: names an open issue, not an open item
+docs/rules.md:50	rule	docs/rules.md	R020 | The gap report: every SIMD entry above 0.80 of its	rule 17
 docs/rules.md:52	rule	docs/rules.md	Waivers and trades	a section of rules.md
-docs/rules.md:56	rule	docs/rules.md	R021	rule 18; reworded: names an open issue; accepted for good cites its K-/B- decision
-docs/rules.md:57	rule	docs/rules.md	R022	rule 19; reworded: open issue
-docs/rules.md:58	rule	docs/rules.md	R023	rule 20
-docs/rules.md:59	rule	docs/rules.md	R024	rule 21
+docs/rules.md:56	rule	docs/rules.md	R021 | **A waiver only postpones the work.** It names an open	rule 18; reworded: names an open issue; accepted for good cites its K-/B- decision
+docs/rules.md:57	rule	docs/rules.md	R022 | A plain `waiver` never keeps a `release` entry above	rule 19; reworded: open issue
+docs/rules.md:58	rule	docs/rules.md	R023 | `accuracy_trade`: a `release` entry may go up to **1.20**	rule 20
+docs/rules.md:59	rule	docs/rules.md	R024 | `contract_trade`: a `release` entry may go up to **1.20**	rule 21
 docs/rules.md:61	rule	docs/rules.md	Accuracy	a section of rules.md
-docs/rules.md:65	rule	docs/rules.md	R025	rule 22
-docs/rules.md:66	rule	docs/rules.md	R026	rule 23
-docs/rules.md:67	rule	docs/rules.md	R027	rule 24; reworded: contracts in the generic contract and docs/kernels/
-docs/rules.md:68	rule	docs/rules.md	R028	rule 25
+docs/rules.md:65	rule	docs/rules.md	R025 | **Golden first.** The f64 golden is the optimum and	rule 22
+docs/rules.md:66	rule	docs/rules.md	R026 | **Accuracy is always judged, independent of level and machine.**	rule 23
+docs/rules.md:67	rule	docs/rules.md	R027 | The contracts are fixed, the generic one (R081 to R090	rule 24; reworded: contracts in the generic contract and docs/kernels/
+docs/rules.md:68	rule	docs/rules.md	R028 | **Never loosen a test, limit, bound or guard, and never re-point a test to an old or frozen reference.**	rule 25
 docs/rules.md:70	rule	docs/rules.md	The scalar code (`<kernel>_scalar`)	a section of rules.md
-docs/rules.md:74	rule	docs/rules.md	R029	rule 26
-docs/rules.md:75	rule	docs/rules.md	R030	rule 27
-docs/rules.md:76	rule	docs/rules.md	R031	rule 28
+docs/rules.md:74	rule	docs/rules.md	R029 | **One portable form per kernel**, with no switch by	rule 26
+docs/rules.md:75	rule	docs/rules.md	R030 | **Vectorisable first.** Priority one of the form is	rule 27
+docs/rules.md:76	rule	docs/rules.md	R031 | **Weigh the trade-offs at the vectorised levels.**	rule 28
 docs/rules.md:78	rule	docs/rules.md	The SIMD paths (`<kernel>` at a level)	a section of rules.md
-docs/rules.md:82	rule	docs/rules.md	R032	rule 29
-docs/rules.md:83	rule	docs/rules.md	R033	rule 30; reworded: open issue
-docs/rules.md:84	rule	docs/rules.md	R034	rule 31
-docs/rules.md:85	rule	docs/rules.md	R035	rule 32
+docs/rules.md:82	rule	docs/rules.md	R032 | **No switch to the scalar code.** Two things are forbidden:<br>– fixing	rule 29
+docs/rules.md:83	rule	docs/rules.md	R033 | If a real SIMD form cannot beat its scalar after an	rule 30; reworded: open issue
+docs/rules.md:84	rule	docs/rules.md	R034 | Forms specific to an instruction set belong only in	rule 31
+docs/rules.md:85	rule	docs/rules.md	R035 | An explicit SIMD path that ties with its scalar (about	rule 32
 docs/rules.md:87	rule	docs/rules.md	Code	a section of rules.md
-docs/rules.md:91	rule	docs/rules.md	R036	rule 33
-docs/rules.md:92	rule	docs/rules.md	R037	rule 34
-docs/rules.md:93	rule	docs/rules.md	R038	rule 35
+docs/rules.md:91	rule	docs/rules.md	R036 | **Normal code over `asm!`**: plain Rust, intrinsics	rule 33
+docs/rules.md:92	rule	docs/rules.md	R037 | No special cases by input class or entry name.	rule 34
+docs/rules.md:93	rule	docs/rules.md	R038 | **No backward compatibility before 1.0.0.** Renames	rule 35
 docs/rules.md:95	rule	docs/rules.md	Process	a section of rules.md
-docs/rules.md:99	rule	docs/rules.md	R039	rule 36; reworded: round spec in its GitHub issue, rounds named by topic
-docs/rules.md:100	rule	docs/rules.md	R040	rule 37
-docs/rules.md:101	rule	docs/rules.md	R041	rule 38
-docs/rules.md:102	rule	docs/rules.md	R042	rule 39
-docs/rules.md:103	rule	docs/rules.md	R043	rule 40; reworded: R###/K-/B-, no decision log, no D number
+docs/rules.md:99	rule	docs/rules.md	R039 | A round starts with a specification in its GitHub issue	rule 36; reworded: round spec in its GitHub issue, rounds named by topic
+docs/rules.md:100	rule	docs/rules.md	R040 | An **independent review** of every pull request before	rule 37
+docs/rules.md:101	rule	docs/rules.md	R041 | Only the maintainer merges, and only by **rebase**	rule 38
+docs/rules.md:102	rule	docs/rules.md	R042 | Nothing is deleted without the maintainer's explicit	rule 39
+docs/rules.md:103	rule	docs/rules.md	R043 | Bookkeeping:<br>– every judgement call becomes a rule	rule 40; reworded: R###/K-/B-, no decision log, no D number
 docs/rules.md:105	rule	docs/rules.md	Form	a section of rules.md
-docs/rules.md:109	rule	docs/rules.md	R044	rule 41
-docs/rules.md:110	rule	docs/rules.md	R045	rule 42
-docs/rules.md:111	rule	docs/rules.md	R046	rule 43
+docs/rules.md:109	rule	docs/rules.md	R044 | Everything in the repository is in English: code, comments	rule 41
+docs/rules.md:110	rule	docs/rules.md	R045 | Commits and pull requests name no tool or assistant	rule 42
+docs/rules.md:111	rule	docs/rules.md	R046 | A kernel is always named with its variant: `<kernel>_scalar`	rule 43
 docs/signal-analysis-notes.md:1	history			the record of one analysis; its to-dos are #I13 and the archive
 docs/signal-analysis-notes.md:6	history			the record of one analysis; its to-dos are #I13 and the archive
 docs/signal-analysis-notes.md:15	history			the record of one analysis; its to-dos are #I13 and the archive

@@ -53,7 +53,7 @@ const M40_1_SEED: u64 = 564;
 
 const H: f32 = core::f32::consts::FRAC_1_SQRT_2;
 /// `sqrt 2` in `f32`: the factor of the 4-QAM grid units of the QPSK soft bits (D1515).
-const R2: f32 = core::f32::consts::SQRT_2;
+const SQRT2: f32 = core::f32::consts::SQRT_2;
 
 /// Random soft bits `+-1` (stream `stream` of the seed).
 fn soft_bits(n: usize, stream: u64) -> Vec<f32> {
@@ -290,7 +290,7 @@ fn soft_of(cfg: &PskDemodConfig, y: Vec<C32>) -> Vec<f32> {
             (8, _) => bits.extend_from_slice(&psk8_reference(1.0, s)),
             (4, PskVariant::Pi4) => bits.extend_from_slice(&[-s.im, -s.re]),
             // The 4-QAM grid units of `symbol_demap` `qpsk` (M44.2, D1515).
-            (4, _) => bits.extend_from_slice(&[s.re * R2, s.im * R2]),
+            (4, _) => bits.extend_from_slice(&[s.re * SQRT2, s.im * SQRT2]),
             _ => bits.push(s.re),
         }
     }

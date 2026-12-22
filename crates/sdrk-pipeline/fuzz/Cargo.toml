@@ -7,7 +7,7 @@ publish = false
 [package.metadata]
 cargo-fuzz = true
 
-# The layer of the crate (R2); `cargo xtask check layers` reads it.
+# The layer of the crate (R052); `cargo xtask check layers` reads it.
 [package.metadata.sdrk]
 layer = "app"
 

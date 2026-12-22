@@ -630,7 +630,7 @@ def ssb_demod_lsb_cq15(rng):
 @case(kernel="blocks", name="ssb_demod_usb_cq15_dec4_loud", seed=451)
 def ssb_demod_usb_cq15_dec4_loud(rng):
     # The wanted tone has amplitude 1.2: the quantizer clips the input, the filter overshoots and both the
-    # decimating filter and the second rotation saturate (rule R7).
+    # decimating filter and the second rotation saturate (R083).
     return ssb_demod_cq15_case(
         ssb_signal(rng, +1, wanted_amplitude=1.2),
         +1,

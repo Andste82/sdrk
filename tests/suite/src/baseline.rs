@@ -19,7 +19,7 @@
 //! line per case at the level `all`, against which every level is checked (the kernels of
 //! M44.2 in `tests/baseline/m44_2/`).
 //!
-//! These files are not golden vectors (those come from the Python generator only, R8): they are
+//! These files are not golden vectors (those come from the Python generator only, R091): they are
 //! the outputs of this repository's own code at one commit, written by the tests themselves in
 //! record mode. With the environment variable `SDRK_BASELINE_RECORD` set to a directory,
 //! [`Baseline::check`] and [`Baseline::check_vector`] do not compare; they append the line of

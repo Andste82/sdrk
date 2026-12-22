@@ -116,7 +116,7 @@ pub struct CostasGains {
     /// Integral gain `((4 theta^2) / d) / (2 pi)`, rounded to `f32`.
     pub ki: f32,
     /// The limit of the frequency integrator in cycles per symbol, `max_offset` as `f32`,
-    /// 0 when that is below 1e-30 (flushed, R6.3).
+    /// 0 when that is below 1e-30 (flushed, R077).
     pub max_offset: f32,
 }
 
@@ -210,7 +210,7 @@ impl CostasState {
             max_offset,
             kp,
             ki,
-            // Flushed (R6.3): a limit below 1e-30 would keep the integrator subnormal.
+            // Flushed (R077): a limit below 1e-30 would keep the integrator subnormal.
             max: flush_denormal(max_offset as f32),
             phase: 0,
             freq: 0.0,

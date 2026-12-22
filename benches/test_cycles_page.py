@@ -376,7 +376,7 @@ class PageTest(unittest.TestCase):
     def test_check_b_shows_and_checks_the_opponent_of_the_scalar_entry(self):
         # D3720: `dot_cq15` compares with our scalar, `dot_cq15_scalar` with CMSIS-DSP: the row of
         # the SIMD entry shows CMSIS-DSP's cycles and SNR of the `_scalar` record, judged, and its
-        # ratio's tooltip keeps the comparison with our own scalar (rule 12).
+        # ratio's tooltip keeps the comparison with our own scalar (R013).
         cycles, wasm, limits = fixture()
         cycles["levels"]["avx2"]["entries"].update({
             "dot_cq15": record(0.5, 1.0, "sdrk scalar", snr=(82.0, 82.0), kind="own_scalar"),

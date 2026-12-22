@@ -76,7 +76,7 @@ fn every_biquad_entry_has_its_status_at_every_level() {
         }
         // avx2-runtime is judged against the library of `avx2` as every level (D2764): the SIMD
         // entries have the status of `avx2`; the scalar entries are measured there as the scalar
-        // side of D321 (rule 12a, D3650) and are information, as at every SIMD level (D3409).
+        // side of D321 (R014, D3650) and are information, as at every SIMD level (D3409).
         if SIMD.contains(&kernel) {
             assert_eq!(
                 limits[kernel]["avx2-runtime"]["status"].as_str(),

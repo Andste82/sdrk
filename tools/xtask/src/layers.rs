@@ -1,6 +1,6 @@
 //! Layer model of the workspace and the architecture checks built on it.
 //!
-//! The layer of a crate is the `layer` key of `[package.metadata.sdrk]` in its manifest (R2);
+//! The layer of a crate is the `layer` key of `[package.metadata.sdrk]` in its manifest (R052);
 //! the folder of the crate decides nothing.
 
 use std::collections::BTreeMap;
@@ -181,9 +181,9 @@ impl Layer {
     /// of [`Layer::allowed`]).
     ///
     /// `proto` uses the device crate only, and only `blocks`, `pipeline`, `testkit`, `facade`,
-    /// `suite` and `app` use it; `io-impl` uses the device crate only (R2). Only `kernels`,
+    /// `suite` and `app` use it; `io-impl` uses the device crate only (R052). Only `kernels`,
     /// `facade`, `suite` and `app` use `kernels-simd`: `blocks` and `pipeline` reach every
-    /// kernel through `sdrk-kernels` (R2: only the choice of path knows the backends).
+    /// kernel through `sdrk-kernels` (R054).
     #[must_use]
     pub fn may_depend_on(self, to: Layer) -> bool {
         self.allowed().contains(&to)
@@ -749,7 +749,7 @@ mod tests {
         }
         assert!(Layer::App.may_depend_on(Layer::Suite));
         // `proto` (M37): depends on the device crate only; blocks, pipeline, testkit and the
-        // top layer may use it, nothing below the blocks and not `sdrk-io-files` (R2).
+        // top layer may use it, nothing below the blocks and not `sdrk-io-files` (R055).
         assert!(Layer::Proto.may_depend_on(Layer::Io));
         for lower in [
             Layer::Core,

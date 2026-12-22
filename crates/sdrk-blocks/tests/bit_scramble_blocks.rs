@@ -18,7 +18,7 @@
 //!   the same rotation of the plain symbols, after the register has filled.
 //! - Construction (review of M44.2, D1536): both blocks build in an arena of exactly
 //!   `storage_bytes` for every polynomial and constellation (and fail with one byte less), and
-//!   the public types are `Send` and `Sync` (R4.6).
+//!   the public types are `Send` and `Sync` (R069).
 //! - The model: the output equals a one-bit-at-a-time model of the register (soft bits: the sign
 //!   flips where the parity of the register is 1), including 0 and NaN inputs (seed 838). The
 //!   golden cases of the Python model are `blocks/bit_scramble_*` (seeds 880 and 881,

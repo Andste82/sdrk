@@ -45,7 +45,7 @@ fn cfg() -> HalfbandDecimateConfig {
     HalfbandDecimateConfig::default()
 }
 
-/// Identical bits (R6.2: the same backend gives the same bits for any split of the input).
+/// Identical bits (R076: the same backend gives the same bits for any split of the input).
 fn same_bits<T: bytemuck::Pod>(a: &[T], b: &[T]) -> bool {
     bytemuck::cast_slice::<T, u8>(a) == bytemuck::cast_slice::<T, u8>(b)
 }

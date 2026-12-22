@@ -45,7 +45,7 @@ macro_rules! am {
     }};
 }
 
-/// `C32` at SSE2 and SSE4.2 (O9, D3645): four samples per vector in the layout of the
+/// `C32` at SSE2 and SSE4.2 (K-am_mod-8): four samples per vector in the layout of the
 /// input ([`am!`]), the pairs `(re, 0)` by `unpcklps` / `unpckhps` with zero, in groups of
 /// four vectors per iteration of the loop. The input of the NaN mask is a second load of
 /// the same values, through a view of the input that the compiler cannot relate to it
@@ -138,7 +138,7 @@ macro_rules! pairs8 {
 }
 
 fearless_simd::kernel!(
-    /// `C32` at AVX2 (O9, D3645): the operations of [`am!`] on eight samples, the pairs by
+    /// `C32` at AVX2 (K-am_mod-8): the operations of [`am!`] on eight samples, the pairs by
     /// [`pairs8!`], in groups of four vectors per iteration of the loop.
     pub(crate) fn am_c32_avx2(
         t: Avx2,
@@ -174,7 +174,7 @@ fearless_simd::kernel!(
 );
 
 fearless_simd::kernel!(
-    /// `C32` at AVX-512 (O9, D3645), sixteen samples per vector: the clamp in one
+    /// `C32` at AVX-512 (K-am_mod-8), sixteen samples per vector: the clamp in one
     /// `vrangeps` (imm 2: the smaller magnitude of `x` and 1 with the sign of `x`, which is
     /// `x` for `|x| <= 1` and `±1` beyond, the clamp of the scalar on every value that is
     /// not NaN), NaN masked by the zero mask of `cmpordps` on the product `depth x'`
@@ -224,7 +224,7 @@ fearless_simd::kernel!(
 );
 
 fearless_simd::kernel!(
-    /// [`sse4_2`] with `pmulhrsw` in SSE2 instructions ([`mulhrs_sse2!`], decision D3008).
+    /// [`sse4_2`] with `pmulhrsw` in SSE2 instructions ([`mulhrs_sse2!`]).
     pub(crate) fn sse2(t: Sse2, c: i16, m: i16, input: &[i16], out: &mut [[i16; 2]]) -> usize {
         let (cv, mv, zero) = (_mm_set1_epi16(c), _mm_set1_epi16(m), _mm_setzero_si128());
         blocks!(input, out, 8, |i, o| {

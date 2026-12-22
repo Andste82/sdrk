@@ -233,8 +233,7 @@ fn matrix_c32(i: C32) -> C32 {
 impl StereoMatrix<C32> for Scalar {
     fn stereo_matrix(&self, input: &[C32], output: &mut [C32]) -> Result<()> {
         check_len(input.len(), output.len())?;
-        // The plain loop on every target (O6b; x86-64 below AVX-512 took shuffle intrinsics,
-        // D2952, D3005).
+        // The plain loop on every target (R029).
         for (o, i) in output.iter_mut().zip(input) {
             *o = matrix_c32(*i);
         }
@@ -243,11 +242,11 @@ impl StereoMatrix<C32> for Scalar {
 }
 
 /// `sat16(s + 2 d)` and `sat16(s - 2 d)` of one pair: the exact `i32` sums clamped to the
-/// `i16` range (O6c, D3457).
+/// `i16` range (K-stereo_matrix-6).
 ///
-/// Before O6c the scalar took the saturating chains `(s + d) + d` and `(s - d) - d`, which
-/// equal the clamp (the test below and the exhaustive sweep of the backend tests) and map to one
-/// saturating instruction per step in vector code (D145); without vectorisation each step is an
+/// The saturating chains `(s + d) + d` and `(s - d) - d` equal the clamp (the test below and the
+/// exhaustive sweep of the backend tests) and map to one saturating instruction per step in
+/// vector code (K-stereo_matrix-2); without vectorisation each step is an
 /// addition and two compares and selects on AArch64 (12.0 cycles per sample on `cortex-a72`
 /// against 7.5 for the clamp of the sum). The clamp of an `i32` sum to `i16` is the saturating
 /// narrowing of the vector instruction sets (`sqxtn`, `packssdw`, `i16x8.narrow_i32x4_s`).
@@ -262,13 +261,13 @@ fn matrix_pair_q15(s: i16, d: i16) -> (i16, i16) {
 
 /// Samples per step of the `CQ15` matrix ([`block::map`]).
 const MATRIX_Q15_BLOCK: usize = 4;
-/// Lanes of the `CQ15` matrix: runs of 32 samples, which the loop vectorizer takes (O6d, D3483).
+/// Lanes of the `CQ15` matrix: runs of 32 samples, which the loop vectorizer takes.
 const MATRIX_Q15_LANES: usize = super::block::LANES_32;
 
 impl StereoMatrix<CQ15> for Scalar {
-    /// Four samples per step (D3472): the proxy took 5.9 cycles per sample against 7.5 for one
-    /// sample per step of the loop; in runs of 32 lanes since O6d (D3483), which the loop
-    /// vectorizer takes (the facade has its own `simd128` path since D3477).
+    /// Four samples per step (K-stereo_matrix-6): the proxy took 5.9 cycles per sample against
+    /// 7.5 for one sample per step of the loop; in runs of 32 lanes, which the loop vectorizer
+    /// takes (the facade has its own `simd128` path, K-stereo_matrix-7).
     fn stereo_matrix(&self, input: &[CQ15], output: &mut [CQ15]) -> Result<()> {
         check_len(input.len(), output.len())?;
         block::map::<_, _, MATRIX_Q15_BLOCK, MATRIX_Q15_LANES>(input, output, |i: CQ15| {
@@ -288,9 +287,8 @@ impl StereoMatrix<CQ15> for Scalar {
 /// 14.80 / 10.79 against 17.18 / 20.08 with one sample per pass (`cortex-a72` / `cortex-a76`),
 /// `sse2` 8.30 / 7.55 against 12.73 / 13.41 (`skylake` / `znver2`). With AVX2 the pass of four
 /// was slower (6.41 / 5.92 against 4.48 / 5.88 on `znver3` / `alderlake`) and on wasm32 it took
-/// more instructions (46.30 against 45.79 per sample), so before O6b x86-64 with AVX2, wasm32
-/// and the embedded targets kept one sample per pass. Every sample has the bits
-/// of the contract at its own phase. Four on every target since O6b.
+/// more instructions (46.30 against 45.79 per sample). Every sample has the bits of the
+/// contract at its own phase. Four on every target (R029).
 const ENC_GROUP: usize = 4;
 
 /// One multiplex sample of `stereo_encode` at the pilot phase `phase`; `None` never happens

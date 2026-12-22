@@ -101,9 +101,9 @@
   },
   "ddc C32": {
     "expect": "vectorise",
-    "open": {
-      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "simd128": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
+    "decided": {
+      "avx2": "K-fir-10 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "K-fir-10 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "ddc CQ15": {
@@ -157,10 +157,10 @@
   },
   "duc C32": {
     "expect": "vectorise",
-    "open": {
-      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "neon": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "simd128": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
+    "decided": {
+      "avx2": "K-fir-10 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "neon": "K-fir-10 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "K-fir-10 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "duc CQ15": {
@@ -374,26 +374,26 @@
   },
   "quad_demod C32": {
     "expect": "vectorise",
-    "open": {
-      "avx2": "open item IO16-1 (SLP trees only: the call of `libm::atan2f` and its branches)",
-      "neon": "open item IO16-1 (no vector loop: the call of `libm::atan2f` and its branches)",
-      "simd128": "open item IO16-1 (no vector loop: the call of `libm::atan2f` and its branches)"
+    "decided": {
+      "avx2": "K-quad_demod-4 (SLP trees only: the call of `libm::atan2f` and its branches)",
+      "neon": "K-quad_demod-4 (no vector loop: the call of `libm::atan2f` and its branches)",
+      "simd128": "K-quad_demod-4 (no vector loop: the call of `libm::atan2f` and its branches)"
     }
   },
   "quad_demod CQ15": {
     "expect": "vectorise",
-    "open": {
-      "avx2": "open item IO16-1 (no vector loop: the call of `libm::atan2` and the branch of the zero product)",
-      "neon": "open item IO16-1 (no vector loop: the call of `libm::atan2` and the branch of the zero product)",
-      "simd128": "open item IO16-1 (no vector loop: the call of `libm::atan2` and the branch of the zero product)"
+    "decided": {
+      "avx2": "K-quad_demod-4 (no vector loop: the call of `libm::atan2` and the branch of the zero product)",
+      "neon": "K-quad_demod-4 (no vector loop: the call of `libm::atan2` and the branch of the zero product)",
+      "simd128": "K-quad_demod-4 (no vector loop: the call of `libm::atan2` and the branch of the zero product)"
     }
   },
   "rds_shape": {
     "expect": "vectorise",
-    "open": {
-      "avx2": "open item IO16-1 (SLP trees only: a call and control flow in the loop)",
-      "neon": "open item IO16-1 (no vector loop: a call and control flow in the loop)",
-      "simd128": "open item IO16-1 (SLP trees only: a call and control flow in the loop)"
+    "decided": {
+      "avx2": "K-rds_shape-7 (SLP trees only: a call and control flow in the loop)",
+      "neon": "K-rds_shape-7 (no vector loop: a call and control flow in the loop)",
+      "simd128": "K-rds_shape-7 (SLP trees only: a call and control flow in the loop)"
     }
   },
   "real_to_complex C32": {
@@ -469,14 +469,14 @@
   },
   "stereo_encode": {
     "expect": "vectorise",
-    "open": {
-      "neon": "open item IO16-1 (SLP trees only: the cost model (a pair of the sine table per lane))"
+    "decided": {
+      "neon": "K-stereo_encode-7 (SLP trees only: the cost model (a pair of the sine table per lane))"
     }
   },
   "stereo_encode_rds": {
     "expect": "vectorise",
-    "open": {
-      "neon": "open item IO16-1 (SLP trees only: the cost model (a pair of the sine table per lane))"
+    "decided": {
+      "neon": "K-stereo_encode-7 (SLP trees only: the cost model (a pair of the sine table per lane))"
     }
   },
   "stereo_matrix C32": {

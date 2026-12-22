@@ -1,7 +1,7 @@
-//! Tests of the M36 kernels of `sdrk-core`: `preemph_limit_stereo` and `stereo_encode`. The
-//! construction rules, timing, the stereo limiter against the mono kernel of M25 (bit for bit
+//! Tests of the stereo transmit kernels of `sdrk-core`: `preemph_limit_stereo` and `stereo_encode`. The
+//! construction rules, timing, the stereo limiter against the mono kernel (bit for bit
 //! with equal channels), the linked gain, non-finite input, the limit at 20 times full scale,
-//! the encoder against the composition of the M30 kernels `oscillate`, `mul_real` and
+//! the encoder against the composition of the kernels `oscillate`, `mul_real` and
 //! `add_real` (bit for bit), the pilot switched off, block-size invariance and the
 //! thread-safety of the public types. The comparison of `Scalar` with `Reference` runs only
 //! with the feature `reference`.
@@ -176,7 +176,7 @@ fn stereo_limiter_timing_accessors_and_lengths() {
     assert_eq!(s, before);
 }
 
-/// With `re == im` each channel of the output is the mono kernel of M25 bit for bit, over
+/// With `re == im` each channel of the output is the mono kernel bit for bit, over
 /// pre-emphasis designs, limits, hold and release times, loud passages and non-finite input.
 #[test]
 fn equal_channels_give_the_mono_kernel() {
@@ -360,7 +360,7 @@ fn stereo_encoder_construction_rules() {
     assert_eq!((s.phase(), s.pilot()), (0, 0.2));
 }
 
-/// The encoder equals the composition of the M30 kernels bit for bit: `oscillate` with the
+/// The encoder equals the composition of the kernels bit for bit: `oscillate` with the
 /// harmonics 1 and 2 (imaginary parts), then `mul_real` and `add_real` in the order of the
 /// contract.
 #[test]

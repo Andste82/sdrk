@@ -1,4 +1,4 @@
-//! `rds_shape` against the scalar (O9, IDOC-3): bit-exact output, the same calls of the bit
+//! `rds_shape` against the scalar (K-rds_shape-6): bit-exact output, the same calls of the bit
 //! callback in the same order (the callback records the number of output samples the shaper
 //! had asked for when it was called, per call of the kernel), and the same state after every
 //! call, at the lowest rate, the rates of the blocks and odd rates, for whole calls, for split

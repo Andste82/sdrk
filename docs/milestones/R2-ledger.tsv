@@ -1495,7 +1495,7 @@ docs/decisions-log.md:731	code	benches/refs/liquid-channelizer.c:1	GNU Radio's `
 docs/decisions-log.md:732	kernel	docs/kernels/channelize.md	K-channelize-6	
 docs/decisions-log.md:733	crate	crates/sdrk-pipeline/README.md	BlockFactory::check	
 docs/decisions-log.md:734	done	crates/sdrk-blocks/src/describe.rs	PortType	
-docs/decisions-log.md:735	done	crates/sdrk-pipeline/src/lib.rs	lanes_test	
+docs/decisions-log.md:735	done	crates/sdrk-pipeline/src/lanes_test.rs	lane_spread	the test module of spec test 6 with its two test kinds; it was the module declaration in lib.rs
 docs/decisions-log.md:736	done	crates/sdrk-pipeline/src/kinds.rs	"channelize"	
 docs/decisions-log.md:737	block	docs/blocks/channelize.md	B-channelize-1	
 docs/decisions-log.md:738	done	tools/xtask/src/bench.rs	proto("channelize_block", Family::Own)	

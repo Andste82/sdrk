@@ -1,4 +1,4 @@
-//! The reference of the fast convolution `xcorr_fft` (M50 §5): liquid-dsp 1.8.3's FFT-based FIR
+//! The reference of the fast convolution `xcorr_fft`: liquid-dsp 1.8.3's FFT-based FIR
 //! filter `fftfilt_cccf` (MIT, cfg `has_liquidhb`, `benches/refs/liquid-fftfilt.c`), overlap-add
 //! with a transform of `2 n` points per block of `n` samples, complex taps, in two builds of the
 //! halfband library of the level:

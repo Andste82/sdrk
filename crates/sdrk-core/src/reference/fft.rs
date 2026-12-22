@@ -42,10 +42,10 @@ fn dft_bin<T: ComplexSample>(input: &[T], k: usize, inverse: bool) -> Complex64 
 
 impl Reference {
     /// Out-of-place DFT of `input` into `output` with the conventions of the FFT kernel
-    /// (`docs/kernels.md`): `C32` forward is unnormalised (exponent 0), `C32` inverse is divided by
-    /// `N`, `CQ15` is divided by `N` in both directions (the exponent is `log2 N`, also for
-    /// `BlockFloat`, which the one exponent rule allows). The lengths must be equal and a power of
-    /// two from 16 to 65536.
+    /// (`docs/kernels/fft.md`): `C32` forward is unnormalised (exponent 0), `C32` inverse is
+    /// divided by `N`, `CQ15` is divided by `N` in both directions (the exponent is `log2 N`, also
+    /// for `BlockFloat`, which the one exponent rule allows). The lengths must be equal and a power
+    /// of two from 16 to 65536.
     ///
     /// ```
     /// use sdrk_core::kernels::fft::{Direction, Scaling};

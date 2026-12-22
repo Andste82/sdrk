@@ -1,4 +1,4 @@
-//! Tests of the M23 kernels of `sdrk-core`: `halfband_decimate`, `halfband_decimate_real` and
+//! Tests of the kernels of `sdrk-core`: `halfband_decimate`, `halfband_decimate_real` and
 //! `real_to_complex`: construction rules, timing, hand-computed values, equality with
 //! `fir_decimate` with factor 2, the definition of `real_to_complex`, the phase across calls,
 //! the saturating negation, the output-space rules of `Progress`, the extremes and thread safety.

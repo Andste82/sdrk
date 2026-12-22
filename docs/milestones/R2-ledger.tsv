@@ -85,7 +85,7 @@ docs/backends.md:29	kernel	docs/kernels/equalize.md	Qam::decide	the backend form
 docs/backends.md:29	kernel	docs/kernels/qam_soft_bits.md	the operations of the scalar on whole vectors	the backend form; line 72
 docs/backends.md:29	kernel	docs/kernels/channelize.md	the driver of the scalar	the backend form; line 73
 docs/backends.md:29	kernel	docs/kernels/xcorr_fft.md	fft::forward_at	the backend form; line 74
-docs/backends.md:29	kernel	docs/kernels/scale.md	one multiplication per component in generic code	the backend form; lines 75, 76
+docs/backends.md:29	kernel	docs/kernels/scale.md	One multiplication per component in blocks of eight vectors	the backend form; lines 75, 76
 docs/backends.md:29	kernel	docs/kernels/agc.md	the gain is a per-sample recursion	the backend form; line 77
 docs/backends.md:29	kernel	docs/kernels/biquad.md	[s1.re, s1.im, s2.re, s2.im]	the backend form; lines 78, 79, 80, 81
 docs/backends.md:29	kernel	docs/kernels/quad_demod.md	im = fnma(xr, pi, xi pr)	the backend form; lines 82, 83
@@ -1153,6 +1153,7 @@ docs/decisions-log.md:408	kernel	docs/kernels/interleave.md	K-interleave-2
 docs/decisions-log.md:409	kernel	docs/kernels/mul.md	K-mul-4	
 docs/decisions-log.md:410	done	tools/xtask/src/bench.rs	spec("interleave_cq15_scalar", Family::ScalarVsVolkGeneric)	the gate confirmed by the maintainer
 docs/decisions-log.md:411	kernel	docs/kernels/mul.md	K-mul-7	
+docs/decisions-log.md:411	kernel	docs/kernels/add.md	`add_real` `Q15` has a dispatched function of its own	the dispatched function of add_real Q15
 docs/decisions-log.md:412	kernel	docs/kernels/convert.md	K-convert-7	
 docs/decisions-log.md:413	kernel	docs/kernels/mag_sq.md	K-mag_sq-3	
 docs/decisions-log.md:414	kernel	docs/kernels/convert.md	K-convert-8	
@@ -2027,6 +2028,9 @@ docs/decisions-log.md:1201	kernel	docs/kernels/rotate.md	Scalar `C32`: the oscil
 docs/decisions-log.md:1201	kernel	docs/kernels/stereo_encode.md	K-stereo_encode-4	D3006: stereo_encode and stereo_encode_rds take their sines from the same oscillator
 docs/decisions-log.md:1202	kernel	docs/kernels/fir.md	K-fir-6	
 docs/decisions-log.md:1203	crate	crates/sdrk-kernels-simd/README.md	sse2	
+docs/decisions-log.md:1203	kernel	docs/kernels/scale.md	SSE2 computes the result of `pmulhrsw` in six SSE2 instructions with the same bits	the SSE2 path of scale CQ15
+docs/decisions-log.md:1203	kernel	docs/kernels/mul.md	SSE2 swaps the halves of the pairs with `pshuflw` / `pshufhw` instead of `pshufb`	the SSE2 path of mul CQ15
+docs/decisions-log.md:1203	kernel	docs/kernels/mul.md	SSE2 computes `q15_mul` in six SSE2 instructions with saturating additions	the SSE2 path of mul_real Q15
 docs/decisions-log.md:1204	doc	docs/testing.md	count_m4_qemu	
 docs/decisions-log.md:1205	crate	crates/sdrk-kernels-simd/README.md	sdrk-core	
 docs/decisions-log.md:1206	kernel	docs/kernels/convert_out.md	K-convert_out-5	
@@ -2180,6 +2184,7 @@ docs/decisions-log.md:1335	kernel	docs/kernels/biquad.md	K-biquad-11	D3533: the 
 docs/decisions-log.md:1335	kernel	docs/kernels/biquad.md	Forms tried	D3533: the 64-bit extmul and the shuffles of the outputs
 docs/decisions-log.md:1336	kernel	docs/kernels/biquad.md	K-biquad-12	
 docs/decisions-log.md:1337	kernel	docs/kernels/convert.md	K-convert-8	
+docs/decisions-log.md:1337	kernel	docs/kernels/convert.md	`U8` and `I16` store 16 outputs with one `st1` of four registers	the NEON st1 stores to C32 and f32
 docs/decisions-log.md:1338	kernel	docs/kernels/mag_sq.md	Forms tried	D3536 form tried
 docs/decisions-log.md:1339	kernel	docs/kernels/qam_soft_bits.md	K-qam_soft_bits-11	
 docs/decisions-log.md:1340	history			a measurement of its day; benches/results hold the state

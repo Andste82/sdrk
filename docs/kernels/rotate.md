@@ -2,7 +2,7 @@
 
 ## Contract
 
-- `Rotate<T>::rotate(&mut Nco, input, output)` multiplies by `exp(j 2 pi phase_n / 2^32)`, the phase model of `Nco`. The tables come from `crates/sdrk-core/build.rs`: `COS_F32[k] = cos(2 pi k / 4096)` as `f32` and `COS_Q15[k]` the same `f64` value rounded by the Q15 rule, `k = 0..=4096`; the sine is the cosine at `phase - 2^30`.
+- `Rotate<T>::rotate(&mut Nco, input, output)` multiplies by `exp(j 2 pi phase_n / 2^32)`, the phase model of `Nco`; `C32` and `CQ15` are tolerance kernels against the `f64` golden. The tables: `COS_F32[k] = cos(2 pi k / 4096)` as `f32` and `COS_Q15[k]` the same `f64` value rounded by the Q15 rule, `k = 0..=4096`; the sine is the cosine at `phase - 2^30`.
 - Scalar `C32`: the oscillator of `oscillate` `C32` (K-oscillate-2), `i = phase >> 20`, `C = COS_F32[i]`, `S = COS_F32[(i + 3072) mod 4096]`, `d = (phase & 0xFFFFF) * PHASE_UNIT_F32` (`2 pi / 2^32` rounded to `f32`), `h = d * 0.5`, `c = C - d (S + C h)`, `s = S + d (C - S h)` in `f32` without FMA, the result `(re c - im s, re s + im c)`. The linear interpolation `c = a + (b - a) * f` of the table, `f = (phase & 0xFFFFF) / 2^20`, is the rule of `fm_mod`, `stereo_pll`, `costas` and `equalize`.
 - Scalar `CQ15`: `f15 = (phase >> 5) & 0x7FFF`, `c = sat16(a + round_shift((b - a) * f15, 15))`, then `cq15_mul`.
 - `Reference`: `theta = 2 pi phase / 2^32` in `f64`, `libm::cos` / `sin`, the `f64` complex product, rounded once.
@@ -21,6 +21,6 @@
 ## Forms tried
 
 - Scalar `CQ15`: a branch-free clamp at `sse2`, slower.
-- Scalar `CQ15` with the table lookups of a run of 16 lanes first, then the arithmetic in a loop of its own (CI run 50011932517): vectorises at `neon`, a trade above 1 % in both directions, rejected by the maintainer.
+- Scalar `CQ15` with the table lookups of a run of 16 lanes first, then the arithmetic in a loop of its own (CI run 50011932517): vectorises at `neon`, a trade with losses beyond R031, rejected by the maintainer.
 - SIMD `C32` with per-lane table loads and linear interpolation: more instructions than the polynomials.
 - SIMD `CQ15` at AVX-512 without gathers: slower on `znver4`.

@@ -1,7 +1,7 @@
 //! `dot_complex` `C32` and `equalize` (M43).
 //!
 //! `dot_complex` is bit-exact: the vector lanes are the eight partial sums of the contract
-//! (`docs/kernels.md`), each fed in the order of the scalar, and the final tree is the one of
+//! (K-dot_complex-2), each fed in the order of the scalar, and the final tree is the one of
 //! the contract. A block of eight samples (sixteen floats of `x` and of `w`) is split into its
 //! real and imaginary parts, the products are formed per lane in the order of the contract
 //! (`x.re w.re - x.im w.im`, `x.re w.im + x.im w.re`, no fused multiply-add) and added to the

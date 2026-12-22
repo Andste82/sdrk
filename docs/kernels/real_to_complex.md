@@ -4,7 +4,7 @@ The halfband filter, its state API and the evaluation of the sums are those of `
 
 ## Contract
 
-- `real_to_complex` shifts by fs/4 and decimates by 2 in one kernel. With `n` counted from construction or `reset`, `u[n] = x[n] (-j)^n`: `(x, 0)`, `(0, -x)`, `(-x, 0)`, `(0, x)` for `n mod 4 = 0, 1, 2, 3`; the output is `halfband_decimate(u)` with the same taps. For `Q15` the negation saturates, `-(-32768) = 32767`.
+- `real_to_complex` shifts by fs/4 and decimates by 2 in one kernel. With `n` counted from construction or `reset`, `u[n] = x[n] (-j)^n`: `(x, 0)`, `(0, -x)`, `(-x, 0)`, `(0, x)` for `n mod 4 = 0, 1, 2, 3`; the output is `halfband_decimate(u)` with the same taps. For `Q15` the negation saturates, `-(-32768) = 32767`. `C32` is a tolerance kernel against the `f64` reference, `CQ15` bit-exact.
 - Frequency mapping: a real input component at `f` (0 to fs/2) appears in the complex output (rate fs/2) at `f - fs/4`; the mirror at `-f` lands in the stop band and is removed.
 - The state keeps `n mod 4` (`n_mod_4()`, `countdown() = n mod 4 & 1`) across calls whatever their sizes and restarts at 0 at `reset`. Every output has an even `n`, so the even-offset taps see only real parts and the centre tap only an imaginary part: the scalar sums the real part over the even taps and the imaginary part over the centre tap alone, equal to the definition on the complex `u` (`C32` bit for bit, the zero components of `u` being exact zeros; `CQ15` exact).
 

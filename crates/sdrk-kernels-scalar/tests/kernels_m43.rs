@@ -1,4 +1,4 @@
-//! Tests of the M43 kernels of `sdrk-core`: `dot_complex` (the order of its contract, the
+//! Tests of the kernels of `sdrk-core`: `dot_complex` (the order of its contract, the
 //! accuracy against an f64 sum, the extremes) and `equalize` (construction rules, timing, the
 //! length check, a clean QPSK signal through an identity channel, CMA convergence on a two-tap
 //! channel, decision-directed convergence, the phase tracker, the decision feedback, the mode
@@ -29,7 +29,7 @@ use sdrk_kernels_scalar::Scalar;
 const SEED_DOT: u64 = 596;
 /// The seed of the `equalize` unit tests.
 const SEED_EQ: u64 = 597;
-/// The seed of the chunk plans (test 6 of M43).
+/// The seed of the chunk plans (the block-size invariance test).
 const SEED_PLANS: u64 = 595;
 
 /// Deterministic generator (xorshift64*), uniform in [-1, 1).

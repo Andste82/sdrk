@@ -1,6 +1,6 @@
-//! Tests of the M22 items of `sdrk-core`: the construction rules of the biquad states,
+//! Tests of the biquad kernels of `sdrk-core`: the construction rules of the biquad states,
 //! `q14_from_f64`, timing, hand-computed responses, the flush schedule of the `f32` states
-//! (decision D17) and the thread-safety of the public types.
+//! (K-biquad-2) and the thread-safety of the public types.
 
 #![allow(
     clippy::unwrap_used,
@@ -300,7 +300,7 @@ fn the_public_types_are_send_and_sync() {
     assert_eq!((coef::<CQ15>(), coef::<Q15>()), (2, 2));
 }
 
-// The flush schedule of the `f32` states (decision D17): section `k` flushes both states after
+// The flush schedule of the `f32` states (K-biquad-2): section `k` flushes both states after
 // sample `n` when `(n + k) % FLUSH_PERIOD == FLUSH_PERIOD - 1`, `n` counted since `new` or
 // `reset`; the phase is part of the state. The inputs below drive the states into the flush
 // range (0, 1e-30), where a flush changes a value.

@@ -1,5 +1,5 @@
 //! `biquad` (`C32`, `CQ15`) and `biquad_real` (`f32`, `Q15`): a wavefront over the sections of
-//! the cascade (decision D18).
+//! the cascade (K-biquad-3).
 //!
 //! The sections of a cascade are in series, and each is a recursion: every output depends on
 //! the previous output of the same section. Two consecutive sections still run side by side in
@@ -32,10 +32,10 @@
 //!   blocks of 16 steps between two flushes.
 //! - **`Q15`, `CQ15` on x86 from SSE4.1, on NEON and on SIMD128, `Q15` at plain SSE2:** the
 //!   pairs run the integer arithmetic of the scalar itself in 64-bit integer lanes (the module
-//!   `int`; SIMD128 since O7, D3533; `Q15` at plain SSE2 since O9 with `pmaddwd` and the
+//!   `int`; SIMD128 by K-biquad-11; `Q15` at plain SSE2 by K-biquad-15 with `pmaddwd` and the
 //!   feedback coefficients subtracted, `int::x86::Sse2Q`). `CQ15` at plain SSE2 runs the
 //!   integer code that LLVM generates for the scalar there, written out (the module
-//!   `sse2_int`, D3015).
+//!   `sse2_int`, K-biquad-8).
 //! - **`Q15`, `CQ15` elsewhere** (the portable level, and an odd last `CQ15` section
 //!   everywhere): the integer arithmetic of the scalar is exact in `f64`: the
 //!   products of two 16-bit values have at most 30 bits and five of them sum to less than 2^33, far
@@ -337,7 +337,7 @@ struct PairF32<S: SimdToken> {
     lane0: core::arch::wasm32::v128,
     /// x86-64 from SSE4.2: the identity indices of a byte swizzle (`pshufb`), through
     /// `black_box` once per pass of a pair, so that [`PairF32::opaque`] keeps the state in its
-    /// register (O11, D3745).
+    /// register (K-biquad-17).
     #[cfg(target_arch = "x86_64")]
     ident: fearless_simd::u8x16<S>,
     /// Plain SSE2: zero, through `black_box` once per pass of a pair, the count of the 64-bit
@@ -370,7 +370,7 @@ impl<S: SimdToken> PairReal for PairF32<S> {
             a2: c(4),
             limit: f32x4::splat(simd, 1e-30),
             // `[s A, s B, s A, s B]` by vector operations: written lane by lane (`simd_from`) the
-            // state was split into its lanes across the loop of the blocks (O11, D3745). The
+            // state was split into its lanes across the loop of the blocks (K-biquad-17). The
             // lanes 2 and 3 are never read.
             s1: f32x4::splat(simd, at(0)).zip_low(f32x4::splat(simd, at(4))),
             s2: f32x4::splat(simd, at(1)).zip_low(f32x4::splat(simd, at(5))),
@@ -433,7 +433,7 @@ impl<S: SimdToken> PairF32<S> {
 
     /// `[x, y A, ..]`: the input of A and the last output of A as the input of B.
     ///
-    /// SIMD128 (O5, D3360): `[x, y A, y A, y A]` as `[x, 0, 0, 0] | swizzle(y, lane0)`, two
+    /// SIMD128 (K-biquad-9): `[x, y A, y A, y A]` as `[x, 0, 0, 0] | swizzle(y, lane0)`, two
     /// instructions in Cranelift's code (`vpshufb` with the indices in a register and `vpor`,
     /// one cycle each), where the shuffle of `zip_low` was two `vpshufb` with a mask in memory
     /// and a `vpor` on the chain from one output to the next (LLVM folds the splat of `x` into the
@@ -504,7 +504,7 @@ impl<S: SimdToken> Pair for PairF32<S> {
 
     #[inline(always)]
     fn block(&mut self, x: &[f32; BLOCK], o: &mut [f32; BLOCK]) {
-        // SIMD128: the sixteen steps written out (O5, D3360): in a loop of four steps LLVM's
+        // SIMD128: the sixteen steps written out (K-biquad-9): in a loop of four steps LLVM's
         // wasm code carried the lanes A and B of the output from one iteration to the next in
         // general registers and rebuilt the vector at the top (`vpextrd`, `vmovd`,
         // `vpbroadcastd`, `vpinsrd` on the chain, once per four steps). The other levels keep
@@ -525,7 +525,7 @@ impl<S: SimdToken> Pair for PairF32<S> {
                 let (y0, y1) = (self.advance(a), self.advance(b));
                 let (y2, y3) = (self.advance(c), self.advance(d));
                 // The four outputs `[y0 B, y1 B, y2 B, y3 B]` as one vector: the lanes 2 and 3
-                // of `[y0 A, y1 A, y0 B, y1 B]` and of `[y2 A, y3 A, y2 B, y3 B]` (O11, D3745),
+                // of `[y0 A, y1 A, y0 B, y1 B]` and of `[y2 A, y3 A, y2 B, y3 B]` (K-biquad-17),
                 // off the chain. Read lane by lane in place (`*y`), the output made the compiler
                 // split the vector `y` into lanes across the loop of the blocks and carry them
                 // in general registers (`vmovd`, `vpextrd`, `vpinsrd` on the chain once per
@@ -562,10 +562,10 @@ impl<S: SimdToken> PairF32<S> {
     /// (0.8 cycles per sample at AVX2 on the Alder Lake model; an `or` with an opaque zero did
     /// not help, the compiler tracks the lanes through an operation per lane). On x86-64 from
     /// SSE4.2 a byte swizzle with the identity indices of [`PairF32::ident`] (one `pshufb`,
-    /// O11, D3745): the compiler cannot look through a swizzle whose indices it does not know,
-    /// and the vector stays in its register. Until O11 this was [`core::hint::black_box`] of the
-    /// vector, which goes through the stack: the state was stored and loaded again once per block,
-    /// a chain through memory on the recursion (at AVX-512 lane by lane; IMEM-1, closed by O11).
+    /// K-biquad-17): the compiler cannot look through a swizzle whose indices it does not know,
+    /// and the vector stays in its register. [`core::hint::black_box`] of the vector would go
+    /// through the stack: the state stored and loaded again once per block, a chain through
+    /// memory on the recursion (at AVX-512 lane by lane).
     /// Plain SSE2 has no byte swizzle (`fearless_simd` runs it lane by lane there); it takes a
     /// 64-bit shift right by the count [`PairF32::zero`] (one `psrlq`), opaque for the same
     /// reason. The value itself on the other targets: there `self` is not read, the method
@@ -1377,7 +1377,7 @@ fn cascade_q15<S: SimdToken>(
                 int::cascade_q15::<int::x86::Sse>(t, coefs, hist, input, out);
             };
         }
-        // Plain SSE2 (O9): the lanes of `pmaddwd` (`int::x86::Sse2Q`).
+        // Plain SSE2 (K-biquad-15): the lanes of `pmaddwd` (`int::x86::Sse2Q`).
         if let Some(t) = crate::level::sse2_only(level) {
             return int::cascade_q15::<int::x86::Sse2Q>(t, coefs, hist, input, out);
         }
@@ -1718,7 +1718,7 @@ impl Biquad<CQ15> for Simd {
         C: AsRef<[[<CQ15 as BiquadSample>::Coef; 5]]>,
         H: AsRef<[CQ15]> + AsMut<[CQ15]>,
     {
-        // Plain SSE2: the integer code of its own (D3015, the module `sse2_int`).
+        // Plain SSE2: the integer code of its own (K-biquad-8, the module `sse2_int`).
         #[cfg(target_arch = "x86_64")]
         if crate::level::sse2_only(crate::level::current()).is_some() {
             let (coefs, hist) = s.parts_mut();
@@ -1826,7 +1826,7 @@ mod int {
         fn first_acc(t: Self::Tok, a: Self::Acc, b: Self::Acc) -> Self::Acc;
         /// `v`, unchanged, as a value the compiler cannot look into (an empty `asm!` block at
         /// `sse4.2`, `avx2` and `neon`): it keeps a partial sum from being regrouped with the
-        /// terms of the chain. The block stays (open item IDOC-1, D3647): every normal form
+        /// terms of the chain. The block stays: every normal form
         /// measured in its place cost more than 1 % on a model. Without a fence (the value
         /// itself) LLVM regroups the sum, CI run 49164156615: `biquad_cq15` 18.64 / 16.76
         /// against 16.38 / 15.44 cycles per sample at `neon`, 9.74 / 11.63 against 9.12 / 10.82
@@ -1861,7 +1861,8 @@ mod int {
             Self::mla(t, acc, x, c)
         }
         /// Whether the blocks take the product of the first coefficient by element
-        /// ([`Lanes::mla_a`]: `Q15` at NEON, `Q15` and `CQ15` at SIMD128; O7, D3533, D3534).
+        /// ([`Lanes::mla_a`]: `Q15` at NEON, `Q15` and `CQ15` at SIMD128; K-biquad-11,
+        /// K-biquad-12).
         const BY_LANE: bool = false;
         /// `acc + c y_A` in every lane (`y_A` the lane A of `y`, the product by element). Only
         /// called where [`Lanes::BY_LANE`] holds.
@@ -2011,9 +2012,9 @@ mod int {
         /// output of the step before (`split`; `false` in the first step of a block, where
         /// `st.1` is complete): the output of a step then goes into one product in that step
         /// only, and the product of `-a1` on the chain does not wait for the one multiply pipe
-        /// of `cortex-a72` (O9: 12.01 against 12.76 cycles per sample in `llvm-mca`). `None` at
-        /// the end of the block (the sums are then those of [`Core::step`] again). Returns the
-        /// input vector and the outputs.
+        /// of `cortex-a72` (K-biquad-14: 12.01 against 12.76 cycles per sample in `llvm-mca`).
+        /// `None` at the end of the block (the sums are then those of [`Core::step`] again).
+        /// Returns the input vector and the outputs.
         #[inline(always)]
         #[allow(
             clippy::too_many_arguments,
@@ -2402,14 +2403,13 @@ mod int {
     }
 
     /// One pass of a `Q15` pair over the buffer (from `input` to `io`, or in place if `input`
-    /// is `None`) with the second section two steps behind the first (O9): the step `j` filters
-    /// the input `j` in the first section and the output `j - 2` of the first section in the
-    /// second, whose output is the sample `j - 2`. Its input is then known a step before it is
-    /// used, so that its product with `b0` leaves the chain from one output to the next (with
-    /// the second section one step behind, that product of the output just rounded was in the
-    /// chain). The steps 0 and 1 filter in the first section only, the steps `n` and `n + 1` in
-    /// the second only. The same arithmetic per section and sample as [`run_pair`], so the same
-    /// bits.
+    /// is `None`) with the second section two steps behind the first (K-biquad-14): the step `j`
+    /// filters the input `j` in the first section and the output `j - 2` of the first section in
+    /// the second, whose output is the sample `j - 2`. Its input is then known a step before it is
+    /// used, so that its product with `b0` leaves the chain from one output to the next (with the
+    /// second section one step behind, that product of the output just rounded was in the chain).
+    /// The steps 0 and 1 filter in the first section only, the steps `n` and `n + 1` in the second
+    /// only. The same arithmetic per section and sample as [`run_pair`], so the same bits.
     #[inline(always)]
     fn run_pair_lag2<L: Real>(p: &mut PairQ15<L>, input: Option<&[i16]>, io: &mut [i16]) {
         let n = io.len();
@@ -2895,7 +2895,7 @@ mod int {
             /// 15.84 cycles per sample on `znver3` / `alderlake`), with the values it keeps
             /// them in registers (`llvm-mca` of the loop: 9.2 / 10.5), while the fixed build
             /// spills a feedback coefficient onto the chain with the values (15.0 / 18.0
-            /// against 8.1 / 10.1 with the constants). O10, D3663.
+            /// against 8.1 / 10.1 with the constants). K-biquad-16.
             fn round(t: Sse4_2, v: Self, lo: Self, hi: Self) -> Self {
                 if cfg!(target_feature = "avx2") {
                     round1(t, v)
@@ -3130,14 +3130,13 @@ mod int {
             }
         }
 
-        /// `Q15` at plain SSE2 (O9; before, the scalar's integer code of the module `sse2_int`,
-        /// D3015): the lanes of [`super::wasm`]'s `Q` with SSE2's instructions. The values are
-        /// the low halves of the `i32` lanes 0 (A) and 1 (B), the coefficients `[c, 0]`
-        /// ([`Lanes::SUB_A`]: `a1` and `a2` subtracted, so every coefficient is an `i16`), a
-        /// product is `pmaddwd` (exact in `i32`) sign-extended by `psrad` and `punpckldq`, the
-        /// sums are `i64` (`paddq`, `psubq`), `sat16(acc >> 14)` is `psrlq` and `packssdw`. The
-        /// second section of a pair runs two steps behind ([`run_pair_lag2`]). The same
-        /// integers as the scalar's `i64` code, so the same bits.
+        /// `Q15` at plain SSE2 (K-biquad-15): the lanes of [`super::wasm`]'s `Q` with SSE2's
+        /// instructions. The values are the low halves of the `i32` lanes 0 (A) and 1 (B), the
+        /// coefficients `[c, 0]` ([`Lanes::SUB_A`]: `a1` and `a2` subtracted, so every coefficient
+        /// is an `i16`), a product is `pmaddwd` (exact in `i32`) sign-extended by `psrad` and
+        /// `punpckldq`, the sums are `i64` (`paddq`, `psubq`), `sat16(acc >> 14)` is `psrlq` and
+        /// `packssdw`. The second section of a pair runs two steps behind ([`run_pair_lag2`]). The
+        /// same integers as the scalar's `i64` code, so the same bits.
         #[derive(Clone, Copy)]
         pub(in super::super) struct Sse2Q(__m128i);
 
@@ -3535,7 +3534,7 @@ mod int {
         }
     }
 
-    /// The lanes of SIMD128 (O7, D3533): the integer arithmetic of the scalar, as on x86 from
+    /// The lanes of SIMD128 (K-biquad-11): the integer arithmetic of the scalar, as on x86 from
     /// SSE4.1, in place of the `f64` lanes (whose chain from one output to the next, a product,
     /// two sums, `floor`, `min` and `max` in `f64`, was more than twice that of the scalar's
     /// `i64` code). The sums are `i64x2`, `[A, B]` (`Q15`, the type `Q`) or one of `re` and one
@@ -3986,7 +3985,7 @@ mod tests {
 
     #[test]
     fn the_sse2_integer_code_gives_the_bits_of_the_scalar() {
-        // D3015: the explicit path of plain SSE2, on every x86-64 host (it needs no feature),
+        // K-biquad-8: the explicit path of plain SSE2, on every x86-64 host (it needs no feature),
         // over the calls of a run, the history included.
         let mut seed = 0x2468_ace1;
         let total: usize = CALLS.iter().sum();

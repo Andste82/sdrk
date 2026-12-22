@@ -304,7 +304,7 @@ fn resample_and_interpolate_match_the_scalar() {
 
 #[test]
 fn fir_interpolate_c32_short_branches_match_the_scalar_and_any_split() {
-    // The short-branch form (D1420: `L >= 4`, at most 16 taps per branch), with full and
+    // The short-branch form (K-fir_interpolate-2: `L >= 4`, at most 16 taps per branch), with full and
     // partial last tap rows, factors that fill whole vectors and others, and the pulse shaper
     // of `qam_mod` (81 taps by 8); the filters whose rows do not fit run the polyphase form.
     // Against the scalar within the contract; bit for bit between one call and calls of
@@ -479,7 +479,7 @@ fn full_scale_cq15(rng: &mut Rng, n: usize, kind: usize) -> Vec<CQ15> {
 
 #[test]
 fn cq15_filters_are_bit_exact_in_blocks_at_full_scale() {
-    // The SSE4.2 paths (decision D340) sum split taps in 32-bit lanes, four outputs at a time
+    // The SSE4.2 paths (K-fir-5) sum split taps in 32-bit lanes, four outputs at a time
     // where their windows lie in the input and one at a time elsewhere: calls of every size,
     // little output room, the longest filters (the most chunks per window) and full-scale taps
     // and samples cross every boundary between the two and reach the largest lane sums.
@@ -567,7 +567,7 @@ fn cq15_filters_are_bit_exact_in_blocks_at_full_scale() {
 }
 
 /// The taps of one window (`len` taps, oldest sample first) whose lanes of the planar form
-/// (decision D3100: the positions `m` with `(m / 2) % 4 = l` in lane `l`) each sum to exactly
+/// (K-fir-7: the positions `m` with `(m / 2) % 4 = l` in lane `l`) each sum to exactly
 /// `bound` in magnitude, lanes 0 and 1 negative and lanes 2 and 3 positive (so the output of a
 /// constant `-32768` input is 0 when every lane is exact), in window order.
 fn lane_bound_window(len: usize, bound: u32) -> Vec<i16> {
@@ -602,7 +602,7 @@ fn lane_bound_taps(n: usize, up: usize, bound: u32) -> Vec<Q15> {
 
 #[test]
 fn cq15_filters_are_bit_exact_at_the_bound_of_the_planar_form() {
-    // The planar progressions (decision D3100) take full taps when every lane of a window sums
+    // The planar progressions (K-fir-7) take full taps when every lane of a window sums
     // to at most 65535 in magnitude, and the split taps above: lanes at the bound and one above
     // it, with constant full-scale samples (the largest lane sums, every lane exact or the
     // output far from 0), noise, and the small taps of usual filters with long windows, in

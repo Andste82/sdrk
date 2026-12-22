@@ -1,6 +1,6 @@
 //! Scalar implementations of `halfband_decimate`, `halfband_decimate_real` and
 //! `real_to_complex`: only the non-zero taps (the even indices and the centre), in ascending
-//! tap order (the centre tap last, D94), one accumulator per output, no FMA.
+//! tap order (the centre tap last, K-halfband_decimate-4), one accumulator per output, no FMA.
 
 use super::decim::FbMac;
 use crate::Scalar;
@@ -15,11 +15,12 @@ use sdrk_core::{C32, CQ15, ComplexSample, Q15, Sample};
 use sdrk_core::{Error, Result};
 
 /// Outputs that a group computes together: their windows lie two samples apart and share the
-/// taps; each output keeps its own accumulator. Eight on every target (O6b; wasm32 had sixteen).
+/// taps; each output keeps its own accumulator. Eight on every target (R029).
 const GROUP: usize = 8;
 
 /// The non-zero taps of a halfband filter with their index: the even indices ascending, then
-/// the centre `m` (D94: the large centre tap enters the sum last, as in liquid-dsp's `resamp2`).
+/// the centre `m` (K-halfband_decimate-4: the large centre tap enters the sum last, as in
+/// liquid-dsp's `resamp2`).
 #[inline]
 fn nonzero<P: Copy>(taps: &[P]) -> impl Iterator<Item = (usize, P)> + '_ {
     let m = taps.len().saturating_sub(1) / 2;
@@ -90,8 +91,8 @@ fn single<T: FbMac>(taps: &[T::Tap], hist: &[T], input: &[T], seen: usize) -> Re
 /// Length of the even-offset samples of a run window (`m` plus `GROUP` per group of the run): 255,
 /// so that the zeroed buffer of a `C32` run stays below 2 KiB (2040 bytes). From 2 KiB on,
 /// glibc's `memset` of the zeroing is `rep stosb`, which the simulated cycles cost per byte (as
-/// `rep movsb`, D424): the 263 samples (2104 bytes) of the group window of O6c cost
-/// `halfband_decimate_scalar` about 48 cycles per sample on `znver3` (D3509).
+/// `rep movsb`): the 263 samples (2104 bytes) of a group window per group cost
+/// `halfband_decimate_scalar` about 48 cycles per sample on `znver3` (K-halfband_decimate-8).
 const RUN_EVEN: usize = 255;
 /// The longest filter that a group handles (`m + GROUP <= RUN_EVEN`, `m <= 247`); longer ones
 /// are computed one output at a time.
@@ -103,7 +104,7 @@ const R2C_MAX_TAPS: usize = 511;
 /// samples, at most 1052 bytes).
 const GROUP_EVEN: usize = (R2C_MAX_TAPS - 1) / 2 + GROUP;
 /// The most groups of a run of the decimator: their samples are split into the even and the
-/// centre samples once for the run, not once per group (O6e, IO6d-7, D3509); a run has as many
+/// centre samples once for the run, not once per group (K-halfband_decimate-8); a run has as many
 /// groups as `RUN_EVEN` holds for the filter, at most `RUN`.
 const RUN: usize = 8;
 
@@ -371,10 +372,10 @@ fn run<T: GroupSum>(
     Ok(())
 }
 
-/// [`GroupSum::sum`] of one group of a run, not inlined into the run (one call per group, as the
-/// group of O6c): inlined, the SLP vectorizer split the `C32` sums of a group into pieces of one,
-/// two and eight lanes after the stores into the output, and the vector code of
-/// `halfband_decimate` got slower (D3509).
+/// [`GroupSum::sum`] of one group of a run, not inlined into the run (one call per group):
+/// inlined, the SLP vectorizer split the `C32` sums of a group into pieces of one, two and eight
+/// lanes after the stores into the output, and the vector code of
+/// `halfband_decimate` got slower (K-halfband_decimate-8).
 #[inline(never)]
 fn group_sum<T: GroupSum>(
     taps: &[T::Tap],

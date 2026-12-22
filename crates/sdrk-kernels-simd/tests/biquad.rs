@@ -716,7 +716,7 @@ fn q15_is_bit_exact_in_random_chunks() {
 }
 
 /// An independent per-sample model of one component of the `f32` cascade and its flush
-/// schedule (decision D17): every sample runs through all sections in turn, and section `k`
+/// schedule (K-biquad-2): every sample runs through all sections in turn, and section `k`
 /// sets each of its two states below 1e-30 in magnitude to zero after sample `n` when
 /// `(n + k) % 16 == 15`, `n` counted since the creation or the last `reset`. It shares no
 /// code with the kernels; `changed` counts the flushes that changed a value, so that a test

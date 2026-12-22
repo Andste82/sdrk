@@ -294,7 +294,7 @@ fn fir_interpolate_real_matches_the_scalar() {
 
 #[test]
 fn resample_real_q15_is_bit_exact_in_blocks_at_full_scale() {
-    // The SSE4.2 path (decision D340) sums split taps in 32-bit lanes, four outputs of a branch
+    // The SSE4.2 path (K-fir-5) sums split taps in 32-bit lanes, four outputs of a branch
     // at a time where their windows lie in the input and one at a time elsewhere: calls of
     // every size with little output room, the most chunks per window (768 taps at `L = 1`) and
     // full-scale taps and samples.

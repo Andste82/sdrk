@@ -1,4 +1,4 @@
-//! Tests of the receive kernels of `sdrk-core` (M06): `fir_decimate`, `resample`,
+//! Tests of the receive kernels of `sdrk-core`: `fir_decimate`, `resample`,
 //! `quad_demod`, `deemphasis`, `dc_block`, `window`, `mag_sq`, `power_db` and the
 //! window generators.
 

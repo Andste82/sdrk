@@ -5,8 +5,8 @@
 //! (`arm_fir_interpolate_q15`): a few outputs together with their samples in a ring of
 //! registers, two loads and one product per output for each tap ([`sums_contiguous`]). The
 //! engine's groups of 16 or 8 outputs load every sample of the group again for each tap. One
-//! form on every target since O6b (before, a build with AVX2 kept the engine for `CQ15`, D2840);
-//! only the group sizes follow the integer word (`cfg(sdrk_word32)`, D3405). The `Q15` and
+//! form on every target; only the group sizes follow the integer word (`cfg(sdrk_word32)`,
+//! R029). The `Q15` and
 //! `CQ15` kernels are those of [`ScalarAt`](super::target::ScalarAt).
 
 use crate::Scalar;
@@ -119,7 +119,7 @@ const SHORT_LANES: usize = 4;
 )]
 #[allow(
     clippy::too_many_lines,
-    reason = "the one-column loop of the remaining columns stays inline as it was (D3105)"
+    reason = "the one-column loop of the remaining columns stays inline (K-fir_interpolate-3)"
 )]
 fn short_interpolate(
     taps: &[f32],
@@ -173,7 +173,7 @@ fn short_interpolate(
         );
         let mut c = 0;
         // One column of `SHORT_LANES` outputs per pass: sixteen sums of the two samples, which
-        // fit the registers (O6c, D3461; the two columns of D3105 held 32 sums and spilled on
+        // fit the registers (K-fir_interpolate-3; two columns held 32 sums and spilled on
         // AArch64, 50 cycles per row of eight outputs on `cortex-a72` against 21 for a column).
         while c + SHORT_LANES <= l {
             short_columns::<SHORT_LANES>(
@@ -358,14 +358,14 @@ impl<B: Target> FirInterpolateReal<Q15> for ScalarAt<B> {
 
 /// Outputs of one branch that [`groups`] computes together for `Q15` (one `i64` sum each): 8
 /// (8 sums and 8 samples in registers or locals), 4 with a 32-bit integer word
-/// (`cfg(sdrk_word32)`, a hardware class, D3405): 32-bit Arm has 13 registers for `i64` sums of
-/// two each. Before O6b x86-64 below AVX2 took 4 too (its 16 registers spilled).
+/// (`cfg(sdrk_word32)`, a hardware class, R029): 32-bit Arm has 13 registers for `i64` sums of
+/// two each.
 #[cfg(not(sdrk_word32))]
 const Q15_GROUP: usize = 8;
 #[cfg(sdrk_word32)]
 const Q15_GROUP: usize = 4;
 /// The same for `CQ15` (two sums each): 4, 2 with a 32-bit integer word (`cfg(sdrk_word32)`,
-/// the same reason; before O6b wasm32 took 8 and x86-64 with AVX2 the polyphase loop).
+/// the same reason).
 #[cfg(not(sdrk_word32))]
 const CQ15_GROUP: usize = 4;
 #[cfg(sdrk_word32)]

@@ -258,11 +258,14 @@ pub enum Family {
     /// measured against another build of ours (`avx2-runtime`: the workload runs a kernel whose
     /// run-time path is judged by its own entry).
     Workload,
-    /// The f32 and C32 biquads (D15): KFR's SIMD cascade where the level has a build of it
+    /// The f32 and C32 biquads: KFR's SIMD cascade where the level has a build of it
     /// (`LevelPlan::kfr`), CMSIS-DSP's generic C as information; at a level without KFR,
-    /// CMSIS-DSP is the gate.
+    /// CMSIS-DSP is the gate. VOLK has no IIR kernel; KFR is the established SIMD library with
+    /// the same algorithm class; Intel IPP (a closed block decomposition, x86 only) and
+    /// CMSIS-DSP's NEON `df1_f32` do other work, Ne10 (lattice only), Highway and xsimd (no
+    /// biquad) have none, and liquid-dsp, GNU Radio's `iir_filter` and `SciPy` are no SIMD code.
     Kfr,
-    /// The Q15 and CQ15 biquads (D15), `rotate`, `fm_mod` and `am_mod` of `CQ15`: no SIMD
+    /// The Q15 and CQ15 biquads, `rotate`, `fm_mod` and `am_mod` of `CQ15`: no SIMD
     /// library has them on our levels, so our scalar is the comparison; CMSIS-DSP's generic C
     /// (for `rotate`, `fm_mod` and `am_mod` composed of its building blocks) as information.
     Q15Own,

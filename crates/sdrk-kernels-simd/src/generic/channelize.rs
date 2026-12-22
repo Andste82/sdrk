@@ -1,12 +1,12 @@
-//! `channelize` `C32` (M45): the polyphase channelizer.
+//! `channelize` `C32`: the polyphase channelizer.
 //!
 //! The driver is the one of the scalar (`sdrk_core::kernels::channelize::channelize_with`,
 //! the history and the hop boundaries), compiled at the dispatched level; per hop the branch
 //! sums are formed with the vectors of the level and the `M`-point transform is the `C32` FFT of
 //! this backend at the same level (`fft::forward_at`, no second dispatch per hop; the radix-2
 //! transform of `channel_fft` for 4 and 8 channels, which the FFT kernel does not cover). The
-//! class is *tolerance* (`docs/kernels.md`): the branch sums use fused multiply-adds where the
-//! level has them, and the FFT is within its own contract, so the output agrees with the
+//! class is *tolerance* (`docs/kernels/channelize.md`): the branch sums use fused multiply-adds
+//! where the level has them, and the FFT is within its own contract, so the output agrees with the
 //! scalar within the 100 dB of the contract, not bit for bit.
 //!
 //! **Branch sums.** Column `c` of the window is multiplied by the real tap `g[p M + c]` of every
@@ -26,12 +26,12 @@
 //! (column `c` to `(c + s) mod M`), which never splits it because `M / 2` is a multiple of eight
 //! from 16 channels on.
 //!
-//! **Two hops at once (NEON, from 16 channels on; I45-1).** The single-hop branch sums of the
-//! generic code are bound by their loads and shuffles at NEON; there the driver hands over two
-//! consecutive hops at once ([`sums_pair_generic`]), so that every load of taps and its `zip`
-//! serve both hops and most window vectors serve two products. The values are those of two
-//! single hops. The pair form is not used on `x86_64` and `wasm32` (the change was measured for
-//! NEON only, the single-hop code of those levels is kept).
+//! **Two hops at once (NEON, from 16 channels on; K-channelize-8).** The single-hop branch sums of
+//! the generic code are bound by their loads and shuffles at NEON; there the driver hands over two
+//! consecutive hops at once ([`sums_pair_generic`]), so that every load of taps and its `zip` serve
+//! both hops and most window vectors serve two products. The values are those of two single hops.
+//! The pair form is not used on `x86_64` and `wasm32` (the change was measured for NEON only, the
+//! single-hop code of those levels is kept).
 
 use fearless_simd::{Simd as SimdToken, f32x4, prelude::*};
 use sdrk_core::kernels::channelize::{Channelize, ChannelizeState, channel_fft, channelize_with};
@@ -340,7 +340,7 @@ where
     Hist: AsRef<[C32]> + AsMut<[C32]>,
     Tw: AsRef<[C32]>,
 {
-    // Two hops at once where the pair form of the branch sums is the faster one (I45-1).
+    // Two hops at once where the pair form of the branch sums is the faster one (K-channelize-8).
     let pairs = s.channels() >= 16 && pair_level(simd);
     channelize_with(
         s,

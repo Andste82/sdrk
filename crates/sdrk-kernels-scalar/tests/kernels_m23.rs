@@ -1,4 +1,4 @@
-//! Tests of the M23 kernels of `sdrk-core`: `halfband_decimate`, `halfband_decimate_real` and
+//! Tests of the halfband kernels of `sdrk-core`: `halfband_decimate`, `halfband_decimate_real` and
 //! `real_to_complex`: construction rules, timing, hand-computed values, equality with
 //! `fir_decimate` with factor 2, the definition of `real_to_complex`, the phase across calls,
 //! the saturating negation, the output-space rules of `Progress`, the extremes and thread safety.
@@ -225,7 +225,7 @@ fn hand_computed_values() {
 }
 
 /// `fir_decimate` by 2 of `x` with the halfband taps `t`, summed as the halfband scalar does:
-/// the even taps in ascending order, the centre tap last (D94). Two dense filters give exactly
+/// the even taps in ascending order, the centre tap last (K-halfband_decimate-4). Two dense filters give exactly
 /// that: the even taps alone, then the centre tap alone, added as `f32` (the omitted zero taps
 /// change no bit of a finite sum).
 fn fir_decimate_centre_last(t: &[f32], x: &[C32]) -> Vec<C32> {
@@ -364,7 +364,7 @@ fn q15_sums_are_exact_at_the_edge_of_the_narrow_accumulator() {
 
 #[test]
 fn filters_longer_than_the_group_limit_are_computed_per_output() {
-    // Above 495 taps the scalar does not group (511 before O6e); the result is the same as
+    // Above 495 taps the scalar does not group (K-halfband_decimate-8); the result is the same as
     // `fir_decimate`.
     let mut rng = Lcg(515);
     for n in [495usize, 499, 511, 515, 1023] {

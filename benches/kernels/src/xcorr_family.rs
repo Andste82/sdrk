@@ -1,4 +1,4 @@
-//! The entries of milestone M50: the overlap-save fast convolution `xcorr_fft` (`C32`).
+//! The entries of the overlap-save fast convolution `xcorr_fft` (`C32`).
 //!
 //! | Entry | Measured | Comparison | Information | Per |
 //! | --- | --- | --- | --- | --- |
@@ -11,14 +11,14 @@
 //! A call takes the whole transform blocks that fit the layout's samples (10 blocks, 3860
 //! samples, at `N` 512; one block, 3074 samples, at `N` 4096; the sample counts of the entries in
 //! `tools/xtask/src/count.rs`), so every call consumes its whole input; the state is carried across
-//! the calls. The scalar entries are the pairs of the D321 cycle gate.
+//! the calls. The scalar entries are the pairs of the R013 cycle gate.
 //!
-//! The reference (M50 §5, D32): liquid's `fftfilt_cccf` (`benches/refs/liquid-fftfilt.c`) does
+//! The reference (R006): liquid's `fftfilt_cccf` (`benches/refs/liquid-fftfilt.c`) does
 //! the same work, a streaming complex FFT fast convolution with complex taps in `f32`, by
 //! overlap-add with a transform of `2 n` points per block of `n` outputs. Its block length is the
 //! power of two nearest to our `B` (512 for 386, 4096 for 3074: liquid's transform of `2 n`
 //! points is then twice ours, `N` 512 and 4096), with the same taps. liquid takes the same
-//! samples per call as ours; the wrapper carries the partial block to the next call (D2619).
+//! samples per call as ours; the wrapper carries the partial block to the next call.
 //!
 //! The accuracy is the SNR of one call from a fresh state against the f64 direct convolution of
 //! `Reference`; the state of ours takes `H` from the FFT of `Sdrk`, that of the scalar and of

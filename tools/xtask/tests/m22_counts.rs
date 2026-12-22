@@ -1,14 +1,13 @@
-//! M22 with the references of D15 and D16: `biquad` C32 and `biquad_real` f32 are counted
-//! against KFR at every level (CMSIS-DSP as information), `biquad` CQ15 and
-//! `biquad_real` Q15 against our scalar (no SIMD Q15 biquad exists on our levels), and four
-//! scalar entries count our scalar against CMSIS-DSP's generic C. The SIMD entries against a
-//! reference library are `release`; the two Q15 SIMD entries, measured against our own scalar,
-//! which is no fair gate for a SIMD branch (D21), are judged against CMSIS-DSP, the opponent of
-//! their scalar entries (check B, D3720, D3721): `release`, marked `unequal`; the scalar entries are information at the SIMD
-//! levels and on the proxy `scalar-a72` (D3409, D3881). `benches/limits.json` must carry the entries at every
-//! level, and the cycle records of `simd128` compare with those comparisons (every level is
-//! measured in cycles since O4, D3306; `biquad_real` was `dev` there, D3307, and is `release`
-//! since its SIMD128 pair, D3360).
+//! The biquad entries: `biquad` C32 and `biquad_real` f32 are counted against KFR at every level
+//! (CMSIS-DSP as information), `biquad` CQ15 and `biquad_real` Q15 against our scalar (no SIMD
+//! Q15 biquad exists on our levels), and four scalar entries count our scalar against
+//! CMSIS-DSP's generic C. The SIMD entries against a reference library are `release`; the two Q15
+//! SIMD entries, measured against our own scalar, which is no fair gate for a SIMD branch, are
+//! judged against CMSIS-DSP, the opponent of their scalar entries (check B, R009): `release`,
+//! marked `unequal`; the scalar entries are information at the SIMD levels and on the proxy
+//! `scalar-a72` (R009). `benches/limits.json` must carry the entries at every level, and the
+//! cycle records of `simd128` compare with those comparisons (every level is measured in cycles,
+//! `biquad_real` at `simd128` by its SIMD128 pair, K-biquad-9).
 
 #![allow(clippy::expect_used, clippy::indexing_slicing)]
 
@@ -35,8 +34,8 @@ fn bench_file(name: &str) -> Value {
 fn expected_status(kernel: &str, level: &str) -> &'static str {
     match (kernel, level) {
         // The fixed-point SIMD entries have no SIMD library: CMSIS-DSP, the opponent of their
-        // scalar entries, judges them (check B, D3720, D3721); the scalar entries are information
-        // at the SIMD levels (D3409).
+        // scalar entries, judges them (check B, R009); the scalar entries are information at the
+        // SIMD levels (R009).
         ("biquad_cq15" | "biquad_real_q15", _) => "release",
         (k, _) if k.ends_with("_scalar") => "info",
         _ => "release",
@@ -56,7 +55,7 @@ fn every_biquad_entry_has_its_status_at_every_level() {
                 assert!(entry["info_reason"].is_string(), "{kernel}/{level}");
             }
             // Judged against CMSIS-DSP's generic C, the fixed-point SIMD entries are unequal
-            // comparisons (D3690).
+            // comparisons (R007).
             if matches!(kernel, "biquad_cq15" | "biquad_real_q15") {
                 assert!(
                     entry["unequal"]
@@ -69,14 +68,14 @@ fn every_biquad_entry_has_its_status_at_every_level() {
                 assert!(
                     entry["info_reason"]
                         .as_str()
-                        .is_some_and(|w| w.contains("D3409")),
+                        .is_some_and(|w| w.contains("R009")),
                     "{kernel}/{level}"
                 );
             }
         }
-        // avx2-runtime is judged against the library of `avx2` as every level (D2764): the SIMD
-        // entries have the status of `avx2`; the scalar entries are measured there as the scalar
-        // side of D321 (R014, D3650) and are information, as at every SIMD level (D3409).
+        // avx2-runtime is judged against the library of `avx2` as every level: the SIMD entries
+        // have the status of `avx2`; the scalar entries are measured there as the scalar side of
+        // R013 (R014) and are information, as at every SIMD level (R009).
         if SIMD.contains(&kernel) {
             assert_eq!(
                 limits[kernel]["avx2-runtime"]["status"].as_str(),
@@ -89,7 +88,7 @@ fn every_biquad_entry_has_its_status_at_every_level() {
             assert!(
                 entry["info_reason"]
                     .as_str()
-                    .is_some_and(|w| w.contains("D3409") && w.contains("D3650")),
+                    .is_some_and(|w| w.contains("R009") && w.contains("R014")),
                 "{kernel}"
             );
         }
@@ -106,7 +105,7 @@ fn expected(kernel: &str) -> &'static str {
 }
 
 /// The cycle record of `kernel` at `simd128` (`benches/results/cycles/wasm32.json`; `simd128` is
-/// measured in cycles since round O4, D3306).
+/// measured in cycles).
 fn simd128_record(kernel: &str) -> Value {
     bench_file("results/cycles/wasm32.json")["levels"]["simd128"]["entries"][kernel].clone()
 }
@@ -138,7 +137,7 @@ fn the_simd128_records_compare_every_biquad_entry_with_its_comparison() {
     }
 }
 
-/// Both sides of the Cortex-M4 comparison are tuned for the same core (D30): the workload is
+/// Both sides of the Cortex-M4 comparison are tuned for the same core: the workload is
 /// built with `-C target-cpu=cortex-m4`, as CMSIS-DSP is with `-mcpu=cortex-m4`, and the report
 /// records it.
 #[test]
@@ -170,7 +169,7 @@ fn the_cortex_m4_workload_is_built_for_the_cpu_of_the_reference() {
     );
 }
 
-/// The Cortex-M4 report (open item M22-10, closed) has the four biquad kernels of our scalar
+/// The Cortex-M4 report has the four biquad kernels of our scalar
 /// with CMSIS-DSP built for the M4F next to them and both SNRs on the same input, and no limit
 /// or verdict (report only, like every entry of that report).
 #[test]

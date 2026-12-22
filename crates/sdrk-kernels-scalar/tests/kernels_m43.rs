@@ -1,4 +1,4 @@
-//! Tests of the M43 kernels of `sdrk-core`: `dot_complex` (the order of its contract, the
+//! Tests of the kernels of `sdrk-core`: `dot_complex` (the order of its contract, the
 //! accuracy against an f64 sum, the extremes) and `equalize` (construction rules, timing, the
 //! length check, a clean QPSK signal through an identity channel, CMA convergence on a two-tap
 //! channel, decision-directed convergence, the phase tracker, the decision feedback, the mode
@@ -376,7 +376,7 @@ fn decisions_follow_the_rule_of_slice_and_costas() {
         let y = C32::new(a.cos() as f32, a.sin() as f32);
         assert_eq!(EqConstellation::Psk8.decide(y), p, "boundary {k}");
     }
-    // The PSK constellations start with the constant-modulus cost of radius 1 (M44.4 §3).
+    // The PSK constellations start with the constant-modulus cost of radius 1 (K-equalize-11).
     for c in [b, q, EqConstellation::Psk8] {
         assert_eq!(c.blind(), EqBlind::Cma);
     }
@@ -852,7 +852,8 @@ mod against_the_reference {
     }
 
     /// The linear path of the scalar (no feedback taps; runs of 64 symbols on split and
-    /// padded copies of the state, D840) at every forward length, in chunks that start and end
+    /// padded copies of the state, K-equalize-17) at every forward length, in chunks that start and
+    /// end
     /// inside and across the runs, with the switch from CMA to decisions inside a call and
     /// special values: bit for bit the reference.
     #[test]

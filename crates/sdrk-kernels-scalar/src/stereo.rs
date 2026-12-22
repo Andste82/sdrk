@@ -77,8 +77,8 @@ struct LoopF32 {
 /// The loop over a run of samples; `CHECK` tells whether a pilot sample may be non-finite (the
 /// run without a check is the same code minus the test, used when the whole block is finite),
 /// `ENABLED` whether the difference channel is on (`StereoPllState::set_enabled`): the loop is
-/// specialized for the flag, which saves instructions per sample on every target (D144; one
-/// form on every target since O6b, before x86-64 below AVX-512 tested the flag per sample).
+/// specialized for the flag, which saves instructions per sample on every target (K-stereo_pll-2;
+/// one form on every target, R029).
 /// Returns `false` when a table index is out of range.
 #[allow(
     clippy::inline_always,

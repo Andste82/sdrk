@@ -108,8 +108,7 @@ const P48: f64 = 281_474_976_710_656.0;
 /// (`est < 1/4`) or `1`.
 ///
 /// `trunc(est) + 1` (`est + 1/2 - (trunc(est) + 1)` is `frac(est) - 1/2`), one instruction and
-/// an addition on AArch64 (`fcvtzu`) and on wasm32; one form on every target (O6b; x86-64 took
-/// the rounding by the bits of `est + (2^52 - 1/2)`).
+/// an addition on AArch64 (`fcvtzu`) and on wasm32; one form on every target (R029).
 #[allow(
     clippy::inline_always,
     reason = "part of the per-sample update of the `CQ15` gain"
@@ -133,7 +132,7 @@ fn candidate(est: f64) -> u64 {
 ///
 /// The root is rounded as `trunc(r + 1/2)` (`r + 1/2` is exact), one instruction on AArch64
 /// (`fcvtzs`) and one operator on wasm32 (`i64.trunc_sat_f64_s`); one form on every target
-/// (O6b; x86-64 took the low bits of `r + 2^52`).
+/// (R029).
 #[allow(
     clippy::inline_always,
     reason = "part of the per-sample update of the `CQ15` gain"
@@ -263,8 +262,7 @@ impl Agc<CQ15> for Scalar {
             // `round_shift(x * gain, 32)` without its saturation: `|x * gain|` is below 2^15 *
             // 2^47, so adding 2^31 cannot overflow.
             let shift = |v: Q15| (i64::from(v.0) * gain + (1 << 31)) >> 32;
-            // `sat16` of both as selects (one form on every target since O6b; x86-64 took a rare
-            // branch).
+            // `sat16` of both as selects (one form on every target, R029).
             let re = i64::from(sat16(shift(x.re)));
             let im = i64::from(sat16(shift(x.im)));
             *o = CQ15 {

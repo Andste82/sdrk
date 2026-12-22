@@ -35,7 +35,9 @@
 //! the vectorisation, cycles with the vectorizers off / on of the levels `avx2-novec` and
 //! `neon-novec`, at least 1.05 on the reference model), and a loop left scalar because LLVM may
 //! not reorder its floating-point operations (an `f32` sum in order, [`ORDERED_SUM`]) needs an
-//! `open` entry naming its open item even when another loop of the kernel vectorises.
+//! `open` entry naming its open item even when another loop of the kernel vectorises. A
+//! `decided` entry takes the place of the `open` entry where a decision keeps the loop scalar for
+//! good: it names its `K-` decision and is stale like an `open` entry.
 //!
 //! `benches/vectorize.json` states per kernel what is expected: `vectorise`, or `recursion` (the
 //! kernel is a recursion over its samples, "not vectorisable: recursion"; its scalar code is the
@@ -1143,6 +1145,9 @@ pub struct Expectation {
     /// Per level, why the SLP trees of a kernel whose status is `slp` carry its work (its gain of
     /// the vectorisation).
     pub slp: BTreeMap<String, String>,
+    /// Per level, the `K-` decision that keeps a loop of a kernel expected to vectorise scalar
+    /// for good; it takes the place of an [`Expectation::open`] entry.
+    pub decided: BTreeMap<String, String>,
 }
 
 /// Parses [`EXPECTATIONS`].
@@ -1160,10 +1165,10 @@ pub fn parse_expectations(text: &str) -> anyhow::Result<BTreeMap<String, Expecta
         if let Some(fields) = e.as_object()
             && let Some(f) = fields
                 .keys()
-                .find(|f| !matches!(f.as_str(), "expect" | "open" | "slp"))
+                .find(|f| !matches!(f.as_str(), "expect" | "open" | "slp" | "decided"))
         {
             bail!(
-                "{EXPECTATIONS}: `{k}` has the field `{f}`; only `expect`, `open` and `slp` are checked"
+                "{EXPECTATIONS}: `{k}` has the field `{f}`; only `expect`, `open`, `slp` and `decided` are checked"
             );
         }
         let expect = e
@@ -1191,6 +1196,7 @@ pub fn parse_expectations(text: &str) -> anyhow::Result<BTreeMap<String, Expecta
                 expect: expect.to_string(),
                 open: per_level("open")?,
                 slp: per_level("slp")?,
+                decided: per_level("decided")?,
             },
         );
     }
@@ -1223,14 +1229,17 @@ pub fn check(
             let status = r.status();
             let open = e.open.get(level);
             let slp = e.slp.get(level);
+            let decided = e.decided.get(level);
             if e.expect == "recursion" {
-                if open.is_some() || slp.is_some() {
+                if open.is_some() || slp.is_some() || decided.is_some() {
                     findings.push(format!(
-                        "`{kernel}` is a recursion: an `open` or `slp` entry at `{level}` means nothing"
+                        "`{kernel}` is a recursion: an `open`, `slp` or `decided` entry at `{level}` means nothing"
                     ));
                 }
                 continue;
             }
+            check_decided(kernel, level, open, decided, &mut findings);
+            let open = open.or(decided);
             // Why the kernel needs an `open` entry at the level (D3402, D3413), if it does.
             let cause = if status == "scalar" {
                 Some(format!(
@@ -1254,6 +1263,9 @@ pub fn check(
                 (Some(cause), None) => findings.push(format!(
                     "`{kernel}` at `{level}`: expected to vectorise, but {cause} (D3402, D3413)"
                 )),
+                (None, Some(_)) if decided.is_some() => findings.push(format!(
+                    "`{kernel}` at `{level}` vectorises now: remove its `decided` entry in {EXPECTATIONS}"
+                )),
                 (None, Some(_)) => findings.push(format!(
                     "`{kernel}` at `{level}` vectorises now: remove its `open` entry in {EXPECTATIONS} and close the open item"
                 )),
@@ -1264,7 +1276,7 @@ pub fn check(
                     "`{kernel}` at `{level}` is `{status}`, not `slp`: remove its `slp` entry in {EXPECTATIONS}"
                 ));
             }
-            if let Some(text) = open {
+            if let Some(text) = open.filter(|_| decided.is_none()) {
                 let ids: Vec<&str> = text
                     .split("open item ")
                     .skip(1)
@@ -1296,6 +1308,43 @@ pub fn check(
         }
     }
     findings
+}
+
+/// The findings of a `decided` entry: it names a decision and takes the place of an `open` one.
+fn check_decided(
+    kernel: &str,
+    level: &str,
+    open: Option<&String>,
+    decided: Option<&String>,
+    findings: &mut Vec<String>,
+) {
+    let Some(text) = decided else {
+        return;
+    };
+    if open.is_some() {
+        findings.push(format!(
+            "`{kernel}` at `{level}` has an `open` and a `decided` entry: keep one"
+        ));
+    }
+    if !names_decision(text) {
+        findings.push(format!(
+            "`{kernel}` at `{level}`: the `decided` entry names no decision (`K-<kernel>-<n>`)"
+        ));
+    }
+}
+
+/// Whether `text` names a decision `K-<kernel>-<n>`.
+fn names_decision(text: &str) -> bool {
+    text.match_indices("K-").any(|(i, _)| {
+        let rest = &text[i + 2..];
+        let name_len = rest
+            .find(|c: char| !(c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-'))
+            .unwrap_or(rest.len());
+        let name = &rest[..name_len];
+        name.rsplit_once('-').is_some_and(|(kernel, n)| {
+            !kernel.is_empty() && !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())
+        })
+    })
 }
 
 /// The table of one level.
@@ -1630,6 +1679,34 @@ Args:
         // A recursion takes neither entry.
         let rec = e(r#"{"k C32": {"expect": "recursion", "slp": {"neon": "x"}}}"#);
         assert_eq!(check(&report("scalar"), &rec, items).len(), 1);
+    }
+
+    #[test]
+    fn a_decided_entry_takes_the_place_of_an_open_entry() {
+        let e = |json: &str| parse_expectations(json).unwrap();
+        let decided =
+            e(r#"{"k C32": {"expect": "vectorise", "decided": {"neon": "the order of K-k-3"}}}"#);
+        // It needs no open item, and it is stale like an `open` entry.
+        assert_eq!(
+            check(&report("ordered"), &decided, ""),
+            Vec::<String>::new()
+        );
+        assert_eq!(check(&report("scalar"), &decided, ""), Vec::<String>::new());
+        assert_eq!(check(&report("vectorised"), &decided, "").len(), 1);
+        // It must name a decision `K-<kernel>-<n>`.
+        let none = e(r#"{"k C32": {"expect": "vectorise", "decided": {"neon": "K-k"}}}"#);
+        assert_eq!(check(&report("ordered"), &none, "").len(), 1);
+        // Not both an `open` and a `decided` entry at a level.
+        let both = e(
+            r#"{"k C32": {"expect": "vectorise", "open": {"neon": "open item IO6-9"}, "decided": {"neon": "K-k-3"}}}"#,
+        );
+        assert_eq!(check(&report("ordered"), &both, "| IO6-9: x |").len(), 1);
+        // A recursion takes none.
+        let rec = e(r#"{"k C32": {"expect": "recursion", "decided": {"neon": "K-k-3"}}}"#);
+        assert_eq!(check(&report("scalar"), &rec, "").len(), 1);
+        assert!(names_decision("the order of the sums (K-equalize-18)"));
+        assert!(!names_decision("K-equalize"));
+        assert!(!names_decision("open item IO6-9"));
     }
 
     #[test]

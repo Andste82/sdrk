@@ -1,5 +1,6 @@
-//! The SIMD path of `equalize` (O8): the arithmetic of the contract (`docs/kernels.md`,
-//! "`equalize`") symbol by symbol, bit-exact with the scalar and `Reference`, in vectors of the
+//! The SIMD path of `equalize` (K-equalize-19): the arithmetic of the contract
+//! (`docs/kernels/equalize.md`) symbol by symbol, bit-exact with the scalar and `Reference`, in
+//! vectors of the
 //! level.
 //!
 //! - **The linear path** (no feedback taps, every entry of the measurements) runs in runs of
@@ -14,7 +15,7 @@
 //!   the results at `sse2`); the flush is an `andn` of the lanes below the threshold. Fused with the
 //!   filter of the next symbol in one pass it was slower at every level (CI run 48977877990
 //!   against 48977623581), so the filter of every symbol is a pass of its own ([`filter`]).
-//! - **The filter** keeps the eight partial sums of `dot_complex` (D803): lanes 0 to 3 of a
+//! - **The filter** keeps the eight partial sums of `dot_complex` (K-equalize-2): lanes 0 to 3 of a
 //!   block of eight samples go to the partial sums 0 to 3, lanes 4 to 7 to 4 to 7, a last half
 //!   block to 0 to 3; the padding adds `+0` or `-0` products, which leave a partial sum as it is.
 //!   The tree of the contract runs on both parts in one vector ([`tree2`]).
@@ -23,7 +24,7 @@
 //!   64-QAM (and 256-QAM at `sse2`, `sse4.2` and `avx512`) the select tree of the grid decision
 //!   of `Qam::decide` with each test `t >= k` as a threshold on the component (as for 16-QAM);
 //!   no data-dependent branch. 8PSK, 1024-QAM and 256-QAM at the other levels take the shared
-//!   rules of the contract (`costas::octant_point`, `Qam::decide`), chosen by cycles (D3575).
+//!   rules of the contract (`costas::octant_point`, `Qam::decide`), chosen by cycles.
 //! - **The step** of the linear path in decision mode runs on `[re, im, re, im]` vectors (the
 //!   derotation, the decision, the error and `g`, [`step_vec`]) or on the two components as
 //!   `f32` values ([`step`]), chosen per level and decision by cycles ([`vector_step`]).
@@ -34,8 +35,8 @@
 //!   multi-modulus cost) move the joint history by one per symbol, as the contract states them,
 //!   with the filter of `dot_complex` of this level, the window power in ascending order and the
 //!   weight update in vectors.
-//! - `mse` and the tracker are a recursion from symbol to symbol (D608): plain `f32` code with
-//!   the tracker of `costas` ([`track`]).
+//! - `mse` and the tracker are a recursion from symbol to symbol (K-equalize-16): plain `f32`
+//!   code with the tracker of `costas` ([`track`]).
 
 use bytemuck::cast_slice;
 use fearless_simd::{Simd as SimdToken, f32x4, f64x2, i32x4, mask32x4, prelude::*, u32x4};
@@ -355,7 +356,7 @@ fn halve<S: SimdToken, const N: usize, const H: usize>(
 /// `t >= k` as `v >= QAM256_T[k - 1]`, four levels of selects (NaN fails every test and takes
 /// level 0, as the index form of the scalar does), at `sse2`, `sse4.2` and `avx512`; at the
 /// other levels the shared rule `Qam::decide` through the lanes, the faster there (CI run
-/// 48999590665, D3575).
+/// 48999590665).
 #[derive(Clone, Copy)]
 struct Qam256Dec;
 
@@ -396,7 +397,7 @@ impl Dec for Qam256Dec {
 
 /// 1024-QAM: the shared rule `Qam::decide` through the lanes at every level. The select tree of
 /// 256-QAM extended to five levels (31 thresholds, 32 levels) was slower at every level (CI run
-/// 48999590665, D3575).
+/// 48999590665).
 #[derive(Clone, Copy)]
 struct Qam1024Dec;
 
@@ -476,7 +477,7 @@ fn step<S: SimdToken, K: Dec>(
     };
     let g = C32::new(m * e.re, m * e.im);
     track(p.phase, p.freq, p.kp, p.ki, z, d);
-    // A forward window of silence adapts nothing and feeds nothing back (D839).
+    // A forward window of silence adapts nothing and feeds nothing back (K-equalize-6).
     let live = forward != 0.0;
     Ok(Stepped {
         z,
@@ -576,8 +577,8 @@ fn lv<S: SimdToken>(simd: S) -> Lv {
 /// Whether the level runs the decision-mode step of the decision `K` on vectors ([`step_vec`])
 /// or on the two components as `f32` values ([`step`]), chosen per level by cycles: the
 /// vectors at `sse2`, `avx2` and `avx512`, and at `neon` for every decision but the grids of
-/// 256-QAM and 1024-QAM (D3575); the components at `sse4.2` and `simd128` (CI run
-/// 48981480055 against 48981189089; D3573, D3575).
+/// 256-QAM and 1024-QAM; the components at `sse4.2` and `simd128` (CI run
+/// 48981480055 against 48981189089).
 #[inline(always)]
 fn vector_step<S: SimdToken, K: Dec>(simd: S) -> bool {
     match lv(simd) {
@@ -633,7 +634,7 @@ fn step_vec<S: SimdToken, K: Dec>(
         *p.mse = flush_denormal(*p.mse + MSE_ALPHA * (pe - *p.mse));
     }
     track(p.phase, p.freq, p.kp, p.ki, z, d);
-    // A forward window of silence adapts nothing (D839).
+    // A forward window of silence adapts nothing (K-equalize-6).
     let live = forward != 0.0;
     Ok(SteppedV {
         z,
@@ -974,7 +975,7 @@ fn filter<S: SimdToken>(simd: S, w: &Work<'_>, at: usize, lanes: usize) -> Optio
     // to one of the partial sums 4 to 7 first (`s[k] = a[k] + a[k + 4]`), which start at `+0`
     // and so are never `-0` (a sum is `-0` only when both terms are), and `-0 + v` and `+0 + v`
     // are the same for every `v` that is not `-0`. One addition less on the chain from the
-    // weights to the output (O9, D3643).
+    // weights to the output (K-equalize-19).
     let (mut r0, mut i0, mut r1, mut i1, first) = match blocks.next() {
         Some((((xr, xi), wr), wi)) => {
             let ((xr0, xr1), (xi0, xi1)) = (halves(xr)?, halves(xi)?);
@@ -1061,7 +1062,7 @@ fn update<S: SimdToken>(
     }
     // The other levels: the factor masked to zero on the padding, which then stays `+0` without
     // a mask on the results ([`UpdateConsts::weights_mag`]), and the finite test from the
-    // largest magnitude bits, one signed maximum per quad (O9, D3643). The quads of taps
+    // largest magnitude bits, one signed maximum per quad (K-equalize-19). The quads of taps
     // without the mask and the last quad apart were slower on `skylake` (the last quad on the
     // chain of the symbol loop).
     let mut big = i32x4::splat(simd, 0);

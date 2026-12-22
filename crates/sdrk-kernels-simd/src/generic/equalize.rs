@@ -1,4 +1,4 @@
-//! `dot_complex` `C32` and `equalize` (M43).
+//! `dot_complex` `C32` and `equalize`.
 //!
 //! `dot_complex` is bit-exact: the vector lanes are the eight partial sums of the contract
 //! (`docs/kernels.md`), each fed in the order of the scalar, and the final tree is the one of
@@ -24,7 +24,7 @@
 //!   before the tree. AVX-512 has no wider form: sixteen samples per vector would need sixteen
 //!   partial sums, and the contract fixes eight.
 //!
-//! `equalize` has a loop of its own at every level ([`eq`], O8, D3572, superseding D841): the
+//! `equalize` has a loop of its own at every level ([`eq`], K-equalize-19): the
 //! filter of the linear path keeps the order of the eight partial sums of `dot_complex` in
 //! registers instead of a dispatched call per symbol, the step and the decision run on vectors
 //! of the two components, the joint path calls the `dot_complex` of the level.

@@ -294,13 +294,13 @@ fearless_simd::kernel!(
     }
 );
 
-/// The generic instance of `$b` bits per axis on a level of `$w` lanes (M44.2 §2): `v`
+/// The generic instance of `$b` bits per axis on a level of `$w` lanes: `v`
 /// copied into the output layout of [`crate::generic::qam::spread`] (a constant shuffle of one
 /// vector, which the compiler turns into `pshufd`, `shufps`, `vpermps` or the cheapest shuffle of
 /// the level), then the `$b - 1` steps of the recursion on every output vector with the per-lane
 /// constants of [`crate::generic::qam::ladder`], then the products with the scale; the loop in
 /// blocks of `$u` steps (8 for 4-QAM at AVX2: with 4 the build with run-time detection ran 0.72
-/// instructions per symbol against 0.66 of the AVX2 build, the loop overhead of short steps, D1525;
+/// instructions per symbol against 0.66 of the AVX2 build, the loop overhead of short steps;
 /// 4 elsewhere).
 macro_rules! generic {
     ($name:ident, $token:ident, $b:literal, $w:literal, $u:literal, $fv:ident, $raw:ty, $set1:ident, $mul:ident, $or:ident, $add:ident) => {
@@ -335,7 +335,7 @@ macro_rules! generic {
         );
     };
 }
-/// The generic instance of `$b` bits per axis (4 or 5) in the component layout (M44.2 §2):
+/// The generic instance of `$b` bits per axis (4 or 5) in the component layout:
 /// the recursion per component lane (`t_0 = x c`, `t_i = 2^(B - i) - |t_(i - 1)|`, the
 /// absolute value as a mask of the sign bit), the products with the scale, then per component
 /// its first four soft bits as one 4-lane store (a transpose of the first four streams, which
@@ -395,8 +395,7 @@ component!(
     _mm_castsi128_ps(_mm_set1_epi32(0x7fff_ffff))
 );
 
-/// The 1024-QAM path of SSE2 and SSE4.2 (the same code; at SSE4.2 since the closing round
-/// of O5, D3371, before that the compiler's loop of the recursion (`recursion`, removed)): the recursion per
+/// The 1024-QAM path of SSE2 and SSE4.2 (the same code): the recursion per
 /// component lane (`t_0 = x c`, `t_i = 2^(5 - i) - |t_(i - 1)|`, the absolute value as a
 /// mask of the sign bit), the first four soft bits of the four components transposed
 /// (`unpcklps`, `unpckhps`, `movlhps`, `movhlps`: eight shuffles) and stored at `o[5 j]`, and
@@ -455,12 +454,11 @@ qam1024_sse!(qam1024_sse4_2, Sse4_2);
 /// The transpose of four 8-lane vectors per 128-bit lane: `vshufps` (`0x44` and `0xee` pair
 /// the halves, `0x88` and `0xdd` the lanes; the compiler gives `0x44` and `0xee` as
 /// `vunpcklpd` and `vunpckhpd`). Each result goes to memory by its 128-bit halves (four-lane
-/// stores, which the compiler pairs into 8-lane stores where they are adjacent). Until O9 an
-/// empty `asm!` block kept the stages apart: with the results combined in registers (the
-/// `vperm2f128` of 256-QAM) or the fifth stream of 1024-QAM visible, LLVM merges the chain
+/// stores, which the compiler pairs into 8-lane stores where they are adjacent): with the
+/// results combined in registers (the `vperm2f128` of 256-QAM) or the fifth stream of 1024-QAM
+/// visible, LLVM merges the chain
 /// of constant shuffles into one shuffle of the original vectors, which it then builds from
-/// `vpermps` and `vblendps` (16 shuffles per step instead of 12 at 256-QAM; round O5, D3371;
-/// D3647).
+/// `vpermps` and `vblendps` (16 shuffles per step instead of 12 at 256-QAM; R036).
 /// Lane `l` of 128-bit lane `h` of result `k` is lane `k` of 128-bit lane `h` of input `l`.
 macro_rules! transpose8 {
     ($a:expr, $b:expr, $c:expr, $d:expr) => {{
@@ -478,8 +476,7 @@ macro_rules! transpose8 {
 }
 
 fearless_simd::kernel!(
-    /// 256-QAM at AVX2 (round O5, D3371; before it the compiler's loop of
-    /// the recursion (`recursion`, removed), which tied with the scalar): eight components per step, the
+    /// 256-QAM at AVX2 (K-qam_soft_bits-4): eight components per step, the
     /// recursion per component lane, the four streams transposed per 128-bit lane by
     /// `transpose8!` (eight `vshufps`), which leaves components `j` and `j + 4` in result
     /// `j`, whose 128-bit halves are stored as four lanes each, which the compiler pairs by
@@ -521,8 +518,8 @@ fearless_simd::kernel!(
 );
 
 fearless_simd::kernel!(
-    /// 1024-QAM at AVX2 (round O5, D3371; before it the compiler's loop of
-    /// the recursion (`recursion`, removed)): the SSE2 path of `qam1024_sse!` on eight components per
+    /// 1024-QAM at AVX2 (K-qam_soft_bits-4): the SSE2 path of `qam1024_sse!` on eight components
+    /// per
     /// step. The first four streams are transposed per 128-bit lane by `transpose8!`
     /// (result `j` holds the four soft bits of component `j` in its lower and of component
     /// `j + 4` in its upper 128 bits), stored as 4-lane vectors at `o[5 j]` and
@@ -596,8 +593,7 @@ const fn interleave256(q: usize) -> [i32; 16] {
 static INTERLEAVE256: [[i32; 16]; 2] = [interleave256(0), interleave256(1)];
 
 fearless_simd::kernel!(
-    /// 256-QAM at AVX-512 (round O5, D3371; before it the compiler's loop of
-    /// the recursion (`recursion`, removed), which tied with the scalar): the form the compiler finds for
+    /// 256-QAM at AVX-512 (K-qam_soft_bits-4): the form the compiler finds for
     /// the scalar, `v` and `t_1` in 8-lane vectors packed into `[v | t_1]` by
     /// `vinsertf64x4`, `[t_2 | t_3]` by two steps of the recursion on the packed vector
     /// (knees 8 and 4 in the lower, 4 and 2 in the upper half), two `vpermt2ps` into the
@@ -676,8 +672,7 @@ static QAM1024_AVX512: [([i32; 16], u16, [i32; 16]); 3] =
     [interleave1024(0), interleave1024(1), interleave1024(2)];
 
 fearless_simd::kernel!(
-    /// 1024-QAM at AVX-512 (round O5, D3371; before it the compiler's loop of
-    /// the recursion (`recursion`, removed), which tied with the scalar): eight components per step, the
+    /// 1024-QAM at AVX-512 (K-qam_soft_bits-4): eight components per step, the
     /// five streams in 8-lane vectors, `[t_0 | t_1]` and `[t_2 | t_3]` packed by
     /// `vinsertf64x4`, one `vpermt2ps` per output vector (two 16-lane, one 8-lane) into the
     /// output order with `t_3` in the lanes of the fifth soft bit; in the first vector a
@@ -775,10 +770,10 @@ generic!(
     _mm_add_ps
 );
 fearless_simd::kernel!(
-    /// The 4-QAM path of AVX2 (O9, D3646): one soft bit per component, `s (x c)`, so the
+    /// The 4-QAM path of AVX2 (K-qam_soft_bits-4): one soft bit per component, `s (x c)`, so the
     /// path is a load, one or two products and a store per vector of eight components.
     /// The loop runs blocks of sixteen vectors (with the eight of the generic instance,
-    /// D1525, the four instructions per vector and the loop overhead held `alderlake` at
+    /// the four instructions per vector and the loop overhead held `alderlake` at
     /// the six micro-operations per cycle of its front end, the figure of the scalar's
     /// compiled loop); `znver3` stays at its one 256-bit store per cycle.
     pub(crate) fn qpsk_avx2(t: Avx2, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {

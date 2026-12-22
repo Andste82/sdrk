@@ -1,4 +1,4 @@
-//! Tests of the M38 kernel of `sdrk-core`: `symbol_sync`. The construction rules, timing, the
+//! Tests of the kernel of `sdrk-core`: `symbol_sync`. The construction rules, timing, the
 //! interpolation at `mu = 0` (the input samples themselves) and at `mu = 0.5` (exact on a cubic),
 //! a constant input, lock on clean signals at integer `sps` (Gardner and Mueller–Müller, real
 //! and complex), block-size invariance (also with a full output), `reset`, non-finite input and
@@ -332,7 +332,7 @@ fn worst_complex(y: &[C32], n: usize) -> f32 {
 /// `tau` symbols from a centre between two different symbols is `1 - 2 tau`). The detector
 /// gains are the slopes of the detectors for these signals per symbol (2 for Gardner with half
 /// of the symbols changing, 1 for Mueller–Müller), so the loop has its nominal bandwidth at
-/// every `sps` (D565).
+/// every `sps` (K-symbol_sync-11).
 #[test]
 fn clean_signals_at_integer_sps_lock() {
     for sps in [2.0, 4.0, 8.0] {
@@ -567,7 +567,7 @@ mod against_the_reference {
 
     /// A wide loop with a small detector gain and impulses in the input, so that both clamps
     /// of the loop (the integrator at `max_deviation` and the proportional step at a quarter
-    /// period) act often: the scalar takes them as branches (issue #169), the reference as
+    /// period) act often: the scalar takes them as branches (K-symbol_sync-12), the reference as
     /// written.
     #[test]
     fn scalar_equals_reference_with_the_clamps_active() {

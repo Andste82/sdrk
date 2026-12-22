@@ -1,7 +1,6 @@
 //! `stereo_matrix`: `l = s + 2 d`, `r = s - 2 d` of every `(s, d)` sample, bit-exact with the
-//! scalar (D108 to D110: the matrix is the only SIMD kernel of the stereo milestone; the
-//! phase of every sample of `stereo_pll` depends on the previous detector output, so the PLL
-//! has no SIMD branch).
+//! scalar (the phase of every sample of `stereo_pll` depends on the previous detector output,
+//! so the PLL has no SIMD branch, K-stereo_pll-1).
 //!
 //! `C32`: two vectors of interleaved floats are unzipped into the `s` and `d` vectors,
 //! `d2 = d + d`, `l = s + d2` and `r = s - d2` follow in this order (one rounding each, no

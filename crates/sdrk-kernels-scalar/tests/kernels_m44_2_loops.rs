@@ -1,13 +1,14 @@
-//! Tests of the M44.2 carrier loop and equalizer of `sdrk-core` for the new square orders (§3):
-//! `costas` and `equalize` with the constellations `qam256` and `qam1024` (the grid decision of
-//! §1, the decision-directed loop `arg(y conj d)`, the lock metric of D1400 with `g = 1.5 E = M -
-//! 1`, the CMA radius of §1), and `qpsk` as the 4-QAM grid (D1510). Test 6 of M44.2: the lock
+//! Tests of the carrier loop and equalizer of `sdrk-core` for the dense square orders:
+//! `costas` and `equalize` with the constellations `qam256` and `qam1024` (the grid decision,
+//! the decision-directed loop `arg(y conj d)`, the lock metric of K-costas-10 with
+//! `g = 1.5 E = M - 1`, the CMA radius), and `qpsk` as the 4-QAM grid (B-symbol_map-6). The lock
 //! detector stays off on uniform (seed 832) and Gaussian (seed 833) noise for `qpsk`, `qam256`
 //! and `qam1024` and turns on at the Eb/N0 of the BER tests (4-QAM 8 and 10 dB, 256-QAM 22 and
 //! 24 dB, 1024-QAM 27 and 29 dB; signals of seed 832, streams 100 and up). Also: lock and
 //! frequency tracking, block-size invariance, `reset`, silence, full scale and non-finite input
 //! of the new loops, the convergence of the equalizer on 256-QAM and 1024-QAM through a channel
-//! with the step sizes and CMA lengths that the measurement of D1511 found to converge, and with
+//! with the step sizes and CMA lengths that the measurement of B-qam_demod-32 found to converge,
+//! and with
 //! the feature `reference` `Scalar` against `Reference` (seed 839 for these signals).
 
 #![allow(
@@ -200,12 +201,14 @@ fn the_new_orders_have_their_grid() {
     }
 }
 
-/// D1510: `qpsk` is the 4-QAM grid of `costas` and `equalize`. The points of `equalize` `qpsk`
-/// are the 4-QAM points bit for bit, its decision is the 4-QAM grid decision of §1 on every
+/// B-symbol_map-6: `qpsk` is the 4-QAM grid of `costas` and `equalize`. The points of `equalize`
+/// `qpsk`
+/// are the 4-QAM points bit for bit, its decision is the 4-QAM grid decision on every
 /// value except the negative ones above about `-4.2e-8` (`v (sqrt 2 / 2) + 1` rounds to 1 in
 /// `f32`, so the rounding formula takes the positive level and the sign rule the negative one)
 /// and NaN (the sign rule counts NaN as not negative, the
-/// grid takes level 0), and its CMA radius is the `R2` = 1 of §1; `costas` `qpsk` keeps the PSK
+/// grid takes level 0), and its CMA radius is the `R2` = 1 of the grid; `costas` `qpsk` keeps the
+/// PSK
 /// detector and metric.
 #[test]
 fn qpsk_is_the_4qam_grid() {
@@ -251,15 +254,16 @@ fn qpsk_is_the_4qam_grid() {
 // Test 6: the lock detector
 // --------------------------------------------------------------------------------------------
 
-/// Test 6 of M44.2 (D1512): from a fresh loop over 20000 symbols, at the block default
+/// K-costas-10: from a fresh loop over 20000 symbols, at the block default
 /// `loop_bw` 0.02 and at the `carrier_bw` 0.0025 of `qam_demod`, the lock flag never turns on for
 /// `qpsk`, `qam256` and `qam1024` on uniform noise in `[-1, 1)` (seed 832) or on Gaussian noise of
-/// unit power (seed 833); the thresholds 0.5 and 0.3 of M40 hold for every order. The measured
+/// unit power (seed 833); the thresholds 0.5 and 0.3 of the PSK loops hold for every order. The
+/// measured
 /// levels are guarded and printed.
 #[test]
 #[allow(
     clippy::print_stdout,
-    reason = "the measured lock levels of the new orders (D1512)"
+    reason = "the measured lock levels of the new orders (K-costas-10)"
 )]
 fn the_lock_stays_off_on_noise_for_every_new_order() {
     let mut rng = Rng::new(SEED_UNIFORM, 0);
@@ -289,7 +293,7 @@ fn the_lock_stays_off_on_noise_for_every_new_order() {
             assert_eq!(on, 0, "{c:?} {loop_bw} locked on uniform noise");
             assert_eq!(gon, 0, "{c:?} {loop_bw} locked on Gaussian noise");
             if c == CostasConstellation::Qpsk {
-                // The PSK metric of M40: the uniform square is not round.
+                // The PSK metric: the uniform square is not round.
                 assert!(mean.abs() < 0.2 && max < 0.45, "{c:?}: {mean} {max}");
                 assert!(gmean.abs() < 0.05 && gmax < 0.3, "{c:?}: {gmean} {gmax}");
             } else {
@@ -301,7 +305,7 @@ fn the_lock_stays_off_on_noise_for_every_new_order() {
     }
 }
 
-/// Test 6 of M44.2 (D1512): at the Eb/N0 points of the BER tests (Gaussian noise; 4-QAM 8 and
+/// K-costas-10: at the Eb/N0 points of the BER tests (Gaussian noise; 4-QAM 8 and
 /// 10 dB, 256-QAM 22 and 24 dB, 1024-QAM 27 and 29 dB) the loop at `loop_bw` 0.02 locks within
 /// 1000 symbols from a start phase of 0.1 rad, and from 0.05 rad with an offset of 0.0002
 /// cycles per symbol, and stays locked (the level never falls below 0.3 after it first passed
@@ -309,7 +313,7 @@ fn the_lock_stays_off_on_noise_for_every_new_order() {
 #[test]
 #[allow(
     clippy::print_stdout,
-    reason = "the measured lock levels of the new orders (D1512)"
+    reason = "the measured lock levels of the new orders (K-costas-10)"
 )]
 fn the_lock_turns_on_at_the_snrs_of_the_ber_tests() {
     let cases = [
@@ -356,7 +360,7 @@ fn the_lock_turns_on_at_the_snrs_of_the_ber_tests() {
 fn the_new_loops_lock_and_follow_an_offset() {
     for (stream, (q, c, _)) in QAMS.into_iter().enumerate() {
         // The decision-directed loop pulls in from small offsets only, the less the denser the
-        // grid (D1512); the acquisition of `qam_demod` brings larger ones within its range.
+        // grid (K-costas-10); the acquisition of `qam_demod` brings larger ones within its range.
         let offsets = if q == Qam::Qam256 {
             [(0.1, 0.0), (-0.08, 0.0005), (0.05, -0.001)]
         } else {
@@ -409,7 +413,7 @@ fn the_new_loops_do_not_depend_on_the_block_size_and_reset() {
 #[test]
 fn the_new_loops_handle_silence_full_scale_and_non_finite_input() {
     for (stream, (q, c, _)) in QAMS.into_iter().enumerate() {
-        // Silence: atan2f(0, 0) = 0 and y = 0 has no lock metric (D1400), nothing moves.
+        // Silence: atan2f(0, 0) = 0 and y = 0 has no lock metric (K-costas-10), nothing moves.
         let mut st = CostasState::new(c, 0.02, DAMP, 0.05).unwrap();
         st.set_phase(0x1234_5678);
         let y = run(&mut st, &[C32::new(0.0, 0.0); 500]);
@@ -452,16 +456,18 @@ fn the_new_loops_handle_silence_full_scale_and_non_finite_input() {
 // equalize
 // --------------------------------------------------------------------------------------------
 
-/// D1511: 256-QAM and 1024-QAM through the symbol-spaced channel `1 + (0.2 + 0.12 j) z^-1 +
+/// B-qam_demod-32: 256-QAM and 1024-QAM through the symbol-spaced channel `1 + (0.2 + 0.12 j) z^-1
+/// +
 /// (-0.05 + 0.06 j) z^-2` turned by 0.3 rad at the upper Eb/N0 of the BER tests (24 and 29 dB),
 /// 11 taps, the tracker at 0.005 and `mu_dd` 0.005 (those of `qam_demod`): CMA with the radius
 /// of the order converges with `mu_cma` 0.02 over 4000 symbols (256-QAM) and `mu_cma` 0.005 over
 /// 16000 symbols (1024-QAM), the step sizes and lengths that converged in every run of the
 /// measurement; after convergence the decisions are the transmitted symbols up to the noise
 /// (at most 5 errors in the last 20000 symbols), and the blocks cut the input in any way
-/// without changing a bit. Since M44.4 these two orders start with the multi-modulus algorithm
-/// instead of CMA (D2507), so the test runs MMA with the step sizes and lengths of D1511; it
-/// still converges in both (the blind start of `qam_demod` takes the values of D2508 and D2509).
+/// without changing a bit. These two orders start with the multi-modulus algorithm
+/// instead of CMA (K-equalize-11), so the test runs MMA with the step sizes and lengths of
+/// B-qam_demod-32; it still converges in both (the blind start of `qam_demod` takes the values of
+/// K-equalize-12).
 #[test]
 fn the_equalizer_converges_on_256_and_1024_qam_through_a_channel() {
     for (q, e, mu_cma, cma_symbols, ebn0) in [

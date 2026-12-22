@@ -1,5 +1,5 @@
 //! `correlate`: the sliding correlation of a complex stream with a PRBS code or a caller
-//! reference (M50 §6), around the kernel `xcorr_fft`.
+//! reference, around the kernel `xcorr_fft`.
 
 use sdrk_core::C32;
 use sdrk_core::kernels::fft::FftPlan;
@@ -340,7 +340,7 @@ fn taps_from_reference(reference: &[C32], taps: &mut [C32]) {
 }
 
 /// The sliding correlation of a `C32` stream with a reference `r` of `L` samples,
-/// `y[n] = sum_k conj(r[k]) x[n - L + 1 + k]`, around the kernel `xcorr_fft` (M50 §6).
+/// `y[n] = sum_k conj(r[k]) x[n - L + 1 + k]`, around the kernel `xcorr_fft`.
 ///
 /// [`new`](Self::new) takes the reference from the configuration: the PRBS code
 /// (`sdrk_proto::prbs::Prbs::new(code, seed)`, chip `i` the `i`-th `next_bit`, chip value

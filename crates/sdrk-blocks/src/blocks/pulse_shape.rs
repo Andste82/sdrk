@@ -179,7 +179,7 @@ impl PulseShapeConfig {
 /// `fir_interpolate` runs through the facade. A call fills as much of the output as the input
 /// allows (the samples of a symbol may be split across calls). Timing: constant ratio `sps`, delay `span / 2` input symbols. Storage: the taps and the
 /// filter history of `ceil((span sps + 1) / sps)` symbols. The building block of `qam_mod` and
-/// `psk_mod` (M44.1.1 §3.1).
+/// `psk_mod`.
 ///
 /// ```
 /// use sdrk_kernels::{Rate, C32};

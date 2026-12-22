@@ -22,14 +22,14 @@ const TED_OPTIONS: &[&str] = &["gardner", "mm"];
 /// Smallest `symbol_rate_hz` (one step of the 1/1000 Hz grid).
 const MIN_SYMBOL_RATE_HZ: f64 = 0.001;
 
-/// Default damping: the value 0.7071 of the specification (§2 of M38), which the golden cases
+/// Default damping: the value 0.7071 of the specification, which the golden cases
 /// use too, not the f64 nearest to 1/√2.
 #[allow(clippy::approx_constant)]
 const DEFAULT_DAMPING: f64 = 0.7071;
 
-/// Smallest `ted_gain` (D549).
+/// Smallest `ted_gain` (B-symbol_sync-2).
 const MIN_TED_GAIN: f64 = 1e-6;
-/// Largest `ted_gain` (D549).
+/// Largest `ted_gain` (B-symbol_sync-2).
 const MAX_TED_GAIN: f64 = 1e6;
 
 /// Description of the `symbol_sync` block.
@@ -328,7 +328,7 @@ fn gcd(mut a: u128, mut b: u128) -> u128 {
     a.max(1)
 }
 
-/// Symbol timing recovery for `C32` and `f32` (no Q15 variants, D529).
+/// Symbol timing recovery for `C32` and `f32` (no Q15 variants, K-symbol_sync-1).
 ///
 /// The block calls the kernel `symbol_sync` through the facade with `sps = fs /
 /// symbol_rate_hz` and the loop parameters of the configuration. Its timing is
@@ -356,7 +356,7 @@ fn gcd(mut a: u128, mut b: u128) -> u128 {
 #[derive(Debug)]
 pub struct SymbolSyncBlock<T: Sample, S: Storage> {
     /// The symbol rate as configured; the other parameters are read from the state, so that a
-    /// composite of building blocks stays small (M44.1 §1).
+    /// composite of building blocks stays small.
     symbol_rate_hz: f64,
     state: SymbolSyncState<T>,
     ratio: Ratio,
@@ -429,7 +429,7 @@ impl<T: Sample, S: Storage> SymbolSyncBlock<T, S> {
 
     /// Starts the timing loop again: the history cleared, the first strobe at input sample 1,
     /// `omega` at the nominal samples per symbol and the integrator at 0, as after construction.
-    /// The same as [`reset`](Block::reset), as a control call of a composite (M44.1 §3).
+    /// The same as [`reset`](Block::reset), as a control call of a composite.
     /// Forwards to `SymbolSyncState::reset`.
     ///
     /// ```
@@ -449,7 +449,7 @@ impl<T: Sample, S: Storage> SymbolSyncBlock<T, S> {
     }
 }
 
-/// Input that surely yields an output: the largest strobe step `1.25 omega` (D534) with
+/// Input that surely yields an output: the largest strobe step `1.25 omega` (K-symbol_sync-6) with
 /// `omega` at its upper limit, plus the interpolation window.
 pub(crate) fn min_input(sps: f64, max_deviation: f64) -> usize {
     let step = libm::ceil(sps * (1.0 + max_deviation) * 1.25);

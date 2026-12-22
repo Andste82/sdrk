@@ -1,11 +1,10 @@
-//! The building blocks of M44.1 (tests 1 and 11): `symbol_map` (every point of every
+//! The building blocks `symbol_map` (every point of every
 //! constellation against the tables of `psk_mod` (the points at multiples of 22.5 degrees and
-//! `PSK8_GRAY`) and of `Qam`, since M44.2 with `qam256` and `qam1024` and `qpsk` against the
+//! `PSK8_GRAY`) and of `Qam`, with `qam256` and `qam1024` and `qpsk` against the
 //! 4-QAM grid, NaN and the sign rule, the differential phase and `pi4` over all
 //! bit patterns, the invalid combinations, the timing, 20 cut plans of seed 840 and of seed
 //! 851) and `iq_offset` (the delay by half a symbol of the imaginary and of the real part,
-//! `reset`, the timing, the odd `samples_per_symbol`, 20 cut plans of seed 840 and of seed 851;
-//! `samples_per_symbol` since M44.1.1 §3.3).
+//! `reset`, the timing, the odd `samples_per_symbol`, 20 cut plans of seed 840 and of seed 851;).
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
@@ -84,7 +83,7 @@ fn point_at(k: u32) -> C32 {
 
 /// The phase step (in units of `pi / 8`) of the symbol `s` of a PSK constellation: BPSK 1 -> 0,
 /// 0 -> 8; QPSK Gray (`(2 b0 - 1, 2 b1 - 1) / sqrt(2)`); 8PSK `2 PSK8_GRAY[s] + 1`; pi/4-DQPSK
-/// the steps of M40.1 §2 (`00` +pi/4, `01` +3 pi/4, `11` -3 pi/4, `10` -pi/4).
+/// the steps of `pi4` (`00` +pi/4, `01` +3 pi/4, `11` -3 pi/4, `10` -pi/4).
 fn step_of(c: SymbolMapConstellation, pi4: bool, s: usize) -> u32 {
     match c {
         SymbolMapConstellation::Bpsk => {
@@ -123,7 +122,7 @@ fn symbol_map_gives_every_point_of_every_constellation() {
             assert_eq!(y.re.to_bits(), want.re.to_bits(), "{c:?} symbol {s}");
             assert_eq!(y.im.to_bits(), want.im.to_bits(), "{c:?} symbol {s}");
         }
-        // The plain points of M40 in their closed form.
+        // The plain points in their closed form.
         match c {
             SymbolMapConstellation::Bpsk => {
                 assert_eq!(out, [C32::new(-1.0, 0.0), C32::new(1.0, 0.0)]);
@@ -138,7 +137,7 @@ fn symbol_map_gives_every_point_of_every_constellation() {
                         C32::new(h, h)
                     ]
                 );
-                // M44.2 (D1510): qpsk is the 4-QAM grid of §1, point for point and bit for bit.
+                // B-symbol_map-6: qpsk is the 4-QAM grid, point for point and bit for bit.
                 same_bits(&out, Qam::Qpsk.point_table(), "qpsk against the 4-QAM grid");
             }
             _ => {}

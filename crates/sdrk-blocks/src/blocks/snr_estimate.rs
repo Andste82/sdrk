@@ -1,5 +1,5 @@
 //! `snr_estimate`: a blind estimate of the signal-to-noise ratio Es/N0 of square QAM symbols (a
-//! quality meter, M44.4 §1): decisions on the grid with a fitted gain per window, the error of
+//! quality meter): decisions on the grid with a fitted gain per window, the error of
 //! the decisions, and the inverse of what that estimate reads over white Gaussian noise.
 
 use core::marker::PhantomData;
@@ -39,7 +39,7 @@ const LANES: usize = 8;
 /// Symbols of a window after which the `f32` lanes are added to the `f64` sums of the window
 /// (and at its end): every lane adds at most 128 values in `f32` (the decisions exactly, at most
 /// 128 times 1922 for 1024-QAM, below `2^24`), and the fold costs 0.16 cycles per symbol, against
-/// 2.5 at 64 symbols (D2504).
+/// 2.5 at 64 symbols (B-snr_estimate-4).
 const FOLD: usize = 1024;
 /// The share of the signal in the mean power at the floor, `rho / (1 + rho)` at -10 dB: the
 /// least signal power the moments give the amplitude.
@@ -56,7 +56,7 @@ const FLOOR_SIGNAL_SHARE: f64 = 1.0 / 11.0;
 /// lies above Es/N0 where the decisions are not reliable (for 1024-QAM 26.6 dB at an Es/N0 of
 /// 15 dB) and equals it where they are (within 0.001 dB from 15, 21, 26, 31 and 36 dB on). Every
 /// row is strictly increasing, so the block inverts it by interpolation. The unit test
-/// `the_reading_table_is_the_model` computes every entry again (D2500).
+/// `the_reading_table_is_the_model` computes every entry again (B-snr_estimate-1).
 #[allow(
     clippy::unreadable_literal,
     clippy::excessive_precision,
@@ -146,7 +146,7 @@ static DD_READING: [[f32; NODES]; 5] = [
 
 /// Per constellation, the Es/N0 in dB from which the gain of the decision fit is the gain of
 /// the grid within 1e-4 (the model of [`DD_READING`]): from there on the amplitude of the next
-/// window is the fitted gain, below it the signal power of the moments M2 and M4 (D2500).
+/// window is the fitted gain, below it the signal power of the moments M2 and M4 (B-snr_estimate-1).
 const FIT_GAIN_FROM_DB: [f64; 5] = [10.5, 16.5, 21.5, 26.5, 30.5];
 
 /// The index of a square QAM in [`DD_READING`] and [`FIT_GAIN_FROM_DB`].
@@ -359,7 +359,7 @@ const ROUND: f32 = 8_388_608.0;
 /// `fminnm`, which return the other operand for NaN); elsewhere by two selects, which give the
 /// same values (NaN and `-0.0` to `+0.0` in effect: the floor below takes the level `+0` for both
 /// zeros) and vectorise on every target, where `f32::max` and `f32::min` have no lane form on
-/// `simd128` and were extracted lane by lane (D2518).
+/// `simd128` and were extracted lane by lane (B-snr_estimate-5).
 #[inline]
 fn clamp_level(t: f32, top: f32) -> f32 {
     if cfg!(target_arch = "aarch64") {
@@ -376,7 +376,7 @@ fn clamp_level(t: f32, top: f32) -> f32 {
 /// clamped value `c` is computed in `f32` without a conversion to an integer (which `as` makes
 /// saturating, element by element): `r = (c + 2^23) - 2^23` is `c` rounded to an integer, and
 /// the floor is `r - 1` where `r > c`, else `r`; exact for `0 <= c < 2^23`. So the decisions of
-/// a group of symbols vectorise (D2504).
+/// a group of symbols vectorise (B-snr_estimate-4).
 #[inline]
 fn decide_axis(value: f32, gain: f32, half: f32, top: f32) -> (f32, f32) {
     let t = value * gain + half;
@@ -404,7 +404,7 @@ fn groups(l: &mut Lanes, x: &[C32], k: f32, half: f32, top: f32) {
     *l = lanes;
 }
 
-/// A blind estimate of Es/N0 of square QAM symbols (M44.4 §1): `C32` in, the same `C32` out.
+/// A blind estimate of Es/N0 of square QAM symbols: `C32` in, the same `C32` out.
 ///
 /// Per window of `window` symbols (counted from construction or `reset`, so the estimate does
 /// not depend on how the input is split): the decisions on the grid at the amplitude of the
@@ -413,7 +413,7 @@ fn groups(l: &mut Lanes, x: &[C32], k: f32, half: f32, top: f32) {
 /// (the table `DD_READING` of the constellation). The amplitude of the next window is the
 /// fitted gain where the model makes it exact, otherwise the signal power of the moments M2 and
 /// M4; the first window only measures it. No storage, ratio 1, delay 0. The model and the
-/// measurements are in D2500 to D2503.
+/// measurements are in B-snr_estimate-1 to B-snr_estimate-3.
 ///
 /// ```
 /// use sdrk_kernels::{Rate, C32};

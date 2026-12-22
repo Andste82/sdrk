@@ -233,7 +233,7 @@ docs/blocks.md:766	block	docs/blocks/psk_demod.md	freq = clamp(flush_denormal(fr
 docs/blocks.md:766	block	docs/blocks/qam_mod.md	QamModConfig::pulse()	the contract: composition, derived parameters, state; the bullet at line 822
 docs/blocks.md:766	block	docs/blocks/qam_acquire.md	p = flush(p + (|x|^2 - p) / 64)	the contract: composition, derived parameters, state; the bullet at line 823
 docs/blocks.md:766	block	docs/blocks/snr_estimate.md	S = sqrt((2 M2^2 - M4) / (2 - ka))	the contract: composition, derived parameters, state; the bullet at line 824
-docs/blocks.md:766	block	docs/blocks/qam_demod.md	4 span + (10 + c + d) / sps + 8 equalizer_taps / sps	the contract: composition, derived parameters, state; the bullet at line 825
+docs/blocks.md:766	block	docs/blocks/qam_demod.md	Per piece of at most `QAM_DEMOD_CHUNK` (256) input samples	the contract: composition, derived parameters, state; the bullet at line 825
 docs/blocks.md:766	block	docs/blocks/bit_scramble.md	s[n] = x[n] ^ s[n - A] ^ s[n - B]	the contract: composition, derived parameters, state; the bullet at line 849
 docs/blocks.md:766	block	docs/blocks/bit_descramble.md	x[n] = r[n] ^ r[n - A] ^ r[n - B]	the contract: composition, derived parameters, state; the bullet at line 849
 docs/blocks.md:766	block	docs/blocks/qam_frame_encode.md	samples_per_symbol / bits per symbol	the contract: composition, derived parameters, state; the bullet at line 850
@@ -4919,24 +4919,24 @@ docs/pipeline.md:247	block	docs/blocks/fm_stereo_demod.md	The input rate is at l
 docs/pipeline.md:247	block	docs/blocks/preemph_limit.md	one envelope and one gain for both channels	its pipeline kind on stereo audio; line 256
 docs/pipeline.md:247	block	docs/blocks/fm_stereo_mod.md	turns the stereo audio into the real multiplex for `fm_mod`	its pipeline kind on stereo audio; line 256
 docs/pipeline.md:258	crate	crates/sdrk-pipeline/README.md	their factories name the kernels they call	the generic part: a composite kind names the kernels it calls; one row per kind for its part
-docs/pipeline.md:258	block	docs/blocks/symbol_sync.md	its output stream has the nominal rate `symbol_rate_hz`	its pipeline kind: ports, rates, timing, parameters; line 260
+docs/pipeline.md:258	block	docs/blocks/symbol_sync.md	output stream has the nominal rate `symbol_rate_hz`	its pipeline kind: ports, rates, timing, parameters; line 260
 docs/pipeline.md:258	block	docs/blocks/fsk_mod.md	samples_per_symbol / bits_per_symbol	its pipeline kind: ports, rates, timing, parameters; line 262
 docs/pipeline.md:258	block	docs/blocks/fsk_demod.md	bits_per_symbol symbol_rate_hz	its pipeline kind: ports, rates, timing, parameters; line 262
-docs/pipeline.md:258	block	docs/blocks/afc.md	its only runtime parameter is `hold`	its pipeline kind: ports, rates, timing, parameters; line 262
-docs/pipeline.md:258	block	docs/blocks/equalize.md	`equalize` runs the adaptive equalizer on `c32` symbols	its pipeline kind: ports, rates, timing, parameters; line 263
-docs/pipeline.md:258	block	docs/blocks/psk_mod.md	sps / bits per symbol	its pipeline kind: ports, rates, timing, parameters; line 265
-docs/pipeline.md:258	block	docs/blocks/psk_demod.md	sps / 3	its pipeline kind: ports, rates, timing, parameters; line 265
-docs/pipeline.md:258	block	docs/blocks/qam_mod.md	`qam_mod` turns `f32` soft bits into a root-raised-cosine	its pipeline kind: ports, rates, timing, parameters; line 267
-docs/pipeline.md:258	block	docs/blocks/qam_demod.md	`qam_demod` turns a `c32` stream with an integer number of	its pipeline kind: ports, rates, timing, parameters; line 267
-docs/pipeline.md:258	block	docs/blocks/symbol_map.md	`symbol_map` turns `f32` soft bits into the `c32` points of	its pipeline kind: ports, rates, timing, parameters; line 269
-docs/pipeline.md:258	block	docs/blocks/symbol_demap.md	`symbol_demap`, which is the renamed `slice`), one sample per	its pipeline kind: ports, rates, timing, parameters; line 269
+docs/pipeline.md:258	block	docs/blocks/afc.md	`hold`, its only runtime parameter	its pipeline kind: ports, rates, timing, parameters; line 262
+docs/pipeline.md:258	block	docs/blocks/equalize.md	`mu_cma` and `mu_dd` are runtime parameters	its pipeline kind: ports, rates, timing, parameters; line 263
+docs/pipeline.md:258	block	docs/blocks/psk_mod.md	with `offset` `(span bits + 2) / 2`	its pipeline kind: ports, rates, timing, parameters; line 265
+docs/pipeline.md:258	block	docs/blocks/psk_demod.md	the nominal ratio `symbol_rate bits / fs`, delay `span n / 2 + 1`	its pipeline kind: ports, rates, timing, parameters; line 265
+docs/pipeline.md:258	block	docs/blocks/qam_mod.md	`symbol_map` (its `constellation`: `qpsk`	its pipeline kind: ports, rates, timing, parameters; line 267
+docs/pipeline.md:258	block	docs/blocks/qam_demod.md	`Variable` with the nominal ratio `symbol_rate bits / fs`, delay `(span + equalizer_taps - 1) n / 2 + 1`	its pipeline kind: ports, rates, timing, parameters; line 267
+docs/pipeline.md:258	block	docs/blocks/symbol_map.md	Soft bits to one `C32` point per symbol	its pipeline kind: ports, rates, timing, parameters; line 269
+docs/pipeline.md:258	block	docs/blocks/symbol_demap.md	A call takes `min(input, output / bits_per_symbol)` whole symbols	its pipeline kind: ports, rates, timing, parameters; line 269
 docs/pipeline.md:258	block	docs/blocks/iq_offset.md	samples_per_symbol / 2	its pipeline kind: ports, rates, timing, parameters; line 269
-docs/pipeline.md:258	block	docs/blocks/pulse_shape.md	`pulse_shape` interpolates `c32` symbols by	its pipeline kind: ports, rates, timing, parameters; line 269
-docs/pipeline.md:258	block	docs/blocks/pulse_match.md	`pulse_match` filters a `c32` stream with the matched pulse	its pipeline kind: ports, rates, timing, parameters; line 269
-docs/pipeline.md:258	block	docs/blocks/qam_acquire.md	`qam_acquire` estimates the carrier offset of 16-QAM or	its pipeline kind: ports, rates, timing, parameters; line 269
+docs/pipeline.md:258	block	docs/blocks/pulse_shape.md	Interpolates `C32` symbols by `samples_per_symbol`	its pipeline kind: ports, rates, timing, parameters; line 269
+docs/pipeline.md:258	block	docs/blocks/pulse_match.md	Filters a `C32` stream at the input rate	its pipeline kind: ports, rates, timing, parameters; line 269
+docs/pipeline.md:258	block	docs/blocks/qam_acquire.md	The frequency acquisition of `qam_demod` as a block	its pipeline kind: ports, rates, timing, parameters; line 269
 docs/pipeline.md:258	block	docs/blocks/bit_scramble.md	`f32` soft bits in and out, one per bit	its pipeline kind: ports, rates, timing, parameters; line 271
 docs/pipeline.md:258	block	docs/blocks/bit_descramble.md	its register holding the bits it receives	its pipeline kind: ports, rates, timing, parameters; line 271
-docs/pipeline.md:258	block	docs/blocks/snr_estimate.md	`snr_estimate` takes `c32` symbols	its pipeline kind: ports, rates, timing, parameters; line 273
+docs/pipeline.md:258	block	docs/blocks/snr_estimate.md	`C32` symbols pass through unchanged	its pipeline kind: ports, rates, timing, parameters; line 273
 docs/pipeline.md:258	block	docs/blocks/rds_demod.md	exact nominal ratio `1187.5 / rate_in`	its pipeline kind: ports, rates, timing, parameters; line 275
 docs/pipeline.md:258	block	docs/blocks/rds_decode.md	is a packet decoder like `frame_decode`	its pipeline kind: ports, rates, timing, parameters; line 275
 docs/pipeline.md:258	block	docs/blocks/hdlc_encode.md	No kernel. Every packet is one HDLC frame	its pipeline kind: ports, rates, timing, parameters; line 277

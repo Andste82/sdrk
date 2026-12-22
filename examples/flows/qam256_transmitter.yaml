@@ -34,7 +34,7 @@ nodes:
     params:
       gain_db: -6
   # Framing, scrambler and modulation in one block (qam_frame_encode = frame_encode ->
-  # bit_scramble -> qam_mod, M44.1, the scrambler since M44.2).
+  # bit_scramble -> qam_mod).
   # Framing: 4 preamble bytes 0x55, the sync word 0x1ACFFC1D, length, payload and CRC-16.
   # Between packets the bits of the PN9 sequence (idle pn9): random-looking 256-QAM symbols on
   # which the receiver's timing loop, frequency acquisition and blind equalizer keep training
@@ -45,7 +45,7 @@ nodes:
   # scrambler 1 + x^-18 + x^-23 over the bits of the 256-QAM symbols (scrambler multiplicative,
   # polynomial x23_x18, the defaults) makes the preamble, the sync word and the short period
   # of the PN9 idle signal look random on the air; the blind equalizer of 256-QAM does not
-  # converge on them without it (D1523). qam256_receiver descrambles with the same polynomial.
+  # converge on them without it. qam256_receiver descrambles with the same polynomial.
   tx:
     kind: qam_frame_encode
     params:

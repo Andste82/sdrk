@@ -15,13 +15,13 @@ use crate::describe::{
 use crate::error::{Error, Result};
 use crate::storage::{Plan, Storage};
 
-/// Default damping of the carrier loops of M40: the value 0.7071 that `symbol_sync` uses too
-/// (D550), not the f64 nearest to 1/√2.
+/// Default damping of the carrier loops: the value 0.7071 that `symbol_sync` uses too
+/// (B-symbol_sync-3), not the f64 nearest to 1/√2.
 #[allow(clippy::approx_constant)]
 pub(crate) const DEFAULT_DAMPING: f64 = 0.7071;
-/// Default loop bandwidth of the carrier loop (D604).
+/// Default loop bandwidth of the carrier loop.
 pub(crate) const DEFAULT_LOOP_BW: f64 = 0.02;
-/// Default limit of the frequency integrator in cycles per symbol (D604).
+/// Default limit of the frequency integrator in cycles per symbol.
 pub(crate) const DEFAULT_MAX_OFFSET: f64 = 0.05;
 /// Smallest loop bandwidth of the carrier loop.
 pub(crate) const MIN_LOOP_BW: f64 = 0.0001;
@@ -30,7 +30,7 @@ pub(crate) const MAX_LOOP_BW: f64 = 0.2;
 /// Largest `max_offset` in cycles per symbol.
 pub(crate) const MAX_OFFSET_LIMIT: f64 = 0.25;
 
-/// The names of the constellations, in the order of the choice: those of `symbol_map` (M44.1.1).
+/// The names of the constellations, in the order of the choice: those of `symbol_map`.
 const CONSTELLATIONS: &[&str] = super::symbol_map::CONSTELLATION_OPTIONS;
 
 /// Description of the `costas` block.
@@ -146,7 +146,7 @@ pub struct CostasConfig {
 }
 
 impl Default for CostasConfig {
-    /// BPSK, `loop_bw` 0.02, `damping` 0.7071, `max_offset` 0.05 (D604).
+    /// BPSK, `loop_bw` 0.02, `damping` 0.7071, `max_offset` 0.05.
     fn default() -> Self {
         Self {
             constellation: CostasConstellation::Bpsk,
@@ -276,7 +276,7 @@ impl CostasConfig {
 #[derive(Debug)]
 pub struct CostasBlock<S: Storage> {
     /// The kernel state, which holds the configuration as well (so that a composite of building
-    /// blocks stays small, M44.1 §1).
+    /// blocks stays small).
     state: CostasState,
     _storage: PhantomData<fn() -> S>,
 }
@@ -334,7 +334,7 @@ impl<S: Storage> CostasBlock<S> {
     }
 
     /// Sets the frequency integrator in cycles per symbol (a frequency from outside, as the
-    /// acquisition of `qam_demod`; a control call of a composite, M44.1 §3): as `f32`, flushed
+    /// acquisition of `qam_demod`; a control call of a composite): as `f32`, flushed
     /// when subnormal and clamped to `max_offset`, NaN gives 0; the phase and the lock detector
     /// stay. Forwards to `CostasState::set_frequency`.
     ///

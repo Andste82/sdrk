@@ -24,17 +24,17 @@ const MU: (f64, f64) = (0.000_01, 1.0);
 const PHASE_BW: (f64, f64) = (0.0001, 0.2);
 /// Default number of taps.
 pub(crate) const DEFAULT_TAPS: usize = 11;
-/// Default CMA step size (normalized, D828).
+/// Default CMA step size (normalized, B-equalize-2).
 pub(crate) const DEFAULT_MU_CMA: f64 = 0.05;
-/// Default decision-mode step size (normalized, D828).
+/// Default decision-mode step size (normalized, B-equalize-2).
 pub(crate) const DEFAULT_MU_DD: f64 = 0.02;
-/// Default number of symbols in CMA mode (D828).
+/// Default number of symbols in CMA mode (B-equalize-2).
 pub(crate) const DEFAULT_CMA_SYMBOLS: u32 = 1000;
-/// The blind symbols of 16-QAM and 64-QAM, the multi-modulus start (M44.4 §3, D2530).
+/// The blind symbols of 16-QAM and 64-QAM, the multi-modulus start (K-equalize-31).
 pub(crate) const QAM_BLIND_SYMBOLS: u32 = 2000;
 /// Default bandwidth of the phase tracker (that of `costas`).
 pub(crate) const DEFAULT_PHASE_BW: f64 = 0.02;
-/// The names of the constellations, in the order of the choice: those of `symbol_map` (M44.1.1).
+/// The names of the constellations, in the order of the choice: those of `symbol_map`.
 const CONSTELLATIONS: &[&str] = super::symbol_map::CONSTELLATION_OPTIONS;
 
 /// Description of the `equalize` block.
@@ -281,7 +281,7 @@ pub struct EqualizeConfig {
     /// The constellation of the decisions.
     pub constellation: EqConstellation,
     /// Normalized step size of the CMA update (1e-5 to 1); the kernel uses it as `f32`. `None`
-    /// takes that of the constellation ([`EqualizeConfig::blind_start`], D1517, D1536).
+    /// takes that of the constellation ([`EqualizeConfig::blind_start`], B-qam_demod-33, B-equalize-5).
     pub mu_cma: Option<f64>,
     /// Normalized step size of the decision-directed update (1e-5 to 1); the kernel uses it
     /// as `f32`.
@@ -295,7 +295,7 @@ pub struct EqualizeConfig {
 
 impl Default for EqualizeConfig {
     /// 11 taps, no feedback, QPSK, `mu_cma` and `cma_symbols` those of the constellation (0.05
-    /// and 1000 for QPSK), `mu_dd` 0.02, `phase_bw` 0.02 (M43 §2 as amended, D828; D1536).
+    /// and 1000 for QPSK), `mu_dd` 0.02, `phase_bw` 0.02 (B-equalize-2, B-equalize-5).
     fn default() -> Self {
         Self {
             taps: DEFAULT_TAPS,
@@ -311,14 +311,14 @@ impl Default for EqualizeConfig {
 
 impl EqualizeConfig {
     /// The blind start of the equalizer for a constellation, `(mu_cma, cma_symbols)`: the defaults
-    /// of the two parameters (the maintainer's decision on I44.2-3, D1517; derived in the block,
-    /// D1536). The denser grids need a smaller blind step and more blind
-    /// symbols (D1511: at `mu_cma` 0.05 the CMA output stops improving near 18 dB SINR, below what
-    /// 1024-QAM needs for its decisions). BPSK, QPSK and 8PSK: CMA, 0.05 over 1000 symbols (D828);
+    /// of the two parameters (B-qam_demod-33; derived in the block,
+    /// B-equalize-5). The denser grids need a smaller blind step and more blind
+    /// symbols (B-qam_demod-32: at `mu_cma` 0.05 the CMA output stops improving near 18 dB SINR, below what
+    /// 1024-QAM needs for its decisions). BPSK, QPSK and 8PSK: CMA, 0.05 over 1000 symbols (B-equalize-2);
     /// the square grids start with the multi-modulus algorithm of the kernel
-    /// ([`EqConstellation::blind`], M44.4 §3): 16-QAM and 64-QAM 0.05 over 2000 symbols (D2530),
-    /// 256-QAM 0.015 over 8000 symbols (the count of D1517 and D1526), 1024-QAM 0.01 over 16000
-    /// (D2508, D2509).
+    /// ([`EqConstellation::blind`]): 16-QAM and 64-QAM 0.05 over 2000 symbols (K-equalize-31),
+    /// 256-QAM 0.015 over 8000 symbols (the count of B-qam_demod-33 and K-equalize-23), 1024-QAM 0.01 over 16000
+    /// (K-equalize-26, K-equalize-27).
     ///
     /// ```
     /// use sdrk_blocks::{EqConstellation, EqualizeConfig};
@@ -480,8 +480,7 @@ impl EqualizeConfig {
 pub struct EqualizeBlock<S: Storage> {
     /// The step sizes as configured (the kernel holds them as `f32`; `mu_cma` `None` while it is
     /// the default of the constellation) and whether `cma_symbols` is that default; every other
-    /// parameter is read from the state, so that a composite of building blocks stays small
-    /// (M44.1 §1).
+    /// parameter is read from the state, so that a composite of building blocks stays small.
     mu_cma: Option<f64>,
     mu_dd: f64,
     cma_default: bool,
@@ -570,7 +569,7 @@ impl<S: Storage> EqualizeBlock<S> {
 
     /// Sets the frequency integrator of the phase tracker in cycles per symbol (as `f32`; the
     /// output is turned back at that rate from the next symbol; a control call of a composite,
-    /// M44.1 §3, the acquired frequency of `qam_demod`). Forwards to
+    /// the acquired frequency of `qam_demod`). Forwards to
     /// `EqualizeState::set_frequency`.
     ///
     /// ```
@@ -595,13 +594,13 @@ impl<S: Storage> EqualizeBlock<S> {
     }
 
     /// Sets the phase of the tracker in units of `2^-32` turn (the hand-over of `qam_demod`,
-    /// D1700). Forwards to `EqualizeState::set_phase`.
+    /// B-qam_demod-15). Forwards to `EqualizeState::set_phase`.
     pub fn set_phase(&mut self, phase: u32) {
         self.state.set_phase(phase);
     }
 
     /// Changes the bandwidth of the phase tracker (0 = off, else 1e-4 to 0.2), its phase and
-    /// frequency kept (D1622). Forwards to `EqualizeState::set_phase_bw`.
+    /// frequency kept (B-qam_demod-12). Forwards to `EqualizeState::set_phase_bw`.
     ///
     /// # Errors
     /// `Core(InvalidParameter)` for a bandwidth out of range; nothing changes then.

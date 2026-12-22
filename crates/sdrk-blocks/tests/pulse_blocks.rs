@@ -1,4 +1,4 @@
-//! M44.1.1 test 2 (seed 861): the building blocks `pulse_shape` and `pulse_match`.
+//! The building blocks `pulse_shape` and `pulse_match` (seed 861).
 //!
 //! The taps equal `design::rrc` bit for bit (times `sqrt(sps)` for `pulse_shape`, divided by
 //! `sqrt(n)` for `pulse_match`, each rounded once to `f32`); the timing, the configuration and
@@ -6,7 +6,7 @@
 //! of an integer from 2 to 1024); `qam_mod` and `psk_mod` give the output of `symbol_map` then
 //! `pulse_shape` (then `iq_offset` for OQPSK) bit for bit, whole and in the 20 cut plans of seed
 //! 861; both blocks are chunk invariant in the 20 cut plans of seed 861. The outputs against the
-//! recorded baselines of M44.1 (the modulators and the matched filter of `qam_demod`) are checked
+//! recorded baselines (the modulators and the matched filter of `qam_demod`) are checked
 //! in `tests/suite/tests/qam_baseline_m44_1.rs`.
 #![allow(
     clippy::unwrap_used,

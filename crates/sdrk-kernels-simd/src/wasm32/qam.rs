@@ -75,7 +75,7 @@ fearless_simd::kernel!(
     }
 );
 
-/// The generic instance of `$b` bits per axis (M44.2 §2): `v` in the output layout of
+/// The generic instance of `$b` bits per axis: `v` in the output layout of
 /// [`crate::generic::qam::spread`] (one `i8x16.shuffle` per output vector), the steps of the
 /// recursion with the constants of [`crate::generic::qam::ladder`], then the products with the
 /// scale.

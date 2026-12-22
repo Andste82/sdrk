@@ -1,11 +1,11 @@
-//! `qam_soft_bits` `C32` (M44 §2, I44-1, M44.2 §2): the piecewise-linear max-log soft bits of
+//! `qam_soft_bits` `C32` (K-qam_soft_bits-1): the piecewise-linear max-log soft bits of
 //! every square QAM (4 to 1024 points), bit-exact with the scalar on every level (a NaN soft bit
-//! may have another sign, D296).
+//! may have another sign, R090).
 //!
-//! **The instances of M44.2** (D1504): every order has a path per level, written once over the
+//! **The instances** (K-qam_soft_bits-4): every order has a path per level, written once over the
 //! bits per axis `B` (a literal of the macros below) or by hand, and chosen per order and level
 //! by simulated cycles, against the scalar of the same order and, for 16-QAM and 64-QAM,
-//! against the hand-written paths of M44 below:
+//! against the hand-written paths below:
 //!
 //! - 4-QAM (QPSK, `B` = 1) on x86 and wasm32 and 256-QAM at SSE2: the output layout of
 //!   [`spread`] and [`ladder`] (the recursion `y = (y | m) + k` per output lane on `v` copied
@@ -13,34 +13,30 @@
 //! - 256-QAM at SSE4.2: the component layout with a transpose of the first four streams
 //!   (`component!`);
 //! - 4-QAM, 256-QAM and 1024-QAM on NEON, 1024-QAM at SSE2 and SSE4.2, 256-QAM and 1024-QAM on
-//!   wasm32 (round O5b, D3365 to D3367, and at SSE4.2 the closing round of O5, D3371; until
-//!   then these ran the scalar, D1538, or the compiler's loop of the recursion, D1504): the
-//!   component layout with
+//!   wasm32: the component layout with
 //!   an interleave that the compiler's loop of the scalar does not find: `ld1` / `st1` of four
 //!   registers (4-QAM on NEON), `st4` with `fabs` instead of `fabd` (256-QAM on NEON), a
 //!   transpose of the first four streams stored as pairs and the fifth lane by lane (1024-QAM
 //!   on NEON) or the fifth stored whole before the transposed vectors that overwrite its other
 //!   lanes (1024-QAM at SSE2 and on wasm32), the transpose alone (256-QAM on wasm32);
-//! - 256-QAM and 1024-QAM at AVX2 and AVX-512 (the closing round of O5, D3371; until then the
-//!   plain loop of the recursion, which the compiler vectorized with the features the scalar
-//!   has at these levels and which tied with it, D1504): at AVX2 the component layout with
+//! - 256-QAM and 1024-QAM at AVX2 and AVX-512: at AVX2 the component layout with
 //!   the first four streams transposed per 128-bit lane by `vshufps` and stored by their
 //!   128-bit halves, which the compiler pairs by `vinsertf128` and `vperm2f128` (256-QAM), or
 //!   the form of SSE2 on eight components (1024-QAM); at AVX-512 the streams packed in pairs into
 //!   16-lane vectors and put into the output order by `vpermt2ps`, two blocks of eight
 //!   components per step (256-QAM) or the fifth soft bit by a masked step and masked `vpermps`
 //!   (1024-QAM);
-//! - 64-QAM on NEON: the component layout and `st3` of the generic macro, the code of M44;
-//! - 16-QAM on every level and 64-QAM on x86 and wasm32: the hand-written paths of M44, which
-//!   simulated faster than the instances of `B` = 2 and 3 on at least one model (D1503).
+//! - 64-QAM on NEON: the component layout and `st3` of the generic macro;
+//! - 16-QAM on every level and 64-QAM on x86 and wasm32: the hand-written paths, which
+//!   simulated faster than the instances of `B` = 2 and 3 on at least one model.
 //!
-//! **The hand-written paths of M44** (D1414):
+//! **The hand-written paths** (K-qam_soft_bits-4):
 //!
 //! The scalar forms, per component `x` (in memory order) with `v = x √E` and `a = |v|`, the soft
 //! bits `s v`, `s (2 - a)` (16-QAM) or `s v`, `s (4 - a)`, `s (2 - |a - 4|)` (64-QAM), each
 //! operation one rounded `f32` operation without FMA. The paths of the levels compute the same
 //! operations on whole vectors and differ only in how the two or three soft bits of a component
-//! reach their places in the output (D1414):
+//! reach their places in the output:
 //!
 //! - **Component layout, then interleave** (16-QAM at SSE2, SSE4.2, AVX-512, on NEON and wasm32,
 //!   and at AVX2 for the scale 1; 64-QAM at AVX-512, on NEON and wasm32): the soft bits are
@@ -62,7 +58,7 @@
 //! Every path has a loop for the scale 1, which leaves out the products with the scale (`1 v` is
 //! `v` exactly for every value but NaN), as the scalar has: the soft bits of `qam_demod` and of
 //! the default `symbol_demap`. The loops run blocks of four steps, then single steps (on NEON and
-//! wasm32 blocks of two steps only, of four for 16-QAM at NEON since O7, D3537); the paths take
+//! wasm32 blocks of two steps only, of four for 16-QAM at NEON); the paths take
 //! whole vectors of components (a multiple of two, whole symbols) and the scalar does the rest.
 
 use fearless_simd::Simd as SimdToken;
@@ -105,7 +101,7 @@ pub(crate) use steps;
 /// The loop of [`steps!`] without the single steps: `$body` over the whole blocks of `$u`
 /// steps only, the rest (fewer than `$u` steps) left to the scalar. On NEON and wasm32, whose
 /// scalar is compiled for the same target and vectorized the same way, the second loop would
-/// only add set-up work to every call (D1414). Evaluates to the number of components done.
+/// only add set-up work to every call. Evaluates to the number of components done.
 #[cfg(any(
     target_arch = "aarch64",
     all(target_arch = "wasm32", target_feature = "simd128")
@@ -300,8 +296,7 @@ macro_rules! order_entry {
 
 // The entries, one function per order and level (see `dispatch_fn!`): an entry shared by the
 // orders, with the order as an argument, cost the 64-QAM path at AVX2 0.26 instructions per
-// symbol and 3 % of cycles on `alderlake` (D1525), so every order has its own as 16-QAM and
-// 64-QAM had in M44.
+// symbol and 3 % of cycles on `alderlake`, so every order has its own.
 order_entry!(soft_bits1, run1, 1);
 order_entry!(soft_bits2, run2, 2);
 order_entry!(soft_bits3, run3, 3);

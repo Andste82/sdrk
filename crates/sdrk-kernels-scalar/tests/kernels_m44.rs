@@ -1,13 +1,13 @@
-//! Tests of the M44 kernel paths of `sdrk-core`: the `costas` constellations `qam16` and `qam64`
+//! Tests of the QAM kernel paths of `sdrk-core`: the `costas` constellations `qam16` and `qam64`
 //! (the decision-directed detector `arg(y conj d)` against the grid decision, the lock metric
-//! of the decision error, D1400; M44 §3) and the `equalize` constellations `qam16` and
+//! of the decision error, K-costas-10) and the `equalize` constellations `qam16` and
 //! `qam64` (the grid decision and the CMA radius). Lock and frequency tracking on noisy QAM, the
-//! detector against `libm::atan2f`, the lock levels on QAM and on noise (D1400), block-size
+//! detector against `libm::atan2f`, the lock levels on QAM and on noise (K-costas-10), block-size
 //! invariance, `reset`, silence, full scale and beyond, non-finite input, and the convergence of
-//! the equalizer on 16-QAM and 64-QAM through a channel; the kernel `qam_soft_bits` (I44-1,
-//! D1412, D1413): the signs of every point, the `f32` form bit for bit, the extremes and the
+//! the equalizer on 16-QAM and 64-QAM through a channel; the kernel `qam_soft_bits`
+//! (K-qam_soft_bits-1): the signs of every point, the `f32` form bit for bit, the extremes and the
 //! length check. The comparison of `Scalar` with `Reference` runs only with the feature
-//! `reference`. Seeds 600 to 607 of M44 (this file: 605 for the loops, 604 for the channels;
+//! `reference`. Seeds 600 to 607 (this file: 605 for the loops, 604 for the channels;
 //! the soft-bit signals take the streams 120 and up of 605).
 
 #![allow(
@@ -31,9 +31,9 @@ use sdrk_kernels_scalar::Scalar;
     reason = "the damping of the block defaults, written as in the spec"
 )]
 const DAMP: f64 = 0.7071;
-/// The seed of the carrier-loop signals (M44 test 6).
+/// The seed of the carrier-loop signals.
 const SEED: u64 = 605;
-/// The seed of the equalizer signals (M44 test 5).
+/// The seed of the equalizer signals.
 const SEED_EQ: u64 = 604;
 /// The level above which the lock detector turns on.
 const LOCK_ON_LEVEL: f32 = 0.5;
@@ -164,7 +164,7 @@ fn the_qam_detector_is_the_phase_against_the_grid_decision() {
             let e = libm::atan2f(i, r);
             let want = st.gains().ki * e;
             assert_eq!(st.frequency() as f32, want, "{q:?} {y}");
-            // the sign convention of M40: a sample ahead of its point gives e > 0
+            // the sign convention of the PSK loops: a sample ahead of its point gives e > 0
             if a > 0.05 && d == p {
                 assert!(e > 0.0, "{q:?} {a} {e}");
             }
@@ -233,14 +233,14 @@ fn tail_stats(levels: &[f32]) -> (f64, f32) {
     (mean, max)
 }
 
-/// D1400 (I44-2): the QAM lock metric is the decision error `1 - 6 |y - d|^2 / delta^2`, 0 on
+/// K-costas-10: the QAM lock metric is the decision error `1 - 6 |y - d|^2 / delta^2`, 0 on
 /// samples uniform within a cell and near 1 at lock. Both QAM orders lock on the signal (also at
 /// the lowest SNR of the BER tests) and never on uniform noise in `[-1, 1)` or on Gaussian
 /// noise of unit power, from a fresh loop over 20000 symbols. The measured levels are guarded.
 #[test]
 #[allow(
     clippy::print_stdout,
-    reason = "the measured lock levels of the QAM metric (D1400)"
+    reason = "the measured lock levels of the QAM metric (K-costas-10)"
 )]
 fn qam_lock_levels_on_the_signal_and_on_noise() {
     let mut noise_rng = Rng::new(41);
@@ -273,13 +273,14 @@ fn qam_lock_levels_on_the_signal_and_on_noise() {
     }
 }
 
-/// D1400: at the lowest Eb/N0 of the BER tests (16-QAM 12 dB, 64-QAM 18 dB, Gaussian noise) the
+/// K-costas-10: at the lowest Eb/N0 of the BER tests (16-QAM 12 dB, 64-QAM 18 dB, Gaussian noise)
+/// the
 /// loop locks within 1000 symbols and stays locked; the smoothed level is near the expected
 /// `1 - 1.5 E N0` of the metric.
 #[test]
 #[allow(
     clippy::print_stdout,
-    reason = "the measured lock levels of the QAM metric (D1400)"
+    reason = "the measured lock levels of the QAM metric (K-costas-10)"
 )]
 fn qam_lock_holds_at_the_lowest_snr_of_the_ber_tests() {
     for (stream, (q, c), ebn0_db) in [(43, QAMS[0], 12.0f64), (44, QAMS[1], 18.0)] {
@@ -302,7 +303,7 @@ fn qam_lock_holds_at_the_lowest_snr_of_the_ber_tests() {
     }
 }
 
-/// D1400: the metric is at least -1, so one outlier moves the level by at most 0.02 (as a PSK
+/// K-costas-10: the metric is at least -1, so one outlier moves the level by at most 0.02 (as a PSK
 /// metric), and the level comes back.
 #[test]
 fn an_outlier_moves_the_qam_level_by_at_most_a_bounded_step() {
@@ -360,7 +361,7 @@ fn silence_gives_zeros_and_a_resting_loop() {
         st.set_phase(0x1234_5678);
         let y = run(&mut st, &[C32::new(0.0, 0.0); 500]);
         assert!(y.iter().all(|v| v.re == 0.0 && v.im == 0.0));
-        // atan2f(0, 0) = 0 and y = 0 has no lock metric (D1400): nothing moves.
+        // atan2f(0, 0) = 0 and y = 0 has no lock metric (K-costas-10): nothing moves.
         assert_eq!(st.phase(), 0x1234_5678);
         assert_eq!(
             (st.frequency(), st.lock_level(), st.locked()),
@@ -435,7 +436,8 @@ fn the_equalizer_decides_on_the_grid() {
     }
 }
 
-/// QAM through a symbol-spaced channel with a carrier phase: the multi-modulus start (M44.4 §3), then the
+/// QAM through a symbol-spaced channel with a carrier phase: the multi-modulus start
+/// (K-equalize-11), then the
 /// decisions on the grid with the phase tracker; after convergence every decision is the
 /// transmitted symbol (delayed by the centre tap, turned by the quarter turn of the blind
 /// start), and the blocks cut the input in any way without changing a bit.
@@ -496,10 +498,11 @@ fn the_equalizer_converges_on_qam_through_a_channel() {
 }
 
 // --------------------------------------------------------------------------------------------
-// qam_soft_bits (I44-1)
+// qam_soft_bits
 // --------------------------------------------------------------------------------------------
 
-/// The `f32` form of M44 §2 written out per component: `v = x √E`, then `s v`, `s (2 - |v|)`
+/// The `f32` form of the contract written out per component: `v = x √E`, then `s v`,
+/// `s (2 - |v|)`
 /// or `s v`, `s (4 - |v|)`, `s (2 - ||v| - 4|)`.
 fn soft_bits_f32(q: Qam, x: &[C32], s: f32) -> Vec<f32> {
     let c = q.sqrt_energy();
@@ -621,7 +624,7 @@ mod against_the_reference {
     }
 
     /// The reference is the `f64` definition rounded once; the scalar is within the contract
-    /// floor of 140 dB and close to that optimum (D1413).
+    /// floor of 140 dB and close to that optimum (K-qam_soft_bits-2).
     #[test]
     fn qam_soft_bits_scalar_against_the_reference() {
         for (stream, (q, _)) in QAMS.into_iter().enumerate() {

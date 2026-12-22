@@ -1,4 +1,4 @@
-//! `qam_soft_bits` (M44 §2, I44-1, M44.2 §2) against the scalar, bit for bit at the level of the
+//! `qam_soft_bits` against the scalar, bit for bit at the level of the
 //! running build: every square order (4 to 1024), every symbol count up to 100 (every tail of the vector steps of
 //! every level), every start offset of the input and of the output within a vector, several
 //! scales, values around the soft-bit boundaries and special values (signed zeros, infinities,

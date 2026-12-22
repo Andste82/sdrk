@@ -1,4 +1,4 @@
-//! `dot_complex` and `equalize` (M43) against the scalar, bit for bit at the level of the
+//! `dot_complex` and `equalize` against the scalar, bit for bit at the level of the
 //! running build: `dot_complex` at every length up to 200 (every tail of the blocks of eight
 //! samples) and at every start offset within a vector, with mixed magnitudes and with special
 //! values (signed zeros, infinities, NaN, denormals, huge values); `equalize` with every
@@ -443,7 +443,7 @@ fn equalize_linear_path_is_bit_exact_with_special_inputs() {
 /// filter outputs are sums of signed-zero products at the start weights; the tracker phase in
 /// every quadrant shows the sign of each zero in the output. At tap counts below, at and above
 /// a block of eight lanes (the partial sums 0 to 3 of the SIMD filter skip the addition to the
-/// start value `+0`, O9).
+/// start value `+0`, K-equalize-19).
 #[test]
 fn equalize_signed_zero_sums_are_bit_exact() {
     let mut rng = Rng::new(806);

@@ -2,14 +2,14 @@
 //!
 //! The gain is a recursion over the samples, so only what does not depend on it is vectorized:
 //! the magnitudes `|x|` of a vector of samples before the recursion and the products `y = g x`
-//! after it, in one loop with the recursion over the same samples (O5, D3361), so that the vector
+//! after it, in one loop with the recursion over the same samples (K-agc-12), so that the vector
 //! work of a vector runs in the shadow of the recursion's chain of dependent operations. The
 //! recursion is the one of `sdrk_core` ([`AgcState::<C32>::gains_with`]), which takes the output
 //! level as `g |x|`; the square root is correctly rounded on every level and the sums have no
 //! fused multiply-add, so the values are those of the scalar bit for bit.
 //!
-//! Every level runs this loop, AArch64 (`neon`) included (D3362; the switch of D335 to the
-//! scalar there is removed). `CQ15` stays with the scalar in the facade.
+//! Every level runs this loop, AArch64 (`neon`) included (R032). `CQ15` stays with the scalar
+//! in the facade.
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
 use sdrk_core::kernels::agc::{Agc, AgcState};
@@ -65,7 +65,7 @@ fn tail_sqrt(x: f32) -> f32 {
 
 /// The recursion with the minimum and the maximum of the caller (the operands are never NaN and
 /// never two zeros, so `f32::min` and `f32::max` with their NaN rule are not needed) as a compare
-/// and a branch over a move, the form of the scalar's code (D3361): `if a > b { b } else { a }`
+/// and a branch over a move, the form of the scalar's code (K-agc-12): `if a > b { b } else { a }`
 /// and `if a < b { b } else { a }`, the side that returns the limit `b` through [`kept`]. The
 /// limits of the gain bind rarely, and a `minss` / `maxss` of them sat on the chain of the gain
 /// at the end of every step (the clamp to `g_max` that all three updates end with; four cycles
@@ -81,7 +81,7 @@ fn tail_sqrt(x: f32) -> f32 {
 /// step into selects (`fcsel`): every sample then computes all three updates, both divisions
 /// included, and the attack's division sits on the chain of the gain (`neon`, simulated cycles
 /// per sample on `cortex-a72` / `cortex-a76`: 46.86 / 31.57 against 24.63 / 16.45 of the
-/// scalar); with [`kept`] the step keeps its branches (D3362).
+/// scalar); with [`kept`] the step keeps its branches (K-agc-12).
 #[inline(always)]
 fn gains_level(
     state: &mut AgcState<C32>,
@@ -94,8 +94,7 @@ fn gains_level(
         gains,
         positive,
         // Eight gains per pass on AArch64 (32 floating-point registers), four elsewhere (the
-        // 16 of x86-64): the form of the backend's target (O6b moved the choice out of the
-        // scalar code).
+        // 16 of x86-64): the form of the backend's target, not of the scalar code (R029).
         cfg!(target_arch = "aarch64"),
         |a, b| if a > b { kept(b) } else { a },
         |a, b| if a < b { kept(b) } else { a },
@@ -104,13 +103,9 @@ fn gains_level(
 
 /// `v` on the rare side of a limit test, as a value that LLVM does not execute speculatively, so
 /// that the side of a branch that returns it stays a branch. On x86-64 through
-/// [`core::hint::black_box`]: the value goes through the stack only when the limit binds (an
-/// empty `asm!` block in a register until O9, D3647; `agc` at `avx2` 7.41 / 16.55 against
-/// 15.19 / 16.51 cycles per sample, the other x86 levels within 0.4 %; the 7.41 on `znver3` was
-/// the lost dependency of an eliminated `vmovaps` on the chain of the gain, corrected by D3660
-/// of O10 to 15.36, against which the run-time build takes 15.46). On AArch64 the empty
-/// `asm!` block in a `v` register stays (open item IDOC-1, D3647): `black_box` cost 22.31 /
-/// 13.41 against 21.99 / 13.11 cycles per sample on `cortex-a72` / `cortex-a76` (CI run
+/// [`core::hint::black_box`]: the value goes through the stack only when the limit binds
+/// (R036). On AArch64 the empty `asm!` block in a `v` register stays (R036): `black_box` cost
+/// 22.31 / 13.41 against 21.99 / 13.11 cycles per sample on `cortex-a72` / `cortex-a76` (CI run
 /// 49164156615, +1.5 % / +2.2 %), the value itself, which LLVM turns into a select on the chain
 /// of the recursion, 46.86 / 31.57 (CI run 49172551766). On wasm32, where Cranelift keeps the
 /// branch, the value itself.

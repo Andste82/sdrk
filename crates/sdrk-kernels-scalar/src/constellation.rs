@@ -1,14 +1,15 @@
-//! `qam_soft_bits` `C32` (M44 §2, M44.2 §2): the piecewise-linear max-log soft bits of every
+//! `qam_soft_bits` `C32`: the piecewise-linear max-log soft bits of every
 //! square QAM, one generic implementation over the bits per axis `B`.
 //!
 //! The loop runs over the components in memory order (`re`, `im` of every symbol, as `f32`
-//! through `bytemuck`), `B` soft bits per component; the in-phase first bit order of M44 §1 is
-//! exactly that order. `B` is a `const` parameter, so the compiler unrolls the recursion and
+//! through `bytemuck`), `B` soft bits per component; the in-phase first bit order of the
+//! constellations is exactly that order. `B` is a `const` parameter, so the compiler unrolls the
+//! recursion and
 //! writes the soft bits of a component in their final order, and it vectorizes the loop where
-//! the target has vectors (D1204); every operation is a plain `f32` operation, so the bits are
-//! the same on every target. 16-QAM and 64-QAM keep the loops of M44 (`qam16`, `qam64`): they
+//! the target has vectors; every operation is a plain `f32` operation, so the bits are
+//! the same on every target. 16-QAM and 64-QAM keep loops of their own (`qam16`, `qam64`): they
 //! have the bits of the instances of `B` = 2 and 3, and the instance of `B` = 3 simulated
-//! slower (D1503).
+//! slower (K-qam_soft_bits-3).
 
 use crate::Scalar;
 use sdrk_core::C32;

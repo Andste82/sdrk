@@ -2,7 +2,8 @@
 //!
 //! Bit-exact with `Reference`: [`equalize_with`] with the scalar `dot_complex` for the filter
 //! part of the joint path (feedback taps). Without feedback taps it runs the linear path of
-//! `kernels::equalize` (D840): runs of 64 symbols on a split copy of the state, the history in
+//! `kernels::equalize` (K-equalize-17): runs of 64 symbols on a split copy of the state, the
+//! history in
 //! place, the filter part and the weight update over the taps padded to a multiple of four
 //! (both vectorized by the compiler), the window powers and the steps of the run computed
 //! before the symbol loop.

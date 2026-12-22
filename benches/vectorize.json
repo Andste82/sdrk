@@ -245,34 +245,34 @@
   },
   "gauss_noise C32": {
     "expect": "vectorise",
-    "open": {
-      "avx2": "open item IO16-1 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)",
-      "neon": "open item IO16-1 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)",
-      "simd128": "open item IO16-1 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)"
+    "decided": {
+      "avx2": "K-gauss_noise-22 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)",
+      "neon": "K-gauss_noise-22 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)",
+      "simd128": "K-gauss_noise-22 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)"
     }
   },
   "gauss_noise CQ15": {
     "expect": "vectorise",
-    "open": {
-      "avx2": "open item IO16-1 (no loop and no SLP tree: the generator chains and the table of the inverse CDF)",
-      "neon": "open item IO16-1 (SLP trees only: the generator chains and the table of the inverse CDF)",
-      "simd128": "open item IO16-1 (no loop and no SLP tree: the generator chains and the table of the inverse CDF)"
+    "decided": {
+      "avx2": "K-gauss_noise-22 (no loop and no SLP tree: the generator chains and the table of the inverse CDF)",
+      "neon": "K-gauss_noise-22 (SLP trees only: the generator chains and the table of the inverse CDF)",
+      "simd128": "K-gauss_noise-22 (no loop and no SLP tree: the generator chains and the table of the inverse CDF)"
     }
   },
   "gauss_noise Q15": {
     "expect": "vectorise",
-    "open": {
-      "avx2": "open item IO16-1 (no loop and no SLP tree: the generator chains and the table of the inverse CDF)",
-      "neon": "open item IO16-1 (SLP trees only: the generator chains and the table of the inverse CDF)",
-      "simd128": "open item IO16-1 (no loop and no SLP tree: the generator chains and the table of the inverse CDF)"
+    "decided": {
+      "avx2": "K-gauss_noise-22 (no loop and no SLP tree: the generator chains and the table of the inverse CDF)",
+      "neon": "K-gauss_noise-22 (SLP trees only: the generator chains and the table of the inverse CDF)",
+      "simd128": "K-gauss_noise-22 (no loop and no SLP tree: the generator chains and the table of the inverse CDF)"
     }
   },
   "gauss_noise f32": {
     "expect": "vectorise",
-    "open": {
-      "avx2": "open item IO16-1 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)",
-      "neon": "open item IO16-1 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)",
-      "simd128": "open item IO16-1 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)"
+    "decided": {
+      "avx2": "K-gauss_noise-22 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)",
+      "neon": "K-gauss_noise-22 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)",
+      "simd128": "K-gauss_noise-22 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)"
     }
   },
   "halfband_decimate C32": {

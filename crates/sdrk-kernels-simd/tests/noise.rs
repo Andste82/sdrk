@@ -1,10 +1,9 @@
-//! `gauss_noise` (M48 test 9) against the scalar, bit for bit and state for state, at the level
+//! `gauss_noise` against the scalar, bit for bit and state for state, at the level
 //! of the running build: every length from 0 to 67 and 4096 at the start indices 0, 1 and
 //! `2^32 + 3` for all four sample types and every `sigma` of the unit tests (including the
 //! flushed, the zero and the `sh ≥ 45` scales and 16, where `Q15` saturates); draws placed by
 //! construction in every octave `L = 0 ..= 31` with both signs at every lane position of the
-//! vector blocks; chunk plans with a `sigma` change; the state rules; and the golden cases of
-//! M48 §4.
+//! vector blocks; chunk plans with a `sigma` change; the state rules; and the golden cases.
 #![allow(
     clippy::indexing_slicing,
     clippy::unwrap_used,
@@ -21,16 +20,16 @@ use sdrk_core::{C32, CQ15, Error, Q15, Sample, SampleType};
 use sdrk_kernels_scalar::Scalar;
 use sdrk_kernels_simd::Simd;
 
-/// The seed of the generators of this file (M48 range).
+/// The seed of the generators of this file (the seeds 680 to 689 of `gauss_noise`).
 const SEED: u64 = 680;
-/// The seed of the chunk plans (M48 range).
+/// The seed of the chunk plans (the seeds 680 to 689 of `gauss_noise`).
 const PLAN_SEED: u64 = 687;
 /// Chunk plans per type.
 const PLANS: u64 = 20;
 
 const STARTS: [u64; 3] = [0, 1, (1 << 32) + 3];
 
-/// The `sigma` values of the unit tests (M48 test 2) and the extremes of test 6.
+/// The `sigma` values of the unit tests and their extremes.
 fn sigmas() -> [f32; 12] {
     [
         0.0,
@@ -366,7 +365,7 @@ fn a_seek_equals_the_skipped_samples() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The golden cases of M48 §4.
+// The golden cases.
 
 /// The bytes of a golden file of `gauss_noise`.
 fn golden(file: &str) -> Vec<u8> {

@@ -493,7 +493,7 @@ fn q8(k: __m256i, c: Idx256) -> __m256i {
     _mm256_srl_epi32(_mm256_slli_epi32::<1>(k), c.qshift)
 }
 
-/// The forms of the `(c, s)` source of AVX2 at `b ≥ 3` (M49.1 §3).
+/// The forms of the `(c, s)` source of AVX2 at `b ≥ 3` (K-scramble-13).
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Avx2Form {
     /// `vpermd`/`vpermps` of the `2^b` entries in one or two registers (`b` 3 and 4).
@@ -502,12 +502,11 @@ enum Avx2Form {
     Loads,
 }
 
-/// The form of AVX2 at `b ≥ 3`, chosen by the simulated cycles (M49.1 §3,
-/// `docs/performance.md`): the gather form (`vpgatherdd`/`vgatherdps` from the static
-/// tables) simulated 0.80 / 3.93 (`C32`) and 0.66 / 4.81 (`CQ15`) cycles per sample at
+/// The form of AVX2 at `b ≥ 3`, chosen by the simulated cycles (K-scramble-13): the gather
+/// form (`vpgatherdd`/`vgatherdps` from the static tables) simulated 0.80 / 3.93 (`C32`) and 0.66 / 4.81 (`CQ15`) cycles per sample at
 /// `b = 8` (`znver3` / `alderlake`), slower than the scalar on `alderlake`; the
 /// per-sample loads 1.84 / 1.73 and 1.78 / 1.67, since [`words8`] 1.31 / 1.17 and
-/// 1.21 / 1.13 (I13.1-3).
+/// 1.21 / 1.13.
 #[inline(always)]
 fn avx2_form(plan: &Plan) -> Avx2Form {
     if plan.entries() <= 16 {
@@ -615,10 +614,9 @@ fn loads8(plan: &Plan, t: &'static [u64; ENTRIES]) -> Loads8 {
 /// build with the level detected at run time computed all eight in vectors and moved each
 /// out with a `vpextrw` (two micro-ops, one of them on the shuffle port that the loads'
 /// `vmovlhps`/`vinsertf128` already fill), 1.34 / 1.45 (`C32`) and 1.22 / 1.53 (`CQ15`)
-/// times the cycles of the `avx2` build at `b = 8` (I13.1-3). With the eight indices moved
+/// times the cycles of the `avx2` build at `b = 8`. With the eight indices moved
 /// out together by `_mm_cvtsi128_si64` (one `vmovq`), neither build turns the byte
-/// extraction back into vector extractions (an `asm!` block until O9, D3647; both builds
-/// give the same instructions).
+/// extraction back into vector extractions (both builds give the same instructions).
 #[target_feature(enable = "avx2")]
 #[inline]
 fn words8(p: [u8; 8], c: Loads8) -> [u64; 8] {
@@ -923,7 +921,7 @@ fn get512q(l: &Lookup512q, k: __m512i) -> __m512i {
 }
 
 /// The largest number of phasors that AVX-512 permutes from registers; above it (`b` 7
-/// and 8) the phasors are gathered (M49.1 §3).
+/// and 8) the phasors are gathered (K-scramble-13).
 const AVX512_PERMUTE_MAX: usize = 64;
 
 /// The constants of an AVX-512 `CQ15` call.
@@ -1132,10 +1130,9 @@ fn c32x16(plan: &Plan) -> C32x16 {
     }
 }
 
-/// The sixteen entries `e` of the static table `t` (`vgatherdps`). From D2820 to IO1-8 this
-/// was an `asm!` copy that wrote the destination by a `vmovaps` of a zero register: the
-/// `sapphirerapids` model of `llvm-mca` did not know the zero idiom the compiler emits before
-/// the gather and serialised the gathers. Since D3353 the model knows it (D3494).
+/// The sixteen entries `e` of the static table `t` (`vgatherdps`), by the intrinsic: the
+/// `sapphirerapids` model of `llvm-mca` knows the zero idiom the compiler emits before the
+/// gather.
 #[target_feature(enable = "avx512f")]
 #[inline]
 fn gather16(t: &'static [f32; ENTRIES], e: __m512i) -> __m512 {

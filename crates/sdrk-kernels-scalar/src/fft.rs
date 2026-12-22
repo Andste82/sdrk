@@ -11,8 +11,8 @@
 //! the loads, stores and twiddle reads of the fused stages are saved.
 //! Block floating point needs the largest magnitude between the stages and runs them one by one.
 //!
-//! One form on every target (O6b); the only switch is the word size of the integer registers
-//! (`cfg(sdrk_word32)`, a hardware class, D3405) for the `CQ15` butterfly and the check of
+//! One form on every target (R029); the only switch is the word size of the integer registers
+//! (`cfg(sdrk_word32)`, a hardware class of R029) for the `CQ15` butterfly and the check of
 //! [`fixed_cannot_saturate`].
 
 // `(a + b) * 0.5` is the specified, exact halving; `f32::midpoint` is not part of the contract.
@@ -34,14 +34,13 @@ fn tw_error() -> Error {
     Error::Internal("twiddle index")
 }
 
-/// Largest component magnitude above which a butterfly may need a shift of 1 (see `docs/kernels.md`).
+/// Largest component magnitude above which a butterfly may need a shift of 1 (see `docs/kernels/fft.md`).
 const BFP_SHIFT1_ABOVE: i32 = 13_572;
 /// Largest component magnitude above which a butterfly needs a shift of 2.
 const BFP_SHIFT2_ABOVE: i32 = 27_145;
 
 /// Swaps `data[i]` and `data[rev(i)]` for `i < rev(i)`; `data.len()` is `2^log2n`: every
-/// `rev(i)` is computed with `reverse_bits` (Arm's `rbit`), one form on every target (O6b; x86
-/// and wasm32 carried `rev(i)` along with the trailing ones of `i`).
+/// `rev(i)` is computed with `reverse_bits` (Arm's `rbit`), one form on every target (R029).
 fn bit_reverse<T>(data: &mut [T], log2n: u32) {
     bit_reverse_by_bits(data, log2n);
 }
@@ -65,7 +64,7 @@ fn bit_reverse_by_bits<T>(data: &mut [T], log2n: u32) {
 /// 1` with `j + N/2 + 1`; the pair of `i + N/2` is that of `i' + 1` for `i' = j`. Every pair is
 /// swapped once, so the permutation is that of [`bit_reverse`].
 ///
-/// `j` is `reverse_bits` (one form on every target since O6b). Out of line, as the stages of
+/// `j` is `reverse_bits` (one form on every target, R029). Out of line, as the stages of
 /// [`stages_c32_by`].
 #[inline(never)]
 fn bit_reverse_quarter<T>(data: &mut [T], log2n: u32) {
@@ -365,8 +364,7 @@ fn eighths(block: &mut [C32], half: usize) -> [&mut [C32]; 8] {
 }
 
 /// Whether the `C32` stages run in triples (eight samples in registers) instead of pairs: on
-/// every target since O6b (before, not on x86, whose 16 vector registers do not hold the eight
-/// samples and seven twiddles).
+/// every target (R029).
 const TRIPLE_STAGES: bool = true;
 
 /// The stages of the `C32` transform after the bit reversal, grouped as [`TRIPLE_STAGES`] says
@@ -883,7 +881,7 @@ fn bfp_shift(data: &[CQ15]) -> u32 {
 }
 
 // ---------------------------------------------------------------------------------------------
-// CQ15 block floating point in radix-4 stages (D3200)
+// CQ15 block floating point in radix-4 stages (K-fft-13)
 
 /// The guard bits of the radix-4 stages of block floating point: the twiddle products are kept
 /// at the scale `2^-(15 + BFP_GUARD)` of full scale (truncated by `15 - BFP_GUARD` bits), so
@@ -1432,7 +1430,7 @@ mod tests {
         (exponent, clamped)
     }
 
-    /// Block floating point as specified (D3200), written out in `i64` from the formulas: the
+    /// Block floating point as specified (K-fft-13), written out in `i64` from the formulas: the
     /// bit reversal, radix-4 stages of decimation in time (inputs `x_q = data[b + k + q h]`,
     /// twiddles `w^k`, `w^2k`, `w^3k` with `w = tw[step]`, `w^m = -tw[m - N/2]` past the
     /// table, none in the first stage), every product truncated to the scale `2^-27`, every
@@ -1557,8 +1555,7 @@ mod tests {
     #[test]
     fn bfp_with_twiddles_beyond_the_bound_runs_the_radix2_stages() {
         // A table with a twiddle beyond `2^15 + 1` in modulus (trusted by `from_twiddles`)
-        // takes the radix-2 stages in `i64` of the specification of block floating point
-        // before D3200.
+        // takes the radix-2 stages in `i64` of the contract (`docs/kernels/fft.md`).
         let mut s = 29u64;
         for n in sizes() {
             let mut table = plan(n).twiddles().to_vec();
@@ -1616,8 +1613,8 @@ mod tests {
     }
 
     /// The bits of every part, a NaN by class: its sign and payload are not part of the
-    /// contract (D296), and the compiler may form a NaN with either sign (at `x86-64-v3` the
-    /// stage-by-stage form and the grouped one give NaNs of opposite signs, IO3-2).
+    /// contract (R090), and the compiler may form a NaN with either sign (at `x86-64-v3` the
+    /// stage-by-stage form and the grouped one give NaNs of opposite signs).
     fn bits(x: &[C32]) -> std::vec::Vec<(u32, u32)> {
         let part = |p: f32| {
             if p.is_nan() {
@@ -1921,7 +1918,7 @@ mod tests {
         }
     }
 
-    /// `stage_q15` as the formula of `docs/kernels.md` with `round_shift` and `sat16`, written
+    /// `stage_q15` as the formula of `docs/kernels/fft.md` with `round_shift` and `sat16`, written
     /// out per butterfly: the twiddle product rounded to Q15, the sum shifted with rounding and
     /// saturated, and the clamps counted.
     fn stage_q15_formula(

@@ -139,7 +139,7 @@ fearless_simd::kernel!(
     pub(crate) fn mag_q15(t: Neon, input: &[i16], out: &mut [i16]) -> usize {
         // The rounded roots of the sums of squares (`s`, at most `2^31`, as `u32`): the
         // smallest `y` with `y (y + 1) >= s`, which is the root rounded to the nearest
-        // integer (O7, D3522). The root of the single-precision `s` comes from the
+        // integer (K-mag-4). The root of the single-precision `s` comes from the
         // reciprocal square root estimate and two Newton steps (`frsqrte`, `frsqrts`): the
         // vector `fsqrt` occupies the divider for 34 cycles per four lanes on `cortex-a72`,
         // the estimate and the steps take one cycle each. Both instructions are defined

@@ -3,12 +3,12 @@
 //! The loops are written so that the compiler can vectorize them (no calls, no branches, no
 //! 64-bit products): the `Q15` arithmetic in 32-bit lanes, the rounded root of `mag` from a
 //! single-precision root and one correction step, the logarithm of `power_db` as the steps of
-//! `libm::log10f` without its special cases, one form on every target (O6b). Every form gives
-//! the bits of the rule of the contract (`docs/kernels.md`); the tests below compare them with it.
+//! `libm::log10f` without its special cases, one form on every target (R029). Every form gives
+//! the bits of the rule of the contract; the tests below compare them with it.
 //! The kernels take the samples in blocks ([`block`]), the form that is also fast without
 //! vectorisation (the microcontroller proxy `scalar-a72`): `window` and `mag_sq` `C32` in
-//! consecutive blocks (O6c, D3450), `mag` `C32` in two runs of 16 pairs (O6e, D3515), `window`
-//! `CQ15` in runs of 32 lanes, which the loop vectorizer takes (O6d, D3483), the other kernels in
+//! consecutive blocks, `mag` `C32` in two runs of 16 pairs (K-mag-7), `window`
+//! `CQ15` in runs of 32 lanes, which the loop vectorizer takes, the other kernels in
 //! consecutive blocks.
 
 use super::block::{self, CONSECUTIVE, LANES_32};
@@ -22,13 +22,13 @@ use sdrk_core::{C32, CQ15, Q15};
 const FLOOR: f32 = 1e-20;
 
 /// Samples per block of `window` `C32` and `mag_sq` (`C32`, `CQ15`). `mag_sq` `CQ15` stays
-/// consecutive (D3483): in runs of 32 lanes its vector code got slower at `simd128` (1.05 / 1.33
+/// consecutive: in runs of 32 lanes its vector code got slower at `simd128` (1.05 / 1.33
 /// to 1.12 / 1.41 cycles per sample), `sse2` and `sse4.2`, CI run 48045952038.
 const BLOCK_16: usize = 16;
 /// Samples per block of `window` `CQ15`.
 const WINDOW_CQ15_BLOCK: usize = 8;
-/// Pairs of samples per step of `mag` `C32`: two, in runs of [`MAG_C32_LANES`] pairs (O6e,
-/// D3515; four consecutive samples per block in O6c): the two samples of a lane are one paired
+/// Pairs of samples per step of `mag` `C32`: two, in runs of [`MAG_C32_LANES`] pairs
+/// (K-mag-7): the two samples of a lane are one paired
 /// load (`ldp`) of the proxy, and the loop over the lanes is the loop LLVM vectorises.
 const MAG_C32_PAIRS: usize = 2;
 /// Lanes of `mag` `C32`: 16 pairs, so that a block of the runs holds 64 samples.

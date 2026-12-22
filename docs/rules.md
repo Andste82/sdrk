@@ -176,7 +176,7 @@ R058 to R063 apply to every crate of a layer marked "yes" in the table of R052.
 
 | # | Rule |
 | --- | --- |
-| R070 | The lowest crate `sdrk-io` defines the shared classification: the `#[non_exhaustive]` enum `ErrorKind` (`InvalidArgument`, `LengthMismatch`, `BufferTooSmall`, `OutOfRange`, `Unsupported`, `CapacityExceeded`, `InvalidState`, `ResourceLimit`, `Parse`, `Validation`, `Io`, `Device`, `Timeout`, `Disconnected`, `Internal`; `Debug`, `Clone`, `Copy`, `PartialEq`, `Eq`, `Hash`) and the trait `SdrkError: core::error::Error` with `fn kind(&self) -> ErrorKind`. |
+| R070 | The lowest crate `sdrk-io` defines the shared classification: `#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)] #[non_exhaustive] pub enum ErrorKind` (`InvalidArgument`, `LengthMismatch`, `BufferTooSmall`, `OutOfRange`, `Unsupported`, `CapacityExceeded`, `InvalidState`, `ResourceLimit`, `Parse`, `Validation`, `Io`, `Device`, `Timeout`, `Disconnected`, `Internal`) and `pub trait SdrkError: core::error::Error { fn kind(&self) -> ErrorKind; }`. |
 | R071 | Every library crate defines **its own** `pub enum Error` (`#[non_exhaustive]`, `Debug`, `Clone`, `PartialEq`) and `pub type Result<T, E = Error> = core::result::Result<T, E>;`. The enum implements `core::fmt::Display` (lowercase message, no trailing period), `core::error::Error` and `SdrkError`. Heap-free crates keep their error variants allocation-free (`&'static str` and integers only). Upper crates may carry `String` paths (e.g. `nodes.ddc.params.frequency_hz`). |
 | R072 | Wrapping: an upper crate's error has a variant like `Core(sdrk_core::Error)` with `From` impls; `kind()` forwards to the inner error. `source()` returns the wrapped error. |
 | R073 | **No panics in library code for any input that can reach a public API.** Every library crate root contains `#![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::todo, clippy::unimplemented, clippy::indexing_slicing)]`. Tests may opt out with `#[cfg_attr(test, allow(...))]` on the test module only. Validate lengths and parameters once at the public entry point; inner loops then iterate with `zip`, `chunks_exact`, `iter_mut` instead of indexing. Where indexing is unavoidable, use `.get()` and return `Error::Internal` if it ever fails. |
@@ -195,7 +195,7 @@ R058 to R063 apply to every crate of a layer marked "yes" in the table of R052.
 
 ## 18. Numeric conventions
 
-The generic numeric contract of every kernel; a kernel's own contract adds to it in `docs/kernels/<kernel>.md`.
+The generic numeric contract of every kernel; a kernel's own contract adds to it or departs from it in `docs/kernels/<kernel>.md`.
 
 | # | Rule |
 | --- | --- |
@@ -263,6 +263,6 @@ A *kind* is the name that a flow file uses for a block (`"kind": "fm_demod"`) an
 | R117 | **Filters name their construction** and take the response as a parameter: `fir`, `biquad`. A filter with one fixed purpose names the purpose: `dc_block`, `deemphasis`. |
 | R118 | **Established abbreviations stay:** `ddc`, `duc`, `agc`, `nco`, `pll` (inside a name such as `stereo_pll`) and `iq` (in-phase and quadrature, the complex baseband signal; `real_to_iq`). The `summary` of the description writes them out once ("Digital down converter (ddc): ..."). |
 | R119 | **No two kinds that differ only by a prefix or suffix when they do different things.** A name that hides the rate change, the direction or the domain change of a block is wrong. |
-| R120 | **Kernels keep their own names.** Kernel names name the mathematical operation and are part of the golden vectors, benches and limits; they are not renamed with the blocks. A block that wraps exactly one kernel and adds nothing a user sees takes the kernel's name when that name fits the rules above (`halfband_decimate`, `biquad`, `preemph_limit`); otherwise it takes its own name (`real_to_iq` wraps the kernel `real_to_complex`). |
+| R120 | **Kernels keep their own names.** Kernel names name the mathematical operation and are part of the golden vectors, benches and limits; they are not renamed with the blocks. A block that wraps exactly one kernel and adds nothing a user sees takes the kernel's name when that name fits R113 to R119 (`halfband_decimate`, `biquad`, `preemph_limit`); otherwise it takes its own name (`real_to_iq` wraps the kernel `real_to_complex`). |
 | R121 | **Rust names follow the kind:** the module and file are `blocks/<kind>.rs`; the block type is `<Kind>Block` with `<Kind>` the kind in UpperCamelCase (`fm_stereo_demod` -> `FmStereoDemodBlock`, `real_to_iq` -> `RealToIqBlock`, `dc_block` -> `DcBlockBlock`); the variant for real samples is `<Kind>RealBlock`, and a kind that has only a real variant defines only `<Kind>RealBlock` (`deemphasis` -> `DeemphasisRealBlock`); a configuration struct is `<Kind>Config`; constants of the block start with the kind in upper case (`FM_STEREO_DEMOD_CHUNK`); the pipeline kind type in `sdrk-pipeline` is `<Kind>Kind`. Abbreviations are one word in UpperCamelCase (`Iq`, `Ddc`, `Nco`). |
 | R122 | **Building blocks of a composite block** (for example `stereo_pll`) follow the same rules; they are ordinary kinds. |

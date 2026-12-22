@@ -1,4 +1,4 @@
-//! End-to-end FM receive from a real 16-bit input (M23, E2E-REAL): the numbers behind the suite
+//! End-to-end FM receive from a real 16-bit input (E2E-REAL): the numbers behind the suite
 //! cases `e2e_real_fm_rx_*`, for 0.1 s (quick) and 1.0 s (full) of signal in `f32` and Q15.
 
 #![allow(

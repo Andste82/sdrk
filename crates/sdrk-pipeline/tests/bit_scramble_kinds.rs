@@ -1,4 +1,4 @@
-//! The kinds `bit_scramble` and `bit_descramble` (M44.2, the maintainer's decision on I44.2-6):
+//! The kinds `bit_scramble` and `bit_descramble`:
 //! registration without kernels, the cost 2 per bit, the rate unchanged, `f32` input
 //! only, the choices `polynomial` and `constellation`, and a flow `bit_scramble` ->
 //! `bit_descramble` that gives its input back bit for bit, pushed in pieces.

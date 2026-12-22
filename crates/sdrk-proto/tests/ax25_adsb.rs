@@ -1,4 +1,4 @@
-//! The AX.25 address header and the Mode S fields of `sdrk-proto` (M39.1 Tests 1).
+//! The AX.25 address header and the Mode S fields of `sdrk-proto`.
 
 #![allow(
     clippy::unwrap_used,

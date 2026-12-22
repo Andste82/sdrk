@@ -1,4 +1,4 @@
-//! Host run of the M23 suite cases alone (the full suite takes minutes in a debug build).
+//! Host run of the suite cases alone (the full suite takes minutes in a debug build).
 #![cfg(feature = "std")]
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]
 

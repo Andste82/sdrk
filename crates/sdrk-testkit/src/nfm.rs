@@ -1,4 +1,4 @@
-//! Narrowband FM channel scenes (M45): several NFM transmitters on a channel grid, rendered as
+//! Narrowband FM channel scenes: several NFM transmitters on a channel grid, rendered as
 //! one complex baseband.
 //!
 //! A [`ChannelScene`] describes the band: the channel spacing, the sample rate `fs`, the level

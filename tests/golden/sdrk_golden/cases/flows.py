@@ -26,7 +26,7 @@ burst that overlaps the window ``p - 256 .. p + 240`` (the median window and the
 the test requires at least 99 % of the frames whose effective SNR is above 10 dB and every
 frame from 13 dB (D728; the case notes keep the wording of D716). ``cu8`` is
 ``round(x 128 + 127.5)`` saturated to 0 ... 255, the inverse of the ``cu8`` mapping of
-``docs/device.md``.
+the formats of ``sdrk-io``.
 
 ``flows/adsb_short_frames`` (seed 545): 24000 samples at 2 MHz, all frames at 20 to 30 dB: first
 6 DF 17 extended squitters (their addresses fill the ICAO address cache of ``adsb_decode``) and

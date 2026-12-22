@@ -1,4 +1,4 @@
-//! `sdrk_proto::sensors` framework (M46 §2): the reading, its JSON form, the sink, the
+//! `sdrk_proto::sensors` framework: the reading, its JSON form, the sink, the
 //! result ranking and the registry.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)]

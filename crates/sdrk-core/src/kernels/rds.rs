@@ -1,12 +1,12 @@
-//! RDS transmit (M42): the shaped biphase baseband of the Radio Data System (`rds_shape`).
+//! RDS transmit: the shaped biphase baseband of the Radio Data System (`rds_shape`).
 //!
 //! The data bits of RDS (1187.5 bit/s, after the differential coding `t_k = t_{k-1} xor d_k`,
 //! amplitude `a_k = 2 t_k - 1`) are sent as biphase symbols through the data-shaping filter
 //! `H(f) = cos(pi f Tb / 4)` for `|f| <= 2 / Tb` (IEC 62106). One bit is the pulse
-//! `p(t) = h(t + Tb/4) - h(t - Tb/4)` (first chip `+a_k`, the sign of the M41 receiver and of
+//! `p(t) = h(t + Tb/4) - h(t - Tb/4)` (first chip `+a_k`, the sign of the receiver and of
 //! the reference modulator `cases/rds.py`), where `h` is the impulse response of `H` in closed
 //! form, with `x = t / Tb` and without the factor `1 / Tb`:
-//! `h(x) = 8 cos(4 pi x) / (pi (1 - 64 x^2))`, `h(+-1/8) = 2` (decision D664 of M41).
+//! `h(x) = 8 cos(4 pi x) / (pi (1 - 64 x^2))`, `h(+-1/8) = 2`.
 //!
 //! [`rds_pulse_table`] samples `p` at 256 points per bit over `-2 Tb <= t <= 2 Tb`
 //! ([`RDS_TABLE_LEN`] = 1025 values, the last one `p(2 Tb)` for the interpolation of the last

@@ -1,4 +1,4 @@
-//! JSON Lines packet files (M37 §5): round trip, the exact line format and the error lines.
+//! JSON Lines packet files: round trip, the exact line format and the error lines.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

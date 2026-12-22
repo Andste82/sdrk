@@ -2,7 +2,7 @@
 //! bit).
 //!
 //! Source: protocol facts from the maintainer-provided fact sheet about the `rtl_433` decoders
-//! (written by a third party, nothing copied; decision D1161), checked against what `rtl_433`
+//! (written by a third party, nothing copied), checked against what `rtl_433`
 //! prints. After the bytes 0xAA (at least two) and the sync word the message has 32 bytes: the
 //! bytes 0 to 13 as of the `WS80` (family byte 0x90 instead of 0x80), the pressure word
 //! (bytes 14 and 15, sent as 0x3FFF, "none"; `rtl_433` 25.12 prints it only in its debug string,

@@ -1,4 +1,4 @@
-//! Tests of the M20 items of `sdrk-core`: `isqrt_u64`, the construction rules and timing of
+//! Tests of the items of `sdrk-core`: `isqrt_u64`, the construction rules and timing of
 //! `AgcState` and `DcBlockRealState`, and the thread-safety of the public types.
 
 #![allow(

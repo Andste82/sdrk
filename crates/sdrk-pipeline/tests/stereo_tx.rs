@@ -1,10 +1,10 @@
-//! The kinds of the FM stereo transmitter (M36): `preemph_limit` with `c32` input (the stereo
+//! The kinds of the FM stereo transmitter: `preemph_limit` with `c32` input (the stereo
 //! variant, cost 12) and `fm_stereo_mod` (cost 10): registration, figures, type and rate checks,
 //! the runtime parameters, and a pipeline that equals the blocks; the flow
 //! `fm_stereo_transmitter` (validates, builds, pull equals push), the loop test E2E-STEREO-TX
 //! (`e2e_fm_stereo_loop_f32`: the flow without `duc` into `fm_stereo_demod`) and the limiter test
 //! (a full-scale 15 kHz burst keeps the multiplex within 0.99 and the deviation within 75 kHz;
-//! the flow runs the limiter after the resampler, D487).
+//! the flow runs the limiter after the resampler).
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
@@ -98,7 +98,7 @@ fn costs_rates_and_delays_follow_the_table() {
         assert_eq!(node.rate_out, Rate::hz(rate).unwrap());
         assert_eq!(node.delay_samples_in.reduced(), Delay::ZERO.reduced());
     }
-    // The real variants keep the cost of M25.
+    // The real variants keep the cost.
     let report = validate(&single("preemph_limit", json!({}), "f32", "f32", 48_000));
     assert_eq!(report.cost_per_input_sample, 6.0);
 }
@@ -327,7 +327,7 @@ fn the_stereo_transmitter_flow_validates_and_pull_equals_push() {
 /// The flow without `duc` (the FM signal at 192 kHz), received by `fm_stereo_demod` (50 us
 /// de-emphasis, 192 kHz to 48 kHz); the multiplex signal and the instantaneous frequency of the
 /// FM signal (`quad_demod`, 1.0 = 75 kHz) are outputs, too. The front of the chain is that of the
-/// flow: `audio`, `up`, `pre` (the limiter after the resampler, D487), `mpx`.
+/// flow: `audio`, `up`, `pre` (the limiter after the resampler), `mpx`.
 fn loop_pipeline() -> Pipeline {
     let mut v: Value = serde_json::from_str(&flow("fm_stereo_transmitter")).unwrap();
     let nodes = v["nodes"].as_object_mut().unwrap();
@@ -417,7 +417,7 @@ fn run_loop(input: &[C32], pilot_off_at: Option<usize>) -> LoopRun {
 }
 
 /// Whether the receiver decodes stereo in a window: left and right differ in at least one
-/// sample (an unlocked `fm_stereo_demod` gives bit-identical channels, M24).
+/// sample (an unlocked `fm_stereo_demod` gives bit-identical channels).
 fn is_stereo(w: &[C32]) -> bool {
     w.iter().any(|v| v.re.to_bits() != v.im.to_bits())
 }
@@ -537,7 +537,7 @@ fn burst_peaks(same: bool) -> (f32, f64) {
 
 /// The limiter test of the spec (seed 489) on the flow: a full-scale 15 kHz burst in both
 /// channels keeps the multiplex signal within +-0.99 and the deviation of `fm_mod` within 75 kHz
-/// (measured by `quad_demod`). The limiter runs after the resampler (D487): at 48 kHz before it
+/// (measured by `quad_demod`). The limiter runs after the resampler: at 48 kHz before it
 /// the resampler rebuilt the peaks between the limited samples and rang at the gain steps of the
 /// attack (1.112 and 83.4 kHz with the same phase in both channels). Both phase cases are
 /// measured and printed before the thresholds are checked.

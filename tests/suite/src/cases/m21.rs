@@ -1,4 +1,4 @@
-//! Suite cases of M21: the `ssb_demod` block in both sidebands, the run-time switch of the
+//! Suite cases: the `ssb_demod` block in both sidebands, the run-time switch of the
 //! sideband and the end-to-end SSB receive.
 //!
 //! The block cases need no files, so they run on microcontrollers too.

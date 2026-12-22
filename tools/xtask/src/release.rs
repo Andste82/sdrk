@@ -1,4 +1,4 @@
-//! `cargo xtask release-check <version>` (M25.1 §2): the checks of a release commit.
+//! `cargo xtask release-check <version>`: the checks of a release commit.
 //!
 //! Every check works on text that [`Inputs::read`] collects from the repository, so that the
 //! unit tests can run each rule on a prepared bad input.
@@ -17,12 +17,17 @@ use crate::wasm::workspace_version;
 const VERSION_SCAN_SKIP: &[&str] = &[
     "docs/milestones/",
     "CHANGELOG.md",
-    "docs/decisions-log.md",
-    "docs/decisions-obsolete.md",
-    "docs/decisions-history.md",
     "tools/xtask/tests/",
     "tools/xtask/src/release.rs",
 ];
+
+/// Whether the version scan skips `path`: a lock file or a path under [`VERSION_SCAN_SKIP`].
+fn version_scan_skips(path: &str) -> bool {
+    Path::new(path)
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("lock"))
+        || VERSION_SCAN_SKIP.iter().any(|s| path.starts_with(s))
+}
 
 /// The text the release check reads.
 #[derive(Debug, Default, Clone)]
@@ -238,7 +243,7 @@ fn is_date(s: &str) -> bool {
         })
 }
 
-/// Runs every point of M25.1 §2 on `inputs`; `previous` is the version that must no longer
+/// Runs every point on `inputs`; `previous` is the version that must no longer
 /// appear as a version.
 ///
 /// # Errors
@@ -296,12 +301,7 @@ impl Inputs {
         }
         let mut files = Vec::new();
         for path in String::from_utf8_lossy(&listed.stdout).split('\0') {
-            if path.is_empty()
-                || Path::new(path)
-                    .extension()
-                    .is_some_and(|e| e.eq_ignore_ascii_case("lock"))
-                || VERSION_SCAN_SKIP.iter().any(|s| path.starts_with(s))
-            {
+            if path.is_empty() || version_scan_skips(path) {
                 continue;
             }
             // Binary files (golden vectors) are not text and cannot name a version.
@@ -502,7 +502,7 @@ mod tests {
             "[package]\nversion = \"0.0.1\"\n".into(),
         ));
         i.files.push((
-            "docs/wasm.md".into(),
+            "crates/sdrk-js/README.md".into(),
             "Sizes (version 0.0.1): 1 MiB\n".into(),
         ));
         let p = problems(&i);
@@ -511,9 +511,31 @@ mod tests {
             "{p:?}"
         );
         assert!(
-            p.contains(&"docs/wasm.md:1: names the version 0.0.1".to_string()),
+            p.contains(&"crates/sdrk-js/README.md:1: names the version 0.0.1".to_string()),
             "{p:?}"
         );
+    }
+
+    #[test]
+    fn the_version_scan_skips_only_records_lock_files_and_fixtures() {
+        for skipped in [
+            "Cargo.lock",
+            "benches/Cargo.lock",
+            "CHANGELOG.md",
+            "docs/milestones/R2-ledger.tsv",
+            "tools/xtask/tests/release.rs",
+            "tools/xtask/src/release.rs",
+        ] {
+            assert!(version_scan_skips(skipped), "{skipped}");
+        }
+        // Every other document is scanned: only the change log is a record.
+        for scanned in [
+            "docs/rules.md",
+            "crates/sdrk-js/README.md",
+            "tools/xtask/src/wasm.rs",
+        ] {
+            assert!(!version_scan_skips(scanned), "{scanned}");
+        }
     }
 
     #[test]

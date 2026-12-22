@@ -35,13 +35,13 @@ pub enum Poly {
     Prbs9,
     /// `x^15 + x^14 + 1`, period 32767.
     Prbs15,
-    /// `x^5 + x^3 + 1`, period 31 (M49).
+    /// `x^5 + x^3 + 1`, period 31.
     Prbs5,
-    /// `x^7 + x^6 + 1`, period 127 (M49).
+    /// `x^7 + x^6 + 1`, period 127.
     Prbs7,
-    /// `x^10 + x^7 + 1`, period 1023 (M49).
+    /// `x^10 + x^7 + 1`, period 1023.
     Prbs10,
-    /// `x^11 + x^9 + 1`, period 2047 (M49).
+    /// `x^11 + x^9 + 1`, period 2047.
     Prbs11,
 }
 

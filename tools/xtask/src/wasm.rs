@@ -222,7 +222,7 @@ fn optimise(root: &Path, name: &str, from: &Path, to: &Path, wanted: bool) -> an
         if !run(&format!("wasm-opt -O3 ({name})"), &mut cmd, root)? {
             bail!(
                 "wasm-opt failed on the module `{name}` (binaryen older than the features of \
-                 the module? see docs/wasm.md); --no-opt builds without it"
+                 the module? see the documentation of sdrk-js); --no-opt builds without it"
             );
         }
         std::fs::remove_file(from).ok();

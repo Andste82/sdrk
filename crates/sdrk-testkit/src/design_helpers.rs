@@ -1,6 +1,6 @@
 //! Filter design helpers for tests.
 //!
-//! These exist only until the real designer of M09 is available; tests use them to build the
+//! These exist only until the real designer is available; tests use them to build the
 //! taps of the end-to-end chains.
 
 use core::f64::consts::PI;

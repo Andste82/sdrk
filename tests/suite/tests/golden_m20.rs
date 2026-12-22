@@ -1,4 +1,4 @@
-//! Golden tests of the M20 kernels `mag`, `dc_block_real` and `agc` through the facade
+//! Golden tests of the kernels `mag`, `dc_block_real` and `agc` through the facade
 //! `Sdrk`.
 //!
 //! Every case is run in one piece and in chunks of random size (the plan seed is the case

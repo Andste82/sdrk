@@ -1,7 +1,7 @@
 # The nightly run: the whole CI tree (tree.yml) with scope `full`, that is every pull-request
 # job plus the long jobs (sweeps, emulators with the full profile, the instruction counts of
 # the Cortex-M4, fuzzing, the long run), and the cycle measurement of every entry
-# (measure.yml, `measure_nightly`, D2709). By hand on a branch, `measure_only` runs the cycle
+# (measure.yml, `measure_nightly`). By hand on a branch, `measure_only` runs the cycle
 # measurement alone, of the entries `kernels` at the levels `levels` (`gh workflow run
 # nightly.yml --ref <branch> -f measure_only=true -f kernels="fir agc" -f levels="avx2 neon"`).
 # When main has not changed since the last nightly run whose tree was green, the pull-request
@@ -39,11 +39,11 @@ on:
         type: number
         default: 4
       repeat:
-        description: "Cycle measurement: every partition twice, identical results required (I13.1-1)."
+        description: "Cycle measurement: every partition twice, identical results required."
         type: boolean
         default: false
       embedded:
-        description: "Run the paused emulator jobs of the embedded targets (D3350)."
+        description: "Run the paused emulator jobs of the embedded targets."
         type: boolean
         default: false
 
@@ -111,7 +111,7 @@ jobs:
 
   measure_nightly:
     # The scheduled runs have no inputs: every entry on every level, unless main is unchanged
-    # since the last green tree (the measurement is deterministic, D2710); a dispatch always
+    # since the last green tree (the measurement is deterministic); a dispatch always
     # measures.
     needs: delta
     if: ${{ github.event_name == 'workflow_dispatch' || needs.delta.outputs.skip_pr_nodes != 'true' }}
@@ -123,7 +123,7 @@ jobs:
       repeat: ${{ inputs.repeat == true }}
 
   prune_caches:
-    # After a successful run on main: the rust caches with an outdated lock hash (D2784).
+    # After a successful run on main: the rust caches with an outdated lock hash.
     needs: [tree, measure_nightly]
     if: ${{ !failure() && !cancelled() && github.ref == 'refs/heads/main' }}
     uses: ./.github/workflows/prune-caches.yml

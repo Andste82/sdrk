@@ -1,5 +1,5 @@
 //! Dot products: a sample window with real taps (the building block of polyphase interpolators)
-//! and complex samples with complex weights (the filter of the adaptive equalizer, M43).
+//! and complex samples with complex weights (the filter of the adaptive equalizer).
 
 use crate::error::Result;
 use crate::types::{ComplexSample, RealSample};
@@ -25,7 +25,7 @@ pub trait DotReal<T: RealSample> {
 /// One value for every backend and level, so that the result does not depend on either: eight
 /// complex lanes fill one 256-bit vector per component (AVX2, and AVX-512 at that width), two
 /// 128-bit vectors per component (SSE2, SSE4.2, NEON, SIMD128) and the 32 single-precision
-/// registers of a Cortex-M4F with the operands (decision D801).
+/// registers of a Cortex-M4F with the operands.
 ///
 /// ```
 /// assert_eq!(sdrk_core::kernels::dot::DOT_COMPLEX_PARTIALS, 8);

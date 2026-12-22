@@ -1,4 +1,4 @@
-//! The kinds `sensor_encode` and `pulse_key` of the M46 extension: the chain `reading` (packet
+//! The kinds `sensor_encode` and `pulse_key` of the extension: the chain `reading` (packet
 //! input) -> `sensor_encode` -> `pulse_key` (port b, the clock at port a) -> `out`.
 //!
 //! The packets of a node reach port b of a clocked node (no change of the scheduler was needed):
@@ -397,7 +397,7 @@ fn the_counter_notices_allocations() {
     assert!(n >= 1);
 }
 
-/// The FSK transmit chain of the 868 MHz sensors (D1146): `pulse_key` in mode `fsk` at a clock of
+/// The FSK transmit chain of the 868 MHz sensors: `pulse_key` in mode `fsk` at a clock of
 /// 400 kHz, `fsk_mod` (5 samples per symbol) and the square of the key, held by `ook_mod`, as the
 /// gate of the burst: `mul` of both.
 fn fsk_flow() -> Value {

@@ -1,4 +1,4 @@
-//! The report of `cargo xtask check cycles` on the gaps of the kernels (O2 group 5, D2978, the
+//! The report of `cargo xtask check cycles` on the gaps of the kernels (group 5, the
 //! inventory of issue #203). A report, never a finding: nothing here fails the command or
 //! decides a status.
 //!
@@ -6,10 +6,10 @@
 //! [`SIMD_SHARE`] of the cycles per sample of its own `<k>_scalar` on the reference model **or**
 //! on the counter-model of the level, in the two decimals of the tables, with the share on both
 //! models; a level that runs the scalar (comparison `sdrk scalar`) is marked. `simd128` is
-//! in cycles like every level since round O4 (D3306). D321 fails only a SIMD path that is slower than its scalar; this report names the
+//! in cycles like every level. R013 fails only a SIMD path that is slower than its scalar; this report names the
 //! paths that are faster by less than a fifth.
 //!
-//! **The classes of the rows (O16, D3903).** A row is marked with the class its records give, so
+//! **The classes of the rows.** A row is marked with the class its records give, so
 //! that a share near 1.00 that is the bound of the work does not read as a weak SIMD path:
 //! [`Class::Bound`], the memory or port bound streaming kernel (its scalar gains more than
 //! [`BOUND_GAIN`] by the vectorisation, the levels with the vectorizers off, and the entry is at
@@ -18,9 +18,9 @@
 //! paths).
 //!
 //! **No foreign reference (A of issue #203).** Every kernel entry and level whose comparison is
-//! our own code (`comparison_kind` not `library`), so that the measurement order (D32, D2764)
+//! our own code (`comparison_kind` not `library`), so that the measurement order (R006)
 //! gives it no status, unless the foreign opponent of its `_scalar` entry judges it (check B,
-//! D3720). Kernels only ([`crate::bench::is_kernel_entry`]): blocks, composites,
+//! R009). Kernels only ([`crate::bench::is_kernel_entry`]): blocks, composites,
 //! protocol coders and the workloads of own-kernel comparisons (`halfband_ref_*`) are left out.
 //! `avx2-runtime` is left out as well: it is judged through the library of its `avx2` record.
 #![allow(clippy::print_stdout)]
@@ -31,20 +31,20 @@ use crate::bench::{ComparisonKind, PLANS};
 use crate::cycle_gate::{Pair, Results};
 
 /// The share of its scalar's cycles per sample above which a
-/// SIMD entry is reported (O2 group 5, the target of the round).
+/// SIMD entry is reported (group 5, the target of the round).
 pub const SIMD_SHARE: f64 = 0.80;
 
-/// The explicit SIMD paths at about 1.00 of their scalar that the maintainer's rule D3019
+/// The explicit SIMD paths at about 1.00 of their scalar that the maintainer's rule R035
 /// accepts (entry, level): the report names them, marked [`ACCEPTED`], because a path of its own
 /// keeps the speed independent of the compiler's auto-vectorisation of the scalar; such a
 /// path is preferred over a switch to the scalar and is never deleted as a duplicate. The
 /// AVX2 paths of `interleave`, `interleave_cq15` and `deinterleave` and the NEON paths of
-/// `stereo_matrix` and `stereo_matrix_cq15` (removed by D2971 and D2972, restored by D3020),
-/// `stereo_matrix` at `avx2` (D3011), the SSE2 path of `biquad_cq15` (D3015; the one of
-/// `biquad_real_q15` runs the scalar's integer code without lanes and is red under D3624, IDOC-4,
-/// D3628), `mag` at
-/// `avx512` and `neon` (IO2-11), `mul` at `sse2` (IO2-12) and `mul_real_q15` at `avx2` (the same
-/// `vpmulhrsw` form as its scalar since D3017).
+/// `stereo_matrix` and `stereo_matrix_cq15` (removed, restored),
+/// `stereo_matrix` at `avx2`, the SSE2 path of `biquad_cq15` (the one of
+/// `biquad_real_q15` runs the scalar's integer code without lanes and is red under R013),
+/// `mag` at
+/// `avx512` and `neon`, `mul` at `sse2` and `mul_real_q15` at `avx2` (the same
+/// `vpmulhrsw` form as its scalar).
 pub const EXPLICIT_FORM: [(&str, &str); 11] = [
     ("biquad_cq15", "sse2"),
     ("deinterleave", "avx2"),
@@ -60,11 +60,10 @@ pub const EXPLICIT_FORM: [(&str, &str); 11] = [
 ];
 
 /// The gain of the vectorisation of a scalar entry (its cycles per sample on the reference model
-/// with the vectorizers off over those with them on) above which a row is [`Class::Bound`]
-/// (O16, D3903).
+/// with the vectorizers off over those with them on) above which a row is [`Class::Bound`].
 pub const BOUND_GAIN: f64 = 2.0;
 
-/// The class of a row of the report that the records give (O16, D3903).
+/// The class of a row of the report that the records give.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Class {
     /// Memory or port bound: the scalar is vectorised by LLVM to the same work (its gain of the
@@ -173,7 +172,7 @@ pub fn accepted(entry: &str, level: &str) -> bool {
     EXPLICIT_FORM.contains(&(entry, level))
 }
 
-/// The level that is left out of the inventory without a foreign reference (D2764).
+/// The level that is left out of the inventory without a foreign reference.
 const RUNTIME_LEVEL: &str = "avx2-runtime";
 
 /// The position of `level` in the order of the plans (unknown levels last).
@@ -280,7 +279,7 @@ pub fn simd_shares(pairs: &[Pair], kernel: &dyn Fn(&str) -> bool) -> Vec<Share> 
 /// The kernel entries (as `kernel` accepts them) whose comparison is not a foreign library, with
 /// their levels in plan order; `avx2-runtime` and records without a simulation are left out, and
 /// so are the SIMD entries judged against the foreign opponent of their `_scalar` entry (check B,
-/// D3720).
+/// R009).
 #[must_use]
 pub fn without_library(
     results: &Results,
@@ -297,7 +296,7 @@ pub fn without_library(
     for (level, rows) in results {
         for (entry, r) in rows {
             if let Some(r) = r {
-                // Judged against the foreign opponent of its `_scalar` entry (check B, D3720).
+                // Judged against the foreign opponent of its `_scalar` entry (check B, R009).
                 let kind = crate::cycle_gate::scalar_opponent(results, None, level, entry, r)
                     .map_or(r.comparison_kind, |s| s.comparison_kind);
                 add(entry, level, kind);
@@ -312,8 +311,8 @@ pub fn without_library(
 }
 
 /// Both reports of `cargo xtask check cycles` on `reported` (the results without the levels
-/// with the vectorizers off), the rows of the first marked with their classes ([`classify`],
-/// O16, D3903) from all `results` and the recursions of `benches/vectorize.json` under `root`.
+/// with the vectorizers off), the rows of the first marked with their classes ([`classify`])
+/// from all `results` and the recursions of `benches/vectorize.json` under `root`.
 ///
 /// # Errors
 /// `benches/vectorize.json` cannot be read or parsed.
@@ -335,7 +334,7 @@ pub fn report(
     Ok(())
 }
 
-/// Prints both reports (the `check cycles` lines of O2 group 5).
+/// Prints both reports (the `check cycles` lines group 5).
 pub fn print(shares: &[Share], unreferenced: &BTreeMap<String, Vec<String>>) {
     let entries = |v: &[Share]| {
         let mut e: Vec<&str> = v.iter().map(|s| s.entry.as_str()).collect();
@@ -360,7 +359,7 @@ pub fn print(shares: &[Share], unreferenced: &BTreeMap<String, Vec<String>>) {
     let bound = marked(|c| matches!(c, Class::Bound(_)));
     let recursion = marked(|c| c == Class::Recursion);
     println!(
-        "check cycles (report, no failure): {} SIMD entries at {} levels need more than {SIMD_SHARE:.2} of the cycles per sample of their own scalar on a model ({delegated} of the levels run the scalar, {explicit} are marked `{ACCEPTED}` (D3019), {bound} memory or port bound and {recursion} recursions (D3903)); share of the scalar, reference / counter model (O2 group 5, issue #203 B)",
+        "check cycles (report, no failure): {} SIMD entries at {} levels need more than {SIMD_SHARE:.2} of the cycles per sample of their own scalar on a model ({delegated} of the levels run the scalar, {explicit} are marked `{ACCEPTED}` (R035), {bound} memory or port bound and {recursion} recursions); share of the scalar, reference / counter model (group 5, issue #203 B)",
         entries(shares),
         shares.len(),
     );
@@ -370,7 +369,7 @@ pub fn print(shares: &[Share], unreferenced: &BTreeMap<String, Vec<String>>) {
         println!("  above {SIMD_SHARE:.2}: `{entry}`: {}", parts.join("; "));
     }
     println!(
-        "check cycles (report, no failure): {} kernel entries at {} levels have no foreign reference, only our own code as the comparison, so no status (D32, D2764; `avx2-runtime` left out; O2 group 5, issue #203 A)",
+        "check cycles (report, no failure): {} kernel entries at {} levels have no foreign reference, only our own code as the comparison, so no status (R006; `avx2-runtime` left out; group 5, issue #203 A)",
         unreferenced.len(),
         unreferenced.values().map(Vec::len).sum::<usize>(),
     );
@@ -478,7 +477,7 @@ mod tests {
 
     #[test]
     fn an_accepted_explicit_form_is_marked_and_a_delegation_is_not() {
-        // D3019: an explicit path at about 1.00 of its scalar is reported and marked, also
+        // R035: an explicit path at about 1.00 of its scalar is reported and marked, also
         // when its record reads like a delegation (`deinterleave`); an entry that is not listed
         // and runs the scalar is marked as such (`add`).
         let r = results(
@@ -517,7 +516,7 @@ mod tests {
 
     #[test]
     fn the_rows_are_marked_bound_or_recursion_from_the_records() {
-        // O16, D3903: `a` at or below its library with a scalar gain of 7.8 at `avx2` is bound,
+        // `a` at or below its library with a scalar gain of 7.8 at `avx2` is bound,
         // at `sse2` too (the `avx2` pair stands for the x86-64 levels); `b` above its library is
         // not; `c` with a gain of 1.5 is not; `agc` is a recursion; at `simd128` the smaller of
         // both gains counts (`a`: 1.9 at `neon`, not bound).
@@ -631,7 +630,7 @@ mod tests {
         assert_eq!(
             got,
             [
-                // At `sse2` the library of `k_scalar` judges `k` (check B, D3720).
+                // At `sse2` the library of `k_scalar` judges `k` (check B, R009).
                 ("k", vec!["avx2", "neon"]),
                 ("q", vec!["simd128"]),
                 ("q_scalar", vec!["simd128"]),

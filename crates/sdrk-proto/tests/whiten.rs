@@ -1,4 +1,4 @@
-//! PN9 whitening (M39 §5): the sequence of `sdrk_proto::whiten::Pn9` and the option
+//! PN9 whitening: the sequence of `sdrk_proto::whiten::Pn9` and the option
 //! `Whitening` of the test framing (round trip, the layout of a whitened frame, `None`
 //! unchanged). The payloads are fixed patterns; no random data.
 
@@ -171,7 +171,7 @@ fn a_whitened_frame_xors_length_payload_and_crc() {
 
 #[test]
 fn whitening_none_leaves_the_frame_unchanged() {
-    // `Whitening::None` is the M37 framing: the bytes of the documented layout.
+    // `Whitening::None` is the framing: the bytes of the documented layout.
     let p = packet(&[0xA5, 0x00]);
     let bytes = frame_bytes(&p, 2, Whitening::None);
     let crc = crc16_ccitt_false(&[2, 0xA5, 0x00]).to_be_bytes();

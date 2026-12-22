@@ -1,4 +1,4 @@
-//! `sdrk_proto::prbs` (M38 §4, test 5): the first 32 bits of each sequence from the all-ones
+//! `sdrk_proto::prbs` (test 5): the first 32 bits of each sequence from the all-ones
 //! seed, the period, the seed validation and the `Send`/`Sync` assertions.
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]

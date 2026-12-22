@@ -2,7 +2,7 @@
 //! conversion kernels of a later milestone.
 //!
 //! Both functions are written from the value mapping documented in
-//! `docs/device.md` and call no `sdrk` conversion code; only the plain getters
+//! the formats of `sdrk-io` and call no `sdrk` conversion code; only the plain getters
 //! of [`SampleFormat`] are used. Keep it that way: an oracle that shares code
 //! with the implementation under test proves nothing.
 //!

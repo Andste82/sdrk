@@ -1,17 +1,17 @@
-//! Golden tests of the M43 kernels `equalize` (test 1, the chunk invariance of test 6) and
-//! `dot_complex` (the reusable complex dot product of decisions D800 and D801) through the facade
+//! Golden tests of the kernels `equalize` (test 1, the chunk invariance of test 6) and
+//! `dot_complex` (the reusable complex dot product) through the facade
 //! `Sdrk`, `Scalar` and `Reference`.
 //!
 //! `equalize`: every case is run in one piece and in 20 chunk plans (seed 595, chunks of 1 to
 //! 700 symbols); every run must match the golden file bit for bit (the exact float32 model) and
 //! end in the same state: the final weights of the case, the stored `mse` bits, mode, tracker
 //! phase and frequency, and the history of the whole run. Every case checks its `snr_db_guard` against its own float64 loop on
-//! the stored inputs (the regression guard of decision D111).
+//! the stored inputs (the regression guard).
 //!
-//! The M44 case `dd_qam16_c32_16384` (seed 601, M44 test 2: the constellation `qam16`, CMA with
-//! its radius, then the grid decisions), the M44.2 case `dd_qam256_c32_16384` (seed 824, M44.2
-//! test 2: the constellation `qam256`, since M44.4 with the multi-modulus start) and the M44.4
-//! case `mma_qam1024_c32_16384` (seed 906, M44.4 §3: the multi-modulus start of `qam1024`) run
+//! The case `dd_qam16_c32_16384` (seed 601 test 2: the constellation `qam16`, CMA with
+//! its radius, then the grid decisions), the case `dd_qam256_c32_16384` (seed 824
+//! test 2: the constellation `qam256`, with the multi-modulus start) and the
+//! case `mma_qam1024_c32_16384` (seed 906: the multi-modulus start of `qam1024`) run
 //! with the same machinery and checks.
 //!
 //! `dot_complex`: every window of every case must match the golden file bit for bit on every
@@ -39,7 +39,7 @@ use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 
-/// The seed of the chunk plans (test 6 of M43); plan `k` uses `PLAN_SEED * 100 + k`.
+/// The seed of the chunk plans (test 6); plan `k` uses `PLAN_SEED * 100 + k`.
 const PLAN_SEED: u64 = 595;
 /// Chunk plans per kernel and case.
 const PLANS: u64 = 20;
@@ -207,7 +207,7 @@ const C8_F64: f64 = 0.923_879_532_511_286_7;
 const S8_F64: f64 = 0.382_683_432_365_089_8;
 const QPSK_A_F64: f64 = core::f64::consts::FRAC_1_SQRT_2;
 
-/// The half-open octant of D641 (zero and NaN give 0).
+/// The half-open octant (zero and NaN give 0).
 fn octant(yr: f64, yi: f64) -> usize {
     let (ar, ai) = (yr.abs(), yi.abs());
     if yr > 0.0 && yi >= 0.0 {
@@ -251,7 +251,7 @@ fn decide_f64(c: EqConstellation, yr: f64, yi: f64) -> (f64, f64) {
     }
 }
 
-/// The grid level of a float64 component (M44 §1 with the boundaries of D1202): the level index
+/// The grid level of a float64 component (with the boundaries): the level index
 /// `floor(v sqrt(E) / 2 + m / 2)` clamped to `0 .. m - 1`, as the unit-power level value.
 fn qam_level_f64(q: Qam, v: f64) -> f64 {
     let m = q.levels_per_axis() as f64;
@@ -276,7 +276,7 @@ fn equalize_f64(x: &[C32], st: &State) -> Vec<(f64, f64)> {
     let cma_symbols = st.cma_symbols();
     // The CMA radius of the PSK constellations.
     let r2 = 1.0;
-    // The radius of one axis of the multi-modulus start as the float64 value of its f32 (M44.4
+    // The radius of one axis of the multi-modulus start as the float64 value of its f32 (
     // §3), for the constellations that start with it (the square grids).
     let mma = match st.constellation() {
         EqConstellation::Qam16 => Some(f64::from(Qam::Qam16.mma_r2() as f32)),

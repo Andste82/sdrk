@@ -212,7 +212,7 @@ fn types_and_parameters_are_checked() {
         "f32",
         json!({ "frequency_hz": 100 })
     ));
-    // Complex samples (stereo audio) are accepted since I34-1 (D396); raw bytes are not.
+    // Complex samples (stereo audio) are accepted; raw bytes are not.
     assert!(!invalid("deemphasis", "c32", "f32", json!({})));
     assert!(!invalid("deemphasis", "cq15", "q15", json!({})));
     // Required parameters and ranges.

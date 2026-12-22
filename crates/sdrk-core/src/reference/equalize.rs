@@ -63,7 +63,7 @@ fn adapt(g: &mut EqualizeParts<'_>, y: C32) -> Result<(C32, C32)> {
     }
     // Step 3: the error of the mode and the value to feed back.
     let (e, mu) = if *g.mode == EqMode::Cma && g.constellation.blind() == EqBlind::Mma {
-        // The multi-modulus cost per axis of the tracker output, turned back (M44.4 §3).
+        // The multi-modulus cost per axis of the tracker output, turned back.
         let r = g.constellation.mma_r2();
         let qr = z.re * z.re;
         let qi = z.im * z.im;

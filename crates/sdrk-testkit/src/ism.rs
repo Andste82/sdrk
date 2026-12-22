@@ -1,4 +1,4 @@
-//! Short-range device transmissions of the ISM bands (M45.1): bursts of on-off keying and
+//! Short-range device transmissions of the ISM bands: bursts of on-off keying and
 //! two-level FSK, and scenes of many of them with noise, a common clock error and interferers.
 //!
 //! # Transmissions
@@ -18,7 +18,7 @@
 //! next copy starts `repeat_gap_us` later, carrier off in between (also for FSK). Every duration
 //! is multiplied by `1 + timing_error` (the clock error of the device). [`Transmission::runs`]
 //! lists the result as [`Run`]s of one [`Level`] each (adjacent equal levels joined), the exact
-//! description the detector of M45.1 should recover. Time 0 of a transmission is the start of
+//! description the detector should recover. Time 0 of a transmission is the start of
 //! its first bit.
 //!
 //! The rendered signal at time `t` (seconds from the start) is

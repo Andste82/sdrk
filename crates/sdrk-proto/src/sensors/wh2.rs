@@ -1,8 +1,8 @@
 //! Fine Offset / Ecowitt `WH2` temperature and humidity sensor (433 MHz, on-off keying).
 //!
 //! Source: protocol facts from the maintainer-provided fact document about the `rtl_433` decoders
-//! (written by a third party, nothing copied; decision D1137) over the earlier basis of
-//! decision D1106 (the blog "Weather station hacking, part 2" and the README of the `BetterWH2`
+//! (written by a third party, nothing copied) over the earlier basis of
+//! decision (the blog "Weather station hacking, part 2" and the README of the `BetterWH2`
 //! project). Pulse-width coding: a 1 is a pulse of 500 us, a 0 one of 1500 us, every pulse is
 //! followed by a gap of 1000 us. A message has 48 bits, MSB first: a preamble of eight 1 bits,
 //! the type nibble 4, an 8 bit id, a 12 bit temperature in tenths of a degree (sign and
@@ -85,7 +85,7 @@ fn decode_row(row: &Row, header: &Header) -> Result<Reading, DecodeResult> {
     Ok(r)
 }
 
-/// The pause between two copies of a message in a train (the repeat gap, decision D1124).
+/// The pause between two copies of a message in a train (the repeat gap).
 const REPEAT_GAP_US: u32 = 8000;
 
 impl SensorEncoder for Wh2 {

@@ -1,4 +1,4 @@
-//! The polynomials `Prbs5`, `Prbs7`, `Prbs10` and `Prbs11` of `sdrk_proto::prbs` (M49 §6): the
+//! The polynomials `Prbs5`, `Prbs7`, `Prbs10` and `Prbs11` of `sdrk_proto::prbs`: the
 //! full period `2^n − 1` (every non-zero state once), the first bits from seed 1 and from a
 //! random seed against the golden case `proto/prbs_first_bits` (seed 696) of the independent
 //! Python model `tests/golden/sdrk_golden/prbs.py`, and the word-parallel step
@@ -27,7 +27,7 @@ const ALL: [(Poly, &str); 6] = [
     (Poly::Prbs15, "prbs15"),
 ];
 
-/// The four polynomials of M49.
+/// The four polynomials.
 const NEW: [Poly; 4] = [Poly::Prbs5, Poly::Prbs7, Poly::Prbs10, Poly::Prbs11];
 
 fn i32s(c: &GoldenCase, name: &str) -> Vec<i32> {

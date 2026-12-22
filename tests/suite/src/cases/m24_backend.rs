@@ -1,4 +1,4 @@
-//! Suite case of the SIMD backend for the M24 kernel `stereo_matrix`, run through the facade:
+//! Suite case of the SIMD backend for the kernel `stereo_matrix`, run through the facade:
 //! `backend_vs_scalar_stereo_matrix`.
 //!
 //! Both sample types at the lengths of `m13` (the tails of every vector width), bit for bit

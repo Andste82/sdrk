@@ -1,5 +1,5 @@
-//! M44.2 tests 3 to 5: `qam_mod` -> channel -> noise -> `qam_demod` for the square orders of
-//! M44.2 (`qpsk`, `qam256`, `qam1024`; 16-QAM and 64-QAM keep the tests of M44 in
+//! `qam_mod` -> channel -> noise -> `qam_demod` for the square orders of
+//! (`qpsk`, `qam256`, `qam1024`; 16-QAM and 64-QAM keep the tests in
 //! `qam_ber_m44`).
 //!
 //! - **Test 3, BER over AWGN** against the Gray-coded approximation
@@ -12,9 +12,9 @@
 //!   1e-2.
 //! - **Test 5, offset and drift**: 256-QAM with 0.001 cycles per symbol and 20 ppm at Eb/N0
 //!   24 dB (seed 829) acquires within 5000 symbols without the equalizer (whose blind start of
-//!   256-QAM is longer, D1517), 1024-QAM with 0.0005 cycles per symbol and 20 ppm at 29 dB (seed
+//!   256-QAM is longer), 1024-QAM with 0.0005 cycles per symbol and 20 ppm at 29 dB (seed
 //!   830) with the equalizer within [`QAM1024_ACQUISITION_SYMBOLS`] (without it the residual
-//!   interference of the pulse leaves 1024-QAM at the edge of the 2 dB window, D1522): lock at
+//!   interference of the pulse leaves 1024-QAM at the edge of the 2 dB window): lock at
 //!   that symbol, and from there the BER of test 3 without slips; the frequency acquisition
 //!   finds the offset within 1e-4 cycles per symbol; the
 //!   noise-first start of 256-QAM (seed 831): a carrier at 0.06 cycles per symbol for 1000
@@ -23,14 +23,14 @@
 //!   the estimate within 1e-4 and keeps one alignment over its last 20000 symbols within the BER
 //!   of test 3.
 //!
-//! "Within x dB" (as M44, D818 of M43): the measured BER is at most the formula at
+//! "Within x dB": the measured BER is at most the formula at
 //! `Eb/N0 - x dB` over the counted bits, with no slip of the meter.
 //!
-//! The chain is that of `qam_ber_m44` (D1217): random bits (stream 1 of the `Pcg32` of the
+//! The chain is that of `qam_ber_m44`: random bits (stream 1 of the `Pcg32` of the
 //! test's seed) as soft bits `+-1` -> `QamModBlock` (4 samples per symbol, roll-off 0.35, span
 //! 10) -> the channel -> `Awgn::from_ebn0` (the test's seed) with the measured mean power of the
 //! signal after the channel -> `QamDemodBlock` with its defaults (among them the `sync_bw` of the
-//! constellation, 0.002 for 256-QAM and 1024-QAM, D1527) and the `equalizer_taps` of the test.
+//! constellation, 0.002 for 256-QAM and 1024-QAM) and the `equalizer_taps` of the test.
 //! The first symbols
 //! are skipped (the training of the equalizer, [`training_symbols`], or the acquisition); the
 //! next 400 received symbols fix the alignment with the sent symbols (the lag and the rotation
@@ -65,8 +65,8 @@ use sdrk_testkit::impair::{Awgn, ClockDrift, FrequencyOffset, Impairment, Multip
 /// Bits counted per receiver.
 const BER_BITS: u64 = 1_000_000;
 /// Symbols skipped before counting in tests 3 and 4 (the training of the equalizer: its blind
-/// symbols, the decision mode and the first check of the controller, D1517): 3000 for 4-QAM
-/// (1000 blind symbols, as M44), 20000 for 256-QAM (8000, the check at 12288), 35000 for
+/// symbols, the decision mode and the first check of the controller): 3000 for 4-QAM
+/// (1000 blind symbols), 20000 for 256-QAM (8000, the check at 12288), 35000 for
 /// 1024-QAM (16000, the check at 20480).
 fn training_symbols(order: u32) -> usize {
     match order {
@@ -79,7 +79,7 @@ fn training_symbols(order: u32) -> usize {
 const ACQUISITION_SYMBOLS: usize = 5000;
 /// Symbols within which 1024-QAM must acquire in test 5 with the equalizer (skipped before
 /// counting): its 16000 blind symbols, the decision mode and the first check at 20480, then the
-/// lock of the carrier loop (measured, D1522).
+/// lock of the carrier loop (measured).
 const QAM1024_ACQUISITION_SYMBOLS: usize = 40_000;
 
 /// Samples per symbol.
@@ -104,7 +104,7 @@ fn lin(db: f64) -> f64 {
     10f64.powf(db / 10.0)
 }
 
-/// The Gray-coded approximation of M44.2 test 3 for square `M`-QAM:
+/// The Gray-coded approximation test 3 for square `M`-QAM:
 /// `(4/k) (1 - 1/sqrt(M)) Q(sqrt(3k/(M-1) Eb/N0))`.
 fn qam_theory(order: u32, ebn0_db: f64) -> f64 {
     let m = f64::from(order);

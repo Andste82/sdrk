@@ -236,7 +236,7 @@ pub fn encode_bytes(format: &sdrk::io::SampleFormat, iq: &[Complex64]) -> Vec<u8
     bytes
 }
 
-// ---------------------------------------------------------------- loop tests of M25
+// ---------------------------------------------------------------- loop tests
 
 /// An example flow as a JSON value (to change a node or an edge before it is built).
 pub fn flow_value(name: &str) -> serde_json::Value {

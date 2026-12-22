@@ -11,7 +11,7 @@
 //! mono WAV file, a complex stream (`C32`, stereo audio with the left channel in `re` and the
 //! right channel in `im`, as in `fm_stereo_receiver.json`) a two-channel WAV file.
 //!
-//! RDS (M41): when the flow has a packets output `rds` (as in `fm_rds_receiver.json`; another
+//! RDS: when the flow has a packets output `rds` (as in `fm_rds_receiver.json`; another
 //! name with `--rds-output`), its groups go through `sdrk::proto::rds::RdsState`, and the
 //! programme service name and the radiotext are printed to standard error once they are
 //! complete and whenever they change:

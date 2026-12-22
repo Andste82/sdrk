@@ -1,5 +1,5 @@
 //! Carrier recovery for phase-shift keying and square QAM: a Costas loop for BPSK, QPSK and
-//! 8PSK and a decision-directed loop for 16-QAM and 64-QAM (M44) that runs on one sample per
+//! 8PSK and a decision-directed loop for 16-QAM and 64-QAM that runs on one sample per
 //! symbol (after `symbol_sync`), removes the carrier phase and frequency offset and reports
 //! whether it is locked.
 //!
@@ -7,10 +7,10 @@
 //! (`y = x exp(-j phi)`, sine and cosine from the tables of `rotate`), a decision-directed phase
 //! detector measures the remaining phase error, and a proportional-integral loop filter corrects
 //! the frequency integrator and the phase. A lock detector smooths `cos(2 arg y)` (BPSK),
-//! `-cos(4 arg y)` (QPSK, so that the points at 45 degrees give +1, D601), `cos(8 err)`
-//! against the decided point (8PSK, the Chebyshev polynomial `T4` of the `cos(2 err)` of M40.1
-//! §1, D659) or the decision error `1 - 6 |y - d|^2 / delta^2` against the grid decision
-//! (16-QAM and 64-QAM, M44 §3, D1400: 0 on noise, near 1 at lock). The QAM detector is the
+//! `-cos(4 arg y)` (QPSK, so that the points at 45 degrees give +1), `cos(8 err)`
+//! against the decided point (8PSK, the Chebyshev polynomial `T4` of `cos(2 err)`) or
+//! the decision error `1 - 6 |y - d|^2 / delta^2` against the grid decision
+//! (16-QAM and 64-QAM: 0 on noise, near 1 at lock). The QAM detector is the
 //! exact phase `arg(y conj d)` of GNU Radio's `constellation_receiver_cb` against the grid
 //! decision `d` of [`crate::kernels::constellation`]. The arithmetic is fixed (float32 model,
 //! see [`Costas`] and `docs/kernels.md`), so `Scalar` and `Reference` are bit-identical.
@@ -55,20 +55,20 @@ pub(crate) const S8: f32 = 0.382_683_43;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 #[non_exhaustive]
 pub enum CostasConstellation {
-    /// BPSK, the detector `y.re y.im` (M40).
+    /// BPSK, the detector `y.re y.im`.
     #[default]
     Bpsk,
-    /// QPSK, the detector `sign(y.re) y.im - sign(y.im) y.re` (M40).
+    /// QPSK, the detector `sign(y.re) y.im - sign(y.im) y.re`.
     Qpsk,
-    /// 8PSK, the detector `im(y conj d)` against the point of the octant (M40.1).
+    /// 8PSK, the detector `im(y conj d)` against the point of the octant.
     Psk8,
-    /// 16-QAM, the detector `arg(y conj d)` against the grid decision (M44).
+    /// 16-QAM, the detector `arg(y conj d)` against the grid decision.
     Qam16,
-    /// 64-QAM, the detector `arg(y conj d)` against the grid decision (M44).
+    /// 64-QAM, the detector `arg(y conj d)` against the grid decision.
     Qam64,
-    /// 256-QAM, the detector `arg(y conj d)` against the grid decision (M44.2).
+    /// 256-QAM, the detector `arg(y conj d)` against the grid decision.
     Qam256,
-    /// 1024-QAM, the detector `arg(y conj d)` against the grid decision (M44.2).
+    /// 1024-QAM, the detector `arg(y conj d)` against the grid decision.
     Qam1024,
 }
 
@@ -160,8 +160,8 @@ impl CostasState {
     /// Creates a loop with phase 0, a zero frequency integrator and the lock detector at 0
     /// (unlocked).
     ///
-    /// `constellation` selects the phase detector and the lock metric (BPSK, QPSK, 8PSK of M40
-    /// and M40.1, 16-QAM and 64-QAM of M44). `loop_bw` (0.0001 to 0.2) is the loop bandwidth normalized to the
+    /// `constellation` selects the phase detector and the lock metric (BPSK, QPSK, 8PSK
+    /// 16-QAM and 64-QAM). `loop_bw` (0.0001 to 0.2) is the loop bandwidth normalized to the
     /// symbol rate, `damping` 0.1 to 4 (1/√2 usual), `max_offset` (0 to 0.25) the limit of
     /// the frequency integrator in cycles per symbol (as `f32`; a value below 1e-30 is flushed
     /// to 0, so the integrator never holds a subnormal). The loop constants, in f64 (the
@@ -363,7 +363,7 @@ impl Timing for CostasState {
 /// the detector output, computed in f64 and rounded to `f32`:
 /// `theta = loop_bw / (damping + 1 / (4 damping))`, `d = (1 + (2 damping) theta) + theta theta`,
 /// `kp = (((4 damping) theta) / d) / (2 pi)`, `ki = ((4 (theta theta)) / d) / (2 pi)`. Shared
-/// by `costas` and the phase tracker of `equalize` (M43).
+/// by `costas` and the phase tracker of `equalize`.
 pub(crate) fn loop_gains(loop_bw: f64, damping: f64) -> (f32, f32) {
     let theta = loop_bw / (damping + 1.0 / (4.0 * damping));
     let d = (1.0 + (2.0 * damping) * theta) + theta * theta;
@@ -394,7 +394,7 @@ pub fn derotate(x: C32, c: f32, s: f32) -> C32 {
 /// The 8PSK point `(dr, di)` of the octant of `y`: point `k` (at `(2k + 1) pi / 8`) for the
 /// half-open octant `[k pi / 4, (k + 1) pi / 4)`. The quadrant comes from the signs (`re > 0,
 /// im >= 0`; `re <= 0, im > 0`; `re < 0, im <= 0`; `re >= 0, im < 0`), the half of it from
-/// `|re| > |im|`; zero and NaN give point 0 (D641).
+/// `|re| > |im|`; zero and NaN give point 0.
 #[inline]
 pub fn octant_point(y: C32) -> (f32, f32) {
     let wide = libm::fabsf(y.re) > libm::fabsf(y.im);
@@ -467,7 +467,7 @@ pub fn qam_product(q: Qam, y: C32) -> (f32, f32) {
     (r, i)
 }
 
-/// The phase detector of the contract; a non-finite value counts as 0 (D603).
+/// The phase detector of the contract; a non-finite value counts as 0.
 #[inline]
 pub fn detector(code: u8, y: C32) -> f32 {
     let e = match code {
@@ -485,11 +485,11 @@ pub fn detector(code: u8, y: C32) -> f32 {
     if e.is_finite() { e } else { 0.0 }
 }
 
-/// The lock metric `c` of the contract (BPSK: `cos(2 arg y)`, QPSK: `-cos(4 arg y)`, D601;
+/// The lock metric `c` of the contract (BPSK: `cos(2 arg y)`, QPSK: `-cos(4 arg y)`;
 /// 8PSK: `cos(8 err)` as `((8 w) (w - 1)) + 1` with `w = u u` and
-/// `u = ((r r) / p) 2 - 1 = cos(2 err)`, `r = re(y conj d)` against the octant point `d`,
-/// D640, D659; QAM the decision error of `qam_lock_metric`, D1400); `None` when it is not
-/// finite (`y = 0`, NaN, overflow), and the detector keeps its level (D603).
+/// `u = ((r r) / p) 2 - 1 = cos(2 err)`, `r = re(y conj d)` against the octant point `d`;
+/// QAM the decision error of `qam_lock_metric`); `None` when it is not
+/// finite (`y = 0`, NaN, overflow), and the detector keeps its level.
 #[allow(clippy::many_single_char_names)]
 #[inline]
 pub fn lock_metric(code: u8, y: C32) -> Option<f32> {
@@ -516,16 +516,16 @@ pub fn lock_metric(code: u8, y: C32) -> Option<f32> {
 
 /// `6 / delta^2 = 1.5 E = M - 1` of the QAM decision-error metric, `delta = 2 / sqrt E` the
 /// level spacing of the unit-power grid: 15 for 16-QAM and 63 for 64-QAM, the same formula for
-/// every order, exact in `f32` (D1400).
+/// every order, exact in `f32`.
 #[inline]
 pub(crate) const fn qam_lock_gain(q: Qam) -> f32 {
     (q.points() - 1) as f32
 }
 
-/// The QAM lock metric of the contract (the decision error, D1400): `ex = y.re - dr`,
+/// The QAM lock metric of the contract (the decision error): `ex = y.re - dr`,
 /// `ey = y.im - di` against the grid decision `d` of `y`, `c = 1 - g ((ex ex) + (ey ey))` with
 /// `g` = [`qam_lock_gain`]; `None` for `y = 0` (both parts zero, either sign: silence keeps the
-/// detector as for PSK, D603) and for a `c` that is not finite (NaN, overflow), else
+/// detector as for PSK) and for a `c` that is not finite (NaN, overflow), else
 /// `max(c, -1)` (an outlier moves the level by at most as much as a PSK metric can). On samples
 /// uniform within a cell the mean of `c` is 0, at lock `c` is near 1.
 #[inline]

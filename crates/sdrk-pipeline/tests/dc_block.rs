@@ -1,4 +1,4 @@
-//! The `dc_block` kind (M32): the complex variant for `c32`/`cq15` input and the real variant
+//! The `dc_block` kind: the complex variant for `c32`/`cq15` input and the real variant
 //! (`DcBlockRealBlock`, kernel `dc_block_real`) for `f32`/`q15` input, plan figures, validation
 //! and the output of a real flow against the block.
 #![allow(

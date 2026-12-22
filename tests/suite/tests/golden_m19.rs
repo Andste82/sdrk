@@ -1,4 +1,4 @@
-//! Golden tests of the `squelch` kernel (M19) through the facade `Sdrk`.
+//! Golden tests of the `squelch` kernel through the facade `Sdrk`.
 //!
 //! Every case is run in one piece and in chunks of random size (the plan seed is the case
 //! seed); both runs must match the golden file and each other bit for bit. The retune case

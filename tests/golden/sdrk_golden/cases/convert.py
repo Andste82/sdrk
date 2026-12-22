@@ -1,6 +1,6 @@
 """Cases for the convert kernel (raw device bytes -> C32/CQ15 or f32/Q15).
 
-The packing below is written from ``docs/device.md`` and shares no code with the
+The packing below is written from the formats of ``sdrk-io`` and shares no code with the
 Rust implementation. Raw values are drawn uniformly over the full integer range
 of the format; the first two values of every case are forced to the range limits.
 """
@@ -13,7 +13,7 @@ from ..registry import Array, case
 N = 256
 
 # (name, container, bits, signed, layout, align, endian, swap_iq, full_scale, seed)
-# Order and seeds follow the constant table of docs/device.md (seed = 100 + position).
+# Order and seeds follow the constants of sdrk_io::SampleFormat (seed = 100 + position).
 INTEGER_FORMATS = [
     ("cu8", "u8", 8, False, "interleaved", "lsb", "little", False, None),
     ("cs8", "i8", 8, True, "interleaved", "lsb", "little", False, None),

@@ -1,9 +1,8 @@
-//! M19: `squelch` is not accelerated. The `C32` variant is gated against the `pwr_squelch_cc`
+//! `squelch` is not accelerated. The `C32` variant is gated against the `pwr_squelch_cc`
 //! loop of GNU Radio (`release` at every level, `avx2-runtime` included, which is judged against
-//! the library as every level, D2764); `squelch_cq15` has no counterpart and is
+//! the library as every level); `squelch_cq15` has no counterpart and is
 //! counted as information at every level. The committed cycle records of `simd128` compare
-//! with what `benches/limits.json` judges them against (every level is measured in cycles since O4,
-//! D3306).
+//! with what `benches/limits.json` judges them against (every level is measured in cycles).
 
 #![allow(clippy::expect_used, clippy::indexing_slicing)]
 
@@ -39,7 +38,7 @@ fn expected_status(kernel: &str) -> &'static str {
 }
 
 /// The cycle record of `kernel` at `simd128` (`benches/results/cycles/wasm32.json`; `simd128` is
-/// measured in cycles since round O4, D3306).
+/// measured in cycles).
 fn simd128_record(kernel: &str) -> Value {
     bench_file("results/cycles/wasm32.json")["levels"]["simd128"]["entries"][kernel].clone()
 }

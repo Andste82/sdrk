@@ -575,7 +575,7 @@ pub struct NodeSpec {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub params: BTreeMap<String, Value>,
     /// The group of the node (a key of `groups`); nodes without one belong to the implicit
-    /// group `"main"`. Groups have no runtime effect yet; see `docs/pipeline.md`.
+    /// group `"main"`. Groups have no runtime effect yet; see the crate documentation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<String>,
     /// Backend preference of the node.
@@ -886,6 +886,8 @@ impl PipelineSpec {
     }
 
     /// Writes the canonical JSON: pretty-printed, keys in field order, maps sorted by key.
+    /// `from_json(to_json(spec))` parses back to an equal spec, and the files of
+    /// `examples/flows` are canonical (the same bytes).
     pub fn to_json(&self) -> String {
         // Serializing plain data structures with string keys cannot fail.
         serde_json::to_string_pretty(self).unwrap_or_default()

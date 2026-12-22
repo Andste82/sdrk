@@ -1,4 +1,4 @@
-//! Sensor readings (M46 §2): the trait of a device decoder, the reading and its JSON form, the
+//! Sensor readings: the trait of a device decoder, the reading and its JSON form, the
 //! sink that collects readings and the registry of decoders by name.
 //!
 //! A decoder takes a pulse train of `band_pulse_detect`, configures a slicer of

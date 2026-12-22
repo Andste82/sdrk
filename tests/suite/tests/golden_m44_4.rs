@@ -1,4 +1,4 @@
-//! Golden test of the block `snr_estimate` of M44.4 §1: `blocks/snr_estimate_qam1024_c32` (seed
+//! Golden test of the block `snr_estimate`: `blocks/snr_estimate_qam1024_c32` (seed
 //! 901, 1024-QAM at Es/N0 34, 20 and 8 dB in windows of 512 symbols) against the f64 model of the
 //! estimator of the Python generator, within the tolerance of the case, fed in one call, one
 //! window per call and one symbol per call.

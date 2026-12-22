@@ -1,4 +1,4 @@
-//! Suite cases of M50: the kernel `xcorr_fft` and its extreme inputs (test 6 of the milestone).
+//! Suite cases: the kernel `xcorr_fft` and its extreme inputs (test 6 of the milestone).
 //!
 //! `xcorr_fft_c32` compares `Scalar` and the facade with `Reference` (the f64 direct
 //! convolution, SNR at least 100 dB, the contract; each implementation over a state whose `H` is
@@ -31,7 +31,7 @@ use sdrk_testkit::rng::Pcg32;
 
 use super::ensure;
 
-/// The seed of the signals, the taps and the chunk plans (M50 tests 4 and 6); plan `k` of
+/// The seed of the signals, the taps and the chunk plans; plan `k` of
 /// configuration `j` uses `SEED * 1000 + 100 j + k`.
 const SEED: u64 = 705;
 /// Chunk plans per configuration.

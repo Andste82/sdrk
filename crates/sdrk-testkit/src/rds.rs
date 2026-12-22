@@ -1,8 +1,8 @@
-//! The RDS reference signal of M41 in Rust: a re-synthesis of the `NumPy` modulator
+//! The RDS reference signal in Rust: a re-synthesis of the `NumPy` modulator
 //! `tests/golden/sdrk_golden/cases/rds.py`, operation for operation.
 //!
 //! Rust tests must not call Python, so the long end-to-end input (6 s and more) is produced
-//! here. The model is that of the module docstring of `rds.py` (M41 section 5):
+//! here. The model is that of the module docstring of `rds.py`:
 //!
 //! 1. The carousel of [`carousel_group`]: PI `0xD123`, PTY 10, TP 0, alternately group 0A (PS
 //!    `SDRK TST`, block B with TA 0, M/S 1, DI 0, block C `0xE0E0`) and group 2A (radiotext
@@ -331,6 +331,8 @@ impl<S: AsRef<[f64]> + AsMut<[f64]>> RdsReference<S> {
     }
 
     /// Writes the RF samples `start ..` (480 kHz, amplitude 0.5, no noise) into `out`.
+    /// The SNR of a test that adds noise is per sample over these 480 kHz:
+    /// `SNR = 0.25 / (2 sigma^2)` for complex noise of `sigma` per component.
     ///
     /// # Errors
     /// `InvalidParameter` if `start` is not [`RdsReference::next_index`] (the FM phase is

@@ -12,7 +12,9 @@
 //! The transmitted samples `x[m]` (decoded to `f64`, zero where nothing was transmitted) are
 //! placed on the timeline: a write with `tx_time_ns` starts a burst at the receive index
 //! `round((tx_time - t0) * rate / 1e9)`, other writes continue the current burst (or the
-//! continuous transmission, which starts at index 0). The receiver sees, at index `n`,
+//! continuous transmission, which starts at index 0). The index is exact integer arithmetic; a
+//! burst before `t0` is dropped and reported as a `LATE` status. `BURST_END` closes the current
+//! burst, overlapping bursts add. The receiver sees, at index `n`,
 //!
 //! ```text
 //! y[n] = g * x(n - d) * exp(j 2 pi f n / fs) + noise[n]
@@ -24,8 +26,9 @@
 //! in `f64` (an exact identity for an integer delay). The phase `2 pi frac(f n / fs)` depends
 //! only on the absolute index `n`. The noise has independent normal I and Q components of the
 //! standard deviation `noise_sigma` (in units where 1.0 is full scale), drawn from a PCG32
-//! generator positioned by the absolute index, so any chunking gives the same samples. The
-//! result is encoded into the raw format with saturation.
+//! generator positioned by the absolute index (8 draws per sample, Box-Muller; `seed` selects the
+//! sequence), so any chunking gives the same samples. The result is encoded into the raw format
+//! with saturation; the format must have a whole number of bytes per sample.
 //!
 //! The receiver never ends. It produces what the transmitter has written *so far*: samples
 //! written after the receiver passed their time are not seen (transmit first, then receive).

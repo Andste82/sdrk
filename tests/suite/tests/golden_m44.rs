@@ -1,11 +1,11 @@
-//! Golden tests of the M44 kernel `qam_soft_bits` (open item I44-1, decisions D1412 to D1414)
+//! Golden tests of the kernel `qam_soft_bits`
 //! through the facade `Sdrk`, `Scalar` and `Reference`, with the cases of every square order of
-//! M44.2 (`qpsk`, `qam256` and `qam1024`, seeds 820 to 822, M44.2 test 2).
+//! (`qpsk`, `qam256` and `qam1024`, seeds 820 to 822).
 //!
 //! Every case must match the golden file bit for bit on the facade (the SIMD backend where the
 //! build has it) and on the scalar, whole and in 20 cut plans of seed 777 (the kernel is
 //! stateless, so a plan cuts the input into pieces of whole symbols); the `f64` definition of the
-//! `Reference` checks the stored `snr_db_guard` (D111) and `snr_db_optimum`.
+//! `Reference` checks the stored `snr_db_guard` and `snr_db_optimum`.
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,
@@ -111,7 +111,7 @@ fn snr_db(got: &[f32], f64_of: &[f64]) -> (f64, f64) {
     )
 }
 
-/// The `f64` definition of M44 §2 and M44.2 §2 with the exact `√E` (the `Reference` before its
+/// The `f64` definition with the exact `√E` (the `Reference` before its
 /// rounding): `t_0 = x √E`, `t_i = 2^(b - i) - |t_(i - 1)|`, each times the scale.
 fn definition_f64(qam: Qam, input: &[C32], scale: f32) -> Vec<f64> {
     let c = libm::sqrt(qam.energy());

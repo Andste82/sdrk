@@ -205,7 +205,7 @@
 // The stack-frame lint counts every `Result<_, Failure>` temporary of an
 // unoptimised build separately (a `Failure` is about 200 bytes by
 // specification), so check-heavy test bodies exceed 4 KiB in the lint's model
-// although the optimised frames are small. See docs/decisions-log.md (M03).
+// although the optimised frames are small.
 #![allow(clippy::large_stack_frames)]
 
 use core::f64::consts::PI;

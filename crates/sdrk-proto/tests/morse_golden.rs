@@ -1,6 +1,6 @@
 //! The Morse encoder of `sdrk-proto` against the golden cases `morse/encode_units` (seed 650)
-//! and `morse/encode_units_farnsworth` (seed 651) of `tests/golden/sdrk_golden/cases/morse.py`
-//! (M47 Test 1): the Python side has its own table, unit expansion and gap rounding, written
+//! and `morse/encode_units_farnsworth` (seed 651) of `tests/golden/sdrk_golden/cases/morse.py`:
+//! the Python side has its own table, unit expansion and gap rounding, written
 //! from ITU-R M.1677-1 and the Farnsworth formula, so a mistake in either side shows as a
 //! difference.
 

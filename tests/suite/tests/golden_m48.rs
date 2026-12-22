@@ -1,4 +1,4 @@
-//! Golden tests of the M48 kernel `gauss_noise` (test 1) through the facade `Sdrk`, `Scalar`
+//! Golden tests of the kernel `gauss_noise` (test 1) through the facade `Sdrk`, `Scalar`
 //! and `Reference`.
 //!
 //! - Every sample case is run in one call and in 20 chunk plans (seed 687); each run must equal
@@ -31,7 +31,7 @@ use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 
-/// The seed of the chunk plans (M48 test 5); plan `k` uses `PLAN_SEED * 100 + k`.
+/// The seed of the chunk plans; plan `k` uses `PLAN_SEED * 100 + k`.
 const PLAN_SEED: u64 = 687;
 /// Chunk plans per case.
 const PLANS: u64 = 20;
@@ -268,7 +268,7 @@ fn the_table_of_build_rs_equals_the_ndtri_table_of_the_generator() {
 fn the_exact_distribution_of_the_table_meets_the_contract() {
     let case = golden::load("gauss_noise", "icdf_table").unwrap();
     let p = |name: &str| case.param_f64(name).unwrap();
-    // The numbers of the contract (`docs/kernels.md`, M48 section 2.4).
+    // The numbers of the contract (`docs/kernels.md`).
     assert!(p("max_abs_err_vs_ndtri") <= 5.7e-5);
     assert!((p("zmax") - 6.337_959).abs() < 1e-6);
     let bias = p("variance") - 1.0;
@@ -283,7 +283,7 @@ fn the_exact_distribution_of_the_table_meets_the_contract() {
         let phi = t["p_phi"].as_f64().unwrap();
         assert!((phi - 0.5 * libm::erfc(x / core::f64::consts::SQRT_2)).abs() <= 1e-12 * phi);
         // The one-sided tail of the generator differs from Φ(−t) by at most one cell (2^-33)
-        // plus the table error times the density φ(t) (M48 section 2.5).
+        // plus the table error times the density φ(t).
         let density = libm::exp(-0.5 * x * x) / (2.0 * core::f64::consts::PI).sqrt();
         assert!(
             (p_gen - phi).abs() <= 2f64.powi(-33) + 5.7e-5 * density,

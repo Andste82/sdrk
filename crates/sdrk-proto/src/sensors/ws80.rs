@@ -1,7 +1,7 @@
 //! Fine Offset / Ecowitt `WS80` ultrasonic weather station (FSK, 58 us per bit).
 //!
 //! Source: protocol facts from the maintainer-provided fact document about the `rtl_433`
-//! decoders (written by a third party, nothing copied; decision D1158), checked against what
+//! decoders (written by a third party, nothing copied), checked against what
 //! `rtl_433` prints. After six bytes 0xAA and the sync word the message has 18 bytes: the
 //! family byte 0x80, a 24 bit id, the light in units of 10 lux (16 bit), the battery in 20 mV,
 //! a flag byte (0x88 and the high bits: bits 1 and 0 of the temperature, bit 4 of the wind,

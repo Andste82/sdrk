@@ -388,7 +388,7 @@ fn run_dc_block_real_q15(rng: &mut Lcg, k: usize) -> bool {
 }
 
 // ---------------------------------------------------------------------------------------------
-// gauss_noise (M48): `N` samples per call, `sigma` 0.1 and stream 1 as on the host; the state
+// gauss_noise: `N` samples per call, `sigma` 0.1 and stream 1 as on the host; the state
 // carries on from call to call, so every call makes new samples. The table `GAUSS_ICDF` stays
 // where the linker puts it (flash, which QEMU reads without wait states): the count is the
 // instruction count of the scalar, not a cycle figure.

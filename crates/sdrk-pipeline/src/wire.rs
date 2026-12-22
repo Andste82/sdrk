@@ -1,8 +1,42 @@
-//! The versioned wire format for split pipelines (`docs/wire-format.md`).
+//! The versioned wire format for split pipelines.
 //!
 //! A message is a 32-byte header and a payload, all little-endian. It carries samples, frames,
 //! events, the description of a stream and timed parameter changes between the parts of a
-//! pipeline that run on different threads, cores, devices or machines.
+//! pipeline that run on different threads, cores, devices or machines: the interface behind the
+//! cut edges of the node groups.
+//!
+//! | Offset | Size | Field |
+//! | --- | --- | --- |
+//! | 0 | 4 | magic `b"SDRK"` |
+//! | 4 | 1 | version = 1 |
+//! | 5 | 1 | message type: 1 samples, 2 frame, 3 event, 4 hello (stream description), 5 param set, 6 param ack |
+//! | 6 | 2 | flags (`BlockFlags` bits; unknown bits are dropped on decode) |
+//! | 8 | 2 | stream id |
+//! | 10 | 1 | payload type: 0 raw (format in the hello), 1 `c32`, 2 `cq15`, 3 `f32`, 4 `q15`, 5 UTF-8 JSON |
+//! | 11 | 1 | reserved = 0 |
+//! | 12 | 8 | start index (samples: the first sample; frame: `first_sample`) |
+//! | 20 | 4 | count (elements) |
+//! | 24 | 4 | payload length in bytes |
+//! | 28 | 4 | frames: `averaged`; otherwise reserved = 0 |
+//!
+//! Samples are interleaved little-endian components; a raw payload holds whole packing groups of
+//! the format its hello names. Hello, event and parameter messages carry JSON from the serde
+//! mirror types ([`Hello`], [`WireEvent`], [`WireParamSet`], [`WireParamAck`]), so that `sdrk-io`
+//! and `sdrk-blocks` stay free of `serde`. A hello precedes the first message of a stream; the
+//! events of a stream precede the samples they refer to, and a producer cuts a samples message at
+//! the index of an event so that the receiver turns it into the flags of a block; a gap arrives as
+//! a jump of the start index. Version 1 carries no packets.
+//!
+//! **Forward compatibility.** A message of an unknown type is skipped (`Decoded::Skipped`), an
+//! event of an unknown kind decodes as `WireEventKind::Other`; a later version may add message
+//! types, flags and payload types, a change of the header or of the meaning of a field is a new
+//! version. The network protocol of `sdrk-remote` uses version 1 with additions this version
+//! ignores: byte 11 the low 8 bits of its stream epoch, bytes 28 to 31 of every type but a frame
+//! a sequence number, the message types 7 to 11, payload type 6, further keys after those of a
+//! hello and the event kind `paused`. SDRk gives these codes and fields no other meaning.
+//!
+//! The committed files `tests/wire/*.bin` hold one message of each type, written by the
+//! independent Python implementation `tests/wire/generate.py`.
 //!
 //! ```
 //! use sdrk_io::BlockFlags;

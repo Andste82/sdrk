@@ -1,4 +1,4 @@
-//! Test 4 of M40: the Costas loop of order 4 locks onto QPSK from any start phase (8 starts)
+//! Test 4: the Costas loop of order 4 locks onto QPSK from any start phase (8 starts)
 //! with a carrier offset of 0.01 cycles per symbol within 500 symbols at Eb/N0 10 dB, its lock
 //! detector turns on, and it stays off (or turns off) on noise alone (seed 557).
 //!

@@ -1,10 +1,10 @@
-//! M42 §5 and test 3: the flow `fm_stereo_rds_transmitter` and the loop test `e2e_rds_loop`.
+//! and test 3: the flow `fm_stereo_rds_transmitter` and the loop test `e2e_rds_loop`.
 //!
 //! The flow validates without warnings, and its pull output equals the push output with control
 //! packets pushed between the pull calls (the pull source is asked for the audio only: the
 //! output `rf` has its origin in `audio`, the encoder takes its clock from it).
 //!
-//! The loop (D768): the flow without `duc`, the FM signal (`c32`, amplitude 1) at 192 kHz, plus
+//! The loop: the flow without `duc`, the FM signal (`c32`, amplitude 1) at 192 kHz, plus
 //! complex white Gaussian noise (`sdrk_testkit::impair::Awgn`; the SNR is per sample over the
 //! 192 kHz band, `1 / (2 sigma^2)`), into the receiver chain of `fm_rds_receiver` with its `ddc`
 //! replaced by a `resample` to 240 kHz: `quad_demod` -> `rds_demod` -> `rds_decode`, and
@@ -12,14 +12,14 @@
 //! before the first audio sample, one raw group at 3 s. What is measured:
 //! - PS and RT: the `CRC_OK` packets go through `RdsState` in order; the time of "complete" is
 //!   the audio time pushed into the transmitter when `ps_ready` (`rt_ready`) first holds, which
-//!   includes the delay of both pipelines (conservative, as D683).
+//!   includes the delay of both pipelines (conservative).
 //! - The groups: a `CRC_OK` packet at the soft-bit index `i` is group `g = floor((i + 52) /
-//!   104)` (as D681); the raw group is found by its blocks, and the expected sequence is a
+//!   104)`; the raw group is found by its blocks, and the expected sequence is a
 //!   `Carousel` with the same texts and the raw group queued before group `g_raw`. Every
 //!   `CRC_OK` packet must equal its expected group; the share of valid groups is the number of
 //!   distinct groups received among those sent after the first second (`g >= 12`) up to the
 //!   last group that ends at least 20 bits before the end of the signal.
-//! - The stereo audio: left 1 kHz 0.5, right 3 kHz 0.3 as in E2E-STEREO-TX (M36); the
+//! - The stereo audio: left 1 kHz 0.5, right 3 kHz 0.3 as in E2E-STEREO-TX; the
 //!   separation over the last second, at least 30 dB in both channels.
 #![allow(
     clippy::unwrap_used,

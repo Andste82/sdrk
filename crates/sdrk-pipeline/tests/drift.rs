@@ -215,11 +215,11 @@ fn update_does_not_allocate() {
     assert!(p.read_stream("audio_out", &mut out).unwrap() > 0);
 }
 
-/// M28 test 5: input at 48 kHz * (1 + 50 ppm) in blocks of 480, output read in blocks of 441
+/// input at 48 kHz * (1 + 50 ppm) in blocks of 480, output read in blocks of 441
 /// at 44.1 kHz, `PipelineDrift::update` before every push and before every read (the calling
 /// contract of `update`), 10 minutes of simulated time.
 ///
-/// Measured (D314): from 180 s on the ppm stays within -51.74 ..= -49.72 (at most 1.74 ppm from
+/// Measured: from 180 s on the ppm stays within -51.74..= -49.72 (at most 1.74 ppm from
 /// -50), the mean from 300 s on is -50.09, and the queue never exceeds 4410 samples. The bounds
 /// (10 ppm from 180 s, 5 ppm from 300 s, 1 ppm for the mean) keep a margin of about three to
 /// more than five times the measured deviation.

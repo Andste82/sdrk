@@ -1,4 +1,4 @@
-//! The kinds `noise_blank` and `auto_notch` (M33): registration, costs, delays, type checks,
+//! The kinds `noise_blank` and `auto_notch`: registration, costs, delays, type checks,
 //! runtime parameters, and the example flow
 //! `hf_am_receiver` (validates, builds and runs in push mode).
 #![allow(

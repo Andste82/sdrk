@@ -1,4 +1,4 @@
-//! M38 test 7: the test flow `tests/flows/bpsk_sync_test.json` (`symbol_sync` -> `symbol_demap
+//! the test flow `tests/flows/bpsk_sync_test.json` (`symbol_sync` -> `symbol_demap
 //! bpsk`
 //! -> `frame_decode`) decodes 100 frames that a `frame_encode` pipeline made and a test-side
 //! raised-cosine modulator sent.
@@ -8,8 +8,8 @@
 //! symbols with the raised-cosine pulse (roll-off 0.35) of `PskTest` at 4.1 samples per symbol,
 //! after 1024 alternating training symbols (lock of the synchronizer) and before 64 more
 //! (they flush the last frame through the receiver). The channel: 50 ppm clock drift and white
-//! Gaussian noise at Eb/N0 = 20 dB (seed 493, D559). The flow uses the block defaults of
-//! `symbol_sync` (D565).
+//! Gaussian noise at Eb/N0 = 20 dB (seed 493). The flow uses the block defaults of
+//! `symbol_sync`.
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
@@ -33,7 +33,7 @@ use serde_json::json;
 
 use common::{build, workspace_file};
 
-/// Seed of the test (payloads: stream 60; noise: the `Awgn` of the seed; D559).
+/// Seed of the test (payloads: stream 60; noise: the `Awgn` of the seed).
 const SEED: u64 = 493;
 /// Frames sent.
 const FRAMES: usize = 100;

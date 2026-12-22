@@ -39,8 +39,8 @@ const fn table_msb16(poly: u16) -> [u16; 256] {
 /// The LSB-first (reflected) table of a 16-bit polynomial given in reflected form, with the
 /// 16-bit entries in `u32`: the lookup is then a word load with the index scaled by 4, which
 /// takes 4 cycles on the Cortex-A72 where a halfword load scaled by 2 takes 5 (ARM UAN 0016A,
-/// load instructions), and the loop of [`crc16_x25`] is one dependency chain through that load
-/// (D946). The table is 1 KiB instead of 512 bytes; on the other targets the two loads cost the
+/// load instructions), and the loop of [`crc16_x25`] is one dependency chain through that load.
+/// The table is 1 KiB instead of 512 bytes; on the other targets the two loads cost the
 /// same.
 const fn table_lsb16(poly_reflected: u16) -> [u32; 256] {
     let mut t = [0u32; 256];

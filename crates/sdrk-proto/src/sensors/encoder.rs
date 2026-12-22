@@ -1,4 +1,4 @@
-//! The encoder side of the sensors (M46 extension, decision D1123): the mirror image of the
+//! The encoder side of the sensors (extension): the mirror image of the
 //! decoders. A [`SensorEncoder`] turns a [`Reading`] into the pulse train of the device (a
 //! header and pairs of a pulse and a gap), with the timings of its decoder, a number of repeats
 //! and the repeat gap of the device. The widths are written in microseconds at the sample rate
@@ -20,8 +20,8 @@
 //! reading a decoder can produce (tested over the whole range of every device).
 //!
 //! The encoders inherit what the decoders assume: the gap between the pulses of the `wh1080`, the
-//! band of the `wh1080` and the repeat gaps rest on assumptions that no source states
-//! (decisions D1109, D1124 and D1136 to D1146), and so do the transmitted trains. The flags a
+//! band of the `wh1080` and the repeat gaps rest on assumptions that no source states,
+//! and so do the transmitted trains. The flags a
 //! [`Reading`] has no field for (the test button of the `bresser_3ch` and the `nexus`, the
 //! new-battery flag of the `lacrosse_tx29`) are sent as 0.
 //!
@@ -64,7 +64,7 @@ use crate::pulses::{Header, Modulation, Pair};
 /// The sample rate of the pulse trains of the encoders: 1 MHz, one sample per microsecond.
 pub const TRAIN_RATE_HZ: u32 = 1_000_000;
 
-/// The most pairs a train can hold: the capacity of `sensor_decode` (decision D1121).
+/// The most pairs a train can hold: the capacity of `sensor_decode`.
 pub const MAX_TRAIN_PAIRS: usize = 1200;
 
 /// Why a reading cannot be encoded.
@@ -251,7 +251,7 @@ pub trait SensorEncoder: Sync {
     }
 
     /// The number of repeats in a train when the caller does not choose one (the device sends
-    /// several copies; the figures are the choices of decision D1124).
+    /// several copies; the figures are the choices).
     fn default_repeats(&self) -> u32;
 
     /// The gap between two repeats in microseconds (0 for a device whose frames follow each

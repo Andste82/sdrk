@@ -384,7 +384,7 @@ impl Encoder {
 /// Most key-down runs the decoder keeps for the estimate of the dot and dash lengths.
 const WINDOW: usize = 16;
 
-/// Key-up run after which the decoder forgets the speed, in word gaps (D903: 20).
+/// Key-up run after which the decoder forgets the speed, in word gaps (20).
 const IDLE_WORDS: f32 = 20.0;
 
 /// A character or a space the [`Decoder`] has finished.
@@ -569,7 +569,7 @@ impl Decoder {
     /// Takes the key state of one sample; returns a character or a space when this sample
     /// finishes one.
     // `always`: the fast path of a sample inside a run is a few instructions, and the call and
-    // the return of the `Option<Emit>` cost more (measured, D909).
+    // the return of the `Option<Emit>` cost more (measured).
     #[allow(clippy::inline_always)]
     #[inline(always)]
     pub fn push(&mut self, on: bool, index: u64) -> Option<Emit> {

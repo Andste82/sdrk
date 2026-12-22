@@ -1,4 +1,4 @@
-//! M40 test 5: the example flows `qpsk_transmitter` -> channel -> `qpsk_receiver` (D623).
+//! the example flows `qpsk_transmitter` -> channel -> `qpsk_receiver`.
 //!
 //! The transmitter runs in pull mode: the packet source is idle for the first
 //! [`LEAD_SYMBOLS`] symbols (the encoder sends its idle preamble while the receiver's loops
@@ -16,7 +16,7 @@
 //! output rotated by 0, 90, 180 and 270 degrees: the two rotations that put the lock on 0 or
 //! 180 degrees deliver at least 995 of the 1000 packets with `CRC_OK` and their payload
 //! unchanged, and the same packets; the other two deliver none (the 90 degree hypothesis is
-//! the `four` option of `frame_decode`, M44).
+//! the `four` option of `frame_decode`).
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
@@ -55,7 +55,7 @@ const OFFSET_HZ: f64 = 2000.0;
 /// Eb/N0 of the channel in dB.
 const EBN0_DB: f64 = 10.0;
 /// Idle symbols before the first packet: the Costas loop pulls in from 0.08 cycles per symbol
-/// within about 10^4 symbols (D622).
+/// within about 10^4 symbols.
 const LEAD_SYMBOLS: usize = 20_000;
 /// Symbols pulled after the source handed over the last packet (the frames still queued in
 /// the encoder, then idle symbols that flush the filters and the decoder).
@@ -230,7 +230,7 @@ fn the_qpsk_flows_validate_without_warnings() {
 fn the_idle_transmitter_answers_pulls_of_one_sample() {
     // An idle source from the start. A QPSK `psk_mod` takes whole symbols of two bits, so one
     // idle bit of the encoder is not enough for one output sample; the pull adds idle bits
-    // until the output moves (D620), and the stream does not depend on the pull sizes.
+    // until the output moves, and the stream does not depend on the pull sizes.
     let mut source = Sender {
         packets: Vec::new(),
         next: 0,

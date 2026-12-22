@@ -1,4 +1,4 @@
-//! End-to-end FM stereo receive (E2E-STEREO of M24), built from blocks.
+//! End-to-end FM stereo receive (E2E-STEREO), built from blocks.
 //!
 //! The signal is a stereo broadcast at 2.4 MS/s: the carrier at +600 kHz, deviation 75 kHz, the
 //! multiplex signal of [`stereo_mpx_tones`] (`L` = 1 kHz, `R` = 3 kHz, amplitude 1 each, pilot
@@ -599,7 +599,7 @@ const BLOCK_CHUNK: usize = 480;
 /// Length of the block-level separation case in input samples: 0.2 s at 480 kHz.
 pub const BLOCK_SAMPLES: usize = 96_000;
 
-/// The block case of M24: 0.2 s of the multiplex signal of E2E-STEREO as FM baseband at 480 kHz
+/// The block case: 0.2 s of the multiplex signal of E2E-STEREO as FM baseband at 480 kHz
 /// (without the RF part) through `FmStereoDemodBlock` alone. Returns the separation in dB of the
 /// 1 kHz tone in L over R and of the 3 kHz tone in R over L, measured from 0.1 s on (4800 audio
 /// samples). Needs about 12 KiB of the arena.
@@ -664,7 +664,7 @@ where
     Ok((ratio_db(a_l[0], a_r[0]), ratio_db(a_r[1], a_l[1])))
 }
 
-/// The mono checks of M24 at the block level (the RF part left out, so that they fit the quick
+/// The mono checks at the block level (the RF part left out, so that they fit the quick
 /// profile of the microcontrollers): 0.1 s of a mono transmission (`L = R` = 1 kHz, no pilot) and
 /// 0.1 s of complex noise (sigma 0.3) at 480 kHz through `FmStereoDemodBlock` alone. Returns the
 /// number of samples in which left and right differ and whether the block reported the pilot at

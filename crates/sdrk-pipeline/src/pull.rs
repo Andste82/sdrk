@@ -430,7 +430,7 @@ impl Pipeline {
                 .max(1);
             let k = usize::try_from(k).unwrap_or(usize::MAX);
             // A block on the path may need more than the rounded share of one call before it
-            // produces (a QPSK `psk_mod` takes whole symbols of two bits, D620): idle samples
+            // produces (a QPSK `psk_mod` takes whole symbols of two bits): idle samples
             // are added until the output moves, for a bounded number of rounds.
             for _ in 0..IDLE_ROUNDS {
                 if self.step_idle_some(enc, k)? == 0 {
@@ -451,7 +451,7 @@ impl Pipeline {
 
     /// [`step_idle`](Self::step_idle) of the encoder `enc` with room for `k` samples, the room
     /// doubled (up to [`IDLE_ROUNDS`] times) while the encoder produces nothing: an encoder
-    /// that writes whole symbols of several samples (`qam_frame_encode`, M44.1) needs room for
+    /// that writes whole symbols of several samples (`qam_frame_encode`) needs room for
     /// one symbol. Returns the samples produced.
     fn step_idle_some(&mut self, enc: usize, k: usize) -> Result<usize> {
         let mut k = k.max(1);

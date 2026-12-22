@@ -1,6 +1,6 @@
 //! Raw-format conversion: device bytes into the internal sample types.
 //!
-//! The effective integer value `e` of every component follows `docs/device.md`
+//! The effective integer value `e` of every component follows the formats of `sdrk-io`
 //! (byte order, alignment, sign extension, packing, I/Q swap, planar layout).
 //! The mapping to amplitude and to Q15 is exact and identical in the reference
 //! and the scalar (see `docs/kernels.md`).

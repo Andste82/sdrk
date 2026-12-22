@@ -1,4 +1,4 @@
-//! End-to-end narrowband FM receive with the CTCSS high-pass (M22): the numbers behind the suite
+//! End-to-end narrowband FM receive with the CTCSS high-pass: the numbers behind the suite
 //! cases `e2e_nfm_ctcss_*`, in `f32` and Q15.
 
 #![allow(
@@ -76,7 +76,7 @@ fn ctcss_f32_removes_the_sub_tone() {
 #[test]
 fn ctcss_q15_removes_the_sub_tone() {
     let (base, with) = run::<CQ15>(NFM_QUICK_SAMPLES).unwrap();
-    // Q15: 40 dB and the separate Q15 SINAD threshold of 1.1 dB (decision D23; measured 1.07 dB).
+    // Q15: 40 dB and the separate Q15 SINAD threshold of 1.1 dB (measured 1.07 dB).
     check(
         &base,
         &with,

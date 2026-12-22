@@ -1,4 +1,4 @@
-//! The baselines of M44.1 (spec §4 and §5, tests 2 and 5): the outputs of `qam_mod`, `psk_mod`
+//! The baselines (tests 2 and 5): the outputs of `qam_mod`, `psk_mod`
 //! and `qam_demod` as they are before the blocks become composites, recorded from the unchanged
 //! code in `tests/baseline/m44_1/` (`sdrk_suite::baseline`: one 64-bit FNV-1a digest of the
 //! output bits per case and SIMD level, and the full output of a few short cases). The same
@@ -13,18 +13,18 @@
 //!   rule mixed in (0, -0, NaN, the infinities, the smallest normal numbers); every
 //!   combination at 4 samples per symbol also in the 20 cut plans of seed 841, half of them
 //!   with small output room.
-//! - **`qam_demod`** (test 5, seed 843): the signals of `qam_blocks` (the tests of M44 and its
-//!   rounds I44-3 to I44-17: the comparison with the kernels, the soft bits that do not fit,
+//! - **`qam_demod`** (test 5, seed 843): the signals of `qam_blocks` (the tests:
+//!   the comparison with the kernels, the soft bits that do not fit,
 //!   the error-free links with carrier offsets up to the edge of the range, the acquisition
 //!   after its window, after silence and after noise, the phases of the acquisition and of
 //!   the verify windows on a weak signal and after a carrier, the search again after a
 //!   carrier and after noise, and the link through `frame_decode` turned by 0 to 270 degrees),
 //!   whole, and three of them (a restart by the verify window, the restart after a carrier
 //!   with the noise between, and a large offset) in the 20 cut plans of seed 843.
-//! - **The matched filter of `qam_demod`** (M44.1.1 test 2, set `tests/baseline/m44_1_1/`,
-//!   table `pulse_match`): its output on the same signals, recorded from the code of M44.1
-//!   before M44.1.1 moves the filter into the building block `pulse_match`.
-//! - **The building blocks `pulse_shape` and `pulse_match`** (M44.1.1 test 2, seed 861): the
+//! - **The matched filter of `qam_demod`** (set `tests/baseline/m44_1_1/`,
+//!   table `pulse_match`): its output on the same signals, recorded from the code
+//!   before the filter moved into the building block `pulse_match`.
+//! - **The building blocks `pulse_shape` and `pulse_match`** (seed 861): the
 //!   block `pulse_match` gives the recorded output of the matched filter of `qam_demod` (whole
 //!   and four signals in 20 cut plans of seed 861), and `symbol_map` then `pulse_shape` (then
 //!   `iq_offset` for OQPSK), run one after the other, give the recorded output of every
@@ -63,7 +63,7 @@ use sdrk_suite::VecStorage;
 use sdrk_suite::baseline::{self, Baseline, Digest};
 use sdrk_testkit::{ChunkPlan, Pcg32};
 
-/// The baseline set of M44.1.
+/// The baseline set.
 const SET: &str = "m44_1";
 /// The seed of the modulator inputs and plans (test 2) and of the `qam_demod` plans (test 5).
 const SEED_MOD: u64 = 841;
@@ -587,9 +587,9 @@ fn demod_cases() -> Vec<DemodCase> {
     cases
 }
 
-/// The receiver of a case with the recovery of M44.1 §6 off (`set_recovery(false)`): test 5 asks
-/// for the bits of step 1 (D1570; with the recovery on, the weight watch takes the receiver of
-/// `verify_carrier_noise_strong_taps11` out of its lock on the pure carrier in the noise, D1574).
+/// The receiver of a case with the recovery off (`set_recovery(false)`): test 5 asks
+/// for the bits of step 1 (with the recovery on, the weight watch takes the receiver of
+/// `verify_carrier_noise_strong_taps11` out of its lock on the pure carrier in the noise).
 fn demod_block(case: &DemodCase) -> QamDemodBlock<VecStorage> {
     let mut block = QamDemodBlock::new(&case.cfg, case.fs, &mut VecStorage).unwrap();
     block.set_recovery(false);
@@ -667,7 +667,7 @@ fn qam_demod_keeps_its_full_output_on_a_short_signal() {
         .unwrap();
 }
 
-/// The frequency acquisition of `qam_demod` (test 3 of M44.1): after every call of 4096 input
+/// The frequency acquisition of `qam_demod` (test 3): after every call of 4096 input
 /// samples the acquired frequency (its `f64` bits, all ones before the first estimate), the
 /// restarts and the lock of the carrier loop, on every signal of `qam_blocks`. Recorded from the
 /// block before it became a composite, so that the estimates of `qam_acquire` inside the composite
@@ -706,13 +706,13 @@ fn qam_demod_keeps_its_acquired_frequencies() {
     }
 }
 
-// ---- the matched filter of qam_demod (M44.1.1 test 2) -----------------------------------
+// ---- the matched filter of qam_demod -----------------------------------
 
-/// The baseline set of M44.1.1: outputs recorded from the code of M44.1 before M44.1.1 moves
-/// them into building blocks of their own.
+/// The baseline set: outputs recorded from the code before the filters moved into building
+/// blocks of their own.
 const SET_M44_1_1: &str = "m44_1_1";
 
-/// The output of the matched filter of `qam_demod` as M44.1 runs it inside the block: the taps
+/// The output of the matched filter of `qam_demod` as the block runs it inside: the taps
 /// `rrc(rolloff, n, span) / sqrt(n)` rounded once to `f32` (`n` the integer samples per symbol of
 /// the block), the kernel `fir` of the facade, the input in pieces of [`QAM_DEMOD_CHUNK`]
 /// samples. The block is built from the same configuration first and gives `n` and the number of
@@ -737,7 +737,7 @@ fn matched_filter(cfg: &QamDemodConfig, fs: Rate, input: &[C32]) -> Vec<C32> {
     out
 }
 
-/// The matched filter of `qam_demod` (M44.1.1 test 2, recorded from M44.1 for `pulse_match`):
+/// The matched filter of `qam_demod` (recorded for `pulse_match`):
 /// every signal of `qam_blocks` with its configuration (roll-off 0.35, span 10), and the four
 /// signals of the comparison with the kernels (2, 4, 5 and 8 samples per symbol) with the other
 /// two pulses of the modulator cases (roll-off 0.2 and span 6, roll-off 0.5 and span 32).
@@ -769,9 +769,9 @@ fn the_matched_filter_of_qam_demod_keeps_its_baseline() {
         .unwrap();
 }
 
-// ---- the building blocks pulse_shape and pulse_match (M44.1.1 test 2) ------------------
+// ---- the building blocks pulse_shape and pulse_match ------------------
 
-/// The seed of the cut plans of M44.1.1 test 2.
+/// The seed of the cut plans.
 const SEED_PULSE: u64 = 861;
 
 /// The cases of [`the_matched_filter_of_qam_demod_keeps_its_baseline`]: every signal of
@@ -804,7 +804,7 @@ fn pulse_match_block(cfg: &QamDemodConfig, fs: Rate) -> PulseMatchBlock<VecStora
 }
 
 /// The block `pulse_match` with the pulse of each `qam_demod` configuration gives the recorded
-/// output of the matched filter inside `qam_demod` of M44.1: every case whole (output room 4096),
+/// output of the matched filter inside `qam_demod`: every case whole (output room 4096),
 /// the four signals of the comparison with the kernels (2, 4, 5 and 8 samples per symbol) also in
 /// the 20 cut plans of seed 861 (alternately with small output room), and the full output of
 /// the short signal.
@@ -887,8 +887,8 @@ fn map_then_shape(
     }
 }
 
-/// The building blocks of `qam_mod` and `psk_mod` (M44.1.1 §3.3) run one after the other give
-/// the recorded output of every modulator case of M44.1 (the inputs of
+/// The building blocks of `qam_mod` and `psk_mod` run one after the other give
+/// the recorded output of every modulator case (the inputs of
 /// `qam_mod_keeps_its_baseline` and `psk_mod_keeps_its_baseline`, the same streams).
 #[test]
 fn symbol_map_then_pulse_shape_gives_the_modulators() {

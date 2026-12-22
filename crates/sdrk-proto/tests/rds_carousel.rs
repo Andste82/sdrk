@@ -1,5 +1,5 @@
-//! `sdrk_proto::rds::Carousel` (M42 §1): every carousel group parses back through `RdsState` to
-//! the text that was set, the carousel of the M41 reference signal, the raw-group queue, the A/B
+//! `sdrk_proto::rds::Carousel`: every carousel group parses back through `RdsState` to
+//! the text that was set, the carousel of the reference signal, the raw-group queue, the A/B
 //! flag and the padding of the radiotext.
 
 #![allow(

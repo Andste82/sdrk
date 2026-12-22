@@ -43,7 +43,7 @@ fn committed(name: &str) -> Vec<u8> {
     .unwrap()
 }
 
-/// The six example messages of `docs/wire-format.md`.
+/// The six example messages of the format (`sdrk_pipeline::wire`).
 fn examples() -> Vec<(&'static str, Message)> {
     let anchorless = Event {
         output: OutputId::new_for_test(0),
@@ -265,7 +265,7 @@ fn the_committed_bytes_are_the_examples() {
         assert_eq!(back, m, "{name}: decoder");
         assert_eq!(used, file.len());
     }
-    // The size of each example is documented in docs/wire-format.md.
+    // The size of each example is fixed by the format (`sdrk_pipeline::wire`).
     assert_eq!(committed("samples").len(), 48);
     assert_eq!(committed("frame").len(), 48);
 }

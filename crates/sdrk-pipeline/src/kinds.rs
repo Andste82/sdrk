@@ -1401,7 +1401,7 @@ impl Kind for PreemphLimitKind {
         p: Precision,
     ) -> BlockResult<Figures> {
         match input {
-            // Stereo (M36): two poles, the envelope of both channels and one gain for both.
+            // Stereo: two poles, the envelope of both channels and one gain for both.
             PortType::C32 => Ok(Figures {
                 rate_out: PreemphLimitBlock::<C32, VecStorage>::rate_out(cfg, rate)?,
                 memory_bytes: PreemphLimitBlock::<C32, VecStorage>::storage_bytes(cfg, rate)?,
@@ -2736,8 +2736,8 @@ impl Kind for NoiseKind {
     fn plan(cfg: &NoiseConfig, input: PortType, rate: Rate, p: Precision) -> BlockResult<Figures> {
         // Measured against `nco` (cost 6, the kernel `oscillate`): the `C32` noise of the block
         // takes 1.5 to 6.8 times the simulated cycles of `oscillate` `C32` per sample on the
-        // SIMD levels and both core models (median 4.1; the scalars 2.1 to 13, median 4.5,
-        // M48 §6). So 4 times `nco`: 24 for a complex sample, 12 per real one (one draw each).
+        // SIMD levels and both core models (median 4.1; the scalars 2.1 to 13, median 4.5).
+        // So 4 times `nco`: 24 for a complex sample, 12 per real one (one draw each).
         let (rate_out, memory_bytes, cost) = if is_complex(input) {
             with_complex!(
                 p,
@@ -2822,7 +2822,7 @@ impl Kind for ScrambleKind {
         if !is_complex(input) {
             return Err(mismatch("scramble needs complex samples"));
         }
-        // Relative to `rotate` (6), from the simulated cycles per sample of M49.1 §5 and §6 on
+        // Relative to `rotate` (6), from the simulated cycles per sample on
         // the reference models of the levels with a core model: the kernel costs about 7 at
         // `bits` 1 and 2 (the quadrant map) and 10 at `bits` 3 to 8 (one table phasor and one
         // product), the word-parallel PRBS indices about 1.25 per key bit (`scramble_block` at
@@ -2855,7 +2855,7 @@ impl Kind for ScrambleKind {
 }
 
 /// The node of `scramble` for the sample type `T` (one function per type keeps the frame of
-/// `build` below the stack limit since the block holds the word-parallel index state of M49.1).
+/// `build` below the stack limit since the block holds the word-parallel index state).
 #[inline(never)]
 fn scramble_node<T>(
     cfg: &ScrambleConfig,
@@ -2905,7 +2905,7 @@ impl Kind for CorrelateKind {
         Ok(Figures {
             rate_out: CorrelateBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: bytes,
-            // M50 §6: two N-point FFTs of 2.5 N log2(N) each (as `spectrum` counts one) and the
+            // two N-point FFTs of 2.5 N log2(N) each (as `spectrum` counts one) and the
             // spectral product of 4 N per B = N - L + 1 outputs, per input sample.
             cost: (5.0 * nf * nf.log2() + 4.0 * nf) / b as f64,
             // The filter runs in the frequency domain: its cost is `cost`, its memory
@@ -3244,8 +3244,7 @@ impl Kind for FrameDecodeKind {
             rate_out: rate.scale(block.timing().ratio)?,
             memory_bytes: FrameDecodeBlock::<VecStorage>::storage_bytes(cfg, rate)?,
             // A shift, a compare and a population count per input sample; the rotations
-            // `four` test four shift registers after the inverse rotations of every symbol
-            // (D1213).
+            // `four` test four shift registers after the inverse rotations of every symbol.
             cost: if cfg.rotations == FrameRotations::Four {
                 4.0
             } else {
@@ -3348,8 +3347,8 @@ impl Kind for SymbolDemapKind {
     fn kernels() -> &'static [&'static str] {
         &[]
     }
-    /// `qpsk` and `qam16` to `qam1024` call the kernel `qam_soft_bits` (I44-1, D1412, M44.2,
-    /// D1515); the other constellations call no kernel.
+    /// `qpsk` and `qam16` to `qam1024` call the kernel `qam_soft_bits`;
+    /// the other constellations call no kernel.
     fn kernels_for(params: &Map<String, Value>) -> &'static [&'static str] {
         match params.get("constellation").and_then(Value::as_str) {
             Some("qpsk" | "qam16" | "qam64" | "qam256" | "qam1024") => &["qam_soft_bits"],
@@ -3440,7 +3439,7 @@ impl Kind for FskModKind {
         Ok(Figures {
             rate_out: FskModBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: FskModBlock::<VecStorage>::storage_bytes(cfg, rate)?,
-            // The level map, the pulse filter and the oscillator (the formula of M39 §2).
+            // The level map, the pulse filter and the oscillator (the formula).
             cost: 8.0 + (cfg.span * cfg.samples_per_symbol) as f64,
             taps: block.taps().len(),
             delay: block.timing().delay,
@@ -3492,7 +3491,7 @@ impl Kind for FskDemodKind {
         Ok(Figures {
             rate_out: FskDemodBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: FskDemodBlock::<VecStorage>::storage_bytes(cfg, rate)?,
-            // Discriminator, boxcar and the timing loop (the formula of M39 §3).
+            // Discriminator, boxcar and the timing loop (the formula).
             cost: 12.0 + sps.round() + 24.0 / sps,
             taps: block.num_taps(),
             delay: block.timing().delay,
@@ -3537,7 +3536,7 @@ impl Kind for AfcKind {
         Ok(Figures {
             rate_out: AfcBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: AfcBlock::<VecStorage>::storage_bytes(cfg, rate)?,
-            // Rotation, discriminator and the sum (the figure of M39 §4).
+            // Rotation, discriminator and the sum (the figure).
             cost: 20.0,
             taps: 0,
             delay: Delay::ZERO,
@@ -3559,19 +3558,19 @@ impl Kind for AfcKind {
 // ---------------------------------------------------------------------- costas
 
 /// The kind cost of `costas` per symbol: two table interpolations, the derotation, the
-/// detector, the loop filter and the lock detector (D615); the QAM detector adds the grid
-/// decision, an arctangent and a second division (D1206). `qam_demod` counts its carrier loop
+/// detector, the loop filter and the lock detector; the QAM detector adds the grid
+/// decision, an arctangent and a second division. `qam_demod` counts its carrier loop
 /// with it.
 fn costas_cost(c: sdrk_blocks::CostasConstellation) -> f64 {
     if c.qam().is_some() { 45.0 } else { 30.0 }
 }
 
 /// The kind cost of `symbol_demap` per symbol: one multiplication per soft bit; `8psk` eight
-/// squared distances, six minimum searches over four points and three products (D644); the
+/// squared distances, six minimum searches over four points and three products; the
 /// square QAM of `b` bits per axis (the kernel `qam_soft_bits`) two products by `sqrt(E)`,
-/// `2 (b - 1)` magnitudes, `2 (b - 1)` differences and `2 b` products: `qpsk` 4 (D1515),
-/// `qam16` 10, `qam64` 18 (D1200), `qam256` 22 and
-/// `qam1024` 28 (M44.2). `qam_demod` counts its soft bits with it.
+/// `2 (b - 1)` magnitudes, `2 (b - 1)` differences and `2 b` products: `qpsk` 4,
+/// `qam16` 10, `qam64` 18, `qam256` 22 and
+/// `qam1024` 28. `qam_demod` counts its soft bits with it.
 fn demap_cost(c: SymbolDemapConstellation) -> f64 {
     match c {
         SymbolDemapConstellation::Qpsk => 4.0,
@@ -3659,8 +3658,8 @@ impl Kind for EqualizeKind {
         Ok(Figures {
             rate_out: EqualizeBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: EqualizeBlock::<VecStorage>::storage_bytes(cfg, rate)?,
-            // §2 of M43: 8 per weight and symbol (the filter and the update), forward and
-            // feedback weights (D830).
+            // 8 per weight and symbol (the filter and the update), forward and
+            // feedback weights.
             cost: 8.0 * (cfg.taps + cfg.feedback_taps) as f64,
             taps: cfg.taps,
             delay: block.timing().delay,
@@ -3711,7 +3710,7 @@ impl Kind for PskModKind {
         Ok(Figures {
             rate_out: PskModBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: PskModBlock::<VecStorage>::storage_bytes(cfg, rate)?,
-            // §3 of M40: 4 span per input sample, for every order and variant of M40.1 (D651).
+            // 4 span per input sample, for every order and variant.
             cost: 4.0 * cfg.span as f64,
             taps: block.num_taps(),
             delay: block.timing().delay,
@@ -3741,11 +3740,11 @@ impl Kind for PskDemodKind {
     fn kernels() -> &'static [&'static str] {
         &["fir", "symbol_sync", "costas"]
     }
-    /// `offset` runs its own carrier loop with `rotate` instead of `costas` (D686), so its
-    /// backend check looks at `rotate` (D689); every other variant keeps the kind's list.
-    /// `equalizer_taps` above 0 adds `equalize` (M43 §3, D816), before `costas` (D825).
-    /// `qpsk` with every variant but `pi4` takes its soft bits from `qam_soft_bits` (M44.2,
-    /// D1515, D1536), after the carrier loop.
+    /// `offset` runs its own carrier loop with `rotate` instead of `costas`, so its
+    /// backend check looks at `rotate`; every other variant keeps the kind's list.
+    /// `equalizer_taps` above 0 adds `equalize`, before `costas`.
+    /// `qpsk` with every variant but `pi4` takes its soft bits from `qam_soft_bits`,
+    /// after the carrier loop.
     fn kernels_for(params: &Map<String, Value>) -> &'static [&'static str] {
         let variant = params.get("variant").and_then(Value::as_str);
         let offset = variant == Some("offset");
@@ -3788,9 +3787,9 @@ impl Kind for PskDemodKind {
         Ok(Figures {
             rate_out: PskDemodBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: PskDemodBlock::<VecStorage>::storage_bytes(cfg, rate)?,
-            // §4 of M40: 4 span + 40 / sps per input sample; 8PSK adds the 16 per symbol of
-            // its max-log soft bits (D644), `pi4` nothing (D651), `offset` the 6 per sample of
-            // the derotation of its carrier loop (the cost of `rotate`, D686).
+            // 4 span + 40 / sps per input sample; 8PSK adds the 16 per symbol of
+            // its max-log soft bits, `pi4` nothing, `offset` the 6 per sample of
+            // the derotation of its carrier loop (the cost of `rotate`).
             cost: 4.0 * cfg.span as f64
                 + if cfg.constellation == SymbolMapConstellation::Psk8 {
                     56.0
@@ -3802,7 +3801,7 @@ impl Kind for PskDemodKind {
                 } else {
                     0.0
                 }
-                // M43: the equalizer costs 8 per weight and symbol (§2, D816, D830).
+                // the equalizer costs 8 per weight and symbol.
                 + 8.0 * (cfg.equalizer_taps + cfg.equalizer_feedback_taps) as f64 / sps,
             taps: block.num_taps(),
             delay: block.timing().delay,
@@ -3864,8 +3863,8 @@ impl Kind for QamModKind {
         Ok(Figures {
             rate_out: QamModBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: QamModBlock::<VecStorage>::storage_bytes(cfg, rate)?,
-            // The pulse shaping of `psk_mod`, 4 span per input sample (D651); the table lookup
-            // of the point is part of it (D1212).
+            // The pulse shaping of `psk_mod`, 4 span per input sample; the table lookup
+            // of the point is part of it.
             cost: 4.0 * cfg.span as f64,
             taps: block.num_taps(),
             delay: block.timing().delay,
@@ -4246,7 +4245,7 @@ impl Kind for QamAcquireKind {
             memory_bytes: QamAcquireBlock::<VecStorage>::storage_bytes(cfg, rate)?,
             // While searching, the normalized fourth power per symbol (about 10) and a 1024-point
             // `fft` with the peak search per window of 512 symbols (about 10 per symbol); the
-            // correction adds a sine, a cosine and the product (D1561).
+            // correction adds a sine, a cosine and the product.
             cost: if cfg.correct { 40.0 } else { 20.0 },
             taps: 0,
             delay: Delay::ZERO,
@@ -4296,7 +4295,7 @@ impl Kind for SnrEstimateKind {
         Ok(Figures {
             rate_out: SnrEstimateBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: SnrEstimateBlock::<VecStorage>::storage_bytes(cfg, rate)?,
-            // The copy, the decision of both axes, the error and five sums per symbol (D2504).
+            // The copy, the decision of both axes, the error and five sums per symbol.
             cost: 10.0,
             taps: 0,
             delay: Delay::ZERO,
@@ -4336,7 +4335,7 @@ impl Kind for QamDemodKind {
         ]
     }
     /// `equalizer_taps` 0 leaves out `equalize`; the default (11) and every other count keep it.
-    /// The frequency acquisition (`fft`, D1403) and the soft bits (`qam_soft_bits`, D1412) run
+    /// The frequency acquisition (`fft`) and the soft bits (`qam_soft_bits`) run
     /// in every configuration.
     fn kernels_for(params: &Map<String, Value>) -> &'static [&'static str] {
         let off = params
@@ -4372,8 +4371,8 @@ impl Kind for QamDemodKind {
             // The matched filter 4 span per input sample; per symbol the timing loop 10 (the 40 of
             // `psk_demod` less the 30 of its `costas`), `costas` and the soft bits of
             // `symbol_demap` of the constellation (the costs of their kinds: `costas` 45 with
-            // QAM, 30 for `qpsk`, D1206; the soft bits 4, 10, 18, 22 or 28, D1200, D1508) and
-            // the equalizer 8 per weight (D830; D1212, M44.2).
+            // QAM, 30 for `qpsk`; the soft bits 4, 10, 18, 22 or 28) and
+            // the equalizer 8 per weight.
             cost: 4.0 * cfg.span as f64
                 + (10.0
                     + costas_cost(cfg.constellation.into())
@@ -4502,7 +4501,7 @@ impl Kind for QamFrameDecodeKind {
             rate_out: demod.rate_out.scale(sdrk_kernels::Ratio::new(1, 56)?)?,
             memory_bytes,
             // The costs of the chain: `qam_demod`, `bit_descramble` (when it is there) and
-            // `frame_decode` with the rotations `four`, 4 per soft bit (D1213), `bits / sps` soft
+            // `frame_decode` with the rotations `four`, 4 per soft bit, `bits / sps` soft
             // bits per input sample.
             cost: demod.cost
                 + (scrambler_cost(cfg.scrambler) + 4.0) * cfg.demod.bits_per_symbol() as f64 / sps,
@@ -4569,7 +4568,7 @@ impl Kind for RdsDemodKind {
         Ok(Figures {
             rate_out: RdsDemodBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: RdsDemodBlock::<VecStorage>::storage_bytes(cfg, rate)?,
-            // §2 of M41: 6 + 60 / d per input sample.
+            // 6 + 60 / d per input sample.
             cost: 6.0 + 60.0 / block.decimation() as f64,
             taps: block.num_taps(),
             delay: block.timing().delay,
@@ -4621,7 +4620,7 @@ impl Kind for RdsDecodeKind {
         Ok(Figures {
             rate_out: rate.scale(block.timing().ratio)?,
             memory_bytes: RdsDecodeBlock::<VecStorage>::storage_bytes(cfg, rate)?,
-            // §3 of M41: a shift, the syndrome update and a compare per input sample.
+            // a shift, the syndrome update and a compare per input sample.
             cost: 2.0,
             taps: 0,
             delay: Delay::ZERO,
@@ -4672,7 +4671,7 @@ impl Kind for HdlcEncodeKind {
         Ok(Figures {
             rate_out: HdlcEncodeBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: HdlcEncodeBlock::<VecStorage>::storage_bytes(cfg, rate)?,
-            // The bit step of the encoder and the NRZI level per output sample (D712).
+            // The bit step of the encoder and the NRZI level per output sample.
             cost: 2.0,
             taps: 0,
             delay: Delay::ZERO,
@@ -4724,7 +4723,7 @@ impl Kind for HdlcDecodeKind {
         Ok(Figures {
             rate_out: rate.scale(block.timing().ratio)?,
             memory_bytes: HdlcDecodeBlock::<VecStorage>::storage_bytes(cfg, rate)?,
-            // The NRZI compare and the bit step of the decoder per input sample (D712).
+            // The NRZI compare and the bit step of the decoder per input sample.
             cost: 2.0,
             taps: 0,
             delay: Delay::ZERO,
@@ -4777,7 +4776,7 @@ impl Kind for MorseEncodeKind {
         Ok(Figures {
             rate_out: MorseEncodeBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: MorseEncodeBlock::<VecStorage>::storage_bytes(cfg, rate)?,
-            // The unit counter, the edge and one store per output sample (D909).
+            // The unit counter, the edge and one store per output sample.
             cost: 20.0,
             taps: 0,
             delay: Delay::ZERO,
@@ -4830,7 +4829,7 @@ impl Kind for MorseDecodeKind {
             rate_out: rate.scale(block.timing().ratio)?,
             memory_bytes: MorseDecodeBlock::<VecStorage>::storage_bytes(cfg, rate)?,
             // The smoother, the two level trackers, the threshold with hysteresis, the glitch
-            // filter and the run counter of the decoder per input sample (D909).
+            // filter and the run counter of the decoder per input sample.
             cost: 69.0,
             taps: 0,
             delay: Delay::ZERO,
@@ -4881,7 +4880,7 @@ impl Kind for OokModKind {
         Ok(Figures {
             rate_out: OokModBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: OokModBlock::<VecStorage>::storage_bytes(cfg, rate)?,
-            // The level map, then one tap and one interleave per output sample (D712).
+            // The level map, then one tap and one interleave per output sample.
             cost: 1.0 + 2.0 * cfg.samples_per_symbol as f64,
             taps: cfg.samples_per_symbol,
             delay: block.timing().delay,
@@ -4933,8 +4932,7 @@ impl Kind for OokDemodKind {
         Ok(Figures {
             rate_out: OokDemodBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: OokDemodBlock::<VecStorage>::storage_bytes(cfg, rate)?,
-            // Magnitude, boxcar, the gain, the timing loop and the level trackers per symbol
-            // (D712, D720).
+            // Magnitude, boxcar, the gain, the timing loop and the level trackers per symbol.
             cost: 5.0 + sps.round() + 28.0 / sps,
             taps: block.num_taps(),
             delay: block.timing().delay,
@@ -4987,7 +4985,7 @@ impl Kind for AdsbDecodeKind {
         Ok(Figures {
             rate_out: rate.scale(block.timing().ratio)?,
             memory_bytes: AdsbDecodeBlock::<VecStorage>::storage_bytes(cfg, rate)?,
-            // Magnitude, the preamble test and the histogram step per input sample (D712).
+            // Magnitude, the preamble test and the histogram step per input sample.
             cost: 10.0,
             taps: 0,
             delay: Delay::ZERO,
@@ -5153,8 +5151,8 @@ impl Kind for ChannelizeKind {
         Ok(Figures {
             rate_out: ChannelizeBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: ChannelizeBlock::<VecStorage>::storage_bytes(cfg)?,
-            // §4 of M45: L for the branch filters plus log2(M) 5/2 for the M-point FFT per
-            // M/2 input samples, per input sample (D926).
+            // L for the branch filters plus log2(M) 5/2 for the M-point FFT per
+            // M/2 input samples, per input sample.
             cost: l as f64 + f64::from(m.trailing_zeros()) * 2.5,
             taps: m * l,
             delay: delay_half(m * l),
@@ -5253,8 +5251,8 @@ impl Kind for ChannelSelectKind {
         })
     }
     fn adjust(e: &sdrk_blocks::Error, d: &mut Diagnostic) {
-        // A channel outside the range of the width of the input (a rate problem of the flow,
-        // D927): name the width and the range.
+        // A channel outside the range of the width of the input (a rate problem of the flow):
+        // name the width and the range.
         if let sdrk_blocks::Error::OutOfRange {
             name: "channel",
             min,
@@ -5329,7 +5327,7 @@ impl Kind for BandPulseDetectKind {
             // The packet stream gets the nominal rate `rate * max_per_input` (M / 16 per step).
             rate_out: BandPulseDetectBlock::<VecStorage>::rate_out(c, rate, m)?,
             memory_bytes: BandPulseDetectBlock::<VecStorage>::storage_bytes(c, m)?,
-            // §3 of M45.1: 12 per lane value, the magnitude, the envelope low-pass, the noise
+            // 12 per lane value, the magnitude, the envelope low-pass, the noise
             // tracker and the trigger of every lane, plus the detectors of the busy lanes.
             cost: 12.0 * m as f64,
             taps: 0,
@@ -5385,7 +5383,7 @@ impl Kind for AdsbParseKind {
             // At most one message per frame: the nominal packet rate stays the same.
             rate_out: rate.scale(block.timing().ratio)?,
             memory_bytes: AdsbParseBlock::<VecStorage>::storage_bytes(cfg)?,
-            // The parse and the JSON text per frame, counted at the nominal packet rate (D1432).
+            // The parse and the JSON text per frame, counted at the nominal packet rate.
             cost: 60.0,
             taps: 0,
             delay: Delay::ZERO,
@@ -5435,10 +5433,10 @@ impl Kind for SensorDecodeKind {
         let block = SensorDecodeBlock::<VecStorage>::new(cfg, &mut VecStorage)?;
         Ok(Figures {
             // The packet stream gets the nominal rate `rate * max_per_input` (4 readings per
-            // train at most, an upper bound: D1116).
+            // train at most, an upper bound:).
             rate_out: rate.scale(block.timing().ratio)?,
             memory_bytes: SensorDecodeBlock::<VecStorage>::storage_bytes(cfg)?,
-            // M46 section 4: 50 per pulse train; the estimate counts every nominal packet (D1116).
+            // 50 per pulse train; the estimate counts every nominal packet.
             cost: 50.0,
             taps: 0,
             delay: Delay::ZERO,
@@ -5490,10 +5488,10 @@ impl Kind for SensorEncodeKind {
         let block = SensorEncodeBlock::<VecStorage>::new(cfg, &mut VecStorage)?;
         Ok(Figures {
             // The packet stream gets the nominal rate `rate * max_per_input` (at most 40
-            // packets per reading, an upper bound: D1128).
+            // packets per reading, an upper bound:).
             rate_out: rate.scale(block.timing().ratio)?,
             memory_bytes: SensorEncodeBlock::<VecStorage>::storage_bytes(cfg)?,
-            // 200 per reading plus 1 per pair; the estimate counts every nominal packet (D1128).
+            // 200 per reading plus 1 per pair; the estimate counts every nominal packet.
             cost: 200.0,
             taps: 0,
             delay: Delay::ZERO,
@@ -5543,7 +5541,7 @@ impl Kind for PulseKeyKind {
         Ok(Figures {
             rate_out: PulseKeyBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: PulseKeyBlock::<VecStorage>::storage_bytes(cfg)?,
-            // One compare and one store per sample (D1129).
+            // One compare and one store per sample.
             cost: 2.0,
             taps: 0,
             delay: Delay::ZERO,

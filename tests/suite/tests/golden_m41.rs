@@ -1,11 +1,11 @@
-//! Golden tests of M41: the Rust model of the RDS reference signal (`sdrk_testkit::rds`) and
+//! Golden tests: the Rust model of the RDS reference signal (`sdrk_testkit::rds`) and
 //! `sdrk_proto::rds` against the case `rds/reference_short` of the `NumPy` modulator
 //! `tests/golden/sdrk_golden/cases/rds.py`.
 //!
 //! The integer arrays (groups, checkwords, bits) must be equal; the float arrays (RDS baseband
 //! and multiplex at the start and at `late_start`) within the case's `max_abs_err`; the `cs16`
-//! RF samples within `rf_max_lsb`. The long end-to-end input of M41 is produced by the model,
-//! so this cross-check is what ties it to the Python reference (decision D663). The test
+//! RF samples within `rf_max_lsb`. The long end-to-end input is produced by the model,
+//! so this cross-check is what ties it to the Python reference. The test
 //! `python_reference_file_matches_the_model` (ignored) compares a file written by
 //! `generate.py --emit rds_reference` with the model when `SDRK_RDS_REFERENCE` names it.
 #![cfg(feature = "std")]

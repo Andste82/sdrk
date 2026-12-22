@@ -1,4 +1,4 @@
-//! A lane input on a packet decoder (M45.1 section 3, the pipeline part of spec test 1).
+//! A lane input on a packet decoder (the pipeline part of spec test 1).
 //!
 //! The tests register two small test kinds: `lane_fan` (`C32` -> `Lanes<C32>`, one step of
 //! `channels` lanes per two input samples, lane `k` of step `i` is `x[2i]·exp(2πjk/channels) + x[2i+1]`)
@@ -10,7 +10,7 @@
 //!
 //! The no-allocation test of the wrapper runs with the real kind `band_pulse_detect` in the
 //! integration test `tests/ism_kinds.rs`, which has its own counting global allocator, so the
-//! crate forbids `unsafe` in every build (D1022).
+//! crate forbids `unsafe` in every build.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,

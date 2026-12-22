@@ -2,8 +2,8 @@
 //! several names).
 //!
 //! Source: protocol facts from the maintainer-provided fact document about the `rtl_433` decoders
-//! (written by a third party, nothing copied; decision D1138) over the earlier basis of decision
-//! D1107 (the prose of the README of the nexus433 project and the bit table of an openHAB
+//! (written by a third party, nothing copied) over the earlier basis of decision
+//! (the prose of the README of the nexus433 project and the bit table of an openHAB
 //! community post). Pulse-position coding: every bit is a pulse of 500 us, the gap after it is
 //! 1000 us for a 0 and 2000 us for a 1; frames are separated by a gap of 4000 us and repeated
 //! (about twelve times). A frame has 36 bits, MSB first: an 8 bit id, a battery bit (1 good), a

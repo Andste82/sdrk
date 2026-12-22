@@ -133,7 +133,7 @@ pub struct Checked {
     pub rate_out: Rate,
     /// Bytes of block storage (`storage_bytes`).
     pub memory_bytes: usize,
-    /// Estimated multiply-accumulates per input sample of the node (see `docs/pipeline.md`).
+    /// Estimated multiply-accumulates per input sample of the node.
     pub cost: f64,
     /// What the node produces.
     pub output: PortKind,
@@ -193,7 +193,7 @@ pub trait BlockFactory: Send + Sync {
     fn kernels(&self) -> &'static [&'static str];
     /// Names of the kernels a node with these params calls, for the backend check of
     /// `backend.require` and `backend.prefer`. The default is [`BlockFactory::kernels`]; a kind
-    /// whose kernels depend on a parameter (`psk_demod` with `variant` `offset`, D689)
+    /// whose kernels depend on a parameter (`psk_demod` with `variant` `offset`)
     /// overrides it. The params are the raw ones of the node; an invalid value falls back to
     /// the default list (the params check reports it).
     fn kernels_for(&self, params: &Map<String, Value>) -> &'static [&'static str] {

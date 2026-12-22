@@ -1,4 +1,4 @@
-//! Packet inputs and outputs in the engine behind the JavaScript API (M37 §4): layouts, the
+//! Packet inputs and outputs in the engine behind the JavaScript API: layouts, the
 //! packet objects, push and read, pull mode with an idle source and the errors.
 #![allow(
     clippy::unwrap_used,

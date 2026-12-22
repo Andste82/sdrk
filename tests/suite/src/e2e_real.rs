@@ -1,4 +1,4 @@
-//! End-to-end FM receive from a real-sampling input (E2E-REAL of M23), built from blocks.
+//! End-to-end FM receive from a real-sampling input (E2E-REAL), built from blocks.
 //!
 //! The signal of E2E-RX (deviation 75 kHz, audio 1 kHz) sits at a real intermediate frequency of
 //! 1.8 MHz at 4.8 MS/s: `Re{fm_baseband(..) e^(j 2 pi 1.8e6 n / fs)}` with the amplitude 0.45,

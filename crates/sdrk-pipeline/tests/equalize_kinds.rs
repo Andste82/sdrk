@@ -1,4 +1,4 @@
-//! The kind of M43 §2 and the options of §3: `equalize` (registration with its kernel, the cost
+//! The kind and the options: `equalize` (registration with its kernel, the cost
 //! `8 (taps + feedback_taps)`, rate and delay `(taps - 1) / 2` symbols, `c32` only,
 //! `invalid_value` for an even number of taps, the runtime parameters `mu_cma` and `mu_dd`, a
 //! push-mode node equal to the block in pieces of seed 595) and `equalizer_taps` and
@@ -33,7 +33,7 @@ use serde_json::{Value, json};
 use common::build;
 use sdrk_blocks::SymbolMapConstellation;
 
-/// Seed of the chunk plans and the random signals of M43 (test 6).
+/// Seed of the chunk plans and the random signals (test 6).
 const SEED: u64 = 595;
 
 /// A one-node flow of `kind` on an input of type `ty` at `rate` Hz.
@@ -172,7 +172,7 @@ fn equalize_costs_8_taps_and_keeps_the_rate() {
         json!({ "cma_symbols": 4_294_967_295u64 }),
     ));
     assert!(report.is_ok(), "{}", report.to_json());
-    // M44, M44.2: the QAM constellations, at the cost of the taps (D1209)
+    // the QAM constellations, at the cost of the taps
     for c in ["qam16", "qam64", "qam256", "qam1024"] {
         let report = validate(&single(
             "equalize",

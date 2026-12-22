@@ -503,6 +503,119 @@ class PageTest(unittest.TestCase):
         self.assertIn("page sse2 mag: row: shown 'missing'", out)
 
 
+def rec(ours, other, comparison="a library", snr=(120.04, 999.0), kind=None):
+    """A cycle record on `znver4` / `sapphirerapids`; the kind follows the comparison."""
+    if kind is None:
+        kind = {"sdrk scalar": "own_scalar", "ours at avx2": "own_build"}.get(comparison, "library")
+    return {"compared_with": comparison, "comparison_kind": kind, "samples": 4096, "cycle_mode": "whole-loop",
+            "snr_db": {"ours": snr[0], "comparison": snr[1]},
+            "reference_model": model("znver4", ours, other),
+            "counter_model": model("sapphirerapids", ours, other)}
+
+
+def results(entries, level="avx512", platform="x86_64-avx512"):
+    return {"platform": platform, "levels": {level: {
+        "reference_model": "znver4", "counter_model": "sapphirerapids", "cycle_mode": "whole-loop",
+        "block_counts": "Intel SDE -dcfg", "entries": entries}}}
+
+
+class RecordsTest(unittest.TestCase):
+    """The rows that the records and benches/limits.json give the page (`cycles_page.page_rows`)."""
+
+    def docs(self):
+        avx2 = results({"agc": rec(13.0, 36.0, "GNU Radio agc_cc"), "agc_scalar": rec(20.0, 30.0),
+                        "dot_cq15": rec(0.3, 1.0, "sdrk scalar"),
+                        "gone": {"note": "not simulated: the run failed"}}, "avx2", "x86_64")
+        avx2["levels"]["avx2-runtime"] = results({"agc": rec(16.0, 13.0, "ours at avx2"),
+                                                  "lost": rec(1.0, 1.0, "ours at avx2")})["levels"]["avx512"]
+        return {"x86_64": avx2}
+
+    def limits(self):
+        return {"agc": {"avx2": {"status": "release"}, "avx2-runtime": {"status": "dev"}},
+                "agc_scalar": {"avx2": {"status": "release"}},
+                "dot_cq15": {"avx2": {"status": "info"}}, "lost": {"avx2-runtime": {"status": "info"}}}
+
+    def test_rows_take_the_status_of_the_limits_and_mark_own_comparisons(self):
+        rows, notes = cp.page_rows(self.docs(), self.limits())
+        by = {(r["level"], r["name"]): r for r in rows}
+        self.assertEqual(by[("avx2", "dot_cq15")]["kind"], "own_scalar")
+        self.assertFalse(by[("avx2", "dot_cq15")]["judged"])
+        self.assertTrue(by[("avx2", "agc")]["judged"])
+        self.assertEqual(by[("avx2", "agc")]["scalar"], (20.0, 20.0))
+        rt = by[("avx2-runtime", "agc")]
+        self.assertEqual((rt["status"], rt["compared_with"], rt["kind"]), ("dev", "GNU Radio agc_cc", "library"))
+        self.assertAlmostEqual(rt["ratio"][0], 16.0 / 36.0)
+        self.assertAlmostEqual(rt["own_build"][0], 16.0 / 13.0)
+        # Nothing is dropped silently: the failed record and the run-time row without its avx2
+        # record are notes.
+        self.assertIn(("avx2", "gone", "not simulated: the run failed"), notes)
+        self.assertTrue(any(n[:2] == ("avx2-runtime", "lost") for n in notes))
+
+    def test_a_row_without_a_limit_or_judged_against_our_own_code_fails(self):
+        lim = self.limits()
+        del lim["agc_scalar"]
+        with self.assertRaises(cp.TableError):
+            cp.page_rows(self.docs(), lim)
+        lim = self.limits()
+        lim["dot_cq15"]["avx2"]["status"] = "release"
+        with self.assertRaises(cp.TableError):
+            cp.page_rows(self.docs(), lim)
+
+    def test_an_own_comparison_is_never_release_or_dev(self):
+        docs = {"x86_64-avx512": results({"rotate_cq15": rec(1.0, 1.0, "sdrk scalar")})}
+        rows, _ = cp.page_rows(docs, {"rotate_cq15": {"avx512": {"status": "info"}}})
+        self.assertEqual([(r["kind"], r["judged"]) for r in rows], [("own_scalar", False)])
+        for status in ("release", "dev"):
+            with self.assertRaises(cp.TableError) as e:
+                cp.page_rows(docs, {"rotate_cq15": {"avx512": {"status": status}}})
+            self.assertIn("against our own code", str(e.exception))
+
+    def test_a_record_without_a_comparison_kind_fails(self):
+        r = rec(1.0, 1.0)
+        del r["comparison_kind"]
+        with self.assertRaises(cp.TableError):
+            cp.page_rows({"x86_64-avx512": results({"mag": r})}, {"mag": {"avx512": {"status": "info"}}})
+
+    def test_the_run_time_level_takes_the_status_and_the_kind_of_its_judged_comparison(self):
+        avx2 = results({"k": rec(1.0, 1.0, "sdrk scalar")}, "avx2", "x86_64")
+        avx2["levels"]["avx2-runtime"] = results({"k": rec(1.0, 1.0, "ours at avx2")})["levels"]["avx512"]
+        docs = {"x86_64": avx2}
+        with self.assertRaises(cp.TableError):
+            cp.page_rows(docs, {"k": {"avx2": {"status": "info"}, "avx2-runtime": {"status": "release"}}})
+
+    def test_a_simd_entry_is_judged_against_the_opponent_of_its_scalar_entry(self):
+        # R007: `dot_cq15` compares with our scalar, `dot_cq15_scalar` with CMSIS-DSP: the row of
+        # the SIMD entry takes CMSIS-DSP's cycles and SNR of the `_scalar` record; an entry whose
+        # `_scalar` has no library keeps its own comparison.
+        avx2 = results({"dot_cq15": rec(0.3, 1.0, "sdrk scalar", (82.2, 82.2)),
+                        "dot_cq15_scalar": rec(1.0, 2.0, "CMSIS-DSP arm_dot_prod_q15", (82.2, 80.0)),
+                        "agc_cq15": rec(0.5, 1.0, "sdrk scalar"),
+                        "agc_cq15_scalar": rec(1.0, 1.0, "sdrk scalar")}, "avx2", "x86_64")
+        rt = results({"dot_cq15": rec(0.4, 0.3, "ours at avx2", (82.2, 82.2))}, "avx2", "x86_64")
+        avx2["levels"]["avx2-runtime"] = rt["levels"]["avx2"]
+        docs = {"x86_64": avx2}
+        lim = {"dot_cq15": {"avx2": {"status": "release", "unequal": "portable C"},
+                            "avx2-runtime": {"status": "release", "unequal": "portable C"}},
+               "dot_cq15_scalar": {"avx2": {"status": "release"}},
+               "agc_cq15": {"avx2": {"status": "info"}}, "agc_cq15_scalar": {"avx2": {"status": "info"}}}
+        page, _ = cp.page_rows(docs, lim)
+        by = {(r["level"], r["name"]): r for r in page}
+        row = by[("avx2", "dot_cq15")]
+        self.assertEqual((row["kind"], row["judged"], row["comparison"]), ("library", True, (2.0, 2.0)))
+        self.assertEqual((row["compared_with"], row["snr"]), ("CMSIS-DSP arm_dot_prod_q15", (82.2, 80.0)))
+        self.assertEqual(row["scalar"], (1.0, 1.0))
+        # The run-time level through the `avx2` record judged so: 0.4 / 2.0, our avx2 build 1.33.
+        rt_row = by[("avx2-runtime", "dot_cq15")]
+        self.assertEqual((rt_row["kind"], rt_row["comparison"]), ("library", (2.0, 2.0)))
+        self.assertAlmostEqual(rt_row["own_build"][0], 0.4 / 0.3)
+        # The entry without a foreign opponent keeps its comparison with our own scalar.
+        self.assertEqual(by[("avx2", "agc_cq15")]["kind"], "own_scalar")
+        # A `_scalar` record on other models is refused.
+        avx2["levels"]["avx2"]["entries"]["dot_cq15_scalar"]["counter_model"]["cpu"] = "znver2"
+        with self.assertRaises(cp.TableError):
+            cp.page_rows(docs, lim)
+
+
 class RepositoryTest(unittest.TestCase):
     def test_the_committed_results_give_a_page_without_differences(self):
         with tempfile.TemporaryDirectory() as tmp:

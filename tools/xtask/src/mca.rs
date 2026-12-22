@@ -1,5 +1,4 @@
-//! Simulated cycles per sample (level 2 of the measurement policy, D33 in
-//! `docs/decisions-log.md`, `docs/performance.md#measurement-policy`).
+//! Simulated cycles per sample (R001, `docs/method.md`).
 //!
 //! The input is the execution count of every instruction of the counted calls and the count of
 //! every taken jump, taken by callgrind with the differential method of [`crate::bench`] (a run
@@ -37,7 +36,7 @@
 //! of a loop body; for a block executed once per call it is an approximation, which the coverage
 //! by loop bodies keeps small for the counted kernels. The blind spots of the method (caches,
 //! memory dependencies through different address expressions, branch prediction, gathers,
-//! divisions and square roots) are listed in `docs/performance.md`.
+//! divisions and square roots) are listed in `docs/method.md`.
 #![allow(clippy::print_stdout, clippy::print_stderr)]
 
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
@@ -1078,7 +1077,7 @@ pub fn cet_markers_as_nop(text: &[String]) -> (Vec<String>, usize) {
 /// (the same path with only the 32-bit move rewritten: 89.0), and the loop of `dot_real_scalar`
 /// built for baseline x86-64 lost the chain of its sum through `movaps %xmm0,%xmm1` (969
 /// instead of 5015 cycles for 200 iterations, D3660; `alderlake` 5014 either way).
-/// `assets/llvm-mca-23.1.1-sdrk-move-elim.patch` fixes the engine (D3680; the probes of
+/// `assets/llvm-mca-23.1.1-move-elim.patch` fixes the engine (D3680; the probes of
 /// `cycle_results` refuse a build without it); the check stays as a guard against such a fault
 /// and finds the compiled form in its range with the fix (`dot_real_scalar`: 4815). See
 /// [`simulate_region`].
@@ -1460,7 +1459,7 @@ pub fn parse_mca(summary: &str) -> Option<BlockTiming> {
 /// Simulates one block of `shape` on `cpu`, its CET markers written as `nop`
 /// ([`cet_markers_as_nop`]), each load that reads what a store of the block wrote ordered after
 /// that store ([`crate::memdep::store_to_load`], `-store-to-load` of
-/// `assets/llvm-mca-23.1.1-sdrk-memdep.patch`; across the repetitions only for a
+/// `assets/llvm-mca-23.1.1-memdep.patch`; across the repetitions only for a
 /// [`Shape::Loop`]).
 ///
 /// # Errors
@@ -1595,7 +1594,7 @@ pub fn choose_move_form(
     }
 }
 
-/// The bottleneck class of a simulated profile (`docs/performance.md`).
+/// The bottleneck class of a simulated profile (`docs/method.md`).
 #[must_use]
 pub fn bottleneck(efficiency: f64) -> &'static str {
     if efficiency >= 0.8 {

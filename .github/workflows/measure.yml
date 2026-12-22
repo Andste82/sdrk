@@ -5,9 +5,9 @@
 # run, a selection by hand with `gh workflow run nightly.yml --ref <branch> -f
 # measure_only=true -f kernels="<names>" -f levels="<levels>"` (without the rest of the tree).
 #
-#   llvm_mca      builds llvm-mca 23.1.1 with assets/llvm-mca-23.1.1-sdrk-sched.patch,
-#                 assets/llvm-mca-23.1.1-sdrk-move-elim.patch (D3680) and
-#                 assets/llvm-mca-23.1.1-sdrk-memdep.patch (D3700), cached by the three
+#   llvm_mca      builds llvm-mca 23.1.1 with assets/llvm-mca-23.1.1-sched.patch,
+#                 assets/llvm-mca-23.1.1-move-elim.patch and
+#                 assets/llvm-mca-23.1.1-memdep.patch, cached by the three
 #                 patches, the LLVM version, the build recipe, the image and the snapshot
 #   reproduction  the checks of the corrections (the probes of D942, D3353, D3680, D3700,
 #                 D3801 and D3806 in `cargo xtask results repro`) and `costas` at `neon` 86.13 / 54.10 (D942, D2761)
@@ -175,14 +175,14 @@ jobs:
       - name: Cache key
         id: key
         shell: bash
-        run: echo "key=llvm-mca-$LLVM_MCA_VERSION-r$LLVM_MCA_RECIPE-${{ hashFiles('assets/llvm-mca-23.1.1-sdrk-sched.patch', 'assets/llvm-mca-23.1.1-sdrk-move-elim.patch', 'assets/llvm-mca-23.1.1-sdrk-memdep.patch') }}-$MEASURE_IMAGE_TAG-$MEASURE_IMAGE_SNAPSHOT" | tee -a "$GITHUB_OUTPUT"
+        run: echo "key=llvm-mca-$LLVM_MCA_VERSION-r$LLVM_MCA_RECIPE-${{ hashFiles('assets/llvm-mca-23.1.1-sched.patch', 'assets/llvm-mca-23.1.1-move-elim.patch', 'assets/llvm-mca-23.1.1-memdep.patch') }}-$MEASURE_IMAGE_TAG-$MEASURE_IMAGE_SNAPSHOT" | tee -a "$GITHUB_OUTPUT"
       - name: Cache the corrected llvm-mca
         id: cache
         uses: actions/cache@v4
         with:
           path: ~/llvm-mca
           key: ${{ steps.key.outputs.key }}
-      - name: Build llvm-mca with the corrections of the scheduling models (D942, D3353), of the move elimination (D3680) and the store-to-load dependencies (D3700)
+      - name: Build llvm-mca with the corrections of the scheduling models, of the move elimination and the store-to-load dependencies
         # As .devcontainer/Dockerfile, the patched build only; the patches in this order.
         if: steps.cache.outputs.cache-hit != 'true'
         shell: bash
@@ -194,9 +194,9 @@ jobs:
           tar -xJf ~/llvm.tar.xz -C "$HOME" \
             "llvm-project-$LLVM_MCA_VERSION.src/llvm" "llvm-project-$LLVM_MCA_VERSION.src/cmake" \
             "llvm-project-$LLVM_MCA_VERSION.src/third-party" "llvm-project-$LLVM_MCA_VERSION.src/libc"
-          patch -p1 --forward --batch -d "$src" < assets/llvm-mca-23.1.1-sdrk-sched.patch
-          patch -p1 --forward --batch -d "$src" < assets/llvm-mca-23.1.1-sdrk-move-elim.patch
-          patch -p1 --forward --batch -d "$src" < assets/llvm-mca-23.1.1-sdrk-memdep.patch
+          patch -p1 --forward --batch -d "$src" < assets/llvm-mca-23.1.1-sched.patch
+          patch -p1 --forward --batch -d "$src" < assets/llvm-mca-23.1.1-move-elim.patch
+          patch -p1 --forward --batch -d "$src" < assets/llvm-mca-23.1.1-memdep.patch
           cmake -S "$src/llvm" -B ~/llvm-build -G Ninja \
             -DCMAKE_BUILD_TYPE=Release -DLLVM_TARGETS_TO_BUILD="X86;AArch64" \
             -DLLVM_INCLUDE_TESTS=OFF -DLLVM_INCLUDE_BENCHMARKS=OFF -DLLVM_INCLUDE_EXAMPLES=OFF \

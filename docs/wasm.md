@@ -165,7 +165,7 @@ A `Pipeline` is not shared between threads; it lives in the WebAssembly memory o
 
 ## Performance
 
-The speed of the `simd` build is measured and judged in simulated cycles per sample like every SIMD level (round O4, [performance.md](performance.md#simd128-in-cycles-o4)): the measurement binary of `benches/kernels` at `simd128` is compiled ahead of time by the pinned Cranelift of wasmtime 50.0.1 to x86-64-v3 code and simulated by `llvm-mca` on the models of `avx2` (`znver3`, `alderlake`), against KFR's wasm32 build or VOLK's `generic` C compiled with `clang --target=wasm32 -O3 -msimd128`. Browsers are not measured; the working assumption is that fewer Cranelift cycles also mean better performance in V8 and other engines.
+The speed of the `simd` build is measured and judged in simulated cycles per sample like every SIMD level (round O4, [method.md](method.md#the-differential-measurement)): the measurement binary of `benches/kernels` at `simd128` is compiled ahead of time by the pinned Cranelift of wasmtime 50.0.1 to x86-64-v3 code and simulated by `llvm-mca` on the models of `avx2` (`znver3`, `alderlake`), against KFR's wasm32 build or VOLK's `generic` C compiled with `clang --target=wasm32 -O3 -msimd128`. Browsers are not measured; the working assumption is that fewer Cranelift cycles also mean better performance in V8 and other engines.
 
 Every variant is judged at `simd128` like at every other level, the fixed-point variants (`Q15`, `CQ15`) included: from round O4 to O6b they were information there (D3352), since O6b they are judged again against their opponent and by D321 against their scalar (D3411, R018 of [rules.md](rules.md#4-the-gates)).
 

@@ -165,8 +165,8 @@ impl Layer {
 
     /// Policy for `std` inside `#[cfg(feature = "std")]` items of this layer. The core may link
     /// `std` like a backend: the `std` feature of `sdrk-core` takes the square roots from
-    /// `f32::sqrt` / `f64::sqrt`, which need no `std::` path. That is the only use (D67, rule
-    /// 26): the stricter `scan_core_std` rejects every other one in the core layer and in
+    /// `f32::sqrt` / `f64::sqrt`, which need no `std::` path. That is the only use (D67, R029):
+    /// the stricter `scan_core_std` rejects every other one in the core layer and in
     /// `kernels-scalar`, whose feature `std` only forwards to `sdrk-core/std`.
     #[must_use]
     pub fn std_policy(self) -> StdPolicy {

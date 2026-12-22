@@ -6,7 +6,8 @@
 //!   (`D<n>`, and `d<n>` in names and anchors), open items (`I<nn>-<n>`, `IO<n><x>-<n>`,
 //!   `I<WORD>-<n>`), milestone names (`M<nn>` with its point releases, and `m<nn>_<n>` in file
 //!   and function names), round names (`O<n><x>`, `o<n><x>` in names, and `R<n>` as a round),
-//!   the ground rules (`R<n>`, `R<n>.<m>`) and the numbered rules (`rule <n>`);
+//!   the ground rules (`R<n>`, `R<n>.<m>`) and the numbered rules (`rule <n>`, also when the
+//!   word ends one line and the number starts the next, after its comment or quote marks);
 //! - the new identifiers, which must resolve: rules `R###`, kernel decisions `K-<kernel>-<n>`,
 //!   block decisions `B-<block>-<n>`;
 //! - the forms that look like an old identifier but are none by their context ([`NON_REFS`]):
@@ -157,6 +158,8 @@ static ROUND: LazyLock<Regex> = LazyLock::new(|| re(r"O[0-9]+[a-z]?"));
 static ROUND_LOWER: LazyLock<Regex> = LazyLock::new(|| re(r"o[0-9]+[a-z]?"));
 static RULE: LazyLock<Regex> = LazyLock::new(|| re(r"R[0-9]+(?:\.[0-9]+)?"));
 static RULE_NUMBER: LazyLock<Regex> = LazyLock::new(|| re(r"[Rr]ules? [0-9]+[a-z]?"));
+static RULE_WORD_AT_END: LazyLock<Regex> = LazyLock::new(|| re(r"[Rr]ules?$"));
+static NUMBER_AT_START: LazyLock<Regex> = LazyLock::new(|| re(r"^[0-9]+[a-z]?"));
 static KB_DECISION: LazyLock<Regex> = LazyLock::new(|| re(r"[KB]-[a-z][a-z0-9_]*-[0-9]+"));
 static CORTEX: LazyLock<Regex> =
     LazyLock::new(|| re(r"(?i)cortex[-_]m[0-9]+[a-z]*(?:/m[0-9]+[a-z]*)*"));
@@ -514,6 +517,31 @@ fn round_context(line: &str, head: &str, rest: &str) -> bool {
         || (head.trim_end().ends_with('|') && rest.trim_start().starts_with('|'))
 }
 
+/// The numbered rule that breaks across `line` and `next`: `line` ends with the word rule or
+/// rules, and `next` starts with the number after its indent and its comment or quote marks
+/// (`///`, `//!`, `//`, `#`, `*`, `>`). Its offset is that of the word in `line`.
+#[must_use]
+pub fn rule_across(line: &str, next: &str) -> Option<Ref> {
+    let head = line.trim_end();
+    let word = RULE_WORD_AT_END.find(head)?;
+    if !bounded(head, word.start(), word.end(), false) {
+        return None;
+    }
+    let rest = next
+        .trim_start()
+        .trim_start_matches(['/', '!', '#', '*', '>'])
+        .trim_start();
+    let number = NUMBER_AT_START.find(rest)?;
+    if !bounded(rest, number.start(), number.end(), false) {
+        return None;
+    }
+    Some(Ref {
+        kind: Kind::RuleNumber,
+        text: format!("{} {}", word.as_str(), number.as_str()),
+        col: word.start(),
+    })
+}
+
 /// Whether `path` (relative to the root, with `/`) is exempt from the reference check: the
 /// archive, the release notes, the specification of the restructure and its ledger.
 #[must_use]
@@ -614,7 +642,8 @@ pub fn scan_files(files: &[(String, String)]) -> Vec<Found> {
                 let near = lines.get(i.saturating_sub(CMA_LINES_BEFORE)..=i);
                 cma_context(near.unwrap_or_default().iter().copied())
             };
-            for reference in scan_line_in(line, cma) {
+            let across = lines.get(i + 1).and_then(|next| rule_across(line, next));
+            for reference in scan_line_in(line, cma).into_iter().chain(across) {
                 out.push(Found {
                     path: path.clone(),
                     line: i + 1,
@@ -913,6 +942,23 @@ mod tests {
             ]
         );
         assert_eq!(changelog_released_from(s(b"## [Unreleased]\n")), usize::MAX);
+    }
+
+    #[test]
+    fn a_numbered_rule_across_two_lines_is_found() {
+        let text = s(b"/// That is the only use (see rule\n    /// 26): the core\nthe rules\n> 6a and 7\nthe rule\nof thumb\nthe rule\n2D arrays\nthe subrule\n3 here\n");
+        let files = vec![(s(b"tools/x.rs").to_string(), text.to_string())];
+        let found: Vec<(usize, Kind, String)> = scan_files(&files)
+            .into_iter()
+            .map(|f| (f.line, f.reference.kind, f.reference.text))
+            .collect();
+        assert_eq!(
+            found,
+            vec![
+                (1, Kind::RuleNumber, s(b"rule 26").to_string()),
+                (3, Kind::RuleNumber, s(b"rules 6a").to_string()),
+            ]
+        );
     }
 
     #[test]

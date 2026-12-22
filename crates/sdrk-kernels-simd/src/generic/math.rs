@@ -1,5 +1,6 @@
-//! `add`, `add_real`, `mul`, `mul_real`, `interleave` and `deinterleave`, bit-exact with the
-//! scalar (the contract of these kernels is bit-exact, `docs/kernels.md`).
+//! `add`, `add_real`, `mul`, `mul_real`, `interleave` and `deinterleave`, with the bits of the
+//! scalar except `mul` `C32` at AVX2, AVX-512 and NEON, which fuse one product of each part
+//! (K-mul-4).
 //!
 //! `C32` and `f32`: the sum and the product of every float in generic code (one operation per
 //! float, no fused operation, so NaN, infinities, `-0` and denormals give the bits of the
@@ -8,9 +9,10 @@
 //! `st2` on NEON, the zips of the token elsewhere) and computes `ar br - ai bi` and
 //! `ar bi + ai br` as two multiplications and one subtraction or addition each. SSE4.2 and AVX2
 //! multiply the interleaved pairs instead: `(ar, ar) (br, bi)` and `(ai, ai) (bi, br)` with
-//! `vmovsldup`, `vmovshdup` and `vpermilps`, then `vaddsubps` (the same products and sums in
-//! the same operand order, one rounding each; SSE4.2 with the 128-bit forms, K-mul-5). SSE4.2,
-//! AVX2, AVX-512 and NEON run the whole steps in the unrolled groups of `blocks3` (K-mul-5).
+//! `vmovsldup`, `vmovshdup` and `vpermilps`, then `addsubps` (SSE4.2, the same products and sums
+//! in the same operand order, one rounding each) or `vfmaddsub` of the first with the rounded
+//! second (AVX2, K-mul-5). SSE4.2, AVX2, AVX-512 and NEON run the whole steps in the unrolled
+//! groups of `blocks3` (K-mul-5).
 //!
 //! `Q15`, sums: `saturating_add` of the token (`paddsw`, `sqadd`, `i16x8.add_sat_s`).
 //!

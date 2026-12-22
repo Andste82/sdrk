@@ -7,4 +7,4 @@
 
 ## Decisions
 
-- **B-pulse_shape-1 The interpolation of the modulators as a building block.** `PulseShapeBlock` holds the kernel state of `fir_interpolate` and the roll-off, with the design of `psk_mod` and `qam_mod` moved into it (derived values belong to the building block that uses them): the output of both composites stays bit-identical. Its descriptions of `samples_per_symbol`, `rolloff` and `span` are those of `qam_mod` and `qam_frame_encode`; `psk_mod` keeps its own texts with the same ranges. The composites still cut to whole symbols before it.
+- **B-pulse_shape-1 The interpolation of the modulators as a building block.** `PulseShapeBlock` holds the kernel state of `fir_interpolate` and the roll-off, with the design of the taps (derived values belong to the building block that uses them). Its descriptions of `samples_per_symbol`, `rolloff` and `span` are those of `qam_mod` and `qam_frame_encode`; `psk_mod` keeps its own texts with the same ranges. The composites cut to whole symbols before it.

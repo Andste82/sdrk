@@ -21,4 +21,4 @@
 
 ## Forms tried
 
-- In `qam_demod` against the losses of the 256-QAM flow with its earlier `agc` (commit bf87124d): a larger `mu_dd`, more forward taps, decision-feedback taps, a decision-directed gain loop before or after the equalizer and a gain on the forward weights; none reached the bound, and with the flow of B-qam_frame_decode-9 none is needed, so `qam_demod` keeps `mu_dd` 0.005, 15 taps and no feedback.
+- In `qam_demod`, against the packet losses of the 256-QAM flow behind an `agc` at `reference_db` 0 with attack and release 20 ms (commit bf87124d): a larger `mu_dd`, more forward taps, decision-feedback taps, a decision-directed gain loop before or after the equalizer and a gain on the forward weights; none reached the packet bound, and the level of B-qam_frame_decode-9 reaches it without them.

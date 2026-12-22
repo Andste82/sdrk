@@ -40,9 +40,9 @@ use crate::storage::{Plan, Storage};
 pub const QAM_FRAME_TIMEOUT: usize = 16_384;
 
 /// The default `frame_timeout` of `qam_frame_decode` for a constellation: four checks of the
-/// controller of `qam_demod` ([`qam_acquisition_check`], B-qam_frame_decode-1, B-qam_demod-33; derived in the building
-/// block, B-qam_frame_decode-8): 16384 symbols for `qpsk` to `qam64`, 49152 for `qam256`
-/// and 81920 for `qam1024`.
+/// controller of `qam_demod` ([`qam_acquisition_check`], B-qam_frame_decode-1, B-qam_demod-33;
+/// derived in the building block, B-qam_frame_decode-8): 16384 symbols for `qpsk` to `qam64`, 49152
+/// for `qam256` and 81920 for `qam1024`.
 ///
 /// ```
 /// use sdrk_blocks::{SymbolMapConstellation, qam_frame_timeout};
@@ -186,7 +186,8 @@ pub struct QamFrameDecodeConfig {
     /// `four` and `constellation` by the one field `demod.constellation`).
     pub frame: FrameDecodeConfig,
     /// Symbols without a frame with `CRC_OK` after which the demodulator starts again (0 to
-    /// 1048576; 0 = off); `None` takes that of the constellation ([`qam_frame_timeout`], B-qam_frame_decode-8).
+    /// 1048576; 0 = off); `None` takes that of the constellation ([`qam_frame_timeout`],
+    /// B-qam_frame_decode-8).
     pub frame_timeout: Option<usize>,
     /// Whether the stage `bit_descramble` is there (`scrambler`, default `multiplicative`).
     pub scrambler: Scrambler,
@@ -386,7 +387,8 @@ pub struct QamFrameDecodeBlock<S: Storage> {
     at: u16,
     len: u16,
     watch: FrameWatch,
-    /// Whether `frame_timeout` was set (`false`: the default of the constellation, B-qam_frame_decode-8).
+    /// Whether `frame_timeout` was set (`false`: the default of the constellation,
+    /// B-qam_frame_decode-8).
     frame_timeout_set: bool,
     /// The exact input samples per symbol and the delay of the demodulator in input samples (the
     /// packet index).

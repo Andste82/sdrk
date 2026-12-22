@@ -1,8 +1,8 @@
-//! The building blocks of the receiver `qam_demod`: `qam_acquire` (the estimates bit for bit
-//! those of the acquisition of `qam_demod` before its building blocks on the same windows, `correct` true, seed
-//! 842, `search` and `verify`; 20 cut plans of seed 851), the control interface of
-//! `equalize`, `costas` and `symbol_sync` (each method on the state it forwards to, no
-//! change of the output without calls, seed 853) and the states of `LockWatch` (the transitions,
+//! The building blocks of the receiver `qam_demod`: `qam_acquire` (the estimates bit for bit those
+//! of the acquisition of `qam_demod` before its building blocks on the same windows, `correct`
+//! true, seed 842, `search` and `verify`; 20 cut plans of seed 851), the control interface of
+//! `equalize`, `costas` and `symbol_sync` (each method on the state it forwards to, no change of
+//! the output without calls, seed 853) and the states of `LockWatch` (the transitions,
 //! B-qam_demod-21).
 #![allow(
     clippy::unwrap_used,
@@ -36,12 +36,12 @@ use sdrk_core::num::flush_denormal;
 use sdrk_kernels::{C32, Sdrk};
 use sdrk_testkit::Pcg32;
 
-/// The seed of test 3, of test 4 and of the cut plans of test 11.
+/// The seed of the signals of `qam_acquire` and of its cut plans.
 const SEED: u64 = 842;
 const SEED_CONTROL: u64 = 853;
 const SEED_CHUNKS: u64 = 851;
 
-// ---- test 3: qam_acquire ------------------------------------------------------------------
+// ---- qam_acquire --------------------------------------------------------------------------
 
 /// `n` random 16-QAM (or 64-QAM) symbols turned by `f` cycles per symbol from the phase `p0`
 /// (turns), with uniform noise of `+-noise` per component; also the symbols before the turn.
@@ -369,7 +369,7 @@ fn qam_acquire_timing_and_parameters() {
     assert_eq!(got[0].estimate, None);
 }
 
-// ---- test 4: the control interface --------------------------------------------------------
+// ---- the control interface ----------------------------------------------------------------
 
 fn qam16_symbols(n: usize, stream: u64) -> Vec<C32> {
     qam_signal(Qam::Qam16, n, 0.0007, 0.05, 0.03, stream).0

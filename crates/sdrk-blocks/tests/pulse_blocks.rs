@@ -32,7 +32,7 @@ use sdrk_blocks::{
 use sdrk_kernels::{C32, Delay, Ratio, RatioKind};
 use sdrk_testkit::Pcg32;
 
-/// The seed of test 2.
+/// The seed of the signals.
 const SEED: u64 = 861;
 
 /// The pulses of the cases: (roll-off, span), with the ends of both ranges.

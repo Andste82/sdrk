@@ -144,9 +144,9 @@ static DD_READING: [[f32; NODES]; 5] = [
     ],
 ];
 
-/// Per constellation, the Es/N0 in dB from which the gain of the decision fit is the gain of
-/// the grid within 1e-4 (the model of [`DD_READING`]): from there on the amplitude of the next
-/// window is the fitted gain, below it the signal power of the moments M2 and M4 (B-snr_estimate-1).
+/// Per constellation, the Es/N0 in dB from which the gain of the decision fit is the gain of the
+/// grid within 1e-4 (the model of [`DD_READING`]): from there on the amplitude of the next window
+/// is the fitted gain, below it the signal power of the moments M2 and M4 (B-snr_estimate-1).
 const FIT_GAIN_FROM_DB: [f64; 5] = [10.5, 16.5, 21.5, 26.5, 30.5];
 
 /// The index of a square QAM in [`DD_READING`] and [`FIT_GAIN_FROM_DB`].

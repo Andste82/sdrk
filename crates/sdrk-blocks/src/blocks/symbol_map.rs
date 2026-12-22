@@ -340,8 +340,8 @@ impl SymbolMapConfig {
 
 /// The constellation point at the phase `k pi / 8` (`k` mod 16), each part rounded once to
 /// `f32`; the multiples of `pi / 8` keep the points exact while the differential phase runs
-/// (B-psk_mod-1). The even entries are the eight points of BPSK and QPSK at multiples of `pi / 4` (BPSK, QPSK
-/// and the differential phase), the odd ones the 8PSK points (`cos(pi / 8)`, `sin(pi / 8)`).
+/// (B-psk_mod-1). The even entries are the points at multiples of `pi / 4` (BPSK, QPSK and the
+/// differential phase), the odd ones the 8PSK points (`cos(pi / 8)`, `sin(pi / 8)`).
 pub(crate) const fn point16(k: u8) -> C32 {
     let (re, im) = match k & 15 {
         0 => (1.0, 0.0),
@@ -364,9 +364,9 @@ pub(crate) const fn point16(k: u8) -> C32 {
     C32 { re, im }
 }
 
-/// The phase index (in units of `pi / 8`) of the symbol of `bits` (1, 2 or 3 soft bits, above
-/// 0 is a 1). BPSK: 1 -> 0, 0 -> 8. QPSK (Gray, plain): (1, 1) -> 2, (0, 1) -> 6, (0, 0) ->
-/// 10, (1, 0) -> 14. pi/4-DQPSK (the increments of the variant `pi4`): (0, 0) -> 2 (`+pi/4`), (0, 1)
+/// The phase index (in units of `pi / 8`) of the symbol of `bits` (1, 2 or 3 soft bits, above 0 is
+/// a 1). BPSK: 1 -> 0, 0 -> 8. QPSK (Gray, plain): (1, 1) -> 2, (0, 1) -> 6, (0, 0) -> 10, (1, 0)
+/// -> 14. pi/4-DQPSK (the increments of the variant `pi4`): (0, 0) -> 2 (`+pi/4`), (0, 1)
 /// -> 6 (`+3 pi/4`), (1, 1) -> 10 (`-3 pi/4`), (1, 0) -> 14 (`-pi/4`). 8PSK: `2 k + 1` with `k`
 /// the entry `b0 4 + b1 2 + b2` of [`PSK8_GRAY`].
 pub(crate) fn phase_index(bits: &[f32], pi4: bool) -> u8 {
@@ -457,7 +457,7 @@ fn map_axes<const B: usize>(levels: &[f32], bits: &[f32], out: &mut [C32]) {
 
 /// The points of 256-QAM and 1024-QAM ([`map_axes`]), a function of its own so that the loops of
 /// the other constellations in [`SymbolMapBlock::process`] keep their code (inlined there,
-/// the two loops made `psk_mod_block` 1 to 7 % slower, K-equalize-24).
+/// the two loops made `psk_mod_block` 1 to 7 % slower).
 #[inline(never)]
 fn map_dense(c: SymbolMapConstellation, bits: &[f32], out: &mut [C32]) {
     if c == SymbolMapConstellation::Qam256 {
@@ -470,14 +470,13 @@ fn map_dense(c: SymbolMapConstellation, bits: &[f32], out: &mut [C32]) {
 /// Soft bits to constellation points: `f32` soft bits in (one per sample), `C32` points out,
 /// one per symbol of `bits_per_symbol` bits.
 ///
-/// `bpsk`, `qpsk` and `8psk` take the sixteen constant `f32` points at multiples of 22.5
-/// degrees of `psk_mod` (B-psk_mod-3) and the Gray code [`PSK8_GRAY`](crate::PSK8_GRAY); `qam16` and
-/// `qam64` the table of [`Qam`] (shared with `symbol_demap`, `equalize` and `costas`), `qam256`
-/// and `qam1024` the same points from the levels per axis (B-symbol_map-5). With
-/// `differential` the phase is a counter in units of 22.5 degrees (modulo 16), start 0
-/// (B-psk_mod-1); `pi4` takes the steps of B-psk_mod-2. A call takes `min(input.len() / bits,
-/// output.len())` whole symbols. Timing: constant ratio `1 / bits`, delay 0. The block needs no
-/// storage.
+/// `bpsk`, `qpsk` and `8psk` take the sixteen constant `f32` points at multiples of 22.5 degrees of
+/// `psk_mod` (B-psk_mod-3) and the Gray code [`PSK8_GRAY`](crate::PSK8_GRAY); `qam16` and `qam64`
+/// the table of [`Qam`] (shared with `symbol_demap`, `equalize` and `costas`), `qam256` and
+/// `qam1024` the same points from the levels per axis (B-symbol_map-5). With `differential` the
+/// phase is a counter in units of 22.5 degrees (modulo 16), start 0 (B-psk_mod-1); `pi4` takes the
+/// steps of B-psk_mod-2. A call takes `min(input.len() / bits, output.len())` whole symbols.
+/// Timing: constant ratio `1 / bits`, delay 0. The block needs no storage.
 ///
 /// ```
 /// use sdrk_kernels::{Rate, C32};

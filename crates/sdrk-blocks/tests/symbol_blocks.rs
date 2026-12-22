@@ -1,7 +1,7 @@
-//! The blocks `SymbolSyncBlock` (the kernel `symbol_sync` through the facade: whole and
-//! in 20 cut plans of seed 493, exact ratio from the symbol rate, the rate rule, no storage,
-//! output-full resubmission) and `SymbolDemapBlock` (the soft-bit table at corner values, the QPSK bit
-//! order, the runtime `scale`, the timing).
+//! The blocks `SymbolSyncBlock` (the kernel `symbol_sync` through the facade: whole and in 20 cut
+//! plans of seed 493, exact ratio from the symbol rate, the rate rule, no storage, output-full
+//! resubmission) and `SymbolDemapBlock` (the soft-bit table at corner values, the QPSK bit order,
+//! the runtime `scale`, the timing).
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,

@@ -1,7 +1,7 @@
 """Cases for the dot_complex kernel (complex samples by complex weights, M43, decisions D800, D801).
 
 The kernel is bit-exact: its contract fixes the float32 order (``docs/kernels.md``), so the expected
-values come from an exact float32 model of that order (rule R8.3 exception, as for the feedback
+values come from an exact float32 model of that order (an exception to R093 as R111 makes for the feedback
 kernels): eight partial sums per component starting at ``+0.0``, element ``i`` added to partial sum
 ``i mod 8``, the product ``(x.re w.re - x.im w.im, x.re w.im + x.im w.re)`` with every product
 rounded before the sum, then per component ``s[k] = acc[k] + acc[k + 4]``, ``t[k] = s[k] + s[k + 2]``

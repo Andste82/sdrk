@@ -27,7 +27,7 @@ const DEINTERLEAVE_CQ15_BLOCK: usize = 4;
 /// runs of [`C32_LANES`] samples. The forms of O6c and O6e (blocks of consecutive samples, and
 /// runs of pairs for `deinterleave`) served the paired loads of the microcontroller proxy; LLVM
 /// unrolled their blocks before the loop vectorizer saw them, so these kernels had no vector
-/// loop at `neon` and `simd128` (IO6c-1, IO6e-11). Since rule 27 the vectorised levels come
+/// loop at `neon` and `simd128` (IO6c-1, IO6e-11). Since R030 the vectorised levels come
 /// first and the proxy is reported only.
 const C32_RUNS: usize = 2;
 /// Lanes of the runs of [`C32_RUNS`]: 64 samples, a multiple of the vector width of every level
@@ -166,7 +166,7 @@ impl Mul<CQ15> for Scalar {
     }
 }
 
-/// The complex `Q15` product of R7 with the exact sums in `i32` (D292): `ar br - ai bi` lies in
+/// The complex `Q15` product of R084 with the exact sums in `i32` (D292): `ar br - ai bi` lies in
 /// `[-2^31 + 2^15, 2^31 - 2^15]`, so it and its rounding term fit. `ar bi + ai br` reaches `2^31`
 /// (all four parts `-1`), so the imaginary part is computed negated, `t = (-ar) bi - ai br` in
 /// `[-2^31, 2^31 - 2^16]`, and `floor((s + 2^14) / 2^15) = -floor((t + 2^14 - 1) / 2^15)` for

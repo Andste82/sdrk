@@ -31,7 +31,7 @@ The chain follows IEC 62106 and the conventions that M42 fixes for the transmitt
    ``K = 2 pi 75000 / 480000``; this is the same as modulating at 240 kHz and writing every
    sample twice at the doubled rate. The output is ``0.5 exp(j phase)`` (0.5 of full scale)
    plus complex white Gaussian noise of ``sigma`` per component, rounded to ``cs16`` with the
-   R7 rule ``floor(32768 v + 0.5)``. The SNR is per sample over the 480 kHz bandwidth:
+   rule of R086, ``floor(32768 v + 0.5)``. The SNR is per sample over the 480 kHz bandwidth:
    ``SNR = 0.25 / (2 sigma^2)``.
 
 Every transcendental value comes from a table filled with the scalar ``math`` functions at
@@ -269,7 +269,7 @@ class FmModulator:
 
 
 def to_cs16(re, im):
-    """``(n, 2)`` int64 Q15 raw values of the R7 rule."""
+    """``(n, 2)`` int64 Q15 raw values of R086."""
     return np.stack([q15.from_float(re), q15.from_float(im)], axis=1)
 
 

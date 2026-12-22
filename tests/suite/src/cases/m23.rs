@@ -6,7 +6,7 @@
 //! the facade in 20 chunk plans; no files are read, so the cases run on microcontrollers too.
 //! The `f32` kernels are tolerance kernels (110 dB against the reference and the scalar), the
 //! Q15 kernels are bit-exact. A chunked run of the facade must equal the whole run bit for bit
-//! for every type (R6.2).
+//! for every type (R076).
 
 #![allow(
     clippy::many_single_char_names,

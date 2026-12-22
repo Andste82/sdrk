@@ -8,7 +8,7 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
-# The layer of the crate (R2); `cargo xtask check layers` reads it.
+# The layer of the crate (R052); `cargo xtask check layers` reads it.
 [package.metadata.sdrk]
 layer = "kernels-scalar"
 
@@ -25,7 +25,7 @@ sdrk-core = { path = "../sdrk-core", features = ["reference", "static-twiddles"]
 [features]
 default = []
 # The square roots of `sdrk_core::num::sqrt_f32` / `sqrt_f64` from the standard library
-# (`sdrk-core/std`); nothing in this crate uses `std` (rule 26).
+# (`sdrk-core/std`); nothing in this crate uses `std` (R029).
 std = ["sdrk-core/std"]
 
 [lints]

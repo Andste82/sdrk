@@ -1,14 +1,18 @@
-//! `docs/rules.md` names no decision.
+//! `docs/rules.md`: the numbered rules, and no decision.
 //!
-//! The rules are the project's own text: each rule states its whole content, so that it stands
-//! when the decisions it grew from are deleted. `cargo xtask check docs` fails on every decision
-//! number (`D` followed by a digit, as in `D321` or `D3624`) in the file. The marks that rule 40
-//! prescribes for the decision files, `D…` and "D number", have no digit and pass.
+//! Every rule is a row `| R### | … |` of a table headed `| # | Rule |`, and each number is given
+//! once. The rules are the project's own text: each rule states its whole content, so that it
+//! stands when the decisions it grew from are deleted. `cargo xtask check docs` fails on a rule
+//! row without its `R###`, on a number given twice, on a reference of the old form (`rule <n>`,
+//! a ground rule `R<n>` or `R<n>.<m>`) and on every decision number (`D` followed by a digit, as
+//! in `D321` or `D3624`) in the file. Words such as `D…` and "D number" have no digit and pass.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::Context;
 
+use crate::refs::{self, Kind};
 use crate::scan::Finding;
 
 /// The path of the rules, relative to the repository root.
@@ -25,23 +29,95 @@ pub fn check(root: &Path) -> anyhow::Result<Vec<Finding>> {
     Ok(check_text(&text))
 }
 
-/// One finding per line of `text` that names a decision, with every decision number it names.
+/// The rows of the rule tables of `text`: the 1-based line and the first cell of each row of a
+/// table headed `| # | Rule |`.
+#[must_use]
+pub fn rule_rows(text: &str) -> Vec<(usize, String)> {
+    let mut out = Vec::new();
+    let mut in_table = false;
+    for (i, line) in text.lines().enumerate() {
+        let t = line.trim();
+        if !t.starts_with('|') {
+            in_table = false;
+        } else if t.replace(' ', "") == "|#|Rule|" {
+            in_table = true;
+        } else if in_table && !t.starts_with("| ---") {
+            let cell = t.trim_start_matches('|').split('|').next().unwrap_or("");
+            out.push((i + 1, cell.trim().to_string()));
+        }
+    }
+    out
+}
+
+/// Whether `id` has the form `R###`.
+fn is_rule_number(id: &str) -> bool {
+    id.len() == 4 && id.starts_with('R') && id[1..].bytes().all(|b| b.is_ascii_digit())
+}
+
+/// The rules that `text` defines: the `R###` of its rule rows.
+#[must_use]
+pub fn defined(text: &str) -> Vec<String> {
+    rule_rows(text)
+        .into_iter()
+        .map(|(_, id)| id)
+        .filter(|id| is_rule_number(id))
+        .collect()
+}
+
+/// The findings of the text of `docs/rules.md`: a rule row without its `R###`, a number given
+/// twice, a reference of the old form and every line that names a decision.
 #[must_use]
 pub fn check_text(text: &str) -> Vec<Finding> {
-    text.lines()
-        .enumerate()
-        .filter_map(|(i, line)| {
-            let found = decision_numbers(line);
-            (!found.is_empty()).then(|| Finding {
-                path: PathBuf::from(RULES_DOC),
-                line: i + 1,
-                message: format!(
+    let at = |line: usize, message: String| Finding {
+        path: PathBuf::from(RULES_DOC),
+        line,
+        message,
+    };
+    let mut out = Vec::new();
+    let mut first: BTreeMap<String, usize> = BTreeMap::new();
+    for (line, id) in rule_rows(text) {
+        if !is_rule_number(&id) {
+            out.push(at(
+                line,
+                format!("the rule `{id}` has no number of the form `R###`"),
+            ));
+        } else if let Some(before) = first.get(&id) {
+            out.push(at(
+                line,
+                format!("the rule `{id}` is defined twice (first at line {before}): a number is never given again"),
+            ));
+        } else {
+            first.insert(id, line);
+        }
+    }
+    for (i, line) in text.lines().enumerate() {
+        let old: Vec<String> = refs::scan_line(line)
+            .into_iter()
+            .filter(|r| matches!(r.kind, Kind::OldRule | Kind::RuleNumber))
+            .map(|r| r.text)
+            .collect();
+        if !old.is_empty() {
+            out.push(at(
+                i + 1,
+                format!(
+                    "the rules name each other by `R###`, not by the old form {}",
+                    old.join(", ")
+                ),
+            ));
+        }
+        let found = decision_numbers(line);
+        if !found.is_empty() {
+            out.push(at(
+                i + 1,
+                format!(
                     "the rules name no decision: write the content of {} into the rule text and drop the reference",
                     found.join(", ")
                 ),
-            })
-        })
-        .collect()
+            ));
+        }
+    }
+    out.sort_by_key(|f| f.line);
+    out
 }
 
 /// The decision numbers of `line`: a `D` that does not continue a word, followed by digits.
@@ -68,6 +144,10 @@ fn decision_numbers(line: &str) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn s(b: &'static [u8]) -> &'static str {
+        crate::refs::text(b)
+    }
 
     #[test]
     fn a_decision_number_is_a_finding_with_its_line() {
@@ -99,13 +179,59 @@ mod tests {
     }
 
     #[test]
-    fn the_marks_of_rule_40_and_other_words_pass() {
+    fn words_without_a_digit_pass() {
         for line in [
             "every judgement call becomes a decision with its D number",
             "the mark **Superseded by D…**; a note **amended by D…**",
             "2D arrays, RD3 or x_D3, AVX512DQ, IO6d-1, O6d",
             "D numbers are unique across the three files",
             "D",
+        ] {
+            assert_eq!(check_text(line), Vec::new(), "{line}");
+        }
+    }
+
+    #[test]
+    fn every_rule_row_has_its_own_number() {
+        let text = "## 1. The measure\n\n| # | Rule |\n| --- | --- |\n| R001 | Speed. |\n| 2 | Old. |\n| R001 | Again. |\n\n| Layer | Crates |\n| --- | --- |\n| `io` | `sdrk-io` |\n";
+        let f = check_text(text);
+        assert_eq!(f.len(), 2, "{f:?}");
+        assert_eq!(f[0].line, 6);
+        assert!(
+            f[0].message.contains("`2` has no number"),
+            "{}",
+            f[0].message
+        );
+        assert_eq!(f[1].line, 7);
+        assert!(
+            f[1].message.contains("defined twice (first at line 5)"),
+            "{}",
+            f[1].message
+        );
+        assert_eq!(defined(text), vec!["R001".to_string(), "R001".to_string()]);
+    }
+
+    #[test]
+    fn the_old_rule_forms_are_findings() {
+        // Byte strings: the old forms of the test are no references of this file.
+        for line in [
+            s(b"see rule 12"),
+            s(b"rules 8 and 27"),
+            s(b"the ground rule R2"),
+            s(b"R3.4 holds"),
+        ] {
+            let f = check_text(line);
+            assert_eq!(f.len(), 1, "{line}: {f:?}");
+            assert!(
+                f[0].message.contains("not by the old form"),
+                "{}",
+                f[0].message
+            );
+        }
+        for line in [
+            "R013 and R014",
+            "Cortex-M4 and -O3",
+            "| R046 | named with its variant |",
         ] {
             assert_eq!(check_text(line), Vec::new(), "{line}");
         }

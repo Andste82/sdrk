@@ -104,7 +104,7 @@ jobs:
           cargo clippy --target thumbv7em-none-eabihf --no-default-features
           -p sdrk-io -p sdrk-core -p sdrk-kernels-scalar -p sdrk-kernels -p sdrk-proto -p sdrk-blocks -p sdrk-testkit
           -p sdrk-io-virtual -p sdrk-suite -p sdrk -- -D warnings
-      # The report of rule 12b (D3652) in `check cycles` reads the committed cycle records of main.
+      # The report of R015 (D3652) in `check cycles` reads the committed cycle records of main.
       # A report, never a failure (D3652): without the revision the report says it is not made.
       - name: The committed records of main for the report of avx2-runtime
         continue-on-error: true
@@ -172,7 +172,7 @@ jobs:
           cargo "+$msrv" check --workspace --all-targets --all-features
 
   golden_hosts:
-    # R1.3: the golden generator runs on every host; Linux x86-64 runs it in `check`. The
+    # R049: the golden generator runs on every host; Linux x86-64 runs it in `check`. The
     # vectors are generated on Linux x86-64 only: NumPy and SciPy evaluate cos, exp and the FFT
     # with the math library of the platform, so Windows and arm64 differ in the last bit of
     # about 30 to 40 cases. Here the generator must run; the byte comparison is information.
@@ -691,7 +691,7 @@ jobs:
         run: node --test "crates/sdrk-js/js-tests/*.test.mjs"
 
   build_wasm_pkg:
-    # R1.3: the package builds on every host; the browsers run on Linux x86-64 (test_wasm_web).
+    # R049: the package builds on every host; the browsers run on Linux x86-64 (test_wasm_web).
     name: build_wasm_pkg (${{ matrix.host }})
     needs: check
     if: ${{ !inputs.docs_only }}

@@ -1,7 +1,7 @@
 """Cases for the FM stereo kernels (``stereo_pll`` and ``stereo_matrix``).
 
 The pilot loop is a feedback system with a discrete lock decision, so the expected values come from
-exact models of the arithmetic fixed by the specification (rule R8.3 exception, as for ``squelch``):
+exact models of the arithmetic fixed by the specification (R111, as for ``squelch``):
 the float32 model (``f32model``) for ``f32`` and the integer model for ``Q15``. Every value that
 feeds a committed byte is computed with plain Python, ``math.fsum``-free scalar arithmetic and the
 scalar ``sin`` and ``cos`` of ``scalar_math`` (no BLAS, no SIMD transcendental).

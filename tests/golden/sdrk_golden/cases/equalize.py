@@ -2,7 +2,7 @@
 decision feedback and a decision-directed phase tracker; M43 section 1 as amended by D825 to D833).
 
 The equalizer is a feedback system with discrete decisions, so the expected values come from an
-exact float32 model of the arithmetic fixed by the contract (rule R8.3 exception, as for
+exact float32 model of the arithmetic fixed by the contract (R111, as for
 ``symbol_sync``; decisions D803 to D807 and D826 to D833). Per symbol, with ``N`` forward and ``M``
 feedback taps, the joint vector ``h`` (the forward history ``h[0..N]``, newest first, then the
 fed-back decisions ``h[N..N + M]``) and the weights ``w``:

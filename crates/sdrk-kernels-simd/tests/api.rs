@@ -1,4 +1,4 @@
-//! The public surface of the backend: `Send`/`Sync` (R4.6), the level name, the layer rules.
+//! The public surface of the backend: `Send`/`Sync` (R069), the level name, the layer rules.
 
 use sdrk_kernels_simd::{Simd, level_name};
 

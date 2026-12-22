@@ -140,7 +140,7 @@ pub const fn split_index(k: u32, bits: u32) -> (u32, u32) {
 }
 
 /// `2^bits − 1` for `bits` below 32. The shift wraps (`bits & 31`), so a `bits` outside the
-/// contract gives a wrong mask but no overflow panic (R5.4); for `bits` 0 to 8 it is the plain
+/// contract gives a wrong mask but no overflow panic (R073); for `bits` 0 to 8 it is the plain
 /// `(1 << bits) − 1`, with the same machine code as the unchecked shift in a release build.
 #[inline]
 const fn low_mask(bits: u32) -> u32 {

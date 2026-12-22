@@ -1,4 +1,4 @@
-"""Exact float32 model for kernels with discrete decisions (rule R8.3 exception).
+"""Exact float32 model for kernels with discrete decisions (R111).
 
 Every helper computes with NumPy ``float32`` scalars, one operation at a time. NumPy rounds each
 scalar operation to float32 and never fuses a multiply with an add, so a model written with these

@@ -103,7 +103,7 @@ fn f32_of(r: u32, sigma: f32) -> f32 {
     if v == 0.0 { 0.0 } else { v as f32 }
 }
 
-/// The `Q15` output of the contract: R7 applied to `v`.
+/// The `Q15` output of the contract: R086 applied to `v`.
 fn q15_of(r: u32, sigma: f32) -> Q15 {
     q15_from_f64(exact(r, sigma))
 }

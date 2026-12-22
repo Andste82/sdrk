@@ -22,7 +22,7 @@ pipeline.free();
 - `js/error.js`: the class `SdrkError`, imported by `wasm-bindgen` as a snippet (it ends up in `snippets/` of the package).
 - `pkg-template/`: `package.json`, the loader `index.js`, `builder.js`, the hand-written types `index.d.ts` and `builder.d.ts`; the npm README is the crate's `README.md`.
 
-The crate does not add `#![forbid(unsafe_code)]`. It relies on the workspace lint `unsafe_code = "deny"` like every other crate and needed no `allow` for the expansion of the macros of `wasm-bindgen` 0.2.129: it contains no `unsafe` code and no `allow(unsafe_code)`. `console_error_panic_hook` is installed in debug builds only; the library code cannot panic for any input (the lints of R5.4 are on).
+The crate does not add `#![forbid(unsafe_code)]`. It relies on the workspace lint `unsafe_code = "deny"` like every other crate and needed no `allow` for the expansion of the macros of `wasm-bindgen` 0.2.129: it contains no `unsafe` code and no `allow(unsafe_code)`. `console_error_panic_hook` is installed in debug builds only; the library code cannot panic for any input (the lints of R073 are on).
 
 ## API
 
@@ -167,7 +167,7 @@ A `Pipeline` is not shared between threads; it lives in the WebAssembly memory o
 
 The speed of the `simd` build is measured and judged in simulated cycles per sample like every SIMD level (round O4, [performance.md](performance.md#simd128-in-cycles-o4)): the measurement binary of `benches/kernels` at `simd128` is compiled ahead of time by the pinned Cranelift of wasmtime 50.0.1 to x86-64-v3 code and simulated by `llvm-mca` on the models of `avx2` (`znver3`, `alderlake`), against KFR's wasm32 build or VOLK's `generic` C compiled with `clang --target=wasm32 -O3 -msimd128`. Browsers are not measured; the working assumption is that fewer Cranelift cycles also mean better performance in V8 and other engines.
 
-Every variant is judged at `simd128` like at every other level, the fixed-point variants (`Q15`, `CQ15`) included: from round O4 to O6b they were information there (D3352), since O6b they are judged again against their opponent and by D321 against their scalar (D3411, rule 15 of [rules.md](rules.md#4-the-gates)).
+Every variant is judged at `simd128` like at every other level, the fixed-point variants (`Q15`, `CQ15`) included: from round O4 to O6b they were information there (D3352), since O6b they are judged again against their opponent and by D321 against their scalar (D3411, R018 of [rules.md](rules.md#4-the-gates)).
 
 ## Tests
 

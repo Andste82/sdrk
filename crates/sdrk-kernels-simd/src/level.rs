@@ -32,7 +32,7 @@
 //!   (pointer loads and stores, interleaving loads and stores such as `ld2`/`st2`, masked
 //!   loads, gathers), with `#[allow(unsafe_code)]` on the declaration of that file in the
 //!   `mod.rs` of its folder and a `// SAFETY:` comment on every block that names the bounds that
-//!   make it sound. No new `asm!` block is added (rule 33 of
+//!   make it sound. No new `asm!` block is added (R036 of
 //!   docs/rules.md); O9 replaced the old ones by normal code except the mask unpacking of
 //!   `convert_out` `CU8` at AVX-512 (D3647, open item IDOC-1).
 //! - Every path has a test that compares it with the generic code (bit-exact, or within the

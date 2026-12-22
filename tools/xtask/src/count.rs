@@ -98,7 +98,7 @@ pub struct Limit {
     pub unequal: Option<String>,
     /// The accuracy of an `info` entry (D3886, the maintainer's order of 2026-12-16): `info`
     /// drops the judgement of its cycles, `"accuracy": "judged"` keeps that of its SNR against
-    /// its opponent (rule 23, [`SNR_MARGIN_DB`], with its `accuracy_waiver` or `accuracy_trade`),
+    /// its opponent (R026, [`SNR_MARGIN_DB`], with its `accuracy_waiver` or `accuracy_trade`),
     /// `"accuracy": "reported"` says that its opponent does other work, so its SNR is reported
     /// only. Never on a `release` or `dev` entry, whose accuracy is always judged; which `info`
     /// entries state it is [`crate::cycle_gate::check_scalar_information`]'s matter.
@@ -108,14 +108,14 @@ pub struct Limit {
 /// The accuracy of an `info` entry ([`Limit::accuracy`], D3886).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Accuracy {
-    /// Its SNR against its opponent is judged as for a `release` or `dev` entry (rule 23).
+    /// Its SNR against its opponent is judged as for a `release` or `dev` entry (R026).
     Judged,
     /// Its opponent does other work: its SNR is reported, not judged.
     Reported,
 }
 
 impl Limit {
-    /// Whether the accuracy of the entry is judged (rule 23): every `release` and `dev` entry,
+    /// Whether the accuracy of the entry is judged (R026): every `release` and `dev` entry,
     /// and an `info` entry with `"accuracy": "judged"` (D3886).
     #[must_use]
     pub fn accuracy_judged(&self) -> bool {
@@ -207,7 +207,7 @@ fn check_accuracy(
     };
     match (status, accuracy) {
         (Status::Release | Status::Dev, Some(_)) => bail!(
-            "limits.json: `{kernel}.{level}`: `accuracy` is only for an `info` entry; the accuracy of a `release` or `dev` entry is always judged (rule 23, D3886)"
+            "limits.json: `{kernel}.{level}`: `accuracy` is only for an `info` entry; the accuracy of a `release` or `dev` entry is always judged (R026, D3886)"
         ),
         (Status::Info, None | Some(Accuracy::Reported)) if waived_or_traded => bail!(
             "limits.json: `{kernel}.{level}`: an `info` entry has an `accuracy_waiver` or an `accuracy_trade` only with `\"accuracy\": \"judged\"`: an accuracy that is not judged has nothing to waive or trade (D3886)"

@@ -370,7 +370,7 @@ fn the_frequency_integrator_stops_at_its_limit() {
 
 #[test]
 fn a_tiny_max_offset_is_flushed_and_the_integrator_never_holds_a_subnormal() {
-    // R6.3: a limit below 1e-30 (subnormal as f32, or normal but below the flush level) is 0.
+    // R077: a limit below 1e-30 (subnormal as f32, or normal but below the flush level) is 0.
     let x = symbols(31, 500, 2, 0.0, 0.04, 0.0);
     for m in [1e-40, 1e-38, 1e-31, f64::MIN_POSITIVE] {
         let mut st = CostasState::new(CostasConstellation::Bpsk, 0.02, DAMP, m).unwrap();

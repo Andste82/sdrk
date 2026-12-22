@@ -224,7 +224,7 @@ fn facade_features(root: &Path) -> anyhow::Result<bool> {
     Ok(ok)
 }
 
-/// `test-all`: the commands of R1.2, the tests of the WebAssembly package when Node.js is
+/// `test-all`: the commands of R048, the tests of the WebAssembly package when Node.js is
 /// present, and the tier 1 emulator run (`emu --tier 1`).
 fn test_all(root: &Path) -> anyhow::Result<bool> {
     let steps: [(&str, &[&str]); 3] = [

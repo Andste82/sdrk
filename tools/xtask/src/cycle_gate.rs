@@ -11,7 +11,7 @@
 //! record compares with `sdrk scalar` is judged against that comparison the same way (D3627,
 //! [`own_comparisons`]); a block entry is left out, because its comparison runs the block
 //! itself, and is a finding should that comparison ever not be 1.00 ([`check_block_comparisons`]). A SIMD entry that runs the scalar code
-//! (comparison `sdrk scalar`, both ratios `1.00`) is a violation as well (rule 29, IDOC-2,
+//! (comparison `sdrk scalar`, both ratios `1.00`) is a violation as well (R032, IDOC-2,
 //! D3624): it passes only when its kernel is in
 //! [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED), the reviewed list of the
 //! kernels without a SIMD path at any level, and a listed entry passes only where it runs the
@@ -95,7 +95,7 @@
 //! of 2026-12-16).** Accuracy does not depend on the machine: only the speed of a scalar entry is
 //! reported. On the proxy, against its opponent built as plain scalar C, an `info` scalar entry
 //! whose opponent is a foreign library states `"accuracy": "judged"`, and its SNR is judged as for
-//! a judged entry (`judge_accuracy_only`, rule 23, with its `accuracy_waiver`; an
+//! a judged entry (`judge_accuracy_only`, R026, with its `accuracy_waiver`; an
 //! `accuracy_trade` held to its accuracy part), or `"accuracy": "reported"` where the opponent
 //! does other work ([`check_scalar_information`]).
 //!
@@ -174,7 +174,7 @@ pub fn scalar_information(entry: &str, level: &str) -> bool {
                 && !crate::not_accelerated::runs_everywhere(entry)))
 }
 
-/// The decision that keeps the accuracy of the scalar entries judged on the proxy (rule 23).
+/// The decision that keeps the accuracy of the scalar entries judged on the proxy (R026).
 pub const PROXY_ACCURACY_DECISION: &str = "D3886";
 
 /// Whether the opponent of `entry` at `level` by the measurement plan ([`judged_comparison`]) is
@@ -187,7 +187,7 @@ fn foreign_opponent(entry: &str, level: &str) -> Option<bool> {
 
 /// The static check of the rule of [`SCALAR_INFORMATION_DECISION`] and
 /// [`PROXY_INFORMATION_DECISION`] on `benches/limits.json`: every such scalar entry is `info`.
-/// Its accuracy (rule 23, [`PROXY_ACCURACY_DECISION`]) is judged on the proxy, where its opponent
+/// Its accuracy (R026, [`PROXY_ACCURACY_DECISION`]) is judged on the proxy, where its opponent
 /// is plain scalar C: there a scalar entry against a foreign library states `"accuracy":
 /// "judged"` (its `accuracy_waiver` or `accuracy_trade` beside it) or `"accuracy": "reported"`
 /// (the opponent does other work, the `info_reason` says why), and one against our own code
@@ -211,7 +211,7 @@ pub fn check_scalar_information(limits: &Limits) -> Vec<Finding> {
             if info && crate::bench::proxy_level(level) {
                 match (foreign_opponent(entry, level), limit.accuracy) {
                     (Some(true), None) => wrong.push(format!(
-                        "states no `accuracy`: its opponent is a foreign library, so its accuracy is judged here (rule 23, {PROXY_ACCURACY_DECISION}): `\"accuracy\": \"judged\"`, or `\"accuracy\": \"reported\"` where the opponent does other work and the `info_reason` says so"
+                        "states no `accuracy`: its opponent is a foreign library, so its accuracy is judged here (R026, {PROXY_ACCURACY_DECISION}): `\"accuracy\": \"judged\"`, or `\"accuracy\": \"reported\"` where the opponent does other work and the `info_reason` says so"
                     )),
                     (Some(false), Some(_)) => wrong.push(format!(
                         "states `accuracy`, but its opponent is our own code: there is no accuracy to judge against ({PROXY_ACCURACY_DECISION})"
@@ -501,7 +501,7 @@ pub fn runs_the_scalar(r: &Record) -> bool {
 impl Pair {
     /// Whether the level runs our scalar: comparison `sdrk scalar`, both ratios 1.00; at
     /// `avx2-runtime`, whose comparison is our fixed `avx2` build, the cycles of the `_scalar`
-    /// entry of that build on both models in the two decimals of the tables (rule 12a, D3651).
+    /// entry of that build on both models in the two decimals of the tables (R014, D3651).
     #[must_use]
     pub fn delegated(&self) -> bool {
         if self.level == RUNTIME_LEVEL {
@@ -793,7 +793,7 @@ pub fn judge_scalars(
                 path: pair.simd.file.clone(),
                 line: 0,
                 message: format!(
-                    "`{}` at `{}` runs the scalar code ({}; {}): a SIMD entry must not run the scalar (rule 29, D3624); write its SIMD path, or add a `cycle_waiver` naming an open item to benches/limits.json; only a kernel without a SIMD path at any level belongs in `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs); a SIMD path of its own that ties with the scalar to the two decimals cannot be told apart here and brings nothing either (D3627)",
+                    "`{}` at `{}` runs the scalar code ({}; {}): a SIMD entry must not run the scalar (R032, D3624); write its SIMD path, or add a `cycle_waiver` naming an open item to benches/limits.json; only a kernel without a SIMD path at any level belongs in `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs); a SIMD path of its own that ties with the scalar to the two decimals cannot be told apart here and brings nothing either (D3627)",
                     pair.entry,
                     pair.level,
                     if pair.level == RUNTIME_LEVEL {
@@ -1434,8 +1434,8 @@ fn verdict_of(
 }
 
 /// Judges the accuracy of an `info` entry with `"accuracy": "judged"` (D3886, the maintainer's
-/// order of 2026-12-16): its cycles are reported, not judged (rule 8), its SNR is judged against
-/// its foreign opponent as for every judged entry (rule 23, [`judge_accuracy`], with its
+/// order of 2026-12-16): its cycles are reported, not judged (R009), its SNR is judged against
+/// its foreign opponent as for every judged entry (R026, [`judge_accuracy`], with its
 /// `accuracy_waiver`). An `accuracy_trade` there says that the entry keeps a slower form for its
 /// accuracy: the gate holds its accuracy part (at least [`TRADE_DB`] above an opponent below
 /// [`TRADE_SCARCE_DB`]), not its ratio.
@@ -1449,7 +1449,7 @@ fn judge_accuracy_only(limit: &crate::count::Limit, open_items: &str, r: &Record
         (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     if let Some(t) = &limit.accuracy_trade {
         let against = format!(
-            "ours / `{}` {} (the cycles reported, not judged, rule 8)",
+            "ours / `{}` {} (the cycles reported, not judged, R009)",
             r.compared_with,
             ratios(r, TRADE_CAP)
         );
@@ -1523,7 +1523,7 @@ pub fn against_library(rt: &Record, avx2: &Record) -> Result<Record, String> {
 /// same level (check B, D3720): our cycles and SNR of `simd`, the opponent's of `scalar`, the
 /// record of `<entry>_scalar`, whose comparison the measurement binary of the level runs on the
 /// same workload as for the SIMD entry. The comparison of `simd` with our own scalar is the
-/// side of rule 12 (D321) and is not used here.
+/// side of R013 (D321) and is not used here.
 ///
 /// # Errors
 /// The two records are simulated on other core models.
@@ -2140,7 +2140,7 @@ pub struct Options {
     /// `--partial`: the results hold a selection of entries.
     pub partial: bool,
     /// `--main REV`: the revision whose committed records are the base of the report of
-    /// `avx2-runtime` (rule 12b, D3652; default [`crate::runtime_report::MAIN`]).
+    /// `avx2-runtime` (R015, D3652; default [`crate::runtime_report::MAIN`]).
     pub main: Option<String>,
 }
 
@@ -2318,7 +2318,7 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
     let mut reported = results.clone();
     reported.retain(|level, _| !crate::bench::information_level(level));
     crate::gap_report::report(root, &results, &reported, &kernel)?;
-    // The report of rule 12b (D3652): `avx2-runtime` against the committed records of main;
+    // The report of R015 (D3652): `avx2-runtime` against the committed records of main;
     // never a finding.
     crate::runtime_report::report(
         root,
@@ -2451,7 +2451,7 @@ mod tests {
     #[test]
     fn the_accuracy_of_a_scalar_entry_on_the_proxy_stays_judged_its_speed_never() {
         // D3886: on the proxy the speed of a scalar entry is reported (D3881), its accuracy
-        // against its foreign opponent judged (rule 23).
+        // against its foreign opponent judged (R026).
         let level = "scalar-a72";
         let rec = |ratio: f64, snr: Option<(f64, f64)>| {
             with_snr(
@@ -2797,7 +2797,7 @@ mod tests {
 
     #[test]
     fn d321_judges_the_run_time_level_against_the_scalar_of_the_run_time_build() {
-        // Rule 12a, D3650: faster than the scalar of the run-time build on both models passes.
+        // R014, D3650: faster than the scalar of the run-time build on both models passes.
         let o = judge_scalars(
             &runtime_pair((5.67, 5.62), (6.05, 5.80)),
             "{}",
@@ -2819,7 +2819,7 @@ mod tests {
             "{m}"
         );
         assert!(m.contains("5.62 / 5.33"), "{m}");
-        // A `cycle_waiver` naming an open item postpones it (rule 18) ...
+        // A `cycle_waiver` naming an open item postpones it (R021) ...
         let waiver = r#"{"k": {"avx2-runtime": {"status": "info", "info_reason": "x", "cycle_waiver": "slower on alderlake; open item I30-9"}}}"#;
         let o = judge_scalars(&slower, waiver, OPEN, NONE, NONE, false).unwrap();
         assert_eq!(
@@ -2871,7 +2871,7 @@ mod tests {
         assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
         let m = &o.findings[0].message;
         assert!(m.contains("runs the scalar code"), "{m}");
-        assert!(m.contains("rule 29"), "{m}");
+        assert!(m.contains("R032"), "{m}");
         assert!(m.contains("`k_scalar` in the run-time build"), "{m}");
         // A waiver postpones it.
         let waiver = r#"{"k": {"avx2-runtime": {"status": "info", "info_reason": "x", "cycle_waiver": "runs the scalar; open item I30-9"}}}"#;
@@ -3035,13 +3035,13 @@ mod tests {
     #[test]
     fn a_level_that_runs_the_scalar_fails_unless_its_kernel_is_not_accelerated() {
         // IDOC-2, D3624: the comparison `sdrk scalar` with both ratios 1.00 is a SIMD entry that
-        // runs the scalar code (rule 29); it passed until D3624.
+        // runs the scalar code (R032); it passed until D3624.
         let fb = ("k_scalar", 0.97, 1.21, 1.02, 1.39, "CMSIS-DSP");
         let runs = results(&[("k", 0.98, 0.98, 1.03, 1.03, "sdrk scalar"), fb], "sse2");
         let o = judge_scalars(&runs, "{}", OPEN, NONE, NONE, false).unwrap();
         assert_eq!((o.judged, o.findings.len()), (1, 1), "{:?}", o.findings);
         assert!(o.findings[0].message.contains("runs the scalar code"));
-        assert!(o.findings[0].message.contains("rule 29"));
+        assert!(o.findings[0].message.contains("R032"));
         assert_eq!(o.not_accelerated, 0);
         // Equal cycles per sample do not save it: the cycles hold, the switch does not.
         let equal = results(
@@ -3053,7 +3053,7 @@ mod tests {
         );
         let o = judge_scalars(&equal, "{}", OPEN, NONE, NONE, false).unwrap();
         assert_eq!(o.findings.len(), 1, "{:?}", o.findings);
-        // A `cycle_waiver` naming an open item postpones it (rule 18) ...
+        // A `cycle_waiver` naming an open item postpones it (R021) ...
         let waiver = r#"{"k": {"sse2": {"status": "info", "info_reason": "x", "cycle_waiver": "runs the scalar; open item I30-9"}}}"#;
         let o = judge_scalars(&runs, waiver, OPEN, NONE, NONE, false).unwrap();
         assert_eq!(
@@ -3687,7 +3687,7 @@ mod tests {
             g.findings[0].message
         );
         // Without a library at the `_scalar` entry the comparison stays our own scalar, which
-        // never gives a status (rule 7).
+        // never gives a status (R008).
         let r = with_scalar_opponent("sse2", (0.5, 0.5), OWN_SCALAR);
         let g = gate(&r, &lim("release"));
         assert_eq!(g.findings.len(), 1, "{:?}", g.findings);

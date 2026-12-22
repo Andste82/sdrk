@@ -340,7 +340,7 @@ fn the_index_decomposition_follows_the_contract() {
     }
 }
 
-/// R5.4: the public index helpers never panic, also for `bits` outside 1 to 8 (the test build
+/// R073: the public index helpers never panic, also for `bits` outside 1 to 8 (the test build
 /// has overflow checks on, so an unchecked `1 << bits` would panic here).
 #[test]
 fn the_index_helpers_do_not_panic_outside_the_bits_range() {

@@ -39,7 +39,7 @@ Every other datatype (big-endian, 32-bit integer, 64-bit float, `ru8`, ...) is `
 
 ## Packet files (JSON Lines)
 
-`sdrk_io_files::packets::write_jsonl(writer, &records)` writes one `PacketRecord` per line and `read_jsonl(reader)` reads them back (any `BufRead`), for the packet inputs and outputs of the pipeline ([pipeline.md](pipeline.md)). A `PacketRecord` holds the three fields of a line (`index`, `flags`, `data`); `sdrk-io-files` stays on the core types (R2) and does not know the packet type `Packet` of `sdrk-proto`, so the caller converts, for example `Packet::new(r.index(), PacketFlags::from_bits(r.flags()), r.data())`:
+`sdrk_io_files::packets::write_jsonl(writer, &records)` writes one `PacketRecord` per line and `read_jsonl(reader)` reads them back (any `BufRead`), for the packet inputs and outputs of the pipeline ([pipeline.md](pipeline.md)). A `PacketRecord` holds the three fields of a line (`index`, `flags`, `data`); `sdrk-io-files` stays on the core types (R052) and does not know the packet type `Packet` of `sdrk-proto`, so the caller converts, for example `Packet::new(r.index(), PacketFlags::from_bits(r.flags()), r.data())`:
 
 ```text
 {"index":123,"flags":1,"data":"1acf"}

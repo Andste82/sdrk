@@ -2,7 +2,7 @@
 //!
 //! Every kernel case compares `Scalar` with `Reference`, the facade with `Scalar` and runs
 //! the facade in 20 chunk plans; no files are read, so the cases run on microcontrollers too.
-//! Both kernels are bit-exact in both types (R6.2: the output does not depend on the block
+//! Both kernels are bit-exact in both types (R076: the output does not depend on the block
 //! size).
 
 #![allow(

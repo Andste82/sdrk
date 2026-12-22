@@ -1,7 +1,6 @@
-# The cycle measurement in CI (M13.1 §4, D2709): `cargo measure` with the corrected llvm-mca
-# (D942) for the chosen entries, levels and platforms, in the pinned container that is the
-# reference environment of the committed results `benches/results/cycles` (maintainer,
-# 2026-11-24). Called by nightly.yml as the job `measure_nightly`: every entry in the nightly
+# The cycle measurement in CI (docs/method.md#ci): `cargo measure` with the corrected llvm-mca
+# for the chosen entries, levels and platforms, in the pinned container that is the
+# reference environment of the committed results `benches/results/cycles`. Called by nightly.yml as the job `measure_nightly`: every entry in the nightly
 # run, a selection by hand with `gh workflow run nightly.yml --ref <branch> -f
 # measure_only=true -f kernels="<names>" -f levels="<levels>"` (without the rest of the tree).
 #
@@ -9,8 +8,8 @@
 #                 assets/llvm-mca-23.1.1-move-elim.patch and
 #                 assets/llvm-mca-23.1.1-memdep.patch, cached by the three
 #                 patches, the LLVM version, the build recipe, the image and the snapshot
-#   reproduction  the checks of the corrections (the probes of D942, D3353, D3680, D3700,
-#                 D3801 and D3806 in `cargo xtask results repro`) and `costas` at `neon` 86.13 / 54.10 (D942, D2761)
+#   reproduction  the checks of the corrections (the probes in `cargo xtask results repro`) and
+#                 `costas` at `neon` 86.13 / 54.10
 #                 before anything else
 #   plan          the partitions: one job per level, the whole set split into `shards`
 #                 (`simd128` on the platform `wasm32`: the wasm compiled ahead of time by the

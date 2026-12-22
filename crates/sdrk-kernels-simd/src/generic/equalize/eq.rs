@@ -1,7 +1,6 @@
 //! The SIMD path of `equalize` (K-equalize-19): the arithmetic of the contract
 //! (`docs/kernels/equalize.md`) symbol by symbol, bit-exact with the scalar and `Reference`, in
-//! vectors of the
-//! level.
+//! vectors of the level.
 //!
 //! - **The linear path** (no feedback taps, every entry of the measurements) runs in runs of
 //!   [`RUN`] symbols on a working copy of the state ([`Work`]): the history split into its parts,

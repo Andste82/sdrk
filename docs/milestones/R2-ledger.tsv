@@ -874,8 +874,8 @@ docs/decisions-log.md:176	kernel	docs/kernels/convert_out.md	K-convert_out-7
 docs/decisions-log.md:177	doc	docs/testing.md	SYS_GET_CMDLINE	
 docs/decisions-log.md:178	issue	#I1	PIE	open work
 docs/decisions-log.md:179	crate	crates/sdrk-pipeline/README.md	nfm_receiver	
-docs/decisions-log.md:180	kernel	docs/kernels/squelch.md	K-squelch-1	
-docs/decisions-log.md:181	kernel	docs/kernels/squelch.md	K-squelch-2	
+docs/decisions-log.md:180	kernel	docs/kernels/squelch.md	must lie in `(0, 0.5]`; every violation (also NaN and infinity) gives `InvalidParameter`	
+docs/decisions-log.md:181	kernel	docs/kernels/squelch.md	K-squelch-1	
 docs/decisions-log.md:182	superseded	tools/xtask/src/not_accelerated.rs	kernel: "squelch"	NOT_ACCELERATED holds squelch with its reason
 docs/decisions-log.md:182	done	tools/xtask/src/bench.rs	spec("squelch", Family::GnuRadio)	the C32 squelch is judged against GNU Radio pwr_squelch_cc
 docs/decisions-log.md:183	done	tests/suite/tests/kernels_m19.rs	CQ15	step 9 renames the file and updates this row
@@ -956,7 +956,7 @@ docs/decisions-log.md:251	kernel	docs/kernels/biquad.md	K-biquad-6
 docs/decisions-log.md:252	superseded	docs/performance.md:51		the working rule; which code steers which form now
 docs/decisions-log.md:253	kernel	docs/kernels/convert_out.md	K-convert_out-8	
 docs/decisions-log.md:254	kernel	docs/kernels/biquad.md	K-biquad-7	
-docs/decisions-log.md:255	kernel	docs/kernels/squelch.md	K-squelch-3	
+docs/decisions-log.md:255	kernel	docs/kernels/squelch.md	K-squelch-2	
 docs/decisions-log.md:256	kernel	docs/kernels/agc.md	the release estimate as `g e / (d (2^48 / r_r_raw))`	
 docs/decisions-log.md:257	kernel	docs/kernels/window.md	`CQ15`: `q15_mul` per component. Every SIMD level gives the bits of the scalar.	window C32 and CQ15 SIMD branches, bit-exact with the scalar
 docs/decisions-log.md:257	kernel	docs/kernels/power_db.md	K-power_db-2	power_db SIMD branches port libm::log10f step by step without FMA, bit-exact with the scalar
@@ -1666,9 +1666,9 @@ docs/decisions-log.md:885	crate	crates/sdrk-pipeline/README.md	paused
 docs/decisions-log.md:886	done	tools/xtask/src/bench.rs	spec("costas_qam64_scalar", Family::ScalarVsGnuRadio)	the 64-QAM entries guard 64-QAM
 docs/decisions-log.md:886	kernel	docs/kernels/costas.md	64-QAM has count entries of its own	64-QAM at least as fast as before the speed round on every level; a form of its own where the shared 16-QAM form does not fit
 docs/decisions-log.md:887	done	benches/kernels/src/qam_family.rs	CostasQamK	the 64-QAM workloads; costas starts at 0.05 rad
-docs/decisions-log.md:888	kernel	docs/kernels/costas.md	K-costas-14	D1602: the QAM decision on x86 without AVX2 by index (decide_by_index); the rest keeps its form (checked against the code)
+docs/decisions-log.md:888	kernel	docs/kernels/qam_soft_bits.md	K-qam_soft_bits-7	D1602: the QAM decision on x86 without AVX2 by index (decide_by_index); the rest keeps its form (checked against the code)
 docs/decisions-log.md:888	kernel	docs/kernels/equalize.md	64-QAM reads the level table	D1602: the QAM decision on x86 without AVX2 by index; the 64-QAM equalizer on AArch64 from the level table in a loop of its own
-docs/decisions-log.md:888	kernel	docs/kernels/costas.md	The 64-QAM decision by the index and by the table at `avx2` and `avx512`	D1602: 64-QAM by index and by table at avx2 and avx512
+docs/decisions-log.md:888	kernel	docs/kernels/qam_soft_bits.md	The 64-QAM decision by the index and by the table at `avx2` and `avx512`	D1602: 64-QAM by index and by table at avx2 and avx512
 docs/decisions-log.md:888	kernel	docs/kernels/equalize.md	The 64-QAM decision by the index or by the table at `avx2`	D1602: 64-QAM by index and by table at avx2; one loop per QAM order with select_unpredictable
 docs/decisions-log.md:889	block	docs/blocks/qam_demod.md	Forms tried	D1605 form tried
 docs/decisions-log.md:890	done	tests/suite/tests/qam_restart_m44.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
@@ -1826,10 +1826,10 @@ docs/decisions-log.md:1033	done	crates/sdrk-pipeline/src/kinds.rs	"scramble"
 docs/decisions-log.md:1034	crate	crates/sdrk-core/README.md	Qpsk	
 docs/decisions-log.md:1035	kernel	docs/kernels/qam_soft_bits.md	K-qam_soft_bits-3	
 docs/decisions-log.md:1036	kernel	docs/kernels/qam_soft_bits.md	Generic SIMD instances over the bits per axis for every order	D1504 form tried
-docs/decisions-log.md:1037	kernel	docs/kernels/costas.md	the index form for 256-QAM and 1024-QAM	D1505: the 256-QAM and 1024-QAM decision is the index form on every target
-docs/decisions-log.md:1037	kernel	docs/kernels/equalize.md	256-QAM and 1024-QAM take the index form of `Qam::decide`	D1505: the 256-QAM and 1024-QAM decision is the index form on every target
-docs/decisions-log.md:1037	kernel	docs/kernels/costas.md	The select tree of 256-QAM and 1024-QAM	D1505: the table form (its bound check splits the loop); the select tree of 15 and 31 selects per axis
-docs/decisions-log.md:1037	kernel	docs/kernels/equalize.md	The table form for 256-QAM and 1024-QAM	D1505: the table form, slower everywhere
+docs/decisions-log.md:1037	kernel	docs/kernels/qam_soft_bits.md	the index form for 256-QAM and 1024-QAM	D1505: the 256-QAM and 1024-QAM decision is the index form on every target
+docs/decisions-log.md:1037	kernel	docs/kernels/qam_soft_bits.md	one form on every target (R029)	D1505: the 256-QAM and 1024-QAM decision is the index form on every target
+docs/decisions-log.md:1037	kernel	docs/kernels/qam_soft_bits.md	as the select tree (15 and 31 selects per axis)	D1505: the table form (its bound check splits the loop); the select tree of 15 and 31 selects per axis
+docs/decisions-log.md:1037	kernel	docs/kernels/qam_soft_bits.md	as the table form: its bound check stays a jump	D1505: the table form, slower everywhere
 docs/decisions-log.md:1038	kernel	docs/kernels/qam_soft_bits.md	K-qam_soft_bits-5	
 docs/decisions-log.md:1039	done	tests/golden/sdrk_golden/cases/qam_soft_bits.py	qam256_c32_4096	a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:1040	block	docs/blocks/symbol_map.md	B-symbol_map-4	
@@ -1865,7 +1865,7 @@ docs/decisions-log.md:1062	done	benches/refs/gr-scrambler.c	scrambler_bb
 docs/decisions-log.md:1062	done	tools/xtask/src/bench.rs	proto("bit_scramble_block", Family::GnuRadio)	
 docs/decisions-log.md:1063	done	tools/xtask/src/bench.rs	spec("qam_soft_bits_qpsk", Family::Own)	the entries of the measure step
 docs/decisions-log.md:1063	done	benches/refs/gr-constellation.c	SDRK_GR_MAX_POINTS	
-docs/decisions-log.md:1064	kernel	docs/kernels/costas.md	(`Qam::decide_m44`, written out	D1525: the decision of 16-QAM and 64-QAM by Qam::decide_m44
+docs/decisions-log.md:1064	kernel	docs/kernels/qam_soft_bits.md	written out in one method behind one `match`	D1525: the decision of 16-QAM and 64-QAM by Qam::decide_m44
 docs/decisions-log.md:1064	kernel	docs/kernels/equalize.md	K-equalize-15	D1525: the 16-QAM and 64-QAM loop of equalize with the forms of M44
 docs/decisions-log.md:1065	block	docs/blocks/equalize.md	B-equalize-5	
 docs/decisions-log.md:1065	block	docs/blocks/qam_demod.md	B-qam_demod-37	the config accessors and the derived defaults shared with equalize

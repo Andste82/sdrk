@@ -122,7 +122,7 @@ macro_rules! step {
 /// `v`, unchanged, as a value the compiler cannot look into (an empty `asm!` block in the
 /// vector register, no instruction), for 1024-QAM: a step's output passes through here
 /// before its absolute value is taken, so that it stays `fsub` and `fabs` (see
-/// [`step_and!`] for the fold it prevents). The block stays for 1024-QAM (R036): with
+/// [`step_and!`] for the fold it prevents). The block stays for 1024-QAM (K-qam_soft_bits-4): with
 /// [`step_and!`] in its place the loop took 4.51 against 4.39 cycles per eight symbols on
 /// `cortex-a76` in `llvm-mca` (CI run 49164156615: 9.03 against 8.78 cycles per
 /// symbol, +2.8 %; `cortex-a72` the same), and the `bic` with the sign bit, the mask for

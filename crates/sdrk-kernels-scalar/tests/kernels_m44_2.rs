@@ -1,15 +1,13 @@
-//! Tests of the constellation kernels of `sdrk-core` for every square order (`qpsk`,
-//! `qam16`, `qam64`, `qam256`, `qam1024`): the soft bits of `qam_soft_bits` (one
-//! generic implementation over the bits per axis): their signs at every point, derived from the
-//! mapping, their magnitudes on the grid, the `f32` recursion of the contract bit for bit (for
-//! 16-QAM
-//! and 64-QAM also the written-out form, K-qam_soft_bits-3), the extremes and the length check;
-//! with the
-//! feature `reference` the `Reference` against the `f64` definition and the scalar against
-//! that optimum. The points, the decision at every boundary, `R2` and the rotation map of every
-//! symbol are tested in the unit tests of `kernels::constellation`; the bit identity of 16-QAM
-//! and 64-QAM with their earlier form in the baselines of `sdrk-suite`
-//! (`qam_kernels_baseline_m44_2`). Seed 820 (streams 0 and up).
+//! Tests of the constellation kernels of `sdrk-core` for every square order (`qpsk`, `qam16`,
+//! `qam64`, `qam256`, `qam1024`): the soft bits of `qam_soft_bits` (one generic implementation over
+//! the bits per axis): their signs at every point, derived from the mapping, their magnitudes on
+//! the grid, the `f32` recursion of the contract bit for bit (for 16-QAM and 64-QAM also the
+//! written-out form, K-qam_soft_bits-3), the extremes and the length check; with the feature
+//! `reference` the `Reference` against the `f64` definition and the scalar against that optimum.
+//! The points, the decision at every boundary, `R2` and the rotation map of every symbol are tested
+//! in the unit tests of `kernels::constellation`; the bit identity of 16-QAM and 64-QAM with their
+//! earlier form in the baselines of `sdrk-suite` (`qam_kernels_baseline_m44_2`). Seed 820 (streams
+//! 0 and up).
 
 #![allow(
     clippy::unwrap_used,
@@ -220,9 +218,8 @@ mod against_the_reference {
     }
 
     /// The reference is the `f64` definition rounded once; the scalar stays above the contract
-    /// floor of 140 dB (K-qam_soft_bits-2) and within 9 dB of that optimum (measured 1.5 to 8.5 dB,
-    /// the
-    /// largest for 256-QAM: the steps of the recursion subtract from the rounded `v`).
+    /// floor of 140 dB and within 9 dB of that optimum (measured 1.5 to 8.5 dB, the largest for
+    /// 256-QAM: the steps of the recursion subtract from the rounded `v`).
     #[test]
     fn the_scalar_against_the_reference() {
         for (stream, q) in Qam::ALL.into_iter().enumerate() {

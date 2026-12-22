@@ -1,10 +1,10 @@
-//! Tests of the kernels of `sdrk-core`: `dot_complex` (the order of its contract, the
-//! accuracy against an f64 sum, the extremes) and `equalize` (construction rules, timing, the
-//! length check, a clean QPSK signal through an identity channel, CMA convergence on a two-tap
-//! channel, decision-directed convergence, the phase tracker, the decision feedback, the mode
-//! switch, `reset`, non-finite input, huge inputs, block-size invariance and the thread-safety of
-//! the public types). The
-//! comparison of `Scalar` with `Reference` runs only with the feature `reference`.
+//! Tests of the kernels of `sdrk-core`: `dot_complex` (the order of its contract, the accuracy
+//! against an f64 sum, the extremes) and `equalize` (construction rules, timing, the length check,
+//! a clean QPSK signal through an identity channel, CMA convergence on a two-tap channel,
+//! decision-directed convergence, the phase tracker, the decision feedback, the mode switch,
+//! `reset`, non-finite input, huge inputs, block-size invariance and the thread-safety of the
+//! public types). The comparison of `Scalar` with `Reference` runs only with the feature
+//! `reference`.
 
 #![allow(
     clippy::unwrap_used,
@@ -851,11 +851,10 @@ mod against_the_reference {
         }
     }
 
-    /// The linear path of the scalar (no feedback taps; runs of 64 symbols on split and
-    /// padded copies of the state, K-equalize-17) at every forward length, in chunks that start and
-    /// end
-    /// inside and across the runs, with the switch from CMA to decisions inside a call and
-    /// special values: bit for bit the reference.
+    /// The linear path of the scalar (no feedback taps; runs of 64 symbols on split and padded
+    /// copies of the state, K-equalize-17) at every forward length, in chunks that start and end
+    /// inside and across the runs, with the switch from CMA to decisions inside a call and special
+    /// values: bit for bit the reference.
     #[test]
     fn equalize_linear_path_equals_reference_at_every_length() {
         let mut rng = Rng::new(SEED_EQ + 11);

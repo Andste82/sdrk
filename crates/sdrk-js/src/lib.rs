@@ -1,9 +1,4 @@
-//! SDRk WebAssembly bindings: the pipeline API for JavaScript.
-//!
-//! The bindings only *configure*: they build a pipeline from a JSON description, set
-//! parameters, push and pull data and read results and events. All signal processing stays in
-//! Rust, and data crosses the boundary once per block (`push` copies the typed array into a
-//! buffer that was allocated when the pipeline was built, `readStream` copies out of one).
+#![doc = include_str!("../README.md")]
 //!
 //! The module has two layers. [`engine`] is plain Rust (no JavaScript types) and is tested on
 //! the host; this file converts between JavaScript values and the engine. The JavaScript

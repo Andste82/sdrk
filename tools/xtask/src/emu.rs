@@ -836,7 +836,7 @@ fn install(root: &Path) -> anyhow::Result<()> {
     )?;
     install_esp_rust(root)?;
     println!(
-        "Arm and RISC-V QEMU come from the distribution (see `docs/embedded.md`); nothing to install here."
+        "Arm and RISC-V QEMU come from the distribution (see `docs/testing.md`); nothing to install here."
     );
     Ok(())
 }

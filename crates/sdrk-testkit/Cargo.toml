@@ -1,6 +1,7 @@
 [package]
 name = "sdrk-testkit"
 description = "SDRk testkit: signal generators, meters, channel impairments and the conformance checks of the device interface."
+readme = "README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

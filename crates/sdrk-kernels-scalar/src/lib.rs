@@ -1,8 +1,4 @@
-//! Portable, optimised-scalar implementations of all kernels.
-//!
-//! Layer `kernels-scalar`, heap-free; of the project's crates it needs `sdrk-core` and `sdrk-io`
-//! only. The base below the SIMD paths: `sdrk-kernels-simd` runs it for the remainder loops and
-//! the levels without SIMD, and on targets without SIMD (microcontrollers included) it is the code.
+#![doc = include_str!("../README.md")]
 #![no_std]
 #![forbid(unsafe_code)]
 #![deny(

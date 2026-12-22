@@ -1,23 +1,4 @@
-//! SDRk kernels: per kernel, picks the fastest available backend for the
-//! platform.
-//!
-//! Layer `kernels`, heap-free; depends on `sdrk-core` and the backends.
-//!
-//! The accelerated kernels (`convert`, `convert_out`, `rotate`, `fir`, `fir_decimate`,
-//! `fir_interpolate`, `resample`, `mag_sq`, `quad_demod`, `fm_mod`, `fft`) run on the SIMD
-//! backend (`sdrk-kernels-simd`, feature `simd`, default) on x86-64, AArch64 and wasm32 with
-//! `simd128`, everything else on `Scalar`. The feature `std` selects the SIMD level at run
-//! time; without it the level is fixed by the target features of the build. Building with
-//! `RUSTFLAGS="--cfg sdrk_scalar_only"` forces the scalar everywhere (see
-//! [`SIMD_BACKEND`]).
-//!
-//! ```
-//! use sdrk_kernels::{kernels::basic::Scale, Sdrk, C32};
-//! let mut out = [C32::default()];
-//! Sdrk.scale(&[C32::new(2.0, 4.0)], &mut out, 0.5)?;
-//! assert_eq!(out[0], C32::new(1.0, 2.0));
-//! # Ok::<(), sdrk_kernels::Error>(())
-//! ```
+#![doc = include_str!("../README.md")]
 #![no_std]
 #![forbid(unsafe_code)]
 #![deny(

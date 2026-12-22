@@ -1,15 +1,5 @@
-//! SDRk driver for RTL-SDR dongles: an RTL2832U with an R820T, R820T2 or
-//! R828D tuner, receive only, one channel `rx0` in the native format `cu8`.
+#![doc = include_str!("../README.md")]
 //!
-//! Layer `io-impl` (std, heap allowed); depends on `sdrk-io` only.
-//! The USB driver is `rtl-sdr-rs`, a pure-Rust port of librtlsdr over `nusb`:
-//! no C library and no libusb are needed (D1708, D1709).
-//!
-//! - [`RtlSdr`] is one open dongle. It implements [`sdrk_io::Device`],
-//!   [`sdrk_io::Tuner`], [`sdrk_io::RateControl`] and
-//!   [`sdrk_io::GainControl`]; the bias tee, the frequency correction and
-//!   direct sampling are methods of its own. [`RtlSdr::start_rx`] returns an
-//!   [`RtlRx`], an [`sdrk_io::RxStream`].
 //! - Tuning range from the tuner: 24 to 1766 MHz; from 500 kHz with the
 //!   upconverter of the RTL-SDR Blog V4; 0 to 28.8 MHz with direct sampling.
 //!   Rates 225001 to 300000 and 900001 to 3200000 S/s; the hardware runs at
@@ -24,10 +14,9 @@
 //!   [`UsbDriver`] is the real bus, [`fake::FakeDriver`] a simulated one for
 //!   tests without hardware.
 //!
-//! On Linux the user needs access to the dongle (a udev rule); opening a
-//! dongle detaches the kernel DVB driver `dvb_usb_rtl28xxu` from it and
-//! closing binds it again, as librtlsdr does (blacklisting the module is no longer needed, but keeps
-//! the DVB driver from taking the dongle back after a replug); on Windows the dongle needs the `WinUSB` driver (installed with Zadig).
+//! Opening a dongle detaches the kernel DVB driver `dvb_usb_rtl28xxu` from it and closing
+//! binds it again, as librtlsdr does (blacklisting the module is not needed, but keeps the DVB
+//! driver from taking the dongle back after a replug).
 
 #![forbid(unsafe_code)]
 #![deny(

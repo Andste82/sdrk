@@ -1,9 +1,4 @@
-//! Testkit of SDRk: the tools to test code that uses SDRk, for users and driver authors:
-//! signal generators, meters, the channel impairments and the conformance checks of the
-//! device interface.
-//!
-//! Layer `testkit`; `no_std` by default, the `std` feature adds file I/O and host helpers
-//! (the golden vectors, the impairments).
+#![doc = include_str!("../README.md")]
 //!
 //! The modules are:
 //!
@@ -25,12 +20,6 @@
 //! - [`conformance`]: `check_rx` and `check_tx`, the conformance checks for stream implementations,
 //! - `impair` (feature `std`): the impairments `Awgn`, `FrequencyOffset`, `ClockDrift` and `ChannelChain` (M38) and `Multipath` (M43),
 //! - [`failure`]: `Failure`, the error of a failed check.
-//!
-//! ```
-//! use sdrk_testkit::rng::Pcg32;
-//! let mut rng = Pcg32::new(42, 54);
-//! assert_eq!(rng.next_u32(), 0xa15c_02b7);
-//! ```
 #![no_std]
 #![forbid(unsafe_code)]
 // `Failure` carries a 160-byte detail string by specification, so every

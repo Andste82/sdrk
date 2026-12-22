@@ -77,8 +77,9 @@ jobs:
         run: |
           git diff --name-only "$BASE" "$GITHUB_SHA" > changed.txt
           echo "Changed files:"; cat changed.txt
-          # Markdown files that a test reads (the generated block table).
-          tested_md='^docs/blocks\.md$'
+          # Markdown files that a test reads: the crate READMEs are rustdoc front pages with
+          # doctests, and the README of sdrk-blocks holds the generated block table.
+          tested_md='^crates/[^/]+/README\.md$'
           has() { grep -qE "$1" changed.txt; }
           docs_only=true
           if grep -vE '\.md$' changed.txt | grep -q . || has "$tested_md"; then docs_only=false; fi

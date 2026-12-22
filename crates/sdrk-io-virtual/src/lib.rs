@@ -1,9 +1,4 @@
-//! Virtual devices of SDRk: a receiver and a transmitter that implement the device interface
-//! of `sdrk-io` without hardware, and the `Loopback` channel between a transmitter and a
-//! receiver.
-//!
-//! Layer `io-virtual`, above `sdrk-testkit` (the devices use its encoder, generators, chunk
-//! plans and random numbers); `no_std` by default, the `std` feature adds the `Loopback`.
+#![doc = include_str!("../README.md")]
 //!
 //! The modules are:
 //!

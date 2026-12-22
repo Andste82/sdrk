@@ -1,7 +1,7 @@
 //! Time, events and latency: the public types of the sample-index time base.
 //!
 //! Every stream has its own sample index (`u64`) at its own rate. Events travel with the
-//! indices of the output they are reported on; `docs/timing.md` explains the mapping rule.
+//! indices of the output they are reported on; `docs/architecture.md` explains the mapping rule.
 
 use std::collections::VecDeque;
 
@@ -158,7 +158,7 @@ pub enum ParamTime {
     UnixNs(i64),
 }
 
-/// Latency of an output, see `docs/timing.md`.
+/// Latency of an output, see `docs/architecture.md`.
 ///
 /// ```
 /// use sdrk_pipeline::{BuildOptions, Registry};

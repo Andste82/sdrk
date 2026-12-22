@@ -1,0 +1,59 @@
+# Ideas
+
+Loose and parked ideas, not planned. Work on one starts as a GitHub issue.
+
+- **C and Python bindings** (parked): Only WASM bindings exist. A C API with cbindgen header and PyO3/maturin bindings with zero-copy NumPy; only on concrete demand.
+- **Kernel iq_balance** (`kernel:iq_balance`): No IQ imbalance correction.
+- **Kernel sigma_delta_decimate** (`kernel:sigma_delta_decimate`): No decimator for 1-bit sigma-delta input (SX1255 mode A). Use the 1-bit Bits1 container.
+- **CIC decimator and interpolator** (`kernel:cic`): No CIC filters.
+- **Halfband interpolation by 2** (`kernel:halfband`): Only halfband decimation exists.
+- **CTCSS tone generation** (`block:ctcss_encode`): CTCSS can be removed on receive but not generated for transmit.
+- **Transmit audio processing: compressor, look-ahead limiter, clipper**: No speech compressor, look-ahead limiter or composite clipper for transmit loudness.
+- **FM stereo: soft blending and stereo indicator event** (`block:fm_stereo_demod`): The stereo demodulator has no soft blending at low SNR and no stereo indicator as a pipeline event.
+- **Q15 real FFT and its inverse** (`kernel:fft`): The real FFT exists only in f32.
+- **xcorr_fft CQ15 variant** (`kernel:xcorr_fft`): No fast convolution for parts without an FPU. Block-floating-point CQ15 FFT, stored tap spectrum with its own exponent, one saturating shift to a caller-chosen output scale per block.
+- **code_search follow-ups (CQ15, acquisition block, fine Doppler)** (`kernel:code_search`, parked): Planned after the kernel: a CQ15 variant, the code_acquire block with a false-alarm threshold, bit-sync search, fine Doppler, fractional Doppler steps, single-block mode, coherent integration across dwells. Parked until the kernel exists.
+- **code_track CQ15 variant** (`kernel:code_track`, parked): No CQ15 input variant; it needs an exception to the rule of no Q15 variants for digital receivers. Exact integer lag sums, f32 per-period part; parked until the kernel exists and the exception is decided.
+- **pilot_equalize follow-ups (CQ15, decision feedback)** (`kernel:pilot_equalize`, parked): Planned after the kernel: a CQ15 variant with a per-symbol block exponent, decision-feedback updating and superimposed-pilot estimation. Parked until the kernel exists.
+- **fwht follow-ups (orthonormal scaling, real variant)** (`kernel:fwht`, parked): Planned after the kernel: orthonormal scaling for freq_spread, sequency/dyadic ordering, a real f32/Q15 variant for Reed-Muller soft decoding. Parked until the kernel exists.
+- **DSSS and MC-CDMA composites and code families**: No dsss_mod/dsss_demod or freq_spread/freq_despread blocks, and no Gold, Kasami or Walsh codes or keyed keystream in sdrk-proto.
+- **LPD/LPI detector bank**: No energy, autocorrelation or cyclostationary detectors and no ROC/Gaussianity tests for low-probability-of-detection measurement.
+- **Frequency and time hopping**: No hopping support.
+- **Small linear block codes (block_code, Reed-Muller)** (`kernel:block_code`): No encoder/decoder for small (n, k) block codes such as the TETRA Reed-Muller code. Generator-matrix codes n <= 32, soft ML decoding by correlation or via fwht, hard decoding by syndrome table.
+- **One modulator and demodulator for every linear constellation**: psk_mod/psk_demod and qam_mod/qam_demod are the same method with different extras; QPSK exists twice. Merge them into one pair of composites (constellation bpsk..qam1024, differential, variant, equalizer_taps), hard rename; names chosen by the maintainer.
+- **Offset modulations: 802.15.4 O-QPSK, FBMC/OQAM**: OQPSK uses RRC pulses, 802.15.4 needs half-sine pulses and 32-chip spreading; the variant hint of psk_mod/psk_demod is therefore inexact. FBMC/OQAM and SOQPSK-TG are not available. Add a shape parameter (rrc, half_sine) to pulse_shape/pulse_match, correct the hint, then FBMC/OQAM on lanes.
+- **Cross QAM and APSK constellations**: Cross QAM (32, 128, 512) and APSK (16, 32) need their own mapping, soft bits and decisions. One step each with the DVB roadmap step that needs it; rectangular QAM only needs new values.
+- **Multithreaded runner**: The runner is single-threaded; OFDM and FEC chains need pipeline and data parallelism. Node groups on threads, bit-identical to the single-threaded runner, batched hand-overs, idle sleep.
+- **DVB-T receive**: No DVB-T: pilots, TPS, inner and outer interleavers, RS, energy dispersal, MPEG-TS output.
+- **Advanced FEC: LDPC, turbo, polar** (parked): No FEC beyond the generic building blocks (needed for DVB-T2/S2, TETRA TEDS). Parked: last in the DAB/DVB roadmap.
+- **Constellation and eye diagram frames**: No diagram data as frames for display.
+- **Fractionally spaced and decision-feedback equalizers** (`kernel:equalize`): Only a symbol-spaced linear equalizer exists.
+- **TETRA broadcast channels beyond BSCH**: After the BSCH: AACH, BNCH/SYSINFO with colour-code scrambling, the upper MAC with fragmentation and the LLC/MLE broadcast messages are missing.
+- **TETRA test recording and receiver calibration** (parked): The only recording uses +-2 ADC steps and may not be in the repository; the receiver ppm is not calibrated. A better recording (or its derived bursts) as a regression case, and a calibration against a known frequency.
+- **Pager and voice-data protocols (POCSAG, M17 protocol, DMR framing)**: No POCSAG, M17 digital voice protocol framing or DMR framing.
+- **Packet radio extensions (FX.25, G3RUH 9600 Bd, APRS payload parser)**: AX.25 exists, but no FX.25, no G3RUH 9600 Bd and no APRS payload parsing.
+- **ADS-B CPR positions and error correction** (`block:adsb_parse`): ADS-B messages are parsed without CPR position decoding or error correction.
+- **RDS error correction, RDS2, ODA/TMC** (`block:rds_decode`): RDS decoding has no error correction, no RDS2 and no ODA/TMC.
+- **LoRa (CSS)**: No chirp spread spectrum modulation.
+- **Symmetric RDS transmit blocks** (`block:rds_encode`): Receive has rds_demod and rds_decode, transmit only rds_encode (groups to shaped baseband), against the naming scheme. Split into rds_encode (groups to bits) and rds_mod (bits to subcarrier), hard rename without aliases.
+- **Coherence criterion for wideband events of band_pulse_detect** (`block:band_pulse_detect`): With few hearing lanes two constant-envelope transmissions between lane centres can be taken as one wideband event and one dropped. Add a criterion such as the coherence of the lane signal over a block.
+- **Plans of the composite blocks** (parked): ddc, duc, fm_demod, am_demod, ssb_demod and fm_stereo_demod have no executable specification as compositions of primitive blocks. A plans module with Chain/Fork compositions bit-equal to the blocks; nice to have.
+- **Optimized square-root Nyquist pulse shapes** (`block:psk_mod`, parked): The truncated RRC leaves about -45 dB ISI at span 10. A Kaiser-tuned RRC design mode (about -65 dB) with a shape parameter, gated against liquid-dsp; build when a mode needs it.
+- **biquad with explicit coefficients** (`block:biquad`, parked): The biquad kind takes only RBJ responses, not explicit section coefficients. A coefficient mode with stability check and Q15 range; build when a block needs it.
+- **Real variant of fir_decimate** (`kernel:fir_decimate`): fir_decimate has no real variant; resample_real with L = 1 stands in. A generic kernel merge giving FirDecimateReal.
+- **Composition tools: shared helpers, macro, adder, fractional delay**: No shared kernel helpers (phase accumulator, one-pole, loop filter), no macro generating Chain/Fork, no adder for more than two inputs, no fractional delay alignment; ssb_demod is not built on ddc.
+- **Pipeline extensions: composites, clock domains, text parameters, large packets**: No pipeline representation of composite blocks, no two clock domains in one pipeline, no text parameters, no SigMF annotations for packets, no packets above 256 bytes.
+- **AFC on random data** (`block:afc`): The first-order afc holds 50 Hz only on balanced signals. A second-order loop or a preamble-gated update.
+- **Spectral noise reduction** (`block:noise_reduce`): No spectral noise reduction for audio.
+- **Q15 auto_notch** (`kernel:auto_notch`): auto_notch exists only in f32.
+- **DSB-SC and phasing-method SSB transmit** (`block:ssb_mod`): No DSB with suppressed carrier and no SSB by the phasing method.
+- **Shaped CW keying** (`block:morse_encode`): Morse keying has no shaped edges.
+- **CQ15 stereo preemph_limit** (`kernel:preemph_limit`): The stereo preemph_limit has no CQ15 variant.
+- **CQ15 stereo_encode** (`kernel:stereo_encode`): stereo_encode has no CQ15 variant.
+- **Data-parallel lane blocks**: No blocks that process all lanes at once (lane demodulators, squelch, lane_sum), no CQ15/f32 lanes, no synthesis filter bank.
+- **Repetition in flow descriptions**: Identical sub-chains (e.g. eight channels of pmr446_monitor) must be written out. Parameterised sub-flows or for_each, expanded before validation.
+- **Network splits over the wire format** (parked): Pipelines cannot be split over TCP/WebSocket, and packets cannot cross a split. A wire format version 2 with packet messages.
+- **Metrics and tracing of a running pipeline**: No per-node load or buffer fill over time for applications.
+- **Run on real hardware boards** (parked): The targets run only in emulators; no DWT/mcycle cycle counts or real-time targets. probe-rs / espflash boards; parked while embedded is on hold.
+- **Flow shorthand and flow compilation for MCUs** (parked): Flows exist only as JSON/YAML. A GStreamer-style shorthand compiled to the JSON model; compile a flow to heap-free Rust; optional.
+- **GPU groups** (parked): No GPU execution. An experiment in a separate repository; lowest priority.

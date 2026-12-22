@@ -1,6 +1,7 @@
 [package]
 name = "sdrk-kernels-scalar"
 description = "SDRk scalar kernels: the portable implementation of every kernel (heap-free, microcontrollers included)."
+readme = "README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

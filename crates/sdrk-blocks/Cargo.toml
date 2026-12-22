@@ -1,6 +1,7 @@
 [package]
 name = "sdrk-blocks"
 description = "SDRk blocks: filter design, storage abstraction and self-describing signal-processing blocks (heap-free)."
+readme = "README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

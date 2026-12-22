@@ -1,5 +1,5 @@
 //! The machine-readable descriptions: rules, consistency with the configs and the blocks, and
-//! the generated table of `docs/blocks.md`.
+//! the generated table of the crate's `README.md`.
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
@@ -2049,7 +2049,7 @@ fn a_non_tunable_resampler_rejects_ppm() {
 }
 
 // ---------------------------------------------------------------------------------------------
-// docs/blocks.md
+// The README of the crate
 
 const BEGIN: &str = "<!-- blocks-table:begin -->";
 const END: &str = "<!-- blocks-table:end -->";
@@ -2068,7 +2068,9 @@ fn port_types(ports: &[sdrk_blocks::PortDesc]) -> String {
                 PortType::Raw => "raw".to_string(),
                 PortType::Frame { len_param } => format!("frame({len_param})"),
                 PortType::Packets => "packets".to_string(),
-                PortType::Lanes { elem, .. } => format!("lanes<{}>", elem.name()),
+                // Escaped: the table is part of the rustdoc front page, where `<c32>` would be an
+                // HTML tag.
+                PortType::Lanes { elem, .. } => format!("lanes&lt;{}&gt;", elem.name()),
                 _ => "?".to_string(),
             })
             .collect();
@@ -2162,34 +2164,30 @@ fn table() -> String {
     s
 }
 
-fn blocks_md() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("..")
-        .join("..")
-        .join("docs")
-        .join("blocks.md")
+fn readme() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("README.md")
 }
 
 #[test]
-fn docs_blocks_md_contains_the_generated_table() {
-    let text = std::fs::read_to_string(blocks_md())
+fn readme_contains_the_generated_table() {
+    let text = std::fs::read_to_string(readme())
         .unwrap()
         .replace("\r\n", "\n");
-    let begin = text.find(BEGIN).expect("begin marker in docs/blocks.md") + BEGIN.len();
-    let end = text.find(END).expect("end marker in docs/blocks.md");
+    let begin = text.find(BEGIN).expect("begin marker in README.md") + BEGIN.len();
+    let end = text.find(END).expect("end marker in README.md");
     let committed = text[begin..end].trim_matches('\n');
     let generated = table();
     assert_eq!(
         committed,
         generated.trim_matches('\n'),
-        "docs/blocks.md is out of date; regenerate with \
+        "crates/sdrk-blocks/README.md is out of date; regenerate with \
          `cargo test -p sdrk-blocks --test describe -- --ignored print --nocapture`"
     );
 }
 
-/// Prints the Markdown table of `docs/blocks.md` to stdout.
+/// Prints the Markdown table of the README to stdout.
 #[test]
-#[ignore = "prints the table of docs/blocks.md; run with --ignored print --nocapture"]
+#[ignore = "prints the table of the README; run with --ignored print --nocapture"]
 #[allow(clippy::print_stdout)]
 fn print() {
     println!("{BEGIN}\n\n{}\n{END}", table());

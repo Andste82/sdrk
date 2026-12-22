@@ -1,6 +1,7 @@
 [package]
 name = "sdrk"
 description = "SDRk: software-defined radio kernels, blocks and pipelines for desktops, browsers and microcontrollers (the one dependency for users)."
+readme = "README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

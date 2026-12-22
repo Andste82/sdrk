@@ -158,13 +158,6 @@ fn schema(root: &Path, check: bool) -> anyhow::Result<bool> {
 }
 
 fn check_docs(root: &Path) -> anyhow::Result<bool> {
-    // The kernels without a SIMD path against docs/backends.md (D3624).
-    let backends = std::fs::read_to_string(root.join("docs/backends.md"))
-        .context("cannot read docs/backends.md")?;
-    let lists = print_findings(
-        "docs (not accelerated)",
-        &crate::cycle_gate::check_backends_doc(&backends),
-    );
     // docs/rules.md names no decision: each rule states its whole content.
     let rules = print_findings("docs (rules)", &crate::rules_doc::check(root)?);
     // The parts of the restructure of the documents, report only until its last step: their
@@ -180,7 +173,7 @@ fn check_docs(root: &Path) -> anyhow::Result<bool> {
         cmd,
         root,
     )?;
-    Ok(lists && rules && doc)
+    Ok(rules && doc)
 }
 
 /// `bare-metal`: every heap-free crate without its default features, and the facade with its

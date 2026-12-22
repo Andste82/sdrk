@@ -1,6 +1,7 @@
 [package]
 name = "sdrk-js"
 description = "SDRk WebAssembly bindings: the pipeline API for JavaScript (browsers and Node)."
+readme = "README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

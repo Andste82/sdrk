@@ -2700,15 +2700,15 @@ docs/device.md:85	crate	crates/sdrk-io/README.md	Async streams
 docs/device.md:89	history			dropped by the maintainer: the sdrk-io 1.0 conformance suite; the checks of today are tests
 docs/device.md:98	history			dropped by the maintainer: the SoapySDR gaps; the mapping is the code of the drivers
 docs/device.md:142	crate	crates/sdrk-io/README.md	Drivers	
-docs/embedded.md:1	doc	docs/testing.md	Embedded	moved into testing.md
-docs/embedded.md:5	doc	docs/testing.md	Targets	moved into testing.md
-docs/embedded.md:17	doc	docs/testing.md	Structure	moved into testing.md
-docs/embedded.md:25	doc	docs/testing.md	The protocol	moved into testing.md
-docs/embedded.md:39	doc	docs/testing.md	Memory	moved into testing.md
-docs/embedded.md:45	doc	docs/testing.md	Sizing the arena of a chain	moved into testing.md
-docs/embedded.md:59	doc	docs/testing.md	Memory maps and linker scripts	moved into testing.md
-docs/embedded.md:70	doc	docs/testing.md	ESP32 builds	moved into testing.md
-docs/embedded.md:79	doc	docs/testing.md	`cargo xtask emu`	moved into testing.md
+docs/embedded.md:1	doc	docs/testing.md	works on a caller-provided arena	moved into testing.md
+docs/embedded.md:5	doc	docs/testing.md	are paused while the embedded targets are on hold	moved into testing.md
+docs/embedded.md:17	doc	docs/testing.md	is excluded from the workspace	moved into testing.md
+docs/embedded.md:25	doc	docs/testing.md	The host judges from these lines only	moved into testing.md
+docs/embedded.md:39	doc	docs/testing.md	a quick case in 80 KiB	moved into testing.md
+docs/embedded.md:45	doc	docs/testing.md	The arena of a chain of blocks is the sum	moved into testing.md
+docs/embedded.md:59	doc	docs/testing.md	is copied by `build.rs` into `OUT_DIR`	moved into testing.md
+docs/embedded.md:70	doc	docs/testing.md	is the board variant	moved into testing.md
+docs/embedded.md:79	doc	docs/testing.md	The emulator is stopped once	moved into testing.md
 docs/embedded.md:98	method	docs/method.md	Cortex-M4	the instruction counts are a measure: method.md
 docs/embedded.md:110	issue	#I1	boards	not verified on boards: the embedded issue
 docs/io.md:1	crate	crates/sdrk-io-files/README.md	sdrk-io-files	
@@ -5044,20 +5044,20 @@ docs/tetra-decoder-gaps.md:86	history			the gap analysis of its day; its to-dos 
 docs/tetra-decoder-gaps.md:102	archive	docs/archive/ideas.md	TETRA broadcast channels	the items beyond BSCH are ideas
 docs/tetra-decoder-gaps.md:117	archive	docs/archive/ideas.md	TETRA broadcast channels	the items beyond BSCH are ideas
 docs/tetra-decoder-gaps.md:150	archive	docs/archive/ideas.md	TETRA broadcast channels	the items beyond BSCH are ideas
-docs/timing.md:1	doc	docs/architecture.md	Timing	moved into architecture.md
-docs/timing.md:5	doc	docs/architecture.md	The `Timing` trait	moved into architecture.md
-docs/timing.md:42	doc	docs/architecture.md	Block-size invariance	moved into architecture.md
-docs/timing.md:48	doc	docs/architecture.md	Rate-changing kernels	moved into architecture.md
-docs/timing.md:52	doc	docs/architecture.md	Transmit timing and lead time	moved into architecture.md
-docs/timing.md:58	doc	docs/architecture.md	The NCO phase model	moved into architecture.md
-docs/timing.md:79	doc	docs/architecture.md	Blocks	moved into architecture.md
-docs/timing.md:110	doc	docs/architecture.md	Index domains in the pipeline	moved into architecture.md
-docs/timing.md:122	doc	docs/architecture.md	Nodes with two inputs	moved into architecture.md
-docs/timing.md:126	doc	docs/architecture.md	Gaps	moved into architecture.md
-docs/timing.md:130	doc	docs/architecture.md	Anchors	moved into architecture.md
-docs/timing.md:140	doc	docs/architecture.md	Timed parameters	moved into architecture.md
-docs/timing.md:144	doc	docs/architecture.md	Latency	moved into architecture.md
-docs/timing.md:153	doc	docs/architecture.md	Transmit: lead time, bursts, index	moved into architecture.md
+docs/timing.md:1	doc	docs/architecture.md	counted in samples: the sample index is the only time base	moved into architecture.md
+docs/timing.md:5	doc	docs/architecture.md	Every kernel state and every block implements	moved into architecture.md
+docs/timing.md:42	doc	docs/architecture.md	never of how the input was cut into calls	moved into architecture.md
+docs/timing.md:48	doc	docs/architecture.md	They consume input only as far as the output space allows	moved into architecture.md
+docs/timing.md:52	doc	docs/architecture.md	The transmit chain is the receive chain reversed	moved into architecture.md
+docs/timing.md:58	doc	docs/architecture.md	holds a 32-bit phase accumulator	moved into architecture.md
+docs/timing.md:79	doc	docs/architecture.md	tested against an impulse	moved into architecture.md
+docs/timing.md:110	doc	docs/architecture.md	to the first output sample whose computation includes it	moved into architecture.md
+docs/timing.md:122	doc	docs/architecture.md	reads two streams in lockstep	moved into architecture.md
+docs/timing.md:126	doc	docs/architecture.md	inserts a gap of	moved into architecture.md
+docs/timing.md:130	doc	docs/architecture.md	filters delay the signal	moved into architecture.md
+docs/timing.md:140	doc	docs/architecture.md	maps the target to the input index of the node	moved into architecture.md
+docs/timing.md:144	doc	docs/architecture.md	Together they bound how late a sample can appear	moved into architecture.md
+docs/timing.md:153	doc	docs/architecture.md	The output index continues across bursts and never goes back	moved into architecture.md
 docs/wasm.md:1	crate	crates/sdrk-js/README.md	sdrk-js	
 docs/wasm.md:18	crate	crates/sdrk-js/README.md	Layers of the crate	
 docs/wasm.md:27	crate	crates/sdrk-js/README.md	API	

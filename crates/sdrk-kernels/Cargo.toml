@@ -1,6 +1,7 @@
 [package]
 name = "sdrk-kernels"
 description = "SDRk kernels: picks the fastest available implementation per kernel and platform (heap-free)."
+readme = "README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

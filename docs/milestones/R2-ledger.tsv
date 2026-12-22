@@ -4217,7 +4217,7 @@ docs/milestones/M63-dab-plus.md:78	rule	docs/rules.md	R059 | Memory is provided 
 docs/milestones/M63-dab-plus.md:79	rule	docs/rules.md	R060 | Fixed-capacity containers come from `heapless` when	ground rule R3.3
 docs/milestones/M63-dab-plus.md:80	rule	docs/rules.md	R061 | No function may keep more than 4 KiB on its stack (WASM	ground rule R3.4
 docs/milestones/M63-dab-plus.md:81	rule	docs/rules.md	R062 | Math functions come from `libm` (e.g. `libm::sinf`	ground rule R3.5
-docs/milestones/M63-dab-plus.md:82	rule	docs/rules.md	R063 | Upper layers (`pipeline`, `io`, `bindings`, `examples`	ground rule R3.6
+docs/milestones/M63-dab-plus.md:82	rule	docs/rules.md	R063 | Only the crates for desktop and server hosts	ground rule R3.6
 docs/milestones/M63-dab-plus.md:84	rule	docs/rules.md	Clean interfaces	ground rule R4: a section of rules.md
 docs/milestones/M63-dab-plus.md:86	rule	docs/rules.md	R064 | Each crate exposes a small, documented public API through	ground rule R4.1
 docs/milestones/M63-dab-plus.md:87	rule	docs/rules.md	R065 | Public enums that may grow are `#[non_exhaustive]`.	ground rule R4.2

@@ -1,4 +1,4 @@
-//! Tests of the transmit and fused kernels of `sdrk-core` (M08): `convert_out`,
+//! Tests of the transmit and fused kernels of `sdrk-core`: `convert_out`,
 //! `fir_interpolate`, `fm_mod` and the fused `ddc`, `duc` and `fm_demod`.
 
 #![allow(

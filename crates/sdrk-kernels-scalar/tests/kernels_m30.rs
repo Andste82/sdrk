@@ -1,4 +1,4 @@
-//! Tests of the M30 kernels of `sdrk-core`: `add`, `add_real`, `mul`, `mul_real`, `oscillate`,
+//! Tests of the kernels of `sdrk-core`: `add`, `add_real`, `mul`, `mul_real`, `oscillate`,
 //! `interleave` and `deinterleave` (scalar against reference, corners, length errors,
 //! oscillator contract).
 
@@ -167,7 +167,7 @@ fn q15_corners_follow_the_numeric_conventions() {
 
 #[test]
 fn cq15_mul_equals_the_reference_on_every_corner_combination() {
-    // The scalar sums in `i32` with the imaginary part negated (D292): every combination of
+    // The scalar sums in `i32` with the imaginary part negated (K-mul-3): every combination of
     // ten values at and next to the ends, zero and the rounding ties, in one call per `a`
     // (so the vector loops and the rest of the scalar both see them).
     let edge = [
@@ -199,7 +199,7 @@ fn f32_extremes_propagate_like_ieee() {
     Scalar.mul(&a, &b, &mut f).unwrap();
     Reference.mul(&a, &b, &mut r).unwrap();
     // NaN lanes agree by class, every other lane by bits: the sign and payload of a NaN are not
-    // part of the contract (D295; a constant-folded `inf * 0` gives `+NaN`, the hardware `-NaN`).
+    // part of the contract (a constant-folded `inf * 0` gives `+NaN`, the hardware `-NaN`).
     let lanes = |x: &[C32]| x.iter().flat_map(|v| [v.re, v.im]).collect::<Vec<f32>>();
     for (i, (x, y)) in lanes(&f).into_iter().zip(lanes(&r)).enumerate() {
         if x.is_nan() || y.is_nan() {
@@ -299,10 +299,10 @@ fn interleave_and_deinterleave_copy() {
     interleave_roundtrip::<CQ15, _>(&Reference, &re, &im);
 }
 
-/// The grouped and 32-bit forms of the scalars (D298) at every length up to three groups and
+/// The block forms of the scalars (K-interleave-4) at every length up to three groups and
 /// at every start offset of a buffer, the `CQ15` input also at an odd 2-byte offset (not 4-byte
-/// aligned): the same copies as the reference. The lengths reach past three blocks of the runs
-/// of pairs of `deinterleave` `C32` (D3518, 64 samples each), with one or both outputs.
+/// aligned): the same copies as the reference. The lengths reach past one block of the runs
+/// of `deinterleave` `C32` (two runs of 64 samples), with one or both outputs.
 #[test]
 fn interleave_and_deinterleave_equal_the_reference_at_every_length_and_offset() {
     let mut rng = Rng(123);

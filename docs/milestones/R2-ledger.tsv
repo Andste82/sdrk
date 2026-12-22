@@ -59,14 +59,14 @@ docs/backends.md:29	crate	crates/sdrk-kernels-simd/README.md	means the output eq
 docs/backends.md:29	crate	crates/sdrk-kernels-simd/README.md	never in a bit-exact kernel	the FMA paragraph (line 150): generic
 docs/backends.md:29	superseded	tools/xtask/src/not_accelerated.rs	NOT_ACCELERATED	lines 94 to 116 but 114: the kernels without a SIMD path and their reasons are NOT_ACCELERATED and SIMD_OWED
 docs/backends.md:29	kernel	docs/kernels/convert.md	u * 2^-7 - 255/256	the backend form and the formats of its vector paths; lines 35, 191
-docs/backends.md:29	kernel	docs/kernels/convert_out.md	y = x * 128 + 2^-47	the backend form and the formats of its vector paths; lines 36, 191
+docs/backends.md:29	kernel	docs/kernels/convert_out.md	K-convert_out-9	the backend form and the formats of its vector paths; lines 36, 191
 docs/backends.md:29	kernel	docs/kernels/rotate.md	E = e^{j 2 pi h inc / 2^32}	the backend form; lines 37, 38
-docs/backends.md:29	kernel	docs/kernels/add.md	one float operation per component (no fused operation)	the backend form; line 39
+docs/backends.md:29	kernel	docs/kernels/add.md	K-add-1	the backend form; line 39
 docs/backends.md:29	kernel	docs/kernels/gauss_noise.md	lane-parallel PCG32 and the integer inverse CDF	the backend form; line 40
 docs/backends.md:29	kernel	docs/kernels/scramble.md	s = COS[((k << (12 − b)) + 3072) & 4095]	the backend form; line 41
-docs/backends.md:29	kernel	docs/kernels/mul.md	re = fnma(ai, bi, ar br)	the backend form; lines 42, 43, 44
-docs/backends.md:29	kernel	docs/kernels/interleave.md	groups of eight steps, then single steps	the backend form; line 45; the text is shared with deinterleave: once, in interleave.md
-docs/backends.md:29	kernel	docs/kernels/oscillate.md	k phase + n k inc	the backend form; lines 46, 47
+docs/backends.md:29	kernel	docs/kernels/mul.md	K-mul-4	the backend form; lines 42, 43, 44
+docs/backends.md:29	kernel	docs/kernels/interleave.md	K-interleave-1	the backend form; line 45; the text is shared with deinterleave: once, in interleave.md
+docs/backends.md:29	kernel	docs/kernels/oscillate.md	K-oscillate-4	the backend form; lines 46, 47
 docs/backends.md:29	kernel	docs/kernels/fir.md	every tap is split once per call into `256 hi + lo`	the backend form; lines 48, 49
 docs/backends.md:29	kernel	docs/kernels/fir_decimate.md	only the emitted outputs are computed	the backend form; line 50
 docs/backends.md:29	kernel	docs/kernels/resample.md	The real kernels run the same code with a const number of components per sample	the backend form; lines 51, 52; shared with fir_interpolate (resample with M = 1): once, in resample.md
@@ -79,8 +79,8 @@ docs/backends.md:29	kernel	docs/kernels/mag_sq.md	`C32` adds the squares with `f
 docs/backends.md:29	kernel	docs/kernels/mag.md	the loop of `mag_sq` with a vector `sqrt` on every level	the backend form; lines 61, 62
 docs/backends.md:29	kernel	docs/kernels/window.md	one weight per sample duplicated for both parts by a shuffle	the backend form; lines 63, 64
 docs/backends.md:29	kernel	docs/kernels/power_db.md	K-power_db-4	the backend form; line 65
-docs/backends.md:29	kernel	docs/kernels/dot.md	eight vector accumulators	the backend form; lines 66, 67, 68, 69
-docs/backends.md:29	kernel	docs/kernels/dot_complex.md	the eight partial sums of the contract as vector lanes	the backend form; line 70
+docs/backends.md:29	kernel	docs/kernels/dot.md	K-dot-5	the backend form; lines 66, 67, 68, 69
+docs/backends.md:29	kernel	docs/kernels/dot_complex.md	The eight partial sums are vector lanes	the backend form; line 70
 docs/backends.md:29	kernel	docs/kernels/equalize.md	the decisions as lane compares and selects (no data-dependent branch)	the backend form; line 71
 docs/backends.md:29	kernel	docs/kernels/qam_soft_bits.md	The paths compute the operations of the scalar on whole vectors	the backend form; line 72
 docs/backends.md:29	kernel	docs/kernels/channelize.md	`channelize_with` (history, hop boundaries, parity shift) is compiled at the dispatched level	the backend form; line 73
@@ -95,7 +95,7 @@ docs/backends.md:29	kernel	docs/kernels/deemphasis.md	`y = a y + u` with `a = 1 
 docs/backends.md:29	kernel	docs/kernels/dc_block.md	with `a = r` and `u = x[n] - x[n-1]`	the backend form; lines 88, 89
 docs/backends.md:29	kernel	docs/kernels/fft.md	K-fft-7	the backend form; lines 90, 91, 92
 docs/backends.md:29	kernel	docs/kernels/halfband_decimate.md	A filter of `N = 2 m + 1` taps has its even-index taps on one parity	the halfband form; lines 118, 120, 121, 122
-docs/backends.md:29	kernel	docs/kernels/real_to_complex.md	gathers the even stream with the sign of `(-j)^n`	the halfband form of the even stream; line 123
+docs/backends.md:29	kernel	docs/kernels/real_to_complex.md	K-real_to_complex-4	the halfband form of the even stream; line 123
 docs/backends.md:29	kernel	docs/kernels/fir.md	Consecutive outputs (`fir`, `fir_decimate` by 1) use the transposed form	the dot-product forms of the FIR engine; lines 125, 127, 128, 131, 132, 135, 136, 137
 docs/backends.md:29	kernel	docs/kernels/fir.md	Decimation uses the chunk form	the chunk form of decimation; line 129
 docs/backends.md:29	kernel	docs/kernels/resample.md	each branch is a contiguous filter with the taps `h[p + L i]`	the real and polyphase forms; lines 130, 133; shared with fir_interpolate: once, in resample.md
@@ -104,8 +104,8 @@ docs/backends.md:29	kernel	docs/kernels/fft.md	K-fft-22	the forms of the C32 and
 docs/backends.md:29	kernel	docs/kernels/biquad.md	Two consecutive sections run in the lanes of one vector, the second one sample behind the first	the wavefront path of all four types; line 114
 docs/backends.md:152	crate	crates/sdrk-kernels-simd/README.md	Helpers called from a level path must be `#[inline(always)]` functions or local macros	the generic part (lines 154, 171); forms of one level only in its SIMD path (rule 31); one row per kernel for its paths
 docs/backends.md:152	crate	crates/sdrk-kernels-simd/README.md	the vector helpers of the exact `±1`/`±j` operations	the shared helpers of `sign.rs` (line 168)
-docs/backends.md:152	kernel	docs/kernels/convert.md	the `unsafe` of `convert` is limited to the AVX-512 masked loads	its level paths and their unsafe; line 156
-docs/backends.md:152	kernel	docs/kernels/convert_out.md	that of `convert_out` to the AVX-512 masked load and store	its level paths and their unsafe; line 156
+docs/backends.md:152	kernel	docs/kernels/convert.md	limited to the AVX-512 masked loads and stores and the NEON `st1` of four registers	its level paths and their unsafe; line 156
+docs/backends.md:152	kernel	docs/kernels/convert_out.md	The `unsafe` is limited to the AVX-512 masked load and store	its level paths and their unsafe; line 156
 docs/backends.md:152	kernel	docs/kernels/rotate.md	x86::mix::InLane	its level paths; lines 157, 161
 docs/backends.md:152	kernel	docs/kernels/quad_demod.md	discriminate_avx2	its level paths; line 158
 docs/backends.md:152	kernel	docs/kernels/agc.md	through an empty `asm!` block on AArch64	its level paths, the black_box and asm! limits of the recursion; line 159
@@ -114,10 +114,10 @@ docs/backends.md:152	kernel	docs/kernels/mag_sq.md	K-mag_sq-5	its level paths; l
 docs/backends.md:152	kernel	docs/kernels/fm_mod.md	`modulate.rs` (`fm_mod`, the NCO lookups	its level paths; line 161
 docs/backends.md:152	kernel	docs/kernels/am_mod.md	`CQ15` paths for SSE2, SSE4.2, AVX2 (also at AVX-512)	its level paths; line 162
 docs/backends.md:152	kernel	docs/kernels/dot.md	`dot_real` runs the AVX2 path there	its level paths; line 163
-docs/backends.md:152	kernel	docs/kernels/scale.md	paths for SSE4.2, AVX2, AVX-512, NEON and SIMD128 (`tests/scale.rs`)	its level paths; line 163
+docs/backends.md:152	kernel	docs/kernels/scale.md	K-scale-1	its level paths; line 163
 docs/backends.md:152	kernel	docs/kernels/channelize.md	AVX2 and AVX-512 one path with four taps in both halves of a 256-bit vector	its level paths; line 164
 docs/backends.md:152	kernel	docs/kernels/xcorr_fft.md	the spectral product on whole vectors (the `Split` of `rotate`	its level paths; line 165
-docs/backends.md:152	kernel	docs/kernels/dot_complex.md	`dot_complex` with one path for AVX2	its level path; line 166
+docs/backends.md:152	kernel	docs/kernels/dot_complex.md	AVX2 one path, also run at AVX-512	its level path; line 166
 docs/backends.md:152	kernel	docs/kernels/equalize.md	Every SIMD level runs a loop of its own	its generic code on every level; line 166
 docs/backends.md:152	kernel	docs/kernels/qam_soft_bits.md	1024-QAM keeps an empty `asm!` block `kept` there instead	its level paths and the asm! block of 1024-QAM; line 167
 docs/backends.md:152	kernel	docs/kernels/scramble.md	the static phasor tables of `b ≥ 3`	its level paths and the static phasor tables; line 168
@@ -749,7 +749,7 @@ docs/decisions-log.md:58	kernel	docs/kernels/fft.md	K-fft-5
 docs/decisions-log.md:59	kernel	docs/kernels/convert_out.md	K-convert_out-1	
 docs/decisions-log.md:60	kernel	docs/kernels/convert_out.md	K-convert_out-2	
 docs/decisions-log.md:61	kernel	docs/kernels/convert_out.md	K-convert_out-3	
-docs/decisions-log.md:62	kernel	docs/kernels/convert_out.md	K-convert_out-4	
+docs/decisions-log.md:62	kernel	docs/kernels/convert_out.md	Contract	
 docs/decisions-log.md:63	kernel	docs/kernels/fm_mod.md	K-fm_mod-1	
 docs/decisions-log.md:64	kernel	docs/kernels/fm_mod.md	K-fm_mod-2	
 docs/decisions-log.md:65	kernel	docs/kernels/fm_mod.md	K-fm_mod-3	
@@ -832,11 +832,11 @@ docs/decisions-log.md:137	crate	crates/sdrk-io-virtual/README.md	tx_time_ns
 docs/decisions-log.md:138	crate	crates/sdrk-io-virtual/README.md	f = d - floor(d)	
 docs/decisions-log.md:139	crate	crates/sdrk-kernels-simd/README.md	fearless_simd::dispatch!	
 docs/decisions-log.md:140	crate	crates/sdrk-kernels-simd/README.md	sdrk_core::Fallback	
-docs/decisions-log.md:141	kernel	docs/kernels/rotate.md	K-rotate-3	
+docs/decisions-log.md:141	kernel	docs/kernels/rotate.md	K-rotate-4	
 docs/decisions-log.md:142	kernel	docs/kernels/fir.md	K-fir-2	
 docs/decisions-log.md:143	kernel	docs/kernels/quad_demod.md	K-quad_demod-2	
 docs/decisions-log.md:144	kernel	docs/kernels/fm_mod.md	K-fm_mod-4	
-docs/decisions-log.md:145	kernel	docs/kernels/convert_out.md	K-convert_out-5	
+docs/decisions-log.md:145	kernel	docs/kernels/convert_out.md	Forms tried	
 docs/decisions-log.md:146	done	tools/xtask/src/mca.rs	callgrind	
 docs/decisions-log.md:147	method	docs/method.md	K = 16	
 docs/decisions-log.md:148	superseded	docs/method.md	**VOLK** is pinned per level by a `volk_config` that xtask writes	the VOLK levels as they are now; aarch64 and wasm32 have their own opponents
@@ -848,7 +848,7 @@ docs/decisions-log.md:153	crate	crates/sdrk-js/README.md	--no-typescript
 docs/decisions-log.md:154	crate	crates/sdrk-kernels-simd/README.md	relaxed-simd	
 docs/decisions-log.md:155	history			npm publishing is dropped (R2 Issues); the name check is a record
 docs/decisions-log.md:156	crate	crates/sdrk-kernels-simd/README.md	sdrk-backend-simd	
-docs/decisions-log.md:157	kernel	docs/kernels/convert_out.md	K-convert_out-6	
+docs/decisions-log.md:157	kernel	docs/kernels/convert_out.md	K-convert_out-4	
 docs/decisions-log.md:158	kernel	docs/kernels/mag_sq.md	K-mag_sq-1	
 docs/decisions-log.md:159	kernel	docs/kernels/fft.md	K-fft-6	
 docs/decisions-log.md:160	kernel	docs/kernels/fft.md	K-fft-7	
@@ -858,7 +858,7 @@ docs/decisions-log.md:163	method	docs/method.md	from pinned release tarballs (ea
 docs/decisions-log.md:164	done	tools/xtask/src/bench.rs	fft("rfft_1024", Family::RealFft	the opponent of rfft_1024 per level (LevelPlan::rfft)
 docs/decisions-log.md:164	kernel	docs/kernels/fft.md	K-fft-8	rfft post-processing: 4 bins and their mirrors per vector at sse2, sse4.2, neon and simd128 (w_{N/2-k} = -conj(w_k)); avx2 and avx512 keep the scalar loop, which the compiler vectorises; on x86 the input is copied in the packing loop, not by memcpy
 docs/decisions-log.md:164	kernel	docs/kernels/fft.md	the 4-lane form at `avx512`	rfft post-processing: the 4-lane form at avx512 (cost more than the compiled 16-lane loop); memcpy of the input (rep movsb, counted per byte)
-docs/decisions-log.md:165	kernel	docs/kernels/convert_out.md	Forms tried	form tried
+docs/decisions-log.md:165	kernel	docs/kernels/convert_out.md	K-convert_out-4	form tried
 docs/decisions-log.md:166	superseded	docs/decisions-log.md:1171		convert_cs8 and convert_cu8 at sse2 are judged against KFR (D2785); rotate and quad_demod at sse2 by the opponents of rule 6
 docs/decisions-log.md:167	superseded	docs/rules.md	**Accuracy is always judged, independent of level and machine.**	D9, the accuracy rule, in cycles
 docs/decisions-log.md:167	superseded	docs/decisions-log.md:1458		D13, the feature nco-tables, amended by D4000
@@ -870,7 +870,7 @@ docs/decisions-log.md:172	doc	docs/testing.md	xtask emu --install
 docs/decisions-log.md:173	done	tools/xtask/src/emu.rs	SDRK_QEMU_ARM	
 docs/decisions-log.md:174	done	tools/xtask/src/emu.rs	softmmu	
 docs/decisions-log.md:175	doc	docs/testing.md	implementation: fallback	
-docs/decisions-log.md:176	kernel	docs/kernels/convert_out.md	K-convert_out-7	
+docs/decisions-log.md:176	kernel	docs/kernels/convert_out.md	K-convert_out-6	
 docs/decisions-log.md:177	doc	docs/testing.md	SYS_GET_CMDLINE	
 docs/decisions-log.md:178	issue	#I1	PIE	open work
 docs/decisions-log.md:179	crate	crates/sdrk-pipeline/README.md	nfm_receiver	
@@ -964,7 +964,7 @@ docs/decisions-log.md:258	kernel	docs/kernels/resample.md	K-resample-3	resample_
 docs/decisions-log.md:258	kernel	docs/kernels/resample.md	At AVX-512 the real chunk form runs on 8-lane vectors	fir_interpolate_real f32/Q15 SIMD by the complex polyphase code with a const C; the real chunk form on 8-lane vectors at AVX-512
 docs/decisions-log.md:259	kernel	docs/kernels/rotate.md	K-rotate-5	
 docs/decisions-log.md:260	kernel	docs/kernels/fm_mod.md	K-fm_mod-5	
-docs/decisions-log.md:261	kernel	docs/kernels/dot.md	K-dot-2	
+docs/decisions-log.md:261	kernel	docs/kernels/dot.md	K-dot-5	
 docs/decisions-log.md:262	method	docs/method.md	Every opponent is compiled once per level with the instruction set of the level	
 docs/decisions-log.md:263	method	docs/method.md	The control-flow graph is rebuilt from the counts	
 docs/decisions-log.md:264	kernel	docs/kernels/dc_block.md	K-dc_block-3	D53: the f32/C32 SIMD dc_block and dc_block_real are tolerance kernels with an f64 block scan; Q15/CQ15 and the scalar bit-exact
@@ -974,15 +974,15 @@ docs/decisions-log.md:265	kernel	docs/kernels/fft.md	a separate permuted type fo
 docs/decisions-log.md:266	done	tools/xtask/src/bench.rs	fft("fft_64_scalar", Family::FftScalarVsCmsis	the FFT scalars against CMSIS-DSP; CQ15 against arm_cfft_q15 (a lower accuracy class), KissFFT as information
 docs/decisions-log.md:266	kernel	docs/kernels/fft.md	K-fft-10	the scalar FFT forms: C32 pairs of radix-2 stages per pass on groups of four samples in locals; CQ15 fixed scaling pairs only the first two stages; clamp counting only in tests; block float shift from a separate i16 max/min pass; one 64-bit rounding shift per output on 64-bit targets, the 32-bit form on 32-bit targets; bit reversal with one trailing-zero count on x86 and wasm32 (checked against the code in step 6)
 docs/decisions-log.md:266	kernel	docs/kernels/fft.md	pairs for every stage (spills on x86-64)	scalar CQ15: pairs for every fixed-scaling stage (spills on x86-64); the block-float max fused into the stage
-docs/decisions-log.md:267	kernel	docs/kernels/convert_out.md	K-convert_out-9	
+docs/decisions-log.md:267	kernel	docs/kernels/convert_out.md	K-convert_out-7	
 docs/decisions-log.md:268	done	tools/xtask/src/bench.rs	spec("dot_scalar", Family::ScalarVsCmsis)	dot, dot_real, scale scalars against CMSIS-DSP (arm_dot_prod twice on planar re/im)
-docs/decisions-log.md:268	kernel	docs/kernels/dot.md	K-dot-3	the SIMD dot C32 reduces with PairSum (same bits)
+docs/decisions-log.md:268	kernel	docs/kernels/dot.md	K-dot-5	the SIMD dot C32 reduces with PairSum (same bits)
 docs/decisions-log.md:268	kernel	docs/kernels/dot.md	Forms tried	scalar: the byte split for dot CQ15; the product vector of dot_real at sse2 and sse4.2
 docs/decisions-log.md:268	kernel	docs/kernels/scale.md	Forms tried	scalar: the word form of scale CQ15 at avx512
 docs/decisions-log.md:269	done	tools/xtask/src/bench.rs	spec("rotate_scalar", Family::ScalarVsGnuRadio)	rotate and fm_mod scalars against GNU Radio rotator and frequency_modulator_fc
 docs/decisions-log.md:269	done	tools/xtask/src/bench.rs	spec("fm_mod_cq15_scalar", Family::ScalarVsCmsis)	the CQ15 scalars against the CMSIS-DSP composition
 docs/decisions-log.md:269	kernel	docs/kernels/fm_mod.md	K-fm_mod-6	scalar: the phase steps of a run branch-free with an in-range flag; Q15 interpolation in i32 (bit-exact)
-docs/decisions-log.md:269	kernel	docs/kernels/rotate.md	K-rotate-6	SIMD C32: the chain vectors are (A W^k) E^r with E^2, E^3 rounded once from f64, except on AArch64 (slower on Cortex-A76)
+docs/decisions-log.md:269	kernel	docs/kernels/rotate.md	K-rotate-4	SIMD C32: the chain vectors are (A W^k) E^r with E^2, E^3 rounded once from f64, except on AArch64 (slower on Cortex-A76)
 docs/decisions-log.md:269	kernel	docs/kernels/rotate.md	Forms tried	scalar CQ15: a branch-free clamp at sse2
 docs/decisions-log.md:270	kernel	docs/kernels/fir.md	K-fir-4	
 docs/decisions-log.md:271	done	tools/xtask/src/bench.rs	spec("mag_sq_scalar", Family::ScalarVsCmsis)	the eight spectrum scalars against CMSIS-DSP
@@ -1105,12 +1105,12 @@ docs/decisions-log.md:364	block	docs/blocks/deemphasis.md	B-deemphasis-1
 docs/decisions-log.md:365	crate	crates/sdrk-blocks/README.md	decimate	
 docs/decisions-log.md:366	crate	crates/sdrk-blocks/README.md	fm_receiver	
 docs/decisions-log.md:367	done	tools/xtask/src/names.rs	RealBlock	
-docs/decisions-log.md:368	kernel	docs/kernels/oscillate.md	K-oscillate-1	
-docs/decisions-log.md:369	kernel	docs/kernels/oscillate.md	K-oscillate-2	
-docs/decisions-log.md:370	kernel	docs/kernels/oscillate.md	K-oscillate-3	
-docs/decisions-log.md:371	kernel	docs/kernels/add.md	K-add-1	D254: the Reference of add computes in f32 in the order of the contract
+docs/decisions-log.md:368	kernel	docs/kernels/oscillate.md	Contract	
+docs/decisions-log.md:369	kernel	docs/kernels/oscillate.md	K-oscillate-1	
+docs/decisions-log.md:370	kernel	docs/kernels/oscillate.md	Contract	
+docs/decisions-log.md:371	kernel	docs/kernels/add.md	the `Reference` computes in `f32` in the written order	D254: the Reference of add computes in f32 in the order of the contract
 docs/decisions-log.md:371	kernel	docs/kernels/mul.md	K-mul-1	D254: the Reference of mul computes in f32 in the order of the contract (products rounded, then the sum)
-docs/decisions-log.md:372	kernel	docs/kernels/mul.md	K-mul-2	
+docs/decisions-log.md:372	kernel	docs/kernels/mul.md	K-mul-3	
 docs/decisions-log.md:373	done	tests/golden/sdrk_golden/cases/basic_math.py		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:374	block	docs/blocks/nco.md	B-nco-1	
 docs/decisions-log.md:375	block	docs/blocks/nco.md	B-nco-2	
@@ -1119,26 +1119,26 @@ docs/decisions-log.md:377	crate	crates/sdrk-blocks/README.md	process
 docs/decisions-log.md:378	done	tools/xtask/src/bench.rs	spec("add", Family::Volk)	the references of the M30 kernels
 docs/decisions-log.md:378	done	tools/xtask/src/bench.rs	spec("oscillate", Family::Own)	
 docs/decisions-log.md:378	superseded	benches/limits.json	does other work: it truncates the products to a Q3.13 result	why no SIMD library opponent for mul CQ15
-docs/decisions-log.md:379	kernel	docs/kernels/interleave.md	K-interleave-1	
-docs/decisions-log.md:380	kernel	docs/kernels/interleave.md	K-interleave-2	
-docs/decisions-log.md:380	kernel	docs/kernels/deinterleave.md	K-deinterleave-1	D282: the level paths do the whole call (groups of eight steps, single steps, an overlapping last step)
-docs/decisions-log.md:381	kernel	docs/kernels/interleave.md	K-interleave-3	
-docs/decisions-log.md:381	kernel	docs/kernels/deinterleave.md	K-deinterleave-2	D283: AVX-512 paths with one two-source permutation per output vector
-docs/decisions-log.md:382	kernel	docs/kernels/deinterleave.md	K-deinterleave-3	
-docs/decisions-log.md:383	kernel	docs/kernels/interleave.md	K-interleave-4	
-docs/decisions-log.md:383	kernel	docs/kernels/deinterleave.md	K-deinterleave-4	D285: simd128 paths, the zips and unzips of the token
+docs/decisions-log.md:379	kernel	docs/kernels/interleave.md	K-interleave-2	
+docs/decisions-log.md:380	kernel	docs/kernels/interleave.md	K-interleave-1	
+docs/decisions-log.md:380	kernel	docs/kernels/deinterleave.md	the whole-call form	D282: the level paths do the whole call (groups of eight steps, single steps, an overlapping last step)
+docs/decisions-log.md:381	kernel	docs/kernels/interleave.md	K-interleave-2	
+docs/decisions-log.md:381	kernel	docs/kernels/deinterleave.md	K-deinterleave-1	D283: AVX-512 paths with one two-source permutation per output vector
+docs/decisions-log.md:382	kernel	docs/kernels/deinterleave.md	K-deinterleave-1	
+docs/decisions-log.md:383	kernel	docs/kernels/interleave.md	K-interleave-2	
+docs/decisions-log.md:383	kernel	docs/kernels/deinterleave.md	K-deinterleave-1	D285: simd128 paths, the zips and unzips of the token
 docs/decisions-log.md:384	done	benches/refs/volk-nofma.c	volk_32fc_x2_multiply_32fc_u_avx	the protokernel without FMA, information since D326
-docs/decisions-log.md:385	kernel	docs/kernels/mul.md	K-mul-3	
+docs/decisions-log.md:385	kernel	docs/kernels/mul.md	K-mul-5	
 docs/decisions-log.md:386	kernel	docs/kernels/oscillate.md	K-oscillate-4	
-docs/decisions-log.md:387	kernel	docs/kernels/mul.md	K-mul-4	
+docs/decisions-log.md:387	kernel	docs/kernels/mul.md	K-mul-3	
 docs/decisions-log.md:388	done	tools/xtask/src/bench.rs	spec("mul_cq15_scalar", Family::ScalarVsCmsis)	
 docs/decisions-log.md:388	code	tools/xtask/src/bench.rs:871	CMSIS-DSP with `-fno-tree-vectorize`	the opponents tried for mul_cq15_scalar and why the CMSIS-DSP gate stays
 docs/decisions-log.md:389	kernel	docs/kernels/mul.md	K-mul-5	
 docs/decisions-log.md:390	method	docs/method.md	f32_extremes_propagate_like_ieee	
 docs/decisions-log.md:391	done	benches/refs/volk-generic.c	volk_32f_x2_interleave_32fc_generic	the interleave/deinterleave scalars against VOLK generic; the int16 loop for CQ15
 docs/decisions-log.md:391	done	tools/xtask/src/bench.rs	spec("interleave_cq15_scalar", Family::ScalarVsVolkGeneric)	
-docs/decisions-log.md:392	kernel	docs/kernels/interleave.md	K-interleave-5	
-docs/decisions-log.md:392	kernel	docs/kernels/deinterleave.md	K-deinterleave-5	D298: the scalar copies (one pass for both outputs; groups below AVX2) - checked against the code
+docs/decisions-log.md:392	kernel	docs/kernels/interleave.md	K-interleave-4	
+docs/decisions-log.md:392	kernel	docs/kernels/deinterleave.md	Forms tried	D298: the scalar copies (one pass for both outputs; groups below AVX2) - checked against the code
 docs/decisions-log.md:393	kernel	docs/kernels/oscillate.md	K-oscillate-5	
 docs/decisions-log.md:394	crate	crates/sdrk-blocks/README.md	DriftController	
 docs/decisions-log.md:395	done	crates/sdrk-blocks/src/drift.rs	DriftConfig	
@@ -1150,19 +1150,19 @@ docs/decisions-log.md:400	done	crates/sdrk-pipeline/tests/drift.rs	keeps_the_que
 docs/decisions-log.md:401	history			an alternative deliberately not built (a push hook in PipelineDrift, a pending-input estimate): no code holds it; the calling contract of PipelineDrift is the code
 docs/decisions-log.md:402	done	crates/sdrk-pipeline/tests/drift.rs	max_ppm	
 docs/decisions-log.md:403	kernel	docs/kernels/quad_demod.md	K-quad_demod-3	
-docs/decisions-log.md:404	kernel	docs/kernels/oscillate.md	K-oscillate-6	
+docs/decisions-log.md:404	superseded	docs/decisions-log.md:1201		the Taylor step replaced the linear interpolation, whose accuracy this accepted
 docs/decisions-log.md:405	superseded	docs/rules.md:43		stated by the rule
 docs/decisions-log.md:406	kernel	docs/kernels/add.md	K-add-2	D322: the element-wise sums run the whole call in the dispatched function; NEON zip_neon
-docs/decisions-log.md:406	kernel	docs/kernels/mul.md	K-mul-6	D322: mul_real f32 runs the whole call in the dispatched function; the entries #[inline]
-docs/decisions-log.md:407	kernel	docs/kernels/interleave.md	K-interleave-6	
-docs/decisions-log.md:407	kernel	docs/kernels/deinterleave.md	K-deinterleave-6	D323: SSE2/SSE4.2 level paths
-docs/decisions-log.md:408	kernel	docs/kernels/interleave.md	K-interleave-7	
-docs/decisions-log.md:409	kernel	docs/kernels/mul.md	K-mul-7	
+docs/decisions-log.md:406	kernel	docs/kernels/mul.md	K-mul-8	D322: mul_real f32 runs the whole call in the dispatched function; the entries #[inline]
+docs/decisions-log.md:407	kernel	docs/kernels/interleave.md	K-interleave-2	
+docs/decisions-log.md:407	kernel	docs/kernels/deinterleave.md	K-deinterleave-1	D323: SSE2/SSE4.2 level paths
+docs/decisions-log.md:408	kernel	docs/kernels/interleave.md	K-interleave-2	
+docs/decisions-log.md:409	kernel	docs/kernels/mul.md	K-mul-4	
 docs/decisions-log.md:410	done	tools/xtask/src/bench.rs	spec("interleave_cq15_scalar", Family::ScalarVsVolkGeneric)	the gate confirmed by the maintainer
-docs/decisions-log.md:411	kernel	docs/kernels/mul.md	K-mul-8	
-docs/decisions-log.md:412	kernel	docs/kernels/convert.md	K-convert-6	
+docs/decisions-log.md:411	kernel	docs/kernels/mul.md	K-mul-7	
+docs/decisions-log.md:412	kernel	docs/kernels/convert.md	K-convert-7	
 docs/decisions-log.md:413	kernel	docs/kernels/mag_sq.md	K-mag_sq-3	
-docs/decisions-log.md:414	kernel	docs/kernels/convert.md	K-convert-7	
+docs/decisions-log.md:414	kernel	docs/kernels/convert.md	K-convert-8	
 docs/decisions-log.md:415	kernel	docs/kernels/fir.md	K-fir-5	
 docs/decisions-log.md:416	crate	crates/sdrk-blocks/README.md	Chain	
 docs/decisions-log.md:417	crate	crates/sdrk-blocks/README.md	Chain::storage_bytes(chunk)	
@@ -1519,7 +1519,7 @@ docs/decisions-log.md:747	kernel	docs/kernels/channelize.md	K-channelize-8
 docs/decisions-log.md:748	block	docs/blocks/channel_select.md	B-channel_select-4	
 docs/decisions-log.md:749	block	docs/blocks/channel_select.md	B-channel_select-5	
 docs/decisions-log.md:750	method	docs/method.md	a one-time comparison of every instruction form in the simulated loops	
-docs/decisions-log.md:751	kernel	docs/kernels/convert_out.md	K-convert_out-10	
+docs/decisions-log.md:751	kernel	docs/kernels/convert_out.md	K-convert_out-5	
 docs/decisions-log.md:752	crate	crates/sdrk-proto/README.md	crc16_x25	
 docs/decisions-log.md:753	done	tools/xtask/src/mca.rs	parse_callgrind	
 docs/decisions-log.md:754	done	crates/sdrk-proto/src/pulses.rs	MAX_PAIRS	
@@ -2004,23 +2004,23 @@ docs/decisions-log.md:1179	done	benches/refs/volk-generic.c	atan2	quad_demod_sca
 docs/decisions-log.md:1180	done	tools/xtask/src/bench.rs	spec("stereo_matrix_cq15", Family::Q15Own)	
 docs/decisions-log.md:1180	superseded	benches/limits.json	saturates the exact `s +- 2 d` once, so it gives other bits	KFR satadd is information
 docs/decisions-log.md:1181	superseded	benches/limits.json	the opponent of `mul_cq15_scalar`, CMSIS-DSP's `arm_cmplx_mult_cmplx_q15`, does other work	the waiver texts name the reasons
-docs/decisions-log.md:1182	kernel	docs/kernels/convert_out.md	K-convert_out-11	
-docs/decisions-log.md:1183	kernel	docs/kernels/convert_out.md	Forms tried	D2823 form tried
+docs/decisions-log.md:1182	kernel	docs/kernels/convert_out.md	K-convert_out-9	
+docs/decisions-log.md:1183	kernel	docs/kernels/convert_out.md	recognised by one comparison each before the field-by-field test	D2823 form tried
 docs/decisions-log.md:1183	kernel	docs/kernels/mul.md	Forms tried	D2823: mul at avx512, the ymm form of avx2 against the split zmm form, measured and not changed
 docs/decisions-log.md:1184	kernel	docs/kernels/fir_decimate.md	K-fir_decimate-5	
 docs/decisions-log.md:1185	kernel	docs/kernels/stereo_pll.md	K-stereo_pll-6	
 docs/decisions-log.md:1186	crate	crates/sdrk-kernels-simd/README.md	sdrk-backend-simd	
 docs/decisions-log.md:1187	method	docs/method.md	the judged opponent is the stronger of KFR's wasm32 build	
 docs/decisions-log.md:1188	superseded	docs/rules.md:57		stated by the rule
-docs/decisions-log.md:1189	kernel	docs/kernels/mul.md	K-mul-9	
+docs/decisions-log.md:1189	kernel	docs/kernels/mul.md	K-mul-1	
 docs/decisions-log.md:1190	method	docs/method.md	VOLK's `generic` C compiled with `-O3 -msimd128`; the other is information	
 docs/decisions-log.md:1191	done	benches/kernels/src/am_family.rs	arm_clip_f32	am_mod_scalar against the CMSIS-DSP composition of the same work, liquid ampmodem as information
 docs/decisions-log.md:1191	kernel	docs/kernels/am_mod.md	Forms tried	scalar: the fmaxnm form of IO1-3 (2.78 against 2.89 on cortex-a72, 1.53 against 1.52 on cortex-a76), not taken
 docs/decisions-log.md:1192	kernel	docs/kernels/am_mod.md	K-am_mod-5	
 docs/decisions-log.md:1193	kernel	docs/kernels/mag.md	at `avx512` and `neon` the correctly rounded vector square root is the bound	D2973: mag at avx512 and neon keeps its code: the vector square root is the bound
-docs/decisions-log.md:1193	kernel	docs/kernels/mul.md	K-mul-10	D2973: mul at sse2 keeps its code: the shuffles of the interleaved format on port 5 are the bound; the SSE2 form of the SSE4.2 path is slower
+docs/decisions-log.md:1193	kernel	docs/kernels/mul.md	K-mul-6	D2973: mul at sse2 keeps its code: the shuffles of the interleaved format on port 5 are the bound; the SSE2 form of the SSE4.2 path is slower
 docs/decisions-log.md:1193	kernel	docs/kernels/equalize.md	The time is the chain from symbol to symbol that the bit-exact float32 model fixes	D2973: the scalar equalize keeps its code: the chain from symbol to symbol fixed by the bit-exact float32 model is the bound
-docs/decisions-log.md:1194	kernel	docs/kernels/mul.md	K-mul-11	
+docs/decisions-log.md:1194	kernel	docs/kernels/mul.md	K-mul-1	
 docs/decisions-log.md:1195	done	tools/xtask/src/gap_report.rs	comparison_kind	
 docs/decisions-log.md:1196	superseded	docs/rules.md:59		stated by the rule
 docs/decisions-log.md:1197	method	docs/method.md	With several opponents the faster one judges, however much less work it does	
@@ -2028,22 +2028,22 @@ docs/decisions-log.md:1198	kernel	docs/kernels/deemphasis.md	K-deemphasis-3	D300
 docs/decisions-log.md:1198	kernel	docs/kernels/fir_decimate.md	K-fir_decimate-6	D3002: the scalar keeps the ascending summation in one f32 accumulator; the gap to CMSIS-DSP accepted
 docs/decisions-log.md:1199	kernel	docs/kernels/am_mod.md	K-am_mod-6	D3003: am_mod on x86 the compiled scalar loop, accepted
 docs/decisions-log.md:1199	kernel	docs/kernels/mag.md	K-mag-6	D3003: mag at avx512 and neon, the vector square root is the bound, accepted
-docs/decisions-log.md:1199	kernel	docs/kernels/mul.md	K-mul-12	D3003: mul at sse2, the shuffles of the interleaved format, accepted
-docs/decisions-log.md:1200	kernel	docs/kernels/mul.md	K-mul-13	
-docs/decisions-log.md:1201	kernel	docs/kernels/oscillate.md	K-oscillate-7	D3006: the C32 oscillator takes the second-order Taylor step from the table point below the phase (nco_f32); the SIMD paths read NCO_F32 (checked against the code: the tables are always on since R1)
-docs/decisions-log.md:1201	kernel	docs/kernels/rotate.md	K-rotate-7	D3006: the scalar rotate C32 follows the oscillator, so harmonic 1 of oscillate equals rotate of (1, 0)
+docs/decisions-log.md:1199	kernel	docs/kernels/mul.md	K-mul-6	D3003: mul at sse2, the shuffles of the interleaved format, accepted
+docs/decisions-log.md:1200	kernel	docs/kernels/mul.md	K-mul-5	
+docs/decisions-log.md:1201	kernel	docs/kernels/oscillate.md	K-oscillate-2	D3006: the C32 oscillator takes the second-order Taylor step from the table point below the phase (nco_f32); the SIMD paths read NCO_F32 (checked against the code: the tables are always on since R1)
+docs/decisions-log.md:1201	kernel	docs/kernels/rotate.md	Scalar `C32`: the oscillator of `oscillate` `C32`	D3006: the scalar rotate C32 follows the oscillator, so harmonic 1 of oscillate equals rotate of (1, 0)
 docs/decisions-log.md:1201	kernel	docs/kernels/stereo_encode.md	K-stereo_encode-4	D3006: stereo_encode and stereo_encode_rds take their sines from the same oscillator
 docs/decisions-log.md:1202	kernel	docs/kernels/fir.md	K-fir-6	
 docs/decisions-log.md:1203	crate	crates/sdrk-kernels-simd/README.md	sse2	
 docs/decisions-log.md:1204	doc	docs/testing.md	count_m4_qemu	
 docs/decisions-log.md:1205	crate	crates/sdrk-kernels-simd/README.md	sdrk-core	
-docs/decisions-log.md:1206	kernel	docs/kernels/convert_out.md	K-convert_out-12	
-docs/decisions-log.md:1207	kernel	docs/kernels/convert_out.md	K-convert_out-13	
+docs/decisions-log.md:1206	kernel	docs/kernels/convert_out.md	K-convert_out-5	
+docs/decisions-log.md:1207	done	tools/xtask/src/bench.rs	VOLK_BELOW_LEVEL_JUDGED	
 docs/decisions-log.md:1208	kernel	docs/kernels/biquad.md	K-biquad-8	
 docs/decisions-log.md:1209	kernel	docs/kernels/fir_decimate.md	K-fir_decimate-7	
 docs/decisions-log.md:1210	superseded	docs/rules.md:85		stated by the rule
-docs/decisions-log.md:1211	kernel	docs/kernels/interleave.md	K-interleave-8	D3020: the AVX2 paths of interleave restored
-docs/decisions-log.md:1211	kernel	docs/kernels/deinterleave.md	K-deinterleave-7	D3020: the AVX2 path of deinterleave C32 restored
+docs/decisions-log.md:1211	kernel	docs/kernels/interleave.md	K-interleave-3	D3020: the AVX2 paths of interleave restored
+docs/decisions-log.md:1211	kernel	docs/kernels/deinterleave.md	the ties and the scalar copies are those of `interleave`	D3020: the AVX2 path of deinterleave C32 restored
 docs/decisions-log.md:1211	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-4	D3020: the NEON paths of stereo_matrix restored, the AVX2 path again in an AVX2 build
 docs/decisions-log.md:1212	superseded	docs/rules.md:47		stated by the rule
 docs/decisions-log.md:1213	done	benches/cycles_page.py	colour	
@@ -2082,27 +2082,27 @@ docs/decisions-log.md:1244	superseded	docs/rules.md	A plain `waiver` never keeps
 docs/decisions-log.md:1245	doc	docs/testing.md	build_m4_qemu	
 docs/decisions-log.md:1246	kernel	docs/kernels/dc_block.md	K-dc_block-4	
 docs/decisions-log.md:1247	method	docs/method.md	lacked the zero and ones idioms that `skylake` has	
-docs/decisions-log.md:1248	kernel	docs/kernels/add.md	K-add-3	D3354: on wasm32 the whole-vector loops run in util::groups2/groups3 (offset folding)
-docs/decisions-log.md:1248	kernel	docs/kernels/mul.md	K-mul-14	D3354: the same for mul and mul_real
+docs/decisions-log.md:1248	kernel	docs/kernels/add.md	K-add-5	D3354: on wasm32 the whole-vector loops run in util::groups2/groups3 (offset folding)
+docs/decisions-log.md:1248	kernel	docs/kernels/mul.md	K-mul-5	D3354: the same for mul and mul_real
 docs/decisions-log.md:1248	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-5	D3354: the same for stereo_matrix C32
 docs/decisions-log.md:1248	kernel	docs/kernels/am_mod.md	K-am_mod-7	D3354: the same for am_mod C32
 docs/decisions-log.md:1248	kernel	docs/kernels/scramble.md	K-scramble-29	D3354: the same for scramble C32 with b = 1
-docs/decisions-log.md:1249	kernel	docs/kernels/dot_complex.md	Forms tried	D3355 form tried
-docs/decisions-log.md:1250	kernel	docs/kernels/convert_out.md	K-convert_out-14	
+docs/decisions-log.md:1249	kernel	docs/kernels/dot_complex.md	K-dot_complex-2	D3355 form tried
+docs/decisions-log.md:1250	kernel	docs/kernels/convert_out.md	K-convert_out-8	
 docs/decisions-log.md:1251	kernel	docs/kernels/power_db.md	On wasm32 the floor is `f32x4.pmax` and the infinity is added under a mask	
 docs/decisions-log.md:1252	kernel	docs/kernels/biquad.md	K-biquad-9	
 docs/decisions-log.md:1253	kernel	docs/kernels/agc.md	K-agc-12	
 docs/decisions-log.md:1254	kernel	docs/kernels/agc.md	on AArch64, turned the whole step into selects	
 docs/decisions-log.md:1255	kernel	docs/kernels/agc.md	The trade at `simd128` (slower on one model, faster on the other) is accepted	
-docs/decisions-log.md:1256	kernel	docs/kernels/dot.md	K-dot-4	
+docs/decisions-log.md:1256	kernel	docs/kernels/dot.md	K-dot-6	
 docs/decisions-log.md:1257	kernel	docs/kernels/qam_soft_bits.md	4-QAM on NEON with `ld1` / `st1` of four registers	
 docs/decisions-log.md:1258	kernel	docs/kernels/qam_soft_bits.md	for 1024-QAM the first four streams transposed and the fifth stored whole	
 docs/decisions-log.md:1259	kernel	docs/kernels/qam_soft_bits.md	On SIMD128 the absolute value is a `v128.and` with such a mask	
-docs/decisions-log.md:1260	kernel	docs/kernels/add.md	K-add-4	D3368: add CQ15 and add_real Q15 on wasm32 run the SIMD path (wasm_add_i16: the whole blocks of 128 values in a loop of their own), no switch to the scalar
+docs/decisions-log.md:1260	kernel	docs/kernels/add.md	K-add-5	D3368: add CQ15 and add_real Q15 on wasm32 run the SIMD path (wasm_add_i16: the whole blocks of 128 values in a loop of their own), no switch to the scalar
 docs/decisions-log.md:1260	kernel	docs/kernels/add.md	Forms tried	D3368: the entries inlined on wasm32
 docs/decisions-log.md:1261	doc	docs/architecture.md	sdrk-kernels-scalar	
 docs/decisions-log.md:1262	kernel	docs/kernels/qam_soft_bits.md	K-qam_soft_bits-4	
-docs/decisions-log.md:1263	kernel	docs/kernels/add.md	K-add-5	
+docs/decisions-log.md:1263	kernel	docs/kernels/add.md	K-add-6	
 docs/decisions-log.md:1264	done	tools/xtask/src/vectorize.rs	vectorize	
 docs/decisions-log.md:1265	method	docs/method.md	`aarch64` with `--cfg sdrk_scalar_only`	
 docs/decisions-log.md:1266	method	docs/method.md	the ratio is the gain of the vectorisation	
@@ -2117,12 +2117,12 @@ docs/decisions-log.md:1272	superseded	docs/decisions-log.md:1435		the proxy judg
 docs/decisions-log.md:1273	superseded	docs/rules.md:48		stated by the rule
 docs/decisions-log.md:1274	history			the tables are dropped in step 5; the page generator holds the rest
 docs/decisions-log.md:1275	done	tools/xtask/src/vectorize.rs	HOUSEKEEPING	
-docs/decisions-log.md:1276	kernel	docs/kernels/mul.md	K-mul-15	
+docs/decisions-log.md:1276	kernel	docs/kernels/mul.md	K-mul-2	
 docs/decisions-log.md:1277	done	crates/sdrk-kernels-scalar/src/block.rs	in blocks of `K L` samples	the form is stated by the code that holds it (block.rs); R030 names the block forms; the per-kernel figures are history
-docs/decisions-log.md:1278	kernel	docs/kernels/mul.md	K-mul-16	
+docs/decisions-log.md:1278	kernel	docs/kernels/mul.md	K-mul-2	
 docs/decisions-log.md:1279	kernel	docs/kernels/convert.md	Forms tried	D3452 form tried
 docs/decisions-log.md:1280	done	tools/xtask/src/vectorize.rs	slp	
-docs/decisions-log.md:1281	kernel	docs/kernels/dot.md	K-dot-5	
+docs/decisions-log.md:1281	kernel	docs/kernels/dot.md	K-dot-3	
 docs/decisions-log.md:1282	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-6	
 docs/decisions-log.md:1283	kernel	docs/kernels/halfband_decimate.md	The ring of samples for the narrow `Q15` and `CQ15` sums	D3458: the ring of D3455 for the narrow Q15/CQ15 sums
 docs/decisions-log.md:1283	kernel	docs/kernels/real_to_complex.md	Forms tried	D3458: the ring of D3455 for the narrow CQ15 sums
@@ -2135,10 +2135,10 @@ docs/decisions-log.md:1289	kernel	docs/kernels/biquad.md	K-biquad-10
 docs/decisions-log.md:1290	done	tools/xtask/src/bench.rs	spec("auto_notch_scalar", Family::ScalarOwn)	the scalar entries without a library opponent
 docs/decisions-log.md:1290	done	benches/kernels/src/fused_family.rs	ddc	the fused workloads
 docs/decisions-log.md:1291	kernel	docs/kernels/convert_out.md	Forms tried	D3468 form tried
-docs/decisions-log.md:1292	kernel	docs/kernels/mul.md	K-mul-17	
+docs/decisions-log.md:1292	kernel	docs/kernels/mul.md	K-mul-3	
 docs/decisions-log.md:1293	kernel	docs/kernels/stereo_matrix.md	Forms tried	D3472 form tried
 docs/decisions-log.md:1294	kernel	docs/kernels/interleave.md	Forms tried	D3473 form tried
-docs/decisions-log.md:1295	kernel	docs/kernels/mul.md	K-mul-18	D3476: mul CQ15 at simd128 has a path of its own (the form of SSE4.2)
+docs/decisions-log.md:1295	kernel	docs/kernels/mul.md	K-mul-7	D3476: mul CQ15 at simd128 has a path of its own (the form of SSE4.2)
 docs/decisions-log.md:1295	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-7	D3476: stereo_matrix CQ15 at simd128 has a path of its own
 docs/decisions-log.md:1296	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-8	
 docs/decisions-log.md:1297	done	tools/xtask/src/vectorize.rs	loop	
@@ -2161,41 +2161,44 @@ docs/decisions-log.md:1310	kernel	docs/kernels/fir_interpolate.md	the sums of a 
 docs/decisions-log.md:1311	issue	#I5	SLP trees with a gain of only 1.03	open work
 docs/decisions-log.md:1312	kernel	docs/kernels/biquad.md	with the clamp in `i64`	D3504 form tried
 docs/decisions-log.md:1313	kernel	docs/kernels/dot.md	K-dot-6	
-docs/decisions-log.md:1314	crate	crates/sdrk-kernels-scalar/README.md	block::map_pairs	
 docs/decisions-log.md:1315	kernel	docs/kernels/convert.md	K-convert-8	
 docs/decisions-log.md:1316	kernel	docs/kernels/interleave.md	four runs of 32 pairs	D3508: interleave C32 in four runs of 32 pairs, in two runs of 16 pairs, in four runs of a run-time length and in one pair per step; to be written by the step 6 PR of interleave
 docs/decisions-log.md:1316	kernel	docs/kernels/deinterleave.md	two runs of 16 pairs	D3508 and D3518: deinterleave C32 in two runs of 16 pairs and in one pair per step (no vector code at neon and simd128); the code takes two runs of 64 lanes; to be written by the step 6 PR of deinterleave
 docs/decisions-log.md:1316	kernel	docs/kernels/add.md	four runs of 16 lanes	D3508: add C32 in four runs of 16 lanes; to be written by the step 6 PR of add
 docs/decisions-log.md:1316	kernel	docs/kernels/mag.md	one pair per step in runs of 64	D3508: mag C32 in one pair per step in runs of 64; to be written by the step 6 PR of mag
 docs/decisions-log.md:1316	kernel	docs/kernels/mul.md	a lane loop over single samples	D3508: mul C32 as a lane loop over single samples (gives up the order of the NaN); to be written by the step 6 PR of mul
+docs/decisions-log.md:1312	kernel	docs/kernels/biquad.md	Forms tried	D3504 form tried
+docs/decisions-log.md:1313	kernel	docs/kernels/dot.md	K-dot-3	
+docs/decisions-log.md:1315	kernel	docs/kernels/convert.md	K-convert-6	
+docs/decisions-log.md:1316	method	docs/method.md	cortex-a72	
 docs/decisions-log.md:1317	kernel	docs/kernels/halfband_decimate.md	K-halfband_decimate-8	
 docs/decisions-log.md:1316	method	docs/method.md	cortex-a72	
 docs/decisions-log.md:1317	kernel	docs/kernels/halfband_decimate.md	K-halfband_decimate-7	
 docs/decisions-log.md:1318	history			gaps of their day, accepted and closed by the later decision of the same round; limits.json and the results hold the state
 docs/decisions-log.md:1319	kernel	docs/kernels/duc.md	K-duc-3	
 docs/decisions-log.md:1320	superseded	docs/rules.md:76		the weighing is stated by the rule
-docs/decisions-log.md:1320	kernel	docs/kernels/convert.md	K-convert-9	D3514: the signed direct loops to f32 (cs8, cs16, rs8, rs16) take four runs of 16 pairs (block::map_pairs); the proxy cost of about 1 % on cortex-a72 against about 18 % gain on cortex-a76, a decision for this form
+docs/decisions-log.md:1320	kernel	docs/kernels/convert.md	K-convert-6	D3514: the signed direct loops to f32 (cs8, cs16, rs8, rs16) take four runs of 16 pairs (block::map_pairs); the proxy cost of about 1 % on cortex-a72 against about 18 % gain on cortex-a76, a decision for this form
 docs/decisions-log.md:1321	superseded	docs/rules.md:76		the weighing is stated by the rule
 docs/decisions-log.md:1321	kernel	docs/kernels/mag.md	K-mag-7	D3515: mag C32 takes two runs of 16 pairs (block::map_pairs), the form that weighs the proxy against the vector code
-docs/decisions-log.md:1321	kernel	docs/kernels/convert_out.md	K-convert_out-15	D3515: the I8 outputs of convert_out take eight runs of 16 lanes (block::map)
+docs/decisions-log.md:1321	kernel	docs/kernels/convert_out.md	K-convert_out-7	D3515: the I8 outputs of convert_out take eight runs of 16 lanes (block::map)
 docs/decisions-log.md:1322	history			accepted gaps of their day; limits.json and benches/results hold the state
 docs/decisions-log.md:1323	kernel	docs/kernels/resample.md	K-resample-5	
 docs/decisions-log.md:1324	history			bookkeeping of open items, which R2 replaces
 docs/decisions-log.md:1325	kernel	docs/kernels/mag.md	`s e - 1/4` in one `fmla`	
 docs/decisions-log.md:1326	kernel	docs/kernels/mag_sq.md	K-mag_sq-4	
 docs/decisions-log.md:1327	kernel	docs/kernels/mag.md	K-mag-5	
-docs/decisions-log.md:1328	kernel	docs/kernels/deinterleave.md	K-deinterleave-8	
-docs/decisions-log.md:1329	kernel	docs/kernels/add.md	K-add-6	
-docs/decisions-log.md:1330	kernel	docs/kernels/rotate.md	K-rotate-8	
+docs/decisions-log.md:1328	kernel	docs/kernels/deinterleave.md	K-deinterleave-1	
+docs/decisions-log.md:1329	kernel	docs/kernels/add.md	K-add-3	
+docs/decisions-log.md:1330	kernel	docs/kernels/rotate.md	K-rotate-5	
 docs/decisions-log.md:1331	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-23	
-docs/decisions-log.md:1332	kernel	docs/kernels/convert.md	K-convert-10	
-docs/decisions-log.md:1333	kernel	docs/kernels/add.md	K-add-7	
+docs/decisions-log.md:1332	kernel	docs/kernels/convert.md	K-convert-7	
+docs/decisions-log.md:1333	kernel	docs/kernels/add.md	Forms tried	
 docs/decisions-log.md:1334	kernel	docs/kernels/equalize.md	16-QAM compares the axis value with three thresholds	D3531: the 16-QAM loop takes Qam16Decide, three comparisons with the thresholds QAM16_T1 to QAM16_T3 found at build time; the same bits as Qam::decide
 docs/decisions-log.md:1334	kernel	docs/kernels/equalize.md	For 16-QAM: the selects as a unit type	D3531: the selects of M44 as a unit type and the other forms measured
 docs/decisions-log.md:1335	kernel	docs/kernels/biquad.md	K-biquad-11	D3533: the Q15 and CQ15 cascades at simd128 take the integer pairs (i32x4.dot_i16x8_s, i64x2 sums) in place of the f64 lanes
 docs/decisions-log.md:1335	kernel	docs/kernels/biquad.md	the 64-bit `extmul`	D3533: the 64-bit extmul and the shuffles of the outputs
 docs/decisions-log.md:1336	kernel	docs/kernels/biquad.md	K-biquad-12	
-docs/decisions-log.md:1337	kernel	docs/kernels/convert.md	K-convert-11	
+docs/decisions-log.md:1337	kernel	docs/kernels/convert.md	K-convert-8	
 docs/decisions-log.md:1338	kernel	docs/kernels/mag_sq.md	the 256-bit `vpermt2ps` of two sources	D3536 form tried
 docs/decisions-log.md:1339	kernel	docs/kernels/qam_soft_bits.md	16-QAM on NEON in blocks of four steps	
 docs/decisions-log.md:1340	history			a measurement of its day; benches/results hold the state
@@ -2214,7 +2217,7 @@ docs/decisions-log.md:1351	superseded	docs/rules.md:83		stated by the rule
 docs/decisions-log.md:1352	issue	#I3	where a SIMD entry spends its cycles	open work
 docs/decisions-log.md:1353	superseded	docs/rules.md:43		stated by the rule
 docs/decisions-log.md:1354	kernel	docs/kernels/biquad.md	K-biquad-13	
-docs/decisions-log.md:1355	kernel	docs/kernels/add.md	K-add-8	
+docs/decisions-log.md:1355	kernel	docs/kernels/add.md	K-add-4	
 docs/decisions-log.md:1356	kernel	docs/kernels/biquad.md	K-biquad-14	
 docs/decisions-log.md:1357	kernel	docs/kernels/biquad.md	K-biquad-15	
 docs/decisions-log.md:1358	kernel	docs/kernels/equalize.md	the partial sums 0 to 3 take their first products without the addition to `+0`	
@@ -2272,8 +2275,8 @@ docs/decisions-log.md:1403	done	tools/xtask/src/mca.rs	rex
 docs/decisions-log.md:1404	done	tools/xtask/src/mca.rs	rejected_share	
 docs/decisions-log.md:1405	history			a measurement of its day; benches/results hold the state
 docs/decisions-log.md:1406	history			the form of the old rules.md; R2 rewrites it and check docs enforces it
-docs/decisions-log.md:1407	kernel	docs/kernels/convert_out.md	K-convert_out-16	
-docs/decisions-log.md:1408	kernel	docs/kernels/real_to_complex.md	K-real_to_complex-4	
+docs/decisions-log.md:1407	kernel	docs/kernels/convert_out.md	K-convert_out-5	
+docs/decisions-log.md:1408	kernel	docs/kernels/real_to_complex.md	K-real_to_complex-5	
 docs/decisions-log.md:1409	kernel	docs/kernels/fft.md	enabled by `sdrk-kernels` on every target that builds the backend, wasm32 included	
 docs/decisions-log.md:1410	history			open items closed on the records of their day
 docs/decisions-log.md:1411	kernel	docs/kernels/biquad.md	K-biquad-17	
@@ -2291,12 +2294,12 @@ docs/decisions-log.md:1421	method	docs/method.md	a caller's loop enters it, and 
 docs/decisions-log.md:1422	method	docs/method.md	`straight_shape` in `mca.rs`, `ENTERED_FROM_LOOP`	
 docs/decisions-log.md:1423	done	tools/xtask/src/cycle_results.rs	pwr_update_state	
 docs/decisions-log.md:1424	kernel	docs/kernels/fft.md	K-fft-20	
-docs/decisions-log.md:1425	kernel	docs/kernels/convert_out.md	K-convert_out-17	
+docs/decisions-log.md:1425	kernel	docs/kernels/convert_out.md	K-convert_out-9	
 docs/decisions-log.md:1426	kernel	docs/kernels/convert_out.md	Forms tried	D3822 form tried
 docs/decisions-log.md:1427	kernel	docs/kernels/fft.md	the direction of the transform as a constant of the stage code (CI run 49687867034)	D3823 form tried
 docs/decisions-log.md:1428	kernel	docs/kernels/equalize.md	the weight update in quads of fixed length with the flush and the finite test as integer compares on the bits	
 docs/decisions-log.md:1429	kernel	docs/kernels/equalize.md	The scalar weight update fused with the filter of the next symbol	D3851 form tried
-docs/decisions-log.md:1430	kernel	docs/kernels/dot.md	K-dot-7	
+docs/decisions-log.md:1430	kernel	docs/kernels/dot.md	K-dot-2	
 docs/decisions-log.md:1431	kernel	docs/kernels/fft.md	`rfft_with` packs four pairs per step	D3853: rfft_with packs four pairs per step; bit_reverse_quarter masks its indices with half - 1
 docs/decisions-log.md:1431	kernel	docs/kernels/fft.md	in pairs of bins `k` and `N/2 - k` in the scalar (CI run 49834931065)	D3853: the rfft post-processing in pairs of bins k and N/2 - k
 docs/decisions-log.md:1432	history			a measurement of its day; benches/results hold the state
@@ -2308,9 +2311,9 @@ docs/decisions-log.md:1437	superseded	docs/rules.md:76		stated by the rule
 docs/decisions-log.md:1438	issue	#I1	kernel variants of their own	open work
 docs/decisions-log.md:1439	history			notes on open items, which R2 replaces
 docs/decisions-log.md:1440	superseded	docs/rules.md:66		stated by the rule
-docs/decisions-log.md:1441	kernel	docs/kernels/convert_out.md	K-convert_out-18	
-docs/decisions-log.md:1442	kernel	docs/kernels/interleave.md	K-interleave-9	
-docs/decisions-log.md:1442	kernel	docs/kernels/deinterleave.md	K-deinterleave-9	D3901: the scalar C32 in two runs of 64 lanes
+docs/decisions-log.md:1441	kernel	docs/kernels/convert_out.md	K-convert_out-7	
+docs/decisions-log.md:1442	kernel	docs/kernels/interleave.md	K-interleave-4	
+docs/decisions-log.md:1442	kernel	docs/kernels/deinterleave.md	Scalar `C32` in runs of 32 lanes	D3901: the scalar C32 in two runs of 64 lanes
 docs/decisions-log.md:1443	kernel	docs/kernels/dot_complex.md	K-dot_complex-5	D3902: dot_complex at neon has a path of its own (vld2q_f32)
 docs/decisions-log.md:1443	kernel	docs/kernels/equalize.md	Its NEON filter keeps the parts of window and weights apart already	D3902: the NEON filter of equalize keeps its form (parts apart already)
 docs/decisions-log.md:1444	done	tools/xtask/src/gap_report.rs	memory or port bound	
@@ -2321,13 +2324,13 @@ docs/decisions-log.md:1445	kernel	docs/kernels/fir.md	The ordered `f32` sums sta
 docs/decisions-log.md:1445	kernel	docs/kernels/equalize.md	K-equalize-18	the proof for equalize; vectorize.json names K-equalize-18
 docs/decisions-log.md:1446	issue	#I4	polyphase	open work
 docs/decisions-log.md:1447	kernel	docs/kernels/equalize.md	The scalar weight update in quads with the window powers in the order before	
-docs/decisions-log.md:1448	kernel	docs/kernels/interleave.md	K-interleave-10	
-docs/decisions-log.md:1448	kernel	docs/kernels/deinterleave.md	K-deinterleave-10	D3907: the SIMD paths not switched to the scalar code
+docs/decisions-log.md:1448	kernel	docs/kernels/interleave.md	K-interleave-3	
+docs/decisions-log.md:1448	kernel	docs/kernels/deinterleave.md	the ties and	D3907: the SIMD paths not switched to the scalar code
 docs/decisions-log.md:1449	history			removed code; nothing is left to state
-docs/decisions-log.md:1450	kernel	docs/kernels/interleave.md	K-interleave-11	
-docs/decisions-log.md:1450	kernel	docs/kernels/deinterleave.md	K-deinterleave-11	D3951: the runs of lanes of the scalar stay
-docs/decisions-log.md:1451	kernel	docs/kernels/interleave.md	K-interleave-12	interleave C32 at avx2: vinsertf128 with a memory operand and one vpermps (indices through black_box once per call); the f32 paths of AVX2 and AVX-512 #[inline], interleave at AVX2 only without run-time detection
-docs/decisions-log.md:1451	kernel	docs/kernels/deinterleave.md	K-deinterleave-12	deinterleave C32 at neon: steps of sixteen samples (four ld2, stp of two q) in groups of eight; the scalar copy for calls of 4 to 15 samples
+docs/decisions-log.md:1450	kernel	docs/kernels/interleave.md	K-interleave-4	
+docs/decisions-log.md:1450	kernel	docs/kernels/deinterleave.md	and the scalar copies	D3951: the runs of lanes of the scalar stay
+docs/decisions-log.md:1451	kernel	docs/kernels/interleave.md	K-interleave-2	interleave C32 at avx2: vinsertf128 with a memory operand and one vpermps (indices through black_box once per call); the f32 paths of AVX2 and AVX-512 #[inline], interleave at AVX2 only without run-time detection
+docs/decisions-log.md:1451	kernel	docs/kernels/deinterleave.md	K-deinterleave-1	deinterleave C32 at neon: steps of sixteen samples (four ld2, stp of two q) in groups of eight; the scalar copy for calls of 4 to 15 samples
 docs/decisions-log.md:1451	kernel	docs/kernels/deinterleave.md	Forms tried	neon: ldp with uzp1/uzp2; ld2 with st1 of two registers; steps of eight samples
 docs/decisions-log.md:1452	kernel	docs/kernels/gauss_noise.md	Forms tried	D3953 (a): the draws in blocks of 32 of affine maps of the state, rejected by the maintainer (D3958)
 docs/decisions-log.md:1452	kernel	docs/kernels/oscillate.md	Forms tried	D3953 (b): the table lookups of a run of 16 lanes first, for oscillate C32 and CQ15
@@ -2341,15 +2344,15 @@ docs/decisions-log.md:1453	kernel	docs/kernels/fir_decimate.md	through the gener
 docs/decisions-log.md:1453	kernel	docs/kernels/dot.md	Forms tried	D3954 (d): dot CQ15 as one plain loop with two i64 sums, rejected by the maintainer (D3958)
 docs/decisions-log.md:1453	kernel	docs/kernels/mul.md	Forms tried	D3954 (e): mul C32 in groups of 16 samples with planar arrays, rejected by the maintainer (D3958)
 docs/decisions-log.md:1453	kernel	docs/kernels/dot_complex.md	Forms tried	D3954 (f): dot_complex C32 with the components of four samples apart before the products
-docs/decisions-log.md:1454	kernel	docs/kernels/oscillate.md	K-oscillate-8	
+docs/decisions-log.md:1454	kernel	docs/kernels/oscillate.md	K-oscillate-3	
 docs/decisions-log.md:1455	kernel	docs/kernels/resample.md	K-resample-6	
-docs/decisions-log.md:1456	kernel	docs/kernels/oscillate.md	K-oscillate-9	
+docs/decisions-log.md:1456	kernel	docs/kernels/oscillate.md	K-oscillate-4	
 docs/decisions-log.md:1457	kernel	docs/kernels/gauss_noise.md	Forms tried	D3958: rejected by the maintainer, the record of the attempt
-docs/decisions-log.md:1457	kernel	docs/kernels/oscillate.md	Forms tried	D3958: oscillate CQ15 rejected by the maintainer
-docs/decisions-log.md:1457	kernel	docs/kernels/rotate.md	Forms tried	D3958: rotate CQ15 rejected by the maintainer
+docs/decisions-log.md:1457	kernel	docs/kernels/oscillate.md	K-oscillate-6	D3958: oscillate CQ15 rejected by the maintainer
+docs/decisions-log.md:1457	kernel	docs/kernels/rotate.md	K-rotate-6	D3958: rotate CQ15 rejected by the maintainer
 docs/decisions-log.md:1457	kernel	docs/kernels/stereo_encode.md	Forms tried	D3958: stereo_encode and stereo_encode_rds rejected by the maintainer
-docs/decisions-log.md:1457	kernel	docs/kernels/dot.md	Forms tried	D3958: dot CQ15 as two plain sums rejected
-docs/decisions-log.md:1457	kernel	docs/kernels/mul.md	Forms tried	D3958: mul C32 in planar groups of 16 rejected
+docs/decisions-log.md:1457	kernel	docs/kernels/dot.md	K-dot-4	D3958: dot CQ15 as two plain sums rejected
+docs/decisions-log.md:1457	kernel	docs/kernels/mul.md	K-mul-2	D3958: mul C32 in planar groups of 16 rejected
 docs/decisions-log.md:1457	kernel	docs/kernels/quad_demod.md	K-quad_demod-4	D3958: the contracts of quad_demod C32 and CQ15 stay (libm::atan2f / atan2), decided
 docs/decisions-log.md:1458	kernel	docs/kernels/fft.md	only the microcontrollers, where flash is scarce, go without	
 docs/decisions-log.md:1459	history			a measurement of its day; benches/results hold the state
@@ -2365,7 +2368,7 @@ docs/decisions-log.md:1463	done	tools/xtask/src/bench.rs	The `volk_config` of a 
 docs/decisions-log.md:1463	method	docs/method.md	a measurement that is not reproducible cannot carry a drift gate	the method side of D4031
 docs/decisions-log.md:1464	history			a measurement of its day; benches/results hold the state
 docs/decisions-log.md:1465	history			bookkeeping of open items, which R2 replaces
-docs/decisions-log.md:1466	kernel	docs/kernels/deinterleave.md	K-deinterleave-13	
+docs/decisions-log.md:1466	kernel	docs/kernels/deinterleave.md	The contract, the whole-call form, the ties	
 docs/decisions-log.md:1467	doc	docs/architecture.md	the crate of types and traits is `sdrk-core`	the names decided for R1
 docs/decisions-log.md:1468	history			the go for a finished round
 docs/decisions-log.md:1469	doc	docs/architecture.md	the virtual devices in `sdrk-io-virtual`	the split of the test kit
@@ -2740,13 +2743,13 @@ docs/io.md:54	crate	crates/sdrk-io-files/README.md	Command-line examples
 docs/kernels.md:1	history			the title of the contract file, split into docs/kernels/
 docs/kernels.md:5	superseded	docs/milestones/M63-dab-plus.md:88		ground rule R4.3; the pattern details are the rustdoc of sdrk-core
 docs/kernels.md:28	rule	docs/rules.md	A kernel whose output depends on a discrete decision or a feedback loop	the generic contract (line 30): the classes and the exception of the loops; one row per kernel for its rows of the table; the fused kernels bit-exact to the chain of the single kernels (line 114) are generic
-docs/kernels.md:28	kernel	docs/kernels/scale.md	plain f32 multiply per component, no FMA	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 34, 35
-docs/kernels.md:28	kernel	docs/kernels/convert.md	exact mapping rules below	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 36, 37
-docs/kernels.md:28	kernel	docs/kernels/rotate.md	the second-order Taylor step of `oscillate` from `COS_F32`	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 38, 39
+docs/kernels.md:28	kernel	docs/kernels/scale.md	`x * gain` per component in `f32`, no FMA	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 34, 35
+docs/kernels.md:28	kernel	docs/kernels/convert.md	Contract	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 36, 37
+docs/kernels.md:28	kernel	docs/kernels/rotate.md	the oscillator of `oscillate` `C32`	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 38, 39
 docs/kernels.md:28	kernel	docs/kernels/fir.md	The scalar sums taps ascending without FMA	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 40, 41
 docs/kernels.md:28	kernel	docs/kernels/fir_decimate.md	and only the emitted outputs are computed, so `M = 1` equals `fir` bit for bit	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 42, 43
 docs/kernels.md:28	kernel	docs/kernels/halfband_decimate.md	the even taps ascending in the tap index, then the centre tap	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 44, 45, 46, 47
-docs/kernels.md:28	kernel	docs/kernels/real_to_complex.md	u = x (-j)^n	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 48, 49
+docs/kernels.md:28	kernel	docs/kernels/real_to_complex.md	u[n] = x[n] (-j)^n	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 48, 49
 docs/kernels.md:28	kernel	docs/kernels/resample.md	polyphase, `f32` ascending, no FMA	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 50, 51, 52, 53
 docs/kernels.md:28	kernel	docs/kernels/quad_demod.md	libm::atan2f	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 54, 55
 docs/kernels.md:28	kernel	docs/kernels/deemphasis.md	`y += alpha * (x - y)` without FMA, then `flush_denormal`	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 56, 57
@@ -2764,16 +2767,16 @@ docs/kernels.md:28	kernel	docs/kernels/channelize.md	Tolerance against the f64 m
 docs/kernels.md:28	kernel	docs/kernels/stereo_matrix.md	d2 = d + d	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 78, 79
 docs/kernels.md:28	kernel	docs/kernels/stereo_encode.md	mpx = (main m + (main d) sin 2 phi) + pilot sin phi	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 80, 81
 docs/kernels.md:28	kernel	docs/kernels/rds_shape.md	the shaped biphase RDS baseband from a 1025-entry pulse table	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 82
-docs/kernels.md:28	kernel	docs/kernels/add.md	a + b	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 83, 84, 85, 86
+docs/kernels.md:28	kernel	docs/kernels/add.md	`a + b` per component in `f32`	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 83, 84, 85, 86
 docs/kernels.md:28	kernel	docs/kernels/mul.md	re = ar br - ai bi	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 87, 88, 89, 90
-docs/kernels.md:28	kernel	docs/kernels/oscillate.md	exp(j 2 pi k phase / 2^32)	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 91, 92
-docs/kernels.md:28	kernel	docs/kernels/interleave.md	im = None	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 93; shared with deinterleave: once, in interleave.md
+docs/kernels.md:28	kernel	docs/kernels/oscillate.md	exp(j 2 pi (k phase_n) / 2^32)	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 91, 92
+docs/kernels.md:28	kernel	docs/kernels/interleave.md	`im = None` the imaginary part 0	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 93; shared with deinterleave: once, in interleave.md
 docs/kernels.md:28	kernel	docs/kernels/window.md	f32 multiply per component (equal to the f64 product rounded once	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 94, 95
 docs/kernels.md:28	kernel	docs/kernels/mag_sq.md	`re * re + im * im` without FMA	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 96, 97
 docs/kernels.md:28	kernel	docs/kernels/mag.md	`sqrtf(re * re + im * im)` without FMA	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 98, 99
 docs/kernels.md:28	kernel	docs/kernels/power_db.md	`10 * log10f(max(p, 1e-20)) + offset`	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 100
 docs/kernels.md:28	kernel	docs/kernels/fft.md	radix-2 in f32 without FMA, f64 twiddles cast to f32	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 101, 102, 103, 104
-docs/kernels.md:28	kernel	docs/kernels/convert_out.md	exact encoding rules below	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 105, 106
+docs/kernels.md:28	kernel	docs/kernels/convert_out.md	Contract	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 105, 106
 docs/kernels.md:28	kernel	docs/kernels/fir_interpolate.md	`scipy.signal.upfirdn(h, x, L, 1)`	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 107, 108, 109
 docs/kernels.md:28	kernel	docs/kernels/fm_mod.md	1 - 2^-15	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 110, 111
 docs/kernels.md:28	kernel	docs/kernels/am_mod.md	x' = clamp(x, -1, 1)	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 112, 113
@@ -2785,15 +2788,15 @@ docs/kernels.md:28	kernel	docs/kernels/xcorr_fft.md	`re = Wr Hr - Wi Hi`	its row
 docs/kernels.md:28	kernel	docs/kernels/qam_soft_bits.md	`t_0 = v`, `t_i = 2^(b - i) - |t_(i - 1)|`	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 124
 docs/kernels.md:126	kernel	docs/kernels/convert.md	`Convert<T>::convert(&format, input_bytes, output) -> Result<usize>`	
 docs/kernels.md:137	kernel	docs/kernels/rotate.md	`Rotate<T>::rotate(&mut Nco, input, output)`	
-docs/kernels.md:148	kernel	docs/kernels/add.md	K-add-9	the contract section of add, add_real
-docs/kernels.md:148	kernel	docs/kernels/mul.md	K-mul-19	the contract section of mul, mul_real
-docs/kernels.md:148	kernel	docs/kernels/oscillate.md	K-oscillate-10	the contract section of oscillate
-docs/kernels.md:148	kernel	docs/kernels/interleave.md	K-interleave-13	the contract section of interleave
-docs/kernels.md:148	kernel	docs/kernels/deinterleave.md	K-deinterleave-14	the contract section of deinterleave
+docs/kernels.md:148	kernel	docs/kernels/add.md	Contract	the contract section of add, add_real
+docs/kernels.md:148	kernel	docs/kernels/mul.md	Contract	the contract section of mul, mul_real
+docs/kernels.md:148	kernel	docs/kernels/oscillate.md	Contract	the contract section of oscillate
+docs/kernels.md:148	kernel	docs/kernels/interleave.md	Contract	the contract section of interleave
+docs/kernels.md:148	kernel	docs/kernels/deinterleave.md	The contract	the contract section of deinterleave
 docs/kernels.md:156	kernel	docs/kernels/fir.md	`FirState<T, Taps, Hist>`	
 docs/kernels.md:165	kernel	docs/kernels/fir_decimate.md	`FirDecimState<T, Taps, Hist>`	
 docs/kernels.md:169	kernel	docs/kernels/halfband_decimate.md	`h[m ± 2 i] = 0`	
-docs/kernels.md:169	kernel	docs/kernels/real_to_complex.md	`RealToComplexState<T, Taps, Hist>`	
+docs/kernels.md:169	kernel	docs/kernels/real_to_complex.md	Contract	
 docs/kernels.md:178	kernel	docs/kernels/resample.md	`ResampleState<T, Taps, Hist>`	
 docs/kernels.md:186	kernel	docs/kernels/quad_demod.md	`QuadDemodState<T>`	
 docs/kernels.md:190	kernel	docs/kernels/deemphasis.md	`DeemphasisState<T>::new(tau_s, rate)`	
@@ -4846,7 +4849,7 @@ docs/open-items.md:287	superseded	docs/decisions-log.md:1451		closed by D3952
 docs/open-items.md:288	superseded	docs/decisions-log.md:1450		closed by D3951
 docs/open-items.md:289	superseded	docs/decisions-log.md:1454		closed by D3955
 docs/open-items.md:290	superseded	docs/decisions-log.md:1455		closed by D3956
-docs/open-items.md:291	kernel	docs/kernels/deinterleave.md	K-deinterleave-15	parked: the state stays as decided
+docs/open-items.md:291	kernel	docs/kernels/deinterleave.md	the ties and the scalar copies are those	parked: the state stays as decided
 docs/open-items.md:292	history			closed by D4001; its closing decision is a record
 docs/open-items.md:293	issue	#I3	composed opponents	open work
 docs/open-items.md:294	issue	#I6	once per block call	open work

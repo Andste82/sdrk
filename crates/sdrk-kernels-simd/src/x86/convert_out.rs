@@ -84,7 +84,7 @@ fearless_simd::kernel!(
             // `vpacksswb` (both saturate, as `vpmovsdb` does), which work within the 128-bit
             // lanes, and put in order by one `vpermd`; the bound by -1 is applied once to
             // the 64 bytes (`vpminsb` under the four masks `neg` side by side; the bound
-            // commutes with the saturation) instead of to each vector of `i32` (D2821).
+            // commutes with the saturation) instead of to each vector of `i32` (K-convert_out-9).
             // Then 16 floats per step.
             Kind::U8 => {
                 let order = _mm512_setr_epi32(0, 4, 8, 12, 1, 5, 9, 13, 2, 6, 10, 14, 3, 7, 11, 15);
@@ -254,7 +254,7 @@ use Form::{Equal, Folded, Fresh};
 /// The 128-bit path, for a token of SSE2 or of SSE4.2, over whole vectors; returns the
 /// number of floats done. Both levels run the same code: the `CU8` bytes (the value minus
 /// 128, saturated) are corrected with a byte compare instead of the bound `b` of the module
-/// documentation (D3821).
+/// documentation (K-convert_out-9).
 ///
 /// The first values up to a 16-byte boundary of the input go through the scalar formulas.
 /// NaN is cleared from `x` with a compare and `andps`, which read `x` more than once; the
@@ -265,7 +265,7 @@ use Form::{Equal, Folded, Fresh};
 /// loads that `Fresh` and `Equal` issue early keep the instructions of the vector unit from
 /// waiting long in its scheduler (on Zen 2 it fills up with the `Folded` form only), and
 /// `Fresh` keeps `x` for the compare `x < -2^-54` that `CU8` needs. `CS16` and `CS8` mix
-/// the forms, `CU8` takes `Fresh` for all four vectors of a block (D3821). The forms of each
+/// the forms, `CU8` takes `Fresh` for all four vectors of a block (K-convert_out-9). The forms of each
 /// format are the fastest in simulated cycles on both Skylake and Zen 2 that keep the
 /// instruction count within the gate against VOLK. `cvtps2dq` rounds to even, the upper side of `CS16`
 /// and `CS8` is capped before it (it gives `i32::MIN` there) and the packs saturate.

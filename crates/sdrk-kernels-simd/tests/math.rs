@@ -1,7 +1,7 @@
 //! `add`, `add_real`, `mul`, `mul_real`, `interleave` and `deinterleave` against the scalar:
 //! bit-exact at every length from 0 to 300, at every start offset within a vector, for random
 //! samples and for the extreme and special values, and the errors of unequal lengths. `mul` `C32`
-//! is fused at `avx2`, `avx512` and `neon` (D326): there it is within a few roundings of the
+//! is fused at `avx2`, `avx512` and `neon` (K-mul-4): there it is within a few roundings of the
 //! scalar and does not depend on the position of a sample in the call.
 #![allow(clippy::indexing_slicing, clippy::unwrap_used)]
 
@@ -27,7 +27,7 @@ fn same_c32(a: &[C32], b: &[C32]) -> bool {
             .all(|(x, y)| same_f32(x.re, y.re) && same_f32(x.im, y.im))
 }
 
-/// Whether the level fuses the `C32` product (D326).
+/// Whether the level fuses the `C32` product (K-mul-4).
 fn fused_mul() -> bool {
     matches!(level_name(), "avx2" | "avx512" | "neon")
 }
@@ -213,7 +213,7 @@ fn q15_sums_and_products_are_bit_exact_at_every_length_and_offset() {
     }
 }
 
-/// The `Q15` sums at the lengths around the blocks of 512 values of the `neon` path (O9), at
+/// The `Q15` sums at the lengths around the blocks of 512 values of the `neon` path (K-add-4), at
 /// every offset within a vector, with the extreme values in the streams so that the saturation
 /// is taken in the blocks and in the rest.
 #[test]

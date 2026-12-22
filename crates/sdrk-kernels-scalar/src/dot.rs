@@ -17,29 +17,27 @@
 //! once they pass `2^31`.
 //!
 //! The `Q15` and `CQ15` run sums widen every product to `i64` (the exact sum of the contract
-//! needs 64-bit sums; one `SMLAL` per product on Cortex-M), one form on every target (O6b; the
-//! byte split into `i32` sums for `pmaddwd` on x86-64 and the `q15_x86` intrinsics are gone).
+//! needs 64-bit sums; one `SMLAL` per product on Cortex-M), one form on every target (R029).
 //! A run is summed in four independent `i64` sums (four runs of `Q15` samples; blocks of two
 //! `CQ15` samples, one sum per component and sample) that are added at the end of the run
-//! (O6c, D3456): four multiply-add chains instead of one or two, the same exact value. The
-//! `Q15` runs are the runs of lanes of `src/block.rs` (O6e): one step takes sample `i` of
-//! every run, so the loop over the lanes is a loop of consecutive samples that the loop
-//! vectorizer takes (the blocks of four consecutive samples of O6c were unrolled before it and
-//! vectorised by SLP trees only). `CQ15` keeps the blocks of O6c: its runs of lanes were slower
-//! at `neon` and `simd128` and on the proxy (O6e, D3501).
+//! (K-dot-3): four multiply-add chains instead of one or two, the same exact value. The
+//! `Q15` runs are the runs of lanes of `src/block.rs`: one step takes sample `i` of every
+//! run, so the loop over the lanes is a loop of consecutive samples that the loop vectorizer
+//! takes. `CQ15` keeps the blocks of two samples: its runs of lanes were slower at `neon` and
+//! `simd128` and on the proxy (K-dot-4).
 //!
 //! The `f32` sum of `dot_real` forms the products of a block of [`REAL_BLOCK`] samples first
 //! (independent, so the compiler computes them in vectors) and adds them to the chain in
 //! ascending order: the same roundings in the same order, fewer instructions. The chain of
 //! additions bounds the loop; a block of 32 samples spreads the overhead of an iteration over
-//! more additions than one of eight (O14: on `cortex-a76` the loop of eight took 17 cycles per
-//! block, one more than its chain).
+//! more additions than one of eight (K-dot-2: on `cortex-a76` the loop of eight took one cycle
+//! per block more than its chain).
 //!
 //! `dot_complex` `C32` keeps the eight partial sums of the contract per component in two arrays
 //! and adds the products of a block of eight samples to them element by element: the partial
 //! sums are independent chains, so the compiler may keep them in vector registers, and the
 //! sums are the ones of the contract whatever it does (no reassociation, no FMA).
-//! The whole blocks are taken in two passes of four partial sums (O6c, D3462), so that the sums
+//! The whole blocks are taken in two passes of four partial sums (K-dot_complex-4), so that the sums
 //! and the samples of a step fit the registers of AArch64.
 
 use super::block;
@@ -87,7 +85,7 @@ const HALF: usize = DOT_COMPLEX_PARTIALS / 2;
 /// `dot_complex` `C32` for slices of equal length (the order of the contract).
 ///
 /// The whole blocks of eight samples are taken in two passes, the first over the samples 0 to
-/// 3 of every block (partial sums 0 to 3), the second over the samples 4 to 7 (O6c, D3462):
+/// 3 of every block (partial sums 0 to 3), the second over the samples 4 to 7 (K-dot_complex-4):
 /// every partial sum adds the same products in the same order as in one pass. In one pass the
 /// sixteen partial sums and the 32 values of a block's eight samples did not fit the 32
 /// floating-point registers of AArch64 and spilled (47 cycles per block on `cortex-a72`, 63 on
@@ -167,7 +165,7 @@ fn run_cq15(x: &[CQ15], taps: &[Q15]) -> (i64, i64) {
 }
 
 /// The exact sum `sum x * h` of one run, in blocks of [`Q15_RUNS`] runs of [`LANES`] samples
-/// (the runs of lanes of `src/block.rs`, O6e): one step takes sample `i` of every run, four
+/// (the runs of lanes of `src/block.rs`, K-dot-3): one step takes sample `i` of every run, four
 /// independent sums per step, and the loop over the lanes is a loop of consecutive samples that
 /// LLVM's loop vectorizer takes. The samples after the whole blocks take blocks of four samples
 /// with the same four sums, then the last ones one by one. The sums are exact integers, so
@@ -206,10 +204,10 @@ fn run_q15(x: &[Q15], taps: &[Q15]) -> i64 {
     a0.wrapping_add(a2).wrapping_add(a1.wrapping_add(a3))
 }
 
-/// Runs per block of [`run_q15`]: four independent sums per step (O6c, D3456).
+/// Runs per block of [`run_q15`]: four independent sums per step (K-dot-3).
 const Q15_RUNS: usize = 4;
-/// Samples per run of [`run_q15`] (O6e): a multiple of the vector width of every level for
-/// 16-bit values, as the element-wise kernels of O6d, and long enough that the entry and exit of
+/// Samples per run of [`run_q15`]: a multiple of the vector width of every level for
+/// 16-bit values, as the element-wise kernels, and long enough that the entry and exit of
 /// the loop over the lanes, once per block, cost the scalar code next to nothing (runs of 32
 /// lanes cost it about 1.5 % at 4096 samples, runs of 128 lanes 0.5 %).
 const LANES: usize = 8 * block::LANES_32;

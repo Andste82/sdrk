@@ -1,0 +1,18 @@
+# `dot_complex`
+
+## Contract
+
+- `DotComplex<T>::dot_complex(x, w)` returns `sum x[i] w[i]` with complex weights, the product not conjugated; only `C32`. The lengths must be equal (`LengthMismatch { expected: x.len(), got: w.len() }`), empty slices give `+0`. Bit-exact: every backend and level gives the bits of the scalar; a NaN result is NaN, its sign and payload are not part of the contract.
+- The order, in `f32` without FMA: eight partial sums per component (`DOT_COMPLEX_PARTIALS`), each from `+0.0`; for `i` ascending the product `p = (x.re w.re - x.im w.im, x.re w.im + x.im w.re)` (both products before the difference or sum) is added to partial sum `k = i mod 8`; then per component `s[k] = acc[k] + acc[k + 4]` (`k` 0 to 3), `t[k] = s[k] + s[k + 2]` (`k` 0 and 1), the result `t[0] + t[1]`. The `Reference` follows the same order step by step.
+
+## Decisions
+
+- **K-dot_complex-1 A kernel of its own.** `dot` multiplies by real taps and its `C32` SIMD paths reorder and fuse (tolerance), so it can compute neither the `sum w[i] u[i]` of `equalize` nor give its bit-exact class. No conjugated variant: the equalizer needs only the plain product; one can be added when a user needs it.
+- **K-dot_complex-2 Eight partial sums.** One value for every backend and level, so the result depends on neither: eight complex lanes are one 256-bit vector per component (AVX2, and AVX-512, which cannot use more lanes without more partial sums) or two 128-bit vectors (SSE2, SSE4.2, NEON, SIMD128); fewer would leave the lanes of AVX2 half empty and lengthen the chains, more would add to the fixed tree and the zero padding on the short filters of the equalizer and to the register pressure of the scalar (16 of the 32 single-precision registers of a Cortex-M4F). The samples after the last whole block need no rule of their own, so the SIMD paths pad the last block with zeros (an exact `+0` product does not change a partial sum, which is never `-0`), built before the sums.
+- **K-dot_complex-3 No `CQ15`.** Out of the scope of `equalize`; the trait is generic over the sample type, so a `CQ15` implementation can be added without an API change.
+- **K-dot_complex-4 The scalar takes a block in two passes.** The samples 0 to 3 of every block of eight into the partial sums 0 to 3, then the samples 4 to 7: every partial sum adds the same products in the same order. In one pass the sixteen sums and the 32 values of a block did not fit the floating-point registers of AArch64 and spilled. Each partial sum is one `f32` sum in the order of the contract, which LLVM may vectorise only as an in-order reduction (on AArch64 alone, where its cost model sees a gain), so the loop over the blocks stays scalar at `avx2` and `simd128`, accepted for good.
+- **K-dot_complex-5 The SIMD paths.** The eight partial sums are vector lanes; the products in the order of the contract without FMA; the final tree in scalar code. Generic code with two 128-bit vectors per component on SSE2, SSE4.2 and SIMD128 (`deinterleave` of two vectors of interleaved samples gives the parts of four samples in order). AVX2 one path, also run at AVX-512: one 256-bit vector per component by `_mm256_shuffle_ps` `0x88` / `0xdd` within the 128-bit halves, the lanes `0 1 4 5 2 3 6 7` put back in order before the tree. NEON a path of its own: each half of a block is one `vld2q_f32` of the samples and one of the weights, which replaces the permutes of `ldp` with `uzp1` / `uzp2` that shared the floating-point pipes of `cortex-a72` with the products.
+
+## Forms tried
+
+- Scalar with the components of four samples apart before the products (CI run 50021949250): no change.

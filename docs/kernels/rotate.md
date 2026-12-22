@@ -1,0 +1,26 @@
+# `rotate`
+
+## Contract
+
+- `Rotate<T>::rotate(&mut Nco, input, output)` multiplies by `exp(j 2 pi phase_n / 2^32)`, the phase model of `Nco`. The tables come from `crates/sdrk-core/build.rs`: `COS_F32[k] = cos(2 pi k / 4096)` as `f32` and `COS_Q15[k]` the same `f64` value rounded by the Q15 rule, `k = 0..=4096`; the sine is the cosine at `phase - 2^30`.
+- Scalar `C32`: the oscillator of `oscillate` `C32` (K-oscillate-2), `i = phase >> 20`, `C = COS_F32[i]`, `S = COS_F32[(i + 3072) mod 4096]`, `d = (phase & 0xFFFFF) * PHASE_UNIT_F32` (`2 pi / 2^32` rounded to `f32`), `h = d * 0.5`, `c = C - d (S + C h)`, `s = S + d (C - S h)` in `f32` without FMA, the result `(re c - im s, re s + im c)`. The linear interpolation `c = a + (b - a) * f` of the table, `f = (phase & 0xFFFFF) / 2^20`, is the rule of `fm_mod`, `stereo_pll`, `costas` and `equalize`.
+- Scalar `CQ15`: `f15 = (phase >> 5) & 0x7FFF`, `c = sat16(a + round_shift((b - a) * f15, 15))`, then `cq15_mul`.
+- `Reference`: `theta = 2 pi phase / 2^32` in `f64`, `libm::cos` / `sin`, the `f64` complex product, rounded once.
+- Rotation by zero: `COS_Q15[0] = 32767`, so `CQ15` is the identity only for `|x| <= 16384` and within one LSB above; in `C32` the sine of angle 0 is the table entry of `3 pi / 2` (about -1.8e-16), so an input with `re = 0` and `im != 0` receives a residue of about 1e-16.
+- A rotated `CQ15` sample whose magnitude exceeds 1 saturates one component.
+
+## Decisions
+
+- **K-rotate-1 The normative table wins over the identity.** The specification fixes `COS_Q15[0] = 32767` and `COS_F32[3072] = cos(3 pi / 2) as f32`, which conflicts with an exact identity for large or zero-real inputs; the identity tests keep inside the bounds of the contract and one test pins the one-LSB bound.
+- **K-rotate-2 The golden `CQ15` expected values are clipped to the Q15 range.** Without the clip one saturated sample of a noise case measured the saturation, a modelling gap, and not the kernel.
+- **K-rotate-3 The scalar `CQ15` in `i32`.** The interpolation lies between `a` and `b`, so the saturation never acts, and `|x| |(c, s)| < 1.52e9` fits: the same values as the `i64` formula, which vectorise.
+- **K-rotate-4 The SIMD `C32` block oscillator.** Blocks at the implicit absolute position: the first vector of a block is `e^{j a} R_l` in `f64` (a half-turn polynomial on whole `f64` vectors, FMA where available, no `libm`), rounded once; vector `4k + r` is that anchor times the table entry `W^k` (at most 32 entries per call, the used ones only) times the power `E^r` of `E = e^{j 2 pi h inc / 2^32}` (`E`, `E^2`, `E^3` from `f64`, each rounded once): at most two complex multiplications per vector, neither on a chain from vector to vector, which made the loop latency-bound on `znver3`. AArch64 keeps the chain of steps `E v`, faster on `cortex-a76`. An output is a function of `(phase_n, inc)` and the input, so it does not depend on the split into calls; after a retune its bits may depend on the increment as well. Increments with `h inc = 0` take one oscillator vector for the whole call. AVX2 and AVX-512 deinterleave with in-lane shuffles (`x86::mix::InLane`, lane order 0, 1, 4, 5, 2, 3, 6, 7), NEON with `ld2` / `st2` (`aarch64::mix::Ld2`), both bit-identical with the portable split. The polynomials instead of per-lane table loads: the loads cost more instructions, and the tolerance of the contract leaves room.
+- **K-rotate-5 The SIMD `CQ15` paths, bit-exact.** The table lookup and the integer interpolation of the scalar, the last partial vector zero-padded. A path per level: the complex product as `pmaddwd` of the `(I, Q)` pairs with `(c, !s)` plus `I` and with `(s, c)` (`!s` because `s` can be -32768), `2^14` added, shifted by 15, packed with saturation (x86; SIMD128 `i32x4.dot_i16x8_s` and `i16x8.narrow_i32x4_s`); NEON `ld2`, `smull` / `smlsl` / `smlal`, `sqrshrn #15` on eight samples, `st2`. At SSE2, SSE4.2 and AVX2 the entry offsets reach the general registers through one vector store and scalar loads (`movd` / `pextrd` were the bound on Zen, two micro-operations each on the ports of the vector loads); the AVX2 `vpshufb` control goes through `black_box`. AVX-512 keeps the 64-bit gathers: the gather-free form is faster on `sapphirerapids` but slower on `znver4`. SIMD128 without the entry tables takes the indices from the phases of the four lanes in general registers (`q >> 20` and `(q - 2^30) >> 20`), the phase vector still advanced for the fraction: Cranelift lowers each lane extraction to a `pextrd`.
+- **K-rotate-6 The scalar `CQ15` keeps the lookups in the loop.** LLVM does not vectorise it at `neon` (a table lookup per lane); the form with the lookups of a run apart was rejected by the maintainer (Forms tried), so the state is accepted.
+
+## Forms tried
+
+- Scalar `CQ15`: a branch-free clamp at `sse2`, slower.
+- Scalar `CQ15` with the table lookups of a run of 16 lanes first, then the arithmetic in a loop of its own (CI run 50011932517): vectorises at `neon`, a trade above 1 % in both directions, rejected by the maintainer.
+- SIMD `C32` with per-lane table loads and linear interpolation: more instructions than the polynomials.
+- SIMD `CQ15` at AVX-512 without gathers: slower on `znver4`.

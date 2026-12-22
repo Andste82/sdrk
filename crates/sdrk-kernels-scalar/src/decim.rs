@@ -27,10 +27,10 @@ pub(super) trait FbMac: Copy {
     const STEP: usize = 0;
     /// Whether the groups other than taps and windows both one apart (`(l, s) != (1, 1)`:
     /// [`group_rows`], taps `l > 1` apart, and [`group_strided`], windows `s > 1` apart for
-    /// every `l`, so pure decimation by the polyphase engine too) take [`branch_dots`]: each output the dot product of a chunk of gathered taps with its
-    /// consecutive samples, instead of the products of one tap with the samples of every output
-    /// (O17, D3956: faster for `Q15`, whose outputs take one exact `i64` sum each; slower for
-    /// `CQ15`, CI run 50021949250).
+    /// every `l`, so pure decimation by the polyphase engine too) take [`branch_dots`]: each output
+    /// the dot product of a chunk of gathered taps with its consecutive samples, instead of the
+    /// products of one tap with the samples of every output (K-resample-6: faster for `Q15`, whose
+    /// outputs take one exact `i64` sum each; slower for `CQ15`, CI run 50021949250).
     const BRANCH_DOTS: bool = false;
     fn zero() -> Self::Acc;
     fn mac(acc: &mut Self::Acc, h: Self::Tap, x: Self);
@@ -106,8 +106,8 @@ impl FbMac for CQ15 {
         }
     }
     /// With a 64-bit integer word the exact lanes of [`exact`] and the groups of seven of
-    /// [`groups7`] (the forms of AArch64 before O6b, on every such target since); with a
-    /// 32-bit word (`cfg(sdrk_word32)`, a hardware class, D3405) the engine of the trait: the
+    /// [`groups7`] (K-fir_decimate-5); with a
+    /// 32-bit word (`cfg(sdrk_word32)`, a hardware class, R029) the engine of the trait: the
     /// fourteen `i64` sums of a group of seven take 28 registers there.
     #[cfg(not(sdrk_word32))]
     #[inline]
@@ -184,15 +184,15 @@ const WIDE_GROUP: usize = 16;
 /// See [`WIDE_GROUP`].
 const NARROW_GROUP: usize = 8;
 /// Steps of [`FbMac::STEP`] outputs in a group of [`tap_blocks`] (the types with a step, windows
-/// one sample apart; O6e): seven, a constant trip count below 16 that is not a multiple of a
+/// one sample apart; K-fir-9): seven, a constant trip count below 16 that is not a multiple of a
 /// vector width, so that LLVM's loop vectorizer leaves the loop over the steps (it would take
 /// the outputs of a step as interleaved groups, `zip` / `uzp` shuffles at `neon`) and the SLP
 /// vectorizer turns each step into vector products of the taps with consecutive samples.
 const TAP_STEPS: usize = 7;
-/// Taps per block of [`tap_blocks`] (O6e): the accumulators of a step are loaded and stored once
-/// per eight taps.
+/// Taps per block of [`tap_blocks`] (K-fir-9): the accumulators of a step are loaded and stored
+/// once per eight taps.
 const TAP_BLOCK: usize = 8;
-/// The groups of the outputs after the last group of [`TAP_STEPS`] steps (O6e).
+/// The groups of the outputs after the last group of [`TAP_STEPS`] steps (K-fir-9).
 const TAP_REST_GROUP: usize = 8;
 
 /// One output of a polyphase branch: `y = sum_{i >= 0, phase + i l < N} taps[phase + i l] x(i)`,
@@ -272,7 +272,7 @@ fn add_consecutive<T: FbMac, const G: usize>(
 // own (inlined into one function they changed each other's register allocation).
 
 // Each form is the out-of-line function of the build for [`Native`], and the same loop through
-// [`Target::hot`] for another target (D2840).
+// [`Target::hot`] for another target.
 
 /// The `G` outputs of contiguous taps (`fir`): output `t` has the window `w[t..t + taps.len()]`.
 #[allow(
@@ -331,7 +331,7 @@ fn group_unit_loop<T: FbMac, const G: usize>(taps: &[T::Tap], w: &[T]) -> Result
 
 /// The `G` outputs with the windows `w[t..t + len]` (output `t`), the taps of block `c` from
 /// `taps(c)` (`R` taps; past the last whole block the taps that remain), in blocks of `R` taps
-/// and steps of `P` consecutive outputs (O6e): for each block of taps and each step, the `P`
+/// and steps of `P` consecutive outputs (K-fir-9): for each block of taps and each step, the `P`
 /// outputs add the products of the `R` taps in ascending order to their accumulators. Each
 /// output keeps its own accumulator and adds its products in ascending tap order, so it has the
 /// bits of [`single`].
@@ -339,7 +339,7 @@ fn group_unit_loop<T: FbMac, const G: usize>(taps: &[T::Tap], w: &[T]) -> Result
 /// The `R` taps of a block and the `P` outputs of a step take `P + R - 1` consecutive samples
 /// (tap `c R + j` takes the sample `len - 1 - c R - j + t` of output `t`): without
 /// vectorisation each sample is loaded once and multiplied by up to `R` taps from registers,
-/// with no moves of a ring (the ring of D3455 took a register move per sample and tap on
+/// with no moves of a ring (a ring of samples took a register move per sample and tap on
 /// `cortex-a72`); with vectorisation the `P` products of a tap are a product of the tap with `P`
 /// consecutive samples, one vector each, and the steps are independent of each other, so the
 /// sums of different steps overlap instead of forming one chain per vector of accumulators.
@@ -527,7 +527,7 @@ fn group_strided_loop<T: FbMac, const G: usize>(
         *v = w.get(t * s..t * s + len).ok_or_else(internal)?;
     }
     let mut back = len;
-    // Blocks of `STRIDED_BLOCK` taps (D3460; every sample type since D3518): the windows'
+    // Blocks of `STRIDED_BLOCK` taps (K-resample-4, K-resample-5): the windows'
     // samples of a block are one load each from the address of the block (immediate offsets),
     // instead of an address per window and tap; every output still adds its products in
     // ascending tap order.
@@ -724,7 +724,7 @@ fn progression_at<'a, B: Target, T: FbMac + 'a, const G: usize, const HEAD: bool
             && t + TAP_REST_GROUP <= count
         {
             // The outputs after the last whole group of `tap_blocks`, in groups of
-            // [`TAP_REST_GROUP`] (O6e).
+            // [`TAP_REST_GROUP`] (K-fir-9).
             let w = input
                 .get(at - len..at + (TAP_REST_GROUP - 1) * s)
                 .ok_or_else(internal)?;
@@ -744,11 +744,11 @@ fn progression_at<'a, B: Target, T: FbMac + 'a, const G: usize, const HEAD: bool
 
 /// Samples of the stack copy of [`head_groups`]: below 2 KiB for `C32` (a zeroed array of
 /// 2 KiB or more is a `memset` that glibc runs as `rep stosb` from AVX2 on, which `llvm-mca`
-/// takes as about 100 cycles per byte on the AMD models, D3007).
+/// takes as about 100 cycles per byte on the AMD models, K-fir-6).
 const HEAD_COPY: usize = 240;
 
 /// The first outputs of a progression whose windows reach into the history, in groups of `G`
-/// (D3104): the end of the history and the start of the input are copied once into a stack
+/// (K-fir-8): the end of the history and the start of the input are copied once into a stack
 /// buffer, in which the windows of these groups are contiguous, and [`group`] computes them as
 /// it computes the groups inside the input, so with the same sums in the same order as
 /// [`single`] (each output its own accumulator, ascending taps). One output alone is a chain of
@@ -808,7 +808,7 @@ fn head_groups<'a, B: Target, T: FbMac + 'a, const G: usize>(
 }
 
 /// The progression of `fir_decimate` (`l = 1`, phase 0): the groups of [`progression_with`]
-/// without the head groups of D3104, the code of the decimators before it (with the head groups
+/// without the head groups of K-fir-8, the code of the decimators before it (with the head groups
 /// in the same function the Cortex-M4 count of `fir_decimate` rose by 2.8 % to 4.2 %, CI runs
 /// 46157162937 and 46161987773).
 #[allow(
@@ -959,8 +959,8 @@ fn decimate<T: FbMac>(
     Ok(Progress { consumed, produced })
 }
 
-/// `fir_decimate` `CQ15` with a 64-bit integer word (the form of AArch64 before O6b, on every
-/// such target since; see [`FbMac::decimate_outputs`] of `CQ15`): the grouped engine with
+/// `fir_decimate` `CQ15` with a 64-bit integer word (K-fir_decimate-5; see
+/// [`FbMac::decimate_outputs`] of `CQ15`): the grouped engine with
 /// [`groups7::GROUP`] outputs per group, and the first outputs of a call, whose windows reach into
 /// the history, grouped as well in a stack copy of the history and the start of the input.
 ///
@@ -1066,8 +1066,7 @@ mod groups7 {
 }
 
 /// `fir_decimate` `CQ15` with a 64-bit integer word: every output as one exact dot product over
-/// its window, in lanes of 32-bit pair sums (the form of AArch64 before O6b, on every such
-/// target since; x86-64 took `pmaddwd` of the module `q15_x86`, D3017).
+/// its window, in lanes of 32-bit pair sums (K-fir_decimate-5).
 ///
 /// The taps are reversed once per call (`r[k] = h[N - 1 - k]` against the samples of the
 /// window, oldest first) and padded with zero taps in front to a multiple of [`PAD`], so that
@@ -1096,9 +1095,9 @@ mod exact {
 
     /// Longest filter of the stack buffers (the prepared taps, the copy of the first windows);
     /// longer filters take the other forms. 240 so that the copy of [`head`] (`2 P` samples,
-    /// `P` at most 255) stays below 2 KiB (O6c, D3463, IO6-5): a zeroed array of 2 KiB or more is a
+    /// `P` at most 255) stays below 2 KiB (K-fir_decimate-8): a zeroed array of 2 KiB or more is a
     /// `memset` that glibc runs as `rep stosb` from AVX2 on, which `llvm-mca` takes as about 100
-    /// cycles per byte on the AMD models (D3007; with 256 taps the copy was 2168 bytes).
+    /// cycles per byte on the AMD models (K-fir-6; with 256 taps the copy would be 2168 bytes).
     pub(super) const MAX_TAPS: usize = 240;
 
     /// The padded length is a multiple of this: eight pairs (one vector step of the compiled

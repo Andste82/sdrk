@@ -4,10 +4,10 @@
 //! - `fir_cq15`, `fir_decimate_cq15`, `fir_interpolate_cq15`, `resample_cq15`: our kernel
 //!   through the facade against our scalar. No SIMD library has a `CQ15` FIR with real `Q15`
 //!   taps on our levels (VOLK's 16-bit dot product takes complex taps and saturates in 16 bits),
-//!   so they are information and the branch is judged by its efficiency (D32).
+//!   so they are information and the branch is judged by its efficiency (R006).
 //! - `<kernel>_scalar` of `fir`, `fir_decimate`, `fir_interpolate`, `resample` (C32 and CQ15),
 //!   `fir_interpolate_real` and `resample_real` (f32 and Q15): our scalar against CMSIS-DSP
-//!   1.18.0 generic C (`arm_fir_*`, D16), compiled for the level.
+//!   1.18.0 generic C (`arm_fir_*`), compiled for the level.
 //!
 //! The work of CMSIS-DSP, per output sample:
 //!
@@ -27,8 +27,8 @@
 //!   next to liquid-dsp.
 //!
 //! `resample_scalar` and `resample_real_scalar` are judged against liquid-dsp 1.8.3's
-//! rational-rate resamplers `rresamp_crcf` / `rresamp_rrrf` with the portable dot product
-//! (D2904): `rresamp_*_create(3, 2, 32, h)` with the same 192 taps, `Q = 2` inputs to `P = 3`
+//! rational-rate resamplers `rresamp_crcf` / `rresamp_rrrf` with the portable dot product:
+//! `rresamp_*_create(3, 2, 32, h)` with the same 192 taps, `Q = 2` inputs to `P = 3`
 //! outputs per block, a filter bank of three 64-tap branches over liquid's window buffer, from
 //! zero history. 1365 blocks give 4095 of the 4096 outputs of ours (0.02 % less work).
 
@@ -61,7 +61,7 @@ pub(crate) enum Mode {
     Decimate,
     /// `fir_interpolate` by 2, 128 taps (64 per branch).
     Interpolate,
-    /// `fir_interpolate` by 8, 80 taps (10 per branch): the short-branch form (D1420).
+    /// `fir_interpolate` by 8, 80 taps (10 per branch): the short-branch form (K-fir_interpolate-2).
     InterpolateShort,
     /// `resample` by 3/2, 192 taps (64 per branch).
     Resample,
@@ -634,7 +634,7 @@ impl<T: LiquidResample> Kernel for FirFamK<T> {
 /// liquid-dsp's resampler of a run: the input (read only), the outputs.
 type LiquidRun<T> = Box<dyn FnMut(&mut [T], &mut [T])>;
 
-/// The rational-rate resampler of liquid-dsp for a sample type (D2904): `rresamp_crcf` for
+/// The rational-rate resampler of liquid-dsp for a sample type: `rresamp_crcf` for
 /// `C32`, `rresamp_rrrf` for `f32`, none for the `Q15` types.
 pub(crate) trait LiquidResample: FamSample {
     /// The resampler by `up / down` with `taps` (`2 up m` of them), `None` without it.

@@ -334,7 +334,7 @@ fn cascade_f32<T: F32Section>(
 }
 
 /// The `Q15` and `CQ15` cascade for targets with 64-bit integer registers (64-bit targets and
-/// wasm32, not `cfg(sdrk_word32)`, the hardware-class predicate of D3405): the state and the
+/// wasm32, not `cfg(sdrk_word32)`, the hardware-class predicate of R029): the state and the
 /// coefficients as `i64`, both components of a `CQ15` sample in one pass, and the sections of `Q15` in pairs (each sample through both).
 #[cfg_attr(sdrk_word32, allow(dead_code))]
 mod q15_wide {
@@ -346,7 +346,7 @@ mod q15_wide {
     /// The product of two `i64` that hold `i16` values (a coefficient, a sample or an output),
     /// as the product of their low 32 bits widened to `i64`: the same value, and on AArch64 one
     /// `smull` / `smaddl` (two cycles, one per cycle on `cortex-a76`) instead of the 64-bit
-    /// `mul` / `madd` (four cycles, one every three; O6c, D3464).
+    /// `mul` / `madd` (four cycles, one every three; K-biquad-10).
     #[inline(always)]
     #[allow(clippy::cast_possible_truncation, reason = "the values are within i16")]
     fn mul(u: i64, v: i64) -> i64 {
@@ -585,10 +585,10 @@ mod q15_wide {
 }
 
 /// The `Q15` and `CQ15` cascade for targets with 32-bit integer registers (`cfg(sdrk_word32)`:
-/// Cortex-M, 32-bit RISC-V): the state as `i32`, each product a 32 x 32 -> 64 bit multiply-accumulate, the
-/// components of a `CQ15` sample in two passes (D28). It gives the same output as
-/// [`q15_wide`] bit for bit (the arithmetic is exact in both); on 64-bit targets and wasm32 it
-/// costs more instructions (the widening of every operand, two loops for `CQ15`), on the
+/// Cortex-M, 32-bit RISC-V): the state as `i32`, each product a 32 x 32 -> 64 bit
+/// multiply-accumulate, the components of a `CQ15` sample in two passes (K-biquad-5). It gives the
+/// same output as [`q15_wide`] bit for bit (the arithmetic is exact in both); on 64-bit targets and
+/// wasm32 it costs more instructions (the widening of every operand, two loops for `CQ15`), on the
 /// Cortex-M4 a quarter to a third of [`q15_wide`].
 #[cfg_attr(not(sdrk_word32), allow(dead_code))]
 mod q15_narrow {

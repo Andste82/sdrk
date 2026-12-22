@@ -1,4 +1,4 @@
-//! Tests of the M45 kernel `channelize` of `sdrk-core`: the construction rules, timing, the
+//! Tests of the kernel `channelize` of `sdrk-core`: the construction rules, timing, the
 //! consumption rule and `max_input_for_output`, the definition (an f64 sum written here,
 //! independent of the polyphase form) for every channel count, `Scalar` against `Reference`,
 //! block-size invariance with 20 chunk plans (seed 662, also with limited output space), the
@@ -22,7 +22,7 @@ use sdrk_core::{C32, Delay, Error, Progress, Ratio, Timing};
 use sdrk_io::{ErrorKind, SdrkError};
 use sdrk_kernels_scalar::Scalar;
 
-/// The seed of the chunk plans (M45: chunk invariance of the kernel); plan `k` uses
+/// The seed of the chunk plans (the chunk invariance of the kernel); plan `k` uses
 /// `SEED_PLANS * 100 + k`.
 const SEED_PLANS: u64 = 662;
 /// The seed of the signals and taps of these tests.

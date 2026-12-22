@@ -67,10 +67,10 @@ docs/backends.md:29	kernel	docs/kernels/scramble.md	s = COS[((k << (12 − b)) +
 docs/backends.md:29	kernel	docs/kernels/mul.md	re = fnma(ai, bi, ar br)	the backend form; lines 42, 43, 44
 docs/backends.md:29	kernel	docs/kernels/interleave.md	groups of eight steps, then single steps	the backend form; line 45; the text is shared with deinterleave: once, in interleave.md
 docs/backends.md:29	kernel	docs/kernels/oscillate.md	k phase + n k inc	the backend form; lines 46, 47
-docs/backends.md:29	kernel	docs/kernels/fir.md	256 hi + lo	the backend form; lines 48, 49
-docs/backends.md:29	kernel	docs/kernels/fir_decimate.md	outputs at the decimation positions only	the backend form; line 50
-docs/backends.md:29	kernel	docs/kernels/resample.md	the same polyphase code with one component per sample	the backend form; lines 51, 52; shared with fir_interpolate (resample with M = 1): once, in resample.md
-docs/backends.md:29	kernel	docs/kernels/halfband_decimate.md	Filters of at most 1023 taps	the backend form; lines 53, 54
+docs/backends.md:29	kernel	docs/kernels/fir.md	every tap is split once per call into `256 hi + lo`	the backend form; lines 48, 49
+docs/backends.md:29	kernel	docs/kernels/fir_decimate.md	only the emitted outputs are computed	the backend form; line 50
+docs/backends.md:29	kernel	docs/kernels/resample.md	The real kernels run the same code with a const number of components per sample	the backend form; lines 51, 52; shared with fir_interpolate (resample with M = 1): once, in resample.md
+docs/backends.md:29	kernel	docs/kernels/halfband_decimate.md	A filter longer than 1023 taps	the backend form; lines 53, 54
 docs/backends.md:29	kernel	docs/kernels/real_to_complex.md	the imaginary part the centre tap alone	the backend form; line 55
 docs/backends.md:29	kernel	docs/kernels/stereo_matrix.md	sqadd(sqadd(s, d), d)	the backend form; line 56
 docs/backends.md:29	kernel	docs/kernels/stereo_encode.md	S = COS_F32[((p >> 20) + 3072) mod 4096]	the backend form; line 57
@@ -83,25 +83,25 @@ docs/backends.md:29	kernel	docs/kernels/dot.md	eight vector accumulators	the bac
 docs/backends.md:29	kernel	docs/kernels/dot_complex.md	the eight partial sums of the contract as vector lanes	the backend form; line 70
 docs/backends.md:29	kernel	docs/kernels/equalize.md	Qam::decide	the backend form; line 71
 docs/backends.md:29	kernel	docs/kernels/qam_soft_bits.md	the operations of the scalar on whole vectors	the backend form; line 72
-docs/backends.md:29	kernel	docs/kernels/channelize.md	the driver of the scalar	the backend form; line 73
+docs/backends.md:29	kernel	docs/kernels/channelize.md	`channelize_with` (history, hop boundaries, parity shift) is compiled at the dispatched level	the backend form; line 73
 docs/backends.md:29	kernel	docs/kernels/xcorr_fft.md	(`fft::forward_at`, the level-pinned `fft::inverse_at`	the backend form; line 74
 docs/backends.md:29	kernel	docs/kernels/scale.md	one multiplication per component in generic code	the backend form; lines 75, 76
 docs/backends.md:29	kernel	docs/kernels/agc.md	the gain is a per-sample recursion	the backend form; line 77
-docs/backends.md:29	kernel	docs/kernels/biquad.md	[s1.re, s1.im, s2.re, s2.im]	the backend form; lines 78, 79, 80, 81
+docs/backends.md:29	kernel	docs/kernels/biquad.md	`[s1.re, s1.im, s2.re, s2.im]`	the backend form; lines 78, 79, 80, 81
 docs/backends.md:29	kernel	docs/kernels/quad_demod.md	im = fnma(xr, pi, xi pr)	the backend form; lines 82, 83
 docs/backends.md:29	kernel	docs/kernels/fm_mod.md	[cos, sin, dcos·2^-20, dsin·2^-20]	the backend form; line 84
 docs/backends.md:29	kernel	docs/kernels/am_mod.md	`fcmeq` for the NaN mask	the backend form; lines 85, 86
-docs/backends.md:29	kernel	docs/kernels/deemphasis.md	a = 1 - alpha	the backend form; line 87
-docs/backends.md:29	kernel	docs/kernels/dc_block.md	u = x[n] - x[n-1]	the backend form; lines 88, 89
+docs/backends.md:29	kernel	docs/kernels/deemphasis.md	`y = a y + u` with `a = 1 - alpha`, `u = alpha x`	the backend form; line 87
+docs/backends.md:29	kernel	docs/kernels/dc_block.md	with `a = r` and `u = x[n] - x[n-1]`	the backend form; lines 88, 89
 docs/backends.md:29	kernel	docs/kernels/fft.md	K-fft-7	the backend form; lines 90, 91, 92
-docs/backends.md:29	kernel	docs/kernels/halfband_decimate.md	A filter of `N = 2 m + 1` taps	the halfband form; lines 118, 120, 121, 122
+docs/backends.md:29	kernel	docs/kernels/halfband_decimate.md	a filter of `N = 2 m + 1` taps has its even-index taps on one parity	the halfband form; lines 118, 120, 121, 122
 docs/backends.md:29	kernel	docs/kernels/real_to_complex.md	gathers the even stream with the sign of `(-j)^n`	the halfband form of the even stream; line 123
-docs/backends.md:29	kernel	docs/kernels/fir.md	Every output is the dot product of the taps with a window	the dot-product forms of the FIR engine; lines 125, 127, 128, 131, 132, 135, 136, 137
-docs/backends.md:29	kernel	docs/kernels/fir_decimate.md	Decimation uses the chunk form	the chunk form of decimation; line 129
-docs/backends.md:29	kernel	docs/kernels/resample.md	run the same two forms with one component per sample	the real and polyphase forms; lines 130, 133; shared with fir_interpolate: once, in resample.md
-docs/backends.md:29	kernel	docs/kernels/fir_interpolate.md	the short-branch form instead of the progressions	the short-branch form of fir_interpolate C32; line 134
+docs/backends.md:29	kernel	docs/kernels/fir.md	Consecutive outputs (`fir`, `fir_decimate` by 1) use the transposed form	the dot-product forms of the FIR engine; lines 125, 127, 128, 131, 132, 135, 136, 137
+docs/backends.md:29	kernel	docs/kernels/fir.md	Decimation uses the chunk form	the chunk form of decimation; line 129
+docs/backends.md:29	kernel	docs/kernels/resample.md	each branch is a contiguous filter with the taps `h[p + L i]`	the real and polyphase forms; lines 130, 133; shared with fir_interpolate: once, in resample.md
+docs/backends.md:29	kernel	docs/kernels/fir_interpolate.md	take the short-branch form instead of the progressions	the short-branch form of fir_interpolate C32; line 134
 docs/backends.md:29	kernel	docs/kernels/fft.md	K-fft-22	the forms of the C32 and CQ15 FFT; lines 139, 141, 142, 143, 144, 145, 146, 148
-docs/backends.md:29	kernel	docs/kernels/biquad.md	two sections fill the lanes of one vector one sample apart	the wavefront path of all four types; line 114
+docs/backends.md:29	kernel	docs/kernels/biquad.md	Two consecutive sections run in the lanes of one vector, the second one sample behind the first	the wavefront path of all four types; line 114
 docs/backends.md:152	crate	crates/sdrk-kernels-simd/README.md	Helpers called from a level path must be `#[inline(always)]` functions or local macros	the generic part (lines 154, 171); forms of one level only in its SIMD path (rule 31); one row per kernel for its paths
 docs/backends.md:152	crate	crates/sdrk-kernels-simd/README.md	the vector helpers of the exact `±1`/`±j` operations	the shared helpers of `sign.rs` (line 168)
 docs/backends.md:152	kernel	docs/kernels/convert.md	the `unsafe` of `convert` is limited to the AVX-512 masked loads	its level paths and their unsafe; line 156
@@ -109,13 +109,13 @@ docs/backends.md:152	kernel	docs/kernels/convert_out.md	that of `convert_out` to
 docs/backends.md:152	kernel	docs/kernels/rotate.md	x86::mix::InLane	its level paths; lines 157, 161
 docs/backends.md:152	kernel	docs/kernels/quad_demod.md	discriminate_avx2	its level paths; line 158
 docs/backends.md:152	kernel	docs/kernels/agc.md	through an empty `asm!` block on AArch64	its level paths, the black_box and asm! limits of the recursion; line 159
-docs/backends.md:152	kernel	docs/kernels/biquad.md	which passes the `f32` state through `black_box` between two blocks	its level paths, opaque and the asm! block per step; line 160
+docs/backends.md:152	kernel	docs/kernels/biquad.md	the indices and the count through `black_box`	its level paths, opaque and the asm! block per step; line 160
 docs/backends.md:152	kernel	docs/kernels/mag_sq.md	K-mag_sq-5	its level paths; line 161; shared with mag: once, in mag_sq.md
 docs/backends.md:152	kernel	docs/kernels/fm_mod.md	`modulate.rs` (`fm_mod`, the NCO lookups	its level paths; line 161
 docs/backends.md:152	kernel	docs/kernels/am_mod.md	`CQ15` paths for SSE2, SSE4.2, AVX2 (also at AVX-512)	its level paths; line 162
 docs/backends.md:152	kernel	docs/kernels/dot.md	`dot_real` runs the AVX2 path there	its level paths; line 163
 docs/backends.md:152	kernel	docs/kernels/scale.md	paths for SSE4.2, AVX2, AVX-512, NEON and SIMD128 (`tests/scale.rs`)	its level paths; line 163
-docs/backends.md:152	kernel	docs/kernels/channelize.md	one column block for AVX2	its level paths; line 164
+docs/backends.md:152	kernel	docs/kernels/channelize.md	AVX2 and AVX-512 one path with four taps in both halves of a 256-bit vector	its level paths; line 164
 docs/backends.md:152	kernel	docs/kernels/xcorr_fft.md	the spectral product on whole vectors (the `Split` of `rotate`	its level paths; line 165
 docs/backends.md:152	kernel	docs/kernels/dot_complex.md	`dot_complex` with one path for AVX2	its level path; line 166
 docs/backends.md:152	kernel	docs/kernels/equalize.md	generic code on every level, tested bit for bit against the scalar and `Reference`	its generic code on every level; line 166
@@ -124,8 +124,8 @@ docs/backends.md:152	kernel	docs/kernels/scramble.md	the static phasor tables of
 docs/backends.md:152	kernel	docs/kernels/fft.md	K-fft-8	the level paths of rfft; line 169
 docs/backends.md:173	crate	crates/sdrk-kernels-simd/README.md	`fft-tables`: the static per-span twiddle tables	the features fft-tables and nco-tables; the historical wasm counts dropped
 docs/backends.md:183	crate	crates/sdrk-kernels-simd/README.md	`f32x4.relaxed_madd`	
-docs/backends.md:189	kernel	docs/kernels/fir.md	`CQ15` filters longer than 256 taps	the limit of its vector paths; line 192
-docs/backends.md:189	kernel	docs/kernels/resample.md	`CQ15` polyphase filters whose branches do not fit 384 prepared samples	the limit of its vector paths; line 192; shared with fir_interpolate: once, in resample.md
+docs/backends.md:189	kernel	docs/kernels/fir.md	`CQ15` filters longer than 256 taps run the scalar	the limit of its vector paths; line 192
+docs/backends.md:189	kernel	docs/kernels/resample.md	`CQ15` runs the progressions of K-fir-5 when the prepared taps of all branches fit 384 samples	the limit of its vector paths; line 192; shared with fir_interpolate: once, in resample.md
 docs/backends.md:189	kernel	docs/kernels/fm_mod.md	if a phase step does not fit 2^51	the limit of its vector paths; line 193
 docs/backends.md:189	kernel	docs/kernels/fft.md	Sizes below `max(V^2, 4V, 64)` samples on x86 and wasm32 run the generic bit-exact code	the limit of its vector paths; line 194
 docs/backends.md:196	crate	crates/sdrk-kernels-simd/README.md	A crate `crates/sdrk-backend-<name>`	
@@ -632,7 +632,7 @@ docs/decisions-history.md:375	history			record of its day; git keeps it
 docs/decisions-history.md:376	history			record of its day; git keeps it
 docs/decisions-history.md:377	history			record of its day; git keeps it
 docs/decisions-history.md:378	history			record of its day; git keeps it
-docs/decisions-history.md:379	kernel	docs/kernels/channelize.md	Forms tried	D922 form tried
+docs/decisions-history.md:379	kernel	docs/kernels/channelize.md	SIMD column sums with the rows taken as whole chunks of `M`	D922 form tried
 docs/decisions-history.md:380	history			record of its day; git keeps it
 docs/decisions-history.md:381	history			record of its day; git keeps it
 docs/decisions-history.md:382	history			record of its day; git keeps it
@@ -1600,7 +1600,7 @@ docs/decisions-log.md:823	block	docs/blocks/qam_demod.md	B-qam_demod-7
 docs/decisions-log.md:824	block	docs/blocks/frame_decode.md	B-frame_decode-5	one block for normal, both and four; no separate block for one level
 docs/decisions-log.md:825	kernel	docs/kernels/costas.md	K-costas-15	
 docs/decisions-log.md:826	kernel	docs/kernels/fir_interpolate.md	K-fir_interpolate-2	D1420: the short-branch form for L >= 4 with at most 16 taps per branch (SHORT_MIN_FACTOR, SHORT_MAX_BRANCH), used by qam_mod and psk_mod
-docs/decisions-log.md:826	kernel	docs/kernels/fir_interpolate.md	Forms tried	D1420: the taps prepared once per call as duplicated pairs in a stack buffer
+docs/decisions-log.md:826	kernel	docs/kernels/fir_interpolate.md	the taps prepared once per call as duplicated pairs in a stack buffer	D1420: the taps prepared once per call as duplicated pairs in a stack buffer
 docs/decisions-log.md:827	done	tools/xtask/src/bench.rs	proto("qam_demod_search_block", Family::Own)	
 docs/decisions-log.md:827	block	docs/blocks/qam_demod.md	B-qam_demod-8	the padding of the FFT buffer of the acquisition is written by collect with the fourth power of the same symbol, not by fill before the FFT (rep stosb)
 docs/decisions-log.md:828	crate	crates/sdrk-proto/README.md	sdrk_proto::slicers	
@@ -2123,7 +2123,7 @@ docs/decisions-log.md:1279	kernel	docs/kernels/convert.md	Forms tried	D3452 form
 docs/decisions-log.md:1280	done	tools/xtask/src/vectorize.rs	slp	
 docs/decisions-log.md:1281	kernel	docs/kernels/dot.md	K-dot-5	
 docs/decisions-log.md:1282	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-6	
-docs/decisions-log.md:1283	kernel	docs/kernels/halfband_decimate.md	Forms tried	D3458: the ring of D3455 for the narrow Q15/CQ15 sums
+docs/decisions-log.md:1283	kernel	docs/kernels/halfband_decimate.md	The ring of samples for the narrow `Q15` and `CQ15` sums	D3458: the ring of D3455 for the narrow Q15/CQ15 sums
 docs/decisions-log.md:1283	kernel	docs/kernels/real_to_complex.md	Forms tried	D3458: the ring of D3455 for the narrow CQ15 sums
 docs/decisions-log.md:1284	kernel	docs/kernels/scramble.md	K-scramble-30	
 docs/decisions-log.md:1285	kernel	docs/kernels/resample.md	K-resample-4	
@@ -2156,9 +2156,9 @@ docs/decisions-log.md:1306	kernel	docs/kernels/scramble.md	K-scramble-31
 docs/decisions-log.md:1307	kernel	docs/kernels/equalize.md	K-equalize-36	
 docs/decisions-log.md:1308	kernel	docs/kernels/fir.md	K-fir-9	
 docs/decisions-log.md:1309	kernel	docs/kernels/dot.md	Forms tried	D3501 form tried
-docs/decisions-log.md:1310	kernel	docs/kernels/fir_interpolate.md	Forms tried	D3502 form tried
+docs/decisions-log.md:1310	kernel	docs/kernels/fir_interpolate.md	the sums of a column pass laid out as the outputs	D3502 form tried
 docs/decisions-log.md:1311	issue	#I5	SLP trees with a gain of only 1.03	open work
-docs/decisions-log.md:1312	kernel	docs/kernels/biquad.md	Forms tried	D3504 form tried
+docs/decisions-log.md:1312	kernel	docs/kernels/biquad.md	with the clamp in `i64`	D3504 form tried
 docs/decisions-log.md:1313	kernel	docs/kernels/dot.md	K-dot-6	
 docs/decisions-log.md:1314	crate	crates/sdrk-kernels-scalar/README.md	block::map_pairs	
 docs/decisions-log.md:1315	kernel	docs/kernels/convert.md	K-convert-8	
@@ -2190,7 +2190,7 @@ docs/decisions-log.md:1333	kernel	docs/kernels/add.md	K-add-7
 docs/decisions-log.md:1334	kernel	docs/kernels/equalize.md	K-equalize-37	D3531: the 16-QAM loop takes Qam16Decide, three comparisons with the thresholds QAM16_T1 to QAM16_T3 found at build time; the same bits as Qam::decide
 docs/decisions-log.md:1334	kernel	docs/kernels/equalize.md	Forms tried	D3531: the selects of M44 as a unit type and the other forms measured
 docs/decisions-log.md:1335	kernel	docs/kernels/biquad.md	K-biquad-11	D3533: the Q15 and CQ15 cascades at simd128 take the integer pairs (i32x4.dot_i16x8_s, i64x2 sums) in place of the f64 lanes
-docs/decisions-log.md:1335	kernel	docs/kernels/biquad.md	Forms tried	D3533: the 64-bit extmul and the shuffles of the outputs
+docs/decisions-log.md:1335	kernel	docs/kernels/biquad.md	the 64-bit `extmul`	D3533: the 64-bit extmul and the shuffles of the outputs
 docs/decisions-log.md:1336	kernel	docs/kernels/biquad.md	K-biquad-12	
 docs/decisions-log.md:1337	kernel	docs/kernels/convert.md	K-convert-11	
 docs/decisions-log.md:1338	kernel	docs/kernels/mag_sq.md	the 256-bit `vpermt2ps` of two sources	D3536 form tried
@@ -2297,7 +2297,7 @@ docs/decisions-log.md:1430	kernel	docs/kernels/dot.md	K-dot-7
 docs/decisions-log.md:1431	kernel	docs/kernels/fft.md	`rfft_with` packs four pairs per step	D3853: rfft_with packs four pairs per step; bit_reverse_quarter masks its indices with half - 1
 docs/decisions-log.md:1431	kernel	docs/kernels/fft.md	in pairs of bins `k` and `N/2 - k` in the scalar (CI run 49834931065)	D3853: the rfft post-processing in pairs of bins k and N/2 - k
 docs/decisions-log.md:1432	history			a measurement of its day; benches/results hold the state
-docs/decisions-log.md:1433	kernel	docs/kernels/biquad.md	Forms tried	D3855 form tried
+docs/decisions-log.md:1433	kernel	docs/kernels/biquad.md	the sections in place with the block read as a whole	D3855 form tried
 docs/decisions-log.md:1434	superseded	docs/rules.md:27		stated by the rule
 docs/decisions-log.md:1435	superseded	docs/rules.md:27		stated by the rule
 docs/decisions-log.md:1436	superseded	docs/rules.md:27		stated by the rule
@@ -2328,9 +2328,9 @@ docs/decisions-log.md:1452	kernel	docs/kernels/rotate.md	Forms tried	D3953 (b): 
 docs/decisions-log.md:1452	kernel	docs/kernels/stereo_encode.md	Forms tried	D3953 (b): the table lookups of a run first, stereo_encode and stereo_encode_rds
 docs/decisions-log.md:1452	kernel	docs/kernels/quad_demod.md	K-quad_demod-4	D3953 (c): the scalar does not vectorise within the contract: libm::atan2f / atan2 is a call with branches per sample; a vectorisable inline atan2 has other bits
 docs/decisions-log.md:1452	kernel	docs/kernels/rds_shape.md	K-rds_shape-7	D3953 (c): no vectorised form within the interface: the bits come from a dyn FnMut callback inside the sample loop
-docs/decisions-log.md:1453	kernel	docs/kernels/resample.md	Forms tried	D3954 (a): resample_real Q15 and resample CQ15, the taps of a chunk of 32 gathered once in reverse order
-docs/decisions-log.md:1453	kernel	docs/kernels/fir_interpolate.md	Forms tried	D3954 (b): fir_interpolate_real Q15 and fir_interpolate CQ15, the contiguous branch taps with the window read backwards
-docs/decisions-log.md:1453	kernel	docs/kernels/fir_decimate.md	Forms tried	D3954 (c): fir_decimate CQ15 through the generic groups with the dot products of (a)
+docs/decisions-log.md:1453	kernel	docs/kernels/resample.md	`CQ15` through the gathered taps of K-resample-6	D3954 (a): resample_real Q15 and resample CQ15, the taps of a chunk of 32 gathered once in reverse order
+docs/decisions-log.md:1453	kernel	docs/kernels/fir_interpolate.md	the dot product of the contiguous branch taps with its window read backwards	D3954 (b): fir_interpolate_real Q15 and fir_interpolate CQ15, the contiguous branch taps with the window read backwards
+docs/decisions-log.md:1453	kernel	docs/kernels/fir_decimate.md	through the generic groups with the dot products of a gathered chunk of taps	D3954 (c): fir_decimate CQ15 through the generic groups with the dot products of (a)
 docs/decisions-log.md:1453	kernel	docs/kernels/dot.md	Forms tried	D3954 (d): dot CQ15 as one plain loop with two i64 sums, rejected by the maintainer (D3958)
 docs/decisions-log.md:1453	kernel	docs/kernels/mul.md	Forms tried	D3954 (e): mul C32 in groups of 16 samples with planar arrays, rejected by the maintainer (D3958)
 docs/decisions-log.md:1453	kernel	docs/kernels/dot_complex.md	Forms tried	D3954 (f): dot_complex C32 with the components of four samples apart before the products
@@ -2437,7 +2437,7 @@ docs/decisions-obsolete.md:50	history			obsolete; git keeps it
 docs/decisions-obsolete.md:51	history			obsolete; git keeps it
 docs/decisions-obsolete.md:52	history			obsolete; git keeps it
 docs/decisions-obsolete.md:53	history			obsolete; git keeps it
-docs/decisions-obsolete.md:54	kernel	docs/kernels/fir_decimate.md	Forms tried	D172 form tried
+docs/decisions-obsolete.md:54	kernel	docs/kernels/fir_decimate.md	an exact mixed integer / `f64` split	D172 form tried
 docs/decisions-obsolete.md:55	history			obsolete; git keeps it
 docs/decisions-obsolete.md:56	history			obsolete; git keeps it
 docs/decisions-obsolete.md:57	history			obsolete; git keeps it
@@ -2461,7 +2461,7 @@ docs/decisions-obsolete.md:74	kernel	docs/kernels/convert_out.md	Forms tried	D29
 docs/decisions-obsolete.md:75	history			obsolete; git keeps it
 docs/decisions-obsolete.md:76	history			obsolete; git keeps it
 docs/decisions-obsolete.md:77	history			obsolete; git keeps it
-docs/decisions-obsolete.md:78	kernel	docs/kernels/biquad.md	Forms tried	D3358 form tried
+docs/decisions-obsolete.md:78	kernel	docs/kernels/biquad.md	`biquad_real` `f32` on `wasm32` running the scalar	D3358 form tried
 docs/decisions-obsolete.md:79	history			obsolete; git keeps it
 docs/decisions-obsolete.md:80	history			obsolete; git keeps it
 docs/decisions-obsolete.md:81	history			obsolete; git keeps it
@@ -2661,7 +2661,7 @@ docs/decisions-obsolete.md:274	history			obsolete; git keeps it
 docs/decisions-obsolete.md:275	history			obsolete; git keeps it
 docs/decisions-obsolete.md:276	kernel	docs/kernels/stereo_matrix.md	Forms tried	D3011 form tried
 docs/decisions-obsolete.md:277	kernel	docs/kernels/mul.md	Forms tried	D3017: vpmulhrsw for mul_real Q15 from AVX2 in q15_x86 (removed)
-docs/decisions-obsolete.md:277	kernel	docs/kernels/fir.md	Forms tried	D3017: the q15_x86 module, pmaddwd on split taps for the FIR family (removed for one portable form)
+docs/decisions-obsolete.md:277	kernel	docs/kernels/fir.md	`pmaddwd` on split taps in a separate x86-64 `unsafe` module	D3017: the q15_x86 module, pmaddwd on split taps for the FIR family (removed for one portable form)
 docs/decisions-obsolete.md:278	history			obsolete; git keeps it
 docs/decisions-obsolete.md:279	history			obsolete; git keeps it
 docs/decisions-obsolete.md:280	history			obsolete; git keeps it
@@ -2672,7 +2672,7 @@ docs/decisions-obsolete.md:284	history			obsolete; git keeps it
 docs/decisions-obsolete.md:285	history			obsolete; git keeps it
 docs/decisions-obsolete.md:286	kernel	docs/kernels/convert_out.md	Forms tried	D3211 form tried
 docs/decisions-obsolete.md:287	kernel	docs/kernels/fft.md	the twiddles of the last stage triple from iterators over the windows	D3220 form tried
-docs/decisions-obsolete.md:288	kernel	docs/kernels/fir.md	Forms tried	D3221 form tried
+docs/decisions-obsolete.md:288	kernel	docs/kernels/fir.md	with `i32` sums where they are exact	D3221 form tried
 docs/decisions-obsolete.md:289	history			obsolete; git keeps it
 docs/decisions-obsolete.md:290	history			obsolete; git keeps it
 docs/decisions-obsolete.md:291	history			obsolete; git keeps it
@@ -2736,24 +2736,24 @@ docs/kernels.md:28	rule	docs/rules.md	A kernel whose output depends on a discret
 docs/kernels.md:28	kernel	docs/kernels/scale.md	plain f32 multiply per component, no FMA	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 34, 35
 docs/kernels.md:28	kernel	docs/kernels/convert.md	exact mapping rules below	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 36, 37
 docs/kernels.md:28	kernel	docs/kernels/rotate.md	the second-order Taylor step of `oscillate` from `COS_F32`	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 38, 39
-docs/kernels.md:28	kernel	docs/kernels/fir.md	the scalar sums taps ascending without FMA	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 40, 41
-docs/kernels.md:28	kernel	docs/kernels/fir_decimate.md	only the emitted outputs are computed	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 42, 43
+docs/kernels.md:28	kernel	docs/kernels/fir.md	The scalar sums taps ascending without FMA	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 40, 41
+docs/kernels.md:28	kernel	docs/kernels/fir_decimate.md	and only the emitted outputs are computed, so `M = 1` equals `fir` bit for bit	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 42, 43
 docs/kernels.md:28	kernel	docs/kernels/halfband_decimate.md	the even taps ascending in the tap index, then the centre tap	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 44, 45, 46, 47
 docs/kernels.md:28	kernel	docs/kernels/real_to_complex.md	u = x (-j)^n	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 48, 49
-docs/kernels.md:28	kernel	docs/kernels/resample.md	polyphase, f32 ascending, no FMA	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 50, 51, 52, 53
+docs/kernels.md:28	kernel	docs/kernels/resample.md	polyphase, `f32` ascending, no FMA	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 50, 51, 52, 53
 docs/kernels.md:28	kernel	docs/kernels/quad_demod.md	libm::atan2f	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 54, 55
-docs/kernels.md:28	kernel	docs/kernels/deemphasis.md	y += alpha * (x - y)	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 56, 57
-docs/kernels.md:28	kernel	docs/kernels/dc_block.md	y = (x - x_prev) + r * y_prev	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 58, 59, 60, 61
+docs/kernels.md:28	kernel	docs/kernels/deemphasis.md	`y += alpha * (x - y)` without FMA, then `flush_denormal`	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 56, 57
+docs/kernels.md:28	kernel	docs/kernels/dc_block.md	`y = (x - x_prev) + r * y_prev`	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 58, 59, 60, 61
 docs/kernels.md:28	kernel	docs/kernels/agc.md	f32 loop without FMA	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 62, 63
 docs/kernels.md:28	kernel	docs/kernels/squelch.md	p = flush_denormal(p + alpha * (q - p))	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 64, 65
 docs/kernels.md:28	kernel	docs/kernels/stereo_pll.md	float32 model of the loop in the section `stereo_pll` below	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 66, 67
 docs/kernels.md:28	kernel	docs/kernels/preemph_limit.md	limit / env	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 68, 69, 70
 docs/kernels.md:28	kernel	docs/kernels/noise_blank.md	power average, impulse test, delay line of `D` samples	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 71, 72
-docs/kernels.md:28	kernel	docs/kernels/auto_notch.md	float32 model of the normalized LMS line enhancer	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 73
+docs/kernels.md:28	kernel	docs/kernels/auto_notch.md	a normalized LMS line enhancer for `f32`	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 73
 docs/kernels.md:28	kernel	docs/kernels/symbol_sync.md	cubic Lagrange interpolation in f32	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 74
 docs/kernels.md:28	kernel	docs/kernels/costas.md	float32 model of the Costas loop	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 75
 docs/kernels.md:28	kernel	docs/kernels/equalize.md	float32 model of the CMA / decision-directed NLMS equalizer	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 76
-docs/kernels.md:28	kernel	docs/kernels/channelize.md	f64 model of the filter bank	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 77
+docs/kernels.md:28	kernel	docs/kernels/channelize.md	Tolerance against the f64 model of the filter bank	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 77
 docs/kernels.md:28	kernel	docs/kernels/stereo_matrix.md	d2 = d + d	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 78, 79
 docs/kernels.md:28	kernel	docs/kernels/stereo_encode.md	mpx = (main m + (main d) sin 2 phi) + pilot sin phi	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 80, 81
 docs/kernels.md:28	kernel	docs/kernels/rds_shape.md	the shaped biphase RDS baseband from a 1025-entry pulse table	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 82
@@ -2767,7 +2767,7 @@ docs/kernels.md:28	kernel	docs/kernels/mag.md	`sqrtf(re * re + im * im)` without
 docs/kernels.md:28	kernel	docs/kernels/power_db.md	`10 * log10f(max(p, 1e-20)) + offset`	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 100
 docs/kernels.md:28	kernel	docs/kernels/fft.md	radix-2 in f32 without FMA, f64 twiddles cast to f32	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 101, 102, 103, 104
 docs/kernels.md:28	kernel	docs/kernels/convert_out.md	exact encoding rules below	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 105, 106
-docs/kernels.md:28	kernel	docs/kernels/fir_interpolate.md	scipy.signal.upfirdn(h, x, L, 1)	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 107, 108, 109
+docs/kernels.md:28	kernel	docs/kernels/fir_interpolate.md	`scipy.signal.upfirdn(h, x, L, 1)`	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 107, 108, 109
 docs/kernels.md:28	kernel	docs/kernels/fm_mod.md	1 - 2^-15	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 110, 111
 docs/kernels.md:28	kernel	docs/kernels/am_mod.md	x' = clamp(x, -1, 1)	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 112, 113
 docs/kernels.md:28	kernel	docs/kernels/dot.md	round_shift(.., 15)	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 115, 116, 117, 118

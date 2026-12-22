@@ -3,8 +3,8 @@
 ## Contract
 
 - `AmMod<T>::am_mod(carrier, depth, input, output)`: stateless, `out[n] = (c (1 + m x[n]), 0)`.
-- `C32` (input `f32`): `x' = clamp(x, -1, 1)` with NaN giving 0 (so `+-inf` give `+-1`), `t = depth x'`, `u = 1 + t`, `re = carrier u` in `f32` in that order without FMA, `im = +0`.
-- `CQ15` (input `Q15`): `c_q = round(carrier 32768)`, `m_q = round(depth 32768)`, each limited to 32767; `t = round_shift(m_q x, 15)`, `u = 32768 + t`, `re = sat16(round_shift(c_q u, 15))` in `i64`, `im = 0`; `re` lies in `[0, 32767]`.
+- `C32` (input `f32`): bit-exact. `x' = clamp(x, -1, 1)` with NaN giving 0 (so `+-inf` give `+-1`), `t = depth x'`, `u = 1 + t`, `re = carrier u` in `f32` in that order without FMA, `im = +0`.
+- `CQ15` (input `Q15`): bit-exact. `c_q = round(carrier 32768)`, `m_q = round(depth 32768)`, each limited to 32767; `t = round_shift(m_q x, 15)`, `u = 32768 + t`, `re = sat16(round_shift(c_q u, 15))` in `i64`, `im = 0`; `re` lies in `[0, 32767]`.
 
 ## Decisions
 

@@ -8,9 +8,10 @@
 //! | `rds_shape_scalar`, `stereo_encode_rds_scalar` | our scalar | none (`info`) | our scalar |
 //!
 //! Both kernels have SIMD paths at every level (K-rds_shape-6, K-stereo_encode-5: neither has
-//! feedback, so the lanes take the positions or phases of their own samples). Neither GNU Radio nor liquid-dsp has an RDS modulator in-tree, so there is no
-//! library reference: the facade entry is counted against our own scalar as information at
-//! every level, as `stereo_encode`.
+//! feedback, so the lanes take the positions or phases of their own samples). Neither GNU
+//! Radio nor liquid-dsp has an RDS modulator in-tree, so there is no library reference: the
+//! facade entry is counted against our own scalar as information at every level, as
+//! `stereo_encode`.
 //!
 //! The `rds_shape` workload is 192 kHz with random amplitudes +-1 from the generator (a stored
 //! cycle of 4096 bits, fetched in order). The `stereo_encode_rds` workload is the block default

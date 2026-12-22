@@ -3,8 +3,8 @@
 ## Contract
 
 - `StereoMatrix::stereo_matrix(input, output)` is stateless: `re = S`, `im = D` become `re = S + 2 D` (left) and `im = S - 2 D` (right).
-- `C32`: `d2 = d + d`, `l = s + d2`, `r = s - d2` in `f32`, no FMA; bit-exact also for NaN, infinities, `-0` and denormals, except the payload of a NaN where `s` and `d` are both NaN (the order of the operands of that addition is the compiler's choice).
-- `CQ15`: `d2 = 2 d` in `i64`, `l = sat16(s + d2)`, `r = sat16(s - d2)` (one saturation).
+- `C32`: bit-exact. `d2 = d + d`, `l = s + d2`, `r = s - d2` in `f32`, no FMA; also for NaN, infinities, `-0` and denormals, except the payload of a NaN where `s` and `d` are both NaN (the order of the operands of that addition is the compiler's choice).
+- `CQ15`: bit-exact. `d2 = 2 d` in `i64`, `l = sat16(s + d2)`, `r = sat16(s - d2)` (one saturation).
 
 ## Decisions
 

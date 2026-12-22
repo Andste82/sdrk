@@ -111,13 +111,13 @@ enum DirectOut {
     I16Be,
 }
 
-/// Values per step of the direct `U8` loop: eight runs of [`U8_LANES`] lanes (O6e; four
-/// consecutive values per block in O6c, D3450).
+/// Values per step of the direct `U8` loop: eight runs of [`U8_LANES`] lanes
+/// (K-convert_out-7).
 const U8_BLOCK: usize = 8;
 /// Lanes of the direct `U8` loop: 16, so that a block of the runs holds 128 values.
 const U8_LANES: usize = 16;
-/// Values per step of the direct `I8` loop: eight runs of [`I8_LANES`] lanes (O6e, D3515;
-/// eight consecutive values per block in O6c).
+/// Values per step of the direct `I8` loop: eight runs of [`I8_LANES`] lanes
+/// (K-convert_out-7).
 const I8_BLOCK: usize = 8;
 /// Lanes of the direct `I8` loop: 16, as in the `U8` loop.
 const I8_LANES: usize = 16;
@@ -134,8 +134,7 @@ const TINY: f32 = 1.0 / (1u64 << 47) as f32;
 /// there is that of the `f64` formula of [`Enc::f32_raw`]. NaN is cleared and the value clamped
 /// to `[-32768, 32767]` with `f32::max` and `f32::min` before the rounding (with integer bounds
 /// the clamp commutes with it); the low 16 bits of the sum with [`ROUND_MAGIC_F32`] are then the
-/// two's complement word. One form on every target (O6b; before, wasm32 and the embedded
-/// targets took the clamp as the sum of a positive and a negative part).
+/// two's complement word. One form on every target (R029).
 #[inline]
 fn i16_direct(x: f32) -> u16 {
     let v = x * 32768.0;
@@ -157,8 +156,7 @@ const U8_C: f32 = 0.5 - 1.0 / (1u32 << 25) as f32;
 /// [`ROUND_MAGIC_F32`] and back, then `as i32` (which gives 0 for NaN and saturates), then
 /// integer bounds. NaN stays NaN through the rounding and converts to 0; beyond `2^22` the
 /// rounding leaves the value, which the conversion and the bounds saturate. One form on every
-/// target (O6b, D2974's form of AArch64; before, x86 took compare-selects and the other targets
-/// the clamp as the sum of a positive and a negative part, all giving the same bytes).
+/// target (R029).
 #[inline]
 fn i8_direct(x: f32) -> u8 {
     let v = x * 128.0;
@@ -176,8 +174,7 @@ fn i8_direct(x: f32) -> u8 {
 /// `as i32`: NaN stays NaN through the rounding and converts to 0 (the bound of a NaN is 127),
 /// magnitudes beyond `2^22` stay as they are and saturate in the conversion and the bounds.
 /// Checked against the `f64` formula for every `f32` (the test `direct_for_every_f32`). One
-/// form on every target (O6b, D2974's form of AArch64; the forms of x86 and of the other
-/// targets gave the same bytes).
+/// form on every target (R029).
 #[inline]
 fn u8_direct(x: f32) -> u8 {
     let y = x * 128.0;
@@ -186,7 +183,7 @@ fn u8_direct(x: f32) -> u8 {
     ((r.min(bound).max(-128)) ^ 0x80) as u8
 }
 
-/// `q / 2^8` rounded to the nearest integer with ties to even, branch-free (O16, D3900): adding
+/// `q / 2^8` rounded to the nearest integer with ties to even, branch-free (K-convert_out-7): adding
 /// `2^7 - 1` plus the lowest bit of the quotient before the shift rounds the remainders above
 /// `2^7` up, those below it down, and `2^7` exactly up only for an odd quotient. It is
 /// [`shift_even`] by 8 for every value of the two callers (the test `direct_q15_for_every_q15`).
@@ -239,7 +236,7 @@ impl DirectOut {
     }
 
     /// Encodes the `Q15` values of `input` in stream order into `out` (as many as both hold):
-    /// the bytes [`Enc::q15_word`] gives (O16, D3900). The loops of [`DirectOut::run`], which
+    /// the bytes [`Enc::q15_word`] gives (K-convert_out-7). The loops of [`DirectOut::run`], which
     /// LLVM vectorises; the general encoder, with the match of its format per value and the
     /// division of an explicit full scale, kept every loop of the `Q15` kernels scalar.
     fn run_q15(self, input: &[Q15], out: &mut [u8]) {
@@ -1008,7 +1005,7 @@ mod tests {
 
     #[test]
     fn direct_q15_for_every_q15() {
-        // O16, D3900: the direct loops of the `Q15` values give the bytes of the general
+        // K-convert_out-7: the direct loops of the `Q15` values give the bytes of the general
         // encoder for every value, in every direct format (both orders of the bytes of `I16`,
         // the real and the interleaved layouts), each found through `of_format`.
         let qs: std::vec::Vec<Q15> = (i16::MIN..=i16::MAX).map(Q15).collect();

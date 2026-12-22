@@ -46,7 +46,7 @@ pub(crate) fn cos_sin_f32_x4(simd: Neon, p: uint32x4_t) -> (float32x4_t, float32
 }
 
 /// The cosines and the sines of the `C32` oscillator (`nco_f32` of the scalar) of four
-/// phases `p`, planar (O17, D3957): the table points `(C, S)` of each lane are one 64-bit
+/// phases `p`, planar (K-oscillate-4): the table points `(C, S)` of each lane are one 64-bit
 /// word of [`crate::generic::table::NCO_PAIRS_F32`] at the index `p >> 20`, taken from the two
 /// 64-bit halves of `p` in general-purpose registers (two moves instead of one per lane), two
 /// unzips give `C` and `S` of the four lanes, and the lanes take the scalar's `C - d (S + C h)` and

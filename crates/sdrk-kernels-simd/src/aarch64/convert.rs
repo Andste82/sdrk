@@ -61,7 +61,7 @@ fearless_simd::kernel!(
         };
         match kind {
             // Two vectors of bytes per unit, the 16 values out with one `st1` of four
-            // registers (O7, D3535): the pairs of `stp` that LLVM makes of the stores of
+            // registers (K-convert-7): the pairs of `stp` that LLVM makes of the stores of
             // two vectors cost more micro-ops on `cortex-a72` and `cortex-a76`, and the
             // stores bound the loop there (`llvm-mca`: 19.1 against 21.3 cycles per 64 bytes
             // on `cortex-a72`, 15.0 against 17.0 on `cortex-a76`).
@@ -125,7 +125,7 @@ fearless_simd::kernel!(
 );
 
 fearless_simd::kernel!(
-    /// `CU8` to Q15 at NEON over whole blocks of 64 bytes (O7, D3535): `(2x - 255) << 7`
+    /// `CU8` to Q15 at NEON over whole blocks of 64 bytes (K-convert-8): `(2x - 255) << 7`
     /// is `(x << 8) - 32640`, one `shll` and one `add` of `0x8080` per eight values (the
     /// same in wrapping 16-bit arithmetic), and the 32 values of two loads go out with one
     /// `st1` of four registers: the `stp` pairs of the generic code cost more micro-ops

@@ -32,7 +32,7 @@
 //!   byte `n` per value (`0xFF` or 0) and correct the two wrong bytes with one byte compare:
 //!   after the sign bit is flipped, a byte equal to `n & 0x80` is one of them (0x80 where the
 //!   value must be -1, 0x00 where `i32::MIN` stands for a value above the range) and is
-//!   decremented by adding the compare mask, which gives 0x7F and 0xFF (D3821). AVX-512 caps
+//!   decremented by adding the compare mask, which gives 0x7F and 0xFF (K-convert_out-9). AVX-512 caps
 //!   `x` at 1 before the conversion instead and takes the signed minimum with -1 under the mask
 //!   of `x < -2^-54`; on 64 floats per step it does not cap and bounds the 64 bytes after the
 //!   saturating packs: the unsigned minimum with 127 outside the mask (the byte -128 of
@@ -40,7 +40,7 @@
 //!   Each form is checked against the `f64` formula for all 2^32 inputs. `rint(...) - 128` is
 //!   saturated to `i8` and turned into the offset binary byte by flipping the sign bit.
 //!
-//! Each level has its own path (`core::arch`, decision D1) for whole vectors; the generic
+//! Each level has its own path (`core::arch`, K-convert_out-8) for whole vectors; the generic
 //! `fearless_simd` code runs on a level without one, and the few values after the last whole
 //! vector go through the scalar formulas.
 
@@ -58,7 +58,7 @@ use crate::util;
 /// The vector-path kind of a real format, if it has one: the per-value encodings of
 /// [`fast_kind`] with one value per sample (`RS16`, and the real `U8` and `I8` formats). As in
 /// [`fast_kind`], the three well-known formats are recognised by one comparison each before the
-/// field-by-field test (D2823).
+/// field-by-field test (K-convert_out-8).
 #[inline(always)]
 fn real_kind(format: &SampleFormat) -> Option<Kind> {
     if *format == formats::RS16 {

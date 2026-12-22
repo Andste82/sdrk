@@ -1,4 +1,4 @@
-//! The entries of the basic arithmetic kernels (milestone M30): `add`, `add_real`, `mul`,
+//! The entries of the basic arithmetic kernels: `add`, `add_real`, `mul`,
 //! `mul_real`, `interleave` and `deinterleave` for the complex types (`C32`, `CQ15`) and the
 //! real types (`f32`, `Q15`).
 //!
@@ -8,7 +8,7 @@
 //! | `add_cq15` | facade | `volk_16i_x2_add_saturated_16i` on the `2 n` values | our scalar |
 //! | `add_real` | facade | `volk_32f_x2_add_32f` | our scalar |
 //! | `add_real_q15` | facade | `volk_16i_x2_add_saturated_16i` | our scalar |
-//! | `mul` | facade | `volk_32fc_x2_multiply_32fc` (VOLK's dispatch, fused at `avx2`, `avx512` and `neon` as ours, D326) | at `avx2`, `avx512` and `neon` its protokernel without FMA (`u_avx`, `neon`, compiled with `-ffp-contract=off`, the gate of D287), our scalar |
+//! | `mul` | facade | `volk_32fc_x2_multiply_32fc` (VOLK's dispatch, fused at `avx2`, `avx512` and `neon` as ours, K-mul-4) | at `avx2`, `avx512` and `neon` its protokernel without FMA (`u_avx`, `neon`, compiled with `-ffp-contract=off`), our scalar |
 //! | `mul_real` | facade | `volk_32f_x2_multiply_32f` | our scalar |
 //! | `mul_cq15`, `mul_real_q15` | facade | our scalar (efficiency verdict) | |
 //! | `interleave` | facade | `volk_32f_x2_interleave_32fc` | our scalar |
@@ -41,7 +41,7 @@ use super::{
 };
 
 /// Whether KFR's element-wise expressions run for `entry`: the SIMD entries on wasm32, where
-/// they are the SIMD references of `simd128` (D2850).
+/// they are the SIMD references of `simd128`.
 pub(crate) fn kfr_supports(entry: BiquadEntry) -> bool {
     entry == BiquadEntry::Simd && cfg!(target_arch = "wasm32") && cref_sys::kfr_ops::AVAILABLE
 }
@@ -161,7 +161,7 @@ impl Kernel for RealF32K {
                     Op::Add => add_f32(&self.a, &self.b, &mut self.out),
                     Op::Mul => cmsis_dsp::mult_f32(&self.a, &self.b, &mut self.out),
                 },
-                // KFR's `a + b` and `a * b` (D2850).
+                // KFR's `a + b` and `a * b`.
                 Impl::Kfr => match self.op {
                     Op::Add => cref_sys::kfr_ops::add_f32(&self.a, &self.b, &mut self.out),
                     Op::Mul => cref_sys::kfr_ops::mul_f32(&self.a, &self.b, &mut self.out),
@@ -266,7 +266,7 @@ impl Kernel for RealQ15K {
                         n,
                     );
                 },
-                // KFR's `satadd` on `int16_t` of the level (D2900).
+                // KFR's `satadd` on `int16_t` of the level.
                 Impl::Kfr if self.op == Op::Add => cref_sys::kfr_ops::satadd_i16(
                     q15_raw(&self.a),
                     q15_raw(&self.b),
@@ -412,7 +412,7 @@ impl Kernel for ComplexC32K {
                         pairs_mut(&mut self.out),
                     );
                 }
-                // KFR's sum on the `2 n` floats of the level (D2900).
+                // KFR's sum on the `2 n` floats of the level.
                 Impl::Kfr if self.op == Op::Add => {
                     cref_sys::kfr_ops::add_f32(
                         floats(&self.a),
@@ -420,7 +420,7 @@ impl Kernel for ComplexC32K {
                         floats_mut(&mut self.out),
                     );
                 }
-                // KFR's complex product of the level (D2785).
+                // KFR's complex product of the level.
                 Impl::Kfr if self.op == Op::Mul => {
                     cref_sys::kfr_ops::complex_mul(
                         floats(&self.a),
@@ -566,7 +566,7 @@ impl Kernel for ComplexCq15K {
                         2 * n,
                     );
                 },
-                // KFR's `satadd` on the `2 n` `int16_t` values of the level (D2900).
+                // KFR's `satadd` on the `2 n` `int16_t` values of the level.
                 Impl::Kfr if self.op == Op::Add => cref_sys::kfr_ops::satadd_i16(
                     shorts(&self.a),
                     shorts(&self.b),
@@ -683,8 +683,8 @@ impl SplitC32K {
 }
 
 /// The implementations an `interleave` or `deinterleave` entry runs: the SIMD entry ours, our
-/// scalar, VOLK (if `volk`) and KFR's `make_complex` / `real`, `imag` of the level (D2900,
-/// D2901); the scalar entry our scalar and VOLK's `generic` protokernel.
+/// scalar, VOLK (if `volk`) and KFR's `make_complex` / `real`, `imag` of the level;
+/// the scalar entry our scalar and VOLK's `generic` protokernel.
 fn split_supports(entry: BiquadEntry, which: Impl, volk: bool) -> bool {
     match (entry, which) {
         (_, Impl::Scalar) | (BiquadEntry::Simd, Impl::Ours) => true,
@@ -748,7 +748,7 @@ impl Kernel for SplitC32K {
                         n,
                     );
                 },
-                // KFR's `real(c)`, `imag(c)` of `complex<float>` (D2850).
+                // KFR's `real(c)`, `imag(c)` of `complex<float>`.
                 (Impl::Kfr, true) => {
                     cref_sys::kfr_ops::deinterleave_f32(
                         floats(&self.packed),
@@ -1051,7 +1051,7 @@ impl Kernel for OscC32K {
                 Impl::Ours => oscillate_call(&Sdrk, &mut self.out),
                 Impl::Scalar => oscillate_call(&Scalar, &mut self.out),
                 Impl::Cmsis => cmsis_oscillate_c32(&mut self.out),
-                // SLEEF's `sincosf` of the level over the phases of the counter (D2903).
+                // SLEEF's `sincosf` of the level over the phases of the counter.
                 Impl::Sleef => {
                     black_box(cref_sys::sleef::oscillate_32fc(
                         floats_mut(&mut self.out),

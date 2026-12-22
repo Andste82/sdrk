@@ -1,4 +1,4 @@
-//! Tests of the `convert`, `rotate` and `fir` kernels of `sdrk-core` (M05).
+//! Tests of the `convert`, `rotate` and `fir` kernels of `sdrk-core`.
 
 #![allow(
     clippy::unwrap_used,

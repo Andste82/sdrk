@@ -1,5 +1,5 @@
 {
-  "_doc": "The expected vectorisation of every scalar kernel (cargo xtask vectorize --check, O6b, D3402, D3413): `vectorise`, or `recursion` (a recursion over the samples: an IIR filter, a control loop, a PLL; \"not vectorisable: recursion\", its scalar code is the bar of D321 at the SIMD levels, and where the kernel has no SIMD path at any level its code is judged at every level, D3882). A kernel that is expected to vectorise needs an `open` entry naming its open item at a level where LLVM vectorises none of its loops but the copy of the filter history and no SLP tree, where it has only SLP trees and no `slp` entry, or where a loop of an `f32` sum stays scalar because LLVM may not reorder the additions. An `slp` entry states that the SLP trees carry the work at the level: the gain of the vectorisation of the kernel's scalar entry (cycles with the vectorizers off / on, reference model; `simd128` takes the smaller of `avx2` and `neon`) is at least 1.05. A stale `open` or `slp` entry fails the check. The report gives every loop apart (O6d, D3481), also the block loop of a block form and its remainder loop, which share the location of LLVM's remarks: their frames of `sdrk-kernels-scalar` and `sdrk-core` come from the debug locations of the IR, and a vectorised remainder loop (the samples after the last whole block, a `for` over a `tail` or `rest`) counts as little as the copy of the history. Every field of an entry is checked; whether the vector code is fast is judged by the gain in the cycle records, not here (open items IO6c-1, IO6c-4).",
+  "_doc": "The expected vectorisation of every scalar kernel (cargo xtask vectorize --check, O6b, D3402, D3413): `vectorise`, or `recursion` (a recursion over the samples: an IIR filter, a control loop, a PLL; \"not vectorisable: recursion\", its scalar code is the bar of D321 at the SIMD levels, and where the kernel has no SIMD path at any level its code is judged at every level, D3882). A kernel that is expected to vectorise needs an `open` entry naming its open item at a level where LLVM vectorises none of its loops but the copy of the filter history and no SLP tree, where it has only SLP trees and no `slp` entry, or where a loop of an `f32` sum stays scalar because LLVM may not reorder the additions. An `slp` entry states that the SLP trees carry the work at the level: the gain of the vectorisation of the kernel's scalar entry (cycles with the vectorizers off / on, reference model; `simd128` takes the smaller of `avx2` and `neon`) is at least 1.05. A `decided` entry takes the place of an `open` entry where a decision accepts the state for good and names it (`K-<kernel>-<n>` or `B-<block>-<n>`). A stale `open`, `decided` or `slp` entry fails the check. The report gives every loop apart (O6d, D3481), also the block loop of a block form and its remainder loop, which share the location of LLVM's remarks: their frames of `sdrk-kernels-scalar` and `sdrk-core` come from the debug locations of the IR, and a vectorised remainder loop (the samples after the last whole block, a `for` over a `tail` or `rest`) counts as little as the copy of the history. Every field of an entry is checked; whether the vector code is fast is judged by the gain in the cycle records, not here (open items IO6c-1, IO6c-4).",
   "add C32": {
     "expect": "vectorise",
     "slp": {
@@ -123,22 +123,24 @@
   },
   "dot C32": {
     "expect": "vectorise",
-    "open": {
-      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "simd128": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
+    "decided": {
+      "avx2": "K-dot-2 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "K-dot-2 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "dot CQ15": {
     "expect": "vectorise",
-    "open": {
-      "simd128": "open item IO16-1 (SLP trees only (the cost model); the runs of lanes that vectorise were slower at `neon`, `simd128` and on the proxy (D3501))"
+    "decided": {
+      "simd128": "K-dot-4 (SLP trees only (the cost model); the runs of lanes that vectorise were slower at `neon`, `simd128` and on the proxy)"
     }
   },
   "dot_complex C32": {
     "expect": "vectorise",
+    "decided": {
+      "avx2": "K-dot_complex-4 (the eight partial sums are independent chains, which SLP vectorises at this level; in the loop over the blocks each partial is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "K-dot_complex-4 (the eight partial sums are independent chains, which SLP vectorises at this level; in the loop over the blocks each partial is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
+    },
     "open": {
-      "avx2": "open item IO6-9 (the eight partial sums are independent chains, which SLP vectorises at this level; proven by D3904 for the loop over the blocks only: each partial is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "simd128": "open item IO6-9 (the eight partial sums are independent chains, which SLP vectorises at this level; proven by D3904 for the loop over the blocks only: each partial is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
       "neon": "open item IO16-1 (SLP trees only, the gain of the vectorisation of `dot_complex_scalar` below 1.05 (1.03, CI run 49846285278): the eight partial sums of interleaved samples)"
     }
   },
@@ -147,10 +149,10 @@
   },
   "dot_real f32": {
     "expect": "vectorise",
-    "open": {
-      "avx2": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "neon": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "simd128": "open item IO6-9 (proven by D3904: the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
+    "decided": {
+      "avx2": "K-dot-2 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "neon": "K-dot-2 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "K-dot-2 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "duc C32": {
@@ -315,9 +317,9 @@
   },
   "mul C32": {
     "expect": "vectorise",
-    "open": {
-      "neon": "open item IO16-1 (SLP trees only, slower than the code without the vectorizers: the groups of eight samples of D3451, which keep the NaN of the `Reference` at `avx512`; the runs of lanes vectorise but gave the NaN of the other term there, D3901)",
-      "simd128": "open item IO16-1 (no vector loop and no SLP tree: the groups of eight samples of D3451, which keep the NaN of the `Reference` at `avx512`; the runs of lanes vectorise but gave the NaN of the other term there, D3901)"
+    "decided": {
+      "neon": "K-mul-2 (SLP trees only, slower than the code without the vectorizers: the groups of eight samples, which keep the NaN of the `Reference` at `avx512`; the runs of lanes vectorise but gave the NaN of the other term there)",
+      "simd128": "K-mul-2 (no vector loop and no SLP tree: the groups of eight samples, which keep the NaN of the `Reference` at `avx512`; the runs of lanes vectorise but gave the NaN of the other term there)"
     },
     "slp": {
       "avx2": "SLP trees carry the work: gain of `mul_scalar` 6.58 (`avx2`)"
@@ -348,8 +350,8 @@
   },
   "oscillate CQ15": {
     "expect": "vectorise",
-    "open": {
-      "neon": "open item IO16-1 (no vector loop: the cost model (a table lookup per lane, no gather))"
+    "decided": {
+      "neon": "K-oscillate-6 (no vector loop: the cost model (a table lookup per lane, no gather))"
     }
   },
   "power_db Q15": {
@@ -438,8 +440,8 @@
   },
   "rotate CQ15": {
     "expect": "vectorise",
-    "open": {
-      "neon": "open item IO16-1 (no vector loop: the cost model (a table lookup per lane, no gather))"
+    "decided": {
+      "neon": "K-rotate-6 (no vector loop: the cost model (a table lookup per lane, no gather))"
     }
   },
   "scale C32": {

@@ -48,8 +48,8 @@ fearless_simd::kernel!(
 /// pairs of vectors, each operand loaded by two plain loads (which LLVM pairs into one `ldp`)
 /// and the pair stored by one `st1` of two registers (`vst1q_f32_x2`, `vst1q_s16_x2`). LLVM stores the token's pairs with
 /// single `str` (or `stp`), which the `cortex-a76` model (`neoverse-n1`) rates at four (six)
-/// micro-ops against four of `st1`; the plain loop of the scalar was faster there (D322).
-/// The `Q15` product of real streams runs here too (D332: 0.41 instead of 0.44 cycles per
+/// micro-ops against four of `st1`; the plain loop of the scalar was faster there (K-add-4).
+/// The `Q15` product of real streams runs here too (K-mul-8: 0.41 instead of 0.44 cycles per
 /// sample on both models; the token's loop inlined into the entry took 0.46 on `cortex-a76`).
 /// The same `fadd`, `fmul`, `sqadd` and `sqrdmulh` of the same lanes, so the same bits.
 #[allow(unsafe_code)]
@@ -133,7 +133,7 @@ pub(crate) mod zip_neon {
     /// LLVM pairs them into `ldp`; the odd vectors of `y` come from a second pointer `py + 8`
     /// that the compiler cannot relate to `py` (`black_box`), so those loads stay single `ldr`.
     /// `cortex-a72` issues an `ldp` of two vectors as three micro-operations and an `ldr` as one
-    /// (O9: 0.551 / 0.625 cycles per `CQ15` sample in `llvm-mca` on `cortex-a72` /
+    /// (K-add-4: 0.551 / 0.625 cycles per `CQ15` sample in `llvm-mca` on `cortex-a72` /
     /// `cortex-a76`, against 0.641 / 0.645 with `ldp` and `stp` only, 0.653 / 0.652 with
     /// `st1` of four registers and `ldp` only, 0.633 / 0.656 with `st1` of two registers;
     /// single `ldr` for both inputs gave 0.508 / 0.758 in a hand-written loop).
@@ -176,7 +176,7 @@ pub(crate) mod zip_neon {
         /// vectors, two halves of [`add_i16_256`]) first, the rest in [`add_i16_rest`]. The
         /// loop of the blocks advances each stream once per 512 values, so that its overhead
         /// (five instructions) is spread over 64 vectors, as in the loop that LLVM makes of the
-        /// scalar (O9: with `ldp` and `stp` 0.641 / 0.645 cycles per `CQ15` sample in
+        /// scalar (K-add-4: with `ldp` and `stp` 0.641 / 0.645 cycles per `CQ15` sample in
         /// `llvm-mca` against 0.658 / 0.658 of the groups of eight vectors, `cortex-a72` /
         /// `cortex-a76`; a block of 128 or 256 values 0.673 / 0.688 and 0.657 / 0.664). The same
         /// `sqadd` of the same lanes.
@@ -238,7 +238,7 @@ pub(crate) mod zip_neon {
 
 /// The NEON paths of `interleave` and `deinterleave`: `ld2` and `st2` deinterleave and
 /// interleave while loading and storing; each does the whole call as on x86. `interleave` runs
-/// groups of sixteen steps (D324): one plain `ldr` of each input and one `st2` per step. From the
+/// groups of sixteen steps (K-interleave-2): one plain `ldr` of each input and one `st2` per step. From the
 /// intrinsics LLVM pairs the loads of neighbouring steps into `ldp`, three micro-ops each on the
 /// `cortex-a72` model against one per `ldr`, and the group then took 1.06 cycles per sample
 /// against 1.01 of the scalar's loop (which reuses its registers, so LLVM pairs nothing there);
@@ -247,7 +247,7 @@ pub(crate) mod zip_neon {
 /// pointer are neighbours. With four input pointers a group of eight steps has two integer
 /// operations more than the former `asm!` block of eight steps (`cortex-a76` 0.438 against 0.407
 /// cycles per `CQ15` sample in `llvm-mca`); sixteen steps spread them (0.407, `cortex-a72` 0.500
-/// against 0.501). Until O9 the group was that `asm!` block (D3647); the `x2` loads of two steps
+/// against 0.501). The group replaced that `asm!` block (R036); the `x2` loads of two steps
 /// (`ld1` of two registers) cost `cortex-a76` 7.7 %.
 #[allow(unsafe_code)]
 pub(crate) mod split_neon {
@@ -329,13 +329,13 @@ pub(crate) mod split_neon {
             // Sixteen samples per step: four `ld2`, and the parts stored as `stp` of two `q`
             // registers (`vst1q_f32` of neighbouring addresses), in groups of eight steps (128
             // samples per pass, the pass of the scalar's vectorised loop; the steps of four
-            // samples until O17 took 1.05 / 1.12 cycles per sample against 1.04 / 1.05 of the
+            // samples took 1.05 / 1.12 cycles per sample against 1.04 / 1.05 of the
             // scalar). The `cortex-a72` model stores 16 bytes per two cycles, so the loop is
             // bound at 1.0 cycles per sample there in every form; `cortex-a76` dispatches the
             // micro-ops of the `ld2` and the `stp` at its limit. `ldp` with `uzp1` / `uzp2`
             // (three micro-ops per `uzp` on `cortex-a72`) and `st1` of two registers (two `mov`
             // per eight samples to pair the parts of two `ld2`) were slower in `llvm-mca`
-            // (O17, IO16-3).
+            // (K-deinterleave-1).
             whole_deint!(
                 input,
                 re,
@@ -397,7 +397,7 @@ pub(crate) mod split_neon {
 }
 
 /// The NEON path of the `C32` oscillator (see [`osc_x86`]): the cosines and the sines of four
-/// samples planar from the pairs of the table, stored interleaved by `st2` (O17, D3957).
+/// samples planar from the pairs of the table, stored interleaved by `st2` (K-oscillate-4).
 #[cfg(feature = "nco-tables")]
 #[allow(unsafe_code)]
 pub(crate) mod osc_neon {

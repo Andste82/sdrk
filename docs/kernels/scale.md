@@ -1,0 +1,14 @@
+# `scale`
+
+## Contract
+
+- `C32`: `x * gain` per component in `f32`, no FMA; a tolerance kernel, as the `f64` reference can differ in the last bit. The SIMD paths compute one multiplication per component in generic code (blocks of eight vectors), so the build with run-time detection runs it at the level of the CPU, and give the bits of the scalar.
+- `CQ15`: `q15_mul(x, gain)` per component, bit-exact. The scalar computes it in `i32`, where only `-32768 * -32768` needs the saturation.
+
+## Decisions
+
+- **K-scale-1 `CQ15` with the rounding high multiplication.** The SIMD paths of SSE2, SSE4.2, AVX2, AVX-512, NEON and SIMD128 use the instruction that is `q15_mul` itself: `pmulhrsw` (SSE4.2, AVX2, AVX-512), `sqrdmulh` (NEON), `i16x8.q15mulr_sat_s` (SIMD128). `pmulhrsw` wraps `-1 * -1`, so on x86 a gain of -32768 takes the saturating negation `psubsw`; SSE2 computes the result of `pmulhrsw` in six SSE2 instructions with the same bits.
+
+## Forms tried
+
+- The scalar `CQ15` on both halves of a 32-bit word, at `avx512`: slower on `sapphirerapids`; a form of one instruction set in the scalar (R034).

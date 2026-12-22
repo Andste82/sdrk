@@ -21,7 +21,7 @@ fearless_simd::kernel!(
     /// The `C32` product of AVX2 on the interleaved floats, four samples per vector:
     /// `(ai, ai) * (bi, br)` (`vmovshdup`, `vpermilps`), then `vfmaddsub` with
     /// `(ar, ar)` (`vmovsldup`) and `(br, bi)` gives `fms(ar, br, ai bi)` and
-    /// `fma(ar, bi, ai br)` (D326, the form of [`crate::generic::math::cmul`] with FMA). In the
+    /// `fma(ar, bi, ai br)` (K-mul-4, the form of [`crate::generic::math::cmul`] with FMA). In the
     /// unrolled groups of [`blocks3`]; the number of floats done.
     pub(crate) fn mul_c32_avx2(t: Avx2, a: &[f32], b: &[f32], out: &mut [f32]) -> usize {
         blocks3!(a, 8, b, 8, out, 8, |x, y, z| {
@@ -42,12 +42,11 @@ fearless_simd::kernel!(
 
 fearless_simd::kernel!(
     /// The `C32` product of AVX-512 in the form of [`mul_c32_avx2`], four samples per 256-bit
-    /// vector, the same instructions and values (D3004, the maintainer's decision on open item
-    /// IO2-15). The split `zmm` form of D945 (deinterleave, fused products, interleave on 512
-    /// bits) simulated 0.58 / 0.39 cycles per sample on `znver4` / `sapphirerapids`, slower than
-    /// the scalar's groups of four samples in 256-bit vectors (0.53 / 0.54, D2974) on `znver4`;
-    /// this form is faster than that scalar on both models (0.45 / 0.51 in O1, D2823;
-    /// `llvm-mca` of the written-out loop 0.44 / 0.50). In the unrolled groups of [`blocks3`];
+    /// vector, the same instructions and values (K-mul-5). The split `zmm` form (deinterleave,
+    /// fused products, interleave on 512 bits) simulated 0.58 / 0.39 cycles per sample on
+    /// `znver4` / `sapphirerapids`, slower than the scalar's groups of four samples in 256-bit
+    /// vectors (0.53 / 0.54) on `znver4`; this form is faster than that scalar on both models
+    /// (0.45 / 0.51; `llvm-mca` of the written-out loop 0.44 / 0.50). In the unrolled groups of [`blocks3`];
     /// the number of floats done.
     pub(crate) fn mul_c32_avx512(t: Avx512, a: &[f32], b: &[f32], out: &mut [f32]) -> usize {
         blocks3!(a, 8, b, 8, out, 8, |x, y, z| {
@@ -66,7 +65,7 @@ fearless_simd::kernel!(
 fearless_simd::kernel!(
     /// The `C32` product of SSE4.2 in the form of [`mul_c32_avx2`] (`movsldup`, `movshdup`,
     /// `shufps`, two `mulps`, `addsubps` of SSE3), two samples per vector, in the unrolled
-    /// groups of [`blocks3`]; the number of floats done (D295).
+    /// groups of [`blocks3`]; the number of floats done (K-mul-5).
     pub(crate) fn mul_c32_sse4_2(t: Sse4_2, a: &[f32], b: &[f32], out: &mut [f32]) -> usize {
         blocks3!(a, 4, b, 4, out, 4, |x, y, z| {
             let x: __m128 = f32x4::from_slice(t, x).into();
@@ -106,7 +105,7 @@ fearless_simd::kernel!(
 
 fearless_simd::kernel!(
     /// [`mul_real_sse4_2`] in SSE2 instructions: `q15_mul` itself ([`q15_mul_sse2!`], the
-    /// rounding high multiplication with saturating additions, so no fix-up; D3008).
+    /// rounding high multiplication with saturating additions, so no fix-up; K-mul-8).
     #[inline]
     pub(crate) fn mul_real_sse2(t: Sse2, a: &[i16], b: &[i16], out: &mut [i16]) {
         whole_zip_token(
@@ -214,7 +213,7 @@ fearless_simd::kernel!(
 );
 
 fearless_simd::kernel!(
-    /// [`mul_cq15_sse4_2`] in SSE2 instructions (D3008): the halves of every pair swapped by
+    /// [`mul_cq15_sse4_2`] in SSE2 instructions (K-mul-7): the halves of every pair swapped by
     /// `pshuflw` and `pshufhw`, the packed parts `re0 .. re3 im0 .. im3` interleaved by
     /// `punpcklwd` with the vector shifted by 8 bytes. The same values in every lane.
     pub(crate) fn mul_cq15_sse2(t: Sse2, a: &[[i16; 2]], b: &[[i16; 2]], out: &mut [[i16; 2]]) {
@@ -257,7 +256,7 @@ fearless_simd::kernel!(
     /// The `vpshufb` control that swaps the halves of every pair passes through
     /// `core::hint::black_box`, as `swap_x8` of `mix.rs`: in the build with run-time
     /// detection (generic tuning) LLVM lowers the visible constant to `vpshuflw` and
-    /// `vpshufhw`, one instruction more per vector (D332). Out of line, so that the
+    /// `vpshufhw`, one instruction more per vector (K-mul-7). Out of line, so that the
     /// constants stay in registers across the loop (inlined into the caller, LLVM loaded
     /// three of them again in every group).
     pub(crate) fn mul_cq15_avx2(t: Avx2, a: &[[i16; 2]], b: &[[i16; 2]], out: &mut [[i16; 2]]) {
@@ -308,11 +307,11 @@ fearless_simd::kernel!(
 /// `vpermt2w`). Each function does the whole call ([`whole_int`], [`whole_deint`]); a level
 /// without a function here runs the generic code of the token. The AVX2 paths of `interleave`
 /// (`i16`) and `deinterleave` (`f32`) tie the scalar's loop, which LLVM vectorizes with the
-/// same instructions (0.99 to 1.01 of it, O2, D2971); they stay as the explicit form, which
-/// keeps the speed independent of the compiler's auto-vectorisation (D3019, restored by D3020).
-/// The AVX2 path of `interleave` `f32` takes one `vpermps` per four samples since O17 (D3952).
-/// The `f32` paths of AVX2 and AVX-512 are `#[inline]` (O17; `interleave` at AVX2 only without
-/// the run-time detection): where the level is fixed at compile time, the call into them and
+/// same instructions (0.99 to 1.01 of it); they stay as the explicit form, which keeps the
+/// speed independent of the compiler's auto-vectorisation (K-interleave-3, R035).
+/// The AVX2 path of `interleave` `f32` takes one `vpermps` per four samples (K-interleave-2).
+/// The `f32` paths of AVX2 and AVX-512 are `#[inline]` (K-interleave-2; `interleave` at AVX2
+/// only without the run-time detection): where the level is fixed at compile time, the call into them and
 /// its frame go away (a few cycles per call; the loops of `interleave` at `avx512` and of
 /// `deinterleave` at `avx2` run at the bound of the stores of their core models, where the
 /// scalar's vectorised loop runs too).
@@ -348,16 +347,16 @@ pub(crate) mod split_x86 {
             // Inline only where the level is fixed at compile time: inlined into the dispatch of
             // the run-time detection (`std`), the same loop measured 0.52 cycles per sample on
             // `znver3` against 0.26 as a function of its own (CI runs 50007877847 and
-            // 50011901819, O17).
+            // 50011901819).
             #[cfg_attr(not(feature = "std"), inline)]
             pub(crate) fn avx2(t: Avx2, re: &[f32], im: &[f32], out: &mut [f32]) {
                 // Per four samples one vector of the four real parts and, inserted from memory
                 // into its high half (`vinsertf128` with a memory operand: a load and an
                 // operation of any vector port), the four imaginary parts; one `vpermps` puts
                 // them in order. One shuffle of port 5 per four samples, where the in-lane
-                // unpacks and the lane permutations of two sources (the form until O17, and the
+                // unpacks and the lane permutations of two sources (the form tried before, and the
                 // scalar's vectorised loop) took four per eight samples: `alderlake` runs every
-                // shuffle on port 5 (O17, IO16-3). The indices pass through
+                // shuffle on port 5 (K-interleave-2). The indices pass through
                 // `core::hint::black_box` once per call: with them known, LLVM turns the insert
                 // and the permutation into a broadcast of each half, two in-lane permutations
                 // (`vpermilps`, port 5) and a blend, two shuffles per four samples.
@@ -761,7 +760,7 @@ pub(crate) mod split_x86 {
                 // `packssdw` packs both back without saturating anything. Two multiplications,
                 // two shifts and two packs per eight samples: the three rounds of unpacks, which
                 // LLVM turns into shifts and packs of both parts, kept the one shift pipe of
-                // `znver2` busy (0.76 cycles per sample against 0.64 of the scalar; D323).
+                // `znver2` busy (0.76 cycles per sample against 0.64 of the scalar; K-deinterleave-1).
                 let real = _mm_set1_epi32(1);
                 whole_deint!(
                     input,

@@ -7,7 +7,7 @@
 //! wraps it to -32768, so on x86 a gain of -32768 takes the saturating negation instead
 //! (`q15_mul(x, -32768)` is `-x` limited to 32767). SSE2 has no rounding high multiplication
 //! and computes the one of `pmulhrsw` in six instructions ([`crate::util::mulhrs_sse2!`],
-//! decision D3008), the same bits.
+//! K-scale-1), the same bits.
 //!
 //! `C32`: the multiplication of every float by the gain in generic code, bit-exact with the
 //! scalar; the backend has it so that the build with run-time detection runs it at the level

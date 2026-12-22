@@ -25,7 +25,7 @@ use sdrk_core::{C32, Delay, Error, Ratio, Timing};
 use sdrk_io::{ErrorKind, SdrkError};
 use sdrk_kernels_scalar::Scalar;
 
-/// The seed of the `dot_complex` tests (the M43 seeds of the new kernel, 596 and 597).
+/// The seed of the `dot_complex` tests (the seeds of its golden cases, 596 and 597).
 const SEED_DOT: u64 = 596;
 /// The seed of the `equalize` unit tests.
 const SEED_EQ: u64 = 597;
@@ -158,7 +158,7 @@ fn dot_complex_follows_the_contract_order() {
 
 #[test]
 fn dot_complex_is_accurate_against_the_f64_sum() {
-    // The f64 accuracy check (D34): unit-scale inputs, lengths up to 4096.
+    // The f64 accuracy check (R025): unit-scale inputs, lengths up to 4096.
     let mut rng = Rng::new(SEED_DOT + 1);
     for n in [1usize, 11, 63, 1000, 4096] {
         let x: Vec<C32> = (0..n).map(|_| C32::new(rng.next(), rng.next())).collect();

@@ -84,7 +84,7 @@ pub(crate) fn nco_f32_x4(simd: WasmSimd128, p: v128) -> (v128, v128) {
 }
 
 /// [`nco_f32_x4`] from `COS_F32` itself, planar: the table points `C` and `S` of the four
-/// samples of the phases `p` in a vector each (read by the caller, O17, D3957), the
+/// samples of the phases `p` in a vector each (read by the caller, K-oscillate-4), the
 /// scalar's `C - d (S + C h)` and `S + d (C - S h)` on the four lanes, then two shuffles
 /// into output order. No negation is needed, so every lane is the scalar's expression
 /// itself.

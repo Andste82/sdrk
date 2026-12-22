@@ -1,15 +1,9 @@
-//! SDRk SIMD backend: vectorised implementations of the hot kernels for x86-64 (SSE2, AVX2 with
-//! FMA, AVX-512), AArch64 (NEON) and wasm32 (SIMD128).
-//!
-//! Layer `kernels-simd`, heap-free; depends on `sdrk-core`, `sdrk-io` and
-//! `fearless_simd`. Only `sdrk-kernels` knows this crate.
+#![doc = include_str!("../README.md")]
 //!
 //! # Dispatch
 //!
-//! Without the feature `std` the SIMD level is fixed at compile time from the enabled target
-//! features (for example `-C target-cpu=x86-64-v3` selects AVX2). With the feature `std`
-//! every kernel entry asks `fearless_simd` for the best level of the running CPU; the answer
-//! is cached by the standard library, so the cost per call is one load and one branch.
+//! With the feature `std` every kernel entry asks `fearless_simd` for the best level of the
+//! running CPU; the answer is cached, so the cost per call is one load and one branch.
 //! Targets without a SIMD level (for example Cortex-M) run the portable `fearless_simd`
 //! fallback level, which is correct but not fast; `sdrk-kernels` uses
 //! `sdrk_kernels_scalar::Scalar` there.
@@ -19,16 +13,6 @@
 //! Every kernel of this crate gives the same result as the scalar of `sdrk-core` where the
 //! numeric contract says bit-exact, and stays within the contract of `docs/kernels.md`
 //! otherwise. `docs/backends.md` lists, per kernel, which of the two applies.
-//!
-//! ```
-//! use sdrk_kernels_simd::Simd;
-//! use sdrk_core::kernels::spectrum::MagSq;
-//! use sdrk_core::C32;
-//! let mut out = [0.0f32; 2];
-//! Simd.mag_sq(&[C32::new(3.0, 4.0), C32::new(0.0, -2.0)], &mut out)?;
-//! assert_eq!(out, [25.0, 4.0]);
-//! # Ok::<(), sdrk_core::Error>(())
-//! ```
 #![no_std]
 // `#[inline(always)]` is how `fearless_simd` carries the target features of the dispatch point
 // into the kernels (without it the vector code is not compiled with the vector instructions).

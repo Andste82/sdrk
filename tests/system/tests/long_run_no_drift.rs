@@ -84,7 +84,7 @@ fn tuned_outputs(n: u64) -> u64 {
     }
 }
 
-/// One node of the anchor chain, as `docs/timing.md` states it:
+/// One node of the anchor chain, as `docs/architecture.md` states it:
 /// `t' = t + ((m - n0_out) M / L - (n - n0_in) - D) / rate_in`, in `i128` with halves rounded up.
 struct Hop {
     /// Ratio out/in as `(L, M)`.

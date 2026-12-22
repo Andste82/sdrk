@@ -1,6 +1,7 @@
 [package]
 name = "sdrk-io-hackrf"
 description = "SDRk driver for the HackRF One: the device traits over the HackRF USB protocol, spoken directly over nusb (no libhackrf, no libusb)."
+readme = "README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

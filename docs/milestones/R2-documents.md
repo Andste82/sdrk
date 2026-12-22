@@ -183,7 +183,8 @@ The maintainer's answers. Rows with a German quote are verbatim with a translati
 | Test names (2026-12-21) | "ja, auch die testfunktionen umbennen" (yes, rename the test functions too): test functions with milestone names are renamed by topic in step 9; no exception for test names. |
 | Documents (2026-12-21) | *Summary:* As [Where everything goes](#where-everything-goes): crate documents into crate READMEs that are also the rustdoc and crates.io page; `PLAN.md` to the archive; `timing.md` into `architecture.md`; `embedded.md` into `testing.md`; one file per kernel (twins share) and per block, only with specific content; forms tried as a short list without figures; milestone names removed everywhere (file names and test function names renamed by topic); released records exempt. |
 | Process (2026-12-21) | *Summary:* no other rounds while R2 steps run. Verbatim on deletions: "wenn du nach dem review einer stufe sicher bist, dass alles sauber migriert wurde, kannst du die original datei löschen" (when, after the review of a step, you are sure everything migrated cleanly, you may delete the original file). *Summary:* creating the 21 issues is outward-facing: in step 10, after his final OK of the list. |
+| Ledger class `doc` (step 2, awaiting the maintainer's OK with the rule list) | Besides the classes of [The harvest](#the-harvest), the ledger uses `doc`: a unit that goes to one of the documents that stay or are written by the round (`AGENTS.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `README.md`, `docs/README.md`, `architecture.md`, `testing.md`, `releasing.md`, `tests/golden/README.md`). |
 
 ## Progress
 
-Not started. The specification awaits the maintainer's go.
+Started on the maintainer's go of 2026-12-21. Steps 1 and 2 merged; step 3 (the skeleton) in review.

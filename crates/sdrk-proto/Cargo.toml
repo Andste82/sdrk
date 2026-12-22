@@ -1,6 +1,7 @@
 [package]
 name = "sdrk-proto"
 description = "SDRk protocol logic without signal processing: packets, CRCs and a test framing (heap-free)."
+readme = "README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

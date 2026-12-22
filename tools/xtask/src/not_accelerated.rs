@@ -12,13 +12,10 @@
 //!
 //! [`SIMD_OWED`] names the kernels that run the scalar at every level today although a SIMD
 //! form is possible: they are not exempt (their entries fail D321 and carry a `cycle_waiver`
-//! naming the open item), the list only lets the facade test and `cargo xtask check docs` tell
-//! them from an unknown switch.
+//! naming the open item), the list only lets the facade test tell them from an unknown switch.
 //!
 //! This file has no dependencies: the facade test `crates/sdrk-kernels/tests/facade.rs` includes
-//! it (`#[path]`) and compares `sdrk_kernels::backend_table()` with both lists, and
-//! `cargo xtask check docs` compares them with the lines "Not accelerated" and "Without a SIMD
-//! path yet" of `docs/backends.md`.
+//! it (`#[path]`) and compares `sdrk_kernels::backend_table()` with both lists.
 
 /// One kernel and sample type without a SIMD path at any level.
 #[derive(Clone, Copy, Debug)]

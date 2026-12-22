@@ -1,6 +1,7 @@
 [package]
 name = "sdrk-pipeline"
 description = "SDRk pipeline: JSON-described signal-processing graphs, validation, build and push-mode runner."
+readme = "README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

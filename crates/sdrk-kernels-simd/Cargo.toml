@@ -1,6 +1,7 @@
 [package]
 name = "sdrk-kernels-simd"
 description = "SDRk SIMD backend: SSE2, AVX2, AVX-512, NEON and SIMD128 kernels (heap-free)."
+readme = "README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -1,6 +1,6 @@
 //! Events (gap, anchor, retune, overflow) at 50 random places of a recording pushed through
 //! `fm_receiver.json`: each one appears on `audio` at exactly the index that the mapping rule of
-//! `docs/timing.md` gives, node by node.
+//! `docs/architecture.md` gives, node by node.
 #![allow(
     clippy::print_stdout,
     clippy::print_stderr,

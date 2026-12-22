@@ -1,20 +1,4 @@
-//! File I/O of SDRk: raw sample files, SigMF recordings and WAV files as RX and TX streams,
-//! and packet files in the JSON Lines format ([`packets`]).
-//!
-//! Layer `io-impl` (std, heap allowed); depends on `sdrk-io` only. Readers implement
-//! [`sdrk_io::RxStream`], writers implement [`sdrk_io::TxStream`], so they plug into the
-//! pipeline and the driver conformance suite like a device.
-//!
-//! ```
-//! use sdrk_io::{formats, Rate, RxStream, SampleIndex};
-//! use sdrk_io_files::RawReader;
-//! let bytes = [128u8, 128, 255, 0];
-//! let mut rx = RawReader::new(&bytes[..], formats::CU8, Rate::hz(2_400_000)?, SampleIndex(0), 1024)?;
-//! let mut buf = [0u8; 16];
-//! let (n, meta) = rx.read(&mut buf)?;
-//! assert_eq!((n, meta.start.0), (4, 0));
-//! # Ok::<(), sdrk_io_files::Error>(())
-//! ```
+#![doc = include_str!("../README.md")]
 #![forbid(unsafe_code)]
 #![deny(
     clippy::unwrap_used,

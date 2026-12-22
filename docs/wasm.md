@@ -20,7 +20,7 @@ pipeline.free();
 - `engine` (plain Rust, no `wasm-bindgen`): `Engine` wraps a `sdrk_pipeline::Pipeline` with the buffers of the data path and a `WasmError` that carries the fields of the JavaScript error. It runs, and is tested, on the host (`tests/engine.rs`, `tests/fm_native.rs`, `tests/packets.rs`).
 - `lib.rs`: the exports of `wasm-bindgen` (camelCase names) and the conversion between JavaScript values and the engine.
 - `js/error.js`: the class `SdrkError`, imported by `wasm-bindgen` as a snippet (it ends up in `snippets/` of the package).
-- `pkg-template/`: `package.json`, the loader `index.js`, `builder.js`, the hand-written types `index.d.ts` and `builder.d.ts`, `README.md`.
+- `pkg-template/`: `package.json`, the loader `index.js`, `builder.js`, the hand-written types `index.d.ts` and `builder.d.ts`; the npm README is the crate's `README.md`.
 
 The crate does not add `#![forbid(unsafe_code)]`. It relies on the workspace lint `unsafe_code = "deny"` like every other crate and needed no `allow` for the expansion of the macros of `wasm-bindgen` 0.2.129: it contains no `unsafe` code and no `allow(unsafe_code)`. `console_error_panic_hook` is installed in debug builds only; the library code cannot panic for any input (the lints of R5.4 are on).
 
@@ -91,7 +91,7 @@ The package exposes the RDS helpers of `sdrk_proto::rds` so that a page shows th
 
 `meta` of `push` is `{ start?, flags?, anchor?, txTimeNs? }`. Without `start` the block follows the previous one (the next index of the input), so that a block with only an `anchor` or `flags` does not create a gap. `flags` is an OR of `BlockFlags` (`GapBefore = 1`, `Overflow = 2`, `Underrun = 4`, `BurstStart = 8`, `BurstEnd = 16`, `Late = 32`, `Retuned = 64`). An `anchor` is `{ index, unixNs, source? }` with `source` one of `"device"`, `"host"`, `"gps"`, `"unknown"` (default). 64-bit values (`index`, `start`, `txTimeNs`, `unixNs`, `firstSample`, `missing`, `count`, the counters of `stats()`) are `bigint` in everything the library returns; where it takes a value, a `number` that is an integer in the safe range is accepted as well.
 
-`setParam(node, name, value, at)`: `at` is `undefined` (the next sample the node processes), `{ input, index }` (at a sample index of a pipeline input) or `{ unixNs }` (at an absolute time; needs an anchor). The change shows up as a `paramApplied` event. Timed changes and their rules are in [timing.md](timing.md).
+`setParam(node, name, value, at)`: `at` is `undefined` (the next sample the node processes), `{ input, index }` (at a sample index of a pipeline input) or `{ unixNs }` (at an absolute time; needs an anchor). The change shows up as a `paramApplied` event. Timed changes and their rules are in [architecture.md](architecture.md#timing).
 
 ### Events
 

@@ -1,29 +1,4 @@
-//! Blocks of SDRk: filter design, storage abstraction and self-describing signal-processing
-//! blocks for the receive and transmit chains and for spectra.
-//!
-//! Layer `blocks`, heap-free. A block is built from a config, the input sample rate and
-//! a [`Storage`]; it uses [`sdrk_kernels::Sdrk`], the choice of path, for every kernel call, so
-//! backends speed up the blocks automatically. Every block kind has a machine-readable
-//! [`BlockDescription`] (see [`all_descriptions`]). Packet ports ([`Packets`], [`Clocked`])
-//! carry the [`Packet`]s of `sdrk-proto` (re-exported here).
-//!
-//! ```
-//! use sdrk_kernels::{Rate, C32};
-//! use sdrk_blocks::{AlignedBytes, ArenaStorage, Block, DdcBlock, DdcConfig};
-//!
-//! // DDC from 2.4 MHz to 240 kHz around a carrier at +600 kHz.
-//! let cfg = DdcConfig { frequency_hz: 600e3, decimation: 10, ..DdcConfig::default() };
-//! let rate = Rate::hz(2_400_000)?;
-//! let bytes = DdcBlock::<C32, ArenaStorage<'_>>::storage_bytes(&cfg, rate)?;
-//! let mut mem = vec![0u8; bytes + 16];
-//! let mut arena = ArenaStorage::new(&mut mem);
-//! let mut ddc = DdcBlock::<C32, _>::new(&cfg, rate, &mut arena)?;
-//! let mut out = vec![C32::default(); 100];
-//! let p = ddc.process(&[C32::new(0.5, 0.0); 1000], &mut out)?;
-//! assert_eq!((p.consumed, p.produced), (1000, 100));
-//! # let _ = AlignedBytes([0u8; 1]);
-//! # Ok::<(), Box<dyn std::error::Error>>(())
-//! ```
+#![doc = include_str!("../README.md")]
 #![no_std]
 #![forbid(unsafe_code)]
 #![deny(

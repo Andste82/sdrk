@@ -883,7 +883,7 @@ pub fn check_not_accelerated(results: &Results, listed: fn(&str) -> bool) -> Vec
                 path: r.file.clone(),
                 line: 0,
                 message: format!(
-                    "`{entry}` at `{level}` does not run the scalar code (comparison `{}`, ratios {:.2} / {:.2} on {} / {}; the scalar shows as `{OWN_SCALAR}` at 1.00 / 1.00): its kernel has a SIMD path there; remove it from `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs) and from \"Not accelerated\" in docs/backends.md, so that D321 judges it like every SIMD entry (D3624, D3627)",
+                    "`{entry}` at `{level}` does not run the scalar code (comparison `{}`, ratios {:.2} / {:.2} on {} / {}; the scalar shows as `{OWN_SCALAR}` at 1.00 / 1.00): its kernel has a SIMD path there; remove it from `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs), so that D321 judges it like every SIMD entry (D3624, D3627)",
                     r.compared_with, r.reference.ratio, r.counter.ratio, r.reference.cpu, r.counter.cpu
                 ),
             });
@@ -1000,98 +1000,6 @@ fn scalar_entry_findings(k: &crate::not_accelerated::NotAccelerated) -> Vec<Stri
                 "`{}` `{}` lists the SIMD entry `{entry}` but not its scalar entry `{scalar}` in `scalar_entries`",
                 k.kernel, k.sample_type
             ));
-        }
-    }
-    out
-}
-
-/// The line of `docs/backends.md` that names the kernels of
-/// [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED).
-pub const NOT_ACCELERATED_LINE: &str = "Not accelerated (";
-/// The line of `docs/backends.md` that names the kernels of
-/// [`SIMD_OWED`](crate::not_accelerated::SIMD_OWED).
-pub const SIMD_OWED_LINE: &str = "Without a SIMD path yet (";
-
-/// The kernels and sample types a line of `docs/backends.md` lists: the line that starts with
-/// `start`, from the end of its parenthesis (`): `) to the end of its first sentence, as pairs of
-/// code spans `` `kernel` `type` ``. `None`: no such line.
-fn doc_list(text: &str, start: &str) -> Option<Vec<(String, String)>> {
-    let line = text.lines().find(|l| l.starts_with(start))?;
-    let list = line.split_once("): ").map_or("", |(_, rest)| rest);
-    let list = list.split_once(". ").map_or(list, |(first, _)| first);
-    let spans: Vec<&str> = list.split('`').skip(1).step_by(2).collect();
-    Some(
-        spans
-            .chunks(2)
-            .map(|p| {
-                (
-                    p.first().copied().unwrap_or_default().to_string(),
-                    p.get(1).copied().unwrap_or_default().to_string(),
-                )
-            })
-            .collect(),
-    )
-}
-
-/// D3624: the lines "Not accelerated" and "Without a SIMD path yet" of `docs/backends.md` (its
-/// text `doc`) name exactly the kernels and sample types of
-/// [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED) and
-/// [`SIMD_OWED`](crate::not_accelerated::SIMD_OWED) (`cargo xtask check docs`).
-#[must_use]
-pub fn check_backends_doc(doc: &str) -> Vec<Finding> {
-    let not_accelerated: Vec<(String, String)> = crate::not_accelerated::NOT_ACCELERATED
-        .iter()
-        .map(|k| (k.kernel.to_string(), k.sample_type.to_string()))
-        .collect();
-    let owed: Vec<(String, String)> = crate::not_accelerated::SIMD_OWED
-        .iter()
-        .map(|k| (k.kernel.to_string(), k.sample_type.to_string()))
-        .collect();
-    compare_backends_doc(doc, &not_accelerated, &owed)
-}
-
-/// [`check_backends_doc`] against the lists `not_accelerated` and `owed`.
-fn compare_backends_doc(
-    doc: &str,
-    not_accelerated: &[(String, String)],
-    owed: &[(String, String)],
-) -> Vec<Finding> {
-    let path = PathBuf::from("docs/backends.md");
-    let mut out = Vec::new();
-    for (start, list, name) in [
-        (NOT_ACCELERATED_LINE, not_accelerated, "NOT_ACCELERATED"),
-        (SIMD_OWED_LINE, owed, "SIMD_OWED"),
-    ] {
-        let Some(documented) = doc_list(doc, start) else {
-            out.push(Finding {
-                path: path.clone(),
-                line: 0,
-                message: format!(
-                    "docs/backends.md has no line that starts with \"{start}\" and lists the kernels of `{name}` (tools/xtask/src/not_accelerated.rs, D3624)"
-                ),
-            });
-            continue;
-        };
-        let show = |v: &[&(String, String)]| {
-            v.iter()
-                .map(|(k, t)| format!("`{k}` `{t}`"))
-                .collect::<Vec<_>>()
-                .join(", ")
-        };
-        let missing: Vec<&(String, String)> =
-            list.iter().filter(|k| !documented.contains(k)).collect();
-        let extra: Vec<&(String, String)> =
-            documented.iter().filter(|k| !list.contains(k)).collect();
-        if !missing.is_empty() || !extra.is_empty() {
-            out.push(Finding {
-                path: path.clone(),
-                line: 0,
-                message: format!(
-                    "the line \"{start}...\" of docs/backends.md does not match `{name}` of tools/xtask/src/not_accelerated.rs (D3624): missing {}; not in the list {}",
-                    if missing.is_empty() { "none".to_string() } else { show(&missing) },
-                    if extra.is_empty() { "none".to_string() } else { show(&extra) },
-                ),
-            });
         }
     }
     out
@@ -3427,35 +3335,6 @@ mod tests {
     }
 
     #[test]
-    fn the_backends_doc_names_exactly_the_kernels_of_the_lists() {
-        let pair = |k: &str, t: &str| (k.to_string(), t.to_string());
-        let na = [pair("costas", "C32"), pair("squelch", "CQ15")];
-        let owed = [pair("rds_shape", "f32")];
-        let doc = "x\nNot accelerated (no SIMD path at any level, D3624): `costas` `C32`, `squelch` `CQ15`. The fused `ddc` ...\nWithout a SIMD path yet (open item IDOC-3): `rds_shape` `f32`.\n";
-        let f = compare_backends_doc(doc, &na, &owed);
-        assert!(f.is_empty(), "{f:?}");
-        // A kernel missing from the line, one too many, a line missing.
-        let f = compare_backends_doc(doc, &na[..1], &owed);
-        assert_eq!(f.len(), 1, "{f:?}");
-        assert!(f[0].message.contains("not in the list `squelch` `CQ15`"));
-        let f = compare_backends_doc(
-            doc,
-            &[na[0].clone(), na[1].clone(), pair("agc", "CQ15")],
-            &owed,
-        );
-        assert!(f[0].message.contains("missing `agc` `CQ15`"));
-        let f = compare_backends_doc(doc, &na, &[]);
-        assert_eq!(f.len(), 1);
-        let f = compare_backends_doc(
-            "Not accelerated (x): `costas` `C32`, `squelch` `CQ15`.\n",
-            &na,
-            &owed,
-        );
-        assert_eq!(f.len(), 1);
-        assert!(f[0].message.contains("no line that starts with"));
-    }
-
-    #[test]
     fn the_committed_lists_pass_their_static_check() {
         let root = crate::repo_root();
         let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
@@ -3465,8 +3344,6 @@ mod tests {
             &read("docs/decisions-log.md"),
             &read("docs/open-items.md"),
         );
-        assert!(f.is_empty(), "{f:?}");
-        let f = check_backends_doc(&read("docs/backends.md"));
         assert!(f.is_empty(), "{f:?}");
     }
 

@@ -296,6 +296,12 @@ fn copy_template(root: &Path, out: &Path) -> anyhow::Result<()> {
             std::fs::copy(entry.path(), &to)?;
         }
     }
+    // The npm README is the crate's README.
+    std::fs::copy(
+        root.join("crates").join("sdrk-js").join("README.md"),
+        out.join("README.md"),
+    )
+    .context("cannot copy crates/sdrk-js/README.md")?;
     for licence in ["LICENSE-MIT", "LICENSE-APACHE"] {
         std::fs::copy(root.join(licence), out.join(licence))
             .with_context(|| format!("cannot copy {licence}"))?;

@@ -203,7 +203,7 @@ pub struct GroupEdge {
     pub to_group: String,
 }
 
-/// Latency figures of one output, see `docs/timing.md`.
+/// Latency figures of one output, see `docs/architecture.md`.
 ///
 /// ```
 /// # use sdrk_pipeline::{BuildOptions, Registry};

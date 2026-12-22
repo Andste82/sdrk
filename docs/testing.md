@@ -125,7 +125,7 @@ The workspace member `sdrk-system-tests` (`tests/system`) closes phase 3:
 | `burst_timing_loopback` | Two 100 ms bursts of a constant carrier at `t0 + 1 s` and `t0 + 1.5 s`; the first down-converter output sample above half the plateau, converted with the delay-compensated anchor, lies within one output sample period of `tx_time + delay`. |
 | `two_stations_no_crosstalk` | Two stations at -400 kHz and +400 kHz, one flow with two down-converter / demodulator branches: SINAD at least 35 dB, the other tone at most -50 dB. |
 | `long_run_no_drift` | Start index `2^50`, 20 s at 240 kHz through the tuned resampler (+37.5 ppm) and `fm_demod`: the output counts follow the exact formula and the time of the last anchor equals the analytic value to the nanosecond. The ten-minute variant is `#[ignore]` and runs nightly (`cargo test --release -p sdrk-system-tests -- --ignored`). |
-| `event_propagation_exact` | 50 random gap, anchor, retune and overflow events appear on `audio` at exactly the index of the mapping rule of [timing.md](timing.md#index-domains-in-the-pipeline). |
+| `event_propagation_exact` | 50 random gap, anchor, retune and overflow events appear on `audio` at exactly the index of the mapping rule of [architecture.md](architecture.md#index-domains-in-the-pipeline). |
 | `sigmf_roundtrip_pipeline` | A recording with a gap and annotations through `SigmfWriter` and `SigmfReader` gives the same audio and events as pushing the blocks directly. |
 
 ## The SIMD backend in the suite and in CI
@@ -234,6 +234,83 @@ node --test "crates/sdrk-js/js-tests/*.test.mjs"
 
 ## The suite on microcontrollers
 
-The `no_std` suite (`sdrk-suite`: `all_cases()`, `run_suite`, the line protocol) runs bare-metal in five emulators: a Cortex-M4F (every commit), a Cortex-M55, RISC-V `rv32imac` (nightly), the ESP32-P4 and the ESP32-S3 (paused in CI, D201; local runs only), with the quick and the full profile. `cargo xtask emu` builds, runs and judges them; the CI jobs are `build_m4_qemu` (every pull request), `build_*_qemu` (build only, every pull request) and `test_emu` (nightly). See [embedded.md](embedded.md).
+The `no_std` suite (`sdrk-suite`: `all_cases()`, `run_suite`, the line protocol) works on a caller-provided arena, so the cases that run on the host with `cargo test` run bare-metal in emulators, with the quick and the full profile (cargo feature `full`). `cargo xtask emu` builds, runs and judges them; `cargo xtask test-all` includes the tier 1 target.
 
-**Paused in CI (D3350, 2026-11-30):** while the embedded targets are on hold, the emulator jobs (`build_m4_qemu`, `test_m4_qemu_selfcheck`, `build_m55_qemu`, `build_rv32_qemu`, `test_emu`, `count_m4_qemu`) run only with the input `embedded` of `tree.yml` (default `false`; a manual nightly with `-f embedded=true` runs them). The `no_std` checks without an emulator always run: clippy for `thumbv7em-none-eabihf` and `cargo xtask bare-metal`. Locally `cargo xtask emu --target …` and `cargo xtask count --platform cortex-m4` work as before. How to resume: `docs/milestones/BACKLOG.md`, "Paused embedded CI".
+| Directory (`targets/`) | Tier | Rust target | Emulator and machine | Output | End of run |
+| --- | --- | --- | --- | --- | --- |
+| `qemu-cortex-m4` | 1 | `thumbv7em-none-eabihf` | `qemu-system-arm -machine mps2-an386 -cpu cortex-m4` | semihosting | semihosting exit |
+| `qemu-cortex-m55` | 2 | `thumbv8m.main-none-eabihf` | `qemu-system-arm -machine mps3-an547` | semihosting | semihosting exit |
+| `qemu-riscv32` | 2 | `riscv32imac-unknown-none-elf` (soft float) | `qemu-system-riscv32 -machine virt -bios none` | semihosting | semihosting exit |
+| `esp32p4` | 2 | `riscv32imafc-unknown-none-elf` | `esp-emu --chip esp32p4` | UART0 | the host stops the emulator after `SDRK-SUITE END` |
+| `esp32s3` | 2 | `xtensa-esp32s3-none-elf` | Espressif QEMU fork, `qemu-system-xtensa -machine esp32s3` | UART0 | the host stops the emulator after `SDRK-SUITE END` |
+
+**In CI** the emulator jobs (`build_m4_qemu`, `test_m4_qemu_selfcheck`, `build_emu`, `test_emu`, `count_m4_qemu`) are paused while the embedded targets are on hold: they run only with the input `embedded` of `tree.yml` (default `false`; a manual nightly with `-f embedded=true`). The ESP32 targets do not run in CI at all. The `no_std` checks without an emulator always run: clippy for `thumbv7em-none-eabihf` and `cargo xtask bare-metal`. How to resume: `docs/milestones/BACKLOG.md`, "Paused embedded CI". No target has run on a real board.
+
+### The target crates
+
+`targets/` is excluded from the workspace. Every target is a Cargo project of its own with `.cargo/config.toml` (target triple, linker arguments), its own `Cargo.lock` and the profile `emu` (`inherits = "release"`, `overflow-checks`, `debug-assertions`, `lto`, `codegen-units = 1`, `panic = "abort"`).
+
+- `targets/common` (`sdrk-target-common`): the arena size (`ARENA_SIZE`, 256 KiB), the tier switch (feature `full`), `run()` (the suite's `run_suite` with a `WriteReporter` over any `core::fmt::Write`) and `report_panic()`.
+- Each target's `main` sets up the platform minimally (no heap, no allocator), places the `static` arena in the target crate (an application, so the rule against global state of the library crates does not apply), runs `run_suite(all_cases(), tier, ...)` and signals the exit status. The panic handler prints `SDRK-PANIC <message>` and exits with failure.
+- `qemu-cortex-m4` has the feature `inject-failure` (one more case that always fails) and a second binary, `count` (instruction counts, below).
+- `memory.x` is copied by `build.rs` into `OUT_DIR` for `cortex-m-rt` and `riscv-rt`:
+
+| Target | Code | Data and stack | Source |
+| --- | --- | --- | --- |
+| `qemu-cortex-m4` | 4 MiB SRAM at `0x00000000` | 4 MiB SRAM at `0x20000000` | QEMU "Arm MPS2 and MPS3 boards"; `hw/arm/mps2.c` (AN386) |
+| `qemu-cortex-m55` | 512 KiB ITCM at `0x00000000` (vector table, library code, constants) and 2 MiB code SRAM at `0x01000000` (section `.text.testkit`: the test cases and the testkit) | 4 MiB SRAM at `0x21000000` | QEMU `info mtree` of `mps3-an547` (secure alias); `hw/arm/mps2-tz.c` |
+| `qemu-riscv32` | RAM at `0x80000000` (16 MiB used) | the same RAM, stack at the top | QEMU "RISC-V Generic Virtual Platform"; `hw/riscv/virt.c` |
+| `esp32p4`, `esp32s3` | the linker scripts of `esp-hal` (`linkall.x`) | | `esp-hal` |
+
+The Cortex-M55 target is built with the optimisation level `z` so that its ITCM part fits.
+
+**ESP32.** `esp-hal` (pinned with `=`) supports both chips; output goes through `esp-println` (UART0), and `espflash save-image --chip <chip> --merge --flash-size 16mb` makes the image with the second-stage bootloader and the partition table.
+
+- ESP32-P4 (`esp-emu`): the target calls `esp_hal::init`. The emulator interprets the code, so its timeouts are the longest.
+- ESP32-S3 (Espressif QEMU fork): the default build does not call `esp_hal::init`, which hangs on the PLL lock that the emulator does not model; it switches off the watchdogs the bootloader leaves running and enables the floating-point coprocessor (`CPENABLE` bit 0) by hand. The cargo feature `hardware` is the board variant (`esp_hal::init(Config::default())`, no manual set-up); it is only compiled (`cargo xtask emu --target esp32s3 --build-only --features hardware`). LTO is off: `lto = "fat"` breaks the literal-pool placement of the Xtensa linker (`dangerous relocation: l32r`).
+- The Xtensa toolchain is the `esp` toolchain of `espup`, pinned to 1.95.0.0 (with 1.99.0.0 `esp-hal` does not link: `l32r: literal placed after use`); the target has its own `rust-toolchain.toml`, and both ESP targets declare `rust-version = "1.95"`.
+
+### The protocol
+
+```text
+SDRK-SUITE START <n>
+SDRK-CASE PASS <name>
+SDRK-CASE FAIL <name> <message> <detail>
+SDRK-SUITE END passed=<p> failed=<f>
+SDRK-PANIC <message>
+```
+
+The host judges from these lines only (`xtask::emu::judge`), never from the exit code of the emulator. A run passes when exactly one `START` and one `END` are present, `failed=0`, there is no `FAIL` and no `PANIC` line, `START` announced `passed + failed` cases and the `PASS` lines number `passed`. A console prefix or ANSI colour codes before a marker are ignored. `tools/xtask/tests/emu.rs` tests the judge and the process handling on the host; `qemu-cortex-m4` with `--features inject-failure` must end with exit code 1 (job `test_m4_qemu_selfcheck`).
+
+### Memory
+
+Every case works in a 256 KiB arena, a quick case in 80 KiB; a case that needs more fails with `CapacityExceeded`. The host tests `full_suite_passes_with_a_256_kib_arena` and `quick_suite_passes_with_an_80_kib_arena` (`tests/suite/tests/suite.rs`) catch oversizing before the emulator. The `C32` cases use the hardware FPU on the Cortex-M4F, Cortex-M55, ESP32-P4 and ESP32-S3 and soft float on RISC-V `imac`; the `f64` of the references is soft float on every target but the Cortex-M55 and dominates the run times.
+
+<a name="sizing-the-arena-of-a-chain"></a>The arena of a chain of blocks is the sum of what its parts take ([Storage of compositions](blocks.md#storage-of-compositions)), plus `ARENA_ALIGN - 1` bytes when it does not start at an aligned address:
+
+```text
+arena bytes >= sum of storage_bytes(config, rate) of every block
+             + sum of Chain::storage_bytes(chunk) of every joint
+             + sum of Fork::storage_bytes(&a, &b, chunk) of every fork
+```
+
+### `cargo xtask emu`
+
+```text
+cargo xtask emu [--target <name>]... [--tier 1|2] [--all] [--full]
+                [--features a,b] [--build-only] [--timeout <s>] [--skip-missing] [--install] [--list] [--judge <log>]
+```
+
+- Without a selector the tier 1 target runs; `--list` shows the targets.
+- Per target: `cargo build --profile emu` in the target directory (with `RUSTUP_TOOLCHAIN` removed, so that the target's own toolchain file applies), the image (ESP), the emulator with a timeout, the output to the console and to `target/emu/<name>.log`, the judge. The emulator is stopped once `SDRK-SUITE END` is seen. `--build-only` stops after the build; `--judge <log>` judges a saved log.
+- The timeouts per target and profile are in `tools/xtask/src/emu.rs`; `--timeout <s>` overrides them. `--features` goes to the target crate.
+- The exit code is 1 on any failure (also a timeout, a missing `END` or a failed build) and 2 on bad arguments. A missing tool fails with an install hint; `--skip-missing` turns it into `SKIP`.
+- `--install` puts the pinned tools (`pins` in `emu.rs`) into `target/tools/`: `esp-emu` and the Espressif QEMU fork (release archives, SHA-256 verified before unpacking), `espflash` and `espup` (`cargo install --locked`) and through `espup` the Xtensa toolchain. Arm and RISC-V QEMU come from the distribution (`qemu-system-arm`, `qemu-system-misc` or `qemu-system-riscv`). `SDRK_QEMU_ARM`, `SDRK_QEMU_RISCV32`, `SDRK_ESP_EMU`, `SDRK_ESP_QEMU_XTENSA`, `SDRK_ESPFLASH` and `SDRK_XTENSA_GCC` override the locations.
+
+### Instruction counts on the Cortex-M4
+
+```text
+cargo xtask count --platform cortex-m4 [--kernel NAME]... [--no-write]
+```
+
+The binary `count` of `qemu-cortex-m4` takes `<kernel> <k>` from the semihosting command line and runs the kernel once as a warm-up and then `k` times, each kernel in a function of its own that is never inlined; under the `insn` plugin of `qemu-system-arm` the count of `k = 16` minus that of `k = 0`, divided by the samples of the 16 calls, gives the instructions per sample of `benches/results/cortex-m4.json`, with the inputs and parameters of `benches/kernels`. The plugin `libinsn.so` is built from the QEMU sources (`SDRK_QEMU_TAG`, `SDRK_QEMU_SRC`); `SDRK_QEMU_ARM` must have plugin support. The cargo feature `cmsis-dsp` links CMSIS-DSP (`benches/refs/build.sh cortex-m4`, found through `SDRK_REFS_DIR`), which runs as `<kernel>@cmsis`; with `snr` in place of `k` one call from a fresh state prints the energies of the f64 model and of the error, from which xtask computes the SNR of both sides.

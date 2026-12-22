@@ -2,7 +2,7 @@
 
 The crate `sdrk-pipeline` (layer `pipeline`, heap allowed) turns a description of a signal-processing graph into a running pipeline. The description is data: JSON is the canonical format, so host languages and AI agents never write code to describe processing. The pipeline is the only place with heap: it allocates once while building and then runs the heap-free blocks of [`sdrk-blocks`](blocks.md) deterministically. **Nothing allocates after `build()`** (tested with a counting global allocator in `tests/no_alloc.rs`).
 
-This page covers format version 1, the push-mode runner, metadata, events and timed parameters, pull mode for transmit, node groups, YAML input and the pointer to the wire format. The time base is explained in [timing.md](timing.md), the wire format in [wire-format.md](wire-format.md) and the partitioning in [architecture.md](architecture.md).
+This page covers format version 1, the push-mode runner, metadata, events and timed parameters, pull mode for transmit, node groups, YAML input and the pointer to the wire format. The time base is explained in [architecture.md](architecture.md#timing), the wire format in [wire-format.md](wire-format.md) and the partitioning in [architecture.md](architecture.md).
 
 ```text
 JSON text ──parse──▶ PipelineSpec ──validate──▶ Report (errors, warnings, figures)
@@ -187,7 +187,7 @@ Stage 2 runs only if stage 1 found no error, so a single typo does not cause a f
 }
 ```
 
-`path` uses dots and the JSON names: `nodes.tune.params.frequency_hz`, `edges[2].to`, `inputs.rf.format`. The node report lists name, kind, input and output rate (an integer, or `"num/den"`), the group delay in input samples (`"num/den"`), whether the node is automatic, its `clock_domain` and, for a node that produces a lane stream, its width `lanes` (M45). `outputs` has one entry per output with its `group_delay` (in samples of the output, `"num/den"`) and `max_buffered` (see [timing.md](timing.md#latency)). `group_edges` (only present with groups) lists the edges between nodes of different groups.
+`path` uses dots and the JSON names: `nodes.tune.params.frequency_hz`, `edges[2].to`, `inputs.rf.format`. The node report lists name, kind, input and output rate (an integer, or `"num/den"`), the group delay in input samples (`"num/den"`), whether the node is automatic, its `clock_domain` and, for a node that produces a lane stream, its width `lanes` (M45). `outputs` has one entry per output with its `group_delay` (in samples of the output, `"num/den"`) and `max_buffered` (see [architecture.md](architecture.md#latency)). `group_edges` (only present with groups) lists the edges between nodes of different groups.
 
 ### Diagnostic codes
 
@@ -404,7 +404,7 @@ while let Some(event) = pipeline.poll_event() { /* Event { output, index, kind }
 let name = pipeline.output_name(event.output);
 ```
 
-Every stream has its own sample index (`u64`, see [timing.md](timing.md)). `push_with_meta` is `push` with the metadata of the block:
+Every stream has its own sample index (`u64`, see [architecture.md](architecture.md#timing)). `push_with_meta` is `push` with the metadata of the block:
 
 - The **first** block of an input fixes the origin of its index (`meta.start`); with plain `push` it is 0. Joining a stream at sample 10^9 gives the same results as starting at 0, apart from the indices.
 - A start **above** the expected index is a gap: everything that depends on the input is reset and the origins move by the mapped gap, so the result equals two separately reset runs. A `Gap { missing }` event is reported on every output reachable from the input.
@@ -471,7 +471,7 @@ let ppm = drift.update(&mut pipeline, now_s, extra_fill)?;   // now_s: monotonic
 
 ### Latency
 
-`latency(output)` returns `Latency { group_delay, max_buffered }`, also reported per output in `Report.outputs`. [timing.md](timing.md#latency) explains how both add up.
+`latency(output)` returns `Latency { group_delay, max_buffered }`, also reported per output in `Report.outputs`. [architecture.md](architecture.md#latency) explains how both add up.
 
 ## Groups and backend preferences
 

@@ -83,7 +83,7 @@ fn signal_offset_ns(node: &NodeRt, out_rel: i128, in_rel: i128) -> Option<i128> 
     )
 }
 
-/// Carries an anchor through the nodes of `path` (delay-compensated, see `docs/timing.md`).
+/// Carries an anchor through the nodes of `path` (delay-compensated, see `docs/architecture.md`).
 pub(crate) fn anchor_along(
     nodes: &[NodeRt],
     streams: &[Stream],
@@ -333,7 +333,7 @@ impl Pipeline {
         Ok(i.rate)
     }
 
-    /// Group delay and buffering from the input to an output, see `docs/timing.md`.
+    /// Group delay and buffering from the input to an output, see `docs/architecture.md`.
     ///
     /// # Errors
     /// `UnknownOutput`.

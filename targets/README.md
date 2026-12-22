@@ -12,6 +12,6 @@ Each directory is a small Cargo project of its own (outside the main workspace) 
 | `esp32s3` | 2 | Espressif QEMU fork |
 | `common` | | shared suite driver (`sdrk-target-common`), not a target |
 
-Run them with `cargo xtask emu` (see [`docs/embedded.md`](../docs/embedded.md)); do not run `cargo build` in
+Run them with `cargo xtask emu` (see [`docs/testing.md`](../docs/testing.md#the-suite-on-microcontrollers)); do not run `cargo build` in
 the directories by hand unless you pass `--profile emu` and have the tools and toolchains that
 `cargo xtask emu --install` sets up.

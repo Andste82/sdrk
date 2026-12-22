@@ -1,6 +1,7 @@
 [package]
 name = "sdrk-core"
 description = "SDRk core: sample types, kernel traits, kernel states and the reference kernels (heap-free)."
+readme = "README.md"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

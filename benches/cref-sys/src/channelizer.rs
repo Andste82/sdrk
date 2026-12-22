@@ -1,4 +1,4 @@
-//! The reference of the channelizer `channelize` (M45): liquid-dsp 1.8.3's analysis filter bank
+//! The reference of the channelizer `channelize`: liquid-dsp 1.8.3's analysis filter bank
 //! `firpfbch2_crcf` (MIT, cfg `has_liquidhb`, `benches/refs/liquid-channelizer.c`), the
 //! polyphase channelizer with the output rate `2 fs / M`, in two builds of the halfband library
 //! of the level:

@@ -1304,14 +1304,20 @@ fn sample_type(name: &str) -> Option<SampleType> {
 
 #[test]
 fn the_kernels_that_run_the_scalar_are_exactly_the_listed_ones() {
-    // IDOC-2, D3624: a kernel runs the scalar on a SIMD build only if it is in
+    // IDOC-2, R013: a kernel runs the scalar on a SIMD build only if it is in
     // `NOT_ACCELERATED` (no SIMD path at any level, with its reason and decision) or in
     // `SIMD_OWED` (a SIMD form is possible and owed, tracked by its open item); a listed kernel
     // that reports another backend is to be removed from its list.
     let mut listed = Vec::new();
     for k in not_accelerated::NOT_ACCELERATED {
         assert!(!k.reason.is_empty(), "{} {}", k.kernel, k.sample_type);
-        assert!(k.decision.starts_with('D'), "{} {}", k.kernel, k.decision);
+        // One `R###` or one `K-…` (checked in full by `cargo xtask check cycles`).
+        assert!(
+            k.decision.starts_with('R') || k.decision.starts_with("K-"),
+            "{} {}",
+            k.kernel,
+            k.decision
+        );
         let ty = sample_type(k.sample_type).expect("a known sample type");
         listed.push((k.kernel, ty, "NOT_ACCELERATED"));
     }

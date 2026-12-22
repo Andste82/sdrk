@@ -1,6 +1,7 @@
-//! The entries of the `scramble` kernel and the `scramble` block: `n` samples per call, each multiplied by `exp(j 2π p / 2^bits)` for its phase byte `p`
-//! (the exact sign map for `bits = 1`, the quadrant map for `bits = 2`, one table phasor and one
-//! `rotate` product for `bits = 8`).
+//! The entries of the `scramble` kernel and the `scramble` block: `n` samples per call, each
+//! multiplied by `exp(j 2π p / 2^bits)` for its phase byte `p` (the exact sign map for
+//! `bits = 1`, the quadrant map for `bits = 2`, one table phasor and one `rotate` product for
+//! `bits = 8`).
 //!
 //! | entry | measured | comparison | information |
 //! | --- | --- | --- | --- |

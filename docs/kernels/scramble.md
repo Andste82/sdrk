@@ -16,9 +16,9 @@
 
 `sdrk_core::num::{q15_neg_sat, cq15_quadrant, c32_quadrant, cq15_chip, c32_chip}`, public for backend crates and tests; `spread` and `despread` use them too. A phasor or chip in `{+1, −1, +j, −j}` is applied by sign flips and re/im swaps, never by a complex product: in `CQ15` `+1` cannot be represented, and in `C32` a product with a zero component turns `±∞` into NaN and changes signed zeros.
 
-- **`cq15_quadrant(x, q)`** multiplies by `j^(q & 3)`: `q = 0` `(re, im)`, 1 `(−im, re)`, 2 `(−re, −im)`, 3 `(im, −re)`, each `−` the saturating `q15_neg_sat` (`−(−32768) = 32767`). The inverse is `q' = (4 − q) & 3`; the round trip returns `x` except a component −32768 that is negated (`re` for `q ∈ {2, 3}`, `im` for `q ∈ {1, 2}`), which returns as −32767. `cq15_chip(x, b)` is `x` for `b = 0` and `cq15_quadrant(x, 2)` for `b = 1`. Inside a wide accumulation the sign is plain integer negation without saturation; `q15_neg_sat` applies only to a stored `Q15`.
-- **`c32_quadrant(x, q)`**: the same table with IEEE negation (only the sign bit flips, exact for every value; a component that is only swapped keeps its bits), never `x * −1.0`. `c32_chip(x, b)` is `x` or `(−re, −im)`. In a sum `acc + (−x)` and `acc − x` differ only in the sign of a NaN (R090).
-- **SIMD forms with the same bits.** `CQ15`: a conditional negation by a lane mask `m ∈ {0, −1}` is `subs(xor(x, m), m)`, never `psignw` (it wraps −32768); the swap is a 16-bit shuffle within each 32-bit pair. `C32`: XOR with `0x8000_0000` and a 32-bit shuffle.
+- **`cq15_quadrant(x, q)`** multiplies by `j^(q & 3)`: `q = 0` `(re, im)`, 1 `(−im, re)`, 2 `(−re, −im)`, 3 `(im, −re)`, each `−` the saturating `q15_neg_sat` (`−(−32768) = 32767`). The inverse is `q' = (4 − q) & 3`; the round trip returns `x` except a component −32768 that is negated (`re` for `q ∈ {2, 3}`, `im` for `q ∈ {1, 2}`), which returns as −32767. `cq15_chip(x, b)` applies the chip value `1 − 2(b & 1)`: `x` for even `b`, `cq15_quadrant(x, 2)` for odd `b`. Inside a wide accumulation the sign is plain integer negation without saturation; `q15_neg_sat` applies only to a stored `Q15`.
+- **`c32_quadrant(x, q)`**: the same table with IEEE negation (only the sign bit flips, exact for every value; a component that is only swapped keeps its bits), never `x * −1.0`. `c32_chip(x, b)` is `x` or `(−re, −im)` by the same chip value. In a sum `acc + (−x)` and `acc − x` differ only in the sign of a NaN (R090).
+- **SIMD forms with the same bits.** `CQ15`: a conditional negation by a lane mask `m ∈ {0, −1}` is `subs(xor(x, m), m)`, never `psignw` (it wraps −32768); the unconditional negation is `psubsw(0, x)` at x86, `vqnegq_s16` at NEON and `i16x8.sub_sat_s(0, x)` at SIMD128; the swap is a 16-bit shuffle within each 32-bit pair. `C32`: XOR with `0x8000_0000` and a 32-bit shuffle.
 
 ## Decisions
 
@@ -45,7 +45,7 @@
 - At `b ≥ 3`, the quadrant split with a residual table per call and the input selected where the residue is 0: replaced by one table phasor (K-scramble-1).
 - `C32` interleaved at AVX2 and SSE4.2: bound by the shuffle port, slower than the vectorised scalar at `b = 2`.
 - AVX2 at `b = 8`: `vpgatherdd` / `vgatherdps` from the static tables: slower than the scalar on `alderlake`. The eight indices computed as the compiler chose: a different form in each build, the run-time build several times slower.
-- AVX-512 `C32` at `b = 8`: the qword gather of `[c s]` and per-sample qword loads: slower than the scalar on `sapphirerapids`.
+- AVX-512 `C32` at `b = 8`: the qword gather of `[c s]` and per-sample qword loads: slower than the scalar on `sapphirerapids`; four 256-bit gathers instead of the two 512-bit ones: slower.
 - NEON above 16 phasors: four `tbl`/`tbx` per table and 32 table registers; for `CQ15` at `b = 8` scalar loads combined by `orr`: slower than the scalar.
 - `C32` at `b = 1` by the lane helper of `sign` at SSE2, AVX2, NEON and SIMD128; at NEON `tbl` per two samples eight per step and `ld2`/`st2` with `tbl` per four samples: slower.
 - SIMD128 `C32` at `b ≥ 3`: eight `f32` lane inserts per step: more instructions than the scalar.

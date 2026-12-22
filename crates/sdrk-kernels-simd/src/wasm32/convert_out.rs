@@ -30,7 +30,7 @@ fearless_simd::kernel!(
     /// `I16`: `f32x4.nearest` rounds to even, `i32x4.trunc_sat_f32x4_s` saturates and gives
     /// 0 for NaN, the narrowing saturates.
     ///
-    /// `I8` and `U8` (O5) in the form of the compiled scalar: the value `v` (`I8`:
+    /// `I8` and `U8` (K-convert_out-8) in the form of the compiled scalar: the value `v` (`I8`:
     /// `x * 128`; `U8`: the `d` of the generic code, whose rounding to even is the result
     /// before the offset) clamped to `[-128, 127]` with `f32x4.pmin` and `f32x4.pmax`
     /// (which keep NaN), rounded to even by the addition of [`MAGIC`], NaN cleared by the

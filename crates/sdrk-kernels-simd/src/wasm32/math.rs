@@ -30,7 +30,7 @@ fearless_simd::kernel!(
 );
 
 fearless_simd::kernel!(
-    /// The `CQ15` complex product (D3476), the form of the SSE4.2 path on the `(I, Q)`
+    /// The `CQ15` complex product (K-mul-7), the form of the SSE4.2 path on the `(I, Q)`
     /// pairs: `i32x4.dot_i16x8_s` (`pmaddwd`) of `(ar, ai)` with `(br, !bi)` plus `ai` is
     /// the exact `ar br - ai bi` (the wrap of the dot product cancels in the sum, which
     /// fits), the dot product with `(bi, br)` is `ar bi + ai br`, which wraps to `i32::MIN`
@@ -158,7 +158,7 @@ pub(crate) mod split_wasm {
                 8,
                 16,
                 |c: &[i16; 16], r: &mut [i16; 8], i: &mut [i16; 8]| {
-                    // O7 (D3525): the parts from the 32-bit lanes of the samples, narrowed
+                    // K-deinterleave-1: the parts from the 32-bit lanes of the samples, narrowed
                     // (`packusdw`, `packssdw` exactly, every value fits): the real part is the
                     // low half (masked, unsigned), the imaginary part the high half (shifted
                     // arithmetically). Cranelift lowers each unzip of the token to two
@@ -179,10 +179,10 @@ pub(crate) mod split_wasm {
 
 /// The SIMD128 paths of the oscillator (see [`osc_x86`]): `C32` and `CQ15`, four samples per
 /// step on the phases kept in a register. With the entry tables (`nco-tables`, which the facade
-/// enables on wasm32 too, D4000) the `C32` path reads one entry per sample (`nco_f32_x4`), faster
-/// than the scalar (D4001). Without them (the backend built without the facade) it reads the
+/// enables on wasm32 too, K-oscillate-4) the `C32` path reads one entry per sample
+/// (`nco_f32_x4`), faster than the scalar. Without them (the backend built without the facade) it reads the
 /// table points `C` and `S` of each lane from `COS_F32` at byte offsets computed from the phases
-/// of the lanes in general-purpose registers (O17, D3957): `(q >> 18) & 0x3FFC` for `C` and the
+/// of the lanes in general-purpose registers (K-oscillate-4): `(q >> 18) & 0x3FFC` for `C` and the
 /// same of the phase a quarter turn back for `S`, with no shift for the address and no move of a
 /// lane out of the vector (two micro-operations each in the native code of Cranelift); the
 /// Taylor step runs on the four lanes. That form stays slower than the scalar (3.55 / 3.45

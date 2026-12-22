@@ -9,7 +9,7 @@ use sdrk_core::{Error, Result};
 
 const QUARTER: u32 = 1 << 30;
 
-/// Lanes of the table lookups of `oscillate` `C32` (O17, D3955): a run of the lanes reads the
+/// Lanes of the table lookups of `oscillate` `C32` (K-oscillate-3): a run of the lanes reads the
 /// table points of its samples into two arrays first, then computes the Taylor step of
 /// [`nco_f32`] from them in a loop of its own, which the loop vectorizer takes on every level
 /// (CI run 50011932517). Every sample has the bits of [`nco_f32`] at its own phase.

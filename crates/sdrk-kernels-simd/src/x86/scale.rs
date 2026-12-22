@@ -28,7 +28,7 @@ fearless_simd::kernel!(
 );
 
 fearless_simd::kernel!(
-    /// [`scale_sse4_2`] with `pmulhrsw` in SSE2 instructions (D3008).
+    /// [`scale_sse4_2`] with `pmulhrsw` in SSE2 instructions (K-scale-1).
     pub(crate) fn scale_sse2(t: Sse2, input: &[i16], out: &mut [i16], gain: i16) -> usize {
         if gain == i16::MIN {
             let zero = _mm_setzero_si128();

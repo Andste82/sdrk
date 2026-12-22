@@ -1,13 +1,11 @@
 //! Scalar implementations of `add`, `add_real`, `mul`, `mul_real`, `interleave` and
 //! `deinterleave`.
 //!
-//! The loops take the samples in blocks ([`block`], O6c): the form that is fast without SIMD
-//! (the microcontroller proxy `scalar-a72`) and that the compilers vectorize on every target.
-//! The samples per step `K` of each kernel are constants below, chosen by the cycles of both
-//! measures (D3450); the `Q15` and `CQ15` kernels take them in runs of `L` lanes, which LLVM's
-//! loop vectorizer takes (O6d, D3483), the `f32` and `C32` kernels keep the consecutive blocks
-//! of O6c ([`CONSECUTIVE`]) but `interleave` and `deinterleave` `C32`, which take runs of lanes
-//! too since O16 (D3901).
+//! The loops take the samples in blocks ([`block`]): the form that the compilers vectorize on
+//! every target (R030). The samples per step `K` of each kernel are constants below; the `Q15`
+//! and `CQ15` kernels take them in runs of `L` lanes, which LLVM's loop vectorizer takes, the
+//! `f32` and `C32` kernels keep consecutive blocks ([`CONSECUTIVE`]) but `interleave` and
+//! `deinterleave` `C32`, which take runs of lanes too (K-interleave-4).
 
 use super::block::{self, CONSECUTIVE, LANES_32};
 use crate::Scalar;
@@ -21,18 +19,17 @@ const BLOCK_16: usize = 16;
 /// Samples per block of `add` `CQ15`, `interleave` `CQ15`, `mul` `C32` and `mul` `CQ15`.
 const BLOCK_8: usize = 8;
 /// Samples per step of `deinterleave` `CQ15` (four: two left the proxy above its limit on
-/// `cortex-a76`), in runs of [`DEINTERLEAVE_CQ15_LANES`] since O6d (D3483).
+/// `cortex-a76`), in runs of [`DEINTERLEAVE_CQ15_LANES`].
 const DEINTERLEAVE_CQ15_BLOCK: usize = 4;
-/// Runs per block of the `C32` kernels `interleave` and `deinterleave` (O16, D3901): two
-/// runs of [`C32_LANES`] samples. The forms of O6c and O6e (blocks of consecutive samples, and
-/// runs of pairs for `deinterleave`) served the paired loads of the microcontroller proxy; LLVM
-/// unrolled their blocks before the loop vectorizer saw them, so these kernels had no vector
-/// loop at `neon` and `simd128` (IO6c-1, IO6e-11). Since R030 the vectorised levels come
-/// first and the proxy is reported only.
+/// Runs per block of the `C32` kernels `interleave` and `deinterleave` (K-interleave-4): two
+/// runs of [`C32_LANES`] samples. Blocks of consecutive samples served the paired loads of the
+/// microcontroller proxy, but LLVM unrolled them before the loop vectorizer saw them, so these
+/// kernels had no vector loop at `neon` and `simd128`; the vectorised levels come first and the
+/// proxy is reported only (R030).
 const C32_RUNS: usize = 2;
 /// Lanes of the runs of [`C32_RUNS`]: 64 samples, a multiple of the vector width of every level
 /// and long enough that LLVM keeps the loop over the lanes for the loop vectorizer (in runs of
-/// 16 it unrolled the loop of `deinterleave` `CQ15` first, D3483).
+/// 16 it unrolled the loop of `deinterleave` `CQ15` first).
 const C32_LANES: usize = 64;
 /// Lanes of `interleave` `CQ15`: 64, so that a block of the runs holds 512 samples. The step
 /// from one block to the next costs the proxy about 4.6 cycles on `cortex-a72` (the exit of the
@@ -41,7 +38,7 @@ const INTERLEAVE_CQ15_LANES: usize = 64;
 /// Lanes of `deinterleave` `CQ15`: 128, so that a block of the runs holds 512 samples, as in
 /// `interleave` `CQ15` (in runs of 64 the proxy was 0.9 % / 0.5 % slower on `cortex-a72` /
 /// `cortex-a76`, CI run 48046782962; in runs of 16 the loop over the lanes was unrolled before
-/// the loop vectorizer saw it and the kernel stayed scalar at `neon`, D3483).
+/// the loop vectorizer saw it and the kernel stayed scalar at `neon`).
 const DEINTERLEAVE_CQ15_LANES: usize = 128;
 
 fn check3<T>(a: &[T], b: &[T], out: &[T]) -> Result<()> {
@@ -101,12 +98,12 @@ impl Mul<C32> for Scalar {
 }
 
 /// The `C32` product in groups of eight samples, the four products of every sample before its
-/// two sums, one form on every target (O6b). Where both terms of the imaginary sum are NaN the
-/// result must be the NaN of `re·im'`, the first term, as the `Reference` fixes it (D2838,
-/// D2951): an addition commutes, and LLVM swapped the operands of the plain loop's
-/// `re·im' + im·re'` at AVX-512 (`sapphirerapids`: the NaN of `im·re'`, the M30 specials case
-/// under SDE), while the sum of the two product arrays keeps its written order on every target
-/// (the M30 case runs on every target of CI). The last samples are padded to a group, so that
+/// two sums, one form on every target (K-mul-2). Where both terms of the imaginary sum are NaN the
+/// result must be the NaN of `re·im'`, the first term, as the `Reference` fixes it (K-mul-1):
+/// an addition commutes, and LLVM swapped the operands of the plain loop's `re·im' + im·re'` at
+/// AVX-512 (`sapphirerapids`: the NaN of `im·re'`, the specials case under SDE), while the sum
+/// of the two product arrays keeps its written order on every target (the specials case runs on
+/// every target of CI). The last samples are padded to a group, so that
 /// every sample takes the same form.
 fn mul_c32(a: &[C32], b: &[C32], out: &mut [C32]) {
     let (ac, ar) = a.as_chunks::<MUL_GROUP>();
@@ -129,8 +126,8 @@ fn mul_c32(a: &[C32], b: &[C32], out: &mut [C32]) {
     }
 }
 
-/// The samples per group of [`mul_c32`]: eight since O6c (D3451); four (D3416) vectorised
-/// badly (IO6-14) and took more cycles on the microcontroller proxy.
+/// The samples per group of [`mul_c32`]: eight (K-mul-2); four vectorised badly and took more
+/// cycles on the microcontroller proxy.
 const MUL_GROUP: usize = BLOCK_8;
 
 /// One group of [`mul_c32`]: the products `re·re'`, `re·im'` and `im·im'`, `im·re'` of every
@@ -166,7 +163,7 @@ impl Mul<CQ15> for Scalar {
     }
 }
 
-/// The complex `Q15` product of R084 with the exact sums in `i32` (D292): `ar br - ai bi` lies in
+/// The complex `Q15` product of R084 with the exact sums in `i32` (K-mul-3): `ar br - ai bi` lies in
 /// `[-2^31 + 2^15, 2^31 - 2^15]`, so it and its rounding term fit. `ar bi + ai br` reaches `2^31`
 /// (all four parts `-1`), so the imaginary part is computed negated, `t = (-ar) bi - ai br` in
 /// `[-2^31, 2^31 - 2^16]`, and `floor((s + 2^14) / 2^15) = -floor((t + 2^14 - 1) / 2^15)` for
@@ -179,10 +176,10 @@ fn mul_cq15_parts(ar: i32, ai: i32, br: i32, bi: i32) -> (i32, i32) {
     (re.clamp(-32768, 32767), im.clamp(-32768, 32767))
 }
 
-/// Eight samples per step ([`block`], O6c, D3471): products of 16-bit values in 32-bit lanes,
-/// the fastest step on the microcontroller proxy (two took about 8 % more cycles); in runs of
-/// 32 lanes since O6d (D3483), which the loop vectorizer takes again (the blocks of eight
-/// consecutive samples of O6c made the vector code about three times slower, IO6c-1).
+/// Eight samples per step ([`block`], K-mul-3): products of 16-bit values in 32-bit lanes,
+/// the fastest step on the microcontroller proxy (two took about 8 % more cycles), in runs of
+/// 32 lanes, which the loop vectorizer takes (blocks of eight consecutive samples made the
+/// vector code about three times slower).
 fn mul_cq15(a: &[CQ15], b: &[CQ15], out: &mut [CQ15]) {
     block::zip::<_, _, _, BLOCK_8, LANES_32>(a, b, out, |x: CQ15, y: CQ15| {
         let (ar, ai) = (i32::from(x.re.0), i32::from(x.im.0));

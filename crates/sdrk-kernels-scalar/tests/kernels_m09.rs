@@ -1,4 +1,4 @@
-//! Tests of the `dot` and `dot_real` kernels of `sdrk-core` (M09).
+//! Tests of the `dot` and `dot_real` kernels of `sdrk-core`.
 
 #![allow(
     clippy::unwrap_used,

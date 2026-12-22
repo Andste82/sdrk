@@ -9,8 +9,8 @@ use sdrk_core::num::{q15_from_f32, round_shift, sat16};
 use sdrk_core::{C32, CQ15, ComplexSample, Q15};
 use sdrk_core::{Error, Result};
 
-/// Pairs of values per step of the direct loops to `f32` (O6e, D3507, D3514; four values per
-/// block in O6c), in runs of [`F32_LANES`] pairs ([`block::map_pairs`]).
+/// Pairs of values per step of the direct loops to `f32` (K-convert-6), in runs of
+/// [`F32_LANES`] pairs ([`block::map_pairs`]).
 const F32_PAIRS: usize = 4;
 /// Lanes of the direct loops to `f32`: 16 pairs, so that a block of the runs holds 128 values,
 /// the most whose stores the proxy reaches from one base register with paired stores.
@@ -106,11 +106,10 @@ impl Direct {
     }
 }
 
-/// `cu8` values to `f32` as `u * 2^-7 - 255/256` in blocks of four ([`block`], O6c, D3452; the
-/// same bits as `(2u - 255) * 2^-8`: both are exact). In the plain loop this form simulated
-/// slower on the microcontroller proxy `scalar-a72` than `(2u - 255) * 2^-8` (D3414); in blocks
-/// it is the faster one on the proxy (the conversion of the unsigned byte needs no sign
-/// extension and no integer step) and the vector loops of x86 take fewer shuffles.
+/// `cu8` values to `f32` as `u * 2^-7 - 255/256` in runs of pairs ([`block::map_pairs`],
+/// K-convert-6; the same bits as `(2u - 255) * 2^-8`: both are exact). In blocks it is the
+/// faster form on the proxy (the conversion of the unsigned byte needs no sign extension and no
+/// integer step) and the vector loops of x86 take fewer shuffles.
 fn u8_to_f32(input: &[u8], out: &mut [f32]) {
     block::map_pairs::<_, _, F32_PAIRS, F32_LANES>(input, out, |b: u8| {
         f32::from(b) * (1.0 / 128.0) - 255.0 / 256.0

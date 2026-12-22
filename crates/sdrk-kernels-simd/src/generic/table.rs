@@ -38,7 +38,7 @@
 //! the negations are exact and the rounding to nearest is symmetric (a zero of `C - S h`
 //! may change its sign, but it is multiplied by `d` and added to `S`, which is not zero then).
 //! The NEON path takes the pairs `(C, S)` of [`NCO_PAIRS_F32`] instead and computes the two
-//! lanes of the scalar planar (O17, D3957); `NCO_F32` is built for x86-64 and SIMD128.
+//! lanes of the scalar planar (K-oscillate-4); `NCO_F32` is built for x86-64 and SIMD128.
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
 use sdrk_core::tables::{COS_F32, COS_Q15, PHASE_UNIT_F32};

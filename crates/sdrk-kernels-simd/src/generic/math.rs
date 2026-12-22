@@ -9,12 +9,12 @@
 //! `ar bi + ai br` as two multiplications and one subtraction or addition each. SSE4.2 and AVX2
 //! multiply the interleaved pairs instead: `(ar, ar) (br, bi)` and `(ai, ai) (bi, br)` with
 //! `vmovsldup`, `vmovshdup` and `vpermilps`, then `vaddsubps` (the same products and sums in
-//! the same operand order, one rounding each; SSE4.2 with the 128-bit forms, D295). SSE4.2,
-//! AVX2, AVX-512 and NEON run the whole steps in the unrolled groups of `blocks3` (D288).
+//! the same operand order, one rounding each; SSE4.2 with the 128-bit forms, K-mul-5). SSE4.2,
+//! AVX2, AVX-512 and NEON run the whole steps in the unrolled groups of `blocks3` (K-mul-5).
 //!
 //! `Q15`, sums: `saturating_add` of the token (`paddsw`, `sqadd`, `i16x8.add_sat_s`).
 //!
-//! Sums and products other than the `C32` product run in `whole_zip` (D322, D332): groups of
+//! Sums and products other than the `C32` product run in `whole_zip` (K-add-2, K-mul-7): groups of
 //! eight vectors, single vectors and an overlapping last vector; NEON stores each pair of vectors
 //! of the sums and real products with one `st1` of two registers.
 //!
@@ -23,7 +23,7 @@
 //! the only lane that gives `0x8000`, so a compare and an exclusive or (a masked blend on
 //! AVX-512) turn it into `32767`. SSE2 has no rounding high multiplication and computes `q15_mul`
 //! in six SSE2 instructions (`crate::util::q15_mul_sse2!`: `pmulhw`, `pmullw`, `psrlw`, `pavgw`
-//! and two saturating `paddsw`, so no fix-up; D3008).
+//! and two saturating `paddsw`, so no fix-up).
 //!
 //! `CQ15` complex product, whose sums of two products reach 2^31:
 //!
@@ -36,11 +36,11 @@
 //!   after the sum turns into `32767` after the pack. The rounding term, the shift by 15 and
 //!   `packssdw` are `round_shift` and `sat16`; `pshufb` interleaves the packed parts. SSE2 swaps
 //!   the halves of the pairs with `pshuflw` and `pshufhw` and interleaves with `psrldq` and
-//!   `punpcklwd` instead of the two `pshufb` (D3008).
+//!   `punpcklwd` instead of the two `pshufb`.
 //! - NEON: `ld2`, the widening `smull`/`smlsl`, a saturating `sqadd` for the imaginary part
 //!   (the sum 2^31 saturates to a value that `sat16` clamps the same), `sqrshrn` (the rounding
 //!   shift with saturation) and `st2`.
-//! - SIMD128 (D3476; the scalar ran until O6c): the form of x86 with `i32x4.dot_i16x8_s`
+//! - SIMD128 (K-mul-7): the form of x86 with `i32x4.dot_i16x8_s`
 //!   (`pmaddwd`), `i32x4.eq`, `i16x8.narrow_i32x4_s` (`packssdw`) and shuffles; eight samples per
 //!   step, the parts of two vectors narrowed together and interleaved by the shuffles that
 //!   Cranelift lowers to `punpcklwd` / `punpckhwd`.
@@ -53,7 +53,7 @@
 //! The element-wise sums and products and the entries of `interleave` and `deinterleave` are
 //! `#[inline]` down to the level paths, and the dispatched function does the whole call: a SIMD
 //! path must be at least as fast as the scalar in simulated cycles on both core models of its
-//! level (D321), and the scalar's loop is inlined into its caller.
+//! level (R013), and the scalar's loop is inlined into its caller.
 
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 use fearless_simd::i16x8;
@@ -80,11 +80,11 @@ fn check3(a: usize, b: usize, out: usize) -> Result<()> {
 
 /// A whole element-wise call `out[i] = f(a[i], b[i])` of `l` lanes per vector (`group` does
 /// `g` vectors, `vector` one, `scalar` one value): groups of `g` vectors (8, or 32 for the
-/// `Q15` sums on x86, D3526) with constant offsets from one index, single vectors, and a last vector that overlaps the one before it
+/// `Q15` sums on x86, K-add-3) with constant offsets from one index, single vectors, and a last vector that overlaps the one before it
 /// where the length is not a multiple of `l` (the values it writes again are the same: `out`
 /// cannot alias the inputs); calls shorter than one vector run `scalar`, value for value as the
 /// scalar. The whole call runs here, so the remainder costs a few compares instead of a loop
-/// of its own (D322: the fixed cost per call decided whether the path beat the scalar's loop
+/// of its own (K-add-2: the fixed cost per call decided whether the path beat the scalar's loop
 /// in simulated cycles).
 #[allow(
     clippy::large_stack_frames,
@@ -237,7 +237,7 @@ fn add_i16<S: SimdToken>(simd: S, a: &[i16], b: &[i16], out: &mut [i16]) {
         crate::aarch64::math::zip_neon::add_i16(t, a, b, out);
         return;
     }
-    // SIMD128: the whole blocks of 128 values first (D3368), the rest in `whole_zip`.
+    // SIMD128: the whole blocks of 128 values first (K-add-5), the rest in `whole_zip`.
     #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
     let (a, b, out) = match simd.level().as_wasm_simd128() {
         Some(t) => {
@@ -250,7 +250,7 @@ fn add_i16<S: SimdToken>(simd: S, a: &[i16], b: &[i16], out: &mut [i16]) {
         }
         None => (a, b, out),
     };
-    // x86 (O7, D3526): groups of 32 vectors, in pairs of vectors (two loads, two sums, two
+    // x86 (K-add-3): groups of 32 vectors, in pairs of vectors (two loads, two sums, two
     // stores), as in the loop that LLVM makes of the scalar. One vector after the other, the
     // `alderlake` model dispatches a vector per cycle (8.12 cycles per 8 vectors); in pairs
     // and with 32 vectors per iteration 0.86 (27.41 per 32), the dispatch bound of the five
@@ -328,7 +328,7 @@ fearless_simd::kernel!(
 
 dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline)] fn run_add_i16(a: &[i16], b: &[i16], out: &mut [i16]) => add_i16);
 // `add_real` `Q15` has a dispatched function of its own: with one caller each, LLVM inlines
-// both into their entries (D332).
+// both into their entries (K-add-2).
 dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline)] fn run_add_real_i16(a: &[i16], b: &[i16], out: &mut [i16]) => add_i16);
 
 // C32 product
@@ -338,7 +338,7 @@ const MAX_STEP: usize = 32;
 
 /// `(ar + j ai) (br + j bi)` for one vector of each part. Without `FMA` (SSE2, SSE4.2,
 /// SIMD128) `re = ar br - ai bi` and `im = ar bi + ai br`: the products and the difference or
-/// sum of the scalar, one rounding each. With `FMA` (AVX2, AVX-512 and NEON, D326) the complex
+/// sum of the scalar, one rounding each. With `FMA` (AVX2, AVX-512 and NEON, K-mul-4) the complex
 /// product of `rotate` ([`crate::generic::mix::cmul`]): on `x86_64` `re = fms(ar, br, ai bi)` and
 /// `im = fma(ar, bi, ai br)`, the lanes of `vfmaddsub` in [`crate::x86::math::mul_c32_avx2`]; on
 /// AArch64 `re = fnma(ai, bi, ar br)` (`fmls`).
@@ -469,7 +469,7 @@ pub(crate) fn mul_cq15_sample([ar, ai]: [i16; 2], [br, bi]: [i16; 2]) -> [i16; 2
 }
 
 /// The `Q15` product of real streams at the level of `simd`: the whole call by the path of the
-/// level ([`whole_zip`], D322 and D332; SSE2 with `pmulhrsw` in SSE2 instructions, D3008), or by
+/// level ([`whole_zip`], K-mul-8; SSE2 with `pmulhrsw` in SSE2 instructions), or by
 /// the scalar where the level has none.
 #[inline(always)]
 fn mul_real_q15<S: SimdToken>(simd: S, a: &[i16], b: &[i16], out: &mut [i16]) {
@@ -507,7 +507,7 @@ fn mul_real_q15<S: SimdToken>(simd: S, a: &[i16], b: &[i16], out: &mut [i16]) {
 }
 
 /// The `CQ15` complex product at the level of `simd` (samples as `[re, im]`): the whole call by
-/// the path of the level ([`whole_zip`], D322 and D332; SSE2 since D3008; SIMD128 since D3476),
+/// the path of the level ([`whole_zip`], K-mul-7),
 /// or by the scalar where the level has none.
 #[inline(always)]
 fn mul_cq15<S: SimdToken>(simd: S, a: &[[i16; 2]], b: &[[i16; 2]], out: &mut [[i16; 2]]) {
@@ -636,8 +636,7 @@ pub(crate) use blocks3m;
 
 /// The complex products of the whole steps of `$w` floats of `$a` and `$b` with the [`Split`]
 /// `$split` of the token `$t`, in the unrolled groups of [`blocks3`], fused ([`cmul`] with
-/// `FMA`: the macro runs on NEON only); evaluates to the number of floats done. AVX-512 ran this
-/// split form until D3004 (D945, D326).
+/// `FMA`: the macro runs on NEON only); evaluates to the number of floats done.
 #[cfg(target_arch = "aarch64")]
 macro_rules! mul_split_blocks {
     ($t:ident, $split:expr, $w:literal, $a:ident, $b:ident, $out:ident) => {{
@@ -652,12 +651,12 @@ macro_rules! mul_split_blocks {
 }
 
 /// The `C32` product at the level of `simd`: on SSE4.2 and AVX2
-/// [`crate::x86::math::mul_c32_sse4_2`] and [`crate::x86::math::mul_c32_avx2`] (D295, D288), on
-/// AVX-512 [`crate::x86::math::mul_c32_avx512`], the form of AVX2 in 256-bit vectors (D3004, the
-/// maintainer's decision on open item IO2-15), on NEON [`mul_split`] with the [`Split`] of the
+/// [`crate::x86::math::mul_c32_sse4_2`] and [`crate::x86::math::mul_c32_avx2`] (K-mul-5), on
+/// AVX-512 [`crate::x86::math::mul_c32_avx512`], the form of AVX2 in 256-bit vectors (K-mul-5),
+/// on NEON [`mul_split`] with the [`Split`] of the
 /// level in the unrolled groups of [`blocks3`] (eight steps per iteration, independent of each
-/// other); the rest of the call by [`mul_split`] (D288). AVX2, AVX-512 and NEON fuse the products
-/// (D326), SSE2, SSE4.2 and SIMD128 do not.
+/// other); the rest of the call by [`mul_split`] (K-mul-4). AVX2, AVX-512 and NEON fuse the products
+/// (K-mul-4), SSE2, SSE4.2 and SIMD128 do not.
 #[inline(always)]
 fn mul_c32<S: SimdToken>(simd: S, a: &[f32], b: &[f32], out: &mut [f32]) {
     let level = simd.level();
@@ -1077,7 +1076,7 @@ dispatch_fn!(#[cfg_attr(not(target_arch = "wasm32"), inline)] fn run_deinterleav
 
 // The entries whose whole call runs in the dispatched function are `#[inline]`: inlined into
 // the caller, the call to the dispatched function takes its six arguments in registers and
-// no frame of the entry is built around it (D322). Not on wasm32, where the engine counts the
+// no frame of the entry is built around it (K-add-2). Not on wasm32, where the engine counts the
 // inlined dispatch as more instructions per call (`simd128` fuel).
 
 impl Add<C32> for Simd {

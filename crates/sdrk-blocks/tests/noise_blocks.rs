@@ -1,4 +1,4 @@
-//! The blocks of M48: `NoiseBlock` (`C32`, `CQ15`) and `NoiseRealBlock` (`f32`, `Q15`) of the
+//! The blocks `NoiseBlock` (`C32`, `CQ15`) and `NoiseRealBlock` (`f32`, `Q15`) of the
 //! kind `noise`: equality with the kernel `gauss_noise` on whole buffers and in 20 chunk plans
 //! (seed 688), a runtime change of `sigma`, `reset`, ignored input values, the description,
 //! validation at the parameter, exact storage (none), timing, size, `Send` and `Sync`.
@@ -22,7 +22,7 @@ use sdrk_blocks::{
 use sdrk_core::kernels::noise::{GaussNoise, GaussNoiseState};
 use sdrk_kernels::{C32, CQ15, Delay, Q15, Ratio, RatioKind, Sdrk};
 
-/// Seed of the chunk plans and of the generator of these tests (M48 range 680 to 689).
+/// Seed of the chunk plans and of the generator of these tests (the range 680 to 689).
 const SEED: u64 = 688;
 /// Samples per test.
 const N: usize = 3000;

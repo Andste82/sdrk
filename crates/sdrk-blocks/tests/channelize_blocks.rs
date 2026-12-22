@@ -1,4 +1,4 @@
-//! Spec tests 4 and 5 of M45: the blocks `ChannelizeBlock` and `ChannelSelectBlock`.
+//! The blocks `ChannelizeBlock` and `ChannelSelectBlock`.
 //!
 //! - Test 4: the block equals the kernel `channelize` value for value (the same prototype and
 //!   the same plan), chunk invariance with 20 plans of input chunks and output room (seed 664),

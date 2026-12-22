@@ -1,4 +1,4 @@
-//! `channelize`: the polyphase channelizer (M45 §4), `C32` to a lane stream of `channels`
+//! `channelize`: the polyphase channelizer, `C32` to a lane stream of `channels`
 //! channels.
 
 use sdrk_core::C32;

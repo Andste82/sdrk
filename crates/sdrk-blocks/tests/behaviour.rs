@@ -437,7 +437,7 @@ fn planar_formats_are_rejected_and_real_ones_need_the_real_block() {
         )
         .is_err()
     );
-    // `convert_out` mirrors it (D3164): planar formats are rejected, a real format needs the
+    // `convert_out` mirrors it (B-convert_out-2): planar formats are rejected, a real format needs the
     // real block, and the real block refuses a complex format.
     assert!(
         ConvertOutConfig {

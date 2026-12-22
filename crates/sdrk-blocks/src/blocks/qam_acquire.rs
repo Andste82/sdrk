@@ -1,5 +1,5 @@
 //! `qam_acquire`: the frequency acquisition of square QAM by the fourth power (the estimate of
-//! the carrier offset of `qam_demod`, M44.1 §2.2), with an optional correction of the offset.
+//! the carrier offset of `qam_demod`), with an optional correction of the offset.
 
 use sdrk_core::C32;
 use sdrk_core::kernels::fft::{Direction, Fft, FftPlan, Scaling};
@@ -26,7 +26,7 @@ pub(crate) const WINDOW_END: u16 = (QAM_ACQUISITION_SKIP + QAM_ACQUISITION_SYMBO
 const ACQUISITION_FFT: usize = 2 * QAM_ACQUISITION_SYMBOLS;
 /// The smallest peak of the periodogram of the fourth powers, relative to their energy
 /// (`|X_k|^2 >= ACQUISITION_MIN_PEAK sum |q_n|^2`), for which the estimate is used. Gaussian
-/// noise reaches it in 2 of 10000 windows; QAM gives 13 to 46 in the tests (D1403).
+/// noise reaches it in 2 of 10000 windows; QAM gives 13 to 46 in the tests (B-qam_demod-3).
 const ACQUISITION_MIN_PEAK: f32 = 12.0;
 /// The smoothing factor of the symbol power `p` by which the fourth powers are normalized
 /// (`p = p + ACQUISITION_POWER_ALPHA (|x|^2 - p)`, a time constant of 64 symbols), so that a
@@ -136,9 +136,9 @@ enum Mode {
     Idle,
 }
 
-/// The frequency acquisition of square QAM (4-QAM to 1024-QAM, one window length for every order, D1519) by the fourth power: `C32` symbols
-/// in, `C32` symbols out, one sample per symbol (M44.1 §2.2; the acquisition of `qam_demod`,
-/// D1403 to D1405, D1421).
+/// The frequency acquisition of square QAM (4-QAM to 1024-QAM, one window length for every order, B-qam_acquire-4) by the fourth power: `C32` symbols
+/// in, `C32` symbols out, one sample per symbol (the acquisition of `qam_demod`,
+/// B-qam_demod-3 to B-qam_demod-5, B-qam_demod-7).
 ///
 /// Per symbol `x` the smoothed power `p = flush(p + (|x|^2 - p) / 64)` (finite values only, from
 /// 0 at the start; only while a window runs). From symbol [`QAM_ACQUISITION_SKIP`] of a search or

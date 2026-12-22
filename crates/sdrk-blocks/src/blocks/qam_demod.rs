@@ -1,7 +1,7 @@
 //! `qam_demod`: square QAM demodulator, 4-QAM (`qpsk`) to 1024-QAM (matched filter, symbol timing, frequency
 //! acquisition, equalizer, decision-directed carrier recovery, soft bits), a composite of the
 //! building blocks `pulse_match`, `symbol_sync`, `qam_acquire`, `equalize`, `costas` and `symbol_demap`
-//! with the lock state machine `LockWatch` (M44.1 §5).
+//! with the lock state machine `LockWatch`.
 
 use sdrk_core::C32;
 use sdrk_core::kernels::constellation::Qam;
@@ -42,44 +42,43 @@ type EqState<S> = EqualizeState<<S as Storage>::Buf<C32>, <S as Storage>::Buf<C3
 /// Input samples per piece the block processes at a time (the size of its work buffers).
 pub const QAM_DEMOD_CHUNK: usize = 256;
 
-/// The default loop bandwidth of the carrier loop of `qam_demod` (M44 §4; 0.0025 since the
-/// maintainer's decision D1618: 0.005 slipped the carrier phase at 16-QAM Es/N0 10 dB and 64-QAM
+/// The default loop bandwidth of the carrier loop of `qam_demod` (0.0025, the
+/// maintainer's decision B-qam_demod-10: 0.005 slipped the carrier phase at 16-QAM Es/N0 10 dB and 64-QAM
 /// 16 dB).
 const DEFAULT_CARRIER_BW: f64 = 0.0025;
 
-/// The step size of the decision-directed mode of the equalizer of `qam_demod` (D1618; the
+/// The step size of the decision-directed mode of the equalizer of `qam_demod` (B-qam_demod-10; the
 /// `equalize` default is 0.02).
 const QAM_MU_DD: f64 = 0.005;
 
 /// The bandwidth of the equalizer's phase tracker of `qam_demod` from the start, a `reset` or a
-/// restart until the first check after an estimate (the pull-in, D1622): the former tracker of
-/// D829 at the former `carrier_bw` 0.005; it takes the error of the estimate (up to 5.6e-5
-/// cycles per symbol, D1406) out of the equalizer's input.
+/// restart until the first check after an estimate (the pull-in, B-qam_demod-12): the former tracker of
+/// K-equalize-10 at the former `carrier_bw` 0.005; it takes the error of the estimate (up to 5.6e-5
+/// cycles per symbol, B-qam_demod-6) out of the equalizer's input.
 pub const QAM_TRACKER_PULL_BW: f64 = 0.005;
 
 /// The bandwidth of the equalizer's phase tracker of `qam_demod` after the pull-in (from the first
-/// check after an estimate on, D1622): narrow, so that `costas` does the phase tracking (D1618),
+/// check after an estimate on, B-qam_demod-12): narrow, so that `costas` does the phase tracking (B-qam_demod-10),
 /// but not 0: the decision-directed equalizer slips on a frequency error of its input of 2e-6
 /// cycles per symbol already, which no estimate reaches, and the carrier loop after it cannot
-/// take that error out of its input. Measured after the same pull-in (D1626): 0 (the frequency
+/// take that error out of its input. Measured after the same pull-in (B-qam_demod-14): 0 (the frequency
 /// the tracker pulled in, then held) fails the restart tests and the flow test 7 (442 of 1000
 /// packets on seed 606); 0.0005 and 0.001 pass every test but lose the signal more often than
-/// 0.0015 on the signals of the comparison of D1618 (alignment changes per 1e5 symbols over
+/// 0.0015 on the signals of the comparison of B-qam_demod-10 (alignment changes per 1e5 symbols over
 /// three sets 1513.65 and 1365.34 against 1146.68).
 pub const QAM_TRACKER_HOLD_BW: f64 = 0.0015;
 
 /// The default loop bandwidth of the symbol timing of `qam_demod` for `qpsk`, `qam16` and
 /// `qam64` (half that of `psk_demod`: the self-noise of the Gardner detector on 64-QAM costs
-/// 0.9 dB at 0.01, D1215).
+/// 0.9 dB at 0.01, B-qam_demod-2).
 pub const QAM_SYNC_BW: f64 = 0.005;
 /// The default loop bandwidth of the symbol timing of `qam_demod` for `qam256` and `qam1024`
-/// (the maintainer's decision on I44.2-4, D1527): the timing jitter at [`QAM_SYNC_BW`] costs
+/// (B-qam_demod-36): the timing jitter at [`QAM_SYNC_BW`] costs
 /// 1024-QAM 1.5 dB of MER at Es/N0 39 dB (36.95 against 38.4 dB) and 256-QAM 0.5 dB at 33 dB
-/// (D1520).
+/// (B-qam_demod-35).
 pub const QAM_DENSE_SYNC_BW: f64 = 0.002;
 
-/// The default `sync_bw` of `qam_demod` for a constellation (the maintainer's decision on
-/// I44.2-4, D1527): [`QAM_SYNC_BW`] for `qpsk`, `qam16` and `qam64`, [`QAM_DENSE_SYNC_BW`] for
+/// The default `sync_bw` of `qam_demod` for a constellation (B-qam_demod-36): [`QAM_SYNC_BW`] for `qpsk`, `qam16` and `qam64`, [`QAM_DENSE_SYNC_BW`] for
 /// `qam256` and `qam1024`.
 ///
 /// ```
@@ -290,10 +289,10 @@ impl QamDemodConfig {
 
     /// The configuration of the equalizer (`None` for `equalizer_taps` 0): the forward taps,
     /// no feedback, the constellation, `mu_cma` and the blind symbols of the blind start of
-    /// `equalize` for the constellation (the defaults of [`EqualizeConfig`], [`EqualizeConfig::blind_start`], D1517, D1536), `mu_dd` 0.005
-    /// (D1618) and the phase tracker at
+    /// `equalize` for the constellation (the defaults of [`EqualizeConfig`], [`EqualizeConfig::blind_start`], B-qam_demod-33, B-qam_demod-37), `mu_dd` 0.005
+    /// (B-qam_demod-10) and the phase tracker at
     /// [`QAM_TRACKER_PULL_BW`] (the block narrows it to [`QAM_TRACKER_HOLD_BW`] at the first check
-    /// after an estimate, D1622).
+    /// after an estimate, B-qam_demod-12).
     pub fn equalizer(&self) -> Option<EqualizeConfig> {
         (self.equalizer_taps != 0).then(|| EqualizeConfig {
             taps: self.equalizer_taps,
@@ -315,7 +314,7 @@ impl QamDemodConfig {
         qam_of(self.constellation)?;
         check_equalizer_taps(self.equalizer_taps)?;
         // The ranges of `symbol_rate_hz`, `rolloff` and `span` and the rate rule are those of
-        // `pulse_match` (M44.1.1 §3.2).
+        // `pulse_match`.
         let n = self.pulse().samples_per_symbol(rate_in)?;
         check_f64("sync_bw", self.sync_bw(), 0.0001, 0.1)?;
         check_f64("carrier_bw", self.carrier_bw, MIN_LOOP_BW, MAX_LOOP_BW)?;
@@ -407,26 +406,26 @@ impl QamDemodConfig {
 }
 
 /// Symbols after a used estimate, and then between two checks, at which the controller of
-/// `qam_demod` checks the carrier loop (D1421, decided by frequency since D1618): a check at which
+/// `qam_demod` checks the carrier loop (B-qam_demod-7, decided by frequency, B-qam_demod-10): a check at which
 /// the loop reports lock keeps the estimate; after a check without lock a new window of the
 /// fourth powers (the verify window) is taken, and when it shows a clear carrier away from the
 /// frequency of the loops the estimate counts as wrong or out of date (a false alarm on noise, a
 /// narrowband interferer before the signal, a new transmission on another frequency, or loops
-/// that did not converge on a correct estimate and wander about the carrier, D1623): the
+/// that did not converge on a correct estimate and wander about the carrier, B-qam_demod-13): the
 /// equalizer starts again from its start weights and blind symbols, the frequencies go to 0, and
 /// the acquisition searches again from the start of its window. A verify window without a clear
 /// peak (noise, or a weak signal whose lock level noise also reaches) keeps the estimate.
 pub const QAM_ACQUISITION_CHECK: usize = 4096;
-/// The check interval of 256-QAM (D1517): it covers the 8000 blind symbols of its equalizer and
+/// The check interval of 256-QAM (B-qam_demod-33): it covers the 8000 blind symbols of its equalizer and
 /// the settling of the decision mode before the first check after an estimate.
 pub const QAM256_ACQUISITION_CHECK: usize = 12_288;
-/// The check interval of 1024-QAM (D1517): it covers the 16000 blind symbols of its equalizer and
+/// The check interval of 1024-QAM (B-qam_demod-33): it covers the 16000 blind symbols of its equalizer and
 /// the settling of the decision mode before the first check after an estimate.
 pub const QAM1024_ACQUISITION_CHECK: usize = 20_480;
 
 /// The symbols between two checks of the controller of `qam_demod` for a constellation (the
-/// maintainer's decision on I44.2-3, D1517): [`QAM_ACQUISITION_CHECK`] for `qpsk` to `qam64`
-/// (D1421), [`QAM256_ACQUISITION_CHECK`] and [`QAM1024_ACQUISITION_CHECK`] for the denser grids,
+/// B-qam_demod-33): [`QAM_ACQUISITION_CHECK`] for `qpsk` to `qam64`
+/// (B-qam_demod-7), [`QAM256_ACQUISITION_CHECK`] and [`QAM1024_ACQUISITION_CHECK`] for the denser grids,
 /// whose equalizer has a longer blind start ([`EqualizeConfig::blind_start`]); the check must
 /// come after the switch of the equalizer to the decision mode and its settling.
 ///
@@ -444,41 +443,41 @@ pub const fn qam_acquisition_check(c: SymbolMapConstellation) -> usize {
 }
 /// The largest distance in cycles per symbol between a clear estimate of the verify window and
 /// the frequency of the loops for which the estimate is kept; beyond it the loops sit on a wrong
-/// frequency or have not converged on the signal (D1605, D1618; 2e-4 since D1623: the narrow
-/// loops of D1622 that hold a signal stay within 1.1e-4 of the carrier, the estimate within
+/// frequency or have not converged on the signal (B-qam_demod-10, B-qam_demod-13: the narrow
+/// loops of B-qam_demod-12 that hold a signal stay within 1.1e-4 of the carrier, the estimate within
 /// 7e-5 of it, while loops that did not converge wander up to 3e-4 and more).
 pub const QAM_ACQUISITION_VERIFY_TOLERANCE: f64 = 2e-4;
 /// The blind symbols of the equalizer, at most, before its switch to the decision mode over
-/// which the hand-over measures the phase of its output (I44-17, [`QamDemodBlock`]).
+/// which the hand-over measures the phase of its output (B-qam_demod-15, [`QamDemodBlock`]).
 pub const QAM_HANDOVER_SYMBOLS: usize = 256;
 
-/// The weight watch of `qam_demod` (M44.1 §6, condition 1) for 16-QAM: a check in `Track` at
+/// The weight watch of `qam_demod` for 16-QAM: a check in `Track` at
 /// which the energy of the equalizer's weights (`sum |w|^2`) is below this value counts as low,
 /// and [`QAM_WATCH_CHECKS`] low checks in a row start the receiver again (the equalizer from its
 /// start weights, the loops at frequency 0, a new search; `LockTransition::Shrink`). The energy of
 /// correct weights falls with the signal-to-noise ratio (as the Wiener weights, about
 /// `(snr / (1 + snr))^2`): measured at the checks of the 120 receivers with the equalizer of the
-/// comparison of D1702, at least 0.808 in every 16-QAM receiver that keeps one alignment (11 dB)
-/// and 0.757 at 10 dB, while the false states of I44-17 shrink to 0.50 to 0.71 (D1567).
+/// comparison of B-qam_demod-16, at least 0.808 in every 16-QAM receiver that keeps one alignment (11 dB)
+/// and 0.757 at 10 dB, while the false states of B-qam_demod-15 shrink to 0.50 to 0.71 (B-qam_demod-23).
 pub const QAM_WATCH_WEIGHT_ENERGY_16: f32 = 0.75;
 /// The weight watch of `qam_demod` for 64-QAM (as [`QAM_WATCH_WEIGHT_ENERGY_16`]): every 64-QAM
 /// receiver of the comparison that keeps one alignment stays at 0.874 or above (16 dB), and the
-/// false state of D1700 falls below 0.85 within about 6000 symbols (D1567).
+/// false state of B-qam_demod-15 falls below 0.85 within about 6000 symbols (B-qam_demod-23).
 pub const QAM_WATCH_WEIGHT_ENERGY_64: f32 = 0.85;
-/// The weight watch of `qam_demod` for 4-QAM (`qpsk`, as [`QAM_WATCH_WEIGHT_ENERGY_16`]; D1518):
+/// The weight watch of `qam_demod` for 4-QAM (`qpsk`, as [`QAM_WATCH_WEIGHT_ENERGY_16`]; B-qam_demod-34):
 /// the energy of the correct weights falls to 0.714 at Eb/N0 4 dB (Es/N0 7 dB) and to 0.776 at
 /// 5 dB through `Multipath::mild`, so the floor lies below them.
 pub const QAM_WATCH_WEIGHT_ENERGY_4: f32 = 0.65;
-/// The weight watch of `qam_demod` for 256-QAM (as [`QAM_WATCH_WEIGHT_ENERGY_16`]; D1518): every
+/// The weight watch of `qam_demod` for 256-QAM (as [`QAM_WATCH_WEIGHT_ENERGY_16`]; B-qam_demod-34): every
 /// receiver that kept its alignment stayed at 0.998 or above (Eb/N0 22 dB over AWGN; 1.15 through
 /// `Multipath::mild`), while equalizers in a false state measured 0.83 to 1.03.
 pub const QAM_WATCH_WEIGHT_ENERGY_256: f32 = 0.9;
-/// The weight watch of `qam_demod` for 1024-QAM (as [`QAM_WATCH_WEIGHT_ENERGY_16`]; D1518): every
+/// The weight watch of `qam_demod` for 1024-QAM (as [`QAM_WATCH_WEIGHT_ENERGY_16`]; B-qam_demod-34): every
 /// receiver that kept its alignment stayed at 1.000 or above (Eb/N0 27 dB over AWGN).
 pub const QAM_WATCH_WEIGHT_ENERGY_1024: f32 = 0.9;
 
 /// The floor of the weight watch of `qam_demod` for the constellation of its carrier loop: the
-/// `QAM_WATCH_WEIGHT_ENERGY_*` of the order (D1567, D1587, D1518).
+/// `QAM_WATCH_WEIGHT_ENERGY_*` of the order (B-qam_demod-23, B-qam_demod-29, B-qam_demod-34).
 ///
 /// ```
 /// use sdrk_blocks::{QAM_WATCH_WEIGHT_ENERGY_64, qam_watch_weight_floor};
@@ -495,35 +494,34 @@ pub const fn qam_watch_weight_floor(c: CostasConstellation) -> f32 {
     }
 }
 
-/// The low checks in a row of the weight watch of `qam_demod` (M44.1 §6, condition 1): two, so
-/// that a single dip of the energy (multipath, a burst of noise) restarts nothing (D1567).
+/// The low checks in a row of the weight watch of `qam_demod`: two, so
+/// that a single dip of the energy (multipath, a burst of noise) restarts nothing (B-qam_demod-23).
 pub const QAM_WATCH_CHECKS: u8 = 2;
-/// The signal back after a gap (M44.1 §6, condition 2): a clear verify window after at least this
+/// The signal back after a gap: a clear verify window after at least this
 /// many acquisition windows in a row without a clear peak starts the equalizer again and hands it
 /// the new estimate (`LockTransition::Return`), a gap of the signal of about six checks (24576
 /// symbols) or more. A hysteresis: the verify windows of weak signals alternate between clear and
-/// not clear (D1619); over the 180 receivers of the comparison of D1702 at most 5 windows in a row
-/// had no clear peak before a clear one, at most 2 in a receiver that keeps one alignment (D1568).
+/// not clear (B-qam_demod-11); over the 180 receivers of the comparison of B-qam_demod-16 at most 5 windows in a row
+/// had no clear peak before a clear one, at most 2 in a receiver that keeps one alignment (B-qam_demod-24).
 pub const QAM_WATCH_GAP_WINDOWS: u8 = 6;
 
-/// The restart of a false state of `qam_demod` (M44.3 §2): the checks in a row without lock at
+/// The restart of a false state of `qam_demod`: the checks in a row without lock at
 /// which the equalizer had not converged ([`qam_watch_converged_bound`]) after which a clear
 /// verify window within the tolerance starts the equalizer again (`LockTransition::Stall`). Two:
 /// the first check after an estimate falls while the decision mode of 256-QAM still settles, and
-/// every receiver measured was without lock there, also those that lock later (D2410).
+/// every receiver measured was without lock there, also those that lock later (B-qam_demod-39).
 pub const QAM_WATCH_STALL_CHECKS: u8 = 2;
 
 /// The bound of the decision error of the equalizer of `qam_demod` relative to the squared half
 /// level spacing of the constellation (`mse / h²`, `h² = 1 / E` for square QAM of the energy `E`
-/// of [`Qam::energy`]) at or above which a check counts the equalizer as not converged (M44.3
-/// §2); `f32::INFINITY`: the composite does not judge it, and the restart of a false state is off
+/// of [`Qam::energy`]) at or above which a check counts the equalizer as not converged (B-qam_demod-38); `f32::INFINITY`: the composite does not judge it, and the restart of a false state is off
 /// for the constellation.
 ///
-/// Off for every constellation (D2411; moved to M44.4 by D2421): the decision error of an
+/// Off for every constellation (B-qam_demod-40, B-qam_demod-41): the decision error of an
 /// equalizer in a false state (256-QAM through `Multipath::mild`, `mse / h²` 0.63 to 0.79 at the
 /// checks, about that of a uniform error, 2/3) is also that of a weak signal that the loops hold
 /// without lock (256-QAM at Eb/N0 14 and 15 dB, 0.50 to 0.77), so no bound restarts the one and
-/// not the other; 16-QAM and 64-QAM work at the levels of D1702 whose weak signals the restart
+/// not the other; 16-QAM and 64-QAM work at the levels of B-qam_demod-16 whose weak signals the restart
 /// must not touch, and a restart did not bring a 1024-QAM receiver through `mild` to lock.
 ///
 /// ```
@@ -532,7 +530,7 @@ pub const QAM_WATCH_STALL_CHECKS: u8 = 2;
 /// assert!(qam_watch_converged_bound(CostasConstellation::Qam256).is_infinite());
 /// ```
 pub const fn qam_watch_converged_bound(c: CostasConstellation) -> f32 {
-    // The same for every constellation; M44.4 decides the restart by an SNR estimate (D2421).
+    // The same for every constellation (B-qam_demod-41, B-qam_demod-42).
     let _ = c;
     f32::INFINITY
 }
@@ -567,8 +565,8 @@ const _: () = assert!(blind_fits(
     EqConstellation::Qam1024
 ));
 
-/// The hand-over of the equalizer from its blind symbols to the decision mode (I44-17,
-/// D1700): the action of the state `PullIn` at the switch.
+/// The hand-over of the equalizer from its blind symbols to the decision mode
+/// (B-qam_demod-15): the action of the state `PullIn` at the switch.
 ///
 /// The CMA is blind to the phase, and the decision-directed phase tracker that runs during it, at
 /// [`QAM_TRACKER_PULL_BW`] on decisions of an output that has not converged yet, leaves the output
@@ -582,7 +580,7 @@ const _: () = assert!(blind_fits(
 /// quarter turn (`E[s^4]` is real and negative: the mean of `z^4` is `E[s^4] e^(j 4 phi)` for an
 /// output `z = s e^(j phi)`), over the last [`QAM_HANDOVER_SYMBOLS`] blind symbols after an
 /// estimate (before it the tracker turns at frequency 0 and the phase of the output runs).
-/// The multi-modulus start of the square grids, 16-QAM to 1024-QAM (M44.4 §3), turns the output
+/// The multi-modulus start of the square grids, 16-QAM to 1024-QAM, turns the output
 /// onto the axes of the grid itself, so there the turn at the switch is small; it stays the same
 /// for every order (`qpsk` keeps the constant-modulus start, blind to the phase).
 #[derive(Clone, Copy, Debug)]
@@ -591,7 +589,7 @@ struct HandOver {
     sum: C32,
     /// The blind symbols of the equalizer left before its switch to the decision mode; 0 when it
     /// is past (the steady state) or without the equalizer (at most the blind symbols of the blind
-    /// start, D1517).
+    /// start, B-qam_demod-33).
     blind_left: u16,
     /// Whether an estimate went to the equalizer's tracker since its start (only then the phase of
     /// its output stands still and is measured).
@@ -656,16 +654,16 @@ impl HandOver {
 
 /// Square QAM demodulator (`qpsk`, `qam16`, `qam64`, `qam256`, `qam1024`): `C32` in, `f32` soft
 /// bits out (`bits_per_symbol` per symbol, above 0 is a 1), a composite of building blocks with a
-/// controller (M44.1 §5, M44.2 §4).
+/// controller.
 ///
 /// The building blocks, per piece of at most [`QAM_DEMOD_CHUNK`] input samples:
 /// [`PulseMatchBlock`] (the matched filter, taps `rrc(rolloff, n, span) / sqrt(n)` as `f32` with
-/// `n` the rounded samples per symbol, M44.1.1 §3.2), [`SymbolSyncBlock`] (Gardner at the exact `fs / symbol_rate_hz`),
+/// `n` the rounded samples per symbol), [`SymbolSyncBlock`] (Gardner at the exact `fs / symbol_rate_hz`),
 /// [`QamAcquireBlock`] (`correct` false: it only estimates), [`EqualizeBlock`] (when
-/// `equalizer_taps` is above 0), [`CostasBlock`] with the constellation (for `qpsk` the PSK loop of M40, D1516), and
+/// `equalizer_taps` is above 0), [`CostasBlock`] with the constellation (for `qpsk` the PSK loop, K-costas-21), and
 /// [`SymbolDemapBlock`] with the constellation (scale 1). The equalizer starts blind with the
 /// blind start of its constellation ([`EqualizeConfig::blind_start`]) and the checks fall every
-/// [`qam_acquisition_check`] symbols of the constellation (D1517). Every sample the block writes comes from
+/// [`qam_acquisition_check`] symbols of the constellation (B-qam_demod-33). Every sample the block writes comes from
 /// them; it only holds them, one work buffer and the controller.
 ///
 /// The controller is the state machine [`LockWatch`] (the states `Search`, `PullIn`, `Track` and
@@ -677,24 +675,24 @@ impl HandOver {
 /// named transition ([`LockTransition`]): in `Search` a clear window goes to the frequency
 /// integrator of the equalizer's phase tracker (the carrier loop's frequency to 0; the tracker at
 /// [`QAM_TRACKER_PULL_BW`] until the first check after the estimate, then at
-/// [`QAM_TRACKER_HOLD_BW`], so that `costas` does the phase tracking, D1618, D1622), or, without
+/// [`QAM_TRACKER_HOLD_BW`], so that `costas` does the phase tracking, B-qam_demod-10, B-qam_demod-12), or, without
 /// the equalizer, to the carrier loop (after windows without a clear peak the equalizer first
-/// starts again from its start weights and blind symbols, D1619); in `PullIn` the tracker turns at
+/// starts again from its start weights and blind symbols, B-qam_demod-11); in `PullIn` the tracker turns at
 /// the switch by the fourth-power phase of the equalizer's output over the last
-/// [`QAM_HANDOVER_SYMBOLS`] blind symbols after the estimate (I44-17, D1700); a check without lock
+/// [`QAM_HANDOVER_SYMBOLS`] blind symbols after the estimate (B-qam_demod-15); a check without lock
 /// takes a verify window, and when it shows the loops on a wrong frequency or not converged, the
 /// equalizer starts again from its start weights and blind symbols, the frequencies go to 0 and
-/// the acquisition searches again (D1421, D1605, D1618, D1623). The recovery of M44.1 §6 adds two
-/// conditions (D1566 to D1569): the weight watch (the energy of the equalizer's weights below
+/// the acquisition searches again (B-qam_demod-7, B-qam_demod-10, B-qam_demod-13). The recovery adds two
+/// conditions (B-qam_demod-22 to B-qam_demod-25): the weight watch (the energy of the equalizer's weights below
 /// the floor of the constellation, [`qam_watch_weight_floor`], at [`QAM_WATCH_CHECKS`] checks
 /// in a row in `Track` starts the receiver again as a verify window away from the loops does) and
 /// the signal back after a gap (a clear verify window within the tolerance after at least
 /// [`QAM_WATCH_GAP_WINDOWS`] windows without a clear peak starts the equalizer again and hands it
-/// the new estimate); M44.3 §2 adds the restart of a false state (a clear verify window within the
+/// the new estimate); B-qam_demod-38 adds the restart of a false state (a clear verify window within the
 /// tolerance after [`QAM_WATCH_STALL_CHECKS`] checks in a row without lock at which the
 /// equalizer's decision error was at or above [`qam_watch_converged_bound`] starts the equalizer
-/// again with the estimate; off for every constellation, D2411). With the recovery off
-/// ([`set_recovery`](QamDemodBlock::set_recovery)) the output is bit for bit that of the block of M44 with the fix of I44-17 (M44.1 test 5). Soft bits that do not fit into the
+/// again with the estimate; off for every constellation, B-qam_demod-40). With the recovery off
+/// ([`set_recovery`](QamDemodBlock::set_recovery)) the output is bit for bit that of the controller without the recovery (B-qam_demod-26). Soft bits that do not fit into the
 /// output wait in a buffer and are written first by the next call (which then consumes no input).
 /// Timing: variable ratio `symbol_rate bits / fs`, delay `(span + equalizer_taps - 1) n / 2 + 1`
 /// input samples. Storage: the taps, the filter history, one work buffer of `512 + 128 bits` `C32`
@@ -739,7 +737,7 @@ pub struct QamDemodBlock<S: Storage> {
     work: S::Buf<C32>,
     at: u16,
     len: u16,
-    /// Whether `sync_bw` was set (`false`: the default of the constellation, D1527), so that
+    /// Whether `sync_bw` was set (`false`: the default of the constellation, B-qam_demod-36), so that
     /// [`QamDemodBlock::config`] gives back the configuration of the block.
     sync_bw_set: bool,
 }
@@ -875,7 +873,7 @@ impl<S: Storage> QamDemodBlock<S> {
     }
 
     /// The constellation, read from `symbol_demap` (the same choice index in every building
-    /// block, M44.1.1 §1).
+    /// block).
     fn constellation(&self) -> SymbolMapConstellation {
         match self.demap.param("constellation") {
             Ok(ParamValue::Choice(i)) => SymbolMapConstellation::from_index(i),
@@ -893,13 +891,13 @@ impl<S: Storage> QamDemodBlock<S> {
         self.pulse.samples_per_symbol()
     }
 
-    /// The state of the controller (M44.1 §5).
+    /// The state of the controller.
     pub fn state(&self) -> LockState {
         self.rx.watch.state()
     }
 
     /// Whether the carrier loop reports lock (the lock detector of `costas`: the decision error
-    /// against the QAM grid, D1400).
+    /// against the QAM grid, K-costas-13).
     pub fn locked(&self) -> bool {
         self.rx.costas.locked()
     }
@@ -925,9 +923,9 @@ impl<S: Storage> QamDemodBlock<S> {
     }
 
     /// How often the controller restarted the receiver since its start or `reset` (a verify
-    /// window after a check without lock that found the loops on a wrong frequency, D1421,
-    /// D1605, D1618; the weight watch and the signal back after a gap of M44.1 §6, D1569; the
-    /// restart of a false state of M44.3 §2, `LockTransition::Stall`).
+    /// window after a check without lock that found the loops on a wrong frequency, B-qam_demod-7,
+    /// B-qam_demod-10; the weight watch and the signal back after a gap, B-qam_demod-25; the
+    /// restart of a false state, `LockTransition::Stall`).
     pub fn restarts(&self) -> u32 {
         self.rx.watch.restarts()
     }
@@ -938,21 +936,20 @@ impl<S: Storage> QamDemodBlock<S> {
     }
 
     /// The equalizer as a building block with its control interface (`None` for
-    /// `equalizer_taps` 0), for tests and experiments that put the receiver into a state (M44.1
-    /// test 7): the controller is not told of a call and reacts to it only through what it
+    /// `equalizer_taps` 0), for tests and experiments that put the receiver into a state: the controller is not told of a call and reacts to it only through what it
     /// watches.
     pub fn equalizer_mut(&mut self) -> Option<&mut EqualizeBlock<S>> {
         self.rx.eq.as_mut()
     }
 
-    /// The controller: the lock state machine with its counters (M44.1 §2.3, §6).
+    /// The controller: the lock state machine with its counters.
     pub fn watch(&self) -> &LockWatch<QamDemodLock> {
         &self.rx.watch
     }
 
-    /// Turns the recovery of M44.1 §6 (the weight watch and the signal back after a gap) on (the
-    /// default) or off. Off, the controller takes the transitions of §5 only and the soft bits are
-    /// those of the block before the recovery, bit for bit (the baselines of M44.1 test 5); kept
+    /// Turns the recovery (the weight watch, the signal back after a gap and the restart of a false
+    /// state) on (the default) or off. Off, the controller takes the other transitions only and the
+    /// soft bits are those of the block before the recovery, bit for bit (B-qam_demod-26); kept
     /// over `reset`.
     ///
     /// ```
@@ -970,7 +967,7 @@ impl<S: Storage> QamDemodBlock<S> {
         self.rx.watch.set_recovery(on);
     }
 
-    /// Whether the recovery of M44.1 §6 is on.
+    /// Whether the recovery is on.
     pub fn recovery(&self) -> bool {
         self.rx.watch.recovery()
     }
@@ -986,7 +983,7 @@ impl<S: Storage> QamDemodBlock<S> {
     /// controller (the action `RestartAll`, counted in [`restarts`](QamDemodBlock::restarts)),
     /// at that symbol however the input is cut. `None` cancels; a symbol already reached
     /// restarts at once. Kept until it happens, replaced by the next call; `reset` cancels it.
-    /// The frame watch of `qam_frame_decode` (M44.1 §7) uses it.
+    /// The frame watch of `qam_frame_decode` uses it.
     ///
     /// ```
     /// use sdrk_kernels::Rate;
@@ -1067,7 +1064,7 @@ struct Loops<S: Storage> {
     eq: Option<EqualizeBlock<S>>,
     costas: CostasBlock<S>,
     watch: LockWatch<QamDemodLock>,
-    /// The blind symbols of the equalizer after a start (0 without it, D1517).
+    /// The blind symbols of the equalizer after a start (0 without it, B-qam_demod-33).
     blind: u16,
     hand: HandOver,
     /// The power of the symbols into the equalizer over the pull-in (from the estimate to the
@@ -1091,7 +1088,7 @@ const NO_RESTART: u64 = u64::MAX;
 /// the energy of the weights at unit input power, `sum |w|^2` times this power, so that its floor
 /// holds at any level of the input (the AGC of the flow `qam16_receiver` holds the power at about
 /// 1.9), while noise after the end of a signal, whose power is lower, does not count as a
-/// shrinking of the weights (D1574).
+/// shrinking of the weights (B-qam_demod-27).
 #[derive(Clone, Copy, Debug, Default)]
 struct Level {
     /// The sum of `|x|^2` of the finite symbols.
@@ -1218,7 +1215,7 @@ impl<S: Storage> Loops<S> {
     }
 
     /// Carries out a transition of the state machine by its action (`LockTransition::action`,
-    /// the one mapping of the transitions to the outputs of M44.1 §2.3; out of line: once per
+    /// the one mapping of the transitions to the actions, B-qam_demod-28; out of line: once per
     /// window or check).
     #[inline(never)]
     #[cold]
@@ -1241,7 +1238,7 @@ impl<S: Storage> Loops<S> {
                 self.acquire.verify();
             }
             // `AcquireAfterMiss` and `Return`: the equalizer adapted to the noise of the windows
-            // without a clear peak (in the search, or in a gap of the signal, M44.1 §6) starts
+            // without a clear peak (in the search, or in a gap of the signal) starts
             // again before the estimate goes to the loops.
             LockAction::RestartEqualizer => {
                 self.restart_equalizer();
@@ -1286,7 +1283,7 @@ impl<S: Storage> Loops<S> {
         }
     }
 
-    /// The end of the pull-in of the equalizer's phase tracker at the first check (D1622): the
+    /// The end of the pull-in of the equalizer's phase tracker at the first check (B-qam_demod-12): the
     /// tracker at [`QAM_TRACKER_HOLD_BW`], its phase and frequency kept (`costas` then does the
     /// phase tracking).
     fn settle(&mut self) {
@@ -1298,7 +1295,7 @@ impl<S: Storage> Loops<S> {
 }
 
 /// Whether the equalizer `eq` of `qam_demod` with the carrier loop on the constellation `c`
-/// converged by its decision error (M44.3 §2): `mse` below [`qam_watch_converged_bound`] times
+/// converged by its decision error: `mse` below [`qam_watch_converged_bound`] times
 /// the squared half level spacing (a NaN `mse` is not converged; an infinite bound always is).
 fn converged<W, H>(eq: &EqualizeState<W, H>, c: CostasConstellation) -> bool
 where
@@ -1417,7 +1414,7 @@ impl<S: Storage> Block for QamDemodBlock<S> {
     }
 }
 
-/// The flat parameter names of `qam_demod` and the building blocks they reach (M44.1.1 §4):
+/// The flat parameter names of `qam_demod` and the building blocks they reach:
 /// `pulse` `pulse_match` (the matched filter), `sync` `symbol_sync`, `eq` `equalize` (left out for `equalizer_taps` 0: its
 /// `taps` then read 0 and a `set` has nothing to reach there), `costas` and `demap`
 /// `symbol_demap`. `constellation` goes to `costas`, `equalize` and `symbol_demap` (read from

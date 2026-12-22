@@ -1,7 +1,7 @@
-//! The blocks of M38: `SymbolSyncBlock` (the kernel `symbol_sync` through the facade: whole and
+//! The blocks `SymbolSyncBlock` (the kernel `symbol_sync` through the facade: whole and
 //! in 20 cut plans of seed 493, exact ratio from the symbol rate, the rate rule, no storage,
-//! output-full resubmission) and `SymbolDemapBlock` (the table of §3 at corner values, the QPSK bit
-//! order, the runtime `scale`, the timing; test 4 of M38).
+//! output-full resubmission) and `SymbolDemapBlock` (the soft-bit table at corner values, the QPSK bit
+//! order, the runtime `scale`, the timing).
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
@@ -30,7 +30,7 @@ use sdrk_kernels::{C32, CQ15, Delay, Ratio, RatioKind, Sample, Sdrk};
 use sdrk_testkit::Pcg32;
 use sdrk_testkit::r#gen::{Psk, psk_test};
 
-/// Seed of the cut plans of M38 (seed table of docs/milestones/README.md, test 1).
+/// Seed of the cut plans.
 const SEED: u64 = 493;
 
 type A<'a> = ArenaStorage<'a>;
@@ -262,7 +262,7 @@ fn symbol_sync_needs_two_samples_per_symbol_and_no_storage() {
             other => panic!("{sym}: {other:?}"),
         }
     }
-    // More than 10^6 samples per symbol is out of range too (D531).
+    // More than 10^6 samples per symbol is out of range too (K-symbol_sync-3).
     assert!(matches!(
         ok(0.001).validate(rate(2000)),
         Err(Error::OutOfRange {
@@ -314,7 +314,7 @@ fn symbol_sync_needs_two_samples_per_symbol_and_no_storage() {
             "{name}"
         );
     }
-    // No Q15 variant (D529).
+    // No Q15 variant (K-symbol_sync-1).
     assert!(matches!(
         SymbolSyncBlock::<CQ15, VecStorage>::new(&base, rate(8000), &mut VecStorage),
         Err(Error::Core(sdrk_kernels::Error::Unsupported(_)))
@@ -385,7 +385,7 @@ fn symbol_demap_follows_the_table_at_corner_values() {
         same_f32(&want, &out[..CORNERS.len()], "real");
         assert_eq!(out[CORNERS.len()], 7.0, "real wrote past the symbols");
         // bpsk: s re; qpsk: s (re sqrt 2), s (im sqrt 2), the grid units of every square QAM
-        // (M44.2, D1515; sqrt 2 rounded once to f32)
+        // (K-qam_soft_bits-6; sqrt 2 rounded once to f32)
         let symbols: Vec<C32> = CORNERS
             .iter()
             .flat_map(|&re| CORNERS.iter().map(move |&im| C32::new(re, im)))

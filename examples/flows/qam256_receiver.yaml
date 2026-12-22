@@ -19,7 +19,7 @@ nodes:
   # and an AGC that followed it (the default attack of 5 ms against a release of 200 ms pulls
   # the level down on every outer point) would distort the constellation. The gain of an AGC
   # with 20 ms wanders by about 1.8 % (up to 5 %) over a few hundred symbols, faster than the
-  # decision-directed equalizer follows, which costs packets of the dense grid (M44.3, D2413);
+  # decision-directed equalizer follows, which costs packets of the dense grid (B-qam_frame_decode-9);
   # with 100 ms (2500 symbols) the first packet after the 30000 idle symbols of test 7 still
   # decodes. The equalizer of the demodulator sets the exact scale.
   agc:
@@ -29,16 +29,16 @@ nodes:
       reference_db: -3
       release_s: 0.1
   # Demodulator, descrambler and decoder in one block (qam_frame_decode = qam_demod ->
-  # bit_descramble -> frame_decode, M44.1, the descrambler since M44.2). Demodulator:
+  # bit_descramble -> frame_decode). Demodulator:
   # root-raised-cosine matched filter (roll-off 0.35, span 10, as the transmitter), Gardner
   # symbol timing, the frequency acquisition (a fourth-power estimate of
   # the carrier offset, up to +-0.125 cycles per symbol = +-3.1 kHz at 25 kBd), the blind
   # equalizer (the blind start of 256-QAM: 8000 multi-modulus symbols with mu_cma 0.015, then
   # decision-directed with mu_dd 0.005 and a narrow phase tracker; the controller checks the
-  # carrier loop every 12288 symbols, D1517) and the decision-directed carrier loop of 256-QAM
-  # with the default carrier_bw 0.0025 (D1618, D1622): the acquisition hands the offset to the
+  # carrier loop every 12288 symbols, B-qam_demod-33) and the decision-directed carrier loop of 256-QAM
+  # with the default carrier_bw 0.0025 (B-qam_demod-10, B-qam_demod-12): the acquisition hands the offset to the
   # loops, so they need no wide bandwidth for a carrier 1 kHz off. The timing loop takes the
-  # sync_bw of 256-QAM, 0.002 (D1527). The values that differ from
+  # sync_bw of 256-QAM, 0.002 (B-qam_demod-36). The values that differ from
   # the defaults:
   # - equalizer_taps 15 (default 11): the multipath of the test channel reaches 2.7 symbols.
   # Descrambler (scrambler multiplicative, polynomial x23_x18, as the transmitter): it locks by

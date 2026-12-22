@@ -1,9 +1,9 @@
-//! The building blocks of M44.2 §3 with the new square orders: `costas` and `equalize` with
+//! The building blocks with the square orders `qam256` and `qam1024`: `costas` and `equalize` with
 //! `qam256` and `qam1024` equal their kernels whole and in 20 cut plans, with the choice indices
-//! of `symbol_map` (M44.1.1); `symbol_map` -> a quarter turn -> `symbol_demap` -> `frame_decode`
+//! of `symbol_map`; `symbol_map` -> a quarter turn -> `symbol_demap` -> `frame_decode`
 //! `four` delivers the packets with the turn for `qpsk` and every QAM order (the symbol groups of
-//! up to 10 bits, §4); `symbol_map` and `symbol_demap` agree on every point of `qam256` and
-//! `qam1024`. Seed 839 (M44.2). Test 8 of M44.2 (seed 837): `qam_mod` and `qam_demod` with
+//! up to 10 bits); `symbol_map` and `symbol_demap` agree on every point of `qam256` and
+//! `qam1024`. Seed 839. Seed 837: `qam_mod` and `qam_demod` with
 //! `qpsk`, `qam256` and `qam1024` do not depend on the cut plan.
 #![allow(
     clippy::unwrap_used,
@@ -34,7 +34,7 @@ use sdrk_kernels::{C32, Sdrk};
 use sdrk_proto::frame::{Whitening, encode, frame_bits, rotation_of};
 use sdrk_testkit::Pcg32;
 
-/// The seed of M44.2 for these tests.
+/// The seed of these tests.
 const SEED: u64 = 839;
 
 /// The new orders: the constellation of `symbol_map`, `costas`, `equalize` and `symbol_demap`,
@@ -248,7 +248,7 @@ fn symbol_map_and_symbol_demap_agree_on_every_point() {
     }
 }
 
-/// M44.2 §4: frames through `symbol_map`, every symbol turned by 0 to 3 quarter turns,
+/// Frames through `symbol_map`, every symbol turned by 0 to 3 quarter turns,
 /// `symbol_demap` and `frame_decode` `four`: every turn delivers the packets for `qpsk` and the
 /// QAM of 16 to 1024 points (symbol groups of 2 to 10 bits) and reports the turn.
 #[test]
@@ -363,7 +363,7 @@ fn frame_decode_four_resolves_every_turn_of_every_square_order() {
     }
 }
 
-/// The seed of test 8 of M44.2 (the chunk invariance of the QAM composites).
+/// The seed of the chunk invariance of the QAM composites).
 const SEED_CHUNKS: u64 = 837;
 
 /// A `qam_mod` signal of `n` random symbols of `c` (4 samples per symbol), turned by
@@ -404,7 +404,7 @@ fn composite_signal(
     (bits, input)
 }
 
-/// M44.2 test 8 (seed 837): `qam_mod` and `qam_demod` with `qpsk`, `qam256` and `qam1024` give
+/// Seed 837: `qam_mod` and `qam_demod` with `qpsk`, `qam256` and `qam1024` give
 /// the same output whole and in 20 cut plans. The receivers run past the first check of the
 /// controller (`qam_acquisition_check` of the order after the estimate: the acquisition, the
 /// switch of the equalizer to the decision mode with its hand-over, the first check), with and
@@ -463,8 +463,8 @@ fn qam_mod_and_qam_demod_of_every_new_order_do_not_depend_on_the_cut_plan() {
     }
 }
 
-/// D1536 (review of M44.2): the `equalize` block derives the blind start of its constellation
-/// when `mu_cma` and `cma_symbols` are not set (D1517), exactly as `qam_demod` does; a set
+/// B-qam_demod-37: the `equalize` block derives the blind start of its constellation
+/// when `mu_cma` and `cma_symbols` are not set (B-qam_demod-33), exactly as `qam_demod` does; a set
 /// value wins; the configuration of the block keeps the unset fields unset, so a rebuild with
 /// another constellation takes the blind start of that one.
 #[test]
@@ -473,7 +473,7 @@ fn equalize_block_derives_the_blind_start_of_its_constellation() {
         (EqConstellation::Bpsk, 0.05, 1000),
         (EqConstellation::Qpsk, 0.05, 1000),
         (EqConstellation::Psk8, 0.05, 1000),
-        // The multi-modulus start of M44.4 §3 (D2530, D2508, D2509).
+        // The multi-modulus start (K-equalize-31, K-equalize-26, K-equalize-27).
         (EqConstellation::Qam16, 0.05, 2000),
         (EqConstellation::Qam64, 0.05, 2000),
         (EqConstellation::Qam256, 0.015, 8000),

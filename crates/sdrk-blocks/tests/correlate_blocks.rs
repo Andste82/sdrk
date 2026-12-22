@@ -1,12 +1,12 @@
-//! The block of M50: `CorrelateBlock` of the kind `correlate` (M50 §6, test 7; seed 706):
+//! The block `CorrelateBlock` of the kind `correlate` (seed 706):
 //! equality with the kernel `xcorr_fft` (through `Sdrk`, `H` from the FFT of `Sdrk`) with the conjugated, reversed PRBS
-//! taps (chip `i` the `i`-th `Prbs::next_bit`, chip value `1 - 2b`, shared conventions §B.1)
+//! taps (chip `i` the `i`-th `Prbs::next_bit`, chip value `1 - 2b`)
 //! bit for bit on whole buffers, for every code and several samples per chip and FFT sizes;
 //! `with_reference` with any complex reference; bit-exact chunk invariance against the block's
 //! own whole run in 20 plans of input chunks and output room (0 to 3 blocks per call); a PRBS7
 //! code at 2 samples per chip in noise (testkit `Awgn`) peaks at its start plus `L - 1`; the
 //! automatic FFT size and its cap; validation at the parameter; exact storage; timing; the
-//! parameters; `Send` and `Sync`. (The description rules of M09 and the size of the struct are
+//! parameters; `Send` and `Sync`. (The description rules and the size of the struct are
 //! checked for every block in `describe.rs` and `construction.rs`.)
 #![allow(
     clippy::unwrap_used,
@@ -33,8 +33,7 @@ use sdrk_proto::prbs::{Poly, Prbs};
 use sdrk_testkit::Pcg32;
 use sdrk_testkit::impair::{Awgn, Impairment};
 
-/// Seed of the signals, the chunk plans and the noise (M50 range 700 to 709; test 7 of the
-/// block takes 706).
+/// Seed of the signals, the chunk plans and the noise.
 const SEED: u64 = 706;
 
 /// Every code polynomial with the period of its code.

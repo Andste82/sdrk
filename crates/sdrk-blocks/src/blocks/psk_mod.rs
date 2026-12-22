@@ -33,7 +33,7 @@ pub const PSK_MOD_CHUNK: usize = 256;
 /// The names of the `variant` choice, in index order.
 const VARIANT_OPTIONS: &[&str] = &["plain", "pi4", "offset"];
 
-/// The variant of the PSK blocks `psk_mod` and `psk_demod` (M40.1).
+/// The variant of the PSK blocks `psk_mod` and `psk_demod`.
 ///
 /// ```
 /// use sdrk_blocks::{PskModConfig, PskVariant, SymbolMapConstellation};
@@ -58,7 +58,7 @@ pub enum PskVariant {
     Pi4,
     /// Offset QPSK (OQPSK): `qpsk`, not differential, an even `samples_per_symbol`; the
     /// transmitter delays the quadrature part by half a symbol, the receiver the in-phase part,
-    /// after derotating the signal sample by sample with its own carrier loop (D686).
+    /// after derotating the signal sample by sample with its own carrier loop (B-psk_demod-5).
     Offset,
 }
 
@@ -96,7 +96,7 @@ pub(crate) const VARIANT_PARAM: ParamDesc = ParamDesc {
 
 /// The `constellation` parameter of `psk_mod` and `psk_demod`: the choice of `symbol_map` (the
 /// same names at the same indices in `costas`, `equalize` and `symbol_demap`), of which these
-/// blocks take `bpsk`, `qpsk` and `8psk` (M44.1.1 §2).
+/// blocks take `bpsk`, `qpsk` and `8psk`.
 pub(crate) const PSK_CONSTELLATION_PARAM: ParamDesc = ParamDesc {
     name: "constellation",
     unit: Unit::None,
@@ -130,7 +130,7 @@ pub(crate) fn psk_constellation_of_value(value: &ParamValue) -> Result<SymbolMap
     Ok(c)
 }
 
-/// The combination rules of `variant` (M40.1 §2 to §4): `pi4` needs `qpsk` and
+/// The combination rules of `variant`: `pi4` needs `qpsk` and
 /// `differential`, `offset` needs `qpsk`, not `differential` and `even_sps`; any other
 /// variant than `plain` needs `qpsk`. Otherwise `InvalidParameter` of `variant`.
 pub(crate) fn check_variant(
@@ -238,7 +238,7 @@ pub struct PskModConfig {
     pub span: usize,
     /// Differential coding.
     pub differential: bool,
-    /// The variant: plain, pi/4-DQPSK or offset QPSK (M40.1).
+    /// The variant: plain, pi/4-DQPSK or offset QPSK.
     pub variant: PskVariant,
 }
 
@@ -366,7 +366,7 @@ type PskModStages<S> = Chain<SymbolMapBlock<S>, PulseShapeBlock<S>, S>;
 /// BPSK, QPSK and 8PSK modulator: `f32` soft bits in (one per sample), `C32` out at
 /// `samples_per_symbol` samples per symbol.
 ///
-/// A composite block (M44.1 §4, M44.1.1 §3.3): [`SymbolMapBlock`] (the `constellation` `bpsk`,
+/// A composite block: [`SymbolMapBlock`] (the `constellation` `bpsk`,
 /// `qpsk` or `8psk`, with `differential` and the variant `plain` or `pi4`: one of the sixteen
 /// `f32` points at multiples of 22.5 degrees, the differential phase in units of `pi / 8`) then
 /// [`PulseShapeBlock`] (the taps `rrc(rolloff, sps, span) sqrt(sps)` as `f32`, the kernel
@@ -377,8 +377,8 @@ type PskModStages<S> = Chain<SymbolMapBlock<S>, PulseShapeBlock<S>, S>;
 /// whole symbols. Timing: constant ratio `sps / bits`, delay `span bits / 2` input samples
 /// (`offset`: `(span bits + 2) / 2`, the half symbol of the quadrature part is one bit).
 /// Storage: the taps, the filter history, the buffer of the chain and for `offset` the ring.
-/// Its parameters are answered by its building blocks through [`PSK_MOD_PARAMS`] (M44.1.1 §4;
-/// `variant` `offset` is the presence of the `iq_offset` stage, D1823).
+/// Its parameters are answered by its building blocks through [`PSK_MOD_PARAMS`]
+/// (`variant` `offset` is the presence of the `iq_offset` stage, B-psk_mod-8).
 ///
 /// ```
 /// use sdrk_kernels::{Rate, C32};
@@ -495,14 +495,14 @@ impl<S: Storage> PskModBlock<S> {
     }
 }
 
-/// The flat parameter names of `psk_mod` and the building blocks they reach (M44.1.1 §4): `0`
+/// The flat parameter names of `psk_mod` and the building blocks they reach: `0`
 /// is `symbol_map`, `1` `pulse_shape`, `2` `iq_offset` (there for the variant `offset` only:
 /// otherwise its `samples_per_symbol` has nothing to read and a `set` nothing to reach).
-/// `samples_per_symbol` goes to `pulse_shape` and `iq_offset` unchanged (M44.1.1 §3.3).
+/// `samples_per_symbol` goes to `pulse_shape` and `iq_offset` unchanged.
 /// `variant` reaches the `variant` of `symbol_map` (`plain`, `pi4`); `offset` is not a value of
 /// any building block but the `iq_offset` stage after the pulse filter, which the block reports
 /// as the variant `offset`: a parameter that decides which building blocks the composite holds,
-/// not a conversion (D1823).
+/// not a conversion (B-psk_mod-8).
 pub const PSK_MOD_PARAMS: ParamMap = ParamMap::new(&[
     ("constellation", "0.constellation"),
     ("samples_per_symbol", "1.samples_per_symbol"),
@@ -582,7 +582,7 @@ impl<S: Storage> Block for PskModBlock<S> {
     }
 
     fn timing(&self) -> BlockTiming {
-        // The figures of the block of M40.1, as it reported them: the delay of the chain plus,
+        // The figures of the block before its building blocks, as it reported them: the delay of the chain plus,
         // with `offset`, the half symbol (one bit) of the quadrature part, which `iq_offset`
         // does not report.
         let bits = self.bps;

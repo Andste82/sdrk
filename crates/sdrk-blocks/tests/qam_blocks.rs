@@ -1,15 +1,15 @@
-//! The blocks of M44: the `symbol_demap` constellations `qam16` and `qam64`, since M44.2 also
-//! `qam256` and `qam1024` (test 1: the soft-bit
+//! The QAM blocks: the `symbol_demap` constellations `qam16`, `qam64`, `qam256` and
+//! `qam1024` (the soft-bit
 //! signs of every point derived from the mapping of `sdrk_core::kernels::constellation`, the
 //! piecewise-linear max-log values bit for bit, the agreement of every sign with the grid
 //! decision, the rates, the parameter checks, the extremes and 20 cut plans of seed 607), and the
-//! blocks `costas` and `equalize` with the constellations `qam16` and `qam64` (M44 §3: the block
+//! blocks `costas` and `equalize` with the constellations `qam16` and `qam64` (the block
 //! equals the kernel whole and in 20 cut plans of seed 607, the final state, `reset`, lock and
-//! frequency; the constellation choice). M44 §4: `qam_mod` and `qam_demod` equal their
-//! kernels whole and in 20 cut plans of seed 607 (test 8), their timing, rates and parameters,
-//! a noiseless link without bit errors, and `frame_decode` with `rotations` `four` (test 1: the
-//! sync word and the payload under each of the four rotations for 2, 4 and 6 bits per symbol,
-//! since M44.2 also 8 and 10,
+//! frequency; the constellation choice); `qam_mod` and `qam_demod` equal their
+//! kernels whole and in 20 cut plans of seed 607, their timing, rates and parameters,
+//! a noiseless link without bit errors, and `frame_decode` with `rotations` `four` (the
+//! sync word and the payload under each of the four rotations for 2, 4, 6, 8 and 10 bits per
+//! symbol,
 //! the rotation in the packet flags, cut plans, the parameter checks, and a QAM link turned by
 //! 0 to 270 degrees).
 #![allow(
@@ -48,10 +48,10 @@ use sdrk_kernels::{C32, Delay, Ratio, RatioKind, Sdrk};
 use sdrk_proto::frame::{ROTATION_SHIFT, Whitening, encode, frame_bits, rotate_group, rotation_of};
 use sdrk_testkit::Pcg32;
 
-/// The seed of the cut plans and signals of M44 (test 8).
+/// The seed of the cut plans and signals.
 const SEED: u64 = 607;
 
-/// The QAM constellations of `symbol_demap` (`qam256` and `qam1024` since M44.2).
+/// The QAM constellations of `symbol_demap`.
 const QAMS: [(SymbolDemapConstellation, Qam); 4] = [
     (SymbolDemapConstellation::Qam16, Qam::Qam16),
     (SymbolDemapConstellation::Qam64, Qam::Qam64),
@@ -84,9 +84,9 @@ fn symbol_demap_all(
     out
 }
 
-/// The `f32` definition of M44.2 §2 per axis of `b` bits: `t_0 = v = x √E`, `t_i = 2^(b - i) -
+/// The `f32` definition per axis of `b` bits: `t_0 = v = x √E`, `t_i = 2^(b - i) -
 /// |t_(i - 1)|`, each times `s`; for 16-QAM `s v`, `s (2 - |v|)`, for 64-QAM `s v`,
-/// `s (4 - |v|)`, `s (2 - ||v| - 4|)` of M44 §2 (`|4 - a|` is `|a - 4|` exactly).
+/// `s (4 - |v|)`, `s (2 - ||v| - 4|)` (`|4 - a|` is `|a - 4|` exactly).
 fn axis_bits(q: Qam, s: f32, x: f32) -> Vec<f32> {
     let b = q.bits_per_axis();
     let mut t = x * q.sqrt_energy();
@@ -99,8 +99,8 @@ fn axis_bits(q: Qam, s: f32, x: f32) -> Vec<f32> {
 }
 
 /// `a` and `b` bit for bit, every NaN folded to one value: NaN must be NaN where the
-/// definition gives NaN, its sign and payload are not part of the contract (D296; the SIMD paths
-/// of the kernel `qam_soft_bits` may set the sign of a NaN, D1414).
+/// definition gives NaN, its sign and payload are not part of the contract (the SIMD paths
+/// of the kernel `qam_soft_bits` may set the sign of a NaN, K-qam_soft_bits-3).
 fn same_f32_bits(a: &[f32], b: &[f32], what: &str) {
     let bits = |x: &[f32]| {
         x.iter()
@@ -141,7 +141,7 @@ fn the_qam_constellations_take_c32_and_give_their_bits() {
     }
     let mut cfg = SymbolDemapConfig::default();
     // qam16 is choice 3, qam64 choice 4, qam256 choice 5, qam1024 choice 6: the indices of
-    // symbol_map (M44.1.1, D1803; M44.2).
+    // symbol_map (B-symbol_demap-5).
     for (i, c) in [
         (3u16, SymbolDemapConstellation::Qam16),
         (4, SymbolDemapConstellation::Qam64),
@@ -154,7 +154,7 @@ fn the_qam_constellations_take_c32_and_give_their_bits() {
     }
 }
 
-/// M44 test 1: every point slices to its own bits, the signs derived from the mapping of
+/// Every point slices to its own bits, the signs derived from the mapping of
 /// `Qam::point` (bit `j` of the symbol, most significant first, is 1 when soft bit `j` is above
 /// 0), and the values are the `f32` definition bit for bit.
 #[test]
@@ -410,7 +410,7 @@ fn equalize_block_with_qam_equals_the_kernel_whole_and_in_cut_plans() {
     }
 }
 
-// ---- qam_mod, qam_demod (M44 §4, test 8) -------------------------------------------------
+// ---- qam_mod, qam_demod (test 8) -------------------------------------------------
 
 /// Random soft bits `+-1` (stream `stream` of seed 607).
 fn random_bits(n: usize, stream: u64) -> Vec<f32> {
@@ -420,7 +420,7 @@ fn random_bits(n: usize, stream: u64) -> Vec<f32> {
         .collect()
 }
 
-/// The point of the bits `b` (above 0 is a 1) written out from M44 §1 in `f64` and rounded once:
+/// The point of the bits `b` (above 0 is a 1) written out from the Gray mapping in `f64` and rounded once:
 /// the first half the in-phase level index by its Gray code, the second half the quadrature one,
 /// the level `2 i - (m - 1)` over `sqrt(2 (M - 1) / 3)`.
 fn point_of_bits(b: &[f32]) -> C32 {
@@ -476,7 +476,7 @@ fn qam_mod_equals_the_kernels_whole_and_in_cut_plans() {
         };
         let k = cfg.bits_per_symbol();
         let bits = random_bits(1500 * k, 10 + i as u64);
-        // The mapping of M44 §1 equals the table of `Qam` bit for bit.
+        // The written-out mapping equals the table of `Qam` bit for bit.
         let q = if order == 16 { Qam::Qam16 } else { Qam::Qam64 };
         for (s, b) in bits.chunks_exact(k).enumerate().take(200) {
             let sym = b.iter().fold(0u32, |g, &x| (g << 1) | u32::from(x > 0.0));
@@ -524,7 +524,7 @@ fn qam_mod_timing_rates_and_parameters() {
     // room for one symbol only
     let p = m.process(&random_bits(8, 4), &mut out[..7]).unwrap();
     assert_eq!((p.consumed, p.produced), (4, 4));
-    // bpsk and 8psk are in the choice but no square QAM (qpsk is 4-QAM since M44.2); past the
+    // bpsk and 8psk are in the choice but no square QAM (qpsk is 4-QAM); past the
     // choice out of range; the old name is gone
     let mut c = QamModConfig::default();
     assert!(c.set("constellation", ParamValue::Choice(1)).is_ok());
@@ -608,12 +608,12 @@ const ACQ_SKIP: usize = 256;
 const ACQ_SYMBOLS: usize = 512;
 const ACQ_FFT: usize = 1024;
 /// The blind symbols of the equalizer of `qam_demod` for 16-QAM and 64-QAM (the multi-modulus
-/// start, D2530), and the last of them over which the hand-over to the decision mode measures the
+/// start, K-equalize-31), and the last of them over which the hand-over to the decision mode measures the
 /// phase of its output.
 const BLIND: usize = 2000;
 const HANDOVER: usize = 256;
 
-/// The frequency acquisition of `qam_demod` written out (M44, I44-3, I44-4) over the symbols
+/// The frequency acquisition of `qam_demod` written out (B-qam_demod-4) over the symbols
 /// `x` of the timing loop: the smoothed power `p = p + (|x|^2 - p) / 64` (from 0, finite
 /// values only), and from symbol 256 on windows of 512 symbols of `q = x^4 / (p p)` (`x^4` as
 /// `(x^2)^2`, both parts divided by `p p`, in `f32`; 0 when `p` is not above 0 or `q` is not
@@ -681,14 +681,14 @@ fn acquire_kernels(x: &[C32]) -> Option<(usize, f64)> {
 
 /// `qam_demod` composed from the kernels: the matched filter, `symbol_sync` (Gardner at the
 /// exact samples per symbol), `equalize` (the QAM constellation, no feedback, `mu_cma` 0.05,
-/// `mu_dd` 0.005, 2000 blind symbols of the multi-modulus start (D2530), the tracker at the
-/// pull-in bandwidth 0.005 of D1622: the
+/// `mu_dd` 0.005, 2000 blind symbols of the multi-modulus start (K-equalize-31), the tracker at the
+/// pull-in bandwidth 0.005 of B-qam_demod-12: the
 /// input ends before the first check), `costas` with the QAM constellation, and the soft bits
-/// of M44 §2 in `f32` ([`axis_bits`]); the equalizer and the carrier loop run in two calls split
+/// in `f32` ([`axis_bits`]); the equalizer and the carrier loop run in two calls split
 /// after the symbol at which the frequency acquisition ([`acquire_kernels`]) used its estimate
 /// `f`, which then goes to the equalizer's tracker (and the carrier loop's frequency to 0), or
 /// without the equalizer to the carrier loop; and the hand-over of the equalizer to the decision
-/// mode (I44-17): the calls split after the 2000th symbol as well, the fourth powers `(z^2)^2` of
+/// mode (B-qam_demod-15): the calls split after the 2000th symbol as well, the fourth powers `(z^2)^2` of
 /// the equalizer's outputs `z` of the symbols 1744 to 1999 from the estimate on summed in `f32` in
 /// their order, and before the decision mode the tracker's phase turned by
 /// `round(atan2(-sum.im, -sum.re) / (8 pi) 2^32)` units of `2^-32` turn.
@@ -745,7 +745,7 @@ fn demod_kernels(cfg: &QamDemodConfig, fs: sdrk_kernels::Rate, input: &[C32]) ->
     let acquired = acquire_kernels(&syms);
     let split = acquired.map_or(syms.len(), |(n, _)| n);
     // The input ends before the first check of the lock detector after the estimate, so the
-    // restart of the block at a check without lock (D1421) is not part of this definition;
+    // restart of the block at a check without lock (B-qam_demod-7) is not part of this definition;
     // `qam_demod_searches_again_when_the_loop_does_not_lock` tests it.
     assert!(acquired.is_none_or(|(n, _)| syms.len() < n + QAM_ACQUISITION_CHECK));
     let mut y = vec![C32::default(); syms.len()];
@@ -915,7 +915,7 @@ fn qam_demod_timing_rates_and_parameters() {
         );
     }
     assert!(c.set("equalizer_taps", ParamValue::I64(65)).is_err());
-    // qpsk is 4-QAM since M44.2; bpsk is no square QAM
+    // qpsk is 4-QAM; bpsk is no square QAM
     assert!(c.set("constellation", ParamValue::Choice(1)).is_ok());
     assert!(matches!(
         c.set("constellation", ParamValue::Choice(0)),
@@ -992,7 +992,7 @@ fn best_match(sent: &[f32], soft: &[f32], k: usize, n: usize) -> (u32, usize, us
 fn qam_mod_to_qam_demod_with_little_noise_is_error_free() {
     // (order, samples per symbol, carrier offset in cycles per symbol): the frequency
     // acquisition brings 64-QAM the offsets of 16-QAM (before it, 64-QAM pulled in 0.0001 but
-    // not 0.0005 here, I44-3) and both orders offsets up to the edge of its range of +-0.125
+    // not 0.0005 here, B-qam_demod-3) and both orders offsets up to the edge of its range of +-0.125
     for (i, (order, sps, offset)) in [
         (16u32, 4usize, 0.0005),
         (64, 4, 0.0005),
@@ -1137,7 +1137,7 @@ fn sigma_for(order: u32, sps: usize, n_sym: usize, stream: u64, esn0_db: f64) ->
 
 #[test]
 fn qam_demod_acquisition_phases_are_independent_of_the_cut_plan() {
-    // F5 of the review of I44-9 (D1608): the phases of the acquisition (the first interval, the
+    // B-qam_demod-9: the phases of the acquisition (the first interval, the
     // checks without lock, the verify windows and the restart) act at the same symbols whatever
     // the split into calls. A weak 16-QAM signal below the lock level (Es/N0 12 dB, three
     // checks without lock, each followed by a verify window that keeps the estimate) from the
@@ -1197,7 +1197,7 @@ fn qam_demod_acquisition_phases_are_independent_of_the_cut_plan() {
 
 #[test]
 fn qam_demod_lock_and_verify_are_independent_of_the_cut_plan() {
-    // N1 of the review of I44-9 and I44-11, with the check by frequency of D1618: the phases
+    // With the check by frequency of B-qam_demod-10: the phases
     // that the test above does not reach act at the same symbols whatever the split into calls.
     // A strong 16-QAM signal for 6000 symbols, then noise: the estimate, lock at the first
     // check, the lock lost in the noise and so checks without lock, whose verify windows on
@@ -1295,13 +1295,13 @@ fn qam_demod_lock_and_verify_are_independent_of_the_cut_plan() {
 
 #[test]
 fn qam_demod_searches_again_when_the_loop_does_not_lock() {
-    // R1 of the review of the QAM round (D1421): an estimate taken before the signal (here
+    // B-qam_demod-7: an estimate taken before the signal (here
     // from a carrier at 0.06 cycles per symbol, whose fourth power is a clear peak, and from
     // Gaussian noise for 40 windows) does not hold the receiver off the signal: after each check
     // without lock (every `QAM_ACQUISITION_CHECK` symbols) a verify window is taken, the first
-    // on the signal shows it away from the loops (D1618), and the acquisition searches again and
+    // on the signal shows it away from the loops (B-qam_demod-10), and the acquisition searches again and
     // finds the signal; after the noise lead without an estimate the equalizer, adapted to the
-    // noise, starts again at the estimate (D1619) (16-QAM at 4 samples per symbol, offset 0.001 cycles per symbol, the block
+    // noise, starts again at the estimate (B-qam_demod-11) (16-QAM at 4 samples per symbol, offset 0.001 cycles per symbol, the block
     // defaults with `carrier_bw` 0.0025).
     assert_eq!(QAM_ACQUISITION_CHECK, 4096);
     let fs = rate(38_400);
@@ -1359,7 +1359,7 @@ fn qam_demod_searches_again_when_the_loop_does_not_lock() {
     }
 }
 
-// ---- frame_decode rotations four (M44 §4, test 1) ----------------------------------------
+// ---- frame_decode rotations four (test 1) ----------------------------------------
 
 /// The frame of `data` (4 preamble bytes) after `lead` random bits, as bits `0`/`1`, padded with
 /// random bits to whole symbols of `k` bits and 4 symbols more.
@@ -1391,8 +1391,7 @@ fn turned_soft(bits: &[u8], k: usize, r: u32) -> Vec<f32> {
         .collect()
 }
 
-/// The constellation of `frame_decode` with `k` bits per symbol (M44.1.1: `constellation`
-/// replaced `bits_per_symbol`).
+/// The constellation of `frame_decode` with `k` bits per symbol.
 fn constellation_of(k: usize) -> SymbolMapConstellation {
     match k {
         1 => SymbolMapConstellation::Bpsk,
@@ -1562,7 +1561,7 @@ fn frame_decode_rotations_and_constellation_are_checked() {
         assert!(make(FrameRotations::Normal, k).is_ok());
         assert!(make(FrameRotations::Both, k).is_ok());
     }
-    // the choice has the seven names of symbol_map (M44.2), nothing beyond
+    // the choice has the seven names of symbol_map, nothing beyond
     let mut cfg = FrameDecodeConfig::default();
     for i in [7, 8] {
         assert!(matches!(

@@ -195,7 +195,7 @@ impl PulseMatchConfig {
 /// [`PulseMatchConfig::samples_per_symbol`], and rounds each once to `f32`; the kernel `fir`
 /// runs through the facade. A call takes `min(input, output)` samples. Timing: constant ratio
 /// 1, delay `span n / 2` samples. Storage: the taps and the filter history of `span n`
-/// samples. The building block of `qam_demod` (M44.1.1 §3.2).
+/// samples. The building block of `qam_demod`.
 ///
 /// ```
 /// use sdrk_kernels::{Rate, C32};

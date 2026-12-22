@@ -144,7 +144,7 @@ fn notch_removes_1_khz_with_q_10() {
     assert!(tone_gain::<f32>(&c, 2_000.0).abs() < 1.0);
 }
 
-/// The Q15 notch depth: at least 34 dB, the separate Q15 threshold of test 3 (decision D23).
+/// The Q15 notch depth: at least 34 dB, the separate Q15 threshold.
 /// The zeros of the numerator `[1, -2 cos w0, 1] / a0` are rounded to Q2.14, which limits the
 /// depth to 34.9 dB; `f32` keeps the 40 dB above.
 #[test]

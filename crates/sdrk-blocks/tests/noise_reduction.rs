@@ -1,4 +1,4 @@
-//! Blocks `noise_blank` and `auto_notch` (M33): exact arena, rate and timing, validation,
+//! Blocks `noise_blank` and `auto_notch`: exact arena, rate and timing, validation,
 //! runtime parameters, the clean pass-through of the blanker, reset and `Send`.
 #![allow(
     clippy::unwrap_used,
@@ -26,7 +26,7 @@ use sdrk_testkit::Pcg32;
 
 type A<'a> = ArenaStorage<'a>;
 
-/// Seed of the block tests of M32, reused for the signals of these tests.
+/// Seed of the cut plans of the block tests, reused for the signals of these tests.
 const SEED: u64 = 470;
 
 fn noise_blank_configs() -> [(NoiseBlankConfig, u64); 4] {

@@ -1,4 +1,4 @@
-//! The blocks of M30: `add`, `mul`, `make_complex`, `to_complex`, `real_part`, `imag_part`,
+//! The blocks `add`, `mul`, `make_complex`, `to_complex`, `real_part`, `imag_part`,
 //! `nco`, `stereo_pll` and `stereo_matrix`: equality with the kernels, lockstep of the `Two`
 //! inputs, chunk invariance, exact storage, parameters and extreme inputs.
 #![allow(

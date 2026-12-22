@@ -603,7 +603,7 @@ fn convert_out_equals_the_kernel() {
     }
 }
 
-/// `ConvertOutRealBlock` equals `convert_out_real` byte for byte (D3164, M10), on a tone with
+/// `ConvertOutRealBlock` equals `convert_out_real` byte for byte (B-convert_out-2), on a tone with
 /// noise plus the corner values (full scale, beyond full scale, and for `f32` NaN and the
 /// infinities).
 fn convert_out_real_equals_kernel<R: BlockReal>(name: &str, format: SampleFormat, corners: &[R])
@@ -796,7 +796,7 @@ fn am_mod_equals_the_kernel() {
     }
 }
 
-// ---- noise_blank (M33) ------------------------------------------------------------------
+// ---- noise_blank ------------------------------------------------------------------------
 
 /// A tone of amplitude 0.05 with noise, 30 impulses of 3 samples at (0.9, -0.9) (28 dB above
 /// the tone) and a full-scale stretch of 40 samples, the kind of input the blanker is made for.
@@ -919,7 +919,7 @@ fn noise_blank_equals_the_kernel() {
     }
 }
 
-// ---- auto_notch (M33) -------------------------------------------------------------------
+// ---- auto_notch -------------------------------------------------------------------------
 
 /// `AutoNotchRealBlock` equals `auto_notch` with `taps` zero weights, a history of
 /// `taps + delay` samples and `mu` as `f32`, in one piece and over the 20 cut plans; a runtime

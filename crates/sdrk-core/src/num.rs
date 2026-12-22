@@ -198,7 +198,7 @@ impl Acc64 {
 /// AArch64 need `unsafe` outside a `#[target_feature]` function): there `libm` computes it,
 /// which is inline assembly on x86-64 (`sqrtss`) and AArch64 (`fsqrt`) that the compiler
 /// cannot vectorize, and software on wasm32 (189 fuel per `agc` sample instead of 25) and the
-/// Cortex-M and RISC-V targets (O6b: the `core::arch` square root of wasm32 with `simd128`
+/// Cortex-M and RISC-V targets (the `core::arch` square root of wasm32 with `simd128`
 /// without `std` is gone; the measured builds have `std`).
 ///
 /// ```
@@ -272,7 +272,7 @@ pub fn round_sqrt(s: i64) -> i64 {
 
 /// Saturating `Q15` negation, `i16::saturating_neg`: `-(-32768) = 32767`, `-x` otherwise.
 ///
-/// The negation of the exact `±1`/`±j` operations (shared conventions §A, introduced in M49)
+/// The negation of the exact `±1`/`±j` operations (shared conventions §A, introduced)
 /// wherever the result is stored as `Q15`. Public for backend crates and tests.
 ///
 /// ```
@@ -298,7 +298,7 @@ const fn quadrant_masks(q: u32) -> (bool, i32, i32) {
 
 /// `x` negated (saturating) where `m = -1`, unchanged where `m = 0`: `xor(x, m) - m` in `i32`,
 /// which is at most 32768 (the negated -32768) and never below -32767 where it negates, so only
-/// the upper limit can clamp (O6c, D3459: one compare and select fewer than the saturating
+/// the upper limit can clamp (one compare and select fewer than the saturating
 /// subtraction in `i16`, the same value for every `x` and `m`).
 #[inline]
 const fn q15_neg_where(x: i16, m: i32) -> i16 {
@@ -475,7 +475,7 @@ fn clamp_f32(v: f32, limit: f32) -> f32 {
 /// `clamp_f32(flush_denormal(t), limit)` with the test of the flush beside the clamp instead
 /// of before it: a flushed `t` is 0, and the clamp of 0 is 0 for every limit that is not
 /// negative, so `flush ? 0 : clamp(t)` is the same value, one select after the clamp on the
-/// chain from symbol to symbol instead of the whole flush (D1100).
+/// chain from symbol to symbol instead of the whole flush.
 #[inline]
 fn flush_clamp(t: f32, limit: f32) -> f32 {
     let flushed = flush_denormal(t) == 0.0;
@@ -486,7 +486,7 @@ fn flush_clamp(t: f32, limit: f32) -> f32 {
 /// The integrator `clamp_f32(flush_denormal(t), limit)`: inside the limit and above the flush
 /// threshold (the case of a running loop) it is `t` itself, so the common case takes `t` after
 /// one well-predicted branch and the selects of `flush_clamp` leave the chain from symbol to
-/// symbol (D1100). The integrators of `costas` and of the phase loop of `equalize`. Public for
+/// symbol. The integrators of `costas` and of the phase loop of `equalize`. Public for
 /// backend crates and tests.
 #[inline]
 pub fn integrate(t: f32, limit: f32) -> f32 {
@@ -498,7 +498,7 @@ pub fn integrate(t: f32, limit: f32) -> f32 {
     }
 }
 
-/// The detector value of a non-finite `e` (D603), out of line: the phase detectors of `costas`
+/// The detector value of a non-finite `e`, out of line: the phase detectors of `costas`
 /// and `equalize`. Public for backend crates and tests.
 #[cold]
 #[inline(never)]
@@ -507,7 +507,7 @@ pub fn not_finite() -> f32 {
 }
 
 /// The phase step `(floor(f64(v) 2^32 + 0.5) as i64) as u32` of the contract, from the bits of
-/// the `f32` `v` with integer operations (D1100). `v = +-m 2^(exp - 150)` with the 24-bit
+/// the `f32` `v` with integer operations. `v = +-m 2^(exp - 150)` with the 24-bit
 /// significand `m`, so `X = v 2^32 = S 2^-(157 - exp)` with `S = +-(m << 39)` (`|S| < 2^63`);
 /// `X` and `X + 0.5` are exact in `f64` wherever the step can be other than 0 (`X + 0.5` loses
 /// bits only for `X < 2^-30`). With the arithmetic shift, `q = S >> (156 - exp)` is
@@ -515,8 +515,7 @@ pub fn not_finite() -> f32 {
 /// shift is capped at 63: for `exp < 94` (`|X| < 0.5`, zero and the subnormals with their
 /// wrong leading bit included) `q` is 0 or -1 and the step 0, as the formula gives. Exponents
 /// above 140 (`|v| >= 2^14`, where `X` reaches `2^46`), the infinities and NaN take
-/// [`phase_step`]. One form on every target (O6b; wasm32 took the `f64` form of
-/// [`phase_step`]). Public for backend crates and tests.
+/// [`phase_step`]. One form on every target. Public for backend crates and tests.
 #[inline]
 pub fn phase_step_f32(v: f32) -> u32 {
     let bits = v.to_bits();

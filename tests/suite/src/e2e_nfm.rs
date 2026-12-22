@@ -1,4 +1,4 @@
-//! End-to-end narrowband FM receive with squelch (E2E-NFM of M19), built from blocks.
+//! End-to-end narrowband FM receive with squelch (E2E-NFM), built from blocks.
 //!
 //! The signal at 2.4 MS/s is a narrowband FM transmission (offset +300 kHz, deviation 5 kHz,
 //! 1 kHz tone, amplitude 0.5) that is present only in the middle half of the run, plus complex
@@ -13,7 +13,7 @@
 //! gate is observed after every squelch sample and the exactly-zero checks run on the fly. It
 //! needs about 50 KiB of the arena for `C32` and about 30 KiB for `CQ15`.
 //!
-//! [`measure_nfm_ctcss`] (M22) adds an 88.5 Hz sub-tone at 10 % of the deviation to the signal and
+//! [`measure_nfm_ctcss`] adds an 88.5 Hz sub-tone at 10 % of the deviation to the signal and
 //! the `ctcss` node of the updated flow (a fourth-order Butterworth high-pass at 300 Hz,
 //! `BiquadRealBlock`) behind the demodulator.
 
@@ -91,7 +91,7 @@ pub const NFM_MIN_SUBTONE_DB_Q15: f64 = 40.0;
 /// The SINAD with the `ctcss` node may be this much lower than without it, `f32`, in dB.
 pub const NFM_MAX_SINAD_LOSS_DB_F32: f64 = 1.0;
 /// The SINAD with the `ctcss` node may be this much lower than without it, Q15, in dB (the
-/// separate Q15 threshold approved by the maintainer, decision D23; measured 1.07 dB).
+/// separate Q15 threshold approved by the maintainer; measured 1.07 dB).
 pub const NFM_MAX_SINAD_LOSS_DB_Q15: f64 = 1.1;
 /// Audio samples after the gate closed that are exempt from the zero check: the tail of the
 /// audio filter of the demodulator.
@@ -184,7 +184,7 @@ where
     run_nfm::<T>(&mut arena.carver(), samples, false, None)
 }
 
-/// Runs E2E-NFM with CTCSS (M22): the signal of [`measure_nfm`] with an added sub-tone of
+/// Runs E2E-NFM with CTCSS: the signal of [`measure_nfm`] with an added sub-tone of
 /// [`NFM_SUBTONE_HZ`] at [`NFM_SUBTONE_RATIO`] of the deviation, through the chain with the
 /// `ctcss` node (`BiquadRealBlock`, high-pass, order 4, [`NFM_CTCSS_CUTOFF_HZ`]) behind
 /// `fm_demod`. The zero check covers the samples before the transmission only: the filter of

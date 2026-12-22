@@ -1,4 +1,4 @@
-//! The device decoders on arbitrary input (M46, seed 648): no panic, no reading for noise.
+//! The device decoders on arbitrary input (seed 648): no panic, no reading for noise.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)]
 

@@ -1,34 +1,33 @@
-//! M43 tests 2 to 4: `psk_mod` -> `impair::Multipath` -> noise -> `psk_demod` with the
+//! `psk_mod` -> `impair::Multipath` -> noise -> `psk_demod` with the
 //! options `equalizer_taps` and `equalizer_feedback_taps` (the equalizer between `symbol_sync`
-//! and `costas`, D825).
+//! and `costas`).
 //!
 //! - **Test 2, QPSK through `severe`** (seed 592): without the equalizer the BER at Eb/N0
 //!   14 dB is above 1e-2; with `equalizer_taps` 15 and `equalizer_feedback_taps` 5 (a decision
-//!   feedback equalizer, D829, D834) it is within 2 dB of the AWGN theory `Q(sqrt(2 Eb/N0))`
+//!   feedback equalizer) it is within 2 dB of the AWGN theory `Q(sqrt(2 Eb/N0))`
 //!   after 3000 symbols of training. The linear equalizer with 15 taps is measured on the same
-//!   signal and printed (the comparison of D834).
+//!   signal and printed (the comparison).
 //! - **Test 3, 8PSK through `mild`** (seed 593): `equalizer_taps` 11, the BER at Eb/N0 16 dB
-//!   within 2 dB of the AWGN result of M40.1, the union bound
-//!   `(2/3) Q(sqrt(6 Eb/N0) sin(pi/8))` that M40.1 test 2 confirmed within 1 dB.
+//!   within 2 dB of the AWGN result, the union bound
+//!   `(2/3) Q(sqrt(6 Eb/N0) sin(pi/8))` that test 2 confirmed within 1 dB.
 //! - **Test 4, convergence** (seed 594): QPSK through `mild` at Eb/N0 20 dB with
 //!   `equalizer_taps` 11: the `mse` of the equalizer (the decision error of the
-//!   phase-corrected output, D835) falls below -20 dB within the first 2000 symbols, and the
+//!   phase-corrected output) falls below -20 dB within the first 2000 symbols, and the
 //!   phase that CMA leaves on the symbols is arbitrary but constant.
 //!
-//! "Within 2 dB" (D818): the measured BER is at most the theory at `Eb/N0 - 2 dB` over the
-//! counted bits; as in M40 (D654) there is no lower edge, because the theory at `Eb/N0 + 2 dB`
+//! "Within 2 dB": the measured BER is at most the theory at `Eb/N0 - 2 dB` over the
+//! counted bits; as there is no lower edge, because the theory at `Eb/N0 + 2 dB`
 //! expects far fewer than 10 errors in the counted bits. The equivalent Eb/N0 of the
 //! equalized symbols, `10 log10(1 / (bits per symbol mean mse))` from the `mse` of the
 //! equalizer averaged over the counted symbols, is printed with it as a diagnostic.
 //!
-//! The chain (D818): PRBS-15 bits (register all ones) as soft bits `+-1` -> `PskModBlock`
+//! The chain: PRBS-15 bits (register all ones) as soft bits `+-1` -> `PskModBlock`
 //! (4 samples per symbol, roll-off 0.35, span 10) -> `Multipath::mild(4.0)` or
 //! `Multipath::severe(4.0)` -> `Awgn::from_ebn0` with the measured mean power of the
 //! *received* signal (after the multipath channel) -> `PskDemodBlock` with its defaults and
-//! `equalizer_taps`. No carrier offset and no clock drift (§Tests names the chain without
-//! them). The soft bits of the first 3000 symbols are skipped (the 1000 CMA symbols of the
-//! default and 2000 in decision mode, D828); then one `BerMeter` per phase hypothesis counts
-//! until one has 10^6 bits after its synchronization (the count of M40 and M40.1); the meter
+//! `equalizer_taps`. No carrier offset and no clock drift. The soft bits of the first 3000 symbols are skipped (the 1000 CMA symbols of the
+//! default and 2000 in decision mode); then one `BerMeter` per phase hypothesis counts
+//! until one has 10^6 bits after its synchronization (the count); the meter
 //! with the most bits is the result.
 //!
 //! The measured values are printed (run with `--nocapture`).
@@ -62,7 +61,7 @@ use sdrk_testkit::impair::{Awgn, Impairment, Multipath};
 const BER_BITS: u64 = 1_000_000;
 /// Symbols skipped before counting (training).
 const TRAINING_SYMBOLS: usize = 3000;
-/// The feedback taps of test 2 (D834).
+/// The feedback taps of test 2.
 const SEVERE_FEEDBACK: usize = 5;
 /// Samples per symbol.
 const SPS: usize = 4;
@@ -93,7 +92,7 @@ fn qpsk_theory(ebn0_db: f64) -> f64 {
     q((2.0 * lin(ebn0_db)).sqrt())
 }
 
-/// Gray 8PSK, union-bound approximation: `(2/3) Q(sqrt(6 Eb/N0) sin(pi/8))` (M40.1).
+/// Gray 8PSK, union-bound approximation: `(2/3) Q(sqrt(6 Eb/N0) sin(pi/8))`.
 fn psk8_theory(ebn0_db: f64) -> f64 {
     2.0 / 3.0 * q((6.0 * lin(ebn0_db)).sqrt() * (core::f64::consts::PI / 8.0).sin())
 }
@@ -432,7 +431,7 @@ fn ber_run(
         .collect()
 }
 
-/// Asserts "within 2 dB" (D818): `BER <= theory(Eb/N0 - 2 dB)` over at least `BER_BITS`
+/// Asserts "within 2 dB": `BER <= theory(Eb/N0 - 2 dB)` over at least `BER_BITS`
 /// counted bits, without slips.
 fn assert_within_2_db(name: &str, o: &Outcome, ebn0_db: f64, theory: fn(f64) -> f64) {
     let edge = theory(ebn0_db - WINDOW_DB);
@@ -453,9 +452,9 @@ fn assert_within_2_db(name: &str, o: &Outcome, ebn0_db: f64, theory: fn(f64) -> 
 /// Test 2, first part: QPSK through `severe` at Eb/N0 14 dB without the equalizer has a BER
 /// above 1e-2. The receiver must have pushed at least `BER_BITS / 2` bits after the training
 /// and a meter must have synchronized and counted bits, so that a receiver that produces no
-/// soft bits or never synchronizes fails instead of passing (D824). The linear equalizer with
+/// soft bits or never synchronizes fails instead of passing. The linear equalizer with
 /// `equalizer_taps` 15 is measured on the same signal and printed (the comparison with the
-/// decision feedback equalizer of the test below, D834).
+/// decision feedback equalizer of the test below).
 #[test]
 fn qpsk_severe_without_equalizer_is_above_1e_2() {
     let r = ber_run(
@@ -484,10 +483,10 @@ fn qpsk_severe_without_equalizer_is_above_1e_2() {
 }
 
 /// Test 2, second part: with `equalizer_taps` 15 and `equalizer_feedback_taps` 5 the BER is
-/// within 2 dB of `Q(sqrt(2 Eb/N0))` at 14 dB after 3000 training symbols (D818: at most the
-/// theory at 12 dB, 9.0e-9, over 10^6 counted bits without slips, so no error at all; D834).
+/// within 2 dB of `Q(sqrt(2 Eb/N0))` at 14 dB after 3000 training symbols (at most the
+/// theory at 12 dB, 9.0e-9, over 10^6 counted bits without slips, so no error at all).
 /// `severe` has a spectral null of -30 dB inside the signal band, where a linear equalizer
-/// enhances the noise (about 6 dB loss with the optimum 15 taps, I43-1); the decision feedback
+/// enhances the noise (about 6 dB loss with the optimum 15 taps); the decision feedback
 /// cancels the postcursors with the past decisions instead.
 #[test]
 fn qpsk_severe_with_15_taps_within_2_db() {
@@ -503,10 +502,10 @@ fn qpsk_severe_with_15_taps_within_2_db() {
 }
 
 /// Test 3: 8PSK through `mild` with `equalizer_taps` 11 at Eb/N0 16 dB, within 2 dB of the
-/// AWGN result of M40.1 (its union-bound theory, which M40.1 test 2 met within 1 dB at 12 and
-/// 14 dB; M40.1 measured no point at 16 dB). With the equalizer after the carrier loop (the
-/// first order of section 2) the order-8 loop slipped on the unequalized symbols (I43-3); before
-/// it (D825) the decisions see equalized symbols.
+/// AWGN result (its union-bound theory, which test 2 met within 1 dB at 12 and
+/// 14 dB; measured no point at 16 dB). With the equalizer after the carrier loop (the
+/// first order of section 2) the order-8 loop slipped on the unequalized symbols; before
+/// it the decisions see equalized symbols.
 #[test]
 fn psk8_mild_with_11_taps_within_2_db() {
     let r = ber_run(8, Preset::Mild, MILD_EBN0, 593, &[(11, 0)], BER_BITS);
@@ -517,13 +516,13 @@ fn psk8_mild_with_11_taps_within_2_db() {
 const CONVERGENCE_SYMBOLS: usize = 8000;
 /// The symbols within which `mse` must fall below -20 dB.
 const CONVERGENCE_LIMIT: usize = 2000;
-/// The CMA symbols of the default (`PskDemodConfig::equalizer`, D828).
+/// The CMA symbols of the default (`PskDemodConfig::equalizer`).
 const CMA_SYMBOLS: usize = 1000;
 /// Symbols between two readings of the CMA phase.
 const PHASE_STEP: usize = 50;
 /// The first reading of the CMA phase (after the first CMA steps).
 const PHASE_START: usize = 250;
-/// The largest spread of the CMA phase readings (D819, D835).
+/// The largest spread of the CMA phase readings.
 const PHASE_SPREAD: f64 = 0.05;
 /// The centre tap of 11.
 const CENTRE: usize = 5;
@@ -573,8 +572,7 @@ impl Convergence {
 /// Test 4's run: QPSK through `mild` at Eb/N0 20 dB (seed 594) into `psk_demod` with
 /// `equalizer_taps` 11 and the defaults of `equalize` (`mu_cma` 0.05, `mu_dd` 0.02, 1000 CMA
 /// symbols, the phase tracker at `carrier_bw` 0.02), one symbol per call; `mse` and the weights
-/// are read after every symbol. Also checks the switch to decision mode after the 1000th symbol
-/// (D805).
+/// are read after every symbol. Also checks the switch to decision mode after the 1000th symbol.
 fn convergence_run() -> Convergence {
     let order = 4;
     let power = received_power(order, Preset::Mild);
@@ -643,7 +641,7 @@ fn convergence_run() -> Convergence {
 /// Test 4, the phase: the phase that CMA leaves on the symbols is the common phase of the
 /// weights (the channel has no carrier phase, and the CMA error does not depend on it); the phase
 /// of the centre weight, read every 50 symbols from symbol 250 to the end of the CMA mode
-/// (1000), is arbitrary but constant: all readings within 0.05 rad (D819, D835).
+/// (1000), is arbitrary but constant: all readings within 0.05 rad.
 #[test]
 fn cma_phase_on_mild_is_constant() {
     let c = convergence_run();
@@ -656,7 +654,7 @@ fn cma_phase_on_mild_is_constant() {
 }
 
 /// Test 4, the convergence: `mse` (the decision error power of the output that the phase
-/// tracker corrected, D835) falls below -20 dB within 2000 symbols.
+/// tracker corrected) falls below -20 dB within 2000 symbols.
 #[test]
 fn mse_on_mild_below_minus_20_db_within_2000_symbols() {
     let c = convergence_run();

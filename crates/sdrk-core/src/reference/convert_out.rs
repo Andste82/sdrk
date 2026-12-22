@@ -1,5 +1,5 @@
 //! Reference implementation of the `convert_out` kernels: the f64 value mapping and a
-//! bit-by-bit writer, written from `docs/device.md`.
+//! bit-by-bit writer, written from the formats of `sdrk-io`.
 //!
 //! Q15 samples are encoded as the amplitude `q / 32768` through the same f64 formula as
 //! `f32` samples; this equals the integer rules of the specification for every format

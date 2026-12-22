@@ -1,4 +1,4 @@
-//! End-to-end AM receive (E2E-AM of M20), built from blocks.
+//! End-to-end AM receive (E2E-AM), built from blocks.
 //!
 //! The signal at 2.4 MS/s is an AM carrier (amplitude 0.5, 1 kHz tone, modulation index 0.5)
 //! at an offset of +300 kHz, plus complex Gaussian noise (sigma 0.01 per component), encoded to
@@ -86,7 +86,7 @@ pub const AM_MIN_SINAD_Q15_DB: f64 = 30.0;
 /// ratio of 5) any AGC that weighs the overshoot more than the undershoot settles slightly
 /// below the level at which the mean envelope equals the reference; the error normalised by
 /// the output level keeps this bias below the limit (about -0.9 dB for a modulation index of
-/// 0.5, against -1.8 dB for an error normalised by the reference; open item M20-2).
+/// 0.5, against -1.8 dB for an error normalised by the reference).
 pub const AM_MAX_LEVEL_ERROR_DB: f64 = 1.0;
 
 /// What [`measure_am`] found.

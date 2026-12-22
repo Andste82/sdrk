@@ -1,4 +1,4 @@
-//! The kinds `am_mod` and `ssb_mod` (M35): registration, costs, delays, type checks, runtime
+//! The kinds `am_mod` and `ssb_mod`: registration, costs, delays, type checks, runtime
 //! parameters, and a push run that equals the block.
 #![allow(
     clippy::unwrap_used,

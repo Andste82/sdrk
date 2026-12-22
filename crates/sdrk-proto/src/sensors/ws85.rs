@@ -1,7 +1,7 @@
 //! Fine Offset / Ecowitt `WS85` wind and rain station (FSK, 58 us per bit).
 //!
 //! Source: protocol facts from the maintainer-provided fact sheet about the `rtl_433` decoders
-//! (written by a third party, nothing copied; decision D1162), checked against what `rtl_433`
+//! (written by a third party, nothing copied), checked against what `rtl_433`
 //! prints. After the bytes 0xAA (at least two) and the sync word the message has 32 bytes of
 //! which 28 are used: the family byte 0x85, a 24 bit id, the battery in 20 mV (byte 4), a flag
 //! byte (0x88 and the high bits: bit 4 of the wind, bit 5 of the direction, bit 6 of the gust),

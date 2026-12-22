@@ -1,4 +1,4 @@
-//! Tests of the M25 kernel `preemph_limit` that need the testkit: `Scalar`, `Reference` and the
+//! Tests of the kernel `preemph_limit` that need the testkit: `Scalar`, `Reference` and the
 //! facade `Sdrk` agree bit for bit for several parameter sets and signals (up to 20 times full
 //! scale), and the output does not depend on the block size over 20 chunk plans.
 #![allow(

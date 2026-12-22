@@ -1,4 +1,4 @@
-//! The kinds of M39: `fsk_mod`, `fsk_demod` and `afc` (registration with their kernels, the
+//! The kinds: `fsk_mod`, `fsk_demod` and `afc` (registration with their kernels, the
 //! costs `8 + span sps`, `12 + round(sps) + 24 / sps` and 20, rates and delays, type checks,
 //! `rate_unsupported` below 4 samples per symbol), the constellation `fsk4` of `symbol_demap`, the
 //! readings of `afc` in the statistics and its runtime `hold`, and a push-mode chain `afc` ->

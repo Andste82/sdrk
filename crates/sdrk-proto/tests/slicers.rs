@@ -1,4 +1,4 @@
-//! `sdrk_proto::slicers` (M46 spec test 1, seed 636): every slicer on generated trains with
+//! `sdrk_proto::slicers` (seed 636): every slicer on generated trains with
 //! timing errors of up to 15 percent and glitches gives exact bits; errors of 25 percent give
 //! error rows and never wrong bits.
 

@@ -1,4 +1,4 @@
-//! The kind `band_pulse_detect` of M45.1 (spec test 1).
+//! The kind `band_pulse_detect` (spec test 1).
 //!
 //! A `channelize` node into `band_pulse_detect` validates and builds, the report names the step
 //! rate, the packet rate and the cost, a stream into `band_pulse_detect` is `type_mismatch`, a
@@ -321,8 +321,8 @@ fn the_runtime_parameter_reaches_the_block() {
     assert!(p.set_param("det", "max_gap_ms", json!(5.0)).is_err());
 }
 
-/// The no-allocation test of the lanes-in/packets-out wrapper `PacketOutNode` (spec test 1,
-/// D1022): pieces of changing length, the runtime parameter changed now and then, and the
+/// The no-allocation test of the lanes-in/packets-out wrapper `PacketOutNode` (spec test 1):
+/// pieces of changing length, the runtime parameter changed now and then, and the
 /// scene pushed three times, so trains are emitted, split into packets and read in every pass.
 #[test]
 fn nothing_allocates_after_build() {

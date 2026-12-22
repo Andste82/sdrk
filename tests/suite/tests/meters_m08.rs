@@ -1,4 +1,4 @@
-//! Tests of the M08 testkit additions: the FM generator, the meters and the low-pass helper.
+//! Tests of the testkit additions: the FM generator, the meters and the low-pass helper.
 
 #![allow(
     clippy::unwrap_used,

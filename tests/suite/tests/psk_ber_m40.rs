@@ -1,13 +1,13 @@
-//! M40 tests 2 and 3: the bit error rate of `psk_mod` -> channel -> `psk_demod`.
+//! the bit error rate of `psk_mod` -> channel -> `psk_demod`.
 //!
 //! - **Test 2, coherent** (BPSK seed 553, QPSK seed 554): within a factor 1.5 of
 //!   `Q(sqrt(2 Eb/N0))` at Eb/N0 6 and 8 dB.
 //! - **Test 3, differential** (DBPSK seed 555, DQPSK seed 556): within 1 dB of the theory
 //!   (`0.5 exp(-Eb/N0)` for DBPSK, the exact Gray DQPSK formula with the Marcum Q function for
-//!   DQPSK, D619) at Eb/N0 6 and 8 dB: the measured BER lies between the theory at Eb/N0 + 1 dB
+//!   DQPSK) at Eb/N0 6 and 8 dB: the measured BER lies between the theory at Eb/N0 + 1 dB
 //!   and at Eb/N0 - 1 dB.
 //!
-//! The chain (D618): PRBS-15 bits (register all ones) as soft bits `+-1` -> `PskModBlock`
+//! The chain: PRBS-15 bits (register all ones) as soft bits `+-1` -> `PskModBlock`
 //! (4 samples per symbol, roll-off 0.35, span 10) -> `FrequencyOffset` of 0.002 cycles per
 //! symbol -> `ClockDrift` of 50 ppm -> `Awgn::from_ebn0` (the measured mean power of the
 //! transmitted signal, the bits per symbol of the order, 4 samples per symbol) ->

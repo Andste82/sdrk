@@ -1,11 +1,11 @@
-//! Suite cases of M43: the kernels `dot_complex` and `equalize` and their extreme inputs.
+//! Suite cases: the kernels `dot_complex` and `equalize` and their extreme inputs.
 //!
 //! Both kernels are bit-exact (the float32 order of their contracts) and accelerated by the SIMD
 //! backend (the facade delegates to it). `dot_complex_c32` compares `Scalar` and the facade
 //! with `Reference` for every length from 0 to 80 and some long ones (seed 596) and checks the
 //! accuracy against the float64 sum. `equalize_c32` compares `Scalar` with `Reference` (output
 //! and final state) and the facade with `Scalar`, and runs the facade in 20 chunk plans (seed
-//! 595, chunks of 1 to 300 symbols, test 6 of M43); every run must give the outputs and the final
+//! 595, chunks of 1 to 300 symbols, test 6); every run must give the outputs and the final
 //! state of the run in one call. The signals are BPSK, QPSK and 8PSK symbols from `Pcg32` (seed
 //! 595), one sample per symbol, through a short symbol-spaced channel, turned by a constant
 //! phase, plus noise; no files are read, so the cases run on microcontrollers too.
@@ -31,7 +31,7 @@ use super::ensure;
 
 /// The seed of the `dot_complex` signals.
 const DOT_SEED: u64 = 596;
-/// The seed of the chunk plans and the signals of `equalize` (test 6 of M43); plan `k` of
+/// The seed of the chunk plans and the signals of `equalize` (test 6); plan `k` of
 /// configuration `j` uses `PLAN_SEED * 1000 + 100 j + k`.
 const PLAN_SEED: u64 = 595;
 /// Chunk plans per configuration.

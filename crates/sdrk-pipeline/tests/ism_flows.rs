@@ -1,4 +1,4 @@
-//! The flows `ism433_pulses` and `ism868_pulses` of M45.1 (spec tests 5 and 8) on scenes of the
+//! The flows `ism433_pulses` and `ism868_pulses` (spec tests 5 and 8) on scenes of the
 //! testkit generator (`sdrk_testkit::ism::Scene`), encoded as `cu8` like an RTL-SDR recording.
 //!
 //! - **Test 5 (FSK, seed 631):** 200 FSK transmissions (bit rates 4.8 to 38.4 kbit/s,
@@ -162,9 +162,9 @@ const TEST5_PERIOD_S: f64 = 0.012;
 const TEST5_LEAD_S: f64 = 0.010;
 /// The level from which test 5 asks for every transmission.
 const MIN_SNR: f64 = 12.0;
-/// Regression guards of test 5 (I45.1-2): the shares of the transmissions from 12 dB on that
+/// Regression guards of test 5: the shares of the transmissions from 12 dB on that
 /// are emitted once as FSK, and of those with every transition within 1 and 3 steps (measured
-/// with the symbol grid of D1025 and the merging of D1026: 0.968, 0.947 and 0.947).
+/// with the symbol grid and the merging: 0.968, 0.947 and 0.947).
 const TEST5_MIN_ONCE: f64 = 0.96;
 const TEST5_MIN_WITHIN_1: f64 = 0.94;
 const TEST5_MIN_WITHIN_3: f64 = 0.94;
@@ -341,7 +341,7 @@ fn fsk_transmissions_over_the_868_band_are_received() {
         }
     }
     // The spec asks for every transmission from 12 dB on with every transition within one
-    // step; the detector does not reach it (open item I45.1-2): regression guards on the
+    // step; the detector does not reach it: regression guards on the
     // measured shares.
     assert!(once >= TEST5_MIN_ONCE, "emitted once as FSK: {once:.3}");
     assert!(within1 >= TEST5_MIN_WITHIN_1, "within 1 step: {within1:.3}");
@@ -436,7 +436,7 @@ fn test8(name: &str, center: f64, spread: f64, carrier: f64, rate: f64) {
     assert_eq!(det.kind, "band_pulse_detect");
     assert_eq!(det.rate_in, sdrk_kernels::Rate::hz(rate as u64).unwrap());
     // The RF centre of the JSON form comes from the flow, the build parameter `center_hz` of
-    // `det` (D976).
+    // `det`.
     let center_hz = PipelineSpec::from_json(&text).unwrap().nodes["det"].params["center_hz"]
         .as_i64()
         .unwrap();

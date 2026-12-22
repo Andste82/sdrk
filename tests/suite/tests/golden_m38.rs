@@ -1,4 +1,4 @@
-//! Golden tests of the M38 kernel `symbol_sync` through the facade `Sdrk`, `Scalar` and
+//! Golden tests of the kernel `symbol_sync` through the facade `Sdrk`, `Scalar` and
 //! `Reference`.
 //!
 //! Every case is run in one piece (one call with room for every output) and in 20 chunk plans
@@ -8,7 +8,7 @@
 //! stored count and end in the same state. The state is built from the parameters stored in the
 //! case, and its loop constants must equal the IEEE bits the generator computed. Every case
 //! checks its `snr_db_guard` against its own float64 loop on the stored inputs (the regression
-//! guard of decision D111).
+//! guard).
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,
@@ -30,7 +30,7 @@ use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 
-/// The seed of the chunk plans (test 1 of M38); plan `k` uses `PLAN_SEED * 100 + k`.
+/// The seed of the chunk plans (test 1); plan `k` uses `PLAN_SEED * 100 + k`.
 const PLAN_SEED: u64 = 493;
 /// Chunk plans per kernel and case.
 const PLANS: u64 = 20;
@@ -149,7 +149,7 @@ fn check<T: Sample, K: SymbolSync<T>>(kernel: &K, case: &GoldenCase, input: &[T]
 }
 
 // --------------------------------------------------------------------------------------------
-// The float64 regression guard (decision D111)
+// The float64 regression guard
 // --------------------------------------------------------------------------------------------
 
 /// The loop of section 1 in f64, in the operation order of the generator's guard: the

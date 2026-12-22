@@ -1,4 +1,4 @@
-//! Suite cases of M23: the kernels `halfband_decimate`, `halfband_decimate_real` and
+//! Suite cases: the kernels `halfband_decimate`, `halfband_decimate_real` and
 //! `real_to_complex`, their extreme inputs, the blocks `halfband_decimate` and `real_to_iq`, and the
 //! end-to-end FM receive from a real 16-bit input.
 //!

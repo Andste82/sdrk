@@ -767,7 +767,7 @@ pub(crate) struct NodeRt {
     pub(crate) clocked: bool,
     /// True for a node that reads a packet stream (`sensor_decode`): the packets it writes
     /// carry the index of the packet it read, which is already in the index domain of the
-    /// upstream node, so `n0_in` is not added to it and the index maps to itself (M46).
+    /// upstream node, so `n0_in` is not added to it and the index maps to itself.
     pub(crate) packets_in: bool,
     pub(crate) dst: Dst,
     /// Output elements per input element (`num`, `den`).

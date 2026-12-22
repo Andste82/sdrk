@@ -1,4 +1,4 @@
-//! End-to-end noise reduction (M33): E2E-NB (`e2e_noise_blank_f32`, `e2e_noise_blank_q15`) and
+//! End-to-end noise reduction: E2E-NB (`e2e_noise_blank_f32`, `e2e_noise_blank_q15`) and
 //! E2E-NOTCH (`e2e_auto_notch_f32`) on the receive chain of the example flow
 //! `examples/flows/hf_am_receiver.json`, built from blocks.
 //!
@@ -60,9 +60,9 @@ const AUDIO_DECIMATION: usize = 4;
 const AUDIO_CUTOFF_HZ: f64 = 4_000.0;
 /// Audio rate of the flow in Hz.
 const AUDIO_RATE: f64 = (FS as usize / DECIMATION / AUDIO_DECIMATION) as f64;
-/// Lookahead of the blanker of the flow in seconds (D373).
+/// Lookahead of the blanker of the flow in seconds.
 const NB_LOOKAHEAD_S: f64 = 0.00001;
-/// Hold of the blanker of the flow in seconds (D373).
+/// Hold of the blanker of the flow in seconds.
 const NB_HOLD_S: f64 = 0.0;
 /// Attack time of the AGC of the flow in seconds.
 const AGC_ATTACK_S: f64 = 0.1;
@@ -71,7 +71,7 @@ const AGC_RELEASE_S: f64 = 0.5;
 /// Offset of the station from the tuner centre in Hz (the `ddc` is tuned to it).
 const OFFSET_HZ: f64 = 12_000.0;
 
-/// E2E-NB: the AM test signal of M20 (1 kHz tone, modulation index 0.5, noise sigma 0.01 per
+/// E2E-NB: the AM test signal (1 kHz tone, modulation index 0.5, noise sigma 0.01 per
 /// component at carrier 0.5), scaled by 0.08 so that the impulses of 20 times the carrier
 /// stay inside the full scale of `cs16`: carrier 0.04, noise 0.0008, impulses 0.8.
 const NB_SCALE: f64 = 0.08;
@@ -85,7 +85,7 @@ const NB_SAMPLES: usize = 3 * FS as usize;
 /// modulation).
 const NOTCH_SAMPLES: usize = 1 << 20;
 
-/// The receive chain of `hf_am_receiver`; `nb` and `notch` switch the two M33 blocks.
+/// The receive chain of `hf_am_receiver`; `nb` and `notch` switch the two blocks.
 struct Chain<T: BlockSample> {
     convert: ConvertBlock<T, VecStorage>,
     nb: Option<NoiseBlankBlock<T, VecStorage>>,
@@ -97,7 +97,7 @@ struct Chain<T: BlockSample> {
 
 /// The blanker of the flow: the defaults with a lookahead of 10 us (2 samples at 192 kHz) and
 /// no hold. Each blanked sample leaves a hole in the carrier that the channel filter turns into
-/// a dip of the envelope, so the blanking must be as short as the impulses allow (D373).
+/// a dip of the envelope, so the blanking must be as short as the impulses allow.
 fn nb_config() -> NoiseBlankConfig {
     NoiseBlankConfig {
         lookahead_s: NB_LOOKAHEAD_S,

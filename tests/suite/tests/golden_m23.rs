@@ -1,4 +1,4 @@
-//! Golden tests of M23: the design functions `halfband_len` and `halfband_taps` and the kernels
+//! Golden tests: the design functions `halfband_len` and `halfband_taps` and the kernels
 //! `halfband_decimate`, `halfband_decimate_real` and `real_to_complex` through the facade `Sdrk`.
 //!
 //! Every kernel case is run in one piece and in chunks of random size from the case seed (with a

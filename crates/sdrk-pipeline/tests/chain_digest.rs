@@ -1,4 +1,4 @@
-//! The pipeline run behind the digest of the suite case `chain_fm_receiver` (M27): the
+//! The pipeline run behind the digest of the suite case `chain_fm_receiver`: the
 //! `fm_receiver` flow in `Q15` precision over 0.05 s of the FM test signal must give the audio
 //! whose digest the case on the target compares with.
 #![allow(clippy::unwrap_used, clippy::indexing_slicing)]

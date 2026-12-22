@@ -1,4 +1,4 @@
-//! NRZI and HDLC of `sdrk-proto` (M39.1 Tests 1): round trips, the bit stuffing corner cases
+//! NRZI and HDLC of `sdrk-proto`: round trips, the bit stuffing corner cases
 //! `0xFF`, `0x7E` and `0x7C`, abort, bad FCS with and without `emit_bad`, and frames the
 //! decoder must drop.
 

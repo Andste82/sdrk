@@ -1,4 +1,4 @@
-//! The kinds of M42: `rds_encode` (a clocked encoder: a clock stream of any type at port `a`,
+//! The kinds: `rds_encode` (a clocked encoder: a clock stream of any type at port `a`,
 //! control packets at port `b`, cost 12) and `fm_stereo_rds_mod` (stereo audio `c32` at port
 //! `a` and the RDS baseband `f32` at port `b`, cost 14): registration with their kernels, the
 //! figures, the type checks at both ports (the two ports of `fm_stereo_rds_mod` take different

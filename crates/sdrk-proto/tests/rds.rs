@@ -1,4 +1,4 @@
-//! `sdrk_proto::rds` (M41 test 1): checkwords and syndromes of all offsets, a known group of the
+//! `sdrk_proto::rds`: checkwords and syndromes of all offsets, a known group of the
 //! reference signal (`rds/reference_short`), the assembly of PS and RT in `RdsState`, the A/B
 //! flag and the character mapping.
 

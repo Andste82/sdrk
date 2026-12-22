@@ -168,7 +168,7 @@ pub fn fm_multitone_baseband(
 /// Frequency of the stereo pilot in Hz.
 pub const PILOT_HZ: f64 = 19_000.0;
 
-/// The multiplex signal of FM stereo (ITU-R BS.450, `docs/milestones/M24-fm-stereo.md` section 2)
+/// The multiplex signal of FM stereo (ITU-R BS.450)
 /// for the sine tones `L = a_l sin(2 pi f_l t)` and `R = a_r sin(2 pi f_r t)` as cosine tones
 /// (`left` and `right` are `(amplitude, freq_hz)`, an amplitude of 0 is allowed):
 ///

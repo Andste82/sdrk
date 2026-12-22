@@ -242,22 +242,22 @@ fn validate_schema_and_backends() {
     assert_eq!(backend("ddc"), "chained");
     assert_eq!(backend("squelch"), "scalar");
     assert_eq!(backend("noise_blank"), "scalar");
-    // M48: the kernel of the kind `noise`, and the kind itself in the schema.
+    // the kernel of the kind `noise`, and the kind itself in the schema.
     // The level is pinned by the facade test; here the kernel only has to be listed with a
     // real implementation.
     assert!(matches!(backend("gauss_noise"), "simd" | "scalar"));
     assert!(Engine::schema().contains("\"const\": \"noise\""));
-    // M49: the kernel of the kind `scramble`, and the kind itself in the schema.
+    // the kernel of the kind `scramble`, and the kind itself in the schema.
     assert!(matches!(backend("scramble"), "simd" | "scalar"));
     assert!(Engine::schema().contains("\"const\": \"scramble\""));
-    // M50: the kernel of the kind `correlate`, and the kind itself in the schema.
+    // the kernel of the kind `correlate`, and the kind itself in the schema.
     assert!(matches!(backend("xcorr_fft"), "simd" | "scalar"));
     assert!(Engine::schema().contains("\"const\": \"correlate\""));
     assert_eq!(backend("auto_notch"), "scalar");
     assert_eq!(backend("stereo_pll"), "scalar");
     assert_eq!(backend("preemph_limit"), "scalar");
     assert_eq!(backend("preemph_limit_stereo"), "scalar");
-    // O9 (D3644): `stereo_encode` has SIMD paths at every SIMD level.
+    // `stereo_encode` has SIMD paths at every SIMD level.
     assert_eq!(
         backend("stereo_encode"),
         if sdrk::SIMD_BACKEND { "simd" } else { "scalar" }

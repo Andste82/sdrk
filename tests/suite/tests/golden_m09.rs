@@ -1,4 +1,4 @@
-//! Golden tests of M09: filter design, the `dot` kernels and the blocks.
+//! Golden tests: filter design, the `dot` kernels and the blocks.
 //!
 //! The blocks are driven in one piece and in chunks of random size; both runs must be
 //! bit-identical and match the golden file.
@@ -64,8 +64,8 @@ fn design_cases_are_present() {
         assert!(names.contains(&format!("firwin_kaiser_{tag}")));
     }
     assert!(names.contains(&"kaiserord_table".to_string()));
-    // The biquad (M22), halfband (M23), pre-emphasis (M25), Gaussian (M39), root-raised-cosine
-    // (M40) and channelizer (M45) design cases have their own test files.
+    // The biquad, halfband, pre-emphasis, Gaussian, root-raised-cosine
+    // and channelizer design cases have their own test files.
     let m09 = names
         .iter()
         .filter(|n| {

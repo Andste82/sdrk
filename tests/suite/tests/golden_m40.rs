@@ -1,18 +1,18 @@
-//! Golden tests of M40: the design `design::rrc` against the formula of the generator, the RRC
+//! Golden tests: the design `design::rrc` against the formula of the generator, the RRC
 //! matched pair, and the kernel `costas` through the facade `Sdrk`, `Scalar` and `Reference`.
 //!
 //! Every `costas` case is run in one piece, one symbol per call (which also checks the lock flag
-//! after every symbol) and in 20 chunk plans (seed 559 for the cases of M40, 564 for the 8PSK
-//! case of M40.1, 607 for the 16-QAM case of M44, chunks of 1 to 700 symbols). The cases of M40
-//! and M40.1 store the PSK order, which gives the constellations `bpsk`, `qpsk` and `8psk`: the
-//! files are unchanged since M40.1, so these constellations give the bits of the former orders 2,
-//! 4 and 8 (M44 test 1). The M44 case `dd_qam16_c32_8192` (seed 600, test 2) and the M44.2 case
+//! after every symbol) and in 20 chunk plans (seed 559 for the cases, 564 for the 8PSK
+//! case, 607 for the 16-QAM case, chunks of 1 to 700 symbols). The cases
+//! and store the PSK order, which gives the constellations `bpsk`, `qpsk` and `8psk`: the
+//! files are unchanged, so these constellations give the bits of the former orders 2,
+//! 4 and 8. The case `dd_qam16_c32_8192` (seed 600, test 2) and the case
 //! `dd_qam256_c32_8192` (seed 823, test 2; its chunk plans also use seed 607) store the
 //! constellation. Every run
 //! must match the golden file bit for bit (the exact float32 model) and end in the stored state.
 //! The state is built from the parameters stored in the case, and its loop constants must equal
 //! the IEEE bits the generator computed. Every case checks its `snr_db_guard` against its own
-//! float64 loop on the stored inputs (the regression guard of decision D111).
+//! float64 loop on the stored inputs (the regression guard).
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,
@@ -39,11 +39,11 @@ use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 use sha2::{Digest, Sha256};
 
-/// The seed of the chunk plans (test 6 of M40); plan `k` uses `PLAN_SEED * 100 + k`.
+/// The seed of the chunk plans (test 6); plan `k` uses `PLAN_SEED * 100 + k`.
 const PLAN_SEED: u64 = 559;
-/// The seed of the chunk plans of the 8PSK case (test 5 of M40.1, D646).
+/// The seed of the chunk plans of the 8PSK case (test 5).
 const PLAN_SEED_8PSK: u64 = 564;
-/// The seed of the chunk plans of the QAM case (M44, seed 607).
+/// The seed of the chunk plans of the QAM case (seed 607).
 const PLAN_SEED_QAM: u64 = 607;
 /// Chunk plans per case.
 const PLANS: u64 = 20;
@@ -130,11 +130,11 @@ fn matched_pair(rolloff: f64, sps: usize, span: usize) -> (f64, f64) {
     (g(0), isi)
 }
 
-/// Test 1 of M40, the RRC matched pair: 1 at the centre, and below 1e-2 at the other symbol
-/// centres for every span of at least 10 (D626). The response truncated to `span` symbols leaves
+/// Test 1, the RRC matched pair: 1 at the centre, and below 1e-2 at the other symbol
+/// centres for every span of at least 10. The response truncated to `span` symbols leaves
 /// 1.5e-3 to 6.1e-3 there at span 10 for the roll-offs 0.35 to 1 at 2 to 10 samples per symbol,
 /// and the value falls with the span in an oscillating way, so the 1e-3 of the first
-/// specification is checked only on the configurations whose truncation reaches it (D605).
+/// specification is checked only on the configurations whose truncation reaches it.
 #[test]
 fn rrc_matched_pair_is_nyquist_at_the_symbol_centres() {
     let tight: &[(f64, &[usize])] = &[
@@ -180,8 +180,8 @@ fn rrc_rejects_its_bounds() {
     assert_eq!(rrc_len(1024, 32).unwrap(), 32 * 1024 + 1);
 }
 
-/// The carrier-loop constellation of the PSK order of a case (2, 4 or 8): the cases of M40 and
-/// M40.1 store the order, and `bpsk`, `qpsk` and `8psk` give the bits of the former orders.
+/// The carrier-loop constellation of the PSK order of a case (2, 4 or 8): the cases and
+/// store the order, and `bpsk`, `qpsk` and `8psk` give the bits of the former orders.
 fn psk(order: u32) -> CostasConstellation {
     match order {
         2 => CostasConstellation::Bpsk,
@@ -191,7 +191,7 @@ fn psk(order: u32) -> CostasConstellation {
     }
 }
 
-/// The constellation of a case: the stored constellation (M44) or the PSK order (M40, M40.1).
+/// The constellation of a case: the stored constellation or the PSK order.
 fn constellation_of(case: &GoldenCase) -> CostasConstellation {
     match case.param_str("constellation") {
         Ok("qam16") => CostasConstellation::Qam16,
@@ -331,7 +331,7 @@ fn the_lock_flags_follow_the_model_symbol_by_symbol() {
     }
 }
 
-/// The half-open octant `[k pi / 4, (k + 1) pi / 4)` of `y` (M40.1, D641): the quadrant from
+/// The half-open octant `[k pi / 4, (k + 1) pi / 4)` of `y`: the quadrant from
 /// the signs, the octant from the magnitudes; zero and NaN give 0.
 fn octant8(yr: f64, yi: f64) -> u32 {
     let (ar, ai) = (yr.abs(), yi.abs());
@@ -348,7 +348,7 @@ fn octant8(yr: f64, yi: f64) -> u32 {
     }
 }
 
-/// The grid level of a float64 component (M44 §1 with the boundaries of D1202): the level index
+/// The grid level of a float64 component (with the boundaries): the level index
 /// `floor(v sqrt(E) / 2 + m / 2)` clamped to `0 .. m - 1`, as the unit-power level value.
 fn qam_level_f64(q: Qam, v: f64) -> f64 {
     let m = q.levels_per_axis() as f64;
@@ -394,7 +394,7 @@ fn costas_f64(case: &GoldenCase, input: &[C32]) -> Vec<Complex64> {
                 (yi * dr - yr * di).atan2(yr * dr + yi * di)
             }
         };
-        // The PSK detectors are limited to [-1, 1] (D2554).
+        // The PSK detectors are limited to [-1, 1].
         let e = if constellation.qam().is_some() {
             e
         } else {

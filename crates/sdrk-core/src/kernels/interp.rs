@@ -88,7 +88,7 @@ pub const SHORT_MAX_BRANCH: usize = 16;
 pub const SHORT_MIN_FACTOR: usize = 4;
 
 /// Whether `fir_interpolate` `C32` with `n_taps` taps and the factor `factor` runs its
-/// short-branch form (decision D1420): `factor >= SHORT_MIN_FACTOR` and at most
+/// short-branch form: `factor >= SHORT_MIN_FACTOR` and at most
 /// `SHORT_MAX_BRANCH` taps per branch, the pulse shapers of `psk_mod` and `qam_mod` (81 taps at 8
 /// samples per symbol: 11 per branch). The form computes the `L` outputs of every input sample
 /// together, so that a tap row `taps[k L .. k L + L]` (contiguous) multiplies one sample for

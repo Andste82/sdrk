@@ -1,4 +1,4 @@
-//! The kinds of M41: `rds_demod` and `rds_decode` (registration with their kernels, the costs
+//! The kinds: `rds_demod` and `rds_decode` (registration with their kernels, the costs
 //! `6 + 60 / d` and 2, the rates, delays and packet rate, `rate_unsupported` below 128 kHz, the
 //! type checks and the parameter ranges), and the two kinds in one flow on the reference
 //! multiplex: push-mode output equal to the blocks in pieces of seed 575, the groups of the
@@ -29,7 +29,7 @@ use serde_json::{Value, json};
 
 use common::build;
 
-/// Seed of the piece sizes (the chunk-invariance seed of M41, test 5).
+/// Seed of the piece sizes (the chunk-invariance seed, test 5).
 const SEED: u64 = 575;
 
 /// A one-node flow of `kind` on an input of type `ty` at `rate` Hz, output `out` of `output`.

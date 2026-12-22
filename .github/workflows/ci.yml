@@ -45,7 +45,7 @@ jobs:
         run: cargo test --workspace --all-features --lib
 
   prune_caches:
-    # After a successful push run on main: the rust caches with an outdated lock hash (D2784).
+    # After a successful push run on main: the rust caches with an outdated lock hash.
     needs: smoke
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     uses: ./.github/workflows/prune-caches.yml
@@ -107,7 +107,7 @@ jobs:
       run_selfcheck: ${{ needs.scope.outputs.run_selfcheck == 'true' }}
 
   release_check:
-    # `cargo xtask release-check` on a release pull request (title `Release ...`, M25.1).
+    # `cargo xtask release-check` on a release pull request (title `Release...`).
     name: release_check
     if: github.event_name == 'pull_request' && startsWith(github.event.pull_request.title, 'Release')
     runs-on: ubuntu-24.04

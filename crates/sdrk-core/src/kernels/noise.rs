@@ -298,7 +298,7 @@ pub fn gauss_icdf_table() -> &'static [u32; 1024] {
 /// let z = f64::from(normal_q17(1 << 30)) / 131_072.0;
 /// assert!((z - 0.674_490).abs() < 6e-5);
 /// ```
-// The names of the contract's formula (milestone M48 §2.1).
+// The names of the contract's formula.
 #[allow(clippy::many_single_char_names)]
 #[inline]
 pub fn normal_q17(r: u32) -> i32 {

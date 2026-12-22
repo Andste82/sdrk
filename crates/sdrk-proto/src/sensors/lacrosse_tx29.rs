@@ -1,8 +1,8 @@
 //! `LaCrosse` IT+ `TX29` temperature (and humidity) sensor (868 MHz, FSK); also the frame core of the `TX35`.
 //!
 //! Source: protocol facts from the maintainer-provided fact document about the `rtl_433` decoders
-//! (written by a third party, nothing copied; decision D1141) over the earlier basis of decision
-//! D1110 (the frame description and the two worked examples of the article "`SensorLogger`" of
+//! (written by a third party, nothing copied) over the earlier basis of decision
+//! (the frame description and the two worked examples of the article "`SensorLogger`" of
 //! the German wiki `mikrocontroller.net`). The line coding is NRZ at 17.241 kbit/s (58 us per
 //! bit; the document names 55 us and 17.24 kbit/s, which are 58 us, and the decoder accepts
 //! both), the frame is found by the 24 bit pattern 0xA2DD49 (the last nibble of the preamble,
@@ -126,7 +126,7 @@ fn decode_row(row: &Row, header: &Header, model: &'static str) -> Result<Reading
 /// The bit time in microseconds, 17.241 kbit/s rounded to a whole microsecond (the decoder's
 /// 58 us).
 const BIT_US: u32 = 58;
-/// The pause between two copies (the repeat gap, decision D1124).
+/// The pause between two copies (the repeat gap).
 pub(super) const REPEAT_GAP_US: u32 = 4000;
 /// A gap at least this long ends a row: a frame holds up to 35 zero bits in a row (id 0,
 /// temperature -40.0, humidity 0, a CRC with leading zeros: 2030 us at 58 us per bit, 3675 us at
@@ -168,7 +168,7 @@ impl SensorEncoder for LacrosseTx29 {
     /// a frame are not part of the train (the burst ends); a frame with more than seven of
     /// them (a CRC byte of 0x00) is [`EncodeError::Unrepresentable`]. The device uses two
     /// frequencies, so the train is sent by the FSK chain (`pulse_key` in mode `fsk`, then
-    /// `fsk_mod`, flow `lacrosse_868_tx.json`, D1146 and D1147), not by the OOK chain.
+    /// `fsk_mod`, flow `lacrosse_868_tx.json`), not by the OOK chain.
     fn encode(
         &self,
         r: &Reading,

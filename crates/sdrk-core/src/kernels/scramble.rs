@@ -1,4 +1,4 @@
-//! Keyed phase scrambling (`scramble`, M49, revised by M49.1): element-wise multiplication of a
+//! Keyed phase scrambling (`scramble`): element-wise multiplication of a
 //! complex stream by unit phasors `exp(j 2π p[n] / 2^b)` from a caller-supplied index sequence,
 //! and the descrambler (the conjugate phasors).
 //!
@@ -7,8 +7,8 @@
 //!
 //! - `b ≤ 2`: the exact quadrant map ([`c32_quadrant`], [`cq15_quadrant`]: sign and swap, never a
 //!   product) with the quadrant `q = 2k` (`b = 1`) or `q = k` (`b = 2`); lossless (shared
-//!   conventions §A of M49 to M56).
-//! - `b ≥ 3`: one table phasor and one product per sample (M49.1): the `rotate` product of `x`
+//!   conventions §A).
+//! - `b ≥ 3`: one table phasor and one product per sample: the `rotate` product of `x`
 //!   with the phasor at the full phase `k << (32 − b)`, read directly from [`COS_F32`] or
 //!   [`COS_Q15`] at `i = k << (12 − b)` (cosine) and `(i + 3072) & 4095` (sine). For `b ≤ 8` the
 //!   phase has zero low 20 bits, so the direct lookup gives the bits of the `rotate`
@@ -119,7 +119,7 @@ pub const fn phase_index(p: u8, bits: u32, inverse: bool) -> u32 {
 /// `bits ≥ 2`, `q = 2k`, `r = 0` for `bits = 1`. `bits` must be 1 to 8; for any other `bits`
 /// the result is unspecified, but the function never panics (the shifts wrap as in
 /// [`u32::wrapping_shl`]). The kernel uses the quadrant for `bits ≤ 2` only (where `r = 0`);
-/// since M49.1 `bits ≥ 3` takes the phasor of the whole index. For backend crates and tests.
+/// `bits ≥ 3` takes the phasor of the whole index. For backend crates and tests.
 ///
 /// ```
 /// use sdrk_core::kernels::scramble::split_index;
@@ -187,7 +187,7 @@ pub fn phasor_q15(k: u32, bits: u32) -> (i16, i16) {
 
 /// The `C32` table phasor `(c, s)` of the residue `r ≠ 0` at `bits` (3 to 8): `COS_F32[i]`,
 /// `COS_F32[i + 3072]` with `i = r << (12 − bits)`, `r` below `2^(bits − 2)` (an angle in
-/// `(0, π/2)`); `None` otherwise. Since M49.1 the kernel uses the phasor of the whole index for
+/// `(0, π/2)`); `None` otherwise. Since the kernel uses the phasor of the whole index for
 /// `bits ≥ 3`, of which this is the first quadrant (the same entries for `k = r`). For backend
 /// crates and tests.
 ///

@@ -200,7 +200,7 @@ fn a_structure_error_stops_the_graph_stage() {
 
 #[test]
 fn the_kind_names_before_m24_1_and_m44_1_are_unknown() {
-    // M24.1 renamed four kinds and M44.1 `slice` without aliases: the old names are like any
+    // renamed four kinds and `slice` without aliases: the old names are like any
     // unregistered name.
     for old in [
         "resampler",
@@ -542,7 +542,7 @@ fn automatic_conversions_appear_in_the_report_not_in_the_config() {
 
 #[test]
 fn raw_formats_that_cannot_stream_are_rejected_at_the_input() {
-    // Real formats stream since M23 (they get the real automatic conversion); planar ones do not.
+    // Real formats stream (they get the real automatic conversion); planar ones do not.
     let format = "cs16_planar";
     {
         let doc = json!({
@@ -576,7 +576,7 @@ fn raw_formats_that_cannot_stream_are_rejected_at_the_input() {
         );
         assert!(!codes(&report).iter().any(|(_, p)| p == "inputs.rf.format"));
     }
-    // A real stream gets a real raw output format (D3164, M10), and the layout of the format
+    // A real stream gets a real raw output format, and the layout of the format
     // must match the stream: a complex format on a real stream and a real format on a complex
     // stream are rejected at the format.
     let real = |format: &str| {

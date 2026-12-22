@@ -1,4 +1,4 @@
-//! Suite cases of M24: the kernels `stereo_pll` and `stereo_matrix` and their extreme inputs.
+//! Suite cases: the kernels `stereo_pll` and `stereo_matrix` and their extreme inputs.
 //!
 //! Every kernel case compares `Scalar` with `Reference`, the facade with `Scalar` and runs
 //! the facade in 20 chunk plans; no files are read, so the cases run on microcontrollers too.
@@ -39,7 +39,7 @@ use crate::e2e_stereo::{
 /// Sample rate of the kernel cases (the pilot is below `fs / 4`).
 const FS: u64 = 80_000;
 /// Length of the pilot signals: the lock detector (50 ms) needs about 3700 samples to pass
-/// `on = 0.6 kd` (D3160).
+/// `on = 0.6 kd`.
 const N: usize = 4600;
 /// Output samples per call when the reference and the chunk plans are compared with the
 /// scalar piece by piece (the plans cut at most 500 samples), so that the case needs no second

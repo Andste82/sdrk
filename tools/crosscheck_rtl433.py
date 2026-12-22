@@ -276,7 +276,7 @@ def check_device(side_path, ours_bin, directory):
             res["mismatches"].append(dict(item, what="rtl_433 decoded nothing"))
         else:
             d = diff(device, s, rr, "sent", "rtl_433", strict_sides=False)
-            # our model strings are the ones rtl_433 prints (decision D1150)
+            # our model strings are the ones rtl_433 prints
             if rr["_model"] != s["_model"]:
                 d.append("model: sent=%s rtl_433=%s" % (s["_model"], rr["_model"]))
             extra = [f for f in FIELDS if f in rr and f not in s]
@@ -301,7 +301,7 @@ def check_device(side_path, ours_bin, directory):
             d = diff(device, oo, rr, "ours", "rtl_433")
             if device == "ws90":
                 # the JSON of a WS90 with every value does not fit the 256 bytes of a packet:
-                # sensor_decode leaves out firmware and supercap_V (decision D1161)
+                # sensor_decode leaves out firmware and supercap_V
                 d = [x for x in d if not re.match(r"(firmware|supercap_V): only in rtl_433", x)]
             if oo["_model"] != rr["_model"]:
                 d.append("model: ours=%s rtl_433=%s" % (oo["_model"], rr["_model"]))

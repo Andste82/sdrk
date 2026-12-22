@@ -1,4 +1,4 @@
-//! Suite cases of M45: the kernel `channelize` and its extreme inputs.
+//! Suite cases: the kernel `channelize` and its extreme inputs.
 //!
 //! `channelize_c32` compares `Scalar` and the facade with `Reference` (the f64 model, SNR at
 //! least 100 dB, the contract) for 4, 8, 16 and 64 channels with random taps and noise (seed 662),
@@ -27,7 +27,7 @@ use sdrk_testkit::rng::Pcg32;
 
 use super::ensure;
 
-/// The seed of the signals, the taps and the chunk plans (M45 test 1); plan `k` of
+/// The seed of the signals, the taps and the chunk plans; plan `k` of
 /// configuration `j` uses `SEED * 1000 + 100 j + k`.
 const SEED: u64 = 662;
 /// Chunk plans per configuration.

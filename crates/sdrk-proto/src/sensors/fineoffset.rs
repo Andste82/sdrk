@@ -1,4 +1,4 @@
-//! The shared parts of the Fine Offset / Ecowitt FSK devices (decision D1152).
+//! The shared parts of the Fine Offset / Ecowitt FSK devices.
 //!
 //! Source: protocol facts from the maintainer-provided fact document about the `rtl_433`
 //! decoders (written by a third party, nothing copied). The devices send NRZ bits at 58 us (the
@@ -192,7 +192,7 @@ pub(super) fn encode(
 }
 
 /// `num / den` rounded to three decimals, as the `f32` that the three-decimal JSON text of the
-/// value reads back to (decision D1152: a level that the JSON form carries must come back
+/// value reads back to (a level that the JSON form carries must come back
 /// equal).
 pub(super) fn milli(num: i32, den: i32) -> f32 {
     let n = i64::from(num) * 1000;

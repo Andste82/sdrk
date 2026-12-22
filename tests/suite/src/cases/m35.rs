@@ -1,4 +1,4 @@
-//! Suite cases of M35: the kernel `am_mod` and its extreme inputs.
+//! Suite cases: the kernel `am_mod` and its extreme inputs.
 //!
 //! Every kernel case compares `Scalar` with `Reference` and the facade with `Scalar` (bit
 //! for bit, the kernel is bit-exact in both types), checks the length and parameter errors and

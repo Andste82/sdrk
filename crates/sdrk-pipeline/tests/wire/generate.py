@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the example messages of docs/wire-format.md as binary files.
+"""Writes the example messages of the wire format (sdrk_pipeline::wire) as binary files.
 
 An independent implementation of the 32-byte header (Python's `struct`), so that the Rust
 encoder is tested against bytes it did not produce. Run `python3 generate.py` in this directory;

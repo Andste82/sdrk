@@ -1,4 +1,4 @@
-//! Golden tests of the receive kernels of M06 through the facade `Sdrk`.
+//! Golden tests of the receive kernels through the facade `Sdrk`.
 //!
 //! Every stateful case is run in one piece and in chunks of random size (with a small
 //! output buffer, so the `Progress` handling is exercised too); both runs must match the

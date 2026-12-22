@@ -1,18 +1,18 @@
 //! `cargo xtask check cycles`: the speed gates in simulated cycles per sample, judged on the
-//! committed cycle results `benches/results/cycles/<platform>.json` (D2704), so CI enforces them
+//! committed cycle results `benches/results/cycles/<platform>.json`, so CI enforces them
 //! without running `llvm-mca`.
 //!
-//! **SIMD against its own scalar (D321).** A check, never a status: a violation is a
-//! finding of its own and no entry of `benches/limits.json` is derived from it (D2764).
+//! **SIMD against its own scalar (R013).** A check, never a status: a violation is a
+//! finding of its own and no entry of `benches/limits.json` is derived from it.
 //! For every level and every entry `<k>` whose
 //! results also have `<k>_scalar`, the cycles per sample of ours, rounded to the two decimals
 //! of the published tables, must satisfy `cycles(<k>) <= cycles(<k>_scalar)` on the reference
 //! model **and** on the counter-model of the level. A kernel entry without `<k>_scalar` whose
-//! record compares with `sdrk scalar` is judged against that comparison the same way (D3627,
+//! record compares with `sdrk scalar` is judged against that comparison the same way (R013,
 //! [`own_comparisons`]); a block entry is left out, because its comparison runs the block
 //! itself, and is a finding should that comparison ever not be 1.00 ([`check_block_comparisons`]). A SIMD entry that runs the scalar code
-//! (comparison `sdrk scalar`, both ratios `1.00`) is a violation as well (R032, IDOC-2,
-//! D3624): it passes only when its kernel is in
+//! (comparison `sdrk scalar`, both ratios `1.00`) is a violation as well (R032,
+//! R013): it passes only when its kernel is in
 //! [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED), the reviewed list of the
 //! kernels without a SIMD path at any level, and a listed entry passes only where it runs the
 //! scalar: a listed entry that does not at some SIMD level is a finding of its own ("remove it
@@ -21,11 +21,11 @@
 //! of `docs/open-items.md`; a `cycle_waiver` where the rule holds, or on an entry and level
 //! without such a pair, is a finding as well, so that no waiver outlives its gap.
 //!
-//! **The release gate (D14 in cycles, M13.1 §3, D2708).** Every simulated entry and level is
+//! **The release gate (in cycles).** Every simulated entry and level is
 //! judged by its entry in `benches/limits.json`: `release` needs `cycles(ours) <=
 //! _limits.release × cycles(comparison)` on **both** models of the level, `dev` the same with
 //! `_limits.dev`; `info` is not judged. The level `avx2-runtime` is judged like every level,
-//! against the reference library (D2764, the maintainer's decision): its record holds our cycles
+//! against the reference library (the maintainer's decision): its record holds our cycles
 //! of the run-time-detection build and, as information, those of our fixed `avx2` build; the
 //! library's cycles and SNR come from the `avx2` record of the entry (the same workload on the
 //! same core models), from the committed results when judged results lack it. An entry whose
@@ -37,13 +37,13 @@
 //! without a record of `limits.json` on a level that is simulated fails, and so does a
 //! `release` or `dev` entry without a simulated record (except for a selection, `--partial`).
 //!
-//! **The accuracy (D34, D2749).** Every judged record carries the SNR of ours and of the
+//! **The accuracy (R025).** Every judged record carries the SNR of ours and of the
 //! comparison against the f64 reference of the measurement binary, on the workload of the
 //! cycles (`snr_db`, `cargo measure`). Ours must be at least the comparison's minus
 //! [`SNR_MARGIN_DB`]; below that it passes only with an `accuracy_waiver` whose open items exist,
-//! as the count judged it before M13.1. A judged record without `snr_db` fails.
+//! as the count judged it . A judged record without `snr_db` fails.
 //!
-//! **The accuracy trade (D2760, the maintainer's decision of 2026-11-24).** A `release` entry
+//! **The accuracy trade (R023, the maintainer's decision of 2026-11-24).** A `release` entry
 //! above the release limit in cycles whose SNR is at least [`TRADE_DB`] above the comparison's
 //! stays `release` with an `accuracy_trade` text that names both SNR figures: it passes while
 //! the advantage holds, the comparison's SNR is below [`TRADE_SCARCE_DB`] (where accuracy is
@@ -51,7 +51,7 @@
 //! and fails as soon as one of them does not ("3 dB better must not mean that we may be
 //! slow"). A trade on an entry within its limit is a remark.
 //!
-//! **The contract trade (D3000, the maintainer's decision of 2026-11-27).** A `release` entry
+//! **The contract trade (R024, the maintainer's decision of 2026-11-27).** A `release` entry
 //! above the release limit in cycles stays `release` with a `contract_trade` text only if all of
 //! these hold: (a) the library, the stronger opponent, provably does less work than our contract
 //! asks, and the text states what exactly (`less work:`); (b) what the extra work gains is
@@ -64,15 +64,15 @@
 //! fails. With several opponents the faster one is judged, and the differences in work are
 //! always stated.
 //!
-//! **The report of the gaps (O2 group 5, D2978, issue #203).** After the gates, a report that
+//! **The report of the gaps (group 5, issue #203).** After the gates, a report that
 //! never fails: every SIMD entry and level above 0.80 of its own scalar on a model, and every
 //! kernel entry and level without a foreign reference ([`crate::gap_report`]).
 //!
-//! `simd128` is judged here like every level since round O4 (D3306): its records are
+//! `simd128` is judged here like every level: its records are
 //! `benches/results/cycles/wasm32.json`, the wasm compiled ahead of time by Cranelift and
 //! simulated on the models of `avx2`.
 //!
-//! **The scalar entries at the SIMD levels are information (O6b, D3409, the spec of O6b,
+//! **The scalar entries at the SIMD levels are information (R009, the spec,
 //! the maintainer's line of 2026-12-06).** x86-64, AArch64 and wasm32 always have a SIMD path,
 //! so the scalar code is never what runs there: at a level that measures SIMD code
 //! ([`crate::bench::simd_level`]) a scalar entry (`<kernel>_scalar`,
@@ -80,18 +80,17 @@
 //! Its entry in `benches/limits.json` must be `info` there, with the reason as its `info_reason` and
 //! without an `accuracy`, `accuracy_waiver` or `accuracy_trade` ([`check_scalar_information`]):
 //! its accuracy is judged on the proxy. The scalar code serves as the
-//! gate of the SIMD paths there (D321, [`judge_scalars`], unchanged).
+//! gate of the SIMD paths there (R013, [`judge_scalars`], unchanged).
 //!
-//! **The speed on the microcontroller proxy is reported, not judged (D3880, D3881, the
-//! maintainer's order of 2026-12-16).** Every code is judged where it really runs: the SIMD paths against their
-//! opponents, the scalar code on the SIMD machines only as the bar of D321. On the proxy
-//! `scalar-a72` (AArch64 without the vectorizers on `cortex-a72` and `cortex-a76`, against the
-//! libraries built as plain scalar C) a scalar entry is therefore information too, by the same
-//! rule and check, until the microcontrollers have kernel variants of their own (open item
-//! IMCU-1). The levels with the vectorizers off (`avx2-novec`, `neon-novec`) stay information
+//! **The speed on the microcontroller proxy is reported, not judged (R009).** Every code is
+//! judged where it really runs: the SIMD paths against their opponents, the scalar code on the
+//! SIMD machines only as the bar of R013. On the proxy `scalar-a72` (AArch64 without the
+//! vectorizers on `cortex-a72` and `cortex-a76`, against the libraries built as plain scalar
+//! C) a scalar entry is therefore information too, by the same rule and check, until the
+//! microcontrollers have kernel variants of their own. The levels with the vectorizers off (`avx2-novec`, `neon-novec`) stay information
 //! ([`crate::bench::information_level`]).
 //!
-//! **The accuracy of the scalar entries stays judged on the proxy (D3886, the maintainer's order
+//! **The accuracy of the scalar entries stays judged on the proxy (R026, the maintainer's order
 //! of 2026-12-16).** Accuracy does not depend on the machine: only the speed of a scalar entry is
 //! reported. On the proxy, against its opponent built as plain scalar C, an `info` scalar entry
 //! whose opponent is a foreign library states `"accuracy": "judged"`, and its SNR is judged as for
@@ -99,15 +98,15 @@
 //! `accuracy_trade` held to its accuracy part), or `"accuracy": "reported"` where the opponent
 //! does other work ([`check_scalar_information`]).
 //!
-//! **The code that runs everywhere stays judged (D3882).** The entries without a SIMD backend at
+//! **The code that runs everywhere stays judged (R009).** The entries without a SIMD backend at
 //! any level ([`crate::bench::SCALAR_ENTRIES`], `squelch` and the protocol entries) are not
 //! `_scalar` entries, and the scalar entries of the kernels of
 //! [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED)
 //! ([`crate::not_accelerated::runs_everywhere`]) measure the code that runs at every level too:
 //! they are judged at every level where they are judged today, the proxy included.
 //!
-//! **Fixed point at `simd128` is judged (O6b, D3411, reverses D3352).** The `Q15` and `CQ15`
-//! SIMD entries at `simd128` are judged against their opponent and by D321 against their scalar
+//! **Fixed point at `simd128` is judged (R018, reverses).** The `Q15` and `CQ15`
+//! SIMD entries at `simd128` are judged against their opponent and by R013 against their scalar
 //! like at every level.
 #![allow(clippy::print_stdout, clippy::print_stderr)]
 
@@ -131,41 +130,39 @@ const OWN_SCALAR: &str = "sdrk scalar";
 const SCALAR: &str = "_scalar";
 /// The level with run-time detection: its record compares with our own build of
 /// [`RUNTIME_LIBRARY_LEVEL`] (information), and the gate judges it against the library of that
-/// level's record (D2702, D2764).
+/// level's record.
 const RUNTIME_LEVEL: &str = "avx2-runtime";
 /// The level whose record holds the library's cycles and SNR for [`RUNTIME_LEVEL`].
 const RUNTIME_LIBRARY_LEVEL: &str = "avx2";
 /// The note of an entry that the level does not measure.
 const NOT_MEASURED: &str = "not simulated: not measured at";
 
-/// How far the SNR of ours may lie below the comparison's, in dB (D34).
+/// How far the SNR of ours may lie below the comparison's, in dB (R025).
 pub use crate::count::SNR_MARGIN_DB;
 /// The SNR advantage over the comparison, in dB, that lets a `release` entry above the release
-/// limit stay `release` with an `accuracy_trade` (D2760, the maintainer's decision).
+/// limit stay `release` with an `accuracy_trade` (R023, the maintainer's decision).
 pub const TRADE_DB: f64 = 3.0;
-/// The highest ratio to the comparison, on each model, that an accuracy trade covers (D2760,
+/// The highest ratio to the comparison, on each model, that an accuracy trade covers (R023,
 /// the maintainer's decision: "3 dB better must not mean that we may be slow").
 pub const TRADE_CAP: f64 = 1.20;
-/// The comparison's SNR, in dB, below which an accuracy trade is possible (D2760, the
+/// The comparison's SNR, in dB, below which an accuracy trade is possible (R023, the
 /// maintainer's decision): above it, as for most `f32` kernels at 137 to 150 dB, a few dB more
 /// accuracy have no practical effect and do not justify more cycles.
 pub const TRADE_SCARCE_DB: f64 = 100.0;
-/// The parts that a `contract_trade` text states (D3000, the maintainer's decision): what the
+/// The parts that a `contract_trade` text states (R024, the maintainer's decision): what the
 /// library does less, the measured gain of the extra work (with its figures) and the attempts to
 /// make it cheaper.
 pub const CONTRACT_TRADE_PARTS: [&str; 3] = ["less work:", "gain:", "attempts:"];
 
-/// The decision that makes the scalar entries information at the SIMD levels (O6b).
-pub const SCALAR_INFORMATION_DECISION: &str = "D3409";
-/// The decision that makes the scalar entries information on the microcontroller proxy too.
-pub const PROXY_INFORMATION_DECISION: &str = "D3881";
+/// The rule that makes the scalar entries information at the SIMD levels and on the
+/// microcontroller proxy.
+pub const SCALAR_INFORMATION_RULE: &str = "R009";
 
-/// Whether `entry` at `level` is information by the rule of [`SCALAR_INFORMATION_DECISION`] and
-/// [`PROXY_INFORMATION_DECISION`]: a scalar entry ([`crate::bench::is_scalar_entry`]) at a level
+/// Whether `entry` at `level` is information by the rule [`SCALAR_INFORMATION_RULE`]: a scalar entry ([`crate::bench::is_scalar_entry`]) at a level
 /// that measures SIMD code ([`crate::bench::simd_level`]), or on the microcontroller proxy
 /// ([`crate::bench::proxy_level`]) unless its code runs at every level
-/// ([`crate::not_accelerated::runs_everywhere`], D3882). It is measured and shown, but has no
-/// status against its library; at the SIMD levels it stays the scalar side of D321.
+/// ([`crate::not_accelerated::runs_everywhere`], R009). It is measured and shown, but has no
+/// status against its library; at the SIMD levels it stays the scalar side of R013.
 #[must_use]
 pub fn scalar_information(entry: &str, level: &str) -> bool {
     crate::bench::is_scalar_entry(entry)
@@ -174,8 +171,8 @@ pub fn scalar_information(entry: &str, level: &str) -> bool {
                 && !crate::not_accelerated::runs_everywhere(entry)))
 }
 
-/// The decision that keeps the accuracy of the scalar entries judged on the proxy (R026).
-pub const PROXY_ACCURACY_DECISION: &str = "D3886";
+/// The rule that keeps the accuracy of the scalar entries judged on the proxy.
+pub const PROXY_ACCURACY_RULE: &str = "R026";
 
 /// Whether the opponent of `entry` at `level` by the measurement plan ([`judged_comparison`]) is
 /// a foreign library; `None` where the level does not measure the entry.
@@ -185,9 +182,8 @@ fn foreign_opponent(entry: &str, level: &str) -> Option<bool> {
     crate::bench::measured(plan, spec).then(|| !judged_comparison(plan, spec).0.kind().is_own())
 }
 
-/// The static check of the rule of [`SCALAR_INFORMATION_DECISION`] and
-/// [`PROXY_INFORMATION_DECISION`] on `benches/limits.json`: every such scalar entry is `info`.
-/// Its accuracy (R026, [`PROXY_ACCURACY_DECISION`]) is judged on the proxy, where its opponent
+/// The static check of the rule [`SCALAR_INFORMATION_RULE`] on `benches/limits.json`: every such scalar entry is `info`.
+/// Its accuracy (R026, [`PROXY_ACCURACY_RULE`]) is judged on the proxy, where its opponent
 /// is plain scalar C: there a scalar entry against a foreign library states `"accuracy":
 /// "judged"` (its `accuracy_waiver` or `accuracy_trade` beside it) or `"accuracy": "reported"`
 /// (the opponent does other work, the `info_reason` says why), and one against our own code
@@ -202,7 +198,7 @@ pub fn check_scalar_information(limits: &Limits) -> Vec<Finding> {
         if scalar_information(entry, level) {
             if limit.status != Status::Info {
                 wrong.push(format!(
-                    "is `{}`: a scalar entry at a SIMD level or on the microcontroller proxy is information, its speed not judged ({SCALAR_INFORMATION_DECISION}, {PROXY_INFORMATION_DECISION}; only the code that runs at every level is judged on the proxy, D3882); make it `info` with the reason as its `info_reason` (D3670)",
+                    "is `{}`: a scalar entry at a SIMD level or on the microcontroller proxy is information, its speed not judged ({SCALAR_INFORMATION_RULE}; only the code that runs at every level is judged on the proxy, R009); make it `info` with the reason as its `info_reason`",
                     status_name(limit.status)
                 ));
             }
@@ -211,10 +207,10 @@ pub fn check_scalar_information(limits: &Limits) -> Vec<Finding> {
             if info && crate::bench::proxy_level(level) {
                 match (foreign_opponent(entry, level), limit.accuracy) {
                     (Some(true), None) => wrong.push(format!(
-                        "states no `accuracy`: its opponent is a foreign library, so its accuracy is judged here (R026, {PROXY_ACCURACY_DECISION}): `\"accuracy\": \"judged\"`, or `\"accuracy\": \"reported\"` where the opponent does other work and the `info_reason` says so"
+                        "states no `accuracy`: its opponent is a foreign library, so its accuracy is judged here ({PROXY_ACCURACY_RULE}): `\"accuracy\": \"judged\"`, or `\"accuracy\": \"reported\"` where the opponent does other work and the `info_reason` says so"
                     )),
                     (Some(false), Some(_)) => wrong.push(format!(
-                        "states `accuracy`, but its opponent is our own code: there is no accuracy to judge against ({PROXY_ACCURACY_DECISION})"
+                        "states `accuracy`, but its opponent is our own code: there is no accuracy to judge against ({PROXY_ACCURACY_RULE})"
                     )),
                     _ => {}
                 }
@@ -226,14 +222,14 @@ pub fn check_scalar_information(limits: &Limits) -> Vec<Finding> {
                 ] {
                     if set {
                         wrong.push(format!(
-                            "has an `{field}`: the accuracy of a scalar entry is judged on the microcontroller proxy `scalar-a72`, not at a SIMD level ({SCALAR_INFORMATION_DECISION}, {PROXY_ACCURACY_DECISION})"
+                            "has an `{field}`: the accuracy of a scalar entry is judged on the microcontroller proxy `scalar-a72`, not at a SIMD level ({SCALAR_INFORMATION_RULE}, {PROXY_ACCURACY_RULE})"
                         ));
                     }
                 }
             }
         } else if limit.accuracy.is_some() {
             wrong.push(format!(
-                "states `accuracy`, which only a scalar entry on the microcontroller proxy does ({PROXY_ACCURACY_DECISION}): the accuracy of a `release` or `dev` entry is judged anyway, and an `info` entry elsewhere is not judged"
+                "states `accuracy`, which only a scalar entry on the microcontroller proxy does ({PROXY_ACCURACY_RULE}): the accuracy of a `release` or `dev` entry is judged anyway, and an `info` entry elsewhere is not judged"
             ));
         }
         for message in wrong {
@@ -315,10 +311,10 @@ pub struct Record {
     pub file: PathBuf,
     /// The comparison.
     pub compared_with: String,
-    /// What the comparison is (`comparison_kind`, D2767; `None`: the record does not say).
+    /// What the comparison is (`comparison_kind`; `None`: the record does not say).
     pub comparison_kind: Option<ComparisonKind>,
     /// At `avx2-runtime`: the comparison that the gate judges the record against, the library
-    /// of the `avx2` record, and its kind (`judged_against`, D2764, D2767).
+    /// of the `avx2` record, and its kind (`judged_against`).
     pub judged_against: Option<(String, Option<ComparisonKind>)>,
     /// The reference model.
     pub reference: Model,
@@ -472,7 +468,7 @@ fn hundredths(x: f64) -> i64 {
     h
 }
 
-/// One SIMD entry and level compared with its scalar (D321).
+/// One SIMD entry and level compared with its scalar (R013).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Pair {
     /// The SIMD entry.
@@ -485,7 +481,7 @@ pub struct Pair {
     /// comparison `sdrk scalar` of the SIMD record, as the measurement binary ran it.
     pub scalar: Record,
     /// Whether the scalar side is the entry `<entry>_scalar` (`false`: the comparison of the
-    /// SIMD record, D3627).
+    /// SIMD record, R013).
     pub paired: bool,
 }
 
@@ -501,7 +497,7 @@ pub fn runs_the_scalar(r: &Record) -> bool {
 impl Pair {
     /// Whether the level runs our scalar: comparison `sdrk scalar`, both ratios 1.00; at
     /// `avx2-runtime`, whose comparison is our fixed `avx2` build, the cycles of the `_scalar`
-    /// entry of that build on both models in the two decimals of the tables (R014, D3651).
+    /// entry of that build on both models in the two decimals of the tables (R014).
     #[must_use]
     pub fn delegated(&self) -> bool {
         if self.level == RUNTIME_LEVEL {
@@ -521,7 +517,7 @@ impl Pair {
             && hundredths(self.simd.counter.ours) <= hundredths(self.scalar.counter.ours)
     }
 
-    /// Whether the pair passes D321 without a waiver (D3624): a level that runs the scalar
+    /// Whether the pair passes R013 without a waiver (R013): a level that runs the scalar
     /// passes only when `listed` (its kernel is in
     /// [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED); the two records then
     /// measure the same code, and their difference is not judged); any other level passes when
@@ -579,7 +575,7 @@ impl Pair {
 pub fn pairs(results: &Results) -> Vec<Pair> {
     let mut out = Vec::new();
     for (level, rows) in results {
-        // The levels of O6b measure the scalar code only; D321 does not apply there.
+        // The levels measure the scalar code only; R013 does not apply there.
         if !crate::bench::simd_level(level) {
             continue;
         }
@@ -604,7 +600,7 @@ pub fn pairs(results: &Results) -> Vec<Pair> {
 
 /// Every simulated SIMD entry without a `_scalar` entry on its level whose record compares with
 /// our own scalar (`sdrk scalar`), as a [`Pair`] with that comparison as its scalar side
-/// ([`Pair::paired`] `false`, D3627): the same signal as for a pair. A block entry (`block`, not
+/// ([`Pair::paired`] `false`, R013): the same signal as for a pair. A block entry (`block`, not
 /// a kernel of the library: [`crate::bench::is_block_entry`]) is left out: the measurement
 /// binary runs the same block code as ours and as its comparison, so its ratio 1.00 says nothing
 /// about what runs ([`check_block_comparisons`]); its kernels are judged by their own entries.
@@ -651,11 +647,11 @@ pub fn own_comparisons(results: &Results, block: fn(&str) -> bool) -> Vec<Pair> 
     out
 }
 
-/// D3627: a block entry (`block`) compared with `sdrk scalar` at a SIMD level compares the block
+/// R013: a block entry (`block`) compared with `sdrk scalar` at a SIMD level compares the block
 /// with itself (the measurement binary runs the same code for both sides), so both ratios are
 /// 1.00. A record where they are not shows that the comparison runs other code: the premise of
-/// leaving the entry out of D321 ([`own_comparisons`]) no longer holds, and the entry is a
-/// finding until D321 judges it (a `_scalar` entry, or a kernel entry).
+/// leaving the entry out of R013 ([`own_comparisons`]) no longer holds, and the entry is a
+/// finding until R013 judges it (a `_scalar` entry, or a kernel entry).
 #[must_use]
 pub fn check_block_comparisons(results: &Results, block: fn(&str) -> bool) -> Vec<Finding> {
     let mut out = Vec::new();
@@ -677,7 +673,7 @@ pub fn check_block_comparisons(results: &Results, block: fn(&str) -> bool) -> Ve
                 path: r.file.clone(),
                 line: 0,
                 message: format!(
-                    "the block entry `{entry}` at `{level}` is compared with `{OWN_SCALAR}` at ratios {:.2} / {:.2} on {} / {}, not 1.00: its comparison runs other code than the block, so D321 must judge it; give it a `_scalar` entry or measure it as a kernel entry (D3627)",
+                    "the block entry `{entry}` at `{level}` is compared with `{OWN_SCALAR}` at ratios {:.2} / {:.2} on {} / {}, not 1.00: its comparison runs other code than the block, so R013 must judge it; give it a `_scalar` entry or measure it as a kernel entry (R013)",
                     r.reference.ratio, r.counter.ratio, r.reference.cpu, r.counter.cpu
                 ),
             });
@@ -726,7 +722,7 @@ fn missing_open_items(text: &str, open_items: &str) -> (Vec<String>, Vec<String>
     (items, missing)
 }
 
-/// The outcome of the gate of D321.
+/// The outcome of the gate of R013.
 #[derive(Debug, Default)]
 pub struct Outcome {
     /// Violations without a valid waiver, and stale or invalid waivers.
@@ -740,10 +736,10 @@ pub struct Outcome {
     pub not_accelerated: usize,
 }
 
-/// Judges every SIMD and scalar pair of `results` (D321), with the waivers of `limits_json`
+/// Judges every SIMD and scalar pair of `results` (R013), with the waivers of `limits_json`
 /// and the open items of `open_items`. `listed` tells the SIMD entries whose kernel is in
 /// [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED)
-/// ([`crate::not_accelerated::listed`]): only they may run the scalar (D3624).
+/// ([`crate::not_accelerated::listed`]): only they may run the scalar (R013).
 ///
 /// # Errors
 /// `benches/limits.json` cannot be parsed.
@@ -778,7 +774,7 @@ pub fn judge_scalars(
                 path: limits.clone(),
                 line: 0,
                 message: format!(
-                    "`{}` at `{}` has a `cycle_waiver` but passes D321 ({}{}); remove the waiver",
+                    "`{}` at `{}` has a `cycle_waiver` but passes R013 ({}{}); remove the waiver",
                     pair.entry,
                     pair.level,
                     pair.describe(),
@@ -793,12 +789,12 @@ pub fn judge_scalars(
                 path: pair.simd.file.clone(),
                 line: 0,
                 message: format!(
-                    "`{}` at `{}` runs the scalar code ({}; {}): a SIMD entry must not run the scalar (R032, D3624); write its SIMD path, or add a `cycle_waiver` naming an open item to benches/limits.json; only a kernel without a SIMD path at any level belongs in `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs); a SIMD path of its own that ties with the scalar to the two decimals cannot be told apart here and brings nothing either (D3627)",
+                    "`{}` at `{}` runs the scalar code ({}; {}): a SIMD entry must not run the scalar (R032, R013); write its SIMD path, or add a `cycle_waiver` naming an open item to benches/limits.json; only a kernel without a SIMD path at any level belongs in `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs); a SIMD path of its own that ties with the scalar to the two decimals cannot be told apart here and brings nothing either (R013)",
                     pair.entry,
                     pair.level,
                     if pair.level == RUNTIME_LEVEL {
                         format!(
-                            "the cycles of `{}{SCALAR}` in the run-time build on both models (D3651)",
+                            "the cycles of `{}{SCALAR}` in the run-time build on both models (R014)",
                             pair.entry
                         )
                     } else {
@@ -811,7 +807,7 @@ pub fn judge_scalars(
                 path: pair.simd.file.clone(),
                 line: 0,
                 message: format!(
-                    "`{}` at `{}` is slower than {} in simulated cycles: {}; make the SIMD path at least as fast, or add a `cycle_waiver` naming an open item to benches/limits.json (D321)",
+                    "`{}` at `{}` is slower than {} in simulated cycles: {}; make the SIMD path at least as fast, or add a `cycle_waiver` naming an open item to benches/limits.json (R013)",
                     pair.entry,
                     pair.level,
                     pair.scalar_name(),
@@ -850,14 +846,14 @@ pub fn judge_scalars(
             path: limits.clone(),
             line: 0,
             message: format!(
-                "`{entry}` at `{level}` has a `cycle_waiver`, but the cycle results have no simulated `{entry}` / `{entry}{SCALAR}` pair at that level, nor a record of the kernel entry `{entry}` compared with `{OWN_SCALAR}` (D3627); remove the waiver"
+                "`{entry}` at `{level}` has a `cycle_waiver`, but the cycle results have no simulated `{entry}` / `{entry}{SCALAR}` pair at that level, nor a record of the kernel entry `{entry}` compared with `{OWN_SCALAR}` (R013); remove the waiver"
             ),
         });
     }
     Ok(out)
 }
 
-/// D3624, D3627: an entry of a kernel in
+/// R013: an entry of a kernel in
 /// [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED) (`listed`) must run the scalar
 /// at every SIMD level: its record compares with our scalar (`sdrk scalar`) at 1.00 on both
 /// models. A record that does not (a ratio other than 1.00, or another comparison: a kernel that
@@ -883,7 +879,7 @@ pub fn check_not_accelerated(results: &Results, listed: fn(&str) -> bool) -> Vec
                 path: r.file.clone(),
                 line: 0,
                 message: format!(
-                    "`{entry}` at `{level}` does not run the scalar code (comparison `{}`, ratios {:.2} / {:.2} on {} / {}; the scalar shows as `{OWN_SCALAR}` at 1.00 / 1.00): its kernel has a SIMD path there; remove it from `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs), so that D321 judges it like every SIMD entry (D3624, D3627)",
+                    "`{entry}` at `{level}` does not run the scalar code (comparison `{}`, ratios {:.2} / {:.2} on {} / {}; the scalar shows as `{OWN_SCALAR}` at 1.00 / 1.00): its kernel has a SIMD path there; remove it from `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs), so that R013 judges it like every SIMD entry (R013)",
                     r.compared_with, r.reference.ratio, r.counter.ratio, r.reference.cpu, r.counter.cpu
                 ),
             });
@@ -892,17 +888,17 @@ pub fn check_not_accelerated(results: &Results, listed: fn(&str) -> bool) -> Vec
     out
 }
 
-/// D3624: the static check of the lists of `tools/xtask/src/not_accelerated.rs`. Every entry is a SIMD
+/// R013: the static check of the lists of `tools/xtask/src/not_accelerated.rs`. Every entry is a SIMD
 /// entry of the benchmark table ([`crate::bench::KERNELS`], not a `_scalar` entry) and is listed
 /// once; a kernel and sample type is in at most one of the lists; every kernel of
-/// [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED) states its reason and a decision
-/// of `decisions_log`, every kernel of [`SIMD_OWED`](crate::not_accelerated::SIMD_OWED) an open
-/// item of `open_items`.
+/// [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED) states its reason and names its
+/// decision ([`names_decision`]), every kernel of [`SIMD_OWED`](crate::not_accelerated::SIMD_OWED)
+/// an open item of `open_items`. That a named `R###` or `K-…` is defined in its file is the check
+/// of the references of `cargo xtask check docs`.
 #[must_use]
 pub fn check_not_accelerated_lists(
     not_accelerated: &[crate::not_accelerated::NotAccelerated],
     owed: &[crate::not_accelerated::SimdOwed],
-    decisions_log: &str,
     open_items: &str,
 ) -> Vec<Finding> {
     let path = PathBuf::from("tools/xtask/src/not_accelerated.rs");
@@ -953,18 +949,9 @@ pub fn check_not_accelerated_lists(
                 k.kernel, k.sample_type
             ));
         }
-        // A row of the log starts its decision with `D<n>:` or `D<n> (`.
-        let number = k
-            .decision
-            .strip_prefix('D')
-            .is_some_and(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()));
-        let known = number
-            && [":", " ("]
-                .iter()
-                .any(|after| decisions_log.contains(&format!("| {}{after}", k.decision)));
-        if !known {
+        if !names_decision(k.kernel, k.decision) {
             finding(format!(
-                "`{}` `{}` in `NOT_ACCELERATED` names the decision `{}`, which docs/decisions-log.md does not have",
+                "`{}` `{}` in `NOT_ACCELERATED` names `{}`, which is neither a rule `R###` nor a decision `K-<kernel>-<n>` of the kernel",
                 k.kernel, k.sample_type, k.decision
             ));
         }
@@ -980,7 +967,29 @@ pub fn check_not_accelerated_lists(
     out
 }
 
-/// The findings of the scalar entries of `k` (D3882): each a scalar entry of the benchmark table,
+/// Whether `decision` is one rule `R###` or one kernel decision `K-<name>-<n>` whose `<name>` is
+/// `kernel` or the family it belongs to (`K-dc_block-3` for `dc_block_real`, whose decisions
+/// `docs/kernels/dc_block.md` holds).
+#[must_use]
+pub fn names_decision(kernel: &str, decision: &str) -> bool {
+    let refs = crate::refs::scan_line(decision);
+    let [r] = refs.as_slice() else {
+        return false;
+    };
+    if r.text != decision {
+        return false;
+    }
+    match r.kind {
+        crate::refs::Kind::NewRule => true,
+        crate::refs::Kind::KernelDecision => {
+            let name = &decision[2..decision.rfind('-').unwrap_or(decision.len())];
+            kernel == name || kernel.starts_with(&format!("{name}_"))
+        }
+        _ => false,
+    }
+}
+
+/// The findings of the scalar entries of `k` (R009): each a scalar entry of the benchmark table,
 /// and every `<entry>_scalar` of a listed SIMD entry among them, so that the proxy cannot judge or
 /// report one by a list that is out of step.
 fn scalar_entry_findings(k: &crate::not_accelerated::NotAccelerated) -> Vec<String> {
@@ -1016,8 +1025,8 @@ pub enum Verdict {
     /// Above its limit on a model, with a waiver.
     Waived(String),
     /// A `release` entry above the release limit, at most [`TRADE_CAP`] of its comparison on
-    /// both models and at least [`TRADE_DB`] more accurate, with an `accuracy_trade` (D2760), or
-    /// with a complete `contract_trade` (D3000).
+    /// both models and at least [`TRADE_DB`] more accurate, with an `accuracy_trade` (R023), or
+    /// with a complete `contract_trade` (R024).
     Traded(String),
     /// Above its limit without a waiver, a waiver that names a missing open item, or no entry
     /// in `benches/limits.json`.
@@ -1060,7 +1069,7 @@ fn valid_waiver(text: &str, open_items: &str) -> Result<(), String> {
     }
 }
 
-/// The kinds of a `slower_because` text (the maintainer's order of 2026-11-28, D3021): we do
+/// The kinds of a `slower_because` text (the maintainer's order of 2026-11-28, R017): we do
 /// work the library does not (the NaN rule, exact rounding, block floating point), we are more
 /// accurate (a measured SNR gain), or more robust (a measured behaviour gain).
 pub const SLOWER_KINDS: [&str; 3] = ["more work", "more accurate", "more robust"];
@@ -1071,7 +1080,7 @@ pub const SLOWER_KINDS: [&str; 3] = ["more work", "more accurate", "more robust"
 /// # Errors
 /// The kind is not one of [`SLOWER_KINDS`], or the text after it is empty.
 pub fn valid_slower_because(text: &str) -> Result<(), String> {
-    // The separator of the cycle page as well (`benches/cycles_page.py`, D3050): colon, space.
+    // The separator of the cycle page as well (`benches/cycles_page.py`): colon, space.
     let Some((kind, rest)) = text.split_once(": ") else {
         return Err(format!(
             "a `slower_because` has the form `<kind>: <text>` with the kind one of {}",
@@ -1092,7 +1101,7 @@ pub fn valid_slower_because(text: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// Whether `limit` states why the entry may be above `_limits.release` on a model (D3021): a
+/// Whether `limit` states why the entry may be above `_limits.release` on a model (R017): a
 /// `slower_because`, an `accuracy_trade`, a `contract_trade`, a `waiver` or an
 /// `accuracy_waiver`.
 #[must_use]
@@ -1104,7 +1113,7 @@ pub fn stated(limit: &crate::count::Limit) -> bool {
         || limit.accuracy_waiver.is_some()
 }
 
-/// The `slower_because` of `limit` against its other fields (D3021): only on a `release` or
+/// The `slower_because` of `limit` against its other fields (R017): only on a `release` or
 /// `dev` entry, not beside a `waiver`, an `accuracy_trade` or a `contract_trade` (those state
 /// the reason already), and of the form of [`valid_slower_because`]. `Err` is the message.
 ///
@@ -1116,18 +1125,18 @@ pub fn check_slower_because(limit: &crate::count::Limit) -> Result<(), String> {
     };
     if limit.status == Status::Info {
         return Err(format!(
-            "a `slower_because` is only for a `release` or `dev` entry against a library, not for an `info` entry (D3021; slower because: {t})"
+            "a `slower_because` is only for a `release` or `dev` entry against a library, not for an `info` entry (R017; slower because: {t})"
         ));
     }
     if limit.waiver.is_some() || limit.accuracy_trade.is_some() || limit.contract_trade.is_some() {
         return Err(format!(
-            "an entry has one of `slower_because`, `waiver`, `accuracy_trade` and `contract_trade`, not several: a reason goes into `slower_because` or a trade, no reason into a `waiver` (D3021; slower because: {t})"
+            "an entry has one of `slower_because`, `waiver`, `accuracy_trade` and `contract_trade`, not several: a reason goes into `slower_because` or a trade, no reason into a `waiver` (R017; slower because: {t})"
         ));
     }
-    valid_slower_because(t).map_err(|why| format!("{why} (D3021; slower because: {t})"))
+    valid_slower_because(t).map_err(|why| format!("{why} (R017; slower because: {t})"))
 }
 
-/// Whether a `contract_trade` text states the three parts of D3000 ([`CONTRACT_TRADE_PARTS`]):
+/// Whether a `contract_trade` text states the three parts of R024 ([`CONTRACT_TRADE_PARTS`]):
 /// `less work:`, `gain:` with at least one measured figure, and `attempts:`, each with a text of
 /// its own. `Err` names what is missing.
 fn valid_contract_trade(text: &str) -> Result<(), String> {
@@ -1165,7 +1174,7 @@ fn valid_contract_trade(text: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// The accuracy part of a judgement (D34): ours at most [`SNR_MARGIN_DB`] below the
+/// The accuracy part of a judgement (R025): ours at most [`SNR_MARGIN_DB`] below the
 /// comparison, else an `accuracy_waiver` with existing open items.
 fn judge_accuracy(
     limit: &crate::count::Limit,
@@ -1177,14 +1186,14 @@ fn judge_accuracy(
 ) {
     let Some(snr) = r.snr else {
         failing.push(
-            "the record has no accuracy (`snr_db`); measure it again with `cargo measure` (D34)"
+            "the record has no accuracy (`snr_db`); measure it again with `cargo measure` (R025)"
                 .into(),
         );
         return;
     };
     if -snr.advantage() > SNR_MARGIN_DB {
         let text = format!(
-            "the accuracy is more than {SNR_MARGIN_DB:.0} dB below the comparison: {} (D34)",
+            "the accuracy is more than {SNR_MARGIN_DB:.0} dB below the comparison: {} (R025)",
             snr.describe()
         );
         match &limit.accuracy_waiver {
@@ -1204,7 +1213,7 @@ fn judge_accuracy(
     }
 }
 
-/// Why the judged comparison of `r` is not a foreign library (D32, D2764, D2767): it is our own
+/// Why the judged comparison of `r` is not a foreign library (R006): it is our own
 /// code, or the record does not say what it is. `None` for a library.
 fn own_comparison(r: &Record) -> Option<String> {
     match r.comparison_kind {
@@ -1222,7 +1231,7 @@ fn own_comparison(r: &Record) -> Option<String> {
 }
 
 /// Judges one simulated entry and level by its limit (`None`: not listed): the cycles against
-/// the cap of its status, the accuracy (D34) and an accuracy trade (D2760). At `avx2-runtime`
+/// the cap of its status, the accuracy (R025) and an accuracy trade (R023). At `avx2-runtime`
 /// `r` is the record against the library ([`against_library`]).
 #[must_use]
 #[allow(
@@ -1244,7 +1253,7 @@ pub fn judge_record(
             && !(limit.status == Status::Info && limit.accuracy_judged())
         {
             return Verdict::Fail(format!(
-                "an `accuracy_trade` is only for a `release` entry against a comparison or an `info` entry with its accuracy judged (D3886), not for a `{}` entry (accuracy trade: {t})",
+                "an `accuracy_trade` is only for a `release` entry against a comparison or an `info` entry with its accuracy judged (R026), not for a `{}` entry (accuracy trade: {t})",
                 status_name(limit.status)
             ));
         }
@@ -1257,13 +1266,13 @@ pub fn judge_record(
     if let Some(t) = &limit.contract_trade {
         if limit.status != Status::Release {
             return Verdict::Fail(format!(
-                "a `contract_trade` is only for a `release` entry against a library, not for a `{}` entry (D3000; contract trade: {t})",
+                "a `contract_trade` is only for a `release` entry against a library, not for a `{}` entry (R024; contract trade: {t})",
                 status_name(limit.status)
             ));
         }
         if limit.waiver.is_some() || limit.accuracy_trade.is_some() {
             return Verdict::Fail(format!(
-                "an entry has one of `waiver`, `accuracy_trade` and `contract_trade`, not several (D3000; contract trade: {t})"
+                "an entry has one of `waiver`, `accuracy_trade` and `contract_trade`, not several (R024; contract trade: {t})"
             ));
         }
     }
@@ -1281,7 +1290,7 @@ pub fn judge_record(
     let status = status_name(limit.status);
     if let Some(why) = own_comparison(r) {
         return Verdict::Fail(format!(
-            "{status} judged against our own code (D32, D2764): {why}; the entry is `info` (judged by its efficiency) until a foreign library is its comparison"
+            "{status} judged against our own code (R006): {why}; the entry is `info` (judged by its efficiency) until a foreign library is its comparison"
         ));
     }
     let worst = r.reference.ratio.max(r.counter.ratio);
@@ -1297,14 +1306,14 @@ pub fn judge_record(
             (Some(t), ..) => {
                 if worst > TRADE_CAP {
                     failing.push(format!(
-                        "{text}; the contract trade holds only up to {TRADE_CAP:.2}x on both models: {}; the entry is `dev` with an open item (D3000; contract trade: {t})",
+                        "{text}; the contract trade holds only up to {TRADE_CAP:.2}x on both models: {}; the entry is `dev` with an open item (R024; contract trade: {t})",
                         ratios(r, TRADE_CAP)
                     ));
                 } else if let Err(why) = valid_contract_trade(t) {
-                    failing.push(format!("{text}; {why} (D3000; contract trade: {t})"));
+                    failing.push(format!("{text}; {why} (R024; contract trade: {t})"));
                 } else {
                     traded.push(format!(
-                        "{text}, traded for the contract (D3000; contract trade: {t})"
+                        "{text}, traded for the contract (R024; contract trade: {t})"
                     ));
                 }
             }
@@ -1312,29 +1321,29 @@ pub fn judge_record(
                 let advantage = r.snr.map(Snr::advantage);
                 if worst > TRADE_CAP {
                     failing.push(format!(
-                        "{text}; the accuracy trade holds only up to {TRADE_CAP:.2}x on both models: {} (D2760; accuracy trade: {t})",
+                        "{text}; the accuracy trade holds only up to {TRADE_CAP:.2}x on both models: {} (R023; accuracy trade: {t})",
                         ratios(r, TRADE_CAP)
                     ));
                 } else if r.snr.is_some_and(|s| s.comparison >= TRADE_SCARCE_DB) {
                     failing.push(format!(
-                        "{text}; the accuracy trade needs a comparison below {TRADE_SCARCE_DB:.0} dB, where accuracy is scarce: {} (D2760; accuracy trade: {t})",
+                        "{text}; the accuracy trade needs a comparison below {TRADE_SCARCE_DB:.0} dB, where accuracy is scarce: {} (R023; accuracy trade: {t})",
                         r.snr.map(Snr::describe).unwrap_or_default()
                     ));
                 } else if advantage.is_none_or(|a| a < TRADE_DB) {
                     failing.push(format!(
-                        "{text}; the accuracy trade needs an SNR at least {TRADE_DB:.0} dB above the comparison: {} (D2760; accuracy trade: {t})",
+                        "{text}; the accuracy trade needs an SNR at least {TRADE_DB:.0} dB above the comparison: {} (R023; accuracy trade: {t})",
                         r.snr.map_or_else(|| "no accuracy in the record".to_string(), Snr::describe)
                     ));
                 } else {
                     traded.push(format!(
-                        "{text}, traded for the accuracy: {} (D2760; accuracy trade: {t})",
+                        "{text}, traded for the accuracy: {} (R023; accuracy trade: {t})",
                         r.snr.map(Snr::describe).unwrap_or_default()
                     ));
                 }
             }
             (None, None, None) => match &limit.slower_because {
                 Some(t) => failing.push(format!(
-                    "{text}; a `slower_because` states a reason, it keeps no entry above its limit (D3021; slower because: {t})"
+                    "{text}; a `slower_because` states a reason, it keeps no entry above its limit (R017; slower because: {t})"
                 )),
                 None => failing.push(text),
             },
@@ -1352,7 +1361,7 @@ pub fn judge_record(
     } else {
         if worst > caps.release && !stated(limit) {
             failing.push(format!(
-                "ours / {against} {} is above {:.2}x on a model without a reason (`slower_because`, `accuracy_trade`, `contract_trade`) or a `waiver` that says why and names the open item (D3021)",
+                "ours / {against} {} is above {:.2}x on a model without a reason (`slower_because`, `accuracy_trade`, `contract_trade`) or a `waiver` that says why and names the open item (R017)",
                 ratios(r, caps.release),
                 caps.release
             ));
@@ -1367,7 +1376,7 @@ pub fn judge_record(
             ));
         }
         // A `dev` entry between 1.10 and its limit keeps its waiver: it says why it is slower
-        // (D3021).
+        // (R017).
         if let Some(w) = &limit.waiver
             && worst <= caps.release
         {
@@ -1433,7 +1442,7 @@ fn verdict_of(
     }
 }
 
-/// Judges the accuracy of an `info` entry with `"accuracy": "judged"` (D3886, the maintainer's
+/// Judges the accuracy of an `info` entry with `"accuracy": "judged"` (R026, the maintainer's
 /// order of 2026-12-16): its cycles are reported, not judged (R009), its SNR is judged against
 /// its foreign opponent as for every judged entry (R026, [`judge_accuracy`], with its
 /// `accuracy_waiver`). An `accuracy_trade` there says that the entry keeps a slower form for its
@@ -1442,7 +1451,7 @@ fn verdict_of(
 fn judge_accuracy_only(limit: &crate::count::Limit, open_items: &str, r: &Record) -> Verdict {
     if let Some(why) = own_comparison(r) {
         return Verdict::Fail(format!(
-            "its accuracy is judged (`\"accuracy\": \"judged\"`, D3886) but {why}: the accuracy is judged against a foreign opponent only"
+            "its accuracy is judged (`\"accuracy\": \"judged\"`, R026) but {why}: the accuracy is judged against a foreign opponent only"
         ));
     }
     let (mut failing, mut waived, mut traded, mut notes) =
@@ -1457,15 +1466,15 @@ fn judge_accuracy_only(limit: &crate::count::Limit, open_items: &str, r: &Record
             // `judge_accuracy` reports the missing accuracy.
             None => {}
             Some(snr) if snr.comparison >= TRADE_SCARCE_DB => failing.push(format!(
-                "{against}; the accuracy trade needs a comparison below {TRADE_SCARCE_DB:.0} dB, where accuracy is scarce: {} (D2760, D3886; accuracy trade: {t})",
+                "{against}; the accuracy trade needs a comparison below {TRADE_SCARCE_DB:.0} dB, where accuracy is scarce: {} (R023, R026; accuracy trade: {t})",
                 snr.describe()
             )),
             Some(snr) if snr.advantage() < TRADE_DB => failing.push(format!(
-                "{against}; the accuracy trade needs an SNR at least {TRADE_DB:.0} dB above the comparison: {} (D2760, D3886; accuracy trade: {t})",
+                "{against}; the accuracy trade needs an SNR at least {TRADE_DB:.0} dB above the comparison: {} (R023, R026; accuracy trade: {t})",
                 snr.describe()
             )),
             Some(snr) => traded.push(format!(
-                "{against}, traded for the accuracy: {} (D2760, D3886; accuracy trade: {t})",
+                "{against}, traded for the accuracy: {} (R023, R026; accuracy trade: {t})",
                 snr.describe()
             )),
         }
@@ -1491,7 +1500,7 @@ pub struct Gate {
     pub findings: Vec<Finding>,
     /// The waived exceedances: `entry level: text`.
     pub waived: Vec<String>,
-    /// The accuracy trades (D2760) and contract trades (D3000) that hold: `entry level: text`.
+    /// The accuracy trades (R023) and contract trades (R024) that hold: `entry level: text`.
     pub traded: Vec<String>,
     /// The remarks: `entry level: text`.
     pub warnings: Vec<String>,
@@ -1499,12 +1508,12 @@ pub struct Gate {
     pub judged: usize,
     /// How many of them are at or below `_limits.goal` on both models.
     pub goal: usize,
-    /// The number of `info` entries and levels whose accuracy alone is judged (D3886), not
+    /// The number of `info` entries and levels whose accuracy alone is judged (R026), not
     /// counted in [`Gate::judged`].
     pub accuracy_only: usize,
 }
 
-/// The record of `avx2-runtime` against the reference library (D2764): our cycles and SNR of the
+/// The record of `avx2-runtime` against the reference library: our cycles and SNR of the
 /// run-time-detection build `rt`, the library's of the `avx2` record `avx2` of the same entry
 /// (the same workload on the same core models). The comparison of `rt` with our fixed `avx2`
 /// build is information and is not used.
@@ -1520,10 +1529,10 @@ pub fn against_library(rt: &Record, avx2: &Record) -> Result<Record, String> {
 }
 
 /// The record of a SIMD entry `simd` against the foreign opponent of its `_scalar` entry at the
-/// same level (check B, D3720): our cycles and SNR of `simd`, the opponent's of `scalar`, the
+/// same level (check B, R009): our cycles and SNR of `simd`, the opponent's of `scalar`, the
 /// record of `<entry>_scalar`, whose comparison the measurement binary of the level runs on the
 /// same workload as for the SIMD entry. The comparison of `simd` with our own scalar is the
-/// side of R013 (D321) and is not used here.
+/// side of R013 (R013) and is not used here.
 ///
 /// # Errors
 /// The two records are simulated on other core models.
@@ -1565,7 +1574,7 @@ fn with_comparison_of(ours: &Record, lib: &Record) -> Result<Record, (String, St
 }
 
 /// The record of `<entry>_scalar` at `level` whose foreign opponent judges the SIMD record `r`
-/// of `entry` (check B, D3720): where `r` compares with our own scalar and the `_scalar` record
+/// of `entry` (check B, R009): where `r` compares with our own scalar and the `_scalar` record
 /// with a foreign library; taken from `results`, else from `committed`. `None` otherwise.
 #[must_use]
 pub fn scalar_opponent<'a>(
@@ -1603,12 +1612,12 @@ fn through_scalar(
 
 /// The record that the release gate judges for `entry` at `level`: `r` itself, or at
 /// `avx2-runtime` the record against the library of the `avx2` record (from `results`, else
-/// from `committed`), D2764; a SIMD record compared with our own scalar whose `_scalar` entry
-/// has a foreign opponent is judged against that opponent ([`scalar_opponent`], check B, D3720),
+/// from `committed`); a SIMD record compared with our own scalar whose `_scalar` entry
+/// has a foreign opponent is judged against that opponent ([`scalar_opponent`], check B, R009),
 /// at `avx2-runtime` through the `avx2` record judged so. `Err` says why there is none; `None` for an `info` entry without
 /// one (it is not judged). A judged `avx2-runtime` entry needs a library at `avx2` and a judged
-/// status there (`info` at `avx2` is `info` at `avx2-runtime`, D2765), and its record must name
-/// that library in `judged_against` (D2767).
+/// status there (`info` at `avx2` is `info` at `avx2-runtime`), and its record must name
+/// that library in `judged_against`.
 #[allow(
     clippy::large_stack_frames,
     reason = "the judged records are built in place; xtask is a host tool"
@@ -1634,32 +1643,32 @@ fn judged_record(
     let Some(measured) = measured else {
         return if judged {
             Err(format!(
-                "no simulated `{RUNTIME_LIBRARY_LEVEL}` record of the entry, whose library comparison judges `{RUNTIME_LEVEL}` (D2764)"
+                "no simulated `{RUNTIME_LIBRARY_LEVEL}` record of the entry, whose library comparison judges `{RUNTIME_LEVEL}`"
             ))
         } else {
             Ok(None)
         };
     };
     // The `avx2` record as check B judges it: against the opponent of its `_scalar` entry where
-    // it compares with our own scalar (D3720).
+    // it compares with our own scalar (R009).
     let avx2 = &through_scalar(results, committed, RUNTIME_LIBRARY_LEVEL, entry, measured)?;
     if judged {
         if let Some(why) = own_comparison(avx2) {
             return Err(format!(
-                "{} judged against our own code (D32, D2764): at `{RUNTIME_LIBRARY_LEVEL}` {why}, not a library: the entry is `info` at `{RUNTIME_LEVEL}` as at `{RUNTIME_LIBRARY_LEVEL}`",
+                "{} judged against our own code (R006): at `{RUNTIME_LIBRARY_LEVEL}` {why}, not a library: the entry is `info` at `{RUNTIME_LEVEL}` as at `{RUNTIME_LIBRARY_LEVEL}`",
                 status_name(limit.status)
             ));
         }
         let base = limits.get(entry, RUNTIME_LIBRARY_LEVEL).map(|l| l.status);
         if !matches!(base, Some(Status::Release | Status::Dev)) {
             return Err(format!(
-                "{} at `{RUNTIME_LEVEL}` but {} at `{RUNTIME_LIBRARY_LEVEL}`, whose comparison judges it: an entry that is not judged at `{RUNTIME_LIBRARY_LEVEL}` is `info` at `{RUNTIME_LEVEL}` too (D2765)",
+                "{} at `{RUNTIME_LEVEL}` but {} at `{RUNTIME_LIBRARY_LEVEL}`, whose comparison judges it: an entry that is not judged at `{RUNTIME_LIBRARY_LEVEL}` is `info` at `{RUNTIME_LEVEL}` too",
                 status_name(limit.status),
                 base.map_or("not listed", |s| status_name(s))
             ));
         }
         // The record names the comparison of the `avx2` record as measured: the library, or
-        // our scalar where check B takes the opponent of the `_scalar` entry (D3720).
+        // our scalar where check B takes the opponent of the `_scalar` entry (R009).
         match &r.judged_against {
             Some((name, kind))
                 if *name == measured.compared_with
@@ -1667,14 +1676,14 @@ fn judged_record(
                     && kind.is_some() => {}
             Some((name, kind)) => {
                 return Err(format!(
-                    "the record names `{name}` ({}) as the comparison it is judged against, the `{RUNTIME_LIBRARY_LEVEL}` record `{}`: measure it again (D2767)",
+                    "the record names `{name}` ({}) as the comparison it is judged against, the `{RUNTIME_LIBRARY_LEVEL}` record `{}`: measure it again",
                     kind.map_or("no `comparison_kind`", ComparisonKind::name),
                     measured.compared_with
                 ));
             }
             None => {
                 return Err(format!(
-                    "the record does not name the library it is judged against (`judged_against`, the `{RUNTIME_LIBRARY_LEVEL}` record `{}`), so it reads as a comparison with our own build (D2767)",
+                    "the record does not name the library it is judged against (`judged_against`, the `{RUNTIME_LIBRARY_LEVEL}` record `{}`), so it reads as a comparison with our own build",
                     measured.compared_with
                 ));
             }
@@ -1683,10 +1692,10 @@ fn judged_record(
     against_library(r, avx2).map(Some)
 }
 
-/// Judges every simulated record of `results` by `benches/limits.json` (the release gate of
-/// M13.1 §3). With `partial` (a selection of entries) a listed entry without a record is not a
+/// Judges every simulated record of `results` by `benches/limits.json` (the release gate).
+/// With `partial` (a selection of entries) a listed entry without a record is not a
 /// finding. `committed` gives the `avx2` records with the library's cycles for the records of
-/// `avx2-runtime` when `results` lacks them (D2764).
+/// `avx2-runtime` when `results` lacks them.
 #[must_use]
 #[allow(
     clippy::large_stack_frames,
@@ -1704,8 +1713,8 @@ pub fn judge_release(
     let path = PathBuf::from("benches/limits.json");
     for (level, rows) in results {
         // The levels with the vectorizers off are information; on the proxy the scalar entries
-        // are `info` (D3881) with their accuracy judged (D3886), only the code that runs at every
-        // level is judged in cycles (D3882).
+        // are `info` (R009) with their accuracy judged (R026), only the code that runs at every
+        // level is judged in cycles (R009).
         if crate::bench::information_level(level) {
             continue;
         }
@@ -1719,11 +1728,11 @@ pub fn judge_release(
                 Err(t) => (Verdict::Fail(t), None),
             };
             if verdict != Verdict::Info && limit.is_some_and(|l| l.status == Status::Info) {
-                // Only the accuracy is judged (D3886): the goal is a figure of the cycles.
+                // Only the accuracy is judged (R026): the goal is a figure of the cycles.
                 out.accuracy_only += 1;
             } else if verdict != Verdict::Info {
                 out.judged += 1;
-                // The goal is a figure against a library only (D2767).
+                // The goal is a figure against a library only.
                 if judged.is_some_and(|j| {
                     own_comparison(&j).is_none()
                         && j.reference.ratio.max(j.counter.ratio) <= caps.goal
@@ -1739,7 +1748,7 @@ pub fn judge_release(
                 Verdict::Fail(t) => out.findings.push(Finding {
                     path: r.file.clone(),
                     line: 0,
-                    message: format!("`{entry}` at `{level}`: {t} (M13.1 §3, D14, D34)"),
+                    message: format!("`{entry}` at `{level}`: {t} (R025)"),
                 }),
             }
         }
@@ -1771,7 +1780,7 @@ pub fn judge_release(
                     "`{entry}` at `{level}` is `{}`{} but the cycle results have no simulation of it (its note says why)",
                     status_name(limit.status),
                     if limit.status == Status::Info {
-                        " with its accuracy judged (D3886)"
+                        " with its accuracy judged (R026)"
                     } else {
                         ""
                     }
@@ -1791,15 +1800,14 @@ pub fn judge_release(
 }
 
 /// The static check of the measurement plan against `benches/limits.json`, independent of any
-/// results (D2767): for every level of [`PLANS`] and every entry of [`KERNELS`] measured there,
+/// results: for every level of [`PLANS`] and every entry of [`KERNELS`] measured there,
 /// a `release` or `dev` entry whose judged comparison ([`judged_comparison`]: that of
 /// [`comparisons`], or for a SIMD entry compared with our scalar the foreign opponent of its
-/// `_scalar` entry, check B, D3720) is our own code (our scalar, our build of another level, our
-/// kernel) is a finding. A level with a baseline
-/// (`avx2-runtime`) is judged against the library of the baseline level's record (D2764): there
-/// the baseline level's judged comparison must be a library and the entry must be judged at
-/// the baseline level as well (an entry that is `info` at `avx2` is `info` at `avx2-runtime`,
-/// D2765).
+/// `_scalar` entry, check B, R009) is our own code (our scalar, our build of another level, our
+/// kernel) is a finding. A level with a baseline (`avx2-runtime`) is judged against the
+/// library of the baseline level's record: there the baseline level's judged comparison must
+/// be a library and the entry must be judged at the baseline level as well (an entry that is
+/// `info` at `avx2` is `info` at `avx2-runtime`).
 #[must_use]
 #[allow(
     clippy::large_stack_frames,
@@ -1822,7 +1830,7 @@ pub fn check_comparisons(limits: &Limits) -> Vec<Finding> {
                     path: path.clone(),
                     line: 0,
                     message: format!(
-                        "`{}` at `{}` is `{status}` but {why}: a comparison of our code with our own code is information only and decides no status (D32, D2764, D2767); make the entry `info`",
+                        "`{}` at `{}` is `{status}` but {why}: a comparison of our code with our own code is information only and decides no status (R006); make the entry `info`",
                         spec.name, plan.level
                     ),
                 });
@@ -1853,7 +1861,7 @@ pub fn check_comparisons(limits: &Limits) -> Vec<Finding> {
                 ));
             } else if !matches!(base_status, Some(Status::Release | Status::Dev)) {
                 fail(format!(
-                    "it is judged against the comparison of `{base}`, where the entry is {} (D2765)",
+                    "it is judged against the comparison of `{base}`, where the entry is {}",
                     base_status.map_or("not listed", status_name)
                 ));
             }
@@ -1863,7 +1871,7 @@ pub fn check_comparisons(limits: &Limits) -> Vec<Finding> {
 }
 
 /// The static check of the SIMD levels (G7 of the maintainer's measurement order of 2026-11-24,
-/// D2782, amended by D3690): for every level of [`PLANS`] and every entry of [`KERNELS`] measured
+/// amended by R007): for every level of [`PLANS`] and every entry of [`KERNELS`] measured
 /// there, a `release` or `dev` entry whose judged comparison is built for a lower SIMD level than
 /// the code the entry measures ([`reference_level`] below [`measured_level`]: FFTW's SSE2 build at
 /// `avx2`, portable C at `simd128`, a scalar library against our SIMD path) is an unequal
@@ -1871,7 +1879,7 @@ pub fn check_comparisons(limits: &Limits) -> Vec<Finding> {
 /// so in its `unequal` text; without one it is a finding. An `unequal` text on an entry whose
 /// judged comparison is built for its level is a finding too, except for VOLK, whose protokernel
 /// of the level the records name ([`check_volk_protokernels`] decides there). A level with a
-/// baseline (`avx2-runtime`) is judged against the comparison of the baseline level (D2764).
+/// baseline (`avx2-runtime`) is judged against the comparison of the baseline level.
 #[must_use]
 pub fn check_reference_levels(limits: &Limits) -> Vec<Finding> {
     check_reference_levels_with(limits, reference_level)
@@ -1904,7 +1912,7 @@ fn check_reference_levels_with(
                 continue;
             }
             // The opponent of the `_scalar` entry judges a SIMD entry compared with our scalar
-            // (check B, D3720); its build is that entry's.
+            // (check B, R009); its build is that entry's.
             let (gate, opponent) = judged_comparison(judged_plan, spec);
             let Some(built) = level_of(gate, judged_plan, &opponent) else {
                 continue;
@@ -1914,7 +1922,7 @@ fn check_reference_levels_with(
             let volk = matches!(gate, Reference::Volk | Reference::VolkNoFma);
             let message = match (lower, limit.unequal.is_some()) {
                 (true, false) => format!(
-                    "`{}` at `{}` is `{}` but its judged comparison (`{}`) is built for `{}`, below the `{}` code the entry measures: not like with like (G7, D2782); where no SIMD opponent exists at the level, mark the entry `unequal` with the reason (D3690), otherwise judge it against the SIMD opponent or make it `info`",
+                    "`{}` at `{}` is `{}` but its judged comparison (`{}`) is built for `{}`, below the `{}` code the entry measures: not like with like (G7); where no SIMD opponent exists at the level, mark the entry `unequal` with the reason (R007), otherwise judge it against the SIMD opponent or make it `info`",
                     spec.name,
                     plan.level,
                     status_name(limit.status),
@@ -1923,7 +1931,7 @@ fn check_reference_levels_with(
                     measured.name()
                 ),
                 (false, true) if !volk => format!(
-                    "`{}` at `{}` is marked `unequal`, but its judged comparison (`{}`) is built for `{}`, the level of the `{}` code the entry measures: like with like has no `unequal` mark (D3690)",
+                    "`{}` at `{}` is marked `unequal`, but its judged comparison (`{}`) is built for `{}`, the level of the `{}` code the entry measures: like with like has no `unequal` mark (R007)",
                     spec.name,
                     plan.level,
                     gate.implementation(),
@@ -1942,15 +1950,15 @@ fn check_reference_levels_with(
     out
 }
 
-/// The VOLK protokernels of the records (D2785, the refinement of G7 per kernel, amended by
-/// D3690): a `release` or `dev` record whose judged comparison is VOLK's dispatch must name the
+/// The VOLK protokernels of the records (the refinement of G7 per kernel, amended by
+/// R007): a `release` or `dev` record whose judged comparison is VOLK's dispatch must name the
 /// VOLK functions it calls (`compared_with`). A function that runs a `generic` protokernel in
 /// VOLK's machine of the level ([`volk_protokernel`]: portable C) or a protokernel of a lower SIMD
 /// level than the code the entry measures ([`volk_protokernel_level`] below [`measured_level`]:
-/// an AVX protokernel at `avx512`, D2900) makes the comparison unequal: the entry must carry its
-/// `unequal` text (D3690; the entries of [`crate::bench::VOLK_BELOW_LEVEL_JUDGED`], D3014, too), and an entry
+/// an AVX protokernel at `avx512`) makes the comparison unequal: the entry must carry its
+/// `unequal` text (R007; the entries of [`crate::bench::VOLK_BELOW_LEVEL_JUDGED`], too), and an entry
 /// whose functions all run a protokernel of its level, judged against a VOLK build of the level
-/// ([`reference_level`]), must not. At `avx2-runtime` the `avx2` record is judged (D2764).
+/// ([`reference_level`]), must not. At `avx2-runtime` the `avx2` record is judged.
 #[must_use]
 #[allow(
     clippy::large_stack_frames,
@@ -2001,11 +2009,11 @@ pub fn check_volk_protokernels(results: &Results, limits: &Limits) -> Vec<Findin
                     ),
                 });
             };
-            let unmarked = "no like-with-like SIMD reference of the level (D2785, D2900); where no SIMD opponent exists at the level, mark the entry `unequal` with the reason (D3690), otherwise judge it against another library or make it `info`";
+            let unmarked = "no like-with-like SIMD reference of the level; where no SIMD opponent exists at the level, mark the entry `unequal` with the reason (R007), otherwise judge it against another library or make it `info`";
             let functions = volk_functions_of(compared_with);
             if functions.is_empty() {
                 fail(format!(
-                    "its comparison names no VOLK function (`{compared_with}`): the records must name what VOLK runs (D2785)"
+                    "its comparison names no VOLK function (`{compared_with}`): the records must name what VOLK runs"
                 ));
                 continue;
             }
@@ -2026,7 +2034,7 @@ pub fn check_volk_protokernels(results: &Results, limits: &Limits) -> Vec<Findin
                         lower = true;
                         if !unequal {
                             fail(format!(
-                                "`{f}` runs its `{p}` protokernel in VOLK's machine of `{}`, {} code below the `{}` code the entry measures (D2900): {unmarked}",
+                                "`{f}` runs its `{p}` protokernel in VOLK's machine of `{}`, {} code below the `{}` code the entry measures: {unmarked}",
                                 judged_plan.level,
                                 volk_protokernel_level(p).name(),
                                 measured.name()
@@ -2035,7 +2043,7 @@ pub fn check_volk_protokernels(results: &Results, limits: &Limits) -> Vec<Findin
                     }
                     Some(_) => {}
                     None => fail(format!(
-                        "the `volk_config` of `{}` does not name `{f}` (D2785)",
+                        "the `volk_config` of `{}` does not name `{f}`",
                         judged_plan.level
                     )),
                 }
@@ -2045,7 +2053,7 @@ pub fn check_volk_protokernels(results: &Results, limits: &Limits) -> Vec<Findin
                 .is_some_and(|b| b.rank() < measured.rank());
             if unequal && !lower && !built_lower {
                 fail(format!(
-                    "it is marked `unequal` while every VOLK function of `{compared_with}` runs a protokernel of the `{}` code the entry measures: like with like has no `unequal` mark (D3690)",
+                    "it is marked `unequal` while every VOLK function of `{compared_with}` runs a protokernel of the `{}` code the entry measures: like with like has no `unequal` mark (R007)",
                     measured.name()
                 ));
             }
@@ -2054,7 +2062,7 @@ pub fn check_volk_protokernels(results: &Results, limits: &Limits) -> Vec<Findin
     out
 }
 
-/// The comparison kinds of the records of `results` against the measurement plan (D2767): every
+/// The comparison kinds of the records of `results` against the measurement plan: every
 /// record of a level of [`PLANS`] must carry the `comparison_kind` of its judged comparison
 /// ([`comparisons`]), and a record of a level with a baseline the `judged_against` kind of the
 /// baseline level's comparison, so that no record claims a library where the plan compares with
@@ -2081,7 +2089,7 @@ pub fn check_record_kinds(results: &Results) -> Vec<Finding> {
                 out.push(Finding {
                     path: r.file.clone(),
                     line: 0,
-                    message: format!("`{entry}` at `{level}`: {message} (D2767)"),
+                    message: format!("`{entry}` at `{level}`: {message}"),
                 });
             };
             let Some(spec) = KERNELS.iter().find(|s| s.name == entry) else {
@@ -2124,7 +2132,7 @@ pub fn check_record_kinds(results: &Results) -> Vec<Finding> {
     out
 }
 
-/// The entries of `limits` marked `unequal` (D3690).
+/// The entries of `limits` marked `unequal` (R007).
 fn unequal_count(limits: &Limits) -> usize {
     limits
         .iter()
@@ -2140,7 +2148,7 @@ pub struct Options {
     /// `--partial`: the results hold a selection of entries.
     pub partial: bool,
     /// `--main REV`: the revision whose committed records are the base of the report of
-    /// `avx2-runtime` (R015, D3652; default [`crate::runtime_report::MAIN`]).
+    /// `avx2-runtime` (R015; default [`crate::runtime_report::MAIN`]).
     pub main: Option<String>,
 }
 
@@ -2177,14 +2185,10 @@ impl Options {
     }
 }
 
-/// The findings of the list `NOT_ACCELERATED` (D3624): the records of its entries
+/// The findings of the list `NOT_ACCELERATED` (R013): the records of its entries
 /// ([`check_not_accelerated`]), the lists themselves ([`check_not_accelerated_lists`]), and the
-/// block entries left out of D321 ([`check_block_comparisons`], D3627).
-fn not_accelerated_findings(
-    results: &Results,
-    decisions_log: &str,
-    open_items: &str,
-) -> Vec<Finding> {
+/// block entries left out of R013 ([`check_block_comparisons`], R013).
+fn not_accelerated_findings(results: &Results, open_items: &str) -> Vec<Finding> {
     let mut out = check_not_accelerated(results, crate::not_accelerated::listed);
     out.extend(check_block_comparisons(
         results,
@@ -2193,17 +2197,16 @@ fn not_accelerated_findings(
     out.extend(check_not_accelerated_lists(
         crate::not_accelerated::NOT_ACCELERATED,
         crate::not_accelerated::SIMD_OWED,
-        decisions_log,
         open_items,
     ));
     out
 }
 
-/// Prints the outcome of D321 (`scalars`, on the results in `dir`) and the number of findings
+/// Prints the outcome of R013 (`scalars`, on the results in `dir`) and the number of findings
 /// of the list `NOT_ACCELERATED`.
 fn print_scalars(dir: &Path, scalars: &Outcome, list_findings: usize) {
     println!(
-        "check cycles ({}): {} SIMD entries and levels against their scalar (`<k>_scalar`, or the comparison `sdrk scalar` of an entry without one, D3627), {} waived, {} of kernels without a SIMD path at any level (`NOT_ACCELERATED`, D3624) (D321); the list against the records and the benchmark table: {} findings",
+        "check cycles ({}): {} SIMD entries and levels against their scalar (`<k>_scalar`, or the comparison `sdrk scalar` of an entry without one, R013), {} waived, {} of kernels without a SIMD path at any level (`NOT_ACCELERATED`, R013) (R013); the list against the records and the benchmark table: {} findings",
         dir.display(),
         scalars.judged,
         scalars.waived.len(),
@@ -2258,28 +2261,27 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
         crate::bench::is_block_entry,
         o.partial,
     )?;
-    let list_findings =
-        not_accelerated_findings(&results, &read("docs/decisions-log.md")?, &open_items);
+    let list_findings = not_accelerated_findings(&results, &open_items);
     let limits = Limits::parse(&limits_json)?;
-    // No status decided by our own code, from the plan alone and from the records (D2767).
+    // No status decided by our own code, from the plan alone and from the records.
     let plan_findings = check_comparisons(&limits);
     let kind_findings = check_record_kinds(&results);
     let mut level_findings = check_reference_levels(&limits);
     level_findings.extend(check_volk_protokernels(&results, &limits));
     let scalar_findings = check_scalar_information(&limits);
     println!(
-        "check cycles: every scalar entry at a SIMD level and on the microcontroller proxy `scalar-a72` is information, only the code that runs at every level is judged there ({SCALAR_INFORMATION_DECISION}, {PROXY_INFORMATION_DECISION}, D3882): {} findings",
+        "check cycles: every scalar entry at a SIMD level and on the microcontroller proxy `scalar-a72` is information, only the code that runs at every level is judged there ({SCALAR_INFORMATION_RULE}): {} findings",
         scalar_findings.len()
     );
     println!(
-        "check cycles: the judged comparison of every release and dev entry is a foreign library: {} findings; the comparison kinds of the records follow the plan: {} findings (D2767); a release or dev entry is judged against a build of a lower SIMD level or a generic VOLK protokernel exactly where it is marked `unequal` ({} entries): {} findings (G7, D2782, D2785, D3690)",
+        "check cycles: the judged comparison of every release and dev entry is a foreign library: {} findings; the comparison kinds of the records follow the plan: {} findings; a release or dev entry is judged against a build of a lower SIMD level or a generic VOLK protokernel exactly where it is marked `unequal` ({} entries): {} findings (G7, R007)",
         plan_findings.len(),
         kind_findings.len(),
         unequal_count(&limits),
         level_findings.len()
     );
     // Other results (a measurement of a selection of levels) take the library's cycles of
-    // `avx2-runtime` from the committed `avx2` records where they lack them (D2764).
+    // `avx2-runtime` from the committed `avx2` records where they lack them.
     let committed = match &o.results {
         Some(_) => Some(load(&crate::cycle_results::dir(root))?),
         None => None,
@@ -2293,7 +2295,7 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
     );
     print_scalars(&dir, &scalars, list_findings.len());
     println!(
-        "check cycles: {} entries and levels against their comparison: {} at the goal of {:.2}x, and {} `info` entries and levels with their accuracy judged ({PROXY_ACCURACY_DECISION}); of all, {} waived, {} accuracy and contract trades, {} with remarks, {} failed (D14 in cycles, the accuracy of D34)",
+        "check cycles: {} entries and levels against their comparison: {} at the goal of {:.2}x, and {} `info` entries and levels with their accuracy judged ({PROXY_ACCURACY_RULE}); of all, {} waived, {} accuracy and contract trades, {} with remarks, {} failed (in cycles, the accuracy of R025)",
         gate.judged,
         gate.goal,
         limits.caps.goal,
@@ -2312,13 +2314,13 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
     for w in &gate.warnings {
         println!("  warn: {w}");
     }
-    // The report of O2 group 5 (D2978, issue #203): never a finding. It leaves out the levels
+    // The report group 5 (issue #203): never a finding. It leaves out the levels
     // with the vectorizers off, whose comparison is our own build by design.
     let kernel = |e: &str| crate::bench::is_kernel_entry(e);
     let mut reported = results.clone();
     reported.retain(|level, _| !crate::bench::information_level(level));
     crate::gap_report::report(root, &results, &reported, &kernel)?;
-    // The report of R015 (D3652): `avx2-runtime` against the committed records of main;
+    // The report of R015 (R015): `avx2-runtime` against the committed records of main;
     // never a finding.
     crate::runtime_report::report(
         root,
@@ -2341,7 +2343,7 @@ mod tests {
     use super::*;
     use crate::bench::VOLK_BELOW_LEVEL_JUDGED;
 
-    const OPEN: &str = "| M30 | I30-9: a gap | why | what |\n";
+    const OPEN: &str = "| | I30-9: a gap | why | what |\n";
     /// No kernel is in `NOT_ACCELERATED`.
     const NONE: fn(&str) -> bool = |_| false;
 
@@ -2393,7 +2395,7 @@ mod tests {
         r
     }
 
-    /// The status `info` with its `info_reason` (D3670), in place of a quoted status.
+    /// The status `info` with its `info_reason`, in place of a quoted status.
     const INFO: &str = r#""info", "info_reason": "x""#;
 
     fn limits_with(entry: &str) -> String {
@@ -2417,8 +2419,8 @@ mod tests {
 
     #[test]
     fn a_scalar_entry_is_information_at_the_simd_levels_and_on_the_proxy() {
-        // D3409: the scalar entries at the levels with SIMD code; D3881: on the proxy too, except
-        // the code that runs at every level (D3882).
+        // R009: the scalar entries at the levels with SIMD code; R009: on the proxy too, except
+        // the code that runs at every level (R009).
         for (entry, level, info) in [
             ("mag_q15_scalar", "simd128", true),
             ("add_scalar", "sse2", true),
@@ -2450,7 +2452,7 @@ mod tests {
 
     #[test]
     fn the_accuracy_of_a_scalar_entry_on_the_proxy_stays_judged_its_speed_never() {
-        // D3886: on the proxy the speed of a scalar entry is reported (D3881), its accuracy
+        // R026: on the proxy the speed of a scalar entry is reported (R009), its accuracy
         // against its foreign opponent judged (R026).
         let level = "scalar-a72";
         let rec = |ratio: f64, snr: Option<(f64, f64)>| {
@@ -2572,22 +2574,22 @@ mod tests {
             .len(),
             1
         );
-        // Its accuracy is judged on the proxy, not at a SIMD level (D3886).
+        // Its accuracy is judged on the proxy, not at a SIMD level (R026).
         assert_eq!(
-            findings(r#""mag_scalar": {"neon": {"status": "info", "info_reason": "D3409", "accuracy": "judged", "accuracy_waiver": "x"}}"#).len(),
+            findings(r#""mag_scalar": {"neon": {"status": "info", "info_reason": "R009", "accuracy": "judged", "accuracy_waiver": "x"}}"#).len(),
             2
         );
         assert_eq!(
-            findings(r#""mag_scalar": {"neon": {"status": "info", "info_reason": "D3409", "accuracy": "reported"}}"#).len(),
+            findings(r#""mag_scalar": {"neon": {"status": "info", "info_reason": "R009", "accuracy": "reported"}}"#).len(),
             1
         );
-        // On the proxy as well (D3881): `release` and `dev` with its waiver are findings; an
+        // On the proxy as well (R009): `release` and `dev` with its waiver are findings; an
         // `info` entry against a foreign library states whether its accuracy is judged, one
-        // against our own code does not, and no other entry states it (D3886).
+        // against our own code does not, and no other entry states it (R026).
         for bad in [
             r#""mag_scalar": {"scalar-a72": {"status": "release"}}"#,
             r#""equalize_scalar": {"scalar-a72": {"status": "dev", "waiver": "open item I30-9"}}"#,
-            r#""mag_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881"}}"#,
+            r#""mag_scalar": {"scalar-a72": {"status": "info", "info_reason": "R009"}}"#,
             r#""noise_blank_scalar": {"scalar-a72": {"status": "info", "info_reason": "x", "accuracy": "judged"}}"#,
             r#""costas_scalar": {"scalar-a72": {"status": "info", "info_reason": "x", "accuracy": "judged"}}"#,
             r#""mag": {"avx2": {"status": "info", "info_reason": "x", "accuracy": "judged"}}"#,
@@ -2595,26 +2597,26 @@ mod tests {
             assert_eq!(findings(bad).len(), 1, "{bad}");
         }
         // An accuracy waiver or trade without a judged accuracy, or `accuracy` on a judged entry,
-        // does not parse (D3886).
+        // does not parse (R026).
         for bad in [
-            r#""fir_decimate_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881", "accuracy_waiver": "x"}}"#,
-            r#""fir_decimate_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881", "accuracy": "reported", "accuracy_waiver": "x"}}"#,
-            r#""fir_decimate_cq15_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881", "accuracy_trade": "x"}}"#,
+            r#""fir_decimate_scalar": {"scalar-a72": {"status": "info", "info_reason": "R009", "accuracy_waiver": "x"}}"#,
+            r#""fir_decimate_scalar": {"scalar-a72": {"status": "info", "info_reason": "R009", "accuracy": "reported", "accuracy_waiver": "x"}}"#,
+            r#""fir_decimate_cq15_scalar": {"scalar-a72": {"status": "info", "info_reason": "R009", "accuracy_trade": "x"}}"#,
             r#""crc32": {"scalar-a72": {"status": "release", "accuracy": "judged"}}"#,
             r#""mag_scalar": {"scalar-a72": {"status": "info", "info_reason": "x", "accuracy": "yes"}}"#,
         ] {
             assert!(Limits::parse(&limits_with(bad)).is_err(), "{bad}");
         }
         for ok in [
-            r#""mag_scalar": {"neon": {"status": "info", "info_reason": "D3409"}}"#,
-            r#""mag_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881", "accuracy": "judged"}}"#,
-            r#""fir_decimate_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881", "accuracy": "judged", "accuracy_waiver": "x"}}"#,
-            r#""fir_decimate_cq15_scalar": {"scalar-a72": {"status": "info", "info_reason": "D3881", "accuracy": "judged", "accuracy_trade": "x"}}"#,
+            r#""mag_scalar": {"neon": {"status": "info", "info_reason": "R009"}}"#,
+            r#""mag_scalar": {"scalar-a72": {"status": "info", "info_reason": "R009", "accuracy": "judged"}}"#,
+            r#""fir_decimate_scalar": {"scalar-a72": {"status": "info", "info_reason": "R009", "accuracy": "judged", "accuracy_waiver": "x"}}"#,
+            r#""fir_decimate_cq15_scalar": {"scalar-a72": {"status": "info", "info_reason": "R009", "accuracy": "judged", "accuracy_trade": "x"}}"#,
             r#""power_db_q15_scalar": {"scalar-a72": {"status": "info", "info_reason": "other work", "accuracy": "reported"}}"#,
             r#""noise_blank_scalar": {"scalar-a72": {"status": "info", "info_reason": "own"}}"#,
             r#""mag_q15": {"simd128": {"status": "release"}}"#,
             r#""crc32": {"avx2": {"status": "release"}}"#,
-            // The code that runs at every level is judged on the proxy (D3882).
+            // The code that runs at every level is judged on the proxy (R009).
             r#""crc32": {"scalar-a72": {"status": "release"}}"#,
             r#""costas_scalar": {"scalar-a72": {"status": "release"}}"#,
             r#""stereo_pll_scalar": {"scalar-a72": {"status": "dev", "waiver": "open item I30-9"}}"#,
@@ -2623,7 +2625,7 @@ mod tests {
             assert!(f.is_empty(), "{ok}: {f:?}");
         }
         // The code that runs at every level on the proxy and fixed point at `simd128` are judged
-        // by the release gate (D3882, D3411).
+        // by the release gate (R009, R018).
         let slow = |entry: &str, level: &str| results(&[(entry, 1.3, 1.0, 1.0, 1.0, "lib")], level);
         for (entry, level) in [
             ("costas_scalar", "scalar-a72"),
@@ -2638,7 +2640,7 @@ mod tests {
             );
             assert_eq!(g.findings.len(), 1, "{entry} at {level}: {:?}", g.findings);
         }
-        // A scalar entry at a SIMD level or on the proxy is not judged (D3409, D3881).
+        // A scalar entry at a SIMD level or on the proxy is not judged (R009).
         for level in ["avx2", "scalar-a72"] {
             let g = gate(
                 &slow("mag_scalar", level),
@@ -2665,7 +2667,7 @@ mod tests {
 
     #[test]
     fn d321_judges_a_fixed_point_pair_at_simd128() {
-        // D3411 (reverses D3352): the SIMD path slower than its scalar on both models.
+        // R018 (reverses): the SIMD path slower than its scalar on both models.
         let slow = |k: &str, level: &str| {
             results(
                 &[
@@ -2694,14 +2696,14 @@ mod tests {
             judge_scalars(&slow("mag_q15", "simd128"), waived, OPEN, NONE, NONE, false).unwrap();
         assert!(o.findings.is_empty(), "{:?}", o.findings);
         assert_eq!(o.waived.len(), 1);
-        // The proxy has no SIMD entries: D321 does not apply there.
+        // The proxy has no SIMD entries: R013 does not apply there.
         let o = judge_scalars(&slow("mag", "scalar-a72"), "{}", OPEN, NONE, NONE, false).unwrap();
         assert_eq!(o.judged, 0);
     }
 
     #[test]
     fn simd128_is_judged_in_cycles_like_every_level() {
-        // D3306: the records of `simd128` are judged with the gates of every level.
+        // the records of `simd128` are judged with the gates of every level.
         let doc = r#"{"levels": {"simd128": {"entries": {
             "k": {"compared_with": "kfr", "comparison_kind": "library", "snr_db": {"ours": 100.0, "comparison": 100.0},
                   "reference_model": {"cpu": "znver3", "ours": {"cycles_per_sample": 1.3}, "comparison": {"cycles_per_sample": 1.0}, "ratio": 1.3},
@@ -2797,7 +2799,7 @@ mod tests {
 
     #[test]
     fn d321_judges_the_run_time_level_against_the_scalar_of_the_run_time_build() {
-        // R014, D3650: faster than the scalar of the run-time build on both models passes.
+        // R014: faster than the scalar of the run-time build on both models passes.
         let o = judge_scalars(
             &runtime_pair((5.67, 5.62), (6.05, 5.80)),
             "{}",
@@ -2808,7 +2810,7 @@ mod tests {
         )
         .unwrap();
         assert_eq!((o.judged, o.findings.len()), (1, 0), "{:?}", o.findings);
-        // Slower on one model (IO9-1: `stereo_encode` at `avx2-runtime` +5.3 % on `alderlake`)
+        // Slower on one model (`stereo_encode` at `avx2-runtime` +5.3 % on `alderlake`)
         // fails, although the comparison of the record is our own `avx2` build.
         let slower = runtime_pair((5.67, 5.62), (6.05, 5.33));
         let o = judge_scalars(&slower, "{}", OPEN, NONE, NONE, false).unwrap();
@@ -2864,7 +2866,7 @@ mod tests {
 
     #[test]
     fn the_run_time_level_runs_the_scalar_where_it_ties_with_the_scalar_of_its_build() {
-        // D3651: at `avx2-runtime` the comparison is our fixed `avx2` build, so a level that runs
+        // R014: at `avx2-runtime` the comparison is our fixed `avx2` build, so a level that runs
         // the scalar shows as the cycles of `k_scalar` of the same build on both models.
         let ties = runtime_pair((7.30, 8.11), (7.30, 8.11));
         let o = judge_scalars(&ties, "{}", OPEN, NONE, NONE, false).unwrap();
@@ -2922,7 +2924,7 @@ mod tests {
 
     #[test]
     fn an_entry_without_a_scalar_entry_is_judged_against_its_own_scalar_comparison() {
-        // D3627: a kernel entry without `<k>_scalar` that compares with `sdrk scalar` is judged
+        // R013: a kernel entry without `<k>_scalar` that compares with `sdrk scalar` is judged
         // by the same signal against that comparison: at 1.00 / 1.00 it runs the scalar (or
         // ties with it, which cannot be told apart and brings nothing) ...
         let runs = results(&[("k", 0.26, 0.26, 0.20, 0.20, "sdrk scalar")], "avx2");
@@ -2997,8 +2999,8 @@ mod tests {
 
     #[test]
     fn a_block_entry_compares_with_itself_and_is_found_when_it_does_not() {
-        // D3627: the measurement binary runs the same block code for ours and for `sdrk
-        // scalar`, so a block entry is not judged by D321 ...
+        // R013: the measurement binary runs the same block code for ours and for `sdrk
+        // scalar`, so a block entry is not judged by R013 ...
         let same = results(&[("b", 0.26, 0.26, 0.20, 0.20, "sdrk scalar")], "sse2");
         let o = judge_scalars(&same, "{}", OPEN, NONE, B_BLOCK, false).unwrap();
         assert_eq!((o.judged, o.findings.len()), (0, 0), "{:?}", o.findings);
@@ -3034,8 +3036,8 @@ mod tests {
 
     #[test]
     fn a_level_that_runs_the_scalar_fails_unless_its_kernel_is_not_accelerated() {
-        // IDOC-2, D3624: the comparison `sdrk scalar` with both ratios 1.00 is a SIMD entry that
-        // runs the scalar code (R032); it passed until D3624.
+        // R013: the comparison `sdrk scalar` with both ratios 1.00 is a SIMD entry that runs the
+        // scalar code (R032).
         let fb = ("k_scalar", 0.97, 1.21, 1.02, 1.39, "CMSIS-DSP");
         let runs = results(&[("k", 0.98, 0.98, 1.03, 1.03, "sdrk scalar"), fb], "sse2");
         let o = judge_scalars(&runs, "{}", OPEN, NONE, NONE, false).unwrap();
@@ -3185,7 +3187,7 @@ mod tests {
             "{:?}",
             check_not_accelerated(&r, NONE)
         );
-        // Another comparison at a SIMD level is a finding as well (D3627): a kernel that gets a
+        // Another comparison at a SIMD level is a finding as well (R013): a kernel that gets a
         // SIMD path is usually measured against a library then, and the scalar shows only as
         // `sdrk scalar` at 1.00 / 1.00; even a library at 1.00 / 1.00 does not show the scalar.
         for lib in [
@@ -3230,28 +3232,48 @@ mod tests {
         );
     }
 
-    #[test]
-    fn the_lists_name_simd_entries_once_with_reasons_decisions_and_open_items() {
-        use crate::not_accelerated::{NotAccelerated, SimdOwed};
-        const LOG: &str = "| 2026-10-31 | M24 | D110 (the maintainer): x | y |\n| 2026-11-05 | M40 | D608: x | y |\n";
-        const ITEMS: &str = "| docs | IDOC-3: x | y | z |\n";
-        const COSTAS: &[&str] = &["costas_scalar"];
-        let na = |kernel, ty, entries, scalar_entries, reason, decision| NotAccelerated {
+    /// An entry of `NOT_ACCELERATED` for the tests of [`check_not_accelerated_lists`].
+    fn na(
+        kernel: &'static str,
+        sample_type: &'static str,
+        entries: &'static [&'static str],
+        scalar_entries: &'static [&'static str],
+        reason: &'static str,
+        decision: &'static str,
+    ) -> crate::not_accelerated::NotAccelerated {
+        crate::not_accelerated::NotAccelerated {
             kernel,
-            sample_type: ty,
+            sample_type,
             entries,
             scalar_entries,
             reason,
             decision,
-        };
-        let owed = |kernel, ty, entries, open_item| SimdOwed {
+        }
+    }
+
+    /// An entry of `SIMD_OWED` for the tests of [`check_not_accelerated_lists`].
+    fn owed(
+        kernel: &'static str,
+        sample_type: &'static str,
+        entries: &'static [&'static str],
+        open_item: &'static str,
+    ) -> crate::not_accelerated::SimdOwed {
+        crate::not_accelerated::SimdOwed {
             kernel,
-            sample_type: ty,
+            sample_type,
             entries,
             open_item,
-        };
+        }
+    }
+
+    /// The open items of the tests of [`check_not_accelerated_lists`].
+    const NA_ITEMS: &str = "| docs | IDOC-3: x | y | z |\n";
+
+    #[test]
+    fn the_lists_name_simd_entries_once_with_reasons_decisions_and_open_items() {
+        use crate::not_accelerated::{NotAccelerated, SimdOwed};
         let check =
-            |n: &[NotAccelerated], o: &[SimdOwed]| check_not_accelerated_lists(n, o, LOG, ITEMS);
+            |n: &[NotAccelerated], o: &[SimdOwed]| check_not_accelerated_lists(n, o, NA_ITEMS);
         let good = [
             na(
                 "costas",
@@ -3259,7 +3281,7 @@ mod tests {
                 &["costas", "costas_qam16"],
                 &["costas_scalar", "costas_qam16_scalar"],
                 "a recursion",
-                "D608",
+                "K-costas-4",
             ),
             na(
                 "stereo_pll",
@@ -3267,7 +3289,7 @@ mod tests {
                 &[],
                 &["stereo_pll_scalar"],
                 "a recursion",
-                "D110",
+                "R013",
             ),
         ];
         let good_owed = [owed("rds_shape", "f32", &["rds_shape"], "IDOC-3")];
@@ -3276,54 +3298,6 @@ mod tests {
             "{:?}",
             check(&good, &good_owed)
         );
-        for (bad, what) in [
-            (
-                na("costas", "C32", &["costas"], COSTAS, "", "D608"),
-                "no reason",
-            ),
-            (
-                na("costas", "C32", &["costas"], COSTAS, "r", "D609"),
-                "`D609`",
-            ),
-            (
-                na("costas", "C32", &["costas"], COSTAS, "r", "608"),
-                "`608`",
-            ),
-            (
-                na("costas", "c32", &["costas"], COSTAS, "r", "D608"),
-                "unknown sample type",
-            ),
-            (
-                na("costas", "C32", &["costas_scalar"], COSTAS, "r", "D608"),
-                "not a SIMD entry",
-            ),
-            (
-                na("costas", "C32", &["no_such_entry"], &[], "r", "D608"),
-                "not a SIMD entry",
-            ),
-            (
-                na("costas", "C32", &["costas", "costas"], COSTAS, "r", "D608"),
-                "listed twice",
-            ),
-            // D3882: the scalar entries are scalar entries of the table, and a listed SIMD entry
-            // with a scalar entry names it.
-            (
-                na("costas", "C32", &[], &["costas"], "r", "D608"),
-                "not a scalar entry",
-            ),
-            (
-                na("costas", "C32", &[], &["no_such_scalar"], "r", "D608"),
-                "not a scalar entry",
-            ),
-            (
-                na("costas", "C32", &["costas"], &[], "r", "D608"),
-                "but not its scalar entry `costas_scalar`",
-            ),
-        ] {
-            let f = check(&[bad], &[]);
-            assert_eq!(f.len(), 1, "{what}: {f:?}");
-            assert!(f[0].message.contains(what), "{what}: {f:?}");
-        }
         // A kernel in both lists, an entry in both, an open item that does not exist.
         let f = check(&good, &[owed("costas", "C32", &[], "IDOC-3")]);
         assert_eq!(f.len(), 1, "{f:?}");
@@ -3335,13 +3309,99 @@ mod tests {
     }
 
     #[test]
+    fn a_wrong_entry_of_the_lists_is_one_finding() {
+        // An old decision number, written as bytes: test data, no reference.
+        const OLD: &str = crate::refs::text(b"D608");
+        const COSTAS: &[&str] = &["costas_scalar"];
+        let check = |n: &[crate::not_accelerated::NotAccelerated]| {
+            check_not_accelerated_lists(n, &[], NA_ITEMS)
+        };
+        for (bad, what) in [
+            (
+                na("costas", "C32", &["costas"], COSTAS, "", "K-costas-4"),
+                "no reason",
+            ),
+            // A decision is one `R###` or one `K-…` of the kernel or its family; an old number,
+            // a decision of another kernel, a block decision or two references are findings.
+            (na("costas", "C32", &["costas"], COSTAS, "r", OLD), OLD),
+            (
+                na("costas", "C32", &["costas"], COSTAS, "r", "608"),
+                "`608`",
+            ),
+            (
+                na("costas", "C32", &["costas"], COSTAS, "r", "K-fft-4"),
+                "`K-fft-4`",
+            ),
+            (
+                na("costas", "C32", &["costas"], COSTAS, "r", "K-cost-4"),
+                "`K-cost-4`",
+            ),
+            (
+                na("costas", "C32", &["costas"], COSTAS, "r", "B-costas-1"),
+                "`B-costas-1`",
+            ),
+            (
+                na("costas", "C32", &["costas"], COSTAS, "r", "R013 K-costas-4"),
+                "`R013 K-costas-4`",
+            ),
+            (
+                na("costas", "c32", &["costas"], COSTAS, "r", "K-costas-4"),
+                "unknown sample type",
+            ),
+            (
+                na(
+                    "costas",
+                    "C32",
+                    &["costas_scalar"],
+                    COSTAS,
+                    "r",
+                    "K-costas-4",
+                ),
+                "not a SIMD entry",
+            ),
+            (
+                na("costas", "C32", &["no_such_entry"], &[], "r", "K-costas-4"),
+                "not a SIMD entry",
+            ),
+            (
+                na(
+                    "costas",
+                    "C32",
+                    &["costas", "costas"],
+                    COSTAS,
+                    "r",
+                    "K-costas-4",
+                ),
+                "listed twice",
+            ),
+            // R009: the scalar entries are scalar entries of the table, and a listed SIMD entry
+            // with a scalar entry names it.
+            (
+                na("costas", "C32", &[], &["costas"], "r", "K-costas-4"),
+                "not a scalar entry",
+            ),
+            (
+                na("costas", "C32", &[], &["no_such_scalar"], "r", "K-costas-4"),
+                "not a scalar entry",
+            ),
+            (
+                na("costas", "C32", &["costas"], &[], "r", "K-costas-4"),
+                "but not its scalar entry `costas_scalar`",
+            ),
+        ] {
+            let f = check(&[bad]);
+            assert_eq!(f.len(), 1, "{what}: {f:?}");
+            assert!(f[0].message.contains(what), "{what}: {f:?}");
+        }
+    }
+
+    #[test]
     fn the_committed_lists_pass_their_static_check() {
         let root = crate::repo_root();
         let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
         let f = check_not_accelerated_lists(
             crate::not_accelerated::NOT_ACCELERATED,
             crate::not_accelerated::SIMD_OWED,
-            &read("docs/decisions-log.md"),
             &read("docs/open-items.md"),
         );
         assert!(f.is_empty(), "{f:?}");
@@ -3413,7 +3473,7 @@ mod tests {
 
     #[test]
     fn dev_is_judged_with_the_dev_limit_and_reported_when_ready_for_release() {
-        // Above 1.10 a `dev` entry says why (D3021).
+        // Above 1.10 a `dev` entry says why (R017).
         let l = limits_with(
             r#""k": {"sse2": {"status": "dev", "slower_because": "more work: the NaN rule, open item I30-9"}}"#,
         );
@@ -3443,7 +3503,7 @@ mod tests {
 
     #[test]
     fn a_waiver_covers_an_exceedance_only_with_existing_open_items() {
-        // A `dev` entry above the dev limit, awaiting the maintainer's decision (D2779).
+        // A `dev` entry above the dev limit, awaiting the maintainer's decision (R022).
         let slow = results(&[("k", 1.6, 1.0, 1.0, 1.0, "volk")], "sse2");
         let w = |t: &str| {
             limits_with(&format!(
@@ -3614,7 +3674,7 @@ mod tests {
 
     #[test]
     fn check_b_judges_a_simd_entry_against_the_opponent_of_its_scalar_entry() {
-        // D3720: `k` compares with our scalar; the library of `k_scalar` at the level judges it,
+        // R009: `k` compares with our scalar; the library of `k_scalar` at the level judges it,
         // with the cycles and the SNR of the `_scalar` record.
         let lim = |status: &str| {
             limits_with(&format!(
@@ -3755,7 +3815,7 @@ mod tests {
     #[test]
     fn check_b_requires_the_unequal_mark_where_the_scalar_opponent_is_portable_c() {
         // `biquad_cq15` compares with our scalar; `biquad_cq15_scalar` with CMSIS-DSP's generic
-        // C, built as scalar code: judged, the SIMD entry is an unequal comparison (D3690, D3720).
+        // C, built as scalar code: judged, the SIMD entry is an unequal comparison (R007, R009).
         let plan = PLANS.iter().find(|p| p.level == "sse2").unwrap();
         let spec = KERNELS.iter().find(|s| s.name == "biquad_cq15").unwrap();
         assert_eq!(comparisons(plan, spec).0, Reference::Scalar);
@@ -3897,7 +3957,7 @@ mod tests {
             assert_eq!(g.findings.is_empty(), ok, "{ours}: {:?}", g.findings);
             if !ok {
                 assert!(g.findings[0].message.contains("below the comparison"));
-                assert!(g.findings[0].message.contains("D34"));
+                assert!(g.findings[0].message.contains("R025"));
             }
         }
         // `dev` is judged as well, `info` is not.
@@ -4008,7 +4068,7 @@ mod tests {
         // Only on a release entry, not with a waiver.
         let g = gate(&rec(1.3, Some((999.0, 82.6))), &l("dev", ""));
         assert!(g.findings[0].message.contains("only for a `release` entry"));
-        // On an `info` entry only with its accuracy judged (D3886, parse).
+        // On an `info` entry only with its accuracy judged (R026, parse).
         assert!(Limits::parse(&l("info", "")).is_err());
         let g = gate(
             &rec(1.3, Some((999.0, 82.6))),
@@ -4027,7 +4087,7 @@ mod tests {
 
     #[test]
     fn an_entry_above_the_release_limit_states_a_reason_or_a_waiver() {
-        // D3021: a `dev` entry within its limit but above 1.10 on a model needs a text.
+        // R017: a `dev` entry within its limit but above 1.10 on a model needs a text.
         let l =
             |extra: &str| limits_with(&format!(r#""k": {{"sse2": {{"status": "dev"{extra}}}}}"#));
         let rec = |reference: f64, counter: f64| {
@@ -4186,7 +4246,7 @@ mod tests {
             assert_eq!(g.findings.len(), 1, "{extra}");
             assert!(g.findings[0].message.contains("not several"));
         }
-        // Against our own code there is no trade: the status itself fails (D32).
+        // Against our own code there is no trade: the status itself fails (R006).
         let own = gate(&rec(1.15, 1.0, "sdrk scalar"), &l("release", FULL, ""));
         assert_eq!((own.findings.len(), own.traded.len()), (1, 0));
         // The accuracy is judged on its own: a trade does not cover an SNR below the library.
@@ -4273,7 +4333,7 @@ mod tests {
                 .message
                 .contains("measure it again")
         );
-        // `info` at avx2 (whatever the comparison) makes a judged avx2-runtime entry fail (D2765).
+        // `info` at avx2 (whatever the comparison) makes a judged avx2-runtime entry fail.
         for avx2 in ["info", "missing"] {
             let text = if avx2 == "missing" {
                 limits_with(r#""k": {"avx2-runtime": {"status": "release"}}"#)
@@ -4324,7 +4384,7 @@ mod tests {
         );
     }
 
-    /// The entry of the table at `level`, with its judged comparison (check B included, D3720).
+    /// The entry of the table at `level`, with its judged comparison (check B included, R009).
     fn plan_entry(
         level: &str,
         pick: impl Fn(&crate::bench::KernelSpec, crate::bench::Reference) -> bool,
@@ -4405,7 +4465,7 @@ mod tests {
     }
 
     /// `limits.json` text with `status` for each `(entry, level)`.
-    /// An entry of `status`; an `info` entry with its `info_reason` (D3670).
+    /// An entry of `status`; an `info` entry with its `info_reason`.
     fn entry_of(status: &str) -> Value {
         match status.strip_suffix(UNEQUAL) {
             _ if status == "info" => serde_json::json!({ "status": status, "info_reason": "x" }),
@@ -4414,7 +4474,7 @@ mod tests {
         }
     }
 
-    /// The suffix of a status in [`limits_text`] that marks the entry `unequal` (D3690).
+    /// The suffix of a status in [`limits_text`] that marks the entry `unequal` (R007).
     const UNEQUAL: &str = "+unequal";
 
     fn limits_text(entries: &[(&str, &str, &str)]) -> String {
@@ -4482,7 +4542,7 @@ mod tests {
             check_reference_levels(&Limits::parse(&info).unwrap()),
             Vec::new()
         );
-        // The FFTW build before D2780 (`--enable-sse2` only, for every x86-64 level): the
+        // The FFTW build before (`--enable-sse2` only, for every x86-64 level): the
         // committed statuses of the entries judged against FFTW above `sse2` fail.
         let sse2_fftw = |r: Reference, p: &LevelPlan, s: &KernelSpec| {
             let level = reference_level(r, p, s)?;
@@ -4529,7 +4589,7 @@ mod tests {
 
     #[test]
     fn the_static_check_requires_the_unequal_mark_exactly_below_the_level() {
-        // Judged and marked `unequal` (no SIMD opponent at the level, D3690) they pass, and the
+        // Judged and marked `unequal` (no SIMD opponent at the level, R007) they pass, and the
         // mark on a like-with-like comparison is a finding; VOLK's protokernels decide for VOLK.
         let marked = limits_text(&[
             ("fft_cq15_1024", "avx2", "release+unequal"),
@@ -4632,7 +4692,7 @@ mod tests {
         let info =
             Limits::parse(&text.replace("\"release\"", INFO).replace("\"dev\"", INFO)).unwrap();
         assert_eq!(check_volk_protokernels(&r, &info), Vec::new());
-        // Marked `unequal` (no SIMD opponent at the level, D3690) the generic protokernel of
+        // Marked `unequal` (no SIMD opponent at the level, R007) the generic protokernel of
         // `rotate` at `sse2` is judged; the mark does not excuse a record without a VOLK
         // function, and on `rotate` at `avx2`, which runs `a_avx`, it is a finding.
         let marked = Limits::parse(&limits_text(&[
@@ -4662,10 +4722,10 @@ mod tests {
 
     #[test]
     fn the_cu8_outputs_judged_against_volks_avx2_protokernel_at_avx512_are_marked_unequal() {
-        // The stated exception of D3014 (IO2-20): `convert_out_cu8` and `convert_out_real_ru8`
+        // The stated exception: `convert_out_cu8` and `convert_out_real_ru8`
         // at `avx512` against `volk_32f_s32f_x2_convert_8u`, whose protokernel there is
         // `a_avx2_fma`. Like every comparison below the level they carry the mark `unequal`
-        // (D3690); the same protokernel without the mark is a finding for every entry.
+        // (R007); the same protokernel without the mark is a finding for every entry.
         let text = limits_text(&[
             ("convert_out_cu8", "avx512", "release+unequal"),
             ("convert_out_real_ru8", "avx512", "release+unequal"),
@@ -4732,7 +4792,7 @@ mod tests {
 
     #[test]
     fn a_volk_comparison_below_the_measured_level_is_found() {
-        // At `avx512` VOLK's dispatch of `volk_32fc_x2_multiply_32fc` is `a_avx2_fma` (D2900):
+        // At `avx512` VOLK's dispatch of `volk_32fc_x2_multiply_32fc` is `a_avx2_fma`:
         // a release record judged against it is a lower reference level; `rotator2` runs
         // `a_avx512f` and passes; at `sse4.2` the SSE protokernels are like with like.
         let text = limits_text(&[
@@ -4847,7 +4907,7 @@ mod tests {
         for word in ["squelch", "crc", "bit_scramble", "bit_descramble"] {
             assert!(
                 !text.contains(word),
-                "the SIMD backend has `{word}`: review SCALAR_ENTRIES (D2782)"
+                "the SIMD backend has `{word}`: review SCALAR_ENTRIES"
             );
         }
         for entry in crate::bench::SCALAR_ENTRIES {

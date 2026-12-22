@@ -7,7 +7,7 @@
 //! times; the instructions of `k = 16` minus those of `k = 0`, divided by the samples of the 16
 //! calls, are the instructions per sample.
 //!
-//! The four biquad kernels (M22) are also counted with CMSIS-DSP 1.18.0 built for the M4F (the
+//! The four biquad kernels are also counted with CMSIS-DSP 1.18.0 built for the M4F (the
 //! DSP extension and the FPU; `benches/refs/build.sh cortex-m4`), on the input and with the
 //! samples per call of the host counts, and both sides get the SNR against the f64 model (the
 //! workload prints the energies, see [`snr_db`]).
@@ -33,7 +33,7 @@ pub const SAMPLES_PER_CALL: u64 = 1024;
 
 /// The CPU the workload is compiled for (`-C target-cpu`, set in
 /// `targets/qemu-cortex-m4/.cargo/config.toml`): the CPU of the QEMU machine and the
-/// `-mcpu` of the CMSIS-DSP reference, so that both sides are tuned for the same core (D30).
+/// `-mcpu` of the CMSIS-DSP reference, so that both sides are tuned for the same core.
 pub const TARGET_CPU: &str = "cortex-m4";
 
 /// Samples per call of the biquad kernels: those of the host counts (`benches/kernels`).

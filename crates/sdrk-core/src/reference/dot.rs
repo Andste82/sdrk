@@ -63,7 +63,7 @@ impl DotReal<Q15> for Reference {
 }
 
 /// `dot_complex` follows the f32 order of its contract step by step: the class is bit-exact,
-/// like the float32 models of the feedback kernels (D800). The f64 sum is the accuracy check of
+/// like the float32 models of the feedback kernels. The f64 sum is the accuracy check of
 /// the tests, not the reference.
 impl DotComplex<C32> for Reference {
     #[allow(clippy::many_single_char_names)]

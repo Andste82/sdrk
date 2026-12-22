@@ -1602,10 +1602,10 @@ impl<'a> Stage2<'a> {
     }
 
     /// An encoder of kind `Source` (packets at port `a`) takes its output rate from the
-    /// `rate_hz` of a packet input and starts that input's clock domain (D526). A packet stream
-    /// of a decoder has a nominal rate for buffer sizing only (D513) and the clock of the
+    /// `rate_hz` of a packet input and starts that input's clock domain. A packet stream
+    /// of a decoder has a nominal rate for buffer sizing only and the clock of the
     /// decoder's input, so it cannot feed such an encoder: `type_mismatch` at the edge. A node
-    /// with a packet output (`sensor_decode`, `sensor_encode`, M46) only passes the packets on
+    /// with a packet output (`sensor_decode`, `sensor_encode`) only passes the packets on
     /// and may read the packets of a decoder (`packet_out`). Port `b` of a clocked node is not
     /// checked here: it may read the packets of any node with a packet output (`sensor_encode`
     /// into `pulse_key`) as well as those of a pipeline input.

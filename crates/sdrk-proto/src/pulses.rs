@@ -1,4 +1,4 @@
-//! Pulse trains (M45.1): the packet payload of `band_pulse_detect`, one detected short-range
+//! Pulse trains: the packet payload of `band_pulse_detect`, one detected short-range
 //! transmission as its pulse and gap widths.
 //!
 //! # Payload

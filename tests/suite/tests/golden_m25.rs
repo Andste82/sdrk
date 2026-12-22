@@ -1,5 +1,5 @@
-//! Golden tests of the `preemph_limit` kernel (M25) through the facade `Sdrk`, `Scalar` and
-//! `Reference`, and of `preemphasis_coefs` against the design cases (the stereo cases of M36 are
+//! Golden tests of the `preemph_limit` kernel through the facade `Sdrk`, `Scalar` and
+//! `Reference`, and of `preemphasis_coefs` against the design cases (the stereo cases are
 //! run by `golden_m36`; their coefficients are checked here).
 //!
 //! Every kernel case is run in one piece and in chunks of random size (the plan seed is the case

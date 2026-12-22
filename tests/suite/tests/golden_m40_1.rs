@@ -1,7 +1,7 @@
-//! Golden tests of M40.1: the `symbol_demap` constellation `8psk` (`blocks/symbol_demap_8psk_c32`,
+//! Golden tests: the `symbol_demap` constellation `8psk` (`blocks/symbol_demap_8psk_c32`,
 //! the max-log soft bits at the 8 points and the 8 decision boundaries) through `SymbolDemapBlock`,
 //! bit for bit, in one call and one symbol per call. The order-8 Costas case
-//! `costas/8psk_lock_c32_8192` is run by `golden_m40.rs` with the cases of M40.
+//! `costas/8psk_lock_c32_8192` is run by `golden_m40.rs` with the cases.
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,

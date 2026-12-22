@@ -1,4 +1,4 @@
-//! Nodes with two inputs (M34): the edge field `port`, the validation of rates, clocks and
+//! Nodes with two inputs: the edge field `port`, the validation of rates, clocks and
 //! delays, the automatic alignment, the lockstep runner in push and pull mode, and the proof
 //! flow `fm_stereo_receiver_primitives`.
 #![allow(
@@ -36,7 +36,7 @@ use serde_json::{Value, json};
 
 use common::{build, flow};
 
-/// The one seed of M34 (the seed table of the milestones): noise, test signal and chunk plans.
+/// The one seed (the seed table of the milestones): noise, test signal and chunk plans.
 const SEED: u64 = 478;
 
 fn validate(doc: &Value) -> sdrk_pipeline::Report {
@@ -55,7 +55,7 @@ fn codes(report: &sdrk_pipeline::Report) -> Vec<(String, String)> {
 
 // ------------------------------------------------------------------ the proof flow
 
-/// The stereo signal of M24 at the 480 kHz baseband as `cs16` bytes (the station at 0 Hz).
+/// The stereo signal at the 480 kHz baseband as `cs16` bytes (the station at 0 Hz).
 fn stereo_cs16(samples: usize) -> Vec<u8> {
     const CHUNK: usize = 500;
     let down: Value = json!({
@@ -210,7 +210,7 @@ fn the_port_survives_a_round_trip_and_is_written_only_when_given() {
     // The configuration of a built pipeline writes the ports as they were given.
     let p = build(&text);
     assert_eq!(p.config(), spec);
-    // An explicit `a` is kept and means the same as no port (D381).
+    // An explicit `a` is kept and means the same as no port.
     let doc = json!({
         "sdrk": 1, "name": "t", "settings": { "max_chunk": 64 },
         "inputs": { "x": { "type": "f32", "rate_hz": 48000 } },

@@ -1,5 +1,5 @@
 //! The CRCs of `sdrk-proto`: catalogue check values, the Mode S residue and the golden cases
-//! of `tests/golden/generate.py` (M37 Tests 1).
+//! of `tests/golden/generate.py`.
 
 #![allow(
     clippy::unwrap_used,

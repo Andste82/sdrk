@@ -13,7 +13,7 @@ use crate::validate::{DiagCode, Report};
 /// a tunable `resample` node with a [`DriftController`].
 ///
 /// The application calls [`update`](Self::update) before every `push` to the input and before
-/// every read of the output (see `update` for why). See `docs/blocks.md` (section "Clock drift")
+/// every read of the output (see `update` for why). See `DriftController` of `sdrk-blocks`
 /// for the control law.
 ///
 /// ```
@@ -140,7 +140,7 @@ impl PipelineDrift {
     /// the output clock: when input and output blocks have about the same period (480 in at
     /// 48 kHz, 441 out at 44.1 kHz) the reading jumps by a whole output block each time the
     /// two clocks slip by one period, and the controller answers every jump with a spike of
-    /// several hundred ppm (D314).
+    /// several hundred ppm.
     ///
     /// # Errors
     /// The errors of [`Pipeline::available`] and [`Pipeline::set_param`].

@@ -1,4 +1,4 @@
-//! The name check of the block kinds (M24.1, `docs/blocks.md` section "Names").
+//! The name check of the block kinds (`docs/blocks.md` section "Names").
 //!
 //! It reads the source files as text:
 //! - the kinds of the descriptions (`kind: "<k>",` in `crates/sdrk-blocks/src/blocks/*.rs`);
@@ -22,11 +22,11 @@ use crate::scan::Finding;
 const EXCEPTIONS: &[(&str, &str)] = &[
     (
         "chain",
-        "a Rust-only construct in `chain.rs` (M27), not a pipeline kind and not in `all_descriptions()`",
+        "a Rust-only construct in `chain.rs`, not a pipeline kind and not in `all_descriptions()`",
     ),
     (
         "fork",
-        "a Rust-only construct in `fork.rs` (M31), not a pipeline kind and not in `all_descriptions()`",
+        "a Rust-only construct in `fork.rs`, not a pipeline kind and not in `all_descriptions()`",
     ),
 ];
 
@@ -382,7 +382,7 @@ mod tests {
 
     #[test]
     fn every_described_kind_needs_a_pipeline_kind() {
-        // The kinds with two inputs had an exception until M34 (D271); they have none now.
+        // The kinds with two inputs had an exception; they have none now.
         let described: BTreeSet<String> = ["add", "stereo_pll", "agc"]
             .iter()
             .map(|k| (*k).to_string())

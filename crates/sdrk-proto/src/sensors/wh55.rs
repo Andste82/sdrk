@@ -1,7 +1,7 @@
 //! Fine Offset / Ecowitt `WH55` water leak sensor (FSK, 60 us per bit).
 //!
 //! Source: protocol facts from the maintainer-provided fact document about the `rtl_433`
-//! decoders (written by a third party, nothing copied; decision D1153), checked against what
+//! decoders (written by a third party, nothing copied), checked against what
 //! `rtl_433` prints. The shared framing is in [`super::fineoffset`] (three bytes 0xAA, the sync
 //! word, then the message). The message has the family byte 0x55, the channel minus one in the
 //! high nibble of the next byte (the low nibble belongs to a 20 bit id that is not reported),

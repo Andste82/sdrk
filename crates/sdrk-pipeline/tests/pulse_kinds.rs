@@ -1,4 +1,4 @@
-//! The kinds `pulse_shape` and `pulse_match` (M44.1.1 §3.1, §3.2; seed 863): registration with
+//! The kinds `pulse_shape` and `pulse_match` (seed 863): registration with
 //! their kernels (`fir_interpolate`, `fir`), the cost of one tap per input sample, the rates and
 //! delays, the required parameters, the type checks (`c32` only), `rate_unsupported` for a
 //! symbol rate outside the rate rule of `pulse_match` and `out_of_range` for its ranges, and the

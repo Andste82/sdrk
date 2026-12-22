@@ -3,6 +3,13 @@
 //! `schemars` derives the static part (the model). The `nodes` part is generated from the
 //! block descriptions of the registry, so a new block or parameter shows up in the schema
 //! without any further code.
+//!
+//! `cargo xtask schema` writes the committed file [`SCHEMA_FILE`], `--check` compares it (CI and
+//! `tests/schema.rs`). Any change of a block description changes the schema. A compatible change
+//! (a new kind, a new optional parameter, a wider range, a new option, better text) regenerates
+//! the v1 file; a breaking change (a removed parameter, a narrowed range, a changed default, a
+//! removed option) must not change it: it needs a new schema file `sdrk-pipeline-v2.json` and a
+//! new format version next to the old one.
 
 use std::fmt::Write as _;
 

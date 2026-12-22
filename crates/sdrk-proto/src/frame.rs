@@ -325,7 +325,7 @@ pub fn encode_bytes(
     Ok(total)
 }
 
-/// The largest `bits_per_symbol` of a [`RotatingDecoder`] (1024-QAM, M44.2).
+/// The largest `bits_per_symbol` of a [`RotatingDecoder`] (1024-QAM).
 pub const MAX_BITS_PER_SYMBOL: u32 = 10;
 
 /// The first bit of the rotation in the flags of a packet that a [`RotatingDecoder`] returns: bits 16 and 17 (the protocol bits of [`PacketFlags`]) hold the
@@ -462,7 +462,7 @@ impl Decoder {
 
     /// The decoder with the polarity rule `both`: when set, the hunt also accepts the inverted
     /// sync word `!SYNC_WORD` (at most `max_sync_errors` differing bits, the normal word is
-    /// tried first) and inverts the bits of the frame that follows (M40, for coherent PSK
+    /// tried first) and inverts the bits of the frame that follows (for coherent PSK
     /// receivers whose phase may be off by 180 degrees). [`Decoder::new`] gives `false`.
     ///
     /// ```
@@ -671,7 +671,7 @@ impl Decoder {
 }
 
 /// The frame decoder for square constellations whose carrier phase is known only up to a
-/// multiple of 90 degrees (M44): [`Decoder`] with the sync word tested in the four rotations of
+/// multiple of 90 degrees: [`Decoder`] with the sync word tested in the four rotations of
 /// [`rotate_group`].
 ///
 /// The bits are grouped into symbols of `bits_per_symbol` bits (an even number from 2 to

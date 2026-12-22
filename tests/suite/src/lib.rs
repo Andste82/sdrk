@@ -7,11 +7,11 @@
 //! The modules are:
 //!
 //! - `storage` (feature `std`): `VecStorage`, the `Vec`-backed block storage for host tests,
-//! - `baseline` (feature `std`): digests of block outputs recorded before a refactoring, for its bit-identity tests (M44.1),
+//! - `baseline` (feature `std`): digests of block outputs recorded before a refactoring, for its bit-identity tests,
 //! - [`e2e`]: the streaming FM receive and transmit chains of the end-to-end tests,
-//! - [`e2e_nfm`]: the end-to-end narrowband FM receive with squelch (M19),
-//! - [`e2e_ssb`]: the end-to-end SSB receive with squelch and AGC (M21),
-//! - [`e2e_stereo`]: the end-to-end FM stereo receive with channel separation, switching and mono checks (M24),
+//! - [`e2e_nfm`]: the end-to-end narrowband FM receive with squelch,
+//! - [`e2e_ssb`]: the end-to-end SSB receive with squelch and AGC,
+//! - [`e2e_stereo`]: the end-to-end FM stereo receive with channel separation, switching and mono checks,
 //! - [`suite`]: the runner that executes registered cases on any target.
 #![no_std]
 #![forbid(unsafe_code)]

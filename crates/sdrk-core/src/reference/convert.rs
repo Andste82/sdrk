@@ -1,5 +1,5 @@
 //! Reference implementation of the `convert` kernels: bit-by-bit decoding and
-//! f64 / exact integer mapping, written from `docs/device.md`.
+//! f64 / exact integer mapping, written from the formats of `sdrk-io`.
 
 use sdrk_io::{Align, Container, Endian, FullScale, Layout, SampleFormat};
 

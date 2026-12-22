@@ -1,12 +1,46 @@
 #![doc = include_str!("../README.md")]
 //!
-//! The module has two layers. [`engine`] is plain Rust (no JavaScript types) and is tested on
-//! the host; this file converts between JavaScript values and the engine. The JavaScript
-//! package (loader, builder and TypeScript declarations) is in `pkg-template/`; `cargo xtask
-//! wasm-pkg` assembles it. See `docs/wasm.md`.
+//! # The crate
 //!
-//! The crate does not forbid `unsafe_code`: the expansion of the `wasm-bindgen` macros needs it
-//! (it is allowed at the module level below, and nowhere else).
+//! Two layers: [`engine`] is plain Rust (no JavaScript types, a `WasmError` with the fields of
+//! the JavaScript error) and is tested on the host (`tests/engine.rs`, `fm_native.rs`,
+//! `packets.rs`); this file holds the exports of `wasm-bindgen` (camelCase names) and the
+//! conversion between JavaScript values and the engine. `js/error.js` is the class `SdrkError`,
+//! a snippet of `wasm-bindgen`; `pkg-template/` the `package.json`, the loader `index.js`,
+//! `builder.js` and the hand-written types. The crate relies on the workspace lint
+//! `unsafe_code = "deny"`: the expansion of the `wasm-bindgen` macros needs no `allow`.
+//! `console_error_panic_hook` is installed in debug builds only.
+//!
+//! # Build
+//!
+//! There is no `wasm-pack`: `cargo xtask wasm-pkg [--relaxed] [--no-opt] [--require-opt]
+//! [--no-pack]` checks that `wasm-bindgen --version` equals the version pinned (`=x.y.z`) in
+//! `Cargo.toml`, builds the variants with their `RUSTFLAGS` (the scalar with
+//! `--cfg sdrk_scalar_only`, the relaxed one with `+simd128,+relaxed-simd` and the feature
+//! `relaxed-simd`), runs `wasm-bindgen --target web --no-typescript` (the types of the package
+//! are written by hand and tested to declare every export) and `wasm-opt -O3` if it is in `PATH`,
+//! assembles `target/wasm-pkg/` and runs `npm pack` if `npm` exists. If `wasm-opt` fails on a
+//! module, `wasm-pkg` fails: it never keeps an unoptimised module in place of an optimised one.
+//! There is no size limit. `wasm-opt` takes the features from the `target_features` section of
+//! each module (no `--all-features`: with it binaryen 134 writes modules that Node rejects);
+//! binaryen 108 cannot parse the reference types the toolchain emits, binaryen 134 is pinned in
+//! CI (`BINARYEN_VERSION` in `tree.yml`). The `simd` and `relaxed` builds carry the static tables
+//! of the SIMD backend, as the builds for x86-64 and AArch64 do.
+//!
+//! # Tests
+//!
+//! `cargo xtask wasm-test [--env node|chrome|firefox] [--variant simd|scalar|relaxed|all]` runs
+//! `tests/wasm.rs` with `wasm-bindgen-test-runner` in `--release` (unoptimised the filters are too
+//! slow); the browsers need `chromedriver` or `geckodriver` in `PATH`. `js-tests/*.test.mjs` run
+//! the packed tarball installed with `npm install` (`node --test` after
+//! `cargo xtask wasm-pkg --relaxed`). The FM receive test sends the E2E-RX signal through
+//! `examples/flows/fm_receiver.json` in blocks of 4096 samples; the audio must reach SINAD
+//! >= 40 dB. `tests/fixtures/fm_receiver.json` pins the SHA-256 of the input and of the audio of
+//! a native run with `--cfg sdrk_scalar_only` (`fixture_matches_the_scalar_build`;
+//! `SDRK_UPDATE_FIXTURE=1` rewrites it): the scalar WebAssembly build must give the same audio bit
+//! for bit in Node, Chrome, Firefox and through the loader, because everything runs on the scalar
+//! and `libm`; the SIMD builds are bound to the contracts, their SINAD at least the fixture's minus
+//! 0.5 dB.
 #![deny(
     clippy::unwrap_used,
     clippy::expect_used,

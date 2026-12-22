@@ -375,7 +375,7 @@ fn pulse_from(shape: Pulse, beta: f64, t: f64, sin_at: f64, cos_bt: f64) -> f64 
 }
 
 /// A BPSK or QPSK test signal shaped with a raised-cosine (or root-raised-cosine) pulse,
-/// computed in f64 (M38; the library pulse design comes in M40).
+/// computed in f64 (the library pulse design comes).
 ///
 /// Symbol `k` (from the bits, see [`Psk`]) is centred at the sample position
 /// [`PskTest::symbol_position`]`(k) = offset + k sps`; sample `n` is

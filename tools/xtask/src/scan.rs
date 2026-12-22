@@ -551,7 +551,7 @@ pub fn scan_global_state(source: &str, inherited: Exempt) -> ScanResult {
     result
 }
 
-/// The functions of `sdrk-core` whose bodies may use `std` (decision D67): the square roots of
+/// The functions of `sdrk-core` whose bodies may use `std`: the square roots of
 /// `num.rs`, with the feature `std` `f32::sqrt` / `f64::sqrt`.
 const CORE_STD_FUNCTIONS: [&str; 2] = ["fn sqrt_f32(", "fn sqrt_f64("];
 
@@ -610,7 +610,7 @@ fn core_std_tokens(raw: &str, code: &str) -> Vec<&'static str> {
     found
 }
 
-/// Scans one file of a core-layer crate for `std` (decision D67, a narrow exception). `file` is
+/// Scans one file of a core-layer crate for `std` (a narrow exception). `file` is
 /// the path relative to `src`. Allowed are only, in `sdrk-core` (`exception`), the bodies of
 /// `num::sqrt_f32` / `num::sqrt_f64` and `extern crate std` under `#[cfg(feature = "std")]` in
 /// `lib.rs`; tests are exempt.
@@ -656,7 +656,7 @@ pub fn scan_core_std(
                 line.number,
                 format!(
                     "{token} in the core layer outside `sdrk_core::num::sqrt_f32` / `sqrt_f64` \
-                     (D67): a new std use in the core layer needs a maintainer decision"
+                     (R029): a new std use in the core layer needs a new rule of the maintainer"
                 ),
             ));
         }
@@ -665,8 +665,8 @@ pub fn scan_core_std(
 }
 
 /// Scans one file of a core-layer crate for `unsafe` (`sdrk-core` is
-/// `#![forbid(unsafe_code)]` since O6b, D3406; before, the modules `matrix_x86` of
-/// `scalar/stereo.rs`, D3005, and `scalar/q15_x86.rs`, D3017, held x86 intrinsics). `file` is
+/// `#![forbid(unsafe_code)]`, R029; before, the modules `matrix_x86` of
+/// `scalar/stereo.rs`, and `scalar/q15_x86.rs`, held x86 intrinsics). `file` is
 /// the path relative to `src`. Every `unsafe` token (a block, a function, an
 /// `allow(unsafe_code)`) is a finding, test code included; the crate attributes
 /// `#![deny(unsafe_code)]` / `#![forbid(unsafe_code)]` of `lib.rs` are not.
@@ -688,8 +688,8 @@ pub fn scan_core_unsafe(file: &str, source: &str) -> Vec<(usize, String)> {
         {
             findings.push((
                 line.number,
-                "`unsafe` in the core layer: the core layer has no unsafe code (O6b, D3406); \
-                 unsafe code there needs a maintainer decision"
+                "`unsafe` in the core layer: the core layer has no unsafe code (R029); \
+                 unsafe code there needs a new rule of the maintainer"
                     .to_string(),
             ));
         }
@@ -1011,14 +1011,14 @@ mod tests {
             scan_core_unsafe("lib.rs", "#![no_std]\n#![forbid(unsafe_code)]\n// unsafe\n"),
             []
         );
-        // The former intrinsic modules of the scalar (D3005, D3017) are findings now.
+        // The former intrinsic modules of the scalar are findings now.
         let stereo = "fn plain() {}\n#[allow(\n    unsafe_code,\n    reason = \"D3005\"\n)]\nmod matrix_x86 {\n    pub fn f() {\n        let _ = unsafe { g() };\n    }\n    unsafe fn g() {}\n}\n";
         assert_eq!(scan_core_unsafe("scalar/stereo.rs", stereo).len(), 3);
         let module = "pub fn f() {\n    let _ = unsafe { 1 };\n}\n";
         let found = scan_core_unsafe("scalar/q15_x86.rs", module);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].0, 2);
-        assert!(found[0].1.contains("D3406"));
+        assert!(found[0].1.contains("R029"));
         let decl = "#[allow(unsafe_code, reason = \"D3017\")]\nmod q15_x86;\n";
         assert_eq!(scan_core_unsafe("scalar.rs", decl).len(), 1);
         let allow = "#[allow(unsafe_code)]\nfn h() {}\n";
@@ -1058,7 +1058,7 @@ mod tests {
         let n = CORE_NUM.lines().count();
         assert_eq!(core_std("num.rs", &third), vec![n + 2, n + 4]);
         let msg = &scan_core_std("num.rs", &third, Exempt::No, true)[0].1;
-        assert!(msg.contains("needs a maintainer decision"), "{msg}");
+        assert!(msg.contains("needs a new rule of the maintainer"), "{msg}");
         // A std path, a second `extern crate std` and a cfg on the feature elsewhere.
         assert_eq!(
             core_std("lib.rs", "#![no_std]\nextern crate std;\nmod num;\n"),

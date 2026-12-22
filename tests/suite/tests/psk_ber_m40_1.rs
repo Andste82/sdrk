@@ -1,33 +1,33 @@
-//! M40.1 tests 2 to 4: the bit error rate of the PSK variants through `psk_mod` -> channel ->
+//! the bit error rate of the PSK variants through `psk_mod` -> channel ->
 //! `psk_demod`, and the envelope of the transmitted pi/4-DQPSK and OQPSK signals.
 //!
 //! - **Test 2, 8PSK** (seed 561): within 1 dB of the union-bound approximation
 //!   `(2/3) Q(sqrt(6 Eb/N0) sin(pi/8))` at Eb/N0 12 and 14 dB. The lower edge (the theory at
 //!   Eb/N0 + 1 dB) is only checked where the theory expects at least 10 errors in the counted
-//!   bits; at 14 dB it expects about 0.9, so 0 errors are a valid result (D654).
+//!   bits; at 14 dB it expects about 0.9, so 0 errors are a valid result.
 //! - **Test 3, pi/4-DQPSK** (seed 562): within 1 dB of the Gray DQPSK theory with differential
-//!   detection (the formula of M40, D619) at Eb/N0 6 and 8 dB; the envelope check of §Tests 3
-//!   (`min |y| >= 0.12` for roll-off 0.35, D685).
+//!   detection (the formula) at Eb/N0 6 and 8 dB; the envelope check of test 3
+//!   (`min |y| >= 0.12` for roll-off 0.35).
 //! - **Test 4, OQPSK** (seed 563): within a factor 1.5 of plain QPSK measured through the same
-//!   chain and seed, both with the carrier offset and drift of M40 (D657, D688), at Eb/N0 6
-//!   and 8 dB; the envelope check of §Tests 4. A further test runs OQPSK with the constant
+//!   chain and seed, both with the carrier offset and drift, at Eb/N0 6
+//!   and 8 dB; the envelope check of test 4. A further test runs OQPSK with the constant
 //!   carrier phases 0.3 rad and pi/4 (the `Channel` of a run) and checks the acquisition of
-//!   the OQPSK carrier loop of `psk_demod` (D686 to D688). The order-8 lock detector of
-//!   `psk_demod` locks on 8PSK and stays unlocked on noise (D659).
+//!   the OQPSK carrier loop of `psk_demod`. The order-8 lock detector of
+//!   `psk_demod` locks on 8PSK and stays unlocked on noise.
 //!
-//! The chain is the one of `psk_ber_m40.rs` (D618): PRBS-15 bits (register all ones) as soft
+//! The chain is the one of `psk_ber_m40.rs`: PRBS-15 bits (register all ones) as soft
 //! bits `+-1` -> `PskModBlock` (4 samples per symbol, roll-off 0.35, span 10) -> the carrier
-//! of the run's `Channel` (the `FrequencyOffset` of 0.002 cycles per symbol of M40, or a
+//! of the run's `Channel` (the `FrequencyOffset` of 0.002 cycles per symbol, or a
 //! constant phase) -> `ClockDrift` of 50 ppm ->
 //! `Awgn::from_ebn0` -> `PskDemodBlock` with its defaults. The soft bits of the first 2000
 //! symbols are skipped; then `BerMeter`s count until one has 10^6 bits after its
 //! synchronization. The phase ambiguity of coherent detection is removed by one meter per
-//! hypothesis (D655): the eight rotations of 8PSK on the Gray code, and for OQPSK the four
+//! hypothesis: the eight rotations of 8PSK on the Gray code, and for OQPSK the four
 //! rotations of the delayed pair (a quarter turn pairs the quadrature bit of the previous
 //! symbol with the in-phase bit of the current one). The meter that synchronizes is the
 //! result, and no meter may report a slip.
 //!
-//! The envelope (D656) is measured on the `psk_mod` output at 16 samples per symbol over all
+//! The envelope is measured on the `psk_mod` output at 16 samples per symbol over all
 //! samples after skipping `span sps` samples at each end, for the PRBS-15 bits.
 //!
 //! The measured values are printed (run with `--nocapture`).
@@ -79,7 +79,7 @@ const CHUNK: usize = 1 << 14;
 /// The span of the pulse in symbols (the default of both blocks).
 const SPAN: usize = 10;
 /// The lower edge of a 1 dB window is checked only where the theory expects at least this
-/// many errors (D654).
+/// many errors.
 const MIN_EXPECTED_ERRORS: f64 = 10.0;
 
 /// `Q(x)`, the tail of the standard normal distribution.
@@ -373,7 +373,7 @@ struct Channel {
     phase: f64,
 }
 
-/// The channel of M40 (D618).
+/// The channel.
 const M40_CHANNEL: Channel = Channel {
     offset_cps: OFFSET,
     phase: 0.0,
@@ -503,7 +503,7 @@ fn check(
 }
 
 /// Between the theory at `Eb/N0 + 1 dB` and at `Eb/N0 - 1 dB`; the lower edge only where
-/// the theory expects at least [`MIN_EXPECTED_ERRORS`] errors in the counted bits (D654).
+/// the theory expects at least [`MIN_EXPECTED_ERRORS`] errors in the counted bits.
 fn one_db(theory: fn(f64) -> f64) -> impl Fn(f64, u64) -> (f64, f64) {
     move |e, bits| {
         let lo = if theory(e) * bits as f64 >= MIN_EXPECTED_ERRORS {
@@ -547,9 +547,9 @@ fn pi4_dqpsk_ber_within_1_db_of_theory() {
     check("pi4-dqpsk", &r, dqpsk_theory, one_db(dqpsk_theory));
 }
 
-/// Test 4 (D657, D688): the OQPSK BER within a factor 1.5 of the plain QPSK BER measured
+/// Test 4: the OQPSK BER within a factor 1.5 of the plain QPSK BER measured
 /// through the same chain and seed, both with the carrier offset of 0.002 cycles per symbol
-/// and the 50 ppm drift of M40 (D618); the figures against `Q(sqrt(2 Eb/N0))` are printed.
+/// and the 50 ppm drift; the figures against `Q(sqrt(2 Eb/N0))` are printed.
 #[test]
 fn oqpsk_ber_within_1_5_of_qpsk() {
     let (o, q) = std::thread::scope(|s| {
@@ -565,7 +565,7 @@ fn oqpsk_ber_within_1_5_of_qpsk() {
     });
 }
 
-/// D688: the OQPSK receiver corrects a constant carrier phase (0.3 rad and pi/4, no offset)
+/// the OQPSK receiver corrects a constant carrier phase (0.3 rad and pi/4, no offset)
 /// as plain QPSK does: at 8 dB over 2 10^5 bits each run synchronizes one meter, without
 /// slips, within a factor 1.5 of plain QPSK with the carrier on the axes. Acquisition: from a
 /// cold start, with the phase pi/4 plus the carrier offset of 0.002 cycles per symbol, the
@@ -608,7 +608,7 @@ fn oqpsk_corrects_constant_phases_and_acquires() {
         );
     }
     // Acquisition, without noise: the transmitted OQPSK turned by pi/4 and shifted by the
-    // offset of M40, the 50 ppm drift.
+    // offset, the 50 ppm drift.
     let m = Mode::Offset.mod_config(SPS);
     let bits = prbs_soft(2 * 6000);
     let bit_rate = Rate::hz(SYMBOL_RATE * 2).unwrap();
@@ -668,7 +668,7 @@ fn oqpsk_corrects_constant_phases_and_acquires() {
     assert!((rx.frequency() - OFFSET).abs() < 2e-4, "{}", rx.frequency());
 }
 
-/// The pi/4-DQPSK envelope (§Tests 3, D656, D685): its transitions never pass through the
+/// The pi/4-DQPSK envelope (test 3): its transitions never pass through the
 /// origin, `min |y| >= 0.12` for roll-off 0.35 over all samples (measured 0.135), and plain
 /// QPSK on the same bits does pass through the origin.
 #[test]
@@ -680,7 +680,7 @@ fn pi4_dqpsk_envelope_stays_away_from_the_origin() {
     assert!(qmin < 0.01, "{qmin}");
 }
 
-/// The OQPSK envelope (§Tests 4, D656): `min |y| >= 0.3 mean |y|` and above the same ratio of
+/// The OQPSK envelope (test 4): `min |y| >= 0.3 mean |y|` and above the same ratio of
 /// plain QPSK on the same bits.
 #[test]
 fn oqpsk_envelope_varies_less_than_qpsk() {
@@ -695,7 +695,7 @@ fn oqpsk_envelope_varies_less_than_qpsk() {
     assert!(min / mean > qmin / qmean);
 }
 
-/// D659 at the block: `psk_demod` with order 8 locks on 8PSK (the noiseless `psk_mod` output
+/// at the block: `psk_demod` with order 8 locks on 8PSK (the noiseless `psk_mod` output
 /// turned by 1 rad) and, as order 4, never reports lock on noise alone (noise of unit power,
 /// seed 561).
 #[test]

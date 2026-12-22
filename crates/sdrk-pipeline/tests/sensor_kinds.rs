@@ -1,4 +1,4 @@
-//! The kind `sensor_decode` of M46: a packet to packet node.
+//! The kind `sensor_decode`: a packet to packet node.
 //!
 //! The kind validates behind a packet input (no `rate_hz` needed) and behind `band_pulse_detect`,
 //! the report names its rates and cost, a stream into it is `type_mismatch`, an encoder still
@@ -43,7 +43,7 @@ use sdrk_testkit::ism::{Coding, Placed, Scene, Transmission};
 use sdrk_testkit::rng::Pcg32;
 use serde_json::{Value, json};
 
-/// The seed of the chunk plans (test 6 of M46).
+/// The seed of the chunk plans (test 6).
 const SEED_CHUNKS: u64 = 643;
 /// The seed of the trains that the encoders make (not golden vectors).
 const SEED_TRAINS: u64 = 637;

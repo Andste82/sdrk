@@ -1,10 +1,10 @@
-//! The kinds of M40: `costas`, `psk_mod` and `psk_demod` (registration with their kernels, the
+//! The kinds: `costas`, `psk_mod` and `psk_demod` (registration with their kernels, the
 //! costs 30, `4 span` and `4 span + 40 / sps`, the rates and delays, the required parameters,
 //! `rate_unsupported` with the hint to resample, `invalid_value` for the order 3, the type
-//! checks), the parameter `rotations` of `frame_decode` (M44, formerly `polarity`), a
+//! checks), the parameter `rotations` of `frame_decode`, a
 //! push-mode `psk_mod` and `psk_demod` that equal the blocks, and packets through
 //! `frame_encode` -> `psk_mod` -> an inverted channel -> `psk_demod` -> `frame_decode` with
-//! `rotations` both. M40.1: `order` 8, the
+//! `rotations` both. `order` 8, the
 //! `variant` (`invalid_value` for the combinations that do not fit, the costs and delays) and
 //! push-mode 8PSK, pi/4-DQPSK and OQPSK in pieces of seed 564 equal to the blocks.
 #![allow(
@@ -34,10 +34,10 @@ use serde_json::{Value, json};
 use common::build;
 use sdrk_blocks::SymbolMapConstellation;
 
-/// Seed of the random data of the M40 pipeline tests (the chunk-invariance seed of test 6).
+/// Seed of the random data of the pipeline tests (the chunk-invariance seed of test 6).
 const SEED: u64 = 559;
 
-/// Seed of the chunk plans and the random data of the M40.1 pipeline tests (test 5).
+/// Seed of the chunk plans and the random data of the pipeline tests (test 5).
 const M40_1_SEED: u64 = 564;
 
 /// A one-node flow of `kind` on an input of type `ty` at `rate` Hz.
@@ -102,9 +102,9 @@ fn backend_messages(doc: &Value) -> Vec<String> {
         .collect()
 }
 
-/// D689: the backend check of `psk_demod` `offset` looks at the kernels it runs (`rotate`
-/// instead of `costas`, D686); the other variants keep the list of the kind. `qpsk` with every
-/// variant but `pi4` adds `qam_soft_bits` (M44.2, D1515, D1536).
+/// the backend check of `psk_demod` `offset` looks at the kernels it runs (`rotate`
+/// instead of `costas`); the other variants keep the list of the kind. `qpsk` with every
+/// variant but `pi4` adds `qam_soft_bits`.
 #[test]
 fn psk_demod_offset_backend_check_uses_rotate_not_costas() {
     let registry = Registry::standard();
@@ -205,7 +205,7 @@ fn costas_costs_30_and_keeps_the_rate() {
         let (_, code, _) = first_error(&single("costas", ty, 1000, json!({})));
         assert_eq!(code, DiagCode::TypeMismatch, "{ty}");
     }
-    // M44 §3, M44.2 §3: the QAM constellations cost 45 per symbol (D1206), the PSK ones 30
+    // the QAM constellations cost 45 per symbol, the PSK ones 30
     for (c, cost) in [
         ("bpsk", 30.0),
         ("8psk", 30.0),
@@ -223,7 +223,7 @@ fn costas_costs_30_and_keeps_the_rate() {
         assert!(report.is_ok(), "{c}: {}", report.to_json());
         assert_eq!(report.cost_per_input_sample, cost, "{c}");
     }
-    // the former `order` is gone (M44 §3, a hard break), `constellation` is a choice
+    // the former `order` is gone (a hard break), `constellation` is a choice
     assert!(!validate(&single("costas", "c32", 1000, json!({ "order": 4 }))).is_ok());
     let (path, _, _) = first_error(&single(
         "costas",
@@ -329,7 +329,7 @@ fn psk_demod_costs_and_rate_rule() {
     // the symbol rate is required
     assert!(!validate(&single("psk_demod", "c32", 200_000, json!({}))).is_ok());
     // not within 1 % of an integer number of samples per symbol: rate_unsupported, with the
-    // hint to resample; also within 1 % of 2 but below 2 samples per symbol (1.99, D625)
+    // hint to resample; also within 1 % of 2 but below 2 samples per symbol (1.99)
     for sym in [26_666.0, 120_000.0, 150_000.0, 200_000.0 / 1.99] {
         let (path, code, message) = first_error(&single(
             "psk_demod",
@@ -391,7 +391,7 @@ fn frame_decode_has_the_rotations_choice() {
         );
     }
     assert!(!validate(&doc("inverted", "qpsk")).is_ok());
-    // four needs a square constellation; real and fsk4 are not in the choice (M44.1.1)
+    // four needs a square constellation; real and fsk4 are not in the choice
     for (rotations, constellation) in [
         ("four", "8psk"),
         ("four", "bpsk"),
@@ -403,7 +403,7 @@ fn frame_decode_has_the_rotations_choice() {
             "{rotations} {constellation}"
         );
     }
-    // the former names are gone (M44 `polarity`, M44.1.1 `bits_per_symbol`; no alias)
+    // the former names are gone (`polarity`.1.1 `bits_per_symbol`; no alias)
     for old in [
         json!({ "polarity": "both" }),
         json!({ "rotations": "four", "bits_per_symbol": 2 }),
@@ -609,8 +609,8 @@ fn inverted_bpsk_frames_are_found_with_rotations_both() {
     }
 }
 
-/// The constellation `8psk` of `symbol_demap` (M40.1): `c32` only, three soft bits per symbol, cost
-/// 16 (D644); `f32` is `invalid_value` at `params.constellation`.
+/// The constellation `8psk` of `symbol_demap`: `c32` only, three soft bits per symbol, cost
+/// 16; `f32` is `invalid_value` at `params.constellation`.
 #[test]
 fn symbol_demap_takes_8psk() {
     let report = validate(&single(
@@ -632,10 +632,10 @@ fn symbol_demap_takes_8psk() {
     assert_eq!(path, "nodes.n.params.constellation");
 }
 
-/// M40.1 §4: `order` 8 on all three kinds (8PSK: `psk_mod` ratio `sps / 3`, `psk_demod` three
-/// soft bits per symbol and the cost `4 span + 56 / sps`, D651), the `variant` of `psk_mod`
+/// `order` 8 on all three kinds (8PSK: `psk_mod` ratio `sps / 3`, `psk_demod` three
+/// soft bits per symbol and the cost `4 span + 56 / sps`), the `variant` of `psk_mod`
 /// and `psk_demod` (`offset` adds half a symbol to the delay) and `invalid_value` at
-/// `params.variant` for the combinations that do not fit (D648).
+/// `params.variant` for the combinations that do not fit.
 #[test]
 fn psk_kinds_take_order_8_and_the_variants() {
     let report = validate(&single(
@@ -691,11 +691,11 @@ fn psk_kinds_take_order_8_and_the_variants() {
         json!({ "constellation": "qpsk", "symbol_rate_hz": 25_000, "variant": "offset" }),
     ));
     assert!(report.is_ok(), "{}", report.to_json());
-    // the derotation of the OQPSK carrier loop adds 6 per sample (D686)
+    // the derotation of the OQPSK carrier loop adds 6 per sample
     assert_eq!(report.cost_per_input_sample, 40.0 + 40.0 / 8.0 + 6.0);
     assert_eq!(
         report.nodes[0].delay_samples_in.reduced(),
-        Delay::new(82, 2).unwrap().reduced() // as plain QPSK (D658)
+        Delay::new(82, 2).unwrap().reduced() // as plain QPSK
     );
     // the combinations that do not fit: invalid_value at params.variant
     for params in [
@@ -750,7 +750,7 @@ fn psk_kinds_take_order_8_and_the_variants() {
     );
 }
 
-/// Test 5 of M40.1 in the pipeline: push-mode `psk_mod` and `psk_demod` with 8PSK, pi/4-DQPSK
+/// Test 5 in the pipeline: push-mode `psk_mod` and `psk_demod` with 8PSK, pi/4-DQPSK
 /// and OQPSK in pieces of 1 to 1024 samples (seed 564) equal the blocks bit for bit.
 #[test]
 fn psk_variant_kinds_equal_the_blocks_in_pieces() {

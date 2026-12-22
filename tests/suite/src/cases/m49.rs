@@ -1,4 +1,4 @@
-//! Suite cases of M49: the kernel `scramble` and its extremes (test 5 of the milestone).
+//! Suite cases: the kernel `scramble` and its extremes (test 5 of the milestone).
 //!
 //! `scramble_c32` and `scramble_cq15` run every `bits` 1 to 8 in both directions on 1024 random
 //! samples with random phase bytes: `Scalar` against `Reference` (bit for bit at `bits` 1 and
@@ -10,7 +10,7 @@
 //! 255 at `bits` 8 in both directions, the `CQ15` corners (the saturating negation of the
 //! quadrant map and the saturation of the product of `bits ≥ 3`), NaN and the infinities in
 //! `C32` (`±∞` stays `±∞` at `bits` 1 and 2) and the parameter and length errors, which write
-//! nothing. No files are read. Revised by M49.1: `bits ≥ 3` is one table phasor and one product
+//! nothing. No files are read. Revised: `bits ≥ 3` is one table phasor and one product
 //! per sample, without the quadrant split.
 
 #![allow(
@@ -33,7 +33,7 @@ use sdrk_testkit::rng::Pcg32;
 
 use super::ensure;
 
-/// The seed of the inputs and of the chunk plans (M49 test 3).
+/// The seed of the inputs and of the chunk plans.
 const SEED: u64 = 695;
 /// Chunk plans per type.
 const PLANS: u64 = 20;

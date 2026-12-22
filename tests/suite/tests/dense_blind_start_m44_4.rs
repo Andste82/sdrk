@@ -1,16 +1,16 @@
-//! M44.4 test 3, the blind start of the dense grids through multipath (§3): `qam_mod` (4 samples
+//! test 3, the blind start of the dense grids through multipath: `qam_mod` (4 samples
 //! per symbol) -> `Multipath::mild(4.0)` -> Gaussian noise -> `qam_demod` with
 //! `equalizer_taps` 15 (the flow `qam256_receiver`), in calls of 512 symbols; the equalizer of
-//! 256-QAM and 1024-QAM starts with the multi-modulus cost (D2507 to D2509).
+//! 256-QAM and 1024-QAM starts with the multi-modulus cost.
 //!
 //! - 1024-QAM at Eb/N0 29 dB (seed 904, 16 receivers, 80000 symbols): at least 15 of 16
 //!   receivers lock by symbol 70000 and stay locked, with a symbol error rate of the last 10000
 //!   symbols below 1 %; a receiver that locks later stays below 5 % after its lock (a false state
-//!   is never reported as lock). With the constant-modulus start of M44.3 none of these receivers
-//!   locked (D2510).
+//!   is never reported as lock). With the constant-modulus start none of these receivers
+//!   locked.
 //! - 256-QAM at Eb/N0 22 and 24 dB (seed 905, 8 receivers each, 60000 symbols): every receiver
-//!   locks, no later than with the constant-modulus start of M44.3 ([`M44_3_LOCK`], measured on
-//!   the same signals with the code of M44.3, D2510), stays locked to the end and decides its
+//!   locks, no later than with the constant-modulus start ([`M44_3_LOCK`], measured on
+//!   the same signals with the code), stays locked to the end and decides its
 //!   last 10000 symbols correctly (below 1 %).
 //!
 //! The lock symbol of a receiver is the symbol count at the end of the first call after which it
@@ -50,9 +50,9 @@ const CALL_SYMBOLS: usize = 512;
 /// Symbols at the end over which the symbol error rate is counted.
 const TAIL: usize = 10_000;
 
-/// The lock symbols of the 256-QAM receivers with the blind start of M44.3 (constant modulus,
+/// The lock symbols of the 256-QAM receivers with the blind start (constant modulus,
 /// `mu_cma` 0.02 over 8000 symbols), measured on the signals of this test with the code of
-/// M44.3 (D2510): Eb/N0 22 dB receivers 0 to 7, then 24 dB receivers 0 to 7; `None`: no lock
+/// Eb/N0 22 dB receivers 0 to 7, then 24 dB receivers 0 to 7; `None`: no lock
 /// within the 60000 symbols.
 const M44_3_LOCK: [[Option<u64>; 8]; 2] = [
     [
@@ -254,7 +254,7 @@ fn qam256_through_mild_multipath_locks_no_later_than_with_the_constant_modulus_s
     for (k, (&(ebn0, rx), o)) in jobs.iter().zip(&outcomes).enumerate() {
         let before = M44_3_LOCK[k / 8][k % 8];
         eprintln!(
-            "256-QAM mild Eb/N0 {ebn0} dB receiver {rx}: lock {:?} (M44.3 {before:?}), symbol \
+            "256-QAM mild Eb/N0 {ebn0} dB receiver {rx}: lock {:?} ({before:?}), symbol \
              error rate after the lock (at most the last {TAIL} symbols) {:.4}",
             o.lock, o.ser
         );
@@ -264,7 +264,7 @@ fn qam256_through_mild_multipath_locks_no_later_than_with_the_constant_modulus_s
         assert!(o.locked);
         assert!(
             before.is_none_or(|b| lock <= b),
-            "Eb/N0 {ebn0} dB receiver {rx}: lock at {lock}, with M44.3 at {before:?}"
+            "Eb/N0 {ebn0} dB receiver {rx}: lock at {lock}, with at {before:?}"
         );
         assert!(
             o.ser < 0.01,

@@ -24,8 +24,7 @@ pub enum Layer {
     KernelsSimd,
     /// `kernels`: `sdrk-kernels`, the choice of path per kernel.
     Kernels,
-    /// `proto`: protocol logic without signal processing; depends on the device crate only
-    /// (M37).
+    /// `proto`: protocol logic without signal processing; depends on the device crate only.
     Proto,
     /// `blocks`: `sdrk-blocks`.
     Blocks,
@@ -165,7 +164,7 @@ impl Layer {
 
     /// Policy for `std` inside `#[cfg(feature = "std")]` items of this layer. The core may link
     /// `std` like a backend: the `std` feature of `sdrk-core` takes the square roots from
-    /// `f32::sqrt` / `f64::sqrt`, which need no `std::` path. That is the only use (D67, R029):
+    /// `f32::sqrt` / `f64::sqrt`, which need no `std::` path. That is the only use (R029):
     /// the stricter `scan_core_std` rejects every other one in the core layer and in
     /// `kernels-scalar`, whose feature `std` only forwards to `sdrk-core/std`.
     #[must_use]
@@ -748,7 +747,7 @@ mod tests {
             }
         }
         assert!(Layer::App.may_depend_on(Layer::Suite));
-        // `proto` (M37): depends on the device crate only; blocks, pipeline, testkit and the
+        // `proto`: depends on the device crate only; blocks, pipeline, testkit and the
         // top layer may use it, nothing below the blocks and not `sdrk-io-files` (R055).
         assert!(Layer::Proto.may_depend_on(Layer::Io));
         for lower in [

@@ -1,4 +1,4 @@
-//! Tests of the `squelch` kernel of `sdrk-core` (M19): construction rules, timing
+//! Tests of the `squelch` kernel of `sdrk-core`: construction rules, timing
 //! declaration and the thread-safety of the public types.
 
 #![allow(clippy::unwrap_used, clippy::float_cmp)]

@@ -1,8 +1,8 @@
-//! The kinds `symbol_map`, `iq_offset` and `qam_acquire` (M44.1 §2.1, §2.2, §2.4): registration
+//! The kinds `symbol_map`, `iq_offset` and `qam_acquire`: registration
 //! (without kernels; `qam_acquire` with `fft`), the costs `1 / bits`, 1 and 20 or 40, the rates,
 //! the type checks (`symbol_map` takes `f32` soft bits, `iq_offset` and `qam_acquire` `c32`),
 //! `invalid_value` for the invalid combinations of `symbol_map` and an odd `samples_per_symbol`
-//! of `iq_offset` (its range: `out_of_range`; `samples_per_symbol` since M44.1.1 §3.3), and
+//! of `iq_offset` (its range: `out_of_range`; `samples_per_symbol`), and
 //! push-mode chains `symbol_map` -> `iq_offset` and `symbol_map` -> `qam_acquire` that equal the
 //! blocks in pieces of 1 to 1000 samples (seed 852).
 #![allow(

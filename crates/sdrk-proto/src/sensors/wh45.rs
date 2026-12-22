@@ -2,7 +2,7 @@
 //! Weather `AQIN`; FSK, 58 us per bit).
 //!
 //! Source: protocol facts from the maintainer-provided fact document about the `rtl_433`
-//! decoders (written by a third party, nothing copied; decision D1157), checked against what
+//! decoders (written by a third party, nothing copied), checked against what
 //! `rtl_433` prints. After four bytes 0xAA and the sync word the message has 15 bytes: the
 //! family byte 0x45, a 24 bit id, an 11 bit temperature (`(raw - 400) / 10` degrees, in the low
 //! three bits of a byte and the next byte), the humidity, PM2.5 and PM10 as 14 bit values in

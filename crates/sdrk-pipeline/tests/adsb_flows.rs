@@ -1,18 +1,18 @@
-//! The flow `adsb_receiver` (M39.1 §5) and test 5.
+//! The flow `adsb_receiver` and test 5.
 //!
 //! - The flow validates without warnings, builds and has the parameters of §5; a rate other
 //!   than 2 MHz is `rate_unsupported`.
 //! - **Test 5:** the golden case `flows/adsb_df17_200_frames` (seed 544: 200 DF 17 frames at
 //!   random positions, 10 to 30 dB above the noise, with overlapping noise bursts) through the
-//!   flow, with the criterion of the maintainer (D728): at least 99 % of the frames whose
-//!   effective SNR (D716: the strongest overlapping burst added to the noise) is above 10 dB
+//!   flow, with the criterion of the maintainer: at least 99 % of the frames whose
+//!   effective SNR (the strongest overlapping burst added to the noise) is above 10 dB
 //!   come out with `CRC_OK`, their 14 bytes and the index of their preamble, every frame at an
 //!   effective SNR of 13 dB or more comes out, and no other `CRC_OK` frame and no
 //!   address/parity packet comes out (every frame of the case is a DF 17 frame, so such a
 //!   packet would come from noise). The literal count (the drawn level) is printed too. The case `flows/adsb_short_frames` (seed 545)
 //!   gives its 6 DF 17 frames and its DF 11 frame with residue 0 with `CRC_OK`, its 20 short
 //!   frames whose address was seen before as 7 bytes with flag bit 16, and drops its 4 short
-//!   frames of unknown addresses (D722, D724).
+//!   frames of unknown addresses.
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
@@ -109,11 +109,11 @@ fn df_icao(data: &[u8]) -> (u8, u32) {
     )
 }
 
-/// Effective SNR in dB from which every frame of test 5 must decode (D728): two-sample PPM
+/// Effective SNR in dB from which every frame of test 5 must decode: two-sample PPM
 /// without error correction has a bit error rate of about `0.5 exp(-SNR / 2)`, so a 112-bit
 /// frame is lost with about 1 % from 13 dB on.
 const ALL_FROM_DB: f64 = 13.0;
-/// Smallest share of the frames above `min_snr_db` that must decode (D728).
+/// Smallest share of the frames above `min_snr_db` that must decode.
 const MIN_SHARE: f64 = 0.99;
 
 /// Test 5 as measured.
@@ -218,7 +218,7 @@ fn test5() -> Test5 {
     }
 }
 
-/// Test 5 with the criterion of D728: at least 99 % of the frames above 10 dB effective SNR
+/// Test 5 with the criterion: at least 99 % of the frames above 10 dB effective SNR
 /// decode (184 of 185 measured; the one missed, 129916 at 10.08 dB, has two bit errors, which
 /// only error correction could repair), every frame at 13 dB or more decodes, and noise gives
 /// neither a false `CRC_OK` frame nor an address/parity packet.
@@ -227,7 +227,7 @@ fn test5_frames_above_10_db_decode_and_no_false_frames() {
     let t = test5();
     let decoded = t.required - t.missed.len();
     eprintln!(
-        "ADS-B test 5 criterion (D728): {decoded} of {} frames above 10 dB decoded (at least \
+        "ADS-B test 5 criterion: {decoded} of {} frames above 10 dB decoded (at least \
          {:.0} % required), {} missed at {ALL_FROM_DB} dB or more, {} false CRC_OK frames, {} \
          address/parity packets from noise",
         t.required,

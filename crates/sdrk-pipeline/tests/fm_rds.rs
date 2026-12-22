@@ -1,12 +1,12 @@
-//! M41 tests 2 and 3: the example flow `fm_rds_receiver` on the RDS reference signal of M41 §5.
+//! the example flow `fm_rds_receiver` on the RDS reference signal.
 //!
 //! The input is the reference signal re-synthesized by `sdrk_testkit::rds::RdsReference` (the
 //! Rust model of `tests/golden/sdrk_golden/cases/rds.py`, cross-checked against the committed
-//! case `rds/reference_short`, D663) with complex white Gaussian noise from
+//! case `rds/reference_short`) with complex white Gaussian noise from
 //! `sdrk_testkit::impair::Awgn`, rounded to `cs16` at 480 kHz and pushed in pieces of 4096
-//! samples. The SNR is per sample over the 480 kHz band, `0.25 / (2 sigma^2)` (D666).
+//! samples. The SNR is per sample over the 480 kHz band, `0.25 / (2 sigma^2)`.
 //!
-//! What is measured (D681 to D683):
+//! What is measured:
 //! - PS and RT: the `CRC_OK` packets of the output `rds` go through `sdrk_proto::rds::RdsState`
 //!   in order; the time of "complete" is the RF time pushed when `ps_ready` (`rt_ready`) first
 //!   holds, which includes the delay of the flow (conservative).
@@ -72,7 +72,7 @@ const GROUP_BITS: u64 = 104;
 const AUDIO_HZ: f64 = 48_000.0;
 /// The audio window of the SINAD comparison in seconds of audio output.
 const AUDIO_WINDOW: (f64, f64) = (1.0, 3.0);
-/// Largest difference of the SINAD with and without RDS (D682).
+/// Largest difference of the SINAD with and without RDS.
 const MAX_SINAD_DIFF_DB: f64 = 0.5;
 
 /// One run of the flow.
@@ -124,7 +124,7 @@ fn receiver(tune_hz: f64) -> Pipeline {
     build(&doc.to_string())
 }
 
-/// Complex noise of `snr_db` per sample against the carrier power 0.25 (D666).
+/// Complex noise of `snr_db` per sample against the carrier power 0.25.
 fn noise(snr_db: f64, seed: u64) -> Awgn {
     let sigma = (0.25 / (2.0 * 10f64.powf(snr_db / 10.0))).sqrt();
     Awgn::new(sigma, seed).unwrap()

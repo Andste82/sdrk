@@ -1,10 +1,10 @@
 //! Oregon Scientific v2.1 sensors THN132N / THR238NF (id EC40, temperature) and THGR122NX /
 //! THGN123N (id 1D20, temperature and humidity), 433 MHz, on-off keying.
 //!
-//! Source: "Oregon Scientific RF Protocol Description (Versions 1.0, 2.1, 3.0)", June 2011
-//! (decision D1108), corrected and completed with protocol facts from the maintainer-provided
-//! fact document about the `rtl_433` decoders (written by a third party, nothing copied; decision
-//! D1139). Manchester coding at 1024 bit/s (half bit 488 us), a 0 is a rising and a
+//! Source: "Oregon Scientific RF Protocol Description (Versions 1.0, 2.1, 3.0)", June 2011,
+//! corrected and completed with protocol facts from the maintainer-provided
+//! fact document about the `rtl_433` decoders (written by a third party, nothing copied).
+//! Manchester coding at 1024 bit/s (half bit 488 us), a 0 is a rising and a
 //! 1 a falling edge in the middle of the bit (IEEE 802.3), and in version 2.1 every data bit is
 //! sent twice: first inverted, then as it is (the decoder keeps the second bit of each pair and
 //! checks that the two differ). The data bits are: a preamble of sixteen 1 bits, the sync nibble
@@ -169,7 +169,7 @@ fn decode_row(row: &Row, header: &Header) -> Result<Reading, DecodeResult> {
 /// The half bit in microseconds: 1 / 2048 s = 488.28 us, rounded to a whole microsecond
 /// (0.06 percent short).
 const HALF_BIT_US: u32 = 488;
-/// The pause between two copies (the repeat gap, decision D1124).
+/// The pause between two copies (the repeat gap).
 const REPEAT_GAP_US: u32 = 8000;
 /// The levels of a message: every data bit is sent twice and every bit has two half bits.
 const MAX_LEVELS: usize = 4 * (16 + 4 + 4 * 19);

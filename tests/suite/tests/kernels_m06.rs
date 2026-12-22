@@ -1,4 +1,4 @@
-//! Tests of the receive kernels of M06 that need the testkit: block-size invariance of
+//! Tests of the receive kernels that need the testkit: block-size invariance of
 //! every stateful kernel over 20 chunk plans and random comparisons with the reference.
 #![allow(
     clippy::unwrap_used,

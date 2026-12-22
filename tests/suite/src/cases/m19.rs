@@ -1,4 +1,4 @@
-//! Suite cases of M19: the `squelch` kernel, its extreme inputs, the `squelch` block and the
+//! Suite cases: the `squelch` kernel, its extreme inputs, the `squelch` block and the
 //! end-to-end narrowband FM receive.
 
 #![allow(clippy::many_single_char_names, clippy::too_many_lines)]

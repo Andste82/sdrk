@@ -1,4 +1,4 @@
-//! M33: `noise_blank` and `auto_notch` are not accelerated (per-sample recursions). The three
+//! `noise_blank` and `auto_notch` are not accelerated (per-sample recursions). The three
 //! entries (`noise_blank` `C32`, `noise_blank_cq15` and `auto_notch` `f32`) are counted through
 //! the facade, which is the scalar, against our own scalar as information at every level,
 //! including `avx2-runtime`.

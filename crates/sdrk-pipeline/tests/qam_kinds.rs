@@ -1,9 +1,9 @@
-//! The kinds of M44 §4: `qam_mod` and `qam_demod` (registration with their kernels, the costs
-//! `4 span` and `4 span + (55 + 10 or 18) / sps + 8 equalizer_taps / sps` of D1212, the rates and
+//! The kinds: `qam_mod` and `qam_demod` (registration with their kernels, the costs
+//! `4 span` and `4 span + (55 + 10 or 18) / sps + 8 equalizer_taps / sps`, the rates and
 //! delays, the required parameters, `rate_unsupported` with the hint to resample,
 //! `invalid_value` for the orders 17 to 63 and an even `equalizer_taps`, the type checks, the
 //! kernels without `equalize` for `equalizer_taps` 0), `frame_decode` `rotations` `four` (cost
-//! 4, D1213), and push-mode `qam_mod` and `qam_demod` in pieces of 1 to 1024 samples (seed 607)
+//! 4), and push-mode `qam_mod` and `qam_demod` in pieces of 1 to 1024 samples (seed 607)
 //! equal to the blocks bit for bit.
 #![allow(
     clippy::needless_pass_by_value,
@@ -30,7 +30,7 @@ use serde_json::{Value, json};
 use common::build;
 use sdrk_blocks::SymbolMapConstellation;
 
-/// Seed of the chunk plans and the random data of M44 (test 8).
+/// Seed of the chunk plans and the random data (test 8).
 const SEED: u64 = 607;
 
 /// A one-node flow of `kind` on an input of type `ty` at `rate` Hz.
@@ -109,7 +109,7 @@ fn the_qam_kinds_are_registered_with_their_kernels() {
         );
     }
     // `symbol_demap` names `qam_soft_bits` for the square QAM constellations only, `qpsk` (4-QAM)
-    // included since M44.2 (I44-1, D1412, D1515).
+    // included.
     let f = registry.factory("symbol_demap").unwrap();
     assert_eq!(f.kernels(), [""; 0]);
     for (constellation, kernels) in [
@@ -195,7 +195,7 @@ fn qam_demod_costs_and_rate_rule() {
         (16, 200_000u64, 25_000.0, 10u64, 11u64),
         (64, 48_000, 1200.0, 16, 15),
         (16, 9600, 4800.0, 4, 0),
-        // M44.2: every square order (D1521)
+        // every square order
         (4, 200_000, 25_000.0, 10, 11),
         (256, 200_000, 25_000.0, 10, 15),
         (1024, 48_000, 1200.0, 16, 11),
@@ -209,7 +209,7 @@ fn qam_demod_costs_and_rate_rule() {
         assert!(report.is_ok(), "{}", report.to_json());
         let sps = fs as f64 / sym;
         // The timing loop 10, `costas` (45 with QAM, 30 for the PSK loop of `qpsk`) and the soft
-        // bits of `symbol_demap` per symbol (D1212, D1521).
+        // bits of `symbol_demap` per symbol.
         let (costas, slice) = match order {
             4 => (30.0, 4.0),
             64 => (45.0, 18.0),
@@ -313,7 +313,7 @@ fn frame_decode_four_costs_4() {
         (path.as_str(), code),
         ("nodes.n.params.constellation", DiagCode::InvalidValue)
     );
-    // M44.1.1: `bits_per_symbol` is gone (no alias)
+    // `bits_per_symbol` is gone (no alias)
     let (path, code, _) = first_error(&doc(json!({ "rotations": "four", "bits_per_symbol": 4 })));
     assert_eq!(
         (path.as_str(), code),

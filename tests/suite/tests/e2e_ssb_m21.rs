@@ -1,4 +1,4 @@
-//! End-to-end SSB receive (M21): the numbers behind the suite cases `e2e_ssb_rx_*`, for 0.2 s
+//! End-to-end SSB receive: the numbers behind the suite cases `e2e_ssb_rx_*`, for 0.2 s
 //! (quick) and 1.0 s (full) of signal in `f32` and Q15, receiving the upper and the lower
 //! sideband.
 

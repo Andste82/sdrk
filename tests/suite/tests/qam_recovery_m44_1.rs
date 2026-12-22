@@ -1,21 +1,21 @@
-//! M44.1 test 7 (the rule of D1707: no error state of the receiver lasts) and the step-2 part of
+//! test 7 (the rule: no error state of the receiver lasts) and the step-2 part of
 //! test 11: `qam_mod` -> carrier offset 0.001 cycles per symbol -> noise -> `qam_demod` with its
 //! defaults (`equalizer_taps` 11, `carrier_bw` 0.0025) and without the equalizer, at the levels of
-//! the BER tests of M44 (16-QAM at Eb/N0 14 dB, 64-QAM at Eb/N0 20 dB) and the gap case of
-//! I44-17 (64-QAM at Es/N0 30 dB).
+//! the BER tests (16-QAM at Eb/N0 14 dB, 64-QAM at Eb/N0 20 dB) and the gap case
+//! (64-QAM at Es/N0 30 dB).
 //!
 //! - **Recovery** (seeds 844 to 848): the receiver is put into an error state and must return to
 //!   one alignment (no lost symbol, no new rotation in any window of 2000 symbols) with the BER of
-//!   the bound of M44 (the Gray approximation at Eb/N0 1 dB lower for 16-QAM, 1.5 dB for 64-QAM)
+//!   the bound (the Gray approximation at Eb/N0 1 dB lower for 16-QAM, 1.5 dB for 64-QAM)
 //!   from [`QAM_RECOVERY_SYMBOLS`] symbols after the error state on:
 //!   - a gap of loud noise (at the signal's power, an AGC that turned the noise up) of 50000
 //!     symbols, then the same signal on the same frequency (seed 844, and seed 848 for the gap
-//!     case of I44-17 at 64-QAM 30 dB);
+//!     case at 64-QAM 30 dB);
 //!   - the weights of a false state (seed 845): in `Track` the equalizer's tracker is put off the
 //!     carrier through the control interface (its frequency by 1e-4 cycles per symbol and its
-//!     phase by 40 degrees), the mechanism of the false states of D1700, whose weights shrink;
+//!     phase by 40 degrees), the mechanism of the false states, whose weights shrink;
 //!   - a wrong phase at the hand-over (seed 846): 40 degrees added to the tracker's phase right
-//!     after the equalizer's switch to the decision mode, the start that D1700 removed;
+//!     after the equalizer's switch to the decision mode, a start that the receiver no longer makes;
 //!   - a step of the carrier frequency by 0.002 cycles per symbol (seed 847).
 //!     The error states of the equalizer apply to the receivers with it.
 //! - **Chunk invariance of step 2** (seed 851, test 11): two receivers whose controller takes the
@@ -55,11 +55,11 @@ const SYMBOL_RATE: u64 = 10_000;
 const OFFSET: f64 = 0.001;
 const STEP: f64 = 0.002;
 /// Symbols after the error state within which the receiver is back (one alignment and the BER of
-/// the bound of M44 from there on): six checks of `qam_demod`. Measured (avx2) at most 20000
+/// the bound from there on): six checks of `qam_demod`. Measured (avx2) at most 20000
 /// symbols, for 64-QAM with the equalizer after the injected false state (the weight watch acts
 /// at about symbol 15900) and after the gap (the signal back, then the weight watch); every other
 /// case within 8000 symbols. The margin of one check covers a weight watch that acts one check
-/// later on another SIMD level (D1571).
+/// later on another SIMD level.
 const QAM_RECOVERY_SYMBOLS: usize = 24_576;
 /// 40 degrees in units of `2^-32` turn of the equalizer's tracker.
 const TURN_40: u32 = (40.0 / 360.0 * 4_294_967_296.0) as u32;
@@ -85,7 +85,7 @@ fn q(x: f64) -> f64 {
     0.5 * libm::erfc(x / core::f64::consts::SQRT_2)
 }
 
-/// The Gray-coded approximation of M44 test 3 at `Es/N0` in dB.
+/// The Gray-coded approximation of test 3 at `Es/N0` in dB.
 fn theory(order: u32, esn0_db: f64) -> f64 {
     let m = f64::from(order);
     let k = libm::log2(m);
@@ -93,7 +93,7 @@ fn theory(order: u32, esn0_db: f64) -> f64 {
     4.0 / k * (1.0 - 1.0 / libm::sqrt(m)) * q(libm::sqrt(3.0 / (m - 1.0) * esn0))
 }
 
-/// The bound of M44 at `Es/N0` in dB: the approximation 1 dB (16-QAM) or 1.5 dB (64-QAM) lower.
+/// The bound at `Es/N0` in dB: the approximation 1 dB (16-QAM) or 1.5 dB (64-QAM) lower.
 fn bound(order: u32, esn0_db: f64) -> f64 {
     theory(order, esn0_db - if order == 64 { 1.5 } else { 1.0 })
 }
@@ -497,10 +497,10 @@ fn run_plan(
 #[test]
 fn the_recovery_is_chunk_invariant() {
     // (order, Es/N0, equalizer_taps, symbols, the gap, the injected false state, the seed of the
-    // signal): the gap case of I44-17 (64-QAM at Es/N0 30 dB with the equalizer after the gap of
+    // signal): the gap case (64-QAM at Es/N0 30 dB with the equalizer after the gap of
     // loud noise of seed 848, which only the signal back after the gap, `Return`, brings back, at
     // every SIMD level; the 16-QAM receiver without the equalizer of seed 844 takes `Return` at
-    // `avx2` but not at the scalar, D1586), and 64-QAM with the equalizer put into the false
+    // `avx2` but not at the scalar), and 64-QAM with the equalizer put into the false
     // state of seed 845 at symbol `BEFORE` (the weight watch, `Shrink`); the cut plans of seed 851
     // (the input split at the injection)
     let gap = Some(BEFORE..BEFORE + GAP);

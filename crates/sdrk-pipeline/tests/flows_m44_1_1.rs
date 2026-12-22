@@ -1,16 +1,16 @@
-//! M44.1.1 test 5 (seed 862): the example flows that named `order` before M44.1.1
+//! the example flows that named `order` before
 //! (`qpsk_transmitter`, `qpsk_receiver`, `qam16_transmitter`, `qam16_receiver`) name
 //! `constellation`, load and validate as JSON and as YAML (the YAML twin is the same
-//! specification), and their modulators give the output of M44.1.
+//! specification), and their modulators give the output.
 //!
 //! The modulator of each transmitter flow (the `psk_mod` node of `qpsk_transmitter`, and the
 //! `qam_mod` part of the `qam_frame_encode` node of `qam16_transmitter`), read from the JSON and
 //! from the YAML flow and run as a one-node flow in pieces of 1 to 1000 soft bits (seed 862),
-//! gives the recorded output of M44.1 on the soft bits of its case (`tests/baseline/m44_1`,
+//! gives the recorded output on the soft bits of its case (`tests/baseline/m44_1`,
 //! tables `psk_mod` and `qam_mod`, the cases at 8 samples per symbol, roll-off 0.35 and span 10:
 //! the seed 841 and the streams of `qam_baseline_m44_1`). The whole `qam16` pair keeps its
 //! baseline in `qam_loop` (the transmitter's bytes and the receiver's soft bits); the receiver of
-//! `qpsk_receiver`, `psk_demod`, is not changed by M44.1.1 beyond the name of `constellation`.
+//! `qpsk_receiver`, `psk_demod`, is not changed beyond the name of `constellation`.
 #![allow(
     clippy::unwrap_used,
     clippy::expect_used,
@@ -32,9 +32,9 @@ use common::{flow, workspace_file};
 
 /// The seed of the pieces.
 const SEED: u64 = 862;
-/// The seed of the modulator inputs of the M44.1 baselines (`qam_baseline_m44_1`).
+/// The seed of the modulator inputs of the baselines (`qam_baseline_m44_1`).
 const SEED_MOD: u64 = 841;
-/// Symbols per modulator case of the M44.1 baselines.
+/// Symbols per modulator case of the baselines.
 const MOD_SYMBOLS: usize = 700;
 
 /// The flows, the node that names the constellation and its value.

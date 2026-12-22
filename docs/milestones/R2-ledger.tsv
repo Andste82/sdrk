@@ -128,7 +128,7 @@ docs/backends.md:189	kernel	docs/kernels/fir.md	`CQ15` filters longer than 256 t
 docs/backends.md:189	kernel	docs/kernels/resample.md	`CQ15` polyphase filters whose branches do not fit 384 prepared samples	the limit of its vector paths; line 192; shared with fir_interpolate: once, in resample.md
 docs/backends.md:189	kernel	docs/kernels/fm_mod.md	if a phase step does not fit 2^51	the limit of its vector paths; line 193
 docs/backends.md:189	kernel	docs/kernels/fft.md	The FFT sizes are those of the plan	the limit of its vector paths; line 194
-docs/backends.md:196	crate	crates/sdrk-kernels-simd/README.md	A crate `crates/sdrk-backend-<name>`	
+docs/backends.md:196	crate	crates/sdrk-kernels-simd/README.md	A crate `crates/sdrk-kernels-<name>`	
 docs/blocks.md:1	crate	crates/sdrk-blocks/README.md	sdrk-blocks	
 docs/blocks.md:5	crate	crates/sdrk-blocks/README.md	The block interface	
 docs/blocks.md:43	crate	crates/sdrk-blocks/README.md	Packet ports	
@@ -711,14 +711,14 @@ docs/decisions-log.md:22	done	crates/sdrk-core/src/num.rs	Acc64
 docs/decisions-log.md:23	done	crates/sdrk-core/src/reference.rs	Reference	
 docs/decisions-log.md:24	done	crates/sdrk-core/src/kernels/noise.rs	Pcg32	
 docs/decisions-log.md:25	done	crates/sdrk-core/src/kernels/noise.rs	Pcg32	
-docs/decisions-log.md:26	crate	crates/sdrk-testkit/README.md	protocol lines replace line breaks	
+docs/decisions-log.md:26	done	tests/suite/src/suite.rs	Writes `s` with line breaks replaced by spaces	
 docs/decisions-log.md:27	done	crates/sdrk-testkit/src/metrics.rs	first_mismatch	
-docs/decisions-log.md:28	crate	crates/sdrk-testkit/README.md	encode	
+docs/decisions-log.md:28	crate	crates/sdrk-testkit/src/encode.rs	NaN encodes as 0.	
 docs/decisions-log.md:29	done	crates/sdrk-io-virtual/src/virtual_rx.rs	VirtualRx	
-docs/decisions-log.md:30	doc	tests/golden/README.md	provenance.python	
+docs/decisions-log.md:30	done	tests/golden/sdrk_golden/fileio.py	"python": ".".join(platform.python_version_tuple()[:2]),	
 docs/decisions-log.md:31	done	tests/golden/generate.py	generate	
 docs/decisions-log.md:32	done	crates/sdrk-testkit/src/golden.rs	assert_matches	
-docs/decisions-log.md:33	doc	tests/golden/README.md	MaxAbsErr	
+docs/decisions-log.md:33	crate	crates/sdrk-testkit/src/golden.rs	Largest absolute error over samples `skip..`, optionally only where the	
 docs/decisions-log.md:34	done	crates/sdrk-core/src/kernels/mix.rs	set_frequency	
 docs/decisions-log.md:35	kernel	docs/kernels/rotate.md	K-rotate-1	
 docs/decisions-log.md:36	kernel	docs/kernels/rotate.md	K-rotate-2	
@@ -758,7 +758,7 @@ docs/decisions-log.md:66	kernel	docs/kernels/fm_demod.md	K-fm_demod-1	fm_demod_c
 docs/decisions-log.md:67	kernel	docs/kernels/fir_decimate.md	K-fir_decimate-4	
 docs/decisions-log.md:68	done	crates/sdrk-testkit/src/meters.rs	ToneMeter	
 docs/decisions-log.md:69	done	crates/sdrk-testkit/src/meters.rs	estimate_frequency	
-docs/decisions-log.md:70	doc	docs/testing.md	the end-to-end thresholds stay at	
+docs/decisions-log.md:70	doc	docs/testing.md	a threshold is never tied to the exact kernels	
 docs/decisions-log.md:71	doc	docs/architecture.md	sdrk-blocks	
 docs/decisions-log.md:72	crate	crates/sdrk-blocks/README.md	FooConfig	
 docs/decisions-log.md:73	crate	crates/sdrk-blocks/README.md	required	
@@ -784,53 +784,53 @@ docs/decisions-log.md:91	block	docs/blocks/resample.md	B-resample-5
 docs/decisions-log.md:92	block	docs/blocks/resample.md	B-resample-6	
 docs/decisions-log.md:93	block	docs/blocks/spectrum.md	B-spectrum-1	
 docs/decisions-log.md:94	kernel	docs/kernels/dot.md	K-dot-1	
-docs/decisions-log.md:95	crate	crates/sdrk-pipeline/README.md	name	
-docs/decisions-log.md:96	crate	crates/sdrk-pipeline/README.md	duplicate keys inside one JSON	
+docs/decisions-log.md:95	crate	crates/sdrk-pipeline/README.md	`name` is required; the sections may be absent on load but are always written	
+docs/decisions-log.md:96	crate	crates/sdrk-pipeline/README.md	Duplicate keys inside one JSON object are not detected (the last one wins)	
 docs/decisions-log.md:97	done	crates/sdrk-pipeline/src/registry.rs	validate_json	
-docs/decisions-log.md:98	crate	crates/sdrk-pipeline/README.md	rate_unsupported	
-docs/decisions-log.md:99	crate	crates/sdrk-pipeline/README.md	validate	
+docs/decisions-log.md:98	crate	crates/sdrk-pipeline/README.md	`rate_unsupported` is a rejection by the block for the rate at its input, at the path of the named parameter	
+docs/decisions-log.md:99	crate	crates/sdrk-pipeline/README.md	the report of the built pipeline has the exact values of the blocks	
 docs/decisions-log.md:100	crate	crates/sdrk-pipeline/README.md	weighted by the sample rate at the node	the cost of a pipeline
 docs/decisions-log.md:100	done	crates/sdrk-pipeline/src/kinds.rs		the cost formulas of the kinds
-docs/decisions-log.md:101	crate	crates/sdrk-pipeline/README.md	format	
-docs/decisions-log.md:102	crate	crates/sdrk-pipeline/README.md	each output has its own	
-docs/decisions-log.md:103	crate	crates/sdrk-pipeline/README.md	push	
-docs/decisions-log.md:104	crate	crates/sdrk-pipeline/README.md	Pipeline::dropped(output)	
-docs/decisions-log.md:105	crate	crates/sdrk-pipeline/README.md	set_param	
-docs/decisions-log.md:106	crate	crates/sdrk-pipeline/README.md	min_input	
-docs/decisions-log.md:107	crate	crates/sdrk-pipeline/README.md	the automatic nodes are placed	
-docs/decisions-log.md:108	crate	crates/sdrk-pipeline/README.md	Block::map_index(rel_in) -> u64	
-docs/decisions-log.md:109	crate	crates/sdrk-pipeline/README.md	map_rel	
-docs/decisions-log.md:110	crate	crates/sdrk-pipeline/README.md	origin_idx	
+docs/decisions-log.md:101	done	crates/sdrk-pipeline/src/validate.rs	`InvalidValue`	
+docs/decisions-log.md:102	crate	crates/sdrk-pipeline/README.md	**Outputs** have their own queue behind the shared buffer of their source	
+docs/decisions-log.md:103	crate	crates/sdrk-pipeline/README.md	`ceil(len * R) + 1` elements (capped at the capacity)	
+docs/decisions-log.md:104	crate	crates/sdrk-pipeline/README.md	`Pipeline::dropped(output)` counts what	
+docs/decisions-log.md:105	crate	crates/sdrk-pipeline/README.md	`config()` writes back only the runtime parameters that were changed (one bit per parameter)	
+docs/decisions-log.md:106	crate	crates/sdrk-pipeline/README.md	memory with the factory's `min_input`	
+docs/decisions-log.md:107	crate	crates/sdrk-pipeline/README.md	The automatic nodes are placed in this order: input converters (inputs sorted by name)	
+docs/decisions-log.md:108	crate	crates/sdrk-pipeline/README.md	`Block::map_index(rel_in) -> u64` (default `ceil(rel_in * L / M)`)	
+docs/decisions-log.md:109	crate	crates/sdrk-pipeline/README.md	`map_rel` converts with the packing groups of the raw streams	
+docs/decisions-log.md:110	crate	crates/sdrk-pipeline/README.md	Each stream keeps its `origin_idx`, each node its origin pair, each output queue up to 64 marks	
 docs/decisions-log.md:111	done	crates/sdrk-pipeline/src/runner_time.rs	push_with_meta	
-docs/decisions-log.md:112	crate	crates/sdrk-pipeline/README.md	ceil(missing * L / M)	
+docs/decisions-log.md:112	crate	crates/sdrk-pipeline/README.md	`ceil(missing * L / M)` of the previous stream	
 docs/decisions-log.md:113	done	crates/sdrk-pipeline/src/time.rs	Event	
 docs/decisions-log.md:114	done	crates/sdrk-pipeline/src/build.rs	pending_params	
-docs/decisions-log.md:115	crate	crates/sdrk-pipeline/README.md	main	
-docs/decisions-log.md:116	crate	crates/sdrk-pipeline/README.md	backend	
+docs/decisions-log.md:115	crate	crates/sdrk-pipeline/README.md	Inputs and outputs have no group: an input is copied into every part whose nodes read it	
+docs/decisions-log.md:116	crate	crates/sdrk-pipeline/README.md	for the complex and the real type of the precision; a fused kernel (`chained`) is not judged	
 docs/decisions-log.md:117	done	crates/sdrk-pipeline/src/validate.rs	Report	
 docs/decisions-log.md:118	done	crates/sdrk-core/src/timing.rs	Delay	
-docs/decisions-log.md:119	crate	crates/sdrk-pipeline/README.md	process	
+docs/decisions-log.md:119	crate	crates/sdrk-pipeline/README.md	one whose target has passed at the time of the call applies at once with `late: true`	
 docs/decisions-log.md:120	block	docs/blocks/ddc.md	B-ddc-2	
-docs/decisions-log.md:121	crate	crates/sdrk-pipeline/README.md	underrun: zeros	
-docs/decisions-log.md:122	crate	crates/sdrk-pipeline/README.md	Continuous	
+docs/decisions-log.md:121	crate	crates/sdrk-pipeline/README.md	`underrun: zeros` fills with silence in the format of the output	
+docs/decisions-log.md:122	crate	crates/sdrk-pipeline/README.md	the state is `Continuous`, `Idle`, `Armed`, `Active` or `Ending`	
 docs/decisions-log.md:123	done	crates/sdrk-pipeline/src/wire.rs	WireEvent	
 docs/decisions-log.md:124	done	crates/sdrk-pipeline/tests/wire/generate.py	struct	
-docs/decisions-log.md:125	crate	crates/sdrk-pipeline/README.md	Pipeline::reset()	
-docs/decisions-log.md:126	crate	crates/sdrk-io/README.md	GainControl	
+docs/decisions-log.md:125	crate	crates/sdrk-pipeline/README.md	**`Pipeline::reset()`** also clears events, anchors, pending parameter changes and the burst state	
+docs/decisions-log.md:126	crate	crates/sdrk-io/README.md	`GainControl` (`set_gain(stage, db)`, `None` = overall gain)	
 docs/decisions-log.md:127	done	crates/sdrk-io-files/src/raw.rs	RawReader	
-docs/decisions-log.md:128	crate	crates/sdrk-io-files/README.md	sample_start	
-docs/decisions-log.md:129	crate	crates/sdrk-io-files/README.md	core:global_index	
-docs/decisions-log.md:130	crate	crates/sdrk-io-files/README.md	core:sample_rate	
-docs/decisions-log.md:131	crate	crates/sdrk-io-files/README.md	sdrk-io	
+docs/decisions-log.md:128	crate	crates/sdrk-io-files/src/sigmf.rs	Annotation positions (`sample_start`) are positions in the data file	
+docs/decisions-log.md:129	crate	crates/sdrk-io-files/src/sigmf.rs	Stream index of that sample (`core:global_index`, default `sample_start`).	
+docs/decisions-log.md:130	crate	crates/sdrk-io-files/src/sigmf.rs	An integer, or a decimal with at most six fractional digits	
+docs/decisions-log.md:131	crate	crates/sdrk-io-files/README.md	The metadata is written by a small emitter (sorted keys, two spaces, LF, final newline)	
 docs/decisions-log.md:132	done	crates/sdrk-io-files/src/sigmf.rs	SigmfWriter	
-docs/decisions-log.md:133	crate	crates/sdrk-io/README.md	YYYY-MM-DDTHH:MM:SS[.f+]Z	
-docs/decisions-log.md:134	crate	crates/sdrk-io-files/README.md	fmt 	
+docs/decisions-log.md:133	crate	crates/sdrk-io-files/src/iso8601.rs	be 0001 to 9999 and the result must fit an `i64` (years 1677 to 2262).	
+docs/decisions-log.md:134	crate	crates/sdrk-io-files/src/wav.rs	the canonical 44-byte header (a 16-byte `fmt ` chunk, also for float data)	
 docs/decisions-log.md:135	done	crates/sdrk-io-virtual/src/virtual_tx.rs	VirtualTx	
-docs/decisions-log.md:136	crate	crates/sdrk-io-virtual/README.md	noise_sigma	
-docs/decisions-log.md:137	crate	crates/sdrk-io-virtual/README.md	tx_time_ns	
-docs/decisions-log.md:138	crate	crates/sdrk-io-virtual/README.md	f = d - floor(d)	
-docs/decisions-log.md:139	crate	crates/sdrk-kernels-simd/README.md	fearless_simd::dispatch!	
-docs/decisions-log.md:140	crate	crates/sdrk-kernels-simd/README.md	sdrk_core::Fallback	
+docs/decisions-log.md:136	crate	crates/sdrk-io-virtual/src/loopback.rs	standard deviation `noise_sigma` (in units where 1.0 is full scale)	
+docs/decisions-log.md:137	crate	crates/sdrk-io-virtual/src/loopback.rs	a write with `tx_time_ns` starts a burst at the receive index	
+docs/decisions-log.md:138	crate	crates/sdrk-io-virtual/src/loopback.rs	63-tap Kaiser(beta 8)-windowed-sinc interpolator	
+docs/decisions-log.md:139	crate	crates/sdrk-kernels-simd/README.md	Level dispatch is `fearless_simd::dispatch!` at every kernel entry	
+docs/decisions-log.md:140	crate	crates/sdrk-kernels-simd/README.md	and invalid calls) is delegated by the backend itself	
 docs/decisions-log.md:141	kernel	docs/kernels/rotate.md	K-rotate-3	
 docs/decisions-log.md:142	kernel	docs/kernels/fir.md	K-fir-2	
 docs/decisions-log.md:143	kernel	docs/kernels/quad_demod.md	K-quad_demod-2	
@@ -840,13 +840,13 @@ docs/decisions-log.md:146	done	tools/xtask/src/mca.rs	callgrind
 docs/decisions-log.md:147	method	docs/method.md	K = 16	
 docs/decisions-log.md:148	method	docs/method.md	sse2	
 docs/decisions-log.md:149	doc	docs/testing.md	fir_decimate	
-docs/decisions-log.md:150	crate	crates/sdrk-js/README.md	push	
+docs/decisions-log.md:150	crate	crates/sdrk-js/README.md	through the output buffer of `chunkSize(output)` samples in as many steps as needed	
 docs/decisions-log.md:151	done	crates/sdrk-js/src/engine.rs	input_index	
-docs/decisions-log.md:152	crate	crates/sdrk-js/README.md	setParam	
-docs/decisions-log.md:153	crate	crates/sdrk-js/README.md	--no-typescript	
-docs/decisions-log.md:154	crate	crates/sdrk-kernels-simd/README.md	relaxed-simd	
+docs/decisions-log.md:152	crate	crates/sdrk-js/README.md	where it takes a value, a `number` that is a safe integer is accepted as well	
+docs/decisions-log.md:153	crate	crates/sdrk-js/src/lib.rs	`wasm-bindgen --target web --no-typescript` (the types of the package	
+docs/decisions-log.md:154	crate	crates/sdrk-kernels-simd/README.md	every path through the window uses the same instruction	
 docs/decisions-log.md:155	history			npm publishing is dropped (R2 Issues); the name check is a record
-docs/decisions-log.md:156	crate	crates/sdrk-kernels-simd/README.md	sdrk-backend-simd	
+docs/decisions-log.md:156	crate	crates/sdrk-kernels-simd/README.md	the module documentation of `src/level.rs` gives the rules and an example	
 docs/decisions-log.md:157	kernel	docs/kernels/convert_out.md	K-convert_out-6	
 docs/decisions-log.md:158	kernel	docs/kernels/mag_sq.md	K-mag_sq-1	
 docs/decisions-log.md:159	kernel	docs/kernels/fft.md	K-fft-7	
@@ -864,21 +864,21 @@ docs/decisions-log.md:168	doc	docs/testing.md	qemu-cortex-m4
 docs/decisions-log.md:169	doc	docs/testing.md	esp_hal::init	
 docs/decisions-log.md:170	doc	docs/testing.md	judge	
 docs/decisions-log.md:171	doc	docs/testing.md	SDRK-	
-docs/decisions-log.md:172	doc	docs/testing.md	xtask emu --install	
+docs/decisions-log.md:172	done	tools/xtask/src/emu.rs	use sha2::{Digest, Sha256};	
 docs/decisions-log.md:173	done	tools/xtask/src/emu.rs	SDRK_QEMU_ARM	
 docs/decisions-log.md:174	done	tools/xtask/src/emu.rs	softmmu	
-docs/decisions-log.md:175	doc	docs/testing.md	implementation: fallback	
+docs/decisions-log.md:175	done	tools/xtask/src/count_embedded.rs	"implementation": "scalar",	
 docs/decisions-log.md:176	kernel	docs/kernels/convert_out.md	K-convert_out-7	
-docs/decisions-log.md:177	doc	docs/testing.md	SYS_GET_CMDLINE	
+docs/decisions-log.md:177	done	targets/qemu-cortex-m4/src/bin/count.rs	SYS_GET_CMDLINE takes a pointer to a buffer and its size and writes the length	
 docs/decisions-log.md:178	issue	#I1	PIE	open work
-docs/decisions-log.md:179	crate	crates/sdrk-pipeline/README.md	nfm_receiver	
+docs/decisions-log.md:179	done	examples/flows/nfm_receiver.yaml	with an 8 kHz channel filter	
 docs/decisions-log.md:180	kernel	docs/kernels/squelch.md	K-squelch-1	
 docs/decisions-log.md:181	kernel	docs/kernels/squelch.md	K-squelch-2	
 docs/decisions-log.md:182	superseded	tools/xtask/src/not_accelerated.rs	kernel: "squelch"	NOT_ACCELERATED holds squelch with its reason
 docs/decisions-log.md:182	done	tools/xtask/src/bench.rs	spec("squelch", Family::GnuRadio)	the C32 squelch is judged against GNU Radio pwr_squelch_cc
 docs/decisions-log.md:183	done	tests/suite/tests/kernels_m19.rs	CQ15	step 9 renames the file and updates this row
-docs/decisions-log.md:184	doc	docs/testing.md	count-nightly	
-docs/decisions-log.md:185	crate	crates/sdrk-kernels-simd/README.md	target_arch = "x86"	
+docs/decisions-log.md:184	history			the nightly count jobs were removed; measure.yml replaces them
+docs/decisions-log.md:185	crate	crates/sdrk-kernels-simd/README.md	anything else (32-bit x86, Cortex-M, RISC-V, ...)	
 docs/decisions-log.md:186	superseded	docs/milestones/M63-dab-plus.md:44		stated by the rule
 docs/decisions-log.md:187	done	.github/workflows/tree.yml	check_msrv	
 docs/decisions-log.md:188	method	docs/method.md	golden vectors are generated on Linux x86-64 only	
@@ -904,7 +904,7 @@ docs/decisions-log.md:207	block	docs/blocks/am_demod.md	B-am_demod-2
 docs/decisions-log.md:208	kernel	docs/kernels/mag.md	K-mag-5	
 docs/decisions-log.md:209	done	benches/refs/gr-agc.c	GNU Radio compiles this header-only code with the generic flags of its own build	the GNU Radio agc_cc opponent with its build and its faithful translation
 docs/decisions-log.md:209	done	tools/xtask/src/bench.rs	spec("agc", Family::GnuRadio)	agc C32 against agc_cc; agc_cq15 and dc_block_real against our scalar
-docs/decisions-log.md:210	crate	crates/sdrk-core/README.md	sdrk_core::num::sqrt_f32	
+docs/decisions-log.md:210	crate	crates/sdrk-core/src/num.rs	pub fn sqrt_f32(x: f32) -> f32 {	
 docs/decisions-log.md:211	code	benches/refs/build.sh:10	never linked into the library	GPL references such as gr-agc.c are bench-only, never linked into a library crate or published; the comment states it at the table of references
 docs/decisions-log.md:212	kernel	docs/kernels/agc.md	K-agc-10	
 docs/decisions-log.md:213	kernel	docs/kernels/agc.md	K-agc-11	
@@ -918,8 +918,8 @@ docs/decisions-log.md:220	block	docs/blocks/ssb_demod.md	B-ssb_demod-3
 docs/decisions-log.md:221	block	docs/blocks/ssb_demod.md	B-ssb_demod-4	
 docs/decisions-log.md:222	done	tests/suite/src/cases/m21.rs	e2e_ssb_rx_q15	step 9 renames the file and updates this row
 docs/decisions-log.md:223	block	docs/blocks/ssb_demod.md	B-ssb_demod-5	
-docs/decisions-log.md:224	doc	docs/testing.md	QUICK_ARENA_SIZE	
-docs/decisions-log.md:225	doc	docs/testing.md	opt-level = "z"	
+docs/decisions-log.md:224	done	targets/common/src/lib.rs	pub const QUICK_ARENA_SIZE: usize = 80 * 1024;	
+docs/decisions-log.md:225	done	tools/xtask/src/emu.rs	The code must fit the 512 KiB ITCM (opt-level `z`).	
 docs/decisions-log.md:226	kernel	docs/kernels/biquad.md	K-biquad-1	
 docs/decisions-log.md:227	done	crates/sdrk-core/src/kernels/biquad.rs	Coef	
 docs/decisions-log.md:228	block	docs/blocks/biquad.md	B-biquad-1	
@@ -944,7 +944,7 @@ docs/decisions-log.md:242	doc	docs/testing.md	benches/results/cortex-m4.json
 docs/decisions-log.md:243	kernel	docs/kernels/biquad.md	K-biquad-5	
 docs/decisions-log.md:244	done	benches/refs/build.sh	KFR's x86 code on wasm32, as emcc builds it with `-msse4.1 -msimd128`	KFR built for wasm32 in its Emscripten configuration
 docs/decisions-log.md:244	code	benches/refs/build.sh:45	no strawman	why KFR on wasm32 (D29): clang compiles its vector extensions to SIMD128 directly; no pinned emsdk; KFR generic architecture does not compile in 7.2.0
-docs/decisions-log.md:245	doc	docs/testing.md	targets/qemu-cortex-m4	
+docs/decisions-log.md:245	done	targets/qemu-cortex-m4/.cargo/config.toml	`target-cpu=cortex-m4`: the code is tuned for the CPU it runs on	
 docs/decisions-log.md:246	history			an open item withdrawn; the Cortex-M4 report holds the ratios
 docs/decisions-log.md:247	superseded	docs/rules.md:24		stated by the rule
 docs/decisions-log.md:248	superseded	docs/rules.md:14		stated by the rule
@@ -1012,7 +1012,7 @@ docs/decisions-log.md:285	block	docs/blocks/convert.md	B-convert-2	D78: the real
 docs/decisions-log.md:286	done	crates/sdrk-blocks/src/design.rs	HalfbandDesign	
 docs/decisions-log.md:287	kernel	docs/kernels/halfband_decimate.md	K-halfband_decimate-2	D84: the halfband SIMD paths run the scalar when a filter is longer than 1023 taps, its f32 taps are not exactly symmetric or the Q15 tap sum exceeds 65535 raw
 docs/decisions-log.md:288	kernel	docs/kernels/halfband_decimate.md	K-halfband_decimate-3	
-docs/decisions-log.md:289	crate	crates/sdrk-kernels-simd/README.md	the SNR checks of the	
+docs/decisions-log.md:289	history			the chunked property tests it governed no longer exist; the backend tests check their SNR per test against the scalar
 docs/decisions-log.md:290	done	benches/refs/liquid-halfband.c	The file is a translation unit of liquid	liquid built from the pinned tarball, not vendored
 docs/decisions-log.md:291	method	docs/method.md	dotprod_crcf	
 docs/decisions-log.md:292	done	benches/cref-sys/tests/halfband_refs.rs		the tap mappings of liquid and libairspy, verified against f64
@@ -1043,8 +1043,8 @@ docs/decisions-log.md:312	crate	crates/sdrk-blocks/README.md	stereo
 docs/decisions-log.md:313	done	crates/sdrk-testkit/src/fm.rs	stereo_mpx_tones	
 docs/decisions-log.md:314	block	docs/blocks/fm_stereo_demod.md	B-fm_stereo_demod-1	
 docs/decisions-log.md:315	done	crates/sdrk-testkit/src/meters.rs	MultitoneAccumulator	
-docs/decisions-log.md:316	doc	docs/testing.md	cargo xtask emu --target qemu-cortex-m4	
-docs/decisions-log.md:317	crate	crates/sdrk-js/README.md	backends()	
+docs/decisions-log.md:316	done	tools/xtask/src/emu.rs	The quick profile takes up to about 730 s	
+docs/decisions-log.md:317	done	crates/sdrk-js/tests/engine.rs	assert_eq!(backend("stereo_pll"), "scalar");	
 docs/decisions-log.md:318	done	benches/refs/liquid-nco.c	sdrk_liquid_nco_pll_block	
 docs/decisions-log.md:319	done	tools/xtask/src/bench.rs	The `volk_config` of a level	the pinned VOLK implementations per level
 docs/decisions-log.md:320	superseded	benches/limits.json	saturates `2 d` before the sum	the CMSIS-DSP CQ15 composition does other work, stated at stereo_matrix_cq15
@@ -1065,7 +1065,7 @@ docs/decisions-log.md:333	kernel	docs/kernels/convert_out.md	Forms tried	D167 fo
 docs/decisions-log.md:334	kernel	docs/kernels/fft.md	K-fft-12	
 docs/decisions-log.md:335	kernel	docs/kernels/fft.md	K-fft-13	D171: the CQ15 fixed-scaling FFT runs the stages without clamps where the input and twiddle bounds prove that no clamp can act, else the clamped stages; the same bits
 docs/decisions-log.md:335	kernel	docs/kernels/fft.md	Forms tried	D171: single stages after the first pair on x86
-docs/decisions-log.md:336	crate	crates/sdrk-pipeline/README.md	hard break	
+docs/decisions-log.md:336	superseded	docs/rules.md	**No backward compatibility before 1.0.0.**	
 docs/decisions-log.md:337	kernel	docs/kernels/noise_blank.md	K-noise_blank-1	
 docs/decisions-log.md:338	kernel	docs/kernels/noise_blank.md	K-noise_blank-2	
 docs/decisions-log.md:339	kernel	docs/kernels/preemph_limit.md	K-preemph_limit-1	
@@ -1080,7 +1080,7 @@ docs/decisions-log.md:347	superseded	benches/limits.json	`preemph_limit` is not 
 docs/decisions-log.md:348	kernel	docs/kernels/preemph_limit.md	K-preemph_limit-5	
 docs/decisions-log.md:349	doc	docs/testing.md	esp32p4	
 docs/decisions-log.md:350	history			the 0.1.0 release is done; the waivers stand in limits.json
-docs/decisions-log.md:351	doc	docs/testing.md	the full profile of the	
+docs/decisions-log.md:351	done	tools/xtask/src/emu.rs	the full profile more than 3600 s on a slow runner: five and three times the	
 docs/decisions-log.md:352	done	crates/sdrk-blocks/src/ports.rs	Ports	
 docs/decisions-log.md:353	done	crates/sdrk-core/src/timing.rs	div_ratio	
 docs/decisions-log.md:354	crate	crates/sdrk-blocks/README.md	Chain::new	
@@ -1167,13 +1167,13 @@ docs/decisions-log.md:422	crate	crates/sdrk-blocks/README.md	decimate
 docs/decisions-log.md:423	crate	crates/sdrk-blocks/README.md	Chain<Fork<..>, J>	
 docs/decisions-log.md:424	crate	crates/sdrk-blocks/README.md	Fork3	
 docs/decisions-log.md:425	done	tests/golden/sdrk_golden/cases/resample.py	l1m5_n121	
-docs/decisions-log.md:426	crate	crates/sdrk-pipeline/README.md	"to": "pll.b"	
+docs/decisions-log.md:426	crate	crates/sdrk-pipeline/README.md	the short form `"to": "pll.b"` is not supported	
 docs/decisions-log.md:427	done	crates/sdrk-pipeline/src/model.rs	EdgeSpec	
 docs/decisions-log.md:428	done	crates/sdrk-pipeline/src/node.rs	PairNode	
 docs/decisions-log.md:429	done	crates/sdrk-pipeline/src/validate.rs	NodeReport	
-docs/decisions-log.md:430	crate	crates/sdrk-pipeline/README.md	<node>__align	
+docs/decisions-log.md:430	crate	crates/sdrk-pipeline/README.md	a whole difference inserts `<node>__align` (kind `delay`) in front of the port with the smaller delay	
 docs/decisions-log.md:431	done	crates/sdrk-pipeline/src/runner_time.rs	set_param	
-docs/decisions-log.md:432	crate	crates/sdrk-pipeline/README.md	end_burst	
+docs/decisions-log.md:432	crate	crates/sdrk-pipeline/README.md	resets every node the output depends on, the branches into port `b` included	
 docs/decisions-log.md:433	done	crates/sdrk-pipeline/src/groups.rs	split_by_groups	
 docs/decisions-log.md:434	history			the rescoping of a finished milestone; its plans are in the backlog, archived as ideas
 docs/decisions-log.md:435	block	docs/blocks/dc_block.md	B-dc_block-2	
@@ -1229,12 +1229,12 @@ docs/decisions-log.md:482	done	benches/kernels/src/stereo_tx_family.rs	preemph_l
 docs/decisions-log.md:482	superseded	tools/xtask/src/not_accelerated.rs	kernel: "preemph_limit_stereo"	
 docs/decisions-log.md:483	done	benches/kernels/src/stereo_tx_family.rs	stereo_encode	the workloads of preemph_limit_stereo and stereo_encode
 docs/decisions-log.md:484	done	examples/flows/fm_stereo_transmitter.json	preemph_limit	
-docs/decisions-log.md:485	crate	crates/sdrk-proto/README.md	Result	
+docs/decisions-log.md:485	crate	crates/sdrk-proto/src/frame.rs	pub const MAX_SYNC_ERRORS: u32 = 4;	
 docs/decisions-log.md:486	done	crates/sdrk-proto/src/frame.rs	emit_bad	
 docs/decisions-log.md:487	done	tools/xtask/src/layers.rs	Proto	
 docs/decisions-log.md:488	crate	crates/sdrk-proto/README.md	sdrk-proto	
-docs/decisions-log.md:489	crate	crates/sdrk-proto/README.md	frame::Decoder::push_bit	
-docs/decisions-log.md:490	crate	crates/sdrk-core/README.md	RatioKind	
+docs/decisions-log.md:489	done	crates/sdrk-proto/src/frame.rs	Checks the CRC of the complete body and builds the packet.	
+docs/decisions-log.md:490	crate	crates/sdrk-core/src/timing.rs	`max_per_input` bounds it (used to size packet buffers)	
 docs/decisions-log.md:491	done	crates/sdrk-blocks/src/ports.rs	Clocked	
 docs/decisions-log.md:492	crate	crates/sdrk-blocks/README.md	Chain<A, B, S>	
 docs/decisions-log.md:493	block	docs/blocks/frame_encode.md	B-frame_encode-1	
@@ -1242,15 +1242,15 @@ docs/decisions-log.md:494	block	docs/blocks/frame_decode.md	B-frame_decode-1
 docs/decisions-log.md:495	block	docs/blocks/frame_decode.md	B-frame_decode-2	
 docs/decisions-log.md:495	block	docs/blocks/frame_encode.md	B-frame_encode-2	the speed of frame_encode
 docs/decisions-log.md:496	done	crates/sdrk-pipeline/src/runner.rs	Stream	
-docs/decisions-log.md:497	crate	crates/sdrk-pipeline/README.md	rate_hz	
-docs/decisions-log.md:498	crate	crates/sdrk-pipeline/README.md	rate_hz	
+docs/decisions-log.md:497	crate	crates/sdrk-pipeline/README.md	A packet stream has a nominal rate for buffer sizing only	
+docs/decisions-log.md:498	crate	crates/sdrk-pipeline/README.md	`rate_hz` is required where an encoder reads the input at port `a`	
 docs/decisions-log.md:499	done	crates/sdrk-pipeline/src/runner_time.rs	push_with_meta	
-docs/decisions-log.md:500	crate	crates/sdrk-pipeline/README.md	provide	
+docs/decisions-log.md:500	crate	crates/sdrk-pipeline/README.md	the encoder at the start of the path sends its idle signal	
 docs/decisions-log.md:501	done	crates/sdrk-pipeline/src/groups.rs	split_by_groups	
 docs/decisions-log.md:502	done	crates/sdrk-blocks/src/ports.rs	Clocked	
-docs/decisions-log.md:503	crate	crates/sdrk-io-files/README.md	index	
-docs/decisions-log.md:504	crate	crates/sdrk-js/README.md	{ index, flags, data }	
-docs/decisions-log.md:505	crate	crates/sdrk-js/README.md	pull	
+docs/decisions-log.md:503	crate	crates/sdrk-io-files/README.md	a key that appears twice in one line is not detected (the last value counts)	
+docs/decisions-log.md:504	crate	crates/sdrk-js/README.md	a packet is the object	
+docs/decisions-log.md:505	crate	crates/sdrk-js/README.md	where `null`	
 docs/decisions-log.md:506	block	docs/blocks/frame_encode.md	B-frame_encode-3	
 docs/decisions-log.md:507	done	benches/refs/gr-crc.c	gr::digital::crc	the CRC entries against GNU Radio
 docs/decisions-log.md:507	done	crates/sdrk-proto/src/crc.rs	The register is kept in a `u32`	crc16_x25 keeps its register in a u32
@@ -1264,7 +1264,7 @@ docs/decisions-log.md:514	kernel	docs/kernels/symbol_sync.md	K-symbol_sync-6
 docs/decisions-log.md:515	kernel	docs/kernels/symbol_sync.md	K-symbol_sync-7	
 docs/decisions-log.md:516	kernel	docs/kernels/symbol_sync.md	K-symbol_sync-8	
 docs/decisions-log.md:517	kernel	docs/kernels/symbol_sync.md	K-symbol_sync-9	
-docs/decisions-log.md:518	crate	crates/sdrk-proto/README.md	sdrk_proto::prbs::Prbs::new	
+docs/decisions-log.md:518	crate	crates/sdrk-proto/src/prbs.rs	must be non-zero, because the all-zero register never leaves zero.	
 docs/decisions-log.md:519	done	crates/sdrk-testkit/src/impair.rs	ClockDrift	
 docs/decisions-log.md:520	done	crates/sdrk-testkit/src/ber.rs	BerMeter	
 docs/decisions-log.md:521	done	tests/golden/sdrk_golden/cases/symbol_sync.py	gardner_c32_sps4p1_16384	a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
@@ -1287,7 +1287,7 @@ docs/decisions-log.md:536	kernel	docs/kernels/symbol_sync.md	K-symbol_sync-12
 docs/decisions-log.md:537	done	crates/sdrk-blocks/src/design.rs	Result	
 docs/decisions-log.md:538	done	crates/sdrk-proto/src/whiten.rs	Pn9	
 docs/decisions-log.md:539	done	crates/sdrk-proto/src/whiten.rs	Pn9	
-docs/decisions-log.md:540	crate	crates/sdrk-proto/README.md	frame::Decoder	
+docs/decisions-log.md:540	crate	crates/sdrk-proto/src/frame.rs	every byte after the sync word is de-whitened as soon as it is complete.	
 docs/decisions-log.md:541	block	docs/blocks/fsk_demod.md	B-fsk_demod-1	
 docs/decisions-log.md:542	crate	crates/sdrk-blocks/README.md	Block	
 docs/decisions-log.md:543	block	docs/blocks/fsk_demod.md	B-fsk_demod-2	
@@ -1302,7 +1302,7 @@ docs/decisions-log.md:551	done	tests/suite/tests/e2e_fsk_m39.rs		a test or golde
 docs/decisions-log.md:552	done	tests/suite/tests/e2e_fsk_m39.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:553	done	examples/flows/gfsk_transmitter.json	preamble	
 docs/decisions-log.md:554	done	tests/suite/tests/e2e_fsk_m39.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
-docs/decisions-log.md:555	crate	crates/sdrk-pipeline/README.md	split_by_groups	
+docs/decisions-log.md:555	crate	crates/sdrk-pipeline/README.md	an edge that carries packets cannot cross groups yet	
 docs/decisions-log.md:556	done	crates/sdrk-blocks/src/design.rs	rrc_len	
 docs/decisions-log.md:557	kernel	docs/kernels/costas.md	K-costas-1	
 docs/decisions-log.md:558	kernel	docs/kernels/costas.md	K-costas-2	
@@ -1322,7 +1322,7 @@ docs/decisions-log.md:570	done	crates/sdrk-pipeline/src/kinds.rs	"costas"
 docs/decisions-log.md:571	block	docs/blocks/frame_decode.md	B-frame_decode-3	D616: the option polarity: the normal sync word first, then the inverted word with the same max_sync_errors; a frame found inverted has its bits inverted; the polarity found anew per frame
 docs/decisions-log.md:572	done	tests/suite/tests/psk_ber_m40.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:573	done	tests/suite/tests/psk_ber_m40.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
-docs/decisions-log.md:574	crate	crates/sdrk-pipeline/README.md	Pipeline::pull	
+docs/decisions-log.md:574	crate	crates/sdrk-pipeline/README.md	called again up to 64 rounds per step	
 docs/decisions-log.md:575	done	examples/flows/qpsk_transmitter.json	level	
 docs/decisions-log.md:576	done	examples/flows/qpsk_receiver.json	max_sync_errors	
 docs/decisions-log.md:577	done	crates/sdrk-pipeline/tests/qpsk_loop.rs	qpsk_loop	
@@ -1330,9 +1330,9 @@ docs/decisions-log.md:578	kernel	docs/kernels/costas.md	K-costas-5
 docs/decisions-log.md:579	block	docs/blocks/psk_demod.md	B-psk_demod-2	
 docs/decisions-log.md:580	done	crates/sdrk-blocks/src/design.rs	design	
 docs/decisions-log.md:581	done	crates/sdrk-proto/src/hdlc.rs	MIN_PAYLOAD	
-docs/decisions-log.md:582	crate	crates/sdrk-proto/README.md	sdrk_proto::hdlc	
+docs/decisions-log.md:582	crate	crates/sdrk-proto/src/hdlc.rs	six 1s between two 0s are a flag, seven	
 docs/decisions-log.md:583	done	crates/sdrk-proto/src/ax25.rs	parse	
-docs/decisions-log.md:584	crate	crates/sdrk-proto/README.md	sdrk_proto::adsb	
+docs/decisions-log.md:584	crate	crates/sdrk-proto/src/adsb.rs	assert_eq!(sdrk_proto::adsb::icao(&[0x8D, 0x48]), 0);	
 docs/decisions-log.md:585	block	docs/blocks/ook_demod.md	B-ook_demod-1	
 docs/decisions-log.md:586	block	docs/blocks/hdlc_decode.md	B-hdlc_decode-1	
 docs/decisions-log.md:586	block	docs/blocks/hdlc_encode.md	B-hdlc_encode-1	the block hdlc_encode
@@ -1357,9 +1357,9 @@ docs/decisions-log.md:604	block	docs/blocks/psk_mod.md	B-psk_mod-5
 docs/decisions-log.md:605	kernel	docs/kernels/costas.md	K-costas-8	
 docs/decisions-log.md:606	done	crates/sdrk-proto/src/rds.rs	syndrome	
 docs/decisions-log.md:607	done	crates/sdrk-proto/src/rds.rs	RdsState	
-docs/decisions-log.md:608	crate	crates/sdrk-testkit/README.md	sdrk_testkit::rds::RdsReference	
+docs/decisions-log.md:608	crate	crates/sdrk-testkit/src/rds.rs	model with the committed case `rds/reference_short`	
 docs/decisions-log.md:609	doc	tests/golden/README.md	rds.py	
-docs/decisions-log.md:610	crate	crates/sdrk-testkit/README.md	SNR = 0.25 / (2 sigma^2)	
+docs/decisions-log.md:610	crate	crates/sdrk-testkit/src/rds.rs	`SNR = 0.25 / (2 sigma^2)` for complex noise of `sigma` per component.	
 docs/decisions-log.md:611	block	docs/blocks/rds_decode.md	B-rds_decode-1	
 docs/decisions-log.md:612	block	docs/blocks/rds_demod.md	B-rds_demod-1	
 docs/decisions-log.md:613	block	docs/blocks/rds_demod.md	B-rds_demod-2	
@@ -1382,22 +1382,22 @@ docs/decisions-log.md:627	done	tests/suite/tests/psk_ber_m40_1.rs		a test or gol
 docs/decisions-log.md:628	block	docs/blocks/psk_demod.md	B-psk_demod-5	
 docs/decisions-log.md:629	block	docs/blocks/psk_demod.md	B-psk_demod-6	
 docs/decisions-log.md:630	done	tests/suite/tests/psk_ber_m40_1.rs	oqpsk_ber_within_1_5_of_qpsk	a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
-docs/decisions-log.md:631	crate	crates/sdrk-pipeline/README.md	offset	
+docs/decisions-log.md:631	crate	crates/sdrk-pipeline/README.md	`BlockFactory::kernels_for` (the kernels a node with these parameters calls	
 docs/decisions-log.md:632	done	crates/sdrk-proto/src/rds.rs	decode_char	
 docs/decisions-log.md:633	done	crates/sdrk-proto/src/rds.rs	encode_char	
 docs/decisions-log.md:634	done	crates/sdrk-proto/src/rds.rs	RdsState	
 docs/decisions-log.md:635	done	crates/sdrk-proto/src/rds.rs	RdsText	
-docs/decisions-log.md:636	crate	crates/sdrk-js/README.md	sdrk_proto::rds	
+docs/decisions-log.md:636	crate	crates/sdrk-js/README.md	`new RdsDecoder()` exposes the RDS helpers of `sdrk_proto::rds`	
 docs/decisions-log.md:637	done	crates/sdrk-js/src/engine.rs	ps_partial	
 docs/decisions-log.md:638	block	docs/blocks/adsb_decode.md	B-adsb_decode-1	
 docs/decisions-log.md:639	block	docs/blocks/adsb_decode.md	B-adsb_decode-2	
 docs/decisions-log.md:640	done	crates/sdrk-pipeline/src/kinds.rs	"hdlc_decode"	
 docs/decisions-log.md:641	done	crates/sdrk-blocks/tests/hdlc_ook_adsb.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
-docs/decisions-log.md:642	crate	crates/sdrk-pipeline/README.md	to_complex	
+docs/decisions-log.md:642	done	examples/flows/aprs_receiver.yaml	The bits are NRZI-coded	
 docs/decisions-log.md:643	doc	tests/golden/README.md	flows/aprs_bell202_20_frames	
 docs/decisions-log.md:644	done	tests/golden/sdrk_golden/cases/flows.py	adsb_df17_200_frames	a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:645	done	crates/sdrk-pipeline/tests/ook_flows.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
-docs/decisions-log.md:646	crate	crates/sdrk-pipeline/README.md	sdrk-pipeline/tests/aprs_flows.rs	
+docs/decisions-log.md:646	done	crates/sdrk-pipeline/tests/aprs_flows.rs		
 docs/decisions-log.md:647	block	docs/blocks/ook_demod.md	B-ook_demod-3	
 docs/decisions-log.md:648	block	docs/blocks/adsb_decode.md	B-adsb_decode-3	
 docs/decisions-log.md:649	block	docs/blocks/adsb_decode.md	B-adsb_decode-4	D722: the maintainer decision to follow dump1090: the decoded DF set, the syndrome, CRC_OK frames feed the ICAO address cache, address/parity frames only with their address in the cache
@@ -1417,7 +1417,7 @@ docs/decisions-log.md:661	kernel	docs/kernels/equalize.md	K-equalize-4
 docs/decisions-log.md:662	kernel	docs/kernels/equalize.md	K-equalize-5	
 docs/decisions-log.md:663	kernel	docs/kernels/equalize.md	K-equalize-6	
 docs/decisions-log.md:664	kernel	docs/kernels/equalize.md	K-equalize-7	
-docs/decisions-log.md:665	crate	crates/sdrk-testkit/README.md	channel::Multipath	
+docs/decisions-log.md:665	crate	crates/sdrk-testkit/src/impair.rs	pub const MULTIPATH_MAX_DELAY: f64 = 65_536.0;	
 docs/decisions-log.md:666	done	tests/golden/sdrk_golden/cases/dot_complex.py	c32_1021	a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:667	block	docs/blocks/equalize.md	B-equalize-1	
 docs/decisions-log.md:668	block	docs/blocks/psk_demod.md	B-psk_demod-7	
@@ -1457,7 +1457,7 @@ docs/decisions-log.md:697	block	docs/blocks/rds_encode.md	B-rds_encode-1
 docs/decisions-log.md:698	block	docs/blocks/rds_encode.md	B-rds_encode-2	
 docs/decisions-log.md:699	block	docs/blocks/rds_encode.md	B-rds_encode-3	
 docs/decisions-log.md:700	block	docs/blocks/fm_stereo_rds_mod.md	B-fm_stereo_rds_mod-1	
-docs/decisions-log.md:701	crate	crates/sdrk-pipeline/README.md	fm_stereo_rds_mod	
+docs/decisions-log.md:701	crate	crates/sdrk-pipeline/README.md	then each port is checked against its own list	
 docs/decisions-log.md:702	done	tests/golden/sdrk_golden/cases/rds_encode.py	cross_check_585	a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:703	done	crates/sdrk-blocks/tests/rds_tx_blocks.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:704	done	crates/sdrk-blocks/tests/rds_tx_blocks.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
@@ -1466,12 +1466,12 @@ docs/decisions-log.md:705	block	docs/blocks/fm_stereo_rds_mod.md	B-fm_stereo_rds
 docs/decisions-log.md:706	done	crates/sdrk-pipeline/tests/rds_tx.rs	e2e_rds_loop_25_db	a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:707	kernel	docs/kernels/rds_shape.md	K-rds_shape-4	
 docs/decisions-log.md:708	kernel	docs/kernels/rds_shape.md	K-rds_shape-5	
-docs/decisions-log.md:709	crate	crates/sdrk-pipeline/README.md	sdrk_pipeline::VecStorage	
+docs/decisions-log.md:709	crate	crates/sdrk-pipeline/src/storage.rs	zero-filled boxed slices	
 docs/decisions-log.md:710	kernel	docs/kernels/equalize.md	K-equalize-15	
 docs/decisions-log.md:711	kernel	docs/kernels/equalize.md	K-equalize-16	
 docs/decisions-log.md:712	kernel	docs/kernels/equalize.md	K-equalize-17	
 docs/decisions-log.md:713	block	docs/blocks/morse_decode.md	B-morse_decode-1	
-docs/decisions-log.md:714	crate	crates/sdrk-proto/README.md	0x04	
+docs/decisions-log.md:714	crate	crates/sdrk-proto/src/morse.rs	pub const SK: u8 = 0x04;	
 docs/decisions-log.md:715	done	crates/sdrk-proto/src/morse.rs	char_wpm	
 docs/decisions-log.md:716	block	docs/blocks/morse_decode.md	B-morse_decode-2	
 docs/decisions-log.md:717	block	docs/blocks/morse_decode.md	B-morse_decode-3	
@@ -1493,7 +1493,7 @@ docs/decisions-log.md:731	done	benches/refs/liquid-channelizer.c	firpfbch2_crcf
 docs/decisions-log.md:731	done	tools/xtask/src/bench.rs	spec("channelize", Family::ChannelizeLiquid)	
 docs/decisions-log.md:731	code	benches/refs/liquid-channelizer.c:1	GNU Radio's `pfb_channelizer_ccf` was not chosen	why liquid firpfbch2 and not GNU Radio pfb_channelizer_ccf
 docs/decisions-log.md:732	kernel	docs/kernels/channelize.md	K-channelize-6	
-docs/decisions-log.md:733	crate	crates/sdrk-pipeline/README.md	BlockFactory::check	
+docs/decisions-log.md:733	crate	crates/sdrk-pipeline/README.md	a reading factory learns the width through `BlockFactory::check`	
 docs/decisions-log.md:734	done	crates/sdrk-blocks/src/describe.rs	PortType	
 docs/decisions-log.md:735	done	crates/sdrk-pipeline/src/lanes_test.rs	lane_spread	the test module of spec test 6 with its two test kinds; it was the module declaration in lib.rs
 docs/decisions-log.md:736	done	crates/sdrk-pipeline/src/kinds.rs	"channelize"	
@@ -1513,11 +1513,11 @@ docs/decisions-log.md:748	block	docs/blocks/channel_select.md	B-channel_select-4
 docs/decisions-log.md:749	block	docs/blocks/channel_select.md	B-channel_select-5	
 docs/decisions-log.md:750	method	docs/method.md	llvm-mca	
 docs/decisions-log.md:751	kernel	docs/kernels/convert_out.md	K-convert_out-10	
-docs/decisions-log.md:752	crate	crates/sdrk-proto/README.md	crc16_x25	
+docs/decisions-log.md:752	crate	crates/sdrk-proto/src/crc.rs	16-bit entries in `u32`: the lookup is then a word load	
 docs/decisions-log.md:753	done	tools/xtask/src/mca.rs	parse_callgrind	
 docs/decisions-log.md:754	done	crates/sdrk-proto/src/pulses.rs	MAX_PAIRS	
 docs/decisions-log.md:755	done	crates/sdrk-proto/src/pulses.rs	VERSION	
-docs/decisions-log.md:756	crate	crates/sdrk-proto/README.md	core::fmt::Write	
+docs/decisions-log.md:756	crate	crates/sdrk-proto/src/pulses.rs	`rate_hz` and `pulses`, in this order, without spaces.	
 docs/decisions-log.md:757	done	crates/sdrk-pipeline/src/node.rs	PacketOutNode	
 docs/decisions-log.md:758	block	docs/blocks/band_pulse_detect.md	B-band_pulse_detect-1	
 docs/decisions-log.md:759	block	docs/blocks/band_pulse_detect.md	B-band_pulse_detect-2	
@@ -1539,8 +1539,8 @@ docs/decisions-log.md:774	done	examples/flows/ism868_pulses.yaml	ism868_pulses
 docs/decisions-log.md:775	done	crates/sdrk-blocks/tests/band_pulse_detect.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:776	kernel	docs/kernels/costas.md	K-costas-9	
 docs/decisions-log.md:777	done	crates/sdrk-pipeline/src/kinds.rs	"symbol_demap"	
-docs/decisions-log.md:778	crate	crates/sdrk-core/README.md	Qam::decide_level	
-docs/decisions-log.md:779	crate	crates/sdrk-core/README.md	sdrk_core::kernels::constellation	
+docs/decisions-log.md:778	crate	crates/sdrk-core/src/kernels/constellation.rs	NaN gives level index 0.	
+docs/decisions-log.md:779	crate	crates/sdrk-core/src/kernels/constellation.rs	carrier loop, and the kernel [`QamSoftBits`] of the slicer.	
 docs/decisions-log.md:780	superseded	benches/limits.json	per input symbol the 4 piecewise-linear max-log soft bits	the slice/symbol_demap entries and their comparisons
 docs/decisions-log.md:781	kernel	docs/kernels/costas.md	K-costas-10	
 docs/decisions-log.md:782	done	crates/sdrk-pipeline/src/kinds.rs	"costas"	
@@ -1560,7 +1560,7 @@ docs/decisions-log.md:793	done	examples/flows/qam16_transmitter.json	idle
 docs/decisions-log.md:794	done	examples/flows/qam16_receiver.json	qam_frame_decode	
 docs/decisions-log.md:795	done	crates/sdrk-blocks/tests/band_pulse_detect.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:796	block	docs/blocks/band_pulse_detect.md	B-band_pulse_detect-13	
-docs/decisions-log.md:797	crate	crates/sdrk-pipeline/README.md	PacketOutNode	
+docs/decisions-log.md:797	done	crates/sdrk-pipeline/tests/ism_kinds.rs	fn nothing_allocates_after_build	
 docs/decisions-log.md:798	block	docs/blocks/band_pulse_detect.md	B-band_pulse_detect-14	D1023: every envelope edge in two stages, the crossing of the low-passed envelope, then the refinement on the raw magnitudes (REFINE_BACK, the ring of 32)
 docs/decisions-log.md:798	block	docs/blocks/band_pulse_detect.md	Forms tried	D1023 form tried
 docs/decisions-log.md:799	done	crates/sdrk-blocks/tests/band_pulse_detect.rs	every_frequency_is_received	
@@ -1597,28 +1597,28 @@ docs/decisions-log.md:826	kernel	docs/kernels/fir_interpolate.md	K-fir_interpola
 docs/decisions-log.md:826	kernel	docs/kernels/fir_interpolate.md	Forms tried	D1420: the taps prepared once per call as duplicated pairs in a stack buffer
 docs/decisions-log.md:827	done	tools/xtask/src/bench.rs	proto("qam_demod_search_block", Family::Own)	
 docs/decisions-log.md:827	block	docs/blocks/qam_demod.md	B-qam_demod-8	the padding of the FFT buffer of the acquisition is written by collect with the fourth power of the same symbol, not by fill before the FFT (rep stosb)
-docs/decisions-log.md:828	crate	crates/sdrk-proto/README.md	sdrk_proto::slicers	
-docs/decisions-log.md:829	crate	crates/sdrk-proto/README.md	sdrk_proto::sensors	
-docs/decisions-log.md:830	crate	crates/sdrk-proto/README.md	Truncated	
-docs/decisions-log.md:831	crate	crates/sdrk-proto/README.md	nexus	
+docs/decisions-log.md:828	crate	crates/sdrk-proto/src/slicers.rs	(default 20 percent of the	
+docs/decisions-log.md:829	crate	crates/sdrk-proto/src/sensors/reading.rs	The values that only some devices report, with the JSON names and decimals of `rtl_433`.	
+docs/decisions-log.md:830	crate	crates/sdrk-proto/src/sensors/wh2.rs	Pulse-width coding: a 1 is a pulse of 500 us, a 0 one of 1500 us	
+docs/decisions-log.md:831	crate	crates/sdrk-proto/src/sensors/nexus.rs	Pulse-position coding: every bit is a pulse of 500 us	
 docs/decisions-log.md:832	done	crates/sdrk-proto/src/sensors/mod.rs	oregon_v21	
-docs/decisions-log.md:833	crate	crates/sdrk-proto/README.md	wh1080	
+docs/decisions-log.md:833	crate	crates/sdrk-proto/src/sensors/wh1080.rs	a 1 is a pulse of 544 us, a 0 one of 1524 us	
 docs/decisions-log.md:834	done	crates/sdrk-proto/src/sensors/mod.rs	lacrosse_tx29	
-docs/decisions-log.md:835	crate	crates/sdrk-proto/README.md	nexus	
+docs/decisions-log.md:835	crate	crates/sdrk-proto/src/sensors/mod.rs	reports the best of its rows.	
 docs/decisions-log.md:836	block	docs/blocks/sensor_decode.md	B-sensor_decode-1	
 docs/decisions-log.md:837	block	docs/blocks/sensor_decode.md	B-sensor_decode-2	
 docs/decisions-log.md:838	block	docs/blocks/sensor_decode.md	B-sensor_decode-3	
-docs/decisions-log.md:839	crate	crates/sdrk-pipeline/README.md	impl NodePort for Packets	
+docs/decisions-log.md:839	crate	crates/sdrk-pipeline/README.md	A node with packets in and packets out (`sensor_decode`) keeps the indices of the packets it reads	
 docs/decisions-log.md:840	block	docs/blocks/sensor_decode.md	B-sensor_decode-4	
-docs/decisions-log.md:841	crate	crates/sdrk-pipeline/README.md	NodeRt::packets_in	
-docs/decisions-log.md:842	crate	crates/sdrk-proto/README.md	bresser_3ch	
+docs/decisions-log.md:841	crate	crates/sdrk-pipeline/README.md	(`NodeRt::packets_in`); an encoder maps them	
+docs/decisions-log.md:842	crate	crates/sdrk-proto/src/sensors/bresser_3ch.rs	the `rtl_433` device description (facts only, nothing copied) then identified the protocol as	
 docs/decisions-log.md:843	done	crates/sdrk-proto/src/sensors/mod.rs	bresser_3ch	
 docs/decisions-log.md:844	block	docs/blocks/sensor_decode.md	B-sensor_decode-5	
-docs/decisions-log.md:845	crate	crates/sdrk-proto/README.md	bresser_3ch	
+docs/decisions-log.md:845	crate	crates/sdrk-proto/src/sensors/bresser_3ch.rs	rounded to hundredths in integers, half away from zero	
 docs/decisions-log.md:846	crate	crates/sdrk-proto/README.md	sdrk-proto	
-docs/decisions-log.md:847	crate	crates/sdrk-proto/README.md	UnsupportedField	
-docs/decisions-log.md:848	crate	crates/sdrk-proto/README.md	to_json	
-docs/decisions-log.md:849	doc	tests/golden/README.md	sdrk-proto/tests/sensors_encoders.rs	
+docs/decisions-log.md:847	crate	crates/sdrk-proto/src/sensors/encoder.rs	([`EncodeError::UnsupportedField`]), a missing required field	
+docs/decisions-log.md:848	crate	crates/sdrk-proto/src/sensors/json.rs	The JSON form of a reading read back: [`Reading::from_json`], the inverse of	
+docs/decisions-log.md:849	history			the seed allocation of a milestone; each test names its seeds
 docs/decisions-log.md:850	block	docs/blocks/sensor_encode.md	B-sensor_encode-1	D1128: one packet is the JSON text of a reading; the train is written whole or not at all; a packet that cannot be sent is consumed and counted (invalid, unknown_model, rejected, too_long)
 docs/decisions-log.md:851	block	docs/blocks/pulse_key.md	B-pulse_key-1	
 docs/decisions-log.md:852	block	docs/blocks/sensor_encode.md	B-sensor_encode-2	
@@ -1627,35 +1627,35 @@ docs/decisions-log.md:853	history			the transmitter side lives in a repository o
 docs/decisions-log.md:854	block	docs/blocks/pulse_key.md	B-pulse_key-3	
 docs/decisions-log.md:855	done	crates/sdrk-proto/src/sensors/reading.rs	from_json	
 docs/decisions-log.md:856	block	docs/blocks/pulse_key.md	B-pulse_key-4	
-docs/decisions-log.md:857	crate	crates/sdrk-proto/README.md	nothing copied	the rules of the use of the protocol fact document
-docs/decisions-log.md:858	crate	crates/sdrk-proto/README.md	util::crc8_reflected	
-docs/decisions-log.md:859	crate	crates/sdrk-proto/README.md	nexus	
-docs/decisions-log.md:860	crate	crates/sdrk-proto/README.md	oregon_v21	
-docs/decisions-log.md:861	crate	crates/sdrk-proto/README.md	wh1080	
-docs/decisions-log.md:862	crate	crates/sdrk-proto/README.md	lacrosse_tx29	
-docs/decisions-log.md:863	crate	crates/sdrk-proto/README.md	bresser_3ch	
-docs/decisions-log.md:864	doc	tests/golden/README.md	seeds 775 to 779	the seed range of the second sensor extension
+docs/decisions-log.md:857	crate	crates/sdrk-proto/README.md	only facts are used, nothing is copied	the rules of the use of the protocol fact document
+docs/decisions-log.md:858	crate	crates/sdrk-proto/src/sensors/wh2.rs	0x31, init 0, MSB first) over the four payload bytes.	
+docs/decisions-log.md:859	crate	crates/sdrk-proto/src/sensors/nexus.rs	a 2 bit channel (shown as 1 to 3, the value 3 is invalid)	
+docs/decisions-log.md:860	crate	crates/sdrk-proto/src/sensors/oregon_v21.rs	11 the sign (bit 3; the other bits are 0)	
+docs/decisions-log.md:861	crate	crates/sdrk-proto/src/sensors/wh1080.rs	A row has 88 to 99 bits, MSB first	
+docs/decisions-log.md:862	crate	crates/sdrk-proto/src/sensors/lacrosse_tx29.rs	the frame is found by the 24 bit pattern 0xA2DD49	
+docs/decisions-log.md:863	crate	crates/sdrk-proto/src/sensors/bresser_3ch.rs	`F = (T - 900) / 10`	
+docs/decisions-log.md:864	history			the seed allocation of a milestone; each test names its seeds
 docs/decisions-log.md:865	done	crates/sdrk-proto/src/sensors/mod.rs	lacrosse_tx35	
 docs/decisions-log.md:866	done	examples/flows/ism433_sensors.json	sensor_decode	
 docs/decisions-log.md:867	block	docs/blocks/pulse_key.md	B-pulse_key-5	
 docs/decisions-log.md:868	history			the hardware working copy is outside SDRk; the sensor whole chain and recordings are dropped (R2 Issues)
-docs/decisions-log.md:869	crate	crates/sdrk-proto/README.md	wh1080	
-docs/decisions-log.md:870	doc	tests/golden/README.md	rtl_433 run as an external program	the sensors have no Python golden cases; rtl_433 is the reference
-docs/decisions-log.md:871	crate	crates/sdrk-proto/README.md	model	
+docs/decisions-log.md:869	done	crates/sdrk-proto/src/sensors/wh1080.rs	Pwm::new(544.0, 1524.0, 1000.0, 2500.0, true)	
+docs/decisions-log.md:870	done	tools/crosscheck_rtl433.py	rtl_433 is run as an external program on IQ files	the sensors have no Python golden cases; rtl_433 is the reference
+docs/decisions-log.md:871	crate	crates/sdrk-proto/README.md	The `model` of a reading is the string `rtl_433` prints	
 docs/decisions-log.md:872	done	crates/sdrk-proto/src/sensors/ecowitt.rs	WH53	
-docs/decisions-log.md:873	crate	crates/sdrk-proto/README.md	sensors/fineoffset.rs	
-docs/decisions-log.md:874	crate	crates/sdrk-proto/README.md	rtl_433	
-docs/decisions-log.md:875	crate	crates/sdrk-proto/README.md	wh43	
-docs/decisions-log.md:876	crate	crates/sdrk-proto/README.md	ws90	
-docs/decisions-log.md:877	crate	crates/sdrk-proto/README.md	ws85	
-docs/decisions-log.md:878	crate	crates/sdrk-proto/README.md	rtl_433	
-docs/decisions-log.md:879	crate	crates/sdrk-proto/README.md	Message { df, icao, type_code, body }	
+docs/decisions-log.md:873	crate	crates/sdrk-proto/src/sensors/fineoffset.rs	pattern `AA 2D D4` and a family byte of `frames`.	
+docs/decisions-log.md:874	crate	crates/sdrk-proto/README.md	every value is checked against what `rtl_433` prints	
+docs/decisions-log.md:875	crate	crates/sdrk-proto/README.md	Not decoded: `wh43`, `wh46` and `ws68`	
+docs/decisions-log.md:876	crate	crates/sdrk-proto/src/sensors/ws90.rs	(family byte 0x90 instead of 0x80)	
+docs/decisions-log.md:877	crate	crates/sdrk-proto/src/sensors/ws85.rs	the family byte 0x85, a 24 bit id, the battery in 20 mV (byte 4)	
+docs/decisions-log.md:878	history			measured figures of a cross-check; tools/crosscheck_rtl433.py repeats it
+docs/decisions-log.md:879	crate	crates/sdrk-proto/src/adsb.rs	pub struct Message {	
 docs/decisions-log.md:880	done	crates/sdrk-proto/src/adsb.rs	cpr_global	
 docs/decisions-log.md:881	block	docs/blocks/adsb_parse.md	B-adsb_parse-1	
-docs/decisions-log.md:882	crate	crates/sdrk-proto/README.md	None	
-docs/decisions-log.md:883	crate	crates/sdrk-proto/README.md	Body::Status	
-docs/decisions-log.md:884	crate	crates/sdrk-proto/README.md	parse	
-docs/decisions-log.md:885	crate	crates/sdrk-pipeline/README.md	paused	
+docs/decisions-log.md:882	crate	crates/sdrk-proto/src/adsb.rs	Surface position (type codes 5 to 8).	
+docs/decisions-log.md:883	crate	crates/sdrk-proto/src/adsb.rs	Aircraft status, emergency state and squawk (type code 28, subtype 1).	
+docs/decisions-log.md:884	crate	crates/sdrk-proto/src/adsb.rs	see [`Message::non_icao`])	
+docs/decisions-log.md:885	crate	crates/sdrk-pipeline/src/wire.rs	the event kind `paused`	
 docs/decisions-log.md:886	done	tools/xtask/src/bench.rs	spec("costas_qam64_scalar", Family::ScalarVsGnuRadio)	the 64-QAM entries guard 64-QAM
 docs/decisions-log.md:886	kernel	docs/kernels/costas.md	K-costas-16	64-QAM at least as fast as before the speed round on every level; a form of its own where the shared 16-QAM form does not fit
 docs/decisions-log.md:887	done	benches/kernels/src/qam_family.rs	CostasQamK	the 64-QAM workloads; costas starts at 0.05 rad
@@ -1686,11 +1686,11 @@ docs/decisions-log.md:905	block	docs/blocks/qam_demod.md	B-qam_demod-16
 docs/decisions-log.md:906	block	docs/blocks/qam_demod.md	B-qam_demod-17	
 docs/decisions-log.md:907	block	docs/blocks/qam_demod.md	Forms tried	D1706 form tried
 docs/decisions-log.md:908	block	docs/blocks/qam_demod.md	B-qam_demod-18	
-docs/decisions-log.md:909	doc	docs/architecture.md	the drivers live in this repository	the driver crates sdrk-io-rtlsdr and sdrk-io-hackrf
-docs/decisions-log.md:910	crate	crates/sdrk-io-rtlsdr/README.md	deny.toml	
-docs/decisions-log.md:911	crate	crates/sdrk-io-hackrf/README.md	sdrk-hackrf	
-docs/decisions-log.md:912	doc	docs/testing.md	baselines, not golden vectors	the baselines of the QAM blocks
-docs/decisions-log.md:913	crate	crates/sdrk-testkit/README.md	qam_restart_m44	
+docs/decisions-log.md:909	doc	docs/architecture.md	Keeping them in this workspace means that the traits and their implementations change in one pull request	the driver crates sdrk-io-rtlsdr and sdrk-io-hackrf
+docs/decisions-log.md:910	crate	crates/sdrk-io-rtlsdr/README.md	`deny.toml` allows MPL-2.0 for this crate alone	
+docs/decisions-log.md:911	crate	crates/sdrk-io-hackrf/README.md	The driver speaks the vendor requests of the firmware itself instead of using the crate `hackrf-nusb`	
+docs/decisions-log.md:912	done	tests/suite/src/baseline.rs	Digests of block outputs recorded before a refactoring	the baselines of the QAM blocks
+docs/decisions-log.md:913	done	tests/suite/tests/qam_restart_m44.rs	libm::cos(ph)	
 docs/decisions-log.md:914	crate	crates/sdrk-blocks/README.md	Chain	
 docs/decisions-log.md:915	block	docs/blocks/symbol_map.md	B-symbol_map-1	
 docs/decisions-log.md:916	block	docs/blocks/symbol_map.md	B-symbol_map-2	
@@ -1724,7 +1724,7 @@ docs/decisions-log.md:942	block	docs/blocks/qam_demod.md	B-qam_demod-30
 docs/decisions-log.md:943	done	crates/sdrk-blocks/src/param_map.rs	ParamMap	
 docs/decisions-log.md:944	block	docs/blocks/symbol_map.md	B-symbol_map-3	
 docs/decisions-log.md:945	block	docs/blocks/symbol_demap.md	B-symbol_demap-5	
-docs/decisions-log.md:946	crate	crates/sdrk-pipeline/README.md	order	
+docs/decisions-log.md:946	superseded	docs/rules.md	**No backward compatibility before 1.0.0.**	
 docs/decisions-log.md:947	crate	crates/sdrk-blocks/README.md	ParamMap	
 docs/decisions-log.md:948	block	docs/blocks/qam_demod.md	B-qam_demod-31	
 docs/decisions-log.md:949	block	docs/blocks/psk_mod.md	B-psk_mod-7	
@@ -1783,7 +1783,7 @@ docs/decisions-log.md:1000	kernel	docs/kernels/scramble.md	K-scramble-10
 docs/decisions-log.md:1001	kernel	docs/kernels/scramble.md	K-scramble-11	
 docs/decisions-log.md:1002	kernel	docs/kernels/scramble.md	K-scramble-12	
 docs/decisions-log.md:1003	kernel	docs/kernels/scramble.md	K-scramble-13	
-docs/decisions-log.md:1004	crate	crates/sdrk-proto/README.md	sdrk_proto::prbs	
+docs/decisions-log.md:1004	crate	crates/sdrk-proto/src/prbs.rs	pub fn next_bits(&mut self, count: u32) -> u32 {	
 docs/decisions-log.md:1005	block	docs/blocks/scramble.md	B-scramble-1	
 docs/decisions-log.md:1006	block	docs/blocks/scramble.md	B-scramble-2	
 docs/decisions-log.md:1007	block	docs/blocks/scramble.md	B-scramble-3	
@@ -1816,7 +1816,7 @@ docs/decisions-log.md:1030	kernel	docs/kernels/scramble.md	K-scramble-26
 docs/decisions-log.md:1031	kernel	docs/kernels/scramble.md	K-scramble-27	
 docs/decisions-log.md:1032	kernel	docs/kernels/scramble.md	K-scramble-28	
 docs/decisions-log.md:1033	done	crates/sdrk-pipeline/src/kinds.rs	"scramble"	
-docs/decisions-log.md:1034	crate	crates/sdrk-core/README.md	Qpsk	
+docs/decisions-log.md:1034	crate	crates/sdrk-core/src/kernels/constellation.rs	4-QAM is [`Qam::Qpsk`]	
 docs/decisions-log.md:1035	kernel	docs/kernels/qam_soft_bits.md	K-qam_soft_bits-4	
 docs/decisions-log.md:1036	kernel	docs/kernels/qam_soft_bits.md	Forms tried	D1504 form tried
 docs/decisions-log.md:1037	kernel	docs/kernels/costas.md	K-costas-19	D1505: the 256-QAM and 1024-QAM decision is the index form on every target
@@ -1870,7 +1870,7 @@ docs/decisions-log.md:1067	kernel	docs/kernels/qam_soft_bits.md	Forms tried	D153
 docs/decisions-log.md:1068	block	docs/blocks/bit_scramble.md	B-bit_scramble-4	
 docs/decisions-log.md:1068	block	docs/blocks/bit_descramble.md	B-bit_descramble-4	the descrambler of the symmetric pair
 docs/decisions-log.md:1069	block	docs/blocks/bit_descramble.md	B-bit_descramble-5	
-docs/decisions-log.md:1070	doc	tests/golden/README.md	blocks/bit_scramble_x23_x18_bpsk_f32	
+docs/decisions-log.md:1070	done	tests/golden/vectors/blocks/bit_scramble_x23_x18_bpsk_f32.json		
 docs/decisions-log.md:1071	done	tools/xtask/src/bench.rs	spec("costas_qam1024_scalar", Family::ScalarVsGnuRadio)	
 docs/decisions-log.md:1072	block	docs/blocks/qam_demod.md	B-qam_demod-38	
 docs/decisions-log.md:1073	block	docs/blocks/qam_demod.md	B-qam_demod-39	
@@ -1918,7 +1918,7 @@ docs/decisions-log.md:1114	block	docs/blocks/correlate.md	B-correlate-1
 docs/decisions-log.md:1115	block	docs/blocks/correlate.md	B-correlate-2	
 docs/decisions-log.md:1116	done	crates/sdrk-pipeline/src/kinds.rs	"correlate"	
 docs/decisions-log.md:1117	block	docs/blocks/correlate.md	B-correlate-3	
-docs/decisions-log.md:1118	crate	crates/sdrk-pipeline/README.md	min_room	
+docs/decisions-log.md:1118	crate	crates/sdrk-pipeline/README.md	at least `min_room + 64`	
 docs/decisions-log.md:1119	block	docs/blocks/scramble.md	B-scramble-6	
 docs/decisions-log.md:1120	done	benches/refs/liquid-fftfilt.c	fftfilt_cccf	liquid fftfilt with its block length and staging buffer
 docs/decisions-log.md:1120	done	tools/xtask/src/bench.rs	xcorr("xcorr_fft_n512", Family::XcorrLiquid	
@@ -1954,7 +1954,7 @@ docs/decisions-log.md:1141	done	tools/xtask/src/measure.rs	--merge
 docs/decisions-log.md:1142	history			the generated tables are dropped with their generator in step 5
 docs/decisions-log.md:1143	history			a measurement of its day; benches/results hold the state
 docs/decisions-log.md:1144	method	docs/method.md	cargo xtask check cycles	
-docs/decisions-log.md:1145	doc	docs/testing.md	count_x64	
+docs/decisions-log.md:1145	history			the nightly count jobs were removed; measure.yml replaces them
 docs/decisions-log.md:1146	done	tools/xtask/src/bench.rs	setarch	
 docs/decisions-log.md:1147	method	docs/method.md	avx2-runtime	
 docs/decisions-log.md:1148	history			the restructuring of performance.md, which R2 replaces
@@ -1979,7 +1979,7 @@ docs/decisions-log.md:1166	superseded	docs/rules.md:57		stated by the rule
 docs/decisions-log.md:1167	method	docs/method.md	libfftw3f-<level>.a	
 docs/decisions-log.md:1168	done	tools/xtask/src/bench.rs	Ne10	Ne10 int16 NEON judges the CQ15 FFT at neon
 docs/decisions-log.md:1169	method	docs/method.md	simd_level	
-docs/decisions-log.md:1170	doc	docs/testing.md	Swatinem/rust-cache	
+docs/decisions-log.md:1170	done	.github/workflows/tree.yml	Swatinem/rust-cache@v2	
 docs/decisions-log.md:1171	done	benches/refs/kfr-ops.cpp	where VOLK's machine of the level runs	KFR at sse2 where VOLK runs generic protokernels
 docs/decisions-log.md:1171	done	tools/xtask/src/bench.rs	KFR_AT_SSE2	
 docs/decisions-log.md:1171	done	tools/xtask/src/cycle_gate.rs	fn check_volk_protokernels	the G7 check per kernel
@@ -2001,7 +2001,7 @@ docs/decisions-log.md:1183	kernel	docs/kernels/convert_out.md	Forms tried	D2823 
 docs/decisions-log.md:1183	kernel	docs/kernels/mul.md	Forms tried	D2823: mul at avx512, the ymm form of avx2 against the split zmm form, measured and not changed
 docs/decisions-log.md:1184	kernel	docs/kernels/fir_decimate.md	K-fir_decimate-5	
 docs/decisions-log.md:1185	kernel	docs/kernels/stereo_pll.md	K-stereo_pll-9	
-docs/decisions-log.md:1186	crate	crates/sdrk-kernels-simd/README.md	sdrk-backend-simd	
+docs/decisions-log.md:1186	done	crates/sdrk-kernels-scalar/src/target.rs	Runs `f`, one hot loop, out of line in a function compiled with the target features of	
 docs/decisions-log.md:1187	method	docs/method.md	count_wasm32	
 docs/decisions-log.md:1188	superseded	docs/rules.md:57		stated by the rule
 docs/decisions-log.md:1189	kernel	docs/kernels/mul.md	K-mul-9	
@@ -2026,9 +2026,9 @@ docs/decisions-log.md:1201	kernel	docs/kernels/oscillate.md	K-oscillate-7	D3006:
 docs/decisions-log.md:1201	kernel	docs/kernels/rotate.md	K-rotate-7	D3006: the scalar rotate C32 follows the oscillator, so harmonic 1 of oscillate equals rotate of (1, 0)
 docs/decisions-log.md:1201	kernel	docs/kernels/stereo_encode.md	K-stereo_encode-4	D3006: stereo_encode and stereo_encode_rds take their sines from the same oscillator
 docs/decisions-log.md:1202	kernel	docs/kernels/fir.md	K-fir-6	
-docs/decisions-log.md:1203	crate	crates/sdrk-kernels-simd/README.md	sse2	
+docs/decisions-log.md:1203	crate	crates/sdrk-kernels-simd/src/util.rs	`-32768 * -32768` wraps to `-32768` as with `pmulhrsw`	
 docs/decisions-log.md:1204	doc	docs/testing.md	count_m4_qemu	
-docs/decisions-log.md:1205	crate	crates/sdrk-kernels-simd/README.md	sdrk-core	
+docs/decisions-log.md:1205	done	crates/sdrk-kernels-scalar/src/target.rs	pub struct Native;	
 docs/decisions-log.md:1206	kernel	docs/kernels/convert_out.md	K-convert_out-12	
 docs/decisions-log.md:1207	kernel	docs/kernels/convert_out.md	K-convert_out-13	
 docs/decisions-log.md:1208	kernel	docs/kernels/biquad.md	K-biquad-8	
@@ -2040,7 +2040,7 @@ docs/decisions-log.md:1211	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-
 docs/decisions-log.md:1212	superseded	docs/rules.md:47		stated by the rule
 docs/decisions-log.md:1213	done	benches/cycles_page.py	colour	
 docs/decisions-log.md:1214	history			bookkeeping of open-items.md, which R2 replaces
-docs/decisions-log.md:1215	crate	crates/sdrk-proto/README.md	repeats	
+docs/decisions-log.md:1215	crate	crates/sdrk-proto/src/sensors/encoder.rs	with the timings of its decoder, a number of repeats	
 docs/decisions-log.md:1216	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-4	D3152 closes the question of D2003: the exact rounding stays
 docs/decisions-log.md:1216	kernel	docs/kernels/gauss_noise.md	Forms tried	D3152: the SMMULR + SSAT form not taken
 docs/decisions-log.md:1217	crate	crates/sdrk-blocks/README.md	sdrk-blocks	
@@ -2061,7 +2061,7 @@ docs/decisions-log.md:1231	done	crates/sdrk-kernels-scalar/src/fft.rs	c32_groupe
 docs/decisions-log.md:1232	done	tools/xtask/src/bench.rs	spec("symbol_sync_scalar", Family::ScalarVsGnuRadio)	
 docs/decisions-log.md:1233	kernel	docs/kernels/convert_out.md	Forms tried	D3210 form tried
 docs/decisions-log.md:1234	kernel	docs/kernels/fft.md	K-fft-16	
-docs/decisions-log.md:1235	crate	crates/sdrk-kernels-simd/README.md	backend_vs_fallback_fft	
+docs/decisions-log.md:1235	done	crates/sdrk-kernels-simd/tests/fft_q15_accuracy.rs	the backend may be at most 1 dB	
 docs/decisions-log.md:1236	kernel	docs/kernels/fft.md	K-fft-17	
 docs/decisions-log.md:1237	kernel	docs/kernels/fft.md	Forms tried	D3253 form tried
 docs/decisions-log.md:1238	done	tools/xtask/src/cranelift.rs	wasmtime	
@@ -2151,7 +2151,7 @@ docs/decisions-log.md:1310	kernel	docs/kernels/fir_interpolate.md	Forms tried	D3
 docs/decisions-log.md:1311	issue	#I5	SLP trees with a gain of only 1.03	open work
 docs/decisions-log.md:1312	kernel	docs/kernels/biquad.md	Forms tried	D3504 form tried
 docs/decisions-log.md:1313	kernel	docs/kernels/dot.md	K-dot-6	
-docs/decisions-log.md:1314	crate	crates/sdrk-kernels-scalar/README.md	block::map_pairs	
+docs/decisions-log.md:1314	done	crates/sdrk-kernels-scalar/src/block.rs	pub(super) fn map_pairs	
 docs/decisions-log.md:1315	kernel	docs/kernels/convert.md	K-convert-8	
 docs/decisions-log.md:1316	method	docs/method.md	cortex-a72	
 docs/decisions-log.md:1317	kernel	docs/kernels/halfband_decimate.md	K-halfband_decimate-8	
@@ -2207,9 +2207,9 @@ docs/decisions-log.md:1359	kernel	docs/kernels/rds_shape.md	K-rds_shape-6	D3644:
 docs/decisions-log.md:1360	kernel	docs/kernels/am_mod.md	K-am_mod-8	D3645: am_mod C32 at sse2, sse4.2, avx2 and avx512 runs paths of its own, bit-exact with the scalar, not the scalar loop compiled at the level
 docs/decisions-log.md:1360	kernel	docs/kernels/am_mod.md	Forms tried	D3645: pmovzxdq for the low pairs at sse4.2
 docs/decisions-log.md:1361	kernel	docs/kernels/qam_soft_bits.md	K-qam_soft_bits-12	
-docs/decisions-log.md:1362	crate	crates/sdrk-kernels-simd/README.md	asm!	
+docs/decisions-log.md:1362	crate	crates/sdrk-kernels-simd/README.md	Plain code replaces `asm!`	
 docs/decisions-log.md:1363	superseded	docs/rules.md:91		black_box as normal code is stated by the rule
-docs/decisions-log.md:1363	crate	crates/sdrk-kernels-simd/README.md	asm!	D3648 (2): the five asm! blocks stay until a normal form costs no entry more than about 1 %
+docs/decisions-log.md:1363	crate	crates/sdrk-kernels-simd/README.md	the remaining `asm!` blocks stay until a normal form costs no entry more than about 1 %	D3648 (2): the five asm! blocks stay until a normal form costs no entry more than about 1 %
 docs/decisions-log.md:1363	kernel	docs/kernels/stereo_encode.md	K-stereo_encode-5	D3648 (3): the table NCO_PAIRS_F32 accepted; the measurement does not see its cache pressure
 docs/decisions-log.md:1363	kernel	docs/kernels/rds_shape.md	K-rds_shape-6	D3648 (4): the exact division of rds_shape at neon accepted
 docs/decisions-log.md:1364	superseded	docs/rules.md:44		stated by the rule
@@ -2337,7 +2337,7 @@ docs/decisions-log.md:1460	kernel	docs/kernels/fft.md	K-fft-28
 docs/decisions-log.md:1461	done	tools/xtask/src/wasm.rs	wasm-pkg	
 docs/decisions-log.md:1462	kernel	docs/kernels/fft.md	K-fft-29	D4030: fft_cq15_1024 at neon stays dev
 docs/decisions-log.md:1462	kernel	docs/kernels/equalize.md	K-equalize-47	D4030: the O14 form of the equalize scalar stays
-docs/decisions-log.md:1462	crate	crates/sdrk-kernels-simd/README.md	asm!	D4030: the asm! blocks stay as D3648 decided
+docs/decisions-log.md:1462	crate	crates/sdrk-kernels-simd/README.md	the remaining `asm!` blocks stay until a normal form costs no entry more than about 1 %	D4030: the asm! blocks stay as D3648 decided
 docs/decisions-log.md:1462	method	docs/method.md	llvm-mca	D4030: the patches stay ours, nothing reported to LLVM
 docs/decisions-log.md:1463	done	benches/refs/gr-fir-volk.h	fv_result	the aligned result slot; the over-aligned local rejected (the comment says why)
 docs/decisions-log.md:1463	done	tools/xtask/src/bench.rs	fixed_environment	every measured process starts with a cleared environment
@@ -2346,24 +2346,24 @@ docs/decisions-log.md:1463	method	docs/method.md	a measurement that is not repro
 docs/decisions-log.md:1464	history			a measurement of its day; benches/results hold the state
 docs/decisions-log.md:1465	history			bookkeeping of open items, which R2 replaces
 docs/decisions-log.md:1466	kernel	docs/kernels/deinterleave.md	K-deinterleave-13	
-docs/decisions-log.md:1467	doc	docs/architecture.md	the crate of types and traits is `sdrk-core`	the names decided for R1
+docs/decisions-log.md:1467	doc	docs/architecture.md	| `core` | `crates/sdrk-core` | `sdrk-core` |	the names decided for R1
 docs/decisions-log.md:1468	history			the go for a finished round
-docs/decisions-log.md:1469	doc	docs/architecture.md	the virtual devices in `sdrk-io-virtual`	the split of the test kit
+docs/decisions-log.md:1469	doc	docs/testing.md	the virtual devices for the stream traits and the loopback channel simulator	the split of the test kit
 docs/decisions-log.md:1470	crate	crates/sdrk-kernels-scalar/README.md	sdrk-kernels-scalar	
 docs/decisions-log.md:1471	kernel	docs/kernels/xcorr_fft.md	K-xcorr_fft-8	
 docs/decisions-log.md:1472	issue	#I6	once per block call	open work
-docs/decisions-log.md:1473	crate	crates/sdrk/README.md	default = ["simd"]	the default features of the facade
-docs/decisions-log.md:1474	crate	crates/sdrk-kernels/README.md	the facade re-exports it as `sdrk::Sdrk`	
-docs/decisions-log.md:1475	doc	docs/architecture.md	`sdrk-io-virtual` sits above `sdrk-testkit`	the dependencies of the test kit split
+docs/decisions-log.md:1473	crate	crates/sdrk/Cargo.toml	default = ["simd"]	the default features of the facade
+docs/decisions-log.md:1474	crate	crates/sdrk/README.md	`Sdrk` runs every kernel on the fastest path of the platform	
+docs/decisions-log.md:1475	doc	docs/testing.md	above `sdrk-testkit`	the dependencies of the test kit split
 docs/decisions-log.md:1476	history			the plan of a finished round; done
 docs/decisions-log.md:1477	kernel	docs/kernels/ddc.md	Forms tried	D4060 form tried
 docs/decisions-log.md:1478	superseded	docs/rules.md:74		stated by the rule
 docs/decisions-log.md:1479	history			the plan of a finished round
 docs/decisions-log.md:1480	method	docs/method.md	fir_interpolate	
-docs/decisions-log.md:1481	crate	crates/sdrk/README.md	no switch for the tables	the facade has no features fft-tables and nco-tables
-docs/decisions-log.md:1482	crate	crates/sdrk-core/README.md	the shared math of the kernels lives in `sdrk_core::num`	
+docs/decisions-log.md:1481	crate	crates/sdrk/README.md	have no switch here	the facade has no features fft-tables and nco-tables
+docs/decisions-log.md:1482	crate	crates/sdrk-core/src/num.rs	Public for backend crates and tests.	
 docs/decisions-log.md:1483	kernel	docs/kernels/xcorr_fft.md	K-xcorr_fft-9	
-docs/decisions-log.md:1484	doc	docs/architecture.md	`Scalar` lives in `sdrk-kernels-scalar`	
+docs/decisions-log.md:1484	doc	docs/architecture.md	| `kernels-scalar` | `crates/sdrk-kernels-scalar` | `sdrk-kernels-scalar` |	
 docs/decisions-log.md:1485	kernel	docs/kernels/fft.md	K-fft-30	the scalar C32 FFT: the stages and the bit reversal #[inline(never)], the transform #[inline] at its caller, so every program has the same structure whatever other code instantiates it
 docs/decisions-log.md:1485	kernel	docs/kernels/costas.md	K-costas-24	the scalar crate has its own copy of not_finite (#[cold], #[inline(never)], the value of the core's, a test pins them equal), so the compiler knows its value in the loops of costas across the crate boundary
 docs/decisions-log.md:1486	rule	docs/rules.md	R110 | **No tuning of the inliner for a measurement.** Library code gets no per-caller copies or other means that steer the inliner for a measurement	new rule candidate (D4100)
@@ -2371,8 +2371,8 @@ docs/decisions-log.md:1486	kernel	docs/kernels/fft.md	K-fft-24	D4100 adds to the
 docs/decisions-log.md:1486	kernel	docs/kernels/fft.md	K-fft-30	D4100 accepts the scalar entries as the deterministic structure of the scalar C32 FFT (D4069)
 docs/decisions-log.md:1486	kernel	docs/kernels/costas.md	K-costas-24	D4100: the copy of not_finite in the scalar crate stays
 docs/decisions-log.md:1486	issue	#I6	re-checks `fft_64` at `avx2-runtime`	the round of dispatch once per block call re-checks fft_64 at avx2-runtime
-docs/decisions-log.md:1487	crate	crates/sdrk-kernels-simd/README.md	one file per kernel per architecture folder	
-docs/decisions-log.md:1488	crate	crates/sdrk/README.md	re-exports only and has no code of its own	
+docs/decisions-log.md:1487	crate	crates/sdrk-kernels-simd/README.md	one file per kernel per architecture folder with the kernel's name	
+docs/decisions-log.md:1488	crate	crates/sdrk/README.md	has no code of its own	
 docs/decisions-log.md:1489	history			a measurement of its day; benches/results hold the state
 docs/decisions-log.md:1490	done	tools/xtask/src/layers.rs	kernels-simd	
 docs/decisions-log.md:1491	done	.github/workflows/tree.yml	BINARYEN_VERSION	
@@ -2688,18 +2688,18 @@ docs/decisions-obsolete.md:313	history			obsolete; git keeps it
 docs/decisions-obsolete.md:314	history			obsolete; git keeps it
 docs/decisions-obsolete.md:315	history			a record of its day, no form tried; git keeps it
 docs/decisions-obsolete.md:316	history			obsolete; git keeps it
-docs/device.md:1	crate	crates/sdrk-io/README.md	sdrk-io	
-docs/device.md:5	crate	crates/sdrk-io/README.md	Errors	
-docs/device.md:9	crate	crates/sdrk-io/README.md	Value mapping	
-docs/device.md:20	crate	crates/sdrk-io/README.md	Packing rules	
-docs/device.md:39	crate	crates/sdrk-io/README.md	Format constants (`formats`)	
-docs/device.md:58	crate	crates/sdrk-io/README.md	Time model	
-docs/device.md:64	crate	crates/sdrk-io/README.md	Stream contract	
-docs/device.md:68	crate	crates/sdrk-io/README.md	Control capabilities	
-docs/device.md:85	crate	crates/sdrk-io/README.md	Async streams	
+docs/device.md:1	crate	crates/sdrk-io/README.md	# sdrk-io	
+docs/device.md:5	crate	crates/sdrk-io/README.md	## Errors	
+docs/device.md:9	crate	crates/sdrk-io/src/format.rs	**Value mapping:** amplitude = (raw - offset) / `full_scale`.	
+docs/device.md:20	crate	crates/sdrk-io/README.md	**Packing rules.**	
+docs/device.md:39	crate	crates/sdrk-io/src/format.rs	RTL-SDR: unsigned 8-bit interleaved, zero at 127.5.	
+docs/device.md:58	crate	crates/sdrk-io/README.md	## Time model	
+docs/device.md:64	crate	crates/sdrk-io/README.md	## Streams and control	
+docs/device.md:68	crate	crates/sdrk-io/README.md	A driver implements only the control traits its hardware supports	
+docs/device.md:85	crate	crates/sdrk-io/README.md	`AsyncRxStream` and `AsyncTxStream` (module `asyncio`) mirror them	
 docs/device.md:89	history			dropped by the maintainer: the sdrk-io 1.0 conformance suite; the checks of today are tests
 docs/device.md:98	history			dropped by the maintainer: the SoapySDR gaps; the mapping is the code of the drivers
-docs/device.md:142	crate	crates/sdrk-io/README.md	Drivers	
+docs/device.md:142	crate	crates/sdrk-io/README.md	## Drivers	
 docs/embedded.md:1	doc	docs/testing.md	works on a caller-provided arena	moved into testing.md
 docs/embedded.md:5	doc	docs/testing.md	are paused while the embedded targets are on hold	moved into testing.md
 docs/embedded.md:17	doc	docs/testing.md	is excluded from the workspace	moved into testing.md
@@ -2711,12 +2711,12 @@ docs/embedded.md:70	doc	docs/testing.md	is the board variant	moved into testing.
 docs/embedded.md:79	doc	docs/testing.md	The emulator is stopped once	moved into testing.md
 docs/embedded.md:98	method	docs/method.md	Cortex-M4	the instruction counts are a measure: method.md
 docs/embedded.md:110	issue	#I1	boards	not verified on boards: the embedded issue
-docs/io.md:1	crate	crates/sdrk-io-files/README.md	sdrk-io-files	
-docs/io.md:7	crate	crates/sdrk-io-files/README.md	Raw files	
-docs/io.md:11	crate	crates/sdrk-io-files/README.md	SigMF	
-docs/io.md:34	crate	crates/sdrk-io-files/README.md	WAV	
-docs/io.md:40	crate	crates/sdrk-io-files/README.md	Packet files (JSON Lines)	
-docs/io.md:54	crate	crates/sdrk-io-files/README.md	Command-line examples	
+docs/io.md:1	crate	crates/sdrk-io-files/README.md	# sdrk-io-files	
+docs/io.md:7	crate	crates/sdrk-io-files/README.md	**Raw files.**	
+docs/io.md:11	crate	crates/sdrk-io-files/README.md	**SigMF.**	
+docs/io.md:34	crate	crates/sdrk-io-files/README.md	**WAV.**	
+docs/io.md:40	crate	crates/sdrk-io-files/README.md	**Packet files.**	
+docs/io.md:54	crate	crates/sdrk-io-files/README.md	`examples/fm-receiver` and `examples/fm-transmitter` use these readers and writers	
 docs/kernels.md:1	history			the title of the contract file, split into docs/kernels/
 docs/kernels.md:5	superseded	docs/milestones/M63-dab-plus.md:88		ground rule R4.3; the pattern details are the rustdoc of sdrk-core
 docs/kernels.md:28	rule	docs/rules.md	A kernel whose output depends on a discrete decision or a feedback loop	the generic contract (line 30): the classes and the exception of the loops; one row per kernel for its rows of the table; the fused kernels bit-exact to the chain of the single kernels (line 114) are generic
@@ -2812,8 +2812,8 @@ docs/kernels.md:611	kernel	docs/kernels/duc.md	`duc_chained(k, fir_interp, nco, 
 docs/kernels.md:611	kernel	docs/kernels/fm_demod.md	`fm_demod_chained(k, quad, deemph, input, output_audio, scratch_real, gain)`	
 docs/kernels.md:620	kernel	docs/kernels/dot.md	`Dot<T>::dot(x, taps)`	
 docs/kernels.md:626	kernel	docs/kernels/dot_complex.md	`DotComplex<T>::dot_complex(x, w)`	
-docs/kernels.md:636	crate	crates/sdrk-testkit/README.md	fm_baseband	
-docs/kernels.md:642	doc	docs/testing.md	How kernels are tested	
+docs/kernels.md:636	crate	crates/sdrk-testkit/README.md	`fm::fm_baseband` writes a unit-amplitude FM signal whose phase is integrated analytically	
+docs/kernels.md:642	doc	docs/testing.md	## How kernels are tested	
 docs/kernels.md:652	method	docs/method.md	Accuracy	the accuracy method; rules 22 to 25
 docs/kernels.md:673	doc	docs/testing.md	The suite	
 docs/kernels.md:686	doc	tests/golden/README.md	Golden vectors	the platform fact (last bit on Windows and arm64) to method.md
@@ -2823,7 +2823,7 @@ docs/milestones/BACKLOG.md:7	issue	#I1	kernel variants of their own	Helium, ESP3
 docs/milestones/BACKLOG.md:17	archive	docs/archive/ideas.md	Phase 8	the heading; its bullets are units of their own
 docs/milestones/BACKLOG.md:19	archive	docs/archive/ideas.md	C bindings	an idea
 docs/milestones/BACKLOG.md:20	archive	docs/archive/ideas.md	Python bindings	an idea
-docs/milestones/BACKLOG.md:21	doc	docs/architecture.md	binding-friendly	
+docs/milestones/BACKLOG.md:21	doc	docs/architecture.md	The public API stays binding-friendly	
 docs/milestones/BACKLOG.md:23	archive	docs/archive/ideas.md	Phase 9	the heading; its bullets are units of their own
 docs/milestones/BACKLOG.md:25	method	docs/method.md	golden vectors	the platform fact: other last bits on Windows and Linux arm64
 docs/milestones/BACKLOG.md:27	history			dropped by the maintainer: sdrk-io 1.0 conformance (R2 Issues)
@@ -4805,7 +4805,7 @@ docs/open-items.md:266	superseded	docs/decisions-log.md:1358		closed by D3643
 docs/open-items.md:267	superseded	docs/decisions-log.md:1358		closed by D3643
 docs/open-items.md:268	superseded	docs/decisions-log.md:1358		closed by D3643
 docs/open-items.md:269	superseded	docs/decisions-log.md:1197		closed by D3001
-docs/open-items.md:270	crate	crates/sdrk-kernels-simd/README.md	asm!	parked: the asm! blocks stay as decided
+docs/open-items.md:270	crate	crates/sdrk-kernels-simd/README.md	the remaining `asm!` blocks stay until a normal form costs no entry more than about 1 %	parked: the asm! blocks stay as decided
 docs/open-items.md:271	superseded	docs/decisions-log.md:1350		closed by D3624
 docs/open-items.md:272	superseded	docs/decisions-log.md:1359		closed by D3644
 docs/open-items.md:273	superseded	docs/decisions-log.md:1357		closed by D3642
@@ -4869,20 +4869,20 @@ docs/performance.md:3213	method	docs/method.md	The overview page
 docs/performance.md:3235	method	docs/method.md	CI	
 docs/performance.md:3245	method	docs/method.md	Cortex-M4	report only, rule 3
 docs/performance.md:3264	history			open gaps: the issues hold them
-docs/pipeline.md:1	crate	crates/sdrk-pipeline/README.md	sdrk-pipeline	
-docs/pipeline.md:13	crate	crates/sdrk-pipeline/README.md	Model	
-docs/pipeline.md:30	crate	crates/sdrk-pipeline/README.md	Top level	
-docs/pipeline.md:53	crate	crates/sdrk-pipeline/README.md	Names	
-docs/pipeline.md:57	crate	crates/sdrk-pipeline/README.md	Inputs	
-docs/pipeline.md:74	crate	crates/sdrk-pipeline/README.md	Nodes	
-docs/pipeline.md:89	crate	crates/sdrk-pipeline/README.md	Edges	
-docs/pipeline.md:125	crate	crates/sdrk-pipeline/README.md	Outputs	
+docs/pipeline.md:1	crate	crates/sdrk-pipeline/README.md	# sdrk-pipeline	
+docs/pipeline.md:13	crate	crates/sdrk-pipeline/README.md	## The description	
+docs/pipeline.md:30	crate	crates/sdrk-pipeline/src/model.rs	The format version this crate reads and writes.	
+docs/pipeline.md:53	crate	crates/sdrk-pipeline/src/model.rs	Pattern of every name of an input, a node or an output.	
+docs/pipeline.md:57	crate	crates/sdrk-pipeline/README.md	**Inputs** take raw bytes in a `format`	
+docs/pipeline.md:74	crate	crates/sdrk-pipeline/src/registry.rs	Creates the nodes of one block kind.	
+docs/pipeline.md:89	crate	crates/sdrk-pipeline/README.md	**Edges.**	
+docs/pipeline.md:125	crate	crates/sdrk-pipeline/README.md	**Outputs** have their own queue	
 docs/pipeline.md:147	crate	crates/sdrk-pipeline/src/model.rs	parses back to an equal spec	details to the rustdoc of the types
-docs/pipeline.md:158	crate	crates/sdrk-pipeline/src/registry.rs	registers every block of `sdrk-blocks`	details to the rustdoc of the types
-docs/pipeline.md:164	crate	crates/sdrk-pipeline/src/validate.rs	all problems at once	details to the rustdoc of the types
-docs/pipeline.md:192	crate	crates/sdrk-pipeline/src/validate.rs	the diagnostic codes	details to the rustdoc of the types
-docs/pipeline.md:224	crate	crates/sdrk-pipeline/src/registry.rs	validates first and returns the report as the error	details to the rustdoc of the types
-docs/pipeline.md:236	crate	crates/sdrk-pipeline/src/registry.rs	the default limits	details to the rustdoc of the types
+docs/pipeline.md:158	crate	crates/sdrk-pipeline/src/registry.rs	A registry with every block of `sdrk-blocks`.	details to the rustdoc of the types
+docs/pipeline.md:164	crate	crates/sdrk-pipeline/src/registry.rs	Validates a description in two stages (structure, then graph and rates) and reports	details to the rustdoc of the types
+docs/pipeline.md:192	crate	crates/sdrk-pipeline/src/validate.rs	Machine-readable class of a problem.	details to the rustdoc of the types
+docs/pipeline.md:224	crate	crates/sdrk-pipeline/src/registry.rs	Validates and builds the pipeline. All memory is allocated here.	details to the rustdoc of the types
+docs/pipeline.md:236	crate	crates/sdrk-pipeline/src/registry.rs	Limits that `validate` and `build` enforce.	details to the rustdoc of the types
 docs/pipeline.md:247	crate	crates/sdrk-pipeline/README.md	A stereo audio stream is a stream of the complex sample type of the precision	the generic part (lines 249 to 254); the kinds that make or take stereo audio to their block files
 docs/pipeline.md:247	block	docs/blocks/fm_stereo_demod.md	produces such a stream from a complex FM signal	its pipeline kind on stereo audio; line 256
 docs/pipeline.md:247	block	docs/blocks/preemph_limit.md	`preemph_limit` takes a `c32` stereo stream (one gain for both channels)	its pipeline kind on stereo audio; line 256
@@ -4925,18 +4925,18 @@ docs/pipeline.md:258	block	docs/blocks/sensor_decode.md	sdrk_proto::sensors	its 
 docs/pipeline.md:258	block	docs/blocks/sensor_encode.md	rate in * 40	its pipeline kind: ports, rates, timing, parameters; line 290
 docs/pipeline.md:258	block	docs/blocks/pulse_key.md	`pulse_key` a clocked node	its pipeline kind: ports, rates, timing, parameters; line 290
 docs/pipeline.md:292	history			dropped: the cost formulas are the factories
-docs/pipeline.md:378	crate	crates/sdrk-pipeline/README.md	Runner (push mode)	
-docs/pipeline.md:399	crate	crates/sdrk-pipeline/src/time.rs	metadata and events	details to the rustdoc of the types
+docs/pipeline.md:378	crate	crates/sdrk-pipeline/README.md	**Push mode.**	
+docs/pipeline.md:399	crate	crates/sdrk-pipeline/src/time.rs	Time, events and latency	details to the rustdoc of the types
 docs/pipeline.md:421	crate	crates/sdrk-pipeline/src/runner_time.rs	timed parameters	details to the rustdoc of the types
-docs/pipeline.md:432	crate	crates/sdrk-pipeline/README.md	Pull mode (transmit)	
-docs/pipeline.md:462	crate	crates/sdrk-pipeline/README.md	Clock drift	
-docs/pipeline.md:472	crate	crates/sdrk-pipeline/README.md	Latency	
-docs/pipeline.md:476	crate	crates/sdrk-pipeline/README.md	Groups and backend preferences	
+docs/pipeline.md:432	crate	crates/sdrk-pipeline/README.md	**Pull mode.**	
+docs/pipeline.md:462	crate	crates/sdrk-pipeline/README.md	**Clock drift.**	
+docs/pipeline.md:472	crate	crates/sdrk-pipeline/src/time.rs	Latency of an output	
+docs/pipeline.md:476	crate	crates/sdrk-pipeline/README.md	## Groups and the wire format	
 docs/pipeline.md:491	crate	crates/sdrk-pipeline/README.md	YAML	
-docs/pipeline.md:495	crate	crates/sdrk-pipeline/README.md	Wire format	
-docs/pipeline.md:499	crate	crates/sdrk-pipeline/src/error.rs	the errors of the pipeline	details to the rustdoc of the types
-docs/pipeline.md:520	crate	crates/sdrk-pipeline/src/schema.rs	the JSON Schema	details to the rustdoc of the types
-docs/pipeline.md:528	crate	crates/sdrk-pipeline/README.md	Examples	
+docs/pipeline.md:495	crate	crates/sdrk-pipeline/src/wire.rs	The versioned wire format for split pipelines.	
+docs/pipeline.md:499	crate	crates/sdrk-pipeline/src/error.rs	Errors of the `sdrk-pipeline` crate.	details to the rustdoc of the types
+docs/pipeline.md:520	crate	crates/sdrk-pipeline/src/schema.rs	a breaking change (a removed parameter, a narrowed range, a changed default, a	details to the rustdoc of the types
+docs/pipeline.md:528	crate	crates/sdrk-pipeline/README.md	## Examples	
 docs/pipeline.md:575	doc	docs/testing.md	pipeline	the tests of the pipeline
 docs/rules.md:1	rule	docs/rules.md	The rules of SDRk	the title and the preface
 docs/rules.md:10	rule	docs/rules.md	The measure	a section of rules.md
@@ -5058,24 +5058,24 @@ docs/timing.md:130	doc	docs/architecture.md	filters delay the signal	moved into 
 docs/timing.md:140	doc	docs/architecture.md	maps the target to the input index of the node	moved into architecture.md
 docs/timing.md:144	doc	docs/architecture.md	Together they bound how late a sample can appear	moved into architecture.md
 docs/timing.md:153	doc	docs/architecture.md	The output index continues across bursts and never goes back	moved into architecture.md
-docs/wasm.md:1	crate	crates/sdrk-js/README.md	sdrk-js	
-docs/wasm.md:18	crate	crates/sdrk-js/README.md	Layers of the crate	
-docs/wasm.md:27	crate	crates/sdrk-js/README.md	API	
-docs/wasm.md:58	crate	crates/sdrk-js/README.md	Data layout	
-docs/wasm.md:74	crate	crates/sdrk-js/README.md	Packets	
-docs/wasm.md:82	crate	crates/sdrk-js/README.md	RDS	
-docs/wasm.md:90	crate	crates/sdrk-js/README.md	Metadata, 64-bit values and time	
-docs/wasm.md:96	crate	crates/sdrk-js/README.md	Events	
-docs/wasm.md:109	crate	crates/sdrk-js/README.md	Pull mode	
-docs/wasm.md:113	crate	crates/sdrk-js/README.md	Errors	
-docs/wasm.md:127	crate	crates/sdrk-js/README.md	Package	
-docs/wasm.md:149	crate	crates/sdrk-js/README.md	Build	
-docs/wasm.md:162	crate	crates/sdrk-js/README.md	Workers	
+docs/wasm.md:1	crate	crates/sdrk-js/README.md	# sdrk	
+docs/wasm.md:18	crate	crates/sdrk-js/src/lib.rs	# The crate	
+docs/wasm.md:27	crate	crates/sdrk-js/README.md	The complete types are in `index.d.ts` and `builder.d.ts`	
+docs/wasm.md:58	crate	crates/sdrk-js/README.md	## Typed arrays	
+docs/wasm.md:74	crate	crates/sdrk-js/README.md	## Packets	
+docs/wasm.md:82	crate	crates/sdrk-js/README.md	`charset` is `"rds"` (IEC 62106 Annex E, the default)	
+docs/wasm.md:90	crate	crates/sdrk-js/README.md	## Metadata, time and events	
+docs/wasm.md:96	crate	crates/sdrk-js/README.md	`pollEvent()` returns `null` or an	
+docs/wasm.md:109	crate	crates/sdrk-js/README.md	## Pull mode	
+docs/wasm.md:113	crate	crates/sdrk-js/README.md	## Errors	
+docs/wasm.md:127	crate	crates/sdrk-js/README.md	## Variants	
+docs/wasm.md:149	crate	crates/sdrk-js/src/lib.rs	# Build	
+docs/wasm.md:162	crate	crates/sdrk-js/README.md	## Workers	
 docs/wasm.md:166	history			measured figures: the records and the page hold them
-docs/wasm.md:172	crate	crates/sdrk-js/README.md	Tests	
-docs/wire-format.md:1	crate	crates/sdrk-pipeline/README.md	wire format	
+docs/wasm.md:172	crate	crates/sdrk-js/src/lib.rs	# Tests	
+docs/wire-format.md:1	crate	crates/sdrk-pipeline/src/wire.rs	A message is a 32-byte header and a payload, all little-endian.	
 docs/wire-format.md:23	done	crates/sdrk-pipeline/src/wire.rs		the details are the rustdoc of the types
-docs/wire-format.md:60	crate	crates/sdrk-pipeline/README.md	API	
-docs/wire-format.md:78	crate	crates/sdrk-pipeline/README.md	Use by sdrk-remote	
+docs/wire-format.md:60	crate	crates/sdrk-pipeline/src/wire.rs	pub fn encode(	
+docs/wire-format.md:78	crate	crates/sdrk-pipeline/src/wire.rs	The network protocol of `sdrk-remote` uses version 1 with additions this version	
 docs/wire-format.md:87	done	crates/sdrk-pipeline/src/wire.rs		the details are the rustdoc of the types
-docs/wire-format.md:91	crate	crates/sdrk-pipeline/README.md	Examples	
+docs/wire-format.md:91	crate	crates/sdrk-pipeline/src/wire.rs	The committed files `tests/wire/*.bin` hold one message of each type	

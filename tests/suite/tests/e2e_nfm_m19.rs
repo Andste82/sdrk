@@ -1,4 +1,4 @@
-//! End-to-end narrowband FM receive with squelch (M19): the numbers behind the suite cases
+//! End-to-end narrowband FM receive with squelch: the numbers behind the suite cases
 //! `e2e_nfm_rx_*`, for 0.4 s (quick) and 2.0 s (full) of signal in `f32` and Q15.
 
 #![allow(

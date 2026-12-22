@@ -1,11 +1,11 @@
-//! Golden tests of the M36 kernels `preemph_limit_stereo` and `stereo_encode` through the facade
+//! Golden tests of the kernels `preemph_limit_stereo` and `stereo_encode` through the facade
 //! `Sdrk`, `Scalar` and `Reference`.
 //!
 //! Every case is run in one piece and in 20 chunk plans of random size; every run must match the
 //! golden file bit for bit and leave the same final state. The state is built from the values
 //! stored in the case (the limiter coefficients as IEEE bits). Every case checks its
 //! `snr_db_guard` against its own float64 loop on the stored inputs (the regression guard of
-//! decision D111 for the limiter, the accuracy guard of D34 for the encoder).
+//! decision for the limiter, the accuracy guard of R025 for the encoder).
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,
@@ -158,7 +158,7 @@ fn limiter_check<K: PreemphLimitStereo>(kernel: &K, case: &GoldenCase) -> Vec<C3
 }
 
 /// The limiter in float64 (float64 coefficients, release factor and limit, no flush), the
-/// regression guard of D111; the model of `preemph_stereo_f64` of the generator.
+/// regression guard; the model of `preemph_stereo_f64` of the generator.
 fn limiter_f64(case: &GoldenCase, input: &[C32]) -> Vec<Complex64> {
     let [b0, b1, a1] = coefs_of(case);
     let fs = case.param_f64("rate_hz").unwrap();
@@ -320,7 +320,7 @@ fn stereo_encode_golden() {
     let reference = encoder_check(&Reference, &case);
     assert_eq!(bit_exact(&facade, &scalar), None);
     assert_eq!(bit_exact(&facade, &reference), None);
-    // The accuracy guard (D34): the float64 formula with exact sines of the exact phase.
+    // The accuracy guard (R025): the float64 formula with exact sines of the exact phase.
     let main = f64::from(case.param_f64("main").unwrap() as f32);
     let pilot = f64::from(case.param_f64("pilot").unwrap() as f32);
     let inc = case.param_u64("inc").unwrap();

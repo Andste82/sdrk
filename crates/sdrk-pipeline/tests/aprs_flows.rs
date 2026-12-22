@@ -1,4 +1,4 @@
-//! The flows `aprs_receiver` and `aprs_transmitter` (M39.1 §3) and tests 2 and 3.
+//! The flows `aprs_receiver` and `aprs_transmitter` and tests 2 and 3.
 //!
 //! - Both flows validate without warnings, build and have the parameters of §3; the
 //!   transmitter in pull mode gives the same audio as in push mode.
@@ -7,7 +7,7 @@
 //!   20 dB SNR (seed 540) -> `aprs_receiver`: of 100 AX.25 UI frames at least 99 come out with
 //!   `CRC_OK` and the bytes sent; the same with a sound-card clock offset of 200 ppm (testkit
 //!   `ClockDrift`, seed 541). The SNR is the power of the audio over the noise power in the
-//!   whole 48 kHz band (D714).
+//!   whole 48 kHz band.
 //! - **Test 3 (APRS reference signal):** the synthetic Bell 202 signal of the golden case
 //!   `flows/aprs_bell202_20_frames` (seed 542, made by the Python generator independently of
 //!   `fsk_mod`) gives all 20 frames.

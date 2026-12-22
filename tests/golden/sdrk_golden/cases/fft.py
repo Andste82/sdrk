@@ -201,8 +201,7 @@ def cq15_bfp_tone_1024(rng):
     return dict(
         params={"n": n, "direction": "forward", "scaling": "block_float", "bin": 37},
         arrays={"input": Array("ci16", packed), "expected": Array("cf64", np.fft.fft(xf))},
-        # The specification asks for 60 dB as a first estimate; the exact algorithm reaches 59.05 dB
-        # (docs/decisions-log.md, M07), so the stored minimum is 58 dB.
+        # The exact algorithm reaches 59.05 dB, so the stored minimum is 58 dB.
         tolerance={"class": "tolerance", "snr_db_min": 58.0, "skip": 0},
         notes="expected = unnormalized fft(quantized input); the test multiplies the output by 2^exponent first",
     )

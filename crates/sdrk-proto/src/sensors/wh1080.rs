@@ -1,8 +1,8 @@
 //! Fine Offset WH1080 / WH3080 weather station, on-off keying variant.
 //!
 //! Source: protocol facts from the maintainer-provided fact document about the `rtl_433` decoders
-//! (written by a third party, nothing copied; decision D1140) over the earlier basis of decision
-//! D1109 (a summary of the MIT licensed ook-decoder project for the layout and the CRC). The
+//! (written by a third party, nothing copied) over the earlier basis of decision
+//! (a summary of the MIT licensed ook-decoder project for the layout and the CRC). The
 //! coding is pulse-width: a 1 is a pulse of 544 us, a 0 one of 1524 us; the gap after a pulse is
 //! assumed to be 1000 us (no source states it). A row has 88 to 99 bits, MSB first, eleven bytes
 //! B0 to B10: B0 = 0xFF (the preamble), B1 the message type in the high nibble (0xA: weather) and
@@ -117,7 +117,7 @@ fn decode_row(row: &Row, header: &Header) -> Result<Reading, DecodeResult> {
     Ok(r)
 }
 
-/// The pause between two copies (the repeat gap, decision D1124).
+/// The pause between two copies (the repeat gap).
 const REPEAT_GAP_US: u32 = 8000;
 
 impl SensorEncoder for Wh1080 {
@@ -151,7 +151,7 @@ impl SensorEncoder for Wh1080 {
     /// otherwise, the wind direction as the nearest of the 16 table values, the CRC-8) with the
     /// pulse widths 544 / 1524 us (gaps 1000 us, an assumption), copies 8 ms apart. The id is
     /// below 256. Wind, gust, direction and rain default to 0 when absent; `channel` is not
-    /// carried. The band and the gap are assumptions of the decoder (D1109).
+    /// carried. The band and the gap are assumptions of the decoder.
     fn encode(
         &self,
         r: &Reading,

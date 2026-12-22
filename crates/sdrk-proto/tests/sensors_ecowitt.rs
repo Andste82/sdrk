@@ -1,7 +1,7 @@
-//! The Ecowitt / Fine Offset devices (M46, decisions D1150 to D1163): for every device
+//! The Ecowitt / Fine Offset devices: for every device
 //! `decode(encode(x)) == x` over its whole range (also through the JSON form), a flipped bit gives
 //! no reading, a truncated train gives none, and the encoder rejects what the device cannot
-//! carry. Seeds 780 to 789. The reference for the frames is `rtl_433` (decision D1149, see
+//! carry. Seeds 780 to 789. The reference for the frames is `rtl_433` (see
 //! `tools/crosscheck_rtl433.py`); these tests need no `rtl_433`.
 
 #![allow(

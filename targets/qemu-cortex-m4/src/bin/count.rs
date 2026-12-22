@@ -388,7 +388,7 @@ fn run_dc_block_real_q15(rng: &mut Lcg, k: usize) -> bool {
 }
 
 // ---------------------------------------------------------------------------------------------
-// gauss_noise (M48): `N` samples per call, `sigma` 0.1 and stream 1 as on the host; the state
+// gauss_noise: `N` samples per call, `sigma` 0.1 and stream 1 as on the host; the state
 // carries on from call to call, so every call makes new samples. The table `GAUSS_ICDF` stays
 // where the linker puts it (flash, which QEMU reads without wait states): the count is the
 // instruction count of the scalar, not a cycle figure.
@@ -419,7 +419,7 @@ where
 }
 
 // ---------------------------------------------------------------------------------------------
-// biquad (M22): the input, the filter and the samples per call of the host counts
+// biquad: the input, the filter and the samples per call of the host counts
 // (`benches/kernels`); our scalar and CMSIS-DSP 1.18.0 built for the M4F.
 
 /// Samples per call of the biquad kernels: `N` of the host counts.

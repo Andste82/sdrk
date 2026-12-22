@@ -160,7 +160,7 @@ fn ppnd16(p: f64) -> f64 {
     if q < 0.0 { -v } else { v }
 }
 
-/// The inverse-CDF table of the `gauss_noise` kernel (M48 §2.2): 32 octaves `L` of the
+/// The inverse-CDF table of the `gauss_noise` kernel: 32 octaves `L` of the
 /// quantile `q = x / 2^33` in `(0, 1/2)`, 32 segments each. Knot `K[L][j] = -Φ⁻¹((32 + j) ·
 /// 2^(L - 38))` for `j = 0 ..= 32` (with `K[31][32] = 0` at `q = 1/2`), `B = floor(K · 2^17 +
 /// 0.5)` in Q17, and entry `(L << 5) | j` packs `(B[L][j] << 12) | (B[L][j] - B[L][j + 1])`.
@@ -198,7 +198,7 @@ fn emit_gauss_icdf(src: &mut String) {
         );
     }
     src.push_str(
-        "\n/// The inverse-CDF table of the `gauss_noise` kernel (M48): entry `(L << 5) | j` packs \
+        "\n/// The inverse-CDF table of the `gauss_noise` kernel: entry `(L << 5) | j` packs \
          the Q17\n/// knot `B[L][j]` (bits 12 and up) and the slope `B[L][j] - B[L][j + 1]` \
          (bits 0 to 11), see\n/// `kernels::noise::normal_q17`.\n",
     );

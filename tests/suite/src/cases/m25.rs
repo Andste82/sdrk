@@ -1,4 +1,4 @@
-//! Suite cases of M25: the kernel `preemph_limit` (pre-emphasis and peak limiter), its extreme
+//! Suite cases: the kernel `preemph_limit` (pre-emphasis and peak limiter), its extreme
 //! inputs and the block.
 //!
 //! The kernel is bit-exact in both types and not accelerated (the facade is the scalar). The

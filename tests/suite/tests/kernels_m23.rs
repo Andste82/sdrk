@@ -1,4 +1,4 @@
-//! Tests of the M23 kernels that need the testkit: block-size invariance with 20 chunk plans per
+//! Tests of the kernels that need the testkit: block-size invariance with 20 chunk plans per
 //! kernel and type, the frequency mapping of `real_to_complex` (a real tone at `f` appears at
 //! `f - fs/4`, its mirror is removed), `halfband_decimate` against `fir_decimate` with the
 //! expanded taps, and the extremes through the facade.
@@ -259,7 +259,7 @@ fn halfband_decimate_equals_fir_decimate_with_the_expanded_taps() {
     for n in [11usize, 23, 63] {
         let (hf, hq) = design(n);
         let x = noise_c32(&mut rng, 4001);
-        // The scalar sums the even taps and then the centre tap (D94): the same as two dense
+        // The scalar sums the even taps and then the centre tap: the same as two dense
         // filters, the even taps alone and the centre tap alone, added in `f32`.
         let m = (n - 1) / 2;
         let mut even = hf.clone();

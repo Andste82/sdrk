@@ -1,6 +1,6 @@
-//! Square QAM constellations (M44 §1, M44.2 §1): the mapping of `qpsk` (4-QAM), `qam16`,
+//! Square QAM constellations: the mapping of `qpsk` (4-QAM), `qam16`,
 //! `qam64`, `qam256` and `qam1024` shared by the modulator, the slicer, the equalizer and the
-//! carrier loop, and the kernel [`QamSoftBits`] of the slicer (M44 §2, M44.2 §2).
+//! carrier loop, and the kernel [`QamSoftBits`] of the slicer.
 //!
 //! A symbol of `M = 4^b` points (`b` = 1 to 5 bits per axis) carries `k = 2 b` bits, most
 //! significant first. The first `b` bits select the in-phase level, the last `b` the quadrature
@@ -13,7 +13,7 @@
 //! groups `(I, Q)` of a symbol to `(Q with its first bit inverted, I)` ([`rotate_symbol`]).
 //!
 //! Every order is one instance of the same code over the bits per axis `B` (a `const` generic
-//! parameter): the level values, the decision and the soft bits are written once (M44.2 §2, §3).
+//! parameter): the level values, the decision and the soft bits are written once.
 //!
 //! ```
 //! use sdrk_core::{kernels::constellation::Qam, C32};
@@ -198,7 +198,7 @@ const fn r2_of(m: i64) -> f64 {
 }
 
 /// The square grid with `B` bits per axis (1 to 5): its constants and the forms of its grid
-/// decision, one generic implementation for every order (M44.2 §1, §3).
+/// decision, one generic implementation for every order.
 pub(crate) struct Grid<const B: usize>;
 
 impl<const B: usize> Grid<B> {
@@ -244,7 +244,7 @@ impl<const B: usize> Grid<B> {
     /// the floor for `t >= 0`, and every `t < 0` (and NaN, which converts to 0) clamps to 0 as
     /// `floor(max(t, 0))` does, every `t >= m` to `m - 1`. The clamp in `f32` (a maximum and a
     /// minimum, 8 cycles on the chain of the loops at SSE2 on `skylake`) becomes two integer
-    /// selects after the conversion (D1602).
+    /// selects after the conversion.
     #[inline]
     fn by_index(v: f32) -> f32 {
         #[allow(
@@ -270,11 +270,11 @@ impl<const B: usize> Grid<B> {
     /// `levels()[decide_level(v)]`: from the same `t = v (√E / 2) + m / 2` a tree of `B` levels
     /// of comparisons `t >= k` selects the level (`floor` of the clamped `t` is the largest `k`
     /// with `t >= k`; NaN fails every comparison and takes level index 0), so the decision has no
-    /// conversion to an integer and no table load on the chain of the loops (D1417). Level `s`
+    /// conversion to an integer and no table load on the chain of the loops. Level `s`
     /// of the tree (from the leaves, `s` = 0 to `B - 1`) picks between the neighbouring groups
     /// of `2^s` levels `2 j` and `2 j + 1` by `t >= (2 j + 1) 2^s`. Every select is the plain
-    /// [`pick`], one form on every target since O6b (AArch64 compiles it as `fcsel`, without a
-    /// jump); x86 took [`core::hint::select_unpredictable`] before O6b (D1611, D1614).
+    /// [`pick`], one form on every target (AArch64 compiles it as `fcsel`, without a
+    /// jump).
     #[inline]
     fn by_select(v: f32) -> f32 {
         let t = Self::arg(v);
@@ -299,12 +299,10 @@ impl<const B: usize> Grid<B> {
     }
 
     /// The level value of one axis, the same bits in every form, chosen per order and level by
-    /// cycles plus mispredictions (D1611): for 256-QAM and 1024-QAM [`Grid::by_index`] on every
+    /// cycles plus mispredictions: for 256-QAM and 1024-QAM [`Grid::by_index`] on every
     /// target (its tree of 15 or 31 selects per axis and the level table, whose bound check
-    /// stays a jump, simulated slower, D1505); for 16-QAM and 64-QAM [`Qam::decide_m44`] (the
-    /// forms of M44, D1525); for 4-QAM [`Grid::by_select`] (D1417; one form on every target
-    /// since O6b, before x86 without AVX2 took [`Grid::by_index`], D1602, and the targets
-    /// other than AArch64 and x86 [`Grid::by_table`]).
+    /// stays a jump, simulated slower); for 16-QAM and 64-QAM [`Qam::decide_m44`]; for 4-QAM
+    /// [`Grid::by_select`] (one form on every target).
     #[inline]
     pub(crate) fn value(v: f32) -> f32 {
         if B == 2 {
@@ -320,8 +318,7 @@ impl<const B: usize> Grid<B> {
 }
 
 /// One select of the decision trees ([`Grid::by_select`]): a plain
-/// select, which AArch64 compiles without a jump (one form on every target since O6b; x86 took
-/// [`core::hint::select_unpredictable`], D1611, D1614).
+/// select, which AArch64 compiles without a jump (one form on every target).
 #[inline]
 fn pick(c: bool, a: f32, b: f32) -> f32 {
     if c { a } else { b }
@@ -355,7 +352,7 @@ macro_rules! with_grid {
     };
 }
 
-/// A square QAM constellation of M44 and M44.2, `M = 4^b` points with `b` = 1 to 5 bits per
+/// A square QAM constellation, `M = 4^b` points with `b` = 1 to 5 bits per
 /// axis. 4-QAM is [`Qam::Qpsk`] (the constellation `qpsk` of the blocks; there is no `qam4`).
 ///
 /// ```
@@ -498,7 +495,7 @@ impl Qam {
     }
 
     /// The radius `R = E[a⁴] / E[a²]` of one axis `a` (the real or the imaginary part) of the
-    /// unit-power constellation, the radius of the multi-modulus cost (M44.4 §3): the levels of
+    /// unit-power constellation, the radius of the multi-modulus cost: the levels of
     /// an axis are `(2 i - 1 - m) h` with `m` levels and `h² = 3 / (2 (m² - 1))`, so
     /// `R = 3 (3 m² - 7) / (10 (m² - 1))`, one division of two exact integers (4-QAM `1 / 2`,
     /// 16-QAM `41 / 50`, 64-QAM `37 / 42`, 256-QAM `761 / 850 ≈ 0.8953`, 1024-QAM
@@ -548,7 +545,7 @@ impl Qam {
     /// ```
     #[inline]
     pub fn decide(self, y: C32) -> C32 {
-        // 16-QAM and 64-QAM in the form of M44 (see [`Qam::decide_m44`]).
+        // 16-QAM and 64-QAM in their own form (see [`Qam::decide_m44`]).
         match self {
             Self::Qam16 | Self::Qam64 => C32::new(self.decide_m44(y.re), self.decide_m44(y.im)),
             q => with_grid!(q, G => C32::new(G::value(y.re), G::value(y.im))),
@@ -556,32 +553,30 @@ impl Qam {
     }
 
     /// The level value of one axis of 16-QAM or 64-QAM ([`Grid::value`] for `B` = 2 and 3, the
-    /// same bits), written as in M44: [`Qam::select_m44`] (D1417; one form on every target since
-    /// O6b, before x86 without AVX2 took [`Grid::by_index`], D1602, and the targets other than
-    /// AArch64 and x86 [`Grid::by_table`]). A method of
-    /// [`Qam`] with both trees behind one `match`, as in M44, not the generic [`Grid`]: through
+    /// same bits), written as [`Qam::select_m44`] (one form on every target). A method of
+    /// [`Qam`] with both trees behind one `match`, not the generic [`Grid`]: through
     /// the generic functions the same selects made LLVM compile the loops of `equalize` and
     /// `costas` around them differently (up to 46 % slower), and as two separate functions still
     /// 3 to 8 % slower on `znver3`, `znver4` and `cortex-a72` (the 64-QAM loop of `costas` and the
     /// 16-QAM loop of `equalize` vectorized the two axes on AArch64); in this form the loops
-    /// compile to the code of M44 (the measure step of M44.2, D1525). Only for 16-QAM and 64-QAM:
+    /// compile to the measured code. Only for 16-QAM and 64-QAM:
     /// the callers ([`Qam::decide`] and [`Grid::value`] for `B` = 2 and 3; the 16-QAM decision of
-    /// `equalize` writes the same tree out since O7, D3531) pass no other order. For another order the result is not specified (the
-    /// select tree gives 64-QAM levels);
+    /// `equalize` writes the same tree out) pass no other order. For another order the result
+    /// is not specified (the select tree gives 64-QAM levels);
     /// the arms stay as they are because a change of this function moved the code of the loops
-    /// around it (D1525; the review of M44.2, D1538).
+    /// around it.
     #[inline]
     pub(crate) fn decide_m44(self, v: f32) -> f32 {
         self.select_m44(v)
     }
 
-    /// [`Grid::by_select`] of 16-QAM (64-QAM for every other order) written out as in M44 (the
-    /// same selects, D1417).
+    /// [`Grid::by_select`] of 16-QAM (64-QAM for every other order) written out (the
+    /// same selects).
     #[inline]
     pub(crate) fn select_m44(self, v: f32) -> f32 {
         // The trees of 16-QAM and 64-QAM written out here: as separate functions they made LLVM
         // pair the two axes of the 64-QAM loop of `costas` into vectors on AArch64
-        // (+7.6 % on `cortex-a72`, D1525).
+        // (+7.6 % on `cortex-a72`).
         let pick = |c: bool, a: f32, b: f32| if c { a } else { b };
         if self == Self::Qam16 {
             let [l0, l1, l2, l3] = QAM16_LEVELS;
@@ -603,14 +598,14 @@ impl Qam {
     }
 
     /// The point nearest to `y` by the level table on both axes: the bits of [`Qam::decide`],
-    /// the form of the 64-QAM equalizer on AArch64 (D1602).
+    /// the form of the 64-QAM equalizer on AArch64.
     #[inline]
     pub(crate) fn decide_table(self, y: C32) -> C32 {
         with_grid!(self, G => C32::new(G::by_table(y.re), G::by_table(y.im)))
     }
 }
 
-/// The piecewise-linear max-log soft bits of a square QAM (M44 §2, M44.2 §2): the kernel of
+/// The piecewise-linear max-log soft bits of a square QAM: the kernel of
 /// `symbol_demap` `qam16` to `qam1024` and of `qam_demod`.
 ///
 /// Per axis, in-phase first (the components in memory order, `re` then `im` of every symbol),
@@ -628,7 +623,7 @@ impl Qam {
 /// - 4-QAM (QPSK), one bit per axis: `scale * v`;
 /// - 16-QAM, two bits per axis: `scale * v`, `scale * (2 - |v|)`;
 /// - 64-QAM, three bits per axis: `scale * v`, `scale * (4 - |v|)`, `scale * (2 - |4 - |v||)`
-///   (`|4 - a|` is `|a - 4|` exactly, the form of M44);
+///   (`|4 - a|` is `|a - 4|` exactly);
 /// - 256-QAM and 1024-QAM the next steps with 8, 4, 2 and 16, 8, 4, 2.
 ///
 /// A soft bit above 0 means bit 1 (the Gray mapping of [`Qam`]: the first bit of an axis is 1
@@ -639,7 +634,7 @@ impl Qam {
 ///
 /// Every implementation gives the bits of the scalar (the class is bit-exact against this
 /// `f32` form); the `Reference` evaluates the same definition in `f64` with the exact `√E`
-/// and rounds once, the achievable optimum (D1413).
+/// and rounds once, the achievable optimum.
 pub trait QamSoftBits<T: ComplexSample> {
     /// The soft bits of every symbol of `input` (see the trait). `output.len()` must be
     /// `input.len() * qam.bits_per_symbol()`, otherwise `LengthMismatch` with that length as

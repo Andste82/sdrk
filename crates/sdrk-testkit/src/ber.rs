@@ -1,4 +1,4 @@
-//! A bit error rate meter for PRBS test signals (M38).
+//! A bit error rate meter for PRBS test signals.
 //!
 //! [`BerMeter`] takes hard bits (0 or 1; any non-zero value counts as 1) of a PRBS from
 //! [`sdrk_proto::prbs`] at an unknown phase.

@@ -1,4 +1,4 @@
-//! The flows `gfsk_receiver` and `gfsk_transmitter` (M39 §6) and test 5 (the flow loop).
+//! The flows `gfsk_receiver` and `gfsk_transmitter` and test 5 (the flow loop).
 //!
 //! - Both flows validate without warnings and have the parameters of §6; the transmitter in
 //!   pull mode gives the same bytes as in push mode.
@@ -7,8 +7,7 @@
 //!   a 3 kHz frequency offset, white Gaussian noise at Eb/N0 14 dB; seed 536) ->
 //!   `gfsk_receiver`: of 1000 packets with 1 to 64 random bytes at least 990 come out with
 //!   `CRC_OK` and the payload sent. The transmitted `cs8` samples are scaled by 0.2 before the
-//!   channel, so that signal and noise fit the `cs16` input of the receiver without clipping
-//!   (D584).
+//!   channel, so that signal and noise fit the `cs16` input of the receiver without clipping.
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,

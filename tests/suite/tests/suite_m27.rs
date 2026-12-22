@@ -1,4 +1,4 @@
-//! Host run of the M27 suite case alone.
+//! Host run of the suite case alone.
 #![cfg(feature = "std")]
 #![allow(clippy::unwrap_used)]
 

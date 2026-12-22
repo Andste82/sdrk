@@ -1,6 +1,6 @@
 //! Adaptive equalizer: an FIR filter on the symbol stream (one sample per symbol) whose complex
 //! weights adapt blind (the constant-modulus algorithm (CMA) for the PSK constellations, the
-//! multi-modulus algorithm (MMA) for the square grids, M44.4 §3) and then decision-directed,
+//! multi-modulus algorithm (MMA) for the square grids) and then decision-directed,
 //! both normalized by the power of the filter window (NLMS), optionally with decision feedback
 //! (DFE) and with a decision-directed phase tracker on its output.
 //!
@@ -64,9 +64,9 @@ pub const QPSK_A: f32 = core::f32::consts::FRAC_1_SQRT_2;
 /// grids start with [`EqBlind::Mma`]).
 pub const CMA_R2: f32 = 1.0;
 /// The CMA radii of the square grids, [`Qam::cma_r2`] rounded once to `f32`, as the decision
-/// types of the loops of `equalize_with` give them to the CMA branch of [`step`] (D2536): that
+/// types of the loops of `equalize_with` give them to the CMA branch of [`step`]: that
 /// branch never runs for a square grid (its blind symbols run in [`equalize_mma`]), but with
-/// these values the decision mode of the QAM loops keeps the code of M44.4 (with the radius 1
+/// these values the decision mode of the QAM loops keeps its measured code (with the radius 1
 /// there, `equalize_qam16` at `avx2` on `alderlake` is 3.1 % slower; without the branch 4.3 %).
 const QAM16_R2: f32 = Qam::Qam16.cma_r2() as f32;
 /// See [`QAM16_R2`].
@@ -76,16 +76,16 @@ const QAM256_R2: f32 = Qam::Qam256.cma_r2() as f32;
 /// See [`QAM16_R2`].
 const QAM1024_R2: f32 = Qam::Qam1024.cma_r2() as f32;
 /// The radius of the multi-modulus cost of one axis of 16-QAM, [`Qam::mma_r2`] rounded once to
-/// `f32` (M44.4 §3).
+/// `f32`.
 const QAM16_MMA_R2: f32 = Qam::Qam16.mma_r2() as f32;
 /// The radius of the multi-modulus cost of one axis of 64-QAM, [`Qam::mma_r2`] rounded once to
-/// `f32` (M44.4 §3).
+/// `f32`.
 const QAM64_MMA_R2: f32 = Qam::Qam64.mma_r2() as f32;
 /// The radius of the multi-modulus cost of one axis of 256-QAM, [`Qam::mma_r2`] rounded once to
-/// `f32` (M44.4 §3).
+/// `f32`.
 const QAM256_MMA_R2: f32 = Qam::Qam256.mma_r2() as f32;
 /// The radius of the multi-modulus cost of one axis of 1024-QAM, [`Qam::mma_r2`] rounded once to
-/// `f32` (M44.4 §3).
+/// `f32`.
 const QAM1024_MMA_R2: f32 = Qam::Qam1024.mma_r2() as f32;
 
 /// The adaptation mode of the equalizer.
@@ -101,14 +101,14 @@ const QAM1024_MMA_R2: f32 = Qam::Qam1024.mma_r2() as f32;
 pub enum EqMode {
     /// Blind adaptation, with the cost of [`EqConstellation::blind`]: the constant-modulus
     /// algorithm for the PSK constellations, the multi-modulus algorithm for the square grids
-    /// (16-QAM to 1024-QAM, M44.4 §3).
+    /// (16-QAM to 1024-QAM).
     Cma,
     /// Decision-directed adaptation against the nearest constellation point.
     Decision,
 }
 
 /// The cost of the blind start of the equalizer ([`EqMode::Cma`]), derived from the constellation
-/// ([`EqConstellation::blind`], M44.4 §3).
+/// ([`EqConstellation::blind`]).
 ///
 /// ```
 /// use sdrk_core::kernels::equalize::{EqBlind, EqConstellation};
@@ -147,15 +147,15 @@ pub enum EqConstellation {
     Bpsk,
     /// QPSK, the points `(±1 ± j) / sqrt(2)`.
     Qpsk,
-    /// 8PSK, the points `exp(j (2k + 1) pi / 8)` of M40.1.
+    /// 8PSK, the points `exp(j (2k + 1) pi / 8)`.
     Psk8,
-    /// 16-QAM, the unit-power Gray points of [`Qam::Qam16`] (M44).
+    /// 16-QAM, the unit-power Gray points of [`Qam::Qam16`].
     Qam16,
-    /// 64-QAM, the unit-power Gray points of [`Qam::Qam64`] (M44).
+    /// 64-QAM, the unit-power Gray points of [`Qam::Qam64`].
     Qam64,
-    /// 256-QAM, the unit-power Gray points of [`Qam::Qam256`] (M44.2).
+    /// 256-QAM, the unit-power Gray points of [`Qam::Qam256`].
     Qam256,
-    /// 1024-QAM, the unit-power Gray points of [`Qam::Qam1024`] (M44.2).
+    /// 1024-QAM, the unit-power Gray points of [`Qam::Qam1024`].
     Qam1024,
 }
 
@@ -192,8 +192,8 @@ impl EqConstellation {
         }
     }
 
-    /// The cost of the blind start for the constellation, chosen by measurement (M44.4 §3,
-    /// D2507 to D2509, D2530): the multi-modulus algorithm ([`EqBlind::Mma`]) for the square
+    /// The cost of the blind start for the constellation, chosen by measurement:
+    /// the multi-modulus algorithm ([`EqBlind::Mma`]) for the square
     /// grids, 16-QAM to 1024-QAM (through multipath the constant-modulus algorithm reached their
     /// decisions later, held false states of 64-QAM and 256-QAM, and never reached those of
     /// 1024-QAM); the constant-modulus algorithm ([`EqBlind::Cma`]) for the circular
@@ -717,7 +717,7 @@ fn check_phase_bw(bw: f64) -> Result<()> {
 /// `pd = z.im d.re - z.re d.im` (0 if not finite), `freq = clip(flush(freq + ki pd), 0.125)`,
 /// `phase += phase_step(freq + kp pd)`.
 ///
-/// Computed with the forms of the carrier loop (D1100, D1417), the same bits: the integrator
+/// Computed with the forms of the carrier loop, the same bits: the integrator
 /// inside its limit after one well-predicted branch (`integrate`), the phase step from the
 /// bits of the `f32` (`phase_step_f32`) and the 0 of a non-finite detector value out of line.
 #[inline]
@@ -774,7 +774,7 @@ fn step<K: Decide>(
     };
     let g = C32::new(m * e.re, m * e.im);
     track(p.phase, p.freq, p.kp, p.ki, z, d);
-    // A forward window of silence adapts nothing and feeds nothing back (D839).
+    // A forward window of silence adapts nothing and feeds nothing back.
     let live = forward != 0.0;
     Ok(Step {
         z,
@@ -785,10 +785,10 @@ fn step<K: Decide>(
 
 /// The equalizer of [`Equalize::equalize`] (see there for the arithmetic). Without feedback taps
 /// it runs the linear path of this crate (runs of symbols on a split copy of the state, its own
-/// filter part in the order of [`DotComplex`], D840) and `dot` is not used; with feedback taps
+/// filter part in the order of [`DotComplex`]) and `dot` is not used; with feedback taps
 /// the filter part `y = Σ w[i] x[i]` over the joint vector of forward history and fed-back
 /// decisions is computed by `dot` (any implementation of [`DotComplex`] `C32`, all of them
-/// bit-identical). `Scalar` runs it with `Scalar`; the SIMD backend has a loop of its own (O8).
+/// bit-identical). `Scalar` runs it with `Scalar`; the SIMD backend has a loop of its own.
 pub fn equalize_with<D, W, H>(
     dot: &D,
     s: &mut EqualizeState<W, H>,
@@ -829,9 +829,9 @@ const _: () = {
 };
 
 /// The decision of the loops of [`equalize_with`], each loop compiled for one
-/// implementation: [`PskDecide`] (the three PSK constellations, chosen per symbol as in M43) and
+/// implementation: [`PskDecide`] (the three PSK constellations, chosen per symbol) and
 /// a type per square grid ([`Qam16Decide`], [`Qam64Table`], [`QamGrid`]), so that the PSK loops
-/// keep the code of M43 and every QAM loop is a function of its own.
+/// keep their code and every QAM loop is a function of its own.
 trait Decide: Copy {
     /// [`EqConstellation::decide`].
     fn decide(self, y: C32) -> C32;
@@ -840,8 +840,8 @@ trait Decide: Copy {
     fn cma_r2(self) -> f32;
 }
 
-/// The PSK constellations, as the three-variant enum of M43 (so that the decision compiles to
-/// the code of M43).
+/// The PSK constellations, as a three-variant enum (so that the decision keeps its compiled
+/// form).
 #[derive(Clone, Copy)]
 enum PskDecide {
     Bpsk,
@@ -869,11 +869,9 @@ impl Decide for PskDecide {
     }
 }
 
-/// 16-QAM, a loop of its own (O7, D3531): the decision of [`Qam::decide`] written out for 16-QAM
+/// 16-QAM, a loop of its own: the decision of [`Qam::decide`] written out for 16-QAM
 /// as three comparisons of the axis value with the thresholds [`QAM16_T1`], [`QAM16_T2`] and
-/// [`QAM16_T3`] and two levels of selects, a unit type as [`Qam64Table`] and [`QamGrid`]. Until
-/// O7 the 16-QAM loop took a type of two variants whose 64-QAM variant was dead since O6b and
-/// only steered LLVM's code of the loop (D1525, D3467, IO6-12).
+/// [`QAM16_T3`] and two levels of selects, a unit type as [`Qam64Table`] and [`QamGrid`].
 #[derive(Clone, Copy)]
 struct Qam16Decide;
 
@@ -952,7 +950,7 @@ impl Decide for Qam16Decide {
     }
 }
 
-/// 256-QAM (`B` = 4) and 1024-QAM (`B` = 5) (M44.2), a loop per order: [`Qam::decide`] of the
+/// 256-QAM (`B` = 4) and 1024-QAM (`B` = 5), a loop per order: [`Qam::decide`] of the
 /// grid with `B` bits per axis.
 #[derive(Clone, Copy)]
 struct QamGrid<const B: usize>;
@@ -970,9 +968,9 @@ impl<const B: usize> Decide for QamGrid<B> {
 }
 
 /// 64-QAM with the decision from the level table (the bits of [`Qam::decide`]), the loop of the
-/// 64-QAM equalizer (on every target since O6b, before on AArch64 only): on AArch64 the selects
-/// of the 64-QAM decision (14 per symbol) made the equalizer slower on `cortex-a76` than the
-/// table before the speed round (204.98 against 196.26 cycles per symbol). A type of its own, so that the 16-QAM loop keeps its code (D1602).
+/// 64-QAM equalizer on every target: on AArch64 the selects of the 64-QAM decision (14 per
+/// symbol) make the equalizer slower on `cortex-a76` than the table. A type of its own, so
+/// that the 16-QAM loop keeps its code.
 #[derive(Clone, Copy)]
 struct Qam64Table;
 
@@ -1288,7 +1286,7 @@ fn update_split(l: &mut Linear<'_>, at: usize, n: usize, lanes: usize, g: C32) -
 ///   leave the chain from symbol to symbol.
 /// - The weight update runs over the padding too, which is masked back to zero
 ///   ([`update_split`]).
-// A function of its own per decision (as the one linear path of M43), so that the symbol loop
+// A function of its own per decision (as the linear path), so that the symbol loop
 // keeps its helpers inlined.
 #[inline(never)]
 fn equalize_linear<K: Decide>(
@@ -1562,7 +1560,7 @@ fn equalize_joint<D: DotComplex<C32>, K: Decide>(
 }
 
 /// The paths of [`equalize_with`] for the constellations whose blind start is the multi-modulus
-/// cost ([`EqBlind::Mma`], M44.4 §3): the blind symbols of the input in a loop of their own
+/// cost ([`EqBlind::Mma`]): the blind symbols of the input in a loop of their own
 /// ([`equalize_mma`]), the rest in the decision mode of [`equalize_qam`] (the loop of the order,
 /// which therefore never runs its blind mode). The split leaves the bits as they are: both loops
 /// do the arithmetic of [`Equalize::equalize`] symbol by symbol.
@@ -1673,7 +1671,7 @@ fn step_mma<K: Decide>(
     let e = rotate(ez, c, s);
     let g = C32::new(m * e.re, m * e.im);
     track(p.phase, p.freq, p.kp, p.ki, z, d);
-    // A forward window of silence adapts nothing (D839).
+    // A forward window of silence adapts nothing.
     let live = forward != 0.0;
     Ok((
         z,

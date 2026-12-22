@@ -1,10 +1,10 @@
 //! `cargo xtask count --platform cortex-m4`: instruction counts where no core model exists for
-//! the cycles (D68), the Cortex-M4 ([`crate::count_embedded`], report only), and the limits of
+//! the cycles (R001), the Cortex-M4 ([`crate::count_embedded`], report only), and the limits of
 //! `benches/limits.json` that `cargo xtask check cycles` judges every level by
-//! ([`crate::cycle_gate`]). Every SIMD level, `simd128` included since round O4 (D3306), is
+//! ([`crate::cycle_gate`]). Every SIMD level, `simd128` included, is
 //! measured in cycles per sample with `cargo measure` ([`crate::measure`]); the instruction
-//! count of `simd128` (wasmtime fuel, `benches/results/wasm32.json`) is removed, as M13.1
-//! removed those of x86-64 and AArch64 (D2709).
+//! count of `simd128` (wasmtime fuel, `benches/results/wasm32.json`) is removed, as
+//! removed those of x86-64 and AArch64.
 #![allow(clippy::print_stdout, clippy::print_stderr)]
 
 use std::collections::BTreeMap;
@@ -25,7 +25,7 @@ pub struct Caps {
     /// Limit of a `dev` entry.
     pub dev: f64,
     /// Up to this ratio a passing `dev` entry is reported as ready to be promoted; above it a
-    /// passing entry gets a warning. With the defaults of D14 it equals the release limit, so it
+    /// passing entry gets a warning. With the defaults it equals the release limit, so it
     /// only marks `dev` entries.
     pub warn: f64,
     /// The goal; results record whether an entry reaches it.
@@ -51,7 +51,7 @@ pub enum Status {
     /// Under development: within [`Caps::dev`].
     Dev,
     /// Reported, never judged: the comparison is not valid for this level (the `info_reason`
-    /// text says why, D3670).
+    /// text says why).
     Info,
 }
 
@@ -60,43 +60,43 @@ pub enum Status {
 pub struct Limit {
     /// The state.
     pub status: Status,
-    /// Why an `info` entry is information and not judged (D3670): no fair library at the level,
+    /// Why an `info` entry is information and not judged: no fair library at the level,
     /// a scalar entry at a SIMD level, a block or a workload, a kernel without SIMD code. Every
     /// `info` entry has one, and only an `info` entry: it is no waiver, there is nothing to wave.
     pub info_reason: Option<String>,
-    /// Only on a `release` or `dev` entry (D3670). If present, a cycle ratio above the limit is reported as waived: the text names
+    /// Only on a `release` or `dev` entry. If present, a cycle ratio above the limit is reported as waived: the text names
     /// the open item in `docs/open-items.md` that tracks it. A waiver never hides the numbers,
     /// and it never covers the accuracy.
     pub waiver: Option<String>,
     /// The same for an accuracy more than [`SNR_MARGIN_DB`] below the comparison.
     pub accuracy_waiver: Option<String>,
-    /// The accuracy trade of the cycle gate (`cargo xtask check cycles`, D2760): a `release`
+    /// The accuracy trade of the cycle gate (`cargo xtask check cycles`, R023): a `release`
     /// entry above the release limit in cycles stays `release` while its SNR is at least
     /// [`crate::cycle_gate::TRADE_DB`] above the comparison's and its ratio within the `dev`
     /// limit; the text names the SNR of both sides.
     pub accuracy_trade: Option<String>,
-    /// The contract trade of the cycle gate (`cargo xtask check cycles`, D3000, the maintainer's
+    /// The contract trade of the cycle gate (`cargo xtask check cycles`, R024, the maintainer's
     /// decision): a `release` entry above the release limit in cycles stays `release` while its
     /// ratio is at most [`crate::cycle_gate::TRADE_CAP`] on both models and the text states the
     /// less work of the library, the measured gain and the attempts to make the extra work
     /// cheaper ([`crate::cycle_gate::CONTRACT_TRADE_PARTS`]).
     pub contract_trade: Option<String>,
     /// Why a `release` or `dev` entry is slower than its library, when it is slower for a
-    /// reason (the maintainer's order of 2026-11-28, D3021): `"<kind>: <text>"` with the kind
+    /// reason (the maintainer's order of 2026-11-28, R017): `"<kind>: <text>"` with the kind
     /// `more work`, `more accurate` or `more robust` ([`crate::cycle_gate::SLOWER_KINDS`]); the
     /// text states what we do more, the measured gain and the open item. It decides no status:
     /// the entry stays within its limit (a `dev` entry within `_limits.dev`), and an entry above
     /// 1.10 without a reason has a `waiver` that says so instead.
     pub slower_because: Option<String>,
-    /// Why the judged comparison of a `release` or `dev` entry is not like with like (D3690, the
-    /// maintainer's order of 2026-12-14, amending D32): where no SIMD opponent exists at the
+    /// Why the judged comparison of a `release` or `dev` entry is not like with like (R007, the
+    /// maintainer's order of 2026-12-14, amending R006): where no SIMD opponent exists at the
     /// level, the best available foreign opponent judges the SIMD entry even if it is scalar or
     /// portable C, and the entry says so here (`"GNU Radio's agc_cc is scalar C"`). Required
     /// exactly where the judged comparison is not a SIMD form of the level the entry measures,
     /// and only there ([`crate::cycle_gate::check_reference_levels`],
     /// [`crate::cycle_gate::check_volk_protokernels`]); never on an `info` entry.
     pub unequal: Option<String>,
-    /// The accuracy of an `info` entry (D3886, the maintainer's order of 2026-12-16): `info`
+    /// The accuracy of an `info` entry (R026, the maintainer's order of 2026-12-16): `info`
     /// drops the judgement of its cycles, `"accuracy": "judged"` keeps that of its SNR against
     /// its opponent (R026, [`SNR_MARGIN_DB`], with its `accuracy_waiver` or `accuracy_trade`),
     /// `"accuracy": "reported"` says that its opponent does other work, so its SNR is reported
@@ -105,7 +105,7 @@ pub struct Limit {
     pub accuracy: Option<Accuracy>,
 }
 
-/// The accuracy of an `info` entry ([`Limit::accuracy`], D3886).
+/// The accuracy of an `info` entry ([`Limit::accuracy`], R026).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Accuracy {
     /// Its SNR against its opponent is judged as for a `release` or `dev` entry (R026).
@@ -116,7 +116,7 @@ pub enum Accuracy {
 
 impl Limit {
     /// Whether the accuracy of the entry is judged (R026): every `release` and `dev` entry,
-    /// and an `info` entry with `"accuracy": "judged"` (D3886).
+    /// and an `info` entry with `"accuracy": "judged"` (R026).
     #[must_use]
     pub fn accuracy_judged(&self) -> bool {
         self.status != Status::Info || self.accuracy == Some(Accuracy::Judged)
@@ -142,7 +142,7 @@ impl Limit {
     }
 }
 
-/// The reason of an `info` entry is information, not a waiver (D3670): every `info` entry has an
+/// The reason of an `info` entry is information, not a waiver: every `info` entry has an
 /// `info_reason`, so that no entry becomes `info` without saying why, and no `waiver`; a `release`
 /// or `dev` entry has no `info_reason`, so that a waiver stays a real exception.
 fn check_info_reason(
@@ -154,19 +154,19 @@ fn check_info_reason(
 ) -> anyhow::Result<()> {
     match (status, info_reason, waiver) {
         (Status::Info, false, _) => bail!(
-            "limits.json: `{kernel}.{level}`: an `info` entry needs an `info_reason` that says why it is not judged (D3670)"
+            "limits.json: `{kernel}.{level}`: an `info` entry needs an `info_reason` that says why it is not judged"
         ),
         (Status::Info, true, true) => bail!(
-            "limits.json: `{kernel}.{level}`: an `info` entry is not judged and has no `waiver`; its reason is its `info_reason` (D3670)"
+            "limits.json: `{kernel}.{level}`: an `info` entry is not judged and has no `waiver`; its reason is its `info_reason`"
         ),
         (Status::Release | Status::Dev, true, _) => bail!(
-            "limits.json: `{kernel}.{level}`: an `info_reason` is only for an `info` entry; a `release` or `dev` entry states an exception as a `waiver` (D3670)"
+            "limits.json: `{kernel}.{level}`: an `info_reason` is only for an `info` entry; a `release` or `dev` entry states an exception as a `waiver`"
         ),
         _ => Ok(()),
     }
 }
 
-/// The mark of an unequal comparison (D3690) is a non-empty text on a judged entry: an `info`
+/// The mark of an unequal comparison (R007) is a non-empty text on a judged entry: an `info`
 /// entry is not judged, so its comparison needs no mark.
 fn check_unequal(
     kernel: &str,
@@ -176,16 +176,16 @@ fn check_unequal(
 ) -> anyhow::Result<()> {
     match (status, unequal) {
         (_, Some(t)) if t.trim().is_empty() => bail!(
-            "limits.json: `{kernel}.{level}`: `unequal` must say why the comparison is not like with like (D3690)"
+            "limits.json: `{kernel}.{level}`: `unequal` must say why the comparison is not like with like (R007)"
         ),
         (Status::Info, Some(_)) => bail!(
-            "limits.json: `{kernel}.{level}`: an `info` entry is not judged, so it has no `unequal` mark (D3690)"
+            "limits.json: `{kernel}.{level}`: an `info` entry is not judged, so it has no `unequal` mark (R007)"
         ),
         _ => Ok(()),
     }
 }
 
-/// The accuracy of an entry (D3886): `"accuracy"` is `"judged"` or `"reported"`, only on an `info`
+/// The accuracy of an entry (R026): `"accuracy"` is `"judged"` or `"reported"`, only on an `info`
 /// entry; an `accuracy_waiver` or an `accuracy_trade` on an `info` entry needs `"judged"`, since
 /// only a judged accuracy has something to waive or trade.
 fn check_accuracy(
@@ -201,16 +201,16 @@ fn check_accuracy(
             Some("judged") => Some(Accuracy::Judged),
             Some("reported") => Some(Accuracy::Reported),
             _ => bail!(
-                "limits.json: `{kernel}.{level}`: `accuracy` is `\"judged\"` or `\"reported\"`, not {v} (D3886)"
+                "limits.json: `{kernel}.{level}`: `accuracy` is `\"judged\"` or `\"reported\"`, not {v} (R026)"
             ),
         },
     };
     match (status, accuracy) {
         (Status::Release | Status::Dev, Some(_)) => bail!(
-            "limits.json: `{kernel}.{level}`: `accuracy` is only for an `info` entry; the accuracy of a `release` or `dev` entry is always judged (R026, D3886)"
+            "limits.json: `{kernel}.{level}`: `accuracy` is only for an `info` entry; the accuracy of a `release` or `dev` entry is always judged (R026)"
         ),
         (Status::Info, None | Some(Accuracy::Reported)) if waived_or_traded => bail!(
-            "limits.json: `{kernel}.{level}`: an `info` entry has an `accuracy_waiver` or an `accuracy_trade` only with `\"accuracy\": \"judged\"`: an accuracy that is not judged has nothing to waive or trade (D3886)"
+            "limits.json: `{kernel}.{level}`: an `info` entry has an `accuracy_waiver` or an `accuracy_trade` only with `\"accuracy\": \"judged\"`: an accuracy that is not judged has nothing to waive or trade (R026)"
         ),
         _ => Ok(accuracy),
     }
@@ -235,10 +235,10 @@ impl Limits {
     /// # Errors
     /// Invalid JSON, an unknown status, a cap that is not a positive number, an `info` entry
     /// without an `info_reason` or with a `waiver`, or an `info_reason` on a `release` or `dev`
-    /// entry (D3670); an `unequal` mark on an `info` entry or without a text (D3690); an
+    /// entry; an `unequal` mark on an `info` entry or without a text (R007); an
     /// `accuracy` other than `judged` or `reported`, on a `release` or `dev` entry, or an
     /// `accuracy_waiver` or `accuracy_trade` on an `info` entry without `"accuracy": "judged"`
-    /// (D3886).
+    /// (R026).
     #[allow(
         clippy::large_stack_frames,
         reason = "one `Limit` per entry is built in place; xtask is a host tool"
@@ -284,10 +284,10 @@ impl Limits {
                     other => bail!("limits.json: `{kernel}.{level}`: unknown status {other:?}"),
                 };
                 // A target on a comparison of our code with our own code is a verdict on our own
-                // code, which the measurement order forbids (D2767; D102 is superseded).
+                // code, which the measurement order forbids.
                 if entry.get("own_target").is_some() {
                     bail!(
-                        "limits.json: `{kernel}.{level}`: `own_target` is no longer a field: an own-kernel comparison is information without a target (D2767)"
+                        "limits.json: `{kernel}.{level}`: `own_target` is no longer a field: an own-kernel comparison is information without a target"
                     );
                 }
                 let text = |key: &str| entry.get(key).and_then(Value::as_str).map(str::to_string);
@@ -347,10 +347,10 @@ impl Limits {
 }
 
 /// The phrase of a waiver that keeps a `dev` entry above the `dev` limit while the maintainer
-/// decides it (D2779).
+/// decides it (R022).
 pub const AWAITING: &str = "awaiting the maintainer's decision";
 
-/// Whether a plain `waiver` may cover a ratio `worst` above the limit of `status` (D2779, the
+/// Whether a plain `waiver` may cover a ratio `worst` above the limit of `status` (R022, the
 /// maintainer's measurement order): never for `release` above [`Caps::release`] (only an
 /// `accuracy_trade` or a `contract_trade` keeps `release` there, up to
 /// [`crate::cycle_gate::TRADE_CAP`]: the entry is
@@ -367,7 +367,7 @@ pub fn waiver_above_cap(
 ) -> Result<(), String> {
     match status {
         Status::Release if worst > caps.release => Err(format!(
-            "a waiver cannot keep a `release` entry above the release limit of {:.2}x: only an `accuracy_trade` or a `contract_trade` keeps it `release` (up to {:.2}x, D2760, D3000); otherwise it is `dev` with its open item (D2779)",
+            "a waiver cannot keep a `release` entry above the release limit of {:.2}x: only an `accuracy_trade` or a `contract_trade` keeps it `release` (up to {:.2}x, R023, R024); otherwise it is `dev` with its open item (R022)",
             caps.release,
             crate::cycle_gate::TRADE_CAP
         )),
@@ -379,7 +379,7 @@ pub fn waiver_above_cap(
                 Ok(())
             } else {
                 Err(format!(
-                    "a waiver keeps a `dev` entry above the dev limit of {:.2}x only while it names its open item and says \"{AWAITING}\" (D2779)",
+                    "a waiver keeps a `dev` entry above the dev limit of {:.2}x only while it names its open item and says \"{AWAITING}\" (R022)",
                     caps.dev
                 ))
             }
@@ -475,7 +475,7 @@ pub fn run(root: &Path, args: &[&str]) -> anyhow::Result<bool> {
     match options.platform.as_deref() {
         Some("cortex-m4") => crate::count_embedded::run(root, &options.kernels, options.write),
         Some(p) => bail!(
-            "`{p}` is measured in cycles per sample: `cargo measure <kernel> --platform {p}` (D2700, D3306); {USAGE}"
+            "`{p}` is measured in cycles per sample: `cargo measure <kernel> --platform {p}`; {USAGE}"
         ),
         None => bail!("{USAGE}"),
     }
@@ -506,7 +506,7 @@ mod tests {
         assert_eq!(k.info_reason.as_deref(), Some("no fair library"));
         assert_eq!(k.waiver, None);
         assert!(parse(r#"{ "status": "dev", "waiver": "open item I1-1" }"#).is_ok());
-        // Every `info` entry says why, and no `info` entry has a waiver (D3670).
+        // Every `info` entry says why, and no `info` entry has a waiver.
         for bad in [
             r#"{ "status": "info" }"#,
             r#"{ "status": "info", "waiver": "no fair library" }"#,

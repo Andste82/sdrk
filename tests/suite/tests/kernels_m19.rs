@@ -1,4 +1,4 @@
-//! Tests of the `squelch` kernel of M19 that need the testkit: block-size invariance over
+//! Tests of the `squelch` kernel that need the testkit: block-size invariance over
 //! 20 chunk plans per type, the gate semantics, `set_thresholds` timing, extreme inputs and
 //! the equality of `Scalar`, `Reference` and the facade.
 #![allow(

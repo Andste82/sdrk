@@ -1,4 +1,4 @@
-//! The kind `snr_estimate` (M44.4 §1): registration without kernels, the cost 10 per symbol, the
+//! The kind `snr_estimate`: registration without kernels, the cost 10 per symbol, the
 //! rate and the delay, the type check (`c32` only), `invalid_value` for `bpsk` and `8psk` and
 //! `out_of_range` for the window, the build parameters, and a push-mode flow whose output is its
 //! input and whose reading `snr_db` is that of the block, in pieces of up to 1000 symbols

@@ -1,4 +1,4 @@
-//! Simulated cycles per sample of `simd128` (round O4, issue #219, D3300 to D3306): the
+//! Simulated cycles per sample of `simd128` (issue #219): the
 //! translation and the profile behind `cargo measure --platform wasm32 --level simd128`
 //! ([`crate::bench`]), and `cargo xtask wasm-cycles`, which measures entries directly (with
 //! `--repeat` twice, bit-equal required).
@@ -37,7 +37,7 @@ use crate::mca::Counts;
 pub const WASMTIME_VERSION: &str = "50.0.1";
 
 /// The whole line that the pinned release binary prints for `wasmtime --version` (its commit and
-/// date): another build of the same version has other libcalls and does not pass (D3300).
+/// date): another build of the same version has other libcalls and does not pass.
 pub const WASMTIME_VERSION_LINE: &str = "wasmtime 50.0.1 (c307ec81d 2026-10-29)";
 
 /// The shared Cranelift settings of the pinned translation that the engine section of a

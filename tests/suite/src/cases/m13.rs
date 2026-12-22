@@ -802,7 +802,7 @@ pub(super) fn backend_vs_scalar_fft(arena: &mut Arena<'_>) -> Result<(), Failure
             })?;
         }
     }
-    // The CQ15 FFT of the backend is not bit-exact with the scalar (decision D10): both are
+    // The CQ15 FFT of the backend is not bit-exact with the scalar: both are
     // measured against the exact transform (the C32 reference of the same input, unnormalised).
     // Fixed scaling must stay within 1 dB of the scalar and give its exponent. The inputs
     // here (near full scale with corner values, or a few LSB) are outside the block floating

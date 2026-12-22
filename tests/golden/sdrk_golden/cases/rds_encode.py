@@ -1,8 +1,8 @@
-"""The cross-check of the RDS encoder of M42 (test 4) against the reference modulator of M41.
+"""The cross-check of the RDS encoder ``rds_encode`` against the modulator of ``cases/rds.py``.
 
 Eight random groups (``default_rng(585)``; block B has bit 11, the version B flag, cleared in the
 even and set in the odd groups, so both the offset C and the offset C' occur) are turned into
-the RDS baseband with the functions of ``cases/rds.py`` (M41 section 5): each information word
+the RDS baseband with the functions of ``cases/rds.py``: each information word
 followed by its checkword with the offsets A, B, C (C' for version B) and D, 26 bits per block,
 most significant bit first; the differential coding ``t_k = t_{k-1} xor d_k`` from
 ``t_{-1} = 0``; the amplitudes ``a_k = 2 t_k - 1``; and the exact baseband ``rds_baseband`` at
@@ -13,9 +13,8 @@ baseband within ``max_abs_err``.
 
 ``model_max_abs_err`` is the distance of the float32 model of the kernel ``rds_shape``
 (``cases/rds_shape.py``, the 256-point table with linear interpolation) from the stored
-baseband: the bound that the block can reach. The tolerance is ``spec_max_abs_err``, 1e-4: the
-bound of test 4 by the maintainer's decision D771 (the first specification asked for 1e-5,
-which the 256-point table cannot reach).
+baseband: the bound that the block can reach. The tolerance is ``spec_max_abs_err``, 1e-4, the
+bound that the 256-point table of K-rds_shape-5 allows (1e-5 would need 1024 points per bit).
 """
 
 
@@ -84,10 +83,10 @@ def cross_check(rng):
             "baseband_late": Array("f32", late),
         },
         tolerance={"class": "max_abs_err", "max_abs_err": SPEC_MAX_ABS_ERR, "skip": 0},
-        notes="test 4 of M42: words: 8 random groups (A, B, C, D per group; version B in the odd "
+        notes="words: 8 random groups (A, B, C, D per group; version B in the odd "
         "groups); data_bits: their 832 bits with the offsets A, B, C or C', D (bit-exact); "
         "baseband: samples 0..4095 and baseband_late: samples late_start..late_start+4095 of the "
         "exact RDS baseband of cases/rds.py at 192 kHz for these bits (float64 rounded once to "
         "float32); model_max_abs_err: the distance of the float32 model of rds_shape from them, "
-        "the tolerance is spec_max_abs_err, 1e-4 (D771)",
+        "the tolerance is spec_max_abs_err, 1e-4 (K-rds_shape-5)",
     )

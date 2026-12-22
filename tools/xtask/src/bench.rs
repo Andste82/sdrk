@@ -476,12 +476,12 @@ const fn spec_own(name: &'static str, family: Family, own: &'static str) -> Kern
 /// bit (the blocks `frame_encode` and `frame_decode`), and the buffers are plain vectors, so there
 /// is no misaligned variant. `family` is [`Family::GnuRadio`] for the CRCs (GNU Radio's
 /// `gr::digital::crc`, D527) and [`Family::Own`] (information only) for the framing, which no
-/// library has. The RDS blocks of M41 (`rds_demod_block`, one multiplex sample; `rds_decode_block`,
-/// one soft bit) and the Morse blocks of M47 (`morse_encode_block`, one output sample;
-/// `morse_decode_block`, one input sample) use the same shape: blocks that no library has,
-/// information only. So do the channelizer blocks of M45 (`channelize_block`, one input sample: the
-/// kernel entry `channelize` with the block around it, whose library comparison is that kernel
-/// entry; `channel_select_block`, one output sample, a strided copy; D928) and the two channel
+/// library has. The RDS blocks (`rds_demod_block`, one multiplex sample; `rds_decode_block`, one
+/// soft bit; B-rds_demod-6, B-rds_decode-5) and the Morse blocks of M47 (`morse_encode_block`, one
+/// output sample; `morse_decode_block`, one input sample) use the same shape: blocks that no
+/// library has, information only. So do the channelizer blocks (`channelize_block`, one input
+/// sample: the kernel entry `channelize` with the block around it, whose library comparison is that
+/// kernel entry; `channel_select_block`, one output sample, a strided copy) and the two channel
 /// banks of M45 test 9 (`channel_bank_channelize`, one channelizer and eight `channel_select`
 /// blocks, and `channel_bank_ddc`, eight `ddc` blocks for the same eight channels, one input sample
 /// each; the comparison is between the two banks, D930) and the band pulse detector of M45.1
@@ -3963,7 +3963,7 @@ mod tests {
 
     #[test]
     fn the_protocol_entries_are_gated_against_gnu_radio_or_information() {
-        // The RDS blocks of M41 (D678) are information like the framing.
+        // The RDS blocks (B-rds_demod-6, B-rds_decode-5) are information like the framing.
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         let crcs = [

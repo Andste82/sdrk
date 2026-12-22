@@ -49,7 +49,7 @@
   "case": "reference_short",
   "format_version": 1,
   "kernel": "rds",
-  "notes": "the RDS reference signal of M41 section 5 (module docstring of cases/rds.py), no noise; blocks and checkwords: the 32 groups of one carousel period, 4 words per group (bit-exact); data_bits and tx_bits: their 3328 bits before and after the differential coding (bit-exact); baseband and mpx: samples 0..4095 at 240 kHz, baseband_late and mpx_late: samples late_start..late_start+2047 of the endless carousel (float64 model rounded once to float32, max_abs_err applies); rf: the cs16 output samples 0..8191 at 480 kHz without noise (at most rf_max_lsb LSB apart, math.cos versus libm); pulse_peak is the grid peak of p before normalization",
+  "notes": "the RDS reference signal (module docstring of cases/rds.py), no noise; blocks and checkwords: the 32 groups of one carousel period, 4 words per group (bit-exact); data_bits and tx_bits: their 3328 bits before and after the differential coding (bit-exact); baseband and mpx: samples 0..4095 at 240 kHz, baseband_late and mpx_late: samples late_start..late_start+2047 of the endless carousel (float64 model rounded once to float32, max_abs_err applies); rf: the cs16 output samples 0..8191 at 480 kHz without noise (at most rf_max_lsb LSB apart, math.cos versus libm); pulse_peak is the grid peak of p before normalization",
   "params": {
     "deviation_hz": 75000.0,
     "grid_den": 3840,

@@ -578,7 +578,7 @@
     },
     "simd128": {
       "status": "release",
-      "unequal": "VOLK's wasm32 build holds only its portable `generic` protokernels, compiled with `-msimd128` (D12), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (D3690)"
+      "unequal": "VOLK's wasm32 build holds only its portable `generic` protokernels, compiled with `-msimd128`, and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "fir_interpolate_cq15": {
@@ -2326,35 +2326,35 @@
   "fir_interpolate_short_scalar": {
     "sse2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of D321 there (R014, D3650)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009); at `avx2-runtime` it is measured as the build with run-time detection compiles it, beside our scalar of the fixed `avx2` build (information), as the scalar side of R013 there (R014)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (D3409, the spec of O6b: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (D321); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, D3881, and its accuracy against a foreign opponent is judged there, D3886)"
+      "info_reason": "a scalar entry at a level with SIMD code: information, measured and shown, but not judged (R009: x86-64, AArch64 and wasm32 always run a SIMD path, so the scalar code is the gate of the SIMD paths there (R013); on the microcontroller proxy `scalar-a72` its speed is measured and reported, not judged either, and its accuracy against a foreign opponent is judged there, R026)"
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (D3880, D3881, R009 and R030 of docs/rules.md); its accuracy against its opponent stays judged here (R026, D3886). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents (open item IMCU-1). The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (D3882).",
+      "info_reason": "the microcontroller proxy: the speed of a scalar entry is measured and reported here, not judged (R009, R030); its accuracy against its opponent stays judged here (R026). Every code is judged where it really runs: on the machines with SIMD code the scalar code does not run for users and is the bar of the SIMD paths (R013), so its first priority is to vectorise well; its speed without the vectorizers is information until the microcontrollers have kernel variants of their own with their own opponents. The speed is judged here only for the code that runs at every level, of the kernels without a SIMD path at any level (R009).",
       "accuracy": "judged"
     }
   },
@@ -4195,105 +4195,105 @@
   "halfband_ref_fir_decimate": {
     "sse2": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate` (D69): `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate`: `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate` (D69): `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate`: `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate` (D69): `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate`: `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate` (D69): `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate`: `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate` (D69): `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate`: `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate` (D69): `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate`: `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
     }
   },
   "halfband_ref_fir_decimate_cq15": {
     "sse2": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate_cq15` (D69): `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate_cq15`: `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate_cq15` (D69): `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate_cq15`: `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate_cq15` (D69): `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate_cq15`: `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate_cq15` (D69): `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate_cq15`: `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate_cq15` (D69): `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate_cq15`: `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate_cq15` (D69): `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `halfband_decimate_cq15`: `fir_decimate` by 2 with the 47 taps of the halfband filter, zeros included; not a kernel of the library, never judged"
     }
   },
   "halfband_ref_shifted": {
     "sse2": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `real_to_complex` (D69): the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `real_to_complex`: the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `real_to_complex` (D69): the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `real_to_complex`: the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `real_to_complex` (D69): the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `real_to_complex`: the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `real_to_complex` (D69): the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `real_to_complex`: the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `real_to_complex` (D69): the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `real_to_complex`: the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `real_to_complex` (D69): the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `real_to_complex`: the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
     }
   },
   "halfband_ref_shifted_cq15": {
     "sse2": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `real_to_complex_cq15` (D69): the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `real_to_complex_cq15`: the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `real_to_complex_cq15` (D69): the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `real_to_complex_cq15`: the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `real_to_complex_cq15` (D69): the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `real_to_complex_cq15`: the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `real_to_complex_cq15` (D69): the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `real_to_complex_cq15`: the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
     },
     "neon": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `real_to_complex_cq15` (D69): the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `real_to_complex_cq15`: the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "a workload of the own-kernel comparison of `real_to_complex_cq15` (D69): the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
+      "info_reason": "a workload of the own-kernel comparison of `real_to_complex_cq15`: the shift by fs/4 as a separate pass, then `halfband_decimate` on the complex signal; not a kernel of the library, never judged"
     }
   },
   "stereo_matrix": {

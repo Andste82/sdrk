@@ -1,4 +1,4 @@
-//! The polyphase channelizer `channelize` (M45): an analysis filter bank that splits a band into
+//! The polyphase channelizer `channelize`: an analysis filter bank that splits a band into
 //! `M` channels at once, oversampled by 2 (one output vector of `M` channel samples per `M / 2`
 //! input samples, the "M/2 hop" form).
 //!
@@ -332,7 +332,7 @@ pub trait Channelize<T: ComplexSample> {
 /// `M L + D` samples (the window of the first hop is its first `M L`, that of the second its
 /// last `M L`), `swap` belongs to the first step and the second step has the other parity. An
 /// implementation that sums both hops at once reads every tap and most window samples once for
-/// two hops (I45-1). Without `pairs` the second group is always `None`. The consumption and the
+/// two hops (K-channelize-8). Without `pairs` the second group is always `None`. The consumption and the
 /// values do not depend on `pairs`.
 ///
 /// # Errors

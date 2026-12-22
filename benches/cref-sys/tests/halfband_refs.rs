@@ -1,4 +1,4 @@
-//! Tests of the halfband references of M23 (liquid-dsp's `resamp2` and `firhilbf`, libairspy's
+//! Tests of the halfband references (liquid-dsp's `resamp2` and `firhilbf`, libairspy's
 //! converters) against the definition in `f64`: the output of every reference is `h` convolved
 //! with the input and kept at the even positions (for the Hilbert transform and the converters
 //! after the shift by fs / 4), up to the fixed mapping that the benchmark applies (`firhilbf`:

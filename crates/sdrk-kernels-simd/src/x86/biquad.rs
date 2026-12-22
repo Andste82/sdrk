@@ -1,6 +1,6 @@
-//! `biquad_real` `Q15` and `biquad` `CQ15` at plain SSE2 (K-biquad-8; no switch to the scalar,
-//! R032): the code that LLVM generates for
-//! the scalar at this level, written out. That code is not vectorized: LLVM keeps the
+//! `biquad` `CQ15` at plain SSE2 (K-biquad-8; no switch to the scalar, R032): the code that LLVM
+//! generates for the scalar at this level, written out (its `Q15` form only for the tests;
+//! `biquad_real` `Q15` at plain SSE2 runs the pairs in lanes, K-biquad-15). That code is not vectorized: LLVM keeps the
 //! recursion of the scalar (`q15_wide` in `sdrk-core`) in general-purpose registers, five
 //! `imul r64` per section and component and step (no `xmm` instruction in the hot loop), so
 //! this module is the same integer arithmetic: direct form I with the carried partial sums

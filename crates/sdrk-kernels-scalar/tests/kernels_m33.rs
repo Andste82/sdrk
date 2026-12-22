@@ -1,4 +1,4 @@
-//! Tests of the M33 kernels of `sdrk-core`: `noise_blank` and `auto_notch`. Construction rules,
+//! Tests of the kernels `noise_blank` and `auto_notch` of `sdrk-core`. Construction rules,
 //! timing, the per-sample rules (delay, blanking span, average, non-finite input, the notch on
 //! a pure tone), the agreement of `Scalar` and `Reference` and the thread-safety of the
 //! public types.

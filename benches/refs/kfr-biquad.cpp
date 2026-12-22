@@ -9,7 +9,7 @@
 // the sections, including the look-ahead of its cascade, in the handle.
 //
 // The one-section handles (`sdrk_kfr_iir1_f32_*`, an `iir_state<float, 1>`) are KFR's form of a
-// first-order recursion (D2902): the DC blocker `y = x - x1 + r y1` (`b = [1, -1, 0]`,
+// first-order recursion: the DC blocker `y = x - x1 + r y1` (`b = [1, -1, 0]`,
 // `a1 = -r`) and the de-emphasis `y = alpha x + (1 - alpha) y1` (`b = [alpha, 0, 0]`,
 // `a1 = alpha - 1`) as one biquad section with the unused taps zero. KFR's own `dcremove` is the
 // same recursion as `expression_iir<1>`; the cascade keeps the one section in a vector of one

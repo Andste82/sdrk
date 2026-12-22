@@ -94,7 +94,7 @@ docs/backends.md:29	kernel	docs/kernels/am_mod.md	`fcmeq` for the NaN mask	the b
 docs/backends.md:29	kernel	docs/kernels/deemphasis.md	`y = a y + u` with `a = 1 - alpha`, `u = alpha x`	the backend form; line 87
 docs/backends.md:29	kernel	docs/kernels/dc_block.md	with `a = r` and `u = x[n] - x[n-1]`	the backend form; lines 88, 89
 docs/backends.md:29	kernel	docs/kernels/fft.md	decimation in time	the backend form; lines 90, 91, 92
-docs/backends.md:29	kernel	docs/kernels/halfband_decimate.md	a filter of `N = 2 m + 1` taps has its even-index taps on one parity	the halfband form; lines 118, 120, 121, 122
+docs/backends.md:29	kernel	docs/kernels/halfband_decimate.md	A filter of `N = 2 m + 1` taps has its even-index taps on one parity	the halfband form; lines 118, 120, 121, 122
 docs/backends.md:29	kernel	docs/kernels/real_to_complex.md	gathers the even stream with the sign of `(-j)^n`	the halfband form of the even stream; line 123
 docs/backends.md:29	kernel	docs/kernels/fir.md	Consecutive outputs (`fir`, `fir_decimate` by 1) use the transposed form	the dot-product forms of the FIR engine; lines 125, 127, 128, 131, 132, 135, 136, 137
 docs/backends.md:29	kernel	docs/kernels/fir.md	Decimation uses the chunk form	the chunk form of decimation; line 129

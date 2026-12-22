@@ -390,7 +390,7 @@ def run(seed, stream, sigma, start, n, sample_type):
     notes = (
         "PCG32, one draw per real value (complex: re then im); inverse CDF from the ndtri table "
         "of section 2.2 in integers; v = zq 2^-17 float64(float32(sigma)); f32 = v rounded once, "
-        "Q15 = floor(v 32768 + 0.5) saturated (R7) in integers; ideal = sigma sign "
+        "Q15 = floor(v 32768 + 0.5) saturated (R086) in integers; ideal = sigma sign "
         "(-ndtri(x / 2^33)); the ideal error is compared where the ideal lies inside full scale"
     )
     return dict(

@@ -1,5 +1,5 @@
-//! The `CQ15` FFT of the SIMD backend against the exact transform: the contract of
-//! `docs/kernels.md` (block floating point: 58 dB for a full-scale tone, 55 dB for noise of
+//! The `CQ15` FFT of the SIMD backend against the exact transform: the contract
+//! (block floating point: 58 dB for a full-scale tone, 55 dB for noise of
 //! sigma 0.3; fixed scaling: 55 dB and 40 dB; a tone at -60 dBFS stays 30 dB above the median of
 //! the other bins) at every size and in both directions. Where the scalar itself stays below a
 //! threshold (the large sizes: every stage adds rounding noise), the backend may be at most 1 dB

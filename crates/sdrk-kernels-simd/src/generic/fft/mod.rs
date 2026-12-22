@@ -14,8 +14,8 @@
 //!
 //! # `CQ15`
 //!
-//! Radix-4 stages in `i16` lanes per level (see `q15`), within the SNR contract of
-//! docs/kernels.md but not bit-identical with the scalar. Small sizes and levels without a
+//! Radix-4 stages in `i16` lanes per level (see `q15`), within the SNR contract but
+//! not bit-identical with the scalar. Small sizes and levels without a
 //! path use the scalar's radix-2 arithmetic (the twiddle products and sums of one butterfly
 //! fit `i32` for twiddles made by `FftPlan::new`) and are bit-identical there.
 //!

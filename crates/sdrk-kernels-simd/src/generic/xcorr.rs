@@ -1,8 +1,8 @@
-//! `xcorr_fft` `C32` (M50 §5): the overlap-save fast convolution.
+//! `xcorr_fft` `C32`: the overlap-save fast convolution (K-xcorr_fft-6).
 //!
 //! The driver is the one of the scalar (`sdrk_core::kernels::xcorr::xcorr_fft_with`: the
 //! block boundaries every `B` input samples and the history copy), compiled at the dispatched
-//! level, as `channelize` does (D918). Per block the window `[history | B new samples]` is copied
+//! level, as `channelize` does. Per block the window `[history | B new samples]` is copied
 //! into the scratch, transformed with the `C32` FFT of this backend at the same level
 //! (`fft::forward_at`), multiplied bin by bin with the tap spectrum `H` ([`spectral_product`]),
 //! transformed back with the level's inverse (`fft::inverse_at`, scaled by `1 / N`) and its
@@ -11,16 +11,16 @@
 //! **The spectral product** uses the fixed formula of the contract on whole vectors: the four
 //! products `wr hr`, `wi hi`, `wr hi`, `wi hr`, then `re = wr hr - wi hi` and
 //! `im = wr hi + wi hr`, every operation one rounded `f32` operation, **no FMA** even where the
-//! level has it (unlike `mul`, D326). So every non-NaN result has the bits of
+//! level has it (unlike `mul`). So every non-NaN result has the bits of
 //! `sdrk_core::kernels::xcorr::spectral_product_one`; a NaN result may differ in sign and payload
-//! (D296). The samples are split into a vector of real parts and one of imaginary parts and
+//! (R090). The samples are split into a vector of real parts and one of imaginary parts and
 //! joined again with the `Split` of the level (the in-lane shuffles at AVX2 and AVX-512,
 //! `ld2`/`st2` on NEON, the deinterleave of `fearless_simd` elsewhere); the order of the samples
 //! in the lanes does not matter, since the product is element-wise and the store undoes the
 //! load. The samples after the last whole vector take the scalar formula.
 //!
-//! The class is *tolerance* (`docs/kernels.md`): the copies and the product are exact, only the
-//! FFT of the level makes the output differ from the scalar (shared conventions §D.3). On one
+//! The class is *tolerance*: the copies and the product are exact, only the
+//! FFT of the level makes the output differ from the scalar. On one
 //! level the output is bit-identical for every chunking.
 //!
 //! The public [`spectral_product`] applies the vector product to slices at the level of the
@@ -76,7 +76,7 @@ fn product_split<S: SimdToken, L: Split<S>>(simd: S, split: L, w: &mut [f32], h:
 /// Copies `src` to `dst` (equal lengths) with whole vectors of the level and the rest sample by
 /// sample: a call of `memcpy` would cost a call per copy and, for the copies of thousands of
 /// samples, a `rep movsb` in glibc, which the counters of the cycle simulation count once per
-/// byte (`docs/performance.md`). Exact (plain loads and stores).
+/// byte (K-xcorr_fft-7). Exact (plain loads and stores).
 #[inline(always)]
 fn copy_at<S: SimdToken>(simd: S, dst: &mut [C32], src: &[C32]) {
     let d: &mut [f32] = bytemuck::cast_slice_mut(dst);
@@ -123,7 +123,7 @@ fn product_at<S: SimdToken>(simd: S, w: &mut [C32], h: &[C32]) {
 /// for every bin with the fixed formula of the contract (four products, then
 /// `re = wr hr - wi hi` and `im = wr hi + wi hr`, no FMA). Every non-NaN result has the bits of
 /// `sdrk_core::kernels::xcorr::spectral_product_one`; a NaN result may have another sign and
-/// payload (D296).
+/// payload (R090).
 ///
 /// # Errors
 /// `LengthMismatch` if the lengths differ.

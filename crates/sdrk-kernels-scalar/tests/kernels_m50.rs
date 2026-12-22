@@ -1,4 +1,4 @@
-//! Tests of the M50 kernel `xcorr_fft` of `sdrk-core` (tests 2, 4 and 5 of M50): the construction
+//! Tests of the kernel `xcorr_fft` of `sdrk-core`: the construction
 //! rules of `new`, `from_spectrum` and `xcorr_spectrum`, timing, `block_size`, the consumption rule
 //! (whole blocks only, limited by input and output), an impulse and a single tap (the kernel is a
 //! plain convolution, no shift), the scalar against the f64 direct convolution written here and
@@ -29,7 +29,7 @@ use sdrk_core::{C32, Delay, Error, Progress, Ratio, Timing};
 use sdrk_io::{ErrorKind, SdrkError};
 use sdrk_kernels_scalar::Scalar;
 
-/// The seed of the chunk plans (M50 test 4); plan `k` uses `SEED_PLANS * 100 + k`.
+/// The seed of the chunk plans; plan `k` uses `SEED_PLANS * 100 + k`.
 const SEED_PLANS: u64 = 705;
 /// The seed of the signals and taps of these tests.
 const SEED: u64 = 709;

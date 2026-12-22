@@ -162,8 +162,7 @@ mod mag_sq_avx2 {
     //! `alderlake` model (0.38 against 0.32 cycles per sample of the scalar there); `vshufps`
     //! also runs on port 1. Unzipped after the products, LLVM folds the sum of the two
     //! shuffles back into `vhaddps`; unzipped before them, as at AVX-512, it keeps the
-    //! shuffles (D337, the `asm!` block of the imaginary parts replaced by this order in
-    //! O9, D3647). The square of the real parts comes between the two shuffles: LLVM keeps
+    //! shuffles (K-mag_sq-3). The square of the real parts comes between the two shuffles: LLVM keeps
     //! the order of the source, and with both shuffles first the `alderlake` model put them
     //! on the ports of the products (0.279 against 0.251 cycles per sample of the loop in
     //! `llvm-mca`; `znver3` 0.215 either way). The same `re * re + im * im`, so the same
@@ -199,16 +198,16 @@ mod mag_sq_avx2 {
 pub(crate) use mag_sq_avx2::mag_sq_f32_avx2;
 
 fearless_simd::kernel!(
-    /// `mag_sq` of `C32` at AVX-512 (O7, D3523): the AVX2 form in 256-bit registers, the
+    /// `mag_sq` of `C32` at AVX-512 (K-mag_sq-4): the AVX2 form in 256-bit registers, the
     /// parts unzipped with `vshufps` (0x88 the real parts, 0xDD the imaginary ones, within
     /// each 128-bit half), then squared and added, and the halves put in order with one `vpermpd`. The
     /// generic code loads 512-bit vectors, which the `znver4` model charges to all four
     /// FP pipes, and unzips them with two `vpermt2ps` (0.29 against 0.25 cycles per
-    /// sample of the scalar on `znver4`). Also tried (D3536, cycles per sample on `znver4` /
+    /// sample of the scalar on `znver4`). Also tried (cycles per sample on `znver4` /
     /// `sapphirerapids`): the 512-bit `vshufps` within the 128-bit lanes and one `vpermpd`
     /// across them, 0.33 / 0.22, and the 256-bit `vpermt2ps`, 0.36 / 0.26: both slower than
     /// the scalar (0.25) on `znver4`. This form costs `sapphirerapids` (0.16 of the generic
-    /// code, 0.29 here; IO7-7). The same `re * re + im * im`, so the same bits.
+    /// code, 0.29 here; accepted, K-mag_sq-4). The same `re * re + im * im`, so the same bits.
     pub(crate) fn mag_sq_f32_avx512(t: Avx512, input: &[f32], out: &mut [f32]) -> usize {
         steps!(input, out, 8, UNROLL, |i, o| {
             let (a, b) = i.split_at(8);

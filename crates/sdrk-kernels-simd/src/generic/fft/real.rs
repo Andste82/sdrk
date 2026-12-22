@@ -1,5 +1,5 @@
 //! `rfft` and `irfft` for `f32` around the `C32` FFT of `N / 2` points of this backend. The
-//! result is within the contract of `docs/kernels.md` (110 dB), as that of the complex FFT.
+//! result is within the contract (110 dB), as that of the complex FFT.
 //!
 //! `rfft` packs the `N` real samples into `N / 2` complex ones (a copy), transforms them to `Z`
 //! and forms the bins from `Z[k]`, `Z[N/2 - k]` and the twiddle `w_k` of the plan. At SSE2,
@@ -12,7 +12,7 @@
 //! take that identity instead of the plan's `w_{N/2-k}`, and with the feature `fft-tables` the
 //! twiddles of up to 4096 points come from the split static table of the span `N` of the complex
 //! FFT, which holds the same values as the plan of `RealFftPlan::new` (the caveat of
-//! `docs/kernels.md` for tables of `RealFftPlan::from_twiddles`). The halving is exact and the
+//! `docs/kernels/fft.md` for tables of `RealFftPlan::from_twiddles`). The halving is exact and the
 //! products are not fused, so each bin is the scalar's formula of its inputs; the bins next to
 //! `N / 4` that do not fill a vector take the scalar's loop. AVX2 and AVX-512 run that loop for
 //! every bin: the compiler vectorizes it with their wider vectors, which needs fewer instructions

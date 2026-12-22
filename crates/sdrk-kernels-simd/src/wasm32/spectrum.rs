@@ -72,7 +72,7 @@ fearless_simd::kernel!(
         // The rounded roots as on x86 (see `x86`): the input limited to -32767 so that the
         // sums fit a signed lane, the rounded root limited to 32768 so that `y * y` does
         // too. The root is rounded to an integer by the addition of `2^23`, as in the
-        // scalar, and limited as an integer (O7, D3524): Cranelift lowers
+        // scalar, and limited as an integer (K-mag-5): Cranelift lowers
         // `i32x4.trunc_sat_f32x4_s` to the conversion and five more instructions, and
         // `f32x4.min` to seven, both for NaN and overflow, which cannot occur here.
         // A closure, not a macro (see `neon`).

@@ -519,15 +519,14 @@ fearless_simd::kernel!(
 
 fearless_simd::kernel!(
     /// 1024-QAM at AVX2 (K-qam_soft_bits-4): the SSE2 path of `qam1024_sse!` on eight components
-    /// per
-    /// step. The first four streams are transposed per 128-bit lane by `transpose8!`
-    /// (result `j` holds the four soft bits of component `j` in its lower and of component
-    /// `j + 4` in its upper 128 bits), stored as 4-lane vectors at `o[5 j]` and
-    /// `o[5 (j + 4)]` (the upper halves by `vextractf128` to memory); the fifth stream is
-    /// stored first, its lower half at `o[4]`, `o[8]`, `o[12]`, `o[16]` and its upper half
-    /// at `o[24]`, `o[28]`, `o[32]`, `o[36]`, so that lane `j` lands on `o[5 j + 4]` and
-    /// the transposed vectors overwrite the rest. Sixteen 4-lane stores and nine shuffles per
-    /// step; the compiler's loop built five 8-lane vectors from 26 shuffles and blends.
+    /// per step. The first four streams are transposed per 128-bit lane by `transpose8!` (result
+    /// `j` holds the four soft bits of component `j` in its lower and of component `j + 4` in its
+    /// upper 128 bits), stored as 4-lane vectors at `o[5 j]` and `o[5 (j + 4)]` (the upper halves
+    /// by `vextractf128` to memory); the fifth stream is stored first, its lower half at `o[4]`,
+    /// `o[8]`, `o[12]`, `o[16]` and its upper half at `o[24]`, `o[28]`, `o[32]`, `o[36]`, so that
+    /// lane `j` lands on `o[5 j + 4]` and the transposed vectors overwrite the rest. Sixteen 4-lane
+    /// stores and nine shuffles per step; the compiler's loop built five 8-lane vectors from 26
+    /// shuffles and blends.
     pub(crate) fn qam1024_avx2(t: Avx2, x: &[f32], out: &mut [f32], s: f32, c: f32) -> usize {
         let (sv, cv) = (_mm256_set1_ps(s), _mm256_set1_ps(c));
         let abs = _mm256_castsi256_ps(_mm256_set1_epi32(0x7fff_ffff));

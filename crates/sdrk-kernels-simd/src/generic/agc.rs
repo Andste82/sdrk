@@ -104,7 +104,7 @@ fn gains_level(
 /// `v` on the rare side of a limit test, as a value that LLVM does not execute speculatively, so
 /// that the side of a branch that returns it stays a branch. On x86-64 through
 /// [`core::hint::black_box`]: the value goes through the stack only when the limit binds
-/// (R036). On AArch64 the empty `asm!` block in a `v` register stays (R036): `black_box` cost
+/// (R036). On AArch64 the empty `asm!` block in a `v` register stays (K-agc-12): `black_box` cost
 /// 22.31 / 13.41 against 21.99 / 13.11 cycles per sample on `cortex-a72` / `cortex-a76` (CI run
 /// 49164156615, +1.5 % / +2.2 %), the value itself, which LLVM turns into a select on the chain
 /// of the recursion, 46.86 / 31.57 (CI run 49172551766). On wasm32, where Cranelift keeps the

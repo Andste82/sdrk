@@ -11,7 +11,7 @@ With `m = |y|` and `e = reference - m` the gain is updated by attack (`e < 0`) `
 
 ## Decisions
 
-- **K-agc-1 The error is normalised by the output level.** As in GNU Radio's `agc3_cc`, the only multiplicative AGC there: the output approaches the set point exponentially with the time constant `1 / r` at any level between `reference / 4` and `1.5 reference`, independent of the input level, and a 30 dB step settles within 1 dB after five time constants in both directions. Outside that range the divisor is limited, so the gain cannot jump to its maximum on an envelope near zero.
+- **K-agc-1 The error is normalised by the output level.** As in GNU Radio's `agc3_cc`, the only multiplicative AGC there: the output approaches the set point exponentially with the time constant `1 / r` at any level between `reference / 4` and `1.5 reference`, independent of the input level, in both directions. Outside that range the divisor is limited, so the gain cannot jump to its maximum on an envelope near zero.
 - **K-agc-2 The attack is divisive.** Its factor stays in `(0, 1)` for any overshoot and any allowed rate; the form `g (1 - r_a (u - 1))` became zero or negative for `r_a (u - 1) >= 1` and collapsed the gain to the minimum.
 - **K-agc-3 A zero sample holds the gain.** It carries no information; without the rule the gain runs to its maximum in every pause of a squelched channel (`squelch` before `agc`). `CQ15` tests the input, not the quantized output, so a faint signal that quantizes to zero at a low gain still raises the gain.
 - **K-agc-4 `C32` is a tolerance kernel.** The f32 gain does not drift from the f64 one far enough to matter, so the bit-exact fallback of the specification is not used.

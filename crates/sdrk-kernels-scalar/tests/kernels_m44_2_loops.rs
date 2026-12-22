@@ -1,15 +1,14 @@
-//! Tests of the carrier loop and equalizer of `sdrk-core` for the dense square orders:
-//! `costas` and `equalize` with the constellations `qam256` and `qam1024` (the grid decision,
-//! the decision-directed loop `arg(y conj d)`, the lock metric of K-costas-10 with
-//! `g = 1.5 E = M - 1`, the CMA radius), and `qpsk` as the 4-QAM grid (B-symbol_map-6). The lock
-//! detector stays off on uniform (seed 832) and Gaussian (seed 833) noise for `qpsk`, `qam256`
-//! and `qam1024` and turns on at the Eb/N0 of the BER tests (4-QAM 8 and 10 dB, 256-QAM 22 and
-//! 24 dB, 1024-QAM 27 and 29 dB; signals of seed 832, streams 100 and up). Also: lock and
-//! frequency tracking, block-size invariance, `reset`, silence, full scale and non-finite input
-//! of the new loops, the convergence of the equalizer on 256-QAM and 1024-QAM through a channel
-//! with the step sizes and CMA lengths that the measurement of B-qam_demod-32 found to converge,
-//! and with
-//! the feature `reference` `Scalar` against `Reference` (seed 839 for these signals).
+//! Tests of the carrier loop and equalizer of `sdrk-core` for the dense square orders: `costas` and
+//! `equalize` with the constellations `qam256` and `qam1024` (the grid decision, the
+//! decision-directed loop `arg(y conj d)`, the lock metric of K-costas-10 with `g = 1.5 E = M - 1`,
+//! the CMA radius), and `qpsk` as the 4-QAM grid (B-symbol_map-6). The lock detector stays off on
+//! uniform (seed 832) and Gaussian (seed 833) noise for `qpsk`, `qam256` and `qam1024` and turns on
+//! at the Eb/N0 of the BER tests (4-QAM 8 and 10 dB, 256-QAM 22 and 24 dB, 1024-QAM 27 and 29 dB;
+//! signals of seed 832, streams 100 and up). Also: lock and frequency tracking, block-size
+//! invariance, `reset`, silence, full scale and non-finite input of the new loops, the convergence
+//! of the equalizer on 256-QAM and 1024-QAM through a channel with the step sizes and CMA lengths
+//! that the measurement of B-qam_demod-32 found to converge, and with the feature `reference`
+//! `Scalar` against `Reference` (seed 839 for these signals).
 
 #![allow(
     clippy::unwrap_used,
@@ -202,14 +201,11 @@ fn the_new_orders_have_their_grid() {
 }
 
 /// B-symbol_map-6: `qpsk` is the 4-QAM grid of `costas` and `equalize`. The points of `equalize`
-/// `qpsk`
-/// are the 4-QAM points bit for bit, its decision is the 4-QAM grid decision on every
-/// value except the negative ones above about `-4.2e-8` (`v (sqrt 2 / 2) + 1` rounds to 1 in
-/// `f32`, so the rounding formula takes the positive level and the sign rule the negative one)
-/// and NaN (the sign rule counts NaN as not negative, the
-/// grid takes level 0), and its CMA radius is the `R2` = 1 of the grid; `costas` `qpsk` keeps the
-/// PSK
-/// detector and metric.
+/// `qpsk` are the 4-QAM points bit for bit, its decision is the 4-QAM grid decision on every value
+/// except the negative ones above about `-4.2e-8` (`v (sqrt 2 / 2) + 1` rounds to 1 in `f32`, so
+/// the rounding formula takes the positive level and the sign rule the negative one) and NaN (the
+/// sign rule counts NaN as not negative, the grid takes level 0), and its CMA radius is the `R2` =
+/// 1 of the grid; `costas` `qpsk` keeps the PSK detector and metric.
 #[test]
 fn qpsk_is_the_4qam_grid() {
     let q = Qam::Qpsk;
@@ -254,12 +250,11 @@ fn qpsk_is_the_4qam_grid() {
 // Test 6: the lock detector
 // --------------------------------------------------------------------------------------------
 
-/// K-costas-10: from a fresh loop over 20000 symbols, at the block default
-/// `loop_bw` 0.02 and at the `carrier_bw` 0.0025 of `qam_demod`, the lock flag never turns on for
-/// `qpsk`, `qam256` and `qam1024` on uniform noise in `[-1, 1)` (seed 832) or on Gaussian noise of
-/// unit power (seed 833); the thresholds 0.5 and 0.3 of the PSK loops hold for every order. The
-/// measured
-/// levels are guarded and printed.
+/// K-costas-10: from a fresh loop over 20000 symbols, at the block default `loop_bw` 0.02 and at
+/// the `carrier_bw` 0.0025 of `qam_demod`, the lock flag never turns on for `qpsk`, `qam256` and
+/// `qam1024` on uniform noise in `[-1, 1)` (seed 832) or on Gaussian noise of unit power (seed
+/// 833); the thresholds 0.5 and 0.3 of the PSK loops hold for every order. The measured levels are
+/// guarded and printed.
 #[test]
 #[allow(
     clippy::print_stdout,
@@ -456,18 +451,16 @@ fn the_new_loops_handle_silence_full_scale_and_non_finite_input() {
 // equalize
 // --------------------------------------------------------------------------------------------
 
-/// B-qam_demod-32: 256-QAM and 1024-QAM through the symbol-spaced channel `1 + (0.2 + 0.12 j) z^-1
-/// +
-/// (-0.05 + 0.06 j) z^-2` turned by 0.3 rad at the upper Eb/N0 of the BER tests (24 and 29 dB),
-/// 11 taps, the tracker at 0.005 and `mu_dd` 0.005 (those of `qam_demod`): CMA with the radius
+/// B-qam_demod-32: 256-QAM and 1024-QAM through the symbol-spaced channel `1 + (0.2 + 0.12 j)
+/// z^-1 + (-0.05 + 0.06 j) z^-2` turned by 0.3 rad at the upper Eb/N0 of the BER tests (24 and 29
+/// dB), 11 taps, the tracker at 0.005 and `mu_dd` 0.005 (those of `qam_demod`): CMA with the radius
 /// of the order converges with `mu_cma` 0.02 over 4000 symbols (256-QAM) and `mu_cma` 0.005 over
 /// 16000 symbols (1024-QAM), the step sizes and lengths that converged in every run of the
-/// measurement; after convergence the decisions are the transmitted symbols up to the noise
-/// (at most 5 errors in the last 20000 symbols), and the blocks cut the input in any way
-/// without changing a bit. These two orders start with the multi-modulus algorithm
-/// instead of CMA (K-equalize-11), so the test runs MMA with the step sizes and lengths of
-/// B-qam_demod-32; it still converges in both (the blind start of `qam_demod` takes the values of
-/// K-equalize-12).
+/// measurement; after convergence the decisions are the transmitted symbols up to the noise (at
+/// most 5 errors in the last 20000 symbols), and the blocks cut the input in any way without
+/// changing a bit. These two orders start with the multi-modulus algorithm instead of CMA
+/// (K-equalize-11), so the test runs MMA with the step sizes and lengths of B-qam_demod-32; it
+/// still converges in both (the blind start of `qam_demod` takes the values of K-equalize-12).
 #[test]
 fn the_equalizer_converges_on_256_and_1024_qam_through_a_channel() {
     for (q, e, mu_cma, cma_symbols, ebn0) in [

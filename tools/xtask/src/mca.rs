@@ -1071,13 +1071,13 @@ pub fn cet_markers_as_nop(text: &[String]) -> (Vec<String>, usize) {
 /// The models whose register-move elimination is checked in loop regions: the only models SDRk
 /// simulates that eliminate register moves. The release of `llvm-mca` 23.1.1 resolves an
 /// eliminated move to the current write of its source register, so a later write of the source
-/// broke or lengthened the chain through the moved value (D3680): an eliminated `mov r32, r32`
+/// broke or lengthened the chain through the moved value: an eliminated `mov r32, r32`
 /// lost its dependency (the release path of the `agc` `CQ15` scalar: 24.7 instead of 79.0
-/// cycles on `znver3`, D42, D52), an eliminated 64-bit move lengthened a loop-carried chain
+/// cycles on `znver3`), an eliminated 64-bit move lengthened a loop-carried chain
 /// (the same path with only the 32-bit move rewritten: 89.0), and the loop of `dot_real_scalar`
 /// built for baseline x86-64 lost the chain of its sum through `movaps %xmm0,%xmm1` (969
-/// instead of 5015 cycles for 200 iterations, D3660; `alderlake` 5014 either way).
-/// `assets/llvm-mca-23.1.1-move-elim.patch` fixes the engine (D3680; the probes of
+/// instead of 5015 cycles for 200 iterations; `alderlake` 5014 either way).
+/// `assets/llvm-mca-23.1.1-move-elim.patch` fixes the engine (the probes of
 /// `cycle_results` refuse a build without it); the check stays as a guard against such a fault
 /// and finds the compiled form in its range with the fix (`dot_real_scalar`: 4815). See
 /// [`simulate_region`].

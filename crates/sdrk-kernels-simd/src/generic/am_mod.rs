@@ -1,21 +1,20 @@
 //! `am_mod`, bit-exact with the scalar (the contract of the kernel is bit-exact,
-//! `docs/kernels.md`).
+//! `docs/kernels/am_mod.md`).
 //!
 //! `C32`: `carrier * (1 + depth * x')` with `x'` the clamped input and NaN masked to 0, the pair
 //! `(re, 0)` per sample, the operations of the scalar in its order (two products and a sum
 //! without fusion).
 //!
-//! - NEON (O2, D2970): `fcmeq` of `x` with itself for the mask, `fmax` / `fmin` with -1 and 1
+//! - NEON (K-am_mod-5): `fcmeq` of `x` with itself for the mask, `fmax` / `fmin` with -1 and 1
 //!   instead of the compare-and-select pairs that LLVM makes of the clamp of the scalar, and
 //!   `st2` of the values with a zero vector for the pairs, two vectors per iteration.
-//! - SIMD128 (O2, D2970): the instructions of the compiled scalar (`f32x4.eq`, `f32x4.pmax` /
+//! - SIMD128 (K-am_mod-7): the instructions of the compiled scalar (`f32x4.eq`, `f32x4.pmax` /
 //!   `pmin`, `v128.and`, the products and the sum, two shuffles with zero), in blocks of four
 //!   vectors in the loop of `crate::util::groups2`, so that the addresses fold into the offsets
-//!   of the loads and stores (the compiled loop adds every address; O5 replaced the function of
-//!   its own per block, whose call cost more in Cranelift's code than the folding saved).
-//! - x86 (O9, D3645; until then the loop of the scalar compiled at the level of the dispatch,
-//!   D2970): paths of their own in the layout of the input, which give the pairs `(re, 0)` with
-//!   fewer shuffles or fewer instructions than the compiled scalar loop:
+//!   of the loads and stores (the compiled loop adds every address; a function of its own per
+//!   block cost more by its call in Cranelift's code than the folding saved).
+//! - x86 (K-am_mod-8): paths of their own in the layout of the input, which give the pairs
+//!   `(re, 0)` with fewer shuffles or fewer instructions than the compiled scalar loop:
 //!   - SSE2 and SSE4.2: `cmpordps` of a second load of the input (no copy of `x` for the
 //!     two-operand compare), `maxps`, `minps`, `andps`, the products and the sum, `unpcklps` /
 //!     `unpckhps` with zero, four vectors per iteration;
@@ -33,7 +32,7 @@
 //! the proof that this equals the `i64` formula of the contract is at the scalar), on whole
 //! vectors of 16-bit lanes: the two rounding products are the rounding high multiplication of
 //! the level (`pmulhrsw`, SSSE3, so SSE4.2, AVX2 and AVX-512 on the AVX2 path; at SSE2 its six
-//! SSE2 instructions of [`crate::util::mulhrs_sse2!`], the same bits, D3008; `sqrdmulh` on
+//! SSE2 instructions of [`crate::util::mulhrs_sse2!`], the same bits; `sqrdmulh` on
 //! NEON, which computes `(2 a b + 2^15) >> 16`, the same value; `i16x8.q15mulr_sat_s` on
 //! SIMD128). Each computes `(a b + 2^14) >> 15` exactly; the only product outside the 16-bit
 //! range, `-32768 * -32768`, cannot occur because `m` and `c` are at most 32767. `t` lies in

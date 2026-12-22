@@ -1,4 +1,4 @@
-//! `stereo_encode` and `stereo_encode_rds` against the scalar (O9, IDOC-3): bit-exact at every
+//! `stereo_encode` and `stereo_encode_rds` against the scalar (K-stereo_encode-5): bit-exact at every
 //! length from 0 to 130, at several start offsets and start phases, at the increments of the
 //! lowest and the highest pilot frequency and rate, for split calls, and for inputs with NaN,
 //! infinities, `-0` and denormals (where two NaNs meet, see [`same`]); the phase after the call

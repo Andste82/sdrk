@@ -1,4 +1,4 @@
-//! Tests of the M35 kernel `am_mod` of `sdrk-core`: scalar against reference (bit for bit),
+//! Tests of the kernel `am_mod` of `sdrk-core`: scalar against reference (bit for bit),
 //! the clamp and NaN rule, depth 0 and 1, the `CQ15` corners, length and parameter errors.
 
 #![allow(

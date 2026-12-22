@@ -1,4 +1,4 @@
-//! The entries of the `am_mod` kernel (milestone M35): `out[n] = (c (1 + m x'), 0)` with `x'` the
+//! The entries of the `am_mod` kernel: `out[n] = (c (1 + m x'), 0)` with `x'` the
 //! input clamped to `[-1, 1]`, for `f32` to `C32` and `Q15` to `CQ15`.
 //!
 //! | entry | measured | gate | information |
@@ -14,7 +14,7 @@
 //! 1, and it neither clamps the input nor multiplies by a carrier, so it does the per-sample work
 //! of ours without the clamp and the carrier product. It runs with `mod_index` = `depth`; its
 //! accuracy is that of its output times `carrier` against the `f64` model. It is information
-//! (O2 group 1, the maintainer's rule: the judged comparison does the same work).
+//! (R006: the judged comparison does the same work).
 //!
 //! The `C32` scalar is judged against the CMSIS-DSP composition of the same work in the order
 //! of the contract: `arm_clip_f32` to `[-1, 1]` into a buffer, `arm_scale_f32` by `depth` and

@@ -1,4 +1,4 @@
-//! The RDS transmit entries (milestone M42): `rds_shape` (bits to the `f32` RDS baseband) and
+//! The RDS transmit entries: `rds_shape` (bits to the `f32` RDS baseband) and
 //! `stereo_encode_rds` (`C32` audio and the `f32` RDS baseband in, `f32` out).
 //!
 //! | entry | measured | gate | information |
@@ -7,9 +7,8 @@
 //! | `stereo_encode_rds` | facade (the SIMD backend) | none (`info`) | our scalar |
 //! | `rds_shape_scalar`, `stereo_encode_rds_scalar` | our scalar | none (`info`) | our scalar |
 //!
-//! Both kernels have SIMD paths at every level since O9 (D3644, amending the "Not accelerated"
-//! of M42, D757: neither has feedback, so the lanes take the positions or phases of their own
-//! samples). Neither GNU Radio nor liquid-dsp has an RDS modulator in-tree, so there is no
+//! Both kernels have SIMD paths at every level (K-rds_shape-6, K-stereo_encode-5: neither has
+//! feedback, so the lanes take the positions or phases of their own samples). Neither GNU Radio nor liquid-dsp has an RDS modulator in-tree, so there is no
 //! library reference: the facade entry is counted against our own scalar as information at
 //! every level, as `stereo_encode`.
 //!

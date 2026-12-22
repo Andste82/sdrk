@@ -1099,7 +1099,7 @@ fn backend_table_lists_am_mod_and_the_facade_gives_the_scalar_bits() {
 #[test]
 fn backend_table_lists_the_m36_kernels() {
     // The stereo limiter is a per-sample recursion and stays with the scalar on every
-    // backend; the encoder has no feedback and runs on the SIMD backend (O9, D3644).
+    // backend; the encoder has no feedback and runs on the SIMD backend (K-stereo_encode-5).
     for (kernel, backend) in [("preemph_limit_stereo", "scalar"), ("stereo_encode", ACCEL)] {
         assert_eq!(backend_for(kernel, SampleType::C32), backend, "{kernel}");
         assert_eq!(backend_for(kernel, SampleType::F32), "none", "{kernel}");
@@ -1182,7 +1182,7 @@ fn m43_kernels_give_the_bits_of_the_scalar() -> Result<()> {
 #[test]
 fn backend_table_lists_the_m42_kernels() {
     // The RDS shaper and the encoder with RDS have no feedback and run on the SIMD backend
-    // (O9, D3644).
+    // (K-rds_shape-6, K-stereo_encode-5).
     assert_eq!(backend_for("rds_shape", SampleType::F32), ACCEL);
     assert_eq!(backend_for("rds_shape", SampleType::C32), "none");
     assert_eq!(backend_for("stereo_encode_rds", SampleType::C32), ACCEL);

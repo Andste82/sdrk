@@ -1,4 +1,4 @@
-//! The stereo entries (milestone M24): `stereo_matrix` and `stereo_matrix_cq15` with their
+//! The stereo entries: `stereo_matrix` and `stereo_matrix_cq15` with their
 //! `_scalar` entries, and the `stereo_pll_scalar` and `stereo_pll_q15_scalar` entries
 //! (`stereo_pll` has no SIMD branch and therefore no per-level entry).
 //!
@@ -18,7 +18,7 @@
 //! memory where our kernel makes one. The temporaries are 64-byte aligned buffers prepared once;
 //! the calls go through VOLK's dispatchers as GNU Radio's blocks do.
 //!
-//! The CMSIS-DSP side works on planar data (as for `dot`, D57): the planar `s` and `d` are
+//! The CMSIS-DSP side works on planar data (as for `dot`): the planar `s` and `d` are
 //! prepared once and not counted, the three calls `arm_add_f32` (`d + d`), `arm_add_f32`
 //! (`s + d2`) and `arm_sub_f32` (`s - d2`) (`arm_*_q15` for `CQ15`) are counted.
 //!
@@ -153,7 +153,7 @@ impl Kernel for MatrixK {
                 Impl::Scalar => matrix(&Scalar, &self.input, &mut self.out),
                 Impl::Volk => self.volk_composition(),
                 Impl::Cmsis => self.cmsis_composition(),
-                // KFR's one expression of the level (D2900).
+                // KFR's one expression of the level.
                 Impl::Kfr => cref_sys::kfr_ops::stereo_matrix_f32(
                     c32_floats(&self.input),
                     c32_floats_mut(&mut self.out),
@@ -281,7 +281,7 @@ impl Kernel for MatrixCq15K {
                 Impl::Ours => matrix(&Sdrk, &self.input, &mut self.out),
                 Impl::Scalar => matrix(&Scalar, &self.input, &mut self.out),
                 Impl::Cmsis => self.cmsis_composition(),
-                // KFR's `satadd` / `satsub` on `int16_t` of the level (D2907).
+                // KFR's `satadd` / `satsub` on `int16_t` of the level.
                 Impl::Kfr => cref_sys::kfr_ops::stereo_matrix_i16(
                     cq15_shorts(&self.input),
                     cq15_shorts_mut(&mut self.out),

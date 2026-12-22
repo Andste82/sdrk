@@ -18,12 +18,11 @@
 //!   with the constants `(1, 2)` and `(1, -2)` gives the exact 32-bit `l` and `r`, `packssdw`
 //!   is `sat16`, and the unpacks interleave. Both packs and unpacks work within 128-bit lanes
 //!   and cancel each other: the output of two input vectors is in order at every width.
-//! - SIMD128 (D3477; no branch from D158 to O6c): the form of x86, `i32x4.dot_i16x8_s` of the
-//!   pair with the constants (`pmaddwd`), `i16x8.narrow_i32x4_s` (`packssdw`) and the two
-//!   shuffles that Cranelift lowers to `punpcklwd` / `punpckhwd`. D158 had judged it by
-//!   instruction counts (5.90 against 5.40 instructions per sample of the compiled scalar);
-//!   since O6c the scalar takes blocks of four for the microcontroller proxy, which the
-//!   compiler no longer vectorises, and the shipped `wasm32` path needs the branch (IO6c-8).
+//! - SIMD128 (K-stereo_matrix-7, K-stereo_matrix-8): the form of x86, `i32x4.dot_i16x8_s` of
+//!   the pair with the constants (`pmaddwd`), `i16x8.narrow_i32x4_s` (`packssdw`) and the two
+//!   shuffles that Cranelift lowers to `punpcklwd` / `punpckhwd`. The scalar takes blocks of
+//!   four for the microcontroller proxy, which the compiler does not vectorise, so the shipped
+//!   `wasm32` path needs the branch.
 //! - NEON (`C32` and `CQ15`): `ld2`, the operations and `st2` (`C32`: the three float
 //!   operations; `CQ15`: the saturating chains `qadd(qadd(s, d), d)` and
 //!   `qsub(qsub(s, d), d)`). The chain equals `sat16(s + 2 d)`: if `s + d` is in range the
@@ -31,9 +30,9 @@
 //!   the second step pushes the same way, so the result is the same limit that `s + 2 d` is
 //!   beyond. Likewise for the difference. The exhaustive sweep over all 2^32 pairs
 //!   (`tests/stereo_matrix_sweep.rs`, ignored, nightly) proves it. LLVM compiles the
-//!   scalar's loop to the same instructions (1.00 of its cycles on both core models, O2,
-//!   D2972); the paths stay as the explicit form, which keeps the speed independent of the
-//!   compiler's auto-vectorisation (D3019, restored by D3020).
+//!   scalar's loop to the same instructions (1.00 of its cycles on both core models); the paths
+//!   stay as the explicit form, which keeps the speed independent of the compiler's
+//!   auto-vectorisation (R035, K-stereo_matrix-3, K-stereo_matrix-4).
 //!
 //! The rest of a block (fewer than one step) and every level without a path run the scalar.
 
@@ -58,9 +57,8 @@ fn matrix_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], done: &mut 
             return;
         }
         if let Some(t) = level.as_avx2() {
-            // Also in a build with AVX2, whose scalar had the same 256-bit shuffles until O6b
-            // (0.323 / 0.451 against 0.322 / 0.451 cycles per sample, D3011): the explicit
-            // form is kept (D3019, D3020).
+            // Also in a build with AVX2, where the path ties the scalar (0.323 / 0.451 against
+            // 0.322 / 0.451 cycles per sample): the explicit form is kept (K-stereo_matrix-4).
             *done = crate::x86::stereo::matrix_f32_avx2(t, input, out);
             return;
         }

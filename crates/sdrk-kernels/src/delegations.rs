@@ -239,7 +239,7 @@ impl AutoNotch for crate::Sdrk {
 // `PreemphLimitStereo` and `StereoEncode` have no sample-type parameter (they exist for `C32`
 // only), so they are delegated by hand; the rows above register them in the `backend_for`
 // table. The limiter is a per-sample recursion and stays with the scalar on every backend; the
-// encoder has no feedback and runs on the SIMD backend (O9).
+// encoder has no feedback and runs on the SIMD backend (K-stereo_encode-5).
 impl PreemphLimitStereo for crate::Sdrk {
     #[inline]
     fn preemph_limit_stereo(
@@ -264,10 +264,10 @@ impl StereoEncode for crate::Sdrk {
     }
 }
 
-// `RdsShape` and `StereoEncodeRds` (M42) have no sample-type parameter, so they are delegated by
+// `RdsShape` and `StereoEncodeRds` have no sample-type parameter, so they are delegated by
 // hand like `StereoEncode`; the rows above register them in the `backend_for` table. Neither has
 // feedback (the position of a sample of the shaper and the phase of a sample of the encoder
-// follow from its index), and both run on the SIMD backend (O9).
+// follow from its index), and both run on the SIMD backend (K-rds_shape-6, K-stereo_encode-5).
 impl RdsShape for crate::Sdrk {
     #[inline]
     fn rds_shape<Tab: AsRef<[f32]>>(

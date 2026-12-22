@@ -48,6 +48,9 @@
 # The libraries are linked only into the measurement binary of `benches/kernels`, which is
 # built on the measuring machine and never distributed; none of them is a dependency of a
 # library crate of SDRk.
+# KFR on wasm32 is its own Emscripten configuration (`-msse4.1 -msimd128`) and no strawman: its
+# filter is written with clang's vector extensions, which clang compiles to SIMD128 directly;
+# KFR's generic architecture does not compile in 7.2.0.
 #
 # Compilers: x86_64 `${CC:-gcc}`/`${CXX:-g++}`, aarch64 `aarch64-linux-gnu-gcc`/`-g++` (KFR with
 # `${KFR_AARCH64_CXX:-clang++} --target=aarch64-linux-gnu`: GCC rejects KFR's NEON code), wasm32

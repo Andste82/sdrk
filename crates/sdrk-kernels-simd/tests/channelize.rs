@@ -1,9 +1,9 @@
-//! `channelize` (M45) at the level of the running build against the scalar and against the
+//! `channelize` at the level of the running build against the scalar and against the
 //! f64 model of `Reference`: within the 100 dB of the contract for every channel count from 4 to
 //! 256 and the taps per branch 4, 8, 24 and 32; the hop boundaries in 20 chunk plans (seed 662)
 //! with limited output space, where the output must be bit-identical with the whole run of the
 //! same backend; history lengths around `M L + M / 2` (the shortest that lets the NEON path sum
-//! two hops at once, I45-1), bit for bit; buffers at every start offset within a vector; `reset`;
+//! two hops at once, K-channelize-8), bit for bit; buffers at every start offset within a vector; `reset`;
 //! the extreme inputs
 //! (silence, full scale, NaN and infinities spoil only the steps that read them); and the error
 //! for an output that is not a whole number of steps. Signals and taps use seed 672.
@@ -24,9 +24,9 @@ use sdrk_kernels_simd::Simd;
 
 /// The seed of the signals and taps of these tests.
 const SEED: u64 = 672;
-/// The seed of the chunk plans (M45 test 1); plan `k` uses `SEED_PLANS * 100 + k`.
+/// The seed of the chunk plans; plan `k` uses `SEED_PLANS * 100 + k`.
 const SEED_PLANS: u64 = 662;
-/// The floor of the numeric contract (`docs/kernels.md`).
+/// The floor of the numeric contract.
 const CONTRACT_DB: f64 = 100.0;
 
 type State = ChannelizeState<C32, Vec<f32>, Vec<C32>, Vec<C32>>;

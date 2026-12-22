@@ -76,7 +76,7 @@ impl AutoNotch for Scalar {
                 let e = x - y;
                 let f = (mu * e) / (power + 1e-6);
                 // A non-finite factor (a huge finite input) leaves the weights unchanged and a
-                // non-finite error gives +0.0, so the state stays finite (D422).
+                // non-finite error gives +0.0, so the state stays finite (K-auto_notch-4).
                 if f.is_finite() {
                     update(w_low, low, f);
                     update(w_high, high, f);

@@ -1,4 +1,4 @@
-//! The halfband entries (milestone M23): `halfband_decimate`, `halfband_decimate_real` and
+//! The halfband entries: `halfband_decimate`, `halfband_decimate_real` and
 //! `real_to_complex`, each for the float and the Q15 type, with their `_scalar` entries, and the
 //! two comparison workloads of our own kernels.
 //!

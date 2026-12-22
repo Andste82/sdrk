@@ -1,9 +1,11 @@
 /*
  * The analysis filter bank `firpfbch2_crcf` of liquid-dsp v1.8.3 (MIT), the reference of
- * `channelize` (M45): the polyphase channelizer with the output rate 2 Fs / M (one output vector
+ * `channelize`: the polyphase channelizer with the output rate 2 Fs / M (one output vector
  * of M channels per M / 2 input samples), the same work as SDRk's kernel: per hop M / 2 window
  * pushes, M real-tap dot products of L = 2 m taps over complex windows, one M-point transform
- * and the scaling by 1 / M of liquid.
+ * and the scaling by 1 / M of liquid. GNU Radio's `pfb_channelizer_ccf` was not chosen: a C++
+ * block whose 2x form reorders its filters through an index map, it needs gr-filter, gr-fft and
+ * the runtime with its scheduler.
  *
  * The file is a translation unit of liquid, as firpfbch_crcf.c is: it defines the type macros of
  * liquid and includes the unpacked source `firpfbch2.proto.c` of the pinned release

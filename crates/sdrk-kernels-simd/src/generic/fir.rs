@@ -16,7 +16,7 @@
 //!   (the windows that reach into the history, and those that reach past the end of the input)
 //!   are computed in the same way from a copy in a scratch window, so an output is bit-identical
 //!   whichever way the input was split into blocks. The levels with fused multiply-add (AVX2,
-//!   AVX-512, NEON) use it (decision D5); the others multiply and add separately.
+//!   AVX-512, NEON) use it (K-fir-3); the others multiply and add separately.
 //! - `C32` `resample` and `fir_interpolate` run every branch of the polyphase filter as such a
 //!   contiguous filter: the outputs with the same phase have their windows `M` samples apart
 //!   (see [`polyphase_f32`]), and the filter length is not limited. `f32` `resample_real` and
@@ -24,18 +24,17 @@
 //!   const parameter `C` of the forms).
 //! - `CQ15` `fir`, `fir_decimate` and the polyphase kernels, and `Q15` `resample_real` and
 //!   `fir_interpolate_real`, run their outputs in progressions of four outputs per pass of the
-//!   taps (the module `prog`; decision D340 at SSE4.2, D3007 on the other x86-64 levels, NEON
-//!   and SIMD128): `pmaddwd` (`i32x4.dot_i16x8_s`) with taps split into `256 hi + lo` on x86-64
-//!   and SIMD128, `smull` and `sadalp` into 64-bit lanes on NEON. The taps are prepared once per
+//!   taps (the module `prog`, K-fir-5 and K-fir-6): `pmaddwd` (`i32x4.dot_i16x8_s`) with taps
+//!   split into `256 hi + lo` on x86-64 and SIMD128, `smull` and `sadalp` into 64-bit lanes on
+//!   NEON. The taps are prepared once per
 //!   call (reversed, duplicated for the real and the imaginary lane); the polyphase kernels
 //!   prepare those of all branches at once, and a filter that does not fit, and every `CQ15`
 //!   filter with more than [`PREP_TAPS`] taps, runs on the scalar. The portable level (no SIMD
 //!   level) computes one output at a time in the chunk form, a window that reaches into the
 //!   history assembled chunk by chunk with the same chunk boundaries. No kernel and level runs
-//!   the scalar in place of its branch (the switch of D65 is removed, D3007; its last row,
-//!   `fir_decimate` on AArch64, by D3016).
+//!   the scalar in place of its branch (K-fir-6, K-fir_decimate-7).
 //!
-//! `C32` and `f32` results are within the contract of `docs/kernels.md` (110 dB) but not
+//! `C32` and `f32` results are within the contract (`docs/kernels/fir.md`) but not
 //! bit-identical with the scalar, because the sums are formed in a different order (and fused on
 //! the levels with FMA). `CQ15` and `Q15` results are exact integer sums and therefore
 //! bit-identical.
@@ -231,10 +230,10 @@ fn quad_sums<S: SimdToken>(a: f32x4<S>, b: f32x4<S>, c: f32x4<S>, d: f32x4<S>) -
     p.unzip_low(r) + p.unzip_high(r)
 }
 
-/// `acc + a * b`, fused on the levels with FMA (decision D5). Elsewhere it is the separate
+/// `acc + a * b`, fused on the levels with FMA (K-fir-3). Elsewhere it is the separate
 /// multiplication and addition, except with the feature `relaxed-simd` on `wasm32` built with the
 /// target feature `relaxed-simd`: there it is one relaxed multiply-add (fused or not, whichever
-/// the host runs faster), within the contract of `docs/kernels.md`.
+/// the host runs faster), within the contract (`docs/kernels/fir.md`).
 #[inline(always)]
 fn madd<S: SimdToken, V: Lanes<S>, const FMA: bool>(a: V, b: V, acc: V) -> V {
     if FMA {
@@ -963,7 +962,7 @@ fn drive_strided<F: Form, const C: usize>(
 #[repr(C, align(16))]
 struct Quad([f32; 4]);
 
-/// Whether the level has fused multiply-add for the `C32` and `f32` filters (decision D5: AVX2, AVX-512
+/// Whether the level has fused multiply-add for the `C32` and `f32` filters (K-fir-3: AVX2, AVX-512
 /// and NEON; never on the levels without it, and never in the scalar).
 #[inline(always)]
 fn has_fma<S: SimdToken>(simd: S) -> bool {
@@ -1513,7 +1512,7 @@ fn drive_polyphase<S: SimdToken, const C: usize>(
 /// lanes, 3 KiB): from 2 KiB the `memset` of glibc runs `rep stosb`, which the core models of
 /// `llvm-mca` take as one microcoded instruction per byte (100 cycles on `znver3` and `znver4`,
 /// 8 on `alderlake`), so a 3 KiB zeroing per call of 4096 samples simulated about 70 cycles
-/// per sample on `znver3` (CI run 46085100312, decision D3007). Every half size is a multiple of
+/// per sample on `znver3` (CI run 46085100312, K-fir-6). Every half size is a multiple of
 /// 32 lanes, the widest chunk.
 #[cfg(any(
     target_arch = "x86_64",
@@ -1537,7 +1536,7 @@ fn with_split<R>(need: usize, f: impl FnOnce(&mut [i16]) -> R) -> R {
 }
 
 /// The level of `simd` for the progressions of the module `prog`: every x86-64 level from SSE2
-/// on, NEON and SIMD128 (decisions D340 and D3007).
+/// on, NEON and SIMD128 (K-fir-5, K-fir-6).
 #[cfg(target_arch = "x86_64")]
 #[inline(always)]
 fn split_level<S: SimdToken>(simd: S) -> Option<prog::Split> {
@@ -1553,14 +1552,14 @@ fn split_level<S: SimdToken>(simd: S) -> Option<prog::Split> {
     }
 }
 
-/// The level of `simd` for the progressions of the module `prog` (decision D3007).
+/// The level of `simd` for the progressions of the module `prog` (K-fir-6).
 #[cfg(target_arch = "aarch64")]
 #[inline(always)]
 fn split_level<S: SimdToken>(simd: S) -> Option<prog::Split> {
     simd.level().as_neon().map(prog::Split::Neon)
 }
 
-/// The level of `simd` for the progressions of the module `prog` (decision D3007).
+/// The level of `simd` for the progressions of the module `prog` (K-fir-6).
 #[cfg(all(target_arch = "wasm32", target_feature = "simd128"))]
 #[inline(always)]
 fn split_level<S: SimdToken>(simd: S) -> Option<prog::Split> {
@@ -1651,7 +1650,7 @@ fn expand<const C: usize>(level: prog::Split, s: &mut [i16], chunks: usize) {
     }
 }
 
-/// Lanes of the full taps of one window of the planar progressions (decision D3100): the
+/// Lanes of the full taps of one window of the planar progressions (K-fir-7): the
 /// longest window of a planar call, 1 KiB of storage.
 #[cfg(any(
     target_arch = "x86_64",
@@ -1660,7 +1659,7 @@ fn expand<const C: usize>(level: prog::Split, s: &mut [i16], chunks: usize) {
 const FULL_TAPS: usize = 512;
 
 /// Whether the prepared full taps `td` (tap `td[m]` with sample `m` of a window, chunks of 8, 16
-/// or 32 lanes) keep every 32-bit sum of the planar progressions exact (decision D3100).
+/// or 32 lanes) keep every 32-bit sum of the planar progressions exact (K-fir-7).
 /// `pmaddwd` (`vpdpwssd`, `i32x4.dot_i16x8_s`) adds the products of the lanes `2 i` and
 /// `2 i + 1`, and the sums of a window are folded to four 32-bit lanes, so lane `l` of the folded
 /// sum holds the products of the taps at the positions `m` with `(m / 2) % 4 = l`. With
@@ -1685,7 +1684,7 @@ fn full_taps_fit(td: &[i16]) -> bool {
 }
 
 /// `fir` `CQ15` (`step = 1`) and `fir_decimate` `CQ15` in progressions: outputs `j = 0..count`
-/// with the window of output `j` at sample `first + j step` (decisions D340 and D3007).
+/// with the window of output `j` at sample `first + j step` (K-fir-5, K-fir-6).
 #[cfg(any(
     target_arch = "x86_64",
     target_arch = "aarch64",
@@ -1763,7 +1762,7 @@ fn contiguous_split(
 }
 
 /// `resample` and `fir_interpolate` `CQ15` (`C = 2`), `resample_real` and `fir_interpolate_real`
-/// `Q15` (`C = 1`) in progressions (decisions D340 and D3007): the outputs `r, r + L, r + 2 L,
+/// `Q15` (`C = 1`) in progressions (K-fir-5, K-fir-6): the outputs `r, r + L, r + 2 L,
 /// ...` of a call share the phase of output `r` and their windows are `M` samples apart, so each
 /// branch runs as one progression of the module `prog`. `geom` has chunks of the width of
 /// `level`.
@@ -1865,7 +1864,7 @@ fn branch_full_taps(
     Some(chunks)
 }
 
-/// `resample` and `fir_interpolate` `CQ15` in planar progressions (decision D3100), one per
+/// `resample` and `fir_interpolate` `CQ15` in planar progressions (K-fir-7), one per
 /// branch as in [`polyphase_split`]; `false` (nothing written) if a branch does not fit the
 /// storage or its taps do not pass [`full_taps_fit`].
 #[cfg(any(
@@ -1930,7 +1929,7 @@ fn polyphase_planar(
     all(target_arch = "wasm32", target_feature = "simd128")
 ))]
 mod prog {
-    //! The `CQ15` and `Q15` filters in progressions of outputs (decision D340 at SSE4.2, D3007
+    //! The `CQ15` and `Q15` filters in progressions of outputs (K-fir-5 at SSE4.2, K-fir-6
     //! at SSE2, AVX2, AVX-512, NEON and SIMD128).
     //!
     //! x86-64 and SIMD128: `pmaddwd` (`i32x4.dot_i16x8_s`) multiplies 16-bit lanes and adds
@@ -2373,7 +2372,7 @@ mod prog {
     #[cfg(any(target_arch = "x86_64", target_arch = "wasm32"))]
     pub(super) const PLANE: usize = 896;
 
-    /// One progression of `CQ15` outputs on full taps (decision D3100): output `j < n` has the
+    /// One progression of `CQ15` outputs on full taps (K-fir-7): output `j < n` has the
     /// window that begins at sample `first + j stride` of `hist ++ input` and goes to the output
     /// with index `o0 + j ostride`; `taps` holds `chunks` chunks of the level's width of the
     /// prepared taps (sample `m` of the window with tap `taps[m]`, zeros after the last tap),
@@ -2458,7 +2457,7 @@ mod prog {
     }
 
     /// Writes the complex output with index `k` from the folded sums of its real and imaginary
-    /// parts (four exact `i32` lanes each, decision D3100).
+    /// parts (four exact `i32` lanes each, K-fir-7).
     #[cfg(any(target_arch = "x86_64", target_arch = "wasm32"))]
     #[inline(always)]
     fn store_planar(out: &mut [i16], k: usize, re: &[i32], im: &[i32]) {
@@ -2470,7 +2469,7 @@ mod prog {
     }
 
     /// A planar progression function `$name` at the level `$token` with vectors `$v` of `$w`
-    /// lanes (decision D3100): the samples of a batch of outputs are split into a plane of real
+    /// lanes (K-fir-7): the samples of a batch of outputs are split into a plane of real
     /// and a plane of imaginary parts, so that one multiply-add of a vector of samples with a
     /// vector of full taps (no split, no pairing shuffle) gives the pair sums of eight products
     /// of one component. [`GROUP`] outputs share each vector of taps, eight independent sums.
@@ -3266,9 +3265,9 @@ impl FirInterpolate<C32> for Simd {
         if !short_branches(n, l) || !short_fits(l) {
             return self.resample(state.inner_mut(), input, output);
         }
-        // The short-branch form (D1420), also for the outputs still pending of a sample and a
-        // last sample with room for only some of its outputs, so that every output has the
-        // same bits whichever way the input was split into calls.
+        // The short-branch form (K-fir_interpolate-2), also for the outputs still pending of a
+        // sample and a last sample with room for only some of its outputs, so that every output
+        // has the same bits whichever way the input was split into calls.
         let p = state.inner_mut().parts_mut();
         let (consumed, produced, q) = {
             let h: &[f32] = bytemuck::cast_slice(&*p.hist);
@@ -3323,19 +3322,18 @@ fn short_lanes<S: SimdToken>(_simd: S) -> usize {
     S::f32s::LEN
 }
 
-/// The short-branch form of `fir_interpolate` `C32` (D1420) on the native vectors of the level:
-/// for every input sample its `L` outputs together, the real and the imaginary parts in
-/// vectors of their own (one lane per output). Tap row `r` (`taps[r L .. r L + L]`,
-/// contiguous, loaded as it is) multiplies the sample `r` back, its real and imaginary part
-/// broadcast, for all `L` outputs; the outputs of two samples run together (independent
-/// chains), and the parts are interleaved when they are stored. Rows ascending, fused on the
-/// levels with FMA (D5); the last row of `rem < L` taps adds only to the lanes of its taps (a
-/// select), so no output takes a sample that is not in its window. `hist` (`ceil(N / L)`
-/// samples) and `xs` are interleaved `C32`. The plan of the polyphase state with `down = 1`:
-/// first the outputs still pending of the newest sample of the history (`q < 0`), then whole
-/// samples, then the first outputs of one more sample if the output has room for some but not
-/// all of its outputs. Returns `(consumed, produced, q)` in samples; the caller has checked
-/// [`short_fits`] and updates the history.
+/// The short-branch form of `fir_interpolate` `C32` (K-fir_interpolate-2) on the native vectors
+/// of the level: for every input sample its `L` outputs together, the real and the imaginary parts
+/// in vectors of their own (one lane per output). Tap row `r` (`taps[r L .. r L + L]`, contiguous,
+/// loaded as it is) multiplies the sample `r` back, its real and imaginary part broadcast, for all
+/// `L` outputs; the outputs of two samples run together (independent chains), and the parts are
+/// interleaved when they are stored. Rows ascending, fused on the levels with FMA (K-fir-3); the
+/// last row of `rem < L` taps adds only to the lanes of its taps (a select), so no output takes a
+/// sample that is not in its window. `hist` (`ceil(N / L)` samples) and `xs` are interleaved `C32`.
+/// The plan of the polyphase state with `down = 1`: first the outputs still pending of the newest
+/// sample of the history (`q < 0`), then whole samples, then the first outputs of one more sample
+/// if the output has room for some but not all of its outputs. Returns `(consumed, produced, q)` in
+/// samples; the caller has checked [`short_fits`] and updates the history.
 #[inline(always)]
 fn short_c32<S: SimdToken>(
     simd: S,
@@ -3833,7 +3831,7 @@ interpolate_q15_impl!(
 #[allow(clippy::indexing_slicing, clippy::unwrap_used)]
 mod tests {
     //! The progressions of the module `x86` at the level detected at run time (in a build for
-    //! a lower level, such as the run-time build that detects AVX2, D3007) give the outputs of
+    //! a lower level, such as the run-time build that detects AVX2, K-fir-6) give the outputs of
     //! the scalar bit for bit (the kernel tests in `tests/` check the outputs against the
     //! definition at every level).
 

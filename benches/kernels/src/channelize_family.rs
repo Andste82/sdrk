@@ -1,4 +1,4 @@
-//! The entries of milestone M45: the polyphase channelizer `channelize` (`C32`).
+//! The entries of the polyphase channelizer `channelize` (`C32`).
 //!
 //! | entry | measured | gate | information |
 //! | --- | --- | --- | --- |
@@ -9,19 +9,19 @@
 //! | `channel_bank_channelize` | eight PMR446 channels from 200 kS/s: `ChannelizeBlock` (16 channels, 24 taps per branch, 0.4 / 0.6) and eight `ChannelSelectBlock` (channels -8 to -1) | none (`info`) | one input sample |
 //! | `channel_bank_ddc` | the same eight channels with eight `DdcBlock` (decimation 8, the -6 dB point at 6.25 kHz, transition 2.5 kHz, 60 dB) | none (`info`) | one input sample |
 //!
-//! The two bank entries are test 9 of M45: one channelizer with eight readers against eight
+//! The two bank entries compare one channelizer with eight readers against eight
 //! digital down-converters for the same channels (lanes -8 to -1 of 16, the channels 1 to 8 of
 //! the flow `pmr446_monitor`), both on 4096 samples of uniform noise at 200 kS/s per call and
 //! both giving eight channels at 25 kS/s with the same filter edges (flat to 0.4 of the spacing
 //! of 12.5 kHz, 60 dB from 0.6; the Kaiser estimates give 291 and 290 taps). No threshold: the
 //! cycles per input sample of both are the deliverable (`docs/performance.md`).
 //!
-//! The two block entries (D928) are information: `channelize_block` is the kernel entry
+//! The two block entries are information: `channelize_block` is the kernel entry
 //! `channelize` plus the block around it (the library comparison of the work is the kernel
 //! entry, on the same workload), `channel_select_block` is a strided copy that no library has
 //! as a block of its own; `ours` and `scalar` run the same block code.
 //!
-//! The workload is the default of the block `channelize`, the search grid of M45.1: 16 channels
+//! The workload is the default of the block `channelize`: 16 channels
 //! with 8 taps per branch (a prototype of 128 taps from `design::channelizer_prototype` with the
 //! edges 0.5 / 1.0 and 60 dB), 4096 input samples of uniform noise per call, so 512 hops of 16
 //! channel samples (8192 output values). Both sides do the same work per hop: the newest 8

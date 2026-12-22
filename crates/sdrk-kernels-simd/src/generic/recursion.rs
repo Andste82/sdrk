@@ -1,6 +1,6 @@
 //! `deemphasis` `f32`, `dc_block` `C32` and `dc_block_real` `f32`: the first-order recursion
-//! `y[n] = a y[n-1] + u[n]` as a block scan in `f64` (maintainer decision of 2026-10-29: these
-//! three are tolerance kernels of the backend, see `docs/kernels.md`).
+//! `y[n] = a y[n-1] + u[n]` as a block scan in `f64` (K-deemphasis-2, K-dc_block-3: these three
+//! are tolerance kernels of the backend).
 //!
 //! - `dc_block`, `dc_block_real`: `a = r`, `u[n] = x[n] - x[n-1]` (exact in `f64`).
 //! - `deemphasis`: `y += alpha (x - y)` is `y = (1 - alpha) y + alpha x`, so `a = 1 - alpha` and
@@ -22,7 +22,7 @@
 //! `f64` recursion up to a few roundings of `f64` and the one rounding of the output to `f32`:
 //! about 152 dB against the golden (the optimum) instead of the 119 to 145 dB of the `f32` loop
 //! of the scalar, whose error the recursion amplifies. Every level runs it, `simd128` too
-//! (D3351).
+//! (K-dc_block-4).
 //!
 //! The carried value is flushed to 0 below `1e-30`, as the scalar flushes its stored output,
 //! but per block (the outputs are not flushed). The stored state is the last output rounded to

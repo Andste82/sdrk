@@ -1,5 +1,5 @@
-//! `biquad_real` `Q15` and `biquad` `CQ15` at plain SSE2 (the maintainer's decision D3015 on
-//! IO2-21; it replaces the switch of D341 to the scalar): the code that LLVM generates for
+//! `biquad_real` `Q15` and `biquad` `CQ15` at plain SSE2 (K-biquad-8; no switch to the scalar,
+//! R032): the code that LLVM generates for
 //! the scalar at this level, written out. That code is not vectorized: LLVM keeps the
 //! recursion of the scalar (`q15_wide` in `sdrk-core`) in general-purpose registers, five
 //! `imul r64` per section and component and step (no `xmm` instruction in the hot loop), so
@@ -10,9 +10,9 @@
 //! through both, two chains in flight), `CQ15` one section per pass with both components; the
 //! history is moved only by the last two samples of a buffer. An SSE2 vector form has no
 //! signed 32 x 32 -> 64-bit product (`pmuldq` is SSE4.1) and no 16-bit form of `-a1 = 32768`
-//! for `pmaddwd`, and its product with the output lies on the recursion chain (IO2-21), so
+//! for `pmaddwd`, and its product with the output lies on the recursion chain, so
 //! there are no lane shuffles to save: the gain of this path is that it is compiled here, as the
-//! explicit form of the level (D3019), not that it is faster.
+//! explicit form of the level (R035), not that it is faster.
 
 use sdrk_core::kernels::biquad::BiquadSample;
 use sdrk_core::{CQ15, Error, Q15, Result, Sample};

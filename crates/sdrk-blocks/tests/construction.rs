@@ -607,7 +607,7 @@ fn the_error_is_a_storage_error_of_kind_capacity_exceeded() {
 }
 
 /// The limit of a primitive block in bytes: all big data lives in the storage, the structs hold
-/// only a few slices and counters. The limit follows the stack limit of 4 KiB of R3 (clippy
+/// only a few slices and counters. The limit follows the stack limit of 4 KiB of R061 (clippy
 /// `large_stack_frames`): `chain!` holds up to 8 blocks inline, 8 x 512 bytes.
 const BLOCK_LIMIT: usize = 512;
 /// The limit of a composite block (a block that holds other blocks inline) in bytes, the

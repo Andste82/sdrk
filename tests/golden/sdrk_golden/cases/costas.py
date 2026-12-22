@@ -2,7 +2,7 @@
 
 The Costas loop is a feedback system with discrete decisions (the signs of the order-4 detector and
 the lock detector), so the expected values come from an exact float32 model of the arithmetic fixed
-by the specification (rule R8.3 exception, as for ``stereo_pll``): the derotation with the cosine
+by the specification (R111, as for ``stereo_pll``): the derotation with the cosine
 table of ``rotate`` and its interpolation, the detector, the loop filter and the lock detector in
 float32 with the ``f32model`` helpers, one operation at a time, and the phase step
 ``floor(v 2^32 + 0.5)`` in float64, with the rules the kernel documents in ``docs/kernels.md``:
@@ -145,7 +145,7 @@ def _point8_f32(k):
 
 def costas_f32(x, order, kp64, ki64, max64):
     """Float32 model of section 2. Returns (output complex64, lock flags, final state)."""
-    # The limit is flushed like the state it bounds (R6.3): a subnormal limit becomes 0.
+    # The limit is flushed like the state it bounds (R077): a subnormal limit becomes 0.
     kp, ki, mx = fm.f32(kp64), fm.f32(ki64), fm.flush_denormal(fm.f32(max64))
     phase, freq, level, locked = 0, ZERO, ZERO, False
     out = np.zeros(len(x), dtype=np.complex64)

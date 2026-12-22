@@ -15,7 +15,7 @@
 //! [`Error::Parse`] that names the line number (counted from 1).
 //!
 //! The module works on its own record type [`PacketRecord`], so `sdrk-io-files` stays on the core
-//! types (layer rule R2): the packet type `Packet` of `sdrk-proto` is converted by the caller,
+//! types (R052): the packet type `Packet` of `sdrk-proto` is converted by the caller,
 //! for example `Packet::new(r.index, PacketFlags::from_bits(r.flags), &r.data)`.
 
 use std::io::{BufRead, Write};

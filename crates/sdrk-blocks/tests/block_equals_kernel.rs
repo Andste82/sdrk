@@ -160,7 +160,7 @@ fn exact_chunks<T: Sample>(tolerance_for_c32: bool) -> bool {
 
 // ---- fir --------------------------------------------------------------------------------
 
-/// A designed tap quantized by the rounding rule R7 of `sdrk-core` (`RealSample::from_f64_round`),
+/// A designed tap quantized by the rounding of R086 (`RealSample::from_f64_round` of `sdrk-core`),
 /// with the range check of `design::to_q15`. The test does not use the blocks' own
 /// `TunedElem::tap`, so a wrong quantization in the blocks shows up as a difference.
 fn r7_tap<R: RealSample>(v: f64) -> R {
@@ -172,7 +172,7 @@ fn r7_tap<R: RealSample>(v: f64) -> R {
 }
 
 /// `FirBlock` equals `fir` with the taps of `DesignSpec::design` (Kaiser window, `kaiserord`)
-/// quantized by the rounding rule R7 (`r7_tap`; `CQ15`: the Q15 rounding of `design::to_q15`).
+/// quantized by the rounding of R086 (`r7_tap`; `CQ15`: the Q15 rounding of `design::to_q15`).
 /// The `C32` `fir` is a tolerance kernel of the SIMD backend, so its cut plans are checked at
 /// 120 dB; `CQ15` is bit-exact everywhere.
 fn fir_equals_kernel<T: BlockSample>(cfg: &FirConfig, fs: u64)
@@ -422,7 +422,7 @@ fn biquad_real_equals_the_kernel() {
 
 /// `RealToIqBlock` equals `real_to_complex` with the halfband taps of `halfband_taps`
 /// (`halfband_len` taps, Kaiser beta from `kaiser_beta`, the transition defaulting to 0.1 fs),
-/// quantized by the rounding rule R7 (`r7_tap`). The `C32` kernel is a tolerance kernel of the SIMD backend
+/// quantized by the rounding of R086 (`r7_tap`). The `C32` kernel is a tolerance kernel of the SIMD backend
 /// (cut plans at 120 dB); `CQ15` is bit-exact everywhere.
 fn real_to_iq_equals_kernel<T: BlockSample>(cfg: &HalfbandDecimateConfig, fs: u64)
 where

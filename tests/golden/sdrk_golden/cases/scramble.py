@@ -139,7 +139,7 @@ def c32_case(rng, bits, inverse, exact):
 
 @case(kernel="scramble", name="bpsk_c32_2048", seed=690)
 def bpsk_c32(rng):
-    # The 0/1 phase sequence comes from numpy.random.default_rng(seed) (R8.2).
+    # The 0/1 phase sequence comes from numpy.random.default_rng(seed) (R092).
     return c32_case(rng, 1, False, True)
 
 

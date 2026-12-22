@@ -1,7 +1,7 @@
 """Cases for the noise_blank kernel (impulse blanker with lookahead and hold, M33 section 1).
 
 The impulse decision is discrete, so the expected values come from exact models of the
-arithmetic fixed by the specification (rule R8.3 exception, as for ``squelch``): the float32
+arithmetic fixed by the specification (R111, as for ``squelch``): the float32
 model (``f32model``) for C32 and the integer model with plain Python integers for CQ15. The
 models follow the rules of the kernel as documented in ``docs/kernels.md``, including the three
 rules of decisions D363 to D365 (open item I33-1): an impulse moves the average towards the

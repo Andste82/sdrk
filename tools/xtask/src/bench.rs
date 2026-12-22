@@ -269,7 +269,7 @@ pub enum Family {
     /// A scalar entry (D16, `<kernel>_scalar`): the measured side is our scalar, compiled
     /// for the level, and the gate is CMSIS-DSP's generic C. At a level with run-time detection
     /// it is measured as that build compiles it, against our scalar of the baseline level
-    /// (information), as the scalar side of D321 there (rule 12a, D3650).
+    /// (information), as the scalar side of D321 there (R014, D3650).
     ScalarVsCmsis,
     /// A scalar entry as [`Family::ScalarVsCmsis`] whose gate is VOLK's portable `generic`
     /// protokernel compiled for the level (`interleave` and `deinterleave`; CMSIS-DSP has no
@@ -416,7 +416,7 @@ impl Family {
             return plan.level == "sse2" && plan.baseline.is_none();
         }
         // A level with a baseline (`avx2-runtime`) measures the scalar entries too, as the
-        // run-time build compiles them: they are the scalar side of D321 there (rule 12a, D3650).
+        // run-time build compiles them: they are the scalar side of D321 there (R014, D3650).
         !(matches!(
             self,
             Family::Workload
@@ -1618,7 +1618,7 @@ pub fn comparisons(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, Vec<Refer
 /// at the level is judged against a foreign library. There that library judges the SIMD entry
 /// too, with the figures of the `_scalar` entry's record: the measurement binary of the level
 /// runs the same opponent code on the same workload for both entries (the SIMD entry's record
-/// keeps its comparison with our scalar, the side of rule 12). A level with a baseline is not
+/// keeps its comparison with our scalar, the side of R013). A level with a baseline is not
 /// resolved here: its entries are judged through the baseline level (D2764).
 #[must_use]
 pub fn judged_comparison(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, KernelSpec) {

@@ -2,7 +2,7 @@
 
 The timing loop is a feedback system (every strobe position depends on the error of the previous
 strobe), so the expected values come from an exact float32 model of the arithmetic fixed by the
-specification (rule R8.3 exception, as for ``squelch``): the cubic Lagrange interpolation and the
+specification (R111, as for ``squelch``): the cubic Lagrange interpolation and the
 timing error in float32 with the ``f32model`` helpers, one operation at a time, and the loop
 filter and the strobe positions in float64, with the rules the kernel documents in
 ``docs/kernels.md``: the position as an integer index into the samples (three zero history

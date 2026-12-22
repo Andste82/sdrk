@@ -28,7 +28,7 @@ use sdrk_core::{C32, CQ15, Delay, Error, Progress, Q15, Ratio, Sample, Timing};
 use sdrk_io::{ErrorKind, SdrkError};
 use sdrk_kernels_scalar::Scalar;
 
-/// A small deterministic generator (no dependency on the testkit, R8.7).
+/// A small deterministic generator (no dependency on the testkit, R097).
 struct Lcg(u64);
 
 impl Lcg {

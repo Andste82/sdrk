@@ -1,5 +1,5 @@
 //! The report of `cargo xtask check cycles` on the build with run-time detection against the
-//! committed records of `main` (rule 12b, D3652). A report, never a finding: nothing here fails
+//! committed records of `main` (R015, D3652). A report, never a finding: nothing here fails
 //! the command or decides a status.
 //!
 //! Every entry of `avx2-runtime` whose cycles per sample of ours are more than
@@ -131,7 +131,7 @@ pub fn main_records(root: &Path, rev: &str, files: &[String]) -> anyhow::Result<
 pub fn print(now: &Results, main: &Results, source: &str) {
     let found = regressions(now, main);
     println!(
-        "check cycles: `{LEVEL}` against the committed records of main ({source}): {} entries and models more than {:.0} % slower (rule 12b, D3652; a report, never a failure)",
+        "check cycles: `{LEVEL}` against the committed records of main ({source}): {} entries and models more than {:.0} % slower (R015, D3652; a report, never a failure)",
         found.len(),
         REGRESSION_SHARE * 100.0
     );
@@ -158,7 +158,7 @@ pub fn report(root: &Path, dir: &Path, rev: &str, results: &Results) -> anyhow::
     match main_records(root, rev, &files) {
         Ok(main) => print(results, &main, rev),
         Err(e) => println!(
-            "check cycles: the report of `{LEVEL}` against the committed records of main (rule 12b, D3652) is not made: {e:#}"
+            "check cycles: the report of `{LEVEL}` against the committed records of main (R015, D3652) is not made: {e:#}"
         ),
     }
     Ok(())

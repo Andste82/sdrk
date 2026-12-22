@@ -69,7 +69,7 @@ const NOISE_FLOOR: f32 = 1e-7;
 /// Largest envelope value (larger values, also infinity, are clamped; NaN counts as 0).
 const LEVEL_LIMIT: f32 = 1e18;
 
-/// The smallest envelope that is not flushed to 0 (R6.3).
+/// The smallest envelope that is not flushed to 0 (R077).
 const FLUSH: f32 = 1e-30;
 
 /// A pulse longer than this (seconds) is a carrier, not a pulse (D958).

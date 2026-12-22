@@ -1,5 +1,5 @@
 //! `Packet`, `PacketFlags`, the error type and the `Send`/`Sync` assertions of `sdrk-proto`
-//! (R4.6, R5).
+//! (R069, R070 to R074).
 
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
@@ -88,6 +88,6 @@ fn public_types_are_send_and_sync() {
 
 #[test]
 fn packet_fits_a_small_stack() {
-    // A packet is copied by value through ports and queues; keep it small (R3.4).
+    // A packet is copied by value through ports and queues; keep it small (R061).
     assert!(core::mem::size_of::<Packet>() <= 280);
 }

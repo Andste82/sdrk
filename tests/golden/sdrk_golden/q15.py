@@ -1,4 +1,4 @@
-"""Independent integer model of the SDRk Q15 conventions (rule R7).
+"""Independent integer model of the SDRk Q15 conventions (R081 to R090).
 
 All functions work on ``numpy.int64`` arrays (or scalars) and mirror the names
 of ``sdrk_core::num``.
@@ -63,7 +63,7 @@ def pack(re, im):
 
 
 def self_test():
-    """Check the R7 spot values; raises AssertionError on any deviation."""
+    """Check the spot values of R081 to R090; raises AssertionError on any deviation."""
     assert int(mul(-32768, -32768)) == 32767
     assert int(mul(-32768, 32767)) == -32767
     assert int(mul(1, 1)) == 0

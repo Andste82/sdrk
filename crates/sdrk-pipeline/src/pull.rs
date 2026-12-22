@@ -640,7 +640,7 @@ impl Pipeline {
         lead_in: sdrk_kernels::Delay,
     ) -> Result<()> {
         // Only the encoder index is read up front; the rest of the path is borrowed after the
-        // loop, so no copy of the path is made (processing does not allocate, R3.6).
+        // loop, so no copy of the path is made (processing does not allocate, R063).
         let Some(&enc) = at(&self.outputs, oi)?.path.first() else {
             return Err(internal("a packet input without an encoder"));
         };

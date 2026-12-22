@@ -88,7 +88,7 @@ impl Pcg32 {
 
     /// The largest number of chains of [`fill_interleaved`](Self::fill_interleaved): its `K`
     /// lane states (8 B each) are a stack array, so the bound keeps them at 128 B, far below the
-    /// 4 KiB stack limit of a kernel call (R3.4).
+    /// 4 KiB stack limit of a kernel call (R061).
     pub const MAX_CHAINS: usize = 16;
 
     /// The odd LCG increment `(stream << 1) | 1`.
@@ -175,7 +175,7 @@ impl Pcg32 {
     /// generator after the last draw: the same draws and the same state as `next_u32` in a loop,
     /// with `K` independent multiply chains for instruction-level parallelism. `K = 0` is
     /// treated as 1; `K` above [`MAX_CHAINS`](Self::MAX_CHAINS) does not compile (the lane
-    /// states live on the stack, R3.4). For backend crates and tests.
+    /// states live on the stack, R061). For backend crates and tests.
     ///
     /// ```
     /// use sdrk_core::kernels::noise::GaussNoiseState;
@@ -328,7 +328,7 @@ pub fn normal_q17(r: u32) -> i32 {
 ///
 /// - [`f32_value`](Self::f32_value): `(zq as f32) * s17` with `s17 = sigma_e · 2^-17` (exact, and
 ///   every nonzero product is normal, so no flush-to-zero mode changes a bit).
-/// - [`q15_value`](Self::q15_value): the R7 rule `sat16(floor(v · 32768 + 0.5))` in integers,
+/// - [`q15_value`](Self::q15_value): the rule of R086, `sat16(floor(v · 32768 + 0.5))` in integers,
 ///   from the 24-bit significand `ms` of `sigma_e` and the shift `sh`:
 ///   `v · 32768 = zq · ms · 2^-sh`.
 ///
@@ -459,7 +459,7 @@ impl GaussNoiseState {
     /// `sigma` is the standard deviation of each real component: of the real value, or of the
     /// real and of the imaginary part of a complex value. It must be finite and lie in
     /// `0 ..= 16`, otherwise `InvalidParameter`; `-0.0` counts as `0.0`, and a `sigma` below
-    /// 1e-30 gives zeros (it is flushed, R6.3; [`sigma`](Self::sigma) still returns it).
+    /// 1e-30 gives zeros (it is flushed, R077; [`sigma`](Self::sigma) still returns it).
     /// `stream` selects one of 2^63 independent sequences (its top bit is not used, as in
     /// `pcg_basic.c`).
     ///

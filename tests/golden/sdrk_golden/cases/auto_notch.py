@@ -1,7 +1,7 @@
 """Cases for the auto_notch kernel (normalized LMS line enhancer, M33 section 2).
 
 The loop feeds back, so the expected values come from the exact float32 model (``f32model``) of
-the arithmetic fixed by the specification (rule R8.3 exception, as for ``squelch``): the
+the arithmetic fixed by the specification (R111, as for ``squelch``): the
 reference vector ``u[i] = x[n - delay - i]`` (zero before the first sample), the prediction
 ``y = sum w[i] u[i]`` and the power ``P = sum u[i] u[i]``, each from ``+0.0`` in ascending
 ``i`` (D370), the output ``e = x[n] - y`` and the update ``w[i] = flush_denormal(w[i] + f u[i])``

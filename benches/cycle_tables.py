@@ -31,7 +31,7 @@ Check B (D3720): a SIMD entry whose record compares with our own scalar while it
 record of the level compares with a foreign library is shown against that library, with the
 opponent's cycles and SNR of the `_scalar` record (the measurement binary of the level runs the
 opponent on the same workload for both entries); at `avx2-runtime` through the `avx2` record shown
-so. Its comparison with our own scalar is rule 12, the cycles of the `_scalar` row.
+so. Its comparison with our own scalar is R013, the cycles of the `_scalar` row.
 
 The block is generated from the results files alone and is not edited by hand: a change of the
 numbers is a change of the results files (`cargo measure ... --merge`), then this script.
@@ -192,7 +192,7 @@ def scalar_opponent(entries, name, v):
 def through_scalar(entries, name, v):
     """The record `v` of `name` as check B judges it (D3720): our figures of `v` against the
     opponent's of its `_scalar` record where `scalar_opponent` gives one, else `v` itself. The
-    comparison of `v` with our own scalar stays the side of rule 12 (the scalar's own figures)."""
+    comparison of `v` with our own scalar stays the side of R013 (the scalar's own figures)."""
     s = scalar_opponent(entries, name, v)
     if s is None:
         return v
@@ -394,7 +394,7 @@ def page_rows(docs, limits):
                     "level": level, "name": name, "status": status, "kind": kind,
                     "judged": status in JUDGED,
                     # The accuracy of an `info` entry with `"accuracy": "judged"` stays judged
-                    # (rule 23, D3886); that of every `release` and `dev` entry is.
+                    # (R026, D3886); that of every `release` and `dev` entry is.
                     "accuracy_judged": status in JUDGED
                     or limits.get(name, {}).get(level, {}).get("accuracy") == "judged",
                     "ours": (r["ours"]["cycles_per_sample"], c["ours"]["cycles_per_sample"]),

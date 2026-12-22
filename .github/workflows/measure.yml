@@ -534,7 +534,7 @@ jobs:
         run: cargo xtask results compare benches/results/cycles "$RUNNER_TEMP/cycle-results" ${{ needs.plan.outputs.partial == 'false' && '--complete' || '' }}
       - name: The committed records of main for the report of avx2-runtime
         if: (success() || failure()) && steps.merge.outcome == 'success'
-        # The report of rule 12b (D3652) compares avx2-runtime with the committed records of
+        # The report of R015 (D3652) compares avx2-runtime with the committed records of
         # main. A report, never a failure: without the revision the report says it is not made.
         continue-on-error: true
         run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main

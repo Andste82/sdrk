@@ -2,7 +2,7 @@
 //! 2026-12-13).
 //!
 //! A SIMD entry that runs the scalar code (comparison `sdrk scalar`, both ratios 1.00) fails
-//! the gate D321 of `cargo xtask check cycles` (rule 29 of `docs/rules.md`: no switch to the
+//! the gate D321 of `cargo xtask check cycles` (R032 of `docs/rules.md`: no switch to the
 //! scalar), unless its kernel is listed in [`NOT_ACCELERATED`]: a kernel that deliberately has
 //! no SIMD path at any level, because every sample needs the result of the one before
 //! (a true recursion with a bit-exact contract), with its reason and its decision. A listed

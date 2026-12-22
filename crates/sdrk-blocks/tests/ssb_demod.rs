@@ -561,7 +561,7 @@ fn silence_and_extreme_input() {
     let out = run_block(&mut new_block::<CQ15>(&cfg), &full, None);
     assert_eq!(out.len(), 3000);
     // A tone at 0.99 of full scale keeps its level and shape: a wrapping instead of a saturating
-    // rotation or filter output would flip the sign of peaks and spoil the fit (rule R7).
+    // rotation or filter output would flip the sign of peaks and spoil the fit (R083).
     for side in [Sideband::Usb, Sideband::Lsb] {
         let cfg = config(sideband_of(side), 1);
         let loud = tone::<CQ15>(12_000, 1000.0, side, 0.99, 0);

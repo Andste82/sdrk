@@ -1423,7 +1423,7 @@ impl<S: Storage> Block for QamDemodBlock<S> {
 /// `symbol_demap`. `constellation` goes to `costas`, `equalize` and `symbol_demap` (read from
 /// `costas`, which is always there), `symbol_rate_hz` to `pulse_match` and `symbol_sync`;
 /// `sync_bw` and `carrier_bw` are the `loop_bw` of `symbol_sync` and of `costas`, and
-/// `equalizer_taps` the `taps` of `equalize`, by their roles (rule 3 of the naming rule).
+/// `equalizer_taps` the `taps` of `equalize`, by their roles.
 pub const QAM_DEMOD_PARAMS: ParamMap = ParamMap::new(&[
     ("constellation", "costas.constellation"),
     ("constellation", "eq.constellation"),

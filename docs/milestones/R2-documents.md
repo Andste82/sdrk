@@ -187,4 +187,4 @@ The maintainer's answers. Rows with a German quote are verbatim with a translati
 
 ## Progress
 
-Started on the maintainer's go of 2026-12-21. Steps 1 and 2 merged; step 3 (the skeleton) in review.
+Started on the maintainer's go of 2026-12-21. Steps 1 to 3 merged; step 4 (the rules) in review.

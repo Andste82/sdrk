@@ -1,4 +1,4 @@
-//! Tests of `preemphasis_coefs` (M25 test 2): the magnitude against the ideal pre-emphasis, the
+//! Tests of `preemphasis_coefs`: the magnitude against the ideal pre-emphasis, the
 //! DC gain, the Nyquist gain, the pole position and the rejections.
 #![allow(clippy::unwrap_used, clippy::float_cmp, clippy::cast_precision_loss)]
 
@@ -37,7 +37,7 @@ fn the_magnitude_follows_the_ideal_pre_emphasis_within_0_2_db() {
             }
         }
     }
-    // The measured worst case, for the record in docs/kernels.md.
+    // The measured worst case.
     assert!(worst > 0.0);
 }
 

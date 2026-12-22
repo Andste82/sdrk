@@ -1,0 +1,14 @@
+# `preemph_limit`
+
+## Contract
+
+- `f32`, `Q15`: the kernel `preemph_limit`; `C32` (stereo audio, `re` left, `im` right): the kernel `preemph_limit_stereo`, each channel with its own pre-emphasis and one envelope and one gain for both channels, so the stereo image stays put. The coefficients are `preemphasis_coefs(preemphasis_us, fs)`, `[1, 0, 0]` for `preemphasis_us` 0 at any rate; a pre-emphasis at a rate below 40 kHz is `OutOfRange`. `limit` at run time calls `set_limit`, from the next sample, keeping the envelope and the hold.
+- Position: nothing may compute new samples between the limiter and the modulator, since a filter or a resampler rebuilds peaks between the limited samples. Mono: directly before `fm_mod`, at its rate; where a channel filter must follow, `limit` below 1 leaves room for its overshoot. Stereo: after the up-sampling `resample` and before `fm_stereo_mod`, so that the limit acts on the channels, not on the multiplex.
+
+## Decisions
+
+- **B-preemph_limit-1 One validation path.** `PreemphLimitConfig::validate` checks the four absolute ranges, then builds the coefficients and the kernel states, so every kernel rule (hold in samples, release step, coefficient bound) is reported by `new`, `storage_bytes` and `rate_out` alike. A rate below 40 kHz with a pre-emphasis is `OutOfRange` with the name `rate_in` and the minimum 40 000, the value the user must change (the design function would name `fs_hz`). `gain()` reports the gain reduction for meters.
+- **B-preemph_limit-2 The trait `PreemphLimitElem`.** `PreemphLimitBlock<T, S>` is bounded by the public trait `PreemphLimitElem` (kernel state, `new_state`, `run`, `set_limit`, `gain`, `reset`), with a blanket implementation for every `BlockReal` type with a `preemph_limit` kernel and one for `C32`; no separate stereo block type. The two kernels have different state types, and the blanket implementation keeps every generic caller compiling.
+- **B-preemph_limit-3 One description for three types.** The description lists `f32, q15, c32` and explains the stereo variant in its details; `validate` builds the stereo state as well, so a configuration is valid for all three types or for none.
+- **B-preemph_limit-4 The kind names both kernels.** `Kind::kernels` is static and does not know the input type, so the kind reports `["preemph_limit", "preemph_limit_stereo"]` for every input; in a `Q15` pipeline a `backend.require` or `backend.prefer` on a `preemph_limit` node reports `preemph_limit_stereo` as `none`.
+- **B-preemph_limit-5 `c32` takes the stereo block in every precision.** The kind builds the stereo block for a `c32` input whatever the precision and the real block of the precision for `f32` and `q15`; `cq15` is a `type_mismatch` from the port types of the description, since the stereo kernel exists for `C32` only.

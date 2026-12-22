@@ -1,4 +1,4 @@
-//! The blocks of M41: `RdsDemodBlock` (the composition `interleave` -> `rotate` ->
+//! The RDS receive blocks: `RdsDemodBlock` (the composition `interleave` -> `rotate` ->
 //! `fir_decimate` -> `symbol_sync` -> `costas` -> biphase and differential decoding, equal to
 //! the kernel chain whole and in 20 cut plans of seed 575, test 5) and `RdsDecodeBlock` (block
 //! synchronization, the packets and their flags, the loss of synchronization, 20 cut plans of
@@ -40,9 +40,9 @@ use sdrk_proto::rds::{self, Group, Offset, RdsState, VERSION_B};
 use sdrk_testkit::rds::{RdsReference, TABLE_LEN, carousel_group, data_bit};
 use sdrk_testkit::{ChunkPlan, Pcg32};
 
-/// Seed of the chunk-invariance tests of M41 (test 5) and of their noise.
+/// Seed of the chunk-invariance tests (test 5) and of their noise.
 const CHUNK_SEED: u64 = 575;
-/// Seed of the bit-error and dropout test of M41 (test 4).
+/// Seed of the bit-error and dropout test (test 4).
 const ERROR_SEED: u64 = 574;
 /// The bit rate of RDS.
 const BIT_RATE: f64 = 1187.5;
@@ -62,7 +62,7 @@ fn decimation(fs: Rate) -> usize {
     (fs.as_f64() / 19_000.0).floor() as usize
 }
 
-/// The kernels of §2, each over the whole input, and the biphase and differential decoding
+/// The kernels of the block, each over the whole input, and the biphase and differential decoding
 /// written out independently.
 fn demod_kernels(cfg: &RdsDemodConfig, fs: Rate, input: &[f32]) -> Vec<f32> {
     let d = decimation(fs);
@@ -206,7 +206,7 @@ fn rds_demod_recovers_the_bits_of_the_reference() {
     assert!((2370..=2380).contains(&soft.len()), "{}", soft.len());
     assert_eq!(best_lag(&soft, 200), (0, 0));
     assert!(block.locked());
-    // the confidence of a clean bit is about 1 (the chips of the nominal level, D670)
+    // the confidence of a clean bit is about 1 (the chips of the nominal level, B-rds_demod-2)
     let mean = soft[200..].iter().map(|s| s.abs()).sum::<f32>() / (soft.len() - 200) as f32;
     assert!((0.9..1.1).contains(&mean), "{mean}");
     assert!((block.sps_estimate() - 240_000.0 / 12.0 / 2375.0).abs() < 0.01);

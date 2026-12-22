@@ -1,0 +1,16 @@
+# `rds_demod`
+
+## Contract
+
+- Per piece of `RDS_DEMOD_CHUNK` (1024) input samples: `interleave` (the multiplex as the real part), `rotate` (NCO `Nco::new(-57000, fs)`), `fir_decimate` (complex, factor `d = floor(fs / 19000)`), `symbol_sync` (`C32`, Gardner at `(fs / d) / 2375` samples per chip, `sync_bw`, damping 0.7071, `max_deviation` 0.005, `ted_gain` 1), `costas` (`bpsk`, `carrier_bw`, damping 0.7071, `max_offset` 0.05 cycles per chip), then the biphase and differential decoding at the chip rate in Rust. The channel filter is `DesignSpec { cutoff 2400, transition 1500, 60 dB }` at the input rate.
+- Biphase: every chip `c` completes the pair `u = (p - c) / 2` with the previous chip `p` of the pairing that alternates per chip; each pairing keeps its previous `u` and the average `level += (|u| - level) / 32` (a non-finite `|u|` leaves it unchanged), and after the update the other pairing is selected when its level exceeds 1.2 times the selected one. Only the selected pairing outputs, so a switch drops or repeats half a bit and `rds_decode` finds the blocks again.
+- The pipeline kind takes `f32` only; its timing is `Variable` with the exact nominal ratio `1187.5 / rate_in`.
+
+## Decisions
+
+- **B-rds_demod-1 The pairing bookkeeping.** The sign of the first chip is `+a_k`, so `u = (c_first.re - c_second.re) / 2 = a_k` for the right pairing; the first chip after construction or `reset` starts the even pairing. A previous `u` per pairing makes the soft bit after a switch correct at once, and both averages stay current because both pairings are updated at every chip.
+- **B-rds_demod-2 The channel filter has the DC gain 50.** The taps of the design times 50, rounded once to `f32`: the subcarrier `0.04 b sin(3 phi)` of the multiplex is `j 0.02 b` after the mixer, so the nominal level of 4 % gives chips of about 1, the level the loops of `symbol_sync` and `costas` are designed for (their gains grow with the signal power). No AGC: stations with a much lower injection get slower loops.
+- **B-rds_demod-3 Differential decoding from 0.** `soft_k = -u_k u_(k-1)` with the previous `u` of the same pairing, 0 after construction or `reset`, so the first soft bit of a pairing is 0.0; one soft bit per data bit in time order, at most one per chip.
+- **B-rds_demod-4 The timing of the filter and the loop.** The delay is `(taps - 1) / 2 + d` input samples (the filter and the one-sample delay of `symbol_sync`; the pairing adds none, the signal chooses it), the ratio `1187.5 / fs` exactly, `min_input` two chips of `symbol_sync` times `d`. Soft bits that do not fit into the output wait (at most `ceil(1024 / d) + 1`) and are written first by the next call. 1024 samples keep the overhead per piece of the two loops small.
+- **B-rds_demod-5 The rate rules.** Below 128 kHz `OutOfRange` with the name `sample_rate` (the pipeline reports `rate_unsupported` at `params.sample_rate`), as for `fm_stereo_demod`; `d` is computed from the exact rational rate; the channel filter may have up to 65536 taps, the limit of `fir`, which bounds the storage.
+- **B-rds_demod-6 No SIMD code of its own.** Its time goes to the vector kernels it calls; the loops are feedback loops at the decimated rate and the chip rate.

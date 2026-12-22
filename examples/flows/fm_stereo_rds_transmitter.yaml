@@ -48,7 +48,7 @@ nodes:
       pilot: 0.09
       pilot_hz: 19000
       rds: 0.04
-  # Pre-emphasis and peak limiter on both channels with one gain, after the resampler (D487).
+  # Pre-emphasis and peak limiter on both channels with one gain, after the resampler.
   pre:
     kind: preemph_limit
     params:

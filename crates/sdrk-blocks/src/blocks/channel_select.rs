@@ -1,4 +1,4 @@
-//! `channel_select`: one lane of a lane stream as an ordinary stream (M45 §5).
+//! `channel_select`: one lane of a lane stream as an ordinary stream.
 
 use sdrk_core::C32;
 use sdrk_kernels::Progress;
@@ -38,7 +38,7 @@ pub static DESCRIPTION: BlockDescription = BlockDescription {
         name: "channel",
         unit: Unit::None,
         // Unbounded: the valid range depends on the width of the input, so every value reaches
-        // `ChannelSelectConfig::lane`, which names the width and its range (spec §5).
+        // `ChannelSelectConfig::lane`, which names the width and its range (B-channel_select-3).
         kind: ParamKind::I64 {
             min: i64::MIN,
             max: i64::MAX,
@@ -200,10 +200,10 @@ impl Block for ChannelSelectBlock {
             }));
         }
         let n = input.steps().min(output.len());
-        // One step after the other (D935); the lane is checked once against the width (it
-        // always holds, `new` checks it), and each step copies the lane as a one-element slice,
-        // a 64-bit copy that the compiler keeps whole instead of splitting it into two strided
-        // `f32` streams (D940, D941).
+        // One step after the other (B-channel_select-2); the lane is checked once against the
+        // width (it always holds, `new` checks it), and each step copies the lane as a
+        // one-element slice, a 64-bit copy that the compiler keeps whole instead of splitting it
+        // into two strided `f32` streams (B-channel_select-4, B-channel_select-5).
         let lane = self.lane;
         if lane < self.width {
             let steps = input.data().chunks_exact(self.width);

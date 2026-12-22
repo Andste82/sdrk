@@ -1,6 +1,6 @@
-//! The blocks of M42: `RdsEncodeBlock` (the control packets, the ignored count, the raw-group
+//! The RDS transmit blocks: `RdsEncodeBlock` (the control packets, the ignored count, the raw-group
 //! back-pressure, the groups and bits against an independent model of the carousel and the
-//! kernel `rds_shape`, test 4: the cross-check with the reference modulator of M41 through the
+//! kernel `rds_shape`, test 4: the cross-check with the Python reference modulator through the
 //! golden case `rds_encode/cross_check_585`, test 5: chunk invariance with packets at fixed
 //! clock positions in 20 cut plans of seed 586, reset, the clock types and extremes) and
 //! `FmStereoRdsModBlock` (equal to the kernel `stereo_encode_rds` whole and in 20 cut plans with
@@ -365,7 +365,7 @@ fn raw_groups_wait_when_the_queue_is_full() {
 // ---- rds_encode: bits, test 4, test 5 --------------------------------------------------------
 
 /// The encoder sends the carousel of the texts it received and the raw groups in between, bit
-/// for bit as the independent model: the groups of the M41 reference carousel
+/// for bit as the independent model: the groups of the reference carousel
 /// (`sdrk_testkit::rds::data_bit`, the same PI, PTY and texts), 20 raw groups (seed 586) after
 /// the groups fetched before sample 30000 (four of them wait in the packet queue), then the
 /// carousel where it stopped; the differential coding and the kernel `rds_shape`. Whole and in
@@ -501,9 +501,9 @@ fn a_short_output_limits_the_clock_samples() {
     assert_eq!((p.consumed, p.produced), (5, 5));
 }
 
-/// Test 4: the encoder gives the baseband of the Python reference modulator of M41 for the
+/// Test 4: the encoder gives the baseband of the Python reference modulator for the
 /// same groups (golden case `rds_encode/cross_check_585`, seed 585, 192 kHz, samples 0..4095
-/// and 100000..104095) within the tolerance of the case, 1e-4 (D771; the 256-point table
+/// and 100000..104095) within the tolerance of the case, 1e-4 (K-rds_shape-5; the 256-point table
 /// reaches about 7.9e-5, stored as `model_max_abs_err`). The measured error equals that of the
 /// float32 model of the generator.
 #[test]
@@ -763,9 +763,9 @@ fn fm_stereo_rds_mod_extremes() {
     }
 }
 
-/// The peaks of D770: the pulse table has the peak 1, but overlapping pulses take the baseband
-/// of `rds_encode` above 1, at most to `max_j sum_k |table[j + 256 k]|` (about 1.058; the
-/// interpolated samples lie between grid points, so their sum of magnitudes is within the
+/// The peaks of K-rds_shape-4: the pulse table has the peak 1, but overlapping pulses take the
+/// baseband of `rds_encode` above 1, at most to `max_j sum_k |table[j + 256 k]|` (about 1.058;
+/// the interpolated samples lie between grid points, so their sum of magnitudes is within the
 /// bound too). With the defaults and full-scale audio the multiplex stays within
 /// `0.87 + 0.09 + 0.04 bound` (about 1.0023).
 #[test]

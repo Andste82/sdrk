@@ -178,15 +178,15 @@ docs/blocks.md:281	done	crates/sdrk-blocks/src/describe.rs		the generated descri
 docs/blocks.md:674	rule	docs/rules.md	A *kind* is the name that a flow file uses for a block	the naming of the block kinds: a project rule
 docs/blocks.md:766	block	docs/blocks/convert.md	ConvertRealBlock<T>	the contract: composition, derived parameters, state; the bullet at line 768
 docs/blocks.md:766	block	docs/blocks/convert_out.md	ConvertOutRealBlock<T>	the contract: composition, derived parameters, state; the bullet at line 768
-docs/blocks.md:766	block	docs/blocks/scale.md	`gain_db` (runtime) as a real gain	the contract: composition, derived parameters, state; the bullet at line 769
-docs/blocks.md:766	block	docs/blocks/dc_block.md	r = exp(-2 pi cutoff / fs)	the contract: composition, derived parameters, state; the bullet at line 770
-docs/blocks.md:766	block	docs/blocks/fir.md	a Kaiser-window low-pass	the contract: composition, derived parameters, state; the bullet at line 771
-docs/blocks.md:766	block	docs/blocks/ddc.md	0.4 * fs / decimation	the contract: composition, derived parameters, state; the bullet at line 772
-docs/blocks.md:766	block	docs/blocks/duc.md	taps designed at the *output* rate and multiplied by `L`	the contract: composition, derived parameters, state; the bullet at line 773
+docs/blocks.md:766	block	docs/blocks/scale.md	computed with `libm::pow` in `f64`	the contract: composition, derived parameters, state; the bullet at line 769
+docs/blocks.md:766	block	docs/blocks/dc_block.md	computed in `f64` and rounded once to the sample type	the contract: composition, derived parameters, state; the bullet at line 770
+docs/blocks.md:766	superseded	crates/sdrk-blocks/src/blocks/fir.rs	Designs a linear-phase low-pass with a Kaiser window (kaiserord and firwin)	the contract: composition, derived parameters, state; the bullet at line 771; the block wraps its kernel without a contract point of its own; its description and rustdoc state it, no block file
+docs/blocks.md:766	block	docs/blocks/ddc.md	the low-pass designed at the input rate	the contract: composition, derived parameters, state; the bullet at line 772
+docs/blocks.md:766	block	docs/blocks/duc.md	designed at the *output* rate and multiplied by `L`	the contract: composition, derived parameters, state; the bullet at line 773
 docs/blocks.md:766	block	docs/blocks/fm_demod.md	deemphasis_us = 0	the contract: composition, derived parameters, state; the bullet at line 774
 docs/blocks.md:766	block	docs/blocks/preemph_limit.md	preemphasis_coefs(preemphasis_us, fs)	the contract: composition, derived parameters, state; the bullet at line 775
 docs/blocks.md:766	block	docs/blocks/fm_mod.md	the phase stays continuous when it changes	the contract: composition, derived parameters, state; the bullet at line 776
-docs/blocks.md:766	block	docs/blocks/squelch.md	p < 10^((threshold_db - hysteresis_db) / 10)	the contract: composition, derived parameters, state; the bullet at line 777
+docs/blocks.md:766	superseded	crates/sdrk-blocks/src/blocks/squelch.rs	after an AGC every signal, noise included, has the same level and the gate would	the contract: composition, derived parameters, state; the bullet at line 777; the gate levels and the smoothing are the kernel's; the chain position is in the description, the channel filter of narrow-band FM in the flow nfm_receiver; no block file
 docs/blocks.md:766	block	docs/blocks/agc.md	ref = 10^(reference_db / 20)	the contract: composition, derived parameters, state; the bullet at line 778
 docs/blocks.md:766	block	docs/blocks/am_demod.md	ddc -> squelch -> agc -> am_demod	the contract: composition, derived parameters, state; the bullet at line 779
 docs/blocks.md:766	block	docs/blocks/ssb_demod.md	high_hz + transition_hz / 2 <= fs_out / 2	the contract: composition, derived parameters, state; the bullet at line 780
@@ -198,22 +198,22 @@ docs/blocks.md:766	block	docs/blocks/fm_stereo_mod.md	StereoEncodeState::new(pil
 docs/blocks.md:766	block	docs/blocks/quad_demod.md	fs / (2 pi deviation_hz)	the contract: composition, derived parameters, state; the bullet at line 786
 docs/blocks.md:766	block	docs/blocks/deemphasis.md	DeemphasisState::new(tau_us * 1e-6, fs)	the contract: composition, derived parameters, state; the bullet at line 787
 docs/blocks.md:766	block	docs/blocks/rotate.md	Nco::new(frequency_hz, fs)	the contract: composition, derived parameters, state; the bullet at line 788
-docs/blocks.md:766	block	docs/blocks/decimate.md	0.4 * fs / factor	the contract: composition, derived parameters, state; the bullet at line 789
-docs/blocks.md:766	block	docs/blocks/interpolate.md	(taps - 1) / (2 factor)	the contract: composition, derived parameters, state; the bullet at line 790
-docs/blocks.md:766	block	docs/blocks/mag.md	the envelope detector of `am_demod`	the contract: composition, derived parameters, state; the bullet at line 791
-docs/blocks.md:766	block	docs/blocks/delay.md	DelayRealBlock<T>	the contract: composition, derived parameters, state; the bullet at line 792
-docs/blocks.md:766	block	docs/blocks/add.md	AddRealBlock<T>	the contract: composition, derived parameters, state; the bullet at line 793
-docs/blocks.md:766	block	docs/blocks/mul.md	MulRealBlock<T>	the contract: composition, derived parameters, state; the bullet at line 793
-docs/blocks.md:766	block	docs/blocks/make_complex.md	MakeComplexBlock<T>	the contract: composition, derived parameters, state; the bullet at line 794
-docs/blocks.md:766	block	docs/blocks/to_complex.md	ToComplexBlock<T>	the contract: composition, derived parameters, state; the bullet at line 794
+docs/blocks.md:766	block	docs/blocks/decimate.md	exactly as in `fir`	the contract: composition, derived parameters, state; the bullet at line 789
+docs/blocks.md:766	block	docs/blocks/interpolate.md	exactly as in `duc`	the contract: composition, derived parameters, state; the bullet at line 790
+docs/blocks.md:766	superseded	crates/sdrk-blocks/src/blocks/mag.rs	envelope detector of an AM receiver	the contract: composition, derived parameters, state; the bullet at line 791; the block wraps its kernel without a contract point of its own; its description and rustdoc state it, no block file
+docs/blocks.md:766	superseded	crates/sdrk-blocks/src/blocks/delay.rs	Output n is input n - samples; the first samples outputs are zero.	the contract: composition, derived parameters, state; the bullet at line 792; no kernel, no contract point beyond its description and rustdoc; no block file
+docs/blocks.md:766	superseded	crates/sdrk-blocks/src/blocks/add.rs	out = a + b	the contract: composition, derived parameters, state; the bullet at line 793; the block wraps its kernel without a contract point of its own; its description and rustdoc state it, no block file
+docs/blocks.md:766	superseded	crates/sdrk-blocks/src/blocks/mul.rs	out = a * b	the contract: composition, derived parameters, state; the bullet at line 793; the block wraps its kernel without a contract point of its own; its description and rustdoc state it, no block file
+docs/blocks.md:766	superseded	crates/sdrk-blocks/src/blocks/make_complex.rs	out = re + j im	the contract: composition, derived parameters, state; the bullet at line 794; the block wraps its kernel without a contract point of its own; its description and rustdoc state it, no block file
+docs/blocks.md:766	superseded	crates/sdrk-blocks/src/blocks/to_complex.rs	out = in + j 0	the contract: composition, derived parameters, state; the bullet at line 794; the block wraps its kernel without a contract point of its own; its description and rustdoc state it, no block file
 docs/blocks.md:766	block	docs/blocks/nco.md	exp(j 2 pi k phase)	the contract: composition, derived parameters, state; the bullet at line 795
-docs/blocks.md:766	block	docs/blocks/noise.md	GaussNoiseState::new(seed, stream, sigma)	the contract: composition, derived parameters, state; the bullet at line 796
+docs/blocks.md:766	superseded	crates/sdrk-blocks/src/blocks/noise.rs	the kernel takes it as `f32`	the contract: composition, derived parameters, state; the bullet at line 796; the block wraps its kernel without a contract point of its own; its description and rustdoc state it, no block file
 docs/blocks.md:766	block	docs/blocks/scramble.md	sdrk_proto::prbs::Prbs::new(key, seed)	the contract: composition, derived parameters, state; the bullet at line 797
 docs/blocks.md:766	block	docs/blocks/correlate.md	CorrelateBlock::with_reference(&reference, fft_size, storage)	the contract: composition, derived parameters, state; the bullet at line 798
 docs/blocks.md:766	block	docs/blocks/stereo_pll.md	equals the loop inside `fm_stereo_demod` bit for bit	the contract: composition, derived parameters, state; the bullet at line 799
 docs/blocks.md:766	superseded	crates/sdrk-blocks/src/blocks/stereo_matrix.rs	L = S + 2 D, R = S - 2 D	the block wraps the kernel without a contract point of its own; its description states it, no block file
 docs/blocks.md:766	block	docs/blocks/noise_blank.md	NoiseBlankState::new(threshold_db, tau_s, hold_s, history, fs)	the contract: composition, derived parameters, state; the bullet at line 801
-docs/blocks.md:766	block	docs/blocks/auto_notch.md	AutoNotchState::new(weights, history, delay, mu as f32)	the contract: composition, derived parameters, state; the bullet at line 802
+docs/blocks.md:766	superseded	crates/sdrk-blocks/src/blocks/auto_notch.rs	Weights and history need taps + (taps + delay) f32	the contract: composition, derived parameters, state; the bullet at line 802; the block wraps its kernel without a contract point of its own; its description and rustdoc state it, no block file
 docs/blocks.md:766	block	docs/blocks/am_mod.md	go to the kernel as `f32` on every call	the contract: composition, derived parameters, state; the bullet at line 803
 docs/blocks.md:766	block	docs/blocks/ssb_mod.md	high_hz + transition_hz / 2 <= fs / 2	the contract: composition, derived parameters, state; the bullet at line 804
 docs/blocks.md:766	block	docs/blocks/frame_encode.md	8 (preamble_bytes + 260)	the contract: composition, derived parameters, state; the bullets at line 805, 816
@@ -259,7 +259,7 @@ docs/blocks.md:766	block	docs/blocks/sensor_encode.md	SensorEncodeConfig	the con
 docs/blocks.md:766	block	docs/blocks/pulse_key.md	A queue of `PULSE_KEY_QUEUE` trains	the contract: composition, derived parameters, state; the bullet at line 871
 docs/blocks.md:766	block	docs/blocks/qam_demod.md	`LockWatch` with the policy of `qam_demod`	the controller of lines 826 to 848: its transitions and actions; the measured figures dropped
 docs/blocks.md:875	block	docs/blocks/resample.md	`tunable = false`, the default)	
-docs/blocks.md:882	block	docs/blocks/spectrum.md	For every frame the block takes `fft_size` consecutive samples starting	
+docs/blocks.md:882	block	docs/blocks/spectrum.md	`FrameMeta.first_sample` is the input index	
 docs/blocks.md:886	crate	crates/sdrk-blocks/README.md	soft bit	a convention of the whole project
 docs/blocks.md:890	crate	crates/sdrk-blocks/README.md	Clock drift	
 docs/blocks.md:906	doc	docs/testing.md	blocks	the tests of the blocks
@@ -4917,7 +4917,7 @@ docs/pipeline.md:258	block	docs/blocks/rds_encode.md	is a clocked encoder (a `Cl
 docs/pipeline.md:258	block	docs/blocks/fm_stereo_rds_mod.md	from the same clock domain	its pipeline kind: ports, rates, timing, parameters; line 278
 docs/pipeline.md:258	block	docs/blocks/morse_encode.md	Timing `Source`: the output rate is the `rate_hz` of the packet input	its pipeline kind: ports, rates, timing, parameters; line 280
 docs/pipeline.md:258	block	docs/blocks/morse_decode.md	Timing `Packets` with the nominal rate	its pipeline kind: ports, rates, timing, parameters; line 280
-docs/pipeline.md:258	block	docs/blocks/channelize.md	`channelize` takes `c32` only	its pipeline kind: ports, rates, timing, parameters; line 282
+docs/pipeline.md:258	block	docs/blocks/channelize.md	The kind takes `c32` only	its pipeline kind: ports, rates, timing, parameters; line 282
 docs/pipeline.md:258	block	docs/blocks/channel_select.md	Kind::input_width	its pipeline kind: ports, rates, timing, parameters; line 282
 docs/pipeline.md:258	block	docs/blocks/correlate.md	L = (2^n - 1) samples_per_chip	its pipeline kind: ports, rates, timing, parameters; line 284
 docs/pipeline.md:258	block	docs/blocks/band_pulse_detect.md	sdrk_proto::pulses	its pipeline kind: ports, rates, timing, parameters; line 286

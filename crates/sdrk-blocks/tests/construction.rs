@@ -90,7 +90,7 @@ where
     }
 }
 
-/// `ConvertOutRealBlock` needs no storage, as `ConvertOutBlock` (D3164).
+/// `ConvertOutRealBlock` needs no storage, as `ConvertOutBlock` (B-convert_out-2).
 #[test]
 fn convert_out_real_needs_no_storage() {
     for format in [formats::RS16, formats::RF32] {

@@ -1,6 +1,6 @@
 //! The building block `snr_estimate`: bias and spread against the truth per
 //! constellation and Es/N0, over white Gaussian noise and through `Multipath::mild` after an
-//! equalizer (seed 900, test 1); the estimate independent of the cut of the input with 20 cut
+//! equalizer (seed 900); the estimate independent of the cut of the input with 20 cut
 //! plans (seed 902); extreme inputs; the amplitude does not matter.
 #![allow(
     clippy::unwrap_used,
@@ -30,18 +30,18 @@ use sdrk_kernels::C32;
 use sdrk_testkit::Pcg32;
 use sdrk_testkit::impair::{Impairment, Multipath};
 
-/// The seed of test 1 (bias and spread).
+/// The seed of the bias and spread tests.
 const SEED: u64 = 900;
 /// The seed of the cut plans and their signals.
 const SEED_CHUNKS: u64 = 902;
 /// The default window.
 const WINDOW: usize = 4096;
-/// The estimates per point of test 1 over white Gaussian noise (after the first window, which
+/// The estimates per point over white Gaussian noise (after the first window, which
 /// only measures the amplitude).
 const AWGN_ESTIMATES: usize = 24;
-/// The estimates per point of test 1 through `mild`.
+/// The estimates per point through `mild`.
 const MILD_ESTIMATES: usize = 24;
-/// Es/N0 of test 1 in dB.
+/// Es/N0 of the bias and spread tests in dB.
 const ES_N0: [f64; 9] = [5.0, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0, 45.0];
 
 fn constellation(q: Qam) -> SymbolMapConstellation {
@@ -107,7 +107,7 @@ fn mean_sd(v: &[f64]) -> (f64, f64) {
     (m, var.sqrt())
 }
 
-/// The bound of test 1 on the spread (standard deviation) of the estimates of one window of
+/// The bound on the spread (standard deviation) of the estimates of one window of
 /// 4096 symbols, in dB: 0.5 dB where the constellation works and its decisions are reliable,
 /// 1 dB where the reading of the decisions is flat and its inverse spreads (256-QAM at 15 to 20
 /// dB, 1024-QAM at 15 to 25 dB).
@@ -119,7 +119,7 @@ fn spread_bound(q: Qam, es_n0: f64) -> f64 {
     }
 }
 
-/// The bound of test 1 on the bias (the mean of the estimates less the truth) in dB: 0.25 dB,
+/// The bound on the bias (the mean of the estimates less the truth) in dB: 0.25 dB,
 /// and 0.6 dB where the spread may reach 1 dB (three standard errors of the mean of 24
 /// estimates).
 fn bias_bound(q: Qam, es_n0: f64) -> f64 {
@@ -131,7 +131,7 @@ fn bias_bound(q: Qam, es_n0: f64) -> f64 {
 }
 
 #[test]
-fn test1_bias_and_spread_over_white_gaussian_noise() {
+fn bias_and_spread_over_white_gaussian_noise() {
     let mut rows = Vec::new();
     for (k, q) in Qam::ALL.into_iter().enumerate() {
         for (j, &es_n0) in ES_N0.iter().enumerate() {
@@ -290,7 +290,7 @@ fn genie_db(e: &[Complex64], s: &[Complex64]) -> f64 {
 }
 
 #[test]
-fn test1_bias_and_spread_through_mild_after_the_equalizer() {
+fn bias_and_spread_through_mild_after_the_equalizer() {
     let mut rows = Vec::new();
     let mut failed = Vec::new();
     for (k, q) in Qam::ALL.into_iter().enumerate() {

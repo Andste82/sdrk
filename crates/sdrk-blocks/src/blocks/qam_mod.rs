@@ -385,8 +385,7 @@ impl<S: Storage> Block for QamModBlock<S> {
     }
 
     fn timing(&self) -> BlockTiming {
-        // The figures of the block before its building blocks, as it reported them (the delay of the chain is the
-        // same value, `span / 2` symbols of the interpolation).
+        // Reported unreduced: `span / 2` symbols of the interpolation, the delay of the chain.
         BlockTiming {
             ratio: self.ratio,
             kind: RatioKind::Constant,

@@ -136,9 +136,9 @@ enum Mode {
     Idle,
 }
 
-/// The frequency acquisition of square QAM (4-QAM to 1024-QAM, one window length for every order, B-qam_acquire-4) by the fourth power: `C32` symbols
-/// in, `C32` symbols out, one sample per symbol (the acquisition of `qam_demod`,
-/// B-qam_demod-3 to B-qam_demod-5, B-qam_demod-7).
+/// The frequency acquisition of square QAM (4-QAM to 1024-QAM, one window length for every order,
+/// B-qam_acquire-4) by the fourth power: `C32` symbols in, `C32` symbols out, one sample per symbol
+/// (the acquisition of `qam_demod`, B-qam_demod-3 to B-qam_demod-5, B-qam_demod-7).
 ///
 /// Per symbol `x` the smoothed power `p = flush(p + (|x|^2 - p) / 64)` (finite values only, from
 /// 0 at the start; only while a window runs). From symbol [`QAM_ACQUISITION_SKIP`] of a search or

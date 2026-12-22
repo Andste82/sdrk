@@ -29,7 +29,7 @@ use sdrk_core::kernels::constellation::Qam;
 use sdrk_kernels::{C32, Delay, Ratio, RatioKind};
 use sdrk_testkit::Pcg32;
 
-/// The seed of test 1 and of test 11.
+/// The seed of the signals and of the first cut plans.
 const SEED: u64 = 840;
 const SEED_CHUNKS: u64 = 851;
 

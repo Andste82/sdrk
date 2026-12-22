@@ -551,13 +551,13 @@ pub(crate) fn fsk4_bits(s: f32, v: f32) -> (f32, f32) {
     (s * -v, s * (libm::fabsf(v) - TWO_THIRDS))
 }
 
-/// The three max-log soft bits `b0, b1, b2` of the 8PSK symbol `(re, im)` with the factor `s`
-///: for bit `i`, `s ((m0 - m1) * 0.25)` with `m0` (`m1`) the smallest squared
-/// distance `dr dr + di di` (`dr = re - p.re`, `di = im - p.im`) to the points whose Gray bit
-/// `i` is 0 (1). Each minimum starts at the first point of its set in index order and takes a
-/// later point only when it is strictly nearer (`d < m`), so a tie keeps the lower index and a
-/// NaN distance propagates; an infinite input gives `inf - inf`, a NaN soft bit (B-symbol_demap-3). Shared
-/// by `symbol_demap` (`8psk`) and `psk_demod`.
+/// The three max-log soft bits `b0, b1, b2` of the 8PSK symbol `(re, im)` with the factor `s` : for
+/// bit `i`, `s ((m0 - m1) * 0.25)` with `m0` (`m1`) the smallest squared distance `dr dr + di di`
+/// (`dr = re - p.re`, `di = im - p.im`) to the points whose Gray bit `i` is 0 (1). Each minimum
+/// starts at the first point of its set in index order and takes a later point only when it is
+/// strictly nearer (`d < m`), so a tie keeps the lower index and a NaN distance propagates; an
+/// infinite input gives `inf - inf`, a NaN soft bit (B-symbol_demap-3). Shared by `symbol_demap`
+/// (`8psk`) and `psk_demod`.
 #[inline]
 pub(crate) fn psk8_bits(s: f32, re: f32, im: f32) -> [f32; 3] {
     let mut dist = [0.0f32; 8];

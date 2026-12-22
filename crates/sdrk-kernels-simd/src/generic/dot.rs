@@ -6,7 +6,7 @@
 //!   AVX-512, NEON) use it (K-dot-5). `C32` multiplies a vector of interleaved samples by
 //!   the taps duplicated for the real and the imaginary lane (`zip_low`/`zip_high` of the taps
 //!   with themselves). The remainder after the whole vectors is summed in scalar code. The
-//!   result is within the contract of `docs/kernels.md` (120 dB) but not bit-identical with the
+//!   result is within the tolerance of the contract but not bit-identical with the
 //!   scalar: the sums are formed in another order (and fused on the levels with FMA), which
 //!   makes them more accurate, not less (the error grows with the length of each chain).
 //! - `Q15` and `CQ15`: exact integer sums, bit-identical with the scalar. The level-specific

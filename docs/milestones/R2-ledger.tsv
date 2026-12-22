@@ -107,12 +107,12 @@ docs/backends.md:152	crate	crates/sdrk-kernels-simd/README.md	the vector helpers
 docs/backends.md:152	kernel	docs/kernels/convert.md	limited to the AVX-512 masked loads and stores and the NEON `st1` of four registers	its level paths and their unsafe; line 156
 docs/backends.md:152	kernel	docs/kernels/convert_out.md	The `unsafe` is limited to the AVX-512 masked load and store	its level paths and their unsafe; line 156
 docs/backends.md:152	kernel	docs/kernels/rotate.md	x86::mix::InLane	its level paths; lines 157, 161
-docs/backends.md:152	kernel	docs/kernels/quad_demod.md	discriminate_avx2	its level paths; line 158
+docs/backends.md:152	kernel	docs/kernels/quad_demod.md	AVX2 deinterleaves the products in-lane with `vshufps`	its level paths; line 158
 docs/backends.md:152	kernel	docs/kernels/agc.md	through an empty `asm!` block on AArch64	its level paths, the black_box and asm! limits of the recursion; line 159
 docs/backends.md:152	kernel	docs/kernels/biquad.md	the indices and the count through `black_box`	its level paths, opaque and the asm! block per step; line 160
 docs/backends.md:152	kernel	docs/kernels/mag_sq.md	K-mag_sq-5	its level paths; line 161; shared with mag: once, in mag_sq.md
-docs/backends.md:152	kernel	docs/kernels/fm_mod.md	`modulate.rs` (`fm_mod`, the NCO lookups	its level paths; line 161
-docs/backends.md:152	kernel	docs/kernels/am_mod.md	`CQ15` paths for SSE2, SSE4.2, AVX2 (also at AVX-512)	its level paths; line 162
+docs/backends.md:152	kernel	docs/kernels/fm_mod.md	Level paths on every level	its level paths; line 161
+docs/backends.md:152	kernel	docs/kernels/am_mod.md	paths at SSE2, SSE4.2, AVX2 (also run at AVX-512), NEON and SIMD128	its level paths; line 162
 docs/backends.md:152	kernel	docs/kernels/dot.md	`dot_real` runs the AVX2 path there	its level paths; line 163
 docs/backends.md:152	kernel	docs/kernels/scale.md	K-scale-1	its level paths; line 163
 docs/backends.md:152	kernel	docs/kernels/channelize.md	AVX2 and AVX-512 one path with four taps in both halves of a 256-bit vector	its level paths; line 164
@@ -2356,7 +2356,7 @@ docs/decisions-log.md:1456	kernel	docs/kernels/oscillate.md	K-oscillate-4
 docs/decisions-log.md:1457	kernel	docs/kernels/gauss_noise.md	Forms tried	D3958: rejected by the maintainer, the record of the attempt
 docs/decisions-log.md:1457	kernel	docs/kernels/oscillate.md	K-oscillate-6	D3958: oscillate CQ15 rejected by the maintainer
 docs/decisions-log.md:1457	kernel	docs/kernels/rotate.md	K-rotate-5	D3958: rotate CQ15 rejected by the maintainer
-docs/decisions-log.md:1457	kernel	docs/kernels/stereo_encode.md	Forms tried	D3958: stereo_encode and stereo_encode_rds rejected by the maintainer
+docs/decisions-log.md:1457	kernel	docs/kernels/stereo_encode.md	Forms tried	D3958: stereo_encode and stereo_encode_rds rejected by the maintainer; the decided case of vectorize.json at neon is K-stereo_encode-7
 docs/decisions-log.md:1457	kernel	docs/kernels/dot.md	K-dot-3	D3958: dot CQ15 as two plain sums rejected
 docs/decisions-log.md:1457	kernel	docs/kernels/mul.md	K-mul-2	D3958: mul C32 in planar groups of 16 rejected
 docs/decisions-log.md:1457	kernel	docs/kernels/quad_demod.md	K-quad_demod-4	D3958: the contracts of quad_demod C32 and CQ15 stay (libm::atan2f / atan2), decided
@@ -2771,8 +2771,8 @@ docs/kernels.md:28	kernel	docs/kernels/costas.md	`Costas::costas(state, input, o
 docs/kernels.md:28	kernel	docs/kernels/equalize.md	in f32 without FMA, with the joint vector `h` of the history	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 76
 docs/kernels.md:28	kernel	docs/kernels/channelize.md	Tolerance against the f64 model of the filter bank	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 77
 docs/kernels.md:28	kernel	docs/kernels/stereo_matrix.md	d2 = d + d	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 78, 79
-docs/kernels.md:28	kernel	docs/kernels/stereo_encode.md	mpx = (main m + (main d) sin 2 phi) + pilot sin phi	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 80, 81
-docs/kernels.md:28	kernel	docs/kernels/rds_shape.md	the shaped biphase RDS baseband from a 1025-entry pulse table	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 82
+docs/kernels.md:28	kernel	docs/kernels/stereo_encode.md	mpx = (main m + (main d) s2) + pilot s1	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 80, 81
+docs/kernels.md:28	kernel	docs/kernels/rds_shape.md	`rds_pulse_table` fills 1025 `f32` values	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; line 82
 docs/kernels.md:28	kernel	docs/kernels/add.md	`a + b` per component in `f32`	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 83, 84, 85, 86
 docs/kernels.md:28	kernel	docs/kernels/mul.md	re = ar br - ai bi	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 87, 88, 89, 90
 docs/kernels.md:28	kernel	docs/kernels/oscillate.md	exp(j 2 pi (k phase_n) / 2^32)	its rows of the contract table: the scalar model, rounding, state; the floors are the data of limits.json; lines 91, 92

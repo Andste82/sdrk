@@ -4,8 +4,8 @@
 //! product and a division, each rounded), and its value sums the pulse table at the offsets of
 //! the four bits of a window that moves only when `floor(x) + 2` reaches the next bit (about
 //! every 162 samples at 192 kHz). So a vector of samples computes its positions in `f64` lanes
-//! and its values in `f32` lanes, with the scalar's operations in the scalar's order (O9,
-//! IDOC-3):
+//! and its values in `f32` lanes, with the scalar's operations in the scalar's order
+//! (K-rds_shape-6):
 //!
 //! - `n` as `f64`: the scalar converts through `i64`, which is the correctly rounded value of
 //!   `n`; the lanes form `(hi 2^32 - 2^52) + (2^52 + lo)` from the two 32-bit halves of `n`
@@ -193,7 +193,7 @@ const RECIPROCAL_MAX_RATE: f64 = f64::from_bits(0x5F30_0000_0000_0000);
 /// Markstein's theorem (radix 2, `r` the correctly rounded reciprocal, `q1` faithful, no
 /// underflow), `q1 + (y - fs q1) r` rounded once is the correctly rounded quotient `y / fs`.
 /// A vector division of two `f64` takes 64 cycles on `cortex-a72` and two scalar divisions
-/// 32 (`llvm-mca` 23.1.1 with D942), where the five fused operations take 10 issue slots;
+/// 32 (`llvm-mca` 23.1.1), where the five fused operations take 10 issue slots;
 /// on `cortex-a76` the vector division takes 7 cycles. Elsewhere, and for other rates, the
 /// vector division (lane by lane at NEON, above `2^500`).
 #[inline(always)]

@@ -1,4 +1,4 @@
-//! Tests of the M25 kernel `preemph_limit` of `sdrk-core`: the construction rules (every row of
+//! Tests of the kernel `preemph_limit` of `sdrk-core`: the construction rules (every row of
 //! the validation list), timing, the limiter properties (no output above the limit for input up
 //! to 20 times full scale, hold and release at exact sample positions, `set_limit` from the next
 //! sample), a tone below the limit, the corners of both types (silence, full scale, NaN and
@@ -492,7 +492,7 @@ fn the_state_is_small() {
     assert!(core::mem::size_of::<PreemphLimitState<Q15>>() <= 256);
 }
 
-/// A finite `f32` input beyond `+-1024` is clamped (M25 section 2, step 1): the output equals the
+/// A finite `f32` input beyond `+-1024` is clamped (K-preemph_limit-5): the output equals the
 /// output for the clamped input, bit for bit, and the state stays finite, so a corrupted sample
 /// cannot leave the limiter on NaN until `reset`.
 #[test]

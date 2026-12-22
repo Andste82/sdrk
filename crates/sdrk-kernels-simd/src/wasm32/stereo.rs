@@ -1,4 +1,4 @@
-//! SIMD128 (D3477): the form of the x86 paths in 128-bit vectors. Four pairs (eight samples)
+//! SIMD128 (K-stereo_matrix-8): the form of the x86 paths in 128-bit vectors. Four pairs (eight samples)
 //! per iteration in the loop of `groups2`, whose offsets fold into the loads and stores
 //! (`crate::util::groups3`), then the pairs that remain one by one.
 

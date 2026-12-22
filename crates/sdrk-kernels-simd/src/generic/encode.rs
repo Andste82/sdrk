@@ -2,7 +2,7 @@
 //!
 //! Neither kernel has feedback: the pilot phase of sample `k` of a call is `phase + k inc`
 //! (wrapping `u32`), so a vector of samples takes its phases from one vector add, and every
-//! sample is the scalar's arithmetic at its own phase (O9, IDOC-3).
+//! sample is the scalar's arithmetic at its own phase (K-stereo_encode-5).
 //!
 //! Per lane the sines are those of the scalar's `nco_sin_f32` at the phases `p`, `2 p` (and
 //! `3 p` with RDS): `s + d (c - s h)` with `c = COS_F32[p >> 20]`,
@@ -17,8 +17,8 @@
 //! `NCO_PAIRS_F32` where the vectors have four or eight lanes and the backend has its tables
 //! (`sse2`, `sse4.2`, `avx2` and `neon` in the facade), at the index `q >> 20` of the phase `q`
 //! of the lane as a scalar (the phases `q` and `2 q` as two sequences of their own, `3 q` from
-//! `q`), else one read per lane and table value, as the scalar (O9, D3644; `avx2` since O10,
-//! D3662).
+//! `q`), else one read per lane and table value, as the scalar (K-stereo_encode-5,
+//! K-stereo_encode-6).
 //! The samples of a call that do not fill a vector run the scalar.
 
 use fearless_simd::{Simd as SimdToken, prelude::*};
@@ -49,8 +49,8 @@ type Phases = [u32; 16];
 /// (eight lanes) the reads of single values built the vectors with sixteen `vinsertps` and
 /// eight `vpextrd` per sine, which loaded the shuffle port of `alderlake` (43 of its 45
 /// cycles per eight samples of `stereo_encode`); with the pairs the loop takes 22.0 / 27.6
-/// instead of 45.4 / 44.6 cycles per eight samples on `znver3` / `alderlake` (`llvm-mca`, O10,
-/// D3662). At sixteen lanes (`avx512`) the reads of single values stay.
+/// instead of 45.4 / 44.6 cycles per eight samples on `znver3` / `alderlake` (`llvm-mca`,
+/// K-stereo_encode-6). At sixteen lanes (`avx512`) the reads of single values stay.
 #[inline(always)]
 fn table_points<S: SimdToken>(simd: S, p: S::u32s, q: &Phases, k: u32) -> (S::f32s, S::f32s) {
     #[cfg(feature = "nco-tables")]

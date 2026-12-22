@@ -39,7 +39,7 @@ const LO_PER_HI: f32 = (PI4_LO as f64 / PI4_HI as f64) as f32;
 /// The most lanes of an `f32` vector (AVX-512).
 const MAX_LANES: usize = 16;
 
-/// Whether the level has fused multiply-add for `C32` (decision D5: AVX2, AVX-512 and NEON;
+/// Whether the level has fused multiply-add for `C32` (K-quad_demod-3: AVX2, AVX-512 and NEON;
 /// never on the levels without it, and never in the scalar).
 #[inline(always)]
 fn has_fma<S: SimdToken>(simd: S) -> bool {

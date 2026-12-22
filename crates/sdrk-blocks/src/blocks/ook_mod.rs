@@ -18,7 +18,7 @@ use crate::storage::{Plan, Storage};
 /// `max(1, OOK_MOD_CHUNK / samples_per_symbol)` symbols).
 pub const OOK_MOD_CHUNK: usize = 256;
 
-/// Largest `samples_per_symbol` (D638).
+/// Largest `samples_per_symbol` (B-ook_mod-1).
 const MAX_SPS: usize = 4096;
 
 /// Description of the `ook_mod` block.

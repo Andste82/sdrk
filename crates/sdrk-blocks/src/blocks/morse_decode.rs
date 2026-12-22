@@ -16,29 +16,29 @@ use crate::error::{Error, Result};
 use crate::ports::Packets;
 use crate::storage::{Plan, Storage};
 
-/// Fewest samples per unit at `wpm_max` (`OutOfRange` of `wpm_max` below; D900).
+/// Fewest samples per unit at `wpm_max` (`OutOfRange` of `wpm_max` below; B-morse_decode-1).
 const MIN_SAMPLES_PER_UNIT: f64 = 8.0;
 
-/// Where the threshold lies between the noise and the signal level (D904).
+/// Where the threshold lies between the noise and the signal level (B-morse_decode-3).
 const THRESHOLD_POSITION: f32 = 0.5;
 
-/// Half width of the hysteresis around the threshold, as a part of the span (D904).
+/// Half width of the hysteresis around the threshold, as a part of the span (B-morse_decode-3).
 const HYSTERESIS: f32 = 0.05;
 
-/// Time constant of the smoothing in units of the hint speed (D904).
+/// Time constant of the smoothing in units of the hint speed (B-morse_decode-3).
 const SMOOTH_UNITS: f64 = 0.125;
 
-/// Time constant of the slow level trackers in units of the hint speed (D904).
+/// Time constant of the slow level trackers in units of the hint speed (B-morse_decode-3).
 const TRACK_UNITS: f64 = 20.0;
 
 /// The key is down only above the noise mean plus this many standard deviations of the
-/// smoothed noise (D904).
+/// smoothed noise (B-morse_decode-3).
 const NOISE_SIGMAS: f32 = 4.0;
 
-/// Time constant of the noise statistics in units of the hint speed (D904).
+/// Time constant of the noise statistics in units of the hint speed (B-morse_decode-3).
 const NOISE_UNITS: f64 = 8.0;
 
-/// A run shorter than this part of a unit at `wpm_max` is merged (D905).
+/// A run shorter than this part of a unit at `wpm_max` is merged (B-morse_decode-4).
 const GLITCH_FRACTION: f64 = 1.0 / 3.0;
 
 /// Description of the `morse_decode` block.
@@ -226,7 +226,7 @@ impl MorseDecodeConfig {
 
 /// Morse decoder: the key envelope in (`f32`), [`Packets`] of text out, one per word. The
 /// word in progress is in the storage (`MAX_PACKET_BYTES`, 256 bytes), so the block stays
-/// within the 512 bytes of a primitive block (D1573).
+/// within the 512 bytes of a primitive block (B-morse_decode-5).
 ///
 /// ```
 /// use sdrk_kernels::Rate;

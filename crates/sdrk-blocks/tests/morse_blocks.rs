@@ -1,4 +1,4 @@
-//! The blocks of M47: `MorseEncodeBlock` (the key envelope equals the units of the encoder
+//! The Morse blocks: `MorseEncodeBlock` (the key envelope equals the units of the encoder
 //! of `sdrk-proto` at any rate, the raised-cosine edges, Farnsworth, the tail of every packet,
 //! the idle output, 20 cut plans) and `MorseDecodeBlock` (a round trip at 5 to 40 words per
 //! minute, the threshold, glitches, the packet fields, the output room, the extremes, the
@@ -715,7 +715,7 @@ fn add_noise(env: &mut [f32], sigma: f64, seed: u64) {
 
 #[test]
 fn a_speed_drift_of_twenty_percent_in_noise_is_followed() {
-    // M47 test 4: the unit swings by -20 % to +20 % once over the text; noise of 0.1 of the
+    // Test 4: the unit swings by -20 % to +20 % once over the text; noise of 0.1 of the
     // key down level (20 dB below it).
     let text: &[u8] = b"VVV THE QUICK BROWN FOX JUMPS OVER THE LAZY DOG 1234567890 K";
     let units = text_units(text);
@@ -735,7 +735,7 @@ fn a_speed_drift_of_twenty_percent_in_noise_is_followed() {
 
 #[test]
 fn a_step_of_thirty_percent_at_an_idle_gap_is_learned() {
-    // M47 test 4: a second sender 30 % slower after more than 20 word gaps of silence.
+    // Test 4: a second sender 30 % slower after more than 20 word gaps of silence.
     let first = text_units(b"VVV CQ DE W1AW K");
     let second = text_units(b"VVV QRZ DE DL1ABC K");
     let mut units = first.clone();
@@ -755,7 +755,7 @@ fn a_step_of_thirty_percent_at_an_idle_gap_is_learned() {
 
 #[test]
 fn sloppy_keying_in_noise_is_decoded() {
-    // M47 test 6, the hand sender: every key-down unit +-15 %, every key-up unit +-25 %
+    // Test 6, the hand sender: every key-down unit +-15 %, every key-up unit +-25 %
     // (seed 655), noise of 0.1 of the key down level; the character error rate is at most 2 %.
     let text: &[u8] = b"VVV CQ CQ DE DL1ABC PSE K THE QUICK BROWN FOX 73 DE DL1ABC K";
     let units = text_units(text);

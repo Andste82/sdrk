@@ -1,6 +1,6 @@
 //! `BandPulseDetectBlock` against the golden cases of
-//! `tests/golden/sdrk_golden/cases/band_pulse_detect.py` (M45.1): OOK trains with the exact widths
-//! and frequencies of an independent Python generator (D973).
+//! `tests/golden/sdrk_golden/cases/band_pulse_detect.py`: OOK trains with the exact widths
+//! and frequencies of an independent Python generator.
 //!
 //! - `band_pulse_detect/ook_lane` (seed 629): one lane at 250 kHz (a lane view of width 1), 6 PWM,
 //!   PPM and Manchester trains at offsets within +-40 kHz, 30 to 36 dB above the noise.

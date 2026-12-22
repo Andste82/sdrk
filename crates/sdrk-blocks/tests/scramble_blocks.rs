@@ -1,13 +1,13 @@
-//! The block of M49: `ScrambleBlock` (`C32`, `CQ15`) of the kind `scramble` (M49 §6, test 6):
+//! The block `ScrambleBlock` (`C32`, `CQ15`) of the kind `scramble` (test 6):
 //! equality with the kernel `scramble` (through `Sdrk`) on the PRBS indices built bit by bit
 //! with `Prbs::next_bit` (MSB first), on whole buffers and in 20 chunk plans (seed 696), for
 //! every key and every `bits`; the round trip scrambler then descrambler (exact at `bits` 1 and
-//! 2, within the bounds of §3 at `bits` 3 to 8); `reset`, the call limit `SCRAMBLE_CHUNK`, the
-//! description rules of M09, validation at the parameter, exact storage (none), timing, size,
+//! 2, within the round-trip bounds of the kernel at `bits` 3 to 8); `reset`, the call limit `SCRAMBLE_CHUNK`, the
+//! description rules, validation at the parameter, exact storage (none), timing, size,
 //! `Send` and `Sync`. (The word-parallel PRBS step against `next_bit` over the full period is
 //! `sdrk-proto/tests/prbs_m49.rs`.)
 //!
-//! M49.1 test 4 (seed 870): the word-parallel index production of the block equals the
+//! The index production test (seed 870): the word-parallel index production of the block equals the
 //! per-bit specification (`next_bit`, MSB first) over the full period of every polynomial at
 //! every `bits` 1 to 8, on the whole buffer and in 20 chunk plans; the indices are read back
 //! from the block output for the probe input `1 + 0j`, whose output is the phasor of the index.
@@ -34,10 +34,10 @@ use sdrk_kernels::{C32, CQ15, Delay, Q15, Ratio, RatioKind, Sdrk};
 use sdrk_proto::prbs::{Poly, Prbs};
 use sdrk_testkit::Pcg32;
 
-/// Seed of the signals and of the chunk plans (M49 range 690 to 699; test 6 takes 696, 697).
+/// Seed of the signals and of the chunk plans (test 6 takes 696, 697).
 const SEED: u64 = 696;
-/// Seed of the M49.1 index production test (M49.1 range 870 to 879; test 4 takes 870).
-const SEED_M49_1: u64 = 870;
+/// Seed of the index production test (B-scramble-4).
+const SEED_INDICES: u64 = 870;
 /// Samples per test (more than one period of `prbs9` at `bits` 8, several calls of 256).
 const N: usize = 3000;
 
@@ -61,7 +61,7 @@ fn cfg(bits: u32, inverse: bool, key: Poly, seed: u32) -> ScrambleConfig {
 }
 
 /// The phase indices of `n` samples: `bits` bits of `Prbs::next_bit` per sample, the first one
-/// as the most significant bit (the specification of §6).
+/// as the most significant bit (the contract of the block).
 fn indices(key: Poly, seed: u32, bits: u32, n: usize) -> Vec<u8> {
     let mut p = Prbs::new(key, seed).unwrap();
     (0..n)
@@ -187,9 +187,9 @@ fn indices_of_the_block(c: &ScrambleConfig, out: &[C32]) -> Vec<u8> {
 
 #[test]
 fn the_index_production_equals_next_bit_over_the_full_period() {
-    // M49.1 test 4: every key, every bits, more than one full period of the key (the indices
+    // The index production (B-scramble-4): every key, every bits, more than one full period of the key (the indices
     // repeat after `period` samples at the latest), a random seed and both directions.
-    let mut rng = Pcg32::new(SEED_M49_1, 7);
+    let mut rng = Pcg32::new(SEED_INDICES, 7);
     let r = rate(48_000);
     for key in KEYS {
         let period = key.period() as usize;
@@ -202,7 +202,7 @@ fn the_index_production_equals_next_bit_over_the_full_period() {
             let make = || ScrambleBlock::<C32, VecStorage>::new(&c, r, &mut VecStorage).unwrap();
             let got = indices_of_the_block(&c, &run_block(&mut make(), &probe, None));
             assert_eq!(got, want, "{c:?} whole");
-            for plan in twenty_plans(SEED_M49_1) {
+            for plan in twenty_plans(SEED_INDICES) {
                 let got = indices_of_the_block(&c, &run_block(&mut make(), &probe, Some(plan)));
                 assert_eq!(got, want, "{c:?} {plan:?}");
             }
@@ -224,7 +224,7 @@ fn the_default_key_and_the_largest_seed() {
 
 #[test]
 fn the_indices_are_msb_first_and_run_on_across_calls() {
-    // prbs9 from 0x1ff starts 0 0 0 0 0 1 1 1 1 0 1 1 (M38): at bits 3 the first four
+    // prbs9 from 0x1ff starts 0 0 0 0 0 1 1 1 1 0 1 1: at bits 3 the first four
     // indices are 000, 001, 111, 011 = 0, 1, 7, 3; at bits 2 the phasors 1, 1, j, -j, ...
     let c = cfg(2, false, Poly::Prbs9, 0x1ff);
     let mut b = ScrambleBlock::<C32, VecStorage>::new(&c, rate(8_000), &mut VecStorage).unwrap();
@@ -423,7 +423,7 @@ fn invalid_parameters_are_errors_at_their_parameter() {
     out_of_range(c.set("bits", ParamValue::I64(9)).unwrap_err(), "bits");
     out_of_range(c.set("seed", ParamValue::I64(0)).unwrap_err(), "seed");
     out_of_range(c.set("key", ParamValue::Choice(6)).unwrap_err(), "key");
-    // The old name `key_seed` (renamed to `seed` in M50, D2618) has no alias.
+    // The old name `key_seed` (B-scramble-6) has no alias.
     assert_eq!(
         c.set("key_seed", ParamValue::I64(1)),
         Err(Error::UnknownParameter)

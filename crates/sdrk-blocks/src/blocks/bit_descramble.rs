@@ -1,5 +1,5 @@
 //! `bit_descramble`: the self-synchronizing (multiplicative) descrambler of a soft-bit stream, the
-//! receive side of `bit_scramble` (M44.2, the maintainer's decision on I44.2-6).
+//! receive side of `bit_scramble` (B-bit_descramble-1).
 
 use sdrk_kernels::{Progress, Rate};
 

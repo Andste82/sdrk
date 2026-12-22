@@ -1,7 +1,7 @@
 //! `adsb_decode`: Mode S / ADS-B downlink frames from complex samples at 2 MHz (pulse-position
 //! modulation, CRC-24, an ICAO address cache for the address/parity formats), built from the
 //! kernel `mag`. The preamble test, the phase correction and the address cache follow the 2 MHz
-//! demodulator of dump1090 (`demod_2000.c`, `mode_s.c`, `icao_filter.c`; D721 to D723).
+//! demodulator of dump1090 (`demod_2000.c`, `mode_s.c`, `icao_filter.c`; B-adsb_decode-3 to B-adsb_decode-5).
 
 use sdrk_core::C32;
 use sdrk_core::kernels::spectrum::Mag;
@@ -22,18 +22,18 @@ use crate::storage::{Plan, Storage};
 /// The flag of an address/parity frame (DF 0, 4, 5, 16, 20, 21, 24, and DF 11 with a nonzero
 /// CRC syndrome): bit 16, the first protocol bit of [`PacketFlags`]. Its parity cannot be
 /// checked on its own; the frame is output only when its syndrome, the address it was sent
-/// with, is in the ICAO address cache of the block (D722).
+/// with, is in the ICAO address cache of the block (B-adsb_decode-4).
 pub const ADSB_ADDRESS_PARITY: PacketFlags = PacketFlags(1 << 16);
 
-/// Slots of each of the two tables of the ICAO address cache (a power of two; D722).
+/// Slots of each of the two tables of the ICAO address cache (a power of two; B-adsb_decode-4).
 pub const ADSB_ICAO_SLOTS: usize = 2048;
 
 /// Addresses each table of the ICAO address cache holds at most (half its slots, so a lookup
-/// probes few slots; D722).
+/// probes few slots; B-adsb_decode-4).
 pub const ADSB_ICAO_CAPACITY: usize = ADSB_ICAO_SLOTS / 2;
 
 /// Input samples between two flips of the ICAO address cache: 60 s at 2 MHz (dump1090
-/// `MODES_ICAO_FILTER_TTL` 60000 ms), so an address lives 60 to 120 s of input (D722).
+/// `MODES_ICAO_FILTER_TTL` 60000 ms), so an address lives 60 to 120 s of input (B-adsb_decode-4).
 pub const ADSB_ICAO_TTL: u64 = 60 * RATE_HZ;
 
 /// Input samples per `mag` call at most (the size of the work part of the magnitude buffer).
@@ -45,7 +45,7 @@ const RATE_HZ: u64 = 2_000_000;
 /// Samples of the noise window whose median is the noise level.
 const MED_LEN: usize = 256;
 
-/// The rank of the median in the window: the 128th smallest value (the lower median, D710).
+/// The rank of the median in the window: the 128th smallest value (the lower median, B-adsb_decode-1).
 const MED_RANK: usize = MED_LEN / 2;
 
 /// Samples of the preamble.
@@ -243,7 +243,7 @@ fn bin_floor(b: usize) -> f32 {
 
 /// The mean of the four pulses when the preamble `w` passes the test of dump1090
 /// (`demod_2000.c`, `demodulate2000`): the ordering of the first ten samples, and the samples
-/// 4, 5 and 11 to 14 below a sixth of the sum of the pulses (D721). A NaN sample fails a
+/// 4, 5 and 11 to 14 below a sixth of the sum of the pulses (B-adsb_decode-3). A NaN sample fails a
 /// comparison and so the test.
 #[inline]
 fn preamble(w: &[f32; PREAMBLE]) -> Option<f32> {
@@ -370,7 +370,7 @@ fn icao_hash(addr: u32) -> usize {
 /// probing in caller storage; addresses go into the active one; at every flip, each
 /// [`ADSB_ICAO_TTL`] input samples since construction or reset, the other table is cleared and
 /// becomes the active one. A lookup searches both. The flips are applied lazily at the input
-/// index of the frame that uses the cache, so the cache does not depend on the chunking (D722).
+/// index of the frame that uses the cache, so the cache does not depend on the chunking (B-adsb_decode-4).
 struct IcaoCache<B> {
     /// Both tables, `ADSB_ICAO_SLOTS` slots each; a used slot holds `ICAO_USED | address`.
     slots: B,
@@ -465,7 +465,7 @@ impl<B: AsRef<[u32]> + AsMut<[u32]>> IcaoCache<B> {
     }
 }
 
-/// The second decoding of a candidate (D723): `x` holds the sample before the preamble and
+/// The second decoding of a candidate (B-adsb_decode-5): `x` holds the sample before the preamble and
 /// the 240 samples of the candidate; a copy gets the phase correction and is decoded.
 #[cold]
 #[inline(never)]
@@ -482,7 +482,7 @@ fn retry<B: AsRef<[u32]> + AsMut<[u32]>>(
 }
 
 /// The bit decisions, DF and CRC of the frame whose bit pairs are `s` (dump1090
-/// `decodeModesMessage` without error correction, D722); an accepted frame of the candidate at
+/// `decodeModesMessage` without error correction, B-adsb_decode-4); an accepted frame of the candidate at
 /// input index `pos` goes to `slot` and its length in samples is returned.
 #[cold]
 #[inline(never)]
@@ -530,7 +530,7 @@ fn decode<B: AsRef<[u32]> + AsMut<[u32]>>(
 ///
 /// Per piece of at most [`ADSB_CHUNK`] input samples the block calls `mag` once into its
 /// magnitude buffer; the search runs per sample in Rust: the preamble test, the update of the
-/// noise histogram (one bin in, one out, the median bin moved, D710; the exact median is read
+/// noise histogram (one bin in, one out, the median bin moved, B-adsb_decode-1; the exact median is read
 /// from the median bin only for a preamble that passes the other tests) and, for an accepted
 /// preamble, the bit decisions, the CRC-24 and the lookup in the ICAO address cache (a
 /// second decoding after the phase correction for a failed candidate that looks out of
@@ -664,7 +664,7 @@ impl<S: Storage> AdsbDecodeBlock<S> {
     /// The exact lower median of the window before buffer index `j`: the values of the median
     /// bin are gathered (the histogram gives their rank offset) and the one of the remaining
     /// rank is selected. Called only for a preamble that passes the shape test and the coarse
-    /// level test (D710).
+    /// level test (B-adsb_decode-1).
     #[cold]
     #[inline(never)]
     fn median(&self, j: usize) -> Result<f32> {
@@ -740,7 +740,7 @@ impl<S: Storage> AdsbDecodeBlock<S> {
     /// are in the buffer); writes the packet of an accepted frame to `slot` and returns its
     /// length in samples. A candidate that fails after the preamble test and the level test is
     /// decoded once more after the phase correction of dump1090 when its preamble looks out of
-    /// phase (D723).
+    /// phase (B-adsb_decode-5).
     #[inline]
     fn candidate(&mut self, j: usize, slot: &mut Packet) -> Result<Option<usize>> {
         let m = self.mag.as_ref();

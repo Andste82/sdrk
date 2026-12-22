@@ -26,7 +26,7 @@ pub const FSK_DEMOD_CHUNK: usize = 256;
 /// Fewest samples per symbol (`rate_unsupported` below).
 const MIN_SPS: f64 = 4.0;
 
-/// Most samples per symbol (bounds the matched filter to 1024 taps, D573).
+/// Most samples per symbol (bounds the matched filter to 1024 taps, B-fsk_demod-2).
 const MAX_SPS: f64 = 1024.0;
 
 /// Damping of the timing loop (the `symbol_sync` default).
@@ -37,11 +37,11 @@ const DAMPING: f64 = 0.7071;
 const MAX_DEVIATION: f64 = 0.005;
 
 /// Gardner slope per symbol of the boxcar-filtered discriminator output of 2-FSK (levels ±1,
-/// rectangular frequency pulses), measured (D571).
+/// rectangular frequency pulses), measured (B-fsk_demod-1).
 pub const TED_GAIN_2FSK: f64 = 1.48;
 
 /// Gardner slope per symbol of the boxcar-filtered discriminator output of 4-FSK (levels ±1,
-/// ±1/3), measured (D571).
+/// ±1/3), measured (B-fsk_demod-1).
 pub const TED_GAIN_4FSK: f64 = 0.84;
 
 /// Description of the `fsk_demod` block.
@@ -296,7 +296,7 @@ impl FskDemodConfig {
     }
 }
 
-/// FSK demodulator: `C32` in, `f32` soft bits out (no Q15 variant, D529).
+/// FSK demodulator: `C32` in, `f32` soft bits out (no Q15 variant, K-symbol_sync-1).
 ///
 /// Per piece of at most [`FSK_DEMOD_CHUNK`] input samples the block calls `quad_demod`,
 /// `resample_real` (the boxcar with `L = M = 1`) and `symbol_sync` once each, then maps the
@@ -362,7 +362,7 @@ impl<S: Storage> core::fmt::Debug for FskDemodBlock<S> {
 
 /// Most strobes of `symbol_sync` in `m` new input samples: the strobes lie less than `m`
 /// samples apart in total and at least `0.75 sps (1 - max_deviation)` apart each (the step of
-/// the loop is clamped to a quarter of the period, D534), so at most `floor(m / step) + 1`.
+/// the loop is clamped to a quarter of the period, K-symbol_sync-6), so at most `floor(m / step) + 1`.
 fn max_strobes(m: usize, sps: f64) -> usize {
     // A margin of 1e-9 covers the rounding of the f64 positions.
     let step = 0.75 * sps * (1.0 - MAX_DEVIATION) * (1.0 - 1e-9);

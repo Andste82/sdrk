@@ -20,35 +20,35 @@ use crate::{SymbolSyncConfig, Ted};
 
 /// Input samples per piece the block processes at a time (the size of its two work buffers).
 /// Pieces are aligned to multiples of this count since construction or reset; the swing
-/// normalization of a block of this many samples is fixed at its first sample (D720).
+/// normalization of a block of this many samples is fixed at its first sample (B-ook_demod-3).
 pub const OOK_DEMOD_CHUNK: usize = 256;
 
 /// Ratio of the time constants of the off and the on level trackers: `rtl_433`
 /// (`src/pulse_detect.c`) moves its low (noise) estimate by 1/1024 and its high estimate by 1/64
 /// of the distance per sample (`OOK_EST_LOW_RATIO`, `OOK_EST_HIGH_RATIO`), 16 times slower
-/// (D720).
+/// (B-ook_demod-3).
 pub const OOK_LOW_RATIO: f64 = 16.0;
 
 /// Position of the threshold between the tracked off and on levels after the lead-in,
-/// `t = lo + OOK_THRESHOLD (hi - lo)` (D727). The envelope of an on symbol (Rician) spreads
+/// `t = lo + OOK_THRESHOLD (hi - lo)` (B-ook_demod-4). The envelope of an on symbol (Rician) spreads
 /// more than that of an off symbol (Rayleigh): measured behind the channel filter of
 /// `ook_receiver` at Eb/N0 15 dB, 0.142 and 0.096 of the swing, so the midpoint of `rtl_433`
 /// turns most errors into lost ones; the point of equal distance in units of the spread is
 /// 0.40, but the off symbols between two on symbols have a longer tail (the timing jitter lets
-/// some energy of the neighbours in). Measured on test 4 of M39.1, the fewest wrong payload
+/// some energy of the neighbours in). Measured on the OOK loop, the fewest wrong payload
 /// bits are at 0.44 to 0.46.
 pub const OOK_THRESHOLD: f32 = 0.45;
 
-/// Smallest swing `hi - lo` the boxcar output is divided by (D720).
+/// Smallest swing `hi - lo` the boxcar output is divided by (B-ook_demod-3).
 pub const OOK_MIN_SWING: f32 = 1e-6;
 
-/// Fewest samples per symbol (`rate_unsupported` below; D639).
+/// Fewest samples per symbol (`rate_unsupported` below; B-ook_demod-2).
 const MIN_SPS: f64 = 4.0;
 
-/// Most samples per symbol (bounds the matched filter to 1024 taps; D639).
+/// Most samples per symbol (bounds the matched filter to 1024 taps; B-ook_demod-2).
 const MAX_SPS: f64 = 1024.0;
 
-/// Largest `track_symbols` (D639).
+/// Largest `track_symbols` (B-ook_demod-2).
 const MAX_TRACK: usize = 100_000;
 
 /// Bandwidth of the timing loop normalized to the symbol rate (the `symbol_sync` default).
@@ -62,11 +62,11 @@ const DAMPING: f64 = 0.7071;
 const MAX_DEVIATION: f64 = 0.005;
 
 /// Gardner slope per symbol of the boxcar-filtered magnitude of on-off keying with the levels
-/// 0 and 1 (rectangular pulses), measured (D636): a quarter of the slope of 2-FSK with the
+/// 0 and 1 (rectangular pulses), measured (B-ook_demod-1): a quarter of the slope of 2-FSK with the
 /// levels ±1, since the swing is half as large and the detector multiplies two differences.
 /// The block divides the boxcar output by the tracked swing `hi - lo` before the timing loop,
 /// so the slope holds at any input level; a common level of both symbols adds no mean error
-/// (D720).
+/// (B-ook_demod-3).
 pub const TED_GAIN_OOK: f64 = 0.37;
 
 /// Description of the `ook_demod` block.
@@ -295,10 +295,10 @@ impl OokDemodConfig {
 /// gain of the block, `1 / max(hi - lo, OOK_MIN_SWING)` taken at its first sample (1 before the
 /// first symbol), calls `symbol_sync` once and turns the symbols into soft bits with the level
 /// trackers (in Rust, in `f32`, on the symbols divided by the gain again). The first
-/// `track_symbols` symbols are a lead-in with the peak trackers of M39.1 §4 (the threshold of a
+/// `track_symbols` symbols are a lead-in with the peak trackers (the threshold of a
 /// symbol uses `hi` and `lo` after it); after it the trackers are decision-directed means after
 /// `rtl_433` (the threshold of a symbol, `lo + OOK_THRESHOLD (hi - lo)`, uses the levels
-/// before it; D727). The trackers start at 0. A
+/// before it; B-ook_demod-4). The trackers start at 0. A
 /// piece can give more symbols than the output has room for; the rest waits in the block and
 /// comes out first in the next call. Timing: `RatioKind::Variable` with the nominal ratio
 /// `symbol_rate / fs`, delay `(round(sps) + 1) / 2` input samples (filter and interpolator).
@@ -509,7 +509,7 @@ impl<S: Storage> OokDemodBlock<S> {
     }
 }
 
-/// The level trackers of `ook_demod` (D720).
+/// The level trackers of `ook_demod` (B-ook_demod-3).
 #[derive(Debug, Clone, Copy)]
 struct Levels {
     /// The on level.

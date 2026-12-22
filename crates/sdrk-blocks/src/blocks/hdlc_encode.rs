@@ -16,10 +16,10 @@ use crate::error::{Error, Result};
 use crate::ports::Packets;
 use crate::storage::{Plan, Storage};
 
-/// Largest `preamble_flags` (D637).
+/// Largest `preamble_flags` (B-hdlc_encode-1).
 const MAX_PREAMBLE_FLAGS: usize = 1024;
 
-/// Largest `tail_flags` (D637).
+/// Largest `tail_flags` (B-hdlc_encode-1).
 const MAX_TAIL_FLAGS: usize = 64;
 
 /// Description of the `hdlc_encode` block.

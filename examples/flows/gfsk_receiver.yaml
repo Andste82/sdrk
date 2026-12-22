@@ -45,7 +45,7 @@ nodes:
   # FSK demodulator at 4 samples per symbol: quadrature discriminator scaled so that +-25 kHz
   # read +-1, a boxcar matched filter of 4 taps, the Gardner timing loop (loop_bw 0.01, the
   # default) and one soft bit per symbol. The Gaussian pulse of the transmitter is not undone;
-  # in the loop tests of M39 GFSK with BT 0.5 decodes as well as plain FSK.
+  # in the loop tests GFSK with BT 0.5 decodes as well as plain FSK.
   # The built-in detector slope is that of rectangular FSK; with a Gaussian pulse the slope is
   # lower (about 0.78 at bt 0.5, 0.21 at bt 0.3), so the loop is that much narrower than
   # loop_bw: raise loop_bw by about 1.9 for bt 0.5.

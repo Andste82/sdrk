@@ -1,5 +1,5 @@
 //! The Morse blocks against the golden cases of `tests/golden/sdrk_golden/cases/morse.py`
-//! (M47 Tests 1 and 2): `morse/encode_envelope` (seed 652: the key envelope of three packets
+//! (tests 1 and 2): `morse/encode_envelope` (seed 652: the key envelope of three packets
 //! at 17 words per minute and 1000 Hz, built by the Python reference with its own table, units
 //! and unit boundaries, equal bit for bit to the output of `morse_encode`) and
 //! `morse_decode/words` (seed 653: three transmissions at 6, 12 and 25 words per minute in

@@ -1,4 +1,4 @@
-//! `PulseKeyBlock` (M46 extension): the envelope of the pulse trains at the clock rate. The widths
+//! `PulseKeyBlock`: the envelope of the pulse trains at the clock rate. The widths
 //! are exact in clock samples at 48 kHz for the Bresser timings, the length of a train is the
 //! rounded sum (no drift, also at 44.1 kHz), the levels are bipolar, the carrier is off before,
 //! between and after trains, a train that arrives while another is sent is queued and what does

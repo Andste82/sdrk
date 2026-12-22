@@ -1,4 +1,4 @@
-//! The blocks of M39: `FskModBlock` (the level maps of 2-FSK and 4-FSK, a constant level gives
+//! The FSK blocks: `FskModBlock` (the level maps of 2-FSK and 4-FSK, a constant level gives
 //! exactly the deviation, the Gaussian pulse, the runtime `deviation_hz`, timing and exact
 //! storage), `FskDemodBlock` (the loop back from `fsk_mod`, `rate_unsupported` below 4 samples
 //! per symbol, the variable timing, exact storage, small outputs), the `fsk4` map of `symbol_demap`
@@ -30,7 +30,7 @@ use sdrk_blocks::{
 use sdrk_kernels::{C32, Delay, Ratio, RatioKind};
 use sdrk_testkit::Pcg32;
 
-/// Seed of the chunk plans of M39 (test 6; seed table of docs/milestones/README.md).
+/// Seed of the chunk plans of the FSK blocks (test 6).
 const SEED: u64 = 537;
 
 fn assert_send<T: Send>() {}
@@ -523,7 +523,7 @@ fn symbol_demap_fsk4_follows_the_table_at_corner_values() {
     assert!(SymbolDemapBlock::<C32, _>::new(&cfg, rate(1200), &mut VecStorage).is_err());
     assert_eq!(SymbolDemapConstellation::Fsk4.bits_per_symbol(), 2);
     let mut cfg = SymbolDemapConfig::default();
-    // fsk4 after the constellations of symbol_map (M44.1.1, D1803; M44.2)
+    // fsk4 after the constellations of symbol_map (B-symbol_demap-5)
     cfg.set("constellation", ParamValue::Choice(8)).unwrap();
     assert_eq!(cfg.constellation, SymbolDemapConstellation::Fsk4);
     assert_eq!(cfg.get("constellation"), Ok(ParamValue::Choice(8)));

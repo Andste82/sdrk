@@ -1,5 +1,5 @@
 //! `sensor_encode`: sensor readings as JSON text packets to the pulse trains of the sensor
-//! devices (M46 extension, D1124): the mirror image of `sensor_decode`. The block reads the
+//! devices: the mirror image of `sensor_decode`. The block reads the
 //! JSON object of a reading (the form `sensor_decode` writes), picks the encoder of its model
 //! from [`sdrk_proto::sensors::ENCODERS`] and writes the pulse train of the device as packets of
 //! [`sdrk_proto::pulses`] (a long train is cut into packets with the continued flag).
@@ -22,7 +22,7 @@ use crate::storage::{Plan, Storage};
 pub const SENSOR_ENCODE_MAX_REPEATS: i64 = 64;
 
 /// The most packets one reading gives: the longest train ([`MAX_TRAIN_PAIRS`] pairs) cut into
-/// packets of [`MAX_PAIRS`] pairs; this is the output ratio of the block (D1128).
+/// packets of [`MAX_PAIRS`] pairs; this is the output ratio of the block (B-sensor_encode-1).
 pub const SENSOR_ENCODE_PACKETS: usize = MAX_TRAIN_PAIRS.div_ceil(MAX_PAIRS);
 
 /// Description of the `sensor_encode` block.

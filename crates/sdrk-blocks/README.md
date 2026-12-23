@@ -129,7 +129,7 @@ All buffers of a composition come from the `Storage` given to `new`, after those
 
 - `DesignSpec { cutoff_hz, transition_hz, attenuation_db }` is the parameter set of the filtering blocks: `kaiserord` and a Kaiser `firwin_lowpass`, designed one tap at a time (no temporary `f64` buffer) with at most `max_taps` taps (default 1023). A design is `OutOfRange` unless `transition_hz > 0` and `cutoff_hz + transition_hz / 2 <= fs / 2` at the design rate; the defaults (`0.4 + 0.05` and `0.45 + 0.05` of the relevant rate) pass, `resample` with a relative slack of 1e-9.
 - `to_f32` and `to_q15` quantize the taps; `to_q15` refuses a tap above `1 - 2^-15` by more than 1 %.
-- `design::rrc` is the root-raised-cosine pulse truncated to `span` symbols: the matched pair `rrc * rrc` is 1 at the centre and leaves up to about 6e-3 at the other symbol centres at span 10, below 1e-2 from span 10 on for the roll-offs 0.2 to 1 at 2, 4 and 8 samples per symbol.
+- `design::rrc` is the root-raised-cosine pulse truncated to `span` symbols: the matched pair `rrc * rrc` is 1 at the centre and leaves up to about 6e-3 at the other symbol centres at span 10, below 1e-2 from span 10 on for the roll-offs 0.2, 0.35, 0.5, 0.7 and 1 at 2, 4 and 8 samples per symbol.
 
 ## Soft bits
 

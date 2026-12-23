@@ -1,4 +1,4 @@
-//! The flows `aprs_receiver` and `aprs_transmitter` and tests 2 and 3.
+//! The flows `aprs_receiver` and `aprs_transmitter`.
 //!
 //! - Both flows validate without warnings, build and have the parameters of §3; the
 //!   transmitter in pull mode gives the same audio as in push mode.

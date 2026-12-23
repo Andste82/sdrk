@@ -31,10 +31,10 @@ use super::ensure;
 const N: usize = 2048;
 /// Chunk plans per configuration.
 const PLANS: u64 = 20;
-/// The seed of the chunk plans (test 6); plan `k` of configuration `j` uses
+/// The seed of the chunk plans; plan `k` of configuration `j` uses
 /// `PLAN_SEED * 1000 + 100 j + k`.
 const PLAN_SEED: u64 = 559;
-/// The seed of the chunk plans and the signals of order 8 (test 5).
+/// The seed of the chunk plans and the signals of order 8.
 const PLAN_SEED_8PSK: u64 = 564;
 /// The seed of the chunk plans and the signals of the QAM constellations (seed 607).
 const PLAN_SEED_QAM: u64 = 607;
@@ -287,7 +287,7 @@ pub(super) fn extremes_m40(arena: &mut Arena<'_>) -> Result<(), Failure> {
         })?;
 
         // Far beyond full scale: the products overflow to infinities and NaN; a non-finite
-        // error counts as 0 and a non-finite lock metric is skipped.
+        // error counts as 0 and a non-finite lock metric is skipped (K-costas-3).
         for v in x.iter_mut() {
             *v = C32::new(v.re * f32::MAX, v.im * f32::MAX);
         }

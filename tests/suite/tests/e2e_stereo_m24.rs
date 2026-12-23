@@ -78,7 +78,7 @@ fn noise_without_a_carrier_never_reports_stereo() {
     check_mono("e2e_fm_stereo_noise", &m).unwrap();
 }
 
-/// The noise seeds that reached the old threshold `on = 0.4 kd` within
+/// K-stereo_pll-10: the noise seeds that reached the old threshold `on = 0.4 kd` within
 /// 1.0 s (in `f32` or Q15; the largest lock level 0.475 kd, the longest run above 0.4 kd
 /// 16.7 ms) never report stereo with `on = 0.6 kd`.
 #[test]

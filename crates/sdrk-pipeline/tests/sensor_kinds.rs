@@ -43,7 +43,7 @@ use sdrk_testkit::ism::{Coding, Placed, Scene, Transmission};
 use sdrk_testkit::rng::Pcg32;
 use serde_json::{Value, json};
 
-/// The seed of the chunk plans (test 6).
+/// The seed of the chunk plans.
 const SEED_CHUNKS: u64 = 643;
 /// The seed of the trains that the encoders make (not golden vectors).
 const SEED_TRAINS: u64 = 637;

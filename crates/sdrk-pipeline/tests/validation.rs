@@ -576,7 +576,7 @@ fn raw_formats_that_cannot_stream_are_rejected_at_the_input() {
         );
         assert!(!codes(&report).iter().any(|(_, p)| p == "inputs.rf.format"));
     }
-    // A real stream gets a real raw output format, and the layout of the format
+    // A real stream gets a real raw output format (B-convert_out-2), and the layout of the format
     // must match the stream: a complex format on a real stream and a real format on a complex
     // stream are rejected at the format.
     let real = |format: &str| {

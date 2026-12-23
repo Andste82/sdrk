@@ -29,7 +29,7 @@ use serde_json::{Value, json};
 
 use common::build;
 
-/// Seed of the piece sizes (the chunk-invariance seed, test 5).
+/// Seed of the piece sizes (the chunk-invariance seed).
 const SEED: u64 = 575;
 
 /// A one-node flow of `kind` on an input of type `ty` at `rate` Hz, output `out` of `output`.

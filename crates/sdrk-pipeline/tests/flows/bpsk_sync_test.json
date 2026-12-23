@@ -1,7 +1,7 @@
 {
   "sdrk": 1,
   "name": "bpsk-sync-test",
-  "description": "Test flow (test 7, not an example): raised-cosine BPSK at 4.1 samples per symbol through symbol_sync, symbol_demap bpsk and frame_decode back to packets.",
+  "description": "Test flow (not an example): raised-cosine BPSK at 4.1 samples per symbol through symbol_sync, symbol_demap bpsk and frame_decode back to packets.",
   "settings": {
     "precision": "f32",
     "max_chunk": 4096

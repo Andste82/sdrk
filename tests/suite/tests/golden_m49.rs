@@ -1,4 +1,4 @@
-//! Golden tests of the kernel `scramble` (test 1) through the facade `Sdrk`, `Scalar` and
+//! Golden tests of the kernel `scramble` through the facade `Sdrk`, `Scalar` and
 //! `Reference`.
 //!
 //! Every case of `tests/golden/vectors/scramble` is run in one call and in 20 chunk plans

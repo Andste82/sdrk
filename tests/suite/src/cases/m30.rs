@@ -5,7 +5,7 @@
 //! the facade in 20 chunk plans; no files are read, so the cases run on microcontrollers too.
 //! All kernels are bit-exact in both types except the `C32` oscillator, which is judged by its
 //! SNR against the float64 `exp` (at least 120 dB, like `rotate`), and the facade's `C32`
-//! product, which the SIMD backend fuses on AVX2, AVX-512 and NEON (at least 140 dB
+//! product, which the SIMD backend fuses on AVX2, AVX-512 and NEON (K-mul-7: at least 140 dB
 //! against the scalar, and the same bits whatever the block size). The block cases
 //! `block_nco_phase_lock` and `block_make_complex_roundtrip` run the blocks of the milestone.
 
@@ -212,7 +212,7 @@ pub(super) fn mul_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
             scalar: |a, b, o| Mul::<C32>::mul(&Scalar, a, b, o),
             reference: |a, b, o| Mul::<C32>::mul(&Reference, a, b, o),
             facade: |a, b, o| Mul::<C32>::mul(&Sdrk, a, b, o),
-            // The SIMD backend fuses the product on AVX2, AVX-512 and NEON.
+            // The SIMD backend fuses the product on AVX2, AVX-512 and NEON (K-mul-7).
             close: Some(|fb, fac| snr_db_c32(fb, fac) >= 140.0),
         },
     )

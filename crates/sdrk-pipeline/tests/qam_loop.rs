@@ -1,7 +1,7 @@
-//! test 7 and test 9: the example flows `qam16_transmitter` -> channel ->
+//! The example flows `qam16_transmitter` -> channel ->
 //! `qam16_receiver`, on the composites `qam_frame_encode` and `qam_frame_decode`
 //! (the transmitter's bytes and the receiver's soft bits keep their baseline), with
-//! the scrambler of the composites (`scrambler` `multiplicative`, the default).
+//! the scrambler of the composites (`scrambler` `multiplicative`, the default, B-bit_scramble-4).
 //!
 //! The transmitter runs in pull mode: the packet source is idle for the first
 //! [`LEAD_SYMBOLS`] symbols (the encoder sends its idle signal, the PN9 sequence, while the
@@ -10,7 +10,7 @@
 //! after the last call (the frames still queued and the delay of the receiver). Whenever the
 //! encoder runs ahead of the source it fills the gap with PN9 idle bits; random-looking
 //! 16-QAM symbols keep the timing loop and the equalizer trained, which
-//! the constant symbol of an idle preamble would not. The
+//! the constant symbol of an idle preamble would not (B-frame_encode-4). The
 //! `cs16` samples are read as complex samples, passed through `Multipath::mild` (at 40 samples
 //! per symbol), shifted by 1 kHz (0.04 cycles per symbol at 25 kBd) and given white Gaussian
 //! noise at Eb/N0 = 16 dB (all from `sdrk_testkit::impair`, seed 606), then scaled and rounded
@@ -27,8 +27,8 @@
 //! test does not assert it, because a decision exactly on a boundary takes the upper level,
 //! which breaks the symmetry in rare cases).
 //!
-//! The baseline (test 5; `sdrk_suite::baseline`, table `qam_loop` of
-//! `tests/baseline/m44_1`, recorded again from the flows with the scrambler, and
+//! The baseline (`sdrk_suite::baseline`, table `qam_loop` of
+//! `tests/baseline/m44_1`, recorded again from the flows with the scrambler (B-bit_scramble-4), and
 //! the soft bits from the receiver flow with the `agc` at `reference_db` -3): the
 //! `cs16` bytes of the transmitter and the soft bits of the `qam_demod` node of the receiver flow
 //! (the flow up to `demod`, its output read as a stream) at the four rotations keep their bits,
@@ -66,7 +66,7 @@ const PACKETS: usize = 1000;
 /// Packets that must arrive with `CRC_OK` and the payload unchanged: test 7 asks for 990;
 /// the test guards 995, since the frequency acquisition of `qam_demod` lets the flow run the
 /// narrow default `carrier_bw`; with the PN9 idle signal measured 1000 at every
-/// rotation on the seeds 606 and 770 to 774, with the loops (`carrier_bw`
+/// rotation on the seeds 606 and 770 to 774, with the loops of B-qam_demod-12 (`carrier_bw`
 /// 0.0025, `mu_dd` 0.005, the narrow tracker of the equalizer) 1000, and 999 on seed 770.
 const REQUIRED: usize = 995;
 /// Sample rate of the transmitter output and of the receiver input in Hz.
@@ -208,7 +208,7 @@ struct Received {
     /// Packets out (with `CRC_OK` or not).
     out: usize,
     /// The longest interval in symbols between the sync words of two successive packets with
-    /// `CRC_OK` after the first (the measure of the default `frame_timeout`).
+    /// `CRC_OK` after the first (the measure of the default `frame_timeout`, B-qam_frame_decode-1).
     longest: u64,
 }
 
@@ -369,7 +369,7 @@ fn qam16_flows_carry_1000_packets_through_multipath_noise_and_a_carrier_offset()
 
 /// The transmitter flow on the building blocks of its `qam_frame_encode` node: the chain
 /// `frame_encode` -> `bit_scramble` -> `qam_mod` with the parameters of the node (whose
-/// `scrambler` is the default `multiplicative` with the default `polynomial`).
+/// `scrambler` is the default `multiplicative` with the default `polynomial`, B-bit_scramble-4).
 fn chain_transmitter() -> String {
     let mut spec: serde_json::Value = serde_json::from_str(&flow("qam16_transmitter")).unwrap();
     let nodes = spec["nodes"].as_object_mut().unwrap();
@@ -462,7 +462,7 @@ fn the_qam16_flows_keep_their_baseline() {
     let packets = random_packets();
     // the `cs16` bytes of the shipped transmitter flow on `qam_frame_encode` and of the flow with
     // the chain `frame_encode` -> `bit_scramble` -> `qam_mod` (built from the parameters of the
-    // `tx` node) are the same, and equal the baseline
+    // `tx` node) are the same (B-qam_frame_encode-3), and equal the baseline (B-bit_scramble-4)
     let chain = transmit_with(&chain_transmitter(), &packets);
     let composite = transmit(&packets);
     assert!(
@@ -496,7 +496,7 @@ fn the_qam16_flows_keep_their_baseline() {
 
 /// the shipped transmitter flow on `qam_frame_encode` gives the bytes of the flow with
 /// the chain `frame_encode` -> `bit_scramble` -> `qam_mod` at any room of the pull (one sample, an odd number of
-/// samples, more than a frame).
+/// samples, more than a frame; B-qam_frame_encode-3).
 #[test]
 fn the_transmitter_flow_equals_the_chain_at_any_pull_size() {
     let packets: Vec<Packet> = random_packets().into_iter().take(100).collect();

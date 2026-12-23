@@ -1,5 +1,5 @@
 //! the example flows `qam256_transmitter` and `qam256_receiver` validate without
-//! warnings, with the rates of 256-QAM at 25 kBd (200 kbit/s), and test 7: the flows
+//! warnings, with the rates of 256-QAM at 25 kBd (200 kbit/s), and the flows
 //! `qam256_transmitter` -> channel -> `qam256_receiver`.
 //!
 //! As the 16-QAM loop (`qam_loop.rs`): the transmitter runs in pull mode, the packet
@@ -14,11 +14,13 @@
 //! (all from `sdrk_testkit::impair`), then are scaled and rounded to the `cs16` input of the
 //! receiver, on the seeds 834, 835 and 836 (payloads: stream 71 of the seed; noise: the `Awgn` of
 //! the seed). The receiver flow is equivariant to a rotation of its input by 90 degrees, and the
-//! descrambler runs over whole symbols so that the quarter turns pass through it: every
+//! descrambler runs over whole symbols so that the quarter turns pass through it
+//! (B-bit_descramble-2): every
 //! seed runs at the four rotations, and each of the 12 receivers delivers at least [`REQUIRED`]
-//! of the 1000 packets with `CRC_OK` and their payload unchanged. Test 7 is the acceptance test;
-//! it passes since the `agc` of `qam256_receiver` holds the unit power that
-//! `qam_demod` expects with time constants of 100 ms (999, 1000 and 999 packets on the
+//! of the 1000 packets with `CRC_OK` and their payload unchanged. It passes since the `agc` of
+//! `qam256_receiver` holds the unit power that
+//! `qam_demod` expects with time constants of 100 ms (B-qam_frame_decode-9: 999, 1000 and 999
+//! packets on the
 //! three seeds at every rotation; 930, 933 and 954 with the `agc`).
 #![allow(
     clippy::unwrap_used,
@@ -182,7 +184,7 @@ struct Received {
     /// Packets out (with `CRC_OK` or not).
     out: usize,
     /// The longest interval in symbols between the sync words of two successive packets with
-    /// `CRC_OK` after the first (the measure of the default `frame_timeout`).
+    /// `CRC_OK` after the first (the measure of the default `frame_timeout`, B-qam_frame_decode-1).
     longest: u64,
 }
 

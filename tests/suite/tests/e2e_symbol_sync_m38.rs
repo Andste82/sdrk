@@ -6,7 +6,8 @@
 //! - **Lock:** a raised-cosine BPSK signal (roll-off 0.35, no noise) whose first symbol lies
 //!   half a symbol after the first strobe of the synchronizer, with a clock drift of +-100 ppm,
 //!   at 2, 4, 4.1 and 10.1 samples per symbol. The kernel runs one input sample per call, so
-//!   every strobe position is known (`SymbolSyncState::next_strobe`); from the strobe
+//!   every strobe position is known (`SymbolSyncState::next_strobe`, K-symbol_sync-11); from the
+//! strobe
 //!   500 on, every strobe lies within 0.05 symbols of the nearest symbol centre of the
 //!   generator (moved by the drift with `ClockDrift::output_position`).
 //! - **BER:** PRBS-15 BPSK with a root-raised-cosine pulse (roll-off 0.35) and the matched
@@ -90,7 +91,8 @@ fn slope_per_symbol(ted: Ted) -> f64 {
 }
 
 /// The block default `ted_gain` 1.0 is the slope of the Gardner detector per symbol for this
-/// signal within 10 %: the loop of the defaults has about its nominal bandwidth at every
+/// signal within 10 % (K-symbol_sync-12): the loop of the defaults has about its nominal bandwidth
+/// at every
 /// `sps`. Mueller–Müller is steeper (about 1.78), so its loop is somewhat wider.
 #[test]
 fn the_default_detector_gain_is_the_gardner_slope_per_symbol() {
@@ -135,7 +137,8 @@ fn lock_run(case: u64, sps: f64, ppm: f64) -> (f64, Vec<f64>) {
         .map(|_| (rng.next_u32() & 1) as u8)
         .collect();
     let mut g = PskTest::new(Psk::Bpsk, sps, ROLLOFF);
-    // The first strobe is at input sample 1: the first symbol lies half a symbol later.
+    // The first strobe is at input sample 1 (K-symbol_sync-2): the first symbol lies half a symbol
+    // later.
     g.offset = 1.0 + 0.5 * sps;
     let mut tx = vec![Complex64::new(0.0, 0.0); g.samples(&bits)];
     g.generate(&bits, 0, &mut tx);
@@ -302,7 +305,7 @@ impl Receiver {
         let mut storage = VecStorage;
         // Gardner runs with the block default `ted_gain` 1.0 (its slope is about 1.08);
         // Mueller–Müller with its own slope per symbol (about 1.78), as `docs/blocks.md` advises:
-        // with 1.0 its loop is 1.78 times wider and slips at 6 dB.
+        // with 1.0 its loop is 1.78 times wider and slips at 6 dB (K-symbol_sync-12).
         let defaults = SymbolSyncConfig::default();
         let ted_gain = match ted {
             Ted::MuellerMuller => slope_per_symbol(ted).abs(),

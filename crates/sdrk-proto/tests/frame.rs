@@ -1,4 +1,4 @@
-//! The test framing of `sdrk-proto` (Tests 1): round trip of every length, sync search
+//! The test framing of `sdrk-proto`: round trip of every length, sync search
 //! after arbitrary bits and with sync-word errors, the property "a corrupted frame never gives
 //! `CRC_OK` unless the corruption is in the preamble", and the golden frames of
 //! `tests/golden/generate.py`. Random data uses seed 479.

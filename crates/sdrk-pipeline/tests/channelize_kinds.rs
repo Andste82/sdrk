@@ -1,5 +1,4 @@
-//! The kinds: `channelize` and `channel_select` (spec test 6 and the pipeline parts of
-//! tests 4 and 5).
+//! The kinds `channelize` and `channel_select`.
 //!
 //! A `channelize` node with four `channel_select` readers builds and validates, the readers
 //! share one lane buffer, their outputs equal the blocks run outside the pipeline, the type

@@ -120,7 +120,7 @@ fn every_value_of_the_constellation_of_the_six_kinds() {
 
 #[test]
 fn the_constellation_combines_with_differential_and_variant() {
-    // (constellation, differential, variant, samples per symbol, valid): the rules
+    // (constellation, differential, variant, samples per symbol, valid): the rules of B-psk_mod-2
     // on the constellation instead of the order.
     for (c, differential, variant, sps, ok) in [
         ("bpsk", false, "plain", 8, true),

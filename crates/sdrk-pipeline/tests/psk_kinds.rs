@@ -37,7 +37,7 @@ use sdrk_blocks::SymbolMapConstellation;
 /// Seed of the random data of the pipeline tests (the chunk-invariance seed of test 6).
 const SEED: u64 = 559;
 
-/// Seed of the chunk plans and the random data of the pipeline tests (test 5).
+/// Seed of the chunk plans and the random data of the pipeline tests.
 const M40_1_SEED: u64 = 564;
 
 /// A one-node flow of `kind` on an input of type `ty` at `rate` Hz.
@@ -103,8 +103,9 @@ fn backend_messages(doc: &Value) -> Vec<String> {
 }
 
 /// the backend check of `psk_demod` `offset` looks at the kernels it runs (`rotate`
-/// instead of `costas`); the other variants keep the list of the kind. `qpsk` with every
-/// variant but `pi4` adds `qam_soft_bits`.
+/// instead of `costas`, B-psk_demod-5); the other variants keep the list of the kind. `qpsk` with
+/// every
+/// variant but `pi4` adds `qam_soft_bits` (K-qam_soft_bits-6, B-psk_demod-10).
 #[test]
 fn psk_demod_offset_backend_check_uses_rotate_not_costas() {
     let registry = Registry::standard();
@@ -329,7 +330,7 @@ fn psk_demod_costs_and_rate_rule() {
     // the symbol rate is required
     assert!(!validate(&single("psk_demod", "c32", 200_000, json!({}))).is_ok());
     // not within 1 % of an integer number of samples per symbol: rate_unsupported, with the
-    // hint to resample; also within 1 % of 2 but below 2 samples per symbol (1.99)
+    // hint to resample; also within 1 % of 2 but below 2 samples per symbol (1.99, B-psk_demod-2)
     for sym in [26_666.0, 120_000.0, 150_000.0, 200_000.0 / 1.99] {
         let (path, code, message) = first_error(&single(
             "psk_demod",
@@ -635,7 +636,7 @@ fn symbol_demap_takes_8psk() {
 /// `order` 8 on all three kinds (8PSK: `psk_mod` ratio `sps / 3`, `psk_demod` three
 /// soft bits per symbol and the cost `4 span + 56 / sps`), the `variant` of `psk_mod`
 /// and `psk_demod` (`offset` adds half a symbol to the delay) and `invalid_value` at
-/// `params.variant` for the combinations that do not fit.
+/// `params.variant` for the combinations that do not fit (B-psk_mod-2).
 #[test]
 fn psk_kinds_take_order_8_and_the_variants() {
     let report = validate(&single(
@@ -691,11 +692,11 @@ fn psk_kinds_take_order_8_and_the_variants() {
         json!({ "constellation": "qpsk", "symbol_rate_hz": 25_000, "variant": "offset" }),
     ));
     assert!(report.is_ok(), "{}", report.to_json());
-    // the derotation of the OQPSK carrier loop adds 6 per sample
+    // the derotation of the OQPSK carrier loop adds 6 per sample (B-psk_demod-5)
     assert_eq!(report.cost_per_input_sample, 40.0 + 40.0 / 8.0 + 6.0);
     assert_eq!(
         report.nodes[0].delay_samples_in.reduced(),
-        Delay::new(82, 2).unwrap().reduced() // as plain QPSK
+        Delay::new(82, 2).unwrap().reduced() // as plain QPSK (B-psk_mod-5)
     );
     // the combinations that do not fit: invalid_value at params.variant
     for params in [

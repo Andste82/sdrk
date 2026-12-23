@@ -5,7 +5,7 @@
 //! golden file bit for bit and leave the same final state. The state is built from the values
 //! stored in the case (the limiter coefficients as IEEE bits). Every case checks its
 //! `snr_db_guard` against its own float64 loop on the stored inputs (the regression guard of
-//! decision for the limiter, the accuracy guard of R025 for the encoder).
+//! decision K-stereo_pll-2 for the limiter, the accuracy guard of R025 for the encoder).
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,
@@ -158,7 +158,7 @@ fn limiter_check<K: PreemphLimitStereo>(kernel: &K, case: &GoldenCase) -> Vec<C3
 }
 
 /// The limiter in float64 (float64 coefficients, release factor and limit, no flush), the
-/// regression guard; the model of `preemph_stereo_f64` of the generator.
+/// regression guard of K-stereo_pll-2; the model of `preemph_stereo_f64` of the generator.
 fn limiter_f64(case: &GoldenCase, input: &[C32]) -> Vec<Complex64> {
     let [b0, b1, a1] = coefs_of(case);
     let fs = case.param_f64("rate_hz").unwrap();

@@ -1,4 +1,4 @@
-//! test 9 (`qam_frame_decode`, seed 850) and its part of test 11 (seed 851):
+//! `qam_frame_decode` (seed 850) and its chunk invariance (seed 851):
 //! `qam_frame_encode` (`idle` `pn9`) -> carrier offset 0.001 cycles per symbol -> noise ->
 //! `qam_frame_decode` with the defaults of `qam_demod` (`equalizer_taps` 11) and `frame_timeout`.
 //!
@@ -11,7 +11,7 @@
 //!   flow test, and 64-QAM at Es/N0 30 dB, the gap case).
 //! - **`frame_timeout` 0** gives the packets of the pair `qam_demod` -> `frame_decode`, with the
 //!   index moved to the input samples, on the signal of the gap (where the watch acts).
-//! - **Chunk invariance** (seed 851, test 11): the packets and the restarts of the watch in 20
+//! - **Chunk invariance** (seed 851): the packets and the restarts of the watch in 20
 //!   random cut plans of input and packet room.
 //!
 //! The measured values are printed (run with `--nocapture`).
@@ -52,7 +52,7 @@ const LEAD: usize = 20_000;
 const BEFORE: usize = 40_000;
 const GAP: usize = 50_000;
 const AFTER: usize = 60_000;
-/// The bound of the recovery of `qam_demod` (test 7).
+/// The bound of the recovery of `qam_demod`.
 const QAM_RECOVERY_SYMBOLS: usize = 24_576;
 /// Bytes of payload per packet (a sequence number in the first four).
 const PAYLOAD: usize = 20;
@@ -89,7 +89,7 @@ fn transmit(order: u32) -> Sent {
             samples_per_symbol: SPS,
             ..sdrk_blocks::QamModConfig::default()
         },
-        // The signal: no scrambler (added it).
+        // The signal without the scrambler of the composites (B-qam_frame_encode-4).
         scrambler: sdrk_blocks::Scrambler::Off,
         ..QamFrameEncodeConfig::default()
     };

@@ -111,7 +111,7 @@ fn the_squelch_gates_the_transmission() {
     assert!(audio[..from].iter().all(|v| *v == 0.0), "silence before");
     // After the transmission the gate closes within about 85 ms and the `ctcss` filter (f32,
     // DF2T) lets its state decay to zero and flushes it: from 0.2 s (9600 samples) after the
-    // end of the transmission the audio is exactly zero (amends test 7).
+    // end of the transmission the audio is exactly zero.
     assert!(audio.len() > to + 9600);
     assert!(
         audio[to + 9600..].iter().all(|v| *v == 0.0),

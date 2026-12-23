@@ -25,7 +25,7 @@ pub trait DotReal<T: RealSample> {
 /// One value for every backend and level, so that the result does not depend on either: eight
 /// complex lanes fill one 256-bit vector per component (AVX2, and AVX-512 at that width), two
 /// 128-bit vectors per component (SSE2, SSE4.2, NEON, SIMD128) and the 32 single-precision
-/// registers of a Cortex-M4F with the operands.
+/// registers of a Cortex-M4F with the operands (K-dot_complex-2).
 ///
 /// ```
 /// assert_eq!(sdrk_core::kernels::dot::DOT_COMPLEX_PARTIALS, 8);

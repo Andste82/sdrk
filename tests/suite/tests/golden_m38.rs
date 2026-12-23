@@ -8,7 +8,7 @@
 //! stored count and end in the same state. The state is built from the parameters stored in the
 //! case, and its loop constants must equal the IEEE bits the generator computed. Every case
 //! checks its `snr_db_guard` against its own float64 loop on the stored inputs (the regression
-//! guard).
+//! guard of K-stereo_pll-2).
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,
@@ -30,7 +30,7 @@ use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 
-/// The seed of the chunk plans (test 1); plan `k` uses `PLAN_SEED * 100 + k`.
+/// The seed of the chunk plans; plan `k` uses `PLAN_SEED * 100 + k`.
 const PLAN_SEED: u64 = 493;
 /// Chunk plans per kernel and case.
 const PLANS: u64 = 20;
@@ -149,7 +149,7 @@ fn check<T: Sample, K: SymbolSync<T>>(kernel: &K, case: &GoldenCase, input: &[T]
 }
 
 // --------------------------------------------------------------------------------------------
-// The float64 regression guard
+// The float64 regression guard (K-stereo_pll-2)
 // --------------------------------------------------------------------------------------------
 
 /// The loop of section 1 in f64, in the operation order of the generator's guard: the

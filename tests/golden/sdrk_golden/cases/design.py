@@ -85,7 +85,7 @@ def kaiserord_table(rng):
     )
 
 
-# Biquad design (M22)
+# Biquad design
 
 BIQUAD_FS = 1.0
 
@@ -138,7 +138,7 @@ for _tag, _resp, _order, _cut in (
     _register_butterworth(_tag, _resp, _order, _cut)
 
 
-# Halfband design (M23)
+# Halfband design
 
 
 def _register_halfband(n):
@@ -289,7 +289,7 @@ for _tag, _b, _sps, _span, _sing in (("0p35", 0.35, 4, 10, 0), ("0p5", 0.5, 8, 8
     _register_rrc(_tag, _b, _sps, _span, _sing)
 
 
-# Channelizer prototype (M45)
+# Channelizer prototype
 
 
 def _register_channelizer(channels, taps_per_branch, passband, stopband, tag):

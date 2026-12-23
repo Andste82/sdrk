@@ -260,8 +260,7 @@ fn halfband_decimate_equals_fir_decimate_with_the_expanded_taps() {
         let (hf, hq) = design(n);
         let x = noise_c32(&mut rng, 4001);
         // The scalar sums the even taps and then the centre tap (K-halfband_decimate-4): the same
-        // as two dense
-        // filters, the even taps alone and the centre tap alone, added in `f32`.
+        // as two dense filters, the even taps alone and the centre tap alone, added in `f32`.
         let m = (n - 1) / 2;
         let mut even = hf.clone();
         even[m] = 0.0;

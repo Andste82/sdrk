@@ -162,8 +162,7 @@ fn metric(c: CostasConstellation, y: C32) -> f32 {
     let diff = re2 - im2;
     if let Some(q) = c.qam() {
         // The decision error `1 - g |y - d|^2` with `g = 6 / delta^2 = 1.5 E` (K-costas-13), at
-        // least
-        // -1; silence has no metric (NaN, which the caller skips).
+        // least -1; silence has no metric (NaN, which the caller skips).
         if y.re == 0.0 && y.im == 0.0 {
             return f32::NAN;
         }

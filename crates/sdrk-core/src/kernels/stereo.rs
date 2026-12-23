@@ -175,15 +175,13 @@ impl<T: RealSample> StereoPllState<T> {
     /// `0 < pilot_hz < fs / 4`, `0 < natural_hz <= pilot_hz / 100`, `0 < pilot_level <= 1`;
     /// NaN and infinities are rejected.
     ///
-    /// The coefficients are computed in f64 (`kd = pilot_level / 2`, damping `1 / sqrt 2`,
-    /// `wn = 2 pi natural_hz / fs`, `kp = 2 zeta wn / (kd 2 pi)`, `ki = wn^2 / (kd 2 pi)`,
-    /// `step0 = floor(pilot_hz / fs 2^32 + 0.5)`, `imax = 50 / fs`,
-    /// `beta = 1 - exp(-1 / (fs 0.05))`, `on = 0.6 kd`, `off = 0.3 kd`; the margin of `on` over
-    /// noise, K-stereo_pll-10). The `f32` variant
-    /// also needs finite non-zero `f32` values of `kp`, `ki`, `beta`, `on` and `off`. The
-    /// `Q15` variant returns `InvalidParameter` when `kp_q 2^30 + imax_q` or
-    /// `ki_q 2^30 + imax_q` does not fit in `i64`, or when `ki_q` or the Q31 lock coefficient
-    /// is zero.
+    /// The coefficients are computed in f64 (`kd = pilot_level / 2`, damping `1 / sqrt 2`, `wn = 2
+    /// pi natural_hz / fs`, `kp = 2 zeta wn / (kd 2 pi)`, `ki = wn^2 / (kd 2 pi)`, `step0 =
+    /// floor(pilot_hz / fs 2^32 + 0.5)`, `imax = 50 / fs`, `beta = 1 - exp(-1 / (fs 0.05))`, `on =
+    /// 0.6 kd`, `off = 0.3 kd`; the margin of `on` over noise, K-stereo_pll-10). The `f32` variant
+    /// also needs finite non-zero `f32` values of `kp`, `ki`, `beta`, `on` and `off`. The `Q15`
+    /// variant returns `InvalidParameter` when `kp_q 2^30 + imax_q` or `ki_q 2^30 + imax_q` does
+    /// not fit in `i64`, or when `ki_q` or the Q31 lock coefficient is zero.
     ///
     /// ```
     /// use sdrk_core::{kernels::stereo::StereoPllState, Rate};

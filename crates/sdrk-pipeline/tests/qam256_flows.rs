@@ -2,26 +2,23 @@
 //! warnings, with the rates of 256-QAM at 25 kBd (200 kbit/s), and the flows
 //! `qam256_transmitter` -> channel -> `qam256_receiver`.
 //!
-//! As the 16-QAM loop (`qam_loop.rs`): the transmitter runs in pull mode, the packet
-//! source is idle for the first [`LEAD_SYMBOLS`] symbols (the encoder sends the PN9 idle
-//! signal), then hands over the [`PACKETS`] packets, three per call, and is idle again for
-//! [`TAIL_SYMBOLS`] symbols. Both flows use the scrambler of the QAM frame composites
-//! (`scrambler` `multiplicative`, `polynomial` `x23_x18`):
-//! the whole bit stream, the PN9 idle signal, the preamble and the sync word included, looks
-//! random on the air, on which the blind equalizer of 256-QAM converges (without it, it does not).
-//! The `cs16` samples go through `Multipath::mild` (at 40 samples per symbol), a carrier
-//! offset of 1 kHz (0.04 cycles per symbol at 25 kBd) and white Gaussian noise at [`EBN0_DB`]
-//! (all from `sdrk_testkit::impair`), then are scaled and rounded to the `cs16` input of the
-//! receiver, on the seeds 834, 835 and 836 (payloads: stream 71 of the seed; noise: the `Awgn` of
-//! the seed). The receiver flow is equivariant to a rotation of its input by 90 degrees, and the
-//! descrambler runs over whole symbols so that the quarter turns pass through it
-//! (B-bit_descramble-2): every
-//! seed runs at the four rotations, and each of the 12 receivers delivers at least [`REQUIRED`]
-//! of the 1000 packets with `CRC_OK` and their payload unchanged. It passes since the `agc` of
-//! `qam256_receiver` holds the unit power that
-//! `qam_demod` expects with time constants of 100 ms (B-qam_frame_decode-9: 999, 1000 and 999
-//! packets on the
-//! three seeds at every rotation; 930, 933 and 954 with the `agc`).
+//! As the 16-QAM loop (`qam_loop.rs`): the transmitter runs in pull mode, the packet source is idle
+//! for the first [`LEAD_SYMBOLS`] symbols (the encoder sends the PN9 idle signal), then hands over
+//! the [`PACKETS`] packets, three per call, and is idle again for [`TAIL_SYMBOLS`] symbols. Both
+//! flows use the scrambler of the QAM frame composites (`scrambler` `multiplicative`, `polynomial`
+//! `x23_x18`): the whole bit stream, the PN9 idle signal, the preamble and the sync word included,
+//! looks random on the air, on which the blind equalizer of 256-QAM converges (without it, it does
+//! not). The `cs16` samples go through `Multipath::mild` (at 40 samples per symbol), a carrier
+//! offset of 1 kHz (0.04 cycles per symbol at 25 kBd) and white Gaussian noise at [`EBN0_DB`] (all
+//! from `sdrk_testkit::impair`), then are scaled and rounded to the `cs16` input of the receiver,
+//! on the seeds 834, 835 and 836 (payloads: stream 71 of the seed; noise: the `Awgn` of the seed).
+//! The receiver flow is equivariant to a rotation of its input by 90 degrees, and the descrambler
+//! runs over whole symbols so that the quarter turns pass through it (B-bit_descramble-2): every
+//! seed runs at the four rotations, and each of the 12 receivers delivers at least [`REQUIRED`] of
+//! the 1000 packets with `CRC_OK` and their payload unchanged. It passes since the `agc` of
+//! `qam256_receiver` holds the unit power that `qam_demod` expects with time constants of 100 ms
+//! (B-qam_frame_decode-9: 999, 1000 and 999 packets on the three seeds at every rotation; 930, 933
+//! and 954 with the `agc`).
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,

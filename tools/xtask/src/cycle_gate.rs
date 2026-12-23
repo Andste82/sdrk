@@ -64,23 +64,22 @@
 //! fails. With several opponents the faster one is judged, and the differences in work are
 //! always stated.
 //!
-//! **The report of the gaps.** After the gates, a report that
-//! never fails: every SIMD entry and level above 0.80 of its own scalar on a model, and every
-//! kernel entry and level without a foreign reference ([`crate::gap_report`]).
+//! **The report of the gaps.** After the gates, a report that never fails: every SIMD entry and
+//! level above 0.80 of its own scalar on a model, and every kernel entry and level without a
+//! foreign reference ([`crate::gap_report`]).
 //!
 //! `simd128` is judged here like every level: its records are
 //! `benches/results/cycles/wasm32.json`, the wasm compiled ahead of time by Cranelift and
 //! simulated on the models of `avx2`.
 //!
-//! **The scalar entries at the SIMD levels are information (R009).** x86-64, AArch64 and
-//! wasm32 always have a SIMD path, so the scalar code is never what runs there: at a level that
-//! measures SIMD code
-//! ([`crate::bench::simd_level`]) a scalar entry (`<kernel>_scalar`,
+//! **The scalar entries at the SIMD levels are information (R009).** x86-64, AArch64 and wasm32
+//! always have a SIMD path, so the scalar code is never what runs there: at a level that measures
+//! SIMD code ([`crate::bench::simd_level`]) a scalar entry (`<kernel>_scalar`,
 //! [`crate::bench::is_scalar_entry`]) against its library is measured and shown, but not judged.
-//! Its entry in `benches/limits.json` must be `info` there, with the reason as its `info_reason` and
-//! without an `accuracy`, `accuracy_waiver` or `accuracy_trade` ([`check_scalar_information`]):
-//! its accuracy is judged on the proxy. The scalar code serves as the
-//! gate of the SIMD paths there (R013, [`judge_scalars`], unchanged).
+//! Its entry in `benches/limits.json` must be `info` there, with the reason as its `info_reason`
+//! and without an `accuracy`, `accuracy_waiver` or `accuracy_trade` ([`check_scalar_information`]):
+//! its accuracy is judged on the proxy. The scalar code serves as the gate of the SIMD paths there
+//! (R013, [`judge_scalars`], unchanged).
 //!
 //! **The speed on the microcontroller proxy is reported, not judged (R009).** Every code is
 //! judged where it really runs: the SIMD paths against their opponents, the scalar code on the
@@ -517,11 +516,10 @@ impl Pair {
             && hundredths(self.simd.counter.ours) <= hundredths(self.scalar.counter.ours)
     }
 
-    /// Whether the pair passes R013 without a waiver: a level that runs the scalar
-    /// passes only when `listed` (its kernel is in
-    /// [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED); the two records then
-    /// measure the same code, and their difference is not judged); any other level passes when
-    /// it [`holds`](Self::holds).
+    /// Whether the pair passes R013 without a waiver: a level that runs the scalar passes only when
+    /// `listed` (its kernel is in [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED); the
+    /// two records then measure the same code, and their difference is not judged); any other level
+    /// passes when it [`holds`](Self::holds).
     #[must_use]
     pub fn passes(&self, listed: bool) -> bool {
         if self.delegated() {
@@ -1871,15 +1869,14 @@ pub fn check_comparisons(limits: &Limits) -> Vec<Finding> {
 }
 
 /// The static check of the SIMD levels (R006, R007): for every level of [`PLANS`] and every entry
-/// of [`KERNELS`] measured
-/// there, a `release` or `dev` entry whose judged comparison is built for a lower SIMD level than
-/// the code the entry measures ([`reference_level`] below [`measured_level`]: FFTW's SSE2 build at
-/// `avx2`, portable C at `simd128`, a scalar library against our SIMD path) is an unequal
-/// comparison: it is judged only where no SIMD opponent exists at the level, and then it must say
-/// so in its `unequal` text; without one it is a finding. An `unequal` text on an entry whose
-/// judged comparison is built for its level is a finding too, except for VOLK, whose protokernel
-/// of the level the records name ([`check_volk_protokernels`] decides there). A level with a
-/// baseline (`avx2-runtime`) is judged against the comparison of the baseline level.
+/// of [`KERNELS`] measured there, a `release` or `dev` entry whose judged comparison is built for a
+/// lower SIMD level than the code the entry measures ([`reference_level`] below [`measured_level`]:
+/// FFTW's SSE2 build at `avx2`, portable C at `simd128`, a scalar library against our SIMD path) is
+/// an unequal comparison: it is judged only where no SIMD opponent exists at the level, and then it
+/// must say so in its `unequal` text; without one it is a finding. An `unequal` text on an entry
+/// whose judged comparison is built for its level is a finding too, except for VOLK, whose
+/// protokernel of the level the records name ([`check_volk_protokernels`] decides there). A level
+/// with a baseline (`avx2-runtime`) is judged against the comparison of the baseline level.
 #[must_use]
 pub fn check_reference_levels(limits: &Limits) -> Vec<Finding> {
     check_reference_levels_with(limits, reference_level)
@@ -1951,14 +1948,13 @@ fn check_reference_levels_with(
 }
 
 /// The VOLK protokernels of the records (R007, per kernel): a `release` or `dev` record whose
-/// judged comparison is VOLK's dispatch must name the
-/// VOLK functions it calls (`compared_with`). A function that runs a `generic` protokernel in
-/// VOLK's machine of the level ([`volk_protokernel`]: portable C) or a protokernel of a lower SIMD
-/// level than the code the entry measures ([`volk_protokernel_level`] below [`measured_level`]:
-/// an AVX protokernel at `avx512`) makes the comparison unequal: the entry must carry its
-/// `unequal` text (R007; the entries of [`crate::bench::VOLK_BELOW_LEVEL_JUDGED`],
-/// K-convert_out-13, too), and an entry
-/// whose functions all run a protokernel of its level, judged against a VOLK build of the level
+/// judged comparison is VOLK's dispatch must name the VOLK functions it calls (`compared_with`). A
+/// function that runs a `generic` protokernel in VOLK's machine of the level ([`volk_protokernel`]:
+/// portable C) or a protokernel of a lower SIMD level than the code the entry measures
+/// ([`volk_protokernel_level`] below [`measured_level`]: an AVX protokernel at `avx512`) makes the
+/// comparison unequal: the entry must carry its `unequal` text (R007; the entries of
+/// [`crate::bench::VOLK_BELOW_LEVEL_JUDGED`], K-convert_out-13, too), and an entry whose functions
+/// all run a protokernel of its level, judged against a VOLK build of the level
 /// ([`reference_level`]), must not. At `avx2-runtime` the `avx2` record is judged.
 #[must_use]
 #[allow(

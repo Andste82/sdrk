@@ -1601,15 +1601,14 @@ impl<'a> Stage2<'a> {
         })
     }
 
-    /// An encoder of kind `Source` (packets at port `a`) takes its output rate from the
-    /// `rate_hz` of a packet input and starts that input's clock domain (B-frame_encode-3). A
-    /// packet stream
-    /// of a decoder has a nominal rate for buffer sizing only and the clock of the
-    /// decoder's input, so it cannot feed such an encoder: `type_mismatch` at the edge. A node
-    /// with a packet output (`sensor_decode`, `sensor_encode`) only passes the packets on
-    /// and may read the packets of a decoder (`packet_out`). Port `b` of a clocked node is not
-    /// checked here: it may read the packets of any node with a packet output (`sensor_encode`
-    /// into `pulse_key`) as well as those of a pipeline input.
+    /// An encoder of kind `Source` (packets at port `a`) takes its output rate from the `rate_hz`
+    /// of a packet input and starts that input's clock domain (B-frame_encode-3). A packet stream
+    /// of a decoder has a nominal rate for buffer sizing only and the clock of the decoder's input,
+    /// so it cannot feed such an encoder: `type_mismatch` at the edge. A node with a packet output
+    /// (`sensor_decode`, `sensor_encode`) only passes the packets on and may read the packets of a
+    /// decoder (`packet_out`). Port `b` of a clocked node is not checked here: it may read the
+    /// packets of any node with a packet output (`sensor_encode` into `pulse_key`) as well as those
+    /// of a pipeline input.
     fn source_packets_ok(
         &mut self,
         name: &str,

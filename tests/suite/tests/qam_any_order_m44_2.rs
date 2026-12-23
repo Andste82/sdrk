@@ -10,34 +10,30 @@
 //! - **Test 4, multipath** (seed 828): 256-QAM through `Multipath::mild()` with `equalizer_taps`
 //!   15 within 3 dB of the AWGN formula at Eb/N0 24 dB; without the equalizer the BER is above
 //!   1e-2.
-//! - **Test 5, offset and drift**: 256-QAM with 0.001 cycles per symbol and 20 ppm at Eb/N0
-//!   24 dB (seed 829) acquires within 5000 symbols without the equalizer (whose blind start of
-//!   256-QAM is longer, B-qam_demod-33), 1024-QAM with 0.0005 cycles per symbol and 20 ppm at 29 dB
-//! (seed
-//!   830) with the equalizer within [`QAM1024_ACQUISITION_SYMBOLS`] (without it the residual
-//!   interference of the pulse leaves 1024-QAM at the edge of the 2 dB window): lock at
-//!   that symbol, and from there the BER of test 3 without slips; the frequency acquisition
-//!   finds the offset within 1e-4 cycles per symbol; the
-//!   noise-first start of 256-QAM (seed 831): a carrier at 0.06 cycles per symbol for 1000
-//!   symbols (its estimate is wrong for the signal), Gaussian noise of the signal's power for
-//!   20480 symbols, then the signal at 0.001 cycles per symbol: the receiver restarts, ends with
-//!   the estimate within 1e-4 and keeps one alignment over its last 20000 symbols within the BER
-//!   of test 3.
+//! - **Test 5, offset and drift**: 256-QAM with 0.001 cycles per symbol and 20 ppm at Eb/N0 24 dB
+//!   (seed 829) acquires within 5000 symbols without the equalizer (whose blind start of 256-QAM is
+//!   longer, B-qam_demod-33), 1024-QAM with 0.0005 cycles per symbol and 20 ppm at 29 dB (seed 830)
+//!   with the equalizer within [`QAM1024_ACQUISITION_SYMBOLS`] (without it the residual
+//!   interference of the pulse leaves 1024-QAM at the edge of the 2 dB window): lock at that
+//!   symbol, and from there the BER of test 3 without slips; the frequency acquisition finds the
+//!   offset within 1e-4 cycles per symbol; the noise-first start of 256-QAM (seed 831): a carrier
+//!   at 0.06 cycles per symbol for 1000 symbols (its estimate is wrong for the signal), Gaussian
+//!   noise of the signal's power for 20480 symbols, then the signal at 0.001 cycles per symbol: the
+//!   receiver restarts, ends with the estimate within 1e-4 and keeps one alignment over its last
+//!   20000 symbols within the BER of test 3.
 //!
 //! "Within x dB": the measured BER is at most the formula at
 //! `Eb/N0 - x dB` over the counted bits, with no slip of the meter.
 //!
-//! The chain is that of `qam_ber_m44`: random bits (stream 1 of the `Pcg32` of the
-//! test's seed) as soft bits `+-1` -> `QamModBlock` (4 samples per symbol, roll-off 0.35, span
-//! 10) -> the channel -> `Awgn::from_ebn0` (the test's seed) with the measured mean power of the
-//! signal after the channel -> `QamDemodBlock` with its defaults (among them the `sync_bw` of the
-//! constellation, 0.002 for 256-QAM and 1024-QAM, B-qam_demod-36) and the `equalizer_taps` of the
-//! test.
-//! The first symbols
-//! are skipped (the training of the equalizer, [`training_symbols`], or the acquisition); the
-//! next 400 received symbols fix the alignment with the sent symbols (the lag and the rotation
-//! with the fewest bit errors), and the bit errors are counted over the next 10^6 bits. A window
-//! of 2000 symbols with more than 5 % symbol errors counts as a slip.
+//! The chain is that of `qam_ber_m44`: random bits (stream 1 of the `Pcg32` of the test's seed) as
+//! soft bits `+-1` -> `QamModBlock` (4 samples per symbol, roll-off 0.35, span 10) -> the channel
+//! -> `Awgn::from_ebn0` (the test's seed) with the measured mean power of the signal after the
+//! channel -> `QamDemodBlock` with its defaults (among them the `sync_bw` of the constellation,
+//! 0.002 for 256-QAM and 1024-QAM, B-qam_demod-36) and the `equalizer_taps` of the test. The first
+//! symbols are skipped (the training of the equalizer, [`training_symbols`], or the acquisition);
+//! the next 400 received symbols fix the alignment with the sent symbols (the lag and the rotation
+//! with the fewest bit errors), and the bit errors are counted over the next 10^6 bits. A window of
+//! 2000 symbols with more than 5 % symbol errors counts as a slip.
 //!
 //! The measured values are printed (run with `--nocapture`).
 #![cfg(feature = "std")]
@@ -68,9 +64,8 @@ use sdrk_testkit::impair::{Awgn, ClockDrift, FrequencyOffset, Impairment, Multip
 const BER_BITS: u64 = 1_000_000;
 /// Symbols skipped before counting in tests 3 and 4 (the training of the equalizer: its blind
 /// symbols, the decision mode and the first check of the controller, B-qam_demod-33): 3000 for
-/// 4-QAM
-/// (1000 blind symbols), 20000 for 256-QAM (8000, the check at 12288), 35000 for
-/// 1024-QAM (16000, the check at 20480).
+/// 4-QAM (1000 blind symbols), 20000 for 256-QAM (8000, the check at 12288), 35000 for 1024-QAM
+/// (16000, the check at 20480).
 fn training_symbols(order: u32) -> usize {
     match order {
         256 => 20_000,

@@ -331,9 +331,8 @@ fn a_raw_output_carries_converted_bytes() {
 }
 
 /// A real stream with a real raw format gets the real automatic `convert_out` node
-/// (B-convert_out-2):
-/// `f32` audio to `rs16` PCM, in `f32` and in a `Q15` pipeline, byte for byte the kernel
-/// `convert_out_real`.
+/// (B-convert_out-2): `f32` audio to `rs16` PCM, in `f32` and in a `Q15` pipeline, byte for byte
+/// the kernel `convert_out_real`.
 #[test]
 fn a_real_raw_output_carries_pcm_bytes() {
     use sdrk_core::kernels::convert::ConvertOutReal;

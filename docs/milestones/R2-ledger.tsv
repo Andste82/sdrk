@@ -1073,10 +1073,10 @@ docs/decisions-log.md:334	kernel	docs/kernels/fft.md	its bit reversal visits `N 
 docs/decisions-log.md:335	kernel	docs/kernels/fft.md	K-fft-11	D171: the CQ15 fixed-scaling FFT runs the stages without clamps where the input and twiddle bounds prove that no clamp can act, else the clamped stages; the same bits
 docs/decisions-log.md:335	kernel	docs/kernels/fft.md	single stages after the first pair on x86	D171: single stages after the first pair on x86
 docs/decisions-log.md:336	crate	crates/sdrk-pipeline/README.md	hard break	
-docs/decisions-log.md:337	kernel	docs/kernels/preemph_limit.md	K-preemph_limit-11	a preemph_limit decision (M25), listed under noise_blank before
-docs/decisions-log.md:338	kernel	docs/kernels/preemph_limit.md	K-preemph_limit-12	a preemph_limit decision (M25), listed under noise_blank before
+docs/decisions-log.md:337	kernel	docs/kernels/preemph_limit.md	the product in `i128`	D177: the i128 product of the Q15 release, a contract point of preemph_limit
+docs/decisions-log.md:338	kernel	docs/kernels/preemph_limit.md	K-preemph_limit-5	D178 as amended by D200: the input clamp, a preemph_limit decision
 docs/decisions-log.md:339	kernel	docs/kernels/preemph_limit.md	K-preemph_limit-1	
-docs/decisions-log.md:340	kernel	docs/kernels/preemph_limit.md	K-preemph_limit-13	a preemph_limit decision (M25), listed under noise_blank before
+docs/decisions-log.md:340	kernel	docs/kernels/preemph_limit.md	`H = floor(hold_s fs + 0.5)` samples	D180: H, the gain T / env and the final clamp, contract points of preemph_limit
 docs/decisions-log.md:341	kernel	docs/kernels/preemph_limit.md	K-preemph_limit-2	
 docs/decisions-log.md:342	kernel	docs/kernels/preemph_limit.md	K-preemph_limit-3	
 docs/decisions-log.md:343	kernel	docs/kernels/preemph_limit.md	K-preemph_limit-4	
@@ -1669,7 +1669,7 @@ docs/decisions-log.md:887	done	benches/kernels/src/qam_family.rs	CostasQamK	the 
 docs/decisions-log.md:888	kernel	docs/kernels/qam_soft_bits.md	K-qam_soft_bits-7	D1602: the QAM decision on x86 without AVX2 by index (decide_by_index); the rest keeps its form (checked against the code)
 docs/decisions-log.md:888	kernel	docs/kernels/equalize.md	64-QAM reads the level table	D1602: the QAM decision on x86 without AVX2 by index; the 64-QAM equalizer on AArch64 from the level table in a loop of its own
 docs/decisions-log.md:888	kernel	docs/kernels/qam_soft_bits.md	The 64-QAM decision by the index and by the table at `avx2` and `avx512`	D1602: 64-QAM by index and by table at avx2 and avx512
-docs/decisions-log.md:888	kernel	docs/kernels/equalize.md	The 64-QAM decision by the index or by the table at `avx2`	D1602: 64-QAM by index and by table at avx2; one loop per QAM order with select_unpredictable
+docs/decisions-log.md:888	kernel	docs/kernels/equalize.md	The 64-QAM decision of the loop by the index	D1602: 64-QAM by index; one loop per QAM order with select_unpredictable
 docs/decisions-log.md:889	block	docs/blocks/qam_demod.md	Forms tried	D1605 form tried
 docs/decisions-log.md:890	done	tests/suite/tests/qam_restart_m44.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:891	block	docs/blocks/qam_demod.md	B-qam_demod-9	
@@ -1912,7 +1912,7 @@ docs/decisions-log.md:1101	block	docs/blocks/qam_demod.md	B-qam_demod-43
 docs/decisions-log.md:1102	kernel	docs/kernels/equalize.md	0.05 over 2000 for 16-QAM and 64-QAM	
 docs/decisions-log.md:1103	kernel	docs/kernels/equalize.md	no vector form of the multi-modulus error	
 docs/decisions-log.md:1104	kernel	docs/kernels/equalize.md	The CMA branch of the shared step keeps the radii `Qam::cma_r2`	
-docs/decisions-log.md:1105	done	tests/suite/tests/dense_blind_start_m44_4.rs	seed 904, 16 receivers, 80000 symbols	D2538 form tried
+docs/decisions-log.md:1105	done	tests/suite/tests/dense_blind_start_m44_4.rs	seed 904, 16 receivers, 80000 symbols	the dense blind start keeps 16 receivers and the bound of 1 %
 docs/decisions-log.md:1106	kernel	docs/kernels/xcorr_fft.md	K-xcorr_fft-1	
 docs/decisions-log.md:1107	kernel	docs/kernels/xcorr_fft.md	K-xcorr_fft-2	
 docs/decisions-log.md:1108	kernel	docs/kernels/xcorr_fft.md	K-xcorr_fft-3	

@@ -2299,7 +2299,7 @@ docs/decisions-log.md:1439	history			notes on open items, which R2 replaces
 docs/decisions-log.md:1440	superseded	docs/rules.md:66		stated by the rule
 docs/decisions-log.md:1441	kernel	docs/kernels/convert_out.md	K-convert_out-7	
 docs/decisions-log.md:1442	kernel	docs/kernels/interleave.md	K-interleave-4	
-docs/decisions-log.md:1442	kernel	docs/kernels/deinterleave.md	Scalar `C32` in runs of 32 lanes	D3901: the scalar C32 in two runs of 64 lanes
+docs/decisions-log.md:1442	kernel	docs/kernels/deinterleave.md	the scalar copies are those of `interleave`	D3901: the scalar C32 in two runs of 64 lanes
 docs/decisions-log.md:1443	kernel	docs/kernels/dot_complex.md	K-dot_complex-5	D3902: dot_complex at neon has a path of its own (vld2q_f32)
 docs/decisions-log.md:1443	kernel	docs/kernels/equalize.md	K-equalize-45	D3902: the NEON filter of equalize keeps its form (parts apart already)
 docs/decisions-log.md:1444	done	tools/xtask/src/gap_report.rs	memory or port bound	

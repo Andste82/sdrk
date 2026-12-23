@@ -1,9 +1,9 @@
-"""Cases for the FFT fast convolution ``xcorr_fft`` (M50): a ``C32`` stream convolved with fixed
+"""Cases for the FFT fast convolution ``xcorr_fft``: a ``C32`` stream convolved with fixed
 complex taps by overlap-save.
 
-Definition (``docs/kernels.md``): with the taps ``h`` (length ``L``) and ``x[n] = 0`` for ``n < 0``,
-output ``n`` is ``y[n] = sum_k h[k] x[n - k]``, that is ``numpy.convolve(x, h)[:rows]``. Each input
-is four transform blocks long (``B = N - L + 1``, ``rows = 4 B``).
+Definition: with the taps ``h`` (length ``L``) and ``x[n] = 0`` for ``n < 0``, output ``n`` is
+``y[n] = sum_k h[k] x[n - k]``, that is ``numpy.convolve(x, h)[:rows]``. Each input is four
+transform blocks long (``B = N - L + 1``, ``rows = 4 B``).
 
 The expected values are that convolution, independent of any FFT, evaluated with correctly rounded
 sums: the real products of the float32 components are exact in float64 (``hr xr``, ``hi xi``,

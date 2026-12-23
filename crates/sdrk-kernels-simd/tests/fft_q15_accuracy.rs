@@ -1,4 +1,4 @@
-//! The `CQ15` FFT of the SIMD backend against the exact transform: the contract
+//! The `CQ15` FFT of the SIMD backend against the exact transform: the floors
 //! (block floating point: 58 dB for a full-scale tone, 55 dB for noise of
 //! sigma 0.3; fixed scaling: 55 dB and 40 dB; a tone at -60 dBFS stays 30 dB above the median of
 //! the other bins) at every size and in both directions. Where the scalar itself stays below a
@@ -320,7 +320,7 @@ fn fft_cq15_extreme_inputs_stay_close_to_the_exact_transform() {
                 check(&p, x, dir, Scaling::BlockFloat, 55.0, &format!("input {i}"));
                 // Fixed scaling of samples beyond full scale (magnitude up to sqrt 2, the
                 // over-range plan): no saturated products, so within 1 dB of the scalar or at
-                // the contract (55 dB), or an error of at most one LSB of the output where the
+                // the floor (55 dB), or an error of at most one LSB of the output where the
                 // output itself is a few LSB (the impulse at large sizes, whose SNR depends on the
                 // order of the roundings).
                 let want = exact(x, dir == Direction::Inverse);

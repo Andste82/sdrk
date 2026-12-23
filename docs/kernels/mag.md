@@ -2,8 +2,8 @@
 
 ## Contract
 
-- `C32`: `sqrtf(re * re + im * im)` without FMA, the correctly rounded root (`sdrk_core::num::sqrt_f32`, the value of `libm::sqrtf`); components above about `1.8e19` overflow the square to `+inf`, NaN gives NaN. Every SIMD level gives the bits of the scalar: IEEE `sqrt` is correctly rounded on every level.
-- `CQ15`: `s = re^2 + im^2` of the raw values (at most `2^31`), `r = isqrt(s)`, `y = r + (s - r^2 > r ? 1 : 0)` (the root rounded to the nearest integer; a tie is impossible for integers), output `sat16(y)`; the full-scale corners saturate. `y` is the smallest `y` with `y (y + 1) >= s`.
+- `C32`: a tolerance kernel; `sqrtf(re * re + im * im)` without FMA, the correctly rounded root (`sdrk_core::num::sqrt_f32`, the value of `libm::sqrtf`); components above about `1.8e19` overflow the square to `+inf`, NaN gives NaN. Every SIMD level gives the bits of the scalar: IEEE `sqrt` is correctly rounded on every level.
+- `CQ15`: bit-exact; `s = re^2 + im^2` of the raw values (at most `2^31`), `r = isqrt(s)`, `y = r + (s - r^2 > r ? 1 : 0)` (the root rounded to the nearest integer; a tie is impossible for integers), output `sat16(y)`; the full-scale corners saturate. `y` is the smallest `y` with `y (y + 1) >= s`.
 
 ## Decisions
 

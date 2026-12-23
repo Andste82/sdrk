@@ -2,7 +2,7 @@
 
 ## Contract
 
-- `C32`: f32 multiply per component (equal to the f64 product rounded once, as the product of two f32 values is exact in f64). `CQ15`: `q15_mul` per component. Every SIMD level gives the bits of the scalar.
+- Bit-exact. `C32`: f32 multiply per component (equal to the f64 product rounded once, as the product of two f32 values is exact in f64). `CQ15`: `q15_mul` per component. Every SIMD level gives the bits of the scalar.
 
 ## Decisions
 

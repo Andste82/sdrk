@@ -22,7 +22,7 @@ fn q15_product(a: Q15, b: Q15) -> Q15 {
     Q15(sat16(round_shift(i64::from(a.0) * i64::from(b.0), 15)))
 }
 
-/// The sum `x + y` in the written order (K-mul-9): where both operands are NaN the result is the
+/// The sum `x + y` in the written order (K-mul-1): where both operands are NaN the result is the
 /// NaN of `x` with the quiet bit set, as the addition instructions of x86 and Arm return it
 /// for the first source. An addition commutes, so the compiler may swap the operands of a
 /// plain `x + y`, and two NaNs of other payloads (an input NaN and the default NaN of

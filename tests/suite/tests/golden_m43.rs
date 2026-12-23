@@ -6,7 +6,7 @@
 //! symbols); every run must match the golden file bit for bit (the exact float32 model) and end in
 //! the same state: the final weights of the case, the stored `mse` bits, mode, tracker phase and
 //! frequency, and the history of the whole run. Every case checks its `snr_db_guard` against its
-//! own float64 loop on the stored inputs (the regression guard of K-stereo_pll-2).
+//! own float64 loop on the stored inputs (the regression guard of R111).
 //!
 //! The case `dd_qam16_c32_16384` (seed 601: the constellation `qam16`, CMA with its radius, then
 //! the grid decisions), the case `dd_qam256_c32_16384` (seed 824: the constellation `qam256`, with
@@ -206,7 +206,7 @@ const C8_F64: f64 = 0.923_879_532_511_286_7;
 const S8_F64: f64 = 0.382_683_432_365_089_8;
 const QPSK_A_F64: f64 = core::f64::consts::FRAC_1_SQRT_2;
 
-/// The half-open octant of K-costas-7 (zero and NaN give 0).
+/// The half-open octant of the 8PSK point (zero and NaN give 0).
 fn octant(yr: f64, yi: f64) -> usize {
     let (ar, ai) = (yr.abs(), yi.abs());
     if yr > 0.0 && yi >= 0.0 {

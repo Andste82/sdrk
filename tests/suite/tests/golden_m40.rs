@@ -10,7 +10,7 @@
 //! constellation. Every run must match the golden file bit for bit (the exact float32 model) and
 //! end in the stored state. The state is built from the parameters stored in the case, and its loop
 //! constants must equal the IEEE bits the generator computed. Every case checks its `snr_db_guard`
-//! against its own float64 loop on the stored inputs (the regression guard of K-stereo_pll-2).
+//! against its own float64 loop on the stored inputs (the regression guard of R111).
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,
@@ -329,7 +329,7 @@ fn the_lock_flags_follow_the_model_symbol_by_symbol() {
     }
 }
 
-/// The half-open octant `[k pi / 4, (k + 1) pi / 4)` of `y` (K-costas-7): the quadrant from
+/// The half-open octant `[k pi / 4, (k + 1) pi / 4)` of `y`: the quadrant from
 /// the signs, the octant from the magnitudes; zero and NaN give 0.
 fn octant8(yr: f64, yi: f64) -> u32 {
     let (ar, ai) = (yr.abs(), yi.abs());
@@ -392,7 +392,7 @@ fn costas_f64(case: &GoldenCase, input: &[C32]) -> Vec<Complex64> {
                 (yi * dr - yr * di).atan2(yr * dr + yi * di)
             }
         };
-        // The PSK detectors are limited to [-1, 1] (K-costas-23).
+        // The PSK detectors are limited to [-1, 1] (K-costas-12).
         let e = if constellation.qam().is_some() {
             e
         } else {

@@ -182,7 +182,7 @@ impl<T: Sample> SymbolSyncState<T> {
         let d = (1.0 + (2.0 * damping) * theta) + theta * theta;
         // The detector error is a timing error in symbols (`ted_gain` is the detector slope per
         // symbol); the factor `sps` turns the corrections into samples, so `loop_bw` and
-        // `ted_gain` mean the same at every `sps` (K-symbol_sync-12).
+        // `ted_gain` mean the same at every `sps` (K-symbol_sync-11).
         let kp = ((((4.0 * damping) * theta) / d) / ted_gain) * sps;
         let ki = (((4.0 * (theta * theta)) / d) / ted_gain) * sps;
         if !(kp.is_finite() && ki.is_finite()) {
@@ -237,7 +237,7 @@ impl<T: Sample> SymbolSyncState<T> {
     /// The position of the next strobe in input samples, counted from the first sample of the
     /// next call's input (`i - 3 + mu`; it can be negative while the strobe lies in the history).
     /// A test that adds the input consumed so far gets the absolute strobe position
-    /// (K-symbol_sync-11).
+    /// (K-symbol_sync-10).
     pub fn next_strobe(&self) -> f64 {
         (self.i as f64 - HIST as f64) + self.mu
     }

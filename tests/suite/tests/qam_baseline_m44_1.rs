@@ -587,9 +587,9 @@ fn demod_cases() -> Vec<DemodCase> {
 }
 
 /// The receiver of a case with the recovery off (`set_recovery(false)`): test 5 asks for the bits
-/// of step 1 (B-qam_demod-26; with the recovery on, the weight watch takes the receiver of
+/// of step 1 (B-qam_demod-25; with the recovery on, the weight watch takes the receiver of
 /// `verify_carrier_noise_strong_taps11` out of its lock on the pure carrier in the noise,
-/// B-qam_demod-27).
+/// B-qam_demod-26).
 fn demod_block(case: &DemodCase) -> QamDemodBlock<VecStorage> {
     let mut block = QamDemodBlock::new(&case.cfg, case.fs, &mut VecStorage).unwrap();
     block.set_recovery(false);

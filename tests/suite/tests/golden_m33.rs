@@ -5,8 +5,8 @@
 //! both runs must match the golden file bit for bit. The `noise_blank` cases also check the
 //! count of blanked samples and that the coefficients of the state equal the ones of the
 //! generator. Every case with `snr_db_guard` is checked against its own float64 loop on the
-//! stored inputs (the regression guard of K-stereo_pll-2); a guard of `GUARD_IDENTICAL_DB` means
-//! the model output equals the float64 output exactly (K-noise_blank-9).
+//! stored inputs (the regression guard of R111); a guard of `GUARD_IDENTICAL_DB` means
+//! the model output equals the float64 output exactly.
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,
@@ -28,7 +28,7 @@ use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 
-/// The stored guard of a case whose model output equals the float64 output (K-noise_blank-9).
+/// The stored guard of a case whose model output equals the float64 output.
 const GUARD_IDENTICAL_DB: f64 = 300.0;
 
 /// The chunk bounds of a run: the whole signal at once, or the sizes of the case's plan.

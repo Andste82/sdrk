@@ -1,6 +1,6 @@
 """The float32 arctangent ``atan2f`` of FreeBSD's msun (``e_atan2f.c`` and ``s_atanf.c``), the
 algorithm of musl and of the Rust ``libm`` crate that SDRk's ``costas`` kernel calls for its QAM
-phase detector (M44 section 3).
+phase detector.
 
 Every operation is one rounded float32 operation of ``f32model`` in the order of the C source (no
 fused multiply-add), the branches compare the IEEE bits as the C source does, so the result equals

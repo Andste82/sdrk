@@ -80,7 +80,7 @@ fn nb_signal<T: ComplexSample>(out: &mut [T], seed: u64) {
 }
 
 /// The output is the input delayed by `NB_D` or zero, both happen, the power step of
-/// `NB_STEP_AT` passes again after a while (K-noise_blank-4), and the count of zero outputs is the
+/// `NB_STEP_AT` passes again after a while (K-noise_blank-1), and the count of zero outputs is the
 /// state's `blanked()`.
 fn nb_check_output<T: ComplexSample>(
     case: &'static str,

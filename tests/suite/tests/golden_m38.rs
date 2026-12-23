@@ -8,7 +8,7 @@
 //! stored count and end in the same state. The state is built from the parameters stored in the
 //! case, and its loop constants must equal the IEEE bits the generator computed. Every case
 //! checks its `snr_db_guard` against its own float64 loop on the stored inputs (the regression
-//! guard of K-stereo_pll-2).
+//! guard of R111).
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,
@@ -149,7 +149,7 @@ fn check<T: Sample, K: SymbolSync<T>>(kernel: &K, case: &GoldenCase, input: &[T]
 }
 
 // -------------------------------------------------------------------------------------------- The
-// float64 regression guard (K-stereo_pll-2)
+// float64 regression guard (R111)
 // --------------------------------------------------------------------------------------------
 
 /// The loop of section 1 in f64, in the operation order of the generator's guard: the

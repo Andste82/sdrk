@@ -6,7 +6,7 @@
 //! `is_stereo()` after every chunk against the stored flags, `disable_f32_8192` calls
 //! `set_enabled(false)` before sample 4096 in both modes. The cosine tables of `sdrk-core` must
 //! match the SHA-256 stored in the case, and the lock detector of the model under test must stay
-//! within the regression guard against the float64 loop (K-stereo_pll-2).
+//! within the regression guard against the float64 loop (R111).
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,
@@ -262,7 +262,7 @@ fn the_lock_follows_the_documented_positions() {
         panic!("u8 flags expected");
     };
     // Off at the start, on after the 50 ms detector has passed 0.6 kd (about 9300 samples, in the
-    // fade of the pilot that starts at 8192, K-stereo_pll-10), and still on at the end: the pilot
+    // fade of the pilot that starts at 8192, K-stereo_pll-7), and still on at the end: the pilot
     // has vanished only 4096 samples before.
     assert!(flags[..8800].iter().all(|&f| f == 0));
     assert!(flags[9800..].iter().all(|&f| f == 1));
@@ -306,7 +306,7 @@ fn disabling_zeroes_the_difference_channel_from_the_listed_sample() {
 }
 
 // -------------------------------------------------------------------------------------------- The
-// float64 regression guard (K-stereo_pll-2)
+// float64 regression guard (R111)
 // --------------------------------------------------------------------------------------------
 
 /// The loop of section 3 of the milestone in f64 with exact sine and cosine (same equations as

@@ -1,6 +1,6 @@
 //! The flow `ook_receiver` and the OOK loop.
 //!
-//! - The flow validates without warnings, builds and has the parameters and rates of §4.
+//! - The flow validates without warnings, builds and has its specified parameters and rates.
 //! - **Test 4:** packets of the test framing through `frame_encode` and `ook_mod` (2000 bit/s, 500
 //!   samples per bit at 1 MHz, level 0.9; a transmitter flow written in this test, in pull mode
 //!   with the carrier off between the frames) -> a 10 kHz carrier offset and white Gaussian noise

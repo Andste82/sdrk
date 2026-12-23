@@ -1,6 +1,6 @@
 //! The flow `adsb_receiver` and its decoding test.
 //!
-//! - The flow validates without warnings, builds and has the parameters of §5; a rate other
+//! - The flow validates without warnings, builds and has its specified parameters; a rate other
 //!   than 2 MHz is `rate_unsupported`.
 //! - **Test 5:** the golden case `flows/adsb_df17_200_frames` (seed 544: 200 DF 17 frames at random
 //!   positions, 10 to 30 dB above the noise, with overlapping noise bursts) through the flow, with
@@ -149,7 +149,7 @@ fn test5() -> Test5 {
     let mut required = 0;
     let mut missed = Vec::new();
     let mut decoded_below = 0;
-    // The literal reading of §5: the level above the noise without the bursts.
+    // The literal reading of the criterion: the level above the noise without the bursts.
     let (mut literal, mut literal_missed, mut literal_missed_burst) = (0, 0, 0);
     for f in frames {
         let index = f["index"].as_u64().unwrap();

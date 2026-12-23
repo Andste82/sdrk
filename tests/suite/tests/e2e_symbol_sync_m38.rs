@@ -105,7 +105,7 @@ fn the_default_detector_gain_is_the_gardner_slope_per_symbol() {
     assert!(mm > gardner);
 }
 
-/// The loop of the block defaults (§2: `loop_bw` 0.01, `damping` 0.7071, `max_deviation`
+/// The loop of the block defaults (`loop_bw` 0.01, `damping` 0.7071, `max_deviation`
 /// 0.005, `ted_gain` 1.0).
 fn lock_state(sps: f64) -> SymbolSyncState<C32> {
     let c = SymbolSyncConfig::default();

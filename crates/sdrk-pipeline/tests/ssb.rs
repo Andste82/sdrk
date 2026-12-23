@@ -302,8 +302,8 @@ fn chunking_does_not_change_the_output() {
 
 /// The shipped flow, with its default parameters (AGC included), on the two-sided E2E-SSB
 /// signal in both precisions and both sidebands: SINAD of the wanted 1 kHz tone and rejection of
-/// the 1.5 kHz tone on the other side, with the thresholds of the milestone (35 dB / 50 dB for
-/// `f32`, 30 dB / 40 dB for `q15`), measured over the last half of the audio.
+/// the 1.5 kHz tone on the other side, with the thresholds 35 dB / 50 dB for
+/// `f32` and 30 dB / 40 dB for `q15`, measured over the last half of the audio.
 #[test]
 fn the_flow_meets_the_e2e_checks_in_both_sidebands_and_precisions() {
     let samples = 480_000;

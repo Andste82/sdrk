@@ -7,7 +7,8 @@
 //! SNR against the float64 `exp` (at least 120 dB, like `rotate`), and the facade's `C32`
 //! product, which the SIMD backend fuses on AVX2, AVX-512 and NEON (K-mul-4: at least 140 dB
 //! against the scalar, and the same bits whatever the block size). The block cases
-//! `block_nco_phase_lock` and `block_make_complex_roundtrip` run the blocks of the milestone.
+//! `block_nco_phase_lock` and `block_make_complex_roundtrip` run the blocks `nco`, `make_complex`,
+//! `real_part` and `imag_part`.
 
 #![allow(
     clippy::cast_possible_truncation,

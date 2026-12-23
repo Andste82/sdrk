@@ -1,8 +1,8 @@
 //! The recovery of `qam_demod` (B-qam_demod-17: no error state of the receiver lasts) and the chunk
-//! invariance of step 2: `qam_mod` -> carrier offset 0.001 cycles per symbol -> noise ->
-//! `qam_demod` with its defaults (`equalizer_taps` 11, `carrier_bw` 0.0025) and without the
-//! equalizer, at the levels of the BER tests (16-QAM at Eb/N0 14 dB, 64-QAM at Eb/N0 20 dB) and the
-//! gap case (64-QAM at Es/N0 30 dB).
+//! invariance of the controller's transitions: `qam_mod` -> carrier offset 0.001 cycles per
+//! symbol -> noise -> `qam_demod` with its defaults (`equalizer_taps` 11, `carrier_bw` 0.0025)
+//! and without the equalizer, at the levels of the BER tests (16-QAM at Eb/N0 14 dB, 64-QAM at
+//! Eb/N0 20 dB) and the gap case (64-QAM at Es/N0 30 dB).
 //!
 //! - **Recovery** (seeds 844 to 848): the receiver is put into an error state and must return to
 //!   one alignment (no lost symbol, no new rotation in any window of 2000 symbols) with the BER of
@@ -19,10 +19,10 @@
 //!     after the equalizer's switch to the decision mode, the start that B-qam_demod-14 removed;
 //!   - a step of the carrier frequency by 0.002 cycles per symbol (seed 847).
 //!     The error states of the equalizer apply to the receivers with it.
-//! - **Chunk invariance of step 2** (seed 851): two receivers whose controller takes the
-//!   transitions of §6 (64-QAM at Es/N0 30 dB with the equalizer after the gap of seed 848,
-//!   `Return`; 64-QAM with the equalizer in the injected false state of seed 845, `Shrink`) give
-//!   the same soft bits in 20 random cut plans.
+//! - **Chunk invariance of the transitions** (seed 851): two receivers whose controller takes
+//!   the transitions `Return` and `Shrink` (64-QAM at Es/N0 30 dB with the equalizer after the
+//!   gap of seed 848, `Return`; 64-QAM with the equalizer in the injected false state of seed
+//!   845, `Shrink`) give the same soft bits in 20 random cut plans.
 //!
 //! The measured values are printed (run with `--nocapture`).
 #![cfg(feature = "std")]

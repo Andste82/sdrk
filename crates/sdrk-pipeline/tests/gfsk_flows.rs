@@ -1,6 +1,6 @@
 //! The flows `gfsk_receiver` and `gfsk_transmitter` and the flow loop.
 //!
-//! - Both flows validate without warnings and have the parameters of §6; the transmitter in
+//! - Both flows validate without warnings and have their specified parameters; the transmitter in
 //!   pull mode gives the same bytes as in push mode.
 //! - **Test 5:** `gfsk_transmitter` in pull mode (a packet source that is idle in a quarter of
 //!   the calls, so the encoder sends its idle preamble) -> testkit channel (30 ppm clock drift,

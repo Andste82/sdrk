@@ -836,7 +836,7 @@ enum Plan {
     /// first, then splits and sums vector `j` (`f32` at SSE4.2, both types at AVX-512 and on
     /// NEON). A third
     /// stage (sum `j`, split `j + 1`, reduce `j + 2`) simulated faster at SSE4.2 but costs one
-    /// more instruction per vector (register moves), above the release limit against VOLK.
+    /// more instruction per vector (register moves), so it was not taken.
     TwoStage,
     /// Blocks of [`PASS_VECS`] vectors in three passes (`f32` at SSE2 and AVX2, `Q15` at SSE2,
     /// SSE4.2 and AVX2, `f32` at SIMD128: 22.5 / 16.8 against 25.1 / 17.4 cycles per

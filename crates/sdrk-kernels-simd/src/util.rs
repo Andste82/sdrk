@@ -102,7 +102,7 @@ pub(crate) fn internal(what: &'static str) -> Error {
 
 /// `pmulhrsw` (`_mm_mulhrs_epi16`, SSSE3) of the `__m128i` values `$a` and `$b` in SSE2
 /// instructions, bit for bit: lane by lane `((a b >> 14) + 1) >> 1` in 16 bits, so
-/// `-32768 * -32768` wraps to `-32768` as with `pmulhrsw` (decision D3008). With `hi` and `lo`
+/// `-32768 * -32768` wraps to `-32768` as with `pmulhrsw` (K-scale-1). With `hi` and `lo`
 /// the signed high and the unsigned low half of the product `p = 65536 hi + lo`,
 /// `p >> 14 = 4 hi + (lo >> 14)`, and as `4 hi` is even,
 /// `((p >> 14) + 1) >> 1 = 2 hi + (((lo >> 14) + 1) >> 1)`; the last term is `pavgw` of
@@ -127,8 +127,8 @@ pub(crate) use mulhrs_sse2;
 
 /// `q15_mul` of the `__m128i` values `$a` and `$b` in SSE2 instructions, bit for bit: the
 /// sequence of [`mulhrs_sse2!`] with saturating additions (`paddsw`), so that the one product
-/// outside the 16-bit range, `-32768 * -32768`, gives 32767 instead of wrapping (decision
-/// D3008). `2 hi` saturates only for that product (`hi = 16384`, the low half and its term 0);
+/// outside the 16-bit range, `-32768 * -32768`, gives 32767 instead of wrapping
+/// (K-mul-8). `2 hi` saturates only for that product (`hi = 16384`, the low half and its term 0);
 /// every other result `2 hi + t` is in range, so the saturating additions change nothing else.
 #[cfg(target_arch = "x86_64")]
 macro_rules! q15_mul_sse2 {

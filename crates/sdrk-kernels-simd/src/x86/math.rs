@@ -46,8 +46,8 @@ fearless_simd::kernel!(
     /// fused products, interleave on 512 bits) simulated 0.58 / 0.39 cycles per sample on
     /// `znver4` / `sapphirerapids`, slower than the scalar's groups of four samples in 256-bit
     /// vectors (0.53 / 0.54) on `znver4`; this form is faster than that scalar on both models
-    /// (0.45 / 0.51; `llvm-mca` of the written-out loop 0.44 / 0.50). In the unrolled groups of [`blocks3`];
-    /// the number of floats done.
+    /// (0.45 / 0.51; `llvm-mca` of the written-out loop 0.44 / 0.50). In the unrolled groups of
+    /// [`blocks3`]; the number of floats done.
     pub(crate) fn mul_c32_avx512(t: Avx512, a: &[f32], b: &[f32], out: &mut [f32]) -> usize {
         blocks3!(a, 8, b, 8, out, 8, |x, y, z| {
             let x: __m256 = f32x8::from_slice(t, x).into();
@@ -300,21 +300,20 @@ fearless_simd::kernel!(
     }
 );
 
-/// The x86 paths of `interleave` and `deinterleave`: the in-lane unpacks and shuffles of the
-/// level, with the cross-lane permutation of AVX2 where the lanes of 128 bits have to be put
-/// in order (`vperm2f128`/`vperm2i128` of two vectors for `interleave`, `vpermpd` of one for
+/// The x86 paths of `interleave` and `deinterleave`: the in-lane unpacks and shuffles of the level,
+/// with the cross-lane permutation of AVX2 where the lanes of 128 bits have to be put in order
+/// (`vperm2f128`/`vperm2i128` of two vectors for `interleave`, `vpermpd` of one for
 /// `deinterleave`); on AVX-512 one two-source permutation per output vector (`vpermt2ps`,
-/// `vpermt2w`). Each function does the whole call ([`whole_int`], [`whole_deint`]); a level
-/// without a function here runs the generic code of the token. The AVX2 paths of `interleave`
-/// (`i16`) and `deinterleave` (`f32`) tie the scalar's loop, which LLVM vectorizes with the
-/// same instructions (0.99 to 1.01 of it); they stay as the explicit form, which keeps the
-/// speed independent of the compiler's auto-vectorisation (K-interleave-3, R035).
-/// The AVX2 path of `interleave` `f32` takes one `vpermps` per four samples (K-interleave-2).
-/// The `f32` paths of AVX2 and AVX-512 are `#[inline]` (K-interleave-2; `interleave` at AVX2
-/// only without the run-time detection): where the level is fixed at compile time, the call into them and
-/// its frame go away (a few cycles per call; the loops of `interleave` at `avx512` and of
-/// `deinterleave` at `avx2` run at the bound of the stores of their core models, where the
-/// scalar's vectorised loop runs too).
+/// `vpermt2w`). Each function does the whole call ([`whole_int`], [`whole_deint`]); a level without
+/// a function here runs the generic code of the token. The AVX2 paths of `interleave` (`i16`) and
+/// `deinterleave` (`f32`) tie the scalar's loop, which LLVM vectorizes with the same instructions
+/// (0.99 to 1.01 of it); they stay as the explicit form, which keeps the speed independent of the
+/// compiler's auto-vectorisation (K-interleave-3, R035). The AVX2 path of `interleave` `f32` takes
+/// one `vpermps` per four samples (K-interleave-2). The `f32` paths of AVX2 and AVX-512 are
+/// `#[inline]` (K-interleave-2; `interleave` at AVX2 only without the run-time detection): where
+/// the level is fixed at compile time, the call into them and its frame go away (a few cycles per
+/// call; the loops of `interleave` at `avx512` and of `deinterleave` at `avx2` run at the bound of
+/// the stores of their core models, where the scalar's vectorised loop runs too).
 pub(crate) mod split_x86 {
     use core::arch::x86_64::{
         __m128, __m128i, _mm_madd_epi16, _mm_packs_epi32, _mm_set1_epi32, _mm_setr_epi8,
@@ -760,7 +759,8 @@ pub(crate) mod split_x86 {
                 // `packssdw` packs both back without saturating anything. Two multiplications,
                 // two shifts and two packs per eight samples: the three rounds of unpacks, which
                 // LLVM turns into shifts and packs of both parts, kept the one shift pipe of
-                // `znver2` busy (0.76 cycles per sample against 0.64 of the scalar; K-deinterleave-1).
+                // `znver2` busy (0.76 cycles per sample against 0.64 of the scalar;
+                // K-deinterleave-1).
                 let real = _mm_set1_epi32(1);
                 whole_deint!(
                     input,

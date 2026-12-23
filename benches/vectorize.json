@@ -124,14 +124,14 @@
   "dot C32": {
     "expect": "vectorise",
     "decided": {
-      "avx2": "K-dot-2 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "simd128": "K-dot-2 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
+      "avx2": "K-dot-1 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "K-dot-1 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "dot CQ15": {
     "expect": "vectorise",
     "decided": {
-      "simd128": "K-dot-4 (SLP trees only (the cost model); the runs of lanes that vectorise were slower at `neon`, `simd128` and on the proxy)"
+      "simd128": "K-dot-3 (SLP trees only (the cost model); the runs of lanes that vectorise were slower at `neon`, `simd128` and on the proxy)"
     }
   },
   "dot_complex C32": {
@@ -150,9 +150,9 @@
   "dot_real f32": {
     "expect": "vectorise",
     "decided": {
-      "avx2": "K-dot-2 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "neon": "K-dot-2 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "simd128": "K-dot-2 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
+      "avx2": "K-dot-1 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "neon": "K-dot-1 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
+      "simd128": "K-dot-1 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
     }
   },
   "duc C32": {
@@ -441,7 +441,7 @@
   "rotate CQ15": {
     "expect": "vectorise",
     "decided": {
-      "neon": "K-rotate-6 (no vector loop: the cost model (a table lookup per lane, no gather))"
+      "neon": "K-rotate-5 (no vector loop: the cost model (a table lookup per lane, no gather))"
     }
   },
   "scale C32": {

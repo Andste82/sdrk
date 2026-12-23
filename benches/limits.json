@@ -211,7 +211,7 @@
     },
     "avx512": {
       "status": "release",
-      "unequal": "VOLK's machine of `avx512` runs the `a_avx2_fma` protokernel of `volk_32f_s32f_x2_convert_8u`, AVX2 code below the level; it judges as the faster opponent by the maintainer's decision (R007) (KFR's same-work expression of the level is information)"
+      "unequal": "VOLK's machine of `avx512` runs the `a_avx2_fma` protokernel of `volk_32f_s32f_x2_convert_8u`, AVX2 code below the level; it judges as the faster opponent by the maintainer's decision (KFR's same-work expression of the level is information)"
     },
     "neon": {
       "status": "release"
@@ -288,7 +288,7 @@
     },
     "avx512": {
       "status": "release",
-      "unequal": "VOLK's machine of `avx512` runs the `a_avx2_fma` protokernel of `volk_32f_s32f_x2_convert_8u`, AVX2 code below the level; it judges as the faster opponent by the maintainer's decision (R007) (KFR's same-work expression of the level is information)"
+      "unequal": "VOLK's machine of `avx512` runs the `a_avx2_fma` protokernel of `volk_32f_s32f_x2_convert_8u`, AVX2 code below the level; it judges as the faster opponent by the maintainer's decision (KFR's same-work expression of the level is information)"
     },
     "neon": {
       "status": "release",
@@ -3955,31 +3955,31 @@
   "real_to_complex_cq15": {
     "sse2": {
       "status": "info",
-      "info_reason": "more work than libairspy 1.0.10's `iqconverter_int16`, the only established `CQ15` `real_to_complex`: ours keeps exact sums (64-bit in the scalar code) with the rounding of the contract and every tap as designed, bit-exact with the integer reference of the `f64` model; libairspy sums in a 32-bit accumulator with a truncating `>> 15`, halves the odd samples and fixes the centre tap at 0.5 (81.49 dB against the `f64` model). No library does the same work, so the entry is `info` with the extra work as its reason (K-real_to_complex-5)"
+      "info_reason": "more work than libairspy 1.0.10's `iqconverter_int16`, the only established `CQ15` `real_to_complex`: ours keeps exact sums (64-bit in the scalar code) with the rounding of the contract and every tap as designed, bit-exact with the integer reference of the `f64` model; libairspy sums in a 32-bit accumulator with a truncating `>> 15`, halves the odd samples and fixes the centre tap at 0.5 (81.49 dB against the `f64` model). No library does the same work, so the entry is `info` with the extra work as its reason (K-real_to_complex-4)"
     },
     "sse4.2": {
       "status": "info",
-      "info_reason": "more work than libairspy 1.0.10's `iqconverter_int16`, the only established `CQ15` `real_to_complex`: ours keeps exact sums (64-bit in the scalar code) with the rounding of the contract and every tap as designed, bit-exact with the integer reference of the `f64` model; libairspy sums in a 32-bit accumulator with a truncating `>> 15`, halves the odd samples and fixes the centre tap at 0.5 (81.49 dB against the `f64` model). No library does the same work, so the entry is `info` with the extra work as its reason (K-real_to_complex-5)"
+      "info_reason": "more work than libairspy 1.0.10's `iqconverter_int16`, the only established `CQ15` `real_to_complex`: ours keeps exact sums (64-bit in the scalar code) with the rounding of the contract and every tap as designed, bit-exact with the integer reference of the `f64` model; libairspy sums in a 32-bit accumulator with a truncating `>> 15`, halves the odd samples and fixes the centre tap at 0.5 (81.49 dB against the `f64` model). No library does the same work, so the entry is `info` with the extra work as its reason (K-real_to_complex-4)"
     },
     "avx2": {
       "status": "info",
-      "info_reason": "more work than libairspy 1.0.10's `iqconverter_int16`, the only established `CQ15` `real_to_complex`: ours keeps exact sums (64-bit in the scalar code) with the rounding of the contract and every tap as designed, bit-exact with the integer reference of the `f64` model; libairspy sums in a 32-bit accumulator with a truncating `>> 15`, halves the odd samples and fixes the centre tap at 0.5 (81.49 dB against the `f64` model). No library does the same work, so the entry is `info` with the extra work as its reason (K-real_to_complex-5)"
+      "info_reason": "more work than libairspy 1.0.10's `iqconverter_int16`, the only established `CQ15` `real_to_complex`: ours keeps exact sums (64-bit in the scalar code) with the rounding of the contract and every tap as designed, bit-exact with the integer reference of the `f64` model; libairspy sums in a 32-bit accumulator with a truncating `>> 15`, halves the odd samples and fixes the centre tap at 0.5 (81.49 dB against the `f64` model). No library does the same work, so the entry is `info` with the extra work as its reason (K-real_to_complex-4)"
     },
     "avx2-runtime": {
       "status": "info",
-      "info_reason": "the library comparison of the `avx2` record (libairspy 1.0.10 iqconverter_int16) is information at `avx2`, so the entry is information at `avx2-runtime` as well (R014); its cycles against our fixed `avx2` build are information too. The reason at `avx2`: more work than libairspy 1.0.10's `iqconverter_int16`, the only established `CQ15` `real_to_complex`: ours keeps exact sums (64-bit in the scalar code) with the rounding of the contract and every tap as designed, bit-exact with the integer reference of the `f64` model; libairspy sums in a 32-bit accumulator with a truncating `>> 15`, halves the odd samples and fixes the centre tap at 0.5 (81.49 dB against the `f64` model). No library does the same work, so the entry is `info` with the extra work as its reason (K-real_to_complex-5)"
+      "info_reason": "the library comparison of the `avx2` record (libairspy 1.0.10 iqconverter_int16) is information at `avx2`, so the entry is information at `avx2-runtime` as well (R014); its cycles against our fixed `avx2` build are information too. The reason at `avx2`: more work than libairspy 1.0.10's `iqconverter_int16`, the only established `CQ15` `real_to_complex`: ours keeps exact sums (64-bit in the scalar code) with the rounding of the contract and every tap as designed, bit-exact with the integer reference of the `f64` model; libairspy sums in a 32-bit accumulator with a truncating `>> 15`, halves the odd samples and fixes the centre tap at 0.5 (81.49 dB against the `f64` model). No library does the same work, so the entry is `info` with the extra work as its reason (K-real_to_complex-4)"
     },
     "avx512": {
       "status": "info",
-      "info_reason": "more work than libairspy 1.0.10's `iqconverter_int16`, the only established `CQ15` `real_to_complex`: ours keeps exact sums (64-bit in the scalar code) with the rounding of the contract and every tap as designed, bit-exact with the integer reference of the `f64` model; libairspy sums in a 32-bit accumulator with a truncating `>> 15`, halves the odd samples and fixes the centre tap at 0.5 (81.49 dB against the `f64` model). No library does the same work, so the entry is `info` with the extra work as its reason (K-real_to_complex-5)"
+      "info_reason": "more work than libairspy 1.0.10's `iqconverter_int16`, the only established `CQ15` `real_to_complex`: ours keeps exact sums (64-bit in the scalar code) with the rounding of the contract and every tap as designed, bit-exact with the integer reference of the `f64` model; libairspy sums in a 32-bit accumulator with a truncating `>> 15`, halves the odd samples and fixes the centre tap at 0.5 (81.49 dB against the `f64` model). No library does the same work, so the entry is `info` with the extra work as its reason (K-real_to_complex-4)"
     },
     "neon": {
       "status": "info",
-      "info_reason": "more work than libairspy 1.0.10's `iqconverter_int16`, the only established `CQ15` `real_to_complex`: ours keeps exact sums (64-bit in the scalar code) with the rounding of the contract and every tap as designed, bit-exact with the integer reference of the `f64` model; libairspy sums in a 32-bit accumulator with a truncating `>> 15`, halves the odd samples and fixes the centre tap at 0.5 (81.49 dB against the `f64` model). No library does the same work, so the entry is `info` with the extra work as its reason (K-real_to_complex-5)"
+      "info_reason": "more work than libairspy 1.0.10's `iqconverter_int16`, the only established `CQ15` `real_to_complex`: ours keeps exact sums (64-bit in the scalar code) with the rounding of the contract and every tap as designed, bit-exact with the integer reference of the `f64` model; libairspy sums in a 32-bit accumulator with a truncating `>> 15`, halves the odd samples and fixes the centre tap at 0.5 (81.49 dB against the `f64` model). No library does the same work, so the entry is `info` with the extra work as its reason (K-real_to_complex-4)"
     },
     "simd128": {
       "status": "info",
-      "info_reason": "more work than libairspy 1.0.10's `iqconverter_int16`, the only established `CQ15` `real_to_complex`: ours keeps exact sums (64-bit in the scalar code) with the rounding of the contract and every tap as designed, bit-exact with the integer reference of the `f64` model; libairspy sums in a 32-bit accumulator with a truncating `>> 15`, halves the odd samples and fixes the centre tap at 0.5 (81.49 dB against the `f64` model). No library does the same work, so the entry is `info` with the extra work as its reason (K-real_to_complex-5)"
+      "info_reason": "more work than libairspy 1.0.10's `iqconverter_int16`, the only established `CQ15` `real_to_complex`: ours keeps exact sums (64-bit in the scalar code) with the rounding of the contract and every tap as designed, bit-exact with the integer reference of the `f64` model; libairspy sums in a 32-bit accumulator with a truncating `>> 15`, halves the odd samples and fixes the centre tap at 0.5 (81.49 dB against the `f64` model). No library does the same work, so the entry is `info` with the extra work as its reason (K-real_to_complex-4)"
     }
   },
   "halfband_decimate_scalar": {
@@ -4188,7 +4188,7 @@
     },
     "scalar-a72": {
       "status": "info",
-      "info_reason": "more work than libairspy 1.0.10's `iqconverter_int16`, the only established `CQ15` `real_to_complex`: ours keeps exact sums (64-bit in the scalar code) with the rounding of the contract and every tap as designed, bit-exact with the integer reference of the `f64` model; libairspy sums in a 32-bit accumulator with a truncating `>> 15`, halves the odd samples and fixes the centre tap at 0.5 (81.49 dB against the `f64` model). No library does the same work, so the entry is `info` with the extra work as its reason (K-real_to_complex-5)",
+      "info_reason": "more work than libairspy 1.0.10's `iqconverter_int16`, the only established `CQ15` `real_to_complex`: ours keeps exact sums (64-bit in the scalar code) with the rounding of the contract and every tap as designed, bit-exact with the integer reference of the `f64` model; libairspy sums in a 32-bit accumulator with a truncating `>> 15`, halves the odd samples and fixes the centre tap at 0.5 (81.49 dB against the `f64` model). No library does the same work, so the entry is `info` with the extra work as its reason (K-real_to_complex-4)",
       "accuracy": "reported"
     }
   },

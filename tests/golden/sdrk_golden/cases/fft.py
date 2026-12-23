@@ -13,7 +13,7 @@ from .. import q15
 from ..registry import Array, case
 
 FULL_SCALE = 1.0 - 2.0**-15
-# Minimum SNR stored for the weak-tone case (the criterion of the contract is the tone-to-median margin,
+# Minimum SNR stored for the weak-tone case (the criterion of this case is the tone-to-median margin,
 # which the Rust test computes); set from the measured value minus a margin.
 WEAK_TONE_SNR_DB = 55.0
 

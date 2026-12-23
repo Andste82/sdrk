@@ -8,7 +8,7 @@
 //! storing interleaved samples. The twiddles come from static per-span tables (feature
 //! `fft-tables`) or from the plan. See `c32` for the details.
 //!
-//! The result is within the contract (110 dB) of the exact transform, not bit-identical with the
+//! The result is within the floor (110 dB) of the exact transform, not bit-identical with the
 //! scalar: the stages are fused, FMA is used where the level has it, and the order of the
 //! operations differs.
 //!

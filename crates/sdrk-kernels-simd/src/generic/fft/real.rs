@@ -1,5 +1,5 @@
 //! `rfft` and `irfft` for `f32` around the `C32` FFT of `N / 2` points of this backend. The
-//! result is within the contract (110 dB), as that of the complex FFT.
+//! result is within the floor (110 dB), as that of the complex FFT.
 //!
 //! `rfft` packs the `N` real samples into `N / 2` complex ones (a copy), transforms them to `Z`
 //! and forms the bins from `Z[k]`, `Z[N/2 - k]` and the twiddle `w_k` of the plan. At SSE2,

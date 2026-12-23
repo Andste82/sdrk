@@ -13,10 +13,10 @@
 //! - Generic code (SSE2, SSE4.2, SIMD128 and the scalar level): two 128-bit vectors per
 //!   component, partial sums 0 to 3 and 4 to 7; `deinterleave` of two vectors of interleaved
 //!   samples gives the parts of four samples in order.
-//! - NEON (`neon` below, O16): the same lanes and the same products, but each half of a block
-//!   is one `ld2` (`vld2q_f32`), which loads four interleaved samples split into their parts,
-//!   instead of two loads and `uzp1` / `uzp2` (on `cortex-a72` the permutes share the
-//!   floating-point pipes with the products).
+//! - NEON (`neon` below, K-dot_complex-5): the same lanes and the same products, but each half
+//!   of a block is one `ld2` (`vld2q_f32`), which loads four interleaved samples split into
+//!   their parts, instead of two loads and `uzp1` / `uzp2` (on `cortex-a72` the permutes share
+//!   the floating-point pipes with the products).
 //! - AVX2 and AVX-512 (one path, `x86` below): one 256-bit vector per component.
 //!   `_mm256_shuffle_ps` splits the parts within each 128-bit half (one shuffle per part
 //!   instead of the two permutations of a full deinterleave), so the lanes hold the samples
@@ -102,11 +102,11 @@ fn dot_complex_generic<S: SimdToken>(simd: S, x: &[f32], w: &[f32]) -> (Partials
     // The zero-padded last block is built before the sums are: its copies can be calls
     // (`memory.copy`, `memory.fill` on wasm32), and Cranelift keeps a vector that lives across a
     // call in memory, which on SIMD128 moved the four sums through the stack in every iteration
-    // of the loop (O5). The sums still take the blocks in order.
+    // of the loop. The sums still take the blocks in order.
     let tail = (!xr.is_empty()).then(|| (padded(xr), padded(wr)));
     let mut acc = [zero; 4];
     if cfg!(target_arch = "wasm32") {
-        // SIMD128 (O5): the loop form of `crate::util::groups3` (a counter of its own, a
+        // SIMD128: the loop form of `crate::util::groups3` (a counter of its own, a
         // pointer per stream), whose offsets fold into the loads.
         let (mut ix, mut iw) = (xb.iter(), wb.iter());
         let mut left = ix.len().min(iw.len());

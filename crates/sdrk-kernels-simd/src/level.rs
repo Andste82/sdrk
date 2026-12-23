@@ -33,8 +33,8 @@
 //!   loads, gathers), with `#[allow(unsafe_code)]` on the declaration of that file in the
 //!   `mod.rs` of its folder and a `// SAFETY:` comment on every block that names the bounds that
 //!   make it sound. No new `asm!` block is added (R036 of
-//!   docs/rules.md); O9 replaced the old ones by normal code except the mask unpacking of
-//!   `convert_out` `CU8` at AVX-512 (D3647, open item IDOC-1).
+//!   docs/rules.md); the one that stays is the mask unpacking of `convert_out` `CU8` at
+//!   AVX-512 (K-convert_out-9).
 //! - Every path has a test that compares it with the generic code (bit-exact, or within the
 //!   tolerance of the kernel's contract) over all lengths and alignments it handles. CI runs the
 //!   tests of this crate at every level: natively with the level fixed at compile time (SSE2,

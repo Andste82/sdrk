@@ -13,7 +13,7 @@ The halfband filter, its state API and the evaluation of the sums are those of `
 - **K-real_to_complex-1 The pre-add in the SIMD `C32` path.** The symmetric tap pre-add `h[k] (x[m-k] + x[m+k])` is allowed in the tolerance path, as in `halfband_decimate`: it halves the multiplications. The scalar keeps the order of the definition.
 - **K-real_to_complex-2 The history holds the shifted samples.** `RealToComplexState` stores `u` (type `T`, `N - 1` of them), not the real inputs: the declared `Hist: AsRef<[T]>` holds complex samples, and the history then equals that of `halfband_decimate` on the shifted stream. One phase counter suffices, as the decimation phase is a function of `n mod 4`.
 - **K-real_to_complex-3 The SIMD paths.** The real part is the real halfband core on the shifted even samples, the imaginary part the centre tap alone; the signs of `(-j)^n` are taken on the samples, not folded into the taps, and the history stores `u` as the scalar does.
-- **K-real_to_complex-4 `CQ15` is information.** No established library does the work of the contract; the maintainer's decision.
+- **K-real_to_complex-4 `CQ15` keeps the exact sums.** 64-bit sums in the scalar, the rounding of the contract and every tap as designed, so that `CQ15` stays bit-exact; a 32-bit accumulator with a truncating shift would not be.
 
 ## Forms tried
 

@@ -364,7 +364,7 @@ fn q15_sums_are_exact_at_the_edge_of_the_narrow_accumulator() {
 
 #[test]
 fn filters_longer_than_the_group_limit_are_computed_per_output() {
-    // Above 495 taps the scalar does not group (K-halfband_decimate-8); the result is the same as
+    // Above 495 taps the scalar does not group (K-halfband_decimate-7); the result is the same as
     // `fir_decimate`.
     let mut rng = Lcg(515);
     for n in [495usize, 499, 511, 515, 1023] {

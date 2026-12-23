@@ -92,7 +92,7 @@ fn single<T: FbMac>(taps: &[T::Tap], hist: &[T], input: &[T], seen: usize) -> Re
 /// so that the zeroed buffer of a `C32` run stays below 2 KiB (2040 bytes). From 2 KiB on,
 /// glibc's `memset` of the zeroing is `rep stosb`, which the simulated cycles cost per byte (as
 /// `rep movsb`): the 263 samples (2104 bytes) of a group window per group cost
-/// `halfband_decimate_scalar` about 48 cycles per sample on `znver3` (K-halfband_decimate-8).
+/// `halfband_decimate_scalar` about 48 cycles per sample on `znver3` (K-halfband_decimate-7).
 const RUN_EVEN: usize = 255;
 /// The longest filter that a group handles (`m + GROUP <= RUN_EVEN`, `m <= 247`); longer ones
 /// are computed one output at a time.
@@ -104,7 +104,7 @@ const R2C_MAX_TAPS: usize = 511;
 /// samples, at most 1052 bytes).
 const GROUP_EVEN: usize = (R2C_MAX_TAPS - 1) / 2 + GROUP;
 /// The most groups of a run of the decimator: their samples are split into the even and the
-/// centre samples once for the run, not once per group (K-halfband_decimate-8); a run has as many
+/// centre samples once for the run, not once per group (K-halfband_decimate-7); a run has as many
 /// groups as `RUN_EVEN` holds for the filter, at most `RUN`.
 const RUN: usize = 8;
 
@@ -375,7 +375,7 @@ fn run<T: GroupSum>(
 /// [`GroupSum::sum`] of one group of a run, not inlined into the run (one call per group):
 /// inlined, the SLP vectorizer split the `C32` sums of a group into pieces of one, two and eight
 /// lanes after the stores into the output, and the vector code of
-/// `halfband_decimate` got slower (K-halfband_decimate-8).
+/// `halfband_decimate` got slower (K-halfband_decimate-7).
 #[inline(never)]
 fn group_sum<T: GroupSum>(
     taps: &[T::Tap],

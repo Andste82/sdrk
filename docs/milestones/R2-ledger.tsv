@@ -733,6 +733,7 @@ docs/decisions-log.md:44	kernel	docs/kernels/resample.md	K-resample-1
 docs/decisions-log.md:45	kernel	docs/kernels/resample.md	K-resample-2	resample consumes an input sample only while no output is pending and produces pending outputs first
 docs/decisions-log.md:45	kernel	docs/kernels/fir_decimate.md	K-fir_decimate-1	fir_decimate consumes samples that produce nothing up to the next output that has no room
 docs/decisions-log.md:46	kernel	docs/kernels/fir_decimate.md	K-fir_decimate-2	
+docs/decisions-log.md:46	kernel	docs/kernels/resample.md	K-resample-7	the bound of up and down
 docs/decisions-log.md:47	kernel	docs/kernels/fir_decimate.md	K-fir_decimate-3	
 docs/decisions-log.md:48	kernel	docs/kernels/quad_demod.md	K-quad_demod-1	
 docs/decisions-log.md:49	kernel	docs/kernels/deemphasis.md	K-deemphasis-1	
@@ -2139,7 +2140,7 @@ docs/decisions-log.md:1300	kernel	docs/kernels/deinterleave.md	Forms tried	D3485
 docs/decisions-log.md:1300	kernel	docs/kernels/mag_sq.md	Forms tried	D3485: mag_sq CQ15 in runs of 32
 docs/decisions-log.md:1300	kernel	docs/kernels/scramble.md	Forms tried	D3485: scramble CQ15 of more than two bits in runs of 32
 docs/decisions-log.md:1301	kernel	docs/kernels/equalize.md	K-equalize-35	
-docs/decisions-log.md:1302	kernel	docs/kernels/halfband_decimate.md	K-halfband_decimate-7	
+docs/decisions-log.md:1302	kernel	docs/kernels/halfband_decimate.md	The `Q15` scalar with the narrow sums straight from the window	
 docs/decisions-log.md:1303	done	benches/kernels/src/fused_family.rs	arm_fir_decimate_f32	the composed plain-C opponents of the fused scalars
 docs/decisions-log.md:1304	kernel	docs/kernels/duc.md	K-duc-2	
 docs/decisions-log.md:1305	method	docs/method.md	atan2	
@@ -2154,7 +2155,7 @@ docs/decisions-log.md:1313	kernel	docs/kernels/dot.md	K-dot-6
 docs/decisions-log.md:1314	crate	crates/sdrk-kernels-scalar/README.md	block::map_pairs	
 docs/decisions-log.md:1315	kernel	docs/kernels/convert.md	K-convert-8	
 docs/decisions-log.md:1316	method	docs/method.md	cortex-a72	
-docs/decisions-log.md:1317	kernel	docs/kernels/halfband_decimate.md	K-halfband_decimate-8	
+docs/decisions-log.md:1317	kernel	docs/kernels/halfband_decimate.md	K-halfband_decimate-7	
 docs/decisions-log.md:1318	history			gaps of their day, accepted and closed by the later decision of the same round; limits.json and the results hold the state
 docs/decisions-log.md:1319	kernel	docs/kernels/duc.md	K-duc-3	
 docs/decisions-log.md:1320	superseded	docs/rules.md:76		the weighing is stated by the rule
@@ -2244,7 +2245,7 @@ docs/decisions-log.md:1391	superseded	docs/decisions-log.md:1420		fft_64 at avx2
 docs/decisions-log.md:1392	done	tools/xtask/src/memdep.rs	MayLoad	
 docs/decisions-log.md:1393	method	docs/method.md	power_db	
 docs/decisions-log.md:1394	history			a measurement of its day; benches/results hold the state
-docs/decisions-log.md:1395	superseded	docs/rules.md:27		stated by the rule
+docs/decisions-log.md:1395	superseded	docs/rules.md:25		stated by the rule
 docs/decisions-log.md:1396	history			per-entry decisions of their day; limits.json holds the statuses
 docs/decisions-log.md:1397	history			per-entry decisions of their day; limits.json holds the statuses
 docs/decisions-log.md:1398	done	tools/xtask/src/bench.rs	pub fn judged_comparison	the not-accelerated facade entries judged against the opponent of their scalar (check B)
@@ -2298,7 +2299,10 @@ docs/decisions-log.md:1442	kernel	docs/kernels/deinterleave.md	K-deinterleave-9	
 docs/decisions-log.md:1443	kernel	docs/kernels/dot_complex.md	K-dot_complex-5	D3902: dot_complex at neon has a path of its own (vld2q_f32)
 docs/decisions-log.md:1443	kernel	docs/kernels/equalize.md	K-equalize-45	D3902: the NEON filter of equalize keeps its form (parts apart already)
 docs/decisions-log.md:1444	done	tools/xtask/src/gap_report.rs	memory or port bound	
-docs/decisions-log.md:1445	history			the proof of open entries of its day; vectorize.json holds them
+docs/decisions-log.md:1445	done	tools/xtask/src/vectorize.rs	a decision of the kernel accepts it	the generic part: an ordered f32 sum vectorises only as an in-order reduction; each kernel's decision holds its proof
+docs/decisions-log.md:1445	kernel	docs/kernels/auto_notch.md	The prediction and the power stay scalar loops.	the proof for auto_notch; vectorize.json names K-auto_notch-5
+docs/decisions-log.md:1445	kernel	docs/kernels/channelize.md	The ordered `f32` column sums stay scalar loops.	the proof for channelize; vectorize.json names K-channelize-9
+docs/decisions-log.md:1445	kernel	docs/kernels/fir.md	The ordered `f32` sums stay scalar loops.	the proof for the FIR engine; vectorize.json names K-fir-10
 docs/decisions-log.md:1446	issue	#I4	polyphase	open work
 docs/decisions-log.md:1447	kernel	docs/kernels/equalize.md	K-equalize-46	
 docs/decisions-log.md:1448	kernel	docs/kernels/interleave.md	K-interleave-10	

@@ -1,9 +1,9 @@
-"""Cases for the blocks fsk_mod and fsk_demod (M39 sections 2 and 3).
+"""Cases for the blocks fsk_mod and fsk_demod.
 
 ``blocks/fsk_mod_gfsk_c32`` (seed 530): the chain of ``fsk_mod`` in float64: the soft bits
 mapped to the levels +-1, shaped by the pulse of the block (the boxcar of ``sps`` ones convolved
 with ``design.gaussian(bt, sps, span)``, scaled to sum ``sps`` in float64 and rounded once to
-float32, as the block stores its taps, D576) with ``upfirdn(h, levels, sps, 1)`` restricted to
+float32, as the block stores its taps, B-fsk_mod-1) with ``upfirdn(h, levels, sps, 1)`` restricted to
 ``sps`` outputs per symbol, then the integer phase of ``fm_mod`` (``floor(x k + 0.5)`` with
 ``k = deviation / rate 2^32``, summed modulo 2^32 from phase 0) and ``exp(j 2 pi phase / 2^32)``
 one value at a time.
@@ -12,8 +12,8 @@ one value at a time.
 frequency pulses, h = 1) with clock drift and complex noise; the chain of ``fsk_demod`` in
 float64 up to the timing loop: the discriminator ``arg(x[n] conj(x[n - 1]))`` (``x[-1] = 0``)
 times the float32 gain ``fs / (2 pi deviation)``, the boxcar of ``round(sps)`` float32 taps
-``1 / round(sps)`` (zero history), then the float32 model of ``symbol_sync`` of M38 (the input
-rounded once to float32, the gains of D565 with the ``ted_gain`` of ``fsk_demod``, D571).
+``1 / round(sps)`` (zero history), then the float32 model of ``symbol_sync`` (the input
+rounded once to float32, the gains of K-symbol_sync-11 with the ``ted_gain`` of ``fsk_demod``, B-fsk_demod-1).
 ``quad_demod`` and ``resample_real`` are tolerance kernels, so the block is compared with an SNR
 floor instead of bit for bit.
 
@@ -108,7 +108,7 @@ def fsk_mod_gfsk_c32(rng):
         "deviation 2400 Hz (symbol rate / 4); float64 chain: level +1 for a bit above 0 and -1 "
         "otherwise, upfirdn(h, levels, 8, 1) restricted to 8 outputs per bit with h = the boxcar of "
         "8 ones convolved with design.gaussian(0.5, 8, 4), scaled to sum 8 and rounded to f32 (the "
-        "taps of the block, D576), then phase += floor(x k + 0.5) modulo 2^32 with k = 2400 / 76800 "
+        "taps of the block, B-fsk_mod-1), then phase += floor(x k + 0.5) modulo 2^32 with k = 2400 / 76800 "
         "2^32 from phase 0 and exp(j 2 pi phase / 2^32) with math.cos and math.sin",
     )
 
@@ -117,7 +117,7 @@ def fsk_mod_gfsk_c32(rng):
 # fsk_demod
 
 # The Gardner slope per symbol of the boxcar-filtered 2-FSK discriminator output, the ted_gain
-# that fsk_demod gives its symbol_sync (TED_GAIN_2FSK, D571).
+# that fsk_demod gives its symbol_sync (TED_GAIN_2FSK, B-fsk_demod-1).
 TED_GAIN_2FSK = 1.48
 
 
@@ -126,7 +126,7 @@ def cpfsk(n, data, sps, offset, delta, cycles_per_sample):
 
     Symbol ``j`` (level ``2 data[j] - 1``) covers the transmit time ``[offset + (j - 1) sps,
     offset + j sps)`` (symbol 0 also everything before it); receive sample ``m`` is the transmit
-    position ``m delta`` (clock drift, D540). The phase in cycles is ``cycles_per_sample`` times
+    position ``m delta`` (clock drift). The phase in cycles is ``cycles_per_sample`` times
     the integral of the level from the transmit time 0 (the whole symbols as a running sum),
     reduced modulo 1 cycle before ``math.cos`` and ``math.sin``.
     """
@@ -202,7 +202,7 @@ def fsk_demod_2fsk_f32(rng):
     disc = discriminate(x.astype(np.complex128).tolist(), gain)
     filt = boxcar(disc, tap, taps)
 
-    # The float32 model of symbol_sync (and the float64 loop for the guard of D111).
+    # The float32 model of symbol_sync (and the float64 loop for the regression guard).
     kp, ki, lim = ss.gains(ss.LOOP_BW, ss.DAMPING, ss.MAX_DEVIATION, TED_GAIN_2FSK, sps)
     comps32 = [[ss.fm.f32(v) for v in filt]]
     out, positions = ss.symbol_sync(ss.F32Ops, comps32, "gardner", sps, kp, ki, lim)
@@ -255,13 +255,13 @@ def fsk_demod_2fsk_f32(rng):
         notes="continuous-phase 2-FSK (h = 1, rectangular frequency pulses, level 2 b - 1) at 48 kHz, "
         "4700 Bd (sps 480 / 47), deviation 2350 Hz, symbol j over the transmit time [offset + (j - 1) "
         "sps, offset + j sps), 50 ppm clock drift (receive sample n is the transmit position n (1 + "
-        "50e-6), D540), unit amplitude plus complex noise for Eb/N0 20 dB (sigma^2 = sps / (2 Eb/N0) "
+        "50e-6)), unit amplitude plus complex noise for Eb/N0 20 dB (sigma^2 = sps / (2 Eb/N0) "
         "per component); float64 chain: atan2(x[n] conj(x[n - 1])) (x[-1] = 0) times the f32 gain fs "
         "/ (2 pi 2350), the boxcar of 10 f32 taps 1 / 10 (zero history), rounded once to f32, then the "
         "float32 model of symbol_sync (cases/symbol_sync.py; Gardner, loop_bw 0.01, damping 0.7071, "
-        "max_deviation 0.005, gains of D565 with ted_gain 1.48 = TED_GAIN_2FSK of D571) over the whole "
+        "max_deviation 0.005, gains of K-symbol_sync-11 with ted_gain 1.48 = TED_GAIN_2FSK of B-fsk_demod-1) over the whole "
         "input in one call; the 2-FSK soft bit is the symbol value; produced is the output count; "
         "timing_error_last_256 is the largest distance of the last 256 strobes from a symbol peak in "
         "symbols (information); snr_db_f64_loop is the SNR of the model against the same loop in "
-        "float64 on the float64 chain (information, D34)",
+        "float64 on the float64 chain (information, R025)",
     )

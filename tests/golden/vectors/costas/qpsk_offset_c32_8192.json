@@ -20,7 +20,7 @@
   "format_version": 1,
   "kernel": "costas",
   "model": "float32",
-  "notes": "QPSK as qpsk_lock_c32_8192 with a carrier offset of 0.01 cycles per symbol (symbol k rotated by phase0 + 2 pi 0.01 k), Eb/N0 12 dB; order 4 with the block defaults; the frequency integrator ends within 0.002 of the offset (asserted by the generator); snr_db_guard compares with the float64 loop (D111)",
+  "notes": "QPSK as qpsk_lock_c32_8192 with a carrier offset of 0.01 cycles per symbol (symbol k rotated by phase0 + 2 pi 0.01 k), Eb/N0 12 dB; order 4 with the block defaults; the frequency integrator ends within 0.002 of the offset (asserted by the generator); snr_db_guard compares with the float64 loop",
   "params": {
     "cos_f32_sha256": "0dcd839f7baca6b1d2b666ccb0d2257ca89a489f5d854858a7658d4ca6ff2384",
     "damping": 0.7071,

@@ -1,4 +1,4 @@
-"""Cases for the halfband_decimate and halfband_decimate_real kernels (M23): the same filter as
+"""Cases for the halfband_decimate and halfband_decimate_real kernels: the same filter as
 ``fir_decimate`` with factor 2, taps with every even offset from the centre equal to zero."""
 
 import numpy as np

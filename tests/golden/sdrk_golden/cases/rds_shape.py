@@ -1,7 +1,7 @@
-"""Cases for the ``rds_shape`` kernel (M42 section 3: the shaped biphase RDS baseband).
+"""Cases for the ``rds_shape`` kernel (the shaped biphase RDS baseband).
 
-The pulse table and the conventions are those of the RDS reference modulator of M41
-(``cases/rds.py``, decision D664): ``h(x) = 8 cos(4 pi x) / (pi (1 - 64 x^2))`` with
+The pulse table and the conventions are those of the RDS reference modulator
+(``cases/rds.py``): ``h(x) = 8 cos(4 pi x) / (pi (1 - 64 x^2))`` with
 ``x = t / Tb`` and the limit ``h(+-1/8) = 2``, the pulse ``p(x) = h(x + 1/4) - h(x - 1/4)``
 (first chip ``+a_k``), bit ``k`` centred at ``x = k`` from the first bit at ``x = 0``.
 
@@ -18,7 +18,7 @@ expected output is the exact float32 model (``f32model``) of the kernel on the f
 
 ``closed_form_max_abs_err`` is the largest difference of the model output from the exact
 baseband of ``cases/rds.py`` (its pulse at the exact grid of 192 kHz, 3072 points per bit) for the
-same bits: the error of the 256-point table with linear interpolation (D771).
+same bits: the error of the 256-point table with linear interpolation (K-rds_shape-5).
 """
 
 import math
@@ -109,5 +109,5 @@ def table_and_bits(rng):
         "at x = -2 + i / 256 for i = 0..1024, divided by its largest magnitude on that grid "
         "(grid_peak); expected: the exact float32 model of the kernel on the table rounded to "
         "float32 (module docstring); closed_form_max_abs_err: the largest difference of expected "
-        "from the exact baseband of cases/rds.py for the same bits (D771)",
+        "from the exact baseband of cases/rds.py for the same bits (K-rds_shape-5)",
     )

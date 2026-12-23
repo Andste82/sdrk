@@ -1,10 +1,10 @@
-"""Cases for the noise_blank kernel (impulse blanker with lookahead and hold, M33 section 1).
+"""Cases for the noise_blank kernel (impulse blanker with lookahead and hold).
 
 The impulse decision is discrete, so the expected values come from exact models of the
 arithmetic fixed by the specification (R111, as for ``squelch``): the float32
 model (``f32model``) for C32 and the integer model with plain Python integers for CQ15. The
-models follow the rules of the kernel as documented in ``docs/kernels.md``, including the three
-rules of decisions D363 to D365 (open item I33-1): an impulse moves the average towards the
+models follow the rules of the kernel as documented in ``docs/kernels/noise_blank.md``, including the three
+rules of decisions K-noise_blank-1 to K-noise_blank-3: an impulse moves the average towards the
 threshold power ``k p``, an average of zero starts at the first power that is no impulse (for
 CQ15 "p > 0" means ``p >> 31 > 0``), and an impulse blanks ``D + H + 1`` output samples.
 
@@ -12,12 +12,12 @@ The tone and the impulse phases use ``math.sin`` and ``math.cos`` one value at a
 noise comes from ``rng.standard_normal``; nothing that feeds a committed byte uses NumPy
 transcendentals or BLAS, so the files are identical on every CPU.
 
-The regression guard of decision D111 runs the same loop in float64 (no flush of denormals)
+The regression guard runs the same loop in float64 (no flush of denormals)
 on the stored inputs. ``snr_db_guard`` is the SNR of the model output against that float64
 output from sample ``guard_skip`` on, minus 1 dB, rounded down to 0.1 dB. When both outputs
 are identical (the usual result: the blanker only copies or zeroes samples, so the outputs
 differ only when a decision flips) the SNR is infinite and the case stores
-``snr_db_guard = GUARD_IDENTICAL_DB`` instead (decision D372); the Rust test then requires
+``snr_db_guard = GUARD_IDENTICAL_DB`` instead; the Rust test then requires
 identical outputs.
 """
 
@@ -49,7 +49,7 @@ IMPULSE_AMP = 3.0
 IMPULSE_SLOT = 128
 IMPULSE_JITTER = 64
 
-# Scale of the CQ15 case before quantization (decision D371): the impulses (3 plus the tone and
+# Scale of the CQ15 case before quantization: the impulses (3 plus the tone and
 # the noise) must stay below full scale, otherwise their saturated power (at most 2) would no
 # longer exceed the threshold power (31.6 times the average, about 3).
 CQ15_SCALE = 0.25
@@ -291,9 +291,9 @@ def nb_c32(rng):
         notes="192 kHz; complex noise sigma 0.05 per component plus a 10 kHz complex tone 0.3, "
         "plus 50 impulses of 4 samples, amplitude 3 and a random phase each (first samples in "
         "impulse_starts, at least 64 samples apart); threshold 15 dB, tau 0.01 s, hold 0.0002 s "
-        "(H = 38), lookahead 0.00005 s (D = 10); exact float32 model with the rules of D363 to "
-        "D365; blanked is the count of zero outputs (D + 4 + H per impulse); snr_db_guard "
-        "compares with the float64 loop (D111, D372)",
+        "(H = 38), lookahead 0.00005 s (D = 10); exact float32 model with the rules of K-noise_blank-1 to "
+        "K-noise_blank-3; blanked is the count of zero outputs (D + 4 + H per impulse); snr_db_guard "
+        "compares with the float64 loop",
     )
 
 
@@ -313,9 +313,9 @@ def nb_cq15(rng):
         ),
         arrays={"input": Array("ci16", xs), "expected": Array("ci16", out)},
         tolerance={"class": "bit_exact"},
-        notes="the signal of nb_c32_16384 (own draw) scaled by 0.25 (D371, so the impulses do "
+        notes="the signal of nb_c32_16384 (own draw) scaled by 0.25 (so the impulses do "
         "not saturate) and quantized; exact integer model (Q30 power, Q61 average, alpha Q31, "
-        "k Q16, impulse test q 2^16 > k_q (p >> 31)) with the rules of D363 to D365",
+        "k Q16, impulse test q 2^16 > k_q (p >> 31)) with the rules of K-noise_blank-1 to K-noise_blank-3",
     )
 
 

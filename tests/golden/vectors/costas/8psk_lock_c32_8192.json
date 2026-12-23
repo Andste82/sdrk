@@ -20,7 +20,7 @@
   "format_version": 1,
   "kernel": "costas",
   "model": "float32",
-  "notes": "8PSK exp(j (2 pi k / 8 + pi / 8)) with k from the Gray code b0 4 + b1 2 + b2 (M40.1 section 1), one sample per symbol, rotated by a random start phase phase0_rad, complex noise for Eb/N0 14 dB; order 8 (the decision-directed detector against the point of the octant of y) with the block defaults; exact float32 model over the whole input; locked is the lock flag after every symbol; snr_db_guard compares with the float64 loop (D111)",
+  "notes": "8PSK exp(j (2 pi k / 8 + pi / 8)) with k from the Gray code b0 4 + b1 2 + b2, one sample per symbol, rotated by a random start phase phase0_rad, complex noise for Eb/N0 14 dB; order 8 (the decision-directed detector against the point of the octant of y) with the block defaults; exact float32 model over the whole input; locked is the lock flag after every symbol; snr_db_guard compares with the float64 loop",
   "params": {
     "cos_f32_sha256": "0dcd839f7baca6b1d2b666ccb0d2257ca89a489f5d854858a7658d4ca6ff2384",
     "damping": 0.7071,

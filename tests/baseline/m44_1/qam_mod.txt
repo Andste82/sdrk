@@ -1,4 +1,4 @@
-# Baseline of M44.1, table qam_mod (sdrk_suite::baseline): <case> <level> <bytes> <FNV-1a 64>
+# Baseline table qam_mod (sdrk_suite::baseline): <case> <level> <bytes> <FNV-1a 64>
 qam16_sps2_r0.35_s10 scalar 11200 34b03a758fb21052
 qam16_sps2_r0.35_s10 avx2 11200 092ff4225097984b
 qam16_sps2_r0.35_s10 avx512 11200 092ff4225097984b

@@ -1,30 +1,30 @@
-"""Cases for the costas kernel (carrier recovery for BPSK, QPSK and 8PSK, M40 section 2, M40.1 section 1).
+"""Cases for the costas kernel (carrier recovery for BPSK, QPSK and 8PSK).
 
 The Costas loop is a feedback system with discrete decisions (the signs of the order-4 detector and
 the lock detector), so the expected values come from an exact float32 model of the arithmetic fixed
 by the specification (R111, as for ``stereo_pll``): the derotation with the cosine
 table of ``rotate`` and its interpolation, the detector, the loop filter and the lock detector in
 float32 with the ``f32model`` helpers, one operation at a time, and the phase step
-``floor(v 2^32 + 0.5)`` in float64, with the rules the kernel documents in ``docs/kernels.md``:
+``floor(v 2^32 + 0.5)`` in float64, with the rules the kernel documents in ``docs/kernels/costas.md``:
 ``sign(0) = 0``, a non-finite detector output counts as 0, and a non-finite lock metric leaves the
-lock detector unchanged (D603); the order-4 lock metric is ``-cos(4 arg y)`` (D601). Order 8
-(M40.1) decides the 8PSK point ``d`` of the half-open octant of ``y`` from the signs and the
-comparison of the magnitudes (D641), measures ``e = y.im dr - y.re di`` and uses the metric
+lock detector unchanged (K-costas-3); the order-4 lock metric is ``-cos(4 arg y)`` (K-costas-1). Order 8
+ decides the 8PSK point ``d`` of the half-open octant of ``y`` from the signs and the
+comparison of the magnitudes, measures ``e = y.im dr - y.re di`` and uses the metric
 ``cos(8 err) = T4(u)``, computed as ``((8 w) (w - 1)) + 1`` with ``w = u u``,
-``u = ((r r) / p) 2 - 1`` and ``r = y.re dr + y.im di`` (D640, D659). 16-QAM (M44 section 3)
+``u = ((r r) / p) 2 - 1`` and ``r = y.re dr + y.im di`` (K-costas-7). 16-QAM
 decides the grid point ``d`` of ``y`` per axis (``floor(v (sqrt E / 2) + m / 2)`` clamped to
-``0 .. m - 1``, NaN to 0, D1202), measures the exact phase ``e = atan2f(i, r)`` of ``y conj d``
+``0 .. m - 1``, NaN to 0), measures the exact phase ``e = atan2f(i, r)`` of ``y conj d``
 with ``r = y.re dr + y.im di`` and ``i = y.im dr - y.re di`` (the ``atan2f`` of FreeBSD's msun,
 the algorithm of the Rust ``libm`` crate, transcribed operation by operation in ``atan2f.py``,
-D1207) and uses the decision error ``c = 1 - g ((ex ex) + (ey ey))`` with ``ex = y.re - dr``,
+K-costas-9) and uses the decision error ``c = 1 - g ((ex ex) + (ey ey))`` with ``ex = y.re - dr``,
 ``ey = y.im - di`` and ``g = 6 / delta^2 = 1.5 E`` (15 and 63), at least -1 and none for
-``y = 0`` (D1400).
+``y = 0`` (K-costas-10).
 
 The signals use ``math.sin`` and ``math.cos`` one value at a time and the noise comes from
 ``rng.standard_normal``; nothing that feeds a committed byte uses NumPy transcendentals or BLAS, so
 the files are identical on every CPU.
 
-The regression guard of decision D111 runs the same loop in float64 (exact ``sin`` and ``cos`` of
+The regression guard runs the same loop in float64 (exact ``sin`` and ``cos`` of
 the ``u32`` phase instead of the table, no flush of denormals) on the stored inputs.
 ``snr_db_guard`` is the SNR of the model output against that float64 output from symbol
 ``guard_skip`` on, minus 1 dB, rounded down to 0.1 dB. The float64 output is not committed: the
@@ -45,7 +45,7 @@ TWO32 = 1 << 32
 MASK = TWO32 - 1
 QUARTER = 1 << 30
 
-# The block defaults of the costas block (D604).
+# The block defaults of the costas block.
 LOOP_BW = 0.02
 DAMPING = 0.7071
 MAX_OFFSET = 0.05
@@ -61,11 +61,11 @@ ZERO = fm.f32(0.0)
 # The parts of the 8PSK points exp(j (2k + 1) pi / 8), rounded once to float32.
 C8 = fm.f32(math.cos(math.pi / 8.0))
 S8 = fm.f32(math.sin(math.pi / 8.0))
-# The Gray mapping of M40.1 section 1: g = b0 4 + b1 2 + b2 -> symbol index k.
+# The Gray mapping: g = b0 4 + b1 2 + b2 -> symbol index k.
 GRAY_TO_INDEX8 = (0, 1, 3, 2, 7, 6, 4, 5)
 GUARD_SKIP = 0
 
-# The square QAM of M44 section 1 and M44.2 section 1: levels per axis m and the power E of the
+# The square QAM: levels per axis m and the power E of the
 # integer grid.
 QAM = {"qam16": (4, 10), "qam64": (8, 42), "qam256": (16, 170), "qam1024": (32, 682)}
 
@@ -77,7 +77,7 @@ def qam_levels_f32(name):
 
 
 def qam_decide_f32(name, v):
-    """The grid level value of one float32 component (D1202): ``floor(v (sqrt E / 2) + m / 2)``
+    """The grid level value of one float32 component: ``floor(v (sqrt E / 2) + m / 2)``
     clamped to ``0 .. m - 1`` (NaN to level 0)."""
     m, e = QAM[name]
     t = fm.add(fm.mul(v, fm.f32(math.sqrt(e) / 2.0)), fm.f32(m / 2.0))
@@ -118,7 +118,7 @@ def _sign(x):
 
 
 def _octant8(yr, yi):
-    """The index of the half-open octant ``[k pi / 4, (k + 1) pi / 4)`` of ``y`` (D641).
+    """The index of the half-open octant ``[k pi / 4, (k + 1) pi / 4)`` of ``y``.
 
     The quadrant from the signs (``re > 0, im >= 0``; ``re <= 0, im > 0``; ``re < 0, im <= 0``;
     ``re >= 0, im < 0``), the octant from the magnitudes; zero and NaN give 0. Works on float32
@@ -171,7 +171,7 @@ def costas_f32(x, order, kp64, ki64, max64):
         if not fm.is_finite(e):
             e = ZERO
         if order in (2, 4, 8):
-            # The PSK detectors are limited to [-1, 1] (D2554).
+            # The PSK detectors are limited to [-1, 1] (K-costas-12).
             if e > ONE:
                 e = ONE
             elif e < -ONE:
@@ -197,7 +197,7 @@ def costas_f32(x, order, kp64, ki64, max64):
             m = fm.add(fm.mul(fm.mul(EIGHT, w), fm.sub(w, ONE)), ONE)
         else:
             # The decision error 1 - g |y - d|^2, g = 6 / delta^2 = 1.5 E, at least -1; no metric
-            # for y = 0 (D1400).
+            # for y = 0 (K-costas-10).
             dr, di = qam_decide_f32(order, yr), qam_decide_f32(order, yi)
             ex, ey = fm.sub(yr, dr), fm.sub(yi, di)
             e2 = fm.add(fm.mul(ex, ex), fm.mul(ey, ey))
@@ -258,8 +258,7 @@ def psk_signal(rng, n, order, phase0, offset, ebn0_db):
     """Symbols (Gray, bit 1 positive) rotated by ``phase0 + 2 pi offset k`` plus complex noise.
 
     BPSK ``2 b - 1``; QPSK ``((2 b0 - 1) + j (2 b1 - 1)) / sqrt(2)``; 8PSK
-    ``exp(j (2 pi k / 8 + pi / 8))`` with ``k`` from the Gray code ``b0 4 + b1 2 + b2`` (M40.1
-    section 1); unit symbol energy, so the noise has ``sigma^2 = 1 / (2 (bits per symbol) Eb/N0)``
+    ``exp(j (2 pi k / 8 + pi / 8))`` with ``k`` from the Gray code ``b0 4 + b1 2 + b2``; unit symbol energy, so the noise has ``sigma^2 = 1 / (2 (bits per symbol) Eb/N0)``
     per component.
     """
     bps = {2: 1, 4: 2, 8: 3}[order]
@@ -286,7 +285,7 @@ def psk_signal(rng, n, order, phase0, offset, ebn0_db):
 
 
 def qam_signal(rng, n, name, phase0, offset, ebn0_db):
-    """Unit-power square QAM with the Gray mapping of M44 section 1 (the first ``k / 2`` bits the
+    """Unit-power square QAM with the Gray mapping (the first ``k / 2`` bits the
     in-phase level index by its Gray code, the last ``k / 2`` the quadrature one), rotated by
     ``phase0 + 2 pi offset k`` plus complex noise with ``sigma^2 = 1 / (2 k Eb/N0)``."""
     m, e = QAM[name]
@@ -359,11 +358,11 @@ def run_case(rng, order, offset, ebn0_db, notes, phase0=None):
 def psk8_lock(rng):
     return run_case(
         rng, 8, 0.0, 14.0,
-        "8PSK exp(j (2 pi k / 8 + pi / 8)) with k from the Gray code b0 4 + b1 2 + b2 (M40.1 "
-        "section 1), one sample per symbol, rotated by a random start phase phase0_rad, complex "
+        "8PSK exp(j (2 pi k / 8 + pi / 8)) with k from the Gray code b0 4 + b1 2 + b2, one "
+        "sample per symbol, rotated by a random start phase phase0_rad, complex "
         "noise for Eb/N0 14 dB; order 8 (the decision-directed detector against the point of the "
         "octant of y) with the block defaults; exact float32 model over the whole input; locked is "
-        "the lock flag after every symbol; snr_db_guard compares with the float64 loop (D111)",
+        "the lock flag after every symbol; snr_db_guard compares with the float64 loop",
     )
 
 
@@ -371,12 +370,12 @@ def psk8_lock(rng):
 def dd_qam16(rng):
     return run_case(
         rng, "qam16", 0.0005, 16.0,
-        "16-QAM with the Gray mapping of M44 section 1 (unit average power), one sample per symbol, "
+        "16-QAM with the Gray mapping (unit average power), one sample per symbol, "
         "rotated by the start phase phase0_rad (0.3 rad) and a carrier offset of 0.0005 cycles per "
         "symbol, complex noise for Eb/N0 16 dB; constellation qam16 (the decision-directed detector "
         "arg(y conj d) against the grid decision, atan2f of msun) with the block defaults; exact "
         "float32 model over the whole input; locked is the lock flag after every symbol; "
-        "snr_db_guard compares with the float64 loop (D111)",
+        "snr_db_guard compares with the float64 loop",
         phase0=0.3,
     )
 
@@ -385,13 +384,13 @@ def dd_qam16(rng):
 def dd_qam256(rng):
     return run_case(
         rng, "qam256", 0.0002, 24.0,
-        "256-QAM with the Gray mapping of M44.2 section 1 (unit average power), one sample per "
+        "256-QAM with the Gray mapping (unit average power), one sample per "
         "symbol, rotated by the start phase phase0_rad (0.1 rad) and a carrier offset of 0.0002 "
         "cycles per symbol, complex noise for Eb/N0 24 dB; constellation qam256 (the "
         "decision-directed detector arg(y conj d) against the grid decision, atan2f of msun, the "
         "lock metric of the decision error with g = 1.5 E = 255) with the block defaults; exact "
         "float32 model over the whole input; locked is the lock flag after every symbol; "
-        "snr_db_guard compares with the float64 loop (D111)",
+        "snr_db_guard compares with the float64 loop",
         phase0=0.1,
     )
 
@@ -404,7 +403,7 @@ def bpsk_lock(rng):
         "noise for Eb/N0 10 dB; order 2 with the block defaults (loop_bw 0.02, damping 0.7071, "
         "max_offset 0.05); exact float32 model over the whole input; locked is the lock flag after "
         "every symbol, first_locked the first symbol with the flag on; snr_db_guard compares with "
-        "the float64 loop (D111)",
+        "the float64 loop",
     )
 
 
@@ -415,7 +414,7 @@ def qpsk_lock(rng):
         "QPSK ((2 b0 - 1) + j (2 b1 - 1)) / sqrt(2), one sample per symbol, rotated by a random start "
         "phase phase0_rad, complex noise for Eb/N0 10 dB; order 4 with the block defaults; exact "
         "float32 model over the whole input; locked is the lock flag after every symbol; "
-        "snr_db_guard compares with the float64 loop (D111)",
+        "snr_db_guard compares with the float64 loop",
     )
 
 
@@ -426,5 +425,5 @@ def qpsk_offset(rng):
         "QPSK as qpsk_lock_c32_8192 with a carrier offset of 0.01 cycles per symbol (symbol k rotated "
         "by phase0 + 2 pi 0.01 k), Eb/N0 12 dB; order 4 with the block defaults; the frequency "
         "integrator ends within 0.002 of the offset (asserted by the generator); snr_db_guard "
-        "compares with the float64 loop (D111)",
+        "compares with the float64 loop",
     )

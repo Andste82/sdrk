@@ -15,7 +15,7 @@
   "format_version": 1,
   "kernel": "auto_notch",
   "model": "float32",
-  "notes": "8 kHz; real white noise sigma 0.1 plus tones 1000 Hz 0.5 and 1700 Hz 0.3 (sine, start phase 0); taps 32, delay 8, mu 0.01; exact float32 model (sums from +0.0 in ascending i, D370); the generator asserts that both tones lose more than 20 dB over the last quarter; snr_db_guard compares with the float64 loop (D111)",
+  "notes": "8 kHz; real white noise sigma 0.1 plus tones 1000 Hz 0.5 and 1700 Hz 0.3 (sine, start phase 0); taps 32, delay 8, mu 0.01; exact float32 model (sums from +0.0 in ascending i, K-auto_notch-3); the generator asserts that both tones lose more than 20 dB over the last quarter; snr_db_guard compares with the float64 loop",
   "params": {
     "delay": 8,
     "guard_skip": 0,

@@ -43,9 +43,9 @@ on:
         description: >-
           Run the emulator jobs of the embedded targets (Cortex-M4, Cortex-M55, RISC-V 32:
           build_m4_qemu, test_m4_qemu_selfcheck, build_emu, test_emu, count_m4_qemu). Paused by
-          default while the embedded targets are on hold (D3350); the cheap no_std checks
+          default while the embedded targets are on hold; the cheap no_std checks
           (clippy for thumbv7em, `cargo xtask bare-metal`) always run. To resume: set the default
-          to true (docs/milestones/BACKLOG.md, "Paused embedded CI").
+          to true (docs/testing.md, "The suite on microcontrollers").
         type: boolean
         default: false
 
@@ -59,7 +59,7 @@ env:
   SDE_SHA256: f849acecad4c9b108259c643b2688fd65c35723cd23368abe5dd64b917cc18c0
   SDE_DIR: sde-external-9.58.0-2025-06-16-lin
   # The same release binary as the measurement of simd128 (measure.yml) and the development
-  # container (D3300, D3308).
+  # container.
   WASMTIME_VERSION: v50.0.1
   WASMTIME_SHA256: 685466455dd42a14774a86c36c8f2e45cbb9bd6d92a850139315df60a75498a5
   # The wasm-opt of the wasm package (.github/actions/binaryen), the official release per host.
@@ -104,8 +104,8 @@ jobs:
           cargo clippy --target thumbv7em-none-eabihf --no-default-features
           -p sdrk-io -p sdrk-core -p sdrk-kernels-scalar -p sdrk-kernels -p sdrk-proto -p sdrk-blocks -p sdrk-testkit
           -p sdrk-io-virtual -p sdrk-suite -p sdrk -- -D warnings
-      # The report of R015 (D3652) in `check cycles` reads the committed cycle records of main.
-      # A report, never a failure (D3652): without the revision the report says it is not made.
+      # The report of R015 in `check cycles` reads the committed cycle records of main.
+      # A report, never a failure (R015): without the revision the report says it is not made.
       - name: The committed records of main for the report of avx2-runtime
         continue-on-error: true
         run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
@@ -131,7 +131,7 @@ jobs:
         run: |
           pip install -r tests/golden/requirements.txt
           python tests/golden/generate.py --check
-      # The cycle measurement (measure_nightly of nightly.yml) runs at night only (D2709), so a pull request
+      # The cycle measurement (measure_nightly of nightly.yml) runs at night only, so a pull request
       # checks that the measurement harness still builds. Without the C references (they are
       # optional, benches/cref-sys/build.rs) the code behind their cfgs is left to the nightly
       # measurement.
@@ -140,7 +140,7 @@ jobs:
         run: cargo check --manifest-path benches/Cargo.toml --workspace --all-targets
 
   vectorize:
-    # The vectorisation report of the scalar kernels (O6b, D3402): sdrk-kernels-scalar, sdrk-core and the probe
+    # The vectorisation report of the scalar kernels: sdrk-kernels-scalar, sdrk-core and the probe
     # benches/vecprobe compiled for avx2, neon and simd128 with LLVM's optimisation remarks; a
     # kernel that benches/vectorize.json expects to vectorise must, unless it names its open item.
     if: inputs.run_bench
@@ -575,8 +575,8 @@ jobs:
     needs: check
     if: ${{ !inputs.docs_only }}
     runs-on: ubuntu-24.04
-    # The tests of `sdrk-blocks` run in debug builds; the tests of `snr_estimate` (M44.4) took
-    # about 11 minutes of the four variants together (D2524).
+    # The tests of `sdrk-blocks` run in debug builds; the tests of `snr_estimate` took
+    # about 11 minutes of the four variants together.
     timeout-minutes: 45
     strategy:
       fail-fast: false
@@ -593,7 +593,7 @@ jobs:
             rustflags: "-C target-feature=+simd128"
             args: -p sdrk-io -p sdrk-core -p sdrk-kernels-scalar -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-blocks
           - variant: relaxed-simd
-            # M14; the contracts must still hold.
+            # The relaxed multiply-add of wasm; the contracts must still hold.
             level: simd128
             rustflags: "-C target-feature=+simd128,+relaxed-simd"
             args: -p sdrk-io -p sdrk-core -p sdrk-kernels-scalar -p sdrk-kernels-simd -p sdrk-kernels -p sdrk-blocks --features sdrk-kernels/relaxed-simd
@@ -771,8 +771,8 @@ jobs:
           test "$code" -eq 1
 
   # The embedded emulator jobs below (build_m4_qemu, test_m4_qemu_selfcheck, build_emu, test_emu,
-  # count_m4_qemu) run only with the input `embedded` (default false, D3350).
-  # The ESP32 targets (`esp32p4`, `esp32s3`) are paused in CI (D201): they stay part of the
+  # count_m4_qemu) run only with the input `embedded` (default false).
+  # The ESP32 targets (`esp32p4`, `esp32s3`) are paused in CI: they stay part of the
   # concept and of the repository (`cargo xtask emu --target esp32p4|esp32s3` works locally),
   # but their builds and emulator runs come back with the ESP32 work later.
   build_emu:
@@ -798,7 +798,7 @@ jobs:
   test_emu:
     # Nightly: every target runs the full profile, and the quick profile where no pull-request
     # job runs it (the Cortex-M4 quick profile runs in `build_m4_qemu`). The ESP32 targets are
-    # paused (D201, see `build_emu`).
+    # paused (see `build_emu`).
     name: test_${{ matrix.name }}
     needs: [build_m4_qemu, build_emu]
     if: ${{ inputs.embedded && inputs.scope == 'full' }}
@@ -837,12 +837,12 @@ jobs:
 
   # ---------------------------------------------------------------------------------------
   # Instruction counts, only where no core model exists: the Cortex-M4 (report only). The
-  # cycles per sample of every SIMD level, simd128 included since O4 (D3306), are measured by
-  # measure.yml, called by nightly.yml as `measure_nightly` (D2709).
+  # cycles per sample of every SIMD level, simd128 included, are measured by
+  # measure.yml, called by nightly.yml as `measure_nightly`.
   # The count jobs run in a pinned container with an apt snapshot, so that the compilers of the
   # C references (benches/refs/build.sh), the libc and the counters are the same in every run;
   # benches/results/cortex-m4.json records the compiler versions. Nightly and
-  # manual runs only (D175); a pull request that needs them runs
+  # manual runs only; a pull request that needs them runs
   # `gh workflow run nightly.yml --ref <branch>`.
   count_m4_qemu:
     # Instructions per sample of the scalar on a Cortex-M4F, the biquad kernels next to
@@ -887,7 +887,7 @@ jobs:
           "$HOME/.cargo/bin/rustup" toolchain install
       - uses: Swatinem/rust-cache@v2
         with:
-          # The dependencies only: the workspace crates are rebuilt (D2784).
+          # The dependencies only: the workspace crates are rebuilt.
           cache-targets: "true"
           cache-workspace-crates: "false"
           shared-key: count-m4
@@ -924,8 +924,8 @@ jobs:
         run: arm-none-eabi-gcc --version | head -n 1
       - name: Count
         run: cargo xtask count --platform cortex-m4
-      # The committed file is the artifact of this job (D3009); a drift shows here, and the
-      # artifact replaces the committed file in the next change that touches it (D3162).
+      # The committed file is the artifact of this job; a drift shows here, and the
+      # artifact replaces the committed file in the next change that touches it.
       - name: Results drift against the committed file (informational)
         run: git diff --stat --exit-code -- benches/results/cortex-m4.json || echo "::warning file=benches/results/cortex-m4.json::the Cortex-M4 counts drifted from the committed file; commit the artifact count-results-m4-qemu"
       - name: Report
@@ -1089,7 +1089,7 @@ jobs:
 
   soak:
     # The ten-minute variant of the long-run system test (ten minutes of signal, release build)
-    # and the 60 s of the false-alarm test of M45.1.
+    # and the 60 s of the false-alarm test of the 433 MHz band.
     name: soak
     needs: build_x64_linux
     if: ${{ inputs.scope == 'full' }}
@@ -1103,8 +1103,8 @@ jobs:
       - name: Ten minutes of signal without drift
         run: cargo test --release -p sdrk-system-tests --test long_run_no_drift -- --ignored
       - name: Sixty seconds of the 433 MHz band without false alarms
-        # Spec test 7 of M45.1 over its 60 s (2 MS/s through the channelizer and the pulse
-        # detector), too long for the default test run (D974).
+        # The false-alarm test over its 60 s (2 MS/s through the channelizer and the pulse
+        # detector), too long for the default test run.
         run: >-
           cargo test --profile emulated -p sdrk-blocks --test band_pulse_detect --
           --ignored sixty_seconds_of_noise_give_no_false_alarms

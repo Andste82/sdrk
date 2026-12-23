@@ -1,4 +1,4 @@
-//! The name check of the block kinds (`docs/blocks.md` section "Names").
+//! The name check of the block kinds (R113 to R121, `docs/rules.md` section "Names of block kinds").
 //!
 //! It reads the source files as text:
 //! - the kinds of the descriptions (`kind: "<k>",` in `crates/sdrk-blocks/src/blocks/*.rs`);
@@ -382,7 +382,7 @@ mod tests {
 
     #[test]
     fn every_described_kind_needs_a_pipeline_kind() {
-        // The kinds with two inputs had an exception; they have none now.
+        // The kinds with two inputs need a pipeline kind as well.
         let described: BTreeSet<String> = ["add", "stereo_pll", "agc"]
             .iter()
             .map(|k| (*k).to_string())

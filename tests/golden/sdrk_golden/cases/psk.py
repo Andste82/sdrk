@@ -1,6 +1,6 @@
-"""Block cases of the PSK variants (M40.1): the max-log soft bits of the ``symbol_demap`` constellation ``8psk``.
+"""Block cases of the PSK variants: the max-log soft bits of the ``symbol_demap`` constellation ``8psk``.
 
-The soft bits are a fixed float32 computation (M40.1 section 1, D642), so the expected values come
+The soft bits are a fixed float32 computation(, B-symbol_demap-3), so the expected values come
 from an exact float32 model with the ``f32model`` helpers, one operation at a time: the points
 ``exp(j (2k + 1) pi / 8)`` with each part rounded once to float32 (``math.cos`` and ``math.sin`` of
 the float64 angle), the squared distance ``dr dr + di di`` with ``dr = y.re - p.re`` and
@@ -19,7 +19,7 @@ import numpy as np
 from .. import f32model as fm
 from ..registry import Array, case
 
-# M40.1 section 1: g = b0 4 + b1 2 + b2 -> symbol index k.
+# The Gray mapping: g = b0 4 + b1 2 + b2 -> symbol index k.
 GRAY_TO_INDEX8 = (0, 1, 3, 2, 7, 6, 4, 5)
 INDEX_TO_GRAY8 = tuple(GRAY_TO_INDEX8.index(k) for k in range(8))
 QUARTER = fm.f32(0.25)
@@ -77,7 +77,7 @@ def symbol_demap_8psk_c32(rng):
         arrays={"input": Array("cf32", x), "expected": Array("f32", expected)},
         tolerance={"class": "bit_exact"},
         model="float32",
-        notes="symbol_demap constellation 8psk (M40.1 section 1): the inputs are exp(j k pi / 8) for k = 0 "
+        notes="symbol_demap constellation 8psk: the inputs are exp(j k pi / 8) for k = 0 "
         "to 15 at amplitude 1, then at 0.5 (even k the decision boundaries k pi / 4 of the octants, "
         "odd k the 8 points), each part rounded once to float32; expected are the three soft bits "
         "b0, b1, b2 per symbol, scale ((m0 - m1) * 0.25) with m0 (m1) the smallest squared distance "

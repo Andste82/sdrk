@@ -1,6 +1,6 @@
-"""Cases for the dot_complex kernel (complex samples by complex weights, M43, decisions D800, D801).
+"""Cases for the dot_complex kernel (complex samples by complex weights, decisions K-dot_complex-1, K-dot_complex-2).
 
-The kernel is bit-exact: its contract fixes the float32 order (``docs/kernels.md``), so the expected
+The kernel is bit-exact: its contract fixes the float32 order (``docs/kernels/dot_complex.md``), so the expected
 values come from an exact float32 model of that order (an exception to R093 as R111 makes for the feedback
 kernels): eight partial sums per component starting at ``+0.0``, element ``i`` added to partial sum
 ``i mod 8``, the product ``(x.re w.re - x.im w.im, x.re w.im + x.im w.re)`` with every product
@@ -11,7 +11,7 @@ no reduction function), so it equals Rust ``f32`` code without FMA on every CPU.
 
 Each case holds ``rows`` sliding windows: ``expected[r] = dot_complex(input[r : r + taps], weights)``.
 
-The regression guard of decision D111 sums the same products in float64 (``math.fsum`` of the
+The regression guard sums the same products in float64 (``math.fsum`` of the
 real and imaginary parts of the float64 products, i.e. the exactly rounded sum).
 ``snr_db_guard`` is the SNR of the model output against that float64 sum over all rows minus 1 dB,
 rounded down to 0.1 dB; the Rust test computes its own float64 sum.
@@ -89,7 +89,7 @@ def run_case(rng, n, rows):
         f"({n} = 8 * {n // 8} + {n % 8}, so the last block is partial), the product (x.re w.re - x.im w.im, "
         "x.re w.im + x.im w.re) without FMA, then (s0 + s2) + (s1 + s3) with s_k = acc_k + acc_(k+4); "
         "input complex normal 0.3 per component, weights uniform in [-0.5, 0.5) per component; "
-        "snr_db_guard compares with the exactly rounded float64 sum (D111)",
+        "snr_db_guard compares with the exactly rounded float64 sum",
     )
 
 

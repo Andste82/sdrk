@@ -1,10 +1,10 @@
-"""Cases for the block ``band_pulse_detect`` (M45.1): OOK transmissions with their exact pulse and
+"""Cases for the block ``band_pulse_detect``: OOK transmissions with their exact pulse and
 gap widths and frequencies.
 
 The cases do not model the detector (its envelope, thresholds and state machines are the block's
-own design, D956 to D960); they hold the exact definition the detector is measured against
+own design, B-band_pulse_detect-1 to B-band_pulse_detect-5); they hold the exact definition the detector is measured against
 (accuracy policy step 1): the times of the half-amplitude edges of every pulse and the frequency of
-the carrier, written from the coding rules of M45.1 section 5 without looking at the Rust code
+the carrier, written from the coding rules without looking at the Rust code
 (``sdrk_testkit::ism``). A pulse rises and falls linearly over ``RAMP_US`` (2 us), centred on its
 nominal edge, so the half-amplitude points are the nominal edges and a width is the nominal one.
 

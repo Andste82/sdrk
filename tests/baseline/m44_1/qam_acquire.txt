@@ -1,4 +1,4 @@
-# Baseline of M44.1, table qam_acquire (sdrk_suite::baseline): <case> <level> <bytes> <FNV-1a 64>
+# Baseline table qam_acquire (sdrk_suite::baseline): <case> <level> <bytes> <FNV-1a 64>
 acquire_late_taps0 scalar 39 c3b688b5da649b57
 acquire_late_taps0 avx2 39 3bcf1c55be01f76d
 acquire_late_taps0 avx512 39 3bcf1c55be01f76d

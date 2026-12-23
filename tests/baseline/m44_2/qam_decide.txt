@@ -1,4 +1,4 @@
-# Baseline of M44.2, table qam_decide (sdrk_suite::baseline): <case> <level> <bytes> <FNV-1a 64>; level all: the kernels are bit-exact on every level
+# Baseline table qam_decide (sdrk_suite::baseline): <case> <level> <bytes> <FNV-1a 64>; level all: the kernels are bit-exact on every level
 qam16_level all 67496 e179bb7575036af5
 qam16_symbol all 33748 911f99c608d3e3a0
 qam16_point all 67496 997392cbb4970b2d

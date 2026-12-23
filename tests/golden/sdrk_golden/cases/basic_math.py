@@ -3,7 +3,7 @@
 The float32 results are the single IEEE operations of NumPy ``float32`` arrays (a product is
 rounded before the difference or sum, nothing is fused) and the Q15 results come from the integer
 model in ``q15.py`` (R081 to R090). All cases are bit-exact except ``mul_c32_4096``: the SIMD backend
-fuses the complex product on AVX2, AVX-512 and NEON (D326), so that case has an SNR floor against
+fuses the complex product on AVX2, AVX-512 and NEON (K-mul-4), so that case has an SNR floor against
 the float32 model, which the scalar and the reference meet bit for bit.
 """
 
@@ -154,7 +154,7 @@ def mul_c32(rng):
         model="float32",
         notes="re = ar*br - ai*bi, im = ar*bi + ai*br with the products rounded to float32 first "
         "(no fused multiply-add), which the scalar and the reference give bit for bit; the SIMD "
-        "backend fuses one product of each part on AVX2, AVX-512 and NEON (D326), hence the SNR "
+        "backend fuses one product of each part on AVX2, AVX-512 and NEON (K-mul-4), hence the SNR "
         "floor; noise sigma 0.4, the first 64 samples are corner values",
     )
 

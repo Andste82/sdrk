@@ -1,4 +1,4 @@
-# Baseline of M44.1, table psk_mod (sdrk_suite::baseline): <case> <level> <bytes> <FNV-1a 64>
+# Baseline table psk_mod (sdrk_suite::baseline): <case> <level> <bytes> <FNV-1a 64>
 psk2_coh_plain_sps2_r0.35_s10 scalar 11200 0cd0c71d67c8a189
 psk2_coh_plain_sps2_r0.35_s10 avx2 11200 6270170d9f31b104
 psk2_coh_plain_sps2_r0.35_s10 avx512 11200 6270170d9f31b104

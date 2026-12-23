@@ -85,7 +85,7 @@ def kaiserord_table(rng):
     )
 
 
-# Biquad design (M22)
+# Biquad design
 
 BIQUAD_FS = 1.0
 
@@ -138,7 +138,7 @@ for _tag, _resp, _order, _cut in (
     _register_butterworth(_tag, _resp, _order, _cut)
 
 
-# Halfband design (M23)
+# Halfband design
 
 
 def _register_halfband(n):
@@ -182,7 +182,7 @@ def halfband_len_table(rng):
     )
 
 
-# Pre-emphasis design (M25)
+# Pre-emphasis design
 
 
 def _register_preemphasis(tau_us, fs_hz, tag):
@@ -215,7 +215,7 @@ for _tau_us, _fs, _tag in (
     _register_preemphasis(_tau_us, _fs, _tag)
 
 
-# Gaussian pulse of GFSK and GMSK (M39 §1)
+# Gaussian pulse of GFSK and GMSK
 
 
 @case(kernel="design", name="gaussian_bt0p5_sps8_span4", seed=0)
@@ -230,7 +230,7 @@ def _gaussian_bt0p5_sps8_span4(rng):
     )
 
 
-# Root-raised-cosine design (M40)
+# Root-raised-cosine design
 
 # The singular points |t| = 1 / (4 rolloff) are detected with this tolerance on
 # |1 - (4 rolloff t)^2|, the rule of design::rrc.
@@ -289,7 +289,7 @@ for _tag, _b, _sps, _span, _sing in (("0p35", 0.35, 4, 10, 0), ("0p5", 0.5, 8, 8
     _register_rrc(_tag, _b, _sps, _span, _sing)
 
 
-# Channelizer prototype (M45)
+# Channelizer prototype
 
 
 def _register_channelizer(channels, taps_per_branch, passband, stopband, tag):

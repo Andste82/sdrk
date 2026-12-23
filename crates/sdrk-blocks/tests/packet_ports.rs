@@ -780,8 +780,8 @@ fn whitening_pn9_round_trip_through_the_blocks() {
         None,
         None,
     );
-    let m37: Vec<f32> = packets.iter().flat_map(|p| frame_samples(p, 4)).collect();
-    assert_eq!(plain, m37);
+    let unscrambled: Vec<f32> = packets.iter().flat_map(|p| frame_samples(p, 4)).collect();
+    assert_eq!(plain, unscrambled);
     assert_ne!(plain, soft);
     // A decoder with PN9 recovers every packet, in pieces.
     let dec_cfg = FrameDecodeConfig {

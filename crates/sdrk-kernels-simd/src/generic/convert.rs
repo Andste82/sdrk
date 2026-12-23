@@ -8,7 +8,7 @@
 //! operations whose intermediate values are exact gives the bits of the specification. No path
 //! produces `-0.0` (`x = 0` gives `+0.0`, and `U8` has no zero).
 //!
-//! To `C32`, each level has its own path (`core::arch`, K-convert-7) over whole vectors,
+//! To `C32`, each level has its own path (`core::arch`, K-convert-6) over whole vectors,
 //! unrolled explicitly so that the run-time dispatched build (an out-of-line call) runs the
 //! same loop as the static one:
 //!

@@ -163,11 +163,11 @@ impl Mul<CQ15> for Scalar {
     }
 }
 
-/// The complex `Q15` product of R084 with the exact sums in `i32` (K-mul-3): `ar br - ai bi` lies in
-/// `[-2^31 + 2^15, 2^31 - 2^15]`, so it and its rounding term fit. `ar bi + ai br` reaches `2^31`
-/// (all four parts `-1`), so the imaginary part is computed negated, `t = (-ar) bi - ai br` in
-/// `[-2^31, 2^31 - 2^16]`, and `floor((s + 2^14) / 2^15) = -floor((t + 2^14 - 1) / 2^15)` for
-/// `s = -t`. Bit for bit the `i64` form of the reference; returns `(re, im)` before the
+/// The complex `Q15` product of R084 with the exact sums in `i32` (K-mul-3): `ar br - ai bi` lies
+/// in `[-2^31 + 2^15, 2^31 - 2^15]`, so it and its rounding term fit. `ar bi + ai br` reaches
+/// `2^31` (all four parts `-1`), so the imaginary part is computed negated, `t = (-ar) bi - ai br`
+/// in `[-2^31, 2^31 - 2^16]`, and `floor((s + 2^14) / 2^15) = -floor((t + 2^14 - 1) / 2^15)`
+/// for `s = -t`. Bit for bit the `i64` form of the reference; returns `(re, im)` before the
 /// saturation.
 #[inline]
 fn mul_cq15_parts(ar: i32, ai: i32, br: i32, bi: i32) -> (i32, i32) {

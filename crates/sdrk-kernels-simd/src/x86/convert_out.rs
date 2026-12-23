@@ -256,19 +256,19 @@ use Form::{Equal, Folded, Fresh};
 /// 128, saturated) are corrected with a byte compare instead of the bound `b` of the module
 /// documentation (K-convert_out-9).
 ///
-/// The first values up to a 16-byte boundary of the input go through the scalar formulas.
-/// NaN is cleared from `x` with a compare and `andps`, which read `x` more than once; the
-/// second and third reads are aligned loads from addresses the compiler cannot prove equal
-/// to the first (offset by an opaque zero), so that they fold into the instructions or
-/// give a register of their own instead of costing register copies. The vectors of a
-/// block take different [`Form`]s: `Folded` and `Equal` need the fewest instructions, the
-/// loads that `Fresh` and `Equal` issue early keep the instructions of the vector unit from
-/// waiting long in its scheduler (on Zen 2 it fills up with the `Folded` form only), and
-/// `Fresh` keeps `x` for the compare `x < -2^-54` that `CU8` needs. `CS16` and `CS8` mix
-/// the forms, `CU8` takes `Fresh` for all four vectors of a block (K-convert_out-9). The forms of each
-/// format are the fastest in simulated cycles on both Skylake and Zen 2 that keep the
-/// instruction count within the gate against VOLK. `cvtps2dq` rounds to even, the upper side of `CS16`
-/// and `CS8` is capped before it (it gives `i32::MIN` there) and the packs saturate.
+/// The first values up to a 16-byte boundary of the input go through the scalar formulas. NaN is
+/// cleared from `x` with a compare and `andps`, which read `x` more than once; the second and third
+/// reads are aligned loads from addresses the compiler cannot prove equal to the first (offset by
+/// an opaque zero), so that they fold into the instructions or give a register of their own instead
+/// of costing register copies. The vectors of a block take different [`Form`]s: `Folded` and
+/// `Equal` need the fewest instructions, the loads that `Fresh` and `Equal` issue early keep the
+/// instructions of the vector unit from waiting long in its scheduler (on Zen 2 it fills up with
+/// the `Folded` form only), and `Fresh` keeps `x` for the compare `x < -2^-54` that `CU8` needs.
+/// `CS16` and `CS8` mix the forms, `CU8` takes `Fresh` for all four vectors of a block
+/// (K-convert_out-9). The forms of each format are the fastest in simulated cycles on both Skylake
+/// and Zen 2 that keep the instruction count within the gate against VOLK. `cvtps2dq` rounds to
+/// even, the upper side of `CS16` and `CS8` is capped before it (it gives `i32::MIN` there) and the
+/// packs saturate.
 macro_rules! sse {
     ($name:ident, $token:ident) => {
         fearless_simd::kernel!(

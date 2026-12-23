@@ -5,6 +5,8 @@ import numpy as np
 from .. import q15, scalar_math
 from ..registry import Array, case
 
+# 256 sliding windows per case: a single dot product has a strongly varying SNR (cancellation),
+# 256 windows make the threshold stable. `dot_real` has no directory of its own: its cases are here.
 ROWS = 256
 
 

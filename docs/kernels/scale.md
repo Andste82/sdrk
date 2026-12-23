@@ -7,8 +7,8 @@
 
 ## Decisions
 
-- **K-scale-1 `CQ15` with the rounding high multiplication.** The SIMD paths of SSE2, SSE4.2, AVX2, AVX-512, NEON and SIMD128 use the instruction that is `q15_mul` itself: `pmulhrsw` (SSE4.2, AVX2, AVX-512), `sqrdmulh` (NEON), `i16x8.q15mulr_sat_s` (SIMD128). `pmulhrsw` wraps `-1 * -1`, so on x86 a gain of -32768 takes the saturating negation `psubsw`; SSE2 computes the result of `pmulhrsw` in six SSE2 instructions with the same bits.
-- **K-scale-2 The SIMD `C32` in generic code.** One multiplication per component in blocks of eight vectors, so the build with run-time detection runs it at the level of the CPU.
+- **K-scale-1 `CQ15` with the rounding high multiplication.** Every level uses the instruction that is `q15_mul` itself (`pmulhrsw`, `sqrdmulh`, `i16x8.q15mulr_sat_s`); `pmulhrsw` wraps `-1 * -1`, so on x86 a gain of -32768 takes the saturating negation `psubsw`. SSE2 computes the result of `pmulhrsw` in six SSE2 instructions with the same bits.
+- **K-scale-2 The SIMD `C32` in generic code.** One multiplication per component in blocks of eight vectors, so that the build with run-time detection runs it at the level of the CPU.
 
 ## Forms tried
 

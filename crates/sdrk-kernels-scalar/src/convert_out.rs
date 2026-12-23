@@ -183,9 +183,9 @@ fn u8_direct(x: f32) -> u8 {
     ((r.min(bound).max(-128)) ^ 0x80) as u8
 }
 
-/// `q / 2^8` rounded to the nearest integer with ties to even, branch-free (K-convert_out-7): adding
-/// `2^7 - 1` plus the lowest bit of the quotient before the shift rounds the remainders above
-/// `2^7` up, those below it down, and `2^7` exactly up only for an odd quotient. It is
+/// `q / 2^8` rounded to the nearest integer with ties to even, branch-free (K-convert_out-7):
+/// adding `2^7 - 1` plus the lowest bit of the quotient before the shift rounds the remainders
+/// above `2^7` up, those below it down, and `2^7` exactly up only for an odd quotient. It is
 /// [`shift_even`] by 8 for every value of the two callers (the test `direct_q15_for_every_q15`).
 #[inline]
 fn q15_shift8_even(q: i32) -> i32 {

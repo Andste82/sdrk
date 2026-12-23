@@ -2298,7 +2298,8 @@ docs/decisions-log.md:1442	kernel	docs/kernels/deinterleave.md	K-deinterleave-9	
 docs/decisions-log.md:1443	kernel	docs/kernels/dot_complex.md	K-dot_complex-5	D3902: dot_complex at neon has a path of its own (vld2q_f32)
 docs/decisions-log.md:1443	kernel	docs/kernels/equalize.md	Its NEON filter keeps the parts of window and weights apart already	D3902: the NEON filter of equalize keeps its form (parts apart already)
 docs/decisions-log.md:1444	done	tools/xtask/src/gap_report.rs	memory or port bound	
-docs/decisions-log.md:1445	history			the proof of open entries of its day; vectorize.json holds them
+docs/decisions-log.md:1445	done	tools/xtask/src/vectorize.rs	a decision of the kernel accepts it	the generic part: an ordered f32 sum vectorises only as an in-order reduction; each kernel's decision holds its proof
+docs/decisions-log.md:1445	kernel	docs/kernels/equalize.md	K-equalize-18	the proof for equalize; vectorize.json names K-equalize-18
 docs/decisions-log.md:1446	issue	#I4	polyphase	open work
 docs/decisions-log.md:1447	kernel	docs/kernels/equalize.md	The scalar weight update in quads with the window powers in the order before	
 docs/decisions-log.md:1448	kernel	docs/kernels/interleave.md	K-interleave-10	

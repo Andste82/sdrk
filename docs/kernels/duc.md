@@ -7,9 +7,8 @@
 ## Decisions
 
 - **K-duc-1 `duc_chained` rotates exactly the samples that the interpolator produced**, so a pending output from an earlier direct call cannot corrupt the phase.
-- **K-duc-2 The scalar has no form of its own:** its gain of the vectorisation is that of its interpolator and `rotate`.
-- **K-duc-3 `CQ15` keeps its form:** the interpolator sums exactly in `i64`, and a 128-bit vector holds two `i64` lanes, which is not faster than the scalar multiply-add chains at `neon`.
+- **K-duc-2 `CQ15` keeps its form:** the interpolator sums exactly in `i64`, and a 128-bit vector holds two `i64` lanes, which is not faster than the scalar multiply-add chains at `neon`.
 
 ## Forms tried
 
-- One dispatch per call (commit 01aeff5a): not taken, as for `ddc`.
+- One dispatch per call (its results in commit 01aeff5a): not taken, as for `ddc`.

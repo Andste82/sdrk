@@ -21,7 +21,7 @@ fn unit(t: WasmSimd128, dv: v128, cv: v128, i: &[f32; 4], o: &mut [f32; 8]) {
 
 fearless_simd::kernel!(
     /// `C32` on whole blocks of sixteen samples in the loop of [`crate::util::groups2`],
-    /// whose offsets fold into the `offset` immediates of the loads and stores (K-am_mod-7; a
+    /// whose offsets fold into the `offset` immediates of the loads and stores (K-am_mod-6; a
     /// function of its own per block cost a call per block in Cranelift's code), then whole
     /// vectors: `f32x4.eq` of `x` with itself (the mask of
     /// the scalar), `f32x4.pmax` / `f32x4.pmin` with -1 and 1 (the clamp on every value

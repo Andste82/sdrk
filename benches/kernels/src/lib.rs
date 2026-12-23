@@ -93,7 +93,7 @@ pub enum Impl {
     /// VOLK, called as GNU Radio calls it.
     Volk,
     /// VOLK's protokernel without fused multiply-add, compiled for the level with
-    /// `-ffp-contract=off` (`cref_sys::volk_nofma`, D287).
+    /// `-ffp-contract=off` (`cref_sys::volk_nofma`).
     VolkNoFma,
     /// VOLK's portable `generic` protokernel, compiled for the level with `-O3
     /// -ffp-contract=off` (`cref_sys::volk_generic`): the scalar reference of a scalar entry.
@@ -704,7 +704,7 @@ pub const KERNELS: [&str; 331] = [
     "rds_shape_scalar",
     "stereo_encode_scalar",
     "stereo_encode_rds_scalar",
-    // O18 (D4070): the SIMD entries of the fused kernels, measured as the facade runs them.
+    // The SIMD entries of the fused kernels, measured as the facade runs them.
     "ddc",
     "ddc_cq15",
     "duc",
@@ -5710,8 +5710,8 @@ where
 /// `limit_f32`: 4096 samples at 48 kHz, pre-emphasis of 50 us, limit 0.5, hold 20 ms, release
 /// 200 ms, quiet noise (the limiter idles) with two tone bursts above the limit (attack, hold,
 /// release), so that all three limiter states are visited. The Q15 input is the same signal
-/// quantised. `preemph_limit_scalar` and `preemph_limit_q15_scalar` (O6c, IO6-11, D3466) run the
-/// scalar on the same workload.
+/// quantised. `preemph_limit_scalar` and `preemph_limit_q15_scalar` run the scalar on the same
+/// workload.
 struct PreemphK<T: RealNoise> {
     input: Aligned<T>,
     out: Aligned<T>,

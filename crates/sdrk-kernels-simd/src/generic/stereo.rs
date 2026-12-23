@@ -19,9 +19,8 @@
 //!   and cancel each other: the output of two input vectors is in order at every width.
 //! - SIMD128 (K-stereo_matrix-6, K-stereo_matrix-7): the form of x86, `i32x4.dot_i16x8_s` of
 //!   the pair with the constants (`pmaddwd`), `i16x8.narrow_i32x4_s` (`packssdw`) and the two
-//!   shuffles that Cranelift lowers to `punpcklwd` / `punpckhwd`. The scalar takes blocks of
-//!   four for the microcontroller proxy, which the compiler does not vectorise, so the shipped
-//!   `wasm32` path needs the branch.
+//!   shuffles that Cranelift lowers to `punpcklwd` / `punpckhwd`; no SIMD entry runs the
+//!   scalar for speed.
 //! - NEON (`C32` and `CQ15`): `ld2`, the operations and `st2` (`C32`: the three float
 //!   operations; `CQ15`: the saturating chains `qadd(qadd(s, d), d)` and
 //!   `qsub(qsub(s, d), d)`). The chain equals `sat16(s + 2 d)`: if `s + d` is in range the

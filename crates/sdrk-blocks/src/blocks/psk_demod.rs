@@ -49,7 +49,7 @@ pub(super) const SYNC_MAX_DEVIATION: f64 = 0.005;
 const TURN: f64 = 4_294_967_296.0;
 /// The smoothing factor of the `offset` lock detector (that of `costas`).
 const LOCK_ALPHA: f32 = 0.01;
-/// The default `sync_bw` (B-psk_demod-12): at 0.01 the timing loop cost coherent BPSK
+/// The default `sync_bw` (B-psk_demod-11): at 0.01 the timing loop cost coherent BPSK
 /// 23 to 80 % more bit errors than GNU Radio's chain at Eb/N0 2 to 8 dB and 8.8 alignment
 /// changes per 1e5 symbols at 2 dB; at 0.005 the BER is 2 to 11 % above the chain's and the loop
 /// still settles within 353 symbols (the chain within 2400), the value `qam_demod` uses for

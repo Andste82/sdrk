@@ -102,8 +102,8 @@
   "ddc C32": {
     "expect": "vectorise",
     "decided": {
-      "avx2": "K-fir-10 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "simd128": "K-fir-10 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
+      "avx2": "K-fir-10",
+      "simd128": "K-fir-10"
     }
   },
   "ddc CQ15": {
@@ -158,9 +158,9 @@
   "duc C32": {
     "expect": "vectorise",
     "decided": {
-      "avx2": "K-fir-10 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "neon": "K-fir-10 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "simd128": "K-fir-10 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
+      "avx2": "K-fir-10",
+      "neon": "K-fir-10",
+      "simd128": "K-fir-10"
     }
   },
   "duc CQ15": {

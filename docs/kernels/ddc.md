@@ -10,4 +10,4 @@
 
 ## Forms tried
 
-- One dispatch per call of the fused kernel, every part on one token (commit 01aeff5a): faster on both models only at some levels, more than 1 % slower at others; not taken, also not for one chain alone.
+- One dispatch per call of the fused kernel, every part on one token (its results in commit 01aeff5a): faster on both models only at some levels, more than 1 % slower at others; not taken, also not for one chain alone.

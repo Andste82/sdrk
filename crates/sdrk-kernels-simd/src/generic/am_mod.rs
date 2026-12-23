@@ -8,12 +8,12 @@
 //! - NEON (K-am_mod-5): `fcmeq` of `x` with itself for the mask, `fmax` / `fmin` with -1 and 1
 //!   instead of the compare-and-select pairs that LLVM makes of the clamp of the scalar, and
 //!   `st2` of the values with a zero vector for the pairs, two vectors per iteration.
-//! - SIMD128 (K-am_mod-7): the instructions of the compiled scalar (`f32x4.eq`, `f32x4.pmax` /
+//! - SIMD128 (K-am_mod-6): the instructions of the compiled scalar (`f32x4.eq`, `f32x4.pmax` /
 //!   `pmin`, `v128.and`, the products and the sum, two shuffles with zero), in blocks of four
 //!   vectors in the loop of `crate::util::groups2`, so that the addresses fold into the offsets
 //!   of the loads and stores (the compiled loop adds every address; a function of its own per
 //!   block cost more by its call in Cranelift's code than the folding saved).
-//! - x86 (K-am_mod-8): paths of their own in the layout of the input, which give the pairs
+//! - x86 (K-am_mod-7): paths of their own in the layout of the input, which give the pairs
 //!   `(re, 0)` with fewer shuffles or fewer instructions than the compiled scalar loop:
 //!   - SSE2 and SSE4.2: `cmpordps` of a second load of the input (no copy of `x` for the
 //!     two-operand compare), `maxps`, `minps`, `andps`, the products and the sum, `unpcklps` /

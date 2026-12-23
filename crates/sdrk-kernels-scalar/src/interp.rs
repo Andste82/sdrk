@@ -119,7 +119,7 @@ const SHORT_LANES: usize = 4;
 )]
 #[allow(
     clippy::too_many_lines,
-    reason = "the one-column loop of the remaining columns stays inline (K-fir_interpolate-3)"
+    reason = "the one-column loop of the remaining columns stays inline"
 )]
 fn short_interpolate(
     taps: &[f32],
@@ -173,7 +173,7 @@ fn short_interpolate(
         );
         let mut c = 0;
         // One column of `SHORT_LANES` outputs per pass: sixteen sums of the two samples, which
-        // fit the registers (K-fir_interpolate-3; two columns held 32 sums and spilled on
+        // fit the registers (K-fir_interpolate-2; two columns held 32 sums and spilled on
         // AArch64, 50 cycles per row of eight outputs on `cortex-a72` against 21 for a column).
         while c + SHORT_LANES <= l {
             short_columns::<SHORT_LANES>(

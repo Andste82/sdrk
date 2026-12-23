@@ -682,12 +682,12 @@ fn acquire_kernels(x: &[C32]) -> Option<(usize, f64)> {
 /// `qam_demod` composed from the kernels: the matched filter, `symbol_sync` (Gardner at the exact
 /// samples per symbol), `equalize` (the QAM constellation, no feedback, `mu_cma` 0.05, `mu_dd`
 /// 0.005, 2000 blind symbols of the multi-modulus start (K-equalize-31), the tracker at the pull-in
-/// bandwidth 0.005 of B-qam_demod-12: the input ends before the first check), `costas` with the QAM
+/// bandwidth 0.005 of B-qam_demod-11: the input ends before the first check), `costas` with the QAM
 /// constellation, and the soft bits in `f32` ([`axis_bits`]); the equalizer and the carrier loop
 /// run in two calls split after the symbol at which the frequency acquisition ([`acquire_kernels`])
 /// used its estimate `f`, which then goes to the equalizer's tracker (and the carrier loop's
 /// frequency to 0), or without the equalizer to the carrier loop; and the hand-over of the
-/// equalizer to the decision mode (B-qam_demod-15): the calls split after the 2000th symbol as
+/// equalizer to the decision mode (B-qam_demod-14): the calls split after the 2000th symbol as
 /// well, the fourth powers `(z^2)^2` of the equalizer's outputs `z` of the symbols 1744 to 1999
 /// from the estimate on summed in `f32` in their order, and before the decision mode the tracker's
 /// phase turned by `round(atan2(-sum.im, -sum.re) / (8 pi) 2^32)` units of `2^-32` turn.
@@ -1136,7 +1136,7 @@ fn sigma_for(order: u32, sps: usize, n_sym: usize, stream: u64, esn0_db: f64) ->
 
 #[test]
 fn qam_demod_acquisition_phases_are_independent_of_the_cut_plan() {
-    // B-qam_demod-9: the phases of the acquisition (the first interval, the
+    // B-qam_demod-8: the phases of the acquisition (the first interval, the
     // checks without lock, the verify windows and the restart) act at the same symbols whatever
     // the split into calls. A weak 16-QAM signal below the lock level (Es/N0 12 dB, three
     // checks without lock, each followed by a verify window that keeps the estimate) from the
@@ -1196,7 +1196,7 @@ fn qam_demod_acquisition_phases_are_independent_of_the_cut_plan() {
 
 #[test]
 fn qam_demod_lock_and_verify_are_independent_of_the_cut_plan() {
-    // With the check by frequency of B-qam_demod-10: the phases
+    // With the check by frequency of B-qam_demod-9: the phases
     // that the test above does not reach act at the same symbols whatever the split into calls.
     // A strong 16-QAM signal for 6000 symbols, then noise: the estimate, lock at the first
     // check, the lock lost in the noise and so checks without lock, whose verify windows on
@@ -1298,9 +1298,9 @@ fn qam_demod_searches_again_when_the_loop_does_not_lock() {
     // symbol, whose fourth power is a clear peak, and from Gaussian noise for 40 windows) does not
     // hold the receiver off the signal: after each check without lock (every
     // `QAM_ACQUISITION_CHECK` symbols) a verify window is taken, the first on the signal shows it
-    // away from the loops (B-qam_demod-10), and the acquisition searches again and finds the
+    // away from the loops (B-qam_demod-9), and the acquisition searches again and finds the
     // signal; after the noise lead without an estimate the equalizer, adapted to the noise, starts
-    // again at the estimate (B-qam_demod-11) (16-QAM at 4 samples per symbol, offset 0.001 cycles
+    // again at the estimate (B-qam_demod-10) (16-QAM at 4 samples per symbol, offset 0.001 cycles
     // per symbol, the block defaults with `carrier_bw` 0.0025).
     assert_eq!(QAM_ACQUISITION_CHECK, 4096);
     let fs = rate(38_400);

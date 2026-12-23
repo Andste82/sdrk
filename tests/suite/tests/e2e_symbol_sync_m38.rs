@@ -302,8 +302,8 @@ impl Receiver {
         let fs = Rate::hz((sps * SYMBOL_RATE as f64).round() as u64).unwrap();
         let mut storage = VecStorage;
         // Gardner runs with the block default `ted_gain` 1.0 (its slope is about 1.08);
-        // Mueller–Müller with its own slope per symbol (about 1.78), as `docs/blocks.md` advises:
-        // with 1.0 its loop is 1.78 times wider and slips at 6 dB (K-symbol_sync-11).
+        // Mueller–Müller with its own slope per symbol (about 1.78), as K-symbol_sync-11 advises:
+        // with 1.0 its loop is 1.78 times wider and slips at 6 dB.
         let defaults = SymbolSyncConfig::default();
         let ted_gain = match ted {
             Ted::MuellerMuller => slope_per_symbol(ted).abs(),

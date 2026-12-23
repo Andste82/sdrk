@@ -1,4 +1,4 @@
-//! The symbol timing recovery entries (milestone M38): `symbol_sync` (`C32`) and
+//! The symbol timing recovery entries: `symbol_sync` (`C32`) and
 //! `symbol_sync_real` (`f32`).
 //!
 //! | entry | measured | gate | information |
@@ -6,13 +6,13 @@
 //! | `symbol_sync` | facade (= the scalar) | none (`info`) | our scalar |
 //! | `symbol_sync_real` | facade (= the scalar) | none (`info`) | our scalar |
 //!
-//! The kernel stays with the scalar on every SIMD backend (M38, "Not accelerated": every
+//! The kernel stays with the scalar on every SIMD backend (`NOT_ACCELERATED`, R013: every
 //! strobe position depends on the timing error of the strobe before it), so the facade entry is
 //! counted against our own scalar as information at every level, as `noise_blank` and
 //! `preemph_limit_stereo`. No library runs the same loop: GNU Radio's `symbol_sync_cc`/`_ff`
 //! interpolate with an 8-tap MMSE filter bank or a polyphase filter bank, liquid-dsp's
 //! `symsync` with a polyphase matched filter bank and its derivative, while `symbol_sync`
-//! interpolates with a 4-point cubic Lagrange polynomial (D562).
+//! interpolates with a 4-point cubic Lagrange polynomial.
 //!
 //! The workloads are the shapes of the golden cases with the block defaults (Gardner, `loop_bw`
 //! 0.01, `damping` 0.7071, `max_deviation` 0.005, `ted_gain` 1.0): `symbol_sync` runs BPSK
@@ -31,7 +31,7 @@ use sdrk_kernels::{C32, Sample, Scalar, Sdrk};
 
 use super::{Aligned, Impl, Kernel, Layout, Pcg32, c32_pairs, c32_pairs_ref, c32s, f32s, snr_db};
 
-/// The block defaults of `symbol_sync` (M38 §2, D550).
+/// The block defaults of `symbol_sync` (B-symbol_sync-3).
 const LOOP_BW: f64 = 0.01;
 #[allow(clippy::approx_constant)]
 const DAMPING: f64 = 0.7071;

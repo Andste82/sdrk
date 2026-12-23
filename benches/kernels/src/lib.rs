@@ -5174,7 +5174,7 @@ impl Kernel for PowerDbQ15K {
 }
 
 // ---------------------------------------------------------------------------------------------
-// agc and dc_block_real (M20)
+// agc and dc_block_real
 
 /// `agc`: `C32` against the `agc_cc` loop of GNU Radio, our kernel (`agc`) and our scalar
 /// (`agc_scalar`, the same input); `CQ15` has no established library and is compared with

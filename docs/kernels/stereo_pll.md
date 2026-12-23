@@ -2,6 +2,8 @@
 
 ## Contract
 
+- `f32` and `Q15`: bit-exact, `Reference` runs the arithmetic below step by step (R111).
+
 The multiplex signal of ITU-R BS.450 is `m(t) = 0.45 (L + R) + 0.45 (L - R) sin(2 w_p t) + a_p sin(w_p t)` with `w_p = 2 pi 19 kHz` and the pilot amplitude `a_p` of 0.08 to 0.10. The subcarrier and the pilot cross zero together with positive slope, so the receiver's subcarrier is `sin(2 theta)` when the pilot is `a_p sin(theta)`.
 
 `StereoPllState<T>::new(pilot_hz, natural_hz, pilot_level, rate)` (`T` is `f32` or `Q15`) needs `0 < pilot_hz < fs / 4`, `0 < natural_hz <= pilot_hz / 100`, `0 < pilot_level <= 1` (NaN and infinities are rejected) and gives `InvalidParameter` otherwise, and also when the `f32` coefficients are not finite and non-zero, or, for `Q15`, when `kp_q 2^30 + imax_q` or `ki_q 2^30 + imax_q` does not fit in `i64` or `ki_q` or the Q31 lock coefficient is zero.
@@ -16,7 +18,7 @@ The multiplex signal of ITU-R BS.450 is `m(t) = 0.45 (L + R) + 0.45 (L - R) sin(
 
 ## Decisions
 
-- **K-stereo_pll-1 No block form.** The kernel is bit-exact, so no block form with another result is allowed.
+- **K-stereo_pll-1 No SIMD branch.** The phase of every sample depends on the detector output of the sample before, and the kernel is bit-exact, so no block form with another result is allowed.
 - **K-stereo_pll-2 The scalar forms.** The scalar shares the interpolation of `rotate` (`interp_f32`, `interp_q15`) and computes only the sine of the doubled phase; the cosine and the sine of the phase come from one fraction (`interp_f32_pair`: the low 20 bits of `theta - pi/2` equal those of `theta`); the clamps are compare chains (equal to `clamp` for the non-negative limit, a NaN passes through) without the bound check of `clamp`; one pass over the pilot decides whether any sample is non-finite, and the loop runs without the per-sample test when none is; the loop is specialized for `set_enabled`. `Reference` keeps its own interpolation from the public tables and calls `libm::floor`.
 - **K-stereo_pll-3 Coefficients that vanish are rejected.** A pilot level of `1e-300` or a rate that makes `beta` vanish would otherwise run a loop with infinite or zero gains, for both types.
 - **K-stereo_pll-4 `integrator_limit()` is the limit of the sample type.** The `f32` loop clamps to `imax as f32`, above the f64 value by about one `f32` ulp at some rates, so a saturated integrator would exceed the f64 coefficient.

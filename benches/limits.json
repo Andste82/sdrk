@@ -211,7 +211,7 @@
     },
     "avx512": {
       "status": "release",
-      "unequal": "VOLK's machine of `avx512` runs the `a_avx2_fma` protokernel of `volk_32f_s32f_x2_convert_8u`, AVX2 code below the level; it judges as the faster opponent (R007; KFR's same-work expression of the level is information)"
+      "unequal": "VOLK's machine of `avx512` runs the `a_avx2_fma` protokernel of `volk_32f_s32f_x2_convert_8u`, AVX2 code below the level; it judges as the faster opponent by the maintainer's decision (KFR's same-work expression of the level is information)"
     },
     "neon": {
       "status": "release"
@@ -288,7 +288,7 @@
     },
     "avx512": {
       "status": "release",
-      "unequal": "VOLK's machine of `avx512` runs the `a_avx2_fma` protokernel of `volk_32f_s32f_x2_convert_8u`, AVX2 code below the level; it judges as the faster opponent (R007; KFR's same-work expression of the level is information)"
+      "unequal": "VOLK's machine of `avx512` runs the `a_avx2_fma` protokernel of `volk_32f_s32f_x2_convert_8u`, AVX2 code below the level; it judges as the faster opponent by the maintainer's decision (KFR's same-work expression of the level is information)"
     },
     "neon": {
       "status": "release",

@@ -2318,6 +2318,7 @@ docs/decisions-log.md:1445	done	tools/xtask/src/vectorize.rs	a decision of the k
 docs/decisions-log.md:1445	kernel	docs/kernels/auto_notch.md	The prediction and the power stay scalar loops.	the proof for auto_notch; vectorize.json names K-auto_notch-5
 docs/decisions-log.md:1445	kernel	docs/kernels/channelize.md	The ordered `f32` column sums stay scalar loops.	the proof for channelize; vectorize.json names K-channelize-9
 docs/decisions-log.md:1445	kernel	docs/kernels/fir.md	The ordered `f32` sums stay scalar loops.	the proof for the FIR engine; vectorize.json names K-fir-10
+docs/decisions-log.md:1445	kernel	docs/kernels/equalize.md	K-equalize-18	the proof for equalize; vectorize.json names K-equalize-18
 docs/decisions-log.md:1446	issue	#I4	polyphase	open work
 docs/decisions-log.md:1447	kernel	docs/kernels/equalize.md	The scalar weight update in quads with the window powers in the order before	
 docs/decisions-log.md:1448	kernel	docs/kernels/interleave.md	K-interleave-10	

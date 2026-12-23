@@ -15,6 +15,7 @@
 - **K-resample-4 Strided scalar groups take the taps in blocks of four.** The groups of strided windows (`resample`, `fir_decimate` with `M > 1`) take four taps per block, the samples of a block loads with immediate offsets from one address per window.
 - **K-resample-5 The integer types take the blocks of four too.** One form for every sample type: for `Q15` and `CQ15` the proxy rose a little on `cortex-a72` against clear gains on `cortex-a76`, at `avx2` and at `simd128`; the maintainer took the trade (R031).
 - **K-resample-6 `Q15` branches as dot products of gathered taps.** The `Q15` groups other than taps and windows both one apart gather the taps of a chunk of 32 once in reverse order, and each output is the dot product of the chunk with its consecutive samples, an exact `i64` sum with the bits unchanged. The form is chosen by a property of the sample type (`FbMac::BRANCH_DOTS`, `Q15` alone, R037): `CQ15` with the same form lost at most levels. The trade at `sse2`, `sse4.2` and `avx2-runtime` was the maintainer's (R031).
+- **K-resample-7 The factors are bounded as in `fir_decimate`.** `ResampleState::new` (and so `fir_interpolate`) rejects an `up` or `down` of 0 or above `i32::MAX` with `InvalidParameter` (K-fir_decimate-2).
 
 ## Forms tried
 

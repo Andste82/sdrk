@@ -1,6 +1,6 @@
-//! The scalar references of the fallback round from CMSIS-DSP 1.18.0 (Apache-2.0): generic C
+//! The scalar references from CMSIS-DSP 1.18.0 (Apache-2.0): generic C
 //! (`__GNUC_PYTHON__`, `ARM_MATH_LOOPUNROLL`, `-O3 -ffp-contract=off`, the instruction-set flags
-//! of the SIMD level, as the biquad references of D16) in `libcmsisdsp-<level>.a`, built by
+//! of the SIMD level, as the biquad references) in `libcmsisdsp-<level>.a`, built by
 //! `benches/refs/build.sh` from the sources and the handles of `benches/refs/cmsis-dsp.c`.
 //!
 //! [`AVAILABLE`] says whether the library is linked (cfg `has_cmsisdsp`). Without it every

@@ -35,6 +35,6 @@
 - `biquad_real` `f32` on `wasm32` running the scalar (a switch to the scalar, withdrawn, R032).
 - `biquad_real` `f32` with `[s1, s2]` of both sections in one vector: the broadcast of `y` lay on the chain (K-biquad-18).
 - `CQ15` scalar with the clamp in `i64` (off the `movslq` of the x86-64 chain): the 64-bit `msub` on AArch64 made the proxy slower.
-- `Q15` and `CQ15` at SIMD128: the 64-bit `extmul` (lowered by Cranelift to three `pmuludq`), one byte shuffle for the duplication of the outputs, and the values in the low halves with the feedback products subtracted: slower than K-biquad-11.
+- `Q15` and `CQ15` at SIMD128: the 64-bit `extmul` (lowered by Cranelift to three `pmuludq`), one byte shuffle for the duplication of the outputs, and the values in the low halves with the feedback products subtracted, CI run 48925631794: slower than K-biquad-11.
 - `biquad` `C32` scalar, CI run 49829806530: the sections in place with the block read as a whole and the flush as integer compares (no gain on `cortex-a76`, slower on `cortex-a72`), and the two sections sample by sample (its states spilled on AArch64).
 - NEON `Q15` lag 2 with the fence as an `asm!` block (R036), by lane with the `or` fence, the feed form without lanes, priming across blocks: slower than or forbidden next to K-biquad-14.

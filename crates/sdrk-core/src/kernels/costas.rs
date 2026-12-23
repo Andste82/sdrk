@@ -13,7 +13,7 @@
 //! (16-QAM and 64-QAM, K-costas-10: 0 on noise, near 1 at lock). The QAM detector is the
 //! exact phase `arg(y conj d)` of GNU Radio's `constellation_receiver_cb` against the grid
 //! decision `d` of [`crate::kernels::constellation`]. The arithmetic is fixed (float32 model,
-//! see [`Costas`] and `docs/kernels.md`), so `Scalar` and `Reference` are bit-identical.
+//! see [`Costas`] and `docs/kernels/costas.md`), so `Scalar` and `Reference` are bit-identical.
 
 use core::f64::consts::TAU;
 

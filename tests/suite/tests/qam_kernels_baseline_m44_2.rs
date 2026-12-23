@@ -23,7 +23,7 @@
 //!   start in decision mode with the phase tracker, and on the axis values: the output, the
 //!   `mse` and the mode after every piece, and the final weights.
 //!
-//! The kernels are bit-exact on every SIMD level (`docs/kernels.md`: every implementation of
+//! The kernels are bit-exact on every SIMD level (every implementation of
 //! `qam_soft_bits` gives the bits of the scalar, `costas` and `equalize` give the bits of
 //! the `Reference`), so every table has one line per case at the level `all`, and every level
 //! is checked against it. The sign and payload of a NaN are not part of the contracts, so every

@@ -593,8 +593,8 @@ pub trait Agc<T: ComplexSample> {
     /// held. The lengths must be equal.
     ///
     /// `C32`: `f32` arithmetic without FMA, with `m` computed as `g * |x|` and the release
-    /// in two rearranged forms of the same function (one per side of the divisor limit, see
-    /// `docs/kernels.md`); a NaN or zero `m` leaves the gain unchanged, an infinite one
+    /// in two rearranged forms of the same function (one per side of the divisor limit,
+    /// K-agc-9); a NaN or zero `m` leaves the gain unchanged, an infinite one
     /// drives it to the minimum. `CQ15`: the gain is a
     /// Q.32 `i64`, `y = sat16(round_shift(x * g, 32))`, `m` is the rounded integer square
     /// root of `re^2 + im^2` (not saturated) and the new gain is computed in `i128` with

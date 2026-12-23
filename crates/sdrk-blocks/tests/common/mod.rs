@@ -230,7 +230,7 @@ where
 
 /// As `check_block`; with `exact_chunks` false the chunked runs of `f32` or `C32` output only
 /// need an SNR of 120 dB against `want` (for kernels whose `f32` bits on a SIMD level depend on
-/// the split, such as the `f32` `deemphasis`, see docs/kernels.md).
+/// the split, such as the `f32` `deemphasis`, K-deemphasis-2).
 pub fn check_block_with<B, F>(
     want: &[B::Out],
     input: &[B::In],

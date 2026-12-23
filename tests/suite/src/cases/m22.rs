@@ -333,7 +333,7 @@ pub(super) fn biquad_real_q15(arena: &mut Arena<'_>) -> Result<(), Failure> {
     )?;
     // A constant is blocked down to the Q15 rounding floor: at fs / 100 the feedback error is
     // amplified by 1 / |1 + a1 + a2| (about 260), which leaves a constant offset of 123 LSB
-    // (1.5 % of the input of 8192); the limit of the kernel is documented in docs/kernels.md.
+    // (1.5 % of the input of 8192).
     let mut c = arena.carver();
     let (x, y) = (c.take::<Q15>(4000)?, c.take::<Q15>(4000)?);
     x.fill(Q15(8192));

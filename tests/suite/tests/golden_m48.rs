@@ -11,7 +11,7 @@
 //! - `gauss_noise/icdf_table`: `gauss_icdf_table()` equals the table that the golden generator
 //!   builds from `scipy.special.ndtri`, bit for bit (the only check of the AS241 transcription
 //!   of `build.rs`), and `zmax` equals the first knot of the static times 2^-17. The exact
-//!   distribution numbers of the case must meet the contract (`docs/kernels.md`).
+//!   distribution numbers of the case must meet their bounds.
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,
@@ -268,7 +268,7 @@ fn the_table_of_build_rs_equals_the_ndtri_table_of_the_generator() {
 fn the_exact_distribution_of_the_table_meets_the_contract() {
     let case = golden::load("gauss_noise", "icdf_table").unwrap();
     let p = |name: &str| case.param_f64(name).unwrap();
-    // The numbers of the contract (`docs/kernels.md`).
+    // The bounds of the exact distribution.
     assert!(p("max_abs_err_vs_ndtri") <= 5.7e-5);
     assert!((p("zmax") - 6.337_959).abs() < 1e-6);
     let bias = p("variance") - 1.0;

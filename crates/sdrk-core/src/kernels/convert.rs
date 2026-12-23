@@ -3,7 +3,7 @@
 //! The effective integer value `e` of every component follows the formats of `sdrk-io`
 //! (byte order, alignment, sign extension, packing, I/Q swap, planar layout).
 //! The mapping to amplitude and to Q15 is exact and identical in the reference
-//! and the scalar (see `docs/kernels.md`).
+//! and the scalar (see `docs/kernels/convert.md`).
 
 use bytemuck::try_cast_slice;
 use sdrk_io::{Container, Endian, FullScale, Layout, SampleFormat};
@@ -130,7 +130,7 @@ pub trait ConvertOut<T: ComplexSample> {
     /// From `C32`: `v = x * full_scale + offset` in f64 (NaN counts as amplitude 0), the raw
     /// value is `v` rounded to the nearest integer, ties to even, saturated to the range of the
     /// format; `F32` containers copy the bits. From `CQ15` the integer rules of
-    /// `docs/kernels.md` apply. Alignment, packing, I/Q swap, planar halves and byte order are
+    /// `docs/kernels/convert_out.md` apply. Alignment, packing, I/Q swap, planar halves and byte order are
     /// the inverse of [`Convert`].
     ///
     /// Errors: `BufferTooSmall` if `output` cannot hold the bytes, `Unsupported` for `Bits1`,

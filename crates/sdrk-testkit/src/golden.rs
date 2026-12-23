@@ -689,7 +689,7 @@ pub const REPORT_ENV: &str = "SDRK_GOLDEN_REPORT";
 /// - `snr_db`: the achieved SNR (`null` when it is not finite; then `exact` tells
 ///   whether the error was zero);
 /// - `optimum_db`: for a `tolerance` case, the achievable optimum of the accuracy policy
-///   (`docs/kernels.md`): the SNR that the expected values reach when they are rounded
+///   (`docs/method.md`): the SNR that the expected values reach when they are rounded
 ///   once to the output format (f32, or Q15 with round half up and saturation; for a
 ///   block-floating-point output of [`assert_matches_block_float`], whose `type` is
 ///   `CQ15`, a Q15 mantissa with the block exponent the expected values need, see

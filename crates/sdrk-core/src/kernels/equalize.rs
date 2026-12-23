@@ -13,7 +13,7 @@
 //! axis of `z` with the radius of one axis, turned back by `e^(j theta)`, in decision mode
 //! `e = (z - d) e^(j theta)`, the decision error turned back into the equalizer domain. The
 //! fed-back decisions are `d e^(j theta)` (decision mode only). The arithmetic is fixed (float32
-//! model, see [`Equalize`] and `docs/kernels.md`), so `Scalar`, `Reference` and the SIMD
+//! model, see [`Equalize`] and `docs/kernels/equalize.md`), so `Scalar`, `Reference` and the SIMD
 //! backend are bit-identical.
 
 #![allow(clippy::many_single_char_names)]

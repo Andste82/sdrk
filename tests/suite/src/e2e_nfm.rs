@@ -189,7 +189,7 @@ where
 /// `ctcss` node (`BiquadRealBlock`, high-pass, order 4, [`NFM_CTCSS_CUTOFF_HZ`]) behind
 /// `fm_demod`. The zero check covers the samples before the transmission only: the filter of
 /// the `ctcss` node keeps its state for 0.2 s after the gate closed (f32) or may keep a small
-/// offset (Q15), see `docs/kernels.md`.
+/// offset (Q15).
 ///
 /// # Errors
 /// As [`measure_nfm`].

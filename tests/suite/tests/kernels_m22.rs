@@ -83,8 +83,7 @@ fn excitations(len: usize) -> Vec<(&'static str, Vec<Q15>)> {
 }
 
 /// Test 6: after the input becomes silent, the `butter4_lp` filter settles to a limit cycle or to
-/// zero; the largest amplitude is at most 16 LSB. The measurement is printed for the record
-/// in `docs/kernels.md`.
+/// zero; the largest amplitude is at most 16 LSB. The measurement is printed for the record.
 #[test]
 fn butter4_lp_q15_limit_cycle_at_silence_is_at_most_16_lsb() {
     const ACTIVE: usize = 3000;
@@ -110,7 +109,7 @@ fn butter4_lp_q15_limit_cycle_at_silence_is_at_most_16_lsb() {
             let amplitude = tail.map(|v| i32::from(v.0).abs()).max().unwrap();
             eprintln!("limit cycle butter4_lp cutoff {cutoff} fs, {name}: {amplitude} LSB");
             // Only the filters above fs / 20 are held to the limit; the lower cutoff is
-            // measured for the record (docs/kernels.md).
+            // measured for the record.
             if cutoff >= 0.05 {
                 worst = worst.max(amplitude);
             }

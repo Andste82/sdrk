@@ -48,7 +48,7 @@ const UNROLL: usize = 4;
 /// `g_max`: the same values as the other order (`g_min <= g_max`), but the three branches then
 /// do not end in the same operation, which the compiler would otherwise move behind the
 /// branches and turn into a branch of its own on x86-64, and the branches stay branches on
-/// AArch64 (`cargo xtask count`, docs/performance.md).
+/// AArch64 (`cargo xtask count`, docs/method.md).
 #[allow(
     clippy::inline_always,
     reason = "the recursion on the gain must stay in the registers of the unrolled loop"

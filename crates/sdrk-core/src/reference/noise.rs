@@ -14,8 +14,8 @@ use crate::types::{C32, CQ15, Q15, Sample};
 /// `2^-17`.
 const TWO_POW_MINUS_17: f64 = 1.0 / 131_072.0;
 
-/// The Q17 normal value of one draw (§2.1 of the contract) in `i64`.
-// The names of the contract's formula (milestone M48 §2.1).
+/// The Q17 normal value of one draw (the inverse CDF of the contract) in `i64`.
+// The names of the contract's formula.
 #[allow(clippy::many_single_char_names)]
 fn zq(r: u32) -> i64 {
     let r = i64::from(r);

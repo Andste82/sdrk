@@ -1,7 +1,7 @@
 //! Statistics, the statistical cross-check with the testkit channel model and block-size
-//! invariance of the M48 kernel `gauss_noise` (tests 3, 4 and 5 of the milestone).
+//! invariance of the kernel `gauss_noise`.
 //!
-//! - Test 3 (seed 685, 10^6 values): for `f32` and `C32` (each component on its own) the mean
+//! - Statistics (seed 685, 10^6 values): for `f32` and `C32` (each component on its own) the mean
 //!   within +-5 sigma / sqrt(n), the variance within +-1 % of sigma^2, the kurtosis within
 //!   3 +- 0.03, the Kolmogorov-Smirnov distance to the normal CDF below 1.63 / sqrt(n) (the 1 %
 //!   level), a chi-square test on 64 equiprobable bins of `Φ(z / sigma)` below 92.0 (the 1 %
@@ -13,7 +13,7 @@
 //!   rate at sigma 0.6 within 10 % of `erfc(1 / (0.6 sqrt 2))`. The tail reach is checked without
 //!   sampling: a seed built so that the first draw is `r = 0` (or `0x8000_0000`) gives exactly
 //!   `+-830729 2^-17 sigma`.
-//! - Test 4 (seed 686): `impair::Awgn` on a zero input against the kernel with the stream of
+//! - Cross-check (seed 686): `impair::Awgn` on a zero input against the kernel with the stream of
 //!   `Awgn` (`0x6177_676e`, repeated here; the testkit keeps the constant private), `C32`, sigma
 //!   0.7, 10^5 samples: the two-sample KS distance per component below `1.63 sqrt(2 / n)`, the
 //!   variance ratio within +-2 %, the mean difference within `5 sigma sqrt(2 / n)` and
@@ -21,8 +21,8 @@
 //!   with the same statistics. Then the BPSK bit error rate with `f32` noise at Eb/N0 4, 6 and
 //!   8 dB (2 10^6 bits each) within +-4 binomial standard errors of `Q(sqrt(2 Eb/N0))`, with at
 //!   least 200 errors per point.
-//! - Test 5 (seed 687): every type through the facade, `Scalar` and `Reference`, in 20 chunk
-//!   plans with the helper of M03, and a `sigma` change between chunks.
+//! - Block-size invariance (seed 687): every type through the facade, `Scalar` and `Reference`,
+//!   in 20 chunk plans of `check_block_invariance`, and a `sigma` change between chunks.
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,
@@ -44,13 +44,13 @@ use sdrk_testkit::impair::{Awgn, Impairment};
 use sdrk_testkit::rng::Pcg32;
 use sdrk_testkit::{ChunkPlan, check_block_invariance};
 
-/// The seed of the statistics test (M48 test 3).
+/// The seed of the statistics test.
 const STATS_SEED: u64 = 685;
-/// The seed of the cross-check with `Awgn` (M48 test 4).
+/// The seed of the cross-check with `Awgn`.
 const AWGN_SEED: u64 = 686;
 /// The PCG32 stream of `impair::Awgn` (private in the testkit, repeated here).
 const AWGN_STREAM: u64 = 0x6177_676e;
-/// The seed of the chunk plans (M48 test 5); plan `k` uses `PLAN_SEED * 100 + k`.
+/// The seed of the chunk plans; plan `k` uses `PLAN_SEED * 100 + k`.
 const PLAN_SEED: u64 = 687;
 /// Chunk plans per type and kernel.
 const PLANS: u64 = 20;
@@ -420,8 +420,8 @@ fn bpsk_bit_error_rate_with_f32_noise_matches_the_theory() {
     }
 }
 
-/// Block-size invariance of one type and kernel: 20 plans of the M03 helper, each against the
-/// run in one call; the input is only a clock of the output length.
+/// Block-size invariance of one type and kernel: 20 plans of `check_block_invariance`, each
+/// against the run in one call; the input is only a clock of the output length.
 fn invariance<T: Sample, K: GaussNoise<T>>(k: &K, name: &str) {
     const N: usize = 4096;
     let clock = vec![0u8; N];

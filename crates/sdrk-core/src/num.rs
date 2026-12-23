@@ -272,7 +272,7 @@ pub fn round_sqrt(s: i64) -> i64 {
 
 /// Saturating `Q15` negation, `i16::saturating_neg`: `-(-32768) = 32767`, `-x` otherwise.
 ///
-/// The negation of the exact `±1`/`±j` operations (shared conventions §A, introduced in M49)
+/// The negation of the exact `±1`/`±j` operations (K-scramble-3)
 /// wherever the result is stored as `Q15`. Public for backend crates and tests.
 ///
 /// ```
@@ -298,7 +298,7 @@ const fn quadrant_masks(q: u32) -> (bool, i32, i32) {
 
 /// `x` negated (saturating) where `m = -1`, unchanged where `m = 0`: `xor(x, m) - m` in `i32`,
 /// which is at most 32768 (the negated -32768) and never below -32767 where it negates, so only
-/// the upper limit can clamp (O6c, D3459: one compare and select fewer than the saturating
+/// the upper limit can clamp (K-scramble-3: one compare and select fewer than the saturating
 /// subtraction in `i16`, the same value for every `x` and `m`).
 #[inline]
 const fn q15_neg_where(x: i16, m: i32) -> i16 {
@@ -306,7 +306,7 @@ const fn q15_neg_where(x: i16, m: i32) -> i16 {
     if v > 32767 { 32767 } else { v as i16 }
 }
 
-/// Multiplication by `j^(q & 3)` by exact sign and swap operations (shared conventions §A.1),
+/// Multiplication by `j^(q & 3)` by exact sign and swap operations (K-scramble-3),
 /// never by a product. Public for backend crates and tests.
 ///
 /// | `q & 3` | factor | result `(re, im)` |
@@ -341,7 +341,7 @@ pub fn cq15_quadrant(x: CQ15, q: u32) -> CQ15 {
     }
 }
 
-/// Multiplication by `j^(q & 3)` by exact sign and swap operations (shared conventions §A.2),
+/// Multiplication by `j^(q & 3)` by exact sign and swap operations (K-scramble-3),
 /// never by a product. Public for backend crates and tests.
 ///
 /// The table of [`cq15_quadrant`] with IEEE negation (only the sign bit flips): exact for every
@@ -369,7 +369,7 @@ pub fn c32_quadrant(x: C32, q: u32) -> C32 {
     C32::new(f32::from_bits(v as u32), f32::from_bits((v >> 32) as u32))
 }
 
-/// The binary chip `1 − 2 (b & 1)` applied to `x` (shared conventions §A.1): `x` for `b = 0`,
+/// The binary chip `1 − 2 (b & 1)` applied to `x` (K-scramble-3): `x` for `b = 0`,
 /// [`cq15_quadrant`]`(x, 2)` (both components negated, saturating) for `b = 1`. Public for
 /// backend crates and tests.
 ///
@@ -384,7 +384,7 @@ pub fn cq15_chip(x: CQ15, b: u32) -> CQ15 {
     cq15_quadrant(x, (b & 1) << 1)
 }
 
-/// The binary chip `1 − 2 (b & 1)` applied to `x` (shared conventions §A.2): `x` for `b = 0`,
+/// The binary chip `1 − 2 (b & 1)` applied to `x` (K-scramble-3): `x` for `b = 0`,
 /// `(−x.re, −x.im)` by IEEE negation for `b = 1`. Public for backend crates and tests.
 ///
 /// ```

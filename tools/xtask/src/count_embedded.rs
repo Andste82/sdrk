@@ -7,7 +7,7 @@
 //! times; the instructions of `k = 16` minus those of `k = 0`, divided by the samples of the 16
 //! calls, are the instructions per sample.
 //!
-//! The four biquad kernels (M22) are also counted with CMSIS-DSP 1.18.0 built for the M4F (the
+//! The four biquad kernels are also counted with CMSIS-DSP 1.18.0 built for the M4F (the
 //! DSP extension and the FPU; `benches/refs/build.sh cortex-m4`), on the input and with the
 //! samples per call of the host counts, and both sides get the SNR against the f64 model (the
 //! workload prints the energies, see [`snr_db`]).

@@ -14,6 +14,6 @@
 
 ## Forms tried
 
-- Short branches, SIMD: the taps prepared once per call as duplicated pairs in a stack buffer, the complex sample broadcast as a pair; the zeroing of the buffer compiles to `rep stosb`. Also two samples per pass with checked loads (multiply-add latency chains), and one sum per output over all rows (less accurate, R025).
+- Short branches, SIMD: the taps prepared once per call as duplicated pairs in a stack buffer, the complex sample broadcast as a pair; the zeroing of the buffer compiles to `rep stosb` (K-fir-6). Also two samples per pass with checked loads (multiply-add latency chains), and one sum per output over all rows (less accurate, R025).
 - Short branches, scalar: the sums of a column pass laid out as the outputs, so that SLP builds whole vectors; the same code at `neon`.
 - `fir_interpolate_real` `Q15` and `fir_interpolate` `CQ15` scalar: each output the dot product of the contiguous branch taps with its window read backwards, CI run 50021949250; faster at `neon`, slower at every x86 level and `simd128`.

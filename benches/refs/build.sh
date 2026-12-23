@@ -497,7 +497,7 @@ biquad_levels() {
     esac
 }
 
-# The common flags of the biquad references: no contraction into FMA (D5 forbids it on our
+# The common flags of the biquad references: no contraction into FMA (R079 forbids it on our
 # side, so neither side may fuse).
 BIQUAD_OPT="-O3 -ffp-contract=off"
 # KFR without exceptions, RTTI and thread-safe statics: the shim then needs no C++ run-time
@@ -582,8 +582,8 @@ CMSISDSP_SCALAR_SOURCES="SupportFunctions/arm_q7_to_float SupportFunctions/arm_q
     TransformFunctions/arm_cfft_init_f32 TransformFunctions/arm_rfft_fast_f32 TransformFunctions/arm_rfft_fast_init_f32
     CommonTables/arm_common_tables CommonTables/arm_const_structs"
 
-# The scalar references of the fallback round from CMSIS-DSP (generic C with the defines and
-# flags of the biquad references, D16), one library per level: libcmsisdsp-<level>.a with the
+# The scalar references from CMSIS-DSP (generic C with the defines and
+# flags of the biquad references), one library per level: libcmsisdsp-<level>.a with the
 # sources above and the handles of cmsis-dsp.c. Not on the Cortex-M4 (its report compares the
 # biquads only). Runs after build_cmsis_biquad, which unpacks the headers.
 build_cmsis_dsp() {
@@ -679,7 +679,7 @@ build_kfr_biquad() {
 # SIMD loop for wasm32, there the portable loop compiled with -msimd128 is the reference) and
 # the instruction set the library is compiled for. The portable method (the reference of the
 # scalar entries) is compiled for the same level, with the same flags as the SIMD loops, and
-# without contraction into FMA (BIQUAD_OPT: D5 forbids it on our side, so neither side fuses).
+# without contraction into FMA (BIQUAD_OPT: R079 forbids it on our side, so neither side fuses).
 # liquid's own build selects the dot product at run time from the CPU; the measured CPUs are
 # pinned, so the method is fixed by the level. The SSE loop of `dotprod_rrrf` (`resamp2_rrrf`
 # and `firhilbf`) needs SSE3 for its horizontal add (HAVE_SSE3, which liquid's autotools build
@@ -794,7 +794,7 @@ build_liquid_halfband() {
             objects+=("$dir/halfband$f.o")
         done
         # The rational-rate resamplers rresamp_crcf and rresamp_rrrf (liquid-rresamp.c) with the
-        # portable dot products, the references of the resample scalars (D2904).
+        # portable dot products, the references of the resample scalars.
         for f in 1 2; do
             $cc $BIQUAD_OPT $march "${inc[@]}" -I "$src/src/filter/src" -DSDRK_LIQUID_KIND=$f \
                 $LIQUID_HB_RENAME -Wno-unused-result -c "$here/liquid-rresamp.c" -o "$dir/rresamp$f.o"

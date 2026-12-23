@@ -419,7 +419,7 @@ where
 }
 
 // ---------------------------------------------------------------------------------------------
-// biquad (M22): the input, the filter and the samples per call of the host counts
+// biquad: the input, the filter and the samples per call of the host counts
 // (`benches/kernels`); our scalar and CMSIS-DSP 1.18.0 built for the M4F.
 
 /// Samples per call of the biquad kernels: `N` of the host counts.

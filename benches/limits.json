@@ -452,31 +452,31 @@
   "fir_cq15": {
     "sse2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_q15` is portable C compiled for the level, the opponent of `fir_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_q15` is portable C compiled for the level, the opponent of `fir_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_q15` is portable C compiled for the level, the opponent of `fir_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_q15` is portable C compiled for the level, the opponent of `fir_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_q15` is portable C compiled for the level, the opponent of `fir_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_q15` is portable C compiled for the level, the opponent of `fir_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_q15` is portable C compiled for the level, the opponent of `fir_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_q15` is portable C compiled for the level, the opponent of `fir_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_q15` is portable C compiled for the level, the opponent of `fir_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_q15` is portable C compiled for the level, the opponent of `fir_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_q15` is portable C compiled for the level, the opponent of `fir_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_q15` is portable C compiled for the level, the opponent of `fir_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_q15` is portable C compiled for the level, the opponent of `fir_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_q15` is portable C compiled for the level, the opponent of `fir_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "fir_decimate": {
@@ -506,31 +506,31 @@
   "fir_decimate_cq15": {
     "sse2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_decimate_q15` is portable C compiled for the level, the opponent of `fir_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_decimate_q15` is portable C compiled for the level, the opponent of `fir_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_decimate_q15` is portable C compiled for the level, the opponent of `fir_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_decimate_q15` is portable C compiled for the level, the opponent of `fir_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_decimate_q15` is portable C compiled for the level, the opponent of `fir_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_decimate_q15` is portable C compiled for the level, the opponent of `fir_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_decimate_q15` is portable C compiled for the level, the opponent of `fir_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_decimate_q15` is portable C compiled for the level, the opponent of `fir_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_decimate_q15` is portable C compiled for the level, the opponent of `fir_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_decimate_q15` is portable C compiled for the level, the opponent of `fir_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_decimate_q15` is portable C compiled for the level, the opponent of `fir_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_decimate_q15` is portable C compiled for the level, the opponent of `fir_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_decimate_q15` is portable C compiled for the level, the opponent of `fir_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_decimate_q15` is portable C compiled for the level, the opponent of `fir_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "fir_interpolate": {
@@ -584,31 +584,31 @@
   "fir_interpolate_cq15": {
     "sse2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "resample": {
@@ -716,31 +716,31 @@
   "fir_interpolate_real_q15": {
     "sse2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_fir_interpolate_q15` is portable C compiled for the level, the opponent of `fir_interpolate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "resample_real_q15": {
@@ -1926,31 +1926,31 @@
   "biquad_cq15": {
     "sse2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` (two calls on planar re and im) is portable C compiled for the level, the opponent of `biquad_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` (two calls on planar re and im) is portable C compiled for the level, the opponent of `biquad_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` (two calls on planar re and im) is portable C compiled for the level, the opponent of `biquad_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` (two calls on planar re and im) is portable C compiled for the level, the opponent of `biquad_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` (two calls on planar re and im) is portable C compiled for the level, the opponent of `biquad_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` (two calls on planar re and im) is portable C compiled for the level, the opponent of `biquad_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` (two calls on planar re and im) is portable C compiled for the level, the opponent of `biquad_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` (two calls on planar re and im) is portable C compiled for the level, the opponent of `biquad_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` (two calls on planar re and im) is portable C compiled for the level, the opponent of `biquad_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` (two calls on planar re and im) is portable C compiled for the level, the opponent of `biquad_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` (two calls on planar re and im) is portable C compiled for the level, the opponent of `biquad_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` (two calls on planar re and im) is portable C compiled for the level, the opponent of `biquad_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` (two calls on planar re and im) is portable C compiled for the level, the opponent of `biquad_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` (two calls on planar re and im) is portable C compiled for the level, the opponent of `biquad_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "biquad_real": {
@@ -1979,31 +1979,31 @@
   "biquad_real_q15": {
     "sse2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` is portable C compiled for the level, the opponent of `biquad_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` is portable C compiled for the level, the opponent of `biquad_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` is portable C compiled for the level, the opponent of `biquad_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` is portable C compiled for the level, the opponent of `biquad_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` is portable C compiled for the level, the opponent of `biquad_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` is portable C compiled for the level, the opponent of `biquad_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` is portable C compiled for the level, the opponent of `biquad_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` is portable C compiled for the level, the opponent of `biquad_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` is portable C compiled for the level, the opponent of `biquad_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` is portable C compiled for the level, the opponent of `biquad_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` is portable C compiled for the level, the opponent of `biquad_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` is portable C compiled for the level, the opponent of `biquad_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` is portable C compiled for the level, the opponent of `biquad_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "CMSIS-DSP's `arm_biquad_cascade_df1_q15` is portable C compiled for the level, the opponent of `biquad_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "biquad_scalar": {
@@ -3840,31 +3840,31 @@
   "halfband_decimate_cq15": {
     "sse2": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `halfband_decimate_cq15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `halfband_decimate_cq15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `halfband_decimate_cq15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `halfband_decimate_cq15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `halfband_decimate_cq15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `halfband_decimate_cq15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `halfband_decimate_cq15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `halfband_decimate_cq15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `halfband_decimate_cq15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `halfband_decimate_cq15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `halfband_decimate_cq15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `halfband_decimate_cq15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `halfband_decimate_cq15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `halfband_decimate_cq15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_cq15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "halfband_decimate_real": {
@@ -3895,31 +3895,31 @@
   "halfband_decimate_real_q15": {
     "sse2": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `halfband_decimate_real_q15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `halfband_decimate_real_q15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "sse4.2": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `halfband_decimate_real_q15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `halfband_decimate_real_q15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `halfband_decimate_real_q15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `halfband_decimate_real_q15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx2-runtime": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `halfband_decimate_real_q15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `halfband_decimate_real_q15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "avx512": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `halfband_decimate_real_q15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `halfband_decimate_real_q15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "neon": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `halfband_decimate_real_q15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `halfband_decimate_real_q15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     },
     "simd128": {
       "status": "release",
-      "unequal": "the CMSIS-DSP composition of `halfband_decimate_real_q15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R009), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
+      "unequal": "the CMSIS-DSP composition of `halfband_decimate_real_q15_scalar` (`arm_fir_q15`, `arm_scale_q15`, `arm_add_q15`) is portable C compiled for the level, the opponent of `halfband_decimate_real_q15_scalar`, which the measurement binary of the level runs on the same workload (check B, R007), and the measurement plan has no SIMD opponent of the level for this work: the best available opponent judges our SIMD path of the level (R007)"
     }
   },
   "real_to_complex": {

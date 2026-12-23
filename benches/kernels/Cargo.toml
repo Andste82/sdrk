@@ -29,7 +29,7 @@ sdrk-kernels = { path = "../../crates/sdrk-kernels" }
 # form (`libm`) is counted by the embedded suites.
 sdrk-core = { path = "../../crates/sdrk-core", features = ["reference", "std"] }
 sdrk-io = { path = "../../crates/sdrk-io" }
-# The halfband taps of the M23 workloads (`halfband_taps`).
+# The halfband taps of the halfband workloads (`halfband_taps`).
 sdrk-blocks = { path = "../../crates/sdrk-blocks" }
 sdrk-kernels-simd = { path = "../../crates/sdrk-kernels-simd" }
 # The CRCs and the frame decoder of M37 (no backends: `ours` and `scalar` are the same code).

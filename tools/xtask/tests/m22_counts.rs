@@ -3,7 +3,7 @@
 //! Q15 biquad exists on our levels), and four scalar entries count our scalar against
 //! CMSIS-DSP's generic C. The SIMD entries against a reference library are `release`; the two Q15
 //! SIMD entries, measured against our own scalar, which is no fair gate for a SIMD branch, are
-//! judged against CMSIS-DSP, the opponent of their scalar entries (check B, R009): `release`,
+//! judged against CMSIS-DSP, the opponent of their scalar entries (check B, R007): `release`,
 //! marked `unequal`; the scalar entries are information at the SIMD levels and on the proxy
 //! `scalar-a72` (R009). `benches/limits.json` must carry the entries at every level, and the
 //! cycle records of `simd128` compare with those comparisons (every level is measured in cycles,
@@ -34,7 +34,7 @@ fn bench_file(name: &str) -> Value {
 fn expected_status(kernel: &str, level: &str) -> &'static str {
     match (kernel, level) {
         // The fixed-point SIMD entries have no SIMD library: CMSIS-DSP, the opponent of their
-        // scalar entries, judges them (check B, R009); the scalar entries are information at the
+        // scalar entries, judges them (check B, R007); the scalar entries are information at the
         // SIMD levels (R009).
         ("biquad_cq15" | "biquad_real_q15", _) => "release",
         (k, _) if k.ends_with("_scalar") => "info",

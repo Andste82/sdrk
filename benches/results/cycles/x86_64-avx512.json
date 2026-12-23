@@ -2,7 +2,7 @@
   "levels": {
     "avx512": {
       "block_counts": "Intel SDE -dcfg, block and branch counts (Intel SDE -spr)",
-      "branches": "not simulated: Valgrind runs no AVX-512 (I44-16)",
+      "branches": "not simulated: Valgrind runs no AVX-512",
       "counter_model": "sapphirerapids",
       "cycle_mode": "whole-loop",
       "entries": {
@@ -12554,17 +12554,17 @@
     }
   },
   "method": {
-    "address_space": "fixed: the profiled processes run under setarch -R (I13.1-1)",
-    "branches": "valgrind cachegrind --branch-sim=yes, conditional and indirect mispredictions (Bcm + Bim) of the counted calls, per sample (D1611)",
+    "address_space": "fixed: the profiled processes run under setarch -R",
+    "branches": "valgrind cachegrind --branch-sim=yes, conditional and indirect mispredictions (Bcm + Bim) of the counted calls, per sample (R004)",
     "command": "cargo measure <kernel> --merge, or cargo measure --all (the cycles and, where they are simulated, the branches)",
-    "cost": "cycles + mispredictions x penalty of the core model (D1611, D1612)",
+    "cost": "cycles + mispredictions x penalty of the core model (R004)",
     "cycle_mode": "whole-loop",
-    "cycles": "llvm-mca on the reference model and the counter-model of the level, the execution counts of the counted calls from the profiler of the level (block_counts), per sample of the counted calls (D33, D68)",
+    "cycles": "llvm-mca on the reference model and the counter-model of the level, the execution counts of the counted calls from the profiler of the level (block_counts), per sample of the counted calls (R001, R002)",
     "note": "only the ratio of ours to the comparison on one model means something; the cycles are no hardware figures"
   },
   "platform": "x86_64-avx512",
   "tools": {
-    "llvm-mca": "LLVM version 23.1.1, with the corrections of D942, D3353, D3680 and D3700",
+    "llvm-mca": "LLVM version 23.1.1, with the corrections of its three patches",
     "references_cc": "gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
     "references_cxx": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
     "references_kfr_cxx": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",

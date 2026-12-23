@@ -10,10 +10,10 @@ and nothing is fetched. The header names the commit (from git, when DIR is a che
 tools that the results files record.
 
 One block per kernel, sorted by name. A block has a header row with the kernel name and under it
-the levels in a fixed order: first the microcontroller proxy `scalar-a72` of O6b, where the scalar
-code is measured and reported (its speed judged only where it runs at every level, D3881, D3882; its
-accuracy against a foreign opponent judged, D3886), as a row of
-its own (D3671), then `sse2`, `sse4.2`, `avx2`, `avx2-runtime`, `avx512`,
+the levels in a fixed order: first the microcontroller proxy `scalar-a72`, where the scalar
+code is measured and reported (its speed judged only where it runs at every level, R009; its
+accuracy against a foreign opponent judged, R026), as a row of
+its own, then `sse2`, `sse4.2`, `avx2`, `avx2-runtime`, `avx512`,
 `neon` and `simd128`, each followed by an indented row `↳ scalar` for the `_scalar` entry of that
 level (information there).
 An entry `<entry>_<suffix>` that is the code of `<entry>` measured against a second opponent (see
@@ -21,17 +21,17 @@ An entry `<entry>_<suffix>` that is the code of `<entry>` measured against a sec
 
 Columns: Level | Status | Cycles ours | Cycles opponent (same CPUs) | Ratio | SNR delta |
 Vectorisation gain | Opponent | Justification. A cell `a / b` holds the reference model and the counter-model of the level (the
-legend maps the levels to their CPUs); `simd128` is in cycles like every level since round O4
-(D3306): the wasm compiled ahead of time by Cranelift, on the models of `avx2`.
+legend maps the levels to their CPUs); `simd128` is in cycles like every level:
+the wasm compiled ahead of time by Cranelift, on the models of `avx2`.
 
 - Status: the entry of `benches/limits.json` (`release`, `dev`, `info`), marked `accuracy trade`
-  (D2760) or `contract trade` (D3000), and `unequal` where a judged entry has no SIMD opponent of
+  (R023) or `contract trade` (R024), and `unequal` where a judged entry has no SIMD opponent of
   its level and the best available one judges it (the `unequal` text of the entry as its tooltip,
-  D3690).
+  R007).
 - Ratio: ours / opponent per model; its tooltip gives the SIMD entry against its own scalar of
   the level (information; `avx2-runtime`: against our own `avx2` build).
 - SNR delta: ours minus the opponent in dB; the tooltip gives both SNR values.
-- Vectorisation gain (O6b, D3404): for a row of scalar code at `avx2` and `neon` (the scalar rows
+- Vectorisation gain: for a row of scalar code at `avx2` and `neon` (the scalar rows
   and the entries without a SIMD backend, such as `squelch` and the CRCs), the cycles of the code
   built with LLVM's vectorizers off divided by those with them on (the records of `avx2-novec` and
   `neon-novec`, `gains`), per model; `–` elsewhere.
@@ -42,15 +42,15 @@ legend maps the levels to their CPUs); `simd128` is in cycles like every level s
   text with its kind as the label, then the `accuracy_trade`, `contract_trade`, `waiver`,
   `accuracy_waiver` and `cycle_waiver` texts of `benches/limits.json` for the entry and level, the
   head shown, the full text on a click. The `info_reason` of an `info` entry is not shown: the
-  status says that the row is information (the maintainer's decision of 2026-12-14, D3671).
+  status says that the row is information.
 
-Colours (judged rows only: `release` or `dev` against a library; D2767): a ratio <= 1.00 green,
+Colours (judged rows only: `release` or `dev` against a library; R008): a ratio <= 1.00 green,
 <= 1.10 yellow, above 1.10 red, and light blue for a ratio above 1.10 of an entry and level that
 states why we are slower: a `slower_because` text (`more work: ...`, `more accurate: ...`,
-`more robust: ...`), an `accuracy_trade` or a `contract_trade` (D3050); the caps decide the status,
+`more robust: ...`), an `accuracy_trade` or a `contract_trade` (R012); the caps decide the status,
 not the colour. A `waiver` alone (not yet optimised, or the attempts failed) stays red. Rows that
 are `info` or compare with our own code get no colour, except the SNR delta of an `info` entry whose
-accuracy is judged (`"accuracy": "judged"`, the scalar rows on the proxy, D3886): it is coloured as
+accuracy is judged (`"accuracy": "judged"`, the scalar rows on the proxy, R026): it is coloured as
 on a judged row.
 
 `benches/verify_cycles_page.py` checks a written page against the same files.
@@ -277,12 +277,12 @@ def page_rows(docs, limits):
 
 
 SCALAR = "_scalar"
-# The proxy `scalar-a72` comes first, a row of its own (D3671); it reports the speed of the scalar
-# code (D3881) and judges its accuracy (D3886).
+# The proxy `scalar-a72` comes first, a row of its own; it reports the speed of the scalar
+# code (R009) and judges its accuracy (R026).
 PROXY = "scalar-a72"
 LEVEL_ORDER = [PROXY] + [lvl for _, lvl in LEVELS if lvl != PROXY]
 # The texts of benches/limits.json that justify a row, in the order shown: why it is light blue or
-# why a red row is let through. The `info_reason` of an `info` entry is not shown (D3671).
+# why a red row is let through. The `info_reason` of an `info` entry is not shown.
 REASONS = [("accuracy_trade", "accuracy trade"), ("contract_trade", "contract trade"),
            ("waiver", "waiver"), ("accuracy_waiver", "accuracy waiver"), ("cycle_waiver", "cycle waiver")]
 RELEASE, LITTLE = 1.10, 0.80
@@ -439,13 +439,13 @@ def reasons_of(limits, name, level):
 
 def justified(limits, name, level):
     """Whether a ratio above 1.10 of the entry and level is slower for a stated reason: a
-    `slower_because` text, an `accuracy_trade` or a `contract_trade` (D3050)."""
+    `slower_because` text, an `accuracy_trade` or a `contract_trade` (R012)."""
     e = limits.get(name, {}).get(level, {})
     return bool(slower_because(e)) or any(isinstance(e.get(k), str) and e[k] for k in ("accuracy_trade", "contract_trade"))
 
 
 def unequal_of(limits, name, level):
-    """The `unequal` text of the entry and level (D3690): why its judged comparison is not like
+    """The `unequal` text of the entry and level (R007): why its judged comparison is not like
     with like; empty when it is."""
     v = limits.get(name, {}).get(level, {}).get("unequal")
     return v if isinstance(v, str) else ""
@@ -594,7 +594,7 @@ def rows_of(docs, limits, volk=({}, []), gains=None):
         judged = r["judged"] and not r["own"]
         r["classes"] = [ratio_class(x, judged, justified(limits, r["name"], r["level"])) for x in r["ratio"]]
         r["band"] = band_of(r["classes"])
-        # The SNR of an `info` entry whose accuracy is judged is coloured too (D3886).
+        # The SNR of an `info` entry whose accuracy is judged is coloured too (R026).
         r["snr_class"] = snr_class(r["snr"][0], r["snr"][1], r["accuracy_judged"] and not r["own"])
         r["reasons"] = reasons_of(limits, r["name"], r["level"])
         r["opponent"] = short_opponent(r["compared_with"], r["level"], *volk)

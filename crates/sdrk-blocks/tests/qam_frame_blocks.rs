@@ -305,7 +305,7 @@ fn the_flat_parameters_go_through_the_param_maps() {
         Err(Error::OutOfRange { .. })
     ));
     // `constellation` reaches the demodulator and the decoder (B-frame_decode-6) and the
-    // descrambler (B-qam_frame_decode-6)
+    // descrambler (B-qam_frame_decode-5)
     assert_eq!(
         QAM_FRAME_DECODE_PARAMS
             .paths("constellation")
@@ -390,7 +390,7 @@ fn c_of(order: u32) -> SymbolMapConstellation {
     }
 }
 
-/// B-qam_frame_decode-8: the default `frame_timeout` is four checks of the demodulator of the
+/// B-qam_frame_decode-7: the default `frame_timeout` is four checks of the demodulator of the
 /// constellation (`qam_frame_timeout`), derived in the block; a set value wins, and the
 /// configuration of the block keeps the default unset. The same for `sync_bw` (B-qam_demod-32) and
 /// the polynomial, the one field of the descrambler stage (its constellation is the demodulator's).

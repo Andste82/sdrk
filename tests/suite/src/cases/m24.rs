@@ -77,7 +77,7 @@ fn sin_turns(turns: f64) -> f64 {
     libm::sin(2.0 * core::f64::consts::PI * (turns - libm::floor(turns)))
 }
 
-/// The multiplex signal of the milestone (L 1 kHz, R 3 kHz, pilot at 19 000.5 Hz, start phase
+/// The multiplex signal of the cases (L 1 kHz, R 3 kHz, pilot at 19 000.5 Hz, start phase
 /// 1 rad) and the pilot term alone.
 fn fill<T: RealSample>(mpx: &mut [T], pilot: &mut [T]) {
     let scale = if T::TYPE == SampleType::Q15 {

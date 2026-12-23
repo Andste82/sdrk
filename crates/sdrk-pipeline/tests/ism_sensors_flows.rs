@@ -1,6 +1,5 @@
 //! The flows `ism433_sensors` and `ism868_sensors` on generated scenes: a light
-//! end-to-end test per flow (the heavy test 3 of the milestone, 200 transmissions per band, is not
-//! part of it).
+//! end-to-end test per flow (a heavy test with 200 transmissions per band is not part of it).
 //!
 //! The scenes are rendered by `sdrk_testkit::ism` (encoded as `cu8` like an RTL-SDR recording)
 //! from the pulse trains of the Rust encoders of `sdrk_proto::sensors`: the train of a reading is

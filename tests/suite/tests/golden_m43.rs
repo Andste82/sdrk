@@ -275,8 +275,9 @@ fn equalize_f64(x: &[C32], st: &State) -> Vec<(f64, f64)> {
     let cma_symbols = st.cma_symbols();
     // The CMA radius of the PSK constellations.
     let r2 = 1.0;
-    // The radius of one axis of the multi-modulus start as the float64 value of its f32 (
-    // §3), for the constellations that start with it (the square grids).
+    // The radius of one axis of the multi-modulus start as the float64 value of its f32
+    // (the equalizer rounds it once to f32), for the constellations that start with it (the
+    // square grids).
     let mma = match st.constellation() {
         EqConstellation::Qam16 => Some(f64::from(Qam::Qam16.mma_r2() as f32)),
         EqConstellation::Qam64 => Some(f64::from(Qam::Qam64.mma_r2() as f32)),

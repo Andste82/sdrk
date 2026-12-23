@@ -119,7 +119,7 @@ fn run<K: XcorrFft<C32>>(
     (out, st.history().to_vec())
 }
 
-/// The PRBS code of the case as chips `1 - 2 b` (shared conventions §B.1).
+/// The PRBS code of the case as chips `1 - 2 b` (bit 0 is +1, bit 1 is -1).
 fn code_chips(poly: Poly, seed: u32, len: usize) -> Vec<f32> {
     let mut g = Prbs::new(poly, seed).unwrap();
     (0..len)

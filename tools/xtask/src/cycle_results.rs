@@ -914,7 +914,7 @@ pub fn tools(root: &Path, platform: &str) -> anyhow::Result<Value> {
     }
     // The compilers of the references of the platform: the manifest of the first of its levels'
     // references that were built (a job that measures the proxy `scalar-a72` alone has only those
-    // of `aarch64-scalar`, which names the same compilers, O6b).
+    // of `aarch64-scalar`, which names the same compilers).
     let mut refs: Vec<&str> = crate::bench::PLANS
         .iter()
         .filter(|p| p.platform == platform)

@@ -124,21 +124,21 @@
   "dot C32": {
     "expect": "vectorise",
     "decided": {
-      "avx2": "K-dot-1 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "simd128": "K-dot-1 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
+      "avx2": "K-dot-1",
+      "simd128": "K-dot-1"
     }
   },
   "dot CQ15": {
     "expect": "vectorise",
     "decided": {
-      "simd128": "K-dot-3 (SLP trees only (the cost model); the runs of lanes that vectorise were slower at `neon`, `simd128` and on the proxy)"
+      "simd128": "K-dot-3"
     }
   },
   "dot_complex C32": {
     "expect": "vectorise",
     "decided": {
-      "avx2": "K-dot_complex-2 (the eight partial sums are independent chains, which SLP vectorises at this level; in the loop over the blocks each partial is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "simd128": "K-dot_complex-2 (the eight partial sums are independent chains, which SLP vectorises at this level; in the loop over the blocks each partial is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
+      "avx2": "K-dot_complex-2",
+      "simd128": "K-dot_complex-2"
     },
     "open": {
       "neon": "open item IO16-1 (SLP trees only, the gain of the vectorisation of `dot_complex_scalar` below 1.05 (1.03, CI run 49846285278): the eight partial sums of interleaved samples)"
@@ -150,9 +150,9 @@
   "dot_real f32": {
     "expect": "vectorise",
     "decided": {
-      "avx2": "K-dot-1 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "neon": "K-dot-1 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)",
-      "simd128": "K-dot-1 (the loop is one `f32` sum in the ascending order of the contract, which LLVM may vectorise only as an in-order reduction: it forms those on AArch64 alone, and there only where its cost model sees a gain)"
+      "avx2": "K-dot-1",
+      "neon": "K-dot-1",
+      "simd128": "K-dot-1"
     }
   },
   "duc C32": {
@@ -246,33 +246,33 @@
   "gauss_noise C32": {
     "expect": "vectorise",
     "decided": {
-      "avx2": "K-gauss_noise-22 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)",
-      "neon": "K-gauss_noise-22 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)",
-      "simd128": "K-gauss_noise-22 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)"
+      "avx2": "K-gauss_noise-22",
+      "neon": "K-gauss_noise-22",
+      "simd128": "K-gauss_noise-22"
     }
   },
   "gauss_noise CQ15": {
     "expect": "vectorise",
     "decided": {
-      "avx2": "K-gauss_noise-22 (no loop and no SLP tree: the generator chains and the table of the inverse CDF)",
-      "neon": "K-gauss_noise-22 (SLP trees only: the generator chains and the table of the inverse CDF)",
-      "simd128": "K-gauss_noise-22 (no loop and no SLP tree: the generator chains and the table of the inverse CDF)"
+      "avx2": "K-gauss_noise-22",
+      "neon": "K-gauss_noise-22",
+      "simd128": "K-gauss_noise-22"
     }
   },
   "gauss_noise Q15": {
     "expect": "vectorise",
     "decided": {
-      "avx2": "K-gauss_noise-22 (no loop and no SLP tree: the generator chains and the table of the inverse CDF)",
-      "neon": "K-gauss_noise-22 (SLP trees only: the generator chains and the table of the inverse CDF)",
-      "simd128": "K-gauss_noise-22 (no loop and no SLP tree: the generator chains and the table of the inverse CDF)"
+      "avx2": "K-gauss_noise-22",
+      "neon": "K-gauss_noise-22",
+      "simd128": "K-gauss_noise-22"
     }
   },
   "gauss_noise f32": {
     "expect": "vectorise",
     "decided": {
-      "avx2": "K-gauss_noise-22 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)",
-      "neon": "K-gauss_noise-22 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)",
-      "simd128": "K-gauss_noise-22 (SLP trees only: the generator chains (a linear recurrence of the 64-bit LCG state per chain) and the table of the inverse CDF)"
+      "avx2": "K-gauss_noise-22",
+      "neon": "K-gauss_noise-22",
+      "simd128": "K-gauss_noise-22"
     }
   },
   "halfband_decimate C32": {
@@ -318,8 +318,8 @@
   "mul C32": {
     "expect": "vectorise",
     "decided": {
-      "neon": "K-mul-2 (SLP trees only, slower than the code without the vectorizers: the groups of eight samples, which keep the NaN of the `Reference` at `avx512`; the runs of lanes vectorise but gave the NaN of the other term there)",
-      "simd128": "K-mul-2 (no vector loop and no SLP tree: the groups of eight samples, which keep the NaN of the `Reference` at `avx512`; the runs of lanes vectorise but gave the NaN of the other term there)"
+      "neon": "K-mul-2",
+      "simd128": "K-mul-2"
     },
     "slp": {
       "avx2": "SLP trees carry the work: gain of `mul_scalar` 6.58 (`avx2`)"
@@ -351,7 +351,7 @@
   "oscillate CQ15": {
     "expect": "vectorise",
     "decided": {
-      "neon": "K-oscillate-6 (no vector loop: the cost model (a table lookup per lane, no gather))"
+      "neon": "K-oscillate-6"
     }
   },
   "power_db Q15": {
@@ -375,25 +375,25 @@
   "quad_demod C32": {
     "expect": "vectorise",
     "decided": {
-      "avx2": "K-quad_demod-4 (SLP trees only: the call of `libm::atan2f` and its branches)",
-      "neon": "K-quad_demod-4 (no vector loop: the call of `libm::atan2f` and its branches)",
-      "simd128": "K-quad_demod-4 (no vector loop: the call of `libm::atan2f` and its branches)"
+      "avx2": "K-quad_demod-4",
+      "neon": "K-quad_demod-4",
+      "simd128": "K-quad_demod-4"
     }
   },
   "quad_demod CQ15": {
     "expect": "vectorise",
     "decided": {
-      "avx2": "K-quad_demod-4 (no vector loop: the call of `libm::atan2` and the branch of the zero product)",
-      "neon": "K-quad_demod-4 (no vector loop: the call of `libm::atan2` and the branch of the zero product)",
-      "simd128": "K-quad_demod-4 (no vector loop: the call of `libm::atan2` and the branch of the zero product)"
+      "avx2": "K-quad_demod-4",
+      "neon": "K-quad_demod-4",
+      "simd128": "K-quad_demod-4"
     }
   },
   "rds_shape": {
     "expect": "vectorise",
     "decided": {
-      "avx2": "K-rds_shape-7 (SLP trees only: a call and control flow in the loop)",
-      "neon": "K-rds_shape-7 (no vector loop: a call and control flow in the loop)",
-      "simd128": "K-rds_shape-7 (SLP trees only: a call and control flow in the loop)"
+      "avx2": "K-rds_shape-7",
+      "neon": "K-rds_shape-7",
+      "simd128": "K-rds_shape-7"
     }
   },
   "real_to_complex C32": {
@@ -441,7 +441,7 @@
   "rotate CQ15": {
     "expect": "vectorise",
     "decided": {
-      "neon": "K-rotate-5 (no vector loop: the cost model (a table lookup per lane, no gather))"
+      "neon": "K-rotate-5"
     }
   },
   "scale C32": {
@@ -470,13 +470,13 @@
   "stereo_encode": {
     "expect": "vectorise",
     "decided": {
-      "neon": "K-stereo_encode-7 (SLP trees only: the cost model (a pair of the sine table per lane))"
+      "neon": "K-stereo_encode-7"
     }
   },
   "stereo_encode_rds": {
     "expect": "vectorise",
     "decided": {
-      "neon": "K-stereo_encode-7 (SLP trees only: the cost model (a pair of the sine table per lane))"
+      "neon": "K-stereo_encode-7"
     }
   },
   "stereo_matrix C32": {

@@ -3,7 +3,7 @@
 ## Contract
 
 - Filters a `C32` stream at the input rate with the kernel `fir` and the `span n + 1` taps `rrc(rolloff, n, span) / sqrt(n)` (`design::rrc` in `f64`, each tap rounded once to `f32`).
-- `n` is `PulseMatchConfig::samples_per_symbol(rate)`: `n = floor(fs / symbol_rate_hz + 0.5)`, which must lie within 1 % of `fs / symbol_rate_hz` and in 2 to 1024, otherwise `InvalidParameter` of `symbol_rate_hz` with the hint to put a `resample` before it (`rate_unsupported` in a flow).
+- `n` is `PulseMatchConfig::samples_per_symbol(rate)` by the rate rule of B-psk_demod-1.
 - A call takes `min(input, output)` samples. Timing: constant ratio 1, delay `span n / 2` samples. Storage: the taps, then `span n` samples of history.
 
 ## Decisions

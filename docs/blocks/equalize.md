@@ -4,7 +4,7 @@
 
 - Runs the kernel `equalize` on one `C32` symbol per sample with `EqualizeState::new(weights, history, EqParams { .. })` from `taps`, `feedback_taps`, `constellation`, `mu_cma()`, `mu_dd`, `cma_symbols()` and `phase_bw`; the step sizes as `f32`. A call takes `min(input, output)` symbols. Timing: ratio 1, delay `(taps - 1) / 2` symbols. Storage: the `taps + feedback_taps` weights, then the history of as many values.
 - `mu_cma` and `mu_dd` are runtime parameters, applied from the next symbol and kept by `reset`.
-- The control calls of a composite forward to `EqualizeState`: `set_frequency(f64)` (the frequency integrator of the tracker as `f32`), `set_phase(u32)` (its phase in units of `2^-32` turn), `set_phase_bw(f64)` (its bandwidth, the phase and the frequency kept), `restart()` (as `reset`) and `weight_energy()` (`sum |w|^2`, 1 for the start weights).
+- The control calls of a composite forward to `EqualizeState`: `set_frequency(f64)`, `set_phase(u32)`, `set_phase_bw(f64)`, `restart()` (as `reset`) and `weight_energy()` (`sum |w|^2`, 1 for the start weights).
 - Its chain position: after `symbol_sync` and before `costas` (B-psk_demod-9).
 
 ## Decisions

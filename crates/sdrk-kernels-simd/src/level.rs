@@ -83,12 +83,11 @@ pub(crate) use dispatch;
 /// that this code needs on every call at every level. Here the levels AVX-512, AVX2 and SSE4.2
 /// get one `fearless_simd::kernel!` function each, which takes the arguments in registers, and
 /// the levels below run in one function out of line. AVX2, the most common level, is tested
-/// first with one byte load of [`avx2_cache`] and one compare. For `fft` `C32` at N = 64 on
-/// AVX2 detected at run time the fixed cost of the dispatch falls from about 40 to 19
-/// instructions per call: what remains is the compare, the call and the stack frame of the
-/// callee (`docs/performance.md` gives the current counts against AVX2 fixed at compile time). With the
-/// level fixed at compile time, and on the other targets (which detect nothing at run time), the
-/// function is `dispatch!`, which then compiles to the kernel itself.
+/// first with one byte load of [`avx2_cache`] and one compare. On AVX2 detected at run time the
+/// fixed cost of the dispatch is the compare, the call and the stack frame of the callee (the
+/// ratio of the run-time build to AVX2 fixed at compile time is information, `docs/method.md`).
+/// With the level fixed at compile time, and on the other targets (which detect nothing at run
+/// time), the function is `dispatch!`, which then compiles to the kernel itself.
 ///
 /// `$kernel` is a function generic over the token, such as `entry::<_, 64>`, that returns `()`.
 macro_rules! dispatch_fn {

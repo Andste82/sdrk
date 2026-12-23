@@ -14,7 +14,7 @@
 //! the flow `pmr446_monitor`), both on 4096 samples of uniform noise at 200 kS/s per call and
 //! both giving eight channels at 25 kS/s with the same filter edges (flat to 0.4 of the spacing
 //! of 12.5 kHz, 60 dB from 0.6; the Kaiser estimates give 291 and 290 taps). No threshold: the
-//! cycles per input sample of both are the deliverable (`docs/performance.md`).
+//! cycles per input sample of both are the deliverable (`docs/method.md`).
 //!
 //! The two block entries are information: `channelize_block` is the kernel entry
 //! `channelize` plus the block around it (the library comparison of the work is the kernel

@@ -1092,7 +1092,7 @@ fn blocks_accept_and_report_every_described_parameter() {
     assert_eq!(Block::description(&block).kind, "spectrum");
 }
 
-/// The kind `dc_block` takes complex and real samples (M32): the complex block and the real
+/// The kind `dc_block` takes complex and real samples: the complex block and the real
 /// block share one description, whose ports list all four types in the order of `biquad`.
 #[test]
 fn dc_block_describes_the_complex_and_the_real_variant() {
@@ -1112,8 +1112,7 @@ fn dc_block_describes_the_complex_and_the_real_variant() {
     assert!(d.details.contains("dc_block_real"));
 }
 
-/// The kinds of M33: `noise_blank` takes the complex types, `auto_notch` only `f32` (a `Q15`
-/// variant is backlog); the runtime parameters are exactly `threshold_db` and `mu`.
+/// `noise_blank` takes the complex types, `auto_notch` only `f32`; the runtime parameters are exactly `threshold_db` and `mu`.
 #[test]
 fn noise_blank_and_auto_notch_describe_their_ports_and_parameters() {
     let nb = find("noise_blank");

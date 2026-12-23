@@ -1,7 +1,7 @@
-//! `cargo xtask vectorize`: the vectorisation report of the scalar kernels (O6b, D3402).
+//! `cargo xtask vectorize`: the vectorisation report of the scalar kernels.
 //!
 //! The scalar code of every kernel is one portable implementation that a compiler should
-//! vectorise where the kernel is not a recursion (docs/milestones/O6b-portable-scalar.md). This
+//! vectorise where the kernel is not a recursion (R030). This
 //! command asks LLVM: it compiles `sdrk-kernels-scalar`, `sdrk-core` (whose public part the
 //! scalar calls, for example `update_history`) and the instantiations of the generic scalar
 //! kernels (`benches/vecprobe`) for the levels `avx2`, `neon` and `simd128` (the target and the
@@ -20,7 +20,7 @@
 //! filter history, [`HOUSEKEEPING`], and no remainder loop), `slp` (no such loop, but SLP
 //! trees), `scalar` (neither).
 //!
-//! Every loop is reported apart (O6d, D3481). The loop vectorizer's remarks of one loop end with
+//! Every loop is reported apart. The loop vectorizer's remarks of one loop end with
 //! its verdict (`remark_loops`); their location is the innermost frame, often the `next` of an
 //! iterator in `core`, the same for the block loop of a block form (`block.rs` of
 //! `sdrk-kernels-scalar`) and its remainder loop. The IR tells them apart: the debug locations
@@ -30,7 +30,7 @@
 //! (`attribute`). A loop whose innermost own frame is a `for` over the samples after the last
 //! whole block (named `tail` or `rest`, [`remainder_line`]) is a remainder loop: vectorised, it
 //! carries no work of the kernel. Which loop is the hot one the report cannot tell in general;
-//! two rules keep a scalar hot loop from passing silently (D3413): an `slp` status passes only
+//! two rules keep a scalar hot loop from passing silently: an `slp` status passes only
 //! with an `slp` entry that states why the SLP trees carry the work at the level (the gain of
 //! the vectorisation, cycles with the vectorizers off / on of the levels `avx2-novec` and
 //! `neon-novec`, at least 1.05 on the reference model), and a loop left scalar because LLVM may
@@ -39,8 +39,8 @@
 //!
 //! `benches/vectorize.json` states per kernel what is expected: `vectorise`, or `recursion` (the
 //! kernel is a recursion over its samples, "not vectorisable: recursion"; its scalar code is the
-//! bar of D321 at the SIMD levels, and where the kernel has no SIMD path at any level its code is
-//! judged at every level, D3882). `--check` fails when a kernel that is expected to
+//! bar of R013 at the SIMD levels, and where the kernel has no SIMD path at any level its code is
+//! judged at every level, R009). `--check` fails when a kernel that is expected to
 //! vectorise is `scalar`, is `slp` without an `slp` entry, or has a loop of an ordered `f32` sum at
 //! a level without an `open` entry naming its open item, when an `open` or `slp` entry is stale,
 //! when a kernel of the build has no expectation, or when an expectation names no kernel of the
@@ -404,11 +404,11 @@ const BLOCK_FILE: &str = "crates/sdrk-kernels-scalar/src/block.rs";
 
 /// The functions whose loops do no work per sample: the copy of the last inputs into the history
 /// of a filter (once per call, of the length of the filter). A vectorised loop there does not
-/// make a kernel `vectorised` (D3413).
+/// make a kernel `vectorised`.
 pub const HOUSEKEEPING: [&str; 1] = ["sdrk_core::kernels::filter::update_history"];
 
 /// LLVM's reason for a loop of floating-point operations whose order it may not change: an `f32`
-/// sum kept in order, left scalar (D3413).
+/// sum kept in order, left scalar.
 pub const ORDERED_SUM: &str = "cannot prove it is safe to reorder floating-point operations";
 
 /// Whether `function` (demangled) is one of [`HOUSEKEEPING`].
@@ -1230,7 +1230,7 @@ pub fn check(
                 }
                 continue;
             }
-            // Why the kernel needs an `open` entry at the level (D3402, D3413), if it does.
+            // Why the kernel needs an `open` entry at the level, if it does.
             let cause = if status == "scalar" {
                 Some(format!(
                     "LLVM vectorised none of its {} loops (but the copy of the history or a remainder loop) and no SLP tree",
@@ -1251,7 +1251,7 @@ pub fn check(
             };
             match (cause, open) {
                 (Some(cause), None) => findings.push(format!(
-                    "`{kernel}` at `{level}`: expected to vectorise, but {cause} (D3402, D3413)"
+                    "`{kernel}` at `{level}`: expected to vectorise, but {cause}"
                 )),
                 (None, Some(_)) => findings.push(format!(
                     "`{kernel}` at `{level}` vectorises now: remove its `open` entry in {EXPECTATIONS} and close the open item"

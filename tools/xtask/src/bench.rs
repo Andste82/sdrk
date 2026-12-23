@@ -78,9 +78,9 @@ pub enum Reference {
     KissFft,
     /// Ne10, int16 NEON.
     Ne10,
-    /// KFR's biquad cascade (`kfr::iir`), compiled for the level (D15).
+    /// KFR's biquad cascade (`kfr::iir`), compiled for the level.
     Kfr,
-    /// CMSIS-DSP's biquad cascades in generic C, compiled for the level (D15, D16).
+    /// CMSIS-DSP's biquad cascades in generic C, compiled for the level.
     Cmsis,
     /// liquid-dsp: the DC blocker (`iirfilt_*_create_dc_blocker`, portable C) and the halfband
     /// decimators and Hilbert transform decimator (`resamp2`, `firhilbf`) with the SIMD dot
@@ -92,7 +92,7 @@ pub enum Reference {
     /// conversion only).
     Libairspy,
     /// `rand_distr`'s `StandardNormal` (Ziggurat) over rand's `SmallRng`, the informational
-    /// Ziggurat row of `gauss_noise` (M48 §5, `gauss_noise_f32_ziggurat`).
+    /// Ziggurat row of `gauss_noise` (`gauss_noise_f32_ziggurat`).
     RandDistr,
     /// SLEEF 3.9.0's vectorized `log10f`, `atan2f` and `sincosf` (`_u10`) of the level, built per
     /// level (`benches/refs/sleef-ops.c`).
@@ -258,11 +258,11 @@ pub enum Family {
     /// measured against another build of ours (`avx2-runtime`: the workload runs a kernel whose
     /// run-time path is judged by its own entry).
     Workload,
-    /// The f32 and C32 biquads (D15): KFR's SIMD cascade where the level has a build of it
+    /// The f32 and C32 biquads: KFR's SIMD cascade where the level has a build of it
     /// (`LevelPlan::kfr`), CMSIS-DSP's generic C as information; at a level without KFR,
     /// CMSIS-DSP is the gate.
     Kfr,
-    /// The Q15 and CQ15 biquads (D15), `rotate`, `fm_mod` and `am_mod` of `CQ15`: no SIMD
+    /// The Q15 and CQ15 biquads, `rotate`, `fm_mod` and `am_mod` of `CQ15`: no SIMD
     /// library has them on our levels, so our scalar is the comparison; CMSIS-DSP's generic C
     /// (for `rotate`, `fm_mod` and `am_mod` composed of its building blocks) as information.
     Q15Own,
@@ -292,16 +292,16 @@ pub enum Family {
     /// (`xcorr_fft_n512_scalar`, `xcorr_fft_n4096_scalar`).
     ScalarVsLiquid,
     /// A scalar entry whose kernel has no library that does the same work
-    /// (`gauss_noise_q15_scalar`, M48: no library makes `Q15` Gaussian noise): the measured
+    /// (`gauss_noise_q15_scalar`: no library makes `Q15` Gaussian noise): the measured
     /// side is our scalar, compiled for the level, and the comparison is the same scalar
-    /// (ratio 1, information only). The entry exists so that the D321 cycle gate pairs the SIMD
-    /// entry of [`Family::Own`] with it; measured at a level with run-time detection too (D3650).
+    /// (ratio 1, information only). The entry exists so that the R013 cycle gate pairs the SIMD
+    /// entry of [`Family::Own`] with it; measured at a level with run-time detection too (R014).
     ScalarOwn,
     /// The halfband decimators of the float types (`halfband_decimate`,
     /// `halfband_decimate_real`): liquid-dsp's `resamp2` with its SIMD dot product of the level
     /// (the portable loop at `simd128`, where liquid has no SIMD loop).
     HalfbandLiquid,
-    /// The channelizer `channelize` (M45): liquid-dsp's `firpfbch2_crcf` analyzer with the SIMD
+    /// The channelizer `channelize`: liquid-dsp's `firpfbch2_crcf` analyzer with the SIMD
     /// dot product of the level and FFTW (liquid's own FFT on wasm32, which has no FFTW build),
     /// our scalar as information.
     ChannelizeLiquid,
@@ -309,26 +309,26 @@ pub enum Family {
     /// own FFT on wasm32, which has no FFTW build; information there), our scalar as
     /// information.
     XcorrLiquid,
-    /// `gauss_noise` (M48): liquid-dsp's `crandnf` and `randnf` over libc `rand()`
+    /// `gauss_noise`: liquid-dsp's `crandnf` and `randnf` over libc `rand()`
     /// (`benches/refs/liquid-randn.c`), which do other work than the contract (`f32` Box–Muller,
     /// no PCG32, no random access, no bit-exact sequence): the comparison as information (`info`
     /// with the `info_reason` "reference does different work" at every level), our scalar beside it.
     LiquidDifferentWork,
-    /// `gauss_noise_c32_fastnoise`, `gauss_noise_f32_fastnoise` (M48): our `gauss_noise` against
+    /// `gauss_noise_c32_fastnoise`, `gauss_noise_f32_fastnoise`: our `gauss_noise` against
     /// the work loop of GNU Radio's `fastnoise_source_c` / `_f` (`benches/refs/gr-fastnoise.c`),
     /// which copies one value of a precomputed pool per sample (`info` with the `info_reason` "reference
     /// does less work" at every level). Not measured at a level with run-time detection, whose
     /// kernel entry is judged against the fixed level.
     GaussNoiseFastnoise,
-    /// `gauss_noise_f32_ziggurat` (M48): our `gauss_noise` against `rand_distr`'s `StandardNormal`
+    /// `gauss_noise_f32_ziggurat`: our `gauss_noise` against `rand_distr`'s `StandardNormal`
     /// (Ziggurat, rejection sampling) as `f32` (`info` with the `info_reason` "reference does different
     /// work" at every level); not measured at a level with run-time detection.
     GaussNoiseZiggurat,
-    /// `scramble_cq15_b2`, `scramble_cq15_b8` (M49 §5): our kernel through the facade against the
+    /// `scramble_cq15_b2`, `scramble_cq15_b8`: our kernel through the facade against the
     /// phasor looked up into a buffer plus CMSIS-DSP's `arm_cmplx_mult_cmplx_q15` (generic C
     /// compiled for the level, Q3.13 output), our scalar as information.
     ScrambleCmsis,
-    /// `scramble_c32_b2_dvbs2` (M49 §5): our `scramble` at `bits = 2` against the per-symbol
+    /// `scramble_c32_b2_dvbs2`: our `scramble` at `bits = 2` against the per-symbol
     /// switch on `R_n` of GNU Radio's `dvbs2_physical_cc` (`benches/refs/gr-dvbs2-plscramble.c`;
     /// `info` with the `info_reason` "reference does different work" at every level). Not measured at a
     /// level with run-time detection, whose kernel entry is judged against the fixed level.
@@ -471,43 +471,40 @@ const fn spec_own(name: &'static str, family: Family, own: &'static str) -> Kern
     }
 }
 
-/// A protocol entry of `sdrk-proto` or a packet block: no backends, so ours and the scalar
-/// are the same code; a "sample" is a byte (CRCs), a bit (frame decoder) or a signal sample of one
-/// bit (the blocks `frame_encode` and `frame_decode`), and the buffers are plain vectors, so there
-/// is no misaligned variant. `family` is [`Family::GnuRadio`] for the CRCs (GNU Radio's
-/// `gr::digital::crc`, D527) and [`Family::Own`] (information only) for the framing, which no
-/// library has. The RDS blocks of M41 (`rds_demod_block`, one multiplex sample; `rds_decode_block`,
-/// one soft bit) and the Morse blocks of M47 (`morse_encode_block`, one output sample;
-/// `morse_decode_block`, one input sample) use the same shape: blocks that no library has,
-/// information only. So do the channelizer blocks of M45 (`channelize_block`, one input sample: the
-/// kernel entry `channelize` with the block around it, whose library comparison is that kernel
-/// entry; `channel_select_block`, one output sample, a strided copy; D928) and the two channel
-/// banks of M45 test 9 (`channel_bank_channelize`, one channelizer and eight `channel_select`
-/// blocks, and `channel_bank_ddc`, eight `ddc` blocks for the same eight channels, one input sample
-/// each; the comparison is between the two banks) and the band pulse detector
-/// (`band_pulse_detect_block`, one lane value; no non-GPL library has it, B-band_pulse_detect-7). The QAM slicer
-/// (`symbol_demap_qam16_block`, `symbol_demap_qam64_block`, and
-/// `symbol_demap_qam256_block`, one input symbol each) is the block around the kernel
-/// `qam_soft_bits`, whose soft bits no library computes the same way (K-qam_soft_bits-1): information
-/// too, as are the QAM blocks `qam_mod_block` and `qam_mod_qam256_block` (one output sample) and
-/// `qam_demod_block` and `qam_demod_qam256_block` (one input sample), chains of kernels with
-/// entries of their own, the
-/// PSK modulator block `psk_mod_block` (one output sample), the building blocks and
-/// composites `symbol_map_block` (one output symbol), `iq_offset_block` (one sample),
-/// `qam_acquire_block` (one input symbol), `qam_frame_encode_block` (one output sample) and
-/// `qam_frame_decode_block` (one input sample), the building blocks
-/// `pulse_shape_block` (one output sample) and `pulse_match_block` (one input sample),
-/// `frame_decode_four_block` (one soft bit, `frame_decode` with `rotations` `four`), and the
-/// noise source `noise_block` (one output sample, the block around the kernel entries
-/// `gauss_noise_c32` and `gauss_noise_f32`), and the scrambler `scramble_block` (one
-/// sample, the PRBS indices and the kernel entry `scramble_c32_b8`). The bit scramblers
-/// (`bit_scramble_block`, `bit_descramble_block`, and their in-place forms
-/// `bit_scramble_in_place_block`, `bit_descramble_in_place_block`, one soft bit each) are
-/// [`Family::GnuRadio`]: GNU Radio's `scrambler_bb` and `descrambler_bb` with the same polynomial
-/// are the scalar reference. The SNR estimate (`snr_estimate_block` and
+/// A protocol entry of `sdrk-proto` or a packet block: no backends, so ours and the scalar are the
+/// same code; a "sample" is a byte (CRCs), a bit (frame decoder) or a signal sample of one bit (the
+/// blocks `frame_encode` and `frame_decode`), and the buffers are plain vectors, so there is no
+/// misaligned variant. `family` is [`Family::GnuRadio`] for the CRCs (GNU Radio's
+/// `gr::digital::crc`) and [`Family::Own`] (information only) for the framing, which no library
+/// has. The RDS blocks (`rds_demod_block`, one multiplex sample; `rds_decode_block`, one soft bit)
+/// and the Morse blocks (`morse_encode_block`, one output sample; `morse_decode_block`, one input
+/// sample) use the same shape: blocks that no library has, information only. So do the channelizer
+/// blocks (`channelize_block`, one input sample: the kernel entry `channelize` with the block
+/// around it, whose library comparison is that kernel entry; `channel_select_block`, one output
+/// sample, a strided copy) and the two channel banks (`channel_bank_channelize`, one channelizer
+/// and eight `channel_select` blocks, and `channel_bank_ddc`, eight `ddc` blocks for the same eight
+/// channels, one input sample each; the comparison is between the two banks) and the band pulse
+/// detector (`band_pulse_detect_block`, one lane value; no non-GPL library has it,
+/// B-band_pulse_detect-7). The QAM slicer (`symbol_demap_qam16_block`, `symbol_demap_qam64_block`,
+/// and `symbol_demap_qam256_block`, one input symbol each) is the block around the kernel
+/// `qam_soft_bits`, whose soft bits no library computes the same way (K-qam_soft_bits-1):
+/// information too, as are the QAM blocks `qam_mod_block` and `qam_mod_qam256_block` (one output
+/// sample) and `qam_demod_block` and `qam_demod_qam256_block` (one input sample), chains of kernels
+/// with entries of their own, the PSK modulator block `psk_mod_block` (one output sample), the
+/// building blocks and composites `symbol_map_block` (one output symbol), `iq_offset_block` (one
+/// sample), `qam_acquire_block` (one input symbol), `qam_frame_encode_block` (one output sample)
+/// and `qam_frame_decode_block` (one input sample), the building blocks `pulse_shape_block` (one
+/// output sample) and `pulse_match_block` (one input sample), `frame_decode_four_block` (one soft
+/// bit, `frame_decode` with `rotations` `four`), and the noise source `noise_block` (one output
+/// sample, the block around the kernel entries `gauss_noise_c32` and `gauss_noise_f32`), and the
+/// scrambler `scramble_block` (one sample, the PRBS indices and the kernel entry
+/// `scramble_c32_b8`). The bit scramblers (`bit_scramble_block`, `bit_descramble_block`, and their
+/// in-place forms `bit_scramble_in_place_block`, `bit_descramble_in_place_block`, one soft bit
+/// each) are [`Family::GnuRadio`]: GNU Radio's `scrambler_bb` and `descrambler_bb` with the same
+/// polynomial are the scalar reference. The SNR estimate (`snr_estimate_block` and
 /// `snr_estimate_block_svr`, one input symbol each) is [`Family::GnuRadio`] too: GNU Radio's
-/// `mpsk_snr_est_cc` with its estimators M2M4 and SVR, as information in `limits.json`
-/// (reference does different work, B-snr_estimate-4).
+/// `mpsk_snr_est_cc` with its estimators M2M4 and SVR, as information in `limits.json` (reference
+/// does different work, B-snr_estimate-4).
 const fn proto(name: &'static str, family: Family) -> KernelSpec {
     KernelSpec {
         name,
@@ -1109,7 +1106,7 @@ pub struct LevelPlan {
     /// where no SIMD library has an int16 FFT of the level, Ne10's int16 NEON transform at
     /// `neon`.
     pub fft_cq15: (Reference, &'static [Reference]),
-    /// KFR is built for this level and gates the f32 and C32 biquads (D15); without it
+    /// KFR is built for this level and gates the f32 and C32 biquads; without it
     /// CMSIS-DSP does.
     pub kfr: bool,
     /// The fixed level whose build of ours the records of this level hold as information
@@ -1272,7 +1269,7 @@ pub const PLANS: [LevelPlan; 10] = [
         fft_c32: RUSTFFT,
         rfft: REALFFT,
         fft_cq15: KISSFFT,
-        // KFR in its Emscripten configuration (sse41 over SIMD128, benches/refs/build.sh, D29).
+        // KFR in its Emscripten configuration (sse41 over SIMD128, benches/refs/build.sh).
         kfr: true,
         baseline: None,
         role: LevelRole::Simd,
@@ -1638,9 +1635,8 @@ pub fn judged_comparison(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, Ker
 /// (`VOLK_SSE2_CONFIG`: the int8 conversions start at SSE4.1, the complex product and the complex
 /// dot product at SSE3, the base-2 logarithm at SSE4.1): at `sse2` KFR's element-wise expressions
 /// compiled for the level (`benches/refs/kfr-ops.cpp`) are the judged comparison and VOLK is
-/// information (the maintainer's decision on I13.1-11, D2785; `dot_complex` and
-/// `scramble_c32_b2` by the library audit, D2901; `scramble_c32_b8`, the same product after its
-/// lookup, by D3695).
+/// information (the maintainer's decision; `dot_complex` and `scramble_c32_b2` by the library
+/// audit; `scramble_c32_b8`, the same product after its lookup).
 pub const KFR_AT_SSE2: [&str; 9] = [
     "convert_cs8",
     "convert_cu8",
@@ -1706,13 +1702,13 @@ pub const VOLK_BELOW_LEVEL_JUDGED: [(&str, &str); 2] = [
 /// - the `convert_out` scalars: VOLK's `generic` protokernels of the conversions (clamp, then
 ///   `rintf`, the rounding of ours), CMSIS-DSP's truncating conversions as information;
 /// - `resample_scalar`, `resample_real_scalar`: liquid-dsp's `rresamp_crcf` /
-///   `rresamp_rrrf` with the portable dot product (D2904), CMSIS-DSP's interpolator as
+///   `rresamp_rrrf` with the portable dot product, CMSIS-DSP's interpolator as
 ///   information;
 /// - `quad_demod_scalar`: VOLK's `generic` conjugate product and `atan2f` of libm, GNU
 ///   Radio's `quadrature_demod_cf` (`fast_atan2f`) and CMSIS-DSP as information;
 /// - `dc_block`, `dc_block_real`, `deemphasis` and `interleave_cq15` at every level (KFR is
-///   built for each, on wasm32 in its Emscripten configuration, D29): KFR's one-section `iir`
-///   (D2902) and KFR's 16-bit `make_complex` (D2901), our scalar as information;
+///   built for each, on wasm32 in its Emscripten configuration): KFR's one-section `iir` and
+///   KFR's 16-bit `make_complex`, our scalar as information;
 /// - `stereo_matrix_cq15`: KFR's `satadd` / `satsub` composition as information (it saturates
 ///   `2 d` before the sum, ours the exact `s +- 2 d` once: other bits);
 /// - `power_db` at `sse4.2`, `avx2`, `avx512` and `neon`, `quad_demod` at `sse2` and `sse4.2`
@@ -3731,7 +3727,7 @@ mod tests {
                 comparisons(plan(level), kernel("deemphasis_scalar")),
                 (Reference::GnuRadio, vec![Reference::Cmsis])
             );
-            // KFR's one-section `iir` (D2902).
+            // KFR's one-section `iir`.
             for k in ["deemphasis", "dc_block", "dc_block_real"] {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
@@ -3960,7 +3956,7 @@ mod tests {
 
     #[test]
     fn the_protocol_entries_are_gated_against_gnu_radio_or_information() {
-        // The RDS blocks of M41 (D678) are information like the framing.
+        // The RDS blocks are information like the framing.
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         let crcs = [
@@ -4535,12 +4531,12 @@ mod tests {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         let limits = Limits::parse(include_str!("../../../benches/limits.json")).unwrap();
-        // `bits = 1` (M49.1 §5): the `±1.0` sequence plus VOLK's `volk_32fc_32f_multiply_32fc`
+        // `bits = 1`: the `±1.0` sequence plus VOLK's `volk_32fc_32f_multiply_32fc`
         // through the dispatcher on every level (no FMA in it), the scalar against its generic
         // protokernel. With `scramble_c32_b8` the rows are fair and gated at every level with a
-        // SIMD reference (D2092 revised).
-        // At `avx512` VOLK's best protokernel is AVX: KFR gates there (D2900); at `simd128`,
-        // where VOLK's wasm32 build is `generic` (D12), KFR's Emscripten build gates (D3695).
+        // SIMD reference.
+        // At `avx512` VOLK's best protokernel is AVX: KFR gates there; at `simd128`, where
+        // VOLK's wasm32 build is `generic`, KFR's Emscripten build gates.
         let b1 = kernel("scramble_c32_b1");
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
             let want = if matches!(level, "avx512" | "simd128") {
@@ -4555,9 +4551,9 @@ mod tests {
                 "b1 scalar at {level}"
             );
         }
-        // The scalar entries are information at the SIMD levels and on the proxy (D3409,
-        // D3881). Where VOLK runs its `generic` protokernel (`simd128`, `b8` at `sse2`) KFR's
-        // build of the level is the SIMD opponent and judges, so no entry is `unequal` (D3695).
+        // The scalar entries are information at the SIMD levels and on the proxy (R009).
+        // Where VOLK runs its `generic` protokernel (`simd128`, `b8` at `sse2`) KFR's
+        // build of the level is the SIMD opponent and judges, so no entry is `unequal`.
         let simd = ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"];
         let scalar = [
             "sse2",
@@ -4581,8 +4577,7 @@ mod tests {
             };
             for &level in levels {
                 let limit = limits.get(name, level).unwrap();
-                // `scramble_c32_b8` at `avx512` is `release` again since D2820 (it was `dev` in
-                // cycles by D2746).
+                // `scramble_c32_b8` at `avx512` is `release`.
                 let want = if info.contains(&level) {
                     Status::Info
                 } else {
@@ -4604,9 +4599,9 @@ mod tests {
                 );
             }
         }
-        // `CQ15` at `bits = 8` stays information: CMSIS-DSP truncates to Q3.13 (D2092), on the
-        // proxy as well; the scalar entry at the SIMD levels is information by D3409, which its
-        // `info_reason` names.
+        // `CQ15` at `bits = 8` stays information: CMSIS-DSP truncates to Q3.13, on the
+        // proxy as well; the scalar entry at the SIMD levels is information by R009, and its
+        // `info_reason` says so.
         for name in ["scramble_cq15_b8", "scramble_cq15_b8_scalar"] {
             for level in [
                 "sse2",
@@ -4666,7 +4661,7 @@ mod tests {
                 "gauss_noise_q15 at {level}"
             );
         }
-        // Its scalar entry, the pair of the D321 cycle gate, compares the scalar with
+        // Its scalar entry, the pair of the R013 cycle gate, compares the scalar with
         // itself.
         let spec = kernel("gauss_noise_q15_scalar");
         assert_eq!(spec.family.measured(), "scalar");
@@ -4728,9 +4723,9 @@ mod tests {
                 let limit = limits.get(name, p.level);
                 let limit = limit.unwrap_or_else(|| panic!("{name} at {}: no entry", p.level));
                 // Information at every level against liquid and rand_distr, which do different
-                // work, and GNU Radio's `fastnoise_source`, which does less (M48 §5), and for the
+                // work, and GNU Radio's `fastnoise_source`, which does less, and for the
                 // block, which no library has; the run-time-detection build too, judged against
-                // the library of the `avx2` record as every level (D2764).
+                // the library of the `avx2` record as every level (R016).
                 assert_eq!(limit.status, Status::Info, "{name} at {}", p.level);
                 assert!(limit.info_reason.is_some(), "{name} at {}", p.level);
             }

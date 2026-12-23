@@ -4372,7 +4372,7 @@ impl Kind for QamDemodKind {
             // The matched filter 4 span per input sample; per symbol the timing loop 10 (the 40 of
             // `psk_demod` less the 30 of its `costas`), `costas` and the soft bits of
             // `symbol_demap` of the constellation (the costs of their kinds: `costas` 45 with
-            // QAM, 30 for `qpsk`; the soft bits 4, 10, 18, 22 or 28, B-symbol_demap-6) and
+            // QAM, 30 for `qpsk`; the soft bits 4, 10, 18, 22 or 28, B-symbol_demap-5) and
             // the equalizer 8 per weight, K-equalize-6.
             cost: 4.0 * cfg.span as f64
                 + (10.0

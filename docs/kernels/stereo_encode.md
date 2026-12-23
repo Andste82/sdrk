@@ -17,7 +17,7 @@
 - **K-stereo_encode-4 Both encoders take their sines from the oscillator of `oscillate` `C32`**, the second-order Taylor step from the table point below the phase (two table reads per sine), so the composition stays bit for bit.
 - **K-stereo_encode-5 SIMD paths at every level, bit-exact with the scalar:** the phase of lane `k` is the phase of the call plus `k` times the increment, and each lane takes the scalar's steps. At four lanes with the feature `nco-tables` the pair `(C, S)` is one 64-bit read of `NCO_PAIRS_F32` at `q >> 20`, the index computed from the phase of the lane as a scalar, the phases of the double angle as a sequence of their own. The extra 32 KiB table is accepted by the maintainer: `llvm-mca` assumes every load hits the first-level cache, so the measurement does not see its cache pressure; each block reads only the entries of its phase range.
 - **K-stereo_encode-6 Eight lanes (`avx2`) read the pair table too:** the reads of single values built every vector with inserts on the shuffle port. AVX-512 and `simd128` read every value on its own.
-- **K-stereo_encode-7 The scalar stays with SLP trees at `neon`:** LLVM's cost model rejects the loop (a pair of the sine table per lane); the form with the lookups first was rejected by the maintainer.
+- **K-stereo_encode-7 The scalar stays with SLP trees at `neon`**: the form that vectorises there is slower at other levels (Forms tried).
 - **K-stereo_encode-8 `StereoEncode` and `StereoEncodeRds` have no sample-type parameter**; the facade delegates them by hand.
 
 ## Forms tried

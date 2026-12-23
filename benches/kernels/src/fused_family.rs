@@ -29,8 +29,8 @@
 //! `CQ15` has no composition (no library of the proxy has a `Q15` de-emphasis), so it stays
 //! information against our scalar.
 //!
-//! The composed opponents of the SIMD entries chain the judged opponents of the parts at the level
-//! (R007): the opponents of `rotate` and `fir_decimate` / `fir_interpolate` (VOLK as GNU Radio
+//! The composed opponents of the SIMD entries chain the judged opponents of the parts at the level:
+//! the opponents of `rotate` and `fir_decimate` / `fir_interpolate` (VOLK as GNU Radio
 //! calls it, the history of the filter in front of its input as in GNU Radio's buffers), and of
 //! `quad_demod` and `deemphasis` (KFR's `iir` with the `alpha` of ours, the same filter).
 //!
@@ -86,14 +86,14 @@ pub(crate) trait FusedSample:
     /// The composed opponent of `fm_demod` for `n` outputs (its input holds the previous
     /// sample, then the `n` new ones); `None` for `CQ15` or without the libraries.
     fn fm_opponent(n: usize) -> Option<FmOpponent<Self>>;
-    /// The composed SIMD opponent of `ddc` for `n` input samples (R007): `None` for `CQ15` or
+    /// The composed SIMD opponent of `ddc` for `n` input samples: `None` for `CQ15` or
     /// without VOLK.
     fn simd_ddc(taps: &[Self::Real], n: usize, layout: Layout) -> Option<Stage<Self>>;
     /// The composed SIMD opponent of `duc`: its input holds the history of the interpolator,
-    /// then the new samples (R007); `None` for `CQ15` or without VOLK.
+    /// then the new samples; `None` for `CQ15` or without VOLK.
     fn simd_duc(taps: &[Self::Real], outputs: usize, layout: Layout) -> Option<DucOpponent<Self>>;
     /// The composed SIMD opponent of `fm_demod` for `n` outputs with the opponent of
-    /// `quad_demod` that `which` names (R007): `None` for `CQ15` or without the libraries.
+    /// `quad_demod` that `which` names: `None` for `CQ15` or without the libraries.
     fn simd_fm(which: Impl, n: usize) -> Option<FmOpponent<Self>>;
 }
 
@@ -414,7 +414,7 @@ fn composed(mixer: &str, filter: &str, rotate_first: bool, channels: bool) -> &'
     )
 }
 
-/// The text of a composed SIMD opponent in [`Kernel::describe`] (R007): the judged opponents of
+/// The text of a composed SIMD opponent in [`Kernel::describe`]: the judged opponents of
 /// the parts at the level, in the order of the chain.
 fn simd_composed(first: &str, second: impl std::fmt::Display) -> &'static str {
     Box::leak(
@@ -458,7 +458,7 @@ impl<T: FusedSample> DdcK<T> {
         }
     }
 
-    /// The composed SIMD opponent (R007).
+    /// The composed SIMD opponent.
     fn simd_opponent(&self) -> Option<Stage<T>> {
         T::simd_ddc(&self.taps, self.input.len(), self.layout)
     }
@@ -636,7 +636,7 @@ impl<T: FusedSample> DucK<T> {
         }
     }
 
-    /// The composed SIMD opponent (R007).
+    /// The composed SIMD opponent.
     fn simd_opponent(&self) -> Option<DucOpponent<T>> {
         T::simd_duc(&self.taps, self.out.len(), self.layout)
     }
@@ -873,7 +873,7 @@ where
         if which == Impl::VolkGeneric {
             return self.opponent_accuracy();
         }
-        // The composed SIMD opponents run the filter of ours (R007): they are compared with
+        // The composed SIMD opponents run the filter of ours: they are compared with
         // the reference of ours, without the first output (the phase difference to the zero
         // sample in front).
         let skip = usize::from(matches!(which, Impl::Volk | Impl::Kfr | Impl::Sleef));

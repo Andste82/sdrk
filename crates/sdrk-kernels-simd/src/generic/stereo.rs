@@ -17,7 +17,7 @@
 //!   with the constants `(1, 2)` and `(1, -2)` gives the exact 32-bit `l` and `r`, `packssdw`
 //!   is `sat16`, and the unpacks interleave. Both packs and unpacks work within 128-bit lanes
 //!   and cancel each other: the output of two input vectors is in order at every width.
-//! - SIMD128 (K-stereo_matrix-7, K-stereo_matrix-8): the form of x86, `i32x4.dot_i16x8_s` of
+//! - SIMD128 (K-stereo_matrix-6, K-stereo_matrix-7): the form of x86, `i32x4.dot_i16x8_s` of
 //!   the pair with the constants (`pmaddwd`), `i16x8.narrow_i32x4_s` (`packssdw`) and the two
 //!   shuffles that Cranelift lowers to `punpcklwd` / `punpckhwd`. The scalar takes blocks of
 //!   four for the microcontroller proxy, which the compiler does not vectorise, so the shipped
@@ -31,7 +31,7 @@
 //!   (`tests/stereo_matrix_sweep.rs`, ignored, nightly) proves it. LLVM compiles the
 //!   scalar's loop to the same instructions (1.00 of its cycles on both core models); the paths
 //!   stay as the explicit form, which keeps the speed independent of the compiler's
-//!   auto-vectorisation (R035, K-stereo_matrix-3, K-stereo_matrix-4).
+//!   auto-vectorisation (R035, K-stereo_matrix-3).
 //!
 //! The rest of a block (fewer than one step) and every level without a path run the scalar.
 
@@ -57,7 +57,7 @@ fn matrix_f32<S: SimdToken>(simd: S, input: &[f32], out: &mut [f32], done: &mut 
         }
         if let Some(t) = level.as_avx2() {
             // Also in a build with AVX2, where the path ties the scalar (0.323 / 0.451 against
-            // 0.322 / 0.451 cycles per sample): the explicit form is kept (K-stereo_matrix-4).
+            // 0.322 / 0.451 cycles per sample): the explicit form is kept (K-stereo_matrix-3).
             *done = crate::x86::stereo::matrix_f32_avx2(t, input, out);
             return;
         }

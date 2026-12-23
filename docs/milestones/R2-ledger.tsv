@@ -2837,7 +2837,7 @@ docs/kernels.md:487	kernel	docs/kernels/am_mod.md	`AmMod<T>::am_mod(carrier, dep
 docs/kernels.md:500	kernel	docs/kernels/gauss_noise.md	`GaussNoiseState::new(seed, stream, sigma)`	
 docs/kernels.md:520	kernel	docs/kernels/scramble.md	`Scramble<T>::scramble(input, phase, bits, inverse, output)`	
 docs/kernels.md:540	kernel	docs/kernels/xcorr_fft.md	**Chunk invariance is bit-exact**	
-docs/kernels.md:554	kernel	docs/kernels/scramble.md	`sdrk_core::num::{q15_neg_sat, cq15_quadrant, c32_quadrant, cq15_chip, c32_chip}`	the exact ±1 and ±j operations: scramble first; spread and despread name it
+docs/kernels.md:554	kernel	docs/kernels/scramble.md	`sdrk_core::num::{q15_neg_sat, cq15_quadrant, c32_quadrant, cq15_chip, c32_chip}`	the exact ±1 and ±j operations, public for backend crates and tests
 docs/kernels.md:611	kernel	docs/kernels/ddc.md	`ddc_chained(k, nco, fir, input, output, scratch)`	
 docs/kernels.md:611	kernel	docs/kernels/duc.md	`duc_chained(k, fir_interp, nco, input, output, scratch)`	
 docs/kernels.md:611	kernel	docs/kernels/fm_demod.md	`fm_demod_chained(k, quad, deemph, input, output_audio, scratch_real, gain)`	

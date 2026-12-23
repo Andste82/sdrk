@@ -1606,7 +1606,7 @@ docs/decisions-log.md:825	kernel	docs/kernels/costas.md	For a loop near lock
 docs/decisions-log.md:826	kernel	docs/kernels/fir_interpolate.md	K-fir_interpolate-1	D1420: the short-branch form for L >= 4 with at most 16 taps per branch (SHORT_MIN_FACTOR, SHORT_MAX_BRANCH), used by qam_mod and psk_mod
 docs/decisions-log.md:826	kernel	docs/kernels/fir_interpolate.md	the taps prepared once per call as duplicated pairs in a stack buffer	D1420: the taps prepared once per call as duplicated pairs in a stack buffer
 docs/decisions-log.md:827	done	tools/xtask/src/bench.rs	proto("qam_demod_search_block", Family::Own)	
-docs/decisions-log.md:827	block	docs/blocks/qam_demod.md	B-qam_demod-8	the padding of the FFT buffer of the acquisition is written by collect with the fourth power of the same symbol, not by fill before the FFT (rep stosb)
+docs/decisions-log.md:827	block	docs/blocks/qam_acquire.md	B-qam_acquire-5	the padding of the FFT buffer of the acquisition is written by collect with the fourth power of the same symbol, not by fill before the FFT (rep stosb)
 docs/decisions-log.md:828	crate	crates/sdrk-proto/README.md	sdrk_proto::slicers	
 docs/decisions-log.md:829	crate	crates/sdrk-proto/README.md	sdrk_proto::sensors	
 docs/decisions-log.md:830	crate	crates/sdrk-proto/README.md	Truncated	
@@ -1675,7 +1675,7 @@ docs/decisions-log.md:888	kernel	docs/kernels/qam_soft_bits.md	The 64-QAM decisi
 docs/decisions-log.md:888	kernel	docs/kernels/equalize.md	The 64-QAM decision of the loop by the index	D1602: 64-QAM by index; one loop per QAM order with select_unpredictable
 docs/decisions-log.md:889	block	docs/blocks/qam_demod.md	Forms tried	D1605 form tried
 docs/decisions-log.md:890	done	tests/suite/tests/qam_restart_m44.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
-docs/decisions-log.md:891	block	docs/blocks/qam_demod.md	B-qam_demod-9	
+docs/decisions-log.md:891	block	docs/blocks/qam_demod.md	B-qam_demod-8	
 docs/decisions-log.md:892	superseded	docs/rules.md:17		the cost formula is stated by the rule
 docs/decisions-log.md:892	method	docs/method.md	direction depends on the signal values	D1611: what a data-dependent branch is (grid decision, sign of an error or phase, slicer threshold, clamp of a sample, select by a value) and that predictable branches need no measurement (loop control, chunk and block boundaries, a path chosen by a parameter or constant, rare paths)
 docs/decisions-log.md:893	method	docs/method.md	are the value the vendor's guide calls typical	
@@ -1683,19 +1683,19 @@ docs/decisions-log.md:894	done	tools/xtask/src/branches.rs	branches
 docs/decisions-log.md:895	kernel	docs/kernels/costas.md	branch-free forms of x86	D1614: the branch-free forms of the QAM loops on x86 (select_unpredictable)
 docs/decisions-log.md:895	kernel	docs/kernels/equalize.md	The selects of the grid decisions as `core::hint::select_unpredictable` on x86	D1614: the branch-free forms of the QAM loops on x86 (select_unpredictable)
 docs/decisions-log.md:896	method	docs/method.md	`avx512` (Valgrind runs no AVX-512, SDE has no predictor) is treated so with the rate of `avx2`	
-docs/decisions-log.md:897	block	docs/blocks/qam_demod.md	B-qam_demod-10	
-docs/decisions-log.md:898	block	docs/blocks/qam_demod.md	B-qam_demod-11	
-docs/decisions-log.md:899	block	docs/blocks/qam_demod.md	B-qam_demod-12	D1622: the narrow phase tracker of the equalizer at QAM_TRACKER_PULL_BW 0.005 until the first check, then QAM_TRACKER_HOLD_BW 0.0015; carrier_bw 0.0025 and mu_dd 0.005; costas stays the phase loop, the tracker removes only the frequency error the equalizer cannot follow
+docs/decisions-log.md:897	block	docs/blocks/qam_demod.md	B-qam_demod-9	
+docs/decisions-log.md:898	block	docs/blocks/qam_demod.md	B-qam_demod-10	
+docs/decisions-log.md:899	block	docs/blocks/qam_demod.md	B-qam_demod-11	D1622: the narrow phase tracker of the equalizer at QAM_TRACKER_PULL_BW 0.005 until the first check, then QAM_TRACKER_HOLD_BW 0.0015; carrier_bw 0.0025 and mu_dd 0.005; costas stays the phase loop, the tracker removes only the frequency error the equalizer cannot follow
 docs/decisions-log.md:899	block	docs/blocks/qam_demod.md	Forms tried	D1622: the tracker off, the estimate as a fixed derotation
-docs/decisions-log.md:900	block	docs/blocks/qam_demod.md	B-qam_demod-13	
-docs/decisions-log.md:901	block	docs/blocks/qam_demod.md	B-qam_demod-14	
+docs/decisions-log.md:900	block	docs/blocks/qam_demod.md	B-qam_demod-12	
+docs/decisions-log.md:901	block	docs/blocks/qam_demod.md	B-qam_demod-13	
 docs/decisions-log.md:902	done	tests/suite/tests/qam_restart_m44.rs	a_signal_back_after_a_gap_is_received_again	step 9 renames the file and updates this row
 docs/decisions-log.md:903	method	docs/method.md	measured on a Raspberry Pi 4 (Cortex-A72 r0p3	
-docs/decisions-log.md:904	block	docs/blocks/qam_demod.md	B-qam_demod-15	
-docs/decisions-log.md:905	block	docs/blocks/qam_demod.md	B-qam_demod-16	
-docs/decisions-log.md:906	block	docs/blocks/qam_demod.md	B-qam_demod-17	
+docs/decisions-log.md:904	block	docs/blocks/qam_demod.md	B-qam_demod-14	
+docs/decisions-log.md:905	block	docs/blocks/qam_demod.md	B-qam_demod-15	
+docs/decisions-log.md:906	block	docs/blocks/qam_demod.md	B-qam_demod-16	
 docs/decisions-log.md:907	block	docs/blocks/qam_demod.md	Forms tried	D1706 form tried
-docs/decisions-log.md:908	block	docs/blocks/qam_demod.md	B-qam_demod-18	
+docs/decisions-log.md:908	block	docs/blocks/qam_demod.md	B-qam_demod-17	
 docs/decisions-log.md:909	doc	docs/architecture.md	the drivers live in this repository	the driver crates sdrk-io-rtlsdr and sdrk-io-hackrf
 docs/decisions-log.md:910	crate	crates/sdrk-io-rtlsdr/README.md	deny.toml	
 docs/decisions-log.md:911	crate	crates/sdrk-io-hackrf/README.md	sdrk-hackrf	
@@ -1708,17 +1708,17 @@ docs/decisions-log.md:916	block	docs/blocks/iq_offset.md	B-iq_offset-1	the kind 
 docs/decisions-log.md:917	block	docs/blocks/psk_mod.md	B-psk_mod-6	
 docs/decisions-log.md:918	block	docs/blocks/qam_acquire.md	B-qam_acquire-1	
 docs/decisions-log.md:919	block	docs/blocks/qam_acquire.md	B-qam_acquire-2	
-docs/decisions-log.md:920	block	docs/blocks/qam_demod.md	B-qam_demod-19	
-docs/decisions-log.md:921	block	docs/blocks/qam_demod.md	B-qam_demod-20	
-docs/decisions-log.md:922	block	docs/blocks/qam_demod.md	B-qam_demod-21	
-docs/decisions-log.md:923	block	docs/blocks/qam_demod.md	B-qam_demod-22	
-docs/decisions-log.md:924	block	docs/blocks/qam_demod.md	B-qam_demod-23	
-docs/decisions-log.md:925	block	docs/blocks/qam_demod.md	B-qam_demod-24	
-docs/decisions-log.md:926	block	docs/blocks/qam_demod.md	B-qam_demod-25	
-docs/decisions-log.md:927	block	docs/blocks/qam_demod.md	B-qam_demod-26	
+docs/decisions-log.md:920	block	docs/blocks/qam_demod.md	B-qam_demod-18	
+docs/decisions-log.md:921	block	docs/blocks/qam_demod.md	B-qam_demod-19	
+docs/decisions-log.md:922	block	docs/blocks/qam_demod.md	B-qam_demod-20	
+docs/decisions-log.md:923	block	docs/blocks/qam_demod.md	B-qam_demod-21	
+docs/decisions-log.md:924	block	docs/blocks/qam_demod.md	B-qam_demod-22	
+docs/decisions-log.md:925	block	docs/blocks/qam_demod.md	B-qam_demod-23	
+docs/decisions-log.md:926	block	docs/blocks/qam_demod.md	B-qam_demod-24	
+docs/decisions-log.md:927	block	docs/blocks/qam_demod.md	B-qam_demod-25	
 docs/decisions-log.md:928	done	tests/suite/tests/qam_recovery_m44_1.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:929	crate	crates/sdrk-blocks/README.md	2048	
-docs/decisions-log.md:930	block	docs/blocks/qam_demod.md	B-qam_demod-27	
+docs/decisions-log.md:930	block	docs/blocks/qam_demod.md	B-qam_demod-26	
 docs/decisions-log.md:931	block	docs/blocks/qam_frame_decode.md	B-qam_frame_decode-1	
 docs/decisions-log.md:932	block	docs/blocks/qam_frame_decode.md	B-qam_frame_decode-2	
 docs/decisions-log.md:933	block	docs/blocks/qam_frame_decode.md	B-qam_frame_decode-3	
@@ -1726,17 +1726,17 @@ docs/decisions-log.md:934	block	docs/blocks/qam_frame_encode.md	B-qam_frame_enco
 docs/decisions-log.md:935	block	docs/blocks/qam_frame_encode.md	B-qam_frame_encode-2	
 docs/decisions-log.md:936	block	docs/blocks/qam_frame_encode.md	B-qam_frame_encode-3	
 docs/decisions-log.md:937	done	crates/sdrk-blocks/tests/construction.rs	no_block_is_larger_than_512_bytes	
-docs/decisions-log.md:938	block	docs/blocks/qam_demod.md	B-qam_demod-28	
+docs/decisions-log.md:938	block	docs/blocks/qam_demod.md	B-qam_demod-27	
 docs/decisions-log.md:939	done	tests/suite/tests/qam_recovery_m44_1.rs	the_recovery_is_chunk_invariant	a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
-docs/decisions-log.md:940	block	docs/blocks/qam_demod.md	B-qam_demod-29	
+docs/decisions-log.md:940	block	docs/blocks/qam_demod.md	B-qam_demod-22	
 docs/decisions-log.md:941	block	docs/blocks/qam_frame_decode.md	B-qam_frame_decode-4	
-docs/decisions-log.md:942	block	docs/blocks/qam_demod.md	B-qam_demod-30	
+docs/decisions-log.md:942	block	docs/blocks/qam_demod.md	B-qam_demod-26	
 docs/decisions-log.md:943	done	crates/sdrk-blocks/src/param_map.rs	ParamMap	
 docs/decisions-log.md:944	block	docs/blocks/symbol_map.md	B-symbol_map-3	
 docs/decisions-log.md:945	block	docs/blocks/symbol_demap.md	B-symbol_demap-5	
 docs/decisions-log.md:946	crate	crates/sdrk-pipeline/README.md	order	
 docs/decisions-log.md:947	crate	crates/sdrk-blocks/README.md	ParamMap	
-docs/decisions-log.md:948	block	docs/blocks/qam_demod.md	B-qam_demod-31	
+docs/decisions-log.md:948	block	docs/blocks/qam_demod.md	B-qam_demod-28	
 docs/decisions-log.md:949	block	docs/blocks/psk_mod.md	B-psk_mod-7	
 docs/decisions-log.md:950	done	crates/sdrk-blocks/src/blocks/composite_params.rs		the naming-rule test
 docs/decisions-log.md:951	block	docs/blocks/pulse_shape.md	B-pulse_shape-1	
@@ -1841,21 +1841,21 @@ docs/decisions-log.md:1040	block	docs/blocks/equalize.md	B-equalize-4	its `const
 docs/decisions-log.md:1040	block	docs/blocks/symbol_demap.md	B-symbol_demap-6	qam256 and qam1024 at the indices 5 and 6, its real alphabets after them (real 7, fsk4 8); names in flows unchanged
 docs/decisions-log.md:1041	block	docs/blocks/symbol_map.md	B-symbol_map-5	
 docs/decisions-log.md:1042	block	docs/blocks/symbol_map.md	B-symbol_map-6	
-docs/decisions-log.md:1043	block	docs/blocks/qam_demod.md	B-qam_demod-32	
+docs/decisions-log.md:1043	block	docs/blocks/qam_demod.md	B-qam_demod-29	
 docs/decisions-log.md:1044	kernel	docs/kernels/costas.md	is near 1 at lock for every order, so the thresholds 0.5 and 0.3 hold	
 docs/decisions-log.md:1045	block	docs/blocks/frame_decode.md	B-frame_decode-7	
 docs/decisions-log.md:1046	done	tests/golden/sdrk_golden/cases/costas.py	dd_qam256_c32_8192	a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:1047	kernel	docs/kernels/qam_soft_bits.md	K-qam_soft_bits-6	
 docs/decisions-log.md:1048	kernel	docs/kernels/costas.md	K-costas-11	
-docs/decisions-log.md:1049	block	docs/blocks/qam_demod.md	B-qam_demod-33	
-docs/decisions-log.md:1050	block	docs/blocks/qam_demod.md	B-qam_demod-34	
+docs/decisions-log.md:1049	block	docs/blocks/qam_demod.md	B-qam_demod-30	
+docs/decisions-log.md:1050	block	docs/blocks/qam_demod.md	B-qam_demod-22	
 docs/decisions-log.md:1051	block	docs/blocks/qam_acquire.md	B-qam_acquire-4	
-docs/decisions-log.md:1052	block	docs/blocks/qam_demod.md	B-qam_demod-35	
+docs/decisions-log.md:1052	block	docs/blocks/qam_demod.md	B-qam_demod-31	
 docs/decisions-log.md:1053	done	crates/sdrk-pipeline/src/kinds.rs	"qam_demod"	
 docs/decisions-log.md:1054	done	tests/suite/tests/qam_any_order_m44_2.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:1055	done	examples/flows/qam256_transmitter.json	qam256	
 docs/decisions-log.md:1056	kernel	docs/kernels/equalize.md	0.015 over 8000 for 256-QAM	
-docs/decisions-log.md:1057	block	docs/blocks/qam_demod.md	B-qam_demod-36	
+docs/decisions-log.md:1057	block	docs/blocks/qam_demod.md	B-qam_demod-32	
 docs/decisions-log.md:1058	block	docs/blocks/bit_scramble.md	B-bit_scramble-1	
 docs/decisions-log.md:1058	block	docs/blocks/bit_descramble.md	B-bit_descramble-1	the descrambler of the symmetric pair
 docs/decisions-log.md:1059	block	docs/blocks/bit_scramble.md	B-bit_scramble-2	
@@ -1871,7 +1871,7 @@ docs/decisions-log.md:1063	done	benches/refs/gr-constellation.c	SDRK_GR_MAX_POIN
 docs/decisions-log.md:1064	kernel	docs/kernels/qam_soft_bits.md	written out in one method behind one `match`	D1525: the decision of 16-QAM and 64-QAM by Qam::decide_m44
 docs/decisions-log.md:1064	kernel	docs/kernels/equalize.md	K-equalize-15	D1525: the 16-QAM and 64-QAM loop of equalize with the forms of M44
 docs/decisions-log.md:1065	block	docs/blocks/equalize.md	B-equalize-5	
-docs/decisions-log.md:1065	block	docs/blocks/qam_demod.md	B-qam_demod-37	the config accessors and the derived defaults shared with equalize
+docs/decisions-log.md:1065	block	docs/blocks/qam_demod.md	B-qam_demod-33	the config accessors and the derived defaults shared with equalize
 docs/decisions-log.md:1065	block	docs/blocks/psk_demod.md	B-psk_demod-10	part 3: with qpsk (every variant but pi4) it lists qam_soft_bits among its kernels for the backend check
 docs/decisions-log.md:1065	block	docs/blocks/qam_frame_encode.md	B-qam_frame_encode-5	part 2: its configuration holds only `polynomial`; the constellation of the scrambler stage is that of `qam`
 docs/decisions-log.md:1065	block	docs/blocks/qam_frame_decode.md	B-qam_frame_decode-7	part 2: its configuration holds only `polynomial`; the constellation of the scrambler stage is that of `demod`; config() keeps a default unset
@@ -1882,13 +1882,13 @@ docs/decisions-log.md:1068	block	docs/blocks/bit_descramble.md	B-bit_descramble-
 docs/decisions-log.md:1069	block	docs/blocks/bit_descramble.md	B-bit_descramble-5	
 docs/decisions-log.md:1070	doc	tests/golden/README.md	blocks/bit_scramble_x23_x18_bpsk_f32	
 docs/decisions-log.md:1071	done	tools/xtask/src/bench.rs	spec("costas_qam1024_scalar", Family::ScalarVsGnuRadio)	
-docs/decisions-log.md:1072	block	docs/blocks/qam_demod.md	B-qam_demod-38	
-docs/decisions-log.md:1073	block	docs/blocks/qam_demod.md	B-qam_demod-39	
-docs/decisions-log.md:1074	block	docs/blocks/qam_demod.md	B-qam_demod-40	
+docs/decisions-log.md:1072	block	docs/blocks/qam_demod.md	B-qam_demod-34	
+docs/decisions-log.md:1073	block	docs/blocks/qam_demod.md	B-qam_demod-35	
+docs/decisions-log.md:1074	block	docs/blocks/qam_demod.md	B-qam_demod-36	
 docs/decisions-log.md:1075	done	crates/sdrk-blocks/tests/qam_acquire_control.rs	lock_watch_takes_the_restart_of_a_false_state	a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:1076	block	docs/blocks/qam_frame_decode.md	B-qam_frame_decode-9	
 docs/decisions-log.md:1077	block	docs/blocks/qam_frame_decode.md	Forms tried	D2415 form tried
-docs/decisions-log.md:1078	block	docs/blocks/qam_demod.md	B-qam_demod-41	
+docs/decisions-log.md:1078	block	docs/blocks/qam_demod.md	B-qam_demod-37	
 docs/decisions-log.md:1079	done	examples/flows/qam16_receiver.json	reference_db	
 docs/decisions-log.md:1080	block	docs/blocks/equalize.md	B-equalize-6	
 docs/decisions-log.md:1081	done	crates/sdrk-pipeline/tests/qam_loop.rs	qam16_receiver	
@@ -1909,9 +1909,9 @@ docs/decisions-log.md:1095	kernel	docs/kernels/equalize.md	Its higher cost per b
 docs/decisions-log.md:1096	kernel	docs/kernels/equalize.md	A compile-time assertion ties this dispatch to `EqConstellation::blind`	
 docs/decisions-log.md:1097	done	tests/golden/sdrk_golden/cases/snr_estimate.py	snr_estimate_qam1024_c32	a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:1098	done	.github/workflows/tree.yml	test_wasm32	
-docs/decisions-log.md:1099	block	docs/blocks/qam_demod.md	B-qam_demod-42	
+docs/decisions-log.md:1099	block	docs/blocks/qam_demod.md	B-qam_demod-38	
 docs/decisions-log.md:1100	done	tests/suite/tests/qam1024_mild_m44_3.rs	qam1024_through_mild_multipath_is_never_reported_locked_in_a_false_state	step 9 renames the file and updates this row
-docs/decisions-log.md:1101	block	docs/blocks/qam_demod.md	B-qam_demod-43	
+docs/decisions-log.md:1101	block	docs/blocks/qam_demod.md	B-qam_demod-39	
 docs/decisions-log.md:1102	kernel	docs/kernels/equalize.md	0.05 over 2000 for 16-QAM and 64-QAM	
 docs/decisions-log.md:1103	kernel	docs/kernels/equalize.md	no vector form of the multi-modulus error	
 docs/decisions-log.md:1104	kernel	docs/kernels/equalize.md	The CMA branch of the shared step keeps the radii `Qam::cma_r2`	

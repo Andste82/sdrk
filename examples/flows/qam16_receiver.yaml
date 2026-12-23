@@ -33,7 +33,7 @@ nodes:
   # the carrier offset, up to +-0.125 cycles per symbol = +-3.1 kHz at 25 kBd), the blind
   # equalizer (1000 CMA symbols, then decision-directed with mu_dd 0.005 and a narrow phase
   # tracker) and the decision-directed carrier loop of 16-QAM with the default carrier_bw
-  # 0.0025 (B-qam_demod-10, B-qam_demod-12): the acquisition hands the offset to the loops, so they need no wide
+  # 0.0025 (B-qam_demod-9, B-qam_demod-11): the acquisition hands the offset to the loops, so they need no wide
   # bandwidth for a carrier 1 kHz off. The values that differ from the defaults:
   # - equalizer_taps 15 (default 11): the multipath of the test channel reaches 2.7 symbols.
   # - sync_bw 0.002 (default 0.005 for 16-QAM): less timing jitter on 16-QAM.

@@ -281,7 +281,7 @@ pub struct EqualizeConfig {
     /// The constellation of the decisions.
     pub constellation: EqConstellation,
     /// Normalized step size of the CMA update (1e-5 to 1); the kernel uses it as `f32`. `None`
-    /// takes that of the constellation ([`EqualizeConfig::blind_start`], B-qam_demod-33,
+    /// takes that of the constellation ([`EqualizeConfig::blind_start`], B-qam_demod-30,
     /// B-equalize-5).
     pub mu_cma: Option<f64>,
     /// Normalized step size of the decision-directed update (1e-5 to 1); the kernel uses it
@@ -312,13 +312,13 @@ impl Default for EqualizeConfig {
 
 impl EqualizeConfig {
     /// The blind start of the equalizer for a constellation, `(mu_cma, cma_symbols)`: the defaults
-    /// of the two parameters (B-qam_demod-33; derived in the block, B-equalize-5). The denser grids
-    /// need a smaller blind step and more blind symbols (B-qam_demod-32: at `mu_cma` 0.05 the CMA
+    /// of the two parameters (B-qam_demod-30; derived in the block, B-equalize-5). The denser grids
+    /// need a smaller blind step and more blind symbols (B-qam_demod-29: at `mu_cma` 0.05 the CMA
     /// output stops improving near 18 dB SINR, below what 1024-QAM needs for its decisions). BPSK,
     /// QPSK and 8PSK: CMA, 0.05 over 1000 symbols (B-equalize-2); the square grids start with the
     /// multi-modulus algorithm of the kernel ([`EqConstellation::blind`]): 16-QAM and 64-QAM 0.05
     /// over 2000 symbols (K-equalize-31), 256-QAM 0.015 over 8000 symbols (the count of
-    /// B-qam_demod-33 and K-equalize-23), 1024-QAM 0.01 over 16000 (K-equalize-26, K-equalize-27).
+    /// B-qam_demod-30 and K-equalize-23), 1024-QAM 0.01 over 16000 (K-equalize-26, K-equalize-27).
     ///
     /// ```
     /// use sdrk_blocks::{EqConstellation, EqualizeConfig};
@@ -594,13 +594,13 @@ impl<S: Storage> EqualizeBlock<S> {
     }
 
     /// Sets the phase of the tracker in units of `2^-32` turn (the hand-over of `qam_demod`,
-    /// B-qam_demod-15). Forwards to `EqualizeState::set_phase`.
+    /// B-qam_demod-14). Forwards to `EqualizeState::set_phase`.
     pub fn set_phase(&mut self, phase: u32) {
         self.state.set_phase(phase);
     }
 
     /// Changes the bandwidth of the phase tracker (0 = off, else 1e-4 to 0.2), its phase and
-    /// frequency kept (B-qam_demod-12). Forwards to `EqualizeState::set_phase_bw`.
+    /// frequency kept (B-qam_demod-11). Forwards to `EqualizeState::set_phase_bw`.
     ///
     /// # Errors
     /// `Core(InvalidParameter)` for a bandwidth out of range; nothing changes then.

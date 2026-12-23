@@ -3,7 +3,7 @@
 //! true, seed 842, `search` and `verify`; 20 cut plans of seed 851), the control interface of
 //! `equalize`, `costas` and `symbol_sync` (each method on the state it forwards to, no change of
 //! the output without calls, seed 853) and the states of `LockWatch` (the transitions,
-//! B-qam_demod-21).
+//! B-qam_demod-20).
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,
@@ -533,7 +533,7 @@ fn symbol_sync_restart_forwards_to_the_state() {
     assert_eq!(block.min_input(), 9);
 }
 
-// ---- LockWatch: the transitions (B-qam_demod-21) --------------------------------------------
+// ---- LockWatch: the transitions (B-qam_demod-20) --------------------------------------------
 
 struct Policy;
 
@@ -724,7 +724,7 @@ fn lock_watch_takes_the_signal_back_after_a_gap_and_names_the_actions() {
     );
     assert_eq!(w.advance(4096, chk(true)), Some(LockTransition::Settle));
     // five windows without a clear peak are not a gap; a clear one in between starts the count
-    // again (the hysteresis for weak signals, B-qam_demod-11)
+    // again (the hysteresis for weak signals, B-qam_demod-10)
     let mut w = tracking::<Policy>();
     for clear in [
         false, false, false, false, false, true, false, false, false, false, false,
@@ -782,7 +782,7 @@ fn chk_c(converged: bool) -> impl FnOnce() -> LockCheck {
 
 #[test]
 fn lock_watch_takes_the_restart_of_a_false_state() {
-    // B-qam_demod-38: `STALL_CHECKS` checks in a row without lock at which the equalizer had not
+    // B-qam_demod-34: `STALL_CHECKS` checks in a row without lock at which the equalizer had not
     // converged, then a clear verify window within the tolerance: `Stall`, the equalizer starts
     // again with the estimate of the window. The first check after an estimate counts.
     let mut w = LockWatch::<Policy>::new();

@@ -132,7 +132,7 @@ def c32_case(rng, bits, inverse, exact):
             # This text keeps the bits <= 2 files unchanged (K-scramble-2).
             "quadrant map j^q of x (r = 0) or of the f64 product with exp(j 2 pi r / 2^b) (r != 0)"
             if bits <= 2
-            else "the f64 product with exp(j 2 pi k / 2^b) (M49.1)"
+            else "the f64 product with exp(j 2 pi k / 2^b)"
         ),
     )
 
@@ -219,5 +219,5 @@ def byte_cq15(rng):
         },
         tolerance={"class": "tolerance", "snr_db_min": SNR_CQ15, "skip": 0},
         notes="CQ15, bits 8: f64 reference of the quantized input (noise sigma 0.3, the Q15 "
-        "corners first; the product with exp(j 2 pi k / 2^b), M49.1), clipped to the Q15 range",
+        "corners first; the product with exp(j 2 pi k / 2^b)), clipped to the Q15 range",
     )

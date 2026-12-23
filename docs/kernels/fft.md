@@ -35,6 +35,7 @@
 | K-fft-20 | **Fixed scaling of the `CQ15` FFT at `neon` makes no pass over the input**: the first stage always halves both levels of its adds and tracks its output; an output beyond the range takes the over-range plan from the second stage on (`x0` and the twiddles scaled by `2^-3`, the halving given back later), so the scale stays `1 / N`. |
 | K-fft-21 | **The scalar `C32` FFT: the stages and the bit reversal `#[inline(never)]`, the transform `#[inline]` at its caller**, so every program has the same structure whatever other code instantiates it (R110); the small cost of the out-of-line stages is accepted. |
 | K-fft-22 | **The SIMD `C32` FFT has no separate bit-reversal pass**: one pass over `L x L` tiles (`L` the lanes) does the bit reversal, the first `log2 L` stages and the conversion to blocks in split form, radix-4 passes with three complex products follow (radix 8 where a butterfly fits the registers: NEON, wasm32), and the last pass stores interleaved samples; for `N = L^2` a codelet holds the whole transform in registers. Each pass touches the data once. |
+| K-fft-23 | **`fft`, `rfft` and `irfft` get no further accuracy work** (`f32`, `C32`) below the optimum, an exception to R025 decided by the maintainer ([method.md](../method.md#accuracy)). |
 
 ## Forms tried
 

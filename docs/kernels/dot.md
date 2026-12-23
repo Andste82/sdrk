@@ -14,6 +14,7 @@
 - **K-dot-3 `dot` `CQ15` keeps the blocks of two samples.** One `i64` sum per component and sample of a block; its runs of lanes and one plain loop lost (Forms tried).
 - **K-dot-4 The SIMD `C32` and `f32` sums.** Eight vector accumulators on every level, fused where the level has FMA: within the tolerance of the contract and closer to the optimum than the single chain.
 - **K-dot-5 The SIMD `CQ15` and `Q15` sums, bit-exact.** Each sample is split into its signed high and unsigned low byte, so that the multiply-add of adjacent pairs (`pmaddwd`, `i32x4.dot_i16x8_s`) gives exact 32-bit sums, flushed to `i64` every 64 vectors, on every x86 level and SIMD128 (at AVX-512 `dot` only; `dot_real` runs the AVX2 path there). NEON multiplies with `smull` and adds pairwise into 64-bit sums with `sadalp`, which fills both vector pipes in equal numbers on both cores.
+- **K-dot-6 `dot` and `dot_real` get no further accuracy work** (`f32`, `C32`) below the optimum, an exception to R025 decided by the maintainer ([method.md](../method.md#accuracy)).
 
 ## Forms tried
 

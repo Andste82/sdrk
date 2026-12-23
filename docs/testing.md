@@ -21,23 +21,23 @@ What a kernel needs is R100; the block-size invariance is described in [architec
 
 The digital-mode tests build their channel from the impairments of `sdrk_testkit::impair` (feature `std`): `Awgn` (also from Eb/N0), `FrequencyOffset`, `ClockDrift`, `Multipath` (with the presets `mild` and `severe`) and `ChannelChain`. Each implements `Impairment`, keeps its state, so chunked processing equals processing at once, and works on `Complex64`; the rustdoc gives the models. `r#gen::PskTest` makes the BPSK/QPSK test signal from the absolute sample index, `sdrk_proto::prbs` the test bits, and `ber::BerMeter` (`no_std`) measures the bit error rate of a PRBS from hard bits: self-synchronizing, with slips counted and a 95 % interval.
 
-The channel tests are in `tests/suite/tests/channel_ber_m38.rs` and `channel_multipath_m43.rs`; the BER tests of the demodulators in `tests/suite/tests` (`e2e_symbol_sync_m38.rs`, `e2e_fsk_m39.rs`, `psk_ber_*.rs`, `qam_ber_m44.rs`), the loops of whole flows in `crates/sdrk-pipeline/tests` (`qpsk_loop.rs`, `qam_loop.rs`, `gfsk_flows.rs`, `aprs_flows.rs`, `ook_flows.rs`, `adsb_flows.rs`, `morse_flows.rs`). The BER and loop tests are among the slowest of the workspace in the unoptimized test profile; `--nocapture` prints their measured values.
+The channel tests are in `tests/suite/tests/channel_ber.rs` and `channel_multipath.rs`; the BER tests of the demodulators in `tests/suite/tests` (`e2e_symbol_sync.rs`, `e2e_fsk.rs`, `psk_ber_*.rs`, `qam_ber.rs`), the loops of whole flows in `crates/sdrk-pipeline/tests` (`qpsk_loop.rs`, `qam_loop.rs`, `gfsk_flows.rs`, `aprs_flows.rs`, `ook_flows.rs`, `adsb_flows.rs`, `morse_flows.rs`). The BER and loop tests are among the slowest of the workspace in the unoptimized test profile; `--nocapture` prints their measured values.
 
 ## Carrier recovery tests
 
-`tests/suite/tests/costas_lock_m40.rs` holds the lock tests of the carrier loop (lock, no lock on noise, unlock when the signal goes), `psk_ber_m40.rs` and `psk_ber_m40_1.rs` the BER tests of every PSK variant through `psk_mod` and `psk_demod`, each against its theory.
+`tests/suite/tests/costas_lock.rs` holds the lock tests of the carrier loop (lock, no lock on noise, unlock when the signal goes), `psk_ber.rs` and `psk_variants_ber.rs` the BER tests of every PSK variant through `psk_mod` and `psk_demod`, each against its theory.
 
 ## RDS reference signal
 
-The reference signal comes from the independent NumPy modulator `tests/golden/sdrk_golden/cases/rds.py`; the committed case `rds/reference_short` holds one carousel period. The end-to-end tests need longer signals, which are not committed: `sdrk_testkit::rds::RdsReference` (`no_std`, caller storage) re-synthesizes the signal operation for operation, checked against the case by `tests/suite/tests/golden_m41.rs`. `generate.py --emit rds_reference` writes a long Python signal that the ignored tests read from `SDRK_RDS_REFERENCE`. The block tests are in `sdrk-blocks/tests/rds_blocks.rs`, the flow tests of `fm_rds_receiver` in `sdrk-pipeline/tests/fm_rds.rs` (the suite cannot depend on the pipeline).
+The reference signal comes from the independent NumPy modulator `tests/golden/sdrk_golden/cases/rds.py`; the committed case `rds/reference_short` holds one carousel period. The end-to-end tests need longer signals, which are not committed: `sdrk_testkit::rds::RdsReference` (`no_std`, caller storage) re-synthesizes the signal operation for operation, checked against the case by `tests/suite/tests/golden_rds_reference.rs`. `generate.py --emit rds_reference` writes a long Python signal that the ignored tests read from `SDRK_RDS_REFERENCE`. The block tests are in `sdrk-blocks/tests/rds_blocks.rs`, the flow tests of `fm_rds_receiver` in `sdrk-pipeline/tests/fm_rds.rs` (the suite cannot depend on the pipeline).
 
 ## Equalizer tests
 
-`tests/suite/tests/golden_m43.rs` runs the golden cases of `equalize` and `dot_complex` on every implementation, whole and in chunk plans; `psk_ber_m43.rs` holds the BER tests of `psk_demod` with the equalizer through `Multipath`, `qam_ber_m44.rs` those of `qam_demod`.
+`tests/suite/tests/golden_dot_complex_equalize.rs` runs the golden cases of `equalize` and `dot_complex` on every implementation, whole and in chunk plans; `psk_ber_multipath.rs` holds the BER tests of `psk_demod` with the equalizer through `Multipath`, `qam_ber.rs` those of `qam_demod`.
 
 ## Channelizer tests
 
-The kernel `channelize` is tested in `sdrk-kernels-scalar/tests/kernels_m45.rs`, `sdrk-kernels-simd/tests/channelize.rs` and `tests/suite/tests/golden_m45.rs`; the lane streams in `sdrk-blocks/tests/lanes.rs` and `sdrk-pipeline/src/lanes_test.rs`; the kinds `channelize` and `channel_select` in `sdrk-blocks/tests/channelize_blocks.rs` and `sdrk-pipeline/tests/channelize_kinds.rs`. The flow `pmr446_monitor` runs on the NFM channel scenes of `sdrk_testkit::nfm::ChannelScene` (`sdrk-pipeline/tests/pmr446.rs`): a scene renders transmitters with tone, noise or silence audio from seeded streams, so it gives the same samples in any chunking.
+The kernel `channelize` is tested in `sdrk-kernels-scalar/tests/kernels_channelize.rs`, `sdrk-kernels-simd/tests/channelize.rs` and `tests/suite/tests/golden_channelize.rs`; the lane streams in `sdrk-blocks/tests/lanes.rs` and `sdrk-pipeline/src/lanes_test.rs`; the kinds `channelize` and `channel_select` in `sdrk-blocks/tests/channelize_blocks.rs` and `sdrk-pipeline/tests/channelize_kinds.rs`. The flow `pmr446_monitor` runs on the NFM channel scenes of `sdrk_testkit::nfm::ChannelScene` (`sdrk-pipeline/tests/pmr446.rs`): a scene renders transmitters with tone, noise or silence audio from seeded streams, so it gives the same samples in any chunking.
 
 ## ISM band transmissions
 
@@ -47,7 +47,7 @@ The sensors have no Python golden cases. Their reference is `rtl_433`, run as an
 
 ## RDS transmit
 
-The kernel goldens of `rds_shape` and `stereo_encode_rds` run in `tests/suite/tests/golden_m42.rs`, the blocks in `sdrk-blocks/tests/rds_tx_blocks.rs` (with the cross-check against the Python modulator, `rds_encode/cross_check_585`), and the loop of `fm_stereo_rds_transmitter` into the receiver chain of `fm_rds_receiver` in `sdrk-pipeline/tests/rds_tx.rs`.
+The kernel goldens of `rds_shape` and `stereo_encode_rds` run in `tests/suite/tests/golden_rds_tx.rs`, the blocks in `sdrk-blocks/tests/rds_tx_blocks.rs` (with the cross-check against the Python modulator, `rds_encode/cross_check_585`), and the loop of `fm_stereo_rds_transmitter` into the receiver chain of `fm_rds_receiver` in `sdrk-pipeline/tests/rds_tx.rs`.
 
 ## System tests
 
@@ -56,14 +56,14 @@ The workspace member `sdrk-system-tests` (`tests/system`) runs the example flows
 | Test | What it shows |
 | --- | --- |
 | `fm_over_loopback_f32`, `fm_over_loopback_q15` | `fm_transmitter.json` through a channel with delay, attenuation, offset and noise into `fm_receiver.json`: the SINAD of the audio |
-| `loop_fm_flat_*`, `loop_fm_peak_*`, `loop_nfm_*` (`tests/loop_fm_m25.rs`) | the transmitter flows into the receiver flows without a channel: a flat audio response, the peak deviation with and without the `shape` node, the NFM SINAD |
+| `loop_fm_flat_*`, `loop_fm_peak_*`, `loop_nfm_*` (`tests/loop_fm.rs`) | the transmitter flows into the receiver flows without a channel: a flat audio response, the peak deviation with and without the `shape` node, the NFM SINAD |
 | `burst_timing_loopback` | the delay-compensated anchor puts a burst within one output sample period of `tx_time + delay` |
 | `two_stations_no_crosstalk` | two stations in one flow with two branches: no crosstalk |
 | `long_run_no_drift` | from start index `2^50`, the output counts and the anchor times follow the exact formulas; the ten-minute variant is `#[ignore]` and runs nightly |
 | `event_propagation_exact` | random events appear at exactly the index of the [mapping rule](architecture.md#index-domains-in-the-pipeline) |
 | `sigmf_roundtrip_pipeline` | a recording through `SigmfWriter` and `SigmfReader` gives the same audio and events as pushing the blocks directly |
 
-The loops of the AM and SSB blocks are in `tests/suite/tests/e2e_loop_m35.rs`, the stereo receiver chain in `sdrk_suite::e2e_stereo` (`tests/suite/tests/e2e_stereo_m24.rs`); they need `std` and are not suite cases.
+The loops of the AM and SSB blocks are in `tests/suite/tests/e2e_am_ssb_loop.rs`, the stereo receiver chain in `sdrk_suite::e2e_stereo` (`tests/suite/tests/e2e_stereo.rs`); they need `std` and are not suite cases.
 
 ## The SIMD backend in the suite and in CI
 

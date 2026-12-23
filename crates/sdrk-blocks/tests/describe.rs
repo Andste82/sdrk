@@ -1700,7 +1700,7 @@ fn the_psk_kinds_describe_their_ports_and_parameters() {
 /// `adsb_decode` turns `c32` into packets; all their parameters are build parameters; the
 /// details name the line code, the chain and the frame rules.
 #[test]
-fn the_m39_1_kinds_describe_their_ports_and_parameters() {
+fn the_packet_kinds_describe_their_ports_and_parameters() {
     let names = |d: &BlockDescription| -> Vec<(&str, Mutability)> {
         d.params.iter().map(|p| (p.name, p.mutability)).collect()
     };

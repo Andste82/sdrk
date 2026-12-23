@@ -300,14 +300,14 @@ impl<const B: usize> Grid<B> {
     /// The level value of one axis, the same bits in every form, chosen per order and level by
     /// cycles plus mispredictions: for 256-QAM and 1024-QAM [`Grid::by_index`] on every target (its
     /// tree of 15 or 31 selects per axis and the level table, whose bound check stays a jump,
-    /// simulated slower, K-qam_soft_bits-7); for 16-QAM and 64-QAM [`Qam::decide_m44`]
+    /// simulated slower, K-qam_soft_bits-7); for 16-QAM and 64-QAM [`Qam::decide_qam16_64`]
     /// (K-equalize-15); for 4-QAM [`Grid::by_select`] (one form on every target, K-equalize-16).
     #[inline]
     pub(crate) fn value(v: f32) -> f32 {
         if B == 2 {
-            Qam::Qam16.decide_m44(v)
+            Qam::Qam16.decide_qam16_64(v)
         } else if B == 3 {
-            Qam::Qam64.decide_m44(v)
+            Qam::Qam64.decide_qam16_64(v)
         } else if B >= 4 {
             Self::by_index(v)
         } else {
@@ -544,15 +544,17 @@ impl Qam {
     /// ```
     #[inline]
     pub fn decide(self, y: C32) -> C32 {
-        // 16-QAM and 64-QAM in their own form (see [`Qam::decide_m44`]).
+        // 16-QAM and 64-QAM in their own form (see [`Qam::decide_qam16_64`]).
         match self {
-            Self::Qam16 | Self::Qam64 => C32::new(self.decide_m44(y.re), self.decide_m44(y.im)),
+            Self::Qam16 | Self::Qam64 => {
+                C32::new(self.decide_qam16_64(y.re), self.decide_qam16_64(y.im))
+            }
             q => with_grid!(q, G => C32::new(G::value(y.re), G::value(y.im))),
         }
     }
 
     /// The level value of one axis of 16-QAM or 64-QAM ([`Grid::value`] for `B` = 2 and 3, the same
-    /// bits), written as [`Qam::select_m44`] (one form on every target, K-equalize-16,
+    /// bits), written as [`Qam::select_qam16_64`] (one form on every target, K-equalize-16,
     /// K-equalize-15). A method of [`Qam`] with both trees behind one `match`, not the generic
     /// [`Grid`]: through the generic functions the same selects made LLVM compile the loops of
     /// `equalize` and `costas` around them differently (up to 46 % slower), and as two separate
@@ -564,14 +566,14 @@ impl Qam {
     /// the result is not specified (the select tree gives 64-QAM levels); the arms stay as they are
     /// because a change of this function moved the code of the loops around it (K-equalize-15).
     #[inline]
-    pub(crate) fn decide_m44(self, v: f32) -> f32 {
-        self.select_m44(v)
+    pub(crate) fn decide_qam16_64(self, v: f32) -> f32 {
+        self.select_qam16_64(v)
     }
 
     /// [`Grid::by_select`] of 16-QAM (64-QAM for every other order) written out (the
     /// same selects, K-equalize-16).
     #[inline]
-    pub(crate) fn select_m44(self, v: f32) -> f32 {
+    pub(crate) fn select_qam16_64(self, v: f32) -> f32 {
         // The trees of 16-QAM and 64-QAM written out here: as separate functions they made LLVM
         // pair the two axes of the 64-QAM loop of `costas` into vectors on AArch64
         // (+7.6 % on `cortex-a72`, K-equalize-15).

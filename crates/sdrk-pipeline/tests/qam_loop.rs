@@ -27,7 +27,7 @@
 //! test does not assert it, because a decision exactly on a boundary takes the upper level,
 //! which breaks the symmetry in rare cases).
 //!
-//! The baseline (`sdrk_suite::baseline`, table `qam_loop` of `tests/baseline/m44_1`, recorded again
+//! The baseline (`sdrk_suite::baseline`, table `qam_loop` of `tests/baseline/qam_blocks`, recorded again
 //! from the flows with the scrambler (B-bit_scramble-4), and the soft bits from the receiver flow
 //! with the `agc` at `reference_db` -3): the `cs16` bytes of the transmitter and the soft bits of
 //! the `qam_demod` node of the receiver flow (the flow up to `demod`, its output read as a stream)
@@ -454,7 +454,7 @@ fn soft_digest(bytes: &[u8]) -> Digest {
 #[test]
 fn the_qam16_flows_keep_their_baseline() {
     let table = Baseline::load(
-        "m44_1",
+        "qam_blocks",
         "qam_loop",
         baseline::level(sdrk_kernels_simd::level_name()),
     )

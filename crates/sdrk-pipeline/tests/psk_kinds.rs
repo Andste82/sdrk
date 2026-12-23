@@ -38,7 +38,7 @@ use sdrk_blocks::SymbolMapConstellation;
 const SEED: u64 = 559;
 
 /// Seed of the chunk plans and the random data of the pipeline tests.
-const M40_1_SEED: u64 = 564;
+const PIPELINE_SEED: u64 = 564;
 
 /// A one-node flow of `kind` on an input of type `ty` at `rate` Hz.
 fn single(kind: &str, ty: &str, rate: u64, params: Value) -> Value {
@@ -771,7 +771,7 @@ fn psk_variant_kinds_equal_the_blocks_in_pieces() {
             ..PskModConfig::default()
         };
         let bps = m.bits_per_symbol();
-        let mut rng = Pcg32::new(M40_1_SEED, 10 + i as u64);
+        let mut rng = Pcg32::new(PIPELINE_SEED, 10 + i as u64);
         let bits: Vec<f32> = (0..6000 * bps)
             .map(|_| if rng.next_u32() & 1 == 1 { 1.0 } else { -1.0 })
             .collect();
@@ -791,7 +791,7 @@ fn psk_variant_kinds_equal_the_blocks_in_pieces() {
             &mut tx,
             &bits,
             |x| InputData::F32(x),
-            M40_1_SEED,
+            PIPELINE_SEED,
             20 + i as u64,
         );
         assert_eq!(sig, want, "psk_mod {order} {name}");
@@ -828,7 +828,7 @@ fn psk_variant_kinds_equal_the_blocks_in_pieces() {
             &mut rx,
             &noisy,
             |x| InputData::C32(x),
-            M40_1_SEED,
+            PIPELINE_SEED,
             30 + i as u64,
         );
         assert_eq!(soft.len(), want.len(), "{order} {name}");

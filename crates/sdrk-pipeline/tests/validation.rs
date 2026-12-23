@@ -199,7 +199,7 @@ fn a_structure_error_stops_the_graph_stage() {
 }
 
 #[test]
-fn the_kind_names_before_m24_1_and_m44_1_are_unknown() {
+fn the_renamed_kind_names_are_unknown() {
     // renamed four kinds and `slice` without aliases: the old names are like any
     // unregistered name.
     for old in [

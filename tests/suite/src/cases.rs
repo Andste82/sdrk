@@ -81,7 +81,7 @@
 //! | `block_resample_ppm_count` | quick | about 24 KiB |
 //! | `squelch_c32` | quick | about 48 KiB |
 //! | `squelch_cq15` | quick | about 24 KiB |
-//! | `extremes_m19` | full | about 7 KiB |
+//! | `extremes_squelch` | full | about 7 KiB |
 //! | `block_squelch_gate` | quick | about 48 KiB |
 //! | `e2e_nfm_rx_f32` | quick | about 49 KiB (0.4 s of signal) |
 //! | `e2e_nfm_rx_q15` | quick | about 27 KiB (0.4 s of signal) |
@@ -92,7 +92,7 @@
 //! | `dc_block_real_q15` | quick | about 10 KiB |
 //! | `agc_c32` | quick | about 80 KiB |
 //! | `agc_cq15` | quick | about 40 KiB |
-//! | `extremes_m20` | full | about 5 KiB |
+//! | `extremes_am_receive` | full | about 5 KiB |
 //! | `block_agc_level` | quick | about 80 KiB |
 //! | `e2e_am_rx_f32` | quick | about 60 KiB (0.2 s of signal) |
 //! | `e2e_am_rx_q15` | quick | about 32 KiB (0.2 s of signal) |
@@ -106,7 +106,7 @@
 //! | `biquad_cq15` | quick | about 29 KiB |
 //! | `biquad_real_f32` | quick | about 29 KiB |
 //! | `biquad_real_q15` | quick | about 16 KiB |
-//! | `extremes_m22` | full | about 6 KiB |
+//! | `extremes_biquad` | full | about 6 KiB |
 //! | `block_biquad_response` | quick | about 25 KiB |
 //! | `e2e_nfm_ctcss_f32` | full | about 50 KiB (0.4 s of signal, run twice) |
 //! | `e2e_nfm_ctcss_q15` | full | about 30 KiB (0.4 s of signal, run twice) |
@@ -116,7 +116,7 @@
 //! | `halfband_real_q15` | quick | about 8 KiB |
 //! | `real_to_complex_c32` | quick | about 38 KiB |
 //! | `real_to_complex_cq15` | quick | about 19 KiB |
-//! | `extremes_m23` | full | about 6 KiB |
+//! | `extremes_halfband` | full | about 6 KiB |
 //! | `block_halfband_decimate_alias` | quick | about 49 KiB |
 //! | `block_real_to_iq_tone` | quick | about 33 KiB |
 //! | `e2e_real_fm_rx_f32` | quick | about 58 KiB |
@@ -127,7 +127,7 @@
 //! | `stereo_pll_q15` | quick | about 34 KiB |
 //! | `stereo_matrix_c32` | quick | about 36 KiB |
 //! | `stereo_matrix_cq15` | quick | about 18 KiB |
-//! | `extremes_m24` | full | about 7 KiB |
+//! | `extremes_stereo` | full | about 7 KiB |
 //! | `block_fm_stereo_demod_separation` | quick | about 22 KiB |
 //! | `block_fm_stereo_demod_mono` | quick | about 12 KiB |
 //! | `e2e_fm_stereo_f32` | quick | about 31 KiB (0.5 s of signal) |
@@ -137,7 +137,7 @@
 //! | `e2e_fm_stereo_switch_f32` | full | about 31 KiB (pilot from 0.3 s to 0.7 s of 1.0 s) |
 //! | `preemph_limit_f32` | quick | about 24 KiB |
 //! | `preemph_limit_q15` | quick | about 12 KiB |
-//! | `extremes_m25` | full | about 6 KiB |
+//! | `extremes_preemph_limit` | full | about 6 KiB |
 //! | `block_preemph_limit_peak` | quick | about 18 KiB |
 //! | `chain_fm_receiver` | quick | about 30 KiB |
 //! | `add_c32` | quick | about 16 KiB |
@@ -149,40 +149,40 @@
 //! | `oscillate_cq15` | quick | about 16 KiB |
 //! | `interleave_c32` | quick | about 16 KiB |
 //! | `interleave_cq15` | quick | about 16 KiB |
-//! | `extremes_m30` | full | about 16 KiB |
+//! | `extremes_two_port` | full | about 16 KiB |
 //! | `block_nco_phase_lock` | full | about 6 KiB |
 //! | `block_make_complex_roundtrip` | quick | about 10 KiB |
 //! | `noise_blank_c32` | quick | about 48 KiB |
 //! | `noise_blank_cq15` | quick | about 24 KiB |
 //! | `auto_notch_f32` | quick | about 32 KiB |
-//! | `extremes_m33` | full | about 7 KiB |
+//! | `extremes_noise_reduction` | full | about 7 KiB |
 //! | `am_mod_c32` | quick | about 14 KiB |
 //! | `am_mod_cq15` | quick | about 7 KiB |
-//! | `extremes_m35` | full | about 3 KiB |
+//! | `extremes_am_mod` | full | about 3 KiB |
 //! | `preemph_limit_stereo_c32` | quick | about 64 KiB |
 //! | `stereo_encode_c32` | quick | about 40 KiB |
-//! | `extremes_m36` | full | about 16 KiB |
+//! | `extremes_stereo_tx` | full | about 16 KiB |
 //! | `symbol_sync_c32` | quick | about 35 KiB |
 //! | `symbol_sync_f32` | quick | about 19 KiB |
-//! | `extremes_m38` | full | about 29 KiB |
+//! | `extremes_symbol_sync` | full | about 29 KiB |
 //! | `costas_c32` | quick | about 48 KiB |
-//! | `extremes_m40` | full | about 15 KiB |
+//! | `extremes_costas` | full | about 15 KiB |
 //! | `dot_complex_c32` | quick | 16 KiB |
 //! | `equalize_c32` | quick | 48 KiB |
-//! | `extremes_m43` | full | about 19 KiB |
+//! | `extremes_dot_complex_equalize` | full | about 19 KiB |
 //! | `channelize_c32` | quick | about 58 KiB |
-//! | `extremes_m45` | full | about 66 KiB |
+//! | `extremes_channelize` | full | about 66 KiB |
 //! | `rds_shape_f32` | quick | about 21 KiB |
 //! | `stereo_encode_rds_c32` | quick | about 48 KiB |
-//! | `extremes_m42` | full | about 11 KiB |
+//! | `extremes_rds_tx` | full | about 11 KiB |
 //! | `gauss_noise_c32` | quick | 32 KiB |
 //! | `gauss_noise_q15` | quick | 16 KiB |
-//! | `extremes_m48` | full | 12 KiB |
+//! | `extremes_gauss_noise` | full | 12 KiB |
 //! | `scramble_c32` | quick | about 33 KiB |
 //! | `scramble_cq15` | quick | about 17 KiB |
-//! | `extremes_m49` | full | about 9 KiB |
+//! | `extremes_scramble` | full | about 9 KiB |
 //! | `xcorr_fft_c32` | quick | about 58 KiB |
-//! | `extremes_m50` | full | about 49 KiB |
+//! | `extremes_xcorr_fft` | full | about 49 KiB |
 //! | `backend_vs_scalar_stereo_matrix` | quick | up to 62 KiB |
 //! | `backend_vs_scalar_convert` | quick | up to 60 KiB |
 //! | `backend_vs_scalar_convert_out` | quick | up to 60 KiB |
@@ -226,36 +226,36 @@ use sdrk_testkit::rng::Pcg32;
 
 use crate::suite::{TestCase, Tier};
 
-mod m05;
-mod m06;
-mod m07;
-mod m08;
-mod m09;
-mod m13;
-mod m19;
-mod m20;
-mod m21;
-mod m22;
-mod m23;
-mod m23_backend;
-mod m24;
-mod m24_backend;
-mod m25;
-mod m27;
-mod m30;
-mod m33;
-mod m35;
-mod m36;
-mod m38;
-mod m40;
-mod m42;
-mod m43;
-mod m45;
-mod m48;
-mod m49;
-mod m50;
+mod am_mod;
+mod am_receive;
+mod backend;
+mod biquad;
+mod chain;
+mod channelize;
+mod convert_rotate_fir;
+mod costas;
+mod dot_blocks;
+mod dot_complex_equalize;
+mod fft;
+mod gauss_noise;
+mod halfband;
+mod halfband_backend;
+mod noise_reduction;
+mod preemph_limit;
+mod rds_tx;
+mod receive;
+mod scramble;
+mod squelch;
+mod ssb;
+mod stereo;
+mod stereo_backend;
+mod stereo_tx;
+mod symbol_sync;
+mod transmit;
+mod two_port;
+mod xcorr_fft;
 
-pub use m27::{
+pub use chain::{
     CHAIN_FM_RECEIVER_AUDIO, CHAIN_FM_RECEIVER_DIGEST, CHAIN_FM_RECEIVER_SAMPLES, DIGEST_START,
     chain_fm_receiver_digest, digest_q15,
 };
@@ -289,977 +289,977 @@ pub(crate) static CASES: [TestCase; 200] = [
     TestCase {
         name: "convert_all_formats_vs_encoder",
         tier: Tier::Quick,
-        run: m05::convert_all_formats_vs_encoder,
+        run: convert_rotate_fir::convert_all_formats_vs_encoder,
     },
     TestCase {
         name: "rotate_c32_vs_reference",
         tier: Tier::Quick,
-        run: m05::rotate_c32_vs_reference,
+        run: convert_rotate_fir::rotate_c32_vs_reference,
     },
     TestCase {
         name: "rotate_cq15_vs_reference",
         tier: Tier::Quick,
-        run: m05::rotate_cq15_vs_reference,
+        run: convert_rotate_fir::rotate_cq15_vs_reference,
     },
     TestCase {
         name: "rotate_block_invariance",
         tier: Tier::Quick,
-        run: m05::rotate_block_invariance,
+        run: convert_rotate_fir::rotate_block_invariance,
     },
     TestCase {
         name: "fir_c32_vs_reference",
         tier: Tier::Quick,
-        run: m05::fir_c32_vs_reference,
+        run: convert_rotate_fir::fir_c32_vs_reference,
     },
     TestCase {
         name: "fir_cq15_vs_reference",
         tier: Tier::Quick,
-        run: m05::fir_cq15_vs_reference,
+        run: convert_rotate_fir::fir_cq15_vs_reference,
     },
     TestCase {
         name: "fir_block_invariance",
         tier: Tier::Quick,
-        run: m05::fir_block_invariance,
+        run: convert_rotate_fir::fir_block_invariance,
     },
     TestCase {
         name: "fir_impulse_response",
         tier: Tier::Quick,
-        run: m05::fir_impulse_response,
+        run: convert_rotate_fir::fir_impulse_response,
     },
     TestCase {
         name: "extremes_convert_rotate_fir",
         tier: Tier::Full,
-        run: m05::extremes_convert_rotate_fir,
+        run: convert_rotate_fir::extremes_convert_rotate_fir,
     },
     TestCase {
         name: "fir_decimate_c32_vs_reference",
         tier: Tier::Quick,
-        run: m06::fir_decimate_c32_vs_reference,
+        run: receive::fir_decimate_c32_vs_reference,
     },
     TestCase {
         name: "fir_decimate_cq15_vs_reference",
         tier: Tier::Quick,
-        run: m06::fir_decimate_cq15_vs_reference,
+        run: receive::fir_decimate_cq15_vs_reference,
     },
     TestCase {
         name: "fir_decimate_block_invariance",
         tier: Tier::Quick,
-        run: m06::fir_decimate_block_invariance,
+        run: receive::fir_decimate_block_invariance,
     },
     TestCase {
         name: "resample_c32_vs_reference",
         tier: Tier::Quick,
-        run: m06::resample_c32_vs_reference,
+        run: receive::resample_c32_vs_reference,
     },
     TestCase {
         name: "resample_cq15_vs_reference",
         tier: Tier::Quick,
-        run: m06::resample_cq15_vs_reference,
+        run: receive::resample_cq15_vs_reference,
     },
     TestCase {
         name: "resample_real_vs_reference",
         tier: Tier::Quick,
-        run: m06::resample_real_vs_reference,
+        run: receive::resample_real_vs_reference,
     },
     TestCase {
         name: "resample_block_invariance",
         tier: Tier::Quick,
-        run: m06::resample_block_invariance,
+        run: receive::resample_block_invariance,
     },
     TestCase {
         name: "quad_demod_c32_vs_reference",
         tier: Tier::Quick,
-        run: m06::quad_demod_c32_vs_reference,
+        run: receive::quad_demod_c32_vs_reference,
     },
     TestCase {
         name: "quad_demod_cq15_vs_reference",
         tier: Tier::Quick,
-        run: m06::quad_demod_cq15_vs_reference,
+        run: receive::quad_demod_cq15_vs_reference,
     },
     TestCase {
         name: "quad_demod_block_invariance",
         tier: Tier::Quick,
-        run: m06::quad_demod_block_invariance,
+        run: receive::quad_demod_block_invariance,
     },
     TestCase {
         name: "deemphasis_f32_vs_reference",
         tier: Tier::Quick,
-        run: m06::deemphasis_f32_vs_reference,
+        run: receive::deemphasis_f32_vs_reference,
     },
     TestCase {
         name: "deemphasis_q15_vs_reference",
         tier: Tier::Quick,
-        run: m06::deemphasis_q15_vs_reference,
+        run: receive::deemphasis_q15_vs_reference,
     },
     TestCase {
         name: "deemphasis_block_invariance",
         tier: Tier::Quick,
-        run: m06::deemphasis_block_invariance,
+        run: receive::deemphasis_block_invariance,
     },
     TestCase {
         name: "dc_block_c32_vs_reference",
         tier: Tier::Quick,
-        run: m06::dc_block_c32_vs_reference,
+        run: receive::dc_block_c32_vs_reference,
     },
     TestCase {
         name: "dc_block_cq15_vs_reference",
         tier: Tier::Quick,
-        run: m06::dc_block_cq15_vs_reference,
+        run: receive::dc_block_cq15_vs_reference,
     },
     TestCase {
         name: "dc_block_block_invariance",
         tier: Tier::Quick,
-        run: m06::dc_block_block_invariance,
+        run: receive::dc_block_block_invariance,
     },
     TestCase {
         name: "window_vs_reference",
         tier: Tier::Quick,
-        run: m06::window_vs_reference,
+        run: receive::window_vs_reference,
     },
     TestCase {
         name: "window_generators",
         tier: Tier::Quick,
-        run: m06::window_generators,
+        run: receive::window_generators,
     },
     TestCase {
         name: "mag_sq_vs_reference",
         tier: Tier::Quick,
-        run: m06::mag_sq_vs_reference,
+        run: receive::mag_sq_vs_reference,
     },
     TestCase {
         name: "power_db_vs_reference",
         tier: Tier::Quick,
-        run: m06::power_db_vs_reference,
+        run: receive::power_db_vs_reference,
     },
     TestCase {
         name: "extremes_rx_kernels",
         tier: Tier::Full,
-        run: m06::extremes_rx_kernels,
+        run: receive::extremes_rx_kernels,
     },
     TestCase {
         name: "fft_c32_vs_reference_64",
         tier: Tier::Quick,
-        run: m07::fft_c32_vs_reference_64,
+        run: fft::fft_c32_vs_reference_64,
     },
     TestCase {
         name: "fft_c32_vs_reference_1024",
         tier: Tier::Quick,
-        run: m07::fft_c32_vs_reference_1024,
+        run: fft::fft_c32_vs_reference_1024,
     },
     TestCase {
         name: "fft_cq15_fixed_vs_reference_1024",
         tier: Tier::Quick,
-        run: m07::fft_cq15_fixed_vs_reference_1024,
+        run: fft::fft_cq15_fixed_vs_reference_1024,
     },
     TestCase {
         name: "fft_cq15_bfp_vs_reference_1024",
         tier: Tier::Quick,
-        run: m07::fft_cq15_bfp_vs_reference_1024,
+        run: fft::fft_cq15_bfp_vs_reference_1024,
     },
     TestCase {
         name: "fft_roundtrip_c32",
         tier: Tier::Quick,
-        run: m07::fft_roundtrip_c32,
+        run: fft::fft_roundtrip_c32,
     },
     TestCase {
         name: "fft_roundtrip_cq15_bfp",
         tier: Tier::Quick,
-        run: m07::fft_roundtrip_cq15_bfp,
+        run: fft::fft_roundtrip_cq15_bfp,
     },
     TestCase {
         name: "rfft_vs_reference_1024",
         tier: Tier::Quick,
-        run: m07::rfft_vs_reference_1024,
+        run: fft::rfft_vs_reference_1024,
     },
     TestCase {
         name: "irfft_vs_reference_1024",
         tier: Tier::Quick,
-        run: m07::irfft_vs_reference_1024,
+        run: fft::irfft_vs_reference_1024,
     },
     TestCase {
         name: "rfft_roundtrip_f32",
         tier: Tier::Quick,
-        run: m07::rfft_roundtrip_f32,
+        run: fft::rfft_roundtrip_f32,
     },
     TestCase {
         name: "fft_weak_tone_bfp",
         tier: Tier::Full,
-        run: m07::fft_weak_tone_bfp,
+        run: fft::fft_weak_tone_bfp,
     },
     TestCase {
         name: "fft_parseval_c32",
         tier: Tier::Quick,
-        run: m07::fft_parseval_c32,
+        run: fft::fft_parseval_c32,
     },
     TestCase {
         name: "extremes_fft",
         tier: Tier::Full,
-        run: m07::extremes_fft,
+        run: fft::extremes_fft,
     },
     TestCase {
         name: "convert_out_all_formats_roundtrip",
         tier: Tier::Quick,
-        run: m08::convert_out_all_formats_roundtrip,
+        run: transmit::convert_out_all_formats_roundtrip,
     },
     TestCase {
         name: "fir_interpolate_c32_vs_reference",
         tier: Tier::Quick,
-        run: m08::fir_interpolate_c32_vs_reference,
+        run: transmit::fir_interpolate_c32_vs_reference,
     },
     TestCase {
         name: "fir_interpolate_cq15_vs_reference",
         tier: Tier::Quick,
-        run: m08::fir_interpolate_cq15_vs_reference,
+        run: transmit::fir_interpolate_cq15_vs_reference,
     },
     TestCase {
         name: "fir_interpolate_real_vs_reference",
         tier: Tier::Quick,
-        run: m08::fir_interpolate_real_vs_reference,
+        run: transmit::fir_interpolate_real_vs_reference,
     },
     TestCase {
         name: "fir_interpolate_block_invariance",
         tier: Tier::Quick,
-        run: m08::fir_interpolate_block_invariance,
+        run: transmit::fir_interpolate_block_invariance,
     },
     TestCase {
         name: "fm_mod_c32_vs_reference",
         tier: Tier::Quick,
-        run: m08::fm_mod_c32_vs_reference,
+        run: transmit::fm_mod_c32_vs_reference,
     },
     TestCase {
         name: "fm_mod_cq15_vs_reference",
         tier: Tier::Quick,
-        run: m08::fm_mod_cq15_vs_reference,
+        run: transmit::fm_mod_cq15_vs_reference,
     },
     TestCase {
         name: "fm_mod_block_invariance",
         tier: Tier::Quick,
-        run: m08::fm_mod_block_invariance,
+        run: transmit::fm_mod_block_invariance,
     },
     TestCase {
         name: "ddc_equals_chain",
         tier: Tier::Quick,
-        run: m08::ddc_equals_chain,
+        run: transmit::ddc_equals_chain,
     },
     TestCase {
         name: "duc_equals_chain",
         tier: Tier::Quick,
-        run: m08::duc_equals_chain,
+        run: transmit::duc_equals_chain,
     },
     TestCase {
         name: "fm_demod_equals_chain",
         tier: Tier::Quick,
-        run: m08::fm_demod_equals_chain,
+        run: transmit::fm_demod_equals_chain,
     },
     TestCase {
         name: "ddc_partial_output_keeps_phase",
         tier: Tier::Quick,
-        run: m08::ddc_partial_output_keeps_phase,
+        run: transmit::ddc_partial_output_keeps_phase,
     },
     TestCase {
         name: "e2e_fm_rx_f32",
         tier: Tier::Quick,
-        run: m08::e2e_fm_rx_f32,
+        run: transmit::e2e_fm_rx_f32,
     },
     TestCase {
         name: "e2e_fm_rx_q15",
         tier: Tier::Quick,
-        run: m08::e2e_fm_rx_q15,
+        run: transmit::e2e_fm_rx_q15,
     },
     TestCase {
         name: "e2e_fm_txrx_f32",
         tier: Tier::Quick,
-        run: m08::e2e_fm_txrx_f32,
+        run: transmit::e2e_fm_txrx_f32,
     },
     TestCase {
         name: "e2e_fm_txrx_q15",
         tier: Tier::Quick,
-        run: m08::e2e_fm_txrx_q15,
+        run: transmit::e2e_fm_txrx_q15,
     },
     TestCase {
         name: "e2e_fm_rx_f32_1s",
         tier: Tier::Full,
-        run: m08::e2e_fm_rx_f32_1s,
+        run: transmit::e2e_fm_rx_f32_1s,
     },
     TestCase {
         name: "e2e_fm_rx_q15_1s",
         tier: Tier::Full,
-        run: m08::e2e_fm_rx_q15_1s,
+        run: transmit::e2e_fm_rx_q15_1s,
     },
     TestCase {
         name: "e2e_fm_txrx_f32_1s",
         tier: Tier::Full,
-        run: m08::e2e_fm_txrx_f32_1s,
+        run: transmit::e2e_fm_txrx_f32_1s,
     },
     TestCase {
         name: "e2e_fm_txrx_q15_1s",
         tier: Tier::Full,
-        run: m08::e2e_fm_txrx_q15_1s,
+        run: transmit::e2e_fm_txrx_q15_1s,
     },
     TestCase {
         name: "extremes_tx_kernels",
         tier: Tier::Full,
-        run: m08::extremes_tx_kernels,
+        run: transmit::extremes_tx_kernels,
     },
     TestCase {
         name: "dot_c32_vs_reference",
         tier: Tier::Quick,
-        run: m09::dot_c32_vs_reference,
+        run: dot_blocks::dot_c32_vs_reference,
     },
     TestCase {
         name: "dot_cq15_vs_reference",
         tier: Tier::Quick,
-        run: m09::dot_cq15_vs_reference,
+        run: dot_blocks::dot_cq15_vs_reference,
     },
     TestCase {
         name: "dot_real_vs_reference",
         tier: Tier::Quick,
-        run: m09::dot_real_vs_reference,
+        run: dot_blocks::dot_real_vs_reference,
     },
     TestCase {
         name: "extremes_dot",
         tier: Tier::Full,
-        run: m09::extremes_dot,
+        run: dot_blocks::extremes_dot,
     },
     TestCase {
         name: "block_ddc_vs_chain",
         tier: Tier::Quick,
-        run: m09::block_ddc_vs_chain,
+        run: dot_blocks::block_ddc_vs_chain,
     },
     TestCase {
         name: "block_fm_demod_sinad",
         tier: Tier::Quick,
-        run: m09::block_fm_demod_sinad,
+        run: dot_blocks::block_fm_demod_sinad,
     },
     TestCase {
         name: "block_spectrum_tone_level",
         tier: Tier::Quick,
-        run: m09::block_spectrum_tone_level,
+        run: dot_blocks::block_spectrum_tone_level,
     },
     TestCase {
         name: "block_resample_ppm_count",
         tier: Tier::Quick,
-        run: m09::block_resample_ppm_count,
+        run: dot_blocks::block_resample_ppm_count,
     },
     TestCase {
         name: "backend_vs_scalar_convert",
         tier: Tier::Quick,
-        run: m13::backend_vs_scalar_convert,
+        run: backend::backend_vs_scalar_convert,
     },
     TestCase {
         name: "backend_vs_scalar_convert_out",
         tier: Tier::Quick,
-        run: m13::backend_vs_scalar_convert_out,
+        run: backend::backend_vs_scalar_convert_out,
     },
     TestCase {
         name: "backend_vs_scalar_rotate",
         tier: Tier::Quick,
-        run: m13::backend_vs_scalar_rotate,
+        run: backend::backend_vs_scalar_rotate,
     },
     TestCase {
         name: "backend_vs_scalar_fir",
         tier: Tier::Quick,
-        run: m13::backend_vs_scalar_fir,
+        run: backend::backend_vs_scalar_fir,
     },
     TestCase {
         name: "backend_vs_scalar_fir_decimate",
         tier: Tier::Quick,
-        run: m13::backend_vs_scalar_fir_decimate,
+        run: backend::backend_vs_scalar_fir_decimate,
     },
     TestCase {
         name: "backend_vs_scalar_fir_interpolate",
         tier: Tier::Quick,
-        run: m13::backend_vs_scalar_fir_interpolate,
+        run: backend::backend_vs_scalar_fir_interpolate,
     },
     TestCase {
         name: "backend_vs_scalar_mag_sq",
         tier: Tier::Quick,
-        run: m13::backend_vs_scalar_mag_sq,
+        run: backend::backend_vs_scalar_mag_sq,
     },
     TestCase {
         name: "backend_vs_scalar_mag",
         tier: Tier::Quick,
-        run: m13::backend_vs_scalar_mag,
+        run: backend::backend_vs_scalar_mag,
     },
     TestCase {
         name: "backend_vs_scalar_quad_demod",
         tier: Tier::Quick,
-        run: m13::backend_vs_scalar_quad_demod,
+        run: backend::backend_vs_scalar_quad_demod,
     },
     TestCase {
         name: "backend_vs_scalar_fm_mod",
         tier: Tier::Quick,
-        run: m13::backend_vs_scalar_fm_mod,
+        run: backend::backend_vs_scalar_fm_mod,
     },
     TestCase {
         name: "backend_vs_scalar_fft",
         tier: Tier::Quick,
-        run: m13::backend_vs_scalar_fft,
+        run: backend::backend_vs_scalar_fft,
     },
     TestCase {
         name: "backend_vs_scalar_biquad",
         tier: Tier::Quick,
-        run: m13::backend_vs_scalar_biquad,
+        run: backend::backend_vs_scalar_biquad,
     },
     TestCase {
         name: "backend_vs_scalar_halfband",
         tier: Tier::Quick,
-        run: m23_backend::backend_vs_scalar_halfband,
+        run: halfband_backend::backend_vs_scalar_halfband,
     },
     TestCase {
         name: "backend_vs_scalar_real_to_complex",
         tier: Tier::Quick,
-        run: m23_backend::backend_vs_scalar_real_to_complex,
+        run: halfband_backend::backend_vs_scalar_real_to_complex,
     },
     TestCase {
         name: "backend_vs_scalar_stereo_matrix",
         tier: Tier::Quick,
-        run: m24_backend::backend_vs_scalar_stereo_matrix,
+        run: stereo_backend::backend_vs_scalar_stereo_matrix,
     },
     TestCase {
         name: "squelch_c32",
         tier: Tier::Quick,
-        run: m19::squelch_c32,
+        run: squelch::squelch_c32,
     },
     TestCase {
         name: "squelch_cq15",
         tier: Tier::Quick,
-        run: m19::squelch_cq15,
+        run: squelch::squelch_cq15,
     },
     TestCase {
-        name: "extremes_m19",
+        name: "extremes_squelch",
         tier: Tier::Full,
-        run: m19::extremes_m19,
+        run: squelch::extremes_squelch,
     },
     TestCase {
         name: "block_squelch_gate",
         tier: Tier::Quick,
-        run: m19::block_squelch_gate,
+        run: squelch::block_squelch_gate,
     },
     TestCase {
         name: "e2e_nfm_rx_f32",
         tier: Tier::Quick,
-        run: m19::e2e_nfm_rx_f32,
+        run: squelch::e2e_nfm_rx_f32,
     },
     TestCase {
         name: "e2e_nfm_rx_q15",
         tier: Tier::Quick,
-        run: m19::e2e_nfm_rx_q15,
+        run: squelch::e2e_nfm_rx_q15,
     },
     TestCase {
         name: "e2e_nfm_rx_f32_2s",
         tier: Tier::Full,
-        run: m19::e2e_nfm_rx_f32_2s,
+        run: squelch::e2e_nfm_rx_f32_2s,
     },
     TestCase {
         name: "e2e_nfm_rx_q15_2s",
         tier: Tier::Full,
-        run: m19::e2e_nfm_rx_q15_2s,
+        run: squelch::e2e_nfm_rx_q15_2s,
     },
     TestCase {
         name: "mag_c32",
         tier: Tier::Quick,
-        run: m20::mag_c32,
+        run: am_receive::mag_c32,
     },
     TestCase {
         name: "mag_cq15",
         tier: Tier::Quick,
-        run: m20::mag_cq15,
+        run: am_receive::mag_cq15,
     },
     TestCase {
         name: "dc_block_real_f32",
         tier: Tier::Quick,
-        run: m20::dc_block_real_f32,
+        run: am_receive::dc_block_real_f32,
     },
     TestCase {
         name: "dc_block_real_q15",
         tier: Tier::Quick,
-        run: m20::dc_block_real_q15,
+        run: am_receive::dc_block_real_q15,
     },
     TestCase {
         name: "agc_c32",
         tier: Tier::Quick,
-        run: m20::agc_c32,
+        run: am_receive::agc_c32,
     },
     TestCase {
         name: "agc_cq15",
         tier: Tier::Quick,
-        run: m20::agc_cq15,
+        run: am_receive::agc_cq15,
     },
     TestCase {
-        name: "extremes_m20",
+        name: "extremes_am_receive",
         tier: Tier::Full,
-        run: m20::extremes_m20,
+        run: am_receive::extremes_am_receive,
     },
     TestCase {
         name: "block_agc_level",
         tier: Tier::Quick,
-        run: m20::block_agc_level,
+        run: am_receive::block_agc_level,
     },
     TestCase {
         name: "e2e_am_rx_f32",
         tier: Tier::Quick,
-        run: m20::e2e_am_rx_f32,
+        run: am_receive::e2e_am_rx_f32,
     },
     TestCase {
         name: "e2e_am_rx_q15",
         tier: Tier::Quick,
-        run: m20::e2e_am_rx_q15,
+        run: am_receive::e2e_am_rx_q15,
     },
     TestCase {
         name: "e2e_am_rx_f32_1s",
         tier: Tier::Full,
-        run: m20::e2e_am_rx_f32_1s,
+        run: am_receive::e2e_am_rx_f32_1s,
     },
     TestCase {
         name: "e2e_am_rx_q15_1s",
         tier: Tier::Full,
-        run: m20::e2e_am_rx_q15_1s,
+        run: am_receive::e2e_am_rx_q15_1s,
     },
     TestCase {
         name: "block_ssb_demod_usb",
         tier: Tier::Quick,
-        run: m21::block_ssb_demod_usb,
+        run: ssb::block_ssb_demod_usb,
     },
     TestCase {
         name: "block_ssb_demod_lsb",
         tier: Tier::Quick,
-        run: m21::block_ssb_demod_lsb,
+        run: ssb::block_ssb_demod_lsb,
     },
     TestCase {
         name: "block_ssb_sideband_switch",
         tier: Tier::Quick,
-        run: m21::block_ssb_sideband_switch,
+        run: ssb::block_ssb_sideband_switch,
     },
     TestCase {
         name: "e2e_ssb_rx_f32",
         tier: Tier::Quick,
-        run: m21::e2e_ssb_rx_f32,
+        run: ssb::e2e_ssb_rx_f32,
     },
     TestCase {
         name: "e2e_ssb_rx_q15",
         tier: Tier::Quick,
-        run: m21::e2e_ssb_rx_q15,
+        run: ssb::e2e_ssb_rx_q15,
     },
     TestCase {
         name: "e2e_ssb_rx_f32_1s",
         tier: Tier::Full,
-        run: m21::e2e_ssb_rx_f32_1s,
+        run: ssb::e2e_ssb_rx_f32_1s,
     },
     TestCase {
         name: "e2e_ssb_rx_q15_1s",
         tier: Tier::Full,
-        run: m21::e2e_ssb_rx_q15_1s,
+        run: ssb::e2e_ssb_rx_q15_1s,
     },
     TestCase {
         name: "biquad_c32",
         tier: Tier::Quick,
-        run: m22::biquad_c32,
+        run: biquad::biquad_c32,
     },
     TestCase {
         name: "biquad_cq15",
         tier: Tier::Quick,
-        run: m22::biquad_cq15,
+        run: biquad::biquad_cq15,
     },
     TestCase {
         name: "biquad_real_f32",
         tier: Tier::Quick,
-        run: m22::biquad_real_f32,
+        run: biquad::biquad_real_f32,
     },
     TestCase {
         name: "biquad_real_q15",
         tier: Tier::Quick,
-        run: m22::biquad_real_q15,
+        run: biquad::biquad_real_q15,
     },
     TestCase {
-        name: "extremes_m22",
+        name: "extremes_biquad",
         tier: Tier::Full,
-        run: m22::extremes_m22,
+        run: biquad::extremes_biquad,
     },
     TestCase {
         name: "block_biquad_response",
         tier: Tier::Quick,
-        run: m22::block_biquad_response,
+        run: biquad::block_biquad_response,
     },
     TestCase {
         name: "e2e_nfm_ctcss_f32",
         tier: Tier::Full,
-        run: m22::e2e_nfm_ctcss_f32,
+        run: biquad::e2e_nfm_ctcss_f32,
     },
     TestCase {
         name: "e2e_nfm_ctcss_q15",
         tier: Tier::Full,
-        run: m22::e2e_nfm_ctcss_q15,
+        run: biquad::e2e_nfm_ctcss_q15,
     },
     TestCase {
         name: "halfband_c32",
         tier: Tier::Quick,
-        run: m23::halfband_c32,
+        run: halfband::halfband_c32,
     },
     TestCase {
         name: "halfband_cq15",
         tier: Tier::Quick,
-        run: m23::halfband_cq15,
+        run: halfband::halfband_cq15,
     },
     TestCase {
         name: "halfband_real_f32",
         tier: Tier::Quick,
-        run: m23::halfband_real_f32,
+        run: halfband::halfband_real_f32,
     },
     TestCase {
         name: "halfband_real_q15",
         tier: Tier::Quick,
-        run: m23::halfband_real_q15,
+        run: halfband::halfband_real_q15,
     },
     TestCase {
         name: "real_to_complex_c32",
         tier: Tier::Quick,
-        run: m23::real_to_complex_c32,
+        run: halfband::real_to_complex_c32,
     },
     TestCase {
         name: "real_to_complex_cq15",
         tier: Tier::Quick,
-        run: m23::real_to_complex_cq15,
+        run: halfband::real_to_complex_cq15,
     },
     TestCase {
-        name: "extremes_m23",
+        name: "extremes_halfband",
         tier: Tier::Full,
-        run: m23::extremes_m23,
+        run: halfband::extremes_halfband,
     },
     TestCase {
         name: "block_halfband_decimate_alias",
         tier: Tier::Quick,
-        run: m23::block_halfband_decimate_alias,
+        run: halfband::block_halfband_decimate_alias,
     },
     TestCase {
         name: "block_real_to_iq_tone",
         tier: Tier::Quick,
-        run: m23::block_real_to_iq_tone,
+        run: halfband::block_real_to_iq_tone,
     },
     TestCase {
         name: "e2e_real_fm_rx_f32",
         tier: Tier::Quick,
-        run: m23::e2e_real_fm_rx_f32,
+        run: halfband::e2e_real_fm_rx_f32,
     },
     TestCase {
         name: "e2e_real_fm_rx_q15",
         tier: Tier::Quick,
-        run: m23::e2e_real_fm_rx_q15,
+        run: halfband::e2e_real_fm_rx_q15,
     },
     TestCase {
         name: "e2e_real_fm_rx_f32_1s",
         tier: Tier::Full,
-        run: m23::e2e_real_fm_rx_f32_1s,
+        run: halfband::e2e_real_fm_rx_f32_1s,
     },
     TestCase {
         name: "e2e_real_fm_rx_q15_1s",
         tier: Tier::Full,
-        run: m23::e2e_real_fm_rx_q15_1s,
+        run: halfband::e2e_real_fm_rx_q15_1s,
     },
     TestCase {
         name: "stereo_pll_f32",
         tier: Tier::Quick,
-        run: m24::stereo_pll_f32,
+        run: stereo::stereo_pll_f32,
     },
     TestCase {
         name: "stereo_pll_q15",
         tier: Tier::Quick,
-        run: m24::stereo_pll_q15,
+        run: stereo::stereo_pll_q15,
     },
     TestCase {
         name: "stereo_matrix_c32",
         tier: Tier::Quick,
-        run: m24::stereo_matrix_c32,
+        run: stereo::stereo_matrix_c32,
     },
     TestCase {
         name: "stereo_matrix_cq15",
         tier: Tier::Quick,
-        run: m24::stereo_matrix_cq15,
+        run: stereo::stereo_matrix_cq15,
     },
     TestCase {
-        name: "extremes_m24",
+        name: "extremes_stereo",
         tier: Tier::Full,
-        run: m24::extremes_m24,
+        run: stereo::extremes_stereo,
     },
     TestCase {
         name: "block_fm_stereo_demod_separation",
         tier: Tier::Quick,
-        run: m24::block_fm_stereo_demod_separation,
+        run: stereo::block_fm_stereo_demod_separation,
     },
     TestCase {
         name: "block_fm_stereo_demod_mono",
         tier: Tier::Quick,
-        run: m24::block_fm_stereo_demod_mono,
+        run: stereo::block_fm_stereo_demod_mono,
     },
     TestCase {
         name: "e2e_fm_stereo_f32",
         tier: Tier::Quick,
-        run: m24::e2e_fm_stereo_f32,
+        run: stereo::e2e_fm_stereo_f32,
     },
     TestCase {
         name: "e2e_fm_stereo_q15",
         tier: Tier::Quick,
-        run: m24::e2e_fm_stereo_q15,
+        run: stereo::e2e_fm_stereo_q15,
     },
     TestCase {
         name: "e2e_fm_stereo_mono",
         tier: Tier::Full,
-        run: m24::e2e_fm_stereo_mono,
+        run: stereo::e2e_fm_stereo_mono,
     },
     TestCase {
         name: "e2e_fm_stereo_f32_2s",
         tier: Tier::Full,
-        run: m24::e2e_fm_stereo_f32_2s,
+        run: stereo::e2e_fm_stereo_f32_2s,
     },
     TestCase {
         name: "e2e_fm_stereo_q15_2s",
         tier: Tier::Full,
-        run: m24::e2e_fm_stereo_q15_2s,
+        run: stereo::e2e_fm_stereo_q15_2s,
     },
     TestCase {
         name: "e2e_fm_stereo_switch_f32",
         tier: Tier::Full,
-        run: m24::e2e_fm_stereo_switch_f32,
+        run: stereo::e2e_fm_stereo_switch_f32,
     },
     TestCase {
         name: "preemph_limit_f32",
         tier: Tier::Quick,
-        run: m25::preemph_limit_f32,
+        run: preemph_limit::preemph_limit_f32,
     },
     TestCase {
         name: "preemph_limit_q15",
         tier: Tier::Quick,
-        run: m25::preemph_limit_q15,
+        run: preemph_limit::preemph_limit_q15,
     },
     TestCase {
-        name: "extremes_m25",
+        name: "extremes_preemph_limit",
         tier: Tier::Full,
-        run: m25::extremes_m25,
+        run: preemph_limit::extremes_preemph_limit,
     },
     TestCase {
         name: "block_preemph_limit_peak",
         tier: Tier::Quick,
-        run: m25::block_preemph_limit_peak,
+        run: preemph_limit::block_preemph_limit_peak,
     },
     TestCase {
         name: "chain_fm_receiver",
         tier: Tier::Quick,
-        run: m27::chain_fm_receiver,
+        run: chain::chain_fm_receiver,
     },
     TestCase {
         name: "add_c32",
         tier: Tier::Quick,
-        run: m30::add_c32,
+        run: two_port::add_c32,
     },
     TestCase {
         name: "add_cq15",
         tier: Tier::Quick,
-        run: m30::add_cq15,
+        run: two_port::add_cq15,
     },
     TestCase {
         name: "mul_c32",
         tier: Tier::Quick,
-        run: m30::mul_c32,
+        run: two_port::mul_c32,
     },
     TestCase {
         name: "mul_cq15",
         tier: Tier::Quick,
-        run: m30::mul_cq15,
+        run: two_port::mul_cq15,
     },
     TestCase {
         name: "mul_real_q15",
         tier: Tier::Quick,
-        run: m30::mul_real_q15,
+        run: two_port::mul_real_q15,
     },
     TestCase {
         name: "oscillate_c32",
         tier: Tier::Quick,
-        run: m30::oscillate_c32,
+        run: two_port::oscillate_c32,
     },
     TestCase {
         name: "oscillate_cq15",
         tier: Tier::Quick,
-        run: m30::oscillate_cq15,
+        run: two_port::oscillate_cq15,
     },
     TestCase {
         name: "interleave_c32",
         tier: Tier::Quick,
-        run: m30::interleave_c32,
+        run: two_port::interleave_c32,
     },
     TestCase {
         name: "interleave_cq15",
         tier: Tier::Quick,
-        run: m30::interleave_cq15,
+        run: two_port::interleave_cq15,
     },
     TestCase {
-        name: "extremes_m30",
+        name: "extremes_two_port",
         tier: Tier::Full,
-        run: m30::extremes_m30,
+        run: two_port::extremes_two_port,
     },
     TestCase {
         name: "block_nco_phase_lock",
         tier: Tier::Full,
-        run: m30::block_nco_phase_lock,
+        run: two_port::block_nco_phase_lock,
     },
     TestCase {
         name: "block_make_complex_roundtrip",
         tier: Tier::Quick,
-        run: m30::block_make_complex_roundtrip,
+        run: two_port::block_make_complex_roundtrip,
     },
     TestCase {
         name: "noise_blank_c32",
         tier: Tier::Quick,
-        run: m33::noise_blank_c32,
+        run: noise_reduction::noise_blank_c32,
     },
     TestCase {
         name: "noise_blank_cq15",
         tier: Tier::Quick,
-        run: m33::noise_blank_cq15,
+        run: noise_reduction::noise_blank_cq15,
     },
     TestCase {
         name: "auto_notch_f32",
         tier: Tier::Quick,
-        run: m33::auto_notch_f32,
+        run: noise_reduction::auto_notch_f32,
     },
     TestCase {
-        name: "extremes_m33",
+        name: "extremes_noise_reduction",
         tier: Tier::Full,
-        run: m33::extremes_m33,
+        run: noise_reduction::extremes_noise_reduction,
     },
     TestCase {
         name: "am_mod_c32",
         tier: Tier::Quick,
-        run: m35::am_mod_c32,
+        run: am_mod::am_mod_c32,
     },
     TestCase {
         name: "am_mod_cq15",
         tier: Tier::Quick,
-        run: m35::am_mod_cq15,
+        run: am_mod::am_mod_cq15,
     },
     TestCase {
-        name: "extremes_m35",
+        name: "extremes_am_mod",
         tier: Tier::Full,
-        run: m35::extremes_m35,
+        run: am_mod::extremes_am_mod,
     },
     TestCase {
         name: "preemph_limit_stereo_c32",
         tier: Tier::Quick,
-        run: m36::preemph_limit_stereo_c32,
+        run: stereo_tx::preemph_limit_stereo_c32,
     },
     TestCase {
         name: "stereo_encode_c32",
         tier: Tier::Quick,
-        run: m36::stereo_encode_c32,
+        run: stereo_tx::stereo_encode_c32,
     },
     TestCase {
-        name: "extremes_m36",
+        name: "extremes_stereo_tx",
         tier: Tier::Full,
-        run: m36::extremes_m36,
+        run: stereo_tx::extremes_stereo_tx,
     },
     TestCase {
         name: "symbol_sync_c32",
         tier: Tier::Quick,
-        run: m38::symbol_sync_c32,
+        run: symbol_sync::symbol_sync_c32,
     },
     TestCase {
         name: "symbol_sync_f32",
         tier: Tier::Quick,
-        run: m38::symbol_sync_f32,
+        run: symbol_sync::symbol_sync_f32,
     },
     TestCase {
-        name: "extremes_m38",
+        name: "extremes_symbol_sync",
         tier: Tier::Full,
-        run: m38::extremes_m38,
+        run: symbol_sync::extremes_symbol_sync,
     },
     TestCase {
         name: "costas_c32",
         tier: Tier::Quick,
-        run: m40::costas_c32,
+        run: costas::costas_c32,
     },
     TestCase {
-        name: "extremes_m40",
+        name: "extremes_costas",
         tier: Tier::Full,
-        run: m40::extremes_m40,
+        run: costas::extremes_costas,
     },
     TestCase {
         name: "dot_complex_c32",
         tier: Tier::Quick,
-        run: m43::dot_complex_c32,
+        run: dot_complex_equalize::dot_complex_c32,
     },
     TestCase {
         name: "equalize_c32",
         tier: Tier::Quick,
-        run: m43::equalize_c32,
+        run: dot_complex_equalize::equalize_c32,
     },
     TestCase {
-        name: "extremes_m43",
+        name: "extremes_dot_complex_equalize",
         tier: Tier::Full,
-        run: m43::extremes_m43,
+        run: dot_complex_equalize::extremes_dot_complex_equalize,
     },
     TestCase {
         name: "channelize_c32",
         tier: Tier::Quick,
-        run: m45::channelize_c32,
+        run: channelize::channelize_c32,
     },
     TestCase {
-        name: "extremes_m45",
+        name: "extremes_channelize",
         tier: Tier::Full,
-        run: m45::extremes_m45,
+        run: channelize::extremes_channelize,
     },
     TestCase {
         name: "rds_shape_f32",
         tier: Tier::Quick,
-        run: m42::rds_shape_f32,
+        run: rds_tx::rds_shape_f32,
     },
     TestCase {
         name: "stereo_encode_rds_c32",
         tier: Tier::Quick,
-        run: m42::stereo_encode_rds_c32,
+        run: rds_tx::stereo_encode_rds_c32,
     },
     TestCase {
-        name: "extremes_m42",
+        name: "extremes_rds_tx",
         tier: Tier::Full,
-        run: m42::extremes_m42,
+        run: rds_tx::extremes_rds_tx,
     },
     TestCase {
         name: "gauss_noise_c32",
         tier: Tier::Quick,
-        run: m48::gauss_noise_c32,
+        run: gauss_noise::gauss_noise_c32,
     },
     TestCase {
         name: "gauss_noise_q15",
         tier: Tier::Quick,
-        run: m48::gauss_noise_q15,
+        run: gauss_noise::gauss_noise_q15,
     },
     TestCase {
-        name: "extremes_m48",
+        name: "extremes_gauss_noise",
         tier: Tier::Full,
-        run: m48::extremes_m48,
+        run: gauss_noise::extremes_gauss_noise,
     },
     TestCase {
         name: "scramble_c32",
         tier: Tier::Quick,
-        run: m49::scramble_c32,
+        run: scramble::scramble_c32,
     },
     TestCase {
         name: "scramble_cq15",
         tier: Tier::Quick,
-        run: m49::scramble_cq15,
+        run: scramble::scramble_cq15,
     },
     TestCase {
-        name: "extremes_m49",
+        name: "extremes_scramble",
         tier: Tier::Full,
-        run: m49::extremes_m49,
+        run: scramble::extremes_scramble,
     },
     TestCase {
         name: "xcorr_fft_c32",
         tier: Tier::Quick,
-        run: m50::xcorr_fft_c32,
+        run: xcorr_fft::xcorr_fft_c32,
     },
     TestCase {
-        name: "extremes_m50",
+        name: "extremes_xcorr_fft",
         tier: Tier::Full,
-        run: m50::extremes_m50,
+        run: xcorr_fft::extremes_xcorr_fft,
     },
 ];
 

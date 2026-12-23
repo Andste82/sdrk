@@ -5,7 +5,7 @@
 //! 2, within the round-trip bounds of the kernel at `bits` 3 to 8); `reset`, the call limit `SCRAMBLE_CHUNK`, the
 //! description rules, validation at the parameter, exact storage (none), timing, size,
 //! `Send` and `Sync`. (The word-parallel PRBS step against `next_bit` over the full period is
-//! `sdrk-proto/tests/prbs_m49.rs`.)
+//! `sdrk-proto/tests/prbs_golden.rs`.)
 //!
 //! The index production test (seed 870): the word-parallel index production of the block equals the
 //! per-bit specification (`next_bit`, MSB first) over the full period of every polynomial at

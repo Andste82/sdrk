@@ -25,7 +25,7 @@
 //!    by R086.
 //!
 //! The only differences to the Python files come from `libm` against the C library in the
-//! table values and the FM phase (an ulp now and then): the test `golden_m41` compares the
+//! table values and the FM phase (an ulp now and then): the test `golden_rds_reference` compares the
 //! model with the committed case `rds/reference_short` (float values within its
 //! `max_abs_err`, the `cs16` samples within `rf_max_lsb`).
 //!

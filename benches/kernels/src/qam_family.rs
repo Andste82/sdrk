@@ -2905,7 +2905,7 @@ mod tests {
     /// Every entry of the building blocks, composites and pulse filters runs its workload as
     /// described: the accuracy check passes for ours and for the scalar.
     #[test]
-    fn the_m44_1_block_entries_pass_their_accuracy_check() {
+    fn the_qam_building_block_entries_pass_their_accuracy_check() {
         let layout = Layout {
             n: 4096,
             misaligned: false,

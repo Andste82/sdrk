@@ -22,4 +22,3 @@
 - **K-preemph_limit-7 The stereo envelope peak is a select**, not `f32::max`: one `max` instruction on x86-64 and AArch64, the same bits in `Reference` and `Scalar`; `v` is finite with the input clamp.
 - **K-preemph_limit-8 `PreemphLimitStereoState::new` shares the parameter checks of the mono state** (one crate-private function) with the `f32` release rule, so both kernels cannot drift apart.
 - **K-preemph_limit-9 `PreemphLimitStereo` has no sample-type parameter**; the facade delegates it by hand.
-- **K-preemph_limit-10 The stereo golden cases store the `f64` regression guard:** the SNR of the model output against the same loop in float64 (float64 coefficients, release factor and limit, no flush) minus 1 dB, rounded down to 0.1 dB, checked by its own float64 loop.

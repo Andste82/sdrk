@@ -242,7 +242,7 @@ impl StereoMatrix<C32> for Scalar {
 }
 
 /// `sat16(s + 2 d)` and `sat16(s - 2 d)` of one pair: the exact `i32` sums clamped to the
-/// `i16` range (K-stereo_matrix-6).
+/// `i16` range (K-stereo_matrix-5).
 ///
 /// The saturating chains `(s + d) + d` and `(s - d) - d` equal the clamp (the test below and the
 /// exhaustive sweep of the backend tests) and map to one saturating instruction per step in
@@ -265,9 +265,9 @@ const MATRIX_Q15_BLOCK: usize = 4;
 const MATRIX_Q15_LANES: usize = super::block::LANES_32;
 
 impl StereoMatrix<CQ15> for Scalar {
-    /// Four samples per step (K-stereo_matrix-6): the proxy took 5.9 cycles per sample against
+    /// Four samples per step (K-stereo_matrix-5): the proxy took 5.9 cycles per sample against
     /// 7.5 for one sample per step of the loop; in runs of 32 lanes, which the loop vectorizer
-    /// takes (the facade has its own `simd128` path, K-stereo_matrix-7).
+    /// takes (the facade has its own `simd128` path, K-stereo_matrix-6).
     fn stereo_matrix(&self, input: &[CQ15], output: &mut [CQ15]) -> Result<()> {
         check_len(input.len(), output.len())?;
         block::map::<_, _, MATRIX_Q15_BLOCK, MATRIX_Q15_LANES>(input, output, |i: CQ15| {

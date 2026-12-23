@@ -107,7 +107,7 @@ docs/backends.md:152	crate	crates/sdrk-kernels-simd/README.md	the vector helpers
 docs/backends.md:152	kernel	docs/kernels/convert.md	the `unsafe` of `convert` is limited to the AVX-512 masked loads	its level paths and their unsafe; line 156
 docs/backends.md:152	kernel	docs/kernels/convert_out.md	that of `convert_out` to the AVX-512 masked load and store	its level paths and their unsafe; line 156
 docs/backends.md:152	kernel	docs/kernels/rotate.md	x86::mix::InLane	its level paths; lines 157, 161
-docs/backends.md:152	kernel	docs/kernels/quad_demod.md	AVX2 deinterleaves the products in-lane with `vshufps`	its level paths; line 158
+docs/backends.md:152	kernel	docs/kernels/quad_demod.md	AVX2 deinterleaves both operands in-lane with `vshufps`	its level paths; line 158
 docs/backends.md:152	kernel	docs/kernels/agc.md	through an empty `asm!` block on AArch64	its level paths, the black_box and asm! limits of the recursion; line 159
 docs/backends.md:152	kernel	docs/kernels/biquad.md	which passes the `f32` state through `black_box` between two blocks	its level paths, opaque and the asm! block per step; line 160
 docs/backends.md:152	kernel	docs/kernels/mag_sq.md	`spectrum.rs` (`mag_sq`, `mag`)	its level paths; line 161; shared with mag: once, in mag_sq.md
@@ -1218,9 +1218,10 @@ docs/decisions-log.md:471	kernel	docs/kernels/preemph_limit.md	K-preemph_limit-6
 docs/decisions-log.md:472	kernel	docs/kernels/preemph_limit.md	K-preemph_limit-7	
 docs/decisions-log.md:473	kernel	docs/kernels/preemph_limit.md	K-preemph_limit-8	
 docs/decisions-log.md:474	kernel	docs/kernels/preemph_limit.md	K-preemph_limit-9	
+docs/decisions-log.md:474	kernel	docs/kernels/stereo_encode.md	K-stereo_encode-8	the StereoEncode half of D463
 docs/decisions-log.md:475	kernel	docs/kernels/stereo_encode.md	K-stereo_encode-1	
 docs/decisions-log.md:476	kernel	docs/kernels/stereo_encode.md	K-stereo_encode-2	
-docs/decisions-log.md:477	kernel	docs/kernels/preemph_limit.md	K-preemph_limit-10	
+docs/decisions-log.md:477	done	tests/golden/sdrk_golden/cases/preemph_limit.py	def stereo_guard	a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator; the guard of stereo_encode/c32_16384 lives in cases/stereo_encode.py
 docs/decisions-log.md:478	block	docs/blocks/preemph_limit.md	B-preemph_limit-2	
 docs/decisions-log.md:479	block	docs/blocks/preemph_limit.md	B-preemph_limit-3	
 docs/decisions-log.md:480	block	docs/blocks/preemph_limit.md	B-preemph_limit-4	
@@ -1453,6 +1454,7 @@ docs/decisions-log.md:693	kernel	docs/kernels/rds_shape.md	K-rds_shape-1
 docs/decisions-log.md:694	kernel	docs/kernels/rds_shape.md	K-rds_shape-2	
 docs/decisions-log.md:695	kernel	docs/kernels/stereo_encode.md	K-stereo_encode-3	D754: stereo_encode_rds has its own state StereoEncodeRdsState and trait; the RDS level in [0, 0.2]; out = mpx + (rds b) s3, the product first
 docs/decisions-log.md:696	kernel	docs/kernels/rds_shape.md	K-rds_shape-3	
+docs/decisions-log.md:696	kernel	docs/kernels/stereo_encode.md	K-stereo_encode-8	the StereoEncodeRds half of D757
 docs/decisions-log.md:697	block	docs/blocks/rds_encode.md	B-rds_encode-1	
 docs/decisions-log.md:698	block	docs/blocks/rds_encode.md	B-rds_encode-2	
 docs/decisions-log.md:699	block	docs/blocks/rds_encode.md	B-rds_encode-3	
@@ -2036,7 +2038,7 @@ docs/decisions-log.md:1209	kernel	docs/kernels/fir_decimate.md	K-fir_decimate-7
 docs/decisions-log.md:1210	superseded	docs/rules.md:85		stated by the rule
 docs/decisions-log.md:1211	kernel	docs/kernels/interleave.md	K-interleave-8	D3020: the AVX2 paths of interleave restored
 docs/decisions-log.md:1211	kernel	docs/kernels/deinterleave.md	K-deinterleave-7	D3020: the AVX2 path of deinterleave C32 restored
-docs/decisions-log.md:1211	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-4	D3020: the NEON paths of stereo_matrix restored, the AVX2 path again in an AVX2 build
+docs/decisions-log.md:1211	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-3	D3020: the NEON paths of stereo_matrix restored, the AVX2 path again in an AVX2 build
 docs/decisions-log.md:1212	superseded	docs/rules.md:47		stated by the rule
 docs/decisions-log.md:1213	done	benches/cycles_page.py	colour	
 docs/decisions-log.md:1214	history			bookkeeping of open-items.md, which R2 replaces
@@ -2076,7 +2078,7 @@ docs/decisions-log.md:1246	kernel	docs/kernels/dc_block.md	K-dc_block-4
 docs/decisions-log.md:1247	method	docs/method.md	assets/llvm-mca-23.1.1-sdrk-sched.patch	
 docs/decisions-log.md:1248	kernel	docs/kernels/add.md	K-add-3	D3354: on wasm32 the whole-vector loops run in util::groups2/groups3 (offset folding)
 docs/decisions-log.md:1248	kernel	docs/kernels/mul.md	K-mul-14	D3354: the same for mul and mul_real
-docs/decisions-log.md:1248	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-5	D3354: the same for stereo_matrix C32
+docs/decisions-log.md:1248	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-4	D3354: the same for stereo_matrix C32
 docs/decisions-log.md:1248	kernel	docs/kernels/am_mod.md	K-am_mod-7	D3354: the same for am_mod C32
 docs/decisions-log.md:1248	kernel	docs/kernels/scramble.md	K-scramble-29	D3354: the same for scramble C32 with b = 1
 docs/decisions-log.md:1249	kernel	docs/kernels/dot_complex.md	Forms tried	D3355 form tried
@@ -2113,7 +2115,7 @@ docs/decisions-log.md:1278	kernel	docs/kernels/mul.md	K-mul-16
 docs/decisions-log.md:1279	kernel	docs/kernels/convert.md	Forms tried	D3452 form tried
 docs/decisions-log.md:1280	done	tools/xtask/src/vectorize.rs	slp	
 docs/decisions-log.md:1281	kernel	docs/kernels/dot.md	K-dot-5	
-docs/decisions-log.md:1282	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-6	
+docs/decisions-log.md:1282	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-5	
 docs/decisions-log.md:1283	kernel	docs/kernels/halfband_decimate.md	Forms tried	D3458: the ring of D3455 for the narrow Q15/CQ15 sums
 docs/decisions-log.md:1283	kernel	docs/kernels/real_to_complex.md	Forms tried	D3458: the ring of D3455 for the narrow CQ15 sums
 docs/decisions-log.md:1284	kernel	docs/kernels/scramble.md	K-scramble-30	
@@ -2129,8 +2131,8 @@ docs/decisions-log.md:1292	kernel	docs/kernels/mul.md	K-mul-17
 docs/decisions-log.md:1293	kernel	docs/kernels/stereo_matrix.md	Forms tried	D3472 form tried
 docs/decisions-log.md:1294	kernel	docs/kernels/interleave.md	Forms tried	D3473 form tried
 docs/decisions-log.md:1295	kernel	docs/kernels/mul.md	K-mul-18	D3476: mul CQ15 at simd128 has a path of its own (the form of SSE4.2)
-docs/decisions-log.md:1295	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-7	D3476: stereo_matrix CQ15 at simd128 has a path of its own
-docs/decisions-log.md:1296	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-8	
+docs/decisions-log.md:1295	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-6	D3476: stereo_matrix CQ15 at simd128 has a path of its own
+docs/decisions-log.md:1296	kernel	docs/kernels/stereo_matrix.md	K-stereo_matrix-7	
 docs/decisions-log.md:1297	done	tools/xtask/src/vectorize.rs	loop	
 docs/decisions-log.md:1298	method	docs/method.md	max-interleave-group-factor	
 docs/decisions-log.md:1299	method	docs/method.md	scalar-a72	

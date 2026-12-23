@@ -869,6 +869,10 @@ pub static KERNELS: [KernelSpec; 331] = [
     spec("add_real_scalar", Family::ScalarVsCmsis),
     spec("add_real_q15_scalar", Family::ScalarVsCmsis),
     spec("mul_scalar", Family::ScalarVsCmsis),
+    // CMSIS-DSP's `arm_cmplx_mult_cmplx_q15` does less work (each product truncated to Q3.13, no
+    // saturation, 16-bit sums), so the comparison is conservative. Tried instead:
+    // CMSIS-DSP with `-fno-tree-vectorize`, a scalar opponent weaker than the vectorised one,
+    // and CMSIS-DSP's loop with the arithmetic of our contract, which is our own code (R008).
     spec("mul_cq15_scalar", Family::ScalarVsCmsis),
     spec("mul_real_scalar", Family::ScalarVsCmsis),
     spec("mul_real_q15_scalar", Family::ScalarVsCmsis),

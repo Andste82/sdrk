@@ -16,5 +16,6 @@
 
 ## Forms tried
 
+- Scalar `C32` in four runs of 16 lanes: slower on the proxy, the overhead of a step on 4 instead of 16 samples.
 - The entries and dispatched functions inlined on wasm32 (CI run 47623602587): slower on `znver3`.
 - `Q15` at `neon` without the blocks of 512 values: pairs of `ldp` with `st1`, `ldur` with negative offsets, `st1` of four registers with post-index, `ldp` and `stp` only (CI run 49105457703); slower than the scalar on `cortex-a72`.

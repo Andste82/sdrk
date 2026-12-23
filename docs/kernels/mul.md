@@ -24,6 +24,7 @@
 - `C32` at `avx512`: the split `zmm` form (in-lane shuffles, fused products on 512 bits) and the interleaved `vfmaddsub` form on 512 bits, each slower on one model (CI run 46050916654).
 - `C32` at `avx2`: each product written next to its shuffle; LLVM then reuses the register of `b` for its swap, slower on `znver3`.
 - `CQ15` at `neon`: the loop of the token inlined into the entry, faster on `cortex-a72` and slower on `cortex-a76`.
+- Scalar `C32` as a lane loop over single samples: gives up the order of the NaN of the imaginary sum (K-mul-2).
 - Scalar `C32` in two runs of 64 lanes (CI run 49930177098): vectorises at every level, but much slower at `avx2` and the NaN of the second term at `avx512`.
 - Scalar `C32` in groups of 16 samples with planar arrays (CI run 50021949250): a trade with losses beyond R031, rejected by the maintainer.
 - Scalar `C32` in groups of four samples for AVX-512 only, and `mul_real` `Q15` with `vpmulhrsw` in an x86 module of the scalar: removed for one portable form (R029).

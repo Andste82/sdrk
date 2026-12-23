@@ -16,6 +16,7 @@
 ## Forms tried
 
 - Scalar `interleave` `C32` in blocks of two, four, eight and sixteen consecutive samples (CI runs 47970503080, 47972382493): SLP trees or no vector code at `neon` and `simd128`.
+- Scalar `interleave` `C32` in four runs of 32 pairs (the runs lie 256 and more bytes apart, beyond the reach of `ldp` / `stp`, so the proxy loads and stores single values), in four runs of a length known only at run time (an address addition per access, `ldp` has no register offset), in two runs of 16 pairs and in one pair per step: slower on the proxy, the two runs of 16 pairs also without vector code at `neon` and `simd128` (the lane loop is unrolled before the loop vectorizer).
 - Scalar `interleave` below AVX2 in groups of eight or sixteen samples for x86 only: removed for one portable form (R029).
 - `interleave` at AVX2: a `vpermpd` of each input before the unpacks, slower on `znver3` than the unpacks with `vperm2f128`; the unpacks with `vperm2f128` for `C32`, four port-5 shuffles per eight samples on `alderlake`.
 - NEON `interleave` as one `asm!` block of plain `ldr` and `st2`: replaced by the intrinsics with `black_box` (R036). Zips with `st1` / `stp`, `ld1` with post-increment and `ldp` with `st2`: slower on one model.

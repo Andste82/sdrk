@@ -78,9 +78,9 @@ pub enum Reference {
     KissFft,
     /// Ne10, int16 NEON.
     Ne10,
-    /// KFR's biquad cascade (`kfr::iir`), compiled for the level (D15).
+    /// KFR's biquad cascade (`kfr::iir`), compiled for the level.
     Kfr,
-    /// CMSIS-DSP's biquad cascades in generic C, compiled for the level (D15, D16).
+    /// CMSIS-DSP's biquad cascades in generic C, compiled for the level.
     Cmsis,
     /// liquid-dsp: the DC blocker (`iirfilt_*_create_dc_blocker`, portable C) and the halfband
     /// decimators and Hilbert transform decimator (`resamp2`, `firhilbf`) with the SIMD dot
@@ -304,7 +304,7 @@ pub enum Family {
     /// `halfband_decimate_real`): liquid-dsp's `resamp2` with its SIMD dot product of the level
     /// (the portable loop at `simd128`, where liquid has no SIMD loop).
     HalfbandLiquid,
-    /// The channelizer `channelize` (M45): liquid-dsp's `firpfbch2_crcf` analyzer with the SIMD
+    /// The channelizer `channelize`: liquid-dsp's `firpfbch2_crcf` analyzer with the SIMD
     /// dot product of the level and FFTW (liquid's own FFT on wasm32, which has no FFTW build),
     /// our scalar as information.
     ChannelizeLiquid,
@@ -1112,7 +1112,7 @@ pub struct LevelPlan {
     /// where no SIMD library has an int16 FFT of the level, Ne10's int16 NEON transform at
     /// `neon` (D2781).
     pub fft_cq15: (Reference, &'static [Reference]),
-    /// KFR is built for this level and gates the f32 and C32 biquads (D15); without it
+    /// KFR is built for this level and gates the f32 and C32 biquads; without it
     /// CMSIS-DSP does.
     pub kfr: bool,
     /// The fixed level whose build of ours the records of this level hold as information
@@ -1275,7 +1275,7 @@ pub const PLANS: [LevelPlan; 10] = [
         fft_c32: RUSTFFT,
         rfft: REALFFT,
         fft_cq15: KISSFFT,
-        // KFR in its Emscripten configuration (sse41 over SIMD128, benches/refs/build.sh, D29).
+        // KFR in its Emscripten configuration (sse41 over SIMD128, benches/refs/build.sh).
         kfr: true,
         baseline: None,
         role: LevelRole::Simd,
@@ -1710,13 +1710,13 @@ pub const VOLK_BELOW_LEVEL_JUDGED: [(&str, &str); 2] = [
 /// - the `convert_out` scalars: VOLK's `generic` protokernels of the conversions (clamp, then
 ///   `rintf`, the rounding of ours; D2905), CMSIS-DSP's truncating conversions as information;
 /// - `resample_scalar`, `resample_real_scalar`: liquid-dsp's `rresamp_crcf` /
-///   `rresamp_rrrf` with the portable dot product (D2904), CMSIS-DSP's interpolator as
+///   `rresamp_rrrf` with the portable dot product, CMSIS-DSP's interpolator as
 ///   information;
 /// - `quad_demod_scalar`: VOLK's `generic` conjugate product and `atan2f` of libm (D2906), GNU
 ///   Radio's `quadrature_demod_cf` (`fast_atan2f`) and CMSIS-DSP as information;
 /// - `dc_block`, `dc_block_real`, `deemphasis` and `interleave_cq15` at every level (KFR is
-///   built for each, on wasm32 in its Emscripten configuration, D29): KFR's one-section `iir`
-///   (D2902) and KFR's 16-bit `make_complex` (D2901), our scalar as information;
+///   built for each, on wasm32 in its Emscripten configuration): KFR's one-section `iir`
+///   and KFR's 16-bit `make_complex` (D2901), our scalar as information;
 /// - `stereo_matrix_cq15`: KFR's `satadd` / `satsub` composition as information (it saturates
 ///   `2 d` before the sum, ours the exact `s +- 2 d` once: other bits, D2907);
 /// - `power_db` at `sse4.2`, `avx2`, `avx512` and `neon`, `quad_demod` at `sse2` and `sse4.2`
@@ -3737,7 +3737,7 @@ mod tests {
                 comparisons(plan(level), kernel("deemphasis_scalar")),
                 (Reference::GnuRadio, vec![Reference::Cmsis])
             );
-            // KFR's one-section `iir` (D2902).
+            // KFR's one-section `iir`.
             for k in ["deemphasis", "dc_block", "dc_block_real"] {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),

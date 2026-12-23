@@ -61,7 +61,7 @@ pub(crate) enum Mode {
     Decimate,
     /// `fir_interpolate` by 2, 128 taps (64 per branch).
     Interpolate,
-    /// `fir_interpolate` by 8, 80 taps (10 per branch): the short-branch form (K-fir_interpolate-2).
+    /// `fir_interpolate` by 8, 80 taps (10 per branch): the short-branch form (K-fir_interpolate-1).
     InterpolateShort,
     /// `resample` by 3/2, 192 taps (64 per branch).
     Resample,

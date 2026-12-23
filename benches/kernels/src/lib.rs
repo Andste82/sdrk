@@ -2591,7 +2591,7 @@ impl GrPoly {
     /// the loop is part of the measured opponent, and its code must not depend on how many
     /// entries call it. A copy with one caller is inlined into it; a copy shared by `PolyK` and
     /// the opponent of `duc` was not, which moved the comparison of `fir_interpolate`,
-    /// `fir_interpolate_short` and `resample` by up to 11 % (round O18).
+    /// `fir_interpolate_short` and `resample` by up to 11 %.
     fn filter<const SITE: u8>(&mut self, input: &Aligned<C32>, out: &mut [C32]) {
         let ntaps = self.branches[0].ntaps;
         let last = (out.len().saturating_sub(1) * self.down) / self.up;
@@ -2806,8 +2806,9 @@ impl Kernel for DecimateK {
 const INTERP_TAPS: usize = 128;
 const INTERP: usize = 2;
 /// Taps of the `fir_interpolate_short` measurements: a pulse shaper by 8 with 10 taps per
-/// branch, the short-branch form of D1420 (`qam_mod` and `psk_mod` at 8 samples per symbol
-/// with span 10 have 81 taps; CMSIS-DSP's interpolator needs a multiple of the factor).
+/// branch, the short-branch form of K-fir_interpolate-1 (`qam_mod` and `psk_mod` at 8 samples
+/// per symbol with span 10 have 81 taps; CMSIS-DSP's interpolator needs a multiple of the
+/// factor).
 const INTERP_SHORT_TAPS: usize = 80;
 const INTERP_SHORT: usize = 8;
 /// Taps of the `resample` measurement (64 per branch).
@@ -5174,7 +5175,7 @@ impl Kernel for PowerDbQ15K {
 }
 
 // ---------------------------------------------------------------------------------------------
-// agc and dc_block_real (M20)
+// agc and dc_block_real
 
 /// `agc`: `C32` against the `agc_cc` loop of GNU Radio, our kernel (`agc`) and our scalar
 /// (`agc_scalar`, the same input); `CQ15` has no established library and is compared with
@@ -5491,7 +5492,7 @@ where
             match which {
                 Impl::Ours => dc_block_real(&Sdrk, &mut state, &self.input, &mut self.out),
                 Impl::Scalar => dc_block_real(&Scalar, &mut state, &self.input, &mut self.out),
-                // KFR's one-section `iir` (D2902).
+                // KFR's one-section `iir`.
                 Impl::Kfr => {
                     let input = T::as_f32(&self.input).expect("f32");
                     let out = T::as_f32_mut(&mut self.out).expect("f32");
@@ -5614,7 +5615,7 @@ impl<T: RealNoise> DeemphasisK<T> {
     }
 
     /// KFR's one-section `iir` of the one-pole `y = alpha x + (1 - alpha) y1` with the `f32`
-    /// `alpha` of our state (D2902); `None` for `Q15` or without KFR.
+    /// `alpha` of our state; `None` for `Q15` or without KFR.
     fn kfr() -> Option<cref_sys::KfrIir1> {
         let alpha = *T::as_f32(&[Self::state().alpha()])?.first()?;
         cref_sys::KfrIir1::new([alpha, 0.0, 0.0, alpha - 1.0, 0.0])
@@ -5645,7 +5646,7 @@ where
             match which {
                 Impl::Ours => deemphasis(&Sdrk, &mut state, &self.input, &mut self.out),
                 Impl::Scalar => deemphasis(&Scalar, &mut state, &self.input, &mut self.out),
-                // KFR's one-section `iir` (D2902).
+                // KFR's one-section `iir`.
                 Impl::Kfr => {
                     let input = T::as_f32(&self.input).expect("f32");
                     let out = T::as_f32_mut(&mut self.out).expect("f32");
@@ -5878,7 +5879,7 @@ struct DcBlockK<T: DcNoise> {
     planar_out: [Aligned<f32>; 2],
 }
 
-/// KFR's one-section `iir` of the DC blocker with the pole `r` (`y = x - x1 + r y1`, D2902).
+/// KFR's one-section `iir` of the DC blocker with the pole `r` (`y = x - x1 + r y1`).
 fn kfr_dc_block(r: f32) -> Option<cref_sys::KfrIir1> {
     cref_sys::KfrIir1::new([1.0, -1.0, 0.0, -r, 0.0])
 }
@@ -5946,7 +5947,7 @@ where
             match which {
                 Impl::Ours => dc_block(&Sdrk, &mut state, &self.input, &mut self.out),
                 Impl::Scalar => dc_block(&Scalar, &mut state, &self.input, &mut self.out),
-                // KFR's one-section `iir` on the planar `re` and `im` (D2902).
+                // KFR's one-section `iir` on the planar `re` and `im`.
                 Impl::Kfr => {
                     for ((f, i), o) in kfr
                         .as_mut()
@@ -6018,7 +6019,7 @@ where
 }
 
 // ---------------------------------------------------------------------------------------------
-// biquad and biquad_real (M22; references D15, D16)
+// biquad and biquad_real
 
 /// Sections of the measured cascade: the fourth-order Butterworth low-pass at 0.1 of the sample
 /// rate (the filter of the golden cases), `[b0, b1, b2, a1, a2]` per section in `f64`.
@@ -6152,7 +6153,7 @@ fn biquad_real<T: sdrk_core::RealSample + BiquadSample, B: BiquadReal<T>>(
 }
 
 /// Which of the two entries of a kernel with a `<kernel>_scalar` entry a measurement is (the
-/// biquads of D15 and D16, the spectrum kernels, `dot`, `dot_real`, `scale`, `rotate`, `fm_mod`).
+/// biquads, the spectrum kernels, `dot`, `dot_real`, `scale`, `rotate`, `fm_mod`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum BiquadEntry {
     /// `biquad`, `biquad_cq15`, `biquad_real`, `biquad_real_q15`: our kernel through the facade
@@ -6184,7 +6185,7 @@ fn describe_kfr(layout: &str) -> &'static str {
     )
 }
 
-/// The text of [`Kernel::describe`] for KFR's one-section `iir` (D2902): `section` is
+/// The text of [`Kernel::describe`] for KFR's one-section `iir`: `section` is
 /// `[b0, b1, b2; a1, a2]`.
 fn describe_kfr_iir1(section: &str) -> &'static str {
     let arch = KfrBiquad::arch().unwrap_or("?");
@@ -6239,7 +6240,7 @@ fn describe_cmsis(function: &str) -> &'static str {
 }
 
 /// The two channels of a complex buffer, apart: KFR has no complex type, and CMSIS-DSP's Q15
-/// cascade has one channel, so they run twice on planar re and im (D15: `2 N` real values; the
+/// cascade has one channel, so they run twice on planar re and im (`2 N` real values; the
 /// deinterleaving is done once at preparation and not counted, the best case for them).
 struct Planar<S> {
     re: Aligned<S>,

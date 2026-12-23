@@ -959,7 +959,7 @@ docs/decisions-log.md:256	kernel	docs/kernels/agc.md	K-agc-16
 docs/decisions-log.md:257	kernel	docs/kernels/window.md	K-window-2	window C32 and CQ15 SIMD branches, bit-exact with the scalar
 docs/decisions-log.md:257	kernel	docs/kernels/power_db.md	K-power_db-2	power_db SIMD branches port libm::log10f step by step without FMA, bit-exact with the scalar
 docs/decisions-log.md:258	kernel	docs/kernels/resample.md	K-resample-3	resample_real f32/Q15 SIMD by the complex polyphase code with a const C; strided outputs with step_by without a dependency chain
-docs/decisions-log.md:258	kernel	docs/kernels/fir_interpolate.md	K-fir_interpolate-1	fir_interpolate_real f32/Q15 SIMD by the complex polyphase code with a const C; the real chunk form on 8-lane vectors at AVX-512
+docs/decisions-log.md:258	kernel	docs/kernels/resample.md	At AVX-512 the real chunk form runs on 8-lane vectors	fir_interpolate_real f32/Q15 SIMD by the complex polyphase code with a const C; the real chunk form on 8-lane vectors at AVX-512
 docs/decisions-log.md:259	kernel	docs/kernels/rotate.md	K-rotate-5	
 docs/decisions-log.md:260	kernel	docs/kernels/fm_mod.md	K-fm_mod-5	
 docs/decisions-log.md:261	kernel	docs/kernels/dot.md	K-dot-2	
@@ -1593,7 +1593,7 @@ docs/decisions-log.md:822	kernel	docs/kernels/equalize.md	Forms tried	D1417: one
 docs/decisions-log.md:823	block	docs/blocks/qam_demod.md	B-qam_demod-7	
 docs/decisions-log.md:824	block	docs/blocks/frame_decode.md	B-frame_decode-5	one block for normal, both and four; no separate block for one level
 docs/decisions-log.md:825	kernel	docs/kernels/costas.md	K-costas-15	
-docs/decisions-log.md:826	kernel	docs/kernels/fir_interpolate.md	K-fir_interpolate-2	D1420: the short-branch form for L >= 4 with at most 16 taps per branch (SHORT_MIN_FACTOR, SHORT_MAX_BRANCH), used by qam_mod and psk_mod
+docs/decisions-log.md:826	kernel	docs/kernels/fir_interpolate.md	K-fir_interpolate-1	D1420: the short-branch form for L >= 4 with at most 16 taps per branch (SHORT_MIN_FACTOR, SHORT_MAX_BRANCH), used by qam_mod and psk_mod
 docs/decisions-log.md:826	kernel	docs/kernels/fir_interpolate.md	the taps prepared once per call as duplicated pairs in a stack buffer	D1420: the taps prepared once per call as duplicated pairs in a stack buffer
 docs/decisions-log.md:827	done	tools/xtask/src/bench.rs	proto("qam_demod_search_block", Family::Own)	
 docs/decisions-log.md:827	block	docs/blocks/qam_demod.md	B-qam_demod-8	the padding of the FFT buffer of the acquisition is written by collect with the fourth power of the same symbol, not by fill before the FFT (rep stosb)
@@ -2118,7 +2118,7 @@ docs/decisions-log.md:1283	kernel	docs/kernels/halfband_decimate.md	The ring of 
 docs/decisions-log.md:1283	kernel	docs/kernels/real_to_complex.md	Forms tried	D3458: the ring of D3455 for the narrow CQ15 sums
 docs/decisions-log.md:1284	kernel	docs/kernels/scramble.md	K-scramble-30	
 docs/decisions-log.md:1285	kernel	docs/kernels/resample.md	K-resample-4	
-docs/decisions-log.md:1286	kernel	docs/kernels/fir_interpolate.md	K-fir_interpolate-3	
+docs/decisions-log.md:1286	kernel	docs/kernels/fir_interpolate.md	K-fir_interpolate-2	
 docs/decisions-log.md:1287	kernel	docs/kernels/dot_complex.md	K-dot_complex-4	
 docs/decisions-log.md:1288	kernel	docs/kernels/fir_decimate.md	K-fir_decimate-8	
 docs/decisions-log.md:1289	kernel	docs/kernels/biquad.md	K-biquad-10	

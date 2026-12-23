@@ -996,6 +996,11 @@ docs/decisions-log.md:272	kernel	docs/kernels/quad_demod.md	Forms tried	scalar: 
 docs/decisions-log.md:273	done	crates/sdrk-testkit/src/golden.rs	fn block_float_optimum_db	the optimum of a block-float CQ15 golden case is the testkit's; no kernel changes
 docs/decisions-log.md:274	done	tools/xtask/src/mca.rs	cet_markers_as_nop	
 docs/decisions-log.md:275	method	docs/method.md	Accuracy work ends where more resolves nothing	
+docs/decisions-log.md:275	kernel	docs/kernels/rotate.md	`rotate` gets no further accuracy work	D66: rotate C32 and CQ15
+docs/decisions-log.md:275	kernel	docs/kernels/fm_mod.md	`fm_mod` gets no further accuracy work	D66: fm_mod C32 and CQ15
+docs/decisions-log.md:275	kernel	docs/kernels/fft.md	`fft`, `rfft` and `irfft` get no further accuracy work	D66: fft, rfft and irfft f32 and C32
+docs/decisions-log.md:275	kernel	docs/kernels/dot.md	`dot` and `dot_real` get no further accuracy work	D66: dot and dot_real f32 and C32
+docs/decisions-log.md:275	kernel	docs/kernels/fir.md	`fir` gets no further accuracy work	D66: fir f32 and C32
 docs/decisions-log.md:276	superseded	docs/rules.md:14		stated by the rule
 docs/decisions-log.md:277	crate	crates/sdrk-core/README.md	sdrk-core	
 docs/decisions-log.md:278	done	tools/xtask/src/bench.rs	spec("halfband_decimate_real", Family::HalfbandLiquid)	halfband_decimate and _real against liquid-dsp resamp2 with the dot products of the level
@@ -2278,7 +2283,7 @@ docs/decisions-log.md:1417	kernel	docs/kernels/fft.md	K-fft-23
 docs/decisions-log.md:1418	superseded	docs/decisions-log.md:1422		the straight units; amended by D3805
 docs/decisions-log.md:1419	done	tools/xtask/src/cycle_results.rs	fft_64	
 docs/decisions-log.md:1420	kernel	docs/kernels/fft.md	K-fft-24	
-docs/decisions-log.md:1421	method	docs/method.md	run at least twice per call, a caller's loop enters it	
+docs/decisions-log.md:1421	method	docs/method.md	a caller's loop enters it, and it is paired as a loop	
 docs/decisions-log.md:1422	method	docs/method.md	`straight_shape` in `mca.rs`, `ENTERED_FROM_LOOP`	
 docs/decisions-log.md:1423	done	tools/xtask/src/cycle_results.rs	pwr_update_state	
 docs/decisions-log.md:1424	kernel	docs/kernels/fft.md	K-fft-25	

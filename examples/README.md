@@ -56,7 +56,7 @@ Reads a mono WAV file (16-bit PCM or 32-bit float) and pulls the baseband from t
 
 ## Clock drift
 
-When the audio of a flow goes to a sound card (or a transmitter) with its own clock, the queue of the output slowly fills or empties. Set `tunable: true` on the `resample` node and let `PipelineDrift` steer its `ppm` from the fill level of the output (see `examples/flows/resample_audio.yaml` and [docs/blocks.md](../docs/blocks.md), section "Clock drift"):
+When the audio of a flow goes to a sound card (or a transmitter) with its own clock, the queue of the output slowly fills or empties. Set `tunable: true` on the `resample` node and let `PipelineDrift` steer its `ppm` from the fill level of the output (see `examples/flows/resample_audio.yaml` and [the README of `sdrk-blocks`](../crates/sdrk-blocks/README.md), section "Clock drift"):
 
 ```rust
 use sdrk::blocks::DriftConfig;

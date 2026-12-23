@@ -4,7 +4,7 @@
 //! The buffer sits between a producer (the `resample` node, at its output rate corrected by
 //! `ppm`) and a consumer (a sound card or a transmitter, at its own clock). The application
 //! calls [`DriftController::update`] at roughly regular moments with the current fill level.
-//! See `docs/blocks.md`, section "Clock drift", for the formulas.
+//! The README of the crate, section "Clock drift", gives the formulas.
 
 use crate::error::{Error, Result};
 

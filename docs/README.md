@@ -10,7 +10,7 @@ The crates document themselves: each has a `README.md` that is its rustdoc front
 - [performance.md](performance.md): the record of the opponents per kernel, deleted with the decision files
 - `kernels/<kernel>.md`: per kernel its contract, its decisions and the forms tried
 - [backends.md](backends.md): the SIMD backend per kernel and level
-- [blocks.md](blocks.md): the block interface, compositions and the blocks
+- `blocks/<kind>.md`: per block kind its contract, its decisions and the forms tried
 - [releases/0.1.0.md](releases/0.1.0.md): the notes of release 0.1.0
 - [archive/PLAN.md](archive/PLAN.md): the original project plan
 - [archive/ideas.md](archive/ideas.md): loose and parked ideas

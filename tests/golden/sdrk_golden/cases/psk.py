@@ -1,6 +1,6 @@
 """Block cases of the PSK variants: the max-log soft bits of the ``symbol_demap`` constellation ``8psk``.
 
-The soft bits are a fixed float32 computation(, B-symbol_demap-3), so the expected values come
+The soft bits are a fixed float32 computation (B-symbol_demap-3), so the expected values come
 from an exact float32 model with the ``f32model`` helpers, one operation at a time: the points
 ``exp(j (2k + 1) pi / 8)`` with each part rounded once to float32 (``math.cos`` and ``math.sin`` of
 the float64 angle), the squared distance ``dr dr + di di`` with ``dr = y.re - p.re`` and

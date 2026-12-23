@@ -23,7 +23,7 @@ TAU_S = 50e-6
 HOLD_S = 0.02
 RELEASE_S = 0.2
 
-# Largest absolute f32 input: a finite input beyond it is clamped(, step 1).
+# Largest absolute f32 input: a finite input beyond it is clamped.
 INPUT_LIMIT = 1024.0
 
 # Saturation of the Q15 pre-emphasized value in Q30 (2^62), never reached by a stable filter.

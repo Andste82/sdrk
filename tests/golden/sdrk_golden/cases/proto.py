@@ -1,5 +1,5 @@
 """Cases for ``sdrk-proto``: the four CRCs and the test framing, and the first bits of the
-PRBS polynomials(, ``prbs_first_bits`` from the model ``sdrk_golden/prbs.py``).
+PRBS polynomials (``prbs_first_bits`` from the model ``sdrk_golden/prbs.py``).
 
 The expected CRCs come from the Python standard library where it has the CRC
 (``binascii.crc_hqx`` with init 0xFFFF is CRC-16/CCITT-FALSE, ``binascii.crc32`` is

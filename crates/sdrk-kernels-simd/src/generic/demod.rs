@@ -11,9 +11,10 @@
 //! blocks.
 //!
 //! `C32` reads the previous samples from the input itself, one sample back, so that no vector
-//! carries state from one iteration to the next. On SSE4.2 and AVX2 the products stay
-//! interleaved and the horizontal add and subtract (`haddps`, `hsubps`) form the real and the
-//! imaginary part; the other levels deinterleave both streams.
+//! carries state from one iteration to the next. On SSE4.2 the products stay interleaved and
+//! the horizontal add and subtract (`haddps`, `hsubps`) form the real and the imaginary part;
+//! AVX2 deinterleaves both streams with `vshufps` within the 128-bit lanes, the other levels
+//! with the generic deinterleave.
 
 use core::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI};
 

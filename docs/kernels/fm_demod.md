@@ -6,7 +6,7 @@
 
 ## Decisions
 
-- **K-fm_demod-1 `fm_demod_chained` works in pieces of `scratch_real.len()` samples** with both states carried over, so the result does not depend on the scratch size; an `output_audio` of another length than the input is `LengthMismatch`, an empty scratch for a non-empty input `BufferTooSmall`.
+- **K-fm_demod-1 `fm_demod_chained` works in pieces of `scratch_real.len()` samples** with both states carried over, so the result does not depend on the scratch size, except for the bits of `C32` with the SIMD backend, which follow the split of its `deemphasis` (K-deemphasis-2) and equal the chain of that backend's single kernels with the same pieces; an `output_audio` of another length than the input is `LengthMismatch`, an empty scratch for a non-empty input `BufferTooSmall`.
 
 ## Forms tried
 

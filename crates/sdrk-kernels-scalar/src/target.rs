@@ -1,6 +1,6 @@
 //! The target features of the hot loops of some scalar kernels (internal to the crate).
 //!
-//! The scalar is compiled with the target features of the build. Until K-fir-6 the SIMD
+//! The scalar is compiled with the target features of the build. Before K-fir-6 the SIMD
 //! backend's run-time dispatch build ran these kernels through [`ScalarAt`] with the hot loops
 //! compiled for AVX2; that route is removed, and the crate no longer exports these types.
 //! [`Scalar`](crate::Scalar) runs `ScalarAt(Native)`, the build's own out-of-line

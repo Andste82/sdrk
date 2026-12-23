@@ -60,7 +60,7 @@ pub const NOT_ACCELERATED: &[NotAccelerated] = &[
         entries: &["deemphasis_q15"],
         scalar_entries: &[],
         reason: "a first-order recursion on the previous output, bit-exact in Q15 with a rounding at every step: a block scan changes the roundings",
-        decision: "K-deemphasis-2",
+        decision: "R013",
     },
     NotAccelerated {
         kernel: "dc_block",
@@ -124,7 +124,7 @@ pub const NOT_ACCELERATED: &[NotAccelerated] = &[
         entries: &["preemph_limit"],
         scalar_entries: &["preemph_limit_scalar"],
         reason: "the pre-emphasis is a one-pole recursion on its previous value, the envelope a recursion on the previous envelope, and the gain of a sample depends on the envelope this sample updates",
-        decision: "K-preemph_limit-3",
+        decision: "R013",
     },
     NotAccelerated {
         kernel: "preemph_limit",
@@ -132,7 +132,7 @@ pub const NOT_ACCELERATED: &[NotAccelerated] = &[
         entries: &["preemph_limit_q15"],
         scalar_entries: &["preemph_limit_q15_scalar"],
         reason: "the pre-emphasis is a one-pole recursion on its previous value, the envelope a recursion on the previous envelope, and the gain of a sample depends on the envelope this sample updates",
-        decision: "K-preemph_limit-3",
+        decision: "R013",
     },
     NotAccelerated {
         kernel: "preemph_limit_stereo",
@@ -140,7 +140,7 @@ pub const NOT_ACCELERATED: &[NotAccelerated] = &[
         entries: &["preemph_limit_stereo"],
         scalar_entries: &["preemph_limit_stereo_scalar"],
         reason: "the recursions of `preemph_limit` per channel with one envelope for both channels",
-        decision: "K-preemph_limit-9",
+        decision: "R013",
     },
     NotAccelerated {
         kernel: "noise_blank",
@@ -200,7 +200,7 @@ pub const NOT_ACCELERATED: &[NotAccelerated] = &[
             "costas_qam1024_scalar",
         ],
         reason: "the phase of every symbol depends on the detector output of the previous symbol through the loop filter",
-        decision: "K-costas-4",
+        decision: "R013",
     },
 ];
 

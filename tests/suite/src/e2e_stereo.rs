@@ -466,7 +466,7 @@ fn ensure(cond: bool, case: &'static str, msg: &'static str, value: f64) -> Resu
     }
 }
 
-/// Checks a measurement of [`StereoSignal::STEREO`] against the thresholds of the milestone:
+/// Checks a measurement of [`StereoSignal::STEREO`] against its thresholds:
 /// separation, SINAD, level, pilot residue, and a lock within [`MAX_LOCK_S`] that stays.
 ///
 /// # Errors

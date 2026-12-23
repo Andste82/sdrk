@@ -1,7 +1,7 @@
 //! The flows `cw_transmitter`, `cw_receiver`, `cw_tone_transmitter` and `cw_tone_receiver`
 //! in the tests below.
 //!
-//! - All four flows validate without warnings, build and have the parameters of §5.
+//! - All four flows validate without warnings, build and have their specified parameters.
 //! - **Test 2 (round trip, IQ):** `cw_transmitter` in pull mode (cs8) -> `cw_receiver` (the
 //!   bytes as cu8): the text comes out word for word.
 //! - **Test 9 (tone variants):** `cw_tone_transmitter` -> `cw_tone_receiver` at 700 Hz and
@@ -338,8 +338,8 @@ fn tone_cer(snr_db: f64, tone_hz: f64, centre_hz: f64, seed: u64) -> f64 {
 #[test]
 fn the_character_error_rate_in_noise() {
     // Three texts and noises (seeds 652 to 654): at 12 dB and above the error rate stays at
-    // 1 % or below, at 6 dB at 5 % or below (the starting values of the milestone, which the
-    // measurement meets; the numbers are in the decision log).
+    // 1 % or below, at 6 dB at 5 % or below (the starting values, which the measurement
+    // meets).
     for seed in SEED..SEED + 3 {
         for (snr, limit) in [
             (6.0, 0.05),

@@ -281,7 +281,7 @@ fn the_lock_follows_the_documented_positions() {
 
 #[test]
 fn disabling_zeroes_the_difference_channel_from_the_listed_sample() {
-    // The case of the milestone disables before the lock (sample 4096): the difference
+    // The case disables before the lock (sample 4096): the difference
     // channel is zero throughout.
     let case = golden::load("stereo_pll", "disable_f32_8192").unwrap();
     let at = usize::try_from(case.param_u64("disable_at").unwrap()).unwrap();
@@ -309,7 +309,7 @@ fn disabling_zeroes_the_difference_channel_from_the_listed_sample() {
 // float64 regression guard (R111)
 // --------------------------------------------------------------------------------------------
 
-/// The loop of section 3 of the milestone in f64 with exact sine and cosine (same equations as
+/// The loop of the kernel in f64 with exact sine and cosine (same equations as
 /// the generator; no tables, no flush); returns the difference channel.
 fn loop_f64(case: &GoldenCase, mpx: &[f64], pilot: &[f64]) -> Vec<f64> {
     let c = state_of::<f32>(case).coefficients();

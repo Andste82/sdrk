@@ -4,7 +4,7 @@
 //! The kernel is bit-exact in both types and not accelerated (the facade is the scalar). The
 //! kernel cases compare `Scalar` with `Reference` (output and final state) and run the facade
 //! in 20 chunk plans; no files are read, so the cases run on microcontrollers too. The loop
-//! tests of the milestone need the pipeline (`std`) and live in `tests/system`.
+//! tests need the pipeline (`std`) and live in `tests/system`.
 
 #![allow(
     clippy::cast_possible_truncation,

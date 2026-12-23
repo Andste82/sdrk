@@ -27,7 +27,7 @@ pub enum Error {
     Parse(&'static str),
 }
 
-/// The name the milestone specification uses for [`Error`].
+/// Another name for [`Error`].
 pub type ProtoError = Error;
 
 /// Result alias of this crate.

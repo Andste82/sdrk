@@ -22,7 +22,7 @@ pub(crate) fn map_rel(n: &NodeRt, src: &Stream, dst: &Stream, rel: u64) -> u64 {
 }
 
 /// Maps `idx`, an index in the domain of the input of `path[0]`, to the domain after the last
-/// node of the path (§1 of the milestone: `m = n0_out + map_index(n - n0_in)`, node by node).
+/// node of the path (`m = n0_out + map_index(n - n0_in)`, node by node).
 pub(crate) fn map_along(nodes: &[NodeRt], streams: &[Stream], path: &[usize], idx: u64) -> u64 {
     let mut idx = idx;
     for k in path {

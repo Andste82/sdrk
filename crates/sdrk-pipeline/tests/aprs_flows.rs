@@ -1,6 +1,6 @@
 //! The flows `aprs_receiver` and `aprs_transmitter`.
 //!
-//! - Both flows validate without warnings, build and have the parameters of §3; the
+//! - Both flows validate without warnings, build and have their specified parameters; the
 //!   transmitter in pull mode gives the same audio as in push mode.
 //! - **Test 2 (APRS loop):** `aprs_transmitter` in pull mode (a packet source that is idle in
 //!   a quarter of the calls, so the encoder sends flags) -> white Gaussian noise on the audio at

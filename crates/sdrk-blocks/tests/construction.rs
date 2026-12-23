@@ -507,7 +507,7 @@ fn psk_blocks_storage_is_exact() {
             |a| QamFrameDecodeBlock::new(&cfg, r, a).map(|_| ()),
         );
     }
-    // M41: rds_demod at three rates, rds_decode needs no storage
+    // rds_demod at three rates, rds_decode needs no storage
     for fs in [128_000u64, 240_000, 1_000_000] {
         let cfg = RdsDemodConfig::default();
         let r = rate(fs);

@@ -1,6 +1,6 @@
 /*
  * The FIR filter `firfilt_crcf` and the polyphase interpolator `firinterp_crcf` of liquid-dsp
- * v1.8.3 (MIT), the references of `pulse_match_block` and `pulse_shape_block` (issue #169): a
+ * v1.8.3 (MIT), the references of `pulse_match_block` and `pulse_shape_block`: a
  * real-tap filter over complex samples, as the root-raised-cosine pulse filters of SDRk.
  *
  * The file is a translation unit of liquid, as filter_crcf.c is: it defines the type macros of

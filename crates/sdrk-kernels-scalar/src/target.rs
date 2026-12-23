@@ -1,7 +1,6 @@
-//! The target features of the hot loops of some scalar kernels (decision D2840, internal
-//! since D3010).
+//! The target features of the hot loops of some scalar kernels (internal to the crate).
 //!
-//! The scalar is compiled with the target features of the build. Until D3007 the SIMD
+//! The scalar is compiled with the target features of the build. Until K-fir-6 the SIMD
 //! backend's run-time dispatch build ran these kernels through [`ScalarAt`] with the hot loops
 //! compiled for AVX2; that route is removed, and the crate no longer exports these types.
 //! [`Scalar`](crate::Scalar) runs `ScalarAt(Native)`, the build's own out-of-line
@@ -12,7 +11,7 @@
 //! The kernels: `fir` `CQ15`, `fir_interpolate` `CQ15` and `fir_interpolate_real` `Q15`.
 
 /// Where the hot loops of the kernels of [`ScalarAt`] are compiled. One form on every target
-/// (O6b; before, a target with AVX2 took forms of its own, D2840).
+/// (before, a target with AVX2 took forms of its own).
 pub trait Target: Copy {
     /// Whether this is [`Native`]: the hot loops are the build's own out-of-line functions,
     /// and [`Target::hot`] is not called.

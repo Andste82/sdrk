@@ -1,5 +1,5 @@
 //! The generic scalar kernels of `sdrk-core`, instantiated with the storage of the measurement
-//! binary (`Vec`), for the vectorisation report of `cargo xtask vectorize` (O6b, D3402).
+//! binary (`Vec`), for the vectorisation report of `cargo xtask vectorize`.
 //!
 //! The non-generic scalar kernels are compiled in `sdrk-core` itself; a generic one is compiled
 //! only where a caller names its types. Every function here calls one scalar kernel and is

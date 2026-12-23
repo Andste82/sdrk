@@ -1,4 +1,4 @@
-//! `Fork` with real blocks (M31 tests 1, 2, 3 and 5): equality with separate runs of the
+//! `Fork` with real blocks: equality with separate runs of the
 //! branches for random cut plans, delay alignment, rejected ratios and chunk sizes, parameter
 //! paths through chains and forks, `ParamMap`, block-size invariance and reset.
 #![allow(
@@ -349,7 +349,7 @@ fn a_31_tap_fir_and_delay_0_are_aligned_by_15_samples() {
 #[test]
 fn a_fractional_delay_difference_is_rejected() {
     // The block design always gives an odd number of taps, so a 31-tap decimator by 2 stands
-    // for the misalignment: 15 input samples are 7.5 output samples (D352).
+    // for the misalignment: 15 input samples are 7.5 output samples.
     let d31 = decimate_taps(2, 31);
     assert_eq!(d31.timing().delay.reduced(), Delay::new(15, 1).unwrap());
     assert_eq!(
@@ -383,7 +383,7 @@ fn a_fractional_delay_difference_is_rejected() {
         MISALIGNED
     );
     // The literal case of the specification, a decimator by 2 against delay(0), is rejected
-    // earlier, because the ratios differ (D352).
+    // earlier, because the ratios differ.
     assert_eq!(
         reason(Fork::new(
             decimate_taps(2, 31),

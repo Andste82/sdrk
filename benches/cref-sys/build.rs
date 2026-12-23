@@ -6,7 +6,7 @@
 //!
 //! FFTW, the biquad references (KFR, CMSIS-DSP), the other CMSIS-DSP references and the halfband references
 //! (liquid-dsp, libairspy) exist once per SIMD
-//! level (`libfftw3f-<level>.a`, `libkfrbq-<level>.a`, `libcmsisbq-<level>.a`, `libcmsisdsp-<level>.a`, `libliquidhb-<level>.a`, `libairspy-<level>.a`): the level is the one the target features of this build select (on AArch64 with `--cfg sdrk_scalar_only` the proxy `scalar-a72` of O6b), the
+//! level (`libfftw3f-<level>.a`, `libkfrbq-<level>.a`, `libcmsisbq-<level>.a`, `libcmsisdsp-<level>.a`, `libliquidhb-<level>.a`, `libairspy-<level>.a`): the level is the one the target features of this build select (on AArch64 with `--cfg sdrk_scalar_only` the proxy `scalar-a72`), the
 //! same rule as `sdrk-kernels-simd` uses for our kernels, so that both sides of a comparison are
 //! compiled for the same instruction set. The level is exported as `SDRK_BIQUAD_REF_LEVEL`.
 
@@ -61,7 +61,7 @@ fn level() -> &'static str {
     let arch = std::env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
     let features = std::env::var("CARGO_CFG_TARGET_FEATURE").unwrap_or_default();
     let has = |f: &str| features.split(',').any(|x| x == f);
-    // The microcontroller proxy of O6b (`--cfg sdrk_scalar_only` on AArch64, D3403): the
+    // The microcontroller proxy (`--cfg sdrk_scalar_only` on AArch64): the
     // references of `benches/refs/build.sh aarch64-scalar`, plain scalar C.
     if arch == "aarch64" && std::env::var_os("CARGO_CFG_SDRK_SCALAR_ONLY").is_some() {
         return "scalar-a72";

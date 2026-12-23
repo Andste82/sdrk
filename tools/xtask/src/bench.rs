@@ -245,13 +245,13 @@ pub enum Family {
     Own,
     /// A SIMD entry with a loop of its own (K-equalize-19) whose fair
     /// library comparison is a block of GNU Radio with VOLK's dispatched dot products of the
-    /// level (`equalize`, `equalize_qam16`, `equalize_qam64`, issue #169): the gate where VOLK
+    /// level (`equalize`, `equalize_qam16`, `equalize_qam64`): the gate where VOLK
     /// has SIMD implementations, our scalar as information. In the wasm32 build of VOLK
     /// (the `generic` protokernels only) our scalar is the comparison.
     OwnVsGnuRadioSimd,
     /// A block whose pulse filter is compared with liquid-dsp's filter (`firinterp_crcf`,
     /// `firfilt_crcf`) with its dot products of the level (the portable loop in the wasm32
-    /// build): the gate, our scalar as information (issue #169).
+    /// build): the gate, our scalar as information.
     OwnVsLiquid,
     /// A workload of an own-kernel comparison ([`Reference::OwnKernel`]): measured as
     /// [`Family::Own`], but not a kernel of the library, so it has no entry at a level that is
@@ -447,7 +447,7 @@ pub struct KernelSpec {
     /// A kernel of the library (or its scalar entry): not a block, a composite, a protocol
     /// coder (the constructors `proto` and `not_a_kernel`) or a workload of an own-kernel
     /// comparison ([`Family::Workload`]). The report of `cargo xtask check cycles` on the kernel
-    /// entry-levels without a foreign reference lists only these (issue #203).
+    /// entry-levels without a foreign reference lists only these.
     pub kernel: bool,
 }
 
@@ -2775,8 +2775,8 @@ impl Variant {
 /// where the stack starts even under `setarch -R`: with the variables of a CI job (the run id,
 /// the tokens, the inputs `KERNELS` and `SHARD`) the stack moved from one job to the next, and so
 /// did every path that depends on the address of a local (VOLK's dispatcher, which runs the
-/// aligned implementation only when every pointer argument is aligned, the result's included;
-/// issue #230). Cleared, nothing of the caller decides it. It also keeps out what would change
+/// aligned implementation only when every pointer argument is aligned, the result's included).
+/// Cleared, nothing of the caller decides it. It also keeps out what would change
 /// the measured process: `VOLK_GENERIC` and the variables named after VOLK's functions, which
 /// override its dispatch, and the `QEMU_<OPTION>` variables, which qemu-user reads as
 /// command-line options (`QEMU_VERSION` is `-version`, which prints the version and runs
@@ -3661,7 +3661,7 @@ mod tests {
     }
 
     #[test]
-    fn the_stereo_entries_are_judged_against_the_references_of_d108_to_d111() {
+    fn the_stereo_entries_are_judged_against_their_references() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
@@ -3823,8 +3823,8 @@ mod tests {
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         let names = ["noise_blank", "noise_blank_cq15", "auto_notch"];
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
-            // The receiver blocks against the sum of GNU Radio's blocks on the same input
-            // (issue #169): information, the chain has no acquisition and no lock watches.
+            // The receiver blocks against the sum of GNU Radio's blocks on the same input:
+            // information, the chain has no acquisition and no lock watches.
             for k in [
                 "psk_demod_block",
                 "qam_demod_block",
@@ -3852,7 +3852,7 @@ mod tests {
                 }
             }
             // The pulse filters of the blocks against liquid-dsp's `firinterp_crcf` and
-            // `firfilt_crcf` with the dot products of the level (issue #169).
+            // `firfilt_crcf` with the dot products of the level.
             for k in [
                 "pulse_shape_block_liquid",
                 "pulse_match_block_liquid",
@@ -4064,7 +4064,7 @@ mod tests {
             assert!(kernel(k).misaligned, "{k}");
             // Not accelerated: the scalar entry exists only where a library runs a loop
             // that does related work (`symbol_sync_scalar` against GNU Radio's
-            // `symbol_sync_cc`, issue #169).
+            // `symbol_sync_cc`).
             let scalar = format!("{k}_scalar");
             assert_eq!(
                 KERNELS.iter().any(|s| s.name == scalar),
@@ -4167,7 +4167,7 @@ mod tests {
         ] {
             for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
                 // The SIMD entries `equalize_qam16` and `equalize_qam64` are judged against
-                // GNU Radio with VOLK's dispatcher where VOLK has SIMD (issue #169); the
+                // GNU Radio with VOLK's dispatcher where VOLK has SIMD; the
                 // others, and `simd128`, against our own scalar.
                 let want =
                     if matches!(simd, "equalize_qam16" | "equalize_qam64") && level != "simd128" {
@@ -4803,7 +4803,7 @@ mod tests {
     }
 
     #[test]
-    fn the_library_audit_comparisons_of_d2900_to_d2907() {
+    fn the_library_audit_comparisons() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         let levels = ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"];
@@ -5191,7 +5191,7 @@ mod tests {
     }
 
     #[test]
-    fn the_levels_of_o6b_measure_the_scalar_code_against_its_opponents_or_its_own_build() {
+    fn the_scalar_levels_measure_the_scalar_code_against_its_opponents_or_its_own_build() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let proxy = plan("scalar-a72");
         let neon = plan("neon");

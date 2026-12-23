@@ -1,26 +1,26 @@
-//! The element-wise loops of the scalar kernels in blocks of `K L` samples (O6c, D3450; O6d,
-//! D3483), and the taps in blocks of the filters whose windows lie one sample apart
-//! ([`unit_taps`], [`strided_taps`]; the groups of `tap_blocks` in `src/decim.rs`, K-fir-9).
+//! The element-wise loops of the scalar kernels in blocks of `K L` samples, and the taps in
+//! blocks of the filters whose windows lie one sample apart ([`unit_taps`], [`strided_taps`]; the
+//! groups of `tap_blocks` in `src/decim.rs`, K-fir-9).
 //!
 //! One form on every target that is fast without vectorisation and that LLVM's loop vectorizer
 //! takes. A block of `K L` samples is `K` runs of `L` consecutive samples; the loop over the
 //! block takes, for each lane `i` of `0..L`, the sample `i` of every run: `K` independent
-//! operations per step, which the compiler writes out (the `K` of O6c, chosen per kernel, which
-//! shares the pointer updates and the branch of the step among `K` samples on the
-//! microcontroller proxy `scalar-a72`, as CMSIS-DSP's unrolled loops do), while the loop over the
-//! `L` lanes stays a loop with a known trip count: its accesses are `K` streams of consecutive
-//! samples, which the loop vectorizer turns into whole vectors of each run.
+//! operations per step, which the compiler writes out (the `K` chosen per kernel, which shares
+//! the pointer updates and the branch of the step among `K` samples on the microcontroller proxy
+//! `scalar-a72`, as CMSIS-DSP's unrolled loops do), while the loop over the `L` lanes stays a
+//! loop with a known trip count: its accesses are `K` streams of consecutive samples, which the
+//! loop vectorizer turns into whole vectors of each run.
 //!
-//! Why the runs: O6c took blocks of `K` consecutive samples, which the compiler unrolls before the
-//! loop vectorizer sees them. The vectorizer then saw a loop over whole blocks whose accesses
-//! are interleaved groups of `K` (of `2 K` for a complex sample) and LLVM forms such groups only
-//! up to 8 members (`max-interleave-group-factor`); above, it vectorised the loop with one block
-//! per lane, each vector built from single lanes (`add` `CQ15` at `simd128` 0.39 to 5.93 cycles
-//! per sample, IO6c-1). `L` is a multiple of the vector width of every level for the kernel's
-//! sample type where the proxy allows it (the module documentation of each kernel).
+//! Why the runs: the compiler unrolls blocks of `K` consecutive samples before the loop
+//! vectorizer sees them. The vectorizer then sees a loop over whole blocks whose accesses are
+//! interleaved groups of `K` (of `2 K` for a complex sample), and LLVM forms such groups only up
+//! to 8 members (`max-interleave-group-factor`); above, it vectorises the loop with one block per
+//! lane, each vector built from single lanes. `L` is a multiple of the vector width of every
+//! level for the kernel's sample type where the proxy allows it (the module documentation of each
+//! kernel).
 //!
-//! The samples after the last whole block of `K L` take the blocks of `K` of O6c, the last ones
-//! one by one, so that no length is slower on the proxy than in the form of O6c.
+//! The samples after the last whole block of `K L` take blocks of `K`, the last ones one by one,
+//! so that no length is slower on the proxy than with blocks of `K` alone.
 //!
 //! The operation is the same function of the same operands in the same order for every sample,
 //! so every result keeps its bits (and every NaN its operand). `K` and `L` are chosen per kernel
@@ -37,7 +37,7 @@ pub(super) const CONSECUTIVE: usize = 1;
 
 /// `L` of 32 lanes: a multiple of the vector width of every level for 16-bit values (32 lanes at
 /// `avx512`), and enough lanes that the step from one block of `K L` samples to the next costs
-/// the proxy about 0.1 % (in 16 lanes 0.5 % to 1.8 %, CI run 48040511172, D3483).
+/// the proxy about 0.1 % (in 16 lanes 0.5 % to 1.8 %, CI run 48040511172).
 pub(super) const LANES_32: usize = 32;
 
 /// `out[i] = f(input[i])` for every `i` below the shorter length, in blocks of `K L` (the module
@@ -51,7 +51,7 @@ pub(super) fn map<A: Copy, B, const K: usize, const L: usize>(
     map_with::<_, _, K, L>(input, out, |o, &x| *o = f(x));
 }
 
-/// [`map`] over pairs of consecutive samples (O6e): a block is `K` runs of `L` lanes of two
+/// [`map`] over pairs of consecutive samples: a block is `K` runs of `L` lanes of two
 /// consecutive samples, so that the two samples of a lane are the two values of one paired load
 /// or store of the proxy (`ldp`, `stp`); the last sample of an odd length on its own. Each
 /// value of a pair is stored on its own: a pair returned as one array is one 64-bit integer to

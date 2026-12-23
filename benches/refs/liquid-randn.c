@@ -7,7 +7,7 @@
  * by `sigma` (`randnf` and each component of `crandnf` have variance 1, so `sigma` is the
  * standard deviation per real component, SDRk's convention).
  *
- * The information reference of SDRk's `gauss_noise` (M48 §5), marked "reference does different
+ * The information reference of SDRk's `gauss_noise`, marked "reference does different
  * work": liquid draws from libc `rand()` (glibc's `random_r` under a lock on x86_64 and aarch64,
  * wasi-libc's generator on wasm32) and evaluates Box-Muller in single precision (`sqrtf`,
  * `logf`, the sine branch with `sinf` for `randnf`, `cexpf` for `crandnf`), with a rejection

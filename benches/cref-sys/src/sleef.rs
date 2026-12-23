@@ -3,7 +3,7 @@
 //! vector extension of this binary's level (`sse2`, `sse4`, `avx2`, `avx512f`, `advsimd`), one
 //! build of SLEEF per level (`libsleefops-<level>.a`, x86-64 and aarch64). The SIMD references of
 //! `power_db`, of the arc tangent of `quad_demod` at `sse2` and `sse4.2`, and of `oscillate`
-//! `C32` (D2903).
+//! `C32`.
 //!
 //! Every function writes nothing without the library; the callers check [`AVAILABLE`].
 

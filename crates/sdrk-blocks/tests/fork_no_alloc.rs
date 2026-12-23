@@ -1,5 +1,5 @@
 //! `Fork::process` and a chain with a pair between its stages never allocate: a counting
-//! global allocator watches 1000 calls (M31 test 6). The allocator is per test binary, so this
+//! global allocator watches 1000 calls. The allocator is per test binary, so this
 //! is a file of its own.
 //!
 //! `GlobalAlloc` is an unsafe trait, so this test opts out of the crate-wide ban on unsafe code.

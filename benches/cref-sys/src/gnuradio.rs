@@ -31,7 +31,7 @@
 //! - [`GrConstellationReceiverCb`], [`GrLinearEqualizerRect`]: `digital.constellation_receiver_cb`
 //!   and `digital.linear_equalizer` with `adaptive_algorithm_nlms` on a `constellation_rect`
 //!   (`gr-constellation.c`, cfg `has_grconstellation`), the references of the QAM paths of
-//!   `costas` and `equalize` (M44);
+//!   `costas` and `equalize`;
 //! - [`GrLinearEqualizer`]: `digital.linear_equalizer` with `adaptive_algorithm_nlms`, the QPSK
 //!   decision and VOLK's generic dot products (`gr-equalizer.c`, cfg `has_grequalizer`), the
 //!   reference of the `equalize` scalar.

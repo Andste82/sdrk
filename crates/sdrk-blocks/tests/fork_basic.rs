@@ -1,4 +1,4 @@
-//! `Fork` (M31 §2-§4): the cases that `tests/fork.rs` does not cover: the first branch as the
+//! `Fork`: the cases that `tests/fork.rs` does not cover: the first branch as the
 //! delayed one, validation with synthetic timings, unequal output lengths, branch errors and
 //! exact storage.
 #![allow(

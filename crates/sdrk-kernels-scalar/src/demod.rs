@@ -80,8 +80,8 @@ impl QuadDemod<CQ15> for Scalar {
 //   chain is the product, one addition and the shift. `y + ((v + 2^14) >> 15)` equals
 //   `(y 2^15 + v + 2^14) >> 15` for every integer `y`, so the rounding is the same.
 //
-// One form per kernel on every target (O6b; before, each kernel took the short form only on
-// the targets where it was measured faster, issue #20): the forms that AArch64 took, the short
+// One form per kernel on every target (before, each kernel took the short form only on
+// the targets where it was measured faster): the forms that AArch64 took, the short
 // form for `dc_block` `C32` (`cortex-a72` / `cortex-a76` 21.05 / 11.05 to 16.04 / 8.04 simulated
 // cycles per sample) and the loop of the contract for the others (the short forms were 5 to
 // 10 % slower on `cortex-a72`). The other forms stay for the tests, which check both against
@@ -106,7 +106,7 @@ fn deemphasis_f32_plain(alpha: f32, last: &mut f32, input: &[f32], output: &mut 
 }
 
 /// `deemphasis` `f32` with the flush off the chain; `SPLIT` selects the operands of the last
-/// sum apart (x86-64 below AVX2 before O6b). Both forms give the same bits.
+/// sum apart (the former form of x86-64 below AVX2). Both forms give the same bits.
 #[cfg(test)]
 #[inline]
 fn deemphasis_f32_short<const SPLIT: bool>(

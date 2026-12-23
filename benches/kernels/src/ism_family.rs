@@ -1,15 +1,15 @@
-//! The band pulse detector of milestone M45.1: `band_pulse_detect_block`.
+//! The band pulse detector: `band_pulse_detect_block`.
 //!
 //! | entry | measured | gate | unit of a "sample" |
 //! | --- | --- | --- | --- |
 //! | `band_pulse_detect_block` | `sdrk_blocks::BandPulseDetectBlock` (16 lanes at 250 kHz, the defaults: `auto`, 9 dB) | none (`info`) | one lane value (a time step of 16 lanes is 16 values) |
 //!
-//! The block calls the kernel `mag` once per piece of 64 steps over all lanes and runs the rest
-//! in plain Rust: the envelope low-pass, the noise level and the trigger of every lane (a loop
-//! over the 16 lanes of a step), and the detector of the lanes that are busy (scalar, one sample
-//! after the other with the state of the sample before). No library has a band pulse detector
-//! on the lanes of a channelizer: the natural opponent, `rtl_433`'s `pulse_detect_package`, is
-//! GPL and is not used or linked (D962). So the entry is counted against our own code as
+//! The block calls the kernel `mag` once per piece of 64 steps over all lanes and runs the rest in
+//! plain Rust: the envelope low-pass, the noise level and the trigger of every lane (a loop over
+//! the 16 lanes of a step), and the detector of the lanes that are busy (scalar, one sample after
+//! the other with the state of the sample before). No library has a band pulse detector on the
+//! lanes of a channelizer: the natural opponent, `rtl_433`'s `pulse_detect_package`, is GPL and is
+//! not used or linked (B-band_pulse_detect-7). So the entry is counted against our own code as
 //! information (`Family::Own`), and `ours` and `scalar` run the same code.
 //!
 //! Workload: the lanes of the flow `ism433_pulses`, prepared once with `ChannelizeBlock` (16

@@ -15,9 +15,9 @@
 //! - [`KfrBiquad`]: the biquad cascade of KFR 7 (`kfr::iir`, GPL-2.0-or-later), the SIMD
 //!   reference of `biquad` and `biquad_real`; [`KfrIir1`]: its one-section form, the SIMD
 //!   reference of `dc_block`, `dc_block_real` and `deemphasis`.
-//! - [`kfr_ops`]: KFR's element-wise expressions, compiled for the level (D2785, D2900, D2901).
+//! - [`kfr_ops`]: KFR's element-wise expressions, compiled for the level.
 //! - [`sleef`]: SLEEF 3.9.0's vectorized `log10f`, `atan2f` and `sincosf` of the level
-//!   (BSL-1.0, D2903).
+//!   (BSL-1.0).
 //! - [`CmsisBiquad`]: the biquad cascades of CMSIS-DSP in generic C (Apache-2.0), the scalar
 //!   reference of the biquad scalars.
 //! - [`cmsis_dsp`]: the scalar references of the fallback round from CMSIS-DSP in generic C

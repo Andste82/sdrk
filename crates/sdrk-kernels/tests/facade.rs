@@ -9,8 +9,8 @@
 use sdrk_kernels::kernels::basic::Scale;
 use sdrk_kernels::{C32, CQ15, Error, Q15, Result, SampleType, Scalar, Sdrk, backend_for};
 
-/// The kernels without a SIMD path at any level, shared with the gate D321 of
-/// `cargo xtask check cycles` (IDOC-2, D3624).
+/// The kernels without a SIMD path at any level, shared with the gate of R013 in
+/// `cargo xtask check cycles`.
 #[allow(dead_code, reason = "the file also serves xtask, which uses the rest")]
 #[path = "../../../tools/xtask/src/not_accelerated.rs"]
 mod not_accelerated;
@@ -1304,7 +1304,7 @@ fn sample_type(name: &str) -> Option<SampleType> {
 
 #[test]
 fn the_kernels_that_run_the_scalar_are_exactly_the_listed_ones() {
-    // IDOC-2, R013: a kernel runs the scalar on a SIMD build only if it is in
+    // R013: a kernel runs the scalar on a SIMD build only if it is in
     // `NOT_ACCELERATED` (no SIMD path at any level, with its reason and decision) or in
     // `SIMD_OWED` (a SIMD form is possible and owed, tracked by its open item); a listed kernel
     // that reports another backend is to be removed from its list.

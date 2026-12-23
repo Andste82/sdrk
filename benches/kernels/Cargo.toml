@@ -32,7 +32,7 @@ sdrk-io = { path = "../../crates/sdrk-io" }
 # The halfband taps of the halfband workloads (`halfband_taps`).
 sdrk-blocks = { path = "../../crates/sdrk-blocks" }
 sdrk-kernels-simd = { path = "../../crates/sdrk-kernels-simd" }
-# The CRCs and the frame decoder of M37 (no backends: `ours` and `scalar` are the same code).
+# The CRCs and the frame decoder (no backends: `ours` and `scalar` are the same code).
 sdrk-proto = { path = "../../crates/sdrk-proto" }
 rustfft = "6.4"
 # The real-input FFT on top of rustfft (its author's `RealFftPlanner`), the reference of `rfft`.

@@ -1,4 +1,4 @@
-//! `Chain` with a pair of streams (`Two`) between its stages (M31 §1): lockstep buffers,
+//! `Chain` with a pair of streams (`Two`) between its stages: lockstep buffers,
 //! independence of the cut, nesting through `chain!` and exact storage sizes.
 #![allow(
     clippy::unwrap_used,

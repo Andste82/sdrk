@@ -2663,7 +2663,7 @@ mod tests {
     }
 
     #[test]
-    fn d321_judges_a_fixed_point_pair_at_simd128() {
+    fn r013_judges_a_fixed_point_pair_at_simd128() {
         // R018 (reverses): the SIMD path slower than its scalar on both models.
         let slow = |k: &str, level: &str| {
             results(
@@ -2795,7 +2795,7 @@ mod tests {
     }
 
     #[test]
-    fn d321_judges_the_run_time_level_against_the_scalar_of_the_run_time_build() {
+    fn r013_judges_the_run_time_level_against_the_scalar_of_the_run_time_build() {
         // R014: faster than the scalar of the run-time build on both models passes.
         let o = judge_scalars(
             &runtime_pair((5.67, 5.62), (6.05, 5.80)),

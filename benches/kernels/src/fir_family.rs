@@ -1,5 +1,5 @@
-//! The FIR family entries that compare with CMSIS-DSP (round 2 of issue #20) and the `CQ15`
-//! entries of the FIR family.
+//! The FIR family entries that compare with CMSIS-DSP and the `CQ15` entries of the FIR
+//! family.
 //!
 //! - `fir_cq15`, `fir_decimate_cq15`, `fir_interpolate_cq15`, `resample_cq15`: our kernel
 //!   through the facade against our scalar. No SIMD library has a `CQ15` FIR with real `Q15`

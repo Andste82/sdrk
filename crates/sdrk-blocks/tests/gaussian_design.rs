@@ -1,4 +1,4 @@
-//! Tests of `design::gaussian` (M39 §1): the formula, the normalisation, the symmetry, the
+//! Tests of `design::gaussian`: the formula, the normalisation, the symmetry, the
 //! 3 dB bandwidth and the rejections.
 #![allow(clippy::unwrap_used, clippy::float_cmp, clippy::cast_precision_loss)]
 

@@ -4,7 +4,7 @@
 //!
 //! Most kernels are written once against the `Simd` trait of `fearless_simd`. Where the portable
 //! operations are not enough, a kernel may add a path for one level that calls the intrinsics of
-//! `core::arch` (decision D1 of the SIMD optimization):
+//! `core::arch`:
 //!
 //! - The path is a function declared with `fearless_simd::kernel!`, whose first argument is the
 //!   token of its level (`Sse2`, `Sse4_2`, `Avx2`, `Avx512`, `Neon` or `WasmSimd128`). The macro

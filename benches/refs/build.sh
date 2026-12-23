@@ -7,6 +7,9 @@
 # once when <prefix> already holds a build of this script with the same compilers. CI caches
 # <prefix>. Every tarball is checked against its SHA-256 before it is unpacked.
 #
+# The references are bench-only: never linked into the library crates or published, the GPL
+# ones (FFTW, the GNU Radio sources such as gr-agc.c) included.
+#
 # | Library | Version | License | Platforms | Use |
 # | --- | --- | --- | --- | --- |
 # | VOLK | 3.3.0 | LGPL-3.0-or-later | x86_64, aarch64 (shared, CMake Release, no ORC); wasm32 (the `generic` protokernels, static, see volk-wasm.c; since the fallback round with the multiply, log2, scalar multiply and add, dot product and 8i-to-16i kernels; since M30 also the complex and real adds, the real and complex multiplies, the saturated 16-bit add and the 16-bit complex deinterleave) | the reference of the streaming kernels; VOLK's generic `multiply_conjugate` in gr-quad-demod.c |

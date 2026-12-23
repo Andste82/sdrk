@@ -21,3 +21,4 @@
 
 - `C32` at `avx512` and `neon`: a correctly rounded Newton form instead of the vector square root gains only on `sapphirerapids` and `cortex-a72`.
 - Scalar `C32` in runs of 16 samples (CI run 48040511172): slower on the proxy.
+- Scalar `C32` in one pair per step in runs of 64: slower on `cortex-a76` than the two runs of 16 pairs.

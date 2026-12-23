@@ -12,3 +12,4 @@ The contract, the whole-call form, the ties and the scalar copies are those of `
 - `C32` at `neon`: `ldp` with `uzp1` / `uzp2` (three micro-operations on `cortex-a72`), `ld2` with `st1` of two registers, steps of eight samples.
 - Scalar `CQ15` with both outputs as one 32-bit read per sample on x86 below AVX2: removed for one portable form (R029); at AVX2 slower. Scalar `CQ15` in groups of eight samples: LLVM scalarised the groups.
 - Scalar `C32` in runs of 32 lanes: faster on the proxy, but no vector loop at `neon`.
+- Scalar `C32` in two runs of 16 pairs: faster on the proxy, but no vector code at `neon` and `simd128` (the lane loop is unrolled before the loop vectorizer, as in `interleave`).

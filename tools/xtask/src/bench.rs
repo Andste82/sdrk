@@ -474,43 +474,41 @@ const fn spec_own(name: &'static str, family: Family, own: &'static str) -> Kern
     }
 }
 
-/// A protocol entry of `sdrk-proto` or a packet block: no backends, so ours and the scalar
-/// are the same code; a "sample" is a byte (CRCs), a bit (frame decoder) or a signal sample of one
-/// bit (the blocks `frame_encode` and `frame_decode`), and the buffers are plain vectors, so there
-/// is no misaligned variant. `family` is [`Family::GnuRadio`] for the CRCs (GNU Radio's
-/// `gr::digital::crc`, D527) and [`Family::Own`] (information only) for the framing, which no
-/// library has. The RDS blocks (`rds_demod_block`, one multiplex sample; `rds_decode_block`, one
-/// soft bit; B-rds_demod-6, B-rds_decode-5) and the Morse blocks of M47 (`morse_encode_block`, one
-/// output sample; `morse_decode_block`, one input sample) use the same shape: blocks that no
-/// library has, information only. So do the channelizer blocks (`channelize_block`, one input
-/// sample: the kernel entry `channelize` with the block around it, whose library comparison is that
-/// kernel entry; `channel_select_block`, one output sample, a strided copy) and the two channel
-/// banks of M45 test 9 (`channel_bank_channelize`, one channelizer and eight `channel_select`
-/// blocks, and `channel_bank_ddc`, eight `ddc` blocks for the same eight channels, one input sample
-/// each; the comparison is between the two banks) and the band pulse detector
-/// (`band_pulse_detect_block`, one lane value; no non-GPL library has it, B-band_pulse_detect-7). The QAM slicer
-/// (`symbol_demap_qam16_block`, `symbol_demap_qam64_block`, and
-/// `symbol_demap_qam256_block`, one input symbol each) is the block around the kernel
-/// `qam_soft_bits`, whose soft bits no library computes the same way (K-qam_soft_bits-1): information
-/// too, as are the QAM blocks `qam_mod_block` and `qam_mod_qam256_block` (one output sample) and
-/// `qam_demod_block` and `qam_demod_qam256_block` (one input sample), chains of kernels with
-/// entries of their own, the
-/// PSK modulator block `psk_mod_block` (one output sample), the building blocks and
-/// composites `symbol_map_block` (one output symbol), `iq_offset_block` (one sample),
-/// `qam_acquire_block` (one input symbol), `qam_frame_encode_block` (one output sample) and
-/// `qam_frame_decode_block` (one input sample), the building blocks
-/// `pulse_shape_block` (one output sample) and `pulse_match_block` (one input sample),
-/// `frame_decode_four_block` (one soft bit, `frame_decode` with `rotations` `four`), and the
-/// noise source `noise_block` (one output sample, the block around the kernel entries
-/// `gauss_noise_c32` and `gauss_noise_f32`), and the scrambler `scramble_block` (one
-/// sample, the PRBS indices and the kernel entry `scramble_c32_b8`). The bit scramblers
-/// (`bit_scramble_block`, `bit_descramble_block`, and their in-place forms
-/// `bit_scramble_in_place_block`, `bit_descramble_in_place_block`, one soft bit each) are
-/// [`Family::GnuRadio`]: GNU Radio's `scrambler_bb` and `descrambler_bb` with the same polynomial
-/// are the scalar reference. The SNR estimate (`snr_estimate_block` and
+/// A protocol entry of `sdrk-proto` or a packet block: no backends, so ours and the scalar are the
+/// same code; a "sample" is a byte (CRCs), a bit (frame decoder) or a signal sample of one bit (the
+/// blocks `frame_encode` and `frame_decode`), and the buffers are plain vectors, so there is no
+/// misaligned variant. `family` is [`Family::GnuRadio`] for the CRCs (GNU Radio's
+/// `gr::digital::crc`) and [`Family::Own`] (information only) for the framing, which no library
+/// has. The RDS blocks (`rds_demod_block`, one multiplex sample; `rds_decode_block`, one soft bit;
+/// B-rds_demod-6, B-rds_decode-5) and the Morse blocks (`morse_encode_block`, one output sample;
+/// `morse_decode_block`, one input sample) use the same shape: blocks that no library has,
+/// information only. So do the channelizer
+/// blocks (`channelize_block`, one input sample: the kernel entry `channelize` with the block
+/// around it, whose library comparison is that kernel entry; `channel_select_block`, one output
+/// sample, a strided copy) and the two channel banks (`channel_bank_channelize`, one channelizer
+/// and eight `channel_select` blocks, and `channel_bank_ddc`, eight `ddc` blocks for the same eight
+/// channels, one input sample each; the comparison is between the two banks) and the band pulse
+/// detector (`band_pulse_detect_block`, one lane value; no non-GPL library has it,
+/// B-band_pulse_detect-7). The QAM slicer (`symbol_demap_qam16_block`, `symbol_demap_qam64_block`,
+/// and `symbol_demap_qam256_block`, one input symbol each) is the block around the kernel
+/// `qam_soft_bits`, whose soft bits no library computes the same way (K-qam_soft_bits-1):
+/// information too, as are the QAM blocks `qam_mod_block` and `qam_mod_qam256_block` (one output
+/// sample) and `qam_demod_block` and `qam_demod_qam256_block` (one input sample), chains of kernels
+/// with entries of their own, the PSK modulator block `psk_mod_block` (one output sample), the
+/// building blocks and composites `symbol_map_block` (one output symbol), `iq_offset_block` (one
+/// sample), `qam_acquire_block` (one input symbol), `qam_frame_encode_block` (one output sample)
+/// and `qam_frame_decode_block` (one input sample), the building blocks `pulse_shape_block` (one
+/// output sample) and `pulse_match_block` (one input sample), `frame_decode_four_block` (one soft
+/// bit, `frame_decode` with `rotations` `four`), and the noise source `noise_block` (one output
+/// sample, the block around the kernel entries `gauss_noise_c32` and `gauss_noise_f32`), and the
+/// scrambler `scramble_block` (one sample, the PRBS indices and the kernel entry
+/// `scramble_c32_b8`). The bit scramblers (`bit_scramble_block`, `bit_descramble_block`, and their
+/// in-place forms `bit_scramble_in_place_block`, `bit_descramble_in_place_block`, one soft bit
+/// each) are [`Family::GnuRadio`]: GNU Radio's `scrambler_bb` and `descrambler_bb` with the same
+/// polynomial are the scalar reference. The SNR estimate (`snr_estimate_block` and
 /// `snr_estimate_block_svr`, one input symbol each) is [`Family::GnuRadio`] too: GNU Radio's
-/// `mpsk_snr_est_cc` with its estimators M2M4 and SVR, as information in `limits.json`
-/// (reference does different work, B-snr_estimate-4).
+/// `mpsk_snr_est_cc` with its estimators M2M4 and SVR, as information in `limits.json` (reference
+/// does different work, B-snr_estimate-4).
 const fn proto(name: &'static str, family: Family) -> KernelSpec {
     KernelSpec {
         name,
@@ -1641,9 +1639,8 @@ pub fn judged_comparison(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, Ker
 /// (`VOLK_SSE2_CONFIG`: the int8 conversions start at SSE4.1, the complex product and the complex
 /// dot product at SSE3, the base-2 logarithm at SSE4.1): at `sse2` KFR's element-wise expressions
 /// compiled for the level (`benches/refs/kfr-ops.cpp`) are the judged comparison and VOLK is
-/// information (the maintainer's decision on I13.1-11, D2785; `dot_complex` by the library
-/// audit, D2901; `scramble_c32_b2` and `scramble_c32_b8`, the same product after its lookup, by
-/// R006).
+/// information (the maintainer's decision; `dot_complex` by the library audit; `scramble_c32_b2`
+/// and `scramble_c32_b8`, the same product after its lookup, by R006).
 pub const KFR_AT_SSE2: [&str; 9] = [
     "convert_cs8",
     "convert_cu8",
@@ -1714,8 +1711,8 @@ pub const VOLK_BELOW_LEVEL_JUDGED: [(&str, &str); 2] = [
 /// - `quad_demod_scalar`: VOLK's `generic` conjugate product and `atan2f` of libm, GNU
 ///   Radio's `quadrature_demod_cf` (`fast_atan2f`) and CMSIS-DSP as information;
 /// - `dc_block`, `dc_block_real`, `deemphasis` and `interleave_cq15` at every level (KFR is
-///   built for each, on wasm32 in its Emscripten configuration): KFR's one-section `iir`
-///   and KFR's 16-bit `make_complex` (D2901), our scalar as information;
+///   built for each, on wasm32 in its Emscripten configuration): KFR's one-section `iir` and
+///   KFR's 16-bit `make_complex`, our scalar as information;
 /// - `stereo_matrix_cq15`: KFR's `satadd` / `satsub` composition as information (it saturates
 ///   `2 d` before the sum, ours the exact `s +- 2 d` once: other bits);
 /// - `power_db` at `sse4.2`, `avx2`, `avx512` and `neon`, `quad_demod` at `sse2` and `sse4.2`
@@ -4730,9 +4727,9 @@ mod tests {
                 let limit = limits.get(name, p.level);
                 let limit = limit.unwrap_or_else(|| panic!("{name} at {}: no entry", p.level));
                 // Information at every level against liquid and rand_distr, which do different
-                // work, and GNU Radio's `fastnoise_source`, which does less, and for the block,
-                // which no library has; the run-time-detection build too, judged against the
-                // library of the `avx2` record as every level (R014).
+                // work, and GNU Radio's `fastnoise_source`, which does less, and for the
+                // block, which no library has; the run-time-detection build too, judged against
+                // the library of the `avx2` record as every level (R016).
                 assert_eq!(limit.status, Status::Info, "{name} at {}", p.level);
                 assert!(limit.info_reason.is_some(), "{name} at {}", p.level);
             }

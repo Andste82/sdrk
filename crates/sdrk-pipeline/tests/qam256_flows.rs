@@ -17,7 +17,7 @@
 //! seed runs at the four rotations, and each of the 12 receivers delivers at least [`REQUIRED`] of
 //! the 1000 packets with `CRC_OK` and their payload unchanged. It passes since the `agc` of
 //! `qam256_receiver` holds the unit power that `qam_demod` expects with time constants of 100 ms
-//! (B-qam_frame_decode-9: 999, 1000 and 999 packets on the three seeds at every rotation; 930, 933
+//! (B-qam_frame_decode-8: 999, 1000 and 999 packets on the three seeds at every rotation; 930, 933
 //! and 954 with the `agc`).
 #![allow(
     clippy::unwrap_used,

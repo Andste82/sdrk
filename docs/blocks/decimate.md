@@ -6,4 +6,4 @@
 
 ## Decisions
 
-- **B-decimate-1 The exact stop-band inequality.** `cutoff_hz + transition_hz / 2 > fs / (2 factor)` is `OutOfRange` at `cutoff_hz`, without the tolerance that `fm_demod` applies to its audio filter: the inequality is the specification's, the defaults put the stop band at 0.45 of the output rate so that no valid default is hit by rounding, and a stop band exactly at the Nyquist frequency is accepted.
+- **B-decimate-1 The exact stop-band inequality.** `cutoff_hz + transition_hz / 2 > fs / (2 factor)` is `OutOfRange` at `cutoff_hz`, without the tolerance that `fm_demod` applies to its audio filter: the defaults put the stop band at 0.45 of the output rate so that no valid default is hit by rounding, and a stop band exactly at the Nyquist frequency is accepted.

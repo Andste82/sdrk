@@ -30,7 +30,6 @@ nodes:
 #      the two clocks slip). It sets `ppm` of `to_cd` from the fill level of
 #      `audio_out` plus `extra_fill` (samples held outside the pipeline). The defaults (30 s time constant, at most 500 ppm, at most
 #      20 ppm per second) change the pitch too slowly to hear.
-# See docs/blocks.md (section "Clock drift").
 # Audio in, one resampler, audio out.
 edges:
   - { from: audio_in, to: to_cd }

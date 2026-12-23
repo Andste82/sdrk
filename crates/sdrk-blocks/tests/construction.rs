@@ -387,8 +387,8 @@ fn psk_blocks_storage_is_exact() {
             |a| PskDemodBlock::new(&cfg, r, a).map(|_| ()),
         );
     }
-    // M44.1: symbol_map (no storage) and iq_offset (its ring of half a symbol); M44.1.1:
-    // pulse_shape and pulse_match (taps and history)
+    // symbol_map (no storage), iq_offset (its ring of half a symbol), pulse_shape and
+    // pulse_match (taps and history)
     for constellation in [
         SymbolMapConstellation::Bpsk,
         SymbolMapConstellation::Psk8,

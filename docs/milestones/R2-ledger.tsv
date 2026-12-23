@@ -996,11 +996,11 @@ docs/decisions-log.md:272	kernel	docs/kernels/quad_demod.md	Forms tried	scalar: 
 docs/decisions-log.md:273	done	crates/sdrk-testkit/src/golden.rs	fn block_float_optimum_db	the optimum of a block-float CQ15 golden case is the testkit's; no kernel changes
 docs/decisions-log.md:274	done	tools/xtask/src/mca.rs	cet_markers_as_nop	
 docs/decisions-log.md:275	method	docs/method.md	Accuracy work ends where more resolves nothing	
-docs/decisions-log.md:275	kernel	docs/kernels/rotate.md	`rotate` gets no further accuracy work	D66: rotate C32 and CQ15
-docs/decisions-log.md:275	kernel	docs/kernels/fm_mod.md	`fm_mod` gets no further accuracy work	D66: fm_mod C32 and CQ15
-docs/decisions-log.md:275	kernel	docs/kernels/fft.md	`fft`, `rfft` and `irfft` get no further accuracy work	D66: fft, rfft and irfft f32 and C32
-docs/decisions-log.md:275	kernel	docs/kernels/dot.md	`dot` and `dot_real` get no further accuracy work	D66: dot and dot_real f32 and C32
-docs/decisions-log.md:275	kernel	docs/kernels/fir.md	`fir` gets no further accuracy work	D66: fir f32 and C32
+docs/decisions-log.md:275	kernel	docs/kernels/rotate.md	`rotate` gets no further accuracy work	D66: rotate C32 and CQ15; to be written by the step 6 PR of rotate
+docs/decisions-log.md:275	kernel	docs/kernels/fm_mod.md	`fm_mod` gets no further accuracy work	D66: fm_mod C32 and CQ15; to be written by the step 6 PR of fm_mod
+docs/decisions-log.md:275	kernel	docs/kernels/fft.md	`fft`, `rfft` and `irfft` get no further accuracy work	D66: fft, rfft and irfft f32 and C32; to be written by the step 6 PR of fft
+docs/decisions-log.md:275	kernel	docs/kernels/dot.md	`dot` and `dot_real` get no further accuracy work	D66: dot and dot_real f32 and C32; to be written by the step 6 PR of dot
+docs/decisions-log.md:275	kernel	docs/kernels/fir.md	`fir` gets no further accuracy work	D66: fir f32 and C32; to be written by the step 6 PR of fir
 docs/decisions-log.md:276	superseded	docs/rules.md:14		stated by the rule
 docs/decisions-log.md:277	crate	crates/sdrk-core/README.md	sdrk-core	
 docs/decisions-log.md:278	done	tools/xtask/src/bench.rs	spec("halfband_decimate_real", Family::HalfbandLiquid)	halfband_decimate and _real against liquid-dsp resamp2 with the dot products of the level
@@ -2162,10 +2162,11 @@ docs/decisions-log.md:1312	kernel	docs/kernels/biquad.md	Forms tried	D3504 form 
 docs/decisions-log.md:1313	kernel	docs/kernels/dot.md	K-dot-6	
 docs/decisions-log.md:1314	crate	crates/sdrk-kernels-scalar/README.md	block::map_pairs	
 docs/decisions-log.md:1315	kernel	docs/kernels/convert.md	K-convert-8	
-docs/decisions-log.md:1316	kernel	docs/kernels/interleave.md	Forms tried	D3508: interleave and deinterleave C32 in runs of 32 or 16 pairs, in runs of a run-time length
-docs/decisions-log.md:1316	kernel	docs/kernels/add.md	Forms tried	D3508: add C32 in four runs of 16 lanes
-docs/decisions-log.md:1316	kernel	docs/kernels/mag.md	Forms tried	D3508: mag C32 in two runs of 16 pairs and in one pair per step
-docs/decisions-log.md:1316	kernel	docs/kernels/mul.md	Forms tried	D3508: mul C32 as a lane loop over single samples (gives up the order of the NaN)
+docs/decisions-log.md:1316	kernel	docs/kernels/interleave.md	four runs of 32 pairs	D3508: interleave C32 in four runs of 32 pairs, in two runs of 16 pairs, in four runs of a run-time length and in one pair per step; to be written by the step 6 PR of interleave
+docs/decisions-log.md:1316	kernel	docs/kernels/deinterleave.md	two runs of 16 pairs	D3508 and D3518: deinterleave C32 in two runs of 16 pairs and in one pair per step (no vector code at neon and simd128); the code takes two runs of 64 lanes; to be written by the step 6 PR of deinterleave
+docs/decisions-log.md:1316	kernel	docs/kernels/add.md	four runs of 16 lanes	D3508: add C32 in four runs of 16 lanes; to be written by the step 6 PR of add
+docs/decisions-log.md:1316	kernel	docs/kernels/mag.md	one pair per step in runs of 64	D3508: mag C32 in one pair per step in runs of 64; to be written by the step 6 PR of mag
+docs/decisions-log.md:1316	kernel	docs/kernels/mul.md	a lane loop over single samples	D3508: mul C32 as a lane loop over single samples (gives up the order of the NaN); to be written by the step 6 PR of mul
 docs/decisions-log.md:1317	kernel	docs/kernels/halfband_decimate.md	K-halfband_decimate-8	
 docs/decisions-log.md:1318	history			gaps of their day, accepted and closed by the later decision of the same round; limits.json and the results hold the state
 docs/decisions-log.md:1319	kernel	docs/kernels/duc.md	K-duc-3	

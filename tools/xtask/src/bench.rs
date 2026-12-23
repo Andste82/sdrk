@@ -4231,7 +4231,7 @@ mod tests {
     }
 
     #[test]
-    fn the_m43_entries_have_the_comparisons_of_their_decisions() {
+    fn the_dot_complex_and_equalize_entries_have_the_comparisons_of_their_decisions() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         // `dot_complex`: VOLK's protokernel without FMA where VOLK's dispatch fuses, with
@@ -4535,7 +4535,7 @@ mod tests {
     }
 
     #[test]
-    fn scramble_m49_1_rows_are_fair_and_gated() {
+    fn scramble_rows_are_fair_and_gated() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         let limits = Limits::parse(include_str!("../../../benches/limits.json")).unwrap();
@@ -4891,7 +4891,7 @@ mod tests {
     }
 
     #[test]
-    fn the_m30_entries_have_the_comparisons_of_their_decisions() {
+    fn the_two_port_entries_have_the_comparisons_of_their_decisions() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         let levels = ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"];

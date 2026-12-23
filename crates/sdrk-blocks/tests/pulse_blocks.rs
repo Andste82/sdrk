@@ -7,7 +7,7 @@
 //! `pulse_shape` (then `iq_offset` for OQPSK) bit for bit, whole and in the 20 cut plans of seed
 //! 861; both blocks are chunk invariant in the 20 cut plans of seed 861. The outputs against the
 //! recorded baselines (the modulators and the matched filter of `qam_demod`) are checked
-//! in `tests/suite/tests/qam_baseline_m44_1.rs`.
+//! in `tests/suite/tests/qam_blocks_baseline.rs`.
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,

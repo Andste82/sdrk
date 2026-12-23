@@ -925,7 +925,7 @@ pub const QAM16_T3: f32 = qam16_threshold(3.0);
 
 impl Qam16Decide {
     /// The level value of one axis, the bits of [`Qam::decide`] (the tree of
-    /// [`Qam::select_m44`] on `t = v (√E / 2) + 2`, each comparison `t ≥ k` replaced by the
+    /// [`Qam::select_qam16_64`] on `t = v (√E / 2) + 2`, each comparison `t ≥ k` replaced by the
     /// equivalent `v ≥ QAM16_Tk`): the lower pair `l0 / l1` by `v ≥ T1`, the upper pair
     /// `l2 / l3` by `v ≥ T3`, the pair by `v ≥ T2`; NaN fails every comparison and gives `l0`.
     /// Without the product and the sum before the comparisons the decision is shorter on the

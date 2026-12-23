@@ -438,7 +438,7 @@ fn the_encoder_sends_the_carousel_and_the_raw_groups() {
 /// (the A/B flag toggles) at 120000, an empty radiotext at 250000. Every plan gives the bits of
 /// the run cut only at the packet positions.
 #[test]
-fn test5_chunk_invariance_with_packets_at_fixed_positions() {
+fn chunk_invariance_with_packets_at_fixed_positions() {
     const N: usize = 300_000;
     let mut late: Vec<Packet> = random_groups(CHUNK_SEED, 20)
         .into_iter()
@@ -507,7 +507,7 @@ fn a_short_output_limits_the_clock_samples() {
 /// reaches about 7.9e-5, stored as `model_max_abs_err`). The measured error equals that of the
 /// float32 model of the generator.
 #[test]
-fn test4_cross_check_with_the_reference_modulator() {
+fn cross_check_with_the_reference_modulator() {
     let case = golden::load("rds_encode", "cross_check_585").unwrap();
     let fs = case.param_u64("rate_hz").unwrap();
     let late = case.param_u64("late_start").unwrap() as usize;
@@ -870,7 +870,7 @@ fn welch(x: &[f64], seg: usize) -> Vec<f64> {
 /// dB below it (biphase coding has no carrier). 3 s at 192 kHz of random groups (seed 582),
 /// Welch with 16384-point Hann segments (11.7 Hz bins).
 #[test]
-fn test2_the_rds_spectrum_lies_around_57_khz() {
+fn the_rds_spectrum_lies_around_57_khz() {
     const N: usize = 3 * FS as usize;
     const SEG: usize = 16_384;
     let groups: Vec<Packet> = random_groups(SPECTRUM_SEED, 300)

@@ -154,22 +154,22 @@ const CENTER_868: f64 = 868.5e6;
 /// The band noise of test 5 (dBFS over 2 MHz; 40 dB above the noise in a channel stays below
 /// full scale of `cu8`).
 const NOISE_868_DB: f64 = -35.0;
-const TEST5_COUNT: usize = 200;
-const TEST5_PER_SCENE: usize = 50;
-const TEST5_BITS: usize = 32;
+const FSK868_COUNT: usize = 200;
+const FSK868_PER_SCENE: usize = 50;
+const FSK868_BITS: usize = 32;
 /// One transmission every 12 ms (the longest, 32 bits at 4.8 kbit/s, lasts 6.7 ms).
-const TEST5_PERIOD_S: f64 = 0.012;
-const TEST5_LEAD_S: f64 = 0.010;
+const FSK868_PERIOD_S: f64 = 0.012;
+const FSK868_LEAD_S: f64 = 0.010;
 /// The level from which test 5 asks for every transmission.
 const MIN_SNR: f64 = 12.0;
 /// Regression guards of test 5: the shares of the transmissions from 12 dB on that are emitted once
 /// as FSK, and of those with every transition within 1 and 3 steps (measured with the symbol grid
 /// of B-band_pulse_detect-15 and the merging of B-band_pulse_detect-16: 0.968, 0.947 and 0.947).
-const TEST5_MIN_ONCE: f64 = 0.96;
-const TEST5_MIN_WITHIN_1: f64 = 0.94;
-const TEST5_MIN_WITHIN_3: f64 = 0.94;
+const FSK868_MIN_ONCE: f64 = 0.96;
+const FSK868_MIN_WITHIN_1: f64 = 0.94;
+const FSK868_MIN_WITHIN_3: f64 = 0.94;
 
-struct Test5Tx {
+struct Fsk868Tx {
     bit_us: f64,
     deviation: f64,
     freq: f64,
@@ -179,38 +179,38 @@ struct Test5Tx {
 }
 
 #[derive(Debug, Clone, Default)]
-struct Test5Result {
+struct Fsk868Result {
     trains: usize,
     fsk: bool,
     transition_err: f64,
     freq_err: f64,
 }
 
-fn test5_transmissions() -> Vec<Test5Tx> {
+fn fsk868_transmissions() -> Vec<Fsk868Tx> {
     let mut rng = Pcg32::new(SEED_FSK, 1);
-    (0..TEST5_COUNT)
+    (0..FSK868_COUNT)
         .map(|_| {
             // Bit rates log-uniform from 4.8 to 38.4 kbit/s.
             let rate = 4800.0 * 8f64.powf(rng.next_f64());
-            Test5Tx {
+            Fsk868Tx {
                 bit_us: 1e6 / rate,
                 deviation: 20e3 + 70e3 * rng.next_f64(),
                 freq: (rng.next_f64() * 1e6 + 868.0e6) - CENTER_868,
                 snr: 10.0 + 30.0 * rng.next_f64(),
                 timing_error: (rng.next_f64() - 0.5) * 0.02,
-                bits: (0..TEST5_BITS).map(|_| rng.below(2) == 1).collect(),
+                bits: (0..FSK868_BITS).map(|_| rng.below(2) == 1).collect(),
             }
         })
         .collect()
 }
 
-fn test5_scene(txs: &[Test5Tx], seed: u64) -> Vec<Test5Result> {
+fn fsk868_scene(txs: &[Fsk868Tx], seed: u64) -> Vec<Fsk868Result> {
     let noise_in_channel = NOISE_868_DB + 10.0 * (250e3 / FS).log10();
     let placed: Vec<Placed<'_>> = txs
         .iter()
         .enumerate()
         .map(|(i, t)| Placed {
-            start_s: TEST5_LEAD_S + TEST5_PERIOD_S * i as f64,
+            start_s: FSK868_LEAD_S + FSK868_PERIOD_S * i as f64,
             transmission: Transmission {
                 coding: Coding::Fsk {
                     bit_us: t.bit_us,
@@ -234,10 +234,10 @@ fn test5_scene(txs: &[Test5Tx], seed: u64) -> Vec<Test5Result> {
         interferers: &[],
         seed,
     };
-    let seconds = TEST5_LEAD_S + TEST5_PERIOD_S * txs.len() as f64;
+    let seconds = FSK868_LEAD_S + FSK868_PERIOD_S * txs.len() as f64;
     let bytes = scene_cu8(&scene, seconds);
     let trains = assemble(&run(&mut build(&flow("ism868_pulses")), &bytes));
-    let mut results = vec![Test5Result::default(); txs.len()];
+    let mut results = vec![Fsk868Result::default(); txs.len()];
     for tr in &trains {
         let t_s = tr.index as f64 / RATE_868;
         let Some(i) = placed.iter().position(|p| (t_s - p.start_s).abs() < 0.002) else {
@@ -262,12 +262,12 @@ fn test5_scene(txs: &[Test5Tx], seed: u64) -> Vec<Test5Result> {
 /// Spec test 5 (seed 631).
 #[test]
 fn fsk_transmissions_over_the_868_band_are_received() {
-    let txs = test5_transmissions();
-    let results: Vec<Test5Result> = std::thread::scope(|s| {
+    let txs = fsk868_transmissions();
+    let results: Vec<Fsk868Result> = std::thread::scope(|s| {
         let handles: Vec<_> = txs
-            .chunks(TEST5_PER_SCENE)
+            .chunks(FSK868_PER_SCENE)
             .enumerate()
-            .map(|(k, part)| s.spawn(move || test5_scene(part, SEED_FSK + 1000 * k as u64)))
+            .map(|(k, part)| s.spawn(move || fsk868_scene(part, SEED_FSK + 1000 * k as u64)))
             .collect();
         handles
             .into_iter()
@@ -278,7 +278,7 @@ fn fsk_transmissions_over_the_868_band_are_received() {
         "level dB | transmissions | emitted once as FSK | transitions within 1 | worst transition | worst freq Hz"
     );
     for lo in (10..40).step_by(2) {
-        let bin: Vec<(&Test5Tx, &Test5Result)> = txs
+        let bin: Vec<(&Fsk868Tx, &Fsk868Result)> = txs
             .iter()
             .zip(&results)
             .filter(|(t, _)| t.snr >= f64::from(lo) && t.snr < f64::from(lo + 2))
@@ -306,7 +306,7 @@ fn fsk_transmissions_over_the_868_band_are_received() {
     }
     // From 12 dB on: emitted once as FSK, and with every transition within 1 (the spec) and
     // within 3 steps.
-    let above: Vec<&Test5Result> = txs
+    let above: Vec<&Fsk868Result> = txs
         .iter()
         .zip(&results)
         .filter(|(t, _)| t.snr >= MIN_SNR)
@@ -343,10 +343,13 @@ fn fsk_transmissions_over_the_868_band_are_received() {
     // The spec asks for every transmission from 12 dB on with every transition within one
     // step; the detector does not reach it: regression guards on the
     // measured shares.
-    assert!(once >= TEST5_MIN_ONCE, "emitted once as FSK: {once:.3}");
-    assert!(within1 >= TEST5_MIN_WITHIN_1, "within 1 step: {within1:.3}");
+    assert!(once >= FSK868_MIN_ONCE, "emitted once as FSK: {once:.3}");
     assert!(
-        within3 >= TEST5_MIN_WITHIN_3,
+        within1 >= FSK868_MIN_WITHIN_1,
+        "within 1 step: {within1:.3}"
+    );
+    assert!(
+        within3 >= FSK868_MIN_WITHIN_3,
         "within 3 steps: {within3:.3}"
     );
 }
@@ -356,11 +359,7 @@ fn fsk_transmissions_over_the_868_band_are_received() {
 /// The scene of test 8 (seed 634) for a flow centred at `center`: a PWM, a PPM and a
 /// Manchester transmission and an FSK transmission `spread` apart, partly overlapping, a
 /// carrier at `carrier` and a 20 ppm clock error; 0.2 s.
-fn test8_scene_cu8(
-    center: f64,
-    spread: f64,
-    carrier: f64,
-) -> (Vec<u8>, Vec<(f64, f64, Modulation)>) {
+fn cu8_scene_cu8(center: f64, spread: f64, carrier: f64) -> (Vec<u8>, Vec<(f64, f64, Modulation)>) {
     let mut rng = Pcg32::new(SEED_FLOWS, 1);
     let bits: Vec<Vec<bool>> = (0..4)
         .map(|_| (0..32).map(|_| rng.below(2) == 1).collect())
@@ -427,7 +426,7 @@ fn test8_scene_cu8(
     (scene_cu8(&scene, 0.200), want)
 }
 
-fn test8(name: &str, center: f64, spread: f64, carrier: f64, rate: f64) {
+fn scene_file_flow(name: &str, center: f64, spread: f64, carrier: f64, rate: f64) {
     let text = flow(name);
     let report = Registry::standard().validate_json(&text, &BuildOptions::default());
     assert!(report.is_ok(), "{}", report.to_json());
@@ -443,7 +442,7 @@ fn test8(name: &str, center: f64, spread: f64, carrier: f64, rate: f64) {
     assert_eq!(center_hz as f64, center);
 
     // The scene as a file, as a recording would come.
-    let (bytes, want) = test8_scene_cu8(center, spread, carrier);
+    let (bytes, want) = cu8_scene_cu8(center, spread, carrier);
     let dir = tempfile_dir(name);
     let path = dir.join("scene.cu8");
     std::fs::write(&path, &bytes).unwrap();
@@ -510,11 +509,11 @@ fn tempfile_dir(name: &str) -> std::path::PathBuf {
 #[test]
 fn the_433_flow_runs_on_a_scene_file_and_its_packets_round_trip() {
     // Transmissions near -375, -125, 125 and 375 kHz, the carrier 2.6 spacings away.
-    test8("ism433_pulses", 433.92e6, 250e3, -700e3, 250e3);
+    scene_file_flow("ism433_pulses", 433.92e6, 250e3, -700e3, 250e3);
 }
 
 #[test]
 fn the_868_flow_runs_on_a_scene_file_and_its_packets_round_trip() {
     // Transmissions near -600, -200, 200 and 600 kHz, the carrier 1.2 spacings away.
-    test8("ism868_pulses", 868.5e6, 400e3, 950e3, 500e3);
+    scene_file_flow("ism868_pulses", 868.5e6, 400e3, 950e3, 500e3);
 }

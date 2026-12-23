@@ -117,7 +117,7 @@ const ALL_FROM_DB: f64 = 13.0;
 const MIN_SHARE: f64 = 0.99;
 
 /// Test 5 as measured.
-struct Test5 {
+struct FrameScene {
     /// Frames with an effective SNR above `min_snr_db`.
     required: usize,
     /// Of them, the frames missed as (index, effective SNR, level).
@@ -128,7 +128,7 @@ struct Test5 {
     address_parity: Vec<u64>,
 }
 
-fn test5() -> Test5 {
+fn frame_scene() -> FrameScene {
     let case = golden::load("flows", "adsb_df17_200_frames").unwrap();
     let min_snr = case.param_f64("min_snr_db").unwrap();
     let frames = case.params["frames"].as_array().unwrap();
@@ -210,7 +210,7 @@ fn test5() -> Test5 {
         false_frames.len(),
         literal - literal_missed,
     );
-    Test5 {
+    FrameScene {
         required,
         missed,
         false_frames,
@@ -223,8 +223,8 @@ fn test5() -> Test5 {
 /// only error correction could repair), every frame at 13 dB or more decodes, and noise gives
 /// neither a false `CRC_OK` frame nor an address/parity packet.
 #[test]
-fn test5_frames_above_10_db_decode_and_no_false_frames() {
-    let t = test5();
+fn frames_above_10_db_decode_and_no_false_frames() {
+    let t = frame_scene();
     let decoded = t.required - t.missed.len();
     eprintln!(
         "ADS-B test 5 criterion: {decoded} of {} frames above 10 dB decoded (at least \
@@ -261,7 +261,7 @@ fn test5_frames_above_10_db_decode_and_no_false_frames() {
 }
 
 #[test]
-fn test5_short_frames_come_out_with_flag_bit_16() {
+fn short_frames_come_out_with_flag_bit_16() {
     let case = golden::load("flows", "adsb_short_frames").unwrap();
     let frames = case.params["frames"].as_array().unwrap();
     assert_eq!(frames.len(), 31);

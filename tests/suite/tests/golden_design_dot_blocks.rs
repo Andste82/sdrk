@@ -66,7 +66,7 @@ fn design_cases_are_present() {
     assert!(names.contains(&"kaiserord_table".to_string()));
     // The biquad, halfband, pre-emphasis, Gaussian, root-raised-cosine
     // and channelizer design cases have their own test files.
-    let m09 = names
+    let design_cases = names
         .iter()
         .filter(|n| {
             !n.starts_with("biquad_")
@@ -78,7 +78,7 @@ fn design_cases_are_present() {
                 && !n.starts_with("channelizer_")
         })
         .count();
-    assert_eq!(m09, 10);
+    assert_eq!(design_cases, 10);
 }
 
 #[test]

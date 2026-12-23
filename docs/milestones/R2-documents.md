@@ -188,4 +188,4 @@ The maintainer's answers. Rows with a German quote are verbatim with a translati
 
 ## Progress
 
-Started on the maintainer's go of 2026-12-21. Steps 1 to 4 merged. Steps 5 to 8 integrated on one branch and reviewed together; `kernels.md` removed; left of them: the generic part of `blocks.md` (the block interface, chains, composites, filter design, clock drift) into the README of `sdrk-blocks`, then `blocks.md` removed.
+Started on the maintainer's go of 2026-12-21. Steps 1 to 4 merged. Steps 5 to 8 integrated on one branch and reviewed together; the generic part of `blocks.md` in the README of `sdrk-blocks`; `kernels.md` and `blocks.md` removed.

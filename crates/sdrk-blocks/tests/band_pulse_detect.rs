@@ -249,17 +249,17 @@ const MIN_P99_SHARE: f64 = 0.99;
 const P99_TOLERANCE: f64 = 1.5;
 
 /// Transmissions of spec test 3 and the scenes they are split into (a scene holds at most 64).
-const TEST3_COUNT: usize = 300;
-const TEST3_PER_SCENE: usize = 60;
+const FREQ_COUNT: usize = 300;
+const FREQ_PER_SCENE: usize = 60;
 /// The period of the transmissions of test 3 (one at a time): the longest train is 24 ms, the
 /// burst ends 4 ms after its last pulse.
-const TEST3_PERIOD_S: f64 = 0.032;
+const FREQ_PERIOD_S: f64 = 0.032;
 /// Noise before the first transmission of a scene (the warm-up is 4 ms).
-const TEST3_LEAD_S: f64 = 0.010;
+const FREQ_LEAD_S: f64 = 0.010;
 
 /// One transmission of test 3: frequency offset, level above the noise in a channel spacing,
 /// timing error, bits.
-struct Test3Tx {
+struct FreqTx {
     freq: f64,
     snr: f64,
     timing_error: f64,
@@ -268,7 +268,7 @@ struct Test3Tx {
 
 /// The outcome of one transmission of test 3.
 #[derive(Debug, Clone, Default)]
-struct Test3Result {
+struct FreqResult {
     /// Trains that belong to it.
     trains: usize,
     /// The largest width error in steps of its first train (`inf` for a wrong pair count).
@@ -280,10 +280,10 @@ struct Test3Result {
     freq_err: f64,
 }
 
-fn test3_transmissions() -> Vec<Test3Tx> {
+fn freq_transmissions() -> Vec<FreqTx> {
     let mut rng = Pcg32::new(SEED_FREQUENCIES, 1);
     let spacing = FS / CHANNELS as f64;
-    (0..TEST3_COUNT)
+    (0..FREQ_COUNT)
         .map(|i| {
             let freq = match i {
                 // 20 on channel boundaries inside the band (the 14 boundaries from -812.5 to
@@ -294,7 +294,7 @@ fn test3_transmissions() -> Vec<Test3Tx> {
                 30..40 => 434.79e6 - CENTER,
                 _ => (rng.next_f64() * (434.79e6 - 433.05e6) + 433.05e6) - CENTER,
             };
-            Test3Tx {
+            FreqTx {
                 freq,
                 snr: 10.0 + 30.0 * rng.next_f64(),
                 timing_error: (rng.next_f64() - 0.5) * 0.04,
@@ -304,15 +304,15 @@ fn test3_transmissions() -> Vec<Test3Tx> {
         .collect()
 }
 
-/// Runs one scene of test 3 (the transmissions `txs`, one every `TEST3_PERIOD_S`).
-fn test3_scene(txs: &[Test3Tx], seed: u64) -> Vec<Test3Result> {
+/// Runs one scene of test 3 (the transmissions `txs`, one every `FREQ_PERIOD_S`).
+fn freq_scene(txs: &[FreqTx], seed: u64) -> Vec<FreqResult> {
     let spacing = FS / CHANNELS as f64;
     let noise_in_channel = 10.0f64.mul_add((spacing / FS).log10(), NOISE_DB);
     let placed: Vec<Placed<'_>> = txs
         .iter()
         .enumerate()
         .map(|(i, t)| Placed {
-            start_s: TEST3_LEAD_S + TEST3_PERIOD_S * i as f64,
+            start_s: FREQ_LEAD_S + FREQ_PERIOD_S * i as f64,
             transmission: Transmission {
                 coding: Coding::Pwm {
                     short_us: 200.0,
@@ -337,12 +337,12 @@ fn test3_scene(txs: &[Test3Tx], seed: u64) -> Vec<Test3Result> {
         interferers: &[],
         seed,
     };
-    let seconds = TEST3_LEAD_S + TEST3_PERIOD_S * txs.len() as f64;
+    let seconds = FREQ_LEAD_S + FREQ_PERIOD_S * txs.len() as f64;
     let lanes = lanes_of(&scene, seconds, CHANNELS);
     let rate = FS * 2.0 / CHANNELS as f64;
     let trains = detect_all(&BandPulseDetectConfig::default(), &lanes, rate, CHANNELS);
     let us_per_step = 1e6 / rate;
-    let mut results = vec![Test3Result::default(); txs.len()];
+    let mut results = vec![FreqResult::default(); txs.len()];
     for tr in &trains {
         let t_s = tr.index as f64 / rate;
         let Some(i) = placed
@@ -438,10 +438,10 @@ fn width_stats(e: &[f64]) -> (f64, f64, f64) {
     ignore = "statistical acceptance test, about 7 minutes per wasm variant under wasmtime; runs on the native hosts"
 )]
 fn every_frequency_is_received() {
-    let txs = test3_transmissions();
-    let results: Vec<Test3Result> = par_map(
-        txs.chunks(TEST3_PER_SCENE).enumerate().collect(),
-        |(k, part)| test3_scene(part, SEED_FREQUENCIES + 1000 * k as u64),
+    let txs = freq_transmissions();
+    let results: Vec<FreqResult> = par_map(
+        txs.chunks(FREQ_PER_SCENE).enumerate().collect(),
+        |(k, part)| freq_scene(part, SEED_FREQUENCIES + 1000 * k as u64),
     )
     .into_iter()
     .flatten()
@@ -452,7 +452,7 @@ fn every_frequency_is_received() {
     );
     let mut failures = Vec::new();
     for lo in (10..40).step_by(2) {
-        let bin: Vec<(&Test3Tx, &Test3Result)> = txs
+        let bin: Vec<(&FreqTx, &FreqResult)> = txs
             .iter()
             .zip(&results)
             .filter(|(t, _)| t.snr >= f64::from(lo) && t.snr < f64::from(lo + 2))
@@ -610,15 +610,15 @@ fn noise_in_channel() -> f64 {
 
 const SEED_SIMULTANEOUS: u64 = 630;
 /// Scenes (groups of overlapping transmissions) of test 4, and groups per rendered scene.
-const TEST4_GROUPS: usize = 100;
-const TEST4_PER_SCENE: usize = 20;
+const SIMULTANEOUS_GROUPS: usize = 100;
+const SIMULTANEOUS_PER_SCENE: usize = 20;
 /// A group every 40 ms (the longest transmission 24 ms, started up to 4 ms late).
-const TEST4_PERIOD_S: f64 = 0.040;
+const SIMULTANEOUS_PERIOD_S: f64 = 0.040;
 /// The levels of test 4 above the noise in a channel spacing: the test is about simultaneous
 /// transmissions, so its levels are those at which test 3 keeps every width within one step.
-const TEST4_SNR: (f64, f64) = (30.0, 40.0);
+const SIMULTANEOUS_SNR: (f64, f64) = (30.0, 40.0);
 /// The tolerance of the widths (OOK) and transitions (FSK) of test 4 in steps.
-const TEST4_TOL: f64 = 1.0;
+const SIMULTANEOUS_TOL: f64 = 1.0;
 /// The shares of the OOK and of the FSK transmissions of test 4 emitted once with their own
 /// train, and of those with every width (OOK) or transition (FSK) within 1 and 3 steps: the
 /// spec for the OOK trains (measured 128 of 128), regression guards on the measured shares
@@ -627,12 +627,12 @@ const TEST4_TOL: f64 = 1.0;
 /// far lanes, which B-band_pulse_detect-17 allows (two in the lane of -1 MHz next to strong OOK transmissions,
 /// one 11 steps long and 19 dB below a Manchester transmission in the neighbour lane), and two
 /// OOK trains of FSK transmissions in a neighbour lane).
-const TEST4_MIN_OOK: [f64; 3] = [1.0, 0.97, 0.97];
-const TEST4_MIN_FSK: [f64; 3] = [0.94, 0.92, 0.92];
-const TEST4_MAX_STRAYS: usize = 5;
+const SIMULTANEOUS_MIN_OOK: [f64; 3] = [1.0, 0.97, 0.97];
+const SIMULTANEOUS_MIN_FSK: [f64; 3] = [0.94, 0.92, 0.92];
+const SIMULTANEOUS_MAX_STRAYS: usize = 5;
 
 /// One transmission of test 4.
-struct Test4Tx {
+struct SimultaneousTx {
     group: usize,
     start_s: f64,
     coding: Coding,
@@ -641,10 +641,10 @@ struct Test4Tx {
     snr: f64,
 }
 
-fn test4_transmissions() -> Vec<Test4Tx> {
+fn simultaneous_transmissions() -> Vec<SimultaneousTx> {
     let mut rng = Pcg32::new(SEED_SIMULTANEOUS, 1);
     let mut txs = Vec::new();
-    for g in 0..TEST4_GROUPS {
+    for g in 0..SIMULTANEOUS_GROUPS {
         let n = 2 + rng.below(2) as usize;
         // Frequencies over the band, pairwise at least 250 kHz apart.
         let mut freqs: Vec<f64> = Vec::new();
@@ -682,7 +682,7 @@ fn test4_transmissions() -> Vec<Test4Tx> {
                 }
             };
             let nbits = 24 + rng.below(17) as usize;
-            txs.push(Test4Tx {
+            txs.push(SimultaneousTx {
                 group: g,
                 // The first at the start of its slot, the others 0.5 to 4 ms later.
                 start_s: if k == 0 {
@@ -693,26 +693,30 @@ fn test4_transmissions() -> Vec<Test4Tx> {
                 coding,
                 bits: random_bits(&mut rng, nbits),
                 freq,
-                snr: TEST4_SNR.0 + (TEST4_SNR.1 - TEST4_SNR.0) * rng.next_f64(),
+                snr: SIMULTANEOUS_SNR.0
+                    + (SIMULTANEOUS_SNR.1 - SIMULTANEOUS_SNR.0) * rng.next_f64(),
             });
         }
     }
     txs
 }
 
-/// Runs the groups `first .. first + TEST4_PER_SCENE` of test 4 as one scene; returns, for every
+/// Runs the groups `first .. first + SIMULTANEOUS_PER_SCENE` of test 4 as one scene; returns, for every
 /// transmission of `txs` in these groups, `Ok` or what went wrong, and the trains that belong
 /// to no transmission.
-fn test4_scene(txs: &[Test4Tx], first: usize) -> (Vec<(Result<(), String>, f64)>, Vec<String>) {
-    let mine: Vec<&Test4Tx> = txs
+fn simultaneous_scene(
+    txs: &[SimultaneousTx],
+    first: usize,
+) -> (Vec<(Result<(), String>, f64)>, Vec<String>) {
+    let mine: Vec<&SimultaneousTx> = txs
         .iter()
-        .filter(|t| t.group >= first && t.group < first + TEST4_PER_SCENE)
+        .filter(|t| t.group >= first && t.group < first + SIMULTANEOUS_PER_SCENE)
         .collect();
     let lead = 0.010;
     let placed: Vec<Placed<'_>> = mine
         .iter()
         .map(|t| Placed {
-            start_s: lead + TEST4_PERIOD_S * (t.group - first) as f64 + t.start_s,
+            start_s: lead + SIMULTANEOUS_PERIOD_S * (t.group - first) as f64 + t.start_s,
             transmission: Transmission {
                 coding: t.coding,
                 bits: &t.bits,
@@ -733,7 +737,7 @@ fn test4_scene(txs: &[Test4Tx], first: usize) -> (Vec<(Result<(), String>, f64)>
         interferers: &[],
         seed: SEED_SIMULTANEOUS + first as u64,
     };
-    let seconds = lead + TEST4_PERIOD_S * TEST4_PER_SCENE as f64;
+    let seconds = lead + SIMULTANEOUS_PERIOD_S * SIMULTANEOUS_PER_SCENE as f64;
     let trains = stream_detect(&scene, seconds, CHANNELS, &BandPulseDetectConfig::default());
     let rate = 250e3;
     let mut results: Vec<Result<(), String>> = vec![Err("missed".to_string()); mine.len()];
@@ -787,7 +791,7 @@ fn test4_scene(txs: &[Test4Tx], first: usize) -> (Vec<(Result<(), String>, f64)>
                 width_error(&tr.pairs, &want, 4.0)
             };
             worst[i] = err;
-            if err > TEST4_TOL {
+            if err > SIMULTANEOUS_TOL {
                 Err(format!(
                     "error {err:.2} steps (channel {})",
                     tr.header.channel
@@ -816,10 +820,12 @@ fn test4_scene(txs: &[Test4Tx], first: usize) -> (Vec<(Result<(), String>, f64)>
     ignore = "statistical acceptance test, about 7 minutes per wasm variant under wasmtime; runs on the native hosts"
 )]
 fn simultaneous_transmissions_are_each_emitted() {
-    let txs = test4_transmissions();
+    let txs = simultaneous_transmissions();
     let (results, stray): (Vec<_>, Vec<_>) = par_map(
-        (0..TEST4_GROUPS).step_by(TEST4_PER_SCENE).collect(),
-        |first| test4_scene(&txs, first),
+        (0..SIMULTANEOUS_GROUPS)
+            .step_by(SIMULTANEOUS_PER_SCENE)
+            .collect(),
+        |first| simultaneous_scene(&txs, first),
     )
     .into_iter()
     .unzip();
@@ -874,7 +880,7 @@ fn simultaneous_transmissions_are_each_emitted() {
         let n = mine.len() as f64;
         let own = mine.iter().filter(|e| !e.is_nan()).count() as f64 / n;
         let within = |tol: f64| mine.iter().filter(|e| **e <= tol).count() as f64 / n;
-        shares[m] = [own, within(TEST4_TOL), within(3.0)];
+        shares[m] = [own, within(SIMULTANEOUS_TOL), within(3.0)];
         println!(
             "test 4 {}: {} transmissions, own train {own:.3}, every width within 1 step {:.3}, within 3 steps {:.3}",
             if fsk { "FSK" } else { "OOK" },
@@ -888,13 +894,16 @@ fn simultaneous_transmissions_are_each_emitted() {
     // which all have it; the detector does not reach it for every FSK transmission,
     // and the widths are not part of the spec's criterion (one Manchester transmission
     // has a width 2.5 steps off): regression guards on the measured shares.
-    for (m, min) in [TEST4_MIN_OOK, TEST4_MIN_FSK].iter().enumerate() {
+    for (m, min) in [SIMULTANEOUS_MIN_OOK, SIMULTANEOUS_MIN_FSK]
+        .iter()
+        .enumerate()
+    {
         for (got, want) in shares[m].iter().zip(min) {
             assert!(got >= want, "{m}: {:?} against {min:?}", shares[m]);
         }
     }
     assert!(
-        strays <= TEST4_MAX_STRAYS,
+        strays <= SIMULTANEOUS_MAX_STRAYS,
         "{strays} trains of no transmission"
     );
 }
@@ -950,7 +959,8 @@ fn overlap_868_transmissions() -> Vec<Overlap868Tx> {
                 coding,
                 bits: random_bits(&mut rng, nbits),
                 freq: low + 500e3 * k as f64,
-                snr: TEST4_SNR.0 + (TEST4_SNR.1 - TEST4_SNR.0) * rng.next_f64(),
+                snr: SIMULTANEOUS_SNR.0
+                    + (SIMULTANEOUS_SNR.1 - SIMULTANEOUS_SNR.0) * rng.next_f64(),
             });
         }
     }
@@ -969,7 +979,7 @@ fn overlap_868_scene(txs: &[Overlap868Tx], first: usize) -> (Vec<Result<(), Stri
     let placed: Vec<Placed<'_>> = mine
         .iter()
         .map(|t| Placed {
-            start_s: lead + TEST4_PERIOD_S * (t.group - first) as f64 + t.start_s,
+            start_s: lead + SIMULTANEOUS_PERIOD_S * (t.group - first) as f64 + t.start_s,
             transmission: Transmission {
                 coding: t.coding,
                 bits: &t.bits,
@@ -990,7 +1000,7 @@ fn overlap_868_scene(txs: &[Overlap868Tx], first: usize) -> (Vec<Result<(), Stri
         interferers: &[],
         seed: SEED_SIMULTANEOUS + 1000 + first as u64,
     };
-    let seconds = lead + TEST4_PERIOD_S * OVERLAP_868_PER_SCENE as f64;
+    let seconds = lead + SIMULTANEOUS_PERIOD_S * OVERLAP_868_PER_SCENE as f64;
     let cfg = BandPulseDetectConfig::default();
     let trains = stream_detect(&scene, seconds, CHANNELS_868, &cfg);
     let rate = 500e3;
@@ -1073,15 +1083,15 @@ fn overlapping_transmissions_through_8_lanes_are_each_emitted() {
 
 const SEED_SENSITIVITY: u64 = 632;
 /// Trials per level, and the levels (dB above the noise in a channel spacing).
-const TEST6_TRIALS: usize = 200;
-const TEST6_LEVELS: [f64; 11] = [4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0];
+const SENSITIVITY_TRIALS: usize = 200;
+const SENSITIVITY_LEVELS: [f64; 11] = [4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 13.0, 14.0];
 /// The channels of the trials (seven at a time, two spacings apart), their slot and the
 /// slots per scene.
-const TEST6_CHANNELS: [i32; 7] = [-6, -4, -2, 0, 2, 4, 6];
-const TEST6_SLOT_S: f64 = 0.016;
-const TEST6_SLOTS_PER_SCENE: usize = 8;
+const SENSITIVITY_CHANNELS: [i32; 7] = [-6, -4, -2, 0, 2, 4, 6];
+const SENSITIVITY_SLOT_S: f64 = 0.016;
+const SENSITIVITY_SLOTS_PER_SCENE: usize = 8;
 /// The bits of a trial.
-const TEST6_BITS: usize = 16;
+const SENSITIVITY_BITS: usize = 16;
 
 /// The detector on the output of a `ddc` to `freq` (decimation 8 to the step rate, the edges of
 /// the channelizer's search grid: flat to 62.5 kHz, 60 dB down from 125 kHz) as a lane view of
@@ -1113,14 +1123,14 @@ fn ddc_detect(x: &[C32], freq: f64, cfg: &BandPulseDetectConfig) -> Vec<Train> {
 }
 
 /// The detection counts of one level of test 6: (channelizer, ddc).
-fn test6_level(level: usize) -> (usize, usize) {
-    let snr = TEST6_LEVELS[level];
+fn sensitivity_level(level: usize) -> (usize, usize) {
+    let snr = SENSITIVITY_LEVELS[level];
     let mut rng = Pcg32::new(SEED_SENSITIVITY, 1 + level as u64);
-    let bits: Vec<Vec<bool>> = (0..TEST6_TRIALS)
-        .map(|_| random_bits(&mut rng, TEST6_BITS))
+    let bits: Vec<Vec<bool>> = (0..SENSITIVITY_TRIALS)
+        .map(|_| random_bits(&mut rng, SENSITIVITY_BITS))
         .collect();
     let spacing = FS / CHANNELS as f64;
-    let per_scene = TEST6_SLOTS_PER_SCENE * TEST6_CHANNELS.len();
+    let per_scene = SENSITIVITY_SLOTS_PER_SCENE * SENSITIVITY_CHANNELS.len();
     let lead = 0.010;
     let cfg = BandPulseDetectConfig::default();
     let (mut chan_hits, mut ddc_hits) = (0, 0);
@@ -1129,7 +1139,7 @@ fn test6_level(level: usize) -> (usize, usize) {
             .iter()
             .enumerate()
             .map(|(t, b)| Placed {
-                start_s: lead + TEST6_SLOT_S * (t / TEST6_CHANNELS.len()) as f64,
+                start_s: lead + SENSITIVITY_SLOT_S * (t / SENSITIVITY_CHANNELS.len()) as f64,
                 transmission: Transmission {
                     coding: Coding::Pwm {
                         short_us: 200.0,
@@ -1139,7 +1149,8 @@ fn test6_level(level: usize) -> (usize, usize) {
                     bits: b,
                     repeats: 1,
                     repeat_gap_us: 0.0,
-                    freq_offset_hz: f64::from(TEST6_CHANNELS[t % TEST6_CHANNELS.len()]) * spacing,
+                    freq_offset_hz: f64::from(SENSITIVITY_CHANNELS[t % SENSITIVITY_CHANNELS.len()])
+                        * spacing,
                     level_db: noise_in_channel() + snr,
                     timing_error: 0.0,
                 },
@@ -1154,8 +1165,8 @@ fn test6_level(level: usize) -> (usize, usize) {
             interferers: &[],
             seed: SEED_SENSITIVITY + 100 * level as u64 + k as u64,
         };
-        let slots = part.len().div_ceil(TEST6_CHANNELS.len());
-        let seconds = lead + TEST6_SLOT_S * slots as f64;
+        let slots = part.len().div_ceil(SENSITIVITY_CHANNELS.len());
+        let seconds = lead + SENSITIVITY_SLOT_S * slots as f64;
         let n = (seconds * FS) as usize / 8 * 8;
         let mut x = vec![C32::default(); n];
         scene.renderer().unwrap().render(&mut x);
@@ -1167,7 +1178,7 @@ fn test6_level(level: usize) -> (usize, usize) {
                 let f = f64::from(tr.header.freq_offset_hz) + shift;
                 (t_s - p.start_s).abs() < 0.002
                     && (f - p.transmission.freq_offset_hz).abs() < spacing / 2.0
-                    && tr.pairs.len() == TEST6_BITS
+                    && tr.pairs.len() == SENSITIVITY_BITS
             })
         };
         let trains = {
@@ -1181,7 +1192,7 @@ fn test6_level(level: usize) -> (usize, usize) {
             detect_all(&cfg, &lanes, 250e3, CHANNELS)
         };
         chan_hits += placed.iter().filter(|p| hit(&trains, p, 0.0)).count();
-        for c in TEST6_CHANNELS {
+        for c in SENSITIVITY_CHANNELS {
             let freq = f64::from(c) * spacing;
             let trains = ddc_detect(&x, freq, &cfg);
             ddc_hits += placed
@@ -1193,17 +1204,17 @@ fn test6_level(level: usize) -> (usize, usize) {
     (chan_hits, ddc_hits)
 }
 
-/// The level at which the detection probability `p` (per level of `TEST6_LEVELS`) first reaches
+/// The level at which the detection probability `p` (per level of `SENSITIVITY_LEVELS`) first reaches
 /// `q`, interpolated linearly between the levels.
 fn level_at(p: &[f64], q: f64) -> f64 {
     for k in 1..p.len() {
         if p[k] >= q && p[k - 1] < q {
-            let (a, b) = (TEST6_LEVELS[k - 1], TEST6_LEVELS[k]);
+            let (a, b) = (SENSITIVITY_LEVELS[k - 1], SENSITIVITY_LEVELS[k]);
             return a + (b - a) * (q - p[k - 1]) / (p[k] - p[k - 1]);
         }
     }
     assert!(p[0] >= q, "never reaches {q}: {p:?}");
-    TEST6_LEVELS[0]
+    SENSITIVITY_LEVELS[0]
 }
 
 /// Spec test 6 (seed 632): a PWM transmission of 16 bits at a channel centre, 200 trials per
@@ -1216,15 +1227,16 @@ fn level_at(p: &[f64], q: f64) -> f64 {
     ignore = "statistical acceptance test, about 7 minutes per wasm variant under wasmtime; runs on the native hosts"
 )]
 fn the_channelizer_costs_no_sensitivity() {
-    let counts: Vec<(usize, usize)> = par_map((0..TEST6_LEVELS.len()).collect(), test6_level);
-    println!("level dB | channelizer detected | ddc detected (of {TEST6_TRIALS})");
-    for (l, (c, d)) in TEST6_LEVELS.iter().zip(&counts) {
+    let counts: Vec<(usize, usize)> =
+        par_map((0..SENSITIVITY_LEVELS.len()).collect(), sensitivity_level);
+    println!("level dB | channelizer detected | ddc detected (of {SENSITIVITY_TRIALS})");
+    for (l, (c, d)) in SENSITIVITY_LEVELS.iter().zip(&counts) {
         println!("{l} | {c} | {d}");
     }
     let p = |f: fn(&(usize, usize)) -> usize| -> Vec<f64> {
         counts
             .iter()
-            .map(|c| f(c) as f64 / TEST6_TRIALS as f64)
+            .map(|c| f(c) as f64 / SENSITIVITY_TRIALS as f64)
             .collect()
     };
     let chan = p(|c| c.0);
@@ -1238,17 +1250,17 @@ fn the_channelizer_costs_no_sensitivity() {
         );
     }
     // Both reach every trial at the top level.
-    assert_eq!(counts.last().unwrap().0, TEST6_TRIALS);
+    assert_eq!(counts.last().unwrap().0, SENSITIVITY_TRIALS);
 }
 
 // ------------------------------------------------------------------ spec test 7
 
 const SEED_FALSE_ALARMS: u64 = 633;
 /// A wideband burst every this many seconds (1 ms of noise over the whole band, 10 dB above
-/// the band noise), the first after `TEST7_FIRST_S`.
-const TEST7_BURST_EVERY_S: f64 = 4.0;
-const TEST7_FIRST_S: f64 = 1.5;
-const TEST7_BURST_S: f64 = 0.001;
+/// the band noise), the first after `FALSE_ALARM_FIRST_S`.
+const FALSE_ALARM_BURST_EVERY_S: f64 = 4.0;
+const FALSE_ALARM_FIRST_S: f64 = 1.5;
+const FALSE_ALARM_BURST_S: f64 = 0.001;
 
 /// Spec test 7 over `seconds` (at most 60, 15 bursts) through `channels` lanes around
 /// `center` (16 at 433.92 MHz: the 433 MHz flow; 8 at 868.5 MHz: the 868 MHz flow): noise, a CW
@@ -1262,15 +1274,15 @@ fn false_alarms(
     center: f64,
     cfg: &BandPulseDetectConfig,
 ) -> Vec<usize> {
-    let bursts = ((seconds - TEST7_FIRST_S) / TEST7_BURST_EVERY_S).ceil() as usize;
+    let bursts = ((seconds - FALSE_ALARM_FIRST_S) / FALSE_ALARM_BURST_EVERY_S).ceil() as usize;
     let mut interferers = vec![Interferer::Carrier {
         freq_offset_hz: 312.5e3 + 17e3,
         level_db: 10.0f64.mul_add((1.0 / channels as f64).log10(), NOISE_DB) + 25.0,
     }];
     for k in 0..bursts {
         interferers.push(Interferer::WidebandBurst {
-            start_s: TEST7_FIRST_S + TEST7_BURST_EVERY_S * k as f64,
-            duration_s: TEST7_BURST_S,
+            start_s: FALSE_ALARM_FIRST_S + FALSE_ALARM_BURST_EVERY_S * k as f64,
+            duration_s: FALSE_ALARM_BURST_S,
             level_db: NOISE_DB + 10.0,
         });
     }
@@ -1287,10 +1299,10 @@ fn false_alarms(
     let mut counts = vec![0usize; bursts];
     for tr in &trains {
         let t_s = tr.index as f64 / (2.0 * FS / channels as f64);
-        let k = ((t_s - TEST7_FIRST_S) / TEST7_BURST_EVERY_S).round();
-        let start = TEST7_FIRST_S + TEST7_BURST_EVERY_S * k;
+        let k = ((t_s - FALSE_ALARM_FIRST_S) / FALSE_ALARM_BURST_EVERY_S).round();
+        let start = FALSE_ALARM_FIRST_S + FALSE_ALARM_BURST_EVERY_S * k;
         assert!(
-            k >= 0.0 && t_s > start - 0.001 && t_s < start + TEST7_BURST_S + 0.001,
+            k >= 0.0 && t_s > start - 0.001 && t_s < start + FALSE_ALARM_BURST_S + 0.001,
             "a train at {t_s} s outside the bursts: {:?}",
             tr.header
         );

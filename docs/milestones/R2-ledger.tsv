@@ -1808,7 +1808,7 @@ docs/decisions-log.md:1014	kernel	docs/kernels/scramble.md	K-scramble-13
 docs/decisions-log.md:1015	superseded	docs/decisions-log.md:1028		C32 b8 fair again (D2109)
 docs/decisions-log.md:1015	superseded	benches/limits.json	does less work than the `scramble` contract at `bits = 8`	the CQ15 b8 rows
 docs/decisions-log.md:1016	kernel	docs/kernels/scramble.md	one table phasor of the whole index at `b ≥ 3`	
-docs/decisions-log.md:1017	kernel	docs/kernels/scramble.md	the golden files of `b ≤ 2` stayed byte-identical	
+docs/decisions-log.md:1017	kernel	docs/kernels/scramble.md	which keeps the golden files of `b ≤ 2` unchanged	
 docs/decisions-log.md:1018	kernel	docs/kernels/scramble.md	K-scramble-11	
 docs/decisions-log.md:1019	kernel	docs/kernels/scramble.md	K-scramble-10	
 docs/decisions-log.md:1020	kernel	docs/kernels/scramble.md	AVX2 `vpermd`/`vpermps` for 8 and 16 phasors	

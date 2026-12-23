@@ -1642,9 +1642,9 @@ pub fn judged_comparison(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, Ker
 /// (`VOLK_SSE2_CONFIG`: the int8 conversions start at SSE4.1, the complex product and the complex
 /// dot product at SSE3, the base-2 logarithm at SSE4.1): at `sse2` KFR's element-wise expressions
 /// compiled for the level (`benches/refs/kfr-ops.cpp`) are the judged comparison and VOLK is
-/// information (the maintainer's decision on I13.1-11, D2785; `dot_complex` and
-/// `scramble_c32_b2` by the library audit, D2901; `scramble_c32_b8`, the same product after its
-/// lookup, by D3695).
+/// information (the maintainer's decision on I13.1-11, D2785; `dot_complex` by the library
+/// audit, D2901; `scramble_c32_b2` and `scramble_c32_b8`, the same product after its lookup, by
+/// R006).
 pub const KFR_AT_SSE2: [&str; 9] = [
     "convert_cs8",
     "convert_cu8",
@@ -4734,9 +4734,9 @@ mod tests {
                 let limit = limits.get(name, p.level);
                 let limit = limit.unwrap_or_else(|| panic!("{name} at {}: no entry", p.level));
                 // Information at every level against liquid and rand_distr, which do different
-                // work, and GNU Radio's `fastnoise_source`, which does less (M48 §5), and for the
-                // block, which no library has; the run-time-detection build too, judged against
-                // the library of the `avx2` record as every level (D2764).
+                // work, and GNU Radio's `fastnoise_source`, which does less, and for the block,
+                // which no library has; the run-time-detection build too, judged against the
+                // library of the `avx2` record as every level (R014).
                 assert_eq!(limit.status, Status::Info, "{name} at {}", p.level);
                 assert!(limit.info_reason.is_some(), "{name} at {}", p.level);
             }

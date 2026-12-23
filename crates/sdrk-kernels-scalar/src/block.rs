@@ -1,6 +1,6 @@
 //! The element-wise loops of the scalar kernels in blocks of `K L` samples (O6c, D3450; O6d,
 //! D3483), and the taps in blocks of the filters whose windows lie one sample apart
-//! ([`unit_taps`], [`strided_taps`]; the groups of `tap_blocks` in `src/decim.rs`, O6e).
+//! ([`unit_taps`], [`strided_taps`]; the groups of `tap_blocks` in `src/decim.rs`, K-fir-9).
 //!
 //! One form on every target that is fast without vectorisation and that LLVM's loop vectorizer
 //! takes. A block of `K L` samples is `K` runs of `L` consecutive samples; the loop over the

@@ -954,7 +954,7 @@ where
 }
 
 /// The de-emphasis part of the composed SIMD opponents of `fm_demod`: the opponent of
-/// `deemphasis` (D2902) with the `alpha` of ours.
+/// `deemphasis` with the `alpha` of ours.
 fn fm_deemph_kfr() -> String {
     format!(
         "{} with alpha = {} of ours (the opponent of deemphasis)",

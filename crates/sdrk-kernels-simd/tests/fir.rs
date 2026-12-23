@@ -304,7 +304,7 @@ fn resample_and_interpolate_match_the_scalar() {
 
 #[test]
 fn fir_interpolate_c32_short_branches_match_the_scalar_and_any_split() {
-    // The short-branch form (K-fir_interpolate-2: `L >= 4`, at most 16 taps per branch), with full and
+    // The short-branch form (K-fir_interpolate-1: `L >= 4`, at most 16 taps per branch), with full and
     // partial last tap rows, factors that fill whole vectors and others, and the pulse shaper
     // of `qam_mod` (81 taps by 8); the filters whose rows do not fit run the polyphase form.
     // Against the scalar within the contract; bit for bit between one call and calls of

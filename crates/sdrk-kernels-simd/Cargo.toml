@@ -33,7 +33,7 @@ default = []
 # Also the square roots of `sdrk-core` from the standard library (`sdrk-core/std`).
 std = ["fearless_simd/std", "sdrk-core/std", "sdrk-kernels-scalar/std"]
 # On wasm32 built with the target feature `relaxed-simd`: the C32 variants of `fir`,
-# `fir_decimate` and `fir_interpolate` use relaxed multiply-add (M14). Not bit-exact; a no-op on
+# `fir_decimate` and `fir_interpolate` use relaxed multiply-add. Not bit-exact; a no-op on
 # every other target.
 relaxed-simd = []
 # Static per-span twiddle tables of the C32 FFT (spans 8 to 4096, 41 KiB of read-only data; on

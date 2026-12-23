@@ -3265,7 +3265,7 @@ impl FirInterpolate<C32> for Simd {
         if !short_branches(n, l) || !short_fits(l) {
             return self.resample(state.inner_mut(), input, output);
         }
-        // The short-branch form (K-fir_interpolate-2), also for the outputs still pending of a
+        // The short-branch form (K-fir_interpolate-1), also for the outputs still pending of a
         // sample and a last sample with room for only some of its outputs, so that every output
         // has the same bits whichever way the input was split into calls.
         let p = state.inner_mut().parts_mut();
@@ -3322,7 +3322,7 @@ fn short_lanes<S: SimdToken>(_simd: S) -> usize {
     S::f32s::LEN
 }
 
-/// The short-branch form of `fir_interpolate` `C32` (K-fir_interpolate-2) on the native vectors
+/// The short-branch form of `fir_interpolate` `C32` (K-fir_interpolate-1) on the native vectors
 /// of the level: for every input sample its `L` outputs together, the real and the imaginary parts
 /// in vectors of their own (one lane per output). Tap row `r` (`taps[r L .. r L + L]`, contiguous,
 /// loaded as it is) multiplies the sample `r` back, its real and imaginary part broadcast, for all

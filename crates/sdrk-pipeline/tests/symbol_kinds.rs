@@ -170,9 +170,9 @@ fn symbol_demap_checks_the_type_per_constellation() {
     for (ty, constellation, bits, cost) in [
         ("f32", "real", 1u64, 1.0),
         ("c32", "bpsk", 1, 1.0),
-        // qpsk through the instance of one bit per axis of `qam_soft_bits`.
+        // qpsk through the instance of one bit per axis of `qam_soft_bits` (K-qam_soft_bits-6).
         ("c32", "qpsk", 2, 4.0),
-        // the QAM soft bits.2: 256-QAM and 1024-QAM.
+        // The QAM soft bits, 256-QAM and 1024-QAM included (B-symbol_demap-6).
         ("c32", "qam16", 4, 10.0),
         ("c32", "qam64", 6, 18.0),
         ("c32", "qam256", 8, 22.0),

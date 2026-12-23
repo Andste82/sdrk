@@ -397,7 +397,8 @@ pub(super) fn extremes_m38(arena: &mut Arena<'_>) -> Result<(), Failure> {
         })?;
 
         // Far beyond full scale: the interpolation and the detector overflow to infinities and
-        // NaN; a non-finite error counts as 0, so the loop stays within its limits.
+        // NaN; a non-finite error counts as 0 (K-symbol_sync-5), so the loop stays within its
+        // limits.
         for (i, v) in r.iter_mut().enumerate() {
             *v = square(i, 4, f32::MAX);
         }

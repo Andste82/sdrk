@@ -41,7 +41,7 @@
 //! comparison against the f64 reference of the measurement binary, on the workload of the
 //! cycles (`snr_db`, `cargo measure`). Ours must be at least the comparison's minus
 //! [`SNR_MARGIN_DB`]; below that it passes only with an `accuracy_waiver` whose open items exist,
-//! as the count judged it . A judged record without `snr_db` fails.
+//! as the count judges it. A judged record without `snr_db` fails.
 //!
 //! **The accuracy trade (R023, the maintainer's decision of 2026-11-24).** A `release` entry
 //! above the release limit in cycles whose SNR is at least [`TRADE_DB`] above the comparison's
@@ -64,7 +64,7 @@
 //! fails. With several opponents the faster one is judged, and the differences in work are
 //! always stated.
 //!
-//! **The report of the gaps (group 5, issue #203).** After the gates, a report that
+//! **The report of the gaps.** After the gates, a report that
 //! never fails: every SIMD entry and level above 0.80 of its own scalar on a model, and every
 //! kernel entry and level without a foreign reference ([`crate::gap_report`]).
 //!
@@ -72,9 +72,9 @@
 //! `benches/results/cycles/wasm32.json`, the wasm compiled ahead of time by Cranelift and
 //! simulated on the models of `avx2`.
 //!
-//! **The scalar entries at the SIMD levels are information (R009, the spec,
-//! the maintainer's line of 2026-12-06).** x86-64, AArch64 and wasm32 always have a SIMD path,
-//! so the scalar code is never what runs there: at a level that measures SIMD code
+//! **The scalar entries at the SIMD levels are information (R009).** x86-64, AArch64 and
+//! wasm32 always have a SIMD path, so the scalar code is never what runs there: at a level that
+//! measures SIMD code
 //! ([`crate::bench::simd_level`]) a scalar entry (`<kernel>_scalar`,
 //! [`crate::bench::is_scalar_entry`]) against its library is measured and shown, but not judged.
 //! Its entry in `benches/limits.json` must be `info` there, with the reason as its `info_reason` and
@@ -105,7 +105,7 @@
 //! ([`crate::not_accelerated::runs_everywhere`]) measure the code that runs at every level too:
 //! they are judged at every level where they are judged today, the proxy included.
 //!
-//! **Fixed point at `simd128` is judged (R018, reverses).** The `Q15` and `CQ15`
+//! **Fixed point at `simd128` is judged (R018).** The `Q15` and `CQ15`
 //! SIMD entries at `simd128` are judged against their opponent and by R013 against their scalar
 //! like at every level.
 #![allow(clippy::print_stdout, clippy::print_stderr)]
@@ -517,7 +517,7 @@ impl Pair {
             && hundredths(self.simd.counter.ours) <= hundredths(self.scalar.counter.ours)
     }
 
-    /// Whether the pair passes R013 without a waiver (R013): a level that runs the scalar
+    /// Whether the pair passes R013 without a waiver: a level that runs the scalar
     /// passes only when `listed` (its kernel is in
     /// [`NOT_ACCELERATED`](crate::not_accelerated::NOT_ACCELERATED); the two records then
     /// measure the same code, and their difference is not judged); any other level passes when
@@ -673,7 +673,7 @@ pub fn check_block_comparisons(results: &Results, block: fn(&str) -> bool) -> Ve
                 path: r.file.clone(),
                 line: 0,
                 message: format!(
-                    "the block entry `{entry}` at `{level}` is compared with `{OWN_SCALAR}` at ratios {:.2} / {:.2} on {} / {}, not 1.00: its comparison runs other code than the block, so R013 must judge it; give it a `_scalar` entry or measure it as a kernel entry (R013)",
+                    "the block entry `{entry}` at `{level}` is compared with `{OWN_SCALAR}` at ratios {:.2} / {:.2} on {} / {}, not 1.00: its comparison runs other code than the block, so R013 must judge it; give it a `_scalar` entry or measure it as a kernel entry",
                     r.reference.ratio, r.counter.ratio, r.reference.cpu, r.counter.cpu
                 ),
             });
@@ -789,7 +789,7 @@ pub fn judge_scalars(
                 path: pair.simd.file.clone(),
                 line: 0,
                 message: format!(
-                    "`{}` at `{}` runs the scalar code ({}; {}): a SIMD entry must not run the scalar (R032, R013); write its SIMD path, or add a `cycle_waiver` naming an open item to benches/limits.json; only a kernel without a SIMD path at any level belongs in `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs); a SIMD path of its own that ties with the scalar to the two decimals cannot be told apart here and brings nothing either (R013)",
+                    "`{}` at `{}` runs the scalar code ({}; {}): a SIMD entry must not run the scalar (R013, R032); write its SIMD path, or add a `cycle_waiver` naming an open item to benches/limits.json; only a kernel without a SIMD path at any level belongs in `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs); a SIMD path of its own that ties with the scalar to the two decimals cannot be told apart here and brings nothing either",
                     pair.entry,
                     pair.level,
                     if pair.level == RUNTIME_LEVEL {
@@ -879,7 +879,7 @@ pub fn check_not_accelerated(results: &Results, listed: fn(&str) -> bool) -> Vec
                 path: r.file.clone(),
                 line: 0,
                 message: format!(
-                    "`{entry}` at `{level}` does not run the scalar code (comparison `{}`, ratios {:.2} / {:.2} on {} / {}; the scalar shows as `{OWN_SCALAR}` at 1.00 / 1.00): its kernel has a SIMD path there; remove it from `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs), so that R013 judges it like every SIMD entry (R013)",
+                    "`{entry}` at `{level}` does not run the scalar code (comparison `{}`, ratios {:.2} / {:.2} on {} / {}; the scalar shows as `{OWN_SCALAR}` at 1.00 / 1.00): its kernel has a SIMD path there; remove it from `NOT_ACCELERATED` (tools/xtask/src/not_accelerated.rs), so that R013 judges it like every SIMD entry",
                     r.compared_with, r.reference.ratio, r.counter.ratio, r.reference.cpu, r.counter.cpu
                 ),
             });
@@ -1532,7 +1532,7 @@ pub fn against_library(rt: &Record, avx2: &Record) -> Result<Record, String> {
 /// same level (check B, R009): our cycles and SNR of `simd`, the opponent's of `scalar`, the
 /// record of `<entry>_scalar`, whose comparison the measurement binary of the level runs on the
 /// same workload as for the SIMD entry. The comparison of `simd` with our own scalar is the
-/// side of R013 (R013) and is not used here.
+/// side of R013 and is not used here.
 ///
 /// # Errors
 /// The two records are simulated on other core models.
@@ -1870,8 +1870,8 @@ pub fn check_comparisons(limits: &Limits) -> Vec<Finding> {
     out
 }
 
-/// The static check of the SIMD levels (G7 of the maintainer's measurement order of 2026-11-24,
-/// amended by R007): for every level of [`PLANS`] and every entry of [`KERNELS`] measured
+/// The static check of the SIMD levels (R006, R007): for every level of [`PLANS`] and every entry
+/// of [`KERNELS`] measured
 /// there, a `release` or `dev` entry whose judged comparison is built for a lower SIMD level than
 /// the code the entry measures ([`reference_level`] below [`measured_level`]: FFTW's SSE2 build at
 /// `avx2`, portable C at `simd128`, a scalar library against our SIMD path) is an unequal
@@ -1922,7 +1922,7 @@ fn check_reference_levels_with(
             let volk = matches!(gate, Reference::Volk | Reference::VolkNoFma);
             let message = match (lower, limit.unequal.is_some()) {
                 (true, false) => format!(
-                    "`{}` at `{}` is `{}` but its judged comparison (`{}`) is built for `{}`, below the `{}` code the entry measures: not like with like (G7); where no SIMD opponent exists at the level, mark the entry `unequal` with the reason (R007), otherwise judge it against the SIMD opponent or make it `info`",
+                    "`{}` at `{}` is `{}` but its judged comparison (`{}`) is built for `{}`, below the `{}` code the entry measures: not like with like (R006); where no SIMD opponent exists at the level, mark the entry `unequal` with the reason (R007), otherwise judge it against the SIMD opponent or make it `info`",
                     spec.name,
                     plan.level,
                     status_name(limit.status),
@@ -1950,13 +1950,14 @@ fn check_reference_levels_with(
     out
 }
 
-/// The VOLK protokernels of the records (the refinement of G7 per kernel, amended by
-/// R007): a `release` or `dev` record whose judged comparison is VOLK's dispatch must name the
+/// The VOLK protokernels of the records (R007, per kernel): a `release` or `dev` record whose
+/// judged comparison is VOLK's dispatch must name the
 /// VOLK functions it calls (`compared_with`). A function that runs a `generic` protokernel in
 /// VOLK's machine of the level ([`volk_protokernel`]: portable C) or a protokernel of a lower SIMD
 /// level than the code the entry measures ([`volk_protokernel_level`] below [`measured_level`]:
 /// an AVX protokernel at `avx512`) makes the comparison unequal: the entry must carry its
-/// `unequal` text (R007; the entries of [`crate::bench::VOLK_BELOW_LEVEL_JUDGED`], too), and an entry
+/// `unequal` text (R007; the entries of [`crate::bench::VOLK_BELOW_LEVEL_JUDGED`],
+/// K-convert_out-13, too), and an entry
 /// whose functions all run a protokernel of its level, judged against a VOLK build of the level
 /// ([`reference_level`]), must not. At `avx2-runtime` the `avx2` record is judged.
 #[must_use]
@@ -2206,7 +2207,7 @@ fn not_accelerated_findings(results: &Results, open_items: &str) -> Vec<Finding>
 /// of the list `NOT_ACCELERATED`.
 fn print_scalars(dir: &Path, scalars: &Outcome, list_findings: usize) {
     println!(
-        "check cycles ({}): {} SIMD entries and levels against their scalar (`<k>_scalar`, or the comparison `sdrk scalar` of an entry without one, R013), {} waived, {} of kernels without a SIMD path at any level (`NOT_ACCELERATED`, R013) (R013); the list against the records and the benchmark table: {} findings",
+        "check cycles ({}): {} SIMD entries and levels against their scalar (`<k>_scalar`, or the comparison `sdrk scalar` of an entry without one, R013), {} waived, {} of kernels without a SIMD path at any level (`NOT_ACCELERATED`, R013); the list against the records and the benchmark table: {} findings",
         dir.display(),
         scalars.judged,
         scalars.waived.len(),
@@ -2274,7 +2275,7 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
         scalar_findings.len()
     );
     println!(
-        "check cycles: the judged comparison of every release and dev entry is a foreign library: {} findings; the comparison kinds of the records follow the plan: {} findings; a release or dev entry is judged against a build of a lower SIMD level or a generic VOLK protokernel exactly where it is marked `unequal` ({} entries): {} findings (G7, R007)",
+        "check cycles: the judged comparison of every release and dev entry is a foreign library: {} findings; the comparison kinds of the records follow the plan: {} findings; a release or dev entry is judged against a build of a lower SIMD level or a generic VOLK protokernel exactly where it is marked `unequal` ({} entries): {} findings (R006, R007)",
         plan_findings.len(),
         kind_findings.len(),
         unequal_count(&limits),
@@ -2314,13 +2315,13 @@ pub fn check(root: &Path, o: &Options) -> anyhow::Result<Vec<Finding>> {
     for w in &gate.warnings {
         println!("  warn: {w}");
     }
-    // The report group 5 (issue #203): never a finding. It leaves out the levels
+    // The report of the gaps: never a finding. It leaves out the levels
     // with the vectorizers off, whose comparison is our own build by design.
     let kernel = |e: &str| crate::bench::is_kernel_entry(e);
     let mut reported = results.clone();
     reported.retain(|level, _| !crate::bench::information_level(level));
     crate::gap_report::report(root, &results, &reported, &kernel)?;
-    // The report of R015 (R015): `avx2-runtime` against the committed records of main;
+    // The report of R015: `avx2-runtime` against the committed records of main;
     // never a finding.
     crate::runtime_report::report(
         root,
@@ -4722,7 +4723,7 @@ mod tests {
 
     #[test]
     fn the_cu8_outputs_judged_against_volks_avx2_protokernel_at_avx512_are_marked_unequal() {
-        // The stated exception: `convert_out_cu8` and `convert_out_real_ru8`
+        // The stated exception of K-convert_out-13: `convert_out_cu8` and `convert_out_real_ru8`
         // at `avx512` against `volk_32f_s32f_x2_convert_8u`, whose protokernel there is
         // `a_avx2_fma`. Like every comparison below the level they carry the mark `unequal`
         // (R007); the same protokernel without the mark is a finding for every entry.

@@ -1,5 +1,5 @@
 //! The flows `cw_transmitter`, `cw_receiver`, `cw_tone_transmitter` and `cw_tone_receiver`
-//! and tests 2, 3, 5 and 9.
+//! in the tests below.
 //!
 //! - All four flows validate without warnings, build and have the parameters of §5.
 //! - **Test 2 (round trip, IQ):** `cw_transmitter` in pull mode (cs8) -> `cw_receiver` (the

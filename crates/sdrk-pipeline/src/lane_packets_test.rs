@@ -1,4 +1,4 @@
-//! A lane input on a packet decoder (the pipeline part of spec test 1).
+//! A lane input on a packet decoder.
 //!
 //! The tests register two small test kinds: `lane_fan` (`C32` -> `Lanes<C32>`, one step of
 //! `channels` lanes per two input samples, lane `k` of step `i` is `x[2i]·exp(2πjk/channels) + x[2i+1]`)

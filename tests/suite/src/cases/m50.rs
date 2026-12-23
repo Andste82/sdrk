@@ -1,4 +1,4 @@
-//! Suite cases: the kernel `xcorr_fft` and its extreme inputs (test 6 of the milestone).
+//! Suite cases: the kernel `xcorr_fft` and its extreme inputs.
 //!
 //! `xcorr_fft_c32` compares `Scalar` and the facade with `Reference` (the f64 direct
 //! convolution, SNR at least 100 dB, the contract; each implementation over a state whose `H` is

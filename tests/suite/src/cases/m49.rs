@@ -1,4 +1,4 @@
-//! Suite cases: the kernel `scramble` and its extremes (test 5 of the milestone).
+//! Suite cases: the kernel `scramble` and its extremes.
 //!
 //! `scramble_c32` and `scramble_cq15` run every `bits` 1 to 8 in both directions on 1024 random
 //! samples with random phase bytes: `Scalar` against `Reference` (bit for bit at `bits` 1 and

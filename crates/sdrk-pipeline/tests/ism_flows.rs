@@ -1,4 +1,4 @@
-//! The flows `ism433_pulses` and `ism868_pulses` (spec tests 5 and 8) on scenes of the
+//! The flows `ism433_pulses` and `ism868_pulses` on scenes of the
 //! testkit generator (`sdrk_testkit::ism::Scene`), encoded as `cu8` like an RTL-SDR recording.
 //!
 //! - **Test 5 (FSK, seed 631):** 200 FSK transmissions (bit rates 4.8 to 38.4 kbit/s,
@@ -164,7 +164,8 @@ const TEST5_LEAD_S: f64 = 0.010;
 const MIN_SNR: f64 = 12.0;
 /// Regression guards of test 5: the shares of the transmissions from 12 dB on that
 /// are emitted once as FSK, and of those with every transition within 1 and 3 steps (measured
-/// with the symbol grid and the merging: 0.968, 0.947 and 0.947).
+/// with the symbol grid of B-band_pulse_detect-15 and the merging of
+/// B-band_pulse_detect-16: 0.968, 0.947 and 0.947).
 const TEST5_MIN_ONCE: f64 = 0.96;
 const TEST5_MIN_WITHIN_1: f64 = 0.94;
 const TEST5_MIN_WITHIN_3: f64 = 0.94;
@@ -436,7 +437,7 @@ fn test8(name: &str, center: f64, spread: f64, carrier: f64, rate: f64) {
     assert_eq!(det.kind, "band_pulse_detect");
     assert_eq!(det.rate_in, sdrk_kernels::Rate::hz(rate as u64).unwrap());
     // The RF centre of the JSON form comes from the flow, the build parameter `center_hz` of
-    // `det`.
+    // `det` (B-band_pulse_detect-12).
     let center_hz = PipelineSpec::from_json(&text).unwrap().nodes["det"].params["center_hz"]
         .as_i64()
         .unwrap();

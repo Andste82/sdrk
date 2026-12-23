@@ -1,4 +1,4 @@
-//! The kind `scramble` (test 6): registration with the kernel `scramble`, the cost
+//! The kind `scramble`: registration with the kernel `scramble`, the cost
 //! `7 + 1.25 bits` (`bits` 1 and 2) and `10 + 1.25 bits` (`bits` 3 to 8, measured again),
 //! the rate and delay 0, complex input only, the errors at their parameter (`bits` 0 and 9,
 //! `seed` 0, a seed that masks to 0 as `invalid_value`, a key that is not a choice), the
@@ -172,7 +172,7 @@ fn invalid_parameters_are_errors_at_their_parameter() {
         let (p, c) = first_error(&single("c32", "f32", 48_000, params.clone()));
         assert_eq!((p.as_str(), c), (path, code), "{params}");
     }
-    // The old name `key_seed` (renamed to `seed`) is gone: no alias.
+    // The old name `key_seed` (renamed to `seed`, B-scramble-6) is gone: no alias.
     let (p, c) = first_error(&single("c32", "f32", 48_000, json!({ "key_seed": 1 })));
     assert_eq!(
         (p.as_str(), c),

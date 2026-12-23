@@ -614,7 +614,7 @@ fn packet_edges_connect_only_packet_ports() {
 #[test]
 fn an_encoder_reads_packets_only_from_a_packet_input() {
     // A relay: the decoder's packets have a nominal sizing rate and the clock of `bits`, so
-    // they cannot give the encoder its output rate.
+    // they cannot give the encoder its output rate (B-frame_encode-3).
     let spec = json!({
         "sdrk": 1, "name": "relay",
         "inputs": { "bits": { "type": "f32", "rate_hz": 48000 } },

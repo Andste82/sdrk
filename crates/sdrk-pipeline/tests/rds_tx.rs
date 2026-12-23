@@ -1,4 +1,4 @@
-//! and test 3: the flow `fm_stereo_rds_transmitter` and the loop test `e2e_rds_loop`.
+//! The flow `fm_stereo_rds_transmitter` and the loop test `e2e_rds_loop`.
 //!
 //! The flow validates without warnings, and its pull output equals the push output with control
 //! packets pushed between the pull calls (the pull source is asked for the audio only: the

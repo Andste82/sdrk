@@ -791,7 +791,7 @@ docs/decisions-log.md:98	crate	crates/sdrk-pipeline/README.md	`rate_unsupported`
 docs/decisions-log.md:99	crate	crates/sdrk-pipeline/README.md	the report of the built pipeline has the exact values of the blocks	
 docs/decisions-log.md:100	crate	crates/sdrk-pipeline/README.md	weighted by the sample rate at the node	the cost of a pipeline
 docs/decisions-log.md:100	done	crates/sdrk-pipeline/src/kinds.rs		the cost formulas of the kinds
-docs/decisions-log.md:101	done	crates/sdrk-pipeline/src/validate.rs	`InvalidValue`	
+docs/decisions-log.md:101	history			outdated by the code: a real stream with a real format gets the real convert_out (kinds.rs, ConvertOutRealBlock); a complex format on a real stream is rejected at the format
 docs/decisions-log.md:102	crate	crates/sdrk-pipeline/README.md	**Outputs** have their own queue behind the shared buffer of their source	
 docs/decisions-log.md:103	crate	crates/sdrk-pipeline/README.md	`ceil(len * R) + 1` elements (capped at the capacity)	
 docs/decisions-log.md:104	crate	crates/sdrk-pipeline/README.md	`Pipeline::dropped(output)` counts what	

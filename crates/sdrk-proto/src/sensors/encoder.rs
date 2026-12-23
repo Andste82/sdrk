@@ -20,7 +20,8 @@
 //! reading a decoder can produce (tested over the whole range of every device).
 //!
 //! The encoders inherit what the decoders assume: the gap between the pulses of the `wh1080`, the
-//! band of the `wh1080` and the repeat gaps rest on assumptions that no source states,
+//! band of the `wh1080` and the repeat gaps rest on assumptions that no source states
+//! (B-pulse_key-5),
 //! and so do the transmitted trains. The flags a
 //! [`Reading`] has no field for (the test button of the `bresser_3ch` and the `nexus`, the
 //! new-battery flag of the `lacrosse_tx29`) are sent as 0.
@@ -64,7 +65,7 @@ use crate::pulses::{Header, Modulation, Pair};
 /// The sample rate of the pulse trains of the encoders: 1 MHz, one sample per microsecond.
 pub const TRAIN_RATE_HZ: u32 = 1_000_000;
 
-/// The most pairs a train can hold: the capacity of `sensor_decode`.
+/// The most pairs a train can hold: the capacity of `sensor_decode` (B-sensor_decode-5).
 pub const MAX_TRAIN_PAIRS: usize = 1200;
 
 /// Why a reading cannot be encoded.

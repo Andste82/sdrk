@@ -1,4 +1,4 @@
-//! Golden tests of the kernel `gauss_noise` (test 1) through the facade `Sdrk`, `Scalar`
+//! Golden tests of the kernel `gauss_noise` through the facade `Sdrk`, `Scalar`
 //! and `Reference`.
 //!
 //! - Every sample case is run in one call and in 20 chunk plans (seed 687); each run must equal

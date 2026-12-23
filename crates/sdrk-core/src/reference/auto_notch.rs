@@ -48,7 +48,7 @@ impl AutoNotch for Reference {
                 let e = x - y;
                 let f = (g.mu * e) / (power + 1e-6);
                 // A non-finite factor leaves the weights unchanged; a non-finite error gives
-                // +0.0.
+                // +0.0 (D422).
                 if f.is_finite() {
                     for i in 0..taps {
                         let ui = u(i)?;

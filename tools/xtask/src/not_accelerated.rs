@@ -205,7 +205,8 @@ pub const NOT_ACCELERATED: &[NotAccelerated] = &[
 ];
 
 /// The kernels that run the scalar at every level although a SIMD form is possible (R033).
-/// Empty gave `stereo_encode`, `stereo_encode_rds` and `rds_shape` their SIMD paths.
+/// Empty: `stereo_encode`, `stereo_encode_rds` and `rds_shape` have their SIMD paths
+/// (K-stereo_encode-5, K-rds_shape-6).
 pub const SIMD_OWED: &[SimdOwed] = &[];
 
 /// Whether the SIMD entry `entry` of the benchmark table belongs to a kernel of

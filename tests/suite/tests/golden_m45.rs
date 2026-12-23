@@ -1,5 +1,5 @@
 //! Golden and response tests of the kernel `channelize` and the design
-//! `channelizer_prototype` (tests 1 and 2).
+//! `channelizer_prototype`.
 //!
 //! `channelize`: every case (seeds 660 and 661: 16 and 64 channels, a tone per channel and noise,
 //! edges 0.5 / 1.0) runs through the facade `Sdrk`, `Scalar` and `Reference` in one piece and

@@ -7,10 +7,10 @@
 //! (`y = x exp(-j phi)`, sine and cosine from the tables of `rotate`), a decision-directed phase
 //! detector measures the remaining phase error, and a proportional-integral loop filter corrects
 //! the frequency integrator and the phase. A lock detector smooths `cos(2 arg y)` (BPSK),
-//! `-cos(4 arg y)` (QPSK, so that the points at 45 degrees give +1), `cos(8 err)`
-//! against the decided point (8PSK, the Chebyshev polynomial `T4` of `cos(2 err)`) or
+//! `-cos(4 arg y)` (QPSK, so that the points at 45 degrees give +1, K-costas-1), `cos(8 err)`
+//! against the decided point (8PSK, the Chebyshev polynomial `T4` of `cos(2 err)`, K-costas-8) or
 //! the decision error `1 - 6 |y - d|^2 / delta^2` against the grid decision
-//! (16-QAM and 64-QAM: 0 on noise, near 1 at lock). The QAM detector is the
+//! (16-QAM and 64-QAM, K-costas-13: 0 on noise, near 1 at lock). The QAM detector is the
 //! exact phase `arg(y conj d)` of GNU Radio's `constellation_receiver_cb` against the grid
 //! decision `d` of [`crate::kernels::constellation`]. The arithmetic is fixed (float32 model,
 //! see [`Costas`] and `docs/kernels.md`), so `Scalar` and `Reference` are bit-identical.
@@ -160,7 +160,7 @@ impl CostasState {
     /// Creates a loop with phase 0, a zero frequency integrator and the lock detector at 0
     /// (unlocked).
     ///
-    /// `constellation` selects the phase detector and the lock metric (BPSK, QPSK, 8PSK
+    /// `constellation` selects the phase detector and the lock metric (BPSK, QPSK, 8PSK,
     /// 16-QAM and 64-QAM). `loop_bw` (0.0001 to 0.2) is the loop bandwidth normalized to the
     /// symbol rate, `damping` 0.1 to 4 (1/√2 usual), `max_offset` (0 to 0.25) the limit of
     /// the frequency integrator in cycles per symbol (as `f32`; a value below 1e-30 is flushed
@@ -394,7 +394,7 @@ pub fn derotate(x: C32, c: f32, s: f32) -> C32 {
 /// The 8PSK point `(dr, di)` of the octant of `y`: point `k` (at `(2k + 1) pi / 8`) for the
 /// half-open octant `[k pi / 4, (k + 1) pi / 4)`. The quadrant comes from the signs (`re > 0,
 /// im >= 0`; `re <= 0, im > 0`; `re < 0, im <= 0`; `re >= 0, im < 0`), the half of it from
-/// `|re| > |im|`; zero and NaN give point 0.
+/// `|re| > |im|`; zero and NaN give point 0 (K-costas-7).
 #[inline]
 pub fn octant_point(y: C32) -> (f32, f32) {
     let wide = libm::fabsf(y.re) > libm::fabsf(y.im);
@@ -467,7 +467,7 @@ pub fn qam_product(q: Qam, y: C32) -> (f32, f32) {
     (r, i)
 }
 
-/// The phase detector of the contract; a non-finite value counts as 0.
+/// The phase detector of the contract; a non-finite value counts as 0 (K-costas-3).
 #[inline]
 pub fn detector(code: u8, y: C32) -> f32 {
     let e = match code {
@@ -485,11 +485,12 @@ pub fn detector(code: u8, y: C32) -> f32 {
     if e.is_finite() { e } else { 0.0 }
 }
 
-/// The lock metric `c` of the contract (BPSK: `cos(2 arg y)`, QPSK: `-cos(4 arg y)`;
+/// The lock metric `c` of the contract (BPSK: `cos(2 arg y)`, QPSK: `-cos(4 arg y)`, K-costas-1;
 /// 8PSK: `cos(8 err)` as `((8 w) (w - 1)) + 1` with `w = u u` and
-/// `u = ((r r) / p) 2 - 1 = cos(2 err)`, `r = re(y conj d)` against the octant point `d`;
-/// QAM the decision error of `qam_lock_metric`); `None` when it is not
-/// finite (`y = 0`, NaN, overflow), and the detector keeps its level.
+/// `u = ((r r) / p) 2 - 1 = cos(2 err)`, `r = re(y conj d)` against the octant point `d`,
+/// K-costas-6, K-costas-8;
+/// QAM the decision error of `qam_lock_metric`, K-costas-13); `None` when it is not
+/// finite (`y = 0`, NaN, overflow), and the detector keeps its level (K-costas-3).
 #[allow(clippy::many_single_char_names)]
 #[inline]
 pub fn lock_metric(code: u8, y: C32) -> Option<f32> {
@@ -516,16 +517,16 @@ pub fn lock_metric(code: u8, y: C32) -> Option<f32> {
 
 /// `6 / delta^2 = 1.5 E = M - 1` of the QAM decision-error metric, `delta = 2 / sqrt E` the
 /// level spacing of the unit-power grid: 15 for 16-QAM and 63 for 64-QAM, the same formula for
-/// every order, exact in `f32`.
+/// every order, exact in `f32` (K-costas-13).
 #[inline]
 pub(crate) const fn qam_lock_gain(q: Qam) -> f32 {
     (q.points() - 1) as f32
 }
 
-/// The QAM lock metric of the contract (the decision error): `ex = y.re - dr`,
+/// The QAM lock metric of the contract (the decision error, K-costas-13): `ex = y.re - dr`,
 /// `ey = y.im - di` against the grid decision `d` of `y`, `c = 1 - g ((ex ex) + (ey ey))` with
 /// `g` = [`qam_lock_gain`]; `None` for `y = 0` (both parts zero, either sign: silence keeps the
-/// detector as for PSK) and for a `c` that is not finite (NaN, overflow), else
+/// detector as for PSK, K-costas-3) and for a `c` that is not finite (NaN, overflow), else
 /// `max(c, -1)` (an outlier moves the level by at most as much as a PSK metric can). On samples
 /// uniform within a cell the mean of `c` is 0, at lock `c` is near 1.
 #[inline]

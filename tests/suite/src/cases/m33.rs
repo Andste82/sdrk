@@ -80,7 +80,7 @@ fn nb_signal<T: ComplexSample>(out: &mut [T], seed: u64) {
 }
 
 /// The output is the input delayed by `NB_D` or zero, both happen, the power step of
-/// `NB_STEP_AT` passes again after a while, and the count of zero outputs is the
+/// `NB_STEP_AT` passes again after a while (K-noise_blank-4), and the count of zero outputs is the
 /// state's `blanked()`.
 fn nb_check_output<T: ComplexSample>(
     case: &'static str,
@@ -488,7 +488,7 @@ pub(super) fn extremes_m33(arena: &mut Arena<'_>) -> Result<(), Failure> {
         || fail("a non-finite input did not give +0.0"),
     )?;
     // A huge finite input (1e35 after silence, f32::MAX inside a tone) must not turn the
-    // weights or the following outputs non-finite; the implementations agree.
+    // weights or the following outputs non-finite (K-auto_notch-4); the implementations agree.
     for (huge, tone) in [(1e35f32, false), (f32::MAX, true)] {
         for (v, t) in r.iter_mut().zip(TONE.iter().cycle()) {
             *v = if tone { *t } else { 0.0 };

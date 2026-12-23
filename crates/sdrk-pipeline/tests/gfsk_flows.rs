@@ -1,4 +1,4 @@
-//! The flows `gfsk_receiver` and `gfsk_transmitter` and test 5 (the flow loop).
+//! The flows `gfsk_receiver` and `gfsk_transmitter` and the flow loop.
 //!
 //! - Both flows validate without warnings and have the parameters of §6; the transmitter in
 //!   pull mode gives the same bytes as in push mode.

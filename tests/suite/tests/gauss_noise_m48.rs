@@ -1,5 +1,5 @@
 //! Statistics, the statistical cross-check with the testkit channel model and block-size
-//! invariance of the kernel `gauss_noise` (tests 3, 4 and 5 of the milestone).
+//! invariance of the kernel `gauss_noise`.
 //!
 //! - Test 3 (seed 685, 10^6 values): for `f32` and `C32` (each component on its own) the mean
 //!   within +-5 sigma / sqrt(n), the variance within +-1 % of sigma^2, the kurtosis within

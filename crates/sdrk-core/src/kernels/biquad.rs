@@ -15,7 +15,7 @@ pub const MAX_SECTIONS: usize = 32;
 /// its two states with `flush_denormal` after every sample `n` (counted from the creation or
 /// the last `reset` of the state) with `(n + k) % FLUSH_PERIOD == FLUSH_PERIOD - 1`. The
 /// schedule depends only on the absolute sample index, so the result does not depend on how
-/// the input is split into calls. The skew by the section index lets the
+/// the input is split into calls (decision D17). The skew by the section index lets the
 /// vector paths, where section `k + 1` runs one sample behind section `k`, flush all
 /// sections after the same step.
 pub const FLUSH_PERIOD: usize = 16;

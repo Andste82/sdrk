@@ -13,7 +13,7 @@
 //!   symbol and a clock drift of 20 ppm at Eb/N0 14 dB: the receiver acquires within 5000
 //!   symbols (the carrier loop reports lock at symbol 5000, and from there the BER over 10^6
 //!   bits is within 1 dB of the formula of test 3 without slips).
-//! - **Test 6 for 64-QAM and large offsets** (seeds 770 to 774): 64-QAM with 0.001
+//! - **Test 6 for 64-QAM and large offsets** (B-qam_demod-3; seeds 770 to 774): 64-QAM with 0.001
 //!   cycles per symbol and 20 ppm at Eb/N0 18 dB within 1.5 dB, and both orders with 0.04 and
 //!   -0.1 cycles per symbol and 20 ppm within the windows of tests 6 and 4; the frequency
 //!   acquisition of `qam_demod` finds every offset within 1e-4 cycles per symbol.
@@ -39,8 +39,8 @@
 //! solution on them (64-QAM at 18 dB: `mse` 0.016 instead of 0.003). The 90 degree ambiguity is
 //! resolved by the alignment here and by `frame_decode` `four` in a flow.
 //!
-//! The soft bits of every receiver keep the bits of the baseline (test 5;
-//! `sdrk_suite::baseline`, table `qam_ber` of `tests/baseline/m44_1`): a digest of all its soft
+//! The soft bits of every receiver keep the bits of the baseline
+//! (`sdrk_suite::baseline`, table `qam_ber` of `tests/baseline/m44_1`): a digest of all its soft
 //! bits up to the last counted symbol, per SIMD level.
 //!
 //! The measured values are printed (run with `--nocapture`).
@@ -556,7 +556,7 @@ fn qam16_offset_and_drift_acquire_within_5000_symbols() {
 }
 
 /// The largest error of the offset found by the frequency acquisition of `qam_demod` in these
-/// tests (measured: at most 5.6e-5 cycles per symbol).
+/// tests (measured: at most 5.6e-5 cycles per symbol, B-qam_demod-6).
 const ACQUIRED_TOLERANCE: f64 = 1e-4;
 
 /// Asserts that the frequency acquisition found `offset` within [`ACQUIRED_TOLERANCE`].

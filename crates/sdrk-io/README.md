@@ -30,7 +30,7 @@ v1 = (b1 >> 4) | b2 << 4        (both sign-extended from 12 bits)
 
 `Packed10` (4 values in 5 bytes): the 40 bits are read LSB-first as four consecutive 10-bit values, each sign-extended from 10 bits. `Bits1`: 8 values per byte, bit 0 first.
 
-**Real inputs.** A device that delivers real samples (`RS16`, `RF32`) puts the whole band from 0 to `fs / 2` into one value per sample. `convert` and the automatic conversion of a raw pipeline input produce `f32` or `Q15` from them; the block `real_to_iq` then shifts the signal by `fs / 4` and halves the rate, so a station at the real frequency `f` is tuned with a `ddc` frequency of `f - fs / 4` (the flow `real_input_fm_receiver`). Planar layouts cannot be streamed; real formats have no `convert_out` variant.
+**Real inputs.** A device that delivers real samples (`RS16`, `RF32`) puts the whole band from 0 to `fs / 2` into one value per sample. `convert` and the automatic conversion of a raw pipeline input produce `f32` or `Q15` from them; the block `real_to_iq` then shifts the signal by `fs / 4` and halves the rate, so a station at the real frequency `f` is tuned with a `ddc` frequency of `f - fs / 4` (the flow `real_input_fm_receiver`). Planar layouts cannot be streamed. On the output side a real stream takes a real format (`rs16`, `rf32`) through the real `convert_out`, a complex stream a complex one.
 
 ## Time model
 

@@ -3,7 +3,8 @@
 //! delays, the required parameters, `rate_unsupported` with the hint to resample,
 //! `invalid_value` for the orders 17 to 63 and an even `equalizer_taps`, the type checks, the
 //! kernels without `equalize` for `equalizer_taps` 0), `frame_decode` `rotations` `four` (cost
-//! 4), and push-mode `qam_mod` and `qam_demod` in pieces of 1 to 1024 samples (seed 607)
+//! 4, B-frame_decode-4), and push-mode `qam_mod` and `qam_demod` in pieces of 1 to 1024 samples
+//! (seed 607)
 //! equal to the blocks bit for bit.
 #![allow(
     clippy::needless_pass_by_value,
@@ -30,7 +31,7 @@ use serde_json::{Value, json};
 use common::build;
 use sdrk_blocks::SymbolMapConstellation;
 
-/// Seed of the chunk plans and the random data (test 8).
+/// Seed of the chunk plans and the random data.
 const SEED: u64 = 607;
 
 /// A one-node flow of `kind` on an input of type `ty` at `rate` Hz.
@@ -109,7 +110,7 @@ fn the_qam_kinds_are_registered_with_their_kernels() {
         );
     }
     // `symbol_demap` names `qam_soft_bits` for the square QAM constellations only, `qpsk` (4-QAM)
-    // included.
+    // included (K-qam_soft_bits-1, K-qam_soft_bits-6).
     let f = registry.factory("symbol_demap").unwrap();
     assert_eq!(f.kernels(), [""; 0]);
     for (constellation, kernels) in [

@@ -168,7 +168,7 @@ impl SensorEncoder for LacrosseTx29 {
     /// a frame are not part of the train (the burst ends); a frame with more than seven of
     /// them (a CRC byte of 0x00) is [`EncodeError::Unrepresentable`]. The device uses two
     /// frequencies, so the train is sent by the FSK chain (`pulse_key` in mode `fsk`, then
-    /// `fsk_mod`, flow `lacrosse_868_tx.json`), not by the OOK chain.
+    /// `fsk_mod`, flow `lacrosse_868_tx.json`, B-pulse_key-5), not by the OOK chain.
     fn encode(
         &self,
         r: &Reading,

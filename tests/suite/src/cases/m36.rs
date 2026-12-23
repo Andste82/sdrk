@@ -4,7 +4,7 @@
 //! Both kernels are bit-exact and not accelerated (the facade is the scalar). The kernel cases
 //! compare `Scalar` with `Reference` (output and final state) and the facade with `Scalar`,
 //! and run the facade in 20 chunk plans; `preemph_limit_stereo_c32` also checks the linked gain
-//! (test 3 of the milestone) and the mono kernel on equal channels, and
+//! and the mono kernel on equal channels, and
 //! `stereo_encode_c32` the composition of the blocks `nco` (harmonics 1 and 2),
 //! `imag_part`, `mul` and `add` (test 4). No files are read, so the cases run on
 //! microcontrollers too.
@@ -323,7 +323,7 @@ fn nco_sine(
 
 /// Scalar and Reference agree bit for bit (output and phase), the facade equals the scalar
 /// in 20 chunk plans, the peak stays within `main + pilot`, and the output equals the
-/// composition of the blocks within 1e-6 (test 4).
+/// composition of the blocks within 1e-6.
 pub(super) fn stereo_encode_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
     const CASE: &str = "stereo_encode_c32";
     let fail = |msg: &'static str| Failure::new(CASE, msg);

@@ -12,8 +12,8 @@
 //!   chain and seed, both with the carrier offset and drift, at Eb/N0 6
 //!   and 8 dB; the envelope check of test 4. A further test runs OQPSK with the constant
 //!   carrier phases 0.3 rad and pi/4 (the `Channel` of a run) and checks the acquisition of
-//!   the OQPSK carrier loop of `psk_demod`. The order-8 lock detector of
-//!   `psk_demod` locks on 8PSK and stays unlocked on noise.
+//!   the OQPSK carrier loop of `psk_demod` (B-psk_demod-5). The order-8 lock detector of
+//!   `psk_demod` locks on 8PSK and stays unlocked on noise (K-costas-8).
 //!
 //! The chain is the one of `psk_ber_m40.rs`: PRBS-15 bits (register all ones) as soft
 //! bits `+-1` -> `PskModBlock` (4 samples per symbol, roll-off 0.35, span 10) -> the carrier
@@ -22,7 +22,7 @@
 //! `Awgn::from_ebn0` -> `PskDemodBlock` with its defaults. The soft bits of the first 2000
 //! symbols are skipped; then `BerMeter`s count until one has 10^6 bits after its
 //! synchronization. The phase ambiguity of coherent detection is removed by one meter per
-//! hypothesis: the eight rotations of 8PSK on the Gray code, and for OQPSK the four
+//! hypothesis (B-psk_demod-4): the eight rotations of 8PSK on the Gray code, and for OQPSK the four
 //! rotations of the delayed pair (a quarter turn pairs the quadrature bit of the previous
 //! symbol with the in-phase bit of the current one). The meter that synchronizes is the
 //! result, and no meter may report a slip.
@@ -668,7 +668,7 @@ fn oqpsk_corrects_constant_phases_and_acquires() {
     assert!((rx.frequency() - OFFSET).abs() < 2e-4, "{}", rx.frequency());
 }
 
-/// The pi/4-DQPSK envelope (test 3): its transitions never pass through the
+/// The pi/4-DQPSK envelope: its transitions never pass through the
 /// origin, `min |y| >= 0.12` for roll-off 0.35 over all samples (measured 0.135), and plain
 /// QPSK on the same bits does pass through the origin.
 #[test]
@@ -680,7 +680,7 @@ fn pi4_dqpsk_envelope_stays_away_from_the_origin() {
     assert!(qmin < 0.01, "{qmin}");
 }
 
-/// The OQPSK envelope (test 4): `min |y| >= 0.3 mean |y|` and above the same ratio of
+/// The OQPSK envelope: `min |y| >= 0.3 mean |y|` and above the same ratio of
 /// plain QPSK on the same bits.
 #[test]
 fn oqpsk_envelope_varies_less_than_qpsk() {
@@ -695,7 +695,7 @@ fn oqpsk_envelope_varies_less_than_qpsk() {
     assert!(min / mean > qmin / qmean);
 }
 
-/// at the block: `psk_demod` with order 8 locks on 8PSK (the noiseless `psk_mod` output
+/// K-costas-8 at the block: `psk_demod` with order 8 locks on 8PSK (the noiseless `psk_mod` output
 /// turned by 1 rad) and, as order 4, never reports lock on noise alone (noise of unit power,
 /// seed 561).
 #[test]

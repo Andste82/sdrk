@@ -160,7 +160,7 @@ pub(super) fn fft_cq15_fixed_vs_reference_1024(arena: &mut Arena<'_>) -> Result<
         ensure(want == got && got == via && got.exponent == log2(N), || {
             Failure::new(CASE, "exponent differs").detail(format_args!("{want:?} {got:?}"))
         })?;
-        // The backend need not match the scalar bit for bit, but stays within
+        // The backend need not match the scalar bit for bit (K-fft-8), but stays within
         // 1 dB of it.
         let scalar = snr_db(to_c64(rf), to_c64(fb));
         min_snr(CASE, "fixed scaling below the contract", scalar, min)?;
@@ -198,7 +198,7 @@ pub(super) fn fft_cq15_bfp_vs_reference_1024(arena: &mut Arena<'_>) -> Result<()
         let got = Fft::<CQ15>::fft(&Scalar, &plan, fb, FWD, Scaling::BlockFloat)?;
         fac.copy_from_slice(x);
         let via = Fft::<CQ15>::fft(&Sdrk, &plan, fac, FWD, Scaling::BlockFloat)?;
-        // The backend need not match the scalar bit for bit; its exponent may
+        // The backend need not match the scalar bit for bit (K-fft-8); its exponent may
         // differ as well. Both meet the contract.
         for s in [got, via] {
             ensure((0..=2 * log2(N)).contains(&s.exponent), || {

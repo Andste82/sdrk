@@ -6,7 +6,7 @@ the float32 model (``f32model``) for ``f32`` and the integer model for ``Q15``. 
 feeds a committed byte is computed with plain Python, ``math.fsum``-free scalar arithmetic and the
 scalar ``sin`` and ``cos`` of ``scalar_math`` (no BLAS, no SIMD transcendental).
 
-The regression guard of decision D111 runs the same loop in float64 (exact ``sin`` and ``cos``
+The regression guard runs the same loop in float64 (exact ``sin`` and ``cos``
 instead of the tables, no flush of denormals) on the inputs of every ``lock_*`` and ``fade_*``
 case. ``snr_db_guard`` is the SNR of the difference channel of the model under test against that
 float64 output from sample ``guard_skip`` on, minus 1 dB, rounded down to 0.1 dB. The float64
@@ -232,7 +232,7 @@ def stereo_pll_q15(xs, ps, co):
 
 
 # ---------------------------------------------------------------------------------------------
-# float64 regression guard (decision D111)
+# float64 regression guard
 # ---------------------------------------------------------------------------------------------
 
 
@@ -310,7 +310,7 @@ def lock_f32(rng):
         notes="192 kHz, natural_hz 50, pilot_level 0.1; mpx = multiplex signal of section 2 (L 1 kHz, "
         "R 3 kHz, amplitude 1, pilot 0.1 at 19000.5 Hz, start phase 1.0 rad) plus noise sigma 0.01; "
         "pilot = the pilot term plus noise sigma 0.005; exact float32 model; snr_db_guard compares "
-        "the difference channel from sample 8192 with the float64 loop (D111)",
+        "the difference channel from sample 8192 with the float64 loop",
     )
 
 
@@ -414,7 +414,7 @@ def disable_enable_f32(rng):
         arrays={"mpx": Array("f32", x32), "pilot": Array("f32", p32), "expected": Array("cf32", out)},
         tolerance={"class": "bit_exact"},
         model="float32",
-        notes="not in the table of the milestone (decision D113): as lock_f32_16384, set_enabled(false) "
+        notes="as lock_f32_16384, set_enabled(false) "
         "before sample 10000 and set_enabled(true) before sample 13000, both after the lock "
         "(about sample 8900), so the case shows the zeroed and the restored difference channel",
     )

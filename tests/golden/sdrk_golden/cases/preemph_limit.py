@@ -1,7 +1,7 @@
 """Cases for the preemph_limit kernel (first-order pre-emphasis and peak limiter).
 
 The limiter compares and switches, so the expected values come from exact models of the
-arithmetic fixed by the specification (M25 section 2): the float32 model (``f32model``) for f32
+arithmetic fixed by the specification: the float32 model (``f32model``) for f32
 and plain Python integers for Q15. The coefficients are computed in float64 with ``math`` first,
 as the kernel does. Nothing here uses NumPy for arithmetic that feeds a committed byte (no
 ``sin``/``exp``/``lfilter``), so the files are identical on every CPU. The noise comes from
@@ -23,7 +23,7 @@ TAU_S = 50e-6
 HOLD_S = 0.02
 RELEASE_S = 0.2
 
-# Largest absolute f32 input: a finite input beyond it is clamped (M25 section 2, step 1).
+# Largest absolute f32 input: a finite input beyond it is clamped(, step 1).
 INPUT_LIMIT = 1024.0
 
 # Saturation of the Q15 pre-emphasized value in Q30 (2^62), never reached by a stable filter.
@@ -293,16 +293,16 @@ def retune_f32_case(rng):
 
 
 # ---------------------------------------------------------------------------------------------
-# Stereo variant (M36 section 1): one envelope and one gain for both channels
+# Stereo variant: one envelope and one gain for both channels
 # ---------------------------------------------------------------------------------------------
 
-# Start of the f64 regression guard (decision D111): the whole signal.
+# Start of the f64 regression guard: the whole signal.
 GUARD_SKIP = 0
 
 
 def sanitize_f32(sample):
     """The input rule of the f32 kernel: NaN and infinities become 0, a finite value is clamped
-    to +-1024 (D200, D460)."""
+    to +-1024 (K-preemph_limit-5, K-preemph_limit-6)."""
     return fm.f32(max(-INPUT_LIMIT, min(INPUT_LIMIT, sample))) if math.isfinite(sample) else fm.f32(0.0)
 
 
@@ -340,7 +340,7 @@ def preemph_stereo_f32(left, right, coefs, limit, hold_s, release_s, rate_hz):
             x1[ch] = xs
             v1[ch] = fm.flush_denormal(v[ch])
         ml, mr = abs(v[0]), abs(v[1])
-        m = ml if ml > mr else mr  # a select, not max (D461)
+        m = ml if ml > mr else mr  # a select, not max (K-preemph_limit-7)
         if m >= env:
             env, hold = m, hold_len
         elif hold > 0:
@@ -364,7 +364,7 @@ def preemph_stereo_f32(left, right, coefs, limit, hold_s, release_s, rate_hz):
 
 def preemph_stereo_f64(left, right, coefs, limit, hold_s, release_s, rate_hz):
     """The same loop in float64 (float64 coefficients, release factor and limit; no flush of
-    denormals): the regression guard of decision D111. Returns a list of complex values."""
+    denormals): the regression guard. Returns a list of complex values."""
     b0, b1, a1 = coefs
     r = release_factor(release_s, rate_hz)
     hold_len = hold_samples(hold_s, rate_hz)
@@ -407,9 +407,9 @@ def snr_db(reference, test):
 
 def guard_db(model, f64):
     """The SNR of the model against the float64 loop from ``GUARD_SKIP`` on, minus 1 dB, rounded
-    down to 0.1 dB (D111, D115)."""
+    down to 0.1 dB."""
     snr = snr_db(f64[GUARD_SKIP:], model[GUARD_SKIP:])
-    assert math.isfinite(snr), "the float32 model equals the float64 loop; use the sentinel of D372"
+    assert math.isfinite(snr), "the float32 model equals the float64 loop; use the sentinel of 300 dB"
     return math.floor((snr - 1.0) * 10.0) / 10.0
 
 
@@ -461,7 +461,7 @@ def stereo_limit_c32_case(rng):
         notes="stereo limiter (re left, im right), 48 kHz, tau 50 us, limit 0.9, hold 0.02 s, release "
         "0.2 s; left: 1 kHz 0.5 plus 10 kHz 0.9 over the listed bursts, right: noise sigma 0.3; the "
         "envelope peak comes from either channel while limiting; exact float32 model; snr_db_guard "
-        "compares with the float64 loop (D111)",
+        "compares with the float64 loop",
     )
 
 
@@ -482,5 +482,5 @@ def stereo_equal_c32_case(rng):
         model="float32",
         notes="the input of limit_f32_8192 (seed 445) in both channels, limit 0.5; the expected output "
         "is the expected output of limit_f32_8192 in both channels (the generator asserts that the "
-        "stereo model gives the same bits); snr_db_guard compares with the float64 loop (D111)",
+        "stereo model gives the same bits); snr_db_guard compares with the float64 loop",
     )

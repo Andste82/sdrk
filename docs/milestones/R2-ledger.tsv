@@ -55,8 +55,8 @@ docs/architecture.md:78	doc	docs/architecture.md	Automatic checks	slimmed: the c
 docs/backends.md:1	crate	crates/sdrk-kernels-simd/README.md	for the variants it accelerates	
 docs/backends.md:7	crate	crates/sdrk-kernels-simd/README.md	is delegated by the backend itself to `sdrk_kernels_scalar::Scalar`	
 docs/backends.md:20	crate	crates/sdrk-kernels-simd/README.md	`--cfg sdrk_scalar_only`	
-docs/backends.md:29	crate	crates/sdrk-kernels-simd/README.md	means the output equals the output of `Scalar` bit for bit	the generic part: bit-exact and tolerance, block-size invariance; the floors and figures of the table are the data of limits.json and dropped here
-docs/backends.md:29	crate	crates/sdrk-kernels-simd/README.md	never in a bit-exact kernel	the FMA paragraph (line 150): generic
+docs/backends.md:29	superseded	docs/rules.md	*bit-exact* kernels: scalar output equals the reference output bit for bit	the generic part: bit-exact and tolerance (R090), block-size invariance (architecture.md); the floors and figures of the table are the data of limits.json and dropped here
+docs/backends.md:29	superseded	docs/rules.md	Fused multiply-add is used only where the numeric contract allows it	the FMA paragraph (line 150): generic, R079
 docs/backends.md:29	superseded	tools/xtask/src/not_accelerated.rs	NOT_ACCELERATED	lines 94 to 116 but 114: the kernels without a SIMD path and their reasons are NOT_ACCELERATED and SIMD_OWED
 docs/backends.md:29	kernel	docs/kernels/convert.md	u * 2^-7 - 255/256	the backend form and the formats of its vector paths; lines 35, 191
 docs/backends.md:29	kernel	docs/kernels/convert_out.md	K-convert_out-9	the backend form and the formats of its vector paths; lines 36, 191
@@ -1367,7 +1367,7 @@ docs/decisions-log.md:605	kernel	docs/kernels/costas.md	K-costas-7
 docs/decisions-log.md:606	done	crates/sdrk-proto/src/rds.rs	syndrome	
 docs/decisions-log.md:607	done	crates/sdrk-proto/src/rds.rs	RdsState	
 docs/decisions-log.md:608	crate	crates/sdrk-testkit/src/rds.rs	model with the committed case `rds/reference_short`	
-docs/decisions-log.md:609	doc	tests/golden/README.md	rds.py	
+docs/decisions-log.md:609	done	tests/golden/sdrk_golden/cases/rds.py	``h(x) = 8 cos(4 pi x) / (pi (1 - 64 x^2))`` and ``h(+-1/8) = 2`` (the limit)	the recipe of the RDS baseband stays in the case code
 docs/decisions-log.md:610	crate	crates/sdrk-testkit/src/rds.rs	`SNR = 0.25 / (2 sigma^2)` for complex noise of `sigma` per component.	
 docs/decisions-log.md:611	block	docs/blocks/rds_decode.md	B-rds_decode-1	
 docs/decisions-log.md:612	block	docs/blocks/rds_demod.md	B-rds_demod-1	
@@ -1403,7 +1403,7 @@ docs/decisions-log.md:639	block	docs/blocks/adsb_decode.md	B-adsb_decode-2
 docs/decisions-log.md:640	done	crates/sdrk-pipeline/src/kinds.rs	"hdlc_decode"	
 docs/decisions-log.md:641	done	crates/sdrk-blocks/tests/hdlc_ook_adsb.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:642	done	examples/flows/aprs_receiver.yaml	The bits are NRZI-coded	
-docs/decisions-log.md:643	doc	tests/golden/README.md	flows/aprs_bell202_20_frames	
+docs/decisions-log.md:643	done	tests/golden/sdrk_golden/cases/flows.py	4 to 12 opening flags and 1 to 3 closing flags	the recipe of the flow reference signal stays in the case code
 docs/decisions-log.md:644	done	tests/golden/sdrk_golden/cases/flows.py	adsb_df17_200_frames	a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:645	done	crates/sdrk-pipeline/tests/ook_flows.rs		a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
 docs/decisions-log.md:646	done	crates/sdrk-pipeline/tests/aprs_flows.rs		
@@ -1734,7 +1734,7 @@ docs/decisions-log.md:942	block	docs/blocks/qam_demod.md	B-qam_demod-26
 docs/decisions-log.md:943	done	crates/sdrk-blocks/src/param_map.rs	ParamMap	
 docs/decisions-log.md:944	block	docs/blocks/symbol_map.md	B-symbol_map-3	
 docs/decisions-log.md:945	block	docs/blocks/symbol_demap.md	B-symbol_demap-5	
-docs/decisions-log.md:946	superseded	docs/rules.md	**No backward compatibility before 1.0.0.**	
+docs/decisions-log.md:946	done	crates/sdrk-pipeline/tests/constellation_m44_1_1.rs	The old name is gone (no alias): `unknown_param`	the old parameter `order` gives `unknown_param`
 docs/decisions-log.md:947	crate	crates/sdrk-blocks/README.md	ParamMap	
 docs/decisions-log.md:948	block	docs/blocks/qam_demod.md	B-qam_demod-28	
 docs/decisions-log.md:949	block	docs/blocks/psk_mod.md	B-psk_mod-7	
@@ -2235,7 +2235,7 @@ docs/decisions-log.md:1359	kernel	docs/kernels/rds_shape.md	K-rds_shape-6	D3644:
 docs/decisions-log.md:1360	kernel	docs/kernels/am_mod.md	K-am_mod-7	D3645: am_mod C32 at sse2, sse4.2, avx2 and avx512 runs paths of its own, bit-exact with the scalar, not the scalar loop compiled at the level
 docs/decisions-log.md:1360	kernel	docs/kernels/am_mod.md	Forms tried	D3645: pmovzxdq for the low pairs at sse4.2
 docs/decisions-log.md:1361	kernel	docs/kernels/qam_soft_bits.md	at AVX2 in blocks of sixteen vectors	
-docs/decisions-log.md:1362	crate	crates/sdrk-kernels-simd/README.md	Plain code replaces `asm!`	
+docs/decisions-log.md:1362	superseded	docs/rules.md	**Normal code over `asm!`**	R036
 docs/decisions-log.md:1363	superseded	docs/rules.md:91		black_box as normal code is stated by the rule
 docs/decisions-log.md:1363	crate	crates/sdrk-kernels-simd/README.md	the remaining `asm!` blocks stay until a normal form costs no entry more than about 1 %	D3648 (2): the five asm! blocks stay until a normal form costs no entry more than about 1 %
 docs/decisions-log.md:1363	kernel	docs/kernels/stereo_encode.md	K-stereo_encode-5	D3648 (3): the table NCO_PAIRS_F32 accepted; the measurement does not see its cache pressure

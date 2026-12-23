@@ -1,4 +1,4 @@
-"""Block case of ``snr_estimate`` (M44.4 §1) against an f64 model of the estimator.
+"""Block case of ``snr_estimate`` against an f64 model of the estimator.
 
 The model is written from the specification of the block, independently of the Rust code:
 

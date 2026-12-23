@@ -15,7 +15,7 @@
   "format_version": 1,
   "kernel": "noise_blank",
   "model": "float32",
-  "notes": "192 kHz; complex noise sigma 0.05 per component plus a 10 kHz complex tone 0.3, plus 50 impulses of 4 samples, amplitude 3 and a random phase each (first samples in impulse_starts, at least 64 samples apart); threshold 15 dB, tau 0.01 s, hold 0.0002 s (H = 38), lookahead 0.00005 s (D = 10); exact float32 model with the rules of D363 to D365; blanked is the count of zero outputs (D + 4 + H per impulse); snr_db_guard compares with the float64 loop (D111, D372)",
+  "notes": "192 kHz; complex noise sigma 0.05 per component plus a 10 kHz complex tone 0.3, plus 50 impulses of 4 samples, amplitude 3 and a random phase each (first samples in impulse_starts, at least 64 samples apart); threshold 15 dB, tau 0.01 s, hold 0.0002 s (H = 38), lookahead 0.00005 s (D = 10); exact float32 model with the rules of K-noise_blank-1 to K-noise_blank-3; blanked is the count of zero outputs (D + 4 + H per impulse); snr_db_guard compares with the float64 loop",
   "params": {
     "alpha_bits": 4557941812091362304,
     "alpha_q31": 1118190,

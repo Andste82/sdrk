@@ -1,4 +1,4 @@
-"""Cases for the real_to_complex kernel (M23): ``u[n] = x[n] (-j)^n``, then the halfband decimator."""
+"""Cases for the real_to_complex kernel: ``u[n] = x[n] (-j)^n``, then the halfband decimator."""
 
 import numpy as np
 import scipy.signal

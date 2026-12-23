@@ -20,7 +20,7 @@
 //! | `avx2` | the host | Valgrind `callgrind` |
 //! | `avx512` | Intel SDE (`-spr`) | SDE `-dcfg` |
 //! | `neon` | QEMU user mode | the plugin `tools/xtask/plugins/bbcount.c` |
-//! | `simd128` | wasmtime, the module compiled ahead of time by Cranelift to x86-64-v3 code ([`crate::cranelift`], round O4) | Valgrind `callgrind` on `wasmtime run`, counted inside the calls into the module |
+//! | `simd128` | wasmtime, the module compiled ahead of time by Cranelift to x86-64-v3 code ([`crate::cranelift`]) | Valgrind `callgrind` on `wasmtime run`, counted inside the calls into the module |
 //!
 //! Under SDE only the region between two SSC markers of the binary is profiled. The C references
 //! are built by `benches/refs/build.sh` (pinned tarballs) into `benches/target/refs/<platform>`.
@@ -60,7 +60,7 @@ pub enum Reference {
     Volk,
     /// VOLK's protokernel without fused multiply-add, compiled with `-ffp-contract=off` for
     /// the level (`benches/refs/volk-nofma.c`): information next to VOLK's fused dispatch where
-    /// that dispatch fuses (the gate of `mul` `C32` from D287 until D326 fused ours as well).
+    /// that dispatch fuses.
     VolkNoFma,
     /// VOLK's portable `generic` protokernel, compiled with `-O3 -ffp-contract=off` for the
     /// level (`benches/refs/volk-generic.c`): the scalar reference of a scalar entry.
@@ -95,14 +95,14 @@ pub enum Reference {
     /// Ziggurat row of `gauss_noise` (`gauss_noise_f32_ziggurat`).
     RandDistr,
     /// SLEEF 3.9.0's vectorized `log10f`, `atan2f` and `sincosf` (`_u10`) of the level, built per
-    /// level (`benches/refs/sleef-ops.c`, D2903).
+    /// level (`benches/refs/sleef-ops.c`).
     Sleef,
     /// Our own scalar, where no established library exists.
     Scalar,
     /// Our own numbers of another level (run-time detection against that fixed level).
     OwnLevel(&'static str),
     /// Our own kernel on another workload of the table (`ours` of the kernel named): the
-    /// work a specialised kernel saves against the general kernel it replaces (D69). It is
+    /// work a specialised kernel saves against the general kernel it replaces. It is
     /// information, never the judged comparison; the results name it `ours:<kernel>`.
     OwnKernel(&'static str),
 }
@@ -132,7 +132,7 @@ impl Reference {
         }
     }
 
-    /// Whether the comparison is a foreign library or our own code (D32, D2764).
+    /// Whether the comparison is a foreign library or our own code (R006).
     #[must_use]
     pub fn kind(self) -> ComparisonKind {
         match self {
@@ -160,7 +160,7 @@ impl Reference {
 
 /// What a comparison is, as the results record it (`comparison_kind`): a foreign library, or our
 /// own code. A comparison of our code with our own code is information only: it never decides a
-/// status, a goal or a target (the maintainer's measurement order, D32, D2764, D2767).
+/// status, a goal or a target (the maintainer's measurement order, R006).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ComparisonKind {
     /// A foreign reference library (VOLK, FFTW, CMSIS-DSP, liquid-dsp, ...).
@@ -213,19 +213,19 @@ pub enum Family {
     Volk,
     /// A VOLK kernel exists, but not in the wasm32 build of VOLK (`benches/refs/volk-wasm.c`
     /// holds only the generic kernels of the entries of [`Family::Volk`]): there our scalar is
-    /// the comparison, as information (D12).
+    /// the comparison, as information.
     VolkNative,
     /// A VOLK kernel exists, and at the levels with FMA (`avx2`, `avx512`, `neon`) the
     /// dispatcher picks a fused implementation (`volk_32fc_x2_multiply_32fc`: `a_avx2_fma`,
-    /// `neonv8`), as ours does there (D326): VOLK's dispatch is the gate as in [`Family::Volk`],
+    /// `neonv8`), as ours does there (K-mul-4): VOLK's dispatch is the gate as in [`Family::Volk`],
     /// and VOLK's protokernel without fused operations ([`Reference::VolkNoFma`], the gate of
-    /// D287) is information at those levels.
+    /// R006) is information at those levels.
     VolkNoFma,
     /// A VOLK kernel exists, and at the levels with FMA (`avx2`, `avx512`, `neon`) the
     /// dispatcher picks a fused implementation (`volk_32fc_x2_dot_prod_32fc`: `a_avx_fma`,
-    /// `neonv8`) that the bit-exact contract of ours forbids (`dot_complex`, D821): there VOLK's
+    /// `neonv8`) that the bit-exact contract of ours forbids (`dot_complex`): there VOLK's
     /// protokernel without fused operations ([`Reference::VolkNoFma`]) is the gate, as for `mul`
-    /// under D287, and VOLK's dispatch is information; at the other levels as [`Family::Volk`].
+    /// under and VOLK's dispatch is information; at the other levels as [`Family::Volk`].
     VolkNoFmaGate,
     /// A VOLK kernel does the same work up to a constant offset (`convert_cu8`: VOLK converts
     /// signed bytes only): it is the gate, and our scalar is reported as information.
@@ -243,7 +243,7 @@ pub enum Family {
     RealFft,
     /// No established library: our scalar.
     Own,
-    /// A SIMD entry with a loop of its own (O8, D3572) whose fair
+    /// A SIMD entry with a loop of its own (K-equalize-19) whose fair
     /// library comparison is a block of GNU Radio with VOLK's dispatched dot products of the
     /// level (`equalize`, `equalize_qam16`, `equalize_qam64`, issue #169): the gate where VOLK
     /// has SIMD implementations, our scalar as information. In the wasm32 build of VOLK
@@ -253,7 +253,7 @@ pub enum Family {
     /// `firfilt_crcf`) with its dot products of the level (the portable loop in the wasm32
     /// build): the gate, our scalar as information (issue #169).
     OwnVsLiquid,
-    /// A workload of an own-kernel comparison ([`Reference::OwnKernel`], D69): measured as
+    /// A workload of an own-kernel comparison ([`Reference::OwnKernel`]): measured as
     /// [`Family::Own`], but not a kernel of the library, so it has no entry at a level that is
     /// measured against another build of ours (`avx2-runtime`: the workload runs a kernel whose
     /// run-time path is judged by its own entry).
@@ -269,10 +269,10 @@ pub enum Family {
     /// library has them on our levels, so our scalar is the comparison; CMSIS-DSP's generic C
     /// (for `rotate`, `fm_mod` and `am_mod` composed of its building blocks) as information.
     Q15Own,
-    /// A scalar entry (D16, `<kernel>_scalar`): the measured side is our scalar, compiled
+    /// A scalar entry (`<kernel>_scalar`): the measured side is our scalar, compiled
     /// for the level, and the gate is CMSIS-DSP's generic C. At a level with run-time detection
     /// it is measured as that build compiles it, against our scalar of the baseline level
-    /// (information), as the scalar side of D321 there (R014, D3650).
+    /// (information), as the scalar side of R013 there (R014).
     ScalarVsCmsis,
     /// A scalar entry as [`Family::ScalarVsCmsis`] whose gate is VOLK's portable `generic`
     /// protokernel compiled for the level (`interleave` and `deinterleave`; CMSIS-DSP has no
@@ -308,7 +308,7 @@ pub enum Family {
     /// dot product of the level and FFTW (liquid's own FFT on wasm32, which has no FFTW build),
     /// our scalar as information.
     ChannelizeLiquid,
-    /// The fast convolution `xcorr_fft` (M50 §5): liquid-dsp's `fftfilt_cccf` with FFTW (liquid's
+    /// The fast convolution `xcorr_fft`: liquid-dsp's `fftfilt_cccf` with FFTW (liquid's
     /// own FFT on wasm32, which has no FFTW build; information there), our scalar as
     /// information.
     XcorrLiquid,
@@ -346,7 +346,7 @@ pub enum Family {
     HilbertAirspy,
     /// `real_to_complex_cq15`: libairspy's `iqconverter_int16`, a lower accuracy class (truncating
     /// `>> 15`, a 32-bit accumulator, the odd samples halved), so ours does more work and is
-    /// `info` with that as its reason (the maintainer's decision, D3772); our scalar as
+    /// `info` with that as its reason (the maintainer's decision, K-real_to_complex-4); our scalar as
     /// information.
     HilbertAirspyQ15,
     /// `real_to_complex_scalar`: liquid-dsp's `firhilbf` with the portable dot product; libairspy's
@@ -410,7 +410,7 @@ impl Family {
     /// Whether the kernel has an entry at `plan`'s level.
     #[must_use]
     pub fn measured_at(self, plan: &LevelPlan) -> bool {
-        // The levels of O6b measure the scalar code only (with [`SCALAR_ENTRIES`], see
+        // The levels of the scalar code measure only the scalar code (with [`SCALAR_ENTRIES`], see
         // [`measured`]).
         if plan.role != LevelRole::Simd {
             return self.is_scalar_entry();
@@ -419,7 +419,7 @@ impl Family {
             return plan.level == "sse2" && plan.baseline.is_none();
         }
         // A level with a baseline (`avx2-runtime`) measures the scalar entries too, as the
-        // run-time build compiles them: they are the scalar side of D321 there (R014, D3650).
+        // run-time build compiles them: they are the scalar side of R013 there (R014).
         !(matches!(
             self,
             Family::Workload
@@ -474,7 +474,7 @@ const fn spec_own(name: &'static str, family: Family, own: &'static str) -> Kern
     }
 }
 
-/// A protocol entry of `sdrk-proto` or a packet block of M37: no backends, so ours and the scalar
+/// A protocol entry of `sdrk-proto` or a packet block: no backends, so ours and the scalar
 /// are the same code; a "sample" is a byte (CRCs), a bit (frame decoder) or a signal sample of one
 /// bit (the blocks `frame_encode` and `frame_decode`), and the buffers are plain vectors, so there
 /// is no misaligned variant. `family` is [`Family::GnuRadio`] for the CRCs (GNU Radio's
@@ -487,30 +487,30 @@ const fn spec_own(name: &'static str, family: Family, own: &'static str) -> Kern
 /// kernel entry; `channel_select_block`, one output sample, a strided copy) and the two channel
 /// banks of M45 test 9 (`channel_bank_channelize`, one channelizer and eight `channel_select`
 /// blocks, and `channel_bank_ddc`, eight `ddc` blocks for the same eight channels, one input sample
-/// each; the comparison is between the two banks, D930) and the band pulse detector of M45.1
-/// (`band_pulse_detect_block`, one lane value; no non-GPL library has it, D962). The QAM slicer of
-/// M44 (`symbol_demap_qam16_block`, `symbol_demap_qam64_block`, and of M44.2
+/// each; the comparison is between the two banks) and the band pulse detector
+/// (`band_pulse_detect_block`, one lane value; no non-GPL library has it, B-band_pulse_detect-7). The QAM slicer
+/// (`symbol_demap_qam16_block`, `symbol_demap_qam64_block`, and
 /// `symbol_demap_qam256_block`, one input symbol each) is the block around the kernel
-/// `qam_soft_bits`, whose soft bits no library computes the same way (D1201, D1412): information
+/// `qam_soft_bits`, whose soft bits no library computes the same way (K-qam_soft_bits-1): information
 /// too, as are the QAM blocks `qam_mod_block` and `qam_mod_qam256_block` (one output sample) and
 /// `qam_demod_block` and `qam_demod_qam256_block` (one input sample), chains of kernels with
-/// entries of their own (D1216), the
-/// PSK modulator block `psk_mod_block` of M44.1 (one output sample), the building blocks and
-/// composites of M44.1 `symbol_map_block` (one output symbol), `iq_offset_block` (one sample),
+/// entries of their own, the
+/// PSK modulator block `psk_mod_block` (one output sample), the building blocks and
+/// composites `symbol_map_block` (one output symbol), `iq_offset_block` (one sample),
 /// `qam_acquire_block` (one input symbol), `qam_frame_encode_block` (one output sample) and
-/// `qam_frame_decode_block` (one input sample), the building blocks of M44.1.1
+/// `qam_frame_decode_block` (one input sample), the building blocks
 /// `pulse_shape_block` (one output sample) and `pulse_match_block` (one input sample),
 /// `frame_decode_four_block` (one soft bit, `frame_decode` with `rotations` `four`), and the
-/// noise source of M48 `noise_block` (one output sample, the block around the kernel entries
-/// `gauss_noise_c32` and `gauss_noise_f32`), and the scrambler of M49 `scramble_block` (one
-/// sample, the PRBS indices and the kernel entry `scramble_c32_b8`). The bit scramblers of M44.2
+/// noise source `noise_block` (one output sample, the block around the kernel entries
+/// `gauss_noise_c32` and `gauss_noise_f32`), and the scrambler `scramble_block` (one
+/// sample, the PRBS indices and the kernel entry `scramble_c32_b8`). The bit scramblers
 /// (`bit_scramble_block`, `bit_descramble_block`, and their in-place forms
 /// `bit_scramble_in_place_block`, `bit_descramble_in_place_block`, one soft bit each) are
 /// [`Family::GnuRadio`]: GNU Radio's `scrambler_bb` and `descrambler_bb` with the same polynomial
-/// are the scalar reference. The SNR estimate of M44.4 (`snr_estimate_block` and
+/// are the scalar reference. The SNR estimate (`snr_estimate_block` and
 /// `snr_estimate_block_svr`, one input symbol each) is [`Family::GnuRadio`] too: GNU Radio's
 /// `mpsk_snr_est_cc` with its estimators M2M4 and SVR, as information in `limits.json`
-/// (reference does different work, D2504).
+/// (reference does different work, B-snr_estimate-4).
 const fn proto(name: &'static str, family: Family) -> KernelSpec {
     KernelSpec {
         name,
@@ -527,14 +527,14 @@ const fn not_a_kernel(s: KernelSpec) -> KernelSpec {
     KernelSpec { kernel: false, ..s }
 }
 
-/// An entry of `xcorr_fft` (M50), or the block `correlate_block` (`CorrelateBlock` with the
+/// An entry of `xcorr_fft`, or the block `correlate_block` (`CorrelateBlock` with the
 /// default `prbs7` code, `L` 127, `N_fft` 512, the same samples as `xcorr_fft_n512`): the whole
 /// transform blocks that fit the standard [`N`]
 /// samples of the measurement binary (`samples` = `floor(N / B) B`, `B = N_fft - L + 1`: 10
 /// blocks of 386 for `L` 127, `N_fft` 512; one block of 3074 for `L` 1023, `N_fft` 4096), with
 /// misaligned buffers. The kernel entries are judged against liquid-dsp's `fftfilt_cccf`
 /// ([`Family::XcorrLiquid`], [`Family::ScalarVsLiquid`]; liquid's block length is the power of
-/// two nearest to `B`, and it takes the same samples per call, D2619); `correlate_block` is
+/// two nearest to `B`, and it takes the same samples per call); `correlate_block` is
 /// information ([`Family::Own`]).
 const fn xcorr(name: &'static str, family: Family, samples: u64) -> KernelSpec {
     KernelSpec {
@@ -568,7 +568,7 @@ pub fn is_kernel_entry(entry: &str) -> bool {
 /// Whether `entry` is a block, composite or protocol entry of [`KERNELS`] (not
 /// [`KernelSpec::kernel`] and not a [`Family::Workload`], whose comparison is our scalar of the
 /// kernel it runs); `false` for a name the table does not have. Its comparison `sdrk scalar`, if
-/// it has one, runs the same block code as ours (D3627).
+/// it has one, runs the same block code as ours (R013).
 #[must_use]
 pub fn is_block_entry(entry: &str) -> bool {
     KERNELS
@@ -904,10 +904,10 @@ pub static KERNELS: [KernelSpec; 331] = [
     xcorr("xcorr_fft_n512_scalar", Family::ScalarVsLiquid, 10 * 386),
     xcorr("xcorr_fft_n4096_scalar", Family::ScalarVsLiquid, 3074),
     not_a_kernel(xcorr("correlate_block", Family::Own, 10 * 386)),
-    // The scalar entries of the kernels that had none (O6c step 3, IO6-11, D3466): our scalar
-    // against itself, information; the pair of the SIMD entry for the D321 cycle gate. The
+    // The scalar entries of the kernels without a SIMD path: our scalar
+    // against itself, information; the pair of the SIMD entry for the R013 cycle gate. The
     // fused `ddc`, `duc` and `fm_demod` (`C32`) run against the composition of the proxy
-    // opponents of their parts (O6d, IO6c-7 c).
+    // opponents of their parts.
     spec("auto_notch_scalar", Family::ScalarOwn),
     spec("ddc_scalar", Family::ScalarVsCmsis),
     spec("ddc_cq15_scalar", Family::ScalarVsCmsis),
@@ -921,17 +921,17 @@ pub static KERNELS: [KernelSpec; 331] = [
     spec("preemph_limit_q15_scalar", Family::ScalarOwn),
     spec("preemph_limit_stereo_scalar", Family::ScalarOwn),
     spec("qam_soft_bits_qam16_scalar", Family::ScalarOwn),
-    // The pairs of D321 for the three constellations whose SIMD entries had only the comparison
-    // `sdrk scalar` (O10, IRT-2): with them D321 judges the entries at `avx2-runtime` too.
+    // The pairs of R013 for the three constellations whose SIMD entries had only the comparison
+    // `sdrk scalar`: with them R013 judges the entries at `avx2-runtime` too.
     spec("qam_soft_bits_qpsk_scalar", Family::ScalarOwn),
     spec("qam_soft_bits_qam256_scalar", Family::ScalarOwn),
     spec("qam_soft_bits_qam1024_scalar", Family::ScalarOwn),
     spec("rds_shape_scalar", Family::ScalarOwn),
     spec("stereo_encode_scalar", Family::ScalarOwn),
     spec("stereo_encode_rds_scalar", Family::ScalarOwn),
-    // The SIMD entries of the fused kernels (O18, D4070): the chain as the facade runs it. The
+    // The SIMD entries of the fused kernels: the chain as the facade runs it. The
     // `C32` chains against the composition of the judged opponents of their parts at the level
-    // (D4071: VOLK as GNU Radio calls it for `ddc` and `duc`; for `fm_demod` the opponent of
+    // (VOLK as GNU Radio calls it for `ddc` and `duc`; for `fm_demod` the opponent of
     // `quad_demod` of the level, SLEEF at `sse2` and `sse4.2` and KFR at `avx512` and
     // `simd128`, then KFR's `iir` of `deemphasis`); the `CQ15` chains against our scalar, judged
     // by check B against the opponent of their `_scalar` entry where it is a library.
@@ -983,7 +983,7 @@ impl Runner {
 }
 
 /// What gives the execution counts per instruction for the simulated cycles of a level
-/// (`cargo measure`, D68): the profiler of the runner of the level, in the environment the
+/// (`cargo measure`, R001): the profiler of the runner of the level, in the environment the
 /// binary of the level runs in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Profiler {
@@ -999,7 +999,7 @@ pub enum Profiler {
 
 impl Profiler {
     /// The profiler of the runner of `plan`: callgrind on the host and on wasmtime (the
-    /// `.cwasm` that Cranelift compiled ahead of time, [`crate::cranelift`], round O4).
+    /// `.cwasm` that Cranelift compiled ahead of time, [`crate::cranelift`]).
     #[must_use]
     pub fn of(plan: &LevelPlan) -> Option<Profiler> {
         match plan.runner {
@@ -1066,7 +1066,7 @@ pub enum VolkPin {
     Sse42,
     /// Implementations that need no more than AVX2 and FMA (no AVX-512).
     Avx2,
-    /// The defaults of VOLK's `neonv8` machine (D11).
+    /// The defaults of VOLK's `neonv8` machine.
     Neon,
 }
 
@@ -1110,33 +1110,33 @@ pub struct LevelPlan {
     pub rfft: (Reference, &'static [Reference]),
     /// The judged comparison of the CQ15 FFT and the informational ones: `KissFFT` (scalar C)
     /// where no SIMD library has an int16 FFT of the level, Ne10's int16 NEON transform at
-    /// `neon` (D2781).
+    /// `neon`.
     pub fft_cq15: (Reference, &'static [Reference]),
     /// KFR is built for this level and gates the f32 and C32 biquads; without it
     /// CMSIS-DSP does.
     pub kfr: bool,
     /// The fixed level whose build of ours the records of this level hold as information
     /// (`avx2-runtime`: `ours at avx2`, [`Reference::OwnLevel`]). The gate judges the level
-    /// against the library of that level's record and the status that level has there (D2764).
+    /// against the library of that level's record and the status that level has there.
     pub baseline: Option<&'static str>,
     /// What the level measures: the SIMD code of the level ([`LevelRole::Simd`]), or only the
-    /// scalar entries on the microcontroller proxy or with the vectorizers off (O6b, D3403).
+    /// scalar entries on the microcontroller proxy or with the vectorizers off.
     pub role: LevelRole,
 }
 
-/// What a level measures (O6b, D3403, D3404).
+/// What a level measures.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LevelRole {
     /// The SIMD code of the level and the scalar entries next to it.
     Simd,
-    /// The microcontroller proxy `scalar-a72` (O6b): AArch64 without the vectorizers and
+    /// The microcontroller proxy `scalar-a72`: AArch64 without the vectorizers and
     /// `--cfg sdrk_scalar_only`, simulated on `cortex-a72`, against the scalar opponents built as
     /// plain scalar C (`-O3 -fno-tree-vectorize`, `-march=armv8-a+nosimd`). Only the entries whose
     /// code is scalar ([`scalar_code`]) are measured. Its speed is measured and reported, judged
-    /// only for the code that runs at every level (D3881, D3882); the accuracy of the scalar
-    /// entries against a foreign opponent is judged there (D3886).
+    /// only for the code that runs at every level (R009); the accuracy of the scalar
+    /// entries against a foreign opponent is judged there (R026).
     Proxy,
-    /// The gain of the vectorisation (O6b): the entries whose code is scalar, built with LLVM's
+    /// The gain of the vectorisation: the entries whose code is scalar, built with LLVM's
     /// loop and SLP vectorizers off, against the same entries in the build of the named level
     /// (cycles off / on, the ratio of the record).
     VectorizerOff(&'static str),
@@ -1165,13 +1165,13 @@ pub const PLANS: [LevelPlan; 10] = [
         runner: Runner::Sde(SdeCpu::Sse2),
         refs: "x86_64",
         volk_pin: VolkPin::Sse2,
-        // rustfft has no planner below SSE4.1, so on this CPU it is scalar (D3). FFTW is
+        // rustfft has no planner below SSE4.1, so on this CPU it is scalar. FFTW is
         // judged out of place, its usual use; in place it needs more passes.
         fft_c32: (
             Reference::Fftw,
             &[Reference::FftwInPlace, Reference::RustFft],
         ),
-        // FFTW's real-input transform out of place, as the complex one (D3).
+        // FFTW's real-input transform out of place, as the complex one.
         rfft: (Reference::Fftw, &[Reference::RustFft, Reference::Scalar]),
         fft_cq15: KISSFFT,
         kfr: true,
@@ -1189,7 +1189,7 @@ pub const PLANS: [LevelPlan; 10] = [
         volk_pin: VolkPin::Sse42,
         fft_c32: RUSTFFT,
         // FFTW has no codelets between SSE2 and AVX, so its build for this level has the SSE2
-        // codelets of `sse2` (compiled for `sse4.2`, D2780), and its real-input transform is the
+        // codelets of `sse2` (compiled for `sse4.2`), and its real-input transform is the
         // stronger reference at this level.
         rfft: (Reference::Fftw, &[Reference::RustFft, Reference::Scalar]),
         fft_cq15: KISSFFT,
@@ -1280,7 +1280,7 @@ pub const PLANS: [LevelPlan; 10] = [
         baseline: None,
         role: LevelRole::Simd,
     },
-    // O6b (D3403, D3404): the gain of the vectorisation at `avx2` and `neon` and the
+    // The gain of the vectorisation at `avx2` and `neon` and the
     // microcontroller proxy. Only the entries whose code is scalar.
     LevelPlan {
         platform: "x86_64",
@@ -1316,7 +1316,7 @@ pub const PLANS: [LevelPlan; 10] = [
     },
     // AArch64 cannot drop the feature `neon` without the FPU (rustc builds soft float then), so
     // our side keeps the instruction set and turns the vectorizers off; the C opponents are
-    // compiled with `-march=armv8-a+nosimd -fno-tree-vectorize` (D3403).
+    // compiled with `-march=armv8-a+nosimd -fno-tree-vectorize`.
     LevelPlan {
         platform: "aarch64",
         level: "scalar-a72",
@@ -1336,9 +1336,9 @@ pub const PLANS: [LevelPlan; 10] = [
     },
 ];
 
-/// The SIMD level a build is compiled for (G7 of the maintainer's measurement order of
-/// 2026-11-24, D2782): `Scalar` where only portable C runs (whatever the compiler flags:
-/// auto-vectorization does not make a SIMD library), otherwise a level of [`PLANS`].
+/// The SIMD level a build is compiled for (R006): `Scalar` where only portable C runs
+/// (whatever the compiler flags: auto-vectorization does not make a SIMD library), otherwise a
+/// level of [`PLANS`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SimdLevel {
     /// Portable or scalar code.
@@ -1374,7 +1374,7 @@ impl SimdLevel {
 /// The entries whose measured side runs no SIMD code at any level: the protocol entries of
 /// `sdrk-proto` (no backends, `proto` of the kernel table) that a scalar library judges, and `squelch` `C32`
 /// (the SIMD backend has no squelch; ours runs the scalar at every level). A scalar library
-/// is like with like for them (D2782). `the_scalar_entries_have_no_simd_backend` keeps the list
+/// is like with like for them. `the_scalar_entries_have_no_simd_backend` keeps the list
 /// true.
 pub const SCALAR_ENTRIES: [&str; 9] = [
     "squelch",
@@ -1395,8 +1395,8 @@ pub fn scalar_code(spec: &KernelSpec) -> bool {
     spec.family.is_scalar_entry() || SCALAR_ENTRIES.contains(&spec.name)
 }
 
-/// Whether `spec` is measured at `plan`'s level: [`Family::measured_at`], and at the levels of
-/// O6b ([`LevelRole::Proxy`], [`LevelRole::VectorizerOff`]) every entry whose code is scalar
+/// Whether `spec` is measured at `plan`'s level: [`Family::measured_at`], and at the levels
+/// of the scalar code ([`LevelRole::Proxy`], [`LevelRole::VectorizerOff`]) every entry whose code is scalar
 /// ([`scalar_code`]).
 #[must_use]
 pub fn measured(plan: &LevelPlan, spec: &KernelSpec) -> bool {
@@ -1421,7 +1421,7 @@ pub fn own_build_level(plan: &LevelPlan) -> Option<&'static str> {
 /// [`LevelRole::VectorizerOff`] (the gain of the vectorisation, a figure of the overview page).
 /// The proxy ([`LevelRole::Proxy`]) is judged by the release gate, but only the code that runs at
 /// every level is judged there; its other scalar entries are information, their accuracy
-/// judged (D3881, D3882, D3886, `cycle_gate::scalar_information`).
+/// judged (R009, R026, `cycle_gate::scalar_information`).
 #[must_use]
 pub fn information_level(level: &str) -> bool {
     PLANS
@@ -1468,7 +1468,7 @@ pub fn measured_level(plan: &LevelPlan, spec: &KernelSpec) -> SimdLevel {
 }
 
 /// The SIMD level that the build of `reference` used for `spec` at `plan`'s level is compiled
-/// for (G7, D2782), as `benches/refs/build.sh` records it in the manifest of the references
+/// for (R006), as `benches/refs/build.sh` records it in the manifest of the references
 /// (`simd_level` of every library): the level where the build is compiled for the level and
 /// runs the library's SIMD code of that level (FFTW's codelets up to the level, VOLK's machine
 /// of the level, liquid-dsp's dot product of the level, KFR's architecture of the level,
@@ -1485,7 +1485,7 @@ pub fn reference_level(
     let level = SimdLevel::Level(plan.level);
     let wasm = plan.refs == "wasm32";
     // The proxy's references are built as plain scalar C (`benches/refs/build.sh
-    // aarch64-scalar`: `-march=armv8-a+nosimd -fno-tree-vectorize`, D3403).
+    // aarch64-scalar`: `-march=armv8-a+nosimd -fno-tree-vectorize`).
     if plan.role == LevelRole::Proxy {
         return match reference {
             Reference::Scalar | Reference::OwnLevel(_) | Reference::OwnKernel(_) => None,
@@ -1495,17 +1495,17 @@ pub fn reference_level(
     Some(match reference {
         Reference::Scalar | Reference::OwnLevel(_) | Reference::OwnKernel(_) => return None,
         // The protokernel without fused operations at `avx512` is VOLK's `u_avx` (the AVX code
-        // of `avx2`, compiled for `avx512`): a lower level (D2900).
+        // of `avx2`, compiled for `avx512`): a lower level.
         Reference::VolkNoFma if plan.level == "avx512" => SimdLevel::Level("avx2"),
         // VOLK's machine of the level (the pinned `volk_config`); on wasm32 only the generic
         // protokernels. The protokernel without fused operations is compiled for the level. The
         // records refine VOLK per kernel by the protokernel that runs ([`volk_protokernel`],
-        // `check_volk_protokernels`, D2785, D2900). SLEEF's vector extension of the level (sse2,
-        // sse4, avx2, avx512f, advsimd; D2903).
+        // `check_volk_protokernels`). SLEEF's vector extension of the level (sse2,
+        // sse4, avx2, avx512f, advsimd).
         Reference::Volk | Reference::VolkNoFma | Reference::Sleef if !wasm => level,
-        // rustfft has no planner below SSE4.1 (D3); elsewhere it runs its planner of the CPU.
+        // rustfft has no planner below SSE4.1; elsewhere it runs its planner of the CPU.
         Reference::RustFft if plan.level != "sse2" => level,
-        // FFTW per level on x86-64 (D2780), the NEON codelets on aarch64; none on wasm32.
+        // FFTW per level on x86-64, the NEON codelets on aarch64; none on wasm32.
         Reference::Fftw | Reference::FftwInPlace | Reference::Kfr | Reference::Ne10 => level,
         // GNU Radio's equalizers call VOLK's dispatched dot products of the level.
         Reference::GnuRadio if spec.family == Family::OwnVsGnuRadioSimd && !wasm => level,
@@ -1550,17 +1550,16 @@ pub fn reference_level(
 /// The entries whose work KFR's element-wise expressions do (`benches/refs/kfr-ops.cpp`): at
 /// `simd128` KFR in its Emscripten configuration (`sse41` over Emscripten's SSE headers written
 /// with SIMD128, as for `biquad`) is their judged comparison, and VOLK's wasm32 build, which has
-/// only its `generic` protokernels (D12), or our scalar where VOLK's wasm32 build lacks the
-/// function, is information (the maintainer's decision of 2026-11-24 on item 9 of the
-/// optimisation round O1, D2850). The float-to-integer conversions (`convert_out_*`) are not in
+/// only its `generic` protokernels, or our scalar where VOLK's wasm32 build lacks the
+/// function, is information. The float-to-integer conversions (`convert_out_*`) are not in
 /// the list: Emscripten's SSE headers convert floats to integers one lane at a time, so KFR's
 /// conversion is no SIMD reference of the level; for the same reason `mag_q15` is not (KFR's
 /// `int16_t` magnitude rounds a `float` to `int32_t`); `rotate` and the FIR entries have no
 /// element-wise expression of KFR. `scramble_c32_b1`, `scramble_c32_b2`, `scramble_c32_b8`
 /// (the lookup with KFR's complex and complex-by-real products) and `quad_demod` (KFR's `carg` of
-/// the conjugate product) joined by D3695: KFR is the SIMD opponent of the level, so VOLK's
-/// `generic` build no longer judges them as an unequal comparison (D3690). `fm_demod` joined by
-/// D4071: its composed opponent is that of its parts, KFR's `carg` of `quad_demod`, then KFR's
+/// the conjugate product) are in it: KFR is the SIMD opponent of the level, so VOLK's
+/// `generic` build no longer judges them as an unequal comparison (R007). `fm_demod` is in
+/// it: its composed opponent is that of its parts, KFR's `carg` of `quad_demod`, then KFR's
 /// `iir` of `deemphasis` (the opponent of `deemphasis` at every level).
 pub const KFR_AT_SIMD128: [&str; 29] = [
     "convert_cs8",
@@ -1602,7 +1601,7 @@ pub fn comparisons(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, Vec<Refer
     }
     if plan.refs == "wasm32" && KFR_AT_SIMD128.contains(&spec.name) {
         // What was judged before (VOLK's generic build, or our scalar where VOLK's wasm32
-        // build lacks the function) stays as information (D2850).
+        // build lacks the function) stays as information.
         let (before, mut extras) = family_comparisons(plan, spec);
         extras.insert(0, before);
         extras.dedup();
@@ -1616,13 +1615,13 @@ pub fn comparisons(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, Vec<Refer
 }
 
 /// The comparison that judges `spec` at `plan`'s level, and the entry whose records hold its
-/// cycles (check B, D3720): the judged comparison of [`comparisons`] and `spec` itself, except
+/// cycles (check B, R007): the judged comparison of [`comparisons`] and `spec` itself, except
 /// for a SIMD entry whose judged comparison is our own scalar while its `<kernel>_scalar` entry
 /// at the level is judged against a foreign library. There that library judges the SIMD entry
 /// too, with the figures of the `_scalar` entry's record: the measurement binary of the level
 /// runs the same opponent code on the same workload for both entries (the SIMD entry's record
 /// keeps its comparison with our scalar, the side of R013). A level with a baseline is not
-/// resolved here: its entries are judged through the baseline level (D2764).
+/// resolved here: its entries are judged through the baseline level.
 #[must_use]
 pub fn judged_comparison(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, KernelSpec) {
     let (gate, _) = comparisons(plan, spec);
@@ -1667,9 +1666,9 @@ pub const KFR_AT_SSE2: [&str; 9] = [
 /// `volk_8i_convert_16i` and `volk_16i_x2_add_saturated_16i` are in no machine of VOLK 3.3.0), or
 /// whose comparison is VOLK's `u_avx` protokernel without FMA: at `avx512` KFR's element-wise
 /// expressions compiled for the level are the judged comparison, VOLK information (the
-/// maintainer's order of 2026-11-24, D2900). `convert_out_cu8` and `convert_out_real_ru8` left
-/// the list by D3014: VOLK's AVX2 protokernel is judged for them ([`VOLK_BELOW_LEVEL_JUDGED`]).
-/// `fm_demod` joined by D4071: the composition of the opponents of its parts, KFR's `carg` of
+/// maintainer's order of 2026-11-24). `convert_out_cu8` and `convert_out_real_ru8` are
+/// not in it: VOLK's AVX2 protokernel is judged for them ([`VOLK_BELOW_LEVEL_JUDGED`]).
+/// `fm_demod` is in it: the composition of the opponents of its parts, KFR's `carg` of
 /// `quad_demod` (VOLK's conjugate product is AVX at `avx512`), then KFR's `iir` of `deemphasis`.
 pub const KFR_AT_AVX512: [&str; 19] = [
     "add",
@@ -1695,53 +1694,53 @@ pub const KFR_AT_AVX512: [&str; 19] = [
 
 /// The entries and levels whose judged comparison is VOLK although VOLK's machine of the level
 /// runs a protokernel of a lower SIMD level (`a_avx2_fma` of `volk_32f_s32f_x2_convert_8u` at
-/// `avx512`): the maintainer's decision D3014 on IO2-20, a stated, narrow exception to D2900,
+/// `avx512`): the maintainer's decision, a stated, narrow exception to R006,
 /// because VOLK's AVX2 code is the faster opponent (KFR's same-work expression, 10 to 25 times
 /// slower, is information). Like every judged comparison below the level the entries carry the
-/// mark `unequal` in `benches/limits.json`, which `check_volk_protokernels` requires (D3690).
+/// mark `unequal` in `benches/limits.json`, which `check_volk_protokernels` requires (R007).
 pub const VOLK_BELOW_LEVEL_JUDGED: [(&str, &str); 2] = [
     ("convert_out_cu8", "avx512"),
     ("convert_out_real_ru8", "avx512"),
 ];
 
-/// The comparisons of the library audit of 2026-11-24 (the maintainer's order, D2900 to D2907)
+/// The comparisons of the library audit (R006)
 /// that the families of the entries do not give:
 ///
 /// - the `convert_out` scalars: VOLK's `generic` protokernels of the conversions (clamp, then
-///   `rintf`, the rounding of ours; D2905), CMSIS-DSP's truncating conversions as information;
+///   `rintf`, the rounding of ours), CMSIS-DSP's truncating conversions as information;
 /// - `resample_scalar`, `resample_real_scalar`: liquid-dsp's `rresamp_crcf` /
 ///   `rresamp_rrrf` with the portable dot product, CMSIS-DSP's interpolator as
 ///   information;
-/// - `quad_demod_scalar`: VOLK's `generic` conjugate product and `atan2f` of libm (D2906), GNU
+/// - `quad_demod_scalar`: VOLK's `generic` conjugate product and `atan2f` of libm, GNU
 ///   Radio's `quadrature_demod_cf` (`fast_atan2f`) and CMSIS-DSP as information;
 /// - `dc_block`, `dc_block_real`, `deemphasis` and `interleave_cq15` at every level (KFR is
 ///   built for each, on wasm32 in its Emscripten configuration): KFR's one-section `iir`
 ///   and KFR's 16-bit `make_complex` (D2901), our scalar as information;
 /// - `stereo_matrix_cq15`: KFR's `satadd` / `satsub` composition as information (it saturates
-///   `2 d` before the sum, ours the exact `s +- 2 d` once: other bits, D2907);
+///   `2 d` before the sum, ours the exact `s +- 2 d` once: other bits);
 /// - `power_db` at `sse4.2`, `avx2`, `avx512` and `neon`, `quad_demod` at `sse2` and `sse4.2`
-///   and `oscillate` at every level but `simd128`: SLEEF's `_u10` functions of the level (D2903),
+///   and `oscillate` at every level but `simd128`: SLEEF's `_u10` functions of the level,
 ///   VOLK (or our scalar for `oscillate`) as information; `fm_demod` at `sse2` and `sse4.2`:
 ///   the composition of the opponents of its parts, that of `quad_demod` with SLEEF's
-///   `atan2f_u10`, then KFR's `iir` (D4071), VOLK's composition as information;
+///   `atan2f_u10`, then KFR's `iir`, VOLK's composition as information;
 ///
-/// and the same-work comparisons of the optimisation round O2 (group 1, the maintainer's rule:
+/// and the same-work comparisons (the maintainer's rule:
 /// where the library does less work, a library or a composition that does the same work is
 /// judged and the other is information):
 ///
 /// - `am_mod_scalar`: the CMSIS-DSP composition `arm_clip_f32`, `arm_scale_f32`,
 ///   `arm_offset_f32` and the carrier product (the clamp and the carrier product of the
 ///   contract; a NaN passes its clip), liquid-dsp's `ampmodem` (no clamp, no carrier product, no
-///   NaN rule) as information (D2954);
+///   NaN rule) as information;
 /// - `convert_out_cu8`, `convert_out_real_ru8` at `sse2`, `sse4.2`, `avx2` and `neon`: VOLK's
 ///   `volk_32f_s32f_x2_convert_8u` of the level, the stronger opponent, although it does less
 ///   work (NaN as 255, the `f32` formula), with the extra work of ours stated in the `contract_trade`
 ///   or the open item of the entry; KFR's expression of the contract (`NaN` as 0 by a select,
 ///   the `f64` formula `rint(x 128 + 127.5)`, clamped; 10 to 25 times slower, it stores byte by
-///   byte) as information (the maintainer's decision D3001, superseding D2955). At `avx512`
-///   VOLK's machine runs its AVX2 protokernel, a lower level, which D2900 does not judge; the
-///   maintainer's decision D3014 (IO2-20) makes it the judged opponent there all the same, a
-///   stated exception to D2900 for these two entries only ([`VOLK_BELOW_LEVEL_JUDGED`]).
+///   byte) as information. At `avx512`
+///   VOLK's machine runs its AVX2 protokernel, a lower level, which R006 does not judge; the
+///   maintainer's decision makes it the judged opponent there all the same, a
+///   stated exception to R006 for these two entries only ([`VOLK_BELOW_LEVEL_JUDGED`]).
 fn audit_comparisons(plan: &LevelPlan, spec: &KernelSpec) -> Option<(Reference, Vec<Reference>)> {
     let wasm = plan.refs == "wasm32";
     Some(match spec.name {
@@ -1855,7 +1854,7 @@ fn family_comparisons(plan: &LevelPlan, spec: &KernelSpec) -> (Reference, Vec<Re
 /// code remains. The compiler vectorizes that of the two conversions with SSE2, a fair reference; `rotator2` and
 /// `atan2` have no SSE implementation at all and their `generic` code is scalar, so those entries
 /// are `info`. `volk_32fc_x2_dot_prod_32fc` starts at SSE3, so its scalar `generic` code
-/// remains as well, and `dot_complex` is `info` at this level (D821).
+/// remains as well, and `dot_complex` is `info` at this level.
 const VOLK_SSE2_CONFIG: &str = "\
 volk_8i_s32f_convert_32f generic generic
 volk_16i_s32f_convert_32f a_sse u_sse
@@ -1960,7 +1959,7 @@ volk_16ic_deinterleave_16i_x2 a_avx2 u_avx2
 
 /// The default dispatch of VOLK 3.3's `neonv8` machine (what QEMU's CPU selects), pinned so
 /// that a change of the machine or of VOLK's ranking shows up as a missing implementation
-/// instead of a silently different reference (D11). The aligned dot product of the FIR family
+/// instead of a silently different reference. The aligned dot product of the FIR family
 /// is `a_neon`: `neonv8` needs no alignment, and the aligned entry point prefers aligned
 /// implementations.
 const VOLK_NEON_CONFIG: &str = "\
@@ -1999,7 +1998,7 @@ volk_16ic_deinterleave_16i_x2 neonv8 neonv8
 /// selects the `avx512dq` machine (`generic`, `sse` ... `sse4_2`, `avx`, `fma`, `avx2`,
 /// `avx512f`, `avx512dq`; no `avx512bw`, which no machine of VOLK 3.3.0 has, and no ORC in the
 /// build), and `volk_rank_archs` takes the implementation with the largest requirement mask, the
-/// aligned one where one exists. Derived from the protokernels of the pinned release (D2900):
+/// aligned one where one exists. Derived from the protokernels of the pinned release:
 /// twelve functions have nothing above AVX or AVX2 (`volk_32fc_x2_add_32fc`,
 /// `volk_32f_x2_interleave_32fc`, `volk_32fc_magnitude_squared_32f`, `volk_32fc_x2_multiply_32fc`,
 /// `volk_32fc_32f_multiply_32fc`, `volk_32f_s32f_multiply_32f`, `volk_32f_s32f_add_32f`,
@@ -2039,10 +2038,10 @@ volk_16i_x2_add_saturated_16i a_avx2 u_avx2
 volk_16ic_deinterleave_16i_x2 a_avx2 u_avx2
 ";
 
-/// The protokernel that VOLK runs for `function` at `plan`'s level (D2785): the aligned (`a_`,
+/// The protokernel that VOLK runs for `function` at `plan`'s level: the aligned (`a_`,
 /// the first column) or unaligned implementation of the pinned `volk_config` of the level, from
 /// VOLK's machine tables (`VOLK_SSE2_CONFIG` ... `VOLK_NEON_CONFIG`), and at `avx512` of VOLK's
-/// default dispatch there ([`VOLK_AVX512_DISPATCH`], D2900); on wasm32 only the `generic`
+/// default dispatch there ([`VOLK_AVX512_DISPATCH`]); on wasm32 only the `generic`
 /// protokernels exist. `None` for a function that the level's table does not name.
 #[must_use]
 pub fn volk_protokernel(plan: &LevelPlan, function: &str, aligned: bool) -> Option<&'static str> {
@@ -2061,7 +2060,7 @@ pub fn volk_protokernel(plan: &LevelPlan, function: &str, aligned: bool) -> Opti
     })
 }
 
-/// The SIMD level whose code a VOLK protokernel is (D2900, the protokernel refinement of G7):
+/// The SIMD level whose code a VOLK protokernel is (R006 per protokernel):
 /// `generic` is [`SimdLevel::Scalar`]; the SSE protokernels (`sse` ... `sse4_2`, VOLK's 128-bit
 /// x86 code, which its machines of `sse2` and `sse4.2` choose by what the CPU has) are the level
 /// `sse4.2`, so that they count as like with like at `sse2` and `sse4.2`; the AVX and AVX2
@@ -2242,8 +2241,7 @@ pub(crate) fn run_args(
 /// where the system permits it (probed once; a container whose seccomp profile refuses
 /// `personality(ADDR_NO_RANDOMIZE)` does not). With randomized stacks, heaps and libraries a
 /// path that depends on addresses (the alignment checks of glibc's `memcpy`, the relative
-/// position of two buffers) moved some profiles by a few instructions from run to run (I13.1-1,
-/// D2710).
+/// position of two buffers) moved some profiles by a few instructions from run to run.
 #[must_use]
 pub fn fixed_layout() -> bool {
     static FIXED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
@@ -2335,7 +2333,7 @@ impl Session {
     }
 
     /// The SNR in dB of one run of `which` on the workload of `kernel`, against the f64
-    /// reference of the measurement binary (999 for an exact result): the accuracy of D34,
+    /// reference of the measurement binary (999 for an exact result): the accuracy of R025,
     /// in the environment of the level ([`Session::command`]).
     pub(crate) fn snr(&self, kernel: &str, which: &str, volk_config: &Path) -> anyhow::Result<f64> {
         let out = self.plain(&Run {
@@ -2676,7 +2674,7 @@ impl Session {
     }
 
     /// The branch counts of the counted calls of `which` on `kernel` from Valgrind's
-    /// `cachegrind --branch-sim=yes` (D1611): a run with the calls minus a run without them, in
+    /// `cachegrind --branch-sim=yes` (R004): a run with the calls minus a run without them, in
     /// the environment of the runs of the level ([`Session::command`]). The binary runs on
     /// the host CPU; only the build fixes the level of our code, and the pinned `volk_config`
     /// that of VOLK.
@@ -3066,18 +3064,18 @@ pub struct EntryProfiles {
     /// The measured comparison: the judged one, or at a level with a baseline our own build of
     /// that level (information).
     pub other: crate::mca::Counts,
-    /// What the measured comparison is (D2767).
+    /// What the measured comparison is.
     pub comparison_kind: ComparisonKind,
     /// At a level with a baseline (`avx2-runtime`): the library of the baseline level that the
-    /// gate judges against, and its kind (D2764, D2767).
+    /// gate judges against, and its kind.
     pub judged_against: Option<(String, ComparisonKind)>,
-    /// The SNR in dB of our side against the f64 reference (D34; 999: exact).
+    /// The SNR in dB of our side against the f64 reference (R025; 999: exact).
     pub ours_snr_db: f64,
     /// The SNR in dB of the judged comparison against the f64 reference.
     pub other_snr_db: f64,
 }
 
-/// The branch counts of one count entry (D1611): ours and the judged comparison.
+/// The branch counts of one count entry (R004): ours and the judged comparison.
 #[derive(Clone, Debug)]
 pub struct EntryBranches {
     /// The comparison (as in the results file).
@@ -3091,7 +3089,7 @@ pub struct EntryBranches {
 }
 
 /// The branch counts of `kernels` at `level` of `platform` from `cachegrind --branch-sim=yes`
-/// on the benchmark workload of each entry (D1611): per entry, the branches and mispredictions
+/// on the benchmark workload of each entry (R004): per entry, the branches and mispredictions
 /// of the counted calls of our side and of the judged comparison. Only the x86-64 levels that
 /// Valgrind runs ([`crate::branches::simulated_level`]); the FFTs have the restore of their
 /// input subtracted. An entry that cannot be counted is returned with its error.
@@ -3115,13 +3113,13 @@ pub fn branch_profiles(
         .ok_or_else(|| anyhow!("the platform `{platform}` has no level `{level}`"))?;
     if own_build_level(plan).is_some() {
         bail!(
-            "the level {level} measures our own build of another level beside it (information); the gate judges it against the library of that level's record, whose branches are simulated there (D2764)"
+            "the level {level} measures our own build of another level beside it (information); the gate judges it against the library of that level's record, whose branches are simulated there"
         );
     }
     if !matches!(plan.runner, Runner::Host | Runner::Sde(_))
         || !crate::branches::simulated_level(level)
     {
-        bail!("the level {level} has no branch simulation (D1611: x86-64 builds under Valgrind)");
+        bail!("the level {level} has no branch simulation (R004: x86-64 builds under Valgrind)");
     }
     let refs = references(root, plan.refs)?;
     let session = session(root, plan, &refs)?;
@@ -3178,9 +3176,9 @@ pub fn branch_profiles(
 /// The instruction profiles of `kernels` at `level` of `platform` (level 2 of the measurement
 /// policy): per entry, the execution counts per instruction of the counted calls for our side
 /// and for the judged comparison, taken by `profiler` in the environment of the runs of the
-/// level (D68); at a level measured against our own build of another level (`avx2-runtime`), the
-/// other side is our entry in the binary of that level (D2702), information only: the gate
-/// judges the level against the library of that level's record (D2764). The FFTs have the
+/// level (R001); at a level measured against our own build of another level (`avx2-runtime`), the
+/// other side is our entry in the binary of that level, information only: the gate
+/// judges the level against the library of that level's record. The FFTs have the
 /// restore of their input subtracted. An entry that cannot be profiled (not measured at the
 /// level, a run that fails) is returned with its error, so that the report can name it.
 ///
@@ -3217,7 +3215,7 @@ pub fn profiles(
     let refs = references(root, plan.refs)?;
     let session = session(root, plan, &refs)?;
     // A level measured against our own build of another level (`avx2-runtime` against `avx2`,
-    // D2702, information since D2764): the other side is the same entry in the binary of that
+    // information, R008): the other side is the same entry in the binary of that
     // level.
     let baseline = own_build_level(plan)
         .map(|base| -> anyhow::Result<(Session, &'static LevelPlan)> {
@@ -3282,7 +3280,7 @@ pub fn profiles(
                 Some((base, _)) => profile(base, &restore(base)?, spec.family.measured())?,
                 None => profile(&session, &ours_restore, gate.implementation())?,
             };
-            // The accuracy of both sides on the same workload, as the count judged it (D34).
+            // The accuracy of both sides on the same workload, as the count judged it (R025).
             let ours_snr_db =
                 session.snr(spec.name, spec.family.measured(), &session.volk_config)?;
             let other_snr_db = match &baseline {
@@ -3292,7 +3290,7 @@ pub fn profiles(
                 None => session.snr(spec.name, gate.implementation(), &session.volk_config)?,
             };
             // The comparison that the gate judges a level with a baseline against: that of the
-            // baseline level's record (D2764), named as that level names it.
+            // baseline level's record, named as that level names it.
             let judged_against = match &baseline {
                 Some((base, base_plan)) if plan.baseline.is_some() => {
                     let (lib, _) = comparisons(base_plan, spec);
@@ -3378,13 +3376,12 @@ mod tests {
     #[test]
     fn the_cu8_outputs_are_judged_against_the_stronger_opponent() {
         // VOLK of the level (less work, the faster opponent), KFR's expression of the `CU8`
-        // contract (NaN rule, `f64` rounding) as information (D3001); at `avx512` VOLK's
-        // protokernel is AVX2, judged all the same by the exception of D3014.
+        // contract (NaN rule, `f64` rounding) as information; at `avx512` VOLK's
+        // protokernel is AVX2, judged all the same by the exception to R006.
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         for k in ["convert_out_cu8", "convert_out_real_ru8"] {
-            // At `avx512` too: VOLK's AVX2 protokernel there is the stated exception to D2900
-            // (D3014).
+            // At `avx512` too: VOLK's AVX2 protokernel there is the stated exception to R006.
             for level in ["sse2", "sse4.2", "avx2", "avx512", "neon"] {
                 assert_eq!(
                     comparisons(plan(level), kernel(k)),
@@ -3428,7 +3425,7 @@ mod tests {
         );
         assert_eq!(comparisons(plan("neon"), kernel("rotate")).1, Vec::new());
         // At `simd128` KFR's element-wise expressions gate, VOLK's generic build is
-        // information (D2850).
+        // information.
         assert_eq!(
             comparisons(plan("simd128"), kernel("mag_sq")),
             (Reference::Kfr, vec![Reference::Volk])
@@ -3484,7 +3481,7 @@ mod tests {
                 comparisons(plan("neon"), kernel(k)),
                 (Reference::Volk, Vec::new())
             );
-            // KFR gates there, our scalar is information (D2850).
+            // KFR gates there, our scalar is information.
             assert_eq!(
                 comparisons(plan("simd128"), kernel(k)),
                 (Reference::Kfr, vec![Reference::Scalar])
@@ -3599,7 +3596,7 @@ mod tests {
                 (Reference::Libairspy, Vec::new())
             );
             // No library has a Q15 halfband decimator: our scalar gates, the CMSIS-DSP
-            // composition is information; `real_to_complex_cq15` has libairspy (D70).
+            // composition is information; `real_to_complex_cq15` has libairspy.
             assert_eq!(
                 comparisons(plan(level), kernel("halfband_decimate_real_q15")),
                 (Reference::Scalar, vec![Reference::Cmsis])
@@ -3641,8 +3638,8 @@ mod tests {
                 (Reference::Libairspy, Vec::new())
             );
         }
-        // The scalar entries are measured at `avx2-runtime` as the scalar side of D321 there
-        // (D3650); the workloads of own-kernel comparisons are not.
+        // The scalar entries are measured at `avx2-runtime` as the scalar side of R013 there
+        // (R014); the workloads of own-kernel comparisons are not.
         for k in ["halfband_decimate_scalar", "real_to_complex_cq15_scalar"] {
             assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
             assert!(kernel(k).family.measured_at(plan("avx2")), "{k}");
@@ -3668,8 +3665,8 @@ mod tests {
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
             // The VOLK composition gates `stereo_matrix` at every level but `avx512`, where
-            // VOLK's interleave is AVX (D2900), and `simd128`, where VOLK has only its generic
-            // kernels (D2850): there KFR's one expression gates, VOLK is information.
+            // VOLK's interleave is AVX, and `simd128`, where VOLK has only its generic
+            // kernels: there KFR's one expression gates, VOLK is information.
             let (gate, extras) = comparisons(plan(level), kernel("stereo_matrix"));
             if matches!(level, "avx512" | "simd128") {
                 assert_eq!(gate, Reference::Kfr, "{level}");
@@ -3679,7 +3676,7 @@ mod tests {
                 assert_eq!(extras, Vec::new(), "{level}");
             }
             // No library has the CQ15 matrix of our contract: our scalar, CMSIS-DSP and KFR's
-            // doubly saturating composition as information (D2907).
+            // doubly saturating composition as information.
             assert_eq!(
                 comparisons(plan(level), kernel("stereo_matrix_cq15")),
                 (Reference::Scalar, vec![Reference::Cmsis, Reference::Kfr]),
@@ -3795,7 +3792,7 @@ mod tests {
                 "am_mod_cq15 at {level}"
             );
             // The scalars: the CMSIS-DSP compositions, liquid-dsp's `ampmodem` (less work) as
-            // information (D2954).
+            // information.
             assert_eq!(
                 comparisons(plan(level), kernel("am_mod_scalar")),
                 (Reference::Cmsis, vec![Reference::Liquid]),
@@ -3826,7 +3823,7 @@ mod tests {
         let names = ["noise_blank", "noise_blank_cq15", "auto_notch"];
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
             // The receiver blocks against the sum of GNU Radio's blocks on the same input
-            // (issue #169, D2541, D2545): information, the chain has no acquisition and no lock watches.
+            // (issue #169): information, the chain has no acquisition and no lock watches.
             for k in [
                 "psk_demod_block",
                 "qam_demod_block",
@@ -3854,7 +3851,7 @@ mod tests {
                 }
             }
             // The pulse filters of the blocks against liquid-dsp's `firinterp_crcf` and
-            // `firfilt_crcf` with the dot products of the level (issue #169, D2546).
+            // `firfilt_crcf` with the dot products of the level (issue #169).
             for k in [
                 "pulse_shape_block_liquid",
                 "pulse_match_block_liquid",
@@ -3893,9 +3890,9 @@ mod tests {
             );
             assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
         }
-        // Not accelerated, but a scalar entry since O6c (IO6-11, D3466): our scalar against
+        // Not accelerated, but a scalar entry: our scalar against
         // itself (information), measured at the levels of the scalar code and paired with the
-        // facade entry by the D321 cycle gate.
+        // facade entry by the R013 cycle gate.
         for k in names {
             let scalar = format!("{k}_scalar");
             let spec = KERNELS
@@ -3942,9 +3939,9 @@ mod tests {
             );
             assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
         }
-        // Not accelerated, but a scalar entry since O6c (IO6-11, D3466): our scalar against
+        // Not accelerated, but a scalar entry: our scalar against
         // itself (information), measured at the levels of the scalar code and paired with the
-        // facade entry by the D321 cycle gate.
+        // facade entry by the R013 cycle gate.
         for k in names {
             let scalar = format!("{k}_scalar");
             let spec = KERNELS
@@ -4007,9 +4004,9 @@ mod tests {
         ];
         let names = crcs.iter().chain(&framing).copied().collect::<Vec<_>>();
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
-            // The CRCs against GNU Radio's `gr::digital::crc` (D527) and the bit scramblers
-            // against its `scrambler_bb` and `descrambler_bb` (M44.2), the SNR estimate against its
-            // `mpsk_snr_est_cc` (M44.4), the framing against our
+            // The CRCs against GNU Radio's `gr::digital::crc` and the bit scramblers
+            // against its `scrambler_bb` and `descrambler_bb`, the SNR estimate against its
+            // `mpsk_snr_est_cc`, the framing against our
             // own code (no library has it).
             for k in crcs {
                 assert_eq!(
@@ -4044,8 +4041,8 @@ mod tests {
     fn the_symbol_sync_entries_are_information_against_the_scalar_at_every_level() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
-        // `symbol_sync` (`C32`) and `symbol_sync_real` (`f32`): no library runs the same loop
-        // (D562), so both are counted against our own scalar.
+        // `symbol_sync` (`C32`) and `symbol_sync_real` (`f32`): no library runs the same loop,
+        // so both are counted against our own scalar.
         let names = ["symbol_sync", "symbol_sync_real"];
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
             for k in names {
@@ -4066,7 +4063,7 @@ mod tests {
             assert!(kernel(k).misaligned, "{k}");
             // Not accelerated: the scalar entry exists only where a library runs a loop
             // that does related work (`symbol_sync_scalar` against GNU Radio's
-            // `symbol_sync_cc`, issue #169, D2539).
+            // `symbol_sync_cc`, issue #169).
             let scalar = format!("{k}_scalar");
             assert_eq!(
                 KERNELS.iter().any(|s| s.name == scalar),
@@ -4075,10 +4072,10 @@ mod tests {
             );
         }
         // `symbol_sync_scalar` against GNU Radio's `symbol_sync_cc`, judged on every level
-        // since D3203 (the same loop, scalar on both sides; its interpolator does more work).
+        // (the same loop, scalar on both sides; its interpolator does more work).
         assert_eq!(kernel("symbol_sync_scalar").family.measured(), "scalar");
-        // `qam_soft_bits` (I44-1, D1412): the SIMD paths against our own scalar (no library
-        // computes the same soft bits, D1201), misaligned as the other kernels.
+        // `qam_soft_bits` (K-qam_soft_bits-1): the SIMD paths against our own scalar (no library
+        // computes the same soft bits), misaligned as the other kernels.
         for k in [
             "qam_soft_bits_qpsk",
             "qam_soft_bits_qam16",
@@ -4087,7 +4084,7 @@ mod tests {
             "qam_soft_bits_qam1024",
         ] {
             for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
-                // Issue #169 (D2549): `qam16` and `qam64` are judged against GNU Radio's
+                // Issue #169: `qam16` and `qam64` are judged against GNU Radio's
                 // `calc_soft_dec` (its table and liquid-dsp have entries of their own).
                 let want = if matches!(k, "qam_soft_bits_qam16" | "qam_soft_bits_qam64") {
                     (Reference::GnuRadio, vec![Reference::Scalar])
@@ -4104,8 +4101,7 @@ mod tests {
             assert!(kernel(k).misaligned, "{k}");
         }
         // The block `symbol_demap` has entries only for its QAM constellations, which run the
-        // kernel `qam_soft_bits` with the block around it (M44, D1201, D1412; 256-QAM of M44.2,
-        // D1524).
+        // kernel `qam_soft_bits` with the block around it (K-qam_soft_bits-1).
         assert!(
             KERNELS
                 .iter()
@@ -4128,7 +4124,7 @@ mod tests {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         // `costas`: not accelerated, the facade entry is counted against our own scalar;
-        // `costas_scalar` against GNU Radio's `costas_loop_cc` (D607).
+        // `costas_scalar` against GNU Radio's `costas_loop_cc`.
         for level in ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"] {
             assert_eq!(
                 comparisons(plan(level), kernel("costas")),
@@ -4155,9 +4151,9 @@ mod tests {
         for k in ["costas", "costas_scalar"] {
             assert!(kernel(k).misaligned, "{k}");
         }
-        // M44: the QAM path of the carrier loop and of the equalizer, the facade entries against
+        // The QAM path of the carrier loop and of the equalizer, the facade entries against
         // our own scalar, the scalars against GNU Radio's `constellation_receiver_cb` and
-        // `linear_equalizer` on a `constellation_rect` (D1210).
+        // `linear_equalizer` on a `constellation_rect`.
         for (simd, scalar) in [
             ("costas_qam16", "costas_qam16_scalar"),
             ("equalize_qam16", "equalize_qam16_scalar"),
@@ -4229,7 +4225,7 @@ mod tests {
                 }
             }
         }
-        // The filter design `rrc` is not a kernel and has no entry (D606).
+        // The filter design `rrc` is not a kernel and has no entry.
         assert!(KERNELS.iter().all(|s| !s.name.starts_with("rrc")));
     }
 
@@ -4237,7 +4233,7 @@ mod tests {
     fn the_m43_entries_have_the_comparisons_of_their_decisions() {
         let plan = |l: &str| PLANS.iter().find(|p| p.level == l).unwrap();
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
-        // `dot_complex`: VOLK's protokernel without FMA where VOLK's dispatch fuses (D821), with
+        // `dot_complex`: VOLK's protokernel without FMA where VOLK's dispatch fuses, with
         // the dispatch as information; VOLK's dispatch elsewhere.
         for level in ["avx2", "neon"] {
             assert_eq!(
@@ -4246,7 +4242,7 @@ mod tests {
                 "dot_complex at {level}"
             );
         }
-        // KFR where VOLK's protokernel is `generic` (`sse2`) or AVX (`avx512`, D2900, D2901).
+        // KFR where VOLK's protokernel is `generic` (`sse2`) or AVX (`avx512`).
         assert_eq!(
             comparisons(plan("sse2"), kernel("dot_complex")),
             (Reference::Kfr, vec![Reference::Volk])
@@ -4259,7 +4255,7 @@ mod tests {
             comparisons(plan("sse4.2"), kernel("dot_complex")),
             (Reference::Volk, Vec::new())
         );
-        // At `simd128` KFR's `dotproduct` gates, VOLK's generic build is information (D2850).
+        // At `simd128` KFR's `dotproduct` gates, VOLK's generic build is information.
         assert_eq!(
             comparisons(plan("simd128"), kernel("dot_complex")),
             (Reference::Kfr, vec![Reference::Volk])
@@ -4268,11 +4264,11 @@ mod tests {
             comparisons(plan("avx2-runtime"), kernel("dot_complex")).0,
             Reference::OwnLevel("avx2")
         );
-        // `dot_complex_scalar` against CMSIS-DSP's `arm_cmplx_dot_prod_f32` (D822).
+        // `dot_complex_scalar` against CMSIS-DSP's `arm_cmplx_dot_prod_f32`.
         let scalar = kernel("dot_complex_scalar");
         assert_eq!(scalar.family.measured(), "scalar");
-        // `equalize`: the facade against our scalar (information, D823); the scalar entry
-        // against GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms` (D838).
+        // `equalize`: the facade against our scalar (information); the scalar entry
+        // against GNU Radio's `linear_equalizer` with `adaptive_algorithm_nlms`.
         let eq = kernel("equalize");
         let eq_scalar = kernel("equalize_scalar");
         assert_eq!(eq.family.measured(), "ours");
@@ -4380,7 +4376,7 @@ mod tests {
             }
         }
         // No FFTW build on wasm32: liquid's own FFT is no SIMD reference of `simd128`; as the
-        // best available opponent it judges there, marked `unequal` (D3690).
+        // best available opponent it judges there, marked `unequal` (R007).
         let wasm = limits.get("xcorr_fft_n512", "simd128").unwrap();
         assert_eq!(wasm.status, Status::Release);
         assert!(wasm.unequal.is_some());
@@ -4436,9 +4432,9 @@ mod tests {
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         let limits = Limits::parse(include_str!("../../../benches/limits.json")).unwrap();
         // `C32`: the phasor lookup plus VOLK's product without FMA where the level has FMA, VOLK's
-        // dispatcher elsewhere (M49 §5); the scalars against VOLK's generic product.
-        // KFR at `avx512` (the protokernel without FMA is AVX code, D2900), at `sse2` (VOLK's
-        // product is `generic` there, D2901, D3695) and at `simd128` (D3695).
+        // dispatcher elsewhere; the scalars against VOLK's generic product.
+        // KFR at `avx512` (the protokernel without FMA is AVX code), at `sse2` (VOLK's
+        // product is `generic` there) and at `simd128`.
         for name in ["scramble_c32_b2", "scramble_c32_b8"] {
             for level in ["avx2", "neon"] {
                 assert_eq!(
@@ -4834,7 +4830,7 @@ mod tests {
                 )
             );
             let power_db = match level {
-                // KFR at `sse2` (D2785) and at `simd128` (D2850).
+                // KFR at `sse2` and at `simd128`.
                 "sse2" | "simd128" => (Reference::Kfr, vec![Reference::Volk]),
                 _ => (Reference::Sleef, vec![Reference::Volk]),
             };
@@ -4845,8 +4841,7 @@ mod tests {
             );
             let quad = match level {
                 "sse2" | "sse4.2" => (Reference::Sleef, vec![Reference::Volk]),
-                // KFR's `carg` of the conjugate product at `avx512` (D2900) and at `simd128`
-                // (D3695).
+                // KFR's `carg` of the conjugate product at `avx512` and at `simd128`.
                 "avx512" | "simd128" => (Reference::Kfr, vec![Reference::Volk]),
                 _ => (Reference::Volk, Vec::new()),
             };
@@ -4856,8 +4851,8 @@ mod tests {
                 "quad_demod at {level}"
             );
         }
-        // KFR's 16-bit `make_complex` (D2901) and SLEEF's `sincosf` where SLEEF has a vector
-        // extension (D2903), our scalar as information.
+        // KFR's 16-bit `make_complex` and SLEEF's `sincosf` where SLEEF has a vector
+        // extension, our scalar as information.
         for level in levels {
             assert_eq!(
                 comparisons(plan(level), kernel("interleave_cq15")),
@@ -4900,7 +4895,7 @@ mod tests {
         let kernel = |k: &str| KERNELS.iter().find(|s| s.name == k).unwrap();
         let levels = ["sse2", "sse4.2", "avx2", "avx512", "neon", "simd128"];
         // VOLK has the function: the gate at every level, but KFR at `avx512` where VOLK's best
-        // protokernel is of a lower level (D2900).
+        // protokernel is of a lower level.
         for k in [
             "add",
             "add_cq15",
@@ -4912,7 +4907,7 @@ mod tests {
             "deinterleave_cq15",
         ] {
             for level in levels {
-                // KFR gates at `avx512` (D2900) and at `simd128` (D2850), VOLK is information.
+                // KFR gates at `avx512` and at `simd128`, VOLK is information.
                 if level == "simd128" {
                     assert_eq!(comparisons(plan(level), kernel(k)).0, Reference::Kfr, "{k}");
                     continue;
@@ -4925,10 +4920,10 @@ mod tests {
                 assert_eq!(comparisons(plan(level), kernel(k)), want, "{k} at {level}");
             }
         }
-        // `mul`: VOLK's dispatch, fused where ours is (D326); its protokernel without FMA as
+        // `mul`: VOLK's dispatch, fused where ours is (K-mul-4); its protokernel without FMA as
         // information at those levels.
         // At `sse2` VOLK's machine has only the `generic` protokernel: KFR is the gate, VOLK
-        // information (D2785).
+        // information.
         assert_eq!(
             comparisons(plan("sse2"), kernel("mul")),
             (Reference::Kfr, vec![Reference::Volk])
@@ -4937,7 +4932,7 @@ mod tests {
             comparisons(plan("avx512"), kernel("mul")),
             (Reference::Kfr, vec![Reference::Volk, Reference::VolkNoFma])
         );
-        // At `simd128` KFR gates as well (D2850).
+        // At `simd128` KFR gates as well.
         assert_eq!(
             comparisons(plan("simd128"), kernel("mul")),
             (Reference::Kfr, vec![Reference::Volk])
@@ -4955,7 +4950,7 @@ mod tests {
                 assert!(!extras.contains(&Reference::VolkNoFma), "mul at {level}");
             }
         }
-        // No library has the function: our scalar, as information (D2908).
+        // No library has the function: our scalar, as information.
         for k in ["mul_cq15", "mul_real_q15", "oscillate_cq15"] {
             for level in levels {
                 assert_eq!(
@@ -4966,7 +4961,7 @@ mod tests {
             }
         }
         // The scalars against CMSIS-DSP's generic C; measured at `avx2-runtime` too, as the
-        // scalar side of D321 there (D3650).
+        // scalar side of R013 there (R014).
         for k in [
             "add_scalar",
             "add_cq15_scalar",
@@ -4990,7 +4985,7 @@ mod tests {
             assert!(kernel(k).family.measured_at(plan("avx2-runtime")), "{k}");
         }
         // The `interleave` and `deinterleave` scalars against VOLK's `generic` protokernels;
-        // measured at `avx2-runtime` too, as the scalar side of D321 there (D3650).
+        // measured at `avx2-runtime` too, as the scalar side of R013 there (R014).
         for k in [
             "interleave_scalar",
             "interleave_cq15_scalar",
@@ -5011,7 +5006,7 @@ mod tests {
 
     #[test]
     fn check_b_takes_the_foreign_opponent_of_the_scalar_entry_where_ours_is_the_comparison() {
-        // D3720: the SIMD entries whose judged comparison is our own scalar while their
+        // R007: the SIMD entries whose judged comparison is our own scalar while their
         // `_scalar` entry at the level has a foreign opponent, by level.
         const EVERY_LEVEL: [&str; 35] = [
             "am_mod",
@@ -5080,7 +5075,7 @@ mod tests {
             want.sort_unstable();
             assert_eq!(resolved, want, "{}", plan.level);
         }
-        // A level with a baseline is judged through the baseline (D2764), and a scalar entry
+        // A level with a baseline is judged through the baseline, and a scalar entry
         // keeps its own comparison.
         let rt = PLANS.iter().find(|p| p.baseline.is_some()).unwrap();
         let biquad = KERNELS.iter().find(|s| s.name == "biquad_cq15").unwrap();
@@ -5207,7 +5202,7 @@ mod tests {
             "cortex-a72"
         );
         for spec in &KERNELS {
-            // Only the scalar code, at every level of O6b.
+            // Only the scalar code, at every level of the scalar code.
             for level in ["scalar-a72", "avx2-novec", "neon-novec"] {
                 assert_eq!(
                     measured(plan(level), spec),
@@ -5250,7 +5245,7 @@ mod tests {
         for level in ["avx2-novec", "neon-novec"] {
             assert!(plan(level).rustflags.contains(NO_VECTORIZER), "{level}");
         }
-        // The proxy is judged (D3410); the levels with the vectorizers off are information.
+        // The proxy is judged; the levels with the vectorizers off are information.
         assert!(!information_level("scalar-a72"));
         assert!(information_level("avx2-novec") && information_level("neon-novec"));
         assert!(!information_level("neon"));

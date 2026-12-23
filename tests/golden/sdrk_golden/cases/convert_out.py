@@ -221,7 +221,7 @@ def cf32_from_cq15(rng):
 def rf32_from_cq15(rng):
     return build_float_container(rng, "real", True)
 
-# The 8-bit real formats of `convert_out_real` (D356); seeds of their own, because 200 + index
+# The 8-bit real formats of `convert_out_real`; seeds of their own, because 200 + index
 # would collide with the float containers above.
 for _spec, _seed in [
     (("rs8", "i8", 8, True, "real", "lsb", "little", False, None), 622),

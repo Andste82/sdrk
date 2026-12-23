@@ -182,7 +182,7 @@ def halfband_len_table(rng):
     )
 
 
-# Pre-emphasis design (M25)
+# Pre-emphasis design
 
 
 def _register_preemphasis(tau_us, fs_hz, tag):
@@ -215,7 +215,7 @@ for _tau_us, _fs, _tag in (
     _register_preemphasis(_tau_us, _fs, _tag)
 
 
-# Gaussian pulse of GFSK and GMSK (M39 §1)
+# Gaussian pulse of GFSK and GMSK
 
 
 @case(kernel="design", name="gaussian_bt0p5_sps8_span4", seed=0)
@@ -230,7 +230,7 @@ def _gaussian_bt0p5_sps8_span4(rng):
     )
 
 
-# Root-raised-cosine design (M40)
+# Root-raised-cosine design
 
 # The singular points |t| = 1 / (4 rolloff) are detected with this tolerance on
 # |1 - (4 rolloff t)^2|, the rule of design::rrc.

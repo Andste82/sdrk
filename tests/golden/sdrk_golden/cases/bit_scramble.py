@@ -1,4 +1,4 @@
-"""Block cases of the self-synchronizing scrambler (M44.2, the maintainer's decision on I44.2-6):
+"""Block cases of the self-synchronizing scrambler:
 ``bit_scramble`` and ``bit_descramble`` against a one-bit-at-a-time model of the shift register.
 
 The model is the textbook multiplicative scrambler of the polynomial ``1 + x^-b + x^-a`` (ITU-T

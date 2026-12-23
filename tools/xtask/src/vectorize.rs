@@ -430,7 +430,7 @@ pub struct Loop {
     pub function: String,
     /// The location of the loop (file, line, column), the one LLVM's remarks give: the innermost
     /// frame, often in `core` (the `next` of an iterator), the same for every loop of the
-    /// function over the same kind of iterator (D3481).
+    /// function over the same kind of iterator.
     pub location: (String, u32, u32),
     /// The number of the loop among the loops of its function at the same location (1, 2, ...),
     /// in the order of the remarks.
@@ -438,11 +438,11 @@ pub struct Loop {
     /// The frames of `sdrk-kernels-scalar`, `sdrk-core` and the probe that the loop was inlined
     /// through, innermost
     /// first (from the debug locations of the IR, [`ir_loops`]); empty where the IR does not
-    /// tell (D3481).
+    /// tell.
     pub source: Vec<(String, u32, u32)>,
     /// Whether the loop is the remainder loop of a block form: the samples after the last whole
     /// block, one by one ([`remainder_line`]). Like the copy of the history it carries no work of
-    /// its own: a vectorised remainder loop does not make a kernel `vectorised` (D3481).
+    /// its own: a vectorised remainder loop does not make a kernel `vectorised`.
     pub remainder: bool,
     /// `Some((width, interleave))` when it was vectorised.
     pub vectorised: Option<(String, u32)>,
@@ -593,7 +593,7 @@ fn md_field<'a>(node: &'a str, key: &str) -> Option<&'a str> {
 }
 
 /// The branches of every function of an optimised LLVM IR module (with the debug locations of
-/// `-C debuginfo=1`), in the order of the IR (D3481).
+/// `-C debuginfo=1`), in the order of the IR.
 #[must_use]
 #[allow(
     clippy::too_many_lines,
@@ -701,8 +701,7 @@ fn own_frame(f: &Frame) -> bool {
 
 /// Whether a line of source is the head of a remainder loop of a block form: a `for` over the
 /// samples after the last whole block, which the scalar code names `tail` or `rest` (`tail`,
-/// `out_tail`, `a_tail`, `rest`, `rest_in`, ...; [`crate::vectorize`] module documentation,
-/// D3481).
+/// `out_tail`, `a_tail`, `rest`, `rest_in`, ...; [`crate::vectorize`] module documentation).
 #[must_use]
 pub fn remainder_line(line: &str) -> bool {
     let t = line.trim_start();
@@ -778,7 +777,7 @@ fn own_frames(b: &IrBranch) -> Vec<Frame> {
 /// IR (the order of the program, in which the loop vectorizer takes them), which may name two of
 /// them the wrong way round but changes no verdict. Where the counts do not match, the loops keep
 /// no frames; they are remainder loops if all the frames of their verdict are (`remainder`
-/// tells it from the frames), else not (D3481).
+/// tells it from the frames), else not.
 fn attribute(loops: Vec<&mut Loop>, branches: &[IrBranch], remainder: &dyn Fn(&[Frame]) -> bool) {
     let Some(location) = loops.first().map(|l| l.location.clone()) else {
         return;
@@ -1165,7 +1164,7 @@ pub fn parse_expectations(text: &str) -> anyhow::Result<BTreeMap<String, Expecta
         .ok_or_else(|| anyhow!("{EXPECTATIONS} is no object"))?;
     let mut out = BTreeMap::new();
     for (k, e) in obj.iter().filter(|(k, _)| !k.starts_with('_')) {
-        // Every entry is checked: no field that the check does not read (D3481).
+        // Every entry is checked: no field that the check does not read.
         if let Some(fields) = e.as_object()
             && let Some(f) = fields
                 .keys()
@@ -1444,7 +1443,7 @@ pub fn report_json(report: &BTreeMap<String, BTreeMap<String, KernelReport>>) ->
         levels.insert(level.clone(), Value::Object(m));
     }
     json!({
-        "description": "The vectorisation report of the scalar kernels (cargo xtask vectorize, O6b, D3402; per loop since O6d, D3481): per level and kernel the loops of its functions in sdrk-kernels-scalar and sdrk-core, each loop apart (index: its number among the loops of its function at the same location of LLVM's remarks; source: the frames of sdrk-kernels-scalar and sdrk-core it was inlined through, innermost first, from the debug locations of the IR, empty where the IR does not tell; role: block, remainder (the samples after the last whole block, which does not make a kernel vectorised) or loop), vectorised (width, interleave count) or not (LLVM's reasons), and the SLP-vectorised trees.",
+        "description": "The vectorisation report of the scalar kernels (cargo xtask vectorize): per level and kernel the loops of its functions in sdrk-kernels-scalar and sdrk-core, each loop apart (index: its number among the loops of its function at the same location of LLVM's remarks; source: the frames of sdrk-kernels-scalar and sdrk-core it was inlined through, innermost first, from the debug locations of the IR, empty where the IR does not tell; role: block, remainder (the samples after the last whole block, which does not make a kernel vectorised) or loop), vectorised (width, interleave count) or not (LLVM's reasons), and the SLP-vectorised trees.",
         "levels": Value::Object(levels),
     })
 }
@@ -1664,7 +1663,7 @@ Args:
         let stale = e(r#"{"k C32": {"expect": "recursion"}, "gone": {"expect": "recursion"}}"#);
         assert_eq!(check(&report("scalar"), &stale, "").len(), 1);
         assert!(parse_expectations(r#"{"k": {"expect": "maybe"}}"#).is_err());
-        // A field that the check does not read is an error (the `note` entries are gone, D3481).
+        // A field that the check does not read is an error (such as a `note` entry).
         assert!(
             parse_expectations(r#"{"k": {"expect": "vectorise", "note": {"neon": "x"}}}"#).is_err()
         );
@@ -1751,7 +1750,7 @@ Args:
         assert_eq!(scalar.reasons.len(), 1);
     }
 
-    /// The remarks of `add` `CQ15` at `simd128` (O6c): two loops at one location, the first
+    /// The remarks of `add` `CQ15` at `simd128`: two loops at one location, the first
     /// vectorised without interleaving, the second missed by the cost model.
     const TWO_LOOPS: &str = "--- !Analysis
 Pass:            loop-vectorize

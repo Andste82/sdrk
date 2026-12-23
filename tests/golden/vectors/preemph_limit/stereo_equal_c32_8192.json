@@ -15,7 +15,7 @@
   "format_version": 1,
   "kernel": "preemph_limit",
   "model": "float32",
-  "notes": "the input of limit_f32_8192 (seed 445) in both channels, limit 0.5; the expected output is the expected output of limit_f32_8192 in both channels (the generator asserts that the stereo model gives the same bits); snr_db_guard compares with the float64 loop (D111)",
+  "notes": "the input of limit_f32_8192 (seed 445) in both channels, limit 0.5; the expected output is the expected output of limit_f32_8192 in both channels (the generator asserts that the stereo model gives the same bits); snr_db_guard compares with the float64 loop",
   "params": {
     "a1_bits": 4593989502643561391,
     "b0_bits": 4614586531936190583,

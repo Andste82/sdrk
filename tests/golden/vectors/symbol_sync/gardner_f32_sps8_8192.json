@@ -15,7 +15,7 @@
   "format_version": 1,
   "kernel": "symbol_sync",
   "model": "float32",
-  "notes": "real NRZ levels +-1 of random bits, symbol j covering the time [offset + (j - 1) 8, offset + 8 j), averaged over a sliding window of one symbol (sample n = the exact mean over [n - 8, n], the boxcar-filtered shape of a 2-FSK discriminator output; the symbol peaks at offset + 8 j), plus real noise of sigma 0.1; sps 8; Gardner with the block defaults; exact float32 model over the whole input in one call; timing_error_last_256 in symbols (information); snr_db_guard compares with the float64 loop (D111)",
+  "notes": "real NRZ levels +-1 of random bits, symbol j covering the time [offset + (j - 1) 8, offset + 8 j), averaged over a sliding window of one symbol (sample n = the exact mean over [n - 8, n], the boxcar-filtered shape of a 2-FSK discriminator output; the symbol peaks at offset + 8 j), plus real noise of sigma 0.1; sps 8; Gardner with the block defaults; exact float32 model over the whole input in one call; timing_error_last_256 in symbols (information); snr_db_guard compares with the float64 loop",
   "params": {
     "damping": 0.7071,
     "guard_skip": 0,

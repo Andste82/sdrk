@@ -1,21 +1,21 @@
-"""Cases for the symbol_sync kernel (symbol timing recovery, M38 section 1).
+"""Cases for the symbol_sync kernel (symbol timing recovery).
 
 The timing loop is a feedback system (every strobe position depends on the error of the previous
 strobe), so the expected values come from an exact float32 model of the arithmetic fixed by the
 specification (R111, as for ``squelch``): the cubic Lagrange interpolation and the
 timing error in float32 with the ``f32model`` helpers, one operation at a time, and the loop
 filter and the strobe positions in float64, with the rules the kernel documents in
-``docs/kernels.md``: the position as an integer index into the samples (three zero history
-samples followed by the input) and a fraction ``mu`` (D530), the first strobe at input sample 1,
-the Gardner mid sample at ``mu - omega 0.5`` from the state after the previous strobe (D535),
-``e = 0`` for the first strobe and for a non-finite error (D533), ``sign(0) = 0`` (D536), the
-flush of the integrator (D537) and the limit of the phase step (D534, never reached here).
+``docs/kernels/symbol_sync.md``: the position as an integer index into the samples (three zero history
+samples followed by the input) and a fraction ``mu`` (K-symbol_sync-2), the first strobe at input sample 1,
+the Gardner mid sample at ``mu - omega 0.5`` from the state after the previous strobe (K-symbol_sync-7),
+``e = 0`` for the first strobe and for a non-finite error (K-symbol_sync-5), ``sign(0) = 0`` (K-symbol_sync-8), the
+flush of the integrator (K-symbol_sync-9) and the limit of the phase step (K-symbol_sync-6, never reached here).
 
 The signals use ``math.sin`` and ``math.cos`` one value at a time and the noise comes from
 ``rng.standard_normal``; nothing that feeds a committed byte uses NumPy transcendentals or BLAS,
 so the files are identical on every CPU.
 
-The regression guard of decision D111 runs the same loop in float64 (float64 interpolation with
+The regression guard runs the same loop in float64 (float64 interpolation with
 the float64 constants, float64 errors, ``mu`` not rounded) on the stored inputs.
 ``snr_db_guard`` is the SNR of the model output against that float64 output over the outputs both
 produce, from output ``guard_skip`` on, minus 1 dB, rounded down to 0.1 dB. The float64 output is
@@ -30,7 +30,7 @@ import numpy as np
 from .. import f32model as fm
 from ..registry import Array, case
 
-# The block defaults of M38 section 2.
+# The block defaults.
 LOOP_BW = 0.01
 DAMPING = 0.7071
 MAX_DEVIATION = 0.005
@@ -54,7 +54,7 @@ def bits(x):
 
 
 def gains(loop_bw, damping, max_deviation, ted_gain, sps):
-    """The loop constants of ``SymbolSyncState::new`` in the order of D537."""
+    """The loop constants of ``SymbolSyncState::new`` in the order of K-symbol_sync-9."""
     theta = loop_bw / (damping + 1.0 / (4.0 * damping))
     d = (1.0 + (2.0 * damping) * theta) + theta * theta
     kp = ((((4.0 * damping) * theta) / d) / ted_gain) * sps
@@ -145,7 +145,7 @@ def symbol_sync(ops, comps, ted, sps, kp, ki, lim):
     component tuples and the absolute strobe positions (input index plus fraction).
     """
     nc = len(comps)
-    # b = three zero history samples followed by the input (D530).
+    # b = three zero history samples followed by the input (K-symbol_sync-2).
     b = [[ops.zero] * 3 + list(c) for c in comps]
     length = len(b[0])
     i, mu, omega, integ = 4, 0.0, sps, 0.0
@@ -195,7 +195,7 @@ def symbol_sync(ops, comps, ted, sps, kp, ki, lim):
         omega = sps + integ
         q = omega * 0.25
         step = kp * e
-        assert -q < step < q, "the phase step limit of D534 was reached"
+        assert -q < step < q, "the phase step limit of K-symbol_sync-6 was reached"
         v = (mu + omega) + clamp(step, -q, q)
         f = math.floor(v)
         i += int(f)
@@ -223,7 +223,7 @@ def raised_cosine(t, beta):
 def shaped(n, symbols, sps, offset, delta):
     """``sum_k a_k p((n delta - k sps - offset) / sps)`` for ``n < n``, ``a_k = symbols[k]``
     (complex), symbol 0 at the transmit position ``offset``; ``delta = 1 + ppm 1e-6`` is the
-    clock drift of D540 (receive sample ``n`` is the transmit position ``n delta``). The symbol
+    clock drift (receive sample ``n`` is the transmit position ``n delta``). The symbol
     list starts ``SPAN`` symbols before 0, so the signal is complete from the first sample on.
     Returns the list of complex samples, summed in ascending ``k`` per sample."""
     x = [0j] * n
@@ -346,12 +346,12 @@ def gardner_c32(rng):
         model="float32",
         notes="BPSK +-1 shaped with a raised cosine (roll-off 0.35, p(0) = 1, 16 symbols per side), "
         "sps 4.1, symbol k at the transmit position offset + k sps, 40 ppm clock drift (receive sample "
-        "n is the transmit position n (1 + 40e-6), D540), complex noise for Eb/N0 20 dB from the "
+        "n is the transmit position n (1 + 40e-6)), complex noise for Eb/N0 20 dB from the "
         "measured power per sample; Gardner with the block defaults (loop_bw 0.01, damping 0.7071, "
-        "max_deviation 0.005, ted_gain 1); exact float32 model of D530 to D537 over the whole input "
+        "max_deviation 0.005, ted_gain 1); exact float32 model of K-symbol_sync-2 to K-symbol_sync-9 over the whole input "
         "in one call; produced is the output count; timing_error_last_256 is the largest distance of "
         "the last 256 strobes from a symbol centre in symbols (information); snr_db_guard compares "
-        "with the float64 loop (D111)",
+        "with the float64 loop",
     )
 
 
@@ -401,7 +401,7 @@ def gardner_f32(rng):
         "[n - 8, n], the boxcar-filtered shape of a 2-FSK discriminator output; the symbol peaks at "
         "offset + 8 j), plus real noise of sigma 0.1; sps 8; Gardner with the block defaults; exact "
         "float32 model over the whole input in one call; timing_error_last_256 in symbols "
-        "(information); snr_db_guard compares with the float64 loop (D111)",
+        "(information); snr_db_guard compares with the float64 loop",
     )
 
 
@@ -430,5 +430,5 @@ def mm_c32(rng):
         "position (k + 0.37) sps (timing offset 0.37 symbols), no noise, no drift; Mueller-Mueller "
         "with the block defaults; exact float32 model over the whole input in one call; "
         "timing_error_last_256 in symbols (information); snr_db_guard compares with the float64 loop "
-        "(D111)",
+        "",
     )

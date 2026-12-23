@@ -5,7 +5,7 @@
 //! lies from the symbol centre, a proportional-integral loop filter corrects the strobe
 //! position `t` and the symbol period `omega`, and a cubic Lagrange interpolator computes the
 //! sample at the fractional position `t`. The arithmetic is fixed (float32 model, see
-//! [`SymbolSync`] and `docs/kernels.md`), so `Scalar` and `Reference` are bit-identical.
+//! [`SymbolSync`] and `docs/kernels/symbol_sync.md`), so `Scalar` and `Reference` are bit-identical.
 
 use sdrk_io::Ratio;
 

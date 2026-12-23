@@ -3,7 +3,7 @@
 //! Every accelerated kernel is run with the lengths 0, 1, 3, 15, 16, 17, 255 and 4096 (as far
 //! as the arena allows), so that every tail of the vector loops is taken, and with extreme
 //! inputs. The bit-exact kernels are compared bit for bit with the scalar; the tolerance
-//! kernels against the contract of `docs/kernels.md`, measured against the reference. The
+//! kernels against their contract (R090), measured against the reference. The
 //! stateful kernels are also run in random chunks and must give the same bits as one call.
 //!
 //! The cases use no files, so they also run on the emulators of the microcontroller targets,

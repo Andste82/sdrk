@@ -67,7 +67,7 @@ impl QuadDemod<CQ15> for Scalar {
 }
 
 // The recursions of `deemphasis` and `dc_block` have two forms with the same bits: the loop of the
-// contract as written (docs/kernels.md), and a form arranged so that the chain from one output to
+// contract as written (the kernel files of `deemphasis` and `dc_block`), and a form arranged so that the chain from one output to
 // the next, which bounds their speed, is shorter:
 //
 // - `f32`: the flush is taken off the chain. The comparison of the unflushed value runs beside the
@@ -453,7 +453,7 @@ impl DcBlockReal<Q15> for Scalar {
 #[cfg(test)]
 mod tests {
     //! Both forms of every recursion (the one of the kernel and the other one) against the
-    //! loops of the contract as written (docs/kernels.md), bit for bit, over inputs that reach the
+    //! loops of the contract as written, bit for bit, over inputs that reach the
     //! flush of `f32`, the saturation of Q15, signed zeros, NaN and infinities, with the input
     //! split into blocks of every length up to 9, and through the kernel of the target.
 

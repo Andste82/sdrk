@@ -8,7 +8,7 @@ The crates document themselves: each has a `README.md` that is its rustdoc front
 - [releasing.md](releasing.md): versioning, the changelog and how a release is made
 - [method.md](method.md): how speed and accuracy are measured and judged
 - [performance.md](performance.md): the record of the opponents per kernel, deleted with the decision files
-- [kernels.md](kernels.md): the kernels and their numeric contracts
+- `kernels/<kernel>.md`: per kernel its contract, its decisions and the forms tried
 - [backends.md](backends.md): the SIMD backend per kernel and level
 - [blocks.md](blocks.md): the block interface, compositions and the blocks
 - [releases/0.1.0.md](releases/0.1.0.md): the notes of release 0.1.0

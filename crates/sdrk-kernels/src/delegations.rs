@@ -324,7 +324,7 @@ impl Equalize for crate::Sdrk {
 
 // The fused kernels are the chaining functions of `sdrk_core::fused` called with the facade
 // itself, so they use the best single kernel for every step. A backend that provides a truly
-// fused version must be bit-identical to this chain (see `docs/kernels.md`). The rows above
+// fused version must be bit-identical to this chain (R112). The rows above
 // register them in the `backend_for` table as `chained`.
 macro_rules! fused_for {
     ($t:ty) => {

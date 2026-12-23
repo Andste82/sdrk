@@ -12,7 +12,7 @@
 //! - `vectors/<case>.<level>.bin`: the full output of a few short cases, the same bytes, so that
 //!   a failing bit-identity test can name the first value that differs.
 //!
-//! The outputs of tolerance kernels depend on the SIMD level (`docs/kernels.md`), so every case
+//! The outputs of tolerance kernels depend on the SIMD level (R090), so every case
 //! has one line per level the test suite runs at (`scalar`, `avx2`, `avx512`, `neon`). The
 //! level is the caller's: the facade's backend for the kernels of the block, or `scalar`.
 //! The outputs of bit-exact kernels are the same on every level, so their tables can have one

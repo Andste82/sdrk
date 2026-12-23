@@ -425,7 +425,7 @@ pub trait StereoPll<T: RealSample> {
     /// `level >= on`, off at `level < off`; `integ = clamp(flush(integ + ki e), +-imax)`;
     /// `f = kp e + integ`; `phase += step0 + floor(f 2^32 + 0.5)` (wrapping). `Q15` does the
     /// same in `i64` (Q30 detector, Q61 level, integrator in units of `2^-64` turn); see
-    /// `docs/kernels.md`. Both variants are bit-exact between `Scalar` and `Reference`.
+    /// `docs/kernels/stereo_pll.md`. Both variants are bit-exact between `Scalar` and `Reference`.
     fn stereo_pll(
         &self,
         state: &mut StereoPllState<T>,

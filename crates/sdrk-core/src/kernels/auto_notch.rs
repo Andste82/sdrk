@@ -175,7 +175,7 @@ pub trait AutoNotch {
     /// the output is `+0.0` and the weights stay. A finite input so large that `f` is not
     /// finite leaves the weights unchanged, and a non-finite `e` gives the output `+0.0`, so
     /// the weights and the output stay finite. The lengths must be equal. Bit-exact
-    /// between `Scalar` and `Reference` (see `docs/kernels.md`).
+    /// between `Scalar` and `Reference` (see `docs/kernels/auto_notch.md`).
     fn auto_notch<W, X>(
         &self,
         s: &mut AutoNotchState<W, X>,

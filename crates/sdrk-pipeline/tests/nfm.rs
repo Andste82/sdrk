@@ -168,7 +168,7 @@ fn chunking_does_not_change_the_output() {
     let whole = run(&mut receiver(), &bytes, 8192);
     let other = run(&mut receiver(), &bytes, 4097);
     // The f32 `deemphasis` of the SIMD backend is a tolerance kernel whose bits depend on the
-    // split (docs/kernels.md, decision of 2026-10-29), so since the demodulator de-emphasises
+    // split (K-deemphasis-2), so since the demodulator de-emphasises
     // the chunked run is compared by SNR (97 dB measured, at least 90 dB required) and by
     // the positions of the exact zeros, which must be identical.
     assert_eq!(whole.len(), other.len());
@@ -249,7 +249,7 @@ fn q15_flow_silence(limit_lsb: i32) {
     // Before the transmission the demodulator output is exactly zero (the squelch writes
     // zeros); from 0.2 s after its end the Q15 `deemphasis` (530 us) sits in its dead band at a
     // constant of at most 16 LSB (-12 LSB measured, analytically
-    // +-12 LSB for alpha_q15 = 1265, docs/kernels.md) ...
+    // +-12 LSB for alpha_q15 = 1265) ...
     assert!(raw[..from].iter().all(|v| *v == 0), "demod silence before");
     let demod_rest = raw[to + 9600..]
         .iter()

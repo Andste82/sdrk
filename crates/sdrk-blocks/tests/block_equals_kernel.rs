@@ -60,7 +60,7 @@ const SEED: u64 = 470;
 
 /// `DcBlockRealBlock` equals `dc_block_real` with the pole `r = exp(-2 pi cutoff_hz / fs)`,
 /// rounded once to the sample type. The `f32` kernel of the SIMD backend is a tolerance kernel
-/// whose bits may depend on the split (docs/kernels.md), so its cut plans are checked at 120 dB.
+/// whose bits may depend on the split (K-dc_block-3), so its cut plans are checked at 120 dB.
 fn dc_block_real_equals_kernel<R: BlockReal>(cutoff_hz: f64, fs: u64, offset: f64)
 where
     Sdrk: DcBlockReal<R>,
@@ -153,7 +153,7 @@ fn check_change<B, F, G>(
 }
 
 /// Whether the kernel of a `C32` block is a tolerance kernel of the SIMD backend whose bits may
-/// depend on the split (docs/kernels.md): its cut plans are then checked at 120 dB.
+/// depend on the split (K-deemphasis-2, K-dc_block-3): its cut plans are then checked at 120 dB.
 fn exact_chunks<T: Sample>(tolerance_for_c32: bool) -> bool {
     !(tolerance_for_c32 && T::TYPE == SampleType::C32)
 }

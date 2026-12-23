@@ -982,7 +982,7 @@ pub(super) fn ddc_partial_output_keeps_phase(arena: &mut Arena<'_>) -> Result<()
 // End-to-end chains
 // ---------------------------------------------------------------------------------------
 
-/// Thresholds of the end-to-end cases in dB (see `docs/kernels.md`).
+/// Thresholds of the end-to-end cases in dB.
 const RX_MIN_DB: [f64; 2] = [40.0, 35.0];
 const TXRX_MIN_DB: [f64; 2] = [35.0, 30.0];
 /// Largest allowed deviation of the measured audio frequency from 1 kHz.

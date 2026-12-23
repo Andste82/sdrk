@@ -2,7 +2,7 @@
 //!
 //! The loop feeds back on itself (each strobe position depends on the error of the previous
 //! strobe), so an f64 model would drift away from the scalar: the specification fixes the
-//! arithmetic (the float32 model of `docs/kernels.md`) and this reference follows it step by
+//! arithmetic (the float32 model of `docs/kernels/symbol_sync.md`) and this reference follows it step by
 //! step. Unlike the scalar it streams the samples one at a time through a window of the last
 //! 4 samples and handles a position when the sample that completes its window arrives.
 

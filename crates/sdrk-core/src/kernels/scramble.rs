@@ -15,7 +15,7 @@
 //!   quadrant map and no exception for `k = 0` (which multiplies by `(32767, 0)` in `CQ15` and by
 //!   `(1, s₀)` with the tiny table sine in `C32`).
 //!
-//! The kernel is stateless; the class is tolerance (`docs/kernels.md`).
+//! The kernel is stateless; the class is tolerance (R090).
 //!
 //! [`c32_quadrant`]: crate::num::c32_quadrant
 //! [`cq15_quadrant`]: crate::num::cq15_quadrant

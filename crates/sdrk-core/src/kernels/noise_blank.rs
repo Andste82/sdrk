@@ -286,7 +286,7 @@ pub trait NoiseBlank<T: ComplexSample> {
     /// `q 2^16 > k_q p30` with `k_q = floor(k 2^16 + 0.5)`; then
     /// `p = p + alpha_q31 * (t - round_shift(p, 31))` in `i64` with `t = (k_q p30) >> 16` for
     /// an impulse and `t = q` otherwise, or `p = q 2^31` when `p30 == 0`. Both are bit-exact
-    /// between `Scalar` and `Reference` (see `docs/kernels.md`).
+    /// between `Scalar` and `Reference` (see `docs/kernels/noise_blank.md`).
     fn noise_blank<H>(
         &self,
         s: &mut NoiseBlankState<T, H>,

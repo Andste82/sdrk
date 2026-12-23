@@ -1,4 +1,4 @@
-//! The kind `correlate` (test 7; seed 707): registration with the kernel `xcorr_fft`,
+//! The kind `correlate` (seed 707): registration with the kernel `xcorr_fft`,
 //! the cost `(5 N log2 N + 4 N) / B` per input sample, the rate, the delay `L - 1` and the
 //! `min_input` `B`, `c32` input only, the errors at their parameter (the FFT size too small for
 //! the code as `invalid_value` at `params.fft_size` with the required size in the message), the
@@ -27,7 +27,7 @@ use serde_json::{Value, json};
 
 use common::build;
 
-/// The seed of the signals and of the pieces (test 7 of the kind).
+/// The seed of the signals and of the pieces.
 const SEED: u64 = 707;
 
 /// A one-node flow `in` -> `correlate` -> `out` on an input of type `ty`.

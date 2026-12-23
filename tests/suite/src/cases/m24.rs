@@ -39,7 +39,7 @@ use crate::e2e_stereo::{
 /// Sample rate of the kernel cases (the pilot is below `fs / 4`).
 const FS: u64 = 80_000;
 /// Length of the pilot signals: the lock detector (50 ms) needs about 3700 samples to pass
-/// `on = 0.6 kd`.
+/// `on = 0.6 kd` (K-stereo_pll-10).
 const N: usize = 4600;
 /// Output samples per call when the reference and the chunk plans are compared with the
 /// scalar piece by piece (the plans cut at most 500 samples), so that the case needs no second

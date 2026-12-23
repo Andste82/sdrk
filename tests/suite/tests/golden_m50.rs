@@ -1,4 +1,4 @@
-//! Golden tests of the kernel `xcorr_fft` (test 1) and its use as a correlator (test 3).
+//! Golden tests of the kernel `xcorr_fft` and its use as a correlator.
 //!
 //! Test 1: every case of `tests/golden/vectors/xcorr_fft` (seeds 700 to 703) runs through the
 //! facade `Sdrk` (`H` from the FFT of `Sdrk`, the chosen level), `Scalar` and `Reference` (`H`

@@ -1,7 +1,7 @@
-//! test 3, the blind start of the dense grids through multipath: `qam_mod` (4 samples
+//! The blind start of the dense grids through multipath: `qam_mod` (4 samples
 //! per symbol) -> `Multipath::mild(4.0)` -> Gaussian noise -> `qam_demod` with
 //! `equalizer_taps` 15 (the flow `qam256_receiver`), in calls of 512 symbols; the equalizer of
-//! 256-QAM and 1024-QAM starts with the multi-modulus cost.
+//! 256-QAM and 1024-QAM starts with the multi-modulus cost (K-equalize-25 to K-equalize-27).
 //!
 //! - 1024-QAM at Eb/N0 29 dB (seed 904, 16 receivers, 80000 symbols): at least 15 of 16
 //!   receivers lock by symbol 70000 and stay locked, with a symbol error rate of the last 10000

@@ -1,11 +1,11 @@
-//! Golden tests of the kernel `qam_soft_bits`
+//! Golden tests of the kernel `qam_soft_bits` (K-qam_soft_bits-1 to K-qam_soft_bits-3)
 //! through the facade `Sdrk`, `Scalar` and `Reference`, with the cases of every square order of
 //! (`qpsk`, `qam256` and `qam1024`, seeds 820 to 822).
 //!
 //! Every case must match the golden file bit for bit on the facade (the SIMD backend where the
 //! build has it) and on the scalar, whole and in 20 cut plans of seed 777 (the kernel is
 //! stateless, so a plan cuts the input into pieces of whole symbols); the `f64` definition of the
-//! `Reference` checks the stored `snr_db_guard` and `snr_db_optimum`.
+//! `Reference` checks the stored `snr_db_guard` (K-stereo_pll-2) and `snr_db_optimum`.
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,

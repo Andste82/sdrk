@@ -397,7 +397,8 @@ fn the_counter_notices_allocations() {
     assert!(n >= 1);
 }
 
-/// The FSK transmit chain of the 868 MHz sensors: `pulse_key` in mode `fsk` at a clock of
+/// The FSK transmit chain of the 868 MHz sensors (B-pulse_key-5): `pulse_key` in mode `fsk` at a
+/// clock of
 /// 400 kHz, `fsk_mod` (5 samples per symbol) and the square of the key, held by `ook_mod`, as the
 /// gate of the burst: `mul` of both.
 fn fsk_flow() -> Value {

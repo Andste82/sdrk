@@ -15,7 +15,7 @@ use crate::types::{C32, Sample, SampleType};
 
 /// The smallest samples per symbol.
 pub const MIN_SPS: f64 = 2.0;
-/// The largest samples per symbol.
+/// The largest samples per symbol (K-symbol_sync-3).
 pub const MAX_SPS: f64 = 1_000_000.0;
 
 /// The strobe position at construction and after `reset`, counted from the first sample of the
@@ -75,7 +75,7 @@ pub struct SymbolSyncGains {
 /// history followed by the input, and the fraction `mu` in f64), the symbol period `omega` and
 /// its nominal value `sps`, the integrator of the loop filter, the last output and its
 /// decision, and the mid sample of the next strobe (Gardner) once it has been computed.
-/// `T` is `C32` or `f32` (the digital receivers have no `Q15` variants).
+/// `T` is `C32` or `f32` (the digital receivers have no `Q15` variants, K-symbol_sync-1).
 ///
 /// ```
 /// use sdrk_core::{kernels::symbol_sync::{SymbolSyncState, Ted}, C32, Ratio, RatioKind, Timing};
@@ -182,7 +182,7 @@ impl<T: Sample> SymbolSyncState<T> {
         let d = (1.0 + (2.0 * damping) * theta) + theta * theta;
         // The detector error is a timing error in symbols (`ted_gain` is the detector slope per
         // symbol); the factor `sps` turns the corrections into samples, so `loop_bw` and
-        // `ted_gain` mean the same at every `sps`.
+        // `ted_gain` mean the same at every `sps` (K-symbol_sync-12).
         let kp = ((((4.0 * damping) * theta) / d) / ted_gain) * sps;
         let ki = (((4.0 * (theta * theta)) / d) / ted_gain) * sps;
         if !(kp.is_finite() && ki.is_finite()) {
@@ -236,7 +236,8 @@ impl<T: Sample> SymbolSyncState<T> {
 
     /// The position of the next strobe in input samples, counted from the first sample of the
     /// next call's input (`i - 3 + mu`; it can be negative while the strobe lies in the history).
-    /// A test that adds the input consumed so far gets the absolute strobe position.
+    /// A test that adds the input consumed so far gets the absolute strobe position
+    /// (K-symbol_sync-11).
     pub fn next_strobe(&self) -> f64 {
         (self.i as f64 - HIST as f64) + self.mu
     }
@@ -340,7 +341,7 @@ pub struct SymbolSyncParts<'a, T> {
 impl<T: Sample> Timing for SymbolSyncState<T> {
     /// The nominal ratio `1 / sps` as the reduced fraction `10^6 / round(sps 10^6)` (exact for
     /// every `sps` with at most six decimals; the block builds the exact ratio from the symbol
-    /// rate).
+    /// rate, K-symbol_sync-4).
     fn ratio(&self) -> Ratio {
         let den = libm::floor(self.sps * 1_000_000.0 + 0.5) as u64;
         Ratio::new(1_000_000, den).unwrap_or(Ratio::ONE)
@@ -454,10 +455,10 @@ pub trait SymbolSync<T: Sample> {
     /// 2. The error `e` (f32): Gardner `re((y_prev - y) conj(m))`; Mueller–Müller with the
     ///    decisions `d = sign(y)` per component, `re(conj(d_prev) y - conj(d) y_prev)`. The
     ///    first strobe after construction or `reset` uses `e = 0`, and so does a non-finite
-    ///    `e`.
+    ///    `e` (K-symbol_sync-5).
     /// 3. Output `y`; with `e` as f64: `integ = clamp(flush(integ + ki e), -lim, lim)`,
     ///    `omega = sps + integ`, `v = (mu + omega) + clamp(kp e, -omega/4, omega/4)`,
-    ///    `i = i + floor(v)`, `mu = v - floor(v)`.
+    ///    `i = i + floor(v)`, `mu = v - floor(v)` (K-symbol_sync-2, K-symbol_sync-6).
     ///
     /// At the end, `k = min(i_p - 1, input.len())` input samples are consumed, where `i_p`
     /// is the integer part of the next position the loop needs (the mid sample of the next

@@ -12,7 +12,8 @@
 //!   1e-2.
 //! - **Test 5, offset and drift**: 256-QAM with 0.001 cycles per symbol and 20 ppm at Eb/N0
 //!   24 dB (seed 829) acquires within 5000 symbols without the equalizer (whose blind start of
-//!   256-QAM is longer), 1024-QAM with 0.0005 cycles per symbol and 20 ppm at 29 dB (seed
+//!   256-QAM is longer, B-qam_demod-33), 1024-QAM with 0.0005 cycles per symbol and 20 ppm at 29 dB
+//! (seed
 //!   830) with the equalizer within [`QAM1024_ACQUISITION_SYMBOLS`] (without it the residual
 //!   interference of the pulse leaves 1024-QAM at the edge of the 2 dB window): lock at
 //!   that symbol, and from there the BER of test 3 without slips; the frequency acquisition
@@ -30,7 +31,8 @@
 //! test's seed) as soft bits `+-1` -> `QamModBlock` (4 samples per symbol, roll-off 0.35, span
 //! 10) -> the channel -> `Awgn::from_ebn0` (the test's seed) with the measured mean power of the
 //! signal after the channel -> `QamDemodBlock` with its defaults (among them the `sync_bw` of the
-//! constellation, 0.002 for 256-QAM and 1024-QAM) and the `equalizer_taps` of the test.
+//! constellation, 0.002 for 256-QAM and 1024-QAM, B-qam_demod-36) and the `equalizer_taps` of the
+//! test.
 //! The first symbols
 //! are skipped (the training of the equalizer, [`training_symbols`], or the acquisition); the
 //! next 400 received symbols fix the alignment with the sent symbols (the lag and the rotation
@@ -65,7 +67,8 @@ use sdrk_testkit::impair::{Awgn, ClockDrift, FrequencyOffset, Impairment, Multip
 /// Bits counted per receiver.
 const BER_BITS: u64 = 1_000_000;
 /// Symbols skipped before counting in tests 3 and 4 (the training of the equalizer: its blind
-/// symbols, the decision mode and the first check of the controller): 3000 for 4-QAM
+/// symbols, the decision mode and the first check of the controller, B-qam_demod-33): 3000 for
+/// 4-QAM
 /// (1000 blind symbols), 20000 for 256-QAM (8000, the check at 12288), 35000 for
 /// 1024-QAM (16000, the check at 20480).
 fn training_symbols(order: u32) -> usize {

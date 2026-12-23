@@ -6,13 +6,13 @@
 //! case, 607 for the 16-QAM case, chunks of 1 to 700 symbols). The cases
 //! and store the PSK order, which gives the constellations `bpsk`, `qpsk` and `8psk`: the
 //! files are unchanged, so these constellations give the bits of the former orders 2,
-//! 4 and 8. The case `dd_qam16_c32_8192` (seed 600, test 2) and the case
+//! 4 and 8. The case `dd_qam16_c32_8192` (seed 600) and the case
 //! `dd_qam256_c32_8192` (seed 823, test 2; its chunk plans also use seed 607) store the
 //! constellation. Every run
 //! must match the golden file bit for bit (the exact float32 model) and end in the stored state.
 //! The state is built from the parameters stored in the case, and its loop constants must equal
 //! the IEEE bits the generator computed. Every case checks its `snr_db_guard` against its own
-//! float64 loop on the stored inputs (the regression guard).
+//! float64 loop on the stored inputs (the regression guard of K-stereo_pll-2).
 #![cfg(feature = "std")]
 #![allow(
     clippy::unwrap_used,
@@ -39,9 +39,9 @@ use sdrk_testkit::golden::{self, Array, GoldenCase, Tolerance};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 use sha2::{Digest, Sha256};
 
-/// The seed of the chunk plans (test 6); plan `k` uses `PLAN_SEED * 100 + k`.
+/// The seed of the chunk plans; plan `k` uses `PLAN_SEED * 100 + k`.
 const PLAN_SEED: u64 = 559;
-/// The seed of the chunk plans of the 8PSK case (test 5).
+/// The seed of the chunk plans of the 8PSK case.
 const PLAN_SEED_8PSK: u64 = 564;
 /// The seed of the chunk plans of the QAM case (seed 607).
 const PLAN_SEED_QAM: u64 = 607;
@@ -331,7 +331,7 @@ fn the_lock_flags_follow_the_model_symbol_by_symbol() {
     }
 }
 
-/// The half-open octant `[k pi / 4, (k + 1) pi / 4)` of `y`: the quadrant from
+/// The half-open octant `[k pi / 4, (k + 1) pi / 4)` of `y` (K-costas-7): the quadrant from
 /// the signs, the octant from the magnitudes; zero and NaN give 0.
 fn octant8(yr: f64, yi: f64) -> u32 {
     let (ar, ai) = (yr.abs(), yi.abs());
@@ -394,7 +394,7 @@ fn costas_f64(case: &GoldenCase, input: &[C32]) -> Vec<Complex64> {
                 (yi * dr - yr * di).atan2(yr * dr + yi * di)
             }
         };
-        // The PSK detectors are limited to [-1, 1].
+        // The PSK detectors are limited to [-1, 1] (K-costas-23).
         let e = if constellation.qam().is_some() {
             e
         } else {

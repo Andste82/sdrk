@@ -1,4 +1,4 @@
-//! Simulated cycles per sample of `simd128` (issue #219): the
+//! Simulated cycles per sample of `simd128`: the
 //! translation and the profile behind `cargo measure --platform wasm32 --level simd128`
 //! ([`crate::bench`]), and `cargo xtask wasm-cycles`, which measures entries directly (with
 //! `--repeat` twice, bit-equal required).

@@ -33,7 +33,7 @@ use serde_json::{Value, json};
 
 use common::build;
 
-/// Seed test 6 (seed table of docs/milestones/README.md).
+/// The seed of the tests.
 const SEED: u64 = 546;
 
 /// A one-node flow of `kind` on an input of type `ty` at `rate` Hz; `out` is a stream or

@@ -1,16 +1,17 @@
-//! Golden tests of the kernels `equalize` (test 1, the chunk invariance of test 6) and
-//! `dot_complex` (the reusable complex dot product) through the facade
+//! Golden tests of the kernels `equalize` (the cases and the chunk invariance) and
+//! `dot_complex` (the reusable complex dot product of K-dot_complex-1 and
+//! K-dot_complex-2) through the facade
 //! `Sdrk`, `Scalar` and `Reference`.
 //!
 //! `equalize`: every case is run in one piece and in 20 chunk plans (seed 595, chunks of 1 to
 //! 700 symbols); every run must match the golden file bit for bit (the exact float32 model) and
 //! end in the same state: the final weights of the case, the stored `mse` bits, mode, tracker
 //! phase and frequency, and the history of the whole run. Every case checks its `snr_db_guard` against its own float64 loop on
-//! the stored inputs (the regression guard).
+//! the stored inputs (the regression guard of K-stereo_pll-2).
 //!
-//! The case `dd_qam16_c32_16384` (seed 601 test 2: the constellation `qam16`, CMA with
-//! its radius, then the grid decisions), the case `dd_qam256_c32_16384` (seed 824
-//! test 2: the constellation `qam256`, with the multi-modulus start) and the
+//! The case `dd_qam16_c32_16384` (seed 601: the constellation `qam16`, CMA with
+//! its radius, then the grid decisions), the case `dd_qam256_c32_16384` (seed 824: the
+//! constellation `qam256`, with the multi-modulus start) and the
 //! case `mma_qam1024_c32_16384` (seed 906: the multi-modulus start of `qam1024`) run
 //! with the same machinery and checks.
 //!
@@ -39,7 +40,7 @@ use sdrk_kernels_scalar::Scalar;
 use sdrk_testkit::golden::{self, Array, GoldenCase};
 use sdrk_testkit::{ChunkPlan, bit_exact};
 
-/// The seed of the chunk plans (test 6); plan `k` uses `PLAN_SEED * 100 + k`.
+/// The seed of the chunk plans; plan `k` uses `PLAN_SEED * 100 + k`.
 const PLAN_SEED: u64 = 595;
 /// Chunk plans per kernel and case.
 const PLANS: u64 = 20;
@@ -207,7 +208,7 @@ const C8_F64: f64 = 0.923_879_532_511_286_7;
 const S8_F64: f64 = 0.382_683_432_365_089_8;
 const QPSK_A_F64: f64 = core::f64::consts::FRAC_1_SQRT_2;
 
-/// The half-open octant (zero and NaN give 0).
+/// The half-open octant of K-costas-7 (zero and NaN give 0).
 fn octant(yr: f64, yi: f64) -> usize {
     let (ar, ai) = (yr.abs(), yi.abs());
     if yr > 0.0 && yi >= 0.0 {

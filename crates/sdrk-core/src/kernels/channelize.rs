@@ -1,4 +1,4 @@
-//! The polyphase channelizer `channelize`: an analysis filter bank that splits a band into
+//! The polyphase channelizer `channelize` (M45): an analysis filter bank that splits a band into
 //! `M` channels at once, oversampled by 2 (one output vector of `M` channel samples per `M / 2`
 //! input samples, the "M/2 hop" form).
 //!

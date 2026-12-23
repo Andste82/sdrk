@@ -1,4 +1,4 @@
-//! The flow `adsb_receiver` and test 5.
+//! The flow `adsb_receiver` and its decoding test.
 //!
 //! - The flow validates without warnings, builds and has the parameters of §5; a rate other
 //!   than 2 MHz is `rate_unsupported`.
@@ -12,7 +12,7 @@
 //!   packet would come from noise). The literal count (the drawn level) is printed too. The case `flows/adsb_short_frames` (seed 545)
 //!   gives its 6 DF 17 frames and its DF 11 frame with residue 0 with `CRC_OK`, its 20 short
 //!   frames whose address was seen before as 7 bytes with flag bit 16, and drops its 4 short
-//!   frames of unknown addresses.
+//!   frames of unknown addresses (B-adsb_decode-4).
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,

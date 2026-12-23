@@ -1,8 +1,8 @@
-//! The report of `cargo xtask check cycles` on the gaps of the kernels (group 5, the
-//! inventory of issue #203). A report, never a finding: nothing here fails the command or
+//! The report of `cargo xtask check cycles` on the gaps of the kernels. A report, never a finding:
+//! nothing here fails the command or
 //! decides a status.
 //!
-//! **SIMD with little gain (B of issue #203).** Every SIMD entry and level that needs more than
+//! **SIMD with little gain (check B).** Every SIMD entry and level that needs more than
 //! [`SIMD_SHARE`] of the cycles per sample of its own `<k>_scalar` on the reference model **or**
 //! on the counter-model of the level, in the two decimals of the tables, with the share on both
 //! models; a level that runs the scalar (comparison `sdrk scalar`) is marked. `simd128` is
@@ -17,7 +17,7 @@
 //! `benches/vectorize.json` expects as a recursion (the chain from sample to sample bounds both
 //! paths).
 //!
-//! **No foreign reference (A of issue #203).** Every kernel entry and level whose comparison is
+//! **No foreign reference (check A).** Every kernel entry and level whose comparison is
 //! our own code (`comparison_kind` not `library`), so that the measurement order (R006)
 //! gives it no status, unless the foreign opponent of its `_scalar` entry judges it (check B,
 //! R009). Kernels only ([`crate::bench::is_kernel_entry`]): blocks, composites,
@@ -31,7 +31,7 @@ use crate::bench::{ComparisonKind, PLANS};
 use crate::cycle_gate::{Pair, Results};
 
 /// The share of its scalar's cycles per sample above which a
-/// SIMD entry is reported (group 5, the target of the round).
+/// SIMD entry is reported.
 pub const SIMD_SHARE: f64 = 0.80;
 
 /// The explicit SIMD paths at about 1.00 of their scalar that the maintainer's rule R035
@@ -39,9 +39,11 @@ pub const SIMD_SHARE: f64 = 0.80;
 /// keeps the speed independent of the compiler's auto-vectorisation of the scalar; such a
 /// path is preferred over a switch to the scalar and is never deleted as a duplicate. The
 /// AVX2 paths of `interleave`, `interleave_cq15` and `deinterleave` and the NEON paths of
-/// `stereo_matrix` and `stereo_matrix_cq15` (removed, restored),
-/// `stereo_matrix` at `avx2`, the SSE2 path of `biquad_cq15` (the one of
-/// `biquad_real_q15` runs the scalar's integer code without lanes and is red under R013),
+/// `stereo_matrix` and `stereo_matrix_cq15` (restored by K-interleave-8,
+/// K-stereo_matrix-4),
+/// `stereo_matrix` at `avx2`, the SSE2 path of `biquad_cq15` (K-biquad-8; the one of
+/// `biquad_real_q15` runs the scalar's integer code without lanes and is red under R013,
+/// K-biquad-13),
 /// `mag` at
 /// `avx512` and `neon`, `mul` at `sse2` and `mul_real_q15` at `avx2` (the same
 /// `vpmulhrsw` form as its scalar).
@@ -334,7 +336,7 @@ pub fn report(
     Ok(())
 }
 
-/// Prints both reports (the `check cycles` lines group 5).
+/// Prints both reports (the report lines of `check cycles`).
 pub fn print(shares: &[Share], unreferenced: &BTreeMap<String, Vec<String>>) {
     let entries = |v: &[Share]| {
         let mut e: Vec<&str> = v.iter().map(|s| s.entry.as_str()).collect();
@@ -359,7 +361,7 @@ pub fn print(shares: &[Share], unreferenced: &BTreeMap<String, Vec<String>>) {
     let bound = marked(|c| matches!(c, Class::Bound(_)));
     let recursion = marked(|c| c == Class::Recursion);
     println!(
-        "check cycles (report, no failure): {} SIMD entries at {} levels need more than {SIMD_SHARE:.2} of the cycles per sample of their own scalar on a model ({delegated} of the levels run the scalar, {explicit} are marked `{ACCEPTED}` (R035), {bound} memory or port bound and {recursion} recursions); share of the scalar, reference / counter model (group 5, issue #203 B)",
+        "check cycles (report, no failure): {} SIMD entries at {} levels need more than {SIMD_SHARE:.2} of the cycles per sample of their own scalar on a model ({delegated} of the levels run the scalar, {explicit} are marked `{ACCEPTED}` (R035), {bound} memory or port bound and {recursion} recursions); share of the scalar, reference / counter model (check B)",
         entries(shares),
         shares.len(),
     );
@@ -369,7 +371,7 @@ pub fn print(shares: &[Share], unreferenced: &BTreeMap<String, Vec<String>>) {
         println!("  above {SIMD_SHARE:.2}: `{entry}`: {}", parts.join("; "));
     }
     println!(
-        "check cycles (report, no failure): {} kernel entries at {} levels have no foreign reference, only our own code as the comparison, so no status (R006; `avx2-runtime` left out; group 5, issue #203 A)",
+        "check cycles (report, no failure): {} kernel entries at {} levels have no foreign reference, only our own code as the comparison, so no status (R006; `avx2-runtime` left out; check A)",
         unreferenced.len(),
         unreferenced.values().map(Vec::len).sum::<usize>(),
     );

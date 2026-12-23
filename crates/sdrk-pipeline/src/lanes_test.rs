@@ -1,4 +1,4 @@
-//! Lane streams in a pipeline (the parts of spec test 6 that need no
+//! Lane streams in a pipeline (the parts that need no
 //! `channelize` kind).
 //!
 //! The tests register two small test kinds: `lane_spread` (`C32` -> `Lanes<C32>`, one step of

@@ -1,5 +1,6 @@
-//! test 7 (the rule: no error state of the receiver lasts) and the step-2 part of
-//! test 11: `qam_mod` -> carrier offset 0.001 cycles per symbol -> noise -> `qam_demod` with its
+//! The recovery of `qam_demod` (B-qam_demod-18: no error state of the receiver lasts) and the
+//! chunk invariance of step 2: `qam_mod` -> carrier offset 0.001 cycles per symbol -> noise ->
+//! `qam_demod` with its
 //! defaults (`equalizer_taps` 11, `carrier_bw` 0.0025) and without the equalizer, at the levels of
 //! the BER tests (16-QAM at Eb/N0 14 dB, 64-QAM at Eb/N0 20 dB) and the gap case
 //! (64-QAM at Es/N0 30 dB).
@@ -13,12 +14,13 @@
 //!     case at 64-QAM 30 dB);
 //!   - the weights of a false state (seed 845): in `Track` the equalizer's tracker is put off the
 //!     carrier through the control interface (its frequency by 1e-4 cycles per symbol and its
-//!     phase by 40 degrees), the mechanism of the false states, whose weights shrink;
+//!     phase by 40 degrees), the mechanism of the false states of B-qam_demod-15, whose weights
+//! shrink;
 //!   - a wrong phase at the hand-over (seed 846): 40 degrees added to the tracker's phase right
-//!     after the equalizer's switch to the decision mode, a start that the receiver no longer makes;
+//!     after the equalizer's switch to the decision mode, the start that B-qam_demod-15 removed;
 //!   - a step of the carrier frequency by 0.002 cycles per symbol (seed 847).
 //!     The error states of the equalizer apply to the receivers with it.
-//! - **Chunk invariance of step 2** (seed 851, test 11): two receivers whose controller takes the
+//! - **Chunk invariance of step 2** (seed 851): two receivers whose controller takes the
 //!   transitions of §6 (64-QAM at Es/N0 30 dB with the equalizer after the gap of seed 848,
 //!   `Return`; 64-QAM with the equalizer in the injected false state of seed 845, `Shrink`) give
 //!   the same soft bits in 20 random cut plans.

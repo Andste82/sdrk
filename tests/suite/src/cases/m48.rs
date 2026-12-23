@@ -1,4 +1,4 @@
-//! Suite cases: the kernel `gauss_noise` and its extremes (test 7 of the milestone).
+//! Suite cases: the kernel `gauss_noise` and its extremes.
 //!
 //! `gauss_noise_c32` (`C32` and `CQ15`) and `gauss_noise_q15` (`Q15` and `f32`) compare
 //! `Scalar` with `Reference` and the facade with `Scalar` bit for bit, from the start and

@@ -1,4 +1,4 @@
-//! The flow `ook_receiver` and test 4 (the OOK loop).
+//! The flow `ook_receiver` and the OOK loop.
 //!
 //! - The flow validates without warnings, builds and has the parameters and rates of §4.
 //! - **Test 4:** packets of the test framing through `frame_encode` and `ook_mod` (2000 bit/s,
@@ -8,7 +8,8 @@
 //!   rate over 500 frames is below 1 %. Eb is the mean energy per bit (a 1 carries twice Eb,
 //!   a 0 nothing); the signal is scaled by 0.1 before the channel so that signal and noise fit
 //!   the `cu8` input without clipping. The flow has the channel filter (cutoff
-//!   15 kHz, transition 10 kHz) and `ook_demod` the threshold; measured PER 0 (500 of
+//!   15 kHz, transition 10 kHz) and `ook_demod` the threshold of B-ook_demod-4; measured PER 0 (500
+//! of
 //!   500 frames). The chain without noise decodes every frame at the 10 kHz offset.
 #![allow(
     clippy::unwrap_used,
@@ -242,7 +243,7 @@ fn ook_loop_without_noise_decodes_every_frame() {
 
 /// Test 4: PER below 1 % over 500 frames at Eb/N0 15 dB and a 10 kHz offset through the
 /// shipped `ook_receiver` (channel filter 15 kHz with a 10 kHz transition; the threshold
-/// of `ook_demod` at 0.45 of the swing). Measured: PER 0 (0.010 with the default
+/// of `ook_demod` at 0.45 of the swing, B-ook_demod-4). Measured: PER 0 (0.010 with the default
 /// transition and the midpoint threshold).
 #[test]
 fn ook_loop_500_frames_at_15_db() {

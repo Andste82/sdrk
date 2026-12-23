@@ -127,7 +127,7 @@ docs/backends.md:183	crate	crates/sdrk-kernels-simd/README.md	`f32x4.relaxed_mad
 docs/backends.md:189	kernel	docs/kernels/fir.md	`CQ15` filters longer than 256 taps	the limit of its vector paths; line 192
 docs/backends.md:189	kernel	docs/kernels/resample.md	`CQ15` polyphase filters whose branches do not fit 384 prepared samples	the limit of its vector paths; line 192; shared with fir_interpolate: once, in resample.md
 docs/backends.md:189	kernel	docs/kernels/fm_mod.md	if a phase step does not fit 2^51	the limit of its vector paths; line 193
-docs/backends.md:189	kernel	docs/kernels/fft.md	Sizes below `max(V^2, 4V, 64)` samples on x86 and wasm32 run the generic bit-exact radix-2 code	the limit of its vector paths; line 194
+docs/backends.md:189	kernel	docs/kernels/fft.md	Sizes below `max(V^2, 4V, 64)` samples on x86 and wasm32 run the generic bit-exact code	the limit of its vector paths; line 194
 docs/backends.md:196	crate	crates/sdrk-kernels-simd/README.md	A crate `crates/sdrk-backend-<name>`	
 docs/blocks.md:1	crate	crates/sdrk-blocks/README.md	sdrk-blocks	
 docs/blocks.md:5	crate	crates/sdrk-blocks/README.md	The block interface	
@@ -739,7 +739,7 @@ docs/decisions-log.md:49	kernel	docs/kernels/deemphasis.md	K-deemphasis-1
 docs/decisions-log.md:50	kernel	docs/kernels/dc_block.md	K-dc_block-1	
 docs/decisions-log.md:51	kernel	docs/kernels/window.md	K-window-1	
 docs/decisions-log.md:52	kernel	docs/kernels/power_db.md	K-power_db-1	
-docs/decisions-log.md:53	history			the 58 dB guard of the radix-2 block float; the radix-4 block float of K-fft-12 reaches far more, the guard stays in the test and the golden case
+docs/decisions-log.md:53	done	crates/sdrk-kernels-scalar/tests/fft_m07.rs		the 58 dB guard of the radix-2 block float stays in the test and the golden case
 docs/decisions-log.md:54	kernel	docs/kernels/fft.md	K-fft-1	
 docs/decisions-log.md:55	kernel	docs/kernels/fft.md	K-fft-2	
 docs/decisions-log.md:56	kernel	docs/kernels/fft.md	K-fft-3	

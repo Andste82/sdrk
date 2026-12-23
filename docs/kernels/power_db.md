@@ -2,7 +2,7 @@
 
 ## Contract
 
-- `10 * log10f(max(p, 1e-20)) + offset` in f32 with the bits of `libm::log10f` on the floored power; negative, zero and NaN input count as `1e-20` (so -200 dB plus the offset), and the kernel never panics. Every SIMD level gives the bits of the scalar.
+- A tolerance kernel for `f32` and `Q15`: `10 * log10f(max(p, 1e-20)) + offset` in f32 with the bits of `libm::log10f` on the floored power; negative, zero and NaN input count as `1e-20` (so -200 dB plus the offset), and the kernel never panics. Every SIMD level gives the bits of the scalar.
 
 ## Decisions
 

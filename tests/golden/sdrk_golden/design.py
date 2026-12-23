@@ -68,7 +68,7 @@ def tuned_positions(count_in, step):
     return out
 
 
-# Biquad design (M22): the RBJ Audio EQ Cookbook and Butterworth cascades in float64.
+# Biquad design: the RBJ Audio EQ Cookbook and Butterworth cascades in float64.
 # These are the formulas of the rustdoc of ``sdrk_blocks::design::biquad_coefs`` and
 # ``butterworth_sos``, written independently of the Rust code.
 
@@ -125,7 +125,7 @@ def q14(x):
     return v
 
 
-# Halfband design (M23): ``sdrk_blocks::design::halfband_len`` and ``halfband_taps``.
+# Halfband design: ``sdrk_blocks::design::halfband_len`` and ``halfband_taps``.
 
 
 def halfband_len(transition_hz, attenuation_db, fs_hz):
@@ -149,7 +149,7 @@ def halfband_taps(n, beta):
     return h / np.sum(h)
 
 
-# Gaussian pulse of GFSK and GMSK (M39): ``sdrk_blocks::design::gaussian``.
+# Gaussian pulse of GFSK and GMSK: ``sdrk_blocks::design::gaussian``.
 
 
 def gaussian(bt, sps, span):
@@ -174,7 +174,7 @@ def gaussian(bt, sps, span):
     return np.array([v / total for v in raw], dtype=np.float64)
 
 
-# Channelizer prototype (M45): ``sdrk_blocks::design::channelizer_taps`` and ``channelizer_prototype``.
+# Channelizer prototype: ``sdrk_blocks::design::channelizer_taps`` and ``channelizer_prototype``.
 
 
 def channelizer_taps(channels, passband, stopband, attenuation_db):

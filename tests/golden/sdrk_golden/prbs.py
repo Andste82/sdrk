@@ -5,8 +5,8 @@ The register holds the last ``n`` output bits (bit ``k`` of the state is stage `
 output bit and becomes the new stage 1. The seed is the initial register content (only the low
 ``n`` bits are used) and must be non-zero after masking.
 
-Written from the description of the register in ``crates/sdrk-proto/src/prbs.rs`` (M38 §4)
-and the polynomials of M49 §6; it does not run any code of the repository.
+Written from the description of the register in ``crates/sdrk-proto/src/prbs.rs``
+and its polynomials; it does not run any code of the repository.
 """
 
 # name: (degree n, second tap t) of x^n + x^t + 1
@@ -41,7 +41,8 @@ class Prbs:
 
 def self_test():
     """Every polynomial has the full period ``2^n - 1`` (every non-zero state once) and
-    ``2^(n-1)`` ones per period; the first bits of the M38 known answers."""
+    ``2^(n-1)`` ones per period; the first bits of the known answers of
+    ``sdrk-proto/tests/prbs.rs``."""
     for name, (n, _) in POLYS.items():
         p = Prbs(name, 1)
         seen = set()
@@ -51,7 +52,7 @@ def self_test():
             ones += p.next_bit()
         assert len(seen) == (1 << n) - 1 and p.state == 1, name
         assert ones == 1 << (n - 1), name
-    # sdrk-proto/tests/prbs.rs (M38): PRBS9 from 0x1ff starts 0 0 0 0 0 1 1 1 1 0 1 1.
+    # sdrk-proto/tests/prbs.rs: PRBS9 from 0x1ff starts 0 0 0 0 0 1 1 1 1 0 1 1.
     assert Prbs("prbs9", 0x1FF).bits(12) == [0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1]
 
 

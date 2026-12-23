@@ -839,7 +839,7 @@ docs/decisions-log.md:145	kernel	docs/kernels/convert_out.md	K-convert_out-5
 docs/decisions-log.md:146	done	tools/xtask/src/mca.rs	callgrind	
 docs/decisions-log.md:147	method	docs/method.md	K = 16	
 docs/decisions-log.md:148	method	docs/method.md	sse2	
-docs/decisions-log.md:149	doc	docs/testing.md	fir_decimate	
+docs/decisions-log.md:149	doc	docs/testing.md	tolerance kernels by the SNR of their contract against the reference	
 docs/decisions-log.md:150	crate	crates/sdrk-js/README.md	through the output buffer of `chunkSize(output)` samples in as many steps as needed	
 docs/decisions-log.md:151	done	crates/sdrk-js/src/engine.rs	input_index	
 docs/decisions-log.md:152	crate	crates/sdrk-js/README.md	where it takes a value, a `number` that is a safe integer is accepted as well	
@@ -2061,7 +2061,7 @@ docs/decisions-log.md:1231	done	crates/sdrk-kernels-scalar/src/fft.rs	c32_groupe
 docs/decisions-log.md:1232	done	tools/xtask/src/bench.rs	spec("symbol_sync_scalar", Family::ScalarVsGnuRadio)	
 docs/decisions-log.md:1233	kernel	docs/kernels/convert_out.md	Forms tried	D3210 form tried
 docs/decisions-log.md:1234	kernel	docs/kernels/fft.md	K-fft-16	
-docs/decisions-log.md:1235	done	crates/sdrk-kernels-simd/tests/fft_q15_accuracy.rs	the backend may be at most 1 dB	
+docs/decisions-log.md:1235	done	tests/suite/src/cases/m13.rs	may be up to 8 dB below the scalar there	
 docs/decisions-log.md:1236	kernel	docs/kernels/fft.md	K-fft-17	
 docs/decisions-log.md:1237	kernel	docs/kernels/fft.md	Forms tried	D3253 form tried
 docs/decisions-log.md:1238	done	tools/xtask/src/cranelift.rs	wasmtime	
@@ -2688,18 +2688,18 @@ docs/decisions-obsolete.md:313	history			obsolete; git keeps it
 docs/decisions-obsolete.md:314	history			obsolete; git keeps it
 docs/decisions-obsolete.md:315	history			a record of its day, no form tried; git keeps it
 docs/decisions-obsolete.md:316	history			obsolete; git keeps it
-docs/device.md:1	crate	crates/sdrk-io/README.md	# sdrk-io	
-docs/device.md:5	crate	crates/sdrk-io/README.md	## Errors	
+docs/device.md:1	crate	crates/sdrk-io/README.md	the shared error classification, raw sample formats, exact time types, the	
+docs/device.md:5	crate	crates/sdrk-io/README.md	`ErrorKind` classifies every error in the workspace (`invalid_argument`,	
 docs/device.md:9	crate	crates/sdrk-io/src/format.rs	**Value mapping:** amplitude = (raw - offset) / `full_scale`.	
-docs/device.md:20	crate	crates/sdrk-io/README.md	**Packing rules.**	
+docs/device.md:20	crate	crates/sdrk-io/README.md	`Packed10` (4 values in 5 bytes): the 40 bits are read LSB-first as four	
 docs/device.md:39	crate	crates/sdrk-io/src/format.rs	RTL-SDR: unsigned 8-bit interleaved, zero at 127.5.	
-docs/device.md:58	crate	crates/sdrk-io/README.md	## Time model	
-docs/device.md:64	crate	crates/sdrk-io/README.md	## Streams and control	
+docs/device.md:58	crate	crates/sdrk-io/README.md	`TimeAnchor { index, unix_ns, source }` states that sample `index` was taken at	
+docs/device.md:64	crate	crates/sdrk-io/README.md	`RxStream::read` fills a buffer with whole samples (and whole packing groups)	
 docs/device.md:68	crate	crates/sdrk-io/README.md	A driver implements only the control traits its hardware supports	
 docs/device.md:85	crate	crates/sdrk-io/README.md	`AsyncRxStream` and `AsyncTxStream` (module `asyncio`) mirror them	
 docs/device.md:89	history			dropped by the maintainer: the sdrk-io 1.0 conformance suite; the checks of today are tests
 docs/device.md:98	history			dropped by the maintainer: the SoapySDR gaps; the mapping is the code of the drivers
-docs/device.md:142	crate	crates/sdrk-io/README.md	## Drivers	
+docs/device.md:142	crate	crates/sdrk-io/README.md	transfers the reader does not take in time (`OVERFLOW` and `GAP_BEFORE` on the	
 docs/embedded.md:1	doc	docs/testing.md	works on a caller-provided arena	moved into testing.md
 docs/embedded.md:5	doc	docs/testing.md	are paused while the embedded targets are on hold	moved into testing.md
 docs/embedded.md:17	doc	docs/testing.md	is excluded from the workspace	moved into testing.md
@@ -2711,11 +2711,11 @@ docs/embedded.md:70	doc	docs/testing.md	is the board variant	moved into testing.
 docs/embedded.md:79	doc	docs/testing.md	The emulator is stopped once	moved into testing.md
 docs/embedded.md:98	method	docs/method.md	Cortex-M4	the instruction counts are a measure: method.md
 docs/embedded.md:110	issue	#I1	boards	not verified on boards: the embedded issue
-docs/io.md:1	crate	crates/sdrk-io-files/README.md	# sdrk-io-files	
-docs/io.md:7	crate	crates/sdrk-io-files/README.md	**Raw files.**	
-docs/io.md:11	crate	crates/sdrk-io-files/README.md	**SigMF.**	
-docs/io.md:34	crate	crates/sdrk-io-files/README.md	**WAV.**	
-docs/io.md:40	crate	crates/sdrk-io-files/README.md	**Packet files.**	
+docs/io.md:1	crate	crates/sdrk-io-files/README.md	depends on `sdrk-io` and `serde_json`	
+docs/io.md:7	crate	crates/sdrk-io-files/README.md	a partial sample at the end of the file is dropped	
+docs/io.md:11	crate	crates/sdrk-io-files/README.md	, `core:metadata_only` and `core:header_bytes` other than 0	
+docs/io.md:34	crate	crates/sdrk-io-files/README.md	PCM 16-bit and IEEE float 32-bit,	
+docs/io.md:40	crate	crates/sdrk-io-files/README.md	One `PacketRecord` (`index`, `flags`, `data`) per line	
 docs/io.md:54	crate	crates/sdrk-io-files/README.md	`examples/fm-receiver` and `examples/fm-transmitter` use these readers and writers	
 docs/kernels.md:1	history			the title of the contract file, split into docs/kernels/
 docs/kernels.md:5	superseded	docs/milestones/M63-dab-plus.md:88		ground rule R4.3; the pattern details are the rustdoc of sdrk-core
@@ -2813,7 +2813,7 @@ docs/kernels.md:611	kernel	docs/kernels/fm_demod.md	`fm_demod_chained(k, quad, d
 docs/kernels.md:620	kernel	docs/kernels/dot.md	`Dot<T>::dot(x, taps)`	
 docs/kernels.md:626	kernel	docs/kernels/dot_complex.md	`DotComplex<T>::dot_complex(x, w)`	
 docs/kernels.md:636	crate	crates/sdrk-testkit/README.md	`fm::fm_baseband` writes a unit-amplitude FM signal whose phase is integrated analytically	
-docs/kernels.md:642	doc	docs/testing.md	## How kernels are tested	
+docs/kernels.md:642	crate	crates/sdrk-testkit/README.md	reports the first differing output index	
 docs/kernels.md:652	method	docs/method.md	Accuracy	the accuracy method; rules 22 to 25
 docs/kernels.md:673	doc	docs/testing.md	The suite	
 docs/kernels.md:686	doc	tests/golden/README.md	Golden vectors	the platform fact (last bit on Windows and arm64) to method.md
@@ -4869,13 +4869,13 @@ docs/performance.md:3213	method	docs/method.md	The overview page
 docs/performance.md:3235	method	docs/method.md	CI	
 docs/performance.md:3245	method	docs/method.md	Cortex-M4	report only, rule 3
 docs/performance.md:3264	history			open gaps: the issues hold them
-docs/pipeline.md:1	crate	crates/sdrk-pipeline/README.md	# sdrk-pipeline	
-docs/pipeline.md:13	crate	crates/sdrk-pipeline/README.md	## The description	
+docs/pipeline.md:1	crate	crates/sdrk-pipeline/README.md	this crate validates it with machine-readable diagnostics, builds it into a `Pipeline`	
+docs/pipeline.md:13	crate	crates/sdrk-pipeline/README.md	"settings": { "precision": "f32", "max_chunk":	
 docs/pipeline.md:30	crate	crates/sdrk-pipeline/src/model.rs	The format version this crate reads and writes.	
 docs/pipeline.md:53	crate	crates/sdrk-pipeline/src/model.rs	Pattern of every name of an input, a node or an output.	
 docs/pipeline.md:57	crate	crates/sdrk-pipeline/README.md	**Inputs** take raw bytes in a `format`	
 docs/pipeline.md:74	crate	crates/sdrk-pipeline/src/registry.rs	Creates the nodes of one block kind.	
-docs/pipeline.md:89	crate	crates/sdrk-pipeline/README.md	**Edges.**	
+docs/pipeline.md:89	crate	crates/sdrk-pipeline/README.md	and every output has exactly one incoming edge	
 docs/pipeline.md:125	crate	crates/sdrk-pipeline/README.md	**Outputs** have their own queue	
 docs/pipeline.md:147	crate	crates/sdrk-pipeline/src/model.rs	parses back to an equal spec	details to the rustdoc of the types
 docs/pipeline.md:158	crate	crates/sdrk-pipeline/src/registry.rs	A registry with every block of `sdrk-blocks`.	details to the rustdoc of the types
@@ -4925,19 +4925,19 @@ docs/pipeline.md:258	block	docs/blocks/sensor_decode.md	sdrk_proto::sensors	its 
 docs/pipeline.md:258	block	docs/blocks/sensor_encode.md	rate in * 40	its pipeline kind: ports, rates, timing, parameters; line 290
 docs/pipeline.md:258	block	docs/blocks/pulse_key.md	`pulse_key` a clocked node	its pipeline kind: ports, rates, timing, parameters; line 290
 docs/pipeline.md:292	history			dropped: the cost formulas are the factories
-docs/pipeline.md:378	crate	crates/sdrk-pipeline/README.md	**Push mode.**	
+docs/pipeline.md:378	crate	crates/sdrk-pipeline/README.md	the runtime parameters that were changed	
 docs/pipeline.md:399	crate	crates/sdrk-pipeline/src/time.rs	Time, events and latency	details to the rustdoc of the types
 docs/pipeline.md:421	crate	crates/sdrk-pipeline/src/runner_time.rs	timed parameters	details to the rustdoc of the types
-docs/pipeline.md:432	crate	crates/sdrk-pipeline/README.md	**Pull mode.**	
-docs/pipeline.md:462	crate	crates/sdrk-pipeline/README.md	**Clock drift.**	
+docs/pipeline.md:432	crate	crates/sdrk-pipeline/README.md	resets every node the output depends on, the branches	
+docs/pipeline.md:462	crate	crates/sdrk-pipeline/README.md	steers the `ppm` of a tunable `resample` from the fill of a stream output	
 docs/pipeline.md:472	crate	crates/sdrk-pipeline/src/time.rs	Latency of an output	
-docs/pipeline.md:476	crate	crates/sdrk-pipeline/README.md	## Groups and the wire format	
-docs/pipeline.md:491	crate	crates/sdrk-pipeline/README.md	YAML	
+docs/pipeline.md:476	crate	crates/sdrk-pipeline/README.md	Groups and backend preferences are part of the model only, without a runtime effect yet	
+docs/pipeline.md:491	crate	crates/sdrk-pipeline/src/yaml.rs	The model is the same as for JSON, including `deny_unknown_fields`	
 docs/pipeline.md:495	crate	crates/sdrk-pipeline/src/wire.rs	The versioned wire format for split pipelines.	
 docs/pipeline.md:499	crate	crates/sdrk-pipeline/src/error.rs	Errors of the `sdrk-pipeline` crate.	details to the rustdoc of the types
 docs/pipeline.md:520	crate	crates/sdrk-pipeline/src/schema.rs	a breaking change (a removed parameter, a narrowed range, a changed default, a	details to the rustdoc of the types
-docs/pipeline.md:528	crate	crates/sdrk-pipeline/README.md	## Examples	
-docs/pipeline.md:575	doc	docs/testing.md	pipeline	the tests of the pipeline
+docs/pipeline.md:528	crate	crates/sdrk-pipeline/README.md	valid against the schema and covered by the tests	
+docs/pipeline.md:575	doc	docs/testing.md	the loops of whole flows in `crates/sdrk-pipeline/tests`	the tests of the pipeline
 docs/rules.md:1	rule	docs/rules.md	The rules of SDRk	the title and the preface
 docs/rules.md:10	rule	docs/rules.md	The measure	a section of rules.md
 docs/rules.md:14	rule	docs/rules.md	R001 | Speed is **simulated cycles per sample**: `llvm-mca`	rule 1; reworded: method link to method.md
@@ -5058,21 +5058,21 @@ docs/timing.md:130	doc	docs/architecture.md	filters delay the signal	moved into 
 docs/timing.md:140	doc	docs/architecture.md	maps the target to the input index of the node	moved into architecture.md
 docs/timing.md:144	doc	docs/architecture.md	Together they bound how late a sample can appear	moved into architecture.md
 docs/timing.md:153	doc	docs/architecture.md	The output index continues across bursts and never goes back	moved into architecture.md
-docs/wasm.md:1	crate	crates/sdrk-js/README.md	# sdrk	
-docs/wasm.md:18	crate	crates/sdrk-js/src/lib.rs	# The crate	
+docs/wasm.md:1	crate	crates/sdrk-js/README.md	. Data crosses the boundary once per block: `push` copies the typed array into	
+docs/wasm.md:18	crate	crates/sdrk-js/src/lib.rs	`console_error_panic_hook` is installed in debug builds only	
 docs/wasm.md:27	crate	crates/sdrk-js/README.md	The complete types are in `index.d.ts` and `builder.d.ts`	
-docs/wasm.md:58	crate	crates/sdrk-js/README.md	## Typed arrays	
-docs/wasm.md:74	crate	crates/sdrk-js/README.md	## Packets	
+docs/wasm.md:58	crate	crates/sdrk-js/README.md	The typed array must match the stream; a mismatch throws	
+docs/wasm.md:74	crate	crates/sdrk-js/README.md	a line of the JSON Lines packet files of `sdrk-io-files`	
 docs/wasm.md:82	crate	crates/sdrk-js/README.md	`charset` is `"rds"` (IEC 62106 Annex E, the default)	
-docs/wasm.md:90	crate	crates/sdrk-js/README.md	## Metadata, time and events	
+docs/wasm.md:90	crate	crates/sdrk-js/README.md	`meta` of `push` is `{ start?, flags?, anchor?, txTimeNs? }`. Without `start`	
 docs/wasm.md:96	crate	crates/sdrk-js/README.md	`pollEvent()` returns `null` or an	
-docs/wasm.md:109	crate	crates/sdrk-js/README.md	## Pull mode	
-docs/wasm.md:113	crate	crates/sdrk-js/README.md	## Errors	
-docs/wasm.md:127	crate	crates/sdrk-js/README.md	## Variants	
-docs/wasm.md:149	crate	crates/sdrk-js/src/lib.rs	# Build	
-docs/wasm.md:162	crate	crates/sdrk-js/README.md	## Workers	
+docs/wasm.md:109	crate	crates/sdrk-js/README.md	the source comes out of `pull` unchanged. `pull` returns `{ samples, meta }`	
+docs/wasm.md:113	crate	crates/sdrk-js/README.md	`ErrorKind`: `"InvalidArgument"`, `"LengthMismatch"`, `"CapacityExceeded"`	
+docs/wasm.md:127	crate	crates/sdrk-js/README.md	`init({ variant: "auto" })` (the default) validates a one-function module with	
+docs/wasm.md:149	crate	crates/sdrk-js/src/lib.rs	module, `wasm-pkg` fails: it never keeps an unoptimised module in place of an	
+docs/wasm.md:162	crate	crates/sdrk-js/README.md	`Cross-Origin-Opener-Policy: same-origin` and	
 docs/wasm.md:166	history			measured figures: the records and the page hold them
-docs/wasm.md:172	crate	crates/sdrk-js/src/lib.rs	# Tests	
+docs/wasm.md:172	crate	crates/sdrk-js/src/lib.rs	the packed tarball installed with `npm install`	
 docs/wire-format.md:1	crate	crates/sdrk-pipeline/src/wire.rs	A message is a 32-byte header and a payload, all little-endian.	
 docs/wire-format.md:23	done	crates/sdrk-pipeline/src/wire.rs		the details are the rustdoc of the types
 docs/wire-format.md:60	crate	crates/sdrk-pipeline/src/wire.rs	pub fn encode(	

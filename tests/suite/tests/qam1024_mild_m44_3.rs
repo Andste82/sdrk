@@ -1,8 +1,8 @@
 //! Information: 1024-QAM through `Multipath::mild`. `qam_mod` (4 samples per symbol) ->
 //! `Multipath::mild(4.0)` -> Gaussian noise at Eb/N0 27 and 29 dB (the points of test 3) ->
 //! `qam_demod` with `equalizer_taps` 15, 80000 symbols, seed 894. With the blind start of
-//! B-qam_demod-33 (16000 CMA symbols with `mu_cma` 0.005) these receivers stayed in a false state
-//! without lock (B-qam_demod-40: none of 16 receivers at lock); since the multi-modulus start they
+//! B-qam_demod-30 (16000 CMA symbols with `mu_cma` 0.005) these receivers stayed in a false state
+//! without lock (B-qam_demod-36: none of 16 receivers at lock); since the multi-modulus start they
 //! lock. The test prints what each receiver does (the symbol of its first lock, its restarts, the
 //! decision error of its equalizer relative to the squared half level spacing and its symbol error
 //! rate over the last 10000 symbols) and guards only what must hold whatever the outcome: a

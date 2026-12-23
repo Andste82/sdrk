@@ -5,10 +5,10 @@
 //! fixed `avx2` build, D2702) is stale wherever it still reads as current.
 //!
 //! Checked: `docs/performance.md`, `CHANGELOG.md` (a line that says it is superseded, or that the
-//! limit was removed, is history) and the status sections of `docs/milestones/*.md` (from a
-//! heading with `Status` to the next heading of the same or a higher level). Besides, a row of
-//! `docs/open-items.md` that says a waiver kind of `benches/limits.json` names the item (`a
-//! cycle_waiver naming this item`) needs such a waiver in `benches/limits.json`.
+//! limit was removed, is history). The round files of `docs/milestones/` are not read: the
+//! status of a round lives in its GitHub issue. Besides, a row of `docs/open-items.md` that says
+//! a waiver kind of `benches/limits.json` names the item (`a cycle_waiver naming this item`)
+//! needs such a waiver in `benches/limits.json`.
 
 use std::path::{Path, PathBuf};
 
@@ -198,17 +198,6 @@ pub fn check(root: &Path) -> anyhow::Result<Vec<Finding>> {
             .into_iter()
             .filter(|f| range.contains(&f.line)),
     );
-    let dir = root.join("docs").join("milestones");
-    let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)
-        .with_context(|| format!("cannot read {}", dir.display()))?
-        .filter_map(|e| e.ok().map(|e| e.path()))
-        .filter(|p| p.extension().is_some_and(|x| x == "md"))
-        .collect();
-    files.sort();
-    for f in files {
-        let rel = f.strip_prefix(root).unwrap_or(&f).to_path_buf();
-        out.extend(lint_text(&rel, &read(&rel)?, true));
-    }
     out.extend(lint_open_items(
         &read(Path::new("docs/open-items.md"))?,
         &read(Path::new("benches/limits.json"))?,

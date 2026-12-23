@@ -3659,7 +3659,7 @@ impl Kind for EqualizeKind {
             rate_out: EqualizeBlock::<VecStorage>::rate_out(cfg, rate)?,
             memory_bytes: EqualizeBlock::<VecStorage>::storage_bytes(cfg, rate)?,
             // 8 per weight and symbol (the filter and the update), forward and
-            // feedback weights (K-equalize-11).
+            // feedback weights (K-equalize-6).
             cost: 8.0 * (cfg.taps + cfg.feedback_taps) as f64,
             taps: cfg.taps,
             delay: block.timing().delay,
@@ -3801,7 +3801,7 @@ impl Kind for PskDemodKind {
                 } else {
                     0.0
                 }
-                // The equalizer costs 8 per weight and symbol (K-equalize-11).
+                // The equalizer costs 8 per weight and symbol (K-equalize-6).
                 + 8.0 * (cfg.equalizer_taps + cfg.equalizer_feedback_taps) as f64 / sps,
             taps: block.num_taps(),
             delay: block.timing().delay,
@@ -4373,7 +4373,7 @@ impl Kind for QamDemodKind {
             // `psk_demod` less the 30 of its `costas`), `costas` and the soft bits of
             // `symbol_demap` of the constellation (the costs of their kinds: `costas` 45 with
             // QAM, 30 for `qpsk`; the soft bits 4, 10, 18, 22 or 28, B-symbol_demap-6) and
-            // the equalizer 8 per weight, K-equalize-11.
+            // the equalizer 8 per weight, K-equalize-6.
             cost: 4.0 * cfg.span as f64
                 + (10.0
                     + costas_cost(cfg.constellation.into())

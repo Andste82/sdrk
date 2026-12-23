@@ -66,7 +66,7 @@ const PACKETS: usize = 1000;
 /// Packets that must arrive with `CRC_OK` and the payload unchanged: test 7 asks for 990;
 /// the test guards 995, since the frequency acquisition of `qam_demod` lets the flow run the
 /// narrow default `carrier_bw`; with the PN9 idle signal measured 1000 at every
-/// rotation on the seeds 606 and 770 to 774, with the loops of B-qam_demod-12 (`carrier_bw`
+/// rotation on the seeds 606 and 770 to 774, with the loops of B-qam_demod-11 (`carrier_bw`
 /// 0.0025, `mu_dd` 0.005, the narrow tracker of the equalizer) 1000, and 999 on seed 770.
 const REQUIRED: usize = 995;
 /// Sample rate of the transmitter output and of the receiver input in Hz.

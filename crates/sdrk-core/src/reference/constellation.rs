@@ -1,6 +1,6 @@
 //! Reference of `qam_soft_bits`: the definition in `f64` with the exact `√E`,
 //! the recursion `t_0 = v`, `t_i = 2^(b - i) - |t_(i - 1)|` per axis, each soft bit rounded once
-//! to `f32` (the achievable optimum of an `f32` output, K-qam_soft_bits-2).
+//! to `f32` (the achievable optimum of an `f32` output).
 
 use crate::Reference;
 use crate::error::Result;

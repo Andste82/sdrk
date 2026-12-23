@@ -56,7 +56,7 @@ def r0p999_cq15(rng):
     )
 
 
-# dc_block_real: the same recursion on a real signal (M20)
+# dc_block_real: the same recursion on a real signal
 
 
 @case(kernel="dc_block_real", name="r0p999_f32_8192", seed=415)

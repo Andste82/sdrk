@@ -1,6 +1,6 @@
-"""Cases for the channelize kernel (M45): the polyphase analysis filter bank, 2x oversampled.
+"""Cases for the channelize kernel: the polyphase analysis filter bank, 2x oversampled.
 
-Definition (``docs/kernels.md``): with the prototype ``h`` of ``N = M L`` taps, the hop ``D = M / 2``
+Definition (``docs/kernels/channelize.md``, K-channelize-2): with the prototype ``h`` of ``N = M L`` taps, the hop ``D = M / 2``
 and ``x[n] = 0`` for ``n < 0``, output step ``m`` is taken at ``t = (m + 1) D - 1`` and channel ``k`` is
 
     y_k[m] = sum_r h[r] x[t - r] exp(-j 2 pi k (t - r) / M).

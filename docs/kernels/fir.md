@@ -5,6 +5,7 @@ The FIR engine of this file is shared by `fir`, `fir_decimate`, `fir_interpolate
 ## Contract
 
 - `FirState<T, Taps, Hist>` holds real taps (`T::Real`) and a history of the last `N - 1` samples, oldest first; `y[n] = sum h[k] x[n - k]` over the virtual stream `history ++ input`.
+- `Fir::fir` takes input and output of equal length: unequal lengths give `LengthMismatch` and leave the state untouched; a call with empty slices changes nothing.
 - `C32`: tolerance. The scalar sums taps ascending without FMA, one `f32` accumulator per component starting at 0.0, so the result does not depend on the block size. The reference accumulates in `f64` and rounds once.
 - `CQ15`: bit-exact. Q30 products summed in `i64` (`Acc64`), one rounding and saturation per component.
 

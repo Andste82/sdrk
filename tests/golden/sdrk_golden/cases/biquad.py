@@ -1,4 +1,4 @@
-"""Cases for the biquad and biquad_real kernels (cascaded second-order sections, M22)."""
+"""Cases for the biquad and biquad_real kernels (cascaded second-order sections)."""
 
 import numpy as np
 import scipy.signal

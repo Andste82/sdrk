@@ -1,4 +1,4 @@
-//! `ParamMap` with one flat name for several paths (M44.1.1 §4): `set` checks every path, then
+//! `ParamMap` with one flat name for several paths: `set` checks every path, then
 //! writes every path, and reaches all of them or none; `get` reads the first.
 
 #![allow(clippy::unwrap_used)]

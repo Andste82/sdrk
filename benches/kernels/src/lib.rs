@@ -126,7 +126,7 @@ pub enum Impl {
     /// rand_distr's `StandardNormal` (the Ziggurat method) over rand's `SmallRng`: the
     /// informational Ziggurat row of `gauss_noise`.
     RandDistr,
-    /// SLEEF 3.9.0's vectorized `log10f`, `atan2f` and `sincosf` of the level (D2903).
+    /// SLEEF 3.9.0's vectorized `log10f`, `atan2f` and `sincosf` of the level.
     Sleef,
     /// Only the copy that restores the input of an in-place transform before every call. Its
     /// count is the baseline that xtask subtracts from every FFT comparison.
@@ -714,7 +714,7 @@ pub const KERNELS: [&str; 331] = [
 ];
 
 /// The library of a soft-bit entry by its name: `_lut` GNU Radio's look-up table, `_liquid`
-/// liquid-dsp, otherwise GNU Radio's `calc_soft_dec` (issue #169, D2549).
+/// liquid-dsp, otherwise GNU Radio's `calc_soft_dec`.
 fn soft_ref_of(name: &str) -> qam_family::SoftRef {
     if name.ends_with("_lut") {
         qam_family::SoftRef::GrLut
@@ -1474,7 +1474,7 @@ fn describe_cmsis_convert(function: &str, format: InFormat) -> &'static str {
 }
 
 /// The implementations a `convert` or `convert_out` entry runs: the SIMD entry ours, our
-/// scalar and VOLK (if `volk`); the scalar entry (D16) our scalar and CMSIS-DSP.
+/// scalar and VOLK (if `volk`); the scalar entry our scalar and CMSIS-DSP.
 fn convert_supports(entry: BiquadEntry, which: Impl, volk: bool) -> bool {
     match (entry, which) {
         (_, Impl::Scalar) | (BiquadEntry::Simd, Impl::Ours) => true,
@@ -1485,7 +1485,7 @@ fn convert_supports(entry: BiquadEntry, which: Impl, volk: bool) -> bool {
 }
 
 /// `convert` from a raw interleaved format to C32, or `convert_real` from a raw real format to
-/// f32 (in the first `n` floats of `out`). The entry `<name>_scalar` (D16) measures our
+/// f32 (in the first `n` floats of `out`). The entry `<name>_scalar` measures our
 /// scalar against CMSIS-DSP's generic C.
 struct ConvertIn {
     entry: BiquadEntry,
@@ -1656,7 +1656,7 @@ impl Kernel for ConvertIn {
                         },
                     }
                 }
-                // KFR's expression `in * (1 / 128)` from the signed bytes (D2785); for CU8 on the
+                // KFR's expression `in * (1 / 128)` from the signed bytes; for CU8 on the
                 // flipped bytes, as for VOLK.
                 Impl::Kfr => {
                     let input = if self.format == InFormat::Cu8 {
@@ -1666,7 +1666,7 @@ impl Kernel for ConvertIn {
                     };
                     let values = values as usize;
                     if matches!(self.format, InFormat::Cs16 | InFormat::Rs16) {
-                        // KFR's expression `in * (1 / 32768)` from the int16 values (D2850).
+                        // KFR's expression `in * (1 / 32768)` from the int16 values.
                         cref_sys::kfr_ops::i16_to_f32(
                             i16s(&self.raw[..2 * values]),
                             floats(&mut self.out, values),
@@ -1821,7 +1821,7 @@ impl Kernel for ConvertQ15In {
                         );
                     }
                 }
-                // KFR's expression `in << 8` from the signed bytes (D2785); for CU8 on the
+                // KFR's expression `in << 8` from the signed bytes; for CU8 on the
                 // flipped bytes, as for VOLK.
                 Impl::Kfr => {
                     let input = if self.format == InFormat::Cu8 {
@@ -1974,7 +1974,7 @@ fn out_format(name: &str) -> OutFormat {
 
 /// `convert_out` from C32 to a raw interleaved format, or `convert_out_real` from f32 to the
 /// real format of the same encoding (`real`; VOLK converts the same values either way). The
-/// entry `<name>_scalar` (D16) measures our scalar against CMSIS-DSP's generic C.
+/// entry `<name>_scalar` measures our scalar against CMSIS-DSP's generic C.
 struct ConvertOutK {
     entry: BiquadEntry,
     format: OutFormat,
@@ -2112,7 +2112,7 @@ impl Kernel for ConvertOutK {
                         },
                     }
                 }
-                // VOLK's `generic` protokernel of the format, compiled for the level (D2905).
+                // VOLK's `generic` protokernel of the format, compiled for the level.
                 Impl::VolkGeneric => {
                     let values = self.values();
                     // SAFETY: the input holds `values` floats.
@@ -2145,7 +2145,7 @@ impl Kernel for ConvertOutK {
                     }
                 }
                 // KFR's expression of the contract of the level (NaN as 0, the `f64` formula,
-                // clamped; D2900, D2955).
+                // clamped).
                 Impl::Kfr => {
                     let values = self.values();
                     // SAFETY: the input holds `values` floats.
@@ -3403,8 +3403,8 @@ impl Kernel for MagSqQ15K {
 }
 
 /// Whether the conjugate product of the SLEEF composition of `quad_demod` is KFR's: at `sse2`,
-/// where VOLK's machine runs the `generic` protokernel of `volk_32fc_x2_multiply_conjugate_32fc`
-/// (D2903); elsewhere it is VOLK's dispatch.
+/// where VOLK's machine runs the `generic` protokernel of `volk_32fc_x2_multiply_conjugate_32fc`;
+/// elsewhere it is VOLK's dispatch.
 fn quad_sleef_kfr() -> bool {
     cref_sys::BIQUAD_REF_LEVEL == "sse2"
 }
@@ -3511,7 +3511,7 @@ impl Kernel for QuadK {
                 Impl::Cmsis => {
                     cmsis_quad_demod_c32(&self.input, &mut self.conj, &mut self.tmp, &mut self.out);
                 }
-                // KFR's `carg(a cconj(b)) * gain` of the level (D2900).
+                // KFR's `carg(a cconj(b)) * gain` of the level.
                 Impl::Kfr => cref_sys::kfr_ops::quad_demod(
                     c32_floats(&self.input[1..]),
                     c32_floats(&self.input[..n]),
@@ -3520,7 +3520,7 @@ impl Kernel for QuadK {
                 ),
                 // The conjugate product of a SIMD library of the level (KFR's at `sse2`, where
                 // VOLK's is `generic`; VOLK's dispatch elsewhere), then SLEEF's `atan2f` of the
-                // level (D2903).
+                // level.
                 Impl::Sleef => {
                     if quad_sleef_kfr() {
                         cref_sys::kfr_ops::multiply_conjugate(
@@ -3542,7 +3542,7 @@ impl Kernel for QuadK {
                     cref_sys::sleef::atan2_32fc(c32_floats(&self.tmp), &mut self.out, QUAD_GAIN);
                 }
                 // VOLK's `generic` conjugate product and `atan2f` of libm, compiled for the
-                // level (D2906).
+                // level.
                 Impl::VolkGeneric => {
                     cref_sys::volk_generic::multiply_conjugate(
                         c32_pairs_ref(&self.input[1..]),
@@ -6197,9 +6197,9 @@ fn describe_kfr_iir1(section: &str) -> &'static str {
     )
 }
 
-/// The text of [`Kernel::describe`] for KFR's element-wise expressions (D2785). On wasm32 it
+/// The text of [`Kernel::describe`] for KFR's element-wise expressions. On wasm32 it
 /// names the SIMD level of the build as well: KFR's `sse41` over Emscripten's SSE headers runs
-/// SIMD128 (D2850).
+/// SIMD128.
 pub(crate) fn describe_kfr_ops(expression: &str) -> &'static str {
     let arch = KfrBiquad::arch().unwrap_or("?");
     if cfg!(target_arch = "wasm32") {
@@ -6217,7 +6217,7 @@ pub(crate) fn describe_kfr_ops(expression: &str) -> &'static str {
     )
 }
 
-/// The text of [`Kernel::describe`] for SLEEF's vectorized functions (D2903).
+/// The text of [`Kernel::describe`] for SLEEF's vectorized functions.
 pub(crate) fn describe_sleef(what: &str) -> &'static str {
     let ext = cref_sys::sleef::level().unwrap_or("?");
     Box::leak(
@@ -6549,11 +6549,11 @@ impl Kernel for BiquadRealK<Q15> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// dot, dot_real and scale (issue #20, group C)
+// dot, dot_real and scale
 
 /// The supported implementations of the `dot`, `dot_real` and `scale` entries: the kernel
 /// entry runs ours, our scalar and VOLK (where `volk`), the scalar entry our scalar and
-/// CMSIS-DSP's generic C (D16).
+/// CMSIS-DSP's generic C.
 fn dot_scale_supports(entry: BiquadEntry, which: Impl, volk: bool) -> bool {
     match (entry, which) {
         (_, Impl::Scalar) | (BiquadEntry::Simd, Impl::Ours) => true,
@@ -6671,7 +6671,7 @@ impl DotC32K {
                 }
                 black_box(C32::new(r, i))
             }
-            // KFR's `dotproduct(x, t)` of complex<float> and float (D2850).
+            // KFR's `dotproduct(x, t)` of complex<float> and float.
             Impl::Kfr => {
                 let [r, i] =
                     cref_sys::kfr_ops::dot_complex_real(c32_pairs_ref(x).as_flattened(), t);
@@ -6786,7 +6786,7 @@ impl DotF32K {
                 }
                 black_box(r)
             }
-            // KFR's `dotproduct(x, t)` (D2850).
+            // KFR's `dotproduct(x, t)`.
             Impl::Kfr => black_box(cref_sys::kfr_ops::dot_f32(x, t)),
             other => unreachable!("dot_real has no {other:?}"),
         }
@@ -7076,7 +7076,7 @@ impl Kernel for ScaleK {
                         2 * self.input.len() as u32,
                     );
                 },
-                // KFR's `x * scale` on the `2 n` floats of the level (D2900).
+                // KFR's `x * scale` on the `2 n` floats of the level.
                 Impl::Kfr => cref_sys::kfr_ops::scale_f32(
                     c32_floats(&self.input),
                     c32_floats_mut(&mut self.out),

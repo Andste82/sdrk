@@ -1,5 +1,4 @@
-//! The bit scramblers of M44.2 (the maintainer's decision on I44.2-6): `bit_scramble_block` and
-//! `bit_descramble_block`.
+//! The bit scramblers: `bit_scramble_block` and `bit_descramble_block`.
 //!
 //! | entry | measured | gate | unit of a "sample" |
 //! | --- | --- | --- | --- |
@@ -17,7 +16,7 @@
 //! (one bit per byte), with GNU Radio's generic flags: the scalar reference of the work per bit.
 //! GNU Radio's descrambler gives our bits; its scrambler gives them 23 bits later (its output is
 //! the end of the register), the same work. The `_in_place` entries run `process_in_place`, the
-//! call of the composites `qam_frame_encode` and `qam_frame_decode` (the review of M44.2, D1538),
+//! call of the composites `qam_frame_encode` and `qam_frame_decode`,
 //! on one buffer of the same 4096 bits, call after call (the work does not depend on the values;
 //! the accuracy runs one call on a copy of the input).
 

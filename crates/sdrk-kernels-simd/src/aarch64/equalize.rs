@@ -1,4 +1,4 @@
-//! The NEON path of `dot_complex` (O16): the lanes of the generic code, loaded with `ld2`.
+//! The NEON path of `dot_complex`: the lanes of the generic code, loaded with `ld2`.
 #![allow(unsafe_code)]
 
 use core::arch::aarch64::{

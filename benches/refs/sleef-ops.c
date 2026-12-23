@@ -1,7 +1,7 @@
 /*
  * SLEEF 3.9.0's vectorized single-precision functions (BSL-1.0) behind a C interface for the
  * cycle measurements of `cargo measure` (benches/cref-sys), the SIMD references of the kernels
- * that no other SIMD library computes in their accuracy class (D2903). benches/refs/build.sh
+ * that no other SIMD library computes in their accuracy class. benches/refs/build.sh
  * builds SLEEF once per SIMD level with CMake (the flags of the level, libsleef-<level>.a) and
  * compiles this file with the flags of the same level (libsleefops-<level>.a); the level selects
  * SLEEF's vector extension of the level:

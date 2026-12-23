@@ -1,6 +1,6 @@
 //! `psk_ber [symbols [first seed [seeds]]]` or `psk_ber acquisition [symbols [first seed [seeds
 //! [sync_bw...]]]]`: the BER and alignment changes of `psk_demod` against GNU Radio's
-//! receiver chain on the same signals (issue #169, §D); see `kernels::psk_ber`.
+//! receiver chain on the same signals; see `kernels::psk_ber`.
 
 fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();

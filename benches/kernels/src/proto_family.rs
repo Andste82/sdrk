@@ -1,4 +1,4 @@
-//! The protocol entries (milestone M37): the CRCs of `sdrk-proto` and the bit-by-bit frame
+//! The protocol entries: the CRCs of `sdrk-proto` and the bit-by-bit frame
 //! decoder.
 //!
 //! | entry | measured | gate | unit of a "sample" |
@@ -14,7 +14,7 @@
 //! `sdrk-proto` has no backends and no SIMD (the CRCs are byte-serial table lookups over at
 //! most 256 bytes, the decoder a bit-serial state machine), so `ours` and `scalar` run the
 //! same code. The CRCs are gated against GNU Radio's generic table-driven CRC of gr-digital
-//! (`cref_sys::GrCrc`, D527) with the same parameters and messages; the decoder and the two
+//! (`cref_sys::GrCrc`) with the same parameters and messages; the decoder and the two
 //! blocks have no reference (no C library has this framing) and are information only. The
 //! figures are cycles (and instructions) per byte for the CRCs and per bit for the decoder.
 //!
@@ -24,7 +24,7 @@
 //! zero (idle), so it spends time both hunting and inside frames; the decoder keeps its state
 //! across the repeated calls as a block does.
 //!
-//! The two block entries (M37 blocks `frame_encode` and `frame_decode`) measure the cost per
+//! The two block entries (the blocks `frame_encode` and `frame_decode`) measure the cost per
 //! signal sample of the blocks around the framing: the encoder writes `n` output samples
 //! (`±1.0`, one per bit) from frames with a 4-byte preamble and a 32-byte payload (344 samples
 //! each, the last frame cut at `n` and continued by the next call, as a pipeline does); the

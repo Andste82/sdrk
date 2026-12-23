@@ -165,7 +165,7 @@ mod ffi {
         pub fn volk_32f_x2_interleave_32fc_get_func_desc() -> volk_func_desc_t;
     }
 
-    // The kernels of `add`, `add_real`, `mul`, `mul_real` and `deinterleave` (M30).
+    // The kernels of `add`, `add_real`, `mul`, `mul_real` and `deinterleave`.
     unsafe extern "C" {
         pub static mut volk_32fc_x2_add_32fc: Option<
             unsafe extern "C" fn(*mut lv_32fc_t, *const lv_32fc_t, *const lv_32fc_t, c_uint),

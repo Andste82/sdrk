@@ -1,4 +1,4 @@
-//! The Morse blocks (milestone M47): `morse_encode_block` and `morse_decode_block`.
+//! The Morse blocks: `morse_encode_block` and `morse_decode_block`.
 //!
 //! | entry | measured | gate | unit of a "sample" |
 //! | --- | --- | --- | --- |
@@ -154,7 +154,7 @@ impl MorseDecodeBlockK {
         while env.len() < period + layout.n {
             env.extend_from_within(..period);
         }
-        // The word buffer lives in the storage since D3161.
+        // The word buffer lives in the storage (B-morse_decode-5).
         let config = MorseDecodeConfig::default();
         let rate = Rate::hz(FS).expect("rate");
         let bytes = MorseDecodeBlock::<ArenaStorage<'static>>::storage_bytes(&config, rate)

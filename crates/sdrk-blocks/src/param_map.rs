@@ -11,7 +11,7 @@ use crate::error::{Error, Result};
 /// `description()` stays its own. A flat name that is not in the map is `UnknownParameter`; the
 /// error of the inner block is returned unchanged.
 ///
-/// One flat name may stand for several paths (M44.1.1 §4, the naming rule of `docs/blocks.md`:
+/// One flat name may stand for several paths (the naming rule of the composites:
 /// a parameter appears once in the composite and goes, with the same value, to every building
 /// block that has it): its entries are its paths in the order of the table. [`ParamMap::set`]
 /// checks every path first and then writes every path; [`ParamMap::get`] reads the first.

@@ -14,8 +14,8 @@ layer = "blocks"
 
 [features]
 # Forwards `sdrk-kernels/std`: run-time CPU detection in the SIMD backend (and the standard-library square
-# roots of the scalar, D67) for a crate that depends on `sdrk-blocks` alone. The crate itself
-# stays `no_std`; the feature only forwards (D3163).
+# roots of the scalar) for a crate that depends on `sdrk-blocks` alone. The crate itself
+# stays `no_std`; the feature only forwards.
 std = ["sdrk-kernels/std"]
 
 [dependencies]

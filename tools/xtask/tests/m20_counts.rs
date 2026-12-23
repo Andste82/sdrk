@@ -1,10 +1,9 @@
-//! M20: `mag` is accelerated and counted against VOLK, the `C32` `agc` is counted against the
-//! `agc_cc` loop of GNU Radio (information, D2768, D2769), and `agc_cq15` and `dc_block_real` are counted as information on
-//! every platform (`agc_cq15` and `dc_block_real` `Q15` are not accelerated); `dc_block_real`
-//! `f32`, the block scan of the SIMD backend, is judged against KFR's one-section `iir` (D2902).
-//! `benches/limits.json`
-//! must carry the entries at every level, the cycle records of `simd128` must compare with what
-//! it judges them against (every level is measured in cycles since O4, D3306), and the Cortex-M4
+//! `mag` is accelerated and counted against VOLK, the `C32` `agc` is counted against the `agc_cc`
+//! loop of GNU Radio (information), and `agc_cq15` and `dc_block_real` are counted as information
+//! on every platform (`agc_cq15` and `dc_block_real` `Q15` are not accelerated); `dc_block_real`
+//! `f32`, the block scan of the SIMD backend, is judged against KFR's one-section `iir`.
+//! `benches/limits.json` must carry the entries at every level, the cycle records of `simd128` must
+//! compare with what it judges them against (every level is measured in cycles), and the Cortex-M4
 //! report (no limits) counts all four kernels of the scalar.
 
 #![allow(clippy::expect_used, clippy::indexing_slicing)]
@@ -32,7 +31,7 @@ fn bench_file(name: &str) -> Value {
 }
 
 /// The cycle record of `kernel` at `simd128` (`benches/results/cycles/wasm32.json`; `simd128` is
-/// measured in cycles since round O4, D3306).
+/// measured in cycles).
 fn simd128_record(kernel: &str) -> Value {
     bench_file("results/cycles/wasm32.json")["levels"]["simd128"]["entries"][kernel].clone()
 }
@@ -62,9 +61,8 @@ fn the_unaccelerated_kernels_compare_with_the_scalar_at_simd128() {
 
 #[test]
 fn dc_block_real_is_judged_against_kfr_at_every_level() {
-    // D2902: KFR's `iir` with one section, a library comparison at every level, `release` at
-    // every level; at `simd128` `dev` in cycles from O4 (1.12 of KFR on `alderlake`, D3307) until
-    // the zero idioms of the `alderlake` model (0.69 / 0.99, D3353).
+    // KFR's `iir` with one section, a library comparison at every level, `release` at every
+    // level.
     let limits = bench_file("limits.json");
     for level in LEVELS {
         assert_eq!(
@@ -85,8 +83,8 @@ fn dc_block_real_is_judged_against_kfr_at_every_level() {
 
 #[test]
 fn simd128_compares_mag_with_kfr_and_mag_q15_with_volk() {
-    // `mag` is judged against KFR's `cabs` at `simd128` (D2850); `mag_q15` is judged against
-    // VOLK's generic build, the best available opponent, marked `unequal` (D2768, D3690).
+    // `mag` is judged against KFR's `cabs` at `simd128`; `mag_q15` is judged against
+    // VOLK's generic build, the best available opponent, marked `unequal` (R007).
     let limits = bench_file("limits.json");
     for (kernel, library, want) in [
         ("mag", "KFR 7.2.0 cabs(x)", "release"),
@@ -124,10 +122,10 @@ fn simd128_compares_agc_with_gnu_radio() {
 #[test]
 fn the_limits_file_judges_agc_against_gnu_radio_marked_unequal_at_every_level() {
     // GNU Radio's `agc_cc` is a scalar loop with the generic flags: no like-with-like gate of the
-    // SIMD path (D2769) and no SIMD reference at `simd128` (D2768). No SIMD library has an AGC, so
+    // SIMD path and no SIMD reference at `simd128`. No SIMD library has an AGC, so
     // GNU Radio's loop, the best available opponent, judges `agc` at every level, marked
     // `unequal` (R007); `simd128` is `release` since the method orders the gain that the
-    // opponent's wasm loop keeps in memory (D3700, D3705, D3726).
+    // opponent's wasm loop keeps in memory (R001).
     let limits = bench_file("limits.json");
     for level in LEVELS {
         assert_eq!(
@@ -180,9 +178,9 @@ fn the_limits_file_judges_mag_at_every_level() {
         assert_eq!(limits["mag"][level]["status"].as_str(), Some("release"));
         assert_eq!(limits["mag_q15"][level]["status"].as_str(), Some("release"));
     }
-    // VOLK's wasm32 build has only its `generic` protokernels (D2768): `mag` is judged
-    // against KFR's `cabs` there (D2850), `mag_q15` against VOLK's generic build, the best
-    // available opponent, marked `unequal` (D3690).
+    // VOLK's wasm32 build has only its `generic` protokernels: `mag` is judged
+    // against KFR's `cabs` there, `mag_q15` against VOLK's generic build, the best
+    // available opponent, marked `unequal` (R007).
     assert_eq!(limits["mag"]["simd128"]["status"].as_str(), Some("release"));
     assert_eq!(
         limits["mag_q15"]["simd128"]["status"].as_str(),

@@ -1,6 +1,6 @@
 //! The Gaussian generators of liquid-dsp 1.8.3 (MIT): `randnf` and `crandnf` over libc `rand()`
 //! (`benches/refs/liquid-randn.c`, cfg `has_liquidrandn`), the information reference of
-//! `gauss_noise` (M48).
+//! `gauss_noise`.
 //!
 //! liquid evaluates Box-Muller in single precision (`sqrtf`, `logf`, the sine branch with `sinf`
 //! for `randnf` and `cexpf` for `crandnf`) on uniform values of `rand() / RAND_MAX`, with a

@@ -1,6 +1,6 @@
 /*
  * The FFT-based FIR filter `fftfilt_cccf` of liquid-dsp v1.8.3 (MIT), the reference of
- * `xcorr_fft` (M50 §5): the streaming fast convolution with complex taps in f32, the same work
+ * `xcorr_fft`: the streaming fast convolution with complex taps in f32, the same work
  * per output sample as SDRk's kernel (one forward and one inverse transform per block and the
  * spectral product). liquid uses overlap-add with a transform of 2 n points per block of n
  * outputs, SDRk overlap-save with N points per block of N - L + 1 outputs.
@@ -24,8 +24,8 @@
  *    in place and keeps a partial block in a staging buffer of n samples until it is complete
  *    (the carry of a streaming caller whose call length is no multiple of n). The outputs of the
  *    completed blocks are written in order. The staging copies element by element (no memcpy,
- *    whose `rep movsb` the counters count once per byte, D2609) and touches at most n samples
- *    per call.
+ *    whose `rep movsb` the counters count once per byte, K-xcorr_fft-7) and touches at most n
+ *    samples per call.
  *  - The taps are the caller's (SDRk's, so that the accuracy of both sides is comparable).
  *
  * Copyright (c) 2007 - 2026 Joseph Gaeddert

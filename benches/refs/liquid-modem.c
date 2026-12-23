@@ -1,6 +1,6 @@
 /*
  * The `modemcf` of liquid-dsp v1.8.3 (MIT) as a symbol mapper, the reference of
- * `symbol_map_block` (issue #169): `modemcf_modulate`, the lookup `symbol -> point` of liquid's
+ * `symbol_map_block`: `modemcf_modulate`, the lookup `symbol -> point` of liquid's
  * arbitrary-constellation modem (`modemcf_create_arbitrary`), which takes the points in the
  * order of the caller.
  *

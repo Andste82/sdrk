@@ -1,4 +1,4 @@
-//! Spec test 3 of M45: the lane port type `Lanes<T>` and its views `LanesRef` and `LanesMut`
+//! The lane port type `Lanes<T>` and its views `LanesRef` and `LanesMut`
 //! (count, construction errors, steps, `step(i)`, skips in whole steps) and a test-only block
 //! `Lanes<C32>` -> `C32` that sums the lanes of every step. That a lane view is no stream
 //! element is a `compile_fail` example in the rustdoc of `Lanes`.

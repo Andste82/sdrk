@@ -1,6 +1,6 @@
 //! The per-symbol PL scrambling switch of GNU Radio's `dvbs2_physical_cc` (GPL-3.0-or-later;
 //! `benches/refs/gr-dvbs2-plscramble.c`, cfg `has_grdvbs2`), the information reference of
-//! `scramble` at `bits = 2` (M49 §5), marked "reference does different work": a `switch` per
+//! `scramble` at `bits = 2`, marked "reference does different work": a `switch` per
 //! symbol on a precomputed `int` sequence `R_n` in 0..3 (`out = in · j^{R_n}`), without the PL
 //! header, the pilots, the zero samples between the symbols and the generation of `R_n`.
 

@@ -4,7 +4,7 @@
 #![allow(clippy::print_stdout)]
 
 /// `cfg(sdrk_word32)`: the integer word of the target is 32 bits, the one hardware-class
-/// predicate of the scalar code for the forms that depend on the word size (O6b, D3405): the
+/// predicate of the scalar code for the forms that depend on the word size (R029): the
 /// `i64` sums and products take two registers each there. 32-bit targets except wasm32, whose
 /// virtual machine has 64-bit integer operations (and runs on 64-bit hosts).
 fn word32() {

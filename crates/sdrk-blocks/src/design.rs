@@ -895,7 +895,7 @@ pub const RRC_MIN_ROLLOFF: f64 = 0.05;
 pub const RRC_MIN_SPAN: usize = 4;
 /// The largest span of [`rrc`] in symbols.
 pub const RRC_MAX_SPAN: usize = 32;
-/// The largest samples per symbol of [`rrc`] (D600).
+/// The largest samples per symbol of [`rrc`].
 pub const RRC_MAX_SPS: usize = 1024;
 
 /// The singular points `|t| = 1 / (4 rolloff)` of the root-raised-cosine formula are detected
@@ -999,7 +999,7 @@ impl Rrc {
     }
 }
 
-/// Root-raised-cosine taps (M40): the standard impulse response for a symbol period of `sps`
+/// Root-raised-cosine taps: the standard impulse response for a symbol period of `sps`
 /// samples, truncated to `span` symbols (`span sps + 1` taps, centred), normalized to unit
 /// energy (`sum h^2 = 1`).
 ///

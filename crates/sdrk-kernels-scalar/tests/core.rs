@@ -1,4 +1,4 @@
-//! Integration tests of `sdrk-core` (tests 1-6 and 8 of M02, plus `Scale` against the reference).
+//! Integration tests of `sdrk-core` (and `Scale` against the reference).
 
 #![allow(
     clippy::many_single_char_names,

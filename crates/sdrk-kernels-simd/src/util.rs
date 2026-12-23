@@ -39,7 +39,7 @@ pub(crate) fn blocks<T, U>(
 /// as many as the shortest of the three holds; returns their number.
 ///
 /// The loop form of wasm32 (the other targets keep their zipped loops, whose index the x86 and
-/// AArch64 addressing modes add for free): the form that Cranelift (the engine of `simd128`, round O4) turns
+/// AArch64 addressing modes add for free): the form that Cranelift (the engine of `simd128`) turns
 /// into the fewest instructions. A wasm load or store adds a constant `offset` to an `i32`
 /// address, and Cranelift folds that offset into the address of the x86 instruction, but not an
 /// `i32.add` (the 32-bit sum wraps, the 64-bit address does not). LLVM puts the offset of a

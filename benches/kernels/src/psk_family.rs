@@ -1,4 +1,4 @@
-//! The PSK receiver block entry of issue #169 (M44.1 §8): `psk_demod_block`.
+//! The PSK receiver block entry: `psk_demod_block`.
 //!
 //! | entry | measured | gate | information |
 //! | --- | --- | --- | --- |

@@ -1,4 +1,4 @@
-//! The references of the pulse filters of the QAM and PSK blocks (issue #169): liquid-dsp 1.8.3
+//! The references of the pulse filters of the QAM and PSK blocks: liquid-dsp 1.8.3
 //! (MIT, cfg `has_liquidhb`, `benches/refs/liquid-fir.c`), the FIR filter [`LiquidFirfiltCrcf`]
 //! (`firfilt_crcf`) and the polyphase interpolator [`LiquidFirinterpCrcf`] (`firinterp_crcf`):
 //! complex samples in and out, real taps, with liquid's own dot product: the SIMD loop of the

@@ -775,7 +775,7 @@ fn gnuradio_linear_equalizer() {
     }
 }
 
-/// The unit-power 16-QAM grid of M44 (levels `(2 i - 3) / sqrt 10`) in an arbitrary symbol
+/// The unit-power 16-QAM grid (levels `(2 i - 3) / sqrt 10`) in an arbitrary symbol
 /// order, and a pseudo-random symbol stream.
 fn qam16() -> (Vec<[f32; 2]>, Vec<usize>) {
     let l = |i: i32| f64::from(2 * i - 3) / 10f64.sqrt();
@@ -905,7 +905,7 @@ fn kfr_cu8_contract() {
         cref_sys::kfr_ops::AVAILABLE,
         "KFR's element-wise expressions"
     );
-    // The `CU8` contract: NaN as 0, `rint(x 128 + 127.5)` in `f64`, clamped (D2955). No input
+    // The `CU8` contract: NaN as 0, `rint(x 128 + 127.5)` in `f64`, clamped. No input
     // is a multiple of `1 / 128` (a tie of the formula, where KFR's rounding differs by level).
     let mut x: Vec<f32> = signal(61, 5).iter().map(|v| v * 1.5 + 1e-5).collect();
     x.extend([

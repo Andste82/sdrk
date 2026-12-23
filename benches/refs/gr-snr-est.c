@@ -20,7 +20,7 @@
  * Left out: the copy of the input to the output at the start of `work` (`memcpy`, the
  * pass-through; a library copy that both sides would make, which the instruction counts of a
  * `rep movsb` per byte overstate, so the work of the estimate is compared without it: ours is
- * measured by `SnrEstimateBlock::observe`, D2504), the stream tag of every estimate (`add_item_tag` with `pmt::from_double(snr)`, once per
+ * measured by `SnrEstimateBlock::observe`, B-snr_estimate-4), the stream tag of every estimate (`add_item_tag` with `pmt::from_double(snr)`, once per
  * `d_nsamples` items; the estimate is kept in `last_snr` instead), the estimators SIMPLE and SKEW,
  * and the GNU Radio block machinery.
  *

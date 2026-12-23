@@ -1,4 +1,4 @@
-//! Tests of the liquid-dsp `nco_crcf` reference of M24 (`LIQUID_VCO_INTERP`, `liquid-nco.c`):
+//! Tests of the liquid-dsp `nco_crcf` reference (`LIQUID_VCO_INTERP`, `liquid-nco.c`):
 //! its table against a re-computation of `nco_crcf_create`, its sine and cosine against `f64`,
 //! and the pilot loop on a clean pilot. Run through the benchmark workspace with
 //! `SDRK_REFS_DIR` set as xtask sets it; without the library the tests pass without checking.

@@ -53,7 +53,7 @@ use sdrk_io::{SampleFormat, formats};
 use sdrk_kernels::{C32, CQ15, Q15, RealSample, Sample, SampleType, Sdrk};
 use sdrk_testkit::{ChunkPlan, Pcg32};
 
-/// Seed of the cut plans of M32 (seed table of docs/milestones/README.md).
+/// Seed of the cut plans.
 const SEED: u64 = 470;
 
 // ---- dc_block (real) --------------------------------------------------------------------

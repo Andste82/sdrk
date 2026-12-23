@@ -1,24 +1,23 @@
-//! The SNR estimate of M44.4 §1: `snr_estimate_block` and `snr_estimate_block_svr`.
+//! The SNR estimate: `snr_estimate_block` and `snr_estimate_block_svr`.
 //!
 //! | entry | measured | comparison | unit of a "sample" |
 //! | --- | --- | --- | --- |
 //! | `snr_estimate_block` | `SnrEstimateBlock::observe` | GNU Radio `mpsk_snr_est_cc` with `SNR_EST_M2M4` (`info`, reference does different work) | one input symbol |
 //! | `snr_estimate_block_svr` | `SnrEstimateBlock::observe` | GNU Radio `mpsk_snr_est_cc` with `SNR_EST_SVR` (`info`, reference does different work) | one input symbol |
 //!
-//! The block runs `qam16` (its default) with a window of 4096 symbols on 4096 16-QAM symbols
-//! per call at Es/N0 20 dB (unit power, complex Gaussian noise), the estimate carried from call
-//! to call, through `observe` (the call of a composite: the work of the estimate without the copy
-//! of `process`, whose library `memcpy` the counts of a `rep movsb` per byte overstate; GNU Radio
-//! runs without its copy likewise); it has no kernel and no backend, so `ours` and `scalar` run
-//! the same code. GNU
-//! Radio's block runs the same symbols with `tag_nsamples` 4096 (an estimate per window, as
-//! ours) and its default `alpha` 0.001. The work differs (D2504): GNU Radio's estimators average
-//! moments of `|x|` (M2M4: `|x|^2` and `|x|^4`, SVR: `|x|^4` and `|x_n|^2 |x_(n-1)|^2`, with a
-//! `cabsf` per `abs` of the source, six per symbol for M2M4 and two for SVR) and assume a PSK
-//! constellation (kurtosis 1), so they read 16-QAM 13.5 dB low at 20 dB; ours decides every
-//! symbol on the grid and sums the error, the decisions and the second and fourth powers. The
-//! accuracy is the SNR of the estimate as a power ratio against the true Es/N0,
-//! `10 log10(rho^2 / (rho_est - rho)^2)`.
+//! The block runs `qam16` (its default) with a window of 4096 symbols on 4096 16-QAM symbols per
+//! call at Es/N0 20 dB (unit power, complex Gaussian noise), the estimate carried from call to
+//! call, through `observe` (the call of a composite: the work of the estimate without the copy of
+//! `process`, whose library `memcpy` the counts of a `rep movsb` per byte overstate; GNU Radio runs
+//! without its copy likewise); it has no kernel and no backend, so `ours` and `scalar` run the same
+//! code. GNU Radio's block runs the same symbols with `tag_nsamples` 4096 (an estimate per window,
+//! as ours) and its default `alpha` 0.001. The work differs (B-snr_estimate-4): GNU Radio's
+//! estimators average moments of `|x|` (M2M4: `|x|^2` and `|x|^4`, SVR: `|x|^4` and `|x_n|^2
+//! |x_(n-1)|^2`, with a `cabsf` per `abs` of the source, six per symbol for M2M4 and two for SVR)
+//! and assume a PSK constellation (kurtosis 1), so they read 16-QAM 13.5 dB low at 20 dB; ours
+//! decides every symbol on the grid and sums the error, the decisions and the second and fourth
+//! powers. The accuracy is the SNR of the estimate as a power ratio against the true Es/N0, `10
+//! log10(rho^2 / (rho_est - rho)^2)`.
 
 use std::hint::black_box;
 

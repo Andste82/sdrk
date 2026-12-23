@@ -1139,7 +1139,7 @@ fn noise_blank_and_auto_notch_describe_their_ports_and_parameters() {
     assert!(nb.required.is_empty() && an.required.is_empty());
 }
 
-/// The kinds of M35: real audio in, complex baseband out; the runtime parameters are exactly
+/// `am_mod` and `ssb_mod`: real audio in, complex baseband out; the runtime parameters are exactly
 /// `depth` (`am_mod`) and `sideband` (`ssb_mod`), whose options are those of `ssb_demod`.
 #[test]
 fn am_mod_and_ssb_mod_describe_their_ports_and_parameters() {
@@ -1178,7 +1178,7 @@ fn am_mod_and_ssb_mod_describe_their_ports_and_parameters() {
     assert_eq!(ssb.params[0].kind, demod.params[0].kind);
 }
 
-/// The kinds of M36: `preemph_limit` takes `c32` (stereo) besides the real types and never
+/// `preemph_limit` takes `c32` (stereo) besides the real types and never
 /// `cq15`; `fm_stereo_mod` turns `c32` into `f32`, its only runtime parameter is `pilot`; both
 /// blocks of `preemph_limit` share the description.
 /// The kinds `symbol_sync` and `symbol_demap`: `symbol_sync` keeps the type (`c32` or `f32`)
@@ -1260,7 +1260,7 @@ fn the_symbol_kinds_describe_their_ports_and_parameters() {
     assert!(std::ptr::eq(b.description(), slice));
 }
 
-/// The kinds of M39: `fsk_mod` turns `f32` soft bits into `c32` and changes only
+/// The FSK kinds: `fsk_mod` turns `f32` soft bits into `c32` and changes only
 /// `deviation_hz` at run time; `fsk_demod` turns `c32` into `f32` soft bits, all its parameters
 /// are build parameters; `afc` keeps `c32`, its only runtime parameter is `hold`; the details
 /// name the level map, the chain and the SSB limitation.
@@ -1332,7 +1332,7 @@ fn the_fsk_kinds_describe_their_ports_and_parameters() {
     }
 }
 
-/// The kinds of M41: `rds_demod` (`f32` multiplex to `f32` soft bits, `sync_bw` and
+/// The RDS receive kinds `rds_demod` (`f32` multiplex to `f32` soft bits, `sync_bw` and
 /// `carrier_bw` with the default 0.01) and `rds_decode` (`f32` soft bits to packets, `emit_bad`
 /// and `max_bad` 0 to 50 with the default 10), all build parameters, none required.
 #[test]
@@ -1398,7 +1398,7 @@ fn the_rds_kinds_describe_their_ports_and_parameters() {
     }
 }
 
-/// The kinds of M42: `rds_encode` (a clock of any stream type at port a, packets at port b,
+/// The RDS transmit kinds `rds_encode` (a clock of any stream type at port a, packets at port b,
 /// `f32` out; `pi` required, `pty` and `tp` build parameters) and `fm_stereo_rds_mod` (`c32`
 /// audio and the `f32` RDS baseband to the `f32` multiplex; `main` 0.87 by default, `pilot` and
 /// `rds` at runtime).
@@ -1695,7 +1695,7 @@ fn the_psk_kinds_describe_their_ports_and_parameters() {
     assert!(std::ptr::eq(b.description(), costas));
 }
 
-/// The kinds of M39.1: `hdlc_decode` turns `f32` soft bits into packets and `hdlc_encode`
+/// The packet kinds: `hdlc_decode` turns `f32` soft bits into packets and `hdlc_encode`
 /// packets into `f32`; `ook_mod` turns `f32` into `c32` and `ook_demod` `c32` into `f32`;
 /// `adsb_decode` turns `c32` into packets; all their parameters are build parameters; the
 /// details name the line code, the chain and the frame rules.

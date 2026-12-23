@@ -4,11 +4,10 @@
 // once per SIMD level with the flags of that level (x86-64, aarch64 and wasm32 in the Emscripten
 // configuration of kfr-biquad.cpp), into a library of its
 // own (libkfrops-<level>.a). They are the SIMD references where VOLK's machine of the level runs
-// a `generic` protokernel (`sse2`, the maintainer's decision on I13.1-11, D2785) or a protokernel
-// of a lower level (`avx512`, D2900), where no other SIMD library has the operation (D2901), and
-// at `simd128`, where VOLK's wasm32 build has only its `generic` protokernels (D12) and KFR runs
-// in its Emscripten configuration, `sse41` over Emscripten's SSE headers written with SIMD128
-// (the maintainer's decision of 2026-11-24 on item 9 of the optimisation round O1, D2850):
+// a `generic` protokernel (`sse2`) or a protokernel of a lower level (`avx512`), where no other
+// SIMD library has the operation, and at `simd128`, where VOLK's wasm32 build has only its
+// `generic` protokernels and KFR runs in its Emscripten configuration, `sse41` over
+// Emscripten's SSE headers written with SIMD128:
 //
 // - `sdrk_kfr_i8_to_f32`: `out = in * scale` from signed bytes, the work of
 //   `volk_8i_s32f_convert_32f` with `1 / scale`.
@@ -23,8 +22,8 @@
 //   `volk_16i_x2_add_saturated_16i`.
 // - `sdrk_kfr_f32_to_u8`: the `CU8` output of SDRk's contract, `out = clamp(round(x * scale +
 //   bias), 0, 255)` in `double` with `x` the input and a NaN as 0 (a `select` on `in == in`),
-//   the same work as SDRk's `convert_out` `CU8` (the NaN rule and the `f64` formula; O2 group 1,
-//   D2955) and more than `volk_32f_s32f_x2_convert_8u` (NaN as 255, the `f32` formula).
+//   the same work as SDRk's `convert_out` `CU8` (the NaN rule and the `f64` formula) and more
+//   than `volk_32f_s32f_x2_convert_8u` (NaN as 255, the `f32` formula).
 //   KFR's `round` rounds ties to even from SSE4.1 (`roundpd`), ties away from zero at `sse2`
 //   (its portable form) and on AArch64 (`frinta`): there an input on an exact multiple of
 //   `1 / 128` (a tie of the formula) gives the byte above where the even one is below, the

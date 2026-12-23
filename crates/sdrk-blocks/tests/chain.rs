@@ -930,7 +930,7 @@ fn chains_are_send_sync_and_describe_themselves() {
 }
 
 // ---------------------------------------------------------------------------------------
-// a fork as the first stage, a block that reads the pair as the second (M31 test 4)
+// a fork as the first stage, a block that reads the pair as the second
 
 mod with_fork {
     use super::*;

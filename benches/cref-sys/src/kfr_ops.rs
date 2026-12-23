@@ -3,10 +3,10 @@
 //! conversions, the complex products, `10 log10(x) + offset`, the sums, the conversion to
 //! offset-binary bytes, the 16-bit and float (de)interleaves, the magnitudes, the conjugate
 //! product and its argument, the scale, the complex dot product and the stereo matrix. The
-//! references where VOLK's machine of the level runs a `generic` protokernel (`sse2`, D2785) or a
-//! protokernel of a lower level (`avx512`, D2900), where no other SIMD library has the
-//! operation (D2901), and at `simd128`, where VOLK's wasm32 build has only its `generic`
-//! protokernels (D2850): there also the int16 conversion, the real product, the real and the
+//! references where VOLK's machine of the level runs a `generic` protokernel (`sse2`) or a
+//! protokernel of a lower level (`avx512`), where no other SIMD library has the
+//! operation, and at `simd128`, where VOLK's wasm32 build has only its `generic`
+//! protokernels: there also the int16 conversion, the real product, the real and the
 //! complex-by-real dot products, the magnitude and the float deinterleave.
 //!
 //! Every function writes nothing without the library; the callers check [`AVAILABLE`].
@@ -155,7 +155,7 @@ pub fn satadd_i16(a: &[i16], b: &[i16], output: &mut [i16]) {
 }
 
 /// The `CU8` contract of SDRk in KFR: `output[i] = clamp(round(a * scale + bias), 0, 255)` in
-/// `f64` with `a` the input and a NaN as 0 (O2 group 1, D2955). KFR's `round` rounds ties to even
+/// `f64` with `a` the input and a NaN as 0. KFR's `round` rounds ties to even
 /// from SSE4.1 and ties away from zero at `sse2` and on AArch64.
 ///
 /// # Panics

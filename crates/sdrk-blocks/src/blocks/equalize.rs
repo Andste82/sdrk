@@ -30,7 +30,7 @@ pub(crate) const DEFAULT_MU_CMA: f64 = 0.05;
 pub(crate) const DEFAULT_MU_DD: f64 = 0.02;
 /// Default number of symbols in CMA mode (B-equalize-2).
 pub(crate) const DEFAULT_CMA_SYMBOLS: u32 = 1000;
-/// The blind symbols of 16-QAM and 64-QAM, the multi-modulus start (K-equalize-31).
+/// The blind symbols of 16-QAM and 64-QAM, the multi-modulus start (K-equalize-12).
 pub(crate) const QAM_BLIND_SYMBOLS: u32 = 2000;
 /// Default bandwidth of the phase tracker (that of `costas`).
 pub(crate) const DEFAULT_PHASE_BW: f64 = 0.02;
@@ -316,9 +316,9 @@ impl EqualizeConfig {
     /// need a smaller blind step and more blind symbols (B-qam_demod-29: at `mu_cma` 0.05 the CMA
     /// output stops improving near 18 dB SINR, below what 1024-QAM needs for its decisions). BPSK,
     /// QPSK and 8PSK: CMA, 0.05 over 1000 symbols (B-equalize-2); the square grids start with the
-    /// multi-modulus algorithm of the kernel ([`EqConstellation::blind`]): 16-QAM and 64-QAM 0.05
-    /// over 2000 symbols (K-equalize-31), 256-QAM 0.015 over 8000 symbols (the count of
-    /// B-qam_demod-30 and K-equalize-23), 1024-QAM 0.01 over 16000 (K-equalize-26, K-equalize-27).
+    /// multi-modulus algorithm of the kernel ([`EqConstellation::blind`], K-equalize-11): 16-QAM
+    /// and 64-QAM 0.05 over 2000 symbols, 256-QAM 0.015 over 8000 symbols (the count of
+    /// B-qam_demod-30), 1024-QAM 0.01 over 16000 (K-equalize-12).
     ///
     /// ```
     /// use sdrk_blocks::{EqConstellation, EqualizeConfig};

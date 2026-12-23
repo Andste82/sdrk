@@ -333,8 +333,8 @@ impl PskDemodConfig {
 
     /// The configuration of the equalizer (`None` for `equalizer_taps` 0): the forward and feedback
     /// taps, the constellation, the step sizes and CMA symbols of the `equalize` defaults and the
-    /// phase tracker at `carrier_bw`; with `differential` CMA only (`cma_symbols` `u32::MAX`,
-    /// B-psk_demod-7) and without the tracker (`phase_bw` 0, K-equalize-9).
+    /// phase tracker at `carrier_bw`; with `differential` CMA only (`cma_symbols` `u32::MAX`) and
+    /// without the tracker (`phase_bw` 0, B-psk_demod-7).
     pub fn equalizer(&self) -> Option<EqualizeConfig> {
         (self.equalizer_taps != 0).then(|| EqualizeConfig {
             taps: self.equalizer_taps,

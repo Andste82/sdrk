@@ -390,7 +390,7 @@ pub(super) fn stereo_encode_c32(arena: &mut Arena<'_>) -> Result<(), Failure> {
         .map(|(x, y)| (x - y).abs())
         .fold(0.0f32, f32::max);
     ensure(worst <= 1e-6, || {
-        fail("the encoder differs from the composition of the  blocks")
+        fail("the encoder differs from the composition of the blocks")
             .detail(format_args!("largest difference {worst}"))
     })
 }

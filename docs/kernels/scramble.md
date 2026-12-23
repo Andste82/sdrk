@@ -15,7 +15,7 @@
 
 ### The exact `±1` and `±j` operations
 
-`sdrk_core::num::{q15_neg_sat, cq15_quadrant, c32_quadrant, cq15_chip, c32_chip}`, public for backend crates and tests; `spread` and `despread` use them too. A phasor or chip in `{+1, −1, +j, −j}` is applied by sign flips and re/im swaps, never by a complex product: in `CQ15` `+1` cannot be represented, and in `C32` a product with a zero component turns `±∞` into NaN and changes signed zeros.
+`sdrk_core::num::{q15_neg_sat, cq15_quadrant, c32_quadrant, cq15_chip, c32_chip}`, public for backend crates and tests. A phasor or chip in `{+1, −1, +j, −j}` is applied by sign flips and re/im swaps, never by a complex product: in `CQ15` `+1` cannot be represented, and in `C32` a product with a zero component turns `±∞` into NaN and changes signed zeros.
 
 - **`cq15_quadrant(x, q)`** multiplies by `j^(q & 3)`: `q = 0` `(re, im)`, 1 `(−im, re)`, 2 `(−re, −im)`, 3 `(im, −re)`, each `−` the saturating `q15_neg_sat` (`−(−32768) = 32767`). The inverse is `q' = (4 − q) & 3`; the round trip returns `x` except a component −32768 that is negated (`re` for `q ∈ {2, 3}`, `im` for `q ∈ {1, 2}`), which returns as −32767. `cq15_chip(x, b)` applies the chip value `1 − 2(b & 1)`: `x` for even `b`, `cq15_quadrant(x, 2)` for odd `b`. Inside a wide accumulation the sign is plain integer negation without saturation; `q15_neg_sat` applies only to a stored `Q15`.
 - **`c32_quadrant(x, q)`**: the same table with IEEE negation (only the sign bit flips, exact for every value; a component that is only swapped keeps its bits), never `x * −1.0`. `c32_chip(x, b)` is `x` or `(−re, −im)` by the same chip value. In a sum `acc + (−x)` and `acc − x` differ only in the sign of a NaN (R090).

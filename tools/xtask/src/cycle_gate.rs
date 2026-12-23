@@ -1953,7 +1953,7 @@ fn check_reference_levels_with(
 /// portable C) or a protokernel of a lower SIMD level than the code the entry measures
 /// ([`volk_protokernel_level`] below [`measured_level`]: an AVX protokernel at `avx512`) makes the
 /// comparison unequal: the entry must carry its `unequal` text (R007; the entries of
-/// [`crate::bench::VOLK_BELOW_LEVEL_JUDGED`], K-convert_out-13, too), and an entry whose functions
+/// [`crate::bench::VOLK_BELOW_LEVEL_JUDGED`] too), and an entry whose functions
 /// all run a protokernel of its level, judged against a VOLK build of the level
 /// ([`reference_level`]), must not. At `avx2-runtime` the `avx2` record is judged.
 #[must_use]
@@ -3326,8 +3326,8 @@ mod tests {
                 "`608`",
             ),
             (
-                na("costas", "C32", &["costas"], COSTAS, "r", "K-fft-4"),
-                "`K-fft-4`",
+                na("costas", "C32", &["costas"], COSTAS, "r", "K-fft-3"),
+                "`K-fft-3`",
             ),
             (
                 na("costas", "C32", &["costas"], COSTAS, "r", "K-cost-4"),
@@ -4719,7 +4719,7 @@ mod tests {
 
     #[test]
     fn the_cu8_outputs_judged_against_volks_avx2_protokernel_at_avx512_are_marked_unequal() {
-        // The stated exception of K-convert_out-13: `convert_out_cu8` and `convert_out_real_ru8`
+        // The stated exception of `VOLK_BELOW_LEVEL_JUDGED`: `convert_out_cu8` and `convert_out_real_ru8`
         // at `avx512` against `volk_32f_s32f_x2_convert_8u`, whose protokernel there is
         // `a_avx2_fma`. Like every comparison below the level they carry the mark `unequal`
         // (R007); the same protokernel without the mark is a finding for every entry.

@@ -9,7 +9,7 @@
 //! after 1024 alternating training symbols (lock of the synchronizer) and before 64 more
 //! (they flush the last frame through the receiver). The channel: 50 ppm clock drift and white
 //! Gaussian noise at Eb/N0 = 20 dB (seed 493). The flow uses the block defaults of
-//! `symbol_sync` (K-symbol_sync-12).
+//! `symbol_sync` (K-symbol_sync-11).
 #![allow(
     clippy::unwrap_used,
     clippy::indexing_slicing,

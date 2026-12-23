@@ -1012,14 +1012,14 @@ mod tests {
             []
         );
         // The former intrinsic modules of the scalar are findings now.
-        let stereo = "fn plain() {}\n#[allow(\n    unsafe_code,\n    reason = \"D3005\"\n)]\nmod matrix_x86 {\n    pub fn f() {\n        let _ = unsafe { g() };\n    }\n    unsafe fn g() {}\n}\n";
+        let stereo = "fn plain() {}\n#[allow(\n    unsafe_code,\n    reason = \"R029\"\n)]\nmod matrix_x86 {\n    pub fn f() {\n        let _ = unsafe { g() };\n    }\n    unsafe fn g() {}\n}\n";
         assert_eq!(scan_core_unsafe("scalar/stereo.rs", stereo).len(), 3);
         let module = "pub fn f() {\n    let _ = unsafe { 1 };\n}\n";
         let found = scan_core_unsafe("scalar/q15_x86.rs", module);
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].0, 2);
         assert!(found[0].1.contains("R029"));
-        let decl = "#[allow(unsafe_code, reason = \"D3017\")]\nmod q15_x86;\n";
+        let decl = "#[allow(unsafe_code, reason = \"R029\")]\nmod q15_x86;\n";
         assert_eq!(scan_core_unsafe("scalar.rs", decl).len(), 1);
         let allow = "#[allow(unsafe_code)]\nfn h() {}\n";
         assert_eq!(scan_core_unsafe("num.rs", allow).len(), 1);

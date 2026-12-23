@@ -3,7 +3,7 @@
 //!
 //! - **Test 2, QPSK through `severe`** (seed 592): without the equalizer the BER at Eb/N0
 //!   14 dB is above 1e-2; with `equalizer_taps` 15 and `equalizer_feedback_taps` 5 (a decision
-//!   feedback equalizer, K-equalize-10) it is within 2 dB of the AWGN theory `Q(sqrt(2 Eb/N0))`
+//!   feedback equalizer, K-equalize-5) it is within 2 dB of the AWGN theory `Q(sqrt(2 Eb/N0))`
 //!   after 3000 symbols of training. The linear equalizer with 15 taps is measured on the same
 //!   signal and printed (the comparison).
 //! - **Test 3, 8PSK through `mild`** (seed 593): `equalizer_taps` 11, the BER at Eb/N0 16 dB
@@ -571,7 +571,7 @@ impl Convergence {
 /// `equalizer_taps` 11 and the defaults of `equalize` (`mu_cma` 0.05, `mu_dd` 0.02, 1000 CMA
 /// symbols, the phase tracker at `carrier_bw` 0.02), one symbol per call; `mse` and the weights
 /// are read after every symbol. Also checks the switch to decision mode after the 1000th symbol
-/// (K-equalize-4).
+/// (K-equalize-8).
 fn convergence_run() -> Convergence {
     let order = 4;
     let power = received_power(order, Preset::Mild);

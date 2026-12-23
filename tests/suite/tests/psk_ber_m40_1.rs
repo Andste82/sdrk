@@ -13,7 +13,7 @@
 //!   and 8 dB; the envelope check of test 4. A further test runs OQPSK with the constant
 //!   carrier phases 0.3 rad and pi/4 (the `Channel` of a run) and checks the acquisition of
 //!   the OQPSK carrier loop of `psk_demod` (B-psk_demod-5). The order-8 lock detector of
-//!   `psk_demod` locks on 8PSK and stays unlocked on noise (K-costas-8).
+//!   `psk_demod` locks on 8PSK and stays unlocked on noise (K-costas-7).
 //!
 //! The chain is the one of `psk_ber_m40.rs`: PRBS-15 bits (register all ones) as soft bits `+-1` ->
 //! `PskModBlock` (4 samples per symbol, roll-off 0.35, span 10) -> the carrier of the run's
@@ -694,7 +694,7 @@ fn oqpsk_envelope_varies_less_than_qpsk() {
     assert!(min / mean > qmin / qmean);
 }
 
-/// K-costas-8 at the block: `psk_demod` with order 8 locks on 8PSK (the noiseless `psk_mod` output
+/// K-costas-7 at the block: `psk_demod` with order 8 locks on 8PSK (the noiseless `psk_mod` output
 /// turned by 1 rad) and, as order 4, never reports lock on noise alone (noise of unit power,
 /// seed 561).
 #[test]

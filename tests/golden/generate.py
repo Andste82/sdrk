@@ -4,8 +4,8 @@
 Usage: python tests/golden/generate.py [--all | --kernel NAME] [--check] [--list] [--out DIR]
        python tests/golden/generate.py --emit rds_reference --emit-out PATH [--seconds S] [--snr DB]
 
-``--emit`` writes a long signal that is not a golden case (never checked or committed): the RDS
-reference signal of M41 (raw cs16 at 480 kHz plus a JSON sidecar ``PATH.json``).
+``--emit`` writes a long signal that is not a golden case (never checked or committed): the
+RDS reference signal (raw cs16 at 480 kHz plus a JSON sidecar ``PATH.json``).
 """
 
 import argparse

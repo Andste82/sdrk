@@ -1,4 +1,4 @@
-//! Keyed phase scrambling (`scramble`): element-wise multiplication of a
+//! Keyed phase scrambling (`scramble`, M49, revised by M49.1): element-wise multiplication of a
 //! complex stream by unit phasors `exp(j 2π p[n] / 2^b)` from a caller-supplied index sequence,
 //! and the descrambler (the conjugate phasors).
 //!
@@ -118,7 +118,7 @@ pub const fn phase_index(p: u8, bits: u32, inverse: bool) -> u32 {
 /// `bits ≥ 2`, `q = 2k`, `r = 0` for `bits = 1`. `bits` must be 1 to 8; for any other `bits`
 /// the result is unspecified, but the function never panics (the shifts wrap as in
 /// [`u32::wrapping_shl`]). The kernel uses the quadrant for `bits ≤ 2` only (where `r = 0`);
-/// `bits ≥ 3` takes the phasor of the whole index. For backend crates and tests.
+/// since M49.1 `bits ≥ 3` takes the phasor of the whole index. For backend crates and tests.
 ///
 /// ```
 /// use sdrk_core::kernels::scramble::split_index;

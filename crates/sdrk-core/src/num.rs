@@ -475,7 +475,7 @@ fn clamp_f32(v: f32, limit: f32) -> f32 {
 /// `clamp_f32(flush_denormal(t), limit)` with the test of the flush beside the clamp instead
 /// of before it: a flushed `t` is 0, and the clamp of 0 is 0 for every limit that is not
 /// negative, so `flush ? 0 : clamp(t)` is the same value, one select after the clamp on the
-/// chain from symbol to symbol instead of the whole flush (K-costas-9).
+/// chain from symbol to symbol instead of the whole flush (K-costas-8).
 #[inline]
 fn flush_clamp(t: f32, limit: f32) -> f32 {
     let flushed = flush_denormal(t) == 0.0;
@@ -486,7 +486,7 @@ fn flush_clamp(t: f32, limit: f32) -> f32 {
 /// The integrator `clamp_f32(flush_denormal(t), limit)`: inside the limit and above the flush
 /// threshold (the case of a running loop) it is `t` itself, so the common case takes `t` after
 /// one well-predicted branch and the selects of `flush_clamp` leave the chain from symbol to
-/// symbol (K-costas-9). The integrators of `costas` and of the phase loop of `equalize`. Public for
+/// symbol (K-costas-8). The integrators of `costas` and of the phase loop of `equalize`. Public for
 /// backend crates and tests.
 #[inline]
 pub fn integrate(t: f32, limit: f32) -> f32 {
@@ -507,7 +507,7 @@ pub fn not_finite() -> f32 {
 }
 
 /// The phase step `(floor(f64(v) 2^32 + 0.5) as i64) as u32` of the contract, from the bits of
-/// the `f32` `v` with integer operations (K-costas-9). `v = +-m 2^(exp - 150)` with the 24-bit
+/// the `f32` `v` with integer operations (K-costas-8). `v = +-m 2^(exp - 150)` with the 24-bit
 /// significand `m`, so `X = v 2^32 = S 2^-(157 - exp)` with `S = +-(m << 39)` (`|S| < 2^63`);
 /// `X` and `X + 0.5` are exact in `f64` wherever the step can be other than 0 (`X + 0.5` loses
 /// bits only for `X < 2^-30`). With the arithmetic shift, `q = S >> (156 - exp)` is

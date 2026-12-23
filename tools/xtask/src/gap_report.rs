@@ -37,7 +37,7 @@ pub const SIMD_SHARE: f64 = 0.80;
 /// speed independent of the compiler's auto-vectorisation of the scalar; such a path is preferred
 /// over a switch to the scalar and is never deleted as a duplicate. The AVX2 paths of `interleave`,
 /// `interleave_cq15` and `deinterleave` and the NEON paths of `stereo_matrix` and
-/// `stereo_matrix_cq15` (restored by K-interleave-8, K-stereo_matrix-4), `stereo_matrix` at `avx2`,
+/// `stereo_matrix_cq15` (restored by K-interleave-3, K-stereo_matrix-3), `stereo_matrix` at `avx2`,
 /// the SSE2 path of `biquad_cq15` (K-biquad-8; the one of `biquad_real_q15` runs the scalar's
 /// integer code without lanes and is red under R013, K-biquad-13), `mag` at `avx512` and `neon`,
 /// `mul` at `sse2` and `mul_real_q15` at `avx2` (the same `vpmulhrsw` form as its scalar).

@@ -1,4 +1,4 @@
-//! The PSK receiver against GNU Radio's receiver chain on the same signals (issue #169, §D):
+//! The PSK receiver against GNU Radio's receiver chain on the same signals:
 //! bit error rate and alignment changes of `psk_demod` and of `fir_filter_ccf` +
 //! `symbol_sync_cc` + `costas_loop_cc` + the decision of `constellation_decoder_cb` (and
 //! `diff_decoder_bb` for the differential receiver).
@@ -7,7 +7,7 @@
 //! span 10), turned by a phase and a carrier offset, delayed by whole samples, with white
 //! Gaussian noise for a given Eb/N0 (the power of the samples measured, the noise per
 //! component `sigma^2 = P sps / (2 k Eb/N0)`). Both receivers run `carrier_bw` 0.02 and damping
-//! 0.707, `psk_demod` its default `sync_bw` (0.005 since D2553; the environment variable
+//! 0.707, `psk_demod` its default `sync_bw` (B-psk_demod-11; the environment variable
 //! `PSK_BER_SYNC_BW` sets another) and GNU Radio's chain `sync_bw` 0.01, in calls of 4096
 //! samples. [`acquisition_report`] measures how fast the timing settles.
 //!
@@ -17,6 +17,10 @@
 //! and an alignment change is a window whose best alignment differs from the one before it. The
 //! first [`SKIP`] symbols (the acquisition) and the last [`END_MARGIN`] (still in the filters when
 //! the input ends) are not counted.
+//!
+//! Differential QPSK and 8PSK, `pi4` and `offset` have no comparison with GNU Radio (no GNU Radio
+//! chain decodes these signals), nor the receiver with the equalizer (the C transcriptions of
+//! `linear_equalizer` have no CMA start and no BPSK or 8PSK constellation; they are not extended).
 
 use cref_sys::GrCostasLoopCc;
 use sdrk_blocks::{
@@ -85,8 +89,8 @@ impl Psk {
         }
     }
 
-    /// The index (in units of 22.5 degrees) of the point of `bits` (the Gray mapping of M40 and
-    /// M40.1: 1 is positive).
+    /// The index (in units of 22.5 degrees) of the point of `bits` (the Gray mapping of
+    /// `psk_mod`: 1 is positive).
     fn index(self, b: &[bool]) -> u8 {
         match self {
             Psk::Bpsk => {
@@ -206,8 +210,8 @@ fn signal(case: Case, n_sym: usize, seed: u64, delay: usize) -> (Vec<bool>, Vec<
     (bits, out)
 }
 
-/// A loop bandwidth of `psk_demod` from the environment (a knob of the experiments of D2551;
-/// the report runs the defaults of the block).
+/// A loop bandwidth of `psk_demod` from the environment (a knob of the experiments; the report
+/// runs the defaults of the block).
 fn knob(name: &str, default: f64) -> f64 {
     std::env::var(name)
         .ok()

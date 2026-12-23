@@ -332,7 +332,7 @@ fn dc_block_real_exact<R: sdrk_blocks::BlockReal>() {
     });
 }
 
-/// The blocks of M40 take exactly what `storage_bytes` reports (the arena is used up, one byte
+/// The PSK blocks take exactly what `storage_bytes` reports (the arena is used up, one byte
 /// less fails); `costas` needs none.
 #[test]
 fn psk_blocks_storage_is_exact() {
@@ -341,7 +341,7 @@ fn psk_blocks_storage_is_exact() {
     let bytes = CostasBlock::<A<'_>>::storage_bytes(&cfg, r).unwrap();
     assert_eq!(bytes, 0);
     check_exact_storage(bytes, |a| CostasBlock::new(&cfg, r, a).map(|_| ()));
-    // M40, then 8PSK and the variants of M40.1 (`offset` adds its ring of `sps / 2`)
+    // BPSK to 8PSK and the variants (`offset` adds its ring of `sps / 2`)
     for (order, sps, span, differential, variant) in [
         (2, 2, 4, false, PskVariant::Plain),
         (4, 8, 10, true, PskVariant::Plain),
@@ -387,8 +387,8 @@ fn psk_blocks_storage_is_exact() {
             |a| PskDemodBlock::new(&cfg, r, a).map(|_| ()),
         );
     }
-    // M44.1: symbol_map (no storage) and iq_offset (its ring of half a symbol); M44.1.1:
-    // pulse_shape and pulse_match (taps and history)
+    // symbol_map (no storage) and iq_offset (its ring of half a symbol); pulse_shape and
+    // pulse_match (taps and history)
     for constellation in [
         SymbolMapConstellation::Bpsk,
         SymbolMapConstellation::Psk8,
@@ -453,7 +453,7 @@ fn psk_blocks_storage_is_exact() {
         assert_eq!(bytes, 4 * n + 8 * (n - 1));
         check_exact_storage(bytes, |a| PulseMatchBlock::new(&cfg, r, a).map(|_| ()));
     }
-    // M44: qam_mod and qam_demod (with and without the equalizer)
+    // qam_mod and qam_demod (with and without the equalizer)
     for (order, sps, span) in [(16, 8, 10), (64, 2, 4), (16, 64, 32)] {
         let cfg = QamModConfig {
             constellation: c_of(order),
@@ -485,7 +485,7 @@ fn psk_blocks_storage_is_exact() {
             |a| QamDemodBlock::new(&cfg, r, a).map(|_| ()),
         );
     }
-    // M44.1 §7: the composites qam_frame_encode and qam_frame_decode
+    // the composites qam_frame_encode and qam_frame_decode
     for (order, sps) in [(16usize, 8usize), (64, 4)] {
         let mut cfg = QamFrameEncodeConfig::default();
         cfg.qam.constellation = c_of(order as u32);
@@ -610,8 +610,8 @@ fn the_error_is_a_storage_error_of_kind_capacity_exceeded() {
 /// only a few slices and counters. The limit follows the stack limit of 4 KiB of R061 (clippy
 /// `large_stack_frames`): `chain!` holds up to 8 blocks inline, 8 x 512 bytes.
 const BLOCK_LIMIT: usize = 512;
-/// The limit of a composite block (a block that holds other blocks inline) in bytes, the
-/// maintainer's decision on I44.1-1 (D1573).
+/// The limit of a composite block (a block that holds other blocks inline) in bytes: it holds
+/// its building blocks and a controller.
 const COMPOSITE_LIMIT: usize = 2048;
 
 #[test]

@@ -264,7 +264,7 @@ fn parameters_are_well_formed() {
                     let unique: BTreeSet<_> = options.iter().collect();
                     assert_eq!(unique.len(), options.len());
                     // Choice options are values, not identifiers: a leading digit is allowed
-                    // (the constellation `8psk` of M40.1, D643).
+                    // (the constellation `8psk`).
                     assert!(options.iter().all(|o| is_snake_case(o)
                         || (o.starts_with(|c: char| c.is_ascii_digit())
                             && is_snake_case(&format!("x{o}")))));
@@ -451,7 +451,7 @@ fn config_defaults_match_the_descriptions() {
 /// Every parameter of the description is known to the config: `get` finds it and `set` accepts
 /// its default or a value inside the range. `samples` names the value to take for a parameter
 /// whose range holds values the block refuses (the `constellation` of `psk_mod` and `psk_demod`
-/// is the choice of `symbol_map`, of which they take `bpsk`, `qpsk` and `8psk`; M44.1.1 §2).
+/// is the choice of `symbol_map`, of which they take `bpsk`, `qpsk` and `8psk`).
 fn config_round_trip(
     kind: &str,
     get: impl Fn(&str) -> Result<ParamValue, Error>,
@@ -1182,10 +1182,10 @@ fn am_mod_and_ssb_mod_describe_their_ports_and_parameters() {
 /// The kinds of M36: `preemph_limit` takes `c32` (stereo) besides the real types and never
 /// `cq15`; `fm_stereo_mod` turns `c32` into `f32`, its only runtime parameter is `pilot`; both
 /// blocks of `preemph_limit` share the description.
-/// The kinds of M38: `symbol_sync` keeps the type (`c32` or `f32`) and requires the symbol
-/// rate, all its parameters are build parameters; `symbol_demap` takes `c32` or `f32` and outputs
-/// `f32` soft bits, its only runtime parameter is `scale`; the details state the soft-bit
-/// convention and the chain position.
+/// The kinds `symbol_sync` and `symbol_demap`: `symbol_sync` keeps the type (`c32` or `f32`)
+/// and requires the symbol rate, all its parameters are build parameters; `symbol_demap` takes
+/// `c32` or `f32` and outputs `f32` soft bits, its only runtime parameter is `scale`; the details
+/// state the soft-bit convention and the chain position.
 #[test]
 fn the_symbol_kinds_describe_their_ports_and_parameters() {
     let sync = find("symbol_sync");
@@ -1472,12 +1472,10 @@ fn the_rds_tx_kinds_describe_their_ports_and_parameters() {
     }
 }
 
-/// The kinds of M40: `costas` (`c32` to `c32`, four build parameters; the first is the choice
-/// `constellation` of M44 §3, which replaced `order`), `psk_mod` (`f32` soft
-/// bits to `c32`, `samples_per_symbol` required), `psk_demod` (`c32` to `f32` soft bits,
-/// `symbol_rate_hz` required) and the parameters `rotations` (M44, formerly `polarity`; build,
-/// choice `normal`/`both`/`four`) and `constellation` of `frame_decode` (M44.1.1, before
-/// `bits_per_symbol`).
+/// The PSK kinds: `costas` (`c32` to `c32`, four build parameters; the first is the choice
+/// `constellation`), `psk_mod` (`f32` soft bits to `c32`, `samples_per_symbol` required),
+/// `psk_demod` (`c32` to `f32` soft bits, `symbol_rate_hz` required) and the parameters
+/// `rotations` (build, choice `normal`/`both`/`four`) and `constellation` of `frame_decode`.
 #[test]
 fn the_psk_kinds_describe_their_ports_and_parameters() {
     let costas = find("costas");
@@ -1564,8 +1562,8 @@ fn the_psk_kinds_describe_their_ports_and_parameters() {
     for p in m.params.iter().chain(d.params).chain(costas.params) {
         assert_eq!(p.mutability, Mutability::Build, "{}", p.name);
     }
-    // M44.1.1: the constellation (the choice of symbol_map, default bpsk) replaced the orders
-    // 2, 4 and 8 of M40.1; the variant choice (last, build, default plain)
+    // the constellation (the choice of symbol_map, default bpsk) and no `order`; the variant
+    // choice (last, build, default plain)
     for desc in [m, d] {
         assert!(desc.param("order").is_none(), "{}", desc.kind);
         assert_eq!(
@@ -1600,8 +1598,8 @@ fn the_psk_kinds_describe_their_ports_and_parameters() {
     ] {
         assert!(d.details.contains(word), "psk_demod details: {word}");
     }
-    // M44 §4: `rotations` replaced `polarity`; M44.1.1: `constellation` replaced
-    // `bits_per_symbol` (the last two parameters are `rotations` and `constellation`)
+    // `rotations` and `constellation`, no `polarity` and no `bits_per_symbol` (the last two
+    // parameters are `rotations` and `constellation`)
     let fd = find("frame_decode");
     assert!(fd.param("polarity").is_none());
     let rot = fd.param("rotations").unwrap();
@@ -1646,7 +1644,7 @@ fn the_psk_kinds_describe_their_ports_and_parameters() {
             })
         ));
     }
-    // M44.2: qam256 and qam1024, symbols of 8 and 10 bits
+    // qam256 and qam1024, symbols of 8 and 10 bits
     for (i, bits) in [(5u16, 8usize), (6, 10)] {
         cfg.set("constellation", ParamValue::Choice(i)).unwrap();
         assert_eq!(cfg.get("constellation"), Ok(ParamValue::Choice(i)));
@@ -1689,7 +1687,7 @@ fn the_psk_kinds_describe_their_ports_and_parameters() {
         PskDemodConfig::default().set("order", ParamValue::I64(4)),
         Err(Error::UnknownParameter)
     );
-    // costas takes the constellation as a choice (M44 §3) and has no order any more
+    // costas takes the constellation as a choice and has no order
     assert_eq!(
         CostasConfig::default().set("order", ParamValue::I64(4)),
         Err(Error::UnknownParameter)
@@ -1808,9 +1806,9 @@ fn the_m39_1_kinds_describe_their_ports_and_parameters() {
     }
 }
 
-/// The kind of M43 §2: `equalize` (`c32` symbols to `c32`, `taps`, `feedback_taps`,
+/// The kind `equalize` (`c32` symbols to `c32`, `taps`, `feedback_taps`,
 /// `constellation`, `cma_symbols` and `phase_bw` build, `mu_cma` and `mu_dd` runtime, the chain
-/// position in the details) and the options `equalizer_taps` (§3: build, 0 to 63, default 0;
+/// position in the details) and the options `equalizer_taps` (build, 0 to 63, default 0;
 /// 1 and the even counts are `InvalidParameter`) and `equalizer_feedback_taps` (last, build, 0 to
 /// 63, default 0, only with `equalizer_taps`) of `psk_demod`.
 #[test]
@@ -1857,7 +1855,7 @@ fn the_equalizer_kind_describes_its_ports_and_parameters() {
             default: Some(0)
         }
     );
-    // `mu_cma` and `cma_symbols` take the blind start of the constellation (D1517, D1536).
+    // `mu_cma` and `cma_symbols` take the blind start of the constellation (B-equalize-5).
     for (name, default) in [("mu_cma", None), ("mu_dd", Some(0.02))] {
         assert_eq!(
             eq.param(name).unwrap().kind,
@@ -1885,7 +1883,7 @@ fn the_equalizer_kind_describes_its_ports_and_parameters() {
             default: Some(0.02)
         }
     );
-    // the chain position of §2 as amended (D825)
+    // the chain position (B-psk_demod-9)
     for word in [
         "after symbol_sync and before costas",
         "CMA needs no carrier phase",

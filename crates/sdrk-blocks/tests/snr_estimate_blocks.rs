@@ -131,7 +131,7 @@ fn bias_bound(q: Qam, es_n0: f64) -> f64 {
 }
 
 #[test]
-fn bias_and_spread_over_white_gaussian_noise() {
+fn test1_bias_and_spread_over_white_gaussian_noise() {
     let mut rows = Vec::new();
     for (k, q) in Qam::ALL.into_iter().enumerate() {
         for (j, &es_n0) in ES_N0.iter().enumerate() {
@@ -290,7 +290,7 @@ fn genie_db(e: &[Complex64], s: &[Complex64]) -> f64 {
 }
 
 #[test]
-fn bias_and_spread_through_mild_after_the_equalizer() {
+fn test1_bias_and_spread_through_mild_after_the_equalizer() {
     let mut rows = Vec::new();
     let mut failed = Vec::new();
     for (k, q) in Qam::ALL.into_iter().enumerate() {

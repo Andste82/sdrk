@@ -1737,7 +1737,7 @@ docs/decisions-log.md:955	block	docs/blocks/qam_acquire.md	B-qam_acquire-3
 docs/decisions-log.md:956	block	docs/blocks/psk_mod.md	B-psk_mod-8	
 docs/decisions-log.md:957	block	docs/blocks/frame_decode.md	B-frame_decode-6	
 docs/decisions-log.md:958	crate	crates/sdrk-blocks/README.md	qam_demod	
-docs/decisions-log.md:959	block	docs/blocks/qam_frame_decode.md	B-qam_frame_decode-5	
+docs/decisions-log.md:959	block	docs/blocks/qam_frame_decode.md	B-qam_frame_decode-4	
 docs/decisions-log.md:960	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-1	
 docs/decisions-log.md:961	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-2	
 docs/decisions-log.md:962	kernel	docs/kernels/gauss_noise.md	K-gauss_noise-3	
@@ -1828,7 +1828,7 @@ docs/decisions-log.md:1039	done	tests/golden/sdrk_golden/cases/qam_soft_bits.py	
 docs/decisions-log.md:1040	block	docs/blocks/symbol_map.md	B-symbol_map-4	
 docs/decisions-log.md:1040	block	docs/blocks/costas.md	B-costas-2	its `constellation` takes the list of symbol_map, one constant: names and indices cannot drift; qam256 and qam1024 at 5 and 6
 docs/decisions-log.md:1040	block	docs/blocks/equalize.md	B-equalize-4	its `constellation` takes the list of symbol_map, one constant: names and indices cannot drift; qam256 and qam1024 at 5 and 6
-docs/decisions-log.md:1040	block	docs/blocks/symbol_demap.md	B-symbol_demap-6	qam256 and qam1024 at the indices 5 and 6, its real alphabets after them (real 7, fsk4 8); names in flows unchanged
+docs/decisions-log.md:1040	block	docs/blocks/symbol_demap.md	B-symbol_demap-5	qam256 and qam1024 at the indices 5 and 6, its real alphabets after them (real 7, fsk4 8); names in flows unchanged
 docs/decisions-log.md:1041	block	docs/blocks/symbol_map.md	B-symbol_map-5	
 docs/decisions-log.md:1042	block	docs/blocks/symbol_map.md	B-symbol_map-6	
 docs/decisions-log.md:1043	block	docs/blocks/qam_demod.md	B-qam_demod-29	
@@ -1851,7 +1851,7 @@ docs/decisions-log.md:1058	block	docs/blocks/bit_descramble.md	B-bit_descramble-
 docs/decisions-log.md:1059	block	docs/blocks/bit_scramble.md	B-bit_scramble-2	
 docs/decisions-log.md:1059	block	docs/blocks/bit_descramble.md	B-bit_descramble-2	the descrambler of the symmetric pair
 docs/decisions-log.md:1060	block	docs/blocks/qam_frame_encode.md	B-qam_frame_encode-4	
-docs/decisions-log.md:1060	block	docs/blocks/qam_frame_decode.md	B-qam_frame_decode-6	the descrambler in qam_frame_decode
+docs/decisions-log.md:1060	block	docs/blocks/qam_frame_decode.md	B-qam_frame_decode-5	the descrambler in qam_frame_decode
 docs/decisions-log.md:1061	block	docs/blocks/bit_scramble.md	B-bit_scramble-3	
 docs/decisions-log.md:1061	block	docs/blocks/bit_descramble.md	B-bit_descramble-3	the descrambler of the symmetric pair
 docs/decisions-log.md:1062	done	benches/refs/gr-scrambler.c	scrambler_bb	
@@ -1864,8 +1864,8 @@ docs/decisions-log.md:1065	block	docs/blocks/equalize.md	B-equalize-5
 docs/decisions-log.md:1065	block	docs/blocks/qam_demod.md	B-qam_demod-33	the config accessors and the derived defaults shared with equalize
 docs/decisions-log.md:1065	block	docs/blocks/psk_demod.md	B-psk_demod-10	part 3: with qpsk (every variant but pi4) it lists qam_soft_bits among its kernels for the backend check
 docs/decisions-log.md:1065	block	docs/blocks/qam_frame_encode.md	B-qam_frame_encode-5	part 2: its configuration holds only `polynomial`; the constellation of the scrambler stage is that of `qam`
-docs/decisions-log.md:1065	block	docs/blocks/qam_frame_decode.md	B-qam_frame_decode-7	part 2: its configuration holds only `polynomial`; the constellation of the scrambler stage is that of `demod`; config() keeps a default unset
-docs/decisions-log.md:1066	block	docs/blocks/qam_frame_decode.md	B-qam_frame_decode-8	
+docs/decisions-log.md:1065	block	docs/blocks/qam_frame_decode.md	B-qam_frame_decode-6	part 2: its configuration holds only `polynomial`; the constellation of the scrambler stage is that of `demod`; config() keeps a default unset
+docs/decisions-log.md:1066	block	docs/blocks/qam_frame_decode.md	B-qam_frame_decode-7	
 docs/decisions-log.md:1067	kernel	docs/kernels/qam_soft_bits.md	Forms tried	D1538 form tried
 docs/decisions-log.md:1068	block	docs/blocks/bit_scramble.md	B-bit_scramble-4	
 docs/decisions-log.md:1068	block	docs/blocks/bit_descramble.md	B-bit_descramble-4	the descrambler of the symmetric pair
@@ -1876,7 +1876,7 @@ docs/decisions-log.md:1072	block	docs/blocks/qam_demod.md	B-qam_demod-34
 docs/decisions-log.md:1073	block	docs/blocks/qam_demod.md	B-qam_demod-35	
 docs/decisions-log.md:1074	block	docs/blocks/qam_demod.md	B-qam_demod-36	
 docs/decisions-log.md:1075	done	crates/sdrk-blocks/tests/qam_acquire_control.rs	lock_watch_takes_the_restart_of_a_false_state	a test or golden-case recipe: its seeds, set-up and criteria live in the test or the generator
-docs/decisions-log.md:1076	block	docs/blocks/qam_frame_decode.md	B-qam_frame_decode-9	
+docs/decisions-log.md:1076	block	docs/blocks/qam_frame_decode.md	B-qam_frame_decode-8	
 docs/decisions-log.md:1077	block	docs/blocks/qam_frame_decode.md	Forms tried	D2415 form tried
 docs/decisions-log.md:1078	block	docs/blocks/qam_demod.md	B-qam_demod-37	
 docs/decisions-log.md:1079	done	examples/flows/qam16_receiver.json	reference_db	
@@ -1941,12 +1941,12 @@ docs/decisions-log.md:1131	done	benches/refs/gr-softdec.c	calc_soft_dec
 docs/decisions-log.md:1131	done	benches/refs/liquid-modem.c	modemcf	
 docs/decisions-log.md:1132	done	benches/refs/gr-fir.c	pfb_arb_resampler_ccf	
 docs/decisions-log.md:1132	done	tools/xtask/src/bench.rs	proto("qam_mod_block_liquid", Family::OwnVsLiquid)	
-docs/decisions-log.md:1133	block	docs/blocks/psk_demod.md	B-psk_demod-11	
+docs/decisions-log.md:1133	code	benches/kernels/src/psk_ber.rs:1	The PSK receiver against GNU Radio's receiver chain on the same signals	the comparison harness states its chain and its judgement
 docs/decisions-log.md:1134	kernel	docs/kernels/symbol_sync.md	K-symbol_sync-13	D2552: the strobe loop keeps its state in locals during a call, the clamps as a branch on |x| <= c, floor_f64 inline; the same bits
 docs/decisions-log.md:1134	kernel	docs/kernels/symbol_sync.md	Forms tried	D2552: the estrin form of the interpolator and FMA (other bits)
-docs/decisions-log.md:1135	block	docs/blocks/psk_demod.md	B-psk_demod-12	
+docs/decisions-log.md:1135	block	docs/blocks/psk_demod.md	B-psk_demod-11	
 docs/decisions-log.md:1136	kernel	docs/kernels/costas.md	K-costas-23	
-docs/decisions-log.md:1137	block	docs/blocks/psk_demod.md	B-psk_demod-13	
+docs/decisions-log.md:1137	code	benches/kernels/src/psk_ber.rs:21	have no comparison with GNU Radio	the modes without a comparison, stated at the harness
 docs/decisions-log.md:1138	method	docs/method.md	cargo xtask count	
 docs/decisions-log.md:1139	method	docs/method.md	avx2-runtime	
 docs/decisions-log.md:1140	method	docs/method.md	benches/results/cycles/<platform>.json	

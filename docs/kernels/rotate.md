@@ -15,7 +15,7 @@
 - **K-rotate-2 The scalar `CQ15` in `i32`.** The interpolation lies between `a` and `b`, so the saturation never acts, and `|x| |(c, s)| < 1.52e9` fits: the same values as the `i64` formula, which vectorise.
 - **K-rotate-3 The SIMD `C32` block oscillator.** The anchor of each block is computed in `f64` (a polynomial, no `libm`) and rounded once, each vector the anchor times a table power times a power of `E = e^{j 2 pi h inc / 2^32}`: at most two complex products per vector and no chain from vector to vector, which made the loop latency-bound on `znver3`; AArch64 keeps the chain of steps `E v`, faster on `cortex-a76`. An output is a function of `(phase_n, inc)` and the input, so it does not depend on the split into calls; the in-lane deinterleave of AVX2 and AVX-512 (`x86::mix::InLane`) and the `ld2` / `st2` of NEON are bit-identical with the portable split.
 - **K-rotate-4 The SIMD `CQ15` paths, bit-exact.** The table lookup and the integer interpolation of the scalar, the complex product by the multiply-add of the `(I, Q)` pairs with `(c, !s)` (`!s` because `s` can be -32768) and `(s, c)`. At SSE2, SSE4.2 and AVX2 the entry offsets reach the general registers through one vector store and scalar loads, as `movd` / `pextrd` were the bound on Zen; AVX-512 keeps the 64-bit gathers (Forms tried).
-- **K-rotate-5 The scalar `CQ15` keeps the table lookups in the loop**, by the maintainer's decision (Forms tried).
+- **K-rotate-5 The scalar `CQ15` keeps the table lookups in the loop.** With the lookups of a run apart the arithmetic vectorises, gaining at `neon`, `sse4.2` and `avx512`, it loses at `sse2`, `avx2` and `simd128`: a trade beyond R031, rejected by the maintainer.
 
 ## Forms tried
 

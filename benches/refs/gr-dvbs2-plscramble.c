@@ -18,7 +18,7 @@
  * the slot counting and the generation of `R_n` from the two m-sequences (`build_symbols`, once
  * per object in GNU Radio; here the caller passes the sequence).
  *
- * The information reference of SDRk's `scramble` at `bits = 2` (M49 §5), marked "reference does
+ * The information reference of SDRk's `scramble` at `bits = 2`, marked "reference does
  * different work": it scrambles by `j^{R_n}` with a switch per symbol on a precomputed `int`
  * sequence of a fixed frame layout, where the kernel takes any `bits`-bit phase byte per sample
  * and maps the quadrant without branches. The row shows a switch-based quadrant loop.

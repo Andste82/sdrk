@@ -1,6 +1,6 @@
 //! Reference implementation of the `scramble` kernel in exact arithmetic. The input as `f64`
 //! (`CQ15`: `raw / 32768`). `bits ≤ 2`: the quadrant map `j^q` in `f64` (negation and swap,
-//! exact). `bits ≥ 3` (M49.1): the product with `(cos θ, sin θ)`, `θ = 2π k / 2^b` from `libm`
+//! exact). `bits ≥ 3`: the product with `(cos θ, sin θ)`, `θ = 2π k / 2^b` from `libm`
 //! in `f64`. Rounded once (`C32`: `as f32`; `CQ15`: `q15_from_f64`, so `−(−1.0) = 1.0` becomes
 //! 32767 like `q15_neg_sat`).
 

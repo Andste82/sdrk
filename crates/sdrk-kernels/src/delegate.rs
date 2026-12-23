@@ -37,7 +37,8 @@ macro_rules! delegate {
         )+
 
         /// Name of the implementation the facade uses for `kernel` on sample type `ty`,
-        /// or `"none"` for an unknown combination.
+        /// or `"none"` for an unknown combination. Every accelerated kernel reports `"simd"`; the
+        /// level comes from `sdrk_kernels_simd::level_name()`, not from this table.
         ///
         /// ```
         /// use sdrk_kernels::{backend_for, SampleType};

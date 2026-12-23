@@ -22,7 +22,7 @@
  * log messages, `set_type`, `set_amplitude`, the uniform, Laplacian and impulse pools and
  * `sample_unbiased` (not called by `work`).
  *
- * The information reference of SDRk's `gauss_noise` (M48 §5), marked "reference does less
+ * The information reference of SDRk's `gauss_noise`, marked "reference does less
  * work": no normal mapping per sample, the output repeats the values of the pool (8192 by
  * default in GNU Radio Companion), its tail ends at the largest value of the pool, and there is
  * no random access. The row shows the floor of what a noise sample can cost.

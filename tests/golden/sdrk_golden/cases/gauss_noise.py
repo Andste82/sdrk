@@ -1,4 +1,4 @@
-"""Cases for the gauss_noise kernel (M48 section 4): deterministic white Gaussian noise.
+"""Cases for the gauss_noise kernel: deterministic white Gaussian noise.
 
 The model is written from the specification, independently of the Rust code:
 

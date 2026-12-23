@@ -19,20 +19,20 @@ use serde::{Serialize, Serializer};
 /// | `WrongType` | 1 | a JSON value of the wrong type | the value |
 /// | `OutOfRange` | 1 | a number outside the limits of the parameter or field | the value |
 /// | `MissingParam` | 1 | a required field or parameter is absent | the missing key |
-/// | `InvalidValue` | 1 | the right type but not a possible value (unknown name, non-integer, inconsistent combination) | the value |
+/// | `InvalidValue` | 1 | the right type but not a possible value (unknown option or format name, non-integer for an integer, a format that cannot stream, inconsistent combination) | the value |
 /// | `UnknownEndpoint` | 2 | an edge names something that does not exist or cannot be used there | `edges[i].from` / `edges[i].to` |
 /// | `MultipleInputs` | 2 | a node or output with more than one incoming edge | `edges[i].to` of the extra edge (port `a`, outputs), `edges[i].port` (port `b`) |
 /// | `MissingInput` | 2 | a node or output without an incoming edge | `nodes.<name>` (port `a`) / `nodes.<name>.ports.b` / `outputs.<name>` |
 /// | `DanglingOutput` | 2 | a node output that goes nowhere (as a warning: an input nobody reads) | `nodes.<name>` / `inputs.<name>` |
 /// | `Cycle` | 2 | a node that lies on a cycle | `nodes.<name>` |
-/// | `TypeMismatch` | 2 | the port types of source and destination do not fit | `edges[i].to` (blocks), `outputs.<name>.type` (output kind), `inputs.<name>.type` (precision) |
+/// | `TypeMismatch` | 2 | the port types of source and destination do not fit: a block fed with the wrong sample type, frames into a node, a stream output on frames or the other way round, an input type that does not fit the precision, a lane stream into a stream port or an output, a stream into a lane port | `edges[i].to` (blocks), `outputs.<name>.type` (output kind), `inputs.<name>.type` (precision) |
 /// | `RateUnsupported` | 2 | the block rejects its configuration for the sample rate at its input | `nodes.<name>.params.<param>` (the named parameter) |
 /// | `LimitExceeded` | 2 | a resource limit is exceeded | `nodes.<name>` (taps), `nodes` (the global limits) |
 /// | `UnknownGroup` | 1 | a node names a group that `groups` does not declare | `nodes.<name>.group` |
 /// | `UnknownPort` | 2 | an edge names an input port that the destination does not have (`port` on an output, `b` on a one-input node) | `edges[i].port` |
 /// | `RateMismatch` | 2 | the two inputs of a node have different sample rates | `edges[i].to` of the port-`b` edge |
 /// | `ClockDomain` | 2 | the two inputs of a node derive from different pipeline inputs (different clocks) | `edges[i].to` of the port-`b` edge |
-/// | `MisalignedInputs` | 2 | the group delays of the two paths into a node differ by a fraction of a sample (an error), or differ and `align` is `none` (a warning) | `nodes.<name>` |
+/// | `MisalignedInputs` | 2 | the group delays of the two paths into a node differ by a fraction of a sample or by more than 65 536 samples (an error), or differ and `align` is `none` (a warning) | `nodes.<name>` |
 /// | `BackendUnavailable` | 2 | a backend preference names a backend that does not implement the kernels of the node (an error for `require`, a warning for `prefer`) | `nodes.<name>.backend.require` / `.prefer` |
 ///
 /// ```
